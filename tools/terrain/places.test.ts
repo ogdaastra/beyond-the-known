@@ -25,7 +25,14 @@ const ON_LAND = ['burrows', 'comes_with_rain', 'swarms', 'drifts', 'stands_groun
 const OVER_LAND = ['lofts', 'keeps_evening'];
 const ON_STONE = ['crosses_courts', 'climbs_stone', 'grazes_in_line', 'rides_warm_air'];
 /** They are set down on the bed of the sea, or keep off it by themselves. */
-const ON_THE_BED = ['furls', 'keeps_ground', 'gnaws_hulls', 'circles_at_night'];
+const ON_THE_BED = [
+  'furls',
+  'keeps_ground',
+  'gnaws_hulls',
+  'circles_at_night',
+  'mows_beds',
+  'clears_falls',
+];
 
 const read = <T>(folder: string): T[] =>
   readdirSync(join(content, folder))
@@ -100,6 +107,13 @@ it('has a way to every piece of material and every wreck', () => {
   for (const { id, sites } of read<Sites>('deposits'))
     for (const [x, z, , below] of sites) visit(id, x, z, below);
   for (const { id, at, below } of read<Wreck>('salvage')) visit(id, at[0], at[1], below);
+  expect(lost).toEqual([]);
+});
+
+it('has a way to every broken piece', () => {
+  const lost = (bundle.fragments ?? [])
+    .flatMap(({ id, pieces }) => pieces.map(({ piece, at }) => ({ name: `${id}:${piece}`, at })))
+    .filter(({ at: [x, y, z] }) => !land.reaches(x, y, z));
   expect(lost).toEqual([]);
 });
 

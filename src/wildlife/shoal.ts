@@ -20,6 +20,11 @@ export class Shoal {
   readonly middle: Point;
   /** 0 settled, 1 scattered. */
   fear = 0;
+  /** 1 while something drives them into a ball. It has to say so again in every frame. */
+  driven = 0;
+  private ball = 0;
+  private readonly loose: number;
+  private readonly top: number;
   private readonly seats: Float32Array;
   private readonly bed: Float32Array;
   private turn = 0;
@@ -29,10 +34,15 @@ export class Shoal {
 
   constructor(
     readonly home: Vec3,
-    readonly range: number,
+    /** Metres that the wheel wanders from there. */
+    public range: number,
     readonly count: number,
     private readonly seed: number,
+    /** How much looser it swims than the smallest kind does, and how high its water stands. */
+    { loose = 1, top = 0 } = {},
   ) {
+    this.loose = loose;
+    this.top = top;
     this.body = new Float32Array(count * 6);
     this.beat = new Float32Array(count);
     this.bed = new Float32Array(count).fill(-Infinity);
@@ -49,15 +59,24 @@ export class Shoal {
     }
   }
 
+  /** The bed under a swimmer. An arch overhead is not one, and the inside of a rock has none. */
+  private under(sea: Sea, x: number, y: number, z: number): number | null {
+    const highest = sea.floor(x, z, this.top || undefined);
+    if (highest === null || highest <= y + 2) return highest;
+    const below = sea.floor(x, z, y + 2);
+    return below !== null && below > y - 60 ? below : highest;
+  }
+
   private wheel(i: number, out: Point): Point {
-    const { seats, middle, fear, turn } = this;
+    const { seats, middle, fear, turn, ball } = this;
+    const loose = this.loose * (1 - 0.5 * ball);
     const [a = 0, r = 1, h = 0, pace = 1] = seats.subarray(i * 4, i * 4 + 4);
     const angle = a + (turn * pace) / Math.sqrt(r);
-    const wide = r * (1 + 1.5 * fear);
+    const wide = r * loose * (1 + 1.5 * fear);
     // A slow roll keeps it from reading as a flat ring.
     const tilt = 0.3 * Math.sin(this.wander * 1.7);
     out[0] = middle[0] + Math.cos(angle) * wide;
-    out[1] = middle[1] + h * (1 + 0.7 * fear) + Math.sin(angle) * wide * tilt;
+    out[1] = middle[1] + h * loose * (1 + 0.7 * fear) + Math.sin(angle) * wide * tilt;
     out[2] = middle[2] + Math.sin(angle) * wide;
     return out;
   }
@@ -65,17 +84,20 @@ export class Shoal {
   private readonly seat: Point = [0, 0, 0];
 
   update(sea: Sea, dt: number, frights: readonly Fright[]): void {
-    const { body, bed, beat, home, range, middle, seat, count } = this;
-    this.wander += (dt * 0.55) / range;
-    this.turn += dt * (0.62 + 1.1 * this.fear);
+    const { body, bed, beat, home, range, middle, seat, count, top } = this;
+    this.ball += (this.driven - this.ball) * (1 - Math.exp(-0.9 * dt));
+    this.driven = 0;
+    // Driven, they go nowhere, and faster round.
+    this.wander += (dt * 0.55 * (1 - 0.8 * this.ball)) / range;
+    this.turn += dt * (0.62 + 1.1 * this.fear + 1.5 * this.ball);
     const w = this.wander;
     const gx = home[0] + range * Math.sin(w) * (0.75 + 0.25 * Math.cos(w * 0.7));
     const gz = home[2] + range * Math.cos(w * 1.27 + this.seed) * 0.8;
-    const ground = sea.floor(gx, gz);
+    const ground = this.under(sea, gx, middle[1], gz);
     // By night they hang lower and closer to the bed, and in a storm lower still.
     const { storm, clap } = sea.around;
     const drop = 1.2 * sea.dark + 2.4 * storm;
-    const gy = clamp(home[1] - drop, (ground ?? -60) + 2.1, -1.9);
+    const gy = clamp(home[1] - drop, (ground ?? -Infinity) + 2.1, top - 1.9);
     const drift = 1 - Math.exp(-0.5 * dt);
     middle[0] += (gx - middle[0]) * drift;
     middle[1] += (gy - middle[1]) * drift;
@@ -144,8 +166,8 @@ export class Shoal {
       x += vx * dt;
       y += vy * dt;
       z += vz * dt;
-      if (i % 6 === this.round) bed[i] = sea.floor(x, z) ?? -Infinity;
-      y = clamp(y, (bed[i] ?? -Infinity) + 0.35, -0.35);
+      if (i % 6 === this.round) bed[i] = this.under(sea, x, y, z) ?? -Infinity;
+      y = clamp(y, (bed[i] ?? -Infinity) + 0.35, top - 0.35);
       body[o] = x;
       body[o + 1] = y;
       body[o + 2] = z;

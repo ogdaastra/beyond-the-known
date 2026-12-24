@@ -72,6 +72,16 @@ export function keepOpen(
       radius: 3.4,
       reason: 'The equipment sled is in the way.',
     })),
+    ...(content.fragments ?? []).flatMap(({ pieces, deprecated }) =>
+      deprecated
+        ? []
+        : pieces.map(({ at: [x, y, z], model }) => ({
+            at: [x, z] as const,
+            y,
+            radius: /^horizon/.test(model) ? 4.4 : /^(manta|strider|atlas)/.test(model) ? 2 : 1.2,
+            reason: 'Broken equipment is in the way.',
+          })),
+    ),
     ...(content.deposits ?? []).flatMap(({ sites, deprecated }) =>
       deprecated
         ? []

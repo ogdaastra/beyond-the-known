@@ -1,8 +1,10 @@
-import { Mesh, PerspectiveCamera, Scene, Vector3, type Object3D } from 'three';
+import { Mesh, Object3D, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { expect, it, vi } from 'vitest';
 import {
   entityId,
+  itemId,
   type GameEventMap,
+  type Handles,
   type InputAction,
   type MovementMode,
   type Vec3,
@@ -35,6 +37,8 @@ function mount(createKit?: typeof makeFieldKit) {
     },
     feet: [0, 0, 0] as [number, number, number],
     solid: null as Vec3 | null,
+    handles: null as Handles | null,
+    door: null as number | null,
   };
   const kit = new FirstPersonKit({
     movement: () => state.mode,
@@ -42,6 +46,9 @@ function mount(createKit?: typeof makeFieldKit) {
     own: () => ({ motion: state.own, feet: state.feet }),
     scanInFocus: () => state.focused,
     work: () => state.work,
+    handles: () => state.handles,
+    door: () => state.door,
+    find: () => ({ shape: 'stone', tint: '#ff0000' }),
     ...(createKit && { createKit }),
   });
   camera.position.y = 1.62;
@@ -61,6 +68,7 @@ function mount(createKit?: typeof makeFieldKit) {
     },
     render: {
       camera,
+      scene,
       add: (object: Object3D, layer: string) =>
         (layer === 'viewmodel' ? foreground : scene).add(object),
       remove: (object: Object3D) => object.removeFromParent(),
@@ -294,6 +302,103 @@ it('shows the suit to somebody who looks down, with a foot that stays where it s
   state.mode = 'piloting';
   run(0.6);
   expect(body.visible).toBe(false);
+});
+
+/** A seat with two grips and two pedals, that leans and stands anywhere. */
+function cockpit(scene: Scene): Handles {
+  const hull = new Object3D();
+  hull.position.set(3, 5, -7);
+  hull.rotation.set(0.1, 0.8, -0.05);
+  scene.add(hull);
+  const place = (x: number, y: number, z: number) => {
+    const one = new Object3D();
+    one.position.set(x, y, z);
+    hull.add(one);
+    return one;
+  };
+  return {
+    seat: place(0, 0, 0),
+    grips: [place(-0.2, -0.32, -0.5), place(0.2, -0.32, -0.5)],
+    soles: [place(-0.14, -1.05, -0.75), place(0.14, -1.05, -0.75)],
+  };
+}
+
+it('keeps both hands on the controls, wherever the eyes and the hull turn', () => {
+  const { scene, camera, state, at, run, part } = mount();
+  // As wide as the hands are drawn, so that both layers show the same place.
+  camera.fov = 58;
+  const handles = (state.handles = cockpit(scene));
+  const hull = handles.seat.parent as Object3D;
+  state.mode = 'piloting';
+  const eyes = (yaw: number, pitch: number) => {
+    scene.updateMatrixWorld(true);
+    handles.seat.getWorldPosition(camera.position);
+    camera.rotation.set(hull.rotation.x + pitch, hull.rotation.y + yaw, hull.rotation.z);
+    camera.updateMatrixWorld(true);
+  };
+  const off = (i: 0 | 1) => {
+    // What is on the bench is drawn with the world. It is where the grip is.
+    scene.updateMatrixWorld(true);
+    return at(i ? 'right-hand' : 'left-hand').distanceTo(
+      handles.grips[i].getWorldPosition(new Vector3()),
+    );
+  };
+  eyes(0, 0);
+  run(1.5);
+  const [left, right] = [off(0), off(1)];
+  expect(left).toBeLessThan(0.09);
+  expect(right).toBeLessThan(0.09);
+  let most = 0;
+  run(1, (time) => {
+    eyes(0.7 * Math.sin(time * 5), -0.3 * time);
+    most = Math.max(most, Math.abs(off(0) - left), Math.abs(off(1) - right));
+  });
+  expect(most).toBeLessThan(0.02);
+  // Their own legs are under them when they look down.
+  eyes(0, -1);
+  run(0.1);
+  expect(part('suit').parent?.visible).toBe(true);
+  state.handles = null;
+  state.mode = 'walking';
+  camera.rotation.set(0, 0, 0);
+  run(1.5);
+  expect(handles.seat.children).toHaveLength(0);
+});
+
+it('reaches for the frame of a door just before they are through it', () => {
+  const { state, at, run } = mount();
+  state.mode = 'piloting';
+  state.door = 1.2;
+  const near = () => {
+    state.door = Math.max(0, (state.door ?? 0) - FRAME);
+  };
+  run(0.5, near);
+  expect(at('left-hand').y).toBeLessThan(-0.45);
+  let high = -1;
+  run(0.6, () => {
+    near();
+    high = Math.max(high, at('left-hand').y);
+  });
+  expect(high).toBeGreaterThan(-0.15);
+});
+
+it('carries what they gathered to the pack, and nothing that went into a hold', () => {
+  const { bus, run, shown } = mount();
+  const gain = (hold: boolean) => {
+    bus.emit('inventory:changed', {
+      ...{ item: itemId('itm_test'), delta: 1, total: 1, reason: 'gathered' },
+      ...(hold && { hold }),
+    });
+    let seen = 0;
+    run(1.6, () => {
+      if (shown('held-find')) seen++;
+    });
+    return seen * FRAME;
+  };
+  run(0.2);
+  expect(gain(true)).toBe(0);
+  expect(gain(false)).toBeCloseTo(0.6, 1);
+  expect(shown('held-find')).toBe(false);
 });
 
 it('releases shared resources once', () => {

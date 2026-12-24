@@ -1287,7 +1287,7 @@ export function cover(): Parts {
   };
 }
 
-/** One leaf of an airlock door. It hangs from its outer edge and folds towards it. */
+/** One leaf of an airlock door. It hangs from its outer edge and slides towards it. */
 export function doorLeaf(): BufferGeometry {
   const f = new Forge(0);
   f.box(cream, [0.07, HEAD - 0.02, OPEN], { at: [0, HEAD / 2, -OPEN / 2], grain: 0 });

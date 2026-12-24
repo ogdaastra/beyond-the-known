@@ -25,6 +25,7 @@ import { GroundShade } from './ground-shade';
 import { Headlights } from './headlights';
 import { crushing } from './manta';
 import type { Prize } from './prize';
+import { SettleIn, smooth } from './step-in';
 import type { Pose } from './strider';
 
 type Finder = (eye: Vector3, look: Vector3, metres: number) => (Prize & { off: number }) | null;
@@ -278,7 +279,6 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
   /** Everything follows the save that was just read, with the player where they were in it. */
   private resume(): void {
     this.arms?.release(null);
-    this.recall();
     const vessel = this.restore();
     const { held } = this;
     if (!vessel || !held) return;
@@ -287,14 +287,6 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
     held.placed = false;
     this.gaze[0] = vessel.heading;
     this.helpFor = HELP;
-  }
-  /** Whoever had emptied all of those wrecks before anybody drew a suit in them has its plans too. */
-  private recall(): void {
-    for (const plan of this.kit.vehicles.values()) {
-      if (plan.craft !== this.craft || plan.unlock !== 'blueprint') continue;
-      const { found, needed } = this.kit.fragments(plan);
-      if (found >= needed) this.kit.learn(plan.id);
-    }
   }
   /** Nobody is in it any more, or somebody else is about to be. */
   private take(): void {
@@ -403,6 +395,8 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
 
   // ------------------------------------------------------------------------------- Motion
 
+  protected readonly through = SEATED;
+
   readonly ride = (): Ride | null => (this.phase === 'none' ? null : this.carrier);
   private readonly carrier: Ride = {
     step: (dt, yaw, pitch) => this.step(dt, yaw, pitch),
@@ -410,6 +404,7 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
 
   private readonly pilot: { -readonly [K in keyof Pilot]: Pilot[K] } = { ...quiet };
   private readonly eye = new Vector3();
+  private readonly settling = new SettleIn();
   private step(dt: number, yaw: number, pitch: number): Seat {
     const { services, vessel, held } = this;
     if (!services || !vessel || !held) throw new Error('No Atlas to ride');
@@ -430,6 +425,13 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
         this.welcome();
       }
     }
+    // They let themselves down into the seat, and look up as the sphere closes.
+    const sinks = this.seated && this.phase === 'entering' && !this.yard.still();
+    const [down, nod] = this.settling.step(sinks ? (this.age - SEATED) / (ENTER - SEATED) : 1);
+    pitch += nod;
+    // And push themselves up out of it again, as soon as it is open.
+    const rises = this.phase === 'leaving' && this.down > 0 && !this.yard.still();
+    const up = rises ? 0.3 * smooth(Math.min(1, this.down / LEAVE)) : down;
     const aboard = this.phase === 'aboard';
     if (aboard) [yaw, pitch] = this.follow(motion, yaw, pitch, dt);
     this.gaze[0] = yaw;
@@ -438,13 +440,13 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
       this.walk(vessel, held, dt, aboard ? this.steer(services, vessel, motion, dt) : null);
     if (!this.seated) {
       const door = this.spot.copy(DOOR).applyQuaternion(motion.turn).add(motion.position);
-      return this.approach(door, SEATED, yaw, pitch);
+      return this.approach(door, yaw, pitch);
     }
     const still = this.yard.still();
     motion.eye(this.eye);
     this.euler.setFromQuaternion(motion.turn, 'YXZ');
     return {
-      eye: [this.eye.x, this.eye.y, this.eye.z],
+      eye: [this.eye.x, this.eye.y + up, this.eye.z],
       yaw,
       pitch,
       roll: still ? 0 : this.euler.z * 0.3,
@@ -891,11 +893,11 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
         this.down = 0;
         this.call('atlas_canopy_open');
       }
-      this.darken(this.down < 0 ? 0 : (this.down - LEAVE + 0.35) / 0.35);
+      this.veil.set(this.down < 0 ? 0 : (this.down - LEAVE + 0.35) / 0.35);
     } else if (this.phase === 'entering') {
-      this.darken(1 - Math.abs(this.age - SEATED) / 0.4);
+      this.veil.set(1 - Math.abs(this.age - SEATED) / 0.4);
       if (this.age >= SHUT && this.age - dt < SHUT) this.call('atlas_canopy_shut');
-    } else this.darken(0);
+    } else this.veil.set(0);
     this.sound(motion.load, motion.noise);
     if (this.inside) this.enclose(true, live);
     this.report(this.inside ? this.gauges(vessel, motion) : null);

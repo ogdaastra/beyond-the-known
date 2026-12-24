@@ -1,5 +1,6 @@
 import type { ColliderHandle, Vec3 } from '../../contracts';
 import { Mesh } from 'three';
+import { haul, type Hauled } from '../../core';
 import { Loose, stone, tone, type CityServices } from '../city/mason';
 import { buildStands, ease, type Dial } from '../city/stands';
 import { hitball, hitbox, hitshape } from '../../core/hitbox';
@@ -83,11 +84,13 @@ export function mountFracture(services: CityServices) {
 
   // ---- The stones over the cleft. ----
   let solidStones: ColliderHandle[] = [];
-  let line = 0,
-    lined = 0;
+  /** 1 once they lie in line. */
+  const line = { at: 0, goal: 0 };
   /** Where each stone hangs for what the vanes say, and how it is tipped. */
-  const errors = [0, 0];
-  const shown = [0, 0];
+  const errors: readonly [Hauled, Hauled] = [
+    { at: 0, goal: 0 },
+    { at: 0, goal: 0 },
+  ];
   const stones = crossing.map((place, i) => {
     const group = loose(`fracture-stone-${String(i + 1)}`, (m) => {
       const ring = (k: number, y: number): Vec3[] =>
@@ -104,9 +107,9 @@ export function mountFracture(services: CityServices) {
     return { group, place, i };
   });
   const pose = () => {
-    const out = 1 - line;
+    const out = 1 - line.at;
     for (const { group, place, i } of stones) {
-      const [a = 0, b = 0] = shown;
+      const [{ at: a }, { at: b }] = errors;
       const turn = i % 2 ? -1 : 1;
       group.position.set(
         place[0] + out * (turn * (2.6 + 0.8 * abs(b)) + 0.5 * b),
@@ -206,17 +209,16 @@ export function mountFracture(services: CityServices) {
   return {
     vanes(values: readonly number[], solved: boolean, now: boolean) {
       stands[0].slide(0, values, now);
-      [4, 5].forEach((goal, i) => {
-        errors[i] = (values[i] ?? 1) - goal;
-      });
+      errors[0].goal = (values[0] ?? 1) - 4;
+      errors[1].goal = (values[1] ?? 1) - 5;
       leaves.forEach((leaf, i) => {
         leaf.goal = ((values[i] ?? 1) * PI) / 7;
       });
-      lined = Number(solved);
+      line.goal = Number(solved);
       if (!solved) settle(false);
       if (!now) return;
-      line = lined;
-      errors.forEach((value, i) => (shown[i] = value));
+      line.at = line.goal;
+      for (const error of errors) error.at = error.goal;
       for (const leaf of leaves) leaf.group.rotation.y = leaf.at = leaf.goal;
       settle(solved);
       pose();
@@ -242,17 +244,13 @@ export function mountFracture(services: CityServices) {
       water.update(seconds, still, eye, daylight);
       for (const each of stands) each.update(dt, still);
       for (const leaf of leaves)
-        if (leaf.at !== leaf.goal)
-          leaf.group.rotation.y = leaf.at = still ? leaf.goal : ease(leaf.at, leaf.goal, dt * 0.8);
-      const stray = shown.some((value, i) => value !== errors[i]);
-      if (line !== lined || stray) {
-        shown.forEach((value, i) => {
-          shown[i] = still ? (errors[i] ?? 0) : ease(value, errors[i] ?? 0, dt * 1.4);
-        });
-        line = still ? lined : ease(line, lined, dt / 3.2);
+        if (haul(leaf, dt, 0.95, 0.5, still)) leaf.group.rotation.y = leaf.at;
+      let moved = haul(line, dt, 0.42, 1, still);
+      for (const error of errors) if (haul(error, dt, 1.6, 0.6, still)) moved = true;
+      if (moved) {
         pose();
-        if (line === 1 && lined === 1) settle(true);
-        if (line === lined && shown.every((value, i) => value === errors[i])) outline(true);
+        if (line.at === 1 && line.goal === 1) settle(true);
+        if ([line, ...errors].every(({ at, goal }) => at === goal)) outline(true);
       }
       const near = Math.hypot(eye[0] - dx, eye[1] - dy, eye[2] - dz) < 40;
       if (wide !== open) {
@@ -260,7 +258,7 @@ export function mountFracture(services: CityServices) {
         if (wide > 0.55) seal(false);
         swing(seconds);
       } else if (near && wide < 1) {
-        for (const bar of bars) bar.at = still ? bar.goal : ease(bar.at, bar.goal, dt * 1.2);
+        for (const bar of bars) haul(bar, dt, 1.5, 0.25, still);
         swing(still ? 0 : seconds);
       }
     },

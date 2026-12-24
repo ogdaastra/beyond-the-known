@@ -6,7 +6,7 @@ import {
   type RecipeDefinition,
   type Unsubscribe,
 } from '../contracts';
-import { keyName } from '../core';
+import { keyName, shut } from '../core';
 import { el } from './el';
 import type { Bench, Expedition } from './expedition';
 import { hologram } from './hologram';
@@ -54,6 +54,8 @@ export class BenchMenu implements GameSystem {
   private relock = false;
   private releasing = false;
   private leaving = false;
+  /** Clears the sheet that was closed last, if it is still going from view. */
+  private tidy = () => {};
   /** What to do once this is shut. */
   private after: (() => void) | null = null;
   private frame = 0;
@@ -123,6 +125,7 @@ export class BenchMenu implements GameSystem {
     const { services, dialog, projector } = this;
     if (!services || services.clock.paused) return;
     if (dialog.open || this.root.querySelector('dialog[open]')) return;
+    this.tidy();
     this.bench = bench;
     this.relock = services.input.pointerLocked;
     this.sheet.lay();
@@ -169,8 +172,10 @@ export class BenchMenu implements GameSystem {
     this.glitch.stop();
     this.projector.hide();
     this.play('kit_close');
-    dialog.close();
-    this.body.replaceChildren();
+    // What is on it goes with it.
+    this.tidy = shut(dialog, () => {
+      this.body.replaceChildren();
+    });
     this.bench = null;
     if (this.relock) services.input.requestPointerLock();
     const { after } = this;
@@ -249,7 +254,7 @@ export class BenchMenu implements GameSystem {
     if (own) return bench.page.nodes(own);
     const station = bench?.station;
     const known = kit.known(station);
-    // A blueprint with some plates found is worth seeing before it can be made.
+    // A blueprint with some pieces scanned is worth seeing before it can be made.
     const partial = [...kit.recipes.values()].filter(
       (recipe) =>
         recipe.station === station && !kit.knows(recipe) && kit.fragments(recipe).found > 0,
@@ -318,14 +323,18 @@ export class BenchMenu implements GameSystem {
       row.append(
         icon(result.icon, result.tint),
         el('span', '', result.name),
-        el('small', '', `${String(found)} of ${String(needed)} plates`),
+        el('small', '', `${String(found)} of ${String(needed)} pieces`),
       );
       list.append(row);
     }
     const all = [...kit.recipes.values()].filter((recipe) => recipe.station === station);
     if (all.length > known.length + partial.length)
       list.append(
-        el('p', 'kit-hint', 'Handling new materials, and studying data plates, adds recipes.'),
+        el(
+          'p',
+          'kit-hint',
+          'Handling new materials, and scanning broken equipment under water, adds recipes.',
+        ),
       );
     return [el('div', 'kit-main', list), this.recipeDetail()];
   }
@@ -344,7 +353,7 @@ export class BenchMenu implements GameSystem {
         el(
           'p',
           'kit-hint',
-          `${String(found)} of ${String(needed)} data plates read. Other equipment sleds carry the rest.`,
+          `${String(found)} of ${String(needed)} broken pieces scanned. There are more under water.`,
         ),
       );
       return panel;

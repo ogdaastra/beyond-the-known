@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "basin_glint_shoal",
   "name": "Glint",
-  "regions": ["arrival_basin", "submerged_ruins", "the_fracture", "drowned_expanse"],
+  "regions": ["arrival_basin", "submerged_ruins", "the_fracture", "drowned_expanse", "silent_city"],
   "scanDiscovery": "basin_turning_shoal",
   "habit": "shoals",
   "grounds": [
@@ -33,6 +33,31 @@
     },
     {
       "at": [-488, -12.7, -140],
+      "radius": 9,
+      "count": 40
+    },
+    {
+      "at": [-180, -8.6, -150],
+      "radius": 9,
+      "count": 48
+    },
+    {
+      "at": [450, -9.1, 95],
+      "radius": 9,
+      "count": 48
+    },
+    {
+      "at": [600, -12.1, 10],
+      "radius": 9,
+      "count": 48
+    },
+    {
+      "at": [310, -8.2, 310],
+      "radius": 9,
+      "count": 40
+    },
+    {
+      "at": [-445, -7.2, 100],
       "radius": 9,
       "count": 40
     }

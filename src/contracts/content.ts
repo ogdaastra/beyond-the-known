@@ -275,6 +275,22 @@ export const creatureHabitSchema = z.enum([
   'stands_in_ooze',
   /** Enormous, the last of its kind, and calls on every beat of a long round. */
   'calls_round',
+  /** Crops the beds in a herd by day, and sleeps upright under the surface at night. */
+  'mows_beds',
+  /** Small, on the bed, and there wherever something has sunk. Carries it off a piece at a time. */
+  'clears_falls',
+  /** Hunts by day, four together. They drive a shoal into a ball and take turns at it. */
+  'drives_shoals',
+  /** Curious. Swims beside somebody, looks where they look, and stops when they stop. */
+  'keeps_step',
+  /** Schools. All of them stop dead on the beat, edge on, and are gone. */
+  'stops_dead',
+  /** Schools in the deep by day, and comes up for the night. */
+  'rises_at_dusk',
+  /** Schools in the dark, and goes by sound alone. */
+  'hears_all',
+  /** Too small to see one of. A cloud of them drifts, and lights up where it is touched. */
+  'blooms',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 
@@ -625,10 +641,10 @@ export const recipeDefinitionSchema = z
     power: z.number().min(0).max(100),
     /**
      * `start`: known from the beginning. `materials`: worked out once every ingredient has
-     * been handled. `blueprint`: recovered in the field.
+     * been handled. `blueprint`: pieced together by scanning broken ones under water.
      */
     unlock: z.enum(['start', 'materials', 'blueprint']),
-    /** How many separate plates a `blueprint` recipe is pieced together from. */
+    /** How many broken pieces have to be scanned for a `blueprint`. */
     fragments: z.number().int().min(1).max(8).optional(),
     /** Made only at this kind of bench. Any fabricator will do when it is left out. */
     station: z.enum(['galley']).optional(),
@@ -687,7 +703,7 @@ export const depositDefinitionSchema = z
   .strict();
 export type DepositDefinition = z.infer<typeof depositDefinitionSchema>;
 
-/** One thing to open, cut or study on a wreck. Each is recovered once and stays that way. */
+/** One thing to open, cut or read on a wreck. Each is recovered once and stays that way. */
 export const salvagePartSchema = z
   .object({
     /** Which fixture of the model. Saves refer to `<wreck id>:<part>`, so it is permanent. */
@@ -699,9 +715,7 @@ export const salvagePartSchema = z
     after: stableIdSchema.optional(),
     seconds: z.number().min(0.2).max(8),
     yields: z.array(itemAmountSchema).max(4).default([]),
-    /** Adds one fragment of the blueprint for this recipe or vehicle. */
-    blueprint: stableIdSchema.optional(),
-    /** What the plate says. Shown once, when it is read. */
+    /** What is written on it, or found with it. Shown once. */
     note: z.string().min(1).max(160).optional(),
   })
   .strict();
@@ -722,6 +736,31 @@ export const salvageDefinitionSchema = z
   })
   .strict();
 export type SalvageDefinition = z.infer<typeof salvageDefinitionSchema>;
+
+/** One broken thing on the sea bed. With a `blueprint` it can be scanned, once. */
+export const fragmentPieceSchema = z
+  .object({
+    /** Saves refer to `<site id>:<piece>`, so it is permanent. */
+    piece: stableIdSchema,
+    /** Which of the baked shapes it is. */
+    model: stableIdSchema,
+    /** The recipe or vehicle that it is a broken part of. */
+    blueprint: stableIdSchema.optional(),
+    at: vec3Schema,
+    /** Its turn as a quaternion. */
+    turn: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  })
+  .strict();
+export type FragmentPiece = z.infer<typeof fragmentPieceSchema>;
+
+/**
+ * A place where equipment came to grief. Written by `tools/fragments/place.ts`, which lays every
+ * piece on the ground where somebody decided that it should lie.
+ */
+export const fragmentSiteDefinitionSchema = z
+  .object({ ...base, pieces: z.array(fragmentPieceSchema).min(1).max(14) })
+  .strict();
+export type FragmentSiteDefinition = z.infer<typeof fragmentSiteDefinitionSchema>;
 
 /** One habitat module: what it costs and what it adds. Its size and look belong to its `shape`. */
 export const moduleDefinitionSchema = z
@@ -822,6 +861,7 @@ export const CONTENT_KINDS = {
   recipes: recipeDefinitionSchema,
   deposits: depositDefinitionSchema,
   salvage: salvageDefinitionSchema,
+  fragments: fragmentSiteDefinitionSchema,
   modules: moduleDefinitionSchema,
   vehicles: vehicleDefinitionSchema,
 } as const;
@@ -841,6 +881,7 @@ export interface ContentBundle {
   readonly recipes?: readonly RecipeDefinition[];
   readonly deposits?: readonly DepositDefinition[];
   readonly salvage?: readonly SalvageDefinition[];
+  readonly fragments?: readonly FragmentSiteDefinition[];
   readonly modules?: readonly ModuleDefinition[];
   readonly vehicles?: readonly VehicleDefinition[];
 }
@@ -865,6 +906,7 @@ export function emptyContentBundle(): ContentBundle {
     recipes: [],
     deposits: [],
     salvage: [],
+    fragments: [],
     modules: [],
     vehicles: [],
   };

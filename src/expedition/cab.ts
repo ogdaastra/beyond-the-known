@@ -7,6 +7,7 @@ import {
   type EntityId,
   type GameEventMap,
   type GameServices,
+  type Handles,
   type InputAction,
   type Ride,
   type Seat,
@@ -22,7 +23,9 @@ import { rays, type Launch, type Vessel } from './fleet';
 import type { GroundShade } from './ground-shade';
 import { MovingRoom, type Fixture, type Frame } from './moving-room';
 import type { Reserve } from './reserve';
+import { stepIn } from './step-in';
 import type { Pose, Terrain } from './strider';
+import { Veil } from './veil';
 import './vehicles.css';
 
 export type Triple = [number, number, number];
@@ -66,7 +69,7 @@ export interface Yard {
 /** One vehicle as it stands in the world: how it lies and how it looks. */
 export interface Machine {
   readonly motion: Frame & { asleep: boolean };
-  readonly view: { readonly root: Object3D; dispose(): void };
+  readonly view: { readonly root: Object3D; readonly handles: Handles | null; dispose(): void };
   readonly shade: Pick<GroundShade, 'update' | 'hide' | 'dispose'>;
   /** Seconds until its shadow is looked at again. The sun hardly moves over one that is parked. */
   shaded: number;
@@ -113,7 +116,7 @@ export abstract class Cab<M extends Machine = Machine> {
   protected readonly machines = new Map<Vessel, M>();
   protected services: GameServices | null = null;
   protected readonly off: Unsubscribe[] = [];
-  private readonly veil = document.createElement('div');
+  protected readonly veil = new Veil();
   private readonly panel = document.createElement('div');
   private readonly line = document.createElement('span');
   private readonly help = document.createElement('small');
@@ -149,8 +152,6 @@ export abstract class Cab<M extends Machine = Machine> {
     protected readonly kit: Expedition,
     protected readonly yard: Yard,
   ) {
-    this.veil.className = 'helm-veil';
-    this.veil.hidden = true;
     this.panel.className = 'helm-prompt';
     this.panel.setAttribute('role', 'status');
     this.panel.hidden = true;
@@ -160,7 +161,7 @@ export abstract class Cab<M extends Machine = Machine> {
   init(services: GameServices): void {
     if (this.services) throw new Error(`Already active: ${this.craft}`);
     this.services = services;
-    this.root.append(this.veil, this.panel);
+    this.root.append(this.veil.element, this.panel);
     this.off.push(
       services.bus.on('engine:paused', () => {
         this.heard = -1;
@@ -178,7 +179,7 @@ export abstract class Cab<M extends Machine = Machine> {
 
   dispose(): void {
     for (const off of this.off.splice(0)) off();
-    this.veil.remove();
+    this.veil.element.remove();
     this.panel.remove();
     this.services = null;
   }
@@ -255,6 +256,9 @@ export abstract class Cab<M extends Machine = Machine> {
   get driving(): boolean {
     return this.inside && !!this.room?.seated;
   }
+  /** What the driver has their hands on, or null for anybody else. */
+  readonly handles = (): Handles | null =>
+    this.driving && this.phase !== 'none' ? (this.held?.view.handles ?? null) : null;
   /** What the interaction key may be used for: everything, only the scanner, or nothing. */
   get hands(): boolean | 'scan' {
     if (this.phase === 'none') return false;
@@ -335,6 +339,7 @@ export abstract class Cab<M extends Machine = Machine> {
   }
   /** Everything follows the save that was just read. Returns the one that the player was in. */
   protected restore(): Vessel | null {
+    this.veil.drop();
     this.clear();
     this.empty();
     this.hour = null;
@@ -551,6 +556,8 @@ export abstract class Cab<M extends Machine = Machine> {
     if (told === this.told) return;
     this.told = told;
     this.panel.hidden = !line;
+    // Its words go with it.
+    if (!line) return;
     this.panel.dataset['kind'] = job ? 'work' : 'leave';
     this.panel.toggleAttribute('data-blocked', !!job?.blocked);
     this.panel.dataset['view'] = away ? 'outside' : 'seat';
@@ -565,6 +572,12 @@ export abstract class Cab<M extends Machine = Machine> {
 
   // -------------------------------------------------------------------------- In and out
 
+  /** Seconds from the first step towards it to the moment that they are through the door. */
+  protected abstract readonly through: number;
+  /** How many of those are left to somebody who is on their way in, or null. */
+  readonly door = (): number | null =>
+    this.phase === 'entering' && !this.inside ? Math.max(0, this.through - this.age) : null;
+
   /** Begin to climb in, from where they stand. */
   protected enter(services: GameServices, vessel: Vessel): void {
     const { x, y, z } = services.render.camera.position;
@@ -574,19 +587,9 @@ export abstract class Cab<M extends Machine = Machine> {
     this.age = 0;
   }
   /** Towards the door, as far as anybody gets before it is dark. */
-  protected approach(door: Vector3, seconds: number, yaw: number, pitch: number): Seat {
-    const near = this.yard.still() ? 0 : Math.min(1, this.age / seconds) ** 2 * 0.55;
-    return {
-      eye: [
-        this.from[0] + (door.x - this.from[0]) * near,
-        this.from[1] + (door.y - this.from[1]) * near,
-        this.from[2] + (door.z - this.from[2]) * near,
-      ],
-      yaw,
-      pitch,
-      roll: 0,
-      stale: false,
-    };
+  protected approach(door: Vector3, yaw: number, pitch: number): Seat {
+    const t = this.yard.still() ? 0 : this.age / this.through;
+    return { ...stepIn(this.from, door.toArray(), t, yaw, pitch), stale: false };
   }
   /** Dark halfway in, and dark by the time they step out. Both in seconds. */
   protected curtain(entering: number, leaving: number): void {
@@ -596,19 +599,14 @@ export abstract class Cab<M extends Machine = Machine> {
         : this.phase === 'leaving'
           ? Math.min(1, this.age / (leaving / 2))
           : 0;
-    this.darken(dip);
-  }
-  /** 0 is a clear view, and 1 is none. */
-  protected darken(dip: number): void {
-    this.veil.hidden = dip <= 0;
-    this.veil.style.opacity = Math.min(1, Math.max(0, dip) * 1.25).toFixed(3);
+    this.veil.set(dip);
   }
   /** Out of it, with nothing said about where the player goes next. */
   protected empty(): void {
     this.phase = 'none';
     this.vessel = null;
     this.strip();
-    this.veil.hidden = true;
+    this.veil.lift();
     this.panel.hidden = true;
     this.told = '';
     const { services } = this;

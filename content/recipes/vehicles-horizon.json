@@ -27,7 +27,8 @@
     "group": "vehicles",
     "seconds": 9,
     "power": 14,
-    "unlock": "materials"
+    "unlock": "blueprint",
+    "fragments": 2
   },
   {
     "schemaVersion": 1,
@@ -57,7 +58,8 @@
     "group": "vehicles",
     "seconds": 7,
     "power": 10,
-    "unlock": "materials"
+    "unlock": "blueprint",
+    "fragments": 2
   },
   {
     "schemaVersion": 1,
@@ -83,7 +85,8 @@
     "group": "vehicles",
     "seconds": 7,
     "power": 12,
-    "unlock": "materials"
+    "unlock": "blueprint",
+    "fragments": 2
   },
   {
     "schemaVersion": 1,
@@ -113,7 +116,8 @@
     "group": "vehicles",
     "seconds": 6,
     "power": 8,
-    "unlock": "materials"
+    "unlock": "blueprint",
+    "fragments": 2
   },
   {
     "schemaVersion": 1,
@@ -143,6 +147,7 @@
     "group": "vehicles",
     "seconds": 8,
     "power": 12,
-    "unlock": "materials"
+    "unlock": "blueprint",
+    "fragments": 2
   }
 ]

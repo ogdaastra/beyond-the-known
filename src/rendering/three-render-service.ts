@@ -493,6 +493,7 @@ export function createThreeRenderService(
       resize();
       bus?.emit('engine:quality-changed', { preset });
     },
+    heldLight: view.light,
     setCockpit(on) {
       view.setCockpit(on);
     },
@@ -599,7 +600,11 @@ export function createThreeRenderService(
           );
         }
         detail.begin(camera, target?.height ?? canvas.height, flood);
-        renderer.render(scene, camera);
+        const world = () => {
+          renderer.render(scene, camera);
+        };
+        if (frame && outside === null && view.filled) frame.unfinished(world);
+        else world();
       } finally {
         scene.matrixWorldAutoUpdate = auto;
         detail.end();

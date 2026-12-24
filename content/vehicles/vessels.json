@@ -141,7 +141,7 @@
       }
     ],
     "unlock": "blueprint",
-    "fragments": 4,
+    "fragments": 5,
     "depth": 90,
     "speed": 9,
     "cell": 900,

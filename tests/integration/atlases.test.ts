@@ -290,13 +290,10 @@ it('takes water in again under a roof of rock, and stands on the bed once more',
 }, 60_000);
 
 it('is known to somebody who had emptied its wrecks before anything was drawn in them', () => {
-  const plan = (bundle.vehicles ?? []).find(({ craft }) => craft === 'atlas');
-  const opened = (bundle.salvage ?? []).flatMap(({ id, parts }) =>
-    parts.filter(({ blueprint }) => blueprint === plan?.id).map(({ part }) => `${id}:${part}`),
-  );
+  const opened = ['slv_shell_1:bay', 'slv_rover_3:arm', 'slv_case_3:lid'];
   const old = play().save();
   const knows = (keys: string[]) =>
-    play({ ...old, opened: keys })
+    play({ ...old, opened: keys, scanned: undefined })
       .expedition.knownVehicles()
       .some(({ craft }) => craft === 'atlas');
   expect(knows(opened.slice(1))).toBe(false);

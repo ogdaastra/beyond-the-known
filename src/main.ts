@@ -27,6 +27,7 @@ import {
   SimulationClock,
   TypedEventBus,
   createContentService,
+  mayMove,
   parseContent,
   type ContentFile,
   type ContentSet,
@@ -106,6 +107,7 @@ import { HomePage } from './expedition/home-page';
 import { HomeWatch } from './expedition/home-watch';
 import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
+import { Fragments } from './expedition/fragments';
 import { ItemFeed } from './expedition/item-feed';
 import { Outing } from './expedition/outing';
 import { HULL, type Vessel } from './expedition/fleet';
@@ -119,6 +121,7 @@ import { LabPage } from './expedition/home-benches';
 import type { Home } from './expedition/habitats';
 import { Horizons, type Shipyard } from './expedition/horizons';
 import { FurnishPage, RefitPage } from './expedition/refit-page';
+import { findLook } from './expedition/find-look';
 import { LivingSamples } from './expedition/samples';
 import { Atlases } from './expedition/atlases';
 import { Breath } from './expedition/breath';
@@ -138,6 +141,7 @@ import { Wildlife } from './gameplay/wildlife';
 import {
   CityLife,
   DeepLife,
+  OpenLife,
   FarLife,
   LivingLand,
   LivingSea,
@@ -177,6 +181,8 @@ import { hourAt, Sky } from './world/sky';
 
 /** Where the water goes far enough down for a lamp to matter. */
 const deepWater = new Set(['drowned_expanse', 'the_fracture', 'the_hollow', 'the_sounding']);
+/** How long the first screen takes to fade. index.html says the same. */
+const LOADED_MS = 600;
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
 interface BootStatus {
@@ -198,6 +204,7 @@ declare global {
       cityLife?: CityLife;
       farLife?: FarLife;
       deepLife?: DeepLife;
+      openLife?: OpenLife;
       scenery?: Scenery;
     };
   }
@@ -612,7 +619,9 @@ async function boot(): Promise<void> {
     provider.restore(provider.parse({ ...provider.capture(), ...pose }));
   };
   const basinControl =
-    streamed && !orbitOnly ? basinMechanism(content, interaction, controlsAt) : null;
+    streamed && !orbitOnly
+      ? basinMechanism(content, interaction, controlsAt, () => settings.values.reducedMotion)
+      : null;
   const stones = streamed
     ? mountBasin(
         { physics, bus, render: cullTerrain(render), world },
@@ -1281,6 +1290,12 @@ async function boot(): Promise<void> {
         outside: () => (!!chase && chase.away > 0) || !!atWork?.onWall,
       },
       within: () => cabs?.within() ?? null,
+      handles: () => vehicles?.handles() ?? cabs?.handles() ?? null,
+      find: (item) => {
+        const found = kit?.items.get(item);
+        return found ? findLook(found) : null;
+      },
+      door: () => vehicles?.door() ?? cabs?.door() ?? null,
     });
     hands = kitInHand;
     systems.push(
@@ -1401,11 +1416,15 @@ async function boot(): Promise<void> {
       scanner,
       veils,
       new Wildlife(interaction, scanner),
+      ...(kit
+        ? [new Fragments(interaction, scanner, kit, () => habitats?.windows ?? [], senses.still)]
+        : []),
       sea,
       shore,
       townsfolk,
       new FarLife(senses, shore.land),
       soundingLife(senses, sea.sea),
+      new OpenLife(senses, sea),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
     );
@@ -1530,6 +1549,7 @@ async function startScene(
     const cityLife = systems.find((system) => system instanceof CityLife);
     const farLife = systems.find((system) => system instanceof FarLife);
     const deepLife = systems.find((system) => system instanceof DeepLife);
+    const openLife = systems.find((system) => system instanceof OpenLife);
     const scenery = systems.find((system) => system instanceof Scenery);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
@@ -1542,6 +1562,7 @@ async function startScene(
       ...(cityLife && { cityLife }),
       ...(farLife && { farLife }),
       ...(deepLife && { deepLife }),
+      ...(openLife && { openLife }),
       ...(scenery && { scenery }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),
@@ -1557,7 +1578,15 @@ async function startScene(
   loop.start();
   // The loop queues its first draw before this one-shot call.
   requestAnimationFrame(() => {
-    document.getElementById('loading')?.remove();
+    const [cover, root] = ['loading', 'ui-root'].map((id) => document.getElementById(id));
+    if (!cover) return;
+    cover.toggleAttribute('data-leaving', true);
+    window.setTimeout(
+      () => {
+        cover.remove();
+      },
+      root && mayMove(root) ? LOADED_MS : 0,
+    );
   });
   status.ready = true;
   bus.emit('engine:ready', { startedAt: performance.now() });

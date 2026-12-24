@@ -1,0 +1,924 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_1",
+    "pieces": [
+      {
+        "piece": "manta_nose",
+        "model": "manta_nose",
+        "blueprint": "veh_manta",
+        "at": [-135.99, -16.3, -157.26],
+        "turn": [-0.0062, 0.2274, -0.0241, 0.9735]
+      },
+      {
+        "piece": "manta_wing",
+        "model": "manta_wing",
+        "blueprint": "veh_manta",
+        "at": [-139.66, -15.99, -158.46],
+        "turn": [0.0206, 0.9507, -0.0205, 0.3087]
+      },
+      {
+        "piece": "cargo_pod_a",
+        "model": "cargo_pod_a",
+        "blueprint": "rcp_cargo_pod",
+        "at": [-140.87, -15.49, -152.69],
+        "turn": [0.0382, 0.7424, 0.0065, -0.6689]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-141.94, -15.52, -156.16],
+        "turn": [-0.0037, 0.451, -0.0385, 0.8917]
+      },
+      {
+        "piece": "panel_2",
+        "model": "prop_panel",
+        "at": [-137.63, -15.74, -154],
+        "turn": [0.026, 0.9891, -0.0123, -0.1446]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_2",
+    "pieces": [
+      {
+        "piece": "manta_tail",
+        "model": "manta_tail",
+        "blueprint": "veh_manta",
+        "at": [-200.9, -24.71, -230.19],
+        "turn": [-0.0574, 0.8005, -0.0383, 0.5953]
+      },
+      {
+        "piece": "manta_motor",
+        "model": "manta_motor",
+        "blueprint": "veh_manta",
+        "at": [-202.7, -24.26, -226.77],
+        "turn": [0.0083, 0.9226, -0.0818, -0.377]
+      },
+      {
+        "piece": "long_cell_a",
+        "model": "long_cell_a",
+        "blueprint": "rcp_long_cell",
+        "at": [-197.22, -23.35, -224.62],
+        "turn": [0.0778, 0.1345, -0.058, -0.9862]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-200.81, -23.48, -224.14],
+        "turn": [-0.0516, 0.9176, -0.0648, 0.3887]
+      },
+      {
+        "piece": "panel_2",
+        "model": "prop_panel",
+        "at": [-197.96, -23.96, -228.03],
+        "turn": [0.042, 0.6599, -0.073, -0.7467]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_3",
+    "pieces": [
+      {
+        "piece": "manta_wing_2",
+        "model": "manta_wing",
+        "blueprint": "veh_manta",
+        "at": [82.2, -15.48, -226.36],
+        "turn": [-0.0768, 0.6347, -0.0885, 0.7638]
+      },
+      {
+        "piece": "manta_motor_2",
+        "model": "manta_motor",
+        "blueprint": "veh_manta",
+        "at": [79.04, -14.87, -224.15],
+        "turn": [0.0412, 0.9821, -0.1085, -0.1483]
+      },
+      {
+        "piece": "soft_ducts_a",
+        "model": "soft_ducts_a",
+        "blueprint": "rcp_soft_ducts",
+        "at": [82.92, -13.67, -219.72],
+        "turn": [0.1176, 0.3613, -0.0773, -0.9218]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [79.51, -13.89, -220.94],
+        "turn": [-0.0607, 0.799, -0.077, 0.5933]
+      },
+      {
+        "piece": "panel_2",
+        "model": "prop_panel",
+        "at": [83.82, -14.53, -223.1],
+        "turn": [0.0676, 0.8136, -0.1069, -0.5675]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_4",
+    "pieces": [
+      {
+        "piece": "strider_cab",
+        "model": "strider_cab",
+        "blueprint": "veh_strider",
+        "at": [154.36, -15.44, -89.79],
+        "turn": [0.0362, -0.0924, -0.0586, 0.9933]
+      },
+      {
+        "piece": "strider_wheel",
+        "model": "strider_wheel",
+        "blueprint": "veh_strider",
+        "at": [152.15, -14.53, -92.96],
+        "turn": [0.0722, 0.8022, -0.0085, 0.5926]
+      },
+      {
+        "piece": "sprung_arms_a",
+        "model": "sprung_arms_a",
+        "blueprint": "rcp_sprung_arms",
+        "at": [147.72, -14.13, -89.08],
+        "turn": [0.1192, 0.9099, 0.0251, -0.3966]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [148.95, -14.07, -92.5],
+        "turn": [0.0692, 0.1447, -0.0726, 0.9844]
+      },
+      {
+        "piece": "panel_2",
+        "model": "prop_panel",
+        "at": [151.09, -14.35, -88.18],
+        "turn": [0.0706, 0.9815, -0.0282, 0.1757]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_5",
+    "pieces": [
+      {
+        "piece": "strider_door",
+        "model": "strider_door",
+        "blueprint": "veh_strider",
+        "at": [158.34, -12.47, -9.6],
+        "turn": [-0.0262, -0.1325, 0.0307, 0.9904]
+      },
+      {
+        "piece": "strider_wheel_2",
+        "model": "strider_wheel",
+        "blueprint": "veh_strider",
+        "at": [156.39, -12.19, -12.94],
+        "turn": [0.0607, 0.7778, 0.0363, 0.6245]
+      },
+      {
+        "piece": "deep_treads_a",
+        "model": "deep_treads_a",
+        "blueprint": "rcp_deep_treads",
+        "at": [151.66, -11.92, -9.43],
+        "turn": [0.1372, 0.919, 0.0949, -0.3574]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [153.16, -11.84, -12.73],
+        "turn": [0.0757, 0.1049, -0.078, 0.9885]
+      },
+      {
+        "piece": "panel_2",
+        "model": "prop_panel",
+        "at": [154.95, -12.39, -8.26],
+        "turn": [0.0076, 0.9758, -0.0363, 0.2155]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_6",
+    "pieces": [
+      {
+        "piece": "strider_wheel_3",
+        "model": "strider_wheel",
+        "blueprint": "veh_strider",
+        "at": [128.53, -10.81, -149.89],
+        "turn": [0.023, 0.99, -0.0131, 0.1388]
+      },
+      {
+        "piece": "roof_rack_a",
+        "model": "roof_rack_a",
+        "blueprint": "rcp_roof_rack",
+        "at": [126.26, -10.54, -149.61],
+        "turn": [0.0798, 0.526, -0.0969, 0.8412]
+      },
+      {
+        "piece": "light_bar_a",
+        "model": "light_bar_a",
+        "blueprint": "rcp_light_bar",
+        "at": [130.92, -10.81, -150.04],
+        "turn": [0.0185, 0.593, -0.035, -0.8042]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [124.58, -9.95, -149.59],
+        "turn": [0.0712, 0.4496, -0.1036, 0.8844]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [127.04, -10.5, -148.93],
+        "turn": [0.0052, 0.1171, -0.105, 0.9875]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [129.02, -10.79, -151.85],
+        "turn": [0.0095, 0.9999, -0.0098, -0.0002]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_7",
+    "pieces": [
+      {
+        "piece": "pressure_suit_helmet",
+        "model": "pressure_suit_helmet",
+        "blueprint": "rcp_pressure_suit",
+        "at": [-188.26, -15.54, -146.32],
+        "turn": [-0.0168, 0.7836, -0.0198, 0.6208]
+      },
+      {
+        "piece": "sample_kit_case",
+        "model": "sample_kit_case",
+        "blueprint": "rcp_sample_kit",
+        "at": [-185.68, -15.5, -146.89],
+        "turn": [-0.0266, 0.369, -0.0036, 0.929]
+      },
+      {
+        "piece": "rig",
+        "model": "prop_rig",
+        "at": [-188.62, -15.52, -146.03],
+        "turn": [-0.0257, 0.1251, -0.0025, 0.9918]
+      },
+      {
+        "piece": "sinker",
+        "model": "prop_sinker",
+        "at": [-187.82, -15.39, -143.5],
+        "turn": [-0.0176, 0.2372, 0.0045, 0.9713]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_8",
+    "pieces": [
+      {
+        "piece": "pressure_suit_chest",
+        "model": "pressure_suit_chest",
+        "blueprint": "rcp_pressure_suit",
+        "at": [-19.96, -12.11, -171.59],
+        "turn": [0.0039, 0.8164, -0.0917, -0.5701]
+      },
+      {
+        "piece": "long_tongs_case",
+        "model": "long_tongs_case",
+        "blueprint": "rcp_long_tongs",
+        "at": [-22.43, -12.37, -172.54],
+        "turn": [-0.0402, 0.9946, -0.0415, -0.0866]
+      },
+      {
+        "piece": "rig",
+        "model": "prop_rig",
+        "at": [-19.5, -11.95, -171.63],
+        "turn": [-0.0624, 0.9831, -0.0503, 0.1645]
+      },
+      {
+        "piece": "sinker",
+        "model": "prop_sinker",
+        "at": [-18.77, -12.05, -174.19],
+        "turn": [-0.0346, 0.9972, -0.0411, 0.0516]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_9",
+    "pieces": [
+      {
+        "piece": "pressure_suit_legs",
+        "model": "pressure_suit_legs",
+        "blueprint": "rcp_pressure_suit",
+        "at": [-103.9, -17.76, -197.6],
+        "turn": [-0.0182, 0.7785, -0.0399, -0.6261]
+      },
+      {
+        "piece": "tuned_pick_case",
+        "model": "tuned_pick_case",
+        "blueprint": "rcp_tuned_pick",
+        "at": [-106.48, -17.95, -198.2],
+        "turn": [-0.0253, 0.9873, -0.0299, -0.1539]
+      },
+      {
+        "piece": "rig",
+        "model": "prop_rig",
+        "at": [-103.46, -17.73, -197.71],
+        "turn": [-0.0409, 0.9942, -0.0157, 0.0978]
+      },
+      {
+        "piece": "sinker",
+        "model": "prop_sinker",
+        "at": [-103.08, -17.82, -200.34],
+        "turn": [-0.0447, 0.9972, -0.0583, -0.016]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_10",
+    "pieces": [
+      {
+        "piece": "pressure_suit_chest_2",
+        "model": "pressure_suit_chest",
+        "blueprint": "rcp_pressure_suit",
+        "at": [66.96, -14.53, -219.88],
+        "turn": [0.0933, -0.7601, -0.0061, -0.643]
+      },
+      {
+        "piece": "reef_lamp_case",
+        "model": "reef_lamp_case",
+        "blueprint": "rcp_reef_lamp",
+        "at": [64.12, -14.87, -220.66],
+        "turn": [0.0224, 0.36, -0.0648, -0.9304]
+      },
+      {
+        "piece": "rig",
+        "model": "prop_rig",
+        "at": [66.96, -14.43, -219.81],
+        "turn": [-0.0661, 0.9846, -0.0661, -0.1476]
+      },
+      {
+        "piece": "sinker",
+        "model": "prop_sinker",
+        "at": [64.22, -14.63, -218.17],
+        "turn": [-0.0061, 0.6808, -0.0777, -0.7283]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [65.75, -14.93, -222.99],
+        "turn": [-0.059, 0.989, -0.0617, 0.1206]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_11",
+    "pieces": [
+      {
+        "piece": "sample_kit_part",
+        "model": "sample_kit_part",
+        "blueprint": "rcp_sample_kit",
+        "at": [-245.24, -16.32, -163.04],
+        "turn": [0.0094, -0.1832, 0.018, -0.9829]
+      },
+      {
+        "piece": "wide_lamps_a",
+        "model": "wide_lamps_a",
+        "blueprint": "rcp_wide_lamps",
+        "at": [-243.55, -16.41, -163.29],
+        "turn": [0.0045, 0.7756, -0.0198, 0.6308]
+      },
+      {
+        "piece": "sounder_a",
+        "model": "sounder_a",
+        "blueprint": "rcp_sounder",
+        "at": [-245.4, -16.64, -165.54],
+        "turn": [0.0109, 0.9145, -0.0424, -0.4022]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-246.42, -16.15, -160.79],
+        "turn": [0.0335, 0.9639, -0.0354, 0.2618]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-246.73, -16.26, -163.04],
+        "turn": [-0.0034, 0.8214, -0.0403, 0.5689]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-243.8, -16.37, -161.55],
+        "turn": [0.0181, 0.9801, -0.0091, -0.1975]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_12",
+    "pieces": [
+      {
+        "piece": "long_tongs_part",
+        "model": "long_tongs_part",
+        "blueprint": "rcp_long_tongs",
+        "at": [131.14, -10.06, -163.39],
+        "turn": [0.0069, 0.5003, 0.1438, -0.8538]
+      },
+      {
+        "piece": "long_cell_b",
+        "model": "long_cell_b",
+        "blueprint": "rcp_long_cell",
+        "at": [131.62, -10.49, -161.76],
+        "turn": [0.0841, 0.171, -0.1132, 0.9751]
+      },
+      {
+        "piece": "cargo_pod_b",
+        "model": "cargo_pod_b",
+        "blueprint": "rcp_cargo_pod",
+        "at": [133.59, -10.76, -163.91],
+        "turn": [0.1413, 0.9455, 0.0217, 0.2925]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [128.74, -9.25, -164.24],
+        "turn": [0.1431, 0.5499, -0.0774, 0.8192]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [130.92, -9.79, -164.87],
+        "turn": [0.098, 0.2454, -0.1112, 0.958]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [129.87, -9.99, -161.76],
+        "turn": [0.1439, 0.861, -0.0048, 0.4878]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_13",
+    "pieces": [
+      {
+        "piece": "tuned_pick_part",
+        "model": "tuned_pick_part",
+        "blueprint": "rcp_tuned_pick",
+        "at": [-55.58, -14.2, -141.01],
+        "turn": [0.0212, -0.1391, 0.0336, 0.9895]
+      },
+      {
+        "piece": "reef_lamp_part",
+        "model": "reef_lamp_part",
+        "blueprint": "rcp_reef_lamp",
+        "at": [-57.44, -14.34, -139.54],
+        "turn": [0.014, 0.455, 0.0144, 0.8903]
+      },
+      {
+        "piece": "wide_lamps_b",
+        "model": "wide_lamps_b",
+        "blueprint": "rcp_wide_lamps",
+        "at": [-58.16, -14.4, -137.57],
+        "turn": [0.0062, 0.9999, 0.0083, 0.0012]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-54.21, -14.01, -142.8],
+        "turn": [0.0394, -0.8462, 0.0055, 0.5314]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-55.97, -14.34, -138.5],
+        "turn": [0.0274, -0.0005, 0.0332, 0.9991]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_14",
+    "pieces": [
+      {
+        "piece": "sample_kit_case_2",
+        "model": "sample_kit_case",
+        "blueprint": "rcp_sample_kit",
+        "at": [-168, -11.3, -101.29],
+        "turn": [0.0463, -0.4776, 0.0208, -0.8771]
+      },
+      {
+        "piece": "soft_ducts_b",
+        "model": "soft_ducts_b",
+        "blueprint": "rcp_soft_ducts",
+        "at": [-166.78, -11.49, -102.48],
+        "turn": [-0.0218, 0.9317, -0.0458, 0.3597]
+      },
+      {
+        "piece": "sounder_b",
+        "model": "sounder_b",
+        "blueprint": "rcp_sounder",
+        "at": [-169.6, -11.64, -103.21],
+        "turn": [0.0264, 0.7454, -0.0311, -0.6654]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-167.63, -11.05, -98.77],
+        "turn": [-0.0053, 0.9974, -0.0534, -0.049]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-169.2, -11.24, -100.41],
+        "turn": [-0.0183, 0.9566, -0.0473, 0.2869]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-165.96, -11.31, -100.93],
+        "turn": [0.0187, 0.8699, -0.0509, -0.4903]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_15",
+    "pieces": [
+      {
+        "piece": "long_tongs_part_2",
+        "model": "long_tongs_part",
+        "blueprint": "rcp_long_tongs",
+        "at": [-159.34, -26.74, -251.12],
+        "turn": [0.014, 0.9249, -0.1038, -0.3656]
+      },
+      {
+        "piece": "tuned_pick_part_2",
+        "model": "tuned_pick_part",
+        "blueprint": "rcp_tuned_pick",
+        "at": [-159.66, -27.24, -253.47],
+        "turn": [0.0672, 0.5476, -0.0627, -0.8317]
+      },
+      {
+        "piece": "long_cell_a_2",
+        "model": "long_cell_a",
+        "blueprint": "rcp_long_cell",
+        "at": [-160.98, -27.59, -255.1],
+        "turn": [0.0533, -0.4918, 0.0123, -0.869]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-158.52, -26.26, -249.03],
+        "turn": [-0.0697, 0.8757, -0.0769, 0.4715]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-161.3, -27.16, -252.75],
+        "turn": [0.0313, 0.8663, -0.0865, -0.491]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_16",
+    "pieces": [
+      {
+        "piece": "reef_lamp_part_2",
+        "model": "reef_lamp_part",
+        "blueprint": "rcp_reef_lamp",
+        "at": [-11.12, -20.39, -237.36],
+        "turn": [-0.0107, 0.999, -0.0342, 0.0278]
+      },
+      {
+        "piece": "cargo_pod_a_2",
+        "model": "cargo_pod_a",
+        "blueprint": "rcp_cargo_pod",
+        "at": [-12.76, -20.64, -237.84],
+        "turn": [0.0154, -0.7777, 0.0781, 0.6236]
+      },
+      {
+        "piece": "soft_ducts_a_2",
+        "model": "soft_ducts_a",
+        "blueprint": "rcp_soft_ducts",
+        "at": [-12, -20.78, -235.02],
+        "turn": [0.1801, 0.1973, 0.0521, 0.9622]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-9.12, -20.43, -238.93],
+        "turn": [-0.0341, -0.4591, 0.0224, 0.8875]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-9.76, -20.31, -236.76],
+        "turn": [0.0012, -0.7296, 0.013, 0.6837]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-11.82, -20.59, -239.32],
+        "turn": [-0.0484, -0.0132, 0.0504, 0.9975]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_17",
+    "pieces": [
+      {
+        "piece": "light_bar_b",
+        "model": "light_bar_b",
+        "blueprint": "rcp_light_bar",
+        "at": [155.28, -12.03, 49.84],
+        "turn": [-0.0293, 0.2221, 0.0177, -0.9744]
+      },
+      {
+        "piece": "cell_rack_a",
+        "model": "cell_rack_a",
+        "blueprint": "rcp_cell_rack",
+        "at": [156.61, -12.18, 50.9],
+        "turn": [-0.0761, 0.46, -0.0156, 0.8845]
+      },
+      {
+        "piece": "wading_pipe_a",
+        "model": "wading_pipe_a",
+        "blueprint": "rcp_wading_pipe",
+        "at": [156.99, -12, 48.02],
+        "turn": [-0.001, 0.9988, 0.0476, -0.006]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [152.83, -11.91, 50.52],
+        "turn": [0.0248, 0.7811, -0.0218, 0.6235]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [154.25, -11.91, 48.76],
+        "turn": [0.0189, 0.528, 0.0311, 0.8485]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [155.18, -11.94, 51.91],
+        "turn": [-0.0404, 0.975, -0.0689, 0.2073]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_18",
+    "pieces": [
+      {
+        "piece": "cell_rack_b",
+        "model": "cell_rack_b",
+        "blueprint": "rcp_cell_rack",
+        "at": [181.03, -8.41, 110.38],
+        "turn": [0.0026, -0.7865, 0.0026, 0.6175]
+      },
+      {
+        "piece": "sun_film_a",
+        "model": "sun_film_a",
+        "blueprint": "rcp_sun_film",
+        "at": [179.48, -8.23, 108.58],
+        "turn": [-0.0006, -0.2889, 0.0034, 0.9574]
+      },
+      {
+        "piece": "sprung_arms_a_2",
+        "model": "sprung_arms_a",
+        "blueprint": "rcp_sprung_arms",
+        "at": [177.48, -8.55, 107.93],
+        "turn": [-0.023, 0.72, 0.0071, 0.6935]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [182.87, -8.06, 111.68],
+        "turn": [0, -0.9791, 0, -0.2033]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [178.5, -8.29, 110.09],
+        "turn": [0.0027, -0.6932, 0.0028, 0.7207]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_19",
+    "pieces": [
+      {
+        "piece": "deep_treads_a_2",
+        "model": "deep_treads_a",
+        "blueprint": "rcp_deep_treads",
+        "at": [-411.4, -14.29, -9.08],
+        "turn": [0.0375, 0.9292, -0.1517, -0.335]
+      },
+      {
+        "piece": "roof_rack_a_2",
+        "model": "roof_rack_a",
+        "blueprint": "rcp_roof_rack",
+        "at": [-411.57, -14.8, -11.45],
+        "turn": [0.0429, 0.5735, -0.0612, -0.8158]
+      },
+      {
+        "piece": "wading_pipe_a_2",
+        "model": "wading_pipe_a",
+        "blueprint": "rcp_wading_pipe",
+        "at": [-412.79, -14.88, -13.16],
+        "turn": [0.0111, -0.4657, -0.0066, -0.8848]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-410.7, -13.53, -6.94],
+        "turn": [-0.0614, 0.8576, -0.1212, 0.496]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-413.26, -14.63, -10.83],
+        "turn": [0.0107, 0.882, -0.0761, -0.465]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_20",
+    "pieces": [
+      {
+        "piece": "light_bar_a_2",
+        "model": "light_bar_a",
+        "blueprint": "rcp_light_bar",
+        "at": [-414.92, -14.41, 155.09],
+        "turn": [0.0188, 0.78, -0.003, 0.6255]
+      },
+      {
+        "piece": "cell_rack_a_2",
+        "model": "cell_rack_a",
+        "blueprint": "rcp_cell_rack",
+        "at": [-414.91, -14.5, 153.39],
+        "turn": [-0.0096, -0.9995, -0.0089, 0.0277]
+      },
+      {
+        "piece": "sun_film_a_2",
+        "model": "sun_film_a",
+        "blueprint": "rcp_sun_film",
+        "at": [-417.41, -14.29, 154.88],
+        "turn": [0.0023, -0.4312, -0.0066, 0.9022]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-412.86, -14.48, 156.6],
+        "turn": [-0.0204, -0.9021, -0.0222, 0.4305]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-415.13, -14.37, 156.57],
+        "turn": [-0.0161, -0.9943, -0.0113, 0.1046]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-413.23, -14.45, 153.89],
+        "turn": [0.0035, -0.614, -0.0255, 0.7889]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_21",
+    "pieces": [
+      {
+        "piece": "sprung_arms_a_3",
+        "model": "sprung_arms_a",
+        "blueprint": "rcp_sprung_arms",
+        "at": [318.4, -14.45, 276.98],
+        "turn": [0.1151, -0.1312, 0.0432, 0.9837]
+      },
+      {
+        "piece": "deep_treads_a_3",
+        "model": "deep_treads_a",
+        "blueprint": "rcp_deep_treads",
+        "at": [316.57, -14.77, 278.48],
+        "turn": [0.0344, 0.4606, 0.0456, 0.8858]
+      },
+      {
+        "piece": "wide_lamps_a_2",
+        "model": "wide_lamps_a",
+        "blueprint": "rcp_wide_lamps",
+        "at": [315.87, -14.63, 280.46],
+        "turn": [0.0112, 0.9994, -0.0314, -0.0059]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [319.75, -13.71, 275.18],
+        "turn": [-0.0062, -0.843, -0.0031, 0.5378]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [318.05, -14.64, 279.5],
+        "turn": [0.0126, 0.0066, 0.0226, 0.9996]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_22",
+    "pieces": [
+      {
+        "piece": "sounder_a_2",
+        "model": "sounder_a",
+        "blueprint": "rcp_sounder",
+        "at": [-354.6, -12.9, -83.15],
+        "turn": [0.0655, -0.6723, 0.0198, -0.7371]
+      },
+      {
+        "piece": "roof_rack_a_3",
+        "model": "roof_rack_a",
+        "blueprint": "rcp_roof_rack",
+        "at": [-354.06, -13.09, -84.76],
+        "turn": [-0.0382, 0.9901, -0.0468, 0.127]
+      },
+      {
+        "piece": "wading_pipe_a_3",
+        "model": "wading_pipe_a",
+        "blueprint": "rcp_wading_pipe",
+        "at": [-356.9, -13.11, -84.11],
+        "turn": [0.0354, 0.5644, -0.0551, -0.8229]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-353.1, -12.46, -81.08],
+        "turn": [-0.0082, 0.957, -0.0502, -0.2855]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-355.25, -12.61, -81.8],
+        "turn": [-0.0149, 0.9978, -0.0411, 0.0505]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-352.62, -12.74, -83.77],
+        "turn": [0.011, 0.7279, -0.0509, -0.6837]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_shallows_23",
+    "pieces": [
+      {
+        "piece": "sun_film_a_3",
+        "model": "sun_film_a",
+        "blueprint": "rcp_sun_film",
+        "at": [258.96, -17.46, 370.86],
+        "turn": [0.0423, 0.6062, -0.0151, -0.7941]
+      },
+      {
+        "piece": "strider_door_2",
+        "model": "strider_door",
+        "blueprint": "veh_strider",
+        "at": [259.03, -17.42, 372.56],
+        "turn": [-0.0529, 0.0516, -0.0194, 0.9971]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [256.83, -17.32, 369.75],
+        "turn": [0.0649, 0.2451, -0.0768, 0.9643]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [258.92, -17.43, 368.87],
+        "turn": [0.0674, -0.0306, -0.0374, 0.9966]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [257.23, -17.27, 372.64],
+        "turn": [-0.0092, 0.9215, -0.0746, 0.3809]
+      }
+    ]
+  }
+]

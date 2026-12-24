@@ -13,7 +13,8 @@ Last brought up to date on 24 December 2026.
   all that stops you there, and what you make on one level lets you live on the next.
 - **Getting about and finding out:** walking, climbing, diving, scanning, listening, and open questions that
   what you find answers, in any order.
-- **Making:** gathering, salvage, blueprints, equipment made at a fabricator whose menu hangs beside it as a
+- **Making:** gathering, salvage, blueprints pieced together by scanning broken equipment under water (the
+  basics close by and shallow, the best of it deep), equipment made at a fabricator whose menu hangs beside it as a
   hologram, and homes on land and under water that you can
   furnish, grow food in and study materials in.
 - **All five vehicles:** the Skimmer, the Manta, the Strider with a cabin to walk about in while it drives,

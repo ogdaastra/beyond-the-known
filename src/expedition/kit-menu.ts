@@ -9,6 +9,7 @@ import {
   type Unsubscribe,
   type VehicleDefinition,
 } from '../contracts';
+import { shut } from '../core';
 import { craftClass } from './crafts';
 import { el } from './el';
 import type { Bench, CraftBlock, Expedition, Ingredient } from './expedition';
@@ -54,7 +55,7 @@ export const reasons: Record<CraftBlock, string> = {
   room: 'No room in the pack or the locker.',
 };
 
-/** What a vehicle can do, whether it stands in the water or on a data plate. */
+/** What a vehicle can do, whether it stands in the water or is only a plan. */
 export function describeVehicle(
   what: Pick<VehicleDefinition, 'craft' | 'depth' | 'speed' | 'cell' | 'drain' | 'spaces' | 'bays'>,
 ): string[] {
@@ -138,6 +139,8 @@ export class KitMenu implements GameSystem {
   private relock = false;
   private releasing = false;
   private leaving = false;
+  /** Clears the sheet that was closed last, if it is still going from view. */
+  private tidy = () => {};
   private readonly strip = el('div', 'kit-tabs');
   private readonly slider = el('div', 'kit-slider');
   /** The pages on the slider now. */
@@ -384,6 +387,7 @@ export class KitMenu implements GameSystem {
   private begin(bench: Bench | null, tab: Page, { walk }: { walk: boolean }): void {
     const { services, dialog } = this;
     if (!services || dialog.open || this.root.querySelector('dialog[open]')) return;
+    this.tidy();
     this.bench = bench;
     const first = this.kit.pack.contents().findIndex(Boolean);
     this.picked = this.hold || first < 0 ? null : { place: 'pack', index: first };
@@ -425,9 +429,11 @@ export class KitMenu implements GameSystem {
     this.leaving = false;
     this.glitch.stop();
     this.play('kit_close');
-    dialog.close();
+    // What is on it goes with it.
+    this.tidy = shut(dialog, () => {
+      this.body.replaceChildren();
+    });
     dialog.removeAttribute('data-walk');
-    this.body.replaceChildren();
     this.bench = null;
     if (this.relock) services.input.requestPointerLock();
     const { after } = this;

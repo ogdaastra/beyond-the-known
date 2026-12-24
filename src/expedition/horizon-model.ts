@@ -49,7 +49,6 @@ import {
 import {
   awaiting,
   furnish,
-  glove,
   hung,
   makeshift,
   net,
@@ -1157,20 +1156,6 @@ class Horizons {
     return this.keep('rig', () => {
       const rig = riggingOutside();
       rig.limb('hull', 2, [0, 0, 0], () => {});
-      // Whoever steers from the deck has hold of the rim on both sides.
-      const rim = rig.limbs.find(({ name }) => name === 'wheel')?.at ?? [0, 0, 0];
-      rig.limb(
-        'grips',
-        1,
-        rim,
-        (f) => {
-          for (const side of [1, -1] as const)
-            f.within({ at: [-0.02, 0.05, side * 0.4], scale: [1, 1, side] }, () => {
-              glove(f, { turn: [0, Math.PI, 0.18] });
-            });
-        },
-        'wheel',
-      );
       rig.limb('fitted', 3, [0, 0, 0], () => {});
       for (const name of FITTINGS)
         rig.limb(

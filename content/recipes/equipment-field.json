@@ -23,7 +23,8 @@
     "group": "equipment",
     "seconds": 2.6,
     "power": 3,
-    "unlock": "materials"
+    "unlock": "blueprint",
+    "fragments": 2
   },
   {
     "schemaVersion": 1,
@@ -54,7 +55,7 @@
     "seconds": 3,
     "power": 4,
     "unlock": "blueprint",
-    "fragments": 1
+    "fragments": 2
   },
   {
     "schemaVersion": 1,
@@ -84,7 +85,8 @@
     "group": "equipment",
     "seconds": 4,
     "power": 6,
-    "unlock": "materials"
+    "unlock": "blueprint",
+    "fragments": 2
   },
   {
     "schemaVersion": 1,
@@ -115,7 +117,7 @@
     "seconds": 4.5,
     "power": 8,
     "unlock": "blueprint",
-    "fragments": 1
+    "fragments": 2
   },
   {
     "schemaVersion": 1,
@@ -142,7 +144,7 @@
     "seconds": 4,
     "power": 5,
     "unlock": "blueprint",
-    "fragments": 1
+    "fragments": 2
   },
   {
     "schemaVersion": 1,
@@ -172,6 +174,7 @@
     "group": "equipment",
     "seconds": 4,
     "power": 6,
-    "unlock": "materials"
+    "unlock": "blueprint",
+    "fragments": 2
   }
 ]

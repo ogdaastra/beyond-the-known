@@ -1,7 +1,8 @@
 import { DoubleSide, Mesh, ShaderMaterial, SphereGeometry } from 'three';
 import type { Vec3 } from '../../contracts';
+import { haul } from '../../core';
 import { Loose, stone, tone, type CityServices } from '../city/mason';
-import { buildStands, ease, put, type Dial } from '../city/stands';
+import { buildStands, put, type Dial } from '../city/stands';
 import { temper } from '../glow';
 import { buildAnchor } from './anchor';
 import { anchor as hung, bridge, gallery, release, ring } from './plan';
@@ -167,15 +168,14 @@ export function mountHollow(services: CityServices) {
     return group;
   });
 
-  let held = 0,
-    freed = 0,
-    goal: Outcome = 'waiting';
+  const held = { at: 0, goal: 0 };
+  const freed = { at: 0, goal: 0 };
   const pose = () => {
     // Upright when it is held, and flat on the stone when it is let go.
-    const lean = -0.62 + 0.72 * held - 0.92 * freed;
+    const lean = -0.62 + 0.72 * held.at - 0.92 * freed.at;
     for (const leaf of leaves) leaf.rotation.z = lean;
-    anchor.tune(held, freed);
-    temper(held, 1 + 0.2 * held - 0.5 * freed);
+    anchor.tune(held.at, freed.at);
+    temper(held.at, 1 + 0.2 * held.at - 0.5 * freed.at);
   };
   pose();
   return {
@@ -185,34 +185,35 @@ export function mountHollow(services: CityServices) {
     },
     /** `now` leaves the change itself out, for a game that is loaded after it. */
     settle(outcome: Outcome, now: boolean) {
-      goal = outcome;
+      held.goal = Number(outcome === 'held');
+      freed.goal = Number(outcome === 'freed');
       if (!now) return;
-      held = Number(goal === 'held');
-      freed = Number(goal === 'freed');
+      held.at = held.goal;
+      freed.at = freed.goal;
       pose();
     },
     /** From 0 to 1: how much of either has happened by now. */
     get state(): Readonly<{ held: number; freed: number }> {
-      return { held, freed };
+      return { held: held.at, freed: freed.at };
     },
     update(dt: number, seconds: number, still: boolean, eye: Vec3) {
       const near = eye[1] < -80 && hypot(eye[0] - rx, eye[2] - rz) < 330;
       for (const { group } of parts) group.visible = near;
-      const [a, b] = [Number(goal === 'held'), Number(goal === 'freed')];
-      if (held !== a || freed !== b) {
-        held = still ? a : ease(held, a, dt / 9);
-        freed = still ? b : ease(freed, b, dt / 14);
-        pose();
-      }
+      const caught = haul(held, dt, 1 / 7, 2, still);
+      if (haul(freed, dt, 1 / 11, 3, still) || caught) pose();
       anchor.update(seconds, still, eye);
       if (!near) return;
       for (const each of stands) each.update(dt, still);
       lens.update(still ? 0 : seconds % 3600);
       // One hand keeps time. The other wanders off it, unless something has been put right.
       const beat = still ? 0.2 : ((seconds % SWELL) / SWELL) * 2 * PI;
-      const stray = (0.34 + 0.2 * sin(seconds * 0.11)) * (1 - held);
+      const stray = (0.34 + 0.2 * sin(seconds * 0.11)) * (1 - held.at);
       const [inner, outer] = hands;
-      if (inner) inner.rotation.z = freed ? -1.2 : -beat - stray;
+      if (inner) {
+        const now = -beat - stray;
+        const left = Math.atan2(sin(-1.2 - now), cos(-1.2 - now));
+        inner.rotation.z = now + left * Math.min(1, freed.at * 5);
+      }
       if (outer) outer.rotation.z = -beat;
     },
     dispose() {

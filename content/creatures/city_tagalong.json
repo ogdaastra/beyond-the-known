@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "city_tagalong",
+  "name": "Tagalong",
+  "regions": ["silent_city", "arrival_basin", "the_fracture"],
+  "scanDiscovery": "city_tagalongs",
+  "habit": "keeps_step",
+  "grounds": [
+    {
+      "at": [172, -8.6, 228],
+      "radius": 8,
+      "count": 1
+    },
+    {
+      "at": [-60, -11.5, -120],
+      "radius": 8,
+      "count": 1
+    },
+    {
+      "at": [-430, -11.3, 95],
+      "radius": 8,
+      "count": 1
+    },
+    {
+      "at": [415, -13.1, 120],
+      "radius": 8,
+      "count": 1
+    },
+    {
+      "at": [8, -21, 480],
+      "radius": 4,
+      "count": 1
+    }
+  ],
+  "spoilerTier": 1
+}

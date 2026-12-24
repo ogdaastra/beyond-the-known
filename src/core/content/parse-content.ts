@@ -62,6 +62,7 @@ export function parseContent(files: readonly ContentFile[], set: ContentSet): Co
     recipes: [],
     deposits: [],
     salvage: [],
+    fragments: [],
     modules: [],
     vehicles: [],
   };

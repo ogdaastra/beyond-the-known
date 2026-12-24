@@ -3,6 +3,7 @@ import {
   DepthTexture,
   Frustum,
   LinearFilter,
+  MathUtils,
   Matrix4,
   PerspectiveCamera,
   Plane,
@@ -22,6 +23,13 @@ import { createGlimpse } from './glimpse';
 
 const WORLD = 0;
 const EFFECTS = 1;
+/** Frames for which the view has to keep still before an answer about it counts for all of it. */
+const CALM = 6;
+/** What still is: the cosine of a fifth of a degree, and metres, from one frame to the next. */
+const TURN = Math.cos(0.2 * MathUtils.DEG2RAD);
+const STEP = 0.12;
+/** Frames without a glimpse of it, so that a gap between swaying leaves does not come and go. */
+const LONG = 200;
 /** The reflection's share of the width and height of the picture. Ripples hide the rest. */
 const MIRROR_SHARE = 0.5;
 
@@ -68,6 +76,21 @@ export function mirrorCamera(camera: PerspectiveCamera, level: number, mirror: P
 }
 
 /**
+ * How many rows of the reflection, from the bottom, the surface can show. It only ever looks up, and
+ * everything above its horizon looks down.
+ */
+export function mirrorRows(mirror: PerspectiveCamera, height: number): number {
+  const { elements: e } = mirror.matrixWorld;
+  const p = mirror.projectionMatrix.elements;
+  const falls = -e[5] / p[5];
+  if (falls < 0.01) return height;
+  const horizon = (Math.abs(e[1] / p[0]) - e[9]) / falls;
+  // Two more, because the surface reads between the pixels.
+  const rows = Math.ceil((horizon * 0.5 + 0.5) * height) + 2;
+  return MathUtils.clamp(rows, 1, height);
+}
+
+/**
  * What the surface of the sea shows of the world: the part behind it, which it bends, and the part
  * above it, which it reflects. The first is copied out of the picture just before the surface goes
  * over it. The second is one more drawing of the scene, small and without detail. A machine that
@@ -98,6 +121,22 @@ export function createSeaView() {
   const slab: Box3[] = [];
   let level = 0;
   const glimpse = createGlimpse();
+  const was = new Matrix4();
+  let calm = 0;
+  let unseen = 0;
+  /** Whether the eye has looked the same way, from about the same place, for a few frames. */
+  function still({ matrixWorld }: PerspectiveCamera) {
+    const e = matrixWorld.elements;
+    const w = was.elements;
+    const turned = Math.min(
+      e[8] * w[8] + e[9] * w[9] + e[10] * w[10],
+      e[4] * w[4] + e[5] * w[5] + e[6] * w[6],
+    );
+    const gone = Math.hypot(e[12] - w[12], e[13] - w[13], e[14] - w[14]);
+    calm = turned > TURN && gone < STEP ? calm + 1 : 0;
+    was.copy(matrixWorld);
+    return calm >= CALM;
+  }
   function fit(target: WebGLRenderTarget, width: number, height: number) {
     if (target.width !== width || target.height !== height) target.setSize(width, height);
   }
@@ -139,9 +178,17 @@ export function createSeaView() {
       copy = undefined;
       if (!slab.length) return;
       camera.updateWorldMatrix(true, false);
+      const steady = still(camera);
       frame.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       frustum.setFromProjectionMatrix(frame);
       if (!slab.some((each) => frustum.intersectsBox(each))) return;
+      const under = submerged || camera.matrixWorld.elements[13] <= level;
+      // The sea lies under all of the land, so it is nearly always somewhere in view, and nearly
+      // always behind something.
+      const seen = under || glimpse.seen(renderer);
+      unseen = seen ? 0 : unseen + 1;
+      // A copy of the picture so far stops the graphics card halfway, only for nobody to see it.
+      if (unseen > LONG && steady) return;
       behind ??= picture(true);
       fit(behind, width, height);
       uniforms.seaBehind.value = behind.texture;
@@ -150,13 +197,7 @@ export function createSeaView() {
       uniforms.seaLens.value.set(camera.near, camera.far);
       uniforms.seaPixels.value.set(1 / width, 1 / height);
       copy = take;
-      if (submerged || camera.matrixWorld.elements[13] <= level) {
-        uniforms.seaPasses.value = 1;
-        return;
-      }
-      // The sea lies under all of the land, so it is nearly always somewhere in view, and nearly
-      // always behind something.
-      if (!glimpse.seen(renderer)) {
+      if (under || !seen) {
         uniforms.seaPasses.value = 1;
         return;
       }
@@ -175,6 +216,8 @@ export function createSeaView() {
         probe.near = camera.near;
         probe.far = camera.far;
         mirrorCamera(camera, level, probe);
+        target.scissorTest = true;
+        target.scissor.set(0, 0, target.width, mirrorRows(probe, target.height));
         renderer.setRenderTarget(target);
         reflect(probe, target.height, () => {
           renderer.render(scene, probe);

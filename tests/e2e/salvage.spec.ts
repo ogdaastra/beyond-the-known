@@ -1,5 +1,17 @@
 import { expect, test, type Page } from './play';
-import { enter, face, feed, ground, menu, outfit, pass, prompt, save, type Host } from './field';
+import {
+  enter,
+  face,
+  feed,
+  ground,
+  menu,
+  outfit,
+  pass,
+  prompt,
+  save,
+  scanPiece,
+  type Host,
+} from './field';
 
 const sled = [39, 69] as const;
 const heading = 2.7;
@@ -24,7 +36,9 @@ async function reach(
   );
 }
 
-test('a sled is opened, read and cut, once each, and stays that way', async ({ page }) => {
+test('a sled is opened, read and cut once, and broken pieces give away how a tool is made', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -38,7 +52,7 @@ test('a sled is opened, read and cut, once each, and stays that way', async ({ p
   await reach(page, beside(-3.1, -0.2), beside(-1.6, -0.18), 1.1);
   await expect(prompt(page)).toContainText('Study the data plate');
   await page.keyboard.down('e');
-  await expect(feed(page)).toContainText('Arc cutter', { timeout: 60000 });
+  await expect(page.locator('.hud-notification[data-kind="note"]')).toBeVisible({ timeout: 60000 });
   await page.keyboard.up('e');
 
   await reach(page, beside(-0.84, 1.9), beside(-0.84, 0.2), 0.95);
@@ -58,6 +72,10 @@ test('a sled is opened, read and cut, once each, and stays that way', async ({ p
   await page.keyboard.down('e');
   await expect(feed(page)).toContainText('Drive motor', { timeout: 60000 });
   await page.keyboard.up('e');
+
+  // Two broken ones under water are enough to make a cutter.
+  await scanPiece(page, 'frg_bay_1', 'arc_cutter_case', '1 of 2');
+  await scanPiece(page, 'frg_bay_5', 'arc_cutter_part', 'Blueprint complete');
 
   await save(page);
   await enter(page);
