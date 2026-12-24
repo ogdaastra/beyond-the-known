@@ -61,6 +61,10 @@ export function createViewLayer() {
       object.traverse(markForeground);
       scene.add(object);
     },
+    /** Whether `draw` has anything to draw. */
+    get filled() {
+      return roots.children.length > 0;
+    },
     get inCockpit() {
       return cockpit;
     },

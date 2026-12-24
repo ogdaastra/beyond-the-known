@@ -84,6 +84,23 @@ export function createFrame() {
       texel.value.set(1 / width, 1 / height);
       return target;
     },
+    /**
+     * For a drawing that another one goes on top of. Three smooths the edges of the whole picture
+     * after each of them, and only the last time counts.
+     */
+    unfinished(draw: () => void) {
+      if (!target) {
+        draw();
+        return;
+      }
+      const { samples } = target;
+      target.samples = 0;
+      try {
+        draw();
+      } finally {
+        target.samples = samples;
+      }
+    },
     /** Copy the colours and distances drawn so far into another picture of the same size. */
     copy(renderer: WebGLRenderer, into: WebGLRenderTarget) {
       if (!target) return;
