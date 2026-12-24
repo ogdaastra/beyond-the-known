@@ -11,8 +11,9 @@ import {
   type Quaternion,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import type { GameServices } from '../contracts';
+import type { GameServices, Handles } from '../contracts';
 import { interiorMaterial } from './habitat-view';
+import { fixture, footholds, handhold } from './handholds';
 import { skimmerModel } from './skimmer-model';
 import { leanPilot, pilotFigure } from './pilot-figure';
 import { TRACK, type Hub } from './strider';
@@ -72,9 +73,13 @@ export class StriderPaint {
   }
 }
 
+/** The middle of the handle on a column, from its pivot, and the switches under the windscreen. */
+const GRASP = [0, 0.142, 0.005] as const;
+const PANEL = place([1.66, 1.42, 0.42]);
 /** Where the driver's hands and feet are, from their eyes. */
 const REACH = [COLUMN[2], COLUMN[1] + 0.12 - EYE[1], -COLUMN[0] - EYE[2]] as const;
 const PEDAL = [0.16, FLOOR + 0.02 - EYE[1], -0.42] as const;
+const REST = 0.35;
 
 /** Bends the mast like a fishing rod, and lets the pennant on it flutter. */
 function supple(material: MeshStandardMaterial, own: Record<string, { value: unknown }>) {
@@ -159,7 +164,9 @@ export class StriderView {
   private readonly glow: Mesh;
   private readonly bulb: Mesh;
   private readonly lantern = new Group();
-  private readonly columns: { readonly held: Mesh; readonly bare: Mesh }[] = [];
+  private readonly columns: Mesh[] = [];
+  /** What the driver has hold of. */
+  readonly handles: Handles;
   private readonly lever: Mesh;
   private readonly screen: Mesh;
   private readonly fitted = new Map<string, Mesh[]>();
@@ -231,11 +238,15 @@ export class StriderView {
     this.bulb = mesh(parts.lanternGlow, paint.dark, undefined, this.lantern);
     for (const side of [1, -1]) {
       const at = place([COLUMN[0], COLUMN[1], COLUMN[2] * side]);
-      this.columns.push({
-        held: mesh(side > 0 ? parts.right : parts.left, this.cabin, at, room),
-        bare: mesh(parts.column, this.cabin, at, room),
-      });
+      this.columns.push(mesh(parts.column, this.cabin, at, room));
     }
+    const [right, left] = this.columns;
+    this.handles = {
+      seat: fixture(room, EYE),
+      grips: [handhold(left ?? room, -1, GRASP), handhold(right ?? room, 1, GRASP)],
+      soles: footholds(room, [PEDAL[0], EYE[1] + PEDAL[1], EYE[2] + PEDAL[2]], REST),
+      panel: fixture(room, PANEL),
+    };
     this.screen = mesh(parts.screen, paint.blank, undefined, room);
     root.add(room);
     render.add(root, 'world');
@@ -303,15 +314,16 @@ export class StriderView {
     color.lerpColors(NIGHT, DAY, frame.daylight);
     if (lit) color.lerp(WARM, 0.94);
     else if (!live) color.lerp(EMBER, 0.5 * (1 - frame.daylight));
-    for (const [i, { held, bare }] of this.columns.entries()) {
-      held.visible = frame.driven && !frame.pilot;
-      bare.visible = !held.visible;
+    for (const [i, column] of this.columns.entries()) {
       const side = i ? -1 : 1;
       const ease = still ? 1 : 1 - Math.exp(-9 * dt);
       const push = -0.22 * frame.forward - side * 0.16 * frame.steer;
-      held.rotation.x += (push - held.rotation.x) * ease;
-      held.rotation.z += (-0.2 * frame.steer - held.rotation.z) * ease;
-      bare.rotation.copy(held.rotation);
+      column.rotation.x += (push - column.rotation.x) * ease;
+      column.rotation.z += (-0.2 * frame.steer - column.rotation.z) * ease;
+      // The right foot is for going, and the left one for slowing down.
+      const sole = this.handles.soles[side > 0 ? 1 : 0];
+      const down = side > 0 ? Math.abs(frame.forward) : Number(frame.braking);
+      sole.rotation.x += (REST - 0.3 * down - sole.rotation.x) * ease;
     }
     const lean = frame.kept ? -0.42 : 0.3;
     this.lever.rotation.x += (lean - this.lever.rotation.x) * Math.min(1, dt * 8);

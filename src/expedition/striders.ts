@@ -42,6 +42,7 @@ import {
   LEVER,
   LOCKER,
   BUNK,
+  DOORWAY,
   OUTSIDE,
   releaseStrider,
   solids,
@@ -66,7 +67,7 @@ interface Rover extends Machine {
   door: number;
 }
 
-const ENTER = 1;
+const ENTER = 1.2;
 const LEAVE = 0.8;
 /** Below this the rover saves what is left: slower, with dimmer lamps. */
 const RESERVE = 0.1;
@@ -428,7 +429,7 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
 
   private arrive(services: GameServices, vessel: Vessel): void {
     this.open(services, vessel);
-    this.room?.stand(THRESHOLD, 0);
+    this.room?.arrive(THRESHOLD, 0, [0, -0.32, 0.5]);
     this.cue('rover_door_shut');
     if (this.welcomed) return;
     this.welcomed = true;
@@ -445,6 +446,7 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
     }
     this.phase = 'leaving';
     this.age = 0;
+    this.room?.depart(DOORWAY, LEAVE / 2);
     this.cue('rover_door_open');
   }
 
@@ -471,6 +473,8 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
 
   // ------------------------------------------------------------------------------- Motion
 
+  protected readonly through = ENTER / 2;
+
   /** For the player's controls. Null when they have their own legs to move them. */
   readonly ride = (): Ride | null => (this.phase === 'none' ? null : this.carrier);
   private readonly carrier: Ride = {
@@ -493,7 +497,7 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
     if (!room) {
       const door = this.spot.set(...OUTSIDE).applyQuaternion(held.motion.turn);
       door.add(held.motion.position).y += 1.62;
-      return this.approach(door, ENTER / 2, yaw, pitch);
+      return this.approach(door, yaw, pitch);
     }
     const seat = room.step(dt, yaw, pitch, stride, held.motion, this.yard.still());
     vessel.piloted = room.seated;

@@ -19,9 +19,8 @@ export interface MantaParts {
   readonly wash: BufferGeometry;
   /** Seat, consoles and everything else under the canopy. */
   readonly tub: BufferGeometry;
-  /** A control column with a hand on it, right and left. */
-  readonly right: BufferGeometry;
-  readonly left: BufferGeometry;
+  /** One of the two control columns, on its pivot. */
+  readonly column: BufferGeometry;
   readonly glow: BufferGeometry;
   readonly glass: BufferGeometry;
   /** One propeller, spinning about its own Z axis. */
@@ -418,56 +417,13 @@ function tub(): Forge {
   return f;
 }
 
-/**
- * The right hand, on its column. +X is still forward and the pivot is at the origin. Without
- * anybody at the controls it is only the column.
- */
-export function grip(held = true): Forge {
+/** A column to steer with. +X is still forward, and its pivot is at the origin. */
+export function grip(): Forge {
   const f = new Forge(0);
   f.rock(seal, 0.05, { grain: 0 }, 1);
   f.tube(steel, 0.012, 0.016, 0.12, 8, { at: [0, 0.05, 0], grain: 0 });
   f.tube(seal, 0.02, 0.023, 0.13, 10, { at: [-0.005, 0.14, 0], turn: [0, 0, 0.1], grain: 0 });
   f.panel(accent, [0.03, 0.018, 0.026], { at: [-0.012, 0.212, 0], grain: 0 }, 0.006);
-  if (!held) return f;
-  // Fingers curl round the front, the thumb over the top, and the arm runs back to the seat.
-  for (let i = 0; i < 4; i++)
-    f.panel(
-      i === 1 ? cloth : seal,
-      [0.055, 0.025, 0.066 - i * 0.003],
-      { at: [0.018 - i * 0.002, 0.178 - i * 0.027, -0.008], turn: [0, 0.16, 0], grain: 0 },
-      0.01,
-    );
-  f.panel(
-    seal,
-    [0.075, 0.105, 0.046],
-    { at: [-0.044, 0.137, 0.026], turn: [0, -0.2, 0], grain: 0 },
-    0.015,
-  );
-  f.panel(
-    ivory,
-    [0.052, 0.05, 0.012],
-    { at: [-0.052, 0.147, 0.052], turn: [0, -0.2, 0], grain: 0 },
-    0.004,
-  );
-  f.panel(
-    cloth,
-    [0.062, 0.022, 0.026],
-    { at: [-0.018, 0.206, -0.008], turn: [0, 0.35, -0.12], grain: 0 },
-    0.009,
-  );
-  const arm = (tint: number, near: number, far: number, from: number, to: number) => {
-    const slope = 0.42;
-    const middle = (from + to) / 2;
-    f.tube(tint, far, near, to - from, 14, {
-      at: [-0.075 - middle * Math.cos(slope), 0.13 - middle * Math.sin(slope), 0.03 + middle * 0.2],
-      turn: [0, 0.22, Math.PI / 2 + slope],
-      grain: 0,
-    });
-  };
-  arm(seal, 0.04, 0.045, 0, 0.05);
-  arm(accent, 0.05, 0.052, 0.05, 0.072);
-  arm(ivory, 0.052, 0.058, 0.072, 0.16);
-  arm(cloth, 0.055, 0.072, 0.16, 0.52);
   return f;
 }
 
@@ -632,7 +588,6 @@ export function mantaParts(): MantaParts {
     geometry.computeBoundingSphere();
     return geometry;
   };
-  const right = face(grip().buildSmooth(0, 0.8));
   const bare = face(body().buildSmooth(0, 0.7));
   const starboard = face(nacelle().buildSmooth(0, 0.7));
   const port = mirror(starboard);
@@ -651,8 +606,7 @@ export function mantaParts(): MantaParts {
     port,
     wash: wash(),
     tub: face(tub().buildSmooth(0, 0.6)),
-    right,
-    left: mirror(right),
+    column: face(grip().buildSmooth(0, 0.8)),
     glow: face(glowing().buildSmooth()),
     glass: face(canopy()),
     rotor: face(rotor().buildSmooth()),

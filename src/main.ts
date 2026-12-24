@@ -119,6 +119,7 @@ import { LabPage } from './expedition/home-benches';
 import type { Home } from './expedition/habitats';
 import { Horizons, type Shipyard } from './expedition/horizons';
 import { FurnishPage, RefitPage } from './expedition/refit-page';
+import { findLook } from './expedition/find-look';
 import { LivingSamples } from './expedition/samples';
 import { Atlases } from './expedition/atlases';
 import { Breath } from './expedition/breath';
@@ -614,7 +615,9 @@ async function boot(): Promise<void> {
     provider.restore(provider.parse({ ...provider.capture(), ...pose }));
   };
   const basinControl =
-    streamed && !orbitOnly ? basinMechanism(content, interaction, controlsAt) : null;
+    streamed && !orbitOnly
+      ? basinMechanism(content, interaction, controlsAt, () => settings.values.reducedMotion)
+      : null;
   const stones = streamed
     ? mountBasin(
         { physics, bus, render: cullTerrain(render), world },
@@ -1283,6 +1286,12 @@ async function boot(): Promise<void> {
         outside: () => (!!chase && chase.away > 0) || !!atWork?.onWall,
       },
       within: () => cabs?.within() ?? null,
+      handles: () => vehicles?.handles() ?? cabs?.handles() ?? null,
+      find: (item) => {
+        const found = kit?.items.get(item);
+        return found ? findLook(found) : null;
+      },
+      door: () => vehicles?.door() ?? cabs?.door() ?? null,
     });
     hands = kitInHand;
     systems.push(
