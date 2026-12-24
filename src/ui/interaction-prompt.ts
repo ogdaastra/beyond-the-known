@@ -9,12 +9,14 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
   prompt.setAttribute('role', 'status');
   prompt.hidden = true;
   let off = () => {};
+  let press = () => {};
   return {
     id: 'interaction-prompt',
     order: SYSTEM_ORDER.ui,
     init({ bus, input }) {
       root.append(prompt);
       type Focus = GameEventMap['interaction:focus-changed'];
+      let caps: (readonly ['scan' | 'interact', HTMLElement])[] = [];
       const draw = ({ verb, label, blocked, scan }: Focus) => {
         const key = (action: 'scan' | 'interact', held: boolean) => {
           const name = keyName(input, action);
@@ -24,6 +26,7 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
           hold.textContent = 'Hold ';
           cap.toggleAttribute('data-hold', held);
           cap.append(...(held ? [hold] : []), name);
+          caps.push([action, cap]);
           return [cap];
         };
         const words = (text: string, after: boolean) => {
@@ -32,10 +35,12 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
           return span;
         };
         prompt.hidden = !verb;
+        // Its words go with it.
+        if (!verb) return;
         prompt.toggleAttribute('data-blocked', !!blocked);
         prompt.toggleAttribute('data-named', !!label);
         prompt.replaceChildren();
-        if (!verb) return;
+        caps = [];
         // What cannot be used yet has no key.
         const cap = blocked
           ? []
@@ -46,6 +51,14 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
         const line = document.createElement('small');
         line.append(...second, words(scan, true));
         prompt.append(line);
+      };
+      // The key on the screen goes down with the real one.
+      press = () => {
+        if (prompt.hidden) return;
+        for (const [action, cap] of caps) {
+          const down = input.isDown(action);
+          if (cap.hasAttribute('data-down') !== down) cap.toggleAttribute('data-down', down);
+        }
       };
       let last: Focus | null = null;
       const stops = [
@@ -60,6 +73,9 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
       off = () => {
         for (const stop of stops) stop();
       };
+    },
+    update() {
+      press();
     },
     dispose() {
       off();

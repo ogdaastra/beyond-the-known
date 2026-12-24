@@ -28,24 +28,24 @@
 [data-mouse-look] > .pause-open,
 [data-mouse-look] > .save-controls:not([data-warning]),
 #ui-root:has(> dialog[open])
-  > :is(
-    .pause-open,
-    .save-controls,
-    .control-hints,
-    .hud-notifications,
-    .survey-gear,
-    .hud,
-    .interaction-prompt,
-    .item-feed
-  ) {
+  > :is(.pause-open, .save-controls, .control-hints, .survey-gear, .hud, .interaction-prompt) {
   display: none;
+  opacity: 0;
+}
+/* These are only out of sight, or they would all come in again after it. */
+#ui-root:has(> dialog[open]) > .item-feed,
+#ui-root:has(> dialog[open]) .hud-notifications {
+  visibility: hidden;
 }
 /* The list stands at the left. Whatever is open unfolds beside it, and the list stays. */
 .pause-menu[open] {
   display: grid;
+}
+.pause-menu {
   grid-template-columns: 17em 0fr;
   width: fit-content;
-  overflow: hidden;
+  /* Nothing in it may be scrolled to while it grows. */
+  overflow: clip;
 }
 .pause-menu:has(> .pause-page:not([hidden])) {
   grid-template-columns: 15.5em minmax(0, 1fr);
@@ -224,7 +224,8 @@
   border-color: var(--gold);
 }
 .setting-groups input:checked::before {
-  margin-inline-start: auto;
+  /* To the other end of its track. */
+  translate: calc(1.14em - 2px);
   background: #0a222b;
 }
 .setting-groups select {
@@ -366,7 +367,7 @@
   }
 }
 @media (max-height: 420px) and (min-width: 550px) {
-  .pause-menu[open]:not(:has(> .pause-page:not([hidden]))) {
+  .pause-menu:not(:has(> .pause-page:not([hidden]))) {
     grid-template-columns: minmax(0, 1fr);
     width: min(94vw, 37em);
   }

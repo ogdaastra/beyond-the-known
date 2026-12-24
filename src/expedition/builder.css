@@ -11,6 +11,7 @@
   background: #101c28eb;
   text-align: center;
   pointer-events: none;
+  opacity: var(--shown, 1);
   font:
     600 calc(1.125rem * var(--text-scale, 1))/1.4 system-ui,
     sans-serif;
