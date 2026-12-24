@@ -63,11 +63,17 @@ export async function face(page: Page, stand: Vec3, target: Vec3) {
   await look(page, target);
 }
 
+/** Turn to something. Somebody still on the move, or aboard something that is, settles first. */
 export async function look(page: Page, target: Vec3) {
   await page.evaluate(async ([x, y, z]) => {
-    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
     const camera = (window as Host).__BTK__?.render.camera;
     if (!camera) throw new Error('No camera');
+    const last = camera.position.clone();
+    for (let i = 0, still = 0; i < 12 && still < 4; i++) {
+      await new Promise(requestAnimationFrame);
+      still = last.distanceTo(camera.position) < 0.001 ? still + 1 : 0;
+      last.copy(camera.position);
+    }
     const { position: p, rotation: r } = camera;
     document.dispatchEvent(
       new MouseEvent('mousemove', {
