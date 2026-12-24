@@ -283,7 +283,7 @@ export function createPauseMenu(
         });
         field('controlHints', 'Control hints');
       }
-      if (offerHints) field('notices', 'Notifications for what you find');
+      if (offerHints) field('notices', 'Notifications for finds and items');
       field('commentary', 'Captions and notices during play');
       field('sensitivity', 'Mouse sensitivity', 0.1, 3, 0.1, '×');
       field('stickSpeed', 'Controller look speed', 0.1, 3, 0.1, '×');

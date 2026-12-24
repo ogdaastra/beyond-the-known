@@ -1,5 +1,5 @@
 import type { GameEventMap, GameServices, InputAction, Unsubscribe } from '../contracts';
-import { keyName } from '../core';
+import { FADE_MS, keyName, takeOut } from '../core';
 import { icon, type MenuIcon } from './menu-icons';
 import './notices.css';
 
@@ -7,7 +7,6 @@ type Added = GameEventMap['findings:added'];
 
 const CAPTION_MS = 4000;
 const FOUND_MS = 6500;
-const LEAVE_MS = 260;
 /** More than this at once is a wall of them. The others wait for their turn. */
 const AT_ONCE = 3;
 
@@ -58,10 +57,11 @@ export function createNotices(root: HTMLElement) {
     timers.add(timer);
     return timer;
   };
-  const leave = (item: HTMLElement) => {
+  const leave = (item: HTMLElement, gone?: () => void) => {
     item.dataset['leaving'] = '';
-    after(LEAVE_MS, () => {
-      item.remove();
+    after(FADE_MS, () => {
+      takeOut(item);
+      gone?.();
     });
   };
   const pill = (kind: string) => {
@@ -110,8 +110,7 @@ export function createNotices(root: HTMLElement) {
     stack.append(item);
     shown++;
     after(FOUND_MS, () => {
-      shown--;
-      leave(item);
+      leave(item, () => shown--);
     });
   };
 
