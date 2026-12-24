@@ -35,5 +35,12 @@
     [214, -452, 76],
     [-452, -620, 90]
   ],
-  "adjacent": ["submerged_ruins", "arrival_basin", "silent_city", "the_fracture", "the_hollow"]
+  "adjacent": [
+    "submerged_ruins",
+    "arrival_basin",
+    "silent_city",
+    "the_fracture",
+    "the_hollow",
+    "the_sounding"
+  ]
 }

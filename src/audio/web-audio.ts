@@ -17,6 +17,9 @@ import { basinSounds } from './basin-sounds';
 import { citySounds } from './city-sounds';
 import { companySounds } from './company-sounds';
 import { farSounds } from './far-sounds';
+import { soundingDangerSounds } from './sounding-danger-sounds';
+import { soundingLifeSounds } from './sounding-life-sounds';
+import { soundingWorksSounds } from './sounding-works-sounds';
 import { harvestSounds } from './harvest-sounds';
 import { landSounds } from './land-sounds';
 import { wildlifeSounds } from './wildlife-sounds';
@@ -100,6 +103,9 @@ const computed = new Map([
   ...basinSounds,
   ...citySounds,
   ...farSounds,
+  ...soundingLifeSounds,
+  ...soundingWorksSounds,
+  ...soundingDangerSounds,
   ...smallSounds,
   ...atlasSounds,
   ...shipSounds,

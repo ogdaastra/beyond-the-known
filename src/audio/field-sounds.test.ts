@@ -3,6 +3,9 @@ import type { AudioCueId } from '../contracts';
 import { companySounds } from './company-sounds';
 import { fieldSounds, renderSound, type FieldSound } from './field-sounds';
 import { farSounds } from './far-sounds';
+import { soundingDangerSounds } from './sounding-danger-sounds';
+import { soundingLifeSounds } from './sounding-life-sounds';
+import { soundingWorksSounds } from './sounding-works-sounds';
 import { habitatSounds } from './habitat-sounds';
 import { harvestSounds } from './harvest-sounds';
 import { landSounds } from './land-sounds';
@@ -43,6 +46,9 @@ it('renders every computed sound finite, audible and silent at both ends', () =>
     ...companySounds,
     ...smallSounds,
     ...farSounds,
+    ...soundingLifeSounds,
+    ...soundingWorksSounds,
+    ...soundingDangerSounds,
   ]) {
     const samples = renderSound(sound, 8000);
     let peak = 0;

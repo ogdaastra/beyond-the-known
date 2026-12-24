@@ -9,6 +9,7 @@ import { beyond, far, near } from './far';
 import * as fracture from './fracture';
 import * as hollow from './hollow';
 import * as shelf from './shelf';
+import * as sounding from './sounding';
 
 const surveyed = drape([...basin.lines, ...shelf.lines], [-512, -320, 192, 448]);
 const open = (x: number, z: number) => {
@@ -36,7 +37,7 @@ const above: readonly Piece[] = [
   ...expanse.pieces(height),
   ...fracture.pieces(height),
 ];
-const below = hollow.pieces();
+const below = [...hollow.pieces(), ...sounding.pieces()];
 
 /** Every square of the chart, from the north-west. Where there is a gap, the sea carries people back. */
 const chart = [
@@ -96,6 +97,8 @@ chart.forEach((row, k) => {
       low = Math.max(low, -110);
       tiles.push({ x, z, low: -334, high: low + 1, under: true, loose: 0.12 });
     } else if (whole) low = Math.min(low, -334);
+    const foot = sounding.footOf(x0, z0, x1, z1);
+    if (foot !== null) tiles.push({ x, z, low: foot, high: low + 1, under: true, loose: 0.2 });
     // Nobody sees far down there, so its rock can be drawn more simply.
     tiles.push({ x, z, low, high, ...(deep && { loose: high > 20 ? 0.12 : 0.3 }) });
   });

@@ -153,16 +153,21 @@ import { controlsAt, mountBasin, openGround } from './world/basin';
 import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
 import { cityControls } from './city-controls';
 import { farControls } from './far-controls';
+import { soundingDangers } from './sounding-dangers';
+import { soundingLife } from './sounding-life';
+import { soundingVoice } from './sounding-voice';
+import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
 import { swellAt } from './world/glow';
 import { sameLand } from './world/old-land';
 import { heart, holdRealm, SEA, TOP, within as inHollow } from './world/hollow';
+import { mountSoundingScene } from './world/sounding';
 import { SailGear } from './gameplay/sail';
 import { gapTo, regionOf } from './world/patches';
 import { hourAt, Sky } from './world/sky';
 
 /** Where the water goes far enough down for a lamp to matter. */
-const deepWater = new Set(['drowned_expanse', 'the_fracture', 'the_hollow']);
+const deepWater = new Set(['drowned_expanse', 'the_fracture', 'the_hollow', 'the_sounding']);
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
 interface BootStatus {
@@ -613,12 +618,25 @@ async function boot(): Promise<void> {
         },
       )
     : undefined;
+  const deepest = streamed
+    ? (() => {
+        const old = { physics, bus, render: cullTerrain(render), world };
+        return {
+          scene: mountSoundingScene(old),
+          works: soundingWorks(old, content, orbitOnly ? undefined : interaction),
+        };
+      })()
+    : undefined;
   let ending: { puzzle: PuzzleId; wait: number } | null = null;
   const mechanisms =
     streamed && !orbitOnly
-      ? [basinControl, shelfControl, ...(cityParts?.dials ?? []), ...(far?.dials ?? [])].filter(
-          (system) => system !== null,
-        )
+      ? [
+          basinControl,
+          shelfControl,
+          ...(cityParts?.dials ?? []),
+          ...(far?.dials ?? []),
+          ...(deepest?.works.dials ?? []),
+        ].filter((system) => system !== null)
       : [];
   const physical = mechanisms.map((system) => system.binding());
   if (physical.length) persistence.register(puzzleSave(physical));
@@ -742,6 +760,8 @@ async function boot(): Promise<void> {
           eye,
           sky?.daylight,
         );
+        for (const part of deepest ? [deepest.scene, deepest.works] : [])
+          part.update(clock.paused ? 0 : dt, clock.elapsed, settings.values.reducedMotion, eye);
         if (far && realm) {
           const { held, freed } = far.under.state;
           // Held for good it is brighter and does not swell. Let go, it is dim and soft.
@@ -755,6 +775,8 @@ async function boot(): Promise<void> {
       },
       dispose() {
         removeScene?.();
+        deepest?.works.dispose();
+        deepest?.scene.dispose();
         far?.dispose();
         realm?.dispose();
         city?.dispose();
@@ -908,7 +930,7 @@ async function boot(): Promise<void> {
       });
     }
     audio.attach(machines);
-    systems.push(space, machines, own);
+    systems.push(space, machines, own, ...soundingVoice(audio, services, aboard));
   }
   // Carrying and making things. Every part reads the one expedition record.
   let deposits: Deposits | undefined;
@@ -1114,6 +1136,14 @@ async function boot(): Promise<void> {
       chase.home,
       builder,
       new HomeWatch(uiRoot, kit, habitats),
+      ...soundingDangers({
+        kit,
+        interaction,
+        sheltered: () => !!habitats?.here() || !!cabs?.sheltered,
+        piloting: () => !!vehicles?.piloted || !!cabs?.driven,
+        still,
+        breathe,
+      }),
       wayBack,
       menu,
       new ItemFeed(uiRoot, kit),
@@ -1324,6 +1354,7 @@ async function boot(): Promise<void> {
       shore,
       townsfolk,
       new FarLife(senses, shore.land),
+      ...soundingLife(senses),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
     );

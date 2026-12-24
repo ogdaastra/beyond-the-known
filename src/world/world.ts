@@ -17,6 +17,7 @@ import { CHUNK_SIZE, chunkIndex, ringOf, type Chunk } from './chunk-grid';
 import { ChunkStream } from './chunk-stream';
 import { gapTo, regionOf } from './patches';
 import { SEA, TOP, within } from './hollow/plan';
+import { drawn, TOP as ROOMS, within as inRooms } from './sounding/plan';
 import { createPresence } from './places';
 import { Ground } from './terrain/ground';
 import { TileLoader } from './terrain/loader';
@@ -105,6 +106,12 @@ const FIRM_RINGS = 1;
 /** Frames between making one further tile solid and the next. It takes a moment to do. */
 const FIRM_EVERY = 10;
 
+/** Rock with more land under it, and which of the two is drawn. */
+interface Place {
+  readonly hidden: Readonly<Record<'over' | 'under', Set<Group>>>;
+  readonly seen: Record<'over' | 'under', boolean>;
+  drawn(position: Vec3): Readonly<Record<'over' | 'under', boolean>>;
+}
 interface Waiter {
   slot: number;
   resolve: () => void;
@@ -197,16 +204,35 @@ export async function createWorld({
     nearest?.();
   }
 
-  /** Drawn only from inside the hollow, or only from outside it. */
-  const hidden = { over: new Set<Group>(), under: new Set<Group>() };
-  const seen = { over: true, under: false };
+  /**
+   * Drawn only from inside what lies under the land, or only from outside it. There are two such
+   * places, and each has its own squares of the map.
+   */
+  const places: [Place, Place] = [
+    {
+      hidden: { over: new Set<Group>(), under: new Set<Group>() },
+      seen: { over: true, under: false },
+      drawn(position: Vec3) {
+        const inside = within(position);
+        return { over: !inside, under: inside || position[1] < SEA + 40 };
+      },
+    },
+    {
+      hidden: { over: new Set<Group>(), under: new Set<Group>() },
+      seen: { over: true, under: false },
+      drawn,
+    },
+  ];
+  /** The rooms under the trench are in the north. Nothing of the hollow goes that far. */
+  const placeOf = ({ z }: Pick<Chunk, 'z'>) => places[z < -3 ? 1 : 0];
   function show(position: Vec3) {
-    const inside = within(position);
-    const next = { over: !inside, under: inside || position[1] < SEA + 40 };
-    for (const level of ['over', 'under'] as const) {
-      if (next[level] === seen[level]) continue;
-      seen[level] = next[level];
-      for (const root of hidden[level]) root.visible = next[level];
+    for (const place of places) {
+      const next = place.drawn(position);
+      for (const level of ['over', 'under'] as const) {
+        if (next[level] === place.seen[level]) continue;
+        place.seen[level] = next[level];
+        for (const root of place.hidden[level]) root.visible = next[level];
+      }
     }
   }
 
@@ -232,6 +258,7 @@ export async function createWorld({
     const root = new Group();
     root.name = 'land';
     root.position.set(...position);
+    const { hidden, seen } = placeOf(chunk);
     if (level) {
       hidden[level].add(root);
       root.visible = seen[level];
@@ -411,7 +438,9 @@ export async function createWorld({
   };
 
   /** Close to the end of the chart the sea carries everybody back. Fills in `flow`. */
-  function homeward([x, , z]: Vec3, current: Vec3 | null): boolean {
+  function homeward([x, y, z]: Vec3, current: Vec3 | null): boolean {
+    // There is rock all round the rooms under the trench.
+    if (y < ROOMS && inRooms([x, y, z])) return false;
     let pushed = false;
     for (const axis of [0, 2] as const) {
       const at = axis ? z : x;

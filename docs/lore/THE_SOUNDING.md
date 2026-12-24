@@ -34,12 +34,12 @@ The way in is a round hole in the floor of the trench at about `[30, -318, -505]
 sides and never fills it. The way back up is another one, so a dive is a circle: down with the sand, and up
 with the warm water.
 
-| Level         | Depth     | Light                          | What grows and lives there                              | What is dangerous                    |
-| ------------- | --------- | ------------------------------ | ------------------------------------------------------- | ------------------------------------ |
-| **The Fall**  | 345 – 425 | Pale, cold, out of the crystal | Leaning spars, lace on the falling sand, ribbon shoals   | The draught, sand coming down        |
+| Level         | Depth     | Light                          | What grows and lives there                               | What is dangerous                     |
+| ------------- | --------- | ------------------------------ | -------------------------------------------------------- | ------------------------------------- |
+| **The Fall**  | 345 – 425 | Pale, cold, out of the crystal | Leaning spars, lace on the falling sand, ribbon shoals   | The draught, sand coming down         |
 | **The Wood**  | 455 – 545 | Green and violet, in waves     | A forest that hangs from the roof, herds that graze it   | An ambusher whose lamp is out of time |
-| **The Kilns** | 570 – 655 | Embers                         | Chimneys, tube gardens, armoured animals, lakes of brine | Scalding water, eruptions, brine     |
-| **The Still** | 675 – 750 | Next to none                   | White ooze, ribs as high as houses, one living giant     | Weight, cold, dark                   |
+| **The Kilns** | 570 – 655 | Embers                         | Chimneys, tube gardens, armoured animals, lakes of brine | Scalding water, eruptions, brine      |
+| **The Still** | 675 – 750 | Next to none                   | White ooze, ribs as high as houses, one living giant     | Weight, cold, dark                    |
 
 - **Air.** Gas under the roof of the Fall, bladders in the Wood that can be breathed from, domes over the
   Kilns. None in the Still: a vehicle, a shelter or bulbs carried down from the Wood.
@@ -48,12 +48,12 @@ with the warm water.
 
 ## Gear
 
-| Made from                              | Piece                                                        | Lets you                      |
-| -------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
-| Spar from the lip of the hole, fathom stone | **Draught suit**                                        | Live in the Fall and the Wood |
-| The Fall and the Wood                  | **Breath bulb**, frame for the Manta and the Atlas, sea bell | Stay                          |
-| The Wood and the rim of the Kilns      | **Kiln suit**                                                | Bear heat and brine           |
-| The Kilns                              | **Still suit**, second frame                                 | Reach the floor               |
+| Made from                                   | Piece                                                        | Lets you                      |
+| ------------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
+| Spar from the lip of the hole, fathom stone | **Draught suit**                                             | Live in the Fall and the Wood |
+| The Fall and the Wood                       | **Breath bulb**, frame for the Manta and the Atlas, sea bell | Stay                          |
+| The Wood and the rim of the Kilns           | **Kiln suit**                                                | Bear heat and brine           |
+| The Kilns                                   | **Still suit**, second frame                                 | Reach the floor               |
 
 What the first piece of each level is made of can always be reached with what the player already wears.
 

@@ -6,9 +6,10 @@
  *                                            (0,0,under is the tile that lies below 0,0)
  *   … --rough                                stop before the finish, to look at the shapes alone
  *   … --quick                                finish only the tiles named, and leave the light as it is
+ *                                            (the list of tiles is written anew all the same)
  */
 import { fork } from 'node:child_process';
-import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -177,7 +178,38 @@ if (given) {
       );
     }
     log(`finished: ${totals.join(' / ')} triangles, ${(bytes / 1024).toFixed(0)} kB`);
-    if (quick) process.exit(0);
+    /** Nothing of it shows from far off. */
+    const sunk = ({ high }: Tile) => high < -8;
+    const layout = (air: unknown, airUnder: unknown) => {
+      writeFileSync(
+        join(out, 'world.json'),
+        JSON.stringify(
+          {
+            start: 'arrival_basin',
+            tiles: land.tiles.map((tile) => ({
+              x: tile.x,
+              z: tile.z,
+              file: fileOf(tile),
+              ...(tile.under && { under: true }),
+              ...(!tile.under && sunk(tile) && { deep: true }),
+            })),
+            air,
+            airUnder,
+            water: land.water,
+          },
+          null,
+          2,
+        ) + '\n',
+      );
+    };
+    if (quick) {
+      const old = JSON.parse(readFileSync(join(out, 'world.json'), 'utf8')) as Record<
+        'air' | 'airUnder',
+        unknown
+      >;
+      layout(old.air, old.airUnder);
+      process.exit(0);
+    }
     /** Puts the charts of some tiles together into one box, and gives where that is. */
     async function sketch(tiles: readonly Tile[], kind: Chart) {
       const { file, low, high } = CHARTS[kind];
@@ -223,27 +255,6 @@ if (given) {
     );
     const air = await sketch(top, 'over'),
       airUnder = await sketch(inHall, 'under');
-    /** Nothing of it shows from far off. */
-    const sunk = ({ high }: Tile) => high < -8;
-    writeFileSync(
-      join(out, 'world.json'),
-      JSON.stringify(
-        {
-          start: 'arrival_basin',
-          tiles: land.tiles.map((tile) => ({
-            x: tile.x,
-            z: tile.z,
-            file: fileOf(tile),
-            ...(tile.under && { under: true }),
-            ...(!tile.under && sunk(tile) && { deep: true }),
-          })),
-          air,
-          airUnder,
-          water: land.water,
-        },
-        null,
-        2,
-      ) + '\n',
-    );
+    layout(air, airUnder);
   }
 }
