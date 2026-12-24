@@ -231,21 +231,26 @@ export function buildCarrier(m: Mason, lights: Mason): void {
   const [x, , z] = carrier.at;
   m.within([x, z], () => {
     lights.within([x, z], () => {
+      m.mark('expanse_laid_up_hull');
       buildShell(m, f, whole);
       railLights(lights, f, whole);
       buildStem(m, lights, f, whole, 1);
       buildStem(m, lights, f, whole, -1);
       beams(m, f, whole, [-13, -6.5, 6.5, 13, 19.5], 0.55);
       gantry(m, f);
+      m.mark('expanse_single_helm');
       helm(m, lights, f);
+      m.mark('expanse_curved_cargo');
       cradle(m, f, 13.4, 3, PI);
       cradle(m, f, 8.4, 3, PI);
       cradle(m, f, 3.4, 2, PI);
       cradle(m, f, -4.9, 0, PI);
+      m.mark('expanse_tied_valves');
       for (const [u, side] of valves) {
         const h = SUNK + 0.32;
         valve(m, f, [u, h, side * beside(whole, u, h, 1)], 1, side);
       }
+      m.mark('expanse_laid_up_hull');
       fallen.forEach(([u, v, h, long, turn, roll, pitch], i) => {
         slab(
           m,
@@ -276,6 +281,7 @@ const sister = (from: number, to: number, gone: readonly string[]): Shell => ({
 export function buildParted(m: Mason, lights: Mason): void {
   const { half } = parted.lines;
   const { cut, halves } = parted;
+  m.mark('fracture_parted_hull');
   const stern = sister(-half, cut, ['s:4:2', 's:5:2', 'p:5:1']);
   const bow = sister(cut, half, ['p:4:5', 's:5:5']);
   for (const [i, hull] of [stern, bow].entries()) {

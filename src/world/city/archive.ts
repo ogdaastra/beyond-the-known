@@ -156,6 +156,7 @@ export function buildArchive(services: CityServices): () => void {
       m.block([x, ROOF + 0.1, z + k], [wide + 0.1, 0.16, 0.17], tone.alloy);
   }
 
+  m.mark('city_shallow_basalt_cores');
   for (const [i, z] of [170.4, 174.8, 179.2].entries()) rack(m, [253.4, floor + 0.1, z], 0, i + 1);
   for (const [i, x] of [293, 297.4, 301.8].entries())
     rack(m, [x, floor + 0.1, 220.3], Math.PI / 2, i + 11);
@@ -164,6 +165,7 @@ export function buildArchive(services: CityServices): () => void {
   for (const [i, x] of [261, 265.4, 284.6].entries())
     rack(m, [x, floor + 0.1, 168], -Math.PI / 2, i + 31);
 
+  m.mark('city_layered_masonry_blanket');
   // The cutaway: rough rock at the foot, and five courses on it, each dressed by other hands.
   const [sx, , sz] = archiveSites.strata;
   const z = sz + 2.6;
@@ -201,6 +203,7 @@ export function buildArchive(services: CityServices): () => void {
     level += 0.06;
   });
 
+  m.mark('city_deep_void_sounding');
   // The sounding spire stands in its own ring, under the longest slot.
   const [px, , pz] = archiveSites.sounding;
   m.post([px, floor + 0.05, pz], 2.1, 1.9, 0.35, tone.pale, 12);
@@ -221,6 +224,8 @@ export function buildArchive(services: CityServices): () => void {
       m.rod(p(i), p(i + 1), 0.05, tone.bright, { sides: 5 });
     }
 
+  m.mark('city_pre_basalt_crystal_core');
+  glow.mark('city_pre_basalt_crystal_core');
   // The longest core hangs upright in a cradle. Its lower end lets the light through.
   const [cx, , cz] = archiveSites.deepest;
   m.block([cx, floor + 0.3, cz], [1.5, 0.3, 1.5], tone.slate);
@@ -239,6 +244,7 @@ export function buildArchive(services: CityServices): () => void {
   glow.rod([cx, floor + 0.85, cz], [cx, floor + 2.9, cz], 0.35, 0xffdcc0, { sides: 12 });
   glow.rod([cx, floor + 0.6, cz], [cx, floor + 0.85, cz], 0.2, 0xffc9a0, { sides: 12 });
 
+  m.mark(null);
   // The inner room, and nothing in the walls of it but the door.
   const [vx0, vz0] = vault.min;
   const [vx1, vz1] = vault.max;
@@ -257,10 +263,12 @@ export function buildArchive(services: CityServices): () => void {
     [(vx1 - vx0) / 2 + 0.9, 0.32, (vz1 - vz0) / 2 + 0.7],
     tone.pale,
   );
+  m.mark('city_archive_closure_seal');
   for (const s of [-1, 1])
     m.block([vx1 + 0.55, floor + 2.1, vault.door + s * 1.95], [0.16, 2.1, 0.2], tone.alloy);
   m.block([vx1 + 0.55, floor + 4.3, vault.door], [0.16, 0.14, 2.15], tone.alloy);
 
+  m.mark('city_vault_ledger');
   // Plates in a row, each lower than the one before, and the last one resting on a disc.
   const [lx, , lz] = archiveSites.ledger;
   m.post([lx - 4, floor + 0.1, lz], 1.5, 1.4, 0.3, tone.pale, 24);

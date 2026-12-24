@@ -196,6 +196,34 @@ export function alcove(m: Mason, [x, y, z]: Vec3, turn: number) {
     part(-0.92, 1.95, 0.55 + s * 0.13, [0.035, 0.2, 0.025], tone.bright, true);
 }
 
+/** One small block on the bare rock, under everything else, with marks cut by an unsteady hand. */
+function firstStone(m: Mason) {
+  const [x, y, z] = [cistern.at[0], cistern.at[1], cistern.at[2] + 1.2];
+  const turn = 0.34;
+  m.block([x, y + 0.3, z], [0.86, 0.42, 0.56], tone.pale, { turn, bevel: 0.07 });
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  const cut = (u: number, h: number): Vec3 => [
+    x + u * cos - 0.565 * sin,
+    y + h,
+    z - u * sin - 0.565 * cos,
+  ];
+  for (const [u, high] of [
+    [-0.6, 0.3],
+    [-0.44, 0.24],
+    [-0.31, 0.33],
+  ] as const)
+    m.beam(cut(u, 0.18), cut(u + 0.02, 0.18 + high), 0.035, 0.035, tone.bright, { loose: true });
+  for (const [u, h] of [
+    [0.12, 0.5],
+    [0.17, 0.34],
+    [0.1, 0.2],
+  ] as const)
+    for (const s of [-1, 1])
+      m.beam(cut(u, h - 0.09), cut(u + s * 0.17, h + 0.04 * s * u), 0.035, 0.035, tone.bright, {
+        loose: true,
+      });
+}
+
 function steps(m: Mason) {
   for (const { at, half, stepped } of ways) {
     if (!stepped) continue;
@@ -296,11 +324,13 @@ export function buildCourts(services: CityServices): () => void {
     half: [a, b],
   } of pools) {
     const y = poolCourt.floor;
+    m.mark('city_reflecting_pool_nodes');
     for (const s of [-1, 1]) {
       m.block([x, y + 0.2, z + s * b], [a + 0.3, 0.3, 0.3], tone.pale);
       m.block([x + s * a, y + 0.2, z], [0.3, 0.3, b - 0.3], tone.pale);
     }
     m.block([x, y - 0.1, z], [a, 0.12, b], tone.basalt, { bevel: 0 });
+    m.mark(null);
   }
 
   const roof = (x: number, z: number) =>
@@ -394,8 +424,10 @@ export function buildCourts(services: CityServices): () => void {
       );
     }
 
+  m.mark('city_ballast_spires');
   for (const fin of fins) raiseFin(m, fin, PAVED);
   for (const fin of roofFins) raiseFin(m, fin, ROOFED);
+  m.mark(null);
   for (const fin of drownedFins) {
     raiseFin(m, fin, 0.6);
     const [x, z, long, deep, , yaw] = fin;
@@ -406,8 +438,13 @@ export function buildCourts(services: CityServices): () => void {
       bevel: 0.12,
     });
   }
+  m.mark('city_load_vector_glyphs');
   carve(m);
+  m.mark('city_transit_alcoves');
   for (const { at, turn } of alcoves) alcove(m, at, turn);
+  m.mark('city_first_stone');
+  firstStone(m);
+  m.mark(null);
   steps(m);
   return m.build('city-courts', services);
 }

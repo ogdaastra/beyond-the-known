@@ -81,7 +81,7 @@ it('reports a scan without adding missing, retired or non-scan evidence', () => 
   for (const value of [
     undefined,
     { ...definition, deprecated: true },
-    { ...definition, trigger: 'listen' as const },
+    { ...definition, trigger: 'interact' as const },
   ]) {
     focus(null);
     focus(a);
@@ -110,15 +110,13 @@ it('cleans up on unload and disposal and ignores stale cleanups', () => {
   expect(record).toHaveBeenCalledOnce();
 });
 
-it('allows a listen record only on an explicitly acoustic scan binding', () => {
-  const { scanner, discovery, record, focus } = setup();
-  discovery.mockReturnValue({ ...definition, trigger: 'listen' });
-  scanner.register(b, id, true);
-  scanner.update(1);
-  expect(record).not.toHaveBeenCalled();
-  focus(b);
+it.each(['scan', 'listen', 'read'] as const)('records what is there to %s', (trigger) => {
+  const { scanner, discovery, record } = setup();
+  discovery.mockReturnValue({ ...definition, trigger });
   scanner.update(1);
   expect(record).toHaveBeenCalledExactlyOnceWith(id);
+  expect(scanner.find(a)).toBe(id);
+  expect(scanner.find(b)).toBeNull();
 });
 
 it('exposes the actual held fraction and clears it immediately when interrupted', () => {

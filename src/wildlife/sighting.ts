@@ -39,9 +39,14 @@ export class Sighting {
     const score = (wide * keep) / along + along * 1e-4;
     if (score >= this.least) return;
     this.least = score;
-    this.position[0] = eye[0] + along * gaze[0] + ox * keep;
-    this.position[1] = eye[1] + along * gaze[1] + oy * keep;
-    this.position[2] = eye[2] + along * gaze[2] + oz * keep;
+    // The skin of it, because its own bones would be in the way of the middle.
+    const near = Math.max(
+      Math.min(along, 0.1),
+      along - Math.sqrt(Math.max(0, girth ** 2 - wide ** 2)),
+    );
+    this.position[0] = eye[0] + near * gaze[0] + ox * keep;
+    this.position[1] = eye[1] + near * gaze[1] + oy * keep;
+    this.position[2] = eye[2] + near * gaze[2] + oz * keep;
   }
 
   reset(): void {

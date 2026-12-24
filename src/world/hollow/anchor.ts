@@ -71,6 +71,7 @@ export function buildAnchor(services: CityServices) {
   const m = new Mason();
   const shell = lattice(R * 0.86, 1, 0.24, 3);
   const here = ([x, y, z]: Vec3): Vec3 => [ax + x, ay + y, az + z];
+  m.mark('hollow_anchor_first_sight');
   m.within([ax, az], () => {
     for (const [i, [p, q]] of shell.edges.entries()) {
       const [a, b] = [shell.corners[p], shell.corners[q]];
@@ -95,6 +96,7 @@ export function buildAnchor(services: CityServices) {
       },
     );
   });
+  m.mark('hollow_accreted_ceiling_roots');
   roots.forEach((end, i) => {
     const d: Vec3 = [end[0] - ax, end[1] - ay, end[2] - az];
     const k = (R * 0.8) / hypot(...d);

@@ -383,7 +383,8 @@ describe('the scanner', () => {
     const sighting = looking();
     sighting.consider([2.5, -5, -3], 0.3);
     sighting.consider([0.2, -5, -8], 0.3);
-    expect(sighting.position).toEqual([0, -5, -8]);
+    // The near side of it, and not the middle.
+    expect(sighting.position).toEqual([0, -5, expect.closeTo(-7.78)]);
     sighting.reset();
     expect(sighting.position[0]).toBe(Infinity);
   });
@@ -402,7 +403,7 @@ describe('the scanner', () => {
     const sighting = looking();
     sighting.consider([0, -5, -9], 0.3);
     sighting.consider([0.1, -5, -4], 0.3);
-    expect(sighting.position[2]).toBe(-4);
+    expect(sighting.position[2]).toBeCloseTo(-3.72);
   });
 });
 

@@ -455,7 +455,7 @@ export class LivingSea implements GameSystem {
       if (sighting)
         for (let i = 0; i < one.spine.length; i++) {
           const joint = one.spine[i];
-          if (joint) sighting.consider(joint, 2.7 * clamp(1.15 - i / one.spine.length, 0.2));
+          if (joint) sighting.consider(joint, 3.4 * clamp(1.15 - i / one.spine.length, 0.2));
         }
       const nose = one.spine[0];
       if (one.call && nose) this.sing(`giant_${one.call}`, nose, one.call === 'far' ? 200 : 90);
@@ -594,7 +594,7 @@ export class LivingSea implements GameSystem {
       if (one.struck && apart(one.rover.position, visitor.position) < 30)
         this.sing('hunter_rush', one.rover.position, 40);
       hunters?.put(shown++, one.rover, one.glow);
-      this.sightings.get('hunts')?.consider(one.rover.position, 0.8);
+      this.sightings.get('hunts')?.consider(one.rover.position, 1);
     }
     hunters?.show(shown);
   }
@@ -696,7 +696,7 @@ export class LivingSea implements GameSystem {
       herd?.put(shown++, one.rover, 0.8 + 1.8 * one.notice, one.crest);
       // The crest lights the water round it, in time with the knocks.
       this.shine(one.rover, 0.3, 0.9, 4.4, one.crest ** 2 * (0.55 + 0.3 * Math.sin(sea.time * 9)));
-      this.sightings.get('keeps_ground')?.consider(position, 1.1);
+      this.sightings.get('keeps_ground')?.consider(position, 1.6, 0.4);
     }
     herd?.show(shown);
     attention.end(visitor.near && visitor.cover > 0.5);
@@ -715,7 +715,7 @@ export class LivingSea implements GameSystem {
       if (one.cry) this.sing(`sidler_${one.cry}`, position, one.cry === 'ask' ? 40 : 25);
       const light = one.glow * (0.7 + 0.6 * this.pulse());
       curious?.put(shown++, one.rover, light, one.spread, 0.85 + 0.3 * chance(shown * 3.3));
-      this.sightings.get('visits_hulls')?.consider(position, 0.4);
+      this.sightings.get('visits_hulls')?.consider(position, 0.6);
     }
     curious?.show(shown);
 

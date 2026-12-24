@@ -9,6 +9,7 @@ import {
 } from 'three';
 import type { Vec3 } from '../../contracts';
 import type { CityServices } from '../city/mason';
+import { hitshape } from '../../core/hitbox';
 import { SWELL } from '../hollow/realm';
 import { sheets } from './plan';
 
@@ -20,7 +21,7 @@ const SIDES = 40,
  * Water that ran off the cliffs and stopped halfway down. It lies in the air in thin uneven panes,
  * with a thread of it still hanging above here and there, and only moves for somebody who comes near.
  */
-export function buildSheets({ render }: Pick<CityServices, 'render'>) {
+export function buildSheets({ render, physics }: Pick<CityServices, 'render' | 'physics'>) {
   const material = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -140,6 +141,7 @@ export function buildSheets({ render }: Pick<CityServices, 'render'>) {
   const mesh = new Mesh(geometry, material);
   mesh.name = 'still-water';
   render.add(mesh, 'world');
+  const forget = hitshape(physics, 'fracture_suspended_water_sheets', mesh);
   return {
     update(seconds: number, still: boolean, eye: Vec3, daylight: number) {
       const { uniforms } = material;
@@ -149,6 +151,7 @@ export function buildSheets({ render }: Pick<CityServices, 'render'>) {
       (uniforms['eye']?.value as Vector3 | undefined)?.fromArray(eye);
     },
     dispose() {
+      forget();
       render.remove(mesh);
       geometry.dispose();
       material.dispose();

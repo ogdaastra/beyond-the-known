@@ -26,6 +26,7 @@ export class Drifter {
   readonly rover = new Rover(1, 1.4);
   readonly target: EntityId;
   readonly yields = true;
+  readonly girth = 0.8;
   mood: DrifterMood = 'cruising';
   /** 0 open, 1 drawn in. */
   squeeze = 0;

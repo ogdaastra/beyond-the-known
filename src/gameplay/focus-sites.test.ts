@@ -6,6 +6,7 @@ import {
   entityId,
   puzzleId,
   type DiscoveryId,
+  type EntityId,
 } from '../contracts';
 import { TypedEventBus } from '../core';
 import { FocusSites } from './focus-sites';
@@ -47,7 +48,10 @@ function fixture(submerged = false, region = 'arrival_basin') {
   const unregister = vi.fn();
   const focus = vi.fn(() => unregister),
     scan = vi.fn(() => unregister);
-  const sites = new FocusSites({ register: focus }, { register: scan });
+  const find = vi.fn((id: EntityId) =>
+    id === entityId('shell_1') ? discoveryId('test_alive') : null,
+  );
+  const sites = new FocusSites({ register: focus }, { register: scan, find });
   const bundle = {
     discoveries,
     regions: [],
@@ -58,6 +62,11 @@ function fixture(submerged = false, region = 'arrival_basin') {
     structures: [],
   };
   const isDown = vi.fn(() => false);
+  /** The scanner writes a find down by itself, and then says so. */
+  const study = (target: EntityId) => {
+    const id = discoveryId(target);
+    bus.emit('scanner:scan-completed', { target, discovery: record(id) ? id : null });
+  };
   sites.init({
     input: { isDown },
     clock,
@@ -70,6 +79,7 @@ function fixture(submerged = false, region = 'arrival_basin') {
     discovery: { record, isRecorded: (id) => entries.has(id) },
   });
   return {
+    study,
     isDown,
     sites,
     clock,
@@ -104,13 +114,12 @@ it('records once on approach, ignores pauses and revisits after a slot change', 
   expect(entries.size).toBe(1);
 });
 it('supports repeat feedback without duplicate checkpoints and cleans up bindings', () => {
-  const { sites, bus, save, cue, notice, record, focus, scan, unregister, discoveries } = fixture();
+  const { sites, bus, save, cue, notice, study, focus, scan, unregister, discoveries } = fixture();
   for (const verb of ['listen', 'read'] as const) {
     const def = discoveries.find((d) => d.trigger === verb);
     if (!def) throw new Error('Missing site');
-    const target = entityId(def.id);
-    for (let i = 0; i < 2; i++) bus.emit('interaction:performed', { target, verb });
-    expect(record).toHaveBeenCalledWith(discoveryId(def.id));
+    expect(focus).toHaveBeenCalledWith(def.id, 'scan', expect.anything());
+    for (let i = 0; i < 2; i++) study(entityId(def.id));
   }
   expect(save).toHaveBeenCalledTimes(2);
   expect(cue).toHaveBeenCalledTimes(4);
@@ -131,12 +140,12 @@ it('records a physical solution before the mechanism owns its single checkpoint'
 });
 
 it('requires sustained receiver focus and never double-saves an overlapping action', () => {
-  const { sites, bus, isDown, clock, camera, save, record, cue } = fixture();
+  const { sites, bus, isDown, clock, camera, save, record, cue, study } = fixture();
   camera.position.z = 20;
   isDown.mockReturnValue(true);
   const target = entityId('test_listen');
   const focus = () => {
-    bus.emit('interaction:focus-changed', { target, verb: 'listen' });
+    bus.emit('interaction:focus-changed', { target, verb: 'scan' });
   };
   focus();
   sites.update(0.6);
@@ -155,37 +164,37 @@ it('requires sustained receiver focus and never double-saves an overlapping acti
   expect(save).toHaveBeenCalledOnce();
   expect(cue).not.toHaveBeenCalled();
   focus();
-  bus.emit('interaction:performed', { target, verb: 'listen' });
+  study(target);
   sites.update(1);
   expect(record).toHaveBeenCalledTimes(2);
   expect(save).toHaveBeenCalledOnce();
 });
 
 it('changes the response at the eye boundary, including held listening', () => {
-  const { sites, bus, isDown, camera, cue, save } = fixture();
+  const { sites, bus, isDown, camera, cue, save, study } = fixture();
   camera.position.z = 20;
   const target = entityId('test_listen');
   bus.emit('player:medium-changed', { medium: 'water', depth: 1 });
-  bus.emit('interaction:focus-changed', { target, verb: 'listen' });
+  bus.emit('interaction:focus-changed', { target, verb: 'scan' });
   isDown.mockReturnValue(true);
   sites.update(1);
   expect(cue).toHaveBeenCalledExactlyOnceWith({ cue: 'water_current', position: [0, 0, 0] });
   bus.emit('player:medium-changed', { medium: 'air', depth: 0 });
-  bus.emit('interaction:performed', { target, verb: 'listen' });
+  study(target);
   expect(cue).toHaveBeenLastCalledWith({ cue: 'range_pulse', position: [0, 0, 0] });
   expect(save).toHaveBeenCalledOnce();
 });
 
 it('uses the restored medium even if the eye was submerged before registration', () => {
-  const { bus, cue } = fixture(true);
-  bus.emit('interaction:performed', { target: entityId('test_read'), verb: 'read' });
+  const { study, cue } = fixture(true);
+  study(entityId('test_read'));
   expect(cue).toHaveBeenCalledExactlyOnceWith({ cue: 'water_current', position: [0, 0, 0] });
 });
 
 it('binds the second region and keeps the two physical sources separate', () => {
   const { bus, record, save, focus, scan } = fixture(true, 'submerged_ruins');
   expect(focus).toHaveBeenCalledTimes(3);
-  expect(scan).toHaveBeenCalledOnce();
+  expect(scan).toHaveBeenCalledTimes(3);
   const puzzle = puzzleId('puz_ruins_resonance_sluice');
   bus.emit('puzzle:state-changed', {
     puzzle: puzzleId('puz_basin_upper_conduit'),
@@ -199,13 +208,12 @@ it('binds the second region and keeps the two physical sources separate', () => 
 });
 
 it('presents active records once per action and distinguishes a revisit', () => {
-  const { bus, save, sites, camera } = fixture();
+  const { bus, save, sites, camera, study } = fixture();
   const moment = vi.fn();
   bus.on('story:moment-experienced', moment);
   for (const verb of ['read', 'listen'] as const) {
-    const target = entityId('test_' + verb);
     for (const replay of [false, true]) {
-      bus.emit('interaction:performed', { target, verb });
+      study(entityId('test_' + verb));
       expect(moment).toHaveBeenLastCalledWith(
         expect.objectContaining({ kind: verb, replay, text: 'Test' }),
       );

@@ -15,6 +15,7 @@ interface Site {
   readonly radius: number;
   readonly aim: number;
   readonly yields: boolean;
+  readonly girth: number;
 }
 
 /** Something to find that is there only under a clear sky at night. */
@@ -42,8 +43,9 @@ export class NightFind implements GameSystem {
     this.off = this.watch(entityId(this.name), this.discovery, {
       position: this.spot,
       radius: this.radius,
-      // Above the water, so that it comes before the pool itself.
-      aim: 0.8,
+      // All of the water in it, and just over it, so that it comes before the pool itself.
+      aim: 0.5,
+      girth: 2.2,
       yields: false,
     });
   }

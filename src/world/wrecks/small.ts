@@ -40,6 +40,7 @@ function rowing(m: Mason, lights: Mason | null, f: Frame, shut: boolean) {
 }
 
 export function buildLanded(m: Mason): void {
+  m.mark('city_three_boats');
   for (const berth of landed) {
     const f = frame(berth);
     m.within([berth.at[0], berth.at[2]], () => {
@@ -116,6 +117,7 @@ function lid(m: Mason, f: Frame) {
 }
 
 export function buildWaiting(m: Mason, lights: Mason): void {
+  m.mark('hollow_waiting_boat');
   const f = frame(waiting);
   const [x, floor, z] = waiting.line;
   m.within([x, z], () => {
@@ -150,6 +152,7 @@ export function buildWaiting(m: Mason, lights: Mason): void {
 
 /** A block that was never set down, and the bells that carry it. */
 export function buildSlung(m: Mason): void {
+  m.mark('ruins_slung_block');
   const f = frame(slung);
   const low = 0.45;
   const [a, b, c] = [2.6, 0.85, 1.25] as const;
@@ -224,6 +227,7 @@ function bell(m: Mason, f: Frame) {
 
 /** An upright stone with a ring through it. */
 export function buildMooring(m: Mason): void {
+  m.mark('basin_mooring_stone');
   const f = frame(mooring);
   m.within([mooring.at[0], mooring.at[2]], () => {
     slab(m, f, [0, 0.05, 0], [1.5, 0.5, 1.35], tone.deep, { bevel: 0.12 });
@@ -263,6 +267,7 @@ export function buildMooring(m: Mason): void {
 
 /** Small lamps in the sockets of a slab, row by row. */
 export function buildLamps(m: Mason, lights: Mason): void {
+  m.mark('hollow_lamp_rows');
   const f = frame(lamps);
   const [x, , z] = lamps.at;
   const columns = 9;

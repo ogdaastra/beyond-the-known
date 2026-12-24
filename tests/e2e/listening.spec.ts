@@ -24,13 +24,16 @@ test('a focused receiver hold records once in the default journal', async ({ pag
     (z) => Math.abs(((window as Host).__BTK__?.render.camera.position.z ?? 0) - z) < 0.2,
     at,
   );
-  await expect(page.locator('.interaction-prompt')).toHaveText('E · listen');
+  await expect(page.locator('.interaction-prompt')).toHaveText('Hold Q · scan');
   expect(await count()).toBe(0);
   await page.keyboard.down('f');
   await expect.poll(count, { timeout: 60000 }).toBe(1);
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   await page.keyboard.up('f');
-  await page.keyboard.press('e');
-  await expect(page.locator('.hud-notifications')).toContainText('Already in your PDA');
+  await page.keyboard.down('q');
+  await expect(page.locator('.hud-notifications')).toContainText('Already in your PDA', {
+    timeout: 60000,
+  });
+  await page.keyboard.up('q');
   expect(await count()).toBe(1);
 });

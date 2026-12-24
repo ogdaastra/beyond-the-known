@@ -38,11 +38,12 @@ const stays: readonly (readonly [from: string, to: string, a: number, b: number]
 ];
 
 function pylon(m: Mason, lights: Mason, p: Pylon) {
-  const { x, z, head, foot, turn } = p;
+  const { id, x, z, head, foot, turn } = p;
   const step = 21;
   const levels: number[] = [];
   for (let y = foot; y < head - 6; y += step) levels.push(y);
   levels.push(head);
+  if (id === 'brink') m.mark('expanse_abyssal_pylon_heads');
   // The shaft narrows as it goes up, and is dressed in long courses.
   m.loft(
     levels.map((y) => around([x, y, z], radiusAt(p, y), 8, turn)),
@@ -74,6 +75,8 @@ function pylon(m: Mason, lights: Mason, p: Pylon) {
   // A collar at each course. The metal pulls, and the stone is held between.
   for (const [i, y] of levels.entries()) {
     if (i === 0 || y === head) continue;
+    // These are the ones that hold the most.
+    if (id === 'middle') m.mark(y < -150 ? 'expanse_tension_anchor_collars' : null);
     const r = radiusAt(p, y);
     for (let k = 0; k < 16; k++) {
       const a = turn + ((k + 0.5) * PI) / 8;
@@ -85,7 +88,37 @@ function pylon(m: Mason, lights: Mason, p: Pylon) {
       );
     }
   }
+  if (id === 'middle') m.mark(null);
   m.block([x, head + 0.6, z], [p.r * 0.72, 0.9, p.r * 0.72], tone.alloy, { turn, bevel: 0.3 });
+  m.mark(null);
+}
+
+/** Chalky tubes laid in fans on the stone. All of them stop at one level, short of the metal. */
+function weavers(m: Mason) {
+  const p = pylons.find(({ id }) => id === 'middle');
+  if (!p) return;
+  const line = -136.1;
+  // The stone has eight flat sides, and these lie on it.
+  const side = PI / 4;
+  const face = (a: number, y: number) => {
+    const off = (((a - p.turn) % side) + side) % side;
+    return (radiusAt(p, y) * cos(side / 2)) / cos(off - side / 2);
+  };
+  for (let fan = 0; fan < 6; fan++) {
+    const a = p.turn + 0.62 + fan * 0.17;
+    const long = 2.5 + 0.7 * sin(fan * 2.3);
+    for (let i = 0; i < 9; i++) {
+      const open = (i - 4) * 0.021;
+      const at = (t: number, out: number): Vec3 => {
+        const b = a + open * t;
+        const y = line - long * (1 - t);
+        return [p.x + (face(b, y) + out) * cos(b), y, p.z + (face(b, y) + out) * sin(b)];
+      };
+      m.rod(at(0.1 + 0.05 * (i % 3), 0.02), at(0.6, 0.06), 0.045, 0xb9b6a2, { sides: 5 });
+      m.rod(at(0.6, 0.06), at(1, 0.16), 0.05, 0xd8d3bd, { sides: 5 });
+      m.rod(at(1, 0.16), at(1, 0.27), 0.085, 0xe6d6a8, { sides: 5 });
+    }
+  }
 }
 
 /** Panes of the bells, thin enough to see the dark through. */
@@ -223,8 +256,16 @@ export function buildPylons(services: CityServices): (() => void)[] {
   const [m, panes, lights] = [new Mason(), new Mason(), new Mason()];
   for (const p of pylons) {
     pylon(m, lights, p);
-    for (const each of p.bells) bell(m, panes, lights, p, each);
+    for (const each of p.bells) {
+      const find = each.id === 'brink_watch' ? 'expanse_steward_diving_alcove' : null;
+      for (const part of [m, panes, lights]) part.mark(find);
+      bell(m, panes, lights, p, each);
+      for (const part of [m, panes, lights]) part.mark(null);
+    }
   }
+  m.mark('expanse_silt_weaver_rims');
+  weavers(m);
+  m.mark(null);
   const named = new Map(pylons.map((p) => [p.id, p]));
   for (const [from, to, high, low] of stays) {
     const [a, b] = [named.get(from), named.get(to)];

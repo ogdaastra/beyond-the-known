@@ -13,6 +13,7 @@ import {
 } from 'three';
 import { audioCueId, type SkyService, type Vec2, type Vec3 } from '../../contracts';
 import { cityWind } from './air';
+import { hitbox } from '../../core/hitbox';
 import type { CityServices } from './mason';
 import { BEAT } from './pools';
 
@@ -249,9 +250,12 @@ interface Kind {
   readonly move: string;
   readonly clear?: boolean;
   readonly glow: number;
+  /** What the journal calls it, and a box round one of them: its middle, and half its sizes. */
+  readonly find?: { readonly id: string; readonly middle: number; readonly half: Vec3 };
 }
 
-function plant({ render }: CityServices, kind: Kind) {
+function plant({ render, physics }: CityServices, kind: Kind) {
+  const boxes: (() => void)[] = [];
   const geometry = kind.shape();
   const own = new InstancedBufferAttribute(new Float32Array(kind.most * 2), 2);
   geometry.setAttribute('own', own);
@@ -317,8 +321,15 @@ function plant({ render }: CityServices, kind: Kind) {
       mesh.instanceMatrix.needsUpdate = true;
       mesh.count = i + 1;
       mesh.visible = true;
+      if (!kind.find) return;
+      const { id, middle, half } = kind.find;
+      const [x, y, z] = at;
+      const [w, h, d] = size;
+      const round: Vec3 = [half[0] * w, half[1] * h, half[2] * d];
+      boxes.push(hitbox(physics, id, [x, y + middle * h, z], round, turn));
     },
     dispose() {
+      for (const drop of boxes) drop();
       render.remove(mesh);
       geometry.dispose();
       material.dispose();
@@ -357,6 +368,7 @@ export function buildPlants(services: CityServices) {
   const drawn = { value: 0 };
   const reeds = plant(services, {
     name: 'reeds',
+    find: { id: 'city_wind_harps', middle: 0.9, half: [0.2, 0.95, 0.2] },
     shape: reed,
     most: 110,
     glow: 0x000000,
@@ -375,6 +387,7 @@ export function buildPlants(services: CityServices) {
   });
   const cups = plant(services, {
     name: 'cups',
+    find: { id: 'city_lantern_cups', middle: 0.24, half: [0.3, 0.3, 0.3] },
     shape: cup,
     most: cupPlaces.length,
     glow: 0xffa24a,
@@ -409,6 +422,7 @@ export function buildPlants(services: CityServices) {
   });
   const roots = plant(services, {
     name: 'roots',
+    find: { id: 'city_root_curtains', middle: -0.5, half: [0.26, 0.52, 0.18] },
     shape: lock,
     most: 100,
     glow: 0xffcfa4,
@@ -422,6 +436,7 @@ export function buildPlants(services: CityServices) {
   });
   const weed = plant(services, {
     name: 'glass-weed',
+    find: { id: 'city_glass_weed', middle: 1.4, half: [0.4, 1.5, 0.4] },
     shape: ribbons,
     most: 90,
     glow: 0xbff5ea,
