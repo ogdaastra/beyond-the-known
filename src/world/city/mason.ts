@@ -15,7 +15,7 @@ import {
   type Vec2,
   type Vec3,
 } from '../../contracts';
-import { hitfaces } from '../hitbox';
+import { hitfaces } from '../../core/hitbox';
 
 export type CityServices = Pick<GameServices, 'physics' | 'bus' | 'world'> & {
   render: Pick<GameServices['render'], 'add' | 'remove'>;

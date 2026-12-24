@@ -9,7 +9,7 @@ import {
 } from '../../contracts';
 import { Mason, type CityServices } from '../city/mason';
 import { BEAT } from '../city/pools';
-import { hitbox } from '../hitbox';
+import { hitbox } from '../../core/hitbox';
 import { brooks } from './brooks';
 import { buildCollar } from './collar';
 import { buildFinds, caveFronds, cavePools, dishFronds } from './finds';

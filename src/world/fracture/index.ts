@@ -2,7 +2,7 @@ import type { ColliderHandle, Vec3 } from '../../contracts';
 import { Mesh } from 'three';
 import { Loose, stone, tone, type CityServices } from '../city/mason';
 import { buildStands, ease, type Dial } from '../city/stands';
-import { hitball, hitbox, hitshape } from '../hitbox';
+import { hitball, hitbox, hitshape } from '../../core/hitbox';
 import { crossing, dampers, door, vanes } from './plan';
 import { buildSheets } from './water';
 import { buildRidge, motesAt } from './works';

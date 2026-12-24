@@ -13,7 +13,7 @@ import {
 } from 'three';
 import { audioCueId, type SkyService, type Vec2, type Vec3 } from '../../contracts';
 import { cityWind } from './air';
-import { hitbox } from '../hitbox';
+import { hitbox } from '../../core/hitbox';
 import type { CityServices } from './mason';
 import { BEAT } from './pools';
 

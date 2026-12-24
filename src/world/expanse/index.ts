@@ -11,7 +11,7 @@ import {
 import type { Vec3, WaterMover } from '../../contracts';
 import { Mason, stone, tone, type CityServices } from '../city/mason';
 import { buildStands, ease, put, type Dial } from '../city/stands';
-import { hitball, hitbox } from '../hitbox';
+import { hitball, hitbox } from '../../core/hitbox';
 import { bellAir, buildPylons, radiusAt, standIn } from './pylons';
 import { duct, pylonAt } from './plan';
 import { buildRecords } from './records';

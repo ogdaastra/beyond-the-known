@@ -19,7 +19,7 @@ import { Herd } from './herd';
 import { Flock, type Kite } from './kite';
 import { chance, flat, OVERHEAD, type Ground, type Land, type LandHabit } from './land';
 import { looks } from './land-bodies';
-import { hitbox } from '../world/hitbox';
+import { hitbox } from '../core/hitbox';
 import type { Senses as SeaSenses } from './living-sea';
 import { Lines, Marks } from './marks';
 import { Motes } from './motes';

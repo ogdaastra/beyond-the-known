@@ -10,7 +10,7 @@ import {
 } from 'three';
 import type { ColliderHandle, SkyService, Vec3 } from '../../contracts';
 import { buildAir } from './air';
-import { hitbox, hitshape } from '../hitbox';
+import { hitbox, hitshape } from '../../core/hitbox';
 import { alcoves, PAVED } from './courts';
 import { along, Loose, Mason, tone, type CityServices } from './mason';
 import { crestSites, dome } from './observatory';

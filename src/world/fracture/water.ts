@@ -9,7 +9,7 @@ import {
 } from 'three';
 import type { Vec3 } from '../../contracts';
 import type { CityServices } from '../city/mason';
-import { hitshape } from '../hitbox';
+import { hitshape } from '../../core/hitbox';
 import { SWELL } from '../hollow/realm';
 import { sheets } from './plan';
 

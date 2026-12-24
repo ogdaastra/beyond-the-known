@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../contracts';
 import { Mason, type CityServices } from '../city/mason';
+import { hitbox } from '../../core/hitbox';
 import { breathing, crack, drowned, summit, tunnel } from './plan';
 import type { Pool } from './pools';
 import { old, pick } from './stone';
@@ -82,10 +83,13 @@ function buildFluting(m: Mason) {
   }
 }
 
+/** How the split lies, and half of the ground that it takes up. */
+const split = { turn: 0.24 + Math.PI / 2, half: [2.75, 0.4, 1] as Vec3 };
+
 /** A split in the living rock that goes a long way down. Two lips of stone, and the dark between. */
 function buildCrack(m: Mason) {
   const [x, y, z] = crack;
-  const turn = 0.24 + Math.PI / 2;
+  const { turn } = split;
   const lip = (s: number) => {
     const points = Array.from({ length: 9 }, (_, i) => {
       const t = (i / 8) * 2 - 1;
@@ -211,5 +215,11 @@ export function buildFinds(services: CityServices): () => void {
   m.mark('basin_west_ridge_vent');
   buildCrack(m);
   buildDrowned(m);
-  return m.build('basin-stones', services);
+  const drop = m.build('basin-stones', services);
+  // Its edges are low, and the dark between them is no wider than a hand.
+  const forget = hitbox(services.physics, 'basin_west_ridge_vent', crack, split.half, split.turn);
+  return () => {
+    forget();
+    drop();
+  };
 }

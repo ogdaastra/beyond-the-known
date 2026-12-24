@@ -7,7 +7,7 @@ import {
   MeshStandardMaterial,
 } from 'three';
 import { entityId, type ColliderHandle, type GameServices, type Vec3 } from '../contracts';
-import { hitshape } from '../world/hitbox';
+import { hitshape } from '../core/hitbox';
 
 /** Where the empty case lies, and which way its open head end faces. */
 export const CASE = { at: [-103, 170] as const, below: 14, turn: 0.62 };

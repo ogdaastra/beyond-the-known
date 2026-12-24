@@ -5,7 +5,7 @@ import { buildStands, ease, put, type Dial } from '../city/stands';
 import { temper } from '../glow';
 import { buildAnchor } from './anchor';
 import { anchor as hung, bridge, gallery, release, ring } from './plan';
-import { hitball, hitbox, hitshape } from '../hitbox';
+import { hitball, hitbox, hitshape } from '../../core/hitbox';
 import { SWELL } from './realm';
 import { bloomsAt, buildRing, dark } from './ring';
 

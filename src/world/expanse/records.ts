@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../contracts';
 import { Mason, stone, tone, type CityServices } from '../city/mason';
+import { hitbox } from '../../core/hitbox';
 import { relief, type Pen } from '../city/relief';
 import { put } from '../city/stands';
 import { pylonAt } from './plan';
@@ -270,5 +271,12 @@ export function buildRecords(services: CityServices): () => void {
   m.within([hoop.pylon.x, hoop.pylon.z], () => {
     sunkHoop(m);
   });
-  return m.build('expanse-records', services, stone(0x101a20));
+  const drop = m.build('expanse-records', services, stone(0x101a20));
+  // The bar and the lines that it hangs from are too thin to point at.
+  const middle = put(at, turn, 0, 1.65, 0.55);
+  const forget = hitbox(services.physics, 'expanse_reference_bar', middle, [0.9, 0.5, 0.12], turn);
+  return () => {
+    forget();
+    drop();
+  };
 }

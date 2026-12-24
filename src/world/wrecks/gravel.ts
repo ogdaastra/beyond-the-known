@@ -1,6 +1,6 @@
 import { Color, DodecahedronGeometry, InstancedMesh, MeshLambertMaterial, Object3D } from 'three';
 import type { CityServices } from '../city/mason';
-import { hitbox } from '../hitbox';
+import { hitbox } from '../../core/hitbox';
 import { swellAt } from '../glow';
 import { heart } from '../hollow/plan';
 import { level } from './plan';

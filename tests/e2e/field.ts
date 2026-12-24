@@ -133,7 +133,7 @@ export async function beside(page: Page, point: Vec3, lift = 0.9): Promise<Vec3>
   );
 }
 
-const KEYS = { scan: 'q', listen: 'f', read: 'e', interact: 'e', proximity: null } as const;
+const KEYS = { scan: 'q', listen: 'f', read: 'q', interact: 'e', proximity: null } as const;
 
 /** Record a find the way that a player does, from this place or else from somewhere beside it. */
 export async function record(page: Page, id: string, from?: Vec3) {

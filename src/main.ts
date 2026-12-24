@@ -152,7 +152,7 @@ import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { courtCradle, mountReturn, returnCradle, ringCradle } from './world/homeward';
 import { mountLookout } from './world/lookout';
-import { hitshape } from './world/hitbox';
+import { hitshape } from './core/hitbox';
 import { buildShelf } from './world/shelf';
 import { controlsAt, mountBasin, openGround } from './world/basin';
 import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
