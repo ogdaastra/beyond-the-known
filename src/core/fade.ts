@@ -1,6 +1,10 @@
 /** How long a notice takes to fade. The stylesheets of the pills and the item feed say the same. */
 export const FADE_MS = 700;
 
+/** Settings can give somebody longer to read what comes up by itself. This is how many times as long. */
+export const linger = (node: Element): number =>
+  Number(getComputedStyle(node).getPropertyValue('--linger')) || 1;
+
 /** Whether things on screen may move, and not only fade. */
 export const mayMove = (node: Element): boolean =>
   !!node.closest("[data-motion='full']") &&

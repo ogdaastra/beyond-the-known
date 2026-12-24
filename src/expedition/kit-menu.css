@@ -32,6 +32,10 @@
     var(--face);
   font-variant-numeric: tabular-nums;
 }
+/* The same size as ever where there is room, and never too small to read. */
+.kit-menu small {
+  font-size: max(0.833em, 12px);
+}
 .kit-menu[open] {
   display: grid;
 }
@@ -515,7 +519,7 @@
   );
 }
 .kit-cell small {
-  font-size: 0.86em;
+  font-size: max(0.86em, 12px);
   color: var(--muted);
 }
 .kit-cell b {
@@ -893,7 +897,7 @@
     height: 1.9em;
   }
   .kit-vitals strong {
-    font-size: 0.78em;
+    font-size: max(0.78em, 11.5px);
   }
   .kit-status:empty {
     display: none;

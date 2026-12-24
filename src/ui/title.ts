@@ -11,6 +11,8 @@ export interface StartMenu extends SlotMenu {
   restart(slot: SaveSlotId): Promise<void>;
   playOpening: () => void;
   readonly difficulty?: Difficulty;
+  /** The settings, over the title. `done` is called once they are shut again. */
+  readonly settings?: (done: () => void) => void;
 }
 
 /** How long the title takes to give way to the world. src/ui/motion.css says the same. */
@@ -127,6 +129,14 @@ export function showTitle(
         home();
       });
     });
+    const { settings } = menu;
+    if (settings) {
+      const control = button('Settings', 'settings', () => {
+        settings(() => {
+          control.focus();
+        });
+      });
+    }
     status.prepend(icon(checkpoint ? 'clock' : 'saves'));
     ask(!checkpoint);
     actions.querySelector('button')?.focus();

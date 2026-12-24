@@ -28,6 +28,10 @@ export const DEFAULT_BINDINGS: Readonly<Record<InputAction, readonly string[]>> 
   outside_view: ['KeyT', 'PadRS'],
   horn: ['KeyH', 'PadRight'],
   glance: ['KeyZ', 'PadLB'],
+  look_up: ['Numpad8'],
+  look_down: ['Numpad2'],
+  look_left: ['Numpad4'],
+  look_right: ['Numpad6'],
   pause: ['Escape', 'PadMenu'],
   debug_menu: ['Backquote'],
 };

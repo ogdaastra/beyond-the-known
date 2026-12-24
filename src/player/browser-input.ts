@@ -174,7 +174,11 @@ export class BrowserInput implements InputService {
     );
     doc.addEventListener(
       'mouseup',
-      (event) => this.held.delete('Mouse' + String(event.button)),
+      (event) => {
+        this.held.delete('Mouse' + String(event.button));
+        // The ones at the side would leave the page.
+        if (this.pointerLocked && event.button > 2) event.preventDefault();
+      },
       options,
     );
     canvas.addEventListener(
