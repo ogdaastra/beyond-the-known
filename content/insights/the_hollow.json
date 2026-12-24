@@ -6,22 +6,20 @@
     "statement": "They live inside the note that they hold, so they have nothing outside it to compare it with. The slow wobble that can be felt on the surface is that note, drifting.",
     "supportedBy": [
       "hollow_chorus_filaments",
+      "hollow_external_reference_mast",
       "hollow_internal_drift_meter",
-      "hollow_vigil_harmony_glyphs",
-      "hollow_external_reference_mast"
+      "hollow_vigil_harmony_glyphs"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["hollow_chorus_filaments", "hollow_internal_drift_meter"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["hollow_internal_drift_meter", "hollow_vigil_harmony_glyphs"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["hollow_internal_drift_meter", "hollow_external_reference_mast"]
+        "discoveries": [
+          "hollow_chorus_filaments",
+          "hollow_internal_drift_meter",
+          "hollow_vigil_harmony_glyphs",
+          "hollow_external_reference_mast"
+        ],
+        "needs": 3
       }
     ],
     "recontextualizes": [],
@@ -33,19 +31,20 @@
     "title": "One Chord, Four Signs",
     "statement": "The pull, the metal that never rusts, the way light bends, the beat: they are not four strange things. They are one chord, and it is being held.",
     "supportedBy": [
+      "hollow_anchor_first_sight",
       "hollow_binding_harmonic_table",
       "hollow_metric_veil_projection",
-      "hollow_radial_gravity_gradient",
-      "hollow_anchor_first_sight"
+      "hollow_radial_gravity_gradient"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["hollow_binding_harmonic_table", "hollow_metric_veil_projection"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["hollow_binding_harmonic_table", "hollow_radial_gravity_gradient"]
+        "discoveries": [
+          "hollow_binding_harmonic_table",
+          "hollow_metric_veil_projection",
+          "hollow_radial_gravity_gradient"
+        ],
+        "needs": 2
       }
     ],
     "recontextualizes": [],
@@ -57,24 +56,22 @@
     "title": "Two Ways, Equally Made",
     "statement": "Before they went in they left two instruments, equal in every way. One ties the note to a steady tone from outside. The other lets it down gently, and lets them go.",
     "supportedBy": [
-      "hollow_dual_choice_diagram",
-      "hollow_counterweight_inscription",
+      "fracture_threshold_closure_glyph",
       "hollow_calibration_bridge",
-      "hollow_release_conduit",
-      "fracture_threshold_closure_glyph"
+      "hollow_counterweight_inscription",
+      "hollow_dual_choice_diagram",
+      "hollow_release_conduit"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["hollow_dual_choice_diagram", "hollow_counterweight_inscription"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["hollow_calibration_bridge", "hollow_release_conduit"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["hollow_dual_choice_diagram", "fracture_threshold_closure_glyph"]
+        "discoveries": [
+          "hollow_dual_choice_diagram",
+          "hollow_counterweight_inscription",
+          "hollow_calibration_bridge",
+          "hollow_release_conduit"
+        ],
+        "needs": 2
       }
     ],
     "recontextualizes": [],
@@ -87,11 +84,13 @@
     "statement": "In this one pocket of space the laws of nature are a living chord, held steady while everything outside slowly slips. They cannot hear their own drift. So they called somebody from outside, to tune them for another age, or to let them stop.",
     "supportedBy": [
       "hollow_anchor_first_sight",
-      "hollow_internal_drift_meter",
       "hollow_binding_harmonic_table",
-      "hollow_metric_veil_projection",
+      "hollow_chorus_filaments",
       "hollow_counterweight_inscription",
-      "hollow_external_reference_mast"
+      "hollow_external_reference_mast",
+      "hollow_internal_drift_meter",
+      "hollow_metric_veil_projection",
+      "hollow_vigil_harmony_glyphs"
     ],
     "earnedBy": [
       {
@@ -99,8 +98,12 @@
         "discoveries": [
           "hollow_internal_drift_meter",
           "hollow_binding_harmonic_table",
-          "hollow_counterweight_inscription"
-        ]
+          "hollow_counterweight_inscription",
+          "hollow_chorus_filaments",
+          "hollow_metric_veil_projection",
+          "hollow_vigil_harmony_glyphs"
+        ],
+        "needs": 4
       },
       {
         "kind": "solution",
@@ -156,11 +159,7 @@
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": [
-          "basin_silent_craft",
-          "city_contingency_transmitter",
-          "hollow_external_reference_port"
-        ]
+        "discoveries": ["basin_silent_craft", "hollow_external_reference_port"]
       }
     ],
     "recontextualizes": [
@@ -209,25 +208,37 @@
     "title": "Everything Here Keeps Time",
     "statement": "Whatever lives on this world grew up inside the note. It sways with it, rings with it, and comes to rest on the levels where it cancels.",
     "supportedBy": [
-      "basin_tide_glass_fronds",
       "basin_chime_shell_echo",
-      "ruins_phase_drifters",
+      "basin_furling_bed",
+      "basin_lamp_company",
+      "basin_long_back",
+      "basin_mist_bells",
+      "basin_tide_glass_fronds",
+      "basin_turning_shoal",
+      "city_fin_climbers",
       "expanse_abyssal_looms",
       "fracture_still_motes",
-      "hollow_chorus_blooms"
+      "hollow_chorus_blooms",
+      "ruins_phase_drifters"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["basin_tide_glass_fronds", "ruins_phase_drifters", "fracture_still_motes"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["basin_chime_shell_echo", "expanse_abyssal_looms", "fracture_still_motes"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["expanse_abyssal_looms", "hollow_chorus_blooms"]
+        "discoveries": [
+          "ruins_phase_drifters",
+          "expanse_abyssal_looms",
+          "basin_turning_shoal",
+          "basin_furling_bed",
+          "basin_long_back",
+          "basin_lamp_company",
+          "hollow_chorus_blooms",
+          "basin_tide_glass_fronds",
+          "basin_chime_shell_echo",
+          "fracture_still_motes",
+          "basin_mist_bells",
+          "city_fin_climbers"
+        ],
+        "needs": 4
       }
     ],
     "recontextualizes": [

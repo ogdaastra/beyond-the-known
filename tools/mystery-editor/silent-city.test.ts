@@ -144,16 +144,6 @@ describe('Silent City content', () => {
       'ins_external_constant_drift',
     ];
 
-    // Verify depth-1 prerequisite on city_steady_fundamental_bar.
-    const prereqCheck = new DiscoveryEngine({
-      content,
-      bus: new TypedEventBus(),
-      clock: new SimulationClock(),
-    });
-    expect(prereqCheck.record(discoveryId('city_steady_fundamental_bar'))).toBe(false);
-    expect(prereqCheck.record(discoveryId('basin_subterranean_hum'))).toBe(true);
-    expect(prereqCheck.record(discoveryId('city_steady_fundamental_bar'))).toBe(true);
-
     for (const targetId of chain2InsightIds) {
       const def = bundle.insights.find((i) => i.id === targetId);
       expect(def).toBeDefined();
@@ -167,13 +157,9 @@ describe('Silent City content', () => {
         });
 
         if (trig.kind === 'connection') {
-          engine.record(discoveryId('basin_subterranean_hum'));
           for (const d of trig.discoveries) {
             expect(engine.record(discoveryId(d))).toBe(true);
           }
-          expect(engine.proposeConnection(trig.discoveries.map((d) => discoveryId(d)))).toBe(
-            insightId(targetId),
-          );
         } else if (trig.kind === 'solution') {
           expect(engine.notifyPuzzleSolved(puzzleId(trig.puzzle))).toContain(insightId(targetId));
         }

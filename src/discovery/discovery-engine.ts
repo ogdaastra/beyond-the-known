@@ -38,8 +38,8 @@ export type DiscoverySaveV1 = z.infer<typeof discoverySaveV1>;
 /**
  * Records evidence and earned understanding. Implements the DiscoveryService contract.
  *
- * Evidence is recorded when observed. Insights are earned only when the player demonstrates
- * them (a matching journal connection, or solving the puzzle the insight explains).
+ * Evidence is recorded when observed, in any order. An insight is earned once enough of what belongs
+ * together has been found, or the puzzle that it explains has been solved.
  */
 export class DiscoveryEngine implements DiscoveryService {
   private readonly discoveries = new Map<DiscoveryId, DiscoveryRecord>();
@@ -64,12 +64,7 @@ export class DiscoveryEngine implements DiscoveryService {
       playtimeSeconds: record.playtimeSeconds,
     });
 
-    for (const insight of this.deps.content.bundle.insights) {
-      if (insight.deprecated === true) continue;
-      if (insight.earnedBy.some((t) => t.kind === 'observation' && t.discovery === id)) {
-        this.earn(insightId(insight.id), 'observation');
-      }
-    }
+    for (const { insight, via } of this.dawning()) this.earn(insight, via);
     return true;
   }
 
@@ -81,29 +76,21 @@ export class DiscoveryEngine implements DiscoveryService {
     return [...this.discoveries.values()];
   }
 
-  proposeConnection(discoveries: readonly DiscoveryId[]): InsightId | null {
-    const proposed = new Set<string>(discoveries);
-    if (proposed.size < 2 || ![...proposed].every((d) => this.discoveries.has(d as DiscoveryId))) {
-      return null;
-    }
-    let result: InsightId | null = null;
-    for (const insight of this.deps.content.bundle.insights) {
-      const id = insightId(insight.id);
-      if (insight.deprecated === true || this.insights.has(id)) continue;
-      const matches = insight.earnedBy.some(
-        (t) =>
-          t.kind === 'connection' &&
-          t.discoveries.length === proposed.size &&
-          t.discoveries.every((d) => proposed.has(d)),
+  /** What the evidence in hand now adds up to, and was not understood before. */
+  private dawning() {
+    const known = (id: string) => this.discoveries.has(discoveryId(id));
+    const found: { insight: InsightId; via: InsightTriggerKind }[] = [];
+    for (const { id, deprecated, earnedBy } of this.deps.content.bundle.insights) {
+      if (deprecated === true || this.insights.has(insightId(id))) continue;
+      const trigger = earnedBy.find(
+        (each) =>
+          (each.kind === 'observation' && known(each.discovery)) ||
+          (each.kind === 'connection' &&
+            each.discoveries.filter(known).length >= (each.needs ?? each.discoveries.length)),
       );
-      if (matches) {
-        this.earn(id, 'connection');
-        result = id;
-        break;
-      }
+      if (trigger) found.push({ insight: insightId(id), via: trigger.kind });
     }
-    this.deps.bus.emit('discovery:connection-attempted', { count: proposed.size, insight: result });
-    return result;
+    return found;
   }
 
   notifyPuzzleSolved(puzzle: PuzzleId): readonly InsightId[] {
@@ -149,6 +136,10 @@ export class DiscoveryEngine implements DiscoveryService {
           const id = insightId(r.insight);
           this.insights.set(id, { insight: id, via: r.via, playtimeSeconds: r.playtimeSeconds });
         }
+        // Older saves waited for somebody to tick the right boxes. What they hold is understood now.
+        const latest = data.discoveries.reduce((most, r) => Math.max(most, r.playtimeSeconds), 0);
+        for (const { insight, via } of this.dawning())
+          this.insights.set(insight, { insight, via, playtimeSeconds: latest });
       },
       parse: (data) => discoverySaveV1.parse(data),
     };

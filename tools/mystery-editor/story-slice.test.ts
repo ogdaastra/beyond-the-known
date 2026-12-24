@@ -19,7 +19,7 @@ function loadMainBundle() {
   return parseContent(files, 'main');
 }
 
-describe('Chain 1 story slice opening and goal lines', () => {
+describe('Chain 1 story slice opening and questions', () => {
   it('passes schema and strict mystery-graph validation with zero errors or warnings', () => {
     const { bundle, issues } = loadMainBundle();
     expect(issues).toEqual([]);
@@ -28,22 +28,18 @@ describe('Chain 1 story slice opening and goal lines', () => {
     expect(report.warnings).toEqual([]);
   });
 
-  it('provides an opening sequence, numbered chapters and ordered goal lines across all six regions', () => {
+  it('asks open questions that share no order, over layers of the sea', () => {
     const { bundle } = loadMainBundle();
-    const slice = (bundle.story ?? []).find((s) => s.id === 'story_chain1_slice');
-    expect(slice).toBeDefined();
-    if (!slice) return;
-
-    expect(slice.opening.beats.length).toBeGreaterThanOrEqual(3);
-    expect(slice.chapters.map((c) => c.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(slice.goals.length).toBeGreaterThanOrEqual(8);
-
-    // Orders are strictly sequential starting at 1 and firstGoal is the first step.
-    expect(slice.goals.map((g) => g.order)).toEqual(slice.goals.map((_, i) => i + 1));
-    expect(slice.opening.firstGoal).toBe(slice.goals[0]?.id);
+    const slice = bundle.story?.[0];
+    expect(slice?.opening.beats.length).toBeGreaterThanOrEqual(3);
+    expect(slice?.threads.length).toBeGreaterThanOrEqual(6);
+    // Bare suit, pressure suit, trench suit and fathom suit.
+    expect(slice?.depths.map(({ to }) => to)).toEqual([28, 50, 140, 330]);
+    // Nothing has to be found before anything else can be.
+    expect(bundle.discoveries.filter((d) => d.prerequisites.length)).toEqual([]);
   });
 
-  it('keeps opening beats and goal lines in British English and free of conclusions (Pillar 2)', () => {
+  it('keeps opening beats and questions in British English and free of conclusions (Pillar 2)', () => {
     const { bundle } = loadMainBundle();
     const slice = (bundle.story ?? []).find((s) => s.id === 'story_chain1_slice');
     expect(slice).toBeDefined();
@@ -54,16 +50,11 @@ describe('Chain 1 story slice opening and goal lines', () => {
       expect(CONCLUSIVE_PHRASING.test(beat.text), `${beat.id} observation only`).toBe(false);
     }
 
-    for (const goal of slice.goals) {
-      expect(US_SPELLING.test(goal.prompt), `${goal.id}.prompt British English`).toBe(false);
-      expect(CONCLUSIVE_PHRASING.test(goal.prompt), `${goal.id}.prompt no conclusion`).toBe(false);
-      if (goal.detail) {
-        expect(US_SPELLING.test(goal.detail), `${goal.id}.detail British English`).toBe(false);
-        expect(CONCLUSIVE_PHRASING.test(goal.detail), `${goal.id}.detail no conclusion`).toBe(
-          false,
-        );
+    for (const { id, title, question, leads } of slice.threads)
+      for (const text of [title, question, ...leads.map((lead) => lead.text)]) {
+        expect(US_SPELLING.test(text), `${id} British English: ${text}`).toBe(false);
+        expect(CONCLUSIVE_PHRASING.test(text), `${id} no conclusion: ${text}`).toBe(false);
       }
-    }
   });
 
   it('places at least 15 grounded story moments across both regions covering read, listen and witness', () => {
@@ -73,7 +64,6 @@ describe('Chain 1 story slice opening and goal lines', () => {
 
     const byRegion = new Map<string, number>();
     const byKind = new Map<string, number>();
-    const orders: number[] = [];
 
     for (const d of moments) {
       expect(d.location, `${d.id} story moment must be grounded with a location`).toBeDefined();
@@ -81,7 +71,6 @@ describe('Chain 1 story slice opening and goal lines', () => {
       if (!sm) continue;
       byRegion.set(d.region, (byRegion.get(d.region) ?? 0) + 1);
       byKind.set(sm.kind, (byKind.get(sm.kind) ?? 0) + 1);
-      orders.push(sm.order);
       expect(US_SPELLING.test(sm.body), `${d.id}.storyMoment.body British English`).toBe(false);
       expect(CONCLUSIVE_PHRASING.test(sm.body), `${d.id}.storyMoment.body observation only`).toBe(
         false,
@@ -96,9 +85,6 @@ describe('Chain 1 story slice opening and goal lines', () => {
     expect(byKind.get('read') ?? 0).toBeGreaterThanOrEqual(3);
     expect(byKind.get('listen') ?? 0).toBeGreaterThanOrEqual(4);
     expect(byKind.get('witness') ?? 0).toBeGreaterThanOrEqual(6);
-
-    orders.sort((a, b) => a - b);
-    expect(orders).toEqual(orders.map((_, i) => i + 1));
   });
 
   it('binds equipment grants strictly to physical discoveries across all three capabilities', () => {
@@ -115,9 +101,8 @@ describe('Chain 1 story slice opening and goal lines', () => {
       new Set(['signal_range', 'dive_depth', 'dive_light']),
     );
     for (const grant of slice.equipmentGrants) {
-      expect(liveDiscoveries.has(grant.discovery), `${grant.id} must bind a live discovery`).toBe(
-        true,
-      );
+      for (const id of grant.discoveries)
+        expect(liveDiscoveries.has(id), `${grant.id} must bind live discoveries`).toBe(true);
       expect(US_SPELLING.test(grant.description), `${grant.id}.description British English`).toBe(
         false,
       );
@@ -146,32 +131,5 @@ describe('Chain 1 story slice opening and goal lines', () => {
     const insight = bundle.insights.find((i) => i.id === rev.insight);
     expect(insight).toBeDefined();
     expect(insight?.recontextualizes.length).toBeGreaterThanOrEqual(5);
-    expect(insight?.earnedBy.length).toBeGreaterThanOrEqual(9);
-  });
-
-  it('assigns every live slice discovery to a valid chapter matching its story moment', () => {
-    const { bundle } = loadMainBundle();
-    const slice = (bundle.story ?? []).find((s) => s.id === 'story_chain1_slice');
-    expect(slice).toBeDefined();
-    if (!slice) return;
-
-    const validChapters = new Set(slice.chapters.map((c) => c.number));
-    const sliceRegions = new Set(slice.regions);
-    const active = bundle.discoveries.filter((d) => !d.deprecated && sliceRegions.has(d.region));
-    expect(active.length).toBeGreaterThanOrEqual(29);
-
-    for (const d of active) {
-      expect(d.chapter, `${d.id} must be assigned a chapter`).toBeDefined();
-      if (d.chapter !== undefined) {
-        expect(validChapters.has(d.chapter), `${d.id} chapter ${String(d.chapter)} exists`).toBe(
-          true,
-        );
-      }
-      if (d.storyMoment) {
-        expect(d.chapter, `${d.id} chapter matches storyMoment.chapter`).toBe(
-          d.storyMoment.chapter,
-        );
-      }
-    }
   });
 });

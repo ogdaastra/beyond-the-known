@@ -31,7 +31,6 @@ it('covers every active default award route independently and survives reload', 
         if (engine.isRecorded(discovery)) return;
         const entry = content.discovery(discovery);
         if (!entry) throw new Error('Missing evidence definition');
-        for (const prerequisite of entry.prerequisites) observe(prerequisite);
         expect(engine.record(discovery)).toBe(true);
       };
       if (trigger.kind === 'solution') {
@@ -41,9 +40,11 @@ it('covers every active default award route independently and survives reload', 
         observe(trigger.discovery);
       } else {
         const selection = trigger.discoveries.map((d) => discoveryId(d));
-        for (const evidence of selection) observe(evidence);
+        // Any of them will do, and in any order.
+        const enough = selection.reverse().slice(0, trigger.needs ?? selection.length);
+        for (const evidence of enough.slice(1)) observe(evidence);
         expect(engine.hasInsight(id)).toBe(false);
-        engine.proposeConnection(selection.reverse());
+        for (const evidence of enough) observe(evidence);
       }
       expect(engine.hasInsight(id)).toBe(true);
       const restored = make();

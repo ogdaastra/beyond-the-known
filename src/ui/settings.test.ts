@@ -54,9 +54,8 @@ it('puts no words in the view of any older journey, and keeps the choice of a ne
   expect(settings.values).toMatchObject({
     commentary: false,
     controlHints: false,
-    showGoal: false,
   });
-  Object.assign(settings.values, { commentary: true, controlHints: true, showGoal: true });
+  Object.assign(settings.values, { commentary: true, controlHints: true });
   const chosen = provider.capture();
   // What earlier versions wrote. The first ones had fewer preferences.
   const second = { ...chosen, commentary: undefined, subtitles: true, captions: true };
@@ -72,12 +71,11 @@ it('puts no words in the view of any older journey, and keeps the choice of a ne
     expect(settings.values).toMatchObject({
       commentary: false,
       controlHints: false,
-      showGoal: false,
       preset: 'medium',
       brightNights: false,
     });
     expect(settings.values).not.toHaveProperty('subtitles');
   }
   provider.restore(provider.parse(chosen));
-  expect(settings.values).toMatchObject({ commentary: true, controlHints: true, showGoal: true });
+  expect(settings.values).toMatchObject({ commentary: true, controlHints: true });
 });

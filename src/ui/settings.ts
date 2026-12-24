@@ -20,7 +20,6 @@ const preferences = z.object({
   /** Any text the game adds to the view while it is played: captions, notices and story cards. */
   commentary: z.boolean().default(false),
   controlHints: z.boolean().default(false),
-  showGoal: z.boolean().default(false),
 });
 export type Preferences = z.infer<typeof preferences>;
 const section = preferences.extend({
@@ -40,7 +39,6 @@ const quieten = (data: unknown) => ({
   ...(data as object),
   commentary: false,
   controlHints: false,
-  showGoal: false,
 });
 
 export function defaultPreferences(reducedMotion: boolean, diagnostics = false): Preferences {
@@ -56,7 +54,6 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     music: 65,
     commentary: diagnostics,
     controlHints: false,
-    showGoal: diagnostics,
   };
 }
 
@@ -140,7 +137,6 @@ export class Settings {
     this.musicLevel?.(this.values.music / 100);
     root.style.setProperty('--text-scale', String(textScale / 100));
     root.dataset['commentary'] = this.values.commentary ? 'on' : 'off';
-    root.dataset['directions'] = this.values.showGoal ? 'on' : 'off';
     root.dataset['motion'] = reducedMotion ? 'reduced' : 'full';
   }
 }

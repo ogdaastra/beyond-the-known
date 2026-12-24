@@ -6,18 +6,20 @@
     "statement": "The pylons hold nothing up. They are pulled tight, from the shelf down into the floor of the deep, like stitches. The shell is at its thinnest here, and they keep it from parting.",
     "supportedBy": [
       "expanse_abyssal_pylon_heads",
-      "expanse_tension_anchor_collars",
       "expanse_pressure_bell_valves",
-      "expanse_shell_curvature_glyphs"
+      "expanse_shell_curvature_glyphs",
+      "expanse_tension_anchor_collars"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["expanse_abyssal_pylon_heads", "expanse_tension_anchor_collars"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["expanse_tension_anchor_collars", "expanse_shell_curvature_glyphs"]
+        "discoveries": [
+          "expanse_abyssal_pylon_heads",
+          "expanse_tension_anchor_collars",
+          "expanse_shell_curvature_glyphs",
+          "expanse_pressure_bell_valves"
+        ],
+        "needs": 3
       },
       {
         "kind": "solution",
@@ -33,19 +35,21 @@
     "title": "Older Than the Rock",
     "statement": "Nobody dug this out. The rock came later, and set round something that was already hanging there with nothing near it.",
     "supportedBy": [
-      "expanse_fused_pillow_basalt",
-      "expanse_crystalline_core_roots",
+      "city_pre_basalt_crystal_core",
       "expanse_accretion_sequence_table",
-      "city_pre_basalt_crystal_core"
+      "expanse_crystalline_core_roots",
+      "expanse_fused_pillow_basalt"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["expanse_fused_pillow_basalt", "expanse_crystalline_core_roots"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["expanse_accretion_sequence_table", "city_pre_basalt_crystal_core"]
+        "discoveries": [
+          "expanse_fused_pillow_basalt",
+          "expanse_crystalline_core_roots",
+          "expanse_accretion_sequence_table",
+          "city_pre_basalt_crystal_core"
+        ],
+        "needs": 3
       },
       {
         "kind": "solution",
@@ -61,23 +65,23 @@
     "title": "Something Lit, Under the Land",
     "statement": "Behind the southern wall there is a great space full of air, and something in the middle of it that shines. It moves the tides, and it is what everything here falls towards.",
     "supportedBy": [
-      "expanse_thin_floor_sonar",
       "expanse_seabed_gravity_hold",
-      "expanse_warm_vent_luminance",
-      "expanse_upward_radial_current"
+      "expanse_thin_floor_sonar",
+      "expanse_trench_signal_surge",
+      "expanse_upward_radial_current",
+      "expanse_warm_vent_luminance"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["expanse_thin_floor_sonar", "expanse_seabed_gravity_hold"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["expanse_thin_floor_sonar", "expanse_warm_vent_luminance"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["expanse_upward_radial_current", "expanse_warm_vent_luminance"]
+        "discoveries": [
+          "expanse_thin_floor_sonar",
+          "expanse_seabed_gravity_hold",
+          "expanse_warm_vent_luminance",
+          "expanse_upward_radial_current",
+          "expanse_trench_signal_surge"
+        ],
+        "needs": 3
       }
     ],
     "recontextualizes": [],
@@ -89,29 +93,31 @@
     "title": "A Shell, and What It Grew Around",
     "statement": "This world is a shell that gathered round something far older than anyone who built on it. Every fin on the land and every pylon in the deep is there for one reason: to brace that shell round what hangs inside.",
     "supportedBy": [
-      "expanse_crystalline_core_roots",
-      "expanse_accretion_sequence_table",
-      "expanse_thin_floor_sonar",
-      "expanse_tension_anchor_collars",
+      "basin_hollow_sounding",
       "city_ballast_spires",
-      "basin_hollow_sounding"
+      "expanse_abyssal_pylon_heads",
+      "expanse_accretion_sequence_table",
+      "expanse_crystalline_core_roots",
+      "expanse_fused_pillow_basalt",
+      "expanse_shell_curvature_glyphs",
+      "expanse_tension_anchor_collars",
+      "expanse_thin_floor_sonar"
     ],
     "earnedBy": [
       {
         "kind": "connection",
         "discoveries": [
           "expanse_accretion_sequence_table",
-          "expanse_thin_floor_sonar",
-          "expanse_tension_anchor_collars"
-        ]
-      },
-      {
-        "kind": "connection",
-        "discoveries": [
           "expanse_crystalline_core_roots",
+          "expanse_fused_pillow_basalt",
+          "expanse_thin_floor_sonar",
+          "expanse_tension_anchor_collars",
+          "expanse_abyssal_pylon_heads",
+          "expanse_shell_curvature_glyphs",
           "city_ballast_spires",
           "basin_hollow_sounding"
-        ]
+        ],
+        "needs": 5
       }
     ],
     "recontextualizes": [

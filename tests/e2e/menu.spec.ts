@@ -122,13 +122,11 @@ test('mouse look clears the corners but keeps captions and pause controls access
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
   await enterGame(page);
-  await expect(page.locator('.route-goal')).toBeHidden();
   await expect(page.locator('.control-hints')).toBeHidden();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByLabel('Captions and notices during play')).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Control hints' })).not.toBeChecked();
-  await expect(page.getByLabel('Show investigation during play')).not.toBeChecked();
   await page.getByLabel('Captions and notices during play').check();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');

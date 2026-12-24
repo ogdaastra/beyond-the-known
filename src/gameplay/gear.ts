@@ -162,7 +162,7 @@ export class SurveyGear implements GameSystem {
     const refresh = (restored: boolean) => {
       const equipped = new Set(
         grants
-          .filter((grant) => discovery.isRecorded(discoveryId(grant.discovery)))
+          .filter((grant) => grant.discoveries.some((id) => discovery.isRecorded(discoveryId(id))))
           .map((grant) => grant.capability),
       );
       this.light = equipped.has('dive_light');
@@ -306,7 +306,12 @@ export class SurveyGear implements GameSystem {
         refresh(true);
       }),
       bus.on('discovery:recorded', ({ discovery: id }) => {
-        const gained = grants.filter((grant) => grant.discovery === id);
+        const gained = grants.filter(
+          ({ discoveries }) =>
+            discoveries.includes(id) &&
+            // Whichever of them comes first grants it.
+            !discoveries.some((other) => other !== id && discovery.isRecorded(discoveryId(other))),
+        );
         if (!gained.length) return;
         refresh(false);
         for (const grant of gained)
