@@ -295,9 +295,11 @@ export function createWater(
         const plane = new Mesh(geometry, material);
         plane.scale.set(max[0] - min[0], 1, max[1] - min[1]);
         plane.position.set((max[0] + min[0]) / 2, surfaceY, (max[1] + min[1]) / 2);
-        plane.onBeforeRender = () => {
+        plane.onBeforeRender = (renderer) => {
           view.reach();
+          view.watch(renderer);
         };
+        plane.onAfterRender = view.unwatch;
         root.add(plane);
       }
       if (surfaces.length) scene.add(root);

@@ -18,6 +18,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { WaterSurface } from '../contracts';
+import { createGlimpse } from './glimpse';
 
 const WORLD = 0;
 const EFFECTS = 1;
@@ -96,6 +97,7 @@ export function createSeaView() {
   const frame = new Matrix4();
   const slab: Box3[] = [];
   let level = 0;
+  const glimpse = createGlimpse();
   function fit(target: WebGLRenderTarget, width: number, height: number) {
     if (target.width !== width || target.height !== height) target.setSize(width, height);
   }
@@ -152,6 +154,12 @@ export function createSeaView() {
         uniforms.seaPasses.value = 1;
         return;
       }
+      // The sea lies under all of the land, so it is nearly always somewhere in view, and nearly
+      // always behind something.
+      if (!glimpse.seen(renderer)) {
+        uniforms.seaPasses.value = 1;
+        return;
+      }
       const shadows = renderer.shadowMap.autoUpdate;
       const before = renderer.getRenderTarget();
       const shown = hide.visible;
@@ -188,12 +196,16 @@ export function createSeaView() {
       if (behind) copy?.(behind);
       copy = undefined;
     },
+    /** Call right before and right after one part of the surface is drawn. */
+    watch: glimpse.open,
+    unwatch: glimpse.close,
     dispose() {
       for (const target of [behind, mirror]) {
         target?.depthTexture?.dispose();
         target?.dispose();
       }
       behind = mirror = undefined;
+      glimpse.dispose();
     },
   };
 }
