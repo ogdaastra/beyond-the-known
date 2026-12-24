@@ -8,15 +8,16 @@ Last brought up to date on 24 December 2026.
 
 - **All six regions,** on land shaped from solid rock, with caves, arches, cliffs and running water,
   and plants and small life that belong to each part of it.
-- **Getting about and finding out:** walking, climbing, diving, scanning, listening, the journal and all
-  five discovery chains, to the end of the story.
+- **Getting about and finding out:** walking, climbing, diving, scanning, listening, and open questions that
+  what you find answers, in any order.
 - **Making:** gathering, salvage, blueprints, equipment, and homes on land and under water that you can
   furnish, grow food in and study materials in.
 - **All five vehicles:** the Skimmer, the Manta, the Strider with a cabin to walk about in while it drives,
   the Atlas that walks along the sea floor and climbs its walls, and the Horizon that is built in stages and
   lived in while she sails. All but the Skimmer can be seen from outside.
-- **The bracelet:** oxygen and health at a glance on your wrist, with the pack and the menu as a sheet of
-  light over it. The game goes on while you look at it, and Escape pauses. No gauges on the screen.
+- **The bracelet:** oxygen and health at a glance on your wrist, with the pack, the materials and the
+  findings as a sheet of light over it. The game goes on while you look at it. No gauges on the screen.
+- **What you find comes up at the top** in a pill of blue frosted glass. Escape has a menu of its own.
 - **A living world:** expeditions with a log of their own, day and night, weather, cold and pressure, three
   difficulty modes, and animals of the sea, the land and the air.
 
@@ -36,13 +37,6 @@ Under way, but not in the game yet.
 
 - **Fabricator hologram.** A small projector comes out of the fabricator and holds its menu beside it, level
   with the wall, in the style of the wrist menu.
-- **Journal without chapters,** and **notifications:** pills of blue frosted glass at the top of the view when
-  you scan something or find something that belongs to the story.
-- **Wrist menu and Esc menu, apart.** V opens the wrist menu with three pages, **Pack**, **Materials** and
-  **Findings**, and the left and right arrow keys move between them. Materials shows what a thing is made of.
-  Findings is sorted into flora, fauna, architecture and everything else. The make and build pages and the
-  field guide go: things are made at a fabricator, and built with a habitat builder in hand. Esc has
-  settings, key bindings with "Replay opening", and saves.
 
 Everything below is still to come. The first three parts, the new region, wildlife and danger, matter most.
 
