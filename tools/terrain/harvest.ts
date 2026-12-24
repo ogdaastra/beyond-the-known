@@ -2,6 +2,7 @@ import { chromium, type Page } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import type { GameServices } from '../../src/contracts';
 import type { Ground } from '../../src/world/terrain/ground';
+import { kinds } from '../../src/scenery/kinds';
 import { land as plan } from './land';
 import { TILE } from './world';
 
@@ -37,6 +38,9 @@ interface Live {
 const PASSING =
   /sky|^land\/|^water|^still-water|brook|pool|mist|midges|chips|spark|arc|plume|pings|beacon|flow|kit\/|^sea-|^land-|wildlife|drifter|scan|sounder|sail\/|stir-|far-world|inlay|city-roots|glass-weed|prism|needle|shadow|halo|hollows|survey-craft|veil-weed|^city-(strider|lamp|climber|glider|grazer)|bubble|rain|star|dish-pulse|light|cords|vehicle|atlas|horizon|strider|^Mesh|^Group|^Points|^Sprite/;
 
+/** How every plant holds on. The page itself no longer knows. */
+const stances = new Map(kinds.map(({ name, stance }) => [`scenery-${name}`, stance ?? 'up']));
+
 /** Runs in the page. It takes what there is to see from here, and what has been planted. */
 function gather(passing: string) {
   interface Mesh {
@@ -67,7 +71,7 @@ function gather(passing: string) {
   interface Page {
     __BTK__: {
       scenery: {
-        beds: { kind: { name: string; stance?: string }; full: Mesh }[];
+        beds: { full: Mesh }[];
         plots: { grown: (Float32Array | null)[] | null }[];
       };
     };
@@ -92,14 +96,14 @@ function gather(passing: string) {
     sent.shapes.set(geometry.uuid, sent.shapes.size);
     return sent.shapes.size - 1;
   };
-  const put = (name: string, mesh: Mesh, pose: number[], stance = '') => {
+  const put = (name: string, mesh: Mesh, pose: number[]) => {
     // A large building is cut up into several drawings, all with one name and one place.
     const key = [name, mesh.geometry.uuid, pose[12], pose[13], pose[14]]
       .map((v) => (typeof v === 'number' ? v.toFixed(1) : v))
       .join();
     if (sent.seen.has(key) || pose.some((v) => !Number.isFinite(v))) return;
     sent.seen.add(key);
-    things.push({ name, shape: shapeOf(mesh), pose, stance });
+    things.push({ name, shape: shapeOf(mesh), pose, stance: '' });
   };
   const { beds, plots } = host.__BTK__.scenery;
   for (const plot of plots) {
@@ -109,12 +113,7 @@ function gather(passing: string) {
       if (!bed || !rows || sent.rows.has(rows)) return;
       sent.rows.add(rows);
       for (let at = 0; at < rows.length; at += 16)
-        put(
-          `scenery-${bed.kind.name}`,
-          bed.full,
-          Array.from(rows.subarray(at, at + 16)),
-          bed.kind.stance ?? 'up',
-        );
+        put(bed.full.name, bed.full, Array.from(rows.subarray(at, at + 16)));
     });
   }
   const scene = beds[0]?.full.parent;
@@ -253,7 +252,8 @@ async function walk(places: readonly Place[], address: string, step: () => void)
       await visit(page, place);
       const more = JSON.parse(await page.evaluate(gather, PASSING.source)) as Harvest;
       for (const shape of more.shapes) all.shapes.push(shape);
-      for (const thing of more.things) all.things.push(thing);
+      for (const thing of more.things)
+        all.things.push({ ...thing, stance: stances.get(thing.name) ?? thing.stance });
       step();
     }
   } finally {
