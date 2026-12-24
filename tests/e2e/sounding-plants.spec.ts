@@ -70,18 +70,21 @@ test('every level grows its own plants, none of the others, and keeps its ways o
       id,
     ).toEqual([]);
   }
-  const roots = await page.evaluate(() =>
-    ((window as Host).__BTK__?.scenery.plots ?? []).flatMap(({ place, shown }) =>
-      place?.id.startsWith('sounding_')
-        ? shown.flatMap((rows) =>
-            Array.from({ length: (rows?.length ?? 0) / 16 }, (_, i) =>
-              [12, 13, 14].map((at) => rows?.[16 * i + at] ?? NaN),
-            ),
-          )
-        : [],
-    ),
-  );
-  expect(roots.length).toBeGreaterThan(1000);
+  const all = () =>
+    page.evaluate(() =>
+      ((window as Host).__BTK__?.scenery.plots ?? []).flatMap(({ place, shown }) =>
+        place?.id.startsWith('sounding_')
+          ? shown.flatMap((rows) =>
+              Array.from({ length: (rows?.length ?? 0) / 16 }, (_, i) =>
+                [12, 13, 14].map((at) => rows?.[16 * i + at] ?? NaN),
+              ),
+            )
+          : [],
+      ),
+    );
+  // The last of them come up between frames.
+  await expect.poll(async () => (await all()).length, { timeout: 30_000 }).toBeGreaterThan(1000);
+  const roots = await all();
   // Nothing stands in the way from one level to the next, or grows down into it.
   const inside = roots.filter(([x = 0, y = 0, z = 0]) =>
     ways
