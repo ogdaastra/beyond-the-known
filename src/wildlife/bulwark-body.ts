@@ -1,6 +1,6 @@
 import type { BufferGeometry } from 'three';
 import { Flesh, type Ring } from './flesh';
-import type { Frame } from './skin';
+import { paces, type Frame } from './skin';
 
 type Triple = readonly [number, number, number];
 const ring = (z: number, half: number, low: number, high: number, square = 2): Ring => ({
@@ -19,13 +19,21 @@ const NECK = 'vec2(1.24, 0.66)';
  * frill is spread, and how far it has sunk to its knees.
  */
 export const lumber: Frame = {
-  head: 'attribute vec3 live, more;',
+  head: `attribute vec3 live, move, more;\n${paces}`,
   normal: /* glsl */ `
     skinLight = live.z;
     if (limb.y > ${(FRILL - 0.5).toFixed(1)}) skinLight = live.z * more.y;
   `,
   position: /* glsl */ `
     float skinSunk = more.z * 0.58;
+    // Its weight comes down on one leg after another, and the hind leg throws it forward.
+    vec3 skinWeight = vec3(
+      0.035 * sin(live.x + 0.9) * live.y + move.y,
+      0.1 * live.y * sin(live.x + 0.6) - 0.05 * move.x,
+      0.045 * live.y * cos(3.0 * live.x - 1.6));
+    vec3 skinOver = skinCarry(transformed, 1.1, skinWeight);
+    // Breath goes in and out of a chest as wide as a door.
+    float skinBreath = 0.014 * sin(skinTime * (1.3 + 2.0 * live.y));
     if (limb.y > ${(HEAD - 0.5).toFixed(1)}) {
       if (limb.y > ${(FRILL - 0.5).toFixed(1)}) {
         // Folded, the spines lie back along the neck, one over the next.
@@ -41,17 +49,22 @@ export const lumber: Frame = {
         skinArm.x * cos(skinNod) + skinArm.y * sin(skinNod),
         skinArm.y * cos(skinNod) - skinArm.x * sin(skinNod));
       transformed.y -= skinSunk;
+      // It carries its head level while the shoulders roll under it, and looks where it will go.
+      transformed += skinOver * vec3(0.6, 1.0, 1.0) - vec3(0.0, 0.6 * (position.z - 0.66) * skinWeight.x, 0.0);
+      transformed.x += move.x * 0.42 * max(0.0, transformed.z - 0.66);
+      transformed.y += 0.03 * live.y * sin(3.0 * live.x);
     } else if (limb.y > 0.5) {
-      float skinStep = live.x + limb.y * 2.0944;
-      transformed.z += limb.x * live.y * 0.36 * sin(skinStep);
-      transformed.y += limb.x * live.y * 0.2 * max(0.0, cos(skinStep));
+      // The front legs bend back at the knee, and the hind leg forward.
+      vec2 skinWay = skinPace(live.x + limb.y * 2.0944, 0.52) * live.y;
+      transformed += skinLeg(limb.x, skinWay, 0.62, 0.3, limb.y > 2.5 ? 0.24 : 0.16) + (1.0 - limb.x) * skinOver;
       // Folded under it, with the feet still where they were.
       transformed.y -= skinSunk * (1.0 - limb.x);
       transformed.x *= 1.0 + 0.3 * more.z * sin(limb.x * 3.14159);
     } else {
       transformed.y -= skinSunk;
-      transformed.y += 0.025 * live.y * sin(live.x * 2.0) + 0.012 * sin(skinTime * 1.3) * smoothstep(0.9, 1.7, position.y);
-      transformed.x += 0.03 * live.y * sin(live.x);
+      transformed += skinOver;
+      transformed.xy += skinBreath * vec2(position.x, smoothstep(0.9, 1.7, position.y));
+      transformed.x += move.x * 0.12 * position.z * position.z;
     }
   `,
 };

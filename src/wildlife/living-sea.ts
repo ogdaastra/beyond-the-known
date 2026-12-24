@@ -92,7 +92,7 @@ type SeaHabit = Exclude<
   LandHabit | CityHabit | FarHabit | DeepHabit | OpenHabit | GiantHabit | 'veils'
 >;
 
-const skins: Readonly<Record<SeaHabit, Look>> = {
+export const skins: Readonly<Record<SeaHabit, Look>> = {
   shoals: {
     name: 'sea-glint',
     body: glint,
@@ -109,7 +109,7 @@ const skins: Readonly<Record<SeaHabit, Look>> = {
     body: wick,
     hide: {
       name: 'wick',
-      frame: swim(0.34, 1.2, 0.16, 3.1, { flap: 0.05 }),
+      frame: swim(0.34, 1.2, 0.17, 3.4, { flap: 0.07, head: 0.2 }),
       marks: 14,
       glow: 0xffc877,
     },
@@ -119,7 +119,7 @@ const skins: Readonly<Record<SeaHabit, Look>> = {
     body: lancer,
     hide: {
       name: 'lancer',
-      frame: swim(1.42, 2.9, 0.3, 4, { flap: 0.03 }),
+      frame: swim(1.42, 2.9, 0.34, 4, { flap: 0.05, head: 0.1 }),
       marks: 7,
       depth: 0.28,
       glow: 0x9fe8ff,
@@ -130,7 +130,7 @@ const skins: Readonly<Record<SeaHabit, Look>> = {
     body: warden,
     hide: {
       name: 'warden',
-      frame: swim(1.1, 3.2, 0.2, 2.6, { folds: true }),
+      frame: swim(1.1, 3.2, 0.36, 2.4, { folds: true, head: 0.08 }),
       marks: 5,
       depth: 0.5,
       glow: 0xffa040,
@@ -576,7 +576,7 @@ export class LivingSea implements GameSystem {
       if (before < 0.4 && shoal.fear >= 0.4 && far < 16) this.sing('shoal_rush', shoal.middle, 45);
       if (!herd) continue;
       const sighting = far < 26 ? this.sightings.get('shoals') : undefined;
-      const { body, beat, count } = shoal;
+      const { body, beat, move, count } = shoal;
       for (let i = 0; i < count; i++, slot++) {
         const o = i * 6;
         const vx = body[o + 3] ?? 0;
@@ -597,6 +597,8 @@ export class LivingSea implements GameSystem {
           0.1 + 0.25 * sea.dark + flash * (1.2 + 1.4 * sea.dark),
           0,
         );
+        const m = i * 3;
+        herd.move.setXYZ(slot, move[m] ?? 0, move[m + 1] ?? 0, move[m + 2] ?? 0);
       }
     }
     herd?.show(slot);

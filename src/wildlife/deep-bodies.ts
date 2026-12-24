@@ -2,7 +2,7 @@ import { DoubleSide, type BufferGeometry } from 'three';
 import type { CreatureHabit } from '../contracts';
 import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
 import type { Look } from './herd';
-import { hide, swim, type Frame } from './skin';
+import { hide, paces, spine, swim, wings, type Frame } from './skin';
 
 /** The ways of living that belong to the rooms under the trench. */
 export type DeepHabit = Extract<
@@ -78,6 +78,8 @@ function skein(): BufferGeometry {
 
 /** In `limb.y`: hinged at the front, and not a leg. */
 export const HINGED = 20;
+/** Whatever stands out from a body and does nothing by itself. */
+export const HORN = 5;
 
 interface Gait {
   /** Metres that a foot swings, and how high it is lifted. */
@@ -91,28 +93,48 @@ interface Gait {
   readonly lit: number;
   /** Whether it comes up off the back all round, and not straight up. */
   readonly round?: boolean;
+  /** How far behind the middle of it a tail begins, if it has one. */
+  readonly tail?: number;
 }
 
 /** `live` is its beat, how much of a stride it makes, and how far its plates are up. */
-export const tread = ({ stride, step, raise, tip, dim, lit, round = false }: Gait): Frame => ({
-  head: 'attribute vec3 live;',
+export const tread = ({
+  stride,
+  step,
+  raise,
+  tip,
+  dim,
+  lit,
+  round = false,
+  tail = -99,
+}: Gait): Frame => ({
+  head: `attribute vec3 live, move;\n${paces}`,
   normal: /* glsl */ `
     skinLight = ${dim.toFixed(2)} + ${lit.toFixed(2)} * live.z * (0.8 + 0.2 * sin(skinTime * 7.0 + position.z * 3.0));
   `,
   position: /* glsl */ `
+    // Three feet stand while the other three go, and the shell rocks from the one lot to the other.
+    vec3 skinWeight = vec3(move.y, ${(0.1 * step).toFixed(3)} * live.y * sin(live.x + 0.9), ${(0.13 * step).toFixed(3)} * live.y * cos(live.x * 2.0 - 0.6));
+    vec3 skinOver = skinCarry(transformed, 0.4, skinWeight);
+    // A tail is thrown the other way from every turn, and swings behind every stride.
+    float skinTail = max(0.0, ${tail.toFixed(2)} - position.z);
+    skinOver.x += skinTail * (0.12 * live.y * sin(live.x - 1.2 - skinTail) - 0.35 * move.x * skinTail);
+    skinOver.y += 0.05 * skinTail * sin(skinTime * 0.8 + live.x);
     if (limb.y > ${(HINGED - 0.5).toFixed(1)}) {
       float skinUp = live.z * (0.93 + 0.07 * sin(skinTime * 17.0 + limb.y * 2.0));
       transformed += ${round ? 'normalize(vec3(normal.x, max(0.0, normal.y) + 0.3, 0.0))' : 'vec3(0.0, 1.0, 0.0)'}
         * limb.x * ${raise.toFixed(3)} * skinUp;
       transformed.z += limb.x * limb.x * ${tip.toFixed(3)} * skinUp;
-    } else if (limb.x > 0.0) {
-      // Three feet stand while the other three go.
-      float skinStep = live.x + limb.y * 3.14159;
-      transformed.z += limb.x * live.y * ${stride.toFixed(3)} * sin(skinStep);
-      transformed.y += limb.x * live.y * ${step.toFixed(3)} * max(0.0, cos(skinStep));
-    } else {
-      transformed.y += ${(0.12 * step).toFixed(3)} * live.y * sin(live.x * 2.0);
-    }
+      transformed += skinOver;
+    } else if (limb.x > 0.0 && limb.y < 1.5) {
+      vec2 skinWay = skinPace(live.x + limb.y * 3.14159, 0.56) * live.y;
+      transformed += skinLeg(limb.x, skinWay, ${stride.toFixed(3)}, ${step.toFixed(3)}, 0.0) + (1.0 - limb.x) * skinOver;
+      // The knee comes up with the foot, and a foot in the air is drawn in towards the shell.
+      transformed.y += ${(0.5 * step).toFixed(3)} * skinWay.y * sin(3.14159 * limb.x);
+      transformed.x *= 1.0 - 0.14 * limb.x * skinWay.y;
+      // Turning, the feet on one side reach further than those on the other.
+      transformed.z += sign(position.x) * limb.x * skinWay.x * ${(-0.4 * stride).toFixed(3)} * move.x;
+    } else transformed += skinOver;
   `,
 });
 
@@ -225,7 +247,7 @@ function comber(): BufferGeometry {
     flesh.tube(
       bent([side * 0.1, 0.075, 0.33], [side * 0.14, 0.07, 0.49], [side * 0.15, 0.15, 0.49], 12),
       (t) => 0.013 * (1 - 0.35 * t) + 0.001,
-      ...[9, 0],
+      ...[9, HORN],
       (t) => [dye(0x8a7d70, 0xcfc2ac, t)],
     );
   flesh.eye([0.148, 0.172, 0.49], 0.02, 0xcfc2ac, 0x8fb4b0);
@@ -330,7 +352,7 @@ function cinder(): BufferGeometry {
     flesh.tube(
       bent([side * 0.22, 0.6, 1.62], [side * 0.52, 0.9, 1.74], [side * 0.44, 0.98, 2.24], 18),
       (t) => 0.085 * (1 - t) ** 0.85 * (1 + 0.6 * exp(-t / 0.1)) + 0.004,
-      ...[12, 0],
+      ...[12, HORN],
       (t) => [dye(0x4a403a, 0xe2d2b4, soft(t, 0.15, 0.85))],
     );
   flesh.eye([0.33, 0.47, 1.86], 0.05, 0x4a403a, 0xffb060, 0.7);
@@ -346,10 +368,10 @@ const FRINGE = 10;
 const LIP = 1.42;
 const HELD = 0.12;
 
-/** `live` is its stroke, its light, and how far its trunk is up. */
+/** `live` is its stroke, its light, and how far its trunk is up. Its tail lies flat, and goes up and down. */
 const graze: Frame = {
   fogScale: 0.7,
-  head: `attribute vec3 live;\nvarying float skinPlain, skinPulse;\n${curl}`,
+  head: `attribute vec3 live, move;\nvarying float skinPlain, skinPulse;\n${curl}\n${spine}\n${wings}`,
   normal: /* glsl */ `
     skinLight = live.y;
     skinPlain = 1.0 - smoothstep(0.0, 0.05, limb.x);
@@ -362,11 +384,25 @@ const graze: Frame = {
       float skinC = cos(skinTilt), skinN = sin(skinTilt);
       objectNormal.zy = vec2(objectNormal.z * skinC - objectNormal.y * skinN, objectNormal.z * skinN + objectNormal.y * skinC);
     }
+    skinSwim(clamp((${LIP.toFixed(2)} - position.z) / 3.62, 0.0, 1.0), ${LIP.toFixed(2)}, 3.62, 0.3, 2.1, 0.12, live.x * 0.5, move, vec2(0.0, 1.0));
+    vec3 skinOpen = position;
+    if (limb.x > 0.0 && limb.y < 1.5 && skinReach < 0.5) {
+      // It rows with its paddles, the back pair after the front, and steers with them when it is slow.
+      float skinRow = live.x - limb.y * 1.7 + 0.5 * (position.z - 0.6 + 1.22 * limb.y);
+      float skinHard = 0.35 + 0.65 * min(1.0, move.z);
+      vec2 skinOar = skinDown(skinRow);
+      skinOpen = skinWing(position, vec2(0.3 - 0.04 * limb.y, -0.14), limb.x, 0.26 * skinHard * skinOar.x - 0.05,
+        0.72 * skinHard * skinDown(skinRow - 0.95).x - 0.1 - 0.5 * sign(position.x) * move.x);
+      skinOpen.z += limb.x * skinHard * (0.24 * skinOar.y - 0.2 * skinOar.x - 0.08);
+      objectNormal = skinWinged(objectNormal);
+    }
+    objectNormal = skinTurned(objectNormal);
   `,
   position: /* glsl */ `
+    transformed = skinOpen;
     if (limb.y > ${(FRINGE - 0.5).toFixed(1)}) {
-      transformed.x += limb.x * 0.14 * sin(live.x * 0.7 + position.z * 3.0);
-      transformed.z += limb.x * (0.12 * cos(live.x * 0.6 + position.z * 2.0) - 0.12);
+      transformed.x += limb.x * (0.14 * sin(live.x * 0.7 + position.z * 3.0 - limb.x * 1.2) + 0.3 * move.x);
+      transformed.z += limb.x * (0.12 * cos(live.x * 0.6 + position.z * 2.0 - limb.x) - 0.08 - 0.2 * move.z);
     } else if (skinReach > 0.5) {
       vec2 skinWay = skinCurl(skinS, 0.0, skinBend);
       float skinOff = position.y - ${HELD.toFixed(2)};
@@ -374,11 +410,8 @@ const graze: Frame = {
       transformed.y = ${HELD.toFixed(2)} + skinWay.y + skinOff * cos(skinTilt);
       // The end of it opens and closes on whatever it has found.
       transformed.x *= 1.0 + 0.4 * live.z * smoothstep(0.85, 1.0, limb.x) * sin(live.x * 3.0);
-    } else if (limb.x > 0.0) {
-      transformed.y += limb.x * limb.x * 0.42 * sin(live.x - limb.y * 1.4);
-      transformed.z -= limb.x * 0.2 * cos(live.x - limb.y * 1.4);
     }
-    transformed.y += 0.2 * smoothstep(-0.7, -2.0, position.z) * sin(live.x - 1.1);
+    transformed = skinMid + skinTurned(transformed - vec3(0.0, 0.0, skinMid.z));
   `,
   shared: 'varying float skinPlain, skinPulse;',
   shine: /* glsl */ `
@@ -520,6 +553,10 @@ const snare: Frame = {
   normal: /* glsl */ `
     float skinUp = clamp(live.z, 0.0, 1.0), skinShut = clamp(live.z - 1.0, 0.0, 1.0);
     skinAnger = max(smoothstep(0.12, 0.5, skinUp), skinShut);
+    // They do not come up all at once. Each has its own place in the order, and lets the last one start.
+    float skinLate = limb.y > 9.5 ? fract(limb.y * 0.618034) : 0.0;
+    skinUp = smoothstep(0.0, 1.0, skinUp * (1.0 + 0.4 * skinLate) - 0.4 * skinLate * (1.0 - skinUp));
+    skinShut = smoothstep(0.0, 1.0, skinShut * 1.12 - 0.12 * skinLate);
     skinLight = limb.y > ${(STALK - 0.5).toFixed(1)} ? live.y : skinUp * (0.7 + 0.3 * sin(skinTime * 23.0 + limb.y * 2.1));
     // One finger, as if it lay straight out along x. Its own turn is put back at the end.
     float skinArm = step(9.5, limb.y) * (1.0 - step(${(STALK - 0.5).toFixed(1)}, limb.y));
@@ -644,10 +681,22 @@ const skate: Frame = {
   normal: 'skinLight = live.y;',
   position: /* glsl */ `
     if (limb.x > 0.0) {
-      transformed.xz *= 1.0 + 0.22 * live.z * limb.x;
-      transformed.z -= 0.12 * live.z * limb.x;
+      if (mod(limb.y, 3.0) > 0.5 && mod(limb.y, 3.0) < 1.5) {
+        // The middle pair are its oars. They sweep back together, and are lifted on their way forward.
+        float skinSweep = (position.x < 0.0 ? -1.0 : 1.0) * (1.15 * live.z - 0.3) * limb.x;
+        float skinC = cos(skinSweep), skinN = sin(skinSweep);
+        transformed.xz = vec2(transformed.x * skinC + transformed.z * skinN, transformed.z * skinC - transformed.x * skinN);
+        transformed.xz *= 1.0 + 0.25 * live.z * limb.x;
+        transformed.y += 0.28 * limb.x * live.z * (1.0 - live.z) * (1.0 - live.z);
+      } else {
+        // The others only slide, and are pushed out wide by the weight that comes down on them.
+        transformed.xz *= 1.0 + 0.16 * live.z * limb.x;
+        transformed.z += 0.05 * live.z * limb.x;
+      }
     }
-    transformed.y -= (1.0 - limb.x) * (0.07 * live.z + 0.012 * sin(live.x + limb.y));
+    transformed.y -= (1.0 - limb.x) * (0.075 * live.z - 0.02 + 0.014 * sin(live.x + limb.y));
+    // Its nose comes up as it is pushed on.
+    transformed.y += (1.0 - limb.x) * position.z * 0.16 * live.z;
   `,
 };
 
@@ -836,7 +885,7 @@ export const deepLooks: Readonly<Record<SmallHabit, Look>> = {
     body: skein,
     hide: {
       name: 'skein',
-      frame: { ...swim(0.7, 1.5, 0.2, 7.2), fogScale: 0.6 },
+      frame: { ...swim(0.7, 1.5, 0.2, 7.2, { head: 0.45 }), fogScale: 0.6 },
       ...{ marks: 16, depth: 0.2, glow: 0xcfeaff },
     },
   },
@@ -846,7 +895,7 @@ export const deepLooks: Readonly<Record<SmallHabit, Look>> = {
     hide: {
       name: 'comber',
       frame: {
-        ...tread({ stride: 0.1, step: 0.09, raise: 0.2, tip: 0, dim: 0.5, lit: 0.4 }),
+        ...tread({ stride: 0.13, step: 0.07, raise: 0.2, tip: 0, dim: 0.5, lit: 0.4 }),
         // One line for each time that it has grown, closer and closer towards the rim.
         tone: /* glsl */ `
           float skinAge = length(skinPoint.xz + vec2(0.0, 0.06));
@@ -876,8 +925,8 @@ export const deepLooks: Readonly<Record<SmallHabit, Look>> = {
       name: 'cinder',
       frame: {
         ...tread({
-          ...{ stride: 0.34, step: 0.24, raise: 0.3, tip: 0.05 },
-          ...{ dim: 0.16, lit: 1.25, round: true },
+          ...{ stride: 0.5, step: 0.3, raise: 0.3, tip: 0.05 },
+          ...{ dim: 0.16, lit: 1.25, round: true, tail: -1.5 },
         }),
         fogScale: 0.7,
       },

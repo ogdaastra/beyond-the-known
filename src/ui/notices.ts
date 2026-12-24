@@ -9,6 +9,8 @@ const CAPTION_MS = 4000;
 const FOUND_MS = 6500;
 /** Longer, for what somebody stopped to read. */
 const NOTE_MS = 9000;
+/** Until then it is still coming in, and is not yet anything that has to be moved out of the way. */
+const COMING_MS = 400;
 /** More than this at once is a wall of them. The others wait for their turn. */
 const AT_ONCE = 3;
 
@@ -70,6 +72,7 @@ export function createNotices(root: HTMLElement) {
     const item = document.createElement('div');
     item.className = 'hud-notification';
     item.dataset['kind'] = kind;
+    after(COMING_MS, () => (item.dataset['stands'] = ''));
     return item;
   };
   const words = (tag: 'small' | 'strong' | 'span' | 'kbd', text: string) => {

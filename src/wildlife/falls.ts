@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import type { Drawn } from './herd';
+import { settle } from './land';
 import type { Point } from './round';
 import { apart, type Sea } from './sea';
 
@@ -18,6 +19,8 @@ export interface Scrap extends Drawn {
   readonly velocity: Point;
   roll: number;
   beat: number;
+  /** How much the water moves it: 1 on its way down, and nothing on the bed. */
+  push: number;
   age: number;
   /** On the bed. */
   lies: boolean;
@@ -37,7 +40,7 @@ export class Falls {
       position: [...at],
       nose: [sin(turn), 0, cos(turn)],
       velocity: [...push],
-      ...{ roll: 0, beat: turn, age: 0, lies: false, taken: false },
+      ...{ roll: 0, beat: turn, push: 1, age: 0, lies: false, taken: false },
     };
     this.scraps.push(one);
     return one;
@@ -76,7 +79,13 @@ export class Falls {
         this.scraps.splice(i, 1);
         continue;
       }
-      if (one.lies || one.taken) continue;
+      if (one.lies || one.taken) {
+        // It comes to lie flat, and does not drop flat.
+        one.push = settle(one.push, one.taken ? 0.3 : 0, 5, dt);
+        one.roll = settle(one.roll, 0, 7, dt);
+        if (!one.taken) one.nose[1] = settle(one.nose[1], 0, 7, dt);
+        continue;
+      }
       const { position: p, velocity: v, beat } = one;
       const drag = Math.exp(-1.2 * dt);
       const sway = one.age * 1.3 + beat;
@@ -87,12 +96,12 @@ export class Falls {
       p[0] += (v[0] + 0.22 * sin(sway)) * dt;
       p[1] += v[1] * dt;
       p[2] += (v[2] + 0.22 * cos(sway * 0.8)) * dt;
-      one.roll = 0.5 * sin(sway);
-      one.nose[1] = 0.3 * cos(sway);
+      one.push = settle(one.push, 1, 5, dt);
+      one.roll = settle(one.roll, 0.5 * sin(sway), 6, dt);
+      one.nose[1] = settle(one.nose[1], 0.3 * cos(sway), 6, dt);
       const bed = sea.floor(p[0], p[2], p[1] + 1);
       if (bed === null || p[1] > bed) continue;
       p[1] = bed;
-      one.roll = one.nose[1] = 0;
       one.lies = true;
     }
   }

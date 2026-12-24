@@ -17,7 +17,7 @@ import { Herd } from './herd';
 import { chance, flat, settle, veer, Walker, type Ground, type Land } from './land';
 import type { Senses } from './living-sea';
 import type { Point } from './round';
-import { ease, pose } from './sea';
+import { clamp, ease } from './sea';
 import { Sighting } from './sighting';
 
 /** What the place itself tells the animals that live in it. */
@@ -144,7 +144,7 @@ export class Strider {
       goal[2] = p[2] + Math.cos(turn) * long;
     }
     if (!going) walker.halt(dt);
-    walker.beat = (walker.beat + dt * (0.6 + walker.speed * 6.4)) % (Math.PI * 200);
+    walker.step(dt, 0.25, 2.4, 0.36);
     // Heads go down in turn, a few pecks at a time.
     const peck = Math.sin(seconds * 2.1 + seed * 2) > -0.2 && Math.sin(seconds * 7 + seed) > -0.6;
     const low = this.mood === 'picking' && walker.speed < 0.3 && peck && gap > 7;
@@ -343,7 +343,7 @@ export class Row {
         one.heading += veer(one.heading, this.course) * (1 - Math.exp(-0.6 * dt));
         one.halt(dt);
       }
-      one.beat = (one.beat + dt * (0.5 + one.speed * 7)) % (Math.PI * 200);
+      one.step(dt, 0.15, 0.4, 0.68);
       one.lie(land, 0.6);
     });
   }
@@ -359,6 +359,9 @@ export class Glider {
   readonly position: Point = [0, 0, 0];
   readonly nose: Point = [0, 0, 1];
   roll = 0;
+  /** How hard it is turning, and how hard the air is lifting it. */
+  bend = 0;
+  rise = 0;
   beat: number;
   private turn: number;
   private wide = 0;
@@ -414,7 +417,10 @@ export class Glider {
     nose[0] = way * cos * Math.cos(climb);
     nose[1] = Math.sin(climb);
     nose[2] = -way * sin * Math.cos(climb);
-    this.roll = way * (0.34 + 1.1 / this.wide);
+    // It leans in towards the middle of the column, and further in a tight turn.
+    this.roll = -way * (0.34 + 1.1 / this.wide);
+    this.bend = (0.35 * way * this.pace) / this.wide;
+    this.rise = settle(this.rise, clamp(nose[1] * 1.6, -0.3, 0.6), 1.5, dt);
   }
 }
 
@@ -446,12 +452,14 @@ export class DrownedLamp {
     if (this.fresh) this.up = goal;
     else this.up += Math.max(-0.05 * dt, Math.min(0.05 * dt, goal - this.up));
     this.fresh = false;
-    // Each opening of the bell carries it on a little.
     const speed = 0.62;
     this.beat = (this.beat + dt * 1.55) % (Math.PI * 200);
     const wide = ground.radius * (always ? 0.62 : 0.8);
     const gap = Math.min(1.9 / wide, (Math.PI * 2) / Math.max(1, ground.count));
-    const turn = (land.time * speed) / wide - index * gap;
+    // Each stroke of the bell shoots it on a little, and it loses that again while the bell fills.
+    const since = this.beat - 1.05;
+    const shot = -0.3 * (Math.cos(since) + 0.18 * Math.cos(2 * since));
+    const turn = (land.time * speed + shot) / wide - index * gap;
     const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
     const x = ground.at[0] + sin * wide;
     const z = ground.at[2] + cos * wide;
@@ -644,11 +652,8 @@ export class CityLife implements GameSystem {
       this.level = one.home[1];
       one.update(paving, dt, air, seconds);
       if (one.startled && off < 25) this.sing('strider_start', walker.position, 40);
-      if (herd) {
-        const { position: p, nose, beat, speed } = walker;
-        pose(herd.matrices, shown, p, 0, nose[0], 0, nose[2], 0.9 + 0.2 * chance(shown * 1.7), 0);
-        herd.live.setXYZ(shown++, beat, Math.min(1, speed / 2.4), one.bow);
-      }
+      const size = 0.9 + 0.2 * chance(shown * 1.7);
+      herd?.put(shown++, walker.stood(), walker.gait, one.bow, size);
       this.sightings.get('crosses_courts')?.consider(walker.position, 0.4, 0.4);
     }
     herd?.show(shown);
@@ -722,7 +727,8 @@ export class CityLife implements GameSystem {
       if (flat(row.middle, eye) > far.grazes_in_line) continue;
       if (!row.settle(fields)) continue;
       row.update(fields, dt);
-      row.each.forEach(({ position: p, nose, roll, beat, speed }, i) => {
+      row.each.forEach((one, i) => {
+        const p = one.position;
         const off = flat(p, eye);
         const { visitor } = land;
         // They do not give way, and nobody walks through one.
@@ -730,11 +736,8 @@ export class CityLife implements GameSystem {
           push[0] = Math.max(-3, Math.min(3, ((eye[0] - p[0]) / Math.max(0.2, off)) * 3));
           push[1] = Math.max(-3, Math.min(3, ((eye[2] - p[2]) / Math.max(0.2, off)) * 3));
         }
-        if (herd) {
-          const size = 0.88 + 0.2 * chance(i * 3.1 + row.ground.at[2]);
-          pose(herd.matrices, shown, p, 0, nose[0], nose[1], nose[2], size, -roll);
-          herd.live.setXYZ(shown++, beat, Math.min(1, speed / 0.3), row.bow);
-        }
+        const size = 0.88 + 0.2 * chance(i * 3.1 + row.ground.at[2]);
+        herd?.put(shown++, one.stood(), one.gait, row.bow, size);
         this.sightings.get('grazes_in_line')?.consider(p, 0.95, 0.45);
       });
       const [first] = row.each;

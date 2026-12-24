@@ -145,11 +145,13 @@ test('a find comes down as a pill of glass, and its key opens the findings on it
   const pill = page.locator('.hud-notification[data-kind="found"]', { hasText: title });
   await expect(pill).toBeVisible();
   await expect(pill).toContainText('PDA · Findings');
-  // Along the top, clear of the page that may be read at the same time.
-  const { x = 0, y = 99 } = (await pill.boundingBox()) ?? {};
-  expect(y).toBeLessThan(80);
-  const card = await page.locator('.story-reader').boundingBox();
-  expect(x).toBeGreaterThan(card ? card.x + card.width : 0);
+  // Along the top, clear of the page that may be read at the same time, once both have come in.
+  expect((await pill.boundingBox())?.y ?? 99).toBeLessThan(80);
+  const gap = async () => {
+    const card = await page.locator('.story-reader').boundingBox();
+    return ((await pill.boundingBox())?.x ?? 0) - (card ? card.x + card.width : 0);
+  };
+  await expect.poll(gap).toBeGreaterThan(0);
   await page.keyboard.press('j');
   await expect(menu(page).locator('.kit-detail h3')).toHaveText(title);
   await page.keyboard.press('j');

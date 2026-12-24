@@ -72,6 +72,34 @@ export function lit(lamps: readonly Lamp[], [x, y, z]: Vec3): number {
   return most;
 }
 
+/** The difference between two headings, the short way round. */
+export const veer = (from: number, to: number) => {
+  const by = to - from;
+  return Math.atan2(Math.sin(by), Math.cos(by));
+};
+
+/**
+ * Something that turns by gathering way and losing it again, never at once. It gives way to a new
+ * goal in the middle of a turn without a jerk.
+ */
+export class Swing {
+  /** Radians a second, as of now. */
+  speed = 0;
+
+  /** How far to go this frame towards something `off` away. `rate` is how quickly it gets there. */
+  step(off: number, rate: number, dt: number): number {
+    const pull = this.speed - rate * off;
+    const fade = Math.exp(-rate * dt);
+    this.speed = (this.speed - rate * pull * dt) * fade;
+    return off + (pull * dt - off) * fade;
+  }
+
+  /** Nothing to turn to. */
+  rest(rate: number, dt: number): void {
+    this.speed *= Math.exp(-rate * dt);
+  }
+}
+
 /** One animal that swims where it likes. It turns, rather than sliding, and keeps off the bed. */
 export class Rover {
   readonly position: Point = [0, 0, 0];
@@ -80,7 +108,17 @@ export class Rover {
   readonly nose: Point = [0, 0, 1];
   beat = 0;
   roll = 0;
+  /** How far round its body is bent from nose to tail, in radians: into a turn, and up or down. */
+  bend = 0;
+  rise = 0;
+  /** How hard it is swimming: 0 is a glide, and 1 is all it has. */
+  push = 0.4;
   private readonly face: Point = [0, 0, 0];
+  private readonly yaw = new Swing();
+  private readonly pitch = new Swing();
+  /** Where it is in its own habit of a few strokes and then a glide. */
+  private wind = 0;
+  private before = 0;
 
   constructor(
     private readonly clear: number,
@@ -97,6 +135,14 @@ export class Rover {
       this.position[k] = at[k];
       this.velocity[k] = 0;
     }
+    this.yaw.speed = this.pitch.speed = this.bend = this.rise = 0;
+    // No two of them are in the same stroke of it.
+    this.wind = at[0] * 1.31 + at[2] * 0.77;
+  }
+
+  /** Beat by `idle` a second where it is, and by `each` more for every metre a second. */
+  stroke(dt: number, idle: number, each: number): void {
+    this.beat = (this.beat + dt * (idle + each * this.speed) * (0.45 + 0.75 * this.push)) % 6283.2;
   }
 
   /** Hold off at least `metres` from `at`, whatever it was swimming for. */
@@ -117,7 +163,7 @@ export class Rover {
    * mind, per second. `look` turns it to face something else once it is slow.
    */
   swim(sea: Sea, dt: number, goal: Vec3, pace: number, grip: number, look?: Vec3): void {
-    const { position: p, velocity: v, nose, face } = this;
+    const { position: p, velocity: v, face } = this;
     const dx = goal[0] - p[0];
     const dy = goal[1] - p[1];
     const dz = goal[2] - p[2];
@@ -136,20 +182,48 @@ export class Rover {
     if (here !== null) p[1] = Math.max(p[1], here + this.clear * 0.6);
     p[1] = Math.min(p[1], -this.top);
     const speed = this.speed;
+    this.work(speed, dt, grip);
     const watching = look && speed < 0.7;
     face[0] = watching ? look[0] - p[0] : v[0];
     face[1] = watching ? (look[1] - p[1]) * 0.6 : v[1] * 0.8;
     face[2] = watching ? look[2] - p[2] : v[2];
-    const length = Math.hypot(face[0], face[1], face[2]);
+    this.turn(dt, watching ? 4.4 : clamp(5.5 + grip, 6, 11));
+    const lean = clamp(-this.yaw.speed * Math.min(5, speed) * 0.11, -0.75, 0.75);
+    this.roll += (lean - this.roll) * (1 - Math.exp(-4 * dt));
+  }
+
+  /** Come round to `face`, with the body bent along the way that it is turning. */
+  private turn(dt: number, rate: number): void {
+    const { nose, face, yaw, pitch } = this;
+    const flat = Math.hypot(face[0], face[2]);
+    const length = Math.hypot(flat, face[1]);
     if (length > 0.05) {
-      const turn = 1 - Math.exp(-(watching ? 2.2 : 4.5) * dt);
-      const side = nose[0] * face[2] - nose[2] * face[0];
-      for (const k of [0, 1, 2] as const) nose[k] += (face[k] / length - nose[k]) * turn;
-      const unit = Math.max(0.001, Math.hypot(nose[0], nose[1], nose[2]));
-      for (const k of [0, 1, 2] as const) nose[k] /= unit;
-      const lean = clamp((side / length) * speed * 0.5, -0.7, 0.7);
-      this.roll += (lean - this.roll) * Math.min(1, dt * 3);
+      const heading = Math.atan2(nose[0], nose[2]);
+      const climb = Math.asin(clamp(nose[1], -1, 1));
+      // Straight up is no heading at all, so it keeps the one it has.
+      const off = flat > 0.12 * length ? veer(heading, Math.atan2(face[0], face[2])) : 0;
+      const to = heading + yaw.step(off, rate, dt);
+      const up = climb + pitch.step(Math.atan2(face[1], flat) - climb, rate, dt);
+      nose[0] = Math.sin(to) * Math.cos(up);
+      nose[1] = Math.sin(up);
+      nose[2] = Math.cos(to) * Math.cos(up);
+    } else {
+      yaw.rest(rate, dt);
+      pitch.rest(rate, dt);
     }
+    this.bend = clamp(yaw.speed * 0.2, -1.3, 1.3);
+    this.rise = clamp(pitch.speed * 0.2, -0.8, 0.8);
+  }
+
+  /** How much of a stroke this takes. At its own pace it swims a little, and then glides. */
+  private work(speed: number, dt: number, grip: number): void {
+    const gain = dt > 0 ? (speed - this.before) / dt : 0;
+    this.before = speed;
+    this.wind = (this.wind + dt * (0.8 + 0.25 * grip)) % 6283.2;
+    const glide = 0.62 + 0.38 * Math.sin(this.wind);
+    const hard = clamp(0.45 * gain + 0.09 * speed);
+    const want = gain < -1.2 ? 0.05 : Math.max(hard, (0.24 + 0.14 * Math.min(3, speed)) * glide);
+    this.push += (want - this.push) * (1 - Math.exp(-(want > this.push ? 9 : 2.6) * dt));
   }
 }
 

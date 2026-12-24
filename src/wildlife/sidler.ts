@@ -170,7 +170,7 @@ export class Sidler {
     const ease = 1 - Math.exp(-3 * dt);
     this.glow += (glow - this.glow) * ease;
     this.spread += (spread - this.spread) * ease;
-    rover.beat += dt * (1.8 + 2.4 * rover.speed);
+    rover.stroke(dt, 2.6, 3);
   }
 
   private nearest(hulls: readonly Hull[], p: Vec3): Hull | null {

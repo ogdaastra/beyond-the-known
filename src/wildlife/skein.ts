@@ -25,6 +25,8 @@ export class Skein {
   tie = 0;
   /** How much of it is afraid, from 0 to 1. */
   fear = 0;
+  /** The stroke of the one in front. Every other follows the one before it. */
+  beat = 0;
   private along: number;
   private drift: number;
   private readonly next: Point = [0, 0, 0];
@@ -68,6 +70,7 @@ export class Skein {
     const pull = max(deep.draught(seconds), deep.draught(seconds + AHEAD));
     this.tie = settle(this.tie, pull > 0.05 ? 1 : 0, pull > 0.05 ? 2.2 : 0.9, dt);
     this.drift = (this.drift + dt * 0.11) % (TURN * 100);
+    this.beat = (this.beat + dt * (5.5 + 5 * this.fear)) % (TURN * 100);
     const round = TURN * radius * (1.05 - 0.45 * this.tie);
     this.along = (this.along + (dt * PACE * (1 + 1.6 * this.fear)) / round) % 1;
     const slow = exp(-2.4 * dt);

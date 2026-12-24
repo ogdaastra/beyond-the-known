@@ -187,7 +187,7 @@ export class Pasture {
       if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 3 : 1.1 + 0.4 * one.size);
       const up = this.mood === 'closing' && !young ? 1 : this.mood === 'leaving' ? 0.35 : 0;
       one.raised = settle(one.raised, up, up ? 5 : 0.8, dt);
-      rover.beat = (rover.beat + dt * (0.55 + 2.1 * rover.speed)) % (PI * 200);
+      rover.stroke(dt, 0.55, 2.1);
     });
   }
 }
