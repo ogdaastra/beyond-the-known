@@ -152,8 +152,9 @@ export function soundingGrowth(eye: () => Vec3): Hollow[] {
     const { id, home, halls, foot } = level;
     const top = levels[i - 1]?.foot ?? TOP;
     const own = floors.flatMap((line, n) =>
-      line
-        .filter(([, y]) => y <= top && y > foot)
+      along(line, 12)
+        // The floor of a way slopes, so near a border it belongs to both.
+        .filter(([, y]) => y - 6 <= top && y + 6 > foot)
         .map(([x, , z]) => [x, z, (ways[n]?.[0]?.[3] ?? 0) + RAGGED] as const),
     );
     const circles = [...halls.map(([x, z, r]) => [x, z, r + RAGGED] as const), ...own];
