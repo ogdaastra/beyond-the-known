@@ -185,8 +185,17 @@ export interface CharacterBody {
    * Growing checks the added volume against blocking geometry (not sensors or self); on
    * obstruction, or for a non-finite height or one below the capsule's diameter, returns
    * false and changes nothing. Callers must handle implementations that omit it.
+   *
+   * `shift` moves the feet as well. Above 0 they come up that far while the body shrinks, at most
+   * by what it loses. Below 0 the body grows downwards first, by up to that much and only as far
+   * as there is room, and what is left of the growth goes up.
    */
-  trySetHeight?(height: number): boolean;
+  trySetHeight?(height: number, shift?: number): boolean;
+  /**
+   * Optional: hang in water. Nothing then holds the body to the ground or lifts it over a step,
+   * and it slides along rock however steep that is.
+   */
+  setAfloat?(afloat: boolean): void;
   dispose(): void;
 }
 

@@ -5,6 +5,9 @@ import { TypedEventBus } from '../core';
 import { FirstPersonController } from './first-person-controller';
 import type { HandDrive } from './tow';
 
+/** A swimmer's body is this much higher than the feet of somebody whose eyes are as high. */
+const LIFT = 1.14;
+
 function pool(
   x = 210,
   y = 0,
@@ -37,6 +40,7 @@ function pool(
       applied: [dx, feet[1] - old, dz] as Vec3,
     };
   });
+  let tall = 1.8;
   const player = new FirstPersonController({
     toggleCrouch: true,
     hasReserve,
@@ -81,6 +85,14 @@ function pool(
           return feet[1] === heightAt(feet[0]);
         },
         move,
+        trySetHeight: (next, shift = 0) => {
+          feet[1] = Math.max(
+            Math.min(heightAt(feet[0]), feet[1]),
+            feet[1] + Math.max(Math.min(shift, Math.max(0, tall - next)), Math.min(0, tall - next)),
+          );
+          tall = next;
+          return true;
+        },
         teleport: ([x, y, z]) => {
           feet.splice(0, 3, x, y, z);
         },
@@ -149,7 +161,7 @@ it('dives to the floor, respects pause, resurfaces and leaves without buffered l
   expect(media()).toHaveLength(2);
   expect(media()[1]).toEqual({ medium: 'air', depth: 0 });
   held.add('move_left');
-  advance(60);
+  advance(90);
   expect(feet[0]).toBeLessThan(200);
   expect(feet[1]).toBe(0);
   expect(camera.position.y).toBeCloseTo(1.62);
@@ -163,7 +175,7 @@ it('changes medium at the interpolated eye, including submerged spawn', () => {
   const { media, player, feet } = pool(210, -2);
   expect(media()[0]?.depth).toBeCloseTo(0.38);
   player.fixedUpdate(dt);
-  feet[1] = -1;
+  feet[1] = -0.3;
   player.update(dt, 0);
   expect(media()).toHaveLength(1);
   player.update(dt, 1);
@@ -175,7 +187,7 @@ it('holds depth against vertical flow while drifting with horizontal currents', 
   advance(60);
   expect(feet[0]).toBeCloseTo(211);
   expect(feet[2]).toBeCloseTo(-0.5);
-  expect(feet[1]).toBe(-4);
+  expect(feet[1]).toBeCloseTo(-4 + LIFT);
 });
 
 it.each([1, 2])('holds on release in both directions until exhausted (%i steps)', (steps) => {
@@ -224,7 +236,10 @@ it('updates mode and eye medium immediately on a paused teleport into and out of
     bus.emit('debug:teleport-requested', { position });
     player.update(0, 0);
     expect(camera.position.y).toBeCloseTo(position[1] + 1.62);
-    expect(player.saveProvider().capture()).toMatchObject({ mode, position });
+    const saved = player.saveProvider().capture();
+    expect(saved.mode).toBe(mode);
+    expect(saved.low).toBe(mode === 'airborne' ? undefined : true);
+    expect(saved.position[1]).toBeCloseTo(position[1] + (saved.low ? LIFT : 0));
   }
   expect(media().map((e) => e.medium)).toEqual(['water', 'air']);
 });
@@ -276,7 +291,7 @@ it.each([
   [10, 0, 0.35, 0.45],
   [20, 60, 0.7, 0.85],
 ] as const)('keeps enough reserve for a controlled %i m return', (depth, dwell, min, max) => {
-  const { camera, bus, held, advance } = pool(210, -1.4, null, -depth - 1.62);
+  const { camera, bus, held, advance } = pool(210, -1.4, null, -depth - 0.48);
   let used = 0;
   bus.on('player:dive-changed', ({ phase, breath }) => {
     expect(phase).not.toBe('ascending');
@@ -337,10 +352,10 @@ it.each([1, 2])('glides on explicit descent and brakes at depth at %i steps per 
   const { held, advance, player, feet } = pool(210, -4, null, -100);
   held.add('sprint');
   advance(60, steps);
-  expect(feet[1]).toBe(-4);
+  expect(feet[1]).toBeCloseTo(-4 + LIFT);
   held.add('swim_down');
   advance(60, steps);
-  expect(feet[1]).toBeCloseTo(-8.107, 2);
+  expect(feet[1]).toBeCloseTo(-8.107 + LIFT, 2);
   expect(player.gliding).toBe(true);
   const stop = feet[1];
   held.delete('swim_down');
@@ -373,7 +388,7 @@ it('leaves depth under player control in the rising current', () => {
     () => true,
   );
   advance(60);
-  expect(feet[1]).toBe(-41);
+  expect(feet[1]).toBeCloseTo(-41 + LIFT);
   held.add('swim_up');
   advance(60);
   expect(feet[1]).toBeGreaterThan(-37.1);

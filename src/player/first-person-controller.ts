@@ -71,9 +71,21 @@ const STANDING_HEIGHT = 1.8;
 const CROUCH_HEIGHT = 1.2;
 const STANDING_EYE = 1.62;
 const CROUCH_EYE = 1.05;
+/** A swimmer lies in the water, with the same room over the eye as somebody on their feet. */
+const LOW_HEIGHT = 0.66;
+const LOW_EYE = 0.48;
+/** How much higher the underside of a swimmer is than the feet of somebody who sees as far. */
+const LIFT = STANDING_EYE - LOW_EYE;
 // Start floating at waist depth. Leave enough clearance above the surface to see.
 const SWIM_DEPTH = 0.85;
 const FLOAT_DEPTH = STANDING_EYE - 0.22;
+/** They get up again in water a little shallower than that, so that they do not go to and fro. */
+const STAND_DEPTH = 0.75;
+/**
+ * In water this deep they can still get down flat, to go back under whatever they came in by. The
+ * ground cannot rise by more than the difference within an arm's length of water to swim in.
+ */
+const DUCK_DEPTH = 0.4;
 const SWIM_SPEED = 2.4;
 const RISE_SPEED = 2.6;
 const CLIMB_SOLIDS = ['terrain', 'static', 'dynamic'] as const;
@@ -140,6 +152,12 @@ export class FirstPersonController implements GameSystem {
   private wantsCrouch = false;
   private crouch = false;
   private sprint = false;
+  /** Lying flat: always in the water, and out of it only where there is no room to get up. */
+  private low = false;
+  /** Lying where there is neither water to swim in nor room to crouch, as when a room drains. */
+  private cramped = false;
+  /** Metres a second at which the eye goes to where it belongs. */
+  private settling = 4;
   private eye = STANDING_EYE;
   private previousEye = STANDING_EYE;
   /** Seconds since the edge of the charted ground last held the player back. */
@@ -189,7 +207,7 @@ export class FirstPersonController implements GameSystem {
     this.yaw = this.pitch = this.roll = this.previousRoll = 0;
     this.verticalSpeed = this.jumpBuffer = 0;
     this.hold.edge = null;
-    this.wantsCrouch = this.crouch = this.sprint = false;
+    this.wantsCrouch = this.crouch = this.sprint = this.low = this.cramped = false;
     this.eye = this.previousEye = STANDING_EYE;
     this.sampledFrame = -1;
     const [x, y, z] = this.body.position;
@@ -224,7 +242,8 @@ export class FirstPersonController implements GameSystem {
   private findEdge({ physics }: PlayerServices, feet: Vec3, limit: number): Vec3 | null {
     if (!physics.raycast) return null;
     const { probe, facing } = this;
-    const [x, y, z] = feet;
+    const [x, , z] = feet;
+    const y = this.low ? feet[1] - LIFT : feet[1];
     const [fx, , fz] = facing;
     const cast = (ahead: number, up: number, way: Vec3, far: number) => {
       probe[0] = x + fx * ahead;
@@ -275,7 +294,7 @@ export class FirstPersonController implements GameSystem {
     if (water.surfaceY === null || feet[1] > water.surfaceY)
       return this.findEdge(services, feet, this.footing + PULL_UP);
     // Out of the water, but only with their head already above it.
-    if (water.depth > STANDING_EYE) return null;
+    if (water.depth > (this.low ? LOW_EYE : STANDING_EYE)) return null;
     return this.findEdge(services, feet, water.surfaceY + PULL_OUT);
   }
 
@@ -302,6 +321,75 @@ export class FirstPersonController implements GameSystem {
     this.delta[0] = (dx / far) * pace * dt;
     this.delta[1] = over ? 0 : Math.min(2.3 * dt, top + 0.05 - feet[1]);
     this.delta[2] = (dz / far) * pace * dt;
+  }
+
+  /**
+   * Lie down in the water, and get up where there is no longer enough of it to swim in. The eye
+   * stays where it is, and nobody gets up into rock: they crouch or crawl until there is room.
+   */
+  private settle(services: PlayerServices, body: CharacterBody): void {
+    if (!body.trySetHeight || this.hold.edge) return;
+    const ducks = services.input.isDown('swim_down');
+    if (!this.low) {
+      const { submerged, depth } = services.world.sampleWater(body.position);
+      if (!submerged || depth < (ducks ? DUCK_DEPTH : SWIM_DEPTH)) return;
+      const lift = Math.max(0, Math.min(LIFT, depth - (FLOAT_DEPTH - LIFT)));
+      if (!this.reshape(body, LOW_HEIGHT, lift)) return;
+      this.low = true;
+      this.crouch = this.wantsCrouch = this.cramped = false;
+      body.setAfloat?.(true);
+      return;
+    }
+    const under = this.depthUnder(services, body);
+    const afloat = under >= (ducks ? DUCK_DEPTH : STAND_DEPTH);
+    if (!afloat)
+      for (const height of [STANDING_HEIGHT, CROUCH_HEIGHT])
+        if (this.reshape(body, height, LOW_HEIGHT - height)) {
+          this.low = false;
+          this.crouch = height === CROUCH_HEIGHT;
+          body.setAfloat?.(false);
+          return;
+        }
+    this.cramped = under < STAND_DEPTH && (this.cramped || !afloat);
+    const { submerged } = services.world.sampleWater(body.position);
+    this.crouch = !submerged;
+    body.setAfloat?.(submerged);
+  }
+
+  /** Metres of water there would be over the feet of a swimmer who got up here. */
+  private depthUnder({ world, physics }: PlayerServices, body: CharacterBody): number {
+    const [x, y, z] = body.position;
+    const here = world.sampleWater(body.position);
+    if (here.submerged && here.depth >= STAND_DEPTH) return here.depth;
+    const middle = LOW_HEIGHT / 2;
+    this.probe[0] = x;
+    this.probe[1] = y + middle;
+    this.probe[2] = z;
+    const bed = physics.raycast?.(this.probe, DOWN, middle + LIFT, CLIMB_SOLIDS);
+    this.probe[1] = y - (bed ? Math.max(0, bed.distance - middle) : LIFT);
+    const under = world.sampleWater(this.probe);
+    return under.submerged ? under.depth : 0;
+  }
+
+  /**
+   * Whether a swimmer may be here. Out of the water nobody can get through anything lower than
+   * they are when they crouch, so if they swam into such a place they might never get back.
+   */
+  private welcome(services: PlayerServices, body: CharacterBody): boolean {
+    if (this.depthUnder(services, body) >= STAND_DEPTH) return true;
+    const y = body.position[1];
+    if (body.trySetHeight?.(CROUCH_HEIGHT, LOW_HEIGHT - CROUCH_HEIGHT) === false) return false;
+    body.trySetHeight?.(LOW_HEIGHT, y - body.position[1]);
+    return true;
+  }
+
+  /** Changes the height of the body, and leaves the eye where it was to begin with. */
+  private reshape(body: CharacterBody, height: number, shift: number): boolean {
+    const y = body.position[1];
+    if (body.trySetHeight?.(height, shift) === false) return false;
+    this.eye += y - body.position[1];
+    this.settling = 1.8;
+    return true;
   }
 
   // Fixed steps precede update, but a high-refresh frame may have no fixed step at all.
@@ -479,8 +567,11 @@ export class FirstPersonController implements GameSystem {
       return;
     }
     this.roll = this.previousRoll = this.swung.yaw = this.swung.pitch = 0;
+    this.settle(services, body);
     const water = services.world.sampleWater(body.position);
-    const swimming = water.submerged && water.depth >= SWIM_DEPTH;
+    const swimming = water.submerged && (this.low || water.depth >= SWIM_DEPTH);
+    /** Metres of water over where their feet would be if they hung upright. */
+    const deep = water.depth + (this.low ? LIFT : 0);
     const refuge = swimming && !!this.options.inAirStream?.(body.position);
     if (!swimming) this.releaseDive = false;
     this.breathe(
@@ -496,9 +587,12 @@ export class FirstPersonController implements GameSystem {
       this.wantsCrouch = false;
     }
     // Keep intent separate so a blocked stand retries without another tap.
-    if (this.crouch !== this.wantsCrouch) {
+    if (!this.low && this.crouch !== this.wantsCrouch) {
       const height = this.wantsCrouch ? CROUCH_HEIGHT : STANDING_HEIGHT;
-      if (body.trySetHeight?.(height) ?? true) this.crouch = this.wantsCrouch;
+      if (body.trySetHeight?.(height) ?? true) {
+        this.crouch = this.wantsCrouch;
+        this.settling = 4;
+      }
     }
     const { input } = services;
     const forward = input.amount('move_forward') - input.amount('move_back');
@@ -541,7 +635,7 @@ export class FirstPersonController implements GameSystem {
       const assisted = inputY > 0 && this.options.risingCurrent?.(body.position);
       const lift = Math.min(
         assisted ? 4.4 : inputY > 0 ? RISE_SPEED : 1.1,
-        (water.depth - FLOAT_DEPTH) * 4,
+        (deep - FLOAT_DEPTH) * 4,
       );
       // Streamline for shaft travel. Only an explicit descent at depth
       // can engage the glide. Releasing descent still stops immediately.
@@ -552,7 +646,7 @@ export class FirstPersonController implements GameSystem {
         this.plunge ? -4.4 : -3,
         Math.min(assisted ? 4.4 : 3, this.verticalSpeed),
       );
-      const clearance = (water.depth - FLOAT_DEPTH) * 4;
+      const clearance = (deep - FLOAT_DEPTH) * 4;
       this.verticalSpeed = throttle
         ? Math.max(-1.1, Math.min(0, clearance))
         : hovering
@@ -626,11 +720,18 @@ export class FirstPersonController implements GameSystem {
     this.previous[1] = y;
     this.previous[2] = z;
     this.previousEye = this.eye;
-    const target = this.crouch ? CROUCH_EYE : STANDING_EYE;
-    this.eye += Math.max(-4 * dt, Math.min(4 * dt, target - this.eye));
+    const target = this.low ? LOW_EYE : this.crouch ? CROUCH_EYE : STANDING_EYE;
+    const most = this.settling * dt;
+    this.eye += Math.max(-most, Math.min(most, target - this.eye));
 
     this.keepToMap(services, x, z, dt);
     const result = body.move(this.delta);
+    if (this.low && !this.cramped && !edge && !this.welcome(services, body)) {
+      const [px, py, pz] = this.previous;
+      body.teleport([px, py, pz]);
+      this.tow.stop();
+      this.verticalSpeed = 0;
+    }
     if (edge) this.gain(result.applied, dt);
     if (this.tow.speed) this.tow.meet(this.delta, result.applied);
     if (result.grounded || (this.delta[1] > 0 && result.applied[1] < this.delta[1] - 0.001))
@@ -719,7 +820,12 @@ export class FirstPersonController implements GameSystem {
     this.verticalSpeed = 0;
     this.plunge = this.reaching = this.releaseDive = false;
     if (this.tow.speed) this.tow.stop();
-    if (this.crouch && (body.trySetHeight?.(STANDING_HEIGHT) ?? true)) this.crouch = false;
+    if (this.low) {
+      if (this.reshape(body, STANDING_HEIGHT, -LIFT)) {
+        this.low = this.crouch = false;
+        body.setAfloat?.(false);
+      }
+    } else if (this.crouch && (body.trySetHeight?.(STANDING_HEIGHT) ?? true)) this.crouch = false;
     const [x, y, z] = body.position;
     this.previous[0] = x;
     this.previous[1] = y;
@@ -855,6 +961,7 @@ export class FirstPersonController implements GameSystem {
           pitch: this.pitch,
           mode: this.mode,
           crouched: this.crouch,
+          ...(this.low && { low: true }),
           land: this.land,
         };
       },
@@ -874,25 +981,54 @@ export class FirstPersonController implements GameSystem {
     const [x, y, z] = saved.position;
     if (services.world.heightAt(x, z) === null) throw new Error('Restore terrain is not loaded');
 
-    // Shrink before entering cover. Test expansion at the destination, never at the old feet.
-    if (saved.crouched && body.trySetHeight?.(CROUCH_HEIGHT) === false)
-      throw new Error('Cannot restore crouched height');
-    const origin = [...body.position] as const;
-    body.teleport(saved.position);
-    if (!saved.crouched && this.crouch && body.trySetHeight?.(STANDING_HEIGHT) === false) {
-      body.teleport(origin);
-      throw new Error('Cannot stand at saved position');
+    const wet = saved.mode === 'swimming' || saved.mode === 'diving';
+    const upright = saved.mode === 'walking' || saved.mode === 'running';
+    let low = !!body.trySetHeight && (wet || (!!saved.low && !upright));
+    let crouch = saved.crouched && !(wet && low);
+    // Anything but a save of a swimmer gives their feet, as if they hung upright.
+    let lift = 0;
+    if (low && !saved.low) {
+      const { submerged, depth } = services.world.sampleWater(saved.position);
+      lift = submerged ? Math.max(0, Math.min(LIFT, depth - (FLOAT_DEPTH - LIFT))) : LIFT;
     }
 
+    // Shrink before entering cover. Test expansion at the destination, never at the old feet.
+    const before = this.low ? LOW_HEIGHT : this.crouch ? CROUCH_HEIGHT : STANDING_HEIGHT;
+    const height = low ? LOW_HEIGHT : saved.crouched ? CROUCH_HEIGHT : STANDING_HEIGHT;
+    if (height <= before && height < STANDING_HEIGHT && body.trySetHeight?.(height) === false)
+      throw new Error('Cannot restore crouched height');
+    const origin = [...body.position] as const;
+    body.teleport([x, y + lift, z]);
+    if (height > before && body.trySetHeight?.(height) === false) {
+      if (!this.low) {
+        body.teleport(origin);
+        throw new Error('Cannot stand at saved position');
+      }
+      // A swimmer put down where it is tight is not refused. They get up as soon as they can.
+      crouch = true;
+      low = !body.trySetHeight(CROUCH_HEIGHT);
+    }
+    body.setAfloat?.(wet && low);
+
     this.previous[0] = x;
-    this.previous[1] = y;
+    this.previous[1] = y + lift;
     this.previous[2] = z;
     this.yaw = saved.yaw;
     this.pitch = saved.pitch;
     this.mode = saved.mode;
-    this.wantsCrouch = this.crouch = saved.crouched;
+    this.low = low;
+    this.cramped = false;
+    this.crouch = crouch;
+    this.wantsCrouch = saved.crouched && crouch && !low;
+    this.settling = 4;
     this.sprint = saved.mode === 'running' && Boolean(this.options.toggleSprint);
-    this.eye = this.previousEye = this.crouch ? CROUCH_EYE : STANDING_EYE;
+    this.eye = this.previousEye = low
+      ? wet && !saved.low
+        ? STANDING_EYE - lift
+        : LOW_EYE
+      : this.crouch
+        ? CROUCH_EYE
+        : STANDING_EYE;
     this.verticalSpeed = this.jumpBuffer = 0;
     this.soaring = 0;
     this.roll = this.previousRoll = this.swung.yaw = this.swung.pitch = 0;
