@@ -329,3 +329,16 @@ it('takes an animal anywhere on its body, and it does not take the place of what
   system.update();
   expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: b, verb: 'scan' });
 });
+
+it('goes on from a place that is only near the look to the find that is right in it', () => {
+  const { system, raycast, emit, isDown } = setup();
+  system.register(a, 'scan', { position: [0.8, 0, -4], radius: 9, aim: 0 });
+  system.register(b, 'scan');
+  raycast.mockImplementation(world(null, null));
+  isDown.mockReturnValue(true);
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: a, verb: 'scan' });
+  raycast.mockImplementation(world(hit(b, 6), null));
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: b, verb: 'scan' });
+});

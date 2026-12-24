@@ -135,6 +135,37 @@ export async function beside(page: Page, point: Vec3, lift = 0.9): Promise<Vec3>
 
 const KEYS = { scan: 'q', listen: 'f', read: 'q', interact: 'e', proximity: null } as const;
 
+/** Look at whatever part of a find is in plain sight from here, and nearest to the way that they face. */
+async function lookAtAny(page: Page, id: string) {
+  const part = await page.evaluate((id) => {
+    const game = (window as Host).__BTK__;
+    if (!game) throw new Error('No game');
+    const { position: p, rotation: r } = game.render.camera;
+    const eye: Vec3 = [p.x, p.y, p.z];
+    let best: Vec3 | null = null;
+    let least = Infinity;
+    for (let i = -8; i <= 8; i++)
+      for (let j = -8; j <= 6; j++) {
+        const [yaw, pitch] = [r.y + i * 0.09, r.x + j * 0.09];
+        const off = Math.hypot(i, j);
+        if (off >= least || Math.abs(pitch) > 1.4) continue;
+        const way: Vec3 = [
+          -Math.sin(yaw) * Math.cos(pitch),
+          Math.sin(pitch),
+          -Math.cos(yaw) * Math.cos(pitch),
+        ];
+        const solid = game.physics.raycast(eye, way, 9.5, ['terrain', 'static', 'creature']);
+        const unseen = game.physics.raycast(eye, way, solid?.distance ?? 9.5, ['trigger']);
+        const hit = unseen ?? solid;
+        if (hit?.userData !== id) continue;
+        [best, least] = [[hit.point[0], hit.point[1], hit.point[2]], off];
+      }
+    // It may be in the middle of the view already.
+    return least > 0 ? best : null;
+  }, id);
+  if (part) await look(page, part);
+}
+
 /** Record a find the way that a player does, from this place or else from somewhere beside it. */
 export async function record(page: Page, id: string, from?: Vec3) {
   const find = await page.evaluate((id) => {
@@ -147,6 +178,7 @@ export async function record(page: Page, id: string, from?: Vec3) {
   const stand = from ?? (key ? await beside(page, find.at) : find.at);
   await face(page, stand, [x, y + 0.9, z]);
   if (key) {
+    await lookAtAny(page, id);
     await expect(prompt(page)).toBeVisible();
     await page.keyboard.down(key);
   }

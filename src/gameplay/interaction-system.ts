@@ -223,7 +223,14 @@ export class InteractionSystem implements GameSystem {
     const volume = at(seen?.userData, seen?.distance ?? Infinity);
 
     // An animal that swims past does not stop a scan, and nor does a rail in front of a find.
-    if (held && (held === site || held === solid || held === volume)) return held;
+    // A place that is only near the look does stop, for a find that the look is right on.
+    if (
+      held &&
+      (held === solid ||
+        held === volume ||
+        (held === site && (this.siteStruck || held.site?.yields || !(volume ?? solid))))
+    )
+      return held;
     // A lever within reach is to be pulled, even where it is part of something to scan.
     if (solid && solid.verb !== 'scan') return solid;
     const find = volume ?? solid;
