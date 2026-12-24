@@ -36,6 +36,7 @@ export class Warden {
   private clock = 0;
   private spent = 0;
   private other = 0;
+  private jolt = 0;
   /** The ground it lies on has loaded. */
   seated = false;
   private readonly post: Point;
@@ -89,7 +90,7 @@ export class Warden {
       this.notice = Math.min(this.notice, 0.25);
       rover.swim(sea, dt, post, 1.2, 1.6);
       this.crest += (0 - this.crest) * (1 - Math.exp(-5 * dt));
-      rover.beat += dt * 0.3;
+      rover.stroke(dt, 0.4, 3.2);
       return;
     }
 
@@ -180,7 +181,10 @@ export class Warden {
     if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 3.6 : 2.4);
     this.crest += (crest - this.crest) * (1 - Math.exp(-5 * dt));
     // At rest only the gills move.
-    rover.beat += dt * (0.7 + 3.4 * Math.min(4, rover.speed));
+    // It puts its whole back into a knock, and stands high for as long as it means to.
+    this.jolt = this.act ? 1 : this.jolt * Math.exp(-5.5 * dt);
+    rover.rise += 0.3 * this.crest - 0.75 * this.jolt;
+    rover.stroke(dt, 0.8, 3.2);
   }
 
   private leave(): void {

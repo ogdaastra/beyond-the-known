@@ -19,33 +19,134 @@ const grain = /* glsl */ `
 `;
 
 /**
+ * Lays a body along a line that bends. `skinLay` takes how far along the body a point is, how far the
+ * line is from straight there, and how fast that changes. Every slice of the body then faces the
+ * way that the line goes, so nothing is squeezed or sheared.
+ */
+export const spine = /* glsl */ `
+  vec3 skinMid, skinSide, skinTop, skinFore;
+  void skinLay(float s, float nose, float len, vec2 off, vec2 slope) {
+    skinFore = normalize(vec3(-slope, len));
+    skinSide = normalize(vec3(skinFore.z, 0.0, -skinFore.x));
+    skinTop = cross(skinFore, skinSide);
+    skinMid = vec3(off, nose - s * len);
+  }
+  /**
+   * One stroke of a tail, bent into a turn. The shoulders move least and the tail most. The way
+   * that it goes is across for a tail that stands on edge, and up for one that lies flat.
+   */
+  void skinSwim(float s, float nose, float len, float swing, float waves, float head, float beat, vec3 move, vec2 way) {
+    float wide = swing * (0.12 + move.z) * (head * (1.0 - s) * (1.0 - s) + s * s);
+    float wider = swing * (0.12 + move.z) * 2.0 * (s - head * (1.0 - s));
+    float at = beat - s * waves, from = s - 0.35;
+    vec2 turn = move.xy * len;
+    skinLay(s, nose, len, way * wide * sin(at) + 0.5 * turn * from * from,
+      way * (wider * sin(at) - waves * wide * cos(at)) + turn * from);
+  }
+  vec3 skinTurned(vec3 v) { return skinSide * v.x + skinTop * v.y + skinFore * v.z; }
+`;
+
+/**
+ * Wings, fins and flippers. `skinDown` is one stroke of any of them: how high it is, from 1 down to
+ * -1, and whether it is on its way up. It comes down in less time than it goes up. `skinWing` lays a
+ * wing along a curve that keeps its length, from an angle at its root to another at its tip, so a tip
+ * that is told late follows its root round. `from` is where the root is, outwards and up, and `t` how
+ * far out along the wing `p` is. `skinWinged` turns a normal along with it. `skinSqueeze` is one
+ * stroke of a bell: 0 is open and 1 is drawn in, and it takes three times as long to open as to shut.
+ */
+export const wings = /* glsl */ `
+  float skinLean = 0.0;
+  vec2 skinDown(float beat) {
+    float way = beat + 0.5 * (1.0 - cos(beat));
+    return vec2(cos(way), max(0.0, -sin(way)));
+  }
+  vec2 skinArc(vec2 p, float t, float root, float tip) {
+    skinLean = mix(root, tip, t);
+    float part = 0.5 * (skinLean - root), middle = root + part;
+    float far = p.x * (1.0 - part * part / 6.0);
+    return vec2(far * cos(middle) - p.y * sin(skinLean), far * sin(middle) + p.y * cos(skinLean));
+  }
+  vec3 skinWing(vec3 p, vec2 from, float t, float root, float tip) {
+    float side = p.x < 0.0 ? -1.0 : 1.0;
+    vec2 at = from + skinArc(vec2(side * p.x, p.y) - from, t, root, tip);
+    skinLean *= side;
+    return vec3(side * at.x, at.y, p.z);
+  }
+  vec3 skinWinged(vec3 n) {
+    float c = cos(skinLean), s = sin(skinLean);
+    return vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
+  }
+  float skinSqueeze(float beat) {
+    float t = fract(beat / 6.28318531);
+    return smoothstep(0.0, 0.26, t) * (1.0 - smoothstep(0.24, 0.96, t));
+  }
+`;
+
+/**
+ * Legs that carry something. `skinPace` is one step: how far ahead of its hip a foot is, from 1 back
+ * to -1, and how high it is lifted. For the share `ground` of it the foot stands, and goes back at the
+ * one speed that keeps it in its place (`Walker.step`). `skinLeg` moves a point `t` of the way down
+ * that leg, and lets the knee give as the foot comes up. `skinCarry` is what the body
+ * over them does: it tips up by `how.x` about the height of its hips, goes over to one side by `how.y`
+ * and leans with that, and is lifted by `how.z`.
+ */
+export const paces = /* glsl */ `
+  vec2 skinPace(float beat, float ground) {
+    float t = fract(beat / 6.28318531);
+    if (t < ground) return vec2(1.0 - 2.0 * t / ground, 0.0);
+    float s = (t - ground) / (1.0 - ground), m = -2.0 * (1.0 - ground) / ground;
+    float lift = sin(3.14159265 * s);
+    return vec2(s * s * (6.0 - 4.0 * s) - 1.0 + m * s * (1.0 - s) * (1.0 - 2.0 * s), lift * lift);
+  }
+  vec3 skinLeg(float t, vec2 pace, float reach, float high, float knee) {
+    float give = sin(3.14159265 * min(1.0, t * 1.15));
+    return vec3(0.0, high * pace.y * t * (0.35 + 0.65 * t),
+      reach * pace.x * t + knee * give * (pace.y - 0.25 * abs(pace.x)));
+  }
+  vec3 skinCarry(vec3 p, float hip, vec3 how) {
+    float over = p.y - hip;
+    return vec3(how.y * (1.0 + 0.8 * over / hip), how.z + p.z * how.x, -over * how.x);
+  }
+`;
+
+/**
  * Bends an instance that swims with its tail. `live` is its beat, its light, and how far any
- * folding part is spread.
+ * folding part is spread. `head` is how far the nose swings, as a share of what the tail does: a
+ * little for a fish, and half as far for an eel.
  */
 export const swim = (
   nose: number,
   length: number,
   swing: number,
   waves: number,
-  { flap = 0, folds = false } = {},
+  { flap = 0, folds = false, head = 0.13 } = {},
 ): Frame => ({
-  head: /* glsl */ `attribute vec3 live;`,
+  head: `attribute vec3 live, move;\n${spine}`,
   normal: /* glsl */ `
     float skinAt = clamp((${nose.toFixed(3)} - position.z) / ${length.toFixed(3)}, 0.0, 1.0);
-    float skinPhase = live.x - skinAt * ${waves.toFixed(3)};
-    // The skin turns with the slope of the bend.
-    objectNormal.z += objectNormal.x * ${((2 * swing) / length).toFixed(3)} * skinAt * sin(skinPhase);
+    skinSwim(skinAt, ${[nose, length, swing, waves, head].map((n) => n.toFixed(3)).join(', ')}, live.x, move, vec2(1.0, 0.0));
+    objectNormal = skinTurned(objectNormal);
     skinLight = live.y;
   `,
   position: /* glsl */ `
-    ${folds ? foldBack : `transformed.y += ${flap.toFixed(3)} * limb.x * sin(live.x * 0.5 - limb.y);`}
-    transformed.x += ${swing.toFixed(3)} * skinAt * skinAt * sin(skinPhase);
+    ${folds ? foldBack : fins(flap)}
+    transformed = skinMid + skinTurned(transformed - vec3(0.0, 0.0, skinMid.z));
   `,
 });
 
-/** A limb with a beat below 10 swims. One above 10 is a spine that lies flat until it is raised. */
+/** Paddles that go round slowly while it hangs in the water, and are held flat and still at speed. */
+const fins = (flap: number) => /* glsl */ `
+    if (limb.x > 0.0) {
+      float skinRow = live.x * 0.5 - limb.y - limb.x * 0.9;
+      float skinRest = 1.35 - 0.8 * move.z;
+      transformed.y += ${flap.toFixed(3)} * limb.x * (skinRest * sin(skinRow) - 0.5 * move.y);
+      transformed.z += ${(0.6 * flap).toFixed(3)} * limb.x * (skinRest * cos(skinRow) - move.z);
+    }
+`;
+
+/** A limb with a beat below 10 is a paddle. One above 10 is a spine that lies flat until it is raised. */
 const foldBack = /* glsl */ `
-    if (limb.y < 9.0) transformed.y += 0.16 * limb.x * sin(live.x * 0.5 - limb.y);
+    if (limb.y < 9.0) {${fins(0.16)}}
     else {
       transformed.y -= limb.x * (1.0 - live.z) * 0.62;
       transformed.z -= limb.x * (1.0 - live.z) * 0.5;
@@ -62,12 +163,18 @@ export const furl: Frame = {
     objectNormal = normalize(objectNormal * 0.5 + vec3(position.x * 0.8, 1.0, position.z * 0.8));
   `,
   position: /* glsl */ `
-    float skinOut = mix(1.0, live.z, limb.x);
-    transformed.xz *= skinOut * skinOut;
-    transformed.y *= 0.3 + 0.7 * live.z;
-    float skinSway = 0.07 * transformed.y * live.z;
-    transformed.x += skinSway * sin(live.x + limb.y + skinTime * 0.8);
-    transformed.z += skinSway * cos(live.x + limb.y * 1.7 + skinTime * 0.63);
+    // Shut, its arms stand together in one bundle. That goes down into the stalk last and comes out
+    // of it first, and the arms open from the root to the tip.
+    float skinOpen = limb.x > 0.0 ? smoothstep(0.1 + 0.3 * limb.x, 0.72 + 0.28 * limb.x, live.z) : 1.0;
+    float skinFar = max(0.001, length(position.xz));
+    transformed.xz *= mix(min(1.0, (0.045 + 0.02 * limb.x) / skinFar), 1.0, skinOpen);
+    transformed.y += 0.2 * limb.x * (1.0 - skinOpen);
+    transformed.y *= 0.26 + 0.74 * smoothstep(0.0, 0.5, live.z);
+    // The water leans on all of it at once, and the tips come round late.
+    float skinSway = (0.06 * transformed.y + 0.045 * limb.x * limb.x) * live.z;
+    float skinWhen = live.x + skinTime * 0.8 - limb.x * 1.3;
+    transformed.x += skinSway * (sin(skinWhen) + 0.4 * sin(skinTime * 1.7 + limb.y * 2.0));
+    transformed.z += skinSway * (cos(skinWhen * 0.79) + 0.4 * cos(skinTime * 1.5 + limb.y * 3.0));
   `,
 };
 
@@ -164,6 +271,7 @@ export const follow = (spacing: number, joints: number) => ({
 export const trail = (spacing: number): Frame => ({
   head: /* glsl */ `
     ${follow(spacing, JOINTS).head}
+    ${wings}
     uniform float skinBeat, skinNight, skinWave;
     varying float skinDark;
   `,
@@ -171,15 +279,29 @@ export const trail = (spacing: number): Frame => ({
     ${follow(spacing, JOINTS).place}
     skinSide = normalize(cross(vec3(0.0, 1.0, 0.0), skinFore));
     skinTop = cross(skinFore, skinSide);
+    // Its flippers push down and back, one pair after another. The tips are the last to follow.
+    vec3 skinOpen = position;
+    float skinRow = skinBeat - 0.6 * limb.y + 0.1 * position.z;
+    vec2 skinOar = skinDown(skinRow);
+    if (limb.x > 0.0 && position.z > -32.0) {
+      float skinRoot = mix(2.05, 1.25, smoothstep(-12.0, -22.0, position.z));
+      skinOpen = skinWing(position, vec2(skinRoot, -0.7), limb.x, 0.2 * skinOar.x - 0.08,
+        0.68 * skinDown(skinRow - 0.9).x - 0.2);
+      skinOpen.z += limb.x * (0.75 * skinOar.y - 0.3 - 0.35 * skinOar.x);
+      objectNormal = skinWinged(objectNormal);
+    }
     objectNormal = skinSide * objectNormal.x + skinTop * objectNormal.y + skinFore * objectNormal.z;
     skinDark = skinNight;
   `,
   position: /* glsl */ `
-    float skinStroke = sin(skinBeat - limb.y);
-    float skinSweep = cos(skinBeat - limb.y);
-    transformed.y += limb.x * limb.x * 1.7 * skinStroke - limb.x * 0.5;
-    transformed.z += limb.x * 0.9 * skinSweep;
-    transformed.y += 0.55 * smoothstep(16.0, 36.0, -position.z) * sin(skinBeat * 0.5 + position.z * 0.12);
+    transformed = skinOpen;
+    // One long slow stroke of its tail goes with all of that, and its head only nods.
+    float skinTail = clamp((-position.z - 9.0) / 26.0, 0.0, 1.05);
+    float skinLong = skinBeat * 0.5 + position.z * 0.1;
+    transformed.y += 1.15 * skinTail * skinTail * sin(skinLong)
+      + 0.14 * smoothstep(-9.0, 0.0, position.z) * sin(skinBeat * 0.5 + 0.6);
+    // The blades at the end of it bend back against the water.
+    if (position.z < -32.0) transformed.y -= 0.42 * limb.x * cos(skinLong - 0.3);
     // Nose to first joint: the head goes on straight ahead.
     transformed = skinMid + skinSide * transformed.x + skinTop * transformed.y
       + skinFore * max(0.0, transformed.z);

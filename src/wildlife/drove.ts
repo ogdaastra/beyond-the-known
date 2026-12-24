@@ -143,7 +143,7 @@ export class Drove {
       if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 3.4 : 1.9);
       const bite = eats && rover.speed < 0.5 && sin(time * 0.31 + i * 1.7) > -0.45;
       one.reach = settle(one.reach, bite ? 1 : 0, bite ? 1.1 : 2.4, dt);
-      rover.beat = (rover.beat + dt * (0.7 + 1.5 * rover.speed)) % (PI * 200);
+      rover.stroke(dt, 0.9, 2);
     });
   }
 }

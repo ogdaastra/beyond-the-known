@@ -37,8 +37,6 @@ export class Bulwark {
   frill = 0;
   /** How far it has sunk to its knees. */
   sunk = 0;
-  /** How much of a stride it is making. */
-  gait = 0;
   glow = 0.1;
   /** Set for one frame. */
   act: 'snort' | 'stamp' | 'rush' | 'halt' | 'shove' | null = null;
@@ -221,8 +219,7 @@ export class Bulwark {
     this.frill = settle(this.frill, frill, frill > this.frill ? 6 : 2, dt);
     this.sunk = settle(this.sunk, sunk, 0.9, dt);
     this.glow = settle(this.glow, glow, 4, dt);
-    this.gait = settle(this.gait, clamp(walker.speed / 1.3), 6, dt);
-    walker.beat += dt * (0.6 + 2.3 * walker.speed);
+    walker.step(dt, 0.62, 3.4, 0.52);
     walker.lie(land, 0.8);
   }
 

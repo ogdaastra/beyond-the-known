@@ -16,6 +16,8 @@
   & > .interaction-prompt:not(:has(kbd)),
   & > .interaction-prompt :is(span, i) {
     display: none;
+    /* At once, and not after the time that they take to go otherwise. */
+    transition: none;
   }
 
   /* The corners of the picture say that it is a camera, and the lever says where it stands. */

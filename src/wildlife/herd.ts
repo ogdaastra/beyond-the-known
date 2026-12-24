@@ -15,6 +15,11 @@ export interface Drawn {
   readonly nose: Vec3;
   readonly roll: number;
   readonly beat: number;
+  /** How far round its body is bent, to the side and up, in radians from end to end. */
+  readonly bend?: number;
+  readonly rise?: number;
+  /** How hard it is working, from 0 to 1. */
+  readonly push?: number;
 }
 
 /** Everything about how a kind looks. */
@@ -29,6 +34,8 @@ export interface Look {
 export class Herd {
   readonly mesh: InstancedMesh<BufferGeometry, MeshStandardMaterial>;
   readonly live: InstancedBufferAttribute;
+  /** The bend of each body to the side and up, and how hard it works. Straight, and hard, if unset. */
+  readonly move: InstancedBufferAttribute;
   readonly matrices: Float32Array;
   private readonly more: InstancedBufferAttribute[] = [];
 
@@ -42,6 +49,10 @@ export class Herd {
     this.live = new InstancedBufferAttribute(new Float32Array(most * 3), 3);
     this.live.setUsage(DynamicDrawUsage);
     geometry.setAttribute('live', this.live);
+    this.move = new InstancedBufferAttribute(new Float32Array(most * 3), 3);
+    this.move.setUsage(DynamicDrawUsage);
+    for (let i = 0; i < most; i++) this.move.setZ(i, 1);
+    geometry.setAttribute('move', this.move);
     this.mesh = new InstancedMesh(geometry, material(), most);
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     this.matrices = this.mesh.instanceMatrix.array as Float32Array;
@@ -63,14 +74,14 @@ export class Herd {
 
   /** `count` of them were written this frame. */
   show(count: number): void {
-    const { mesh, live } = this;
+    const { mesh, live, move } = this;
     mesh.count = count;
     mesh.visible = count > 0;
     if (!count) return;
     mesh.instanceMatrix.clearUpdateRanges();
     mesh.instanceMatrix.addUpdateRange(0, count * 16);
     mesh.instanceMatrix.needsUpdate = true;
-    for (const own of [live, ...this.more]) {
+    for (const own of [live, move, ...this.more]) {
       own.clearUpdateRanges();
       own.addUpdateRange(0, count * 3);
       own.needsUpdate = true;
@@ -79,13 +90,14 @@ export class Herd {
 
   put(
     slot: number,
-    { position, nose, roll, beat }: Drawn,
+    { position, nose, roll, beat, bend = 0, rise = 0, push = 1 }: Drawn,
     light: number,
     spread = 0,
     size = 1,
   ): void {
     pose(this.matrices, slot, position, 0, nose[0], nose[1], nose[2], size, roll);
     this.live.setXYZ(slot, beat, light, spread);
+    this.move.setXYZ(slot, bend, rise, push);
   }
 
   dispose(render: Pick<GameServices['render'], 'remove'>): void {

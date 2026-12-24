@@ -1,6 +1,6 @@
 import type { BufferGeometry } from 'three';
 import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
-import { follow, hide, type Frame } from './skin';
+import { follow, hide, wings, type Frame } from './skin';
 
 type Triple = readonly [number, number, number];
 const { abs, cos, exp, max, min, PI, sign, sin, sqrt } = Math;
@@ -208,6 +208,7 @@ export const greatFrame: Frame = {
   fogScale: 0.55,
   head: /* glsl */ `
     ${follow(SPACING, LINKS).head}
+    ${wings}
     uniform vec3 skinSides[${String(LINKS)}];
     uniform vec4 skinNotes;
     uniform float skinBeat;
@@ -227,9 +228,19 @@ export const greatFrame: Frame = {
       : limb.y > 9.5 ? smoothstep(0.02, 0.3, limb.x) : smoothstep(0.18, 0.42, limb.x));
     skinWeb = limb.x * (1.0 - step(0.5, abs(limb.y - ${SIDE.toFixed(1)})));
     vec3 skinOut = objectNormal;
+    // The long fore fins row, down and back and slowly up again, and bend all the way out.
+    vec3 skinOpen = position;
+    if (limb.x > 0.0 && limb.y < 9.5) {
+      float skinStroke = skinBeat * 0.55 - limb.y + 0.12 * (position.z + 17.0);
+      vec2 skinOar = skinDown(skinStroke);
+      skinOpen = skinWing(position, vec2(${(girth(-15)[0] * 0.5).toFixed(3)}, -0.75), limb.x, 0.14 * skinOar.x, 0.62 * skinDown(skinStroke - 1.0).x - 0.06);
+      skinOpen.z += limb.x * (0.7 * skinOar.y - 0.3 * skinOar.x - 0.25);
+      objectNormal = skinWinged(objectNormal);
+    }
     objectNormal = skinSide * objectNormal.x + skinTop * objectNormal.y + skinFore * objectNormal.z;
   `,
   position: /* glsl */ `
+    transformed = skinOpen;
     float skinBack = -position.z;
     if (limb.y > ${(CHAMBER - 0.5).toFixed(1)}) {
       transformed += skinOut * limb.x * (0.62 * skinNote + 0.05 * sin(skinBeat * 0.7 + limb.y));
@@ -240,10 +251,6 @@ export const greatFrame: Frame = {
       float skinRow = skinBeat * 1.7 - skinBack * 0.62;
       transformed.y += limb.x * (0.62 * sin(skinRow) - 0.12);
       transformed.x -= sign(position.x) * limb.x * limb.x * 0.22 * (0.5 + 0.5 * cos(2.0 * skinRow));
-    } else if (limb.x > 0.0) {
-      float skinStroke = skinBeat * 0.55 - limb.x * 0.9 - limb.y;
-      transformed.y += limb.x * limb.x * 1.25 * sin(skinStroke);
-      transformed.z += limb.x * 0.5 * cos(skinStroke);
     }
     transformed.y += 0.4 * smoothstep(20.0, 50.0, skinBack) * sin(skinBeat * 0.5 - skinBack * 0.16);
     transformed.x += 0.35 * smoothstep(26.0, 50.0, skinBack) * sin(skinBeat * 0.37 - skinBack * 0.11);

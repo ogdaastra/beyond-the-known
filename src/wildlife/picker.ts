@@ -4,7 +4,7 @@ import { chance, flat, settle, Walker, type Footing, type Ground } from './land'
 import type { Point } from './round';
 import { apart, type Visitor } from './sea';
 
-const { cos, max, min, PI, sin, sqrt } = Math;
+const { cos, max, min, sin, sqrt } = Math;
 /** Metres from which one of them can tell that something has come down. */
 const SMELLS = 34;
 const PACE = 0.34;
@@ -18,6 +18,7 @@ export type PickerMood = 'searching' | 'fetching' | 'carrying' | 'tucked';
  */
 export class Picker {
   readonly walker = new Walker(-Infinity);
+  readonly size: number;
   mood: PickerMood = 'searching';
   /** Its arms, from folded to held out. */
   arms = 0;
@@ -35,6 +36,7 @@ export class Picker {
     readonly ground: Ground,
     readonly index: number,
   ) {
+    this.size = 0.7 + 0.6 * chance(index * 1.9);
     this.turn = index * 2.39996;
     this.wait = 5 * chance(index);
   }
@@ -145,17 +147,17 @@ export class Picker {
     const arms = reaches ? 1 : this.mood === 'searching' && !goes ? picks : 0;
     this.arms = settle(this.arms, arms, 6, dt);
     this.tuck = settle(this.tuck, this.mood === 'tucked' ? 1 : 0, 7, dt);
-    if (this.load) this.hold(this.load, p);
-    walker.beat = (walker.beat + dt * (0.3 + walker.speed * 34)) % (PI * 200);
+    walker.step(dt, 0.055 * this.size, 0.5, 0.56);
+    if (this.load) this.hold(this.load, p, dt);
   }
 
-  /** Carried in front, over its head. */
-  private hold({ position, nose }: Scrap, p: Vec3): void {
-    const ahead = this.walker.nose;
+  /** Lifted off the bed, and carried in front, over its head. */
+  private hold({ position, nose }: Scrap, p: Vec3, dt: number): void {
+    const { nose: ahead, beat } = this.walker;
     for (const k of [0, 1, 2] as const) {
-      position[k] = p[k] + ahead[k] * 0.17;
-      nose[k] = ahead[k];
+      const up = k === 1 ? 0.1 + 0.012 * sin(beat * 2) : 0;
+      position[k] = settle(position[k], p[k] + ahead[k] * 0.17 + up, 9, dt);
+      nose[k] = settle(nose[k], ahead[k], 5, dt);
     }
-    position[1] += 0.1 + 0.03 * sin(this.walker.beat);
   }
 }

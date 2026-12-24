@@ -1,5 +1,15 @@
 import type { Vec3 } from '../contracts';
-import { chance, flat, OVERHEAD, settle, standable, Walker, type Ground, type Land } from './land';
+import {
+  chance,
+  flat,
+  OVERHEAD,
+  settle,
+  standable,
+  veer,
+  Walker,
+  type Ground,
+  type Land,
+} from './land';
 import { within } from './neighbours';
 import { lit } from './sea';
 
@@ -71,6 +81,8 @@ export class Rainback {
     walker.position[0] = x;
     walker.position[2] = z;
     walker.heading = Math.atan2(ax - x, az - z);
+    const [bx, bz] = this.course(this.along + 0.024);
+    walker.bend = veer(walker.heading, Math.atan2(bx - ax, bz - az));
     walker.lie(land, 0.14);
   }
 
