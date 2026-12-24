@@ -26,8 +26,11 @@ import type { SkyPhase, Strain, WeatherKind } from './services';
 export type ChunkLod = 'full' | 'low';
 export type SaveReason = 'manual' | 'auto' | 'checkpoint';
 export type PuzzleState = 'dormant' | 'active' | 'solved';
-/** An `alert` is about the player's saves, and always shows. The rest is commentary. */
-export type NotificationKind = 'discovery' | 'insight' | 'system' | 'alert';
+/**
+ * An `alert` is about the player's saves and an `answer` is about the key they just pressed. Both
+ * always show. The rest is commentary.
+ */
+export type NotificationKind = 'answer' | 'system' | 'alert';
 
 export interface GameEventMap {
   // Engine
@@ -157,6 +160,8 @@ export interface GameEventMap {
   'item:crafted': { readonly recipe: RecipeId; readonly item: ItemId; readonly count: number };
   /** `recipe` is the vehicle's own ID when that is what the blueprint makes. */
   'recipe:learned': { readonly recipe: RecipeId | VehicleId };
+  /** Somebody looked a gathering site over. `nearby` is how many more of them showed up. */
+  'site:surveyed': { readonly name: string; readonly item: ItemId; readonly nearby: number };
   /** Part of a blueprint was recovered. `found` can pass `needed` when plates repeat. */
   'blueprint:recovered': {
     readonly recipe: RecipeId | VehicleId;

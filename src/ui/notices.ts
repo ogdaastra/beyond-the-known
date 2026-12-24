@@ -1,0 +1,157 @@
+import type { GameEventMap, GameServices, InputAction, Unsubscribe } from '../contracts';
+import { icon, type MenuIcon } from './menu-icons';
+import './notices.css';
+
+type Added = GameEventMap['findings:added'];
+
+const CAPTION_MS = 4000;
+const FOUND_MS = 6500;
+const LEAVE_MS = 260;
+/** More than this at once is a wall of them. The others wait for their turn. */
+const AT_ONCE = 3;
+
+const senses: Readonly<Record<Added['how'], readonly [MenuIcon, string]>> = {
+  scanned: ['scan', 'Scanned'],
+  heard: ['hear', 'Heard'],
+  read: ['read', 'Read'],
+  seen: ['see', 'Seen'],
+  understood: ['insight', 'Understood'],
+};
+/** The sign on it and the small words over the title. */
+export function heading({ entry, how }: Pick<Added, 'entry' | 'how'>): readonly [MenuIcon, string] {
+  if (entry === 'thread') return ['question', 'New question'];
+  if (entry === 'realisation') return ['insight', 'Understood'];
+  if (entry === 'depth') return ['depth', 'New depth reached'];
+  return senses[how];
+}
+
+interface Found {
+  readonly sign: MenuIcon;
+  readonly over: string;
+  readonly title: string;
+  /** Where to read on, and the key that opens it. */
+  readonly page: string;
+  readonly key: InputAction;
+}
+
+/**
+ * Pills of blue glass that drop in at the top of the view: what was scanned or found out, and where
+ * it can be read. Captions of the game come the same way, for whoever has them on.
+ */
+export function createNotices(root: HTMLElement) {
+  const stack = document.createElement('div');
+  stack.className = 'hud-notifications';
+  stack.setAttribute('role', 'status');
+  stack.setAttribute('aria-live', 'polite');
+  const off: Unsubscribe[] = [];
+  const timers = new Set<number>();
+  const waiting: Found[] = [];
+  let input: GameServices['input'] | null = null;
+  let shown = 0;
+
+  const after = (ms: number, run: () => void) => {
+    const timer = window.setTimeout(() => {
+      timers.delete(timer);
+      run();
+    }, ms);
+    timers.add(timer);
+    return timer;
+  };
+  const leave = (item: HTMLElement) => {
+    item.dataset['leaving'] = '';
+    after(LEAVE_MS, () => {
+      item.remove();
+    });
+  };
+  const pill = (kind: string) => {
+    const item = document.createElement('div');
+    item.className = 'hud-notification';
+    item.dataset['kind'] = kind;
+    return item;
+  };
+  const words = (tag: 'small' | 'strong' | 'span' | 'kbd', text: string) => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  };
+
+  // The same words again share one pill, which starts its time again.
+  const active = new Map<string, { item: HTMLElement; count: number; timer: number }>();
+  const caption = (kind: string, text: string) => {
+    const prior = active.get(text);
+    const item = prior?.item ?? pill(kind);
+    const count = (prior?.count ?? 0) + 1;
+    if (prior) {
+      window.clearTimeout(prior.timer);
+      timers.delete(prior.timer);
+    } else stack.append(item);
+    item.textContent = count > 1 ? `${text} × ${String(count)}` : text;
+    const timer = after(CAPTION_MS, () => {
+      active.delete(text);
+      leave(item);
+    });
+    active.set(text, { item, count, timer });
+  };
+
+  const show = ({ sign, over, title, page, key }: Found) => {
+    const item = pill('found');
+    const disc = document.createElement('i');
+    disc.append(icon(sign));
+    const said = document.createElement('span');
+    said.append(words('small', over), words('strong', title));
+    const way = document.createElement('span');
+    way.className = 'notice-way';
+    way.append(words('span', `PDA · ${page}`));
+    const [code] = input?.bindings()[key] ?? [];
+    if (code) way.append(words('kbd', code.replace(/^Key(?=[A-Z]$)|^Digit(?=\d$)/, '')));
+    item.append(disc, said, way);
+    stack.append(item);
+    shown++;
+    after(FOUND_MS, () => {
+      shown--;
+      leave(item);
+    });
+  };
+
+  return {
+    stack,
+    listen({ bus, input: keys }: Pick<GameServices, 'bus' | 'input'>) {
+      input = keys;
+      off.push(
+        bus.on('ui:notification', ({ kind, text }) => {
+          caption(kind, text);
+        }),
+        bus.on('findings:added', (added) => {
+          const [sign, over] = heading(added);
+          waiting.push({ sign, over, title: added.title, page: 'Findings', key: 'journal' });
+        }),
+        bus.on('site:surveyed', ({ name, nearby }) => {
+          const over = nearby ? `Surveyed · ${String(nearby)} more nearby` : 'Surveyed';
+          waiting.push({
+            sign: 'material',
+            over,
+            title: name,
+            page: 'Materials',
+            key: 'inventory',
+          });
+        }),
+        bus.on('save:loaded', () => {
+          waiting.length = 0;
+        }),
+      );
+    },
+    /** Nobody reads one behind a menu, so they wait until that is shut. */
+    update() {
+      if (!waiting.length || shown >= AT_ONCE || root.querySelector('dialog[open]')) return;
+      const next = waiting.shift();
+      if (next) show(next);
+    },
+    dispose() {
+      for (const stop of off.splice(0)) stop();
+      for (const timer of timers) window.clearTimeout(timer);
+      timers.clear();
+      active.clear();
+      waiting.length = 0;
+    },
+  };
+}

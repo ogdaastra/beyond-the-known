@@ -51,12 +51,12 @@ test('the wrist comes up to be read while its key is held, and by itself when ai
   await expect.poll(() => wrist(page), { timeout: 15000 }).toEqual(down);
 });
 
-test('the pack and the menu hang over the wrist while the game goes on', async ({ page }) => {
+test('the pack hangs over the wrist while the game goes on', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await enter(page);
   await outfit(page, { pack: [{ item: 'itm_air_flask', count: 3 }] });
-  await page.keyboard.press('i');
-  const kit = page.getByRole('dialog', { name: 'Field kit' });
+  await page.keyboard.press('v');
+  const kit = page.getByRole('dialog', { name: 'PDA' });
   await expect(kit).toBeVisible();
   await expect.poll(() => wrist(page)).toEqual({ up: false, flat: true, rays: true, right: false });
   const paused = () => page.evaluate(() => (window as Host).__BTK__?.clock.paused);
@@ -65,8 +65,9 @@ test('the pack and the menu hang over the wrist while the game goes on', async (
     await expect(kit.getByRole('meter', { name })).toHaveAttribute('aria-valuenow', '100');
   // All of it is in the view at once, on a sheet that leans the way the bracelet does.
   await expect(kit).toHaveAttribute('data-stood', '');
-  for (const part of ['Pause the game', 'Journal', 'Settings', 'Key bindings', 'Close'])
-    await expect(kit.getByRole('button', { name: part, exact: true })).toBeInViewport({ ratio: 1 });
+  for (const name of ['Pack', 'Materials', 'Findings'])
+    await expect(kit.getByRole('tab', { name })).toBeInViewport({ ratio: 1 });
+  await expect(kit.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
   const wide = async (part: string) => (await kit.locator(part).boundingBox())?.width ?? 0;
   expect(await wide('footer')).toBeGreaterThan(1.1 * (await wide('header')));
 
@@ -81,35 +82,78 @@ test('the pack and the menu hang over the wrist while the game goes on', async (
   expect(Math.abs((now?.y ?? 0) - (place?.y ?? 0))).toBeLessThan(1);
   await flask.click();
   await expect(kit.locator('.kit-detail')).toContainText('3 in the pack');
-  // A page of the menu takes the place of the pack, and Escape or a tab brings that back.
-  const settings = page.getByRole('dialog', { name: 'Settings' });
-  await kit.getByRole('button', { name: 'Settings', exact: true }).click();
-  await expect(settings.getByLabel('Field of view')).toBeVisible();
-  await expect(menu(page).locator('.kit-body')).toBeHidden();
-  await page.keyboard.press('Escape');
-  await expect(kit.locator('.kit-detail')).toContainText('Air flask');
-  await expect(kit.getByRole('button', { name: 'Settings', exact: true })).toBeFocused();
-  await kit.getByRole('button', { name: 'Journal', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Journal' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Field guide' }).click();
-  await expect(kit.locator('.kit-guide')).toBeVisible();
-  await expect(page.locator('.holo-page')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(menu(page)).toBeHidden();
   await expect.poll(() => wrist(page)).toEqual(down);
   expect(await paused()).toBe(false);
+});
 
-  // The journal has a key of its own, and that shuts all of it again.
+test('the slider and the arrow keys go from the pack to the materials and the findings', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await enter(page);
+  await outfit(page, {
+    pack: [{ item: 'itm_copper_wire', count: 2 }],
+    handled: ['itm_copper_wire', 'itm_grey_basalt'],
+  });
+  await page.keyboard.press('v');
+  const kit = menu(page);
+  const tab = (name: string) => kit.getByRole('tab', { name });
+  await expect(tab('Pack')).toBeFocused();
+  for (const gone of ['Make', 'Build', 'Field guide', 'Journal', 'Settings', 'Keybinds'])
+    await expect(kit.getByText(gone, { exact: true })).toHaveCount(0);
+
+  await page.keyboard.press('ArrowRight');
+  await expect(tab('Materials')).toBeFocused();
+  // What makes a thing comes up under the pointer. Nothing is said of what is only picked up.
+  const about = kit.locator('.kit-detail');
+  await kit.getByRole('button', { name: 'Copper wire' }).hover();
+  await expect(about).toContainText('Made from');
+  await kit.getByRole('button', { name: 'Grey basalt' }).hover();
+  await expect(about).toContainText('Grey basalt');
+  await expect(about).not.toContainText('Made from');
+
+  await page.keyboard.press('ArrowRight');
+  await expect(tab('Findings')).toHaveAttribute('aria-selected', 'true');
+  await expect(kit.locator('.kit-kinds')).toContainText('Everything');
+  // The last one is the end of it.
+  await page.keyboard.press('ArrowRight');
+  await expect(tab('Findings')).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(tab('Materials')).toBeFocused();
+  await tab('Pack').click();
+  await expect(kit.locator('.kit-main')).toContainText('of 16');
+  await page.keyboard.press('v');
+  await expect(kit).toBeHidden();
+});
+
+test('a find comes down as a pill of glass, and its key opens the findings on it', async ({
+  page,
+}) => {
+  await enter(page);
+  const title = await page.evaluate(() => {
+    const game = (window as Host).__BTK__;
+    const [first] = game?.content.bundle.discoveries ?? [];
+    if (!game || !first) throw new Error('Nothing to find');
+    game.discovery.record(first.id as Parameters<typeof game.discovery.record>[0]);
+    return first.title;
+  });
+  const pill = page.locator('.hud-notification[data-kind="found"]', { hasText: title });
+  await expect(pill).toBeVisible();
+  await expect(pill).toContainText('PDA · Findings');
+  // Along the top, clear of the page that may be read at the same time.
+  const { x = 0, y = 99 } = (await pill.boundingBox()) ?? {};
+  expect(y).toBeLessThan(80);
+  const card = await page.locator('.story-reader').boundingBox();
+  expect(x).toBeGreaterThan(card ? card.x + card.width : 0);
   await page.keyboard.press('j');
-  await expect(page.getByRole('dialog', { name: 'Journal' })).toBeVisible();
-  expect(await paused()).toBe(false);
+  await expect(menu(page).locator('.kit-detail h3')).toHaveText(title);
   await page.keyboard.press('j');
   await expect(menu(page)).toBeHidden();
 });
 
-test('walking goes on under the hologram, until somebody pauses the game from it', async ({
-  page,
-}) => {
+test('walking goes on under the hologram, and Escape has a menu of its own', async ({ page }) => {
   await enter(page);
   const at = () =>
     page.evaluate(() => {
@@ -121,45 +165,43 @@ test('walking goes on under the hologram, until somebody pauses the game from it
     const { x, z } = await at();
     return Math.hypot(x - from.x, z - from.z);
   };
-  await page.keyboard.press('i');
+  await page.keyboard.press('v');
   const kit = menu(page);
   await expect(kit).toBeVisible();
   const start = await at();
   await page.keyboard.down('w');
   await expect.poll(() => far(start)).toBeGreaterThan(1);
   await page.keyboard.up('w');
-  await kit.getByRole('button', { name: 'Pause the game' }).click();
-  await expect(kit).toBeVisible();
-  await expect(kit.locator('.holo-state')).toHaveText('Paused');
+  await page.keyboard.press('Escape');
+  await expect(kit).toBeHidden();
+  expect((await at()).paused).toBe(false);
+
+  await page.keyboard.press('Escape');
+  const pause = page.locator('.pause-menu');
+  await expect(pause.getByRole('button', { name: 'Resume' })).toBeFocused();
+  await expect(kit).toBeHidden();
   const stopped = await at();
   expect(stopped.paused).toBe(true);
   await page.keyboard.press('w', { delay: 200 });
   // The head still comes to rest after the last step, by far less than a millimetre.
   expect(await far(stopped)).toBeLessThan(0.001);
-  const { paused, time } = await at();
-  expect({ paused, time }).toEqual({ paused: true, time: stopped.time });
-  await kit.getByRole('button', { name: 'Resume' }).click();
+  expect((await at()).time).toBe(stopped.time);
+  await page.keyboard.press('v');
   await expect(kit).toBeHidden();
+  await pause.getByRole('button', { name: 'Resume' }).click();
+  await expect(pause).toBeHidden();
   expect((await at()).paused).toBe(false);
-  // Escape is still the way to stop it at once.
-  await page.keyboard.press('Escape');
-  await expect(kit.getByRole('button', { name: 'Resume' })).toBeFocused();
-  expect((await at()).paused).toBe(true);
 });
 
-test('in a small window the menu and the pack take turns', async ({ page }) => {
+test('in a small window the hologram lies across the view', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await enter(page);
-  await page.keyboard.press('i');
+  await page.keyboard.press('v');
   const kit = menu(page);
-  await expect(kit.locator('.kit-main')).toBeVisible();
-  const pause = kit.getByRole('button', { name: 'Pause the game' });
-  await expect(pause).toBeHidden();
-  await kit.getByRole('button', { name: 'Menu', exact: true }).click();
-  await expect(pause).toBeFocused();
-  await expect(kit.locator('.kit-main')).toBeHidden();
-  await page.getByRole('tab', { name: 'Pack' }).click();
-  await expect(kit.locator('.kit-main')).toBeVisible();
+  for (const name of ['Pack', 'Materials', 'Findings']) {
+    await kit.getByRole('tab', { name }).click();
+    await expect(kit.locator('.kit-main')).toBeInViewport({ ratio: 1 });
+  }
   await kit.getByRole('button', { name: 'Close' }).click();
   await expect(kit).toBeHidden();
 });

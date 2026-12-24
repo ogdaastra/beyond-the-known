@@ -9,11 +9,17 @@ import type { LivingSamples } from './samples';
 import { surveyPick } from './survey-pick';
 
 type Special = Exclude<ToolNeed, 'cutting'>;
-type HandTool = 'pick' | 'cutter' | Special;
+type HandTool = 'pick' | 'cutter' | 'builder' | Special;
 /** A tool of its own, where a hand has one for it. */
 const special = (need?: ToolNeed): Special | null =>
   need === undefined || need === 'cutting' ? null : need;
 
+interface HandWork {
+  readonly stroke: number | null;
+  readonly tool: Object3D | null;
+  /** It is there between jobs as well. */
+  readonly keep?: 'carried' | 'used';
+}
 interface Held {
   readonly mesh: Object3D;
   dispose(): void;
@@ -96,10 +102,50 @@ export function tongs(): Held {
   return held(f, 'long-tongs');
 }
 
+/** A stock with a reel of plate over it, and three lenses in front that lay it down. Along -Z. */
+export function habitatBuilder(): Held {
+  const f = new Forge(0);
+  const [shell, dark, orange, light] = [0xe7dec3, 0x2a353b, 0xf47736, 0x7dfbe6];
+  // The grip, bound where the glove closes on it.
+  f.panel(dark, [0.036, 0.13, 0.05], { at: [0, -0.02, 0.02], turn: [0.22, 0, 0], grain: 0 }, 0.01);
+  for (let i = 0; i < 4; i++)
+    f.box(orange, [0.039, 0.006, 0.053], {
+      at: [0, -0.06 + i * 0.022, 0.029 - i * 0.005],
+      turn: [0.22, 0, 0],
+      grain: 0,
+    });
+  f.panel(shell, [0.075, 0.07, 0.2], { at: [0, 0.075, -0.03], tip: 0xf6efe0, grain: 0.02 }, 0.014);
+  f.panel(orange, [0.078, 0.016, 0.12], { at: [0, 0.075, -0.02], grain: 0 }, 0.004);
+  // The reel, with the end of the plate drawn off it.
+  f.tube(dark, 0.05, 0.05, 0.05, 18, { at: [0, 0.128, 0.025], turn: [0, 0, 1.571], grain: 0 });
+  f.tube(0xb9c6c9, 0.042, 0.042, 0.058, 18, {
+    at: [0, 0.128, 0.025],
+    turn: [0, 0, 1.571],
+    grain: 0.03,
+  });
+  f.panel(0xb9c6c9, [0.046, 0.004, 0.12], { at: [0, 0.118, -0.075], turn: [0.12, 0, 0] }, 0.001);
+  // The head: a ring that holds three lenses round a middle one.
+  f.tube(dark, 0.036, 0.044, 0.05, 14, { at: [0, 0.075, -0.15], turn: [1.571, 0, 0], grain: 0 });
+  f.hoop(orange, 0.044, 0.006, 18, { at: [0, 0.075, -0.178], grain: 0 });
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.094 + 1.571;
+    const at = [Math.cos(a) * 0.042, 0.075 + Math.sin(a) * 0.042] as const;
+    f.tube(shell, 0.009, 0.013, 0.08, 8, {
+      at: [at[0], at[1], -0.205],
+      turn: [1.571, 0, 0],
+      grain: 0,
+    });
+    f.rock(light, 0.011, { at: [at[0], at[1], -0.247], grain: 0 }, 1);
+  }
+  f.rock(light, 0.021, { at: [0, 0.075, -0.18], grain: 0 }, 2);
+  return held(f, 'habitat-builder');
+}
+
 const makers: Record<Exclude<HandTool, 'cutter'>, () => Held> = {
   pick: surveyPick,
   sampling: sampler,
   containment: tongs,
+  builder: habitatBuilder,
 };
 
 /** Whatever the right hand is working with now. Each tool is modelled the first time it is used. */
@@ -113,6 +159,8 @@ export class HandTools {
       readonly deposits: Deposits;
       readonly salvage: Salvage;
       readonly samples: LivingSamples;
+      /** Something is being put up or taken down with the habitat builder. */
+      readonly building: () => boolean;
     },
   ) {}
 
@@ -126,7 +174,7 @@ export class HandTools {
   }
 
   /** How far through a movement the hand is, and what is in it. Null when it is at rest. */
-  view(now: number): { readonly stroke: number | null; readonly tool: Object3D | null } {
+  view(now: number): HandWork {
     const { deposits, salvage, samples } = this.at;
     this.cutter?.run(now, salvage.pose.stroke !== null && salvage.pose.cutting);
     if (salvage.pose.stroke !== null) {
@@ -139,6 +187,8 @@ export class HandTools {
     const needs = special(deposits.pose.needs);
     const tier = this.kit.loadout.toolTier;
     if (needs) return { stroke, tool: this.mesh(needs) };
+    if (stroke === null && this.kit.buildReach)
+      return { stroke, tool: this.mesh('builder'), keep: this.at.building() ? 'used' : 'carried' };
     if (material === 'plant' || method === 'harvest') return { stroke, tool: null };
     return { stroke, tool: tier > 1 ? this.mesh('cutter') : tier === 1 ? this.mesh('pick') : null };
   }
