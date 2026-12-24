@@ -66,8 +66,10 @@ const parts = {
     [-0.15, 0, 0.3],
   ],
 } as const satisfies Record<string, readonly Part[]>;
-/** The sea under the island, and a height that is above its floor and below its roof. */
+/** Where the sea under the island stands. It is above the floor of the lowest halls too, and below their roofs. */
 const UNDERSEA = -236;
+/** Metres over the middle of its home that a school keeps to, where there is rock above it. */
+const ROOM = 14;
 /** Seconds between two things that come down by themselves, where there is somebody to eat them. */
 const RAINS = 38;
 
@@ -135,7 +137,10 @@ export class OpenLife implements GameSystem {
       if (habit === 'drives_shoals') this.packs.push(new Pack(ground, seed));
       if (habit === 'stops_dead') this.folding.push(new Folding(ground, seed));
       if (habit === 'rises_at_dusk') this.rising.push(new Rising(ground, seed));
-      if (habit === 'hears_all') this.hearing.push(new Hearing(ground, seed, UNDERSEA));
+      if (habit === 'hears_all') {
+        const [, y] = ground.at;
+        this.hearing.push(new Hearing(ground, seed, y < UNDERSEA ? UNDERSEA : y + ROOM));
+      }
       for (let i = 0; i < ground.count; i++, total++) {
         if (habit === 'clears_falls') this.pickers.push(new Picker(ground, total));
         if (habit === 'keeps_step') this.tagalongs.push(new Tagalong(ground, total));

@@ -50,6 +50,11 @@
       "at": [-180, -4.5, 551],
       "radius": 9,
       "count": 2
+    },
+    {
+      "at": [-560, -23, 410],
+      "radius": 9,
+      "count": 2
     }
   ],
   "spoilerTier": 0

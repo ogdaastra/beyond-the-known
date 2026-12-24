@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "fracture_foldfin",
   "name": "Foldfin",
-  "regions": ["the_fracture", "arrival_basin"],
+  "regions": ["the_fracture", "arrival_basin", "submerged_ruins", "drowned_expanse"],
   "scanDiscovery": "fracture_foldfins",
   "habit": "stops_dead",
   "grounds": [
@@ -40,6 +40,31 @@
       "at": [-585, -5, 475],
       "radius": 6,
       "count": 54
+    },
+    {
+      "at": [-340, -39.2, -236],
+      "radius": 4,
+      "count": 30
+    },
+    {
+      "at": [-603, -68.9, 619],
+      "radius": 4,
+      "count": 34
+    },
+    {
+      "at": [-664, -193.3, 150],
+      "radius": 6,
+      "count": 44
+    },
+    {
+      "at": [350, -27.9, -345],
+      "radius": 7,
+      "count": 50
+    },
+    {
+      "at": [-600, -28.2, 410],
+      "radius": 7,
+      "count": 50
     }
   ],
   "spoilerTier": 1
