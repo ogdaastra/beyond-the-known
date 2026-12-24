@@ -20,52 +20,30 @@ concurrency:
 permissions:
   contents: read
 
+# Three jobs side by side, because one after the other they take longer than two minutes.
 jobs:
-  check:
-    # Branch protection requires this job by this exact name. Renaming it blocks every merge.
-    name: Reference instructions, build and browser smoke test (1/12)
+  style:
+    name: Types, lint and formatting
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the next step compares with the base branch
-
-      - name: Decide whether code changed
-        id: scope
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+      - uses: ./.github/actions/setup
+        id: setup
+      # All at once, on the four cores of the runner. Lint is the longest and takes two of them.
+      - name: Types, lint and formatting
+        if: steps.setup.outputs.code == 'true'
         run: |
-          if [ -z "$BASE" ] || ! git rev-parse -q --verify "$BASE^{commit}" >/dev/null; then
-            echo "code=true" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          if git diff --name-only "$BASE"...HEAD | grep -qvE '^docs/|\.md$'; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "code=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Only documentation changed; skipping build and tests."
-          fi
-
-      - uses: actions/setup-node@v7
-        if: steps.scope.outputs.code == 'true'
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - run: npm ci
-        if: steps.scope.outputs.code == 'true'
-
-      # All at once, since each mostly uses one core. The build goes first: the last step needs it.
-      - name: Build, types, lint, formatting, unit tests and content
-        if: steps.scope.outputs.code == 'true'
-        run: |
-          npm run build
           failed=0
-          names=(typecheck lint format:check test validate)
+          names=(typecheck lint format:check)
           pids=()
           for name in "${names[@]}"; do
-            npm run "$name" > "$RUNNER_TEMP/${name/:/-}.log" 2>&1 &
+            args=()
+            if [ "$name" = lint ]; then args=(-- --concurrency 2); fi
+            npm run "$name" "${args[@]}" > "$RUNNER_TEMP/${name/:/-}.log" 2>&1 &
             pids+=($!)
           done
           for i in "${!names[@]}"; do
@@ -78,17 +56,62 @@ jobs:
           done
           exit $failed
 
+  units:
+    name: Unit tests and content
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        id: setup
+      - run: npm run validate
+        if: steps.setup.outputs.code == 'true'
+      - run: npm run test
+        if: steps.setup.outputs.code == 'true' && !cancelled()
+
+  game:
+    name: Build, and the game starts and draws
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        id: setup
+      - run: npm run build
+        if: steps.setup.outputs.code == 'true'
       - name: The game starts and draws
-        if: steps.scope.outputs.code == 'true'
+        if: steps.setup.outputs.code == 'true'
         # The runner's own Chrome, so nothing has to be downloaded first.
         run: |
           export PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)"
           test -x "$PLAYWRIGHT_CHROMIUM_PATH"
-          npm run test:e2e -- --workers=1 tests/e2e/smoke.spec.ts
+          npm run test:e2e -- --workers=2 tests/e2e/smoke.spec.ts
       - name: Upload Playwright report
-        if: steps.scope.outputs.code == 'true' && (failure())
+        if: steps.setup.outputs.code == 'true' && failure()
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  check:
+    # Branch protection requires this job by this exact name. Renaming it blocks every merge.
+    name: Reference instructions, build and browser smoke test (1/12)
+    # Runs even when a job above failed, because a skipped check counts as passed.
+    if: always() && (github.event_name == 'push' || github.event.pull_request.draft == false)
+    needs: [style, units, game]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: All of the jobs above passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          test "$RESULTS" = 'success success success'

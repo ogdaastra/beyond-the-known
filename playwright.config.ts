@@ -15,7 +15,7 @@ export default defineConfig({
   retries: process.env['CI'] ? 1 : 0,
   // The longest test takes under a minute. Nothing may raise this: a test that needs longer is
   // drawing a picture that it does not read (tests/e2e/play.ts), or is more than one test.
-  timeout: 120_000,
+  timeout: 90_000,
   expect: { timeout: process.env['CI'] ? 30_000 : 5_000 },
   reporter: process.env['CI'] ? [['github'], ['list']] : 'list',
   use: {
@@ -30,7 +30,12 @@ export default defineConfig({
         launchOptions: {
           ...(executablePath ? { executablePath } : {}),
           // Software WebGL so the smoke test runs on machines without a GPU.
-          args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+          args: [
+            '--enable-unsafe-swiftshader',
+            '--use-angle=swiftshader',
+            // No test runs for long enough to win back the time it takes to compile this twice.
+            '--js-flags=--no-wasm-tier-up',
+          ],
         },
       },
     },

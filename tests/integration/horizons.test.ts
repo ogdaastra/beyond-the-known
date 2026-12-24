@@ -1,6 +1,3 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { gunzipSync } from 'node:zlib';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import {
@@ -20,10 +17,8 @@ import type { Vessel } from '../../src/expedition/fleet';
 import { DECK, GANGWAY, LADDER_FOOT, POOLSIDE } from '../../src/expedition/horizon-plan';
 import { Horizons } from '../../src/expedition/horizons';
 import { Vehicles } from '../../src/expedition/vehicles';
-import { createRapierPhysics } from '../../src/physics';
-import { CHUNK_SIZE } from '../../src/world/chunk-grid';
-import { readTile } from '../../src/world/terrain/decode';
-import { Ground } from '../../src/world/terrain/ground';
+import type { Ground } from '../../src/world/terrain/ground';
+import { layLand, type StandingLand } from './standing-land';
 
 const load = (files: Record<string, unknown[]>) => Object.values(files).flat();
 const bundle: Pick<ContentBundle, 'items' | 'recipes' | 'vehicles'> = {
@@ -63,36 +58,16 @@ const page: unknown = new Proxy(() => undefined, {
   construct: () => page as object,
 });
 
-const ground = new Ground();
-const tiles: { at: Vec3; vertices: Float32Array; indices: Uint32Array }[] = [];
+let land: StandingLand;
+let ground: Ground;
 let physics: PhysicsService;
 beforeAll(async () => {
-  const from = join(import.meta.dirname, '../../public/streamed');
-  for (const file of readdirSync(from)) {
-    const name = /^land_([ew])(\d+)_([ns])(\d+)\.bin$/.exec(file);
-    if (!name) continue;
-    const x = Number(name[2]) * (name[1] === 'w' ? -1 : 1);
-    const z = Number(name[4]) * (name[3] === 'n' ? -1 : 1);
-    if (Math.abs(x) > 3 || Math.abs(z) > 3) continue;
-    const tile = await readTile(gunzipSync(readFileSync(join(from, file))), false);
-    ground.add(x, z, tile);
-    if (tile.solid)
-      tiles.push({
-        at: [x * CHUNK_SIZE, 0, z * CHUNK_SIZE],
-        vertices: tile.positions,
-        indices: tile.solid,
-      });
-  }
+  land = await layLand((x, z) => Math.abs(x) <= 3 && Math.abs(z) <= 3);
+  ground = land.ground;
 }, 60_000);
-beforeEach(async () => {
+beforeEach(() => {
   vi.stubGlobal('document', page);
-  physics = await createRapierPhysics();
-  for (const { at, vertices, indices } of tiles)
-    physics.addCollider({
-      group: 'terrain',
-      position: at,
-      shape: { kind: 'trimesh', vertices, indices },
-    });
+  physics = land.fresh();
 });
 
 /** As much of the game as she has to do with, and a Manta, with somebody who holds keys down. */

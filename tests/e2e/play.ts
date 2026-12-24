@@ -6,7 +6,7 @@ export type { Page } from '@playwright/test';
 type Blind = Window & { __BLIND__?: boolean };
 
 /** How much faster than the real one the clock of the game runs in a test. */
-const HURRY = 3;
+const HURRY = 5;
 
 /**
  * Without a graphics card the game draws two or three frames a second, and most tests never look

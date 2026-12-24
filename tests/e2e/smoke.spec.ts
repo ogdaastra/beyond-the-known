@@ -37,10 +37,20 @@ test('the production build boots, renders frames and logs no errors', async ({ p
   expect(errors).toEqual([]);
 });
 
-test('debug readout appears with ?debug', async ({ page }) => {
-  await page.setViewportSize({ width: 480, height: 270 });
-  await page.goto('/?debug');
-  await expect(page.locator('.hud-debug')).toContainText('fps', { timeout: 90000 });
+test.describe('with the real pointer', () => {
+  // The other tests only pretend to hold it (tests/e2e/play.ts).
+  test.use({ realPointer: true });
+  test('a click on the game holds the pointer, and pausing lets go of it', async ({ page }) => {
+    await page.setViewportSize({ width: 480, height: 270 });
+    await page.goto('/?debug');
+    await expect(page.locator('.hud-debug')).toContainText('fps', { timeout: 60000 });
+    await page.locator('#game-canvas').click();
+    await page.waitForFunction(() => document.pointerLockElement?.id === 'game-canvas');
+    await page.evaluate(() => {
+      document.exitPointerLock();
+    });
+    await expect(page.locator('.pause-menu')).toBeVisible();
+  });
 });
 
 test('loading is visible before the bundle and clears after the first draw', async ({ page }) => {
