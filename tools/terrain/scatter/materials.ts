@@ -1,3 +1,4 @@
+import { soundingMaterials } from './sounding';
 import type { Spot } from './survey';
 
 /** Look for `n` places within `r` metres of a point. `below` is under the roof of a cave. */
@@ -15,6 +16,8 @@ export interface Rule {
   readonly zones: readonly Zone[];
   /** The same in the last three regions. A kind that the city has sites of cannot have any. */
   readonly beyond?: readonly Zone[];
+  /** The same in the rooms under the trench. */
+  readonly sounding?: readonly Zone[];
   /** Sites from this number on belong to the city, and stay where they are. */
   readonly city?: number;
 }
@@ -35,6 +38,7 @@ const earthy = ({ kind }: Spot) => +(kind === 'soil' || kind === 'moss' || kind 
  * give each part of the land something that is worth the walk.
  */
 export const materials: Readonly<Record<string, Rule>> = {
+  ...soundingMaterials,
   // ---- The shore. The first things anybody needs are all within a minute of the landing.
   dep_glass_sand: {
     suits: (s) => level(s) * over(s.open, 0.7, 0.9) * +(s.kind === 'sand') * over(s.y, 1.2, 3),

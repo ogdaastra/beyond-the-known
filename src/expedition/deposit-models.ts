@@ -5,6 +5,7 @@ import { Forge } from './forge';
 import { greatSeams } from './great-seams';
 import { farMaterials } from './far-materials';
 import { materialModels } from './material-models';
+import { soundingMaterials } from './sounding-materials';
 
 export interface DepositModel {
   readonly geometry: () => BufferGeometry;
@@ -25,6 +26,8 @@ export interface DepositModel {
   readonly pulse?: boolean;
   /** Metres that the top moves in wind or current. */
   readonly sway?: number;
+  /** Every one of them is turned so that its +Z points at this place. */
+  readonly faces?: readonly [x: number, z: number];
   readonly material: 'stone' | 'plant' | 'crystal' | 'grain';
   /** Colour of the fragments that come loose. */
   readonly chips: number;
@@ -385,6 +388,7 @@ const models: Readonly<Record<string, DepositModel>> = {
   },
   ...materialModels,
   ...farMaterials,
+  ...soundingMaterials,
   ...greatSeams,
   ...cityModels,
 };

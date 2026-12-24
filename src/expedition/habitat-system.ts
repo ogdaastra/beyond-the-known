@@ -590,7 +590,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const { home } = entry;
     const module = this.kit.habitats.module(piece.module);
     const { shape, name, grows } = module;
-    if (shape === 'pod' && piece.depth > 0) return this.doorLabel(entry, piece);
+    if (this.floods(piece)) return this.doorLabel(entry, piece);
     if (grows) {
       const grown = this.growth(home, piece);
       if (grown >= 1) return { text: `Pick from the ${name.toLowerCase()}` };
@@ -614,12 +614,18 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return { text: name };
   }
 
+  /** The whole of it is one airlock, and it stands in the sea. */
+  private floods(piece: Piece): boolean {
+    return piece.depth > 0 && !!this.kit.habitats.shape(piece).door?.single;
+  }
+
   private doorLabel(entry: Standing, piece: Piece): Label {
     const lock = entry.locks.get(piece.id);
     if (!lock) return { text: 'Airlock' };
     if (lock.moving) return { text: 'Airlock working', blocked: true };
     const cranked = this.lit(entry.home) ? '' : ' by hand';
-    const chamber = this.kit.habitats.shape(piece).door?.single ? 'pod' : 'airlock';
+    const { shape } = this.kit.habitats.module(piece.module);
+    const chamber = this.floods(piece) ? shape : 'airlock';
     return { text: `${lock.water ? 'Drain' : 'Flood'} the ${chamber}${cranked}` };
   }
 
@@ -641,7 +647,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const module = kit.habitats.module(piece.module);
     const pose = kit.habitats.pose(home, piece);
     const at = home.toWorld(pose.x, pose.y + 1.1, pose.z);
-    if (side || (module.shape === 'pod' && piece.depth > 0)) {
+    if (side || this.floods(piece)) {
       if (!entry.locks.get(piece.id)?.cycle()) {
         this.cue('denied');
         return;
@@ -654,7 +660,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       return;
     }
     if (piece.host !== null && entry.locks.get(piece.host)?.water) {
-      this.notify('Drain the pod first.');
+      this.notify('Pump the water out first.');
       this.cue('denied');
       return;
     }

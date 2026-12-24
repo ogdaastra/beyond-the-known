@@ -89,7 +89,9 @@ function choose(
 const land = await readLand();
 const taken = reserved();
 const look = process.argv.includes('--look');
-const files = list('deposits').map((file) => ({
+// A kind draws its luck from its place in this list, so what was added last stays last.
+const last = 'sounding.json';
+const files = [...list('deposits').filter((file) => file !== last), last].map((file) => ({
   file,
   deposits: read(`deposits/${file}`) as Deposit[],
 }));
@@ -98,7 +100,7 @@ const wanted = new Map(
   everything.map(({ id, sites }) => [id, materials[id]?.city ?? sites.length]),
 );
 /** One round over every kind. What is further out comes last, so that it moves nothing nearer. */
-function settle(which: 'zones' | 'beyond'): void {
+function settle(which: 'zones' | 'beyond' | 'sounding'): void {
   for (const [i, deposit] of everything.entries()) {
     const rule = materials[deposit.id];
     if (!rule) continue;
@@ -114,12 +116,13 @@ function settle(which: 'zones' | 'beyond'): void {
       }
     }
     if (short.length) console.log(`${deposit.id}: ${short.join(', ')}`);
-    if (which === 'beyond') deposit.sites = [...deposit.sites, ...sites];
+    if (which !== 'zones') deposit.sites = [...deposit.sites, ...sites];
     else deposit.sites = [...sites, ...(city === undefined ? [] : deposit.sites.slice(city))];
   }
 }
 settle('zones');
 settle('beyond');
+settle('sounding');
 for (const { id, sites } of everything) {
   const less = (wanted.get(id) ?? 0) - sites.length;
   if (materials[id] && less > 0) console.log(`  ${id} IS ${less} SHORT`);

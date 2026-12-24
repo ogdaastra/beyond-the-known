@@ -44,12 +44,60 @@ function join(
   return joined;
 }
 
-/** One chamber that is airlock, shelter and store. The far end is a wall with a window in it. */
-export function pod(): Parts {
+/** One chamber that is airlock, shelter and store, and all that is fixed to its inside. */
+function chamber(): { hull: Forge; cabin: Forge; glow: Forge } {
   const tube = passage((POD.x1 - POD.x0) / 2, 0);
   const hull = new Forge().graft(tube.hull, shift);
   const cabin = new Forge().graft(tube.cabin, shift);
   const glow = new Forge(0);
+  for (const side of [-1, 1]) {
+    glow.box(0xffe2b4, [2.9, 0.03, 0.05], { at: [-0.7, 1.36, side * 0.985], grain: 0 });
+    cabin.tube(0x7a868c, 0.05, 0.05, 3.5, 8, {
+      at: [-0.6, 2.16, side * 0.8],
+      turn: [0, 0, Math.PI / 2],
+      grain: 0,
+    });
+  }
+  // The panel that works the pump, a net of rope and tools, and a drain under the door.
+  cabin.panel(0x52646e, [0.5, 0.62, 0.08], { at: [0.75, 1.32, 0.95], grain: 0 });
+  cabin.panel(orange, [0.09, 0.3, 0.09], { at: [0.62, 1.28, 0.89], turn: [0.5, 0, 0], grain: 0 });
+  glow.box(0x8df1ff, [0.2, 0.12, 0.02], { at: [0.84, 1.45, 0.9], grain: 0 });
+  for (const [i, tint] of [0x86f3c8, 0xffdc97, 0xff8a5a].entries())
+    glow.box(tint, [0.04, 0.04, 0.02], { at: [0.78 + i * 0.07, 1.22, 0.9], grain: 0 });
+  for (let i = 0; i < 4; i++)
+    cabin.hoop([orange, 0x3f6076, 0xb98a3e, orange][i] ?? orange, 0.15 - i * 0.012, 0.022, 14, {
+      at: [-0.5 + i * 0.03, 1.5 - i * 0.02, -0.93 + i * 0.02],
+      grain: 0,
+    });
+  cabin.panel(0x3f6076, [0.46, 0.3, 0.16], { at: [-1.1, 1.52, -0.9], tip: 0x5a8098 });
+  cabin.box(dark, [0.9, 0.01, 0.9], { at: [0.7, 0.006, 0], grain: 0 });
+  for (let i = 0; i < 6; i++)
+    cabin.box(steel, [0.05, 0.02, 0.86], { at: [0.34 + i * 0.145, 0.014, 0], grain: 0 });
+  glow.box(0xffe2b4, [2.4, 0.03, 0.3], { at: [-0.7, 2.36, 0], grain: 0 });
+  return { hull, cabin, glow };
+}
+
+/** The same, finished. The far end is a wall with a window in it. */
+function closed({ hull, cabin, glow }: ReturnType<typeof chamber>): Parts {
+  const end = cover();
+  const back = new Matrix4().makeRotationY(Math.PI).setPosition(POD.x0, 0, 0);
+  const baked = cabin.bakeRoom(
+    passageLamps(1.9).map((lamp) => ({ ...lamp, at: shift(lamp.at) })),
+    fill,
+    { min: [-9, 0, -1], max: [9, 2.38, 1] },
+  );
+  return {
+    hull: join(hull.buildSmooth(0), end.hull, back),
+    cabin: join(baked, end.cabin, back),
+    glow: join(glow.build(0.001), end.glow, back),
+    ...(end.glass && { glass: join(undefined, end.glass, back, 4) }),
+  };
+}
+
+/** Light enough to be dropped anywhere that a pod can stand. */
+export function pod(): Parts {
+  const room = chamber();
+  const { hull, glow } = room;
   for (const x of [-2.2, -1.1, 0, 1])
     hull.loft(
       [
@@ -74,12 +122,6 @@ export function pod(): Parts {
     strut(hull, steel, [-2.6, -0.3, side * 0.95], [1.5, -0.3, side * 0.95], 0.12);
     hull.box(orange, [0.1, 2.7, 0.1], { at: [1.46, 1.1, side * 1.08], grain: 0 });
     glow.box(0xffdca8, [0.03, 1.5, 0.05], { at: [1.515, 1.2, side * 1.08], grain: 0 });
-    glow.box(0xffe2b4, [2.9, 0.03, 0.05], { at: [-0.7, 1.36, side * 0.985], grain: 0 });
-    cabin.tube(0x7a868c, 0.05, 0.05, 3.5, 8, {
-      at: [-0.6, 2.16, side * 0.8],
-      turn: [0, 0, Math.PI / 2],
-      grain: 0,
-    });
   }
   hull.box(orange, [0.1, 0.1, 2.26], { at: [1.46, 2.48, 0], grain: 0 });
   // A lifting eye, a hatch for the assembler and a stub of an aerial on the roof.
@@ -87,37 +129,108 @@ export function pod(): Parts {
   hull.panel(dark, [0.9, 0.08, 0.7], { at: [0.4, 2.64, 0] });
   hull.tube(steel, 0.02, 0.03, 0.9, 6, { at: [-1.9, 3.05, 0.4] });
   glow.rock(0xff9a4a, 0.045, { at: [-1.9, 3.52, 0.4] }, 1);
+  return closed(room);
+}
 
-  // The panel that works the pump, a net of rope and tools, and a drain under the door.
-  cabin.panel(0x52646e, [0.5, 0.62, 0.08], { at: [0.75, 1.32, 0.95], grain: 0 });
-  cabin.panel(orange, [0.09, 0.3, 0.09], { at: [0.62, 1.28, 0.89], turn: [0.5, 0, 0], grain: 0 });
-  glow.box(0x8df1ff, [0.2, 0.12, 0.02], { at: [0.84, 1.45, 0.9], grain: 0 });
-  for (const [i, tint] of [0x86f3c8, 0xffdc97, 0xff8a5a].entries())
-    glow.box(tint, [0.04, 0.04, 0.02], { at: [0.78 + i * 0.07, 1.22, 0.9], grain: 0 });
-  for (let i = 0; i < 4; i++)
-    cabin.hoop([orange, 0x3f6076, 0xb98a3e, orange][i] ?? orange, 0.15 - i * 0.012, 0.022, 14, {
-      at: [-0.5 + i * 0.03, 1.5 - i * 0.02, -0.93 + i * 0.02],
-      grain: 0,
-    });
-  cabin.panel(0x3f6076, [0.46, 0.3, 0.16], { at: [-1.1, 1.52, -0.9], tip: 0x5a8098 });
-  cabin.box(dark, [0.9, 0.01, 0.9], { at: [0.7, 0.006, 0], grain: 0 });
-  for (let i = 0; i < 6; i++)
-    cabin.box(steel, [0.05, 0.02, 0.86], { at: [0.34 + i * 0.145, 0.014, 0], grain: 0 });
-  glow.box(0xffe2b4, [2.4, 0.03, 0.3], { at: [-0.7, 2.36, 0], grain: 0 });
+const garnet = 0x7a2036;
+const spar = 0x9fc4d4;
+/** The outside of a bell from its lip to its crown: height, and half its length and width there. */
+const bellCurve = [
+  [-0.24, 2.2, 1.78],
+  [0.02, 2.14, 1.7],
+  [0.32, 2.02, 1.53],
+  [0.9, 1.98, 1.46],
+  [1.6, 1.96, 1.42],
+  [2.2, 1.9, 1.34],
+  [2.62, 1.68, 1.14],
+  [2.9, 1.22, 0.82],
+  [3.02, 0.5, 0.4],
+] as const;
+/** Where its wheel turns, and always round a line that stands upright. */
+export const bellHub = [middle, 3.36, 0] as const;
 
-  const end = cover();
-  const back = new Matrix4().makeRotationY(Math.PI).setPosition(POD.x0, 0, 0);
-  const baked = cabin.bakeRoom(
-    passageLamps(1.9).map((lamp) => ({ ...lamp, at: shift(lamp.at) })),
-    fill,
-    { min: [-9, 0, -1], max: [9, 2.38, 1] },
-  );
-  return {
-    hull: join(hull.buildSmooth(0), end.hull, back),
-    cabin: join(baked, end.cabin, back),
-    glow: join(glow.build(0.001), end.glow, back),
-    ...(end.glass && { glass: join(undefined, end.glass, back, 4) }),
+/** Cast in one piece round the same chamber, thick enough to be left at the bottom of everything. */
+export function bell(): Parts {
+  const room = chamber();
+  const { hull, glow } = room;
+  const sides = 40;
+  const point = (row: number, turn: number, grow = 0): Triple => {
+    const [y, long, wide] = bellCurve[row] ?? bellCurve[0];
+    const [c, s] = [Math.cos(turn), Math.sin(turn)];
+    const bend = (v: number) => Math.sign(v) * Math.abs(v) ** 0.62;
+    return [middle + bend(c) * (long + grow), y, bend(s) * (wide + grow)];
   };
+  const shades = [0x3a1420, 0x55182a, garnet, garnet, 0x86253c, garnet, 0x963049, 0xa84058, spar];
+  for (let row = 0; row + 1 < bellCurve.length; row++)
+    for (let i = 0; i < sides; i++) {
+      const [p, q] = [(i / sides) * Math.PI * 2, ((i + 1) / sides) * Math.PI * 2];
+      // The door goes straight through the side, and so does the window at the other end.
+      const end = Math.max(Math.abs(Math.sin(p)), Math.abs(Math.sin(q))) < 0.42;
+      if (end && row < 6) continue;
+      const [low = garnet, high = garnet] = [shades[row], shades[row + 1]];
+      hull.quad(point(row, p), point(row + 1, p), point(row + 1, q), point(row, q), [
+        low,
+        high,
+        high,
+        low,
+      ]);
+    }
+  // Ribs of spar up the outside, from the lip to the crown, and two bands that hold them in.
+  for (const turn of [0.55, 1.05, Math.PI / 2, 2.09, 2.59])
+    for (const side of [-1, 1])
+      for (let row = 0; row + 2 < bellCurve.length; row++)
+        strut(
+          hull,
+          row < 2 ? steel : spar,
+          point(row, turn * side, 0.03),
+          point(row + 1, turn * side, 0.03),
+          0.11,
+        );
+  for (const [row, tint] of [
+    [1, dark],
+    [5, 0xc8a24c],
+  ] as const)
+    for (let i = 0; i < sides; i++) {
+      const [p, q] = [(i / sides) * Math.PI * 2, ((i + 1) / sides) * Math.PI * 2];
+      if (row < 5 && Math.max(Math.abs(Math.sin(p)), Math.abs(Math.sin(q))) < 0.42) continue;
+      strut(hull, tint, point(row, p, 0.05), point(row, q, 0.05), 0.13);
+    }
+  for (const side of [-1, 1]) {
+    // Two lamps on each side, behind glass as thick as a hand.
+    for (const x of [-1.35, 0.15]) {
+      const at = [x, 1.5, side * 1.47] as const;
+      hull.tube(0xc8a24c, 0.25, 0.3, 0.16, 18, { at, turn: [side * (Math.PI / 2), 0, 0] });
+      glow.tube(0xffe0ac, 0.19, 0.19, 0.02, 18, {
+        at: [x, 1.5, side * 1.555],
+        turn: [side * (Math.PI / 2), 0, 0],
+        grain: 0,
+      });
+    }
+    // The frame of the door, and a strip of light down it to come home to.
+    hull.box(0xc8a24c, [0.16, 2.74, 0.16], { at: [1.45, 1.12, side * 1.12], grain: 0 });
+    glow.box(0xffdca8, [0.03, 1.7, 0.06], { at: [1.54, 1.2, side * 1.12], grain: 0 });
+    // Four feet as wide as it is, because it weighs what a house does.
+    for (const x of [-2.1, 0.9]) {
+      strut(hull, dark, [x, 0.2, side * 1.45], [x, -0.42, side * 1.62], 0.22);
+      hull.tube(steel, 0.2, 0.32, 0.12, 10, { at: [x, -0.42, side * 1.62] });
+    }
+  }
+  hull.box(0xc8a24c, [0.16, 0.16, 2.4], { at: [1.45, 2.5, 0], grain: 0 });
+  hull.tube(spar, 0.36, 0.56, 0.16, 18, { at: [middle, 3.02, 0], grain: 0 });
+  // The spindle of the wheel, in a cage that keeps whatever drifts past out of it.
+  hull.tube(steel, 0.07, 0.16, 0.5, 10, { at: [middle, 3.16, 0], grain: 0 });
+  hull.hoop(steel, 1.02, 0.035, 28, { at: [middle, 3.36, 0], turn: [Math.PI / 2, 0, 0] });
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    strut(
+      hull,
+      steel,
+      [middle + Math.cos(a) * 1.02, 3.36, Math.sin(a) * 1.02],
+      [middle + Math.cos(a) * 0.98, 2.76, Math.sin(a) * 0.78],
+      0.05,
+    );
+  }
+  return closed(room);
 }
 
 /** Tall enough to be heard from the far side of the map, and guyed against the weather. */

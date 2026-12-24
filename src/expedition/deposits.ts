@@ -293,7 +293,9 @@ export class Deposits implements GameSystem {
         z,
         below,
         size,
-        yaw: (index * 2.39996 + x) % (Math.PI * 2),
+        yaw: model.faces
+          ? Math.atan2(model.faces[0] - x, model.faces[1] - z)
+          : (index * 2.39996 + x) % (Math.PI * 2),
         offset: (index * 0.618) % 1,
         y: 0,
         spent: false,
