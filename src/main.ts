@@ -419,6 +419,7 @@ async function boot(): Promise<void> {
   let builder: Builder | undefined;
   let vehicles: Vehicles | undefined;
   let cabs: Cabs | undefined;
+  let vessels: Horizons | undefined;
   let chase: ChaseView | undefined;
   const keptOpen = streamed
     ? keepOpen(content.bundle, [
@@ -926,6 +927,7 @@ async function boot(): Promise<void> {
       },
     };
     const horizons = new Horizons(uiRoot, interaction, kit, yard);
+    vessels = horizons;
     // Every kind of vehicle that somebody climbs into. All the rest is asked of the one they are in.
     const kinds = [
       new Striders(uiRoot, interaction, kit, yard),
@@ -1141,6 +1143,7 @@ async function boot(): Promise<void> {
     const pod = drifters(content);
     const senses: Omit<LandSenses, 'indoors'> = {
       craft: () => vehicles?.hullAt ?? cabs?.hullAt ?? null,
+      bow: () => cabs?.bow ?? null,
       lamps: () => {
         shining.length = 0;
         const beam = gear.shining;
@@ -1178,7 +1181,11 @@ async function boot(): Promise<void> {
     const sea = new LivingSea(
       {
         ...senses,
-        solids: () => habitats?.windows ?? [],
+        solids: () => {
+          const hulls = vessels?.shunned() ?? [];
+          const windows = habitats?.windows ?? [];
+          return hulls.length ? [...windows, ...hulls] : windows;
+        },
         gnawed: (id, share) => vehicles?.gnawed(id, share),
       },
       pod && {
@@ -1243,14 +1250,13 @@ async function boot(): Promise<void> {
   }
   if (streamed) {
     const still = () => settings.values.reducedMotion;
-    const afloat = systems.find((system) => system instanceof Horizons);
     const scenery = new Scenery({
       open: [...keptOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
       built: () => [
         ...(habitats?.windows ?? []),
         // A hull has to be able to reach its clamps.
         ...(kit?.habitats.berths() ?? []).map(({ at }) => ({ position: at, size: HULL.wide })),
-        ...(afloat?.lying() ?? []),
+        ...(vessels?.lying() ?? []),
       ],
       still,
       under: () => {

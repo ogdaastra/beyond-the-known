@@ -7,6 +7,7 @@ import {
   depositDefinitionSchema,
   itemDefinitionSchema,
   recipeDefinitionSchema,
+  salvageDefinitionSchema,
   vehicleDefinitionSchema,
   type ContentBundle,
   type EntityId,
@@ -26,7 +27,7 @@ import { readTile } from '../../src/world/terrain/decode';
 import { Ground } from '../../src/world/terrain/ground';
 
 const load = (files: Record<string, unknown[]>) => Object.values(files).flat();
-const bundle: Pick<ContentBundle, 'items' | 'recipes' | 'vehicles' | 'deposits'> = {
+const bundle: Pick<ContentBundle, 'items' | 'recipes' | 'vehicles' | 'deposits' | 'salvage'> = {
   items: load(
     import.meta.glob<unknown[]>('../../content/items/*.json', { eager: true, import: 'default' }),
   ).map((entry) => itemDefinitionSchema.parse(entry)),
@@ -45,6 +46,9 @@ const bundle: Pick<ContentBundle, 'items' | 'recipes' | 'vehicles' | 'deposits'>
       import: 'default',
     }),
   ).map((entry) => depositDefinitionSchema.parse(entry)),
+  salvage: load(
+    import.meta.glob<unknown[]>('../../content/salvage/*.json', { eager: true, import: 'default' }),
+  ).map((entry) => salvageDefinitionSchema.parse(entry)),
 };
 
 /** Keel iron on the first terrace, and the seat of a suit that stands in front of it. */
@@ -286,3 +290,39 @@ it('drops its ballast to come up from the deep, floats, and is found there again
   again.run(4);
   expect(again.vessel().position[1]).toBeCloseTo(high, 0);
 }, 60_000);
+
+it('takes water in again under a roof of rock, and stands on the bed once more', () => {
+  const [x, , z] = SEAM;
+  const bed = ground.heightAt(x, z + 6) ?? 0;
+  physics.addCollider({
+    group: 'static',
+    position: [x, bed + 10, z + 6],
+    shape: { kind: 'box', halfExtents: [9, 0.5, 9] },
+  });
+  const game = play(parked({ position: [x, bed + 0.1, z + 6], piloted: true, charge: 0 }));
+  game.run(1);
+  game.run(1.5, ['jump', 'swim_down']);
+  // Whichever key comes up last, it has gone up by then.
+  game.run(0.1, ['swim_down']);
+  game.run(8);
+  const [, high] = game.vessel().position;
+  expect(high).toBeGreaterThan(bed + 2);
+  expect(high).toBeLessThan(bed + 6);
+  game.run(8, ['swim_down']);
+  game.run(3);
+  expect(game.vessel().position[1]).toBeLessThan(bed + 1);
+}, 60_000);
+
+it('is known to somebody who had emptied its wrecks before anything was drawn in them', () => {
+  const plan = (bundle.vehicles ?? []).find(({ craft }) => craft === 'atlas');
+  const opened = (bundle.salvage ?? []).flatMap(({ id, parts }) =>
+    parts.filter(({ blueprint }) => blueprint === plan?.id).map(({ part }) => `${id}:${part}`),
+  );
+  const old = play().save();
+  const knows = (keys: string[]) =>
+    play({ ...old, opened: keys })
+      .expedition.knownVehicles()
+      .some(({ craft }) => craft === 'atlas');
+  expect(knows(opened.slice(1))).toBe(false);
+  expect(knows(opened)).toBe(true);
+});

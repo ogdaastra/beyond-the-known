@@ -121,6 +121,8 @@ const PUSH = 5.4;
 const BRAKE = 6.4;
 /** Radians per second that the whole body follows the pilot's look. */
 const TURN = 2;
+/** Metres that the pilot's head may stay behind the seat, whatever that does. */
+const NECK = 0.09;
 /** Hip height on one knee, radians that the heel behind it stands up, and seconds down and up. */
 export const KNEELING = 1.36;
 const HEEL_UP = 1.12;
@@ -135,6 +137,10 @@ const SINK = 3;
 const PLUNGE = 7;
 const LIFT = 3.6;
 const SWIM = 2.3;
+/** And down with its tanks open, once the ballast is gone. */
+const VENT = 1.5;
+/** Metres from the edge of the chart at which one that has stopped there goes on again. */
+const WARY = 7;
 /** Metres per second off the ground with both legs behind it. */
 const LEAP = 5;
 /** Metres that its hips go down to reach the ground, and radians that a shoulder comes forward. */
@@ -281,6 +287,8 @@ export class Atlas {
   jets = 0;
   /** What is left of the jump, from 0 to 1. */
   reserve = 1;
+  /** How much of its sway and its tread it keeps from whoever sits in it: 0 is none, 1 is all. */
+  calm = 0;
   readonly legs: readonly [Limb, Limb];
   readonly arms: readonly [Limb, Limb];
   footfalls: Footfall[] = [];
@@ -317,7 +325,7 @@ export class Atlas {
   private readonly drop = new Spring(9, 0.7);
   private readonly twist = new Spring(9, 0.75);
   private readonly look = new Spring(5, 0.9);
-  private readonly head = [new Spring(7, 0.45), new Spring(9, 0.4), new Spring(7, 0.45)] as const;
+  private readonly head = [new Spring(7, 0.9), new Spring(9, 1), new Spring(7, 0.9)] as const;
   /** Seconds left on one knee after a hard landing, and before it takes hold of a wall again. */
   private stunned = 0;
   private shy = 0;
@@ -366,9 +374,9 @@ export class Atlas {
   eye(into: Vector3): Vector3 {
     const [x, y, z] = this.head;
     into.copy(EYE).applyQuaternion(this.turn).add(this.position);
-    into.x -= x.value;
-    into.y -= y.value;
-    into.z -= z.value;
+    into.x -= clamp(x.value, -NECK, NECK);
+    into.y -= NECK * Math.tanh(y.value / NECK);
+    into.z -= clamp(z.value, -NECK, NECK);
     return into;
   }
   /** Where a thigh hangs from the hips. */
@@ -565,14 +573,15 @@ export class Atlas {
   ): void {
     const { want } = this;
     want.setScalar(0);
+    const stopped = this.halt !== null;
     this.halt = null;
     if (!pilot || (!pilot.forward && !pilot.right)) return;
     const [sin, cos] = [Math.sin(pilot.yaw), Math.cos(pilot.yaw)];
     want.set(-sin * pilot.forward + cos * pilot.right, 0, -cos * pilot.forward - sin * pilot.right);
     const asked = Math.min(1, want.length());
     want.normalize();
-    // It never walks off the chart.
-    for (const metres of [1.4, 3 + this.speed * 0.4])
+    // It never walks off the chart. Once it has stopped short of the edge it does not edge closer.
+    for (const metres of [1.4, stopped ? WARY : 3 + this.speed * 0.4])
       if (
         !this.land.charted(this.path.x + want.x * metres, this.path.z + want.z * metres) &&
         this.land.charted(this.path.x, this.path.z)
@@ -924,8 +933,9 @@ export class Atlas {
           this.raise(foot, 0.2);
           foot.time = swings ? turn / (1 - stands) : 0;
           // Both feet are off the ground for a moment: the last one pushes it up.
-          if (run && !other.down) velocity.y = Math.max(velocity.y, 0.85);
-          if (run) velocity.y += 0.35;
+          const spring = 1 - 0.6 * this.calm;
+          if (run && !other.down) velocity.y = Math.max(velocity.y, 0.85 * spring);
+          if (run) velocity.y += 0.35 * spring;
         }
       }
       if (foot.down) continue;
@@ -941,11 +951,12 @@ export class Atlas {
       this.plant(foot, weight);
       foot.pitch = moving ? -0.2 * smooth(pace, 0.4, 3) * (this.pace < 0 ? 0 : 1) : 0;
       // Each step takes a little of its way, and drives it down into its own legs.
-      velocity.y -= 0.45 + 0.24 * pace;
-      velocity.x *= 0.94;
-      velocity.z *= 0.94;
-      this.drop.speed -= foot.side * 0.35 * weight;
-      this.lean.speed += 0.16 * weight;
+      const lively = 1 - this.calm;
+      velocity.y -= (0.45 + 0.24 * pace) * lively;
+      velocity.x *= 1 - 0.06 * lively;
+      velocity.z *= 1 - 0.06 * lively;
+      this.drop.speed -= foot.side * 0.35 * weight * lively;
+      this.lean.speed += 0.16 * weight * lively;
     }
     // Everything is where it belongs, so it stands.
     if (!moving && twisted < 0.08 && feet.every((foot) => foot.down && off(foot) < 0.2)) {
@@ -1030,7 +1041,7 @@ export class Atlas {
     const goal = Math.min(this.floor + tall, limit);
     let lift = -GRAVITY;
     if (down) {
-      const stiff = 7.6;
+      const stiff = mix(7.6, 5.6, this.calm);
       const damping = 2 * (0.44 + 0.4 * bow) * stiff;
       lift = clamp((goal - path.y) * stiff ** 2 - damping * velocity.y, -GRAVITY, 34);
     }
@@ -1460,7 +1471,7 @@ export class Atlas {
     dt: number,
     pilot: Pilot | null,
     traits: WalkerTraits,
-    { powered }: { readonly powered: boolean },
+    { powered, sound }: { readonly powered: boolean; readonly sound: boolean },
   ): void {
     const { path, velocity, want, land } = this;
     const thrust = traits.thrust ?? 1;
@@ -1475,7 +1486,7 @@ export class Atlas {
     if (wet > 0) {
       const thrown = Math.max(0, -velocity.y - PLUNGE) + Math.max(0, velocity.y - LIFT * thrust);
       let goal = pilot?.drop ? -PLUNGE : -SINK * (powered ? 1 : 1.15);
-      if (this.buoyed) goal = clamp((wet - DRAUGHT) * 1.6, -1.2, 2.9);
+      if (this.buoyed) goal = pilot?.drop ? -VENT : clamp((wet - DRAUGHT) * 1.6, -1.2, 2.9);
       if (pilot?.rise && powered) {
         goal = LIFT * thrust * smooth(wet, 0.1, 0.9);
         this.jets = 1;
@@ -1549,11 +1560,14 @@ export class Atlas {
     if (ground && velocity.y <= 0.4) {
       if (ground.normal[1] >= STEEP) {
         const shallow = wet <= 0 || land.water(path.x, ground.point[1], path.z) < 3.3;
-        if (!this.buoyed || shallow) {
+        // Its tanks are full again by the time that it stands, unless they no longer hold.
+        if (!this.buoyed || shallow || (pilot?.drop && sound)) {
           this.buoyed = false;
           this.comeDown(ground, traits);
           return;
         }
+        path.y = Math.max(path.y, ground.point[1] + FRAME.hip);
+        velocity.y = Math.max(0, velocity.y);
       } else this.slide(ground, pilot);
     }
     this.trail(dt, ground, traits);
@@ -1726,7 +1740,8 @@ export class Atlas {
       0.028 * Math.max(0, this.pace) +
       0.1 * smooth(this.pace, 3.7, 5.2);
     let tilt =
-      clamp(across * 0.045, -0.13, 0.13) - 0.05 * this.turning * Math.min(1, this.pace / 3);
+      (clamp(across * 0.045, -0.13, 0.13) - 0.05 * this.turning * Math.min(1, this.pace / 3)) *
+      (1 - 0.7 * this.calm);
     if (grounded) {
       lean += clamp(this.grade(), -0.6, 1) * 0.46 * (1 - bow) + 0.18 * bow;
       lean += 0.18 * smooth(this.crouch, 0, 0.12);
@@ -1747,8 +1762,12 @@ export class Atlas {
     const swings = grounded ? right.lift - left.lift : 0;
     const moving = Math.min(1, Math.hypot(velocity.x, velocity.z) / 3);
     const loose = this.climbing ? 0.09 * Math.sin(this.beat * Math.PI * 2) : 0;
-    this.drop.step(-swings * (0.055 + 0.04 * moving) + loose, dt);
-    this.sway.step(-swings * (0.13 - 0.05 * smooth(this.speed, 3.6, 5.2)) - loose * 1.2, dt);
+    const lively = 1 - this.calm;
+    this.drop.step((-swings * (0.055 + 0.04 * moving) + loose) * lively, dt);
+    this.sway.step(
+      (-swings * (0.13 - 0.05 * smooth(this.speed, 3.6, 5.2)) - loose * 1.2) * lively,
+      dt,
+    );
     const [wx, wz] = [-Math.sin(this.waist), -Math.cos(this.waist)];
     const stride = grounded ? (right.at.x - left.at.x) * wx + (right.at.z - left.at.z) * wz : 0;
     this.twist.step(clamp(stride * (bow ? 0.03 : 0.125), -0.24, 0.24), dt);
@@ -1768,9 +1787,10 @@ export class Atlas {
     this.hip.z -= Math.sin(this.waist) * this.sway.value;
     this.position.set(0, -FRAME.hip, 0).applyQuaternion(this.turn).add(this.hip);
 
+    // Whatever jolts the seat only reaches their eyes over the next moment.
     for (const [i, spring] of this.head.entries()) {
       const jolt = (velocity.getComponent(i) - this.before.getComponent(i)) / dt;
-      spring.step(clamp(jolt * (i === 1 ? 0.0016 : 0.004), -0.05, 0.05), dt);
+      spring.step(clamp(jolt / (i === 1 ? 81 : 49), -2, 2), dt);
     }
   }
   /** Down on its hams for what lies low, with the shoulder that does the work in front. */

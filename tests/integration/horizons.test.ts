@@ -1,0 +1,433 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import {
+  itemDefinitionSchema,
+  recipeDefinitionSchema,
+  vehicleDefinitionSchema,
+  type ContentBundle,
+  type EntityId,
+  type GameServices,
+  type InputAction,
+  type PhysicsService,
+  type Vec3,
+} from '../../src/contracts';
+import { TypedEventBus } from '../../src/core';
+import { Expedition } from '../../src/expedition/expedition';
+import type { Vessel } from '../../src/expedition/fleet';
+import { DECK, GANGWAY, LADDER_FOOT, POOLSIDE } from '../../src/expedition/horizon-plan';
+import { Horizons } from '../../src/expedition/horizons';
+import { Vehicles } from '../../src/expedition/vehicles';
+import { createRapierPhysics } from '../../src/physics';
+import { CHUNK_SIZE } from '../../src/world/chunk-grid';
+import { readTile } from '../../src/world/terrain/decode';
+import { Ground } from '../../src/world/terrain/ground';
+
+const load = (files: Record<string, unknown[]>) => Object.values(files).flat();
+const bundle: Pick<ContentBundle, 'items' | 'recipes' | 'vehicles'> = {
+  items: load(
+    import.meta.glob<unknown[]>('../../content/items/*.json', { eager: true, import: 'default' }),
+  ).map((entry) => itemDefinitionSchema.parse(entry)),
+  recipes: load(
+    import.meta.glob<unknown[]>('../../content/recipes/*.json', { eager: true, import: 'default' }),
+  ).map((entry) => recipeDefinitionSchema.parse(entry)),
+  vehicles: load(
+    import.meta.glob<unknown[]>('../../content/vehicles/*.json', {
+      eager: true,
+      import: 'default',
+    }),
+  ).map((entry) => vehicleDefinitionSchema.parse(entry)),
+};
+
+const DT = 1 / 60;
+/** Where she lies after she was launched, in the bay below the landing, with her bow to the gate. */
+const BAY: Vec3 = [-30, 0, -60];
+/** Open water outside the gate, with some twenty metres under her keel. */
+const OUTSIDE: Vec3 = [-50, 0, -300];
+/** Over the terrace beyond it, with room to go forty metres down. */
+const DEEP: Vec3 = [60, -40, -300];
+/** From there she has room to run for a long while. */
+const WEST = Math.PI / 2;
+/** The whole way round, for whoever faces her bow. */
+const AFT = Math.PI;
+/** How far aft of her middle whoever is on their feet aboard stands. */
+const along = ({ aboard }: Vessel) => aboard?.feet[2] ?? NaN;
+
+/** Stands in for the page. Nothing here is looked at, so everything is allowed and does nothing. */
+const page: unknown = new Proxy(() => undefined, {
+  get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : page),
+  set: () => true,
+  apply: () => page,
+  construct: () => page as object,
+});
+
+const ground = new Ground();
+const tiles: { at: Vec3; vertices: Float32Array; indices: Uint32Array }[] = [];
+let physics: PhysicsService;
+beforeAll(async () => {
+  const from = join(import.meta.dirname, '../../public/streamed');
+  for (const file of readdirSync(from)) {
+    const name = /^land_([ew])(\d+)_([ns])(\d+)\.bin$/.exec(file);
+    if (!name) continue;
+    const x = Number(name[2]) * (name[1] === 'w' ? -1 : 1);
+    const z = Number(name[4]) * (name[3] === 'n' ? -1 : 1);
+    if (Math.abs(x) > 3 || Math.abs(z) > 3) continue;
+    const tile = await readTile(gunzipSync(readFileSync(join(from, file))), false);
+    ground.add(x, z, tile);
+    if (tile.solid)
+      tiles.push({
+        at: [x * CHUNK_SIZE, 0, z * CHUNK_SIZE],
+        vertices: tile.positions,
+        indices: tile.solid,
+      });
+  }
+}, 60_000);
+beforeEach(async () => {
+  vi.stubGlobal('document', page);
+  physics = await createRapierPhysics();
+  for (const { at, vertices, indices } of tiles)
+    physics.addCollider({
+      group: 'terrain',
+      position: at,
+      shape: { kind: 'trimesh', vertices, indices },
+    });
+});
+
+/** As much of the game as she has to do with, and a Manta, with somebody who holds keys down. */
+function play(kit?: unknown) {
+  const bus = new TypedEventBus();
+  const notes: string[] = [];
+  bus.on('ui:notification', ({ text }) => notes.push(text));
+  const clock = { elapsed: 0, frame: 0, paused: false, setPaused: () => undefined };
+  const camera = new PerspectiveCamera();
+  camera.rotation.order = 'YXZ';
+  const held = new Set<InputAction>();
+  const pressed = new Set<InputAction>();
+  const services = {
+    ...{ bus, clock, physics, survival: { rated: 28 } },
+    content: { bundle },
+    input: {
+      isDown: (action: InputAction) => held.has(action),
+      wasPressed: (action: InputAction) => pressed.has(action),
+      bindings: () => page,
+    },
+    render: {
+      ...{ camera, quality: { preset: 'low' } },
+      ...{ add: () => undefined, remove: () => undefined },
+    },
+    world: {
+      heightAt: (x: number, z: number, below?: number) => ground.heightAt(x, z, below),
+      groundAt: (x: number, z: number, below?: number) => ground.groundAt(x, z, below),
+      sampleWater: ([, y]: Vec3) => ({ submerged: y < 0, depth: Math.max(0, -y), surfaceY: 0 }),
+    },
+  } as unknown as GameServices;
+  const expedition = new Expedition(bundle, bus, () => clock.elapsed);
+  const section = expedition.saveProvider();
+  if (kit) section.restore(section.parse(kit));
+  /** What can be used, aboard and from outside, by the words that offer it. */
+  const offers = new Map<EntityId, () => { readonly text: string }>();
+  const targets: ConstructorParameters<typeof Horizons>[1] = {
+    register: (id, _verb, _site, label) => {
+      if (label) offers.set(id, label);
+      return () => offers.delete(id);
+    },
+    relabel: () => undefined,
+  };
+  const feet = new Vector3();
+  const player = { setDown: (at: Vec3) => void feet.set(...at) };
+  const mantas = new Vehicles(page as HTMLElement, targets, expedition, player);
+  /** Which pages she has asked for. */
+  const opened: string[] = [];
+  const ships = new Horizons(page as HTMLElement, targets, expedition, {
+    ...player,
+    open: ({ name }) => void opened.push(name),
+    grid: () => null,
+    sleep: () => undefined,
+    still: () => false,
+    refit: () => void opened.push('plans'),
+    furnish: () => void opened.push('furnish'),
+    work: (_vessel, at) => void opened.push(at),
+    journal: () => undefined,
+    fly: (vessel) => {
+      mantas.board(vessel);
+    },
+    taken: () => {
+      mantas.changed();
+    },
+  });
+  expedition.fleet.berths = () => [...ships.berths()];
+  mantas.init(services);
+  ships.init(services);
+  bus.emit('save:loaded', { slot: 'main_slot_1' } as never);
+  let [yaw, pitch] = [0, 0];
+  const at = new Vector3();
+  /** Holds some keys down for so many seconds, or until something has come true. */
+  const run = (seconds: number, keys: InputAction[] = [], until = () => false) => {
+    for (const key of keys) held.add(key);
+    const forward = Number(held.has('move_forward')) - Number(held.has('move_back'));
+    const stride = { forward, right: 0, jump: false, crouch: false };
+    let left = seconds;
+    for (; left > 0 && !until(); left -= DT) {
+      clock.elapsed += DT;
+      const seat = (ships.ride() ?? mantas.ride())?.step(DT, yaw, pitch, stride);
+      if (seat) {
+        camera.position.set(...seat.eye);
+        [yaw, pitch] = [seat.yaw, seat.pitch];
+      }
+      camera.rotation.set(pitch, yaw, 0);
+      camera.updateMatrixWorld();
+      mantas.fixedUpdate();
+      ships.fixedUpdate(DT);
+      mantas.update(DT, 1);
+      ships.update(DT, 1);
+      pressed.clear();
+    }
+    held.clear();
+    return seconds - left;
+  };
+  const press = (action: InputAction) => {
+    pressed.add(action);
+    run(DT);
+  };
+  const offered = (words: string) =>
+    [...offers].find(([, label]) => label().text.startsWith(words))?.[0];
+  const use = (words: string) => {
+    const target = offered(words);
+    if (!target) throw new Error(`Nothing offers: ${words}`);
+    bus.emit('interaction:performed', { target, verb: 'use' });
+  };
+  const vessel = (id = 1): Vessel => {
+    const found = expedition.fleet.vessels.find((other) => other.id === id);
+    if (!found) throw new Error(`No vessel ${String(id)}`);
+    return found;
+  };
+  /** Metres that she makes over the ground in one second. */
+  const pace = () => {
+    at.set(...vessel().position);
+    run(1);
+    return at.distanceTo(new Vector3(...vessel().position));
+  };
+  /** Steers by hand for a point, with nothing but the two keys for it. */
+  const steerFor = (x: number, z: number, near: number, seconds: number) => {
+    for (let left = seconds; left > 0; left -= 0.25) {
+      const { position, heading } = vessel();
+      if (Math.hypot(x - position[0], z - position[2]) < near) return true;
+      const to = Math.atan2(position[0] - x, position[2] - z);
+      const off = Math.atan2(Math.sin(to - heading), Math.cos(to - heading));
+      run(0.25, off > 0.04 ? ['move_left'] : off < -0.04 ? ['move_right'] : []);
+    }
+    return false;
+  };
+  return {
+    ...{ camera, expedition, feet, mantas, notes, offered, opened, pace, press, run, ships },
+    ...{ steerFor, use, vessel },
+    /** As the mouse does it: so far round from where they looked. */
+    turn: (by: number) => {
+      run(0.1);
+      yaw += by;
+    },
+    save: () => JSON.parse(JSON.stringify(section.capture())) as Record<string, unknown>,
+  };
+}
+
+/** A game with her in it as she was left, and whatever else lies about. */
+function lying(extra: object, ...others: object[]) {
+  const all = { heading: 0, hull: 1, piloted: false, cargo: [], bays: [] };
+  const ship = { ...all, id: 1, vehicle: 'veh_horizon', position: BAY, charge: 1500, stage: 4 };
+  const { fleet, ...rest } = play().save();
+  expect(fleet).toEqual([]);
+  return { ...rest, fleet: [{ ...ship, ...extra }, ...others.map((it) => ({ ...all, ...it }))] };
+}
+
+it('is boarded from the water, taken out of the bay, and sails on while somebody walks aft', () => {
+  const game = play(lying({}));
+  game.camera.position.set(BAY[0] + 6, -0.2, BAY[2] + 14);
+  game.run(1);
+  expect(game.ships.ride()).toBeNull();
+  game.use('Climb aboard the Horizon');
+  game.run(3);
+  expect(game.ships.ride()).not.toBeNull();
+  // On her deck, with the way below in the tower.
+  expect(game.camera.position.y).toBeGreaterThan(DECK + 1);
+  game.use('Go below');
+  game.run(3);
+  expect(game.camera.position.y).toBeLessThan(DECK);
+  game.use('Take the wheel');
+  game.run(1);
+  expect(game.vessel().piloted).toBe(true);
+
+  // Held down, the lever runs on from notch to notch.
+  game.run(3, ['move_forward']);
+  expect(game.vessel().lever).toBe(1);
+  expect(game.steerFor(-32, -200, 12, 60)).toBe(true);
+  expect(game.steerFor(-40, -270, 12, 40)).toBe(true);
+  expect(game.steerFor(-120, -300, 30, 40)).toBe(true);
+  expect(game.vessel().hull).toBe(1);
+
+  // Whoever leaves the wheel leaves her on her course.
+  game.press('interact');
+  expect(game.vessel().course).not.toBeNull();
+  game.turn(AFT);
+  const [from, ship] = [along(game.vessel()), game.vessel().position[0]];
+  game.run(3, ['move_forward']);
+  const aboard = along(game.vessel());
+  expect(aboard - from).toBeGreaterThan(3);
+  expect(ship - game.vessel().position[0]).toBeGreaterThan(12);
+
+  // The save is read again in the middle of all this.
+  const again = play(game.save());
+  again.run(0.2);
+  expect(again.ships.ride()).not.toBeNull();
+  expect(along(again.vessel())).toBeCloseTo(aboard, 0);
+  again.run(12);
+  expect(again.vessel().course).not.toBeNull();
+  expect(again.pace()).toBeGreaterThan(4);
+}, 120_000);
+
+it('goes dark when the stop is pulled, and is brought back', () => {
+  const game = play(lying({ position: OUTSIDE, heading: WEST, piloted: true }));
+  game.run(1);
+  game.run(3, ['move_forward']);
+  game.run(8);
+  expect(game.pace()).toBeGreaterThan(5);
+  game.press('interact');
+  game.run(0.5);
+  game.use('Emergency stop');
+  expect(game.vessel().stopped).toBe(true);
+  expect(game.vessel().course).toBeNull();
+  game.run(50);
+  expect(game.pace()).toBeLessThan(1);
+  // Nothing aboard has any power, and what needs it says so.
+  expect(game.offered('No power for this')).toBeDefined();
+  expect(game.offered('Cook something')).toBeUndefined();
+
+  // The stop is remembered too.
+  const again = play(game.save());
+  again.run(1);
+  expect(again.vessel().stopped).toBe(true);
+  again.use('Bring everything back');
+  again.run(6);
+  expect(again.offered('Cook something')).toBeDefined();
+  again.use('Take the wheel');
+  again.run(1);
+  again.run(3, ['move_forward']);
+  again.run(16);
+  expect(again.pace()).toBeGreaterThan(5);
+}, 60_000);
+
+it('takes water in through an open seam, and is sealed, pumped dry and mended', () => {
+  const at: Vec3 = [OUTSIDE[0], -20, OUTSIDE[2]];
+  const leaks = [0, 0.8, 0, 0, 0, 0];
+  const aboard = { feet: LADDER_FOOT, yaw: 0 };
+  const circuits = { drive: true, pumps: false, house: true, bay: true };
+  const game = play(lying({ position: at, hull: 0.5, leaks, aboard, circuits }));
+  game.run(20);
+  const { bilge } = game.vessel();
+  expect(bilge).toBeGreaterThan(0.02);
+  expect(game.offered('An open seam')).toBeDefined();
+  game.expedition.pack.add([{ item: 'itm_seal_paste', count: 3 }]);
+  game.use('Seal the seam');
+  expect(game.vessel().leaks.every((leak) => leak === 0)).toBe(true);
+  expect(game.offered('Seal the seam')).toBeUndefined();
+  game.use('Pumps');
+  game.run(60, [], () => game.vessel().bilge === 0);
+  expect(game.vessel().bilge).toBe(0);
+  // The board takes what is left over, and holds her together again.
+  game.use('Hull 50% · mend her with 1 Seal paste');
+  expect(game.vessel().hull).toBeGreaterThan(0.5);
+  expect(game.expedition.pack.count('itm_seal_paste')).toBe(1);
+}, 60_000);
+
+it('keeps a Manta in where the sea would crush it, and takes one in that is broken', () => {
+  const [x, y, z] = DEEP;
+  const manta = { id: 2, vehicle: 'veh_manta', charge: 60, position: [x, y - 2, z + 8.1] };
+  const aboard = { feet: POOLSIDE, yaw: Math.PI };
+  const game = play(lying({ position: DEEP, held: 2, aboard }, manta));
+  game.run(1);
+  expect(game.offered('Too deep for the Manta')).toBeDefined();
+  game.use('Too deep for the Manta');
+  game.run(1);
+  expect(game.ships.ride()).not.toBeNull();
+  expect(game.vessel().held).toBe(2);
+
+  const lost = { ...manta, hull: 0, piloted: true, position: [x, y - 9, z + 8.1] };
+  const other = play(lying({ position: DEEP }, lost));
+  other.run(0.5);
+  other.press('interact');
+  other.run(12, [], () => other.ships.ride() !== null);
+  expect(other.vessel().held).toBe(2);
+  other.run(60);
+  expect(other.vessel(2).hull).toBeGreaterThan(0.05);
+}, 60_000);
+
+it('goes on rising from where a save left her, round whoever is aboard', () => {
+  const aboard = { feet: GANGWAY, yaw: 0 };
+  const game = play(lying({ stage: 2, rising: 0.9, aboard }));
+  game.run(1);
+  expect(game.offered('Take the wheel')).toBeDefined();
+  // There are rooms by now, but nobody has built the bay under them.
+  expect(game.offered('Launch the Manta')).toBeUndefined();
+  game.run(240, [], () => game.vessel().stage === 3);
+  expect(game.vessel()).toMatchObject({ stage: 3, rising: 0 });
+  expect(game.ships.ride()).not.toBeNull();
+  expect(game.camera.position.y).toBeGreaterThan(DECK);
+  game.run(1);
+  expect(game.offered('Clamps')).toBeDefined();
+}, 60_000);
+
+it('can be sailed as a bare shell, from the wheel on her deck', () => {
+  const game = play(lying({ stage: 1, piloted: true }));
+  game.run(1);
+  // Her floors are under water still, so that is where a save sits its pilot down as well.
+  expect(game.camera.position.y).toBeGreaterThan(DECK + 1);
+  game.run(3, ['move_forward']);
+  game.run(12, ['swim_down']);
+  expect(game.pace()).toBeGreaterThan(1);
+  expect(game.vessel().position[1]).toBeGreaterThan(-1);
+  // The lever catches at stop on its way back.
+  game.run(6, ['move_back']);
+  expect(game.vessel().lever).toBe(0);
+  game.press('interact');
+  game.run(1);
+
+  // Whoever is on the way over her side takes hold of nothing any more.
+  game.use('Climb over the side');
+  game.use('Take the wheel out here');
+  game.run(5);
+  expect(game.ships.ride()).toBeNull();
+  const [x, , z] = game.vessel().position;
+  expect(Math.hypot(game.feet.x - x, game.feet.z - z)).toBeLessThan(24);
+}, 60_000);
+
+it('takes a Manta in from below, stays beside its pilot in a save, and lets it go again', () => {
+  const [x, , z] = OUTSIDE;
+  const manta = {
+    id: 2,
+    vehicle: 'veh_manta',
+    charge: 60,
+    piloted: true,
+    position: [x, -9, z + 8.1],
+  };
+  const game = play(lying({ position: OUTSIDE }, manta));
+  game.run(1);
+  expect(game.mantas.ride()).not.toBeNull();
+  game.press('interact');
+  game.run(12, [], () => game.ships.ride() !== null);
+  expect(game.vessel().held).toBe(2);
+  expect(game.mantas.ride()).toBeNull();
+  game.run(3);
+
+  const again = play(game.save());
+  again.run(1);
+  expect(again.ships.ride()).not.toBeNull();
+  expect(again.vessel(2).position[1]).toBeCloseTo(again.vessel(1).position[1] - 2, -1);
+  again.use('Launch the Manta');
+  expect(again.ships.ride()).toBeNull();
+  again.run(3);
+  again.run(5, ['swim_down']);
+  expect(again.mantas.ride()).not.toBeNull();
+  expect(again.vessel().held).toBeNull();
+  expect(again.vessel(2).position[1]).toBeLessThan(-10);
+}, 60_000);

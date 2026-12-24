@@ -64,6 +64,8 @@ const LAMPS = 0.045;
 const MARGIN = 8;
 /** Seconds for which both keys are held before the ballast goes. */
 const BALLAST = 1.4;
+/** Seconds after which one that floats begins to take water in. */
+const VENTS = 0.45;
 /** Metres per second at which a landing is heard as one. */
 const LANDED = 5.4;
 const VIEW = 420;
@@ -132,6 +134,8 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
   private alarm = 0;
   /** Seconds that both keys for the ballast have been held. */
   private letting = 0;
+  /** And that the one that lets it down has been held alone, once the ballast is gone. */
+  private venting = 0;
   private jolted = 0;
   private servo = 0;
   private welcomed = false;
@@ -222,6 +226,7 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
     if (!vessel || !this.inside || vessel.broken) return;
     vessel.hull = Math.max(Math.min(vessel.hull, 0.12), vessel.hull - SHOVE * vessel.traits.wear);
     this.cue('hull_bump');
+    this.notify('Something shoved the frame. Leave it some room.');
   }
 
   // -------------------------------------------------------------------------------- Scene
@@ -273,6 +278,7 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
   /** Everything follows the save that was just read, with the player where they were in it. */
   private resume(): void {
     this.arms?.release(null);
+    this.recall();
     const vessel = this.restore();
     const { held } = this;
     if (!vessel || !held) return;
@@ -282,6 +288,14 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
     this.gaze[0] = vessel.heading;
     this.helpFor = HELP;
   }
+  /** Whoever had emptied all of those wrecks before anybody drew a suit in them has its plans too. */
+  private recall(): void {
+    for (const plan of this.kit.vehicles.values()) {
+      if (plan.craft !== this.craft || plan.unlock !== 'blueprint') continue;
+      const { found, needed } = this.kit.fragments(plan);
+      if (found >= needed) this.kit.learn(plan.id);
+    }
+  }
   /** Nobody is in it any more, or somebody else is about to be. */
   private take(): void {
     const { services, vessel } = this;
@@ -289,7 +303,7 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
     this.spent = vessel.charge < 0.005;
     this.warned.clear();
     this.down = -1;
-    this.letting = 0;
+    this.letting = this.venting = 0;
     const spread = Math.abs(atlasPlaces.lamp[0]);
     this.lamps ??= new Headlights(services.render, [
       [-spread, 0, 0],
@@ -310,8 +324,10 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
   private stow(vessel: Vessel): void {
     if (!vessel.claw.length) return;
     const { claw } = vessel;
+    // Somebody may have filled the hold while it was on its way there.
+    if (!this.kit.gather(claw, vessel.cargo) && !this.kit.gather(claw)) return;
     vessel.claw = [];
-    if (this.kit.gather(claw, vessel.cargo)) this.cue('item_gained');
+    this.cue('item_gained');
   }
 
   protected used(): void {
@@ -425,14 +441,13 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
       return this.approach(door, SEATED, yaw, pitch);
     }
     const still = this.yard.still();
-    if (still) this.eye.copy(EYE).applyQuaternion(motion.turn).add(motion.position);
-    else motion.eye(this.eye);
+    motion.eye(this.eye);
     this.euler.setFromQuaternion(motion.turn, 'YXZ');
     return {
       eye: [this.eye.x, this.eye.y, this.eye.z],
       yaw,
       pitch,
-      roll: still ? 0 : this.euler.z * 0.4,
+      roll: still ? 0 : this.euler.z * 0.3,
       stale: !this.live(vessel),
     };
   }
@@ -488,6 +503,9 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
   /** Up and down at once: that is no way to go, so it is how the ballast is let go. */
   private ballast(vessel: Vessel, motion: Atlas, dt: number): void {
     const { rise, drop } = this.pilot;
+    // Without it the way down is slow. Under a roof of rock there may be no other way out.
+    this.venting = motion.light && drop && !rise ? this.venting + dt : 0;
+    if (motion.light && this.venting < VENTS) this.pilot.drop = false;
     this.letting = rise && drop && motion.depth > 1.2 && !motion.light ? this.letting + dt : 0;
     if (this.letting < BALLAST) return;
     this.pilot.rise = this.pilot.drop = false;
@@ -498,6 +516,12 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
     this.arms?.release(vessel);
     motion.surface();
     this.call('atlas_ballast');
+    this.warn(
+      'ballast',
+      !vessel.broken,
+      false,
+      `It floats up from here. Hold ${this.key('crouch')} to take water in and go down again.`,
+    );
   }
 
   /**
@@ -538,6 +562,8 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
       if (vessel.power.charge <= 0) this.spent = true;
       else if (vessel.charge > RESTART) this.spent = false;
     }
+    // From the seat its stride is felt less than it is seen from outside.
+    motion.calm = !manned || this.yard.away?.() ? 0 : this.yard.still() ? 0.95 : 0.5;
     const powered = this.live(vessel);
     const thrift = powered && vessel.charge < RESERVE;
     const { traits } = vessel;
@@ -878,7 +904,7 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
       'Climb out',
       [
         ['jump', 'jets'],
-        ['crouch', motion.climbing ? 'let go' : 'drop'],
+        ['crouch', motion.climbing ? 'let go' : motion.light ? 'sink' : 'drop'],
         ['sprint', 'run'],
         ['quiet', 'quieter'],
         ['lamp', 'lights'],
@@ -899,7 +925,7 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
     );
     this.warn(
       'reserve',
-      charge < RESERVE && charge > 0,
+      charge < RESERVE && charge > 0 && !this.spent,
       charge > LOW,
       'On the reserve. It walks slower now, to get you home.',
     );

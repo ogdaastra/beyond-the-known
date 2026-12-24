@@ -18,9 +18,10 @@
     display: none;
   }
 
-  /* The corners of the picture say that it is a camera. Which one can be seen. */
-  & > :is(.rest-veil, .ship-camera) {
+  /* The corners of the picture say that it is a camera, and the lever says where it stands. */
+  & > :is(.rest-veil, .ship-camera, .ship-order) {
     color: transparent;
+    text-shadow: none;
   }
 
   & > :is(.helm-prompt, .interaction-prompt) {

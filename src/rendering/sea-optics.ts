@@ -156,12 +156,30 @@ export const seaOptics = `
     }
     return light;
   }
-  // The haze that a lamp makes in front of itself, once the daylight no longer drowns it.
+  // The haze that a lamp makes in front of itself, once the daylight no longer drowns it. Seen from
+  // beside the lamp it fills the view that way. From further off it is a beam that starts there.
+  uniform float seaGlareAside;
   vec3 seaGlare(vec3 ray, float path) {
     if (seaGlarePower <= 0.0) return vec3(0.0);
-    float cone = smoothstep(seaLampAlong.w - 0.06, 1.0, dot(ray, seaLampAlong.xyz));
-    return vec3(0.13, 0.24, 0.23) * seaGlarePower * cone * cone
-      * (1.0 - exp(-0.17 * min(path, seaLampAt.w)));
+    vec3 axis = seaLampAlong.xyz;
+    float along = dot(ray, axis);
+    float light = 0.0;
+    if (seaGlareAside < 1.0) {
+      float cone = smoothstep(seaLampAlong.w - 0.06, 1.0, along);
+      light = (1.0 - seaGlareAside) * cone * cone * (1.0 - exp(-0.17 * min(path, seaLampAt.w)));
+    }
+    if (seaGlareAside > 0.0) {
+      vec3 from = cameraPosition - seaLampAt.xyz;
+      float sharp = max(0.02, 1.0 - along * along);
+      float far = max(0.0, (dot(axis, from) - along * dot(ray, from)) / sharp);
+      float reach = clamp(far * along - dot(ray, from), 0.0, path);
+      far = max(0.0, dot(axis, from) + reach * along);
+      float wide = 0.3 + 0.24 * far;
+      float off = length(from + ray * reach - axis * far) / wide;
+      light += seaGlareAside * 1.5 * exp(-1.9 * off * off) * exp(-0.055 * far)
+        * (1.0 - exp(-0.3 * wide / sqrt(sharp))) * smoothstep(0.0, 0.6, far);
+    }
+    return vec3(0.13, 0.24, 0.23) * seaGlarePower * light;
   }
   // Anything seen from under the water, through \`path\` metres of it.
   vec3 seaSee(vec3 seen, vec3 ray, float path, float depth) {

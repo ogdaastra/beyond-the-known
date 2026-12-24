@@ -2,6 +2,7 @@ import {
   Color,
   ACESFilmicToneMapping,
   MathUtils,
+  type Matrix4,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
@@ -171,6 +172,7 @@ export function createThreeRenderService(
   const place = new PlaceLight();
   let daylight: ReturnType<typeof createDaylight> | undefined;
   let rain: ReturnType<typeof createRain> | undefined;
+  let longRoom: Matrix4 | null = null;
   let visor: ReturnType<typeof createVisor> | undefined;
   let frost: ReturnType<typeof createFrost> | undefined;
   const frostLight = new Color();
@@ -342,6 +344,7 @@ export function createThreeRenderService(
         if (!rain) {
           rain = createRain(scene);
           rain.setDetail(quality.preset !== 'low');
+          rain.setRoom(longRoom);
         }
         gale[0] = sky.drift[0] * sky.wind * 6;
         gale[1] = sky.drift[1] * sky.wind * 6;
@@ -460,8 +463,11 @@ export function createThreeRenderService(
     setSeaRooms(rooms) {
       drift.setRooms(rooms, camera.position);
     },
-    setDryRoom(frame) {
+    setDryRoom(frame, roofed = null) {
       water.setDryRoom(frame);
+      longRoom = roofed;
+      rain?.setRoom(roofed);
+      drift.setCabin(roofed);
     },
     get outside() {
       return outside !== null;

@@ -32,7 +32,8 @@ import { Surroundings, type Signs } from './surroundings';
 import { Attention } from './vigil';
 
 /** What the rest of the game tells the animals of the land and the air. */
-export interface LandSenses extends Signs, Pick<SeaSenses, 'craft' | 'lamps' | 'still' | 'watch'> {
+export interface LandSenses
+  extends Signs, Pick<SeaSenses, 'craft' | 'bow' | 'lamps' | 'still' | 'watch'> {
   /** The explorer is inside a dry room, out of sight. */
   indoors(): boolean;
   /** Something struck the explorer. */

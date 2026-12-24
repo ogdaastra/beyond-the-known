@@ -210,6 +210,7 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
     if (!vessel || !this.inside || vessel.broken) return;
     vessel.hull = Math.max(Math.min(vessel.hull, 0.12), vessel.hull - SHOVE * vessel.traits.wear);
     this.cue('hull_bump');
+    this.notify('Something shoved the frame. Leave it some room.');
   }
 
   // -------------------------------------------------------------------------------- Scene

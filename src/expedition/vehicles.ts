@@ -435,7 +435,7 @@ export class Vehicles implements GameSystem, AirPocket {
       this.cue('denied');
       return;
     }
-    this.kit.consume(paste);
+    this.kit.spend([{ item: paste, count: 1 }]);
     vessel.hull = Math.min(1, vessel.hull + PATCH);
     vessel.leak = 0;
     this.cue('hull_patch', vessel.position);
@@ -453,7 +453,7 @@ export class Vehicles implements GameSystem, AirPocket {
     if (!vessel?.leak || vessel.broken || this.phase !== 'piloting') return false;
     const { kit } = this;
     // A pot in the hold is as good as one in the pack.
-    if (this.patch()) kit.consume('itm_seal_paste');
+    if (this.patch()) kit.spend([{ item: 'itm_seal_paste', count: 1 }]);
     else if (!vessel.cargo.remove([{ item: 'itm_seal_paste', count: 1 }])) {
       this.cue('denied');
       this.notify('No seal paste aboard. Go up: the leak stops at the surface, and the pumps win.');
@@ -535,6 +535,8 @@ export class Vehicles implements GameSystem, AirPocket {
     let best: Berth | null = null;
     let closest = CALL;
     for (const berth of this.kit.fleet.berths()) {
+      // A dock takes in nothing that is broken. A bay does, and mends it.
+      if (vessel.broken && !berth.afloat) continue;
       const [x, y, z] = berth.at;
       const gap = Math.hypot(x - lie[0], y - lie[1], z - lie[2]);
       if (gap >= closest || !this.kit.fleet.free(berth, vessel)) continue;
@@ -1092,6 +1094,7 @@ export class Vehicles implements GameSystem, AirPocket {
     frame.speed = flown ? craft.speed : 0;
     // From inside their helmet nobody sees it.
     frame.pilot = flown && this.away() > FACE;
+    frame.lamps = (flown ? this.berth : vessel.berth)?.afloat?.lamps ?? null;
     return frame;
   }
   private readonly frame: { -readonly [K in keyof HullFrame]: HullFrame[K] } = {
@@ -1105,6 +1108,7 @@ export class Vehicles implements GameSystem, AirPocket {
     speed: 0,
     pilot: false,
     still: false,
+    lamps: null,
   };
 
   /** Docks charge and mend whatever they hold. */
@@ -1190,7 +1194,7 @@ export class Vehicles implements GameSystem, AirPocket {
   private act(): void {
     const { vessel } = this;
     const berth = this.nearest();
-    if (berth && vessel && !vessel.broken) {
+    if (berth && vessel) {
       this.berth = berth;
       this.start = [...this.lie];
       this.start[3] = wrap(this.start[3]);
@@ -1395,7 +1399,7 @@ export class Vehicles implements GameSystem, AirPocket {
 
   private prompt(vessel: Vessel, dt: number): void {
     this.helpFor = Math.max(0, this.helpFor - (this.phase === 'piloting' ? dt : 0));
-    const berth = this.phase === 'piloting' && !vessel.broken ? this.nearest() : null;
+    const berth = this.phase === 'piloting' ? this.nearest() : null;
     const kind = berth ? 'dock' : vessel.leak && this.paste(vessel) ? 'seal' : 'leave';
     const line = berth
       ? berth.afloat

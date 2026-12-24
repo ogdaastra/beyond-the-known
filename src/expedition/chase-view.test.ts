@@ -187,6 +187,24 @@ describe('the view from outside', () => {
     expect(s.run(240).at.z).toBeGreaterThan(7.8);
   });
 
+  it('comes closer beside a wall and turns no faster than a calm head would', () => {
+    s.press();
+    s.run(60);
+    s.state.wall = 4;
+    let before = s.run(1).way.clone();
+    let fastest = 0;
+    for (let i = 0; i < 240; i++) {
+      // The craft creeps along and the wall comes and goes, as it does beside broken rock.
+      if (i % 40 === 0) s.state.wall = i % 80 === 0 ? 3 : 5;
+      const { way } = s.run(1);
+      fastest = Math.max(fastest, way.angleTo(before) / STEP);
+      before = way.clone();
+    }
+    expect(fastest).toBeLessThan(1);
+    // Not looking straight down on it either.
+    expect(before.y).toBeGreaterThan(-0.75);
+  });
+
   it('stays clear of the surface of the sea, on the side that the craft is on', () => {
     s.state.sea = 0.2;
     s.press();

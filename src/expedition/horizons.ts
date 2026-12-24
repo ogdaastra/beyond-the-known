@@ -33,7 +33,7 @@ import { HorizonBay } from './horizon-bay';
 import { Decor } from './horizon-decor';
 import { Course, type Landfall } from './horizon-course';
 import { aboardFrom, doorways, furnished, SAIL_DOOR } from './horizon-fittings';
-import { beamAt, releaseHorizon } from './horizon-model';
+import { beamAt, horizonParts, releaseHorizon } from './horizon-model';
 import {
   BESIDE,
   bodies,
@@ -96,7 +96,7 @@ interface Ship extends Machine {
   readonly bay: HorizonBay;
   /** What somebody has put up in her, made once anybody is near enough to see it. */
   decor: Decor | null;
-  readonly outside: Outside;
+  readonly outside: Loose<Outside>;
   /** What she can do just now, with all that is wrong with her. */
   readonly traits: Loose<VoyageTraits>;
   readonly doors: Record<DoorName, number>;
@@ -112,6 +112,8 @@ interface Ship extends Machine {
   readonly pushed: Vector3;
   /** Metres of water that were over her deck a step ago. */
   sunk: number;
+  /** Seconds since the last time that anything about her was drawn anew. */
+  unseen: number;
 }
 
 /** Seconds to climb aboard, half of it before they are there, and the same for getting off. */
@@ -133,8 +135,13 @@ const MARGIN = 10;
 /** Metres past which she is only a place on the chart, and past which nobody sees her. */
 const FAR = 400;
 const VIEW = 620;
+/** Radians off her stern that she is seen from while she goes straight, and at most in a turn. */
+const QUARTER = 0.34;
+const FLANK = 0.8;
 /** Metres from which nobody can make out what stands behind her windows. */
 const NEAR = 60;
+/** Metres from which it is no loss that her flag and the foam round her move by fits and starts. */
+const CLOSE = 90;
 /** Metres of water under her keel that a Manta needs to come and go. */
 const UNDER = 3.6;
 /** Metres of water under her keel past which nothing on the bottom reaches her. */
@@ -144,6 +151,8 @@ const BUNK_MINUTES = 12;
 const STAGE = 25;
 /** Seconds for which the horn is heard by whatever has ears. */
 const HORN = 2.4;
+/** Seconds for which an order to the engines is shown to somebody in the seat. */
+const SHOWN = 2.6;
 const TAPES = 3;
 const TAPE_SECONDS = 15;
 const WORDLESS = 16;
@@ -155,6 +164,8 @@ const standing: Stride = { forward: 0, right: 0, jump: false, crouch: false };
 /** The sea has no ground for a shadow to fall on. */
 const unshaded = { update: () => undefined, hide: () => undefined, dispose: () => undefined };
 const UNIT = new Vector3(1, 1, 1);
+/** Metres from her middle to her stem. */
+const PROW = -18.5;
 /** Her crown light, which is seen from far off. */
 const CROWN: Vec3 = [0, TOP - 0.5, 3.4];
 /** Over the rail beside the gangway, and other places along her where there may be room. */
@@ -178,7 +189,7 @@ const cameras: readonly Lookout[] = [
   { name: 'Mast', at: [0, 6.9, 3.2], yaw: 0, pitch: -0.2 },
   { name: 'Bow', at: [0, 2.75, -13.6], yaw: 0, pitch: -0.12 },
   { name: 'Keel', at: [0, KEEL - 0.7, -9.5], yaw: 0, pitch: -0.32 },
-  { name: 'Stern', at: [1.7, 3.6, 11.6], yaw: Math.PI, pitch: -0.2 },
+  { name: 'Stern', at: [-2.2, 3.4, 15.4], yaw: Math.PI, pitch: -0.24 },
 ];
 
 const endings: Record<Landfall, string> = {
@@ -193,6 +204,13 @@ const circuitNames: Record<Circuit, string> = {
   house: 'Lamps and air',
   bay: 'Bay and floodlights',
 };
+const orders = ['Stop', 'Slow', 'Half', 'Three quarters', 'Full'] as const;
+/** What a ship's telegraph says at this place of its lever. */
+const orderOf = (lever: number): string => {
+  const notch = Math.round(lever * 4);
+  const word = orders[Math.abs(notch)] ?? orders[4];
+  return notch ? `${word} ${notch > 0 ? 'ahead' : 'astern'}` : word;
+};
 const nothing: PromptLabel = { text: 'Nothing here yet', blocked: true };
 const percent = (share: number) => `${String(Math.ceil(share * 100))}%`;
 const isCircuit = (name: string): name is Circuit => name in circuitNames;
@@ -205,6 +223,8 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   private paint: HorizonPaint | null = null;
   private beacons: Beacons | null = null;
   private readonly watch = document.createElement('div');
+  /** Which way the telegraph stands, for whoever moves it or cannot see it from outside. */
+  private readonly scale = document.createElement('div');
   /** Where she can go, from the height of the land as it comes in. */
   readonly water = new Anchorages((x, z) => this.services?.world.heightAt(x, z) ?? null);
 
@@ -237,6 +257,8 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   private built = 0;
   private asked = false;
   private weak = 0;
+  /** What the things aboard answered to a look when it was last worked out. */
+  private worded = '';
   private welcomed = false;
   private readonly called = new Map<string, number>();
   private readonly empties = new Reserve(0, 0, () => 0);
@@ -250,12 +272,15 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     super(page, interactions, kit, yard);
     this.watch.className = 'ship-camera';
     this.watch.hidden = true;
+    this.scale.className = 'ship-order';
+    this.scale.setAttribute('role', 'status');
+    this.scale.hidden = true;
   }
 
   override init(services: GameServices): void {
     super.init(services);
     const { bus, render, world } = services;
-    this.page.append(this.watch);
+    this.page.append(this.watch, this.scale);
     this.beacons = new Beacons(render);
     for (const release of [world.addAirPocket?.(this), world.addWaterMover?.(this.aside)])
       if (release) this.off.push(release);
@@ -285,6 +310,26 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     const motion = this.held?.motion;
     return motion && this.inside && motion.speed > AT_REST ? motion.position.toArray() : null;
   }
+  /** Metres from there to where she parts the water. */
+  override get bow(): number | null {
+    return this.hullAt && -PROW;
+  }
+  private readonly bulk: { readonly position: Triple; readonly reach: number }[] = [];
+  /** All along her, for whatever swims and would rather not end up in one of her rooms. */
+  shunned(): readonly { readonly position: Vec3; readonly reach: number }[] {
+    const eye = this.services?.render.camera.position;
+    let used = 0;
+    for (const { motion } of this.machines.values()) {
+      if (!eye || motion.position.distanceTo(eye) > 140) continue;
+      for (const along of [-15, -7.5, 0, 7.5, 15]) {
+        const one = (this.bulk[used++] ??= { position: [0, 0, 0], reach: 6.2 });
+        this.spot.set(0, -1, along).applyQuaternion(motion.turn).add(motion.position);
+        this.spot.toArray(one.position);
+      }
+    }
+    this.bulk.length = used;
+    return this.bulk;
+  }
   readonly outside = (): Outside | null =>
     this.held && this.wheel && this.phase === 'aboard' ? this.held.outside : null;
 
@@ -302,7 +347,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     if (!vessel || !held || !this.inside) return null;
     lamp.on = vessel.lights && held.works.on.bay;
     const wet = held.motion.position.y < -1;
-    lamp.power = wet ? 2.4 : 2.2 - 2.1 * (this.services?.sky?.daylight ?? 1);
+    lamp.power = wet ? 4 : 2.2 - 2.1 * (this.services?.sky?.daylight ?? 1);
     lamp.metres = vessel.traits.lightMetres;
     return lamp.on || this.wheel ? lamp : null;
   };
@@ -376,6 +421,8 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
 
   protected raise(services: GameServices, vessel: Vessel): Ship {
     this.paint ??= new HorizonPaint();
+    // Drawing her up takes a second or two. While a save is being read nobody notices.
+    horizonParts().prepare(vessel.stage + Math.ceil(vessel.rising));
     const motion = new Horizon(this.sea);
     motion.place({ ...this.poseOf(vessel), anchor: vessel.anchor });
     motion.asleep = true;
@@ -412,12 +459,13 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
         turn: view.root.quaternion,
         /** The sea closes in on her as she goes down, and the camera with it. */
         get back() {
-          return 48 - 15 * Math.min(1, motion.depth / 5);
+          return 40 - 8 * Math.min(1, motion.depth / 5);
         },
         get up() {
-          return 15 - 5 * Math.min(1, motion.depth / 5);
+          return 12 - 4 * Math.min(1, motion.depth / 5);
         },
-        ...{ look: 2.5, cameras },
+        round: QUARTER,
+        ...{ look: 2.2, cameras },
       },
       doors: {
         ...{ saloon: 0, passage: 0, bay: 0, engines: 0 },
@@ -431,6 +479,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
         resting: 0,
         bob: 1,
         sunk: motion.depth,
+        unseen: 1,
       },
       speed: new Vector3(),
       pushed: new Vector3(),
@@ -467,7 +516,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     this.take(vessel);
     this.unlock(services, vessel);
     if (vessel.aboard) this.room?.stand(vessel.aboard.feet, vessel.aboard.yaw);
-    else this.sit('bridge', true);
+    else this.sit(vessel.stage > 1 ? 'bridge' : 'deck', true);
     this.telegraph.lever = vessel.lever;
     if (vessel.course !== null) this.course = new Course(vessel.course, vessel.keeps, this.sea);
     this.patience = 2;
@@ -578,11 +627,21 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       ? { text: `Weigh anchor · ${String(Math.round(anchor.chain))} metres of chain out` }
       : { text: 'Let go the anchor' };
   }
+  /** Metres down to where somebody is once they are out through the pool. */
+  private poolDepth({ position }: Horizon): number {
+    return 1 - (position.y + KEEL);
+  }
   private craftLabel(vessel: Vessel, { motion }: Ship): PromptLabel {
     const craft = this.heldBy(vessel);
     if (!craft) return { text: 'Clamps · bring a Manta up under her', blocked: true };
     if (craft.broken) return { text: `The ${craft.name} has to be mended first`, blocked: true };
     if (motion.speed > AT_REST) return { text: 'Bring her to a stop first', blocked: true };
+    const { depth } = craft.traits;
+    if (this.poolDepth(motion) > depth)
+      return {
+        text: `Too deep for the ${craft.name}. It can bear ${String(Math.round(depth))} metres`,
+        blocked: true,
+      };
     if (this.beneath(motion) < UNDER)
       return { text: 'There is too little water under her keel', blocked: true };
     return {
@@ -599,11 +658,15 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       ? { text: `Rack the ${this.kit.name(own)}` }
       : { text: 'Rack · holds a skimmer and charges it', blocked: true };
   }
+  /** What lies in her stores is as good as what is in the pack. */
+  private has(vessel: Vessel, item: string): boolean {
+    return this.kit.pack.count(item) + vessel.storage.count(item) > 0;
+  }
   /** What is there to mend her with, best first. */
   private patch(vessel: Vessel): string | null {
     if (vessel.hull > 0.995) return null;
     const missing = 1 - vessel.hull;
-    const list = Object.keys(MENDS).filter((item) => this.kit.pack.count(item));
+    const list = Object.keys(MENDS).filter((item) => this.has(vessel, item));
     return list.find((item) => (MENDS[item] ?? 0) <= missing) ?? list[0] ?? null;
   }
   private boardLabel(vessel: Vessel, { works }: Ship): PromptLabel {
@@ -642,7 +705,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
 
   protected used(vessel: Vessel, what: string): void {
     const ship = this.held;
-    if (!ship || vessel !== this.vessel) return;
+    if (!ship || vessel !== this.vessel || this.phase !== 'aboard' || this.climb) return;
     if (vessel.stage < aboardFrom(what) || (what.startsWith('spot_') && vessel.stage < 4)) {
       this.cue('denied');
       return;
@@ -694,8 +757,10 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
         this.yard.open(vessel);
         break;
       case 'ladder':
-        if (this.dryDeck(motion)) this.pass(LADDER_HEAD, Math.PI);
-        else this.cue('denied');
+        if (this.dryDeck(motion)) {
+          this.level(vessel);
+          this.pass(LADDER_HEAD, Math.PI);
+        } else this.cue('denied');
         break;
       case 'hatch':
         if (works.fit.closed) this.pass(LADDER_FOOT, 0);
@@ -769,6 +834,12 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     this.cue('helm_switch');
     this.interactions.relabel();
   }
+  /** She stays up on the course that she keeps, whatever depth it was set at. */
+  private level(vessel: Vessel): void {
+    if (!this.course?.depth) return;
+    this.course = new Course(this.course.heading, 0, this.sea);
+    vessel.keeps = 0;
+  }
   private ended(vessel: Vessel, why: Landfall): void {
     this.course = null;
     vessel.course = null;
@@ -813,7 +884,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       this.yard.refit(vessel);
       return;
     }
-    this.kit.consume(patch);
+    this.kit.spend([{ item: patch, count: 1 }], [vessel.storage]);
     const { broken } = vessel;
     vessel.hull = Math.min(1, vessel.hull + (MENDS[patch] ?? 0));
     this.cue('hull_patch');
@@ -825,11 +896,10 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   private seal({ works }: Ship, i: number): void {
     const { vessel } = this;
     if (!vessel || !works.ship.leaks[i]) return;
-    if (!this.kit.pack.count('itm_seal_paste')) {
+    if (!this.kit.spend([{ item: 'itm_seal_paste', count: 1 }], [vessel.storage])) {
       this.cue('denied');
       return;
     }
-    this.kit.consume('itm_seal_paste');
     works.seal(i);
     this.cue('hull_patch');
     this.cracks(vessel);
@@ -917,7 +987,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     for (const [i, leak] of vessel.leaks.entries())
       if (leak > 0)
         this.label(this.leaky, `${this.name(vessel)}_seam_${String(i)}`, () =>
-          this.kit.pack.count('itm_seal_paste')
+          this.has(vessel, 'itm_seal_paste')
             ? { text: `Seal the seam · 1 ${this.kit.name('itm_seal_paste')}` }
             : { text: 'An open seam · needs seal paste', blocked: true },
         );
@@ -955,7 +1025,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
 
   private leave(exit: 'deck' | 'pool', { motion, bay }: Ship): void {
     if (this.phase !== 'aboard' || this.climb) return;
-    const deep = -(motion.position.y + KEEL) + 1;
+    const deep = this.poolDepth(motion);
     const rated = this.services?.survival?.rated ?? Infinity;
     if (exit === 'pool' && (motion.speed > AT_REST || deep > rated)) {
       this.cue('denied');
@@ -997,6 +1067,8 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     this.climb = null;
     this.wheel = null;
     this.watch.hidden = true;
+    this.scale.hidden = true;
+    this.moved = 0;
     super.empty();
   }
 
@@ -1140,7 +1212,8 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     if (!seated) return null;
     orders.forward = telegraph.lever;
     // With nothing left to pump with, whoever asks for the surface gets it.
-    if (rise > 0 && !works.on.pumps && motion.depth > 0.5 && !motion.blown) this.blow(motion);
+    if (rise > 0 && !works.on.pumps && motion.depth > 0.5 && !motion.blown)
+      this.blow(vessel, motion);
     return orders;
   }
   /** Whether she can be taken down from here, and a word about it when she cannot. */
@@ -1158,7 +1231,8 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     return !why || why.startsWith('The water');
   }
   /** Everything out of the tanks at once. */
-  private blow(motion: Horizon): void {
+  private blow(vessel: Vessel, motion: Horizon): void {
+    this.level(vessel);
     motion.emergency();
     this.sing('ship_blow');
   }
@@ -1285,7 +1359,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     const over = depth - this.rated(vessel);
     this.creak -= dt;
     if (over > -MARGIN && depth > 1 && this.creak <= 0) {
-      this.creak = over > 0 ? 3.2 : 8;
+      this.creak = over > 0 ? 5 : 8;
       this.sing('ship_groan');
       // Too deep, the next weakest place gives.
       if (over > 0) {
@@ -1309,10 +1383,10 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     if (depth > 1 && !motion.blown) {
       if (vessel.bilge > SWAMPED) {
         this.notify('She has taken on more water than she can carry. She is coming up.');
-        this.blow(motion);
+        this.blow(vessel, motion);
       } else if (!this.live(vessel)) {
         this.notify('The cells are flat. She is coming up on the emergency air.');
-        this.blow(motion);
+        this.blow(vessel, motion);
       }
     }
     this.drip -= dt;
@@ -1370,7 +1444,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   private grow(vessel: Vessel, ship: Ship, dt: number): void {
     if (!vessel.rising) return;
     const { name, seconds } = vessel.definition.stages?.[vessel.stage - 1] ?? {
-      ...{ name: 'The next stage', seconds: STAGE },
+      ...{ name: 'The next part', seconds: STAGE },
     };
     this.built -= dt;
     const at = vessel === this.vessel ? null : vessel.position;
@@ -1382,13 +1456,14 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     ship.view.build(vessel.stage, vessel.rising);
     if (!done) return;
     this.cue('build_done', at);
-    this.notify(`${name} of the ${vessel.name} is finished.`);
+    this.notify(`Finished: ${name.toLowerCase()} of the ${vessel.name}.`);
     this.changed();
     this.checkpoint();
   }
   /** The next stage was paid for. */
   raiseNext(vessel: Vessel): void {
     if (vessel.rising || vessel.stage >= 4) return;
+    horizonParts().prepare(vessel.stage + 1);
     vessel.rising = 0.0001;
     this.built = 0;
     this.cue('build_start');
@@ -1452,10 +1527,15 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   private readonly plumb = new Vector3();
   private readonly lead = new Vector3();
   private readonly box = new Matrix4();
+  private readonly dry = new Matrix4();
   /** As much of her rooms as one box can hold and still be inside her at the waterline. */
   private readonly walls = new Matrix4()
     .makeScale(4.3, 1.7, 12)
     .setPosition(0, (CEILING + FLOOR) / 2, 2);
+  /** All of her rooms from the engines to the bow window. Nothing falls or drifts about in them. */
+  private readonly rooms = new Matrix4()
+    .makeScale(4.4, 1.6, 17.5)
+    .setPosition(0, (CEILING + FLOOR) / 2 + 0.1, 2.1);
 
   update(dt: number, alpha: number): void {
     const { services } = this;
@@ -1483,17 +1563,34 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       const far = at.distanceTo(render.camera.position);
       this.stir(ship, dt, clock.elapsed, far, still);
       bay.update(dt, still);
-      bay.show(at, lie);
+      bay.show(at, lie, ship.works.on.house, daylight);
       this.trickle(other, ship, dt);
       view.root.visible = far < VIEW;
       if (!view.root.visible) continue;
       this.swing(ship, mine, dt, still);
       if (other.stage > 3 && far < NEAR) this.furnishings(other, ship, mine, dt, still);
       view.pose(at, lie);
-      view.update(dt, this.picture(other, ship, mine, far, daylight, still, away));
-      if (mine) this.aboardFrame(services, ship, at, lie);
+      // Of one that only lies there, far off, there is little to see move.
+      ship.unseen += dt;
+      const often = !motion.asleep || other.rising || far < CLOSE ? 0 : far < FAR / 2 ? 0.1 : 0.4;
+      if (ship.unseen < often) continue;
+      const passed = ship.unseen;
+      ship.unseen = 0;
+      view.update(passed, this.picture(other, ship, mine, far, daylight, still, away));
+      if (!mine) continue;
+      this.swept(ship, dt);
+      this.aboardFrame(services, ship, at, lie);
     }
     this.beacons?.show(this.parked(CROWN), clock.elapsed, still);
+  }
+
+  /** Seen from outside she shows the side that she turns towards, and keeps it until she turns back. */
+  private swept({ outside, motion }: Ship, dt: number): void {
+    const now = outside.round ?? 0;
+    const turned = -motion.spin.y * 5;
+    const side = Math.abs(turned) > 0.2 ? Math.sign(turned) : Math.sign(now) || 1;
+    const goal = side * Math.min(FLANK, Math.max(QUARTER, Math.abs(turned)));
+    outside.round = now + (goal - now) * (1 - Math.exp(-0.55 * dt));
   }
 
   /** The things that somebody has put up in her, and the chart on her table. */
@@ -1645,12 +1742,19 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     lie: Quaternion,
   ): void {
     this.lamp.position.set(0, -2.2, -16.8).applyQuaternion(lie).add(at);
-    this.lamp.direction.set(0, -0.16, -1).normalize().applyQuaternion(lie);
+    this.lamp.direction
+      .set(0, this.lamp.power > 2 ? -0.3 : -0.16, -1)
+      .normalize()
+      .applyQuaternion(lie);
     // The surface goes right through her rooms. At her ends the view keeps it out by itself.
     const { y } = motion.position;
     const awash = this.inside && !this.outdoors && y > -2 && y < 1.2;
+    const roofed = this.inside && !this.outdoors;
+    const { box, dry } = this;
+    if (roofed) box.compose(at, lie, UNIT);
     render.setDryRoom?.(
-      awash ? this.box.compose(at, lie, UNIT).multiply(this.walls).invert() : null,
+      awash ? dry.multiplyMatrices(box, this.walls).invert() : null,
+      roofed ? box.multiply(this.rooms).invert() : null,
     );
   }
 
@@ -1694,8 +1798,10 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
         }
         const way = Number(input.isDown('move_forward')) - Number(input.isDown('move_back'));
         if (this.telegraph.step(dt, way)) this.cue('helm_switch');
+        if (way) this.moved = SHOWN;
       }
       this.caution(vessel, ship, dt);
+      this.reword(vessel, ship);
     }
     const dip = Math.max(
       this.phase === 'entering'
@@ -1730,6 +1836,45 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     const name = this.wheel ? (this.yard.watching?.() ?? null) : null;
     this.watch.hidden = !name;
     if (name && this.watch.textContent !== name) this.watch.textContent = name;
+    this.moved -= dt;
+    this.ordered(
+      !!this.wheel && this.phase === 'aboard' && (this.moved > 0 || !!this.yard.away?.()),
+    );
+  }
+  /** Seconds for which the order to the engines still shows. */
+  private moved = 0;
+  private ordering = '';
+  private ordered(shown: boolean): void {
+    const { scale, course } = this;
+    scale.hidden = !shown;
+    const lever = shown ? this.telegraph.lever.toFixed(2) : '';
+    const now = `${lever}${String(!!course)}`;
+    if (!shown || now === this.ordering) return;
+    this.ordering = now;
+    scale.style.setProperty('--lever', lever);
+    scale.toggleAttribute('data-course', !!course);
+    scale.textContent = `${orderOf(this.telegraph.lever)}${course ? ' · keeping course' : ''}`;
+  }
+
+  /** What she is doing decides what can be done aboard, so the words for it follow. */
+  private reword(vessel: Vessel, { motion, works }: Ship): void {
+    const { anchor, clearance } = motion;
+    const now = [
+      motion.speed > AT_REST,
+      this.dryDeck(motion),
+      Math.floor(Math.min(40, clearance)),
+      Math.round(motion.depth),
+      anchor && Math.round(anchor.chain),
+      works.on.house,
+      works.on.drive,
+      this.playing > this.now,
+      Math.ceil(vessel.hull * 100),
+      this.heldBy(vessel)?.charge.toFixed(2),
+      vessel.cradle?.charge.toFixed(2),
+    ].join();
+    if (now === this.worded) return;
+    this.worded = now;
+    this.interactions.relabel();
   }
 
   private troubled(vessel: Vessel, { works, motion }: Ship): boolean {
@@ -1760,7 +1905,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     );
     this.warn(
       'pressure',
-      over > -MARGIN && over <= 0,
+      over > -MARGIN && over <= 0 && motion.depth > 1,
       over < -MARGIN - 6,
       'Her hull is close to its limit. Do not take her much deeper.',
     );
@@ -1880,11 +2025,11 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     if (!this.charted) while (!water.survey());
     this.charted = true;
     water.survey();
-    const wanted = ahead(32);
+    const wanted = ahead(40);
     let at: Vec3 = wanted;
     let turned = heading + Math.PI / 2;
     // Side on to whoever builds her, so that they see all of her.
-    const place = water.nearest(wanted[0], wanted[2], 24);
+    const place = water.nearest(wanted[0], wanted[2], 34);
     if (place) {
       at = place.at;
       const across = Math.atan2(eye[0] - at[0], eye[2] - at[2]) + Math.PI / 2;
@@ -1924,6 +2069,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     this.empty();
     this.clear();
     this.watch.remove();
+    this.scale.remove();
     this.relief?.dispose();
     this.relief = null;
     this.beacons?.dispose();

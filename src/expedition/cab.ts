@@ -214,6 +214,10 @@ export abstract class Cab<M extends Machine = Machine> {
     if (!machine || !this.inside || machine.motion.asleep) return null;
     return machine.motion.position.toArray();
   }
+  /** Metres from there to its bow, for one that is long enough for that to matter. */
+  get bow(): number | null {
+    return null;
+  }
   /** The nearest one to somebody, for what grows under it. */
   readonly under = (): { readonly at: Vec3; readonly heading: number } | null => {
     const eye = this.services?.render.camera.position;
@@ -460,7 +464,7 @@ export abstract class Cab<M extends Machine = Machine> {
       this.yard.open(vessel);
       return;
     }
-    this.kit.consume('itm_seal_paste');
+    this.kit.spend([{ item: 'itm_seal_paste', count: 1 }]);
     vessel.hull = Math.min(1, vessel.hull + PATCH);
     this.cue('hull_patch', vessel.position);
     this.interactions.relabel();

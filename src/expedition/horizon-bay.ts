@@ -1,4 +1,4 @@
-import { Euler, Quaternion, Vector3 } from 'three';
+import { Color, Euler, Quaternion, Vector3 } from 'three';
 import type { Vec3 } from '../contracts';
 import type { Berth, Vessel } from './fleet';
 import { CLAMPS, POOLSIDE } from './horizon-plan';
@@ -9,6 +9,10 @@ const LEAVES = 1.6;
 const GRIP = 0.7;
 /** Seconds for which the leaves stay open after whatever has gone through them. */
 const LINGER = 5;
+
+/** Light that falls on what is held: the lamps over the pool, and the red ones that need no power. */
+const LAMPS = new Color(1, 0.95, 0.86);
+const EMERGENCY = new Color(0.4, 0.05, 0.03);
 
 const DOWN: Vec3 = [0, -1, 0];
 
@@ -58,6 +62,7 @@ export class HorizonBay {
       afloat: {
         seen: new Vector3(),
         turn: new Quaternion(),
+        lamps: new Color(0),
         hail: (craft) => {
           this.call();
           // It lets go of what it holds a moment before the thing itself goes.
@@ -139,10 +144,11 @@ export class HorizonBay {
     this.doors = ease(this.doors, this.wanted > 0 ? 1 : 0, LEAVES);
     this.clamps = ease(this.clamps, this.gripping ? 1 : 0, GRIP);
   }
-  /** Where what is held is drawn, with her drawn here. */
-  show(position: Vector3, turn: Quaternion): void {
+  /** Where what is held is drawn, with her drawn here, and what her lamps make of it by night. */
+  show(position: Vector3, turn: Quaternion, lit: boolean, daylight: number): void {
     const { afloat } = this.berth;
     if (!afloat) return;
+    afloat.lamps.copy(lit ? LAMPS : EMERGENCY).multiplyScalar(1 - 0.75 * daylight);
     afloat.turn.copy(turn);
     afloat.seen
       .set(...CLAMPS)

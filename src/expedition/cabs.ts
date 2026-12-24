@@ -13,6 +13,7 @@ type Kind = Pick<
   | 'driving'
   | 'hands'
   | 'hullAt'
+  | 'bow'
   | 'ride'
   | 'aim'
   | 'beam'
@@ -63,6 +64,10 @@ export class Cabs {
   }
   get hullAt(): Vec3 | null {
     return this.now?.hullAt ?? null;
+  }
+  /** Metres from there to its bow, for one that is long enough for that to matter. */
+  get bow(): number | null {
+    return this.now?.bow ?? null;
   }
   readonly ride = (): Ride | null => this.now?.ride() ?? null;
   readonly aim = (): ((origin: Triple, direction: Triple) => void) | null =>

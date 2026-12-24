@@ -227,6 +227,28 @@
   },
   {
     "schemaVersion": 1,
+    "id": "rcp_wool_tile",
+    "result": {
+      "item": "itm_heat_tile",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_fired_tile",
+        "count": 2
+      },
+      {
+        "item": "itm_rock_wool",
+        "count": 2
+      }
+    ],
+    "group": "reworking",
+    "seconds": 3,
+    "power": 5,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
     "id": "rcp_wind_motor",
     "result": {
       "item": "itm_drive_motor",

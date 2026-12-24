@@ -272,6 +272,27 @@ interface Skin {
   readonly front: { value: number };
 }
 
+/**
+ * Small lamps under the edge of her deck throw their light down her sides and in over the planks,
+ * one behind another, and there is one more behind each screw. Nobody would see her pass without.
+ */
+const wash = /* glsl */ `
+  vec3 washed() {
+    float along = vShip.z + 11.6;
+    float gap = along - 4.6 * clamp(floor(along / 4.6 + 0.5), 0.0, 6.0);
+    float below = 2.02 - vShip.y;
+    float wide = smoothstep(1.4, 3.4, abs(vShip.x));
+    float down = max(0.0, below);
+    float side = exp(-gap * gap / (0.3 + 0.75 * down)) * exp(-0.62 * down) * wide;
+    float planks = exp(-0.3 * gap * gap) * exp(-1.1 * (4.4 - min(4.4, abs(vShip.x)))) * 0.8;
+    float deck = 1.0 - smoothstep(-0.05, 0.1, below);
+    float tower = exp(-0.55 * length(vec3(vShip.x, vShip.y - 2.4, vShip.z - 5.9)));
+    float screws = exp(-0.75 * length(vec3(abs(vShip.x) - 3.0, vShip.y + 1.2, vShip.z - 19.4)));
+    return vec3(1.0, 0.8, 0.54) * (1.5 * mix(side, planks, deck) + 0.9 * tower)
+      + vec3(0.6, 0.9, 1.0) * 0.9 * screws;
+  }
+`;
+
 /** Her shell. Wet it is darker and shines, and at night it has the light of her windows on it. */
 function shellMaterial(skin: Skin, phase: Exclude<Phase, 'hidden'>): MeshStandardMaterial {
   const material = new MeshStandardMaterial({
@@ -290,7 +311,7 @@ function shellMaterial(skin: Skin, phase: Exclude<Phase, 'hidden'>): MeshStandar
       '#include <project_vertex>',
       `${fronted.vertex}\nvOwn = own;`,
     )}`;
-    shader.fragmentShader = `uniform float glare;\nuniform float wet;\nvarying vec3 vOwn;\n${fronted.pars}${shader.fragmentShader
+    shader.fragmentShader = `uniform float glare;\nuniform float wet;\nvarying vec3 vOwn;\n${fronted.pars}${wash}${shader.fragmentShader
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -307,9 +328,10 @@ function shellMaterial(skin: Skin, phase: Exclude<Phase, 'hidden'>): MeshStandar
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-        totalEmissiveRadiance += diffuseColor.rgb * vOwn * glare + seam * vec3(5.0, 1.7, 0.4);`,
+        totalEmissiveRadiance += diffuseColor.rgb * (vOwn + washed()) * glare + seam * vec3(5.0, 1.7, 0.4);`,
       )}`;
   };
+  material.defines = { ...material.defines, SEA_OWN_LAMPS: '' };
   material.customProgramCacheKey = () => 'horizon-shell';
   return material;
 }

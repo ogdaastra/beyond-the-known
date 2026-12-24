@@ -1211,6 +1211,17 @@ class Horizons {
     return this.keep('faces', () => turned(screenFaces()));
   }
 
+  /** Makes all that she shows at this stage, in a moment when nobody waits for the next frame. */
+  prepare(stages: number): void {
+    const wanted: unknown[] = [this.rig, this.lamps];
+    if (stages < 2) wanted.push(this.skeleton);
+    if (stages < 3) wanted.push(this.outrigger);
+    if (stages > 2) wanted.push(this.works);
+    if (stages > 1) wanted.push(this.shell, this.glass, this.wetted, this.faces);
+    if (stages > 1 && stages < 4) wanted.push(this.bare);
+    if (stages > 1) for (const zone of ZONES) wanted.push(this.room(zone));
+  }
+
   /** What each stage brings. */
   stage(name: Stage): readonly BufferGeometry[] {
     switch (name) {

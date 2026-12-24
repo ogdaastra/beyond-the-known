@@ -177,7 +177,7 @@ export class AtlasScreen {
     for (const [i, [name, value]] of (
       [
         ['CELL', now.charge],
-        ['HULL', now.hull],
+        ['FRAME', now.hull],
         ['JETS', suit.depth > 0 ? now.charge : suit.reserve],
       ] as const
     ).entries()) {

@@ -72,6 +72,8 @@ export interface HullFrame {
   readonly speed: number;
   readonly pilot: boolean;
   readonly still: boolean;
+  /** Light of the lamps over the place that it hangs in, or null out in the open. */
+  readonly lamps: Color | null;
 }
 
 /** Radians that a motor swivels at most, up and down and to the sides. */
@@ -117,6 +119,32 @@ function flexible<T extends Material>(material: T, own: Record<string, { value: 
         );
   };
   material.customProgramCacheKey = () => 'manta-wing';
+  return material;
+}
+
+/**
+ * Lamps in a bay are drawn, and light nothing by themselves. What hangs under them takes its light
+ * from here, most of it from above. Deep water between it and the eye leaves it as it is.
+ */
+function lamplit<T extends Material>(material: T, lamps: { value: Color }): T {
+  const { grow } = material.userData as {
+    grow?: (shader: WebGLProgramParametersWithUniforms) => void;
+  };
+  material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
+    grow?.(shader);
+    shader.uniforms['bayLamps'] = lamps;
+    shader.fragmentShader =
+      'uniform vec3 bayLamps;\n' +
+      shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        float bayOver = 0.5 + 0.5 * dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
+        totalEmissiveRadiance += diffuseColor.rgb * bayLamps * (0.22 + 0.6 * bayOver);`,
+      );
+  };
+  material.defines = { ...material.defines, SEA_OWN_LAMPS: '' };
+  const key = grow ? 'manta-wing-lamps' : 'manta-lamps';
+  material.customProgramCacheKey = () => key;
   return material;
 }
 
@@ -177,7 +205,10 @@ export class MantaView {
     [];
   private readonly pilot: Mesh;
   private readonly bend = { stroke: { value: new Vector4() }, flaps: { value: new Vector2() } };
+  private readonly lamps = { value: new Color(0) };
+  /** The wings and the skin, which give, and everything on it that does not. */
   private readonly hull: MeshStandardMaterial;
+  private readonly stiff: MeshStandardMaterial;
   private readonly lit: MeshBasicMaterial;
   private readonly dark: MeshBasicMaterial;
   private readonly power = { value: 0 };
@@ -213,26 +244,27 @@ export class MantaView {
     const { root, bend } = this;
     root.name = 'manta';
     root.rotation.order = 'YXZ';
-    this.hull = flexible(paint.hull.clone(), bend);
+    this.hull = lamplit(flexible(paint.hull.clone(), bend), this.lamps);
+    this.stiff = lamplit(paint.hull.clone(), this.lamps);
     this.lit = flexible(new MeshBasicMaterial({ vertexColors: true, fog: false }), bend);
     this.dark = flexible(new MeshBasicMaterial({ vertexColors: true, color: 0x2b3336 }), bend);
     this.glow = new Mesh(parts.glow, this.dark);
     const glass = new Mesh(parts.glass, paint.glass);
     glass.renderOrder = 2;
-    root.add(new Mesh(parts.body, this.hull), new Mesh(parts.tub, paint.hull), this.glow, glass);
+    root.add(new Mesh(parts.body, this.hull), new Mesh(parts.tub, this.stiff), this.glow, glass);
     for (const [i, at] of DUCTS.entries()) {
       const motor = new Group();
       motor.position.set(...at);
       motor.rotation.order = 'YXZ';
-      const rotor = new Mesh(parts.rotor, paint.hull);
+      const rotor = new Mesh(parts.rotor, this.stiff);
       const wash = new Mesh(parts.wash, this.stream);
       wash.renderOrder = 1;
       wash.visible = false;
-      motor.add(new Mesh(i ? parts.starboard : parts.port, paint.hull), rotor, wash);
+      motor.add(new Mesh(i ? parts.starboard : parts.port, this.stiff), rotor, wash);
       this.motors.push({ root: motor, rotor, wash });
       root.add(motor);
     }
-    this.pilot = new Mesh(parts.rotor, paint.hull);
+    this.pilot = new Mesh(parts.rotor, this.stiff);
     this.pilot.visible = false;
     root.add(this.pilot);
     render.add(root, 'world');
@@ -240,6 +272,8 @@ export class MantaView {
 
   update(dt: number, frame: HullFrame): void {
     this.glow.material = frame.lit ? this.lit : this.dark;
+    if (frame.lamps) this.lamps.value.copy(frame.lamps);
+    else this.lamps.value.setScalar(0);
     const { pilot, motors, bend } = this;
     pilot.visible = frame.pilot;
     if (frame.pilot) pilot.geometry = this.paint.pilot;
@@ -287,7 +321,8 @@ export class MantaView {
   dispose(): void {
     this.render.remove(this.root);
     this.root.clear();
-    for (const material of [this.hull, this.lit, this.dark, this.stream]) material.dispose();
+    for (const material of [this.hull, this.stiff, this.lit, this.dark, this.stream])
+      material.dispose();
   }
 }
 

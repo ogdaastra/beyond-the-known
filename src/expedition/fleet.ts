@@ -1,4 +1,4 @@
-import type { Quaternion, Vector3 } from 'three';
+import type { Color, Quaternion, Vector3 } from 'three';
 import { z } from 'zod';
 import type { ItemAmount, ItemDefinition, Vec3, VehicleDefinition } from '../contracts';
 import { craftClass } from './crafts';
@@ -125,6 +125,8 @@ export interface Berth {
     /** The middle of what is held, as it is drawn this frame. */
     readonly seen: Vector3;
     readonly turn: Quaternion;
+    /** The light of the lamps over it, on top of what there is outside. */
+    readonly lamps: Color;
     /** It is being called in, has just been caught, or is let go. */
     hail(vessel: Vessel): void;
     caught(vessel: Vessel): void;
@@ -203,8 +205,7 @@ export class Vessel {
   }
   /** Whatever is in the claw goes into the hold, on the way or not. */
   stow(): void {
-    this.cargo.add(this.claw);
-    this.claw = [];
+    if (this.cargo.add(this.claw)) this.claw = [];
   }
   /** The hull no longer holds. Only its tanks still work. */
   get broken(): boolean {

@@ -176,6 +176,24 @@ it('can make everything from an empty pack, without a missable step', () => {
   }
 });
 
+it('never rests a vehicle or what fits it on something that only wrecks held', () => {
+  // A wreck is emptied once. Whatever it gave can be used up on something else.
+  const held = new Set(
+    [...deposits, ...modules.flatMap(({ grows }) => grows ?? [])].flatMap(({ yields }) =>
+      yields.map(({ item }) => item),
+    ),
+  );
+  for (const { sample } of creatures) if (sample) held.add(sample.item);
+  for (let before = -1; before < held.size;) {
+    before = held.size;
+    for (const { ingredients, result } of recipes)
+      if (ingredients.every(({ item }) => held.has(item))) held.add(result.item);
+  }
+  const wanted = new Set(vehicles.flatMap(whole).map(({ item }) => item));
+  for (const { id, fits } of items) if (fits) wanted.add(id);
+  expect([...wanted].filter((item) => !held.has(item))).toEqual([]);
+});
+
 it('gives every vehicle module a vehicle to fit and something to weigh up', () => {
   const fits = items.flatMap((item) => (item.fits ? [{ ...item.fits, id: item.id }] : []));
   expect(fits.length).toBeGreaterThan(5);

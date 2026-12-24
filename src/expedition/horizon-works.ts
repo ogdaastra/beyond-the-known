@@ -63,7 +63,7 @@ const HANDLE = 0.35;
 
 /** Metres of water that the pumps take off her floors in a second, and what drains by itself. */
 const PUMPED = 0.0085;
-const DRAINED = 0.0012;
+const DRAINED = 0.003;
 /** Metres a second that one wide open seam lets in with sixteen metres of sea over it. */
 const INFLOW = 0.0075;
 const WEIGHT = 16;

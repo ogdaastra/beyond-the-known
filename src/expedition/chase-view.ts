@@ -20,6 +20,8 @@ export interface Outside {
   readonly up: number;
   /** Metres over its middle that the camera looks at. */
   readonly look: number;
+  /** Radians that it is seen from one side by, so that something long shows its flank. */
+  readonly round?: number;
   /** It is steered by looking, so the camera stays behind the look and not behind the craft. */
   readonly aims?: boolean;
   /** The cameras on it, in the order in which the pilot goes through them. */
@@ -41,19 +43,38 @@ const WIDEN = 9;
 const BANK = 0.32;
 /** Radians below and above the craft that the camera can be sent to with the mouse. */
 const [LOWEST, HIGHEST] = [-0.3, 1.3];
-/** Radians to go round and up by, nearest first, when something stands behind the craft. */
+/** Radians to go round and up by, nearest first, when there is hardly any room behind the craft. */
 const ways = [
   [0, 0],
-  [0, 0.55],
-  [0, 1],
-  [0.7, 0.12],
-  [-0.7, 0.12],
-  [0.7, 0.75],
-  [-0.7, 0.75],
-  [1.4, 0.15],
-  [-1.4, 0.15],
-  [Math.PI, 0.6],
+  [0, 0.28],
+  [0.45, 0.08],
+  [-0.45, 0.08],
+  [0.45, 0.36],
+  [-0.45, 0.36],
+  [0, 0.6],
+  [1.05, 0.2],
+  [-1.05, 0.2],
+  [0, 0.95],
 ] as const;
+/**
+ * The share of the usual distance that is room enough, and the share that brings the camera back
+ * from the side. Coming closer is always calmer than going round.
+ */
+const [ENOUGH, AGAIN] = [0.42, 0.55];
+/** Radians a second that it goes round or up by itself, at most, and how soon it is at that. */
+const [STROLL, HEED] = [0.65, 5];
+/**
+ * Feelers to either side of the camera: radians round from it, and how far out it may stay when
+ * one of them is stopped. With these it comes closer before a wall is in the way, and not when.
+ */
+const feelers = [
+  [0.16, 0.2],
+  [-0.16, 0.2],
+  [0.36, 0.55],
+  [-0.36, 0.55],
+] as const;
+/** Up close it looks past the craft: by this share of its usual distance to one side, and up. */
+const [PAST, OVERHEAD] = [0.17, 0.07];
 /** Metres kept free around the camera, and over the ground. */
 const [ELBOW, GROUND] = [0.45, 0.7];
 /** Metres that the camera keeps off the surface of the sea, on either side of it. */
@@ -109,6 +130,11 @@ export class ChaseView implements GameSystem {
   private chosen: (typeof ways)[number] = ways[0];
   private dodge = 0;
   private hoist = 0;
+  /** Radians a second that both of those change by. */
+  private readonly stroll = { round: 0, up: 0 };
+  /** Metres that it looks past the craft, to the right of it. */
+  private past = 0;
+  private side: 1 | -1 = 1;
   /** The share of the way out that nothing stands in. */
   private clear = 1;
   private lift = 0;
@@ -262,7 +288,8 @@ export class ChaseView implements GameSystem {
       this.heading = heading;
       this.bank = this.wide = 0;
       if (fresh) {
-        this.dodge = this.hoist = this.lift = 0;
+        this.dodge = this.hoist = this.lift = this.past = 0;
+        this.stroll.round = this.stroll.up = 0;
         this.chosen = ways[0];
         this.clear = 1;
       }
@@ -293,15 +320,26 @@ export class ChaseView implements GameSystem {
 
     // The pilot's look goes round the craft, from wherever its own heading has brought the camera.
     angles.setFromQuaternion(this.services?.render.camera.quaternion ?? turn, 'YXZ');
-    const yaw = craft.aims ? angles.y : this.heading + wrap(angles.y - heading);
+    const yaw = craft.aims
+      ? angles.y
+      : this.heading + (craft.round ?? 0) + wrap(angles.y - heading);
     const reach = Math.hypot(back, craft.up - craft.look);
     const slope = Math.atan2(craft.up - craft.look, back) - angles.x;
-    const best = this.choose(physics, yaw, slope, reach);
-    const swift = ease(3.2, fresh ? 1 : dt);
-    this.dodge += (best[0] - this.dodge) * swift;
-    this.hoist += (best[1] - this.hoist) * swift;
+    const [aside, above] = this.choose(physics, yaw, slope, reach);
+    if (fresh || still) {
+      this.dodge = aside;
+      this.hoist = above;
+    } else {
+      const { stroll } = this;
+      const pace = (gap: number) => MathUtils.clamp(gap * 2.6, -STROLL, STROLL);
+      stroll.round += (pace(aside - this.dodge) - stroll.round) * ease(HEED, dt);
+      stroll.up += (pace(above - this.hoist) - stroll.up) * ease(HEED, dt);
+      this.dodge += stroll.round * dt;
+      this.hoist += stroll.up * dt;
+    }
     const round = yaw + this.dodge;
     const rise = slope + this.hoist;
+    this.shoulder(physics, round, back, still || fresh ? 1 : ease(2.4, dt));
 
     // Nothing may ever stand between the two. What only comes close is kept off more gently.
     const straight = this.open(physics, round, rise, reach);
@@ -309,15 +347,51 @@ export class ChaseView implements GameSystem {
     let free = straight;
     for (const [x, y] of corners)
       free = Math.min(free, this.open(physics, round, rise, reach, x * elbow, y * elbow));
-    const rate = free < this.clear ? 14 : 1.9;
+    for (const [turn_, spare] of feelers) {
+      const beside = this.open(physics, round + turn_, rise, reach);
+      free = Math.min(free, beside + (1 - beside) * spare);
+    }
+    const rate = free < this.clear ? 7 : 1.5;
     this.clear += (free - this.clear) * (still || fresh ? 1 : ease(rate, dt));
     this.clear = Math.min(this.clear, straight);
     this.reach(round, rise, reach * this.clear);
   }
 
+  /** Up close the craft would hide all that lies ahead, so the camera looks past its shoulder. */
+  private shoulder(
+    physics: GameServices['physics'],
+    yaw: number,
+    back: number,
+    swift: number,
+  ): void {
+    const { focus, aside, from, along } = this;
+    const near = 1 - MathUtils.smoothstep(this.clear, 0.45, 0.85);
+    // Right behind its back even that would show little else.
+    const nearer = 1 - MathUtils.smoothstep(this.clear, 0.2, 0.42);
+    const wanted = near * (1 + 0.7 * nearer) * PAST * back;
+    let room = 0;
+    if (wanted > 0.05) {
+      focus.toArray(from);
+      const free = (side: number) => {
+        aside.set(Math.cos(yaw) * side, 0, -Math.sin(yaw) * side).toArray(along);
+        const hit = physics.raycast(from, along, wanted + ELBOW, solid);
+        return hit ? Math.max(0, hit.distance - ELBOW) : wanted;
+      };
+      room = free(this.side);
+      if (room < wanted * 0.6 && free(-this.side) > room + 0.2) {
+        this.side = this.side > 0 ? -1 : 1;
+        room = free(this.side);
+      }
+    }
+    this.past += (room * this.side - this.past) * swift;
+    focus.x += Math.cos(yaw) * this.past;
+    focus.z -= Math.sin(yaw) * this.past;
+    focus.y += Math.abs(this.past) * (OVERHEAD / PAST);
+  }
+
   /**
    * How far round and up to go from where the pilot looks, to have the craft in view. That is
-   * nowhere at all, unless something stands right behind it.
+   * nowhere at all, unless there is hardly any room behind it.
    */
   private choose(
     physics: GameServices['physics'],
@@ -329,12 +403,12 @@ export class ChaseView implements GameSystem {
     let least = Infinity;
     for (const way of ways) {
       const free = this.open(physics, yaw + way[0], slope + way[1], metres);
-      if (way === ways[0] && free > 0.8) break;
+      if (way === ways[0] && free > (this.chosen === way ? ENOUGH : AGAIN)) break;
       const cost =
-        1.6 * (1 - free) +
-        0.32 * Math.abs(way[0]) +
-        0.28 * way[1] -
-        (way === this.chosen ? 0.12 : 0);
+        (2.4 * Math.max(0, ENOUGH - free)) / ENOUGH +
+        0.5 * Math.abs(way[0]) +
+        0.7 * way[1] -
+        (way === this.chosen ? 0.2 : 0);
       if (cost >= least) continue;
       least = cost;
       best = way;
@@ -379,6 +453,7 @@ export class ChaseView implements GameSystem {
     const size = Math.max(1, craft.back / USUAL);
 
     // Off the ground, by a foot that feels for it.
+    const level = at.y;
     at.toArray(from);
     const gap = GROUND * Math.sqrt(size);
     const floor = physics.raycast(from, DOWN, gap, solid);
@@ -410,7 +485,9 @@ export class ChaseView implements GameSystem {
     const t = smooth(this.gone);
     camera.position.copy(at);
     camera.up.copy(Y);
-    camera.lookAt(focus);
+    // From close by, looking down at the craft after every such step would throw the view about.
+    const nod = (at.y - level) * (1 - MathUtils.smoothstep(this.clear, 0.25, 0.7));
+    camera.lookAt(spot.copy(focus).setY(focus.y + nod));
     turn.setFromAxisAngle(spot.set(0, 0, 1), this.bank);
     camera.quaternion.multiply(turn);
     if (t < 1) {
