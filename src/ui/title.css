@@ -11,11 +11,11 @@
   padding: 5vh 0 5vh 9vw;
   border: 0;
   isolation: isolate;
+  align-items: safe center;
   background: linear-gradient(110deg, #061320 32%, #1c4054 66%, #dfaf80);
 }
 .title-screen[open] {
   display: flex;
-  align-items: safe center;
 }
 .title-screen::backdrop {
   background: transparent;

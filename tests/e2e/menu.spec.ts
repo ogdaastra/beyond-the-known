@@ -31,6 +31,8 @@ test('pause stops simulation, manages focus and applies accessible settings', as
   await expect(menu.getByRole('button', { name: 'Settings', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(menu).toHaveAccessibleName('Settings');
+  // They asked for less motion, so the menu is simply there, and so is its page.
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   await expect(menu.getByLabel('Reduce motion')).toBeChecked();
   await menu.getByLabel('Field of view').press('ArrowRight');
   await menu.getByLabel('Text size').press('End');

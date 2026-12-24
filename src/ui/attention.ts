@@ -1,4 +1,5 @@
 import { SYSTEM_ORDER, type GameEventMap, type GameSystem, type Unsubscribe } from '../contracts';
+import { mayMove } from '../core';
 import './attention.css';
 
 type News = GameEventMap['wildlife:attention'];
@@ -69,6 +70,7 @@ export function attentionHud(root: HTMLElement): GameSystem {
       return;
     }
     left = Infinity;
+    const already = !card.hidden;
     card.hidden = false;
     // Rewritten only when it differs, so that a screen reader says each thing once.
     if (card.dataset['look'] !== said.look || head.textContent !== said.head) {
@@ -76,6 +78,11 @@ export function attentionHud(root: HTMLElement): GameSystem {
       head.textContent = said.head;
       line.textContent = said.line;
       path.setAttribute('d', shapes[said.look] ?? '');
+      if (already && mayMove(card))
+        words.animate(
+          { opacity: [0, 1], transform: ['translateY(0.3em)', 'none'] },
+          { duration: 200, easing: 'ease-out' },
+        );
     }
     meter.style.setProperty('--sure', (weight(most) ? most.notice : 0).toFixed(2));
   };

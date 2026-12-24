@@ -8,7 +8,7 @@ import {
   type Unsubscribe,
 } from '../contracts';
 import type { RevelationStaging } from '../contracts';
-import { codeName } from '../core';
+import { codeName, mayMove } from '../core';
 import './reader.css';
 
 type Kind = 'read' | 'listen' | 'witness';
@@ -151,7 +151,7 @@ export function storyReader(
         }
         advance();
       };
-      const advance = () => {
+      const advance = (turned = true) => {
         window.clearTimeout(timer);
         const current = pages[page];
         if (!current) {
@@ -167,6 +167,12 @@ export function storyReader(
           segment.toggleAttribute('data-read', i <= page);
         layout();
         rest();
+        // The next page comes from the right, as in a book.
+        if (turned && mayMove(card))
+          sheet.animate(
+            { opacity: [0, 1], transform: ['translateX(1.1em)', 'none'] },
+            { duration: 260, easing: 'cubic-bezier(0.215, 0.61, 0.355, 1)' },
+          );
       };
       const begin = () => {
         if (!commentary()) {
@@ -178,7 +184,7 @@ export function storyReader(
         column = 0;
         byHand = false;
         card.hidden = false;
-        advance();
+        advance(false);
       };
       const presentSequence = (replay: boolean) => {
         if (!sequence) return;
@@ -295,7 +301,7 @@ export function storyReader(
         bus.on('engine:paused', ({ paused }) => {
           if (card.hidden) return;
           if (paused) window.clearTimeout(timer);
-          else if (commentary()) advance();
+          else if (commentary()) advance(false);
           else close();
         }),
       );
