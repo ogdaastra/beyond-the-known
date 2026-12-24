@@ -13,6 +13,8 @@ export type KiteMood = 'soaring' | 'stooping' | 'beside' | 'homing' | 'roosting'
 /** Metres from which a fast craft on the surface is worth following. */
 const FOLLOW = 90;
 const COMPANY = 3;
+/** Metres of open air that one will cross from its own column to another. */
+const CROSSING = 340;
 /** Cruising speed in metres a second. */
 const CRUISE = 8;
 
@@ -34,7 +36,8 @@ export class Kite {
   fled = false;
   /** Over water, and low enough to touch it. */
   skims = false;
-  private column: number;
+  /** Counts through the columns that it can cross to. */
+  private column = 0;
   private stay: number;
   private rest = 0;
   private turn: number;
@@ -43,9 +46,9 @@ export class Kite {
 
   constructor(
     readonly index: number,
-    column: number,
+    /** Its own column first, then those near enough to cross to. */
+    private readonly columns: readonly Ground[],
   ) {
-    this.column = column;
     this.beat = index * 1.9;
     this.turn = index * 2.39996;
     this.stay = 20 + 80 * chance(index + 0.5);
@@ -78,7 +81,7 @@ export class Kite {
   }
 
   private orbit(flock: Flock): { at: Vec3; wide: number; high: number } {
-    const { at, radius } = flock.grounds[this.column % flock.grounds.length] ?? {
+    const { at, radius } = this.columns[this.column % this.columns.length] ?? {
       at: [0, 30, 0] as const,
       radius: 14,
     };
@@ -323,12 +326,14 @@ export class Flock {
   private readonly beside = new Set<Kite>();
 
   constructor(
-    readonly grounds: readonly Ground[],
+    grounds: readonly Ground[],
     private readonly roosts: readonly Vec3[],
   ) {
     const each: Kite[] = [];
-    grounds.forEach(({ count }, column) => {
-      for (let i = 0; i < count; i++) each.push(new Kite(each.length, column));
+    grounds.forEach((own, n) => {
+      const next = [...grounds.slice(n + 1), ...grounds.slice(0, n)];
+      const columns = [own, ...next.filter(({ at }) => flat(at, own.at) < CROSSING)];
+      for (let i = 0; i < own.count; i++) each.push(new Kite(each.length, columns));
     });
     this.each = each;
     this.homes = grounds.flatMap((ground) => Array<Ground>(ground.count).fill(ground));
@@ -361,7 +366,8 @@ export class Flock {
     const x = roost[0] + Math.sin(turn) * out;
     const z = roost[2] + Math.cos(turn) * out;
     const y = land.floor(x, z);
-    if (y === null) return null;
+    // The land there has not come in yet, so nobody can see how they sit on it.
+    if (y === null) return [x, roost[1], z];
     const seat: Vec3 = [x, y + 0.42, z];
     this.seats.set(index, seat);
     return seat;

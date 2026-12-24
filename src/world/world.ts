@@ -16,7 +16,7 @@ import {
 import { CHUNK_SIZE, chunkIndex, ringOf, type Chunk } from './chunk-grid';
 import { ChunkStream } from './chunk-stream';
 import { gapTo, regionOf } from './patches';
-import { SEA, within } from './hollow/plan';
+import { SEA, TOP, within } from './hollow/plan';
 import { createPresence } from './places';
 import { Ground } from './terrain/ground';
 import { TileLoader } from './terrain/loader';
@@ -440,6 +440,8 @@ export async function createWorld({
       if (x < min[0] || x >= max[0] || z < min[1] || z >= max[1]) continue;
       floor ??= heightAt(x, z, y + SUNK);
       if (floor === null || floor >= surfaceY) continue;
+      // From inside the rock the next floor down may be that of the hollow. The sea is not over it.
+      if (floor < TOP && y > TOP && within([x, floor + 1, z])) continue;
       const submerged = y < surfaceY;
       water.surfaceY = surfaceY;
       water.submerged = submerged;
