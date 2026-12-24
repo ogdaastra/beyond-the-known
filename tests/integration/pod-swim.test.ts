@@ -13,7 +13,7 @@ it('keeps the whole circuit in open water on the shelf, within reach of the chan
   const site = siteList.find(({ id }) => id === species.scanDiscovery)?.location;
   if (!site) throw new Error('Missing swimming ground');
   const [x = 0, y = 0, z = 0] = site.position;
-  const land = await readLand();
+  const land = await readLand([x, z], 32);
   function heightAt(px: number, pz: number) {
     const bed = land.heightAt(px, pz);
     if (bed === null) throw new Error('Off the shelf');
