@@ -60,29 +60,23 @@ test('the open sea has animals in it, and one of them can be scanned', async ({ 
     .toBe(true);
   await page.keyboard.up('q');
 
-  // And beside something much larger, which goes on its way.
-  const giant = () =>
-    page.evaluate(() => {
-      const [one] = (window as Host).__BTK__?.giantLife?.hoopbacks ?? [];
-      if (!one) throw new Error('No giant');
-      const drawn: boolean[] = [];
-      (window as Host).__BTK__?.render.scene.traverse(({ name, visible }) => {
-        if (name === 'giant-hoopback') drawn.push(visible);
-      });
-      return { at: [...one.position] as Vec3, drawn };
-    });
-  const { at: before, drawn } = await giant();
-  expect(drawn).toHaveLength(3);
-  await face(page, [before[0] + 9, before[1] + 2, before[2] + 9], before);
-  await expect.poll(async () => (await giant()).drawn[0], { timeout: 20000 }).toBe(true);
+  // And beside one that wants to be left alone, which says so before it does anything.
+  const home = await grounds(page, 'city_cleftjaw');
+  await face(page, [home[0] + 3.4, home[1] + 2.4, home[2] + 4], home);
   await expect
     .poll(
-      async () => {
-        const { at: now } = await giant();
-        return Math.hypot(now[0] - before[0], now[2] - before[2]);
-      },
-      { timeout: 40000 },
+      () =>
+        page.evaluate(
+          ([x, z]) => {
+            const game = (window as Host).__BTK__;
+            const one = game?.giantLife?.cleftjaws.find(({ home: h }) => h[0] === x && h[2] === z);
+            const shown = game?.render.scene.getObjectByName('giant-cleftjaw')?.visible;
+            return shown ? one?.temper.mood : 'not drawn';
+          },
+          [home[0], home[2]] as const,
+        ),
+      { timeout: 30000, intervals: [100] },
     )
-    .toBeGreaterThan(1);
+    .toBe('warning');
   expect(errors).toEqual([]);
 });
