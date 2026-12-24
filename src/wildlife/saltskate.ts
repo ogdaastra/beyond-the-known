@@ -20,7 +20,11 @@ export class Saltskate {
   beat: number;
   /** 1 as it pushes off, and 0 once it only slides. */
   stroke = 0;
+  /** Where its oars are: 0 is forward, and 1 is all the way back. */
+  oars = 0;
   private readonly speed: [x: number, z: number] = [0, 0];
+  /** What the oars have still to give it of the last push. */
+  private readonly owed: [x: number, z: number] = [0, 0];
   private last = -1;
 
   constructor(
@@ -41,13 +45,13 @@ export class Saltskate {
 
   private kick(x: number, z: number, by: number): void {
     const long = max(0.01, hypot(x, z));
-    this.speed[0] += (x / long) * by;
-    this.speed[1] += (z / long) * by;
+    this.owed[0] += (x / long) * by;
+    this.owed[1] += (z / long) * by;
     this.stroke = 1;
   }
 
   update(deep: Pick<Deep, 'vents' | 'beat'>, dt: number, seconds: number, eye: Vec3): void {
-    const { position: p, speed, lake, nose, index } = this;
+    const { position: p, speed, owed, lake, nose, index } = this;
     const [mx, mz, r] = lake;
     const from = hypot(p[0] - mx, p[2] - mz);
     const quick = hypot(...speed);
@@ -79,6 +83,11 @@ export class Saltskate {
       speed[0] -= ((p[0] - mx) / from) * edge * 5 * dt;
       speed[1] -= ((p[2] - mz) / from) * edge * 5 * dt;
     }
+    const given = 1 - exp(-15 * dt);
+    for (const k of [0, 1] as const) {
+      speed[k] += owed[k] * given;
+      owed[k] -= owed[k] * given;
+    }
     const slow = exp(-0.75 * dt);
     speed[0] *= slow;
     speed[1] *= slow;
@@ -91,6 +100,7 @@ export class Saltskate {
       p[2] = mz + ((p[2] - mz) / now) * (r - 1.6);
     }
     p[1] = this.level + 0.012 * sin(seconds * 1.7 + index);
+    this.oars = settle(this.oars, this.stroke, 17, dt);
     this.stroke = settle(this.stroke, 0, 2.6, dt);
     this.beat = (this.beat + dt * (1.1 + 5 * this.stroke)) % (PI * 200);
     const going = hypot(...speed);

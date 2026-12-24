@@ -50,6 +50,9 @@ export class Loom {
   beat = 0;
   /** 0 is spread, and 1 is drawn up under the beam. */
   fold = 0;
+  /** Metres that its middle is off the line from end to end, across and up. */
+  bend = 0;
+  rise = 0;
   private readonly ahead: Point = [0, 0, 0];
   private readonly behind: Point = [0, 0, 0];
 
@@ -67,11 +70,17 @@ export class Loom {
     round.sample(s + LOOM.long * 0.5, ahead);
     round.sample(s - LOOM.long * 0.5, behind);
     const long = max(0.01, apart(ahead, behind));
+    const [x, y, z] = position;
     for (const k of [0, 1, 2] as const) {
       // On a bend its middle is inside the course that its two ends are on.
       position[k] = (position[k] + (ahead[k] + behind[k]) / 2) / 2;
       nose[k] = (ahead[k] - behind[k]) / long;
     }
+    // So it is bent the rest of the way, and lies along the course from end to end.
+    const level = max(0.01, hypot(nose[0], nose[2]));
+    const [dx, dy, dz] = [2 * (x - position[0]), 2 * (y - position[1]), 2 * (z - position[2])];
+    this.bend = (dx * nose[2] - dz * nose[0]) / level;
+    this.rise = dy * level - (nose[1] * (dx * nose[0] + dz * nose[2])) / level;
     this.beat = (elapsed * 0.7) % (PI * 200);
   }
 }
@@ -83,6 +92,10 @@ export class Lofter {
   roll = 0;
   beat: number;
   puff = 0;
+  /** How fast it goes on, how hard it is pulled up, and how hard it paddles. */
+  bend = 0;
+  rise = 0;
+  push = 0;
   mood: 'drifting' | 'feeding' | 'leaving' = 'drifting';
   /** Set for one frame, when somebody comes too close. */
   startled = false;
@@ -147,13 +160,18 @@ export class Lofter {
     const pace = min(leaving ? 1.8 : 0.85, off * 0.35);
     // It has little say in where it goes while the wind is up.
     speed[0] = settle(speed[0], (gx / off) * pace + land.wind[0] * 0.07, 0.7, dt);
+    const climbed = speed[1];
     speed[1] = settle(speed[1], max(-0.7, min(leaving ? 2.4 : 1, gy * 0.4)), 0.9, dt);
+    const pull = (speed[1] - climbed) / max(1e-3, dt);
+    this.rise = settle(this.rise, max(-0.8, min(1, pull * 0.8)), 3, dt);
+    this.push = settle(this.push, min(1, hypot(gx, gy, gz) * 0.25), 1.5, dt);
     speed[2] = settle(speed[2], (gz / off) * pace + land.wind[2] * 0.07, 0.7, dt);
     for (const k of [0, 1, 2] as const) p[k] += speed[k] * dt;
     const floor = land.floor(p[0], p[2]);
     if (floor !== null) p[1] = max(p[1], floor + 2.7);
     this.beat = (this.beat + dt * (0.9 + 0.8 * hypot(...speed))) % (PI * 200);
     const flow = hypot(speed[0], speed[2]);
+    this.bend = settle(this.bend, min(1, flow * 0.7), 1.2, dt);
     if (flow > 0.15) {
       nose[0] = settle(nose[0], speed[0] / flow, 0.5, dt);
       nose[2] = settle(nose[2], speed[2] / flow, 0.5, dt);
@@ -225,10 +243,13 @@ export class Vesper {
     p[1] = max(p[1], this.floor + 0.35);
     this.beat = (this.beat + dt * (17 + 5 * max(0, speed[1]))) % (PI * 200);
     const flow = hypot(speed[0], speed[2]);
+    const [ox, oz] = [nose[0], nose[2]];
     if (flow > 0.1)
       for (const k of [0, 2] as const) nose[k] = settle(nose[k], speed[k] / flow, 5, dt);
     nose[1] = settle(nose[1], max(-0.6, min(0.6, speed[1] * 0.3)), 5, dt);
-    this.roll = 0.4 * sin(t * 2);
+    // It drops a wing to turn, like anything else that flies.
+    const swing = (nose[0] * oz - nose[2] * ox) / max(1e-3, dt);
+    this.roll = settle(this.roll, max(-0.9, min(0.9, -0.3 * swing)), 6, dt);
   }
 }
 

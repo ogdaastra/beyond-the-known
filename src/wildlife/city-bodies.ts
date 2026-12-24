@@ -2,7 +2,7 @@ import { DoubleSide, type BufferGeometry, type MeshStandardMaterial } from 'thre
 import type { CreatureHabit } from '../contracts';
 import { Flesh, type Ring } from './flesh';
 import type { Look } from './herd';
-import { hide, type Frame } from './skin';
+import { hide, paces, wings, type Frame } from './skin';
 
 /** The ways of living that belong to one built place. */
 export type CityHabit = Extract<
@@ -22,24 +22,37 @@ const NECK = 10;
 
 /** `live` is its beat, how much of a stride it makes, and how far its head is down. */
 const stride: Frame = {
-  head: 'attribute vec3 live;',
+  head: `attribute vec3 live, move;\n${paces}`,
   normal: 'skinLight = 1.0;',
   position: /* glsl */ `
-    float skinHop = 0.02 * live.y * abs(sin(live.x));
+    // Three light steps to a stride. It leans into its run, and rides up over each foot.
+    vec3 skinWeight = vec3(
+      move.y - 0.16 * live.y * live.y + 0.03 * live.y * sin(3.0 * live.x),
+      0.012 * live.y * sin(live.x + 1.2) - 0.03 * move.x,
+      0.018 * live.y * cos(3.0 * live.x - 1.2) + 0.003 * sin(skinTime * 2.3 + live.x));
+    vec3 skinOver = skinCarry(transformed, 0.42, skinWeight);
     if (limb.y > 9.0) {
       // The neck swings down from the shoulder until the beak is on the ground.
       vec2 skinRoot = vec2(0.47, 0.1);
-      float skinBow = 2.15 * live.z * smoothstep(0.0, 0.5, limb.x) + 0.2 * live.y;
+      float skinBow = 2.15 * live.z * smoothstep(0.0, 0.5, limb.x) + 0.12 * live.y;
       vec2 skinArm = transformed.yz - skinRoot;
       transformed.yz = skinRoot + vec2(
         skinArm.x * cos(skinBow) - skinArm.y * sin(skinBow),
         skinArm.x * sin(skinBow) + skinArm.y * cos(skinBow));
-      transformed.y += skinHop + 0.012 * sin(live.x * 2.0) * live.y;
+      // Its head stays where it was while the body goes on under it, and then catches up. It takes
+      // no part in the bounce, and turns before the rest does.
+      float skinHead = smoothstep(0.2, 0.75, limb.x);
+      transformed += mix(skinOver, vec3(skinWeight.y, 0.0, -0.05 * live.y * live.y), 0.8 * skinHead);
+      transformed.z += 0.04 * skinHead * live.y * (1.0 - live.z) * skinPace(3.0 * live.x, 0.62).x;
+      transformed.x += move.x * (0.05 * skinHead + 0.5 * max(0.0, transformed.z - 0.2) * skinHead);
     } else if (limb.y > 0.5) {
-      float skinStep = live.x + limb.y * 2.0944;
-      transformed.z += limb.x * limb.x * live.y * 0.17 * sin(skinStep);
-      transformed.y += limb.x * live.y * 0.1 * max(0.0, cos(skinStep)) + (1.0 - limb.x) * skinHop;
-    } else transformed.y += skinHop;
+      vec2 skinWay = skinPace(live.x + limb.y * 2.0944, 0.36) * live.y;
+      transformed += skinLeg(limb.x, skinWay, 0.25, 0.15, 0.07) + (1.0 - limb.x) * skinOver;
+    } else {
+      transformed += skinOver;
+      // The tail goes the other way.
+      transformed.x -= move.x * 0.5 * max(0.0, -0.05 - position.z);
+    }
   `,
 };
 
@@ -112,12 +125,15 @@ const inch: Frame = {
   head: 'attribute vec3 live;',
   normal: 'skinLight = live.y;',
   position: /* glsl */ `
-    // The front goes first, and the back is drawn up after it.
+    // The front goes first, and the back is drawn up after it, one plate after another.
     float skinRear = smoothstep(0.24, -0.26, position.z);
-    transformed.z -= 0.075 * live.z * skinRear;
-    transformed.y += 0.028 * live.z * sin(3.14159 * skinRear);
+    float skinHump = sin(3.14159 * smoothstep(0.0, 1.0, skinRear));
+    transformed.z -= 0.085 * live.z * skinRear;
+    transformed.y += 0.04 * live.z * skinHump;
+    // In between it breathes, and its edges stay down on the stone.
+    transformed.y += 0.004 * (1.0 - live.z) * sin(live.x * 1.3 + position.z * 5.0) * smoothstep(0.0, 0.06, position.y);
     if (limb.x > 0.0) {
-      transformed.y += 0.012 * limb.x * live.z * sin(limb.y * 1.7 + live.z * 9.0);
+      transformed.y += 0.02 * limb.x * live.z * (1.0 + sin(limb.y * 1.7 + live.z * 9.0));
       transformed.z += 0.006 * limb.x * sin(live.x * 0.9 + limb.y * 1.3);
     }
   `,
@@ -171,20 +187,30 @@ function climber(): BufferGeometry {
 
 /** `live` is its beat, how much of a step it makes, and how far its head is down. */
 const plod: Frame = {
-  head: 'attribute vec3 live;',
+  head: `attribute vec3 live, move;\n${paces}`,
   normal: 'skinLight = 1.0;',
   position: /* glsl */ `
+    // A shell this heavy goes over to the side that stands, and never leaves the ground.
+    float skinOwn = instanceMatrix[3].x * 1.3 + instanceMatrix[3].z * 0.7;
+    vec3 skinWeight = vec3(
+      0.016 * live.y * sin(live.x + 1.0) + move.y,
+      0.032 * live.y * sin(live.x + 0.4),
+      0.01 * live.y * cos(2.0 * live.x));
+    vec3 skinOver = skinCarry(transformed, 0.4, skinWeight);
     if (limb.y > 9.0) {
-      transformed.y -= limb.x * (0.2 * live.z + 0.018 * live.z * sin(live.x * 2.3));
-      transformed.z -= limb.x * 0.05 * (1.0 - live.z);
-      transformed.x += limb.x * 0.05 * sin(live.x * 0.33);
+      // It takes hold, pulls sideways until that gives, and chews for a while with its head down.
+      float skinBite = skinTime * 1.1 + skinOwn;
+      float skinTear = live.z * pow(max(0.0, sin(skinBite)), 6.0);
+      transformed += limb.x * skinOver;
+      transformed.y -= limb.x * (0.2 * live.z - 0.055 * skinTear + 0.008 * live.z * sin(skinBite * 7.0));
+      transformed.z -= limb.x * (0.05 * (1.0 - live.z) + 0.04 * skinTear);
+      transformed.x += limb.x * (0.2 * move.x + 0.075 * sin(skinBite * 0.31) + 0.05 * skinTear * sin(skinBite * 9.0));
     } else if (limb.y > 0.5) {
-      float skinStep = live.x + limb.y * 2.618;
-      transformed.z += limb.x * live.y * 0.09 * sin(skinStep);
-      transformed.y += limb.x * live.y * 0.05 * max(0.0, cos(skinStep));
+      vec2 skinWay = skinPace(live.x + limb.y * 2.618, 0.68) * live.y;
+      transformed += skinLeg(limb.x, skinWay, 0.15, 0.085, 0.03) + (1.0 - limb.x) * skinOver;
     } else {
-      transformed.x += 0.014 * live.y * sin(live.x);
-      transformed.y += 0.008 * sin(live.x * 0.5);
+      transformed += skinOver;
+      transformed.y += 0.012 * sin(skinTime * 0.9 + skinOwn) * smoothstep(0.35, 0.75, position.y);
     }
   `,
 };
@@ -250,17 +276,28 @@ function grazer(): BufferGeometry {
 
 // --------------------------------------------------------------------------------- Shaft glider
 
-/** A leaf of skin that banks and never beats. `live` is its beat, and the light through it. */
+/** A leaf of skin that leans on the air and never beats. `live` is its beat, and the light through it. */
 const soar: Frame = {
-  head: 'attribute vec3 live; varying float skinThin;',
+  head: `attribute vec3 live, move; varying float skinThin;\n${wings}`,
   normal: /* glsl */ `
     skinLight = live.y;
     skinThin = limb.x;
+    vec3 skinOpen = position;
+    if (limb.x > 0.0 && limb.y < 5.0) {
+      // It gives a little to every gust, first one side and then the other, and its tips the most.
+      float skinSide = position.x < 0.0 ? -1.0 : 1.0;
+      float skinGust = live.x * 0.8 + 0.7 * skinSide - 0.5 * limb.y;
+      skinOpen = skinWing(position, vec2(0.02, 0.0), limb.x, 0.07 + 0.06 * sin(skinGust) + 0.2 * move.y,
+        0.44 + 0.17 * sin(skinGust - 1.2) + 0.5 * move.y - 0.6 * skinSide * move.x);
+      objectNormal = skinWinged(objectNormal);
+    }
   `,
   position: /* glsl */ `
-    float skinOut = abs(position.x);
-    transformed.y += 0.2 * skinOut * skinOut + 0.014 * limb.x * sin(live.x * 1.6 + position.z * 7.0);
-    if (limb.y > 5.0) transformed.x += 0.05 * limb.x * sin(live.x * 1.2 - limb.x * 3.0);
+    transformed = skinOpen;
+    if (limb.y > 5.0) {
+      transformed.x += 0.06 * limb.x * sin(live.x * 1.2 - limb.x * 3.0) + 0.5 * limb.x * limb.x * move.x;
+      transformed.y += 0.05 * limb.x * sin(live.x * 0.9 - limb.x * 2.4) - 0.3 * limb.x * limb.x * move.y;
+    } else transformed.y += 0.016 * limb.x * limb.y * sin(live.x * 1.6 + position.z * 7.0 - limb.x * 2.0);
   `,
   shared: 'varying float skinThin;',
   tone: /* glsl */ `
@@ -330,20 +367,25 @@ const leaf = (): MeshStandardMaterial => {
 
 // --------------------------------------------------------------------------------- Drowned lamp
 
-/** It opens and shuts like a slow hand. `live` is its beat and its light. */
+/** It shuts quickly, which carries it on, and opens slowly while it drifts. `live` is its beat and its light. */
 const pulse: Frame = {
   fogScale: 0.6,
-  head: 'attribute vec3 live;',
-  normal: 'skinLight = live.y;',
+  head: `attribute vec3 live;\n${wings}`,
+  normal: 'skinLight = live.y * (0.85 + 0.35 * skinSqueeze(live.x));',
   position: /* glsl */ `
-    float skinShut = 0.5 + 0.5 * sin(live.x);
     if (limb.y > 0.5) {
-      transformed.x += 0.07 * limb.x * sin(live.x - limb.x * 2.6 + limb.y);
-      transformed.y += 0.07 * limb.x * cos(live.x * 0.8 - limb.x * 2.2 + limb.y * 1.7);
+      // Each stroke runs down its arms, draws them in, and leaves the ends of them behind.
+      float skinShut = skinSqueeze(live.x - 0.5 - 1.5 * limb.x);
+      transformed.xy *= 1.0 - 0.42 * skinShut * (1.0 - 0.5 * limb.x);
+      transformed.z -= 0.16 * limb.x * skinSqueeze(live.x - 0.9 * limb.x);
+      transformed.x += 0.08 * limb.x * sin(live.x - limb.x * 2.6 + limb.y);
+      transformed.y += 0.08 * limb.x * cos(live.x * 0.8 - limb.x * 2.2 + limb.y * 1.7);
     } else {
-      float skinMouth = smoothstep(0.22, -0.3, position.z);
-      transformed.xy *= 1.0 - 0.2 * skinMouth * skinShut;
-      transformed.z *= 1.0 + 0.1 * skinShut;
+      // Its crown begins and its lip is late, and flares again before the crown is round.
+      float skinMouth = smoothstep(0.24, -0.28, position.z);
+      float skinShut = skinSqueeze(live.x - 0.55 * skinMouth);
+      transformed.xy *= 1.04 - (0.05 + 0.31 * skinMouth) * skinShut;
+      transformed.z = (transformed.z + 0.05) * (0.97 + 0.16 * skinShut) - 0.05;
     }
   `,
 };

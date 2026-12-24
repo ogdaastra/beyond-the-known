@@ -425,11 +425,7 @@ export class LivingLand implements GameSystem {
         push[1] = Math.max(-3, Math.min(3, ((eye[2] - p[2]) / gap) * 3));
       }
       more?.setXYZ(shown, one.head, one.frill, one.sunk);
-      if (herd) {
-        const { nose, roll, beat } = walker;
-        pose(herd.matrices, shown, p, 0, nose[0], nose[1], nose[2], 1, -roll);
-        herd.live.setXYZ(shown++, beat, one.gait, one.glow * (1 + 0.5 * land.pulse));
-      }
+      herd?.put(shown++, walker.stood(), walker.gait, one.glow * (1 + 0.5 * land.pulse));
       marks?.shadow(land, p, heading, 1.7, 0.85, this.shade);
       this.sightings.get('stands_ground')?.consider(p, 1.5, 1.1);
     }
@@ -485,15 +481,13 @@ export class LivingLand implements GameSystem {
       if (colony.cry === 'alarm') this.alarm(colony.middle, 24);
       colony.each.forEach((one, n) => {
         if (one.out < 0.03) return;
-        const { position, nose, roll, beat, heading } = one.walker;
+        const { walker } = one;
+        const { position, heading } = walker;
         if (one.mood === 'feeding') prey.push(position);
         for (const k of [0, 1, 2] as const) seen[k] = position[k];
         seen[1] -= (1 - one.out) * 0.34;
         const size = 0.9 + 0.3 * chance(n * 3.7 + i);
-        if (herd) {
-          pose(herd.matrices, shown, seen, 0, nose[0], nose[1], nose[2], size, -roll);
-          herd.live.setXYZ(shown++, beat, one.gait, one.rise);
-        }
+        herd?.put(shown++, walker.stood(seen), walker.gait, one.rise, size);
         marks?.shadow(land, position, heading, 0.27 * size, 0.13 * size, this.shade * one.out);
         this.sightings.get('burrows')?.consider(position, 0.3, 0.1);
         this.dust(one, dt);
@@ -716,7 +710,10 @@ export class LivingLand implements GameSystem {
         one.update(land, dt);
         const { position, heading } = one.walker;
         if (one.cry && flat(position, eye) < 12) this.sing(`rainback_${one.cry}`, position, 45);
-        herd?.put(shown++, one.walker, 0.3 + 0.9 * land.dark + 0.8 * land.pulse, one.out, one.size);
+        herd?.put(
+          ...[shown++, one.walker.stood(), 0.3 + 0.9 * land.dark + 0.8 * land.pulse],
+          ...[one.out, one.size],
+        );
         marks?.shadow(land, position, heading, 0.27 * one.size, 0.22 * one.size, 0.9 * this.shade);
         // Shut, it is a stone like any other. The journal wants to see what is inside.
         if (one.out > 0.5) this.sightings.get('comes_with_rain')?.consider(position, 0.4, 0.06);

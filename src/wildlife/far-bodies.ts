@@ -2,7 +2,7 @@ import { DoubleSide, type BufferGeometry } from 'three';
 import type { CreatureHabit } from '../contracts';
 import { Flesh, type Ring } from './flesh';
 import type { Look } from './herd';
-import { hide, type Frame } from './skin';
+import { hide, wings, type Frame } from './skin';
 
 /** The ways of living that belong to the last three regions. */
 export type FarHabit = Extract<CreatureHabit, 'strains_water' | 'lofts' | 'keeps_evening'>;
@@ -23,11 +23,12 @@ const THREAD = 10;
 
 /**
  * `live` is its beat, its light, and how far the curtain is folded. The beam ripples from nose to
- * tail, and each thread trails behind the place that it hangs from.
+ * tail, and each thread trails behind the place that it hangs from. `move` is how many metres its
+ * middle is off the line between its two ends, across and up, so it lies along a bend.
  */
 const curtain: Frame = {
   fogScale: 0.36,
-  head: 'attribute vec3 live;',
+  head: 'attribute vec3 live, move;',
   normal: /* glsl */ `
     float skinThread = step(9.0, limb.y);
     float skinWay = position.z * 0.21;
@@ -44,6 +45,8 @@ const curtain: Frame = {
     transformed.z += skinHang * 0.6 * sin(live.x * 0.6 + limb.y * 3.0);
     transformed.y += 0.75 * sin(live.x + skinWay * 1.5);
     transformed.x += 0.8 * sin(live.x * 0.5 + skinWay);
+    float skinEnd = position.z / ${(LOOM.long / 2).toFixed(1)};
+    transformed.xy += move.xy * (0.5 - skinEnd * skinEnd);
     if (skinThread < 0.5) transformed.y += 0.5 * limb.x * sin(live.x * 2.0 + position.z * 1.1);
   `,
 };
@@ -110,25 +113,36 @@ function loom(): BufferGeometry {
 
 // ---------------------------------------------------------------------------------- The lofter
 
-/** `live` is its beat, its light, and how hard it is blown up. */
+/**
+ * `live` is its beat, its light, and how hard it is blown up. `move` is how fast it is going on, how
+ * hard it is being pulled up, and how hard it paddles.
+ */
 const buoyed: Frame = {
-  head: 'attribute vec3 live;',
+  head: `attribute vec3 live, move;\n${wings}`,
   normal: 'skinLight = live.y;',
   position: /* glsl */ `
     if (limb.y < 1.0) {
       // The bag swells before it climbs, and hangs in folds when it lets itself down.
       float skinHigh = smoothstep(0.0, 0.5, transformed.y);
-      transformed.xz *= 1.0 + skinHigh * (0.24 * live.z - 0.1 + 0.03 * sin(live.x * 1.3));
-      transformed.y *= 1.0 + 0.1 * live.z;
+      transformed.xz *= 1.0 + skinHigh * (0.24 * live.z - 0.1 + 0.03 * sin(live.x * 1.3) - 0.16 * move.y);
+      transformed.y *= 1.0 + 0.1 * live.z + skinHigh * (0.2 * move.y + 0.02 * sin(live.x * 1.3 + 2.0));
+      // It is lighter than what hangs from it, so it goes first and leans over.
+      transformed.z += 0.16 * skinHigh * transformed.y * move.x;
     } else if (limb.y < 8.0) {
-      // Paddles round its waist, one after another.
-      transformed.y += 0.34 * limb.x * sin(live.x * 2.0 - limb.y * 1.0472);
-      transformed.xz *= 1.0 - 0.12 * limb.x * cos(live.x * 2.0 - limb.y * 1.0472);
+      // Paddles round its waist, one after another. Each comes down flat and goes up edge on.
+      float skinRow = live.x * 2.0 - limb.y * 1.0472;
+      float skinHard = 0.35 + 0.65 * move.z;
+      float skinFar = length(position.xz);
+      vec2 skinOar = skinDown(skinRow);
+      vec2 skinOut = skinArc(vec2(skinFar - 0.36, position.y + 0.02), limb.x, 0.3 * skinHard * skinOar.x,
+        0.75 * skinHard * skinDown(skinRow - 1.0).x);
+      transformed.xz *= (0.36 + skinOut.x * (1.0 - 0.22 * skinOar.y * limb.x)) / skinFar;
+      transformed.y = skinOut.y - 0.02;
     } else {
       float skinLoose = limb.x * limb.x;
-      transformed.x += skinLoose * 0.34 * sin(live.x * 0.9 + limb.y * 2.0);
-      transformed.z += skinLoose * 0.34 * cos(live.x * 0.7 + limb.y * 1.4);
-      transformed.y *= 1.0 - 0.3 * live.z * limb.x;
+      transformed.x += skinLoose * 0.34 * sin(live.x * 0.9 + limb.y * 2.0 - limb.x * 1.6);
+      transformed.z += skinLoose * (0.34 * cos(live.x * 0.7 + limb.y * 1.4 - limb.x * 1.6) + 0.42 * min(0.0, position.y) * move.x);
+      transformed.y *= 1.0 - (0.3 * live.z + 0.12 * move.y) * limb.x;
     }
   `,
 };
@@ -216,15 +230,26 @@ function lofter(): BufferGeometry {
 /** `live` is the beat of its wings, its light, and how far they are spread. */
 const whirr: Frame = {
   fogScale: 0.7,
-  head: 'attribute vec3 live;',
-  normal: 'skinLight = live.y * (0.75 + 0.25 * sin(live.x * 0.21));',
-  position: /* glsl */ `
+  head: `attribute vec3 live;\n${wings}`,
+  normal: /* glsl */ `
+    skinLight = live.y * (0.75 + 0.25 * sin(live.x * 0.21));
+    vec3 skinOpen = position;
+    float skinArm = sin(live.x);
     if (limb.x > 0.0) {
-      float skinFlap = 0.95 * sin(live.x + limb.y) * live.z + 0.9 * (1.0 - live.z);
-      float skinReach = abs(transformed.x);
-      transformed.x *= cos(skinFlap);
-      transformed.y += skinReach * sin(skinFlap);
+      // The tips clap over its back, and each wing is drawn through the air behind its own front edge.
+      float skinRow = live.x - 0.8 * limb.y;
+      float skinShut = 0.9 * (1.0 - live.z);
+      skinOpen = skinWing(position, vec2(0.015, 0.02), limb.x, 0.2 + 0.85 * sin(skinRow) * live.z + skinShut,
+        0.2 + 1.3 * sin(skinRow - 0.8) * live.z + skinShut);
+      skinOpen.z += 0.3 * (length(skinOpen.xy) - 0.02) * cos(skinRow) * live.z;
+      objectNormal = skinWinged(objectNormal);
     }
+  `,
+  position: /* glsl */ `
+    transformed = skinOpen;
+    // What it weighs is all in its tail, and swings under the wings.
+    if (limb.x <= 0.0) transformed.y += position.z * 0.22 * skinArm * live.z;
+    transformed.y -= 0.02 * skinArm * live.z;
   `,
 };
 

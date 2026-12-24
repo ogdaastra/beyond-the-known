@@ -24,6 +24,9 @@ export class Kite {
   readonly velocity: Point = [0, 0, 0];
   readonly nose: Point = [0, 0, 1];
   roll = 0;
+  /** How hard it is turning, and how much more than its own weight its wings carry. */
+  bend = 0;
+  rise = 0;
   beat: number;
   /** How hard its wings are working, from 0 to 1. */
   flap = 0;
@@ -255,6 +258,7 @@ export class Kite {
     }
     const pull = 1 - Math.exp(-grip * dt);
     const before = Math.atan2(v[0], v[2]);
+    const climbed = v[1];
     for (const k of [0, 1, 2] as const) {
       v[k] += (want[k] - v[k]) * pull;
       p[k] += v[k] * dt;
@@ -271,6 +275,14 @@ export class Kite {
     const rate = Math.atan2(Math.sin(swing), Math.cos(swing)) / Math.max(1e-3, dt);
     // It leans into a turn as a thing held up by its wings must.
     this.roll = settle(this.roll, clamp(-rate * speed * 0.13, -1.05, 1.05), 3, dt);
+    this.bend = settle(this.bend, clamp(rate * 0.35, -0.6, 0.6), 4, dt);
+    const load = (v[1] - climbed) / Math.max(1e-3, dt);
+    this.rise = settle(
+      this.rise,
+      clamp(load * 0.055 + Math.abs(this.roll) * 0.25, -0.5, 0.9),
+      5,
+      dt,
+    );
     const flare = this.mood === 'homing' && speed < 4 ? 0.7 : 0;
     for (const k of [0, 1, 2] as const)
       this.nose[k] = settle(this.nose[k], v[k] / speed + (k === 1 ? flare : 0), 6, dt);

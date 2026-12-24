@@ -84,6 +84,9 @@ export class Stilt {
   /** Seconds that a lamp has been held on it. */
   private glare = 0;
   private placed = false;
+  /** Metres that its body goes aside, and down, for a foot that is in the air. */
+  private readonly weight: [x: number, z: number] = [0, 0];
+  private dip = 0;
   private readonly here: Point = [0, 0, 0];
   private readonly ahead: Point = [0, 0, 0];
 
@@ -163,8 +166,9 @@ export class Stilt {
       this.heading += veer(this.heading, want) * (1 - Math.exp(-0.9 * dt));
     }
     this.course(this.along, here);
-    p[0] = settle(p[0], here[0], 5, dt);
-    p[2] = settle(p[2], here[2], 5, dt);
+    // Before a foot can leave the ground, its weight has to be over the other two.
+    p[0] = settle(p[0], here[0] + this.weight[0], 4, dt);
+    p[2] = settle(p[2], here[2] + this.weight[1], 4, dt);
 
     this.beat += dt * (0.8 + 1.4 * moving);
     const tall = down ? Math.min(0.7, TALL[mood]) : TALL[mood];
@@ -176,7 +180,7 @@ export class Stilt {
 
     let ground = 0;
     for (const { at } of this.feet) ground += at[1] / LEGS;
-    const sway = land.still ? 0 : 0.035 * Math.sin(this.beat * 1.7);
+    const sway = land.still ? 0 : 0.035 * Math.sin(this.beat * 1.7) - 0.3 * this.dip;
     p[1] = settle(p[1], ground + this.height + sway, 6, dt);
     const lean = 0.1 * Math.min(1, moving);
     this.nose[0] = Math.sin(this.heading) * Math.cos(lean);
@@ -263,13 +267,20 @@ export class Stilt {
     let worst: Foot | null = null;
     let most = moving > 0.05 ? 0.34 + 0.1 * moving : 0.24;
     let up = 0;
+    this.weight[0] = this.weight[1] = this.dip = 0;
     this.feet.forEach((foot, i) => {
       if (foot.step < 1) {
         foot.step = Math.min(1, foot.step + dt * (1.7 + 1.7 * moving));
         const t = foot.step * foot.step * (3 - 2 * foot.step);
         for (const k of [0, 1, 2] as const)
           foot.at[k] = foot.from[k] + (foot.to[k] - foot.from[k]) * t;
-        foot.lift = Math.sin(Math.PI * foot.step) * (0.2 + 0.09 * moving);
+        // Up at once, carried over, and set down with care.
+        const high = Math.sin(Math.PI * foot.step ** 0.72);
+        foot.lift = high * (0.22 + 0.1 * moving);
+        const off = Math.max(0.2, flat(foot.at, this.position));
+        this.weight[0] -= ((foot.at[0] - this.position[0]) / off) * 0.17 * high;
+        this.weight[1] -= ((foot.at[2] - this.position[2]) / off) * 0.17 * high;
+        this.dip += 0.16 * high * (1 - foot.step);
         if (foot.step === 1) {
           foot.lift = 0;
           this.treads.push({ at: [...foot.at], heading: this.heading + (i / LEGS) * Math.PI * 2 });

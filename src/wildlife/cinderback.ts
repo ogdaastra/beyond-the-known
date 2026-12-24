@@ -100,7 +100,7 @@ export class Cinderback {
     walker.lie(land, 1.2);
     this.plates = settle(this.plates, plates, plates > this.plates ? 4 : 2, dt);
     this.sunk = settle(this.sunk, sunk, sunk ? 3 : 1, dt);
-    walker.beat = (walker.beat + dt * (0.5 + walker.speed * 3.2)) % (PI * 200);
+    walker.step(dt, 0.5, 1.6, 0.56);
   }
 
   /** Lie here for a while, and then go to some other warm place. */

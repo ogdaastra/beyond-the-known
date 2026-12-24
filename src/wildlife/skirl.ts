@@ -30,8 +30,6 @@ export class Skirl {
   out = 0;
   /** 0 is flat on the ground, and 1 is up on its hind legs. */
   rise = 0.25;
-  /** How much of a stride its legs are making. */
-  gait = 0;
   wait: number;
   mouth: Mouth;
   private readonly goal: Point = [0, 0, 0];
@@ -59,7 +57,6 @@ export class Skirl {
   reset(): void {
     this.mood = 'below';
     this.out = 0;
-    this.gait = 0;
     this.wait = 1 + 14 * this.next();
     this.walker.place(this.mouth.at, this.mouth.turn);
   }
@@ -167,8 +164,7 @@ export class Skirl {
     }
     this.rise = settle(this.rise, rise, rise > this.rise ? 7 : 11, dt);
     this.out = settle(this.out, out, out < this.out ? 12 : 4, dt);
-    this.gait = settle(this.gait, Math.min(1, walker.speed / 0.9), 14, dt);
-    walker.beat += dt * (3 + 13 * Math.min(2.6, walker.speed));
+    walker.step(dt, 0.085, 1.5, 0.32);
     walker.lie(land, 0.11, 0.95 * Math.max(0, this.rise - 0.25) * 1.33);
   }
 

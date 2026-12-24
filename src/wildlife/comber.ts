@@ -96,6 +96,6 @@ export class Comber {
       walker.lie(land, 0.32);
       this.owed = 0;
     }
-    walker.beat = (walker.beat + dt * (0.4 + walker.speed * 15)) % (PI * 200);
+    walker.step(dt, 0.13, 0.5, 0.56);
   }
 }

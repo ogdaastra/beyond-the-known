@@ -16,7 +16,7 @@ import { Drove } from './drove';
 import { CHAMBERS, greatLook, LINKS, SPACING } from './great-body';
 import { GreatOne } from './great-one';
 import type { Drawn } from './herd';
-import { chance, flat, type Footing, type Walker } from './land';
+import { chance, flat, type Footing, veer, type Walker } from './land';
 import { Latelight } from './latelight';
 import { Listener, type Call } from './listener';
 import type { Senses } from './living-sea';
@@ -29,7 +29,7 @@ import { enliven } from './skin';
 import type { Temper } from './temper';
 import { Attention } from './vigil';
 
-const { exp, hypot, max, min, sin } = Math;
+const { asin, atan2, exp, hypot, max, min, sin } = Math;
 type Grown = CreatureDefinition & { readonly habit: DeepHabit };
 export type DeepSenses = Pick<Senses, 'watch' | 'struck'>;
 
@@ -368,10 +368,28 @@ export class DeepLife implements GameSystem {
         cast.trace('threads_current', spot, [x, y, z], parts.skein, size);
         const roll = 0.35 * sin(seconds * 0.7 + i * 0.5) * (1 - one.tie);
         pose(herd.matrices, slot, body, o, x, y, z, size, roll);
+        // Each of them bends the way that the next one in front has gone.
+        const f = i ? o - 6 : (ground.count - 1) * 6;
+        const [fx, fy, fz] = [body[f + 3] ?? 0, body[f + 4] ?? 0, body[f + 5] ?? 1];
+        const apiece = max(
+          0.4,
+          hypot(
+            spot[0] - (body[f] ?? 0),
+            spot[1] - (body[f + 1] ?? 0),
+            spot[2] - (body[f + 2] ?? 0),
+          ),
+        );
+        const round = min(2, (1.5 * size) / apiece);
+        herd.move.setXYZ(
+          slot,
+          max(-1.4, min(1.4, veer(atan2(x, z), atan2(fx, fz)) * round)),
+          max(-1, min(1, (asin(max(-1, min(1, fy))) - asin(max(-1, min(1, y)))) * round)),
+          0.7 + 0.5 * one.fear,
+        );
         // Light runs from the first of them to the last, and stays on while they are tied.
         const run = exp(-(((((seconds * 9 - i) % 34) + 34) % 34) ** 2) / 12);
         const light = 0.3 + 1.1 * run + 0.55 * one.tie + 0.6 * one.fear;
-        herd.live.setXYZ(slot, seconds * (5.5 + 5 * one.fear) - i * 0.5, light, 0);
+        herd.live.setXYZ(slot, one.beat - i * 0.5, light, 0);
       }
     }
     herd?.show(slot);
@@ -404,7 +422,7 @@ export class DeepLife implements GameSystem {
       const size = 0.75 + 0.5 * chance(one.index * 1.9);
       herd?.put(
         ...[shown++, this.stood(one.walker, 0.2 * one.dug * size)],
-        ...[min(1, one.walker.speed / 0.5), 1 - one.dug, size],
+        ...[one.walker.gait, 1 - one.dug, size],
       );
       cast.trace('climbs_sand', position, one.walker.nose, parts.comber, size);
     }
@@ -413,9 +431,8 @@ export class DeepLife implements GameSystem {
   }
 
   /** One on its feet, let down by so much into whatever it stands on. */
-  private stood({ position, nose, roll, beat }: Walker, by: number): Drawn {
-    // It leans with the ground, which is the other way round from how a swimmer banks.
-    return { position: this.sunk(position, by), nose, roll: -roll, beat };
+  private stood(walker: Walker, by: number): Drawn {
+    return walker.stood(this.sunk(walker.position, by));
   }
 
   private sunk([x, y, z]: Vec3, by: number): Vec3 {
@@ -544,7 +561,7 @@ export class DeepLife implements GameSystem {
       if (temper.act === 'rush') this.puff(position, 9, 1.2, 1.2);
       if (temper.act === 'strike') this.strike(position, 9);
       if (one.shuts && apart(position, cast.eye) < 45) cast.sing('cinder_shut', position, 40);
-      herd?.put(shown++, this.stood(walker, 0.16 * sunk), min(1, walker.speed / 1.1), plates);
+      herd?.put(shown++, this.stood(walker, 0.16 * sunk), walker.gait, plates);
       if (plates > 0.05) sea.halo(this.sunk(position, -1.1), 5.5, 0.4 * plates ** 1.5);
       cast.trace('guards_heat', position, walker.nose, parts.cinder);
     }
@@ -564,7 +581,7 @@ export class DeepLife implements GameSystem {
       const off = apart(position, cast.eye);
       if (off < nearest) [nearest, voice] = [off, position];
       const size = 0.8 + 0.5 * chance(index * 2.7);
-      herd?.put(shown++, one, 0.35 + 1.1 * stroke, stroke, size);
+      herd?.put(shown++, one, 0.35 + 1.1 * stroke, one.oars, size);
       cast.trace('skates_brine', position, one.nose, parts.saltskate, size);
     }
     if (beat && voice && nearest < 35) cast.sing('skate_push', voice, 120);
