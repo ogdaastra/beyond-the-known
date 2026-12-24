@@ -5,25 +5,24 @@
     "title": "Where the Pull Cancels",
     "statement": "Weight here behaves like a wave. Where two waves cross, it goes to nothing, and stone and water can rest on that level as if on a shelf.",
     "supportedBy": [
-      "fracture_suspended_water_sheets",
       "fracture_hovering_stone_slabs",
-      "fracture_zero_gradient_reading",
-      "fracture_standing_wave_diagram",
       "fracture_nodal_trim_vanes",
-      "fracture_still_motes"
+      "fracture_standing_wave_diagram",
+      "fracture_still_motes",
+      "fracture_suspended_water_sheets",
+      "fracture_zero_gradient_reading"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["fracture_suspended_water_sheets", "fracture_zero_gradient_reading"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["fracture_hovering_stone_slabs", "fracture_standing_wave_diagram"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["fracture_still_motes", "fracture_zero_gradient_reading"]
+        "discoveries": [
+          "fracture_suspended_water_sheets",
+          "fracture_zero_gradient_reading",
+          "fracture_hovering_stone_slabs",
+          "fracture_standing_wave_diagram",
+          "fracture_still_motes"
+        ],
+        "needs": 3
       },
       {
         "kind": "solution",
@@ -39,19 +38,22 @@
     "title": "As Far as Machines Could Go",
     "statement": "They tried to hold the beat by force, with machines alone, and the land came apart along the line where it cancelled. Nothing without life in it can follow a thing that drifts.",
     "supportedBy": [
-      "fracture_split_booster_coils",
-      "fracture_runaway_phase_glyphs",
+      "fracture_damper_descent_lock",
       "fracture_mechanical_limit_tablet",
-      "fracture_damper_descent_lock"
+      "fracture_runaway_phase_glyphs",
+      "fracture_split_booster_coils",
+      "fracture_unburnt_shear_planes"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["fracture_split_booster_coils", "fracture_mechanical_limit_tablet"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["fracture_runaway_phase_glyphs", "fracture_mechanical_limit_tablet"]
+        "discoveries": [
+          "fracture_split_booster_coils",
+          "fracture_mechanical_limit_tablet",
+          "fracture_runaway_phase_glyphs",
+          "fracture_unburnt_shear_planes"
+        ],
+        "needs": 3
       },
       {
         "kind": "solution",
@@ -67,23 +69,21 @@
     "title": "They Walked Down",
     "statement": "Nobody died when the ground parted. Afterwards they barred their shutters, handed in their staves, and went down into the seam, one behind the other, without any hurry.",
     "supportedBy": [
-      "fracture_ridge_steward_alcove",
-      "fracture_stowed_tuning_staves",
+      "city_unhurried_tool_racks",
       "fracture_procession_phase_echo",
-      "city_unhurried_tool_racks"
+      "fracture_ridge_steward_alcove",
+      "fracture_stowed_tuning_staves"
     ],
     "earnedBy": [
       {
         "kind": "connection",
-        "discoveries": ["fracture_stowed_tuning_staves", "fracture_procession_phase_echo"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["fracture_ridge_steward_alcove", "fracture_procession_phase_echo"]
-      },
-      {
-        "kind": "connection",
-        "discoveries": ["fracture_stowed_tuning_staves", "city_unhurried_tool_racks"]
+        "discoveries": [
+          "fracture_stowed_tuning_staves",
+          "fracture_procession_phase_echo",
+          "fracture_ridge_steward_alcove",
+          "city_unhurried_tool_racks"
+        ],
+        "needs": 3
       }
     ],
     "recontextualizes": [],
@@ -95,11 +95,13 @@
     "title": "They Never Left",
     "statement": "The builders did not vanish. When the machines failed they went down alive, joined themselves to the thing in the middle, and have been holding its note ever since.",
     "supportedBy": [
+      "city_archive_closure_seal",
+      "city_unhurried_tool_racks",
       "fracture_mechanical_limit_tablet",
       "fracture_observer_circuit_glyphs",
       "fracture_procession_phase_echo",
-      "city_archive_closure_seal",
-      "city_unhurried_tool_racks"
+      "fracture_threshold_closure_glyph",
+      "hollow_chorus_filaments"
     ],
     "earnedBy": [
       {
@@ -107,16 +109,12 @@
         "discoveries": [
           "fracture_mechanical_limit_tablet",
           "fracture_observer_circuit_glyphs",
-          "fracture_procession_phase_echo"
-        ]
-      },
-      {
-        "kind": "connection",
-        "discoveries": [
-          "fracture_observer_circuit_glyphs",
           "fracture_procession_phase_echo",
-          "city_archive_closure_seal"
-        ]
+          "city_archive_closure_seal",
+          "fracture_threshold_closure_glyph",
+          "hollow_chorus_filaments"
+        ],
+        "needs": 4
       }
     ],
     "recontextualizes": [

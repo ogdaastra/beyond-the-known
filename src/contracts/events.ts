@@ -5,6 +5,7 @@
  * Requests for another system to DO something go through its service interface instead.
  */
 import type { InsightTriggerKind } from './content';
+import type { FindingAdded } from './findings';
 import type {
   AudioCueId,
   DiscoveryId,
@@ -124,10 +125,10 @@ export interface GameEventMap {
     readonly playtimeSeconds: number;
   };
 
-  'discovery:connection-attempted': { readonly count: number; readonly insight: InsightId | null };
+  /** Something new in the record. Never sent for a loaded save. */
+  'findings:added': FindingAdded;
 
   // Field presentation. Only physical actions change mechanisms.
-  'goal:changed': { readonly id: string; readonly text: string; readonly restored: boolean };
   'story:moment-experienced': {
     readonly discovery: DiscoveryId;
     readonly kind: 'read' | 'listen' | 'witness';

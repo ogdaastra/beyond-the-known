@@ -38,8 +38,6 @@ async function set(
 
 /** Every find of a region but those that come with a control being worked. */
 async function every(page: Page, region: string) {
-  // Some of it only means anything to somebody who has heard the ground under the landing.
-  await record(page, 'basin_subterranean_hum');
   const finds = await page.evaluate(
     (region) =>
       (window as Host).__BTK__?.content.bundle.discoveries

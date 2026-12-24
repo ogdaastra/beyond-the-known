@@ -17,7 +17,6 @@ test('the title offers a protected restart and a playable checkpoint', async ({ 
   await enterGame(page);
   await expect(landscape).toHaveCount(0);
   await expect(page.locator('.control-hints')).toBeHidden();
-  await expect(page.locator('.route-goal')).toBeHidden();
   await enableOverlay(page, 'Control hints');
   await page.getByRole('button', { name: 'Dismiss control hints' }).click();
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');

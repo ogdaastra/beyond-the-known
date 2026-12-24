@@ -87,8 +87,6 @@ export type FieldMotif = z.infer<typeof fieldMotifSchema>;
 export const storyMomentSchema = z
   .object({
     kind: storyMomentKindSchema,
-    chapter: z.number().int().min(1).max(8),
-    order: z.number().int().min(1),
     /** Three scale degrees shared by the site's light and music. */
     motif: fieldMotifSchema.optional(),
     heading: z.string().min(1).max(80),
@@ -112,9 +110,9 @@ export const discoveryDefinitionSchema = z
     observation: z.string().min(1),
     trigger: discoveryTriggerSchema,
     location: z.object({ position: vec3Schema, radius: z.number().positive() }).optional(),
-    /** Optional chapter index (1–8) for chaptered journal organisation. */
-    chapter: z.number().int().min(1).max(8).optional(),
-    /** Optional authored story moment presented when this route site is experienced. */
+    /** For an `organism`: whether it is rooted. Decides the section that it is recorded in. */
+    living: z.enum(['flora', 'fauna']).optional(),
+    /** Optional authored story moment presented when this site is experienced. */
     storyMoment: storyMomentSchema.optional(),
     /** Author-facing links used by graph validation and editors. Never shown as "these connect". */
     relatedDiscoveries: z.array(stableIdSchema).default([]),
@@ -146,12 +144,22 @@ export type PatternDefinition = z.infer<typeof patternDefinitionSchema>;
 // ---------------------------------------------------------------------------------------------
 // Insights: understanding the player has demonstrated
 //
-// Collecting evidence is not understanding it. An insight is recorded only when the player
-// demonstrates it: by connecting evidence in the journal, or by solving the mechanism it explains.
+// An insight dawns by itself, in whatever order its evidence comes in, once enough of what belongs
+// together has been found, or once the mechanism that it explains has been worked.
 
 export const insightTriggerSchema = z.discriminatedUnion('kind', [
-  /** The player links these discoveries together in the journal. */
-  z.object({ kind: z.literal('connection'), discoveries: z.array(stableIdSchema).min(2) }).strict(),
+  /** These belong together. `needs` of them are enough, or all of them when it is left out. */
+  z
+    .object({
+      kind: z.literal('connection'),
+      discoveries: z.array(stableIdSchema).min(2),
+      needs: z.number().int().min(2).optional(),
+    })
+    .strict()
+    .refine(
+      ({ discoveries, needs }) => !needs || needs <= discoveries.length,
+      'An insight cannot need more evidence than it lists',
+    ),
   /** The player solves this puzzle (showing they understood, however they learned it). */
   z.object({ kind: z.literal('solution'), puzzle: stableIdSchema }).strict(),
   /** Rare: the observation is self-evident. Prefer the other two kinds. */
@@ -310,7 +318,7 @@ export const structureDefinitionSchema = z
 export type StructureDefinition = z.infer<typeof structureDefinitionSchema>;
 
 // ---------------------------------------------------------------------------------------------
-// Story slices: opening beats, arrival cards, chapters and goal lines
+// Story slices: opening beats, the open questions and the layers of the sea
 
 export const openingBeatSchema = z
   .object({
@@ -323,58 +331,50 @@ export const openingBeatSchema = z
   .strict();
 export type OpeningBeat = z.infer<typeof openingBeatSchema>;
 
-export const goalConditionSchema = z.discriminatedUnion('kind', [
-  z
-    .object({ kind: z.literal('any_discovery'), discoveries: z.array(stableIdSchema).min(1) })
-    .strict(),
-  z
-    .object({
-      kind: z.literal('min_discoveries'),
-      discoveries: z.array(stableIdSchema).min(2),
-      count: z.number().int().min(1),
-    })
-    .strict(),
-  z
-    .object({
-      kind: z.literal('all_discoveries'),
-      discoveries: z.array(stableIdSchema).min(1),
-      /** Optional questions keyed by outstanding discovery, after the first observation. */
-      followUps: z.record(stableIdSchema, z.string().min(1).max(140)).optional(),
-    })
-    .strict()
-    .refine(
-      ({ discoveries, followUps }) =>
-        Object.keys(followUps ?? {}).every((id) => discoveries.includes(id)),
-      'Follow-up questions must belong to the same investigation',
-    ),
-  z.object({ kind: z.literal('any_insight'), insights: z.array(stableIdSchema).min(1) }).strict(),
-  z.object({ kind: z.literal('puzzle_solved'), puzzle: stableIdSchema }).strict(),
-]);
-export type GoalCondition = z.infer<typeof goalConditionSchema>;
-
-export const goalStepSchema = z
+/** A question about the world. Any find that bears on one opens it, and they have no order. */
+export const storyThreadSchema = z
   .object({
-    id: stableIdSchema,
-    order: z.number().int().min(1),
-    chapter: z.number().int().min(1).max(8),
-    region: stableIdSchema,
-    /** On-screen investigation line: what to look into next, never a conclusion. */
-    prompt: z.string().min(1).max(140),
-    detail: z.string().min(1).max(260).optional(),
-    completeWhen: goalConditionSchema.optional(),
-  })
-  .strict();
-export type GoalStep = z.infer<typeof goalStepSchema>;
-
-export const chapterDefinitionSchema = z
-  .object({
-    number: z.number().int().min(1).max(8),
     id: stableIdSchema,
     title: z.string().min(1).max(60),
-    summary: z.string().min(1).max(200),
+    question: z.string().min(1).max(160),
+    /**
+     * Finds that it can point to, once it is open. All of them lie under water: how deep somebody
+     * can go decides what they can follow up, and nothing ever sends them ashore.
+     */
+    leads: z
+      .array(
+        z
+          .object({
+            discovery: stableIdSchema,
+            /** Where to look, never a conclusion. */
+            text: z.string().min(1).max(160),
+            /** Metres of water on the way there, for a place that is reached from below. */
+            depth: z.number().positive().optional(),
+          })
+          .strict(),
+      )
+      .min(2),
+    /** Finds that bear on it as well, on land or wherever an animal happens to be. */
+    also: z.array(stableIdSchema).default([]),
+    /** The insight that answers it. */
+    answer: stableIdSchema,
+    /** Others that come up on the way. */
+    realisations: z.array(stableIdSchema).default([]),
   })
   .strict();
-export type ChapterDefinition = z.infer<typeof chapterDefinitionSchema>;
+export type StoryThreadDefinition = z.infer<typeof storyThreadSchema>;
+
+/** A layer of the sea, from the surface down. Each one takes a better suit than the last. */
+export const depthBandSchema = z
+  .object({
+    id: stableIdSchema,
+    name: z.string().min(1).max(40),
+    /** Metres of water at its top. It ends where the next begins. */
+    from: z.number().min(0),
+    to: z.number().positive(),
+  })
+  .strict();
+export type DepthBandDefinition = z.infer<typeof depthBandSchema>;
 
 export const equipmentCapabilitySchema = z.enum(['signal_range', 'dive_depth', 'dive_light']);
 export type EquipmentCapability = z.infer<typeof equipmentCapabilitySchema>;
@@ -383,8 +383,8 @@ export const equipmentGrantSchema = z
   .object({
     id: stableIdSchema,
     name: z.string().min(1).max(60),
-    /** Physical discovery that grants this equipment (never an insight). */
-    discovery: stableIdSchema,
+    /** Physical discoveries, any of which grants this equipment (never an insight). */
+    discoveries: z.array(stableIdSchema).min(1),
     capability: equipmentCapabilitySchema,
     description: z.string().min(1).max(240),
     notification: z.string().min(1).max(120),
@@ -414,7 +414,6 @@ export const revelationStagingSchema = z
     position: vec3Schema,
     lightShiftSeconds: z.number().positive().max(15),
     worldChange: z.string().min(1).max(240),
-    returnPrompt: z.string().min(1).max(160),
     beats: z.array(revelationBeatSchema).min(2),
     spoilerTier: spoilerTierSchema,
   })
@@ -442,11 +441,10 @@ export const storySliceSchema = z
         title: z.string().min(1).max(80),
         subtitle: z.string().min(1).max(120),
         beats: z.array(openingBeatSchema).min(1),
-        firstGoal: stableIdSchema,
       })
       .strict(),
-    chapters: z.array(chapterDefinitionSchema).min(1),
-    goals: z.array(goalStepSchema).min(1),
+    threads: z.array(storyThreadSchema).min(1),
+    depths: z.array(depthBandSchema).min(1),
     equipmentGrants: z.array(equipmentGrantSchema).default([]),
     revelation: revelationStagingSchema.optional(),
     endings: z.array(endingSchema).optional(),

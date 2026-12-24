@@ -226,42 +226,6 @@
   }
 }
 
-.sequence-record {
-  border-inline-start: 3px solid var(--gold);
-  background: var(--control);
-  padding: 0.5em 1em;
-}
-.sequence-record h4:not(:first-child) {
-  margin-top: 1.25em;
-  border-top: 1px solid var(--line);
-  padding-top: 0.7em;
-}
-.sequence-record p:last-child {
-  margin-block: 1.4em 0.7em;
-  color: var(--gold);
-}
-:is(.pause-menu, .holo-page) .route-goal {
-  position: static;
-  display: block;
-  width: auto;
-  padding: 1em 1.2em;
-  margin: 0 0 1.2em;
-  color: var(--paper);
-  border-radius: var(--round);
-  background: linear-gradient(90deg, #ffc27a2b, #ffc27a08);
-  border: 0;
-  font: inherit;
-  overflow-wrap: anywhere;
-}
-:is(.pause-menu, .holo-page) .route-goal[hidden] {
-  display: none;
-}
-:is(.pause-menu, .holo-page) .route-goal strong {
-  display: block;
-  color: var(--gold);
-  font-size: 0.9em;
-  font-weight: 500;
-}
 .journal-pages > p:first-of-type {
   padding: 0.8em 0;
 }
