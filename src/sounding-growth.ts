@@ -5,6 +5,8 @@ import {
   BRINE,
   chimneys,
   cracks,
+  denAt,
+  dens,
   domes,
   lakes,
   levelAt,
@@ -63,6 +65,12 @@ function toLines(lines: readonly (readonly Flat[])[], x: number, z: number): num
 const rows = sandfalls.flatMap(({ at: [x, , z], r }) =>
   (r > 5 ? [27, 39, 51] : [6 + r, 13 + r]).map((ring) => [x, z, ring] as const),
 );
+/** Where the herds of the second room feed, and the level that they reach up to. */
+const pastures = [
+  [-246, -532, 16],
+  [-172, -578, 12],
+] as const;
+const BROWSED = -488;
 /** What the great one has worn into the ooze of the last room. */
 const track = [...round, ...round.slice(0, 1)]
   .filter(([, y]) => y < -700)
@@ -128,6 +136,14 @@ export const soundingOpen: readonly { at: readonly [number, number]; y: number; 
         3,
       ).map(([x, y, z]) => ({ at: [x, z] as const, y, radius: 2 })),
     ),
+    // Whoever looks into one of the small rooms sees what is in it.
+    ...dens.flatMap((den) =>
+      [0, 8].map((out) => ({
+        at: denAt(den, out),
+        y: levels.find(({ id }) => id === den.level)?.floor ?? 0,
+        radius: 5,
+      })),
+    ),
     ...ways.flatMap((way) =>
       along(
         way.map(([x, y, z]): Vec3 => [x, y, z]),
@@ -182,6 +198,12 @@ export function soundingGrowth(eye: () => Vec3): Hollow[] {
             const wobble = 0.07 * r * (sin(3 * turn + r) + 0.6 * sin(5 * turn - 2 * r));
             return -abs(hypot(dx, dz) - r - wobble);
           }),
+      }),
+      ...(id === 'wood' && {
+        riches: (x: number, z: number) =>
+          most(pastures, ([px, pz, r]) => close(x - px, z - pz, 0.8 * r, 0.8 * r)),
+        browsed: (x: number, z: number) =>
+          pastures.some(([px, pz, r]) => hypot(x - px, z - pz) < 1.6 * r) ? BROWSED : null,
       }),
       ...(id === 'kilns' && {
         brine: BRINE,

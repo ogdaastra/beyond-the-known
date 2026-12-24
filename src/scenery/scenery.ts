@@ -242,6 +242,8 @@ export interface Hollow {
   brim?(x: number, z: number): number;
   /** Metres to the middle of the nearest crack in the floor, or of a track that is worn into it. */
   seam?(x: number, z: number): number;
+  /** Where something eats the ends of what hangs from the roof: the level it gets up to. */
+  browsed?(x: number, z: number): number | null;
   /** What nothing may grow into: gas under the roof, and the way of something large. */
   readonly free?: readonly Ball[];
   /** Where somebody comes in. It is planted before they do. */
@@ -731,6 +733,9 @@ export class Scenery implements GameSystem {
               tall,
               at.y - (kind.sea ? floor : Math.max(sea, floor)) - (kind.headroom ?? HEADROOM),
             );
+            const line = place?.browsed?.(x, z) ?? null;
+            // All of it comes down to about the same level there, and none of it any further.
+            if (line !== null) tall = Math.min(at.y - line - 4 * lot, 1.4 * kind.size[1]);
             if (tall < kind.size[0]) continue;
           } else if (stance === 'wall') {
             let [up, to] = [floor + 0.8 + (kind.climb ?? 10) * tilt * tilt, yaw * 6.283];

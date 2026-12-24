@@ -169,7 +169,8 @@ const wood: readonly Kind[] = [
     reach: 140,
     most: 700,
     stands: true,
-    chance: (spot) => gap(spot, 0.4, 0.54),
+    // The herds feed on these, so they feed where there are most.
+    chance: (spot) => Math.max(spot.rich, gap(spot, 0.4, 0.54)),
     perch: (jut) => smooth(-jut, 0.15, 0.7),
   },
   {
