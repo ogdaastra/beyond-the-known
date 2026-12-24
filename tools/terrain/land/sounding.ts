@@ -371,9 +371,9 @@ export function pieces(): Piece[] {
   list.push(
     shelf(
       [
-        [112, -444],
-        [130, -452],
-        [132, -472],
+        [113, -442],
+        [148, -440],
+        [150, -480],
         [122, -478],
       ],
       { top: -398, foot: fall.floor - 6, under: 5, own: beds, much: 0.8 },
