@@ -165,7 +165,7 @@ export function mountExpanse(services: CityServices) {
   const off = buildPylons(services);
   // What is read off the water or the ground itself, and has nothing built round it.
   off.push(
-    hitball(physics, 'expanse_trench_signal_surge', [-66, -106.4, -340], 4),
+    hitball(physics, 'expanse_trench_signal_surge', [-66, -106.4, -340], 2.5),
     hitbox(physics, 'expanse_thin_floor_sonar', [-84, -318.4, -372], [3, 0.6, 3]),
     hitbox(physics, 'expanse_seabed_gravity_hold', [-122, -311.9, -357.4], [2.4, 0.5, 2.4]),
   );

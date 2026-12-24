@@ -135,33 +135,44 @@ export async function beside(page: Page, point: Vec3, lift = 0.9): Promise<Vec3>
 
 const KEYS = { scan: 'q', listen: 'f', read: 'q', interact: 'e', proximity: null } as const;
 
-/** Look at whatever part of a find is in plain sight from here, and nearest to the way that they face. */
+/** Look at whatever part of a find is in plain sight from here, unless the look is on it already. */
 async function lookAtAny(page: Page, id: string) {
+  await frames(page, 3);
   const part = await page.evaluate((id) => {
     const game = (window as Host).__BTK__;
     if (!game) throw new Error('No game');
+    if (document.body.dataset['aimed'] === id) return null;
     const { position: p, rotation: r } = game.render.camera;
     const eye: Vec3 = [p.x, p.y, p.z];
+    const seen = (yaw: number, pitch: number) => {
+      const way: Vec3 = [
+        -Math.sin(yaw) * Math.cos(pitch),
+        Math.sin(pitch),
+        -Math.cos(yaw) * Math.cos(pitch),
+      ];
+      const solid = game.physics.raycast(eye, way, 9.5, ['terrain', 'static', 'creature']);
+      const unseen = game.physics.raycast(eye, way, solid?.distance ?? 9.5, ['trigger']);
+      const hit = unseen ?? solid;
+      return hit?.userData === id ? hit.point : null;
+    };
     let best: Vec3 | null = null;
     let least = Infinity;
     for (let i = -8; i <= 8; i++)
       for (let j = -8; j <= 6; j++) {
         const [yaw, pitch] = [r.y + i * 0.09, r.x + j * 0.09];
-        const off = Math.hypot(i, j);
-        if (off >= least || Math.abs(pitch) > 1.4) continue;
-        const way: Vec3 = [
-          -Math.sin(yaw) * Math.cos(pitch),
-          Math.sin(pitch),
-          -Math.cos(yaw) * Math.cos(pitch),
-        ];
-        const solid = game.physics.raycast(eye, way, 9.5, ['terrain', 'static', 'creature']);
-        const unseen = game.physics.raycast(eye, way, solid?.distance ?? 9.5, ['trigger']);
-        const hit = unseen ?? solid;
-        if (hit?.userData !== id) continue;
-        [best, least] = [[hit.point[0], hit.point[1], hit.point[2]], off];
+        const at = Math.abs(pitch) < 1.4 && seen(yaw, pitch);
+        if (!at) continue;
+        // Well inside its edges, because a swimmer does not hang quite still.
+        const edges = [
+          [0.06, 0],
+          [-0.06, 0],
+          [0, 0.06],
+          [0, -0.06],
+        ].filter(([a = 0, b = 0]) => !seen(yaw + a, pitch + b)).length;
+        const off = Math.hypot(i, j) + 6 * edges;
+        if (off < least) [best, least] = [[at[0], at[1], at[2]], off];
       }
-    // It may be in the middle of the view already.
-    return least > 0 ? best : null;
+    return best;
   }, id);
   if (part) await look(page, part);
 }
@@ -171,6 +182,13 @@ export async function record(page: Page, id: string, from?: Vec3) {
   const find = await page.evaluate((id) => {
     const find = (window as Host).__BTK__?.content.bundle.discoveries.find((d) => d.id === id);
     if (!find?.location) throw new Error('Nowhere to find ' + id);
+    const { dataset } = document.body;
+    if (dataset['aimed'] === undefined) {
+      dataset['aimed'] = '';
+      (window as Host).__BTK__?.bus.on('interaction:focus-changed', ({ target }) => {
+        dataset['aimed'] = target ?? '';
+      });
+    }
     return { at: find.location.position, trigger: find.trigger };
   }, id);
   const [x, y, z] = find.at;

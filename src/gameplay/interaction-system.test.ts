@@ -342,3 +342,15 @@ it('goes on from a place that is only near the look to the find that is right in
   system.update();
   expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: b, verb: 'scan' });
 });
+
+it('looks out of a shape that the eye is in, at a find on the far side', () => {
+  const { system, raycast, emit } = setup();
+  system.register(a, 'scan');
+  system.register(b, 'scan');
+  raycast.mockImplementation(world(hit(null, 6), hit(a, 0, 'trigger')));
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: a, verb: 'scan' });
+  raycast.mockImplementation(world(hit(b, 6), hit(a, 0, 'trigger')));
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: b, verb: 'scan' });
+});

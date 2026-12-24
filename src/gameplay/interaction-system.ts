@@ -233,8 +233,10 @@ export class InteractionSystem implements GameSystem {
       return held;
     // A lever within reach is to be pulled, even where it is part of something to scan.
     if (solid && solid.verb !== 'scan') return solid;
-    const find = volume ?? solid;
-    const depth = volume ? (seen?.distance ?? 0) : clear;
+    // From inside a shape there is always more of it. Anything else that is looked at comes first.
+    const inside = !!volume && (seen?.distance ?? 0) < 0.01;
+    const find = inside && solid ? solid : (volume ?? solid);
+    const depth = inside || !volume ? clear : (seen?.distance ?? 0);
     return site &&
       (!find || (this.siteStruck && this.siteDistance - (site.site?.girth ?? 0) < depth))
       ? site

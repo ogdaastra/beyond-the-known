@@ -43,7 +43,7 @@ export function mountFracture(services: CityServices) {
     hitbox(physics, 'fracture_unburnt_shear_planes', [47, 40.5, 473.5], [7, 3.5, 3]),
     // What is read off the air, and has nothing round it.
     hitball(physics, 'fracture_beat_interference_hum', [42, 47.6, 456], 2.2),
-    hitbox(physics, 'fracture_zero_gradient_reading', [-105.1, 5.2, 464.6], [0.9, 1, 0.9]),
+    hitball(physics, 'fracture_zero_gradient_reading', [-105.1, 5.6, 464.6], 0.45),
   );
   const dials: readonly Dial[] = [...vanes, ...dampers];
   const stands = [
