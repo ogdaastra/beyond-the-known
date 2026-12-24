@@ -2,28 +2,33 @@ import {
   BRINE,
   chimneys,
   cone,
+  cracks,
   domes,
   lakes,
   levels,
   LIP,
   mouth,
   rise,
+  sandfalls,
   TOP,
   wallsOf,
   ways,
   well,
+  type Dome,
   type Level,
 } from '../../../src/world/sounding/plan';
 import { clamp, mix, noise, roll, rough, smooth } from '../noise';
 import {
   blob,
   bore,
+  boulder,
   face,
   mesa,
   passage,
   shaft,
   smax,
   type P2,
+  type P3,
   type Piece,
   type Step,
 } from '../shapes';
@@ -65,11 +70,28 @@ const walls = {
   still: wallOf(still, 217),
 };
 
-/** Ground that goes up towards the walls in steps. */
-function banked(inside: number, wide: number, high: number, step: number): number {
+/** Ground that goes up towards the walls in steps. Each step can have an edge that stands up. */
+function banked(inside: number, wide: number, high: number, step: number, edge = 0): number {
   const rise = clamp(1 - inside / wide) * high;
   const part = rise / step - Math.floor(rise / step);
-  return mix(rise, (Math.floor(rise / step) + smooth(part, 0.45, 0.9)) * step, 0.85);
+  const lip = part > 0.5 ? smooth(part, 0.78, 0.92) : 1 - smooth(part, 0.02, 0.2);
+  return (
+    mix(rise, (Math.floor(rise / step) + smooth(part, 0.45, 0.9)) * step, 0.85) +
+    (rise > 0.5 * step ? edge * lip : 0)
+  );
+}
+
+/** Metres to the nearest of the cracks in the floor of the third room. */
+function toCrack(x: number, z: number): number {
+  let least = Infinity;
+  for (const line of cracks)
+    line.forEach(([bx, bz], i) => {
+      const [ax, az] = line[i - 1] ?? [bx, bz];
+      const [dx, dz] = [bx - ax, bz - az];
+      const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1));
+      least = min(least, hypot(x - ax - t * dx, z - az - t * dz));
+    });
+  return least;
 }
 
 const floors = {
@@ -96,7 +118,8 @@ const floors = {
   kilns: remember((x, z) => {
     const inside = -walls.kilns(x, z);
     let y = kilns.floor + 2.4 * noise(x / 21, 226, z / 21) + 0.8 * noise(x / 6, 227, z / 6);
-    y += banked(inside, 26, 17, 4.2);
+    y += banked(inside, 26, 17, 4.2, 0.9);
+    y -= 4.2 * (1 - smooth(toCrack(x, z) + 0.7 * noise(x / 4, 243, z / 4), 1.1, 2.3));
     let lake = Infinity;
     for (const [lx, lz, r] of lakes) lake = min(lake, hypot(x - lx, z - lz) - r);
     lake += 2.6 * noise(x / 9, 228, z / 9);
@@ -106,7 +129,10 @@ const floors = {
   }),
   still: remember((x, z) => {
     const inside = -walls.still(x, z);
-    const y = still.floor + 3.4 * noise(x / 61, 229, z / 61) + 0.5 * noise(x / 11, 230, z / 11);
+    let y = still.floor + 3.4 * noise(x / 61, 229, z / 61) + 0.5 * noise(x / 11, 230, z / 11);
+    // All that has ever fallen down the straight hole lies under it.
+    const off = hypot(x - well.x, z - well.z) + 5 * noise(x / 13, 244, z / 13);
+    y += 13 * (1 - smooth(off, 0, 38));
     return y + 9 * clamp(1 - inside / 30) ** 2;
   }),
 };
@@ -218,6 +244,80 @@ function chimney([x0, z0, r, high]: readonly [number, number, number, number]): 
   ];
 }
 
+/** Rock that hangs round gas in the roof, down past its lowest level, so that none of it gets out. */
+function bell({ at: [x0, y0, z0], r, top }: Dome, roof: (x: number, z: number) => number): Piece[] {
+  const wide = r + 9;
+  return [
+    {
+      add: true,
+      k: 3,
+      paint: 'rock',
+      box: [x0 - wide, y0 - 6, z0 - wide, x0 + wide, top + 24, z0 + wide],
+      d(x, y, z) {
+        const turn = noise((x - x0) / 8 + x0, 9, (z - z0) / 8);
+        const side = hypot(x - x0, z - z0) - (r + 5 + 1.4 * turn + 0.12 * (y - y0));
+        const foot = y0 - 2.8 + turn - y;
+        let d = smax(side * 0.9, foot, 2);
+        if (abs(d) < 5) d += 0.7 * face(x, y, z);
+        return max(d, y - max(top + 7, roof(x, z) + 4));
+      },
+    },
+    blob([x0, y0 - 1, z0], [r, top - y0 + 1, r], { wild: 0.5 }),
+    shaft([x0, z0], { floor: y0 - 9, top: y0 + 1, low: r, high: r - 0.6, wild: 0.5 }),
+  ];
+}
+
+/** A slab that came down from the roof, and stands on its edge in the sand. */
+function slab([x0, z0]: P2, [long, high, thick]: P3, turn: number, tilt: number): Piece {
+  const y0 = floors.fall(x0, z0) + 0.42 * high;
+  const [c, s, u, v] = [Math.cos(turn), sin(turn), Math.cos(tilt), sin(tilt)];
+  const far = hypot(long, high, thick) + 2;
+  return {
+    add: true,
+    k: 0.8,
+    paint: 'rock',
+    box: [x0 - far, y0 - far, z0 - far, x0 + far, y0 + far, z0 + far],
+    d(x, y, z) {
+      const [a, b, e] = [(x - x0) * c + (z - z0) * s, y - y0, (z - z0) * c - (x - x0) * s];
+      const [p, q, w] = [
+        abs(a + 0.25 * b) - long,
+        abs(b * u + e * v) - high,
+        abs(e * u - b * v) - thick,
+      ];
+      const d = hypot(max(p, 0), max(q, 0), max(w, 0)) + min(0, max(p, q, w));
+      return d - 0.5 + 0.7 * rough(x / 5, y / 5, z / 5) + 0.4 * face(x, y, z);
+    },
+  };
+}
+
+/** Rock that goes across from one thing to another, high over the floor. */
+const limb = (points: Parameters<typeof bore>[0]): Piece => ({
+  ...bore(points, { wild: 1.3, k: 5, paint: 'rock' }),
+  add: true,
+});
+
+/** A small room in the wall of a great one, with a level floor. */
+function den(level: Level, hall: number, turn: number): Piece[] {
+  const [hx, hz, r] = level.halls[hall] ?? [0, 0, 0];
+  const at = (out: number): P2 => [
+    Math.round(hx + (r + out) * Math.cos(turn)),
+    Math.round(hz + (r + out) * sin(turn)),
+  ];
+  const y = Math.round(floors[level.id](...at(-7))) + 0.5;
+  const [[ax, az], [bx, bz], [cx, cz]] = [at(-16), at(-4), at(7)];
+  return [
+    blob([cx, y + 3, cz], [10.5, 7, 10.5], { floor: y, wild: 1.4, k: 1.5 }),
+    passage(
+      [
+        [ax, max(y, floors[level.id](ax, az)), az, 7, 9],
+        [bx, y, bz, 5.5, 7],
+        [cx, y, cz, 5, 6],
+      ],
+      { wild: 1.1 },
+    ),
+  ];
+}
+
 const steps = (way: (typeof ways)[number]): Step[] => way.map((step): Step => step);
 
 export function pieces(): Piece[] {
@@ -299,11 +399,12 @@ export function pieces(): Piece[] {
     ),
     shelf(
       [
-        [-64, -570],
-        [-78, -588],
-        [-104, -606],
-        [-86, -628],
-        [-60, -622],
+        [-62, -564],
+        [-84, -578],
+        [-108, -590],
+        [-114, -610],
+        [-94, -632],
+        [-60, -628],
       ],
       -508,
       wood.floor - 6,
@@ -325,7 +426,7 @@ export function pieces(): Piece[] {
   for (const way of ways) list.push(passage(steps(way), { wild: 1.6 }));
   list.push(
     shaft([well.x, well.z], {
-      floor: well.foot,
+      floor: well.foot - 16,
       top: well.top,
       low: well.r + 2,
       high: well.r,
@@ -335,9 +436,85 @@ export function pieces(): Piece[] {
     ...rise.map((pipe) => bore(pipe, { wild: 1.3 })),
   );
 
-  // ---- Gas has nowhere to go from these. ----
-  for (const { at, r, top } of domes)
-    list.push(blob([at[0], at[1] - 1, at[2]], [r, top - at[1] + 1, r], { wild: 0.7 }));
+  // ---- What came down, and what still hangs across. ----
+  for (const [x, z, long, high, thick, turn, tilt] of [
+    [168, -572, 9, 6.5, 2, 0.5, 0.5],
+    [106, -566, 6, 5, 1.6, 1.9, -0.7],
+    [126, -548, 7, 5.5, 1.8, 2.5, 0.35],
+    [20, -606, 8, 6, 2, 0.2, -0.45],
+    [-8, -556, 6.5, 5, 1.7, 1.3, 0.8],
+    [118, -430, 7, 5, 1.8, 2.9, -0.5],
+  ] as const)
+    list.push(slab([x, z], [long, high, thick], turn, tilt));
+  list.push(
+    limb([
+      [-197, -496, -578, 5],
+      [-208, -501, -602, 3],
+      [-207, -506, -627, 4.6],
+    ]),
+    limb([
+      [-268, -488, -567, 4.4],
+      [-232, -496, -566, 2.8],
+      [-196, -490, -575, 4.6],
+    ]),
+    limb([
+      [-114, -482, -560, 4.4],
+      [-104, -489, -536, 2.9],
+      [-92, -486, -512, 3.4],
+      [-72, -480, -490, 5],
+    ]),
+  );
+  const { x: wx, z: wz } = well;
+  list.push(
+    ...Array.from({ length: 15 }, (_, i) => {
+      const a = i * 2.39996,
+        off = 5 + 27 * Math.sqrt(i / 15);
+      const [x, z] = [Math.round(wx + off * Math.cos(a)), Math.round(wz + off * sin(a))];
+      const size = 1.2 + 2.6 * roll(i, 316);
+      return boulder([x, floors.still(x, z) + 0.2 * size, z], size, 31600 + i);
+    }),
+    // A few that nobody knows how they got there, each by itself on the plain.
+    ...(
+      [
+        [-236, -556, 5.5],
+        [-74, -590, 4.2],
+        [44, -604, 6.4],
+        [22, -494, 4.8],
+        [104, -534, 5],
+      ] as const
+    ).map(([x, z, size], i) =>
+      boulder([x, floors.still(x, z) + 0.35 * size, z], size, 31700 + i, 0.9),
+    ),
+  );
+
+  // ---- Gas has nowhere to go from these, and the sand comes out of the others. ----
+  for (const dome of domes)
+    list.push(...bell(dome, dome.id.startsWith('fall') ? roofs.fall : roofs.kilns));
+  for (const { at, r } of sandfalls.slice(1))
+    list.push(
+      shaft([at[0], at[2]], {
+        floor: fall.floor + 24,
+        top: at[1] + 5,
+        low: r + 3,
+        high: r + 0.8,
+        wild: 0.9,
+      }),
+    );
+
+  // ---- Somewhere out of the way in every wall. ----
+  for (const [level, hall, turn] of [
+    [fall, 0, 0.45],
+    [fall, 2, 4.1],
+    [wood, 1, 2.6],
+    [wood, 2, 4.4],
+    [wood, 0, 5.4],
+    [kilns, 1, 3.4],
+    [kilns, 0, 1.2],
+    [still, 0, 1.9],
+    [still, 2, 4.5],
+    [still, 3, 0.9],
+  ] as const)
+    list.push(...den(level, hall, turn));
 
   for (const each of chimneys) list.push(...chimney(each));
 

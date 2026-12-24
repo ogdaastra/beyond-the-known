@@ -164,6 +164,50 @@ export const chimneys: readonly (readonly [x: number, z: number, r: number, high
   [-404, -574, 4, 16],
   [-470, -462, 5, 22],
 ];
+/**
+ * Cracks in the floor of the third room, as points along the middle of each. They are about 3 m wide
+ * and 4 m deep, and something glows at the bottom.
+ */
+export const cracks: readonly (readonly (readonly [x: number, z: number])[])[] = [
+  [
+    [-412, -518],
+    [-424, -526],
+    [-430, -520],
+    [-443, -522],
+  ],
+  [
+    [-398, -504],
+    [-388, -496],
+    [-390, -484],
+    [-378, -474],
+  ],
+  [
+    [-458, -518],
+    [-470, -506],
+    [-472, -496],
+    [-480, -484],
+    [-478, -472],
+  ],
+  [
+    [-472, -538],
+    [-482, -540],
+    [-492, -554],
+    [-504, -552],
+    [-514, -544],
+    [-532, -548],
+  ],
+  [
+    [-376, -560],
+    [-384, -548],
+    [-396, -546],
+    [-398, -530],
+  ],
+  [
+    [-446, -546],
+    [-456, -556],
+    [-452, -566],
+  ],
+];
 
 const { abs, hypot, max, min } = Math;
 /** Metres to the nearest wall of one level before it is broken up, below zero inside. */
@@ -183,7 +227,12 @@ export function levelAt(y: number): Level | null {
   return levels.find(({ foot }) => y > foot) ?? null;
 }
 /** The square that holds all of it. */
-export const field = { minX: -576, maxX: 208, minZ: -720, maxZ: -400 } as const;
+export const field: Readonly<Record<'minX' | 'maxX' | 'minZ' | 'maxZ', number>> = {
+  minX: -576,
+  maxX: 208,
+  minZ: -720,
+  maxZ: -400,
+};
 /** Whether this is in one of the rooms or on the way between two, and not in the open sea. */
 export function within([x, y, z]: Vec3): boolean {
   return y < TOP && x > field.minX && x < field.maxX && z > field.minZ && z < field.maxZ;
@@ -252,27 +301,41 @@ export function boiling(n: number, seconds: number): number | null {
 /** A shelf over the second room, where the last thing that anybody built here stands. */
 export const post = { at: [-84, -508, -600] as Vec3, turn: -Math.PI / 2 } as const;
 /**
- * The way that the great one takes, round and round: through the last room, up the straight hole,
- * past the shelf, out by the first room and over the trench, and back. Its body is no thicker than
+ * The way that the great one takes, round and round: out of the last room by the straight hole, past
+ * the shelf, through the first room and out over the trench, and then the same way home. It turns in
+ * a wide ring at either end, so the last point leads on to the first. Its body is no thicker than
  * 7 m, and it may not leave this line by more than that.
  */
-export const round: readonly Vec3[] = [
-  [-250, -716, -512],
-  [-190, -714, -560],
+const climb: readonly Vec3[] = [
   [well.x, -706, well.z],
   [well.x, -640, well.z],
   [well.x, -560, well.z],
-  [-140, -512, -606],
-  [-112, -492, -600],
-  [-82, -476, -602],
+  [-140, -514, -608],
+  [-112, -492, -603],
+  [-82, -472, -602],
   [-50, -440, -596],
-  [-16, -412, -582],
-  [26, -392, -556],
-  [58, -376, -512],
-  [mouth.x, -356, mouth.z],
-  [mouth.x, -316, mouth.z],
-  [76, -290, -478],
-  [104, -272, -512],
-  [96, -268, -548],
-  [70, -276, -500],
+  [-16, -412, -584],
+  [28, -400, -568],
+  [56, -391, -538],
+  [62, -381, -504],
+  [65, -371, -484],
+  [mouth.x, -352, mouth.z],
+  [mouth.x, -312, mouth.z],
+];
+export const round: readonly Vec3[] = [
+  ...climb,
+  [80, -286, -492],
+  [112, -270, -504],
+  [138, -262, -480],
+  [126, -266, -448],
+  [92, -282, -444],
+  ...climb.toReversed(),
+  [-196, -714, -584],
+  [-242, -716, -532],
+  [-250, -716, -484],
+  [-216, -714, -470],
+  [-188, -712, -494],
+  [-150, -712, -514],
+  [-112, -712, -548],
+  [-116, -710, -598],
 ];
