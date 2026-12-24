@@ -20,7 +20,8 @@ test('the playable basin draws both gloves and switches the fitted tools', async
       // Count the submitted parts themselves. Other streamed models can finish
       // decoding between frames, so a change in scene totals is inconclusive.
       render?.view.scene.traverse((child) => {
-        if (!['open-glove', 'grip', 'held-scanner', 'held-receiver'].includes(child.name)) return;
+        if (!['left-arm', 'right-arm', 'held-scanner', 'held-receiver'].includes(child.name))
+          return;
         const original = child.onAfterRender.bind(child);
         child.onAfterRender = (...args) => {
           original(...args);
@@ -56,11 +57,11 @@ test('the playable basin draws both gloves and switches the fitted tools', async
     });
   await expect
     .poll(parts, { timeout: 60000 })
-    .toEqual(['grip', 'held-scanner', 'open-glove', 'readout']);
+    .toEqual(['held-scanner', 'left-arm', 'readout', 'right-arm']);
   await page.keyboard.down('f');
-  await expect.poll(parts).toEqual(['grip', 'held-receiver', 'open-glove']);
+  await expect.poll(parts).toEqual(['held-receiver', 'left-arm', 'right-arm']);
   await page.keyboard.up('f');
-  await expect.poll(parts).toEqual(['grip', 'held-scanner', 'open-glove', 'readout']);
+  await expect.poll(parts).toEqual(['held-scanner', 'left-arm', 'readout', 'right-arm']);
 });
 
 test('looking down draws a single fitted suit and both legs', async ({ page }) => {

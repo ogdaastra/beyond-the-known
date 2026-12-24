@@ -6,11 +6,13 @@ import {
   Mesh,
   MeshStandardMaterial,
 } from 'three';
-import type { ColliderHandle, GameServices, Vec3 } from '../contracts';
+import { entityId, type ColliderHandle, type GameServices, type Vec3 } from '../contracts';
+import { hitshape } from '../core/hitbox';
 
 /** Where the empty case lies, and which way its open head end faces. */
 export const CASE = { at: [-103, 170] as const, below: 14, turn: 0.62 };
 
+const FIND = 'basin_empty_case';
 const LONG = 8.6;
 const RINGS = 74;
 const SIDES = 44;
@@ -238,6 +240,7 @@ export function weather(material: MeshStandardMaterial, day: { value: number }):
 export class ShedCase {
   private mesh: Mesh<BufferGeometry, MeshStandardMaterial> | null = null;
   private readonly walls: ColliderHandle[] = [];
+  private forget: (() => void) | null = null;
   private readonly day = { value: 1 };
 
   update(
@@ -266,6 +269,7 @@ export class ShedCase {
     render.add(mesh, 'world');
     weather(mesh.material, this.day);
     this.mesh = mesh;
+    this.forget = hitshape(physics, FIND, mesh);
     // Short walls down each side, open at the head.
     for (const side of [-1, 1])
       for (let i = 0; i < 6; i++) {
@@ -280,6 +284,7 @@ export class ShedCase {
             position: [wx, y + girth(t) * 0.55, wz],
             turn,
             group: 'static',
+            userData: entityId(FIND),
           }),
         );
       }
@@ -297,6 +302,8 @@ export class ShedCase {
   dispose({ render, physics }: Pick<GameServices, 'render' | 'physics'>): void {
     for (const wall of this.walls.splice(0)) physics.removeCollider(wall);
     if (!this.mesh) return;
+    this.forget?.();
+    this.forget = null;
     render.remove(this.mesh);
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();

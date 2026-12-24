@@ -1,5 +1,6 @@
 import { Color, DodecahedronGeometry, InstancedMesh, MeshLambertMaterial, Object3D } from 'three';
 import type { CityServices } from '../city/mason';
+import { hitbox } from '../../core/hitbox';
 import { swellAt } from '../glow';
 import { heart } from '../hollow/plan';
 import { level } from './plan';
@@ -19,7 +20,7 @@ const rings = [
 ] as const;
 
 /** Gravel that hangs in the water where two waves cancel, all of it at one level. */
-export function mountGravel({ render }: CityServices) {
+export function mountGravel({ physics, render }: CityServices) {
   const stones: { r: number; a: number; size: number }[] = [];
   for (const [r, largest] of rings) {
     const n = Math.round(4 + r * 7.5);
@@ -53,6 +54,8 @@ export function mountGravel({ render }: CityServices) {
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.position.fromArray(level.at);
   render.add(mesh, 'world');
+  // All of the layer that they lie in, because a stone the size of a fist is hard to point at.
+  const forget = hitbox(physics, 'fracture_level_gravel', level.at, [level.r, 0.3, level.r]);
   const away = Math.hypot(level.at[0] - heart[0], level.at[1] - heart[1], level.at[2] - heart[2]);
   return {
     parts: [mesh],
@@ -61,6 +64,7 @@ export function mountGravel({ render }: CityServices) {
       mesh.position.y = level.at[1] + (still ? 0 : 0.14 * swellAt(seconds, away));
     },
     dispose() {
+      forget();
       render.remove(mesh);
       mesh.dispose();
       shape.dispose();

@@ -208,7 +208,9 @@ function rim(
 export function buildObservatory(services: CityServices): () => void {
   const m = new Mason();
   buildDome(m);
+  m.mark('city_star_drift_tables');
   tables(m);
+  m.mark('city_steady_fundamental_bar');
 
   // A bar hung from two forks. Nothing touches it but the cords.
   const [bx, by, bz] = crestSites.bar;
@@ -222,17 +224,20 @@ export function buildObservatory(services: CityServices): () => void {
   m.block([bx, by + 2.7, bz], [2.3, 0.08, 0.12], tone.alloy);
   m.rod([bx - 1.7, by + 1.3, bz], [bx + 1.7, by + 1.3, bz], 0.075, 0xf3cf9c, { sides: 12 });
 
+  m.mark('city_veiled_sky_prism');
   // The prism stands in a fork of metal, on the narrowest ledge of the crest.
   const [px, py, pz] = crestSites.prism;
   m.post([px, py + 0.05, pz], 1.7, 1.5, 0.4, tone.pale, 12);
   m.post([px, py + 0.45, pz], 0.5, 0.34, 0.75, tone.slate, 6);
   for (const s of [-1, 1])
     m.beam([px, py + 1.15, pz + s * 0.2], [px, py + 2.5, pz + s * 0.86], 0.1, 0.14, tone.alloy);
+  m.mark(null);
   rim(m, crest.prism.at, crest.prism.r - 0.2, [
     [[328, 58], 0.75],
     [[355, 54], 0.8],
   ]);
 
+  m.mark('city_contingency_transmitter');
   // The dish. It has never been turned away from straight up.
   const [dx, dy, dz] = crestSites.dish;
   m.post([dx, dy, dz], 3, 2.6, 0.55, tone.pale, 16);
@@ -267,6 +272,7 @@ export function buildObservatory(services: CityServices): () => void {
   const [nx, ny, nz] = crestSites.needle;
   m.block([nx, ny + 0.5, nz], [0.5, 0.5, 0.36], tone.slate, { turn: 0.6 });
   m.block([nx, ny + 1.04, nz], [0.6, 0.06, 0.44], tone.pale, { turn: 0.6 });
+  m.mark(null);
   rim(m, crest.array.at, crest.array.r - 0.3, [
     [[350, 42], 0.55],
     [[355, 54], 0.4],
@@ -294,6 +300,7 @@ export function buildObservatory(services: CityServices): () => void {
       m.block([rx + s * 4.6, ry + 1.9, rz + t * 1.7], [0.26, 1.9, 0.5], tone.slate, { taper: 0.2 });
   m.block([rx, ry + 4, rz], [5.8, 0.24, 2.9], tone.pale, { bevel: 0.12 });
   m.block([rx, ry + 4.36, rz], [4.6, 0.16, 2], tone.slate, { bevel: 0.1 });
+  m.mark('city_unhurried_tool_racks');
   for (let i = -1; i <= 1; i++) {
     const x = rx + i * 2.8;
     m.block([x, ry + 0.45, rz + 0.5], [1.2, 0.45, 0.55], tone.slate);
@@ -333,6 +340,7 @@ export function buildObservatory(services: CityServices): () => void {
       );
     m.block([x, ry + 1.52, rz + 1.5], [1.2, 0.06, 0.12], tone.pale);
   }
+  m.mark(null);
   rim(m, crest.gallery.at, crest.gallery.r - 0.5, [
     [[300, 100], 0.42],
     [[276, 95], 0.42],

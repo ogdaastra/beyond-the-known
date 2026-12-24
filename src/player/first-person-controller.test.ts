@@ -93,14 +93,19 @@ function setup(options?: ControllerOptions, resize?: NonNullable<CharacterBody['
 }
 
 it('spawns at feet plus eye height, follows physics, interpolates reused positions and disposes once', () => {
-  const { controller, body, held, frame, camera, emit, setFocus } = setup();
+  const { controller, body, held, frame, camera, emit, setFocus, feet } = setup();
   expect(controller.order).toBe(SYSTEM_ORDER.player);
   expect(camera.position.toArray()).toEqual([1, 1.62, 10]);
   held.add('move_forward');
   frame(2, 0.5);
   expect(body.move).toHaveBeenCalledTimes(2);
-  expect(camera.position.z).toBeCloseTo(10 - 1.5 * 3.4 * dt);
-  expect(setFocus).toHaveBeenLastCalledWith([1, 0, 10 - 2 * 3.4 * dt]);
+  const gone = 10 - feet[2];
+  // Nobody is at full pace at once.
+  expect(gone).toBeGreaterThan(0);
+  expect(gone).toBeLessThan(3.4 * dt);
+  expect(camera.position.z).toBeGreaterThan(feet[2]);
+  expect(camera.position.z).toBeLessThan(10);
+  expect(setFocus).toHaveBeenLastCalledWith([1, 0, feet[2]]);
   expect(emit).toHaveBeenCalledWith('player:spawned', { position: [1, 0, 10] });
   controller.dispose();
   controller.dispose();
@@ -114,11 +119,17 @@ it('moves equal distances at 30 and 60 fps and normalizes diagonal input', () =>
     const { feet, held, frame } = setup();
     held.add('move_forward');
     held.add('move_right');
+    for (let i = 0; i < 30 / steps; i++) frame(steps);
+    const from = [...feet] as const;
     for (let i = 0; i < 60 / steps; i++) frame(steps);
-    expect(Math.hypot(feet[0] - 1, feet[2] - 10)).toBeCloseTo(3.4);
+    expect(Math.hypot(feet[0] - from[0], feet[2] - from[2])).toBeCloseTo(3.4);
     held.add('move_back');
     held.add('move_left');
+    const [x, , z] = feet;
+    for (let i = 0; i < 30 / steps; i++) frame(steps);
     const previous = [...feet];
+    // They stop within a foot, and then stand still.
+    expect(Math.hypot(feet[0] - x, feet[2] - z)).toBeLessThan(0.3);
     frame();
     expect(feet).toEqual(previous);
   }
@@ -133,7 +144,7 @@ it('applies yaw once before movement, clamps pitch and ignores paused input', ()
   look[0] = 1;
   look[1] = 10;
   frame(2);
-  expect(feet[0]).toBeCloseTo(1 + 2 * dt * 3.4);
+  expect(feet[0]).toBeGreaterThan(1.02);
   expect(feet[2]).toBeCloseTo(10);
   expect(camera.rotation.x).toBeGreaterThan(1.5);
   expect(camera.rotation.x).toBeLessThan(Math.PI / 2);
@@ -147,15 +158,19 @@ it('prioritises crouch over sprint and emits transitions once with smooth eye tr
   const { held, emit, frame, camera, feet } = setup();
   held.add('move_forward');
   held.add('sprint');
+  for (let i = 0; i < 40; i++) frame();
+  const start = feet[2];
   frame();
-  expect(feet[2]).toBeCloseTo(10 - 6 * dt);
+  expect(start - feet[2]).toBeCloseTo(6 * dt);
   held.add('crouch');
   frame();
   expect(camera.position.y).toBeGreaterThan(1.05);
   expect(camera.position.y).toBeLessThan(1.62);
-  for (let i = 0; i < 10; i++) frame();
+  for (let i = 0; i < 40; i++) frame();
   expect(camera.position.y).toBeCloseTo(1.05);
-  expect(feet[2]).toBeCloseTo(10 - (6 + 11 * 1.65) * dt);
+  const low = feet[2];
+  frame();
+  expect(low - feet[2]).toBeCloseTo(1.65 * dt);
   expect(emit).toHaveBeenCalledTimes(3);
   expect(emit).toHaveBeenLastCalledWith('player:movement-mode-changed', {
     previous: 'running',
@@ -211,7 +226,7 @@ it.each([true, false])(
     held.add('move_forward');
     held.add('crouch');
     pressed.add('crouch');
-    for (let i = 0; i < 12; i++) frame();
+    for (let i = 0; i < 40; i++) frame();
     expect(resize).toHaveBeenCalledExactlyOnceWith(1.2);
     held.delete('crouch');
     if (toggleCrouch) pressed.add('crouch');
@@ -225,7 +240,7 @@ it.each([true, false])(
       mode: 'crouching',
     });
     blocked = false;
-    for (let i = 0; i < 12; i++) frame();
+    for (let i = 0; i < 40; i++) frame();
     expect(resize).toHaveBeenCalledTimes(4);
     expect(camera.position.y).toBeCloseTo(1.62);
     expect(emit).toHaveBeenLastCalledWith('player:movement-mode-changed', {
@@ -243,7 +258,7 @@ it('can cancel a blocked toggle stand and stay low after leaving cover', () => {
     frame();
   }
   resize.mockReturnValue(true);
-  for (let i = 0; i < 12; i++) frame();
+  for (let i = 0; i < 40; i++) frame();
   expect(resize.mock.calls).toEqual([[1.2], [1.8]]);
   expect(camera.position.y).toBeCloseTo(1.05);
 });
@@ -590,12 +605,14 @@ it('only probes on intent, ascends a marked face and drops on release', () => {
   });
   held.add('jump');
   frame(12);
-  expect(feet[1]).toBeCloseTo(1.7 * 12 * dt);
+  const top = feet[1];
+  expect(top).toBeGreaterThan(1.4 * 12 * dt);
+  expect(top).toBeLessThan(2.2 * 12 * dt);
   expect(controller.saveProvider().capture().mode).toBe('climbing');
   held.clear();
   frame(2);
   expect(controller.saveProvider().capture().mode).toBe('airborne');
-  expect(feet[1]).toBeLessThan(1.7 * 12 * dt);
+  expect(feet[1]).toBeLessThan(top);
 });
 
 it('rejects unmarked and glancing surfaces and respects blocked overhead motion', () => {

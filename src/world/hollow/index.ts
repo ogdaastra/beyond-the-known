@@ -4,9 +4,10 @@ import { Loose, stone, tone, type CityServices } from '../city/mason';
 import { buildStands, ease, put, type Dial } from '../city/stands';
 import { temper } from '../glow';
 import { buildAnchor } from './anchor';
-import { bridge, gallery, release, ring } from './plan';
+import { anchor as hung, bridge, gallery, release, ring } from './plan';
+import { hitball, hitbox, hitshape } from '../../core/hitbox';
 import { SWELL } from './realm';
-import { buildRing, dark } from './ring';
+import { bloomsAt, buildRing, dark } from './ring';
 
 export {
   anchor,
@@ -33,7 +34,7 @@ const { cos, hypot, PI, sin } = Math;
 export type Outcome = 'waiting' | 'held' | 'freed';
 
 /** A ball of glass with a small world in it, and the light that bends round that. */
-function buildLens({ render }: CityServices) {
+function buildLens({ render, physics }: CityServices) {
   const { at, turn } = gallery.lens;
   const ball = new SphereGeometry(0.92, 40, 28);
   const material = new ShaderMaterial({
@@ -73,12 +74,14 @@ function buildLens({ render }: CityServices) {
   mesh.name = 'hollow-lens';
   mesh.position.fromArray(put(at, turn, 0, 2.2, 0));
   render.add(mesh, 'world');
+  const forget = hitshape(physics, 'hollow_metric_veil_projection', mesh);
   return {
     update(seconds: number) {
       const { seconds: uniform } = material.uniforms;
       if (uniform) uniform.value = seconds;
     },
     dispose() {
+      forget();
       render.remove(mesh);
       ball.dispose();
       material.dispose();
@@ -88,7 +91,7 @@ function buildLens({ render }: CityServices) {
 
 /** The middle of everything: what hangs there, the ring under it, and two ways to touch it. */
 export function mountHollow(services: CityServices) {
-  const { render } = services;
+  const { physics, render } = services;
   const off = buildRing(services);
   const anchor = buildAnchor(services);
   const lens = buildLens(services);
@@ -99,6 +102,25 @@ export function mountHollow(services: CityServices) {
   ] as const;
 
   const [rx, ry, rz] = ring.at;
+  const { meter } = gallery;
+  const [bx, by, bz] = bloomsAt;
+  off.push(
+    // The threads are in a tall sheaf over the well.
+    hitbox(physics, 'hollow_chorus_filaments', [rx, ry + 23, rz], [4.4, 22, 4.4]),
+    // All of the dial, and not only the rim of it and the two hands.
+    hitbox(
+      physics,
+      'hollow_internal_drift_meter',
+      put(meter.at, meter.turn, 0, 2.2, 0),
+      [1, 1, 0.1],
+      meter.turn,
+    ),
+    hitbox(physics, 'hollow_chorus_blooms', [bx, by + 0.32, bz], [1.7, 0.42, 1.7]),
+    // Read off the ground at the end of the causeway.
+    hitbox(physics, 'hollow_radial_gravity_gradient', [-132, -231, 136.4], [2.4, 0.6, 2.4]),
+    // Whatever turns inside the cage, seen between the bars of it.
+    hitball(physics, 'hollow_anchor_first_sight', hung.at, hung.r * 0.84),
+  );
   const parts: Loose[] = [];
   const loose = (name: string, lay: ConstructorParameters<typeof Loose>[2]) => {
     const part = new Loose(name, services, lay, stone(0x201b12));

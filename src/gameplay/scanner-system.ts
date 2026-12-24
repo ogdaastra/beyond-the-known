@@ -1,5 +1,6 @@
 import {
   SYSTEM_ORDER,
+  type DiscoveryDefinition,
   type DiscoveryId,
   type EntityId,
   type GameServices,
@@ -17,12 +18,19 @@ interface ScannerServices {
 
 const HOLD_SECONDS = 1;
 
+/**
+ * Whatever is studied is scanned. The trigger only says how the journal words it: the scanner
+ * reads what is written, and hears what sounds.
+ */
+export const scannable = (trigger: DiscoveryDefinition['trigger']): boolean =>
+  trigger === 'scan' || trigger === 'listen' || trigger === 'read';
+
 /** Uses the visible, in-range target selected by InteractionSystem this frame. */
 export class ScannerSystem implements GameSystem {
   readonly id = 'scanner';
   readonly order = SYSTEM_ORDER.gameplay + 1;
   private services: ScannerServices | null = null;
-  private readonly targets = new Map<EntityId, { discovery: DiscoveryId; acoustic: boolean }>();
+  private readonly targets = new Map<EntityId, { discovery: DiscoveryId }>();
   private focus: EntityId | null = null;
   private held = 0;
   private offFocus?: Unsubscribe;
@@ -44,15 +52,20 @@ export class ScannerSystem implements GameSystem {
     });
   }
 
-  register(id: EntityId, discovery: DiscoveryId, acoustic = false): Unsubscribe {
+  register(id: EntityId, discovery: DiscoveryId): Unsubscribe {
     if (this.targets.has(id)) throw new Error(`Duplicate scan target: ${id}`);
-    const entry = { discovery, acoustic };
+    const entry = { discovery };
     this.targets.set(id, entry);
     return () => {
       if (this.targets.get(id) !== entry) return;
       this.targets.delete(id);
       if (this.focus === id) this.held = 0;
     };
+  }
+
+  /** What a scan of this would tell. */
+  find(id: EntityId): DiscoveryId | null {
+    return this.targets.get(id)?.discovery ?? null;
   }
 
   update(dt: number): void {
@@ -71,7 +84,8 @@ export class ScannerSystem implements GameSystem {
     this.held = HOLD_SECONDS;
     const definition = services.content.discovery(entry.discovery);
     const recorded =
-      (definition?.trigger === 'scan' || (entry.acoustic && definition?.trigger === 'listen')) &&
+      !!definition &&
+      scannable(definition.trigger) &&
       !definition.deprecated &&
       services.discovery.record(entry.discovery);
     services.bus.emit('scanner:scan-completed', {

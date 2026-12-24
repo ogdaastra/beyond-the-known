@@ -71,6 +71,8 @@ interface Stand {
   /** Height of the bed under the middle of it, once that has loaded. */
   bed: number | null;
   slots: readonly number[];
+  /** Where each of them stands. */
+  seats: readonly Vec3[];
 }
 
 /**
@@ -120,7 +122,8 @@ export class Veils implements GameSystem {
     const { render, content } = services;
     for (const one of content.bundle.creatures) {
       if (one.habit !== 'veils' || one.deprecated) continue;
-      for (const ground of one.grounds ?? []) this.stands.push({ ground, bed: null, slots: [] });
+      for (const ground of one.grounds ?? [])
+        this.stands.push({ ground, bed: null, slots: [], seats: [] });
       if (!one.scanDiscovery || this.sighting) continue;
       this.sighting = new Sighting({ eye: this.eye, gaze: this.gaze }, REACH);
       this.discovery = discoveryId(one.scanDiscovery);
@@ -148,6 +151,7 @@ export class Veils implements GameSystem {
         return false;
     const wet = middle < 0;
     const slots: number[] = [];
+    const seats: Vec3[] = [];
     const seat: Point = [0, 0, 0];
     for (let i = 0; i < count; i++) {
       const turn = i * 2.39996 + at[0];
@@ -164,9 +168,11 @@ export class Veils implements GameSystem {
       pose(herd.matrices, this.count, seat, 0, Math.sin(spin), 0, Math.cos(spin), size);
       herd.live.setXYZ(this.count, seat[0] * 0.35 + seat[2] * 0.22, 0, 1);
       slots.push(this.count++);
+      seats.push([...seat]);
     }
     stand.bed = middle;
     stand.slots = slots;
+    stand.seats = seats;
     return true;
   }
 
@@ -187,7 +193,9 @@ export class Veils implements GameSystem {
       if (stand.bed === null) grown = this.root(stand, services) || grown;
       if (stand.bed === null) continue;
       near = true;
-      sighting?.consider([at[0], stand.bed + TALL * 0.5, at[2]], radius * 0.8);
+      if (off > radius + REACH) continue;
+      for (const seat of stand.seats)
+        for (const up of [0.2, 0.5, 0.8]) sighting?.consider(seat, 0.45, TALL * up);
     }
     if (this.discovery && services.discovery.isRecorded(this.discovery)) sighting?.reset();
     const light = 0.05 + 0.4 * ease(1 - (services.sky?.daylight ?? 1), 0.4, 0.9);

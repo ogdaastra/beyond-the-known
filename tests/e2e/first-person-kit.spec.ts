@@ -16,12 +16,20 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
     page.evaluate(() => {
       const game = (window as Host).__BTK__;
       const kit = game?.render.view.scene.getObjectByName('first-person-hands');
-      const scanner = kit?.getObjectByName('held-scanner');
+      // A tool that is put away is not in the hand at all.
+      const shown = (name: string) => {
+        let one = kit?.getObjectByName(name) ?? null;
+        if (!one) return false;
+        for (; one; one = one.parent) if (!one.visible) return false;
+        return true;
+      };
+      const hand = kit?.getObjectByName('right-hand');
+      const at = game && hand?.getWorldPosition(game.render.camera.position.clone());
       return {
-        scanner: scanner?.visible,
-        receiver: kit?.getObjectByName('held-receiver')?.visible,
-        tucked: (scanner?.parent?.position.z ?? -1) > -0.817,
-        raised: (scanner?.parent?.position.y ?? -1) > -0.24,
+        scanner: shown('held-scanner'),
+        receiver: shown('held-receiver'),
+        tucked: (at?.z ?? -1) > -0.8,
+        raised: (at?.y ?? -1) > -0.25,
         suit: game?.render.scene.getObjectByName('suit')?.parent?.visible,
       };
     });

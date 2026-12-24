@@ -7,7 +7,7 @@ import {
   MeshStandardMaterial,
   Vector3,
 } from 'three';
-import type { Vec3 } from '../../contracts';
+import { entityId, type Vec3 } from '../../contracts';
 import type { CityServices } from '../city/mason';
 import { glowing } from '../glow';
 import { stranger } from './plan';
@@ -145,6 +145,7 @@ export function mountStranger({ render, physics }: CityServices) {
   const { position } = body.attributes;
   const collider = physics.addCollider({
     group: 'static',
+    userData: entityId('expanse_late_answer'),
     position: [0, 0, 0],
     shape: {
       kind: 'trimesh',

@@ -11,6 +11,8 @@ export function attachRibs(
   render: Pick<GameServices['render'], 'add' | 'remove' | 'assets'>,
   sites: readonly StructureDefinition[],
   finish?: Finish,
+  /** Told about every pair of ribs once it stands, with the structure that it belongs to. */
+  stood?: (site: StructureDefinition, ribs: Mesh) => void,
 ) {
   const material = new MeshLambertMaterial({ vertexColors: true, emissive: 0x113239 });
   material.color.setRGB(1.1, 3.5, 3.4);
@@ -24,6 +26,7 @@ export function attachRibs(
   const root = new Group();
   root.name = 'shelf-ribs';
   const feet: Group[] = [];
+  const far: [StructureDefinition, Mesh][] = [];
   for (const site of sites) {
     if (site.deprecated || !site.position || site.region !== 'submerged_ruins') continue;
     const [x, y, z] = site.position;
@@ -47,6 +50,7 @@ export function attachRibs(
         trim.name = 'bay-trim';
         const shell = new Group();
         shell.add(mesh, trim);
+        if (i) far.push([site, mesh]);
         mesh.visible = true;
         shell.visible = false;
         lod.addLevel(shell, i ? 18 : 0, 0.12);
@@ -64,6 +68,7 @@ export function attachRibs(
     }
   }
   render.add(root);
+  for (const [site, mesh] of far) stood?.(site, mesh);
   let active = true;
   let release: (() => void) | undefined;
   if (render.assets && feet.length)

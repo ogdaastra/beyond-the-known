@@ -1,9 +1,11 @@
 import type { ColliderHandle, Vec3 } from '../../contracts';
+import { Mesh } from 'three';
 import { Loose, stone, tone, type CityServices } from '../city/mason';
 import { buildStands, ease, type Dial } from '../city/stands';
+import { hitball, hitbox, hitshape } from '../../core/hitbox';
 import { crossing, dampers, door, vanes } from './plan';
 import { buildSheets } from './water';
-import { buildRidge } from './works';
+import { buildRidge, motesAt } from './works';
 
 export {
   crossing,
@@ -35,6 +37,14 @@ export function mountFracture(services: CityServices) {
   const { render, physics } = services;
   const off = buildRidge(services);
   const water = buildSheets(services);
+  off.push(
+    hitbox(physics, 'fracture_still_motes', motesAt, [1.8, 0.16, 1.8]),
+    // The edge of the cleft, where the two sides of it came apart.
+    hitbox(physics, 'fracture_unburnt_shear_planes', [47, 40.5, 473.5], [7, 3.5, 3]),
+    // What is read off the air, and has nothing round it.
+    hitball(physics, 'fracture_beat_interference_hum', [42, 47.6, 456], 2.2),
+    hitball(physics, 'fracture_zero_gradient_reading', [-105.1, 5.6, 464.6], 0.45),
+  );
   const dials: readonly Dial[] = [...vanes, ...dampers];
   const stands = [
     buildStands('fracture-vane', services, dials.slice(0, 2), 5),
@@ -106,6 +116,17 @@ export function mountFracture(services: CityServices) {
       group.rotation.set(out * 0.12 * a, i * 0.4, out * 0.16 * b * turn);
     }
   };
+  /** The stones as the scanner sees them, wherever they hang at the moment. */
+  let shapes: (() => void)[] = [];
+  const outline = (on: boolean) => {
+    for (const drop of shapes) drop();
+    shapes = [];
+    if (!on) return;
+    for (const { group } of stones)
+      for (const part of group.children)
+        if (part instanceof Mesh)
+          shapes.push(hitshape(physics, 'fracture_hovering_stone_slabs', part as Mesh));
+  };
   const settle = (solid: boolean) => {
     if (solid === solidStones.length > 0) return;
     for (const handle of solidStones) physics.removeCollider(handle);
@@ -115,12 +136,14 @@ export function mountFracture(services: CityServices) {
             group: 'static',
             position: [x, y - SLAB[1], z],
             shape: { kind: 'box', halfExtents: SLAB },
+            userData: 'fracture_hovering_stone_slabs',
           }),
         )
       : [];
   };
   off.push(() => {
     settle(false);
+    outline(false);
   });
 
   // ---- The door, and the four bars that shake in front of it. ----
@@ -153,6 +176,7 @@ export function mountFracture(services: CityServices) {
         group: 'static',
         position: [dx, dy + 2.4, dz],
         shape: { kind: 'box', halfExtents: [door.half + 0.3, 2.7, 0.3] },
+        userData: 'fracture_procession_phase_echo',
       });
   };
   seal(true);
@@ -177,6 +201,7 @@ export function mountFracture(services: CityServices) {
   };
 
   pose();
+  outline(true);
   swing(0);
   return {
     vanes(values: readonly number[], solved: boolean, now: boolean) {
@@ -195,6 +220,7 @@ export function mountFracture(services: CityServices) {
       for (const leaf of leaves) leaf.group.rotation.y = leaf.at = leaf.goal;
       settle(solved);
       pose();
+      outline(true);
     },
     dampers(values: readonly number[], solved: boolean, now: boolean) {
       stands[1].slide(
@@ -226,6 +252,7 @@ export function mountFracture(services: CityServices) {
         line = still ? lined : ease(line, lined, dt / 3.2);
         pose();
         if (line === 1 && lined === 1) settle(true);
+        if (line === lined && shown.every((value, i) => value === errors[i])) outline(true);
       }
       const near = Math.hypot(eye[0] - dx, eye[1] - dy, eye[2] - dz) < 40;
       if (wide !== open) {

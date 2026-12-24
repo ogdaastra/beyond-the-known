@@ -8,7 +8,14 @@ import {
   type Material,
   type Object3D,
 } from 'three';
-import type { ColliderHandle, GameServices, Vec2, Vec3 } from '../../contracts';
+import {
+  entityId,
+  type ColliderHandle,
+  type GameServices,
+  type Vec2,
+  type Vec3,
+} from '../../contracts';
+import { hitfaces } from '../../core/hitbox';
 
 export type CityServices = Pick<GameServices, 'physics' | 'bus' | 'world'> & {
   render: Pick<GameServices['render'], 'add' | 'remove'>;
@@ -32,6 +39,8 @@ interface Cell {
   readonly rgb: number[];
   readonly faces: number[];
   readonly solid: number[];
+  /** The faces of each find in it: those that can be felt, and those that are only seen. */
+  readonly finds: Map<string, { readonly solid: number[]; readonly loose: number[] }>;
 }
 
 export interface Cut {
@@ -63,6 +72,19 @@ export class Mason {
   private readonly cells = new Map<string, Cell>();
   private readonly tint = new Color();
   private here: Cell | null = null;
+  private find: string | null = null;
+
+  /**
+   * Everything put down from now on is part of this find, until the next `mark`. The scanner then
+   * finds it by any face of it. With `lay`, only what that puts down.
+   */
+  mark(id: string | null, lay?: () => void) {
+    const before = this.find;
+    this.find = id;
+    if (!lay) return;
+    lay();
+    this.find = before;
+  }
 
   /** Everything that `lay` puts down belongs to the patch of ground round this point. */
   within([x, z]: Vec2, lay: () => void) {
@@ -75,7 +97,7 @@ export class Mason {
     const key = `${String(Math.floor(x / CELL))},${String(Math.floor(z / CELL))}`;
     let cell = this.cells.get(key);
     if (!cell) {
-      cell = { at: [], rgb: [], faces: [], solid: [] };
+      cell = { at: [], rgb: [], faces: [], solid: [], finds: new Map() };
       this.cells.set(key, cell);
     }
     this.here = cell;
@@ -97,9 +119,15 @@ export class Mason {
       cell.at.push(p[0], p[1], p[2]);
       cell.rgb.push(r * light, g * light, b * light);
     });
+    let felt = loose ? null : cell.solid;
+    if (this.find !== null) {
+      let own = cell.finds.get(this.find);
+      if (!own) cell.finds.set(this.find, (own = { solid: [], loose: [] }));
+      felt = loose ? own.loose : own.solid;
+    }
     for (let i = 2; i < points.length; i++) {
       cell.faces.push(start, start + i - 1, start + i);
-      if (!loose) cell.solid.push(start, start + i - 1, start + i);
+      felt?.push(start, start + i - 1, start + i);
     }
   }
 
@@ -356,7 +384,19 @@ export class Mason {
   build(name: string, { render, physics }: CityServices, material: Material = stone()): () => void {
     const meshes: Mesh[] = [];
     const colliders: ColliderHandle[] = [];
-    for (const { at, rgb, faces, solid } of this.cells.values()) {
+    const shapes: (() => void)[] = [];
+    const shell = (at: readonly number[], solid: readonly number[], find?: string) => {
+      if (!solid.length) return;
+      colliders.push(
+        physics.addCollider({
+          group: 'static',
+          position: [0, 0, 0],
+          shape: { kind: 'trimesh', ...pack(at, solid) },
+          ...(find !== undefined && { userData: entityId(find) }),
+        }),
+      );
+    };
+    for (const { at, rgb, faces, solid, finds } of this.cells.values()) {
       const vertices = new Float32Array(at);
       const geometry = new BufferGeometry();
       geometry.setAttribute('position', new BufferAttribute(vertices, 3));
@@ -368,18 +408,13 @@ export class Mason {
       mesh.castShadow = mesh.receiveShadow = true;
       meshes.push(mesh);
       render.add(mesh, 'world');
-      if (solid.length)
-        colliders.push(
-          physics.addCollider({
-            group: 'static',
-            position: [0, 0, 0],
-            shape: {
-              kind: 'trimesh',
-              vertices: new Float32Array(at),
-              indices: new Uint32Array(solid),
-            },
-          }),
-        );
+      shell(at, solid);
+      for (const [find, own] of finds) {
+        shell(at, own.solid, find);
+        if (!own.loose.length) continue;
+        const { vertices, indices } = pack(at, own.loose);
+        shapes.push(hitfaces(physics, find, vertices, indices));
+      }
     }
     this.cells.clear();
     return () => {
@@ -388,9 +423,26 @@ export class Mason {
         mesh.geometry.dispose();
       }
       for (const collider of colliders) physics.removeCollider(collider);
+      for (const drop of shapes) drop();
       material.dispose();
     };
   }
+}
+
+/** Only the corners that these faces use, and the faces over them. */
+function pack(at: readonly number[], faces: readonly number[]) {
+  const vertices: number[] = [];
+  const places = new Map<number, number>();
+  const indices = new Uint32Array(faces.length);
+  faces.forEach((corner, i) => {
+    let place = places.get(corner);
+    if (place === undefined) {
+      places.set(corner, (place = places.size));
+      vertices.push(at[corner * 3] ?? 0, at[corner * 3 + 1] ?? 0, at[corner * 3 + 2] ?? 0);
+    }
+    indices[i] = place;
+  });
+  return { vertices: new Float32Array(vertices), indices };
 }
 
 /** Dressed stone. The relief pass gives it grain, seams and rain. */

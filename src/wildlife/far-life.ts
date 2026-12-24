@@ -343,7 +343,7 @@ export class FarLife implements GameSystem {
       for (let i = -2; i <= 2; i++) {
         for (const k of [0, 1, 2] as const)
           spot[k] = one.position[k] + (one.nose[k] * i * LOOM.long) / 5;
-        this.sightings.get('strains_water')?.consider(spot, 2.6, -1.6);
+        this.sightings.get('strains_water')?.consider(spot, 4, -3.2);
       }
     }
     // Heard once in each beat, as the whole curtain goes up.
@@ -363,7 +363,8 @@ export class FarLife implements GameSystem {
       if (one.startled) this.sing('lofter_puff', one.position, 40);
       const light = 0.25 + 0.75 * land.dark + 0.5 * land.pulse;
       herd?.put(shown++, one, light, one.puff, 0.85 + 0.5 * chance(one.index * 1.7));
-      this.sightings.get('lofts')?.consider(one.position, 0.8, 0.5);
+      this.sightings.get('lofts')?.consider(one.position, 1.2, 0.3);
+      this.sightings.get('lofts')?.consider(one.position, 0.6, -1.7);
     }
     herd?.show(shown);
   }

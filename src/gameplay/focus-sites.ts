@@ -5,6 +5,7 @@ import {
   puzzleId,
   SYSTEM_ORDER,
   type DiscoveryDefinition,
+  type DiscoveryId,
   type EntityId,
   type GameServices,
   type GameSystem,
@@ -13,7 +14,7 @@ import {
 } from '../contracts';
 import { eyeSubmerged } from './dive-feedback';
 import type { InteractionSystem } from './interaction-system';
-import type { ScannerSystem } from './scanner-system';
+import { scannable, type ScannerSystem } from './scanner-system';
 
 interface Services {
   world: Pick<GameServices['world'], 'sampleWater'>;
@@ -31,6 +32,7 @@ export interface MovingSite {
     readonly target: EntityId;
     readonly position: Vec3;
     readonly radius: number;
+    readonly girth: number;
   }[];
 }
 const cue = audioCueId('range_pulse');
@@ -47,6 +49,11 @@ const controls = new Map([
   [puzzleId('puz_fracture_seam_descent'), discoveryId('fracture_damper_descent_lock')],
   [puzzleId('puz_hollow_calibration_bridge'), discoveryId('hollow_calibration_bridge')],
   [puzzleId('puz_hollow_release_conduit'), discoveryId('hollow_release_conduit')],
+]);
+/** The largest things of all are meant to be seen from the far end of the place they are in. */
+const sights = new Map<string, number>([
+  ['hollow_anchor_first_sight', 260],
+  ['hollow_accreted_ceiling_roots', 140],
 ]);
 /** The regions that have been built. Any other holds plans, not places. */
 const open = new Set([
@@ -65,6 +72,8 @@ export class FocusSites implements GameSystem {
   private services: Services | null = null;
   private readonly cleanup: Unsubscribe[] = [];
   private readonly sites = new Map<EntityId, DiscoveryDefinition>();
+  /** Finds that are animals. */
+  private readonly bodies = new Map<DiscoveryId, DiscoveryDefinition>();
   private readonly nearby: DiscoveryDefinition[] = [];
   private wet = false;
   private elapsed = 0;
@@ -72,7 +81,7 @@ export class FocusSites implements GameSystem {
   private held = 0;
   constructor(
     private readonly interactions: Pick<InteractionSystem, 'register'>,
-    private readonly scanner: Pick<ScannerSystem, 'register'>,
+    private readonly scanner: Pick<ScannerSystem, 'register' | 'find'>,
     private readonly pod: MovingSite | null = null,
   ) {}
 
@@ -81,47 +90,48 @@ export class FocusSites implements GameSystem {
     this.services = s;
     this.wet = eyeSubmerged(s);
     try {
+      const alive = new Set(s.content.bundle.creatures.map(({ scanDiscovery }) => scanDiscovery));
       for (const def of s.content.bundle.discoveries) {
         if (def.deprecated || !def.location) continue;
         if (!open.has(def.region)) continue;
         const { trigger } = def;
-        if (trigger === 'scan' && def.id === this.pod?.site) {
-          for (const member of this.pod.members) {
-            this.sites.set(member.target, def);
-            this.cleanup.push(this.interactions.register(member.target, 'scan', member));
-            this.cleanup.push(this.scanner.register(member.target, discoveryId(def.id)));
-          }
+        const discovery = discoveryId(def.id);
+        const known = () => s.discovery.isRecorded(discovery);
+        const sight = sights.get(def.id);
+        // An animal has a body of its own, and whoever moves that has it scanned.
+        if (alive.has(def.id) && def.id !== this.pod?.site) {
+          this.bodies.set(discovery, def);
           continue;
         }
-        const target = entityId(def.id);
-        this.sites.set(target, def);
-        if (trigger === 'proximity') {
-          this.nearby.push(def);
-        } else if (trigger !== 'interact') {
-          this.cleanup.push(this.interactions.register(target, trigger, def.location));
-          if (trigger === 'scan')
-            this.cleanup.push(this.scanner.register(target, discoveryId(def.id)));
+        const places =
+          def.id === this.pod?.site
+            ? this.pod.members
+            : [{ target: entityId(def.id), ...def.location, ...(sight && { sight }), known }];
+        for (const place of places) {
+          this.sites.set(place.target, def);
+          if (trigger === 'proximity') this.nearby.push(def);
+          if (!scannable(trigger)) continue;
+          this.cleanup.push(
+            this.interactions.register(place.target, 'scan', place),
+            this.scanner.register(place.target, discovery),
+          );
         }
       }
       this.cleanup.push(
         s.bus.on('player:medium-changed', ({ medium }) => {
           this.wet = medium === 'water';
         }),
-        s.bus.on('interaction:focus-changed', ({ target, verb }) => {
-          const site = target && verb === 'listen' ? this.sites.get(target) : null;
-          this.listening = site?.trigger === 'listen' ? site : null;
+        s.bus.on('interaction:focus-changed', ({ target }) => {
+          const site = target && this.told(target);
+          this.listening = site && site.trigger === 'listen' ? site : null;
           this.held = 0;
         }),
-        s.bus.on('interaction:performed', ({ target, verb }) => {
-          const def = this.sites.get(target);
-          if (!def || (verb !== 'listen' && verb !== 'read') || def.trigger !== verb) return;
-          if (this.listening === def && s.input.isDown('use_equipment')) this.held = 1;
-          this.respond(s, def, s.discovery.record(discoveryId(def.id)));
-        }),
         s.bus.on('scanner:scan-completed', ({ target, discovery }) => {
-          const def = this.sites.get(target);
-          if (def?.trigger === 'scan') this.respond(s, def, discovery !== null);
-          else if (discovery) s.bus.emit('save:requested', { reason: 'checkpoint' });
+          const def = this.told(target);
+          if (def) {
+            if (this.listening === def && s.input.isDown('use_equipment')) this.held = 1;
+            this.respond(s, def, discovery !== null);
+          } else if (discovery) s.bus.emit('save:requested', { reason: 'checkpoint' });
         }),
         s.bus.on('puzzle:state-changed', ({ puzzle, state }) => {
           // The mechanism owns the checkpoint after this synchronous event.
@@ -140,6 +150,12 @@ export class FocusSites implements GameSystem {
       throw error;
     }
   }
+  /** The find that this is, or is part of. */
+  private told(target: EntityId): DiscoveryDefinition | undefined {
+    const find = this.scanner.find(target);
+    return this.sites.get(target) ?? (find ? this.bodies.get(find) : undefined);
+  }
+
   private present(s: Services, def: DiscoveryDefinition, fresh: boolean) {
     const discovery = discoveryId(def.id);
     if (!fresh && !s.discovery.isRecorded(discovery)) return;
@@ -169,8 +185,8 @@ export class FocusSites implements GameSystem {
       this.held = 0;
       return;
     }
-    // A sustained, focused receiver reading is an alternative to the primary
-    // listen action. The receiver already supplies the sound.
+    // A sustained, focused receiver reading is an alternative to a scan of
+    // something that sounds. The receiver already supplies the sound.
     if (!this.listening || !s.input.isDown('use_equipment')) this.held = 0;
     else if (this.held < 1) {
       this.held += dt;
@@ -204,6 +220,7 @@ export class FocusSites implements GameSystem {
     this.listening = null;
     this.held = 0;
     this.sites.clear();
+    this.bodies.clear();
     this.wet = false;
     this.elapsed = 0;
     this.services = null;

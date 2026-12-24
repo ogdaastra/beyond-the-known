@@ -572,7 +572,7 @@ export class SurveyCraft implements GameSystem {
           group,
           position: [ox + x, oy + y, oz + z],
           shape: { kind: 'box', halfExtents },
-          ...(userData && { userData }),
+          userData: userData ?? entityId('basin_silent_craft'),
         }),
       );
     };

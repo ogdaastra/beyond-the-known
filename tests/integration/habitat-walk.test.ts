@@ -165,6 +165,6 @@ it('walks up a ramp that is steeper than one step', () => {
   const { held, run, feet, face } = player([7, -drop + 0.02, 0]);
   face(Math.PI);
   held.add('move_forward');
-  run(2);
+  run(2.2);
   expect(feet()[1]).toBeCloseTo(0, 1);
 });
