@@ -39,6 +39,7 @@ it('keeps the whole circuit in open water on the shelf, within reach of the chan
     still: false,
     floor: heightAt,
     stir: () => undefined,
+    halo: () => undefined,
   };
   let low = Infinity,
     high = -Infinity,

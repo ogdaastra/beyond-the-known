@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "sounding_saltskate",
+  "name": "Saltskate",
+  "regions": ["the_sounding"],
+  "scanDiscovery": "sounding_saltskates",
+  "habit": "skates_brine",
+  "grounds": [
+    {
+      "at": [-446, -654.6, -478],
+      "radius": 17,
+      "count": 7
+    },
+    {
+      "at": [-520, -654.6, -578],
+      "radius": 20,
+      "count": 11
+    },
+    {
+      "at": [-418, -654.6, -462],
+      "radius": 11,
+      "count": 3
+    },
+    {
+      "at": [-388, -654.6, -596],
+      "radius": 11,
+      "count": 5
+    }
+  ],
+  "spoilerTier": 1
+}

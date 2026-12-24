@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "sounding_comber",
+  "name": "Sand Comber",
+  "regions": ["the_sounding"],
+  "scanDiscovery": "sounding_combers",
+  "habit": "climbs_sand",
+  "grounds": [
+    {
+      "at": [66, -386, -474],
+      "radius": 54,
+      "count": 14
+    }
+  ],
+  "spoilerTier": 1
+}

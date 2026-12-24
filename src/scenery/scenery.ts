@@ -99,6 +99,9 @@ const BARE: Readonly<Partial<Record<CreatureHabit, number>>> = {
   keeps_ground: 0.4,
   furls: 0.6,
   veils: 0.8,
+  lies_in_wait: 0.75,
+  guards_heat: 0.5,
+  stands_in_ooze: 0.4,
 };
 
 /** The square of how long one row of three is. */
