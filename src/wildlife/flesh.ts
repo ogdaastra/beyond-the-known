@@ -36,6 +36,59 @@ export interface Fin {
 }
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+/** 0 up to `from`, 1 after `to`, and no corner on the way. */
+export const soft = (v: number, from: number, to: number) => {
+  const t = Math.min(1, Math.max(0, (v - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
+/** 1 at `at`, and nothing much further off than `wide`. */
+export const bump = (v: number, at: number, wide: number) => Math.exp(-(((v - at) / wide) ** 2));
+
+/** One colour running into another. */
+export function dye(from: number, to: number, t: number): number {
+  const c = Math.min(1, Math.max(0, t));
+  const part = (shift: number) =>
+    Math.round(mix((from >> shift) & 255, (to >> shift) & 255, c)) << shift;
+  return part(16) | part(8) | part(0);
+}
+
+const parts = ['z', 'half', 'low', 'high', 'square'] as const;
+/** Rings about `step` apart, on one smooth line through all of these. */
+export function flowing(rings: readonly Ring[], step: number): Ring[] {
+  const at = rings.map(({ z, half, low, high, square = 2 }) => ({ z, half, low, high, square }));
+  const far = (a: Ring, b: Ring) =>
+    Math.max(1e-6, Math.hypot(a.z - b.z, a.half - b.half, (a.high - a.low - b.high + b.low) / 2));
+  const line: Ring[] = [];
+  for (let i = 0; i + 1 < at.length; i++) {
+    const [b, c] = [at[i], at[i + 1]];
+    if (!b || !c) continue;
+    const [a, d] = [at[i - 1] ?? b, at[i + 2] ?? c];
+    const [ab, bc, cd] = [far(a, b) ** 0.5, far(b, c) ** 0.5, far(c, d) ** 0.5];
+    const count = Math.max(1, Math.round(far(b, c) / step));
+    for (let n = 0; n < count; n++) {
+      const t = n / count;
+      const [t2, t3] = [t * t, t * t * t];
+      const next = { z: 0, half: 0, low: 0, high: 0, square: 2 };
+      for (const k of parts) {
+        // Slopes that take the distance between rings into account, so that it never swings out.
+        const go = c[k] - b[k];
+        const into = i ? go + bc * ((b[k] - a[k]) / ab - (c[k] - a[k]) / (ab + bc)) : go;
+        const out =
+          i + 2 < at.length ? go + bc * ((d[k] - c[k]) / cd - (d[k] - b[k]) / (bc + cd)) : go;
+        next[k] =
+          b[k] * (2 * t3 - 3 * t2 + 1) +
+          into * (t3 - 2 * t2 + t) +
+          c[k] * (3 * t2 - 2 * t3) +
+          out * (t3 - t2);
+      }
+      next.half = Math.max(1e-3, next.half);
+      line.push(next);
+    }
+  }
+  const last = at.at(-1);
+  if (last) line.push(last);
+  return line;
+}
 
 /**
  * Builds one smooth animal in a single geometry. It faces +Z with +Y up, in metres.
@@ -47,7 +100,22 @@ export class Flesh {
   private readonly glows: number[] = [];
   private readonly limbs: number[] = [];
   private readonly faces: number[] = [];
+  /** How far out of the trunk each point has to be before it has a skin of its own. */
+  private readonly knits: number[] = [];
+  private trunk = 0;
+  private knit = 0;
   private readonly colour = new Color();
+
+  /**
+   * All that has been made so far is the trunk, and whatever is made from here on grows out of it: so
+   * many metres of it take their light and their colour from the trunk, more and more towards the
+   * root, and no join is to be seen. With 0, what follows is only set on it.
+   */
+  grows(metres: number): this {
+    this.trunk ||= this.points.length / 3;
+    this.knit = metres;
+    return this;
+  }
 
   private point(at: Triple, tint: number, glow = 0, along = 0, beat = 0): number {
     this.points.push(...at);
@@ -55,6 +123,7 @@ export class Flesh {
     this.tints.push(this.colour.r, this.colour.g, this.colour.b);
     this.glows.push(glow);
     this.limbs.push(along, beat);
+    this.knits.push(this.knit);
     return this.points.length / 3 - 1;
   }
 
@@ -74,6 +143,7 @@ export class Flesh {
     this.tints.push(c(0), c(1), c(2));
     this.glows.push(this.glows[ring] ?? 0);
     this.limbs.push(this.limbs[ring * 2] ?? 0, this.limbs[ring * 2 + 1] ?? 0);
+    this.knits.push(this.knit);
     for (let i = 0; i < count; i++) {
       const j = (i + 1) % count;
       if (front) this.faces.push(middle, ring + i, ring + j);
@@ -81,12 +151,17 @@ export class Flesh {
     }
   }
 
-  /** `limb` marks every point of it as part of a limb, for a body that has to move by itself. */
+  /**
+   * `limb` marks points of it as part of a limb, for a body that has to move by itself: all of them,
+   * or each by where it is.
+   */
   loft(
     rings: readonly Ring[],
     sides: number,
     skin: Skin,
-    limb: readonly [along: number, beat: number] = [0, 0],
+    limb:
+      | readonly [along: number, beat: number]
+      | ((z: number, around: number) => readonly [along: number, beat: number]) = [0, 0],
   ): this {
     let last = -1;
     rings.forEach(({ z, half, low, high, square = 2 }, n) => {
@@ -100,7 +175,7 @@ export class Flesh {
         const x = half * Math.sign(c) * Math.abs(c) ** power;
         const y = middle + ((high - low) / 2) * Math.sign(s) * Math.abs(s) ** power;
         const [tint, glow] = skin(x, y, z, s);
-        this.point([x, y, z], tint, glow, ...limb);
+        this.point([x, y, z], tint, glow, ...(typeof limb === 'function' ? limb(z, s) : limb));
       }
       if (last >= 0) this.band(last, first, sides);
       else this.cap(first, sides, [0, middle, z], true);
@@ -167,6 +242,39 @@ export class Flesh {
     return this;
   }
 
+  /**
+   * A blade with some thickness to it, and a rounded leading edge. `edges` gives both of its edges and
+   * half its thickness from the root to the tip. It is best rooted inside of what it grows out of.
+   */
+  blade(
+    steps: number,
+    edges: (along: number) => readonly [lead: Triple, trail: Triple, half: number],
+    skin: (along: number, chord: number) => readonly [tint: number, glow?: number],
+    limb: (along: number) => readonly [along: number, beat: number],
+    sides = 16,
+  ): this {
+    const chord = (v: number) => 0.5 - 0.5 * Math.cos(v * Math.PI * 2);
+    const [root, tip] = [edges(0), edges(1)];
+    // Which way round it is wound depends on the side of the body that it is on.
+    const turn = tip[0][0] < root[0][0] ? -1 : 1;
+    return this.patch(
+      steps,
+      sides,
+      (u, v) => {
+        const [lead, trail, half] = edges(u);
+        const c = chord(v);
+        const rise = turn * Math.sin(v * Math.PI * 2) * half * (1.3 - 0.75 * c);
+        return [
+          mix(lead[0], trail[0], c),
+          mix(lead[1], trail[1], c) + rise,
+          mix(lead[2], trail[2], c),
+        ];
+      },
+      (u, v) => skin(u, chord(v)),
+      { closed: true, limb },
+    );
+  }
+
   /** A round limb along a line of points, from its root out to its tip. */
   tube(
     spine: readonly Triple[],
@@ -176,18 +284,21 @@ export class Flesh {
     skin: (along: number) => readonly [tint: number, glow?: number],
   ): this {
     let last = -1;
+    let across: Triple | null = null;
     spine.forEach((at, n) => {
       const t = n / (spine.length - 1);
       const a = spine[Math.max(0, n - 1)] ?? at;
       const b = spine[Math.min(spine.length - 1, n + 1)] ?? at;
       const way = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const;
       const long = Math.max(1e-6, Math.hypot(...way));
-      // Any two lines square to it will do, as long as they hardly turn from one ring to the next.
+      // Any two lines square to it will do, as long as they do not turn from one ring to the next.
       const [wx, wy, wz] = [way[0] / long, way[1] / long, way[2] / long];
-      const upright = Math.abs(wx) < 0.8;
-      const [sx, sy, sz] = upright ? [0, wz, -wy] : [-wz, 0, wx];
-      const wide = Math.hypot(sx, sy, sz);
-      const u = [sx / wide, sy / wide, sz / wide] as const;
+      const [px, py, pz]: Triple = across ?? (Math.abs(wx) < 0.8 ? [0, wz, -wy] : [-wz, 0, wx]);
+      const off = px * wx + py * wy + pz * wz;
+      const [sx, sy, sz] = [px - wx * off, py - wy * off, pz - wz * off];
+      const wide = Math.max(1e-6, Math.hypot(sx, sy, sz));
+      const u: Triple = [sx / wide, sy / wide, sz / wide];
+      across = u;
       const v = [wy * u[2] - wz * u[1], wz * u[0] - wx * u[2], wx * u[1] - wy * u[0]] as const;
       const [tint, glow] = skin(t);
       const first = this.points.length / 3;
@@ -367,6 +478,113 @@ export class Flesh {
     return this;
   }
 
+  /** An eye in its lids on each side of a head, which has been made already. */
+  eye([x, y, z]: Triple, size: number, lid: number, iris: number, glow = 0): this {
+    /** Smooth all round, and drawn out along the head. */
+    const ball = (
+      at: number,
+      by: Triple,
+      up: number,
+      skin: (u: number) => readonly [number, number],
+    ) =>
+      this.patch(
+        9,
+        18,
+        (u, v) => {
+          // Its pole looks out to the side, where the ring of the iris is to be.
+          const [round, off] = [v * (Math.PI * 2) * (at < 0 ? 1 : -1), u * Math.PI];
+          return [
+            at + Math.sign(at) * by[0] * Math.cos(off),
+            y + up + by[1] * Math.sin(off) * Math.sin(round),
+            z + by[2] * Math.sin(off) * Math.cos(round),
+          ];
+        },
+        skin,
+        { closed: true },
+      );
+    for (const side of [-1, 1]) {
+      this.grows(size * 0.9);
+      ball(side * x, [size * 1.05, size * 1.35, size * 1.75], 0, (u) => [
+        dye(0x15161a, lid, soft(u, 0.2, 0.42)),
+        0,
+      ]);
+      this.grows(0);
+      ball(side * (x + size * 0.42), [size * 0.85, size * 0.86, size], 0, (u) => [
+        dye(0x050608, iris, soft(u, 0.13, 0.2) * (1 - 0.6 * soft(u, 0.24, 0.42))),
+        glow * soft(u, 0.13, 0.2),
+      ]);
+    }
+    return this;
+  }
+
+  /** Let what grows out of the trunk begin with the skin that the trunk has there. */
+  private join(geometry: BufferGeometry): void {
+    const { points, tints, glows, knits, trunk } = this;
+    const { array: normals } = geometry.getAttribute('normal');
+    const [tint, glow] = [geometry.getAttribute('color'), geometry.getAttribute('glow')];
+    const near = [0, 0, 0, 0];
+    const gaps = [0, 0, 0, 0];
+    for (let i = trunk; i < knits.length; i++) {
+      const knit = knits[i] ?? 0;
+      if (!trunk || knit <= 0) continue;
+      const [x = 0, y = 0, z = 0] = points.slice(i * 3, i * 3 + 3);
+      gaps.fill(Infinity);
+      for (let k = 0; k < trunk; k++) {
+        const [dx, dy, dz] = [
+          (points[k * 3] ?? 0) - x,
+          (points[k * 3 + 1] ?? 0) - y,
+          (points[k * 3 + 2] ?? 0) - z,
+        ];
+        const gap = dx * dx + dy * dy + dz * dz;
+        if (gap >= (gaps[3] ?? 0)) continue;
+        let at = 3;
+        while (at > 0 && gap < (gaps[at - 1] ?? 0)) {
+          gaps[at] = gaps[at - 1] ?? 0;
+          near[at] = near[at - 1] ?? 0;
+          at--;
+        }
+        gaps[at] = gap;
+        near[at] = k;
+      }
+      // Skin of the trunk at the nearest place on it, out of the four points round that.
+      const skin = [0, 0, 0, 0, 0, 0, 0, 0];
+      let whole = 0;
+      for (const [n, k] of near.entries()) {
+        const share = 1 / ((gaps[n] ?? 0) + 1e-6);
+        whole += share;
+        for (const c of [0, 1, 2]) {
+          skin[c] = (skin[c] ?? 0) + (normals[k * 3 + c] ?? 0) * share;
+          skin[c + 3] = (skin[c + 3] ?? 0) + (tints[k * 3 + c] ?? 0) * share;
+        }
+        skin[6] = (skin[6] ?? 0) + (glows[k] ?? 0) * share;
+        skin[7] =
+          (skin[7] ?? 0) +
+          share *
+            ((x - (points[k * 3] ?? 0)) * (normals[k * 3] ?? 0) +
+              (y - (points[k * 3 + 1] ?? 0)) * (normals[k * 3 + 1] ?? 0) +
+              (z - (points[k * 3 + 2] ?? 0)) * (normals[k * 3 + 2] ?? 0));
+      }
+      const own = soft((skin[7] ?? 0) / whole, 0, knit);
+      // How far apart the points of the trunk are here. Nothing further off than that grows from it.
+      const [one, four] = [(near[0] ?? 0) * 3, (near[3] ?? 0) * 3];
+      const wide = Math.hypot(
+        ...[0, 1, 2].map((c) => (points[one + c] ?? 0) - (points[four + c] ?? 0)),
+      );
+      const off = Math.sqrt(gaps[0] ?? 0);
+      const over = Math.max(own, soft(off, knit * 2 + wide, (knit * 2 + wide) * 2));
+      if (over >= 1) continue;
+      const turned = [0, 1, 2].map((c) =>
+        mix((skin[c] ?? 0) / whole, normals[i * 3 + c] ?? 0, over),
+      );
+      const long = Math.max(1e-6, Math.hypot(...turned));
+      for (const c of [0, 1, 2]) {
+        normals[i * 3 + c] = (turned[c] ?? 0) / long;
+        tint.setComponent(i, c, mix((skin[c + 3] ?? 0) / whole, tints[i * 3 + c] ?? 0, over));
+      }
+      glow.setX(i, mix((skin[6] ?? 0) / whole, glows[i] ?? 0, over));
+    }
+  }
+
   build(): BufferGeometry {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(this.points, 3));
@@ -375,6 +593,7 @@ export class Flesh {
     geometry.setAttribute('limb', new Float32BufferAttribute(this.limbs, 2));
     geometry.setIndex(this.faces);
     geometry.computeVertexNormals();
+    this.join(geometry);
     geometry.computeBoundingSphere();
     return geometry;
   }
