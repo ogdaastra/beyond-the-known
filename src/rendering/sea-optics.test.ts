@@ -18,7 +18,7 @@ it('darkens and turns from green to blue on the way down, without a step', () =>
   }
   expect(at(3).g / at(3).b).toBeGreaterThan(at(40).g / at(40).b);
   expect(at(-4)).toEqual(at(0));
-  expect(at(900)).toEqual(at(320));
+  expect(at(326)).toEqual(at(290));
   // Some light is left even where there is least.
   expect(at(60).b).toBeGreaterThan(0);
 });

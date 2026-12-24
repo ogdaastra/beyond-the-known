@@ -11,6 +11,7 @@ import {
 import type { Vec3, WaterSurface } from '../contracts';
 import { causticMap } from './caustics';
 import { createDiveLight, lamp } from './dive-light';
+import { createRooms, roomUniforms } from './deep-rooms';
 import { seaLoss, seaOptics } from './sea-optics';
 
 // Bound the cost of the optional floor treatment. All rectangles still get a
@@ -99,10 +100,18 @@ const light = `
     #if defined(LAMBERT) || defined(STANDARD)
       // An eye that has come this far down makes out shapes. At the very bottom a little warm
       // light comes up out of the floor.
+      float roomed = seaRoomed(depth);
       day += (0.12 + 0.88 * diffuseColor.rgb) * vec3(0.045, 0.13, 0.17) * (0.62 + 0.38 * seaUp.y)
-        * smoothstep(38.0, 95.0, depth);
+        * smoothstep(38.0, 95.0, depth) * (1.0 - roomed);
       day += diffuseColor.rgb * vec3(1.25, 1.08, 0.58) * smoothstep(170.0, 315.0, depth)
-        * (0.62 - 0.38 * seaUp.y);
+        * (0.62 - 0.38 * seaUp.y) * (1.0 - roomed);
+      // Under that floor every depth has a light of its own.
+      if (roomed > 0.0) {
+        day += roomed * (0.03 + 0.97 * diffuseColor.rgb) * seaRoomLight(seaPosition, seaUp, depth);
+        #ifdef BTK_LAND
+          own += roomed * seaRockOwn(seaPosition, seaUp, depth);
+        #endif
+      }
     #endif
     float drop = smoothstep(14.0, 30.0, depth);
     day *= mix(vec3(1.0), mix(vec3(1.0), vec3(0.62, 0.74, 0.96), drop), deepZone);
@@ -169,8 +178,11 @@ const seen = `
 export function createSeaLight() {
   const dive = createDiveLight();
   let web: Texture | undefined;
+  const lamps = roomUniforms();
+  const rooms = createRooms(lamps);
   const uniforms = {
     ...dive.uniforms,
+    ...lamps,
     seaBounds: { value: Array.from({ length: LIMIT }, () => new Vector4()) },
     seaLevel: { value: new Float32Array(LIMIT) },
     seaTop: { value: -1e6 },
@@ -205,6 +217,7 @@ export function createSeaLight() {
   return {
     uniforms,
     dive,
+    rooms,
     weave,
     /** Turn the sun's rays as the surface does. A low sun still shines well down into the water. */
     aim(sun: Vector3, direct: number) {
@@ -232,11 +245,12 @@ export function createSeaLight() {
         break;
       }
       uniforms.seaEyeDepth.value = depth;
+      rooms.settle({ x, y, z }, depth);
       // The sky, the sea surface and every object seen through water share this eye.
       // Only the direction and length of a ray need to be evaluated per fragment.
       const { deepZone, localLight, seaSun, seaLampPower, seaLampAt } = uniforms;
       const { lerp, smoothstep } = MathUtils;
-      seaLoss(depth, deepZone.value, uniforms.seaEyeLoss.value);
+      seaLoss(depth, deepZone.value, uniforms.seaEyeLoss.value, lamps.seaPast.value);
       let strength = smoothstep(depth, 0, 1.5) * Math.exp(-0.04 * depth);
       if (deepZone.value > 0 && strength > 0) {
         const light = localLight.value;
