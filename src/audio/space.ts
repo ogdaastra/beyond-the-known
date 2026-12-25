@@ -244,6 +244,11 @@ export class Space implements GameSystem, SoundLayer, Passage {
     return ['stone', 'flooded', 'cavern', 'hall', 'deeps'].includes(this.place);
   }
 
+  /** A cave, a ruin or a ledge, and not the sea or a room in it. */
+  get underRock(): boolean {
+    return this.place === 'stone';
+  }
+
   private look({ world, physics }: Pick<GameServices, 'world' | 'physics'>): Place {
     const { ear } = this;
     this.wet = world.sampleWater(ear).submerged;

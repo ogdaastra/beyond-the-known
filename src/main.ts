@@ -966,7 +966,9 @@ async function boot(): Promise<void> {
         const { x, y, z } = camera.position;
         if (clock.paused || world.sampleWater([x, y, z]).submerged || aboard())
           return { level: 0, from: [0, 0, 0], rush: 0 };
-        return stones.fresh.heard([x, y, z]);
+        const heard = stones.fresh.heard([x, y, z]);
+        const indoors = !!cabs?.sheltered || !!enclosureAt(kit, [x, y, z]);
+        return indoors ? { ...heard, level: 0.35 * heard.level } : heard;
       });
       audio.attach(brook);
       let lookIn = 0;
@@ -1561,7 +1563,10 @@ async function boot(): Promise<void> {
       systems.push(
         localWeather(sky, audio, services, {
           walls: (at) =>
-            !!vehicles?.piloted || !!cabs?.sheltered || !!(kit && enclosureAt(kit, at)),
+            !!vehicles?.piloted ||
+            !!cabs?.sheltered ||
+            !!ears?.underRock ||
+            !!(kit && enclosureAt(kit, at)),
           still: () => settings.values.reducedMotion,
         }),
       );
