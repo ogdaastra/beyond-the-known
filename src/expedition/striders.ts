@@ -228,7 +228,7 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
   }
 
   protected raise(services: GameServices, vessel: Vessel): Rover {
-    this.paint ??= new StriderPaint();
+    this.paint ??= new StriderPaint(() => this.kit.wornIn('body')?.id);
     this.dust ??= new WheelDust(services.render);
     const motion = new Strider(this.land);
     motion.place(this.poseOf(vessel));

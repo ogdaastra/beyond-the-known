@@ -1,5 +1,5 @@
 import { Matrix4, Object3D, Quaternion, Vector3, type Material } from 'three';
-import type { MovementMode, Vec3 } from '../contracts';
+import type { MovementMode, SuitLook, Vec3 } from '../contracts';
 import { Arm, SHOULDER } from './arm';
 import type { BodyMotion } from './body';
 import type { MaskHandling } from './mask';
@@ -260,6 +260,11 @@ export class Hands {
     this.arms[0].model.palm.name = 'left-hand';
     this.arms[1].model.palm.name = 'right-hand';
     this.arms[1].model.palm.add(this.socket);
+  }
+
+  /** Put on another suit, without letting go of anything. */
+  dress(look: SuitLook): void {
+    for (const arm of this.arms) arm.dress(look);
   }
 
   /** Start a small job. One that is `urgent` cuts short whatever the hands were doing. */

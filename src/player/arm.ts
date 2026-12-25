@@ -1,6 +1,7 @@
 import { Matrix4, Object3D, Quaternion, Vector3, type Material } from 'three';
 import {
   armModel,
+  armShape,
   CUFF,
   ELBOW,
   FINGERS,
@@ -17,6 +18,7 @@ import {
   UPPER_ARM,
   type ArmModel,
 } from './arm-model';
+import type { SuitLook } from '../contracts';
 import { clamp, turnTo } from './springs';
 
 /** Where the arms hang from, seen from between the eyes. Written for the left. */
@@ -182,6 +184,13 @@ export class Arm {
     root.quaternion.copy(this.thumbs).multiply(turn);
     this.bone(THUMB + 1).quaternion.setFromAxisAngle(Y, side * (0.12 + 0.6 * across));
     this.bone(THUMB + 2).quaternion.setFromAxisAngle(Y, side * (0.1 + 0.75 * across));
+  }
+
+  /** Put on another suit. */
+  dress(look: SuitLook): void {
+    const { mesh } = this.model;
+    mesh.geometry.dispose();
+    mesh.geometry = armShape(this.side, look);
   }
 
   dispose(): void {

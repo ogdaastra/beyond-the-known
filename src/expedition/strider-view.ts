@@ -15,7 +15,7 @@ import type { GameServices, Handles } from '../contracts';
 import { interiorMaterial } from './habitat-view';
 import { fixture, footholds, handhold } from './handholds';
 import { skimmerModel } from './skimmer-model';
-import { leanPilot, pilotFigure } from './pilot-figure';
+import { leanPilot, PilotShape } from './pilot-figure';
 import { TRACK, type Hub } from './strider';
 import {
   ARM,
@@ -60,16 +60,16 @@ export class StriderPaint {
   readonly clearance = { value: 14 };
   readonly screen = new StriderScreen();
   readonly dash = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
-  private figure: BufferGeometry | null = null;
-  /** Whoever is at the wheel. Made when somebody first looks at them from outside. */
-  get pilot(): BufferGeometry {
-    return (this.figure ??= pilotFigure({ right: REACH, foot: PEDAL }));
+  /** Whoever is at the wheel. */
+  readonly pilot: PilotShape;
+  constructor(wears?: () => string | undefined) {
+    this.pilot = new PilotShape({ right: REACH, foot: PEDAL }, wears);
   }
   dispose(): void {
     const { hull, glass, lit, dark, blank, brake, dash } = this;
     for (const material of [hull, glass, lit, dark, blank, brake, dash]) material.dispose();
     this.screen.dispose();
-    this.figure?.dispose();
+    this.pilot.dispose();
   }
 }
 
@@ -300,7 +300,7 @@ export class StriderView {
     const { pilot } = this;
     pilot.visible = frame.pilot;
     if (frame.pilot) {
-      pilot.geometry = paint.pilot;
+      pilot.geometry = paint.pilot.geometry;
       // They lean against the bend and are thrown about a little by the ground.
       const [aside, ahead] = still ? [0, 0] : [this.swing.x * -0.35, this.swing.z * -0.3];
       leanPilot(pilot, EYE, aside, ahead + 0.02);

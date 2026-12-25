@@ -7,19 +7,6 @@ import {
   type Matrix4,
 } from 'three';
 
-/** The colours of the dive suit. */
-export const suit = {
-  /** Smooth black rubber: soles, straps and the inside of the hand. */
-  rubber: 0x202b34,
-  /** What most of it is made of, and the panels let into that. */
-  neoprene: 0x374b59,
-  panel: 0x467f95,
-  /** Printed on where it wears: knees, knuckles and fingertips. */
-  print: 0x485d69,
-  pipe: 0xf08a45,
-  metal: 0x9fb0b6,
-} as const;
-
 /** What each vertex is carried by, and how much of it. */
 export type Hold = readonly (readonly [bone: number, share: number])[];
 
@@ -60,11 +47,73 @@ export interface Shape {
   readonly swell?: (z: number, angle: number) => number;
 }
 
+/** A limb that has been drawn, for whatever is laid over it. */
+export interface Surface {
+  readonly place: Matrix4;
+  /** A point at that angle, so many millimetres off the skin. */
+  readonly at: (z: number, angle: number, up: number, point: Vector3) => Vector3;
+  readonly hold: (z: number) => Hold;
+}
+
+/** A hard piece on top of a limb, which follows its shape. */
+export interface Plate {
+  /** Where it starts and ends along the limb. The first is the higher one. */
+  readonly from: number;
+  readonly to: number;
+  /** The middle of it and half of its width, in radians, at that point along the limb. */
+  readonly at: (z: number) => readonly [middle: number, half: number];
+  /** 0 has square corners, and 1 has none at all. */
+  readonly round?: number;
+  /** Millimetres that it is drawn out along the limb, from -1 to 1 across it: down is more. */
+  readonly sweep?: (across: number) => number;
+  /** Millimetres that it stands out: from -1 to 1 along the limb, and from -1 to 1 across it. */
+  readonly lift: number | ((along: number, across: number) => number);
+  readonly tint: number | ((along: number, across: number) => number);
+  /** The slope round its edge: how wide that is, and its colour. */
+  readonly bevel?: number;
+  readonly edge?: number;
+  /** Faces along it and across it. */
+  readonly faces?: readonly [number, number];
+}
+
+/** A raised line over the skin. */
+export interface Cord {
+  /** Where it runs, from 0 to 1: along the limb, and round it. */
+  readonly path: (t: number) => readonly [z: number, angle: number];
+  readonly steps: number;
+  /** Half of its width, and its height. */
+  readonly wide: number;
+  readonly high: number;
+  readonly tint: number | ((t: number) => number);
+  /** It goes down to nothing at both ends. */
+  readonly tapered?: boolean;
+  /** A blade with a clean edge, and not a round line. */
+  readonly blade?: boolean;
+}
+
 /** A hump round a point, 1 at its top, for shapes that have no edges. */
 export const bump = (off: number, wide: number): number => Math.exp(-((off / wide) ** 2));
 /** The way round from one angle to another, without its sign. */
 export const apart = (a: number, b: number): number =>
   Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+/** What a raised line looks like from its end: across it, and up. */
+const rounded = [
+  [-1, 0],
+  [-0.78, 0.66],
+  [0, 1],
+  [0.78, 0.66],
+  [1, 0],
+] as const;
+/** Leaning over, on a foot of its own. Every edge is there twice, so that the light breaks on it. */
+const sharp = [
+  [-1, -0.4],
+  [-1, 0.5],
+  [-1, 0.5],
+  [0.35, 1],
+  [0.35, 1],
+  [0.8, -0.4],
+] as const;
 
 interface Stitch {
   readonly at: Vector3;
@@ -117,7 +166,7 @@ export class Skin {
     place: Matrix4,
     rings: readonly Ring[],
     { sides, square = 2, panels = [], swell }: Shape,
-  ): void {
+  ): Surface {
     const power = 2 / square;
     const bent = (n: number) => (Math.abs(n) < 1e-9 ? 0 : Math.sign(n) * Math.abs(n) ** power);
     // What is left between the panels is shared out over the rest of the faces.
@@ -227,6 +276,135 @@ export class Skin {
         }
         this.seam(place, run, pipe);
       }
+    }
+    /** The sections before and after a point, and how far it is from one to the other. */
+    const between = (z: number): readonly [Ring, Ring, number] => {
+      const next = Math.max(
+        1,
+        rings.findIndex((ring) => ring.z <= z),
+      );
+      const [a, b] = [rings[next - 1], rings[next]];
+      if (!a || !b) throw new Error('No such section');
+      return [a, b, Math.min(1, Math.max(0, (a.z - z) / (a.z - b.z || 1)))];
+    };
+    return {
+      place,
+      at: (z, angle, up, point) => {
+        const [a, b, t] = between(z);
+        const mid = (one: number, other: number) => one + (other - one) * t;
+        const [c, s] = [Math.cos(angle), Math.sin(angle)];
+        const more = up + (swell?.(z, angle) ?? 0);
+        return point.set(
+          mid(a.x ?? 0, b.x ?? 0) + mid(a.rx, b.rx) * bent(c) + more * c,
+          mid(a.y ?? 0, b.y ?? 0) + mid(a.ry ?? a.rx, b.ry ?? b.rx) * bent(s) + more * s,
+          z,
+        );
+      },
+      hold: (z) => {
+        const [a, b, t] = between(z);
+        const shares = new Map<number, number>();
+        for (const [bone, share] of a.hold) shares.set(bone, share * (1 - t));
+        for (const [bone, share] of b.hold) shares.set(bone, (shares.get(bone) ?? 0) + share * t);
+        return [...shares];
+      },
+    };
+  }
+
+  /** A hard piece over a limb: a top, a slope round it that takes the light, and its sides. */
+  plate(on: Surface, plate: Plate): void {
+    const { from, to, at, round = 0.4, sweep, lift, tint, bevel = 2.4, faces = [6, 6] } = plate;
+    const high = typeof lift === 'number' ? () => lift : lift;
+    const shade = typeof tint === 'number' ? () => tint : tint;
+    const [middle, long] = [(from + to) / 2, (from - to) / 2];
+    const [, half] = at(middle);
+    const point = new Vector3();
+    const centre = on.at(middle, at(middle)[0], 0, new Vector3());
+    const wide = Math.max(1, centre.distanceTo(on.at(middle, at(middle)[0] + half, 0, point)));
+    /** How much smaller the top is than the whole. */
+    const inner = [Math.max(0.2, 1 - bevel / long), Math.max(0.2, 1 - bevel / wide)] as const;
+    const put = (s: number, t: number, up: number, colour: number, weld: number) => {
+      const x = s * Math.sqrt(1 - (round * t * t) / 2);
+      const y = t * Math.sqrt(1 - (round * s * s) / 2);
+      const z = middle - x * long - (sweep?.(y) ?? 0);
+      const [mid, reach] = at(z);
+      on.at(z, mid + y * reach, up * high(x, y) - (up ? 0 : 1), point);
+      return this.vertex(on.place, point.x, point.y, point.z, colour, on.hold(z), weld);
+    };
+    const [rows, columns] = faces;
+    const top: number[][] = [];
+    for (let i = 0; i <= rows; i++) {
+      const s = ((i / rows) * 2 - 1) * inner[0];
+      top.push(
+        Array.from({ length: columns + 1 }, (_, j) => {
+          const t = ((j / columns) * 2 - 1) * inner[1];
+          return put(s, t, 1, shade((i / rows) * 2 - 1, (j / columns) * 2 - 1), this.spots++);
+        }),
+      );
+    }
+    for (let i = 0; i < rows; i++)
+      for (let j = 0; j < columns; j++) {
+        const [a = 0, b = 0] = [top[i]?.[j], top[i]?.[j + 1]];
+        const [c = 0, d = 0] = [top[i + 1]?.[j], top[i + 1]?.[j + 1]];
+        this.face(a, c, b);
+        this.face(b, c, d);
+      }
+    const rim: (readonly [number, number])[] = [];
+    for (let i = 0; i < rows; i++) rim.push([(i / rows) * 2 - 1, -1]);
+    for (let j = 0; j < columns; j++) rim.push([1, (j / columns) * 2 - 1]);
+    for (let i = rows; i > 0; i--) rim.push([(i / rows) * 2 - 1, 1]);
+    for (let j = columns; j > 0; j--) rim.push([-1, (j / columns) * 2 - 1]);
+    /** Once round it, between two heights. Each time with corners of its own, for a clean edge. */
+    const strip = (up: number, down: number, tight: boolean, colour?: number) => {
+      const welds = this.spots;
+      this.spots += rim.length * 2;
+      const pairs = rim.map(([s, t], i) => {
+        const paint = colour ?? shade(s, t);
+        const [k, l] = tight ? inner : [1, 1];
+        return [
+          put(s * k, t * l, up, paint, welds + i * 2),
+          put(s, t, down, paint, welds + i * 2 + 1),
+        ] as const;
+      });
+      for (const [i, [a, b]] of pairs.entries()) {
+        const [c, d] = pairs[(i + 1) % pairs.length] ?? [a, b];
+        this.face(a, b, c);
+        this.face(b, d, c);
+      }
+    };
+    strip(1, 0.5, true, plate.edge);
+    strip(0.5, 0, false, plate.edge);
+  }
+
+  /** A raised line over a limb, round on top. */
+  cord(on: Surface, { path, steps, wide, high, tint, tapered, blade }: Cord): void {
+    const section = blade ? sharp : rounded;
+    const shade = typeof tint === 'number' ? () => tint : tint;
+    const [at, before, after] = [new Vector3(), new Vector3(), new Vector3()];
+    const [out, side, along] = [new Vector3(), new Vector3(), new Vector3()];
+    let last: number[] | null = null;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const [z, angle] = path(t);
+      const [z0, a0] = path(Math.max(0, t - 0.5 / steps));
+      const [z1, a1] = path(Math.min(1, t + 0.5 / steps));
+      along.subVectors(on.at(z1, a1, 0, after), on.at(z0, a0, 0, before));
+      out.set(Math.cos(angle), Math.sin(angle), 0);
+      side.crossVectors(along, out).normalize();
+      const full = tapered ? Math.max(0.04, Math.sqrt(1 - Math.abs(2 * t - 1) ** 3)) : 1;
+      const weld = this.spots;
+      this.spots += section.length;
+      const row = section.map(([across, up], n) => {
+        on.at(z, angle, up * high * full - 0.8, at);
+        at.addScaledVector(side, across * wide * full);
+        return this.vertex(on.place, at.x, at.y, at.z, shade(t), on.hold(z), weld + n);
+      });
+      if (last)
+        for (let n = 0; n + 1 < row.length; n++) {
+          const [p = 0, q = 0, r = 0, s = 0] = [last[n], last[n + 1], row[n], row[n + 1]];
+          this.face(p, q, r);
+          this.face(q, s, r);
+        }
+      last = row;
     }
   }
 
