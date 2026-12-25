@@ -616,7 +616,8 @@ async function boot(): Promise<void> {
           ...(suit && { suit: () => suit }),
           gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
           shove: () => land?.shove ?? townsfolk?.shove ?? null,
-          ...(skimmer && { drive: skimmer.hand }),
+          // Their mask comes first, so it does not pull while their hands are on that.
+          ...(skimmer && { drive: () => (hands?.masking ? null : skimmer.hand()) }),
           ride: () => vehicles?.ride() ?? cabs?.ride() ?? cityParts?.lifts.ride() ?? null,
           // Air that rises under somebody sets them down as gently as a ladder would.
           onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
