@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   BufferGeometry,
   Color,
   DoubleSide,
@@ -11,12 +10,15 @@ import {
   PlaneGeometry,
   ShaderMaterial,
   TorusGeometry,
+  Vector2,
   Vector3,
   Vector4,
   type Camera,
   type Material,
 } from 'three';
 import { STRAP } from './arm-model';
+import { Spring } from './springs';
+import { HELD, swung } from './tether';
 import { DIM, FAINT, GLASS, INK, LIT, Screen, write } from './tool-screens';
 
 /** One ring on the face: what it measures, from 0 to 1, and whether there is too little left. */
@@ -43,6 +45,20 @@ export interface Sheet {
   readonly height: number;
   /** From those to the clip space of the view, by columns. */
   readonly clip: readonly number[];
+  /** How far whatever hangs behind it is still behind, or ahead. */
+  readonly trail: Trail;
+  /** How far up it the light is that draws it, from 0 to 1, or null when that is not to be seen. */
+  readonly sweep: number | null;
+  /** Something has just shaken it. */
+  readonly shaken: boolean;
+}
+export interface Trail {
+  /** Radians, clockwise about its foot. */
+  readonly turn: number;
+  /** In shares of its height: to the right, down, and away from whoever reads it. */
+  readonly x: number;
+  readonly y: number;
+  readonly away: number;
 }
 
 /** A picture that the bracelet holds in the air over itself. */
@@ -84,6 +100,14 @@ const SHEET = { width: 0.372, height: 0.203, up: 0.13, out: 0.05, aspect: 1.62 }
 /** Where the unit is on the strap, from the middle of the palm. */
 export const UNIT = [-0.0375, 0, (STRAP.from + STRAP.to) / 2000] as const;
 const STEPS = 12;
+/** Where it is held by its light, over the glass. */
+const FOOT = new Vector3(0, 0.012, 0.012);
+/** Sheets of light inside the four sides. The last of them is the one that draws the picture. */
+const INSIDE = 4;
+/** Seconds for that to go down the picture, with the wait before it comes again. */
+const [SWEEP, AGAIN] = [4.6, 6.4];
+/** Metres a second of a landing that breaks the picture up for a moment. */
+const HARD = 3.4;
 /** Metres from the middle of the wrist to a lit band round it. */
 const HOOP = 0.036;
 /** How much larger it is than its parts are drawn. */
@@ -154,11 +178,14 @@ function face() {
   };
 }
 
-/** Four sides of light, from the edges of the glass to the edges of the sheet over it. */
+/**
+ * Light from the glass to the sheet over it: four sides, from edge to edge, and a few sheets of it
+ * between those. One of them goes down the picture, line by line, as the thing that draws it.
+ */
 function rays() {
   const at: number[] = [];
   const index: number[] = [];
-  for (let side = 0; side < 4; side++)
+  for (let side = 0; side < 4 + INSIDE; side++)
     for (let i = 0; i <= STEPS; i++) {
       const n = at.length / 3;
       at.push(i / STEPS, 0, side, i / STEPS, 1, side);
@@ -172,6 +199,8 @@ function rays() {
     corners: { value: [new Vector4(), new Vector4(), new Vector4(), new Vector4()] },
     power: { value: 0 },
     seconds: { value: 0 },
+    /** How far up the sheet the light is that draws it, and how bright. */
+    sweep: { value: new Vector2(0, 0) },
   };
   const material = new ShaderMaterial({
     uniforms,
@@ -179,34 +208,63 @@ function rays() {
     side: DoubleSide,
     depthWrite: false,
     toneMapped: false,
-    blending: AdditiveBlending,
+    premultipliedAlpha: true,
     vertexShader: `
       uniform vec4 corners[4];
+      uniform vec2 sweep;
       varying vec3 at;
+      varying float inside;
       vec2 edge(float corner) {
         return vec2(corner > 0.5 && corner < 2.5 ? 1.0 : -1.0, corner > 1.5 ? 1.0 : -1.0);
       }
       void main() {
         int side = int(position.z + 0.5);
-        int next = side == 3 ? 0 : side + 1;
         at = vec3(position.xy, side == 0 ? 1.0 : 0.0);
-        vec2 start = mix(edge(float(side)), edge(float(next)), position.x);
+        vec2 start;
+        vec4 end;
+        if (side < 4) {
+          int next = side == 3 ? 0 : side + 1;
+          inside = 0.0;
+          start = mix(edge(float(side)), edge(float(next)), position.x);
+          end = mix(corners[side], corners[next], position.x);
+        } else {
+          bool draws = side == ${String(3 + INSIDE)};
+          float up = draws ? sweep.x : (float(side) - 3.0) / ${INSIDE.toFixed(1)};
+          inside = draws ? 1.0 + sweep.y : 1.0;
+          start = vec2(position.x, up) * 2.0 - 1.0;
+          end = mix(mix(corners[0], corners[1], position.x), mix(corners[3], corners[2], position.x), up);
+        }
         vec4 glass = projectionMatrix * modelViewMatrix *
           vec4(start * vec2(${String(HALF_WIDE)}, ${String(HALF_HIGH)}), 0.0, 1.0);
-        gl_Position = mix(glass, mix(corners[side], corners[next], position.x), position.y);
+        gl_Position = mix(glass, end, position.y);
       }`,
     fragmentShader: `
       uniform float power, seconds;
       varying vec3 at;
+      varying float inside;
       void main() {
         float rays = 0.8 + 0.2 * sin(at.x * 40.0 + sin(at.x * 13.0 + seconds * 0.7) * 2.0);
-        float fold = smoothstep(0.03, 0.0, min(at.x, 1.0 - at.x));
+        float side = min(at.x, 1.0 - at.x);
         // Nearly white where it leaves the glass, and thin by the time it gets there. The side in
         // front of the glass is thinner again, because the hand is seen through it.
         vec3 tint = mix(vec3(0.8, 1.0, 0.97), vec3(0.2, 0.9, 0.82), smoothstep(0.0, 0.3, at.y));
-        float light = mix(0.4, 0.045, pow(at.y, 0.45)) * rays * mix(0.8, 0.28, at.z);
-        gl_FragColor = vec4(tint, (light + fold * 0.26 * (1.0 - at.y * 0.55)) * power);
+        float fall = pow(at.y, 0.45);
+        float light = mix(0.4, 0.07, fall) * rays * mix(0.8, 0.28, at.z) +
+          smoothstep(0.03, 0.0, side) * 0.26 * (1.0 - at.y * 0.55);
+        // It has no edge up there, and neither has the picture.
+        light *= smoothstep(1.0, 0.6, at.y);
+        if (inside > 0.5) {
+          float draws = inside - 1.0;
+          // The sheets inside are threads of light more than they are sheets.
+          float threads = pow(0.5 + 0.5 * sin(at.x * 151.0 + sin(at.x * 37.0) * 3.0), 6.0);
+          light = mix(0.24, 0.1, fall) * (0.35 + threads) * smoothstep(0.0, 0.08, side);
+          light += draws * (0.035 + 0.3 * pow(at.y, 14.0)) * smoothstep(0.0, 0.05, side);
+        }
+        gl_FragColor = vec4(tint, 1.0);
         #include <colorspace_fragment>
+        // It covers a little of what is behind it, or it would turn yellow over bright sand.
+        light *= power;
+        gl_FragColor = vec4(gl_FragColor.rgb * light, light * 0.6);
       }`,
   });
   const mesh = new Mesh(geometry, material);
@@ -233,6 +291,14 @@ export class Bracelet {
   private light = 0;
   private glaring = false;
   private picture: Picture | null = null;
+  /** It was put away, and is on its way back into the glass. */
+  private leaving = false;
+  /** How far it has come out of there. */
+  private readonly open = new Spring();
+  private hang = HELD;
+  private shaken = false;
+  private up = 0;
+  private sweep: number | null = null;
   private readonly unit = new Group();
   private readonly clip = new Matrix4();
   private readonly sheet = new Matrix4();
@@ -274,13 +340,29 @@ export class Bracelet {
     if (!this.glaring) this.face.show(view);
   }
 
-  /** `picture` is what it holds in the air, or null when there is nothing. */
-  update(dt: number, picture: Picture | null, still: boolean): void {
-    const { bands, view } = this;
+  /**
+   * `picture` is what it holds in the air, or null when there is nothing. `hang` is how that swings
+   * about, and `landed` the speed at which its wearer has come down in this frame.
+   */
+  update(dt: number, picture: Picture | null, still: boolean, hang = HELD, landed = 0): void {
+    const { bands, view, open } = this;
     const { mesh, uniforms } = this.beam;
-    this.picture = picture;
     this.seconds += dt;
     const t = this.seconds;
+    // It is thrown up out of the glass, a little too far, and falls back in when it is put away.
+    if (picture && (!this.picture || this.leaving)) this.up = 0;
+    this.leaving = !picture && !!this.picture && !still;
+    if (still) open.set(Number(!!picture));
+    else if (picture) open.step(dt, 1, 17, 0.62);
+    else open.step(dt, 0, 24);
+    if (picture) this.picture = picture;
+    else if (!this.leaving || open.value < 0.06) {
+      this.picture = null;
+      this.leaving = false;
+      open.set(0);
+    }
+    this.hang = still ? HELD : hang;
+    if (this.picture && landed > HARD && !still) this.shaken = true;
     this.light +=
       (Number(!!picture) - this.light) * (still ? 1 : 1 - Math.exp(-dt * (picture ? 13 : 24)));
     const glaring = this.light > 0.3;
@@ -292,20 +374,29 @@ export class Bracelet {
     bands.color.copy(ON);
     // A slow beat, about once a second. It has to be noticed, and never to flash.
     if (view?.low) bands.color.lerp(LOW, still ? 1 : 0.55 + 0.45 * Math.sin(t * 7));
-    mesh.visible = !!picture;
+    mesh.visible = !!this.picture;
     uniforms.seconds.value = still ? 0 : t;
     // A lamp with a loose contact: steady, with a dip in it now and then.
     const loose = Math.sin(t * 31) * Math.sin(t * 5.3) * Math.sin(t * 1.7);
     uniforms.power.value = this.light * (still ? 1 : 1 - 0.35 * Math.max(0, loose));
+    // Down from its top, and out before it gets to either end.
+    this.up += dt;
+    const share = (this.up % (SWEEP + AGAIN)) / SWEEP;
+    this.sweep = still || this.leaving || share >= 1 ? null : 1 - share;
+    uniforms.sweep.value.set(
+      this.sweep ?? 0,
+      this.sweep === null ? 0 : Math.min(1, 8 * share, 8 * (1 - share)),
+    );
   }
 
   /** Work out where the sheet is in the view, and tell whoever draws on it. */
   private stand(camera: Camera): void {
-    const { picture, clip, sheet, unit } = this;
+    const { picture, clip, sheet, unit, hang, leaving, sweep } = this;
     if (!picture) return;
     const { corners } = this.beam.uniforms;
     const across = picture.across();
     if (across) {
+      if (leaving) return;
       const [left, right, top, bottom] = across;
       for (const [i, corner] of corners.value.entries())
         corner.set(i % 3 ? right : left, i < 2 ? bottom : top, 0, 1).multiplyScalar(NEAR);
@@ -318,12 +409,22 @@ export class Bracelet {
     clip
       .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       .multiply(unit.matrixWorld)
+      .multiply(swung(hang, FOOT, Math.max(0.02, this.open.value)))
       .multiply(
         sheet.set(1, 0, 0, -width / 2, 0, -1, 0, up + height / 2, 0, 0, 1, out, 0, 0, 0, 1),
       );
     for (const [i, corner] of corners.value.entries())
       corner.set(i % 3 ? width : 0, i < 2 ? height : 0, 0, 1).applyMatrix4(clip);
-    picture.place({ width, height, clip: clip.elements });
+    const [roll, pitch, yaw, lift] = hang.trail;
+    picture.place({
+      width,
+      height,
+      clip: clip.elements,
+      trail: { turn: roll, x: yaw, y: lift / height, away: pitch },
+      sweep,
+      shaken: this.shaken,
+    });
+    this.shaken = false;
   }
 
   dispose(): void {

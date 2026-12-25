@@ -243,6 +243,10 @@
     &[data-wall]:not([open]) {
       animation-name: bench-fall;
     }
+    /* The bracelet draws it back into its glass. */
+    &[data-stood]:not([data-wall], [open]) {
+      animation: wrist-fall 0.2s ease-in both;
+    }
   }
 
   /* ---------------------------------------------------------------------------- Controls */
@@ -320,6 +324,14 @@
   100% {
     opacity: 0;
     clip-path: inset(94% -20% -20% -20%);
+  }
+}
+@keyframes wrist-fall {
+  60% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
   }
 }
 @keyframes bench-fall {

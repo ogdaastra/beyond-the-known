@@ -42,7 +42,9 @@ export class BenchMenu implements GameSystem {
   private services: GameServices | null = null;
   private readonly off: Unsubscribe[] = [];
   private readonly dialog = el('dialog', 'kit-menu bench-menu');
-  private readonly sheet = new StandingSheet(this.dialog);
+  private readonly sheet = new StandingSheet(this.dialog, () => {
+    this.glitch.turn();
+  });
   private readonly glitch = hologram(this.dialog, 'bench-tear');
   private readonly heading = el('h2');
   private readonly charge = el('span', 'kit-charge');

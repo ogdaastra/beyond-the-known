@@ -15,6 +15,69 @@
     0 0 2.4em rgb(60 235 215 / 22%),
     inset 0 0 2em rgb(60 235 215 / 13%);
 }
+/*
+ * The one over the wrist is thinner than that: no frame, and only as dark behind the words as they
+ * need. It is thickest in the middle and at its foot, where its light comes in, and gone at the
+ * edges. The words bring the rest of the dark along with them.
+ */
+.kit-menu:not([data-wall]) {
+  --muted: #c4e6e2;
+  text-shadow:
+    0 0 0.16em rgb(1 16 24 / 85%),
+    0 0 0.5em rgb(1 16 24 / 70%);
+}
+.kit-menu:not([data-wall]) > .holo-glass {
+  inset: -0.7em -1em -0.9em;
+  background:
+    repeating-linear-gradient(to bottom, rgb(150 255 238 / 9%) 0 1px, transparent 1px 4px),
+    linear-gradient(to top, rgb(80 225 208 / 13%), transparent 26%),
+    radial-gradient(90% 95% at 50% 50%, rgb(3 26 36 / 69%), rgb(3 26 36 / 54%));
+  border: 0;
+  box-shadow: none;
+  mask:
+    linear-gradient(to right, transparent, #000 5%, #000 95%, transparent),
+    linear-gradient(to bottom, transparent, #000 12%, #000 97%, transparent);
+  mask-composite: intersect;
+  &::after {
+    content: none;
+  }
+}
+/* It is by itself in a corner that is hardly there. */
+.kit-menu:not([data-wall]) > header > .kit-close {
+  color: var(--paper);
+}
+/* The same picture further back in the light. They only have corners, and those come apart when it
+   swings. */
+.holo-echo {
+  display: none;
+}
+.kit-menu[data-stood]:not([data-wall]) > .holo-echo {
+  --ink: rgb(150 255 238 / 62%);
+  --arm: 2.6em 1px;
+  --post: 1px 1.7em;
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform;
+  /* It is held at its foot. */
+  transform-origin: 50% 118%;
+  background:
+    linear-gradient(var(--ink) 0 0) 0 0 / var(--arm),
+    linear-gradient(var(--ink) 0 0) 0 0 / var(--post),
+    linear-gradient(var(--ink) 0 0) 100% 0 / var(--arm),
+    linear-gradient(var(--ink) 0 0) 100% 0 / var(--post),
+    linear-gradient(var(--ink) 0 0) 0 100% / var(--arm),
+    linear-gradient(var(--ink) 0 0) 0 100% / var(--post),
+    linear-gradient(var(--ink) 0 0) 100% 100% / var(--arm),
+    linear-gradient(var(--ink) 0 0) 100% 100% / var(--post),
+    linear-gradient(to top, rgb(125 251 230 / 5%), transparent 40%);
+  background-repeat: no-repeat;
+  & + .holo-echo {
+    --ink: rgb(125 251 230 / 34%);
+  }
+}
 .kit-menu :is(h2, h3, h4, .kit-tabs button, .kit-kinds button, .kit-vitals strong) {
   text-shadow:
     -0.02em 0 rgb(90 160 255 / 45%),
@@ -157,6 +220,18 @@
     )
     top / 100% 3.2em no-repeat;
 }
+/* On the wrist it goes down with the light that draws the picture. See `StandingSheet`. */
+.kit-menu[data-stood]:not([data-wall]) > .holo-band {
+  inset: 0 -0.6em;
+  &::before {
+    inset: 0 0 auto;
+    height: 100%;
+    opacity: 1;
+    transform: translateY(calc(var(--at, -20%) - 1.6em));
+    will-change: transform;
+    mask: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   [data-motion='full'] .kit-menu[open]:not([data-waiting]) {
     animation:
@@ -165,6 +240,15 @@
   }
   [data-motion='full'] .holo-band::before {
     animation: holo-wander 7.5s 0.6s linear infinite;
+  }
+  /* The bracelet throws it up out of its glass by itself. All that is left to do is to flicker. */
+  [data-motion='full'] .kit-menu[data-stood][open]:not([data-waiting], [data-wall]) {
+    animation:
+      wrist-strike 0.36s steps(7) both,
+      holo-waver 6.1s 0.5s steps(1) infinite;
+  }
+  [data-motion='full'] .kit-menu[data-stood]:not([data-wall]) > .holo-band::before {
+    animation: none;
   }
   [data-motion='full'] .kit-menu[data-tear] {
     filter: url('#holo-tear');
@@ -191,6 +275,23 @@
   100% {
     opacity: 1;
     clip-path: inset(-20%);
+  }
+}
+@keyframes wrist-strike {
+  0% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.75;
+  }
+  34% {
+    opacity: 0.25;
+  }
+  52% {
+    opacity: 0.9;
+  }
+  64% {
+    opacity: 0.5;
   }
 }
 @keyframes holo-waver {

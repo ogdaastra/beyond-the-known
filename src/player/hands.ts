@@ -535,6 +535,26 @@ export class Hands {
     }
   }
 
+  /** An arm that holds a picture up goes with the steps and the water, and takes that along. */
+  private carryPicture({ body, now, still, level }: Scene, out: Pose): void {
+    if (still || level < 0.002) return;
+    const swing = body.gait * Math.PI * 2;
+    const step = level * body.pace * (0.7 + 0.7 * body.run);
+    const loose = level * body.wet * (0.4 + 0.6 * body.stroke);
+    nudge(
+      out,
+      0.006 * step * Math.sin(swing) + 0.007 * loose * drift(now * 0.9, 51),
+      0.006 * step * Math.cos(swing * 2 + 0.7) + 0.008 * loose * drift(now * 0.8, 53),
+      0.005 * step * Math.cos(swing) + 0.006 * loose * drift(now * 0.7, 55),
+    );
+    roll(
+      out,
+      0.02 * step * Math.cos(swing * 2 + 1.2) + 0.03 * loose * drift(now * 0.75, 57),
+      0.02 * step * Math.sin(swing) + 0.03 * loose * drift(now * 0.65, 59),
+      0,
+    );
+  }
+
   /** The left hand helps with the work, or does it alone. */
   private help(scene: Scene, out: Pose): void {
     if (this.labour < 0.002) return;
@@ -666,6 +686,7 @@ export class Hands {
       if (!i && scene.look > 0) {
         step.set(reading);
         lay(step, projecting, scene.level);
+        this.carryPicture(scene, step);
         lay(goal, step, scene.look);
       }
       goal[0] = (goal[0] ?? 0) * spread;

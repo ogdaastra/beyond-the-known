@@ -167,7 +167,9 @@ export class KitMenu implements GameSystem {
   private pages: readonly Page[] = OWN;
   private materials: MaterialsPage | null = null;
   private findings: FindingsPage | null = null;
-  private readonly sheet = new StandingSheet(this.dialog);
+  private readonly sheet = new StandingSheet(this.dialog, () => {
+    this.glitch.turn();
+  });
   private read = 0;
   /** What to do once the kit is shut and the game is going again. */
   private after: (() => void) | null = null;
