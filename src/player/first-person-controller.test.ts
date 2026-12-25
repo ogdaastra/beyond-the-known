@@ -615,6 +615,33 @@ it('only probes on intent, ascends a marked face and drops on release', () => {
   expect(feet[1]).toBeLessThan(top);
 });
 
+it('climbs a cleft with rock on both sides, and not a single wall', () => {
+  const { held, frame, raycast, feet, controller } = setup();
+  held.add('move_forward');
+  held.add('jump');
+  let behind: number | null = 1.6;
+  raycast.mockImplementation(([x, y, z], [, up, way], far) => {
+    const distance = way < 0 ? 0.4 : (behind ?? Infinity);
+    if (up || distance > far) return null;
+    return {
+      point: [x, y, z + way * distance],
+      normal: [0, 0.2, -way],
+      group: 'terrain',
+      distance,
+      userData: null,
+    };
+  });
+  frame(12);
+  expect(controller.saveProvider().capture().mode).toBe('climbing');
+  const top = feet[1];
+  expect(top).toBeGreaterThan(1.4 * 12 * dt);
+  // Too wide to brace against.
+  behind = 3;
+  frame(2);
+  expect(controller.saveProvider().capture().mode).toBe('airborne');
+  expect(feet[1]).toBeLessThan(top);
+});
+
 it('rejects unmarked and glancing surfaces and respects blocked overhead motion', () => {
   const { held, frame, raycast, feet, controller } = setup();
   held.add('move_forward');
