@@ -1,6 +1,5 @@
 import type { Object3D } from 'three';
 import type { Vec3 } from '../../contracts';
-import type { Running } from '../../audio/brook-voice';
 import { Mason, stone, type CityServices } from '../city/mason';
 import { glowing } from '../glow';
 import { nearest, passing } from './flow';
@@ -43,8 +42,8 @@ export function mountPassages(services: CityServices) {
       for (const part of parts) part.visible = near;
       scene.update(dt, still, eye);
     },
-    /** How it sounds from here, under water. */
-    heard([x, y, z]: Vec3, [rx, rz]: readonly [number, number]): Running {
+    /** How it sounds from here, under water, as `BrookVoice` takes it. `rx` and `rz` are to the right. */
+    heard([x, y, z]: Vec3, [rx, rz]: readonly [number, number]) {
       const { far, at, gas } = nearest([x, y, z]);
       const reach = gas ? HEARD.gas : HEARD.stream;
       if (far >= reach) return { level: 0, side: 0, rush: 0 };

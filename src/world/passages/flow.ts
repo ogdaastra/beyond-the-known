@@ -9,7 +9,7 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 const STEP = 4;
 /** Metres over which a stream gathers speed where it begins, and lets go where it ends. */
 const ENDS = 22;
-/** Metres a second at which it draws whoever is at its edge back to the middle. */
+/** Metres a second at which it draws whoever is beside its middle back to it. */
 const HOLD = 0.55;
 /** Pieces in one block that is looked at or passed over together. */
 const BLOCK = 8;

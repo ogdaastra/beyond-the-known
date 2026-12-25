@@ -567,7 +567,7 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
   list.push(
     hole([-74, -116], {
       from: -44,
-      to: height(-74, -116) + 5,
+      to: height(-74, -116) + 4,
       low: 7,
       high: 12,
       k: 6,
