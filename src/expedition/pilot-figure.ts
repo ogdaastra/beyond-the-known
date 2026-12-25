@@ -8,17 +8,11 @@ import {
   type BufferGeometry,
   type Object3D,
 } from 'three';
-import type { Vec3 } from '../contracts';
+import { suitLook, type SuitLook, type Vec3 } from '../contracts';
 import { Forge } from './forge';
 
-// The colours of the player's own dive suit.
-const rubber = 0x202b34;
-const neoprene = 0x374b59;
-const side = 0x467f95;
-const pipe = 0xf08a45;
 const glass = 0x0b3a46;
 const light = 0x67ffde;
-const steel = 0x9fb0b6;
 
 /** How somebody sits, in metres from between their eyes. They face -Z, with +X to their right. */
 export interface Posture {
@@ -38,6 +32,9 @@ export const FACE = 0.75;
 const ARM = [0.29, 0.3] as const;
 const LEG = [0.43, 0.42] as const;
 
+/** How many hard pieces there are along a bone, which is all of them that shows from out there. */
+const PIECES = { plates: 1, ribs: 5, stones: 2, spars: 5, lames: 4, scales: 3 } as const;
+
 const Y = new Vector3(0, 1, 0);
 
 /** Sits a figure at `eyes`, leaning from the hips: to its left, and forward, in radians. */
@@ -55,7 +52,11 @@ const hips = new Vector3();
  * Somebody in a seat, for a craft that is seen from outside. They are drawn in one go, and simply:
  * nobody comes closer to them than the glass that they sit behind.
  */
-export function pilotFigure({ right, left, foot = FOOT }: Posture): BufferGeometry {
+export function pilotFigure(
+  { right, left, foot = FOOT }: Posture,
+  look: SuitLook = suitLook(null),
+): BufferGeometry {
+  const { rubber, neoprene, panel: side, pipe, metal: steel, armour, shell, edge } = look;
   const f = new Forge();
   /** A limb between two joints, round like a real one: its radius at each share of the way. */
   const limb = (
@@ -88,6 +89,28 @@ export function pilotFigure({ right, left, foot = FOOT }: Posture): BufferGeomet
     return from.clone().addScaledVector(way, along).addScaledVector(aside, bend);
   };
 
+  /** The hard pieces of a better suit, one after the other round a limb with that radius. */
+  const guard = (
+    from: Vector3,
+    to: Vector3,
+    [start, end]: readonly [number, number],
+    [wide, narrow]: readonly [number, number],
+  ) => {
+    if (!armour) return;
+    const many = PIECES[armour];
+    const step = (end - start) / many;
+    for (let i = 0; i < many; i++) {
+      const at = start + step * i;
+      const r = wide + ((narrow - wide) * i) / many;
+      limb(i % 2 && armour === 'ribs' ? side : shell, from, to, [
+        [at, r - 0.004],
+        [at + step * 0.05, r + 0.003],
+        [at + step * 0.8, r + (armour === 'lames' ? 0.007 : 0.003)],
+        [at + step * 0.92, r - 0.006],
+      ]);
+    }
+  };
+
   // A hood, and a mask over the whole face with one wide window.
   const skull = { at: [0, 0.01, 0.075], grain: 0 } as const;
   f.part(new SphereGeometry(0.118, 18, 14), neoprene, { ...skull, scale: [0.88, 1.12, 1.04] });
@@ -97,6 +120,15 @@ export function pilotFigure({ right, left, foot = FOOT }: Posture): BufferGeomet
   f.tube(rubber, 0.032, 0.036, 0.045, 12, { at: [0, -0.08, -0.05], turn: [1.4, 0, 0], grain: 0 });
   f.hoop(rubber, 0.112, 0.009, 18, { at: [0, 0.02, 0.07], turn: [1.5, 0, 0], grain: 0 });
   f.box(light, [0.012, 0.012, 0.03], { at: [0.098, 0.055, 0.0], grain: 0 });
+
+  if (armour) {
+    f.hoop(shell, 0.09, 0.011, 18, { at: [0, -0.2, 0.115], turn: [1.5, 0, 0], grain: 0 });
+    for (const way of [-1, 1]) {
+      const cap = { at: [way * 0.186, -0.285, 0.125] as Vec3, scale: [0.9, 0.8, 1] as Vec3 };
+      f.part(new SphereGeometry(0.061, 14, 8), shell, { ...cap, grain: 0 });
+      f.panel(shell, [0.095, 0.13, 0.03], { at: [way * 0.085, -0.4, 0.03], tip: edge, grain: 0 });
+    }
+  }
 
   // Body: a close suit from the neck to the hips, and two slim cylinders to breathe from.
   const lean: Vec3 = [0.06, 0, 0];
@@ -198,7 +230,9 @@ export function pilotFigure({ right, left, foot = FOOT }: Posture): BufferGeomet
       [1.1, 0.034],
       [1.14, 0.004],
     ]);
+    guard(shoulder, elbow, [0.24, 0.86], [0.057, 0.046]);
     const wrist = elbow.clone().lerp(hand, 0.9);
+    guard(elbow, wrist, [0.14, 0.64], [0.044, 0.037]);
     limb(neoprene, elbow, wrist, [
       [-0.1, 0.02],
       [0, 0.041],
@@ -241,7 +275,32 @@ export function pilotFigure({ right, left, foot = FOOT }: Posture): BufferGeomet
       [1, 0.043],
       [1, 0.036],
     ]);
+    guard(hip, knee, [0.22, 0.86], [0.083, 0.062]);
+    guard(knee, ankle, [0.1, 0.78], [0.06, 0.043]);
     f.panel(rubber, [0.09, 0.085, 0.27], { at: [sole.x, sole.y + 0.045, sole.z], grain: 0 }, 0.038);
   }
   return f.buildSmooth(0, 0.7);
+}
+
+/** Whoever has the controls, in whatever they wear. Made when somebody first looks from outside. */
+export class PilotShape {
+  private made: BufferGeometry | null = null;
+  private look: SuitLook | null = null;
+
+  constructor(
+    private readonly posture: Posture,
+    private readonly wears: () => string | undefined = () => undefined,
+  ) {}
+
+  get geometry(): BufferGeometry {
+    const look = suitLook(this.wears());
+    if (this.made && look === this.look) return this.made;
+    this.dispose();
+    this.look = look;
+    return (this.made = pilotFigure(this.posture, look));
+  }
+  dispose(): void {
+    this.made?.dispose();
+    this.made = null;
+  }
 }

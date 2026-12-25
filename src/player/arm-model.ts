@@ -6,17 +6,18 @@ import {
   Skeleton,
   SkinnedMesh,
   Vector3,
+  type BufferGeometry,
   type Material,
 } from 'three';
-import { apart, bump, Skin, suit, type Hold, type Panel, type Ring } from './skin';
+import { plainSuit, type SuitLook } from '../contracts';
+import { armour } from './armour';
+import { apart, bump, Skin, type Hold, type Panel, type Ring } from './skin';
 import { clamp } from './springs';
 
 /** Metres from the shoulder to the elbow, from there to the wrist, and on to the middle of the palm. */
 export const UPPER = 0.295;
 export const FORE = 0.25;
 export const PALM = 0.055;
-
-const { rubber, neoprene, panel, print, pipe } = suit;
 
 export const UPPER_ARM = 0;
 /** The forearm where it leaves the elbow. */
@@ -99,7 +100,8 @@ function flesh(z: number, a: number): number {
   return more;
 }
 
-function sleeve(skin: Skin, strapped: boolean): void {
+function sleeve(skin: Skin, strapped: boolean, look: SuitLook): void {
+  const { rubber, neoprene, panel, pipe } = look;
   const rings: Ring[] = [];
   const add = (z: number, rx: number, ry: number, tint: number = neoprene, x = 0, y = 0) => {
     rings.push({ z, rx, ry, tint, x, y, hold: carried(z) });
@@ -189,7 +191,8 @@ function sleeve(skin: Skin, strapped: boolean): void {
       at: (z) =>
         z > GLOVE
           ? [
-              -PI + 0.1 + 0.35 * bump(z - BEND, 70),
+              // Under hard pieces it runs along the middle of those.
+              -PI + 0.1 + 0.35 * bump(z - BEND, 70) - (look.armour ? 0.34 * bump(z - 205, 46) : 0),
               0.42 + 0.55 * clamp((z - BEND + 90) / 330, 0, 1),
             ]
           : [-PI + 0.1, 0.42 + 0.34 * clamp((WRIST + 8 - z) / 50, 0, 1)],
@@ -203,7 +206,28 @@ function sleeve(skin: Skin, strapped: boolean): void {
       under: inside,
     },
   ];
-  skin.loft(here, rings, { sides: 26, square: 2.1, panels, swell: flesh });
+  const on = skin.loft(here, rings, { sides: 26, square: 2.1, panels, swell: flesh });
+  if (!look.armour) return;
+  // Hard pieces lie where the arm does not bend: on its outside, and on the back of the hand.
+  const over = armour(skin, look);
+  const back = -PI + 0.12;
+  over.cover(
+    { on, from: TOP + 26, to: BEND + 212, at: (z) => [back, 1.12 - 0.3 * bump(z - TOP - 26, 40)] },
+    false,
+  );
+  over.cover({ on, from: BEND + 200, to: BEND + 52, at: () => [back, 0.95] }, false);
+  over.joint({ on, z: BEND + 2, angle: -PI / 2 - 0.25, long: 24, half: 0.62 });
+  over.cover(
+    {
+      ...{ on, from: BEND - 44, to: GLOVE + 13 },
+      // Round to the side of the thumb, which is the one that they see themselves.
+      at: (z) => [back - 0.36, 0.9 + 0.24 * clamp((z - GLOVE) / 120, 0, 1)],
+    },
+    false,
+  );
+  // Whoever holds something up in front of them looks at the inside of that arm.
+  over.cover({ on, from: BEND - 62, to: GLOVE + 15, at: () => [0.86, 0.68] }, false);
+  over.cover({ on, from: WRIST - 6, to: -33, at: () => [-PI, 0.82] }, true);
 }
 
 /** One finger or thumb, straight along its own -z, bending towards its +x. */
@@ -216,7 +240,9 @@ function digit(
   thick: number,
   /** How much wider it starts, in the flesh of the hand. */
   deep: number,
+  look: SuitLook,
 ): void {
+  const { rubber, neoprene, print } = look;
   const [a, b, c] = long;
   const ends = [0, a, a + b, a + b + c] as const;
   const at = (s: number): Hold => {
@@ -254,10 +280,16 @@ function digit(
       [tip, 0, rubber],
     ] as const
   ).map(([s, r, tint]) => ({ z: -s, rx: thick * r * 0.94, ry: thick * r, tint, hold: at(s) }));
-  skin.loft(place, rows, {
+  const on = skin.loft(place, rows, {
     sides: 12,
     panels: [{ sides: 5, tint: rubber, at: () => [0, 1.15] }],
   });
+  if (!look.armour) return;
+  const over = armour(skin, look);
+  over.knuckle({ on, z: 1 - deep * 14, angle: PI, long: 7.5, half: 0.95 });
+  const back = () => [PI, 0.95] as const;
+  over.bone({ on, from: -11, to: -a + 8, at: back });
+  over.bone({ on, from: -a - 7, to: -a - b + 6, at: back });
 }
 
 function thumbFrame(): Quaternion {
@@ -286,6 +318,25 @@ export interface ArmModel {
 /** The joints that hang on no other. */
 export const FREE = [UPPER_ARM, ELBOW, FOREARM, MIDDLE, CUFF, HAND] as const;
 
+/** Each finger and then the thumb: its first joint, where it starts, and the way that it points. */
+const straight = new Quaternion();
+const rays = [
+  ...digits.map((one, i) => ({ ...one, first: FINGERS[i] ?? 0, turn: straight, deep: 0 })),
+  { ...thumb, first: THUMB, turn: openThumb, deep: 0.3 },
+];
+
+/** What an arm of that suit looks like, for the joints of an `armModel` on that side. */
+export function armShape(side: -1 | 1, look: SuitLook): BufferGeometry {
+  const skin = new Skin(side);
+  sleeve(skin, side < 0, look);
+  for (const { at, long, thick, first, turn, deep } of rays) {
+    const start = new Vector3(...at).divideScalar(1000);
+    const place = new Matrix4().compose(start, turn, new Vector3(1, 1, 1));
+    digit(skin, place, HAND, first, long, thick, deep, look);
+  }
+  return skin.build();
+}
+
 /**
  * An arm of the suit, from the shoulder to the fingertips. The joints as far as the hand each stand
  * free, and are put where they belong by whoever poses them. The fingers hang on the
@@ -305,14 +356,8 @@ export function armModel(side: -1 | 1, material: Material): ArmModel {
   bone(FOREARM).position.z = bone(ELBOW).position.z = PALM + FORE;
   bone(MIDDLE).position.z = PALM + FORE / 2;
   bone(CUFF).position.z = bone(HAND).position.z = PALM;
-  const skin = new Skin(side);
-  sleeve(skin, side < 0);
-  const chain = (
-    first: number,
-    [px, py, pz]: readonly [number, number, number],
-    long: readonly [number, number, number],
-    turn: Quaternion,
-  ) => {
+  for (const { first, at, long, turn } of rays) {
+    const [px, py, pz] = at;
     const start = bone(first);
     start.position.set((px / 1000) * x, py / 1000, pz / 1000 - PALM);
     start.quaternion.copy(mirrored(turn.clone(), side));
@@ -321,29 +366,10 @@ export function armModel(side: -1 | 1, material: Material): ArmModel {
       bone(first + i).position.z = -(long[i - 1] ?? 0) / 1000;
       bone(first + i - 1).add(bone(first + i));
     }
-    return new Matrix4().compose(
-      new Vector3(px / 1000, py / 1000, pz / 1000),
-      turn,
-      new Vector3(1, 1, 1),
-    );
-  };
-  const straight = new Quaternion();
-  for (const [i, { at, long, thick }] of digits.entries()) {
-    const first = FINGERS[i] ?? 0;
-    digit(skin, chain(first, at, long, straight), HAND, first, long, thick, 0);
   }
-  digit(
-    skin,
-    chain(THUMB, thumb.at, thumb.long, openThumb),
-    HAND,
-    THUMB,
-    thumb.long,
-    thumb.thick,
-    0.3,
-  );
 
   root.updateMatrixWorld(true);
-  const mesh = new SkinnedMesh(skin.build(), material);
+  const mesh = new SkinnedMesh(armShape(side, plainSuit), material);
   mesh.name = side < 0 ? 'left-arm' : 'right-arm';
   mesh.bind(new Skeleton(bones), new Matrix4());
   mesh.frustumCulled = false;

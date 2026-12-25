@@ -1,8 +1,9 @@
-import { Matrix4, Mesh, type Material } from 'three';
-import { apart, bump, Skin, suit, type Hold, type Panel, type Ring } from './skin';
+import { Matrix4, type BufferGeometry } from 'three';
+import type { SuitLook } from '../contracts';
+import { armour } from './armour';
+import { apart, bump, Skin, type Hold, type Panel, type Ring } from './skin';
 import { clamp } from './springs';
 
-const { rubber, neoprene, panel, pipe, metal } = suit;
 const FRONT = Math.PI / 2;
 /** Millimetres from between the eyes, up and back, to the middle of the body. */
 const BACK = 150;
@@ -21,7 +22,8 @@ function flesh(z: number, a: number): number {
 }
 
 /** The trunk of the suit, for somebody who looks down at themselves. */
-export function torso(material: Material): Mesh {
+export function torso(look: SuitLook): BufferGeometry {
+  const { rubber, neoprene, panel, pipe, metal } = look;
   const skin = new Skin(-1);
   const upright = new Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, 0, BACK / 1000);
   const rows = (list: readonly (readonly [z: number, rx: number, ry: number, tint?: number])[]) =>
@@ -59,7 +61,7 @@ export function torso(material: Material): Mesh {
       under: (z) => z > -272 || z < -690,
     })),
   ];
-  skin.loft(
+  const on = skin.loft(
     upright,
     rows([
       [-200, 60, 62, rubber],
@@ -98,6 +100,12 @@ export function torso(material: Material): Mesh {
       swell: flesh,
     },
   );
+  const over = armour(skin, look);
+  for (const side of [-1, 1]) {
+    // Outside the straps of the harness, on the chest and on the ribs.
+    over.cover({ on, from: -302, to: -424, at: () => [FRONT + side * 1.02, 0.3] }, false);
+    over.cover({ on, from: -440, to: -664, at: () => [FRONT + side * 0.98, 0.3] }, false);
+  }
   const front = (z: number, x: number, y: number) =>
     new Matrix4().makeTranslation(x / 1000, y / 1000, z / 1000);
   // The pull of the zip, and the buckle.
@@ -118,7 +126,5 @@ export function torso(material: Material): Mesh {
   const geometry = skin.build();
   geometry.deleteAttribute('skinIndex');
   geometry.deleteAttribute('skinWeight');
-  const mesh = new Mesh(geometry, material);
-  mesh.name = 'suit';
-  return mesh;
+  return geometry;
 }

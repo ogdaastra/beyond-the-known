@@ -9,6 +9,7 @@ import {
 } from 'three';
 import {
   audioCueId,
+  suitLook,
   SYSTEM_ORDER,
   type EntityId,
   type Find,
@@ -98,6 +99,8 @@ export interface KitOptions {
   readonly handles?: () => Handles | null;
   /** They wear fins, which slide out for the water. */
   readonly fins?: () => boolean;
+  /** What they wear on their body, by the name of the item, or null for the suit they came in. */
+  readonly suit?: () => string | null;
   /** How much the view may move by itself, from 0 to 1. The picture over the wrist does the same. */
   readonly share?: () => number;
   /** Seconds until they are through the door of a vehicle that they climb into, or null. */
@@ -196,6 +199,8 @@ export class FirstPersonKit implements GameSystem {
   private readonly aim = new Vector3();
   private aimed = false;
   private seen = true;
+  /** What everything of them that can be seen is wearing. */
+  private clothes = suitLook(null);
   /** At work on something that they hold the key for. */
   private toiling = false;
   private readonly thing = new Vector3();
@@ -248,7 +253,8 @@ export class FirstPersonKit implements GameSystem {
     this.hands = new Hands(material, sleeve);
     const [left, right] = this.hands.arms;
     hands.add(left.root, right.root);
-    this.trunk = torso(material);
+    this.trunk = new Mesh(torso(this.clothes), material);
+    this.trunk.name = 'suit';
     body.add(this.trunk);
     this.legs = new Legs(body, material);
     const { heldLight } = services.render;
@@ -290,6 +296,17 @@ export class FirstPersonKit implements GameSystem {
     services.render.add(this.mask.root, 'viewmodel');
     this.listen(services);
     this.update(0);
+  }
+
+  /** Put on whatever they wear now, from the fingertips down to the boots. */
+  private wear(): void {
+    const look = suitLook(this.options.suit?.());
+    if (look === this.clothes || !this.trunk) return;
+    this.clothes = look;
+    this.hands?.dress(look);
+    this.legs?.dress(look);
+    this.trunk.geometry.dispose();
+    this.trunk.geometry = torso(look);
   }
 
   private listen({ bus, clock }: KitServices): void {
@@ -466,6 +483,7 @@ export class FirstPersonKit implements GameSystem {
     if (!s || !kit || !hands) return;
     const { clock, input, render } = s;
     const { camera } = render;
+    this.wear();
     const mode = options.movement();
     const still = this.still;
     const spread = Math.min(1, camera.aspect / 1.4);

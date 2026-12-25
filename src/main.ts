@@ -1353,6 +1353,7 @@ async function boot(): Promise<void> {
       },
       within: () => cabs?.within() ?? null,
       fins: () => (kit?.loadout.swimSpeed ?? 1) > 1,
+      suit: () => kit?.wornIn('body')?.id ?? null,
       handles: () => vehicles?.handles() ?? cabs?.handles() ?? null,
       find: (item) => {
         const found = kit?.items.get(item);
