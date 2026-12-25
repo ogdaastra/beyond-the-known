@@ -25,7 +25,7 @@
     "observation": "A dressed block five metres long hangs half a metre above the bed in a sling of metal bands. Four bells over it still hold air, and carry it. A line runs from one end to a ring in a stone, and is still tight. The bed under the block is bare and level.",
     "trigger": "scan",
     "location": {
-      "position": [213, -16.1, -217.6],
+      "position": [257, -17.5, -203.6],
       "radius": 8
     },
     "relatedDiscoveries": ["basin_mooring_stone", "expanse_curved_cargo"],
@@ -42,7 +42,7 @@
     "observation": "Three boats of thin stone on metal ribs rest side by side on the bottom of the lagoon, each on a pair of blocks cut to its keel. They are all alike, and all have one seat. They have been left without their lids. There is a round hole in the floor of each, and the plug for it is on the seat.",
     "trigger": "scan",
     "location": {
-      "position": [155, -10.4, 77.6],
+      "position": [154, -14.1, 70.6],
       "radius": 8
     },
     "relatedDiscoveries": [

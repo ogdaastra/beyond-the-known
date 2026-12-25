@@ -129,10 +129,13 @@ export function mesa(
     round = 1.2,
     k = 1.5,
     steep = 0.12,
+    root = foot,
     paint,
   }: {
     top: number | ((x: number, z: number) => number);
     foot: number;
+    /** How far down it really goes, where the ground beside it has been lowered since. */
+    root?: number;
     /** Beds worn back: level of the middle, half its height, and how many metres deep. */
     soft?: readonly (readonly [level: number, half: number, deep: number])[];
     /** How far the edge strays from its outline. */
@@ -158,7 +161,7 @@ export function mesa(
   return {
     add: true,
     k,
-    box: pad([x0, foot, z0, x1, high, z1], 6 + 8 * wander),
+    box: pad([x0, root, z0, x1, high, z1], 6 + 8 * wander),
     ...(paint && { paint }),
     d(x, y, z) {
       const flat = outline(edge, x, z) + wander * ragged(x, z);
@@ -171,7 +174,7 @@ export function mesa(
           deep * wave * (1 - smooth(abs(y - middle - 0.8 * noise(x / 31, 7, z / 31)), 0, half));
       }
       side += face(x, y, z);
-      return max(smax(side, over, round), foot - y);
+      return max(smax(side, over, round), root - y);
     },
   };
 }

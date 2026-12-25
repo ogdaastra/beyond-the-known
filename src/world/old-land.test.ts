@@ -27,7 +27,6 @@ it('knows where the drops have become slopes since the fifth', () => {
   for (const at of [
     [16, 8, 80],
     [290, 20, 110],
-    [-120, -16, -150],
     [600, -20, -300],
     [-120, -20, 600],
   ] as const)
@@ -45,7 +44,7 @@ it('knows what has been opened since the sixth', () => {
   for (const at of [
     [16, 8, 80],
     [-600, -81, 30],
-    [0, -40, 200],
+    [0, 40, 200],
     [600, -20, -300],
   ] as const)
     expect(sameLand(6, [...at]), at.join()).toBe(true);
@@ -55,4 +54,26 @@ it('knows what has been opened since the sixth', () => {
     [-450, -20, 530],
   ] as const)
     for (const land of [2, 4, 5, 6]) expect(sameLand(land, [...at]), at.join()).toBe(false);
+});
+
+it('knows where the sea near the shore has been lowered since the seventh', () => {
+  for (const at of [
+    [16, 8, 80],
+    // On the rock over the sea, and past everything that has changed.
+    [-150, 21, -60],
+    [290, 20, 110],
+    [-600, -81, 30],
+    [0, -12, 560],
+    [600, -20, -300],
+  ] as const)
+    expect(sameLand(7, [...at]), at.join()).toBe(true);
+  for (const at of [
+    [10, -12, -70],
+    [-100, -14, -110],
+    [-350, -16, -140],
+    [160, -11, 40],
+    [450, -15, 120],
+    [180, -18, -190],
+  ] as const)
+    for (const land of [2, 4, 5, 6, 7]) expect(sameLand(land, [...at]), at.join()).toBe(false);
 });

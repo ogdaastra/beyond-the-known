@@ -19,8 +19,8 @@ export const SCANNER = {
 } as const;
 
 /** The top of its body at that point along it, and how that falls away towards the front. */
-export const SPINE = 0.045;
-export const spine = (z: number): number => SCANNER.axis + 0.0225 + (z + 0.062) * SPINE;
+export const SPINE = 0.03;
+export const spine = (z: number): number => SCANNER.axis + 0.026 + (z + 0.062) * SPINE;
 
 /** A point on a rounded section, from its middle. The angle starts at the right and goes up. */
 export function rounded(

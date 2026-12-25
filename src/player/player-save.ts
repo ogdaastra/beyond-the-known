@@ -8,7 +8,7 @@ export const feetPosition = z.tuple([coordinate, coordinate, coordinate]);
  * Which land the feet above stand on. Add one when the ground changes shape, so that a save from
  * before it is moved onto solid ground, with everything that was built there.
  */
-export const LAND = 7;
+export const LAND = 8;
 
 export const playerSave = z
   .object({

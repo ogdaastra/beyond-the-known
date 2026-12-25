@@ -82,6 +82,7 @@ import { attachStage } from './rendering/materials/stage';
 import { cullTerrain } from './rendering/terrain-ranges';
 import { storyReader } from './ui/reader';
 import { attentionHud } from './ui/attention';
+import { FirstControls } from './ui/first-controls';
 import { showEnding, showOpening } from './ui/opening';
 import { PadMenus } from './ui/pad-menu';
 import { createPauseMenu } from './ui/pause-menu';
@@ -164,6 +165,7 @@ import { controlsAt, mountBasin, openGround } from './world/basin';
 import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
 import { cityControls } from './city-controls';
 import { deepGrowth } from './deep-growth';
+import { favourAt } from './shallow-growth';
 import { farControls } from './far-controls';
 import { soundingDangers } from './sounding-dangers';
 import { soundingGrowth, soundingOpen } from './sounding-growth';
@@ -777,6 +779,11 @@ async function boot(): Promise<void> {
   const playOpening = () => {
     showOpening(uiRoot, services, settings.values.captions);
   };
+  const lesson =
+    streamed && !orbitOnly
+      ? new FirstControls(uiRoot, () => settings.values.controlHints)
+      : undefined;
+  if (lesson) persistence.register(lesson.saveProvider());
   const titled = streamed && (!params.has('debug') || params.has('title'));
   const pauseMenu = createPauseMenu(
     uiRoot,
@@ -800,7 +807,10 @@ async function boot(): Promise<void> {
           restart: (id) => persistence.startNew(id),
           copy: (from, to) => persistence.copyToEmpty(from, to),
           remove: (id) => persistence.remove(id),
-          playOpening,
+          playOpening: () => {
+            playOpening();
+            lesson?.begin();
+          },
           settings: (done) => {
             pauseMenu.showSettings(done);
           },
@@ -892,6 +902,7 @@ async function boot(): Promise<void> {
     ...(streamed && !orbitOnly
       ? [attentionHud(uiRoot), storyReader(uiRoot, () => settings.values.commentary, staging)]
       : []),
+    ...(lesson ? [lesson] : []),
     pauseMenu,
     ...(orbitOnly
       ? [
@@ -1613,6 +1624,7 @@ async function boot(): Promise<void> {
       },
       stone: (material) => finish?.(material, 'rock'),
       regionAt: (x, z) => regionOf(surface, x, 0, z)?.id,
+      favour: favourAt,
       hollows: [
         {
           id: 'the_hollow',

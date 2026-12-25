@@ -4,12 +4,7 @@
     "id": "dep_leaning_spar",
     "name": "Leaning spar",
     "model": "leaning_spar",
-    "yields": [
-      {
-        "item": "itm_leaning_spar",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_leaning_spar", "count": 2 }],
     "seconds": 1.5,
     "toolTier": 2,
     "regrowSeconds": 2400,
@@ -50,12 +45,7 @@
     "id": "dep_sand_lace",
     "name": "Sand lace",
     "model": "sand_lace",
-    "yields": [
-      {
-        "item": "itm_sand_lace",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_sand_lace", "count": 2 }],
     "seconds": 1,
     "toolTier": 0,
     "regrowSeconds": 1500,
@@ -84,12 +74,7 @@
     "id": "dep_winnowed_garnet",
     "name": "Winnowed garnet",
     "model": "winnowed_garnet",
-    "yields": [
-      {
-        "item": "itm_winnowed_garnet",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_winnowed_garnet", "count": 2 }],
     "seconds": 1.3,
     "toolTier": 0,
     "regrowSeconds": 1800,
@@ -117,12 +102,7 @@
     "id": "dep_bladder_skin",
     "name": "Grounded bladders",
     "model": "bladder_skin",
-    "yields": [
-      {
-        "item": "itm_bladder_skin",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_bladder_skin", "count": 2 }],
     "seconds": 1.2,
     "toolTier": 1,
     "regrowSeconds": 1800,
@@ -154,12 +134,7 @@
     "id": "dep_hangwood",
     "name": "Fallen limb",
     "model": "hangwood",
-    "yields": [
-      {
-        "item": "itm_hangwood",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_hangwood", "count": 2 }],
     "seconds": 1.5,
     "toolTier": 2,
     "regrowSeconds": 2700,
@@ -188,12 +163,7 @@
     "id": "dep_kiln_hair",
     "name": "Kiln hair",
     "model": "kiln_hair",
-    "yields": [
-      {
-        "item": "itm_kiln_hair",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_kiln_hair", "count": 2 }],
     "seconds": 1.1,
     "toolTier": 0,
     "regrowSeconds": 1800,
@@ -217,12 +187,7 @@
     "id": "dep_peacock_ore",
     "name": "Peacock ore",
     "model": "peacock_ore",
-    "yields": [
-      {
-        "item": "itm_peacock_ore",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_peacock_ore", "count": 2 }],
     "seconds": 1.6,
     "toolTier": 3,
     "regrowSeconds": 2700,
@@ -253,12 +218,7 @@
     "id": "dep_brine_rose",
     "name": "Brine rose",
     "model": "brine_rose",
-    "yields": [
-      {
-        "item": "itm_brine_rose",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_brine_rose", "count": 2 }],
     "seconds": 1.5,
     "toolTier": 0,
     "regrowSeconds": 2400,
@@ -286,12 +246,7 @@
     "id": "dep_slow_pearl",
     "name": "Slow pearl",
     "model": "slow_pearl",
-    "yields": [
-      {
-        "item": "itm_slow_pearl",
-        "count": 1
-      }
-    ],
+    "yields": [{ "item": "itm_slow_pearl", "count": 1 }],
     "seconds": 1.4,
     "toolTier": 0,
     "regrowSeconds": 3000,

@@ -298,7 +298,8 @@
     {
       "x": -2,
       "z": -3,
-      "file": "land_w2_n3.bin"
+      "file": "land_w2_n3.bin",
+      "deep": true
     },
     {
       "x": -1,
