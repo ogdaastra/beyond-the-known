@@ -541,6 +541,9 @@ export function createThreeRenderService(
     setSeaGlows(glows, pulse) {
       seaLight.rooms.set(glows, pulse);
     },
+    setSeaFires(fires) {
+      seaLight.rooms.burn(fires);
+    },
     setSeaRooms(rooms) {
       drift.setRooms(rooms, camera.position);
     },

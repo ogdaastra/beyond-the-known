@@ -168,6 +168,8 @@ export interface RenderService {
   setSeaLamp?(lamp: SeaLamp | null): void;
   /** Every light that hangs in the deep. Only those that matter from where the camera is count. */
   setSeaGlows?(glows: readonly SeaGlow[], pulse: SeaPulse): void;
+  /** Fires that burn near the player in the open sea. They light the water and the bed as well. */
+  setSeaFires?(fires: readonly SeaGlow[]): void;
   /** Dry rooms that stand in the sea. Nothing drifts through them. */
   setSeaRooms?(rooms: readonly SeaRoom[]): void;
   /**
