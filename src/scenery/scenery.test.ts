@@ -1,4 +1,10 @@
-import { InstancedMesh, Matrix4, PerspectiveCamera, type Object3D } from 'three';
+import {
+  InstancedMesh,
+  Matrix4,
+  PerspectiveCamera,
+  type Material,
+  type Object3D,
+} from 'three';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ColliderDesc, GameServices, Vec3 } from '../contracts';
 import { kinds } from './kinds';
@@ -158,4 +164,27 @@ it('plants what is far off between two frames, and in the frame only if there wa
   expect(frame()).toBeGreaterThan(0);
   scenery.dispose();
   expect(cancel).toHaveBeenCalledWith(7);
+});
+
+it('draws what is nearest first, so that it hides the rest before that is painted', () => {
+  const { scenery, drawn, camera } = mount('high');
+  scenery.update(0);
+  let compared = 0;
+  const matrix = new Matrix4();
+  for (const mesh of drawn) {
+    if (!(mesh instanceof InstancedMesh) || !/^scenery-/.test(mesh.name)) continue;
+    if (mesh.name.endsWith('-far') || ((mesh as InstancedMesh).material as Material).transparent)
+      continue;
+    let last = 0;
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix);
+      const { elements: e } = matrix;
+      const far = Math.hypot(e[12] - camera.position.x, e[14] - camera.position.z);
+      expect(far).toBeGreaterThanOrEqual(last - 1e-3);
+      last = far;
+      compared++;
+    }
+  }
+  expect(compared).toBeGreaterThan(50);
+  scenery.dispose();
 });

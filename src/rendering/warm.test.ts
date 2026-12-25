@@ -10,7 +10,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createDelivery, prepare, warmScene } from './warm';
+import { createArrivals, createDelivery, prepare, warmScene } from './warm';
 
 function place() {
   const scene = new Scene();
@@ -144,4 +144,41 @@ it('sends where a crowd stands without drawing it', () => {
   delivery.drop(gone);
   delivery.advance(gl);
   expect(sent).toBe(1);
+});
+
+it('leaves out what arrives until its shaders are built, and nothing that has them already', () => {
+  const { gl, renderer } = setup();
+  const built = new Map<unknown, boolean>();
+  const compile = vi.fn();
+  Object.assign(renderer, {
+    compile,
+    properties: {
+      get: (each: unknown) => ({ currentProgram: { isReady: () => built.get(each) } }),
+    },
+  });
+  const [scene, camera, arrivals] = [new Scene(), new PerspectiveCamera(), createArrivals()];
+  const arrive = (ready: boolean) => {
+    const mesh = new Mesh(new BoxGeometry(), new MeshBasicMaterial());
+    mesh.layers.set(1);
+    built.set(mesh.material, ready);
+    return mesh;
+  };
+  const [known, unknown, slow] = [arrive(true), arrive(false), arrive(false)];
+  const group = new Scene().add(known, unknown, slow);
+  const seen = () => [known, unknown, slow].map(({ layers }) => layers.mask);
+  arrivals.add(group);
+  arrivals.advance(gl, scene, camera);
+  expect(compile).toHaveBeenCalledExactlyOnceWith(group, camera, scene);
+  expect(seen()).toEqual([2, 0, 0]);
+  built.set(unknown.material, true);
+  arrivals.advance(gl, scene, camera);
+  expect(seen()).toEqual([2, 2, 0]);
+  // A driver that never answers does not keep anything out for good.
+  for (let i = 0; i < 240; i++) arrivals.advance(gl, scene, camera);
+  expect(seen()).toEqual([2, 2, 2]);
+  arrivals.add(slow);
+  arrivals.advance(gl, scene, camera);
+  arrivals.drop(slow);
+  expect(seen()).toEqual([2, 2, 2]);
+  expect(compile).toHaveBeenCalledTimes(2);
 });
