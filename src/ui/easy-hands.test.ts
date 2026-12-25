@@ -94,6 +94,9 @@ it('holds a key only where there is something to do with it, and until that is d
   expect(hands.keeps('interact')).toBe(true);
   bus.emit('audio:cue', { cue: audioCueId('denied'), position: null });
   expect(hands.keeps('interact')).toBe(false);
+  tap('interact');
+  bus.emit('audio:cue', { cue: audioCueId('held_metal'), position: null });
+  expect(hands.keeps('interact')).toBe(false);
   // A room that comes apart tells nobody. The builder is asked.
   face('open', { target: 'door' });
   tap('interact');

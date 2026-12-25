@@ -1,6 +1,7 @@
 import { Mesh, Object3D, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { expect, it, vi } from 'vitest';
 import {
+  audioCueId,
   entityId,
   itemId,
   type GameEventMap,
@@ -220,6 +221,33 @@ it('puts a finger on the thing that they use, wherever that is in the view', () 
     expect(at('left-hand').distanceTo(rest)).toBeLessThan(0.03);
     kit.dispose();
   }
+});
+
+it('pulls twice at what is held fast, instead of pressing it once', () => {
+  const pulls = (cue?: string) => {
+    const { state, bus, at, run, kit } = mount();
+    run(0.5);
+    const rest = at('left-hand');
+    state.solid = [0, 1.62, -1.2];
+    bus.emit('interaction:performed', { target: entityId('a_thing'), verb: 'use' });
+    if (cue) bus.emit('audio:cue', { cue: audioCueId(cue), position: null });
+    // How often the hand draws back from what it reached for.
+    let turns = 0;
+    let last = at('left-hand').z;
+    let out = false;
+    run(0.7, () => {
+      const { z } = at('left-hand');
+      if (z > last && out) turns++;
+      out = z < last;
+      last = z;
+    });
+    run(0.6);
+    expect(at('left-hand').distanceTo(rest)).toBeLessThan(0.03);
+    kit.dispose();
+    return turns;
+  };
+  expect(pulls()).toBe(1);
+  expect(pulls('held_metal')).toBe(2);
 });
 
 it('takes hold of an edge with both hands', () => {

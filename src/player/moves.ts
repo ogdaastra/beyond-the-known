@@ -99,6 +99,55 @@ export const gestures = {
       ],
     },
   },
+  /** Take hold of something that is held fast, pull at it twice, and let it be. */
+  tug: {
+    left: {
+      keys: [
+        from,
+        {
+          time: 0.14,
+          pose: near([-0.06, -0.035, 0.12], [0.28, 0.1, -0.95], [0.6, -0.78, -0.1], flat, {
+            thumb: 0,
+          }),
+        },
+        {
+          time: 0.22,
+          pose: near([-0.03, -0.016, 0.055], [0.26, 0.05, -0.96], [0.68, -0.72, -0.1], grasp, {
+            thumb: 0.8,
+          }),
+        },
+        {
+          time: 0.32,
+          pose: near([-0.045, -0.045, 0.125], [0.24, 0.12, -0.96], [0.68, -0.72, -0.1], grasp, {
+            thumb: 0.9,
+            elbow: 0.5,
+          }),
+          hit: true,
+        },
+        {
+          time: 0.4,
+          pose: near([-0.03, -0.018, 0.058], [0.26, 0.05, -0.96], [0.68, -0.72, -0.1], grasp, {
+            thumb: 0.8,
+          }),
+        },
+        {
+          time: 0.5,
+          pose: near([-0.045, -0.042, 0.115], [0.24, 0.12, -0.96], [0.68, -0.72, -0.1], grasp, {
+            thumb: 0.9,
+            elbow: 0.5,
+          }),
+          hit: true,
+        },
+        {
+          time: 0.68,
+          pose: near([-0.09, -0.09, 0.19], [0.24, 0.16, -0.95], [0.5, -0.85, 0], loose, {
+            reach: 0.6,
+          }),
+        },
+        back(1),
+      ],
+    },
+  },
   /** A fingertip run along a line of marks. */
   trace: {
     left: {

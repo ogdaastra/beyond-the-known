@@ -758,7 +758,7 @@ export class Deposits implements GameSystem {
     }
     if (this.worked === 0 && !this.kit.takeUpTool(toolTier, needs)) {
       this.refused = true;
-      this.cue(audioCueId('denied'), node);
+      this.cue(audioCueId('held_stone'), node);
       return;
     }
     const yields = this.haul(definition);

@@ -109,7 +109,7 @@ export class EasyHands implements GameSystem {
         kept.delete('interact');
       }),
       bus.on('audio:cue', ({ cue }) => {
-        if (ENDS.has(cue)) kept.delete('interact');
+        if (ENDS.has(cue) || cue.startsWith('held_')) kept.delete('interact');
       }),
       bus.on('player:movement-mode-changed', ({ mode }) => {
         const piloting = mode === 'piloting';

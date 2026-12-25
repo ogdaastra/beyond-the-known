@@ -126,7 +126,14 @@ export class CityDials implements GameSystem {
       bus.on('interaction:performed', ({ target, verb }) => {
         const index = targets.indexOf(target);
         const stand = stands[index];
-        if (verb !== 'use' || !stand || this.says(index).blocked || !bank.advance(index)) return;
+        if (verb !== 'use' || !stand) return;
+        if (this.says(index).blocked) {
+          // What is finished with stays quiet.
+          if (!bank.solved)
+            bus.emit('audio:cue', { cue: audioCueId('held_stone'), position: stand.at });
+          return;
+        }
+        if (!bank.advance(index)) return;
         const { solved } = bank;
         setting.show(bank.capture(), solved, false);
         this.interactions.relabel();
