@@ -78,7 +78,8 @@ export interface Cut {
   readonly taper?: number;
 }
 
-const roll = (x: number, y: number, z: number) => {
+/** A number from 0 to 1 that always belongs to the same three. */
+export const roll = (x: number, y: number, z: number) => {
   const n = Math.sin(x * 12.9898 + y * 47.233 + z * 78.233) * 43758.5453;
   return n - Math.floor(n);
 };

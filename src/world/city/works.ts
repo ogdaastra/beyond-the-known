@@ -12,9 +12,8 @@ import type { ColliderHandle, SkyService, Vec3 } from '../../contracts';
 import { buildAir } from './air';
 import { haul } from '../../core';
 import { hitbox, hitshape } from '../../core/hitbox';
-import { dice } from '../../scenery/growth';
 import { alcoves, PAVED } from './courts';
-import { along, Loose, Mason, tone, type CityServices } from './mason';
+import { along, Loose, Mason, roll as chance, tone, type CityServices } from './mason';
 import { crestSites, dome } from './observatory';
 import {
   archive,
@@ -197,7 +196,8 @@ function buildNames(services: CityServices): () => void {
   ] as const)
     for (const [i, [x, z, long, deep, , yaw]] of list.entries())
       for (const s of [-1, 1]) {
-        const roll = dice(i * 7 + (s > 0 ? 41 : 97) + list.length * 131);
+        let turn = 0;
+        const roll = () => chance(i + 1, s * list.length, ++turn);
         // Across and up, from the middle of the panel. It reads the same way from either side.
         const on = (u: number, v: number, out = 0): Vec3 => {
           const [p, q] = [s * u, s * (deep + 0.47 + out)];
