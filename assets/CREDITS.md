@@ -471,6 +471,8 @@ written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Cha
 | `audio/recorded/tools/denied-1.ogg`        | https://archive.org/details/GOLD_TAPE_19_20_Bells_Buzzers    | USC Cinematic Arts sound archive, preserved by Craig Smith | CC0     |
 | `audio/recorded/tools/buzz-twice-1.ogg`    | https://archive.org/details/GOLD_TAPE_19_20_Bells_Buzzers    | USC Cinematic Arts sound archive, preserved by Craig Smith | CC0     |
 | `audio/recorded/tools/buzz-low-1.ogg`      | https://archive.org/details/GOLD_TAPE_19_20_Bells_Buzzers    | USC Cinematic Arts sound archive, preserved by Craig Smith | CC0     |
+| `audio/recorded/tools/warn-heat-1.ogg`     | https://archive.org/details/GOLD_TAPE_39_Miscellaneous       | USC Cinematic Arts sound archive, preserved by Craig Smith | CC0     |
+| `audio/recorded/tools/warn-body-1.ogg`     | https://archive.org/details/SSE_Library_MACHINES             | USC Cinematic Arts sound archive, preserved by Craig Smith | CC0     |
 | `audio/recorded/tools/huge-door-1.ogg`     | https://archive.org/details/GOLD_TAPE_31_Doors               | USC Cinematic Arts sound archive, preserved by Craig Smith | CC0     |
 | `audio/recorded/tools/car-shut-1.ogg`      | https://archive.org/details/GOLD_TAPE_31_Doors               | USC Cinematic Arts sound archive, preserved by Craig Smith | CC0     |
 | `audio/recorded/tools/sliding-door-1.ogg`  | https://archive.org/details/GOLD_TAPE_31_Doors               | USC Cinematic Arts sound archive, preserved by Craig Smith | CC0     |

@@ -1,3 +1,5 @@
+import type { Vec3 } from '../contracts';
+import type { Aim, Field } from './field';
 import type { SoundLayer } from './layer';
 import type { Library } from './library';
 import { Strand } from './strand';
@@ -6,8 +8,8 @@ import { Strand } from './strand';
 export interface Running {
   /** 0 out of earshot, and 1 beside it. */
   readonly level: number;
-  /** -1 on the left, 1 on the right, and 0 ahead, behind or all round. */
-  readonly side: number;
+  /** Which way it is from here, no longer than 1. It is short when the water is on several sides. */
+  readonly from: Vec3;
   /** 0 for a brook over stones, and 1 for a fall. */
   readonly rush: number;
 }
@@ -45,7 +47,7 @@ export class BrookVoice implements SoundLayer {
     readonly gentle: Strand;
     readonly rushing: Strand;
     readonly tone: BiquadFilterNode;
-    readonly pan: StereoPannerNode;
+    readonly aim: Aim;
   } | null = null;
 
   constructor(
@@ -55,22 +57,22 @@ export class BrookVoice implements SoundLayer {
 
   connect(
     context: AudioContext,
-    output: AudioNode,
+    _output: AudioNode,
     signal: AbortSignal,
     caption: (text: string) => void,
     library: Library,
+    field: Field,
   ): void {
     this.context = context;
     this.caption = caption;
-    const pan = context.createStereoPanner();
-    pan.connect(output);
+    const aim = field.aim();
     const tone = context.createBiquadFilter();
     tone.type = 'lowpass';
     tone.Q.value = 0.3;
-    tone.connect(pan);
-    const strand = (name: string) => new Strand(context, library, name, tone, { wide: 0.35 });
+    tone.connect(aim.input);
+    const strand = (name: string) => new Strand(context, library, name, tone);
     const { gentle, rushing } = this.course;
-    this.nodes = { gentle: strand(gentle), rushing: strand(rushing), tone, pan };
+    this.nodes = { gentle: strand(gentle), rushing: strand(rushing), tone, aim };
     signal.addEventListener('abort', () => (this.nodes = null), { once: true });
   }
 
@@ -78,7 +80,7 @@ export class BrookVoice implements SoundLayer {
   update(): void {
     const { context: ctx, nodes } = this;
     if (!ctx || !nodes) return;
-    const { level: loud, side, rush } = this.heard();
+    const { level: loud, from, rush } = this.heard();
     if (loud < 0.004) this.told = false;
     const level = loud < 0.012 ? 0 : loud;
     if (!this.told && level > 0.16) {
@@ -92,6 +94,6 @@ export class BrookVoice implements SoundLayer {
     if (!level) return;
     // Air takes the top off anything far away.
     nodes.tone.frequency.setTargetAtTime(700 + 13000 * level ** 1.5, now, 0.3);
-    nodes.pan.pan.setTargetAtTime(side, now, 0.12);
+    nodes.aim.point(from, 0.15 + 0.85 * (1 - Math.min(1, Math.hypot(...from))));
   }
 }

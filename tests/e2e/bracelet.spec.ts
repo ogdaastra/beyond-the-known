@@ -50,7 +50,8 @@ test('the wrist comes up to be read while its key is held, and by itself when ai
     host.__BTK__?.bus.emit('player:dive-changed', { depth: 9, breath: 0.2, phase: 'low' });
   });
   await expect.poll(() => wrist(page)).toEqual({ ...down, up: true });
-  expect(await page.evaluate(() => (window as Host).cues)).toContain('wrist_low');
+  // Air has a tone of its own. The buzz is for what has none.
+  expect(await page.evaluate(() => (window as Host).cues)).not.toContain('wrist_low');
   await expect.poll(() => wrist(page), { timeout: 15000 }).toEqual(down);
 });
 

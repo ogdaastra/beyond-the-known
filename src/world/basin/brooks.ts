@@ -161,9 +161,10 @@ export function brooks({ render }: Pick<CityServices, 'render'>, source = '/stre
     });
   return {
     ready,
-    /** All of the water that can be heard from here, as one sound. `right` is where that ear is. */
-    heard([x, y, z]: Vec3, [rx, rz]: readonly [number, number]) {
-      let [sum, side, rush] = [0, 0, 0];
+    /** All of the water that can be heard from here, as one sound, and which way most of it is. */
+    heard([x, y, z]: Vec3) {
+      let [sum, rush] = [0, 0];
+      const from: [number, number, number] = [0, 0, 0];
       for (const mark of marks) {
         const [dx, dy, dz] = [mark.x - x, mark.y - y, mark.z - z];
         const far2 = dx * dx + dy * dy + dz * dz;
@@ -173,12 +174,16 @@ export function brooks({ render }: Pick<CityServices, 'render'>, source = '/stre
         const share = (force / (far2 + 6)) * (mark.fall ? 1 : Math.max(0, 1 - far2 / 1600));
         sum += share;
         rush += mark.fall ? share : 0;
-        side += (share * (dx * rx + dz * rz)) / Math.sqrt(far2 + 4);
+        const near = share / Math.sqrt(far2 + 4);
+        from[0] += dx * near;
+        from[1] += dy * near;
+        from[2] += dz * near;
       }
-      if (sum <= 0) return { level: 0, side: 0, rush: 0 };
+      if (sum <= 0) return { level: 0, from, rush: 0 };
+      for (const i of [0, 1, 2] as const) from[i] /= sum;
       return {
         level: Math.min(1, 1.15 * Math.sqrt(sum)),
-        side: (0.8 * side) / sum,
+        from,
         rush: rush / sum,
       };
     },

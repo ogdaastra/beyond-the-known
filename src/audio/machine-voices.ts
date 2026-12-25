@@ -5,6 +5,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import type { Field } from './field';
 import type { SoundLayer } from './layer';
 import type { Library } from './library';
 
@@ -79,7 +80,7 @@ export class MachineVoices implements GameSystem, SoundLayer {
   readonly id = 'machine-voices';
   readonly order = SYSTEM_ORDER.audio + 2;
   private context: AudioContext | null = null;
-  private output: AudioNode | null = null;
+  private field: Field | null = null;
   private caption: (text: string) => void = () => undefined;
   private services: Pick<GameServices, 'render' | 'clock' | 'audio'> | null = null;
   private library: Library | null = null;
@@ -112,26 +113,27 @@ export class MachineVoices implements GameSystem, SoundLayer {
 
   connect(
     context: AudioContext,
-    output: AudioNode,
+    _output: AudioNode,
     signal: AbortSignal,
     caption: (text: string) => void,
     library: Library,
+    field: Field,
   ): void {
     this.context = context;
     this.library = library;
-    this.output = output;
+    this.field = field;
     this.caption = caption;
     signal.addEventListener(
       'abort',
       () => {
         for (const [key] of this.running) this.stop(key, 0);
-        this.context = this.output = this.library = null;
+        this.context = this.field = this.library = null;
       },
       { once: true },
     );
   }
 
-  private start(ctx: AudioContext, output: AudioNode, buffer: AudioBuffer, loop: Loop): Running {
+  private start(ctx: AudioContext, field: Field, buffer: AudioBuffer, loop: Loop): Running {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
@@ -141,10 +143,10 @@ export class MachineVoices implements GameSystem, SoundLayer {
     wall.frequency.value = 20000;
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    const panner = ctx.createPanner();
+    const panner = field.point();
     panner.refDistance = loop.carry;
     panner.rolloffFactor = 1.5;
-    source.connect(wall).connect(gain).connect(panner).connect(output);
+    source.connect(wall).connect(gain).connect(panner);
     // Two of a kind side by side must not move together.
     source.start(0, Math.random() * buffer.duration);
     return { source, wall, gain, panner, loop };
@@ -164,19 +166,11 @@ export class MachineVoices implements GameSystem, SoundLayer {
   }
 
   update(dt: number): void {
-    const { services, context: ctx, output, ear } = this;
-    if (!services || !ctx || !output || this.hushed || services.clock.paused) return;
+    const { services, context: ctx, field, ear } = this;
+    if (!services || !ctx || !field || this.hushed || services.clock.paused) return;
     if (ctx.state !== 'running') return;
     const { camera } = services.render;
     camera.position.toArray(ear);
-    if (this.running.size) {
-      const { x, y, z, w } = camera.quaternion;
-      services.audio.setListener(ear, [
-        -2 * (x * z + w * y),
-        -2 * (y * z - w * x),
-        -(1 - 2 * (x * x + y * y)),
-      ]);
-    }
     this.lookIn -= dt;
     if (this.lookIn > 0) return;
     this.lookIn = 0.3;
@@ -202,7 +196,7 @@ export class MachineVoices implements GameSystem, SoundLayer {
         // It is sent for the first time that anybody is near one, and looked for again after that.
         const buffer = this.library?.get(loop.take);
         if (!buffer) continue;
-        voice = this.start(ctx, output, buffer, loop);
+        voice = this.start(ctx, field, buffer, loop);
         this.running.set(machine.key, voice);
       }
       const now = ctx.currentTime;
