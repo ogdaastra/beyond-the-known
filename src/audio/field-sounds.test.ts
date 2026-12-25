@@ -14,13 +14,11 @@ import { harvestSounds } from './harvest-sounds';
 import { landSounds } from './land-sounds';
 import { atlasSounds } from './atlas-sounds';
 import { bodySounds } from './body-sounds';
-import { breathSounds } from './breath-sounds';
 import { machineLoops } from './machine-voices';
 import { shipSounds } from './ship-sounds';
 import { signalSounds } from './signal-sounds';
 import { smallSounds } from './small-sounds';
 import { computed } from './computed';
-import { stepSounds } from './step-sounds';
 import { toolSounds } from './tool-sounds';
 import { vehicleSounds } from './vehicle-sounds';
 import { wildlifeSounds } from './wildlife-sounds';
@@ -47,8 +45,6 @@ it('renders every computed sound finite, audible and silent at both ends', () =>
     ...harvestSounds,
     ...landSounds,
     ...bodySounds,
-    ...breathSounds,
-    ...stepSounds,
     ...toolSounds,
     ...wreckSounds,
     ...machineLoops,
@@ -117,7 +113,7 @@ it('hums on without a seam', () => {
 });
 
 it('does the same work in other ways, and not the same way faster', () => {
-  for (const cue of ['gather_stone', 'stroke_under', 'gather_plant']) {
+  for (const cue of ['gather_stone', 'gather_plant']) {
     const sound = [...computed].find(([name]) => name === cue)?.[1];
     if (!sound?.takes?.[0]) throw new Error(cue);
     const [first, second] = [sound.voice, sound.takes[0]].map((voice) =>

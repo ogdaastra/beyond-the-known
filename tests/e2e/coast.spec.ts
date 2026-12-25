@@ -63,7 +63,6 @@ test('default coastal recordings fade from air to surf to deep water and back', 
   await expect.poll(async () => (await levels())[19], { timeout: 60000 }).toBeLessThan(0.01);
   await expect.poll(async () => (await levels())[14]).toBeGreaterThan(0.15);
   expect(files.filter((url) => url.includes('/basin-'))).toHaveLength(3);
-  expect(files.filter((url) => url.includes('/dive-'))).toHaveLength(3);
   expect(await page.evaluate(() => (window as SoundWindow).loops?.length)).toBe(3);
 });
 

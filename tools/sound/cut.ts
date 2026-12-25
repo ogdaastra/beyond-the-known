@@ -52,7 +52,7 @@ for (const source of sources)
     const takes = made.get(cut.name) ?? [];
     made.set(cut.name, takes);
     const wanted = !only || cut.name === only;
-    const path = wanted ? await fetched(source.file) : '';
+    const path = wanted ? fetched(source.file) : '';
     const { above, below, hiss } = cut;
     const filters = [
       ...(hiss

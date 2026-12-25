@@ -35,9 +35,6 @@ const up: Vec3 = [0, 1, 0];
 const solid = ['static'] as const;
 
 interface DiveTracks {
-  readonly bubbles: string;
-  readonly surface: string;
-  readonly breath: string;
   readonly hum: string;
 }
 
@@ -76,61 +73,6 @@ const LONG = 2;
 
 // Small original synthesised cues keep v0 independent of downloads and decoding.
 const cues = new Map<AudioCueId, Tone>([
-  [
-    audioCueId('water_entry'),
-    {
-      recording: { key: 'bubbles', gain: 0.31, caption: 'Underwater · bubbles.' },
-      frequency: 360,
-      endFrequency: 85,
-      seconds: 0.45,
-      gain: 0.05,
-      caption: 'Underwater · sounds soften.',
-    },
-  ],
-  [
-    audioCueId('water_surface'),
-    {
-      recording: { key: 'surface', gain: 0.26, caption: 'Surfacing · splash.' },
-      frequency: 150,
-      endFrequency: 510,
-      seconds: 0.38,
-      gain: 0.045,
-      caption: 'Surfacing · sounds clear.',
-    },
-  ],
-  [
-    audioCueId('breath_recovery'),
-    {
-      recording: { key: 'breath', gain: 0.57, caption: 'Catching breath · inhale.' },
-      frequency: 215,
-      endFrequency: 265,
-      seconds: 0.65,
-      gain: 0.035,
-      caption: 'Catching breath · soft hum.',
-    },
-  ],
-  [
-    audioCueId('passage_echo'),
-    {
-      recording: { key: 'bubbles', gain: 0.19, rate: 0.52, caption: 'Bubbles echo overhead.' },
-      frequency: 175,
-      endFrequency: 110,
-      seconds: 1.6,
-      gain: 0.028,
-      caption: 'A low echo overhead.',
-    },
-  ],
-  [
-    audioCueId('shelf_rattle'),
-    {
-      recording: { key: 'surface', gain: 0.12, rate: 1.75, caption: 'A muffled rattle.' },
-      frequency: 155,
-      endFrequency: 86,
-      seconds: 0.24,
-      gain: 0.03,
-      caption: 'A short knock.',
-    },
-  ],
   [
     audioCueId('water_hum'),
     {
@@ -463,7 +405,7 @@ export class WebAudio implements AudioService, GameSystem {
           library,
         );
       if (this.dive) {
-        for (const key of ['bubbles', 'surface', 'breath', 'hum'] as const) {
+        for (const key of ['hum'] as const) {
           void this.loadClip(ctx, key, this.dive[key]).catch(() => {
             // Each cue keeps its original tone until an optional recording is ready.
           });
@@ -836,8 +778,7 @@ export class WebAudio implements AudioService, GameSystem {
       if (panner) this.spatial--;
     };
     this.voices.add(handle);
-    // Leave the splash transient clear before the recovery breath.
-    source.start(recording && clip.key === 'breath' ? now + 0.4 : now);
+    source.start(now + (real?.wait ?? 0));
     // Of a hum without an end, one breath is enough.
     const most = !buffer ? tone.seconds : loops ? LONG : 0;
     if (!options.loop && most) {

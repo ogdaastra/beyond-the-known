@@ -27,3 +27,15 @@ export interface Source {
   readonly licence: 'CC0' | 'Public domain';
   readonly cuts: readonly Cut[];
 }
+
+/**
+ * A reel of the film school of the University of Southern California, which gave its sound library
+ * away. `folder` is the server and the folder that archive.org/metadata names for the item.
+ */
+export const usc = (folder: string, name: string, cuts: readonly Cut[]): Source => ({
+  page: `https://archive.org/details/${folder.split('/').pop() ?? ''}`,
+  file: `https://${folder}/${name.split('/').map(encodeURIComponent).join('/')}.flac`,
+  author: 'USC Cinema sound archive',
+  licence: 'CC0',
+  cuts,
+});

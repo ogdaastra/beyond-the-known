@@ -3,7 +3,6 @@ import { again, fieldSounds, type FieldSound } from './field-sounds';
 import { atlasSounds } from './atlas-sounds';
 import { basinSounds } from './basin-sounds';
 import { bodySounds } from './body-sounds';
-import { breathSounds } from './breath-sounds';
 import { citySounds } from './city-sounds';
 import { companySounds } from './company-sounds';
 import { farSounds } from './far-sounds';
@@ -21,7 +20,6 @@ import { openLifeSounds } from './open-life-sounds';
 import { soundingDangerSounds } from './sounding-danger-sounds';
 import { soundingLifeSounds } from './sounding-life-sounds';
 import { soundingWorksSounds } from './sounding-works-sounds';
-import { stepSounds } from './step-sounds';
 import { toolSounds } from './tool-sounds';
 import { vehicleSounds } from './vehicle-sounds';
 import { waterSounds } from './water-sounds';
@@ -34,8 +32,7 @@ const often: ReadonlySet<string> = new Set([
   ...['gather_stone', 'gather_crystal', 'gather_plant', 'gather_grain', 'kit_move'],
   ...['break_rock', 'rock_fall', 'cut_seam', 'cut_metal', 'harvest_snip', 'tongs_work'],
   ...['latch_work', 'bolt_work', 'valve_turn', 'sample_draw', 'held_metal', 'held_stone'],
-  ...['stroke_surface', 'stroke_under', 'suit_rustle', 'suit_creak', 'pant_in', 'pant_out'],
-  ...['land_soft', 'hull_bump', 'hull_creak', 'shell_clap', 'small_patter', 'small_chirr'],
+  ...['hull_bump', 'hull_creak', 'shell_clap', 'small_patter', 'small_chirr'],
   ...['small_pip', 'leaves_part', 'shoal_rush', 'wick_trill', 'skirl_ask', 'skirl_alarm'],
   ...['stilt_step', 'sidler_ask', 'rasp_tick', 'rasp_grate', 'comber_dig', 'picker_patter'],
   ...['climber_step', 'grazer_crop', 'thatch_crop', 'hoop_step', 'fold_stop', 'warden_knock'],
@@ -60,8 +57,6 @@ const all: readonly (readonly [AudioCueId, FieldSound])[] = [
   ...weatherSounds,
   ...wreckSounds,
   ...bodySounds,
-  ...breathSounds,
-  ...stepSounds,
   ...toolSounds,
   ...wildlifeSounds,
   ...landSounds,
@@ -94,18 +89,14 @@ const everyTake = (sounds: Iterable<FieldSound>): FieldSound[] =>
     [sound.voice, ...(sound.takes ?? [])].map((voice) => ({ ...sound, voice })),
   );
 
-const made = (cues: readonly AudioCueId[]) => cues.flatMap((cue) => computed.get(cue) ?? []);
-
 /**
- * Everything to make before it is wanted, in the order it is wanted in: the explorer's own at once,
- * then the longest to make, then the rest. The worker that makes them goes by their numbers in here.
+ * Everything to make before it is wanted: the longest to make first, then the rest. The worker that
+ * makes them goes by their numbers in here.
  */
 export const takes: readonly FieldSound[] = [
   ...new Map(
-    [
-      ...everyTake(made([...stepSounds.keys(), ...breathSounds.keys()])),
-      ...everyTake([...computed.values()].filter(long)),
-      ...everyTake(computed.values()),
-    ].map((sound) => [sound.voice, sound]),
+    [...everyTake([...computed.values()].filter(long)), ...everyTake(computed.values())].map(
+      (sound) => [sound.voice, sound],
+    ),
   ).values(),
 ];

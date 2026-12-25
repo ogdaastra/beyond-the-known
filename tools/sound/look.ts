@@ -9,7 +9,7 @@ import { decode, fetched, RATE } from './pcm';
 
 const [file, picture, first, last] = process.argv.slice(2);
 if (!file) throw new Error('Name a file');
-const path = await fetched(file);
+const path = fetched(file);
 const from = Number(first ?? 0);
 const to = last ? Number(last) : undefined;
 const [samples = new Float32Array()] = decode(path, { from, ...(to && { to }) });

@@ -1,5 +1,110 @@
 import type { AudioCueId } from '../../contracts';
-import type { Recorded } from './recording';
+import type { Surface } from '../own-sounds';
+import { cue, spoken, takes, type Recorded } from './recording';
+
+/** Steps on each kind of ground. None of it is captioned: it only says "walking". */
+const steps: Readonly<Record<Surface, readonly [ways: number, gain: number]>> = {
+  stone: [10, 0.2],
+  grit: [8, 0.28],
+  sand: [8, 0.18],
+  wet: [8, 0.2],
+  shallows: [8, 0.42],
+  deck: [8, 0.18],
+  plate: [8, 0.16],
+  rung: [7, 0.16],
+  hold: [8, 0.42],
+};
+
+/** Air let go under water. The same bubbles, wherever they come up. */
+const bubbles: Recorded = { takes: takes('body/bubbles', 6), gain: 0.23, vary: 0.05, wet: true };
+/** Air drawn through the valve of a mask. */
+const draw: Recorded = { takes: takes('body/draw', 6), gain: 0.11, vary: 0.04, wet: true };
+const gasp = takes('body/gasp', 2);
 
 /** The explorer's own body, and the water round it. */
-export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCueId, Recorded>([]);
+export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCueId, Recorded>([
+  ...Object.entries(steps).map(([ground, [ways, gain]]) =>
+    cue(`step_${ground}`, { takes: takes(`body/${ground}`, ways), gain, vary: 0.05 }),
+  ),
+  cue('land_soft', { takes: takes('body/land-soft', 4), gain: 0.15, vary: 0.05 }),
+  cue('land_hard', { takes: takes('body/land-hard', 3), gain: 0.22, vary: 0.05 }),
+  cue('suit_rustle', { takes: takes('body/rustle', 9), gain: 0.13, vary: 0.08 }),
+
+  cue('stroke_surface', { takes: takes('body/stroke', 10), gain: 0.5, vary: 0.05 }),
+  cue('stroke_under', { takes: takes('body/stroke-under', 6), gain: 0.24, vary: 0.08, wet: true }),
+  cue('water_entry', {
+    takes: takes('body/plunge', 3),
+    gain: 0.32,
+    caption: 'Underwater · bubbles.',
+    wet: true,
+  }),
+  cue('water_surface', {
+    takes: takes('body/surface', 3),
+    gain: 0.21,
+    caption: 'Surfacing · splash.',
+    wet: true,
+  }),
+  cue('suit_run_off', { takes: takes('body/run-off', 2), gain: 0.14, vary: 0.05 }),
+  cue('suit_drip', { takes: takes('body/drip', 10), gain: 0.11, vary: 0.12 }),
+  cue('passage_echo', { ...bubbles, gain: 0.2, speed: 0.6, caption: 'Bubbles echo overhead.' }),
+  cue('shelf_rattle', {
+    takes: takes('body/rattle', 3),
+    gain: 0.12,
+    caption: 'A muffled rattle.',
+  }),
+
+  // Only the first breath of the first dive has words. After that it is always there.
+  ...spoken('dive_out', 'Your breath leaves in a rush of bubbles.', bubbles),
+  cue('dive_out_hard', { ...bubbles, takes: takes('body/bubbles-hard', 5), gain: 0.32 }),
+  cue('dive_in', draw),
+  cue('dive_in_hard', { ...draw, gain: 0.18, speed: 1.35 }),
+  cue('pant_out', { takes: takes('body/pant-out', 5), gain: 0.19, vary: 0.05 }),
+  cue('pant_in', { takes: takes('body/pant-in', 4), gain: 0.125, vary: 0.05 }),
+  cue('sigh_out', { takes: takes('body/sigh', 3), gain: 0.11, vary: 0.04 }),
+  cue('breath_recovery', {
+    takes: gasp,
+    gain: 0.35,
+    caption: 'Catching breath · inhale.',
+    // Leaves the splash clear.
+    wait: 0.4,
+    wet: true,
+  }),
+  cue('sounding_gasp', {
+    takes: gasp,
+    gain: 0.4,
+    caption: 'You break the surface, and there is air.',
+    wait: 0.2,
+    wet: true,
+  }),
+  cue('sounding_bladder', {
+    takes: takes('body/bladder', 2),
+    gain: 0.21,
+    caption: 'A bladder empties into your mask.',
+    vary: 0.05,
+    wet: true,
+  }),
+  ...spoken('shiver', 'Your breath shakes with cold.', {
+    takes: takes('body/shiver', 2),
+    gain: 0.14,
+    vary: 0.04,
+    speed: 1.3,
+  }),
+
+  ...spoken('pulse', 'Your own pulse, loud and slow.', {
+    takes: takes('body/pulse', 5),
+    gain: 0.3,
+    wet: true,
+  }),
+  ...spoken('suit_creak', 'The suit creaks under the weight of water.', {
+    takes: takes('body/creak', 6),
+    gain: 0.36,
+    vary: 0.1,
+  }),
+  cue('suit_vent', {
+    takes: takes('body/vent', 1),
+    gain: 0.17,
+    caption: 'The suit hisses and seals itself.',
+    wet: true,
+  }),
+  cue('way_home', { takes: ['body/way-home-1'], gain: 0.25, caption: 'Steady steps.', wet: true }),
+]);
