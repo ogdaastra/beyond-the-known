@@ -1,4 +1,6 @@
-import { hush, type SoundLayer } from './layer';
+import type { SoundLayer } from './layer';
+import type { Library } from './library';
+import { Strand } from './strand';
 
 /** What the water of a great room under the sea floor is doing round the explorer. Each from 0 to 1. */
 export interface Rooms {
@@ -18,7 +20,7 @@ export interface Rooms {
   readonly words: string | null;
 }
 
-const LOUD = { sand: 0.075, draw: 0.17, leaves: 0.05, heat: 0.22, simmer: 0.03 } as const;
+const LOUD = { sand: 0.31, draw: 0.084, leaves: 0.09, heat: 0.048, simmer: 0.019 } as const;
 
 /**
  * The sounds with no beginning in the rooms under the trench. There is no hum of the open sea down
@@ -26,20 +28,9 @@ const LOUD = { sand: 0.075, draw: 0.17, leaves: 0.05, heat: 0.22, simmer: 0.03 }
  */
 export class RoomsVoice implements SoundLayer {
   private context: AudioContext | null = null;
-  private output: AudioNode | null = null;
   private caption: (text: string) => void = () => undefined;
   private readonly told = new Set<string>();
-  private nodes: {
-    readonly sources: readonly AudioScheduledSourceNode[];
-    readonly out: GainNode;
-    readonly pan: StereoPannerNode;
-    readonly sand: GainNode;
-    readonly draw: GainNode;
-    readonly pull: BiquadFilterNode;
-    readonly leaves: GainNode;
-    readonly heat: GainNode;
-    readonly simmer: GainNode;
-  } | null = null;
+  private nodes: ReturnType<RoomsVoice['build']> | null = null;
 
   constructor(private readonly heard: () => Rooms) {}
 
@@ -48,119 +39,44 @@ export class RoomsVoice implements SoundLayer {
     output: AudioNode,
     signal: AbortSignal,
     caption: (text: string) => void,
+    library: Library,
   ): void {
     this.context = context;
-    this.output = output;
     this.caption = caption;
-    signal.addEventListener(
-      'abort',
-      () => {
-        this.stop();
-        this.context = this.output = null;
-      },
-      { once: true },
-    );
+    this.nodes = this.build(context, output, library);
+    signal.addEventListener('abort', () => (this.nodes = null), { once: true });
   }
 
-  private start(ctx: AudioContext, output: AudioNode) {
-    const out = ctx.createGain();
-    out.gain.value = 0;
-    out.connect(output);
+  private build(ctx: AudioContext, output: AudioNode, library: Library) {
     const pan = ctx.createStereoPanner();
-    pan.connect(out);
-    const noise = hush(ctx, 97, 6.1);
-    const sources: AudioScheduledSourceNode[] = [];
-    const band = (
-      type: BiquadFilterType,
-      hertz: number,
-      q: number,
-      from: number,
-      to: AudioNode = out,
-    ) => {
-      const source = ctx.createBufferSource();
-      source.buffer = noise;
-      source.loop = true;
-      // Each of them starts somewhere else in the same noise, or they would move as one.
-      source.start(0, from);
-      sources.push(source);
-      const filter = ctx.createBiquadFilter();
-      filter.type = type;
-      filter.frequency.value = hertz;
-      filter.Q.value = q;
-      const gain = ctx.createGain();
-      gain.gain.value = 0;
-      source.connect(filter).connect(gain).connect(to);
-      return { filter, gain };
-    };
-    /** Rises and falls by itself, so that it is never quite the same. */
-    const wander = (param: AudioParam, hertz: number, reach: number) => {
-      const slow = ctx.createOscillator();
-      slow.frequency.value = hertz;
-      const depth = ctx.createGain();
-      depth.gain.value = reach;
-      slow.connect(depth).connect(param);
-      slow.start();
-      sources.push(slow);
-    };
-    const sand = band('bandpass', 1900, 0.35, 0, pan);
-    wander(sand.filter.frequency, 0.21, 420);
-    const draw = band('bandpass', 170, 0.9, 1.3);
-    const leaves = band('bandpass', 430, 1.4, 2.6);
-    wander(leaves.filter.frequency, 0.083, 160);
-    const heat = band('lowpass', 62, 1.1, 3.9);
-    wander(heat.filter.frequency, 0.13, 11);
-    const simmer = band('bandpass', 1050, 2.2, 5);
-    wander(simmer.filter.frequency, 0.31, 260);
+    pan.connect(output);
+    const strand = (name: string, wide: number, to: AudioNode = output) =>
+      new Strand(ctx, library, `world/${name}-1`, to, { wide });
     return {
-      sources,
-      out,
-      pan,
-      sand: sand.gain,
-      draw: draw.gain,
-      pull: draw.filter,
-      leaves: leaves.gain,
-      heat: heat.gain,
-      simmer: simmer.gain,
+      pan: pan.pan,
+      sand: strand('sand-fall', 0.3, pan),
+      draw: strand('water-draw', 0.5),
+      leaves: strand('plants-sway', 0.9),
+      heat: strand('rock-heat', 0.5),
+      simmer: strand('rock-simmer', 0.9),
     };
   }
 
   /** Call a few times a second. Everything slides to its new level. */
   update(): void {
-    const { context: ctx, output } = this;
-    if (!ctx || !output) return;
+    const { context: ctx, nodes } = this;
+    if (!ctx || !nodes) return;
     const { level, sand, side, draw, leaves, heat, room, words } = this.heard();
-    if (level <= 0) {
-      this.stop(1.5);
-      return;
-    }
     if (room && words && level > 0.5 && !this.told.has(room)) {
       this.told.add(room);
       this.caption(words);
     }
-    this.nodes ??= this.start(ctx, output);
-    const { nodes } = this;
-    const now = ctx.currentTime;
-    nodes.out.gain.setTargetAtTime(level, now, 0.5);
-    nodes.pan.pan.setTargetAtTime(side * 0.7, now, 0.15);
-    nodes.sand.gain.setTargetAtTime(LOUD.sand * sand, now, 0.3);
-    nodes.draw.gain.setTargetAtTime(LOUD.draw * draw, now, 0.35);
-    nodes.pull.frequency.setTargetAtTime(130 + 210 * draw, now, 0.4);
-    nodes.leaves.gain.setTargetAtTime(LOUD.leaves * leaves, now, 0.8);
-    nodes.heat.gain.setTargetAtTime(LOUD.heat * heat, now, 0.8);
-    nodes.simmer.gain.setTargetAtTime(LOUD.simmer * heat ** 2, now, 0.8);
-  }
-
-  stop(after = 0): void {
-    if (!this.nodes || !this.context) return;
-    const { sources, out } = this.nodes;
-    this.nodes = null;
-    const now = this.context.currentTime;
-    out.gain.setTargetAtTime(0, now, after / 4 + 0.01);
-    for (const source of sources) source.stop(now + after);
-    const [first] = sources;
-    if (first)
-      first.onended = () => {
-        out.disconnect();
-      };
+    nodes.pan.setTargetAtTime(side * 0.7, ctx.currentTime, 0.15);
+    nodes.sand.set(level * LOUD.sand * sand, 0.4);
+    // It is drawn faster the harder it pulls.
+    nodes.draw.set(level * LOUD.draw * draw, 0.4, 0.75 + 0.35 * draw);
+    nodes.leaves.set(level * LOUD.leaves * leaves);
+    nodes.heat.set(level * LOUD.heat * heat);
+    nodes.simmer.set(level * LOUD.simmer * heat ** 2);
   }
 }

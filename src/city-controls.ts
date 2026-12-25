@@ -54,6 +54,7 @@ export function cityControls(
     done: {
       text: 'Light falls down the tube. Something slides open, far below.',
       cue: 'city_light',
+      also: 'city_vault',
       heart: crestSites.tube,
     },
     show: (values, solved, now) => {

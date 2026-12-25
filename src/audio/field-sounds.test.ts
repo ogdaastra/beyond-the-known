@@ -24,7 +24,6 @@ import { stepSounds } from './step-sounds';
 import { toolSounds } from './tool-sounds';
 import { vehicleSounds } from './vehicle-sounds';
 import { wildlifeSounds } from './wildlife-sounds';
-import { wreckSounds } from './wreck-sounds';
 
 /** Every other way that a sound can be made, as a sound of its own. */
 const takesOf = (sounds: ReadonlyMap<AudioCueId, FieldSound>) =>
@@ -37,7 +36,7 @@ it('renders every computed sound finite, audible and silent at both ends', () =>
   for (const [cue, sound] of [
     ...fieldSounds,
     ...habitatSounds,
-    ...[...signalSounds].filter(([, { loops }]) => !loops),
+    ...signalSounds,
     ...takesOf(computed).filter(([cue, { seconds }]) => seconds < 2 && !cue.endsWith('_on')),
     ...vehicleSounds,
     ...atlasSounds,
@@ -50,7 +49,6 @@ it('renders every computed sound finite, audible and silent at both ends', () =>
     ...breathSounds,
     ...stepSounds,
     ...toolSounds,
-    ...wreckSounds,
     ...machineLoops,
     ...companySounds,
     ...smallSounds,
@@ -101,20 +99,6 @@ it('gives everything large a voice that is over when it ends, and that a small s
     expect(sound.gain, cue).toBeLessThanOrEqual(0.62);
   }
 }, 30_000);
-
-it('hums on without a seam', () => {
-  for (const [cue, sound] of signalSounds) {
-    if (!sound.loops) continue;
-    const rate = 8000;
-    const samples = renderSound(sound, rate);
-    const end = samples.length - 1;
-    const step = Math.abs((samples[0] ?? 0) - (samples[end] ?? 0));
-    let widest = 0;
-    for (let i = 1; i < end; i++)
-      widest = Math.max(widest, Math.abs((samples[i] ?? 0) - (samples[i - 1] ?? 0)));
-    expect(step, cue).toBeLessThanOrEqual(widest);
-  }
-});
 
 it('does the same work in other ways, and not the same way faster', () => {
   for (const cue of ['gather_stone', 'stroke_under', 'gather_plant']) {

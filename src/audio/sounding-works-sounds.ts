@@ -1,5 +1,5 @@
 import { audioCueId, type AudioCueId } from '../contracts';
-import { TAU, crumbs, hit, noise, partials, ring, type FieldSound } from './field-sounds';
+import { TAU, hit, noise, partials, ring, type FieldSound } from './field-sounds';
 import { CALL_NOTES } from './sounding-life-sounds';
 import { arch, valley, type Voice } from './wildlife-sounds';
 
@@ -112,92 +112,6 @@ const answer: FieldSound = {
   },
 };
 
-/** A bank of sand lets go somewhere, and runs until it finds a slope that it can lie on. */
-const slide =
-  (seed: number): FieldSound['voice'] =>
-  () => {
-    const random = noise(seed);
-    const grit = ring(1500, 1100);
-    const mass = ring(170, 120);
-    const fall = crumbs(seed + 1, 0.3, 90, 0.9);
-    return (t, dt) => {
-      const run =
-        arch(t, 0, 0.6, 3.2, 2) * (0.85 + 0.15 * Math.sin(TAU * 0.9 * t + 1.6 * Math.sin(2.3 * t)));
-      const work = random() * run;
-      return grit(work, dt) * 0.7 + mass(work, dt) * 3 + fall(t, dt) * 0.12;
-    };
-  };
-
-/** Something thicker than a mast leans over, a long way up. */
-const creak =
-  (seed: number, low: number): FieldSound['voice'] =>
-  () => {
-    const random = noise(seed);
-    const wood = [low, low * 2.3, low * 4.1].map((hertz, i) => ring(hertz, 16 + 22 * i));
-    let [phase, pull] = [0, 0];
-    return (t, dt) => {
-      // It sticks and slips, faster in the middle than at either end.
-      const lean = arch(t, 0.1, 1.1, 2.9, 1.2);
-      phase += dt * (9 + 34 * lean + 5 * random());
-      if (phase > 1) {
-        phase %= 1;
-        pull = 0.6 + 0.4 * Math.abs(random());
-      }
-      pull *= Math.exp(-dt / 0.0025);
-      let sum = 0;
-      for (const [i, part] of wood.entries()) sum += (part(pull * lean, dt) * 9) / (1 + i * 0.8);
-      return sum;
-    };
-  };
-
-/** Bladders of gas, one after another. */
-const pops =
-  (seed: number, count: number): FieldSound['voice'] =>
-  () => {
-    const random = noise(seed);
-    const all = Array.from({ length: count }, (_, i) => ({
-      at: 0.05 + i * 0.13 + 0.1 * Math.abs(random()),
-      hertz: 240 + 330 * Math.abs(random()),
-    }));
-    return (t) => {
-      let sum = 0;
-      for (const { at, hertz } of all) {
-        const s = t - at;
-        if (s < 0 || s > 0.3) continue;
-        // A bubble rings higher as it shrinks.
-        sum += Math.sin(TAU * hertz * s * (1 + 2.4 * s)) * Math.exp(-s / 0.035) * 0.5;
-      }
-      return sum;
-    };
-  };
-
-/** Rock that has got too hot on one side. */
-const crack =
-  (seed: number): FieldSound['voice'] =>
-  () => {
-    const random = noise(seed);
-    const [snap, body] = [ring(1250, 420), ring(118, 34)];
-    const after = crumbs(seed + 1, 0.12, 40, 0.5);
-    return (t, dt) =>
-      snap(random() * (hit(t, 0.01, 0.004) + 0.5 * hit(t, 0.19, 0.004)), dt) * 5 +
-      body(random() * hit(t, 0.01, 0.03), dt) * 9 +
-      after(t, dt) * 0.35;
-  };
-
-/** On the last floor something moves once, a long way off, and then does not move again. */
-const settle: FieldSound['voice'] = () => {
-  const random = noise(4801);
-  const body = ring(44, 9);
-  const dust = ring(210, 160);
-  return valley(
-    (t, dt) =>
-      body(random() * hit(t, 0.05, 0.12), dt) * 26 +
-      dust(random() * arch(t, 0.1, 0.5, 2.4, 1.8), dt) * 0.7,
-    0.5,
-    0.55,
-  );
-};
-
 /** What can be worked, and what can be heard, in the rooms under the trench. */
 export const soundingWorksSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<
   AudioCueId,
@@ -210,47 +124,4 @@ export const soundingWorksSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<
   [audioCueId('sounding_bars'), answer],
   [audioCueId('sounding_horn'), horn],
   [audioCueId('sounding_ear'), ear],
-  [
-    audioCueId('sounding_slide'),
-    {
-      seconds: 3.4,
-      gain: 0.2,
-      vary: 0.1,
-      carry: 14,
-      rate: 16000,
-      voice: slide(4301),
-      takes: [slide(4311)],
-    },
-  ],
-  [
-    audioCueId('sounding_creak'),
-    {
-      seconds: 3.1,
-      gain: 0.24,
-      vary: 0.14,
-      carry: 18,
-      rate: 16000,
-      voice: creak(4401, 96),
-      takes: [creak(4411, 72), creak(4421, 131)],
-    },
-  ],
-  [
-    audioCueId('sounding_pops'),
-    {
-      seconds: 1.6,
-      gain: 0.16,
-      vary: 0.16,
-      carry: 9,
-      voice: pops(4501, 5),
-      takes: [pops(4511, 8), pops(4521, 3)],
-    },
-  ],
-  [
-    audioCueId('sounding_crack'),
-    { seconds: 1.5, gain: 0.26, vary: 0.16, carry: 16, voice: crack(4601), takes: [crack(4611)] },
-  ],
-  [
-    audioCueId('sounding_settle'),
-    { seconds: 4.6, gain: 0.26, carry: 30, rate: 8000, voice: settle },
-  ],
 ]);
