@@ -18,7 +18,7 @@ import {
   Vector4,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import type { GameServices, SeaGlow } from '../contracts';
+import type { GameServices } from '../contracts';
 import { CRACK, mouthOf, NOTICE } from './ember-vent';
 
 /** Vents drawn at once. They stand in small groups. */
