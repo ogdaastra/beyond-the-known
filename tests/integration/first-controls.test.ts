@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { DEFAULT_BINDINGS } from '../player/default-bindings';
-import { lists } from './first-controls';
+import { DEFAULT_BINDINGS } from '../../src/player/default-bindings';
+import { lists } from '../../src/ui/first-controls';
 
 it('names the buttons of a controller, and has something to press on every line', () => {
   const hands = { bindings: () => DEFAULT_BINDINGS, once: false, pointerLocked: false } as const;
