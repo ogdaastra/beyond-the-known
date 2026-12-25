@@ -27,7 +27,7 @@ Last brought up to date on 25 December 2026.
 - **Wrecks, and things to find that are not part of the story,** under water in all six regions. Nothing
   points at them.
 - **A living world:** expeditions with a log of their own, day and night, weather, cold and pressure, three
-  difficulty modes, and animals of the sea, the land and the air.
+  difficulty modes, permanent death for whoever asks for it, and animals of the sea, the land and the air.
 
 ## Where the game is going
 
@@ -54,8 +54,8 @@ wildlife and danger, matter most. The open sea of every region is alive now, wit
   off, falling sand and crushing depth. Still to come are clouds that foul the water and hide the way,
   radiation where it fits, and falling rock, each belonging to a place. The world, the instruments and the
   sound warn you early enough to choose.
-- **Always recoverable.** No dead ends and no permanent loss of equipment, in every mode. A separate
-  permanent-death option is chosen and confirmed when a new save starts.
+- **Always recoverable.** No dead ends and no permanent loss of equipment, in every mode. The one exception
+  is permanent death, which is off unless it is chosen and confirmed when a new save starts.
 
 ## The rest of the planet
 

@@ -4,6 +4,9 @@ import type { SurvivalMode } from '../contracts';
 export interface Difficulty {
   readonly current: () => SurvivalMode;
   readonly choose: (mode: SurvivalMode) => void;
+  /** Permanent death. It is settled when a new game begins, and can only be read after that. */
+  readonly oneLife: () => boolean;
+  readonly begin: (oneLife: boolean) => void;
 }
 
 const modes: Readonly<Record<SurvivalMode, readonly [name: string, words: string]>> = {
@@ -15,7 +18,7 @@ const isMode = (value: string): value is SurvivalMode => Object.hasOwn(modes, va
 
 /** One labelled choice and a line about it. Every mode has the same places and the same story. */
 export function difficultyField(
-  { current, choose }: Difficulty,
+  { current, choose }: Pick<Difficulty, 'current' | 'choose'>,
   id: string,
 ): { readonly row: HTMLElement; readonly words: HTMLElement; readonly refresh: () => void } {
   const row = document.createElement('label');

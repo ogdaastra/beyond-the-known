@@ -56,6 +56,52 @@ test('the difficulty is chosen before a game, kept by its save and open to chang
   await expect(await settings()).toHaveValue('explorer');
 });
 
+test('permanent death is asked for twice, and erases the save of whoever dies', async ({
+  page,
+}) => {
+  await page.goto('/?debug&title');
+  const title = page.locator('.title-screen');
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  const choice = title.getByLabel('Permanent death');
+  await expect(choice).not.toBeChecked({ timeout: 60000 });
+  await choice.check();
+  await expect(title).toContainText('erased for good');
+  await click('New game');
+  await expect(title).toContainText('Start with permanent death?');
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(choice).toBeChecked();
+  await click('New game');
+  await click('Start with one life');
+  await click('Skip opening');
+  await title.waitFor({ state: 'detached' });
+
+  // A loaded save still has it, and the title says so. There is no copy to go back to.
+  await page.reload();
+  await expect(title).toContainText('Permanent death', { timeout: 60000 });
+  await click('Manage saves');
+  const slot = page.getByRole('region', { name: /^Slot 1/ });
+  await expect(slot).toContainText('Permanent death');
+  await expect(slot.getByRole('button', { name: 'Copy' })).toBeDisabled();
+  await click('Back to title');
+  await enterGame(page, true);
+  await outfit(page, {}, 1230, { mode: 'survival', warmth: 0, condition: 0.1 });
+
+  const end = page.locator('.last-page');
+  await expect(end).toContainText('Your expedition ends here.', { timeout: 120000 });
+  await expect(end).toContainText('it has been erased');
+  // Leaving the page is when the game would save itself.
+  await page.evaluate(() => {
+    (window as Host).__BTK__?.bus.emit('save:requested', { reason: 'auto' });
+  });
+  await click('Back to title');
+  await expect(page.getByRole('button', { name: 'New game', exact: true })).toBeFocused({
+    timeout: 60000,
+  });
+  await expect(page.getByRole('button', { name: 'Continue' })).toHaveCount(0);
+  await expect(choice).not.toBeChecked();
+});
+
 test('cold shows, a heat pack answers it, and a collapse ends in the survey craft', async ({
   page,
 }) => {

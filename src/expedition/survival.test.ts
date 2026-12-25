@@ -214,6 +214,21 @@ describe('supplies', () => {
 });
 
 describe('the save', () => {
+  it('has permanent death only where it was asked for', () => {
+    const survival = make();
+    const plain = survival.saveProvider().capture();
+    expect(plain).not.toHaveProperty('oneLife');
+    survival.oneLife = true;
+    const provider = survival.saveProvider();
+    const risky = provider.parse(provider.capture());
+    provider.restore(plain);
+    expect(survival.oneLife).toBe(false);
+    provider.restore(risky);
+    expect(survival.oneLife).toBe(true);
+    provider.reset?.();
+    expect(survival.oneLife).toBe(false);
+  });
+
   it('carries every level, the mode and the bags across a reload', () => {
     const survival = make('survival');
     survival.warmth = 0.4;
