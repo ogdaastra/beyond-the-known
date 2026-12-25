@@ -128,6 +128,47 @@ it('never makes a footfall the same way twice running', async () => {
   for (const [i, buffer] of heard.entries()) if (i) expect(buffer).not.toBe(heard[i - 1]);
 });
 
+it('plays the very take that it waited for', async () => {
+  const param = { value: 0, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() };
+  const node = () => ({ connect: vi.fn(), disconnect: vi.fn(), start: vi.fn(), gain: param });
+  const players: unknown[] = [];
+  const asked: string[] = [];
+  vi.stubGlobal('fetch', (url: string) => {
+    asked.push(url);
+    return Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(url) });
+  });
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      state = 'running';
+      currentTime = 0;
+      sampleRate = 8000;
+      destination = node();
+      createDynamicsCompressor = desk().createDynamicsCompressor;
+      createWaveShaper = desk().createWaveShaper;
+      createBiquadFilter = () => ({ ...node(), frequency: param, Q: param });
+      createGain = node;
+      createBuffer = () => ({ copyToChannel: vi.fn() });
+      decodeAudioData = (data: unknown) => Promise.resolve(data);
+      createBufferSource = () => {
+        const player = { ...node(), buffer: undefined, playbackRate: { value: 1 } };
+        players.push(player);
+        return player;
+      };
+      resume = () => Promise.resolve();
+      close = () => Promise.resolve();
+    },
+  );
+  const audio = new WebAudio();
+  await audio.resume();
+  audio.play(audioCueId('giant_far'));
+  expect(players).toHaveLength(0);
+  await vi.waitFor(() => {
+    expect(players).toHaveLength(1);
+  });
+  expect(asked.filter((url) => url.includes('giant-far'))).toHaveLength(1);
+});
+
 it('has every sound made by a worker, and carries on by itself if that fails', async () => {
   const voices = [...computed.values()].flatMap(({ voice, takes }) => [voice, ...(takes ?? [])]);
   expect(new Set(takes.map(({ voice }) => voice))).toEqual(new Set(voices));
