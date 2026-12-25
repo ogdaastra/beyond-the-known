@@ -4,6 +4,8 @@ import { scorePhrases, type StoryScore } from './score';
 import { EngineVoice, voices } from './engine-voice';
 import { Rendering, type FieldSound } from './field-sounds';
 import { computed, takes } from './computed';
+import { Library } from './library';
+import { early, recorded } from './recorded';
 import type { MadeSound, SoundOrder } from './sound.worker';
 import type { Passage, SoundLayer } from './layer';
 import { RainVoice } from './rain-voice';
@@ -68,6 +70,9 @@ export function diveCue(previous: Phase, phase: Phase): AudioCueId | null {
       return null;
   }
 }
+
+/** Seconds of something that has no end of its own, where nobody is going to stop it. */
+const LONG = 2;
 
 // Small original synthesised cues keep v0 independent of downloads and decoding.
 const cues = new Map<AudioCueId, Tone>([
@@ -142,7 +147,13 @@ const cues = new Map<AudioCueId, Tone>([
     cue,
     { frequency: 220, seconds, gain, ...(caption && { caption }) },
   ]),
+  ...[...recorded].map(([cue, { gain, caption }]): [AudioCueId, Tone] => [
+    cue,
+    { frequency: 220, seconds: LONG, gain, ...(caption && { caption }) },
+  ]),
 ]);
+/** How a cue behaves, however it was made. */
+const manner = (cue: AudioCueId) => recorded.get(cue) ?? computed.get(cue);
 
 const beds = new Map([
   ['arrival_basin', 'basin_air'],
@@ -212,6 +223,7 @@ export class WebAudio implements AudioService, GameSystem {
   private quiet = 0;
   private ambience?: GainNode;
   private filter?: BiquadFilterNode;
+  private library?: Library;
   private readonly clips = new Map<keyof DiveTracks, AudioBuffer>();
   /** Keyed by voice, because a sound and its uncaptioned repeat are the same samples. */
   private readonly rendered = new Map<FieldSound['voice'], AudioBuffer>();
@@ -438,9 +450,18 @@ export class WebAudio implements AudioService, GameSystem {
       this.ambience.connect(this.filter);
       this.filter.connect(desk.world);
       this.context = ctx;
+      const library = new Library(ctx, this.events.signal);
+      this.library = library;
+      library.prepare(early);
       this.makeAhead(ctx);
       for (const layer of this.layers)
-        layer.connect(ctx, desk.bus(layer.bus ?? 'world'), this.events.signal, this.caption);
+        layer.connect(
+          ctx,
+          desk.bus(layer.bus ?? 'world'),
+          this.events.signal,
+          this.caption,
+          library,
+        );
       if (this.dive) {
         for (const key of ['bubbles', 'surface', 'breath', 'hum'] as const) {
           void this.loadClip(ctx, key, this.dive[key]).catch(() => {
@@ -495,14 +516,21 @@ export class WebAudio implements AudioService, GameSystem {
     return right > 0 ? 'right' : 'left';
   }
 
+  /** One of so many ways to make a sound, and never the one before again. */
+  private pick(cue: AudioCueId, ways: number): number {
+    if (ways < 2) return 0;
+    const last = this.taken.get(cue) ?? 0;
+    const next = (last + 1 + Math.floor(Math.random() * (ways - 1))) % ways;
+    this.taken.set(cue, next);
+    return next;
+  }
+
   private fieldSound(ctx: AudioContext, cue: AudioCueId): AudioBuffer | undefined {
     const sound = computed.get(cue);
     if (!sound?.takes) return sound && this.compute(ctx, sound);
     const ways = [sound.voice, ...sound.takes];
-    const last = this.taken.get(cue) ?? 0;
-    const next = (last + 1 + Math.floor(Math.random() * (ways.length - 1))) % ways.length;
-    this.taken.set(cue, next);
-    return this.compute(ctx, { ...sound, voice: ways[next] ?? sound.voice });
+    const voice = ways[this.pick(cue, ways.length)] ?? sound.voice;
+    return this.compute(ctx, { ...sound, voice });
   }
 
   private compute(
@@ -676,6 +704,27 @@ export class WebAudio implements AudioService, GameSystem {
     return this.start(cue, options);
   }
 
+  /** What goes on, or is far away, can begin when its recording comes. For a footstep that is too late. */
+  private startLater(
+    take: string,
+    cue: AudioCueId,
+    options: PlayOptions,
+    bed: GainNode | undefined,
+    attack: number,
+  ): AudioHandle {
+    let voice: AudioHandle | null = null;
+    let stopped = false;
+    void this.library?.load(take).then((buffer) => {
+      if (buffer && !stopped) voice = this.start(cue, options, bed, attack);
+    });
+    return {
+      stop: (fade) => {
+        stopped = true;
+        voice?.stop(fade);
+      },
+    };
+  }
+
   private start(
     cue: AudioCueId,
     options: PlayOptions,
@@ -685,23 +734,31 @@ export class WebAudio implements AudioService, GameSystem {
     const { context: ctx, desk } = this;
     const tone = cues.get(cue);
     if (!ctx || !desk || !tone || !this.unlocked) return null;
+    const real = recorded.get(cue);
+    const take = real?.takes[this.pick(cue, real.takes.length)];
+    const caught = take ? this.library?.get(take) : null;
+    if (real && !caught)
+      return take && (options.loop || real.late)
+        ? this.startLater(take, cue, options, bed, attack)
+        : null;
     const bus: Bus = loudCues.has(cue) ? 'loud' : options.position ? 'world' : 'near';
     const output = bed ?? desk.bus(bus);
     const envelope = ctx.createGain();
     const now = ctx.currentTime;
     const clip = !options.loop ? tone.recording : undefined;
     const recording = clip && this.clips.get(clip.key);
-    const buffer = recording ?? this.fieldSound(ctx, cue);
+    const buffer = recording ?? caught ?? this.fieldSound(ctx, cue);
+    const { vary = 0, carry = 1, loops } = manner(cue) ?? {};
     let source: AudioScheduledSourceNode;
     if (buffer) {
       const player = ctx.createBufferSource();
       player.buffer = buffer;
       if (options.loop) player.loop = true;
-      const vary = computed.get(cue)?.vary ?? 0;
       // Water carries the same blow as a duller, slower one.
-      const medium = vary && this.underwater ? 0.7 : 1;
+      const medium = (real ? !real.wet : vary) && this.underwater ? 0.7 : 1;
       player.playbackRate.value =
-        (recording && clip.rate) ?? medium * (1 + vary * (2 * Math.random() - 1));
+        (recording && clip.rate) ??
+        (real?.speed ?? 1) * medium * (1 + vary * (2 * Math.random() - 1));
       source = player;
     } else {
       const oscillator = ctx.createOscillator();
@@ -714,7 +771,6 @@ export class WebAudio implements AudioService, GameSystem {
     }
     source.connect(envelope);
     let panner: PannerNode | undefined;
-    const carry = computed.get(cue)?.carry ?? 1;
     // The room answers a blow. It leaves tones and recordings, which have their own air, alone.
     const heard =
       !bed && buffer && !recording
@@ -748,7 +804,7 @@ export class WebAudio implements AudioService, GameSystem {
         volume(options.volume ?? 1) *
         (gently ? GENTLE : 1) *
         // Nobody strikes twice with quite the same force.
-        (1 - (computed.get(cue)?.vary ?? 0) * 2 * Math.random()),
+        (1 - vary * 2 * Math.random()),
       now +
         (options.loop
           ? attack
@@ -783,7 +839,7 @@ export class WebAudio implements AudioService, GameSystem {
     // Leave the splash transient clear before the recovery breath.
     source.start(recording && clip.key === 'breath' ? now + 0.4 : now);
     // Of a hum without an end, one breath is enough.
-    const most = !buffer ? tone.seconds : computed.get(cue)?.loops ? 2 : 0;
+    const most = !buffer ? tone.seconds : loops ? LONG : 0;
     if (!options.loop && most) {
       gain.linearRampToValueAtTime(0, now + most);
       source.stop(now + most);

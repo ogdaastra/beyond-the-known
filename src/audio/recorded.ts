@@ -1,0 +1,22 @@
+import type { AudioCueId } from '../contracts';
+import { animalRecordings } from './recorded/animals';
+import { bodyRecordings } from './recorded/body';
+import { toolRecordings } from './recorded/tools';
+import { worldRecordings } from './recorded/world';
+import type { Recorded } from './recorded/recording';
+
+/**
+ * Every cue that plays a recording. A cue in here is no longer computed, whatever else says so. The
+ * explorer's own come first, because those are the first that anybody hears.
+ */
+export const recorded: ReadonlyMap<AudioCueId, Recorded> = new Map([
+  ...bodyRecordings,
+  ...toolRecordings,
+  ...animalRecordings,
+  ...worldRecordings,
+]);
+
+/** What to have ready before it is wanted, in order. */
+export const early: readonly string[] = [
+  ...new Set([...recorded.values()].flatMap(({ takes, late }) => (late ? [] : takes))),
+];

@@ -1,6 +1,6 @@
 # Asset credits
 
-Everything in this folder is self-made or CC0. The original modular kit
+Everything in this folder is self-made, CC0 or in the public domain. The original modular kit
 uses hand-authored profiles and vertex colours. It contains no imported meshes,
 images or textures.
 
@@ -44,6 +44,35 @@ CC0 assets coast-rock, coast-cliff and shelf-rock with original cut profiles mad
 The shoreline foam mask is self-made at load time in
 `src/rendering/materials/strand.ts`. It uses no source photographs.
 
+## Recordings
+
+Every sound of something that exists on Earth is a recording of the real thing. These lists are
+written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Change them there.
+
+### The explorer and the water round them
+
+<!-- recordings: body -->
+
+<!-- end of body -->
+
+### Animals
+
+<!-- recordings: animals -->
+
+<!-- end of animals -->
+
+### Tools, materials, machines and vehicles
+
+<!-- recordings: tools -->
+
+<!-- end of tools -->
+
+### Sea, weather, rock and caves
+
+<!-- recordings: world -->
+
+<!-- end of world -->
+
 ## Swimming models
 
 | Asset                                | Source                          | Author           | Licence   |
@@ -55,7 +84,8 @@ The shoreline foam mask is self-made at load time in
 Use one row per file, with its exact path relative to this folder in backticks.
 Include audio and shader files. For Self-made work, specify a repository source path
 or describe how the author created it. For CC0, give the original HTTPS source page
-that identifies the work and its CC0 dedication. Record the credited author in both
+that identifies the work and its CC0 dedication. The same goes for work in the public domain,
+such as that of a US government agency. Record the credited author in both
 cases. Reviewers must verify that the source actually covers the work.
 
 The kit row covers only outputs listed in the generator. CI rebuilds each in memory
