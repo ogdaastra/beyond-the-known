@@ -3,7 +3,7 @@
  * what can be made is on the left, and what was chosen stands up out of it on the right.
  */
 .bench-menu {
-  --side: 46%;
+  --side: 38%;
   font-size: calc(max(13px, var(--wide, min(94vw, 118vh)) * 0.0205) * var(--text-scale, 1));
 }
 /* Without a machine or an arm to hold it. */
@@ -12,6 +12,17 @@
 }
 .bench-menu {
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--side);
+}
+/* Over the wrist it is as wide as the pack, and as low. The picture stands beside its name. */
+.bench-menu[data-stood]:not([data-wall]) {
+  font-size: calc(max(13px, var(--wide) * 0.0166) * var(--text-scale, 1));
+  & .kit-body[data-tab='make'] .kit-title {
+    --u: calc(0.5em / var(--text-scale, 1) / var(--text-scale, 1));
+    grid-template-columns: auto minmax(0, 1fr);
+    &::before {
+      left: calc(-1.1 * var(--u));
+    }
+  }
 }
 .bench-menu > .kit-body {
   grid-column: 1 / -1;
@@ -29,6 +40,71 @@
 /* Side by side, which leaves the room to what it is made of. */
 .bench-menu .kit-actions button:first-child {
   flex: 2 1 5em;
+}
+/*
+ * On the wall there is no sheet at all, only the things on it: a sign for each group, the drawer
+ * that comes out from behind them, and a pane about whatever was chosen, each with its own glass
+ * and each at its own depth. A look that moves a little to the side shows which is in front.
+ */
+.bench-menu[data-stood][data-wall] {
+  --side: 41%;
+  --plate:
+    repeating-linear-gradient(to bottom, rgb(125 251 230 / 4%) 0 1px, transparent 1px 3px),
+    linear-gradient(to top, rgb(58 190 176 / 24%), transparent 34%), rgb(4 30 40 / 90%);
+  gap: 0.5em 0.7em;
+  padding: 0;
+  & > .holo-glass {
+    display: none;
+  }
+  & > header {
+    min-height: 2.1em;
+    gap: 0.5em;
+  }
+  & .kit-head,
+  & .kit-close,
+  & .kit-tray,
+  & .kit-detail,
+  & .kit-rail button,
+  & .kit-status:not(:empty) {
+    background: var(--plate);
+    box-shadow:
+      inset 0 0 0 1px rgb(125 251 230 / 42%),
+      0 0 1.6em rgb(60 235 215 / 16%);
+    border-radius: 0.9em 0.2em;
+    corner-shape: bevel;
+  }
+  & .kit-head {
+    padding: 0.18em 1.1em;
+  }
+  & .kit-shelves,
+  & .kit-shelves .kit-rail {
+    transform-style: preserve-3d;
+  }
+  & .kit-rail {
+    transform: translateZ(1.6em);
+  }
+  & .kit-tray {
+    /* A drawer is as deep as what is in it. */
+    height: auto;
+    max-height: 100%;
+    padding: 0.55em 0.75em 0.7em;
+  }
+  & .kit-detail {
+    /* Not at a depth of its own. A button in there that came up would lose the pointer. */
+    padding: 0.7em 1.05em 0.9em;
+  }
+  & > footer {
+    position: absolute;
+    inset: calc(100% + 0.5em) 0 auto;
+    display: flex;
+    min-height: 0;
+    border: 0;
+    padding: 0;
+  }
+  & .kit-status:not(:empty) {
+    flex: none;
+    padding: 0.25em 1.1em;
+  }
 }
 /* The projector is over the corner nearest to the machine, and the light comes in from there. */
 .bench-menu[data-hand='right'] {

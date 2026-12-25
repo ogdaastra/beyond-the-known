@@ -37,6 +37,8 @@ export class HeadMotion implements GameSystem {
     private readonly still: () => boolean,
     /** How much of it somebody wants, from 0 to 1. */
     private readonly share: () => number = () => 1,
+    /** Radians that they turn their head by themselves, to the left and up. Never the body. */
+    private readonly glance: () => readonly [yaw: number, pitch: number] = () => [0, 0],
   ) {}
 
   init(services: GameServices): void {
@@ -84,7 +86,8 @@ export class HeadMotion implements GameSystem {
       lean.step(dt, clamp(body.spin * bank - body.aside * side, -0.05, 0.05), 5.5, 0.85);
     }
     const amount = this.amount * this.share();
-    if (amount < 0.01) return;
+    const [yaw, pitch] = this.glance();
+    if (amount < 0.01 && !yaw && !pitch) return;
 
     const { offset, tilt } = this;
     const turn = body.gait * 2 * Math.PI;
@@ -137,6 +140,8 @@ export class HeadMotion implements GameSystem {
     tilt.x *= amount;
     tilt.y *= amount;
     tilt.z *= amount;
+    tilt.x += pitch;
+    tilt.y += yaw;
 
     this.base.copy(camera.position);
     this.baseTurn.copy(camera.quaternion);

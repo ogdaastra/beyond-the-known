@@ -318,8 +318,19 @@ export async function gather(
   await expect(prompt(page)).toBeHidden();
 }
 
+/** What lies in one of the groups of a bench or of the habitat builder. Its group comes out first. */
+export async function thing(page: Page, name: string | RegExp) {
+  const signs = menu(page).locator('.kit-rail [role="tab"]');
+  await expect(menu(page).locator('.kit-drawer')).toBeVisible();
+  const tile = menu(page).locator('.kit-drawer').getByRole('button', { name }).first();
+  const count = await signs.count();
+  for (let i = 0; i < count && !(await tile.isVisible()); i++)
+    if (await signs.nth(i).isVisible()) await signs.nth(i).click();
+  return tile;
+}
+
 export async function make(page: Page, name: string) {
-  await menu(page).getByRole('button', { name, exact: false }).first().click();
+  await (await thing(page, name)).click();
   await menu(page).getByRole('button', { name: 'Make', exact: true }).click();
   await expect(menu(page).getByRole('status')).toContainText('made', { timeout: 60000 });
 }

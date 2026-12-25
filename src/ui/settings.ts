@@ -36,6 +36,8 @@ const preferences = z.object({
   noticeTime: z.number().int().min(100).max(300).default(100),
   /** How much the view moves with the body that carries it, in percent. */
   headMotion: z.number().int().min(0).max(100).default(100),
+  /** How far the view goes along with the pointer while a hologram is up, in percent. */
+  pointerDrift: z.number().int().min(0).max(200).default(100),
   toggleRun: z.boolean().default(false),
   toggleCrouch: z.boolean().default(false),
   toggleHold: z.boolean().default(false),
@@ -101,6 +103,7 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     controlHints: false,
     noticeTime: 100,
     headMotion: 100,
+    pointerDrift: 100,
     toggleRun: false,
     toggleCrouch: false,
     toggleHold: false,

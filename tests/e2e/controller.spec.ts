@@ -1,6 +1,6 @@
 import type { GameServices } from '../../src/contracts';
 import { expect, test, type Page } from './play';
-import { menu, outfit, prompt, type Host } from './field';
+import { enter, face, menu, outfit, prompt, type Host } from './field';
 
 type Pad = Window & {
   __PAD__?: { buttons: { pressed: boolean; value: number }[]; axes: number[] };
@@ -177,4 +177,36 @@ test('the wrist is worked with a controller', async ({ page }) => {
   await press(page, 'X');
   await expect(kit.locator('.kit-actions button:focus')).toHaveCount(1);
   await expect(kit.locator('.kit-detail h3')).toHaveText('Air flask');
+});
+
+test('a fabricator takes three presses with a controller', async ({ page }) => {
+  await plugIn(page);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await enter(page);
+  await outfit(page, {
+    pack: [
+      { item: 'itm_horn_fibre', count: 4 },
+      { item: 'itm_horn_cord', count: 2 },
+      { item: 'itm_alloy_plate', count: 2 },
+    ],
+    handled: ['itm_horn_fibre', 'itm_horn_cord', 'itm_alloy_plate'],
+  });
+  await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
+  await expect(prompt(page)).toContainText('Fabricator');
+  // One press opens it, on the group that was used last or on something that can be made.
+  await press(page, 'X');
+  const sheet = menu(page);
+  await expect(sheet).toHaveAttribute('data-stood', '');
+  await expect(sheet.locator('.kit-tile:focus')).toHaveCount(1);
+  const open = sheet.getByRole('tab', { selected: true });
+  const was = await open.getAttribute('aria-label');
+  // The second goes to the group beside it, and the third makes what is under it.
+  await press(page, 'RB');
+  await expect(open).not.toHaveAccessibleName(was ?? '');
+  await expect(sheet.locator('.kit-tile:focus')).toHaveCount(1);
+  await press(page, 'LB', 'A');
+  await expect(sheet.getByRole('status')).toContainText('made', { timeout: 60000 });
+  // B puts it away from anywhere on it, once it has nothing else to step back from.
+  await press(page, 'B');
+  await expect(sheet).toBeHidden();
 });

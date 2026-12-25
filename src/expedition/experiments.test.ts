@@ -147,7 +147,12 @@ it('remembers what is under way and what is on show, and keeps that laboratory s
 });
 
 it('shows the animal that was chosen, and otherwise whatever was scanned last', () => {
-  const known = ['a', 'b', 'c'].map((id) => ({ id, name: id, note: '' }));
+  const known = ['a', 'b', 'c'].map((id) => ({
+    id,
+    name: id,
+    note: '',
+    region: { id: 'sea', name: 'Sea' },
+  }));
   const menagerie = { known: () => known, figure: () => null };
   expect(shownBy(menagerie, { figure: 'a' })?.id).toBe('a');
   expect(shownBy(menagerie, {})?.id).toBe('c');

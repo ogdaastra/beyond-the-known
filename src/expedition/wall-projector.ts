@@ -2,6 +2,7 @@ import {
   AdditiveBlending,
   BufferGeometry,
   DoubleSide,
+  Euler,
   Float32BufferAttribute,
   Group,
   MathUtils,
@@ -16,6 +17,7 @@ import { SYSTEM_ORDER, type GameServices, type GameSystem, type Vec3 } from '../
 import { Forge } from './forge';
 import type { Frame } from './moving-room';
 import type { Sheet } from './standing-sheet';
+import { WallSigns, type Sign } from './wall-signs';
 
 /** A machine with a projector in its hood: where it stands, and which way its front looks. */
 export interface Site {
@@ -60,6 +62,23 @@ const PAST = 0.13;
 /** Seconds for the head to come out, and for the eye to go there. */
 const [POP, STEP] = [0.7, 0.5];
 const STEPS = 10;
+/** Seconds for the light to spread from the signs to the whole sheet, or to come out at all. */
+const SPREAD = 0.34;
+/**
+ * How far the eye goes with the pointer to the edges of the view: metres across and up, and radians.
+ * It goes round the sheet for the most part, so that the machine and the wall slide past behind it
+ * and a button stays under the pointer that is on its way to it.
+ */
+const LEAN = { across: 0.038, up: 0.02, yaw: 0.009, pitch: 0.005 };
+/** Metres from which somebody can still touch the signs. */
+const ARM = 3.4;
+
+/** A part of the plane that the sheet stands in. */
+interface Patch {
+  middle: number;
+  width: number;
+  height: number;
+}
 
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
@@ -70,6 +89,10 @@ const part = (t: number, from: number, to: number) =>
   Math.min(1, Math.max(0, (t - from) / (to - from)));
 /** Goes a little too far and comes back, as a thing on a spring does. */
 const spring = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
+
+/** Whoever opens a machine twice describes it twice. */
+const same = (a: Site, b: Site) =>
+  a === b || (a.frame.position.distanceTo(b.frame.position) < 0.01 && a.at.join() === b.at.join());
 
 /** Four sides of light from the lens to the edges of the sheet. The places are filled in later. */
 function rays() {
@@ -111,7 +134,9 @@ function rays() {
         float fold = smoothstep(0.03, 0.0, min(at.x, 1.0 - at.x));
         vec3 tint = mix(vec3(0.8, 1.0, 0.97), vec3(0.2, 0.9, 0.82), smoothstep(0.0, 0.3, at.y));
         float light = mix(0.42, 0.05, pow(at.y, 0.45)) * rays;
-        gl_FragColor = vec4(tint, (light + fold * 0.24 * (1.0 - at.y * 0.55)) * power);
+        // It is spent on the sheet, where there is nothing between the panes for it to fall on.
+        float spent = smoothstep(1.0, 0.82, at.y);
+        gl_FragColor = vec4(tint, (light + fold * 0.24 * (1.0 - at.y * 0.55)) * spent * power);
         #include <colorspace_fragment>
       }`,
   });
@@ -124,9 +149,10 @@ function rays() {
 /**
  * The small projector that folds out of a hatch in the hood of a fabricator and stands a sheet of
  * light beside it: the flap swings up, the head slides out on its arm, and then it turns to the
- * sheet. It goes back the same way round. The sheet stays where it is. The player's eyes go to it for as long as it is read, and
- * their feet stay where they were: like the view from outside a craft, only the picture is taken
- * from there.
+ * sheet. It goes back the same way round. For somebody who only stands before the machine it holds up
+ * a few signs, and those spread to the whole sheet when one is touched. The sheet stays where it is.
+ * The player's eyes go to it for as long as it is read, and their feet stay where they were: like
+ * the view from outside a craft, only the picture is taken from there.
  */
 export class WallProjector implements GameSystem {
   readonly id = 'wall-projector';
@@ -138,7 +164,16 @@ export class WallProjector implements GameSystem {
   private side: 1 | -1 = 1;
   /** Metres from the middle of the machine to the middle of the sheet. */
   private middle = 0;
+  private half = 0;
+  /** Metres from the middle of the machine to the next wall. */
+  private free = FEEL;
   private wide = SHEET.width;
+  /** What the light falls on now, along the machine and up: the signs, the sheet, or on its way. */
+  private readonly patch: Patch = { middle: 0, width: 0, height: 0 };
+  private spread = 0;
+  /** What waits beside the machine for somebody who stands before it. */
+  private readonly signs = new WallSigns();
+  private waits = false;
   /** How far the head is out, and how far the eye has gone, from 0 to 1. */
   private out = 0;
   private gone = 0;
@@ -160,11 +195,17 @@ export class WallProjector implements GameSystem {
   private readonly spot = new Vector3();
   private readonly aim = new Vector3();
   private readonly turn = new Quaternion();
+  private readonly nod = new Quaternion();
+  private readonly tilt = new Euler();
   private readonly look = new Matrix4();
   private readonly clip = new Matrix4();
   private readonly sheet = new Matrix4();
 
-  constructor(private readonly still: () => boolean) {}
+  constructor(
+    private readonly still: () => boolean,
+    /** Where they look on the sheet, from -1 to 1 to the right and down. */
+    private readonly regard: () => readonly [number, number] = () => [0, 0],
+  ) {}
 
   /** Puts the camera back. It has to run as well, after the frame is drawn. */
   readonly home: GameSystem = {
@@ -235,7 +276,7 @@ export class WallProjector implements GameSystem {
         paint,
       ),
     );
-    root.add(mouth, stalk, beam.mesh);
+    root.add(mouth, stalk, beam.mesh, this.signs.mesh);
     beam.mesh.onBeforeRender = (_renderer, _scene, camera) => {
       // Not for the reflection in the sea, or anything else that looks from somewhere else.
       if (camera === services.render.camera) this.stand();
@@ -245,22 +286,77 @@ export class WallProjector implements GameSystem {
 
   /** Come out, and hold up a sheet for `canvas`. */
   show(site: Site, canvas: Canvas): void {
-    const { services } = this;
-    if (!services) return;
-    const again = this.site === site && this.out > 0;
-    this.site = site;
+    this.stop(site);
+    this.measure(site);
     this.canvas = canvas;
-    if (!again) this.out = 0;
-    const { camera } = services.render;
-    this.wide = SHEET.width * Math.min(1, camera.aspect / SHEET.aspect);
-    this.carry(site);
-    this.choose(services, site);
-    this.fan();
   }
 
-  /** Back into the hatch. */
+  /** Come out, and hold up these signs until somebody touches one or goes away. */
+  wait(site: Site, signs: readonly Sign[]): void {
+    if (this.canvas) return;
+    this.stop(site);
+    this.signs.show(signs);
+    this.waits = true;
+  }
+
+  /** Nobody stands before it any more. */
+  rest(): void {
+    this.waits = false;
+  }
+
+  /** Put the sheet away. */
   hide(): void {
     this.canvas = null;
+  }
+
+  /** At this machine. One that is out already stays out. */
+  private stop(site: Site): void {
+    const { services } = this;
+    if (!services) return;
+    const again = this.site && same(this.site, site) && this.out > 0;
+    this.site = site;
+    if (again) return;
+    this.out = this.spread = 0;
+    this.waits = false;
+    this.carry(site);
+    this.measure(site);
+  }
+  /** The window can have another shape by now, and there can be something new beside it. */
+  private measure(site: Site): void {
+    const { services } = this;
+    if (!services) return;
+    this.wide = SHEET.width * Math.min(1, services.render.camera.aspect / SHEET.aspect);
+    this.choose(services, site);
+  }
+
+  /**
+   * Which of the signs the player looks at: its place in the list, -1 when it is only the glass
+   * between them, or null when they look somewhere else.
+   */
+  touched(): number | null {
+    const { services, site, root, spot, aim, patch, signs } = this;
+    if (!services || !site || !this.waits || this.canvas || this.out < 1) return null;
+    const { camera } = services.render;
+    const back = this.look.copy(root.matrixWorld).invert();
+    spot.copy(camera.position).applyMatrix4(back);
+    aim.set(0, 0, -1).applyQuaternion(camera.quaternion).transformDirection(back);
+    const far = (SHEET.out - spot.x) / aim.x;
+    if (aim.x >= 0 || !(far > 0 && far < ARM)) return null;
+    const across = (patch.middle - (spot.z + aim.z * far)) / patch.width + 0.5;
+    const down = (SHEET.up - (spot.y + aim.y * far)) / patch.height + 0.5;
+    const on = signs.at(across, down);
+    if (on === null) return null;
+    // Through a wall it is out of reach. A room under way is not where it can be felt for.
+    const { x, y, z } = this.aim.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    const wall =
+      !site.side &&
+      services.physics.raycast(camera.position.toArray(), [x, y, z], far, solid) !== null;
+    return wall ? null : on;
+  }
+
+  /** Light this one up. */
+  point(at: number | null): void {
+    this.signs.point(at);
   }
 
   /** The machine that holds up the sheet now. */
@@ -292,11 +388,28 @@ export class WallProjector implements GameSystem {
     const free = side ? FEEL : Math.max(room(1), room(-1));
     // With as much room on both, the right hand side as they stand before it.
     this.side = side ?? (room(-1) > free - 0.15 ? -1 : 1);
+    this.half = half;
+    this.free = free;
     this.middle = Math.min(half + GAP + wide / 2, free - GAP - wide / 2);
   }
 
+  /** The light goes over from one to the other, and the edges of what it falls on go with it. */
+  private reach(dt: number): void {
+    const { patch, signs, half, free, middle, side, wide, canvas } = this;
+    const goal = canvas ? 1 : 0;
+    const step = this.still() ? 1 : dt / SPREAD;
+    this.spread += MathUtils.clamp(goal - this.spread, -step, step);
+    const t = smooth(this.spread);
+    const { width, height } = signs.size;
+    const own = side * Math.min(half + GAP + width / 2, free - GAP - width / 2);
+    patch.middle = MathUtils.lerp(own, middle * side, t);
+    patch.width = MathUtils.lerp(width, wide, t);
+    patch.height = MathUtils.lerp(height, SHEET.height, t);
+    signs.mesh.position.set(SHEET.out, SHEET.up, own);
+  }
+
   private fan(): void {
-    const { site, stalk, mouth, beam, middle, side, wide } = this;
+    const { site, stalk, mouth, beam, patch, side } = this;
     if (!site) return;
     // The hatch on the side of the sheet.
     const { face, up, aside } = site.hatch;
@@ -304,7 +417,7 @@ export class WallProjector implements GameSystem {
     const out = face + HEAD.out;
     mouth.position.set(face, up, perch);
     stalk.position.set(out, up, perch);
-    const target = this.aim.set(SHEET.out - out, SHEET.up - up, middle * side - perch);
+    const target = this.aim.set(SHEET.out - out, SHEET.up - up, patch.middle - perch);
     this.facing.setFromUnitVectors(X, target.normalize());
     const lens = target.multiplyScalar(0.078).add(stalk.position).clone();
     const corners = [
@@ -314,7 +427,11 @@ export class WallProjector implements GameSystem {
       [-1, 1],
     ].map(
       ([z = 0, y = 0]) =>
-        new Vector3(SHEET.out, SHEET.up + (y * SHEET.height) / 2, middle * side + (z * wide) / 2),
+        new Vector3(
+          SHEET.out,
+          SHEET.up + (y * patch.height) / 2,
+          patch.middle + (z * patch.width) / 2,
+        ),
     );
     const { position } = beam.mesh.geometry.attributes;
     if (!position) return;
@@ -343,7 +460,8 @@ export class WallProjector implements GameSystem {
     if (!services || !site) return;
     const still = this.still();
     const way = canvas ? 1 : -1;
-    this.out = MathUtils.clamp(this.out + (still ? way : (way * dt) / POP), 0, 1);
+    const out = canvas || this.waits ? 1 : -1;
+    this.out = MathUtils.clamp(this.out + (still ? out : (out * dt) / POP), 0, 1);
     this.gone = MathUtils.clamp(this.gone + (still ? way : (way * dt) / STEP), 0, 1);
     root.visible = this.out > 0;
     if (!root.visible && this.gone === 0) {
@@ -351,12 +469,16 @@ export class WallProjector implements GameSystem {
       return;
     }
     this.carry(site);
+    this.reach(dt);
+    this.fan();
     this.unfold(site);
     this.seconds += dt;
     const t = this.seconds;
     // A lamp with a loose contact: steady, with a dip in it now and then.
     const loose = Math.sin(t * 31) * Math.sin(t * 5.3) * Math.sin(t * 1.7);
-    const lamp = canvas && this.out === 1 ? 1 : 0;
+    const on = (canvas ?? this.waits) && this.out === 1;
+    const lamp = on ? (canvas ? 1 : 0.55) : 0;
+    this.signs.update(still ? 1 : dt, on && !canvas);
     beam.uniforms.power.value = lamp * (still ? 1 : 1 - 0.35 * Math.max(0, loose));
     beam.uniforms.seconds.value = still ? 0 : t;
     this.glow.color.setScalar(lamp ? 1.2 : 0.25);
@@ -365,11 +487,13 @@ export class WallProjector implements GameSystem {
 
   /** The flap first, then the arm, and the head turns once it is clear of the hatch. */
   private unfold({ hatch }: Site): void {
-    const { out, canvas, head, stalk, flap, facing } = this;
+    const { out, waits, canvas, head, stalk, flap, facing } = this;
     flap.rotation.z = SWING * smooth(part(out, 0, 0.3));
     const reach = part(out, 0.25, 0.8);
     stalk.position.x =
-      hatch.face - HEAD.in + (HEAD.in + HEAD.out) * (canvas ? spring(reach) : smooth(reach));
+      hatch.face -
+      HEAD.in +
+      (HEAD.in + HEAD.out) * (canvas || waits ? spring(reach) : smooth(reach));
     head.quaternion.identity().slerp(facing, smooth(part(out, 0.65, 1)));
   }
 
@@ -380,16 +504,18 @@ export class WallProjector implements GameSystem {
     eye.copy(camera.position);
     gaze.copy(camera.quaternion);
     this.moved = true;
+    const [across, down] = this.regard();
     const far = SHEET.height / FILL / 2 / Math.tan(MathUtils.degToRad(camera.fov / 2));
     spot
       .set(
         SHEET.out + far * Math.cos(ASIDE),
-        SHEET.up + 0.05,
-        side * (middle - far * Math.sin(ASIDE)),
+        SHEET.up + 0.05 - down * LEAN.up,
+        side * (middle - far * Math.sin(ASIDE)) - across * LEAN.across,
       )
       .applyMatrix4(root.matrixWorld);
     aim.set(SHEET.out, SHEET.up + 0.02, side * (middle - PAST)).applyMatrix4(root.matrixWorld);
     turn.setFromRotationMatrix(look.lookAt(spot, aim, camera.up));
+    turn.multiply(this.nod.setFromEuler(this.tilt.set(-down * LEAN.pitch, -across * LEAN.yaw, 0)));
     const t = smooth(this.gone);
     camera.position.lerpVectors(eye, spot, t);
     camera.quaternion.slerpQuaternions(gaze, turn, t);
@@ -420,6 +546,7 @@ export class WallProjector implements GameSystem {
       if (part instanceof Mesh) (part.geometry as BufferGeometry).dispose();
     });
     this.beam.mesh.material.dispose();
+    this.signs.dispose();
     this.paint.dispose();
     this.glow.dispose();
     this.services = null;

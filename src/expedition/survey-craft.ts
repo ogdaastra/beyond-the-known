@@ -24,7 +24,7 @@ import {
 import type { Bench } from './expedition';
 import { fabricatorShape, hatchAt } from './fabricator-shape';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
-import type { OpenBench } from './bench-menu';
+import type { Maker, OpenBench } from './bench-menu';
 import type { Site } from './wall-projector';
 
 /** Where the hull stands on the level landing. The bay opens to the west, towards the player. */
@@ -596,6 +596,11 @@ export class SurveyCraft implements GameSystem {
         if (target === lockerTarget) this.open(this.bench, 'pack');
       }),
     );
+  }
+
+  /** Its fabricator, if that is what has this name. */
+  maker(target: EntityId): Maker | null {
+    return target === benchTarget ? { bench: this.bench, site: fabricatorSite } : null;
   }
 
   private sweep = 0;
