@@ -190,3 +190,24 @@ it('copies the selected snapshot once, protects occupied destinations and delete
   await service.remove(second);
   expect(await service.exportSlot(slot)).toBe(original);
 });
+
+it('tells a save with permanent death from every other one', async () => {
+  const { service } = setup();
+  await service.save(slot, 'auto');
+  expect(await service.preview(slot)).toMatchObject({ oneLife: false });
+  let data = {};
+  service.register({
+    key: 'survival',
+    version: 1,
+    migrations: [],
+    capture: () => data,
+    parse: () => data,
+    restore: () => undefined,
+  });
+  await service.save(slot, 'auto');
+  expect(await service.preview(slot)).toMatchObject({ oneLife: false });
+  data = { oneLife: true };
+  await service.save(slot, 'auto');
+  expect(await service.preview(slot)).toMatchObject({ oneLife: true });
+  expect(await service.list()).toMatchObject([{ oneLife: true }]);
+});
