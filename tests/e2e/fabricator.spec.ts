@@ -1,6 +1,6 @@
 import type { GameServices } from '../../src/contracts';
 import { expect, test, type Page } from './play';
-import { enter, face, look, make, menu, outfit, prompt, thing } from './field';
+import { enter, face, look, make, menu, outfit, pass, prompt, thing } from './field';
 
 type Host = Window & { __BTK__?: GameServices };
 
@@ -21,6 +21,8 @@ async function aimAtSign(page: Page) {
     return [x, y, z] as const;
   });
   await look(page, [...at]);
+  // What is looked at is found once a frame, and a click before that is still on the machine.
+  await pass(page, 0.3);
   return /Tools and lamps/;
 }
 
