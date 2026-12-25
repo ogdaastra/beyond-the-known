@@ -195,14 +195,14 @@
   background: transparent;
 }
 @media (forced-colors: active) {
-  .pause-menu .setting-groups input {
-    appearance: auto;
+  :is(.setting-groups, .title-difficulty) input {
+    appearance: auto !important;
   }
-  .setting-groups input[type='checkbox']::before {
+  :is(.setting-groups, .title-difficulty) input[type='checkbox']::before {
     display: none;
   }
 }
-.setting-groups input[type='checkbox'] {
+:is(.setting-groups, .title-difficulty) input[type='checkbox'] {
   appearance: none;
   width: 2.35em;
   height: 1.35em;
@@ -211,7 +211,7 @@
   border: 1px solid #7dfbe680;
   border-radius: 0.2em;
 }
-.setting-groups input[type='checkbox']::before {
+:is(.setting-groups, .title-difficulty) input[type='checkbox']::before {
   content: '';
   display: block;
   width: 0.89em;
@@ -219,11 +219,11 @@
   background: var(--lit);
   border-radius: 0.1em;
 }
-.setting-groups input:checked {
+:is(.setting-groups, .title-difficulty) input:checked {
   background: var(--gold);
   border-color: var(--gold);
 }
-.setting-groups input:checked::before {
+:is(.setting-groups, .title-difficulty) input:checked::before {
   /* To the other end of its track. */
   translate: calc(1.14em - 2px);
   background: #0a222b;

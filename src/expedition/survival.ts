@@ -129,6 +129,8 @@ const saveSchema = z
     condition: level,
     food: level,
     water: level,
+    /** Permanent death. A save without it is from a game that goes on after a collapse. */
+    oneLife: z.boolean().optional(),
     /** Seconds left of having slept well. */
     rested: z.number().min(0).max(7200).optional(),
     bags: z
@@ -155,6 +157,7 @@ export type Supply = 'mend' | 'warmth' | 'food' | 'water';
 /** Warmth, wear and appetite. Rules only: nothing here is drawn, heard or said. */
 export class Survival implements SurvivalService {
   mode: SurvivalMode = 'expedition';
+  oneLife = false;
   warmth = 1;
   condition = 1;
   food = 1;
@@ -363,6 +366,7 @@ export class Survival implements SurvivalService {
 
   private reset(): void {
     this.mode = 'expedition';
+    this.oneLife = false;
     this.warmth = this.condition = this.food = this.water = 1;
     this.rested = 0;
     this.strain = null;
@@ -382,6 +386,7 @@ export class Survival implements SurvivalService {
         food: this.food,
         water: this.water,
         bags: structuredClone(this.bags),
+        ...(this.oneLife && { oneLife: true }),
         ...(this.rested > 0 && { rested: this.rested }),
       }),
       restore: ({ bags, ...levels }) => {

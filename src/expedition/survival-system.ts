@@ -188,6 +188,7 @@ export class SurvivalSystem implements GameSystem {
     // A vehicle looks after whoever is in it, even somebody who is starving.
     if (survival.condition > 0) return;
     if (aboard) survival.condition = 0.02;
+    else if (survival.oneLife) this.end(services, survival.strain ?? 'cold');
     else void this.collapse(services, survival.strain ?? 'cold');
   }
 
@@ -310,27 +311,41 @@ export class SurvivalSystem implements GameSystem {
     return best;
   }
 
+  /** Stop everything where the explorer is, and let the dark come down on it. */
+  private fall({ bus, clock, render }: GameServices, strain: Strain) {
+    const { veil } = this;
+    const { x, y, z } = render.camera.position;
+    const at: Vec3 = [x, y, z];
+    const { signal } = (this.rescuing = new AbortController());
+    clock.setPaused(true);
+    bus.emit('engine:paused', { paused: true });
+    bus.emit('survival:collapsed', { strain, position: at });
+    const { scald, brine } = this.kit.survival.bath;
+    const words = strain === 'heat' && brine > scald ? 'The brine has you.' : falls[strain];
+    veil.hidden = false;
+    veil.textContent = words;
+    veil.dataset['still'] = String(this.rescue.still());
+    requestAnimationFrame(() => veil.toggleAttribute('data-down', true));
+    return { at, signal, words };
+  }
+
+  /** Permanent death. The game stays as it is, in the dark, until it is left. */
+  private end(services: GameServices, strain: Strain): void {
+    const { words } = this.fall(services, strain);
+    services.bus.emit('survival:ended', { words });
+  }
+
   /** The suit walks home on its own. Nothing worn is ever lost, and nobody dies. */
   private async collapse(services: GameServices, strain: Strain): Promise<void> {
     const { kit, veil, rescue } = this;
     const { bus, clock, sky } = services;
     const { survival } = kit;
-    const { x, y, z } = services.render.camera.position;
-    const at: Vec3 = [x, y, z];
-    const { signal } = (this.rescuing = new AbortController());
+    const { at, signal } = this.fall(services, strain);
     const wanted = () => !signal.aborted;
-    clock.setPaused(true);
-    bus.emit('engine:paused', { paused: true });
-    bus.emit('survival:collapsed', { strain, position: at });
     const wait = (ms: number) =>
       new Promise<void>((done) => {
         this.timer = window.setTimeout(done, ms);
       });
-    veil.hidden = false;
-    const { scald, brine } = survival.bath;
-    veil.textContent = strain === 'heat' && brine > scald ? 'The brine has you.' : falls[strain];
-    veil.dataset['still'] = String(rescue.still());
-    requestAnimationFrame(() => veil.toggleAttribute('data-down', true));
     await wait(VEIL_MS);
 
     let words = '';

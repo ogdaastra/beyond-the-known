@@ -449,6 +449,14 @@ export function createPauseMenu(
         words.classList.add('graphics-detail');
         refreshers.push(refresh);
         currentGroup.append(row, words);
+        const { oneLife } = story.difficulty;
+        const last = document.createElement('p');
+        last.className = 'graphics-detail';
+        last.textContent = 'Permanent death is on. If you die, this save is erased for good.';
+        refreshers.push(() => {
+          last.hidden = !oneLife();
+        });
+        currentGroup.append(last);
       }
       currentGroup = group('Reading and motion');
       field('reducedMotion', 'Reduce motion');

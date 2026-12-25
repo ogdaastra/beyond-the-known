@@ -68,18 +68,46 @@ export function showTitle(
     if (!wanted || !menu.difficulty) return;
     const { row, words } = difficultyField(menu.difficulty, 'title-difficulty');
     row.prepend(icon('difficulty'));
-    rules.append(row, words);
+    const choice = document.createElement('label');
+    choice.className = 'difficulty';
+    const name = document.createElement('span');
+    name.textContent = 'Permanent death';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.name = 'one-life';
+    box.checked = oneLife;
+    const cost = document.createElement('p');
+    cost.className = 'difficulty-words';
+    cost.id = 'title-one-life';
+    cost.textContent = 'You have one life. If you die, this save is erased for good.';
+    box.setAttribute('aria-describedby', cost.id);
+    const say = () => {
+      // The words take up room, so they are here only for somebody who wants to know.
+      cost.hidden = !box.checked;
+    };
+    box.onchange = () => {
+      oneLife = box.checked;
+      say();
+    };
+    say();
+    choice.append(icon('skull'), name, box);
+    rules.append(row, words, choice, cost);
   };
   let busy = false;
   let confirming = false;
+  /** Permanent death is off until somebody asks for it, and is asked about once more. */
+  let oneLife = false;
   const launch = async (fresh: boolean) => {
     if (busy) return;
     busy = true;
     status.textContent = fresh ? 'Starting…' : 'Restoring checkpoint…';
     dialog
-      .querySelectorAll<HTMLButtonElement | HTMLSelectElement>('.title-content :is(button, select)')
+      .querySelectorAll<HTMLButtonElement | HTMLSelectElement | HTMLInputElement>(
+        '.title-content :is(button, select, input)',
+      )
       .forEach((item) => (item.disabled = true));
     try {
+      if (fresh) menu.difficulty?.begin(oneLife);
       await play(fresh);
       shut(
         dialog,
@@ -98,6 +126,28 @@ export function showTitle(
       status.textContent = 'Could not start. Check storage and reload before trying again.';
     }
   };
+  const begin = () => {
+    if (!oneLife) {
+      void launch(true);
+      return;
+    }
+    confirming = true;
+    dialog.setAttribute('data-confirm', '');
+    status.textContent = checkpoint
+      ? 'Replace progress in ' + slotName(active) + ' and play with permanent death?'
+      : 'Start with permanent death?';
+    actions.replaceChildren();
+    button('Cancel', 'back', home).focus();
+    button('Start with one life', 'skull', () => void launch(true)).classList.add('danger');
+    rules.replaceChildren();
+    const words = document.createElement('p');
+    words.className = 'difficulty-words';
+    words.textContent =
+      'If you die, the save in ' +
+      slotName(active) +
+      ' is erased for good. This cannot be turned off later.';
+    rules.append(words);
+  };
   const confirm = () => {
     confirming = true;
     dialog.setAttribute('data-confirm', '');
@@ -106,7 +156,7 @@ export function showTitle(
     actions.replaceChildren();
     button('Cancel', 'back', home).focus();
     button('Download save', 'download', backup);
-    button('Replace save', 'replay', () => void launch(true)).classList.add('danger');
+    button('Replace save', 'replay', begin).classList.add('danger');
     ask(true);
   };
   const home = () => {
@@ -117,11 +167,7 @@ export function showTitle(
       status.textContent = slotName(active) + ' · ' + checkpointTime(checkpoint);
       button('Continue', 'play', () => void launch(false));
     } else status.textContent = slotName(active) + ' · Autosaves on this device';
-    button(
-      'New game',
-      checkpoint ? 'plus' : 'play',
-      checkpoint ? confirm : () => void launch(true),
-    );
+    button('New game', checkpoint ? 'plus' : 'play', checkpoint ? confirm : begin);
     button('Manage saves', 'saves', () => {
       manageSlots(dialog, menu, active, (id, saved) => {
         switchSlot(id);

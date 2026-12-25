@@ -8,6 +8,7 @@ import {
   type SaveSectionKey,
   type SaveSectionProvider,
   type SaveSlotId,
+  type SaveSlotSummary,
 } from '../contracts';
 
 const sectionSchema = z.object({ version: z.number().int().min(1), data: z.unknown() });
@@ -57,6 +58,13 @@ export function buildEnvelope(args: BuildEnvelopeArgs): SaveEnvelope {
 /** Validates untrusted JSON (an imported file, or IndexedDB contents) as a save envelope. */
 export function parseEnvelope(value: unknown): SaveEnvelope {
   return envelopeSchema.parse(value) as SaveEnvelope;
+}
+
+/** What a menu shows of a save without loading it. */
+export function summarise(envelope: SaveEnvelope): SaveSlotSummary {
+  const { slot, updatedAt, playtimeSeconds, gameVersion, sections } = envelope;
+  const body = z.object({ oneLife: z.literal(true) }).safeParse(sections.survival?.data);
+  return { slot, updatedAt, playtimeSeconds, gameVersion, oneLife: body.success };
 }
 
 /** Runs a section's migrations, one version at a time, up to the provider's current version. */
