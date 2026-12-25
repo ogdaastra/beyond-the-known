@@ -1,7 +1,19 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './play';
 import type { AudioCueId, GameServices } from '../../src/contracts';
 
 type AudioWindow = Window & { __BTK__?: GameServices; panners?: PannerNode[] };
+
+/** A recording is silent until it has been downloaded. */
+const downloaded = (page: Page, cue: string) =>
+  expect
+    .poll(() =>
+      page.evaluate(
+        (name) => !!(window as AudioWindow).__BTK__?.audio.play(name as AudioCueId, { volume: 0 }),
+        cue,
+      ),
+    )
+    .toBe(true);
 
 test('a gesture unlocks sound and a positional cue uses the live camera', async ({ page }) => {
   await page.addInitScript(() => {
@@ -18,6 +30,7 @@ test('a gesture unlocks sound and a positional cue uses the live camera', async 
   await expect.poll(unlocked).toBe(false);
   await page.keyboard.press('z');
   await expect.poll(unlocked).toBe(true);
+  await downloaded(page, 'range_pulse');
   const sample = await page.evaluate(() => {
     const { __BTK__: game, panners } = window as AudioWindow;
     if (!game || !panners) throw new Error('Audio boot failed');
@@ -93,6 +106,7 @@ test('basin dive cues sound once per phase and recover on a real swim', async ({
   await expect
     .poll(() => page.evaluate(() => (window as AudioWindow).__BTK__?.audio.unlocked))
     .toBe(true);
+  for (const cue of ['breath_low', 'breath_ascent']) await downloaded(page, cue);
   const warnings = await page.evaluate(() => {
     const game = (window as AudioWindow).__BTK__;
     if (!game) throw new Error('No basin');
