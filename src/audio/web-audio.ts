@@ -38,12 +38,10 @@ interface DiveTracks {
   readonly bubbles: string;
   readonly surface: string;
   readonly breath: string;
-  readonly hum: string;
 }
 
 interface Tone {
   readonly recording?: { key: keyof DiveTracks; gain: number; caption: string; rate?: number };
-  readonly attack?: number;
   readonly frequency: number;
   readonly endFrequency?: number;
   readonly caption?: string;
@@ -129,17 +127,6 @@ const cues = new Map<AudioCueId, Tone>([
       seconds: 0.24,
       gain: 0.03,
       caption: 'A short knock.',
-    },
-  ],
-  [
-    audioCueId('water_hum'),
-    {
-      recording: { key: 'hum', gain: 0.72, rate: 0.58, caption: 'Soft rhythmic hum in the water.' },
-      frequency: 174,
-      seconds: 3,
-      attack: 0.32,
-      gain: 0.065,
-      caption: 'Soft rhythmic hum in the water.',
     },
   ],
   // Work with materials and machines. `start` plays the computed sound, never the tone.
@@ -462,7 +449,7 @@ export class WebAudio implements AudioService, GameSystem {
           library,
         );
       if (this.dive) {
-        for (const key of ['bubbles', 'surface', 'breath', 'hum'] as const) {
+        for (const key of ['bubbles', 'surface', 'breath'] as const) {
           void this.loadClip(ctx, key, this.dive[key]).catch(() => {
             // Each cue keeps its original tone until an optional recording is ready.
           });
@@ -715,7 +702,7 @@ export class WebAudio implements AudioService, GameSystem {
     let voice: AudioHandle | null = null;
     let stopped = false;
     void this.library?.load(take).then((buffer) => {
-      if (buffer && !stopped) voice = this.start(cue, options, bed, attack, buffer);
+      if (buffer && !stopped) voice = this.start(cue, options, bed, attack, take);
     });
     return {
       stop: (fade) => {
@@ -730,15 +717,14 @@ export class WebAudio implements AudioService, GameSystem {
     options: PlayOptions,
     bed?: GainNode,
     attack = 0.25,
-    /** The recording to play, for whoever has waited for one. Another may not be here yet. */
-    awaited?: AudioBuffer,
+    arrived?: string,
   ): AudioHandle | null {
     const { context: ctx, desk } = this;
     const tone = cues.get(cue);
     if (!ctx || !desk || !tone || !this.unlocked) return null;
     const real = recorded.get(cue);
-    const take = awaited ? undefined : real?.takes[this.pick(cue, real.takes.length)];
-    const caught = awaited ?? (take ? this.library?.get(take) : null);
+    const take = arrived ?? real?.takes[this.pick(cue, real.takes.length)];
+    const caught = take ? this.library?.get(take) : null;
     if (real && !caught)
       return take && (options.loop || real.late)
         ? this.startLater(take, cue, options, bed, attack)
@@ -807,12 +793,7 @@ export class WebAudio implements AudioService, GameSystem {
         (gently ? GENTLE : 1) *
         // Nobody strikes twice with quite the same force.
         (1 - vary * 2 * Math.random()),
-      now +
-        (options.loop
-          ? attack
-          : gently
-            ? SWELL
-            : (tone.attack ?? (buffer && !recording ? 0.001 : 0.015))),
+      now + (options.loop ? attack : gently ? SWELL : buffer && !recording ? 0.001 : 0.015),
     );
     let stopped = false;
     const handle: AudioHandle = {

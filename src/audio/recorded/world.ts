@@ -96,16 +96,6 @@ export const worldRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioC
     ...{ takes: takes('world/steel-sings', 1), gain: 0.22, vary: 0.03, carry: 9, speed: 1.6 },
     late: true,
   }),
-  ...spoken('lamp_ring', 'A low glassy note rings under the water.', {
-    ...{
-      takes: takes('world/glass-bell', 2),
-      gain: 0.22,
-      vary: 0.04,
-      carry: 10,
-      speed: 0.4,
-      ...deep,
-    },
-  }),
   cue('late_answer', {
     ...{
       takes: takes('world/glass-bell', 2),

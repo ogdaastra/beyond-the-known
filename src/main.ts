@@ -34,7 +34,6 @@ import {
 } from './core';
 import { MemoryPersistence } from './persistence/memory-persistence';
 import { createNullInput } from './player/null-input';
-import hum from '../assets/audio/underwater-hum.ogg?url';
 import bubbles from '../assets/audio/dive-bubbles.ogg?url';
 import surface from '../assets/audio/dive-surface.ogg?url';
 import breath from '../assets/audio/dive-breath.ogg?url';
@@ -521,7 +520,7 @@ async function boot(): Promise<void> {
 
   const audio = new WebAudio(
     () => settings.values.captions,
-    set === 'main' ? { bubbles, surface, breath, hum } : undefined,
+    set === 'main' ? { bubbles, surface, breath } : undefined,
     score,
   );
   const staging = bundle.story?.[0]?.revelation;

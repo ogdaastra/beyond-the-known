@@ -1,4 +1,4 @@
-import { CALL_NOTES } from './audio/sounding-life-sounds';
+import { CALL_NOTES } from './audio/call-notes';
 import { puzzleId, type ContentService, type GameSystem, type Vec3 } from './contracts';
 import type { InteractionSystem } from './gameplay';
 import type { PuzzleBinding } from './gameplay/puzzle-save';

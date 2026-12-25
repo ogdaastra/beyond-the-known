@@ -21,7 +21,8 @@ function checkCredits(markdown: string, files: string[]) {
     if (!line.endsWith('|') || cells.length !== 4 || !path || !source || !author)
       throw new Error('Incomplete credit ' + line);
     if (licence === 'CC0' || licence === 'Public domain') {
-      if (!URL.canParse(source) || new URL(source).protocol !== 'https:')
+      // Something made from several recordings names each of them.
+      if (source.split(' + ').some((page) => !/^https:\/\/\S+$/.test(page) || !URL.canParse(page)))
         throw new Error('Missing source page for ' + path);
     } else if (licence !== 'Self-made') throw new Error('Unsupported licence for ' + path);
 
