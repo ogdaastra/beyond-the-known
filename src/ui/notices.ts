@@ -163,14 +163,11 @@ export function createNotices(root: HTMLElement) {
           });
         }),
         bus.on('site:surveyed', ({ name, nearby }) => {
-          const over = nearby
-            ? `Surveyed · ${String(nearby)} more nearby`
-            : 'Surveyed · none left nearby';
           waiting.push({
             sign: 'material',
-            over,
+            over: nearby ? 'Surveyed · more of it marked nearby' : 'Surveyed',
             title: name,
-            way: 'PDA · Materials',
+            way: 'Details in PDA · Materials',
             key: 'inventory',
           });
         }),
