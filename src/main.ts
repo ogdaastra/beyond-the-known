@@ -1391,7 +1391,11 @@ async function boot(): Promise<void> {
         still,
         () => settings.values.headMotion / 100,
       ),
-      new VisorFilm(() => kitInHand.motion, still),
+      new VisorFilm(
+        () => kitInHand.motion,
+        () => kitInHand.pane,
+        still,
+      ),
     );
   }
   if (set === 'mock' && !orbitOnly) {

@@ -122,7 +122,8 @@ export class HeadMotion implements GameSystem {
         0.008 * glide * ahead +
         neck.value * 0.3 +
         0.5 * jolt.value -
-        0.012 * reach.value +
+        0.012 * reach.value -
+        0.05 * body.bow +
         wet * 0.005 * drift(now * 0.5, 14),
       0.0024 * Math.sin(turn - 0.4) * step * (1 + 0.6 * run) + 0.004 * climb * Math.cos(hand),
       -0.0028 * Math.sin(turn - 0.2) * step * (1 + run) +

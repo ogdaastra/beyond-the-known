@@ -1,6 +1,7 @@
 import {
   BufferGeometry,
   Float32BufferAttribute,
+  LinearMipmapLinearFilter,
   Mesh,
   OrthographicCamera,
   Scene,
@@ -67,6 +68,11 @@ export function createFrame() {
   const scene = new Scene();
   scene.add(sheet);
   const camera = new OrthographicCamera();
+  /** The world without what is held in front of it, first as it is and then smaller. */
+  let whole: WebGLRenderTarget | undefined;
+  const soft = picture(false);
+  soft.texture.minFilter = LinearMipmapLinearFilter;
+  soft.texture.generateMipmaps = true;
   return {
     /** Start drawing into the picture. `scale` is its share of the screen's width and height. */
     open(renderer: WebGLRenderer, scale: number): WebGLRenderTarget {
@@ -121,6 +127,30 @@ export function createFrame() {
       );
       state.bindFramebuffer(gl.FRAMEBUFFER, drawn);
     },
+    /** Make a half-sized picture of what has been drawn so far, and go on drawing in the first. */
+    soften(renderer: WebGLRenderer): Texture | null {
+      if (!target) return null;
+      const { width, height } = target;
+      whole ??= picture(false);
+      if (whole.width !== width || whole.height !== height) {
+        whole.setSize(width, height);
+        soft.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
+      }
+      this.copy(renderer, whole);
+      const sharp = crisp.value;
+      crisp.value = 0;
+      image.value = whole.texture;
+      renderer.setRenderTarget(soft);
+      const { info, autoClear } = renderer;
+      const { autoReset } = info;
+      info.autoReset = renderer.autoClear = false;
+      renderer.render(scene, camera);
+      info.autoReset = autoReset;
+      renderer.autoClear = autoClear;
+      crisp.value = sharp;
+      renderer.setRenderTarget(target);
+      return soft.texture;
+    },
     /** Put the finished picture on the screen. */
     show(renderer: WebGLRenderer) {
       if (!target) return;
@@ -133,6 +163,8 @@ export function createFrame() {
     },
     dispose() {
       target?.dispose();
+      whole?.dispose();
+      soft.dispose();
       triangle.dispose();
       material.dispose();
     },

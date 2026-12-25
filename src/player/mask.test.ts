@@ -1,0 +1,136 @@
+import { expect, it } from 'vitest';
+import { Mask, Wearing, type MaskCue, type MaskPhase, type Shore } from './mask';
+import { DOFF } from './mask-moves';
+
+const FRAME = 1 / 60;
+const land: Shore = {
+  under: false,
+  swims: false,
+  depth: 0,
+  soon: false,
+  aboard: false,
+  free: true,
+  pressed: false,
+  called: false,
+  still: false,
+};
+const sea: Shore = { ...land, under: true, swims: true, depth: 3 };
+const surface: Shore = { ...sea, under: false };
+
+function diver() {
+  const cues: MaskCue[] = [];
+  const mask = new Wearing((cue) => cues.push(cue));
+  /** The movements that they went through in that time. */
+  const spend = (seconds: number, shore: Shore) => {
+    const phases: MaskPhase[] = [];
+    for (let i = 0; i < Math.round(seconds / FRAME); i++) {
+      mask.update(FRAME, shore);
+      if (mask.phase !== phases.at(-1)) phases.push(mask.phase);
+    }
+    return phases;
+  };
+  const until = (phase: MaskPhase, time: number, shore: Shore) => {
+    for (let i = 0; i < 900 && !(mask.phase === phase && mask.time >= time); i++)
+      mask.update(FRAME, shore);
+    expect(mask.phase).toBe(phase);
+  };
+  mask.settle(true);
+  return { mask, cues, spend, until };
+}
+
+it('is wiped and taken off on land, in that order and with its sounds', () => {
+  const { mask, cues, spend } = diver();
+  spend(2, sea);
+  expect(spend(1, land)).toEqual(['on']);
+  expect(spend(9, land)).toEqual(['on', 'wipe', 'on', 'doff', 'off']);
+  expect(cues).toEqual(['mask_wipe', 'mask_unlock', 'mask_clips', 'mask_off']);
+  expect(mask.shown).toBe(0);
+  expect(spend(5, land)).toEqual(['off']);
+});
+
+it('stays on for somebody who only comes up for air, or wades', () => {
+  const { cues, spend } = diver();
+  expect(spend(20, surface)).toEqual(['on']);
+  expect(spend(20, { ...land, depth: 0.5 })).toEqual(['on']);
+  expect(cues).toEqual([]);
+});
+
+it('waits until both hands have nothing to do', () => {
+  const { spend } = diver();
+  expect(spend(20, { ...land, free: false })).toEqual(['on']);
+  expect(spend(3, land)).toContain('wipe');
+});
+
+it('stays on if they go back under before it has come loose, and hooks the hose up again', () => {
+  const { mask, cues, spend, until } = diver();
+  until('doff', DOFF.click + 0.2, land);
+  expect(spend(0.5, sea)).toEqual(['on']);
+  expect(mask.shown).toBe(1);
+  expect(cues.at(-1)).toBe('mask_lock');
+  // All of it is done again the next time, because the glass is wet again.
+  expect(spend(9, land)).toEqual(['on', 'wipe', 'on', 'doff', 'off']);
+});
+
+it('comes back over the eyes if they go under with it in their hands', () => {
+  const { cues, spend, until } = diver();
+  until('doff', DOFF.breaks + 0.4, land);
+  expect(spend(1.5, sea)).toEqual(['don', 'on']);
+  expect(cues.at(-1)).toBe('mask_on');
+});
+
+it('is put on before a dive, and by the time that they are under', () => {
+  const { mask, spend } = diver();
+  mask.settle(false);
+  expect(spend(0.45, { ...land, soon: true })).toEqual(['don']);
+  expect(spend(0.6, sea)).toEqual(['don', 'on']);
+});
+
+it('gives way to work before the hose is off, and hurries after that', () => {
+  const { mask, until } = diver();
+  until('doff', DOFF.click - 0.2, land);
+  mask.update(FRAME, { ...land, pressed: true });
+  expect(mask.phase).toBe('on');
+  until('doff', DOFF.click + 0.1, land);
+  const before = mask.time;
+  mask.update(FRAME, { ...land, pressed: true });
+  expect(mask.phase).toBe('doff');
+  expect(mask.time - before).toBeGreaterThan(1.5 * FRAME);
+});
+
+it('only fades where nothing is to move, and is not there at the controls', () => {
+  const { mask, cues, spend } = diver();
+  expect(spend(6, { ...land, still: true })).toEqual(['on', 'off']);
+  expect(cues).toEqual(['mask_unlock']);
+  mask.settle(true);
+  spend(0.5, { ...sea, aboard: true });
+  expect(mask.phase).toBe('off');
+  expect(mask.shown).toBe(0);
+});
+
+it('never jumps on its way, whichever movement cuts another short', () => {
+  const mask = new Mask(() => undefined);
+  mask.wearing.settle(true);
+  const { mesh } = mask.pane;
+  const at = () => {
+    mask.root.updateMatrixWorld(true);
+    return mesh.matrixWorld.elements.slice(12, 15);
+  };
+  let before = at();
+  let most = 0;
+  const spend = (seconds: number, shore: Shore) => {
+    for (let i = 0; i < Math.round(seconds / FRAME); i++) {
+      mask.update(FRAME, shore, 16 / 9);
+      const now = at();
+      if (mask.root.visible)
+        most = Math.max(most, Math.hypot(...now.map((n, axis) => n - (before[axis] ?? 0))));
+      before = now;
+    }
+  };
+  spend(4.4 + DOFF.breaks + 0.5, land);
+  expect(mask.phase).toBe('doff');
+  spend(2, sea);
+  spend(12, land);
+  expect(mask.phase).toBe('off');
+  expect(most).toBeLessThan(0.045);
+  mask.dispose();
+});
