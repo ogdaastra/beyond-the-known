@@ -12,7 +12,7 @@ import type { Vec3, WaterSurface } from '../contracts';
 import { causticMap } from './caustics';
 import { createDiveLight, lamp } from './dive-light';
 import { createRooms, roomUniforms } from './deep-rooms';
-import { seaLoss, seaOptics } from './sea-optics';
+import { FAINT, seaLoss, seaOptics } from './sea-optics';
 
 // Bound the cost of the optional floor treatment. All rectangles still get a
 // surface, fog and immersion, even in a world with more than eight footprints.
@@ -238,6 +238,11 @@ export function createSeaLight() {
         .set(-sun.x * turn, -Math.sqrt(1 - slant * slant), -sun.z * turn)
         .normalize();
       uniforms.seaDirect.value = direct;
+    },
+    /** Whether any of the light that stands in the water is bright enough here to be drawn. */
+    shafts() {
+      const stage = uniforms.stageLight.value;
+      return uniforms.seaShaftPower.value > FAINT || stage.x + stage.y > 0;
     },
     /** The shadow of one long body on the bed below it. */
     shade(spine: readonly [Vec3, Vec3, Vec3] | null, half: number, depth: number) {

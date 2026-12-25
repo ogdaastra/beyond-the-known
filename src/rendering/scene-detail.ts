@@ -146,10 +146,14 @@ export function createSceneDetail(preset: QualityPreset) {
   function drowned(x: number, y: number, z: number, radius: number, far: number) {
     if (!sea) return false;
     const over = sea.level - (y + radius);
-    if (over <= 0) return false;
-    if (mirror) return true;
+    if (mirror) return over > 0;
     if (far < 40) return false;
-    if (sea.depth > 0) return far - radius > sea.sight;
+    if (sea.depth > 0) {
+      // Of the way to whatever stands out of the water, only the part below the surface counts.
+      const wet = over < 0 ? sea.depth / (sea.depth - over) : 1;
+      return (far - radius) * wet > sea.sight;
+    }
+    if (over <= 0) return false;
     const height = Math.max(0.01, ey - sea.level);
     const away = Math.hypot(x - ex, z - ez) - radius;
     return (

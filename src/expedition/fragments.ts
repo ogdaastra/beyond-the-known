@@ -1,4 +1,6 @@
 import {
+  BufferAttribute,
+  BufferGeometry,
   Color,
   DoubleSide,
   Group,
@@ -8,7 +10,6 @@ import {
   MeshLambertMaterial,
   Quaternion,
   Vector3,
-  type BufferGeometry,
   type Object3D,
 } from 'three';
 import {
@@ -62,6 +63,14 @@ interface Site {
   placed: boolean;
 }
 
+/** Nothing to see, with all that a corner of a piece has. */
+function dot(): BufferGeometry {
+  const shape = new BufferGeometry();
+  for (const name of ['position', 'normal', 'color'])
+    shape.setAttribute(name, new BufferAttribute(new Float32Array(9), 3));
+  return shape;
+}
+
 /** Broken equipment on the sea bed. Each piece can be scanned once, for part of a blueprint. */
 export class Fragments implements GameSystem {
   readonly id = 'fragments';
@@ -72,6 +81,7 @@ export class Fragments implements GameSystem {
   // Torn sheet is seen from both sides.
   private readonly paint = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
   private readonly bulb = new IcosahedronGeometry(0.07, 1);
+  private readonly sample = new Mesh(dot(), this.paint);
   private shapes: Object3D | null = null;
   private fetching = false;
   private refreshIn = 0;
@@ -99,7 +109,10 @@ export class Fragments implements GameSystem {
       const lamp = new Mesh(this.bulb, new MeshBasicMaterial());
       this.sites.push({ definition, middle, root, pieces: [], lamp, placed: false });
       services.render.add(root, 'world');
+      root.add(lamp);
     }
+    // The pieces come later, but their shaders are built with everything else, before play begins.
+    this.sites[0]?.root.add(this.sample);
     const soon = () => {
       this.refreshIn = 0;
     };
@@ -156,7 +169,7 @@ export class Fragments implements GameSystem {
     }
     top ??= site.pieces[0]?.mesh ?? null;
     if (top) highest(top, lamp.position);
-    root.add(lamp);
+    this.sample.removeFromParent();
   }
 
   private refresh(services: GameServices): void {
@@ -271,6 +284,7 @@ export class Fragments implements GameSystem {
     this.shapes = null;
     this.paint.dispose();
     this.bulb.dispose();
+    this.sample.geometry.dispose();
   }
 }
 

@@ -80,10 +80,10 @@ function layRib(services: CityServices) {
 }
 
 /** The shore of a lake of brine, where the salt has set round two that lay there. */
-function layPrints(services: CityServices) {
+function* layPrints(services: CityServices) {
   const form = new Form();
   const { large, small, brine, middle } = prints;
-  crust(form, services.world, {
+  yield* crust(form, services.world, {
     middle,
     half: [16, 14],
     step: 0.6,
@@ -108,12 +108,16 @@ function layPrints(services: CityServices) {
       },
     ],
   });
-  const off = show(services, 'sounding-salt', form, 0x1c1a18);
   // Only where they lay. The rest of the salt is salt.
-  const drops = [large, small].map((lain) => {
-    const { vertices, indices } = bed(services.world, lain, brine - 0.7);
-    return hitfaces(services.physics, 'sounding_salt_prints', vertices, indices);
-  });
+  const beds: ReturnType<typeof bed>[] = [];
+  for (const lain of [large, small]) {
+    beds.push(bed(services.world, lain, brine - 0.7));
+    yield;
+  }
+  const off = show(services, 'sounding-salt', form, 0x1c1a18);
+  const drops = beds.map(({ vertices, indices }) =>
+    hitfaces(services.physics, 'sounding_salt_prints', vertices, indices),
+  );
   return () => {
     for (const drop of drops) drop();
     off();

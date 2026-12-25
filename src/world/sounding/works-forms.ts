@@ -165,9 +165,12 @@ export interface Piece {
   /** A point of it, which tells when the ground is there. */
   readonly at: Vec3;
   readonly near: (eye: Vec3) => boolean;
-  /** Puts it down, and gives back what takes it away. */
-  readonly lay: (services: CityServices) => () => void;
+  /** Puts it down, and gives back what takes it away. One that takes long rests now and then. */
+  readonly lay: (services: CityServices) => (() => void) | Generator<void, () => void>;
 }
+/** Milliseconds of a frame for what is still being made, unless somebody is this near already. */
+const LAY_MS = 2;
+const AT_HAND = 50;
 export function pieces(services: CityServices, all: readonly Piece[]) {
   const { render, world } = services;
   const states = all.map((piece) => {
@@ -184,15 +187,38 @@ export function pieces(services: CityServices, all: readonly Piece[]) {
         },
       },
     };
-    return { piece, parts, own, off: null as (() => void) | null, seen: true };
+    return {
+      ...{ piece, parts, own, seen: true },
+      off: null as (() => void) | null,
+      making: null as Generator<void, () => void> | null,
+    };
   });
+  /** Goes on with a piece until it lies there, or until this frame has no more time for it. */
+  function make(each: (typeof states)[number], eye: Vec3) {
+    if (!each.making) {
+      const made = each.piece.lay(each.own);
+      if (typeof made === 'function') {
+        each.off = made;
+        return;
+      }
+      each.making = made;
+    }
+    const { at } = each.piece;
+    const near = hypot(at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]) < AT_HAND;
+    const until = near ? Infinity : performance.now() + LAY_MS;
+    do {
+      const { done, value } = each.making.next();
+      if (!done) continue;
+      each.off = value;
+      each.making = null;
+    } while (each.making && performance.now() < until);
+  }
   return {
     update(eye: Vec3) {
       for (const each of states) {
-        const { at, near, lay } = each.piece;
+        const { at, near } = each.piece;
         const seen = near(eye);
-        if (seen && !each.off && world.heightAt(at[0], at[2], at[1] + 6) !== null)
-          each.off = lay(each.own);
+        if (seen && !each.off && world.heightAt(at[0], at[2], at[1] + 6) !== null) make(each, eye);
         if (each.off && seen !== each.seen)
           for (const part of each.parts) part.visible = each.seen = seen;
       }

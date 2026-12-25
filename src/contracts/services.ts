@@ -371,6 +371,8 @@ export interface WorldService {
   heightAt(x: number, z: number, below?: number): number | null;
   /** The same ground, with what it is made of. The object is rewritten by the next call. */
   groundAt?(x: number, z: number, below?: number): Readonly<GroundSample> | null;
+  /** Whether all of the ground round here is solid yet. Until then a ray can go through some of it. */
+  firmAt?(x: number, z: number): boolean;
   sampleWater(position: Vec3): WaterSample;
   /** Holds back the sea inside a built or moving space. `sampleWater` answers for it. */
   addAirPocket?(pocket: AirPocket): Unsubscribe;

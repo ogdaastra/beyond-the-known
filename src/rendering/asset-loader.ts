@@ -1,4 +1,11 @@
-import { Mesh, Texture, SkinnedMesh, type Material, type WebGLRenderer } from 'three';
+import {
+  BufferAttribute,
+  Mesh,
+  Texture,
+  SkinnedMesh,
+  type Material,
+  type WebGLRenderer,
+} from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
@@ -30,6 +37,26 @@ function disposeModel(model: GLTF): void {
   }
   for (const item of resources) item.dispose();
   for (const image of images) image.close();
+}
+
+/**
+ * Files keep how see-through each corner is, also where nothing is. With it the same material needs
+ * a shader of its own, which would be built in the middle of play.
+ */
+export function opaque(model: Pick<GLTF, 'scenes'>): void {
+  for (const scene of model.scenes)
+    scene.traverse((object) => {
+      if (!(object instanceof Mesh)) return;
+      const { geometry } = object as Mesh;
+      const { color } = geometry.attributes;
+      if (color?.itemSize !== 4) return;
+      const plain = new BufferAttribute(new Float32Array(3 * color.count), 3);
+      for (let i = 0; i < color.count; i++) {
+        if (color.getW(i) !== 1) return;
+        plain.setXYZ(i, color.getX(i), color.getY(i), color.getZ(i));
+      }
+      geometry.setAttribute('color', plain);
+    });
 }
 
 function cache<T>(load: (url: string) => Promise<T>, destroy: (asset: T) => void) {
@@ -78,7 +105,11 @@ function cache<T>(load: (url: string) => Promise<T>, destroy: (asset: T) => void
 export function createAssetLoader(renderer: WebGLRenderer) {
   const ktx = new KTX2Loader().detectSupport(renderer);
   const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx);
-  const models = cache((url) => gltf.loadAsync(url), disposeModel);
+  const models = cache(async (url) => {
+    const model = await gltf.loadAsync(url);
+    opaque(model);
+    return model;
+  }, disposeModel);
   const textures = cache(
     (url) => ktx.loadAsync(url),
     (texture) => {

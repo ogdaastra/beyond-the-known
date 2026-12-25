@@ -42,12 +42,12 @@ import { createRelief } from './coast-relief';
 import { createSeaLight } from './sea-light';
 import { createWater } from './water';
 import { createSeaDrift } from './sea-drift';
-import { createDelivery, prepare, warmScene } from './warm';
+import { createArrivals, createDelivery, prepare, warmScene } from './warm';
 import { createFurther } from './further';
 import { roomHands, roomShare } from './deep-rooms';
 import { clearSight } from './sea-optics';
 import { settle } from './settle';
-import { drawsInSoftware, transparentOrder } from './sea-view';
+import { drawsInSoftware, surfaceShows, transparentOrder } from './sea-view';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 import { createDaylight, SkyLook } from './daylight';
 import { PlaceLight } from './place-light';
@@ -167,6 +167,7 @@ export function createThreeRenderService(
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
   const delivery = createDelivery();
+  const arrivals = createArrivals();
   const openSky = createOpenSky();
   let still = false;
   const water = createWater(scene, atmosphere, seaLight);
@@ -468,16 +469,19 @@ export function createThreeRenderService(
         if (child.userData[GROWS])
           child.addEventListener('childadded', ({ child: late }) => {
             late.traverse(settle);
-            if (warmed) delivery.queue(late);
+            if (!warmed) return;
+            arrivals.add(late);
+            delivery.queue(late);
           });
       });
       if (warmed) {
-        prepare(renderer, object, camera, scene);
+        arrivals.add(object);
         delivery.queue(object);
       }
       scene.add(object);
     },
     remove(object: Object3D) {
+      arrivals.drop(object);
       delivery.drop(object);
       object.traverse((child) => {
         detail.remove(child);
@@ -530,6 +534,7 @@ export function createThreeRenderService(
       // A software renderer draws the first view no slower for having waited, only later. It makes
       // the simpler shapes a few at a time, between its first frames.
       if (software) return;
+      curtains.warm(renderer);
       await warmScene(renderer, scene, camera);
       // Simpler shapes for everything that is here already, while nobody is waiting on a frame.
       scene.traverse((object) => {
@@ -572,12 +577,16 @@ export function createThreeRenderService(
       sea.sight = clearSight(sea.depth);
       sea.haze = 255 / atmosphere.airFogScale.value;
       const flood = seaLight.uniforms.seaCount.value > 0 ? sea : null;
-      if (immersion > 0)
+      if (immersion > 0 && seaLight.shafts())
         curtains.draw(renderer, camera, Math.round(canvas.width * resolution), tall());
       const target = frame?.open(renderer, resolution);
       const auto = scene.matrixWorldAutoUpdate;
+      const surface = water.root.visible;
       try {
+        // Drawing it would also stop the graphics card halfway, for a copy of the picture so far.
+        if (flood && !surfaceShows(camera, sea.depth, sea.sight)) water.root.visible = false;
         settle(scene);
+        arrivals.advance(renderer, scene, camera);
         scene.matrixWorldAutoUpdate = false;
         if (frame && target) {
           renderer.setTransparentSort(transparentOrder(water.level, submerged, water.root));
@@ -606,6 +615,7 @@ export function createThreeRenderService(
         if (frame && outside === null && view.filled) frame.unfinished(world);
         else world();
       } finally {
+        water.root.visible = surface;
         scene.matrixWorldAutoUpdate = auto;
         detail.end();
         if (changed) {

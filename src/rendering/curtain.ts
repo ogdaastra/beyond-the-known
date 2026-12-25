@@ -91,14 +91,25 @@ export function createCurtains(sea: ReturnType<typeof createSeaLight>['uniforms'
   scene.add(sheet);
   const flat = new OrthographicCamera();
   const size = new Vector2();
+  const into = () => {
+    if (!target) {
+      target = picture(false);
+      target.depthBuffer = false;
+    }
+    return target;
+  };
   return {
+    /** Has its shader built before anybody dives. Nothing waits for it. */
+    warm(renderer: WebGLRenderer) {
+      const before = renderer.getRenderTarget();
+      renderer.setRenderTarget(into());
+      renderer.compile(scene, flat);
+      renderer.setRenderTarget(before);
+    },
     /** `width` and `height` are those of the picture that the world is about to be drawn into. */
     draw(renderer: WebGLRenderer, camera: PerspectiveCamera, width: number, height: number) {
       size.set(Math.ceil(width / COARSE), Math.ceil(height / COARSE));
-      if (!target) {
-        target = picture(false);
-        target.depthBuffer = false;
-      }
+      const target = into();
       if (target.width !== size.x || target.height !== size.y) target.setSize(size.x, size.y);
       camera.updateMatrixWorld();
       camera.matrixWorld.extractBasis(across.value, upward.value, ahead.value);
