@@ -169,9 +169,6 @@ written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Cha
 | `audio/recorded/body/drip-8.ogg`         | https://archive.org/details/GOLD_TAPE_53_54_Water                                                                                                                | USC Cinema sound archive | CC0     |
 | `audio/recorded/body/drip-9.ogg`         | https://archive.org/details/GOLD_TAPE_53_54_Water                                                                                                                | USC Cinema sound archive | CC0     |
 | `audio/recorded/body/drip-10.ogg`        | https://archive.org/details/GOLD_TAPE_53_54_Water                                                                                                                | USC Cinema sound archive | CC0     |
-| `audio/recorded/body/plunge-1.ogg`       | https://archive.org/details/Red_Library_Water_2                                                                                                                  | USC Cinema sound archive | CC0     |
-| `audio/recorded/body/plunge-2.ogg`       | https://archive.org/details/Red_Library_Water_2                                                                                                                  | USC Cinema sound archive | CC0     |
-| `audio/recorded/body/plunge-3.ogg`       | https://archive.org/details/Red_Library_Water_2                                                                                                                  | USC Cinema sound archive | CC0     |
 | `audio/recorded/body/surface-1.ogg`      | https://archive.org/details/Red_Library_Water_1                                                                                                                  | USC Cinema sound archive | CC0     |
 | `audio/recorded/body/surface-2.ogg`      | https://archive.org/details/Red_Library_Water_1                                                                                                                  | USC Cinema sound archive | CC0     |
 | `audio/recorded/body/surface-3.ogg`      | https://archive.org/details/Red_Library_Water_1                                                                                                                  | USC Cinema sound archive | CC0     |
@@ -236,6 +233,9 @@ written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Cha
 | `audio/recorded/body/mask-on-2.ogg`      | https://archive.org/details/GOLD_TAPE_39_Miscellaneous                                                                                                           | USC Cinema sound archive | CC0     |
 | `audio/recorded/body/mask-wipe-1.ogg`    | https://archive.org/details/Red_Library_Water_2 + https://archive.org/details/Red_Library_Foley_Props_3 + https://archive.org/details/GOLD_TAPE_39_Miscellaneous | USC Cinema sound archive | CC0     |
 | `audio/recorded/body/mask-wipe-2.ogg`    | https://archive.org/details/Red_Library_Water_2 + https://archive.org/details/Red_Library_Foley_Props_3 + https://archive.org/details/GOLD_TAPE_39_Miscellaneous | USC Cinema sound archive | CC0     |
+| `audio/recorded/body/plunge-1.ogg`       | https://archive.org/details/GOLD_TAPE_53_54_Water                                                                                                                | USC Cinema sound archive | CC0     |
+| `audio/recorded/body/plunge-2.ogg`       | https://archive.org/details/GOLD_TAPE_53_54_Water + https://archive.org/details/Red_Library_Water_2                                                              | USC Cinema sound archive | CC0     |
+| `audio/recorded/body/plunge-3.ogg`       | https://archive.org/details/GOLD_TAPE_53_54_Water + https://archive.org/details/Red_Library_Water_2                                                              | USC Cinema sound archive | CC0     |
 
 <!-- end of body -->
 
