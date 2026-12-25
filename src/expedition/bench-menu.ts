@@ -42,7 +42,9 @@ export class BenchMenu implements GameSystem {
   private services: GameServices | null = null;
   private readonly off: Unsubscribe[] = [];
   private readonly dialog = el('dialog', 'kit-menu bench-menu');
-  private readonly sheet = new StandingSheet(this.dialog);
+  private readonly sheet = new StandingSheet(this.dialog, () => {
+    this.glitch.turn();
+  });
   private readonly glitch = hologram(this.dialog, 'bench-tear');
   private readonly heading = el('h2');
   private readonly charge = el('span', 'kit-charge');
@@ -437,6 +439,7 @@ export class BenchMenu implements GameSystem {
       }
       this.working = 0;
       // Nothing was held back while the machine ran, so a cancelled job costs nothing.
+      const worn = kit.goesOn(recipe.result.item);
       const done = kit.fabricate(recipe, bench);
       const made = kit.items.get(recipe.result.item);
       const build = keyName(services.input, 'build');
@@ -445,7 +448,9 @@ export class BenchMenu implements GameSystem {
           ? ` Press ${build} anywhere to build with it.`
           : '';
       this.say(
-        done ? `${kit.name(recipe.result.item)} made.${next}` : 'The job could not finish.',
+        done
+          ? `${kit.name(recipe.result.item)} made${worn ? ' and put on' : ''}.${next}`
+          : 'The job could not finish.',
         done ? 'fabricate_done' : 'denied',
       );
       if (done) services.bus.emit('save:requested', { reason: 'checkpoint' });
