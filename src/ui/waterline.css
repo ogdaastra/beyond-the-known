@@ -1,0 +1,56 @@
+/*
+ * Lettering that stands in the sea, as the name of the game does on its title: cream over the
+ * water, and paler and a little to one side below it. Only for the few words that are a moment.
+ * The element has its words twice, once as text and once in `data-words`.
+ */
+.waterline {
+  --line: 0.53em;
+  --swell: 0.11em;
+  position: relative;
+  width: max-content;
+  white-space: nowrap;
+  color: transparent !important;
+  text-shadow: none !important;
+}
+.waterline::before,
+.waterline::after {
+  content: attr(data-words);
+  position: absolute;
+  inset: 0;
+  mask-repeat: repeat-x, no-repeat;
+}
+.waterline::before {
+  color: #f4efe2;
+  mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 12' preserveAspectRatio='none'%3E%3Cpath d='M0 6q27.5 12 55 0t55 0V0H0Z'/%3E%3C/svg%3E"),
+    linear-gradient(#000 0 0);
+  mask-size:
+    1.25em var(--swell),
+    100% var(--line);
+  mask-position:
+    0 calc(var(--line) - 0.5px),
+    0 0;
+}
+.waterline::after {
+  color: transparent;
+  background: linear-gradient(#cfe3da var(--line), #5f9296 0.95em) text;
+  mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 12' preserveAspectRatio='none'%3E%3Cpath d='M0 6q27.5 12 55 0t55 0V12H0Z'/%3E%3C/svg%3E"),
+    linear-gradient(#000 0 0);
+  mask-size:
+    1.25em var(--swell),
+    100% 2em;
+  mask-position:
+    0 var(--line),
+    0 calc(var(--line) + var(--swell) - 0.5px);
+  translate: 0.045em 0.035em;
+}
+@media (forced-colors: active) {
+  .waterline {
+    color: CanvasText !important;
+  }
+  .waterline::before,
+  .waterline::after {
+    content: none;
+  }
+}

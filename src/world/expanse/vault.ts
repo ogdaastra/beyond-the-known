@@ -49,6 +49,38 @@ function pillows(m: Mason) {
   }
 }
 
+/**
+ * A body with many uneven faces, as somebody would draw it: seven corners round its edge, then the
+ * four of the face that looks this way, and which corner goes to which.
+ */
+const many: readonly (readonly [turn: number, far: number])[] = [
+  ...([
+    [0.15, 0.46],
+    [1.0, 0.5],
+    [1.85, 0.42],
+    [2.75, 0.49],
+    [3.6, 0.44],
+    [4.5, 0.5],
+    [5.45, 0.45],
+  ] as const),
+  ...([
+    [0.7, 0.2],
+    [2.2, 0.25],
+    [3.9, 0.19],
+    [5.3, 0.24],
+  ] as const),
+];
+const joined = [
+  [0, 0],
+  [0, 1],
+  [1, 2],
+  [1, 3],
+  [2, 4],
+  [2, 5],
+  [3, 5],
+  [3, 6],
+] as const;
+
 /** Four slabs in a row, each with one picture cut into it. */
 function slabs(m: Mason) {
   const [x, y, z] = tablet.at;
@@ -69,13 +101,13 @@ function slabs(m: Mason) {
           }
         };
         // The thing in the middle is on all four.
-        for (const s of [1, -1])
-          line([
-            [0, 0.44 * s],
-            [0.38, -0.22 * s],
-            [-0.38, -0.22 * s],
-            [0, 0.44 * s],
-          ]);
+        const rim = many.map(([a, r]) => [r * cos(a), r * sin(a)] as const);
+        const [front, back] = [rim.slice(7), rim.slice(0, 7)];
+        for (const edge of [back, front]) line([...edge, ...edge.slice(0, 1)]);
+        for (const [n, m] of joined) {
+          const [p, q] = [front[n], back[m]];
+          if (p && q) line([p, q], tone.pale, 0.035);
+        }
         if (i > 0) ring(0.86, tone.pale);
         if (i === 1) spokes(9, 1.02, 1.16);
         if (i > 1) ring(1, 0xcee8ed);

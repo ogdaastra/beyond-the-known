@@ -35,62 +35,105 @@
 #ui-root:has(> dialog[open]) .hud-notifications {
   visibility: hidden;
 }
-/* The list stands at the left. Whatever is open unfolds beside it, and the list stays. */
-.pause-menu[open] {
-  display: grid;
-}
+/*
+ * The picture stops and stays where it is, and the water gets darker from the left, as on the title.
+ * The list stands in it as words, and whatever is open is a sheet beside it, from top to bottom.
+ */
 .pause-menu {
-  grid-template: minmax(0, 1fr) / 17em 0fr;
-  width: fit-content;
-  /* Nothing in it may be scrolled to while it grows. In a low window, the list itself scrolls. */
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: linear-gradient(90deg, #04151bdb, #04151ba8 24%, #04151b33 60%, #04151b1f);
+  /* Nothing in it may be scrolled to while it moves. In a low window, the list itself scrolls. */
   overflow: clip;
 }
-.pause-menu:has(> .pause-page:not([hidden])) {
-  grid-template-columns: 15.5em minmax(0, 1fr);
-  width: min(94vw, 66em);
+.pause-menu::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.pause-menu[open] {
+  display: grid;
+  grid-template: minmax(0, 1fr) / auto minmax(0, 54em);
 }
 .pause-rail {
+  box-sizing: border-box;
   min-width: 0;
   min-height: 0;
+  padding: 5vh 3.4em 5vh 9vw;
   overflow-y: auto;
   scrollbar-width: none;
+  display: grid;
+  align-content: safe center;
 }
 .pause-page {
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
-  height: min(40em, 94dvh - 2 * var(--inset) - 2px);
-  margin-left: 1.6em;
-  padding-left: 1.6em;
-  border-left: 1px solid var(--line);
+  height: 100dvh;
+  padding: 8vh 2.6em 5vh;
+  background: #071c22ed;
   overflow-y: auto;
   scrollbar-width: thin;
 }
 .pause-menu p {
   color: var(--muted);
 }
-/* The rail cuts off whatever stands out of it. */
-#ui-root .pause-home button:focus-visible {
-  outline-offset: -2px;
+.pause-home {
+  display: grid;
+  justify-items: start;
+  gap: 0.1em;
+  font-size: clamp(1em, 1.25vw, 1.5em);
 }
 .pause-home > h2 {
-  padding-inline-start: 0.44em;
+  margin: 0 0 0.55em;
+  font-size: 3em;
+  font-weight: 750;
+  line-height: 1;
 }
-.pause-home .menu-action[aria-current] {
+/* Words on the water, as on the title. One of them is gold and underlined, and never two. */
+.pause-home .menu-action {
+  width: auto;
+  padding: 0.24em 0;
+  border: 0;
+  background: none;
+  font-size: 1.3em;
+  font-weight: 500;
+  text-shadow: 0 1px 5px #04151b;
+  text-underline-offset: 0.28em;
+  text-decoration-thickness: 2px;
+}
+.pause-home .pause-quit {
+  margin-top: 0.7em;
+}
+#ui-root .pause-home .menu-action:is(:hover, :focus-visible, [aria-current]) {
+  background: none;
   color: var(--gold);
-  background: var(--control);
+  outline: 0;
+  text-decoration-line: underline;
+}
+#ui-root .pause-home:has(.menu-action:hover) .menu-action:not(:hover),
+#ui-root .pause-home:has(.menu-action:focus-visible) .menu-action:not(:hover, :focus-visible) {
+  color: var(--paper);
+  text-decoration-line: none;
 }
 .pause-context {
+  position: absolute;
+  left: 9vw;
+  bottom: 4vh;
   display: grid;
   gap: 0.35em;
   color: var(--muted);
   font-size: max(0.81em, 12.5px);
-  margin: 1.4em 0 0;
-  padding-inline: 0.85em;
+  margin: 0;
   line-height: 1.4;
 }
 .pause-context span:last-child {
-  font-size: max(0.88em, 12px);
+  opacity: 0.75;
 }
 .menu-back {
   font-size: 0.9em;
@@ -101,14 +144,29 @@
 }
 .setting-groups {
   display: grid;
-  gap: 1.25em 2.3em;
-  margin-bottom: 1em;
+  gap: 2.1em;
+  align-content: start;
   clear: both;
 }
+/* The name of a part stands beside what is in it. */
+.setting-groups > div {
+  display: grid;
+  grid-template-columns: 9.5em minmax(0, 1fr);
+  column-gap: 1.6em;
+}
+.setting-groups > div > * {
+  grid-column: 2;
+}
 .setting-groups h3 {
-  color: inherit;
-  margin: 0 0 0.35em;
+  grid-area: 1 / 1 / span 9;
+  color: var(--paper);
+  margin: 0.45em 0 0;
+  font-size: 1.12em;
   font-weight: 650;
+  line-height: 1.25;
+}
+.setting-groups h3 + label {
+  border-top-color: transparent;
 }
 .setting-groups label,
 .binding {
@@ -202,7 +260,8 @@
   font-size: 0.88em;
 }
 .setting-groups button {
-  margin: 0 0 0.8em;
+  justify-self: start;
+  margin: 0.3em 0 0;
 }
 .graphics-detail {
   font-size: 0.86em;
@@ -223,23 +282,19 @@
 .binding:last-child {
   margin-bottom: 1em;
 }
-@media (min-width: 940px) {
-  .setting-groups {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .setting-groups > div:first-child {
-    grid-row: 1 / span 2;
-  }
-}
 @media (max-height: 560px) {
   .pause-menu {
     font-size: calc(0.92rem * var(--text-scale, 1));
   }
-  .pause-home .menu-action {
-    padding: 0.48em 0.85em;
+  .pause-home > h2 {
+    font-size: 2.1em;
   }
-  .pause-context {
-    margin-top: 0.65em;
+  .pause-home .menu-action {
+    padding: 0.1em 0;
+    font-size: 1.15em;
+  }
+  .pause-page {
+    padding-block: 5vh 4vh;
   }
 }
 /* With optional field panels out of the way the two buttons share one corner. */
@@ -278,9 +333,28 @@
   box-sizing: border-box;
   max-height: 100%;
   margin: 0 -0.3em;
-  padding-inline: 0.3em;
+  padding: 0 0.9em 0 0.3em;
   overflow-y: auto;
   scrollbar-width: thin;
+}
+/* The last line fades for as long as there is more under it. */
+@supports (animation-timeline: scroll(self)) {
+  .pause-page :is(.bindings, .setting-groups) {
+    mask: linear-gradient(#000 calc(100% - var(--more, 0em)), transparent);
+    animation: more-below linear both;
+    animation-timeline: scroll(self);
+  }
+}
+@property --more {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes more-below {
+  0%,
+  92% {
+    --more: 4em;
+  }
 }
 .pause-page :is(.bindings, .setting-groups) ~ button {
   justify-self: start;
@@ -307,49 +381,63 @@
 .pause-page .save-controls summary {
   display: none;
 }
-/* Over the title there is nothing to go back to but the title. */
+/* Over the title there is nothing to go back to but the title. The sheet lies on its words. */
 .pause-menu[data-alone] :is(.pause-rail, [data-journey]) {
   display: none;
 }
-.pause-menu[data-alone]:has(> .pause-page:not([hidden])) {
-  grid-template-columns: minmax(0, 1fr);
-  width: min(94vw, 50em);
+.pause-menu[data-alone] {
+  background: none;
+}
+.pause-menu[data-alone][open] {
+  grid-template-columns: minmax(0, calc(50em + 9vw));
 }
 .pause-menu[data-alone] .pause-page {
-  margin: 0;
-  padding: 0;
-  border: 0;
+  padding-left: 9vw;
+  background: #071c22;
 }
 /* No room for both: a page takes the place of the list. */
-@media (max-width: 820px), (max-height: 420px) {
-  .pause-menu:has(> .pause-page:not([hidden])) {
+@media (max-width: 940px), (max-height: 420px) {
+  .pause-rail {
+    padding-inline: 6vw;
+  }
+  .pause-context {
+    left: 6vw;
+  }
+  .pause-menu[open]:has(> .pause-page:not([hidden])) {
     grid-template-columns: minmax(0, 1fr);
-    width: min(94vw, 40em);
   }
   .pause-menu:has(> .pause-page:not([hidden])) > .pause-rail {
     display: none;
   }
-  .pause-page {
-    height: calc(94dvh - 2 * var(--inset) - 2px);
-    margin: 0;
-    padding: 0;
-    border: 0;
+  .pause-page,
+  .pause-menu[data-alone] .pause-page {
+    padding-inline: 6vw;
   }
 }
-@media (max-height: 420px) and (min-width: 550px) {
-  .pause-menu:not(:has(> .pause-page:not([hidden]))) {
+@media (max-width: 620px) {
+  .setting-groups > div {
     grid-template-columns: minmax(0, 1fr);
-    width: min(94vw, 37em);
   }
+  .setting-groups > div > *,
+  .setting-groups h3 {
+    grid-area: auto;
+  }
+}
+/* Two rows of words, and the line at the foot has the other side to itself. */
+@media (max-height: 420px) {
   .pause-home {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.32em 0.85em;
+    grid-template-columns: auto auto;
+    column-gap: 2.4em;
   }
-  .pause-home > :is(h2, p) {
-    grid-column: 1/-1;
+  .pause-home > h2 {
+    grid-column: 1 / -1;
   }
-  .pause-home h2 {
-    margin-bottom: 0;
+  .pause-home .pause-quit {
+    margin: 0;
+  }
+  .pause-context {
+    left: auto;
+    right: 6vw;
+    text-align: right;
   }
 }

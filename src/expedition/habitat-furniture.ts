@@ -149,13 +149,48 @@ export function lab(): Parts {
   f.tube(blue, 0.17, 0.17, 0.06, 14, { at: [0.06, 0.52, 0], tip: 0x5a8098, grain: 0 });
   f.tube(steel, 0.025, 0.025, 0.46, 8, { at: [0.06, 0.26, 0], grain: 0 });
   f.tube(dark, 0.16, 0.18, 0.03, 12, { at: [0.06, 0.02, 0], grain: 0 });
-  // The microscope.
-  f.panel(dark, [0.2, 0.03, 0.18], { at: [-0.02, 0.915, 0], grain: 0 });
-  f.box(cream, [0.05, 0.3, 0.06], { at: [-0.1, 1.06, 0], tip: 0xe9e3d0, grain: 0 });
-  f.box(dark, [0.14, 0.02, 0.12], { at: [-0.01, 1, 0], grain: 0 });
-  f.tube(cream, 0.032, 0.028, 0.22, 12, { at: [-0.01, 1.18, 0], turn: [0, 0, 0.34], grain: 0 });
-  f.tube(dark, 0.022, 0.022, 0.08, 10, { at: [-0.06, 1.31, 0], turn: [0, 0, 0.34], grain: 0 });
-  g.tube(0xdff6ff, 0.03, 0.03, 0.01, 12, { at: [-0.01, 0.985, 0], grain: 0 });
+  // The microscope: a heavy foot, an arm that bends over the stage, and a nose with three lenses.
+  f.panel(dark, [0.21, 0.035, 0.17], { at: [-0.03, 0.918, 0], grain: 0 }, 0.016);
+  for (const [x, y, turn, long] of [
+    [-0.115, 0.995, 0.04, 0.15],
+    [-0.108, 1.105, -0.12, 0.11],
+    [-0.083, 1.185, -0.62, 0.09],
+  ] as const)
+    f.panel(
+      cream,
+      [0.045, long, 0.055],
+      { at: [x, y, 0], turn: [0, 0, turn], tip: 0xe9e3d0, grain: 0 },
+      0.018,
+    );
+  f.panel(dark, [0.13, 0.016, 0.13], { at: [-0.02, 1.005, 0], grain: 0 }, 0.006);
+  f.box(0xdfeef0, [0.03, 0.004, 0.09], { at: [0, 1.015, 0], grain: 0 });
+  f.tube(cream, 0.036, 0.036, 0.06, 20, { at: [-0.012, 1.2, 0], tip: 0xe9e3d0, grain: 0 });
+  f.tube(dark, 0.038, 0.03, 0.022, 20, { at: [-0.012, 1.16, 0], grain: 0 });
+  for (const [i, long] of [0.075, 0.045, 0.058].entries()) {
+    const a = (i / 3) * Math.PI * 2;
+    f.tube(i ? steel : orange, 0.011, 0.008, long, 12, {
+      at: [-0.012 + Math.cos(a) * 0.019, 1.15 - long / 2, Math.sin(a) * 0.019],
+      turn: [-Math.sin(a) * 0.22, 0, Math.cos(a) * 0.22],
+      grain: 0,
+    });
+  }
+  // Two eyepieces, tipped towards whoever sits there, and the wheel that brings it into focus.
+  f.panel(cream, [0.07, 0.05, 0.09], { at: [0, 1.243, 0], grain: 0, tip: 0xe9e3d0 }, 0.018);
+  for (const z of [-0.026, 0.026]) {
+    f.tube(cream, 0.016, 0.018, 0.09, 16, { at: [0.045, 1.285, z], turn: [0, 0, -0.75], grain: 0 });
+    f.tube(dark, 0.019, 0.016, 0.03, 16, { at: [0.083, 1.32, z], turn: [0, 0, -0.75], grain: 0 });
+  }
+  f.tube(dark, 0.026, 0.026, 0.1, 20, {
+    at: [-0.115, 1.04, 0],
+    turn: [Math.PI / 2, 0, 0],
+    grain: 0,
+  });
+  f.tube(steel, 0.013, 0.013, 0.125, 16, {
+    at: [-0.115, 1.04, 0],
+    turn: [Math.PI / 2, 0, 0],
+    grain: 0,
+  });
+  g.tube(0xdff6ff, 0.022, 0.022, 0.01, 16, { at: [-0.01, 0.94, 0], grain: 0 });
   // Tubes in a rack, a dish of something under a dome, and a lamp on an arm.
   f.box(timber, [0.1, 0.02, 0.36], { at: [-0.14, 0.98, 0.42], ...wood });
   for (let i = 0; i < 6; i++) {
@@ -175,11 +210,26 @@ export function lab(): Parts {
     });
   f.panel(0x5a7884, [0.05, 0.9, 1.5], { at: [-0.41, 1.34, 0], grain: 0 });
   f.panel(timber, [0.24, 0.035, 0.74], { at: [-0.28, 1.5, 0.36], ...wood });
-  for (let i = 0; i < 5; i++)
-    f.tube([0x7a5f86, 0xe2dcc8, 0x4e6a4a, 0xb98a3e, 0x34566b][i] ?? cream, 0.045, 0.045, 0.13, 10, {
-      at: [-0.28, 1.585, 0.09 + i * 0.135],
+  // Jars of what was brought home, no two filled as high, each with a lid and a paper label.
+  for (const [i, tint] of [0x7a5f86, 0xc98a4a, 0x4e6a4a, 0xb98a3e, 0x34566b].entries()) {
+    const z = 0.09 + i * 0.135;
+    const [wide, high] = i % 2 ? [0.038, 0.16] : [0.05, 0.12];
+    const full = high * ([0.7, 0.45, 0.8, 0.6, 0.35][i] ?? 0.5);
+    const foot = 1.518;
+    f.tube(tint, wide, wide, full, 18, { at: [-0.28, foot + full / 2, z], grain: 0 });
+    f.tube(0xc4d9d8, wide * 0.96, wide * 0.96, high - full, 18, {
+      at: [-0.28, foot + (high + full) / 2, z],
       grain: 0,
     });
+    f.tube(i % 2 ? orange : dark, wide * 0.9, wide * 0.94, 0.022, 18, {
+      at: [-0.28, foot + high + 0.011, z],
+      grain: 0,
+    });
+    f.box(0xe9e3d0, [0.003, 0.04, wide * 0.9], {
+      at: [-0.28 + wide, foot + high * 0.42, z],
+      grain: 0,
+    });
+  }
   g.box(0xf0fbff, [0.05, 0.015, 1.3], { at: [-0.32, 1.76, 0], grain: 0 });
   return {
     cabin: bake(f, { at: [-0.1, 1.6, 0], colour: 0xcff2ff, power: 1.6, reach: 0.6 }),

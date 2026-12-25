@@ -15,12 +15,17 @@ function download(json: string, slot: SaveSlotId, suffix = ''): void {
   }, 1000);
 }
 
+export interface SaveSystem extends GameSystem {
+  /** Writes what there is and goes back to the title. It stays, and says so, if that fails. */
+  quit(): Promise<boolean>;
+}
+
 /** One active slot per session. Restore before enabling any automatic writes. */
 export function createSaveSystem(
   root: HTMLElement,
   fallback: SaveSlotId,
   title?: StartMenu,
-): GameSystem {
+): SaveSystem {
   let slot = title ? preferredSlot(title, fallback) : fallback;
   const panel = document.createElement('details');
   panel.className = 'save-controls';
@@ -52,8 +57,10 @@ export function createSaveSystem(
   panel.append(heading, message, details, save, exportFile, importFile, previous, picker);
   const stop = new AbortController();
   let dispose = () => {};
+  let quit = () => Promise.resolve(false);
 
   return {
+    quit: () => quit(),
     id: 'saves',
     order: SYSTEM_ORDER.ui,
     async init(services) {
@@ -144,6 +151,16 @@ export function createSaveSystem(
             warn('Save failed. Check storage and other open game tabs.');
           },
         );
+      };
+      quit = async () => {
+        try {
+          if (enabled) await persistence.save(slot, 'manual');
+        } catch {
+          warn('Save failed, so the game stays open. Check storage and other open game tabs.');
+          return false;
+        }
+        location.reload();
+        return true;
       };
       const off = bus.on('save:requested', ({ reason }) => {
         request(reason);

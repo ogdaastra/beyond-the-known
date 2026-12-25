@@ -34,8 +34,30 @@ export const tone = {
   bone: 0xd8cdd6,
 } as const;
 
+/** Colours that are always metal. Everything else is stone. */
+const metals: ReadonlySet<number> = new Set([tone.alloy, tone.bright, 0xa57b57]);
+
+/** What a face is made of, kept beside its colour. The renderer dresses each in its own way. */
+const made = { metal: 0, block: 0.6, wall: 1 } as const;
+/** A face at least this long and this high was too big to cut in one piece, so it is laid. */
+const LAID = 2.6;
+
+function makeup(points: readonly Vec3[], colour: number): number {
+  if (metals.has(colour)) return made.metal;
+  let [low, high] = [Infinity, -Infinity];
+  let long = 0;
+  const [a] = points;
+  for (const p of points) {
+    low = Math.min(low, p[1]);
+    high = Math.max(high, p[1]);
+    if (a) long = Math.max(long, Math.hypot(p[0] - a[0], p[2] - a[2]));
+  }
+  return high - low > LAID && long > LAID ? made.wall : made.block;
+}
+
 interface Cell {
   readonly at: number[];
+  /** Red, green, blue, and what it is made of. */
   readonly rgb: number[];
   readonly faces: number[];
   readonly solid: number[];
@@ -114,10 +136,11 @@ export class Mason {
     const start = cell.at.length / 3;
     this.tint.setHex(colour);
     const { r, g, b } = this.tint;
+    const kind = makeup(points, colour);
     points.forEach((p, i) => {
       const light = shade[i] ?? shade[0] ?? 1;
       cell.at.push(p[0], p[1], p[2]);
-      cell.rgb.push(r * light, g * light, b * light);
+      cell.rgb.push(r * light, g * light, b * light, kind);
     });
     let felt = loose ? null : cell.solid;
     if (this.find !== null) {
@@ -400,7 +423,9 @@ export class Mason {
       const vertices = new Float32Array(at);
       const geometry = new BufferGeometry();
       geometry.setAttribute('position', new BufferAttribute(vertices, 3));
-      geometry.setAttribute('color', new BufferAttribute(new Float32Array(rgb), 3));
+      const dressed = material.defines?.['BTK_STONE'] === 1;
+      const paint = dressed ? rgb : rgb.filter((_, i) => i % 4 < 3);
+      geometry.setAttribute('color', new BufferAttribute(new Float32Array(paint), dressed ? 4 : 3));
       geometry.setIndex(new BufferAttribute(new Uint32Array(faces), 1));
       geometry.computeVertexNormals();
       const mesh = new Mesh(geometry, material);
@@ -445,7 +470,7 @@ function pack(at: readonly number[], faces: readonly number[]) {
   return { vertices: new Float32Array(vertices), indices };
 }
 
-/** Dressed stone. The relief pass gives it grain, seams and rain. */
+/** Dressed stone and the metal let into it. src/rendering/dressed-stone.ts gives both their look. */
 export function stone(emissive = 0x14121c): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive });
   material.defines = { BTK_STONE: 1, BTK_HEWN: 1 };

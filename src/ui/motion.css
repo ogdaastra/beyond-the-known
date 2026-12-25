@@ -146,6 +146,16 @@
       }
     }
   }
+  /* This one is as large as the window, and only the words on it come in. */
+  [data-motion='full'] .pause-menu:is([open], :not([open])) {
+    transform: none;
+    @starting-style {
+      transform: none;
+    }
+  }
+  [data-motion='full'] .pause-menu[open] .pause-home > * {
+    animation: come-across 0.26s var(--settle) backwards;
+  }
   /* A page, and whatever takes the place of something else in a dialog. */
   [data-motion='full'] .pause-page > section {
     animation: come-across 0.26s var(--settle) backwards;

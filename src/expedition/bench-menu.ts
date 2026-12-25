@@ -12,7 +12,7 @@ import type { Bench, Expedition } from './expedition';
 import { hologram } from './hologram';
 import { icon } from './icons';
 import { itemWords } from './item-words';
-import { needsList, reasons, type KitTab } from './kit-menu';
+import { needsList, partsHeld, reasons, type KitTab } from './kit-menu';
 import { button, settle, type PageHost } from './kit-parts';
 import { StandingSheet } from './standing-sheet';
 import type { Canvas, Site, WallProjector } from './wall-projector';
@@ -297,7 +297,11 @@ export class BenchMenu implements GameSystem {
           el(
             'small',
             '',
-            ready ? 'Ready' : state.blocked === 'materials' ? 'Missing parts' : 'Waiting',
+            ready
+              ? 'Ready'
+              : state.blocked === 'materials'
+                ? partsHeld(state.ingredients)
+                : 'Waiting',
             kit.tracked === recipe.id ? ' · tracked' : '',
           ),
         );

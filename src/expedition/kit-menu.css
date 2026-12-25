@@ -5,13 +5,14 @@
  */
 .kit-menu {
   /* Larger letters need the room more than the pictures do. */
-  --cell: calc(3.75em / var(--text-scale, 1));
+  --cell: calc(4.5em / var(--text-scale, 1));
   --rail: 11em;
   --side: calc(27.8em - 10em * var(--text-scale, 1));
   --lit: #7dfbe6;
   --focus: #ffe2b8;
   --alarm: #ff9a78;
   --met: #86f3c8;
+  --muted: #aed9d6;
   --hair: rgb(125 251 230 / 20%);
   --pad: rgb(125 251 230 / 8%);
   --deep: rgb(1 18 26 / 55%);
@@ -263,6 +264,26 @@
 .kit-kinds {
   margin: -0.4em -0.6em;
   padding: 0.4em 0.6em;
+}
+/* What is cut off at the foot is on its way out of sight, and there is more to scroll to. */
+@supports (animation-timeline: scroll(self)) {
+  .kit-main,
+  .kit-words {
+    mask: linear-gradient(#000 calc(100% - var(--more, 0em)), transparent);
+    animation: kit-more linear both;
+    animation-timeline: scroll(self);
+  }
+}
+@property --more {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes kit-more {
+  0%,
+  92% {
+    --more: 3.2em;
+  }
 }
 /* The findings have a list of kinds down their side. */
 .kit-body[data-tab='findings'] {
@@ -536,6 +557,10 @@
   height: 2.2em;
   flex: none;
 }
+.kit-cell > .item-icon {
+  width: 3em;
+  height: 3em;
+}
 .item-icon .a {
   fill: var(--tint);
 }
@@ -695,6 +720,10 @@
   margin-left: auto;
   color: var(--muted);
   font-size: 0.92em;
+}
+/* What cannot be made yet steps back, and still can be read. */
+.kit-list button:has(> small):not([data-ready], [aria-pressed='true'], :hover) > .item-icon {
+  opacity: 0.6;
 }
 .kit-list button[data-ready] small {
   color: var(--met);

@@ -7,15 +7,29 @@ import { GOLD, TURN, arc, beside, downy, folding, type Form } from './land-forms
 export const mane: Form = downy((far) => {
   const g = new Growth();
   const roll = dice(211);
-  const count = far ? 8 : 22;
-  for (let i = 0; i < count; i++) {
-    const a = i * GOLD;
-    // Wide enough that one foot of it runs into the next.
-    const away = 1.05 * Math.sqrt((i + 0.5) / count);
-    const [x, z] = [Math.cos(a) * away, Math.sin(a) * away];
-    const high = (0.62 + 0.38 * roll()) * (1.05 - 0.35 * away);
-    const over = 0.34 + 0.34 * roll();
-    const veer = (roll() - 0.5) * 0.36;
+  // It grows in tussocks: a few feet of unequal size, and every blade leans out of its own.
+  const feet = [
+    [0.1, -0.08, 1, 8],
+    [-0.62, 0.3, 0.74, 5],
+    [0.52, 0.58, 0.86, 6],
+    [0.34, -0.78, 0.62, 4],
+    [-0.5, -0.62, 0.5, 3],
+  ] as const;
+  const blades = far
+    ? feet.flatMap((foot) => (foot[3] > 4 ? [foot, foot, foot] : [foot]))
+    : feet.flatMap((foot) => Array.from({ length: foot[3] }, () => foot));
+  for (const [i, [fx, fz, size]] of blades.entries()) {
+    const a = i * 2.1 + 1.3 * roll();
+    const lean = roll();
+    const [x, z] = [
+      fx + Math.cos(a) * 0.09 * (0.3 + lean) * size,
+      fz + Math.sin(a) * 0.09 * (0.3 + lean) * size,
+    ];
+    // The ones in the middle are tall and nearly upright, and those round them short and bent.
+    const high = size * (1.12 - 0.62 * lean) * (0.85 + 0.3 * roll());
+    // All of it leans a little with the wind that blows off the sea.
+    const over = 0.2 + Math.cos(a) * (0.12 + 0.42 * lean) * size;
+    const veer = Math.sin(a) * (0.12 + 0.42 * lean) * size;
     const tone = roll();
     // Each is twisted its own way, so that there is no side from which all of them are thin.
     const twist = 1.93 + 1.9 * (roll() - 0.5);
@@ -27,7 +41,7 @@ export const mane: Form = downy((far) => {
     g.strip(
       path,
       [Math.cos(twist), 0, Math.sin(twist)],
-      (t) => (far ? 0.17 : 0.06) * (1 - t ** 1.8),
+      (t) => (far ? 0.15 : 0.05) * (1 - t ** 1.8),
       (t) => [
         blend(
           blend(0x5a4438, tone > 0.5 ? 0xc0946c : 0xaa9a6a, smooth(t, 0, 0.5)),
@@ -501,7 +515,8 @@ export const swag: Form = (far) => {
   const arms = far ? 8 : 18;
   for (let i = 0; i < arms; i++) {
     const s = ((i + 0.5) / arms) * 2 - 1;
-    const long = (0.5 + 0.5 * roll()) * (1 - 0.3 * Math.abs(s));
+    // A few long ones in the middle, and most of them short. All of one length would be a comb.
+    const long = (0.26 + 0.74 * roll() ** 1.6) * (1 - 0.55 * s * s);
     const out = 0.12 + 0.16 * roll();
     const steps = far ? 2 : 6;
     const path = Array.from({ length: steps + 1 }, (_, k): Triple => {
@@ -517,8 +532,8 @@ export const swag: Form = (far) => {
       [
         blend(
           blend(0x35503f, tone > 0.55 ? 0x8fae62 : 0x5f9a78, smooth(t, 0, 0.45)),
-          0xfff0c4,
-          smooth(t, 0.5, 1) * (edge === 0 ? 0.9 : 0.5),
+          0xd9c98a,
+          smooth(t, 0.6, 1) * (edge === 0 ? 0.6 : 0.35),
         ),
         0.16 * t * t,
         0.25 * smooth(t, 0.6, 1),

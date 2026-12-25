@@ -68,6 +68,12 @@ export function describeVehicle(
   ];
 }
 
+/** How far somebody has come with what a job needs, for the end of its row in a list. */
+export function partsHeld(list: readonly Ingredient[]): string {
+  const met = list.filter(({ held, count }) => held >= count).length;
+  return `${String(met)} of ${String(list.length)} ${list.length === 1 ? 'part' : 'parts'}`;
+}
+
 /**
  * What a job needs, one row for each thing, with what is held of it and what is short. With
  * `discreet`, nothing is said about what nobody has come across yet.

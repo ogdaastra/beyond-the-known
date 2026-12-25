@@ -11,6 +11,7 @@ import { difficultyField, type Difficulty } from './difficulty';
 import { Layers } from './layers';
 import type { Preferences, Settings } from './settings';
 import { icon, menuAction } from './menu-icons';
+import './waterline.css';
 import './pause-menu.css';
 
 const labels: Record<InputAction, string> = {
@@ -66,6 +67,8 @@ export function createPauseMenu(
   story?: {
     playOpening: () => void;
     difficulty?: Difficulty;
+    /** Saves, and goes back to the title. False if nothing could be saved. */
+    quit?: () => Promise<boolean>;
   },
 ): PauseMenu {
   const offerHints = !!story;
@@ -111,6 +114,9 @@ export function createPauseMenu(
 
   title(home, 'Paused', 'pause-title');
   home.hidden = false;
+  const paused = home.querySelector('h2');
+  paused?.classList.add('waterline');
+  if (paused) paused.dataset['words'] = 'Paused';
   title(options, 'Settings', 'settings-title');
   options.append(groups);
   title(keys, 'Keybinds', 'keys-title');
@@ -348,6 +354,18 @@ export function createPauseMenu(
       menuAction(bindings);
       menuAction(files);
       home.append(resume, configure, bindings, files);
+      const leave = story?.quit;
+      if (leave) {
+        const quit = button('Save and quit', () => {
+          // The page of saves says what is wrong.
+          void leave().then((left) => {
+            if (!left) files.click();
+          });
+        });
+        menuAction(quit);
+        quit.classList.add('pause-quit');
+        home.append(quit);
+      }
       home.append(context);
       function group(name: string) {
         const heading = document.createElement('h3');

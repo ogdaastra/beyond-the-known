@@ -188,20 +188,35 @@ function buildPosts(services: CityServices): () => void {
 function buildInlay(services: CityServices, material: MeshBasicMaterial): () => void {
   const m = new Mason();
   const warm = 0xffd2a0;
-  const cool = 0xcdb6ff;
+  /** The same light as in everything else that they left on. */
+  const own = 0xe4dfa0;
   const loose = { loose: true, bevel: 0 } as const;
+  // Every blade has its own tone cut into its foot, as a row of strokes that swells and dies away.
   for (const [list, base] of [
     [fins, PAVED],
     [roofFins, ROOF + 0.12],
   ] as const)
-    for (const [x, z, long, deep, , yaw] of list)
-      for (const s of [-1, 1])
-        m.block(
-          [x + s * (deep + 0.55) * Math.sin(yaw), base + 2, z + s * (deep + 0.55) * Math.cos(yaw)],
-          [long * 0.62, 0.045, 0.05],
-          cool,
-          { ...loose, turn: yaw },
-        );
+    for (const [i, [x, z, long, deep, , yaw]] of list.entries())
+      for (const s of [-1, 1]) {
+        const strokes = 9 + 2 * (i % 4);
+        const wide = Math.min(0.34, (long * 1.1) / strokes);
+        for (let k = 0; k < strokes; k++) {
+          const t = (k + 0.5) / strokes;
+          const beat = Math.abs(Math.cos((k - (strokes - 1) / 2) * (0.9 + 0.22 * (i % 5))));
+          const u = (k - (strokes - 1) / 2) * wide;
+          const v = s * (deep + 0.52);
+          m.block(
+            [
+              x + u * Math.cos(yaw) + v * Math.sin(yaw),
+              base + 2.05,
+              z - u * Math.sin(yaw) + v * Math.cos(yaw),
+            ],
+            [0.045, 0.07 + 0.5 * Math.sin(Math.PI * t) * (0.25 + 0.75 * beat), 0.05],
+            own,
+            { ...loose, turn: yaw },
+          );
+        }
+      }
   for (const {
     at: [x, y, z],
     turn,
@@ -242,7 +257,7 @@ function buildInlay(services: CityServices, material: MeshBasicMaterial): () => 
             a[2] + (b[2] - a[2]) * t + (s * 5.6 * (b[0] - a[0])) / run,
           ],
           [0.07, 0.55, 0.07],
-          cool,
+          own,
           loose,
         );
     }
@@ -289,7 +304,7 @@ function buildInlay(services: CityServices, material: MeshBasicMaterial): () => 
   for (const [x, y, z] of [crest.gallery.at, crest.array.at])
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      m.block([x + 6.8 * Math.cos(a), y + 0.13, z + 6.8 * Math.sin(a)], [0.34, 0.015, 0.05], cool, {
+      m.block([x + 6.8 * Math.cos(a), y + 0.13, z + 6.8 * Math.sin(a)], [0.34, 0.015, 0.05], own, {
         ...loose,
         turn: -a,
       });

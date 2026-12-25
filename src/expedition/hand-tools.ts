@@ -116,23 +116,52 @@ export function habitatBuilder(): Held {
       turn: [0.22, 0, 0],
       grain: 0,
     });
-  f.panel(shell, [0.075, 0.07, 0.2], { at: [0, 0.075, -0.03], tip: 0xf6efe0, grain: 0.02 }, 0.014);
-  f.panel(orange, [0.078, 0.016, 0.12], { at: [0, 0.075, -0.02], grain: 0 }, 0.004);
+  f.panel(shell, [0.075, 0.07, 0.2], { at: [0, 0.075, -0.03], tip: 0xf6efe0, grain: 0 }, 0.022);
+  // The same cheek plates, collar and seam as on the scanner.
+  f.panel(dark, [0.079, 0.036, 0.104], { at: [0, 0.074, -0.018], grain: 0 }, 0.004);
+  f.panel(0xadad96, [0.083, 0.028, 0.094], { at: [0, 0.074, -0.018], grain: 0 }, 0.003);
+  f.panel(orange, [0.0775, 0.0725, 0.009], { at: [0, 0.075, -0.098], grain: 0 }, 0.02);
+  f.panel(dark, [0.079, 0.074, 0.006], { at: [0, 0.075, -0.108], grain: 0 }, 0.02);
+  // At the back, what is left on the reel.
+  f.panel(dark, [0.052, 0.04, 0.008], { at: [0, 0.078, 0.071], grain: 0 }, 0.003);
+  for (let i = 0; i < 4; i++)
+    f.box(i < 3 ? light : 0x22505a, [0.007, 0.022, 0.003], {
+      at: [-0.0165 + i * 0.011, 0.078, 0.0755],
+      grain: 0,
+    });
   // The reel, with the end of the plate drawn off it.
-  f.tube(dark, 0.05, 0.05, 0.05, 18, { at: [0, 0.128, 0.025], turn: [0, 0, 1.571], grain: 0 });
-  f.tube(0xb9c6c9, 0.042, 0.042, 0.058, 18, {
-    at: [0, 0.128, 0.025],
-    turn: [0, 0, 1.571],
-    grain: 0.03,
-  });
-  f.panel(0xb9c6c9, [0.046, 0.004, 0.12], { at: [0, 0.118, -0.075], turn: [0.12, 0, 0] }, 0.001);
+  // Two flanges with holes through them, and wound plate between, not quite to the rim.
+  const axle = [0, 0, 1.571] as const;
+  f.tube(0xb9c6c9, 0.038, 0.038, 0.044, 32, { at: [0, 0.128, 0.025], turn: axle, grain: 0.05 });
+  for (const side of [-1, 1]) {
+    f.tube(dark, 0.05, 0.05, 0.007, 36, { at: [side * 0.025, 0.128, 0.025], turn: axle, grain: 0 });
+    f.tube(0x4a5962, 0.046, 0.046, 0.002, 36, {
+      at: [side * 0.0295, 0.128, 0.025],
+      turn: axle,
+      grain: 0,
+    });
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.3;
+      f.tube(dark, 0.0085, 0.0085, 0.002, 14, {
+        at: [side * 0.031, 0.128 + Math.sin(a) * 0.029, 0.025 + Math.cos(a) * 0.029],
+        turn: axle,
+        grain: 0,
+      });
+    }
+    f.tube(orange, 0.012, 0.012, 0.008, 18, {
+      at: [side * 0.031, 0.128, 0.025],
+      turn: axle,
+      grain: 0,
+    });
+  }
+  f.panel(0xb9c6c9, [0.036, 0.004, 0.12], { at: [0, 0.114, -0.075], turn: [0.12, 0, 0] }, 0.001);
   // The head: a ring that holds three lenses round a middle one.
-  f.tube(dark, 0.036, 0.044, 0.05, 14, { at: [0, 0.075, -0.15], turn: [1.571, 0, 0], grain: 0 });
-  f.hoop(orange, 0.044, 0.006, 18, { at: [0, 0.075, -0.178], grain: 0 });
+  f.tube(dark, 0.036, 0.044, 0.05, 28, { at: [0, 0.075, -0.15], turn: [1.571, 0, 0], grain: 0 });
+  f.hoop(orange, 0.044, 0.006, 32, { at: [0, 0.075, -0.178], grain: 0 });
   for (let i = 0; i < 3; i++) {
     const a = i * 2.094 + 1.571;
     const at = [Math.cos(a) * 0.042, 0.075 + Math.sin(a) * 0.042] as const;
-    f.tube(shell, 0.009, 0.013, 0.08, 8, {
+    f.tube(shell, 0.009, 0.013, 0.08, 16, {
       at: [at[0], at[1], -0.205],
       turn: [1.571, 0, 0],
       grain: 0,
