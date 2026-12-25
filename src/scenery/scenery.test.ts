@@ -1,10 +1,4 @@
-import {
-  InstancedMesh,
-  Matrix4,
-  PerspectiveCamera,
-  type Material,
-  type Object3D,
-} from 'three';
+import { InstancedMesh, Matrix4, PerspectiveCamera, type Material, type Object3D } from 'three';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ColliderDesc, GameServices, Vec3 } from '../contracts';
 import { kinds } from './kinds';
