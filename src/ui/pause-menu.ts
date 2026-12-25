@@ -469,7 +469,10 @@ export function createPauseMenu(
       }
       currentGroup = group('Reading and motion');
       field('reducedMotion', 'Reduce motion');
-      if (offerHints) field('headMotion', 'Head movement', 0, 100, 10, '%');
+      if (offerHints) {
+        field('headMotion', 'Head movement', 0, 100, 10, '%');
+        field('pointerDrift', 'View follows the pointer', 0, 200, 25, '%');
+      }
       field('textScale', 'Text size', 100, 150, 5, '%');
       field('noticeTime', 'Time to read notices', 100, 300, 25, '%');
       if (offerHints) {

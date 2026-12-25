@@ -26,3 +26,33 @@
 [data-device='pad'] .kit-step:last-child kbd::after {
   content: 'RB';
 }
+/* A mouse that lies still has nothing to say while the sheet moves about under it. */
+[data-device='pad'] .kit-menu * {
+  pointer-events: none;
+}
+/* Signs of the pad beside what they do: the groups, and what A makes of the thing they are on. */
+[data-device='pad'] .kit-rail:not([hidden]) + .kit-drawer .kit-tray h3::after {
+  content: 'LB  RB';
+  float: right;
+  padding: 0 0.7em;
+  border: 1px solid var(--line);
+  border-radius: 1em;
+  font-size: max(0.8em, 12px);
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: pre;
+  color: var(--muted);
+}
+[data-device='pad']
+  .kit-body:has(.kit-tile[data-swift='']:focus)
+  .kit-actions
+  button:first-child::after {
+  content: 'A';
+  display: inline-block;
+  min-width: 1.35em;
+  margin-left: 0.7em;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+  font-size: 0.85em;
+  line-height: 1.35;
+}

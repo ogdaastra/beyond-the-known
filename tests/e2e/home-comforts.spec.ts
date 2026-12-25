@@ -1,6 +1,6 @@
 import { expect, test } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
-import { drawLess, enter, face, menu, outfit, pass, prompt, save, type Host } from './field';
+import { drawLess, enter, face, menu, outfit, pass, prompt, save, thing, type Host } from './field';
 
 const origin: Vec3 = [-47, -13.2, -142];
 const at = (x: number, y: number, z: number): Vec3 => [origin[0] + x, origin[1] + y, origin[2] + z];
@@ -40,7 +40,7 @@ test('a home has something to find out, something to look at, and somewhere to s
   await face(page, at(0.8, 0.1, -0.8), at(2.4, 1.1, -2.4));
   await expect(prompt(page)).toContainText('Laboratory');
   await page.keyboard.press('e');
-  await menu(page).locator('[data-key="try-exp_scrubbed_air"]').click();
+  await (await thing(page, 'Scrubbed air')).click();
   await menu(page).getByRole('button', { name: 'Begin', exact: true }).click();
   await page.keyboard.press('Escape');
   await expect(menu(page)).toBeHidden();
@@ -108,6 +108,6 @@ test('what a home at the bottom of the sea finds out can be made there', async (
   await face(page, [x - 0.8, y + 0.1, z - 0.8], [x - 2.4, y + 1.3, z - 2.4]);
   await expect(prompt(page)).toContainText('abricator');
   await page.keyboard.press('e');
-  await expect(menu(page).getByRole('button', { name: 'Silk frame' }).first()).toBeVisible();
+  await expect(await thing(page, 'Silk frame')).toBeVisible();
   expect(errors).toEqual([]);
 });

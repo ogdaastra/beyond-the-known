@@ -5,6 +5,8 @@ import { el } from './el';
 import type { Expedition } from './expedition';
 import { icon } from './icons';
 import { button, type KitPage, type PageHost } from './kit-parts';
+import { isSign } from './shelf-signs';
+import { Shelves, type Shelf } from './shelves';
 
 /** An animal in light, small enough to stand over a table. */
 export interface Figure {
@@ -20,6 +22,8 @@ export interface Known {
   readonly id: string;
   readonly name: string;
   readonly note: string;
+  /** Where it lives. */
+  readonly region: { readonly id: string; readonly name: string };
 }
 /** Every animal that a table can show, and somebody to draw them. */
 export interface Menagerie {
@@ -144,6 +148,8 @@ export class HomeFigures {
 
 /** Every animal that was scanned, to choose one from. */
 export class FigurePage implements KitPage {
+  private readonly shelves = new Shelves();
+
   constructor(
     private readonly kit: Expedition,
     private readonly menagerie: Menagerie,
@@ -152,41 +158,81 @@ export class FigurePage implements KitPage {
   ) {}
 
   nodes(host: PageHost): Node[] {
-    const { kit, menagerie, piece } = this;
+    const { menagerie, piece, shelves } = this;
+    // The ones that were scanned last come first.
     const known = [...menagerie.known()].reverse();
-    const chosen = known.find(({ id }) => id === piece.figure) ?? null;
     const shown = shownBy(menagerie, piece);
-    const tint = kit.habitats.module(piece.module).tint;
-    const row = (id: string | undefined, name: string, note: string) => {
-      const line = button(
-        '',
-        () => {
-          piece.figure = id;
-          host.say(id ? `${name} comes up.` : 'It shows whatever you scan next.', 'kit_fit');
-          this.altered();
-          host.redraw();
-        },
-        `figure-${id ?? 'last'}`,
-      );
-      line.setAttribute('aria-pressed', String((chosen?.id ?? undefined) === id));
-      line.append(icon('holo_table', tint), el('span', '', name), el('small', '', note));
-      return line;
-    };
-    const list = el('div', 'kit-list', el('h3', '', 'Animals you have scanned'));
-    if (known.length) {
-      list.append(row(undefined, 'Whatever you scanned last', known[0]?.name ?? ''));
-      for (const { id, name } of known) list.append(row(id, name, ''));
-    } else
-      list.append(
-        el('p', 'kit-hint', 'Nothing yet. Scan an animal out there, and it comes home with you.'),
-      );
+    const { tint } = this.kit.habitats.module(piece.module);
+    const regions = new Map(known.map(({ region }) => [region.id, region.name]));
+    const all: Shelf[] = [...regions].map(([id, name]) => ({
+      key: id,
+      name,
+      sign: isSign(id) ? id : 'organic',
+      tiles: known
+        .filter(({ region }) => region.id === id)
+        .map((one) => ({
+          key: `figure-${one.id}`,
+          name: one.name,
+          picture: icon('holo_table', tint),
+          note: one.id === shown?.id ? 'over the table now' : '',
+          ready: true,
+        })),
+    }));
+    if (!all.length)
+      all.push({
+        key: 'none',
+        name: 'Animals you have scanned',
+        sign: 'organic',
+        tiles: [],
+        hint: 'Nothing yet. Scan an animal out there, and it comes home with you.',
+      });
+    return shelves.nodes(all, shown && `figure-${shown.id}`, {
+      detail: () => this.detail(host, shown),
+      quick: true,
+      act: (key) => {
+        const one = known.find(({ id }) => key === `figure-${id}`);
+        if (one) this.show(host, one);
+      },
+    });
+  }
+
+  private detail(host: PageHost, shown: Known | null): HTMLElement {
+    const { kit, piece } = this;
     const panel = el('aside', 'kit-detail');
-    if (shown)
+    if (!shown) return panel;
+    const newest = piece.figure === undefined;
+    panel.append(
+      el(
+        'div',
+        'kit-title',
+        icon('holo_table', kit.habitats.module(piece.module).tint),
+        el('h3', '', shown.name),
+      ),
+      el('p', '', shown.note),
+      el('p', 'kit-hint', 'It stands over the table for as long as there is power.'),
+    );
+    if (newest) panel.append(el('p', 'kit-hint', 'The next animal you scan takes its place.'));
+    else
       panel.append(
-        el('div', 'kit-title', icon('holo_table', tint), el('h3', '', shown.name)),
-        el('p', '', shown.note),
-        el('p', 'kit-hint', 'It stands over the table for as long as there is power.'),
+        el(
+          'div',
+          'kit-actions',
+          button(
+            'Show whatever I scan next',
+            () => {
+              this.show(host, null);
+            },
+            'figure-last',
+          ),
+        ),
       );
-    return [el('div', 'kit-main', list), panel];
+    return panel;
+  }
+
+  private show(host: PageHost, one: Known | null): void {
+    this.piece.figure = one?.id;
+    host.say(one ? `${one.name} comes up.` : 'It shows whatever you scan next.', 'kit_fit');
+    this.altered();
+    host.redraw();
   }
 }

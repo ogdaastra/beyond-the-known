@@ -107,7 +107,8 @@ import { ItemFeed } from './expedition/item-feed';
 import { Outing } from './expedition/outing';
 import { HULL, type Vessel } from './expedition/fleet';
 import { OutingSystem } from './expedition/outing-system';
-import { BenchMenu, type OpenBench } from './expedition/bench-menu';
+import { Regard } from './expedition/regard';
+import { BenchMenu, type Maker, type OpenBench } from './expedition/bench-menu';
 import { KitMenu } from './expedition/kit-menu';
 import { Seat } from './expedition/seat';
 import { WallProjector } from './expedition/wall-projector';
@@ -542,11 +543,14 @@ async function boot(): Promise<void> {
     () =>
       builder?.active ? true : vehicles?.active || seat?.taken ? 'scan' : (cabs?.hands ?? false),
     () => seat?.aim() ?? cabs?.aim() ?? null,
+    () => atWork?.touched() ?? null,
   );
   const shelfControl =
     streamed && !orbitOnly
       ? shelfMechanism(content, interaction, () => settings.values.reducedMotion)
       : null;
+  // Where they look while a hologram is up, which draws the view along with it.
+  const regard = new Regard(uiRoot, () => settings.values.pointerDrift / 100);
   let menu: KitMenu | undefined;
   let atWork: BenchMenu | undefined;
   let hands: FirstPersonKit | undefined;
@@ -1052,12 +1056,18 @@ async function boot(): Promise<void> {
       if (!refusal) kit.consume(id);
       return refusal;
     };
-    const projector = new WallProjector(still);
-    const works = (atWork = new BenchMenu(uiRoot, kit, projector));
+    const projector = new WallProjector(still, regard.onWall);
+    const works: BenchMenu = (atWork = new BenchMenu(
+      uiRoot,
+      kit,
+      projector,
+      (target) => camp.maker(target) ?? habitats?.maker(target) ?? aboard(target),
+    ));
     const open: OpenBench = (bench, page, site) => {
       if (page === 'make') works.open(bench, site);
       else menu?.open(bench, page);
     };
+    const camp = new SurveyCraft(interaction, kit.craft, open, () => works.working, still);
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
     const animals = new Map(
       content.bundle.creatures
@@ -1071,7 +1081,9 @@ async function boot(): Promise<void> {
         discovery.recordedDiscoveries().flatMap((record) => {
           const one = animals.get(record.discovery);
           const note = content.discovery(record.discovery)?.observation ?? '';
-          return one ? [{ id: one.id, name: one.name, note }] : [];
+          const id = one?.regions[0] ?? '';
+          const region = { id, name: content.bundle.regions.find((r) => r.id === id)?.name ?? '' };
+          return one ? [{ id: one.id, name: one.name, note, region }] : [];
         }),
       figure: (id) =>
         likeness(content.bundle.creatures.find((one) => one.id === id) ?? { habit: undefined }),
@@ -1143,6 +1155,11 @@ async function boot(): Promise<void> {
       power: vessel.power,
       ...bench,
     });
+    const aboard = (target: EntityId): Maker | null => {
+      const vessel = horizons.makerOf(target);
+      const site = vessel && horizons.makerSite(vessel);
+      return site ? { bench: aboardOf(vessel, benches.maker(vessel)), site } : null;
+    };
     const benches: Record<
       Parameters<Shipyard['work']>[1],
       (vessel: Vessel) => Omit<Bench, 'storage' | 'power'>
@@ -1243,7 +1260,7 @@ async function boot(): Promise<void> {
           own?.breathe(out, effort);
         },
       )),
-      new SurveyCraft(interaction, kit.craft, open, () => works.working, still),
+      camp,
       habitats,
       vehicles,
       ...kinds,
@@ -1263,6 +1280,7 @@ async function boot(): Promise<void> {
       }),
       wayBack,
       menu,
+      regard,
       works,
       projector,
       projector.home,
@@ -1340,6 +1358,7 @@ async function boot(): Promise<void> {
         return { ...work, drive: skimmer?.view ?? null };
       },
       senses: {
+        glance: regard.glance,
         scan: () => scanning(),
         signal: () => receiver.reading,
         hour: () => (sky ? hourAt(sky.seconds) : null),
@@ -1390,6 +1409,7 @@ async function boot(): Promise<void> {
         () => kitInHand.motion,
         still,
         () => settings.values.headMotion / 100,
+        regard.glance,
       ),
       new VisorFilm(
         () => kitInHand.motion,

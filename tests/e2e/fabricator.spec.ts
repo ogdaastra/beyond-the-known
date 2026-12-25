@@ -1,6 +1,6 @@
 import type { GameServices } from '../../src/contracts';
 import { expect, test, type Page } from './play';
-import { enter, face, make, menu, outfit, prompt } from './field';
+import { enter, face, look, make, menu, outfit, pass, prompt, thing } from './field';
 
 type Host = Window & { __BTK__?: GameServices };
 
@@ -10,6 +10,21 @@ const projector = (page: Page) =>
   page.evaluate(
     () => (window as Host).__BTK__?.render.scene.getObjectByName('wall-projector')?.visible,
   );
+
+/** Turn to the first sign that hangs beside the machine in the craft, which is the one for tools. */
+async function aimAtSign(page: Page) {
+  const at = await page.evaluate(() => {
+    const signs = (window as Host).__BTK__?.render.scene.getObjectByName('wall-signs');
+    if (!signs) throw new Error('No signs');
+    // It is a square metre, stretched. The first sign is near its upper corner on the left.
+    const { x, y, z } = signs.localToWorld(signs.position.clone().set(0, 0.2, 0.25));
+    return [x, y, z] as const;
+  });
+  await look(page, [...at]);
+  // What is looked at is found once a frame, and a click before that is still on the machine.
+  await pass(page, 0.3);
+  return /Tools and lamps/;
+}
 
 test('the fabricator holds its own hologram up beside it, and takes it back', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -35,8 +50,32 @@ test('the fabricator holds its own hologram up beside it, and takes it back', as
   await make(page, 'Horn cord');
   await page.keyboard.press('Escape');
   await expect(menu(page)).toBeHidden();
-  await expect.poll(() => projector(page)).not.toBe(true);
-  const after = await eye(page);
-  expect(Math.hypot(...before.map((v, i) => v - (after[i] ?? 0)))).toBeLessThan(0.05);
+  // Its signs stay beside it for as long as somebody stands there, and the eyes are back.
+  await expect
+    .poll(async () => {
+      const after = await eye(page);
+      return Math.hypot(...before.map((v, i) => v - (after[i] ?? 0)));
+    })
+    .toBeLessThan(0.05);
+  expect(await projector(page)).toBe(true);
+
+  // A click straight on one of the signs opens the hologram on that group.
+  const group = await aimAtSign(page);
+  await page.evaluate(() => {
+    document.dispatchEvent(new MouseEvent('mousedown', { button: 0 }));
+  });
+  await expect(sheet.getByRole('tab', { selected: true })).toHaveAccessibleName(group);
+  // A thing is chosen with one click, and made with one more.
+  await expect(sheet.getByRole('tab')).not.toHaveCount(1);
+  const cord = await thing(page, 'Horn cord');
+  await cord.click();
+  await expect(sheet.getByRole('status')).toBeEmpty();
+  await cord.click();
+  await expect(sheet.getByRole('status')).toContainText('made', { timeout: 60000 });
+  // Whoever walks off leaves it.
+  await page.keyboard.press('s');
+  await expect(menu(page)).toBeHidden();
+  await look(page, [20, 9, 85.2]);
+  await expect.poll(() => projector(page)).toBe(false);
   expect(errors).toEqual([]);
 });

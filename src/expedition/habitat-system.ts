@@ -35,7 +35,8 @@ import type { Menagerie } from './home-figures';
 import { HomeLife, restMinutes, type Spot } from './home-life';
 import type { Chair } from './seat';
 import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
-import type { OpenBench } from './bench-menu';
+import type { Maker, OpenBench } from './bench-menu';
+import type { Site } from './wall-projector';
 import { minutes } from './minutes';
 import type { Reserve } from './reserve';
 
@@ -654,6 +655,31 @@ export class HabitatSystem implements GameSystem, AirPocket {
     this.services?.bus.emit('ui:notification', { kind: 'system', text });
   }
 
+  private makerSite(home: Home, piece: Piece): Site {
+    const pose = this.kit.habitats.pose(home, piece);
+    return {
+      frame: {
+        position: new Vector3(...home.toWorld(pose.x, pose.y, pose.z)),
+        turn: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), home.heading + pose.angle),
+      },
+      at: [0.31, 0, 0],
+      angle: 0,
+      half: 0.75,
+      hatch: { face: hatchAt.face - 0.31, up: hatchAt.up, aside: hatchAt.aside },
+    };
+  }
+  /** The fabricator with this name, if there is one and it can be used now. */
+  maker(target: EntityId): Maker | null {
+    for (const { home, at, locks } of this.standing.values()) {
+      const piece = at.get(target)?.piece;
+      if (!piece) continue;
+      const wet = piece.host !== null && locks.get(piece.host)?.water;
+      if (wet || this.kit.habitats.module(piece.module).shape !== 'fabricator') return null;
+      return { bench: home, site: this.makerSite(home, piece) };
+    }
+    return null;
+  }
+
   private work(
     services: GameServices,
     entry: Standing,
@@ -685,19 +711,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     if (this.life.work(home, piece, at)) return;
     switch (module.shape) {
       case 'fabricator':
-        this.open(home, 'make', {
-          frame: {
-            position: new Vector3(...home.toWorld(pose.x, pose.y, pose.z)),
-            turn: new Quaternion().setFromAxisAngle(
-              new Vector3(0, 1, 0),
-              home.heading + pose.angle,
-            ),
-          },
-          at: [0.31, 0, 0],
-          angle: 0,
-          half: 0.75,
-          hatch: { face: hatchAt.face - 0.31, up: hatchAt.up, aside: hatchAt.aside },
-        });
+        this.open(home, 'make', this.makerSite(home, piece));
         return;
       case 'locker':
         this.open(home, 'pack');
