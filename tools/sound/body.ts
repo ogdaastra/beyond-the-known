@@ -317,19 +317,6 @@ export const body: readonly Source[] = [
       above: 250,
     },
   ]),
-  usc('ia600800.us.archive.org/16/items/Red_Library_Water_2', 'R23-45-Jumping Into Water', [
-    {
-      name: 'plunge',
-      at: [
-        [1.045, 3.3],
-        [4.655, 6.4],
-        [7.09, 8.17],
-      ],
-      below: 1100,
-      above: 40,
-      fade: [0.02, 0.7],
-    },
-  ]),
   usc('ia601600.us.archive.org/12/items/Red_Library_Water_1', 'R23-09-Water Splashes', [
     {
       name: 'surface',
