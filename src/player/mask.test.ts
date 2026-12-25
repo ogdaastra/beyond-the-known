@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { Mask, Wearing, type MaskCue, type MaskPhase, type Shore } from './mask';
+import { diving, Mask, Wearing, type MaskCue, type MaskPhase, type Shore } from './mask';
 import { DOFF } from './mask-moves';
 
 const FRAME = 1 / 60;
@@ -53,6 +53,32 @@ it('stays on for somebody who only comes up for air, or wades', () => {
   expect(spend(20, surface)).toEqual(['on']);
   expect(spend(20, { ...land, depth: 0.5 })).toEqual(['on']);
   expect(cues).toEqual([]);
+});
+
+it('is not put on by wading in, however far short of swimming', () => {
+  const { mask, spend } = diver();
+  mask.settle(false);
+  expect(spend(5, { ...land, depth: 0.8 })).toEqual(['off']);
+});
+
+it('expects a dive only where the fall ends in water to swim in', () => {
+  /** A sea level with the world's zero, over flat ground at that height. */
+  const shore = (ground: number) => ({
+    heightAt: () => ground,
+    sampleWater: ([, y]: readonly [number, number, number]) => ({
+      submerged: y < 0,
+      depth: Math.max(0, -y),
+      surfaceY: 0,
+      current: null,
+      stale: false,
+    }),
+  });
+  // Coming down from a hop, with their eyes 1.9 m above the ground.
+  const falls = (ground: number) => diving([0, ground + 1.9, 0], [0, -3, 0], shore(ground));
+  expect(falls(0.3)).toBe(false);
+  expect(falls(-0.5)).toBe(false);
+  expect(diving([0, 1.6, 0], [0, -3, 0], shore(-4))).toBe(true);
+  expect(diving([0, 1.6, 0], [0, 3, 0], shore(-4))).toBe(false);
 });
 
 it('waits until both hands have nothing to do', () => {
