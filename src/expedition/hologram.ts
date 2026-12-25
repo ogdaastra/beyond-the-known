@@ -99,6 +99,39 @@ export function hologram(dialog: HTMLElement, name = 'holo-tear') {
     return echo;
   });
   dialog.append(plate, band, ...echoes);
+  const touch = el('div', 'holo-touch');
+  touch.setAttribute('aria-hidden', 'true');
+  dialog.append(touch);
+  dialog.addEventListener('pointerdown', ({ target, offsetX, offsetY }) => {
+    if (target instanceof HTMLElement) press(target.closest('button'), target, offsetX, offsetY);
+  });
+  // A controller has no place on a button. It says that it has pressed one, and that is its middle.
+  dialog.addEventListener('pad:press', ({ target }) => {
+    if (target instanceof HTMLElement)
+      press(target, target, target.offsetWidth / 2, target.offsetHeight / 2);
+  });
+  /** Light runs out from where a button was touched. `x` and `y` are on `from`, as it lies there. */
+  function press(on: HTMLElement | null, from: HTMLElement, x: number, y: number): void {
+    if (!on || still()) return;
+    let at: HTMLElement | null = from;
+    while (at && at !== dialog) {
+      x += at.offsetLeft - at.scrollLeft;
+      y += at.offsetTop - at.scrollTop;
+      const up: Element | null = at.offsetParent;
+      // Whatever scrolls between the two moves it as well.
+      for (let box: Element | null = at.parentElement; box && box !== up; box = box.parentElement) {
+        x -= box.scrollLeft;
+        y -= box.scrollTop;
+      }
+      at = up instanceof HTMLElement ? up : null;
+    }
+    touch.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+    for (const one of touch.getAnimations()) one.cancel();
+    touch.animate(
+      { opacity: [0.95, 0], scale: ['0.15', '1'] },
+      { duration: 380, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' },
+    );
+  }
   let timer = 0;
 
   const still = () =>

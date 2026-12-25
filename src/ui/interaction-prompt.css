@@ -12,6 +12,14 @@
   font: 600 calc(1.125rem * var(--text-scale, 1))/1.5 var(--face);
 }
 
+/* Beside the signs of a machine, where it would lie over the next of them. */
+[data-sign] > .interaction-prompt {
+  top: 50%;
+  right: calc(50% + 7em);
+  left: auto;
+  transform: translateY(-50%);
+}
+
 .interaction-prompt :is(kbd, i) {
   font: inherit;
 }

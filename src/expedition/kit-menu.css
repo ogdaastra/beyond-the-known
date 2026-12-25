@@ -151,7 +151,6 @@
   border: 1px solid transparent;
   border-radius: 0.2em;
   padding: 0.38em 0.9em;
-  cursor: pointer;
 }
 .kit-menu button:hover {
   background: rgb(125 251 230 / 18%);
@@ -500,7 +499,6 @@
 }
 .kit-menu .kit-cell[data-empty] {
   background: none;
-  cursor: default;
 }
 /* An empty one is only marked at its corners. */
 .kit-cell[data-empty]::before,
@@ -764,17 +762,14 @@
 .kit-blocked {
   color: var(--gold);
 }
-.kit-progress {
-  height: 4px;
-  margin-top: 0.7em;
-  background: var(--hair);
-}
-.kit-progress i {
-  display: block;
-  height: 100%;
-  background: var(--met);
-  transform-origin: left;
-  transform: scaleX(0);
+/* The machine is at work, and the button to stop it fills up. */
+.kit-menu .kit-actions button[data-working] {
+  background: linear-gradient(
+    to right,
+    rgb(134 243 200 / 55%) calc(var(--done, 0) * 100%),
+    rgb(125 251 230 / 12%) 0
+  );
+  color: var(--paper);
 }
 /* The foot: the dials of the bracelet again, with their names. */
 .kit-menu > footer {

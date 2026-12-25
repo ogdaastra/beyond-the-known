@@ -1,3 +1,4 @@
+import { reach, type Box } from '../core';
 import './pad-menu.css';
 
 /** Where each button goes. The left stick moves about like the four of the cross. */
@@ -14,34 +15,10 @@ const ways: Readonly<Record<string, readonly [x: number, y: number]>> = {
 const CONTROLS =
   'button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])';
 const OPEN = '[role="tab"][aria-selected="true"]';
-/** Something a little to the side is further off than something straight ahead. */
-const ASIDE = 2.6;
-
-type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
-
-/** How far it is from one box to another in a direction, or null when it does not lie that way. */
-export function reach(from: Box, to: Box, [x, y]: readonly [number, number]): number | null {
-  const middle = (box: Box) => [(box.left + box.right) / 2, (box.top + box.bottom) / 2] as const;
-  const [[fx, fy], [tx, ty]] = [middle(from), middle(to)];
-  const on = (tx - fx) * x + (ty - fy) * y;
-  const gap = x
-    ? x > 0
-      ? to.left - from.right
-      : from.left - to.right
-    : y > 0
-      ? to.top - from.bottom
-      : from.top - to.bottom;
-  // Neighbours may overlap by a hair, on a sheet that is seen at an angle.
-  const size = x ? from.right - from.left : from.bottom - from.top;
-  if (on <= 1 || gap < -size / 2) return null;
-  const [low, high, a, b] = x
-    ? [from.top, from.bottom, to.top, to.bottom]
-    : [from.left, from.right, to.left, to.right];
-  const aside = Math.max(0, a - high, low - b);
-  const off = x ? Math.abs(ty - fy) : Math.abs(tx - fx);
-  return Math.max(0, gap) + aside * ASIDE + off * 0.12;
-}
-
+const upright = (tab: Element) =>
+  tab.closest('[role="tablist"]')?.getAttribute('aria-orientation') === 'vertical';
+/** Milliseconds that something stays pressed after a button of the pad was. */
+const PRESSED = 130;
 const send = (target: Element, type: string) => {
   target.dispatchEvent(new Event(type, { bubbles: true }));
 };
@@ -100,12 +77,18 @@ export class PadMenus {
         if (dialog.classList.contains('pause-menu')) return false;
         this.leave(dialog);
         return true;
-      case 'PadB':
-        this.leave(dialog);
+      case 'PadB': {
+        // From what can be done with a thing it is one step back to the thing.
+        const thing =
+          this.on(dialog)?.closest('.kit-detail') &&
+          dialog.querySelector<HTMLElement>('.kit-tile[aria-pressed="true"]');
+        if (thing) this.focus(thing);
+        else this.leave(dialog);
         return true;
+      }
       case 'PadLB':
       case 'PadRB':
-        this.turn(dialog, code === 'PadLB' ? 'ArrowLeft' : 'ArrowRight');
+        this.turn(dialog, code === 'PadLB' ? -1 : 1);
         return true;
       default:
         return false;
@@ -151,13 +134,16 @@ export class PadMenus {
     const on = this.on(dialog);
     if (on && way[0] && this.adjust(on, way[0])) return;
     if (on?.matches('[role="tab"]')) {
-      if (way[0]) {
-        this.turn(dialog, way[0] < 0 ? 'ArrowLeft' : 'ArrowRight');
+      const [along, into] = upright(on) ? [way[1], way[0]] : way;
+      if (along) {
+        this.turn(dialog, along);
         return;
       }
       // Into the page, at whatever is chosen there, and not at whatever hangs lowest over it.
-      const page = dialog.querySelector<HTMLElement>('[role="tabpanel"]');
-      if (way[1] > 0 && page) {
+      const page =
+        document.getElementById(on.getAttribute('aria-controls') ?? '') ??
+        dialog.querySelector<HTMLElement>('[role="tabpanel"]');
+      if (into > 0 && page) {
         const all = this.controls(page);
         this.focus(all.find((each) => each.matches('[aria-pressed="true"]')) ?? all[0]);
         return;
@@ -182,7 +168,9 @@ export class PadMenus {
     }
     // Of the tabs only the one that is open is a place to be.
     const tab = !on?.matches('[role="tab"]') && best?.matches('[role="tab"]');
-    this.focus((tab && dialog.querySelector<HTMLElement>(OPEN)) || best);
+    this.focus(
+      (tab && best?.closest('[role="tablist"]')?.querySelector<HTMLElement>(OPEN)) || best,
+    );
   }
 
   private focus(next: HTMLElement | undefined): void {
@@ -236,6 +224,12 @@ export class PadMenus {
       return;
     }
     this.last = on.getBoundingClientRect();
+    // It goes in under a finger that is not there.
+    on.dispatchEvent(new Event('pad:press', { bubbles: true }));
+    on.setAttribute('data-pressed', '');
+    window.setTimeout(() => {
+      on.removeAttribute('data-pressed');
+    }, PRESSED);
     if (on instanceof HTMLSelectElement) {
       on.selectedIndex = (on.selectedIndex + 1) % on.length;
       this.changed(on);
@@ -247,7 +241,8 @@ export class PadMenus {
     }
     // Pressed again, something that is chosen already leads on to what can be done with it.
     const next =
-      on.matches(':is(.kit-grid, .kit-list) [aria-pressed="true"]') && this.actions(dialog);
+      on.matches(':is(.kit-grid, .kit-tiles, .kit-list) [aria-pressed="true"]') &&
+      this.actions(dialog);
     if (next) this.focus(next);
     else on.click();
   }
@@ -262,9 +257,11 @@ export class PadMenus {
     if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
   }
 
-  private turn(dialog: HTMLElement, key: string): void {
-    const tab = dialog.querySelector(OPEN);
-    if (!tab?.checkVisibility()) return;
+  private turn(dialog: HTMLElement, step: number): void {
+    const tab = [...dialog.querySelectorAll(OPEN)].find((each) => each.checkVisibility());
+    if (!tab) return;
+    const [back, on] = upright(tab) ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
+    const key = step < 0 ? back : on;
     tab.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   }
 

@@ -119,6 +119,8 @@ export function needsList(
   );
 }
 
+/** More than this many spaces with something new in them say nothing any more. */
+const SOME = 4;
 /** Seconds between two readings of the levels while the game goes on behind them. */
 const READ = 0.25;
 
@@ -367,7 +369,11 @@ export class KitMenu implements GameSystem {
   }
   /** The keyboard starts on the slider, or in the page where there is only one. */
   private settleOn(tab: Page): void {
-    const on = this.slider.hidden ? this.body.querySelector('button') : this.tabs.get(tab);
+    const { body, slider, tabs } = this;
+    const on = slider.hidden
+      ? (body.querySelector<HTMLElement>('.kit-tile[aria-pressed="true"]') ??
+        body.querySelector('button'))
+      : tabs.get(tab);
     on?.focus();
   }
   private arrange(pages: readonly Page[]): void {
@@ -410,6 +416,7 @@ export class KitMenu implements GameSystem {
     const { services, dialog } = this;
     if (!services || dialog.open || this.root.querySelector('dialog[open]')) return;
     this.tidy();
+    this.lay.clear();
     this.bench = bench;
     const first = this.kit.pack.contents().findIndex(Boolean);
     this.picked = this.hold || first < 0 ? null : { place: 'pack', index: first };
@@ -503,6 +510,7 @@ export class KitMenu implements GameSystem {
     const top = this.body.scrollTop;
     this.body.replaceChildren(...(this.tab === 'pack' ? this.packPage() : this.lent()));
     this.body.scrollTop = top;
+    this.greet();
     settle(this.body);
     this.vitals.show(this.levels());
     const power = this.bench?.power;
@@ -512,6 +520,35 @@ export class KitMenu implements GameSystem {
     if (!key) return;
     const same = this.body.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
     (same ?? this.body.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
+  }
+
+  /** What lay in each space when the page was last drawn. */
+  private lay = new Map<string, Slot>();
+  /** Light up the spaces that something has just come to lie in. */
+  private greet(): void {
+    const { lay: before } = this;
+    this.lay = new Map();
+    const came: HTMLElement[] = [];
+    for (const cell of this.body.querySelectorAll<HTMLElement>('.kit-cell')) {
+      const { key = '' } = cell.dataset;
+      const [place, at] = key.split('-');
+      const slot = this.lies(place as Place, Number(at));
+      const was = before.get(key);
+      this.lay.set(key, slot && { ...slot });
+      if (slot && was !== undefined && (was?.item !== slot.item || was.count < slot.count))
+        came.push(cell);
+    }
+    // After a sort everything is somewhere else.
+    if (came.length > SOME) return;
+    for (const cell of came) cell.setAttribute('data-came', '');
+  }
+  private lies(place: Place, index: number): Slot {
+    if (place === 'worn') {
+      const item = this.kit.worn.get(slots[index] ?? 'hand');
+      return item ? { item, count: 1 } : null;
+    }
+    if (place === 'bay') return this.hold?.bays.at(index) ?? null;
+    return (place === 'locker' ? this.bench?.storage : this.kit.pack)?.at(index) ?? null;
   }
 
   // --------------------------------------------------------------------------------- Pack
@@ -789,12 +826,7 @@ export class KitMenu implements GameSystem {
   private itemDetail(): HTMLElement {
     const { kit, bench, picked } = this;
     const panel = el('aside', 'kit-detail');
-    const slot =
-      picked?.place === 'worn'
-        ? { item: kit.worn.get(slots[picked.index] ?? 'hand') ?? '', count: 1 }
-        : picked?.place === 'bay'
-          ? (this.hold?.bays.at(picked.index) ?? null)
-          : (picked?.place === 'locker' ? bench?.storage : kit.pack)?.at(picked?.index ?? -1);
+    const slot = picked && this.lies(picked.place, picked.index);
     const item = slot && kit.items.get(slot.item);
     if (!picked || !item) {
       if (this.hold) panel.append(...this.condition(this.hold));

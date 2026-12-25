@@ -4,6 +4,7 @@ import {
   SYSTEM_ORDER,
   type AirPocket,
   type AirSample,
+  type EntityId,
   type GameServices,
   type GameSystem,
   type InputAction,
@@ -333,6 +334,12 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     }
     this.bulk.length = used;
     return this.bulk;
+  }
+  /** The one whose fabricator has this name, while there is power for it. */
+  makerOf(target: EntityId): Vessel | null {
+    const { vessel, held } = this;
+    if (!vessel || !held?.works.on.house || vessel.stage < aboardFrom('maker')) return null;
+    return target === `${this.name(vessel)}_maker` ? vessel : null;
   }
   /** Where her fabricator stands. The sheet goes over the workbench, away from the bulkhead. */
   makerSite(vessel: Vessel): Site | undefined {
