@@ -490,6 +490,11 @@ export type InputAction =
   | 'horn'
   /** Turn the bracelet to the face, for as long as it is held. */
   | 'glance'
+  /** Turn the view with keys, for whoever has no use of a mouse. */
+  | 'look_up'
+  | 'look_down'
+  | 'look_left'
+  | 'look_right'
   | 'pause'
   | 'debug_menu';
 
@@ -508,6 +513,8 @@ export interface InputService {
   stickDelta(): Vec2;
   /** Whichever was used last. `keyName` in src/core says what to press on it. */
   readonly device: InputDevice;
+  /** What is held is pressed once instead, and stays down by itself. No prompt says "hold" then. */
+  readonly once?: boolean;
   readonly pointerLocked: boolean;
   requestPointerLock(): void;
   /**
@@ -540,6 +547,8 @@ export interface AudioService {
   setListener(position: Vec3, forward: Vec3): void;
   setAmbience(cue: AudioCueId | null): void;
   setMasterVolume(volume: number): void;
+  /** Take the fright out of what is sudden and loud. */
+  soften?(on: boolean): void;
 }
 
 // ---------------------------------------------------------------------------------------------

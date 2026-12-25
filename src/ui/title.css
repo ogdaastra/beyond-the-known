@@ -1,4 +1,4 @@
-#ui-root:has(> .title-screen[open]) > :not(.title-screen) {
+#ui-root:has(> .title-screen[open]) > :not(.title-screen, .pause-menu[data-alone]) {
   visibility: hidden;
 }
 .title-screen {
@@ -49,14 +49,14 @@
 .title-content h1 {
   width: 100%;
   aspect-ratio: 458/195;
-  margin: 0 0 clamp(2rem, 7vh, 6rem);
+  margin: 0 0 clamp(1.2rem, 7vh - 10vh * (var(--text-scale, 1) - 1), 6rem);
   background: url('./wordmark.svg') no-repeat center/contain;
   font-size: 0;
 }
 .title-actions,
 .title-difficulty,
 .title-content [role='status'] {
-  width: min(100%, max(20rem, 85%));
+  width: min(100%, max(20rem, 85%, 17em));
   font-size: clamp(1em, 1.25vw, 1.2em);
 }
 .title-actions {

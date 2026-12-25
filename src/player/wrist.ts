@@ -15,7 +15,8 @@ import { degrees } from './tool-screens';
 export type WristServices = {
   render: Pick<GameServices['render'], 'camera'>;
   clock: Pick<GameServices['clock'], 'paused' | 'elapsed'>;
-  input: Pick<GameServices['input'], 'isDown'> & Partial<Pick<GameServices['input'], 'bindings'>>;
+  input: Pick<GameServices['input'], 'isDown'> &
+    Partial<Pick<GameServices['input'], 'bindings' | 'once'>>;
 } & Partial<Pick<GameServices, 'bus' | 'survival'>>;
 
 const strains: Record<Strain, string> = {
@@ -196,7 +197,8 @@ export class Wrist {
 
   private get lesson(): string | null {
     const [code] = (!this.practised && this.services.input.bindings?.().glance) || [];
-    return code ? `HOLD ${code.replace(/^Key/, '').toUpperCase()} TO LOOK` : null;
+    if (!code) return null;
+    return `${this.services.input.once ? 'PRESS' : 'HOLD'} ${code.replace(/^Key/, '').toUpperCase()} TO LOOK`;
   }
 
   /** What the bracelet has to say. Aboard, the vessel comes before whoever is in it. */

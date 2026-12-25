@@ -24,8 +24,9 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
           const cap = document.createElement('kbd');
           const hold = document.createElement('i');
           hold.textContent = 'Hold ';
-          cap.toggleAttribute('data-hold', held);
-          cap.append(...(held ? [hold] : []), name);
+          const holds = held && !input.once;
+          cap.toggleAttribute('data-hold', holds);
+          cap.append(...(holds ? [hold] : []), name);
           caps.push([action, cap]);
           return [cap];
         };

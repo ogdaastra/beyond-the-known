@@ -82,6 +82,11 @@
       "at": [600, -4.9, 520],
       "radius": 16,
       "count": 1
+    },
+    {
+      "at": [440, -13, 680],
+      "radius": 15,
+      "count": 1
     }
   ],
   "spoilerTier": 1

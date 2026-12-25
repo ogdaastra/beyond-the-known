@@ -40,7 +40,7 @@ type KitServices = Omit<WristServices, 'render' | 'input'> & {
   render: Pick<GameServices['render'], 'add' | 'remove' | 'camera'> &
     Partial<Pick<GameServices['render'], 'scene' | 'heldLight'>>;
   input: Pick<GameServices['input'], 'isDown' | 'wasPressed'> &
-    Partial<Pick<GameServices['input'], 'bindings'>>;
+    Partial<Pick<GameServices['input'], 'bindings' | 'once'>>;
 } & Partial<Pick<GameServices, 'physics'>>;
 
 /** Hand work in progress. `stroke` runs 0 to 1 for each swing or pull. */

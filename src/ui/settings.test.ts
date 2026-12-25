@@ -125,3 +125,17 @@ it('frees V for the pack in the keys of an older save', () => {
     'KeyN',
   );
 });
+
+it('keeps the captions of whoever had the commentary on, and what was chosen on the title', () => {
+  const settings = setup();
+  const provider = settings.provider(() => {});
+  const [step] = provider.migrations.filter(({ from }) => from === 5);
+  const { captions, ...old } = provider.capture();
+  expect(captions).toBe(false);
+  for (const commentary of [true, false])
+    expect(provider.parse(step?.migrate({ ...old, commentary })).captions).toBe(commentary);
+  settings.early = { ...settings.values, textScale: 150 };
+  provider.restore(provider.parse(provider.capture()));
+  expect(settings.values.textScale).toBe(150);
+  expect(settings.values).not.toBe(settings.early);
+});

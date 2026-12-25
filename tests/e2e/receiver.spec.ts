@@ -7,7 +7,7 @@ test('holding equipment produces repeat pulses in the default basin', async ({ p
   await page.goto('/');
   await enterGame(page);
   await expect(page.locator('.save-controls')).toContainText('Autosaves');
-  await enableOverlay(page, 'Captions and notices during play');
+  await enableOverlay(page, 'Captions for sounds');
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   const pulses = page.locator('.hud-notification').filter({ hasText: 'A pulse sounds.' });
   await expect(pulses).toHaveCount(0);

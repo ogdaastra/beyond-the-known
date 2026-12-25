@@ -36,9 +36,27 @@ const labels: Record<InputAction, string> = {
   outside_view: 'See your vehicle from outside',
   horn: 'Sound the horn',
   glance: 'Check your wrist',
+  look_up: 'Look up',
+  look_down: 'Look down',
+  look_left: 'Look left',
+  look_right: 'Look right',
   pause: 'Pause',
   debug_menu: 'Debug menu',
 };
+
+/** The click that ends a choice does not begin another one. */
+const hush = (event: Event) => {
+  event.stopImmediatePropagation();
+};
+const once = { once: true, capture: true };
+
+/** A second click on the way to a key is only an unsteady finger. Milliseconds. */
+const STEADY = 450;
+
+export interface PauseMenu extends GameSystem {
+  /** The settings by themselves, over the title. `done` is called once they are shut. */
+  showSettings(done: () => void): void;
+}
 
 /** What stops the game: its settings, its keys and its saves. Nothing of the explorer's is in it. */
 export function createPauseMenu(
@@ -49,7 +67,7 @@ export function createPauseMenu(
     playOpening: () => void;
     difficulty?: Difficulty;
   },
-): GameSystem {
+): PauseMenu {
   const offerHints = !!story;
   const opener = document.createElement('button');
   opener.className = 'pause-open';
@@ -107,16 +125,28 @@ export function createPauseMenu(
   instructions.setAttribute('role', 'status');
   const rows = document.createElement('div');
   const controls = new Map<InputAction, HTMLElement>();
-  let capture: { action: InputAction; index: number; pad: boolean } | undefined;
+  let capture:
+    | { action: InputAction; index: number; pad: boolean; control: HTMLElement; since: number }
+    | undefined;
   let previouslyPaused = false;
+  /** Open over the title, which is told when that is over. */
+  let over: { readonly done: () => void } | null = null;
+  let byButton = false;
+  let stopEarly = () => {};
   let relock = false;
   let saves: HTMLDetailsElement | null = null;
   const refreshers: (() => void)[] = [];
   let finish = () => {};
   let tidy = () => {};
   let stopDevice = () => {};
+  let alone = (done: () => void) => {
+    done();
+  };
 
   return {
+    showSettings(done) {
+      alone(done);
+    },
     id: 'pause-menu',
     order: SYSTEM_ORDER.ui,
     init(services) {
@@ -132,12 +162,12 @@ export function createPauseMenu(
               const control = button('', () => {
                 cancelCapture();
                 const pad = onPad(input.bindings()[action][index] ?? '');
-                capture = { action, index, pad };
+                capture = { action, index, pad, control, since: performance.now() };
                 dialog.toggleAttribute('data-capture', true);
                 control.textContent = pad ? 'Press a button…' : 'Press a key…';
                 instructions.textContent = pad
                   ? `New controller button for ${labels[action]}. The two buttons trade places. Escape cancels.`
-                  : `New key for ${labels[action]}. Escape cancels.`;
+                  : `New key or mouse button for ${labels[action]}. For a left click, click the same box again. Escape cancels.`;
               });
               row.append(control);
             });
@@ -149,7 +179,7 @@ export function createPauseMenu(
               .replace(/^(Shift|Control|Alt)(Left|Right)$/, '$2 $1')
               .replace(/^Arrow(Up|Down|Left|Right)$/, '$1');
             const pad = onPad(code);
-            if (pad) control.textContent = codeName(code);
+            if (pad || /^(Mouse|Numpad)/.test(code)) control.textContent = codeName(code);
             control.title = pad ? `Controller: ${codeName(code)}` : code;
             control.toggleAttribute('data-pad', pad);
             control.setAttribute(
@@ -160,6 +190,7 @@ export function createPauseMenu(
         }
       };
       const changed = () => {
+        if (over) settings.early = { ...settings.values };
         refresh();
         bus.emit('save:requested', { reason: 'auto' });
       };
@@ -214,15 +245,79 @@ export function createPauseMenu(
         capture = undefined;
         dialog.removeAttribute('data-capture');
         instructions.textContent =
-          'Select an action, then press a key or a controller button. Escape cancels.';
+          'Select an action, then press a key, a mouse button or a controller button. Escape cancels.';
         refresh();
+      }
+      /** The key or button that they have chosen for whatever waits for one. */
+      function assign(code: string) {
+        if (!capture) return;
+        const { action, index } = capture;
+        if (
+          !code ||
+          code === 'Unidentified' ||
+          code === 'F3' ||
+          (action === 'pause' && ['Enter', 'NumpadEnter', 'Tab', 'Space'].includes(code)) ||
+          (action !== 'pause' && input.bindings().pause.includes(code) && !onPad(code)) ||
+          (action === 'pause' && code.startsWith('Mouse')) ||
+          (action === 'pause' &&
+            !onPad(code) &&
+            settings.actions.some((a) => a !== 'pause' && input.bindings()[a].includes(code)))
+        ) {
+          instructions.textContent = 'That key is reserved. Choose another key or press Escape.';
+          return;
+        }
+        const codes = [...input.bindings()[action]];
+        const button = onPad(code);
+        if (button !== capture.pad) {
+          if (button) cancelCapture();
+          else
+            instructions.textContent =
+              'That is a key. Press a button on the controller, or Escape.';
+          return;
+        }
+        if (button) {
+          const old = codes[index] ?? '';
+          // Every button has a use. One that is given a new one hands over its own.
+          for (const each of settings.actions) {
+            const now = input.bindings()[each];
+            if (!now.includes(old) && !now.includes(code)) continue;
+            input.rebind(
+              each,
+              now.map((each) => (each === old ? code : each === code ? old : each)),
+            );
+          }
+          cancelCapture();
+          changed();
+          return;
+        }
+        if (codes.some((each, i) => i !== index && each === code)) {
+          instructions.textContent =
+            'Already assigned to this action. Choose another key or press Escape.';
+          return;
+        }
+        const conflict = settings.actions.find(
+          (other) => other !== action && input.bindings()[other].includes(code),
+        );
+        if (
+          conflict &&
+          !window.confirm(
+            `Also use ${codeName(code)} for ${labels[action]}? It is bound to ${labels[conflict]}.`,
+          )
+        ) {
+          cancelCapture();
+          return;
+        }
+        codes[index] = code;
+        input.rebind(action, codes);
+        cancelCapture();
+        changed();
       }
       function back() {
         if (capture) {
           cancelCapture();
           return;
         }
-        if (layers.depth) layers.back();
+        if (layers.depth && !over) layers.back();
         else close();
       }
       const resume = button('Resume', close);
@@ -285,9 +380,9 @@ export function createPauseMenu(
         field('controlHints', 'Control hints');
       }
       if (offerHints) field('notices', 'Notifications for finds and items');
-      field('commentary', 'Captions and notices during play');
+      field('commentary', 'Notices and story text during play');
       field('sensitivity', 'Mouse sensitivity', 0.1, 3, 0.1, '×');
-      field('stickSpeed', 'Controller look speed', 0.1, 3, 0.1, '×');
+      field('stickSpeed', 'Controller and keyboard look speed', 0.1, 3, 0.1, '×');
       field('invertY', 'Invert vertical look');
       currentGroup = group('Graphics');
       const graphics = document.createElement('label');
@@ -340,6 +435,7 @@ export function createPauseMenu(
       if (story?.difficulty) {
         const { current, choose } = story.difficulty;
         currentGroup = group('Survival');
+        currentGroup.dataset['journey'] = '';
         const { row, words, refresh } = difficultyField(
           {
             current,
@@ -356,8 +452,24 @@ export function createPauseMenu(
       }
       currentGroup = group('Reading and motion');
       field('reducedMotion', 'Reduce motion');
+      if (offerHints) field('headMotion', 'Head movement', 0, 100, 10, '%');
       field('textScale', 'Text size', 100, 150, 5, '%');
+      field('noticeTime', 'Time to read notices', 100, 300, 25, '%');
+      if (offerHints) {
+        currentGroup = group('Keys and buttons');
+        field('toggleRun', 'Press once to run');
+        field('toggleCrouch', 'Press once to crouch');
+        const once = field('toggleHold', 'Press once for what is held');
+        const what = document.createElement('p');
+        what.className = 'graphics-detail';
+        what.id = 'hold-guide';
+        what.textContent = 'To scan, gather, listen, take apart or look at your wrist.';
+        once.setAttribute('aria-describedby', what.id);
+        currentGroup.append(what);
+      }
       currentGroup = group('Audio');
+      field('captions', 'Captions for sounds');
+      field('softSounds', 'Soften sudden loud sounds');
       field('volume', 'Master volume', 0, 100, 1, '%');
       if (story) {
         field('music', 'Music volume', 0, 100, 1, '%');
@@ -408,6 +520,7 @@ export function createPauseMenu(
       function open(releasedPointer = false) {
         if (dialog.open || root.querySelector('dialog[open]')) return;
         tidy();
+        byButton = document.activeElement === opener;
         relock = input.pointerLocked || releasedPointer;
         previouslyPaused = clock.paused;
         look.textContent = relock
@@ -449,10 +562,40 @@ export function createPauseMenu(
         }
       };
       function close() {
+        const { done } = over ?? {};
+        over = null;
         finish();
-        if (relock) input.requestPointerLock();
-        else opener.focus();
+        dialog.removeAttribute('data-alone');
+        if (done) done();
+        else if (relock) input.requestPointerLock();
+        // Whoever came by a key goes on with the keys. On the button, the one to jump would pause.
+        else if (byButton) opener.focus();
       }
+      alone = (done) => {
+        if (dialog.open) return;
+        tidy();
+        over = { done };
+        relock = byButton = false;
+        previouslyPaused = clock.paused;
+        dialog.toggleAttribute('data-alone', true);
+        for (const update of refreshers) update();
+        dialog.showModal();
+        layers.push(options, configure);
+      };
+      stopEarly = bus.on('engine:paused', ({ paused }) => {
+        // The journey has begun, and has a save that can keep what was chosen before it.
+        if (paused || !settings.early) return;
+        settings.early = null;
+        bus.emit('save:requested', { reason: 'auto' });
+      });
+      // They are at another window. The mouse gives its pointer back then, but a controller has none.
+      window.addEventListener(
+        'blur',
+        () => {
+          if (!clock.paused && input.device === 'pad') open();
+        },
+        { signal },
+      );
       let wasLocked = input.pointerLocked;
       // With a controller they look around whether or not the mouse has been taken in.
       const hideLook = () => {
@@ -514,73 +657,40 @@ export function createPauseMenu(
               cancelCapture();
               return;
             }
-            const { action, index } = capture;
-            if (
-              !event.code ||
-              event.code === 'Unidentified' ||
-              event.code === 'F3' ||
-              (action === 'pause' &&
-                ['Enter', 'NumpadEnter', 'Tab', 'Space'].includes(event.code)) ||
-              (action !== 'pause' && pause && !onPad(event.code)) ||
-              (action === 'pause' &&
-                !onPad(event.code) &&
-                settings.actions.some(
-                  (a) => a !== 'pause' && input.bindings()[a].includes(event.code),
-                ))
-            ) {
-              instructions.textContent =
-                'That key is reserved. Choose another key or press Escape.';
-              return;
-            }
-            const codes = [...input.bindings()[action]];
-            const button = onPad(event.code);
-            if (button !== capture.pad) {
-              if (button) cancelCapture();
-              else
-                instructions.textContent =
-                  'That is a key. Press a button on the controller, or Escape.';
-              return;
-            }
-            if (button) {
-              const old = codes[index] ?? '';
-              // Every button has a use. One that is given a new one hands over its own.
-              for (const each of settings.actions) {
-                const now = input.bindings()[each];
-                if (!now.includes(old) && !now.includes(event.code)) continue;
-                input.rebind(
-                  each,
-                  now.map((code) => (code === old ? event.code : code === event.code ? old : code)),
-                );
-              }
-              cancelCapture();
-              changed();
-              return;
-            }
-            if (codes.some((code, i) => i !== index && code === event.code)) {
-              instructions.textContent =
-                'Already assigned to this action. Choose another key or press Escape.';
-              return;
-            }
-            const conflict = settings.actions.find(
-              (other) => other !== action && input.bindings()[other].includes(event.code),
-            );
-            if (
-              conflict &&
-              !window.confirm(
-                `Also use ${event.code} for ${labels[action]}? It is bound to ${labels[conflict]}.`,
-              )
-            ) {
-              cancelCapture();
-              return;
-            }
-            codes[index] = event.code;
-            input.rebind(action, codes);
-            cancelCapture();
-            changed();
+            assign(event.code);
           } else if (dialog.open) back();
           else open();
         },
         { capture: true, signal },
+      );
+      window.addEventListener(
+        'mousedown',
+        (event) => {
+          if (!capture || capture.pad) return;
+          // A left click also works the menu, so it only counts on the box that waits for it.
+          const again =
+            event.target === capture.control && performance.now() - capture.since > STEADY;
+          if (event.button === 0 && !again) return;
+          event.preventDefault();
+          if (event.button === 0) capture.control.addEventListener('click', hush, once);
+          assign(`Mouse${String(event.button)}`);
+        },
+        { capture: true, signal },
+      );
+      dialog.addEventListener(
+        'mouseup',
+        (event) => {
+          // The ones at the side would leave the page.
+          if (event.button > 2) event.preventDefault();
+        },
+        { signal },
+      );
+      dialog.addEventListener(
+        'contextmenu',
+        (event) => {
+          event.preventDefault();
+        },
+        { signal },
       );
       dialog.onkeydown = (event) => {
         event.stopPropagation();
@@ -589,6 +699,7 @@ export function createPauseMenu(
     dispose() {
       controller.abort();
       stopDevice();
+      stopEarly();
       root.removeAttribute('data-mouse-look');
       if (dialog.open) finish();
       tidy();

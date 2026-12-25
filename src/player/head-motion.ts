@@ -35,6 +35,8 @@ export class HeadMotion implements GameSystem {
   constructor(
     private readonly motion: () => BodyMotion | null,
     private readonly still: () => boolean,
+    /** How much of it somebody wants, from 0 to 1. */
+    private readonly share: () => number = () => 1,
   ) {}
 
   init(services: GameServices): void {
@@ -81,9 +83,10 @@ export class HeadMotion implements GameSystem {
       const side = 0.0024 + 0.004 * wet;
       lean.step(dt, clamp(body.spin * bank - body.aside * side, -0.05, 0.05), 5.5, 0.85);
     }
-    if (this.amount < 0.01) return;
+    const amount = this.amount * this.share();
+    if (amount < 0.01) return;
 
-    const { offset, tilt, amount } = this;
+    const { offset, tilt } = this;
     const turn = body.gait * 2 * Math.PI;
     const step = body.pace * (1 - wet);
     // A walker is highest over the foot, and a runner between one foot and the other.

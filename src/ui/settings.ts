@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { onPad } from '../core';
+import { EasyHands } from './easy-hands';
 import type {
   GameServices,
   InputAction,
@@ -20,11 +21,22 @@ const preferences = z.object({
   textScale: z.number().int().min(100).max(150),
   music: z.number().int().min(0).max(100).default(65),
   volume: z.number().int().min(0).max(100),
-  /** Any text the game adds to the view while it is played: captions, notices and story cards. */
+  /** Any text the game adds to the view while it is played: notices, warnings and story cards. */
   commentary: z.boolean().default(false),
+  /** What can be heard, in words. */
+  captions: z.boolean().default(false),
+  /** A roar and close thunder come in gently, and at less than half of their loudness. */
+  softSounds: z.boolean().default(false),
   /** A line at the top of the view about each thing that is scanned or found out. */
   notices: z.boolean().default(true),
   controlHints: z.boolean().default(false),
+  /** How long notices stay, in percent of the usual. */
+  noticeTime: z.number().int().min(100).max(300).default(100),
+  /** How much the view moves with the body that carries it, in percent. */
+  headMotion: z.number().int().min(0).max(100).default(100),
+  toggleRun: z.boolean().default(false),
+  toggleCrouch: z.boolean().default(false),
+  toggleHold: z.boolean().default(false),
 });
 export type Preferences = z.infer<typeof preferences>;
 const section = preferences.extend({
@@ -43,7 +55,14 @@ type SettingsSave = z.infer<typeof section>;
 const quieten = (data: unknown) => ({
   ...(data as object),
   commentary: false,
+  captions: false,
   controlHints: false,
+});
+
+/** Captions were a part of the commentary. Whoever had that on goes on with both. */
+const caption = (data: unknown) => ({
+  ...(data as object),
+  captions: (data as { commentary?: boolean }).commentary ?? false,
 });
 
 /** The pack took over the key that building had. Whoever chose keys of their own keeps those. */
@@ -73,8 +92,15 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     volume: 80,
     music: 65,
     commentary: diagnostics,
+    captions: diagnostics,
+    softSounds: false,
     notices: true,
     controlHints: false,
+    noticeTime: 100,
+    headMotion: 100,
+    toggleRun: false,
+    toggleCrouch: false,
+    toggleHold: false,
   };
 }
 
@@ -83,8 +109,12 @@ export class Settings {
   readonly actions: InputAction[];
   readonly defaults: Preferences;
   readonly input: InputService;
+  /** It has to run with the systems of the game. */
+  readonly hands: EasyHands;
   private readonly initial: ReturnType<InputService['bindings']>;
   values: Preferences;
+  /** Chosen on the title, before there was a journey to keep it in. No save takes it back. */
+  early: Preferences | null = null;
   private appliedPreset?: Preferences['preset'];
 
   constructor(
@@ -98,9 +128,11 @@ export class Settings {
     this.actions = Object.keys(this.initial) as InputAction[];
     this.defaults = { ...defaultPreferences(reducedMotion, diagnostics), preset: initialPreset };
     this.values = { ...this.defaults };
+    const easy = () => this.values;
+    const hands = (this.hands = new EasyHands(input, easy));
     this.input = {
-      isDown: (action) => input.isDown(action),
-      amount: (action) => input.amount(action),
+      isDown: (action) => hands.keeps(action) || input.isDown(action),
+      amount: (action) => (hands.keeps(action) ? 1 : input.amount(action)),
       wasPressed: (action) => input.wasPressed(action),
       get pointerLocked() {
         return input.pointerLocked;
@@ -116,13 +148,16 @@ export class Settings {
         const delta = input.lookDelta();
         const stick = input.stickDelta();
         const { sensitivity, stickSpeed, invertY } = this.values;
-        const x = delta[0] * sensitivity + stick[0] * stickSpeed;
-        const y = delta[1] * sensitivity + stick[1] * stickSpeed;
+        const x = delta[0] * sensitivity + (stick[0] + hands.turn[0]) * stickSpeed;
+        const y = delta[1] * sensitivity + (stick[1] + hands.turn[1]) * stickSpeed;
         return [x, invertY ? -y : y];
       },
       stickDelta: () => input.stickDelta(),
       get device() {
         return input.device;
+      },
+      get once() {
+        return easy().toggleHold;
       },
     };
   }
@@ -147,17 +182,18 @@ export class Settings {
   provider(onRestore: () => void): SaveSectionProvider<SettingsSave> {
     return {
       key: 'settings',
-      version: 5,
+      version: 6,
       migrations: [
         { from: 1, migrate: quieten },
         { from: 2, migrate: quieten },
         { from: 3, migrate: makeRoom },
         { from: 4, migrate: this.addPad },
+        { from: 5, migrate: caption },
       ],
       capture: () => ({ ...this.values, bindings: structuredClone(this.input.bindings()) }),
       parse: (data) => section.parse(data),
       restore: ({ bindings, ...values }) => {
-        this.values = values;
+        this.values = this.early ? { ...this.early } : values;
         for (const action of this.actions)
           this.input.rebind(action, bindings[action] ?? this.initial[action]);
         onRestore();
@@ -177,9 +213,12 @@ export class Settings {
       render.camera.updateProjectionMatrix();
     }
     audio.setMasterVolume(volume / 100);
+    audio.soften?.(this.values.softSounds);
     this.musicLevel?.(this.values.music / 100);
     root.style.setProperty('--text-scale', String(textScale / 100));
     root.dataset['commentary'] = this.values.commentary ? 'on' : 'off';
+    root.dataset['captions'] = this.values.captions ? 'on' : 'off';
+    root.style.setProperty('--linger', String(this.values.noticeTime / 100));
     root.dataset['notices'] = this.values.notices ? 'on' : 'off';
     root.dataset['motion'] = reducedMotion ? 'reduced' : 'full';
   }
