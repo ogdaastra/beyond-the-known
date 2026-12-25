@@ -1,34 +1,10 @@
 import { audioCueId, type AudioCueId } from '../contracts';
-import { TAU, hit, noise, partials, ring, type FieldSound } from './field-sounds';
+import { TAU, noise, ring, type FieldSound } from './field-sounds';
 import { CALL_NOTES } from './call-notes';
 import { arch, valley, type Voice } from './wildlife-sounds';
 
 /** The low E that is called down there. Everything that answers it is a whole number of times as high. */
 const CALL = 82.41;
-
-/** A bar as long as a person, hung by its end and struck in the middle, under water. */
-const bar = (times: number, caption: string): FieldSound => ({
-  seconds: 5.5,
-  gain: 0.34,
-  carry: 24,
-  rate: 16000,
-  caption,
-  voice: () => {
-    const random = noise(4100 + times);
-    const root = CALL * times;
-    const blow = ring(190 + 40 * times, 130);
-    // The upper notes of a bar are not whole numbers, and they are gone at once. What stays is the note.
-    const metal = partials([
-      [root, 0.62, 1.7],
-      [root * 1.003, 0.3, 1.9],
-      [root * 2, 0.16, 0.9],
-      [root * 2.756, 0.2, 0.26],
-      [root * 5.404, 0.1, 0.09],
-    ]);
-    return (t, dt) =>
-      blow(random() * hit(t, 0, 0.011), dt) * 1.6 + metal(t) * arch(t, 0, 0.006, 5.5, 1.2);
-  },
-});
 
 /** Four notes, each of them held for about a second, with a little breath in it. */
 const four =
@@ -86,7 +62,7 @@ const ear: FieldSound = {
   },
 };
 
-/** All four bars together, and far down the first note of the call, by itself. */
+/** Far down, the first note of the call by itself, after the four bars have rung together. */
 const answer: FieldSound = {
   seconds: 11,
   gain: 0.35,
@@ -103,12 +79,7 @@ const answer: FieldSound = {
       );
     };
     const back = valley(far, 0.65, 0.5);
-    return (t, dt) => {
-      let sum = 0;
-      for (const n of [1, 2, 3, 4])
-        sum += (Math.sin(TAU * CALL * n * t) * 0.3 * arch(t, 0.1, 0.8, 6.2, 4.6)) / Math.sqrt(n);
-      return sum + back(t, dt) * 0.8 * arch(t, 5, 0.1, 11, 1.4);
-    };
+    return (t, dt) => back(t, dt) * arch(t, 5, 0.1, 11, 1.4);
   },
 };
 
@@ -117,10 +88,6 @@ export const soundingWorksSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<
   AudioCueId,
   FieldSound
 >([
-  [audioCueId('sounding_bar_1'), bar(1, 'The longest bar gives one deep note.')],
-  [audioCueId('sounding_bar_2'), bar(2, 'The same note, twice as high.')],
-  [audioCueId('sounding_bar_3'), bar(3, 'A note three times as high as the lowest.')],
-  [audioCueId('sounding_bar_4'), bar(4, 'A note four times as high as the lowest.')],
   [audioCueId('sounding_bars'), answer],
   [audioCueId('sounding_horn'), horn],
   [audioCueId('sounding_ear'), ear],

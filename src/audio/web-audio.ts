@@ -1,7 +1,7 @@
 import { Desk, worldLevel, type Bus } from './desk';
 import { dangerCues, loudCues, roarCues, smallCues, suddenCues } from './who-speaks';
 import { scorePhrases, type StoryScore } from './score';
-import { EngineVoice, voices } from './engine-voice';
+import { EngineVoice, roomVoice, voices } from './engine-voice';
 import { Rendering, type FieldSound } from './field-sounds';
 import { computed, takes } from './computed';
 import { Library } from './library';
@@ -9,7 +9,6 @@ import { early, recorded } from './recorded';
 import type { MadeSound, SoundOrder } from './sound.worker';
 import type { Passage, SoundLayer } from './layer';
 import { RainVoice } from './rain-voice';
-import { RoomVoice } from './room-voice';
 import { Coast, windExposure } from './coast';
 import { Vector3 } from 'three';
 import {
@@ -230,7 +229,7 @@ export class WebAudio implements AudioService, GameSystem {
   private underwater = false;
   private readonly engines = new Map<keyof typeof voices, EngineVoice>();
   private readonly enginesHeard = new Set<string>();
-  private room: RoomVoice | undefined;
+  private room: EngineVoice | undefined;
   private roomHeard = false;
   private rain: RainVoice | undefined;
   private rainHeard = false;
@@ -387,14 +386,14 @@ export class WebAudio implements AudioService, GameSystem {
         this.play(audioCueId('journal_entry'));
       }),
       bus.on('engine:load', ({ engine, load, noise }) => {
-        if (!this.unlocked || !this.context || !this.desk) return;
+        if (!this.unlocked || !this.context || !this.desk || !this.library) return;
         if (load > 0 && !this.enginesHeard.has(engine)) {
           this.enginesHeard.add(engine);
           this.caption(engineWords[engine]);
         }
         let voice = this.engines.get(engine);
         if (!voice) {
-          voice = new EngineVoice(this.context, this.desk.near, voices[engine]);
+          voice = new EngineVoice(this.context, this.desk.near, this.library, voices[engine]);
           this.engines.set(engine, voice);
         }
         voice.set(load, noise);
@@ -607,11 +606,11 @@ export class WebAudio implements AudioService, GameSystem {
   /** Being indoors: the world outside goes dull, and a powered room hums. */
   private settle(): void {
     const { context: ctx } = this;
-    if (!ctx || !this.desk || !this.unlocked) return;
+    if (!ctx || !this.desk || !this.library || !this.unlocked) return;
     this.filter?.frequency.setTargetAtTime(this.cutoff(), ctx.currentTime, 0.12);
     const powered = this.shelter === 'powered';
-    if (powered) this.room ??= new RoomVoice(ctx, this.desk.near);
-    this.room?.set(powered);
+    if (powered) this.room ??= new EngineVoice(ctx, this.desk.near, this.library, roomVoice);
+    this.room?.set(powered ? 1 : 0);
     if (!powered || this.roomHeard) return;
     this.roomHeard = true;
     this.caption('Ventilation hums quietly.');

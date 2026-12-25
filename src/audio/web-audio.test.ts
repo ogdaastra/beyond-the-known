@@ -101,7 +101,7 @@ it('defers ambience, routes it separately and fades it only once', async () => {
   expect(audio.unlocked).toBe(false);
 });
 
-it('never makes a footfall the same way twice running', async () => {
+it('never makes a sound the same way twice running', async () => {
   const param = { value: 0, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() };
   const node = () => ({ connect: vi.fn(), disconnect: vi.fn(), start: vi.fn(), gain: param });
   const players: { buffer?: unknown }[] = [];
@@ -128,9 +128,11 @@ it('never makes a footfall the same way twice running', async () => {
   );
   const audio = new WebAudio();
   await audio.resume();
-  for (let i = 0; i < 60; i++) audio.play(audioCueId('atlas_step'));
+  const [cue, sound] = [...computed].find(([, { takes }]) => (takes?.length ?? 0) > 1) ?? [];
+  if (!cue) throw new Error('Nothing is made in several ways');
+  for (let i = 0; i < 60; i++) audio.play(cue);
   const heard = players.map(({ buffer }) => buffer);
-  expect(new Set(heard).size).toBe(5);
+  expect(new Set(heard).size).toBe((sound?.takes?.length ?? 0) + 1);
   for (const [i, buffer] of heard.entries()) if (i) expect(buffer).not.toBe(heard[i - 1]);
 });
 

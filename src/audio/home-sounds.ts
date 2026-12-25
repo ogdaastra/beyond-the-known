@@ -1,5 +1,5 @@
 import { audioCueId, type AudioCueId } from '../contracts';
-import { hit, noise, partials, ring, TAU, type FieldSound } from './field-sounds';
+import { hit, noise, ring, TAU, type FieldSound } from './field-sounds';
 
 /** `[seconds from the start, frequency, level, decay]` for each note, in order. */
 type Tune = readonly (readonly [number, number, number, number])[];
@@ -76,29 +76,6 @@ const rain = together(
 /** Homes that call from far away, the walk back to them, and the work done inside. */
 export const homeSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioCueId, FieldSound>([
   [
-    // Two short notes through a small speaker, with the hiss of the distance around them.
-    audioCueId('home_call'),
-    {
-      seconds: 1.5,
-      gain: 0.2,
-      caption: 'A home calls.',
-      voice: () => {
-        const random = noise(601);
-        const air = ring(1500, 900);
-        const notes = partials([
-          [587, 0.3, 0.16, 0.08],
-          [1174, 0.08, 0.1, 0.08],
-          [784, 0.3, 0.3, 0.34],
-          [1568, 0.07, 0.16, 0.34],
-        ]);
-        return (t, dt) => {
-          const open = Math.min(1, t / 0.05) * Math.max(0, Math.min(1, (1.4 - t) / 0.5));
-          return notes(t) + air(random(), dt) * 0.5 * open;
-        };
-      },
-    },
-  ],
-  [
     // Steps that settle into a pace and fade, over one warm low note.
     audioCueId('way_home'),
     {
@@ -156,79 +133,6 @@ export const homeSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioCueI
       rate: 16000,
       caption: 'Quiet chords.',
       voice: tape(rain, 641, 0.18),
-    },
-  ],
-  [
-    // A pinch of weed on the water, and mouths at the surface.
-    audioCueId('fish_feed'),
-    {
-      seconds: 1.4,
-      gain: 0.2,
-      vary: 0.08,
-      voice: () => {
-        const random = noise(651);
-        const drop = ring(760, 90);
-        const water = ring(420, 160);
-        const plips = [0.05, 0.16, 0.24, 0.41, 0.52, 0.74, 0.9, 1.12];
-        return (t, dt) => {
-          let blow = 0;
-          for (const at of plips) if (t >= at && t < at + 0.03) blow = hit(t, at, 0.004);
-          const work = random() * blow;
-          return drop(work, dt) * 9 + water(work, dt) * 7;
-        };
-      },
-    },
-  ],
-  [
-    audioCueId('water_pour'),
-    {
-      seconds: 1.8,
-      gain: 0.2,
-      vary: 0.06,
-      caption: 'Water on dry soil.',
-      voice: () => {
-        const random = noise(661);
-        const stream = ring(1250, 900);
-        const soil = ring(380, 260);
-        return (t, dt) => {
-          const flow = Math.min(1, t / 0.2) * Math.max(0, Math.min(1, (1.7 - t) / 0.6));
-          const work = random() * flow * (0.75 + 0.25 * Math.sin(TAU * 9 * t));
-          return stream(work, dt) * 1.3 + soil(work, dt) * 2.4;
-        };
-      },
-    },
-  ],
-  [
-    audioCueId('lamp_click'),
-    {
-      seconds: 0.16,
-      gain: 0.2,
-      voice: () => {
-        const random = noise(671);
-        const switch_ = ring(1900, 600);
-        const shade = ring(520, 200);
-        return (t, dt) => {
-          const work = random() * (hit(t, 0, 0.003) + 0.6 * hit(t, 0.045, 0.003));
-          return switch_(work, dt) * 8 + shade(work, dt) * 6;
-        };
-      },
-    },
-  ],
-  [
-    // Three clear notes that settle on an answer.
-    audioCueId('lab_done'),
-    {
-      seconds: 1.6,
-      gain: 0.22,
-      caption: 'The bench has an answer.',
-      voice: () =>
-        partials([
-          [659, 0.26, 0.2],
-          [880, 0.24, 0.22, 0.16],
-          [988, 0.26, 0.5, 0.34],
-          [1976, 0.05, 0.3, 0.34],
-          [494, 0.12, 0.6, 0.34],
-        ]),
     },
   ],
 ]);
