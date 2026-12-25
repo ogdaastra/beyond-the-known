@@ -188,6 +188,7 @@ export class FirstPersonKit implements GameSystem {
   private readonly rail = new Matrix4();
 
   private drive: Object3D | null = null;
+  private owed = false;
   private queued: { readonly name: GestureName; readonly until: number } | null = null;
   private focus: EntityId | null = null;
   /** They have been somewhere for a frame, and what they wear there is settled. */
@@ -237,6 +238,10 @@ export class FirstPersonKit implements GameSystem {
   /** The window of their mask, for whatever is on the glass. */
   get pane(): Mask['pane'] | null {
     return this.mask?.pane ?? null;
+  }
+  /** Their hands are on their mask, or not yet back on the drive: it must not pull them. */
+  get masking(): boolean {
+    return this.owed;
   }
   /** The bracelet is on its way up or down, or it is up. */
   get glancing(): boolean {
@@ -593,6 +598,8 @@ export class FirstPersonKit implements GameSystem {
       mask: this.mask?.work ?? null,
     });
     this.attach();
+    // Once their mask is done with, the pull starts when their hands are back on the grips.
+    this.owed = !!this.mask?.work || (this.owed && !!drive && !using && hands.towing < 0.9);
     this.pull(drive?.model ?? null, hands.towing);
     this.carry();
     this.wiping();
@@ -849,7 +856,6 @@ export class FirstPersonKit implements GameSystem {
       this.kit?.hands.add(model);
     }
     if (!model && this.drive) {
-      this.drive.visible = towing > 0.02;
       if (towing < 0.01) {
         this.drive.removeFromParent();
         this.drive = null;
