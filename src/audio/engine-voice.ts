@@ -17,35 +17,35 @@ interface Voice {
 export const voices = {
   /** Held at arm's length: a small motor under water, thin and close. */
   skimmer: {
-    take: 'tools/motor-skimmer',
+    take: 'tools/motor-skimmer-1',
     speed: [0.7, 0.5],
     bright: [900, 2600],
     gain: [0.03, 0.08],
   },
   /** Two big fans behind a sealed cabin: a propeller, and the water that it throws. */
   manta: {
-    take: 'tools/motor-manta',
+    take: 'tools/motor-manta-1',
     speed: [0.55, 0.5],
     bright: [600, 1400],
     gain: [0.045, 0.16],
   },
   /** Six electric motors in the hubs. */
   strider: {
-    take: 'tools/motor-strider',
+    take: 'tools/motor-strider-1',
     speed: [0.7, 0.45],
     bright: [1100, 2600],
     gain: [0.035, 0.12],
   },
   /** Pumps behind thick plate, that lean in when the legs ask for more. */
   atlas: {
-    take: 'tools/motor-atlas',
+    take: 'tools/motor-atlas-1',
     speed: [0.75, 0.35],
     bright: [800, 1900],
     gain: [0.034, 0.11],
   },
   /** An engine room a long way down. Going quietly takes the edge off it. */
   horizon: {
-    take: 'tools/motor-horizon',
+    take: 'tools/motor-horizon-1',
     speed: [0.6, 0.35],
     bright: [500, 1300],
     gain: [0.04, 0.12],
@@ -58,7 +58,7 @@ export const voices = {
  * and never changes suddenly. A room without power has no voice at all.
  */
 export const roomVoice: Voice = {
-  take: 'tools/room',
+  take: 'tools/room-1',
   speed: [0.85, 0],
   bright: [2200, 0],
   gain: [0.06, 0],

@@ -30,33 +30,33 @@ interface Loop {
   readonly carry: number;
 }
 
-const trickle = { take: 'tools/planter', gain: 0.18, carry: 1.1 };
-const loops: Record<string, Loop> = {
-  thermal: { take: 'tools/thermal', gain: 0.13, carry: 2.4, caption: 'A thermal tap churns.' },
-  solar: { take: 'tools/solar', gain: 0.02, carry: 1.4, caption: 'Solar panels sing faintly.' },
-  battery: { take: 'tools/battery', gain: 0.034, carry: 1.2, caption: 'A battery bank hums.' },
+const trickle = { take: 'tools/planter-1', gain: 0.18, carry: 1.1 };
+export const loops: Readonly<Record<string, Loop>> = {
+  thermal: { take: 'tools/thermal-1', gain: 0.13, carry: 2.4, caption: 'A thermal tap churns.' },
+  solar: { take: 'tools/solar-1', gain: 0.02, carry: 1.4, caption: 'Solar panels sing faintly.' },
+  battery: { take: 'tools/battery-1', gain: 0.034, carry: 1.2, caption: 'A battery bank hums.' },
   fabricator: {
-    ...{ take: 'tools/fabricator', gain: 0.11, carry: 1.2 },
+    ...{ take: 'tools/fabricator-1', gain: 0.11, carry: 1.2 },
     caption: 'The fabricator ticks over.',
   },
   planter: { ...trickle, caption: 'Water trickles through a planter.' },
   // A garden is watered the way a planter is.
   garden: { ...trickle, caption: 'Water trickles through a garden.' },
-  turbine: { take: 'tools/turbine', gain: 0.077, carry: 2, caption: 'A turbine turns over.' },
+  turbine: { take: 'tools/turbine-1', gain: 0.077, carry: 2, caption: 'A turbine turns over.' },
   // The same coils as in a lamp, but far larger.
   cradle: {
-    ...{ take: 'tools/solar', gain: 0.045, speed: 0.45, carry: 1.6 },
+    ...{ take: 'tools/solar-1', gain: 0.045, speed: 0.45, carry: 1.6 },
     caption: 'A charging cradle throbs.',
   },
-  tank: { take: 'tools/tank', gain: 0.052, carry: 1.2, caption: 'A tank of water bubbles.' },
+  tank: { take: 'tools/tank-1', gain: 0.052, carry: 1.2, caption: 'A tank of water bubbles.' },
   floodlight: {
-    take: 'tools/floodlight',
+    take: 'tools/floodlight-1',
     gain: 0.014,
     carry: 1.3,
     caption: 'A floodlight buzzes.',
   },
-  dock: { take: 'tools/dock', gain: 0.1, carry: 1.8, caption: 'Dock pumps breathe in and out.' },
-  craft: { take: 'tools/craft', gain: 0.08, carry: 1.7, caption: 'The craft hums to itself.' },
+  dock: { take: 'tools/dock-1', gain: 0.1, carry: 1.8, caption: 'Dock pumps breathe in and out.' },
+  craft: { take: 'tools/craft-1', gain: 0.08, carry: 1.7, caption: 'The craft hums to itself.' },
 };
 
 /** Heard no further off than this, and no more than this many at once. */
