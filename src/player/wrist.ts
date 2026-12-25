@@ -33,7 +33,11 @@ const LOOK = 2.4;
 /** Metres short of the suit's limit at which the depth reading starts to show it. */
 const LIMIT_SHOWN = 6;
 const fronts = { overcast: 'CLOUD', rain: 'RAIN', storm: 'STORM', mist: 'MIST', clear: 'CLEAR' };
+const own = { dust: 'DUST', swell: 'SWELL', breath: 'MIST' };
 const points = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+
+const compass = (x: number, z: number) =>
+  points[Math.round((Math.atan2(x, -z) / (2 * Math.PI)) * 8 + 8) % 8] ?? 'N';
 
 const WARNING = audioCueId('wrist_low');
 /** What the light of the picture does to the glove under it. */
@@ -125,12 +129,10 @@ export class Wrist {
           this.news = null;
           return;
         }
-        const turn = Math.round((Math.atan2(x, -z) / (2 * Math.PI)) * 8 + 8) % 8;
-        this.news = {
-          text: `${fronts[weather]} ${points[turn] ?? 'N'}`,
-          until: clock.elapsed + 160,
-        };
-        this.glance();
+        this.forecast(`${fronts[weather]} ${compass(x, z)}`);
+      }),
+      bus.on('weather:local', ({ kind, from }) => {
+        this.forecast(from ? `${own[kind]} ${compass(...from)}` : own[kind]);
       }),
       bus.on('save:loaded', () => {
         this.loaded = clock.elapsed;
@@ -140,6 +142,11 @@ export class Wrist {
         this.buzzing = false;
       }),
     );
+  }
+
+  private forecast(text: string): void {
+    this.news = { text, until: this.services.clock.elapsed + 160 };
+    this.glance();
   }
 
   /** Bring the wrist up to be read for a moment, once the hand is free. */

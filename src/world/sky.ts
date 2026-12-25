@@ -3,6 +3,8 @@ import {
   SYSTEM_ORDER,
   type GameServices,
   type GameSystem,
+  type LocalWeather,
+  type Presence,
   type SaveSectionProvider,
   type SkyPhase,
   type SkyService,
@@ -11,6 +13,17 @@ import {
   type Vec3,
   type WeatherKind,
 } from '../contracts';
+import {
+  dustWind,
+  heaveAt,
+  LOCAL_LEAD,
+  localAt,
+  localFlow,
+  localFront,
+  localKinds,
+  siltAt,
+  type LocalKind,
+} from './climate';
 
 const RAD = Math.PI / 180;
 
@@ -229,6 +242,25 @@ export const NAP = 300;
 const FLASH = 1.3;
 const FLASH_GAP = 13;
 
+/** Where the player is, for the weather that belongs to one region only. */
+export interface Outlook {
+  readonly at: Vec3;
+  /** Metres of water over the eye, and 0 out of it. */
+  readonly depth: number;
+  readonly places: readonly Presence[];
+  /** Somebody who asked for less movement. */
+  readonly still: boolean;
+}
+const homes: Readonly<Record<LocalKind, string>> = {
+  dust: 'the_fracture',
+  swell: 'drowned_expanse',
+  breath: 'the_hollow',
+};
+/** How much of a region has to be around somebody before they are told about its weather. */
+const NEAR = 0.35;
+const nothing = { dust: 0, silt: 0, wall: 0, swell: 0, heave: 0, breath: 0, front: 0, gale: 0 };
+type Local = { -readonly [K in keyof typeof nothing]: number } & Pick<LocalWeather, 'flow'>;
+
 const save = z.object({ seconds: z.number().min(0) }).strict();
 export type SkySave = z.infer<typeof save>;
 
@@ -242,6 +274,12 @@ export class Sky implements GameSystem, SkyService {
   sheltered = false;
   /** Seconds of sky since the landing, waking and sleeping. */
   seconds = 0;
+  /** Asked once a frame. Without an answer there is only the weather that everybody has. */
+  where: (() => Outlook) | undefined;
+  private readonly stream: [number, number, number] = [0, 0, 0];
+  readonly local: Local = { ...nothing, flow: this.stream };
+  private readonly share: Record<LocalKind, number> = { dust: 0, swell: 0, breath: 0 };
+  private readonly news = new Set<LocalKind>();
   private services: Pick<GameServices, 'bus' | 'clock'> | undefined;
   private now!: Conditions;
   private height!: Vec3;
@@ -275,22 +313,27 @@ export class Sky implements GameSystem, SkyService {
     return this.now.weather;
   }
   get cloud(): number {
-    return this.now.cloud;
+    const { dust, swell } = this.local;
+    return Math.max(this.now.cloud, 0.95 * swell, 0.8 * dust);
   }
   get gloom(): number {
-    return this.now.gloom;
+    const { dust, swell } = this.local;
+    return Math.max(this.now.gloom, 0.82 * swell, 0.25 * dust);
   }
   get mist(): number {
-    return this.sheltered ? 0 : this.now.mist;
+    return this.sheltered ? this.local.breath : this.now.mist;
   }
   get rain(): number {
-    return this.sheltered ? 0 : this.now.rain;
+    // Under the land it is what the roof gives back.
+    if (this.sheltered) return 0.42 * smooth(this.local.breath, 0.35, 0.9);
+    return Math.max(this.now.rain, 0.5 * smooth(this.local.swell, 0.3, 0.9));
   }
   get wind(): number {
-    return this.sheltered ? 0.06 : this.now.wind;
+    if (this.sheltered) return 0.06;
+    return Math.max(this.now.wind, 0.55 * this.local.swell, 0.88 * this.local.gale);
   }
   get front(): number {
-    return this.now.front;
+    return Math.max(this.now.front, this.local.front);
   }
   get coming(): WeatherKind | null {
     const { next, left } = spellAt(this.seconds);
@@ -329,6 +372,50 @@ export class Sky implements GameSystem, SkyService {
     this.heading[1] = -Math.cos(angle);
   }
 
+  /** What there is of each region's own weather, where the player is. */
+  private look(): void {
+    const { local, seconds, share, heading } = this;
+    const here = this.where?.();
+    if (!here) return;
+    const { at, depth, places, still } = here;
+    for (const kind of localKinds)
+      share[kind] = places.find(({ region }) => region === homes[kind])?.weight ?? 0;
+    // Rain lays the dust.
+    const dry = share.dust * (1 - smooth(this.now.rain, 0.04, 0.35));
+    local.dust = dry * localAt('dust', seconds);
+    local.gale = dry * dustWind(seconds);
+    local.wall = dry * localFront('dust', seconds);
+    local.silt = share.dust > 0 && depth > 0 ? share.dust * siltAt(seconds, depth) : 0;
+    local.swell = share.swell * localAt('swell', seconds);
+    local.heave = local.swell > 0 && !still ? heaveAt(seconds, at, heading) : 0;
+    local.breath = share.breath * localAt('breath', seconds);
+    local.front = Math.max(local.wall, share.swell * localFront('swell', seconds));
+    if (depth > 0) this.flowAt(at, depth, still, this.stream);
+    else this.stream.fill(0);
+  }
+
+  /** Which way that weather moves the water at a point near the player. False where it does not. */
+  flowAt(at: Vec3, depth: number, still: boolean, out: [number, number, number]): boolean {
+    const moved = localFlow(this.local, this.seconds, at, this.heading, depth, out);
+    if (still) for (const i of [0, 1, 2] as const) out[i] *= 0.3;
+    return moved;
+  }
+
+  /** Said once for each, while it can still be seen coming. */
+  private foretell(bus: GameServices['bus'], from: Vec2): void {
+    const { seconds, share, news, now } = this;
+    for (const kind of localKinds) {
+      const due = localAt(kind, seconds + 0.6 * LOCAL_LEAD) > 0.35;
+      if (!due) news.delete(kind);
+      if (!due || news.has(kind) || share[kind] < NEAR) continue;
+      if (kind === 'dust' && now.rain > 0.1) continue;
+      news.add(kind);
+      // Somebody who walks into the middle of it can see for themselves.
+      if (localAt(kind, seconds) > 0.3) continue;
+      bus.emit('weather:local', { kind, from: kind === 'breath' ? null : from });
+    }
+  }
+
   update(dt: number): void {
     const { services } = this;
     if (!services || services.clock.paused) return;
@@ -336,12 +423,14 @@ export class Sky implements GameSystem, SkyService {
     const { weather, front } = this.now;
     const { phase } = this;
     this.settle();
+    this.look();
     const { bus } = services;
     if (this.phase !== phase) {
       bus.emit('sky:phase-changed', { phase: this.phase, slept: false });
       if (this.phase === 'dusk') this.say('The light is going.');
     }
     const from: Vec2 = [-this.heading[0], -this.heading[1]];
+    this.foretell(bus, from);
     if (this.now.weather !== weather) {
       this.told = null;
       bus.emit('weather:changed', { weather: this.now.weather, stage: 'arrived', from });
@@ -366,7 +455,7 @@ export class Sky implements GameSystem, SkyService {
 
   private strike(bus: GameServices['bus']): void {
     const { seconds } = this;
-    if (this.now.gloom > 0.85 && this.now.rain > 0.7) {
+    if ((this.now.gloom > 0.85 && this.now.rain > 0.7) || this.local.swell > 0.6) {
       // Uneven, but the same storm every time it comes round.
       const beat = Math.floor(seconds / FLASH_GAP);
       const roll = Math.abs(Math.sin(beat * 91.7) * 437.5) % 1;
@@ -432,7 +521,9 @@ export class Sky implements GameSystem, SkyService {
     this.told = null;
     this.struck = -FLASH;
     this.thunderAt = Infinity;
+    this.news.clear();
     this.settle();
+    this.look();
   }
 
   saveProvider(): SaveSectionProvider<SkySave> {

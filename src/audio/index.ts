@@ -8,6 +8,7 @@ export { Space } from './space';
 export { RoomsVoice, type Rooms } from './rooms-voice';
 export { Dread, type Surrounds } from './dread';
 export { chances, Waters } from './waters';
+export { blown, DustVoice } from './dust-voice';
 export { UnderVoice } from './under-voice';
 export { Music } from './music';
 export { MusicDirector } from './music-director';

@@ -69,6 +69,11 @@ export interface Swimming {
   readonly level: number;
   readonly depth: number;
   readonly places: readonly Presence[];
+  /** Long waves overhead, and where in one of them this is: 1 under a crest, -1 under a trough. */
+  readonly swell?: number;
+  readonly heave?: number;
+  /** Dust on its way down through the water. */
+  readonly silt?: number;
 }
 
 /** Shrimps, mostly, or whatever does here what shrimps do. */
@@ -98,10 +103,19 @@ export class Waters implements SoundLayer {
   private context: AudioContext | null = null;
   private output: AudioNode | null = null;
   private nodes: ReturnType<Waters['start']> | null = null;
+  private caption: ((text: string) => void) | null = null;
+  /** What it has said in words already. Again only after it has been gone. */
+  private readonly said = new Set<string>();
 
   constructor(private readonly swimming: () => Swimming) {}
 
-  connect(context: AudioContext, output: AudioNode, signal: AbortSignal): void {
+  connect(
+    context: AudioContext,
+    output: AudioNode,
+    signal: AbortSignal,
+    caption?: (text: string) => void,
+  ): void {
+    this.caption = caption ?? null;
     this.context = context;
     this.output = output;
     signal.addEventListener(
@@ -180,11 +194,22 @@ export class Waters implements SoundLayer {
     };
   }
 
+  private tell(what: string, much: number): void {
+    if (much < 0.02) this.said.delete(what);
+    if (much < 0.35 || this.said.has(what)) return;
+    this.said.add(what);
+    this.caption?.(what);
+  }
+
   /** Call a few times a second. Everything slides to where it belongs. */
   update(): void {
     const { context: ctx, output } = this;
     if (!ctx || !output) return;
-    const { level, depth, places } = this.swimming();
+    const { level, depth, places, swell = 0, heave = 0, silt = 0 } = this.swimming();
+    if (level > 0) {
+      this.tell('The sea heaves, slow and heavy.', swell);
+      this.tell('Fine grit ticks through the water.', silt);
+    }
     let all = 0;
     for (const { region, weight } of places) if (waters[region]) all += weight;
     if (level <= 0 || all <= 0) {
@@ -219,11 +244,13 @@ export class Waters implements SoundLayer {
       nodes.edge.filter.frequency,
       mix(({ edge }) => edge[0]),
     );
+    // Each long wave is heard as it is felt: loudest as the crest goes over.
+    const wave = swell * (0.35 + 0.75 * Math.max(0, heave));
     const levels = [
-      mix(({ surge }) => surge[1]) * (0.75 + 0.5 * (1 - down)),
-      mix(({ body }) => body[2]) * (0.6 + 0.4 * down),
-      mix(({ body }) => body[2]) * (0.6 + 0.4 * down),
-      mix(({ edge }) => edge[1]) * down,
+      mix(({ surge }) => surge[1]) * (0.75 + 0.5 * (1 - down)) * (1 + wave),
+      mix(({ body }) => body[2]) * (0.6 + 0.4 * down) * (1 + 0.9 * wave),
+      mix(({ body }) => body[2]) * (0.6 + 0.4 * down) * (1 + 0.9 * wave),
+      mix(({ edge }) => edge[1]) * down + 0.16 * silt,
     ];
     const sway = mix((water) => water.sway);
     [nodes.surge, nodes.left, nodes.right, nodes.edge].forEach(({ level: gain }, i) => {
@@ -240,7 +267,7 @@ export class Waters implements SoundLayer {
       );
       slide(gain, mix(({ rings }) => rings[2]) * (1.6 - 0.5 * i));
     });
-    slide(nodes.crackle, 0.5 * mix(({ crackle }) => crackle) * down);
+    slide(nodes.crackle, 0.5 * mix(({ crackle }) => crackle) * down + 0.5 * silt);
   }
 
   stop(after = 0): void {

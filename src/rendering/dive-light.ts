@@ -18,6 +18,8 @@ export function createDiveLight() {
   /** Daylight that enters the water at this hour, in this weather. */
   const seaSun = { value: 1 };
   const seaTint = { value: new Color(1, 1, 1) };
+  /** What the weather has put into the water: its colour, and how much of it. */
+  const seaStain = { value: new Vector4(1, 1, 1, 0) };
   const duration = 4.8;
   let shift = 2.5;
   let staged = false;
@@ -34,7 +36,7 @@ export function createDiveLight() {
     if (instant || still) localLight.value.w = progress = target;
   };
   return {
-    uniforms: { deepZone, localLight, stageLight, seaSun, seaTint },
+    uniforms: { deepZone, localLight, stageLight, seaSun, seaTint, seaStain },
     bind(
       bounds: Bounds | Depth,
       bus: EventBus,

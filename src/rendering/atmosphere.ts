@@ -331,7 +331,9 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       // Cloud keeps pace with the clock, so sleeping moves it on as well.
       const sheet = sky.turn * 0.62;
       cover.value.set(sky.cloud, sky.gloom, (-x * sheet) % 1, (-z * sheet) % 1);
-      dark.value = look.dark;
+      // No star comes through dust, however late it is.
+      const starry = look.dark * (1 - (sky.local?.dust ?? 0));
+      dark.value = starry;
       disc.value = look.disc;
       low.value = look.low;
       painted.value = look.painted;
@@ -350,7 +352,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
         stars.setDetail(preset !== 'low');
       }
       const [px, py, pz] = sky.pole;
-      stars?.set(underwater.value ? 0 : look.dark, axis.set(px, py, pz), sky.turn, pixel);
+      stars?.set(underwater.value ? 0 : starry, axis.set(px, py, pz), sky.turn, pixel);
       if (stars) starFrame.value.copy(stars.frame);
       heavens.follow(look, sky, reducedMotion, pixel, underwater.value);
       refresh();

@@ -26,6 +26,7 @@ import {
   type GameClock,
   type GameServices,
   type GameSystem,
+  type LocalWeather,
   type Presence,
   type QualityPreset,
   type QualitySettings,
@@ -51,6 +52,8 @@ import { drawsInSoftware, surfaceShows, transparentOrder } from './sea-view';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 import { createDaylight, SkyLook } from './daylight';
 import { PlaceLight } from './place-light';
+import { createDust } from './dust';
+import { dustOn, weatherLight, weatherWater } from './local-weather';
 import { createRain, type Landing } from './rain';
 import { RealmLight } from './realm';
 import { createFrost } from './frost';
@@ -184,6 +187,9 @@ export function createThreeRenderService(
   let openWater: readonly WaterSurface[] = [];
   let daylight: ReturnType<typeof createDaylight> | undefined;
   let rain: ReturnType<typeof createRain> | undefined;
+  let dust: ReturnType<typeof createDust> | undefined;
+  let local: LocalWeather | undefined;
+  const blown = new Vector3();
   let longRoom: Matrix4 | null = null;
   let visor: ReturnType<typeof createVisor> | undefined;
   let frost: ReturnType<typeof createFrost> | undefined;
@@ -264,6 +270,7 @@ export function createThreeRenderService(
     drift.setQuality(quality.preset);
     if (!software) further.setQuality(quality.preset);
     rain?.setDetail(quality.preset !== 'low');
+    dust?.setDetail(quality.preset !== 'low');
     atmosphere.setQuality(quality.preset);
     if (quality.preset === 'low' && airExposure !== undefined) applyImmersion(target);
     camera.aspect = width / Math.max(1, height);
@@ -286,6 +293,10 @@ export function createThreeRenderService(
       }
       atmosphere.setGrain(relief.grain);
       water.setRippleMap(relief.grain);
+      // Made now, so that its shader is built while the game loads and not as a storm arrives.
+      dust = createDust(scene);
+      dust.setGrain(relief.grain);
+      dust.setDetail(quality.preset !== 'low');
       const failed = (error: unknown) => {
         console.warn('Caves are not dark', error);
       };
@@ -335,11 +346,26 @@ export function createThreeRenderService(
     },
     followSky(sky, dt, { roof, lit, reducedMotion, bright, ground, places }) {
       place.apply(look.read(sky, bright ? 1 : 0), places);
-      if (realm) realmLight.apply(look, realm, camera.position.toArray(), dt, reducedMotion);
+      const flash = reducedMotion ? 0 : sky.flash;
+      ({ local } = sky);
+      if (local && !realm) weatherLight(look, local, flash);
+      if (realm)
+        realmLight.apply(
+          look,
+          realm,
+          camera.position.toArray(),
+          dt,
+          reducedMotion,
+          local?.breath ?? 0,
+        );
       // The rooms under the floor of the sea know neither the hour nor the place over them.
       const under = submerged ? roomShare(seaLight.uniforms.seaEyeDepth.value) : 0;
       seaLight.dive.uniforms.seaTint.value.copy(place.sea).lerp(plain, under);
-      const flash = reducedMotion ? 0 : sky.flash;
+      if (local) {
+        const { seaTint, seaStain } = seaLight.dive.uniforms;
+        const open = submerged ? 1 - under : 0;
+        weatherWater(local, open, seaTint.value, seaStain.value, seaLight.murk);
+      }
       const pixel = (camera.fov * Math.PI) / 180 / tall();
       atmosphere.follow(look, sky, reducedMotion, pixel);
       daylight?.apply(look, flash);
@@ -390,6 +416,11 @@ export function createThreeRenderService(
           ground,
         );
       } else rain?.hide();
+      if (local && local.dust > 0.02 && !submerged) {
+        const { wind, drift } = sky;
+        const amount = dustOn({ dust: local.dust, wind, drift }, blown);
+        dust?.update(reducedMotion ? dt * 0.35 : dt, amount, blown, look.horizon, roof || lit);
+      } else dust?.hide();
       const bare = !submerged && !roof && !lit && !view.inCockpit && outside === null;
       if (!visor && ((bare && sky.rain > 0.02) || wasUnder))
         visor = createVisor((glass) => {
@@ -439,6 +470,7 @@ export function createThreeRenderService(
         tall(),
         view.inCockpit && outside === null ? 1.5 : 0.4,
         still,
+        local,
       );
     },
     renderer,
@@ -650,6 +682,7 @@ export function createThreeRenderService(
       openSky.dispose();
       relief.dispose();
       rain?.dispose();
+      dust?.dispose();
       visor?.dispose();
       frost?.dispose();
       daylight?.dispose();
@@ -679,7 +712,9 @@ export function createRenderSystem(
   const up = [0, 1, 0] as const;
   const eye: [number, number, number] = [0, 0, 0];
   const ground: Landing = (x, z) => {
-    const land = services?.world.heightAt(x, z) ?? null;
+    // Whoever is dry below the level of the sea is under the land, and so is the rain round them.
+    const { y } = services?.render.camera.position ?? { y: 0 };
+    const land = services?.world.heightAt(x, z, y < -2 ? y : undefined) ?? null;
     if (land === null) return null;
     eye[0] = x;
     eye[1] = land;
@@ -692,7 +727,7 @@ export function createRenderSystem(
     game.render.camera.position.toArray(eye);
     const places = game.world.presenceAt?.(eye) ?? [];
     roofIn -= dt;
-    if (roofIn <= 0 && game.sky.rain > 0.02) {
+    if (roofIn <= 0 && (game.sky.rain > 0.02 || (game.sky.local?.dust ?? 0) > 0.02)) {
       roofIn = 0.25;
       roof = indoors || game.physics.raycast(eye, up, 24, ['static', 'terrain']) !== null;
     }
