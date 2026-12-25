@@ -122,6 +122,10 @@ the player's physical descent through the planet _is_ the structure of the myste
 - `[PROVISIONAL]` **Climate and weather:** Mild, mist-prone coastal weather in Arrival Basin and
   Silent City; calm, glassy swells over the Drowned Expanse; eerie, windless stasis pockets near the
   Fracture; warm, luminous stillness inside the Hollow. Zero lethal storms or survival-meter hazards.
+  Each of the last three has a weather of its own that breaks its calm for some minutes and never harms
+  anybody. In the Expanse, a slow storm whose long waves are felt far down. In the Fracture, red dust
+  that hangs on after the wind has dropped, and stains the sea as it sinks. In the Hollow, mist that the
+  lake breathes out, and that comes back from the roof as warm rain.
 
 ---
 

@@ -471,7 +471,9 @@ export class WebAudio implements AudioService, GameSystem {
         this.settle();
       }),
       bus.on('weather:thunder', ({ distance }) => {
-        // Down here a storm is somebody else's.
+        // Over the deep the whole sea is part of the storm. Anywhere else it is somebody else's.
+        if (this.deep && (this.services?.sky?.local?.swell ?? 0) > 0.3)
+          this.play(audioCueId('thunder_below'), { volume: 1 - 0.45 * distance });
         if (this.deep || this.desired === 'under_hill') return;
         const muffled = this.underwater ? 0.25 : this.shelter === 'none' ? 1 : 0.5;
         this.play(audioCueId(distance < 0.45 ? 'thunder_near' : 'thunder_far'), {
@@ -927,7 +929,7 @@ export class WebAudio implements AudioService, GameSystem {
         const weather = this.services.sky;
         const gale = weather && depth === 0 ? Math.max(0, (weather.wind - 0.25) / 0.75) : 0;
         const exposure = walls * Math.min(1.25, ridge + 0.8 * gale * (0.35 + 0.65 * sky));
-        if (weather) this.listenForRain(buried ? 0 : weather.rain, depth);
+        if (weather) this.listenForRain(weather.rain, depth);
         this.coast?.sample(
           this.services.world,
           this.position,

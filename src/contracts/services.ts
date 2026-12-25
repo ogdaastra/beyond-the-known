@@ -397,6 +397,22 @@ export type WeatherKind = 'clear' | 'mist' | 'overcast' | 'rain' | 'storm';
  * The hour and the weather over the whole planet: one record for everything that shines, blows,
  * charges or keeps hours. Levels run from 0 to 1 and never jump, except when time is slept away.
  */
+/** Weather that belongs to one region: as much of it as reaches the player, from 0 to 1. */
+export interface LocalWeather {
+  /** Red dust in the air over the broken highland, and what of it is in the water round the eye. */
+  readonly dust: number;
+  readonly silt: number;
+  /** How much of a front that is still coming is dust. */
+  readonly wall: number;
+  /** A slow storm over the deep, and where the player is in its waves: 1 is a crest, -1 a trough. */
+  readonly swell: number;
+  readonly heave: number;
+  /** Mist off the lake under the land, and the warm rain that it comes down as. */
+  readonly breath: number;
+  /** Which way all of that moves the water round the eye, in metres a second. */
+  readonly flow: Vec3;
+}
+
 export interface SkyService {
   /** Unit vector towards the sun. It points below the horizon at night. */
   readonly sun: Vec3;
@@ -424,6 +440,8 @@ export interface SkyService {
   readonly coming?: WeatherKind | null;
   /** Light inside the storm cloud. Leave it out under reduced motion. */
   readonly flash: number;
+  /** What this region has of its own. The levels above already have it in them. */
+  readonly local?: LocalWeather;
   /** What there is to wait for, and the seconds until then. */
   outlook(): {
     readonly seconds: number;

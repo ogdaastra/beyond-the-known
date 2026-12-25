@@ -60,6 +60,11 @@ export interface GameEventMap {
     readonly from: Vec2;
   };
   /** Thunder reaches the player some time after the light does. 0 is overhead, 1 is far away. */
+  /** Weather that belongs to one region is on its way to the player. `from` is null for mist. */
+  'weather:local': {
+    readonly kind: 'dust' | 'swell' | 'breath';
+    readonly from: Vec2 | null;
+  };
   'weather:thunder': { readonly distance: number };
 
   // Survival
