@@ -464,8 +464,10 @@ export type Strain = 'cold' | 'heat' | 'pressure' | 'air' | 'hunger' | 'thirst';
 /** How the explorer is doing. Levels run from 1, which is well, to 0. */
 export interface SurvivalService {
   readonly mode: SurvivalMode;
+  /** Permanent death: chosen when the journey began, and never open to change after that. */
+  readonly oneLife: boolean;
   readonly warmth: number;
-  /** The explorer and the suit together. At 0 the suit takes over and goes home. */
+  /** The explorer and the suit together. At 0 the suit takes over and goes home, unless they have only one life. */
   readonly condition: number;
   /** Always 1 outside the Survival mode. */
   readonly food: number;

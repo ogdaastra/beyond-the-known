@@ -605,6 +605,10 @@ async function boot(): Promise<void> {
       if (survival) survival.choose(mode);
       else kit.survival.choose(mode);
     },
+    oneLife: () => kit.survival.oneLife,
+    begin: (oneLife: boolean) => {
+      kit.survival.oneLife = oneLife;
+    },
   };
   const player: FirstPersonController = new FirstPersonController(
     streamed

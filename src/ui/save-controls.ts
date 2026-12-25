@@ -1,6 +1,7 @@
 import { SYSTEM_ORDER, type GameSystem, type SaveSlotId, type SaveReason } from '../contracts';
 import { showTitle, type StartMenu } from './title';
 import { preferredSlot, slotName } from './slots';
+import { showLastPage } from './last-page';
 import { menuAction } from './menu-icons';
 import './save-controls.css';
 
@@ -78,6 +79,7 @@ export function createSaveSystem(
             details.textContent =
               (title ? slotName(slot) + ' · ' : '') +
               `Saved ${at} · Play time ${minutes}:${seconds}` +
+              (current.oneLife ? ' · Permanent death' : '') +
               (backupFile ? ' · Previous save available until reload.' : '');
           })
           .catch(() => {
@@ -156,8 +158,22 @@ export function createSaveSystem(
         },
         { signal: stop.signal },
       );
+      const over = bus.on('survival:ended', ({ words }) => {
+        // Before anything else: closing the game now must not bring them back.
+        const kept = enabled;
+        enabled = false;
+        save.disabled = importFile.disabled = exportFile.disabled = true;
+        const erased = kept
+          ? persistence.remove(slot).then(
+              () => true,
+              () => false,
+            )
+          : Promise.resolve(false);
+        void showLastPage(root, services, words, erased);
+      });
       dispose = () => {
         off();
+        over();
         window.clearInterval(timer);
         stop.abort();
       };

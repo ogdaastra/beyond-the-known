@@ -80,6 +80,8 @@ export interface GameEventMap {
   };
   /** The explorer could not go on. The suit is taking them somewhere safe. */
   'survival:collapsed': { readonly strain: Strain; readonly position: Vec3 };
+  /** They had only one life, and nobody is coming. The save goes at once, and nothing follows it. */
+  'survival:ended': { readonly words: string };
 
   // Wildlife
   /** An animal gave the alarm, and others within so many metres of it take the hint. */
