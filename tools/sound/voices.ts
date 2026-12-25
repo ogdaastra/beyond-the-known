@@ -311,23 +311,24 @@ const large: readonly Blend[] = [
   {
     // A foot as wide as a boat comes down on the bed.
     name: 'hoop-step',
-    water: { seconds: 3, wet: 0.34, dull: 1100, wall: 0.08 },
+    // Over well before the next one. The quiet before a roar has to be heard between them.
+    water: { seconds: 1.1, wet: 0.2, dull: 1100, wall: 0.08 },
     small: [170, 0.6, 1.6],
     takes: [
       [
-        dirt([4.62, 5.6], { speed: 0.42 }),
-        slab([2.6, 3.3], { speed: 0.4, level: 0.55 }),
-        rubble([2.12, 3.5], { after: 0.3, speed: 0.8, level: 0.3, fade: [0.1, 0.8] }),
+        dirt([4.62, 5.08], { speed: 0.42, fade: [0.003, 0.8] }),
+        slab([2.6, 2.92], { speed: 0.4, level: 0.55, fade: [0.003, 0.6] }),
+        rubble([2.12, 2.7], { after: 0.2, speed: 0.8, level: 0.2, fade: [0.1, 0.5] }),
       ],
       [
-        dirt([8.3, 9.16], { speed: 0.42 }),
-        slab([4.52, 5.2], { speed: 0.4, level: 0.55 }),
-        rubble([5.9, 6.8], { after: 0.3, speed: 0.7, level: 0.3, fade: [0.1, 0.8] }),
+        dirt([8.3, 8.76], { speed: 0.42, fade: [0.003, 0.8] }),
+        slab([4.52, 4.84], { speed: 0.4, level: 0.55, fade: [0.003, 0.6] }),
+        rubble([5.9, 6.4], { after: 0.2, speed: 0.7, level: 0.2, fade: [0.1, 0.5] }),
       ],
       [
-        dirt([11.18, 12.06], { speed: 0.44 }),
-        slab([8.28, 9.2], { speed: 0.42, level: 0.55 }),
-        rubble([19.16, 20.4], { after: 0.3, speed: 0.8, level: 0.3, fade: [0.1, 0.8] }),
+        dirt([11.18, 11.66], { speed: 0.44, fade: [0.003, 0.8] }),
+        slab([8.28, 8.62], { speed: 0.42, level: 0.55, fade: [0.003, 0.6] }),
+        rubble([19.16, 19.74], { after: 0.2, speed: 0.8, level: 0.2, fade: [0.1, 0.5] }),
       ],
     ],
   },

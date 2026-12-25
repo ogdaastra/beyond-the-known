@@ -127,7 +127,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
   }),
   ...spoken('hoop_step', 'Something very heavy takes one step.', {
     takes: takes('animals/hoop-step', 3),
-    gain: 0.24,
+    gain: 0.18,
     carry: 45,
     vary: 0.05,
     wet: true,
