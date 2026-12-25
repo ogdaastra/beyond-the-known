@@ -50,10 +50,10 @@ export interface BodyMotion {
   struck: boolean;
   /** How far a hand is stretched out to something, from 0 to 1. */
   reach: number;
-  /** Where a glove is on the glass, in screen units from -1 to 1. */
-  wipe: Vec2 | null;
-  /** Set by the glass when it can no longer be seen through. */
-  fogged: boolean;
+  /** Where a glove lies on the glass, heel and fingertips, in screen units from -1 to 1. */
+  wipe: readonly [Vec2, Vec2] | null;
+  /** How far the head is bowed out of the mask, from 0 to 1. */
+  bow: number;
 }
 
 /** Metres from one foot to the next at this many metres a second. */
@@ -105,7 +105,7 @@ export class Body {
     struck: false,
     reach: 0,
     wipe: null,
-    fogged: false,
+    bow: 0,
   };
   private readonly breathing = new Respiration();
   private readonly last: [number, number, number] = [0, 0, 0];

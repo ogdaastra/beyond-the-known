@@ -2,6 +2,7 @@ import { Matrix4, Object3D, Quaternion, Vector3, type Material } from 'three';
 import type { MovementMode, Vec3 } from '../contracts';
 import { Arm, SHOULDER } from './arm';
 import type { BodyMotion } from './body';
+import type { MaskHandling } from './mask';
 import { LAP } from './momentum';
 import {
   armed,
@@ -29,6 +30,7 @@ import {
   curls,
   FIST,
   lay,
+  lengthOf,
   nudge,
   POSE,
   pose,
@@ -99,6 +101,8 @@ export interface Scene {
   /** The bracelet is up, and how flat the arm lies there. */
   readonly look: number;
   readonly level: number;
+  /** Their mask, while they put it on or take it off. */
+  readonly mask?: MaskHandling | null;
 }
 
 /** Where a tool sits in the palm of the right hand, and how it is turned there. */
@@ -236,6 +240,8 @@ export class Hands {
   private slowing = 0;
   private readonly edges = [blank(), blank()] as const;
   private tight = 0;
+  /** How firmly each hand has hold of the mask, from 0 to 1. */
+  readonly grips: [number, number] = [0, 0];
   /** Which arms are fixed to the bench, and no longer to the eyes. */
   readonly seated: [boolean, boolean] = [false, false];
   private steering = false;
@@ -338,7 +344,7 @@ export class Hands {
     this.slowing = go(this.slowing, swims && !drive && !scene.gliding ? coasting : 0, 9);
 
     // The right hand puts its tool away before it is needed, and leaves it there for a while.
-    const both = !!playing?.gesture.right || mode === 'piloting';
+    const both = !!playing?.gesture.right || (!!scene.mask?.job && !using) || mode === 'piloting';
     const wanted =
       both || (body.stroke > 0.3 && !ready) || body.climb > 0.3 || !!scene.ledge || scene.gliding;
     this.busy = wanted ? SETTLED : Math.max(0, this.busy - dt);
@@ -359,7 +365,11 @@ export class Hands {
         this.changing = still ? 0 : Math.min(1, this.changing);
       }
     }
-    this.tight = go(this.tight, Number(!!playing || (work !== null && style !== 'steady')), 20);
+    this.tight = go(
+      this.tight,
+      Number(!!playing || !!scene.mask?.job || (work !== null && style !== 'steady')),
+      20,
+    );
   }
 
   /** Where a hand is while nothing in particular is asked of it. */
@@ -683,13 +693,14 @@ export class Hands {
       }
       if (!i) body.reach = goal[REACH] ?? 0;
       reachTo(goal, this.spot);
+      const held = this.unmask(scene, i, goal);
       if (!i && scene.look > 0) {
         step.set(reading);
         lay(step, projecting, scene.level);
         this.carryPicture(scene, step);
         lay(goal, step, scene.look);
       }
-      goal[0] = (goal[0] ?? 0) * spread;
+      goal[0] = (goal[0] ?? 0) * mix(spread, 1, held);
     }
     // Water holds an arm back, and lets the hand trail after it.
     const wet = body.wet * (1 - 0.6 * this.raised.value);
@@ -700,16 +711,36 @@ export class Hands {
       const one = this.followers[i];
       const sure = !i && scene.look > 0.02 ? 1 : 0;
       const pass = still || (i === 1 && this.tight > 0.5) ? 1 : 0;
+      // A hand that has hold of the mask goes with it, and does not trail behind it.
+      const fast = 900 * this.grips[i] ** 2;
       one.step(
         sure ? real : dt,
         goals[i],
-        still ? 1e4 : mix(rate, 30, sure) + 10 * pass,
-        still ? 1e4 : mix(wrist, 30, sure),
+        still ? 1e4 : mix(rate, 30, sure) + 10 * pass + fast,
+        still ? 1e4 : mix(wrist, 30, sure) + fast,
         still ? 1e4 : fingers,
       );
     }
     this.show(scene);
     this.lead(scene);
+  }
+
+  /** At work on their mask, wherever that is. Returns how firmly the hand has hold of it. */
+  private unmask({ mask, using, look }: Scene, i: 0 | 1, goal: Pose): number {
+    const { grips, edges } = this;
+    grips[i] = 0;
+    if (!mask?.job || (i ? using : look > 0)) return 0;
+    const { job, time, there, turn, back, home } = mask;
+    const track = i ? job.right : job.left;
+    if (time <= 0 || time >= lengthOf(track)) return 0;
+    const [from, to] = job.holds[i];
+    grips[i] = ramp(time, from - 0.12, from) * (1 - ramp(time, to, to + 0.12));
+    const near = edges[i];
+    near.set(goal);
+    shift(near, back, home, SIDES[i]);
+    readTrack(track, time, near, goal);
+    shift(goal, there, turn, SIDES[i]);
+    return ramp(time, 0, 0.25) * (1 - ramp(time, lengthOf(track) - 0.3, lengthOf(track)));
   }
 
   private set(i: 0 | 1): void {

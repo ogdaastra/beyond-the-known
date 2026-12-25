@@ -1,4 +1,4 @@
-import { PerspectiveCamera, type Mesh, type Object3D, type ShaderMaterial } from 'three';
+import { Mesh, PerspectiveCamera, type BufferGeometry, type ShaderMaterial } from 'three';
 import { afterEach, expect, it } from 'vitest';
 import type { GameEventMap, GameServices, MovementMode } from '../contracts';
 import { TypedEventBus } from '../core';
@@ -17,13 +17,14 @@ function wear() {
     mode: 'walking' as MovementMode,
     effort: 0,
     out: 0,
-    wipe: null,
-    fogged: false,
-  } satisfies Wearer;
+    wipe: null as Wearer['wipe'],
+  };
   const survival = { temperature: 14 };
-  let glass: Object3D | undefined;
+  const mesh = new Mesh<BufferGeometry, ShaderMaterial>();
+  const pane = { mesh, aspect: 16 / 9, worn: 1 };
   film = new VisorFilm(
     () => face,
+    () => pane,
     () => false,
   );
   film.init({
@@ -32,11 +33,8 @@ function wear() {
     survival,
     render: {
       camera: new PerspectiveCamera(),
-      add: (object: Object3D) => (glass = object),
-      remove: () => undefined,
     },
   } as unknown as GameServices);
-  const mesh = glass as Mesh<never, ShaderMaterial>;
   /** The most mist that there is on the glass in that time. */
   const mist = (seconds: number, each: (dt: number) => void = () => undefined) => {
     let most = 0;
@@ -55,7 +53,7 @@ function wear() {
   const rest = (dt: number) => {
     face.effort *= Math.exp(-dt / 13);
   };
-  return { face, survival, mesh, mist, go, rest };
+  return { face, pane, survival, mesh, mist, go, rest };
 }
 
 it('mists over from running on land', () => {
@@ -90,4 +88,38 @@ it('does not bring the work of swimming ashore, but does mist over from a run af
   face.mode = 'running';
   face.effort = 1;
   expect(mist(6)).toBeGreaterThan(0.3);
+});
+
+it('does not mist over what nobody wears', () => {
+  const { face, pane, mist } = wear();
+  pane.worn = 0;
+  face.mode = 'running';
+  face.effort = 1;
+  expect(mist(6)).toBe(0);
+});
+
+it('keeps the last drops until a glove takes them, and has none under water', () => {
+  const { face, mesh, mist, go } = wear();
+  const drops = () => (mesh.visible ? Number(mesh.material.uniforms['wet']?.value) : 0);
+  const { image } = mesh.material.uniforms['wiped']?.value as { image: { data: Uint8Array } };
+  const wiped = () => image.data.reduce((sum, one) => sum + one, 0) / image.data.length / 255;
+  go('diving', 'water');
+  mist(1);
+  expect(drops()).toBe(0);
+  go('walking', 'air');
+  mist(30);
+  expect(drops()).toBeGreaterThan(0.3);
+  expect(wiped()).toBe(0);
+  // One pass with the whole length of the hand, from right to left.
+  let x = 1;
+  mist(0.5, () => {
+    x -= 2.2 * (FRAME / 0.5);
+    face.wipe = [
+      [x - 0.2, -0.7],
+      [x, 0.7],
+    ];
+  });
+  expect(wiped()).toBeGreaterThan(0.75);
+  go('diving', 'water');
+  expect(wiped()).toBe(0);
 });
