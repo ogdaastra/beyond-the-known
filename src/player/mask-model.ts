@@ -13,7 +13,8 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Vec3 } from '../contracts';
-import { bump, suit } from './skin';
+import { plainSuit } from '../contracts';
+import { bump } from './skin';
 
 /** Metres from the eyes to the glass, and half of the width and the height of its window. */
 export const GLASS = { away: 0.078, half: [0.0752, 0.0424] } as const;
@@ -23,7 +24,7 @@ export const PORT = {
   out: new Vector3(0.5, -0.42, -0.76).normalize(),
 } as const;
 
-const { neoprene, pipe, metal } = suit;
+const { neoprene, pipe, metal } = plainSuit;
 const rubber = 0x33444f;
 const cream = 0xe9e1c7;
 const seal = 0x566d78;

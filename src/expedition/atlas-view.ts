@@ -38,7 +38,7 @@ import {
 import { AtlasScreen, type AtlasReadings } from './atlas-screen';
 import { fixture, footholds, handhold } from './handholds';
 import { interiorMaterial } from './habitat-view';
-import { leanPilot, pilotFigure } from './pilot-figure';
+import { leanPilot, PilotShape } from './pilot-figure';
 import type { GroundKind } from './strider';
 
 type Render = Pick<GameServices['render'], 'add' | 'remove'>;
@@ -162,18 +162,21 @@ export class AtlasPaint {
   readonly clearance = { value: 6 };
   readonly screen = new AtlasScreen();
   readonly dash = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
-  private figure: BufferGeometry | null = null;
-  get pilot(): BufferGeometry {
-    return (this.figure ??= pilotFigure({
-      right: [YOKE[0], YOKE[1] + 0.15 - EYE.y, YOKE[2] - EYE.z],
-      foot: [PEDAL[0], PEDAL[1] + 0.02 - EYE.y, PEDAL[2] + 0.05 - EYE.z],
-    }));
+  readonly pilot: PilotShape;
+  constructor(wears?: () => string | undefined) {
+    this.pilot = new PilotShape(
+      {
+        right: [YOKE[0], YOKE[1] + 0.15 - EYE.y, YOKE[2] - EYE.z],
+        foot: [PEDAL[0], PEDAL[1] + 0.02 - EYE.y, PEDAL[2] + 0.05 - EYE.z],
+      },
+      wears,
+    );
   }
   dispose(): void {
     const { hull, glass, lit, dark, blank, cloth, dash } = this;
     for (const material of [hull, glass, lit, dark, blank, cloth, dash]) material.dispose();
     this.screen.dispose();
-    this.figure?.dispose();
+    this.pilot.dispose();
   }
 }
 
@@ -1103,7 +1106,7 @@ export class AtlasView {
     if (!room.visible) return;
     pilot.visible = frame.driven && !frame.inside;
     if (pilot.visible) {
-      pilot.geometry = paint.pilot;
+      pilot.geometry = paint.pilot.geometry;
       const [aside, ahead] = still ? [0, 0] : [this.plumb.x * 0.2, this.plumb.z * -0.2];
       leanPilot(pilot, EYE.toArray(), -aside, ahead + 0.02);
     }

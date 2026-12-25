@@ -241,7 +241,7 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
   }
 
   protected raise(services: GameServices, vessel: Vessel): Walker {
-    this.paint ??= new AtlasPaint();
+    this.paint ??= new AtlasPaint(() => this.kit.wornIn('body')?.id);
     const motion = new Atlas(this.land);
     motion.place(this.poseOf(vessel));
     const placed = motion.mode === 'kneel';

@@ -12,4 +12,5 @@ export * from './quality';
 export * from './ride';
 export * from './save';
 export * from './services';
+export * from './suits';
 export * from './system';

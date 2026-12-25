@@ -42,6 +42,7 @@ function mount(createKit?: typeof makeFieldKit) {
     door: null as number | null,
     /** Metres of water over their feet. */
     water: 0,
+    suit: null as string | null,
   };
   const kit = new FirstPersonKit({
     movement: () => state.mode,
@@ -52,6 +53,7 @@ function mount(createKit?: typeof makeFieldKit) {
     handles: () => state.handles,
     door: () => state.door,
     find: () => ({ shape: 'stone', tint: '#ff0000' }),
+    suit: () => state.suit,
     ...(createKit && { createKit }),
   });
   camera.position.y = 1.62;
@@ -462,6 +464,35 @@ it('takes the mask off after a swim, with both hands on it, and shows none ashor
   expect(loose).toBeGreaterThan(0);
   expect(cues).toEqual(['mask_on', 'mask_wipe', 'mask_unlock', 'mask_clips', 'mask_off']);
   expect(shown('mask-shell')).toBe(false);
+});
+
+it('shows another suit on all of them at once, and lets go of the old one', () => {
+  const { state, run, part, at } = mount();
+  run(0.5);
+  const worn = ['left-arm', 'right-arm', 'suit', 'leg'].map((name) => {
+    const mesh: unknown = part(name);
+    if (!(mesh instanceof Mesh)) throw new Error('Not a mesh');
+    return mesh as Mesh;
+  });
+  const before = worn.map(({ geometry }) => geometry);
+  const released = vi.fn();
+  for (const one of before) one.addEventListener('dispose', released);
+  const hand = at('left-hand');
+
+  state.suit = 'itm_pressure_suit';
+  run(FRAME);
+  const after = worn.map(({ geometry }) => geometry);
+  for (const [i, one] of after.entries()) expect(one).not.toBe(before[i]);
+  expect(released).toHaveBeenCalledTimes(before.length);
+  expect(at('left-hand').distanceTo(hand)).toBeLessThan(0.002);
+
+  // It is made once, and not again for every picture.
+  run(0.2);
+  for (const [i, { geometry }] of worn.entries()) expect(geometry).toBe(after[i]);
+  state.suit = null;
+  run(FRAME);
+  for (const [i, { geometry }] of worn.entries())
+    expect(geometry.getAttribute('position').count).toBe(before[i]?.getAttribute('position').count);
 });
 
 it('releases shared resources once', () => {

@@ -21,7 +21,7 @@ import type { GameServices, Handles } from '../contracts';
 import { fixture, footholds, handhold } from './handholds';
 import { HelmScreen, type Readings } from './helm-screen';
 import { cabinHalf, DUCTS, GRIP, mantaParts, SEAT, type MantaParts } from './manta-model';
-import { leanPilot, pilotFigure } from './pilot-figure';
+import { leanPilot, PilotShape } from './pilot-figure';
 
 type Render = Pick<GameServices['render'], 'add' | 'remove'>;
 
@@ -41,15 +41,15 @@ export class MantaPaint {
     side: DoubleSide,
     depthWrite: false,
   });
-  private figure: BufferGeometry | null = null;
-  /** Whoever sits at the controls. Made when somebody first looks at them from outside. */
-  get pilot(): BufferGeometry {
-    return (this.figure ??= pilotFigure({ right: REACH, foot: PEDAL }));
+  /** Whoever sits at the controls. */
+  readonly pilot: PilotShape;
+  constructor(wears?: () => string | undefined) {
+    this.pilot = new PilotShape({ right: REACH, foot: PEDAL }, wears);
   }
   dispose(): void {
     this.hull.dispose();
     this.glass.dispose();
-    this.figure?.dispose();
+    this.pilot.dispose();
   }
 }
 
@@ -281,7 +281,7 @@ export class MantaView {
     else this.lamps.value.setScalar(0);
     const { pilot, motors, bend } = this;
     pilot.visible = frame.pilot;
-    if (frame.pilot) pilot.geometry = this.paint.pilot;
+    if (frame.pilot) pilot.geometry = this.paint.pilot.geometry;
     const ease = (rate: number) => 1 - Math.exp(-rate * dt);
     const way = frame.forward < 0 ? -1 : 1;
     this.spin += (way * frame.load - this.spin) * ease(2.6);

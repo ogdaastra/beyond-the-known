@@ -298,7 +298,7 @@ export class Vehicles implements GameSystem, AirPocket {
   }
 
   private raise(services: GameServices, vessel: Vessel): Parked {
-    this.paint ??= new MantaPaint();
+    this.paint ??= new MantaPaint(() => this.kit.wornIn('body')?.id);
     const view = new MantaView(services.render, this.paint);
     const entry = { view, solids: [], off: [] };
     this.parked.set(vessel, entry);

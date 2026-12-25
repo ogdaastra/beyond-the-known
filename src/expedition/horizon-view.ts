@@ -38,7 +38,7 @@ import { HorizonScreen, type HorizonReadings } from './horizon-screen';
 import { HorizonWash, HorizonWet, noise, type Seen } from './horizon-wash';
 import { fixture, footholds, handhold } from './handholds';
 import { throttleKnobs } from './horizon-rooms';
-import { leanPilot, pilotFigure } from './pilot-figure';
+import { leanPilot, PilotShape } from './pilot-figure';
 
 /** Room for a relief of the sea bed in the tray of the chart table: metres along her, and across. */
 export const CHART = [1.07, 1.05] as const;
@@ -442,20 +442,14 @@ export class HorizonPaint {
   readonly screen = new HorizonScreen();
   readonly dash = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
   readonly link = new TorusGeometry(0.095, 0.027, 6, 12).scale(1.62, 1, 1);
-  private readonly figures = new Map<'bridge' | 'deck', BufferGeometry>();
-  /** Whoever has the wheel. Made when somebody first looks at them from outside. */
-  pilot(at: 'bridge' | 'deck'): BufferGeometry {
-    let figure = this.figures.get(at);
-    if (!figure) {
-      figure = pilotFigure(at === 'bridge' ? SEATED : STANDING);
-      this.figures.set(at, figure);
-    }
-    return figure;
+  /** Whoever has the wheel. */
+  readonly pilot: Readonly<Record<'bridge' | 'deck', PilotShape>>;
+  constructor(wears?: () => string | undefined) {
+    this.pilot = { bridge: new PilotShape(SEATED, wears), deck: new PilotShape(STANDING, wears) };
   }
   dispose(): void {
     for (const one of [this.cloth, this.iron, this.blank, this.dash, this.link]) one.dispose();
-    for (const figure of this.figures.values()) figure.dispose();
-    this.figures.clear();
+    for (const figure of Object.values(this.pilot)) figure.dispose();
     this.screen.dispose();
   }
 }
@@ -1171,7 +1165,7 @@ export class HorizonView {
 
     pilot.visible = driven !== null && !frame.inside && frame.far < 260 && this.stages > 0;
     if (pilot.visible && driven) {
-      pilot.geometry = this.paint.pilot(driven);
+      pilot.geometry = this.paint.pilot[driven].geometry;
       const { x, z } = this.hanging.heavy;
       const [aside, ahead] = frame.still ? [0, 0] : [x.value * -0.5, z.value * 0.5];
       leanPilot(pilot, driven === 'bridge' ? EYE : OPEN_EYE, aside, ahead);

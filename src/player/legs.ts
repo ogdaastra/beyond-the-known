@@ -6,10 +6,13 @@ import {
   Skeleton,
   SkinnedMesh,
   Vector3,
+  type BufferGeometry,
   type Material,
 } from 'three';
+import { plainSuit, type SuitLook } from '../contracts';
+import { armour } from './armour';
 import { stepAt, type BodyMotion } from './body';
-import { apart, bump, Skin, suit, type Hold, type Panel, type Ring } from './skin';
+import { apart, bump, Skin, type Hold, type Panel, type Ring } from './skin';
 import { clamp, drift, ease, mix, ramp, smooth, turnTo } from './springs';
 
 /** Metres from the hip to the knee and from there to the ankle, and the height of that. */
@@ -23,7 +26,6 @@ const SITS = new Vector3(0.11, -0.79, 0.13);
 /** How far ahead of the hips a foot comes down. */
 const REACH = 0.36;
 
-const { rubber, neoprene, panel, print, pipe } = suit;
 const here = new Matrix4();
 /** A limb is written along Z, and this one hangs along Y. Its front is at a quarter turn. */
 const upright = new Matrix4().makeRotationX(-Math.PI / 2);
@@ -53,13 +55,8 @@ function flesh(z: number, a: number): number {
 }
 
 /** Written for the left: the leg hangs along -Y from the hip at 0, and the toes point along -Z. */
-function legModel(side: -1 | 1, material: Material) {
-  const bones = [new Bone(), new Bone(), new Bone(), new Bone()] as const;
-  const [thigh, shin, foot, fin] = bones;
-  shin.position.y = -THIGH;
-  foot.position.y = -THIGH - SHIN;
-  fin.position.set(0, -ANKLE + 0.022, -0.1);
-  foot.add(fin);
+function legShape(side: -1 | 1, look: SuitLook): BufferGeometry {
+  const { rubber, neoprene, panel, print, pipe } = look;
   const skin = new Skin(side);
   const share = (z: number): Hold => {
     const k = clamp(0.5 + (KNEE - z) / 100, 0, 1);
@@ -136,7 +133,7 @@ function legModel(side: -1 | 1, material: Material) {
       },
     },
   ];
-  skin.loft(upright, rings, { sides: 24, panels, swell: flesh });
+  const limb = skin.loft(upright, rings, { sides: 24, panels, swell: flesh });
 
   // The boot, from the heel to the toes, on a sole of its own.
   const boot: Hold = [[FOOT, 1]];
@@ -144,13 +141,13 @@ function legModel(side: -1 | 1, material: Material) {
     rows: readonly (readonly [z: number, rx: number, ry: number, y: number, tint: number])[],
     square: number,
   ) => {
-    skin.loft(
+    return skin.loft(
       here,
       rows.map(([z, rx, ry, y, tint]) => ({ z, rx, ry, y: SOLE + y, tint, hold: boot })),
       { sides: 18, square },
     );
   };
-  loft(
+  const instep = loft(
     [
       [82, 4, 8, 42, rubber],
       [79, 20, 24, 42, rubber],
@@ -208,11 +205,29 @@ function legModel(side: -1 | 1, material: Material) {
       swell: (z, a) => (z < start - 90 ? 5 * bump(apart(Math.abs(a), 0.45), 0.3) : 0),
     },
   );
+  if (look.armour) {
+    const over = armour(skin, look);
+    const aside = FRONT + 0.62;
+    over.cover({ on: limb, from: -96, to: -318, at: () => [aside, 0.72] }, false);
+    over.joint({ on: limb, z: KNEE - 2, angle: FRONT, long: 34, half: 0.62 });
+    over.cover({ on: limb, from: -462, to: -652, at: () => [FRONT + 0.3, 0.78] }, false);
+    over.cover({ on: instep, from: -34, to: -118, at: () => [FRONT, 0.85] }, true);
+  }
+  return skin.build();
+}
+
+function legModel(side: -1 | 1, material: Material) {
+  const bones = [new Bone(), new Bone(), new Bone(), new Bone()] as const;
+  const [thigh, shin, foot, fin] = bones;
+  shin.position.y = -THIGH;
+  foot.position.y = -THIGH - SHIN;
+  fin.position.set(0, -ANKLE + 0.022, -0.1);
+  foot.add(fin);
   foot.name = side < 0 ? 'left-foot' : 'right-foot';
   const root = new Object3D();
   root.add(thigh, shin, foot);
   root.updateMatrixWorld(true);
-  const mesh = new SkinnedMesh(skin.build(), material);
+  const mesh = new SkinnedMesh(legShape(side, plainSuit), material);
   mesh.name = 'leg';
   mesh.bind(new Skeleton([...bones]), new Matrix4());
   mesh.frustumCulled = false;
@@ -433,6 +448,14 @@ export class Legs {
     side.crossVectors(down, back);
     bone.quaternion.setFromRotationMatrix(basis.makeBasis(side, down, back));
     bone.position.copy(from);
+  }
+
+  /** Put on another suit. */
+  dress(look: SuitLook): void {
+    for (const [i, { mesh }] of this.legs.entries()) {
+      mesh.geometry.dispose();
+      mesh.geometry = legShape(i ? 1 : -1, look);
+    }
   }
 
   dispose(): void {
