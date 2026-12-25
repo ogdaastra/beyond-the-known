@@ -541,6 +541,21 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   ).map(([name, speed, gain, words]) =>
     cue(name, { takes: takes('tools/horn-note', 1), gain, speed, wet: true, ...words }),
   ),
+  // What is left out for animals: a pebble-sized bulb, and a motor that goes nowhere.
+  ...spoken('lure_light', 'A small lamp chimes as it lights.', {
+    takes: takes('tools/glass-tap', 1),
+    gain: 0.24,
+    carry: 4,
+    speed: 1.4,
+    wet: true,
+  }),
+  ...spoken('lure_hum', 'A thumper hums, twice.', {
+    takes: takes('tools/buzz-twice', 1),
+    gain: 0.23,
+    carry: 9,
+    speed: 0.9,
+    wet: true,
+  }),
   // One bar, played slower for a longer one: once, twice, three and four times the lowest note.
   ...bars.flatMap(([caption, gain], i) =>
     spoken(`sounding_bar_${String(i + 1)}`, caption, {
