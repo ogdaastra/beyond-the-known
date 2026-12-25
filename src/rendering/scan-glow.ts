@@ -108,10 +108,14 @@ export function createScanGlow() {
         uniform mat4 inside;
         ${world}
         void main() {
-          vec3 p = (inside * vec4(drawnAt(gl_FragCoord.xy / size), 1.0)).xyz;
+          vec3 there = drawnAt(gl_FragCoord.xy / size);
+          vec3 p = (inside * vec4(there, 1.0)).xyz;
           ${
             round
-              ? 'gl_FragColor = vec4(0.0, 1.0 - smoothstep(0.6, 1.0, length(p)), 0.0, 1.0);'
+              ? `// The ground that an animal stands on is not a part of it.
+          float level = abs(normalize(cross(dFdx(there), dFdy(there))).y);
+          float ground = smoothstep(0.75, 0.9, level) * (1.0 - smoothstep(-0.2, 0.0, p.y));
+          gl_FragColor = vec4(0.0, (1.0 - ground) * (1.0 - smoothstep(0.6, 1.0, length(p))), 0.0, 1.0);`
               : `if (max(abs(p.x), max(abs(p.y), abs(p.z))) > 1.0) discard;
           gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0);`
           }
