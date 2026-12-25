@@ -208,7 +208,7 @@ function buildNames(services: CityServices): () => void {
           ];
         };
         const cut = { loose: true, bevel: 0.012, turn: yaw } as const;
-        const half = Math.min(2.3, long * 0.42) * (0.72 + 0.28 * roll());
+        const half = Math.min(2.7, long * 0.52) * (0.84 + 0.16 * roll());
         const middle = (roll() - 0.5) * (long - half) * 0.5;
         // The stone is cut back and polished under it.
         m.block(on(middle, 0), [half + 0.24, 0.66, 0.05], tone.basalt, cut);
