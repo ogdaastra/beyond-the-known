@@ -130,6 +130,7 @@ export class Veils implements GameSystem {
       this.off.push(
         this.senses.watch(entityId(one.id), this.discovery, {
           position: this.sighting.position,
+          body: this.sighting.body,
           radius: REACH,
           aim: 0,
           yields: true,

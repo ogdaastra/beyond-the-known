@@ -177,8 +177,15 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('lamp_on', { takes: takes('tools/light-switch', 3), gain: 0.15 }),
   cue('lamp_off', { takes: takes('tools/light-switch', 3), gain: 0.13, speed: 0.88 }),
   cue('lamp_click', { takes: takes('tools/light-switch', 3), gain: 0.26, speed: 1.1 }),
-  cue('scan_run', { takes: takes('tools/detector', 1), gain: 0.06, loops: true, wet: true }),
-  cue('scan_done', { takes: takes('tools/marker', 1), gain: 0.07, speed: 1.5, wet: true }),
+  // A scan lasts a second, so what is heard of it has to be there at once, and over the sea.
+  cue('scan_run', {
+    takes: takes('tools/scanner', 1),
+    gain: 0.4,
+    rise: 0.03,
+    loops: true,
+    wet: true,
+  }),
+  cue('scan_done', { takes: takes('tools/marker', 1), gain: 0.13, speed: 1.5, wet: true }),
   cue('scan_drop', { takes: takes('tools/click-double', 1), gain: 0.08, wet: true }),
   cue('use_air', {
     takes: takes('tools/oxygen', 1),

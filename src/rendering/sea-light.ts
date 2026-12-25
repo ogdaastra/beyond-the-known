@@ -157,6 +157,9 @@ const seen = `
     #else
       gl_FragColor.rgb = seaSee(gl_FragColor.rgb, seaRay, wet * SEA_FOG_SCALE, seaEyeDepth);
     #endif
+    #ifdef SEA_COVERS
+      vec3 unlit = gl_FragColor.rgb;
+    #endif
     ${lamp}
     if(stageLight.x + stageLight.y > 0.0 && path < 28.0){
       float radius = distance(seaPosition, localLight.xyz);
@@ -170,6 +173,10 @@ const seen = `
         * (vec3(0.18,0.46,0.39) * stageLight.x
         + vec3(0.93,0.62,0.19) * stageLight.y * (0.24 + crest));
     }
+    #ifdef SEA_COVERS
+      // A lamp only falls on as much of this as there is.
+      gl_FragColor.rgb = mix(unlit, gl_FragColor.rgb, gl_FragColor.a);
+    #endif
   } else {
     if (seaOver > 0.0) {
       // Looking down through the surface, only the part of the way that is under it.

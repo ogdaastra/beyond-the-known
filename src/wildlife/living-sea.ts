@@ -46,6 +46,8 @@ export interface Site {
   readonly position: Vec3;
   readonly radius: number;
   readonly aim: number;
+  /** Its whole body, for something whose `position` is only the part of it nearest to the look. */
+  readonly body?: { readonly at: Vec3; readonly radius: number };
   readonly yields: boolean;
 }
 
@@ -354,6 +356,7 @@ export class LivingSea implements GameSystem {
     this.off.push(
       this.senses.watch(entityId(one.id), discovery, {
         position: sighting.position,
+        body: sighting.body,
         radius: reach[habit],
         aim: 0,
         yields: true,

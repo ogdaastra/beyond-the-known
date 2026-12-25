@@ -40,12 +40,17 @@ export class ScannerSystem implements GameSystem {
     return this.held / HOLD_SECONDS;
   }
 
+  private get done(): boolean {
+    return this.held >= HOLD_SECONDS;
+  }
+
   init(services: ScannerServices): void {
     if (this.services) throw new Error('Scanner already active');
     this.services = services;
     this.offFocus = services.bus.on('interaction:focus-changed', ({ target }) => {
       this.focus = target;
-      this.held = 0;
+      // What has been read is not offered again. The scanner still says so until the key is let go.
+      if (target || !this.done) this.held = 0;
     });
     this.offLoad = services.bus.on('save:loaded', () => {
       this.held = 0;
@@ -60,7 +65,7 @@ export class ScannerSystem implements GameSystem {
     return () => {
       if (this.targets.get(id) !== entry) return;
       this.targets.delete(id);
-      if (this.focus === id) this.held = 0;
+      if (this.focus === id && !this.done) this.held = 0;
     };
   }
 
@@ -73,12 +78,16 @@ export class ScannerSystem implements GameSystem {
   update(dt: number): void {
     const services = this.services;
     const target = this.focus;
-    if (!services || !target || services.clock.paused || !services.input.isDown('scan')) {
+    if (!services || services.clock.paused || !services.input.isDown('scan')) {
       this.held = 0;
       return;
     }
-    // Latch until release or focus change, even if recording triggers synchronous events.
-    if (this.held >= HOLD_SECONDS) return;
+    // Latch until release or another target, even if recording triggers synchronous events.
+    if (this.done) return;
+    if (!target) {
+      this.held = 0;
+      return;
+    }
     const entry = this.targets.get(target);
     if (!entry) return;
     this.held += dt;

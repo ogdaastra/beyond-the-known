@@ -281,23 +281,22 @@ it('offers a lever on a find before the find, and lets go of neither during a sc
   expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: a, verb: 'scan' });
 });
 
-it('asks for a find that is in the journal only from close by', () => {
+it('offers nothing that is in the journal already, from any distance', () => {
   const { system, raycast, isDown } = setup();
   let known = false;
-  system.register(a, 'scan', { position: [30, 0, 30], radius: 4, known: () => known });
+  system.register(a, 'scan', { position: [30, 0, 30], radius: 4 });
+  system.known = (id) => id === a && known;
   raycast.mockImplementation(world(hit(a, 8), null));
   system.update();
   isDown.mockReturnValue(true);
-  known = true;
-  // The scan that has just told of it goes on until the key comes up.
-  system.update();
   expect(system.scanInFocus).toBe(true);
-  isDown.mockReturnValue(false);
+  known = true;
   system.update();
   expect(system.scanInFocus).toBe(false);
+  isDown.mockReturnValue(false);
   raycast.mockImplementation(world(hit(a, 2.5), null));
   system.update();
-  expect(system.scanInFocus).toBe(true);
+  expect(system.scanInFocus).toBe(false);
 });
 
 it('sees the largest things from far away, but casts that far only near them', () => {
