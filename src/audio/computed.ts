@@ -1,26 +1,18 @@
 import type { AudioCueId } from '../contracts';
 import { again, type FieldSound } from './field-sounds';
-import { basinSounds } from './basin-sounds';
 import { bodySounds } from './body-sounds';
 import { breathSounds } from './breath-sounds';
-import { citySounds } from './city-sounds';
 import { farSounds } from './far-sounds';
 import { homeSounds } from './home-sounds';
 import { recorded } from './recorded';
-import { signalSounds } from './signal-sounds';
-import { smallSounds } from './small-sounds';
 import { soundingDangerSounds } from './sounding-danger-sounds';
 import { soundingWorksSounds } from './sounding-works-sounds';
 import { stepSounds } from './step-sounds';
-import { waterSounds } from './water-sounds';
-import { weatherSounds } from './weather-sounds';
-import { wreckSounds } from './wreck-sounds';
 
 /** What is heard so often, or so many times in a row, that one way of making it is not enough. */
 const often: ReadonlySet<string> = new Set([
   ...['stroke_surface', 'stroke_under', 'suit_rustle', 'suit_creak', 'pant_in', 'pant_out'],
   'land_soft',
-  'leaves_part',
 ]);
 const ways = new Map<FieldSound['voice'], readonly FieldSound['voice'][]>();
 /** Two more ways of each of those. Wherever it is heard, near or far, it is made in the same ones. */
@@ -32,20 +24,13 @@ function varied([cue, sound]: readonly [AudioCueId, FieldSound]): [AudioCueId, F
 }
 
 const all: readonly (readonly [AudioCueId, FieldSound])[] = [
-  ...signalSounds,
   ...homeSounds,
-  ...waterSounds,
-  ...weatherSounds,
-  ...wreckSounds,
   ...bodySounds,
   ...breathSounds,
   ...stepSounds,
-  ...basinSounds,
-  ...citySounds,
   ...farSounds,
   ...soundingWorksSounds,
   ...soundingDangerSounds,
-  ...smallSounds,
 ];
 
 /** Every sound that is computed. What has a recording is never made here as well. */

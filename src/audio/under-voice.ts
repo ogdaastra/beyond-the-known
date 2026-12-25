@@ -1,4 +1,6 @@
-import { hush, type SoundLayer } from './layer';
+import type { SoundLayer } from './layer';
+import type { Library } from './library';
+import { Strand } from './strand';
 
 /** What the hall under the hill sounds like from where somebody stands. */
 export interface Under {
@@ -24,19 +26,18 @@ const chord = [
 ] as const;
 
 /**
- * The hall breathes in time with its own light. The notes do not agree with each other until
+ * The hall breathes in time with its own light: a wind, recorded in a room of stone. The notes do not agree with each other until
  * somebody makes them.
  */
 export class UnderVoice implements SoundLayer {
   private context: AudioContext | null = null;
   private output: AudioNode | null = null;
+  private breath: Strand | null = null;
   private caption: (text: string) => void = () => undefined;
   private told = false;
   private nodes: {
-    readonly sources: readonly AudioScheduledSourceNode[];
     readonly notes: readonly OscillatorNode[];
     readonly tone: GainNode;
-    readonly breath: GainNode;
     readonly bright: BiquadFilterNode;
     readonly pan: StereoPannerNode;
   } | null = null;
@@ -48,15 +49,17 @@ export class UnderVoice implements SoundLayer {
     output: AudioNode,
     signal: AbortSignal,
     caption: (text: string) => void,
+    library: Library,
   ): void {
     this.context = context;
     this.output = output;
     this.caption = caption;
+    this.breath = new Strand(context, library, 'world/hall-breath-1', output, { wide: 0.6 });
     signal.addEventListener(
       'abort',
       () => {
         this.stop();
-        this.context = this.output = null;
+        this.context = this.output = this.breath = null;
       },
       { once: true },
     );
@@ -69,10 +72,9 @@ export class UnderVoice implements SoundLayer {
     bright.type = 'lowpass';
     bright.Q.value = 0.4;
     bright.connect(pan);
-    const [tone, breath] = [ctx.createGain(), ctx.createGain()];
-    tone.gain.value = breath.gain.value = 0;
+    const tone = ctx.createGain();
+    tone.gain.value = 0;
     tone.connect(bright);
-    breath.connect(bright);
     const notes = chord.map(([hertz, , level]) => {
       const note = ctx.createOscillator();
       note.type = 'triangle';
@@ -82,13 +84,8 @@ export class UnderVoice implements SoundLayer {
       note.connect(gain).connect(tone);
       return note;
     });
-    const air = ctx.createBufferSource();
-    air.buffer = hush(ctx, 61, 5.3);
-    air.loop = true;
-    air.connect(breath);
-    const sources = [...notes, air];
-    for (const source of sources) source.start();
-    return { sources, notes, tone, breath, bright, pan };
+    for (const note of notes) note.start();
+    return { notes, tone, bright, pan };
   }
 
   /** Call a few times a second. Everything slides to its new level. */
@@ -98,6 +95,7 @@ export class UnderVoice implements SoundLayer {
     const { level, side, swell, held, freed } = this.heard();
     if (level < 0.01) {
       if (level <= 0) this.told = false;
+      this.breath?.set(0, 1);
       this.stop(1.2);
       return;
     }
@@ -110,12 +108,12 @@ export class UnderVoice implements SoundLayer {
       );
     }
     this.nodes ??= this.start(ctx, output);
-    const { notes, tone, breath, bright, pan } = this.nodes;
+    const { notes, tone, bright, pan } = this.nodes;
     const now = ctx.currentTime;
     const lift = swell + (0.75 - swell) * held;
     const voice = 1 - freed;
     tone.gain.setTargetAtTime(0.03 * level * voice * (0.16 + lift), now, 0.35);
-    breath.gain.setTargetAtTime(0.03 * level * (0.35 + 0.65 * lift * voice), now, 0.5);
+    this.breath?.set(0.08 * level * (0.08 + 0.92 * lift * voice), 0.5);
     bright.frequency.setTargetAtTime(240 + 900 * level * (0.3 + lift), now, 0.4);
     pan.pan.setTargetAtTime(side * 0.6, now, 0.15);
     for (const [i, note] of notes.entries())
@@ -124,12 +122,12 @@ export class UnderVoice implements SoundLayer {
 
   stop(after = 0): void {
     if (!this.nodes || !this.context) return;
-    const { sources, tone, breath, pan } = this.nodes;
+    const { notes, tone, pan } = this.nodes;
     this.nodes = null;
     const now = this.context.currentTime;
-    for (const { gain } of [tone, breath]) gain.setTargetAtTime(0, now, after / 4 + 0.01);
-    for (const source of sources) source.stop(now + after);
-    const [first] = sources;
+    tone.gain.setTargetAtTime(0, now, after / 4 + 0.01);
+    for (const note of notes) note.stop(now + after);
+    const [first] = notes;
     if (first)
       first.onended = () => {
         pan.disconnect();

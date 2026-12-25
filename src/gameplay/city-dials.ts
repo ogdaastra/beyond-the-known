@@ -42,7 +42,13 @@ interface Setting {
   /** Sounded at the stand for each position. */
   readonly cue: string;
   /** Said, and sounded at `heart`, once they agree. */
-  readonly done: { readonly text: string; readonly cue: string; readonly heart: Vec3 };
+  readonly done: {
+    readonly text: string;
+    readonly cue: string;
+    /** Heard together with it. */
+    readonly also?: string;
+    readonly heart: Vec3;
+  };
   readonly show: Show;
 }
 type Services = {
@@ -143,8 +149,9 @@ export class CityDials implements GameSystem {
           position: stand.at,
         });
         if (solved) {
-          const { text, cue, heart } = setting.done;
+          const { text, cue, also, heart } = setting.done;
           bus.emit('audio:cue', { cue: audioCueId(cue), position: heart });
+          if (also) bus.emit('audio:cue', { cue: audioCueId(also), position: heart });
           bus.emit('ui:notification', { kind: 'system', text });
           discovery.notifyPuzzleSolved(puzzle);
         }

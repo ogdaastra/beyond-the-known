@@ -39,6 +39,7 @@ it('defers ambience, routes it separately and fades it only once', async () => {
   const filters: ReturnType<typeof biquad>[] = [];
   const source = { ...node(), playbackRate: { value: 1 }, start: vi.fn(), stop: vi.fn() };
   const close = vi.fn(() => Promise.resolve());
+  vi.stubGlobal('fetch', () => Promise.resolve(new Response(new ArrayBuffer(8))));
   vi.stubGlobal(
     'AudioContext',
     class {
@@ -59,6 +60,7 @@ it('defers ambience, routes it separately and fades it only once', async () => {
       };
       sampleRate = 8000;
       createBuffer = () => ({ copyToChannel: vi.fn() });
+      decodeAudioData = () => Promise.resolve({ duration: 10 });
       createBufferSource = () => source;
       resume = () => Promise.resolve();
       close = close;
@@ -71,6 +73,10 @@ it('defers ambience, routes it separately and fades it only once', async () => {
   expect(audio.play(cue)).toBeNull();
   expect(source.start).not.toHaveBeenCalled();
   await audio.resume();
+  // The hum is a recording, and begins as soon as it has been downloaded.
+  await vi.waitFor(() => {
+    expect(source.start).toHaveBeenCalledTimes(1);
+  });
   const [master] = gains;
   // The last filter is the one that the weather goes through, on its way to the rest of the world.
   const filter = filters.at(-1);

@@ -37,15 +37,13 @@ import { createNullInput } from './player/null-input';
 import bubbles from '../assets/audio/dive-bubbles.ogg?url';
 import surface from '../assets/audio/dive-surface.ogg?url';
 import breath from '../assets/audio/dive-breath.ogg?url';
-import air from '../assets/audio/basin-air.ogg?url';
-import surf from '../assets/audio/basin-surf.ogg?url';
-import deep from '../assets/audio/basin-deep.ogg?url';
 import keys from '../assets/audio/story-keys.ogg?url';
 import texture from '../assets/audio/story-air.ogg?url';
 import { StoryScore } from './audio/score';
 import {
   createNullAudio,
   BrookVoice,
+  narrows,
   FlowVoice,
   MachineVoices,
   Music,
@@ -522,7 +520,6 @@ async function boot(): Promise<void> {
 
   const audio = new WebAudio(
     () => settings.values.captions,
-    set === 'main' ? { air, surf, deep } : undefined,
     set === 'main' ? { bubbles, surface, breath } : undefined,
     score,
   );
@@ -974,17 +971,14 @@ async function boot(): Promise<void> {
     }
     if (passages) {
       const right = new Vector3();
-      const running = new BrookVoice(
-        () => {
-          const { camera } = render;
-          const { x, y, z } = camera.position;
-          if (clock.paused || !world.sampleWater([x, y, z]).submerged || aboard())
-            return { level: 0, side: 0, rush: 0 };
-          right.set(1, 0, 0).applyQuaternion(camera.quaternion);
-          return passages.heard([x, y, z], [right.x, right.z]);
-        },
-        (rush) => (rush > 0.6 ? 'Water rushes past.' : 'Gas boils up through the water.'),
-      );
+      const running = new BrookVoice(() => {
+        const { camera } = render;
+        const { x, y, z } = camera.position;
+        if (clock.paused || !world.sampleWater([x, y, z]).submerged || aboard())
+          return { level: 0, side: 0, rush: 0 };
+        right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+        return passages.heard([x, y, z], [right.x, right.z]);
+      }, narrows);
       audio.attach(running);
       let lookIn = 0;
       systems.push({
