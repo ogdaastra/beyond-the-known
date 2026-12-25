@@ -77,7 +77,9 @@ export function buildViaduct(services: CityServices): () => void {
           const [u, v, w, t] = ring;
           if (u && v && w && t) {
             const back = (c: Vec3): Vec3 => [c[0], c[1], z + side * (half - 0.05)];
-            const under = [u, back(u), back(v), v];
+            // Runs up into the vault behind, or daylight shows between the two from below.
+            const into = (c: Vec3): Vec3 => [c[0], c[1] + 0.16, z + side * (half - 0.4)];
+            const under = [u, into(u), into(v), v];
             const over = [t, w, back(w), back(t)];
             m.face(side > 0 ? under : under.reverse(), tone.deep, [0.8], true);
             m.face(side > 0 ? over : over.reverse(), tone.pale, [1.1], true);

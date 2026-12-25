@@ -12,6 +12,76 @@ export interface Pen {
 }
 
 /**
+ * How far below its highest corner the crown of a slab is, from one end of it to the other. The
+ * towers end in the same slanted sweep.
+ */
+const sweep = (t: number) => 0.26 * (1 - t) ** 1.7;
+
+/** The slab itself: one stone with a swept crown, that a band of metal is let into, on two steps. */
+function slab(
+  m: Mason,
+  at: Vec3,
+  turn: number,
+  wide: number,
+  high: number,
+  deep: number,
+  stone: number,
+) {
+  const steps = 8;
+  const half = wide / 2;
+  const top = (t: number, inset = 0) => high * (1.06 - sweep(t)) - inset;
+  // Round the edge, from the foot on one side up over the crown and down to the other.
+  const edge = (inset: number, v: number): Vec3[] => [
+    put(at, turn, -half + inset, -0.6, v),
+    ...Array.from({ length: steps + 1 }, (_, i) => {
+      const t = i / steps;
+      return put(at, turn, (t - 0.5) * (wide - 2 * inset), top(t, inset), v);
+    }),
+    put(at, turn, half - inset, -0.6, v),
+  ];
+  const [face, brink, rear, back] = [
+    edge(0.09, deep),
+    edge(0, deep - 0.09),
+    edge(0, 0.08 - deep),
+    edge(0.1, -deep),
+  ] as const;
+  const heart = put(at, turn, 0, high / 2, 0);
+  const n = face.length;
+  m.within([at[0], at[2]], () => {
+    // Out of upright strips, since the whole of it is not convex.
+    for (const [side, light] of [
+      [face, 1],
+      [back, 0.85],
+    ] as const)
+      for (let i = 1; i < n - 2; i++) {
+        const [a, b] = [side[i], side[i + 1]];
+        if (!a || !b) continue;
+        const foot = at[1] - 0.6;
+        m.outward([a, b, [b[0], foot, b[2]], [a[0], foot, a[2]]], heart, stone, light);
+      }
+    for (const [near, far, metal] of [
+      [face, brink, false],
+      [brink, rear, true],
+      [rear, back, false],
+    ] as const)
+      for (let i = 0; i < n - 1; i++) {
+        const quad = [near[i], near[i + 1], far[i + 1], far[i]].filter((p) => p !== undefined);
+        const crown = i > 0 && i < n - 2;
+        m.outward(quad, heart, crown && metal ? tone.alloy : stone, crown ? 1.12 : 0.92);
+      }
+  });
+  // Wider on the side that people stand on.
+  m.block(put(at, turn, 0, -0.26, 0.1), [half + 0.16, 0.4, deep + 0.26], stone, {
+    turn,
+    bevel: 0.05,
+  });
+  m.block(put(at, turn, 0, -0.4, 0.18), [half + 0.36, 0.45, deep + 0.5], stone, {
+    turn,
+    bevel: 0.05,
+  });
+}
+
+/**
  * An upright slab with a picture cut into it. It is read from its front, towards +Z before the turn,
  * and `at` is the middle of its foot.
  */
@@ -23,11 +93,7 @@ export function relief(
   draw: (pen: Pen) => void,
 ) {
   const deep = 0.26;
-  m.block(put(at, turn, 0, high / 2 - 0.3, 0), [wide / 2, high / 2 + 0.3, deep], stone, {
-    turn,
-    taper: 0.04,
-    bevel: 0.09,
-  });
+  slab(m, at, turn, wide, high, deep, stone);
   const middle = high * 0.52;
   const line: Pen['line'] = (points, colour = tone.bright, thick = 0.055) => {
     points.forEach(([u, v], i) => {

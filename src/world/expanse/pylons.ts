@@ -181,6 +181,20 @@ function bell(m: Mason, panes: Mason, lights: Mason, p: Pylon, { y }: Bell) {
     }
   });
   for (let i = 0; i < SIDES; i++) {
+    // Straps over the seams of the roof, a hoop round the middle of it, and a stud where they meet.
+    const [eave, bend, crown] = [rings[2]?.[i], rings[3]?.[i], rings[4]?.[i]];
+    const beside = rings[3]?.[(i + 1) % SIDES];
+    if (eave && bend && crown && beside) {
+      m.beam(eave, bend, 0.13, 0.12, tone.alloy, { loose: true });
+      m.beam(bend, crown, 0.13, 0.12, tone.bright, { loose: true });
+      m.beam(bend, beside, 0.2, 0.16, tone.alloy, { loose: true });
+      const over = rings[2]?.[(i + 1) % SIDES];
+      if (over) m.beam(eave, over, 0.24, 0.18, tone.alloy, { loose: true });
+      m.block(bend, [0.17, 0.17, 0.17], tone.bright, {
+        turn: -(turn + (i * 2 * PI) / SIDES),
+        loose: true,
+      });
+    }
     const [low, high] = [rings[1]?.[i], rings[2]?.[i]];
     if (low && high) m.beam(low, high, 0.26, 0.26, tone.alloy, { loose: true });
     const [foot, next] = [rings[0]?.[i], rings[0]?.[(i + 1) % SIDES]];

@@ -28,22 +28,39 @@ export const rootFoot: Vec3 = [vx + 10, vy + 1.4, vz - 2.2];
 
 /** Rock that was still soft when it came down against them. */
 function pillows(m: Mason) {
-  const dark = [0x35505c, 0x2c434d, 0x3d5a62, 0x31474e];
+  const rock = [0x4b6066, 0x42565c, 0x546a6e];
+  /** What has come down through the water since, and lies on everything that looks up. */
+  const silt = [0x6f7d78, 0x67746f, 0x77847d];
+  const sides = 13;
   let n = 0;
   for (const [[x, , z], , low] of roots) {
     for (let i = 0; i < 9; i++) {
       const a = i * 2.4 + x;
-      const far = low + 0.6 + 0.34 * i;
-      const r = 0.75 + 0.5 * Math.abs(sin(i * 5.1 + z));
+      // The first few are pressed up against the foot, and the last have run out thin.
+      const far = low + 0.35 + 0.36 * i;
+      const r = 0.8 + 0.55 * Math.abs(sin(i * 5.1 + z));
+      const tall = 0.78 - 0.05 * i;
       const [px, pz] = [x + far * cos(a), z + far * sin(a)];
-      const ring = (k: number, h: number): Vec3[] =>
-        Array.from({ length: 8 }, (_, j): Vec3 => {
-          const b = (j * PI) / 4;
-          return [px + r * k * 1.25 * cos(b), vy - 0.2 + r * h, pz + r * k * sin(b)];
+      // Drawn out the way it ran, which was away from the shaft, and never quite round.
+      const ring = (k: number, h: number, on = 0): Vec3[] =>
+        Array.from({ length: sides }, (_, j): Vec3 => {
+          const b = (j * 2 * PI) / sides;
+          const own = r * k * (1 + 0.09 * sin(3 * b + i * 1.7 + x) + 0.05 * sin(5 * b + i * 2.9));
+          const [u, v] = [own * 1.45 * cos(b) + on * r, own * sin(b)];
+          return [
+            px + u * cos(a) - v * sin(a),
+            vy - 0.2 + r * tall * (h + 0.05 * sin(2 * b + i)),
+            pz + u * sin(a) + v * cos(a),
+          ];
         });
+      const [bare, over] = [rock[n % 3] ?? 0x4b6066, silt[n % 3] ?? 0x6f7d78];
+      n++;
       m.loft(
-        [ring(0.75, -0.5), ring(1, 0), ring(0.86, 0.5), ring(0.45, 0.82)],
-        [dark[n++ % 4] ?? 0x35505c],
+        [
+          ...[ring(1.12, -0.6), ring(1.08, 0.12), ring(1, 0.42), ring(0.84, 0.7)],
+          ...[ring(0.58, 0.9, -0.04), ring(0.24, 0.98, -0.06)],
+        ],
+        [bare, bare, bare, over, over, over],
       );
     }
   }
@@ -194,16 +211,23 @@ export function buildVault(services: CityServices) {
     crystal(c, from, to, low, high, { turn: i });
   });
   c.mark(null);
-  // Splinters of the same, that came up through the floor of the deep.
+  // Splinters of the same, that came up through the floor of the deep, with their young round them.
   for (const [x, y, z, size, turn] of splinters)
-    crystal(
-      c,
-      [x, y - size, z],
-      [x + size * sin(turn), y + size * 2.1, z + size * cos(turn)],
-      size * 0.34,
-      0.05,
-      { turn },
-    );
+    for (const [k, part] of [1, 0.52, 0.38, 0.27].entries()) {
+      const a = turn + 1.1 + k * 1.75;
+      const own = size * part;
+      const out = k ? size * (0.42 + 0.09 * k) : 0;
+      const [fx, fz] = [x + out * sin(a), z + out * cos(a)];
+      const lean = k ? a : turn;
+      crystal(
+        c,
+        [fx, y - own, fz],
+        [fx + own * sin(lean), y + own * 2.1, fz + own * cos(lean)],
+        own * 0.34,
+        0.05 * part,
+        { turn: turn + k },
+      );
+    }
   off.push(
     c.build(
       'expanse-roots',

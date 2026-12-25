@@ -1,4 +1,4 @@
-import { DoubleSide, Mesh, ShaderMaterial, SphereGeometry } from 'three';
+import { Mesh, ShaderMaterial, SphereGeometry } from 'three';
 import type { Vec3 } from '../../contracts';
 import { haul } from '../../core';
 import { Loose, stone, tone, type CityServices } from '../city/mason';
@@ -40,7 +40,6 @@ function buildLens({ render, physics }: CityServices) {
   const ball = new SphereGeometry(0.92, 40, 28);
   const material = new ShaderMaterial({
     transparent: true,
-    side: DoubleSide,
     uniforms: { seconds: { value: 0 } },
     vertexShader: `
       varying vec3 n, look, own;
@@ -56,18 +55,28 @@ function buildLens({ render, physics }: CityServices) {
       varying vec3 n, look, own;
       void main() {
         float facing = abs(dot(normalize(n), normalize(look)));
-        // In the middle rings that stand still, one inside the other. Towards the rim they go flat.
+        // How far from the middle of the ball anybody looks into it.
         vec3 across = own - look * dot(own, look);
         float r = length(across) / 0.92;
-        float inside = 1.0 - smoothstep(0.5, 0.62, r);
-        float rings = 0.5 + 0.5 * cos(r * 62.0 + 0.8 * sin(seconds * 0.5236));
+        // In the middle rings that stand still, one inside the other, and lie at a slant in the
+        // glass like the rings of a planet. Further out they come loose.
+        const vec3 up = vec3(-0.79, 0.51, 0.34);
+        float slope = dot(look, up);
+        vec3 plane = own - look * dot(own, up) / (abs(slope) < 0.08 ? 0.08 : slope);
+        float flat_ = length(plane) / 0.92;
+        float inside = (1.0 - smoothstep(0.5, 0.62, flat_)) * smoothstep(0.02, 0.2, abs(slope));
+        float rings = pow(0.5 + 0.5 * cos(flat_ * 62.0 + 0.8 * sin(seconds * 0.5236)), 1.6);
         float loose = 0.5 + 0.5 * cos(r * 62.0 - seconds * 0.7 + 9.0 * r * r);
-        float veil = exp(-pow((r - 0.57) / 0.022, 2.0));
+        float veil = exp(-pow((flat_ - 0.57) / 0.022, 2.0));
         float body = exp(-pow(r / 0.11, 2.0));
+        // Glass: bright where it is lit from above, with the lamp over it caught once.
+        vec3 sheen = normalize(look + normalize(vec3(-0.35, 0.9, 0.3)));
+        float caught = pow(max(0.0, dot(normalize(n), sheen)), 90.0);
+        float rim = pow(1.0 - facing, 3.0);
         vec3 colour = vec3(0.95, 0.8, 0.45) * (inside * rings * 0.4 + body * 1.4)
-          + vec3(0.55, 0.72, 0.95) * (1.0 - inside) * loose * 0.22 * (1.0 - r)
-          + vec3(0.8, 0.95, 1.0) * (veil * 0.7 + 0.4 * pow(1.0 - facing, 3.0));
-        gl_FragColor = vec4(colour, 0.35 + 0.5 * max(veil, body));
+          + vec3(0.55, 0.72, 0.95) * (1.0 - inside) * loose * 0.12 * (1.0 - r)
+          + vec3(1.0, 0.94, 0.8) * (veil * 0.5 + 0.55 * rim * (0.35 + 0.65 * n.y * n.y) + caught);
+        gl_FragColor = vec4(colour, 0.3 + 0.55 * max(max(veil, body), max(rim, caught)));
         #include <colorspace_fragment>
       }`,
   });

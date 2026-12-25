@@ -42,10 +42,65 @@ export const dishFronds = Array.from({ length: 34 }, (_, i) => {
 /** One stone, set up on the highest place for a long way round, with a cap of metal. */
 function buildUpright(m: Mason) {
   const [x, y, z] = summit;
-  m.block([x, y + 0.1, z], [1.5, 0.3, 1.5], old.deep, { turn: 0.5, bevel: 0.08 });
-  m.block([x, y + 0.5, z], [1, 0.2, 1], old.mid, { turn: 0.5, bevel: 0.06 });
-  m.block([x, y + 2.6, z], [0.42, 2, 0.3], old.slate, { turn: 0.5, taper: 0.24, bevel: 0.03 });
-  m.block([x, y + 4.68, z], [0.36, 0.12, 0.27], old.bright, { turn: 0.5, bevel: 0.04 });
+  const turn = 0.5;
+  const at = (u: number, h: number, v: number): Vec3 => [
+    x + u * Math.cos(turn) + v * Math.sin(turn),
+    y + h,
+    z - u * Math.sin(turn) + v * Math.cos(turn),
+  ];
+  // The steps have sunk on one side, and lost their corners to the frost.
+  for (const [half, low, high, colour, sag] of [
+    [1.62, -0.6, 0.18, old.deep, 0.14],
+    [1.05, 0.1, 0.62, old.mid, 0.05],
+  ] as const) {
+    const ring = (h: number, inset: number): Vec3[] =>
+      [0, 1, 2, 3].flatMap((k) => {
+        const lost = 0.14 + 0.34 * pick(k, half * 10, 3);
+        const [c, s] = [Math.cos((k * Math.PI) / 2), Math.sin((k * Math.PI) / 2)];
+        const r = half - inset;
+        return [
+          [r, r - lost * 0.8],
+          [r - lost, r],
+        ].map(([p = 0, q = 0]) => {
+          const [u, v] = [p * c - q * s, p * s + q * c];
+          return at(u, h - (sag * (u + 0.6 * v)) / half, v);
+        });
+      });
+    m.loft([ring(low, 0), ring(high - 0.06, 0), ring(high, 0.07)], [colour]);
+  }
+  // Eight-sided, a little out of true, with flakes gone from its edges and one side of its head.
+  const cut = (h: number, k: number, n: number): Vec3[] =>
+    (
+      [
+        [-0.42, -0.2],
+        [-0.42, 0.2],
+        [-0.33, 0.3],
+        [0.33, 0.3],
+        [0.42, 0.2],
+        [0.42, -0.2],
+        [0.33, -0.3],
+        [-0.33, -0.3],
+      ] as const
+    ).map(([u, v], i) => {
+      const flake = pick(i, n, 7) > 0.74 ? 0.86 : 1;
+      return at(u * k * flake + 0.012 * h, h, v * k * flake);
+    });
+  const levels = [0.5, 0.95, 1.4, 1.52, 2.1, 2.75, 2.88, 3.5, 4.15, 4.55];
+  m.loft(
+    levels.map((h, n) => cut(h, 1 - 0.055 * h, n)),
+    levels.map((_, n) => (n === 2 || n === 5 ? old.mid : old.slate)),
+  );
+  // The cap slants, like the heads of everything that they built afterwards.
+  const cap = (h: number, k: number, slant: number): Vec3[] =>
+    (
+      [
+        [-0.42, -0.3],
+        [-0.42, 0.3],
+        [0.42, 0.3],
+        [0.42, -0.3],
+      ] as const
+    ).map(([u, v]) => at(u * k + 0.055, h + slant * u, v * k));
+  m.loft([cap(4.5, 0.84, 0), cap(4.62, 0.86, 0), cap(5.1, 0.7, 0.95)], [old.bright]);
   // A plumb line of bronze let into the face, down to a point on the foot.
   const face = (h: number, out: number): Vec3 => [
     x + out * Math.sin(0.5),

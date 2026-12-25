@@ -46,22 +46,23 @@ export class Form {
   /** Something long and round, as thick at each point as it says there. */
   limb(
     points: readonly Vec3[],
-    thick: (t: number) => number,
+    /** How thick it is so far along it, and there round it, in radians. */
+    thick: (t: number, turn: number) => number,
     colour: number,
-    { sides = 5, light = (_t: number): number => 1, flat = 1 } = {},
+    { sides = 5, light = (_t: number, _turn: number): number => 1, flat = 1 } = {},
   ) {
     const rings = points.map((p, i) => {
       const [a, b] = [points[max(0, i - 1)] ?? p, points[min(points.length - 1, i + 1)] ?? p];
       const [u, v] = square([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
       const t = i / (points.length - 1);
-      const r = thick(t);
       return Array.from({ length: sides }, (_, k) => {
         const turn = (k * 2 * PI) / sides;
+        const r = thick(t, turn);
         const [c, s] = [r * cos(turn) * flat, r * sin(turn)];
         return this.corner(
           [p[0] + u[0] * c + v[0] * s, p[1] + u[1] * c + v[1] * s, p[2] + u[2] * c + v[2] * s],
           colour,
-          light(t),
+          light(t, turn),
         );
       });
     });

@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { dye, Flesh, flowing, soft, type Ring } from './flesh';
+import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
 import { paces, type Frame } from './skin';
 
 type Triple = readonly [number, number, number];
@@ -38,9 +38,9 @@ export const lumber: Frame = {
       if (limb.y > ${(FRILL - 0.5).toFixed(1)}) {
         // Folded, the spines lie back along the neck, one over the next.
         float skinShut = 1.0 - more.y;
-        transformed.x *= 1.0 - 0.72 * skinShut * limb.x;
+        transformed.x *= 1.0 - 0.14 * skinShut * limb.x;
         transformed.z -= limb.x * skinShut * 0.62;
-        transformed.y -= limb.x * skinShut * 0.2 * (0.4 + position.y - 1.2);
+        transformed.y -= limb.x * skinShut * 0.12 * (position.y - 1.2);
         transformed.z += 0.02 * more.y * limb.x * sin(skinTime * 11.0 + limb.y);
       }
       float skinNod = more.x * (more.x > 0.0 ? 0.35 : 0.98);
@@ -100,7 +100,10 @@ export function bulwark(): BufferGeometry {
       const deep = y + 0.07 * Math.sin(z * 5 + x * 3);
       const line = 0.5 + 0.5 * Math.sin(deep * 34);
       const mud = soft(1.42 - deep, 0, 0.34) * (0.72 + 0.28 * line);
-      const hide = dye(0x6d614f, 0x4a4238, soft(around, 0.35, 0.85));
+      const back = dye(0x7a6a52, 0x3a322e, soft(around, 0.3, 0.8));
+      // Bars come down from the saddle, wider at the top and broken lower down.
+      const bar = soft(Math.sin(z * 12.5 + 1.1 * Math.sin(y * 5)), 0.15, 0.6);
+      const hide = dye(back, 0x33291f, 0.75 * bar * soft(around, -0.15, 0.35));
       return [dye(dye(hide, 0xa08a69, mud), 0xb59a78, soft(-around, 0.35, 0.65))];
     },
   );
@@ -134,6 +137,30 @@ export function bulwark(): BufferGeometry {
       ...([[side * 0.262, 1.27, 1.28], [side, 0.18, 0.45], 0.05, 0x5a4d3e, 0xd8a24a] as const),
       { glow: 0.8, limb: [0, HEAD] },
     );
+  // A thick fold of skin behind the skull, that the spines of the frill grow out of.
+  flesh.loft(
+    flowing(
+      [
+        ring(1.06, 0.2, 1.02, 1.42),
+        ring(1.0, 0.3, 0.95, 1.52),
+        ring(0.9, 0.4, 0.89, 1.64),
+        ring(0.76, 0.46, 0.85, 1.72),
+        ring(0.58, 0.5, 0.86, 1.76),
+        ring(0.4, 0.42, 0.95, 1.7),
+      ],
+      0.045,
+    ),
+    26,
+    (_x, _y, z, around) => [
+      // Folds run round it, and it reddens towards the roots of the spines.
+      dye(
+        dye(dye(0x7a6a52, 0x43382f, soft(around, 0.1, 0.8)), 0x7c3f2d, 0.7 * bump(z, 0.84, 0.1)),
+        0x2f2620,
+        0.55 * soft(Math.sin(z * 62), 0.3, 0.9),
+      ),
+    ],
+    [0, HEAD],
+  );
   // The frill: thirteen spines round the back of its head, with a web of light between them.
   for (let i = 0; i < 13; i++) {
     const t = i / 12 - 0.5;
@@ -145,7 +172,7 @@ export function bulwark(): BufferGeometry {
       z,
     ];
     flesh.fin({
-      root: [at(0.24, 0.12, 0.92), at(0.24, -0.12, 0.86)],
+      root: [at(0.34, 0.12, 0.9), at(0.34, -0.12, 0.82)],
       tip: [at(0.24 + long, 0.085, 0.8), at(0.2 + long, -0.085, 0.72)],
       ...{ thick: 0.05, steps: 5, tint: 0x8a3f2c, edge: 0xffb85c, glow: 1.5, beat: FRILL + i },
     });
@@ -159,7 +186,7 @@ export function bulwark(): BufferGeometry {
     [-0.6, 1.62, 0.2],
     [-0.86, 1.46, 0.15],
   ] as const)
-    flesh.knob([0, top - 0.02, z], [size, 0.09, 0.19], 0x443c34, 0xa39577, 0, 9);
+    flesh.knob([0, top - 0.02, z], [size, 0.1, 0.2], 0x352d27, 0x7d6f58, 0, 12);
   for (let i = 0; i < 18; i++) {
     const side = i % 2 ? 1 : -1;
     const z = 0.6 - Math.floor(i / 2) * 0.17;
@@ -168,8 +195,8 @@ export function bulwark(): BufferGeometry {
     flesh.knob(
       [side * wide, 1.5 - 0.35 * Math.abs(z), z],
       [size, size, size],
-      0x594d3e,
-      0x9c8c6c,
+      0x4a3f34,
+      0x7d6f58,
       0,
       9,
       0.15,

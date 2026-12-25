@@ -245,6 +245,7 @@ export class Stir implements GameSystem {
           uniform float clock, tall, strength, dark, sunny, sea;
           varying vec4 tone;
           varying vec2 shape;
+          varying float near;
           void main() {
             float own = nature.z * 6.2831853;
             vec3 wander = vec3(sin(clock * 0.5 + own), 0.8 * sin(clock * 0.37 + own * 3.0), cos(clock * 0.43 + own * 2.0))
@@ -263,6 +264,7 @@ export class Stir implements GameSystem {
             float wide = size * projectionMatrix[1][1] * tall / max(0.2, -view.z);
             float drawn = clamp(wide, 1.6, 40.0);
             gl_PointSize = drawn;
+            near = smoothstep(9.0, 22.0, drawn);
             float thin = min(1.0, wide / drawn) * seen;
             vec3 day = mix(vec3(0.95, 0.82, 0.55), vec3(0.98, 0.93, 0.88), nature.x) * (0.25 + 0.75 * sunny);
             tone = vec4(day * 0.8, 0.8) * thin * (1.0 - dark * (down ? 0.75 : 1.0));
@@ -273,15 +275,20 @@ export class Stir implements GameSystem {
         fragmentShader: /* glsl */ `
           varying vec4 tone;
           varying vec2 shape;
+          varying float near;
           void main() {
             vec2 p = gl_PointCoord * 2.0 - 1.0;
             float r = length(p);
             if (r > 1.0) discard;
             float body = (1.0 - r) * (1.0 - r) + smoothstep(0.35, 0.2, r);
             if (shape.x > 0.5) {
-              // Fine hairs, all from one small seed.
-              float hair = pow(abs(cos(atan(p.y, p.x) * 4.5 + shape.y)), 9.0);
-              body = smoothstep(0.17, 0.1, r) + 0.75 * hair * smoothstep(1.0, 0.75, r);
+              // A tuft of down over one small seed. Only from close by can the hairs be told apart, and
+              // no two are as long.
+              float round = atan(p.y, p.x);
+              float hair = pow(abs(cos(round * 7.5 + 0.7 * sin(round * 2.0 + shape.y))), 5.0);
+              float reach = 0.82 + 0.14 * sin(round * 3.0 + shape.y);
+              float tuft = 0.3 * (1.0 - smoothstep(0.15, 0.85, r));
+              body = tuft + near * (0.8 * smoothstep(0.13, 0.07, r) + 0.42 * hair * smoothstep(reach, reach - 0.3, r));
             }
             gl_FragColor = tone * min(body, 1.0);
             #include <tonemapping_fragment>

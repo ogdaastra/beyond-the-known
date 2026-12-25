@@ -12,6 +12,7 @@ import type { ColliderHandle, SkyService, Vec3 } from '../../contracts';
 import { buildAir } from './air';
 import { haul } from '../../core';
 import { hitbox, hitshape } from '../../core/hitbox';
+import { dice } from '../../scenery/growth';
 import { alcoves, PAVED } from './courts';
 import { along, Loose, Mason, tone, type CityServices } from './mason';
 import { crestSites, dome } from './observatory';
@@ -184,6 +185,75 @@ function buildPosts(services: CityServices): () => void {
   return m.build('city-posts', services);
 }
 
+/**
+ * What is written on the foot of every tower, let into the stone in metal. One long line with
+ * strokes that rise from it and hang from it, and a sign at one end. Some of the metal has gone.
+ */
+function buildNames(services: CityServices): () => void {
+  const m = new Mason();
+  for (const [list, base] of [
+    [fins, PAVED],
+    [roofFins, ROOF + 0.12],
+  ] as const)
+    for (const [i, [x, z, long, deep, , yaw]] of list.entries())
+      for (const s of [-1, 1]) {
+        const roll = dice(i * 7 + (s > 0 ? 41 : 97) + list.length * 131);
+        // Across and up, from the middle of the panel. It reads the same way from either side.
+        const on = (u: number, v: number, out = 0): Vec3 => {
+          const [p, q] = [s * u, s * (deep + 0.47 + out)];
+          return [
+            x + p * Math.cos(yaw) + q * Math.sin(yaw),
+            base + 2.02 + v,
+            z - p * Math.sin(yaw) + q * Math.cos(yaw),
+          ];
+        };
+        const cut = { loose: true, bevel: 0.012, turn: yaw } as const;
+        const half = Math.min(2.3, long * 0.42) * (0.72 + 0.28 * roll());
+        const middle = (roll() - 0.5) * (long - half) * 0.5;
+        // The stone is cut back and polished under it.
+        m.block(on(middle, 0), [half + 0.24, 0.66, 0.05], tone.basalt, cut);
+        const first = roll() < 0.5 ? -1 : 1;
+        const sign = middle + first * (half - 0.36);
+        const n = 5 + Math.floor(roll() * 5);
+        for (let k = 0; k < n; k++) {
+          if (k > 2 && roll() < 0.16) continue;
+          const [a, b] = [(k * 2 * Math.PI) / n, ((k + 1) * 2 * Math.PI) / n];
+          m.beam(
+            on(sign + 0.34 * Math.cos(a), 0.34 * Math.sin(a), 0.05),
+            on(sign + 0.34 * Math.cos(b), 0.34 * Math.sin(b), 0.05),
+            0.055,
+            0.055,
+            tone.bright,
+            { loose: true },
+          );
+        }
+        const [from, to] = [middle - first * half, sign - first * 0.44];
+        m.beam(on(from, 0, 0.05), on(to, 0, 0.05), 0.05, 0.05, tone.alloy, { loose: true });
+        let u = 0.1 + 0.1 * roll();
+        const run = Math.abs(to - from);
+        while (u < run - 0.08) {
+          const up = roll() < 0.6;
+          const tall = 0.12 + 0.36 * roll() ** 1.3;
+          const at = from + first * u;
+          // Here and there one has fallen out, and left nothing but its place.
+          if (roll() > 0.12)
+            m.block(
+              on(at, (up ? 1 : -1) * tall * 0.5, 0.05),
+              [0.032 + 0.02 * roll(), tall / 2, 0.028],
+              roll() < 0.3 ? tone.bright : tone.alloy,
+              cut,
+            );
+          if (up && roll() < 0.22)
+            m.beam(on(at, tall, 0.05), on(at + first * 0.2, tall, 0.05), 0.045, 0.045, tone.alloy, {
+              loose: true,
+            });
+          // They stand in groups, as words do.
+          u += roll() < 0.24 ? 0.42 + 0.2 * roll() : 0.15 + 0.07 * roll();
+        }
+      }
+  return m.build('city-names', services);
+}
+
 /** Thin lights let into the stone. They brighten together, once in every beat. */
 function buildInlay(services: CityServices, material: MeshBasicMaterial): () => void {
   const m = new Mason();
@@ -191,32 +261,6 @@ function buildInlay(services: CityServices, material: MeshBasicMaterial): () => 
   /** The same light as in everything else that they left on. */
   const own = 0xe4dfa0;
   const loose = { loose: true, bevel: 0 } as const;
-  // Every blade has its own tone cut into its foot, as a row of strokes that swells and dies away.
-  for (const [list, base] of [
-    [fins, PAVED],
-    [roofFins, ROOF + 0.12],
-  ] as const)
-    for (const [i, [x, z, long, deep, , yaw]] of list.entries())
-      for (const s of [-1, 1]) {
-        const strokes = 9 + 2 * (i % 4);
-        const wide = Math.min(0.34, (long * 1.1) / strokes);
-        for (let k = 0; k < strokes; k++) {
-          const t = (k + 0.5) / strokes;
-          const beat = Math.abs(Math.cos((k - (strokes - 1) / 2) * (0.9 + 0.22 * (i % 5))));
-          const u = (k - (strokes - 1) / 2) * wide;
-          const v = s * (deep + 0.52);
-          m.block(
-            [
-              x + u * Math.cos(yaw) + v * Math.sin(yaw),
-              base + 2.05,
-              z - u * Math.sin(yaw) + v * Math.cos(yaw),
-            ],
-            [0.045, 0.07 + 0.5 * Math.sin(Math.PI * t) * (0.25 + 0.75 * beat), 0.05],
-            own,
-            { ...loose, turn: yaw },
-          );
-        }
-      }
   for (const {
     at: [x, y, z],
     turn,
@@ -317,7 +361,7 @@ export function buildWorks(services: CityServices) {
   const { render, physics } = services;
   const off: (() => void)[] = [buildQuay(services), buildPosts(services)];
   const inlay = new MeshBasicMaterial({ vertexColors: true });
-  off.push(buildInlay(services, inlay));
+  off.push(buildInlay(services, inlay), buildNames(services));
   const show = (object: Object3D, layer: 'world' | 'effects' = 'world') => {
     render.add(object, layer);
     off.push(() => {
