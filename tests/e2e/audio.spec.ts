@@ -100,13 +100,13 @@ test('basin dive cues sound once per phase and recover on a real swim', async ({
     const off = game.bus.on('ui:notification', ({ text }) => messages.push(text));
     const descriptor = Object.getOwnPropertyDescriptor(
       BaseAudioContext.prototype,
-      'createOscillator',
+      'createBufferSource',
     );
-    if (!descriptor) throw new Error('Missing oscillator factory');
+    if (!descriptor) throw new Error('Missing source factory');
     let tones = 0;
-    BaseAudioContext.prototype.createOscillator = function () {
+    BaseAudioContext.prototype.createBufferSource = function () {
       tones++;
-      return new OscillatorNode(this);
+      return new AudioBufferSourceNode(this);
     };
     try {
       for (const breath of [0.24, 0.1, 0]) {
@@ -118,7 +118,7 @@ test('basin dive cues sound once per phase and recover on a real swim', async ({
       }
     } finally {
       off();
-      Object.defineProperty(BaseAudioContext.prototype, 'createOscillator', descriptor);
+      Object.defineProperty(BaseAudioContext.prototype, 'createBufferSource', descriptor);
     }
     return { messages, tones };
   });
