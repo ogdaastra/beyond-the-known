@@ -2,7 +2,7 @@
 
 What still has to be made for Beyond the Known, in rough order. No story spoilers.
 
-Last brought up to date on 24 December 2026.
+Last brought up to date on 25 December 2026.
 
 ## In the game today
 
@@ -16,7 +16,8 @@ Last brought up to date on 24 December 2026.
 - **Making:** gathering, salvage, blueprints pieced together by scanning broken equipment under water (the
   basics close by and shallow, the best of it deep), equipment made at a fabricator whose menu hangs beside it as a
   hologram, and homes on land and under water that you can
-  furnish, grow food in and study materials in.
+  furnish, grow food in and study materials in. Rare materials from the deep go into better gear, parts for
+  the vehicles, and rooms, light and warmth for a home at any depth.
 - **All five vehicles:** the Skimmer, the Manta, the Strider with a cabin to walk about in while it drives,
   the Atlas that walks along the sea floor and climbs its walls, and the Horizon that is built in stages and
   lived in while she sails. All but the Skimmer can be seen from outside.
@@ -79,14 +80,12 @@ And across all of them:
 
 ## Materials and making
 
-- **More uses for what the last regions hold.** Five materials come from there. So far they go into two
-  suits for deep water and a brighter lamp.
 - **Later equipment.** Suits against heat and great pressure, a flask with more air and a shelter for the
   deepest sea bed are there. Next come protection from toxins, better batteries, portable power, a repair tool
   that works under water, sonar and other sensors, research tools, heavy gear and experimental technology. Each piece lets you go deeper, or stay down longer.
 - **Research and experiments.** A laboratory teaches you to gather more of what you study, and runs experiments
-  while you are out. What you bring up from deeper water gives it more to try. Next, experiments that lead to
-  blueprints and at least one line of equipment of their own.
+  while you are out. What you bring up from deeper water gives it more to try, and some of what it finds out
+  can then be made: a line of equipment and vehicle parts that nothing else teaches.
 
 ## Homes
 

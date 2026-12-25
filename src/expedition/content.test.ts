@@ -3,6 +3,7 @@ import type {
   CreatureDefinition,
   DepositDefinition,
   DiscoveryDefinition,
+  ExperimentDefinition,
   FragmentSiteDefinition,
   ItemAmount,
   ItemDefinition,
@@ -18,7 +19,7 @@ import { SUIT_METRES } from './survival';
 import { wreckModel } from './wreck-models';
 
 const files = import.meta.glob<unknown[]>(
-  '../../content/{items,recipes,deposits,salvage,fragments,discoveries,modules,vehicles}/*.json',
+  '../../content/{items,recipes,deposits,salvage,fragments,discoveries,experiments,modules,vehicles}/*.json',
   {
     eager: true,
     import: 'default',
@@ -36,6 +37,7 @@ const deposits = load<DepositDefinition>('deposits');
 const sleds = load<SalvageDefinition>('salvage');
 const broken = load<FragmentSiteDefinition>('fragments');
 const modules = load<ModuleDefinition>('modules');
+const experiments = load<ExperimentDefinition>('experiments');
 const vehicles = load<VehicleDefinition>('vehicles');
 /** Everything a vehicle is made of, down to the last of its stages. */
 const whole = ({ ingredients, stages = [] }: VehicleDefinition) => [
@@ -142,6 +144,12 @@ it('can make everything from an empty pack, without a missable step', () => {
     for (const recipe of recipes)
       if (
         (recipe.unlock !== 'blueprint' || found(recipe.id) >= (recipe.fragments ?? 1)) &&
+        // What an experiment teaches is known to whoever could run it.
+        (recipe.unlock !== 'experiment' ||
+          experiments.some(
+            ({ teaches, needs }) =>
+              teaches?.includes(recipe.id) && needs.every(({ item }) => held.has(item)),
+          )) &&
         recipe.ingredients.every(({ item }) => held.has(item))
       )
         gain(recipe.result.item);

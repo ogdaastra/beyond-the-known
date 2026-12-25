@@ -1,0 +1,85 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_silk_frame",
+    "name": "Silk frame",
+    "category": "equipment",
+    "description": "Hangwood hoops, strung with silk that only wants to rise. Fill it to the top, and it still weighs less than you do.",
+    "stack": 1,
+    "icon": "pack_frame",
+    "tint": "#ffd9b0",
+    "equipment": {
+      "slot": "back",
+      "effects": {
+        "packSlots": 24
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_long_breather",
+    "name": "Long breather",
+    "category": "equipment",
+    "description": "What you breathe out goes round through skin and tallow, past stone that stays warm, and comes back clean.",
+    "stack": 1,
+    "icon": "mask",
+    "tint": "#a9d8be",
+    "equipment": {
+      "slot": "head",
+      "effects": {
+        "airCapacity": 2
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_lace_fins",
+    "name": "Lace fins",
+    "category": "equipment",
+    "description": "Blades of lace on ribs of leaning spar. Water runs through them one way, and pushes the other.",
+    "stack": 1,
+    "icon": "fins",
+    "tint": "#e6cf96",
+    "equipment": {
+      "slot": "feet",
+      "effects": {
+        "swimSpeed": 1.6
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_pearl_skimmer",
+    "name": "Pearl skimmer",
+    "category": "equipment",
+    "description": "Two slow pearls turn it, and garnet keeps its nose down. It makes hardly any sound, and it is a long time before it tires.",
+    "stack": 1,
+    "icon": "skimmer",
+    "tint": "#d6e0fa",
+    "equipment": {
+      "slot": "drive",
+      "effects": {
+        "driveSpeed": 7.4,
+        "driveSeconds": 420,
+        "driveHandling": 2
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_garnet_cutter",
+    "name": "Garnet cutter",
+    "category": "equipment",
+    "description": "A ring of the heaviest grains there are, turning in gold gum. Rock seems to step aside for it.",
+    "stack": 1,
+    "icon": "cutter",
+    "tint": "#b8324c",
+    "equipment": {
+      "slot": "hand",
+      "effects": {
+        "toolTier": 3,
+        "gatherSpeed": 3.2
+      }
+    }
+  }
+]

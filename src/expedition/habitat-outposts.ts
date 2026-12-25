@@ -305,3 +305,47 @@ export function rotor(): BufferGeometry {
   }
   return f.buildSmooth(0);
 }
+
+/** A drop that has never been dark, in a cage of leaves that turn their faces to it. */
+export function daylight(): Parts {
+  const f = new Forge();
+  const glow = new Forge(0);
+  const gold = 0xc8a24c;
+  const [low, high] = [0.72, 2.24];
+  f.tube(0x36424d, 0.5, 0.62, 0.16, 18, { at: [0, 0.08, 0] });
+  f.tube(gold, 0.44, 0.48, 0.05, 18, { at: [0, 0.185, 0], grain: 0 });
+  f.tube(steel, 0.09, 0.2, 0.5, 12, { at: [0, 0.44, 0], grain: 0 });
+  f.box(orange, [0.24, 0.2, 0.24], { at: [0.16, 0.3, 0], grain: 0 });
+  // Five leaves, bowed like cupped hands. Their cells are on the inside.
+  const leaves = 5;
+  for (let i = 0; i < leaves; i++) {
+    const turn = (i / leaves) * Math.PI * 2 + 0.3;
+    const at = (t: number, across: number, out = 0): Triple => {
+      const reach = 0.16 + Math.sin(t * Math.PI * 0.86 + 0.22) * 0.38 + out;
+      const wide = across * (0.05 + Math.sin(t * Math.PI) * 0.2);
+      return [
+        Math.cos(turn) * reach - Math.sin(turn) * wide,
+        low + (high - low) * t,
+        -Math.sin(turn) * reach - Math.cos(turn) * wide,
+      ];
+    };
+    const rows = 7;
+    for (let row = 0; row < rows; row++) {
+      const [a, b] = [row / rows, (row + 1) / rows];
+      const cell = row % 2 ? 0x2f6690 : 0x25506f;
+      f.quad(at(a, 1), at(a, -1), at(b, -1), at(b, 1), [cell]);
+      f.quad(at(a, -1, 0.03), at(a, 1, 0.03), at(b, 1, 0.03), at(b, -1, 0.03), [cream]);
+      for (const side of [-1, 1]) strut(f, gold, at(a, side, 0.015), at(b, side, 0.015), 0.035);
+      strut(f, steel, at(a, 0, 0.05), at(b, 0, 0.05), 0.04);
+    }
+  }
+  f.hoop(gold, 0.2, 0.025, 20, { at: [0, high, 0], turn: [Math.PI / 2, 0, 0], grain: 0 });
+  // A cup that holds them all by the foot.
+  f.tube(gold, 0.27, 0.1, 0.12, 20, { at: [0, 0.69, 0], grain: 0 });
+  // The drop, on a stalk.
+  strut(f, steel, [0, 0.68, 0], [0, 1.06, 0], 0.03);
+  glow.rock(0xffc24a, 0.17, { at: [0, 1.32, 0], tip: 0xfff0b8, scale: [1, 1.25, 1], grain: 0 }, 2);
+  glow.cone(0xffe7a0, 0.105, 0.28, 14, { at: [0, 1.62, 0], tip: 0xfff6d8, grain: 0 });
+  glow.box(0x86f3c8, [0.02, 0.05, 0.12], { at: [0.285, 0.32, 0], grain: 0 });
+  return { hull: f.buildSmooth(0.2), glow: glow.build(0.001) };
+}

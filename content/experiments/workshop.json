@@ -1,0 +1,156 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "exp_lighter_load",
+    "name": "A lighter load",
+    "description": "Tie a thread that wants to rise to a rope that never lets go. Then hang something heavy from it.",
+    "needs": [
+      {
+        "item": "itm_tether_silk",
+        "count": 3
+      },
+      {
+        "item": "itm_hangwood",
+        "count": 2
+      }
+    ],
+    "seconds": 480,
+    "power": 16,
+    "result": "The weight hangs level with your hand, and stays there. You could carry a good deal like that.",
+    "gives": "You know how to make a silk frame.",
+    "effects": {},
+    "teaches": ["rcp_silk_frame"]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "exp_same_air_twice",
+    "name": "The same air twice",
+    "description": "Breathe into a skin that leaks nothing, and seal it with wax. See how long the breath stays good.",
+    "needs": [
+      {
+        "item": "itm_bladder_skin",
+        "count": 3
+      },
+      {
+        "item": "itm_lamp_tallow",
+        "count": 3
+      }
+    ],
+    "seconds": 540,
+    "power": 18,
+    "result": "By evening it was still good. The wax drinks what is stale and leaves the rest.",
+    "gives": "You know how to make a long breather.",
+    "effects": {},
+    "teaches": ["rcp_long_breather"]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "exp_one_way_through",
+    "name": "One way through",
+    "description": "Stretch lace over silk in running water. Turn it round, and measure the pull again.",
+    "needs": [
+      {
+        "item": "itm_sand_lace",
+        "count": 5
+      },
+      {
+        "item": "itm_tether_silk",
+        "count": 2
+      }
+    ],
+    "seconds": 540,
+    "power": 18,
+    "result": "From one side it is a net. From the other it is a wall.",
+    "gives": "You know how to make lace fins.",
+    "effects": {},
+    "teaches": ["rcp_lace_fins"]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "exp_quiet_motor",
+    "name": "A motor that waits",
+    "description": "Set a pearl turning on a bed of the heaviest sand in the sea. Then take your hand away.",
+    "needs": [
+      {
+        "item": "itm_slow_pearl",
+        "count": 1
+      },
+      {
+        "item": "itm_winnowed_garnet",
+        "count": 5
+      }
+    ],
+    "seconds": 600,
+    "power": 20,
+    "result": "It is still turning. It was still turning after supper as well.",
+    "gives": "You know how to make a pearl skimmer.",
+    "effects": {},
+    "teaches": ["rcp_pearl_skimmer"]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "exp_red_edge",
+    "name": "The red edge",
+    "description": "Garnet will cut most things. Find out what will hold garnet.",
+    "needs": [
+      {
+        "item": "itm_winnowed_garnet",
+        "count": 4
+      },
+      {
+        "item": "itm_heart_resin",
+        "count": 2
+      }
+    ],
+    "seconds": 600,
+    "power": 20,
+    "result": "The gum takes hold of every grain, and none of them come out. The edge goes through the dish, and then through the bench.",
+    "gives": "You know how to make a garnet cutter.",
+    "effects": {},
+    "teaches": ["rcp_garnet_cutter"]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "exp_sleeping_charge",
+    "name": "Sleeping charge",
+    "description": "Pack a pearl in petals of salt, and give it more charge than it should be able to take.",
+    "needs": [
+      {
+        "item": "itm_slow_pearl",
+        "count": 1
+      },
+      {
+        "item": "itm_brine_rose",
+        "count": 3
+      }
+    ],
+    "seconds": 660,
+    "power": 22,
+    "result": "It took all of it, and went a little brighter. It gives it back whenever it is asked.",
+    "gives": "You know how to make a pearl cell for the Manta and a pearl bank for the Atlas.",
+    "effects": {},
+    "teaches": ["rcp_pearl_cell", "rcp_pearl_bank"]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "exp_straight_water",
+    "name": "Straight water",
+    "description": "A row of leaning spars in a trough, with garnet dust to show where the water goes.",
+    "needs": [
+      {
+        "item": "itm_leaning_spar",
+        "count": 4
+      },
+      {
+        "item": "itm_winnowed_garnet",
+        "count": 3
+      }
+    ],
+    "seconds": 600,
+    "power": 20,
+    "result": "It comes in turning, and goes out straight. A screw behind that would have half the work.",
+    "gives": "You know how to make leaning vanes for the Horizon.",
+    "effects": {},
+    "teaches": ["rcp_leaning_vanes"]
+  }
+]

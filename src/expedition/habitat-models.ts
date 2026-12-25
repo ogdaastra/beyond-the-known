@@ -6,7 +6,9 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
+import type { ModuleDefinition } from '../contracts';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
+import { armour } from './habitat-armour';
 import { fittings } from './habitat-fittings';
 import {
   armchair,
@@ -15,13 +17,14 @@ import {
   floorLamp,
   galley,
   garden,
+  hearth,
   lab,
   pot,
   rug,
   tapePlayer,
   vitrine,
 } from './habitat-furniture';
-import { bell, mast, pod, turbine } from './habitat-outposts';
+import { bell, daylight, mast, pod, turbine } from './habitat-outposts';
 import { floorAt, HATCH, shapeOf, STOREY } from './habitat-shapes';
 
 type Triple = readonly [number, number, number];
@@ -1453,6 +1456,7 @@ const makers: Readonly<Record<string, () => Parts>> = {
   bell: () => bell(),
   mast: () => mast(),
   turbine: () => turbine(),
+  daylight: () => daylight(),
   garden,
   galley,
   lab,
@@ -1461,17 +1465,27 @@ const makers: Readonly<Record<string, () => Parts>> = {
   chart: chartTable,
   holo: holoTable,
   lamp: floorLamp,
+  hearth,
   pot,
   tape: tapePlayer,
   rug,
   ...fittings,
 };
 
+const ARMOURED = 'armoured-';
+/** What the shop calls the model of a module. Those for the deep are cased versions of the rest. */
+export const modelOf = ({ shape, armoured }: Pick<ModuleDefinition, 'shape' | 'armoured'>) =>
+  armoured ? `${ARMOURED}${shape}` : shape;
+
 /** Every shape is built once, the first time something needs it. */
 export class ModelShop {
   private readonly made = new Map<string, Parts>();
   get(shape: string): Parts {
     let parts = this.made.get(shape);
+    if (!parts && shape.startsWith(ARMOURED)) {
+      const bare = shape.slice(ARMOURED.length);
+      this.made.set(shape, (parts = armour(bare, this.get(bare))));
+    }
     if (!parts) {
       const maker = shape === 'cover' ? cover : makers[shape];
       if (!maker) throw new Error(`No model for ${shape}`);

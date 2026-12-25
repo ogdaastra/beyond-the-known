@@ -1,0 +1,53 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_pearl_cell",
+    "name": "Pearl cell",
+    "category": "equipment",
+    "description": "Salt petals round one slow pearl. It takes in a whole night of charge, and gives it back at its own pace.",
+    "stack": 1,
+    "icon": "battery",
+    "tint": "#d6e0fa",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "cell": 280,
+        "noise": 0.85
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_pearl_bank",
+    "name": "Pearl bank",
+    "category": "equipment",
+    "description": "Three pearls in a row, bedded in salt that no weight can crush. The walker feels steadier with it aboard.",
+    "stack": 1,
+    "icon": "long_cells",
+    "tint": "#f0aea6",
+    "fits": {
+      "vehicle": "atlas",
+      "effects": {
+        "cell": 360,
+        "wear": 0.85
+      }
+    }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_leaning_vanes",
+    "name": "Leaning vanes",
+    "category": "equipment",
+    "description": "A ring of spars ahead of each screw, all leaning one way. They straighten the water before the blades get to it.",
+    "stack": 1,
+    "icon": "fan",
+    "tint": "#9fd0e6",
+    "fits": {
+      "vehicle": "horizon",
+      "effects": {
+        "speed": 1.3,
+        "drain": 0.85
+      }
+    }
+  }
+]

@@ -3,21 +3,26 @@ import {
   moduleDefinitionSchema,
   type ExperimentDefinition,
   type ItemDefinition,
+  type RecipeDefinition,
 } from '../contracts';
 import { Expedition } from './expedition';
 import { shownBy } from './home-figures';
 import { homeSchema } from './habitats';
 
-const files = import.meta.glob<unknown[]>('../../content/{items,modules,experiments}/*.json', {
-  eager: true,
-  import: 'default',
-});
+const files = import.meta.glob<unknown[]>(
+  '../../content/{items,modules,experiments,recipes}/*.json',
+  {
+    eager: true,
+    import: 'default',
+  },
+);
 const load = <T>(kind: string): [T, ...T[]] =>
   Object.entries(files).flatMap(([path, entries]) =>
     path.includes(`/content/${kind}/`) ? (entries as T[]) : [],
   ) as [T, ...T[]];
 const experiments = load<ExperimentDefinition>('experiments');
 const items = load<ItemDefinition>('items');
+const recipes = load<RecipeDefinition>('recipes');
 const [plan, ...plans] = load('modules').map((entry) => moduleDefinitionSchema.parse(entry));
 if (!plan) throw new Error('No modules');
 const modules: [typeof plan, ...(typeof plan)[]] = [plan, ...plans];
@@ -25,7 +30,7 @@ const modules: [typeof plan, ...(typeof plan)[]] = [plan, ...plans];
 let now = 0;
 const setup = () =>
   new Expedition(
-    { items, recipes: [] as never, fragments: [] as never, modules, experiments },
+    { items, recipes, fragments: [] as never, modules, experiments },
     { emit: vi.fn() },
     () => now,
   );
@@ -46,12 +51,13 @@ const room = (extra: object = {}) =>
   });
 
 it('makes every experiment worth coming home for, and none of them a must', () => {
-  for (const { id, needs, seconds, effects } of experiments) {
+  for (const { id, needs, seconds, effects, teaches = [] } of experiments) {
     expect(needs.length, id).toBeGreaterThan(0);
     // Long enough for a dive, and never for a whole evening.
     expect(seconds, id).toBeGreaterThanOrEqual(180);
     expect(seconds, id).toBeLessThanOrEqual(1800);
-    expect(Object.keys(effects), id).toHaveLength(1);
+    // One small thing for good, or something new to make. Never both, and never nothing.
+    expect(Object.keys(effects), id).toHaveLength(teaches.length ? 0 : 1);
   }
   const kit = setup();
   const before = { ...kit.loadout };
@@ -81,6 +87,34 @@ it('keeps what was learned in a save, and opens one from before there was anythi
   expect([...kit.tested]).toEqual(['exp_scrubbed_air']);
   provider.restore(older);
   expect(kit.loadout.airCapacity).toBeCloseTo(plain);
+});
+
+it('teaches a line of equipment that nothing else does, and never forgets it', () => {
+  const lessons = experiments.filter(({ teaches }) => teaches?.length);
+  expect(lessons.length).toBeGreaterThan(4);
+  const kit = setup();
+  const provider = kit.saveProvider();
+  const recipe = (id: string) => {
+    const found = recipes.find((one) => one.id === id);
+    if (!found) throw new Error(id);
+    return found;
+  };
+  for (const { teaches = [], needs } of lessons)
+    for (const id of teaches) {
+      // To have handled everything in it is not enough to know how.
+      const { ingredients } = recipe(id);
+      for (const { item } of [...needs, ...ingredients]) kit.handled.add(item);
+      expect(kit.knows(recipe(id)), id).toBe(false);
+    }
+  for (const { id } of lessons) kit.conclude(id);
+  const taught = lessons.flatMap(({ teaches = [] }) => teaches);
+  for (const id of taught) expect(kit.knows(recipe(id)), id).toBe(true);
+  const saved = provider.parse(JSON.parse(JSON.stringify(provider.capture())));
+  kit.reset();
+  for (const id of taught) expect(kit.knows(recipe(id)), id).toBe(false);
+  // Even when a later version teaches more than the one that ran the experiment did.
+  provider.restore({ ...saved, learned: [] });
+  for (const id of taught) expect(kit.knows(recipe(id)), id).toBe(true);
 });
 
 it('makes cells hold more and gardens grow sooner, in homes that already stand', () => {

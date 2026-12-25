@@ -652,8 +652,9 @@ export const recipeDefinitionSchema = z
     /**
      * `start`: known from the beginning. `materials`: worked out once every ingredient has
      * been handled. `blueprint`: pieced together by scanning broken ones under water.
+     * `experiment`: taught by a laboratory at home, by the experiment that names it.
      */
-    unlock: z.enum(['start', 'materials', 'blueprint']),
+    unlock: z.enum(['start', 'materials', 'blueprint', 'experiment']),
     /** How many broken pieces have to be scanned for a `blueprint`. */
     fragments: z.number().int().min(1).max(8).optional(),
     /** Made only at this kind of bench. Any fabricator will do when it is left out. */
@@ -663,8 +664,8 @@ export const recipeDefinitionSchema = z
 export type RecipeDefinition = z.infer<typeof recipeDefinitionSchema>;
 
 /**
- * What a laboratory at home finds out by itself while its owner is out. It never teaches a recipe:
- * what comes of it is worked into the suit or the homes at once, for good.
+ * What a laboratory at home finds out by itself while its owner is out. What comes of it is either
+ * worked into the suit or the homes at once, for good, or it is a recipe that nothing else teaches.
  */
 export const experimentDefinitionSchema = z
   .object({
@@ -698,6 +699,8 @@ export const experimentDefinitionSchema = z
       })
       .partial()
       .strict(),
+    /** Recipes that it gives away, by their ids. */
+    teaches: z.array(stableIdSchema).min(1).max(3).optional(),
   })
   .strict();
 export type ExperimentDefinition = z.infer<typeof experimentDefinitionSchema>;
@@ -835,6 +838,8 @@ export const moduleDefinitionSchema = z
     spaces: z.number().int().min(0).max(40).default(0),
     /** Metres of water that it can be set down in. */
     depth: z.number().positive().max(1000).default(90),
+    /** Cased and ribbed for the bottom of the sea, over the same shape. */
+    armoured: z.boolean().default(false),
     /** Works only this close to one kind of gathering site. */
     beside: z
       .object({ deposit: stableIdSchema, metres: z.number().positive().max(20) })

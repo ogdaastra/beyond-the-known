@@ -348,6 +348,57 @@ export function floorLamp(): Parts {
   f.hoop(0xb98a3e, 0.21, 0.008, 18, { at: [0, 1.39, 0], turn: [Math.PI / 2, 0, 0], grain: 0 });
   return { cabin: bakeOpen(f, { at: [0, 1.3, 0], colour: 0xffc880, power: 1.2, reach: 0.5 }) };
 }
+/** Warm stones in an iron bowl, behind bars. There is no flue, because nothing in it burns. */
+export function hearth(): Parts {
+  const f = new Forge();
+  const g = new Forge(0);
+  const iron = { tip: 0x46525c, grain: 0.03 };
+  f.tube(0xb98a6a, 0.4, 0.42, 0.05, 24, { at: [0, 0.025, 0], tip: 0xc08a6c, grain: 0.05 });
+  for (let i = 0; i < 4; i++) {
+    const turn = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    f.tube(dark, 0.022, 0.03, 0.36, 8, {
+      at: [Math.cos(turn) * 0.215, 0.21, -Math.sin(turn) * 0.215],
+      turn: [Math.sin(turn) * -0.16, 0, Math.cos(turn) * -0.16],
+    });
+  }
+  f.tube(0x2a343d, 0.36, 0.2, 0.24, 24, { at: [0, 0.42, 0], ...iron });
+  f.hoop(0xb98a3e, 0.36, 0.022, 32, { at: [0, 0.545, 0], turn: [Math.PI / 2, 0, 0], grain: 0 });
+  // Lumps of ochre, each with its seam showing.
+  for (let i = 0; i < 13; i++) {
+    const [turn, out] = [i * 2.4, i < 1 ? 0 : 0.1 + (i % 3) * 0.07];
+    const at = [Math.cos(turn) * out, 0.55 + (i % 4) * 0.022, -Math.sin(turn) * out] as const;
+    const size = 0.075 + (i % 3) * 0.012;
+    f.rock(0x6a2c1c, size, { at, turn: [i, i * 1.7, 0], tip: 0xa8482a, grain: 0.2 }, 1);
+    g.rock(
+      i % 2 ? 0xff7a34 : 0xffa04a,
+      size * 0.86,
+      {
+        at: [at[0], at[1] + 0.018, at[2]],
+        turn: [i * 1.3, i, 0],
+        scale: [1.08, 0.75, 0.5],
+        grain: 0,
+      },
+      1,
+    );
+  }
+  // A cage over it, for sleeves and elbows, and a rail to dry gloves on.
+  for (let i = 0; i < 12; i++) {
+    const turn = (i / 12) * Math.PI * 2;
+    f.tube(dark, 0.009, 0.009, 0.36, 6, {
+      at: [Math.cos(turn) * 0.32, 0.73, -Math.sin(turn) * 0.32],
+      turn: [Math.sin(turn) * -0.24, 0, Math.cos(turn) * 0.24],
+      grain: 0,
+    });
+  }
+  f.hoop(dark, 0.277, 0.014, 28, { at: [0, 0.905, 0], turn: [Math.PI / 2, 0, 0], grain: 0 });
+  f.tube(0x2a343d, 0.1, 0.27, 0.06, 24, { at: [0, 0.94, 0], ...iron });
+  f.rock(0xb98a3e, 0.035, { at: [0, 0.99, 0], grain: 0 }, 1);
+  f.panel(blue, [0.05, 0.13, 0.09], { at: [0.292, 0.83, 0.06], turn: [0, 0, 0.2], tip: 0x5a8098 });
+  return {
+    cabin: bakeOpen(f, { at: [0, 0.66, 0], colour: 0xff7a34, power: 2.2, reach: 0.34 }),
+    glow: g.build(0.001),
+  };
+}
 /** Light on the floor around a lamp, fading to nothing at its edge. */
 export function lampPool(): BufferGeometry {
   const positions: number[] = [];
