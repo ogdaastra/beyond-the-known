@@ -42,7 +42,7 @@ test('a recorded moment pages and replays without interrupting mouse look', asyn
   await page.locator('#ui-root').evaluate((root) => {
     root.style.setProperty('--text-scale', '1');
   });
-  await page.setViewportSize({ width: 320, height: 180 });
+  await page.setViewportSize({ width: 280, height: 160 });
   const sheet = reader.locator('.story-sheet');
   // The new size is laid out with the next frame. How many lines a page then
   // takes depends on the fonts here, so go on to one that needs two columns.

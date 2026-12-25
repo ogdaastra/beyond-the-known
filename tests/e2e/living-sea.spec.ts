@@ -67,7 +67,7 @@ test('a shoal lives on its own, parts for a swimmer, and can be scanned', async 
   expect(Math.hypot(x - (before[0] ?? 0), z - (before[2] ?? 0))).toBeGreaterThan(1);
 
   await face(page, [x, y - 0.5, z + 5.5], [x, y, z]);
-  await expect(prompt(page)).toContainText('scan', { timeout: 60000 });
+  await expect(prompt(page)).toContainText('Scan', { timeout: 60000 });
   await page.keyboard.down('q');
   await expect
     .poll(

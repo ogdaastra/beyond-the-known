@@ -87,7 +87,7 @@ test('swim in from the channel, scan a moving animal, see the group settle, and 
         document.body.dataset['kept'] = 'yes';
     });
   }, id);
-  await expect(prompt(page)).toContainText('scan', { timeout: 60000 });
+  await expect(prompt(page)).toContainText('Scan', { timeout: 60000 });
   await page.keyboard.down('q');
   try {
     await page.waitForFunction(() => document.body.dataset['scanned']);

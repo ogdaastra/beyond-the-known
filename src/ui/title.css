@@ -57,7 +57,7 @@
 .title-difficulty,
 .title-content [role='status'] {
   width: min(100%, 21em);
-  font-size: clamp(1em, 1.2vw, 1.15em);
+  font-size: clamp(1em, 1.25vw, 1.5em);
 }
 /* Words on the water, and nothing round them. What is chosen is gold and underlined. */
 .title-actions {

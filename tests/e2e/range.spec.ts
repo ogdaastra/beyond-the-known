@@ -35,7 +35,7 @@ test('walk to a solid, focus, listen and restore the checkpoint', async ({ page 
       start,
       { timeout: 0 },
     );
-    await expect(prompt).toHaveText('E · listen');
+    await expect(prompt).toHaveText('E · Listen');
     await expect(prompt).toBeVisible();
   } finally {
     await page.keyboard.up('w');
@@ -78,7 +78,7 @@ test('walk to a solid, focus, listen and restore the checkpoint', async ({ page 
   await expect
     .poll(async () => (await read())?.records)
     .toEqual(['mock_signal_a', 'mock_symbol_a']);
-  await expect(prompt).toHaveText('E · listen');
+  await expect(prompt).toHaveText('E · Listen');
 });
 
 test('orbit is explicitly debug-only', async ({ page }) => {

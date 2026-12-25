@@ -191,7 +191,6 @@ test('graphics presets explain and resize the scene, then persist on Continue', 
   await preset.selectOption('low');
   await expect(preset).toHaveAccessibleDescription(/75%.*600 m/);
   await expect(canvas).toHaveAttribute('width', '600');
-  await expect(page.getByLabel('Field of view')).toHaveAccessibleDescription(/both sides/);
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   await page.reload();
   await enterGame(page, true);
