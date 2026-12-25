@@ -17,6 +17,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { EntityId, Vec3 } from '../contracts';
 import { scanBeam } from './scan-beam';
+import { SCANNER, SPINE, spine } from './scanner-parts';
 import { receiverScope, scannerScreen } from './tool-screens';
 
 export function tint(shape: BufferGeometry, colour: number): BufferGeometry {
@@ -55,14 +56,17 @@ export const cell = () =>
     tint(new CylinderGeometry(0.009, 0.009, 0.01, 10).translate(0, 0.043, 0), 0xffd08a),
   ]);
 
-/** Teeth round the barrel, which turn while something is being read. */
-function collar(): BufferGeometry {
-  const parts = [tint(new TorusGeometry(0.058, 0.0035, 6, 28), dark)];
-  for (let i = 0; i < 12; i++)
+/** The bright inside of the ring at the tip, which turns while something is being read. */
+function iris(): BufferGeometry {
+  const { radius } = SCANNER.ring;
+  const parts = [tint(new TorusGeometry(radius - 0.0012, 0.0011, 6, 64), 0x8fa1a8)];
+  for (let i = 0; i < 3; i++)
     parts.push(
       tint(
-        new BoxGeometry(0.009, 0.007, 0.012).translate(0, 0.061, 0).rotateZ((i / 12) * Math.PI * 2),
-        i % 4 ? 0x7f929b : orange,
+        new TorusGeometry(radius - 0.0026, 0.0019, 6, 14, Math.PI * 0.32).rotateZ(
+          (i / 3) * Math.PI * 2,
+        ),
+        i ? cream : orange,
       ),
     );
   return weld(parts);
@@ -77,7 +81,7 @@ export function housing(): BufferGeometry {
   ]);
 }
 
-const LAMPS = 6;
+const LAMPS = SCANNER.lamps.count;
 
 /** What there is to show on the tools this frame. */
 export interface Readings {
@@ -116,21 +120,21 @@ export class Instruments {
     hands: Object3D,
     material: MeshLambertMaterial,
   ) {
-    this.ring = new Mesh(collar(), material);
-    this.ring.name = 'scanner-collar';
-    this.ring.position.set(0, 0.118, -0.176);
+    this.ring = new Mesh(iris(), material);
+    this.ring.name = 'scanner-iris';
+    this.ring.position.set(0, SCANNER.axis, SCANNER.ring.z);
     this.lamps = new InstancedMesh(
-      new BoxGeometry(0.0125, 0.0035, 0.004),
+      new BoxGeometry(0.0042, 0.0016, 0.0098).rotateX(-SPINE),
       new MeshBasicMaterial({ toneMapped: false }),
       LAMPS,
     );
     this.lamps.name = 'scanner-lamps';
     const place = new Matrix4();
-    for (let i = 0; i < LAMPS; i++)
-      this.lamps.setMatrixAt(
-        i,
-        place.makeTranslation((i - (LAMPS - 1) / 2) * 0.017, 0.1655, -0.0105),
-      );
+    const { from, to } = SCANNER.lamps;
+    for (let i = 0; i < LAMPS; i++) {
+      const z = from + ((to - from) * i) / (LAMPS - 1);
+      this.lamps.setMatrixAt(i, place.makeTranslation(0, spine(z) + 0.0009, z));
+    }
     this.lamps.frustumCulled = false;
     scanner.add(this.display.mesh, this.ring, this.lamps);
     receiver.add(this.scope.mesh);
@@ -169,7 +173,7 @@ export class Instruments {
     }
 
     // The beam starts at the glass and goes where the eyes are looking.
-    this.beam.update(dt, reading, point(this.lens.set(0, 0.118, -0.24)), still);
+    this.beam.update(dt, reading, point(this.lens.set(0, SCANNER.axis, SCANNER.lens)), still);
 
     // Ten pictures a second while something moves, and four of the rest.
     const quick = reading || inHand === receiver;
