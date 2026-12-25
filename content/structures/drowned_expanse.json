@@ -2,7 +2,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_expanse_brink_pylon",
-    "name": "Pylon at the Brink",
+    "name": "Pylon at the brink",
     "region": "drowned_expanse",
     "position": [-64, -71, -303],
     "discoveries": ["expanse_abyssal_pylon_heads", "expanse_steward_diving_alcove"],
@@ -11,7 +11,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_expanse_middle_pylon",
-    "name": "Pylon With Two Bells",
+    "name": "Pylon with two bells",
     "region": "drowned_expanse",
     "position": [-124, -132, -388],
     "discoveries": [
@@ -24,7 +24,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_expanse_root_vault",
-    "name": "Vault at the Foot of the Wall",
+    "name": "Vault at the foot of the wall",
     "region": "drowned_expanse",
     "position": [-120, -312, -346],
     "discoveries": [

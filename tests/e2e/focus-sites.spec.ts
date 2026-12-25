@@ -21,7 +21,7 @@ test('default journal keeps separate land and underwater field scans after reloa
       return root?.visible ? fill?.geometry.drawRange.count : 0;
     });
   const scan = async (n: number) => {
-    await expect(page.locator('.interaction-prompt')).toHaveText('Hold Q · scan');
+    await expect(page.locator('.interaction-prompt')).toHaveText('Hold Q · Scan');
     await expect.poll(arc).toBe(0);
     await page.keyboard.down('q');
     await expect.poll(arc).toBeGreaterThan(0);

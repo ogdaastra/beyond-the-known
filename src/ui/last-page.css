@@ -27,9 +27,7 @@
 .last-page h2 {
   margin: 0;
   color: #d8cfb6;
-  font:
-    400 clamp(1.5em, 3vw, 2.3em) / 1.25 Georgia,
-    serif;
+  font: 600 clamp(1.4em, 2.6vw, 2em) / 1.25 var(--face);
   text-wrap: balance;
 }
 .last-page p {

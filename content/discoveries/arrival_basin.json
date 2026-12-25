@@ -4,8 +4,8 @@
     "id": "basin_silent_craft",
     "region": "arrival_basin",
     "type": "artifact",
-    "title": "Inert Survey Craft",
-    "observation": "The survey craft rests level and undamaged on the stone terrace. Its drive coils read cold and inert, with no scorch marks or mechanical fracture; the flight recorder logs a smooth course deflection towards a periodic low-frequency bearing directly beneath this basin.",
+    "title": "The survey craft",
+    "observation": "It sits level on the terrace, without a scratch or a scorch mark. The drive coils are cold. According to the flight recorder it bent off its course all by itself, and followed a low, slow tone down to this bay.",
     "trigger": "scan",
     "location": {
       "position": [24, 8, 84],
@@ -14,9 +14,9 @@
     "storyMoment": {
       "kind": "read",
       "motif": [0, 2, 1],
-      "heading": "Flight Recorder — Unplanned Landfall",
-      "body": "The flight log shows no impact, hull breach or thermal spike. Twelve minutes before touch-down, the navigation heading curved smoothly off transit onto a steady low-frequency bearing straight beneath this stone basin—then the drive coils cooled to ambient temperature.",
-      "caption": "Recorder readout chimes softly against coastal wind."
+      "heading": "Not a crash",
+      "body": "No impact, no breach, no spike in temperature. Twelve minutes before it landed, the heading curved away from the plotted course and settled on a low tone from under the bay. Then the drive went cold and stayed that way.",
+      "caption": "The recorder chimes. Wind off the sea."
     },
     "relatedDiscoveries": ["basin_subterranean_hum", "city_contingency_transmitter"],
     "reveals": ["pat_radial_pulse_sync"],
@@ -28,8 +28,8 @@
     "id": "basin_compact_horizon",
     "region": "arrival_basin",
     "type": "phenomenon",
-    "title": "Steep Horizon Curvature",
-    "observation": "From the flat top of the southern hill, the sea horizon curves down at a steep angle. Split dark points stand out against it above the north-western headland, and pale blades rise out of the haze beyond the eastern ridge.",
+    "title": "A horizon that is too close",
+    "observation": "Seen from the top of the southern hill, the sea curves down sharply at the edge. Split, dark points show against it over the headland in the north-west. There are tall pale blades in the haze past the eastern ridge.",
     "trigger": "proximity",
     "location": {
       "position": [30, 51, 338],
@@ -38,9 +38,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [1, 3, 4],
-      "heading": "The Steep Horizon",
-      "body": "From the top of the hill, the sea drops away far closer than an Earth-sized world would allow. Dark split points stand above the headland to the north-west, and beyond the eastern ridge a row of tall pale blades already breaks clear above the curve.",
-      "caption": "High wind sweeps over the flat top of the hill."
+      "heading": "Too close",
+      "body": "The sea ends much nearer than it would at home. There are dark, split points over the headland to the north-west. The pale blades past the eastern ridge must be huge, because only the top halves clear the curve.",
+      "caption": "High wind over the hilltop."
     },
     "relatedDiscoveries": [
       "basin_hollow_sounding",
@@ -58,8 +58,8 @@
     "id": "basin_split_blade_arches",
     "region": "arrival_basin",
     "type": "structure",
-    "title": "Split-Blade Stone Piers",
-    "observation": "Tall slate-grey piers, split at the crown into unequal vertical tines, stand in a ring at the bottom of a round shaft. Scanner ranging measures their gaps and heights in clean 1:2 and 2:3 proportions, canted inwards over the well in the middle.",
+    "title": "Split stone piers",
+    "observation": "Grey piers stand in a ring at the bottom of a round shaft, all leaning in over the well in the middle. Each one is split at the top into prongs of different heights. The scanner gives the gaps and the heights as 1:2 and 2:3, over and over.",
     "trigger": "scan",
     "location": {
       "position": [-154.4, 14, -44.6],
@@ -68,9 +68,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [2, 0, 3],
-      "heading": "Piers Canted Inward",
-      "body": "The dark points above the headland are only the tips. Each pier goes down the whole height of the shaft and leans subtly inward over the well, its cleft crown and its distance from the next repeating clean 1:2 and 2:3 proportions, with no doorways, benches or domestic wear anywhere around the base.",
-      "caption": "Wind hums lightly through the split stone tines."
+      "heading": "They all lean in",
+      "body": "So the dark points over the headland were only the tips. The piers go down the whole shaft and lean in over the well. There isn't a door or a bench down here, and no part of the floor is worn. The gaps are 1:2 and 2:3 every time.",
+      "caption": "Wind in the split stone."
     },
     "relatedDiscoveries": [
       "basin_dry_channels",
@@ -88,8 +88,8 @@
     "id": "basin_dry_channels",
     "region": "arrival_basin",
     "type": "structure",
-    "title": "Dry Stepped Channels",
-    "observation": "Straight stone channels cross the floor of the hall and drop beside the stair towards the water in the rock. Their inner basalt walls are worn glassy-smooth along the lower third, with no collapsed masonry, yet the upper beds sit dry.",
+    "title": "Dry channels",
+    "observation": "Stone channels run across the floor of the hall and drop beside the stair to the water inside the rock. The bottom third of each is worn as smooth as glass. Nothing has collapsed or blocked them, and they are bone dry.",
     "trigger": "scan",
     "location": {
       "position": [-143.4, 3.6, -65],
@@ -98,9 +98,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [3, 2, 0],
-      "heading": "Glassy Dry Steps",
-      "body": "The basalt troughs run from the slab in the hall to the edge over the sea, and down beside the stair to the dock. Dry salt dust coats the kerbs, yet the lower third of every inner wall is polished glassy-smooth from long fluid flow, with every joint still intact.",
-      "caption": "Dry grit shifts in the stone troughs."
+      "heading": "Something ran through here",
+      "body": "The troughs start at the slab in the hall, go over the edge above the sea, and follow the stair down to the dock. There is dry salt on the kerbs. Lower down the stone is polished smooth, which takes a lot of water and a lot of time, and every joint is still tight.",
+      "caption": "Grit slides along the trough."
     },
     "relatedDiscoveries": [
       "basin_split_blade_arches",
@@ -118,8 +118,8 @@
     "id": "basin_subterranean_hum",
     "region": "arrival_basin",
     "type": "signal",
-    "title": "Subterranean Beat Tone",
-    "observation": "A steady low pitch rises through a round metal grating in the floor of the shaft. On the receiver, the tone carries a slow, regular swell and dip repeating every twelve seconds.",
+    "title": "A low beat underfoot",
+    "observation": "A low tone comes up through a round grating in the floor of the shaft. On the receiver it swells and dips, slowly, and always at the same rate: once every twelve seconds.",
     "trigger": "listen",
     "location": {
       "position": [-160, 12.1, -40],
@@ -128,9 +128,9 @@
     "storyMoment": {
       "kind": "listen",
       "motif": [1, 0, 1],
-      "heading": "Twelve-Second Pulse",
-      "body": "Over the grating, the faint tremor in the rock resolves into a pure low fundamental. Every twelve seconds the tone swells, peaks, and dips with metronomic regularity—the exact bearing logged on the survey craft's descent.",
-      "caption": "A steady low pitch swells and dips every twelve seconds."
+      "heading": "Every twelve seconds",
+      "body": "Stand on the grating and the tremor in the rock turns into one low note. It gets louder, peaks and drops away again, every twelve seconds. It is the same tone that the survey craft followed down.",
+      "caption": "A low note, rising and falling."
     },
     "relatedDiscoveries": [
       "basin_silent_craft",
@@ -155,8 +155,8 @@
     "id": "basin_hollow_sounding",
     "region": "arrival_basin",
     "type": "phenomenon",
-    "title": "Shallow Sub-Crust Reflection",
-    "observation": "A downward acoustic scanner pulse through the polished bedrock in the middle of the hall returns a sharp boundary echo only a few kilometres down, followed by long, undamped reverberation with no solid return beneath it.",
+    "title": "A floor with nothing under it",
+    "observation": "A ping sent straight down through the slab in the hall comes back sharp after only a few kilometres. Behind it there is no second echo, just a long ring that takes ages to die away.",
     "trigger": "scan",
     "location": {
       "position": [-160, 5.5, -75],
@@ -165,9 +165,9 @@
     "storyMoment": {
       "kind": "listen",
       "motif": [0, 3, 2],
-      "heading": "Echo Over Empty Depth",
-      "body": "The acoustic sounding pulse hits a clean lower boundary only a few kilometres beneath the headland—far too shallow for a rocky mantle. After the sharp snap of the reflection, the return rings on and on into open, undamped space.",
-      "caption": "Sharp downward ping trails into a hollow reverberation."
+      "heading": "It keeps ringing",
+      "body": "The rock ends a few kilometres down. That is nothing like enough for a planet. After the first hard snap, the ping goes on ringing as it would in an empty tank.",
+      "caption": "A ping, and a long ring after it."
     },
     "relatedDiscoveries": [
       "basin_gravity_reading",
@@ -184,8 +184,8 @@
     "id": "basin_gravity_reading",
     "region": "arrival_basin",
     "type": "phenomenon",
-    "title": "Standard Downward Gravitation",
-    "observation": "Beside the tall metal-capped upright on the flat top of the southern hill, the scanner accelerometer reads a steady downward pull of 9.81 metres per second squared, aligned with the bronze line let into the stone.",
+    "title": "Ordinary gravity",
+    "observation": "By the tall upright with the metal cap, on top of the southern hill, the scanner reads 9.81 metres per second squared, straight down. The bronze line set into the stone points exactly the same way.",
     "trigger": "scan",
     "location": {
       "position": [30, 50.2, 340],
@@ -201,8 +201,8 @@
     "id": "basin_radial_tide_pools",
     "region": "arrival_basin",
     "type": "phenomenon",
-    "title": "Vertical-Vent Tide Pools",
-    "observation": "Clear seawater rises and subsides in stone-rimmed pools at the back of a sea cave, on a steady twelve-second rhythm under a moonless sky. Water wells straight upwards out of narrow vertical floor shafts, then draws back down through the same openings.",
+    "title": "Pools that breathe",
+    "observation": "The stone-rimmed pools at the back of the sea cave fill and empty every twelve seconds. The water comes straight up out of narrow shafts in the floor, and goes back down the same way. There is no moon to pull it.",
     "trigger": "proximity",
     "location": {
       "position": [110.4, 2, -51.6],
@@ -211,9 +211,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [2, 4, 3],
-      "heading": "Tides Without a Moon",
-      "body": "Nothing in the pale, moonless sky pulls these pools, and no wave reaches this far in. Clear seawater wells straight upwards out of vertical stone shafts in the pool floors, brims at the rim, and draws back down, once every twelve seconds and never early.",
-      "caption": "Seawater wells and subsides inside the stone-rimmed pools."
+      "heading": "Tides without a moon",
+      "body": "There's no moon, and the waves don't get this far in. Even so, the water climbs out of the shafts in the floor, fills each pool to its rim and drains away again. Twelve seconds, every time.",
+      "caption": "Water rises over stone and drains."
     },
     "relatedDiscoveries": [
       "basin_subterranean_hum",
@@ -233,8 +233,8 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "flora",
-    "title": "Three-Vane Coastal Fronds",
-    "observation": "Clusters of translucent three-vaned stalks anchor in the cracks round the pools of the sea cave. With no wind to move them, the vanes open and close on a steady twelve-second beat, exposing a pale citron inner rim.",
+    "title": "Three-bladed fronds",
+    "observation": "See-through stalks with three blades grow in the cracks round the pools in the sea cave. The air is still in here, but the blades open and shut together about every twelve seconds and show a pale yellow edge.",
     "trigger": "scan",
     "location": {
       "position": [113.4, 1.4, -52.8],
@@ -260,8 +260,8 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "Chime-Shell Floor Resonance",
-    "observation": "When a shelled grazer on the floor of the sea cave lowers its carapace against the rock, it emits a single clear harmonic ping. The note carries a long, hollow after-ring beneath the feet.",
+    "title": "A shell that rings",
+    "observation": "A shelled grazer in the sea cave puts its shell down against the rock now and then, and it rings: one clear note. The floor goes on humming underfoot for a good while afterwards.",
     "trigger": "listen",
     "location": {
       "position": [104.6, 1.3, -55.4],
@@ -277,8 +277,8 @@
     "id": "basin_uncorroded_alloy",
     "region": "arrival_basin",
     "type": "artifact",
-    "title": "Unblemished Alloy Joint Lip",
-    "observation": "Stone along the waterline of the dock is deeply pitted and rounded, yet the thin warm-toned metallic lip let into the edge of the quay retains razor-crisp bevels with no oxide, pitting or mineral crust.",
+    "title": "Metal that hasn't rusted",
+    "observation": "The stone at the waterline of the dock is pitted and rounded off. The thin strip of bronze-coloured metal along the edge of the quay is still sharp enough to cut a glove, with no rust and no crust on it.",
     "trigger": "scan",
     "location": {
       "position": [-131.6, 1.2, -52.4],
@@ -298,8 +298,8 @@
     "id": "basin_coastal_glyphs",
     "region": "arrival_basin",
     "type": "symbol",
-    "title": "Notched Interval Carvings",
-    "observation": "A low stone plinth in the corner of the dock bears three vertical bars notched at 1, 2 and 3 equal divisions, above a column of angled chevrons pointing straight downwards.",
+    "title": "Notched bars",
+    "observation": "On a low plinth in the corner of the dock, three upright bars are cut into 1, 2 and 3 equal parts. There is a column of arrowheads under them, all pointing straight down.",
     "trigger": "read",
     "location": {
       "position": [-139.4, 1.8, -49.1],
@@ -308,9 +308,9 @@
     "storyMoment": {
       "kind": "read",
       "motif": [4, 1, 2],
-      "heading": "Notched Interval Plinth",
-      "body": "Cut cleanly into the dark plinth are three upright bars divided into 1, 2 and 3 equal segments. Beneath them runs a vertical column of sharp chevrons, every point aimed straight down into the water in the rock.",
-      "caption": "Small waves knock against the stone of the dock."
+      "heading": "One, two, three",
+      "body": "Three bars: one whole, one cut in half, one cut in three. Under them is a column of arrowheads, and every one of them points down into the water inside the rock.",
+      "caption": "Small waves knock against the dock."
     },
     "relatedDiscoveries": [
       "basin_split_blade_arches",
@@ -326,8 +326,8 @@
     "id": "basin_sealed_aperture",
     "region": "arrival_basin",
     "type": "structure",
-    "title": "Three-Pillar Recessed Hatch",
-    "observation": "Three waist-high stone pillars stand at the edge of a basin of sea water inside the headland, near a flush stone slab let into its wall below the surface. Pressing each pillar steps a luminous inset bar through four heights and distinct pitches.",
+    "title": "Three pillars and a hatch",
+    "observation": "Three stone pillars, waist high, stand at the edge of a basin of sea water inside the headland. A flat slab is set into its wall below the surface. Press a pillar and the lit bar on it moves up a step. There are four steps, and each has its own note.",
     "trigger": "interact",
     "location": {
       "position": [-127, 1.6, -50.4],
@@ -347,8 +347,8 @@
     "id": "basin_sunken_rib_arch",
     "region": "arrival_basin",
     "type": "structure",
-    "title": "Submerged Stone Rib Arch",
-    "observation": "On the bed of the bay, dressed stone ledges and pairs of canted ribs descend unbroken into the sand. Scanner ranging measures clean 1:2 and 2:3 spacing along their faces, free of rubble or collapse.",
+    "title": "Ribs on the sea bed",
+    "observation": "Cut stone ledges and pairs of leaning ribs run down into the sand on the bed of the bay. The scanner reads 1:2 and 2:3 between them. There is no rubble anywhere, and nothing has fallen.",
     "trigger": "scan",
     "location": {
       "position": [-33, -9, -71],
@@ -357,9 +357,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [3, 1, 0],
-      "heading": "Ribs Beneath the Waterline",
-      "body": "Ten metres beneath the surface, the same split-slate masonry as in the headland stands in pairs and goes straight on down into the seabed. No broken lintels or fallen blocks litter the sand; every dressed face holds exact 1:2 and 2:3 spacing.",
-      "caption": "Muted underwater surf filters down through pale light shafts."
+      "heading": "The same stone, ten metres down",
+      "body": "This is the grey split stone from the headland again, in pairs, ten metres under water, and it carries on down into the sea bed. None of it has fallen. The spacing is 1:2 and 2:3 here too.",
+      "caption": "Surf, heard from underneath."
     },
     "relatedDiscoveries": [
       "basin_split_blade_arches",
@@ -376,8 +376,8 @@
     "id": "basin_submerged_vent_flute",
     "region": "arrival_basin",
     "type": "signal",
-    "title": "Submerged Wall Vent Tone",
-    "observation": "Fluted stone pipes round the rim of the pit in the bay carry a sustained, clear harmonic tone through the surrounding seawater. Through the receiver, the signal shows high clarity and sharp overtone peaks with almost no background noise.",
+    "title": "Pipes in the pit",
+    "observation": "Stone pipes round the rim of the pit in the bay give off one clear, steady note. The receiver picks up its overtones as well, with hardly any noise behind them.",
     "trigger": "listen",
     "location": {
       "position": [-51.6, -17.6, -88],
@@ -398,8 +398,8 @@
     "id": "basin_seabed_resonator",
     "region": "arrival_basin",
     "type": "artifact",
-    "title": "Deep Seabed Alloy Dish",
-    "observation": "At twenty metres depth, a shallow circular stone-and-alloy dish rests recessed into the seabed pocket, ringed by swaying fluted fronds with pale rims. Its brushed metallic lip carries no silt, oxide or marine growth; the receiver peaks here on a strong, clear twelve-second pulse from beneath the seabed.",
+    "title": "A dish in the sea bed",
+    "observation": "A shallow dish of stone and metal lies sunk into the sea bed at twenty metres, with pale-edged fronds swaying round it. There isn't a grain of silt on its rim. The receiver goes to full strength here on the twelve-second beat, which is coming from underneath.",
     "trigger": "scan",
     "location": {
       "position": [-46, -20, -88],
@@ -408,9 +408,9 @@
     "storyMoment": {
       "kind": "listen",
       "motif": [0, 1, 3],
-      "heading": "The Twenty-Metre Dish",
-      "body": "Set flush into the twenty-metre seabed pocket lies a wide circular alloy dish, completely free of silt or marine crust. Hovering above its rim, the twelve-second pulse rings far clearer and richer through seawater than it ever carried through dry air—and the stronger bearing leads north into deeper water.",
-      "caption": "Clear underwater harmonic swells from beneath the seabed dish."
+      "heading": "Louder here",
+      "body": "The dish is wide, and there is no crust on it at all. Over the rim the beat is far louder than it was on land. The receiver has a second, stronger bearing now, out to the north, where the water gets deeper.",
+      "caption": "The beat, close and very clear."
     },
     "relatedDiscoveries": [
       "basin_subterranean_hum",
@@ -429,8 +429,8 @@
     "id": "basin_east_passage_fluting",
     "region": "arrival_basin",
     "type": "structure",
-    "title": "Eastern Tunnel Footing Grooves",
-    "observation": "Half-way through the windy tunnel under the eastern ridge, parallel fluted grooves line a dressed stone footing at regular 2:3 spacing. Dry salt dust fills the upper joints, but the lower stone face is worn glassy-smooth, as if water had run here for a very long time.",
+    "title": "Grooves in the eastern tunnel",
+    "observation": "Half-way along the windy tunnel under the eastern ridge, a stone footing has a row of grooves in it, spaced 2:3. The upper joints are full of dry salt. Further down the stone has been worn smooth by water.",
     "trigger": "scan",
     "location": {
       "position": [104, 7.6, 100],
@@ -446,8 +446,8 @@
     "id": "basin_northern_rim_datum",
     "region": "arrival_basin",
     "type": "symbol",
-    "title": "Northern Face Sightline Plinth",
-    "observation": "A weathered stone marker in an open-fronted room, high in the north face of the headland, bears three notched vertical bars beside a sightline cut pointing straight north across the sea.",
+    "title": "A marker that looks north",
+    "observation": "There is an old stone marker in the open-fronted room high in the north face of the headland. It has the three notched bars on it, and beside them a slot to look through. The slot points due north, out to sea.",
     "trigger": "read",
     "location": {
       "position": [-156.6, 6, -96.2],
@@ -467,8 +467,8 @@
     "id": "basin_west_ridge_vent",
     "region": "arrival_basin",
     "type": "signal",
-    "title": "Western Fissure Pulse",
-    "observation": "Between two of the tall stone fins in the west, a hairline rock fissure breathes a faint, rhythmic low pulse every twelve seconds. Aiming the receiver straight down into the crack returns the same slow swell each time.",
+    "title": "A crack that hums",
+    "observation": "A crack no wider than a hair runs down between two of the tall fins in the west. Point the receiver into it and there is the beat again, faint, every twelve seconds.",
     "trigger": "listen",
     "location": {
       "position": [-300, 12.6, 132],
@@ -489,8 +489,8 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "A Shoal That Turns Together",
-    "observation": "Several dozen finger-length swimmers hold one loose shape in open water and part around anything large. About every twelve seconds, all of them roll on to their sides in the same instant and show a bright flank. Nothing touches the shoal when it happens.",
+    "title": "A shoal that turns together",
+    "observation": "A few dozen fish as long as a finger, in one loose shape that opens round anything large. About every twelve seconds they all roll on their sides at the same moment and flash. Nothing touches them when it happens.",
     "trigger": "scan",
     "relatedDiscoveries": [
       "basin_tide_glass_fronds",
@@ -509,8 +509,8 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "Night Swimmers at the Lamp",
-    "observation": "Soft-bodied swimmers rise from deep water after dark and hold about three metres from a lit lamp, facing it. They follow when it moves. A loud motor or a sudden rush sends them down again with one bright flash. Their own lights swell and fade together, roughly twelve seconds apart.",
+    "title": "Night swimmers at the lamp",
+    "observation": "Soft-bodied swimmers come up from the deep after dark and stop about three metres from a lamp, facing it. If the lamp moves they follow. A loud motor or a sudden rush sends them down with one bright flash. Their own lights swell and fade together, roughly every twelve seconds.",
     "trigger": "scan",
     "relatedDiscoveries": [
       "basin_turning_shoal",
@@ -529,7 +529,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "A Hunter at Dusk",
+    "title": "A hunter at dusk",
     "observation": "A narrow, long-jawed swimmer circles the shoals once the light goes. It sinks beneath them, dims, and then goes straight through the middle in a single rush. It turns away from lamps and engines, and shows no interest in a diver.",
     "trigger": "scan",
     "relatedDiscoveries": ["basin_turning_shoal", "basin_lamp_company", "basin_crested_ground"],
@@ -543,7 +543,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "Crested Animal on Bare Rock",
+    "title": "Crested animal on bare rock",
     "observation": "A heavy, plated animal lies in the middle of a circle of cleared sea bed. When something comes close and stays, it rises, spreads a rust-coloured crest and knocks five times. The knocks carry a long way through the water. It does not follow anything that backs out of the circle.",
     "trigger": "scan",
     "relatedDiscoveries": [
@@ -562,7 +562,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "A Bed That Shuts",
+    "title": "A bed that shuts",
     "observation": "Rooted, feather-armed animals stand half closed by day and open fully in the dark. Lamplight closes them at once, and the closing runs outwards from one to the next. Left alone, their tips brighten in turn on a slow beat of about twelve seconds.",
     "trigger": "scan",
     "relatedDiscoveries": ["basin_tide_glass_fronds", "basin_lamp_company"],
@@ -576,7 +576,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "Something Very Long",
+    "title": "Something very long",
     "observation": "A single swimming animal, about thirty-six metres from nose to tail. Five pairs of flippers beat one after another along its sides. It keeps the same slow speed whatever is near it. Every twelve seconds or so a line of pale light starts at its head and runs to its tail.",
     "trigger": "scan",
     "relatedDiscoveries": [
@@ -595,7 +595,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "Runners Round Their Burrows",
+    "title": "Runners round their burrows",
     "observation": "Small runners with three legs and a crest feed in short dashes round a cluster of burrows. When one raises its crest, all of them look. When one runs, all of them run. Every twelve seconds or so they stop together with their chins on the ground, and then go on eating.",
     "trigger": "scan",
     "relatedDiscoveries": ["basin_subterranean_hum", "basin_ledge_kites", "basin_frilled_grazer"],
@@ -609,7 +609,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "Three-Toed Prints",
+    "title": "Three-toed prints",
     "observation": "A trail of three-toed prints, set hard in old mud above the waterline. Each print is as wide as a hand and pressed deep. They come in threes, never in pairs, and there are three trails side by side. They lead across the floor of the cave and then into the sea.",
     "trigger": "scan",
     "location": {
@@ -627,7 +627,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "Walkers on the Shore",
+    "title": "Walkers on the shore",
     "observation": "Tall, three-legged animals that sleep folded on the sea bed and walk the shore after dark, one behind another. They stop to feel in the sand with a ring of soft feelers. If somebody comes close they stand up straight and wait. Their three-toed prints match the ones in the old mud.",
     "trigger": "scan",
     "relatedDiscoveries": ["basin_night_prints", "basin_tide_glass_fronds"],
@@ -641,7 +641,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "Silver Lines on Dry Stone",
+    "title": "Silver lines on dry stone",
     "observation": "Closed loops, two or three fingers wide, polished into bare rock. The same line has been followed so many times that the stone is lower there. Each loop has one flat grey stone lying on it, and that stone is not made of rock.",
     "trigger": "scan",
     "location": {
@@ -659,7 +659,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "What the Rain Opens",
+    "title": "What the rain opens",
     "observation": "The flat stones on the silver lines are shells. In rain they lift, and a soft blue-green animal comes out and slides slowly along its line. It polishes the rock as it goes. When the rain stops it shuts again wherever it has got to.",
     "trigger": "scan",
     "relatedDiscoveries": ["basin_silver_lines", "basin_dry_channels"],
@@ -673,7 +673,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "Gliders over the Ridge",
+    "title": "Gliders over the ridge",
     "observation": "Broad, thin-winged gliders that circle in warm air above high rock and hardly ever beat their wings. Now and then one folds, drops, and cuts a line across the water with a keel under its head. They leave the sky before bad weather comes, and long before anything on the ground takes notice.",
     "trigger": "scan",
     "relatedDiscoveries": ["basin_quick_colony", "basin_compact_horizon"],
@@ -687,7 +687,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "Lights over the Fans",
+    "title": "Lights over the fans",
     "observation": "Clouds of tiny lit fliers rise over plants once the sun is down. Waves of brightness cross the whole cloud from one side to the other. They open round a person who walks through and close again behind. A lamp draws them. A loud noise puts all of them out at once.",
     "trigger": "scan",
     "relatedDiscoveries": ["basin_tide_glass_fronds", "basin_lamp_company"],
@@ -701,7 +701,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "Bells in the Mist",
+    "title": "Bells in the mist",
     "observation": "Hollow, see-through bells that swell out of damp ground in mist and early light, let go, and drift where the air goes. Touched, one gives a clear note and shines. All of them brighten together about every twelve seconds, however far apart the wind has taken them.",
     "trigger": "scan",
     "relatedDiscoveries": ["basin_radial_tide_pools", "basin_subterranean_hum"],
@@ -715,7 +715,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "An Empty Case",
+    "title": "An empty case",
     "observation": "The whole outer skin of an animal more than eight metres long, thin enough for daylight to come through. It is split along the back, and the edges curl outwards: something climbed out of it. Six hollow sleeves show where its legs were. No animal of that size has been seen anywhere near here.",
     "trigger": "scan",
     "location": {
@@ -733,7 +733,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "Flat Swimmer Beside the Hull",
+    "title": "Flat swimmer beside the hull",
     "observation": "A broad, flat animal comes in from the side and keeps level with a vehicle, one eye turned to the glass. It matches a slow hull for minutes at a time. A sudden burst of speed sends it off, and so does thunder. A parked hull it only settles under.",
     "trigger": "scan",
     "relatedDiscoveries": ["basin_lamp_company", "basin_hooked_feeder"],
@@ -747,8 +747,8 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "Hooked Feeder on Metal",
-    "observation": "A segmented animal the length of an arm holds on with six hooks and draws a toothed plate back and forth. Its mouth is worn flat by mineral crust, and it does not tell crust from hull plating. It comes to the sound of motors, circles while it ticks, and lets go of anything that falls silent. It stays out of strong light.",
+    "title": "Hooked feeder on metal",
+    "observation": "A segmented animal as long as an arm, holding on with six hooks and scraping a toothed plate back and forth. It eats mineral crust and can't tell it from hull plating. The sound of a motor brings it in. It ticks as it circles, and drops off anything that goes quiet. It doesn't like strong light.",
     "trigger": "scan",
     "relatedDiscoveries": ["basin_hull_company"],
     "reveals": [],
@@ -761,8 +761,8 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "fauna",
-    "title": "Frilled Grazer on Open Ground",
-    "observation": "A three-legged grazer, taller than a person, crops the same stretch of open ground every day. When someone comes too near, it lifts its head, opens a wide frill and stamps. If they stay it runs at them and stops short. The tracks show the same thing each time: nothing that turned round was followed.",
+    "title": "Frilled grazer on open ground",
+    "observation": "A three-legged grazer, taller than a person, that crops the same open ground every day. If someone gets too close it lifts its head, opens a wide frill and stamps. If they stay, it charges and pulls up short. By the tracks, it has never chased anything that turned round.",
     "trigger": "scan",
     "relatedDiscoveries": ["basin_crested_ground", "basin_veil_stand", "basin_quick_colony"],
     "reveals": [],
@@ -775,7 +775,7 @@
     "region": "arrival_basin",
     "type": "organism",
     "living": "flora",
-    "title": "Tall Weed in Close Stands",
+    "title": "Tall weed in close stands",
     "observation": "Blades more than two metres tall grow in tight rings, on land and on the sea bed alike. Small tracks and flattened places inside show that a good many animals wait here for something larger to lose interest. From a few metres away, nothing inside can be made out.",
     "trigger": "scan",
     "relatedDiscoveries": ["basin_frilled_grazer", "basin_crested_ground"],

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_ledge_kite",
-  "name": "Ledge Kite",
+  "name": "Ledge kite",
   "regions": ["arrival_basin", "submerged_ruins", "the_fracture"],
   "scanDiscovery": "basin_ledge_kites",
   "habit": "soars",

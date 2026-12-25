@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_strait_wanderer",
-  "name": "Strait Wanderer",
+  "name": "Strait wanderer",
   "regions": ["arrival_basin", "submerged_ruins"],
   "scanDiscovery": "basin_long_back",
   "habit": "roams",

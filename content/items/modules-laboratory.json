@@ -4,7 +4,7 @@
     "id": "itm_pearl_cell",
     "name": "Pearl cell",
     "category": "equipment",
-    "description": "Salt petals round one slow pearl. It takes in a whole night of charge, and gives it back at its own pace.",
+    "description": "Salt petals round one slow pearl. Holds a whole night of charge.",
     "stack": 1,
     "icon": "battery",
     "tint": "#d6e0fa",

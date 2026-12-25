@@ -2,8 +2,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_opt_laid_up",
-    "title": "Laid Up, Not Lost",
-    "statement": "None of these sank. When the work was done each was brought over level ground and opened from inside, by somebody who then took the time to tie back the handles, or to put the plug where it would be found. Only one was left able to float.",
+    "title": "Laid up",
+    "statement": "None of these sank. When the work was done, each was brought over level ground and opened from inside, and somebody tied back the handles or left the plug where it would be found. Only one was left able to float.",
     "supportedBy": [
       "basin_mooring_stone",
       "ruins_slung_block",
@@ -31,11 +31,11 @@
     "recontextualizes": [
       {
         "discovery": "expanse_laid_up_hull",
-        "annotation": "Not a wreck. It was set down here, upright and slowly, at the end of its last trip."
+        "annotation": "Somebody set it down here, upright and slowly, at the end of its last trip."
       },
       {
         "discovery": "city_three_boats",
-        "annotation": "Nobody meant to go out in these again, and nobody wanted them to drift."
+        "annotation": "Nobody was going to need these again, and they shouldn't drift."
       },
       {
         "discovery": "basin_mooring_stone",

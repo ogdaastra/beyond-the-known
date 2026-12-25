@@ -34,7 +34,7 @@
     "id": "itm_dense_plate",
     "name": "Dense plate",
     "category": "component",
-    "description": "A thin plate with the weight of a thick one. Deep water does not trouble it.",
+    "description": "As thin as normal plate and three times the weight. For hulls that go deep.",
     "stack": 20,
     "icon": "plate",
     "tint": "#6f6a86"
@@ -44,7 +44,7 @@
     "id": "itm_storm_coil",
     "name": "Storm coil",
     "category": "component",
-    "description": "Wire wound on storm glass. It fills with charge in the time it takes to look at it.",
+    "description": "Wire wound on storm glass. It charges almost at once.",
     "stack": 20,
     "icon": "coil",
     "tint": "#7fe0d2"
@@ -54,7 +54,7 @@
     "id": "itm_timing_ring",
     "name": "Timing ring",
     "category": "component",
-    "description": "A sliced ring stone between two crystals. It keeps better time than any clock here.",
+    "description": "A sliced ring stone between two crystals. The best clock you have.",
     "stack": 20,
     "icon": "ring",
     "tint": "#b9a5ea"

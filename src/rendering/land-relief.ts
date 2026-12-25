@@ -72,16 +72,20 @@ export const landColour = `
     worn *= mix(vec3(1.0), hue, mix(0.45, 0.85, dry));
   }
   if (steep > 0.0) {
-    // Beds of another colour run through the cliffs, and water has drawn on them.
-    float bed = at.y + 0.05 * at.x - 0.07 * at.z;
-    float seam = 0.5 + 0.16 * sin(bed * 0.61) + 0.12 * sin(bed * 1.43 + 1.7);
-    float thin = 0.5 + 0.12 * sin(bed * 2.9 + 0.6) + 0.1 * sin(bed * 4.7);
-    vec3 band = mix(vec3(0.86, 0.72, 0.92), vec3(1.14, 0.80, 0.66), smoothstep(0.40, 0.62, seam));
-    band = mix(band, vec3(1.16, 1.08, 0.90), smoothstep(0.58, 0.68, thin));
+    // Beds lie one on another, each its own thickness and colour, and meet at a hard line. The line
+    // follows the stone, because the photograph of it says where it breaks.
+    float bed = at.y + 0.05 * at.x - 0.07 * at.z + 0.5 * (mottle - 0.5) + 0.35 * lift / 0.07;
+    float count = bed * 0.42 + 0.9 * sin(bed * 0.23) + 0.32 * sin(bed * 0.71 + 1.3);
+    float blur = clamp(fwidth(count) * 1.5, 0.03, 0.5);
+    float into = fract(count);
+    vec2 pick = fract(sin(vec2(floor(count), floor(count) - 1.0) * 12.9898) * 43758.5453);
+    float which = mix(pick.y, pick.x, smoothstep(0.0, blur, into));
+    vec3 band = mix(vec3(0.84, 0.66, 0.66), vec3(1.10, 0.84, 0.70), smoothstep(0.2, 0.45, which));
+    band = mix(band, vec3(1.18, 1.08, 0.88), smoothstep(0.62, 0.84, which));
+    // Rain gets into the joint between two beds, and it stays dark.
+    band *= 1.0 - 0.34 * smoothstep(0.16, 0.0, into) * (1.0 - smoothstep(0.2, 0.5, blur));
     float run = dot(abs(outward.xz), vec2(at.z, at.x));
     float streak = texture2D(coastRelief, vec2(run * 0.11, at.y * 0.009)).b;
-    float fresh = smoothstep(0.55, 0.72, streak) * smoothstep(0.42, 0.6, mottle);
-    band = mix(band, vec3(0.56, 0.80, 0.74), 0.7 * fresh);
     band = mix(band, vec3(0.62, 0.56, 0.60), 0.6 * smoothstep(0.46, 0.34, streak));
     worn *= mix(vec3(1.0), band, 0.62 * steep);
   }
@@ -94,29 +98,28 @@ export const landColour = `
     vec3 kindOf = mix(vec3(0.80, 0.42, 0.13), vec3(0.52, 0.62, 0.50), smoothstep(0.46, 0.56, mottle));
     diffuseColor.rgb = mix(diffuseColor.rgb, kindOf * (0.5 + 0.9 * specks), 0.62 * disc * stony);
   }
-  // Something thin grows over most open ground, in patches.
+  // What the ground is made of shows through whatever lies on it, so one gives way to the other
+  // stone by stone and never along a line.
   float mat1 = mottle;
+  float bury = clamp(lift * 34.0, 0.0, 1.0);
   if (outward.y > 0.62) {
     mat1 = texture2D(coastRelief, at.xz * 0.0137).b * 0.62 + mottle * 0.38;
     float below = smoothstep(1.4, 4.5, -at.y);
-    float felt = smoothstep(0.50, 0.62, mat1 + 0.12 * floorKind.z) * level;
-    float rust = smoothstep(0.55, 0.42, mat1) * level;
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.76, 0.50), 0.75 * felt * dry);
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.92, 0.70, 0.60), 0.45 * rust * dry);
+    // Damp ground is green: low down, and where it lies flat. What drains is bare and red.
+    float damp = (1.0 - smoothstep(3.0, 13.0, at.y)) * smoothstep(0.90, 0.99, outward.y);
+    float felt = smoothstep(0.30, 0.95, mat1 + 0.12 * floorKind.z + 0.22 * damp + 0.35 * (0.5 - bury)) * level;
+    float rust = smoothstep(0.72, 0.22, mat1 + 0.18 * damp + 0.25 * (bury - 0.5)) * level;
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.66, 0.76, 0.52), 0.8 * felt * dry);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.92, 0.72, 0.62), 0.5 * rust * dry);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.50, 0.66, 0.44), 0.8 * felt * below);
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.95, 0.62, 0.86), 0.55 * rust * below);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.95, 0.66, 0.84), 0.5 * rust * below);
   }
   // The rest of it needs air.
   if (dry > 0.0 && outward.y > 0.5) {
-    // A dark living crust holds loose ground together, with pale dots where it fruits.
-    float held = smoothstep(0.545, 0.575, 0.5 * mat1 + 0.32 * mottle + 0.18 * specks)
+    // A dark living crust holds loose ground together. It starts down between the grains.
+    float held = smoothstep(0.42, 0.78, 0.6 * mat1 + 0.4 * mottle + 0.5 * (0.45 - bury))
       * smoothstep(0.62, 0.9, outward.y) * dry * (1.0 - 0.8 * floorKind.z);
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.60, 0.46, 0.54), 0.8 * held);
-    if (held * closeUp > 0.02) {
-      float dots = smoothstep(0.62, 0.68, texture2D(coastRelief, at.xz * 0.83).b) * closeUp;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.66, 0.56), 0.55 * held * dots);
-    }
-    lift += (0.012 * held + 0.02 * held * specks) * closeUp;
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.66, 0.54, 0.56), 0.7 * held);
     // Under a stand of plants the ground has taken on their colour, so that it still shows as one
     // from much further off than any of them is drawn.
     if (cover.rgb != vec3(0.0)) {

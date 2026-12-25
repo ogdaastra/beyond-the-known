@@ -23,8 +23,7 @@
   background: var(--control);
 }
 .slot-dialog section[data-selected] {
-  background: linear-gradient(90deg, #ffc27a33, #ffc27a0a);
-  box-shadow: inset 2px 0 var(--gold);
+  background: #ffc27a24;
 }
 .slot-dialog section[data-selected] h3 {
   color: var(--gold);

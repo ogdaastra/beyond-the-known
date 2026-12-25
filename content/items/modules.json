@@ -4,7 +4,7 @@
     "id": "itm_pressure_frame",
     "name": "Pressure frame",
     "category": "equipment",
-    "description": "Ribs that share the load between them. Heavy, and worth it below the light.",
+    "description": "Ribs that share the load between them. Heavy, but you need them below the light.",
     "stack": 1,
     "icon": "ribs",
     "tint": "#c08a5a",

@@ -2,7 +2,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_expanse_long_line",
-    "name": "Drum by the Hole",
+    "name": "Drum by the hole",
     "region": "drowned_expanse",
     "position": [33.7, -317.7, -445.8],
     "discoveries": ["expanse_long_line_reel"],
@@ -11,7 +11,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_sounding_lead",
-    "name": "Foot of the Sand",
+    "name": "Foot of the sand",
     "region": "the_sounding",
     "position": [51, -398, -460.7],
     "discoveries": ["sounding_lead"],
@@ -20,7 +20,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_sounding_ledge",
-    "name": "Ledge Over the Fall",
+    "name": "Ledge over the fall",
     "region": "the_sounding",
     "position": [124.5, -397.9, -473.5],
     "discoveries": ["sounding_first_slab", "sounding_listening_horn"],
@@ -29,7 +29,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_sounding_boom",
-    "name": "Arm Over the Straight Hole",
+    "name": "Arm over the straight hole",
     "region": "the_sounding",
     "position": [-133.9, -550.1, -620.4],
     "discoveries": ["sounding_shed_skin"],
@@ -38,7 +38,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_sounding_post",
-    "name": "Shelf Over the Wood",
+    "name": "Shelf over the wood",
     "region": "the_sounding",
     "position": [-86, -507.9, -604.5],
     "discoveries": ["sounding_answer_bars", "sounding_watch_seat"],
@@ -47,7 +47,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_sounding_chimney",
-    "name": "Chimney With a Rib in It",
+    "name": "Chimney with a rib in it",
     "region": "the_sounding",
     "position": [-399.4, -649.5, -573.2],
     "discoveries": ["sounding_grown_over_rib"],
@@ -56,7 +56,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_sounding_shore",
-    "name": "Shore of the Brine",
+    "name": "Shore of the brine",
     "region": "the_sounding",
     "position": [-416.4, -654.7, -488.8],
     "discoveries": ["sounding_salt_prints"],
@@ -65,7 +65,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_sounding_ring",
-    "name": "Ring on the Last Floor",
+    "name": "Ring on the last floor",
     "region": "the_sounding",
     "position": [16, -743.2, -562],
     "discoveries": [

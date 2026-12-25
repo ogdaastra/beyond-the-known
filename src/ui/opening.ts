@@ -8,7 +8,7 @@ const SETTLES = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
 
 interface Reel {
   readonly lines: readonly OpeningBeat[];
-  /** What it is, said over each page. */
+  /** What it is, for whoever cannot see it. */
   readonly title: string;
   /** What the last button says, and the one that leaves early. */
   readonly end: string;
@@ -61,14 +61,13 @@ function show(
   film.className = 'opening';
   film.setAttribute('aria-label', title === 'Arrival' ? 'Opening' : title);
   const panel = document.createElement('section');
-  const page = document.createElement('small');
   const heading = document.createElement('h2');
   const line = document.createElement('p');
   const note = document.createElement('div');
   const words = document.createElement('div');
   words.setAttribute('aria-live', 'polite');
   words.setAttribute('aria-atomic', 'true');
-  words.append(page, heading, line, note);
+  words.append(heading, line, note);
   const next = document.createElement('button');
   const auto = document.createElement('button');
   auto.textContent = 'Auto';
@@ -118,7 +117,6 @@ function show(
       finish();
       return;
     }
-    page.textContent = `${title}   /   0${step + 1}   —   0${lines.length}`;
     heading.textContent = text.heading ?? '';
     line.textContent = text.text;
     next.textContent = step === lines.length - 1 ? end : 'Next';

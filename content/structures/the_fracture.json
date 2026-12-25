@@ -2,7 +2,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_fracture_hoops",
-    "name": "Parted Hoops",
+    "name": "Parted hoops",
     "region": "the_fracture",
     "position": [54, 46, 442],
     "discoveries": [
@@ -16,7 +16,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_fracture_terrace",
-    "name": "Terrace in the Cleft",
+    "name": "Terrace in the cleft",
     "region": "the_fracture",
     "position": [-100, 4.4, 458],
     "discoveries": [
@@ -32,7 +32,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_fracture_last_room",
-    "name": "Room Before the Seam",
+    "name": "Room before the seam",
     "region": "the_fracture",
     "position": [-164, 3.4, 426],
     "discoveries": [

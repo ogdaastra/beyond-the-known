@@ -276,9 +276,6 @@
       opacity: 1;
       translate: 0 0;
     }
-    &[open] summary .menu-icon:last-child {
-      transition: transform 0.2s var(--settle);
-    }
   }
 }
 #ui-root {

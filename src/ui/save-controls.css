@@ -5,9 +5,8 @@
   right: 1rem;
   max-width: min(25em, 92vw);
   box-sizing: border-box;
-  border: 1px solid #7dfbe680;
-  border-radius: 0.8rem 0.15rem;
-  corner-shape: bevel;
+  border: 0;
+  border-radius: 0.25rem;
   background: var(--panel);
   box-shadow: var(--panel-shadow);
   max-height: calc(100dvh - 2rem);
@@ -20,9 +19,6 @@
 .save-controls summary::-webkit-details-marker {
   display: none;
 }
-.save-controls[open] summary .menu-icon:last-child {
-  transform: rotate(90deg);
-}
 .save-controls[data-warning] summary {
   color: var(--gold);
 }
@@ -33,12 +29,6 @@
 #ui-root > .save-controls:not([open]) summary {
   height: 2.5rem;
   color: inherit;
-}
-#ui-root > .save-controls:not([open]) summary .menu-icon:first-child {
-  color: currentColor;
-}
-#ui-root > .save-controls:not([open]) summary .menu-icon:last-child {
-  display: none;
 }
 .save-controls[open] {
   padding: 0 1em 0.8em;

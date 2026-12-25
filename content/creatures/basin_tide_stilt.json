@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_tide_stilt",
-  "name": "Tide Stilt",
+  "name": "Tide stilt",
   "regions": ["arrival_basin"],
   "scanDiscovery": "basin_night_walkers",
   "habit": "wades",

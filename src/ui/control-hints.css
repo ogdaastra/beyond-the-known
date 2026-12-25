@@ -8,9 +8,7 @@
   border-radius: var(--round);
   background: var(--panel);
   color: var(--paper);
-  font:
-    calc(1rem * var(--text-scale, 1))/1.5 system-ui,
-    sans-serif;
+  font: calc(1rem * var(--text-scale, 1))/1.5 var(--face);
 }
 .control-hints ul {
   display: flex;
@@ -22,9 +20,7 @@
   overflow-wrap: anywhere;
 }
 .control-hints kbd {
-  font:
-    650 1em/1.25 system-ui,
-    sans-serif;
+  font: 650 1em/1.25 var(--face);
   color: var(--gold);
 }
 .control-hints button {
@@ -33,9 +29,7 @@
   top: 0.3em;
   width: 1.6em;
   height: 1.6em;
-  font:
-    1.25em/1 system-ui,
-    sans-serif;
+  font: 1.25em/1 var(--face);
   background: #203b4c;
   color: inherit;
   border: 1px solid var(--line);

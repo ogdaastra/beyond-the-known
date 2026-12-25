@@ -15,7 +15,7 @@
     "id": "itm_night_glass",
     "name": "Night glass",
     "category": "mineral",
-    "description": "Black until light goes through it, and then perfectly clear. It holds back any weight of water.",
+    "description": "Black until light goes through it, then perfectly clear. It takes any pressure.",
     "source": "Comes up through the bed in blades, so deep that no daylight reaches it.",
     "stack": 5,
     "icon": "night_glass",

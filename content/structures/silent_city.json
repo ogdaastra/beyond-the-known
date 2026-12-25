@@ -2,7 +2,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_city_ballast_spires",
-    "name": "Staggered Ballast Spires",
+    "name": "Fins round the court",
     "region": "silent_city",
     "position": [212, 24, 86],
     "discoveries": [
@@ -18,7 +18,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_city_counterweight_shaft",
-    "name": "Counterweight Shaft",
+    "name": "Counterweight shaft",
     "region": "silent_city",
     "position": [232, 24, 148],
     "discoveries": ["city_counterweight_lock", "city_shaft_kite_updraft", "city_root_curtains"],
@@ -27,7 +27,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_city_core_archive",
-    "name": "Stratigraphic Core Archive",
+    "name": "Core archive",
     "region": "silent_city",
     "position": [278, 14, 196],
     "discoveries": [
@@ -43,7 +43,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_city_meridian_observatory",
-    "name": "Meridian Observatory",
+    "name": "Meridian observatory",
     "region": "silent_city",
     "position": [318, 84, 66],
     "discoveries": [
@@ -60,7 +60,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_city_viaduct",
-    "name": "Eastern Span",
+    "name": "Eastern span",
     "region": "silent_city",
     "position": [153, 22, 24],
     "discoveries": ["city_viaduct_span"],
@@ -69,7 +69,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_city_cistern",
-    "name": "Flooded Cistern",
+    "name": "Flooded cistern",
     "region": "silent_city",
     "position": [198, -24, 142],
     "discoveries": ["city_first_stone"],

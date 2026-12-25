@@ -6,12 +6,11 @@
   right: 1rem;
   max-width: 40vw;
   padding: 0.52em 0.82em;
-  background: #061d26ed;
+  background: #0a1d23e6;
   color: #b6fae4;
-  border-right: 2px solid #9befde;
   text-align: right;
   white-space: pre-wrap;
-  font: 600 clamp(11px, 1.65vh, 16px)/1.55 monospace;
+  font: 600 clamp(11px, 1.65vh, 16px)/1.55 var(--face);
 }
 [data-mouse-look] > .survey-gear {
   top: 1rem;
@@ -33,7 +32,6 @@
   min-width: min(14em, 35vw);
   gap: 0.24em 1em;
   padding-block: 0.2em;
-  text-transform: uppercase;
   color: #91eafd;
 }
 .survey-gear > div:not([hidden]) + .suit-gauge {

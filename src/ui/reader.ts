@@ -45,9 +45,9 @@ export function passages(text: string, limit: number): string[] {
   return pages;
 }
 const styles = {
-  read: ['Transcript', 'journal_entry', 'A clear chime.'],
-  listen: ['Listening', 'shelf_fifth', 'A sustained low note.'],
-  witness: ['Field observation', 'shelf_octave', 'A soft tone swells.'],
+  read: ['Written', 'journal_entry', 'A clear chime.'],
+  listen: ['Heard', 'shelf_fifth', 'A sustained low note.'],
+  witness: ['Seen', 'shelf_octave', 'A soft tone swells.'],
 } as const;
 
 /**
@@ -191,7 +191,7 @@ export function storyReader(
         staged = true;
         stagedUntil =
           clock.elapsed + sequence.beats.reduce((sum, beat) => sum + beat.durationSeconds, 0);
-        mode.textContent = replay ? 'Field sequence   /   Replay' : 'Field sequence   /   Recorded';
+        mode.textContent = replay ? 'Seen (replay)' : 'Seen';
         card.dataset['kind'] = 'sequence';
         pages = sequence.beats.flatMap((beat) =>
           passages(beat.text, limit()).map((text) => ({
@@ -215,7 +215,7 @@ export function storyReader(
         const replay = event?.replay ?? last === id;
         last = id;
         const motif = def.storyMoment?.motif;
-        mode.textContent = name + (replay ? '   /   Replay' : '   /   Recorded');
+        mode.textContent = name + (replay ? ' (replay)' : '');
         card.dataset['kind'] = beat.kind;
         card.dataset['replay'] = String(replay);
         audio.play(audioCueId(beat.cue ?? cue));

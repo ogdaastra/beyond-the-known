@@ -2,31 +2,31 @@
   {
     "schemaVersion": 1,
     "id": "pat_downward_orientation",
-    "description": "Surface arches, stepped channels, ratio carvings and deeper ribs all orient and transfer structural load straight downward into bedrock.",
+    "description": "The arches, the channels, the carvings and the ribs in the bay all point the same way, and put their weight there too: straight down.",
     "spoilerTier": 1
   },
   {
     "schemaVersion": 1,
     "id": "pat_hollow_mass_anomaly",
-    "description": "Shallow void acoustic reflections, steady ~1g surface pull, tight horizon curvature, vertical vent tides and long floor echoes contradict a solid rocky interior.",
+    "description": "A close horizon, normal gravity, tides that come up from below and a floor that keeps on ringing. None of that fits a solid world.",
     "spoilerTier": 1
   },
   {
     "schemaVersion": 1,
     "id": "pat_radial_pulse_sync",
-    "description": "The subterranean tone, vertical tide-pool swells, coastal flora movement and survey craft course deflection share one repeating periodic rhythm.",
+    "description": "The hum, the pools, the fronds and the course of the survey craft all keep the same time.",
     "spoilerTier": 1
   },
   {
     "schemaVersion": 1,
     "id": "pat_selective_persistence",
-    "description": "Inlaid matte alloy lips and conduits remain completely free of corrosion, pitting or wear while adjacent stone shows ages of natural erosion.",
+    "description": "The metal here never rusts, however worn the stone next to it is.",
     "spoilerTier": 1
   },
   {
     "schemaVersion": 1,
     "id": "pat_liquid_coupling",
-    "description": "Submerged stone ribs, fluted underwater vents and deep alloy dishes transmit the subterranean harmonic tone more cleanly through seawater than through open air.",
+    "description": "Under water the ribs, the pipes and the dish all carry the tone better than anything does in air.",
     "spoilerTier": 2
   }
 ]

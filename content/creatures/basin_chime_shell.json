@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_chime_shell",
-  "name": "Chime-Shell Grazer",
+  "name": "Chime-shell grazer",
   "regions": ["arrival_basin"],
   "model": "models/creatures/chime-shell.glb",
   "scanDiscovery": "basin_chime_shell_echo",

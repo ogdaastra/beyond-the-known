@@ -38,7 +38,7 @@
     ],
     "seconds": 540,
     "power": 18,
-    "result": "By evening it was still good. The wax drinks what is stale and leaves the rest.",
+    "result": "It was still good in the evening. The wax takes up what is stale.",
     "gives": "You know how to make a long breather.",
     "effects": {},
     "teaches": ["rcp_long_breather"]
@@ -60,7 +60,7 @@
     ],
     "seconds": 540,
     "power": 18,
-    "result": "From one side it is a net. From the other it is a wall.",
+    "result": "Water goes through it one way and hardly at all the other.",
     "gives": "You know how to make lace fins.",
     "effects": {},
     "teaches": ["rcp_lace_fins"]
@@ -82,7 +82,7 @@
     ],
     "seconds": 600,
     "power": 20,
-    "result": "It is still turning. It was still turning after supper as well.",
+    "result": "It is still turning after supper.",
     "gives": "You know how to make a pearl skimmer.",
     "effects": {},
     "teaches": ["rcp_pearl_skimmer"]
@@ -104,7 +104,7 @@
     ],
     "seconds": 600,
     "power": 20,
-    "result": "The gum takes hold of every grain, and none of them come out. The edge goes through the dish, and then through the bench.",
+    "result": "The gum holds every grain. The edge went through the dish and some way into the bench.",
     "gives": "You know how to make a garnet cutter.",
     "effects": {},
     "teaches": ["rcp_garnet_cutter"]
@@ -126,7 +126,7 @@
     ],
     "seconds": 660,
     "power": 22,
-    "result": "It took all of it, and went a little brighter. It gives it back whenever it is asked.",
+    "result": "It took all of it, and went a little brighter. It gives it back just as easily.",
     "gives": "You know how to make a pearl cell for the Manta and a pearl bank for the Atlas.",
     "effects": {},
     "teaches": ["rcp_pearl_cell", "rcp_pearl_bank"]

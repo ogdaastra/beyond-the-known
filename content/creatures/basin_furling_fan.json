@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_furling_fan",
-  "name": "Furling Fan",
+  "name": "Furling fan",
   "regions": ["arrival_basin", "submerged_ruins", "the_fracture", "silent_city"],
   "scanDiscovery": "basin_furling_bed",
   "habit": "furls",

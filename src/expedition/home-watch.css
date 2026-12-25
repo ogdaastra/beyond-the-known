@@ -13,9 +13,7 @@
   background: #101c28c9;
   text-align: center;
   pointer-events: none;
-  font:
-    500 calc(1rem * var(--text-scale, 1))/1.4 system-ui,
-    sans-serif;
+  font: 500 calc(1rem * var(--text-scale, 1))/1.4 var(--face);
   font-variant-numeric: tabular-nums;
 }
 .home-guide[hidden] {

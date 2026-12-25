@@ -12,11 +12,8 @@
   --lit: #7dfbe6;
   --line: #7dfbe633;
   --control: #7dfbe614;
-  /* The same sheet of light as the one over the bracelet, with less of the world behind it. */
-  --panel:
-    repeating-linear-gradient(to bottom, #7dfbe609 0 1px, transparent 1px 3px),
-    linear-gradient(to top, #46e1d01f, transparent 30%), #04202bf0;
-  --panel-shadow: 0 0 2.4em #3cebd72e, inset 0 0 2em #3cebd71a;
+  --panel: #0a1d23f5;
+  --panel-shadow: 0 1em 3em #0006;
   --focus: #ffe2b8;
   --round: 0.2rem;
   --inset: clamp(1rem, 3vw, 2.4rem);
@@ -46,9 +43,8 @@
 }
 :where(.pause-menu, .slot-dialog, .kit-menu) {
   box-sizing: border-box;
-  border: 1px solid #7dfbe680;
-  border-radius: 1.5rem 0.25rem;
-  corner-shape: bevel;
+  border: 0;
+  border-radius: 0.25rem;
   background: var(--panel);
   box-shadow: var(--panel-shadow);
   padding: var(--inset);
@@ -58,7 +54,7 @@
 }
 :where(.pause-menu, .slot-dialog) h2 {
   margin: 0 0 0.55em;
-  font: 500 1.7em/1.2 var(--face);
+  font: 650 1.6em/1.2 var(--face);
 }
 :where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls, .kit-menu)
   :where(button, select, input:not([type]), summary),
@@ -104,48 +100,15 @@
   gap: 0.9em;
   width: 100%;
   text-align: left;
-  padding: 0.9em 1.1em;
-  font-weight: 550;
+  padding: 0.6em 0.7em;
+  font-weight: 500;
   line-height: 1.3;
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--round);
 }
-.menu-action .menu-icon:first-child {
-  color: var(--lit);
-}
-.menu-action .menu-icon:last-child {
-  margin-inline-start: auto;
-  width: 1em;
-  opacity: 0.65;
-}
-.menu-action.primary,
-.opening button:first-of-type {
-  background: var(--gold);
-  border: 1px solid transparent;
-  color: #0a222b;
+.menu-action.primary {
   font-weight: 650;
-}
-.menu-action.primary .menu-icon:first-child {
-  fill: currentColor;
-  color: inherit;
-}
-.menu-action.primary .menu-icon:last-child {
-  width: 1.35em;
-  opacity: 1;
-}
-.menu-action.primary:hover,
-.opening button:first-of-type:hover {
-  background-color: #ffdcae;
-  border-color: transparent;
-}
-@media (prefers-reduced-motion: no-preference) {
-  [data-motion='full'] .menu-action .menu-icon:last-child {
-    transition: transform 0.18s;
-  }
-  [data-motion='full'] .menu-action:hover .menu-icon:last-child {
-    transform: translateX(3px);
-  }
 }
 @media (max-height: 490px), (max-width: 560px) {
   #ui-root {

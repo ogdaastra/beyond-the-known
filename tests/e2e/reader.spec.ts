@@ -35,7 +35,7 @@ test('a recorded moment pages and replays without interrupting mouse look', asyn
     root.style.setProperty('--text-scale', '1.5');
   });
   await page.keyboard.press('r');
-  await expect(reader.locator('strong')).toContainText('Replay');
+  await expect(reader.locator('strong')).toContainText('replay');
   await checkFieldNotes(page, id);
   // At this height a long passage used to push its last lines and R hint
   // below the window. Turn one column without skipping the rest of the page.
@@ -96,5 +96,5 @@ test('a staged sequence can be read while moving, and once more', async ({ page 
   for (let i = 0; i < count; i++) await page.keyboard.press('r');
   await expect(reader).toBeHidden();
   await page.keyboard.press('r');
-  await expect(reader.locator('strong')).toContainText('Replay');
+  await expect(reader.locator('strong')).toContainText('replay');
 });

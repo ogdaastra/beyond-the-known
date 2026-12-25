@@ -2,8 +2,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_standing_wave_nodes",
-    "title": "Where the Pull Cancels",
-    "statement": "Weight here behaves like a wave. Where two waves cross, it goes to nothing, and stone and water can rest on that level as if on a shelf.",
+    "title": "Where the pull cancels",
+    "statement": "Weight behaves like a wave here. Where two of them cross it drops to nothing, and stone and water can lie on that level like a shelf.",
     "supportedBy": [
       "fracture_hovering_stone_slabs",
       "fracture_nodal_trim_vanes",
@@ -35,8 +35,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_mechanical_limit",
-    "title": "As Far as Machines Could Go",
-    "statement": "They tried to hold the beat by force, with machines alone, and metal and rock came apart along the line where it cancelled. Nothing without life in it can follow a thing that drifts.",
+    "title": "As far as machines could go",
+    "statement": "They tried to hold the beat with machines and nothing else. Along the line where it cancelled, metal and rock came apart. A machine can't follow something that drifts.",
     "supportedBy": [
       "fracture_damper_descent_lock",
       "fracture_mechanical_limit_tablet",
@@ -72,8 +72,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_orderly_pilgrimage",
-    "title": "They Walked Down",
-    "statement": "Nobody died here, and nobody fled. When the watch was over they put away their tools, shut up their stations, and went down into the rock, one behind the other, without any hurry.",
+    "title": "They walked down",
+    "statement": "There is no sign that anybody died here or ran. At the end of the watch they put the tools away, shut the stations and walked down into the rock in single file.",
     "supportedBy": [
       "city_unhurried_tool_racks",
       "fracture_procession_phase_echo",
@@ -104,8 +104,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_rev3_living_sustain",
-    "title": "They Never Left",
-    "statement": "The builders did not vanish. When the machines failed they went down alive, joined themselves to the thing in the middle, and have been holding its note ever since.",
+    "title": "They are still here",
+    "statement": "When the machines failed, the builders went down alive and joined themselves to the thing in the middle. They have been holding its note ever since.",
     "supportedBy": [
       "city_archive_closure_seal",
       "city_unhurried_tool_racks",
@@ -140,19 +140,19 @@
     "recontextualizes": [
       {
         "discovery": "basin_subterranean_hum",
-        "annotation": "The beat underfoot since the first minute is no machine left running. It is a great many people, holding one chord."
+        "annotation": "The beat you felt in the first minute isn't a machine. It is a great many people singing one chord."
       },
       {
         "discovery": "city_empty_plazas",
-        "annotation": "Empty, and not because of any disaster. Everybody who worked here walked down together."
+        "annotation": "Nothing terrible happened here. Everybody who worked here walked down together."
       },
       {
         "discovery": "city_unhurried_tool_racks",
-        "annotation": "They put their instruments away with care because the tuning was done, and the watch was about to begin."
+        "annotation": "The tuning was finished, so they put the tools away. The next part didn't need any."
       },
       {
         "discovery": "city_archive_closure_seal",
-        "annotation": "A farewell. It marks the day when the work on the surface ended and the way down began."
+        "annotation": "They cut this on the day when the work up here ended and they went down."
       },
       {
         "discovery": "expanse_steward_diving_alcove",

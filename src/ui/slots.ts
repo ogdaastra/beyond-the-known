@@ -1,6 +1,5 @@
 import type { SaveSlotId, SaveSlotSummary } from '../contracts';
 import { follows, shut } from '../core';
-import { icon } from './menu-icons';
 import './slots.css';
 
 export interface SlotMenu {
@@ -221,7 +220,7 @@ export function manageSlots(
     }
     button(body, 'Back to title', () => {
       use(active);
-    }).prepend(icon('back'));
+    });
   }
   modal.oncancel = (event) => {
     event.preventDefault();

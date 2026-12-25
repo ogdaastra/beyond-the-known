@@ -2,7 +2,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_basin_split_arches",
-    "name": "Headland Shaft and Its Piers",
+    "name": "Headland shaft and its piers",
     "region": "arrival_basin",
     "position": [-160, 11.7, -40],
     "discoveries": ["basin_split_blade_arches", "basin_subterranean_hum"],
@@ -11,7 +11,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_basin_sounding_slab",
-    "name": "Hall of the Bedrock Slab",
+    "name": "Hall of the bedrock slab",
     "region": "arrival_basin",
     "position": [-160, 5, -75],
     "discoveries": ["basin_hollow_sounding", "basin_dry_channels", "basin_northern_rim_datum"],
@@ -20,7 +20,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_basin_aperture",
-    "name": "Dock Inside the Headland",
+    "name": "Dock inside the headland",
     "region": "arrival_basin",
     "position": [-127, 1.12, -50.4],
     "discoveries": ["basin_sealed_aperture", "basin_coastal_glyphs", "basin_uncorroded_alloy"],
@@ -29,7 +29,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_basin_eastern_upright",
-    "name": "Upright on the Southern Hill",
+    "name": "Upright on the southern hill",
     "region": "arrival_basin",
     "position": [30, 49.6, 340],
     "discoveries": ["basin_gravity_reading", "basin_compact_horizon"],
@@ -38,7 +38,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_basin_tide_pools",
-    "name": "Stone-Rimmed Cave Pools",
+    "name": "Stone-rimmed cave pools",
     "region": "arrival_basin",
     "position": [108, 0.7, -56],
     "discoveries": [
@@ -52,7 +52,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_basin_sunken_rib_arch",
-    "name": "Ribs on the Bed of the Bay",
+    "name": "Ribs on the bed of the bay",
     "region": "arrival_basin",
     "position": [-33, -13.4, -72],
     "discoveries": [
