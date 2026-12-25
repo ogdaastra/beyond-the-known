@@ -6,11 +6,20 @@ function key(code: string): string {
   return codeName(code.replace(/^ControlLeft$/, 'Ctrl'));
 }
 
+/** The four keys for walking, or the stick. */
+export function moveKeys(input: Pick<InputService, 'bindings' | 'device'>): string {
+  if (input.device === 'pad') return 'Left stick';
+  const bindings = input.bindings();
+  return (['move_forward', 'move_left', 'move_back', 'move_right'] as const)
+    .map((action) => key(bindings[action][0] ?? ''))
+    .join(' ');
+}
+
 export function controlHints(input: Pick<InputService, 'bindings' | 'device' | 'once'>) {
   const [scan, listen] = input.once ? ['Scan', 'Listen'] : ['Hold to scan', 'Hold to listen'];
   if (input.device === 'pad')
     return [
-      ['Left stick', 'Move'],
+      [moveKeys(input), 'Move'],
       [keyName(input, 'scan'), scan],
       [keyName(input, 'use_equipment'), listen],
       [keyName(input, 'swim_down'), 'Dive'],
@@ -20,9 +29,8 @@ export function controlHints(input: Pick<InputService, 'bindings' | 'device' | '
   const bindings = input.bindings();
   const first = (action: InputAction) => key(bindings[action][0] ?? '');
   const [jump, rise] = [first('jump'), first('swim_up')];
-  const move = [first('move_forward'), first('move_left'), first('move_back'), first('move_right')];
   return [
-    [move.join(' '), 'Move'],
+    [moveKeys(input), 'Move'],
     [first('scan'), scan],
     [first('use_equipment'), listen],
     [

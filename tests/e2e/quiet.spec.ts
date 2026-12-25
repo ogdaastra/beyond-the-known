@@ -3,8 +3,10 @@ import type { ItemId } from '../../src/contracts';
 import { enterGame } from '../enter-game';
 import { enter, face, feed, type Host } from './field';
 
-// The suit's own instruments and the menu buttons. Everything else would be commentary.
-const kept = '.survey-gear, .field-bearing, .pause-open, .save-controls, .hud-debug, dialog';
+// The suit's own instruments, the menu buttons, and the controls that a new game shows once.
+// Everything else would be commentary.
+const kept =
+  '.survey-gear, .field-bearing, .pause-open, .save-controls, .hud-debug, .first-controls, dialog';
 
 /** Every word over the view, for as long as the page is open. */
 async function listen(page: Page) {
@@ -33,7 +35,9 @@ async function listen(page: Page) {
     );
 }
 
-test('nothing is written over the view from the first minute of a new game', async ({ page }) => {
+test('nothing but the controls is written over the view in the first minute of a new game', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
   await enterGame(page);
