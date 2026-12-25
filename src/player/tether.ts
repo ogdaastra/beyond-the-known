@@ -22,8 +22,16 @@ export const HELD: Hang = { roll: 0, pitch: 0, yaw: 0, lift: 0, trail: NONE };
 
 /** The furthest that it goes each way. It is there to be read. */
 const MOST = [0.15, 0.2, 0.12, 0.022] as const;
+/** Metres a second. Whoever goes faster than a walk does not drag it any harder: they still read it. */
+const BRISK = 3.4;
 /** What a landing does to it, for each metre a second, and at the most. */
 const [DROP, WORST] = [0.055, 0.42];
+
+/**
+ * How much the steps rock the picture and the arm that holds it. A runner's come faster, so each
+ * of them does less, and what is on it goes past an aiming hand no quicker than at a walk.
+ */
+export const rock = ({ pace, run }: BodyMotion) => pace * (1 - 0.35 * run);
 
 /**
  * The picture is held by its light alone, and by one end. Whoever wears the bracelet moves the
@@ -47,12 +55,13 @@ export class Tether {
     if (dt <= 0) return this.hang;
     const { going } = this;
     const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
-    going.set(body.aside, body.rise, -course.x * sin - course.z * cos);
+    going.set(body.aside, 0, -course.x * sin - course.z * cos).clampLength(0, BRISK);
+    going.y = body.rise;
     this.time += dt;
-    const { wet, pace, run, gait, stroke, pull } = body;
+    const { wet, gait, stroke, pull } = body;
     // A step to each side and two dips in every stride.
     const stride = gait * Math.PI * 2;
-    const step = pace * (0.7 + 0.8 * run);
+    const step = rock(body);
     // Water is slow to let go of it, and never quite leaves it alone.
     const slow = (n: number) => wet * (0.35 + 0.65 * stroke) * drift(this.time * 1.15, n);
     if (body.landed > 1.5) this.at[3].speed -= Math.min(WORST, body.landed * DROP);
@@ -61,10 +70,10 @@ export class Tether {
       body.spin,
       body.nod,
       [
-        0.055 * step * Math.sin(stride) + 0.032 * slow(3),
-        0.045 * step * Math.cos(stride * 2) + 0.05 * slow(8) + 0.05 * pull,
-        0.045 * step * Math.sin(stride + 0.9) + 0.03 * slow(13),
-        0.006 * step * Math.cos(stride * 2 + 0.6) + 0.004 * slow(17),
+        0.016 * step * Math.sin(stride) + 0.032 * slow(3),
+        0.008 * step * Math.cos(stride * 2) + 0.05 * slow(8) + 0.05 * pull,
+        0.014 * step * Math.sin(stride + 0.9) + 0.03 * slow(13),
+        0.0015 * step * Math.cos(stride * 2 + 0.6) + 0.004 * slow(17),
       ],
       wet,
       share,
@@ -91,8 +100,8 @@ export class Tether {
     lately.lerp(going, ease(dt, 3.2));
     course.subVectors(going, lately);
     const goals = [
-      0.036 * course.x + 0.009 * going.x - 0.034 * spin,
-      0.034 * course.z + 0.011 * going.z - 0.03 * nod,
+      0.025 * course.x + 0.009 * going.x - 0.034 * spin,
+      0.024 * course.z + 0.011 * going.z - 0.03 * nod,
       0.018 * course.x - 0.04 * spin,
       -0.0045 * course.y - 0.0012 * going.y - 0.006 * nod,
     ] as const;

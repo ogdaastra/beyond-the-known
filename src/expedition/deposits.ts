@@ -39,7 +39,7 @@ import { NOTICE, ventHeat, type Skin } from './ember-vent';
 import type { Expedition } from './expedition';
 import { openingPaint, standing } from './opening';
 import { lookedAt, type Prize } from './prize';
-import { MOST as MAX_PINGS, Surveys } from './surveys';
+import { alike, MOST as MAX_PINGS } from './surveys';
 import { VentPlumes } from './vent-plume';
 
 const REFRESH_SECONDS = 0.25;
@@ -220,7 +220,6 @@ export class Deposits implements GameSystem {
   private seething = false;
   private pings: InstancedMesh<OctahedronGeometry, MeshBasicMaterial> | null = null;
   private pinged: readonly Node[] = [];
-  private readonly surveys: Surveys<Node>;
   private pingLeft = 0;
   private focus: Node | null = null;
   private worked = 0;
@@ -233,9 +232,7 @@ export class Deposits implements GameSystem {
     private readonly interactions: Registrar,
     private readonly kit: Expedition,
     private readonly still: () => boolean = () => false,
-  ) {
-    this.surveys = new Surveys(kit.surveyed);
-  }
+  ) {}
 
   /** How far a survey has got, from 0 to 1. */
   get reading(): number {
@@ -313,7 +310,6 @@ export class Deposits implements GameSystem {
       }),
       bus.on('save:loaded', () => {
         this.pingLeft = 0;
-        this.surveys.forget();
         this.refreshIn = 0;
         this.stirs.clear();
         for (const node of this.nodes.values()) node.left = node.power = NaN;
@@ -393,7 +389,7 @@ export class Deposits implements GameSystem {
     const { definition } = node.kind;
     const { name, toolTier, needs, method = 'gather', pieces } = definition;
     const { items, broken } = this.kit;
-    const scan = this.surveys.offers(definition.id, node) ? 'Survey' : undefined;
+    const scan = this.kit.surveyed.has(definition.id) ? undefined : 'Survey';
     if (!this.kit.canWork(toolTier, needs))
       return {
         text: `${name} · needs ${missingTool(items.values(), toolTier, needs)}`,
@@ -982,7 +978,7 @@ export class Deposits implements GameSystem {
   private survey(services: GameServices, node: Node, dt: number): void {
     if (
       !services.input.isDown('scan') ||
-      (this.surveying === 0 && !this.surveys.offers(node.kind.definition.id, node))
+      (this.surveying === 0 && this.kit.surveyed.has(node.kind.definition.id))
     ) {
       this.surveying = 0;
       return;
@@ -991,8 +987,8 @@ export class Deposits implements GameSystem {
     this.surveying = Math.min(1, this.surveying + dt / SURVEY_SECONDS);
     if (this.surveying < 1) return;
     const { definition, nodes } = node.kind;
-    this.pinged = this.surveys.survey(
-      definition.id,
+    this.kit.surveyed.add(definition.id);
+    this.pinged = alike(
       node,
       nodes,
       ({ x, z, below }) => services.world.heightAt(x, z, below) !== null,
