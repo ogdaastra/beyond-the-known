@@ -579,6 +579,7 @@ export class CityLife implements GameSystem {
     this.off.push(
       this.senses.watch(entityId(one.id), discovery, {
         position: sighting.position,
+        body: sighting.body,
         radius: reach[habit],
         aim: 0,
         yields: true,

@@ -16,6 +16,23 @@
   font: inherit;
 }
 
+.interaction-prompt .menu-icon {
+  width: 1.35em;
+  height: 1.35em;
+  margin-right: 0.4em;
+  vertical-align: -0.3em;
+  fill: none;
+  stroke: #7dffe4;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* It reads for as long as the key is down. */
+.interaction-prompt .menu-icon:has(+ [data-down]) {
+  stroke: #fff;
+}
+
 .interaction-prompt[data-blocked] {
   color: #ffd9a0;
 }

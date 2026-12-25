@@ -36,8 +36,8 @@ interface Site {
   readonly girth?: number;
   /** How far away its shape can be scanned, where that is further than usual. */
   readonly sight?: number;
-  /** Nothing new is left to scan, so its shape is only offered from close by. */
-  readonly known?: () => boolean;
+  /** The body itself, for something whose `position` is only the part of it nearest to the look. */
+  readonly body?: { readonly at: Vec3; readonly radius: number };
   /** Something that moves about, and takes the focus from a place only by passing in front. */
   readonly yields?: boolean;
 }
@@ -83,6 +83,8 @@ export class InteractionSystem implements GameSystem {
   private readonly origin: [number, number, number] = [0, 0, 0];
   private readonly direction: [number, number, number] = [0, 0, 0];
   private lastPerformedFrame = -1;
+  /** What a scan of this would tell is in the journal already. It is then not offered at all. */
+  known: (id: EntityId) => boolean = () => false;
 
   constructor(
     private readonly reach = 3,
@@ -130,10 +132,23 @@ export class InteractionSystem implements GameSystem {
     };
   }
 
+  private read({ id, verb }: Target): boolean {
+    return verb === 'scan' && this.known(id);
+  }
+
   /** How far off the shape of this target can be. */
   private range({ verb, site }: Target): number {
-    if (verb !== 'scan' || site?.known?.()) return this.reach;
+    if (verb !== 'scan') return this.reach;
     return Math.max(SCAN_REACH, this.reach, site?.radius ?? 0, site?.sight ?? 0);
+  }
+
+  /** Where the middle of this is, and half as wide as it is, for something that has no shape. */
+  bodyOf(id: EntityId): { readonly at: Vec3; readonly radius: number } | null {
+    const site = this.targets.get(id)?.site;
+    if (!site) return null;
+    if (site.body) return site.body;
+    const [x, y, z] = site.position;
+    return { at: [x, y + (site.aim ?? 0.9), z], radius: site.girth ?? 0.6 };
   }
 
   get scanInFocus(): boolean {
@@ -183,7 +198,7 @@ export class InteractionSystem implements GameSystem {
       const lengthSq = x * x + y * y + z * z;
       const range = this.range(target);
       if (range > this.farthest && lengthSq <= range * range) this.farthest = range;
-      if (lengthSq > (site.radius + girth) ** 2) continue;
+      if (lengthSq > (site.radius + girth) ** 2 || this.read(target)) continue;
       const along = x * dx + y * dy + z * dz;
       const offSq = lengthSq - along * along;
       const yields = !!site.yields;
@@ -205,7 +220,9 @@ export class InteractionSystem implements GameSystem {
     { physics, input }: InteractionServices,
     groups: readonly CollisionGroup[],
   ): Target | null {
-    const held = this.focused?.verb === 'scan' && input.isDown('scan') ? this.focused : null;
+    const focused = this.focused;
+    const held =
+      focused?.verb === 'scan' && input.isDown('scan') && !this.read(focused) ? focused : null;
     let site = this.aimedSite(held);
     const range = Math.max(this.reach, this.farthest, site ? this.siteDistance : 0);
     const hit = physics.raycast(this.origin, this.direction, range, groups);
@@ -214,7 +231,8 @@ export class InteractionSystem implements GameSystem {
 
     const at = (id: string | null | undefined, distance: number) => {
       const target = id ? this.targets.get(id) : undefined;
-      return target && (target === held || distance <= this.range(target)) ? target : null;
+      if (!target || this.read(target)) return null;
+      return target === held || distance <= this.range(target) ? target : null;
     };
     const solid = at(hit?.userData, clear);
     const seen = this.farthest

@@ -7,6 +7,7 @@ import {
   OctahedronGeometry,
   Quaternion,
   Vector3,
+  type BufferGeometry,
 } from 'three';
 import {
   audioCueId,
@@ -31,6 +32,7 @@ import { CuttingArc } from './cutting-arc';
 import { depositModel, type DepositModel } from './deposit-models';
 import type { Expedition } from './expedition';
 import { lookedAt, type Prize } from './prize';
+import { MOST as MAX_PINGS, Surveys } from './surveys';
 import { VentPlumes } from './vent-plume';
 
 const REFRESH_SECONDS = 0.25;
@@ -40,9 +42,7 @@ const AT_HAND = 60;
 /** Interaction targets exist only this close, so a planet of sites costs nothing to aim past. */
 const NEAR = 7;
 const SURVEY_SECONDS = 1;
-const SURVEY_METRES = 48;
 const PING_SECONDS = 14;
-const MAX_PINGS = 24;
 const VIEW = { low: 110, medium: 220, high: 400 } as const;
 /** How far a vent can be heard, and how often it draws breath. */
 const SEETHE_METRES = 13;
@@ -202,7 +202,8 @@ export class Deposits implements GameSystem {
   private seetheIn = 0;
   private seething = false;
   private pings: InstancedMesh<OctahedronGeometry, MeshBasicMaterial> | null = null;
-  private pinged: Node[] = [];
+  private pinged: readonly Node[] = [];
+  private readonly surveys: Surveys<Node>;
   private pingLeft = 0;
   private focus: Node | null = null;
   private worked = 0;
@@ -215,7 +216,21 @@ export class Deposits implements GameSystem {
     private readonly interactions: Registrar,
     private readonly kit: Expedition,
     private readonly still: () => boolean = () => false,
-  ) {}
+  ) {
+    this.surveys = new Surveys(kit.surveyed);
+  }
+
+  /** How far a survey has got, from 0 to 1. */
+  get reading(): number {
+    return this.surveying;
+  }
+
+  /** What this site looks like now, and where it stands. */
+  form(target: EntityId): { readonly geometry: BufferGeometry; readonly matrix: Matrix4 } | null {
+    const node = this.nodes.get(target);
+    const mesh = node?.kind.looks[node.look]?.mesh;
+    return node && mesh ? { geometry: mesh.geometry, matrix: node.pose } : null;
+  }
 
   /** Fills the instrument ring, for gathering and for a survey. */
   get progress(): number {
@@ -276,6 +291,7 @@ export class Deposits implements GameSystem {
       }),
       bus.on('save:loaded', () => {
         this.pingLeft = 0;
+        this.surveys.forget();
         this.refreshIn = 0;
         this.stirs.clear();
         this.worked = this.struck = this.surveying = 0;
@@ -340,8 +356,8 @@ export class Deposits implements GameSystem {
   private label(node: Node): Prompt {
     const { definition } = node.kind;
     const { name, toolTier, needs, method = 'gather', pieces } = definition;
-    const { surveyed, items, broken } = this.kit;
-    const scan = surveyed.has(definition.id) ? undefined : 'Survey';
+    const { items, broken } = this.kit;
+    const scan = this.surveys.offers(definition.id, node) ? 'Survey' : undefined;
     if (!this.kit.canWork(toolTier, needs))
       return {
         text: `${name} · needs ${missingTool(items.values(), toolTier, needs)}`,
@@ -882,7 +898,10 @@ export class Deposits implements GameSystem {
   private readonly middle = new Vector3();
 
   private survey(services: GameServices, node: Node, dt: number): void {
-    if (!services.input.isDown('scan')) {
+    if (
+      !services.input.isDown('scan') ||
+      (this.surveying === 0 && !this.surveys.offers(node.kind.definition.id, node))
+    ) {
       this.surveying = 0;
       return;
     }
@@ -890,16 +909,12 @@ export class Deposits implements GameSystem {
     this.surveying = Math.min(1, this.surveying + dt / SURVEY_SECONDS);
     if (this.surveying < 1) return;
     const { definition, nodes } = node.kind;
-    this.kit.surveyed.add(definition.id);
-    this.pinged = nodes
-      .filter(
-        (other) =>
-          other !== node &&
-          !other.spent &&
-          Math.hypot(other.x - node.x, other.z - node.z) < SURVEY_METRES &&
-          services.world.heightAt(other.x, other.z, other.below) !== null,
-      )
-      .slice(0, MAX_PINGS);
+    this.pinged = this.surveys.survey(
+      definition.id,
+      node,
+      nodes,
+      ({ x, z, below }) => services.world.heightAt(x, z, below) !== null,
+    );
     this.pingLeft = PING_SECONDS;
     for (const other of this.pinged)
       other.y = services.world.heightAt(other.x, other.z, other.below) ?? other.y;
