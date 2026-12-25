@@ -20,8 +20,6 @@ export class Regard implements GameSystem {
   readonly at: [number, number] = [0, 0];
   private readonly goal: [number, number] = [0, 0];
   private open: Element | null = null;
-  /** The sheet is held up by a machine, and not by the wrist. */
-  private wall = false;
   private readonly listeners = new AbortController();
 
   constructor(
@@ -57,18 +55,17 @@ export class Regard implements GameSystem {
     );
   }
 
-  /** How far the head is turned over the wrist, in radians to the left and up. */
-  readonly glance = (): readonly [yaw: number, pitch: number] =>
-    this.wall ? [0, 0] : [-this.at[0] * TURN[0], -this.at[1] * TURN[1]];
-  /** Where they look on the sheet of a machine, from -1 to 1 to the right and down. */
-  readonly onWall = (): readonly [number, number] => (this.wall ? this.at : [0, 0]);
+  /** How far the head is turned, in radians to the left and up. */
+  readonly glance = (): readonly [yaw: number, pitch: number] => [
+    -this.at[0] * TURN[0],
+    -this.at[1] * TURN[1],
+  ];
 
   update(dt: number): void {
     const { root, at, goal } = this;
     const open = root.querySelector('.kit-menu[open]');
     // Each of them begins straight ahead.
     if (open !== this.open) goal[0] = goal[1] = 0;
-    if (open) this.wall = open.hasAttribute('data-wall');
     this.open = open;
     const share = open && mayMove(open) ? this.share() : 0;
     const step = 1 - Math.exp(-RATE * dt);

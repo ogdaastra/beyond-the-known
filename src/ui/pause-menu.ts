@@ -5,7 +5,7 @@ import {
   type GameSystem,
   type InputAction,
 } from '../contracts';
-import { codeName, onPad, shut } from '../core';
+import { BESIDE, codeName, MENU, onPad, shut } from '../core';
 import { createControlHints } from './control-hints';
 import { difficultyField, type Difficulty } from './difficulty';
 import { Layers } from './layers';
@@ -472,6 +472,7 @@ export function createPauseMenu(
       if (offerHints) {
         field('headMotion', 'Head movement', 0, 100, 10, '%');
         field('pointerDrift', 'View follows the pointer', 0, 200, 25, '%');
+        field('makersGreet', 'Fabricators open as you walk up');
       }
       field('textScale', 'Text size', 100, 150, 5, '%');
       field('noticeTime', 'Time to read notices', 100, 300, 25, '%');
@@ -566,10 +567,10 @@ export function createPauseMenu(
       root.append(opener, dialog);
 
       function open(releasedPointer = false) {
-        if (dialog.open || root.querySelector('dialog[open]')) return;
+        if (dialog.open || root.querySelector(MENU)) return;
         tidy();
         byButton = document.activeElement === opener;
-        relock = input.pointerLocked || releasedPointer;
+        relock = input.pointerLocked || releasedPointer || !!root.querySelector(BESIDE);
         previouslyPaused = clock.paused;
         look.textContent = relock ? '' : 'Click the view to look around.';
         hideLook();
@@ -648,7 +649,8 @@ export function createPauseMenu(
         look.hidden = !offerHints || input.device === 'pad';
       };
       const showLook = () => {
-        root.toggleAttribute('data-mouse-look', input.pointerLocked || input.device === 'pad');
+        const looks = input.pointerLocked || input.device === 'pad' || !!root.querySelector(BESIDE);
+        root.toggleAttribute('data-mouse-look', looks);
       };
       showLook();
       stopDevice = bus.on('input:device-changed', () => {
@@ -661,7 +663,7 @@ export function createPauseMenu(
         () => {
           const locked = input.pointerLocked;
           showLook();
-          if (wasLocked && !locked && !dialog.open) {
+          if (wasLocked && !locked && !dialog.open && !root.querySelector(BESIDE)) {
             open(true);
           }
           wasLocked = locked;
@@ -688,7 +690,9 @@ export function createPauseMenu(
           if (event.isComposing || event.altKey || event.metaKey) return;
           if (
             // Another dialog, such as that of a fabricator, has its keys to itself.
-            (!dialog.open && (clock.paused || root.querySelector('dialog[open]'))) ||
+            (!dialog.open &&
+              (clock.paused ||
+                root.querySelector(event.code === 'Escape' ? 'dialog[open]' : MENU))) ||
             (event.target instanceof Element && event.target.closest('.opening'))
           )
             return;

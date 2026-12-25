@@ -7,7 +7,7 @@ import {
   type RecipeDefinition,
   type Unsubscribe,
 } from '../contracts';
-import { keyName, shut } from '../core';
+import { keyName, MENU, shut } from '../core';
 import { el } from './el';
 import type { Bench, Expedition } from './expedition';
 import { hologram } from './hologram';
@@ -30,16 +30,29 @@ export interface Maker {
   readonly bench: Bench;
   readonly site: Site;
 }
-/** Seconds that it still holds its signs up once nobody looks at it. */
-const LINGER = 1.5;
+/** Metres from a machine at which it greets somebody, lets them go, and forgets that it was shut. */
+const [NEAR, FAR, GONE] = [2.2, 2.9, 2.5];
+/** Seconds that they look at it before it does. Whoever only walks past sees nothing of it. */
+const DWELL = 0.18;
+/** Radians from the way they look to it at which it goes, and the seconds that this takes. */
+const [ASIDE, LINGER] = [0.95, 0.3];
+/** Seconds in which a click was meant for whatever they did before it came up. */
+const FRESH = 0.4;
+/** Seconds between looks at whether the machine still stands, and has not been flooded. */
+const CHECK = 0.5;
+/** Both hands are on something else. */
+const BUSY = ['use_equipment', 'scan', 'glance'] as const;
+/** How often a running machine is heard, in seconds, and how long before the end no more. */
+const [HUM, LAST] = [0.9, 0.6];
 
 /** Before the name of a recipe that is only known in part. The others go by what they make. */
 const PART = 'part-';
 
 /**
  * Everything that is made or worked on at a bench, on a sheet of light of its own. A fabricator
- * throws it on the air beside itself, where it stays. Any other bench leaves it to the bracelet.
- * The game goes on behind it.
+ * holds it out by itself to whoever walks up to it, and takes it back once they walk away. It hangs
+ * beside them (`data-beside`): the mouse is a pointer, and all else is theirs as before. Any other
+ * bench leaves it to the bracelet, and is a menu like others. The game goes on behind both.
  */
 export class BenchMenu implements GameSystem {
   readonly id = 'bench-menu';
@@ -64,8 +77,14 @@ export class BenchMenu implements GameSystem {
   /** What can be made here, by what it is, and the way that was chosen where there are several. */
   private readonly goods = new Map<string, Goods>();
   private readonly ways = new Map<string, string>();
-  /** What it is at work on. */
-  private job: RecipeDefinition | null = null;
+  /** What it is at work on, for how long already, and whether that goes on with nobody there. */
+  private job: {
+    readonly recipe: RecipeDefinition;
+    readonly bench: Bench;
+    readonly alone: boolean;
+    ran: number;
+    hums: number;
+  } | null = null;
   private relock = false;
   private releasing = false;
   private leaving = false;
@@ -73,12 +92,23 @@ export class BenchMenu implements GameSystem {
   private tidy = () => {};
   /** What to do once this is shut. */
   private after: (() => void) | null = null;
-  private frame = 0;
-  /** What the player stands before, and which of its signs they look at. */
+  /** The machine that holds the sheet out now. */
+  private host: Site | null = null;
+  /** What they look at, and the machine that is, or was last. */
+  private target: EntityId | null = null;
   private before: (Maker & { readonly target: EntityId }) | null = null;
-  private sign: string | null = null;
-  private signs: readonly Shelf[] = [];
-  private linger = 0;
+  /** Shut by hand. It stays shut until they have been away. */
+  private dismissed = false;
+  /** Seconds that they have looked at it, or away from it, and since it came up or was checked. */
+  private looked = 0;
+  private age = 0;
+  private checked = 0;
+  /** They took hold of it from further off than it would have greeted them. */
+  private far = FAR;
+  /** Something that it shows has changed. */
+  private stale = false;
+  /** The mouse is to turn the view again, as soon as the browser allows that. */
+  private wants = false;
 
   constructor(
     private readonly root: HTMLElement,
@@ -86,6 +116,8 @@ export class BenchMenu implements GameSystem {
     private readonly projector: WallProjector,
     /** The machine that has this name in the world, if it is one. */
     private readonly makers: (target: EntityId) => Maker | null = () => null,
+    /** Whether a machine opens by itself. Else it waits to be used. */
+    private readonly greets: () => boolean = () => true,
   ) {}
 
   init(services: GameServices): void {
@@ -114,90 +146,173 @@ export class BenchMenu implements GameSystem {
       this.key(event);
     };
     this.root.append(dialog);
-    // Straight on the machine or on one of its signs. Whoever gave that button a use of its own
-    // keeps it for that.
-    document.addEventListener(
+    this.listen(services);
+  }
+
+  private listen({ bus, input }: GameServices): void {
+    const { dialog, root } = this;
+    const { signal } = this.listeners;
+    const early = { signal, capture: true };
+    // The keys stay with the game when something on it is clicked, or the next jump would press it.
+    dialog.addEventListener(
       'mousedown',
-      ({ button: which }) => {
-        const { before, facing } = this;
-        const { input } = services;
-        if (which !== 0 || !before || !facing || !input.pointerLocked) return;
-        if (Object.values(input.bindings()).some((codes) => codes.includes('Mouse0'))) return;
-        this.open(before.bench, before.site);
+      (event) => {
+        if (this.host) event.preventDefault();
       },
-      { signal: this.listeners.signal },
+      { signal },
     );
-    const shut = () => {
+    for (const kind of ['click', 'dblclick'])
+      dialog.addEventListener(
+        kind,
+        (event) => {
+          if (!dialog.hasAttribute('data-fresh')) return;
+          event.preventDefault();
+          event.stopPropagation();
+        },
+        early,
+      );
+    // Space jumps, also for somebody who has gone about on it with the keys. Enter presses.
+    dialog.addEventListener(
+      'keyup',
+      (event) => {
+        if (this.host && event.code === 'Space') event.preventDefault();
+      },
+      { signal },
+    );
+    // No browser tells a dialog like this one about Escape.
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.code !== 'Escape' || !this.host || root.querySelector(MENU)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        this.close();
+      },
+      early,
+    );
+    document.addEventListener(
+      'pointerlockchange',
+      () => {
+        if (input.pointerLocked) {
+          // It was asked for before the sheet came up, or before they let go of the controller.
+          if (this.host && input.device === 'keys') this.free();
+          else this.wants = false;
+        } else this.hold();
+      },
+      { signal },
+    );
+    // Some browsers only give it to somebody who has just pressed something.
+    document.addEventListener(
+      'keydown',
+      () => {
+        this.hold();
+      },
+      { signal },
+    );
+    window.addEventListener(
+      'blur',
+      () => {
+        this.wants = false;
+      },
+      { signal },
+    );
+    const gone = () => {
+      this.drop();
+      this.dismissed = false;
       this.close();
     };
     this.off.push(
-      services.bus.on('save:loaded', () => {
-        this.close();
-        this.offer();
-      }),
-      services.bus.on('interaction:focus-changed', ({ target }) => {
+      bus.on('save:loaded', gone),
+      bus.on('survival:collapsed', gone),
+      bus.on('interaction:focus-changed', ({ target }) => {
         this.face(target);
       }),
-      services.bus.on('survival:collapsed', shut),
+      bus.on('inventory:changed', () => {
+        this.stale = true;
+      }),
+      bus.on('input:device-changed', ({ device }) => {
+        if (!this.host) return;
+        if (device === 'keys') this.free();
+        else this.settleOn();
+      }),
     );
   }
 
-  /** They look at this now. A machine among them brings its projector out. */
+  /** The mouse is a pointer from here on. */
+  private free(): void {
+    if (!document.pointerLockElement) return;
+    this.relock = true;
+    document.exitPointerLock();
+  }
+
+  /** The mouse turns the view again. */
+  private hold(): void {
+    const { services, wants, root, dialog } = this;
+    if (!wants || !services || services.input.pointerLocked) return;
+    if (dialog.open || services.clock.paused || root.querySelector(MENU)) this.wants = false;
+    else services.input.requestPointerLock();
+  }
+
+  /** They look at this now. */
   private face(target: EntityId | null): void {
+    this.target = target;
     const maker = target === null ? null : this.makers(target);
     if (maker && target !== null) {
+      if (this.before?.target !== target) {
+        this.dismissed = false;
+        this.looked = 0;
+      }
       this.before = { ...maker, target };
-      this.linger = LINGER;
-      this.offer();
-    } else this.sign = null;
-    this.facing = !!maker;
-  }
-  private facing = false;
-  private covered = false;
-
-  /** Its groups, each as a sign, before the whole of it is wanted. */
-  private offer(): void {
-    const { before, dialog, projector } = this;
-    if (!before || dialog.open) return;
-    this.signs = this.shelvesOf(before.bench);
-    projector.wait(
-      before.site,
-      this.signs.map(({ name, sign, tiles }) => ({
-        name,
-        sign,
-        ready: tiles.some(({ ready }) => ready),
-      })),
-    );
+    }
+    this.mark();
   }
 
-  private leave(): void {
-    this.before = this.sign = null;
-    this.projector.rest();
+  /** Whether they look at the machine itself or at something else that can be used. */
+  private mark(): void {
+    const { host, before, target, dialog, root } = this;
+    const own = target === before?.target;
+    dialog.toggleAttribute('data-other', !!host && target !== null && !own);
+    root.toggleAttribute('data-served', !!host && own);
   }
 
-  /** The machine whose signs the player looks at, which hang in the air beside it. */
-  readonly touched = (): EntityId | null => {
-    const { before, dialog, projector, signs } = this;
-    const at = before && !dialog.open ? projector.touched() : null;
-    this.sign = signs[at ?? -1]?.key ?? null;
-    projector.point(at);
-    this.root.toggleAttribute('data-sign', at !== null);
-    return at === null ? null : (before?.target ?? null);
-  };
+  /** Greets whoever stands before a machine, and lets them go again. */
+  private attend(dt: number): void {
+    const { services, before, projector, host, dialog, root } = this;
+    if (!services || !before) return;
+    const blocked = services.clock.paused || !!root.querySelector(MENU);
+    if (!host && (dialog.open || blocked)) {
+      this.looked = 0;
+      return;
+    }
+    const far = projector.distance(before.site);
+    if (far > GONE) this.dismissed = false;
+    const at = this.target === before.target;
+    if (!host) {
+      const { input } = services;
+      const free = !this.dismissed && this.greets() && !this.sheet.small;
+      const meant = at && far < NEAR && !BUSY.some((action) => input.isDown(action));
+      this.looked = free && meant ? this.looked + dt : 0;
+      if (this.looked < DWELL) return;
+      const maker = this.makers(before.target);
+      if (maker) this.rise(maker, false);
+      else this.before = null;
+      return;
+    }
+    this.age += dt;
+    if (this.age > FRESH) dialog.removeAttribute('data-fresh');
+    this.checked += dt;
+    const stands = this.checked < CHECK || !!this.makers(before.target);
+    if (this.checked >= CHECK) this.checked = 0;
+    const sees = at || projector.away(host) < ASIDE;
+    this.looked = sees ? 0 : this.looked + dt;
+    if (blocked || !stands || this.sheet.small || far > this.far || this.looked > LINGER)
+      this.fold();
+  }
 
   private key(event: KeyboardEvent): void {
     const { target, key, code } = event;
     if (target instanceof HTMLSelectElement || target instanceof HTMLInputElement) return;
-    if (this.services?.input.bindings().inventory.includes(code) && !event.repeat) {
-      event.preventDefault();
-      this.close();
-      return;
-    }
-    // Whoever sets off walks away from it. The arrow keys go about on the sheet.
-    const walks = (['move_forward', 'move_back', 'move_left', 'move_right'] as const).some((way) =>
-      this.services?.input.bindings()[way].includes(code),
-    );
-    if (walks && !key.startsWith('Arrow') && !event.repeat && this.onWall) {
+    if (!this.host && this.services?.input.bindings().inventory.includes(code) && !event.repeat) {
       event.preventDefault();
       this.close();
       return;
@@ -212,26 +327,28 @@ export class BenchMenu implements GameSystem {
     next.focus();
   }
 
-  /** `site` is the machine that holds the sheet up. Without one the bracelet does. */
+  /** `site` is the machine that holds the sheet out. Without one the bracelet does. */
   open(bench: Bench, site?: Site): void {
-    const { services, dialog, projector } = this;
-    if (!services || services.clock.paused) return;
-    if (dialog.open || this.root.querySelector('dialog[open]')) return;
+    const { services, dialog, root, projector } = this;
+    if (!services || services.clock.paused || root.querySelector(MENU)) return;
+    if (site && !this.sheet.small) {
+      // It is up already, and they may want the keys on it.
+      if (this.host) this.settleOn();
+      else this.rise({ bench, site }, true);
+      return;
+    }
+    const relock = this.host ? this.relock : services.input.pointerLocked;
+    if (this.host) this.fold();
+    if (dialog.open) return;
+    projector.hide(true);
     this.tidy();
-    // On the group that they pointed at, if they did.
-    if (site && this.sign !== null) this.shelves.goTo(this.sign);
-    this.sign = null;
+    this.wants = false;
     this.bench = bench;
-    this.relock = services.input.pointerLocked;
+    this.relock = relock;
     this.sheet.lay();
     // The modal must exist before the pointer is released, or the pause menu takes over.
     dialog.showModal();
     this.sheet.wait();
-    dialog.toggleAttribute('data-wall', !!site);
-    if (site) {
-      projector.show(site, this.wall);
-      dialog.dataset['hand'] = projector.hand;
-    }
     if (document.pointerLockElement) {
       // Closing before the browser reports this would look like lost focus.
       this.releasing = true;
@@ -243,59 +360,113 @@ export class BenchMenu implements GameSystem {
       document.addEventListener('pointerlockchange', free, { once: true });
       document.exitPointerLock();
     }
+    this.begin(site ? 'Fabricator' : bench.name);
+    this.settleOn();
+  }
+
+  private begin(name: string): void {
     this.play('kit_open');
     this.status.textContent = '';
-    this.heading.textContent = site ? 'Fabricator' : bench.name;
+    this.heading.textContent = name;
     this.draw();
     this.body.scrollTop = 0;
-    (
-      this.body.querySelector<HTMLElement>(
-        ':is(.kit-tile, .kit-list button)[aria-pressed="true"]',
-      ) ?? this.body.querySelector<HTMLElement>('button')
-    )?.focus();
     this.glitch.start();
   }
 
+  /** The keys and the buttons of a controller go about on it from here. */
+  private settleOn(): void {
+    const { body } = this;
+    const chosen = ':is(.kit-tile, .kit-list button)[aria-pressed="true"]';
+    (body.querySelector<HTMLElement>(chosen) ?? body.querySelector<HTMLElement>('button'))?.focus();
+  }
+
+  /** A machine holds its sheet out. `asked` is by somebody who used it. */
+  private rise({ bench, site }: Maker, asked: boolean): void {
+    const { services, dialog, projector } = this;
+    if (!services) return;
+    const { input } = services;
+    this.tidy();
+    this.bench = bench;
+    this.host = site;
+    this.dismissed = false;
+    this.looked = this.age = this.checked = 0;
+    this.far = Math.max(FAR, projector.distance(site) + 0.5);
+    this.relock = input.pointerLocked || this.wants;
+    this.wants = false;
+    this.sheet.lay();
+    // Not as a menu, which would take the keys and everything behind it. It has to be there before
+    // the pointer is free, or the pause menu takes over.
+    for (const name of ['data-beside', 'data-walk', 'data-wall', 'data-fresh'])
+      dialog.setAttribute(name, '');
+    dialog.open = true;
+    this.sheet.wait();
+    projector.show(site, this.wall);
+    dialog.dataset['hand'] = projector.hand;
+    if (input.device === 'keys') this.free();
+    this.begin('Fabricator');
+    if (asked || input.device === 'pad') this.settleOn();
+    this.mark();
+  }
+
+  /** The machine takes its sheet back, and the mouse turns the view again. */
+  private fold(): void {
+    const { services, dialog, projector, body } = this;
+    if (!services || !this.host) return;
+    this.host = null;
+    this.looked = 0;
+    this.glitch.stop();
+    projector.hide();
+    this.play('kit_close');
+    this.tidy = shut(dialog, () => {
+      body.replaceChildren();
+      for (const name of ['data-beside', 'data-walk', 'data-wall', 'data-astray'])
+        dialog.removeAttribute(name);
+    });
+    dialog.removeAttribute('data-fresh');
+    this.bench = null;
+    this.mark();
+    this.wants = this.relock;
+    this.hold();
+  }
+
+  /** Put away by hand. */
   close(): void {
     const { services, dialog } = this;
     if (!services || !dialog.open) return;
-    if (this.releasing) {
-      this.leaving = true;
-      return;
-    }
-    this.leaving = false;
-    this.cancel();
-    this.glitch.stop();
-    this.projector.hide();
-    this.play('kit_close');
-    // What is on it goes with it.
-    this.tidy = shut(dialog, () => {
-      this.body.replaceChildren();
-    });
-    this.bench = null;
-    // It has other things ready now.
-    this.offer();
-    if (this.relock) services.input.requestPointerLock();
     const { after } = this;
+    if (this.host) {
+      this.dismissed = true;
+      this.fold();
+    } else {
+      if (this.releasing) {
+        this.leaving = true;
+        return;
+      }
+      this.leaving = false;
+      if (!this.job?.alone) this.drop();
+      this.glitch.stop();
+      this.play('kit_close');
+      // What is on it goes with it.
+      this.tidy = shut(dialog, () => {
+        this.body.replaceChildren();
+      });
+      this.bench = null;
+      if (this.relock) services.input.requestPointerLock();
+    }
     this.after = null;
     after?.();
   }
 
   private readonly wall: Canvas = {
     place: (sheet, density) => {
-      if (this.sheet.small) this.sheet.lay();
-      else this.sheet.place(sheet, density);
+      this.dialog.toggleAttribute('data-astray', !sheet && !!this.host);
+      if (sheet) this.sheet.place(sheet, density);
     },
   };
 
   /** What the bracelet holds up. Null while there is nothing, or a machine does it. */
   get picture() {
-    return this.dialog.open && !this.projector.lit ? this.sheet : null;
-  }
-
-  /** The player's eyes are at the sheet of a machine, and their hands are not in the way. */
-  get onWall(): boolean {
-    return this.projector.lit;
+    return this.dialog.open && !this.host ? this.sheet : null;
   }
 
   private play(name: string): void {
@@ -310,6 +481,7 @@ export class BenchMenu implements GameSystem {
   /** Rebuild the page and leave the keyboard, and what was scrolled to, where they were. */
   private draw(): void {
     const { body, bench } = this;
+    this.stale = false;
     if (!bench) return;
     const focused = document.activeElement;
     const key = focused instanceof HTMLElement ? focused.dataset['key'] : undefined;
@@ -376,7 +548,7 @@ export class BenchMenu implements GameSystem {
           .join(', '),
         ready,
         held: kit.pack.count(item.id) + (bench?.storage.count(item.id) ?? 0),
-        working: this.job?.result.item === item.id,
+        working: this.job?.recipe.result.item === item.id,
       };
     };
     const shelves: Shelf[] = shelve(known, kit.items, [...kit.vehicles.values()], isSign).map(
@@ -458,7 +630,7 @@ export class BenchMenu implements GameSystem {
     const goods = this.goods.get(key);
     const recipe = goods && this.way(goods, this.bench);
     if (!recipe) this.say('More of its broken pieces have to be scanned first.', 'denied');
-    else if (this.job?.id === recipe.id) this.stop();
+    else if (this.job?.recipe.id === recipe.id) this.stop();
     else this.make(recipe);
   }
 
@@ -494,7 +666,7 @@ export class BenchMenu implements GameSystem {
       ),
     );
     const actions = el('div', 'kit-actions');
-    const mine = job?.id === recipe.id;
+    const mine = job?.recipe.id === recipe.id;
     if (bench) {
       const make = this.button(
         mine ? 'Cancel' : 'Make',
@@ -567,7 +739,7 @@ export class BenchMenu implements GameSystem {
     const { bench, kit, services, job } = this;
     if (!bench || !services) return;
     if (job) {
-      this.say(`Still making ${kit.name(job.result.item)}.`, 'denied');
+      this.say(`Still making ${kit.name(job.recipe.result.item)}.`, 'denied');
       return;
     }
     const blocked = kit.describe(recipe, bench)?.blocked;
@@ -575,76 +747,74 @@ export class BenchMenu implements GameSystem {
       this.say(reasons[blocked], 'denied');
       return;
     }
-    const started = performance.now();
     this.working = 0.001;
-    this.job = recipe;
+    this.job = { recipe, bench, alone: !!this.host, ran: 0, hums: 1 };
     this.play('fabricate_run');
     this.say(`Making ${kit.name(recipe.result.item)}.`);
     this.draw();
-    let hums = 1;
-    const tick = (now: number) => {
-      if (now - started > hums * 900 && recipe.seconds - (now - started) / 1000 > 0.6) {
-        hums++;
-        this.play('fabricate_run');
-      }
-      this.working = Math.max(0.001, Math.min(1, (now - started) / (recipe.seconds * 1000)));
-      this.body.style.setProperty('--done', this.working.toFixed(3));
-      if (this.working < 1) {
-        this.frame = requestAnimationFrame(tick);
-        return;
-      }
-      this.cancel();
-      // Nothing was held back while the machine ran, so a cancelled job costs nothing.
-      const worn = kit.goesOn(recipe.result.item);
-      const done = kit.fabricate(recipe, bench);
-      const made = kit.items.get(recipe.result.item);
-      const build = keyName(services.input, 'build');
-      const next =
-        made?.equipment?.effects.buildMetres && build
-          ? ` Press ${build} anywhere to build with it.`
-          : '';
-      this.say(
-        done
-          ? `${kit.name(recipe.result.item)} made${worn ? ' and put on' : ''}.${next}`
-          : 'The job could not finish.',
-        done ? 'fabricate_done' : 'denied',
-      );
-      if (done) services.bus.emit('save:requested', { reason: 'checkpoint' });
-      this.draw();
-      if (done) this.shelves.flash(recipe.result.item);
-    };
-    this.frame = requestAnimationFrame(tick);
+  }
+
+  /** The machine goes on with what it was given, also when nobody looks at it any more. */
+  private run(dt: number): void {
+    const { job } = this;
+    if (!job) return;
+    const { recipe } = job;
+    job.ran += dt;
+    if (job.ran > job.hums * HUM && recipe.seconds - job.ran > LAST) {
+      job.hums++;
+      this.play('fabricate_run');
+    }
+    this.working = Math.max(0.001, Math.min(1, job.ran / recipe.seconds));
+    this.body.style.setProperty('--done', this.working.toFixed(3));
+    if (this.working === 1) this.finish(recipe, job.bench);
+  }
+
+  private finish(recipe: RecipeDefinition, bench: Bench): void {
+    const { kit, services } = this;
+    this.drop();
+    if (!services) return;
+    // Nothing was held back while the machine ran, so a cancelled job costs nothing.
+    const worn = kit.goesOn(recipe.result.item);
+    const done = kit.fabricate(recipe, bench);
+    const made = kit.items.get(recipe.result.item);
+    const build = keyName(services.input, 'build');
+    const next =
+      made?.equipment?.effects.buildMetres && build
+        ? ` Press ${build} anywhere to build with it.`
+        : '';
+    this.say(
+      done
+        ? `${kit.name(recipe.result.item)} made${worn ? ' and put on' : ''}.${next}`
+        : 'The job could not finish.',
+      done ? 'fabricate_done' : 'denied',
+    );
+    if (done) services.bus.emit('save:requested', { reason: 'checkpoint' });
+    this.draw();
+    if (done && this.bench) this.shelves.flash(recipe.result.item);
   }
 
   private stop(): void {
-    this.cancel();
+    this.drop();
     this.say('Stopped. Nothing was used.');
     this.draw();
   }
 
-  private cancel(): void {
-    cancelAnimationFrame(this.frame);
+  private drop(): void {
     this.working = 0;
     this.job = null;
     this.body.style.removeProperty('--done');
   }
 
   update(dt: number): void {
-    if (this.before && !this.dialog.open) {
-      if (!this.facing) this.linger -= dt;
-      // It would shine through whatever the bracelet holds up before it.
-      const covered = !!this.root.querySelector('dialog[open]');
-      if (this.linger <= 0) this.leave();
-      else if (covered) this.projector.rest();
-      else if (this.covered) this.offer();
-      this.covered = covered;
-    }
-    // The machine takes a moment to bring its projector out, and then says where the sheet is.
-    if (this.dialog.open && !this.projector.lit) this.sheet.settle();
+    if (!this.services?.clock.paused) this.run(dt);
+    this.attend(dt);
+    if (this.host && this.stale) this.draw();
+    // From outside a vehicle there is no arm to hold it, and nobody says where it is.
+    if (this.dialog.open && !this.host) this.sheet.settle();
   }
 
   dispose(): void {
-    this.cancel();
+    this.drop();
     this.glitch.stop();
     for (const off of this.off.splice(0)) off();
     this.listeners.abort();

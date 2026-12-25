@@ -179,7 +179,7 @@ test('the wrist is worked with a controller', async ({ page }) => {
   await expect(kit.locator('.kit-detail h3')).toHaveText('Air flask');
 });
 
-test('a fabricator takes three presses with a controller', async ({ page }) => {
+test('a fabricator takes two presses with a controller', async ({ page }) => {
   await plugIn(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await enter(page);
@@ -191,16 +191,16 @@ test('a fabricator takes three presses with a controller', async ({ page }) => {
     ],
     handled: ['itm_horn_fibre', 'itm_horn_cord', 'itm_alloy_plate'],
   });
+  // Until then nobody knows that they play with one.
+  await press(page, 'Up');
   await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
-  await expect(prompt(page)).toContainText('Fabricator');
-  // One press opens it, on the group that was used last or on something that can be made.
-  await press(page, 'X');
+  // It comes out by itself, on the group that was used last or on something that can be made.
   const sheet = menu(page);
   await expect(sheet).toHaveAttribute('data-stood', '');
   await expect(sheet.locator('.kit-tile:focus')).toHaveCount(1);
   const open = sheet.getByRole('tab', { selected: true });
   const was = await open.getAttribute('aria-label');
-  // The second goes to the group beside it, and the third makes what is under it.
+  // One press goes to the group beside it, and another makes what is under it.
   await press(page, 'RB');
   await expect(open).not.toHaveAccessibleName(was ?? '');
   await expect(sheet.locator('.kit-tile:focus')).toHaveCount(1);
@@ -209,4 +209,7 @@ test('a fabricator takes three presses with a controller', async ({ page }) => {
   // B puts it away from anywhere on it, once it has nothing else to step back from.
   await press(page, 'B');
   await expect(sheet).toBeHidden();
+  // X takes hold of it again.
+  await press(page, 'X');
+  await expect(sheet).toBeVisible();
 });

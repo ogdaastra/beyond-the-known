@@ -1,5 +1,5 @@
 import type { GameClock, InputAction, InputDevice, InputService, Vec2 } from '../contracts';
-import { onPad } from '../core';
+import { BESIDE, MENU, onPad } from '../core';
 import { DEFAULT_BINDINGS } from './default-bindings';
 import { Gamepads, type PadMenu } from './gamepad';
 
@@ -63,7 +63,8 @@ export class BrowserInput implements InputService {
     canvas.addEventListener(
       'click',
       () => {
-        this.requestPointerLock();
+        // The mouse is a pointer for as long as something hangs there to be pointed at.
+        if (!doc.querySelector(BESIDE)) this.requestPointerLock();
       },
       options,
     );
@@ -150,7 +151,7 @@ export class BrowserInput implements InputService {
       'mousemove',
       (event) => {
         // A dialog has the pointer from the moment it opens, which is a little before the lock ends.
-        if (!this.pointerLocked || doc.querySelector('dialog[open]')) return;
+        if (!this.pointerLocked || doc.querySelector(MENU)) return;
         if (this.firstMotion) {
           // Chromium can report a warp to (0, 0) when acquiring lock.
           this.firstMotion = false;
@@ -199,8 +200,8 @@ export class BrowserInput implements InputService {
     const { canvas, pad } = this;
     const doc = canvas.ownerDocument;
     const send = (type: 'keydown' | 'keyup', code: string) => {
-      const open = doc.querySelector('dialog[open]');
-      const inside = open && doc.activeElement?.closest('dialog[open]') ? doc.activeElement : open;
+      const open = doc.querySelector(MENU);
+      const inside = open && doc.activeElement?.closest(MENU) ? doc.activeElement : open;
       const event = new KeyboardEvent(type, { code, bubbles: true, cancelable: true });
       (inside ?? canvas).dispatchEvent(event);
     };
@@ -235,8 +236,7 @@ export class BrowserInput implements InputService {
             this.held.delete(this.running);
             this.running = null;
           }
-          const open = doc.querySelector('dialog[open]');
-          if (open) {
+          if (doc.querySelector(MENU)) {
             if (dx || dy) pad.menu?.scroll(dx, dy, dt);
             return;
           }
@@ -251,7 +251,7 @@ export class BrowserInput implements InputService {
           // It ran out of charge, or fell off the sofa. Nothing should happen to them meanwhile.
           if (this.hands !== 'pad') return;
           const [pause = ''] = this.layout.pause;
-          if (!doc.querySelector('dialog[open]')) send('keydown', pause);
+          if (!doc.querySelector(MENU)) send('keydown', pause);
           this.take('keys');
         },
       },
@@ -276,7 +276,7 @@ export class BrowserInput implements InputService {
     if (!way || !this.pads || this.hands !== 'pad') return 0;
     const far = this.pads.move[way[0]] * way[1];
     if (far <= 0) return 0;
-    const open = this.canvas.ownerDocument.querySelector('dialog[open]');
+    const open = this.canvas.ownerDocument.querySelector(MENU);
     return !open || open.hasAttribute('data-walk') ? far : 0;
   }
 
@@ -286,8 +286,10 @@ export class BrowserInput implements InputService {
       target instanceof Element &&
       !!target.closest('[data-walk]') &&
       !target.closest('select, textarea, input:not([type="checkbox"], [type="range"])') &&
-      !controls.test(code) &&
-      legs.some((action) => this.layout[action].includes(code))
+      // One that hangs beside them takes nothing from them but the mouse.
+      (target.closest(BESIDE)
+        ? code === 'Space' || !controls.test(code)
+        : !controls.test(code) && legs.some((action) => this.layout[action].includes(code)))
     );
   }
 
