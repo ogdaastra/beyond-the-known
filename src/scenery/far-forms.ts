@@ -230,7 +230,8 @@ export const candle: Form = (far) => {
       const over = smooth(t, 0.55, 1);
       return [
         c * (0.05 * n + reach * over),
-        tall * (Math.sin(Math.min(1, t * 1.14) * 1.571) * 0.98 - 0.13 * smooth(t, 0.86, 1)) - 0.02,
+        tall * (Math.sin(Math.min(1, t * 1.14) * 1.571) * 0.98 - 0.13 * smooth(t, 0.86, 1)) -
+          (t ? 0.02 : 0.07),
         s * (0.05 * n + reach * over),
       ];
     };
@@ -289,13 +290,22 @@ export const candelabra: Form = (far) => {
   const roll = dice(739);
   const lights = (at: Triple, half: number, give: number) =>
     g.turned(
-      [
-        [half * 1.6, 0],
-        [half * 0.3, half],
-        [-half, half * 0.3],
-      ],
-      far ? 3 : 6,
-      (t) => [blend(0xffffff, 0x9fe8d8, t), give, 1],
+      far
+        ? [
+            [half * 1.6, 0],
+            [half * 0.3, half],
+            [-half, half * 0.3],
+          ]
+        : [
+            [half * 1.5, 0],
+            [half * 1.15, half * 0.6],
+            [half * 0.25, half],
+            [-half * 0.6, half * 0.74],
+            [-half * 1.3, half * 0.25],
+          ],
+      far ? 3 : 7,
+      // Bright at the tip, and dim where it sits in its cup, so that it has a shape.
+      (t) => [blend(0xf2fff8, 0x3f8f8c, far ? 0.6 * t : t), give, 1 - 0.7 * t],
       { at },
     );
   g.stem(

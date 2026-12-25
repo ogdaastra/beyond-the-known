@@ -28,20 +28,47 @@ const smooth = (v: number, low: number, high: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/** One that grows here: where, and how large it is as a share of the largest. */
+type Rooted = readonly [x: number, z: number, size: number];
+
+/**
+ * A stand of plants round one spot. A few came up first and are large. The rest are their young, so
+ * they are smaller and crowd round them, and each keeps as much room as it needs.
+ */
+function stand(count: number, radius: number, room: number, seed: number): readonly Rooted[] {
+  const grown: Rooted[] = [];
+  const first = Math.max(2, Math.round(count / 6));
+  for (let n = 0; grown.length < count && n < count * 60; n++) {
+    const [a, b, c] = [1, 2, 3].map((k) => chance(seed + n * 3.17 + k * 0.713));
+    const parent = grown.length < first ? null : grown[Math.floor((b ?? 0) * grown.length)];
+    const size = parent
+      ? Math.max(0.42, parent[2] * (0.62 + 0.36 * (c ?? 0)))
+      : 0.86 + 0.14 * (c ?? 0);
+    const turn = (a ?? 0) * Math.PI * 2;
+    // They have more room as it gets harder to find a place.
+    const wide = parent
+      ? room * (parent[2] + size) * (1.02 + 0.9 * chance(seed + n * 1.31)) * (1 + n / (count * 12))
+      : radius * 0.8 * Math.sqrt(b ?? 0);
+    const x = (parent?.[0] ?? 0) + Math.sin(turn) * wide;
+    const z = (parent?.[1] ?? 0) + Math.cos(turn) * wide;
+    if (Math.hypot(x, z) > radius) continue;
+    if (grown.some(([gx, gz, of]) => Math.hypot(gx - x, gz - z) < room * (of + size))) continue;
+    grown.push([x, z, size]);
+  }
+  return grown;
+}
+
+const cupStands: readonly Rooted[] = (
+  [
+    [340, 186.6, 13],
+    [343.6, 183.4, 10],
+    [336.2, 184.2, 7],
+  ] as const
+).flatMap(([x, z, count], i) =>
+  stand(count, 1.9, 0.29, i * 7.7 + 1).map(([px, pz, size]): Rooted => [x + px, z + pz, size]),
+);
 /** Where the lidded cups stand. Whatever grazes there keeps clear of them. */
-export const cupPlaces: readonly Vec2[] = Array.from({ length: 30 }, (_, i) => {
-  const patch = i % 3;
-  const [x, z] = (
-    [
-      [340, 186.6],
-      [343.6, 183.4],
-      [336.2, 184.2],
-    ] as const
-  )[patch] ?? [340, 186.6];
-  const turn = i * 2.39996;
-  const out = 0.35 + 1.55 * Math.sqrt((Math.floor(i / 3) + 0.5) / 10);
-  return [x + Math.sin(turn) * out, z + Math.cos(turn) * out];
-});
+export const cupPlaces: readonly Vec2[] = cupStands.map(([x, z]) => [x, z]);
 
 /** Shapes made of rings and strips, with a colour, a light and three numbers at every point. */
 class Growth {
@@ -92,7 +119,7 @@ function reed(): BufferGeometry {
   const sides = 9;
   for (let n = 0; n <= 12; n++) {
     const t = n / 12;
-    const y = -0.1 + 1.85 * t;
+    const y = n ? -0.1 + 1.85 * t : -0.35;
     const half = 0.036 * (1 - 0.55 * t) + 0.012 * Math.exp(-(((t - 0.42) / 0.05) ** 2));
     // Below the first knot it is whole. Above it, a slit that widens towards the lip.
     const gap = t < 0.42 ? 0.02 : 0.35 + 0.5 * (t - 0.42);
@@ -121,9 +148,12 @@ function cup(): BufferGeometry {
   const growth = new Growth();
   const sides = 20;
   const wall: readonly (readonly [r: number, y: number, tint: number, glow: number])[] = [
-    [0.05, -0.06, 0x3f3547, 0],
-    [0.1, 0.02, 0x54465a, 0],
-    [0.185, 0.12, 0x6d5766, 0],
+    // A wide foot, half in the ground, that runs out into roots.
+    [0.25, -0.09, 0x2c2430, 0],
+    [0.19, -0.015, 0x352b38, 0],
+    [0.125, 0.045, 0x4a3d4e, 0],
+    [0.128, 0.08, 0x54465a, 0],
+    [0.185, 0.14, 0x6d5766, 0],
     [0.215, 0.24, 0x866672, 0],
     [0.2, 0.35, 0x9c7470, 0.03],
     [RIM + 0.005, CUP, 0xc58f74, 0.08],
@@ -136,7 +166,12 @@ function cup(): BufferGeometry {
     wall.map(([r, y, tint, glow]) =>
       Array.from({ length: sides }, (_, i) => {
         const a = -(i / sides) * Math.PI * 2;
-        const rib = y < CUP - 0.02 && y > 0.05 && r > 0.18 ? 1 + 0.045 * Math.cos(a * 10) : 1;
+        const rib =
+          y < 0.03
+            ? 1 + 0.2 * Math.cos(a * 5 + 0.4) + 0.12 * Math.cos(a * 3 + 2)
+            : y < CUP - 0.02 && y > 0.05 && r > 0.18
+              ? 1 + 0.045 * Math.cos(a * 10)
+              : 1;
         return growth.point([Math.sin(a) * r * rib, y, Math.cos(a) * r * rib], tint, glow);
       }),
     ),
@@ -308,13 +343,19 @@ function plant({ render, physics }: CityServices, kind: Kind) {
   material.needsUpdate = true;
   const put = new Matrix4();
   const turned = new Quaternion();
+  const leant = new Quaternion();
   const up = new Vector3(0, 1, 0);
+  const side = new Vector3();
   return {
     mesh,
-    add(at: Vec3, turn: number, size: Vec3, seed: number) {
+    /** `lean` is in radians, to a side that is its own. */
+    add(at: Vec3, turn: number, size: Vec3, seed: number, lean = 0) {
       const i = mesh.count;
       if (i >= kind.most) return;
-      put.compose(new Vector3(...at), turned.setFromAxisAngle(up, turn), new Vector3(...size));
+      turned.setFromAxisAngle(up, turn);
+      side.set(Math.sin(seed * 5.1), 0, Math.cos(seed * 5.1));
+      turned.premultiply(leant.setFromAxisAngle(side, lean));
+      put.compose(new Vector3(...at), turned, new Vector3(...size));
       mesh.setMatrixAt(i, put);
       own.setXY(i, seed, turn);
       own.needsUpdate = true;
@@ -459,14 +500,12 @@ export function buildPlants(services: CityServices) {
     (kind: typeof reeds, [x, z, radius, count]: (typeof reedBeds)[number], from: number) =>
     (): boolean => {
       if (!down(x, from, z, 30)) return false;
-      for (let i = 0; i < count; i++) {
-        const turn = i * 2.39996;
-        const out = radius * Math.sqrt((i + 0.5) / count);
-        const px = x + Math.sin(turn) * out;
-        const pz = z + Math.cos(turn) * out;
+      const room = (0.36 * radius) / Math.sqrt(count);
+      for (const [i, [ox, oz, share]] of stand(count, radius, room, x + z).entries()) {
+        const [px, pz] = [x + ox, z + oz];
         const hit = down(px, from, pz, 30);
         if (!hit || hit.normal[1] < 0.6) continue;
-        const size = 0.8 + 0.4 * chance(i + x);
+        const size = 0.6 + 0.6 * share;
         const wide = kind === weed ? 1 : 0.9 + 0.3 * chance(i * 3 + z);
         kind.add([px, hit.point[1], pz], chance(i * 7) * 6.283, [wide, size, wide], i + x);
       }
@@ -485,12 +524,19 @@ export function buildPlants(services: CityServices) {
       at: [340, 22, 186],
       grow: () => {
         if (!down(340, 28, 186, 12)) return false;
-        cupPlaces.forEach(([x, z], i) => {
+        cupStands.forEach(([x, z, share], i) => {
           const hit = down(x, 28, z, 12);
           if (!hit) return;
-          const size = 0.75 + 0.55 * chance(i * 1.9);
+          const size = 1.3 * share;
+          const tall = size * (0.88 + 0.26 * chance(i * 1.9));
           const at: Vec3 = [x, hit.point[1], z];
-          cups.add(at, chance(i) * 6.283, [size, size, size], i + 0.4);
+          cups.add(
+            at,
+            chance(i) * 6.283,
+            [size, tall, size],
+            i + 0.4,
+            0.05 + 0.13 * chance(i * 3.3),
+          );
           midges.add(at, 0, [size, size, size], i + 0.4);
         });
         return true;

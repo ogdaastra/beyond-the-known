@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { Flesh, type Ring } from './flesh';
+import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
 import type { Look } from './herd';
 import { spine, wings, type Frame } from './skin';
 
@@ -49,24 +49,27 @@ const waft: Frame = {
 /** Comes to look at hulls: a soft, flat-bellied body 1.1 m long, all fins and three large eyes. */
 function sidler(): BufferGeometry {
   const flesh = new Flesh().loft(
-    [
-      ring(0.4, 0.05, -0.03, 0.05),
-      ring(0.37, 0.12, -0.065, 0.1),
-      ring(0.28, 0.17, -0.085, 0.15),
-      ring(0.14, 0.18, -0.09, 0.165),
-      ring(-0.02, 0.155, -0.08, 0.145),
-      ring(-0.2, 0.1, -0.055, 0.1),
-      ring(-0.4, 0.05, -0.03, 0.055),
-      ring(-0.58, 0.022, -0.014, 0.026),
-      ring(-0.7, 0.006, -0.004, 0.006),
-    ],
-    14,
-    (x, _y, z, around) => {
-      if (around < -0.35) return [0xd8d2b4, 0.12];
+    flowing(
+      [
+        ring(0.4, 0.05, -0.03, 0.05),
+        ring(0.37, 0.12, -0.065, 0.1),
+        ring(0.28, 0.17, -0.085, 0.15),
+        ring(0.14, 0.18, -0.09, 0.165),
+        ring(-0.02, 0.155, -0.08, 0.145),
+        ring(-0.2, 0.1, -0.055, 0.1),
+        ring(-0.4, 0.05, -0.03, 0.055),
+        ring(-0.58, 0.022, -0.014, 0.026),
+        ring(-0.7, 0.006, -0.004, 0.006),
+      ],
+      0.07,
+    ),
+    22,
+    (_x, _y, z, around) => {
       // Two pale stripes from its eyes to its tail. They light up when something interests it.
-      const stripe = Math.abs(Math.abs(x) - 0.075) < 0.026 && around > 0.3 && z < 0.24;
-      if (stripe) return [0xf0c98e, 1.1];
-      return [around > 0.55 ? 0x2f5a63 : 0x4c7f80, 0.03];
+      const stripe = bump(around, 0.88, 0.07) * soft(z, 0.26, 0.16) * soft(z, -0.62, -0.3);
+      const back = dye(0x4c7f80, 0x2f5a63, soft(around, 0.2, 0.7));
+      const belly = soft(-around, 0.12, 0.5);
+      return [dye(dye(back, 0xd8d2b4, belly), 0xf0c98e, stripe), 0.03 + 0.09 * belly + stripe];
     },
   );
   flesh
@@ -94,13 +97,12 @@ function sidler(): BufferGeometry {
     });
   // Three eyes in a row across the front. It uses one at a time.
   for (const [x, y, z, size] of [
-    [0, 0.085, 0.365, 0.047],
-    [0.105, 0.07, 0.31, 0.04],
-    [-0.105, 0.07, 0.31, 0.04],
+    [0, 0.082, 0.345, 0.046],
+    [0.104, 0.068, 0.29, 0.038],
+    [-0.104, 0.068, 0.29, 0.038],
   ] as const)
-    flesh
-      .knob([x, y, z], [size, size, size], 0xd9c188, 0xd9c188, 0.15, 10)
-      .knob([x * 1.12, y + 0.012, z + 0.022], [size * 0.66, size * 0.72, size * 0.66], 0x090b10);
+    flesh.gaze([x, y, z], [x * 9, 0.45, 0.8], size, 0x2c545c, 0xc9a45c, { glow: 0.15, round: 14 });
+  flesh.grows(0.02);
   // Two soft feelers, for whatever it cannot see into.
   for (const side of [-1, 1])
     flesh.tube(
@@ -166,7 +168,7 @@ function rasp(): BufferGeometry {
       if (around < -0.4) return [Math.sin(z * 120) > 0 ? 0xc9b69a : 0x4a3230, 0.05];
       const seam = Math.abs(Math.sin(z * 26)) < 0.2;
       if (seam) return [0x1c1418, 0.95];
-      return [around > 0.6 ? 0x6b4a3e : 0x4b3a3a];
+      return [dye(0x4b3a3a, 0x6b4a3e, soft(around, 0.3, 0.8))];
     },
   );
   for (let i = 0; i < 7; i++) {

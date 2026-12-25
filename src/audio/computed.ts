@@ -1,5 +1,5 @@
 import type { AudioCueId } from '../contracts';
-import { fieldSounds, type FieldSound } from './field-sounds';
+import { again, fieldSounds, type FieldSound } from './field-sounds';
 import { atlasSounds } from './atlas-sounds';
 import { basinSounds } from './basin-sounds';
 import { bodySounds } from './body-sounds';
@@ -13,6 +13,7 @@ import { homeSounds } from './home-sounds';
 import { landSounds } from './land-sounds';
 import { darkSounds, roars } from './roars';
 import { shipSounds } from './ship-sounds';
+import { signalSounds } from './signal-sounds';
 import { smallSounds } from './small-sounds';
 import { giantLifeSounds } from './giant-life-sounds';
 import { openLifeSounds } from './open-life-sounds';
@@ -27,8 +28,28 @@ import { weatherSounds } from './weather-sounds';
 import { wreckSounds } from './wreck-sounds';
 import { wildlifeSounds } from './wildlife-sounds';
 
-/** Every sound that is computed rather than recorded. */
-export const computed: ReadonlyMap<AudioCueId, FieldSound> = new Map([
+/** What is heard so often, or so many times in a row, that one way of making it is not enough. */
+const often: ReadonlySet<string> = new Set([
+  ...['gather_stone', 'gather_crystal', 'gather_plant', 'gather_grain', 'kit_move'],
+  ...['break_rock', 'rock_fall', 'cut_seam', 'cut_metal', 'harvest_snip', 'tongs_work'],
+  ...['latch_work', 'bolt_work', 'valve_turn', 'sample_draw', 'held_metal', 'held_stone'],
+  ...['stroke_surface', 'stroke_under', 'suit_rustle', 'suit_creak', 'pant_in', 'pant_out'],
+  ...['land_soft', 'hull_bump', 'hull_creak', 'shell_clap', 'small_patter', 'small_chirr'],
+  ...['small_pip', 'leaves_part', 'shoal_rush', 'wick_trill', 'skirl_ask', 'skirl_alarm'],
+  ...['stilt_step', 'sidler_ask', 'rasp_tick', 'rasp_grate', 'comber_dig', 'picker_patter'],
+  ...['climber_step', 'grazer_crop', 'thatch_crop', 'hoop_step', 'fold_stop', 'warden_knock'],
+]);
+const ways = new Map<FieldSound['voice'], readonly FieldSound['voice'][]>();
+/** Two more ways of each of those. Wherever it is heard, near or far, it is made in the same ones. */
+function varied([cue, sound]: readonly [AudioCueId, FieldSound]): [AudioCueId, FieldSound] {
+  if (sound.takes || !often.has(cue.replace(/_on$/, ''))) return [cue, sound];
+  const takes = ways.get(sound.voice) ?? again(sound.voice, 2);
+  ways.set(sound.voice, takes);
+  return [cue, { ...sound, takes }];
+}
+
+const all: readonly (readonly [AudioCueId, FieldSound])[] = [
+  ...signalSounds,
   ...fieldSounds,
   ...harvestSounds,
   ...habitatSounds,
@@ -57,7 +78,10 @@ export const computed: ReadonlyMap<AudioCueId, FieldSound> = new Map([
   ...smallSounds,
   ...atlasSounds,
   ...shipSounds,
-]);
+];
+
+/** Every sound that is computed rather than recorded. */
+export const computed: ReadonlyMap<AudioCueId, FieldSound> = new Map(all.map(varied));
 
 /** Whether a sound is long enough to hold a frame up if it is not ready. */
 const long = ({ seconds, carry }: FieldSound) => seconds >= 2 || !!carry;

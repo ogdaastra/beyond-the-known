@@ -281,6 +281,19 @@ export interface SceneryOptions {
   readonly stone?: (material: MeshLambertMaterial) => void;
 }
 
+/** Slants the foot of something to the ground that it stands on, and leaves it as upright as it is. */
+function follow(row: number[], normal: Vector3, tall: number): void {
+  const [ux = 0, uy = 1, uz = 0] = [4, 5, 6].map((i) => (row[i] ?? 0) / tall);
+  const rise = Math.max(0.5, ux * normal.x + uy * normal.y + uz * normal.z);
+  for (const i of [0, 8]) {
+    const [x = 0, y = 0, z = 0] = row.slice(i, i + 3);
+    const drop = -(x * normal.x + y * normal.y + z * normal.z) / rise;
+    row[i] = x + ux * drop;
+    row[i + 1] = y + uy * drop;
+    row[i + 2] = z + uz * drop;
+  }
+}
+
 /**
  * Everything that grows or lies on the land and that nobody has to find. Each kind takes where its
  * ground suits it: trees where the soil is deep and damp, ferns where the sun does not reach, stones
@@ -870,6 +883,8 @@ export class Scenery implements GameSystem {
           if (stance === 'ground' && !solid) size.y = Math.min(tall, 0.8);
           matrix.compose(at, turn, size);
           const row = matrix.toArray();
+          // It grows upwards, but its foot follows the fall of the ground from one side to the other.
+          if (!stance || stance === 'up') if (!kind.stone && !kind.tall) follow(row, normal, tall);
           rows.push(row);
           if (solid) {
             const [hx, hy, hz] = kind.solid.half;

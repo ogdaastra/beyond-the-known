@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { Flesh, type Ring } from './flesh';
+import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
 
 const ring = (z: number, half: number, low: number, high: number, square = 2): Ring => ({
   z,
@@ -20,10 +20,10 @@ export function glint(): BufferGeometry {
       ring(-0.12, 0.014, -0.014, 0.014),
       ring(-0.21, 0.003, -0.003, 0.003),
     ],
-    8,
+    9,
     (_x, _y, z, around) => {
-      if (z > 0.16) return [0x14201f];
-      return [around > 0.1 ? 0x3d6b67 : 0xc9d2ae, z > 0 && around < 0.5 ? 0.35 : 0.1];
+      const flank = dye(0xc9d2ae, 0x3d6b67, soft(around, -0.35, 0.45));
+      return [dye(flank, 0x14201f, soft(z, 0.06, 0.15)), z > 0 && around < 0.5 ? 0.35 : 0.1];
     },
   );
   for (const turn of [90, 210, 330]) {
@@ -45,21 +45,29 @@ export function glint(): BufferGeometry {
 /** Comes to lights: a soft spindle in a collar, trailing four long ribbons. 1.2 m over all. */
 export function wick(): BufferGeometry {
   const flesh = new Flesh().loft(
-    [
-      ring(0.34, 0.03, -0.03, 0.03),
-      ring(0.31, 0.085, -0.075, 0.08),
-      ring(0.24, 0.125, -0.11, 0.12),
-      ring(0.14, 0.13, -0.115, 0.13),
-      ring(0.02, 0.1, -0.09, 0.105),
-      ring(-0.12, 0.066, -0.06, 0.07),
-      ring(-0.26, 0.036, -0.034, 0.038),
-      ring(-0.36, 0.014, -0.014, 0.014),
-    ],
-    10,
+    flowing(
+      [
+        ring(0.355, 0.012, -0.012, 0.014),
+        ring(0.34, 0.045, -0.04, 0.045),
+        ring(0.31, 0.085, -0.075, 0.08),
+        ring(0.24, 0.125, -0.11, 0.12),
+        ring(0.14, 0.13, -0.115, 0.13),
+        ring(0.02, 0.1, -0.09, 0.105),
+        ring(-0.12, 0.066, -0.06, 0.07),
+        ring(-0.26, 0.036, -0.034, 0.038),
+        ring(-0.36, 0.014, -0.014, 0.014),
+      ],
+      0.06,
+    ),
+    16,
     (_x, _y, z, around) => {
-      if (z > 0.29) return [0xf2e2c0, 1];
-      const spots = Math.abs(around) < 0.5 && z < 0.2 ? 0.55 : 0;
-      return [around > 0.3 ? 0x5a4668 : 0x8d7596, spots];
+      // The front of it is a clear dome with the lamp behind. That fades into the flesh round it.
+      const dome = soft(z, 0.255, 0.325);
+      const line = bump(around, 0, 0.4) * soft(z, 0.24, 0.12);
+      return [
+        dye(dye(0x9a7f9d, 0x4c3a5c, soft(around, -0.25, 0.7)), 0xf2e2c0, dome),
+        dome + 0.5 * line,
+      ];
     },
   );
   // The collar: eight soft lappets that open and close as it hangs in the water.
@@ -94,37 +102,41 @@ export function wick(): BufferGeometry {
         [x * 3.4, y * 3 - 0.006, -0.86],
       ],
       thick: 0.012,
-      steps: 5,
+      steps: 6,
+      bow: y > 0 ? 0.07 : -0.05,
       tint: 0xa58bb0,
       edge: 0xe6c9d6,
       glow: 0.7,
     });
   // Two forward eyes, set wide.
-  for (const side of [-1, 1])
-    flesh.knob([side * 0.098, 0.05, 0.245], [0.032, 0.036, 0.032], 0x120d18, 0x1d1626);
-  return flesh.build();
+  return flesh.eye([0.106, 0.045, 0.235], 0.026, 0x5d4869, 0xd9a868, 0.25, { round: 12 }).build();
 }
 
 /** Hunts shoals: 2.7 m of blade, with a long fine jaw. */
 export function lancer(): BufferGeometry {
   return new Flesh()
     .loft(
-      [
-        ring(1.42, 0.006, -0.01, 0.01),
-        ring(1.1, 0.026, -0.03, 0.03),
-        ring(0.82, 0.075, -0.085, 0.08),
-        ring(0.55, 0.135, -0.15, 0.17),
-        ring(0.2, 0.16, -0.19, 0.225),
-        ring(-0.25, 0.14, -0.165, 0.2),
-        ring(-0.7, 0.085, -0.1, 0.12),
-        ring(-1.02, 0.04, -0.045, 0.05),
-        ring(-1.16, 0.026, -0.05, 0.05),
-      ],
-      12,
+      flowing(
+        [
+          ring(1.42, 0.006, -0.01, 0.01),
+          ring(1.1, 0.026, -0.03, 0.03),
+          ring(0.82, 0.075, -0.085, 0.08),
+          ring(0.55, 0.135, -0.15, 0.17),
+          ring(0.2, 0.16, -0.19, 0.225),
+          ring(-0.25, 0.14, -0.165, 0.2),
+          ring(-0.7, 0.085, -0.1, 0.12),
+          ring(-1.02, 0.04, -0.045, 0.05),
+          ring(-1.16, 0.026, -0.05, 0.05),
+        ],
+        0.16,
+      ),
+      18,
       (_x, _y, z, around) => {
-        if (around < -0.5) return [0xa6b4ac];
-        if (Math.abs(around) < 0.22 && z < 0.7) return [0x7fa3a4, 0.8];
-        return [around > 0.6 ? 0x18242e : 0x31444f];
+        // Dark above and pale below, with the line that it feels the water with between them.
+        const back = dye(0x31444f, 0x18242e, soft(around, 0.25, 0.75));
+        const line = bump(around, 0.02, 0.2) * soft(z, 0.85, 0.55);
+        const belly = dye(back, 0xa6b4ac, soft(-around, 0.18, 0.6));
+        return [dye(belly, 0x7fa3a4, line), 0.8 * line];
       },
     )
     .fin({
@@ -181,8 +193,7 @@ export function lancer(): BufferGeometry {
       tint: 0x2a3b45,
       beat: 0,
     })
-    .knob([0.105, 0.03, 0.74], [0.022, 0.032, 0.036], 0x06080a, 0xc9b26a)
-    .knob([-0.105, 0.03, 0.74], [0.022, 0.032, 0.036], 0x06080a, 0xc9b26a)
+    .eye([0.088, 0.03, 0.735], 0.022, 0x2a3a44, 0xc9b26a)
     .build();
 }
 
@@ -190,22 +201,28 @@ export function lancer(): BufferGeometry {
 export function warden(): BufferGeometry {
   const flesh = new Flesh()
     .loft(
-      [
-        ring(1.12, 0.34, -0.2, 0.02, 2.6),
-        ring(1.0, 0.62, -0.28, 0.14, 2.8),
-        ring(0.72, 0.86, -0.34, 0.3, 2.6),
-        ring(0.32, 1.0, -0.36, 0.44, 2.4),
-        ring(-0.12, 0.92, -0.34, 0.46, 2.4),
-        ring(-0.55, 0.62, -0.28, 0.34, 2.2),
-        ring(-0.95, 0.34, -0.2, 0.22),
-        ring(-1.35, 0.16, -0.11, 0.13),
-        ring(-1.62, 0.07, -0.05, 0.06),
-      ],
-      14,
+      flowing(
+        [
+          ring(1.17, 0.12, -0.13, -0.04, 2.4),
+          ring(1.12, 0.36, -0.2, 0.02, 2.6),
+          ring(1.0, 0.62, -0.28, 0.14, 2.8),
+          ring(0.72, 0.86, -0.34, 0.3, 2.6),
+          ring(0.32, 1.0, -0.36, 0.44, 2.4),
+          ring(-0.12, 0.92, -0.34, 0.46, 2.4),
+          ring(-0.55, 0.62, -0.28, 0.34, 2.2),
+          ring(-0.95, 0.34, -0.2, 0.22),
+          ring(-1.35, 0.16, -0.11, 0.13),
+          ring(-1.62, 0.07, -0.05, 0.06),
+        ],
+        0.17,
+      ),
+      24,
       (x, _y, z, around) => {
-        if (around < -0.35) return [0xb79a7a];
-        const rib = Math.sin(z * 15) * 0.5 + Math.sin(x * 9 + z * 4) * 0.5;
-        return [rib > 0.25 ? 0x8a5a3c : around > 0.75 ? 0x4c3a31 : 0x6a4a38];
+        // Growth rings follow the edge of the shield, as they do on any shell.
+        const out = Math.hypot(x / 1.0, (z - 0.1) / 1.25);
+        const rib = 0.5 + 0.5 * Math.sin(out * 34 + 0.7 * Math.sin(Math.atan2(x, z) * 5));
+        const shell = dye(0x54392d, 0x8a5a3c, rib * soft(out, 0.15, 0.6));
+        return [dye(shell, 0xb79a7a, soft(-around, 0.2, 0.55))];
       },
     )
     .fin({
@@ -256,8 +273,8 @@ export function warden(): BufferGeometry {
   // Two blunt hammers under the front of the shield. This is what it knocks with.
   for (const side of [-1, 1])
     flesh
-      .knob([side * 0.4, -0.2, 1.16], [0.19, 0.17, 0.25], 0x9b7a58, 0xd3b083, 0, 8)
-      .knob([side * 0.52, 0.13, 0.94], [0.07, 0.08, 0.07], 0x15100c, 0xd98e32, 0.25);
+      .knob([side * 0.4, -0.2, 1.14], [0.18, 0.17, 0.25], 0x8a6a4c, 0xd3b083, 0, 14, 0.05)
+      .gaze([side * 0.55, 0.12, 0.97], [side, 0.35, 1.1], 0.062, 0x5a4032, 0xd98e32, { glow: 0.3 });
   // Shell crust, larger along the ridge.
   for (let i = 0; i < 26; i++) {
     const turn = i * 2.39996;
@@ -266,7 +283,10 @@ export function warden(): BufferGeometry {
     const z = 0.18 + Math.sin(turn) * r * 0.78;
     const size = 0.055 + 0.075 * (1 - r) + 0.03 * Math.sin(i * 5.1);
     const y = 0.4 - 0.36 * (x / 0.95) ** 2 - 0.2 * ((z - 0.1) / 0.95) ** 2;
-    flesh.knob([x, y, z], [size * 1.3, size, size * 1.2], 0x59443a, i % 3 ? 0x94836a : 0x6f7f68);
+    flesh.knob(
+      ...[[x, y, z] as const, [size * 1.3, size * 0.8, size * 1.2] as const],
+      ...[0x59443a, i % 3 ? 0x94836a : 0x6f7f68, 0, 9, 0.16],
+    );
   }
   // The crest: long spines with a glowing web. Beats over 10 mark them as folding.
   for (let i = 0; i < 9; i++) {
@@ -394,6 +414,7 @@ export function colossus(): BufferGeometry {
       [size * 1.4, size * 0.7, size * 1.7],
       0x3f4b48,
       [0x7f8b70, 0x9a9a83, 0x5e7467, 0x8c7a62][i % 4] ?? 0x7f8b70,
+      ...[0, 9, 0.17],
     );
   }
   // Five pairs of flippers, each a beat behind the one in front.

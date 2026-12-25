@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { Flesh, type Ring } from './flesh';
+import { dye, Flesh, flowing, soft, type Ring } from './flesh';
 import { paces, type Frame } from './skin';
 
 type Triple = readonly [number, number, number];
@@ -80,57 +80,59 @@ const curve = (a: Triple, bend: Triple, b: Triple, steps: number): Triple[] =>
 /** A grazer the size of a small truck: 1.9 m at the shoulder and 3 m long, with a face like a shovel. */
 export function bulwark(): BufferGeometry {
   const flesh = new Flesh().loft(
-    [
-      ring(0.98, 0.24, 0.98, 1.4),
-      ring(0.84, 0.42, 0.86, 1.62),
-      ring(0.5, 0.58, 0.76, 1.84, 2.3),
-      ring(0.08, 0.63, 0.72, 1.88, 2.4),
-      ring(-0.36, 0.58, 0.74, 1.74, 2.3),
-      ring(-0.78, 0.45, 0.78, 1.52),
-      ring(-1.08, 0.3, 0.84, 1.3),
-      ring(-1.28, 0.14, 0.93, 1.13),
-      ring(-1.38, 0.03, 0.99, 1.05),
-    ],
-    22,
+    flowing(
+      [
+        ring(0.98, 0.24, 0.98, 1.4),
+        ring(0.84, 0.42, 0.86, 1.62),
+        ring(0.5, 0.58, 0.76, 1.84, 2.3),
+        ring(0.08, 0.63, 0.72, 1.88, 2.4),
+        ring(-0.36, 0.58, 0.74, 1.74, 2.3),
+        ring(-0.78, 0.45, 0.78, 1.52),
+        ring(-1.08, 0.3, 0.84, 1.3),
+        ring(-1.28, 0.14, 0.93, 1.13),
+        ring(-1.38, 0.03, 0.99, 1.05),
+      ],
+      0.17,
+    ),
+    26,
     (x, y, z, around) => {
-      if (around < -0.55) return [0xb59a78];
-      // Bands of old mud, and a dark saddle over the shoulders.
-      const band = Math.sin(z * 7.5 + Math.sin(x * 5) * 0.8);
-      if (around > 0.72) return [0x4a4238];
-      return [band > 0.35 ? 0x8d7a5e : y < 1 ? 0x9a8465 : 0x6d614f];
+      // Old mud as high as it wades, dried in tide lines, and a dark saddle over the shoulders.
+      const deep = y + 0.07 * Math.sin(z * 5 + x * 3);
+      const line = 0.5 + 0.5 * Math.sin(deep * 34);
+      const mud = soft(1.42 - deep, 0, 0.34) * (0.72 + 0.28 * line);
+      const hide = dye(0x6d614f, 0x4a4238, soft(around, 0.35, 0.85));
+      return [dye(dye(hide, 0xa08a69, mud), 0xb59a78, soft(-around, 0.35, 0.65))];
     },
   );
   // The shovel: broad, flat in front, and carried low.
   flesh.loft(
-    [
-      ring(1.68, 0.2, 0.98, 1.06, 3),
-      ring(1.63, 0.3, 0.95, 1.14, 3),
-      ring(1.46, 0.33, 0.93, 1.27, 2.8),
-      ring(1.22, 0.28, 0.94, 1.38, 2.4),
-      ring(0.98, 0.26, 0.98, 1.44),
-      ring(0.74, 0.25, 1.0, 1.42),
-      ring(0.62, 0.18, 1.06, 1.36),
-    ],
-    16,
+    flowing(
+      [
+        ring(1.72, 0.1, 1, 1.04, 3),
+        ring(1.68, 0.2, 0.98, 1.06, 3),
+        ring(1.63, 0.3, 0.95, 1.14, 3),
+        ring(1.46, 0.33, 0.93, 1.27, 2.8),
+        ring(1.22, 0.28, 0.94, 1.38, 2.4),
+        ring(0.98, 0.26, 0.98, 1.44),
+        ring(0.74, 0.25, 1.0, 1.42),
+        ring(0.62, 0.18, 1.06, 1.36),
+      ],
+      0.1,
+    ),
+    22,
     (x, _y, z, around) => {
-      if (z > 1.6) return [0x3a312a];
-      if (around > 0.35 && Math.abs(x) < 0.1) return [0xb8a27c];
-      return [around < -0.4 ? 0xae9574 : z > 1.4 ? 0x7f6c54 : 0x6a5d4c];
+      // Rubbed pale along the ridge of the nose, and dark at the edge that it digs with.
+      const nose = soft(around, 0.2, 0.6) * soft(-Math.abs(x), -0.16, -0.05);
+      const head = dye(dye(0x6a5d4c, 0x7f6c54, soft(z, 1.2, 1.5)), 0xb8a27c, 0.8 * nose);
+      return [dye(dye(head, 0xae9574, soft(-around, 0.25, 0.6)), 0x3a312a, soft(z, 1.54, 1.63))];
     },
     [0, HEAD],
   );
   // Eyes at the corners of its head, under heavy lids. They are lit from inside when it is roused.
   for (const side of [-1, 1])
-    flesh.tube(
-      [
-        [side * 0.2, 1.24, 1.26],
-        [side * 0.27, 1.28, 1.29],
-        [side * 0.32, 1.29, 1.32],
-        [side * 0.345, 1.29, 1.335],
-      ],
-      (t) => 0.03 + 0.045 * Math.sin(Math.PI * Math.min(1, t * 1.1)),
-      ...[9, HEAD],
-      (t) => (t > 0.9 ? [0x0c0a08, 0] : t > 0.5 ? [0xd8a24a, 0.8] : [0x5a4d3e, 0]),
+    flesh.gaze(
+      ...([[side * 0.262, 1.27, 1.28], [side, 0.18, 0.45], 0.05, 0x5a4d3e, 0xd8a24a] as const),
+      { glow: 0.8, limb: [0, HEAD] },
     );
   // The frill: thirteen spines round the back of its head, with a web of light between them.
   for (let i = 0; i < 13; i++) {
@@ -163,7 +165,15 @@ export function bulwark(): BufferGeometry {
     const z = 0.6 - Math.floor(i / 2) * 0.17;
     const size = 0.05 + 0.025 * Math.sin(i * 3.7);
     const wide = 0.52 - 0.35 * Math.max(0, -z - 0.2);
-    flesh.knob([side * wide, 1.5 - 0.35 * Math.abs(z), z], [size, size, size], 0x594d3e, 0x9c8c6c);
+    flesh.knob(
+      [side * wide, 1.5 - 0.35 * Math.abs(z), z],
+      [size, size, size],
+      0x594d3e,
+      0x9c8c6c,
+      0,
+      9,
+      0.15,
+    );
   }
   const skin = (t: number): readonly [number] => [
     t > 0.9 ? 0x2c2622 : t > 0.5 ? 0x77684f : 0x685b49,

@@ -4,6 +4,7 @@ import type { GameServices, Vec3 } from '../../src/contracts';
 
 type SoundWindow = Window & {
   __BTK__?: GameServices;
+  /** The recordings that go round. The hum of a region is computed, at a rate of its own. */
   loops?: { source: AudioBufferSourceNode; gain: GainNode }[];
 };
 
@@ -17,7 +18,8 @@ test.beforeEach(async ({ page }) => {
     Object.defineProperty(AudioBufferSourceNode.prototype, 'connect', {
       value(this: AudioBufferSourceNode, ...args: unknown[]) {
         const [gain] = args;
-        if (gain instanceof GainNode && this.loop) loops.push({ source: this, gain });
+        const recorded = this.buffer?.sampleRate === this.context.sampleRate;
+        if (gain instanceof GainNode && this.loop && recorded) loops.push({ source: this, gain });
         const connected: unknown = Reflect.apply(connect, this, args);
         return connected;
       },

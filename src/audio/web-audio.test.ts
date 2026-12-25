@@ -37,7 +37,7 @@ it('defers ambience, routes it separately and fades it only once', async () => {
   const param = () => ({ value: 0, setTargetAtTime: vi.fn() });
   const biquad = () => ({ ...node(), frequency: param(), Q: param() });
   const filters: ReturnType<typeof biquad>[] = [];
-  const source = { ...node(), frequency: { value: 0 }, start: vi.fn(), stop: vi.fn() };
+  const source = { ...node(), playbackRate: { value: 1 }, start: vi.fn(), stop: vi.fn() };
   const close = vi.fn(() => Promise.resolve());
   vi.stubGlobal(
     'AudioContext',
@@ -57,7 +57,9 @@ it('defers ambience, routes it separately and fades it only once', async () => {
         gains.push(gain);
         return gain;
       };
-      createOscillator = () => source;
+      sampleRate = 8000;
+      createBuffer = () => ({ copyToChannel: vi.fn() });
+      createBufferSource = () => source;
       resume = () => Promise.resolve();
       close = close;
     },
