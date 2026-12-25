@@ -4,32 +4,23 @@ import { basinSounds } from './basin-sounds';
 import { bodySounds } from './body-sounds';
 import { breathSounds } from './breath-sounds';
 import { citySounds } from './city-sounds';
-import { companySounds } from './company-sounds';
 import { farSounds } from './far-sounds';
 import { homeSounds } from './home-sounds';
-import { landSounds } from './land-sounds';
 import { recorded } from './recorded';
-import { darkSounds, roars } from './roars';
 import { signalSounds } from './signal-sounds';
 import { smallSounds } from './small-sounds';
-import { giantLifeSounds } from './giant-life-sounds';
-import { openLifeSounds } from './open-life-sounds';
 import { soundingDangerSounds } from './sounding-danger-sounds';
-import { soundingLifeSounds } from './sounding-life-sounds';
 import { soundingWorksSounds } from './sounding-works-sounds';
 import { stepSounds } from './step-sounds';
 import { waterSounds } from './water-sounds';
 import { weatherSounds } from './weather-sounds';
 import { wreckSounds } from './wreck-sounds';
-import { wildlifeSounds } from './wildlife-sounds';
 
 /** What is heard so often, or so many times in a row, that one way of making it is not enough. */
 const often: ReadonlySet<string> = new Set([
   ...['stroke_surface', 'stroke_under', 'suit_rustle', 'suit_creak', 'pant_in', 'pant_out'],
-  ...['land_soft', 'small_patter', 'small_chirr'],
-  ...['small_pip', 'leaves_part', 'shoal_rush', 'wick_trill', 'skirl_ask', 'skirl_alarm'],
-  ...['stilt_step', 'sidler_ask', 'rasp_tick', 'rasp_grate', 'comber_dig', 'picker_patter'],
-  ...['climber_step', 'grazer_crop', 'thatch_crop', 'hoop_step', 'fold_stop', 'warden_knock'],
+  'land_soft',
+  'leaves_part',
 ]);
 const ways = new Map<FieldSound['voice'], readonly FieldSound['voice'][]>();
 /** Two more ways of each of those. Wherever it is heard, near or far, it is made in the same ones. */
@@ -49,17 +40,9 @@ const all: readonly (readonly [AudioCueId, FieldSound])[] = [
   ...bodySounds,
   ...breathSounds,
   ...stepSounds,
-  ...wildlifeSounds,
-  ...landSounds,
-  ...companySounds,
   ...basinSounds,
   ...citySounds,
   ...farSounds,
-  ...soundingLifeSounds,
-  ...giantLifeSounds,
-  ...openLifeSounds,
-  ...roars,
-  ...darkSounds,
   ...soundingWorksSounds,
   ...soundingDangerSounds,
   ...smallSounds,
