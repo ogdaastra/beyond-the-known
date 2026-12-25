@@ -20,11 +20,13 @@ const loops = {
   air: { name: 'body/flow-wind-1', loud: 0.17 },
   weight: { name: 'body/flow-weight-1', loud: 0.2 },
 } as const;
+/** How far to its own side each of the two copies is. */
+const EAR = 0.9;
 type Band = keyof typeof loops;
 const bands = Object.keys(loops) as Band[];
 
 interface Loop {
-  readonly source: AudioBufferSourceNode;
+  readonly sources: readonly AudioBufferSourceNode[];
   readonly filter: BiquadFilterNode;
   readonly gain: GainNode;
 }
@@ -66,17 +68,24 @@ export class FlowVoice implements SoundLayer {
     const { context: ctx, output } = this;
     const buffer = this.library?.get(loops[band].name);
     if (!ctx || !output || !buffer) return null;
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    source.connect(filter).connect(gain).connect(output);
-    // Never the same stretch of it at the start of every swim.
-    source.start(0, Math.random() * buffer.duration);
-    const loop = { source, filter, gain };
+    filter.connect(gain).connect(output);
+    // It goes past both ears, and neither hears quite the same of it.
+    const sources = [-EAR, EAR].map((side) => {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      const ear = ctx.createStereoPanner();
+      ear.pan.value = side;
+      source.connect(ear).connect(filter);
+      // Never the same stretch of it at the start of every swim.
+      source.start(0, Math.random() * buffer.duration);
+      return source;
+    });
+    const loop = { sources, filter, gain };
     this.playing.set(band, loop);
     return loop;
   }
@@ -88,7 +97,7 @@ export class FlowVoice implements SoundLayer {
     const now = this.context.currentTime;
     loop.gain.gain.setTargetAtTime(loops[band].loud * level, now, seconds);
     loop.filter.frequency.setTargetAtTime(bright, now, seconds);
-    loop.source.playbackRate.setTargetAtTime(rate, now, seconds);
+    for (const { playbackRate } of loop.sources) playbackRate.setTargetAtTime(rate, now, seconds);
   }
 
   /** Call as often as is convenient. Everything slides to its new level. */
@@ -110,8 +119,8 @@ export class FlowVoice implements SoundLayer {
 
   stop(): void {
     this.quiet = 0;
-    for (const { source, gain } of this.playing.values()) {
-      source.stop();
+    for (const { sources, gain } of this.playing.values()) {
+      for (const source of sources) source.stop();
       gain.disconnect();
     }
     this.playing.clear();

@@ -70,6 +70,17 @@ export const worldRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioC
   }),
   cue('leaves_part', { takes: takes('world/leaves-part', 4), gain: 0.21, vary: 0.1 }),
 
+  // All round, and never the reason for anything: see `all-round.ts`.
+  cue('cave_drop', { takes: takes('world/drops', 5), gain: 0.13, vary: 0.1, carry: 5, late: true }),
+  cue('stones_run', {
+    takes: takes('world/gravel', 3),
+    gain: 0.07,
+    vary: 0.1,
+    carry: 8,
+    late: true,
+  }),
+  cue('leaves_stir', { takes: takes('world/leaves-part', 4), gain: 0.11, vary: 0.12, carry: 4 }),
+
   // The old city, and what answers it from far below.
   cue('city_light', {
     ...{ takes: takes('world/tube-hum', 1), gain: 0.27, carry: 22, late: true },

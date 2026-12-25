@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import type { Bus } from './desk';
+import type { Field } from './field';
 import type { Library } from './library';
 
 /** A part of the mix with nodes of its own. It joins once the browser has allowed any sound. */
@@ -12,6 +13,7 @@ export interface SoundLayer {
     signal: AbortSignal,
     caption: (text: string) => void,
     library: Library,
+    field: Field,
   ): void;
 }
 

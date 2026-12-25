@@ -55,15 +55,15 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
 
   // Only the first breath of the first dive has words. After that it is always there.
   ...spoken('dive_out', 'Your breath leaves in a rush of bubbles.', bubbles),
-  cue('dive_out_hard', { ...bubbles, takes: takes('body/bubbles-hard', 5), gain: 0.32 }),
+  cue('dive_out_hard', { ...bubbles, takes: takes('body/bubbles-hard', 5), gain: 0.17 }),
   cue('dive_in', draw),
-  cue('dive_in_hard', { ...draw, gain: 0.18, speed: 1.35 }),
+  cue('dive_in_hard', { ...draw, gain: 0.085, speed: 1.35 }),
   cue('pant_out', { takes: takes('body/pant-out', 5), gain: 0.19, vary: 0.05 }),
   cue('pant_in', { takes: takes('body/pant-in', 4), gain: 0.125, vary: 0.05 }),
   cue('sigh_out', { takes: takes('body/sigh', 3), gain: 0.11, vary: 0.04 }),
   cue('breath_recovery', {
     takes: gasp,
-    gain: 0.35,
+    gain: 0.2,
     caption: 'Catching breath · inhale.',
     // Leaves the splash clear.
     wait: 0.4,

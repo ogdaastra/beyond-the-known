@@ -19,6 +19,12 @@ const desk = () => {
       ...{ threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() },
     }),
     createWaveShaper: () => ({ ...node(), curve: null }),
+    createChannelSplitter: node,
+    createChannelMerger: node,
+    createPanner: () => ({
+      ...node(),
+      ...{ positionX: param(), positionY: param(), positionZ: param() },
+    }),
   };
 };
 
@@ -36,7 +42,7 @@ it('defers ambience, routes it separately and fades it only once', async () => {
   });
   const gains: ReturnType<typeof gainNode>[] = [];
   const param = () => ({ value: 0, setTargetAtTime: vi.fn() });
-  const biquad = () => ({ ...node(), frequency: param(), Q: param() });
+  const biquad = () => ({ ...node(), frequency: param(), Q: param(), gain: param() });
   const filters: ReturnType<typeof biquad>[] = [];
   const source = { ...node(), playbackRate: { value: 1 }, start: vi.fn(), stop: vi.fn() };
   const close = vi.fn(() => Promise.resolve());
@@ -49,6 +55,9 @@ it('defers ambience, routes it separately and fades it only once', async () => {
       destination = node();
       createDynamicsCompressor = desk().createDynamicsCompressor;
       createWaveShaper = desk().createWaveShaper;
+      createChannelSplitter = desk().createChannelSplitter;
+      createChannelMerger = desk().createChannelMerger;
+      createPanner = desk().createPanner;
       createBiquadFilter = () => {
         const filter = biquad();
         filters.push(filter);
@@ -76,20 +85,21 @@ it('defers ambience, routes it separately and fades it only once', async () => {
   await audio.resume();
   // The hum is a recording, and begins as soon as it has been downloaded.
   await vi.waitFor(() => {
-    expect(source.start).toHaveBeenCalledTimes(1);
+    expect(source.start).toHaveBeenCalledTimes(6);
   });
-  const [master] = gains;
+  const master = gains.find(({ gain }) => gain.value === 0.25);
   // The last filter is the one that the weather goes through, on its way to the rest of the world.
   const filter = filters.at(-1);
   const [ambience, envelope] = gains.slice(-2);
   if (!master || !filter || !ambience || !envelope) throw new Error('Nothing was connected');
   expect(master.gain.value).toBe(0.25);
   expect(ambience.connect).toHaveBeenCalledWith(filter);
+  // From there to every side of the head.
   expect(filter.connect).toHaveBeenCalledWith(gains.at(-3));
   expect(filter.frequency.value).toBe(20000);
   expect(envelope.connect).toHaveBeenCalledWith(ambience);
   audio.setAmbience(cue);
-  expect(source.start).toHaveBeenCalledTimes(1);
+  expect(source.start).toHaveBeenCalledTimes(6);
   expect(audio.play(audioCueId('missing'))).toBeNull();
   audio.setMasterVolume(2);
   expect(master.gain.setTargetAtTime).toHaveBeenCalledWith(1, 1, 0.015);
@@ -97,7 +107,7 @@ it('defers ambience, routes it separately and fades it only once', async () => {
   expect(source.stop).toHaveBeenCalledWith(1.3);
   audio.dispose();
   audio.dispose();
-  expect(source.stop).toHaveBeenCalledTimes(1);
+  expect(source.stop).toHaveBeenCalledTimes(6);
   expect(close).toHaveBeenCalledTimes(1);
   expect(audio.unlocked).toBe(false);
 });
@@ -118,7 +128,10 @@ it('never plays the same recording twice running', async () => {
       destination = node();
       createDynamicsCompressor = desk().createDynamicsCompressor;
       createWaveShaper = desk().createWaveShaper;
-      createBiquadFilter = () => ({ ...node(), frequency: param, Q: param });
+      createChannelSplitter = desk().createChannelSplitter;
+      createChannelMerger = desk().createChannelMerger;
+      createPanner = desk().createPanner;
+      createBiquadFilter = () => ({ ...node(), frequency: param, Q: param, gain: param });
       createGain = node;
       createBuffer = () => ({ copyToChannel: vi.fn() });
       decodeAudioData = (data: unknown) => Promise.resolve(data);
@@ -163,7 +176,10 @@ it('plays the very take that it waited for', async () => {
       destination = node();
       createDynamicsCompressor = desk().createDynamicsCompressor;
       createWaveShaper = desk().createWaveShaper;
-      createBiquadFilter = () => ({ ...node(), frequency: param, Q: param });
+      createChannelSplitter = desk().createChannelSplitter;
+      createChannelMerger = desk().createChannelMerger;
+      createPanner = desk().createPanner;
+      createBiquadFilter = () => ({ ...node(), frequency: param, Q: param, gain: param });
       createGain = node;
       createBuffer = () => ({ copyToChannel: vi.fn() });
       decodeAudioData = (data: unknown) => Promise.resolve(data);
@@ -201,7 +217,15 @@ it('has every sound made by a worker, and carries on by itself if that fails', a
       destination = node();
       createDynamicsCompressor = desk().createDynamicsCompressor;
       createWaveShaper = desk().createWaveShaper;
-      createBiquadFilter = () => ({ ...node(), frequency: { value: 0 }, Q: { value: 0 } });
+      createChannelSplitter = desk().createChannelSplitter;
+      createChannelMerger = desk().createChannelMerger;
+      createPanner = desk().createPanner;
+      createBiquadFilter = () => ({
+        ...node(),
+        frequency: { value: 0 },
+        Q: { value: 0 },
+        gain: { value: 0 },
+      });
       createGain = node;
       createBuffer = (_channels: number, length: number) => {
         const buffer = { length, copyToChannel: vi.fn() };
