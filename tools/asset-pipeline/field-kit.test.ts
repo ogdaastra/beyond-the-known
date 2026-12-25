@@ -5,7 +5,7 @@ import { fieldKitModel } from './field';
 it('rebuilds the tools with their pivots retained', async () => {
   const { glb, min, max } = await fieldKitModel();
   expect(glb.equals(readFileSync('assets/models/field-kit.glb'))).toBe(true);
-  expect(min[1]).toBeCloseTo(-0.064, 4);
+  expect(min[1]).toBeCloseTo(-0.076, 4);
   expect(max[1]).toBeCloseTo(0.269, 4);
   const document = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))) as {
     nodes: { name: string; mesh: number }[];
@@ -17,8 +17,8 @@ it('rebuilds the tools with their pivots retained', async () => {
   const points = document.meshes[scanner.mesh]?.primitives[0]?.attributes.POSITION;
   if (points === undefined) throw new Error('Missing body');
   const bounds = document.accessors[points];
-  // The pane stays in front of the wrist, with the grip at its original height.
+  // The pane stays in front of the wrist, and its wide foot below the hand.
   expect(bounds?.max[2]).toBeLessThan(0);
-  expect(bounds?.min[1]).toBeCloseTo(-0.064, 4);
+  expect(bounds?.min[1]).toBeCloseTo(-0.076, 4);
   expect(document.nodes.map((n) => n.name)).toEqual(['held-scanner', 'held-receiver']);
 });

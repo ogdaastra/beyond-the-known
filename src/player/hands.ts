@@ -43,6 +43,7 @@ import {
   THUMB,
   TURN,
   unpack,
+  type Curl,
   type Pose,
   type Track,
 } from './pose';
@@ -109,13 +110,19 @@ export interface Scene {
 interface Mount {
   readonly at: Vec3;
   readonly turn?: readonly [x: number, y: number, z: number];
+  /** How the hand closes on it, with a finger on its key, if not as on a plain round grip. */
+  readonly hold?: { readonly curl: Curl; readonly thumb: number };
 }
 /** The point of each tool that sits in the middle of the fist, in its own space. */
 const upright = (y: number, z: number): Mount => ({
   at: [-FIST[0], FIST[1] - y, FIST[2] - z],
 });
 const mounts: Readonly<Record<string, Mount>> = {
-  'held-scanner': upright(0, -0.062),
+  // Its handle is a thick one.
+  'held-scanner': {
+    at: [-0.038, FIST[1], FIST[2] + 0.062],
+    hold: { curl: [0.42, 0.6, 0.6, 0.57], thumb: 0.35 },
+  },
   'held-receiver': upright(0, -0.062),
   'survey-pick': upright(0, -0.02),
   'arc-cutter': upright(-0.02, -0.012),
@@ -535,6 +542,11 @@ export class Hands {
         if (!still) nudge(step, 0.0012 * Math.sin(now * 83), 0.0012 * Math.sin(now * 71), 0);
       }
       lay(out, step, smooth(this.labour));
+    }
+    const { hold } = mounts[this.tool?.name ?? ''] ?? other;
+    if (hold) {
+      for (const [f, curl] of hold.curl.entries()) out[CURL + f] = curl;
+      out[THUMB] = hold.thumb;
     }
     const down = smooth(this.changing);
     if (down > 0.002) {

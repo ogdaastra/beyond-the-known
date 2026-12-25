@@ -14,9 +14,11 @@ import { rounded, SCANNER, SPINE, spine } from '../../src/player/scanner-parts';
 // Millimetres round the grip, like the rest of the field kit. The tool points along −Z.
 type Point = readonly [x: number, y: number, z: number];
 const rubber = 0x1d2832,
+  grip = 0x35464f,
   navy = 0x2b3f4e,
   cream = 0xe9e1c7,
   orange = 0xf47736,
+  stud = 0x4b616c,
   steel = 0x8fa1a8,
   glass = 0x062a35,
   aqua = 0x8dffe4;
@@ -65,12 +67,15 @@ function sweep(
   sides: number,
   square: number,
   paint: (angle: number, along: number) => number,
+  /** How much further out the skin is there. */
+  swell: (angle: number, along: number) => number = () => 0,
 ): void {
   const laid = rows.map((row) => {
     const { at, x = 0, y = 0, square: own = square } = row;
     return corners(row, own, sides).map((angle) => {
       const [across, up] = rounded(angle, row.rx, row.ry, own);
-      return metres(place(x + across, y + up, at));
+      const more = 1 + swell(angle, at) / (Math.hypot(across, up) || 1);
+      return metres(place(x + across * more, y + up * more, at));
     });
   });
   const point = (j: number, i: number): Point => laid[j]?.[i] ?? [0, 0, 0];
@@ -160,46 +165,201 @@ function finish(f: Forge, node: string) {
   return { node, geometry, tint: '#ffffff' };
 }
 
-/** A sleek body with a pane of glass over the hand, which opens out into a wide scanning head. */
-export function scanner() {
-  const f = new Forge(0);
+/** The full body, which only draws in a little before it opens out into the hood. */
+const shell = eased(
+  [
+    { at: -18, rx: 29, ry: 22.4, square: 2.7 },
+    { at: -34, rx: 32.6, ry: 25.2, square: 2.8 },
+    { at: -62, rx: 34.4, ry: 26, square: 2.9 },
+    { at: -100, rx: 34.2, ry: 24.9, square: 2.9 },
+    { at: -134, rx: 33, ry: 23.8, square: 2.9 },
+    { at: -156, rx: 34, ry: 23.8, square: 3 },
+    { at: -170, rx: 38, ry: 25.2, square: 3.1 },
+    { at: -180, rx: 42, ry: 27.2, square: 3.2 },
+    { at: -189, rx: 44.8, ry: 28.9, square: SCANNER.window.square },
+  ],
+  3,
+);
+/** Where two parts of the body meet. */
+const SEAMS = [-60, -154] as const;
+/** The body at that point along it. */
+function girth(at: number): Section {
+  const next = Math.max(
+    1,
+    shell.findIndex((row) => row.at <= at),
+  );
+  const [a, b] = [shell[next - 1], shell[next]];
+  if (!a || !b) throw new Error('Past the end of the body');
+  const t = (at - a.at) / (b.at - a.at);
+  const mix = (from: number, to: number) => from + (to - from) * t;
+  return {
+    at,
+    rx: mix(a.rx, b.rx),
+    ry: mix(a.ry, b.ry),
+    square: mix(a.square ?? 3, b.square ?? 3),
+  };
+}
+/** The same sections, with a fine groove where the parts meet. */
+function seamed(rows: readonly Section[]): Section[] {
+  const grooves = SEAMS.flatMap((z) =>
+    [
+      [0.8, 0],
+      [0.7, 1.1],
+      [-0.7, 1.1],
+      [-0.8, 0],
+    ].map(([off = 0, deep = 0]) => {
+      const row = girth(z + off);
+      return { ...row, rx: row.rx - deep, ry: row.ry - deep };
+    }),
+  );
+  const clear = rows.filter(({ at }) => SEAMS.every((z) => Math.abs(z - at) > 1.5));
+  return [...clear, ...grooves].sort((a, b) => b.at - a.at);
+}
+/** A point on the body, `off` its skin. */
+function onBody(angle: number, at: number, off: number): Point {
+  const { rx, ry, square = 3 } = girth(at);
+  const [x, y] = rounded(angle, rx + off, ry + off, square);
+  return [x, AXIS + y, at];
+}
 
-  // The grip: an oval that narrows under the body, with a thin cap below.
+/** Where the middle of the handle is along the tool. */
+const HANDLE = -62;
+/** Down the handle: half of its width, and how far it goes to the front and to the back. */
+const waist = [
+  [68, 15, 25, 22],
+  [56, 17.5, 24.5, 22.5],
+  [44, 20, 23.5, 22],
+  [32, 21.8, 24.2, 22.4],
+  [18, 23, 25.6, 25],
+  [2, 23.8, 26.6, 28],
+  [-14, 23.6, 26.4, 28.6],
+  [-28, 22.4, 25.4, 26.6],
+  [-40, 22, 25.6, 25],
+  [-49, 23.8, 28.4, 26],
+  [-56, 27, 32.4, 29],
+  [-61, 30, 35.6, 32],
+] as const;
+const down = [1, 2, 3].map(
+  (of) => new CatmullRomCurve3(waist.map((row) => new Vector3(row[0], row[of], 0))),
+);
+/** One section of the handle, from 0 at its top to 1 where the foot begins. */
+function slice(t: number): Required<Section> {
+  const [wide, front, back] = down.map((curve) => curve.getPoint(t)) as [Vector3, Vector3, Vector3];
+  const ry = (front.y + back.y) / 2;
+  return { at: wide.x, rx: wide.y, ry, x: 0, y: (front.y - back.y) / 2, square: 2.3 };
+}
+/** How far down the handle that height is, for `slice`. */
+function depth(y: number): number {
+  let [above, below] = [0, 1];
+  for (let i = 0; i < 24; i++) {
+    const half = (above + below) / 2;
+    if (slice(half).at > y) above = half;
+    else below = half;
+  }
+  return (above + below) / 2;
+}
+/** 1 in the middle and 0 from `wide` on. */
+const hump = (away: number, wide: number) => Math.max(0, 1 - (away / wide) ** 2) ** 2;
+/** What the fingers have pressed into it: hollows for three of them, in front and on the left. */
+function pressed(angle: number, y: number): number {
+  const turn = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  const there = hump(turn - 2, 1.95) ** 0.5;
+  const ridge = [20.5, 0.3, -19.5].reduce((sum, at) => sum + hump(y - at, 9.5), 0);
+  return there * hump(y + 1, 50) ** 0.3 * (3 * ridge - 1.3);
+}
+
+/** A handle shaped by a hand: hollows for the fingers, a full back for the palm, and a wide foot. */
+function handle(f: Forge): void {
+  const place = (x: number, y: number, along: number): Point => [x, along, HANDLE - y];
+  const rows = Array.from({ length: 43 }, (_, i) => slice(i / 42));
+  sweep(f, place, rows, 36, 2.3, () => grip, pressed);
+  // The foot: a pale band with an orange line over it.
+  const foot = (at: number, more: number): Section => ({
+    at,
+    rx: 30 + more,
+    ry: 33.8 + more,
+    y: 1.8,
+  });
   sweep(
     f,
-    (x, y, along) => [x, along, -62 - y],
+    place,
     [
-      { at: 64, rx: 10, ry: 25 },
-      { at: 50, rx: 13, ry: 21 },
-      { at: 34, rx: 16.5, ry: 19.5 },
-      { at: 6, rx: 18.5, ry: 21.5 },
-      { at: -24, rx: 18, ry: 21.5 },
-      { at: -46, rx: 16, ry: 19.5 },
-      { at: -53, rx: 16, ry: 19.5 },
-      { at: -54.6, rx: 16.6, ry: 20.1 },
-      { at: -57, rx: 16.6, ry: 20.1 },
-      { at: -58, rx: 15.8, ry: 19.3 },
-      { at: -62.5, rx: 14.6, ry: 18 },
-      { at: -64, rx: 12, ry: 15.5 },
-      { at: -64, rx: 0, ry: 0 },
+      foot(-61, 0),
+      foot(-61.2, 0.9),
+      foot(-63, 1.1),
+      foot(-63.2, 0.7),
+      foot(-70, 0.9),
+      foot(-70.3, 0.1),
+      foot(-73, -0.6),
+      foot(-75, -2.6),
+      foot(-76, -6),
+      { at: -76, rx: 0, ry: 0, y: 1.8 },
     ],
-    32,
-    2.5,
-    (_, y) => (y < -57.5 ? navy : y < -54 ? cream : rubber),
+    44,
+    2.3,
+    (_, y) => (y > -63.1 ? orange : y > -70.2 ? cream : navy),
   );
+  // Studs to hold on to, over the back and both cheeks.
+  const [out, side, up, over] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+  const skin = (t: number, angle: number, to: Vector3) => {
+    const { at, rx, ry, y, square } = slice(t);
+    const [x, z] = rounded(angle, rx, ry, square);
+    const more = 1 + pressed(angle, at) / Math.hypot(x, z);
+    return to.set(...place(x * more, y + z * more, at));
+  };
+  for (let row = 0; row < 14; row++) {
+    const t = depth(27 - row * 5.4);
+    for (let k = -6; k <= 6; k++) {
+      const angle = -Math.PI / 2 + (k + (row % 2) / 2) * 0.235;
+      const at = skin(t, angle, new Vector3());
+      // To the right and up over the skin, so that the two of them face outwards.
+      side.subVectors(skin(t, angle - 0.02, over), at).normalize();
+      up.subVectors(skin(t - 0.004, angle, over), at).normalize();
+      out.crossVectors(up, side).normalize();
+      const corner = (i: number, r: number, high: number): Point => {
+        const a = (i / 6) * Math.PI * 2;
+        over
+          .copy(at)
+          .addScaledVector(side, r * Math.sin(a))
+          .addScaledVector(up, r * Math.cos(a));
+        return metres(over.addScaledVector(out, high).toArray());
+      };
+      for (let i = 0; i < 6; i++)
+        f.quad(
+          corner(i, 2.2, -0.4),
+          corner(i + 1, 2.2, -0.4),
+          corner(i + 1, 1.5, 0.8),
+          corner(i, 1.5, 0.8),
+          [stud],
+        );
+      f.quad(corner(0, 1.5, 0.8), corner(1, 1.5, 0.8), corner(2, 1.5, 0.8), corner(3, 1.5, 0.8), [
+        stud,
+      ]);
+      f.quad(corner(3, 1.5, 0.8), corner(4, 1.5, 0.8), corner(5, 1.5, 0.8), corner(0, 1.5, 0.8), [
+        stud,
+      ]);
+    }
+  }
   // The key under the first finger.
   f.part(
     rod(
       [
-        [0, 58, -92],
-        [0, 47, -89],
-        [0, 35, -91],
+        [0, 58, -94],
+        [0, 47, -91],
+        [0, 34, -94],
       ],
-      3.4,
+      3.8,
     ),
     orange,
     { grain: 0 },
   );
+}
+
+/** A sleek body with a pane of glass over the hand, which opens out into a wide scanning head. */
+export function scanner() {
+  const f = new Forge(0);
+
+  handle(f);
 
   // One skin from end to end: a full pale shell over a dark keel, which draws in to a neck and then
   // opens out into the hood. A window runs over that from side to side, and its face is dark.
@@ -210,23 +370,10 @@ export function scanner() {
     (x, y, along) => [x, AXIS + y, along],
     [
       { at: -8, rx: 0, ry: 0, square: 2.4 },
-      { at: -8, rx: 14, ry: 11, square: 2.4 },
-      { at: -9, rx: 17.5, ry: 14, square: 2.4 },
-      { at: -12, rx: 20.5, ry: 16.8, square: 2.5 },
-      ...eased(
-        [
-          { at: -18, rx: 23, ry: 19.2, square: 2.6 },
-          { at: -34, rx: 25.8, ry: 21.8, square: 2.7 },
-          { at: -62, rx: 26.5, ry: 22.5, square: 2.7 },
-          { at: -100, rx: 25, ry: 20.8, square: 2.7 },
-          { at: -134, rx: 22.6, ry: 19.2, square: 2.7 },
-          { at: -156, rx: 23.4, ry: 19, square: 2.8 },
-          { at: -170, rx: 29.4, ry: 21.2, square: 2.9 },
-          { at: -180, rx: 38, ry: 25.2, square: 3.1 },
-          { at: -189, rx: 44.4, ry: 28.8, square: window.square },
-        ],
-        3,
-      ),
+      { at: -8, rx: 18, ry: 13, square: 2.4 },
+      { at: -9, rx: 22.5, ry: 16.6, square: 2.4 },
+      { at: -12, rx: 26, ry: 19.6, square: 2.5 },
+      ...seamed(shell),
       { at: wz + 6.2, rx: 46, ry: 30 },
       { at: wz + 5.6, rx: ww, ry: wh },
       { at: wz - 5.6, rx: ww, ry: wh },
@@ -245,6 +392,7 @@ export function scanner() {
     window.square,
     (angle, z) => {
       const up = Math.sin(angle);
+      if (SEAMS.some((at) => Math.abs(z - at) < 0.8)) return rubber;
       if (z < wz + 6 && z > wz - 6) return up > -0.3 ? glass : navy;
       if (z > -213.4) return up > -0.3 ? cream : up > -0.42 ? orange : navy;
       if (z > -215.6) return orange;
@@ -277,13 +425,30 @@ export function scanner() {
   eye(25, 4, 7);
   f.part(plate(58, 3, 2, 1.5, 0.4), aqua, { at: metres([0, AXIS - 15.5, -231]), grain: 0 });
 
-  // A dark channel along its back for the lamps.
-  const [front, back] = [lamps.from * 1000 - 7, lamps.to * 1000 + 7];
-  f.part(plate(11, back - front, 2.4, 5), rubber, {
-    at: metres([0, spine(m((front + back) / 2)) * 1000 - 0.2, (front + back) / 2]),
-    turn: [-Math.PI / 2 - SPINE, 0, 0],
-    grain: 0,
-  });
+  // A dark deck along its back, with the lamps let into it.
+  const [front, back] = [lamps.from * 1000 - 8, lamps.to * 1000 + 14];
+  const deck = (wide: number, trim: number, high: number, tint: number) =>
+    f.part(plate(wide, back - front - trim, 2.4, 6), tint, {
+      at: metres([0, spine(m((front + back) / 2)) * 1000 + high, (front + back) / 2]),
+      turn: [-Math.PI / 2 - SPINE, 0, 0],
+      grain: 0,
+    });
+  deck(23, 0, -0.7, navy);
+  deck(12, 6, -0.2, rubber);
+  // Vents in both cheeks, for whatever gets warm in there.
+  for (const cheek of [0, Math.PI])
+    for (let i = 0; i < 5; i++) {
+      const z = -92 - i * 9;
+      const turn = cheek ? -1 : 1;
+      f.part(
+        rod(
+          [0.62, 0.36, 0.1].map((up, j) => onBody(cheek + turn * up, z - 4 + j * 4, -0.9)),
+          1.7,
+        ),
+        rubber,
+        { grain: 0 },
+      );
+    }
 
   // The shell runs on up the back of the pane as one fin, so that the two are a single piece.
   sweep(
@@ -291,12 +456,12 @@ export function scanner() {
     (x, y, along) => [x, along, y],
     [
       { at: 142, rx: 0, ry: 0, y: -29 },
-      { at: 142, rx: 19, ry: 2, y: -29 },
-      { at: 132, rx: 20, ry: 4, y: -27 },
-      { at: 120, rx: 19, ry: 7.5, y: -26 },
-      { at: 109, rx: 17.5, ry: 13, y: -27 },
-      { at: 99, rx: 17.5, ry: 20, y: -32 },
-      { at: 88, rx: 18, ry: 28, y: -38 },
+      { at: 142, rx: 27, ry: 2, y: -29 },
+      { at: 132, rx: 28, ry: 4, y: -27 },
+      { at: 120, rx: 27, ry: 7.5, y: -26 },
+      { at: 109, rx: 26, ry: 13, y: -27 },
+      { at: 99, rx: 26, ry: 20, y: -32 },
+      { at: 88, rx: 27, ry: 28, y: -38 },
     ],
     32,
     2.6,
@@ -352,7 +517,7 @@ export function lampModule() {
 /** A cell slung under the neck, clear of the fingers. */
 export function reserveModule() {
   const f = new Forge(0);
-  const y = AXIS - 29;
+  const y = AXIS - 34;
   sweep(
     f,
     (across, up, along) => [across, y + up, along],
