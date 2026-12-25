@@ -3513,6 +3513,12 @@ function drill(f: Slipway, at: Triple): void {
     }
   });
 }
+/**
+ * The hatch in the maker's hood that its projector folds away behind, from the middle of the foot
+ * of her front. Only the side away from the bulkhead has one.
+ */
+export const makerHatch = { face: -0.012, up: 1.76, aside: 0.42 } as const;
+
 /** A cabinet with a window in it, a bed that shines and an arm that builds what it is told to. */
 function maker(f: Slipway): void {
   const [x0, x1, , top, z0, z1] = built.maker;
@@ -3547,6 +3553,10 @@ function maker(f: Slipway): void {
   f.rod(steel, [x - w / 2 + 0.1, 0.68, z - 0.1], [x + w / 2 - 0.1, 0.68, z - 0.1], 0.02, 8);
   f.rod(steel, [x - w / 2 + 0.1, 0.62, z - 0.1], [x + w / 2 - 0.1, 0.62, z - 0.1], 0.02, 8);
   f.within({ at: [x, 0, z1] }, () => {
+    const hatch: Triple = [-makerHatch.aside, FLOOR + makerHatch.up, 0];
+    f.block(seal, [0.133, 0.108, 0.004], { at: [hatch[0], hatch[1], 0.001] }, 0.001);
+    f.block(ivory, [0.115, 0.09, 0.006], { at: [hatch[0], hatch[1], 0.003] }, 0.001);
+    f.block(steel, [0.04, 0.012, 0.003], { at: [hatch[0], hatch[1] - 0.028, 0.0065] }, 0.001);
     f.block(LAMP, [w - 0.4, 0.02, 0.02], { at: [0, top - 0.255, -0.05] }, 0.006);
     f.block(accent, [w - 0.14, 0.035, 0.012], { at: [0, top - 0.06, 0.003] }, 0.004);
     f.block(0x141d21, [0.3, 0.17, 0.014], { at: [-0.22, -0.36, 0.003] }, 0.005);

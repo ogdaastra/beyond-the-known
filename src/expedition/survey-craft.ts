@@ -22,7 +22,7 @@ import {
   type Vec3,
 } from '../contracts';
 import type { Bench } from './expedition';
-import { fabricatorShape } from './fabricator-shape';
+import { fabricatorShape, hatchAt } from './fabricator-shape';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
 import type { OpenBench } from './bench-menu';
 import type { Site } from './wall-projector';
@@ -35,6 +35,8 @@ const fabricatorSite: Site = {
   at: [0.505, 0.28, 0],
   angle: Math.PI,
   half: 0.75,
+  // The machine stands 0.14 up in here, and its front is at 0.8 - hatchAt.face.
+  hatch: { face: 0.505 - (0.8 - hatchAt.face), up: hatchAt.up + 0.14 - 0.28, aside: hatchAt.aside },
 };
 /** Its carriage waits here, over the plate. */
 const headAt = [0.82, 1.84, 0.12] as const;
