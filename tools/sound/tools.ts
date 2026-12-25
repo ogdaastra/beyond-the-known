@@ -67,6 +67,13 @@ export const tools: readonly Source[] = [
     { name: 'buzz-twice', at: [[2.38, 4.02]], fade: [0.01, 0.05] },
     { name: 'buzz-low', at: [[2.38, 3.1]], fade: [0.01, 0.15] },
   ]),
+  // Hot, and hurt. Neither of them is like anything else that warns.
+  from('GOLD_TAPE_39_Miscellaneous', 'G39-24-Steam Hiss', [
+    { name: 'warn-heat', at: [[6, 7.7]], above: 250, below: 3600, fade: [0.06, 1.1] },
+  ]),
+  from('SSE_Library_MACHINES', 'MEDICAL/MACHMed_EKG heart rate of 120 BPM_CS_USC', [
+    { name: 'warn-body', at: [[0.03, 1.6]], below: 2600, fade: [0.02, 0.12] },
+  ]),
   from('GOLD_TAPE_31_Doors', 'G31-03-Huge Metal Door', [
     { name: 'huge-door', at: [[13.6, 19.9]], fade: [0.01, 0.9] },
   ]),

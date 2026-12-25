@@ -147,6 +147,30 @@ test('a full pack sends the result to the locker, and blocks when both are full'
   expect(kit.craft.power.charge).toBe(40);
 });
 
+test('new gear is put on when there is nothing in its place, with a full pack as well', () => {
+  const { kit, emit } = setup();
+  const make = (item: string): RecipeDefinition => ({
+    ...{ ...glass, id: `make_${item}`, result: { item, count: 1 }, power: 1 },
+    ingredients: [{ item: 'sand', count: 1 }],
+  });
+  for (let i = 0; i < 16; i++) kit.gather([{ item: 'sand', count: 10 }]);
+  for (let i = 0; i < 24; i++) kit.craft.storage.addUpTo('fibre', 10);
+  // Looking at the recipe puts nothing on.
+  expect(kit.describe(make('fins'), kit.craft)?.blocked).toBeNull();
+  expect(kit.worn.size).toBe(0);
+  expect(kit.fabricate(make('fins'), kit.craft)).toBe(true);
+  expect(kit.worn.get('feet')).toBe('fins');
+  expect(kit.loadout.swimSpeed).toBe(1.5);
+  expect(kit.pack.count('fins') + kit.craft.storage.count('fins')).toBe(0);
+  expect(emit).toHaveBeenCalledWith('loadout:changed', { restored: false });
+  // More room comes with a frame at once.
+  expect(kit.fabricate(make('frame'), kit.craft)).toBe(true);
+  expect(kit.pack.capacity).toBe(24);
+  // What is worn stays where it is.
+  expect(kit.fabricate(make('soles'), kit.craft)).toBe(true);
+  expect([kit.worn.get('feet'), kit.pack.count('soles')]).toEqual(['fins', 1]);
+});
+
 test('a full pack refuses the whole haul', () => {
   const { kit, emit } = setup();
   for (let i = 0; i < 16; i++) kit.pack.add([{ item: 'fibre', count: 10 }]);

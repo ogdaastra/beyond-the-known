@@ -198,7 +198,7 @@ export function createPauseMenu(
         bus.emit('save:requested', { reason: 'auto' });
       };
       const field = (
-        key: Exclude<keyof Preferences, 'preset'>,
+        key: Exclude<keyof Preferences, 'preset' | 'listening'>,
         label: string,
         min = 0,
         max = 1,
@@ -486,6 +486,36 @@ export function createPauseMenu(
       }
       currentGroup = group('Audio');
       field('captions', 'Captions for sounds');
+      const wearing = document.createElement('label');
+      const worn = document.createElement('span');
+      worn.textContent = 'Listening with';
+      const listening = document.createElement('select');
+      listening.name = 'listening';
+      const kinds = {
+        inzone: 'INZONE H6 Air',
+        headphones: 'Other headphones',
+        speakers: 'Speakers',
+      } as const;
+      for (const [key, name] of Object.entries(kinds)) listening.add(new Option(name, key));
+      const about = document.createElement('p');
+      about.className = 'graphics-detail';
+      about.id = 'listening-detail';
+      listening.setAttribute('aria-describedby', about.id);
+      listening.onchange = () => {
+        const next = listening.value;
+        if (next !== 'inzone' && next !== 'headphones' && next !== 'speakers') return;
+        settings.values.listening = next;
+        changed();
+      };
+      refreshers.push(() => {
+        listening.value = settings.values.listening;
+        about.textContent =
+          settings.values.listening === 'speakers'
+            ? 'Sound comes from the left and the right.'
+            : 'Sound comes from all round. Turn off any other surround or spatial sound.';
+      });
+      wearing.append(worn, listening);
+      currentGroup.append(wearing, about);
       field('softSounds', 'Soften sudden loud sounds');
       field('volume', 'Master volume', 0, 100, 1, '%');
       if (story) {

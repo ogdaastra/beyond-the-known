@@ -48,6 +48,9 @@ const supplies: readonly (readonly [Use, string])[] = [
   ['water', 'use_water'],
 ];
 
+/** Seconds between two reminders that the air is running out. */
+const TONE = 8;
+
 const EYE = 1.62;
 const STOOP = 1.05;
 const down: Vec3 = [0, -1, 0];
@@ -98,6 +101,7 @@ export class OwnSounds implements GameSystem {
   private readonly off: Unsubscribe[] = [];
   private readonly last = new Vector3();
   private readonly speed = new Vector3();
+  private readonly look = new Vector3();
   private readonly carried = new Vector3();
   private readonly feet: [number, number, number] = [0, 0, 0];
   private known = false;
@@ -115,6 +119,7 @@ export class OwnSounds implements GameSystem {
   private hurt = false;
   private short = false;
   private pulseIn = 0;
+  private toneIn = TONE;
   private lamp = false;
   private scan: { stop(fade?: number): void } | null = null;
   private scanned = false;
@@ -182,8 +187,28 @@ export class OwnSounds implements GameSystem {
     );
   }
 
-  private play(name: string, volume = 1): void {
-    this.services?.audio.play(audioCueId(name), { volume });
+  /** Without a direction it is inside the helmet. */
+  private play(name: string, volume = 1, toward?: readonly Vec3[]): void {
+    this.services?.audio.play(audioCueId(name), { volume, ...(toward && { toward }) });
+  }
+
+  /** A direction from the head: to the right, up, and ahead. Up is always up, wherever they look. */
+  private way(right: number, up: number, ahead: number): Vec3 {
+    const camera = this.services?.render.camera;
+    if (!camera) return [right, up, -ahead];
+    camera.getWorldDirection(this.look);
+    const flat = Math.hypot(this.look.x, this.look.z) || 1;
+    const [x, z] = [this.look.x / flat, this.look.z / flat];
+    return [-z * right + x * ahead, up, x * right + z * ahead];
+  }
+
+  private sides(right: number, up: number, ahead: number): readonly Vec3[] {
+    return [this.way(-right, up, ahead), this.way(right, up, ahead)];
+  }
+
+  private anywhere(): readonly Vec3[] {
+    const turn = Math.random() * 2 * Math.PI;
+    return [[Math.sin(turn), 1.2 * Math.random() - 0.5, Math.cos(turn)]];
   }
 
   private crossed({ medium, around }: GameEventMap['player:medium-changed']): void {
@@ -196,7 +221,7 @@ export class OwnSounds implements GameSystem {
     }
     if (!this.known || this.explorer.aboard()) return;
     // Out in the air, or into a lock that has drained: either way it all runs off.
-    this.play('suit_run_off', around === undefined ? 1 : 0.7);
+    this.play('suit_run_off', around === undefined ? 1 : 0.7, this.sides(0.7, -0.7, 0.2));
     this.dripping = 1;
     this.dripIn = 1.1;
   }
@@ -205,12 +230,14 @@ export class OwnSounds implements GameSystem {
   readonly breathe = (out: boolean, effort: number): void => {
     const hard = effort > 0.5 || this.short;
     const volume =
-      0.55 + 0.45 * Math.max(effort, this.short ? 1 : 0, 0.6 * (this.explorer.fear?.() ?? 0));
+      0.55 + 0.45 * Math.max(this.short ? 0.3 : effort, 0.6 * (this.explorer.fear?.() ?? 0));
+    // It leaves the mask in front, and climbs past both ears.
+    const up = this.sides(0.7, 0.8, 0.25);
     if (!out) {
       this.play(hard ? 'dive_in_hard' : 'dive_in', volume);
       return;
     }
-    this.play(hard ? 'dive_out_hard' : this.dived ? 'dive_out_on' : 'dive_out', volume);
+    this.play(hard ? 'dive_out_hard' : this.dived ? 'dive_out_on' : 'dive_out', volume, up);
     this.dived = true;
   };
 
@@ -232,7 +259,10 @@ export class OwnSounds implements GameSystem {
   }
 
   private step(services: GameServices, volume: number): void {
-    this.play(`step_${this.surface(services)}`, volume * (0.82 + 0.18 * Math.random()));
+    const side = this.heard.steps % 2 ? 0.4 : -0.4;
+    this.play(`step_${this.surface(services)}`, volume * (0.82 + 0.18 * Math.random()), [
+      this.way(side, -1, 0.2),
+    ]);
   }
 
   /** A sound for each foot, hand or arm that comes down, in time with what they see. */
@@ -252,7 +282,7 @@ export class OwnSounds implements GameSystem {
     if (held) {
       if (explorer.onLadder(this.feet)) this.step(services, 0.9);
       else {
-        this.play('step_hold', 0.9);
+        this.play('step_hold', 0.9, [this.way(this.heard.holds % 2 ? 0.7 : -0.7, 0.4, 1)]);
         if (Math.random() < 0.6) this.play('suit_rustle', 0.8);
       }
     }
@@ -260,6 +290,7 @@ export class OwnSounds implements GameSystem {
       this.play(
         mode === 'swimming' ? 'stroke_surface' : 'stroke_under',
         clamp(0.45 + speed.length() / 6) * (0.8 + 0.2 * Math.random()),
+        this.sides(1, -0.15, 0.1),
       );
   }
 
@@ -271,7 +302,11 @@ export class OwnSounds implements GameSystem {
       const fall = this.falling;
       if (fall > 2.4) {
         this.step(services, clamp(0.45 + fall / 9));
-        this.play(fall > 7.5 ? 'land_hard' : 'land_soft', clamp(0.25 + fall / 11));
+        this.play(
+          fall > 7.5 ? 'land_hard' : 'land_soft',
+          clamp(0.25 + fall / 11),
+          this.sides(0.4, -1, 0.1),
+        );
       }
     } else if (mode === 'airborne' && this.speed.y > 1.2) {
       this.step(services, 0.7);
@@ -323,7 +358,7 @@ export class OwnSounds implements GameSystem {
     this.dripping -= dt / 14;
     this.dripIn -= dt;
     if (this.dripIn > 0) return;
-    this.play('suit_drip', 0.35 + 0.65 * this.dripping);
+    this.play('suit_drip', 0.35 + 0.65 * this.dripping, this.anywhere());
     this.dripIn = 0.18 + Math.random() * (0.5 + 1.8 * (1 - this.dripping));
   }
 
@@ -408,14 +443,13 @@ export class OwnSounds implements GameSystem {
       if (!aboard && services.input.wasPressed('lamp')) this.play(lamp ? 'lamp_on' : 'lamp_off');
       this.lamp = lamp;
     }
-    // Nearly out of air. Somebody already badly hurt can hear this without being told twice.
-    if (this.short && this.wet && !this.hurt) {
-      this.pulseIn -= dt;
-      if (this.pulseIn <= 0) {
-        this.pulseIn = 0.95;
-        this.play('pulse_on', 0.8);
-      }
-    } else this.dread(dt, aboard);
+    // Nearly out of air. It has a tone of its own, because a loud heart is for being hurt.
+    if (!this.short || !this.wet) this.toneIn = TONE;
+    else if ((this.toneIn -= dt) <= 0) {
+      this.toneIn = TONE;
+      this.play('breath_low_on');
+    }
+    this.dread(dt, aboard);
     this.stream(services, dt);
   }
 

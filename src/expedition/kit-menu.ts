@@ -167,7 +167,9 @@ export class KitMenu implements GameSystem {
   private pages: readonly Page[] = OWN;
   private materials: MaterialsPage | null = null;
   private findings: FindingsPage | null = null;
-  private readonly sheet = new StandingSheet(this.dialog);
+  private readonly sheet = new StandingSheet(this.dialog, () => {
+    this.glitch.turn();
+  });
   private read = 0;
   /** What to do once the kit is shut and the game is going again. */
   private after: (() => void) | null = null;
@@ -545,7 +547,31 @@ export class KitMenu implements GameSystem {
     control.addEventListener('click', (event) => {
       if (event.shiftKey) this.swift(place, index);
     });
+    if (this.crosses(place)) {
+      // A controller moves it at one press. So what it is has to be told before that.
+      control.dataset['swift'] = '';
+      control.onfocus = () => {
+        if (this.services?.input.device === 'pad') this.point(control, { place, index });
+      };
+    }
     return control;
+  }
+
+  /** What lies there goes to the other side of an open locker or hold. */
+  private crosses(place: Place): boolean {
+    return (place === 'pack' || place === 'locker') && !!this.bench?.storage.capacity;
+  }
+
+  /** Choose something without drawing the page again under whoever is going over it. */
+  private point(control: HTMLElement, { place, index }: Choice): void {
+    const { picked, body } = this;
+    if (picked?.place === place && picked.index === index) return;
+    this.picked = { place, index };
+    this.discarding = false;
+    for (const other of body.querySelectorAll('.kit-cell'))
+      other.setAttribute('aria-pressed', String(other === control));
+    body.querySelector('.kit-detail')?.replaceWith(this.itemDetail());
+    settle(body);
   }
 
   /** The obvious thing to do with a slot: move it across, fit it, or take it off. */
@@ -880,6 +906,8 @@ export class KitMenu implements GameSystem {
         );
     }
     panel.append(actions);
+    if (this.crosses(place) && this.services?.input.device === 'pad')
+      panel.append(el('p', 'kit-hint', 'A moves it across. X leads to what else you can do.'));
     return panel;
   }
 

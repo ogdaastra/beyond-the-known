@@ -6,7 +6,10 @@ import {
   type Vec3,
 } from '../contracts';
 import { noise } from './field-sounds';
+import type { Field } from './field';
 import type { Passage, SoundLayer } from './layer';
+import type { Library } from './library';
+import { allRound, Walls } from './walls';
 
 /** Where a sound is heard. `open` gives nothing back. */
 export type Place =
@@ -63,6 +66,11 @@ function answer(context: BaseAudioContext, { seconds, wall, dull }: Echo): Audio
 const ROOF = 15;
 const SIDE = 11;
 const CAVE = 24;
+/** Metres within which distance takes nothing from a sound, and the hertz that always come through. */
+const CLEAR = 22;
+const DIM = 2600;
+/** Seconds between two looks for the nearest rock, one side at a time. */
+const LOOK = 0.07;
 const solid = ['static', 'terrain'] as const;
 const sides: readonly Vec3[] = [
   [1, 0, 0],
@@ -96,6 +104,8 @@ export class Space implements GameSystem, SoundLayer, Passage {
   private context: AudioContext | null = null;
   private send: GainNode | null = null;
   private slots: { readonly echo: ConvolverNode; readonly gain: GainNode }[] = [];
+  private walls: Walls | null = null;
+  private wallIn = 0;
   private live = 0;
   private services: Pick<GameServices, 'world' | 'physics' | 'render' | 'clock'> | null = null;
   private readonly buffers = new Map<Place, AudioBuffer>();
@@ -121,8 +131,17 @@ export class Space implements GameSystem, SoundLayer, Passage {
     );
   }
 
-  connect(context: AudioContext, output: AudioNode, signal: AbortSignal): void {
+  connect(
+    context: AudioContext,
+    _output: AudioNode,
+    signal: AbortSignal,
+    _caption: (text: string) => void,
+    _library: Library,
+    field: Field,
+  ): void {
     this.context = context;
+    this.walls = new Walls(context, field);
+    const output = allRound(context, field);
     const send = context.createGain();
     this.send = send;
     this.slots = [0, 1].map(() => {
@@ -142,7 +161,7 @@ export class Space implements GameSystem, SoundLayer, Passage {
           gain.disconnect();
         }
         this.slots = [];
-        this.send = this.context = null;
+        this.send = this.context = this.walls = null;
         this.buffers.clear();
       },
       { once: true },
@@ -182,11 +201,21 @@ export class Space implements GameSystem, SoundLayer, Passage {
     return this.enclosures.within(position) === this.room ? null : 560;
   }
 
+  /** A wall takes the top off a sound, and so does a long way. */
+  private dulled(position: Vec3): number | null {
+    const { ear } = this;
+    const away = Math.hypot(position[0] - ear[0], position[1] - ear[1], position[2] - ear[2]);
+    const through = this.muffle(position);
+    if (away < CLEAR) return through;
+    const air = Math.max(DIM, 20000 * Math.exp((CLEAR - away) / 90));
+    return Math.min(through ?? Infinity, air);
+  }
+
   pass(source: AudioNode, position?: Vec3, carry = 1, answer = 1): AudioNode {
     const { context: ctx, send, ear } = this;
     if (!ctx || !send) return source;
     let heard = source;
-    const cutoff = position ? this.muffle(position) : null;
+    const cutoff = position ? this.dulled(position) : null;
     if (cutoff !== null) {
       const wall = ctx.createBiquadFilter();
       wall.type = 'lowpass';
@@ -194,16 +223,19 @@ export class Space implements GameSystem, SoundLayer, Passage {
       source.connect(wall);
       heard = wall;
     }
-    if (this.place === 'open') return heard;
+    const { place, walls } = this;
     if (!position) {
-      heard.connect(send);
+      if (walls) heard.connect(walls.input);
+      if (place !== 'open') heard.connect(send);
       return heard;
     }
     // Rooms answer a sound beside them, not one that has already crossed a valley.
     const away = Math.hypot(position[0] - ear[0], position[1] - ear[1], position[2] - ear[2]);
     const share = ctx.createGain();
     share.gain.value = (0.8 * answer * carry) / Math.max(carry, away);
-    heard.connect(share).connect(send);
+    heard.connect(share);
+    if (walls) share.connect(walls.input);
+    if (place !== 'open') share.connect(send);
     return heard;
   }
 
@@ -237,6 +269,16 @@ export class Space implements GameSystem, SoundLayer, Passage {
     const { services } = this;
     if (!services || services.clock.paused) return;
     services.render.camera.position.toArray(this.ear);
+    this.wallIn -= dt;
+    if (this.walls && this.wallIn <= 0) {
+      this.wallIn = LOOK;
+      if (this.room) this.walls.forget();
+      else
+        this.walls.look(
+          (way, most) => services.physics.raycast(this.ear, way, most, solid)?.distance ?? null,
+          this.wet,
+        );
+    }
     this.sampleIn -= dt;
     if (this.sampleIn > 0) return;
     this.sampleIn = 0.3;

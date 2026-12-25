@@ -13,6 +13,13 @@ const across = [1.571, 0, 0] as const;
 
 /** Where the plate is on which things are made, and how high the carriage runs over it. */
 export const plateAt = [-0.02, 0.92, -0.12] as const;
+/**
+ * Where the projector's two hatches are in the front of the hood: the face that they are set in,
+ * the height of their middle, and how far each is from the middle of the machine.
+ */
+export const hatchAt = { face: 0.29, up: 1.93, aside: 0.62 } as const;
+/** How far left the dials and the screen stand, to leave the hatches room. */
+const inboard = -0.09;
 /** What it is made from, in the order of the canisters. */
 const feeds = [0xbfeaf2, 0xe58a4e, 0xffcf7d];
 
@@ -89,37 +96,52 @@ export function fabricatorShape(): { readonly body: Forge; readonly glow: Forge 
   f.panel(0x9aa19b, [0.74, 0.34, 1.5], { at: [-0.08, 1.93, 0], tip: 0xb9bcae, grain: 0 }, 0.07);
   f.panel(orange, [0.02, 0.035, 1.36], { at: [0.287, 1.81, 0], grain: 0 }, 0.006);
   // What it is about to make, drawn on a dark screen, with what is left of its charge under it.
-  f.panel(dark, [0.03, 0.22, 0.56], { at: [0.288, 1.95, 0.36], grain: 0 }, 0.012);
-  g.box(glass, [0.006, 0.17, 0.5], { at: [0.303, 1.95, 0.36], grain: 0 });
+  f.panel(dark, [0.03, 0.22, 0.56], { at: [0.288, 1.95, 0.36 + inboard], grain: 0 }, 0.012);
+  g.box(glass, [0.006, 0.17, 0.5], { at: [0.303, 1.95, 0.36 + inboard], grain: 0 });
   const on = 0.308;
   for (const [r, thick] of [
     [0.05, 0.0035],
     [0.022, 0.0028],
   ] as const)
-    g.hoop(lit, r, thick, 28, { at: [on, 1.963, 0.5], turn: [0, 1.571, 0], grain: 0 });
+    g.hoop(lit, r, thick, 28, { at: [on, 1.963, 0.5 + inboard], turn: [0, 1.571, 0], grain: 0 });
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     g.box(lit, [0.004, 0.018, 0.009], {
-      at: [on, 1.963 + Math.sin(a) * 0.058, 0.5 + Math.cos(a) * 0.058],
+      at: [on, 1.963 + Math.sin(a) * 0.058, 0.5 + inboard + Math.cos(a) * 0.058],
       turn: [Math.PI / 2 - a, 0, 0],
       grain: 0,
     });
   }
   for (const [i, long] of [0.17, 0.11, 0.14].entries())
     g.box(i ? 0x4fa9b4 : lit, [0.004, 0.011, long], {
-      at: [on, 2.0 - i * 0.032, 0.39 - long / 2],
+      at: [on, 2.0 - i * 0.032, 0.39 + inboard - long / 2],
       grain: 0,
     });
-  g.box(0x1d5662, [0.004, 0.012, 0.42], { at: [on, 1.886, 0.36], grain: 0 });
-  g.box(0xffcf7d, [0.005, 0.012, 0.29], { at: [on, 1.886, 0.425], grain: 0 });
+  g.box(0x1d5662, [0.004, 0.012, 0.42], { at: [on, 1.886, 0.36 + inboard], grain: 0 });
+  g.box(0xffcf7d, [0.005, 0.012, 0.29], { at: [on, 1.886, 0.425 + inboard], grain: 0 });
   // A knob to turn it down, and three lamps.
-  f.tube(dark, 0.05, 0.05, 0.02, 24, { at: [0.292, 1.95, -0.02], turn: out, grain: 0 });
-  f.tube(cream, 0.034, 0.038, 0.035, 24, { at: [0.314, 1.95, -0.02], turn: out, grain: 0 });
-  f.box(orange, [0.006, 0.026, 0.006], { at: [0.332, 1.964, -0.011], turn: [0.6, 0, 0], grain: 0 });
+  f.tube(dark, 0.05, 0.05, 0.02, 24, { at: [0.292, 1.95, -0.02 + inboard], turn: out, grain: 0 });
+  f.tube(cream, 0.034, 0.038, 0.035, 24, {
+    at: [0.314, 1.95, -0.02 + inboard],
+    turn: out,
+    grain: 0,
+  });
+  f.box(orange, [0.006, 0.026, 0.006], {
+    at: [0.332, 1.964, -0.011 + inboard],
+    turn: [0.6, 0, 0],
+    grain: 0,
+  });
   for (const [i, tint] of [0x86f3c8, 0x86f3c8, 0xffdc97].entries()) {
-    const z = -0.17 - i * 0.075;
+    const z = -0.17 + inboard - i * 0.075;
     f.tube(dark, 0.021, 0.021, 0.016, 16, { at: [0.292, 1.95, z], turn: out, grain: 0 });
     g.tube(tint, 0.012, 0.012, 0.012, 14, { at: [0.3, 1.95, z], turn: out, grain: 0 });
+  }
+  // The hatches that the projector folds away behind, shut until it is wanted.
+  for (const side of [-1, 1]) {
+    const [x, y, z] = [hatchAt.face, hatchAt.up, side * hatchAt.aside];
+    f.box(dark, [0.004, 0.108, 0.133], { at: [x + 0.001, y, z], grain: 0 });
+    f.box(light, [0.006, 0.09, 0.115], { at: [x + 0.003, y, z], grain: 0 });
+    f.box(steel, [0.003, 0.012, 0.04], { at: [x + 0.0065, y - 0.028, z], grain: 0 });
   }
   return { body: f, glow: g };
 }

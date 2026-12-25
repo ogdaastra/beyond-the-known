@@ -154,4 +154,27 @@ test('the wrist is worked with a controller', async ({ page }) => {
   await press(page, 'View', 'B');
   await expect(kit).toBeHidden();
   await expect(prompt(page)).toBeHidden();
+
+  // With a locker open, one press moves a thing across, and one more brings it back.
+  await page.evaluate(() => {
+    const target = 'craft_locker' as never;
+    (window as Host).__BTK__?.bus.emit('interaction:performed', { target, verb: 'use' });
+  });
+  await expect(kit).toBeVisible();
+  await kit.getByRole('button', { name: 'Air flask, 3' }).focus();
+  await press(page, 'Right');
+  await expect(kit.locator('.kit-detail h3')).toHaveText('Seal paste');
+  await press(page, 'A');
+  const [pack, locker] = [kit.locator('.kit-grid').nth(1), kit.locator('.kit-grid').nth(2)];
+  const paste = { name: 'Seal paste, 2' };
+  await expect(locker.getByRole('button', paste)).toBeVisible();
+  await expect(pack.getByRole('button', paste)).toHaveCount(0);
+  await locker.getByRole('button', paste).focus();
+  await press(page, 'A');
+  await expect(pack.getByRole('button', paste)).toBeVisible();
+  // The rest of what can be done with it is behind another button.
+  await pack.getByRole('button', { name: 'Air flask, 3' }).focus();
+  await press(page, 'X');
+  await expect(kit.locator('.kit-actions button:focus')).toHaveCount(1);
+  await expect(kit.locator('.kit-detail h3')).toHaveText('Air flask');
 });

@@ -50,7 +50,8 @@ test('the wrist comes up to be read while its key is held, and by itself when ai
     host.__BTK__?.bus.emit('player:dive-changed', { depth: 9, breath: 0.2, phase: 'low' });
   });
   await expect.poll(() => wrist(page)).toEqual({ ...down, up: true });
-  expect(await page.evaluate(() => (window as Host).cues)).toContain('wrist_low');
+  // Air has a tone of its own. The buzz is for what has none.
+  expect(await page.evaluate(() => (window as Host).cues)).not.toContain('wrist_low');
   await expect.poll(() => wrist(page), { timeout: 15000 }).toEqual(down);
 });
 
@@ -85,6 +86,11 @@ test('the pack hangs over the wrist while the game goes on', async ({ page }) =>
   expect(Math.abs((now?.y ?? 0) - (place?.y ?? 0))).toBeLessThan(1);
   await flask.click();
   await expect(kit.locator('.kit-detail')).toContainText('3 in the pack');
+  // It is the first of its row, far from the middle, and still comes up over its own space.
+  const [space, lifted] = [await flask.boundingBox(), await flask.locator('svg').boundingBox()];
+  if (!space || !lifted) throw new Error('No flask');
+  const aside = lifted.x + lifted.width / 2 - space.x - space.width / 2;
+  expect(Math.abs(aside)).toBeLessThan(space.width * 0.1);
   await page.keyboard.press('Escape');
   await expect(menu(page)).toBeHidden();
   await expect.poll(() => wrist(page)).toEqual(down);

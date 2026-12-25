@@ -4,7 +4,7 @@ import type { GameServices, Vec3 } from '../../src/contracts';
 
 type SoundWindow = Window & {
   __BTK__?: GameServices;
-  /** Every long recording that was begun, by the name of its file. Each plays twice at once. */
+  /** Every long recording that was begun, by the name of its file. Each plays several times at once. */
   begun?: { name: string; gain: GainNode }[];
 };
 
@@ -40,13 +40,15 @@ test.beforeEach(async ({ page }) => {
       const name = names.get(given as ArrayBuffer);
       if (name) void (back as Promise<AudioBuffer>).then((buffer) => names.set(buffer, name));
     });
-    for (const owner of [AudioBufferSourceNode, StereoPannerNode])
+    for (const owner of [AudioBufferSourceNode, GainNode, ChannelMergerNode])
       after(owner.prototype, 'connect', (self, given) => next.set(self as AudioNode, given));
     after(AudioBufferSourceNode.prototype, 'start', (self) => {
       const source = self as AudioBufferSourceNode;
       const name = source.buffer && names.get(source.buffer);
-      const side = next.get(source);
-      const gain = side instanceof StereoPannerNode && next.get(side);
+      // From its own share, through the channels of all of them, to what they have in common.
+      const share = next.get(source);
+      const all = share instanceof GainNode && next.get(share);
+      const gain = all instanceof ChannelMergerNode && next.get(all);
       if (source.loop && name && gain instanceof GainNode) begun.push({ name, gain });
     });
   });
@@ -127,8 +129,8 @@ test('a return swim keeps the same recording loops across the region boundary', 
     page.evaluate(
       () => (window as SoundWindow).begun?.filter(({ name }) => name === 'sea-deep-1').length,
     );
-  // Along the coast, and under the sea of the region itself: two of them, and both halves of each.
-  await expect.poll(deep, slow).toBe(4);
+  // Along the coast, and under the sea of the region itself: two of them, and six copies of each.
+  await expect.poll(deep, slow).toBe(12);
   for (const [key, region] of [
     ['w', 'submerged_ruins'],
     ['s', 'arrival_basin'],
@@ -148,7 +150,7 @@ test('a return swim keeps the same recording loops across the region boundary', 
       await page.keyboard.up(key);
     }
   }
-  expect(await deep()).toBe(4);
+  expect(await deep()).toBe(12);
 });
 
 test('the exposed path changes the wind and captions the return to the shore', async ({ page }) => {
