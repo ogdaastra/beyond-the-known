@@ -235,7 +235,7 @@ function builds(skin: Skin, look: SuitLook): Record<NonNullable<SuitLook['armour
       const many = fit(site, small ? 15 : 20, 3);
       const lean = long * (small ? 0.42 : 0.3);
       skin.plate(on, {
-        ...{ ...site, round: 0.6, bevel: 1.4, lift: 2, tint: look.print, edge: inlay },
+        ...{ ...site, round: 0.6, bevel: 1.4, lift: 1.6, tint: look.print, edge: inlay },
         faces: [12, 10],
       });
       for (let i = 0; i < many; i++) {
@@ -250,8 +250,8 @@ function builds(skin: Skin, look: SuitLook): Record<NonNullable<SuitLook['armour
           },
           ...{
             steps: 22,
-            wide: small ? 4 : 6.2,
-            high: small ? 5 : 7.2,
+            wide: small ? 3.6 : 5.6,
+            high: small ? 5.6 : 7.4,
             tapered: true,
             blade: true,
           },

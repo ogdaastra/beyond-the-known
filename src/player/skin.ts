@@ -105,12 +105,14 @@ const rounded = [
   [0.78, 0.66],
   [1, 0],
 ] as const;
-/** Leaning over, with its edge there twice so that the light breaks on it. */
+/** Leaning over, on a foot of its own. Every edge is there twice, so that the light breaks on it. */
 const sharp = [
-  [-1, -0.45],
-  [0.4, 1],
-  [0.4, 1],
-  [0.85, -0.45],
+  [-1, -0.4],
+  [-1, 0.5],
+  [-1, 0.5],
+  [0.35, 1],
+  [0.35, 1],
+  [0.8, -0.4],
 ] as const;
 
 interface Stitch {
