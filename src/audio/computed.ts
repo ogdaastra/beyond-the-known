@@ -1,36 +1,26 @@
 import type { AudioCueId } from '../contracts';
-import { again, fieldSounds, type FieldSound } from './field-sounds';
-import { atlasSounds } from './atlas-sounds';
+import { again, type FieldSound } from './field-sounds';
 import { basinSounds } from './basin-sounds';
 import { bodySounds } from './body-sounds';
 import { breathSounds } from './breath-sounds';
 import { citySounds } from './city-sounds';
-import { companySounds } from './company-sounds';
 import { farSounds } from './far-sounds';
-import { habitatSounds } from './habitat-sounds';
-import { harvestSounds } from './harvest-sounds';
 import { homeSounds } from './home-sounds';
 import { recorded } from './recorded';
-import { shipSounds } from './ship-sounds';
 import { signalSounds } from './signal-sounds';
 import { smallSounds } from './small-sounds';
 import { soundingDangerSounds } from './sounding-danger-sounds';
 import { soundingWorksSounds } from './sounding-works-sounds';
 import { stepSounds } from './step-sounds';
-import { toolSounds } from './tool-sounds';
-import { vehicleSounds } from './vehicle-sounds';
 import { waterSounds } from './water-sounds';
 import { weatherSounds } from './weather-sounds';
 import { wreckSounds } from './wreck-sounds';
 
 /** What is heard so often, or so many times in a row, that one way of making it is not enough. */
 const often: ReadonlySet<string> = new Set([
-  ...['gather_stone', 'gather_crystal', 'gather_plant', 'gather_grain', 'kit_move'],
-  ...['break_rock', 'rock_fall', 'cut_seam', 'cut_metal', 'harvest_snip', 'tongs_work'],
-  ...['latch_work', 'bolt_work', 'valve_turn', 'sample_draw', 'held_metal', 'held_stone'],
   ...['stroke_surface', 'stroke_under', 'suit_rustle', 'suit_creak', 'pant_in', 'pant_out'],
-  ...['land_soft', 'hull_bump', 'hull_creak', 'shell_clap'],
-  ...['leaves_part'],
+  'land_soft',
+  'leaves_part',
 ]);
 const ways = new Map<FieldSound['voice'], readonly FieldSound['voice'][]>();
 /** Two more ways of each of those. Wherever it is heard, near or far, it is made in the same ones. */
@@ -43,27 +33,19 @@ function varied([cue, sound]: readonly [AudioCueId, FieldSound]): [AudioCueId, F
 
 const all: readonly (readonly [AudioCueId, FieldSound])[] = [
   ...signalSounds,
-  ...fieldSounds,
-  ...harvestSounds,
-  ...habitatSounds,
   ...homeSounds,
-  ...vehicleSounds,
   ...waterSounds,
   ...weatherSounds,
   ...wreckSounds,
   ...bodySounds,
   ...breathSounds,
   ...stepSounds,
-  ...toolSounds,
-  ...companySounds,
   ...basinSounds,
   ...citySounds,
   ...farSounds,
   ...soundingWorksSounds,
   ...soundingDangerSounds,
   ...smallSounds,
-  ...atlasSounds,
-  ...shipSounds,
 ];
 
 /** Every sound that is computed. What has a recording is never made here as well. */

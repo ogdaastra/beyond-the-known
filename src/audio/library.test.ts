@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { roomVoice, voices } from './engine-voice';
 import { Library, recordings } from './library';
+import { loops } from './machine-voices';
 import { early, recorded } from './recorded';
 
 afterEach(() => {
@@ -66,4 +68,9 @@ it('has a file for every take, and a gain that leaves room for the rest', () => 
     for (const take of takes) expect([...recordings.keys()], cue).toContain(take);
   }
   expect(new Set(early).size).toBe(early.length);
+});
+
+it('has a file for every motor and machine', () => {
+  for (const { take } of [...Object.values(voices), roomVoice, ...Object.values(loops)])
+    expect([...recordings.keys()]).toContain(take);
 });
