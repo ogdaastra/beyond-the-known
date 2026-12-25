@@ -88,6 +88,7 @@ import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
+import { ScanHighlight } from './gameplay/scan-highlight';
 import { returnFlow, inReturnFlow } from './gameplay/return-flow';
 import { SurveyGear } from './gameplay/gear';
 import { FocusSites } from './gameplay/focus-sites';
@@ -1027,7 +1028,6 @@ async function boot(): Promise<void> {
   let decoys: Decoys | undefined;
   let salvage: Salvage | undefined;
   let diver: Breath | undefined;
-  let recorder: ScannerSystem | undefined;
   let samples: LivingSamples | undefined;
   let tools: HandTools | undefined;
   let alive: ReturnType<typeof sampledHerds> = {};
@@ -1359,7 +1359,7 @@ async function boot(): Promise<void> {
       },
       senses: {
         glance: regard.glance,
-        scan: () => recorder?.progress ?? 0,
+        scan: () => scanning(),
         signal: () => receiver.reading,
         hour: () => (sky ? hourAt(sky.seconds) : null),
         lungs: () => diver?.lungs ?? null,
@@ -1431,8 +1431,11 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
-    scanning = () => scanner.progress;
-    recorder = scanner;
+    scanning = () => Math.max(scanner.progress, deposits?.reading ?? 0);
+    interaction.known = (id) => {
+      const find = scanner.find(id);
+      return !!find && discovery.isRecorded(find);
+    };
     const shining: Lamp[] = [];
     const pod = drifters(content);
     const senses: Omit<LandSenses, 'indoors'> = {
@@ -1517,6 +1520,7 @@ async function boot(): Promise<void> {
       new FocusSites(interaction, scanner, pod),
     );
     systems.push(
+      new ScanHighlight(interaction, scanning, (id) => deposits?.form(id) ?? null),
       new ScanFeedback(
         {
           get progress() {

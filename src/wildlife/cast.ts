@@ -64,9 +64,9 @@ export class Cast<Habit extends CreatureHabit> {
     const discovery = discoveryId(scanDiscovery);
     this.sightings.set(habit, sighting);
     this.found.set(habit, discovery);
-    const { position } = sighting;
+    const { position, body } = sighting;
     this.off.push(
-      this.senses.watch(entityId(id), discovery, { position, radius, aim: 0, yields: true }),
+      this.senses.watch(entityId(id), discovery, { position, body, radius, aim: 0, yields: true }),
     );
   }
 

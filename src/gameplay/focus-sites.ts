@@ -98,7 +98,6 @@ export class FocusSites implements GameSystem {
         if (!open.has(def.region)) continue;
         const { trigger } = def;
         const discovery = discoveryId(def.id);
-        const known = () => s.discovery.isRecorded(discovery);
         const sight = sights.get(def.id);
         // An animal has a body of its own, and whoever moves that has it scanned.
         if (alive.has(def.id) && def.id !== this.pod?.site) {
@@ -108,7 +107,7 @@ export class FocusSites implements GameSystem {
         const places =
           def.id === this.pod?.site
             ? this.pod.members
-            : [{ target: entityId(def.id), ...def.location, ...(sight && { sight }), known }];
+            : [{ target: entityId(def.id), ...def.location, ...(sight && { sight }) }];
         for (const place of places) {
           this.sites.set(place.target, def);
           if (trigger === 'proximity') this.nearby.push(def);

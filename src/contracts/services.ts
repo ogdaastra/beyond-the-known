@@ -6,7 +6,16 @@
  * Implementations are wired together only in the composition root (src/main.ts).
  */
 import type { FindingsService } from './findings';
-import type { Color, Matrix4, Object3D, PerspectiveCamera, Scene, Texture, Vector3 } from 'three';
+import type {
+  BufferGeometry,
+  Color,
+  Matrix4,
+  Object3D,
+  PerspectiveCamera,
+  Scene,
+  Texture,
+  Vector3,
+} from 'three';
 import type {
   ContentBundle,
   CreatureDefinition,
@@ -119,6 +128,21 @@ export interface SeaRoom {
   readonly turn: number;
 }
 
+/** What the scanner is pointed at, and how brightly to show it. Whoever sets it may change it as they go. */
+export interface ScanLight {
+  /** Its shape as the scanner finds it. Only what is really drawn there is lit. */
+  readonly shapes: readonly ColliderDesc[];
+  /** Its shape as it is drawn, for something that has none of the others. */
+  readonly form: { readonly geometry: BufferGeometry; readonly matrix: Matrix4 } | null;
+  /** The middle of something that moves about, and half as wide as it is. */
+  readonly ball: { readonly at: Vec3; readonly radius: number } | null;
+  /** From 0 to 1: half for something that can be scanned, and all of it for something that is. */
+  readonly level: number;
+  /** The light goes over it from this point, and has covered it all at 1. */
+  readonly from: Vec3;
+  readonly progress: number;
+}
+
 export interface RenderService {
   /** Callers fall back to placeholders when absent. */
   readonly assets?: RenderAssets;
@@ -144,6 +168,8 @@ export interface RenderService {
   setSeaLamp?(lamp: SeaLamp | null): void;
   /** Every light that hangs in the deep. Only those that matter from where the camera is count. */
   setSeaGlows?(glows: readonly SeaGlow[], pulse: SeaPulse): void;
+  /** Fires that burn near the player in the open sea. They light the water and the bed as well. */
+  setSeaFires?(fires: readonly SeaGlow[]): void;
   /** Dry rooms that stand in the sea. Nothing drifts through them. */
   setSeaRooms?(rooms: readonly SeaRoom[]): void;
   /**
@@ -159,6 +185,8 @@ export interface RenderService {
   setOutside?(depth: number | null): void;
   /** The camera is in a space with its own sea, air and light, or back under the sky with null. */
   setRealm?(realm: Realm | null): void;
+  /** Light up what the scanner is on, and nothing round it. Null takes the light away. */
+  setScanLight?(light: ScanLight | null): void;
   /** Prepare everything now in the scene, so that seeing it for the first time costs nothing. */
   warm?(): Promise<void>;
   stats(): RenderStats;
@@ -268,6 +296,8 @@ export interface PhysicsService {
     maxDistance: number,
     groups?: readonly CollisionGroup[],
   ): RaycastHit | null;
+  /** Every shape with this in its `userData`. It is the same list for as long as they are the same. */
+  shapesOf?(userData: string): readonly ColliderDesc[];
 }
 
 // ---------------------------------------------------------------------------------------------

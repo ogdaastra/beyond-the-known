@@ -132,6 +132,20 @@ describe('the nearest lights', () => {
     expect(uniforms.seaGlowCount.value).toBe(4);
   });
 
+  it('weighs fires that flicker among the lights that stand still', () => {
+    const uniforms = roomUniforms();
+    const rooms = createRooms(uniforms);
+    const lamp: SeaGlow = { at: [4, -10, 0], colour: [0.2, 0.2, 0.2], reach: 1 };
+    const fire: SeaGlow = { at: [1, -10, 0], colour: [1, 0.4, 0.1], reach: 1 };
+    rooms.set([lamp], { from: [0, 0, 0], part: 0 });
+    const lit = (fires: SeaGlow[]) => {
+      rooms.burn(fires);
+      rooms.settle({ x: 0, y: -10, z: 0 }, 10);
+      return uniforms.seaGlowCount.value;
+    };
+    expect([lit([]), lit([fire]), lit([])]).toEqual([1, 2, 1]);
+  });
+
   it('never lets one appear or go out at once while somebody swims by', () => {
     const uniforms = roomUniforms();
     const rooms = createRooms(uniforms);

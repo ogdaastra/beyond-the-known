@@ -1,5 +1,6 @@
 import { SYSTEM_ORDER, type GameEventMap, type GameSystem } from '../contracts';
 import { keyName } from '../core';
+import { icon } from './menu-icons';
 import './interaction-prompt.css';
 
 /** Only a focused target has a prompt. Resolve the current binding whenever it or the device changes. */
@@ -28,7 +29,8 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
           cap.toggleAttribute('data-hold', holds);
           cap.append(...(holds ? [hold] : []), name);
           caps.push([action, cap]);
-          return [cap];
+          // The same mark wherever there is something for the scanner.
+          return action === 'scan' ? [icon('scan'), cap] : [cap];
         };
         const words = (text: string, after: boolean) => {
           const span = document.createElement('span');

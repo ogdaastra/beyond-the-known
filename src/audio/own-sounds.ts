@@ -169,6 +169,10 @@ export class OwnSounds implements GameSystem {
         this.scanned = true;
         this.play('scan_done');
       }),
+      // The sites that a survey turned up answer it with a sound of their own.
+      bus.on('site:surveyed', () => {
+        this.scanned = true;
+      }),
       bus.on('engine:paused', ({ paused }) => {
         if (!paused) return;
         this.endScan();

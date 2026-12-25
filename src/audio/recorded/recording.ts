@@ -14,6 +14,8 @@ export interface Recorded {
   readonly speed?: number;
   /** It goes on until it is stopped, or for two seconds where nobody will stop it. */
   readonly loops?: true;
+  /** Seconds that something which goes on takes to come in. A quarter when absent. */
+  readonly rise?: number;
   /** It was heard through water, or is made in it, so diving does not make it any duller. */
   readonly wet?: true;
   /** Seconds before it begins, to leave what comes just before it clear. */
