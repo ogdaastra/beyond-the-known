@@ -721,6 +721,7 @@ written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Cha
 | `audio/recorded/world/thunder-near-1.ogg`  | https://archive.org/details/SSE_Library_WEATHER                       | USC School of Cinematic Arts   | CC0           |
 | `audio/recorded/world/thunder-near-2.ogg`  | https://archive.org/details/Red_Library_Nature_Rain                   | USC School of Cinematic Arts   | CC0           |
 | `audio/recorded/world/thunder-near-3.ogg`  | https://archive.org/details/Red_Library_Nature_Rain                   | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/rain-patter-1.ogg`   | https://archive.org/details/GOLD_TAPE_39_Miscellaneous                | USC School of Cinematic Arts   | CC0           |
 | `audio/recorded/world/thunder-far-1.ogg`   | https://archive.org/details/SSE_Library_WEATHER                       | USC School of Cinematic Arts   | CC0           |
 | `audio/recorded/world/thunder-far-2.ogg`   | https://archive.org/details/SSE_Library_WEATHER                       | USC School of Cinematic Arts   | CC0           |
 | `audio/recorded/world/thunder-far-3.ogg`   | https://archive.org/details/SSE_Library_WEATHER                       | USC School of Cinematic Arts   | CC0           |
