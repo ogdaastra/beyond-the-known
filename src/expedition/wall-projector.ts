@@ -27,6 +27,11 @@ export interface Site {
   readonly angle: number;
   /** Half of its width, in metres. */
   readonly half: number;
+  /**
+   * The hatches in its front that the projector comes out of, from `at`: how far out their face is,
+   * how high their middle is, and how far each is to the side.
+   */
+  readonly hatch: { readonly face: number; readonly up: number; readonly aside: number };
   /** The side to use, when what is beside it cannot be felt for: 1 is towards its own +Z. */
   readonly side?: 1 | -1;
 }
@@ -44,20 +49,25 @@ const FILL = 0.76;
 const GAP = 0.06;
 /** Metres that it looks for that wall. */
 const FEEL = 2.6;
-/** Where the head comes out of the hood, and how far. */
-const HEAD = { up: 1.84, out: 0.2 };
+/** Metres that the head waits behind the shut hatch, and that it reaches out past it. */
+const HEAD = { in: 0.1, out: 0.21 };
+/** Radians that the hatch's flap swings up, hinged along its top. */
+const SWING = 2.1;
 /** Radians that the eye stands round from the middle of the sheet, on the side of the machine. */
 const ASIDE = 0.24;
 /** Metres past the middle of the sheet that it looks, back towards the machine. */
 const PAST = 0.13;
 /** Seconds for the head to come out, and for the eye to go there. */
-const [POP, STEP] = [0.45, 0.5];
+const [POP, STEP] = [0.7, 0.5];
 const STEPS = 10;
 
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
 const solid = ['static'] as const;
 const smooth = (t: number) => t * t * (3 - 2 * t);
+/** How far through the part of a movement that runs from `from` to `to`. */
+const part = (t: number, from: number, to: number) =>
+  Math.min(1, Math.max(0, (t - from) / (to - from)));
 /** Goes a little too far and comes back, as a thing on a spring does. */
 const spring = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 
@@ -112,8 +122,9 @@ function rays() {
 }
 
 /**
- * The small projector that comes out of the hood of a fabricator and stands a sheet of light beside
- * it. The sheet stays where it is. The player's eyes go to it for as long as it is read, and
+ * The small projector that folds out of a hatch in the hood of a fabricator and stands a sheet of
+ * light beside it: the flap swings up, the head slides out on its arm, and then it turns to the
+ * sheet. It goes back the same way round. The sheet stays where it is. The player's eyes go to it for as long as it is read, and
  * their feet stay where they were: like the view from outside a craft, only the picture is taken
  * from there.
  */
@@ -137,6 +148,10 @@ export class WallProjector implements GameSystem {
   private readonly root = new Group();
   private readonly head = new Group();
   private readonly stalk = new Group();
+  private readonly mouth = new Group();
+  private readonly flap = new Group();
+  /** Where the head looks once it is clear of the hatch. */
+  private readonly facing = new Quaternion();
   private readonly beam = rays();
   private readonly paint = new MeshBasicMaterial({ vertexColors: true });
   private readonly glow = new MeshBasicMaterial({ color: 0xbffff4, toneMapped: false });
@@ -162,7 +177,7 @@ export class WallProjector implements GameSystem {
 
   init(services: GameServices): void {
     this.services = services;
-    const { root, head, stalk, beam, paint } = this;
+    const { root, head, stalk, mouth, flap, beam, paint } = this;
     root.name = 'wall-projector';
     root.visible = false;
     // The arm slides out along +X. The head hangs on the end of it, and its lens looks along +X too.
@@ -200,7 +215,27 @@ export class WallProjector implements GameSystem {
       ),
     );
     stalk.add(head);
-    root.add(stalk, beam.mesh);
+    // The dark inside of the hatch, which hides whatever has not come through it yet, and its flap.
+    mouth.add(
+      new Mesh(
+        new Forge(0)
+          .box(0x0a1014, [0.002, 0.09, 0.115], { at: [0.0075, 0, 0], grain: 0 })
+          .build(0.001),
+        paint,
+      ),
+      flap,
+    );
+    flap.position.set(0.012, 0.045, 0);
+    flap.add(
+      new Mesh(
+        new Forge(0)
+          .box(0xc6c2ac, [0.006, 0.09, 0.115], { at: [0, -0.045, 0], grain: 0 })
+          .box(0x7d8a92, [0.003, 0.012, 0.04], { at: [0.004, -0.073, 0], grain: 0 })
+          .build(0.001),
+        paint,
+      ),
+    );
+    root.add(mouth, stalk, beam.mesh);
     beam.mesh.onBeforeRender = (_renderer, _scene, camera) => {
       // Not for the reflection in the sea, or anything else that looks from somewhere else.
       if (camera === services.render.camera) this.stand();
@@ -223,7 +258,7 @@ export class WallProjector implements GameSystem {
     this.fan();
   }
 
-  /** Back into the hood. */
+  /** Back into the hatch. */
   hide(): void {
     this.canvas = null;
   }
@@ -260,18 +295,17 @@ export class WallProjector implements GameSystem {
     this.middle = Math.min(half + GAP + wide / 2, free - GAP - wide / 2);
   }
 
-  /** Where the head is along the front: at the near edge of the sheet, and never past the hood. */
-  private get perch(): number {
-    const { site, middle, wide } = this;
-    const near = middle - wide / 2 - GAP;
-    return MathUtils.clamp(near, 0, (site?.half ?? 0) - 0.12) * this.side;
-  }
-
   private fan(): void {
-    const { head, stalk, beam, middle, side, wide, perch } = this;
-    stalk.position.set(HEAD.out, HEAD.up, perch);
-    const target = this.aim.set(SHEET.out - HEAD.out, SHEET.up - HEAD.up, middle * side - perch);
-    head.quaternion.setFromUnitVectors(X, target.normalize());
+    const { site, stalk, mouth, beam, middle, side, wide } = this;
+    if (!site) return;
+    // The hatch on the side of the sheet.
+    const { face, up, aside } = site.hatch;
+    const perch = aside * side;
+    const out = face + HEAD.out;
+    mouth.position.set(face, up, perch);
+    stalk.position.set(out, up, perch);
+    const target = this.aim.set(SHEET.out - out, SHEET.up - up, middle * side - perch);
+    this.facing.setFromUnitVectors(X, target.normalize());
     const lens = target.multiplyScalar(0.078).add(stalk.position).clone();
     const corners = [
       [-1, -1],
@@ -304,7 +338,7 @@ export class WallProjector implements GameSystem {
   }
 
   update(dt: number): void {
-    const { services, site, root, stalk, beam, canvas } = this;
+    const { services, site, root, beam, canvas } = this;
     this.restore();
     if (!services || !site) return;
     const still = this.still();
@@ -317,8 +351,7 @@ export class WallProjector implements GameSystem {
       return;
     }
     this.carry(site);
-    stalk.position.x =
-      HEAD.out * (canvas ? spring(this.out) : smooth(this.out)) - 0.05 * (1 - this.out);
+    this.unfold(site);
     this.seconds += dt;
     const t = this.seconds;
     // A lamp with a loose contact: steady, with a dip in it now and then.
@@ -328,6 +361,16 @@ export class WallProjector implements GameSystem {
     beam.uniforms.seconds.value = still ? 0 : t;
     this.glow.color.setScalar(lamp ? 1.2 : 0.25);
     this.lean(services);
+  }
+
+  /** The flap first, then the arm, and the head turns once it is clear of the hatch. */
+  private unfold({ hatch }: Site): void {
+    const { out, canvas, head, stalk, flap, facing } = this;
+    flap.rotation.z = SWING * smooth(part(out, 0, 0.3));
+    const reach = part(out, 0.25, 0.8);
+    stalk.position.x =
+      hatch.face - HEAD.in + (HEAD.in + HEAD.out) * (canvas ? spring(reach) : smooth(reach));
+    head.quaternion.identity().slerp(facing, smooth(part(out, 0.65, 1)));
   }
 
   /** The eye goes to where the sheet is read best. */
