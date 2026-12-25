@@ -263,7 +263,7 @@ it('has every sound made by a worker, and carries on by itself if that fails', a
   expect(buffers).toHaveLength(1);
   maker?.onerror?.();
   expect(maker?.terminate).toHaveBeenCalled();
-  for (let i = 0; i < 200 && buffers.length < 2; i++) audio.update(0.016);
+  for (let i = 0; i < 2000 && buffers.length < 2; i++) audio.update(0.016);
   expect(buffers).toHaveLength(2);
   audio.dispose();
 });

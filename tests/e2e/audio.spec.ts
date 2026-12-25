@@ -73,9 +73,10 @@ test('water cues follow the camera and respect captions even before unlock', asy
   const cutoff = () =>
     page.evaluate(() => {
       const game = window as WaterWindow;
-      game.filter ??= game.filters?.find(
+      const found = game.filters?.find(
         ({ type, frequency }) => type === 'lowpass' && frequency.value === 180,
       );
+      if (!game.filter && found) game.filter = found;
       return game.filter?.frequency.value;
     });
   const captions = page.locator('.hud-notifications');
