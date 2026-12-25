@@ -21,7 +21,8 @@ export type SaveSectionKey =
   | 'expedition'
   | 'survival'
   | 'music'
-  | 'outing';
+  | 'outing'
+  | 'first_controls';
 
 export interface SaveSection {
   readonly version: number;

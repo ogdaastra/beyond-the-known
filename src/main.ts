@@ -82,6 +82,7 @@ import { attachStage } from './rendering/materials/stage';
 import { cullTerrain } from './rendering/terrain-ranges';
 import { storyReader } from './ui/reader';
 import { attentionHud } from './ui/attention';
+import { FirstControls } from './ui/first-controls';
 import { showEnding, showOpening } from './ui/opening';
 import { PadMenus } from './ui/pad-menu';
 import { createPauseMenu } from './ui/pause-menu';
@@ -773,6 +774,11 @@ async function boot(): Promise<void> {
   const playOpening = () => {
     showOpening(uiRoot, services, settings.values.captions);
   };
+  const lesson =
+    streamed && !orbitOnly
+      ? new FirstControls(uiRoot, () => settings.values.controlHints)
+      : undefined;
+  if (lesson) persistence.register(lesson.saveProvider());
   const titled = streamed && (!params.has('debug') || params.has('title'));
   const pauseMenu = createPauseMenu(
     uiRoot,
@@ -796,7 +802,10 @@ async function boot(): Promise<void> {
           restart: (id) => persistence.startNew(id),
           copy: (from, to) => persistence.copyToEmpty(from, to),
           remove: (id) => persistence.remove(id),
-          playOpening,
+          playOpening: () => {
+            playOpening();
+            lesson?.begin();
+          },
           settings: (done) => {
             pauseMenu.showSettings(done);
           },
@@ -888,6 +897,7 @@ async function boot(): Promise<void> {
     ...(streamed && !orbitOnly
       ? [attentionHud(uiRoot), storyReader(uiRoot, () => settings.values.commentary, staging)]
       : []),
+    ...(lesson ? [lesson] : []),
     pauseMenu,
     ...(orbitOnly
       ? [

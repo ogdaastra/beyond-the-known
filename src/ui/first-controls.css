@@ -1,0 +1,68 @@
+/* At the left, under the line of the notices and over the card of an outing. */
+.first-controls {
+  position: fixed;
+  left: 1.25rem;
+  /* Large text needs the height of it. */
+  top: max(1.5rem, 13.5rem - 8rem * var(--text-scale, 1));
+  padding: 0.7em 1.1em 0.75em 0.9em;
+  border-radius: var(--round);
+  color: var(--paper);
+  background: #0a1d23c4;
+  font: 500 calc(1rem * var(--text-scale, 1)) / 1.3 var(--face);
+  pointer-events: none;
+  animation: first-controls-in 0.7s ease-in-out;
+  transition: opacity 0.7s ease-in-out;
+}
+@keyframes first-controls-in {
+  from {
+    opacity: 0;
+  }
+}
+.first-controls[data-leaving] {
+  opacity: 0;
+}
+.first-controls dl {
+  display: grid;
+  grid-template-columns: repeat(var(--across, 1), max-content auto);
+  gap: 0.4em 0.8em;
+  margin: 0;
+}
+.first-controls dl > div {
+  display: grid;
+  grid-column: span 2;
+  grid-template-columns: subgrid;
+  align-items: center;
+  transition: opacity 0.4s ease-in-out;
+}
+.first-controls [data-tried] {
+  opacity: 0.4;
+}
+.first-controls dt {
+  text-align: right;
+}
+.first-controls dd {
+  margin: 0;
+}
+.first-controls kbd {
+  display: inline-block;
+  min-width: 1.75em;
+  box-sizing: border-box;
+  padding: 0.05em 0.45em;
+  border: 1px solid #d6e8f366;
+  border-radius: 0.35em;
+  background: #081a2699;
+  font: inherit;
+  text-align: center;
+  white-space: nowrap;
+}
+/* A low window has more room beside the list than under it. */
+@media (max-height: 560px) {
+  .first-controls {
+    top: 3rem;
+    font-size: calc(0.8125rem * var(--text-scale, 1));
+    --across: 2;
+  }
+}
+#ui-root:has(> dialog[open]) > .first-controls {
+  visibility: hidden;
+}
