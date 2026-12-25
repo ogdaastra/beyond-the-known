@@ -10,6 +10,7 @@ import {
   prompt,
   save,
   scanPiece,
+  thing,
   type Host,
 } from './field';
 
@@ -89,7 +90,7 @@ test('a sled is opened, read and cut once, and broken pieces give away how a too
   await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
   await expect(prompt(page)).toContainText('Fabricator');
   await page.keyboard.press('e');
-  await expect(menu(page).getByRole('button', { name: /Arc cutter/ })).toBeVisible();
+  await expect(await thing(page, /Arc cutter/)).toBeVisible();
   expect(errors).toEqual([]);
 });
 

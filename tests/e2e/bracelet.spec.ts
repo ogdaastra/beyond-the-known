@@ -78,12 +78,17 @@ test('the pack hangs over the wrist while the game goes on', async ({ page }) =>
   // What is under the pointer comes up off the sheet, and its place on the sheet stays put.
   const flask = kit.getByRole('button', { name: 'Air flask, 3' });
   const height = async () => (await flask.locator('svg').boundingBox())?.height ?? 0;
+  // The view drifts after the pointer, and takes all of the sheet along. So it is measured there.
+  const beside = kit.getByRole('button', { name: 'Empty space' }).first();
+  const place = () =>
+    Promise.all([flask.boundingBox(), beside.boundingBox()]).then(
+      ([one, next]) => (one?.y ?? 0) - (next?.y ?? 0),
+    );
   await kit.getByRole('tab', { name: 'Pack' }).hover();
-  const [place, low] = [await flask.boundingBox(), await height()];
+  const [before, low] = [await place(), await height()];
   await flask.hover();
   await expect.poll(height).toBeGreaterThan(low * 1.03);
-  const now = await flask.boundingBox();
-  expect(Math.abs((now?.y ?? 0) - (place?.y ?? 0))).toBeLessThan(1);
+  expect(Math.abs((await place()) - before)).toBeLessThan(1);
   await flask.click();
   await expect(kit.locator('.kit-detail')).toContainText('3 in the pack');
   // It is the first of its row, far from the middle, and still comes up over its own space.

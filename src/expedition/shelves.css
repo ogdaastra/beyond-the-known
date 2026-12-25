@@ -1,0 +1,238 @@
+/*
+ * Groups of things on a sheet of light: a rail of signs, and a drawer that slides out from behind
+ * it with all that is in the group. Each sign and each thing is a pad that comes up to the pointer
+ * and goes in when it is pressed.
+ */
+.kit-shelves {
+  --rail-pad: 2.9em;
+  display: grid;
+  grid-template: minmax(0, 1fr) / auto minmax(0, 1fr);
+  gap: 0.55em;
+  min-width: 0;
+  min-height: 0;
+}
+.kit-rail {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-auto-rows: minmax(0, var(--rail-pad));
+  align-content: start;
+  gap: 0.34em;
+  width: var(--rail-pad);
+}
+.kit-rail[hidden] {
+  display: none;
+}
+.kit-rail[hidden] + .kit-drawer {
+  grid-column: 1 / -1;
+}
+.kit-menu .kit-rail button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 0;
+  color: var(--lit);
+  background: linear-gradient(to top, rgb(125 251 230 / 20%), rgb(125 251 230 / 6%));
+  border-radius: 0.55em 0.12em;
+  corner-shape: bevel;
+}
+.kit-rail .menu-icon {
+  width: 1.85em;
+  height: 1.85em;
+  max-height: 88%;
+  stroke-width: 1.35;
+}
+.kit-menu .kit-rail button[aria-selected='true'] {
+  color: var(--gold);
+  background: linear-gradient(to right, rgb(255 194 122 / 38%), rgb(255 194 122 / 16%));
+  box-shadow: inset -2px 0 var(--gold);
+}
+/* Something in there can be made now. */
+.kit-rail button[data-ready]::before {
+  content: '';
+  position: absolute;
+  top: 0.32em;
+  right: 0.32em;
+  width: 0.36em;
+  height: 0.36em;
+  border-radius: 50%;
+  background: var(--met);
+}
+/* Its name comes out beside it. The drawer has the name of the one that is open. */
+.kit-rail button > span {
+  position: absolute;
+  left: calc(100% + 0.5em);
+  top: 50%;
+  z-index: 3;
+  padding: 0.2em 0.8em;
+  white-space: nowrap;
+  color: var(--paper);
+  background: rgb(3 38 50 / 96%);
+  box-shadow: inset 0 0 0 1px var(--lit);
+  border-radius: 0.5em 0.12em;
+  corner-shape: bevel;
+  translate: 0 -50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.kit-rail button:not([aria-selected='true']):is(:hover, :focus-visible) > span {
+  opacity: 1;
+}
+.kit-drawer {
+  min-width: 0;
+  min-height: 0;
+  /* The drawer comes out from behind the rail, and only its left side is hidden by that. */
+  clip-path: inset(-3em -3em -3em 0);
+}
+.kit-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  box-sizing: border-box;
+  height: 100%;
+}
+.kit-tray h3 {
+  flex: none;
+  padding-left: 0.2em;
+}
+.kit-tray .kit-hint {
+  grid-column: 1 / -1;
+  margin: 0.3em 0.2em 0;
+  font-size: 0.92em;
+}
+.kit-tiles {
+  --tile: calc(4.7em / var(--text-scale, 1));
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr));
+  grid-auto-rows: minmax(min-content, 5.9em);
+  align-content: start;
+  gap: 0.42em;
+  min-height: 0;
+  margin: -0.4em;
+  padding: 0.4em;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.kit-menu .kit-tile {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(2.3em, auto);
+  justify-items: center;
+  align-content: center;
+  gap: 0.2em;
+  min-width: 0;
+  padding: 0.42em 0.15em 0.2em;
+  background: rgb(125 251 230 / 5%);
+}
+.kit-menu .kit-tile[data-ready] {
+  background: linear-gradient(to top, rgb(125 251 230 / 27%), rgb(125 251 230 / 9%));
+}
+.kit-menu .kit-tile[aria-pressed='true'] {
+  color: var(--gold);
+  background: linear-gradient(to top, rgb(255 194 122 / 34%), rgb(255 194 122 / 13%));
+}
+.kit-tile > .item-icon {
+  width: 2.7em;
+  height: 2.7em;
+}
+.kit-tile > span {
+  max-width: 100%;
+  font-size: max(0.8em, 12px);
+  line-height: 1.13;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+/* What cannot be made yet steps back, and can still be read. */
+.kit-tile:not([data-ready], [aria-pressed='true'], :hover, :focus-visible) {
+  & > .item-icon {
+    opacity: 0.5;
+  }
+  & > span {
+    color: var(--muted);
+  }
+}
+.kit-tile[data-partly] {
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+/* How many there are already. */
+.kit-tile > b {
+  position: absolute;
+  top: 0.15em;
+  right: 0.35em;
+  font-size: max(0.8em, 12px);
+  font-weight: 600;
+  color: var(--paper);
+}
+/* It is built up from its foot, where it lies. */
+.kit-tile[data-working]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to top, rgb(134 243 200 / 50%), rgb(134 243 200 / 30%));
+  border-top: 2px solid #eafffb;
+  transform: scaleY(var(--done, 0));
+  transform-origin: 50% 100%;
+}
+/* What there is to press stays where it is, whatever has to be said about it. */
+.kit-shelves ~ .kit-detail > .kit-foot {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.4em;
+  & > p {
+    margin: 0;
+  }
+}
+/* The other things that it can be made from. */
+.kit-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+.kit-menu .kit-ways button {
+  display: flex;
+  gap: 0.1em;
+  padding: 0.15em 0.6em;
+}
+.kit-ways .item-icon {
+  width: 1.6em;
+  height: 1.6em;
+}
+.kit-menu .kit-ways button[aria-pressed='true'] {
+  background: rgb(255 194 122 / 20%);
+  box-shadow: inset 0 -2px var(--gold);
+}
+/* One under the other in a narrow window, where the page scrolls once there is no room for both. */
+@media (max-width: 560px) {
+  .kit-shelves {
+    flex: 1 0 15em;
+  }
+}
+@media (max-width: 560px) and (max-height: 480px) {
+  .kit-body > .kit-shelves ~ .kit-detail {
+    order: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] .kit-rail button > span {
+    transition:
+      opacity 0.12s,
+      transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  [data-motion='full'] .kit-tile[data-made] {
+    animation: tile-made 1s ease-out;
+  }
+}
+@keyframes tile-made {
+  0%,
+  30% {
+    background: rgb(134 243 200 / 85%);
+    box-shadow: 0 0 1.6em rgb(134 243 200 / 80%);
+  }
+  100% {
+    box-shadow: 0 0 1.6em rgb(134 243 200 / 0%);
+  }
+}

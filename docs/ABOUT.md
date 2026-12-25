@@ -43,7 +43,9 @@ towards you, and your pack hangs over it as a hologram. The left and right arrow
 Materials, which shows what everything is made from, and to Findings, which keeps all that you have
 found out. The game goes on while it is open, and you can still walk.
 
-Things are made at a fabricator. Rooms and vehicles are put up with the habitat builder, which N takes in
+Things are made at a fabricator. It holds up signs for its groups as you stand before it: click one of them on the
+wall, or press E, and that group opens as a hologram. Click a thing to choose it, and click it again to make it.
+How far the view follows the pointer there is in the settings. Rooms and vehicles are put up with the habitat builder, which N takes in
 hand. Esc stops the game for its settings, keybinds and saves.
 
 In the Atlas, Space burns the jets, C lets go of a wall, and F cuts or lifts what you look at. Space and C

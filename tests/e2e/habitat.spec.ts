@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
-import { enter, face, make, menu, outfit, pass, prompt, save, type Host } from './field';
+import { enter, face, make, menu, outfit, pass, prompt, save, thing, type Host } from './field';
 
 const builder = (page: Page) => page.locator('.build-prompt');
 const notices = (page: Page) => page.locator('.hud-notifications');
@@ -50,7 +50,7 @@ async function putAway(page: Page) {
 async function choose(page: Page, module: string) {
   await page.keyboard.press('n');
   await expect(menu(page)).toBeVisible();
-  await menu(page).getByRole('button', { name: module }).first().click();
+  await (await thing(page, module)).click();
   await menu(page).getByRole('button', { name: 'Place', exact: true }).click();
   await expect(menu(page)).toBeHidden();
   await expect(builder(page)).toContainText(new RegExp(module, 'i'));

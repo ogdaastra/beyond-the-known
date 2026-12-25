@@ -30,7 +30,8 @@ const kinds = {
 export const tabIcon = (name: keyof typeof paths) => sign(paths[name]);
 export const kindIcon = (name: keyof typeof kinds) => sign(kinds[name]);
 
-function sign(d: string): SVGSVGElement {
+/** A sign on a grid of 24, drawn with one thin line. */
+export function sign(d: string): SVGSVGElement {
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
