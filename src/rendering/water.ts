@@ -175,7 +175,10 @@ export function createWater(
             float far = farAt(here, path);
             float column = far < 0.0 ? 40.0 : far - path;
             vec3 bent = normalize(vec3(-view.x, -view.y, -view.z) - 0.42 * vec3(slope.x, 0.0, slope.y));
-            vec2 at = clamp(onScreen(point + bent * min(column, 7.0)), 0.001, 0.999);
+            vec2 at = onScreen(point + bent * min(column, 7.0));
+            // Nothing is known past the edge of the picture, so the bend dies away towards it.
+            vec2 inside = smoothstep(0.0, 0.07, min(here, 1.0 - here));
+            at = clamp(mix(here, at, inside.x * inside.y), 0.001, 0.999);
             float bentFar = farAt(at, path);
             // Something in front of the water is not behind it.
             if (bentFar > 0.0 && bentFar < path + 0.02) { at = here; bentFar = far; }
@@ -189,12 +192,17 @@ export function createWater(
               if (detail && ripples && deep < 1.0) {
                 // The water runs up the beach in thin lines, and leaves a broken edge.
                 float mottle = texture2D(rippleMap, point.xz * 0.21 + time * vec2(0.004, -0.006)).b;
-                float lace = texture2D(rippleMap, point.xz * 0.93 - time * vec2(0.011, 0.007)).b;
+                // Threads of froth, closer together where more of it has gathered.
+                vec4 froth = texture2D(rippleMap, point.xz * 0.47 + 0.22 * mottle - time * vec2(0.006, 0.004));
+                float lace = froth.a * smoothstep(0.24, 0.72, mottle) + 0.3 * smoothstep(0.2, 0.9, froth.b);
+                // It ends in a wavering line of its own, short of where the flat surface cuts into
+                // the ground. That cut has corners, and is never quite in the same place.
+                thin = smoothstep(0.0, 0.05, deep - 0.012 - 0.05 * mottle);
                 float swash = 0.07 + 0.05 * sin(time * 0.55 + mottle * 9.0);
                 float line = fract(deep * 1.7 + time * 0.085 + mottle * 0.9);
                 line = smoothstep(0.0, 0.06, line) * (1.0 - smoothstep(0.06, 0.30, line));
-                shore = 0.7 * (1.0 - smoothstep(swash * 0.4, swash + 0.06, deep)) * smoothstep(0.34, 0.62, lace);
-                shore += 0.5 * line * (1.0 - smoothstep(0.12, 0.8, deep)) * smoothstep(0.40, 0.66, lace);
+                shore = 0.7 * (1.0 - smoothstep(swash * 0.4, swash + 0.06, deep)) * lace;
+                shore += 0.5 * line * (1.0 - smoothstep(0.12, 0.8, deep)) * lace;
                 shore *= (1.0 - smoothstep(26.0, 80.0, path)) * (1.0 + 0.5 * chop);
               }
             }
@@ -219,7 +227,7 @@ export function createWater(
           surface = mix(surface, shown(horizon), haze);
           // Stop transmitting the bottom before distant terrain ends.
           float cover = max(smoothstep(12.0, 55.0, path), max(mirrored, max(foam, min(1.0, glint))));
-          gl_FragColor = vec4(surface, seaPasses > 0.5 ? max(thin, foam) : mix(0.2, 1.0, max(cover, haze)));
+          gl_FragColor = vec4(surface, seaPasses > 0.5 ? thin : mix(0.2, 1.0, max(cover, haze)));
         } else {
           // From below. Everything above the water is squeezed into one round window overhead,
           // and past its edge the surface is a mirror for the sea itself.
