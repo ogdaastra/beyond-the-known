@@ -113,6 +113,8 @@ const LADDER_SPEED = 2.6;
 /** The highest edge of rock that anybody can pull themselves over: from the ground, and from the sea. */
 const PULL_UP = 2.3;
 const PULL_OUT = 1.2;
+/** How far behind them there can be rock to brace against, on the way up a narrow cleft. */
+const BRACE = 2.2;
 
 export class FirstPersonController implements GameSystem {
   readonly id = 'player';
@@ -289,6 +291,20 @@ export class FirstPersonController implements GameSystem {
       Math.abs(hit.normal[1]) < 0.25 &&
       hit.normal[0] * sin + hit.normal[2] * cos > 0.75
     );
+  }
+
+  /** Rock close ahead and close behind: a cleft that can be climbed, so that nobody is caught in one. */
+  private canBrace({ physics }: PlayerServices, feet: Vec3, sin: number, cos: number): boolean {
+    const rock = (way: number, far: number) => {
+      this.probe[0] = feet[0];
+      this.probe[1] = feet[1] + 0.7;
+      this.probe[2] = feet[2];
+      this.facing[0] = -sin * way;
+      this.facing[2] = -cos * way;
+      const hit = physics.raycast?.(this.probe, this.facing, far, CLIMB_SOLIDS);
+      return hit?.group === 'terrain' && hit.normal[1] < 0.68;
+    };
+    return rock(1, 0.8) && rock(-1, BRACE);
   }
 
   /** Rock ahead with somewhere flat on top, no higher than `limit`. */
@@ -694,11 +710,15 @@ export class FirstPersonController implements GameSystem {
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw);
     const reach = forward > 0 && !this.crouch && input.isDown('jump');
-    const climbing = !swimming && reach && this.canClimb(services, body.position, sin, cos);
+    const laddered = !swimming && reach && this.canClimb(services, body.position, sin, cos);
     if (body.grounded) this.footing = body.position[1];
     const edge =
-      climbing || !reach ? null : this.edgeAhead(services, body.position, water, sin, cos);
+      laddered || !reach ? null : this.edgeAhead(services, body.position, water, sin, cos);
     this.hold.edge = edge;
+    const braced =
+      reach && !laddered && !edge && !swimming && this.canBrace(services, body.position, sin, cos);
+    if (braced) this.footing = body.position[1];
+    const climbing = laddered || braced;
     const { own } = this;
     const { velocity } = own;
     const wayX = (right * cos - forward * sin) / most;
