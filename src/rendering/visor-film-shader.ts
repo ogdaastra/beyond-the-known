@@ -89,22 +89,24 @@ export const film = {
       vec2 bend = vec2(0.0);
       float lod = 0.0, cover = 0.0, light = 1.0, glint = 0.0, body = 0.0;
 
-      if (sheet > 0.003) {
+      if (sheet > 0.003 && dry < 0.99) {
         // The film drains from the top, and tears where it is thin.
         float t = seconds * 1.5;
-        vec2 q = vec2(p.x * 2.6 + 0.5 * noise(vec2(p.x * 2.0, p.y + t)), p.y * 0.7 + t);
-        float e = 0.06;
-        float a = noise(q) + 0.4 * noise(q * vec2(2.7, 1.9) + 5.0);
-        float b = noise(q + vec2(e, 0.0)) + 0.4 * noise((q + vec2(e, 0.0)) * vec2(2.7, 1.9) + 5.0);
-        float c = noise(q + vec2(0.0, e)) + 0.4 * noise((q + vec2(0.0, e)) * vec2(2.7, 1.9) + 5.0);
-        vec2 slope = vec2(b - a, c - a) / e;
         float hem = mix(-1.5, 1.9, sheet) + 0.5 * (noise(vec2(p.x * 3.1, 3.0)) - 0.5) + 0.22 * (noise(vec2(p.x * 9.0, t * 0.3)) - 0.5);
-        float film = smoothstep(0.0, 0.09, hem - p.y);
-        float rope = film * (1.0 - smoothstep(0.02, 0.2, hem - p.y));
-        cover = film * smoothstep(0.0, 0.12, sheet) * (1.0 - dry);
-        bend = slope * vec2(0.016, 0.010) * (0.5 + 0.5 * sheet) + vec2(0.0, 0.05 * rope);
-        lod = 1.2 + rope;
-        light = 1.0 + 0.10 * slope.y + 0.12 * rope;
+        if (hem > p.y) {
+          vec2 q = vec2(p.x * 2.6 + 0.5 * noise(vec2(p.x * 2.0, p.y + t)), p.y * 0.7 + t);
+          float e = 0.06;
+          float a = noise(q) + 0.4 * noise(q * vec2(2.7, 1.9) + 5.0);
+          float b = noise(q + vec2(e, 0.0)) + 0.4 * noise((q + vec2(e, 0.0)) * vec2(2.7, 1.9) + 5.0);
+          float c = noise(q + vec2(0.0, e)) + 0.4 * noise((q + vec2(0.0, e)) * vec2(2.7, 1.9) + 5.0);
+          vec2 slope = vec2(b - a, c - a) / e;
+          float film = smoothstep(0.0, 0.09, hem - p.y);
+          float rope = film * (1.0 - smoothstep(0.02, 0.2, hem - p.y));
+          cover = film * smoothstep(0.0, 0.12, sheet) * (1.0 - dry);
+          bend = slope * vec2(0.016, 0.010) * (0.5 + 0.5 * sheet) + vec2(0.0, 0.05 * rope);
+          lod = 1.2 + rope;
+          light = 1.0 + 0.10 * slope.y + 0.12 * rope;
+        }
       }
       if (smear > 0.003 && rub > 0.02) {
         // A thin film with the streaks of the glove in it, that is gone in a moment.
@@ -116,7 +118,8 @@ export const film = {
         light = mix(light, 1.05, left);
       }
 
-      if (wet > 0.003) {
+      // Where the glove has been there are no drops to look for.
+      if (wet > 0.003 && (dry < 0.99 || edge > 0.02)) {
         // Few in the middle, so that the way ahead is never lost behind them.
         float many = wet * mix(0.34, 1.0, smoothstep(0.15, 1.0, r)) * (1.0 - dry);
         vec4 one = running(p, 5.2, many * 0.75, 3.0);
