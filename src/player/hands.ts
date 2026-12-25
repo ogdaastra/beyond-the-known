@@ -49,6 +49,7 @@ import {
 } from './pose';
 import { clamp, drift, ease, mix, ramp, smooth, Spring, SpringTurn } from './springs';
 import { arrow, brake, readStroke, readTread } from './strokes';
+import { rock } from './tether';
 
 /** How a tool is worked: swung, held steady against the work, or pulled at with a bare hand. */
 export type WorkStyle = 'swing' | 'steady' | 'pull';
@@ -566,7 +567,7 @@ export class Hands {
   private carryPicture({ body, now, still, level }: Scene, out: Pose): void {
     if (still || level < 0.002) return;
     const swing = body.gait * Math.PI * 2;
-    const step = level * body.pace * (0.7 + 0.7 * body.run);
+    const step = 0.32 * level * rock(body);
     const loose = level * body.wet * (0.4 + 0.6 * body.stroke);
     nudge(
       out,
