@@ -31,15 +31,16 @@
   pointer-events: none;
 }
 /* Signs of the pad beside what they do: the groups, and what A makes of the thing they are on. */
-[data-device='pad'] .kit-rail:not([hidden])::after {
+[data-device='pad'] .kit-rail:not([hidden]) + .kit-drawer .kit-tray h3::after {
   content: 'LB  RB';
-  position: absolute;
-  bottom: calc(100% + 0.3em);
-  left: 0;
-  width: 100%;
-  font-size: max(0.7em, 12px);
-  text-align: center;
-  white-space: nowrap;
+  float: right;
+  padding: 0 0.7em;
+  border: 1px solid var(--line);
+  border-radius: 1em;
+  font-size: max(0.8em, 12px);
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: pre;
   color: var(--muted);
 }
 [data-device='pad']
