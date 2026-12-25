@@ -1,18 +1,18 @@
 import type { BufferGeometry } from 'three';
 import type { DepositModel } from './deposit-models';
+import { emberSkin, emberVent } from './ember-vent';
 import { Forge } from './forge';
+import { openingShape } from './opening';
 
 const TAU = Math.PI * 2;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
+/** The size of a part that is folded away at 0. It never goes altogether, or its points would. */
+const folded = (out: number) => Math.min(1, Math.max(1e-3, out));
+
 /** The same model with nothing gone, then with one piece gone, and so on. */
 const pieces = (count: number, build: (gone: number) => BufferGeometry) =>
   Array.from({ length: count }, (_, gone) => () => build(gone));
-
-/** The same model from tight shut to wide open. */
-const POSES = 4;
-const poses = (build: (open: number) => BufferGeometry) =>
-  Array.from({ length: POSES }, (_, i) => () => build(i / (POSES - 1)));
 
 // ------------------------------------------------------------------------------------ Land
 
@@ -236,15 +236,16 @@ function nightCup(open: number): BufferGeometry {
         },
         3,
       );
-    if (open < 0.3) return;
-    f.cone(0xffa94d, 0.085 * s * open, 0.09 * s, 8, {
+    // The cup is folded away with the petals, and comes up between them.
+    const out = folded(open / 0.5);
+    f.cone(0xffa94d, 0.085 * s * folded(open), 0.09 * s * out, 8, {
       at: [top, h + 0.035 * s, z],
       turn: [Math.PI, 0, 0],
       tip: 0xffe3a6,
       grain: 0,
     });
     for (let i = 0; i < 5; i++)
-      f.gem(0xffd98a, 0.014 * s, {
+      f.gem(0xffd98a, 0.014 * s * out, {
         at: [
           top + Math.cos(i * 1.257) * 0.05 * s,
           h + 0.13 * s * open,
@@ -287,18 +288,22 @@ function rainFunnel(open: number): BufferGeometry {
           z + Math.sin(a + twist) * wide * 0.55,
         ],
         turn: [
-          (Math.sin(a) * wide) / deep + 0.3 * (1 - open),
+          (Math.sin(a) * wide) / deep + 0.03 * (1 - open),
           0,
-          (-Math.cos(a) * wide) / deep + 0.3 * (1 - open),
+          (-Math.cos(a) * wide) / deep + 0.03 * (1 - open),
         ],
         tip: 0xf0b6dc,
       });
     }
-    if (open < 0.6) return;
-    const brim = h + deep - 0.015;
-    f.tube(0xf3d9a0, wide * 0.92, wide * 0.92, 0.012, 9, { at: [top, brim, z], tip: 0xfff3cc });
-    f.hoop(0xe9a9cf, wide, 0.014 * s, 12, {
+    // It fills once it is half open.
+    const full = folded(2 * open - 1);
+    const brim = h + deep - 0.015 - 0.1 * s * (1 - full);
+    f.tube(0xf3d9a0, wide * 0.92 * full, wide * 0.92 * full, 0.012 * full, 9, {
       at: [top, brim, z],
+      tip: 0xfff3cc,
+    });
+    f.hoop(0xe9a9cf, wide, 0.014 * s * folded(open), 12, {
+      at: [top, h + deep - 0.015, z],
       turn: [Math.PI / 2, 0, 0],
       tip: 0xffe0f3,
     });
@@ -460,18 +465,20 @@ function gapeClam(open: number): BufferGeometry {
   };
   valve(-0.05, -1);
   valve(lerp(0.05, 1.05, open), 1);
-  if (open > 0.2) {
+  {
+    // Drawn in while it is shut.
+    const out = folded(open * 2);
     for (let i = 0; i < 9; i++) {
       // The frill of the animal itself, drawn back from the light.
       const across = (i / 8 - 0.5) * 2;
-      f.rock(0x3e6f8c, 0.075, {
+      f.rock(0x3e6f8c, 0.075 * out, {
         at: [Math.sin(across * 1.2) * 0.44, 0.19, 0.13 - 0.2 * across * across],
         scale: [1.1, 0.5 + 0.4 * open, 0.8],
         turn: [0, i, 0.3],
         tip: 0x8fe3e0,
       });
     }
-    f.rock(0x2b2438, 0.09, { at: [0.02, 0.24, -0.08], tip: 0xb7a3d6, grain: 0.02 }, 2);
+    f.rock(0x2b2438, 0.09 * out, { at: [0.02, 0.24, -0.08], tip: 0xb7a3d6, grain: 0.02 }, 2);
   }
   f.rock(0x5a5f5c, 0.3, { at: [0, 0, -0.1], scale: [1.7, 0.4, 1.3], tip: 0x87908a });
   return f.build(0.16);
@@ -557,46 +564,6 @@ function oldOffcut(): BufferGeometry {
     });
   }
   return f.build(0.26);
-}
-
-/** Black glass round a crack in the sea bed. When the crack clears its throat, stand back. */
-function emberVent(calm: number): BufferGeometry {
-  const f = new Forge(0.2);
-  const heat = 1 - calm;
-  for (let i = 0; i < 12; i++) {
-    const a = i * 2.39996;
-    const r = 0.24 + 0.032 * i;
-    f.gem(0x17130f, 0.17 - 0.006 * i, {
-      at: [Math.cos(a) * r, 0.12, Math.sin(a) * r],
-      turn: [a, f.random() * 3, 0.4],
-      scale: [1, 1.25, 1],
-      tip: i % 3 ? 0x4a2a20 : 0xff6a2a,
-      grain: 0.2,
-    });
-  }
-  f.tube(0xff7a2c, 0.1, 0.2, 0.09, 8, { at: [0, 0.09, 0], tip: heat > 0.3 ? 0xfff0b0 : 0xd9441a });
-  for (let i = 0; i < 6; i++)
-    f.gem(0xff5a1f, 0.045 + 0.02 * f.random(), {
-      at: [Math.cos(i * 1.05) * 0.2, 0.2, Math.sin(i * 1.05) * 0.2],
-      turn: [i, i, 0],
-      tip: 0xffc36b,
-    });
-  if (heat > 0.2)
-    for (let i = 0; i < 9; i++) {
-      const t = i / 8;
-      f.rock(0xff9a3c, (0.07 + 0.13 * t) * heat, {
-        at: [
-          0.09 * Math.sin(i * 2.1) * (0.4 + t),
-          0.24 + 1.25 * t * heat,
-          0.09 * Math.cos(i * 1.7) * (0.4 + t),
-        ],
-        turn: [i, i, i],
-        scale: [1, 1.5, 1],
-        tip: t > 0.6 ? 0xc9b8a8 : 0xffe6a0,
-        grain: 0.2,
-      });
-    }
-  return f.build(0.12);
 }
 
 // ------------------------------------------------------------------------------ High ground
@@ -809,8 +776,8 @@ export const materialModels: Readonly<Record<string, DepositModel>> = {
     aim: 0.24,
   },
   night_cup: {
-    geometry: () => nightCup(1),
-    looks: poses(nightCup),
+    geometry: () => openingShape(nightCup),
+    opens: nightCup,
     material: 'plant',
     chips: 0xffc36b,
     aim: 0.52,
@@ -818,8 +785,8 @@ export const materialModels: Readonly<Record<string, DepositModel>> = {
     light: 0.7,
   },
   rain_funnel: {
-    geometry: () => rainFunnel(1),
-    looks: poses(rainFunnel),
+    geometry: () => openingShape(rainFunnel),
+    opens: rainFunnel,
     material: 'plant',
     chips: 0xfff0c4,
     aim: 0.7,
@@ -836,8 +803,8 @@ export const materialModels: Readonly<Record<string, DepositModel>> = {
     light: 0.42,
   },
   gape_clam: {
-    geometry: () => gapeClam(1),
-    looks: poses(gapeClam),
+    geometry: () => openingShape(gapeClam),
+    opens: gapeClam,
     material: 'grain',
     chips: 0xb7a3d6,
     aim: 0.24,
@@ -853,12 +820,12 @@ export const materialModels: Readonly<Record<string, DepositModel>> = {
   },
   old_offcut: { geometry: oldOffcut, material: 'stone', chips: 0xc7dadb, aim: 0.5, light: 0.1 },
   ember_vent: {
-    geometry: () => emberVent(1),
-    looks: poses(emberVent),
+    geometry: emberVent,
+    skin: emberSkin,
+    stays: true,
     material: 'crystal',
     chips: 0xff8a3a,
-    aim: 0.22,
-    light: 1.1,
+    aim: 0.3,
   },
   indigo_slate: {
     geometry: () => indigoSlate(0),

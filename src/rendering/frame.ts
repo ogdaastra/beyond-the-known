@@ -107,8 +107,8 @@ export function createFrame() {
         target.samples = samples;
       }
     },
-    /** Copy the colours and distances drawn so far into another picture of the same size. */
-    copy(renderer: WebGLRenderer, into: WebGLRenderTarget) {
+    /** Copy the colours and distances drawn so far, or the distances alone, into another picture of the same size. */
+    copy(renderer: WebGLRenderer, into: WebGLRenderTarget, onlyDepth = false) {
       if (!target) return;
       const gl = renderer.getContext() as WebGL2RenderingContext;
       renderer.initRenderTarget(into);
@@ -117,12 +117,14 @@ export function createFrame() {
       const drawn = from.__webglMultisampledFramebuffer ?? from.__webglFramebuffer;
       if (!drawn || !to.__webglFramebuffer) return;
       const { state } = renderer;
+      // Three forgets that making or resizing a target also lets go of the one that is read from.
+      state.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
       state.bindFramebuffer(gl.READ_FRAMEBUFFER, drawn);
       state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to.__webglFramebuffer);
       const { width, height } = target;
       gl.blitFramebuffer(
         ...([0, 0, width, height, 0, 0, width, height] as const),
-        gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT,
+        onlyDepth ? gl.DEPTH_BUFFER_BIT : gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT,
         gl.NEAREST,
       );
       state.bindFramebuffer(gl.FRAMEBUFFER, drawn);

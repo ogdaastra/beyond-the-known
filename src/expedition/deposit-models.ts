@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { cityModels } from './city-deposits';
 import type { Vec3 } from '../contracts';
+import type { Skin } from './ember-vent';
 import { Forge } from './forge';
 import { greatSeams } from './great-seams';
 import { farMaterials } from './far-materials';
@@ -9,11 +10,14 @@ import { soundingMaterials } from './sounding-materials';
 
 export interface DepositModel {
   readonly geometry: () => BufferGeometry;
-  /**
-   * Every look it has, when there is more than one: with nothing gone and then a piece at a time,
-   * or from tight shut to wide open.
-   */
+  /** Every look it has, when there is more than one: with nothing gone and then a piece at a time. */
   readonly looks?: readonly (() => BufferGeometry)[];
+  /** How it is shaped at any moment between tight shut, which is 0, and wide open. */
+  readonly opens?: (open: number) => BufferGeometry;
+  /** Paint that moves by itself. Everything else is painted with its plain colours. */
+  readonly skin?: () => Skin;
+  /** It stands there as before once something has been taken from it. */
+  readonly stays?: boolean;
   /** Runs across a rock face. +Y points out of the rock and X lies level. */
   readonly seam?: boolean;
   /** Metres across, and solid. The middle of each piece, in the order that they come away. */

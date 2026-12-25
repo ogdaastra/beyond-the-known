@@ -29,6 +29,7 @@ import {
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import shapesUrl from '../../assets/models/fragments.glb?url';
 import { hitfaces } from '../core/hitbox';
+import { Crumble } from './crumble';
 import type { Expedition } from './expedition';
 
 /** Metres from the middle of a site: the shapes are fetched, drawn, and made solid. */
@@ -62,6 +63,8 @@ interface Site {
   readonly pieces: Piece[];
   /** It blinks for as long as there is something new to scan here. */
   readonly lamp: Mesh<BufferGeometry, MeshBasicMaterial>;
+  /** What the lamp is on. */
+  holder: Mesh | null;
   placed: boolean;
 }
 
@@ -84,6 +87,8 @@ export class Fragments implements GameSystem {
   private readonly paint = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
   private readonly bulb = new IcosahedronGeometry(0.07, 1);
   private readonly sample = new Mesh(dot(), this.paint);
+  private readonly crumbled = new Crumble(this.sample, true);
+  private readonly crumbling: Crumble[] = [];
   private shapes: Object3D | null = null;
   private fetching = false;
   private refreshIn = 0;
@@ -109,16 +114,20 @@ export class Fragments implements GameSystem {
       for (const { at } of definition.pieces)
         middle.add(this.point.fromArray(at).divideScalar(definition.pieces.length));
       const lamp = new Mesh(this.bulb, new MeshBasicMaterial());
-      this.sites.push({ definition, middle, root, pieces: [], lamp, placed: false });
+      this.sites.push({ definition, middle, root, pieces: [], lamp, holder: null, placed: false });
       services.render.add(root, 'world');
       root.add(lamp);
     }
     // The pieces come later, but their shaders are built with everything else, before play begins.
-    this.sites[0]?.root.add(this.sample);
+    this.sites[0]?.root.add(this.sample, this.crumbled.mesh);
     const soon = () => {
       this.refreshIn = 0;
     };
-    this.off.push(services.bus.on('save:loaded', soon), services.bus.on('recipe:learned', soon));
+    const loaded = () => {
+      this.settle();
+      soon();
+    };
+    this.off.push(services.bus.on('save:loaded', loaded), services.bus.on('recipe:learned', soon));
   }
 
   private async fetch(services: GameServices): Promise<void> {
@@ -169,9 +178,10 @@ export class Fragments implements GameSystem {
       // The lamp was on whatever it all came down in.
       if (!piece.blueprint && !top && piece.model !== 'prop_straps') top = mesh;
     }
-    top ??= site.pieces[0]?.mesh ?? null;
+    site.holder = top;
     if (top) highest(top, lamp.position);
     this.sample.removeFromParent();
+    this.crumbled.mesh.removeFromParent();
   }
 
   private refresh(services: GameServices): void {
@@ -185,15 +195,28 @@ export class Fragments implements GameSystem {
       if (!site.placed) continue;
       const within = distance < SOLID;
       for (const piece of site.pieces) {
-        const near = within && !this.covered(piece);
-        piece.mesh.visible = near || !within;
+        const gone = this.kit.gone(site.definition, piece.definition);
+        const near = within && !gone && !this.covered(piece);
+        piece.mesh.visible = near || (!within && !gone);
         if (near) piece.solid ??= this.harden(piece, services);
         else this.soften(piece, services);
         const name = near ? this.kit.unread(site.definition, piece.definition) : null;
         if (name === null) this.withdraw(piece);
         else piece.release ??= this.offer(site, piece, name, services);
       }
+      this.hang(site);
     }
+  }
+
+  /** The lamp goes on to another piece when the one that it was on is no more. */
+  private hang(site: Site): void {
+    const { holder, lamp, pieces, definition } = site;
+    const own = pieces.find(({ mesh }) => mesh === holder);
+    if (holder && !(own && this.kit.gone(definition, own.definition))) return;
+    const next = pieces.find((piece) => !this.kit.gone(definition, piece.definition));
+    site.holder = next?.mesh ?? null;
+    lamp.visible = !!next;
+    if (next) highest(next.mesh, lamp.position);
   }
 
   private covered({ mesh: { position } }: Piece): boolean {
@@ -221,7 +244,19 @@ export class Fragments implements GameSystem {
     services.bus.emit('audio:cue', { cue: audioCueId('plate_done'), position: [x, y, z] });
     services.bus.emit('save:requested', { reason: 'checkpoint' });
     this.refreshIn = 0;
+    // The scan was the last thing that it could stand.
+    piece.mesh.visible = false;
+    const crumble = new Crumble(piece.mesh, this.still());
+    this.crumbling.push(crumble);
+    services.render.add(crumble.mesh, 'world');
+    services.bus.emit('audio:cue', { cue: audioCueId('gather_grain'), position: [x, y, z] });
     return true;
+  }
+  private settle(): void {
+    for (const crumble of this.crumbling.splice(0)) {
+      this.services?.render.remove(crumble.mesh);
+      crumble.dispose();
+    }
   }
   private withdraw(piece: Piece): void {
     const { release } = piece;
@@ -281,6 +316,12 @@ export class Fragments implements GameSystem {
       this.refreshIn = 0.4;
       this.refresh(services);
     }
+    for (const crumble of [...this.crumbling]) {
+      if (crumble.update(dt)) continue;
+      this.crumbling.splice(this.crumbling.indexOf(crumble), 1);
+      services.render.remove(crumble.mesh);
+      crumble.dispose();
+    }
     const still = this.still();
     for (const { root, definition, lamp, middle } of this.sites) {
       if (!root.visible) continue;
@@ -295,6 +336,8 @@ export class Fragments implements GameSystem {
   dispose(): void {
     const { services } = this;
     if (!services) return;
+    this.settle();
+    this.crumbled.dispose();
     this.services = null;
     for (const { pieces, root, lamp } of this.sites.splice(0)) {
       for (const piece of pieces) {

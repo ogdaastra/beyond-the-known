@@ -16,7 +16,7 @@ import { smallVoices } from './small-voices';
 import { decode, encode, fetched, loudness, peak, RATE } from './pcm';
 import type { Blend, Cut, Source } from './source';
 import { mask } from './mask';
-import { tools } from './tools';
+import { machines, tools } from './tools';
 import { voices } from './voices';
 import { world } from './world';
 
@@ -24,6 +24,7 @@ const groups: Readonly<Record<string, readonly Source[]>> = { body, animals, too
 const blends: Readonly<Record<string, readonly Blend[]>> = {
   animals: [...voices, ...smallVoices],
   body: mask,
+  tools: machines,
 };
 const PEAK = 0.9;
 

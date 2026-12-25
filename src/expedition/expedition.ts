@@ -303,6 +303,10 @@ export class Expedition {
     if (!plan || this.knows(plan) || this.scanned.has(partKey(site, piece.piece))) return null;
     return this.planName(plan.id);
   }
+  /** Nothing is left of a piece that was scanned. */
+  gone(site: Pick<FragmentSiteDefinition, 'id'>, piece: FragmentPiece): boolean {
+    return this.scanned.has(partKey(site, piece.piece));
+  }
   planName(id: string): string {
     return this.vehicles.get(id)?.name ?? this.name(this.recipes.get(id)?.result.item ?? '');
   }
