@@ -260,6 +260,7 @@ function nearStops(depth: number): number {
 /** Keeps the lights that matter most from where the eye is, and lets go of one before it is missed. */
 export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
   let all: readonly SeaGlow[] = [];
+  let fires: readonly SeaGlow[] = [];
   const order: { glow: SeaGlow | null; weight: number }[] = Array.from(
     { length: GLOWS + 1 },
     () => ({ glow: null, weight: 0 }),
@@ -298,6 +299,9 @@ export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
       all = glows;
       uniforms.seaPulse.value.set(...from, part);
     },
+    burn(glows: readonly SeaGlow[]) {
+      fires = glows;
+    },
     settle({ x, y, z }: Pick<Vector3, 'x' | 'y' | 'z'>, depth: number) {
       look(x, depth);
       uniforms.seaBright.value =
@@ -306,21 +310,23 @@ export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
         each.glow = null;
         each.weight = 0;
       }
-      for (const glow of all) {
+      const weigh = (glow: SeaGlow) => {
         const [gx, gy, gz]: Vec3 = glow.at;
         const far = (gx - x) ** 2 + (gy - y) ** 2 + (gz - z) ** 2;
         const size = glow.reach * glow.reach;
         const weight = (Math.max(...glow.colour) * size) / (size + far);
         // A short list, so put each where it belongs by moving the lesser ones down.
         let i = most;
-        if (weight <= (order[i]?.weight ?? 0)) continue;
+        if (weight <= (order[i]?.weight ?? 0)) return;
         for (; i > 0 && (order[i - 1]?.weight ?? 0) < weight; i--) {
           const [to, from] = [order[i], order[i - 1]];
           if (to && from) Object.assign(to, from);
         }
         const place = order[i];
         if (place) Object.assign(place, { glow, weight });
-      }
+      };
+      all.forEach(weigh);
+      fires.forEach(weigh);
       const least = order[most]?.weight ?? 0;
       let count = 0;
       for (let i = 0; i < most; i++) {
