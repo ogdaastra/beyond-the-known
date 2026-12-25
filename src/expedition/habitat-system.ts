@@ -1,3 +1,4 @@
+import { hatchAt } from './fabricator-shape';
 import {
   Color,
   InstancedMesh,
@@ -695,6 +696,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
           at: [0.31, 0, 0],
           angle: 0,
           half: 0.75,
+          hatch: { face: hatchAt.face - 0.31, up: hatchAt.up, aside: hatchAt.aside },
         });
         return;
       case 'locker':
