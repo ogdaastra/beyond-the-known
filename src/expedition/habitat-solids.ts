@@ -228,6 +228,7 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
     { ...box([0, 1.1, 0], [0.14, 1.1, 0.14]), target: true },
     { ...box([-0.1, 2.35, 0], [0.6, 0.22, 0.22]), target: true },
   ],
+  daylight: () => [{ ...box([0, 1.15, 0], [0.42, 1.15, 0.42]), target: true }],
   fabricator: () => fitting(2.06),
   locker: () => fitting(2.1),
   bunk: () => fitting(0.62),
@@ -250,6 +251,7 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
     { ...box([0, 1.08, 0], [0.3, 0.3, 0.3]), target: true },
   ],
   lamp: () => [{ ...box([0, 0.84, 0], [0.13, 0.84, 0.13]), target: true }],
+  hearth: () => [{ ...box([0, 0.48, 0], [0.38, 0.48, 0.38]), target: true }],
   pot: () => [{ ...box([0, 0.4, 0], [0.2, 0.4, 0.2]), target: true }],
   tape: () => [{ ...box([0, 0.32, 0], [0.24, 0.32, 0.5]), target: true }],
   // Thin enough to walk over, and enough to aim at when it has to go.

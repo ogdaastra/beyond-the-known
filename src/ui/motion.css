@@ -247,7 +247,7 @@
   [data-motion='full'] button.menu-action:enabled:active {
     scale: 0.985;
   }
-  [data-motion='full'] .setting-groups input[type='checkbox'] {
+  [data-motion='full'] :is(.setting-groups, .title-difficulty) input[type='checkbox'] {
     transition:
       background-color 0.18s,
       border-color 0.18s;

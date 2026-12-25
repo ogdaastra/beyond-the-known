@@ -67,4 +67,6 @@ export interface SaveSlotSummary {
   readonly updatedAt: string;
   readonly playtimeSeconds: number;
   readonly gameVersion: string;
+  /** Permanent death: it ends with the explorer. */
+  readonly oneLife: boolean;
 }

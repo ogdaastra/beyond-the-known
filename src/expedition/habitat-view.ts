@@ -22,7 +22,15 @@ import type { Vec3 } from '../contracts';
 import type { Airlock } from './airlock';
 import { Forge } from './forge';
 import { fish, sprout, sprouts, tankWater } from './habitat-fittings';
-import { Batch, beamFrom, doorLeaf, layers, type Layer, type ModelShop } from './habitat-models';
+import {
+  Batch,
+  beamFrom,
+  doorLeaf,
+  layers,
+  modelOf,
+  type Layer,
+  type ModelShop,
+} from './habitat-models';
 import { beneath, legsOf, type Leg } from './habitat-legs';
 import { CEILING, DOOR_HALF, floorAt, indoors, spin, type Rect } from './habitat-shapes';
 import { OVER, type Ground, type Habitats, type Home, type Piece } from './habitats';
@@ -256,7 +264,7 @@ export class HomeView {
       for (const layer of layers) batches[layer].add(parts[layer], matrix, turn);
     };
     for (const piece of pieces) {
-      add(habitats.module(piece.module).shape, this.matrix(piece));
+      add(modelOf(habitats.module(piece.module)), this.matrix(piece));
       for (const port of habitats.ports(piece))
         if (!habitats.beyond(home, port, piece.id))
           add(
@@ -566,6 +574,7 @@ export class HomeView {
       const { shape } = habitats.module(piece.module);
       if (shape === 'window') pool(piece, [1.9, 3.6, 3.4], 0.42);
       if (shape === 'dome') pool(piece, [0, 7.6, 7.6], 0.62);
+      if (shape === 'daylight') pool(piece, [0, 4.4, 4.4], 0.5);
     }
     for (const piece of floods) {
       const pose = habitats.pose(home, piece);

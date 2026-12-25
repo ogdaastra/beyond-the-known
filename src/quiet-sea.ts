@@ -70,7 +70,8 @@ export function quietSea(
     if (clock.paused || !submerged || inSounding([...at])) return none;
     // The top of it belongs to the waves.
     const level = min(1, 0.35 + depth / 4) * (about.walls(at) === 'none' ? 1 : THROUGH);
-    return { level, depth, places: world.presenceAt?.(at) ?? [] };
+    const { swell = 0, heave = 0, silt = 0 } = sky?.local ?? {};
+    return { level, depth, places: world.presenceAt?.(at) ?? [], swell, heave, silt };
   });
   audio.attach(waters);
 

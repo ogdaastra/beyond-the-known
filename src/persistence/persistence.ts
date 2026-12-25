@@ -13,6 +13,7 @@ import {
   buildEnvelope,
   parseEnvelope,
   prepareRestore,
+  summarise,
   type AnySectionProvider,
 } from './save-envelope';
 
@@ -76,7 +77,7 @@ export class Persistence implements PersistenceService {
         if (settings && applySettings) prepareRestore(saved, [settings])();
       }
       this.revisions.set(slot, json);
-      return saved;
+      return saved && summarise(saved);
     });
   }
 
@@ -148,10 +149,7 @@ export class Persistence implements PersistenceService {
 
   list(): Promise<readonly SaveSlotSummary[]> {
     return this.queue(async () =>
-      (await this.store.all()).map((json) => {
-        const { slot, updatedAt, playtimeSeconds, gameVersion } = parseEnvelope(JSON.parse(json));
-        return { slot, updatedAt, playtimeSeconds, gameVersion };
-      }),
+      (await this.store.all()).map((json) => summarise(parseEnvelope(JSON.parse(json)))),
     );
   }
 

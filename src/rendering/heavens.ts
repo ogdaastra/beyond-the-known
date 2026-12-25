@@ -33,7 +33,10 @@ export function createHeavens(scene: Scene, field: Readonly<Record<string, IUnif
       const { seconds, mist, cloud } = sky;
       const days = sky.turn / (2 * Math.PI);
       frame.makeRotationAxis(pole.set(...sky.pole), -sky.turn);
-      bodies.set({ sun, pole, days, dark, frame }, (1 - mist) * (1 - sky.gloom));
+      bodies.set(
+        { sun, pole, days, dark, frame },
+        (1 - Math.max(mist, sky.local?.dust ?? 0)) * (1 - sky.gloom),
+      );
       if (preset === 'low') phenomena.hide();
       else
         phenomena.set(

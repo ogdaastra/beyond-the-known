@@ -30,7 +30,7 @@ import { craftClass } from './crafts';
 import type { Expedition } from './expedition';
 import { HULL, type Launch, type Vessel } from './fleet';
 import { habitatGround } from './habitat-ground';
-import { layers, type Layer } from './habitat-models';
+import { layers, modelOf, type Layer } from './habitat-models';
 import { shapeOf } from './habitat-shapes';
 import { solidsOf } from './habitat-solids';
 import { growthKey, type HabitatSystem } from './habitat-system';
@@ -449,8 +449,8 @@ export class Builder implements GameSystem {
     if (problem === TOO_CLOSE) this.hide();
     else
       this.preview(
-        module.shape,
-        this.habitats.shop.get(module.shape),
+        modelOf(module),
+        this.habitats.shop.get(modelOf(module)),
         this.place(origin, heading, pose),
         problem || null,
       );
@@ -558,7 +558,7 @@ export class Builder implements GameSystem {
     this.habitats.changed(home, piece.id);
     this.raise(
       services,
-      this.habitats.shop.get(module.shape),
+      this.habitats.shop.get(modelOf(module)),
       matrix,
       { top: shapeOf(module.shape).top + 0.4, foot: -0.6 },
       ([x, y, z]) => {
@@ -737,9 +737,9 @@ export class Builder implements GameSystem {
         : this.kit.pack.fits(parts)
           ? null
           : `Your pack needs room for its parts.`);
-    const shell = this.habitats.shop.get(module.shape);
+    const shell = this.habitats.shop.get(modelOf(module));
     this.preview(
-      module.shape,
+      modelOf(module),
       shell,
       this.place(home.origin, home.heading, habitats.pose(home, piece)),
       problem,

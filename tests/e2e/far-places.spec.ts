@@ -58,9 +58,50 @@ test.beforeEach(async ({ page }) => {
   await outfit(page, { worn: gear });
 });
 
-test('what was laid up in the first three seas can be found', async ({ page }) => {
+/** Lets the sky go on to this second, wherever somebody is, and says what has come with it. */
+const weatherAt = (page: Page, seconds: number) =>
+  page.evaluate(async (seconds) => {
+    const game = (window as Host).__BTK__;
+    if (!game?.sky?.local) throw new Error('No weather here');
+    const { sky, clock } = game;
+    sky.pass(Math.max(0, seconds - sky.seconds));
+    for (const until = clock.frame + 3; clock.frame < until;)
+      await new Promise(requestAnimationFrame);
+    const { local, rain } = sky;
+    return { ...local, rain };
+  }, seconds);
+
+test('what was laid up in the first three seas can be found, and the last three have weather', async ({
+  page,
+}) => {
   for (const id of ['basin_mooring_stone', 'ruins_slung_block', 'city_three_boats'])
     await test.step(id, () => record(page, id, seenFrom[id]));
+
+  await test.step('a storm over the deep moves whoever is in it', async () => {
+    await face(page, [-74, -12, -404], [-20, -14, -440]);
+    expect((await weatherAt(page, 700)).swell).toBeGreaterThan(0.6);
+    const [x, z] = await page.evaluate(() => {
+      const { position } = (window as Host).__BTK__?.render.camera ?? {};
+      return [position?.x ?? 0, position?.z ?? 0] as const;
+    });
+    await page.waitForFunction(
+      ([x, z]) => {
+        const { position } = (window as Host).__BTK__?.render.camera ?? {};
+        return !!position && Math.hypot(position.x - x, position.z - z) > 0.4;
+      },
+      [x, z] as const,
+    );
+  });
+  await test.step('dust comes down through the water', async () => {
+    await face(page, [-120, -8, 620], [-90, -14, 660]);
+    expect((await weatherAt(page, 2150)).silt).toBeGreaterThan(0.6);
+  });
+  await test.step('it rains under the land', async () => {
+    await face(page, [-60, -235, 92], [-130, -215, 110]);
+    const { breath, rain } = await weatherAt(page, 2190);
+    expect(breath).toBeGreaterThan(0.6);
+    expect(rain).toBeGreaterThan(0.2);
+  });
 });
 
 test(

@@ -73,6 +73,7 @@ const float = (value: number) => value.toFixed(4);
 export const seaWater = `
   uniform float deepZone, seaSun, seaDirect;
   uniform vec3 seaTint; // What this place does to the colour of its water.
+  uniform vec4 seaStain; // What the weather has put into it, and how much.
   uniform sampler2D seaWeb;
   uniform vec3 seaBeam; // The way sunlight travels once it is in the water.
   uniform float seaLampPower;
@@ -92,7 +93,9 @@ ${HUES.slice(1)
     return `    ${i ? 'else ' : ''}${guard}{ from = ${vec3(from)}; to = ${vec3(to)}; ends = vec2(${float(start)}, ${float(at)}); }`;
   })
   .join('\n')}
-    return mix(from, to, smoothstep(ends.x, ends.y, depth)) * seaTint;
+    vec3 hue = mix(from, to, smoothstep(ends.x, ends.y, depth)) * seaTint;
+    // As bright as it was, and another colour.
+    return mix(hue, seaStain.rgb * dot(hue, vec3(0.2, 0.5, 0.3)), seaStain.a);
   }
   ${roomWater}
   vec3 seaHue(float depth) {

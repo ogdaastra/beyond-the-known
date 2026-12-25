@@ -2462,7 +2462,7 @@ function tail(f: Slipway): void {
 }
 
 /** A blade or a vane, from its root to its tip: where it sits along the shaft, how wide and how it is turned. */
-function vane(
+export function vane(
   f: Slipway,
   tint: number,
   angle: number,
@@ -2473,8 +2473,8 @@ function vane(
   thick: number,
   skew = 0,
   tipTint = tint,
+  [around, rows]: Pair = [10, 6],
 ): void {
-  const [around, rows] = [10, 6];
   f.sheet(
     (_u, v) => (v > 0.84 ? tipTint : tint),
     around,

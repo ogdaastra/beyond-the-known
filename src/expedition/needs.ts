@@ -64,7 +64,9 @@ export function shortfall(kit: Kit, wanted: readonly ItemAmount[]): Shortfall {
     }
     if (left <= 0) return;
     const recipe = ways.find(
-      (one) => one.group !== 'reworking' && (one.unlock !== 'blueprint' || kit.knows(one)),
+      (one) =>
+        one.group !== 'reworking' &&
+        ((one.unlock !== 'blueprint' && one.unlock !== 'experiment') || kit.knows(one)),
     );
     // Something that can only be found, or that nobody has worked out how to make yet.
     if (!recipe || depth > 6) {

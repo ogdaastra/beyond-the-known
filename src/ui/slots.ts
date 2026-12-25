@@ -40,7 +40,8 @@ export function checkpointTime(saved: SaveSlotSummary) {
     ' · ' +
     String(Math.floor(seconds / 60)) +
     ':' +
-    String(seconds % 60).padStart(2, '0')
+    String(seconds % 60).padStart(2, '0') +
+    (saved.oneLife ? ' · Permanent death' : '')
   );
 }
 
@@ -209,8 +210,9 @@ export function manageSlots(
         const duplicate = button(row, 'Copy', () => {
           copy(id, empty);
         });
-        duplicate.disabled = !empty.length;
-        if (!empty.length) duplicate.title = 'Copy requires an empty slot';
+        duplicate.disabled = !empty.length || save.oneLife;
+        if (save.oneLife) duplicate.title = 'A save with permanent death has no copies';
+        else if (!empty.length) duplicate.title = 'Copy requires an empty slot';
         button(row, 'Delete', () => {
           erase(id);
         }).classList.add('danger');

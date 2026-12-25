@@ -1,6 +1,7 @@
 import { Color, MathUtils, Vector3, type Vector4 } from 'three';
 import type { Realm, Vec3 } from '../contracts';
 import type { SkyLook } from './daylight';
+import { breathLight } from './local-weather';
 
 const mist = new Color(0x66694f),
   high = new Color(0x25272f),
@@ -24,7 +25,7 @@ export class RealmLight {
     else from.set(0, 0, 0, 0);
   }
 
-  apply(look: SkyLook, { light }: Realm, eye: Vec3, dt: number, still: boolean): void {
+  apply(look: SkyLook, { light }: Realm, eye: Vec3, dt: number, still: boolean, breath = 0): void {
     this.age += dt;
     const swell = still
       ? 0
@@ -56,5 +57,6 @@ export class RealmLight {
     look.dark = 0;
     look.low = 0;
     look.painted = 0;
+    breathLight(look, breath);
   }
 }

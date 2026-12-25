@@ -222,11 +222,12 @@ export class Expedition {
     for (const id of this.tested) factor *= this.experiments.get(id)?.effects[effect] ?? 1;
     return factor;
   }
-  /** An experiment is over. What was learned goes into the suit and the homes at once. */
+  /** An experiment is over. What was learned goes into the suit, the homes or the bench at once. */
   conclude(id: string): void {
     this.tested.add(id);
     this.measure();
     this.bus.emit('loadout:changed', { restored: false });
+    for (const recipe of this.experiments.get(id)?.teaches ?? []) this.learn(recipe);
   }
 
   /** Everything or nothing, so a site is never used up for a partial haul. */
@@ -740,6 +741,8 @@ export class Expedition {
         this.craft.storage.restore(data.locker, LOCKER_SLOTS);
         for (const id of data.handled) this.handled.add(id);
         for (const id of data.learned) this.learned.add(id);
+        for (const id of this.tested)
+          for (const recipe of this.experiments.get(id)?.teaches ?? []) this.learned.add(recipe);
         for (const id of data.surveyed) this.surveyed.add(id);
         for (const [key, until] of Object.entries(data.resting)) this.resting.set(key, until);
         for (const key of data.opened) this.opened.add(key);

@@ -47,6 +47,21 @@ export const weatherSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioC
     },
   ],
   [
+    // Water carries it further than air does, and takes the crack out of it.
+    audioCueId('thunder_below'),
+    {
+      seconds: 7,
+      gain: 0.26,
+      vary: 0.12,
+      caption: 'A storm breaks far overhead.',
+      voice: roll(621, 250, [
+        [0.05, 0.7, 0.5],
+        [0.6, 0.8, 1.4],
+        [2.4, 0.5, 1.7],
+      ]),
+    },
+  ],
+  [
     audioCueId('thunder_far'),
     {
       seconds: 6,

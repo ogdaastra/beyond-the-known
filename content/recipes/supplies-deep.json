@@ -1,0 +1,46 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_still_flask",
+    "result": {
+      "item": "itm_still_flask",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_bladder_skin",
+        "count": 2
+      },
+      {
+        "item": "itm_brine_rose",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 2,
+    "power": 3,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_gold_salve",
+    "result": {
+      "item": "itm_gold_salve",
+      "count": 2
+    },
+    "ingredients": [
+      {
+        "item": "itm_heart_resin",
+        "count": 1
+      },
+      {
+        "item": "itm_cloud_moss",
+        "count": 2
+      }
+    ],
+    "group": "supplies",
+    "seconds": 1.8,
+    "power": 2,
+    "unlock": "materials"
+  }
+]

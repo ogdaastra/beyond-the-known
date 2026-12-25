@@ -1,0 +1,238 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "rcp_silk_frame",
+    "result": {
+      "item": "itm_silk_frame",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_wide_frame",
+        "count": 1
+      },
+      {
+        "item": "itm_tether_silk",
+        "count": 5
+      },
+      {
+        "item": "itm_hangwood",
+        "count": 3
+      }
+    ],
+    "group": "equipment",
+    "seconds": 5,
+    "power": 12,
+    "unlock": "experiment"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_long_breather",
+    "result": {
+      "item": "itm_long_breather",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_rebreather",
+        "count": 1
+      },
+      {
+        "item": "itm_bladder_skin",
+        "count": 4
+      },
+      {
+        "item": "itm_lamp_tallow",
+        "count": 3
+      },
+      {
+        "item": "itm_ember_ochre",
+        "count": 2
+      }
+    ],
+    "group": "equipment",
+    "seconds": 5,
+    "power": 14,
+    "unlock": "experiment"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_lace_fins",
+    "result": {
+      "item": "itm_lace_fins",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_swim_fins",
+        "count": 1
+      },
+      {
+        "item": "itm_sand_lace",
+        "count": 5
+      },
+      {
+        "item": "itm_leaning_spar",
+        "count": 2
+      },
+      {
+        "item": "itm_tether_silk",
+        "count": 1
+      }
+    ],
+    "group": "equipment",
+    "seconds": 4.5,
+    "power": 12,
+    "unlock": "experiment"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_pearl_skimmer",
+    "result": {
+      "item": "itm_pearl_skimmer",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_long_skimmer",
+        "count": 1
+      },
+      {
+        "item": "itm_slow_pearl",
+        "count": 2
+      },
+      {
+        "item": "itm_winnowed_garnet",
+        "count": 4
+      },
+      {
+        "item": "itm_fathom_stone",
+        "count": 2
+      }
+    ],
+    "group": "equipment",
+    "seconds": 6.5,
+    "power": 18,
+    "unlock": "experiment"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_garnet_cutter",
+    "result": {
+      "item": "itm_garnet_cutter",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_core_cutter",
+        "count": 1
+      },
+      {
+        "item": "itm_winnowed_garnet",
+        "count": 6
+      },
+      {
+        "item": "itm_peacock_ore",
+        "count": 3
+      },
+      {
+        "item": "itm_heart_resin",
+        "count": 1
+      }
+    ],
+    "group": "equipment",
+    "seconds": 6,
+    "power": 18,
+    "unlock": "experiment"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_pearl_cell",
+    "result": {
+      "item": "itm_pearl_cell",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_slow_pearl",
+        "count": 2
+      },
+      {
+        "item": "itm_brine_rose",
+        "count": 3
+      },
+      {
+        "item": "itm_power_cell",
+        "count": 3
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 4
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 7,
+    "power": 16,
+    "unlock": "experiment"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_pearl_bank",
+    "result": {
+      "item": "itm_pearl_bank",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_slow_pearl",
+        "count": 3
+      },
+      {
+        "item": "itm_brine_rose",
+        "count": 4
+      },
+      {
+        "item": "itm_fathom_stone",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 6
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 7.5,
+    "power": 18,
+    "unlock": "experiment"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_leaning_vanes",
+    "result": {
+      "item": "itm_leaning_vanes",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_leaning_spar",
+        "count": 8
+      },
+      {
+        "item": "itm_hangwood",
+        "count": 4
+      },
+      {
+        "item": "itm_winnowed_garnet",
+        "count": 4
+      },
+      {
+        "item": "itm_dense_plate",
+        "count": 4
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 8,
+    "power": 16,
+    "unlock": "experiment"
+  }
+]

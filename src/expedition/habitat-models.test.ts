@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { through } from './builder';
-import { ModelShop, layers } from './habitat-models';
+import { ModelShop, layers, modelOf } from './habitat-models';
 import { DOOR_HALF, floorAt, shapeOf, spin } from './habitat-shapes';
 import { coverSolid, solidsOf, type Solid } from './habitat-solids';
 
@@ -12,12 +12,19 @@ const things = [
   ...['solar', 'thermal', 'floodlight', 'fabricator', 'locker', 'bunk'],
   ...['planter', 'battery', 'cradle', 'tank', 'shelf'],
 ];
+/** Rooms that are also made for the deep, and what lights and warms them there. */
+const deep = ['room', 'airlock', 'corridor'].map((shape) => ({ shape, armoured: true }));
+const plain = [...rooms, ...things, 'daylight', 'hearth'].map((shape) => ({
+  shape,
+  armoured: false,
+}));
 
 it('draws every module in its own space', () => {
   const shop = new ModelShop();
-  for (const shape of [...rooms, ...things]) {
+  for (const { shape, armoured } of [...plain, ...deep]) {
     const { foot, top, socket, berth } = shapeOf(shape);
-    const parts = shop.get(shape);
+    const name = modelOf({ shape, armoured });
+    const parts = shop.get(name);
     let triangles = 0;
     for (const layer of layers) {
       const geometry = parts[layer];
@@ -26,7 +33,7 @@ it('draws every module in its own space', () => {
       geometry.computeBoundingBox();
       const box = geometry.boundingBox;
       if (!box) throw new Error('Empty layer');
-      const label = `${shape} ${layer}`;
+      const label = `${name} ${layer}`;
       // Flanges and feet may overlap a neighbour a little. Nothing sticks out any further.
       const slack = socket === 'yard' ? 0.8 : 0.35;
       expect(box.min.x, label).toBeGreaterThan(foot.x0 - slack);
@@ -37,7 +44,15 @@ it('draws every module in its own space', () => {
       expect(box.max.y, label).toBeLessThan(top + 0.7);
       expect([...geometry.getAttribute('position').array].every(Number.isFinite), label).toBe(true);
     }
-    expect(triangles, shape).toBeGreaterThan(60);
+    expect(triangles, name).toBeGreaterThan(60);
+  }
+  // The armour is on the outside. Whatever is inside is the very same.
+  for (const { shape } of deep) {
+    const [bare, cased] = [shop.get(shape), shop.get(modelOf({ shape, armoured: true }))];
+    expect(cased.cabin, shape).toBe(bare.cabin);
+    expect(cased.hull?.getAttribute('position').count, shape).toBeGreaterThan(
+      bare.hull?.getAttribute('position').count ?? 0,
+    );
   }
   shop.dispose();
 });
