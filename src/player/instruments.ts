@@ -15,7 +15,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { EntityId, Vec3 } from '../contracts';
 import { scanBeam } from './scan-beam';
-import { SCANNER, SPINE, spine, windowLights } from './scanner-parts';
+import { RAIL, railLights, SCANNER, TRACK, trackLights, type Place } from './scanner-parts';
 import { receiverScope, scannerScreen } from './tool-screens';
 
 export function tint(shape: BufferGeometry, colour: number): BufferGeometry {
@@ -63,14 +63,23 @@ export function housing(): BufferGeometry {
   ]);
 }
 
-const LAMPS = SCANNER.lamps.count;
-const LIGHTS = SCANNER.window.count;
+const LAMPS = TRACK.count;
+const LIGHTS = RAIL.count;
 const LIT = new Color(0x7dffe4);
 const UNLIT = new Color(0x0e3238);
 
 /** A set of small lights that are part of a tool. */
-function lights(name: string, shape: BoxGeometry, count: number) {
-  const mesh = new InstancedMesh(shape, new MeshBasicMaterial({ toneMapped: false }), count);
+function lights(name: string, shape: BoxGeometry, places: readonly Place[]) {
+  const material = new MeshBasicMaterial({ toneMapped: false });
+  const mesh = new InstancedMesh(shape, material, places.length);
+  const [across, out, along] = [new Vector3(), new Vector3(), new Vector3()];
+  const place = new Matrix4();
+  for (const [i, one] of places.entries()) {
+    out.fromArray(one.out);
+    along.fromArray(one.along);
+    place.makeBasis(across.crossVectors(out, along), out, along).setPosition(...one.at);
+    mesh.setMatrixAt(i, place);
+  }
   mesh.name = name;
   mesh.frustumCulled = false;
   return mesh;
@@ -97,14 +106,14 @@ export interface Readings {
 export class Instruments {
   private readonly lamps = lights(
     'scanner-lamps',
-    new BoxGeometry(0.0068, 0.0016, 0.0098).rotateX(-SPINE),
-    LAMPS,
+    new BoxGeometry(0.0036, 0.0022, 0.0088),
+    trackLights(),
   );
-  /** Behind the window of the head. A light runs from side to side there while it reads. */
+  /** Along the inside of both arms. A light runs round from tip to tip there while it reads. */
   private readonly window = lights(
     'scanner-window',
-    new BoxGeometry(0.005, 0.0018, 0.0066),
-    LIGHTS,
+    new BoxGeometry(0.0062, 0.0024, 0.0074),
+    railLights(),
   );
   private readonly levels = new Float32Array(LIGHTS).fill(-1);
   private sweep = 0;
@@ -123,16 +132,6 @@ export class Instruments {
     private readonly receiver: Mesh,
     hands: Object3D,
   ) {
-    const place = new Matrix4();
-    const { from, to } = SCANNER.lamps;
-    for (let i = 0; i < LAMPS; i++) {
-      const z = from + ((to - from) * i) / (LAMPS - 1);
-      this.lamps.setMatrixAt(i, place.makeTranslation(0, spine(z) + 0.0009, z));
-    }
-    for (const [i, [x, y, turn]] of windowLights().entries()) {
-      place.makeRotationZ(turn).setPosition(x, SCANNER.axis + y, SCANNER.window.z);
-      this.window.setMatrixAt(i, place);
-    }
     scanner.add(this.display.mesh, this.window, this.lamps);
     receiver.add(this.scope.mesh);
     hands.add(this.beam.mesh);
@@ -168,7 +167,7 @@ export class Instruments {
 
     this.shine(dt, reading, focus !== null && seen.readable, still);
 
-    // The beam starts at the glass and goes where the eyes are looking.
+    // The beam starts at the eye and goes where the eyes are looking.
     this.beam.update(dt, reading, point(this.lens.set(0, SCANNER.axis, SCANNER.lens)), still);
 
     // Ten pictures a second while something moves, and four of the rest.
@@ -194,7 +193,7 @@ export class Instruments {
       this.scope.show({ strength: seen.signal()?.strength ?? null, beat: this.beat });
   }
 
-  /** The lights in the head: one that runs to and fro, all of them, or a few in the middle. */
+  /** The lights in the arms: one that runs to and fro, all of them, or a few by the eye. */
   private shine(dt: number, reading: boolean, ready: boolean, still: boolean): void {
     const { levels, window } = this;
     if (reading && !still) this.sweep += dt;
