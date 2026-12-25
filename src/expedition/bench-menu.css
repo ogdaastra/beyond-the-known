@@ -27,10 +27,6 @@
 .bench-menu .kit-status {
   text-align: left;
 }
-/* A lit wall is right behind it, and on the wrist there is a dark glove. */
-.bench-menu[data-wall] > .holo-glass {
-  background-color: rgb(3 30 40 / 86%);
-}
 /* The picture of what is made gets less room than on the wrist, where the sheet is wider. */
 .bench-menu[data-stood] .kit-body[data-tab='make'] .kit-title {
   --u: calc(0.55em / var(--text-scale, 1) / var(--text-scale, 1));

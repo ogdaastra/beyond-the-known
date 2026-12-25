@@ -8,6 +8,7 @@ import {
   type Material,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
+import { dressed } from './dressed-stone';
 import { landColour, landNormal, landUniforms } from './land-relief';
 import type { Finish } from './materials/coast';
 
@@ -120,9 +121,6 @@ const wetting = `
 // Use the transformed position from the sea pass. Project onto three planes
 // on steep slopes so instanced rocks never inherit stretched box UVs.
 const surface = `
-  #ifndef BTK_HEWN
-    #define BTK_HEWN 0
-  #endif
   #include <normal_fragment_maps>
   vec3 up = normal * mat3(viewMatrix);
   vec3 p = seaPosition;
@@ -145,17 +143,15 @@ const surface = `
                         + w.z * vec3(front.rg * 2.0 - 1.0, 0.0);
   }
   float bed = p.y + dot(p.xz, vec2(0.049, -0.071)) + 0.16 * grain.b;
-  // Somebody cut these blocks, so they show no beds of their own.
-  float wild = 1.0 - float(BTK_HEWN);
   if (closeUp > 0.0) {
-    float seam = smoothstep(0.46, 0.96, sin(bed * 8.0)) * stone * wild;
+    float seam = smoothstep(0.46, 0.96, sin(bed * 8.0)) * stone;
     float cut = seam * (0.36 + grain.a);
     diffuseColor.rgb *= 1.0 + closeUp * ((grain.b - 0.5) * 0.72 - 0.52 * cut);
     diffuseColor.rgb += closeUp * stone * vec3(0.067, 0.047, 0.031) * grain.b * (1.0 - seam);
   }
   // Coarse folded beds replace the fine grain out on the skyline. Both
   // profiles share a world-space vertical datum with the intervening ridges.
-  float ridge = smoothstep(19.0, 65.0, rangeM) * smoothstep(1.0, 11.0, p.y) * wild;
+  float ridge = smoothstep(19.0, 65.0, rangeM) * smoothstep(1.0, 11.0, p.y);
   if (ridge > 0.0) {
     vec2 face = vec2(dot(p.xz, vec2(0.81, -0.59)), p.y);
     vec4 fault = texture2D(coastRelief, face * vec2(0.017, 0.028));
@@ -186,7 +182,7 @@ const surface = `
     vec2 foldUV = vec2(dot(p.xz,vec2(0.72,-0.69)),p.y);
     vec4 fracture = texture2D(coastRelief, foldUV*vec2(0.53,1.54));
     float bedLine = 32.0*bed + 3.1*fracture.b + 1.7*sin(2.65*foldUV.x);
-    float lineWeight = stone*wild*(1.0-smoothstep(0.5,2.3,fwidth(bedLine)))*closeUp;
+    float lineWeight = stone*(1.0-smoothstep(0.5,2.3,fwidth(bedLine)))*closeUp;
     float split = smoothstep(0.57,0.98,sin(bedLine));
     float salt = smoothstep(0.45,0.85,fracture.b)*smoothstep(0.13,0.4,up.y);
     diffuseColor.rgb *= 1.0 + lineWeight*(0.58*(fracture.b-0.5)-0.45*split);
@@ -274,7 +270,7 @@ export function createRelief() {
         (land ? landUniforms : '') +
         shader.fragmentShader.replace(
           '#include <normal_fragment_maps>',
-          land ? landNormal + wetting : surface,
+          land ? landNormal + wetting : material.defines['BTK_HEWN'] ? dressed + wetting : surface,
         );
       if (land) {
         Object.assign(shader.uniforms, material.userData['maps']);

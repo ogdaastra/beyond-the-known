@@ -96,6 +96,25 @@ class Part {
     );
   }
 
+  /** A disc on the side of the tool, with its axle along X. */
+  wheel([x, y, z]: Point, r: number, thick: number, tint: number) {
+    const at = (i: number, dx: number, size: number): Point => {
+      const a = (i * Math.PI) / 14;
+      return [x + dx, y + size * Math.sin(a), z + size * Math.cos(a)];
+    };
+    const [inner, outer] = [thick / 2, -thick / 2];
+    for (let i = 0; i < 28; i++) {
+      const [a, b] = [at(i, inner, r), at(i + 1, inner, r)];
+      const [c, d] = [at(i, outer + 1.5, r), at(i + 1, outer + 1.5, r)];
+      const [e, f] = [at(i, outer, r - 1.5), at(i + 1, outer, r - 1.5)];
+      this.face(a, c, b, tint);
+      this.face(b, c, d, tint);
+      this.face(c, e, d, tint);
+      this.face(d, e, f, tint);
+      this.face([x + outer, y, z], f, e, tint);
+    }
+  }
+
   finish(node: string) {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(this.xyz, 3));
@@ -201,12 +220,11 @@ function tool(receiver: boolean) {
       false,
       true,
     );
-    // The dorsal rib catches the key light. Leave a dark seam between
-    // the service plate and the ceramic shell, even in direct sun.
-    p.panel([0, 174, -115], 40, 9, 78, liner);
-    p.panel([0, 180, -116], 34, 5, 68, gasket);
-    p.panel([0, 184, -135], 22, 4, 21, copper);
-    for (let i = 0; i < 4; i++) p.panel([0, 184, -117 + 10 * i], 23, 4, 4, lip);
+    // One grip pad along the back, sunk into a dark seam, and the catch of the lens in front of it.
+    p.panel([0, 174, -80], 54, 9, 104, gasket);
+    p.panel([0, 178, -80], 46, 8, 96, liner);
+    for (const z of [-104, -80, -56]) p.panel([0, 182, z], 38, 3, 13, gasket);
+    p.panel([0, 177, -143], 26, 9, 13, orange);
     p.panel([0, 121, -18], 128, 72, 7, glass);
     // Graduated reticle with an open centre. No simulated discovery state.
     for (let i = 0; i < 16; i++) {
@@ -215,17 +233,18 @@ function tool(receiver: boolean) {
     }
     for (const side of [-1, 1]) {
       p.panel([side * 43, 121, -13], 21, 3, 3, aqua);
-      p.panel([side * 69, 121, -30], 10, 51, 25, liner);
-      for (let i = 0; i < 4; i++) p.panel([side * 69, 103 + i * 11, -16], 7, 4, 4, lip);
-      // Pair of recessed side vents and a latch below the display rim.
-      p.panel([side * 77, 117, -134], 6, 37, 33, liner);
-      for (let i = 0; i < 3; i++) p.panel([side * 81, 107 + i * 10, -134], 4, 4, 26, gasket);
-      p.panel([side * 79, 114, -79], 5, 27, 18, copper);
-      p.panel([side * 82, 116, -79], 4, 18, 12, lip);
+      // A cheek plate with one recess, and nothing else on it.
+      p.panel([side * 77, 118, -97], 6, 46, 58, liner);
+      p.panel([side * 79, 118, -97], 6, 38, 50, lip);
     }
-    for (let i = 0; i < 4; i++)
-      p.panel([-46 + i * 14, 76, -17], 10, 6, 5, i === 0 ? orange : weave);
-    p.panel([42, 76, -16], 29, 8, 7, copper);
+    // The wheel for the range, on the side that is seen, with a mark on its rim.
+    p.wheel([-83, 118, -97], 17, 9, gasket);
+    p.wheel([-88, 118, -97], 13, 8, enamel);
+    p.panel([-93, 126, -97], 3, 8, 3, orange);
+    // One key under the screen, which is the one that is pressed.
+    p.panel([0, 76, -17], 42, 7, 6, orange);
+    p.panel([-40, 76, -17], 12, 5, 4, weave);
+    p.panel([40, 76, -17], 12, 5, 4, weave);
   }
   if (receiver) {
     for (let i = 0; i < 36; i++) {
@@ -247,30 +266,25 @@ function tool(receiver: boolean) {
         );
       }
   } else {
-    // Quarter-turn fasteners, a recessed ceramic bezel, barrel cooling fins,
-    // and twin vent rails with individually fitted louvres.
+    // Four screws hold the bezel. The scale under the reticle is part of the glass.
     for (const side of [-1, 1]) {
       for (const y of [82, 159]) p.rivet(side * 57, y, -15, 3.4);
-      p.panel([side * 46, 172, -87], 18, 9, 91, gasket);
-      for (let j = 0; j < 11; j++)
-        p.panel([side * 46, 177, -125 + j * 7.4], 15, 4.5, 4, j % 5 === 0 ? copper : lip);
-      p.panel([side * 71, 154, -83], 9, 9, 92, liner);
       for (const y of [88, 153]) p.panel([side * 36, y, -14], 35, 1.9, 2, 0x3e9c98);
       for (let i = 0; i < 9; i++)
         p.panel([side * (32 + 2.65 * i), 132, -14], 1.4, 2 + (i % 3), 2, 0x64c4b3);
     }
-    for (let j = 0; j < 6; j++) {
-      const z = -222 + j * 6;
+    // Two broad rings to turn, with a groove between them.
+    for (const z of [-221, -205])
       p.shell(
         [0, 118, 0],
         [
           [z, 54, 54, gasket],
-          [z + 1.2, 57, 57, lip],
-          [z + 2.8, 57, 57, liner],
+          [z + 2, 58, 58, lip],
+          [z + 9, 58, 58, liner],
+          [z + 11, 54, 54, gasket],
         ],
         12,
       );
-    }
     for (let i = 0; i < 32; i++) {
       const t = (i * Math.PI) / 16;
       p.panel(

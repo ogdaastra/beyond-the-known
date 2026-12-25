@@ -22,6 +22,7 @@ import {
   type Vec3,
 } from '../contracts';
 import type { Bench } from './expedition';
+import { fabricatorShape } from './fabricator-shape';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
 import type { OpenBench } from './bench-menu';
 import type { Site } from './wall-projector';
@@ -35,6 +36,8 @@ const fabricatorSite: Site = {
   angle: Math.PI,
   half: 0.75,
 };
+/** Its carriage waits here, over the plate. */
+const headAt = [0.82, 1.84, 0.12] as const;
 export const benchTarget = entityId('craft_fabricator');
 export const lockerTarget = entityId('craft_locker');
 
@@ -355,11 +358,25 @@ function interior(): BufferGeometry {
   f.panel(0x8d8468, [1.5, 0.045, 0.24], { at: [-1.5, 1.72, -1.16], tip: 0xa89d7b, grain: 0.1 });
   f.box(0x8d8468, [1.5, 0.07, 0.02], { at: [-1.5, 1.77, -1.045] });
   const books = [0x7d4634, 0x34566b, 0xb98a3e, 0x4e6a4a, 0x59495f, 0xa8a18a];
-  for (const [i, tint] of books.entries())
-    f.box(tint, [0.045, 0.21 + (i % 3) * 0.03, 0.16], {
-      at: [-2.12 + i * 0.055, 1.86 + (i % 3) * 0.015, -1.17],
-      turn: [0, 0, i === 5 ? -0.22 : 0],
+  for (const [i, tint] of books.entries()) {
+    const high = 0.21 + ((i * 2) % 3) * 0.03;
+    const turn = [0, 0, i === 5 ? -0.22 : 0] as const;
+    const x = -2.12 + i * 0.055;
+    f.panel(tint, [0.045, high, 0.16], { at: [x, 1.755 + high / 2, -1.17], turn }, 0.01);
+    // A paper label on each back, not all at one height, and two gilt lines on the thick ones.
+    f.box(pale, [0.03, 0.045, 0.004], {
+      at: [x, 1.755 + high * (i % 2 ? 0.7 : 0.62), -1.089],
+      turn,
+      grain: 0,
     });
+    if (i % 3 === 0)
+      for (const y of [0.18, 0.28])
+        f.box(0xd2b06a, [0.044, 0.005, 0.004], {
+          at: [x, 1.755 + high * y, -1.089],
+          turn,
+          grain: 0,
+        });
+  }
   f.tube(0xe2dcc8, 0.045, 0.04, 0.1, 10, { at: [-1.55, 1.795, -1.15] });
   f.hoop(0xe2dcc8, 0.03, 0.009, 8, { at: [-1.5, 1.795, -1.15] });
   // The one plant from home.
@@ -376,23 +393,12 @@ function interior(): BufferGeometry {
   f.box(0xefe8d6, [0.13, 0.16, 0.008], { at: [-0.95, 1.38, -1.29], turn: [0, 0, 0.08] });
   f.box(0x4f7b8a, [0.1, 0.1, 0.01], { at: [-0.95, 1.395, -1.288], turn: [0, 0, 0.08] });
 
-  // The fabricator: cabinet, lit chamber, hood and control panel.
-  f.panel(0x8f9793, [0.62, 0.78, 1.5], { at: [0.86, 0.67, 0], tip: 0xa9afa6, grain: 0 });
-  f.panel(0xc9c4ae, [0.03, 0.56, 0.66], { at: [0.545, 0.68, -0.36], grain: 0 });
-  f.panel(0xc9c4ae, [0.03, 0.56, 0.66], { at: [0.545, 0.68, 0.36], grain: 0 });
-  for (const z of [-0.08, 0.08]) f.box(dark, [0.04, 0.2, 0.04], { at: [0.525, 0.78, z] });
-  f.panel(0x52646e, [0.6, 0.06, 1.5], { at: [0.85, 1.08, 0], grain: 0 });
-  f.panel(0x5a7884, [0.05, 0.86, 1.46], { at: [1.12, 1.52, 0], grain: 0 });
-  for (const side of [-1, 1])
-    f.panel(0x9aa19b, [0.6, 0.9, 0.1], { at: [0.86, 1.52, side * 0.7], grain: 0 });
-  f.panel(0x9aa19b, [0.66, 0.3, 1.5], { at: [0.85, 2.06, 0], tip: 0xb9bcae, grain: 0 });
-  f.panel(orange, [0.02, 0.05, 1.3], { at: [0.515, 1.97, 0], grain: 0 });
-  f.tube(0x56656d, 0.3, 0.34, 0.05, 20, { at: [0.82, 1.13, -0.12], grain: 0 });
-  // Feed bottles beside the plate.
-  for (const [i, tint] of [0xbfeaf2, 0xe58a4e, 0xffcf7d].entries())
-    f.tube(tint, 0.045, 0.045, 0.3, 10, { at: [1.0, 1.27, 0.34 + i * 0.12], grain: 0 });
+  f.graft(fabricatorShape().body, inCraft);
   return f.bakeRoom(lamps, 0x6e685e, room);
 }
+
+/** From the machine's own space to where it stands in here, looking out of the open end. */
+const inCraft = ([x, y, z]: Vec3): Vec3 => [0.8 - x, y + 0.14, -z];
 
 /** Light strips, dials and the machine's own lamps. Unlit, and slightly over white. */
 function lights(): BufferGeometry {
@@ -402,12 +408,6 @@ function lights(): BufferGeometry {
   f.box(0xffcf90, [1.1, 0.02, 0.03], { at: [-1.5, 1.69, -1.09], grain: 0 });
   // Under the awning, so the way in reads from across the landing.
   f.box(0xffdca8, [0.05, 0.03, 1.5], { at: [-3.5, 2.72, 0], grain: 0 });
-  f.box(0x8df1ff, [0.02, 0.24, 0.3], { at: [0.505, 2.09, 0.44], grain: 0 });
-  for (let i = 0; i < 5; i++)
-    f.box(0x0c3340, [0.004, 0.02, 0.08 + (i % 3) * 0.06], {
-      at: [0.493, 2.0 + i * 0.045, 0.42],
-      grain: 0,
-    });
   const [rx, , rz] = recorderAt;
   f.box(0x0d3a45, [0.36, 0.22, 0.006], {
     at: [rx, 1.125, rz - 0.148],
@@ -422,12 +422,7 @@ function lights(): BufferGeometry {
       grain: 0,
     });
   }
-  for (let i = 0; i < 4; i++)
-    f.box([0x86f3c8, 0x86f3c8, 0xffdc97, 0x86f3c8][i] ?? 0x86f3c8, [0.02, 0.03, 0.03], {
-      at: [0.508, 2.09, -0.1 - i * 0.09],
-      grain: 0,
-    });
-  f.hoop(0x9ff3ff, 0.33, 0.012, 24, { at: [0.82, 1.165, -0.12], turn: [1.571, 0, 0], grain: 0 });
+  f.graft(fabricatorShape().glow, inCraft);
   return f.build(0.001);
 }
 
@@ -542,14 +537,13 @@ export class SurveyCraft implements GameSystem {
     }
     const carriage = new Mesh(
       new Forge(0)
-        .panel(0x5b6b74, [0.2, 0.1, 0.22], { grain: 0 })
-        .tube(0xc9c4ae, 0.03, 0.06, 0.12, 8, { at: [0, -0.1, 0], grain: 0 })
-        .box(0x39474f, [0.05, 0.05, 1.28], { at: [0.03, 0.07, 0.12], grain: 0 })
+        .panel(0x5b6b74, [0.34, 0.1, 0.2], { grain: 0 }, 0.02)
+        .tube(0xc9c4ae, 0.06, 0.03, 0.12, 20, { at: [0, -0.1, 0], grain: 0 })
         .build(0.001),
       baked,
     );
     this.head.add(carriage, this.beam);
-    this.head.position.set(0.82, 1.82, -0.12);
+    this.head.position.set(...headAt);
     const beacon = new Mesh(new Forge(0).rock(0xffffff, 0.075, {}, 1).build(0.001), this.tip);
     beacon.position.set(0.35, 5.98, -0.7);
     root.add(...parts, this.head, beacon);
@@ -609,8 +603,8 @@ export class SurveyCraft implements GameSystem {
     if (!services) return;
     const work = this.working();
     if (work > 0 && !this.still()) this.sweep += dt * 5.2;
-    this.head.position.z = -0.12 + (work > 0 ? 0.2 * Math.sin(this.sweep) : 0);
-    this.head.position.x = 0.82 + (work > 0 ? 0.09 * Math.cos(this.sweep * 1.7) : 0);
+    this.head.position.z = headAt[2] + (work > 0 ? 0.2 * Math.sin(this.sweep) : 0);
+    this.head.position.x = headAt[0];
     this.beam.material.opacity = work > 0 ? 0.55 : 0;
     this.beam.visible = work > 0;
     // A slow masthead lamp. It says that someone still lives here.

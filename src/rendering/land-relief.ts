@@ -80,14 +80,20 @@ export const landColour = `
     float into = fract(count);
     vec2 pick = fract(sin(vec2(floor(count), floor(count) - 1.0) * 12.9898) * 43758.5453);
     float which = mix(pick.y, pick.x, smoothstep(0.0, blur, into));
-    vec3 band = mix(vec3(0.84, 0.66, 0.66), vec3(1.10, 0.84, 0.70), smoothstep(0.2, 0.45, which));
-    band = mix(band, vec3(1.18, 1.08, 0.88), smoothstep(0.62, 0.84, which));
-    // Rain gets into the joint between two beds, and it stays dark.
-    band *= 1.0 - 0.34 * smoothstep(0.16, 0.0, into) * (1.0 - smoothstep(0.2, 0.5, blur));
+    vec3 band = mix(vec3(0.72, 0.50, 0.48), vec3(1.08, 0.78, 0.62), smoothstep(0.25, 0.35, which));
+    band = mix(band, vec3(1.30, 1.14, 0.90), smoothstep(0.68, 0.78, which));
+    // Rain gets into the joint between two beds, and it stays dark. The lip over it is worn pale.
+    float close = 1.0 - smoothstep(0.2, 0.5, blur);
+    band *= 1.0 - 0.45 * smoothstep(0.13, 0.03, into) * close;
+    band *= 1.0 + 0.16 * smoothstep(0.88, 0.97, into) * close;
     float run = dot(abs(outward.xz), vec2(at.z, at.x));
     float streak = texture2D(coastRelief, vec2(run * 0.11, at.y * 0.009)).b;
-    band = mix(band, vec3(0.62, 0.56, 0.60), 0.6 * smoothstep(0.46, 0.34, streak));
-    worn *= mix(vec3(1.0), band, 0.62 * steep);
+    band = mix(band, vec3(0.66, 0.56, 0.56), 0.4 * smoothstep(0.42, 0.34, streak));
+    worn *= mix(vec3(1.0), band, 0.85 * steep);
+    // The corners hold a soft shade under every ledge, metres wide. The sun and the joints draw the
+    // shape of a wall in daylight, so most of that shade is taken out again.
+    float shade = dot(vColor.rgb, vec3(0.3, 0.59, 0.11));
+    worn *= mix(1.0, clamp(pow(shade / 0.2, -0.75), 0.8, 3.0), steep * dry);
   }
   diffuseColor.rgb *= worn;
   if (dry > 0.0) {

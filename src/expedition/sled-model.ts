@@ -1,5 +1,4 @@
-import type { BufferGeometry } from 'three';
-import { Float32BufferAttribute } from 'three';
+import { Color, type BufferGeometry } from 'three';
 import { Forge, type Station } from './forge';
 
 const ivory = 0xded5bb;
@@ -126,63 +125,80 @@ export function sledLid(sealed: boolean): BufferGeometry {
 }
 
 const GORES = 14;
-const RINGS = 6;
+/** Strips of a gore from seam to seam, and rings from the crown to the hem. */
+const ACROSS = 4;
+const RINGS = 12;
+const TURN = Math.PI * 2;
 const stripe = (gore: number) => (gore % 4 === 0 ? orange : gore % 2 ? 0xe9dfc6 : 0xd9ccae);
+/** How far a gore stands out between its two seams: 0 on a seam, 1 in the middle. */
+const puff = (angle: number) => Math.abs(Math.sin((angle * GORES) / 2));
 
-/** Canopy skin from a height and radius profile. Both faces, so it reads from inside too. */
+/** Canopy skin from a height and radius profile. Its material draws both sides of it. */
 function canopy(at: (ring: number, angle: number) => readonly [number, number, number]) {
   const f = new Forge(0);
-  for (let g = 0; g < GORES; g++) {
-    const a = (g / GORES) * Math.PI * 2;
-    const b = ((g + 1) / GORES) * Math.PI * 2;
-    for (let r = 0; r < RINGS; r++) {
-      const inner = r / RINGS;
-      const outer = (r + 1) / RINGS;
-      const tint = stripe(g);
-      const low = 0xffffff & tint;
-      f.quad(at(inner, a), at(outer, a), at(outer, b), at(inner, b), [low]);
-      f.quad(at(inner, b), at(outer, b), at(outer, a), at(inner, a), [low]);
+  const hem = new Color(0x8f8468);
+  for (let g = 0; g < GORES; g++)
+    for (let c = 0; c < ACROSS; c++) {
+      const a = ((g + c / ACROSS) / GORES) * TURN;
+      const b = ((g + (c + 1) / ACROSS) / GORES) * TURN;
+      for (let r = 0; r < RINGS; r++) {
+        const inner = r / RINGS;
+        const outer = (r + 1) / RINGS;
+        // The hem has a band sewn round it, and the crown is grey from the packing.
+        const tint = new Color(stripe(g));
+        if (r === RINGS - 1) tint.lerp(hem, 0.55);
+        else if (r === 0) tint.lerp(hem, 0.8);
+        f.quad(at(inner, b), at(outer, b), at(outer, a), at(inner, a), [tint.getHex()]);
+      }
     }
-  }
   return f;
 }
 
 /** Spilled over the ground downwind of the sled. `ground` returns height at a local point. */
 export function fallenCanopy(ground: (x: number, z: number) => number): BufferGeometry {
-  const f = canopy((ring, angle) => {
-    const folds = 0.12 * Math.sin(angle * 7) + 0.08 * Math.sin(angle * 11 + 1.3);
+  const place = (ring: number, angle: number): [number, number, number] => {
+    const folds = 0.1 * Math.sin(angle * 3 + 0.6) + 0.07 * Math.sin(angle * 5 + 1.3);
     const reach = 2.25 * ring * (1 + folds * ring);
     const x = -4.35 + reach * 1.18 * Math.cos(angle);
     const z = 0.35 + reach * 0.86 * Math.sin(angle);
-    // Air still trapped under the crown keeps it off the ground.
-    const loft = 0.46 * (1 - ring) ** 1.4 + 0.1 * ring * (1 + Math.sin(angle * 7 + 2 * ring));
-    return [x, ground(x, z) + 0.04 + loft, z];
-  });
-  for (let i = 0; i < 5; i++) {
-    const z = -0.5 + i * 0.4;
-    const from = [-1.75, ground(-1.75, 0.22) + 0.62, 0.22] as const;
-    const to = [-2.5, ground(-2.5, z) + 0.12, z] as const;
-    cord(f, from, to);
+    // Air is still trapped under one side of the crown. The rest lies in folds along its seams.
+    const side = 0.5 + 0.5 * Math.cos(angle - 0.7);
+    const loft = (0.18 + 0.5 * side) * (1 - ring) ** 1.3 * (1 + 0.5 * ring * side);
+    const fold = ring * (0.05 + 0.09 * puff(angle)) * (0.7 + 0.5 * Math.sin(angle * 2 + 5 * ring));
+    return [x, ground(x, z) + 0.03 + loft + fold, z];
+  };
+  const f = canopy(place);
+  // From the four lugs on the sled to the seams on the near side of the hem.
+  for (let i = 0; i < 8; i++) {
+    const [x, y, z] = place(1, ((i - 3.5) / GORES) * TURN);
+    const lug = -0.02 + (i >> 1) * 0.16;
+    cord(f, [-1.75, ground(-1.75, lug) + 0.62, lug], [x, y, z]);
   }
   return finish(f);
 }
 
-/** Still trying to reach the surface, on its lines above the tail. */
+/** Still trying to reach the surface, on its lines above the tail. One side of it has given up. */
 export function floatingCanopy(height: number): BufferGeometry {
   const radius = Math.min(1.75, 0.8 + height * 0.24);
-  const f = canopy((ring, angle) => {
-    const reach = radius * Math.sin(ring * 1.42);
-    const flute = 1 + 0.07 * ring * Math.cos(angle * 7);
+  const place = (ring: number, angle: number): [number, number, number] => {
+    const slack = ring ** 1.6 * Math.max(0, Math.cos(angle - 2.4)) ** 1.5;
+    const swell = 1 + ring * (0.09 * puff(angle) - 0.03) + 0.03 * Math.sin(angle * 2 + 1) * ring;
+    const reach = radius * Math.sin(ring * 1.46) * swell * (1 - 0.42 * slack);
     return [
-      reach * flute * Math.cos(angle),
-      height + radius * 0.72 * (Math.cos(ring * 1.42) - 0.1),
-      reach * flute * Math.sin(angle),
+      reach * Math.cos(angle) + 0.16 * radius,
+      height +
+        radius * 0.74 * (Math.cos(ring * 1.42) - 0.1) -
+        radius * 0.5 * slack +
+        0.05 * radius * ring * Math.sin(angle * 3),
+      reach * Math.sin(angle) - 0.08 * radius,
     ];
-  });
-  for (let i = 0; i < 7; i++) {
-    const angle = (i / 7) * Math.PI * 2;
-    const rim = radius * 0.97;
-    cord(f, [0, 0, 0], [rim * Math.cos(angle), height + radius * 0.04, rim * Math.sin(angle)]);
+  };
+  const f = canopy(place);
+  // Every seam has a line, and the lines run together at four lugs.
+  for (let i = 0; i < GORES; i++) {
+    const angle = (i / GORES) * TURN;
+    const lug = (Math.floor((i / GORES) * 4) + 0.5) * (TURN / 4);
+    cord(f, [Math.cos(lug) * 0.17, 0, Math.sin(lug) * 0.17], place(1, angle));
   }
   return finish(f);
 }
@@ -192,7 +208,7 @@ function cord(
   [ax, ay, az]: readonly [number, number, number],
   [bx, by, bz]: readonly [number, number, number],
 ): void {
-  const w = 0.012;
+  const w = 0.007;
   const tint = 0xcfc5aa;
   f.quad([ax - w, ay, az], [ax + w, ay, az], [bx + w, by, bz], [bx - w, by, bz], [tint]);
   f.quad([bx - w, by, bz], [bx + w, by, bz], [ax + w, ay, az], [ax - w, ay, az], [tint]);
@@ -201,9 +217,5 @@ function cord(
 }
 
 function finish(f: Forge): BufferGeometry {
-  const geometry = f.build(0.001);
-  const colour = geometry.getAttribute('color');
-  // Cloth lets light through: lift the shaded side instead of letting it go black.
-  if (colour instanceof Float32BufferAttribute) colour.needsUpdate = true;
-  return geometry;
+  return f.buildSmooth(0.001, 1.1);
 }

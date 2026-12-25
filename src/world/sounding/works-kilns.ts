@@ -42,15 +42,48 @@ function layRib(services: CityServices) {
     y - 5.4 * Math.abs(t) ** 2.1,
     z + 0.9 * t + 0.5 * t * t,
   ];
-  const arch = Array.from({ length: 15 }, (_, i): Vec3 => {
-    const [px, py, pz] = along((i / 14) * 2 - 1);
+  const cuts = 84;
+  const arch = Array.from({ length: cuts + 1 }, (_, i): Vec3 => {
+    const [px, py, pz] = along((i / cuts) * 2 - 1);
     // Both of its ends are in the ground.
-    return [px, i % 14 ? py : footing(world, px, py, pz, 6) - 0.5, pz];
+    return [px, i % cuts ? py : footing(world, px, py, pz, 6) - 0.5, pz];
   });
-  form.limb(arch, (t) => 0.62 - 0.24 * Math.abs(t - 0.4), 0xcfc6ae, {
-    sides: 8,
-    light: (t) => 0.8 + 0.25 * sin(t * PI),
-  });
+  /** Where it has split across, how far round that goes, and from where. */
+  const splits = [
+    [0.13, 1.5, 0.4],
+    [0.21, 0.9, 3.4],
+    [0.3, 1.2, 1.9],
+    [0.7, 1.1, 5.1],
+    [0.78, 1.7, 2.6],
+    [0.89, 1, 0.2],
+  ] as const;
+  const split = (t: number, turn: number) =>
+    splits.reduce((most, [at, wide, from]) => {
+      const round_ = Math.abs(((turn - from + 3 * PI) % (2 * PI)) - PI);
+      const near = 1 - Math.abs(t - at - 0.008 * sin(turn * 3)) / 0.011;
+      return Math.max(most, Math.min(near, 1 - round_ / wide));
+    }, 0);
+  /** Long furrows that wander a little on the way, deeper where it has lain open for longest. */
+  const furrow = (t: number, turn: number) =>
+    0.5 + 0.3 * sin(turn * 5 + 1.6 * sin(t * 9)) + 0.2 * sin(turn * 9 - 2.2 * sin(t * 6 + 1));
+  form.limb(
+    arch,
+    (t, turn) =>
+      (0.62 - 0.24 * Math.abs(t - 0.4)) *
+      (1 + 0.07 * sin(t * 23 + 2 * sin(turn)) - 0.11 * furrow(t, turn) - 0.06 * split(t, turn)),
+    0xcfc6ae,
+    {
+      sides: 20,
+      light: (t, turn) => {
+        // Stained from the ground up, and again where it goes into the rock.
+        const out = Math.abs(t * 2 - 1);
+        const foot = Math.max(0, (out - 0.72) / 0.28);
+        const socket = Math.max(0, 1 - (out - 0.38) / 0.16);
+        const stain = 1 - 0.5 * foot ** 1.4 - 0.42 * Math.min(1, socket);
+        return stain * (1.14 - 0.52 * furrow(t, turn)) * (1 - 0.72 * split(t, turn));
+      },
+    },
+  );
   // The chimney has closed round it a skin at a time, and each of them reached a little further.
   for (const side of [-1, 1])
     for (let k = 0; k < 14; k++) {
@@ -65,7 +98,7 @@ function layRib(services: CityServices) {
     }
   const off = show(services, 'sounding-rib', form, 0x14100c, find);
   const solid = [-1, 1].map((side) => {
-    const at = arch[side < 0 ? 2 : 12] ?? [x, y, z];
+    const at = arch[Math.round(cuts * (side < 0 ? 1 / 7 : 6 / 7))] ?? [x, y, z];
     return physics.addCollider({
       group: 'static',
       position: at,

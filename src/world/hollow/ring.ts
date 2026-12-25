@@ -366,14 +366,62 @@ function pictures(m: Mason, lights: Mason) {
     lights.mark(null);
     m.mark('hollow_metric_veil_projection');
     plinth(m, at, turn, 1.2);
-    m.post(put(at, turn, 0, 0, 0), 0.62, 0.3, 1, dark.mass, 8);
+    m.post(put(at, turn, 0, 0, 0), 1.02, 0.94, 0.16, dark.mass, 14);
+    m.post(put(at, turn, 0, 0.16, 0), 0.8, 0.66, 0.2, dark.face, 14);
+    m.post(put(at, turn, 0, 0.36, 0), 0.34, 0.2, 0.62, tone.alloy, 10);
+    // The glass is `up` over the ground, and a hoop holds it from below.
+    const [up, r] = [2.2, 0.92];
+    const under = -0.5;
+    const hoop = sqrt(r * r - under * under) + 0.04;
+    const n = 28;
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [(i * 2 * PI) / n, ((i + 1) * 2 * PI) / n];
+      m.beam(
+        put(at, turn, hoop * cos(a), up + under, hoop * sin(a)),
+        put(at, turn, hoop * cos(b), up + under, hoop * sin(b)),
+        0.09,
+        0.13,
+        tone.alloy,
+        { loose: true },
+      );
+      // And one that stands on edge all the way round, as on a globe.
+      const [c, d] = [0.99 * cos(a), 0.99 * sin(a)];
+      const [e, f] = [0.99 * cos(b), 0.99 * sin(b)];
+      m.beam(
+        put(at, turn, 0.42 * c, up + d, -0.9 * c),
+        put(at, turn, 0.42 * e, up + f, -0.9 * e),
+        0.11,
+        0.07,
+        i % 7 ? tone.alloy : tone.bright,
+        { loose: true },
+      );
+    }
+    // Three arms that open like the petals round the well.
     for (let i = 0; i < 3; i++) {
       const a = (i * 2 * PI) / 3 + 0.4;
-      m.rod(
-        put(at, turn, 0.2 * cos(a), 0.95, 0.2 * sin(a)),
-        put(at, turn, 0.95 * cos(a), 1.75, 0.95 * sin(a)),
-        0.05,
-        tone.alloy,
+      const arm = [
+        [0.5, 0.3],
+        [0.86, 0.62],
+        [1.08, 1.06],
+        [1.05, 1.46],
+        [hoop + 0.04, up + under + 0.12],
+      ] as const;
+      for (let k = 1; k < arm.length; k++) {
+        const [p, q] = [arm[k - 1], arm[k]];
+        if (!p || !q) continue;
+        m.beam(
+          put(at, turn, p[0] * cos(a), p[1], p[0] * sin(a)),
+          put(at, turn, q[0] * cos(a), q[1], q[0] * sin(a)),
+          0.2 - 0.03 * k,
+          0.1,
+          dark.worn,
+        );
+      }
+      m.block(
+        put(at, turn, (hoop + 0.02) * cos(a), up + under + 0.06, (hoop + 0.02) * sin(a)),
+        [0.08, 0.13, 0.1],
+        tone.bright,
+        { turn: turn - a, loose: true, bevel: 0.03 },
       );
     }
   }

@@ -4,7 +4,7 @@ import { el } from './el';
 import type { Expedition } from './expedition';
 import { icon } from './icons';
 import type { Inventory } from './inventory';
-import { describeVehicle, needsList } from './kit-menu';
+import { describeVehicle, needsList, partsHeld } from './kit-menu';
 import { button, type KitPage, type PageHost } from './kit-parts';
 
 const kinds = [
@@ -40,8 +40,10 @@ export class BuildPage implements KitPage {
     const stores = desk.stores();
     const all = [...kit.habitats.modules.values()].filter(({ deprecated }) => !deprecated);
     const known = all.filter((module) => kit.knowsModule(module));
-    const ready = ({ ingredients }: Pick<ModuleDefinition | VehicleDefinition, 'ingredients'>) =>
-      kit.tally(ingredients, stores).every(({ held, count }) => held >= count);
+    const needs = (entry: ModuleDefinition | VehicleDefinition) =>
+      kit.tally(entry.ingredients, stores);
+    const ready = (entry: ModuleDefinition | VehicleDefinition) =>
+      needs(entry).every(({ held, count }) => held >= count);
     const vehicles = kit.knownVehicles();
     const partial = [...kit.vehicles.values()].filter(
       (vehicle) => !kit.knows(vehicle) && kit.fragments(vehicle).found > 0,
@@ -67,7 +69,7 @@ export class BuildPage implements KitPage {
       control.append(
         icon(entry.icon, entry.tint),
         el('span', '', entry.name),
-        el('small', '', note ?? (able ? 'Ready' : 'Missing parts')),
+        el('small', '', note ?? (able ? 'Ready' : partsHeld(needs(entry)))),
       );
       control.toggleAttribute('data-ready', able);
       list.append(control);

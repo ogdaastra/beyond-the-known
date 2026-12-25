@@ -589,8 +589,11 @@ const holds: readonly Kind[] = [
     stance: 'wall',
     drifts: true,
     under: true,
-    tries: 90,
-    cluster: [5, 2.2],
+    tries: 60,
+    // It hangs from ledges, where rain drips, and not out of the middle of a wall.
+    stands: true,
+    perch: (jut) => smooth(jut, 0.06, 0.4),
+    cluster: [10, 3],
     clear: 0,
     near: 18,
     reach: 150,

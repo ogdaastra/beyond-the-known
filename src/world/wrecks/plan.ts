@@ -33,9 +33,9 @@ export const boat: Lines = {
   stem: 2.1,
 };
 export const landed: readonly Berth[] = [
-  { at: [155, -11.1, 74.7], turn: 0 },
+  { at: [155.3, -11.1, 74.7], turn: 0.05 },
   { at: [155, -11.1, 77.6], turn: 0 },
-  { at: [155, -11.1, 80.5], turn: 0 },
+  { at: [154.6, -11.1, 80.5], turn: -0.08 },
 ];
 /** One that would still float, and the ring in the floor that holds it down. */
 export const waiting: Berth & { readonly line: Vec3 } = {

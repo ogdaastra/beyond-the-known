@@ -1,4 +1,5 @@
 import type { BufferGeometry } from 'three';
+import { fabricatorShape, plateAt } from './fabricator-shape';
 import { Forge, type Lamp } from './forge';
 
 /** Furniture and machines. Each stands with its back to -X and faces +X, on a floor at 0. */
@@ -22,44 +23,17 @@ const bake = (f: Forge, ...lamps: Lamp[]) =>
   f.bakeRoom([overhead, bounce, ...lamps], 0x6e685e, room);
 
 function fabricator(): Fitting {
-  const f = new Forge();
-  const g = new Forge(0);
-  f.panel(0x8f9793, [0.72, 0.84, 1.5], { at: [-0.08, 0.42, 0], tip: 0xa9afa6, grain: 0 });
-  for (const side of [-1, 1])
-    f.panel(light, [0.03, 0.6, 0.66], { at: [0.29, 0.46, side * 0.36], grain: 0 });
-  for (const z of [-0.08, 0.08]) f.box(dark, [0.04, 0.2, 0.04], { at: [0.315, 0.58, z] });
-  f.panel(0x52646e, [0.76, 0.06, 1.52], { at: [-0.06, 0.87, 0], grain: 0 });
-  f.panel(0x5a7884, [0.05, 0.9, 1.46], { at: [-0.4, 1.34, 0], grain: 0 });
-  for (const side of [-1, 1])
-    f.panel(case_, [0.68, 0.94, 0.1], { at: [-0.1, 1.34, side * 0.7], grain: 0 });
-  f.panel(case_, [0.74, 0.32, 1.5], { at: [-0.08, 1.92, 0], tip: 0xb9bcae, grain: 0 });
-  f.box(orange, [0.02, 0.05, 1.3], { at: [0.3, 1.81, 0], grain: 0 });
-  f.tube(0x56656d, 0.3, 0.34, 0.05, 20, { at: [-0.02, 0.92, -0.12], grain: 0 });
+  const { body, glow } = fabricatorShape();
   // The carriage waits over the plate.
-  f.box(0x39474f, [0.05, 0.05, 1.28], { at: [-0.02, 1.68, 0], grain: 0 });
-  f.box(0x5b6b74, [0.2, 0.1, 0.2], { at: [-0.02, 1.62, -0.12], grain: 0 });
-  f.cone(light, 0.06, 0.16, 8, { at: [-0.02, 1.5, -0.12], turn: [Math.PI, 0, 0], grain: 0 });
-  for (const [i, tint] of [0xbfeaf2, 0xe58a4e, 0xffcf7d].entries())
-    f.tube(tint, 0.045, 0.045, 0.3, 10, { at: [-0.24, 1.06, 0.34 + i * 0.12], grain: 0 });
-  g.box(0x8df1ff, [0.02, 0.22, 0.3], { at: [0.3, 1.95, 0.44], grain: 0 });
-  for (let i = 0; i < 4; i++)
-    g.box(0x0c3340, [0.004, 0.02, 0.08 + (i % 3) * 0.06], {
-      at: [0.312, 1.88 + i * 0.045, 0.42],
-      grain: 0,
-    });
-  for (let i = 0; i < 4; i++)
-    g.box(i === 2 ? 0xffdc97 : 0x86f3c8, [0.02, 0.03, 0.03], {
-      at: [0.3, 1.95, -0.1 - i * 0.09],
-      grain: 0,
-    });
-  g.hoop(0x9ff3ff, 0.33, 0.012, 24, {
-    at: [-0.02, 0.95, -0.12],
-    turn: [Math.PI / 2, 0, 0],
+  body.panel(0x5b6b74, [0.34, 0.1, 0.2], { at: [-0.02, 1.7, plateAt[2]], grain: 0 }, 0.02);
+  body.cone(light, 0.06, 0.16, 20, {
+    at: [-0.02, 1.58, plateAt[2]],
+    turn: [Math.PI, 0, 0],
     grain: 0,
   });
   return {
-    cabin: bake(f, { at: [0, 1.4, 0], colour: 0x7fe9ff, power: 1.5, reach: 0.42 }),
-    glow: g.build(0.001),
+    cabin: bake(body, { at: [0, 1.4, 0], colour: 0x7fe9ff, power: 1.5, reach: 0.42 }),
+    glow: glow.build(0.001),
   };
 }
 

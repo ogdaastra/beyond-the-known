@@ -13,7 +13,7 @@ import { buildAir } from './air';
 import { haul } from '../../core';
 import { hitbox, hitshape } from '../../core/hitbox';
 import { alcoves, PAVED } from './courts';
-import { along, Loose, Mason, tone, type CityServices } from './mason';
+import { along, Loose, Mason, roll as chance, tone, type CityServices } from './mason';
 import { crestSites, dome } from './observatory';
 import {
   archive,
@@ -184,24 +184,83 @@ function buildPosts(services: CityServices): () => void {
   return m.build('city-posts', services);
 }
 
-/** Thin lights let into the stone. They brighten together, once in every beat. */
-function buildInlay(services: CityServices, material: MeshBasicMaterial): () => void {
+/**
+ * What is written on the foot of every tower, let into the stone in metal. One long line with
+ * strokes that rise from it and hang from it, and a sign at one end. Some of the metal has gone.
+ */
+function buildNames(services: CityServices): () => void {
   const m = new Mason();
-  const warm = 0xffd2a0;
-  const cool = 0xcdb6ff;
-  const loose = { loose: true, bevel: 0 } as const;
   for (const [list, base] of [
     [fins, PAVED],
     [roofFins, ROOF + 0.12],
   ] as const)
-    for (const [x, z, long, deep, , yaw] of list)
-      for (const s of [-1, 1])
-        m.block(
-          [x + s * (deep + 0.55) * Math.sin(yaw), base + 2, z + s * (deep + 0.55) * Math.cos(yaw)],
-          [long * 0.62, 0.045, 0.05],
-          cool,
-          { ...loose, turn: yaw },
-        );
+    for (const [i, [x, z, long, deep, , yaw]] of list.entries())
+      for (const s of [-1, 1]) {
+        let turn = 0;
+        const roll = () => chance(i + 1, s * list.length, ++turn);
+        // Across and up, from the middle of the panel. It reads the same way from either side.
+        const on = (u: number, v: number, out = 0): Vec3 => {
+          const [p, q] = [s * u, s * (deep + 0.47 + out)];
+          return [
+            x + p * Math.cos(yaw) + q * Math.sin(yaw),
+            base + 2.02 + v,
+            z - p * Math.sin(yaw) + q * Math.cos(yaw),
+          ];
+        };
+        const cut = { loose: true, bevel: 0.012, turn: yaw } as const;
+        const half = Math.min(2.7, long * 0.52) * (0.84 + 0.16 * roll());
+        const middle = (roll() - 0.5) * (long - half) * 0.5;
+        // The stone is cut back and polished under it.
+        m.block(on(middle, 0), [half + 0.24, 0.66, 0.05], tone.basalt, cut);
+        const first = roll() < 0.5 ? -1 : 1;
+        const sign = middle + first * (half - 0.36);
+        const n = 5 + Math.floor(roll() * 5);
+        for (let k = 0; k < n; k++) {
+          if (k > 2 && roll() < 0.16) continue;
+          const [a, b] = [(k * 2 * Math.PI) / n, ((k + 1) * 2 * Math.PI) / n];
+          m.beam(
+            on(sign + 0.34 * Math.cos(a), 0.34 * Math.sin(a), 0.05),
+            on(sign + 0.34 * Math.cos(b), 0.34 * Math.sin(b), 0.05),
+            0.055,
+            0.055,
+            tone.bright,
+            { loose: true },
+          );
+        }
+        const [from, to] = [middle - first * half, sign - first * 0.44];
+        m.beam(on(from, 0, 0.05), on(to, 0, 0.05), 0.05, 0.05, tone.alloy, { loose: true });
+        let u = 0.1 + 0.1 * roll();
+        const run = Math.abs(to - from);
+        while (u < run - 0.08) {
+          const up = roll() < 0.6;
+          const tall = 0.12 + 0.36 * roll() ** 1.3;
+          const at = from + first * u;
+          // Here and there one has fallen out, and left nothing but its place.
+          if (roll() > 0.12)
+            m.block(
+              on(at, (up ? 1 : -1) * tall * 0.5, 0.05),
+              [0.032 + 0.02 * roll(), tall / 2, 0.028],
+              roll() < 0.3 ? tone.bright : tone.alloy,
+              cut,
+            );
+          if (up && roll() < 0.22)
+            m.beam(on(at, tall, 0.05), on(at + first * 0.2, tall, 0.05), 0.045, 0.045, tone.alloy, {
+              loose: true,
+            });
+          // They stand in groups, as words do.
+          u += roll() < 0.24 ? 0.42 + 0.2 * roll() : 0.15 + 0.07 * roll();
+        }
+      }
+  return m.build('city-names', services);
+}
+
+/** Thin lights let into the stone. They brighten together, once in every beat. */
+function buildInlay(services: CityServices, material: MeshBasicMaterial): () => void {
+  const m = new Mason();
+  const warm = 0xffd2a0;
+  /** The same light as in everything else that they left on. */
+  const own = 0xe4dfa0;
+  const loose = { loose: true, bevel: 0 } as const;
   for (const {
     at: [x, y, z],
     turn,
@@ -242,7 +301,7 @@ function buildInlay(services: CityServices, material: MeshBasicMaterial): () => 
             a[2] + (b[2] - a[2]) * t + (s * 5.6 * (b[0] - a[0])) / run,
           ],
           [0.07, 0.55, 0.07],
-          cool,
+          own,
           loose,
         );
     }
@@ -289,7 +348,7 @@ function buildInlay(services: CityServices, material: MeshBasicMaterial): () => 
   for (const [x, y, z] of [crest.gallery.at, crest.array.at])
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      m.block([x + 6.8 * Math.cos(a), y + 0.13, z + 6.8 * Math.sin(a)], [0.34, 0.015, 0.05], cool, {
+      m.block([x + 6.8 * Math.cos(a), y + 0.13, z + 6.8 * Math.sin(a)], [0.34, 0.015, 0.05], own, {
         ...loose,
         turn: -a,
       });
@@ -302,7 +361,7 @@ export function buildWorks(services: CityServices) {
   const { render, physics } = services;
   const off: (() => void)[] = [buildQuay(services), buildPosts(services)];
   const inlay = new MeshBasicMaterial({ vertexColors: true });
-  off.push(buildInlay(services, inlay));
+  off.push(buildInlay(services, inlay), buildNames(services));
   const show = (object: Object3D, layer: 'world' | 'effects' = 'world') => {
     render.add(object, layer);
     off.push(() => {

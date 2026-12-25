@@ -771,6 +771,7 @@ async function boot(): Promise<void> {
   const playOpening = () => {
     showOpening(uiRoot, services, settings.values.captions);
   };
+  const titled = streamed && (!params.has('debug') || params.has('title'));
   const pauseMenu = createPauseMenu(
     uiRoot,
     settings,
@@ -778,6 +779,25 @@ async function boot(): Promise<void> {
     streamed && !orbitOnly
       ? {
           playOpening,
+          ...(difficulty && { difficulty }),
+          ...(titled && { quit: () => saves.quit() }),
+        }
+      : undefined,
+  );
+  const saves = createSaveSystem(
+    uiRoot,
+    slot,
+    titled
+      ? {
+          ids: [slot, saveSlotId('main_slot_2'), saveSlotId('main_slot_3')],
+          preview: (id, apply) => persistence.preview(id, apply),
+          restart: (id) => persistence.startNew(id),
+          copy: (from, to) => persistence.copyToEmpty(from, to),
+          remove: (id) => persistence.remove(id),
+          playOpening,
+          settings: (done) => {
+            pauseMenu.showSettings(done);
+          },
           ...(difficulty && { difficulty }),
         }
       : undefined,
@@ -880,24 +900,7 @@ async function boot(): Promise<void> {
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
     audio,
     ...mechanisms,
-    createSaveSystem(
-      uiRoot,
-      slot,
-      streamed && (!params.has('debug') || params.has('title'))
-        ? {
-            ids: [slot, saveSlotId('main_slot_2'), saveSlotId('main_slot_3')],
-            preview: (id, apply) => persistence.preview(id, apply),
-            restart: (id) => persistence.startNew(id),
-            copy: (from, to) => persistence.copyToEmpty(from, to),
-            remove: (id) => persistence.remove(id),
-            playOpening,
-            settings: (done) => {
-              pauseMenu.showSettings(done);
-            },
-            ...(difficulty && { difficulty }),
-          }
-        : undefined,
-    ),
+    saves,
     {
       id: 'boot-status',
       order: Number.MAX_SAFE_INTEGER,

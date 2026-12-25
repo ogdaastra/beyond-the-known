@@ -2,6 +2,7 @@ import type { GameEventMap, GameServices, InputAction, Unsubscribe, Whence } fro
 import { FADE_MS, keyName, linger, takeOut } from '../core';
 import { icon, type MenuIcon } from './menu-icons';
 import './notices.css';
+import './waterline.css';
 
 type Added = GameEventMap['findings:added'];
 
@@ -41,6 +42,8 @@ interface Found {
   readonly sign: MenuIcon;
   readonly over: string;
   readonly title: string;
+  /** The name of a place to dive in, which stands in large letters and not in a pill. */
+  readonly deep?: boolean;
   /** Where to go on with it, and the key that opens that, if one does. */
   readonly way: string;
   readonly key?: InputAction;
@@ -118,12 +121,16 @@ export function createNotices(root: HTMLElement) {
     active.set(text, { item, count, timer });
   };
 
-  const show = ({ sign, over, title, way: where, key }: Found) => {
+  const show = ({ sign, over, title, deep, way: where, key }: Found) => {
     const item = pill('found');
     const disc = document.createElement('i');
     disc.append(icon(sign));
     const said = document.createElement('span');
-    said.append(words('small', over), words('strong', title));
+    const name = words('strong', title);
+    said.append(words('small', over), name);
+    item.toggleAttribute('data-deep', !!deep);
+    name.classList.toggle('waterline', !!deep);
+    name.dataset['words'] = title;
     const way = document.createElement('span');
     way.className = 'notice-way';
     way.append(words('span', where));
@@ -146,7 +153,14 @@ export function createNotices(root: HTMLElement) {
         bus.on('ui:notification', caption),
         bus.on('findings:added', (added) => {
           const [sign, over] = heading(added);
-          waiting.push({ sign, over, title: added.title, way: 'PDA · Findings', key: 'journal' });
+          waiting.push({
+            sign,
+            over,
+            title: added.title,
+            deep: added.entry === 'depth',
+            way: 'PDA · Findings',
+            key: 'journal',
+          });
         }),
         bus.on('site:surveyed', ({ name, nearby }) => {
           const over = nearby ? `Surveyed · ${String(nearby)} more nearby` : 'Surveyed';
@@ -180,6 +194,8 @@ export function createNotices(root: HTMLElement) {
     /** Nobody reads one behind a menu, so they wait until that is shut. */
     update() {
       if (!waiting.length || shown >= AT_ONCE || root.querySelector('dialog[open]')) return;
+      // One name across the view at a time.
+      if (waiting[0]?.deep && stack.querySelector('[data-deep]')) return;
       const next = waiting.shift();
       if (next) show(next);
     },

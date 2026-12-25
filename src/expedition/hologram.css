@@ -6,11 +6,10 @@
   height: 0;
 }
 .holo-glass {
+  /* Thick enough that the world behind it never gets between somebody and the words. */
   background:
-    repeating-linear-gradient(to bottom, rgb(125 251 230 / 5%) 0 1px, transparent 1px 3px),
-    radial-gradient(rgb(125 251 230 / 20%) 0.7px, transparent 1.1px) 0 0 / 1.1em 1.1em,
-    linear-gradient(to top, rgb(70 225 208 / 24%), transparent 30%),
-    rgb(3 30 40 / 66%);
+    repeating-linear-gradient(to bottom, rgb(125 251 230 / 4%) 0 1px, transparent 1px 3px),
+    linear-gradient(to top, rgb(58 190 176 / 26%), transparent 22%), rgb(4 30 40 / 91%);
   border: 1px solid rgb(125 251 230 / 50%);
   box-shadow:
     0 0 2.4em rgb(60 235 215 / 22%),
@@ -18,8 +17,8 @@
 }
 .kit-menu :is(h2, h3, h4, .kit-tabs button, .kit-kinds button, .kit-vitals strong) {
   text-shadow:
-    -0.04em 0 rgb(90 160 255 / 50%),
-    0.04em 0 rgb(255 90 120 / 45%);
+    -0.02em 0 rgb(90 160 255 / 45%),
+    0.02em 0 rgb(255 90 120 / 35%);
 }
 .kit-actions button {
   text-shadow: none;

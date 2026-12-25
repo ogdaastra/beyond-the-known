@@ -571,7 +571,8 @@ function parasolForm(seed: number, caps: number, lean: number): Form {
       Math.sin(bend) * lean * t * t + 0.02 * Math.cos(t * 6),
     ];
     g.stem(
-      Array.from({ length: steps + 1 }, (_, i) => trunk(i / steps)),
+      // The last of it is inside the topmost cap, so that nobody sees where it ends.
+      Array.from({ length: steps + 1 }, (_, i) => trunk((1.05 * i) / steps)),
       (t) => 0.034 * (1 - 0.6 * t) + 0.034 * (1 - t) ** 6,
       far ? 5 : 9,
       (t, around) => [
@@ -604,10 +605,10 @@ function parasolForm(seed: number, caps: number, lean: number): Form {
       const [tx, ty, tz] = trunk(t);
       const r = (0.29 - 0.034 * i) * (0.86 + 0.26 * roll());
       const angle = bend + 2.2 + i * GOLD;
-      const off = i === 0 ? 0.01 : r * 0.5;
+      const off = i === 0 ? 0 : r * 0.5;
       const at: Triple = [tx + Math.cos(angle) * off, ty, tz + Math.sin(angle) * off];
-      const count = far ? 9 : 26;
-      const rib = (around: number) => 0.5 + 0.5 * Math.cos(around * TURN * 13);
+      const count = far ? 9 : 40;
+      const rib = (around: number) => 0.5 + 0.5 * Math.cos(around * TURN * 10);
       const give = 0.05 * t;
       const tilt: readonly [number, number] = [Math.cos(angle) * 0.25, Math.sin(angle) * 0.25];
       const tone = roll();
@@ -634,20 +635,21 @@ function parasolForm(seed: number, caps: number, lean: number): Form {
           ),
           give,
         ],
-        { at, lobes: far ? 5 : 13, depth: 0.045, lean: tilt },
+        { at, lobes: 5, depth: 0.05, lean: tilt },
       );
       // The gills under it. They run from the rim back to the trunk, and hold light.
       g.turned(
         far
           ? [
               [-0.03, r],
-              [0.012, 0.01],
+              [i ? 0.012 : -0.01, 0.01],
             ]
           : [
               [-0.034, r],
               [-0.016, r * 0.86],
               [0.008, r * 0.5],
-              [0.004, 0.02],
+              // The gills of the topmost run down on to the trunk. The others hang beside it.
+              ...(i ? [[0.004, 0.02] as const] : [[0.002, 0.04] as const, [-0.03, 0.014] as const]),
             ],
         count,
         (s, around) => [
@@ -655,9 +657,24 @@ function parasolForm(seed: number, caps: number, lean: number): Form {
           give,
           (0.35 + 0.65 * (1 - rib(around))) * (1 - 0.5 * s),
         ],
-        { at, lobes: far ? 5 : 13, depth: 0.045, lean: tilt },
+        { at, lobes: 5, depth: 0.05, lean: tilt },
       );
       if (far) continue;
+      // The trunk swells to carry each of the others where it goes through.
+      if (i) {
+        const bare = 0.034 * (1 - 0.6 * t);
+        g.turned(
+          [
+            [0.02, bare * 2.6],
+            [0.004, bare * 1.9],
+            [-0.014, bare * 1.3],
+            [-0.034, bare * 0.98],
+          ],
+          12,
+          (s) => [blend(0x9d5a5c, 0x7d625e, s), give * 0.5],
+          { at: [tx, ty, tz], lean: tilt },
+        );
+      }
       const threads = 13;
       for (let k = 0; k < threads; k++) {
         const a = (k / threads) * TURN + roll() * 0.3;
@@ -671,7 +688,7 @@ function parasolForm(seed: number, caps: number, lean: number): Form {
             [x, y - long, z],
           ],
           beside(a),
-          (s) => 0.0065 * (1 - 0.5 * s),
+          (s) => 0.0042 * (1 - 0.75 * s),
           (s) => [blend(0xd98d76, 0xffecc8, s), give + 0.16 * s, 0.15 + 0.85 * s],
         );
       }
