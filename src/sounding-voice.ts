@@ -1,4 +1,3 @@
-import { Vector3 } from 'three';
 import { RoomsVoice, type Rooms, type WebAudio } from './audio';
 import {
   SYSTEM_ORDER,
@@ -66,7 +65,7 @@ export function soundingVoice(
   /** At the controls of something, with a hull between them and the water. */
   aboard: () => boolean,
 ): GameSystem[] {
-  const right = new Vector3();
+  const still: Vec3 = [0, 0, 0];
   const eye = (): Vec3 => render.camera.position.toArray();
   const lead = (now: Record<LevelId, number>) =>
     levels.reduce((most, { id }) => (now[id] > now[most] ? id : most), levels[0].id);
@@ -77,8 +76,9 @@ export function soundingVoice(
     const quiet = {
       level: 0,
       sand: 0,
-      side: 0,
+      fall: still,
       draw: 0,
+      mouth: still,
       leaves: 0,
       heat: 0,
       room: null,
@@ -86,15 +86,17 @@ export function soundingVoice(
     };
     if (clock.paused || !within(at)) return quiet;
     const now = shares(at);
-    right.set(1, 0, 0).applyQuaternion(render.camera.quaternion);
-    let [sand, side] = [0.16, 0];
+    let sand = 0.16;
+    let fall = still;
     for (const { at: from, r } of sandfalls) {
       const [dx, dz] = [from[0] - x, from[2] - z];
       const away = hypot(dx, dz);
       const near = 1 / (1 + max(0, away - r) / 7) ** 1.3;
       if (near < sand) continue;
       sand = near;
-      side = ((right.x * dx + right.z * dz) / max(1, away)) * min(1, away / r);
+      // It pours down from overhead. Close by it is on every side.
+      const one = max(r, away);
+      fall = [dx / one, 0.35 * min(1, away / r), dz / one];
     }
     const drawn = 1 / (1 + max(0, hypot(x - mouth.x, y + 345, z - mouth.z) - 12) / 16) ** 1.5;
     let hot = 0.22;
@@ -104,8 +106,9 @@ export function soundingVoice(
     return {
       level: aboard() ? 0.5 : 1,
       sand: sand * now.fall,
-      side,
+      fall,
       draw: draught(clock.elapsed) * drawn,
+      mouth: [mouth.x - x, -345 - y, mouth.z - z],
       leaves: now.wood,
       heat: hot * now.kilns,
       room,

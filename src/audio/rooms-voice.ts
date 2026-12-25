@@ -1,3 +1,5 @@
+import type { Vec3 } from '../contracts';
+import { lays, pair, type Field, type Lay } from './field';
 import type { SoundLayer } from './layer';
 import type { Library } from './library';
 import { Strand } from './strand';
@@ -6,11 +8,12 @@ import { Strand } from './strand';
 export interface Rooms {
   /** Inside at all. Less of it comes through a hull. */
   readonly level: number;
-  /** Sand coming down, and on which side of them: -1 on the left, and 1 on the right. */
+  /** Sand coming down, and which way it is: short when it is on every side. */
   readonly sand: number;
-  readonly side: number;
+  readonly fall: Vec3;
   /** Water being drawn past them, down through a narrow place. */
   readonly draw: number;
+  readonly mouth: Vec3;
   /** A forest that moves overhead. */
   readonly leaves: number;
   /** Rock that is hot from below. */
@@ -36,29 +39,30 @@ export class RoomsVoice implements SoundLayer {
 
   connect(
     context: AudioContext,
-    output: AudioNode,
+    _output: AudioNode,
     signal: AbortSignal,
     caption: (text: string) => void,
     library: Library,
+    field: Field,
   ): void {
     this.context = context;
     this.caption = caption;
-    this.nodes = this.build(context, output, library);
+    this.nodes = this.build(context, field, library);
     signal.addEventListener('abort', () => (this.nodes = null), { once: true });
   }
 
-  private build(ctx: AudioContext, output: AudioNode, library: Library) {
-    const pan = ctx.createStereoPanner();
-    pan.connect(output);
-    const strand = (name: string, wide: number, to: AudioNode = output) =>
-      new Strand(ctx, library, `world/${name}-1`, to, { wide });
+  private build(ctx: AudioContext, field: Field, library: Library) {
+    const [fall, mouth] = [field.aim(), field.aim()];
+    const strand = (name: string, lay: Lay, to: AudioNode = field.round) =>
+      new Strand(ctx, library, `world/${name}-1`, to, { lay });
     return {
-      pan: pan.pan,
-      sand: strand('sand-fall', 0.3, pan),
-      draw: strand('water-draw', 0.5),
-      leaves: strand('plants-sway', 0.9),
-      heat: strand('rock-heat', 0.5),
-      simmer: strand('rock-simmer', 0.9),
+      fall,
+      mouth,
+      sand: strand('sand-fall', pair, fall.input),
+      draw: strand('water-draw', pair, mouth.input),
+      leaves: strand('plants-sway', lays.overhead),
+      heat: strand('rock-heat', lays.underfoot),
+      simmer: strand('rock-simmer', lays.sea),
     };
   }
 
@@ -66,12 +70,13 @@ export class RoomsVoice implements SoundLayer {
   update(): void {
     const { context: ctx, nodes } = this;
     if (!ctx || !nodes) return;
-    const { level, sand, side, draw, leaves, heat, room, words } = this.heard();
+    const { level, sand, fall, draw, mouth, leaves, heat, room, words } = this.heard();
     if (room && words && level > 0.5 && !this.told.has(room)) {
       this.told.add(room);
       this.caption(words);
     }
-    nodes.pan.setTargetAtTime(side * 0.7, ctx.currentTime, 0.15);
+    nodes.fall.point(fall, 0.15 + 0.85 * (1 - Math.min(1, Math.hypot(...fall))));
+    nodes.mouth.point(mouth, 0.35);
     nodes.sand.set(level * LOUD.sand * sand, 0.4);
     // It is drawn faster the harder it pulls.
     nodes.draw.set(level * LOUD.draw * draw, 0.4, 0.75 + 0.35 * draw);

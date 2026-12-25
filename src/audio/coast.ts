@@ -1,4 +1,5 @@
-import type { Vec3, WorldService } from '../contracts';
+import type { Vec2, Vec3, WorldService } from '../contracts';
+import { lays, type Lay } from './field';
 import type { Library } from './library';
 import { Strand } from './strand';
 
@@ -19,8 +20,11 @@ export function shoreLevel(
   world: Pick<WorldService, 'sampleWater'>,
   position: Vec3,
   probe: [number, number, number],
+  /** Is given the direction of most of it, and is short where the water is on every side. */
+  toward?: [number, number, number],
 ): number {
   const [x, y, z] = position;
+  toward?.fill(0);
   const surface = world.sampleWater(position).surfaceY;
   if (surface !== null) return Math.max(0, 1 - Math.abs(y - surface) / 24);
   let level = 0;
@@ -34,6 +38,14 @@ export function shoreLevel(
     const proximity = Math.max(0, 1 - Math.abs(y - height) / 24);
     ceiling = Math.max(ceiling, proximity);
     level += weight * proximity;
+    if (!toward) continue;
+    const share = (weight * proximity) / Math.hypot(dx, dz);
+    toward[0] += dx * share;
+    toward[2] += dz * share;
+  }
+  if (toward && level > 0) {
+    toward[0] /= level;
+    toward[2] /= level;
   }
   return Math.min(ceiling, level / bankWeight);
 }
@@ -70,6 +82,7 @@ const LOUD = { air: 0.62, gale: 0.21, surf: 0.46, deep: 1.9, abyss: 0.3 } as con
 export class Coast {
   private readonly strands: Readonly<Record<Layer | 'gale', Strand>>;
   private readonly probe: [number, number, number] = [0, 0, 0];
+  private readonly water: [number, number, number] = [0, 0, 0];
   private onBank = false;
   private inTrench = false;
 
@@ -79,13 +92,13 @@ export class Coast {
     library: Library,
     private readonly caption: (text: string) => void,
   ) {
-    const strand = (name: string, wide: number) =>
-      new Strand(ctx, library, `world/${name}-1`, output, { wide });
+    const strand = (name: string, lay: Lay) =>
+      new Strand(ctx, library, `world/${name}-1`, output, { lay });
     this.strands = {
-      air: strand('wind-light', 0.8),
-      gale: strand('wind-strong', 0.8),
-      surf: strand('surf', 0.8),
-      deep: strand('sea-deep', 0.7),
+      air: strand('wind-light', lays.horizon),
+      gale: strand('wind-strong', lays.horizon),
+      surf: strand('surf', lays.horizon),
+      deep: strand('sea-deep', lays.underfoot),
     };
   }
 
@@ -96,8 +109,10 @@ export class Coast {
     depth: number,
     exposure: number,
     indoors = false,
+    /** Where the wind is going, along x and z. */
+    drift: Vec2 = [0, 0],
   ) {
-    const shore = depth > 0 ? 1 : shoreLevel(world, position, this.probe);
+    const shore = depth > 0 ? 1 : shoreLevel(world, position, this.probe, this.water);
     const abyss = Math.max(0, Math.min(1, (depth - 28) / 56));
     if (!this.onBank && !indoors && depth === 0 && shore > 0.36) {
       this.caption('Waves break nearby.');
@@ -111,6 +126,13 @@ export class Coast {
     const walls = indoors ? 0.3 : 1;
     const seconds = depth > 0 ? 0.14 : 0.32;
     const { air, gale, surf, deep } = this.strands;
+    const from = [-drift[0], 0, -drift[1]] as const;
+    air.lean(from, Math.hypot(...from) * 0.45);
+    gale.lean(from, Math.hypot(...from) * 0.75);
+    // On a beach the waves are on one side. On a rock among them they are on all sides.
+    const side = depth > 0 ? 0 : Math.hypot(...this.water);
+    const [wx, , wz] = this.water;
+    surf.lean(side > 0.01 ? [wx / side, 0, wz / side] : from, Math.min(0.95, side * 1.3));
     const level = (key: Layer) => layerVolume(key, shore, depth);
     air.set(LOUD.air * level('air') * walls, seconds);
     gale.set(depth > 0 ? 0 : LOUD.gale * exposure * walls, 0.65, 0.95 + 0.12 * exposure);

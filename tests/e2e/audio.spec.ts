@@ -35,7 +35,8 @@ test('a gesture unlocks sound and a positional cue uses the live camera', async 
     const { __BTK__: game, panners } = window as AudioWindow;
     if (!game || !panners) throw new Error('Audio boot failed');
     game.bus.emit('audio:cue', { cue: 'range_pulse' as AudioCueId, position: [2, 3, 4] });
-    const [node] = panners;
+    // The sea has places of its own round the head, so it is the one that was put here.
+    const node = panners.find(({ positionX }) => positionX.value === 2);
     if (!node) throw new Error('Missing panner');
     return {
       position: [node.positionX.value, node.positionY.value, node.positionZ.value],
@@ -49,11 +50,13 @@ test('a gesture unlocks sound and a positional cue uses the live camera', async 
 
 test('water cues follow the camera and respect captions even before unlock', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
-  type WaterWindow = AudioWindow & { filter?: BiquadFilterNode };
+  type WaterWindow = AudioWindow & { filters?: BiquadFilterNode[]; filter?: BiquadFilterNode };
   await page.addInitScript(() => {
+    const filters: BiquadFilterNode[] = [];
+    (window as WaterWindow).filters = filters;
     AudioContext.prototype.createBiquadFilter = function (this: AudioContext) {
       const node = new BiquadFilterNode(this);
-      (window as WaterWindow).filter = node;
+      filters.push(node);
       return node;
     };
   });
@@ -66,7 +69,15 @@ test('water cues follow the camera and respect captions even before unlock', asy
         depth: underwater ? 3.5 : 0,
       });
     }, wet);
-  const cutoff = () => page.evaluate(() => (window as WaterWindow).filter?.frequency.value);
+  // Many filters shape the mix. The water's is the one that is shut when the explorer is deep.
+  const cutoff = () =>
+    page.evaluate(() => {
+      const game = window as WaterWindow;
+      game.filter ??= game.filters?.find(
+        ({ type, frequency }) => type === 'lowpass' && frequency.value === 180,
+      );
+      return game.filter?.frequency.value;
+    });
   const captions = page.locator('.hud-notifications');
   await medium(true);
   await expect(captions).toContainText('Underwater');
