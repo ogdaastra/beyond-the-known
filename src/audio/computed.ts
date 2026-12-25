@@ -11,6 +11,7 @@ import { habitatSounds } from './habitat-sounds';
 import { harvestSounds } from './harvest-sounds';
 import { homeSounds } from './home-sounds';
 import { landSounds } from './land-sounds';
+import { recorded } from './recorded';
 import { darkSounds, roars } from './roars';
 import { shipSounds } from './ship-sounds';
 import { signalSounds } from './signal-sounds';
@@ -80,8 +81,10 @@ const all: readonly (readonly [AudioCueId, FieldSound])[] = [
   ...shipSounds,
 ];
 
-/** Every sound that is computed rather than recorded. */
-export const computed: ReadonlyMap<AudioCueId, FieldSound> = new Map(all.map(varied));
+/** Every sound that is computed. What has a recording is never made here as well. */
+export const computed: ReadonlyMap<AudioCueId, FieldSound> = new Map(
+  all.filter(([cue]) => !recorded.has(cue)).map(varied),
+);
 
 /** Whether a sound is long enough to hold a frame up if it is not ready. */
 const long = ({ seconds, carry }: FieldSound) => seconds >= 2 || !!carry;
@@ -91,6 +94,8 @@ const everyTake = (sounds: Iterable<FieldSound>): FieldSound[] =>
     [sound.voice, ...(sound.takes ?? [])].map((voice) => ({ ...sound, voice })),
   );
 
+const made = (cues: readonly AudioCueId[]) => cues.flatMap((cue) => computed.get(cue) ?? []);
+
 /**
  * Everything to make before it is wanted, in the order it is wanted in: the explorer's own at once,
  * then the longest to make, then the rest. The worker that makes them goes by their numbers in here.
@@ -98,8 +103,7 @@ const everyTake = (sounds: Iterable<FieldSound>): FieldSound[] =>
 export const takes: readonly FieldSound[] = [
   ...new Map(
     [
-      ...everyTake(stepSounds.values()),
-      ...everyTake(breathSounds.values()),
+      ...everyTake(made([...stepSounds.keys(), ...breathSounds.keys()])),
       ...everyTake([...computed.values()].filter(long)),
       ...everyTake(computed.values()),
     ].map((sound) => [sound.voice, sound]),
