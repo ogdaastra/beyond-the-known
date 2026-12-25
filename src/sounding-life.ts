@@ -1,4 +1,4 @@
-import { CALL_NOTES } from './audio/sounding-life-sounds';
+import { CALL_NOTES } from './audio/call-notes';
 import type { Vec3 } from './contracts';
 import { DeepLife, type Deep, type DeepSenses, type Sea } from './wildlife';
 import {

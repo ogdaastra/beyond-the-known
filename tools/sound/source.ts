@@ -1,3 +1,5 @@
+import type { Water } from '../../src/audio/gullet';
+
 /** One stretch of a recording, or several takes of the same thing, that the game plays. */
 export interface Cut {
   /** What it is, without its number: `stone` in `body` becomes `body/stone-1`, `body/stone-2`... */
@@ -39,3 +41,31 @@ export const usc = (folder: string, name: string, cuts: readonly Cut[]): Source 
   licence: 'CC0',
   cuts,
 });
+
+/** One recording among the several that make up a voice. */
+export interface Layer extends Pick<Cut, 'above' | 'below' | 'hiss' | 'fade'> {
+  readonly from: Omit<Source, 'cuts'>;
+  /** From and to, in seconds of the source. */
+  readonly at: readonly [from: number, to: number];
+  /** Seconds into the voice at which it comes in. */
+  readonly after?: number;
+  /** How fast it goes: half is an octave lower and twice as long. Two of them are a slide. */
+  readonly speed?: number | readonly [first: number, last: number];
+  /** How loud it is beside the others. All of them are equally loud to begin with. */
+  readonly level?: number;
+}
+
+/**
+ * The voice of an animal that no microphone has ever been near. It is put together from animals that
+ * have been recorded, slowed down and laid over each other, as it is done for films.
+ */
+export interface Blend {
+  /** What it is, without its number, as in a `Cut`. */
+  readonly name: string;
+  /** One file each. */
+  readonly takes: readonly (readonly Layer[])[];
+  /** The room or the water that it is heard in, for something far away or very large. */
+  readonly water?: Water;
+  /** Hertz under which a small speaker plays nothing, and how much of what is there to keep. */
+  readonly small?: readonly [hertz: number, keep: number, press?: number];
+}

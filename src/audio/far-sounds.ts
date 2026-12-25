@@ -1,6 +1,6 @@
 import { audioCueId, type AudioCueId } from '../contracts';
 import { TAU, crumbs, hit, noise, partials, ring, type FieldSound } from './field-sounds';
-import { arch, callsOf, throat, valley } from './wildlife-sounds';
+import { arch, valley } from './wildlife-sounds';
 
 const nth = ['first', 'second', 'third', 'fourth', 'last'];
 /** Semitones above a note. */
@@ -280,90 +280,6 @@ const fixed: Readonly<Record<string, FieldSound>> = {
   },
 };
 
-/** Three hundred long threads drawn up through the water at once, and a body turning after them. */
-const loomFold: FieldSound = {
-  seconds: 6,
-  gain: 0.33,
-  vary: 0.05,
-  carry: 48,
-  rate: 12000,
-  voice: () => {
-    const random = noise(3803);
-    const silk = [410, 690, 1130].map((f, i) => ring(f, 90 + i * 60));
-    const sing = throat(
-      (t) => 58 + 17 * Math.sin(Math.min(1, t / 4.8) * 3) + 1.2 * Math.sin(t * 13),
-      [
-        [88, 40, 6],
-        [176, 60, 14],
-        [350, 110, 16],
-      ],
-      0.06,
-      3811,
-    );
-    return valley(
-      (t, dt) => {
-        const draw =
-          random() * arch(t, 0.05, 1.1, 2.6, 1.2) * (0.6 + 0.4 * Math.sin(TAU * 6.4 * t));
-        let sum = 0;
-        for (const part of silk) sum += part(draw, dt) * 1.6;
-        return sum + sing(t, dt) * arch(t, 0.9, 1.4, 5.2, 2);
-      },
-      0.5,
-      0.58,
-    );
-  },
-};
-
-/** A bag of warm gas filled in half a second, by an animal that would rather be somewhere else. */
-const lofterPuff: FieldSound = {
-  seconds: 1.3,
-  gain: 0.28,
-  vary: 0.12,
-  carry: 9,
-  voice: () => {
-    const random = noise(3907);
-    const skin = [150, 236, 390].map((f, i) => ring(f, 40 + i * 30));
-    const squeak = throat(
-      (t) => 240 + 330 * Math.min(1, t / 0.4),
-      [
-        [520, 120, 12],
-        [980, 200, 10],
-      ],
-      0.08,
-      3911,
-    );
-    return (t, dt) => {
-      const flap = 0.5 + 0.5 * Math.sin(TAU * (19 + 14 * t) * t);
-      const work = random() * arch(t, 0.01, 0.12, 0.62, 0.3) * flap + random() * hit(t, 0.6, 0.02);
-      let sum = 0;
-      for (const part of skin) sum += part(work, dt) * 6;
-      return sum + 0.5 * squeak(t, dt) * arch(t, 0.08, 0.1, 0.5, 0.18);
-    };
-  },
-};
-
-/** Wings no longer than a finger, quite close to one ear. */
-const vesperVisit: FieldSound = {
-  seconds: 2.4,
-  gain: 0.13,
-  vary: 0.08,
-  carry: 2.4,
-  voice: () => {
-    const random = noise(4003);
-    const paper = ring(1500, 700);
-    const chirps = partials(
-      [0.35, 0.52, 0.95, 1.5, 1.62].flatMap((at, i): [number, number, number, number][] => [
-        [up(1318, [0, 4, 7, 4, 12][i] ?? 0), 0.4, 0.09, at],
-        [up(2636, [0, 4, 7, 4, 12][i] ?? 0), 0.1, 0.05, at],
-      ]),
-    );
-    return (t, dt) => {
-      const beat = Math.max(0, Math.sin(TAU * 23 * t)) ** 3;
-      return paper(random() * beat * arch(t, 0, 0.5, 2.35, 0.9), dt) * 2.2 + chirps(t);
-    };
-  },
-};
-
 const stops = (name: string, values: readonly number[], sound: (stop: number) => FieldSound) =>
   values.map((stop): [AudioCueId, FieldSound] => [
     audioCueId(`${name}_${String(stop)}`),
@@ -380,10 +296,5 @@ export const farSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioCueId
   ...Object.entries(fixed).map(([name, sound]): [AudioCueId, FieldSound] => [
     audioCueId(name),
     sound,
-  ]),
-  ...callsOf([
-    ['loom_fold', 'Hundreds of long threads draw up through the water.', loomFold],
-    ['lofter_puff', 'Something soft fills with air, all at once.', lofterPuff],
-    ['vesper_visit', 'Small wings, very close.', vesperVisit],
   ]),
 ]);
