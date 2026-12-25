@@ -137,8 +137,12 @@ export const plumes: readonly Plume[] = [
   // Out of the rift in the north, and in a row up its slope towards the old works.
   { at: [62, -318, -426], r: 6, lift: 4.6 },
   { at: [-20, -84, -297], r: 4.4, lift: 4 },
-  { at: [-7, -36.7, -283], r: 2, lift: 0 },
-  { at: [5, -29.2, -272.5], r: 1.4, lift: 0 },
+  { at: [-7, -54.9, -283], r: 2, lift: 0 },
+  { at: [5, -43.5, -272.5], r: 1.4, lift: 0 },
+  // Out of the throats of the tallest chimneys on the hot crack nearer the shore.
+  { at: [-172, -38.8, -237], r: 1.4, lift: 0 },
+  { at: [-132.5, -43.6, -238], r: 1.2, lift: 0 },
+  { at: [-205, -39.6, -236], r: 1.1, lift: 0 },
   // Out of the gallery in the west that lost its roof, and up to the edge of the shelf.
   { at: [-566, -189, -50], r: 5, lift: 4.4 },
   { at: [-519, -76.8, -39], r: 2.2, lift: 0 },

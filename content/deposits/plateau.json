@@ -4,12 +4,7 @@
     "id": "dep_indigo_slate",
     "name": "Indigo slate",
     "model": "indigo_slate",
-    "yields": [
-      {
-        "item": "itm_indigo_slate",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_indigo_slate", "count": 2 }],
     "seconds": 1.3,
     "toolTier": 1,
     "regrowSeconds": 1800,
@@ -34,12 +29,7 @@
     "id": "dep_lilac_quartz",
     "name": "Quartz seam",
     "model": "lilac_seam",
-    "yields": [
-      {
-        "item": "itm_lilac_quartz",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_lilac_quartz", "count": 2 }],
     "seconds": 2.4,
     "toolTier": 2,
     "regrowSeconds": 2400,
@@ -63,12 +53,7 @@
     "id": "dep_paper_lichen",
     "name": "Paper lichen",
     "model": "paper_lichen",
-    "yields": [
-      {
-        "item": "itm_paper_lichen",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_paper_lichen", "count": 2 }],
     "seconds": 0.9,
     "toolTier": 0,
     "regrowSeconds": 900,

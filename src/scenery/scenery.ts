@@ -266,6 +266,14 @@ const OPEN: Pick<Hollow, 'sea' | 'top' | 'foot' | 'brine' | 'free'> = { sea: 0, 
 const isBeside = ({ middle }: Plot, { position: [x, , z], size }: Built) =>
   Math.hypot(x - middle.x, z - middle.z) < size * 1.5 + SQUARE;
 
+/** 1 for both leaves a kind as it is everywhere else. */
+export interface Favour {
+  readonly chance: number;
+  readonly tall: number;
+}
+const AS_EVER: Favour = { chance: 1, tall: 1 };
+const NOWHERE: Favour = { chance: 0, tall: 1 };
+
 export interface SceneryOptions {
   /** Finds, wreckage and landings that have to be left open. */
   readonly open: readonly Clear[];
@@ -273,6 +281,11 @@ export interface SceneryOptions {
   readonly still: () => boolean;
   /** The region that a place on the open land is in. */
   readonly regionAt?: (x: number, z: number) => string | undefined;
+  /**
+   * How much more or less of a sea plant a place on the open sea bed has, and how tall it gets.
+   * `open` is 1 under the whole sea and 0 deep in a cave.
+   */
+  readonly favour?: (kind: string, x: number, z: number, open: number) => Favour | undefined;
   /** The land under the land. Each of these is planted by itself, and drawn only from inside it. */
   readonly hollows?: readonly Hollow[];
   /** Something on wheels near the player, which presses flat whatever is under it. */
@@ -713,6 +726,18 @@ export class Scenery implements GameSystem {
       if (kind.sea && !kind.deep && shallow < -SUNLESS) continue;
       if (![...corners].some((home) => lives(kind, home))) continue;
       if (area && !reaches(area, plot.middle.x, plot.middle.z, SQUARE * 0.71)) continue;
+      const usual = kind.wild === false ? NOWHERE : AS_EVER;
+      const favour = (x: number, z: number, open: number) =>
+        (kind.sea && !place && this.options.favour?.(kind.name, x, z, open)) || usual;
+      if (
+        kind.wild === false &&
+        [0, 1, 2, 3, 4].every((i) => {
+          const [dx, dz] = i === 4 ? [0.5, 0.5] : [i % 2, i >> 1];
+          const [x, z] = [plot.x + dx * SQUARE, plot.z + dz * SQUARE];
+          return !favour(x, z, 1).chance && !favour(x, z, 0).chance;
+        })
+      )
+        continue;
       const roll = dice(
         Math.imul(plot.x + 997, 73856093) ^
           Math.imul(plot.z + 499, 19349663) ^
@@ -740,7 +765,10 @@ export class Scenery implements GameSystem {
         if (layered && kind.under && (stance === 'roof' || roll() < 0.6))
           below = (world.heightAt(cx, cz, top) ?? Infinity) - LEVEL;
         const first = this.look(world, cx, cz, normal, below, place);
-        if (!first || luck > kind.chance(first) || (area && luck > belongs(area, cx, cz))) continue;
+        if (!first) continue;
+        const here = favour(cx, cz, first.open);
+        if (luck > here.chance * kind.chance(first) || (area && luck > belongs(area, cx, cz)))
+          continue;
         const [own, spread] = [roll(), kind.cluster?.[1] ?? 0];
         let [high0, to0] = [0, 0];
         for (let i = 0; i < lots; i++) {
@@ -763,7 +791,12 @@ export class Scenery implements GameSystem {
           const floor = spot.y + sea;
           at.set(x, floor, z);
           // One large one, and smaller ones around it.
-          let tall = heightFor(kind, (i ? lot * 0.6 * own : own) * mix(0.45, 1, suits), spot.y);
+          let tall = heightFor(
+            kind,
+            (i ? lot * 0.6 * own : own) * mix(0.45, 1, suits),
+            spot.y,
+            here.tall,
+          );
           if (stance === 'roof') {
             const roof = physics.raycast([x, floor + 1, z], [0, 1, 0], place ? 140 : 22, [
               'terrain',

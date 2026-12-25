@@ -11,6 +11,7 @@ import { far, near } from './far';
 import * as fracture from './fracture';
 import * as hollow from './hollow';
 import * as shelf from './shelf';
+import { burrows, reefs } from './shallows';
 import * as sounding from './sounding';
 import { lieOf } from './sunk';
 
@@ -37,6 +38,8 @@ const above: readonly Piece[] = [
   ...shelf.pieces(height),
   ...basin.pieces(height),
   ...city.pieces(),
+  ...reefs(height),
+  ...burrows(height),
   ...caves(height),
   ...expanse.pieces(height),
   ...fracture.pieces(height),

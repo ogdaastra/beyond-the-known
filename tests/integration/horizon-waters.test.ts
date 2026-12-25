@@ -36,7 +36,7 @@ const shores = [
   { name: 'the south point of the city', region: 'silent_city', near: [260, 235], off: 30 },
   { name: 'the ring of rock', region: 'submerged_ruins', near: [-250, -195], off: 30 },
   { name: 'the bank of sand', region: 'submerged_ruins', near: [100, -180], off: 45 },
-  { name: 'the smaller island', region: 'drowned_expanse', near: [-60, -262], off: 55 },
+  { name: 'the smaller island', region: 'drowned_expanse', near: [86, -286], off: 55 },
   { name: 'the southern sound', region: 'the_fracture', near: [186, 482], off: 55 },
   { name: 'the end of the wall in the south', region: 'the_fracture', near: [-250, 552], off: 60 },
 ] as const;
@@ -159,7 +159,7 @@ function passage(from: Vec3, to: Vec3): readonly (readonly [x: number, z: number
     const [x, z] = middle(i);
     const brink = Math.min(x - WEST, WEST + WIDE - x, z - NORTH, NORTH + DEEP - z) - 60;
     if (shut || brink <= 0) return Infinity;
-    return STEP * (1 + (26 / Math.min(chart.room(x, z), brink)) ** 4);
+    return STEP * (1 + (28 / Math.min(chart.room(x, z), brink)) ** 4);
   });
   const around = function* (i: number) {
     for (const row of [-1, 0, 1])

@@ -28,6 +28,7 @@ import {
   type GameSystem,
   type LocalWeather,
   type Presence,
+  type Reach,
   type QualityPreset,
   type QualitySettings,
   type Realm,
@@ -100,6 +101,8 @@ export interface Shelter {
   readonly ground: Landing;
   /** The places around the player, and how much of each. */
   readonly places: readonly Presence[];
+  /** The same for the smaller places in the sea near the shore. */
+  readonly reaches?: readonly Reach[];
 }
 
 export interface ThreeRenderService extends RenderService {
@@ -345,8 +348,8 @@ export function createThreeRenderService(
       seaLight.dive.reduce(still);
       water.setReducedMotion(still);
     },
-    followSky(sky, dt, { roof, lit, reducedMotion, bright, ground, places }) {
-      place.apply(look.read(sky, bright ? 1 : 0), places);
+    followSky(sky, dt, { roof, lit, reducedMotion, bright, ground, places, reaches }) {
+      place.apply(look.read(sky, bright ? 1 : 0), places, reaches);
       const flash = reducedMotion ? 0 : sky.flash;
       ({ local } = sky);
       if (local && !realm) weatherLight(look, local, flash);
@@ -366,7 +369,8 @@ export function createThreeRenderService(
         const { seaTint, seaStain } = seaLight.dive.uniforms;
         const open = submerged ? 1 - under : 0;
         weatherWater(local, open, seaTint.value, seaStain.value, seaLight.murk);
-      }
+      } else seaLight.murk.set(0, 0, 0);
+      if (submerged) seaLight.murk.addScaledVector(place.murk, 1 - under);
       const pixel = (camera.fov * Math.PI) / 180 / tall();
       atmosphere.follow(look, sky, reducedMotion, pixel);
       daylight?.apply(look, flash);
@@ -763,6 +767,7 @@ export function createRenderSystem(
       bright: bright(),
       ground,
       places,
+      reaches: game.world.reachesAt?.(eye) ?? [],
     });
     if (game.survival) service.showStrain(game.survival, dt, !indoors, reducedMotion);
   }

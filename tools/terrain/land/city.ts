@@ -196,6 +196,7 @@ export function pieces(): Piece[] {
     mesa(wider(courtEdge, 4), {
       top: COURT - 1.5,
       foot: -16,
+      root: -34,
       soft: [
         [1.4, 2.4, 3.4],
         [13, 2.4, 2.6],
@@ -218,6 +219,7 @@ export function pieces(): Piece[] {
     mesa(wider(roofEdge, 4), {
       top: ROOF - 1.6,
       foot: -16,
+      root: -34,
       soft: [
         [1.2, 2.4, 3.2],
         [11, 2.4, 2.4],
@@ -349,7 +351,7 @@ export function pieces(): Piece[] {
     [262, -78, 8, 9],
     [152, 318, 8, 10],
   ] as const)
-    list.push(stack([x, z], r, { top, foot: -22 }));
+    list.push(stack([x, z], r, { top, foot: -22, root: -40 }));
   list.push(
     passage(
       [

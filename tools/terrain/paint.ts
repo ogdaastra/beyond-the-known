@@ -3,6 +3,7 @@ import { clamp, mix, noise, rough, smooth } from './noise';
 import { beyond } from './land/deep';
 import { coast, near } from './land/far';
 import { share } from './land/hollow';
+import { groundOf, type Ground } from './land/shallows';
 import { lieOf, type Lie } from './land/sunk';
 import { share as shareOfSounding } from './land/sounding';
 import { hex, lerp, paintOf, type Rgb } from './land/sounding-paint';
@@ -206,6 +207,7 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
     if (damp > 0.5) kind = 'moss';
   }
   let lie: Lie | null = null;
+  let own: Ground | null = null;
   /** Metres above the sea that this place has. */
   const over = under > 0.5 ? y - SEA : y;
   const beach = (1 - smooth(over + 0.8 * fleck, 2.2, 4.4)) * (1 - inside);
@@ -277,9 +279,15 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
       ground = lerp(ground, lerp(sand, swept, lie.bare), lie.share * smooth(-over, 0.4, 3));
       if (lie.share > 0.5) kind = lie.bare > 0.5 ? 'rock' : 'sand';
     }
+    own = under > 0 ? null : groundOf(x, y, z, up);
+    if (own) {
+      ground = lerp(ground, own.floor, own.share * (1 - 0.8 * inside));
+      stone = lerp(stone, own.rock, 0.72 * own.share * (1 - 0.5 * inside));
+      if (own.kind && inside < 0.45) kind = own.kind;
+    }
   }
   if (rock > 0.5) kind = inside > 0.45 ? 'cave' : 'rock';
-  const shade = 1 + 0.09 * fleck * (1 - 0.8 * Math.max(lie?.share ?? 0, calm));
+  const shade = 1 + 0.09 * fleck * (1 - 0.8 * Math.max(lie?.share ?? 0, own?.share ?? 0, calm));
   const [r, g, b] = lerp(ground, stone, rock);
   return [kind, [clamp(r * shade), clamp(g * shade), clamp(b * shade)]];
 }

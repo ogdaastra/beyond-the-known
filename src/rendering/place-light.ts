@@ -1,5 +1,5 @@
-import { Color } from 'three';
-import type { Presence } from '../contracts';
+import { Color, Vector3 } from 'three';
+import type { Presence, Reach } from '../contracts';
 import type { SkyLook } from './daylight';
 
 /** What the air and the water of a place do to the light. Everything multiplies the open day. */
@@ -64,19 +64,52 @@ const tones: Record<string, Tone> = {
   },
 };
 
+/** The water of one place near the shore. */
+interface Water {
+  readonly sea: Color;
+  /** Daylight that gets into it. */
+  readonly depth: number;
+  /** Light that each metre takes on top of what the sea takes everywhere: less than 0 is clearer. */
+  readonly murk: Vector3;
+}
+const water = (
+  [r, g, b]: readonly [number, number, number],
+  depth: number,
+  [x, y, z]: readonly [number, number, number],
+): Water => ({ sea: new Color(r, g, b), depth, murk: new Vector3(x, y, z) });
+
+const waters: Record<string, Water> = {
+  // Brown with leaves, and dark under so many blades.
+  forest: water([0.86, 1.1, 0.6], 1.05, [0.0, 0.008, 0.03]),
+  // The sun goes right through it.
+  garden: water([1, 1.1, 1.08], 1.3, [-0.04, -0.009, -0.008]),
+  narrows: water([0.72, 0.86, 1.2], 1.35, [0.03, 0.004, -0.006]),
+  // Milk and sulphur, thickest over the vents.
+  springs: water([1.7, 1.12, 0.62], 2.4, [-0.05, 0.004, 0.03]),
+  canopy: water([1.75, 0.8, 0.5], 2.1, [-0.05, 0.002, 0.024]),
+  tables: water([1.45, 0.9, 0.86], 2.5, [-0.06, -0.004, -0.002]),
+  dunes: water([0.95, 1.04, 1.12], 2.6, [-0.05, -0.016, -0.014]),
+  columns: water([0.7, 0.84, 1.2], 1, [0.03, 0.004, -0.006]),
+  basins: water([0.74, 1.2, 1.06], 2, [0, -0.012, -0.004]),
+  gullies: water([1.3, 1, 0.72], 2.4, [-0.04, 0, 0.014]),
+};
+
 const plain = new Color(1, 1, 1);
 
 /** Turns the light of the hour into the light of the hour here. Only the walking changes it. */
 export class PlaceLight {
   readonly sea = new Color(1, 1, 1);
+  /** What the place adds to the light that each metre of its water takes. */
+  readonly murk = new Vector3();
   private readonly part = new Color();
 
   private tint(colour: Color, towards: Color, weight: number): void {
     colour.multiply(this.part.lerpColors(plain, towards, weight));
   }
 
-  apply(look: SkyLook, places: readonly Presence[]): void {
+  apply(look: SkyLook, places: readonly Presence[], reaches: readonly Reach[] = []): void {
     this.sea.copy(plain);
+    this.murk.set(0, 0, 0);
     for (const { region, weight } of places) {
       const tone = weight > 0 ? tones[region] : undefined;
       if (!tone) continue;
@@ -88,6 +121,13 @@ export class PlaceLight {
       look.fog *= 1 + (tone.fog - 1) * weight;
       look.sea *= 1 + (tone.depth - 1) * weight;
       this.tint(this.sea, tone.sea, weight);
+    }
+    for (const { place, weight } of reaches) {
+      const own = waters[place];
+      if (!own) continue;
+      look.sea *= 1 + (own.depth - 1) * weight;
+      this.tint(this.sea, own.sea, weight);
+      this.murk.addScaledVector(own.murk, weight);
     }
   }
 }
