@@ -1,0 +1,712 @@
+import type { Blend, Layer } from './source';
+import * as zoo from './zoo';
+
+type Take = readonly Layer[];
+const close = { seconds: 1.1, wet: 0.14, dull: 2600, wall: 0.03 };
+const open = { seconds: 2.4, wet: 0.26, dull: 2000, wall: 0.06 };
+
+/** The herds, the hunters and the small ones of the sea. */
+const swimmers: readonly Blend[] = [
+  {
+    // Wings, but so many and so quick that they are fins.
+    name: 'shoal-rush',
+    takes: [
+      [zoo.goose([0.3, 1.5], { speed: 1.5, above: 300, fade: [0.12, 0.5] })],
+      [zoo.goose([1.6, 2.8], { speed: 1.5, above: 300, fade: [0.12, 0.5] })],
+      [zoo.goose([3.0, 4.2], { speed: 1.5, above: 300, fade: [0.12, 0.5] })],
+    ],
+  },
+  {
+    name: 'hunter-rush',
+    water: close,
+    takes: [
+      [
+        zoo.spouts([4.9, 6.9], { speed: [1.2, 1.7], fade: [0.5, 0.5] }),
+        zoo.alligator([15.4, 17.0], { speed: 1.2, level: 0.4, fade: [0.4, 0.4] }),
+      ],
+      [
+        zoo.spouts([9.4, 11.4], { speed: [1.2, 1.7], fade: [0.5, 0.5] }),
+        zoo.alligator([8.6, 10.4], { speed: 1.2, level: 0.4, fade: [0.4, 0.4] }),
+      ],
+    ],
+  },
+  {
+    name: 'wick-trill',
+    water: close,
+    takes: [
+      [zoo.bats([3.36, 4.24], { speed: [0.5, 0.56], above: 900, fade: [0.15, 0.5] })],
+      [zoo.bats([8.3, 9.2], { speed: [0.56, 0.5], above: 900, fade: [0.15, 0.5] })],
+      [zoo.bats([9.9, 10.8], { speed: [0.5, 0.6], above: 900, fade: [0.15, 0.5] })],
+    ],
+  },
+  {
+    name: 'wick-flash',
+    water: close,
+    takes: [
+      [zoo.bats([6.06, 6.4], { speed: [0.62, 0.9], above: 900, fade: [0.01, 0.12] })],
+      [zoo.bats([11.4, 11.75], { speed: [0.62, 0.9], above: 900, fade: [0.01, 0.12] })],
+    ],
+  },
+  {
+    // A bird that thumps its own chest, at the size of a boat.
+    name: 'warden-knock',
+    water: close,
+    small: [170, 0.6, 1.8],
+    takes: [
+      [
+        zoo.throatBird([2.4, 3.12], { speed: 0.95 }),
+        zoo.slab([4.54, 4.72], { after: 0.03, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
+        zoo.slab([4.54, 4.72], { after: 0.34, speed: 0.8, level: 0.7, fade: [0.002, 0.1] }),
+        zoo.slab([4.54, 4.72], { after: 0.64, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
+      ],
+      [
+        zoo.throatBird([7.98, 8.66], { speed: 0.95 }),
+        zoo.slab([2.64, 2.82], { after: 0.03, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
+        zoo.slab([2.64, 2.82], { after: 0.34, speed: 0.8, level: 0.7, fade: [0.002, 0.1] }),
+        zoo.slab([2.64, 2.82], { after: 0.64, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
+      ],
+      [
+        zoo.throatBird([9.42, 10.14], { speed: 0.95 }),
+        zoo.slab([6.66, 6.84], { after: 0.03, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
+        zoo.slab([6.66, 6.84], { after: 0.34, speed: 0.8, level: 0.7, fade: [0.002, 0.1] }),
+        zoo.slab([6.66, 6.84], { after: 0.64, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
+      ],
+    ],
+  },
+  {
+    name: 'warden-rush',
+    water: close,
+    takes: [
+      [
+        zoo.rubble([0.76, 1.7], { speed: 0.8, fade: [0.02, 0.5] }),
+        zoo.spouts([4.9, 6.6], { speed: 1.1, level: 0.8, fade: [0.2, 0.6] }),
+        zoo.snarl([15, 15.7], { after: 0.1, speed: 0.7, level: 0.6, fade: [0.1, 0.4] }),
+      ],
+      [
+        zoo.rubble([5.9, 6.9], { speed: 0.8, fade: [0.02, 0.5] }),
+        zoo.spouts([14.2, 15.9], { speed: 1.1, level: 0.8, fade: [0.2, 0.6] }),
+        zoo.snarl([21.92, 23.3], { after: 0.1, speed: 1, level: 0.6, fade: [0.1, 0.4] }),
+      ],
+    ],
+  },
+  {
+    name: 'warden-strike',
+    water: close,
+    small: [170, 0.6, 1.5],
+    takes: [
+      [
+        zoo.dirt([4.62, 5.6], { speed: 0.8 }),
+        zoo.slab([4.54, 5.0], { speed: 0.5, level: 0.55, below: 1200 }),
+        zoo.seal([17.04, 17.28], { speed: 0.4, level: 0.7 }),
+      ],
+      [
+        zoo.dirt([8.3, 9.1], { speed: 0.85 }),
+        zoo.slab([4.54, 5.0], { speed: 0.5, level: 0.55, below: 1200 }),
+        zoo.seal([13.38, 13.62], { speed: 0.4, level: 0.7 }),
+      ],
+    ],
+  },
+  {
+    name: 'fans-close',
+    takes: [
+      [zoo.batWings([13.42, 14.24], { speed: 0.72, below: 1800, fade: [0.25, 0.5] })],
+      [zoo.batWings([16.2, 17.0], { speed: 0.7, below: 1800, fade: [0.25, 0.5] })],
+    ],
+  },
+  {
+    name: 'thatch-crop',
+    water: close,
+    takes: (
+      [
+        [3.7, 5.1],
+        [5.3, 6.7],
+        [7.0, 8.4],
+        [8.6, 10.0],
+      ] as const
+    ).map((at): Take => [zoo.trough(at, { speed: 0.85, below: 4500, fade: [0.05, 0.4] })]),
+  },
+  {
+    // A herd of camels, and all of them have something to say.
+    name: 'thatch-close',
+    water: open,
+    takes: [
+      [
+        zoo.camels([19.4, 20.9], { speed: 0.8, fade: [0.15, 0.6] }),
+        zoo.camel([14, 15.6], { after: 0.25, speed: 0.7, level: 0.7, fade: [0.2, 0.7] }),
+        zoo.singer([23.66, 24.46], { after: 0.5, speed: 0.7, level: 0.7, fade: [0.15, 0.5] }),
+      ],
+      [
+        zoo.camels([8.2, 9.8], { speed: 0.72, fade: [0.15, 0.6] }),
+        zoo.camel([17, 18.6], { after: 0.25, speed: 0.8, level: 0.7, fade: [0.2, 0.7] }),
+        zoo.singer([30, 31.2], { after: 0.4, speed: 0.75, level: 0.7, fade: [0.15, 0.5] }),
+      ],
+    ],
+  },
+  {
+    // The same dolphin at two sizes, one after the other.
+    name: 'drover-call',
+    water: close,
+    takes: [
+      [
+        zoo.buzz([2.24, 2.86], { speed: 0.42, below: 6000, fade: [0.01, 0.1] }),
+        zoo.buzz([4.42, 4.76], {
+          after: 1.3,
+          speed: 0.34,
+          level: 0.7,
+          below: 6000,
+          fade: [0.01, 0.1],
+        }),
+      ],
+      [
+        zoo.buzz([4.42, 4.76], { speed: 0.4, level: 0.8, below: 6000, fade: [0.01, 0.1] }),
+        zoo.buzz([2.24, 2.86], { after: 0.85, speed: 0.5, below: 6000, fade: [0.01, 0.1] }),
+        zoo.buzz([4.42, 4.76], {
+          after: 1.9,
+          speed: 0.44,
+          level: 0.6,
+          below: 6000,
+          fade: [0.01, 0.1],
+        }),
+      ],
+      [
+        zoo.buzz([2.24, 2.86], { speed: 0.36, below: 6000, fade: [0.01, 0.1] }),
+        zoo.buzz([2.3, 2.86], {
+          after: 1.5,
+          speed: 0.56,
+          level: 0.6,
+          below: 6000,
+          fade: [0.01, 0.1],
+        }),
+      ],
+    ],
+  },
+  {
+    name: 'drover-take',
+    takes: [
+      [zoo.spouts([5, 6.9], { speed: [1.5, 2.2], above: 200, fade: [0.25, 0.35] })],
+      [zoo.spouts([18.6, 20.4], { speed: [1.5, 2.2], above: 200, fade: [0.25, 0.35] })],
+    ],
+  },
+  {
+    // Claws on a hard floor: beaks, quicker than any bird.
+    name: 'picker-patter',
+    water: close,
+    takes: [
+      [zoo.drinking([3, 5.2], { speed: 1.7, above: 700, fade: [0.1, 0.4] })],
+      [zoo.drinking([6, 8.2], { speed: 1.7, above: 700, fade: [0.1, 0.4] })],
+      [zoo.drinking([9, 11.2], { speed: 1.7, above: 700, fade: [0.1, 0.4] })],
+    ],
+  },
+  {
+    // A whale that asks something, as small as a cat.
+    name: 'tagalong-hello',
+    water: close,
+    takes: [
+      [zoo.upsweep([4.1, 5.0], { speed: [1.5, 1.8], above: 250, fade: [0.03, 0.12] })],
+      [zoo.upsweep([1.54, 2.12], { speed: [1.1, 1.4], above: 250, fade: [0.03, 0.12] })],
+      [zoo.upsweep([13.24, 14.1], { speed: [1.4, 1.7], above: 250, fade: [0.03, 0.12] })],
+    ],
+  },
+  {
+    name: 'tagalong-ink',
+    takes: [
+      [
+        zoo.boiling([12.1, 13.0], { speed: 0.9, fade: [0.02, 0.5] }),
+        zoo.snort([1.76, 2.14], { speed: 0.9, level: 0.5, fade: [0.02, 0.25] }),
+      ],
+      [
+        zoo.boiling([14.6, 15.6], { speed: 0.9, fade: [0.02, 0.5] }),
+        zoo.snort([7.08, 7.48], { speed: 0.9, level: 0.5, fade: [0.02, 0.25] }),
+      ],
+    ],
+  },
+  {
+    name: 'fold-stop',
+    takes: [
+      [zoo.batWings([12.82, 13.18], { speed: 0.72, fade: [0.12, 0.08] })],
+      [zoo.batWings([15.58, 15.94], { speed: 0.72, fade: [0.12, 0.08] })],
+    ],
+  },
+  {
+    name: 'rise-murmur',
+    takes: [
+      [zoo.boiling([4.4, 8.6], { above: 500, speed: 0.95, fade: [2.6, 1] })],
+      [zoo.boiling([16, 20], { above: 500, speed: 0.95, fade: [2.6, 1] })],
+    ],
+  },
+  {
+    // This one hums by nature, and stops as if a door had shut.
+    name: 'hush-dark',
+    takes: [
+      [zoo.rockfish([10.8, 12.6], { speed: 1.2, fade: [0.5, 0.01] })],
+      [zoo.rockfish([5.0, 6.82], { speed: 1.2, fade: [0.5, 0.01] })],
+    ],
+  },
+  {
+    name: 'skein-tie',
+    water: close,
+    takes: [
+      [zoo.drinking([3.2, 4.4], { speed: 0.7, below: 2600, fade: [0.3, 0.6] })],
+      [zoo.drinking([7.2, 8.4], { speed: 0.7, below: 2600, fade: [0.3, 0.6] })],
+    ],
+  },
+  {
+    name: 'comber-dig',
+    takes: [
+      [zoo.digging([2.86, 3.52], { speed: 0.9, fade: [0.01, 0.2] })],
+      [zoo.digging([4.4, 5.1], { speed: 0.9, fade: [0.01, 0.2] })],
+      [zoo.digging([1.0, 1.5], { speed: 0.8, fade: [0.01, 0.2] })],
+    ],
+  },
+  {
+    name: 'hangback-low',
+    water: open,
+    takes: [
+      [zoo.singer([22, 23.14], { speed: [0.95, 0.8], fade: [0.2, 0.7] })],
+      [zoo.singer([30.0, 31.34], { speed: [1.02, 0.86], fade: [0.2, 0.8] })],
+      [zoo.singer([42.96, 44.6], { speed: [0.62, 0.52], fade: [0.3, 1.2] })],
+    ],
+  },
+  {
+    name: 'hangback-huff',
+    water: close,
+    takes: [
+      [zoo.snort([0.94, 1.4], { speed: 0.6, fade: [0.02, 0.35] })],
+      [zoo.snort([7.06, 7.5], { speed: 0.55, fade: [0.02, 0.35] })],
+      [zoo.snort([1.74, 2.16], { speed: 0.55, fade: [0.02, 0.35] })],
+    ],
+  },
+  {
+    name: 'latelight-warn',
+    water: close,
+    takes: (
+      [
+        [9.2, 9.95],
+        [11.4, 12.2],
+        [14.1, 14.9],
+      ] as const
+    ).map((at): Take => [
+      zoo.rattlesnake(at, { speed: [0.5, 0.7], above: 500, fade: [0.08, 0.3] }),
+    ]),
+  },
+  {
+    name: 'latelight-rush',
+    water: close,
+    takes: [
+      [
+        zoo.rubble([0.76, 1.6], { speed: 0.85, fade: [0.01, 0.5] }),
+        zoo.dirt([4.62, 5.4], { speed: 0.8, level: 0.6 }),
+        zoo.rattlesnake([10, 11], { speed: 0.9, above: 500, level: 0.35, fade: [0.02, 0.6] }),
+      ],
+      [
+        zoo.rubble([5.9, 6.8], { speed: 0.85, fade: [0.01, 0.5] }),
+        zoo.dirt([8.3, 8.9], { speed: 0.8, level: 0.6 }),
+        zoo.rattlesnake([12, 13], { speed: 0.9, above: 500, level: 0.35, fade: [0.02, 0.6] }),
+      ],
+    ],
+  },
+  {
+    // Fingers that shut one after another.
+    name: 'latelight-strike',
+    water: close,
+    takes: [
+      [
+        zoo.splinters([32.2, 33.2], { speed: 0.85 }),
+        zoo.seal([5.3, 5.5], { after: 0.05, speed: 0.6, level: 0.9 }),
+        zoo.seal([5.74, 5.95], { after: 0.18, speed: 0.7, level: 0.8 }),
+        zoo.dirt([11.18, 11.8], { after: 0.02, speed: 0.9, level: 0.6 }),
+      ],
+      [
+        zoo.splinters([33.6, 34.6], { speed: 0.85 }),
+        zoo.seal([13.86, 14.02], { after: 0.04, speed: 0.6, level: 0.9 }),
+        zoo.seal([14.34, 14.5], { after: 0.16, speed: 0.7, level: 0.8 }),
+        zoo.dirt([4.62, 5.5], { after: 0.02, speed: 0.9, level: 0.6 }),
+      ],
+    ],
+  },
+  {
+    // Two stamps. The plates on its back ring like flagstones.
+    name: 'cinder-warn',
+    small: [170, 0.6, 1.5],
+    water: close,
+    takes: [
+      [
+        zoo.dirt([4.62, 5.5], { speed: 0.72 }),
+        zoo.slab([4.54, 5.18], { speed: 0.9, level: 0.5 }),
+        zoo.dirt([11.18, 11.9], { after: 0.72, speed: 0.72, level: 0.9 }),
+        zoo.slab([6.66, 7.4], { after: 0.72, speed: 0.85, level: 0.5 }),
+      ],
+      [
+        zoo.dirt([8.3, 9.0], { speed: 0.72 }),
+        zoo.slab([2.64, 3.28], { speed: 0.9, level: 0.5 }),
+        zoo.dirt([4.62, 5.6], { after: 0.66, speed: 0.75, level: 0.9 }),
+        zoo.slab([4.54, 5.18], { after: 0.66, speed: 0.8, level: 0.5 }),
+      ],
+    ],
+  },
+  {
+    name: 'cinder-rush',
+    small: [150, 0.6, 1.4],
+    water: close,
+    takes: [
+      [
+        zoo.elephants([1.82, 3.3], { speed: 0.9, fade: [0.15, 0.4] }),
+        zoo.rubble([5.9, 6.8], { after: 0.2, speed: 0.6, level: 0.4, fade: [0.2, 0.5] }),
+      ],
+      [
+        zoo.elephants([10.26, 11.7], { speed: 0.9, fade: [0.15, 0.4] }),
+        zoo.rubble([0.76, 1.6], { after: 0.2, speed: 0.6, level: 0.4, fade: [0.2, 0.5] }),
+      ],
+    ],
+  },
+  {
+    name: 'cinder-strike',
+    small: [170, 0.6, 1.5],
+    water: close,
+    takes: [
+      [
+        zoo.bigDoor([52.12, 53.1], { speed: 0.85 }),
+        zoo.dirt([11.18, 12.0], { speed: 0.7, level: 0.9 }),
+        zoo.slab([2.64, 3.28], { speed: 0.7, level: 0.6 }),
+      ],
+      [
+        zoo.bigDoor([48.02, 49.2], { speed: 0.85 }),
+        zoo.dirt([4.62, 5.6], { speed: 0.7, level: 0.9 }),
+        zoo.slab([6.66, 7.4], { speed: 0.7, level: 0.6 }),
+      ],
+    ],
+  },
+  {
+    // The flippers of a seal, slowed until they are plates.
+    name: 'cinder-shut',
+    small: [170, 0.6],
+    water: close,
+    takes: [
+      [
+        zoo.seal([5.28, 6.44], { speed: 0.72 }),
+        zoo.slab([4.54, 5.1], { after: 1.24, speed: 0.6, level: 0.5 }),
+      ],
+      [
+        zoo.seal([17.02, 18.12], { speed: 0.7 }),
+        zoo.slab([2.64, 3.2], { after: 1.28, speed: 0.6, level: 0.5 }),
+      ],
+    ],
+  },
+  {
+    name: 'skate-push',
+    takes: [
+      [zoo.batWings([18.94, 19.7], { speed: 1.25, above: 500, fade: [0.04, 0.4] })],
+      [zoo.batWings([24.46, 25.2], { speed: 1.25, above: 500, fade: [0.04, 0.4] })],
+    ],
+  },
+  {
+    name: 'listener-fold',
+    takes: [
+      [zoo.songbird([28.88, 29.6], { speed: 0.8, below: 4000, fade: [0.2, 0.4] })],
+      [zoo.songbird([32.6, 33.4], { speed: 0.85, below: 4000, fade: [0.2, 0.4] })],
+    ],
+  },
+  {
+    name: 'sidler-ask',
+    water: close,
+    takes: [
+      [zoo.orca([0.55, 1.35], { speed: 0.9, fade: [0.04, 0.3] })],
+      [zoo.orca([2.4, 3.1], { speed: 0.85, fade: [0.04, 0.3] })],
+    ],
+  },
+  {
+    name: 'sidler-bolt',
+    takes: [
+      [zoo.batWings([10.06, 10.42], { speed: 0.95, fade: [0.01, 0.2] })],
+      [zoo.batWings([21.1, 21.46], { speed: 0.95, fade: [0.01, 0.2] })],
+    ],
+  },
+  {
+    // The clicks of a dolphin again, but one at a time and dry.
+    name: 'rasp-tick',
+    takes: ([0.2, 1.14, 2.12, 3.14, 4.16] as const).map((at): Take => [
+      zoo.clicks([at, at + 0.14], { speed: 0.8, above: 700, fade: [0.002, 0.08] }),
+    ]),
+  },
+  {
+    name: 'rasp-grate',
+    takes: [
+      [zoo.oldDoor([5.9, 6.68], { speed: 0.7, above: 300, fade: [0.05, 0.3] })],
+      [zoo.bigDoor([13.48, 14.6], { speed: 1.1, above: 300, fade: [0.05, 0.3] })],
+      [zoo.bigDoor([37.26, 38.5], { speed: 1.05, above: 300, fade: [0.05, 0.3] })],
+    ],
+  },
+  {
+    name: 'rasp-off',
+    takes: [
+      [zoo.oldDoor([2.24, 2.66], { above: 250, fade: [0.02, 0.1] })],
+      [zoo.oldDoor([4.82, 5.2], { above: 250, fade: [0.02, 0.1] })],
+    ],
+  },
+  {
+    name: 'bulwark-snort',
+    water: close,
+    takes: [
+      [
+        zoo.snort([4.96, 5.82], { speed: 0.62, fade: [0.02, 0.5] }),
+        zoo.pigs([0.6, 1.6], { speed: 0.6, level: 0.5, fade: [0.05, 0.5] }),
+      ],
+      [
+        zoo.snort([17.18, 18.06], { speed: 0.58, fade: [0.02, 0.5] }),
+        zoo.pigs([2.7, 3.7], { speed: 0.6, level: 0.5, fade: [0.05, 0.5] }),
+      ],
+    ],
+  },
+  {
+    name: 'bulwark-stamp',
+    small: [170, 0.6, 1.5],
+    takes: [
+      [
+        zoo.dirt([4.62, 5.6], { speed: 0.62 }),
+        zoo.slab([4.54, 5.0], { speed: 0.5, level: 0.55, below: 1200 }),
+        zoo.rubble([2.2, 2.9], { after: 0.1, speed: 0.9, level: 0.3, fade: [0.05, 0.4] }),
+      ],
+      [
+        zoo.dirt([11.18, 12.0], { speed: 0.64 }),
+        zoo.slab([4.54, 5.0], { speed: 0.5, level: 0.55, below: 1200 }),
+        zoo.rubble([10.76, 11.2], { after: 0.1, speed: 0.9, level: 0.3, fade: [0.05, 0.2] }),
+      ],
+      [
+        zoo.dirt([8.3, 9.1], { speed: 0.62 }),
+        zoo.slab([4.54, 5.0], { speed: 0.5, level: 0.55, below: 1200 }),
+        zoo.rubble([6.1, 6.8], { after: 0.1, speed: 0.9, level: 0.3, fade: [0.05, 0.4] }),
+      ],
+    ],
+  },
+  {
+    name: 'bulwark-rush',
+    small: [160, 0.6, 1.3],
+    water: close,
+    takes: [
+      [
+        zoo.cattle([10.8, 12.0], { speed: [0.72, 0.56], fade: [0.06, 0.6] }),
+        zoo.elephants([4.42, 5.5], { after: 0.6, speed: 0.75, level: 0.9, fade: [0.15, 0.4] }),
+      ],
+      [
+        zoo.cattle([15.9, 17.2], { speed: [0.72, 0.58], fade: [0.06, 0.6] }),
+        zoo.elephants([12.86, 13.9], { after: 0.6, speed: 0.75, level: 0.9, fade: [0.15, 0.4] }),
+      ],
+    ],
+  },
+  {
+    name: 'bulwark-halt',
+    small: [170, 0.6],
+    takes: [
+      [
+        zoo.dirt([4.62, 5.5], { speed: 0.8 }),
+        zoo.dirt([8.3, 8.9], { after: 0.3, speed: 0.8, level: 0.7 }),
+        zoo.rubble([19.2, 20.2], { after: 0.2, speed: 0.95, level: 0.4, fade: [0.1, 0.5] }),
+      ],
+    ],
+  },
+  {
+    name: 'bulwark-shove',
+    small: [170, 0.6, 1.4],
+    takes: [
+      [
+        zoo.dirt([11.18, 11.8], { speed: 0.9 }),
+        zoo.slab([4.54, 5.0], { speed: 0.5, level: 0.55, below: 1200 }),
+        zoo.snort([1.76, 2.14], { speed: 0.5, level: 0.5, fade: [0.02, 0.3] }),
+      ],
+      [
+        zoo.dirt([8.3, 8.9], { speed: 0.9 }),
+        zoo.slab([4.54, 5.0], { speed: 0.5, level: 0.55, below: 1200 }),
+        zoo.snort([0.96, 1.38], { speed: 0.5, level: 0.5, fade: [0.02, 0.3] }),
+      ],
+    ],
+  },
+  {
+    name: 'loom-fold',
+    takes: [
+      [
+        zoo.boiling([8.2, 13], { speed: 0.85, above: 250, fade: [1.4, 2] }),
+        zoo.goose([2, 5.4], { speed: 0.62, below: 1200, level: 0.5, fade: [1.4, 2.4] }),
+      ],
+    ],
+  },
+];
+
+/** The shore, the air and the streets, where no water carries a voice. */
+const walkers: readonly Blend[] = [
+  {
+    name: 'small-patter',
+    takes: [
+      [zoo.hooves([5.5, 7.1], { speed: 2.4, above: 700, fade: [0.02, 0.1] })],
+      [zoo.hooves([2.56, 4.56], { speed: 2.6, above: 700, fade: [0.02, 0.1] })],
+      [zoo.hooves([34.1, 35.9], { speed: 2.4, above: 700, fade: [0.02, 0.1] })],
+    ],
+  },
+  {
+    // Something with wings, a long way off, and a great many of it.
+    name: 'flock-far',
+    water: { seconds: 3, wet: 0.5, dull: 2600, wall: 0.09 },
+    takes: [
+      [zoo.tropics([1.6, 4.4], { speed: 0.72, below: 3800, fade: [0.8, 1.6] })],
+      [zoo.tropics([7.3, 10], { speed: 0.72, below: 3800, fade: [0.8, 1.6] })],
+      [zoo.tropics([51.7, 54], { speed: 0.7, below: 3800, fade: [0.8, 1.6] })],
+    ],
+  },
+  {
+    name: 'skirl-alarm',
+    takes: [
+      [zoo.chatter([7.16, 7.9], { speed: 1.35, above: 600, fade: [0.01, 0.15] })],
+      [zoo.chatter([8.58, 9.3], { speed: 1.35, above: 600, fade: [0.01, 0.15] })],
+      [zoo.chatter([10.34, 11.1], { speed: 1.35, above: 600, fade: [0.01, 0.15] })],
+    ],
+  },
+  {
+    name: 'skirl-ask',
+    takes: [
+      [
+        zoo.gibbon([4.08, 4.3], { speed: 1.15 }),
+        zoo.gibbon([4.62, 4.84], { after: 0.42, speed: 1.35, level: 0.8 }),
+      ],
+      [
+        zoo.gibbon([7.62, 7.84], { speed: 1.25 }),
+        zoo.gibbon([14.14, 14.36], { after: 0.38, speed: 1.45, level: 0.8 }),
+      ],
+    ],
+  },
+  {
+    name: 'kite-call',
+    water: { seconds: 2.4, wet: 0.24, dull: 3000, wall: 0.12 },
+    takes: [
+      [zoo.eagle([13.88, 15.02], { speed: [0.62, 0.42], fade: [0.08, 1] })],
+      [zoo.eagle([25.64, 26.6], { speed: [0.56, 0.38], fade: [0.08, 1] })],
+    ],
+  },
+  {
+    // The hoot of a gibbon, slowed until it is breath across the neck of something large.
+    name: 'stilt-call',
+    water: { seconds: 2.6, wet: 0.24, dull: 1800, wall: 0.1 },
+    takes: [
+      [
+        zoo.gibbon([4.08, 4.3], { speed: 0.36, fade: [0.08, 0.4] }),
+        zoo.gibbon([4.62, 4.84], { after: 1.1, speed: 0.33, fade: [0.08, 0.4] }),
+        zoo.gibbon([7.62, 7.84], { after: 2.3, speed: [0.3, 0.26], fade: [0.08, 0.5] }),
+      ],
+    ],
+  },
+  {
+    name: 'stilt-step',
+    takes: [
+      [
+        zoo.drinking([3.4, 4.0], { speed: 0.8, below: 3000, fade: [0.05, 0.3] }),
+        zoo.dirt([4.62, 5.3], { speed: 1.05, level: 0.8 }),
+      ],
+      [
+        zoo.drinking([6.4, 7.0], { speed: 0.8, below: 3000, fade: [0.05, 0.3] }),
+        zoo.dirt([11.18, 11.6], { speed: 1.05, level: 0.8 }),
+      ],
+      [
+        zoo.drinking([9.2, 9.8], { speed: 0.8, below: 3000, fade: [0.05, 0.3] }),
+        zoo.dirt([8.3, 8.7], { speed: 1.05, level: 0.8 }),
+      ],
+    ],
+  },
+  {
+    name: 'rainback-open',
+    takes: [
+      [
+        zoo.seal([14.34, 14.5], { speed: 1.2 }),
+        zoo.drinking([5.2, 5.6], { after: 0.05, speed: 0.9, level: 0.6 }),
+      ],
+      [
+        zoo.seal([17.92, 18.08], { speed: 1.25 }),
+        zoo.drinking([8.2, 8.6], { after: 0.05, speed: 0.9, level: 0.6 }),
+      ],
+    ],
+  },
+  {
+    name: 'rainback-shut',
+    takes: [
+      [zoo.slab([4.54, 5.0], { speed: 1.7, above: 200, fade: [0.002, 0.15] })],
+      [zoo.slab([2.64, 3.1], { speed: 1.7, above: 200, fade: [0.002, 0.15] })],
+    ],
+  },
+  {
+    // The cry that a whale held for six seconds, a little of it, and as light as glass.
+    name: 'bell-touch',
+    water: { seconds: 3, wet: 0.35, dull: 3500, wall: 0.05 },
+    takes: [
+      [zoo.steady([2.2, 3.7], { speed: 1.24, above: 500, fade: [0.03, 1] })],
+      [zoo.steady([2.6, 4.1], { speed: 1.39, above: 500, fade: [0.03, 0.9] })],
+      [zoo.steady([3.0, 4.6], { speed: 1.11, above: 500, fade: [0.03, 1.1] })],
+    ],
+  },
+  {
+    name: 'lofter-puff',
+    takes: [
+      [zoo.steam([0.3, 1.5], { above: 200, below: 3200, fade: [0.35, 0.7] })],
+      [zoo.steam([1.6, 2.8], { above: 200, below: 3200, fade: [0.35, 0.7] })],
+    ],
+  },
+  {
+    name: 'vesper-visit',
+    takes: [
+      [zoo.batWings([15.58, 18.3], { speed: 1.2, fade: [0.2, 0.7] })],
+      [zoo.batWings([26.62, 29.3], { speed: 1.2, fade: [0.2, 0.7] })],
+    ],
+  },
+  {
+    name: 'strider-start',
+    takes: [
+      [
+        zoo.chatter([22.94, 23.5], { speed: 1.3, above: 600, level: 0.6, fade: [0.01, 0.15] }),
+        zoo.gibbon([14.7, 14.9], { after: 0.18, speed: [0.9, 1.5], fade: [0.02, 0.06] }),
+        zoo.hooves([5.5, 6.7], { after: 0.2, speed: 2, level: 0.35, fade: [0.02, 0.1] }),
+      ],
+      [
+        zoo.chatter([20.98, 21.6], { speed: 1.3, above: 600, level: 0.6, fade: [0.01, 0.15] }),
+        zoo.gibbon([10.62, 10.84], { after: 0.18, speed: [0.9, 1.6], fade: [0.02, 0.06] }),
+        zoo.hooves([2.56, 3.7], { after: 0.2, speed: 2, level: 0.35, fade: [0.02, 0.1] }),
+      ],
+    ],
+  },
+  {
+    name: 'climber-step',
+    takes: [
+      [
+        zoo.slab([4.54, 4.8], { speed: 1.9, above: 400 }),
+        zoo.splinters([33.6, 34.7], { speed: 1.2, above: 500, level: 0.7 }),
+        zoo.slab([2.64, 2.9], { after: 0.34, speed: 2.1, above: 400, level: 0.7 }),
+        zoo.slab([6.66, 6.9], { after: 0.6, speed: 2, above: 400, level: 0.6 }),
+      ],
+      [
+        zoo.slab([2.64, 2.9], { speed: 1.9, above: 400 }),
+        zoo.splinters([32.2, 33.2], { speed: 1.2, above: 500, level: 0.7 }),
+        zoo.slab([4.54, 4.8], { after: 0.3, speed: 2.1, above: 400, level: 0.7 }),
+        zoo.slab([8.28, 8.5], { after: 0.62, speed: 2, above: 400, level: 0.6 }),
+      ],
+    ],
+  },
+  {
+    name: 'grazer-crop',
+    takes: [
+      [
+        zoo.trough([5.3, 7.2], { speed: 0.95, fade: [0.05, 0.5] }),
+        zoo.splinters([35.3, 36.4], { speed: 1.1, level: 0.35, fade: [0.05, 0.3] }),
+      ],
+      [
+        zoo.trough([8.0, 9.9], { speed: 0.95, fade: [0.05, 0.5] }),
+        zoo.splinters([28.1, 29.3], { speed: 1.1, level: 0.35, fade: [0.05, 0.3] }),
+      ],
+      [zoo.trough([10.5, 12.5], { speed: 0.95, fade: [0.05, 0.5] })],
+    ],
+  },
+  {
+    name: 'lamp-ring',
+    water: { seconds: 3.4, wet: 0.34, dull: 2400, wall: 0.07 },
+    takes: [
+      [zoo.humpback([16.4, 18.0], { speed: 0.62, above: 250, fade: [0.05, 1.9] })],
+      [zoo.steady([2.0, 3.6], { speed: 0.55, above: 250, fade: [0.05, 2] })],
+    ],
+  },
+];
+
+export const smallVoices: readonly Blend[] = [...swimmers, ...walkers];
