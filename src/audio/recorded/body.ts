@@ -34,7 +34,7 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('stroke_under', { takes: takes('body/stroke-under', 6), gain: 0.24, vary: 0.08, wet: true }),
   cue('water_entry', {
     takes: takes('body/plunge', 3),
-    gain: 0.32,
+    gain: 0.38,
     caption: 'Underwater · bubbles.',
     wet: true,
   }),
