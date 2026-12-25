@@ -45,7 +45,13 @@
 .control-hints button:focus-visible {
   outline: 2px solid #ffd27a;
 }
-[data-mouse-look] > .control-hints,
+/* There is no pointer to press it with. Settings puts them away as well. */
+[data-mouse-look] > .control-hints :is(button, .control-look) {
+  display: none;
+}
+[data-mouse-look] > .control-hints {
+  padding-inline-end: 0.9em;
+}
 #ui-root:has(
     .hud-debug:not([hidden]),
     .interaction-prompt:not([hidden]),

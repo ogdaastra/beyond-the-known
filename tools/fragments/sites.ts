@@ -174,7 +174,7 @@ const edge: readonly Site[] = [
   site(
     'edge_10',
     'crate',
-    [-460, -640, 40],
+    [-460, -556, 32],
     [30, 45],
     'wide_frame:part_2 lacquered_hull:a_2 timed_fans:a_2',
   ),

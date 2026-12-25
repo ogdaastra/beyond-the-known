@@ -171,6 +171,12 @@ test('what somebody gets counts up on one pane of glass, also with the captions 
   });
   expect(shades.length).toBeGreaterThan(3);
   expect(shades).toEqual([...shades].sort((a, b) => b - a));
+
+  // Holding the key over something with no room for it would otherwise do nothing, without a word.
+  await page.evaluate(() => {
+    (window as Host).__BTK__?.bus.emit('inventory:full', { item: 'itm_glass_sand' as ItemId });
+  });
+  await expect(feed(page).getByText('Pack full')).toBeVisible();
 });
 
 test('the light and the colour of the sea follow the way into a place, and back out', async ({

@@ -16,6 +16,7 @@ import { footprints } from '../../src/world/wrecks/plan';
 import type { Ground } from '../../src/world/terrain/ground';
 import { readLand, roll, spotAt } from '../terrain/scatter/survey';
 import { cornersOf, unpack } from './glb';
+import { carriedBack, inPylon } from './open-water';
 import { sites, type Layout, type Site } from './sites';
 
 type Vec3 = [x: number, y: number, z: number];
@@ -273,6 +274,7 @@ function worth(site: Site, plan: Plan, x: number, z: number, heading: number): n
   if (!spot || (spot.roofed && site.below === undefined)) return null;
   const { y } = spot;
   if (-y < site.depth[0] || -y > site.depth[1] || spot.up < 0.86) return null;
+  if (carriedBack(x, z) || inPylon(x, y, z, plan.reach + 1)) return null;
   const clash = ([px, py, pz, clear]: Place, far: number) =>
     Math.hypot(px - x, pz - z) < clear + far && Math.abs(py - y) < 9;
   if (things.some((place) => clash(place, plan.reach)) || settled.some((p) => clash(p, 9)))

@@ -26,7 +26,9 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import shapesUrl from '../../assets/models/fragments.glb?url';
+import { hitfaces } from '../core/hitbox';
 import type { Expedition } from './expedition';
 
 /** Metres from the middle of a site: the shapes are fetched, drawn, and made solid. */
@@ -189,7 +191,7 @@ export class Fragments implements GameSystem {
         else this.soften(piece, services);
         const name = near ? this.kit.unread(site.definition, piece.definition) : null;
         if (name === null) this.withdraw(piece);
-        else piece.release ??= this.offer(site, piece, name);
+        else piece.release ??= this.offer(site, piece, name, services);
       }
     }
   }
@@ -201,11 +203,13 @@ export class Fragments implements GameSystem {
     );
   }
 
-  private offer(site: Site, piece: Piece, name: string): Unsubscribe {
+  private offer(site: Site, piece: Piece, name: string, services: GameServices): Unsubscribe {
     const label = { text: `Scan · broken ${name.toLowerCase()}` };
     const offScan = this.scanner.register(piece.id, () => this.scan(site, piece));
     const offFocus = this.interactions.register(piece.id, 'scan', undefined, () => label);
+    const offOutline = this.outline(piece, services);
     return () => {
+      offOutline();
       offFocus();
       offScan();
     };
@@ -223,6 +227,26 @@ export class Fragments implements GameSystem {
     const { release } = piece;
     piece.release = null;
     release?.();
+  }
+
+  /**
+   * Most pieces are bent, hollow or torn, and the look goes through the holes. So a piece can be
+   * scanned anywhere within its outline.
+   */
+  private outline({ mesh, id }: Piece, { physics }: GameServices): Unsubscribe {
+    const place = mesh.geometry.getAttribute('position');
+    const points: Vector3[] = [];
+    for (let i = 0; i < place.count; i++)
+      points.push(new Vector3().fromBufferAttribute(place, i).applyMatrix4(mesh.matrixWorld));
+    const hull = new ConvexGeometry(points);
+    const faces = Float32Array.from(hull.getAttribute('position').array);
+    hull.dispose();
+    return hitfaces(
+      physics,
+      id,
+      faces,
+      Uint32Array.from({ length: faces.length / 3 }, (_, i) => i),
+    );
   }
 
   private harden({ mesh, id }: Piece, { physics }: GameServices): ColliderHandle {

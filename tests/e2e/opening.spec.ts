@@ -19,6 +19,8 @@ test('new game stages an opening without captions, replay returns to pause, cont
   await step.click();
   await step.click();
   await opening.getByRole('button', { name: 'Explore' }).click();
+  // The mouse looks about at once, without a click on the view that nobody would know of.
+  await page.waitForFunction(() => !!document.pointerLockElement);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Keybinds', exact: true }).click();
   const replay = page.getByRole('button', { name: 'Replay opening' });
@@ -27,6 +29,6 @@ test('new game stages an opening without captions, replay returns to pause, cont
   await expect(replay).toBeFocused();
   await page.reload();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.locator('.pause-open')).toBeVisible({ timeout: 60000 });
+  await page.waitForFunction(() => !!document.pointerLockElement, null, { timeout: 60000 });
   await expect(opening).toHaveCount(0);
 });

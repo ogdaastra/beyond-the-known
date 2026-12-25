@@ -21,7 +21,7 @@ const LEAVING_MS = 900;
 /** Keep the scene rendering, with input and automatic writes held until the choice is settled. */
 export function showTitle(
   root: HTMLElement,
-  { clock, bus }: GameServices,
+  { clock, bus, input }: GameServices,
   checkpoint: SaveSlotSummary | undefined,
   play: (fresh: boolean) => Promise<void>,
   backup: () => void,
@@ -91,6 +91,7 @@ export function showTitle(
       clock.setPaused(false);
       bus.emit('engine:paused', { paused: false });
       if (fresh) menu.playOpening();
+      else input.requestPointerLock();
     } catch {
       busy = false;
       home();

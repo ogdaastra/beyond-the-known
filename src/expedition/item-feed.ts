@@ -7,7 +7,7 @@ import './item-feed.css';
 const SHOWN_MS = 4000;
 const MAX_LINES = 5;
 
-/** Something that somebody just got, or anything else there is to say about the kit. */
+/** What went into the pack or had no room there, or anything else there is to say about the kit. */
 type Kind = 'gain' | 'other';
 
 interface Line {
@@ -69,7 +69,7 @@ export class ItemFeed implements GameSystem {
         });
       }),
       bus.on('inventory:full', () => {
-        this.say('Pack full', 'Store or discard something first.');
+        this.say('Pack full', 'Store or discard something first.', 'gain');
       }),
       bus.on('recipe:learned', ({ recipe }) => {
         // A pill along the top says so of a blueprint that was pieced together.
@@ -104,8 +104,8 @@ export class ItemFeed implements GameSystem {
     return `${String(held)} of ${String(part.count)} for ${name}`;
   }
 
-  private say(title: string, note: string): void {
-    this.show({ key: `${title} ${note}`, kind: 'other', title, note });
+  private say(title: string, note: string, kind: Kind = 'other'): void {
+    this.show({ key: `${title} ${note}`, kind, title, note });
   }
 
   private show(line: Line): void {
