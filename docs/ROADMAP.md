@@ -24,6 +24,8 @@ Last brought up to date on 25 December 2026.
 - **The bracelet:** oxygen and health at a glance on your wrist, with the pack, the materials and the
   findings as a sheet of light over it. The game goes on while you look at it. No gauges on the screen.
 - **What you find comes up at the top** in a pill of blue frosted glass. Escape has a menu of its own.
+- **Regions that see each other.** Under water, a landmark of the next region shows from the edge of this
+  one, and there are shortcuts to find between them.
 - **Wrecks, and things to find that are not part of the story,** under water in all six regions. Nothing
   points at them.
 - **A living world:** expeditions with a log of their own, day and night, weather that is felt under water
@@ -69,8 +71,6 @@ plants, animals, light, sounds, weather, materials, finds and story. They would 
 
 And across all of them:
 
-- **Regions that see each other.** A landmark of the next region shows from the edge of this one, with
-  shortcuts to find between them.
 - **A planet bigger than the map.** Distant scenery, air and sky that make the world feel larger than the
   part you can reach.
 - **Places to draw on:** turquoise shallows, colourful reefs, towering kelp forests that glow, translucent

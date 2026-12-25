@@ -560,6 +560,47 @@ export function caves(height: (x: number, z: number) => number): Piece[] {
     [-608, -150, 286, 7, 11],
   ]);
 
+  // ---- Under the land -------------------------------------------------------------------------
+  // A river that ran under the first hills when all of this stood higher. It went in where the bay is
+  // now and came out in the wall of the cleft, and the sea still goes that way.
+  list.push(cavern(rooms('river'), { ...west, much: 0.8, seed: 501, wander: 0.8, thresholds }));
+  list.push(
+    hole([-74, -116], {
+      from: -44,
+      to: height(-74, -116) + 4,
+      low: 7,
+      high: 12,
+      k: 6,
+      much: 0.3,
+    }),
+  );
+  gallery([
+    [-74, -46, -116, 9, 13],
+    [-72, -46, -84, 6.5, 10],
+    [-58, -46, -46, 6, 10],
+    [-38, -46, -6, 6.5, 10],
+    [-22, -46, 26, 8, 12],
+  ]);
+  gallery([
+    [-18, -46, 62, 8, 12],
+    [-4, -45, 96, 6, 10],
+    [-16, -45, 132, 6, 10],
+    [-14, -46, 176, 8, 12],
+  ]);
+  gallery([
+    [-8, -46, 218, 8, 12],
+    [10, -45, 254, 6, 10],
+    [6, -45, 292, 6, 10],
+    [0, -46, 326, 8, 12],
+  ]);
+  gallery([
+    [2, -46, 364, 8, 12],
+    [14, -43, 400, 6, 10],
+    [20, -37, 432, 6.5, 10.5],
+    [16, -31, 456, 7, 11],
+    [14, -28, 482, 8, 13],
+  ]);
+
   // Water came through the roofs of the west along cracks, so what it left stands in rows.
   for (const [id, turn] of rows) list.push(...drops(id, turn));
 

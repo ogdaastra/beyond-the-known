@@ -2,6 +2,7 @@ import type { Vec2, Vec3 } from '../contracts';
 import { duct, pylons, splinters, vault } from './expanse/plan';
 import * as red from './fracture/plan';
 import * as under from './hollow/plan';
+import { plumes, posts, streams } from './passages/plan';
 import { LIP, mouth, outlet, post, rise, ways } from './sounding/plan';
 import { footprints } from './wrecks/plan';
 
@@ -95,5 +96,16 @@ export const farPlaces: readonly Clear[] = [
   ...ways.flatMap((way) => way.map(([x, y, z, half]) => round([x, y, z], half))),
   ...rise.flatMap((pipe) => pipe.map(([x, y, z, r]) => round([x, y - r, z], r))),
   round(post.at, 7),
+  // The river under the land, with the hole that it goes in by, and what else leads on through the sea.
+  ...streams.flatMap(({ line, under: covered }) =>
+    covered
+      ? along(
+          line.map(([x, y, z, r]) => [x, y - r, z]),
+          3.4,
+        )
+      : [],
+  ),
+  ...plumes.map(({ at, r }) => round(at, 1.4 * r + 1)),
+  ...posts.map(({ at }) => round(at, 2.6)),
   ...footprints,
 ];

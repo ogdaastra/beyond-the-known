@@ -33,4 +33,8 @@ export const pockets: readonly Pocket[] = [
   { id: 'shelf_north', at: [326, -61, -570], r: 5, top: -53 },
   { id: 'shelf_west', at: [-624, -63, -566], r: 5, top: -55 },
   { id: 'shelf_south', at: [-600, -65, 616], r: 5, top: -57 },
+  // Along the old river, each to one side of where the water runs.
+  { id: 'river_first', at: [-1, -31, 51], r: 5, top: -24.5 },
+  { id: 'river_middle', at: [13, -31, 203], r: 5, top: -23.5 },
+  { id: 'river_last', at: [22, -31, 337], r: 5, top: -24.5 },
 ];

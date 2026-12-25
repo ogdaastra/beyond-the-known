@@ -950,6 +950,15 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { lean: 0.1, fill: 0.35 },
     ),
+    // What slid off the edge of it lies in the pit below, and is the way out of there.
+    ...road(
+      [
+        [90.6, 22.4, 160, 1.2],
+        [89.8, 24.6, 166, 1.2],
+        [87.4, 27.4, 172, 1.3],
+      ],
+      { lean: 0.1, fill: 0.5, wild: 0.4 },
+    ),
     // North from the top of the road, to the end of the ridge over the strand.
     ...road(
       [

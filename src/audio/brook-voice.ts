@@ -28,7 +28,11 @@ export class BrookVoice implements SoundLayer {
     readonly pan: StereoPannerNode;
   } | null = null;
 
-  constructor(private readonly heard: () => Running) {}
+  constructor(
+    private readonly heard: () => Running,
+    private readonly words = (rush: number): string =>
+      rush > 0.6 ? 'Water falls a long way.' : 'Water runs over stones.',
+  ) {}
 
   connect(
     context: AudioContext,
@@ -105,7 +109,7 @@ export class BrookVoice implements SoundLayer {
     }
     if (!this.told && level > 0.16) {
       this.told = true;
-      this.caption(rush > 0.6 ? 'Water falls a long way.' : 'Water runs over stones.');
+      this.caption(this.words(rush));
     }
     this.nodes ??= this.start(ctx, output);
     const { babble, roar, tone, pan } = this.nodes;

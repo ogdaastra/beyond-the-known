@@ -39,6 +39,15 @@ const sloped: typeof sank = [
   [580, -92, 604, -66],
   [672, -94, 696, -70],
 ];
+/** Where a river under the land has been opened since the sixth, and where more rock hangs in the sea. */
+const opened: typeof sank = [
+  [-90, -132, -58, -100],
+  [2, 474, 26, 490],
+  [-476, 508, -420, 558],
+  [396, 494, 448, 540],
+  [182, 558, 226, 598],
+  [346, -358, 418, -260],
+];
 /** Metres round a point that have to be the same too, so that a large home is all on old ground. */
 const ROUND = 18;
 
@@ -51,6 +60,8 @@ export function sameLand(land: number, [x, , z]: Vec3): boolean {
     boxes.some(
       ([x0, z0, x1, z1]) => x > x0 - ROUND && x < x1 + ROUND && z > z0 - ROUND && z < z1 + ROUND,
     );
+  if (touches(opened)) return false;
+  if (land === 6) return true;
   if (touches(sloped)) return false;
   if (land === 5) return true;
   if (touches(sank)) return false;

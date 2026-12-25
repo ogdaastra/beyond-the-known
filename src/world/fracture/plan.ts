@@ -90,6 +90,25 @@ export const adrift: readonly (readonly [
   // And over the bank in the north-east.
   [472, 58, -300, 13, 4, 8, 0.2],
   [500, 74, -280, 7, 2.6, 5, -0.7],
+  // The same under water, at each end where somebody comes in from another sea: from the south-west,
+  [-468, -13.5, 516, 11, 3, 7, 0.4],
+  [-440, -12, 550, 10, 3, 6.5, 0.9],
+  [-446, -1, 530, 8, 2.8, 5.5, -0.3],
+  [-428, 13, 522, 6.4, 2.2, 4.6, 0.3],
+  // off the deep between the city and here, on its two sides,
+  [404, -21, 502, 12, 3.4, 8, 0.3],
+  [406, -34, 532, 8, 2.8, 5.4, -0.5],
+  [424, -7, 520, 9, 2.8, 6, -0.4],
+  [440, 9, 506, 6.6, 2.2, 4.6, 0.7],
+  [210, -20, 566, 11, 3.2, 7, 0.2],
+  [218, -36, 590, 8, 2.8, 5, 0.8],
+  [190, -1, 580, 8, 2.6, 5.4, -0.5],
+  // and round the edge of the bank in the north-east.
+  [394, -2, -268, 11, 3, 7, 0.3],
+  [374, -13, -286, 9, 2.6, 6, -0.4],
+  [354, -16, -268, 7, 2.2, 4.6, 0.9],
+  [410, 15, -284, 6.4, 2.2, 4.4, -0.2],
+  [392, -14, -350, 9, 2.8, 6, 0.5],
 ];
 /** Water that stopped on its way down: middle, radius, and metres of it still hanging above. */
 export const sheets: readonly (readonly [
