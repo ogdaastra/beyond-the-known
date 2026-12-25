@@ -676,7 +676,7 @@ export class WebAudio implements AudioService, GameSystem {
         (gently ? GENTLE : 1) *
         // Nobody strikes twice with quite the same force.
         (1 - vary * 2 * Math.random()),
-      now + (options.loop ? attack : gently ? SWELL : 0.001),
+      now + (options.loop ? (real?.rise ?? attack) : gently ? SWELL : 0.001),
     );
     let stopped = false;
     const handle: AudioHandle = {

@@ -42,6 +42,7 @@ import {
 import { createRelief } from './coast-relief';
 import { createSeaLight } from './sea-light';
 import { createWater } from './water';
+import { createScanGlow } from './scan-glow';
 import { createSeaDrift } from './sea-drift';
 import { createArrivals, createDelivery, prepare, warmScene } from './warm';
 import { createFurther } from './further';
@@ -167,6 +168,7 @@ export function createThreeRenderService(
   const curtains = createCurtains(seaLight.uniforms);
   const deepHands = new Vector3();
   const frame = software ? undefined : createFrame();
+  const scanGlow = createScanGlow();
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
   const delivery = createDelivery();
@@ -562,11 +564,15 @@ export function createThreeRenderService(
     setSeaShade(spine, half = 1, depth = 0.5) {
       seaLight.shade(spine, half, depth);
     },
+    setScanLight(light) {
+      scanGlow.set(light);
+    },
     async warm() {
       // A software renderer draws the first view no slower for having waited, only later. It makes
       // the simpler shapes a few at a time, between its first frames.
       if (software) return;
       curtains.warm(renderer);
+      scanGlow.warm(renderer);
       await warmScene(renderer, scene, camera);
       // Simpler shapes for everything that is here already, while nobody is waiting on a frame.
       scene.traverse((object) => {
@@ -644,8 +650,23 @@ export function createThreeRenderService(
         const world = () => {
           renderer.render(scene, camera);
         };
-        if (frame && outside === null && view.filled) frame.unfinished(world);
+        const more = outside === null && view.filled;
+        const lit = !!target && scanGlow.on;
+        if (frame && (more || lit)) frame.unfinished(world);
         else world();
+        if (frame && target && lit)
+          scanGlow.draw(
+            renderer,
+            camera,
+            target,
+            (into) => {
+              frame.copy(renderer, into, true);
+            },
+            (draw) => {
+              if (more) frame.unfinished(draw);
+              else draw();
+            },
+          );
       } finally {
         water.root.visible = surface;
         scene.matrixWorldAutoUpdate = auto;
@@ -678,6 +699,7 @@ export function createThreeRenderService(
       detail.dispose();
       delivery.dispose();
       frame?.dispose();
+      scanGlow.dispose();
       curtains.dispose();
       openSky.dispose();
       relief.dispose();

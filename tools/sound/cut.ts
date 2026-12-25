@@ -15,12 +15,15 @@ import { body } from './body';
 import { smallVoices } from './small-voices';
 import { decode, encode, fetched, loudness, peak, RATE } from './pcm';
 import type { Blend, Cut, Source } from './source';
-import { tools } from './tools';
+import { machines, tools } from './tools';
 import { voices } from './voices';
 import { world } from './world';
 
 const groups: Readonly<Record<string, readonly Source[]>> = { body, animals, tools, world };
-const blends: Readonly<Record<string, readonly Blend[]>> = { animals: [...voices, ...smallVoices] };
+const blends: Readonly<Record<string, readonly Blend[]>> = {
+  animals: [...voices, ...smallVoices],
+  tools: machines,
+};
 const PEAK = 0.9;
 
 function shape(sides: Float32Array[], { fade = [0.003, 0.04], loop }: Cut): Float32Array[] {
