@@ -72,17 +72,17 @@ export function source(sight: Sight, { gather }: Shortfall): Lead | null {
       if ((kit.resting.get(`${id}:${String(i)}`) ?? 0) <= now)
         leads.push({ name: kit.name(found.item), at: [x, z] });
   }
-  for (const { id, at: spot, parts, deprecated } of content.salvage ?? [])
+  for (const { id, name, at: spot, parts, deprecated } of content.salvage ?? [])
     if (
       !deprecated &&
       parts.some(
-        ({ part, yields, toolTier }) =>
+        ({ part, yields, toolTier, needs }) =>
           !kit.opened.has(`${id}:${part}`) &&
-          kit.canWork(toolTier) &&
+          kit.canWork(toolTier, needs) &&
           yields.some(({ item }) => wanted.has(item)),
       )
     )
-      leads.push({ name: 'Equipment sled', at: [spot[0], spot[1]] });
+      leads.push({ name, at: [spot[0], spot[1]] });
   return nearest(at, leads);
 }
 
@@ -271,7 +271,7 @@ export const aims: readonly Aim[] = [
     id: 'hull',
     title: 'Behind glass',
     about:
-      'Build the Manta. The longest list of parts, and then dry air, warm light and a hold for the deep water.',
+      'Build the Manta. A long list of parts, and then dry air, warm light and a hold for the deep water.',
     steps: [
       pick,
       ...cutter,
