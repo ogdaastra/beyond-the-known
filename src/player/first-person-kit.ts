@@ -33,6 +33,7 @@ import type { GestureName } from './moves';
 import { blank, gripped } from './pose';
 import type { Lungs } from './respiration';
 import { clamp, smooth, Spring } from './springs';
+import { Tether, type Hang } from './tether';
 import { torso } from './torso';
 import { Wrist, type WristServices } from './wrist';
 
@@ -91,6 +92,8 @@ export interface KitOptions {
   readonly handles?: () => Handles | null;
   /** They wear fins, which slide out for the water. */
   readonly fins?: () => boolean;
+  /** How much the view may move by itself, from 0 to 1. The picture over the wrist does the same. */
+  readonly share?: () => number;
   /** Seconds until they are through the door of a vehicle that they climb into, or null. */
   readonly door?: () => number | null;
 }
@@ -183,6 +186,9 @@ export class FirstPersonKit implements GameSystem {
     { at: new Vector3(), turn: new Quaternion() },
     { at: new Vector3(), turn: new Quaternion() },
   ] as const;
+  /** What swings the picture over the wrist, and the eyes a frame ago, for when they are carried. */
+  private readonly tether = new Tether();
+  private readonly eyes = { at: new Vector3(), turn: new Quaternion(), known: false };
   private readonly lag = { x: new Spring(), y: new Spring(), z: new Spring() };
 
   constructor(private readonly options: KitOptions) {}
@@ -485,7 +491,10 @@ export class FirstPersonKit implements GameSystem {
     if (working && hands.job?.name === 'press') hands.drop();
     if (step > 0 && !still) this.errands(step, free && !climbing, swims);
 
-    wrist?.update(dt, free && !climbing, still);
+    this.eyes.known = false;
+    const share = options.share?.() ?? 1;
+    const hang = this.tether.walk(step, motion, body.course, camera.rotation.y, share);
+    wrist?.update(dt, free && !climbing, still, hang, motion.landed);
     hands.update({
       dt: step,
       real: dt,
@@ -519,7 +528,7 @@ export class FirstPersonKit implements GameSystem {
       step,
       still,
       using,
-      1 - smooth(wrist?.raise ?? 0) * (0.4 + 0.35 * (wrist?.level ?? 0)),
+      1 - smooth(wrist?.raise ?? 0) * (0.4 + 0.05 * (wrist?.level ?? 0)),
     );
     this.read(step, ready);
     this.stand(step, own?.feet ?? null, within !== null);
@@ -585,7 +594,7 @@ export class FirstPersonKit implements GameSystem {
     const controls = helm && this.sit(helm);
     const scans = !!helm && input.isDown('scan');
     const ready = !!helm && !!options.scanInFocus?.();
-    wrist?.update(real, !scans, still);
+    wrist?.update(real, !scans, still, this.carriedAlong(dt));
     // With nothing to hold, all there is to be seen of them is the arm that is looked at.
     const look = wrist?.raise ?? 0;
     this.show(!away && (!!helm || look > 0));
@@ -623,6 +632,28 @@ export class FirstPersonKit implements GameSystem {
     if (!helm) return;
     this.read(dt, ready);
     this.settle(helm, dt, still);
+  }
+
+  /** What a vehicle does to the picture over the wrist, going by where it takes their eyes. */
+  private carriedAlong(dt: number): Hang | undefined {
+    const { services, eyes, tether, look, level, options } = this;
+    if (!services || dt <= 0) return undefined;
+    const { position, quaternion } = services.render.camera;
+    const back = level.copy(quaternion).invert();
+    look.subVectors(position, eyes.at);
+    // Nobody is carried this far in a frame, except by being put down somewhere else.
+    const known = eyes.known && look.length() < 4;
+    if (known) look.divideScalar(dt).applyQuaternion(back);
+    else look.set(0, 0, 0);
+    // How far they have turned since, as they see it. Small enough to take it apart by axis.
+    const turned = eyes.turn.premultiply(back).invert();
+    const [nod, spin] = known ? [(2 * turned.x) / dt, (2 * turned.y) / dt] : [0, 0];
+    eyes.at.copy(position);
+    eyes.turn.copy(quaternion);
+    eyes.known = true;
+    look.z *= -1;
+    const flip = turned.w < 0 ? -1 : 1;
+    return tether.ride(dt, look, spin * flip, nod * flip, options.share?.() ?? 1);
   }
 
   /** Their legs, on the pedals. */

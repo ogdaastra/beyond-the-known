@@ -10,6 +10,7 @@ import {
 import { Bracelet, Fall, type BraceletView, type Picture } from './bracelet';
 import { housing } from './instruments';
 import { clamp } from './springs';
+import type { Hang } from './tether';
 import { degrees } from './tool-screens';
 
 export type WristServices = {
@@ -174,9 +175,10 @@ export class Wrist {
 
   /**
    * Turn the wrist to the face, or lay it out under a picture. That can be up while the world stands
-   * still, so this runs on `real` seconds. `free` is for the times that it comes up by itself.
+   * still, so this runs on `real` seconds. `free` is for the times that it comes up by itself, and
+   * `hang` and `landed` say what throws the picture about.
    */
-  update(real: number, free: boolean, still: boolean): void {
+  update(real: number, free: boolean, still: boolean, hang?: Hang, landed?: number): void {
     const { bus, clock, input } = this.services;
     if (this.buzzing) bus?.emit('audio:cue', { cue: warnings[this.buzzing], position: null });
     this.buzzing = null;
@@ -199,7 +201,7 @@ export class Wrist {
       else this.level += clamp(flat - this.level, -step, step);
     }
     this.raise = clamp(this.raise + (up ? step : -step), 0, 1);
-    this.unit.update(real, picture, still);
+    this.unit.update(real, picture, still, hang, landed);
     this.sleeve.emissive.copy(this.material.emissive).lerp(GLOW, 0.08 * this.unit.glow);
 
     // Four pictures a second.

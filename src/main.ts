@@ -1329,6 +1329,7 @@ async function boot(): Promise<void> {
     const kitInHand = new FirstPersonKit({
       movement: () => player.movementMode,
       reducedMotion: () => settings.values.reducedMotion,
+      share: () => settings.values.headMotion / 100,
       createKit: () => makeFieldKit(render.assets, bus),
       own: () => player,
       bracing: () => player.bracing,
