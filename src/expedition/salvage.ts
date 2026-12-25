@@ -418,7 +418,7 @@ export class Salvage implements GameSystem {
       if (!able || (part.yields.length && !this.kit.pack.fits(part.yields))) {
         this.refused = true;
         if (able) this.kit.gather(part.yields);
-        else this.cue('denied', at);
+        else this.cue('held_metal', at);
         return;
       }
     }

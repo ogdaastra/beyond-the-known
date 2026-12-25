@@ -77,6 +77,56 @@ const sounds: Readonly<Record<string, FieldSound>> = {
         hiss(random() * hit(t, 0.05, 0.3), dt) * 0.7;
     },
   },
+  // A glove takes hold of a lid, and it knocks twice in its frame without giving. The hand of the
+  // `tug` gesture gets there first, so nothing sounds before 0.18.
+  held_metal: {
+    seconds: 0.9,
+    gain: 0.26,
+    vary: 0.08,
+    caption: 'Metal knocks in its frame. It is held fast.',
+    voice: () => {
+      const random = noise(381);
+      const glove = ring(900, 700);
+      const plate = ring(415, 22);
+      const frame = ring(263, 30);
+      const loose = ring(1190, 90);
+      return (t, dt) => {
+        const pulls = hit(t, 0.3, 0.007) + 0.75 * hit(t, 0.48, 0.007);
+        const work = random();
+        return (
+          glove(work * hit(t, 0.18, 0.02), dt) * 2 +
+          plate(work * pulls, dt) * 20 +
+          frame(work * pulls, dt) * 16 +
+          loose(work * (pulls + 0.4 * hit(t, 0.35, 0.005)), dt) * 6
+        );
+      };
+    },
+  },
+  // The same against stone: a dull knock, a scrape, and a little grit.
+  held_stone: {
+    seconds: 0.85,
+    gain: 0.26,
+    vary: 0.08,
+    caption: 'Stone grates and does not give.',
+    voice: () => {
+      const random = noise(391);
+      const body = ring(236, 90);
+      const face = ring(690, 320);
+      const grate = ring(1500, 1100);
+      const fall = crumbs(392, 0.34, 90, 0.12);
+      return (t, dt) => {
+        const pulls = hit(t, 0.3, 0.014) + 0.75 * hit(t, 0.48, 0.014);
+        const drag = hit(t, 0.3, 0.05) + 0.8 * hit(t, 0.48, 0.05);
+        const work = random();
+        return (
+          body(work * pulls, dt) * 18 +
+          face(work * pulls, dt) * 5 +
+          grate(work * (drag + 0.5 * hit(t, 0.18, 0.015)), dt) * 1.4 +
+          fall(t, dt) * 0.3
+        );
+      };
+    },
+  },
   // Two soft cuts through something full of water.
   harvest_snip: {
     seconds: 0.4,

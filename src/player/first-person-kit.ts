@@ -259,6 +259,11 @@ export class FirstPersonKit implements GameSystem {
       bus.on('interaction:focus-changed', ({ target }) => {
         this.focus = target;
       }),
+      // The hand and the sound of something that does not give belong together.
+      bus.on('audio:cue', ({ cue }) => {
+        if (!cue.startsWith('held_') || this.hands?.job?.name === 'tug') return;
+        if (this.play('tug', true)) this.point();
+      }),
       bus.on('scanner:scan-completed', ({ target, discovery, fresh }) => {
         const told = (discovery ?? fresh) ? 'recorded' : 'known';
         this.instruments?.scanned(target, told, clock.elapsed);

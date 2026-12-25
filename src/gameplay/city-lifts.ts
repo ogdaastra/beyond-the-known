@@ -185,7 +185,17 @@ export class CityLifts implements GameSystem {
           };
         }),
         bus.on('interaction:performed', ({ target, verb }) => {
-          if (verb !== 'use' || car.moving || !route.free()) return;
+          if (verb !== 'use' || car.moving) return;
+          if (!route.free()) {
+            const at =
+              target === lever
+                ? car.handle
+                : target === foot
+                  ? route.calls.foot
+                  : target === head && route.calls.head;
+            if (at) bus.emit('audio:cue', { cue: audioCueId('held_stone'), position: [...at] });
+            return;
+          }
           if (target === lever) this.send(car, car.at > 0.5 ? 0 : 1);
           else if (target === foot && car.at !== 0) this.send(car, 0);
           else if (target === head && car.at !== 1) this.send(car, 1);
