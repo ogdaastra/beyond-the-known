@@ -12,7 +12,10 @@ import {
   type Vec3,
 } from '../contracts';
 import type { FlowVoice } from './flow-voice';
-import { stepCue, type Surface } from './step-sounds';
+
+/** What a boot can meet, and what a hand can hold on to. */
+export type Surface =
+  'stone' | 'grit' | 'sand' | 'wet' | 'shallows' | 'deck' | 'plate' | 'rung' | 'hold';
 
 /** What only the composition root can say about the explorer. */
 export interface Explorer {
@@ -101,7 +104,6 @@ export class OwnSounds implements GameSystem {
   private mode: MovementMode = 'walking';
   /** Steps, holds and strokes that have been heard. */
   private readonly heard = { steps: 0, holds: 0, pulls: 0 };
-  private take = 0;
   private falling = 0;
   private wet = false;
   private dripIn = 0;
@@ -226,10 +228,7 @@ export class OwnSounds implements GameSystem {
   }
 
   private step(services: GameServices, volume: number): void {
-    this.take += 1 + Math.floor(Math.random() * 2);
-    services.audio.play(stepCue(this.surface(services), this.take), {
-      volume: volume * (0.82 + 0.18 * Math.random()),
-    });
+    this.play(`step_${this.surface(services)}`, volume * (0.82 + 0.18 * Math.random()));
   }
 
   /** A sound for each foot, hand or arm that comes down, in time with what they see. */
@@ -249,7 +248,7 @@ export class OwnSounds implements GameSystem {
     if (held) {
       if (explorer.onLadder(this.feet)) this.step(services, 0.9);
       else {
-        services.audio.play(stepCue('hold', this.take++), { volume: 0.9 });
+        this.play('step_hold', 0.9);
         if (Math.random() < 0.6) this.play('suit_rustle', 0.8);
       }
     }
@@ -320,7 +319,7 @@ export class OwnSounds implements GameSystem {
     this.dripping -= dt / 14;
     this.dripIn -= dt;
     if (this.dripIn > 0) return;
-    this.play(Math.random() < 0.5 ? 'suit_drip_1' : 'suit_drip_2', 0.35 + 0.65 * this.dripping);
+    this.play('suit_drip', 0.35 + 0.65 * this.dripping);
     this.dripIn = 0.18 + Math.random() * (0.5 + 1.8 * (1 - this.dripping));
   }
 

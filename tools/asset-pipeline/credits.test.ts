@@ -20,9 +20,10 @@ function checkCredits(markdown: string, files: string[]) {
     const path = asset?.match(/^`([^`]+)`$/)?.[1];
     if (!line.endsWith('|') || cells.length !== 4 || !path || !source || !author)
       throw new Error('Incomplete credit ' + line);
-    if (licence === 'CC0') {
-      if (!URL.canParse(source) || new URL(source).protocol !== 'https:')
-        throw new Error('Missing CC0 source page for ' + path);
+    if (licence === 'CC0' || licence === 'Public domain') {
+      // Something made from several recordings names each of them.
+      if (source.split(' + ').some((page) => !/^https:\/\/\S+$/.test(page) || !URL.canParse(page)))
+        throw new Error('Missing source page for ' + path);
     } else if (licence !== 'Self-made') throw new Error('Unsupported licence for ' + path);
 
     const isKit = path === 'models/modular/*.glb';

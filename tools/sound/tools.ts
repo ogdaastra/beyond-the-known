@@ -1,0 +1,687 @@
+import type { Cut, Source } from './source';
+
+/** Where archive.org keeps each of these boxes of tape. */
+const shelves = {
+  GOLD_TAPE_19_20_Bells_Buzzers:
+    'https://ia601606.us.archive.org/19/items/GOLD_TAPE_19_20_Bells_Buzzers',
+  GOLD_TAPE_31_Doors: 'https://ia601602.us.archive.org/25/items/GOLD_TAPE_31_Doors',
+  GOLD_TAPE_32_Electricity: 'https://ia903100.us.archive.org/21/items/GOLD_TAPE_32_Electricity',
+  GOLD_TAPE_39_Miscellaneous: 'https://ia601600.us.archive.org/10/items/GOLD_TAPE_39_Miscellaneous',
+  GOLD_TAPE_40_Motors: 'https://ia601603.us.archive.org/31/items/GOLD_TAPE_40_Motors',
+  GOLD_TAPE_45_Submarine_Effects:
+    'https://ia600408.us.archive.org/12/items/GOLD_TAPE_45_Submarine_Effects',
+  GOLD_TAPE_53_54_Water: 'https://ia601604.us.archive.org/22/items/GOLD_TAPE_53_54_Water',
+  Red_Library_Air_Industry: 'https://ia601600.us.archive.org/6/items/Red_Library_Air_Industry',
+  Red_Library_Bells_Horns_Whistles:
+    'https://ia600404.us.archive.org/6/items/Red_Library_Bells_Horns_Whistles',
+  Red_Library_Creaks: 'https://ia601609.us.archive.org/22/items/Red_Library_Creaks',
+  Red_Library_Foley_Props_1: 'https://ia601603.us.archive.org/32/items/Red_Library_Foley_Props_1',
+  Red_Library_Foley_Props_2: 'https://ia601502.us.archive.org/0/items/Red_Library_Foley_Props_2',
+  Red_Library_Foley_Props_3: 'https://ia601609.us.archive.org/22/items/Red_Library_Foley_Props_3',
+  Red_Library_Foley_Props_4: 'https://ia601601.us.archive.org/21/items/Red_Library_Foley_Props_4',
+  Red_Library_Foley_Props_5: 'https://ia903106.us.archive.org/33/items/Red_Library_Foley_Props_5',
+  Red_Library_Impacts: 'https://ia600400.us.archive.org/14/items/Red_Library_Impacts',
+  Red_Library_Machines_1: 'https://ia601609.us.archive.org/21/items/Red_Library_Machines_1',
+  Red_Library_Machines_2: 'https://ia600804.us.archive.org/33/items/Red_Library_Machines_2',
+  Red_Library_Metal: 'https://ia600101.us.archive.org/35/items/Red_Library_Metal',
+  'Red_Library_Sci-Fi': 'https://ia601609.us.archive.org/33/items/Red_Library_Sci-Fi',
+  Red_Library_Tools: 'https://ia601605.us.archive.org/2/items/Red_Library_Tools',
+  Red_Library_Water_1: 'https://ia601600.us.archive.org/12/items/Red_Library_Water_1',
+  Red_Library_Water_2: 'https://ia600800.us.archive.org/16/items/Red_Library_Water_2',
+  SSE_Library_AIR: 'https://ia601600.us.archive.org/35/items/SSE_Library_AIR',
+  SSE_Library_BELLS: 'https://ia600709.us.archive.org/23/items/SSE_Library_BELLS',
+  SSE_Library_BOATS: 'https://ia601405.us.archive.org/31/items/SSE_Library_BOATS',
+  SSE_Library_DIRT_SAND: 'https://ia601603.us.archive.org/26/items/SSE_Library_DIRT_SAND',
+  SSE_Library_ELECTRICITY: 'https://ia601601.us.archive.org/9/items/SSE_Library_ELECTRICITY',
+  SSE_Library_HORNS: 'https://ia601605.us.archive.org/30/items/SSE_Library_HORNS',
+  SSE_Library_ICE: 'https://ia600600.us.archive.org/9/items/SSE_Library_ICE',
+  SSE_Library_MACHINES: 'https://ia601607.us.archive.org/22/items/SSE_Library_MACHINES',
+  SSE_Library_MECHANICAL: 'https://ia600103.us.archive.org/21/items/SSE_Library_MECHANICAL',
+  SSE_Library_METAL: 'https://ia600408.us.archive.org/10/items/SSE_Library_METAL',
+  SSE_Library_ROCKS: 'https://ia600806.us.archive.org/8/items/SSE_Library_ROCKS',
+  SSE_Library_TOOLS: 'https://ia601606.us.archive.org/0/items/SSE_Library_TOOLS',
+  SSE_Library_VEHICLES: 'https://ia601607.us.archive.org/30/items/SSE_Library_VEHICLES',
+} as const;
+
+/** A tape of the film school's sound archive, which was given away whole. */
+const from = (shelf: keyof typeof shelves, tape: string, cuts: readonly Cut[]): Source => ({
+  page: `https://archive.org/details/${shelf}`,
+  file: `${shelves[shelf]}/${encodeURIComponent(tape)}.flac`,
+  author: 'USC Cinematic Arts sound archive, preserved by Craig Smith',
+  licence: 'CC0',
+  cuts,
+});
+
+/** Everything that is made or handled: tools, doors, rooms, machines, vehicles and old mechanisms. */
+export const tools: readonly Source[] = [
+  from('GOLD_TAPE_19_20_Bells_Buzzers', 'G19-09-Ding-dong Doorbell', [
+    { name: 'low', at: [[5.74, 8]], fade: [0.003, 0.6] },
+    { name: 'doorbell', at: [[13, 15.9]], fade: [0.003, 0.9] },
+  ]),
+  from('GOLD_TAPE_19_20_Bells_Buzzers', 'G19-10-Calm Signal Chime', [
+    { name: 'bench-done', at: [[13.96, 15.4]], fade: [0.003, 0.8] },
+    { name: 'plate-done', at: [[8.58, 10.5]], fade: [0.003, 1] },
+  ]),
+  from('GOLD_TAPE_19_20_Bells_Buzzers', 'G20-36-Short Buzz', [
+    { name: 'denied', at: [[1.42, 1.86]], fade: [0.004, 0.05] },
+    { name: 'buzz-twice', at: [[2.38, 4.02]], fade: [0.01, 0.05] },
+    { name: 'buzz-low', at: [[2.38, 3.1]], fade: [0.01, 0.15] },
+  ]),
+  from('GOLD_TAPE_31_Doors', 'G31-03-Huge Metal Door', [
+    { name: 'huge-door', at: [[13.6, 19.9]], fade: [0.01, 0.9] },
+  ]),
+  from('GOLD_TAPE_31_Doors', 'G31-14-Car Door', [
+    { name: 'car-shut', at: [[11.5, 12.35]], fade: [0.003, 0.2] },
+  ]),
+  from('GOLD_TAPE_31_Doors', 'G31-20-Sliding Metal Door', [
+    {
+      name: 'sliding-door',
+      at: [
+        [15.7, 17.65],
+        [28.25, 30.3],
+        [37.75, 39.5],
+      ],
+      fade: [0.01, 0.25],
+    },
+    { name: 'shutter', at: [[43.75, 46.3]], fade: [0.02, 0.2] },
+  ]),
+  from('GOLD_TAPE_31_Doors', 'G31-22-Two Metal Doors', [
+    {
+      name: 'steel-doors',
+      at: [
+        [4.8, 6.9],
+        [10.85, 12.9],
+      ],
+      fade: [0.003, 0.5],
+    },
+    { name: 'clamps', at: [[32.65, 35.5]], fade: [0.02, 0.5] },
+  ]),
+  from('GOLD_TAPE_31_Doors', 'G31-42-Metal Door with Slam', [
+    { name: 'door-slam', at: [[6.45, 8.6]], fade: [0.01, 0.4] },
+  ]),
+  from('GOLD_TAPE_31_Doors', 'G31-44-Car Door Opening Twice', [
+    { name: 'car-latch', at: [[8.12, 9]], fade: [0.003, 0.2] },
+    { name: 'car-shut-soft', at: [[10.55, 11.05]], fade: [0.003, 0.1] },
+  ]),
+  from('GOLD_TAPE_31_Doors', 'G31-45-Very Heavy Metal Sliding Door', [
+    { name: 'heavy-door', at: [[19.7, 22.2]], fade: [0.05, 0.5] },
+  ]),
+  from('GOLD_TAPE_32_Electricity', 'G32-13-Elevator Stopping and Starting', [
+    { name: 'lift-start', at: [[4.1, 6]], fade: [0.01, 0.4] },
+    {
+      name: 'lift-run',
+      at: [
+        [5.8, 8.6],
+        [13.2, 16],
+        [20.6, 23.4],
+      ],
+      fade: [0.4, 0.4],
+    },
+    { name: 'lift-stop', at: [[8.9, 10.4]], fade: [0.15, 0.1] },
+  ]),
+  from('GOLD_TAPE_39_Miscellaneous', 'G39-12-Noisy Water Pump', [
+    { name: 'drain', at: [[9, 11.2]], fade: [0.05, 0.6] },
+  ]),
+  from('GOLD_TAPE_40_Motors', 'G40-05-Electric Motor with Hiss', [
+    { name: 'motor-strider', at: [[8, 18]], loop: 1 },
+  ]),
+  from('GOLD_TAPE_45_Submarine_Effects', 'G45-02-Short Bursts Sub Alarms', [
+    { name: 'ascent', at: [[0.05, 1.75]], fade: [0.03, 0.12] },
+    { name: 'depth-alarm', at: [[5.42, 6.05]], fade: [0.02, 0.06] },
+  ]),
+  from('GOLD_TAPE_45_Submarine_Effects', 'G45-05-Ship Submarine Detector', [
+    { name: 'detector', at: [[12, 16.3]], above: 200, loop: 0.3 },
+  ]),
+  from('GOLD_TAPE_45_Submarine_Effects', 'G45-07-Close Sonar Blips', [
+    { name: 'pulse-near', at: [[5.66, 6.7]], above: 300, fade: [0.01, 0.4] },
+    { name: 'pulse-deep', at: [[8.18, 9]], above: 300, fade: [0.01, 0.35] },
+    { name: 'survey', at: [[10.68, 12]], above: 300, fade: [0.01, 0.5] },
+  ]),
+  from('GOLD_TAPE_45_Submarine_Effects', 'G45-16-Submarine Compressor Motor', [
+    { name: 'motor-atlas', at: [[6, 17]], loop: 1 },
+  ]),
+  from('GOLD_TAPE_45_Submarine_Effects', 'G45-18-Submarine Motor Stop', [
+    { name: 'motor-fails', at: [[9.5, 10.75]], fade: [0.1, 0.15] },
+    { name: 'engine-stop', at: [[4.4, 11.2]], fade: [0.8, 0.3] },
+  ]),
+  from('GOLD_TAPE_45_Submarine_Effects', 'G45-20-Submarine Motor Underwater', [
+    { name: 'motor-skimmer', at: [[6, 16]], loop: 1 },
+  ]),
+  from('GOLD_TAPE_45_Submarine_Effects', 'G45-21-Submarine Interior General', [
+    { name: 'craft', at: [[10, 25]], loop: 1.5 },
+  ]),
+  from('GOLD_TAPE_45_Submarine_Effects', 'G45-22-Submarine Air Conditioner', [
+    { name: 'room', at: [[10, 25]], loop: 1.5 },
+  ]),
+  from('GOLD_TAPE_45_Submarine_Effects', 'G45-23-Submarine Motors Whine and Stop', [
+    { name: 'motor-dies', at: [[12, 14.7]], fade: [0.2, 0.3] },
+  ]),
+  from('GOLD_TAPE_45_Submarine_Effects', 'G45-24-Submarine Interior Engine Room', [
+    { name: 'motor-horizon', at: [[30, 43]], loop: 1.5 },
+  ]),
+  from('GOLD_TAPE_45_Submarine_Effects', 'G45-25-Submarine Battery Charger', [
+    { name: 'battery', at: [[14.5, 23]], loop: 1 },
+  ]),
+  from('GOLD_TAPE_45_Submarine_Effects', 'G45-26-Submarine Motor Start Up', [
+    { name: 'motor-start', at: [[12.6, 14.9]], fade: [0.1, 0.6] },
+    { name: 'engine-start', at: [[7, 14.9]], fade: [0.4, 1.2] },
+  ]),
+  from('GOLD_TAPE_45_Submarine_Effects', 'G45-30-Submarine Hatch Opening', [
+    { name: 'hatch', at: [[2.45, 4.2]], fade: [0.003, 0.5] },
+    { name: 'ship-hatch', at: [[5.62, 8.5]], fade: [0.01, 0.5] },
+  ]),
+  from('GOLD_TAPE_53_54_Water', 'G53-17-Water Trickle', [
+    { name: 'planter', at: [[20, 32]], loop: 1 },
+  ]),
+  from('Red_Library_Air_Industry', 'R17-01-Pressurized Air', [
+    { name: 'oxygen', at: [[5.95, 7.6]], fade: [0.05, 0.5] },
+  ]),
+  from('Red_Library_Air_Industry', 'R28-07-Big Blasts of Air', [
+    { name: 'gas', at: [[6.4, 8.6]], fade: [0.01, 0.5] },
+    { name: 'air-blast', at: [[20.45, 22.3]], fade: [0.01, 0.6] },
+    { name: 'air-long', at: [[0.3, 2.6]], fade: [0.01, 0.6] },
+  ]),
+  from('Red_Library_Bells_Horns_Whistles', 'R04-40-Department Store Chimes', [
+    { name: 'full', at: [[7.92, 8.9]], fade: [0.003, 0.5] },
+    { name: 'lab-done', at: [[16.24, 18.2]], fade: [0.003, 1] },
+    { name: 'bar', at: [[19.14, 22.3]], fade: [0.002, 0.6] },
+  ]),
+  from('Red_Library_Bells_Horns_Whistles', 'R04-62-Shop Bell', [
+    { name: 'shop-bell', at: [[3.72, 5.6]], fade: [0.003, 0.9] },
+  ]),
+  from('Red_Library_Creaks', 'R26-05-Very Large Door Creaks', [
+    {
+      name: 'door-creak',
+      at: [
+        [0.95, 3],
+        [13.4, 15.3],
+        [20.95, 23],
+      ],
+      fade: [0.05, 0.2],
+    },
+  ]),
+  from('Red_Library_Foley_Props_1', 'R10-52-Large Object Dragged on Ground', [
+    {
+      name: 'stone-held',
+      at: [
+        [3.95, 4.85],
+        [6.35, 7.2],
+        [8, 8.85],
+      ],
+      fade: [0.03, 0.12],
+    },
+    { name: 'stone-turn', at: [[3.95, 6.5]], fade: [0.1, 0.1] },
+  ]),
+  from('Red_Library_Foley_Props_1', 'R17-08-Bottles and Dishes', [
+    {
+      name: 'crystal',
+      at: [
+        [21.44, 22.25],
+        [22.58, 23.35],
+        [23.86, 24.62],
+      ],
+      fade: [0.003, 0.15],
+    },
+    { name: 'glass-tap', at: [[10.46, 10.98]] },
+  ]),
+  from('Red_Library_Foley_Props_1', 'R17-26-Canvas Bag', [
+    {
+      name: 'stow',
+      at: [
+        [1.03, 1.27],
+        [13.27, 13.66],
+        [14.4, 14.68],
+      ],
+    },
+  ]),
+  from('Red_Library_Foley_Props_2', 'R17-48-Paper Crumpling', [
+    { name: 'wrapper', at: [[3.26, 4.6]], fade: [0.01, 0.2] },
+  ]),
+  from('Red_Library_Foley_Props_2', 'R18-06-Straw or Brush Rattles and Crackles', [
+    { name: 'sprinkle', at: [[4.95, 6.4]], fade: [0.02, 0.2] },
+  ]),
+  from('Red_Library_Foley_Props_2', 'R18-13-Heavy Clothing Movement in Room', [
+    { name: 'cloth-down', at: [[16.55, 18.15]], fade: [0.03, 0.3] },
+  ]),
+  from('Red_Library_Foley_Props_2', 'R18-29-Scrub with Brush and Water', [
+    { name: 'brush', at: [[3.65, 5.1]], fade: [0.02, 0.2] },
+  ]),
+  from('Red_Library_Foley_Props_2', 'R19-36-Chopping with Knife', [
+    {
+      name: 'snip',
+      at: [
+        [0.63, 1.02],
+        [2.86, 3.22],
+        [5.88, 6.2],
+      ],
+    },
+  ]),
+  from('Red_Library_Foley_Props_3', 'R22-38-Crush Leaves and Twigs', [
+    {
+      name: 'plant',
+      at: [
+        [5.58, 6.2],
+        [9.5, 10.1],
+        [14.75, 15.3],
+      ],
+      fade: [0.01, 0.08],
+    },
+  ]),
+  from('Red_Library_Foley_Props_3', 'R22-39-Big Ratchet in Large Room', [
+    { name: 'capstan', at: [[1.18, 7]], fade: [0.02, 0.8] },
+  ]),
+  from('Red_Library_Foley_Props_3', 'R24-18-Tent or Tarp Whoosh', [
+    { name: 'sail-fold', at: [[8.25, 9.35]], fade: [0.03, 0.1] },
+  ]),
+  from('Red_Library_Foley_Props_3', 'R26-10-Shaking Heavy Cloth', [
+    { name: 'sail-open', at: [[7.72, 8.45]] },
+  ]),
+  from('Red_Library_Foley_Props_4', 'R04-38-Crackling and Crunching', [
+    { name: 'crackle', at: [[0.28, 1.68]], fade: [0.01, 0.1] },
+  ]),
+  from('Red_Library_Foley_Props_4', 'R20-12-Paper Rips', [
+    { name: 'tape-rip', at: [[9.8, 10.65]] },
+  ]),
+  from('Red_Library_Foley_Props_4', 'R21-39-Nut Shells Breaking', [
+    {
+      name: 'nutshell',
+      at: [
+        [14.7, 15.2],
+        [15.74, 16.18],
+        [21.45, 21.95],
+      ],
+    },
+    { name: 'nutshell-open', at: [[7.7, 8.35]] },
+  ]),
+  from('Red_Library_Foley_Props_4', 'R26-22-Hitting Objects on Stone Wall with Breakage', [
+    {
+      name: 'stone-small',
+      at: [
+        [7.45, 7.98],
+        [11.34, 11.95],
+        [18.98, 19.6],
+        [23.98, 24.62],
+      ],
+    },
+  ]),
+  from('Red_Library_Foley_Props_5', 'R27-32-Heavy Cloth Fluttering or Torch', [
+    {
+      name: 'sail-air',
+      at: [
+        [3.1, 5.4],
+        [6.2, 8.5],
+      ],
+      fade: [0.4, 0.5],
+    },
+  ]),
+  from('Red_Library_Foley_Props_5', 'R30-41-Pull Corks Out of Bottle', [
+    { name: 'cork', at: [[1.84, 2.25]] },
+  ]),
+  from('Red_Library_Impacts', 'R19-29-Banging, Open and Close Large Metal Door', [
+    { name: 'metal-door', at: [[0.38, 1.8]], fade: [0.003, 0.6] },
+  ]),
+  from('Red_Library_Impacts', 'R28-55-Thumps on Large Hollow Wooden Surface', [
+    {
+      name: 'footfall',
+      at: [
+        [2.63, 3.36],
+        [12.03, 12.75],
+        [9.14, 9.85],
+        [0.48, 1.2],
+      ],
+      fade: [0.003, 0.12],
+    },
+  ]),
+  from('Red_Library_Impacts', 'R28-56-Sand Bags Dropped onto Wood Floor', [
+    {
+      name: 'thump',
+      at: [
+        [6.38, 7],
+        [9.5, 10.2],
+        [11.3, 12],
+      ],
+    },
+  ]),
+  from('Red_Library_Machines_1', 'R11-43-Pumping Water from Basin', [
+    { name: 'pump-hand', at: [[9, 11.4]], fade: [0.05, 0.25] },
+  ]),
+  from('Red_Library_Machines_1', 'R16-26-Water Pump', [
+    { name: 'pump-electric', at: [[16.2, 18.55]], fade: [0.03, 0.25] },
+  ]),
+  from('Red_Library_Machines_2', 'R18-26-Open and Close Latches on Wooden Case', [
+    {
+      name: 'latch',
+      at: [
+        [3.52, 3.95],
+        [8.98, 9.4],
+        [10.72, 11.3],
+        [12.6, 13.1],
+      ],
+    },
+  ]),
+  from('Red_Library_Machines_2', 'R19-49-Old Tape Recorder On and Off', [
+    { name: 'recorder-on', at: [[6.62, 7.7]], fade: [0.003, 0.5] },
+    { name: 'recorder-off', at: [[74.55, 75.4]], fade: [0.003, 0.4] },
+  ]),
+  from('Red_Library_Machines_2', 'R21-36-Vari-Speed Motor', [
+    { name: 'fan-start', at: [[9.05, 11.3]], fade: [0.02, 0.6] },
+  ]),
+  from('Red_Library_Machines_2', 'R23-47-Zipper being Zipped', [
+    { name: 'zip-open', at: [[0.3, 0.92]] },
+    { name: 'zip-shut', at: [[1.85, 2.4]] },
+  ]),
+  from('Red_Library_Metal', 'R08-55-Metal Clanks', [
+    {
+      name: 'tongs',
+      at: [
+        [0.97, 1.5],
+        [2.48, 2.86],
+        [3.02, 3.64],
+      ],
+    },
+  ]),
+  from('Red_Library_Metal', 'R16-30-Large Metal Squeak', [
+    {
+      name: 'squeak',
+      at: [
+        [0.28, 0.78],
+        [1.08, 1.64],
+        [3.55, 4.1],
+      ],
+      above: 150,
+      fade: [0.01, 0.06],
+    },
+  ]),
+  from('Red_Library_Metal', 'R16-34-Banging Metal Pipe', [
+    {
+      name: 'metal-held',
+      at: [
+        [4, 4.75],
+        [6.06, 6.75],
+        [11.31, 12.1],
+      ],
+      fade: [0.003, 0.1],
+    },
+  ]),
+  from('Red_Library_Sci-Fi', 'R21-41-Electric Light Hum', [
+    { name: 'solar', at: [[10, 16]], loop: 0.5 },
+  ]),
+  from('Red_Library_Tools', 'R18-01-Large Ratchet Turn and Spin', [
+    {
+      name: 'ratchet',
+      at: [
+        [4.72, 5.2],
+        [13.48, 13.95],
+        [27, 27.5],
+      ],
+    },
+    { name: 'ratchet-spin', at: [[13.48, 14.88]] },
+  ]),
+  from('Red_Library_Tools', 'R26-21-Metal Hand Tools on Stone', [
+    {
+      name: 'chisel',
+      at: [
+        [7.5, 8.1],
+        [10.46, 10.9],
+        [17.04, 17.55],
+      ],
+    },
+  ]),
+  from('Red_Library_Tools', 'R28-06-Cory Electric Knife Sharpener', [
+    { name: 'grinder', at: [[5, 10.4]], loop: 0.4 },
+  ]),
+  from('Red_Library_Tools', 'R29-01-Dig Tunnel with Pick and Shovel', [
+    {
+      name: 'pick',
+      at: [
+        [1.23, 1.75],
+        [3.35, 4.15],
+        [5.88, 6.62],
+        [7.79, 8.3],
+      ],
+      fade: [0.003, 0.08],
+    },
+  ]),
+  from('Red_Library_Water_1', 'R13-57-Heavy Water Gurgles', [
+    { name: 'vent-rumble', at: [[2.7, 4.5]], fade: [0.5, 0.4] },
+    { name: 'thermal', at: [[0.4, 11]], loop: 1 },
+  ]),
+  from('Red_Library_Water_1', 'R17-57-Water Bottle Pouring', [
+    {
+      name: 'sip',
+      at: [
+        [6.6, 7.1],
+        [8.33, 8.8],
+        [22.5, 22.95],
+      ],
+      fade: [0.01, 0.08],
+    },
+    { name: 'gulp', at: [[16.28, 17.5]], fade: [0.01, 0.1] },
+  ]),
+  from('Red_Library_Water_2', 'R23-30-Water Bubbling', [
+    {
+      name: 'seethe',
+      at: [
+        [20, 22.8],
+        [44, 46.8],
+      ],
+      fade: [0.4, 0.6],
+    },
+    { name: 'tank', at: [[30, 41]], loop: 1 },
+  ]),
+  from('Red_Library_Water_2', 'R23-37-Water and Squeaky Faucet', [
+    { name: 'leak', at: [[0.1, 2.5]], fade: [0.1, 0.3] },
+  ]),
+  from('Red_Library_Water_2', 'R27-12-Heavy Splashing in Water', [
+    {
+      name: 'footfall-wet',
+      at: [
+        [2, 3],
+        [5, 6],
+        [9, 10],
+      ],
+      fade: [0.01, 0.3],
+    },
+  ]),
+  from('Red_Library_Water_2', 'R29-25-Pouring Water into Bottles', [
+    { name: 'pour', at: [[7, 8.9]], fade: [0.05, 0.3] },
+  ]),
+  from('SSE_Library_AIR', 'AIRHiss_Air nozzle spraying this way and that_CS_USC', [
+    { name: 'hiss', at: [[5, 8.4]], fade: [0.15, 0.8] },
+  ]),
+  from('SSE_Library_BELLS', 'BELLHand_Glass bell; medium size_CS_USC', [
+    { name: 'journal', at: [[8.74, 10.1]], fade: [0.003, 0.7] },
+  ]),
+  from('SSE_Library_BELLS', 'BELLMisc-NAVY_Submarine signal bell_CS_USC', [
+    { name: 'ship-bell', at: [[2.42, 3.95]], fade: [0.003, 0.6] },
+  ]),
+  from('SSE_Library_BOATS', 'BOATMech_Anchor drops over side of boat_CS_USC', [
+    { name: 'anchor', at: [[0.6, 6.6]], fade: [0.01, 1.2] },
+  ]),
+  from('SSE_Library_BOATS', 'BOATSub_Periscope up and down from inside submarine_CS_USC', [
+    {
+      name: 'servo',
+      at: [
+        [1.2, 1.85],
+        [3, 3.65],
+        [8.6, 9.25],
+      ],
+      fade: [0.06, 0.12],
+    },
+    { name: 'kneel', at: [[6.15, 8.9]], fade: [0.01, 0.4] },
+  ]),
+  from('SSE_Library_BOATS', 'BOATSub_Sonar ping_CS_USC', [
+    { name: 'sonar', at: [[0, 2.6]], fade: [0.003, 0.8] },
+  ]),
+  from('SSE_Library_BOATS', 'BOATSub_Submarine ballast release_CS_USC', [
+    { name: 'ballast', at: [[0, 2.8]], fade: [0.02, 0.8] },
+  ]),
+  from('SSE_Library_BOATS', 'BOATSub_Submarine ballast tubes blowing out explosively;_CS_USC', [
+    { name: 'vent-burst', at: [[26.72, 28.9]], fade: [0.003, 0.5] },
+    { name: 'vent-settle', at: [[32, 33.3]], fade: [0.15, 0.7] },
+    { name: 'jets', at: [[13.9, 15.9]], fade: [0.003, 0.5] },
+    { name: 'blow', at: [[1.1, 6.4]], fade: [0.003, 1.6] },
+  ]),
+  from('SSE_Library_BOATS', 'BOATSub_Submarine ballast tubes blowing out_CS_USC', [
+    { name: 'vent-long', at: [[3.6, 9.2]], fade: [0.1, 1.5] },
+  ]),
+  from('SSE_Library_BOATS', 'BOATSub_Submarine propeller under water_CS_USC', [
+    { name: 'motor-manta', at: [[0.05, 4.95]], loop: 0.8 },
+  ]),
+  from('SSE_Library_DIRT_SAND', 'DIRTMisc_Digging with shovel; poking ground_CS_USC', [
+    {
+      name: 'grain',
+      at: [
+        [0.06, 0.66],
+        [2.85, 3.35],
+        [3.36, 3.9],
+      ],
+      fade: [0.02, 0.1],
+    },
+  ]),
+  from('SSE_Library_ELECTRICITY', 'ELECBuzz_Tesla coil hum_CHS_USC', [
+    { name: 'floodlight', at: [[5, 12]], loop: 0.6 },
+  ]),
+  from('SSE_Library_HORNS', 'HORNAir_Fog horn with echo_CS_USC', [
+    { name: 'fog-horn', at: [[0.1, 9.2]], fade: [0.05, 1.5] },
+    { name: 'horn-note', at: [[0.5, 3.42]], fade: [0.8, 1.3] },
+  ]),
+  from('SSE_Library_HORNS', 'HORNAir_Two tone fog horn_CS_USC', [
+    { name: 'two-tone', at: [[0.03, 2.7]], fade: [0.02, 0.2] },
+  ]),
+  from('SSE_Library_ICE', 'ICECrsh_Cement slab falling onto ice; ice crash;_CS_USC', [
+    { name: 'slab', at: [[0.01, 2.4]], fade: [0.003, 0.5] },
+  ]),
+  from('SSE_Library_MACHINES', 'MACHCnst_Power riveting on steel building_CS_USC', [
+    { name: 'rivets', at: [[5.3, 11]], fade: [0.02, 1] },
+  ]),
+  from('SSE_Library_MACHINES', 'MACHHvac_Loud exhaust fan in large interior space_CS_USC', [
+    { name: 'turbine', at: [[1, 10.5]], loop: 1 },
+  ]),
+  from('SSE_Library_MACHINES', 'MACHMed_EKG heart rate of 44 BPM_CS_USC', [
+    { name: 'marker', at: [[0.04, 0.42]], fade: [0.003, 0.05] },
+  ]),
+  from('SSE_Library_MACHINES', 'MACHMed_Iron lung runs steady_CS_USC', [
+    { name: 'dock', at: [[0.1, 8.8]], loop: 0.5 },
+  ]),
+  from('SSE_Library_MACHINES', 'MACHMed_Operating room ventilation machine; Good_CS_USC', [
+    { name: 'fabricator', at: [[0.6, 12.6]], loop: 0.8 },
+  ]),
+  from('SSE_Library_MECHANICAL', 'MECHClik_Metal clicks; several takes_CS_USC', [
+    {
+      name: 'click',
+      at: [
+        [6.45, 6.68],
+        [10.45, 10.66],
+        [12.65, 12.85],
+        [15.76, 16.05],
+      ],
+    },
+    { name: 'click-double', at: [[19.45, 19.75]] },
+  ]),
+  from('SSE_Library_MECHANICAL', 'MECHLock_Lock opens; could be door; gun or other small_CS_USC', [
+    { name: 'fit', at: [[5.52, 6.1]] },
+    { name: 'cell', at: [[2.1, 2.9]] },
+    { name: 'breaker', at: [[7.33, 7.95]], fade: [0.003, 0.1] },
+  ]),
+  from('SSE_Library_MECHANICAL', 'MECHSwtch_Footsteps; turning off several light switches_CS_USC', [
+    {
+      name: 'light-switch',
+      at: [
+        [2.23, 2.55],
+        [3.03, 3.38],
+        [4.39, 4.68],
+      ],
+    },
+  ]),
+  from('SSE_Library_METAL', 'METLCrsh_Heavy metal objets crashing on stone floor;_CS_USC', [
+    { name: 'weights', at: [[0, 5.4]], fade: [0.003, 0.4] },
+  ]),
+  from('SSE_Library_METAL', 'METLCrsh_Large hard metal crash; optical_CS_USC', [
+    { name: 'part-free', at: [[0.02, 1.1]], fade: [0.003, 0.15] },
+  ]),
+  from('SSE_Library_METAL', 'METLFric_Sliding metal scrapes_CS_USC', [
+    {
+      name: 'scrape',
+      at: [
+        [0.5, 1.05],
+        [6, 6.5],
+        [8.6, 9.1],
+        [15.75, 16.25],
+      ],
+      fade: [0.01, 0.06],
+    },
+    { name: 'claw', at: [[10.8, 11.7]], fade: [0.02, 0.15] },
+  ]),
+  from('SSE_Library_METAL', 'METLImpt_Metal barrel being hit with wooden hammer;_CS_USC', [
+    {
+      name: 'barrel',
+      at: [
+        [0.11, 1.35],
+        [2.65, 4],
+        [4.1, 5.35],
+        [6.78, 8.1],
+      ],
+      fade: [0.003, 0.4],
+    },
+  ]),
+  from(
+    'SSE_Library_METAL',
+    'METLMisc-CAR CRUSHER_Car body crushed by machine; leaks and moans_CS_USC',
+    [{ name: 'crusher', at: [[4.9, 7.7]], fade: [0.01, 0.6] }],
+  ),
+  from(
+    'SSE_Library_METAL',
+    'METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC',
+    [
+      {
+        name: 'girders',
+        at: [
+          [9.98, 13],
+          [32, 35.2],
+          [48.4, 51.6],
+        ],
+        fade: [0.1, 0.7],
+      },
+    ],
+  ),
+  from('SSE_Library_ROCKS', 'ROCKCrsh_Heavy stone falling onto stone_CS_USC', [
+    {
+      name: 'stone-fall',
+      at: [
+        [2.6, 3.6],
+        [4.5, 5.62],
+        [6.62, 7.9],
+      ],
+      fade: [0.003, 0.12],
+    },
+    { name: 'seam-free', at: [[0.17, 1.35]], fade: [0.003, 0.12] },
+  ]),
+  from('SSE_Library_TOOLS', 'TOOLPowr_Dentist drill or Dremel tool_CS_USC', [
+    {
+      name: 'dremel',
+      at: [
+        [6.6, 7.85],
+        [8.6, 9.85],
+        [10.2, 11.45],
+      ],
+      fade: [0.15, 0.2],
+    },
+  ]),
+  from('SSE_Library_VEHICLES', 'VEHCnst_Construction crane lifts large object_CS_USC', [
+    { name: 'crane-start', at: [[4.35, 6.5]], fade: [0.02, 0.5] },
+  ]),
+  from('SSE_Library_VEHICLES', 'VEHDoor_Car door movement_CS_USC', [
+    { name: 'car-open', at: [[8.28, 9.1]] },
+  ]),
+  from('SSE_Library_VEHICLES', 'VEHMisc_Car gear shift lever_CS_USC', [
+    {
+      name: 'gear',
+      at: [
+        [0.25, 1.15],
+        [5.4, 6.3],
+        [9.37, 10.25],
+      ],
+    },
+  ]),
+];

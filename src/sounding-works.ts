@@ -1,5 +1,5 @@
-import { CALL_NOTES } from './audio/sounding-life-sounds';
-import { puzzleId, type ContentService, type GameSystem, type Vec3 } from './contracts';
+import { CALL_NOTES } from './audio/call-notes';
+import { audioCueId, puzzleId, type ContentService, type GameSystem, type Vec3 } from './contracts';
 import type { InteractionSystem } from './gameplay';
 import type { PuzzleBinding } from './gameplay/puzzle-save';
 import { StruckBars } from './gameplay/struck-bars';
@@ -65,6 +65,9 @@ export function soundingWorks(
   let since = Infinity;
   const off = services.bus.on('audio:cue', ({ cue }) => {
     if (calls.has(cue)) since = 0;
+    if (cue !== 'sounding_bars') return;
+    for (const bar of bars)
+      services.bus.emit('audio:cue', { cue: audioCueId(`${bar.cue}_on`), position: [...bar.at] });
   });
   return {
     dials,
