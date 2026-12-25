@@ -14,7 +14,7 @@
   "habit": "clears_falls",
   "grounds": [
     {
-      "at": [-74, -14, -128],
+      "at": [-94, -14.5, -144],
       "radius": 12,
       "count": 8
     },

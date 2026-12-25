@@ -66,6 +66,16 @@ export const halls = [
     ],
   },
   { id: 'crack_low', heart: [294, -214, 670], rooms: [[298, 690, 35, -244, -200]] },
+  {
+    // Rooms on the way of the old river, under the land.
+    id: 'river',
+    heart: [-14, -40, 172],
+    rooms: [
+      [-14, 44, 20, -47, -25],
+      [-2, 196, 22, -48, -24],
+      [8, 344, 21, -47, -25],
+    ],
+  },
   { id: 'shelf_first', heart: [-332, -36, -247], rooms: [[-340, -236, 17, -45, -32]] },
   { id: 'shelf_near', heart: [-324, -58, -278], rooms: [[-324, -294, 17, -68, -53]] },
   { id: 'shelf_mouth', heart: [524, -42, -126], rooms: [[544, -118, 17, -50, -35]] },

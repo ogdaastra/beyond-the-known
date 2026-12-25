@@ -88,15 +88,19 @@ export class Sheets {
     return this;
   }
 
-  /** A tube along a line. Each point is the middle of it, how wide it is and how much of it there is. */
+  /**
+   * A tube along a line. Each point is the middle of it, how wide it is and how much of it there is.
+   * `steps` is how many rings there are from one point to the next.
+   */
   piped(
     line: readonly (readonly [at: Vec3, r: number, much: number])[],
     kind: number,
-    { sides = 20, tile = 5 } = {},
+    { sides = 20, tile = 5, steps: each = 6 } = {},
   ) {
     const first = this.at.length / 3;
     const curve = new CatmullRomCurve3(line.map(([at]) => new Vector3(...at)));
-    const steps = 6 * (line.length - 1);
+    const steps = each * (line.length - 1);
+    curve.arcLengthDivisions = max(200, 2 * steps);
     const { normals, binormals } = curve.computeFrenetFrames(steps);
     const long = curve.getLength();
     const repeats = max(1, round((2 * PI * max(...line.map(([, r]) => r))) / tile));

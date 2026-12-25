@@ -176,6 +176,7 @@ import { quietSea } from './quiet-sea';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
+import { mountPassages } from './world/passages';
 import { mountWrecks } from './world/wrecks';
 import { swellAt } from './world/glow';
 import { sameLand } from './world/old-land';
@@ -680,6 +681,9 @@ async function boot(): Promise<void> {
   const wrecks = streamed
     ? mountWrecks({ physics, bus, render: cullTerrain(render), world })
     : undefined;
+  const passages = streamed
+    ? mountPassages({ physics, bus, render: cullTerrain(render), world })
+    : undefined;
   let ending: { puzzle: PuzzleId; wait: number } | null = null;
   const mechanisms =
     streamed && !orbitOnly
@@ -828,6 +832,7 @@ async function boot(): Promise<void> {
         for (const part of deepest ? [deepest.scene, deepest.works] : [])
           part.update(clock.paused ? 0 : dt, clock.elapsed, settings.values.reducedMotion, eye);
         wrecks?.update(clock.elapsed, settings.values.reducedMotion, eye);
+        passages?.update(clock.paused ? 0 : dt, settings.values.reducedMotion, eye);
         if (far && realm) {
           const { held, freed } = far.under.state;
           // Held for good it is brighter and does not swell. Let go, it is dim and soft.
@@ -844,6 +849,7 @@ async function boot(): Promise<void> {
         deepest?.works.dispose();
         deepest?.scene.dispose();
         far?.dispose();
+        passages?.dispose();
         wrecks?.dispose();
         realm?.dispose();
         city?.dispose();
@@ -959,6 +965,32 @@ async function boot(): Promise<void> {
           if (lookIn > 0) return;
           lookIn = 0.15;
           brook.update();
+        },
+      });
+    }
+    if (passages) {
+      const right = new Vector3();
+      const running = new BrookVoice(
+        () => {
+          const { camera } = render;
+          const { x, y, z } = camera.position;
+          if (clock.paused || !world.sampleWater([x, y, z]).submerged || aboard())
+            return { level: 0, side: 0, rush: 0 };
+          right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+          return passages.heard([x, y, z], [right.x, right.z]);
+        },
+        (rush) => (rush > 0.6 ? 'Water rushes past.' : 'Gas boils up through the water.'),
+      );
+      audio.attach(running);
+      let lookIn = 0;
+      systems.push({
+        id: 'passage-voice',
+        order: SYSTEM_ORDER.audio + 4,
+        update(dt) {
+          lookIn -= dt;
+          if (lookIn > 0) return;
+          lookIn = 0.15;
+          running.update();
         },
       });
     }
