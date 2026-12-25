@@ -4,12 +4,7 @@
     "id": "dep_keel_iron",
     "name": "Keel iron",
     "model": "keel_rings",
-    "yields": [
-      {
-        "item": "itm_keel_iron",
-        "count": 1
-      }
-    ],
+    "yields": [{ "item": "itm_keel_iron", "count": 1 }],
     "seconds": 5,
     "toolTier": 0,
     "regrowSeconds": 5400,
@@ -30,12 +25,7 @@
     "id": "dep_night_glass",
     "name": "Night glass",
     "model": "night_blades",
-    "yields": [
-      {
-        "item": "itm_night_glass",
-        "count": 1
-      }
-    ],
+    "yields": [{ "item": "itm_night_glass", "count": 1 }],
     "seconds": 5,
     "toolTier": 0,
     "regrowSeconds": 5400,

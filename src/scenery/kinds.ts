@@ -14,6 +14,7 @@ import {
 import { below, between, kept, rooting, shade, type Kind } from './kind';
 import { character } from './character';
 import { farKinds } from './far-kinds';
+import { shallowKinds } from './shallow-kinds';
 import { soundingKinds } from './sounding-kinds';
 
 const onLand: readonly Kind[] = [
@@ -805,12 +806,20 @@ export const kinds: readonly Kind[] = [
   ...character,
   ...farKinds,
   ...soundingKinds,
+  ...shallowKinds,
 ];
 
 export type { Kind, Spot } from './kind';
 
 /** Metres tall for one of a kind at this depth. Nothing that grows in the sea stands out of it. */
-export function heightFor({ name, size: [low, high] }: Kind, roll: number, y: number): number {
-  const want = low + (high - low) * roll ** 1.7;
-  return name === 'kelp' ? clamp(low + (high - low) * (0.45 + 0.55 * roll), 1.5, -y - 0.7) : want;
+export function heightFor(
+  { name, size: [low, high] }: Kind,
+  roll: number,
+  y: number,
+  times = 1,
+): number {
+  const want = (low + (high - low) * roll ** 1.7) * times;
+  return name === 'kelp'
+    ? clamp((low + (high - low) * (0.45 + 0.55 * roll)) * times, 1.5, -y - 0.7)
+    : want;
 }

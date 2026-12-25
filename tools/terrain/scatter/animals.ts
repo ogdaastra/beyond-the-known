@@ -98,6 +98,8 @@ export const animals: Readonly<Record<string, Living>> = {
       home(560, 469, 6, 34),
       home(-600, 471, 5, 30),
       home(430, 500, 6, 34),
+      home(-348, -214, 6, 36),
+      home(154, -64, 5, 30),
     ],
   },
   basin_glint_shoal: {
@@ -123,6 +125,12 @@ export const animals: Readonly<Record<string, Living>> = {
       home(400, -440, 9, 44, 8),
       home(460, 640, 8, 44, 5.8),
       home(160, 560, 9, 40, 7),
+      home(28, -98, 9, 44, 9),
+      home(-150, -226, 9, 40, 8),
+      home(-366, -134, 9, 44, 9),
+      home(204, -222, 9, 44, 8),
+      home(156, 84, 7, 32, 6),
+      home(462, -92, 9, 40, 9),
     ],
   },
   basin_lancer: { homes: [home(-34, -72, 40, 1, 6)] },
@@ -195,7 +203,7 @@ export const straining: readonly (readonly [x: number, z: number])[] = [
 ];
 
 /** The shore that the tall ones walk by night: north along the edge of the water, and back in it. */
-export const wading = { from: [44, 40], to: [92, -84], dry: 0.25, wet: -3.4 } as const;
+export const wading = { from: [44, 40], to: [92, -84], dry: 0.35, wet: -3.4 } as const;
 
 /** The long way round for the longest animal there is. A third number is a depth to keep to. */
 export const roaming: readonly (readonly [x: number, z: number, y?: number])[] = [

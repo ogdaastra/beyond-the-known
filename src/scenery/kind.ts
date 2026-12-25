@@ -86,6 +86,8 @@ export interface Kind {
   /** The only regions that have it. Left out, a stone or a sea plant is at home everywhere, and
    * whatever needs the land only in the first three. */
   readonly home?: readonly string[];
+  /** Grows only where a place sends it, and not wherever it suits. */
+  readonly wild?: false;
   /** Its own +X is turned to what shines in the middle of the hollow. */
   readonly faces?: 'heart';
   /** Metres that it leaves free over the floor, for one that hangs from a roof. */
@@ -142,4 +144,4 @@ export const kept = ({ damp, open }: Spot) =>
   clamp(0.85 * smooth(damp, 0.05, 0.5) + 0.6 * (1 - smooth(open, 0.55, 0.96)));
 export const shade = ({ open }: Spot) => 1 - smooth(open, 0.5, 0.9);
 /** The foot of a cliff. */
-export const below = ({ rise }: Spot) => smooth(rise(), 1.8, 5);
+export const below = ({ rise }: Pick<Spot, 'rise'>) => smooth(rise(), 1.8, 5);

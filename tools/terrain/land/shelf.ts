@@ -229,6 +229,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       mesa(finShape([x, z, long, half, top, turn]), {
         top: (a, b) => top + 1.4 * noise(a / 8, x, b / 8),
         foot: -30,
+        root: -60,
         soft: [
           [-1, 2, 1],
           [-12, 3, 1.4],
@@ -256,6 +257,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       {
         top: (x, z) => 10 + 6 * smooth(z, -178, -208) + 1.6 * noise(x / 14, 26, z / 14),
         foot: -26,
+        root: -46,
         soft: [
           [1, 2.4, 3.2],
           [-10, 3, 2.4],
@@ -325,6 +327,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       mesa(finShape([x, z, long, half, top, turn]), {
         top: (a, b) => top + 1.6 * noise(a / 7, z, b / 7),
         foot: -26,
+        root: -46,
         soft: [[-13.5, 2.4, 1.8]],
         wander: 0.7,
         steep: 0.1,

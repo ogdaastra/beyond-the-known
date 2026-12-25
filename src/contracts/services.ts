@@ -370,6 +370,12 @@ export interface Presence {
   readonly weight: number;
 }
 
+/** How much of the water round a point belongs to one of the smaller places inside a region. */
+export interface Reach {
+  readonly place: string;
+  readonly weight: number;
+}
+
 /** Something alive that is a great deal larger or more dangerous than the explorer. */
 export interface Looming {
   readonly at: Vec3;
@@ -417,6 +423,8 @@ export interface WorldService {
   regionAt(position: Vec3): RegionId | null;
   /** Every place there is, by how much of it is around. The list is rewritten by the next call. */
   presenceAt?(position: Vec3): readonly Presence[];
+  /** The smaller places near the shore, by how much of each is around. Empty anywhere else. */
+  reachesAt?(position: Vec3): readonly Reach[];
   /** Streaming focus, normally the player position; called every frame. */
   setFocus(position: Vec3): void;
   spawnPoint(): Vec3;

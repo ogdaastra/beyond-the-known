@@ -19,6 +19,7 @@ import { gapTo, regionOf } from './patches';
 import { SEA, TOP, within } from './hollow/plan';
 import { drawn, TOP as ROOMS, within as inRooms } from './sounding/plan';
 import { createPresence } from './places';
+import { reachesAt } from './shallows/plan';
 import { Ground } from './terrain/ground';
 import { TileLoader } from './terrain/loader';
 import { shapeOf } from './terrain/shape';
@@ -395,6 +396,7 @@ export async function createWorld({
     firmAt,
     regionAt,
     presenceAt: createPresence(regions),
+    reachesAt,
     prepareGround,
     settled: () => stream.settled(),
     dispose,

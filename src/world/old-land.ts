@@ -48,6 +48,20 @@ const opened: typeof sank = [
   [182, 558, 226, 598],
   [346, -358, 418, -260],
 ];
+/**
+ * Where the sea near the shore goes down sooner since the seventh, with other ground in every place.
+ * What stands over the water in here is on the ground that it always was.
+ */
+const lowered: typeof sank = [
+  [-484, -384, 322, -30],
+  [-484, -32, -310, 0],
+  [-165, -32, 30, 32],
+  // Between the shore and the city, and behind it.
+  [126, -130, 196, 224],
+  [384, -160, 576, 260],
+];
+/** Metres over the sea from where that does not matter. */
+const DRY = 3;
 /** Metres round a point that have to be the same too, so that a large home is all on old ground. */
 const ROUND = 18;
 
@@ -55,11 +69,13 @@ const ROUND = 18;
 const HOLES = 80;
 
 /** Whether the ground round a point is just as it was in a save from this land. */
-export function sameLand(land: number, [x, , z]: Vec3): boolean {
+export function sameLand(land: number, [x, y, z]: Vec3): boolean {
   const touches = (boxes: typeof sank) =>
     boxes.some(
       ([x0, z0, x1, z1]) => x > x0 - ROUND && x < x1 + ROUND && z > z0 - ROUND && z < z1 + ROUND,
     );
+  if (y < DRY && touches(lowered)) return false;
+  if (land === 7) return true;
   if (touches(opened)) return false;
   if (land === 6) return true;
   if (touches(sloped)) return false;

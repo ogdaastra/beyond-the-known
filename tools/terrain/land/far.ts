@@ -1,5 +1,6 @@
 import { clamp, mix, noise, roll, rough, smooth } from '../noise';
 import { deepen } from './deep';
+import { shoal } from './shallows';
 import { sunk, sunken } from './sunk';
 
 /**
@@ -301,7 +302,7 @@ export function far(x: number, z: number, old: number): number {
   }
   const point = green(x, z);
   if (point < 14) y = max(y, turf(x, z, min(y, -4), point));
-  y = deepen(x, z, y);
+  y = deepen(x, z, shoal(x, z, y));
   const top = mountain(x, z);
   const h = max(14 - abs(y - top), 0) / 14;
   return max(y, top) + h * h * 3.5;

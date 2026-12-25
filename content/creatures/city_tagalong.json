@@ -2,60 +2,23 @@
   "schemaVersion": 1,
   "id": "city_tagalong",
   "name": "Tagalong",
-  "regions": ["silent_city", "arrival_basin", "the_fracture"],
+  "regions": ["silent_city", "arrival_basin", "the_fracture", "submerged_ruins"],
   "scanDiscovery": "city_tagalongs",
   "habit": "keeps_step",
   "grounds": [
-    {
-      "at": [172, -8.6, 228],
-      "radius": 8,
-      "count": 1
-    },
-    {
-      "at": [-60, -11.5, -120],
-      "radius": 8,
-      "count": 1
-    },
-    {
-      "at": [-430, -11.3, 95],
-      "radius": 8,
-      "count": 1
-    },
-    {
-      "at": [415, -13.1, 120],
-      "radius": 8,
-      "count": 1
-    },
-    {
-      "at": [8, -21, 480],
-      "radius": 4,
-      "count": 1
-    },
-    {
-      "at": [640, -6.3, -240],
-      "radius": 8,
-      "count": 1
-    },
-    {
-      "at": [-400, -18.6, 570],
-      "radius": 8,
-      "count": 1
-    },
-    {
-      "at": [37, -12.1, 572],
-      "radius": 8,
-      "count": 1
-    },
-    {
-      "at": [560, -6.3, 640],
-      "radius": 8,
-      "count": 1
-    },
-    {
-      "at": [410, -14.1, -370],
-      "radius": 8,
-      "count": 1
-    }
+    { "at": [172, -8.6, 228], "radius": 8, "count": 1 },
+    { "at": [-60, -20, -120], "radius": 8, "count": 1 },
+    { "at": [-430, -11.3, 95], "radius": 8, "count": 1 },
+    { "at": [415, -13.1, 120], "radius": 8, "count": 1 },
+    { "at": [8, -21, 480], "radius": 4, "count": 1 },
+    { "at": [640, -6.3, -240], "radius": 8, "count": 1 },
+    { "at": [-400, -18.6, 570], "radius": 8, "count": 1 },
+    { "at": [37, -12.1, 572], "radius": 8, "count": 1 },
+    { "at": [560, -6.3, 640], "radius": 8, "count": 1 },
+    { "at": [410, -14.1, -370], "radius": 8, "count": 1 },
+    { "at": [-395, -23.3, -215], "radius": 8, "count": 1 },
+    { "at": [500, -17.2, -72], "radius": 8, "count": 1 },
+    { "at": [-184, -29.8, -210], "radius": 8, "count": 1 }
   ],
   "spoilerTier": 1
 }

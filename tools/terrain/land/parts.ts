@@ -57,11 +57,13 @@ export function stack(
   {
     top,
     foot,
+    root = foot,
     steep = 0.14,
     soft = [[0.4, 2.2, 1.8]],
   }: {
     top: number;
     foot: number;
+    root?: number;
     steep?: number;
     soft?: readonly (readonly [number, number, number])[];
   },
@@ -72,7 +74,7 @@ export function stack(
         far = r * (0.75 + 0.5 * roll(i, x));
       return [x + far * Math.cos(a), z + far * Math.sin(a)];
     }),
-    { top, foot, soft, wander: 0.7, steep, paint: 'rock' },
+    { top, foot, root, soft, wander: 0.7, steep, paint: 'rock' },
   );
 }
 

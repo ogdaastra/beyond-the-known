@@ -608,6 +608,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         15 * smooth(z, 204, 236) +
         10 * smooth(z, 250, 330),
       foot: -14,
+      root: -40,
       soft: [
         [9, 3.2, 2.8],
         [25, 2.6, 2.6],
@@ -639,6 +640,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     mesa(headland, {
       top: (x, z) => 19 + 2.6 * smooth(-z, 20, 80) + 1.6 * noise(x / 30, 2, z / 30),
       foot: -14,
+      root: -40,
       soft: [
         [1.2, 2.4, 3.6],
         [10, 2.4, 2.4],
@@ -650,6 +652,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       top: (x, z) =>
         22 + 3 * smooth(-x, 280, 350) + 1.8 * noise(x / 26, 3, z / 26) - 5 * smooth(z, 36, 66),
       foot: -14,
+      root: -40,
       soft: [
         [1.4, 2.6, 4],
         [12, 2.6, 2.6],
@@ -659,6 +662,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     mesa(seaCliffs, {
       top: (x, z) => 18 + 3 * noise(x / 20, 8, z / 34) + 9 * smooth(z, 220, 330),
       foot: -14,
+      root: -40,
       soft: [
         [1.2, 2.4, 3.2],
         [10, 2.4, 2.2],
@@ -1347,7 +1351,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-88, 14],
         [-94, 24],
       ],
-      { top: 11, foot: -10, soft: [[1, 2, 1.6]], wander: 0.8, paint: 'rock' },
+      { top: 11, foot: -10, root: -34, soft: [[1, 2, 1.6]], wander: 0.8, paint: 'rock' },
     ),
     passage(
       [
@@ -1595,7 +1599,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     [-346, -72, 7, 14],
     [-376, 60, 5, 12],
   ] as const)
-    list.push(stack([x, z], r, { top, foot: -18 }));
+    list.push(stack([x, z], r, { top, foot: -18, root: -40 }));
   list.push(
     causeway(
       [
@@ -1612,7 +1616,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-18, -42],
         [-28, -40],
       ],
-      { top: 5.4, foot: -16, soft: [[0.4, 2, 0.4]], wander: 0.6, paint: 'rock' },
+      { top: 5.4, foot: -16, root: -34, soft: [[0.4, 2, 0.4]], wander: 0.6, paint: 'rock' },
     ),
   );
   // A hole in the bed of the bay, where something is.
