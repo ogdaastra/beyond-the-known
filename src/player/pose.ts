@@ -67,6 +67,12 @@ function sign(a: Pose, b: Pose): number {
   for (let i = TURN; i < CURL; i++) dot += (a[i] ?? 0) * (b[i] ?? 0);
   return dot < 0 ? -1 : 1;
 }
+/**
+ * A hand at ease: the thumb up and in, halfway between the palm turned all the way up and all the
+ * way out. No wrist gets half a turn away from here, so whatever is mixed by way of it never takes
+ * a turn that an arm could not, and never changes its mind about the way round.
+ */
+const atEase = pose([0, 0, 0], [0, 0.15, -1], [0.7, -0.7, 0]);
 function straighten(out: Pose): void {
   let long = 0;
   for (let i = TURN; i < CURL; i++) long += (out[i] ?? 0) ** 2;
@@ -77,10 +83,11 @@ function straighten(out: Pose): void {
 /** Bring one pose `share` of the way to another. */
 export function lay(out: Pose, over: Pose, share: number): void {
   if (share <= 0) return;
-  const s = sign(out, over);
+  const [from, s] = [sign(atEase, out), sign(atEase, over)];
   for (let i = 0; i < POSE; i++) {
-    const to = (over[i] ?? 0) * (i >= TURN && i < CURL ? s : 1);
-    out[i] = (out[i] ?? 0) + (to - (out[i] ?? 0)) * share;
+    const turn = i >= TURN && i < CURL;
+    const [a, b] = [(out[i] ?? 0) * (turn ? from : 1), (over[i] ?? 0) * (turn ? s : 1)];
+    out[i] = a + (b - a) * share;
   }
   straighten(out);
 }
@@ -96,7 +103,7 @@ export class Mixed {
   }
   add(one: Pose, weight: number): this {
     if (weight <= 0) return this;
-    const s = this.total ? sign(this.sum, one) : 1;
+    const s = sign(atEase, one);
     for (let i = 0; i < POSE; i++)
       this.sum[i] = (this.sum[i] ?? 0) + weight * (one[i] ?? 0) * (i >= TURN && i < CURL ? s : 1);
     this.total += weight;
