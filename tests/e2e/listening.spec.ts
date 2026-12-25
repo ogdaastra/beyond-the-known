@@ -31,10 +31,10 @@ test('a focused receiver hold records once in the default journal', async ({ pag
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   await page.keyboard.up('f');
   // It is in the PDA now, so there is nothing left to scan here, and holding the key does nothing.
-  await expect(page.locator('.interaction-prompt')).not.toContainText('Scan');
+  await expect(page.locator('.interaction-prompt')).toBeHidden();
   await page.keyboard.down('q');
   await page.waitForTimeout(400);
-  await expect(page.locator('.interaction-prompt')).not.toContainText('Scan');
+  await expect(page.locator('.interaction-prompt')).toBeHidden();
   await page.keyboard.up('q');
   expect(await count()).toBe(1);
 });
