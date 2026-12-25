@@ -125,6 +125,8 @@ ${HUES.slice(1)
   }
 `;
 
+/** Light standing in the water that is weaker than this is left out. */
+export const FAINT = 0.004;
 /** Metres along a line of sight at which the light on the way has been added up. */
 export const CURTAIN_ENDS = [4, 10, 20, 32] as const;
 
@@ -165,7 +167,7 @@ export const seaOptics = `
   vec3 seaShafts(vec3 ray, float path, float depth) {
     float strength = seaShaftPower;
     float overhead = smoothstep(-0.55, 0.66, ray.y);
-    float bands = strength > 0.004 || stageLight.x + stageLight.y > 0.0
+    float bands = strength > ${float(FAINT)} || stageLight.x + stageLight.y > 0.0
       ? seaCurtain(path) : 0.0;
     float toward = max(0.0, dot(ray, -seaBeam));
     vec3 light = vec3(0.27, 0.66, 0.60) * strength * seaDirect * seaSun

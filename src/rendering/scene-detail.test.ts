@@ -193,7 +193,7 @@ it('draws every strewn member as simply as its own size and distance allow', () 
   expect(draw(0)).toEqual(near);
 });
 
-it('leaves out what the water hides, but nothing that stands above it', () => {
+it('leaves out what the water hides, and nothing that can be seen through it', () => {
   const { camera, frustum, detail } = setup();
   const mesh = new Mesh(new SphereGeometry(2), new MeshBasicMaterial());
   detail.register(mesh);
@@ -209,6 +209,9 @@ it('leaves out what the water hides, but nothing that stands above it', () => {
   expect(shown(diving, 0, -100)).toBe(true);
   expect(shown(diving, 0, -200)).toBe(false);
   expect(shown(diving, 40, -200)).toBe(true);
+  // Up on land, with nearly all of the way there under water.
+  const deep = { level: 300, depth: 300, sight: 90, haze: 255 };
+  expect(shown(deep, 330, -320)).toBe(false);
   const walking = { level: -5, depth: 0, sight: 150, haze: 255 };
   expect(shown(walking, -12, -30)).toBe(true);
   expect(shown(walking, -60, -240)).toBe(false);

@@ -544,7 +544,11 @@ export class Scenery implements GameSystem {
       // Caves are measured with rays, so their rock has to be solid first.
       if (
         !solid &&
-        !(at && services.physics.raycast([at[0], at[1] + 1, at[2]], [0, -1, 0], 2, ['terrain']))
+        !(
+          at &&
+          services.world.firmAt?.(at[0], at[2]) !== false &&
+          services.physics.raycast([at[0], at[1] + 1, at[2]], [0, -1, 0], 2, ['terrain'])
+        )
       ) {
         queue.asked++;
         continue;
@@ -1265,6 +1269,24 @@ export class Scenery implements GameSystem {
       }
     }
     plain.settle();
+    // See-through ones are laid over each other, and would look different in another order.
+    if (!bed.material.transparent) this.nearestFirst(bed, from);
+  }
+
+  /** So that leaves close to the eye hide the ones behind them before those are painted. */
+  private nearestFirst(bed: Bed, { x, z }: Vector3): void {
+    const { held, tones } = bed;
+    if (held < 2) return;
+    const rows = bed.close.slice(0, held * 16);
+    const paints = tones && bed.closeTones.slice(0, held * 3);
+    const far = Float32Array.from({ length: held }, (_, i) =>
+      Math.hypot((rows[16 * i + 12] ?? 0) - x, (rows[16 * i + 14] ?? 0) - z),
+    );
+    const order = Uint32Array.from(far.keys()).sort((a, b) => (far[a] ?? 0) - (far[b] ?? 0));
+    order.forEach((i, to) => {
+      bed.close.set(rows.subarray(16 * i, 16 * i + 16), 16 * to);
+      if (paints) bed.closeTones.set(paints.subarray(3 * i, 3 * i + 3), 3 * to);
+    });
   }
 
   private keep(bed: Bed, rows: Float32Array, tones: Float32Array | null, i: number): void {

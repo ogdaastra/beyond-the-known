@@ -86,6 +86,62 @@ export function prepare(
   });
 }
 
+/** Frames that something can be kept waiting for its shaders. After that it is drawn regardless. */
+const LONGEST = 240;
+
+/**
+ * What arrives in the world during play and needs a shader that nothing before it did. It is left
+ * out of the picture until the driver has built that, because the first draw would otherwise stop
+ * the game until it has. Everything else is there from its first frame.
+ */
+export function createArrivals() {
+  type Drawn = Object3D & Pick<Mesh, 'material'>;
+  const fresh = new Set<Object3D>();
+  const held = new Map<Drawn, { readonly mask: number; frames: number }>();
+
+  const drawn = (object: Object3D): object is Drawn => 'material' in object;
+  /** Whether the first draw with these has nothing left to wait for. */
+  const built = ({ properties }: WebGLRenderer, { material }: Drawn) =>
+    [material].flat().every((each) => {
+      const { currentProgram } = properties.get(each) as {
+        currentProgram?: { isReady(): boolean };
+      };
+      return !currentProgram || currentProgram.isReady();
+    });
+  const show = (object: Drawn) => {
+    const kept = held.get(object);
+    if (kept && !object.layers.mask) object.layers.mask = kept.mask;
+    held.delete(object);
+  };
+
+  return {
+    add(object: Object3D) {
+      fresh.add(object);
+    },
+    /** Call once a frame, just before the world is drawn. */
+    advance(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
+      for (const [object, kept] of held)
+        if (++kept.frames > LONGEST || built(renderer, object)) show(object);
+      for (const object of fresh) {
+        renderer.compile(object, camera, scene);
+        object.traverse((part) => {
+          if (!drawn(part) || held.has(part) || built(renderer, part)) return;
+          held.set(part, { mask: part.layers.mask, frames: 0 });
+          part.layers.mask = 0;
+        });
+      }
+      fresh.clear();
+    },
+    drop(object: Object3D) {
+      fresh.delete(object);
+      if (!held.size) return;
+      object.traverse((part) => {
+        if (drawn(part)) show(part);
+      });
+    },
+  };
+}
+
 /** Shapes to send in one frame of play, and points after which that is enough. */
 const PARCELS = 3;
 const POINTS = 12_000;

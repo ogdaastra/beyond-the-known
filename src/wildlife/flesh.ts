@@ -529,22 +529,21 @@ export class Flesh {
       if (!trunk || knit <= 0) continue;
       const [x = 0, y = 0, z = 0] = points.slice(i * 3, i * 3 + 3);
       gaps.fill(Infinity);
-      for (let k = 0; k < trunk; k++) {
-        const [dx, dy, dz] = [
-          (points[k * 3] ?? 0) - x,
-          (points[k * 3 + 1] ?? 0) - y,
-          (points[k * 3 + 2] ?? 0) - z,
-        ];
+      // This is most of the work of a body, so it makes no lists.
+      for (let k = 0, at = 0; k < trunk; k++) {
+        const dx = (points[at++] ?? 0) - x;
+        const dy = (points[at++] ?? 0) - y;
+        const dz = (points[at++] ?? 0) - z;
         const gap = dx * dx + dy * dy + dz * dz;
         if (gap >= (gaps[3] ?? 0)) continue;
-        let at = 3;
-        while (at > 0 && gap < (gaps[at - 1] ?? 0)) {
-          gaps[at] = gaps[at - 1] ?? 0;
-          near[at] = near[at - 1] ?? 0;
-          at--;
+        let rank = 3;
+        while (rank > 0 && gap < (gaps[rank - 1] ?? 0)) {
+          gaps[rank] = gaps[rank - 1] ?? 0;
+          near[rank] = near[rank - 1] ?? 0;
+          rank--;
         }
-        gaps[at] = gap;
-        near[at] = k;
+        gaps[rank] = gap;
+        near[rank] = k;
       }
       // Skin of the trunk at the nearest place on it, out of the four points round that.
       const skin = [0, 0, 0, 0, 0, 0, 0, 0];

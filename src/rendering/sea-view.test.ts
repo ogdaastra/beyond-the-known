@@ -1,6 +1,6 @@
 import { Object3D, PerspectiveCamera, Scene, Vector3, Vector4, type WebGLRenderer } from 'three';
 import { expect, it, vi } from 'vitest';
-import { createSeaView, drawsInSoftware, mirrorCamera, mirrorRows } from './sea-view';
+import { createSeaView, drawsInSoftware, mirrorCamera, mirrorRows, surfaceShows } from './sea-view';
 
 const setup = () => {
   const camera = new PerspectiveCamera(70, 1.6, 0.1, 2000);
@@ -134,4 +134,32 @@ it.each([
   };
   const renderer = { getContext: () => context } as unknown as WebGLRenderer;
   expect(drawsInSoftware(renderer)).toBe(software);
+});
+
+it('knows from which depth, and looking which way, the surface can still be made out', () => {
+  const camera = new PerspectiveCamera(70, 1.6, 0.1, 2000);
+  const shows = (depth: number, up: number) => {
+    camera.rotation.set(up, 0, 0);
+    camera.updateMatrixWorld();
+    return surfaceShows(camera, depth, 120);
+  };
+  expect([shows(10, 0), shows(100, 0), shows(100, 1), shows(121, 1.5)]).toEqual([
+    true,
+    false,
+    true,
+    false,
+  ]);
+  // A corner of the picture looks further up than its middle.
+  expect(surfaceShows(camera, 119, 120)).toBe(true);
+  expect(shows(1, -1.5)).toBe(false);
+  // Whatever part of the surface is in the picture and near enough, it is drawn.
+  for (let up = -1.5; up <= 1.5; up += 0.1)
+    for (const depth of [5, 40, 90, 119]) {
+      if (shows(depth, up)) continue;
+      for (const x of [-1, 0, 1])
+        for (const y of [-1, 0, 1]) {
+          const ray = new Vector3(x, y, 0.5).unproject(camera).normalize();
+          if (ray.y > 0) expect(depth / ray.y).toBeGreaterThan(120);
+        }
+    }
 });

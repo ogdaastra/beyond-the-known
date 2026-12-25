@@ -46,6 +46,17 @@ export function picture(depth: boolean): WebGLRenderTarget {
   return Object.assign(target, { isXRRenderTarget: true });
 }
 
+/**
+ * Whether an eye this deep can make out the surface through water that hides everything `sight`
+ * metres away. The shortest way to it is along the steepest line of sight in the picture.
+ */
+export function surfaceShows(camera: PerspectiveCamera, depth: number, sight: number): boolean {
+  const p = camera.projectionMatrix.elements;
+  const ahead = Math.asin(MathUtils.clamp(-camera.matrixWorld.elements[9], -1, 1));
+  const steepest = ahead + Math.atan(Math.hypot(1 / p[0], 1 / p[5]));
+  return depth <= sight * Math.sin(MathUtils.clamp(steepest, 0, Math.PI / 2));
+}
+
 /** A camera on the other side of the surface, looking at what the surface shows. */
 export function mirrorCamera(camera: PerspectiveCamera, level: number, mirror: PerspectiveCamera) {
   const e = camera.matrixWorld.elements;
