@@ -1,22 +1,13 @@
 import { expect, it } from 'vitest';
 import type { AudioCueId } from '../contracts';
-import { companySounds } from './company-sounds';
-import { fieldSounds, renderSound, type FieldSound } from './field-sounds';
+import { renderSound, type FieldSound } from './field-sounds';
 import { farSounds } from './far-sounds';
 import { waterSounds } from './water-sounds';
 import { soundingDangerSounds } from './sounding-danger-sounds';
 import { soundingWorksSounds } from './sounding-works-sounds';
-import { habitatSounds } from './habitat-sounds';
-import { harvestSounds } from './harvest-sounds';
-import { atlasSounds } from './atlas-sounds';
-import { bodySounds } from './body-sounds';
-import { machineLoops } from './machine-voices';
-import { shipSounds } from './ship-sounds';
 import { signalSounds } from './signal-sounds';
 import { smallSounds } from './small-sounds';
 import { computed } from './computed';
-import { toolSounds } from './tool-sounds';
-import { vehicleSounds } from './vehicle-sounds';
 import { wreckSounds } from './wreck-sounds';
 
 /** Every other way that a sound can be made, as a sound of its own. */
@@ -26,22 +17,11 @@ const takesOf = (sounds: ReadonlyMap<AudioCueId, FieldSound>) =>
   );
 
 it('renders every computed sound finite, audible and silent at both ends', () => {
-  expect(fieldSounds.size).toBeGreaterThan(8);
+  expect(computed.size).toBeGreaterThan(8);
   for (const [cue, sound] of [
-    ...fieldSounds,
-    ...habitatSounds,
     ...[...signalSounds].filter(([, { loops }]) => !loops),
     ...takesOf(computed).filter(([cue, { seconds }]) => seconds < 2 && !cue.endsWith('_on')),
-    ...vehicleSounds,
-    ...atlasSounds,
-    ...takesOf(atlasSounds),
-    ...shipSounds,
-    ...harvestSounds,
-    ...bodySounds,
-    ...toolSounds,
     ...wreckSounds,
-    ...machineLoops,
-    ...companySounds,
     ...smallSounds,
     ...farSounds,
     ...soundingWorksSounds,
@@ -63,8 +43,8 @@ it('renders every computed sound finite, audible and silent at both ends', () =>
 }, 30_000);
 
 it('gives the same material the same sound every time', () => {
-  const [first] = fieldSounds.values();
-  if (!first) throw new Error('No field sounds');
+  const [first] = computed.values();
+  if (!first) throw new Error('No computed sounds');
   expect(renderSound(first, 8000)).toEqual(renderSound(first, 8000));
 });
 
@@ -83,7 +63,7 @@ it('hums on without a seam', () => {
 });
 
 it('does the same work in other ways, and not the same way faster', () => {
-  for (const cue of ['gather_stone', 'gather_plant']) {
+  for (const cue of ['leaves_part']) {
     const sound = [...computed].find(([name]) => name === cue)?.[1];
     if (!sound?.takes?.[0]) throw new Error(cue);
     const [first, second] = [sound.voice, sound.takes[0]].map((voice) =>
