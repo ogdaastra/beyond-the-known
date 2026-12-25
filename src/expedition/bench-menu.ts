@@ -181,6 +181,7 @@ export class BenchMenu implements GameSystem {
     const at = before && !dialog.open ? projector.touched() : null;
     this.sign = signs[at ?? -1]?.key ?? null;
     projector.point(at);
+    this.root.toggleAttribute('data-sign', at !== null);
     return at === null ? null : (before?.target ?? null);
   };
 
