@@ -9,6 +9,7 @@ import {
   pass,
   prompt,
   save,
+  thing,
   watchNotices,
   type Host,
 } from './field';
@@ -131,7 +132,7 @@ test('a Strider is put together, boarded and driven, and its cabin rolls on by i
     }),
   });
   await page.keyboard.press('n');
-  await menu(page).getByRole('button', { name: 'Strider' }).click();
+  await (await thing(page, 'Strider')).click();
   await expect(menu(page)).toContainText('Wades 1.3 metres');
   await menu(page).getByRole('button', { name: 'Put together', exact: true }).click();
   await expect(builder(page)).toContainText('E · Put together');

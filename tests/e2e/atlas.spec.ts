@@ -11,6 +11,7 @@ import {
   outfit,
   prompt,
   save,
+  thing,
   watchNotices,
   type Host,
 } from './field';
@@ -66,7 +67,7 @@ test('an Atlas is put together, climbed into, walked and left again', async ({ p
     }),
   });
   await page.keyboard.press('n');
-  await menu(page).getByRole('button', { name: 'Atlas' }).click();
+  await (await thing(page, 'Atlas')).click();
   await expect(menu(page)).toContainText('Rated for 170 metres');
   await menu(page).getByRole('button', { name: 'Put together', exact: true }).click();
   await expect(builder(page)).toContainText('E · Put together');

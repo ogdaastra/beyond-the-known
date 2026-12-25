@@ -6,6 +6,8 @@ import { el } from './el';
 import { needsList } from './kit-menu';
 import { button, type KitPage, type PageHost } from './kit-parts';
 import { minutes } from './minutes';
+import type { ShelfSign } from './shelf-signs';
+import { Shelves, type Shelf, type Tile } from './shelves';
 
 /** What each step of a study takes, and what it is good for afterwards. */
 const steps = [
@@ -22,6 +24,27 @@ const steps = [
 ] as const;
 const natural = new Set(['mineral', 'crystal', 'organic', 'extreme', 'rare']);
 
+type Kind = ItemDefinition['category'];
+const itemKinds: readonly [ShelfSign, string, readonly Kind[]][] = [
+  ['mineral', 'Stone and metal', ['mineral']],
+  ['crystal', 'Crystals', ['crystal']],
+  ['organic', 'From living things', ['organic']],
+  ['rare', 'Rare finds', ['rare', 'extreme']],
+  ['equipment', 'Gear', ['equipment']],
+  ['supplies', 'Supplies', ['supply']],
+  ['components', 'Parts', ['component', 'salvage']],
+];
+/** Things that lie about, each with its own kind. */
+const byKind = (items: readonly ItemDefinition[], tile: (item: ItemDefinition) => Tile): Shelf[] =>
+  itemKinds
+    .map(([key, name, kinds]) => ({
+      key,
+      name,
+      sign: key,
+      tiles: items.filter(({ category }) => kinds.includes(category)).map(tile),
+    }))
+    .filter(({ tiles }) => tiles.length > 0);
+
 /** The dish under the lens of one laboratory, which holds one experiment at a time. */
 export interface Dish {
   running(): string | null;
@@ -36,7 +59,7 @@ export interface Dish {
  * for experiments. One that travels has not: they have to stand still.
  */
 export class LabPage implements KitPage {
-  private picked: string | null;
+  private readonly shelves = new Shelves();
 
   constructor(
     private readonly kit: Expedition,
@@ -45,7 +68,8 @@ export class LabPage implements KitPage {
     /** An experiment that has only just told what came of it. */
     private readonly fresh: string | null = null,
   ) {
-    this.picked = fresh ?? dish?.running() ?? null;
+    const begun = fresh ?? dish?.running();
+    if (begun) this.shelves.picked = `try-${begun}`;
   }
 
   private held(item: string): number {
@@ -53,50 +77,42 @@ export class LabPage implements KitPage {
   }
 
   nodes(host: PageHost): Node[] {
-    const { kit } = this;
+    const { kit, dish } = this;
     const known = [...kit.items.values()].filter(
       ({ id, category, deprecated }) => !deprecated && natural.has(category) && kit.handled.has(id),
     );
     const next = (item: ItemDefinition) => steps[kit.studied.get(item.id) ?? 0];
-    const trials = this.trials();
-    const trial = trials.find(({ id }) => id === this.picked);
-    const first =
-      known.find(({ id }) => id === this.picked) ??
-      known.find((item) => this.held(item.id) >= (next(item)?.samples ?? Infinity)) ??
-      known[0];
-    this.picked = trial?.id ?? first?.id ?? null;
-    const list = el('div', 'kit-list');
-    if (this.dish) list.append(...this.experiments(host, trials));
-    list.append(el('h3', '', 'Materials you have handled'));
-    for (const item of known) {
+    const enough = (item: ItemDefinition) =>
+      this.held(item.id) >= (next(item)?.samples ?? Infinity);
+    const materials = byKind(known, (item) => {
       const step = next(item);
-      const row = button(
-        '',
-        () => {
-          this.picked = item.id;
-          host.redraw();
-        },
-        `study-${item.id}`,
-      );
-      row.setAttribute('aria-pressed', String(this.picked === item.id));
-      row.append(
-        icon(item.icon, item.tint),
-        el('span', '', item.name),
-        el(
-          'small',
-          '',
-          step ? `${String(this.held(item.id))} of ${String(step.samples)} samples` : 'Understood',
-        ),
-      );
-      row.toggleAttribute('data-ready', !!step && this.held(item.id) >= step.samples);
-      list.append(row);
-    }
+      const held = this.held(item.id);
+      return {
+        key: `study-${item.id}`,
+        name: item.name,
+        picture: icon(item.icon, item.tint),
+        note: step ? `${String(held)} of ${String(step.samples)} samples` : 'understood',
+        ready: enough(item),
+        held,
+      };
+    });
+    const shelves: Shelf[] = [...(dish ? this.experiments() : []), ...materials];
     if (!known.length)
-      list.append(el('p', 'kit-hint', 'Gather something outside first. Then bring it here.'));
-    return [
-      el('div', 'kit-main', list),
-      trial ? this.experiment(host, trial) : this.detail(host, first),
-    ];
+      shelves.push({
+        key: 'mineral',
+        name: 'Materials',
+        sign: 'mineral',
+        tiles: [],
+        hint: 'Gather something outside first. Then bring it here.',
+      });
+    const first = known.find(enough) ?? known[0];
+    return this.shelves.nodes(shelves, first ? `study-${first.id}` : null, {
+      detail: (key) => {
+        const [, kind, id = ''] = /^(try|study)-(.*)$/.exec(key ?? '') ?? [];
+        const trial = kind === 'try' && kit.experiments.get(id);
+        return trial ? this.experiment(host, trial) : this.detail(host, kit.items.get(id));
+      },
+    });
   }
 
   /** Every experiment that somebody who has handled what they have would think of. */
@@ -120,47 +136,49 @@ export class LabPage implements KitPage {
     return this.kit.habitats.homes.some(({ pieces }) => pieces.some(({ trial }) => trial === id));
   }
 
-  private experiments(host: PageHost, trials: readonly ExperimentDefinition[]): Node[] {
+  private experiments(): Shelf[] {
     const { kit } = this;
-    const nodes: Node[] = [el('h3', '', 'Experiments')];
-    for (const trial of trials) {
+    const trials = this.trials();
+    const tile = (trial: ExperimentDefinition): Tile => {
       const face = kit.items.get(trial.needs[0]?.item ?? '');
+      const busy = this.busy(trial.id);
       const done = kit.tested.has(trial.id);
-      const row = button(
-        '',
-        () => {
-          this.picked = trial.id;
-          host.redraw();
-        },
-        `try-${trial.id}`,
-      );
-      row.setAttribute('aria-pressed', String(this.picked === trial.id));
-      row.append(
-        icon(face?.icon ?? 'microscope', face?.tint ?? '#cff2ff'),
-        el('span', '', trial.name),
-        el(
-          'small',
-          '',
-          done
-            ? 'Finished'
-            : this.busy(trial.id)
-              ? 'Under way'
-              : this.stocked(trial)
-                ? 'Ready to begin'
-                : 'Needs more',
-        ),
-      );
-      row.toggleAttribute('data-ready', !done && !this.busy(trial.id) && this.stocked(trial));
-      nodes.push(row);
-    }
-    const unthought = [...kit.experiments.values()].filter(({ deprecated }) => !deprecated).length;
-    if (!trials.length)
-      nodes.push(
-        el('p', 'kit-hint', 'New materials give you ideas. Bring something up, and look again.'),
-      );
-    else if (trials.length < unthought)
-      nodes.push(el('p', 'kit-hint', 'There is more to try, with things you have not found yet.'));
-    return nodes;
+      const ready = !done && !busy && this.stocked(trial);
+      return {
+        key: `try-${trial.id}`,
+        name: trial.name,
+        picture: icon(face?.icon ?? 'microscope', face?.tint ?? '#cff2ff'),
+        note: done ? 'finished' : busy ? 'under way' : ready ? 'ready to begin' : 'needs more',
+        ready,
+      };
+    };
+    const all = [...kit.experiments.values()].filter(({ deprecated }) => !deprecated).length;
+    const hint = !trials.length
+      ? 'New materials give you ideas. Bring something up, and look again.'
+      : trials.length < all
+        ? 'There is more to try, with things you have not found yet.'
+        : undefined;
+    const open = trials.filter(({ id }) => !kit.tested.has(id));
+    const over = trials.filter(({ id }) => kit.tested.has(id));
+    return [
+      {
+        key: 'trials',
+        name: 'Experiments',
+        sign: 'trials',
+        tiles: open.map(tile),
+        ...(hint && { hint }),
+      },
+      ...(over.length
+        ? [
+            {
+              key: 'finished',
+              name: 'Finished experiments',
+              sign: 'finished' as const,
+              tiles: over.map(tile),
+            },
+          ]
+        : []),
+    ];
   }
 
   private experiment(host: PageHost, trial: ExperimentDefinition): HTMLElement {
@@ -302,6 +320,8 @@ export class LabPage implements KitPage {
 
 /** One thing worth looking at, under glass. */
 export class CasePage implements KitPage {
+  private readonly shelves = new Shelves();
+
   constructor(
     private readonly kit: Expedition,
     private readonly home: Home,
@@ -310,29 +330,43 @@ export class CasePage implements KitPage {
   ) {}
 
   nodes(host: PageHost): Node[] {
-    const { kit, home, piece } = this;
+    const { kit, home, shelves } = this;
     const ids = new Set(
       [...kit.pack.contents(), ...home.storage.contents()].flatMap((slot) =>
         slot ? [slot.item] : [],
       ),
     );
-    const list = el('div', 'kit-list', el('h3', '', 'What you could show'));
-    for (const id of ids) {
-      const item = kit.items.get(id);
-      if (!item) continue;
-      const row = button(
-        '',
-        () => {
-          this.show(host, item);
-        },
-        `show-${id}`,
-      );
-      row.append(icon(item.icon, item.tint), el('span', '', item.name));
-      list.append(row);
-    }
-    if (!ids.size) list.append(el('p', 'kit-hint', 'Your pack and the lockers are empty.'));
+    const held = [...ids].flatMap((id) => kit.items.get(id) ?? []);
+    const all = byKind(held, (item) => ({
+      key: `show-${item.id}`,
+      name: item.name,
+      picture: icon(item.icon, item.tint),
+      note: '',
+      ready: true,
+      held: kit.pack.count(item.id) + home.storage.count(item.id),
+    }));
+    if (!all.length)
+      all.push({
+        key: 'mineral',
+        name: 'What you could show',
+        sign: 'mineral',
+        tiles: [],
+        hint: 'Your pack and the lockers are empty.',
+      });
+    return shelves.nodes(all, null, {
+      detail: () => this.inside(host),
+      quick: true,
+      act: (key) => {
+        const item = kit.items.get(key.slice('show-'.length));
+        if (item) this.show(host, item);
+      },
+    });
+  }
+
+  /** What is in the case now. */
+  private inside(host: PageHost): HTMLElement {
     const panel = el('aside', 'kit-detail');
-    const item = kit.items.get(piece.shows ?? '');
+    const item = this.kit.items.get(this.piece.shows ?? '');
     if (item)
       panel.append(
         el('div', 'kit-title', icon(item.icon, item.tint), el('h3', '', item.name)),
@@ -355,7 +389,7 @@ export class CasePage implements KitPage {
       );
     else
       panel.append(el('p', 'kit-hint', 'Choose one thing. It stays here until you want it back.'));
-    return [el('div', 'kit-main', list), panel];
+    return panel;
   }
 
   /** Whatever is in the case goes back to the pack or the lockers. */

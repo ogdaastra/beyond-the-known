@@ -71,6 +71,8 @@ export interface KitSenses {
   readonly picture?: () => Picture | null;
   /** The picture is not from their own eyes, and no arm of theirs is in it. */
   readonly outside?: () => boolean;
+  /** How far the head is turned while the arms stay where they are: radians to the left and up. */
+  readonly glance?: () => readonly [yaw: number, pitch: number];
 }
 
 export interface KitOptions {
@@ -109,6 +111,11 @@ const SOLID = ['terrain', 'static', 'dynamic', 'creature'] as const;
 const FAR = 4;
 /** Half of the angle of the lens that the hands are seen through. */
 const LENS = Math.tan((29 * Math.PI) / 180);
+/**
+ * The part of a glance over the wrist that the arms do not take. With all of it, whatever they
+ * point at on the sheet would slide away from under the pointer.
+ */
+const STAYS = 0.4;
 /** Look down further than this, in radians, and there they are. */
 const DOWN = -0.42;
 /** And in a seat, as the sine of it. */
@@ -600,7 +607,8 @@ export class FirstPersonKit implements GameSystem {
     this.show(!away && (!!helm || look > 0));
     hands.arms[1].root.visible = !!helm;
     kit.hands.position.set(0, 0, 0);
-    kit.hands.rotation.set(0, 0, 0);
+    const [yaw, pitch] = this.stayed();
+    kit.hands.rotation.set(pitch, yaw, 0);
     hands.update({
       dt,
       real,
@@ -844,8 +852,15 @@ export class FirstPersonKit implements GameSystem {
       );
     }
     const [x, y, z] = [lag.x.value, lag.y.value, lag.z.value];
-    kit.hands.rotation.set(y * amount, x * amount, x * 0.4 * amount);
+    const [yaw, pitch] = this.stayed();
+    kit.hands.rotation.set(y * amount + pitch, x * amount + yaw, x * 0.4 * amount);
     kit.hands.position.set(0, z * amount, 0);
+  }
+
+  /** How far the arms are left behind when the head turns to something on the bracelet's sheet. */
+  private stayed(): readonly [yaw: number, pitch: number] {
+    const [yaw, pitch] = this.options.senses?.glance?.() ?? [0, 0];
+    return [-yaw * STAYS, -pitch * STAYS];
   }
 
   /** The rest of the suit, for somebody who looks down. */

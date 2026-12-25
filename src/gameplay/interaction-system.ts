@@ -95,6 +95,11 @@ export class InteractionSystem implements GameSystem {
     private readonly within: () =>
       | ((origin: [number, number, number], direction: [number, number, number]) => void)
       | null = () => null,
+    /**
+     * What the look is on where that has no body, such as a picture that hangs in the air. It
+     * counts for as long as there is nothing else to use there.
+     */
+    private readonly unseen: () => EntityId | null = () => null,
   ) {
     if (!(reach > 0 && Number.isFinite(reach)))
       throw new RangeError('Expected a positive finite interaction range');
@@ -258,7 +263,9 @@ export class InteractionSystem implements GameSystem {
     render.camera.getWorldDirection(this.vector).toArray(this.direction);
     this.within()?.(this.origin, this.direction);
     const aimed = this.aimed(services, suspended ? scenery : solids);
-    const target = suspended && aimed?.verb !== 'scan' ? null : aimed;
+    const other = !suspended && (!aimed || aimed.verb === 'scan') ? this.unseen() : null;
+    const sight = (other !== null && this.targets.get(other)) || aimed;
+    const target = suspended && sight?.verb !== 'scan' ? null : sight;
     this.focus(target);
     if (target && target.verb !== 'scan') this.perform(services, target);
   }

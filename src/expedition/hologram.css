@@ -15,6 +15,20 @@
     0 0 2.4em rgb(60 235 215 / 22%),
     inset 0 0 2em rgb(60 235 215 / 13%);
 }
+/* The pointer is a spot of the same light, for as long as it is on one of these. */
+.kit-menu {
+  --spot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none'%3E%3Ccircle cx='16' cy='16' r='8' stroke='%23031c26' stroke-width='4.500'/%3E%3Ccircle cx='16' cy='16' r='8' stroke='%23c8fff6' stroke-width='2'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='2.200' fill='%23fff' stroke='%23031c26'/%3E%3C/svg%3E")
+    16 16;
+  --press: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ffc27a' fill-opacity='.35' stroke='%23031c26' stroke-width='4.500'/%3E%3Ccircle cx='16' cy='16' r='6' fill='none' stroke='%23ffe2b8' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.200' fill='%23fff' stroke='%23031c26'/%3E%3C/svg%3E")
+    16 16;
+  cursor: var(--spot), default;
+}
+.kit-menu button {
+  cursor: var(--press), pointer;
+}
+.kit-menu .kit-cell[data-empty] {
+  cursor: var(--spot), default;
+}
 /*
  * The one over the wrist is thinner than that: no frame, and only as dark behind the words as they
  * need. It is thickest in the middle and at its foot, where its light comes in, and gone at the
@@ -94,11 +108,12 @@
 .kit-menu {
   --up: 0em;
 }
-.kit-menu :is(.kit-cell, .kit-list button) {
+.kit-menu :is(.kit-cell, .kit-tile, .kit-list button) {
   perspective: 41em;
   perspective-origin: 50% 105%;
 }
-.kit-menu :is(.kit-cell, .kit-list button):is(:hover, :focus-visible, [aria-pressed='true']) {
+.kit-menu
+  :is(.kit-cell, .kit-tile, .kit-list button):is(:hover, :focus-visible, [aria-pressed='true']) {
   z-index: 1;
 }
 .kit-tabs,
@@ -106,19 +121,22 @@
 .kit-menu :is(.kit-tabs button, .kit-kinds button) {
   transform-style: preserve-3d;
 }
-.kit-menu :is(.kit-cell, .kit-tabs button, .kit-kinds button, .kit-list button) > * {
+.kit-menu :is(.kit-cell, .kit-tile, .kit-tabs button, .kit-kinds button, .kit-list button) > * {
   pointer-events: none;
   transform: translateZ(var(--up));
 }
 /* It keeps some of its height for as long as it is chosen. */
-.kit-menu :is(.kit-cell, .kit-list button)[aria-pressed='true']:not([data-empty]) {
+.kit-menu :is(.kit-cell, .kit-tile, .kit-list button)[aria-pressed='true']:not([data-empty]) {
   --up: 0.7em;
 }
 .kit-menu
-  :is(.kit-cell:not([data-empty]), .kit-tabs button, .kit-kinds button, .kit-list button):is(
-    :hover,
-    :focus-visible
-  ) {
+  :is(
+    .kit-cell:not([data-empty]),
+    .kit-tile,
+    .kit-tabs button,
+    .kit-kinds button,
+    .kit-list button
+  ):is(:hover, :focus-visible) {
   --up: 1.6em;
   & > :is(.item-icon, .menu-icon) {
     filter: drop-shadow(0 0 0.5em rgb(125 251 230 / 60%));
@@ -126,6 +144,9 @@
 }
 .kit-menu .kit-cell:not([data-empty]):is(:hover, :focus-visible) > .item-icon {
   --up: 3.4em;
+}
+.kit-menu .kit-tile:is(:hover, :focus-visible) > .item-icon {
+  --up: 3em;
 }
 /* A row is wide and low, and would soon lie over the one above it. */
 .kit-menu .kit-list button:is(:hover, :focus-visible) {
@@ -140,7 +161,7 @@
   --up: 0em;
 }
 /* A thin pane that comes up with it. */
-.kit-menu :is(.kit-cell:not([data-empty]), .kit-list button)::after {
+.kit-menu :is(.kit-cell:not([data-empty]), .kit-tile, .kit-list button)::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -150,8 +171,87 @@
   border: 1px solid rgb(180 255 243 / 75%);
   transform: translateZ(calc(var(--up) * 0.6));
 }
-.kit-menu :is(.kit-cell, .kit-list button):is(:hover, :focus-visible)::after {
+.kit-menu :is(.kit-cell, .kit-tile, .kit-list button):is(:hover, :focus-visible)::after {
   opacity: 1;
+}
+/* A sign on the rail comes up whole, with the pad under it. */
+.kit-menu .kit-rail button > .menu-icon {
+  transform: perspective(24em) translateZ(var(--up));
+}
+.kit-menu .kit-rail button[aria-selected='true'] {
+  --up: 1.2em;
+}
+.kit-menu .kit-rail button:is(:hover, :focus-visible) {
+  --up: 2.6em;
+  background: rgb(125 251 230 / 30%);
+}
+/*
+ * Pressed, they go in, down past the sheet that they stand on, and the light goes with them.
+ * `data-pressed` is a controller doing the same.
+ */
+.kit-menu
+  :is(
+    .kit-cell:not([data-empty]),
+    .kit-tile,
+    .kit-rail button,
+    .kit-tabs button,
+    .kit-kinds button,
+    .kit-list button
+  ):is(:active, [data-pressed]) {
+  --up: -1.3em;
+  &,
+  & > .item-icon {
+    --up: -1.3em;
+  }
+  background-color: rgb(190 255 245 / 34%);
+}
+.kit-menu
+  :is(
+    .kit-actions button,
+    .plan-ways button,
+    .kit-bar button,
+    .kit-close,
+    .kit-link,
+    .kit-ways button
+  ):is(:active, [data-pressed]) {
+  transform: perspective(41em) translateZ(-1.5em);
+  filter: brightness(1.2);
+  box-shadow: none;
+}
+/* Where it was touched the light runs out over the sheet. */
+.holo-touch {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  width: 5em;
+  height: 5em;
+  margin: -2.5em 0 0 -2.5em;
+  border: 2px solid rgb(200 255 246 / 85%);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0.9em rgb(125 251 230 / 60%);
+  pointer-events: none;
+  opacity: 0;
+}
+/* It has just come to lie there. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] .kit-cell[data-came] {
+    animation: cell-came 0.7s ease-out;
+  }
+  [data-motion='full'] .kit-cell[data-came] > .item-icon {
+    animation: icon-came 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+}
+@keyframes cell-came {
+  0% {
+    background-color: rgb(190 255 245 / 75%);
+  }
+}
+@keyframes icon-came {
+  0% {
+    scale: 1.7;
+    opacity: 0;
+  }
 }
 /* A whole button that comes up goes a little away from the pointer, and still has to feel it. */
 .kit-menu :is(.kit-actions button, .plan-ways button, .kit-bar button, .kit-close, .kit-link) {
@@ -174,7 +274,7 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-motion='full']
     .kit-menu
-    :is(.kit-cell, .kit-tabs button, .kit-kinds button, .kit-list button) {
+    :is(.kit-cell, .kit-tile, .kit-tabs button, .kit-kinds button, .kit-list button) {
     & > *,
     &::after {
       transition:
