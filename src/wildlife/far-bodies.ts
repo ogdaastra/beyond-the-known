@@ -1,6 +1,6 @@
 import { DoubleSide, type BufferGeometry } from 'three';
 import type { CreatureHabit } from '../contracts';
-import { Flesh, type Ring } from './flesh';
+import { dye, Flesh, soft, type Ring } from './flesh';
 import type { Look } from './herd';
 import { hide, wings, type Frame } from './skin';
 
@@ -275,21 +275,28 @@ function vesper(): BufferGeometry {
   ).entries())
     for (const side of [-1, 1])
       flesh.sheet(
-        Array.from({ length: 6 }, (_, i) => {
-          const t = i / 5;
-          const half = chord * (0.35 + 0.65 * sin(PI * Math.min(0.96, 0.16 + 0.8 * t)));
-          const middle = z - 0.05 * k - 0.05 * t * t;
+        Array.from({ length: 10 }, (_, i) => {
+          const t = i / 9;
+          // Narrow where it is hinged, widest two thirds of the way out, and round at the tip.
+          const half =
+            chord * (0.3 + 0.75 * t ** 0.7) * Math.sqrt(1 - Math.max(0, (t - 0.6) / 0.405) ** 2);
+          const middle = z - 0.05 * k - 0.05 * t * t + (k ? -0.02 : 0.045) * t;
           return {
             lead: [side * (0.015 + wide * t), 0.02, middle + half] as Triple,
             trail: [side * (0.015 + wide * t), 0.02, middle - half] as Triple,
             along: 0.05 + 0.95 * t,
           };
         }),
-        3,
-        (along, chordAt) => [
-          along > 0.8 || chordAt > 0.8 ? 0xfff6d2 : 0xe8c46a,
-          0.16 + 0.35 * along ** 3,
-        ],
+        6,
+        (along, chordAt) => {
+          // Veins run out from the hinge, and the dust between them is thickest near the body.
+          const vein = 0.5 + 0.5 * cos(chordAt * TURN * 3);
+          const dust = (1 - along) * (1 - 0.6 * vein);
+          return [
+            dye(0xfff0c4, 0xc9923e, 0.25 + 0.75 * dust - 0.3 * soft(chordAt, 0.7, 1)),
+            0.16 + 0.35 * along ** 3,
+          ];
+        },
       );
   return flesh.build();
 }

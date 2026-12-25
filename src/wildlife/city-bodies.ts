@@ -1,6 +1,6 @@
 import { DoubleSide, type BufferGeometry, type MeshStandardMaterial } from 'three';
 import type { CreatureHabit } from '../contracts';
-import { Flesh, type Ring } from './flesh';
+import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
 import type { Look } from './herd';
 import { hide, paces, wings, type Frame } from './skin';
 
@@ -58,23 +58,27 @@ const stride: Frame = {
 
 function strider(): BufferGeometry {
   const flesh = new Flesh().loft(
-    [
-      ring(0.2, 0.02, 0.44, 0.475),
-      ring(0.14, 0.058, 0.4, 0.505),
-      ring(0.06, 0.084, 0.375, 0.53),
-      ring(-0.03, 0.088, 0.37, 0.545),
-      ring(-0.12, 0.066, 0.392, 0.532),
-      ring(-0.2, 0.034, 0.43, 0.505),
-      ring(-0.27, 0.01, 0.46, 0.485),
-    ],
-    14,
+    flowing(
+      [
+        ring(0.2, 0.02, 0.44, 0.475),
+        ring(0.14, 0.058, 0.4, 0.505),
+        ring(0.06, 0.084, 0.375, 0.53),
+        ring(-0.03, 0.088, 0.37, 0.545),
+        ring(-0.12, 0.066, 0.392, 0.532),
+        ring(-0.2, 0.034, 0.43, 0.505),
+        ring(-0.27, 0.01, 0.46, 0.485),
+      ],
+      0.034,
+    ),
+    20,
     (_x, _y, z, around) => {
-      if (around < -0.35) return [0xcbbfca];
-      // Bars across the back, like the joints between slabs.
-      const bar = Math.sin(z * 74) > 0.45 && around > 0.1;
-      return [bar ? 0x3b3549 : 0x7f748c, bar ? 0 : 0.04];
+      // Bars across the back, like the joints between slabs. They run out down its sides.
+      const bar = soft(Math.sin(z * 74 - 2.2 * (1 - around)), 0.2, 0.7) * soft(around, -0.05, 0.6);
+      const back = dye(0x7f748c, 0x3b3549, bar);
+      return [dye(back, 0xcbbfca, soft(-around, 0.1, 0.55)), 0.04 * (1 - bar)];
     },
   );
+  flesh.grows(0.02);
   // Three legs: one ahead, two behind. A knot at the knee, and a small hard foot.
   for (const [i, [x, z]] of (
     [
@@ -86,24 +90,24 @@ function strider(): BufferGeometry {
     const out = i ? 1.7 : 1;
     flesh.tube(
       [
-        [x, 0.42, z],
-        [x * 1.3, 0.35, z + (i ? 0.035 : 0.045)],
+        [x * 0.55, 0.435, z],
+        [x * 1.15, 0.36, z + (i ? 0.03 : 0.04)],
         [x * 1.5, 0.25, z + (i ? 0.055 : 0.06)],
         [x * 1.6, 0.19, z + (i ? 0.03 : 0.035)],
         [x * out, 0.09, z],
         [x * out, 0.012, z - 0.005],
         [x * out, 0, z + 0.022],
       ],
-      (t) => 0.021 * (1 - t) ** 2 + 0.0078 + 0.007 * Math.exp(-(((t - 0.5) / 0.06) ** 2)),
-      ...[7, 1 + i],
+      (t) => 0.034 * (1 - t) ** 2.6 + 0.0078 + 0.007 * Math.exp(-(((t - 0.5) / 0.06) ** 2)),
+      ...[9, 1 + i],
       (t) => [t > 0.86 ? 0x2a2533 : t > 0.45 && t < 0.56 ? 0xd59a6a : 0x5d546b],
     );
   }
   // A thin neck, and a head that is mostly beak.
   flesh.tube(
     [
-      [0, 0.45, 0.1],
-      [0, 0.52, 0.165],
+      [0, 0.445, 0.07],
+      [0, 0.515, 0.155],
       [0, 0.61, 0.185],
       [0, 0.69, 0.19],
       [0, 0.735, 0.215],
@@ -112,10 +116,11 @@ function strider(): BufferGeometry {
     ],
     (t) =>
       0.03 * (1 - t) ** 3 + 0.012 + 0.017 * Math.exp(-(((t - 0.68) / 0.09) ** 2)) - 0.0085 * t ** 6,
-    ...[8, NECK],
+    ...[10, NECK],
     (t) => [t > 0.82 ? 0x2a2533 : t > 0.62 ? 0xd59a6a : 0x8d8298, t > 0.62 && t < 0.72 ? 0.3 : 0],
   );
-  return flesh.build();
+  const own = { round: 10, limb: [0.7, NECK] as const };
+  return flesh.eye([0.021, 0.744, 0.236], 0.0075, 0xb07c56, 0x2a1c14, 0, own).build();
 }
 
 // ---------------------------------------------------------------------------------- Fin climber
@@ -157,12 +162,11 @@ function climber(): BufferGeometry {
     if (around < -0.1) return [0x9f8f8a];
     const t = ((0.25 - z) / 0.5) * plates;
     const seam = t - Math.floor(t) > 0.86;
-    const ridge = Math.abs(x) < 0.018;
-    const lichen = Math.sin(x * 70 + z * 31) * Math.sin(z * 53) > 0.55;
-    return [
-      seam ? 0xe2a56c : ridge ? 0x8f8798 : lichen ? 0x7f8468 : 0x4a4459,
-      seam ? 1 : ridge ? 0.06 : 0,
-    ];
+    const ridge = bump(x, 0, 0.022);
+    // Lichen takes hold on the oldest plates first, which are the ones at the back.
+    const old = soft(-z, -0.08, 0.24) * (0.55 + 0.45 * Math.sin(x * 34 + Math.floor(t) * 2.3));
+    const plate = dye(dye(0x4a4459, 0x7f8468, 0.8 * old), 0x8f8798, ridge);
+    return [seam ? 0xe2a56c : plate, seam ? 1 : 0.06 * ridge];
   });
   for (const side of [-1, 1])
     for (let i = 0; i < 11; i++) {
@@ -233,27 +237,36 @@ function grazer(): BufferGeometry {
     (x, _y, z, around) => {
       if (around < -0.3) return [0x2f2a35];
       const across = Math.asin(Math.max(-1, Math.min(1, x / 0.68)));
-      const ridge = Math.cos(across * 11) > 0.5;
-      const worn = Math.sin(z * 17 + x * 5) * Math.sin(z * 5.3 - x * 11) > 0.35;
-      if (around < 0.05) return [0xa88f86, 0.02];
-      return [ridge ? 0x9b8f92 : worn ? 0x70735c : 0x655b6a];
+      const ridge = soft(Math.cos(across * 11), 0, 0.9);
+      // Moss keeps to the grooves between the ridges, where the water runs, and thins towards the rim.
+      const moss =
+        (1 - ridge) * soft(around, 0.3, 0.9) * (0.7 + 0.3 * Math.sin(z * 6 + across * 4));
+      const shell = dye(dye(0x5d5462, 0x8b8088, ridge), 0x6a7350, 0.75 * moss);
+      return [dye(shell, 0xa88f86, soft(-around, -0.18, 0.02)), 0.01];
     },
   );
   // A broad blunt head, mostly lip.
   flesh.loft(
-    [
-      ring(1.06, 0.12, 0.2, 0.32, 3),
-      ring(1.03, 0.19, 0.17, 0.37, 3),
-      ring(0.92, 0.18, 0.19, 0.42, 2.6),
-      ring(0.8, 0.15, 0.24, 0.44),
-      ring(0.62, 0.16, 0.27, 0.46),
-    ],
-    16,
-    (x, y, z) => [
-      z > 1 ? 0xb99a8c : Math.abs(x) > 0.13 && y > 0.33 && z > 0.86 ? 0x15131a : 0x6d6070,
-    ],
+    flowing(
+      [
+        ring(1.085, 0.05, 0.23, 0.28, 2.4),
+        ring(1.07, 0.13, 0.195, 0.32, 2.8),
+        ring(1.03, 0.19, 0.17, 0.37, 3),
+        ring(0.92, 0.18, 0.19, 0.42, 2.6),
+        ring(0.8, 0.15, 0.24, 0.44),
+        ring(0.62, 0.16, 0.27, 0.46),
+      ],
+      0.05,
+    ),
+    20,
+    (_x, y, z) => {
+      // A pale lip, and a dark line where the mouth shuts under it.
+      const lip = dye(0x6d6070, 0xb99a8c, soft(z, 0.93, 1.03));
+      return [dye(lip, 0x3a2f38, bump(y, 0.235, 0.012) * soft(z, 0.92, 1))];
+    },
     [1, NECK],
   );
+  flesh.eye([0.168, 0.345, 0.905], 0.021, 0x5a4e5e, 0x8c6a3c, 0, { round: 12, limb: [1, NECK] });
   for (let i = 0; i < 6; i++) {
     const side = i % 2 ? 1 : -1;
     const z = 0.44 - Math.floor(i / 2) * 0.45;

@@ -625,12 +625,12 @@ export class LivingSea implements GameSystem {
     let shown = 0;
     // With no shoal about, whatever is alone and lit will do.
     const prey = nearest ?? this.straggler();
-    for (const one of this.lancers) {
+    for (const [i, one] of this.lancers.entries()) {
       one.update(sea, dt, prey);
       if (one.mood === 'away') continue;
       if (one.struck && apart(one.rover.position, visitor.position) < 30)
         this.sing('hunter_rush', one.rover.position, 40);
-      hunters?.put(shown++, one.rover, one.glow);
+      hunters?.put(shown++, one.rover, one.glow, 0, 0.93 + 0.14 * chance(i * 4.1));
       this.sightings.get('hunts')?.consider(one.rover.position, 1);
     }
     hunters?.show(shown);
@@ -647,14 +647,14 @@ export class LivingSea implements GameSystem {
   private gather(dt: number): void {
     const herd = this.herds.get('comes_to_light');
     let shown = 0;
-    for (const one of this.wicks) {
+    for (const [i, one] of this.wicks.entries()) {
       one.update(this.sea, dt);
       if (one.mood === 'away') continue;
       const { position } = one.rover;
       if (one.cry === 'trill') this.sing('wick_trill', position, 40);
       if (one.cry === 'flash') this.sing('wick_flash', position, 40);
       const glow = one.glow * (0.8 + 0.7 * this.pulse());
-      herd?.put(shown++, one.rover, 1.6 * glow);
+      herd?.put(shown++, one.rover, 1.6 * glow, 0, 0.86 + 0.28 * chance(i * 2.9));
       this.shine(one.rover, 0.3, 0, 2.2, glow);
       this.sightings.get('comes_to_light')?.consider(position, 0.35);
     }
@@ -774,14 +774,14 @@ export class LivingSea implements GameSystem {
     const { sea } = this;
     const curious = this.herds.get('visits_hulls');
     let shown = 0;
-    for (const one of this.sidlers) {
+    for (const [i, one] of this.sidlers.entries()) {
       if (one.seated && one.mood === 'idling' && apart(one.rover.position, eye) > NEAR) continue;
       one.update(sea, dt);
       if (!one.seated) continue;
       const { position } = one.rover;
       if (one.cry) this.sing(`sidler_${one.cry}`, position, one.cry === 'ask' ? 40 : 25);
       const light = one.glow * (0.7 + 0.6 * this.pulse());
-      curious?.put(shown++, one.rover, light, one.spread, 0.85 + 0.3 * chance(shown * 3.3));
+      curious?.put(shown++, one.rover, light, one.spread, 0.85 + 0.3 * chance(i * 3.3));
       this.sightings.get('visits_hulls')?.consider(position, 0.6);
     }
     curious?.show(shown);

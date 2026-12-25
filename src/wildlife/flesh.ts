@@ -403,15 +403,25 @@ export class Flesh {
     const [dx = 0, dy = 0, dz = 0] = d;
     const across: Triple = [cy * dz - cz * dy, cz * dx - cx * dz, cx * dy - cy * dx];
     const long = Math.max(1e-6, Math.hypot(...across));
-    for (let n = 0; n <= steps; n++) {
-      const t = n / steps;
+    // It ends in a curve: the last of it draws in towards a point a third of the way back.
+    const rows = [
+      ...Array.from({ length: steps }, (_, n) => (0.86 * n) / (steps - 1 || 1)),
+      0.96,
+      1,
+    ];
+    for (const t of rows) {
+      const narrow = Math.sqrt(1 - Math.max(0, (t - 0.62) / 0.385) ** 2);
       const at = (a: Triple, b: Triple): Triple => [
         mix(a[0], b[0], t),
         mix(a[1], b[1], t) + bow * Math.sin(Math.PI * t * 0.5),
         mix(a[2], b[2], t),
       ];
-      const lead = at(rootLead, tipLead);
-      const trail = at(rootTrail, tipTrail);
+      const [front, back] = [at(rootLead, tipLead), at(rootTrail, tipTrail)];
+      const draw = (from: number): Triple => {
+        const c = 0.38 + (from - 0.38) * narrow;
+        return [mix(front[0], back[0], c), mix(front[1], back[1], c), mix(front[2], back[2], c)];
+      };
+      const [lead, trail] = [draw(0), draw(1)];
       const half = (thick / 2) * (1 - 0.85 * t);
       const spine: Triple = [
         mix(lead[0], trail[0], 0.35),
@@ -447,20 +457,26 @@ export class Flesh {
     });
   }
 
-  /** A knob of shell, stone or eye, squashed to fit the skin it sits on. */
-  knob(at: Triple, size: Triple, tint: number, crown = tint, glow = 0, sides = 6): this {
-    const levels = [-0.6, 0.15, 0.75];
+  /**
+   * A knob of shell or stone, squashed to fit the skin it sits on. `rough` makes a lump of it, and
+   * no two in different places come out the same.
+   */
+  knob(at: Triple, size: Triple, tint: number, crown = tint, glow = 0, sides = 8, rough = 0): this {
+    const levels = sides > 9 ? [-0.6, -0.1, 0.4, 0.8] : [-0.6, 0.15, 0.75];
+    const own = at[0] * 31 + at[1] * 17 + at[2] * 47;
     let last = -1;
     for (const level of levels) {
       const first = this.points.length / 3;
       const reach = Math.sqrt(1 - level * level);
       for (let i = 0; i < sides; i++) {
         const angle = ((i + 0.37 * (level + 1)) / sides) * Math.PI * 2;
+        const wide =
+          reach * (1 + rough * Math.sin(2 * angle + own) + 0.6 * rough * Math.sin(3 * angle - own));
         this.point(
           [
-            at[0] + Math.cos(angle) * reach * size[0],
+            at[0] + Math.cos(angle) * wide * size[0],
             at[1] + level * size[1],
-            at[2] - Math.sin(angle) * reach * size[2],
+            at[2] - Math.sin(angle) * wide * size[2],
           ],
           level > 0 ? crown : tint,
           glow,
@@ -478,42 +494,70 @@ export class Flesh {
     return this;
   }
 
-  /** An eye in its lids on each side of a head, which has been made already. */
-  eye([x, y, z]: Triple, size: number, lid: number, iris: number, glow = 0): this {
-    /** Smooth all round, and drawn out along the head. */
+  /**
+   * One eye in its lids, on a head that has been made already. `out` is the way that it looks. `limb`
+   * marks it as part of a head that moves by itself.
+   */
+  gaze(
+    [x, y, z]: Triple,
+    out: Triple,
+    size: number,
+    lid: number,
+    iris: number,
+    { glow = 0, round = 18, limb = [0, 0] as readonly [along: number, beat: number] } = {},
+  ): this {
+    const long = Math.hypot(...out);
+    const [ox, oy, oz] = [out[0] / long, out[1] / long, out[2] / long];
+    // Back along the head, and up from that.
+    const flat = Math.max(1e-6, Math.hypot(ox, oz));
+    const [fx, fz] = [-oz / flat, ox / flat];
+    const [ux, uy, uz] = [-fz * oy, fz * ox - fx * oz, fx * oy];
     const ball = (
-      at: number,
-      by: Triple,
-      up: number,
+      set: number,
+      [deep, high, wide]: Triple,
       skin: (u: number) => readonly [number, number],
     ) =>
       this.patch(
-        9,
-        18,
+        round / 2,
+        round,
         (u, v) => {
-          // Its pole looks out to the side, where the ring of the iris is to be.
-          const [round, off] = [v * (Math.PI * 2) * (at < 0 ? 1 : -1), u * Math.PI];
+          const [turn, off] = [-v * Math.PI * 2, u * Math.PI];
+          const o = set + deep * Math.cos(off);
+          const h = high * Math.sin(off) * Math.sin(turn);
+          const f = wide * Math.sin(off) * Math.cos(turn);
           return [
-            at + Math.sign(at) * by[0] * Math.cos(off),
-            y + up + by[1] * Math.sin(off) * Math.sin(round),
-            z + by[2] * Math.sin(off) * Math.cos(round),
-          ];
+            x + ox * o + ux * h + fx * f,
+            y + oy * o + uy * h,
+            z + oz * o + uz * h + fz * f,
+          ] as const;
         },
         skin,
-        { closed: true },
+        { closed: true, limb: () => limb },
       );
-    for (const side of [-1, 1]) {
-      this.grows(size * 0.9);
-      ball(side * x, [size * 1.05, size * 1.35, size * 1.75], 0, (u) => [
-        dye(0x15161a, lid, soft(u, 0.2, 0.42)),
-        0,
-      ]);
-      this.grows(0);
-      ball(side * (x + size * 0.42), [size * 0.85, size * 0.86, size], 0, (u) => [
-        dye(0x050608, iris, soft(u, 0.13, 0.2) * (1 - 0.6 * soft(u, 0.24, 0.42))),
-        glow * soft(u, 0.13, 0.2),
-      ]);
-    }
+    this.grows(size * 0.9);
+    ball(0, [size * 1.05, size * 1.35, size * 1.75], (u) => [
+      dye(0x15161a, lid, soft(u, 0.2, 0.42)),
+      0,
+    ]);
+    this.grows(0);
+    ball(size * 0.42, [size * 0.85, size * 0.86, size], (u) => [
+      dye(0x050608, iris, soft(u, 0.13, 0.2) * (1 - 0.6 * soft(u, 0.24, 0.42))),
+      glow * soft(u, 0.13, 0.2),
+    ]);
+    return this;
+  }
+
+  /** The same on each side of the head, looking straight out to the side. */
+  eye(
+    [x, y, z]: Triple,
+    size: number,
+    lid: number,
+    iris: number,
+    glow = 0,
+    { round = 18, limb = [0, 0] as readonly [along: number, beat: number] } = {},
+  ): this {
+    for (const side of [-1, 1])
+      this.gaze([side * x, y, z], [side, 0, 0], size, lid, iris, { glow, round, limb });
     return this;
   }
 

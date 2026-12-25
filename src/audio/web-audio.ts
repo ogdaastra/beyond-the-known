@@ -72,14 +72,6 @@ export function diveCue(previous: Phase, phase: Phase): AudioCueId | null {
 // Small original synthesised cues keep v0 independent of downloads and decoding.
 const cues = new Map<AudioCueId, Tone>([
   [
-    audioCueId('journal_entry'),
-    { frequency: 523.25, seconds: 0.32, gain: 0.06, caption: 'A clear chime.' },
-  ],
-  [
-    audioCueId('range_pulse'),
-    { frequency: 330, seconds: 0.7, gain: 0.12, caption: 'A pulse sounds.' },
-  ],
-  [
     audioCueId('water_entry'),
     {
       recording: { key: 'bubbles', gain: 0.31, caption: 'Underwater · bubbles.' },
@@ -102,36 +94,6 @@ const cues = new Map<AudioCueId, Tone>([
     },
   ],
   [
-    audioCueId('water_depth'),
-    {
-      frequency: 110,
-      endFrequency: 65,
-      seconds: 0.85,
-      gain: 0.06,
-      caption: 'Deep water · low pulse.',
-    },
-  ],
-  [
-    audioCueId('breath_low'),
-    {
-      frequency: 280,
-      endFrequency: 125,
-      seconds: 0.55,
-      gain: 0.065,
-      caption: 'Breath low · falling tone.',
-    },
-  ],
-  [
-    audioCueId('breath_ascent'),
-    {
-      frequency: 130,
-      endFrequency: 620,
-      seconds: 0.9,
-      gain: 0.065,
-      caption: 'Assisted ascent · rising tone.',
-    },
-  ],
-  [
     audioCueId('breath_recovery'),
     {
       recording: { key: 'breath', gain: 0.57, caption: 'Catching breath · inhale.' },
@@ -141,10 +103,6 @@ const cues = new Map<AudioCueId, Tone>([
       gain: 0.035,
       caption: 'Catching breath · soft hum.',
     },
-  ],
-  [
-    audioCueId('breath_full'),
-    { frequency: 530, seconds: 0.26, gain: 0.035, caption: 'Breath restored · clear chime.' },
   ],
   [
     audioCueId('passage_echo'),
@@ -169,18 +127,6 @@ const cues = new Map<AudioCueId, Tone>([
     },
   ],
   [
-    audioCueId('shelf_root'),
-    {
-      frequency: 69,
-      seconds: 6.5,
-      attack: 0.65,
-      gain: 0.041,
-      caption: 'A low chord swells and fades.',
-    },
-  ],
-  [audioCueId('shelf_fifth'), { frequency: 103.5, seconds: 5.4, attack: 1.15, gain: 0.033 }],
-  [audioCueId('shelf_octave'), { frequency: 138, seconds: 4.8, attack: 1.8, gain: 0.022 }],
-  [
     audioCueId('water_hum'),
     {
       recording: { key: 'hum', gain: 0.72, rate: 0.58, caption: 'Soft rhythmic hum in the water.' },
@@ -191,17 +137,6 @@ const cues = new Map<AudioCueId, Tone>([
       caption: 'Soft rhythmic hum in the water.',
     },
   ],
-  [audioCueId('high_wind'), { frequency: 123, seconds: 2, gain: 0.014 }],
-  [audioCueId('red_wind'), { frequency: 92.5, seconds: 2, gain: 0.013 }],
-  [audioCueId('under_hill'), { frequency: 61.7, seconds: 2, gain: 0.012 }],
-  [audioCueId('trench_water'), { frequency: 51.75, seconds: 2, gain: 0.023 }],
-  [audioCueId('shelf_water'), { frequency: 69, seconds: 2, gain: 0.016 }],
-  [
-    audioCueId('water_current'),
-    { frequency: 92, seconds: 2, gain: 0.022, caption: 'A low current hums.' },
-  ],
-  [audioCueId('basin_air'), { frequency: 82, seconds: 2, gain: 0.012 }],
-  [audioCueId('range_hum'), { frequency: 110, seconds: 2, gain: 0.035 }],
   // Work with materials and machines. `start` plays the computed sound, never the tone.
   ...[...computed].map(([cue, { seconds, gain, caption }]): [AudioCueId, Tone] => [
     cue,
@@ -809,7 +744,11 @@ export class WebAudio implements AudioService, GameSystem {
     const gently = this.gentle && suddenCues.has(cue);
     gain.setValueAtTime(0, now);
     gain.linearRampToValueAtTime(
-      (recording ? clip.gain : tone.gain) * volume(options.volume ?? 1) * (gently ? GENTLE : 1),
+      (recording ? clip.gain : tone.gain) *
+        volume(options.volume ?? 1) *
+        (gently ? GENTLE : 1) *
+        // Nobody strikes twice with quite the same force.
+        (1 - (computed.get(cue)?.vary ?? 0) * 2 * Math.random()),
       now +
         (options.loop
           ? attack
@@ -843,9 +782,11 @@ export class WebAudio implements AudioService, GameSystem {
     this.voices.add(handle);
     // Leave the splash transient clear before the recovery breath.
     source.start(recording && clip.key === 'breath' ? now + 0.4 : now);
-    if (!options.loop && !buffer) {
-      gain.linearRampToValueAtTime(0, now + tone.seconds);
-      source.stop(now + tone.seconds);
+    // Of a hum without an end, one breath is enough.
+    const most = !buffer ? tone.seconds : computed.get(cue)?.loops ? 2 : 0;
+    if (!options.loop && most) {
+      gain.linearRampToValueAtTime(0, now + most);
+      source.stop(now + most);
     }
     return handle;
   }

@@ -16,6 +16,12 @@ const grain = /* glsl */ `
       mix(mix(skinHash(i + vec3(0,0,1)), skinHash(i + vec3(1,0,1)), f.x),
           mix(skinHash(i + vec3(0,1,1)), skinHash(i + vec3(1,1,1)), f.x), f.y), f.z);
   }
+  // Turned out of line with the body, drawn out along it and pushed about, so that marks run the way
+  // skin grows and never show the squares they are made of.
+  vec3 skinGrown(vec3 p) {
+    p = vec3(0.8 * p.x + 0.6 * p.y, 0.8 * p.y - 0.6 * p.x, 0.62 * p.z + 0.3 * p.x);
+    return p + 0.42 * sin(p.yzx * 1.7 + vec3(0.0, 2.1, 4.2)) + 0.16 * sin(p.zxy * 4.3);
+  }
 `;
 
 /**
@@ -379,6 +385,7 @@ export function enliven(material: MeshStandardMaterial, coat: Hide, time: { valu
       uniform float skinTime;
       varying vec3 skinPoint;
       varying float skinGlowing;
+      varying vec2 skinSelf;
       float skinLight = 1.0;
       ${frame.head}
       ` +
@@ -387,7 +394,13 @@ export function enliven(material: MeshStandardMaterial, coat: Hide, time: { valu
           '#include <beginnormal_vertex>',
           `#include <beginnormal_vertex>
           ${frame.normal}
-          skinPoint = position;`,
+          skinPoint = position;
+          skinSelf = vec2(0.0);
+          #ifdef USE_INSTANCING
+            // No two are quite the same size, so that is what tells one from another.
+            float skinSize = length(instanceMatrix[1].xyz) - 1.0;
+            skinSelf = sin(skinSize * vec2(61.0, 97.0));
+          #endif`,
         )
         .replace(
           '#include <begin_vertex>',
@@ -411,6 +424,7 @@ export function enliven(material: MeshStandardMaterial, coat: Hide, time: { valu
       `uniform vec3 skinGlow;
       varying vec3 skinPoint;
       varying float skinGlowing;
+      varying vec2 skinSelf;
       ${frame.shared ?? ''}
       ${grain}
       ` +
@@ -418,9 +432,12 @@ export function enliven(material: MeshStandardMaterial, coat: Hide, time: { valu
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-          float skinMark = skinNoise(skinPoint * ${marks.toFixed(3)});
-          float skinFine = skinNoise(skinPoint * ${(marks * 4.3).toFixed(3)} + 7.0);
-          diffuseColor.rgb *= 1.0 + ${depth.toFixed(3)} * (1.3 * smoothstep(0.35, 0.65, skinMark) + 0.7 * skinFine - 1.0);
+          vec3 skinWay = skinGrown(skinPoint * ${marks.toFixed(3)});
+          float skinMark = skinNoise(skinWay);
+          float skinFine = skinNoise(skinWay * 4.3 + 7.0);
+          diffuseColor.rgb *= 1.0 + ${depth.toFixed(3)} * (1.3 * smoothstep(0.2, 0.8, skinMark) + 0.7 * skinFine - 1.0);
+          // Some of a kind are paler or darker, and warmer or colder.
+          diffuseColor.rgb *= 1.0 + 0.13 * skinSelf.x + 0.055 * skinSelf.y * vec3(1.0, 0.1, -1.1);
           ${frame.tone ?? ''}`,
         )
         .replace(

@@ -17,7 +17,9 @@ import { bodySounds } from './body-sounds';
 import { breathSounds } from './breath-sounds';
 import { machineLoops } from './machine-voices';
 import { shipSounds } from './ship-sounds';
+import { signalSounds } from './signal-sounds';
 import { smallSounds } from './small-sounds';
+import { computed } from './computed';
 import { stepSounds } from './step-sounds';
 import { toolSounds } from './tool-sounds';
 import { vehicleSounds } from './vehicle-sounds';
@@ -35,6 +37,8 @@ it('renders every computed sound finite, audible and silent at both ends', () =>
   for (const [cue, sound] of [
     ...fieldSounds,
     ...habitatSounds,
+    ...[...signalSounds].filter(([, { loops }]) => !loops),
+    ...takesOf(computed).filter(([cue, { seconds }]) => seconds < 2 && !cue.endsWith('_on')),
     ...vehicleSounds,
     ...atlasSounds,
     ...takesOf(atlasSounds),
@@ -97,3 +101,35 @@ it('gives everything large a voice that is over when it ends, and that a small s
     expect(sound.gain, cue).toBeLessThanOrEqual(0.62);
   }
 }, 30_000);
+
+it('hums on without a seam', () => {
+  for (const [cue, sound] of signalSounds) {
+    if (!sound.loops) continue;
+    const rate = 8000;
+    const samples = renderSound(sound, rate);
+    const end = samples.length - 1;
+    const step = Math.abs((samples[0] ?? 0) - (samples[end] ?? 0));
+    let widest = 0;
+    for (let i = 1; i < end; i++)
+      widest = Math.max(widest, Math.abs((samples[i] ?? 0) - (samples[i - 1] ?? 0)));
+    expect(step, cue).toBeLessThanOrEqual(widest);
+  }
+});
+
+it('does the same work in other ways, and not the same way faster', () => {
+  for (const cue of ['gather_stone', 'stroke_under', 'gather_plant']) {
+    const sound = [...computed].find(([name]) => name === cue)?.[1];
+    if (!sound?.takes?.[0]) throw new Error(cue);
+    const [first, second] = [sound.voice, sound.takes[0]].map((voice) =>
+      renderSound({ ...sound, voice }, 8000),
+    );
+    let [both, one, two] = [0, 0, 0];
+    first?.forEach((value, i) => {
+      const other = second?.[i] ?? 0;
+      both += value * other;
+      one += value * value;
+      two += other * other;
+    });
+    expect(both / Math.sqrt(one * two), cue).toBeLessThan(0.9);
+  }
+});

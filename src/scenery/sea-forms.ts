@@ -9,6 +9,23 @@ const beside = (angle: number): Triple => [-Math.sin(angle), 0, Math.cos(angle)]
 export const kelp: Form = (far) => {
   const g = new Growth();
   const roll = dice(101);
+  // What it holds on with: a fist of short roots that go into the ground all round.
+  const grip = dice(149);
+  if (!far)
+    for (let i = 0; i < 9; i++) {
+      const angle = i * GOLD + 0.5 * grip();
+      const reach = 0.026 + 0.022 * grip();
+      const high = 0.012 + 0.012 * grip();
+      g.stem(
+        [0, 0.45, 0.8, 1].map((t): Triple => {
+          const turn = angle + 0.5 * (t - 0.5) * (i % 3);
+          return [Math.cos(turn) * reach * t, high * (1 - 2.6 * t * t), Math.sin(turn) * reach * t];
+        }),
+        (t) => 0.0042 * (1 - 0.6 * t),
+        3,
+        (t) => [blend(0x5a4632, 0x35291f, t)],
+      );
+    }
   for (let i = 0; i < (far ? 3 : 4); i++) {
     const angle = i * GOLD;
     const foot = i ? 0.018 + 0.02 * roll() : 0;
@@ -22,7 +39,8 @@ export const kelp: Form = (far) => {
     ];
     const steps = far ? 5 : 13;
     g.stem(
-      Array.from({ length: steps + 1 }, (_, k) => at(k / steps)),
+      // From well below the ground, so that none of it hangs in the air on a slope.
+      Array.from({ length: steps + 1 }, (_, k) => at(k ? k / steps : -0.03)),
       (t) => 0.0035 * (1 - 0.5 * t),
       far ? 3 : 4,
       (t) => [blend(0x3e2f2a, 0xa9b06a, t), t],

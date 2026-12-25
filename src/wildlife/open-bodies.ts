@@ -479,17 +479,20 @@ function tagalong(): BufferGeometry {
 /** As flat as a leaf: 30 cm long, 24 cm high, and nothing at all from in front. */
 function foldfin(): BufferGeometry {
   const flesh = new Flesh().loft(
-    [
-      ring(0.15, 0.002, -0.008, 0.008),
-      ring(0.11, 0.009, -0.05, 0.05),
-      ring(0.04, 0.012, -0.105, 0.105),
-      ring(-0.03, 0.009, -0.085, 0.085),
-      ring(-0.08, 0.004, -0.025, 0.025),
-      ring(-0.1, 0.002, -0.02, 0.02),
-    ],
+    flowing(
+      [
+        ring(0.15, 0.002, -0.008, 0.008),
+        ring(0.11, 0.009, -0.05, 0.05),
+        ring(0.04, 0.012, -0.105, 0.105),
+        ring(-0.03, 0.009, -0.085, 0.085),
+        ring(-0.08, 0.004, -0.025, 0.025),
+        ring(-0.1, 0.002, -0.02, 0.02),
+      ],
+      0.062,
+    ),
     8,
     (_x, _y, z, around) => {
-      const bar = soft(sin(z * 62 + 0.4), -0.1, 0.4);
+      const bar = soft(sin(z * 62 + 0.4), -0.3, 0.5);
       return [dye(0xf2ede0, 0xb5442c, bar), 0.08 + 0.25 * (1 - bar) * (1 - abs(around))];
     },
   );
@@ -503,7 +506,7 @@ function foldfin(): BufferGeometry {
         [0, 0.2 * up, -0.09],
         [0, 0.15 * up, -0.11],
       ],
-      ...{ thick: 0.006, steps: 2, tint: 0xb5442c, edge: 0xffd9a8, glow: 0.5 },
+      ...{ thick: 0.006, steps: 1, tint: 0xb5442c, edge: 0xffd9a8, glow: 0.5 },
     });
   return flesh
     .fin({
@@ -515,7 +518,7 @@ function foldfin(): BufferGeometry {
         [0, 0.075, -0.17],
         [0, -0.075, -0.17],
       ],
-      ...{ thick: 0.005, steps: 2, tint: 0xf2ede0, edge: 0xffd9a8, glow: 0.4 },
+      ...{ thick: 0.005, steps: 1, tint: 0xf2ede0, edge: 0xffd9a8, glow: 0.4 },
     })
     .build();
 }
@@ -523,17 +526,20 @@ function foldfin(): BufferGeometry {
 /** A finger of dark glass with a row of lamps under it, for looking up at. */
 function risen(): BufferGeometry {
   const flesh = new Flesh().loft(
-    [
-      ring(0.1, 0.008, -0.01, 0.01),
-      ring(0.085, 0.022, -0.026, 0.024),
-      ring(0.04, 0.026, -0.036, 0.03),
-      ring(-0.02, 0.018, -0.026, 0.022),
-      ring(-0.09, 0.006, -0.009, 0.009),
-      ring(-0.13, 0.002, -0.004, 0.004),
-    ],
+    flowing(
+      [
+        ring(0.1, 0.008, -0.01, 0.01),
+        ring(0.085, 0.022, -0.026, 0.024),
+        ring(0.04, 0.026, -0.036, 0.03),
+        ring(-0.02, 0.018, -0.026, 0.022),
+        ring(-0.09, 0.006, -0.009, 0.009),
+        ring(-0.13, 0.002, -0.004, 0.004),
+      ],
+      0.052,
+    ),
     7,
     (_x, _y, z, around) => {
-      const lamp = soft(-around, 0.3, 0.8) * soft(sin(z * 95), -0.2, 0.5);
+      const lamp = soft(-around, 0.3, 0.8) * (0.35 + 0.65 * soft(sin(z * 95), -0.9, 0.9));
       return [dye(0x1c2438, 0x8fb6d8, soft(-around, 0, 0.8)), 0.14 + 2.4 * lamp];
     },
   );
@@ -549,7 +555,7 @@ function risen(): BufferGeometry {
         [0, 0.045, -0.18],
         [0, -0.045, -0.18],
       ],
-      ...{ thick: 0.004, steps: 2, tint: 0x3a4a68, edge: 0xb8d8f0, glow: 0.7 },
+      ...{ thick: 0.004, steps: 1, tint: 0x3a4a68, edge: 0xb8d8f0, glow: 0.7 },
     })
     .build();
 }
@@ -557,14 +563,17 @@ function risen(): BufferGeometry {
 /** Pale, blind and as long as a forearm. It hears with the long threads round its head. */
 function hushling(): BufferGeometry {
   const flesh = new Flesh().loft(
-    [
-      ring(0.2, 0.012, -0.016, 0.012),
-      ring(0.17, 0.036, -0.036, 0.034),
-      ring(0.09, 0.043, -0.045, 0.042),
-      ring(-0.02, 0.03, -0.033, 0.032),
-      ring(-0.13, 0.014, -0.018, 0.017),
-      ring(-0.22, 0.004, -0.007, 0.007),
-    ],
+    flowing(
+      [
+        ring(0.2, 0.012, -0.016, 0.012),
+        ring(0.17, 0.036, -0.036, 0.034),
+        ring(0.09, 0.043, -0.045, 0.042),
+        ring(-0.02, 0.03, -0.033, 0.032),
+        ring(-0.13, 0.014, -0.018, 0.017),
+        ring(-0.22, 0.004, -0.007, 0.007),
+      ],
+      0.085,
+    ),
     9,
     (_x, _y, z, around) => {
       const line = bump(around, 0, 0.22) * soft(z, -0.2, -0.1);
@@ -587,7 +596,7 @@ function hushling(): BufferGeometry {
         [c * long * 0.62, s * long * 0.5, 0.165 - long * 0.55],
         [c * long * 0.62, s * long * 0.5, 0.147 - long * 0.55],
       ],
-      ...{ thick: 0.011, steps: 4, bow: 0.05 * s, tint: 0xeed9d4, edge: 0xffffff, glow: 0.9 },
+      ...{ thick: 0.011, steps: 3, bow: 0.05 * s, tint: 0xeed9d4, edge: 0xffffff, glow: 0.9 },
       beat: turn,
     });
   }
@@ -601,7 +610,7 @@ function hushling(): BufferGeometry {
         [0, 0.07, -0.31],
         [0, -0.07, -0.31],
       ],
-      ...{ thick: 0.004, steps: 2, tint: 0xe9cfca, edge: 0xffffff, glow: 0.7 },
+      ...{ thick: 0.004, steps: 1, tint: 0xe9cfca, edge: 0xffffff, glow: 0.7 },
     })
     .build();
 }
