@@ -8,7 +8,7 @@ import { Library } from './library';
 import { early, recorded } from './recorded';
 import type { MadeSound, SoundOrder } from './sound.worker';
 import type { Passage, SoundLayer } from './layer';
-import { RainVoice } from './rain-voice';
+import { RainVoice, type Cover } from './rain-voice';
 import { Coast, windExposure } from './coast';
 import { Quaternion, Vector3 } from 'three';
 import { bearing, lays, toward } from './field';
@@ -119,6 +119,12 @@ const APART = 0.011;
 /** Water closing over the head, or falling away from it. */
 const allOver: readonly Vec3[] = [bearing(300, 20), bearing(60, 20), bearing(180, 45)];
 
+/** Hertz that come in from outside: all of them in the open, and these into a cave in a storm. */
+const OPEN = 20000;
+const CAVE = 1300;
+/** Metres of sea above the head at which the roof is under it too. */
+const ROOF = 2.5;
+
 /** Seconds for the sea and wind of one place to become those of the next. */
 const CROSSING = 12;
 
@@ -166,6 +172,10 @@ export class WebAudio implements AudioService, GameSystem {
   private roomHeard = false;
   private rain: RainVoice | undefined;
   private rainHeard = false;
+  private patterHeard = false;
+  /** How bad the weather is outside, from 0 to 1. */
+  private foul = 0;
+  private edge = 0;
   private shelter: 'none' | 'powered' | 'dark' = 'none';
   private deep = false;
   private enclosed = false;
@@ -355,11 +365,19 @@ export class WebAudio implements AudioService, GameSystem {
         // It breaks somewhere in the sky, and rolls away from there over the rest of it.
         const from = 360 * Math.random();
         const way = Math.random() < 0.5 ? 1 : -1;
-        const muffled = this.underwater ? 0.25 : this.shelter === 'none' ? 1 : 0.5;
+        const { cover } = this;
+        const muffled = this.underwater
+          ? 0.25
+          : cover === 'none'
+            ? 1
+            : cover === 'rock'
+              ? 0.7
+              : 0.5;
         this.play(audioCueId(distance < 0.45 ? 'thunder_near' : 'thunder_far'), {
           volume: muffled * (1 - 0.4 * distance),
           toward: [0, 75, 150].map((on) => bearing(from + way * on, 50 - 30 * distance)),
           apart: 0.22,
+          ...(cover !== 'none' && { dull: cover === 'rock' ? 1800 : 700 }),
         });
       }),
       // A menu stops the world, so nothing should be left running behind it.
@@ -382,7 +400,7 @@ export class WebAudio implements AudioService, GameSystem {
       this.ambience = ctx.createGain();
       this.filter = ctx.createBiquadFilter();
       this.filter.type = 'lowpass';
-      this.filter.frequency.value = this.cutoff();
+      this.filter.frequency.value = this.edge = this.cutoff();
       this.ambience.connect(this.filter);
       this.filter.connect(round);
       this.context = ctx;
@@ -532,16 +550,32 @@ export class WebAudio implements AudioService, GameSystem {
     if (this.current && text) this.caption(text);
   }
 
-  /** Walls keep the weather out, and water keeps more out still. */
+  private get cover(): Cover {
+    if (this.underwater) return 'none';
+    if (this.shelter !== 'none') return 'roof';
+    return this.passage?.underRock ? 'rock' : 'none';
+  }
+
+  /** Walls keep the weather out, and water keeps more out still. A cave is open at one end. */
   private cutoff(): number {
-    return this.underwater ? 180 : this.shelter === 'none' ? 20000 : 460;
+    if (this.underwater) return 180;
+    const { cover } = this;
+    return cover === 'roof' ? 460 : cover === 'rock' ? OPEN * (CAVE / OPEN) ** this.foul : OPEN;
+  }
+
+  /** Slide to what gets through now. */
+  private muffle(seconds: number): void {
+    const edge = this.cutoff();
+    if (!this.context || !this.filter || Math.abs(edge - this.edge) < 0.02 * edge) return;
+    this.edge = edge;
+    this.filter.frequency.setTargetAtTime(edge, this.context.currentTime, seconds);
   }
 
   /** Being indoors: the world outside goes dull, and a powered room hums. */
   private settle(): void {
     const { context: ctx } = this;
     if (!ctx || !this.desk || !this.library || !this.unlocked) return;
-    this.filter?.frequency.setTargetAtTime(this.cutoff(), ctx.currentTime, 0.12);
+    this.muffle(0.35);
     const powered = this.shelter === 'powered';
     if (powered)
       this.room ??= new EngineVoice(
@@ -562,8 +596,7 @@ export class WebAudio implements AudioService, GameSystem {
     if (this.underwater === wet) return;
     this.underwater = wet;
     this.sampleIn = 0;
-    if (this.context)
-      this.filter?.frequency.setTargetAtTime(this.cutoff(), this.context.currentTime, 0.045);
+    this.muffle(0.045);
     if (wet) {
       this.startCurrent();
       this.play(audioCueId('water_entry'), { toward: allOver });
@@ -699,6 +732,11 @@ export class WebAudio implements AudioService, GameSystem {
         copy.connect(all, 0, channel);
         if (i) others.push(copy);
       }
+    } else if (options.dull) {
+      const wall = ctx.createBiquadFilter();
+      wall.type = 'lowpass';
+      wall.frequency.value = options.dull;
+      source.connect(wall).connect(envelope);
     } else source.connect(envelope);
     /** What has to be let go of when it is over. */
     const placed: AudioNode[] = [];
@@ -793,18 +831,28 @@ export class WebAudio implements AudioService, GameSystem {
     return handle;
   }
 
-  private listenForRain(rain: number, depth: number): void {
-    const { context, ambience, library } = this;
-    if (!context || !ambience || !library) return;
-    // It fades out a few metres down.
-    const amount = rain * Math.max(0, 1 - depth / 7);
-    if (amount > 0) this.rain ??= new RainVoice(context, ambience, library);
-    const roofed = this.shelter !== 'none';
-    this.rain?.set(amount, roofed);
-    if (!this.rainHeard && amount > 0.12) {
+  /** `sky` is how much of it can be seen from here: none far down in a cave. */
+  private listenForRain(rain: number, depth: number, sky: number): void {
+    const { context, ambience, library, desk, cover } = this;
+    if (!context || !ambience || !library || !desk) return;
+    // It fades out a few metres down, and a room with the sea over it has no rain on its roof.
+    const over = this.services?.world.sampleWater(this.position).around ?? 0;
+    const amount =
+      rain * Math.max(0, 1 - depth / 7) * Math.min(1, Math.max(0, (ROOF - over) / (ROOF - 1)));
+    if (amount > 0)
+      this.rain ??= new RainVoice(context, ambience, desk.field('world').round, library);
+    this.rain?.set(amount, cover, cover === 'rock' ? 0.35 + 0.65 * Math.min(1, sky / 0.4) : 1);
+    if (rain < 0.02) this.rainHeard = this.patterHeard = false;
+    if (amount <= 0.12) return;
+    if (cover !== 'none' && !this.patterHeard) {
+      this.patterHeard = this.rainHeard = true;
+      this.caption(
+        cover === 'rock' ? 'Rain patters on the rock overhead.' : 'Rain patters on the roof.',
+      );
+    } else if (!this.rainHeard) {
       this.rainHeard = true;
-      this.caption(roofed ? 'Rain drums on the roof.' : 'Rain begins to fall.');
-    } else if (rain < 0.02) this.rainHeard = false;
+      this.caption('Rain begins to fall.');
+    }
   }
 
   setListener([x, y, z]: Vec3, [fx, fy, fz]: Vec3, [ux, uy, uz]: Vec3 = up): void {
@@ -875,7 +923,11 @@ export class WebAudio implements AudioService, GameSystem {
         const weather = this.services.sky;
         const gale = weather && depth === 0 ? Math.max(0, (weather.wind - 0.25) / 0.75) : 0;
         const exposure = walls * Math.min(1.25, ridge + 0.8 * gale * (0.35 + 0.65 * sky));
-        if (weather) this.listenForRain(weather.rain, depth);
+        this.foul = weather
+          ? Math.min(1, Math.max(0, 1.6 * weather.rain, (weather.wind - 0.35) / 0.4))
+          : 0;
+        this.muffle(0.35);
+        if (weather) this.listenForRain(weather.rain, depth, sky);
         this.coast?.sample(
           this.services.world,
           this.position,

@@ -602,6 +602,8 @@ export interface PlayOptions {
   readonly toward?: readonly Vec3[];
   readonly apart?: number;
   readonly volume?: number;
+  /** Hertz above which a wall lets none of it through. */
+  readonly dull?: number;
   readonly loop?: boolean;
 }
 

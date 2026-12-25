@@ -103,6 +103,10 @@ export const world: readonly Source[] = [
     'THUNDER/THUN_Thunder claps with long ring out; variation_CS_USC.flac',
     [{ name: 'thunder-near', at: [[0.16, 8.6]], fade: [0.004, 3] }],
   ),
+  // One drop at a time on something hard, without the top of it that ticks.
+  film('ia601600.us.archive.org/10', 'GOLD_TAPE_39_Miscellaneous', 'G39-22-Rain on Concrete.flac', [
+    { name: 'rain-patter', at: [[7, 37]], loop: 2, above: 260, below: 4200 },
+  ]),
   film(
     'ia601608.us.archive.org/9',
     'Red_Library_Nature_Rain',

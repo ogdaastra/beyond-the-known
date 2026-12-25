@@ -19,6 +19,8 @@ export interface SoundLayer {
 
 /** What stands between a short sound and the ear: a wall, the water, the room it is heard in. */
 export interface Passage {
+  /** Dry, and under rock that nobody built. */
+  readonly underRock?: boolean;
   /**
    * Returns the node to listen to in place of `source`. `carry` is how far it is loud, in metres, and
    * `answer` how much of the room's answer there is to be, from 0 to 1.
