@@ -303,7 +303,7 @@ const large: readonly Blend[] = [
         snort([12.64, 13.62], { after: 0.3, speed: [0.42, 0.3], level: 0.7, fade: [0.1, 1.4] }),
       ],
       [
-        spouts([14.1, 16.4], { speed: 0.72, fade: [0.15, 1.2] }),
+        spouts([14.1, 15.95], { speed: 0.62, fade: [0.15, 1.2] }),
         snort([18.76, 19.7], { after: 0.3, speed: [0.45, 0.32], level: 0.7, fade: [0.1, 1.4] }),
       ],
     ],
@@ -398,7 +398,7 @@ const large: readonly Blend[] = [
         lion([7.2, 8.8], { speed: [0.9, 1.1], level: 0.5, fade: [0.6, 0.2] }),
       ],
       [
-        spouts([18.46, 20.4], { speed: [1, 1.4], fade: [0.5, 0.3] }),
+        spouts([18.46, 19.72], { speed: [1, 1.4], fade: [0.5, 0.3] }),
         elephant([8.28, 10.2], { speed: [0.9, 1.2], level: 0.45, fade: [0.6, 0.2] }),
       ],
     ],
@@ -450,7 +450,7 @@ const large: readonly Blend[] = [
       ],
       [
         rubble([5.9, 6.9], { speed: 0.95 }),
-        spouts([18.46, 19.9], { speed: 1.4, level: 0.7, fade: [0.2, 0.4] }),
+        spouts([18.46, 19.72], { speed: 1.4, level: 0.7, fade: [0.2, 0.4] }),
       ],
     ],
   },
@@ -462,7 +462,7 @@ const large: readonly Blend[] = [
       [
         seal([0.84, 1.2], { speed: 0.42 }),
         dirt([8.3, 9.0], { speed: 0.85, level: 0.8 }),
-        splinters([24.06, 24.7], { after: 0.06, speed: 0.6, level: 0.4 }),
+        splinters([41.96, 42.6], { after: 0.06, speed: 0.6, level: 0.4 }),
         bear([3.0, 4.2], { after: 0.1, speed: 1, level: 0.4, fade: [0.05, 0.6] }),
       ],
       [
@@ -476,9 +476,9 @@ const large: readonly Blend[] = [
   {
     name: 'cleft-snap',
     takes: [
-      [seal([13.86, 14.04], { speed: 0.62 }), splinters([24.06, 24.3], { level: 0.35 })],
+      [seal([13.86, 14.04], { speed: 0.62 }), splinters([41.96, 42.2], { level: 0.35 })],
       [seal([17.92, 18.1], { speed: 0.62 }), splinters([32.24, 32.5], { level: 0.35 })],
-      [seal([18.4, 18.64], { speed: 0.62 }), splinters([33.6, 33.85], { level: 0.35 })],
+      [seal([18.4, 18.64], { speed: 0.62 }), splinters([37.22, 37.47], { level: 0.35 })],
     ],
   },
   {
@@ -517,7 +517,7 @@ const large: readonly Blend[] = [
         singer([57.58, 59.5], { after: 1, speed: 0.36, level: 0.3, fade: [1.5, 2] }),
       ],
       [
-        spouts([18.1, 20.8], { speed: [0.46, 0.4], fade: [2, 2.8] }),
+        spouts([17.2, 19.7], { speed: [0.44, 0.38], fade: [2, 2.8] }),
         singer([52.22, 53.88], { after: 1, speed: 0.34, level: 0.3, fade: [1.5, 2] }),
       ],
     ],

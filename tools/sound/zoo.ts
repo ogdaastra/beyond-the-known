@@ -130,13 +130,7 @@ export const drinking = speaker(
   { above: 200 },
 );
 export const batWings = speaker(gold('03-Bats flying'), { above: 200 });
-export const chatter = speaker(
-  tape(
-    'SSE_Library_CREATURES',
-    'AVIAN/CREAAvian_Prehistoric bird; clucking and excited chatter_CS_USC',
-  ),
-  { above: 250 },
-);
+export const monkey = speaker(gold('22-Monkey Squeals'), { above: 250 });
 export const tropics = speaker(
   tape('SSE_Library_BIRDS', 'TROPICAL/BIRDTrop_Screaming tropical birds_CS_USC'),
   { above: 500 },

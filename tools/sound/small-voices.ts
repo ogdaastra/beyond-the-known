@@ -184,7 +184,7 @@ const swimmers: readonly Blend[] = [
     name: 'drover-take',
     takes: [
       [zoo.spouts([5, 6.9], { speed: [1.5, 2.2], above: 200, fade: [0.25, 0.35] })],
-      [zoo.spouts([18.6, 20.4], { speed: [1.5, 2.2], above: 200, fade: [0.25, 0.35] })],
+      [zoo.spouts([18.6, 19.7], { speed: [1.5, 2.2], above: 200, fade: [0.25, 0.35] })],
     ],
   },
   {
@@ -317,7 +317,7 @@ const swimmers: readonly Blend[] = [
         zoo.dirt([11.18, 11.8], { after: 0.02, speed: 0.9, level: 0.6 }),
       ],
       [
-        zoo.splinters([33.6, 34.6], { speed: 0.85 }),
+        zoo.splinters([49.02, 50], { speed: 0.85 }),
         zoo.seal([13.86, 14.02], { after: 0.04, speed: 0.6, level: 0.9 }),
         zoo.seal([14.34, 14.5], { after: 0.16, speed: 0.7, level: 0.8 }),
         zoo.dirt([4.62, 5.5], { after: 0.02, speed: 0.9, level: 0.6 }),
@@ -365,7 +365,7 @@ const swimmers: readonly Blend[] = [
     water: close,
     takes: [
       [
-        zoo.bigDoor([52.12, 53.1], { speed: 0.85 }),
+        zoo.bigDoor([56.24, 57.3], { speed: 0.85 }),
         zoo.dirt([11.18, 12.0], { speed: 0.7, level: 0.9 }),
         zoo.slab([2.64, 3.28], { speed: 0.7, level: 0.6 }),
       ],
@@ -554,9 +554,9 @@ const walkers: readonly Blend[] = [
   {
     name: 'skirl-alarm',
     takes: [
-      [zoo.chatter([7.16, 7.9], { speed: 1.35, above: 600, fade: [0.01, 0.15] })],
-      [zoo.chatter([8.58, 9.3], { speed: 1.35, above: 600, fade: [0.01, 0.15] })],
-      [zoo.chatter([10.34, 11.1], { speed: 1.35, above: 600, fade: [0.01, 0.15] })],
+      [zoo.monkey([11.15, 12.35], { speed: 1.7, above: 600, fade: [0.01, 0.15] })],
+      [zoo.monkey([16.3, 17.44], { speed: 1.7, above: 600, fade: [0.01, 0.15] })],
+      [zoo.monkey([24.46, 25.64], { speed: 1.7, above: 600, fade: [0.01, 0.15] })],
     ],
   },
   {
@@ -657,12 +657,12 @@ const walkers: readonly Blend[] = [
     name: 'strider-start',
     takes: [
       [
-        zoo.chatter([22.94, 23.5], { speed: 1.3, above: 600, level: 0.6, fade: [0.01, 0.15] }),
+        zoo.monkey([19.95, 20.55], { speed: 1.3, above: 600, level: 0.6, fade: [0.01, 0.15] }),
         zoo.gibbon([14.7, 14.9], { after: 0.18, speed: [0.9, 1.5], fade: [0.02, 0.06] }),
         zoo.hooves([5.5, 6.7], { after: 0.2, speed: 2, level: 0.35, fade: [0.02, 0.1] }),
       ],
       [
-        zoo.chatter([20.98, 21.6], { speed: 1.3, above: 600, level: 0.6, fade: [0.01, 0.15] }),
+        zoo.monkey([29.92, 30.45], { speed: 1.3, above: 600, level: 0.6, fade: [0.01, 0.15] }),
         zoo.gibbon([10.62, 10.84], { after: 0.18, speed: [0.9, 1.6], fade: [0.02, 0.06] }),
         zoo.hooves([2.56, 3.7], { after: 0.2, speed: 2, level: 0.35, fade: [0.02, 0.1] }),
       ],
@@ -673,7 +673,7 @@ const walkers: readonly Blend[] = [
     takes: [
       [
         zoo.slab([4.54, 4.8], { speed: 1.9, above: 400 }),
-        zoo.splinters([33.6, 34.7], { speed: 1.2, above: 500, level: 0.7 }),
+        zoo.splinters([49.02, 50.1], { speed: 1.2, above: 500, level: 0.7 }),
         zoo.slab([2.64, 2.9], { after: 0.34, speed: 2.1, above: 400, level: 0.7 }),
         zoo.slab([6.66, 6.9], { after: 0.6, speed: 2, above: 400, level: 0.6 }),
       ],
@@ -690,7 +690,7 @@ const walkers: readonly Blend[] = [
     takes: [
       [
         zoo.trough([5.3, 7.2], { speed: 0.95, fade: [0.05, 0.5] }),
-        zoo.splinters([35.3, 36.4], { speed: 1.1, level: 0.35, fade: [0.05, 0.3] }),
+        zoo.splinters([57.68, 58.75], { speed: 1.1, level: 0.35, fade: [0.05, 0.3] }),
       ],
       [
         zoo.trough([8.0, 9.9], { speed: 0.95, fade: [0.05, 0.5] }),
