@@ -224,10 +224,13 @@ export function createSeaLight() {
     web ??= causticMap();
     uniforms.seaWeb.value = web;
   }
+  /** Light that the weather in the water takes from every metre, on top of the water itself. */
+  const murk = new Vector3();
   return {
     uniforms,
     dive,
     rooms,
+    murk,
     weave,
     /** Turn the sun's rays as the surface does. A low sun still shines well down into the water. */
     aim(sun: Vector3, direct: number) {
@@ -265,7 +268,7 @@ export function createSeaLight() {
       // Only the direction and length of a ray need to be evaluated per fragment.
       const { deepZone, localLight, seaSun, seaLampPower, seaLampAt } = uniforms;
       const { lerp, smoothstep } = MathUtils;
-      seaLoss(depth, deepZone.value, uniforms.seaEyeLoss.value, rooms.past());
+      seaLoss(depth, deepZone.value, uniforms.seaEyeLoss.value, rooms.past()).add(murk);
       let strength = smoothstep(depth, 0, 1.5) * Math.exp(-0.04 * depth);
       if (deepZone.value > 0 && strength > 0) {
         const light = localLight.value;

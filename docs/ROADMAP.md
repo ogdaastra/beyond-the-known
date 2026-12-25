@@ -25,7 +25,8 @@ Last brought up to date on 24 December 2026.
 - **What you find comes up at the top** in a pill of blue frosted glass. Escape has a menu of its own.
 - **Wrecks, and things to find that are not part of the story,** under water in all six regions. Nothing
   points at them.
-- **A living world:** expeditions with a log of their own, day and night, weather, cold and pressure, three
+- **A living world:** expeditions with a log of their own, day and night, weather that is felt
+  under water as well, with a kind of its own for each of the last three regions, cold and pressure, three
   difficulty modes, and animals of the sea, the land and the air.
 
 ## Where the game is going
@@ -60,9 +61,8 @@ wildlife and danger, matter most. The open sea of every region is alive now, wit
 
 One connected planet with no loading screens. The first region lies in the middle and the others sprawl
 round it and under it, run into each other, and turn up again further out. The last three have their land,
-plants, animals, light, sounds, materials, finds and story. They would still gain from:
+plants, animals, light, sounds, weather, materials, finds and story. They would still gain from:
 
-- **Weather of their own (left for later),** such as red dust over the broken highland and slow storms over the deep.
 - **More to find that is not part of the story,** in side caves off the way down. The floor of the deep and
   the drowned slopes have theirs.
 

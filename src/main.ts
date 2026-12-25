@@ -172,6 +172,7 @@ import { farControls } from './far-controls';
 import { soundingDangers } from './sounding-dangers';
 import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
+import { localWeather } from './local-weather';
 import { quietSea } from './quiet-sea';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
@@ -1490,6 +1491,14 @@ async function boot(): Promise<void> {
       ),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
+    if (sky)
+      systems.push(
+        localWeather(sky, audio, services, {
+          walls: (at) =>
+            !!vehicles?.piloted || !!cabs?.sheltered || !!(kit && enclosureAt(kit, at)),
+          still: () => settings.values.reducedMotion,
+        }),
+      );
     if (music && kit && ears) {
       const sea = systems.find((system) => system instanceof LivingSea);
       const deep = systems.find((system) => system instanceof DeepLife);

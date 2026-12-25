@@ -11,7 +11,7 @@ import {
   Vector3,
   type Scene,
 } from 'three';
-import type { QualityPreset, SeaLamp, SeaRoom } from '../contracts';
+import type { LocalWeather, QualityPreset, SeaLamp, SeaRoom } from '../contracts';
 import type { createSeaLight } from './sea-light';
 import { seaWater } from './sea-optics';
 
@@ -144,7 +144,8 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
         vec3 hue = seaHue(under);
         float curtain = seaCurtainAt(at, max(0.0, under), seaTime, 2.8) * seaDirect * exp(-0.04 * under);
         vec3 left = exp(-seaEyeLoss * far);
-        vec3 lit = hue * hour * 1.25 + vec3(0.36, 0.44, 0.40) * seaSun * exp(-0.075 * under);
+        vec3 stain = mix(vec3(1.0), seaStain.rgb, seaStain.a);
+        vec3 lit = hue * hour * 1.25 + stain * vec3(0.36, 0.44, 0.40) * seaSun * exp(-0.075 * under);
         lit += vec3(0.42, 0.72, 0.64) * curtain;
         float roomed = seaRoomed(under);
         // In the rooms it catches whatever shines there: crystal, a wave going by, or fire.
@@ -164,6 +165,7 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
           lit += vec3(1.0, 0.97, 0.86) * beam * (1.0 - 0.75 * hour * exp(-0.09 * under));
         }
         float alpha = seen * thin * (flake ? 0.8 : 0.7) * (0.4 + 0.6 * min(1.0, dot(lit, vec3(0.4))));
+        alpha = min(1.0, alpha * (1.0 + 0.9 * seaStain.a));
         colour = vec4(lit * left * alpha, alpha * left.g);
         if (alive) {
           // Its own light: slow and faint, until something swims through it.
@@ -243,7 +245,14 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
       uniforms.roomCount.value = near.length;
     },
     /** `clearing` is how near anything may come, in metres. `tall` is the height of the picture. */
-    update(eye: Vector3, dt: number, tall: number, clearing: number, still: boolean) {
+    update(
+      eye: Vector3,
+      dt: number,
+      tall: number,
+      clearing: number,
+      still: boolean,
+      weather?: LocalWeather,
+    ) {
       points.visible = light.uniforms.seaEyeDepth.value > 0;
       uniforms.tall.value = tall / 2;
       uniforms.clearing.value = clearing;
@@ -251,9 +260,13 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
       const speed = known ? Math.min(8, before.distanceTo(eye) / dt) : 0;
       before.copy(eye);
       known = true;
+      // Something swimming through it wakes what is alive in it, and so does a long wave.
+      const [fx, fy, fz] = weather?.flow ?? [0, 0, 0];
+      const waves =
+        0.8 * (weather?.swell ?? 0) * MathUtils.smoothstep(Math.hypot(fx, fz), 0.12, 0.5);
       uniforms.stir.value = MathUtils.damp(
         uniforms.stir.value,
-        MathUtils.smoothstep(speed, 0.4, 3.4),
+        Math.max(waves, MathUtils.smoothstep(speed, 0.4, 3.4)),
         speed > 1 ? 3 : 0.8,
         dt,
       );
@@ -263,13 +276,18 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
       const [falls, warm, alight] = natureOf(light.uniforms.seaEyeDepth.value);
       uniforms.ash.value = warm;
       uniforms.alight.value = alight;
+      // Red dust from the air comes down in it, and warm water off the floor of a lake goes up.
+      const settling = 0.2 * (weather?.silt ?? 0) - 0.12 * (weather?.breath ?? 0);
       for (const [axis, speed] of SINK.entries())
         sunk.value.setComponent(
           axis,
-          (sunk.value.getComponent(axis) + dt * (falls * speed - 0.16 * warm) + BOX) % BOX,
+          (sunk.value.getComponent(axis) + dt * (falls * speed - 0.16 * warm + settling) + BOX) %
+            BOX,
         );
-      drift.value.x = (drift.value.x + dt * 0.11 * pace) % BOX;
-      drift.value.z = (drift.value.z - dt * 0.07 * pace) % BOX;
+      // It goes wherever the water does, like whoever is swimming in it.
+      drift.value.x = (drift.value.x + dt * (0.11 * pace + fx) + BOX) % BOX;
+      drift.value.y = (drift.value.y + dt * fy + BOX) % BOX;
+      drift.value.z = (drift.value.z + dt * (fz - 0.07 * pace) + BOX) % BOX;
     },
     dispose() {
       points.removeFromParent();
