@@ -42,15 +42,16 @@ export function mountPassages(services: CityServices) {
       for (const part of parts) part.visible = near;
       scene.update(dt, still, eye);
     },
-    /** How it sounds from here, under water, as `BrookVoice` takes it. `rx` and `rz` are to the right. */
-    heard([x, y, z]: Vec3, [rx, rz]: readonly [number, number]) {
+    /** How it sounds from here, under water, as `BrookVoice` takes it. */
+    heard([x, y, z]: Vec3) {
       const { far, at, gas } = nearest([x, y, z]);
       const reach = gas ? HEARD.gas : HEARD.stream;
-      if (far >= reach) return { level: 0, side: 0, rush: 0 };
-      const [ax, az] = [at[0] - x, at[2] - z];
+      if (far >= reach) return { level: 0, from: [0, 0, 0] as Vec3, rush: 0 };
+      const way = [at[0] - x, at[1] - y, at[2] - z] as const;
+      const away = Math.max(6, Math.hypot(...way));
       return {
         level: (gas ? 1 : 0.7) * (1 - far / reach) ** 2,
-        side: Math.max(-1, Math.min(1, (ax * rx + az * rz) / Math.max(6, Math.hypot(ax, az)))),
+        from: [way[0] / away, way[1] / away, way[2] / away] as Vec3,
         rush: gas ? 0.35 : 0.8,
       };
     },

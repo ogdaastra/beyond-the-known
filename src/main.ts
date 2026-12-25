@@ -4,7 +4,7 @@
  *
  * As each workstream lands its real implementation, swap the stub here in one line.
  */
-import { BoxGeometry, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three';
 import {
   SYSTEM_ORDER,
   discoveryId,
@@ -88,6 +88,7 @@ import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
+import { ScanHighlight } from './gameplay/scan-highlight';
 import { returnFlow, inReturnFlow } from './gameplay/return-flow';
 import { SurveyGear } from './gameplay/gear';
 import { FocusSites } from './gameplay/focus-sites';
@@ -167,6 +168,7 @@ import { soundingDangers } from './sounding-dangers';
 import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
+import { allRound } from './all-round';
 import { quietSea } from './quiet-sea';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
@@ -943,14 +945,12 @@ async function boot(): Promise<void> {
     audio.attach(space, space);
     audio.attach(flow);
     if (stones) {
-      const right = new Vector3();
       const brook = new BrookVoice(() => {
         const { camera } = render;
         const { x, y, z } = camera.position;
         if (clock.paused || world.sampleWater([x, y, z]).submerged || aboard())
-          return { level: 0, side: 0, rush: 0 };
-        right.set(1, 0, 0).applyQuaternion(camera.quaternion);
-        return stones.fresh.heard([x, y, z], [right.x, right.z]);
+          return { level: 0, from: [0, 0, 0], rush: 0 };
+        return stones.fresh.heard([x, y, z]);
       });
       audio.attach(brook);
       let lookIn = 0;
@@ -966,14 +966,12 @@ async function boot(): Promise<void> {
       });
     }
     if (passages) {
-      const right = new Vector3();
       const running = new BrookVoice(() => {
         const { camera } = render;
         const { x, y, z } = camera.position;
         if (clock.paused || !world.sampleWater([x, y, z]).submerged || aboard())
-          return { level: 0, side: 0, rush: 0 };
-        right.set(1, 0, 0).applyQuaternion(camera.quaternion);
-        return passages.heard([x, y, z], [right.x, right.z]);
+          return { level: 0, from: [0, 0, 0], rush: 0 };
+        return passages.heard([x, y, z]);
       }, narrows);
       audio.attach(running);
       let lookIn = 0;
@@ -989,7 +987,6 @@ async function boot(): Promise<void> {
       });
     }
     if (far) {
-      const right = new Vector3();
       const under = new UnderVoice(() => {
         const { camera } = render;
         const { x, y, z } = camera.position;
@@ -997,10 +994,10 @@ async function boot(): Promise<void> {
         const away: [number, number, number] = [heart[0] - x, heart[1] - y, heart[2] - z];
         const metres = Math.hypot(...away);
         const near = inHollow([x, y, z]) && !clock.paused ? Math.max(0.12, 1 - metres / 330) : 0;
-        right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+        const one = Math.max(1, metres);
         return {
           level: near * (aboard() || world.sampleWater([x, y, z]).submerged ? 0.45 : 1),
-          side: (right.x * away[0] + right.z * away[2]) / Math.max(1, metres),
+          from: [away[0] / one, away[1] / one, away[2] / one],
           swell: swellAt(clock.elapsed, metres),
           held,
           freed,
@@ -1027,7 +1024,6 @@ async function boot(): Promise<void> {
   let decoys: Decoys | undefined;
   let salvage: Salvage | undefined;
   let diver: Breath | undefined;
-  let recorder: ScannerSystem | undefined;
   let samples: LivingSamples | undefined;
   let tools: HandTools | undefined;
   let alive: ReturnType<typeof sampledHerds> = {};
@@ -1333,6 +1329,7 @@ async function boot(): Promise<void> {
     const kitInHand = new FirstPersonKit({
       movement: () => player.movementMode,
       reducedMotion: () => settings.values.reducedMotion,
+      share: () => settings.values.headMotion / 100,
       createKit: () => makeFieldKit(render.assets, bus),
       own: () => player,
       bracing: () => player.bracing,
@@ -1343,7 +1340,7 @@ async function boot(): Promise<void> {
         return { ...work, drive: skimmer?.view ?? null };
       },
       senses: {
-        scan: () => recorder?.progress ?? 0,
+        scan: () => scanning(),
         signal: () => receiver.reading,
         hour: () => (sky ? hourAt(sky.seconds) : null),
         lungs: () => diver?.lungs ?? null,
@@ -1414,8 +1411,11 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const scanner = new ScannerSystem();
-    scanning = () => scanner.progress;
-    recorder = scanner;
+    scanning = () => Math.max(scanner.progress, deposits?.reading ?? 0);
+    interaction.known = (id) => {
+      const find = scanner.find(id);
+      return !!find && discovery.isRecorded(find);
+    };
     const shining: Lamp[] = [];
     const pod = drifters(content);
     const senses: Omit<LandSenses, 'indoors'> = {
@@ -1500,6 +1500,7 @@ async function boot(): Promise<void> {
       new FocusSites(interaction, scanner, pod),
     );
     systems.push(
+      new ScanHighlight(interaction, scanning, (id) => deposits?.form(id) ?? null),
       new ScanFeedback(
         {
           get progress() {
@@ -1535,7 +1536,13 @@ async function boot(): Promise<void> {
         caller: () => deep?.great?.far ?? Infinity,
       });
       fear = () => (player.movementMode === 'diving' ? dread.quiet : 0);
-      systems.push(...quiet);
+      systems.push(
+        ...quiet,
+        allRound(audio, services, {
+          walls: (at) => !!vehicles?.piloted || !!cabs?.aboard || !!enclosureAt(kit, at),
+          quiet: () => dread.quiet,
+        }),
+      );
       const director = new MusicDirector(music, {
         scored: () => score.playing,
         fromHome: () => homeward(kit, render.camera.position),

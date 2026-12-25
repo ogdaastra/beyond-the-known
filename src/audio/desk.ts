@@ -1,3 +1,6 @@
+import type { Listening } from '../contracts';
+import { Surround, type Field } from './field';
+
 /** Which part of the mix something belongs to. */
 export type Bus =
   /** The explorer, what they hold, and the menus. It is always there. */
@@ -15,6 +18,10 @@ const FLOOR = 0.03;
  * it back from all but the roars leaves everyday sound as it was, and them half as loud again.
  */
 const EVERYDAY = 1 / 1.56;
+/** What a roar loses on its way round the head, given back. */
+const ROAR = 1.45;
+/** How much of the made-up overtones is let in. Good headphones play the note itself. */
+const HELP = { speakers: 0.34, headphones: 0.12 } as const;
 const OPEN = 20000;
 const SHUT = 240;
 
@@ -48,11 +55,15 @@ export class Desk {
   readonly music: GainNode;
   private readonly master: GainNode;
   private readonly murk: BiquadFilterNode;
+  private readonly surround: Surround;
+  private readonly help: GainNode;
+  private readonly fields = new Map<Bus, Field>();
   private quiet = 0;
 
   constructor(
     private readonly context: BaseAudioContext,
     level: number,
+    listening: Listening = 'inzone',
   ) {
     const gain = (to: AudioNode, level = 1) => {
       const node = context.createGain();
@@ -70,7 +81,8 @@ export class Desk {
     limit.connect(context.destination);
     this.master = context.createGain();
     this.master.gain.value = level;
-    this.master.connect(limit);
+    this.surround = new Surround(context, limit, listening);
+    this.master.connect(this.surround.input);
 
     const low = context.createBiquadFilter();
     low.type = 'lowpass';
@@ -82,7 +94,7 @@ export class Desk {
     over.frequency.value = 330;
     over.Q.value = 0.7;
     const little = context.createGain();
-    little.gain.value = 0.34;
+    this.help = little;
     const all = gain(this.master);
     all.connect(low);
     low.connect(fold);
@@ -91,7 +103,7 @@ export class Desk {
     little.connect(this.master);
 
     this.near = gain(all, EVERYDAY);
-    this.loud = gain(all);
+    this.loud = gain(all, ROAR);
     this.music = gain(this.master, EVERYDAY);
     this.murk = context.createBiquadFilter();
     this.murk.type = 'lowpass';
@@ -99,6 +111,22 @@ export class Desk {
     this.murk.Q.value = 0.2;
     this.murk.connect(all);
     this.world = gain(this.murk, EVERYDAY);
+    this.listen(listening);
+  }
+
+  listen(listening: Listening): void {
+    this.surround.listen(listening);
+    this.help.gain.value = HELP[listening === 'speakers' ? 'speakers' : 'headphones'];
+  }
+
+  /** The same group, for sounds that come from somewhere. */
+  field(name: Bus): Field {
+    let field = this.fields.get(name);
+    if (!field) {
+      field = this.surround.field(this[name]);
+      this.fields.set(name, field);
+    }
+    return field;
   }
 
   bus(name: Bus): GainNode {

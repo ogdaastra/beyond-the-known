@@ -2,6 +2,7 @@ import type * as RapierModule from '@dimforge/rapier3d-compat';
 import type { Collider, ColliderDesc, Vector } from '@dimforge/rapier3d-compat';
 import {
   SYSTEM_ORDER,
+  type ColliderDesc as Desc,
   type ColliderShape,
   type CollisionGroup,
   type GameSystem,
@@ -27,6 +28,7 @@ const membership = (group: CollisionGroup): number => (bits[group] << 16) | 0xff
 const vector = ([x, y, z]: Vec3): Vector => ({ x, y, z });
 /** Metres that a character keeps from everything solid. */
 const SKIN = 0.01;
+const none: readonly Desc[] = [];
 
 function shapeFor(R: Rapier, shape: ColliderShape): ColliderDesc {
   const D = R.ColliderDesc;
@@ -67,6 +69,9 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
   const world = new R.World({ x: 0, y: 0, z: 0 });
   const colliders = new Map<number, Collider>();
   const metadata = new Map<number, { group: CollisionGroup; userData: string | null }>();
+  /** The shapes that belong to something with a name. */
+  const named = new Map<string, { readonly id: number; readonly desc: Desc }[]>();
+  const lists = new Map<string, readonly Desc[]>();
   const ray = new R.Ray(vector([0, 0, 0]), vector([0, 0, 0]));
   let nextId = 1;
   let dirty = false;
@@ -123,11 +128,36 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
       colliders.set(id, collider);
       metadata.set(collider.handle, { group: desc.group, userData: desc.userData ?? null });
       dirty = true;
+      if (desc.userData !== undefined) {
+        const own = named.get(desc.userData);
+        if (own) own.push({ id, desc });
+        else named.set(desc.userData, [{ id, desc }]);
+        lists.delete(desc.userData);
+      }
       return { id };
+    },
+    shapesOf(userData) {
+      const ready = lists.get(userData);
+      if (ready) return ready;
+      const own = named.get(userData);
+      if (!own) return none;
+      const list = own.map(({ desc }) => desc);
+      lists.set(userData, list);
+      return list;
     },
     removeCollider({ id }) {
       const collider = colliders.get(id);
       if (!collider) return;
+      const name = metadata.get(collider.handle)?.userData;
+      const own = name && named.get(name);
+      if (own) {
+        lists.delete(name);
+        own.splice(
+          own.findIndex((one) => one.id === id),
+          1,
+        );
+        if (!own.length) named.delete(name);
+      }
       colliders.delete(id);
       remove(collider);
     },
@@ -301,6 +331,8 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
       disposed = true;
       colliders.clear();
       metadata.clear();
+      named.clear();
+      lists.clear();
       world.free();
     },
   };

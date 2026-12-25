@@ -1,3 +1,4 @@
+import { makerHatch } from './horizon-rooms';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import {
   SYSTEM_ORDER,
@@ -344,6 +345,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       angle: 0,
       half: (x1 - x0) / 2,
       side: 1,
+      hatch: makerHatch,
     };
   }
   readonly outside = (): Outside | null =>

@@ -27,6 +27,8 @@ const preferences = z.object({
   captions: z.boolean().default(false),
   /** A roar and close thunder come in gently, and at less than half of their loudness. */
   softSounds: z.boolean().default(false),
+  /** What the sound is made for: a place all round the head, or two sides of a room. */
+  listening: z.enum(['inzone', 'headphones', 'speakers']).default('inzone'),
   /** A line at the top of the view about each thing that is scanned or found out. */
   notices: z.boolean().default(true),
   controlHints: z.boolean().default(false),
@@ -94,6 +96,7 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     commentary: diagnostics,
     captions: diagnostics,
     softSounds: false,
+    listening: 'inzone',
     notices: true,
     controlHints: false,
     noticeTime: 100,
@@ -214,6 +217,7 @@ export class Settings {
     }
     audio.setMasterVolume(volume / 100);
     audio.soften?.(this.values.softSounds);
+    audio.listenOn?.(this.values.listening);
     this.musicLevel?.(this.values.music / 100);
     root.style.setProperty('--text-scale', String(textScale / 100));
     root.dataset['commentary'] = this.values.commentary ? 'on' : 'off';

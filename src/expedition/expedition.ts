@@ -303,6 +303,10 @@ export class Expedition {
     if (!plan || this.knows(plan) || this.scanned.has(partKey(site, piece.piece))) return null;
     return this.planName(plan.id);
   }
+  /** Nothing is left of a piece that was scanned. */
+  gone(site: Pick<FragmentSiteDefinition, 'id'>, piece: FragmentPiece): boolean {
+    return this.scanned.has(partKey(site, piece.piece));
+  }
   planName(id: string): string {
     return this.vehicles.get(id)?.name ?? this.name(this.recipes.get(id)?.result.item ?? '');
   }
@@ -424,9 +428,26 @@ export class Expedition {
         return false;
       }
     }
-    const done = this.pack.add([recipe.result]) || storage.add([recipe.result]);
+    // What goes straight on needs no space anywhere.
+    const { equipment } = this.items.get(recipe.result.item) ?? {};
+    const worn = !!equipment && this.goesOn(recipe.result.item);
+    const done = worn || this.pack.add([recipe.result]) || storage.add([recipe.result]);
     if (!done || trial) undo();
+    else if (worn) {
+      this.worn.set(equipment.slot, recipe.result.item);
+      this.refit();
+      this.bus.emit('loadout:changed', { restored: false });
+    }
     return done;
+  }
+
+  /**
+   * Whether something new is put on as soon as it is made: there is nothing where it is worn. A
+   * habitat builder waits to be asked for, because it opens its list as soon as it is in the hand.
+   */
+  goesOn(item: string): boolean {
+    const { equipment } = this.items.get(item) ?? {};
+    return !!equipment && !this.worn.has(equipment.slot) && !equipment.effects.buildMetres;
   }
 
   wornIn(slot: EquipmentSlot): ItemDefinition | null {

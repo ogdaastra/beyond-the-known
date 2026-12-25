@@ -1,4 +1,4 @@
-import type { Cut, Source } from './source';
+import type { Blend, Cut, Source } from './source';
 
 /** Where archive.org keeps each of these boxes of tape. */
 const shelves = {
@@ -67,6 +67,13 @@ export const tools: readonly Source[] = [
     { name: 'buzz-twice', at: [[2.38, 4.02]], fade: [0.01, 0.05] },
     { name: 'buzz-low', at: [[2.38, 3.1]], fade: [0.01, 0.15] },
   ]),
+  // Hot, and hurt. Neither of them is like anything else that warns.
+  from('GOLD_TAPE_39_Miscellaneous', 'G39-24-Steam Hiss', [
+    { name: 'warn-heat', at: [[6, 7.7]], above: 250, below: 3600, fade: [0.06, 1.1] },
+  ]),
+  from('SSE_Library_MACHINES', 'MEDICAL/MACHMed_EKG heart rate of 120 BPM_CS_USC', [
+    { name: 'warn-body', at: [[0.03, 1.6]], below: 2600, fade: [0.02, 0.12] },
+  ]),
   from('GOLD_TAPE_31_Doors', 'G31-03-Huge Metal Door', [
     { name: 'huge-door', at: [[13.6, 19.9]], fade: [0.01, 0.9] },
   ]),
@@ -128,9 +135,6 @@ export const tools: readonly Source[] = [
   from('GOLD_TAPE_45_Submarine_Effects', 'G45-02-Short Bursts Sub Alarms', [
     { name: 'ascent', at: [[0.05, 1.75]], fade: [0.03, 0.12] },
     { name: 'depth-alarm', at: [[5.42, 6.05]], fade: [0.02, 0.06] },
-  ]),
-  from('GOLD_TAPE_45_Submarine_Effects', 'G45-05-Ship Submarine Detector', [
-    { name: 'detector', at: [[12, 16.3]], above: 200, loop: 0.3 },
   ]),
   from('GOLD_TAPE_45_Submarine_Effects', 'G45-07-Close Sonar Blips', [
     { name: 'pulse-near', at: [[5.66, 6.7]], above: 300, fade: [0.01, 0.4] },
@@ -684,4 +688,29 @@ export const tools: readonly Source[] = [
       ],
     },
   ]),
+];
+
+const { cuts: _whirr, ...whirr } = from(
+  'Red_Library_Tools',
+  'R18-20-Small Electric Tool Buzzing',
+  [],
+);
+const { cuts: _ticks, ...ticks } = from(
+  'Red_Library_Machines_1',
+  'R11-44-Radiation Geiger Counter',
+  [],
+);
+
+/** What a machine nobody has built yet sounds like, out of ones that somebody has. */
+export const machines: readonly Blend[] = [
+  {
+    // The scanner's collar winds up while its counter ticks. A scan takes a second.
+    name: 'scanner',
+    takes: [
+      [
+        { from: whirr, at: [0.3, 2.3], speed: [1.3, 2], above: 400, fade: [0.03, 0.06] },
+        { from: ticks, at: [2.6, 4], speed: 1.15, above: 500, fade: [0.01, 0.06], level: 0.8 },
+      ],
+    ],
+  },
 ];

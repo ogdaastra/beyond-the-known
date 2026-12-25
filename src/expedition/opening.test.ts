@@ -2,7 +2,7 @@ import { type BufferGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { depositModel } from './deposit-models';
 import { emberVent, ventHeat } from './ember-vent';
-import { openingShape } from './opening';
+import { openingShape, standing } from './opening';
 
 const [OPEN, SHUT] = [9, 4];
 
@@ -28,6 +28,18 @@ describe('things that open and shut', () => {
       }
     },
   );
+
+  it('hands out the shape of one that is half way', () => {
+    const { geometry, opens } = depositModel('gape_clam');
+    const shape = geometry();
+    const same = standing(shape, 0.2);
+    for (const open of [0, 0.5, 1]) {
+      const stood = standing(shape, open, same).getAttribute('position');
+      const straight = opens?.(open).getAttribute('position');
+      for (let i = 0; i < stood.count; i += 7)
+        expect(stood.getY(i)).toBeCloseTo(straight?.getY(i) ?? NaN, 5);
+    }
+  });
 
   it('says so when a pose is made of other points', () => {
     const { opens } = depositModel('gape_clam');

@@ -1,3 +1,4 @@
+import type { Mesh } from 'three';
 import {
   BoxGeometry,
   BufferAttribute,
@@ -5,19 +6,16 @@ import {
   CylinderGeometry,
   InstancedMesh,
   Matrix4,
-  Mesh,
   MeshBasicMaterial,
-  TorusGeometry,
   Vector3,
   type BufferGeometry,
-  type MeshLambertMaterial,
   type Object3D,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { EntityId, Vec3 } from '../contracts';
 import { scanBeam } from './scan-beam';
-import { SCANNER, SPINE, spine } from './scanner-parts';
+import { SCANNER, SPINE, spine, windowLights } from './scanner-parts';
 import { receiverScope, scannerScreen } from './tool-screens';
 
 export function tint(shape: BufferGeometry, colour: number): BufferGeometry {
@@ -56,22 +54,6 @@ export const cell = () =>
     tint(new CylinderGeometry(0.009, 0.009, 0.01, 10).translate(0, 0.043, 0), 0xffd08a),
   ]);
 
-/** The bright inside of the ring at the tip, which turns while something is being read. */
-function iris(): BufferGeometry {
-  const { radius } = SCANNER.ring;
-  const parts = [tint(new TorusGeometry(radius - 0.0012, 0.0011, 6, 64), 0x8fa1a8)];
-  for (let i = 0; i < 3; i++)
-    parts.push(
-      tint(
-        new TorusGeometry(radius - 0.0026, 0.0019, 6, 14, Math.PI * 0.32).rotateZ(
-          (i / 3) * Math.PI * 2,
-        ),
-        i ? cream : orange,
-      ),
-    );
-  return weld(parts);
-}
-
 export function housing(): BufferGeometry {
   return weld([
     tint(new RoundedBoxGeometry(0.074, 0.056, 0.014, 2, 0.006), dark),
@@ -82,6 +64,17 @@ export function housing(): BufferGeometry {
 }
 
 const LAMPS = SCANNER.lamps.count;
+const LIGHTS = SCANNER.window.count;
+const LIT = new Color(0x7dffe4);
+const UNLIT = new Color(0x0e3238);
+
+/** A set of small lights that are part of a tool. */
+function lights(name: string, shape: BoxGeometry, count: number) {
+  const mesh = new InstancedMesh(shape, new MeshBasicMaterial({ toneMapped: false }), count);
+  mesh.name = name;
+  mesh.frustumCulled = false;
+  return mesh;
+}
 
 /** What there is to show on the tools this frame. */
 export interface Readings {
@@ -102,8 +95,19 @@ export interface Readings {
 
 /** The working parts of the scanner and the receiver. */
 export class Instruments {
-  private readonly ring: Mesh;
-  private readonly lamps: InstancedMesh<BoxGeometry, MeshBasicMaterial>;
+  private readonly lamps = lights(
+    'scanner-lamps',
+    new BoxGeometry(0.0068, 0.0016, 0.0098).rotateX(-SPINE),
+    LAMPS,
+  );
+  /** Behind the window of the head. A light runs from side to side there while it reads. */
+  private readonly window = lights(
+    'scanner-window',
+    new BoxGeometry(0.005, 0.0018, 0.0066),
+    LIGHTS,
+  );
+  private readonly levels = new Float32Array(LIGHTS).fill(-1);
+  private sweep = 0;
   private readonly display = scannerScreen();
   private readonly scope = receiverScope();
   private readonly beam = scanBeam();
@@ -118,25 +122,18 @@ export class Instruments {
     private readonly scanner: Mesh,
     private readonly receiver: Mesh,
     hands: Object3D,
-    material: MeshLambertMaterial,
   ) {
-    this.ring = new Mesh(iris(), material);
-    this.ring.name = 'scanner-iris';
-    this.ring.position.set(0, SCANNER.axis, SCANNER.ring.z);
-    this.lamps = new InstancedMesh(
-      new BoxGeometry(0.0042, 0.0016, 0.0098).rotateX(-SPINE),
-      new MeshBasicMaterial({ toneMapped: false }),
-      LAMPS,
-    );
-    this.lamps.name = 'scanner-lamps';
     const place = new Matrix4();
     const { from, to } = SCANNER.lamps;
     for (let i = 0; i < LAMPS; i++) {
       const z = from + ((to - from) * i) / (LAMPS - 1);
       this.lamps.setMatrixAt(i, place.makeTranslation(0, spine(z) + 0.0009, z));
     }
-    this.lamps.frustumCulled = false;
-    scanner.add(this.display.mesh, this.ring, this.lamps);
+    for (const [i, [x, y, turn]] of windowLights().entries()) {
+      place.makeRotationZ(turn).setPosition(x, SCANNER.axis + y, SCANNER.window.z);
+      this.window.setMatrixAt(i, place);
+    }
+    scanner.add(this.display.mesh, this.window, this.lamps);
     receiver.add(this.scope.mesh);
     hands.add(this.beam.mesh);
   }
@@ -151,26 +148,25 @@ export class Instruments {
   /** `inHand` is the tool that can be seen, and `point` puts a point of it where it is drawn. */
   update(seen: Readings, inHand: Object3D | null, point: (at: Vector3) => Vector3): void {
     const { dt, now, still, progress, focus } = seen;
-    const { scanner, receiver, ring } = this;
+    const { scanner, receiver } = this;
     const reading = inHand === scanner && progress > 0 && progress < 1;
     if (this.result && (now > this.result.until || (reading && focus !== this.result.target)))
       this.result = null;
 
     // The face of a tool arrives with the tool.
     const built = (part: Mesh) => 'position' in part.geometry.attributes;
-    this.display.mesh.visible = this.lamps.visible = ring.visible = built(scanner);
+    this.display.mesh.visible = this.lamps.visible = this.window.visible = built(scanner);
     this.scope.mesh.visible = built(receiver);
 
-    if (reading && !still) ring.rotation.z -= dt * 5.5;
-    if (this.result && !still && now > this.result.until - 0.3) ring.rotation.z += dt * 1.5;
     const lit = this.result ? LAMPS : reading ? Math.ceil(progress * LAMPS) : 0;
     if (lit !== this.lit) {
       this.lit = lit;
       const colour = new Color();
-      for (let i = 0; i < LAMPS; i++)
-        this.lamps.setColorAt(i, colour.set(i < lit ? 0x7dffe4 : 0x0e3238));
+      for (let i = 0; i < LAMPS; i++) this.lamps.setColorAt(i, colour.copy(i < lit ? LIT : UNLIT));
       if (this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
     }
+
+    this.shine(dt, reading, focus !== null && seen.readable, still);
 
     // The beam starts at the glass and goes where the eyes are looking.
     this.beam.update(dt, reading, point(this.lens.set(0, SCANNER.axis, SCANNER.lens)), still);
@@ -198,13 +194,38 @@ export class Instruments {
       this.scope.show({ strength: seen.signal()?.strength ?? null, beat: this.beat });
   }
 
+  /** The lights in the head: one that runs to and fro, all of them, or a few in the middle. */
+  private shine(dt: number, reading: boolean, ready: boolean, still: boolean): void {
+    const { levels, window } = this;
+    if (reading && !still) this.sweep += dt;
+    if (!reading) this.sweep = 0;
+    const spot = 0.5 + 0.5 * Math.sin(this.sweep * 4.2);
+    const colour = new Color();
+    let changed = false;
+    for (let i = 0; i < LIGHTS; i++) {
+      const at = i / (LIGHTS - 1);
+      const near = (middle: number, wide: number) => Math.exp(-(((at - middle) / wide) ** 2));
+      let goal = ready ? 0.7 * near(0.5, 0.1) : 0;
+      if (this.result || (reading && still)) goal = 1;
+      else if (reading) goal = near(spot, 0.11);
+      const from = levels[i] ?? 0;
+      // It lights up at once, and leaves a short trail.
+      const level = goal > from || still ? goal : from + (goal - from) * (1 - Math.exp(-dt * 9));
+      if (Math.abs(level - from) < 0.002) continue;
+      levels[i] = level;
+      changed = true;
+      window.setColorAt(i, colour.lerpColors(UNLIT, LIT, level));
+    }
+    if (changed && window.instanceColor) window.instanceColor.needsUpdate = true;
+  }
+
   dispose(): void {
-    for (const part of [this.ring, this.lamps]) {
+    for (const part of [this.window, this.lamps]) {
       part.removeFromParent();
       part.geometry.dispose();
+      part.material.dispose();
+      part.dispose();
     }
-    this.lamps.material.dispose();
-    this.lamps.dispose();
     this.display.dispose();
     this.scope.dispose();
     this.beam.dispose();

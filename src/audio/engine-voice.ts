@@ -1,3 +1,5 @@
+import type { Vec3 } from '../contracts';
+import type { Aim, Field } from './field';
 import type { Library } from './library';
 
 /** A recording that goes round and round. Each pair is how it rests, and how much full load adds. */
@@ -12,7 +14,12 @@ interface Voice {
   readonly slew?: readonly [number, number];
   /** How loud and how bright it is goes by how far it carries, and only its speed by the load. */
   readonly hushed?: boolean;
+  /** Which way it is, on both sides of there. Without it, it is held in both hands. */
+  readonly from?: Vec3;
 }
+
+/** Under the floor, and through the seat. */
+const below: Vec3 = [0, -1, 0];
 
 export const voices = {
   /** Held at arm's length: a small motor under water, thin and close. */
@@ -28,6 +35,7 @@ export const voices = {
     speed: [0.55, 0.5],
     bright: [600, 1400],
     gain: [0.045, 0.16],
+    from: below,
   },
   /** Six electric motors in the hubs. */
   strider: {
@@ -35,6 +43,7 @@ export const voices = {
     speed: [0.7, 0.45],
     bright: [1100, 2600],
     gain: [0.035, 0.12],
+    from: below,
   },
   /** Pumps behind thick plate, that lean in when the legs ask for more. */
   atlas: {
@@ -42,6 +51,7 @@ export const voices = {
     speed: [0.75, 0.35],
     bright: [800, 1900],
     gain: [0.034, 0.11],
+    from: below,
   },
   /** An engine room a long way down. Going quietly takes the edge off it. */
   horizon: {
@@ -50,6 +60,7 @@ export const voices = {
     bright: [500, 1300],
     gain: [0.04, 0.12],
     hushed: true,
+    from: below,
   },
 } as const satisfies Record<string, Voice>;
 
@@ -63,6 +74,7 @@ export const roomVoice: Voice = {
   bright: [2200, 0],
   gain: [0.06, 0],
   slew: [0.7, 0.3],
+  from: [0, 1, 0],
 };
 
 /** Motors spin up faster than water lets them run down. */
@@ -73,7 +85,7 @@ const REST = 8;
 /** Something that runs, and whose recording follows its load. Stopped, and gone, when nothing runs. */
 export class EngineVoice {
   private nodes: {
-    readonly source: AudioBufferSourceNode;
+    readonly sources: readonly AudioBufferSourceNode[];
     readonly casing: BiquadFilterNode;
     readonly out: GainNode;
   } | null = null;
@@ -81,28 +93,41 @@ export class EngineVoice {
   private load = 0;
   private noise = 0;
   private asked = false;
+  private aim: Aim | null = null;
 
   constructor(
     private readonly context: AudioContext,
     private readonly output: AudioNode,
     private readonly library: Library,
     private readonly voice: Voice,
+    private readonly field: Field,
   ) {}
 
   private start(buffer: AudioBuffer) {
     const { context: ctx, voice } = this;
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-    source.playbackRate.value = voice.speed[0];
+    const { from } = voice;
+    const both = ctx.createChannelMerger(from ? 2 : 1);
+    const sources = (from ? [0, 1] : [0]).map((side) => {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.playbackRate.value = voice.speed[0];
+      source.connect(both, 0, side);
+      source.start(0, Math.random() * buffer.duration);
+      return source;
+    });
     const casing = ctx.createBiquadFilter();
     casing.type = 'lowpass';
     casing.frequency.value = voice.bright[0];
     const out = ctx.createGain();
     out.gain.value = 0;
-    source.connect(casing).connect(out).connect(this.output);
-    source.start(0, Math.random() * buffer.duration);
-    return { source, casing, out };
+    both.connect(casing).connect(out);
+    if (from && !this.aim) {
+      this.aim = this.field.aim();
+      this.aim.point(from, 0.5);
+    }
+    out.connect(this.aim?.input ?? this.output);
+    return { sources, casing, out };
   }
 
   set(load: number, noise = load): void {
@@ -118,13 +143,14 @@ export class EngineVoice {
       }
       this.nodes = this.start(buffer);
     }
-    const { source, casing, out } = this.nodes;
+    const { sources, casing, out } = this.nodes;
     const { speed, bright, gain, hushed, slew = SLEW } = this.voice;
     const now = this.context.currentTime;
     const follow = load > 0 ? slew[0] : slew[1];
     const loud = hushed ? Math.min(1, noise) : load;
     const at = ([rest, span]: readonly [number, number], share: number) => rest + span * share;
-    source.playbackRate.setTargetAtTime(at(speed, load), now, follow);
+    for (const { playbackRate } of sources)
+      playbackRate.setTargetAtTime(at(speed, load), now, follow);
     casing.frequency.setTargetAtTime(at(bright, loud), now, follow);
     out.gain.setTargetAtTime(load > 0 ? at(gain, loud) : 0, now, follow);
     if (load <= 0)
@@ -149,9 +175,9 @@ export class EngineVoice {
     window.clearTimeout(this.rest);
     this.load = 0;
     if (!this.nodes) return;
-    const { source, out } = this.nodes;
+    const { sources, out } = this.nodes;
     this.nodes = null;
-    source.stop();
+    for (const source of sources) source.stop();
     out.disconnect();
   }
 }

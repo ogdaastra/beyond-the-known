@@ -1,4 +1,4 @@
-import { Float32BufferAttribute, Sphere, type BufferGeometry, type Material } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Sphere, type Material } from 'three';
 
 /** Shapes that are made of something that opens. Between two of them each point goes straight on. */
 const POSES = 5;
@@ -25,6 +25,32 @@ export function openingShape(build: (open: number) => BufferGeometry): BufferGeo
   whole.boundingSphere = ball;
   for (const pose of poses) if (pose !== whole) pose.dispose();
   return whole;
+}
+
+/** A plain copy of such a shape as it stands when it is this far open, written over `into`. */
+export function standing(
+  shape: BufferGeometry,
+  open: number,
+  into = new BufferGeometry(),
+): BufferGeometry {
+  if (into.userData['open'] === open) return into;
+  into.userData['open'] = open;
+  const at = Math.min(1, Math.max(0, open)) * (POSES - 1);
+  const first = Math.min(POSES - 2, Math.floor(at));
+  const pose = (i: number) => shape.getAttribute(i ? `pose${String(i)}` : 'position');
+  const [from, to] = [pose(first), pose(first + 1)];
+  if (!into.hasAttribute('position')) {
+    into.setAttribute('position', new Float32BufferAttribute(from.count * 3, 3));
+    into.setIndex(shape.index);
+  }
+  const points = into.getAttribute('position');
+  for (let i = 0; i < points.count; i++)
+    for (let axis = 0; axis < 3; axis++) {
+      const a = from.getComponent(i, axis);
+      points.setComponent(i, axis, a + (to.getComponent(i, axis) - a) * (at - first));
+    }
+  points.needsUpdate = true;
+  return into;
 }
 
 /** The red of the colour that each one has says how far it is open, from 0 to 1. */

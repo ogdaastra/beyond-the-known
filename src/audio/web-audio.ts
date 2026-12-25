@@ -10,7 +10,8 @@ import type { MadeSound, SoundOrder } from './sound.worker';
 import type { Passage, SoundLayer } from './layer';
 import { RainVoice } from './rain-voice';
 import { Coast, windExposure } from './coast';
-import { Vector3 } from 'three';
+import { Quaternion, Vector3 } from 'three';
+import { bearing, lays, toward } from './field';
 import {
   SYSTEM_ORDER,
   audioCueId,
@@ -20,6 +21,7 @@ import {
   type GameEventMap,
   type GameSystem,
   type GameServices,
+  type Listening,
   type Medium,
   type RegionId,
   type ContentService,
@@ -110,6 +112,13 @@ const SWELL = 0.18;
 /** From closer than this a sound is simply here. */
 const HERE = 2.5;
 
+/** So many sounds at once can have a place that each ear hears in its own way. More only have a side. */
+const PLACED = 28;
+/** Seconds between two directions of one sound, so that it is wide and not in the middle of the head. */
+const APART = 0.011;
+/** Water closing over the head, or falling away from it. */
+const allOver: readonly Vec3[] = [bearing(300, 20), bearing(60, 20), bearing(180, 45)];
+
 /** Seconds for the sea and wind of one place to become those of the next. */
 const CROSSING = 12;
 
@@ -167,6 +176,7 @@ export class WebAudio implements AudioService, GameSystem {
   private desired: AudioCueId | null = null;
   private level = 1;
   private gentle = false;
+  private listening: Listening = 'inzone';
   private readonly events = new AbortController();
   private readonly subscriptions: Unsubscribe[] = [];
   private readonly voices = new Set<AudioHandle>();
@@ -174,6 +184,8 @@ export class WebAudio implements AudioService, GameSystem {
   private readonly vector = new Vector3();
   private readonly position: [number, number, number] = [0, 0, 0];
   private readonly forward: [number, number, number] = [0, 0, -1];
+  private readonly top: [number, number, number] = [0, 1, 0];
+  private readonly turn = new Quaternion();
   private spatial = 0;
   private exposed = false;
   private pulseCycle = -1;
@@ -316,7 +328,13 @@ export class WebAudio implements AudioService, GameSystem {
         }
         let voice = this.engines.get(engine);
         if (!voice) {
-          voice = new EngineVoice(this.context, this.desk.near, this.library, voices[engine]);
+          voice = new EngineVoice(
+            this.context,
+            this.desk.near,
+            this.library,
+            voices[engine],
+            this.desk.field('near'),
+          );
           this.engines.set(engine, voice);
         }
         voice.set(load, noise);
@@ -328,11 +346,20 @@ export class WebAudio implements AudioService, GameSystem {
       bus.on('weather:thunder', ({ distance }) => {
         // Over the deep the whole sea is part of the storm. Anywhere else it is somebody else's.
         if (this.deep && (this.services?.sky?.local?.swell ?? 0) > 0.3)
-          this.play(audioCueId('thunder_below'), { volume: 1 - 0.45 * distance });
+          this.play(audioCueId('thunder_below'), {
+            volume: 1 - 0.45 * distance,
+            toward: [bearing(360 * distance, 60), bearing(360 * distance + 140, 40)],
+            apart: 0.3,
+          });
         if (this.deep || this.desired === 'under_hill') return;
+        // It breaks somewhere in the sky, and rolls away from there over the rest of it.
+        const from = 360 * Math.random();
+        const way = Math.random() < 0.5 ? 1 : -1;
         const muffled = this.underwater ? 0.25 : this.shelter === 'none' ? 1 : 0.5;
         this.play(audioCueId(distance < 0.45 ? 'thunder_near' : 'thunder_far'), {
           volume: muffled * (1 - 0.4 * distance),
+          toward: [0, 75, 150].map((on) => bearing(from + way * on, 50 - 30 * distance)),
+          apart: 0.22,
         });
       }),
       // A menu stops the world, so nothing should be left running behind it.
@@ -347,16 +374,17 @@ export class WebAudio implements AudioService, GameSystem {
     if (this.events.signal.aborted || typeof AudioContext === 'undefined') return;
     if (!this.context) {
       const ctx = new AudioContext();
-      const desk = new Desk(ctx, this.level);
+      const desk = new Desk(ctx, this.level, this.listening);
       this.desk = desk;
       desk.hush(this.quiet);
       this.score?.connect(ctx, desk.music, this.events.signal);
+      const { round } = desk.field('world');
       this.ambience = ctx.createGain();
       this.filter = ctx.createBiquadFilter();
       this.filter.type = 'lowpass';
       this.filter.frequency.value = this.cutoff();
       this.ambience.connect(this.filter);
-      this.filter.connect(desk.world);
+      this.filter.connect(round);
       this.context = ctx;
       const library = new Library(ctx, this.events.signal);
       this.library = library;
@@ -369,6 +397,7 @@ export class WebAudio implements AudioService, GameSystem {
           this.events.signal,
           this.caption,
           library,
+          desk.field(layer.bus ?? 'world'),
         );
     }
     await this.context.resume();
@@ -514,7 +543,14 @@ export class WebAudio implements AudioService, GameSystem {
     if (!ctx || !this.desk || !this.library || !this.unlocked) return;
     this.filter?.frequency.setTargetAtTime(this.cutoff(), ctx.currentTime, 0.12);
     const powered = this.shelter === 'powered';
-    if (powered) this.room ??= new EngineVoice(ctx, this.desk.near, this.library, roomVoice);
+    if (powered)
+      this.room ??= new EngineVoice(
+        ctx,
+        this.desk.near,
+        this.library,
+        roomVoice,
+        this.desk.field('near'),
+      );
     this.room?.set(powered ? 1 : 0);
     if (!powered || this.roomHeard) return;
     this.roomHeard = true;
@@ -530,14 +566,14 @@ export class WebAudio implements AudioService, GameSystem {
       this.filter?.frequency.setTargetAtTime(this.cutoff(), this.context.currentTime, 0.045);
     if (wet) {
       this.startCurrent();
-      this.play(audioCueId('water_entry'));
+      this.play(audioCueId('water_entry'), { toward: allOver });
       this.checkDepth(depth);
     } else {
       this.deep = false;
       this.enclosed = false;
       this.current?.stop(0.25);
       this.current = null;
-      this.play(audioCueId('water_surface'));
+      this.play(audioCueId('water_surface'), { toward: allOver });
     }
   }
 
@@ -552,6 +588,12 @@ export class WebAudio implements AudioService, GameSystem {
 
   soften(on: boolean): void {
     this.gentle = on;
+  }
+
+  listenOn(listening: Listening): void {
+    if (listening === this.listening) return;
+    this.listening = listening;
+    this.desk?.listen(listening);
   }
 
   setMasterVolume(value: number): void {
@@ -635,14 +677,31 @@ export class WebAudio implements AudioService, GameSystem {
     const buffer = caught ?? this.fieldSound(ctx, cue);
     if (!buffer) return null;
     const { vary = 0, carry = 1, loops } = manner(cue) ?? {};
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    if (options.loop) source.loop = true;
     // Water carries the same blow as a duller, slower one.
     const medium = (real ? !real.wet : vary) && this.underwater ? 0.7 : 1;
-    source.playbackRate.value = (real?.speed ?? 1) * medium * (1 + vary * (2 * Math.random() - 1));
-    source.connect(envelope);
-    let panner: PannerNode | undefined;
+    const pace = (real?.speed ?? 1) * medium * (1 + vary * (2 * Math.random() - 1));
+    const make = (speed: number) => {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      if (options.loop) source.loop = true;
+      source.playbackRate.value = speed;
+      return source;
+    };
+    const source = make(pace);
+    // The hum of a place is on every side of it: some copies, each from its own.
+    const others: AudioBufferSourceNode[] = [];
+    if (bed) {
+      const { channels, of } = lays.horizon;
+      const all = ctx.createChannelMerger(of);
+      all.connect(envelope);
+      for (const [i, channel] of channels.entries()) {
+        const copy = i ? make(pace * (1 + 0.007 * (i % 2 ? i : -i))) : source;
+        copy.connect(all, 0, channel);
+        if (i) others.push(copy);
+      }
+    } else source.connect(envelope);
+    /** What has to be let go of when it is over. */
+    const placed: AudioNode[] = [];
     // The room answers a blow. It leaves beds, which have their own air, alone.
     const heard = !bed
       ? (this.passage?.pass(
@@ -654,29 +713,44 @@ export class WebAudio implements AudioService, GameSystem {
       : envelope;
     if (options.position) {
       const [x, y, z] = options.position;
-      panner = ctx.createPanner();
+      const near = this.spatial < PLACED;
+      const panner = near ? desk.field(bus).point() : ctx.createPanner();
       panner.refDistance = carry;
-      // Whoever wears headphones can tell whether it is behind them.
-      if (bus === 'loud') panner.panningModel = 'HRTF';
       panner.positionX.value = x;
       panner.positionY.value = y;
       panner.positionZ.value = z;
       heard.connect(panner);
-      panner.connect(output);
+      if (!near) panner.connect(output);
+      placed.push(panner);
       this.spatial++;
       this.update();
+    } else if (options.toward?.length) {
+      const { apart = APART } = options;
+      for (const [i, way] of options.toward.entries()) {
+        const panner = desk.field(bus).point();
+        toward(panner, way);
+        const late = ctx.createDelay(Math.max(0.05, i * apart));
+        late.delayTime.value = i * apart;
+        heard.connect(late).connect(panner);
+        placed.push(late, panner);
+      }
     } else heard.connect(output);
+    // As much in all as it would be in the middle of the head.
+    const share = bed
+      ? Math.sqrt(2 / lays.horizon.channels.length)
+      : Math.sqrt(2 / (options.toward?.length || 2));
 
     const gain = envelope.gain;
     const gently = this.gentle && suddenCues.has(cue);
     gain.setValueAtTime(0, now);
     gain.linearRampToValueAtTime(
       sound.gain *
+        share *
         volume(options.volume ?? 1) *
         (gently ? GENTLE : 1) *
         // Nobody strikes twice with quite the same force.
         (1 - vary * 2 * Math.random()),
-      now + (options.loop ? attack : gently ? SWELL : 0.001),
+      now + (options.loop ? (real?.rise ?? attack) : gently ? SWELL : 0.001),
     );
     let stopped = false;
     const handle: AudioHandle = {
@@ -689,20 +763,28 @@ export class WebAudio implements AudioService, GameSystem {
         gain.cancelScheduledValues(at);
         gain.setValueAtTime(level, at);
         if (fade > 0) gain.linearRampToValueAtTime(0, at + fade);
-        source.stop(at + fade);
+        for (const each of [source, ...others]) each.stop(at + fade);
       },
     };
     source.onended = () => {
       stopped = true;
       this.voices.delete(handle);
-      source.disconnect();
+      for (const each of [source, ...others]) each.disconnect();
       envelope.disconnect();
       if (heard !== envelope) heard.disconnect();
-      panner?.disconnect();
-      if (panner) this.spatial--;
+      // What was sent last is still on its way through them.
+      const { apart = APART, toward: ways = [] } = options;
+      const gone = () => {
+        for (const node of placed) node.disconnect();
+      };
+      if (ways.length > 1) window.setTimeout(gone, 1000 * (ways.length * apart + 0.1));
+      else gone();
+      if (options.position) this.spatial--;
     };
     this.voices.add(handle);
     source.start(now + (real?.wait ?? 0));
+    for (const [i, each] of others.entries())
+      each.start(now, (buffer.duration * (0.382 * (i + 1))) % buffer.duration);
     // Of a hum without an end, one breath is enough.
     if (!options.loop && loops) {
       gain.linearRampToValueAtTime(0, now + LONG);
@@ -725,7 +807,7 @@ export class WebAudio implements AudioService, GameSystem {
     } else if (rain < 0.02) this.rainHeard = false;
   }
 
-  setListener([x, y, z]: Vec3, [fx, fy, fz]: Vec3): void {
+  setListener([x, y, z]: Vec3, [fx, fy, fz]: Vec3, [ux, uy, uz]: Vec3 = up): void {
     const listener = this.context?.listener;
     if (!listener) return;
     listener.positionX.value = x;
@@ -734,6 +816,9 @@ export class WebAudio implements AudioService, GameSystem {
     listener.forwardX.value = fx;
     listener.forwardY.value = fy;
     listener.forwardZ.value = fz;
+    listener.upX.value = ux;
+    listener.upY.value = uy;
+    listener.upZ.value = uz;
   }
 
   update(dt = 0): void {
@@ -797,13 +882,17 @@ export class WebAudio implements AudioService, GameSystem {
           depth,
           exposure,
           buried || this.shelter !== 'none',
+          weather?.drift,
         );
       }
     }
-    if (!this.spatial || !this.camera) return;
+    if (!this.unlocked || !this.camera) return;
     this.camera.getWorldPosition(this.vector).toArray(this.position);
     this.camera.getWorldDirection(this.vector).toArray(this.forward);
-    this.setListener(this.position, this.forward);
+    // Looking straight down there is still a left and a right.
+    this.vector.set(0, 1, 0).applyQuaternion(this.camera.getWorldQuaternion(this.turn));
+    this.vector.toArray(this.top);
+    this.setListener(this.position, this.forward, this.top);
   }
 
   dispose(): void {

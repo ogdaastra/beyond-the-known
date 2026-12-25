@@ -163,7 +163,9 @@ export function createNotices(root: HTMLElement) {
           });
         }),
         bus.on('site:surveyed', ({ name, nearby }) => {
-          const over = nearby ? `Surveyed · ${String(nearby)} more nearby` : 'Surveyed';
+          const over = nearby
+            ? `Surveyed · ${String(nearby)} more nearby`
+            : 'Surveyed · none left nearby';
           waiting.push({
             sign: 'material',
             over,

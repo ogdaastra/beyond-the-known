@@ -9,6 +9,7 @@ import {
   OctahedronGeometry,
   Quaternion,
   Vector3,
+  type BufferGeometry,
   type MeshStandardMaterial,
 } from 'three';
 import {
@@ -36,8 +37,9 @@ import { depositModel, type DepositModel } from './deposit-models';
 import { EmberJets, type Fire } from './ember-jet';
 import { NOTICE, ventHeat, type Skin } from './ember-vent';
 import type { Expedition } from './expedition';
-import { openingPaint } from './opening';
+import { openingPaint, standing } from './opening';
 import { lookedAt, type Prize } from './prize';
+import { MOST as MAX_PINGS, Surveys } from './surveys';
 import { VentPlumes } from './vent-plume';
 
 const REFRESH_SECONDS = 0.25;
@@ -47,9 +49,7 @@ const AT_HAND = 60;
 /** Interaction targets exist only this close, so a planet of sites costs nothing to aim past. */
 const NEAR = 7;
 const SURVEY_SECONDS = 1;
-const SURVEY_METRES = 48;
 const PING_SECONDS = 14;
-const MAX_PINGS = 24;
 const VIEW = { low: 110, medium: 220, high: 400 } as const;
 /** How far a vent can be heard, and how often it draws breath. */
 const SEETHE_METRES = 13;
@@ -88,6 +88,8 @@ interface Kind {
   readonly looks: readonly Look[];
   readonly material: MeshLambertMaterial | MeshStandardMaterial;
   readonly skin: Skin | null;
+  /** The shape of the one that is being looked at, if it is of a kind that opens. */
+  stood?: BufferGeometry;
   readonly nodes: Node[];
   /** Every site near enough to draw, whatever it looks like. */
   readonly present: Node[];
@@ -122,6 +124,9 @@ interface Node {
   readonly pose: Matrix4;
   release: Unsubscribe | null;
 }
+
+/** How far open it is drawn. It starts and ends gently, and stays shut with nothing left in it. */
+const wideOf = ({ spent, open }: Node): number => (spent ? 0 : MathUtils.smoothstep(open, 0, 1));
 
 /** A site that was struck, or that gives way to the hand that takes from it. */
 interface Stir {
@@ -214,7 +219,8 @@ export class Deposits implements GameSystem {
   private seetheIn = 0;
   private seething = false;
   private pings: InstancedMesh<OctahedronGeometry, MeshBasicMaterial> | null = null;
-  private pinged: Node[] = [];
+  private pinged: readonly Node[] = [];
+  private readonly surveys: Surveys<Node>;
   private pingLeft = 0;
   private focus: Node | null = null;
   private worked = 0;
@@ -227,7 +233,26 @@ export class Deposits implements GameSystem {
     private readonly interactions: Registrar,
     private readonly kit: Expedition,
     private readonly still: () => boolean = () => false,
-  ) {}
+  ) {
+    this.surveys = new Surveys(kit.surveyed);
+  }
+
+  /** How far a survey has got, from 0 to 1. */
+  get reading(): number {
+    return this.surveying;
+  }
+
+  /** What this site looks like now, and where it stands. */
+  form(target: EntityId): { readonly geometry: BufferGeometry; readonly matrix: Matrix4 } | null {
+    const node = this.nodes.get(target);
+    const mesh = node?.kind.looks[node.look]?.mesh;
+    if (!node || !mesh) return null;
+    const { model } = node.kind;
+    const geometry = model.opens
+      ? (node.kind.stood = standing(mesh.geometry, wideOf(node), node.kind.stood))
+      : mesh.geometry;
+    return { geometry, matrix: node.pose };
+  }
 
   /** Fills the instrument ring, for gathering and for a survey. */
   get progress(): number {
@@ -288,6 +313,7 @@ export class Deposits implements GameSystem {
       }),
       bus.on('save:loaded', () => {
         this.pingLeft = 0;
+        this.surveys.forget();
         this.refreshIn = 0;
         this.stirs.clear();
         for (const node of this.nodes.values()) node.left = node.power = NaN;
@@ -366,8 +392,8 @@ export class Deposits implements GameSystem {
   private label(node: Node): Prompt {
     const { definition } = node.kind;
     const { name, toolTier, needs, method = 'gather', pieces } = definition;
-    const { surveyed, items, broken } = this.kit;
-    const scan = surveyed.has(definition.id) ? undefined : 'Survey';
+    const { items, broken } = this.kit;
+    const scan = this.surveys.offers(definition.id, node) ? 'Survey' : undefined;
     if (!this.kit.canWork(toolTier, needs))
       return {
         text: `${name} · needs ${missingTool(items.values(), toolTier, needs)}`,
@@ -650,8 +676,7 @@ export class Deposits implements GameSystem {
         if (!instanceColor) continue;
         for (const [i, node] of shown.entries()) {
           if (!skin || !rhythm) {
-            // It starts and ends gently, and with nothing left in it it stays shut.
-            const open = node.spent ? 0 : MathUtils.smoothstep(node.open, 0, 1);
+            const open = wideOf(node);
             if (Math.abs(instanceColor.getX(i) - open) < 1e-5) continue;
             instanceColor.setX(i, open);
             instanceColor.needsUpdate = true;
@@ -955,7 +980,10 @@ export class Deposits implements GameSystem {
   private readonly middle = new Vector3();
 
   private survey(services: GameServices, node: Node, dt: number): void {
-    if (!services.input.isDown('scan')) {
+    if (
+      !services.input.isDown('scan') ||
+      (this.surveying === 0 && !this.surveys.offers(node.kind.definition.id, node))
+    ) {
       this.surveying = 0;
       return;
     }
@@ -963,16 +991,12 @@ export class Deposits implements GameSystem {
     this.surveying = Math.min(1, this.surveying + dt / SURVEY_SECONDS);
     if (this.surveying < 1) return;
     const { definition, nodes } = node.kind;
-    this.kit.surveyed.add(definition.id);
-    this.pinged = nodes
-      .filter(
-        (other) =>
-          other !== node &&
-          !other.spent &&
-          Math.hypot(other.x - node.x, other.z - node.z) < SURVEY_METRES &&
-          services.world.heightAt(other.x, other.z, other.below) !== null,
-      )
-      .slice(0, MAX_PINGS);
+    this.pinged = this.surveys.survey(
+      definition.id,
+      node,
+      nodes,
+      ({ x, z, below }) => services.world.heightAt(x, z, below) !== null,
+    );
     this.pingLeft = PING_SECONDS;
     for (const other of this.pinged)
       other.y = services.world.heightAt(other.x, other.z, other.below) ?? other.y;
@@ -1042,7 +1066,8 @@ export class Deposits implements GameSystem {
       this.withdraw(node);
       this.soften(services, node);
     }
-    for (const { looks, material } of this.kinds.splice(0)) {
+    for (const { looks, material, stood } of this.kinds.splice(0)) {
+      stood?.dispose();
       for (const { mesh } of looks) {
         services.render.remove(mesh);
         mesh.geometry.dispose();

@@ -1,3 +1,4 @@
+import type { Matrix4 } from 'three';
 import {
   BufferAttribute,
   CustomBlending,
@@ -7,7 +8,6 @@ import {
   InstancedBufferGeometry,
   LinearFilter,
   LinearMipmapLinearFilter,
-  Matrix4,
   Mesh,
   MeshBasicMaterial,
   OneFactor,
@@ -213,7 +213,7 @@ export class EmberJets {
     this.calm.value = Number(still);
     this.mesh.geometry.instanceCount = count * EACH;
     this.mesh.visible = count > 0;
-    if (count || this.lit) this.render.setSeaFires?.(this.lights.slice(0, count) as SeaGlow[]);
+    if (count || this.lit) this.render.setSeaFires?.(this.lights.slice(0, count));
     this.lit = count > 0;
   }
 

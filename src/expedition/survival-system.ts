@@ -292,6 +292,7 @@ export class SurvivalSystem implements GameSystem {
 
     this.sound('suit_creak', near, strain === 'pressure' ? 2.1 : 6, dt);
     this.sound('shiver', warmth < 0.3 && depth === 0, warmth < 0.1 ? 5 : 8, dt);
+    this.sound('wrist_heat', strain === 'heat', 4.5, dt);
     this.sound('pulse', condition < 0.3, 0.95 + 1.6 * condition, dt);
   }
 

@@ -92,7 +92,13 @@ export function hologram(dialog: HTMLElement, name = 'holo-tear') {
   const plate = shape('svg', { class: 'holo-plate', 'aria-hidden': 'true' }, filter);
   const band = el('div', 'holo-band');
   band.setAttribute('aria-hidden', 'true');
-  dialog.append(plate, band);
+  // The picture again, fainter, further back and a little later. Only one on the wrist has these.
+  const echoes = [0, 1].map(() => {
+    const echo = el('div', 'holo-echo');
+    echo.setAttribute('aria-hidden', 'true');
+    return echo;
+  });
+  dialog.append(plate, band, ...echoes);
   let timer = 0;
 
   const still = () =>

@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { lays, type Lay } from './field';
 import type { Library } from './library';
 import { Strand } from './strand';
 
@@ -8,12 +9,17 @@ const param = () => {
 };
 
 function stage() {
+  const gains: { value: number }[] = [];
   const sources: { playbackRate: { value: number }; start: unknown; stop: unknown }[] = [];
   const node = () => ({ connect: vi.fn((to: unknown) => to), disconnect: vi.fn() });
   const context = {
     currentTime: 0,
-    createGain: () => ({ ...node(), gain: param() }),
-    createStereoPanner: () => ({ ...node(), pan: param() }),
+    createGain: () => {
+      const gain = { ...node(), gain: param() };
+      gains.push(gain.gain);
+      return gain;
+    },
+    createChannelMerger: node,
     createBufferSource: () => {
       const source = { ...node(), playbackRate: param(), start: vi.fn(), stop: vi.fn() };
       sources.push(source);
@@ -22,14 +28,15 @@ function stage() {
   };
   let here: { duration: number } | null = null;
   const library = { get: vi.fn(() => here), release: vi.fn() };
-  const strand = (name = 'world/sea') =>
+  const strand = (name = 'world/sea', lay?: Lay) =>
     new Strand(
       context as unknown as BaseAudioContext,
       library as unknown as Library,
       name,
       node() as unknown as AudioNode,
+      lay && { lay },
     );
-  return { context, library, sources, strand, arrive: () => (here = { duration: 20 }) };
+  return { context, library, sources, gains, strand, arrive: () => (here = { duration: 20 }) };
 }
 
 it('waits for its recording, and then plays it twice at two speeds', () => {
@@ -65,4 +72,21 @@ it('ends when nobody hears it, and puts the recording away once no other needs i
   expect(library.release).not.toHaveBeenCalled();
   there.stop();
   expect(library.release).toHaveBeenCalledExactlyOnceWith('world/sea');
+});
+
+it('lies on every side, and leans to one of them without getting louder', () => {
+  const { sources, gains, strand, arrive } = stage();
+  arrive();
+  const wind = strand('world/wind', lays.horizon);
+  wind.set(0.4);
+  expect(sources).toHaveLength(6);
+  const shares = () => gains.slice(1).map(({ value }) => value);
+  const power = () => shares().reduce((sum, share) => sum + share ** 2, 0);
+  expect(new Set(shares()).size).toBe(1);
+  expect(power()).toBeCloseTo(2);
+  // The second and the fifth are in the east and in the west.
+  wind.lean([1, 0, 0], 0.9);
+  const [, east = 0, , , west = 0] = shares();
+  expect(east).toBeGreaterThan(5 * west);
+  expect(power()).toBeCloseTo(2);
 });
