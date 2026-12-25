@@ -2,8 +2,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_built_for_water",
-    "title": "Built for Seawater From the Start",
-    "statement": "These lower chambers were never drowned by a rising sea; they were engineered underwater from the start so seawater would conduct the deep tone cleanly.",
+    "title": "Built under water",
+    "statement": "The sea never rose over these rooms. They were built under water in the first place, because water carries the deep tone much better than air does.",
     "supportedBy": [
       "basin_submerged_vent_flute",
       "ruins_acoustic_flutes",
@@ -32,7 +32,7 @@
     "recontextualizes": [
       {
         "discovery": "basin_sunken_rib_arch",
-        "annotation": "These submerged ribs were never dry masonry claimed by rising water; they were built beneath the sea to couple sound directly through the water column."
+        "annotation": "These ribs have never been dry. They were set up under water so that the sound could go straight into them."
       }
     ],
     "spoilerTier": 2

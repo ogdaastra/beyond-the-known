@@ -2,8 +2,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_chorus_phase_drift",
-    "title": "Nothing to Tune To",
-    "statement": "They live inside the note that they hold, so they have nothing outside it to compare it with. The slow wobble that can be felt on the surface is that note, drifting.",
+    "title": "Nothing to tune to",
+    "statement": "They live inside the note they are holding, so they have nothing to check it against. The slow wobble you can feel on the surface is that note going out of tune.",
     "supportedBy": [
       "hollow_chorus_filaments",
       "hollow_external_reference_mast",
@@ -28,8 +28,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_constants_as_chord",
-    "title": "One Chord, Four Signs",
-    "statement": "The pull, the metal that never rusts, the way light bends, the beat: they are not four strange things. They are one chord, and it is being held.",
+    "title": "One chord, four signs",
+    "statement": "The pull, the metal that never rusts, the way light bends and the beat all have one cause. Each is part of the chord down here.",
     "supportedBy": [
       "hollow_anchor_first_sight",
       "hollow_binding_harmonic_table",
@@ -53,8 +53,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_two_counterweights",
-    "title": "Two Ways, Equally Made",
-    "statement": "Before they went in they left two instruments, equal in every way. One ties the note to a steady tone from outside. The other lets it down gently, and lets them go.",
+    "title": "Two instruments",
+    "statement": "Before they went in they built two instruments, and took the same care over both. One ties the note to a steady tone from outside. The other lets it down gently, and lets them go.",
     "supportedBy": [
       "fracture_threshold_closure_glyph",
       "hollow_calibration_bridge",
@@ -80,8 +80,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_rev4_maintained_chord",
-    "title": "A Chord Held Against the Dark",
-    "statement": "In this one pocket of space the laws of nature are a living chord, held steady while everything outside slowly slips. They cannot hear their own drift. So they called somebody from outside, to tune them for another age, or to let them stop.",
+    "title": "Why they called",
+    "statement": "In this one pocket of space the laws of nature are held in place by a living chord, while everything outside slowly slips. The singers can't hear that they are drifting. So they called somebody from outside, to tune them for another age or to let them stop.",
     "supportedBy": [
       "hollow_anchor_first_sight",
       "hollow_binding_harmonic_table",
@@ -117,19 +117,19 @@
     "recontextualizes": [
       {
         "discovery": "basin_gravity_reading",
-        "annotation": "The pull does not come from rock. It is one voice of a chord, and somebody is singing it."
+        "annotation": "The pull is one voice of the chord. Somebody is singing it."
       },
       {
         "discovery": "basin_uncorroded_alloy",
-        "annotation": "This metal is tuned to the chord, and as long as the chord is held its atoms do not let go of each other."
+        "annotation": "This metal is tuned to the chord. As long as the chord is held, it can't rust."
       },
       {
         "discovery": "basin_silent_craft",
-        "annotation": "The drive went cold on crossing into this pocket of steadier space. The craft was brought in as a thing that had not drifted."
+        "annotation": "The drive went cold when the ship crossed into this pocket. They needed something from outside that hadn't drifted."
       },
       {
         "discovery": "city_star_drift_tables",
-        "annotation": "The far stars wander off their curves because out there nothing is holding the numbers still."
+        "annotation": "Out there nothing holds the numbers still, so the far stars wander."
       },
       {
         "discovery": "city_veiled_sky_prism",
@@ -137,11 +137,11 @@
       },
       {
         "discovery": "fracture_suspended_water_sheets",
-        "annotation": "Where the wave crosses itself the pull goes to nothing. What makes weight here is a sound."
+        "annotation": "Weight here is a sound, and where the wave crosses itself there is none."
       },
       {
         "discovery": "fracture_threshold_closure_glyph",
-        "annotation": "They knew that they would drift, and left both rings for a stranger to choose between."
+        "annotation": "They knew that they would drift. They left both rings for a stranger to choose from."
       }
     ],
     "spoilerTier": 3
@@ -149,8 +149,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_opt_beacon_invitation",
-    "title": "An Invitation",
-    "statement": "The landing was no accident. When the note had slipped far enough, the dish in the city called out, and gently turned aside the first craft that came within reach.",
+    "title": "An invitation",
+    "statement": "When the note had slipped far enough, the dish in the city sent out a call and turned aside the first ship that came within reach. That was yours.",
     "supportedBy": [
       "basin_silent_craft",
       "city_contingency_transmitter",
@@ -165,7 +165,7 @@
     "recontextualizes": [
       {
         "discovery": "basin_silent_craft",
-        "annotation": "Its last log agrees with the last notch on the mast to the second. It answered a call that had been waiting for a very long time."
+        "annotation": "Its last entry matches the last notch on the mast to the second. The call was meant for whoever came by."
       },
       {
         "discovery": "city_contingency_transmitter",
@@ -177,8 +177,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_opt_steward_vigil",
-    "title": "One Bench at a Time",
-    "statement": "The same niche with the same single bench, from the high court to the bottom of the sea. It was one long watch, passed from hand to hand, and none of them ever made a home of it.",
+    "title": "One bench at a time",
+    "statement": "The same niche with the same single bench, from the high court to the bottom of the sea. It was one very long watch, handed on from one person to the next.",
     "supportedBy": [
       "city_transit_alcoves",
       "expanse_steward_diving_alcove",
@@ -205,8 +205,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_opt_living_instruments",
-    "title": "Everything Here Keeps Time",
-    "statement": "Whatever lives on this world grew up inside the note. It sways with it, rings with it, and comes to rest on the levels where it cancels.",
+    "title": "Everything here keeps time",
+    "statement": "Everything alive on this world grew up with that note. It sways with it, rings with it and comes to rest on the levels where it cancels.",
     "supportedBy": [
       "basin_chime_shell_echo",
       "basin_furling_bed",
@@ -244,11 +244,11 @@
     "recontextualizes": [
       {
         "discovery": "basin_tide_glass_fronds",
-        "annotation": "Part of a whole world of living things that open and close with the same slow wave."
+        "annotation": "Like everything else that lives here, they open and close on the beat."
       },
       {
         "discovery": "basin_chime_shell_echo",
-        "annotation": "Even the smallest grazers on the shore ring at one of its overtones, over the hollow ground that sounds it."
+        "annotation": "Even the small grazers on the shore ring at one of its overtones."
       }
     ],
     "spoilerTier": 2

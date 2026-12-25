@@ -2,31 +2,31 @@
   {
     "schemaVersion": 1,
     "id": "pat_absence_of_dwellings",
-    "description": "Across monumental courts, archives and minimal watch alcoves, zero dwellings, kitchens, markets, storage rooms or burial markers exist.",
+    "description": "Courts, archives and niches, and nowhere a kitchen, a store, a market or a grave.",
     "spoilerTier": 2
   },
   {
     "schemaVersion": 1,
     "id": "pat_crust_bracing_strata",
-    "description": "Deep-anchored basalt fins, downward compression ratio carvings, thin-crust drill cores and five-era stone blankets show ages spent thickening a thin planetary shell.",
+    "description": "Fins that go deep into the rock, arrows that press down on a thin line, short drill cores, five layers of paving. For ages somebody has been making the ground thicker.",
     "spoilerTier": 2
   },
   {
     "schemaVersion": 1,
     "id": "pat_pre_accretion_age",
-    "description": "Deepest stratigraphic drill cores terminate abruptly against a pale translucent crystalline lattice far older than the volcanic basalt resting on top of it.",
+    "description": "The deepest cores end in a pale crystal that is far older than the basalt on top of it.",
     "spoilerTier": 2
   },
   {
     "schemaVersion": 1,
     "id": "pat_distant_star_drift",
-    "description": "Observatory ratio tables, refracted sky optics, an un-drifted fundamental reference bar and an upward beacon contrast drifting distant stars with Orelis's steady pulse.",
+    "description": "The star tables, the bent light, the steady bar and the dish that sends upwards. The stars drift, and Orelis doesn't.",
     "spoilerTier": 2
   },
   {
     "schemaVersion": 1,
     "id": "pat_orderly_descent_trace",
-    "description": "Stowed calibration tools, neatly covered cradles, single-bench watch niches and a pristine downward-facing vault seal record an unhurried, orderly departure.",
+    "description": "Covered tools, a full ledger, clean niches and a seal with steps going down. They left in good order.",
     "spoilerTier": 2
   }
 ]

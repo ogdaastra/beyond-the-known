@@ -24,7 +24,7 @@ test('a focused receiver hold records once in the default journal', async ({ pag
     (z) => Math.abs(((window as Host).__BTK__?.render.camera.position.z ?? 0) - z) < 0.2,
     at,
   );
-  await expect(page.locator('.interaction-prompt')).toHaveText('Hold Q · scan');
+  await expect(page.locator('.interaction-prompt')).toHaveText('Hold Q · Scan');
   expect(await count()).toBe(0);
   await page.keyboard.down('f');
   await expect.poll(count, { timeout: 60000 }).toBe(1);

@@ -250,9 +250,8 @@ const content = ({ content: { modules } }: Sight, module: string) =>
 export const aims: readonly Aim[] = [
   {
     id: 'hand',
-    title: 'Under your own power',
-    about:
-      'Build a skimmer and let it pull you. The quickest way out, with nothing between you and the sea.',
+    title: 'Build a skimmer',
+    about: 'It pulls you through the water. The quickest one to build.',
     steps: [
       pick,
       ...cutter,
@@ -269,9 +268,8 @@ export const aims: readonly Aim[] = [
   },
   {
     id: 'hull',
-    title: 'Behind glass',
-    about:
-      'Build the Manta. A long list of parts, and then dry air, warm light and a hold for the deep water.',
+    title: 'Build the Manta',
+    about: 'A one-seat submersible with dry air and a hold. It takes a lot of parts.',
     steps: [
       pick,
       ...cutter,
@@ -310,9 +308,9 @@ export const aims: readonly Aim[] = [
   },
   {
     id: 'camp',
-    title: 'A light in the window',
+    title: 'Build a home',
     about:
-      'Build a small home of your own, far from the survey craft, and explore from its door. Slow, safe and yours.',
+      'A small base far from the survey craft, to explore from. Slower, but you can rest and store things there.',
     steps: [
       pick,
       make('rcp_assembler', 'Make the habitat builder'),
@@ -350,7 +348,7 @@ export const aims: readonly Aim[] = [
       },
       ride('Ride out from your own door.'),
       discover,
-      home('That is everything. The light is on at home.'),
+      home('That is everything. Go home.'),
     ],
   },
 ];

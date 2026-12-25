@@ -70,7 +70,7 @@ export class Receiver implements GameSystem {
       const dial = this.display.root.ownerDocument.createElement('div');
       dial.className = 'field-bearing';
       dial.style.cssText =
-        'position:fixed;bottom:9%;left:50%;transform:translateX(-50%);pointer-events:none;white-space:pre;padding:.52em .94em;background:#051721da;border:1px solid #aee5d65c;border-radius:6px;color:#baffec;font:600 clamp(11px,1.7vh,16px) monospace;letter-spacing:.08em';
+        'position:fixed;bottom:9%;left:50%;transform:translateX(-50%);pointer-events:none;white-space:pre;padding:.52em .94em;background:#051721da;border-radius:.2rem;color:#baffec;font:600 clamp(11px,1.7vh,16px) var(--face);font-variant-numeric:tabular-nums';
       dial.hidden = true;
       this.display.root.append(dial);
       this.dial = dial;

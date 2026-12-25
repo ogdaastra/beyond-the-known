@@ -39,14 +39,16 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
         // Its words go with it.
         if (!verb) return;
         prompt.toggleAttribute('data-blocked', !!blocked);
-        prompt.toggleAttribute('data-named', !!label);
         prompt.replaceChildren();
         caps = [];
         // What cannot be used yet has no key.
         const cap = blocked
           ? []
           : key(verb === 'scan' ? 'scan' : 'interact', verb === 'scan' || verb === 'take');
-        prompt.append(...cap, words(label ?? verb, cap.length > 0));
+        prompt.append(
+          ...cap,
+          words(label ?? verb.charAt(0).toUpperCase() + verb.slice(1), cap.length > 0),
+        );
         const second = scan ? key('scan', true) : [];
         if (!scan || !second.length) return;
         const line = document.createElement('small');

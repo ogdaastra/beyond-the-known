@@ -94,7 +94,7 @@ test('a colony runs from haste, and comes to look at somebody who sits still', a
         }),
       );
     }, bold.at);
-    await expect(prompt(page)).toContainText('scan', { timeout: 2000 });
+    await expect(prompt(page)).toContainText('Scan', { timeout: 2000 });
   }).toPass({ timeout: 120000 });
   await page.keyboard.down('q');
   await expect.poll(() => recorded(page, 'basin_quick_colony'), { timeout: 90000 }).toBe(true);

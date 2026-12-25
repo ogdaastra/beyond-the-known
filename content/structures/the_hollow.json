@@ -2,7 +2,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_hollow_balcony",
-    "name": "Ledge Over the Hall",
+    "name": "Ledge over the hall",
     "region": "the_hollow",
     "position": [-160, -198, 306],
     "discoveries": [
@@ -15,7 +15,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_hollow_gallery",
-    "name": "Instruments on the Eastern Shore",
+    "name": "Instruments on the eastern shore",
     "region": "the_hollow",
     "position": [-22, -219.4, 113],
     "discoveries": [
@@ -29,7 +29,7 @@
   {
     "schemaVersion": 1,
     "id": "struct_hollow_ring",
-    "name": "Ring Under the Anchor",
+    "name": "Ring under the anchor",
     "region": "the_hollow",
     "position": [-130, -231, 110],
     "discoveries": [

@@ -15,9 +15,7 @@
   border-radius: var(--round);
   background: var(--panel);
   color: var(--paper);
-  font:
-    calc(1rem * var(--text-scale, 1))/1.35 system-ui,
-    sans-serif;
+  font: calc(1rem * var(--text-scale, 1))/1.35 var(--face);
   --mark: #cfe4ea;
 }
 .attention[hidden] {
@@ -33,9 +31,7 @@
 }
 .attention strong {
   display: block;
-  font-size: 0.74em;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
+  font-size: 0.86em;
   color: var(--mark);
 }
 .attention i {

@@ -2,8 +2,8 @@ import type { GameServices, SaveSlotSummary, SaveSlotId } from '../contracts';
 import { shut } from '../core';
 import { manageSlots, checkpointTime, slotName, type SlotMenu } from './slots';
 import { difficultyField, type Difficulty } from './difficulty';
-import landscape from '../../assets/textures/title-horizon.webp?url';
-import { menuAction, icon, type MenuIcon } from './menu-icons';
+import landscape from '../../assets/textures/title-bay.webp?url';
+import { menuAction } from './menu-icons';
 import './menus.css';
 import './title.css';
 
@@ -54,10 +54,10 @@ export function showTitle(
   const rules = dialog.querySelector<HTMLElement>('.title-difficulty');
   const status = dialog.querySelector<HTMLElement>('[role=status]');
   if (!actions || !rules || !status) throw new Error('Missing title elements');
-  const button = (label: string, symbol: MenuIcon, action: () => void) => {
+  const button = (label: string, action: () => void) => {
     const control = document.createElement('button');
     control.textContent = label;
-    menuAction(control, symbol, !actions.childElementCount);
+    menuAction(control, !actions.childElementCount);
     control.onclick = action;
     actions.append(control);
     return control;
@@ -67,7 +67,6 @@ export function showTitle(
     rules.replaceChildren();
     if (!wanted || !menu.difficulty) return;
     const { row, words } = difficultyField(menu.difficulty, 'title-difficulty');
-    row.prepend(icon('difficulty'));
     const choice = document.createElement('label');
     choice.className = 'difficulty';
     const name = document.createElement('span');
@@ -90,7 +89,7 @@ export function showTitle(
       say();
     };
     say();
-    choice.append(icon('skull'), name, box);
+    choice.append(name, box);
     rules.append(row, words, choice, cost);
   };
   let busy = false;
@@ -137,8 +136,8 @@ export function showTitle(
       ? 'Replace progress in ' + slotName(active) + ' and play with permanent death?'
       : 'Start with permanent death?';
     actions.replaceChildren();
-    button('Cancel', 'back', home).focus();
-    button('Start with one life', 'skull', () => void launch(true)).classList.add('danger');
+    button('Cancel', home).focus();
+    button('Start with one life', () => void launch(true)).classList.add('danger');
     rules.replaceChildren();
     const words = document.createElement('p');
     words.className = 'difficulty-words';
@@ -154,9 +153,9 @@ export function showTitle(
     status.textContent =
       'Replace progress in ' + slotName(active) + '? Your settings will carry over.';
     actions.replaceChildren();
-    button('Cancel', 'back', home).focus();
-    button('Download save', 'download', backup);
-    button('Replace save', 'replay', begin).classList.add('danger');
+    button('Cancel', home).focus();
+    button('Download save', backup);
+    button('Replace save', begin).classList.add('danger');
     ask(true);
   };
   const home = () => {
@@ -165,10 +164,10 @@ export function showTitle(
     actions.replaceChildren();
     if (checkpoint) {
       status.textContent = slotName(active) + ' · ' + checkpointTime(checkpoint);
-      button('Continue', 'play', () => void launch(false));
+      button('Continue', () => void launch(false));
     } else status.textContent = slotName(active) + ' · Autosaves on this device';
-    button('New game', checkpoint ? 'plus' : 'play', checkpoint ? confirm : begin);
-    button('Manage saves', 'saves', () => {
+    button('New game', checkpoint ? confirm : begin);
+    button('Manage saves', () => {
       manageSlots(dialog, menu, active, (id, saved) => {
         switchSlot(id);
         active = id;
@@ -178,13 +177,12 @@ export function showTitle(
     });
     const { settings } = menu;
     if (settings) {
-      const control = button('Settings', 'settings', () => {
+      const control = button('Settings', () => {
         settings(() => {
           control.focus();
         });
       });
     }
-    status.prepend(icon(checkpoint ? 'clock' : 'saves'));
     ask(!checkpoint);
     actions.querySelector('button')?.focus();
   };

@@ -44,7 +44,7 @@ test('the open sea has animals in it, and one of them can be scanned', async ({ 
     return [...one.rover.position] as Vec3;
   });
   await face(page, [at[0] + 3.4, at[1] + 1.4, at[2] + 3.4], at);
-  await expect(prompt(page)).toContainText('scan', { timeout: 60000 });
+  await expect(prompt(page)).toContainText('Scan', { timeout: 60000 });
   await page.keyboard.down('q');
   await expect
     .poll(

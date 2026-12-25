@@ -71,7 +71,7 @@ test('each room has its own animals, and one of them can be scanned', async ({ p
     return [...one.position] as Vec3;
   });
   await face(page, [spot[0] + 3.4, spot[1] + 0.6, spot[2] + 2.4], [spot[0], spot[1] + 2, spot[2]]);
-  await expect(prompt(page)).toContainText('scan', { timeout: 60000 });
+  await expect(prompt(page)).toContainText('Scan', { timeout: 60000 });
   await page.keyboard.down('q');
   await expect
     .poll(

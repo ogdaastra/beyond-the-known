@@ -2,8 +2,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_rev1_downward_instrument",
-    "title": "The Downward Instrument",
-    "statement": "Nothing here was a harbour, or a town that drowned. The ribs, the dish and the channels are one instrument, and it is aimed straight down into the planet. What stands on the shore is only its dry upper rim.",
+    "title": "The downward instrument",
+    "statement": "This was never a harbour, and no town drowned here. The ribs, the dish and the channels belong to one instrument that points straight down into the planet. The part on land is the top edge of it.",
     "supportedBy": [
       "basin_dry_channels",
       "basin_radial_tide_pools",
@@ -40,23 +40,23 @@
     "recontextualizes": [
       {
         "discovery": "basin_split_blade_arches",
-        "annotation": "Not ceremonial plazas—these concentric piers are the dry upper tuning collar of a downward-aimed instrument."
+        "annotation": "The piers in the shaft are the dry top end of the instrument. The rest is under water."
       },
       {
         "discovery": "basin_dry_channels",
-        "annotation": "Not storm drains or ruined aqueducts—calibration channels feeding seawater down into the acoustic chambers."
+        "annotation": "The channels carried sea water down to the chambers, to set the tone of the thing."
       },
       {
         "discovery": "basin_radial_tide_pools",
-        "annotation": "The pools well upwards from beneath because the entire coastal dish sits directly over a deep resonant conduit."
+        "annotation": "The pools rise because they sit on top of the same shaft that carries the beat."
       },
       {
         "discovery": "basin_subterranean_hum",
-        "annotation": "Not ambient geology—the instrument beneath the basin is still active and listening to a drifting pulse below."
+        "annotation": "The hum was the instrument. It is still running, and still following something further down."
       },
       {
         "discovery": "basin_uncorroded_alloy",
-        "annotation": "The alloy joints stayed untouched because the basin's conduits still carry the same stabilising resonance below."
+        "annotation": "The metal at the dock is part of the instrument too, and as long as that keeps sounding it doesn't rust."
       }
     ],
     "spoilerTier": 2

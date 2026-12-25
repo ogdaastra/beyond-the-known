@@ -69,7 +69,7 @@
     "id": "itm_garden_greens",
     "name": "Garden greens",
     "category": "organic",
-    "description": "Crisp leaves from seed that came a very long way. They want to be eaten the same day, and rarely have to wait.",
+    "description": "Crisp leaves from seed that you brought with you. Eat them the same day.",
     "source": "Grows only where somebody has built a kitchen garden and kept the lamps on.",
     "stack": 20,
     "icon": "greens",

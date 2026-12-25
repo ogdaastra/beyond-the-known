@@ -2,8 +2,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_hollow_world",
-    "title": "Weight Without a Solid Interior",
-    "statement": "Under this thin skin of rock lies a vast hollow. Yet everything here weighs what it ought to, and the sea rises and falls from below, as though something immense were breathing underneath.",
+    "title": "Too heavy for what is under it",
+    "statement": "The rock here is only a few kilometres thick, and there is a huge empty space below it. Everything still weighs what it should, and something down there pushes the sea up and lets it go again.",
     "supportedBy": [
       "basin_chime_shell_echo",
       "basin_compact_horizon",
@@ -33,7 +33,7 @@
     "recontextualizes": [
       {
         "discovery": "basin_compact_horizon",
-        "annotation": "The tight sea curve is not an atmospheric trick—this world is far smaller and more hollow than its 1g downward pull first implied."
+        "annotation": "The horizon is close because the world is small. It is hollow as well, so it has no business pulling this hard."
       }
     ],
     "spoilerTier": 1
@@ -41,8 +41,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_harmonic_grammar",
-    "title": "Whole-Number Tuning Intervals",
-    "statement": "The notches, the ribs and the openings in the walls are all set out in simple whole-number ratios. It is not decoration. Match those intervals, and the old work answers.",
+    "title": "Simple ratios",
+    "statement": "The notches, the ribs and the holes in the walls all use the same few ratios: 1:2, 2:3. They work like the settings on an instrument. Set something to them and it responds.",
     "supportedBy": [
       "basin_coastal_glyphs",
       "basin_sealed_aperture",
@@ -72,7 +72,7 @@
     "recontextualizes": [
       {
         "discovery": "basin_split_blade_arches",
-        "annotation": "The 1:2 and 2:3 spacing of these piers is not decorative symmetry; the same ratio grammar physically tunes the coastal conduit."
+        "annotation": "The same ratios as on the pillars at the hatch. The piers are tuned."
       }
     ],
     "spoilerTier": 1

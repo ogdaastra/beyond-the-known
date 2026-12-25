@@ -13,10 +13,8 @@
   max-height: none;
   padding: 0;
   background: transparent;
-  color: #fcf2dd;
-  font:
-    calc(1rem * var(--text-scale, 1))/1.5 system-ui,
-    sans-serif;
+  color: var(--paper);
+  font: calc(1rem * var(--text-scale, 1))/1.5 var(--face);
 }
 .opening[open] {
   display: flex;
@@ -29,19 +27,8 @@
   padding: 6vh 6vw;
   text-align: center;
 }
-.opening small {
-  color: var(--gold);
-  text-shadow: 0 1px 5px #00131f;
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  font:
-    600 0.85em/1.5 system-ui,
-    sans-serif;
-}
 .opening p {
-  font:
-    clamp(1.3em, 2.35vw, 2em)/1.35 Georgia,
-    serif;
+  font: clamp(1.3em, 2.35vw, 2em)/1.35 var(--face);
   max-width: 46ch;
   margin: 0.5em auto;
   text-wrap: balance;
@@ -55,39 +42,28 @@
 .opening button {
   padding: 0.55em 1.2em;
   margin: 0.7em 0.3em 0;
-  font:
-    600 1em/1.25 system-ui,
-    sans-serif;
-  border-color: var(--line);
+  font: 600 1em/1.25 var(--face);
+  border: 0;
   border-radius: var(--round);
-  color: #eef4ff;
-  background-color: #0b1d2d77;
+  color: var(--paper);
+  background-color: #0a1d2399;
   cursor: pointer;
 }
 .opening button:first-of-type {
   min-width: 7em;
 }
 .opening button:is(:hover, :focus-visible) {
-  outline: 2px solid #ffda89;
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-motion='full'] .opening[data-step='0']::backdrop {
     animation: arrival-light 2.6s ease-out both;
   }
-  [data-motion='full'] .opening[data-step='1'] p {
-    animation: arrival-listen 1.2s ease-out;
-  }
 }
 @keyframes arrival-light {
   from {
     background-color: #020b14;
-  }
-}
-@keyframes arrival-listen {
-  from {
-    color: #bbd3da;
-    text-shadow: 0 0 20px #3fd6ff;
   }
 }
 @media (max-height: 540px) {
@@ -103,11 +79,9 @@
   }
 }
 .opening h2 {
-  color: var(--gold);
+  color: var(--paper);
   margin: 0.3em 0 0;
-  font:
-    500 1.1em/1.25 system-ui,
-    sans-serif;
+  font: 500 1.1em/1.25 var(--face);
   text-shadow: 0 1px 4px #00101b;
 }
 .opening button[aria-pressed='true'] {

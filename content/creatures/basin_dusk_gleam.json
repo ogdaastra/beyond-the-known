@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_dusk_gleam",
-  "name": "Dusk Gleam",
+  "name": "Dusk gleam",
   "regions": ["arrival_basin"],
   "scanDiscovery": "basin_lit_clouds",
   "habit": "swarms",

@@ -115,10 +115,7 @@ export function createPauseMenu(
   options.append(groups);
   title(keys, 'Keybinds', 'keys-title');
   title(stored, 'Saves', 'saves-title');
-  const brand = document.createElement('div');
-  brand.className = 'menu-brand';
-  brand.textContent = 'Beyond the Known';
-  rail.append(brand, home);
+  rail.append(home);
   page.append(options, keys, stored);
   dialog.append(rail, page);
   const instructions = document.createElement('p');
@@ -346,10 +343,10 @@ export function createPauseMenu(
       build.textContent = 'Build ' + version;
       const look = document.createElement('span');
       context.append(look, build);
-      menuAction(resume, 'play', true);
-      menuAction(configure, 'settings');
-      menuAction(bindings, 'keys');
-      menuAction(files, 'saves');
+      menuAction(resume, true);
+      menuAction(configure);
+      menuAction(bindings);
+      menuAction(files);
       home.append(resume, configure, bindings, files);
       home.append(context);
       function group(name: string) {
@@ -396,9 +393,9 @@ export function createPauseMenu(
       detail.setAttribute('role', 'status');
       preset.setAttribute('aria-describedby', detail.id);
       const descriptions = {
-        low: 'Less detail and softer edges for slower computers.',
-        medium: 'Balanced detail and distance for everyday play.',
-        high: 'More distant scenery, with a higher graphics load.',
+        low: 'For slower computers.',
+        medium: 'Right for most computers.',
+        high: 'Shows more in the distance, and needs a fast graphics card.',
       };
       for (const name of ['low', 'medium', 'high'] as const) {
         const item = new Option(name.charAt(0).toUpperCase() + name.slice(1), name);
@@ -424,13 +421,7 @@ export function createPauseMenu(
       });
       graphics.append(label, preset);
       currentGroup.append(graphics, detail);
-      const fov = field('fov', 'Field of view', 50, 100, 1, '°');
-      const guide = document.createElement('p');
-      guide.className = 'graphics-detail';
-      guide.id = 'view-guide';
-      guide.textContent = 'A wider view shows more on both sides.';
-      fov.setAttribute('aria-describedby', guide.id);
-      currentGroup.append(guide);
+      field('fov', 'Field of view', 50, 100, 1, '°');
       field('brightNights', 'Brighter nights and storms');
       if (story?.difficulty) {
         const { current, choose } = story.difficulty;
@@ -511,14 +502,12 @@ export function createPauseMenu(
       if (story) {
         const replay = button('Replay opening', story.playOpening);
         replay.className = 'keys-replay';
-        replay.prepend(icon('replay'));
         keys.append(replay);
       }
       cancelCapture();
       for (const view of [options, keys, stored]) {
         const close = button('Back', back);
         close.className = 'menu-back';
-        close.prepend(icon('back'));
         view.prepend(close);
         view.querySelector('input, .binding button')?.setAttribute('data-focus', '');
       }
@@ -531,15 +520,13 @@ export function createPauseMenu(
         byButton = document.activeElement === opener;
         relock = input.pointerLocked || releasedPointer;
         previouslyPaused = clock.paused;
-        look.textContent = relock
-          ? 'Resuming will return to mouse look.'
-          : 'Click the view after resuming to look around.';
+        look.textContent = relock ? '' : 'Click the view to look around.';
         hideLook();
         saves ??= root.querySelector<HTMLDetailsElement>(':scope > .save-controls');
         if (saves) {
           const words = files.querySelector('span');
           if (words)
-            words.textContent = saves.hasAttribute('data-warning') ? 'Saves · Attention' : 'Saves';
+            words.textContent = saves.hasAttribute('data-warning') ? 'Saves (problem)' : 'Saves';
           saves.open = true;
           stored.append(saves);
         }

@@ -4,7 +4,7 @@
     "id": "itm_copper_wire",
     "name": "Copper wire",
     "category": "component",
-    "description": "Fine drawn wire on a card. Almost everything that hums has some in it.",
+    "description": "Fine drawn wire on a card. Goes into nearly everything electrical.",
     "stack": 20,
     "icon": "wire",
     "tint": "#e58a4e"
@@ -77,7 +77,7 @@
     "id": "itm_signal_board",
     "name": "Signal board",
     "category": "component",
-    "description": "A small etched board. Decides things faster than you can.",
+    "description": "A small etched board for anything that has to steer or switch by itself.",
     "stack": 10,
     "icon": "board",
     "tint": "#4fae7f"

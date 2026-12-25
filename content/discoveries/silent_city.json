@@ -4,8 +4,8 @@
     "id": "city_viaduct_span",
     "region": "silent_city",
     "type": "structure",
-    "title": "Paved Stone Span",
-    "observation": "Three arches of dressed basalt carry a paved deck fifty metres across a flooded gorge. The joints are dry and tight. The middle of the deck is unworn, and two shallow troughs are worn into the paving along the walls.",
+    "title": "The bridge",
+    "observation": "Three arches of cut basalt carry a paved deck fifty metres across a flooded gorge. The joints are dry and tight. The middle of the deck isn't worn at all, but there is a shallow trough in the paving along each wall.",
     "trigger": "scan",
     "location": {
       "position": [153, 23.1, 24],
@@ -14,8 +14,8 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [2, 0, 1],
-      "heading": "The Span",
-      "body": "Three stone arches carry a paved deck over the gorge. The middle of the deck is as sharp as the day it was cut. Along both walls the paving is worn into two shallow troughs, each the width of a single walker.",
+      "heading": "Worn along the walls",
+      "body": "People crossed here in single file, one line close to each wall, for so long that they wore two troughs into the paving. The middle is as sharp as when it was cut.",
       "caption": "Wind runs straight across the bridge."
     },
     "relatedDiscoveries": ["city_empty_plazas", "city_ballast_spires", "basin_split_blade_arches"],
@@ -28,8 +28,8 @@
     "id": "city_ballast_spires",
     "region": "silent_city",
     "type": "structure",
-    "title": "Solid Basalt Fins",
-    "observation": "Towering indigo-slate fins rise straight out of the court with solid basalt cores extending forty metres deep into bedrock. No windows, doorways, rooms or upper floors interrupt their height.",
+    "title": "Solid fins",
+    "observation": "The fins rise straight out of the court, dark blue and very tall. They are solid basalt, and they go down forty metres into the rock as well. There isn't a door, a window or a floor in any of them.",
     "trigger": "scan",
     "location": {
       "position": [202.2, 25, 104],
@@ -38,7 +38,7 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [3, 1, 4],
-      "heading": "Solid All the Way Up",
+      "heading": "Solid all the way up",
       "body": "The scanner finds no hollow anywhere in the blade. The stone goes up seventy metres without a floor or a stair, and it goes down for forty more under the paving.",
       "caption": "A low note stands in the stone."
     },
@@ -60,8 +60,8 @@
     "id": "city_empty_plazas",
     "region": "silent_city",
     "type": "location",
-    "title": "Unoccupied Stone Courts",
-    "observation": "Broad interlocking courts and stepped walkways stretch between the fins with no dwellings, hearths, storage chambers, market stalls or burial markers anywhere along the plaza floor.",
+    "title": "Courts with nothing in them",
+    "observation": "Wide courts open into each other between the fins, with steps and walkways. Nothing on the ground suggests a house, a hearth, a store, a market stall or a grave.",
     "trigger": "proximity",
     "location": {
       "position": [210, 25.5, 98],
@@ -70,9 +70,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [1, 0, 3],
-      "heading": "Unoccupied Courts",
-      "body": "The courts open one out of another between the fins. There is room here for thousands. There is no hearth, no store, no stall, no grave, and no door in anything that stands.",
-      "caption": "Footsteps come back late from stone on every side."
+      "heading": "Room for thousands",
+      "body": "You could fit thousands of people in here. The scanner found no hearth, no store and no grave, and so far nothing with a door in it.",
+      "caption": "Footsteps, and their echo."
     },
     "relatedDiscoveries": [
       "city_ballast_spires",
@@ -91,8 +91,8 @@
     "id": "city_transit_alcoves",
     "region": "silent_city",
     "type": "structure",
-    "title": "Single-Bench Wall Niches",
-    "observation": "Identical narrow niches line the perimeter walls. Each holds one bare stone bench beside a recessed matte-alloy tuning cradle, with no bedding, food stores or personal effects.",
+    "title": "Niches with one bench",
+    "observation": "Narrow niches run along the outer walls, all alike. Each has one bare stone bench and a metal cradle for some instrument. There was no bedding in any of them, and no food.",
     "trigger": "scan",
     "location": {
       "position": [179.4, 24, 126],
@@ -113,8 +113,8 @@
     "id": "city_load_vector_glyphs",
     "region": "silent_city",
     "type": "symbol",
-    "title": "Plinth Compression Markings",
-    "observation": "Notched bars in a 2:3:4 progression are incised across the spire plinths above straight downward chevrons pressing onto a thin curved band at the base of the carving.",
+    "title": "Marks on the plinth",
+    "observation": "Bars in the ratio 2:3:4 are cut across the plinths of the fins. The arrowheads below them point down and press on a thin curved band at the foot of the carving.",
     "trigger": "read",
     "location": {
       "position": [222, 24.4, 104.6],
@@ -123,8 +123,8 @@
     "storyMoment": {
       "kind": "read",
       "motif": [4, 2, 1],
-      "heading": "Marks on the Plinth",
-      "body": "Bars in three lengths, two to three to four, are cut above a column of chevrons. Every chevron points down. Under the last of them runs one thin curved line."
+      "heading": "Everything points down",
+      "body": "Three bars, two to three to four, with arrowheads under them. The arrowheads push down on one thin curved line at the very bottom."
     },
     "relatedDiscoveries": [
       "city_ballast_spires",
@@ -141,8 +141,8 @@
     "id": "city_reflecting_pool_nodes",
     "region": "silent_city",
     "type": "phenomenon",
-    "title": "Rhythmic Court Pools",
-    "observation": "Shallow rectangular stone pools stand mirror-still in dead calm air, then cross with crisp standing-wave ripples every twelve seconds in time with the beat that comes up from below.",
+    "title": "Pools in the courts",
+    "observation": "The shallow pools in the courts lie flat as mirrors in still air. Every twelve seconds a sharp ripple crosses them, in time with the beat from below, and stops again.",
     "trigger": "scan",
     "location": {
       "position": [196.8, 22.7, 81],
@@ -166,8 +166,8 @@
     "id": "city_counterweight_lock",
     "region": "silent_city",
     "type": "structure",
-    "title": "Ballast Collar Shaft",
-    "observation": "Three heavy sliding alloy collars ring a vertical shaft cut into the southern end of the court. Shifting each collar changes its notch alignment and alters the low tone echoing up the well.",
+    "title": "A shaft with three collars",
+    "observation": "Three heavy metal collars slide round a shaft at the southern end of the court. When one is moved its notches line up differently, and the low tone in the well changes.",
     "trigger": "interact",
     "location": {
       "position": [232, 24.1, 148],
@@ -176,9 +176,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [0, 4, 2],
-      "heading": "The Well in the Court",
-      "body": "The collars stop. Stone that weighs as much as a house begins to move under the paving, slowly, and warm air comes up past it.",
-      "caption": "A deep chord climbs out of the well."
+      "heading": "Something heavy moves",
+      "body": "The collars stop, and stone the weight of a house starts to move under the paving. Warm air comes up past it.",
+      "caption": "A deep chord from the well."
     },
     "relatedDiscoveries": [
       "city_ballast_spires",
@@ -194,8 +194,8 @@
     "id": "city_shallow_basalt_cores",
     "region": "silent_city",
     "type": "artifact",
-    "title": "Racked Basalt Drill Cores",
-    "observation": "Dozens of labelled cylindrical rock cores rest in stone racks. Every column records only a thin band of natural volcanic basalt ending abruptly against an unfamiliar pale lower contact.",
+    "title": "Racks of drill cores",
+    "observation": "Dozens of labelled rock cores lie in stone racks. All of them show the same thing: a short length of basalt, and then a pale layer that the scanner doesn't know.",
     "trigger": "scan",
     "location": {
       "position": [256.7, 14, 173],
@@ -215,8 +215,8 @@
     "id": "city_layered_masonry_blanket",
     "region": "silent_city",
     "type": "structure",
-    "title": "Five-Strata Masonry Cutaway",
-    "observation": "An exposed archive shaft wall reveals five distinct courses of dressed stone laid in tight horizontal blankets atop raw bedrock, doubling the local rock depth with zero interior rooms.",
+    "title": "Five layers of stone",
+    "observation": "One wall of the archive has been left open. Five separate layers of cut stone lie on the bare rock, tight on top of each other, and make the ground here twice as thick. There are no rooms in any of them.",
     "trigger": "scan",
     "location": {
       "position": [278, 14, 192.6],
@@ -225,8 +225,8 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [1, 2, 4],
-      "heading": "Five Courses",
-      "body": "The cut wall shows five courses of dressed stone, one over another, on bare rock. Each was finished and worn before the next was laid on it. None of them has a room in it.",
+      "heading": "Worn, then covered",
+      "body": "Each layer was finished, and walked on until it was worn, before the next one went on top. That happened five times.",
       "caption": "Water ticks somewhere behind the wall."
     },
     "relatedDiscoveries": [
@@ -244,8 +244,8 @@
     "id": "city_deep_void_sounding",
     "region": "silent_city",
     "type": "phenomenon",
-    "title": "Archive Void Reflection",
-    "observation": "An acoustic sounding spire inside the archive returns a sharp reflection from an open cavity kilometres wide beneath the highland. At that depth there ought to be nothing but rock.",
+    "title": "An echo under the archive",
+    "observation": "The sounding spire in the archive gets a sharp echo from under the highland. There is an open space down there, kilometres across, at a depth where there should only be rock.",
     "trigger": "scan",
     "location": {
       "position": [295.3, 15.3, 183.2],
@@ -265,8 +265,8 @@
     "id": "city_pre_basalt_crystal_core",
     "region": "silent_city",
     "type": "artifact",
-    "title": "Deepest Translucent Core",
-    "observation": "The longest archived core terminates in a pale, warm crystalline lattice. Radiometric assay places this crystalline layer billions of years older than the solidified basalt clinging directly above it.",
+    "title": "The longest core",
+    "observation": "The longest core ends in a pale, slightly warm crystal. The assay makes the crystal billions of years older than the basalt that is stuck to it.",
     "trigger": "scan",
     "location": {
       "position": [286, 14.2, 213],
@@ -275,8 +275,8 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [2, 4, 0],
-      "heading": "The Longest Core",
-      "body": "The last hand of the longest core is not rock from here. It is pale, faintly warm, and clear enough to see a finger through. The assay gives it an age that is billions of years more than that of the basalt fused to its end."
+      "heading": "Older at the bottom",
+      "body": "The last ten centimetres are a different material: pale, a bit warm, and clear enough to see a finger through. The assay was run twice and says billions of years older than the rock on top."
     },
     "relatedDiscoveries": [
       "city_shallow_basalt_cores",
@@ -292,8 +292,8 @@
     "id": "city_archive_closure_seal",
     "region": "silent_city",
     "type": "symbol",
-    "title": "Sealed Inner Vault Emblem",
-    "observation": "An unblemished matte-alloy seal sits latched cleanly across the inner vault door. Its relief pairs a closed concentric ring with an inverted open arc above a column of downward step marks.",
+    "title": "The seal on the vault",
+    "observation": "A clean metal seal is latched across the door of the inner vault. It shows a closed ring next to an open arc turned upside down, over a column of steps going down.",
     "trigger": "read",
     "location": {
       "position": [266.8, 14, 214.5],
@@ -315,8 +315,8 @@
     "region": "silent_city",
     "type": "organism",
     "living": "fauna",
-    "title": "Thermal Shaft Gliders",
-    "observation": "Paper-thin translucent gliders ride a steady column of warm, low-frequency air rising out of the vertical ballast shaft, banking cleanly around the rim without flapping.",
+    "title": "Gliders over the shaft",
+    "observation": "Thin, see-through gliders ride the warm air that comes up out of the shaft. They bank round the rim without ever flapping.",
     "trigger": "scan",
     "relatedDiscoveries": ["city_counterweight_lock", "city_deep_void_sounding", "city_wind_harps"],
     "reveals": ["pat_downward_orientation", "pat_hollow_mass_anomaly"],
@@ -328,8 +328,8 @@
     "id": "city_meridian_shutter",
     "region": "silent_city",
     "type": "structure",
-    "title": "Meridian Dome Shutters",
-    "observation": "Two curved alloy shutters frame a narrow overhead sky slit directly above a vertical acoustic tube sunk into the floor. Adjusting either shutter shifts the prism focus across the tube rim.",
+    "title": "The dome shutters",
+    "observation": "Two curved shutters stand on either side of a narrow slit in the dome, right above a tube sunk into the floor. Moving either one shifts the light from the prism across the mouth of the tube.",
     "trigger": "interact",
     "location": {
       "position": [318, 84.1, 69.4],
@@ -338,9 +338,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [3, 4, 0],
-      "heading": "Two Shutters",
-      "body": "The shutters settle at the same height, and a blade of daylight drops straight through the dome into the mouth of the tube. A long way under the crest, metal slides on stone.",
-      "caption": "A clear tone falls away down the tube."
+      "heading": "Straight down the tube",
+      "body": "With the shutters level, a blade of daylight drops through the dome into the tube. Something metal slides on stone, a long way down.",
+      "caption": "A clear tone, falling away."
     },
     "relatedDiscoveries": [
       "city_star_drift_tables",
@@ -356,8 +356,8 @@
     "id": "city_star_drift_tables",
     "region": "silent_city",
     "type": "record",
-    "title": "Wall-Length Celestial Tables",
-    "observation": "Engraved ratio charts span the curved dome wall, plotting dozens of distant star markers curving progressively away from straight harmonic grids while one central vertical axis remains unbroken.",
+    "title": "Star tables",
+    "observation": "The wall of the dome is covered in engraved charts of dozens of far-off stars. Their lines begin along a regular grid and then curve away from it, more and more. One line down the middle stays straight.",
     "trigger": "read",
     "location": {
       "position": [310.6, 84.4, 65],
@@ -366,8 +366,8 @@
     "storyMoment": {
       "kind": "read",
       "motif": [4, 3, 1],
-      "heading": "The Tables",
-      "body": "Dozens of engraved lines start out side by side. Course after course they bend away from the grid and from each other. One line, in the middle, does not bend at all."
+      "heading": "Coming apart",
+      "body": "At the bottom the lines run side by side. Every course further up they have bent a little more, away from the grid and from each other. The middle one hasn't moved."
     },
     "relatedDiscoveries": [
       "city_meridian_shutter",
@@ -386,8 +386,8 @@
     "id": "city_steady_fundamental_bar",
     "region": "silent_city",
     "type": "artifact",
-    "title": "Unwavering Alloy Reference Bar",
-    "observation": "A suspended alloy bar inside the dome rings continuously at the exact base pitch of the hum that comes up through the ground, without the slow twelve-second beat wobble.",
+    "title": "A bar that holds its note",
+    "observation": "A metal bar hangs in the dome and rings all the time, at the same pitch as the hum from the ground. The hum swells every twelve seconds. The bar doesn't.",
     "trigger": "listen",
     "location": {
       "position": [318.4, 84.3, 60],
@@ -409,8 +409,8 @@
     "id": "city_veiled_sky_prism",
     "region": "silent_city",
     "type": "phenomenon",
-    "title": "Refracted High-Altitude Veil",
-    "observation": "Optical telemetry through the meridian prism records incoming starlight bending sharply along a smooth spherical boundary enclosing the entire planet high above the atmosphere.",
+    "title": "Bent starlight",
+    "observation": "Through the prism in the dome, light from the stars bends sharply at one height, far above the air. It does so in every direction, as if there were a sphere round the whole planet.",
     "trigger": "scan",
     "location": {
       "position": [342, 92.6, 65],
@@ -430,8 +430,8 @@
     "id": "city_contingency_transmitter",
     "region": "silent_city",
     "type": "structure",
-    "title": "High-Crest Upward Dish",
-    "observation": "An upward-aimed alloy dish on the highest observatory terrace emits a pure periodic pulse into open space whenever an adjacent beat-offset needle crosses a single marked notch.",
+    "title": "A dish on the top terrace",
+    "observation": "A metal dish on the highest terrace points straight up. There is a needle beside it, and whenever that crosses one notch on its scale the dish sends a single pulse into space.",
     "trigger": "scan",
     "location": {
       "position": [348, 106.4, 42],
@@ -440,9 +440,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [1, 4, 3],
-      "heading": "The Highest Terrace",
-      "body": "A needle swings beside the dish, a little behind the beat underfoot. Each time that the two fall together the dish speaks once, straight up. Nothing turns to see whether there is an answer.",
-      "caption": "A single bright pulse, going up."
+      "heading": "It is still sending",
+      "body": "The needle swings a little behind the beat. When the two meet, the dish sends one pulse, straight up. Nothing up here is set up to receive an answer.",
+      "caption": "One bright pulse, going up."
     },
     "relatedDiscoveries": [
       "city_star_drift_tables",
@@ -459,8 +459,8 @@
     "id": "city_unhurried_tool_racks",
     "region": "silent_city",
     "type": "artifact",
-    "title": "Stowed Calibration Instruments",
-    "observation": "Measuring calipers, optical prisms and tuning rods rest aligned in locked matte-alloy cradles beneath clean dust covers. Nothing lies overturned, broken or dropped across the gallery floor.",
+    "title": "Tools put away",
+    "observation": "Calipers, prisms and tuning rods lie locked in their cradles under dust covers. Nothing in the gallery has been dropped or knocked over.",
     "trigger": "scan",
     "location": {
       "position": [285, 68.2, 102.2],
@@ -469,8 +469,8 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [0, 1, 4],
-      "heading": "Put Away",
-      "body": "Every caliper lies in its own cradle, under its own cover, turned the same way as the one beside it. The last cradle in the row is empty and has been wiped clean.",
+      "heading": "Put away",
+      "body": "Every tool is in its own cradle under its own cover, and they all face the same way. The last cradle is empty. Somebody wiped it clean.",
       "caption": "Dust slides off a cover."
     },
     "relatedDiscoveries": [
@@ -489,7 +489,7 @@
     "region": "silent_city",
     "type": "organism",
     "living": "flora",
-    "title": "Reeds That Sound in the Wind",
+    "title": "Reeds that sound in the wind",
     "observation": "Stiff grey reeds as tall as a person, each split along one side like the mouth of a pipe. They grow only on ledges where the wind is steady. A stand of them holds one soft chord for as long as a gust lasts, and the plants turn their open sides to face it.",
     "trigger": "listen",
     "location": {
@@ -507,7 +507,7 @@
     "region": "silent_city",
     "type": "organism",
     "living": "flora",
-    "title": "Lidded Cups on the Lee Terraces",
+    "title": "Lidded cups on the lee terraces",
     "observation": "Thick-walled cups that stay shut under overlapping lids all day. After dusk the lids lift, the oil inside gives off a warm light, and small fliers crowd round the rim. By dawn the lids are down again and the cups are fuller than before.",
     "trigger": "scan",
     "location": {
@@ -525,7 +525,7 @@
     "region": "silent_city",
     "type": "organism",
     "living": "flora",
-    "title": "Hanging Roots Under the Court",
+    "title": "Hanging roots under the court",
     "observation": "Fine pale roots hang from the joints of the vault in long curtains, with nothing green above them. Their tips stop a hand above the water. All of them draw up by the same small amount once in every twelve seconds.",
     "trigger": "scan",
     "location": {
@@ -543,7 +543,7 @@
     "region": "silent_city",
     "type": "organism",
     "living": "flora",
-    "title": "Clear Ribbons in the Lagoon",
+    "title": "Clear ribbons in the lagoon",
     "observation": "Ribbons of weed so clear that they show only as bent light. They root in the joints of the drowned courts and nowhere on the natural rock beside them.",
     "trigger": "scan",
     "location": {
@@ -561,7 +561,7 @@
     "region": "silent_city",
     "type": "organism",
     "living": "fauna",
-    "title": "Broad-Backed Grazers",
+    "title": "Broad-backed grazers",
     "observation": "Low, heavy animals under a single ridged shell the colour of the terraces. They crop the ground in a slow line abreast, close enough to touch, and none of them ever steps on a lidded cup. When the wind gets up they turn their backs to it together and wait.",
     "trigger": "scan",
     "relatedDiscoveries": ["city_lantern_cups"],
@@ -575,8 +575,8 @@
     "region": "silent_city",
     "type": "organism",
     "living": "fauna",
-    "title": "Plated Climbers on the Fins",
-    "observation": "Flat plated animals that graze straight up the faces of the fins. They hold still for most of the time. Then, on the beat, every one of them on the same fin moves up by one step.",
+    "title": "Plated climbers on the fins",
+    "observation": "Flat, plated animals that graze straight up the faces of the fins. Mostly they sit still. On the beat, all the ones on the same fin move up one step together.",
     "trigger": "scan",
     "relatedDiscoveries": ["city_ballast_spires", "city_reflecting_pool_nodes"],
     "reveals": ["pat_radial_pulse_sync"],
@@ -589,7 +589,7 @@
     "region": "silent_city",
     "type": "organism",
     "living": "fauna",
-    "title": "Long-Legged Striders in the Courts",
+    "title": "Long-legged striders in the courts",
     "observation": "Knee-high animals on three thin legs. They cross the open courts in short runs and stop behind the foot of a fin just before each gust arrives. They pick at the joints between the slabs and leave the slabs themselves alone.",
     "trigger": "scan",
     "relatedDiscoveries": ["city_empty_plazas"],
@@ -603,7 +603,7 @@
     "region": "silent_city",
     "type": "organism",
     "living": "fauna",
-    "title": "Slow Lights in the Lagoon",
+    "title": "Slow lights in the lagoon",
     "observation": "Round, soft-bodied swimmers that rise out of the deep part of the lagoon after dark. Each carries a ring of light. They circle the drowned fins one behind another, all in the same direction, and sink again before dawn.",
     "trigger": "scan",
     "relatedDiscoveries": ["city_glass_weed", "ruins_phase_drifters"],
@@ -616,8 +616,8 @@
     "id": "city_vault_ledger",
     "region": "silent_city",
     "type": "record",
-    "title": "Leaves of the Watch Ledger",
-    "observation": "Alloy leaves on a stone stand, each ruled into the same columns. Every row carries two marks: one for a watch begun and one for a watch handed over. On the last leaf the second column has been filled in for every row, and the rest of the leaf is ruled and left blank.",
+    "title": "The watch ledger",
+    "observation": "Thin metal leaves on a stone stand, ruled in columns. Each row has two marks: one watch begun, one watch handed over. On the last leaf every watch has been handed over, and the rest of the page is ruled and empty.",
     "trigger": "read",
     "location": {
       "position": [259.2, 14.3, 214.5],
@@ -637,8 +637,8 @@
     "id": "city_first_stone",
     "region": "silent_city",
     "type": "artifact",
-    "title": "Single Block in the Cistern",
-    "observation": "One dressed block lies on bare rock at the bottom of a flooded cistern, under everything else in the city. It is smaller than any block above it. The bars and chevrons on it were cut by hand, unevenly, and one corner has been touched until it is smooth.",
+    "title": "The first stone",
+    "observation": "One cut block lies on the bare rock at the bottom of a flooded cistern, under the whole of the city. It is smaller than any block above. Its bars and arrowheads were cut by hand and not very evenly. One corner has been rubbed smooth by hands.",
     "trigger": "scan",
     "location": {
       "position": [198, -24, 143.2],
@@ -654,8 +654,8 @@
     "id": "city_pool_stars",
     "region": "silent_city",
     "type": "phenomenon",
-    "title": "Stars in the Court Pools",
-    "observation": "Between beats the pools hold the stars without a tremor. When the ripple passes, every point of light breaks up. The pool in the middle holds the one star that never moves across the sky, and it is always the first to close again.",
+    "title": "Stars in the court pools",
+    "observation": "At night the pools reflect the stars, and every twelve seconds the ripple breaks them up. The middle pool shows the one star that never moves across the sky. It settles before the others do.",
     "trigger": "scan",
     "relatedDiscoveries": ["city_reflecting_pool_nodes", "city_star_drift_tables"],
     "reveals": ["pat_distant_star_drift", "pat_radial_pulse_sync"],

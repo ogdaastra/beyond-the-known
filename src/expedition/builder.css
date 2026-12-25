@@ -6,21 +6,16 @@
   box-sizing: border-box;
   max-width: min(94vw, 34em);
   padding: 0.35em 0.9em 0.45em;
-  border-bottom: 2px solid #3fd6ff;
-  color: #f0f1df;
-  background: #101c28eb;
+  border-radius: var(--round);
+  color: var(--paper);
+  background: #0a1d23e6;
   text-align: center;
   pointer-events: none;
   opacity: var(--shown, 1);
-  font:
-    600 calc(1.125rem * var(--text-scale, 1))/1.4 system-ui,
-    sans-serif;
+  font: 600 calc(1.125rem * var(--text-scale, 1))/1.4 var(--face);
 }
 .helm-prompt kbd {
   font: inherit;
-}
-:is(.build-prompt, .helm-prompt)[data-blocked] {
-  border-color: #ffb35c;
 }
 :is(.build-prompt, .helm-prompt) small {
   display: block;
@@ -38,7 +33,7 @@
   display: block;
   height: 4px;
   margin-top: 0.3em;
-  background: #ffb35c;
+  background: var(--gold);
   transform-origin: left;
 }
 :is(.build-prompt, .helm-prompt) i[hidden] {
@@ -54,9 +49,7 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity 1.1s ease-in-out;
-  font:
-    400 calc(1.5rem * var(--text-scale, 1))/1.3 Georgia,
-    serif;
+  font: 400 calc(1.5rem * var(--text-scale, 1))/1.3 var(--face);
 }
 .rest-veil[hidden] {
   display: none;

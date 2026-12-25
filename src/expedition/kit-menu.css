@@ -287,7 +287,7 @@
   background: none;
 }
 .kit-menu .kit-kinds button:hover {
-  background: linear-gradient(90deg, rgb(125 251 230 / 16%), transparent);
+  background: rgb(125 251 230 / 11%);
 }
 .kit-kinds .menu-icon,
 .kit-list .menu-icon,
@@ -302,8 +302,7 @@
 .kit-menu .kit-kinds button[aria-current] {
   color: var(--gold);
   font-weight: 600;
-  background: linear-gradient(90deg, rgb(255 194 122 / 22%), transparent);
-  box-shadow: inset 2px 0 var(--gold);
+  background: rgb(255 194 122 / 14%);
 }
 .kit-kinds button[aria-current] .menu-icon {
   color: inherit;
@@ -350,8 +349,7 @@
 }
 .kit-words blockquote {
   margin: 0.7em 0;
-  padding: 0.1em 0 0.1em 0.9em;
-  border-left: 2px solid var(--gold);
+  padding: 0;
   white-space: pre-line;
 }
 .kit-words h4 {
@@ -703,8 +701,7 @@
 }
 .kit-menu .kit-list button[aria-pressed='true'] {
   color: var(--gold);
-  background: linear-gradient(90deg, rgb(255 194 122 / 26%), rgb(255 194 122 / 7%));
-  box-shadow: inset 2px 0 var(--gold);
+  background: rgb(255 194 122 / 16%);
 }
 .kit-needs li {
   display: flex;
@@ -786,7 +783,7 @@
 .kit-vitals span {
   color: var(--muted);
 }
-.kit-vitals > div:first-child i {
+.kit-vitals > [aria-label='Health'] i {
   --ink: var(--gold);
 }
 .kit-vitals [data-low] i {

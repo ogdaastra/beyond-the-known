@@ -29,7 +29,7 @@ export function createSaveSystem(
   headingText.textContent = 'Saves';
   heading.title = 'Saves';
   heading.append(headingText);
-  menuAction(heading, 'saves');
+  menuAction(heading);
   const message = document.createElement('p');
   message.setAttribute('role', 'status');
   const save = document.createElement('button');

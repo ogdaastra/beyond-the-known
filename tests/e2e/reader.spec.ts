@@ -35,14 +35,14 @@ test('a recorded moment pages and replays without interrupting mouse look', asyn
     root.style.setProperty('--text-scale', '1.5');
   });
   await page.keyboard.press('r');
-  await expect(reader.locator('strong')).toContainText('Replay');
+  await expect(reader.locator('strong')).toContainText('replay');
   await checkFieldNotes(page, id);
   // At this height a long passage used to push its last lines and R hint
   // below the window. Turn one column without skipping the rest of the page.
   await page.locator('#ui-root').evaluate((root) => {
     root.style.setProperty('--text-scale', '1');
   });
-  await page.setViewportSize({ width: 320, height: 180 });
+  await page.setViewportSize({ width: 280, height: 160 });
   const sheet = reader.locator('.story-sheet');
   // The new size is laid out with the next frame. How many lines a page then
   // takes depends on the fonts here, so go on to one that needs two columns.
@@ -96,5 +96,5 @@ test('a staged sequence can be read while moving, and once more', async ({ page 
   for (let i = 0; i < count; i++) await page.keyboard.press('r');
   await expect(reader).toBeHidden();
   await page.keyboard.press('r');
-  await expect(reader.locator('strong')).toContainText('Replay');
+  await expect(reader.locator('strong')).toContainText('replay');
 });

@@ -4,7 +4,7 @@
     "id": "expanse_long_line_reel",
     "region": "drowned_expanse",
     "type": "artifact",
-    "title": "Drum at the Edge",
+    "title": "Drum at the edge",
     "observation": "A drum of brown metal, taller than a person, stands on four feet a short way from the hole in the floor. Its line runs over the edge and down. Bands are set round the drum in groups: one, two, three, four. The crank has been folded away.",
     "trigger": "scan",
     "location": {
@@ -14,8 +14,8 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [0, 0, 4],
-      "heading": "Let Down by Hand",
-      "body": "The grip of the crank is worn to the shape of a hand. Whoever turned it went slowly, and stopped often, and felt along the line for what was on the other end.",
+      "heading": "Let down by hand",
+      "body": "The grip is worn to the shape of a hand. Whoever turned it stopped a lot, by the look of the brake, and felt along the line.",
       "caption": "Sand runs over stone."
     },
     "relatedDiscoveries": ["sounding_lead"],
@@ -28,7 +28,7 @@
     "id": "sounding_lead",
     "region": "the_sounding",
     "type": "artifact",
-    "title": "A Weight on the Sand",
+    "title": "A weight on the sand",
     "observation": "The line from the drum ends on the slope of sand under the hole, in a weight of brown metal as long as a leg. Its lower end is hollow. A scale is caught in the hollow, as wide as a palm and as thin as paper.",
     "trigger": "scan",
     "location": {
@@ -38,9 +38,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [4, 1, 1],
-      "heading": "Not the Bottom",
-      "body": "It was let down to ask how deep the water was. It touched something that was not the bottom. Nobody has wound it in since, and the sand has come up round it like a tide.",
-      "caption": "Sand, falling and falling."
+      "heading": "Not the bottom",
+      "body": "They let this down to find out how deep the water was, and it landed on a slope of sand that isn't the bottom. Nobody ever wound it back in. The sand has half buried it.",
+      "caption": "Falling sand."
     },
     "relatedDiscoveries": ["expanse_long_line_reel", "sounding_shed_skin"],
     "reveals": ["pat_downward_orientation"],
@@ -52,7 +52,7 @@
     "id": "sounding_first_slab",
     "region": "the_sounding",
     "type": "record",
-    "title": "Rows with Mistakes in Them",
+    "title": "Rows with mistakes in them",
     "observation": "Six rows of strokes are cut in this slab, in groups, with a smooth space at the end of each row. In the upper rows some of the groups are scored out: they are in the wrong order, or have a stroke too many. The lower three rows are alike. One, two, three, four, and then the space.",
     "trigger": "read",
     "location": {
@@ -62,9 +62,9 @@
     "storyMoment": {
       "kind": "read",
       "motif": [1, 2, 2],
-      "heading": "By Ear",
-      "body": "The first rows were cut in a hurry, by somebody who did not know what was coming next. By the last one the hand is sure of itself. The space at the end has been measured as carefully as the strokes.",
-      "caption": "Four taps, and a rest."
+      "heading": "By ear",
+      "body": "The top rows are a scramble. Whoever cut them couldn't keep up. By the last row there isn't a wobble in it, and even the gap at the end has been measured.",
+      "caption": "Four taps."
     },
     "relatedDiscoveries": ["sounding_listening_horn", "sounding_throat_pipes"],
     "reveals": ["pat_radial_pulse_sync"],
@@ -76,7 +76,7 @@
     "id": "sounding_listening_horn",
     "region": "the_sounding",
     "type": "signal",
-    "title": "Four Notes and a Rest",
+    "title": "Four notes and a rest",
     "observation": "A horn of brown metal is turned to the way down. Four notes come up out of the rock in front of it. The second is twice as high as the first, the third three times and the fourth four times. Then there is nothing, for longer than the notes took. Then it begins again.",
     "trigger": "listen",
     "location": {
@@ -86,9 +86,9 @@
     "storyMoment": {
       "kind": "listen",
       "motif": [0, 2, 0],
-      "heading": "The Length of the Quiet",
-      "body": "The quiet is always the same length. It does not sound like an end. It sounds like the moment after a question, when everybody in the room is looking at somebody else.",
-      "caption": "Four notes rise. Then nothing."
+      "heading": "The quiet afterwards",
+      "body": "The quiet is always the same length, and it is hard to sit through. It sounds as if somebody else is supposed to come in.",
+      "caption": "Four rising notes."
     },
     "relatedDiscoveries": ["sounding_answer_bars", "sounding_first_slab"],
     "reveals": ["pat_radial_pulse_sync", "pat_liquid_coupling"],
@@ -100,7 +100,7 @@
     "id": "sounding_shed_skin",
     "region": "the_sounding",
     "type": "organism",
-    "title": "Cast Skin on a Boom",
+    "title": "Cast skin on a boom",
     "observation": "An arm of brown metal leans out over a hole that goes straight down, and a second line hangs from it. A sheet of cast skin has caught on the arm. It is as thin as paper, nine metres long, and has the shape of a fin. There is a notch in the back edge of it.",
     "trigger": "scan",
     "location": {
@@ -111,9 +111,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [2, 4, 4],
-      "heading": "It Still Bends",
-      "body": "Whatever bit that piece out did it a long time ago, for the scales have grown neatly round the cut. The skin itself is not old at all. It has not even begun to fray.",
-      "caption": "Something thin brushes against metal."
+      "heading": "It still bends",
+      "body": "Something bit a piece out of this fin a long time ago, because the scales have grown neatly round the cut. The skin itself is fresh. It hasn't even started to fray.",
+      "caption": "Something thin brushes metal."
     },
     "relatedDiscoveries": [
       "sounding_empty_place",
@@ -130,7 +130,7 @@
     "id": "sounding_watch_seat",
     "region": "the_sounding",
     "type": "structure",
-    "title": "A Seat by the Edge",
+    "title": "A seat by the edge",
     "observation": "One bench stands at the lip of a shelf, with room for one. There is no wall behind it, no bell over it and no window in front of it. It faces the open water over the straight hole. The stone at its foot is worn into two hollows, as long as a pair of feet.",
     "trigger": "scan",
     "location": {
@@ -140,9 +140,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [3, 1, 1],
-      "heading": "The Deepest Watch",
-      "body": "At every other station the seat has its back to something. Here somebody sat with the whole of the dark in front of them, for as long as it takes to wear a pair of heels into stone. It does not look as if they were afraid.",
-      "caption": "Water moves past, slowly."
+      "heading": "The deepest watch",
+      "body": "At the other stations the seat has its back to a wall. This one faces open black water, and somebody sat here for long enough to wear two hollows in the stone with their heels.",
+      "caption": "Water, moving slowly."
     },
     "relatedDiscoveries": ["sounding_answer_bars"],
     "reveals": ["pat_absence_of_dwellings", "pat_liquid_coupling"],
@@ -154,7 +154,7 @@
     "id": "sounding_answer_bars",
     "region": "the_sounding",
     "type": "structure",
-    "title": "Four Bars, Struck in Order",
+    "title": "Four bars, struck in order",
     "observation": "Four bars hang from a frame, in no order of length. From the longest to the shortest they sound once, twice, three and four times as high, as the call does. Each is worn thin in the middle, where it has been struck. When the call goes by, the bars stir by themselves.",
     "trigger": "interact",
     "location": {
@@ -164,8 +164,8 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [1, 3, 3],
-      "heading": "After the Fourth",
-      "body": "The last note goes out over the edge and does not come back. Then the water on the shelf begins to lean, the way it leans in front of something large. For once the quiet is not empty.",
+      "heading": "After the fourth",
+      "body": "The last note goes out over the edge. For a while nothing happens. Then the water on the shelf starts to lean, as it does when something very large is moving behind it.",
       "caption": "Four notes, answered."
     },
     "relatedDiscoveries": [
@@ -183,7 +183,7 @@
     "id": "sounding_grown_over_rib",
     "region": "the_sounding",
     "type": "organism",
-    "title": "A Rib Through a Chimney",
+    "title": "A rib through a chimney",
     "observation": "A rib as thick as a person goes in at one side of a chimney and comes out at the other. The chimney has closed round it in bands no thicker than paper, one for every time that it boiled. The scanner counts more of them in a hand's breadth than there are strokes on all the tallies above.",
     "trigger": "scan",
     "location": {
@@ -194,9 +194,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [0, 0, 1],
-      "heading": "Which Was First",
-      "body": "The bone was here, and the rock grew up round it. That has happened on this world before. It is a strange thing to think about with one hand on the chimney, which is still warm.",
-      "caption": "Hot water ticks inside stone."
+      "heading": "Which was first",
+      "body": "The bone was here first, and the rock grew up round it, very slowly. The chimney is still warm.",
+      "caption": "Hot water, ticking."
     },
     "relatedDiscoveries": ["sounding_ring_of_bones"],
     "reveals": ["pat_pre_accretion_age"],
@@ -208,7 +208,7 @@
     "id": "sounding_salt_prints",
     "region": "the_sounding",
     "type": "organism",
-    "title": "Two Shapes in the Salt",
+    "title": "Two shapes in the salt",
     "observation": "Salt has set hard round two shapes on the shore of the brine. One is the front of a very large body, with both fins laid flat. Close against its side is the same shape at a third of the size. The small one has a notch in its left fin. The large one has none.",
     "trigger": "scan",
     "location": {
@@ -219,8 +219,8 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [3, 2, 4],
-      "heading": "Side by Side",
-      "body": "They came up out of the brine together and lay down here, the small one on the sheltered side. It did not keep still. There are three edges to it, one inside another, as there are round any child that has been told to go to sleep.",
+      "heading": "Side by side",
+      "body": "They came up out of the brine and lay down here, the small one on the sheltered side. There are three edges round the small one, one inside another. It didn't keep still.",
       "caption": "Salt creaks underfoot."
     },
     "relatedDiscoveries": ["sounding_empty_place", "sounding_shed_skin"],
@@ -233,7 +233,7 @@
     "id": "sounding_ring_of_bones",
     "region": "the_sounding",
     "type": "location",
-    "title": "Eleven in a Ring",
+    "title": "Eleven in a ring",
     "observation": "Eleven skeletons lie on the floor of the last room, each more than thirty metres long. They lie on their bellies in a ring, with their jaws to the middle and their tails outwards. None lies across another, and no bone is broken. The spaces between them are even, but for one that is twice as wide.",
     "trigger": "proximity",
     "location": {
@@ -243,8 +243,8 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [4, 0, 0],
-      "heading": "One After Another",
-      "body": "Nothing fell here. They came in one by one, and each took its place, and moved over a little for the next. It is how people lie down round a fire.",
+      "heading": "One after another",
+      "body": "They came here one at a time to lie down, and each one left room for the next. It took years, going by the ooze.",
       "caption": "No sound at all."
     },
     "relatedDiscoveries": [
@@ -262,7 +262,7 @@
     "id": "sounding_throat_pipes",
     "region": "the_sounding",
     "type": "organism",
-    "title": "Four Pipes of Bone",
+    "title": "Four pipes of bone",
     "observation": "Four hollow bones lie side by side in the throat, open at the front. The second is half as long as the first, the third is a third of it, and the fourth a quarter. It is the same in all eleven, to within the width of a finger.",
     "trigger": "scan",
     "location": {
@@ -273,8 +273,8 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [2, 2, 3],
-      "heading": "Grown, Not Cut",
-      "body": "There is no mark of a tool on them, and they are as smooth inside as a shell. Breath that went through here came out as one, two, three and four, and could not have come out as anything else.",
+      "heading": "Not made by anybody",
+      "body": "There are no tool marks, and they are as smooth inside as a shell. Any breath through these would come out as one, two, three and four.",
       "caption": "A breath across hollow bone."
     },
     "relatedDiscoveries": ["sounding_first_slab", "sounding_ring_of_bones"],
@@ -287,7 +287,7 @@
     "id": "sounding_empty_place",
     "region": "the_sounding",
     "type": "location",
-    "title": "The Twelfth Place",
+    "title": "The twelfth place",
     "observation": "There is room for one more in the ring. Nobody lies there, but the ooze has been pressed into the shape of a body with two fins. There are four of these shapes, one round another, each larger than the one inside it. In all of them the left fin has a notch.",
     "trigger": "scan",
     "location": {
@@ -297,8 +297,8 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [1, 4, 0],
-      "heading": "Not Yet",
-      "body": "The smallest is no longer than a boat. It came in when it was that size and lay down between the others, and got up again. It came back when it had grown, and when it had grown some more. Each time it got up again.",
+      "heading": "Four times",
+      "body": "The smallest print is about as long as a boat. It lay down here when it was that size, got up again, and came back three times as it grew. The last one is enormous.",
       "caption": "Ooze settles."
     },
     "relatedDiscoveries": [
@@ -316,7 +316,7 @@
     "id": "sounding_ear",
     "region": "the_sounding",
     "type": "artifact",
-    "title": "The Ear in the Middle",
+    "title": "The ear in the middle",
     "observation": "A bell of brown metal stands in the middle of the ring. The line on it runs back to the foot of the straight hole, a hundred and sixty metres off. Stones have been pushed in under its rim to keep it level. The call is very clear in it, and so is the quiet that follows.",
     "trigger": "listen",
     "location": {
@@ -326,8 +326,8 @@
     "storyMoment": {
       "kind": "listen",
       "motif": [4, 2, 4],
-      "heading": "Carried In",
-      "body": "It was let down to hang under the hole. It did not drift here, and the stones did not roll. Something took it by the line, very gently, and brought it in to where the others are, and set it down facing them.",
+      "heading": "Carried in",
+      "body": "It was meant to hang under the hole, a hundred and sixty metres from here. Something took hold of the line and brought it in, and pushed stones under the rim so that it would stand straight. It hasn't a scratch on it.",
       "caption": "The call, very close."
     },
     "relatedDiscoveries": ["sounding_answer_bars", "sounding_ring_of_bones"],

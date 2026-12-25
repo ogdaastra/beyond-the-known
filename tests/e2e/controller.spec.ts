@@ -59,7 +59,7 @@ test('a journey starts, moves, looks and stops with nothing but a controller', a
   await expect(page.getByRole('button', { name: 'New game', exact: true })).toBeFocused();
   await press(page, 'Down');
   await expect(page.getByRole('button', { name: 'Manage saves' })).toBeFocused();
-  await expect(focused(page)).toHaveCSS('outline-style', 'solid');
+  await expect(focused(page)).toHaveCSS('text-decoration-line', 'underline');
   await press(page, 'Up', 'A');
   await expect(page.locator('.opening')).toBeVisible({ timeout: 60000 });
   await press(page, 'B');

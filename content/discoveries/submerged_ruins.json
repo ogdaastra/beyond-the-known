@@ -4,8 +4,8 @@
     "id": "ruins_submerged_ribs",
     "region": "submerged_ruins",
     "type": "structure",
-    "title": "Descending Submerged Stone Ribs",
-    "observation": "Twelve metres below the surface, heavy slate-grey stone ribs curve continuously out of the upper shelf and descend straight into the deeper seabed between staggered rock shoulders. Their dressed faces hold clean 1:2 and 2:3 canted intervals with no rubble or toppled masonry below.",
+    "title": "Ribs going down",
+    "observation": "Twelve metres down, heavy grey ribs curve out of the shelf and run on into the deeper sea bed between shoulders of rock. Their cut faces are spaced 1:2 and 2:3, like the ones in the bay. There is no rubble at the bottom.",
     "trigger": "scan",
     "location": {
       "position": [0, -12, -176],
@@ -14,9 +14,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [3, 0, 2],
-      "heading": "Monumental Descent",
-      "body": "Twelve metres down in the northern chambers, heavy slate ribs curve continuously out of the upper shelf and plunge straight into deeper bedrock between staggered rock buttresses. Looking back up to the south, they climb without a break towards the light.",
-      "caption": "Deep teal water hums softly around the descending stone ribs."
+      "heading": "Down past the edge",
+      "body": "The ribs come out of the shelf at twelve metres and keep going, down between the rocks and out of sight. Looking back south you can follow the same line up to the light.",
+      "caption": "The water hums round the ribs."
     },
     "relatedDiscoveries": [
       "basin_split_blade_arches",
@@ -34,8 +34,8 @@
     "id": "ruins_acoustic_flutes",
     "region": "submerged_ruins",
     "type": "structure",
-    "title": "Submerged Fluted Wall Apertures",
-    "observation": "Fluted stone openings cut along the eastern submerged wall carry a clear, sustained harmonic tone through the surrounding seawater. Compared with the muted pitch heard through dry stone above the waterline, the overtones ring sharp and clean across the bench.",
+    "title": "A wall full of pipes",
+    "observation": "Fluted holes run along the eastern wall under water, and they all sound at once in one clear chord. Through dry stone the same note was a mumble. Here the overtones come through sharp.",
     "trigger": "listen",
     "location": {
       "position": [18, -13, -184],
@@ -44,9 +44,9 @@
     "storyMoment": {
       "kind": "listen",
       "motif": [1, 2, 1],
-      "heading": "Fluted Wall Harmonics",
-      "body": "Cut along the eastern underwater wall, regular fluted apertures project a sustained, ringing chord across the bench. Above the waterline the same pitch sounded muffled through dry stone; here in seawater every overtone carries crisp and undistorted.",
-      "caption": "Crisp harmonic overtones ring cleanly through the eastern water column."
+      "heading": "The wall plays",
+      "body": "Swim along the holes and the chord shifts a little from one to the next. It is the note from the shore, except that on the shore it had to get through dry rock first.",
+      "caption": "A clear chord from the wall."
     },
     "relatedDiscoveries": [
       "basin_submerged_vent_flute",
@@ -65,8 +65,8 @@
     "id": "ruins_submerged_alloy_seam",
     "region": "submerged_ruins",
     "type": "artifact",
-    "title": "Silt-Free Deep Alloy Seam",
-    "observation": "Along the fifteen-metre descent wall, a wide brushed matte alloy seam joins adjacent stone courses without a gap. While neighbouring basalt carries heavy silt and mineral crust, the metal surface remains bright, sharp-edged and free of pitting or corrosion.",
+    "title": "A clean seam of metal",
+    "observation": "At fifteen metres a wide seam of dull metal joins two courses of stone without a gap. The rock on both sides is thick with silt and crust. The metal is bright, and its edges are still sharp.",
     "trigger": "scan",
     "location": {
       "position": [-16, -15, -192],
@@ -75,9 +75,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [2, 1, 4],
-      "heading": "Unblemished Deep Seam",
-      "body": "Fifteen metres beneath the waves, thick mineral crust coats the surrounding basalt—yet the wide matte alloy seam recessed between the courses gleams untouched, every bevel razor-sharp and bare of silt or marine growth.",
-      "caption": "A soft metallic ping answers the scanner beam."
+      "heading": "Nothing grows on it",
+      "body": "Everything else on this wall is furred over. The seam might have been fitted last week. It is the same metal as the strip along the dock.",
+      "caption": "A small metallic ping."
     },
     "relatedDiscoveries": [
       "basin_uncorroded_alloy",
@@ -96,8 +96,8 @@
     "region": "submerged_ruins",
     "type": "organism",
     "living": "fauna",
-    "title": "Hollow-Spindle Swimmers",
-    "observation": "A slow pod of three hollow-spindle swimmers glides twenty metres down in a calm figure-eight above the lower shelf. Their pale citron rims brighten together on a steady twelve-second cycle, and the pod eases to a quiet hover whenever scanned.",
+    "title": "Hollow swimmers",
+    "observation": "Three swimmers shaped like hollow spindles go round in a slow figure of eight, twenty metres down over the lower shelf. Their pale yellow rims brighten together every twelve seconds. When they are scanned they stop and hover.",
     "trigger": "scan",
     "location": {
       "position": [0, -20, -206],
@@ -106,9 +106,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [4, 2, 0],
-      "heading": "Synchronised Swimmers",
-      "body": "Twenty metres down, three hollow-spindle swimmers trace an unhurried figure-eight above the lower slope. On every twelfth second their pale citron rims brighten in exact unison with the seabed beat, pausing calmly in mid-water as the scanner sweeps past.",
-      "caption": "Faint pulsing chimes drift from the hovering pod."
+      "heading": "In step",
+      "body": "Round and round, in no hurry. On the beat, all three light up at the edges at the same instant. They held still for the scanner, and then picked up exactly where they had left off.",
+      "caption": "Faint chimes, in time."
     },
     "relatedDiscoveries": [
       "basin_tide_glass_fronds",
@@ -126,8 +126,8 @@
     "id": "ruins_deep_signal_clarity",
     "region": "submerged_ruins",
     "type": "signal",
-    "title": "Deep Resonance Floor Clarity",
-    "observation": "Over the twenty-six-metre seabed dish, the receiver locks onto a low beat that comes round every twelve seconds. Through this much water it is far stronger than it can ever be in air, and every overtone is crisp.",
+    "title": "The beat over the lower dish",
+    "observation": "Over the dish at twenty-six metres the receiver finds the twelve-second beat at once. It is much stronger through this much water than it was in air, and all of its overtones are there.",
     "trigger": "listen",
     "location": {
       "position": [0, -26, -224],
@@ -136,9 +136,9 @@
     "storyMoment": {
       "kind": "listen",
       "motif": [0, 2, 4],
-      "heading": "Peak Clarity on the Floor",
-      "body": "Over the twenty-six-metre seabed dish, the receiver needle locks dead centre. The beat swells through the whole depth of the water, startlingly loud, with every overtone as clear as a struck glass.",
-      "caption": "A resonant low beat peaks cleanly across the twenty-six-metre bench."
+      "heading": "Loud enough to feel",
+      "body": "The needle goes to the middle and stays there. Every twelve seconds the beat comes up through the water loudly enough to feel in the mask.",
+      "caption": "The beat, very loud."
     },
     "relatedDiscoveries": [
       "basin_subterranean_hum",
@@ -157,8 +157,8 @@
     "id": "ruins_liquid_wave_glyphs",
     "region": "submerged_ruins",
     "type": "symbol",
-    "title": "Submerged Medium Wave Carvings",
-    "observation": "A carved stone tablet in the eastern alcove pairs downward chevrons with two stacked bands: broad, unbroken wave arcs expanding through rippled lower grooves, narrowing sharply where they cross straight, open upper lines.",
+    "title": "Waves in two bands",
+    "observation": "The tablet in the eastern alcove has arrowheads pointing down over two carved bands. In the lower band, which is all ripples, the arcs of a wave run wide and whole. In the upper one the lines are straight, and the same arcs are narrow and broken.",
     "trigger": "read",
     "location": {
       "position": [14, -24, -218],
@@ -167,9 +167,9 @@
     "storyMoment": {
       "kind": "read",
       "motif": [2, 3, 1],
-      "heading": "Tablet of Two Media",
-      "body": "In the eastern alcove, a deep-cut stone tablet stacks two bands beneath a column of downward chevrons. In the lower rippled band, broad unbroken wave arcs expand freely; across the straight open lines above, the same arcs pinch narrow and fragmented.",
-      "caption": "Quiet deep-water hum surrounds the eastern alcove."
+      "heading": "Two bands",
+      "body": "Below, wavy lines, and big round arcs going through them without a break. Above, plain straight lines, and the arcs come out thin and in pieces. Water and air, maybe.",
+      "caption": "The alcove hums."
     },
     "relatedDiscoveries": [
       "basin_coastal_glyphs",
@@ -188,8 +188,8 @@
     "id": "ruins_flooded_sluice_gate",
     "region": "submerged_ruins",
     "type": "structure",
-    "title": "Shuttered Resonance Sluice",
-    "observation": "On the western edge of the twenty-six-metre bench stands a stone-and-alloy shutter frame flanked by two rotating valve rings facing the deeper drop. Before both valves turn open to retract the panel, the seabed tone against the closed wall reads only as a faint rattle.",
+    "title": "A shutter with two valves",
+    "observation": "A shutter of stone and metal closes the western edge of the bench at twenty-six metres, with a valve ring on each side. It faces the drop. Held against the closed wall, the receiver gets the beat only as a faint rattle.",
     "trigger": "interact",
     "location": {
       "position": [-18, -26, -224],
@@ -198,9 +198,9 @@
     "storyMoment": {
       "kind": "witness",
       "motif": [4, 3, 0],
-      "heading": "The Shuttered Overlook",
-      "body": "When both intake valves turn open, seawater rushes into the sealed chamber and the muffled rattle clears at once into a deep, steady harmonic swell. As the alloy shutter retracts into the sill, the shelf falls sheer away into a fifty-metre dark cut where the stone ribs keep plunging straight down into bedrock.",
-      "caption": "Chamber flooded. Deep harmonic swells across the open drop."
+      "heading": "The shutter opens",
+      "body": "With both valves open the sea pours into the dry chamber, and the rattle turns into the full, low note. The shutter slides down into its sill. Behind it the shelf stops, and the ribs go on down into fifty metres of dark.",
+      "caption": "Rushing water, then one low note."
     },
     "relatedDiscoveries": [
       "basin_sealed_aperture",
@@ -217,8 +217,8 @@
     "id": "ruins_west_passage_vent",
     "region": "submerged_ruins",
     "type": "signal",
-    "title": "Western Passage Cove Slot",
-    "observation": "Beyond the rising roof of the western submerged passage, a narrow stone slot vents a crisp twelve-second harmonic pulse straight into the open cove. The tone carries cleanly through the water without echo distortion from the rock walls.",
+    "title": "A slot in the cove",
+    "observation": "Past the place where the roof of the western passage rises, a narrow slot in the stone lets the beat out into the cove. It comes through clean, with no echo from the walls.",
     "trigger": "listen",
     "location": {
       "position": [-32, -12.972000122070312, -194],
@@ -238,8 +238,8 @@
     "id": "ruins_east_passage_carving",
     "region": "submerged_ruins",
     "type": "symbol",
-    "title": "Eastern Passage Branching Relief",
-    "observation": "Outside the north exit of the eastern submerged passage, a recessed basalt panel holds carved concentric wave arcs branching sideways from a central downward spine into flanking side ducts.",
+    "title": "A panel with branches",
+    "observation": "A panel of basalt is set into the rock outside the north end of the eastern passage. Rings of waves are carved on it. They spread from one line that goes straight down, and run off sideways into smaller ducts.",
     "trigger": "read",
     "location": {
       "position": [24, -20.640249252319336, -214],
@@ -248,9 +248,9 @@
     "storyMoment": {
       "kind": "read",
       "motif": [3, 4, 2],
-      "heading": "Branching Relief",
-      "body": "Set into the basalt beside the eastern passage exit, a crisp relief depicts concentric wave arcs branching sideways from a single central downward spine into flanking side ducts.",
-      "caption": "Faint underwater resonance echoes from the eastern passage."
+      "heading": "Side branches",
+      "body": "One line down the middle, with waves coming off it into ducts on either side. It could be a plan of the passages here.",
+      "caption": "A faint hum from the passage."
     },
     "relatedDiscoveries": [
       "ruins_liquid_wave_glyphs",
@@ -266,8 +266,8 @@
     "id": "ruins_north_wall_collar",
     "region": "submerged_ruins",
     "type": "artifact",
-    "title": "Northern Back-Wall Alloy Collar",
-    "observation": "Set into the far northern submerged wall behind the lower dish, a wide matte alloy collar spans the rock face without silt, pitting or marine crust. Its dressed groove points north into deeper bedrock beyond the shelf.",
+    "title": "A collar on the back wall",
+    "observation": "A wide collar of dull metal crosses the last wall in the north, behind the lower dish. There is no silt on it and no crust. The groove cut into it points north, past the edge of the shelf.",
     "trigger": "scan",
     "location": {
       "position": [0, -18.5, -236],

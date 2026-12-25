@@ -29,18 +29,23 @@ export const kelp: Form = (far) => {
     );
     const blades = far ? 8 : 19;
     for (let k = 0; k < blades; k++) {
-      const t = 0.13 + (0.87 * k) / blades;
+      // They crowd towards the top, where the light is. The current has had some of the old ones.
+      const t = 0.13 + 0.87 * clamp((k + 0.7 * roll()) / blades) ** 0.86;
+      const torn = !far && t < 0.6 && roll() < 0.3;
       const [x, y, z] = at(t);
-      const a = k * 2.6 + i;
+      const a = k * 2.6 + i + 0.9 * (roll() - 0.5);
       const [ox, oz] = [Math.cos(a), Math.sin(a)];
-      const long = (0.1 + 0.05 * roll()) * (far ? 1.25 : 1);
+      const long = (torn ? 0.035 + 0.03 * roll() : 0.085 + 0.085 * roll()) * (far ? 1.25 : 1);
       const rise = 0.35 + 0.4 * t;
-      const path = Array.from({ length: far ? 3 : 5 }, (_, n): Triple => {
-        const s = n / (far ? 2 : 4);
+      const droop = 0.45 + 0.65 * roll();
+      const twist = 0.5 * (roll() - 0.5);
+      const path = Array.from({ length: far ? 3 : 8 }, (_, n): Triple => {
+        const s = n / (far ? 2 : 7);
+        const aside = twist * long * s * s;
         return [
-          x + ox * long * s,
-          y + long * (rise * s - 0.7 * s * s) + 0.004 * Math.sin(s * 9),
-          z + oz * long * s,
+          x + ox * long * s - oz * aside,
+          y + long * (rise * s - droop * s * s) + 0.004 * Math.sin(s * 9 + a),
+          z + oz * long * s + ox * aside,
         ];
       });
       const skin = (s: number, edge = 0) =>
@@ -54,19 +59,23 @@ export const kelp: Form = (far) => {
           0.12 * smooth(t, 0.85, 1),
         ] as const;
       const width = (s: number) =>
-        (far ? 0.034 : 0.024) * Math.sin(Math.PI * clamp(0.1 + 0.9 * s)) + 0.0005;
+        (far ? 0.034 : 0.022) *
+          Math.sin(Math.PI * clamp(0.1 + 0.9 * s ** 0.8)) *
+          (far ? 1 : 1 + 0.13 * Math.sin(s * 21 + a)) +
+        0.0005;
       const side: Triple = [-oz * 0.8, 0.6, ox * 0.8];
       if (far) g.strip(path, side, width, skin);
       else g.leaf(path, side, width, skin, 0.35);
       if (!far && k % 2 === 0)
         g.turned(
           [
-            [0.009, 0],
-            [0.003, 0.006],
-            [-0.004, 0.006],
-            [-0.01, 0.001],
+            [0.012, 0],
+            [0.008, 0.0036],
+            [0.002, 0.0052],
+            [-0.005, 0.004],
+            [-0.01, 0.0008],
           ],
-          5,
+          7,
           () => [0xd6c873, t, 0.12],
           { at: [x + ox * 0.006, y + 0.004, z + oz * 0.006] },
         );

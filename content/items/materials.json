@@ -125,7 +125,7 @@
     "id": "itm_shell_chalk",
     "name": "Shell chalk",
     "category": "organic",
-    "description": "Empty shell, light and porous. Drinks stale air and gives nothing back but water.",
+    "description": "Empty shell, light and porous. It takes the staleness out of air.",
     "source": "Drifts into beds on shallow sand, just out of the surf.",
     "stack": 20,
     "icon": "shell",

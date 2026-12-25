@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_mist_bell",
-  "name": "Mist Bell",
+  "name": "Mist bell",
   "regions": ["arrival_basin"],
   "scanDiscovery": "basin_mist_bells",
   "habit": "drifts",

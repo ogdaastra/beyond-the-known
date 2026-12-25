@@ -186,7 +186,7 @@
     "id": "itm_pressure_suit",
     "name": "Pressure suit",
     "category": "equipment",
-    "description": "Jointed plates over sealed ribs. Stiff on land, and very welcome where the water is heavy or hot.",
+    "description": "Jointed plates over sealed ribs. Clumsy on land. You need it where the water is deep or hot.",
     "stack": 1,
     "icon": "pressure_suit",
     "tint": "#8fb7d9",

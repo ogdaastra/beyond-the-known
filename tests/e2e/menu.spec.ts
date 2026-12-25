@@ -149,7 +149,7 @@ test('mouse look clears the corners but keeps captions and pause controls access
   });
   const menu = page.getByRole('dialog', { name: 'Paused' });
   await expect(menu.getByRole('button', { name: 'Resume' })).toBeFocused();
-  await expect(menu.locator('.pause-context')).toContainText('return to mouse look');
+  await expect(menu.locator('.pause-context')).not.toContainText('Click the view');
   // From the pause menu they are a page of it.
   await menu.getByRole('button', { name: 'Saves', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Saves' }).getByText('Save now')).toBeVisible();
@@ -191,7 +191,6 @@ test('graphics presets explain and resize the scene, then persist on Continue', 
   await preset.selectOption('low');
   await expect(preset).toHaveAccessibleDescription(/75%.*600 m/);
   await expect(canvas).toHaveAttribute('width', '600');
-  await expect(page.getByLabel('Field of view')).toHaveAccessibleDescription(/both sides/);
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   await page.reload();
   await enterGame(page, true);

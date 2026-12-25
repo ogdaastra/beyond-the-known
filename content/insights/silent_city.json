@@ -2,8 +2,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_no_one_lived_here",
-    "title": "A Rotating Watch, Never a Home",
-    "statement": "Nobody ever lived here. In the deep and on the land there are benches, tools and tallies, and not one dwelling, market or grave. It was a watch, kept in turns.",
+    "title": "They took turns",
+    "statement": "Nobody lived here. There are benches, tools and tallies, on the land and in the deep, and not a single house, market or grave. People came here on duty and were relieved.",
     "supportedBy": [
       "city_archive_closure_seal",
       "city_empty_plazas",
@@ -36,8 +36,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_city_structural_harness",
-    "title": "Spire-Bolts Pinning the Shell",
-    "statement": "Every spire in Silent City is a solid basalt counterweight bolted straight through the crust to pin a thin shell downward.",
+    "title": "The fins are weights",
+    "statement": "Every fin in the city is solid stone that goes on down through the crust. They are weights, and they hold a thin shell in place.",
     "supportedBy": [
       "city_ballast_spires",
       "city_counterweight_lock",
@@ -57,7 +57,7 @@
     "recontextualizes": [
       {
         "discovery": "basin_compact_horizon",
-        "annotation": "The tall stone fins that stand past the rim of Arrival Basin are not a city. They are a field of solid structural bolts weighting down the planet's shell."
+        "annotation": "The fins past the ridge looked like a city from here. They are weights, bolted down through the rock."
       }
     ],
     "spoilerTier": 2
@@ -65,8 +65,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_crust_thickening_eras",
-    "title": "Ages Spent Thickening a Thin Crust",
-    "statement": "Generation after generation laid new dressed stone over old to reinforce a planetary shell that was dangerously thin—resting directly above something billions of years older than the rock itself.",
+    "title": "Layer on layer",
+    "statement": "They kept laying new stone over the old, for generations, because the shell under it was dangerously thin. What it covers is billions of years older than the rock.",
     "supportedBy": [
       "city_deep_void_sounding",
       "city_first_stone",
@@ -93,8 +93,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_external_constant_drift",
-    "title": "Refuge from Drifting Stars",
-    "statement": "Whoever built these towers tracked distant stars whose physical rhythms were drifting apart, drawn to this world as the last steady harmonic reference in reach.",
+    "title": "The stars were drifting",
+    "statement": "Whoever built these towers watched the stars slide out of step with each other. This world was the last place they could find where the beat still held, so they came here.",
     "supportedBy": [
       "city_contingency_transmitter",
       "city_meridian_shutter",

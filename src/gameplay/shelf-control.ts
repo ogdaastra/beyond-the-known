@@ -272,7 +272,7 @@ export class ShelfControl implements GameSystem {
             s.bus.emit('audio:cue', { cue: audioCueId('water_entry'), position: this.anchor });
             s.bus.emit('ui:notification', {
               kind: 'system',
-              text: 'Chamber flooded. Deep resonance coupled.',
+              text: 'The chamber is flooded. The way through is open.',
             });
             s.discovery.notifyPuzzleSolved(puzzle);
           }

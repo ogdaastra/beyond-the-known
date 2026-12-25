@@ -6,28 +6,18 @@
   pointer-events: none;
   opacity: var(--shown, 1);
   padding: 0.35em 0.8em;
-  border: 1px solid #9fcbd955;
   border-radius: var(--round);
   color: var(--paper);
-  background: #081a26ee;
-  font:
-    600 calc(1.125rem * var(--text-scale, 1))/1.5 system-ui,
-    sans-serif;
-  text-transform: capitalize;
+  background: #0a1d23e6;
+  font: 600 calc(1.125rem * var(--text-scale, 1))/1.5 var(--face);
 }
 
 .interaction-prompt :is(kbd, i) {
   font: inherit;
 }
 
-/* A named target reads as a sentence. Only bare verbs are capitalised here. */
-.interaction-prompt[data-named] {
-  text-transform: none;
-}
-
 .interaction-prompt[data-blocked] {
   color: #ffd9a0;
-  border-color: #ffb35c;
 }
 
 .interaction-prompt small {
