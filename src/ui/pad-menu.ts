@@ -49,7 +49,8 @@ const send = (target: Element, type: string) => {
 /**
  * A controller in any dialog of the game: the cross and the left stick go to the nearest control
  * that way, A presses it, B goes back, the shoulder buttons turn pages and the right stick
- * scrolls. Dialogs need nothing for this but ordinary controls. One marked with `data-capture`
+ * scrolls. Something marked with `data-swift` does the obvious thing at one press, as a double click
+ * does, and X leads on to the rest of what can be done with it. Dialogs need nothing for this but ordinary controls. One marked with `data-capture`
  * waits for a button to give to an action, so it gets all of them as they are.
  */
 export class PadMenus {
@@ -89,6 +90,11 @@ export class PadMenus {
       case 'PadA':
         this.use(dialog);
         return true;
+      case 'PadX': {
+        const more = this.on(dialog)?.matches('[data-swift]') && this.actions(dialog);
+        if (more) this.focus(more);
+        return !!more;
+      }
       case 'PadMenu':
         // The pause menu knows its own button, wherever that has been moved to.
         if (dialog.classList.contains('pause-menu')) return false;
@@ -235,12 +241,19 @@ export class PadMenus {
       this.changed(on);
       return;
     }
+    if (on.matches('[data-swift]')) {
+      send(on, 'dblclick');
+      return;
+    }
     // Pressed again, something that is chosen already leads on to what can be done with it.
     const next =
-      on.matches(':is(.kit-grid, .kit-list) [aria-pressed="true"]') &&
-      dialog.querySelector<HTMLElement>('.kit-actions button:enabled:not([aria-disabled="true"])');
+      on.matches(':is(.kit-grid, .kit-list) [aria-pressed="true"]') && this.actions(dialog);
     if (next) this.focus(next);
     else on.click();
+  }
+
+  private actions(dialog: HTMLElement): HTMLElement | null {
+    return dialog.querySelector('.kit-actions button:enabled:not([aria-disabled="true"])');
   }
 
   /** What Escape does. */

@@ -439,6 +439,7 @@ export class BenchMenu implements GameSystem {
       }
       this.working = 0;
       // Nothing was held back while the machine ran, so a cancelled job costs nothing.
+      const worn = kit.goesOn(recipe.result.item);
       const done = kit.fabricate(recipe, bench);
       const made = kit.items.get(recipe.result.item);
       const build = keyName(services.input, 'build');
@@ -447,7 +448,9 @@ export class BenchMenu implements GameSystem {
           ? ` Press ${build} anywhere to build with it.`
           : '';
       this.say(
-        done ? `${kit.name(recipe.result.item)} made.${next}` : 'The job could not finish.',
+        done
+          ? `${kit.name(recipe.result.item)} made${worn ? ' and put on' : ''}.${next}`
+          : 'The job could not finish.',
         done ? 'fabricate_done' : 'denied',
       );
       if (done) services.bus.emit('save:requested', { reason: 'checkpoint' });

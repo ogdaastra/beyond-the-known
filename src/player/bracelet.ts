@@ -354,7 +354,7 @@ export class Bracelet {
     this.leaving = !picture && !!this.picture && !still;
     if (still) open.set(Number(!!picture));
     else if (picture) open.step(dt, 1, 17, 0.62);
-    else open.step(dt, 0, 24);
+    else open.step(dt, 0, 34);
     if (picture) this.picture = picture;
     else if (!this.leaving || open.value < 0.06) {
       this.picture = null;

@@ -88,26 +88,22 @@
 }
 /*
  * Whatever is under the pointer, or has the keyboard, comes up off the sheet and leaves its light
- * behind on it. The eye stands low in front of the middle of the sheet, and each part of it that
- * scrolls has to be told where that is, because it draws its own depth.
+ * behind on it. Each space has an eye of its own a little below its middle. With one for the whole
+ * page, whatever lay far from that would come up right out of its space.
  */
 .kit-menu {
-  --eye-x: 32em;
-  --eye-y: 35em;
   --up: 0em;
 }
-.kit-main {
+.kit-menu :is(.kit-cell, .kit-list button) {
   perspective: 41em;
-  perspective-origin: var(--eye-x) calc(var(--eye-y) - 3.4em);
+  perspective-origin: 50% 105%;
 }
-.kit-body[data-tab='findings'] > .kit-main {
-  perspective-origin: calc(var(--eye-x) - var(--rail)) calc(var(--eye-y) - 3.4em);
+.kit-menu :is(.kit-cell, .kit-list button):is(:hover, :focus-visible, [aria-pressed='true']) {
+  z-index: 1;
 }
 .kit-tabs,
 .kit-kinds,
-.kit-grid,
-.kit-list,
-.kit-menu :is(.kit-cell, .kit-tabs button, .kit-kinds button, .kit-list button) {
+.kit-menu :is(.kit-tabs button, .kit-kinds button) {
   transform-style: preserve-3d;
 }
 .kit-menu :is(.kit-cell, .kit-tabs button, .kit-kinds button, .kit-list button) > * {
@@ -173,12 +169,6 @@
     position: absolute;
     inset: -0.3em;
     z-index: -1;
-  }
-}
-@media (max-width: 860px), (max-height: 560px) {
-  .kit-menu {
-    --eye-x: 22em;
-    --eye-y: 24em;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
