@@ -1,6 +1,6 @@
 import { Mesh, Object3D, type BufferGeometry, type MeshBasicMaterial } from 'three';
 import { expect, it, vi } from 'vitest';
-import { createStrand } from './strand';
+import { createStrand, froth } from './strand';
 
 function slope(x: number, y: number) {
   const root = new Object3D();
@@ -34,8 +34,11 @@ it('ignores dry and deep terrain, follows indexed heights and meets the next til
   expect(a.geometry.getAttribute('position').getY(1)).toBeCloseTo(0.008);
   const uv = a.geometry.getAttribute('uv');
   expect(uv.getX(2)).toBe(b.geometry.getAttribute('uv').getX(0));
-  expect(uv.getY(0)).toBeLessThan(0);
-  expect(uv.getY(1)).toBeGreaterThan(1);
+  // The froth lies flat and keeps its shape, however the ground slopes.
+  expect(uv.getX(2) - uv.getX(0)).toBeCloseTo(uv.getY(1) - uv.getY(0));
+  const down = a.geometry.getAttribute('down');
+  expect(down.getX(0)).toBeLessThan(0);
+  expect(down.getX(1)).toBeGreaterThan(1);
   expect(left.tile.positions[4]).toBe(-0.75);
   const released = vi.fn(),
     removed = vi.fn();
@@ -48,4 +51,23 @@ it('ignores dry and deep terrain, follows indexed heights and meets the next til
   expect(released).not.toHaveBeenCalled();
   edge.remove(right.root);
   expect(released).toHaveBeenCalledOnce();
+});
+
+it('draws froth whose opposite edges meet', () => {
+  const { width, data } = froth().image as { width: number; data: Uint8Array };
+  const jump = (x: number, along: number) => {
+    let sum = 0;
+    for (let i = 0; i < width; i++) {
+      const [a, b] = along
+        ? [x * width + i, ((x + 1) % width) * width + i]
+        : [i * width + x, i * width + ((x + 1) % width)];
+      sum += Math.abs((data[4 * a] ?? 0) - (data[4 * b] ?? 0));
+    }
+    return sum / width;
+  };
+  for (const along of [0, 1]) {
+    const inside = Math.max(...Array.from({ length: width - 1 }, (_, x) => jump(x, along)));
+    expect(inside).toBeGreaterThan(0);
+    expect(jump(width - 1, along)).toBeLessThanOrEqual(inside);
+  }
 });

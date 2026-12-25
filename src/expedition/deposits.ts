@@ -1,16 +1,21 @@
 import {
   Color,
+  InstancedBufferAttribute,
   InstancedMesh,
+  MathUtils,
   Matrix4,
   MeshBasicMaterial,
   MeshLambertMaterial,
   OctahedronGeometry,
   Quaternion,
   Vector3,
+  type BufferGeometry,
+  type MeshStandardMaterial,
 } from 'three';
 import {
   audioCueId,
   entityId,
+  FIXED_TIMESTEP_SECONDS,
   itemId,
   SYSTEM_ORDER,
   type AudioCueId,
@@ -29,8 +34,12 @@ import {
 import { Chips } from './chips';
 import { CuttingArc } from './cutting-arc';
 import { depositModel, type DepositModel } from './deposit-models';
+import { EmberJets, type Fire } from './ember-jet';
+import { NOTICE, ventHeat, type Skin } from './ember-vent';
 import type { Expedition } from './expedition';
+import { openingPaint, standing } from './opening';
 import { lookedAt, type Prize } from './prize';
+import { MOST as MAX_PINGS, Surveys } from './surveys';
 import { VentPlumes } from './vent-plume';
 
 const REFRESH_SECONDS = 0.25;
@@ -40,15 +49,12 @@ const AT_HAND = 60;
 /** Interaction targets exist only this close, so a planet of sites costs nothing to aim past. */
 const NEAR = 7;
 const SURVEY_SECONDS = 1;
-const SURVEY_METRES = 48;
 const PING_SECONDS = 14;
-const MAX_PINGS = 24;
 const VIEW = { low: 110, medium: 220, high: 400 } as const;
 /** How far a vent can be heard, and how often it draws breath. */
 const SEETHE_METRES = 13;
 const SEETHE_SECONDS = 2.3;
-/** How long before a dangerous site blows it gives notice, and how far off that is heard. */
-const NOTICE_SECONDS = 1.6;
+/** How far off a dangerous site is heard as it gives notice. */
 const NOTICE_METRES = 11;
 /** Everything here that keeps time keeps this time. */
 const CYCLE = 12;
@@ -80,7 +86,10 @@ interface Kind {
   readonly definition: DepositDefinition;
   readonly model: DepositModel;
   readonly looks: readonly Look[];
-  readonly material: MeshLambertMaterial;
+  readonly material: MeshLambertMaterial | MeshStandardMaterial;
+  readonly skin: Skin | null;
+  /** The shape of the one that is being looked at, if it is of a kind that opens. */
+  stood?: BufferGeometry;
   readonly nodes: Node[];
   /** Every site near enough to draw, whatever it looks like. */
   readonly present: Node[];
@@ -104,6 +113,9 @@ interface Node {
   open: number;
   /** It can be worked now. */
   ready: boolean;
+  /** How much of what is taken from it is there to be seen, and how much life is in it. */
+  left: number;
+  power: number;
   /** It has given notice for this round. */
   warned: boolean;
   look: number;
@@ -112,6 +124,9 @@ interface Node {
   readonly pose: Matrix4;
   release: Unsubscribe | null;
 }
+
+/** How far open it is drawn. It starts and ends gently, and stays shut with nothing left in it. */
+const wideOf = ({ spent, open }: Node): number => (spent ? 0 : MathUtils.smoothstep(open, 0, 1));
 
 /** A site that was struck, or that gives way to the hand that takes from it. */
 interface Stir {
@@ -198,11 +213,14 @@ export class Deposits implements GameSystem {
   private chips: Chips | null = null;
   private arc: CuttingArc | null = null;
   private plumes: VentPlumes | null = null;
+  private jets: EmberJets | null = null;
+  private readonly fires: Fire[] = [];
   private hot: Node[] = [];
   private seetheIn = 0;
   private seething = false;
   private pings: InstancedMesh<OctahedronGeometry, MeshBasicMaterial> | null = null;
-  private pinged: Node[] = [];
+  private pinged: readonly Node[] = [];
+  private readonly surveys: Surveys<Node>;
   private pingLeft = 0;
   private focus: Node | null = null;
   private worked = 0;
@@ -215,7 +233,26 @@ export class Deposits implements GameSystem {
     private readonly interactions: Registrar,
     private readonly kit: Expedition,
     private readonly still: () => boolean = () => false,
-  ) {}
+  ) {
+    this.surveys = new Surveys(kit.surveyed);
+  }
+
+  /** How far a survey has got, from 0 to 1. */
+  get reading(): number {
+    return this.surveying;
+  }
+
+  /** What this site looks like now, and where it stands. */
+  form(target: EntityId): { readonly geometry: BufferGeometry; readonly matrix: Matrix4 } | null {
+    const node = this.nodes.get(target);
+    const mesh = node?.kind.looks[node.look]?.mesh;
+    if (!node || !mesh) return null;
+    const { model } = node.kind;
+    const geometry = model.opens
+      ? (node.kind.stood = standing(mesh.geometry, wideOf(node), node.kind.stood))
+      : mesh.geometry;
+    return { geometry, matrix: node.pose };
+  }
 
   /** Fills the instrument ring, for gathering and for a survey. */
   get progress(): number {
@@ -276,8 +313,10 @@ export class Deposits implements GameSystem {
       }),
       bus.on('save:loaded', () => {
         this.pingLeft = 0;
+        this.surveys.forget();
         this.refreshIn = 0;
         this.stirs.clear();
+        for (const node of this.nodes.values()) node.left = node.power = NaN;
         this.worked = this.struck = this.surveying = 0;
       }),
       bus.on('loadout:changed', () => {
@@ -288,21 +327,32 @@ export class Deposits implements GameSystem {
 
   private build(definition: DepositDefinition, render: GameServices['render']): Kind {
     const model = depositModel(definition.model);
-    const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    const skin = model.skin?.() ?? null;
+    const material =
+      skin?.material ?? new MeshLambertMaterial({ vertexColors: true, flatShading: true });
     if (model.glow)
       material.emissive.copy(new Color(model.chips)).multiplyScalar(model.glow * 0.55);
-    if (model.light) shineInColour(material, model.light);
+    if (model.light && material instanceof MeshLambertMaterial)
+      shineInColour(material, model.light);
+    if (model.opens) openingPaint(material);
+    if (skin && definition.rhythm) this.jets ??= new EmberJets(render, definition.rhythm);
     const shapes = model.looks ?? [model.geometry];
     const looks = shapes.map((shape, i): Look => {
       const mesh = new InstancedMesh(shape(), material, definition.sites.length);
       mesh.name = `deposit-${definition.model}${i ? `-${String(i)}` : ''}`;
       mesh.count = 0;
       mesh.visible = false;
+      // Not a colour here. It says how each of them is just now.
+      if (model.opens || skin)
+        mesh.instanceColor = new InstancedBufferAttribute(
+          new Float32Array(definition.sites.length * 3),
+          3,
+        );
       render.add(mesh, 'world');
       return { mesh, shown: [] };
     });
     const nodes: Node[] = [];
-    const kind: Kind = { definition, model, looks, material, nodes, present: [] };
+    const kind: Kind = { definition, model, looks, material, skin, nodes, present: [] };
     for (const [index, [x, z, size, below]] of definition.sites.entries()) {
       const key = `${definition.id}:${String(index)}`;
       const node: Node = {
@@ -321,6 +371,8 @@ export class Deposits implements GameSystem {
         spent: false,
         open: 1,
         ready: true,
+        left: NaN,
+        power: NaN,
         warned: false,
         look: 0,
         solid: null,
@@ -340,8 +392,8 @@ export class Deposits implements GameSystem {
   private label(node: Node): Prompt {
     const { definition } = node.kind;
     const { name, toolTier, needs, method = 'gather', pieces } = definition;
-    const { surveyed, items, broken } = this.kit;
-    const scan = surveyed.has(definition.id) ? undefined : 'Survey';
+    const { items, broken } = this.kit;
+    const scan = this.surveys.offers(definition.id, node) ? 'Survey' : undefined;
     if (!this.kit.canWork(toolTier, needs))
       return {
         text: `${name} · needs ${missingTool(items.values(), toolTier, needs)}`,
@@ -385,7 +437,7 @@ export class Deposits implements GameSystem {
     const stir = this.stirs.get(node);
     if (stir && node.spent && !stir.from) stir.from = node.pose.clone();
     node.y = y;
-    const { seam, sway, great } = node.kind.model;
+    const { seam, sway, great, stays } = node.kind.model;
     const reach = (seam ? 0.7 : 0.42) * node.size;
     const at = (x: number, z: number) => world.heightAt(node.x + x, node.z + z, node.below) ?? y;
     const slope = new Vector3(
@@ -407,12 +459,12 @@ export class Deposits implements GameSystem {
       turn.setFromUnitVectors(up, slope).multiply(new Quaternion().setFromAxisAngle(up, node.yaw));
     }
     // What is left of a seam is a slot in the rock, as long as it ever was.
-    const whole = !node.spent || !!seam || !!great;
+    const whole = !node.spent || !!seam || !!great || !!stays;
     const size = whole ? node.size : node.size * 0.42;
     node.pose.compose(
       new Vector3(node.x, y - (seam ? 0.02 : 0.045) * node.size, node.z),
       turn,
-      new Vector3(size, node.spent && !great ? node.size * 0.2 : node.size, size),
+      new Vector3(size, node.spent && !great && !stays ? node.size * 0.2 : node.size, size),
     );
   }
 
@@ -420,11 +472,8 @@ export class Deposits implements GameSystem {
   private lookOf(node: Node): number {
     const { definition, looks } = node.kind;
     const last = looks.length - 1;
-    if (definition.pieces)
-      return node.spent ? last : Math.min(last, this.kit.broken.get(node.key) ?? 0);
-    // A flower or a shell with nothing left in it stays shut. A vent goes quiet.
-    if (node.spent) return definition.rhythm?.harm ? last : 0;
-    return Math.round(node.open * last);
+    if (!definition.pieces) return 0;
+    return node.spent ? last : Math.min(last, this.kit.broken.get(node.key) ?? 0);
   }
 
   /** Sort the sites of one kind among its drawings. */
@@ -559,19 +608,24 @@ export class Deposits implements GameSystem {
     for (const kind of this.kinds) {
       const { opens, rhythm } = kind.definition;
       if (!opens && !rhythm) continue;
-      let turned = false;
       for (const node of kind.present) {
         const round = rhythm ? rhythm.open + rhythm.shut : 1;
         const at = rhythm ? (clock.elapsed + node.offset * round) % round : 0;
         const ready = this.fits(node) && (!rhythm || at < rhythm.open);
         const far = Math.hypot(node.x - eye.x, node.y - eye.y, node.z - eye.z);
         if (rhythm?.harm) {
-          const soon = ready && at > rhythm.open - NOTICE_SECONDS;
+          const soon = ready && at > rhythm.open - NOTICE;
           if (soon && !node.warned && !node.spent && far < NOTICE_METRES)
             this.cue(audioCueId('vent_notice'), node);
           node.warned = soon;
           // It coughs up a few sparks first, and a great many when it goes.
-          if (!node.spent && (soon || !ready) && far < 26 && Math.random() < dt * (ready ? 9 : 26))
+          if (
+            !kind.skin &&
+            !node.spent &&
+            (soon || !ready) &&
+            far < 26 &&
+            Math.random() < dt * (ready ? 9 : 26)
+          )
             this.chips?.burst(
               [node.x, node.y + 0.35, node.z],
               kind.model.chips,
@@ -604,13 +658,57 @@ export class Deposits implements GameSystem {
         node.open = this.still()
           ? goal
           : Math.max(0, Math.min(1, node.open + Math.sign(goal - node.open) * dt * pace));
-        const look = this.lookOf(node);
-        if (look === node.look) continue;
-        node.look = look;
-        turned = true;
       }
-      if (turned) this.deal(kind);
     }
+  }
+
+  /** Tell the drawings how far each one is open, or how hot it is, afresh for every picture. */
+  private enliven({ render }: GameServices, dt: number, now: number): void {
+    const eye = render.camera.position;
+    const { fires } = this;
+    fires.length = 0;
+    for (const { looks, model, skin, definition } of this.kinds) {
+      if (!model.opens && !skin) continue;
+      skin?.update(dt, this.still());
+      const { rhythm } = definition;
+      for (const { mesh, shown } of looks) {
+        const { instanceColor } = mesh;
+        if (!instanceColor) continue;
+        for (const [i, node] of shown.entries()) {
+          if (!skin || !rhythm) {
+            const open = wideOf(node);
+            if (Math.abs(instanceColor.getX(i) - open) < 1e-5) continue;
+            instanceColor.setX(i, open);
+            instanceColor.needsUpdate = true;
+            continue;
+          }
+          this.empty(node, dt);
+          const round = rhythm.open + rhythm.shut;
+          const time = now + node.offset * round;
+          const at = time % round;
+          const heat = node.power * ventHeat(at, rhythm.open, rhythm.shut);
+          instanceColor.setXYZ(i, heat, node.left, node.offset);
+          instanceColor.needsUpdate = true;
+          const { pose, size, power, x, y, z } = node;
+          const far = Math.hypot(x - eye.x, y - eye.y, z - eye.z);
+          fires.push({ pose, size, at, turn: Math.floor(time / round), heat, power, far });
+        }
+      }
+    }
+    fires.sort((a, b) => a.far - b.far);
+    this.jets?.show(fires, this.still());
+  }
+
+  /** What was taken goes with the hand that takes it, and it is a while before it is all back. */
+  private empty(node: Node, dt: number): void {
+    const goal = Number(!node.spent);
+    if (Number.isNaN(node.left)) node.left = node.power = goal;
+    const stir = this.stirs.get(node);
+    if (stir?.from && stir.given < CLOSES) return;
+    const toward = (value: number, down: number, up: number) =>
+      goal > 0 ? Math.min(1, value + dt / up) : Math.max(0, value - dt / down);
+    node.left = toward(node.left, GIVES, 8);
+    node.power = toward(node.power, 2.4, 8);
   }
 
   /** Hot water shows and sounds before it burns. */
@@ -882,7 +980,10 @@ export class Deposits implements GameSystem {
   private readonly middle = new Vector3();
 
   private survey(services: GameServices, node: Node, dt: number): void {
-    if (!services.input.isDown('scan')) {
+    if (
+      !services.input.isDown('scan') ||
+      (this.surveying === 0 && !this.surveys.offers(node.kind.definition.id, node))
+    ) {
       this.surveying = 0;
       return;
     }
@@ -890,16 +991,12 @@ export class Deposits implements GameSystem {
     this.surveying = Math.min(1, this.surveying + dt / SURVEY_SECONDS);
     if (this.surveying < 1) return;
     const { definition, nodes } = node.kind;
-    this.kit.surveyed.add(definition.id);
-    this.pinged = nodes
-      .filter(
-        (other) =>
-          other !== node &&
-          !other.spent &&
-          Math.hypot(other.x - node.x, other.z - node.z) < SURVEY_METRES &&
-          services.world.heightAt(other.x, other.z, other.below) !== null,
-      )
-      .slice(0, MAX_PINGS);
+    this.pinged = this.surveys.survey(
+      definition.id,
+      node,
+      nodes,
+      ({ x, z, below }) => services.world.heightAt(x, z, below) !== null,
+    );
     this.pingLeft = PING_SECONDS;
     for (const other of this.pinged)
       other.y = services.world.heightAt(other.x, other.z, other.below) ?? other.y;
@@ -934,7 +1031,7 @@ export class Deposits implements GameSystem {
     pings.instanceMatrix.needsUpdate = true;
   }
 
-  update(dt: number): void {
+  update(dt: number, alpha = 0): void {
     const { services } = this;
     if (!services || services.clock.paused) return;
     this.refreshIn -= dt;
@@ -944,6 +1041,9 @@ export class Deposits implements GameSystem {
     }
     this.arc?.hide();
     this.breathe(services, dt);
+    // The clock goes on in steps of its own, which are not those of the screen.
+    const now = services.clock.elapsed + alpha * FIXED_TIMESTEP_SECONDS;
+    this.enliven(services, dt, now);
     const node = this.focus;
     if (node && !node.spent) {
       if (this.worked === 0) this.survey(services, node, dt);
@@ -966,7 +1066,8 @@ export class Deposits implements GameSystem {
       this.withdraw(node);
       this.soften(services, node);
     }
-    for (const { looks, material } of this.kinds.splice(0)) {
+    for (const { looks, material, stood } of this.kinds.splice(0)) {
+      stood?.dispose();
       for (const { mesh } of looks) {
         services.render.remove(mesh);
         mesh.geometry.dispose();
@@ -987,6 +1088,9 @@ export class Deposits implements GameSystem {
     this.arc = null;
     this.plumes?.dispose();
     this.plumes = null;
+    this.jets?.dispose();
+    this.jets = null;
+    this.fires.length = 0;
     this.hot = [];
     this.nodes.clear();
     this.stirs.clear();

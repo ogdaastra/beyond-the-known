@@ -55,7 +55,7 @@ it('draws every item and every kind of site', () => {
   for (const { id, icon } of [...items, ...modules, ...vehicles])
     expect(iconNames, id).toContain(icon);
   for (const { id, model, pieces = 0, opens, rhythm } of deposits) {
-    const { geometry: whole, looks = [] } = depositModel(model);
+    const { geometry: whole, looks = [], opens: shape, skin } = depositModel(model);
     for (const make of [whole, ...looks]) {
       const geometry = make();
       geometry.computeBoundingBox();
@@ -65,7 +65,8 @@ it('draws every item and every kind of site', () => {
       geometry.dispose();
     }
     // Something that breaks up or opens has to be seen doing it.
-    if (pieces || opens || rhythm) expect(looks.length, id).toBeGreaterThanOrEqual(pieces || 2);
+    if (pieces) expect(looks.length, id).toBeGreaterThanOrEqual(pieces);
+    if (opens || rhythm) expect(shape ?? skin, id).toBeDefined();
   }
 });
 

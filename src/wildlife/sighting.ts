@@ -13,6 +13,8 @@ export interface View {
  */
 export class Sighting {
   readonly position: Point = [Infinity, 0, 0];
+  /** The one that was found: the middle of its body, and half as wide as that is. */
+  readonly body = { at: [Infinity, 0, 0] as Point, radius: 0 };
   private least = Infinity;
 
   constructor(
@@ -39,6 +41,10 @@ export class Sighting {
     const score = (wide * keep) / along + along * 1e-4;
     if (score >= this.least) return;
     this.least = score;
+    this.body.at[0] = at[0];
+    this.body.at[1] = at[1] + lift;
+    this.body.at[2] = at[2];
+    this.body.radius = girth;
     // The skin of it, because its own bones would be in the way of the middle.
     const near = Math.max(
       Math.min(along, 0.1),
@@ -51,6 +57,6 @@ export class Sighting {
 
   reset(): void {
     this.least = Infinity;
-    this.position[0] = Infinity;
+    this.position[0] = this.body.at[0] = Infinity;
   }
 }
