@@ -8,6 +8,7 @@ import {
   SRGBColorSpace,
   type BufferGeometry,
 } from 'three';
+import { SCANNER } from './scanner-parts';
 
 export const LIT = '#7dffe4';
 export const DIM = '#2f8f86';
@@ -111,99 +112,107 @@ export interface ScannerView {
   readonly beat: number;
 }
 
+/** The pane of the scanner: hairlines, one large figure, and the light that has been read so far. */
 export function scannerScreen() {
-  const screen = new Screen('scanner-display', new PlaneGeometry(0.1255, 0.0695), 320, 178);
-  screen.mesh.position.set(0, 0.121, -0.0105);
+  const { y, z, lean, wide: across, high: up } = SCANNER.pane;
+  const screen = new Screen('scanner-display', new PlaneGeometry(across, up), 480, 270);
+  screen.mesh.position.set(0, y - 0.0022 * Math.sin(lean), z + 0.0022 * Math.cos(lean));
+  screen.mesh.rotation.x = lean;
   return {
     mesh: screen.mesh,
     show(view: ScannerView) {
       const { range, temperature, hour, ready, progress, target, result, beat } = view;
-      const metres = range === null ? '--.-' : range.toFixed(1);
+      const metres = range === null ? '--' : range.toFixed(1);
       const mode = result ?? (progress > 0 ? 'scan' : ready ? 'ready' : 'idle');
       const key = [mode, metres, temperature, hour, beat, progress.toFixed(2), target].join('|');
       screen.show(key, (pen, wide, high) => {
-        const marks = signature(target ?? 'nothing', 24);
-        // The dial on the left, and what it has to say on the right.
-        const [cx, cy, r] = [82, 84, 52];
-        pen.lineWidth = 7;
-        pen.strokeStyle = FAINT;
-        pen.beginPath();
-        pen.arc(cx, cy, r, 0, Math.PI * 2);
-        pen.stroke();
+        const say = (
+          text: string,
+          x: number,
+          y: number,
+          size: number,
+          colour: string,
+          end = false,
+        ) => {
+          pen.font = `500 ${String(size)}px Saira, sans-serif`;
+          pen.textAlign = end ? 'right' : 'left';
+          pen.fillStyle = colour;
+          pen.fillText(text, x, y);
+        };
+        const edge = 26;
         const done = result ? 1 : progress;
-        pen.strokeStyle = result === 'known' ? DIM : LIT;
+        const tone = result === 'known' ? DIM : LIT;
+        const words = {
+          recorded: 'Recorded',
+          known: 'On file',
+          scan: 'Reading',
+          ready: 'Ready',
+          idle: 'Range',
+        }[mode];
+        say(words, edge, 56, 42, result === 'recorded' ? WARM : mode === 'idle' ? DIM : LIT);
+        if (temperature !== null) say(`${degrees(temperature)}C`, wide - edge, 56, 36, DIM, true);
+
         if (done > 0) {
+          // What it reads comes up as rows of dots, in a pattern that belongs to it alone.
+          const [columns, rows, pitch] = [36, 7, 12];
+          const waves = signature(target ?? 'nothing', 6);
+          const [a = 0, b = 0, c = 0, d = 0, e = 0, f = 0] = waves;
+          pen.fillStyle = tone;
           pen.beginPath();
-          pen.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * done);
-          pen.stroke();
-        }
-        if (result) {
-          pen.lineWidth = 9;
-          pen.beginPath();
-          pen.moveTo(cx - 20, cy + 2);
-          pen.lineTo(cx - 5, cy + 17);
-          pen.lineTo(cx + 23, cy - 17);
-          pen.stroke();
-        } else if (progress > 0) {
-          write(pen, String(Math.round(progress * 100)), cx, cy + 14, 38, LIT, 'center');
+          for (let i = 0; i < columns; i++) {
+            const read = i / columns <= done;
+            for (let j = 0; j < rows; j++) {
+              const [u, v] = [i / columns, j / rows - 0.5];
+              const high = Math.sin(u * (5 + 9 * a) + b * 6.3 + v * 4 * (c - 0.5));
+              const fine = Math.sin(u * (14 + 12 * d) - v * (3 + 5 * e) + f * 6.3);
+              const size = read ? Math.max(0.9, 3 + 2 * high + 1.3 * fine) : 0.9;
+              const [x, y] = [edge + 4 + i * pitch, 92 + j * pitch];
+              pen.moveTo(x + size, y);
+              pen.arc(x, y, size, 0, Math.PI * 2);
+            }
+          }
+          pen.fill();
+          const figure = result ? '' : `${String(Math.round(progress * 100))}%`;
+          say(figure, edge, high - 22, 38, LIT);
         } else {
+          say(metres, edge - 4, 172, 118, ready ? INK : LIT);
+          const after = edge + pen.measureText(metres).width + 6;
+          say('m', after, 172, 46, DIM);
           // A sight that closes up once there is something in it.
-          const gap = ready ? 12 : 22;
-          pen.lineWidth = 5;
+          const [x, y] = [wide - 70, 134];
+          pen.lineWidth = 4;
           pen.strokeStyle = ready ? LIT : DIM;
-          for (const [sx, sy] of [
-            [-1, -1],
-            [1, -1],
-            [1, 1],
-            [-1, 1],
-          ] as const) {
+          const r = ready ? 27 : 38;
+          for (let i = 0; i < 4; i++) {
+            const middle = (i / 4) * Math.PI * 2 + Math.PI / 4;
             pen.beginPath();
-            pen.moveTo(cx + sx * gap, cy + sy * (gap - 10));
-            pen.lineTo(cx + sx * gap, cy + sy * gap);
-            pen.lineTo(cx + sx * (gap - 10), cy + sy * gap);
+            pen.arc(x, y, r, middle - 0.5, middle + 0.5);
             pen.stroke();
           }
           if (ready) {
             pen.fillStyle = LIT;
             pen.beginPath();
-            pen.arc(cx, cy, 4, 0, Math.PI * 2);
+            pen.arc(x, y, 6, 0, Math.PI * 2);
             pen.fill();
           }
         }
-        const x = 158;
-        const words =
-          result === 'recorded'
-            ? 'RECORDED'
-            : result === 'known'
-              ? 'ON FILE'
-              : progress > 0
-                ? 'READING'
-                : ready
-                  ? 'READY'
-                  : 'RANGE';
-        write(pen, words, x, 38, 27, result === 'recorded' ? WARM : ready || done > 0 ? LIT : DIM);
-        if (done > 0) {
-          // The pattern fills in from the left as it is read.
-          const step = (wide - x - 14) / marks.length;
-          for (const [i, mark] of marks.entries()) {
-            const read = i / marks.length <= done;
-            pen.fillStyle = read ? (result === 'known' ? DIM : LIT) : FAINT;
-            const tall = read ? 10 + 72 * mark : 8;
-            pen.fillRect(x + i * step, 94 - tall / 2, Math.max(2, step - 2), tall);
-          }
-        } else {
-          write(pen, metres, x - 2, 98, 52);
-          write(pen, 'M', wide - 12, 98, 22, DIM, 'right');
-        }
+        // A scale along the foot, and on it how far away or how far through.
+        const [from, to] = [done > 0 && !result ? 142 : edge, hour ? wide - 146 : wide - edge];
+        const share = done > 0 ? done : range === null ? 0 : Math.min(1, range / 10);
         pen.fillStyle = FAINT;
-        pen.fillRect(0, high - 34, wide, 2);
-        if (temperature !== null) write(pen, degrees(temperature) + 'C', 16, high - 9, 21, DIM);
-        if (hour) write(pen, hour, wide - 14, high - 9, 21, DIM, 'right');
-        // A row of pips that walks along while it is working.
-        for (let i = 0; i < 5; i++) {
-          pen.fillStyle = progress > 0 && i === beat % 5 ? LIT : FAINT;
-          pen.fillRect(wide / 2 - 34 + i * 15, high - 19, 9, 6);
+        pen.fillRect(from, high - 36, to - from, 4);
+        pen.fillStyle = done > 0 ? tone : DIM;
+        pen.fillRect(from, high - 36, (to - from) * share, 4);
+        if (progress > 0 && !result) {
+          pen.fillStyle = INK;
+          pen.fillRect(
+            from + (to - from) * share - 2,
+            high - 42 - (beat % 2) * 2,
+            4,
+            16 + (beat % 2) * 4,
+          );
         }
+        if (hour) say(hour, wide - edge, high - 22, 36, DIM, true);
       });
     },
     dispose() {

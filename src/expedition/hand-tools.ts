@@ -117,7 +117,7 @@ export function habitatBuilder(): Held {
       grain: 0,
     });
   f.panel(shell, [0.075, 0.07, 0.2], { at: [0, 0.075, -0.03], tip: 0xf6efe0, grain: 0 }, 0.022);
-  // The same cheek plates, collar and seam as on the scanner.
+  // Cheek plates, and a collar with a seam.
   f.panel(dark, [0.079, 0.036, 0.104], { at: [0, 0.074, -0.018], grain: 0 }, 0.004);
   f.panel(0xadad96, [0.083, 0.028, 0.094], { at: [0, 0.074, -0.018], grain: 0 }, 0.003);
   f.panel(orange, [0.0775, 0.0725, 0.009], { at: [0, 0.075, -0.098], grain: 0 }, 0.02);
