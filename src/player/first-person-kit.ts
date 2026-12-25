@@ -226,7 +226,7 @@ export class FirstPersonKit implements GameSystem {
     if (heldLight) this.cabin = new CabinLight(heldLight);
     const { senses } = this.options;
     if (senses) {
-      this.instruments = new Instruments(scanner, receiver, hands, material);
+      this.instruments = new Instruments(scanner, receiver, hands);
       this.wrist = new Wrist(
         left.model.cuff,
         services,
