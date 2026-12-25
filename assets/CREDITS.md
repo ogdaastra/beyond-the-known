@@ -30,13 +30,7 @@ HDR panorama under the [Poly Haven dedication](https://polyhaven.com/license).
 The story carvings in `src/rendering/materials/story-kit.ts` use the three
 CC0 assets coast-rock, coast-cliff and shelf-rock with original cut profiles made for this game.
 
-## Basin audio
-
-| Asset                  | Source                                                            | Author   | Licence |
-| ---------------------- | ----------------------------------------------------------------- | -------- | ------- |
-| `audio/basin-air.ogg`  | https://opengameart.org/content/wind                              | IgnasD   | CC0     |
-| `audio/basin-surf.ogg` | https://opengameart.org/content/beach-ocean-waves                 | jasinski | CC0     |
-| `audio/basin-deep.ogg` | https://opengameart.org/content/underwater-or-space-engine-rumble | gmason   | CC0     |
+## Shoreline foam
 
 The shoreline foam mask is self-made at load time in
 `src/rendering/materials/strand.ts`. It uses no source photographs.
@@ -693,6 +687,99 @@ written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Cha
 ### Sea, weather, rock and caves
 
 <!-- recordings: world -->
+
+| Asset                                      | Source                                                                | Author                         | Licence       |
+| ------------------------------------------ | --------------------------------------------------------------------- | ------------------------------ | ------------- |
+| `audio/recorded/world/surf-1.ogg`          | https://archive.org/details/SSE_Library_WATER                         | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/stream-brook-1.ogg`  | https://archive.org/details/SSE_Library_WATER                         | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/stream-fall-1.ogg`   | https://archive.org/details/SSE_Library_WATER                         | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/water-draw-1.ogg`    | https://archive.org/details/SSE_Library_WATER                         | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/draught-1.ogg`       | https://archive.org/details/SSE_Library_WATER                         | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/scald-1.ogg`         | https://archive.org/details/SSE_Library_WATER                         | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/scald-2.ogg`         | https://archive.org/details/SSE_Library_WATER                         | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/gas-boil-1.ogg`      | https://archive.org/details/Red_Library_Water_2                       | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/pops-1.ogg`          | https://archive.org/details/Red_Library_Water_2                       | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/pops-2.ogg`          | https://archive.org/details/Red_Library_Water_2                       | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/pops-3.ogg`          | https://archive.org/details/Red_Library_Water_2                       | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/lift-1.ogg`          | https://archive.org/details/Red_Library_Water_2                       | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/rain-open-1.ogg`     | https://archive.org/details/Red_Library_Nature_Rain                   | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/rain-roof-1.ogg`     | https://archive.org/details/SSE_Library_RAIN                          | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/thunder-near-1.ogg`  | https://archive.org/details/SSE_Library_WEATHER                       | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/thunder-near-2.ogg`  | https://archive.org/details/Red_Library_Nature_Rain                   | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/thunder-near-3.ogg`  | https://archive.org/details/Red_Library_Nature_Rain                   | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/thunder-far-1.ogg`   | https://archive.org/details/SSE_Library_WEATHER                       | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/thunder-far-2.ogg`   | https://archive.org/details/SSE_Library_WEATHER                       | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/thunder-far-3.ogg`   | https://archive.org/details/SSE_Library_WEATHER                       | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/thunder-below-1.ogg` | https://archive.org/details/SSE_Library_WEATHER                       | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/thunder-below-2.ogg` | https://archive.org/details/SSE_Library_WEATHER                       | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/wind-desert-1.ogg`   | https://archive.org/details/SSE_Library_WIND                          | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/wind-strong-1.ogg`   | https://archive.org/details/SSE_Library_WIND                          | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/toll-1.ogg`          | https://archive.org/details/SSE_Library_ROCKS                         | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/toll-2.ogg`          | https://archive.org/details/SSE_Library_ROCKS                         | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/toll-3.ogg`          | https://archive.org/details/SSE_Library_ROCKS                         | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/toll-4.ogg`          | https://archive.org/details/SSE_Library_ROCKS                         | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/gravel-1.ogg`        | https://archive.org/details/SSE_Library_DIRT_SAND                     | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/gravel-2.ogg`        | https://archive.org/details/SSE_Library_DIRT_SAND                     | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/gravel-3.ogg`        | https://archive.org/details/SSE_Library_DIRT_SAND                     | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/slide-1.ogg`         | https://archive.org/details/SSE_Library_NATURAL_DISASTER              | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/slide-2.ogg`         | https://archive.org/details/SSE_Library_NATURAL_DISASTER              | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/rock-heat-1.ogg`     | https://archive.org/details/SSE_Library_GEOTHERMAL                    | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/boil-1.ogg`          | https://archive.org/details/SSE_Library_GEOTHERMAL                    | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/boil-warn-1.ogg`     | https://archive.org/details/Red_Library_Nature_Rain                   | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/creak-1.ogg`         | https://archive.org/details/Red_Library_Creaks                        | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/creak-2.ogg`         | https://archive.org/details/Red_Library_Creaks                        | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/creak-3.ogg`         | https://archive.org/details/Red_Library_Creaks                        | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/creak-4.ogg`         | https://archive.org/details/Red_Library_Creaks                        | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/rock-crack-1.ogg`    | https://archive.org/details/GOLD_TAPE_43_Seismic_Effects              | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/rock-crack-2.ogg`    | https://archive.org/details/GOLD_TAPE_43_Seismic_Effects              | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/rock-crack-3.ogg`    | https://archive.org/details/GOLD_TAPE_43_Seismic_Effects              | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/cave-breath-1.ogg`   | https://archive.org/details/aporee_42532_48511                        | Peter Annear                   | Public domain |
+| `audio/recorded/world/cave-breath-2.ogg`   | https://archive.org/details/aporee_42532_48511                        | Peter Annear                   | Public domain |
+| `audio/recorded/world/cave-breath-3.ogg`   | https://archive.org/details/aporee_42532_48511                        | Peter Annear                   | Public domain |
+| `audio/recorded/world/wind-howl-1.ogg`     | https://archive.org/details/aporee_26500_30591                        | Carlos Santos                  | Public domain |
+| `audio/recorded/world/hall-breath-1.ogg`   | https://archive.org/details/aporee_26500_30591                        | Carlos Santos                  | Public domain |
+| `audio/recorded/world/crack-breath-1.ogg`  | https://archive.org/details/aporee_26500_30591                        | Carlos Santos                  | Public domain |
+| `audio/recorded/world/crack-breath-2.ogg`  | https://archive.org/details/aporee_26500_30591                        | Carlos Santos                  | Public domain |
+| `audio/recorded/world/wind-light-1.ogg`    | https://archive.org/details/aporee_14890_17361                        | Peter Cusack                   | Public domain |
+| `audio/recorded/world/plants-sway-1.ogg`   | https://archive.org/details/aporee_14890_17361                        | Peter Cusack                   | Public domain |
+| `audio/recorded/world/sea-pipe-1.ogg`      | https://archive.org/details/aporee_28019_32294                        | alas23/sala                    | Public domain |
+| `audio/recorded/world/pipes-1.ogg`         | https://archive.org/details/aporee_28019_32294                        | alas23/sala                    | Public domain |
+| `audio/recorded/world/pipes-2.ogg`         | https://archive.org/details/aporee_28019_32294                        | alas23/sala                    | Public domain |
+| `audio/recorded/world/sea-ice-1.ogg`       | https://archive.org/details/aporee_42975_48990                        | alas23/sala                    | Public domain |
+| `audio/recorded/world/sea-stones-1.ogg`    | https://archive.org/details/aporee_28240_32533                        | alas23/sala                    | Public domain |
+| `audio/recorded/world/sea-grit-1.ogg`      | https://archive.org/details/aporee_28240_32533                        | alas23/sala                    | Public domain |
+| `audio/recorded/world/water-rush-1.ogg`    | https://archive.org/details/aporee_52999_60566                        | sonoquilibrium                 | Public domain |
+| `audio/recorded/world/rock-simmer-1.ogg`   | https://archive.org/details/aporee_43147_49179                        | carsten stabenow               | Public domain |
+| `audio/recorded/world/sea-halls-1.ogg`     | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/sea-open-1.ogg`      | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/sea-reef-1.ogg`      | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/sea-deep-1.ogg`      | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/sea-swell-1.ogg`     | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/rain-below-1.ogg`    | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/wind-dust-1.ogg`     | https://archive.org/details/aporee_44293_50371                        | andrea                         | Public domain |
+| `audio/recorded/world/leaves-part-1.ogg`   | https://archive.org/details/aporee_33709_38779                        | Chris Weaver                   | Public domain |
+| `audio/recorded/world/leaves-part-2.ogg`   | https://archive.org/details/aporee_33709_38779                        | Chris Weaver                   | Public domain |
+| `audio/recorded/world/leaves-part-3.ogg`   | https://archive.org/details/aporee_33709_38779                        | Chris Weaver                   | Public domain |
+| `audio/recorded/world/leaves-part-4.ogg`   | https://archive.org/details/aporee_33709_38779                        | Chris Weaver                   | Public domain |
+| `audio/recorded/world/sand-fall-1.ogg`     | https://archive.org/details/GOLD_TAPE_43_Seismic_Effects              | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/sand-pour-1.ogg`     | https://archive.org/details/GOLD_TAPE_43_Seismic_Effects              | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/sand-pour-2.ogg`     | https://archive.org/details/GOLD_TAPE_43_Seismic_Effects              | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/settle-1.ogg`        | https://archive.org/details/GOLD_TAPE_43_Seismic_Effects              | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/drops-1.ogg`         | https://archive.org/details/GOLD_TAPE_53_54_Water                     | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/drops-2.ogg`         | https://archive.org/details/GOLD_TAPE_53_54_Water                     | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/drops-3.ogg`         | https://archive.org/details/GOLD_TAPE_53_54_Water                     | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/drops-4.ogg`         | https://archive.org/details/GOLD_TAPE_53_54_Water                     | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/drops-5.ogg`         | https://archive.org/details/GOLD_TAPE_53_54_Water                     | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/bed-trench-1.ogg`    | https://archive.org/details/GOLD_TAPE_53_54_Water                     | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/bed-shelf-1.ogg`     | https://archive.org/details/aporee_61033_70158                        | Carlos Santos                  | Public domain |
+| `audio/recorded/world/ground-bell-1.ogg`   | https://archive.org/details/GOLD_TAPE_19_20_Bells_Buzzers             | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/ground-bell-2.ogg`   | https://archive.org/details/GOLD_TAPE_19_20_Bells_Buzzers             | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/ground-swell-1.ogg`  | https://archive.org/details/GOLD_TAPE_19_20_Bells_Buzzers             | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/glass-bell-1.ogg`    | https://archive.org/details/SSE_Library_BELLS                         | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/glass-bell-2.ogg`    | https://archive.org/details/SSE_Library_BELLS                         | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/steel-sings-1.ogg`   | https://archive.org/details/aporee_51716_59067                        | Bojan Marusic                  | Public domain |
+| `audio/recorded/world/steel-hum-1.ogg`     | https://archive.org/details/aporee_51716_59067                        | Bojan Marusic                  | Public domain |
+| `audio/recorded/world/tube-hum-1.ogg`      | https://archive.org/details/aporee_15294_17829                        | Peter Cusack                   | Public domain |
 
 <!-- end of world -->
 

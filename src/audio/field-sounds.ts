@@ -3,7 +3,7 @@ export interface FieldSound {
   readonly seconds: number;
   readonly gain: number;
   readonly caption?: string;
-  /** Random pitch spread, so repeated work never sounds like one sample. */
+  /** Random pitch spread, so that it is never quite the same twice. */
   readonly vary?: number;
   /** Metres it carries before it begins to fade. A metre when absent. */
   readonly carry?: number;
@@ -13,35 +13,13 @@ export interface FieldSound {
   readonly loops?: true;
   /** Called for each sample in order. `t` is seconds from the start. */
   readonly voice: () => (t: number, dt: number) => number;
-  /** The same thing happening again, made a little differently. No two in a row are the same one. */
-  readonly takes?: readonly FieldSound['voice'][];
 }
 
 export const TAU = Math.PI * 2;
 
-/** Which way of making a sound is being set up. The first is 0. */
-let way = 0;
-/** A little more or less than `n`, the same each time for the same way. The first way changes nothing. */
-const about = (n: number, share: number) =>
-  way ? n * (1 + share * Math.sin(way * 12.9898 + n * 0.731)) : n;
-
-/**
- * The same work done again: other grains, other timing, and a body that is struck in another place.
- * A change of pitch alone still sounds like one recording played over and over.
- */
-export const again = (voice: FieldSound['voice'], times: number): FieldSound['voice'][] =>
-  Array.from({ length: times }, (_, i) => () => {
-    way = i + 1;
-    try {
-      return voice();
-    } finally {
-      way = 0;
-    }
-  });
-
 /** Seeded, so every player hears the same material. */
 export function noise(seed: number): () => number {
-  let state = seed + way * 7919;
+  let state = seed;
   return () => {
     state = (Math.imul(state, 1664525) + 1013904223) | 0;
     return state / 2147483648;
@@ -49,8 +27,7 @@ export function noise(seed: number): () => number {
 }
 
 /** Two-pole resonator: noise in, a struck body out. */
-export function ring(middle: number, breadth: number) {
-  const [frequency, width] = [about(middle, 0.05), about(breadth, 0.16)];
+export function ring(frequency: number, width: number) {
   let a = 0;
   let b = 0;
   return (input: number, dt: number) => {
@@ -66,13 +43,9 @@ export const hit = (t: number, at: number, decay: number) =>
   t < at ? 0 : Math.exp((at - t) / decay);
 
 export function partials(notes: readonly (readonly [number, number, number, number?])[]) {
-  const list = notes.map(
-    ([frequency, level, decay, at = 0], i) =>
-      [frequency, about(level + i, 0.3 / (1 + i)) - i, about(decay, 0.14), about(at, 0.1)] as const,
-  );
   return (t: number) => {
     let sum = 0;
-    for (const [frequency, level, decay, at] of list)
+    for (const [frequency, level, decay, at = 0] of notes)
       if (t >= at) sum += level * Math.sin(TAU * frequency * (t - at)) * hit(t, at, decay);
     return sum;
   };

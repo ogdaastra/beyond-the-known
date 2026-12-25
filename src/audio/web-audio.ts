@@ -9,7 +9,7 @@ import { early, recorded } from './recorded';
 import type { MadeSound, SoundOrder } from './sound.worker';
 import type { Passage, SoundLayer } from './layer';
 import { RainVoice } from './rain-voice';
-import { Coast, windExposure, type CoastTracks } from './coast';
+import { Coast, windExposure } from './coast';
 import { Vector3 } from 'three';
 import {
   SYSTEM_ORDER,
@@ -236,7 +236,6 @@ export class WebAudio implements AudioService, GameSystem {
 
   constructor(
     private readonly captionsEnabled: () => boolean = () => true,
-    private readonly tracks?: CoastTracks,
     private readonly score?: StoryScore,
   ) {}
 
@@ -410,7 +409,7 @@ export class WebAudio implements AudioService, GameSystem {
     return right > 0 ? 'right' : 'left';
   }
 
-  /** One of so many ways to make a sound, and never the one before again. */
+  /** One of so many recordings of a sound, and never the one before again. */
   private pick(cue: AudioCueId, ways: number): number {
     if (ways < 2) return 0;
     const last = this.taken.get(cue) ?? 0;
@@ -421,10 +420,7 @@ export class WebAudio implements AudioService, GameSystem {
 
   private fieldSound(ctx: AudioContext, cue: AudioCueId): AudioBuffer | undefined {
     const sound = computed.get(cue);
-    if (!sound?.takes) return sound && this.compute(ctx, sound);
-    const ways = [sound.voice, ...sound.takes];
-    const voice = ways[this.pick(cue, ways.length)] ?? sound.voice;
-    return this.compute(ctx, { ...sound, voice });
+    return sound && this.compute(ctx, sound);
   }
 
   private compute(
@@ -579,8 +575,9 @@ export class WebAudio implements AudioService, GameSystem {
     this.bed = cue
       ? this.start(cue, { loop: true }, this.ambience, crossing ? CROSSING : 0.25)
       : null;
-    if (this.bed && coastal(cue) && !this.coast && this.tracks && this.context && this.ambience) {
-      this.coast = new Coast(this.context, this.ambience, this.tracks, this.caption);
+    const { context, ambience, library } = this;
+    if (this.bed && coastal(cue) && !this.coast && context && ambience && library) {
+      this.coast = new Coast(context, ambience, library, this.caption);
       this.sampleIn = 0;
     }
   }
@@ -715,11 +712,11 @@ export class WebAudio implements AudioService, GameSystem {
   }
 
   private listenForRain(rain: number, depth: number): void {
-    const { context, ambience } = this;
-    if (!context || !ambience) return;
+    const { context, ambience, library } = this;
+    if (!context || !ambience || !library) return;
     // It fades out a few metres down.
     const amount = rain * Math.max(0, 1 - depth / 7);
-    if (amount > 0) this.rain ??= new RainVoice(context, ambience);
+    if (amount > 0) this.rain ??= new RainVoice(context, ambience, library);
     const roofed = this.shelter !== 'none';
     this.rain?.set(amount, roofed);
     if (!this.rainHeard && amount > 0.12) {
@@ -817,7 +814,6 @@ export class WebAudio implements AudioService, GameSystem {
     this.coast = undefined;
     for (const voice of this.engines.values()) voice.stop();
     this.room?.stop();
-    this.rain?.stop();
     for (const off of this.subscriptions) off();
     for (const voice of this.voices) voice.stop();
     this.voices.clear();
