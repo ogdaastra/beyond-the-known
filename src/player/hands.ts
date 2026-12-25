@@ -182,6 +182,10 @@ const gripping = pose([-0.182, -0.275, -0.44], [0.2, 0.18, -1], [1, 0, 0.2], cur
   thumb: 0.6,
   elbow: 0.4,
 });
+/** How far the hands have to be on their way to the drive for it to be in them. */
+const IN_HAND = 0.4;
+/** Metres below its place at which the drive is out of view. */
+const SUNK = 0.5;
 /** Seconds to put a tool away or to get it out, and to change one for another. */
 const STOW = 0.42;
 const SWAP = 0.17;
@@ -239,6 +243,8 @@ export class Hands {
   private labour = 0;
   private work = 0;
   private towed = 0;
+  /** The last drive that they had hold of, which goes down with their hands. */
+  private led: Object3D | null = null;
   private pulled = new Spring();
   private glide = 0;
   private brace = 0;
@@ -344,7 +350,8 @@ export class Hands {
     this.ready = go(this.ready, Number(ready || using), 9);
     if (still) this.raised.set(Number(using));
     else this.raised.step(dt, Number(using), using ? 19 : 12);
-    const holding = !!drive && swims && !using && work === null;
+    // Their mask comes first: the drive waits until both hands are done with it.
+    const holding = !!drive && swims && !using && work === null && !scene.mask?.job;
     this.towed = go(this.towed, Number(holding), 7);
     if (still) this.pulled.set(drive?.load ?? 0);
     else this.pulled.step(dt, drive?.load ?? 0, 7);
@@ -601,25 +608,31 @@ export class Hands {
     const pull = this.pulled.value;
     const { step } = this;
     step.set(gripping);
-    nudge(step, 0, 0.05 * pull, -0.07 * pull);
-    lay(out, step, smooth(this.towed));
+    nudge(step, 0, 0.05 * pull - this.sunk(), -0.07 * pull);
+    lay(out, step, ramp(this.towed, 0, IN_HAND));
+  }
+
+  /**
+   * How far below its place the drive is. Hands reach down out of view for it, and it comes up
+   * and goes away in them, so that it is never seen on its own.
+   */
+  private sunk(): number {
+    return SUNK * (1 - ramp(this.towed, IN_HAND, 1));
   }
 
   /** Where the drive itself is, held out in front. */
   private lead(scene: Scene): void {
     const { drive, now, still } = scene;
-    if (!drive) return;
-    const hold = smooth(this.towed);
+    this.led = drive?.model ?? this.led;
+    const { led } = this;
+    if (!led) return;
     const pull = this.pulled.value;
-    drive.model.visible = this.towed > 0.02;
+    led.visible = this.towed > IN_HAND;
+    if (!drive && this.towed < 0.01) this.led = null;
     const sway = still ? 0 : Math.sin(now * 1.3) * 0.006 * (1 - pull);
     const shake = still ? 0 : Math.sin(now * 71) * 0.0012 * pull;
-    drive.model.position.set(
-      0,
-      -0.3 + 0.05 * pull + sway + shake - 0.6 * (1 - hold),
-      -0.56 - 0.07 * pull,
-    );
-    drive.model.rotation.set(0.16 - 0.12 * pull, 0, sway * 2.4);
+    led.position.set(0, -0.3 + 0.05 * pull + sway + shake - this.sunk(), -0.56 - 0.07 * pull);
+    led.rotation.set(0.16 - 0.12 * pull, 0, sway * 2.4);
   }
 
   /** Whether that hand is on its grip, or on the way there. */
@@ -730,7 +743,8 @@ export class Hands {
       const sure = !i && scene.look > 0.02 ? 1 : 0;
       const pass = still || (i === 1 && this.tight > 0.5) ? 1 : 0;
       // A hand that has hold of the mask goes with it, and does not trail behind it.
-      const fast = 900 * this.grips[i] ** 2;
+      // Nor do hands on the drive, which would be left in front of them on its own.
+      const fast = 900 * this.grips[i] ** 2 + 30 * ramp(this.towed, 0, IN_HAND);
       one.step(
         sure ? real : dt,
         goals[i],

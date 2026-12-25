@@ -538,3 +538,36 @@ it('keeps a metre-scale foreground independent of world pitch, zoom and nearby w
   expect(at('held-scanner').distanceTo(initial)).toBeLessThan(1e-6);
   expect(initial.z).toBeLessThan(-0.45);
 });
+
+it('keeps the drive until the mask is on, and never shows it without hands on it', () => {
+  const { kit, state, bus, foreground, at, run, shown } = mount();
+  const drive = new Object3D();
+  drive.name = 'drive';
+  run(0.5);
+  state.mode = 'swimming';
+  state.water = 3;
+  state.work = { stroke: null, tool: null, drive: { model: drive, load: 0 } };
+  bus.emit('player:medium-changed', { medium: 'water', depth: 3 });
+  /** Metres from the drive to the hand that is further from it, while it can be seen. */
+  let apart = 0;
+  const watch = () => {
+    if (!foreground.getObjectByName('drive') || !shown('drive')) return;
+    const grip = at('drive');
+    apart = Math.max(apart, at('left-hand').distanceTo(grip), at('right-hand').distanceTo(grip));
+  };
+  run(0.3, watch);
+  expect(shown('mask-shell')).toBe(true);
+  expect(shown('drive')).toBe(false);
+  expect(kit.masking).toBe(true);
+  run(3, watch);
+  expect(shown('drive')).toBe(true);
+  expect(kit.masking).toBe(false);
+  // Standing up out of the water, where there is no drive to be had any more.
+  state.mode = 'walking';
+  state.water = 0;
+  state.work = { stroke: null, tool: null };
+  bus.emit('player:medium-changed', { medium: 'air', depth: 0 });
+  run(1, watch);
+  expect(foreground.getObjectByName('drive')).toBeUndefined();
+  expect(apart).toBeLessThan(0.45);
+});
