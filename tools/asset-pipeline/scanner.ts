@@ -9,7 +9,17 @@ import {
 } from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Forge } from '../../src/expedition/forge';
-import { rounded, SCANNER, SPINE, spine } from '../../src/player/scanner-parts';
+import {
+  across,
+  cut,
+  onFace,
+  onTop,
+  RAIL,
+  SCANNER,
+  TIP,
+  TRACK,
+  type Cut,
+} from '../../src/player/scanner-parts';
 
 // Millimetres round the grip, like the rest of the field kit. The tool points along −Z.
 type Point = readonly [x: number, y: number, z: number];
@@ -19,7 +29,6 @@ const rubber = 0x1d2832,
   cream = 0xe9e1c7,
   orange = 0xf47736,
   stud = 0x4b616c,
-  steel = 0x8fa1a8,
   glass = 0x062a35,
   aqua = 0x8dffe4;
 
@@ -36,6 +45,12 @@ interface Section {
   readonly y?: number;
   /** Where it is not as square as the rest. */
   readonly square?: number;
+}
+
+/** A point on a rounded section, from its middle. The angle starts at the right and goes up. */
+function rounded(angle: number, rx: number, ry: number, square: number): readonly [number, number] {
+  const bent = (n: number) => (Math.abs(n) < 1e-9 ? 0 : Math.sign(n) * Math.abs(n) ** (2 / square));
+  return [rx * bent(Math.cos(angle)), ry * bent(Math.sin(angle))];
 }
 
 /** The angles of corners that lie the same way apart round a section, so that light runs over it evenly. */
@@ -98,19 +113,6 @@ function sweep(
   }
 }
 
-/** More sections between those that are given, on one even curve through all of them. */
-function eased(rows: readonly Required<Omit<Section, 'x' | 'y'>>[], between: number): Section[] {
-  const curve = (of: 'rx' | 'ry' | 'square') =>
-    new CatmullRomCurve3(rows.map((row) => new Vector3(row.at, row[of], 0)));
-  const [rx, ry, square] = [curve('rx'), curve('ry'), curve('square')];
-  const count = (rows.length - 1) * between;
-  return Array.from({ length: count + 1 }, (_, i) => {
-    const t = i / count;
-    const { x: at, y } = rx.getPoint(t);
-    return { at, rx: y, ry: ry.getPoint(t).y, square: square.getPoint(t).y };
-  });
-}
-
 /** A flat plate with round corners and a fine bevel. Its middle is its origin and it faces +Z. */
 function plate(wide: number, high: number, thick: number, corner: number, bevel = 0.6) {
   const [x, y, r] = [wide / 2 - bevel, high / 2 - bevel, Math.max(0.1, corner - bevel)];
@@ -163,63 +165,6 @@ function finish(f: Forge, node: string) {
   }
   whole.dispose();
   return { node, geometry, tint: '#ffffff' };
-}
-
-/** The full body, which only draws in a little before it opens out into the hood. */
-const shell = eased(
-  [
-    { at: -18, rx: 29, ry: 22.4, square: 2.7 },
-    { at: -34, rx: 32.6, ry: 25.2, square: 2.8 },
-    { at: -62, rx: 34.4, ry: 26, square: 2.9 },
-    { at: -100, rx: 34.2, ry: 24.9, square: 2.9 },
-    { at: -134, rx: 33, ry: 23.8, square: 2.9 },
-    { at: -156, rx: 34, ry: 23.8, square: 3 },
-    { at: -170, rx: 38, ry: 25.2, square: 3.1 },
-    { at: -180, rx: 42, ry: 27.2, square: 3.2 },
-    { at: -189, rx: 44.8, ry: 28.9, square: SCANNER.window.square },
-  ],
-  3,
-);
-/** Where two parts of the body meet. */
-const SEAMS = [-60, -154] as const;
-/** The body at that point along it. */
-function girth(at: number): Section {
-  const next = Math.max(
-    1,
-    shell.findIndex((row) => row.at <= at),
-  );
-  const [a, b] = [shell[next - 1], shell[next]];
-  if (!a || !b) throw new Error('Past the end of the body');
-  const t = (at - a.at) / (b.at - a.at);
-  const mix = (from: number, to: number) => from + (to - from) * t;
-  return {
-    at,
-    rx: mix(a.rx, b.rx),
-    ry: mix(a.ry, b.ry),
-    square: mix(a.square ?? 3, b.square ?? 3),
-  };
-}
-/** The same sections, with a fine groove where the parts meet. */
-function seamed(rows: readonly Section[]): Section[] {
-  const grooves = SEAMS.flatMap((z) =>
-    [
-      [0.8, 0],
-      [0.7, 1.1],
-      [-0.7, 1.1],
-      [-0.8, 0],
-    ].map(([off = 0, deep = 0]) => {
-      const row = girth(z + off);
-      return { ...row, rx: row.rx - deep, ry: row.ry - deep };
-    }),
-  );
-  const clear = rows.filter(({ at }) => SEAMS.every((z) => Math.abs(z - at) > 1.5));
-  return [...clear, ...grooves].sort((a, b) => b.at - a.at);
-}
-/** A point on the body, `off` its skin. */
-function onBody(angle: number, at: number, off: number): Point {
-  const { rx, ry, square = 3 } = girth(at);
-  const [x, y] = rounded(angle, rx + off, ry + off, square);
-  return [x, AXIS + y, at];
 }
 
 /** Where the middle of the handle is along the tool. */
@@ -355,99 +300,165 @@ function handle(f: Forge): void {
   );
 }
 
-/** A sleek body with a pane of glass over the hand, which opens out into a wide scanning head. */
+/** The two seams, where the end of each arm is fitted on, and the bands at its tip. */
+const [SEAM, BAND, NOSE] = [6.3, 8, 8.16];
+
+/** The body: a smooth shell that opens into two arms, with a dark keel all the way round. */
+function horseshoe(f: Forge): void {
+  const rows: { at: number; paint: 'body' | 'seam' | 'band' | 'nose'; less: number }[] = [];
+  const add = (at: number, paint: (typeof rows)[number]['paint'], less = 0) =>
+    rows.push({ at, paint, less });
+  // Each row paints what lies between it and the next one towards the tip.
+  for (let i = 0; i <= 18; i++) add((i / 18) * (SEAM - 0.03), 'body');
+  add(SEAM - 0.025, 'seam', 1);
+  add(SEAM + 0.025, 'body', 1);
+  add(SEAM + 0.03, 'body');
+  for (const at of [6.6, 7, 7.4, 7.75]) add(at, 'body');
+  add(BAND, 'band');
+  add(NOSE, 'nose');
+  for (const at of [8.35, 8.6, 8.8, TIP]) add(at, 'nose');
+  const line = [-0.3, -0.42].flatMap((up) => [Math.asin(up), Math.PI - Math.asin(up)]);
+  const turns = [
+    ...Array.from({ length: 36 }, (_, i) => -Math.PI / 2 + (i / 36) * Math.PI * 2),
+    ...line,
+  ]
+    .sort((a, b) => a - b)
+    .filter((turn, i, all) => i === 0 || line.includes(turn) || turn - (all[i - 1] ?? 0) > 0.02);
+  const point = (one: Cut, less: number, turn: number, ahead = 0): Point => {
+    const wide = Math.hypot(one.outer[0] - one.inner[0], one.outer[1] - one.inner[1]) / 2;
+    const [out, up] = rounded(turn, 1 - less / wide, 1 - less / one.high, one.square);
+    const [x, y, z] = across(one, out, up);
+    return metres([x, y, z - ahead]);
+  };
+  const body = (turn: number) => {
+    const up = Math.sin(turn);
+    return up > -0.3 ? cream : up > -0.42 ? orange : navy;
+  };
+  for (const side of [-1, 1]) {
+    const skins = rows.map(({ at, less }) =>
+      turns.map((turn) => point(cut(side * at), less, turn)),
+    );
+    // The tip is rounded off to nothing.
+    const tip = cut(side * TIP);
+    for (const [less, ahead] of [
+      [1.8, 2.4],
+      [4, 3.6],
+      [6, 4],
+    ] as const)
+      skins.push(turns.map((turn) => point(tip, less, turn, ahead)));
+    for (const [j, skin] of skins.entries()) {
+      const next = skins[j + 1];
+      if (!next) break;
+      const { paint } = rows[j] ?? { paint: 'nose' };
+      for (const [i, turn] of turns.entries()) {
+        const k = (i + 1) % turns.length;
+        const after = turns[k] ?? 0;
+        const middle = (turn + (after < turn ? after + Math.PI * 2 : after)) / 2;
+        const tint = { body: body(middle), seam: rubber, band: orange, nose: navy }[paint];
+        const [a, b, c, d] = [skin[i], skin[k], next[k], next[i]];
+        if (!a || !b || !c || !d) continue;
+        if (side < 0) f.quad(a, b, c, d, [tint]);
+        else f.quad(d, c, b, a, [tint]);
+      }
+    }
+  }
+}
+
+/** A flat band on the body between two lines on it, let in with a dark lip. */
+function band(
+  f: Forge,
+  from: number,
+  to: number,
+  steps: number,
+  lines: readonly [(at: number) => Point, (at: number) => Point],
+  tint: number,
+  /** Which way round it is seen from. */
+  facing: 1 | -1,
+): void {
+  const over = 0.45;
+  const [a, b, along, wide, out] = Array.from({ length: 5 }, () => new Vector3()) as [
+    Vector3,
+    Vector3,
+    Vector3,
+    Vector3,
+    Vector3,
+  ];
+  const rows = Array.from({ length: steps + 1 }, (_, i) => {
+    const at = from + ((to - from) * i) / steps;
+    a.set(...lines[0](at));
+    b.set(...lines[1](at));
+    along.set(...lines[0](at + 0.02)).sub(new Vector3(...lines[0](at - 0.02)));
+    wide.subVectors(b, a);
+    out.crossVectors(along, wide).normalize().multiplyScalar(facing);
+    const lift = (p: Vector3, by: number): Point =>
+      metres(p.clone().addScaledVector(out, by).toArray());
+    return [lift(a, -1.5), lift(a, over), lift(b, over), lift(b, -1.5)] as const;
+  });
+  for (const [i, row] of rows.entries()) {
+    const next = rows[i + 1];
+    if (!next) break;
+    for (const j of [0, 1, 2] as const) {
+      const quad = [row[j], next[j], next[j + 1] ?? next[j], row[j + 1] ?? row[j]] as const;
+      const [p, q, r, s] = facing > 0 ? quad : [quad[3], quad[2], quad[1], quad[0]];
+      f.quad(p, q, r, s, [tint]);
+    }
+  }
+}
+
+/** A body that opens into two arms with the light between them, and a pane of glass over the hand. */
 export function scanner() {
   const f = new Forge(0);
-
+  const { pane } = SCANNER;
   handle(f);
+  horseshoe(f);
 
-  // One skin from end to end: a full pale shell over a dark keel, which draws in to a neck and then
-  // opens out into the hood. A window runs over that from side to side, and its face is dark.
-  const { lamps, pane, window } = SCANNER;
-  const [ww, wh, wz] = [window.rx * 1000, window.ry * 1000, window.z * 1000];
-  sweep(
-    f,
-    (x, y, along) => [x, AXIS + y, along],
-    [
-      { at: -8, rx: 0, ry: 0, square: 2.4 },
-      { at: -8, rx: 18, ry: 13, square: 2.4 },
-      { at: -9, rx: 22.5, ry: 16.6, square: 2.4 },
-      { at: -12, rx: 26, ry: 19.6, square: 2.5 },
-      ...seamed(shell),
-      { at: wz + 6.2, rx: 46, ry: 30 },
-      { at: wz + 5.6, rx: ww, ry: wh },
-      { at: wz - 5.6, rx: ww, ry: wh },
-      { at: wz - 6.2, rx: 46.4, ry: 30.3 },
-      { at: -213, rx: 46.4, ry: 30.3 },
-      { at: -213.6, rx: 45.4, ry: 29.3 },
-      { at: -215.4, rx: 45.4, ry: 29.3 },
-      { at: -216, rx: 46.8, ry: 30.7 },
-      { at: -230, rx: 46, ry: 30 },
-      { at: -235, rx: 42.5, ry: 26.5 },
-      { at: -235, rx: 39, ry: 23 },
-      { at: -230, rx: 37.5, ry: 21.5 },
-      { at: -230, rx: 0, ry: 0 },
-    ],
-    56,
-    window.square,
-    (angle, z) => {
-      const up = Math.sin(angle);
-      if (SEAMS.some((at) => Math.abs(z - at) < 0.8)) return rubber;
-      if (z < wz + 6 && z > wz - 6) return up > -0.3 ? glass : navy;
-      if (z > -213.4) return up > -0.3 ? cream : up > -0.42 ? orange : navy;
-      if (z > -215.6) return orange;
-      return Math.abs(z + 230) < 0.01 ? glass : navy;
-    },
-  );
-  // Behind the front glass: one large eye between two small ones, and a bar of light under them.
-  const eye = (x: number, y: number, r: number) => {
-    const ring = (from: number, to: number, z: number, tint: number) => {
-      sweep(
-        f,
-        (across, up, along) => [x + across, AXIS + y + up, along],
-        [
-          { at: -229, rx: from, ry: from },
-          { at: z, rx: from, ry: from },
-          { at: z - 0.8, rx: to, ry: to },
-          { at: z - 0.8, rx: 0, ry: 0 },
-        ],
-        28,
-        2,
-        () => tint,
-      );
-    };
-    ring(r, r - 1, -233, steel);
-    ring(r - 2.4, r - 4, -233.6, navy);
-    ring(r * 0.45, r * 0.3, -234, aqua);
+  // The track on top, round the eye, and the rail inside each arm. Their lights are made in the game.
+  const { near, far } = TRACK;
+  const ends = TRACK.to + 0.14;
+  band(f, -ends, ends, 44, [(at) => onTop(at, near), (at) => onTop(at, far)], navy, -1);
+  const { up, down } = RAIL;
+  for (const side of [-1, 1] as const)
+    band(
+      f,
+      side * (RAIL.from - 0.1),
+      side * (RAIL.to + 0.08),
+      20,
+      [(at) => onFace(at, down, -1), (at) => onFace(at, up, -1)],
+      glass,
+      side,
+    );
+
+  // The eye, where the arms meet.
+  const ring = (from: number, to: number, back: number, front: number, tint: number) => {
+    sweep(
+      f,
+      (x, y, along) => [x, AXIS + y, along],
+      [
+        { at: back, rx: from, ry: from },
+        { at: front, rx: from, ry: from },
+        { at: front - 1, rx: to, ry: to },
+        { at: front - 1, rx: 0, ry: 0 },
+      ],
+      32,
+      2,
+      () => tint,
+    );
   };
-  eye(0, 3, 14);
-  eye(-25, 4, 7);
-  eye(25, 4, 7);
-  f.part(plate(58, 3, 2, 1.5, 0.4), aqua, { at: metres([0, AXIS - 15.5, -231]), grain: 0 });
+  ring(17, 16, -118, -134, navy);
+  ring(14.4, 13.4, -134, -137, orange);
+  ring(12.6, 11.6, -134, -138.4, navy);
+  ring(9.4, 7.6, -134, -139.4, glass);
+  ring(5, 3.6, -134, -140, aqua);
 
-  // A dark deck along its back, with the lamps let into it.
-  const [front, back] = [lamps.from * 1000 - 8, lamps.to * 1000 + 14];
-  const deck = (wide: number, trim: number, high: number, tint: number) =>
-    f.part(plate(wide, back - front - trim, 2.4, 6), tint, {
-      at: metres([0, spine(m((front + back) / 2)) * 1000 + high, (front + back) / 2]),
-      turn: [-Math.PI / 2 - SPINE, 0, 0],
-      grain: 0,
-    });
-  deck(23, 0, -0.7, navy);
-  deck(12, 6, -0.2, rubber);
   // Vents in both cheeks, for whatever gets warm in there.
-  for (const cheek of [0, Math.PI])
+  for (const side of [-1, 1])
     for (let i = 0; i < 5; i++) {
-      const z = -92 - i * 9;
-      const turn = cheek ? -1 : 1;
-      f.part(
-        rod(
-          [0.62, 0.36, 0.1].map((up, j) => onBody(cheek + turn * up, z - 4 + j * 4, -0.9)),
-          1.7,
-        ),
-        rubber,
-        { grain: 0 },
-      );
+      const at = 3.55 + i * 0.2;
+      const lines = [0.5, 0.2, -0.1].map((high, j) => {
+        const [x, y, z] = onFace(side * (at + 0.1 - j * 0.1), high, 1);
+        return [x - side * 0.9, y, z] as const;
+      });
+      f.part(rod(lines, 1.7), rubber, { grain: 0 });
     }
 
   // The shell runs on up the back of the pane as one fin, so that the two are a single piece.
@@ -479,13 +490,13 @@ export function scanner() {
   return finish(f, 'held-scanner');
 }
 
-/** A torch on the left cheek of the head, with a lens of its own. */
+/** A torch under the edge of the left arm, with a lens of its own. */
 export function lampModule() {
   const f = new Forge(0);
-  const [x, y] = [-56, AXIS + 1];
+  const [x, y] = [-63, AXIS - 11];
   sweep(
     f,
-    (across, up, along) => [x + across, y + up, along],
+    (across, up, along) => [x + across, y + up, along + 22],
     [
       { at: -172, rx: 0, ry: 0 },
       { at: -172, rx: 4, ry: 4 },
@@ -510,17 +521,17 @@ export function lampModule() {
     },
   );
   for (const z of [-192, -224])
-    f.part(plate(12, 7, 8, 2), navy, { at: metres([x + 9, y, z]), grain: 0 });
+    f.part(plate(12, 7, 8, 2), navy, { at: metres([x + 9, y, z + 22]), grain: 0 });
   return finish(f, 'lamp-housing');
 }
 
-/** A cell slung under the neck, clear of the fingers. */
+/** A cell under the edge of the right arm, across from the torch. */
 export function reserveModule() {
   const f = new Forge(0);
-  const y = AXIS - 34;
+  const [x, y] = [64, AXIS - 12];
   sweep(
     f,
-    (across, up, along) => [across, y + up, along],
+    (across, up, along) => [x + across, y + up, along - 28],
     [
       { at: -118, rx: 0, ry: 0 },
       { at: -118, rx: 6, ry: 5 },
@@ -540,6 +551,6 @@ export function reserveModule() {
     (_, z) => (z < -168.5 ? cream : z < -129.5 ? 0x36b4b6 : z < -124 ? orange : navy),
   );
   for (const z of [-138, -160])
-    f.part(plate(10, 14, 6, 2), navy, { at: metres([0, y + 10, z]), grain: 0 });
+    f.part(plate(14, 7, 6, 2), navy, { at: metres([x - 10, y, z - 28]), grain: 0 });
   return finish(f, 'reserve-cell');
 }
