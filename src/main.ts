@@ -34,9 +34,6 @@ import {
 } from './core';
 import { MemoryPersistence } from './persistence/memory-persistence';
 import { createNullInput } from './player/null-input';
-import bubbles from '../assets/audio/dive-bubbles.ogg?url';
-import surface from '../assets/audio/dive-surface.ogg?url';
-import breath from '../assets/audio/dive-breath.ogg?url';
 import keys from '../assets/audio/story-keys.ogg?url';
 import texture from '../assets/audio/story-air.ogg?url';
 import { StoryScore } from './audio/score';
@@ -518,11 +515,7 @@ async function boot(): Promise<void> {
   });
   persistence.register(findings.saveProvider());
 
-  const audio = new WebAudio(
-    () => settings.values.captions,
-    set === 'main' ? { bubbles, surface, breath } : undefined,
-    score,
-  );
+  const audio = new WebAudio(() => settings.values.captions, score);
   const staging = bundle.story?.[0]?.revelation;
   const services: GameServices = {
     bus,

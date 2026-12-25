@@ -4,7 +4,8 @@ export const recordings: ReadonlyMap<string, string> = new Map(
     import.meta.glob<string>('../../assets/audio/recorded/**/*.ogg', {
       eager: true,
       import: 'default',
-      query: '?url',
+      // Without this the shortest become text in the program, and the title waits for them.
+      query: '?url&no-inline',
     }),
   ).map(([path, url]) => [path.replace(/^.*\/recorded\/|\.ogg$/g, ''), url]),
 );

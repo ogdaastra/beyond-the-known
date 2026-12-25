@@ -44,9 +44,9 @@ export function paced(samples: Float32Array, speed: Layer['speed'] = 1): Float32
   return out;
 }
 
-async function laid(layer: Layer): Promise<{ samples: Float32Array; start: number }> {
+function laid(layer: Layer): { samples: Float32Array; start: number } {
   const { from, at, after = 0, speed, level = 1, fade = [0.01, 0.08] } = layer;
-  const path = await fetched(from.file);
+  const path = fetched(from.file);
   const [raw = new Float32Array()] = decode(path, {
     ...{ from: at[0], to: at[1] },
     filters: filtersOf(layer),
@@ -57,11 +57,8 @@ async function laid(layer: Layer): Promise<{ samples: Float32Array; start: numbe
 }
 
 /** One take of a voice, with all of its layers, and the water that it is heard in. */
-export async function blended(
-  layers: readonly Layer[],
-  { water, small }: Blend,
-): Promise<Float32Array> {
-  const parts = await Promise.all(layers.map(laid));
+export function blended(layers: readonly Layer[], { water, small }: Blend): Float32Array {
+  const parts = layers.map(laid);
   const dry = Math.max(...parts.map(({ samples, start }) => start + samples.length));
   const length =
     dry + Math.round((water ? water.seconds * 0.62 * Math.min(1, water.wet * 2) : 0) * RATE);

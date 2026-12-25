@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { extname, join } from 'node:path';
 
@@ -8,15 +8,14 @@ export const RATE = 48000;
 const kept = process.env['SOUND_SOURCES'] ?? '/tmp/sound-sources';
 
 /** The path of a source on this computer. Each is downloaded once. */
-export async function fetched(file: string): Promise<string> {
+export function fetched(file: string): string {
   if (!/^https:/.test(file)) return file;
   const name = createHash('sha1').update(file).digest('hex').slice(0, 16);
   const path = join(kept, name + (extname(new URL(file).pathname) || '.audio'));
   if (existsSync(path)) return path;
   mkdirSync(kept, { recursive: true });
-  const response = await fetch(file, { headers: { 'user-agent': 'sound-cutter/1.0' } });
-  if (!response.ok) throw new Error(`${String(response.status)} for ${file}`);
-  writeFileSync(path + '.part', Buffer.from(await response.arrayBuffer()));
+  // Unlike fetch, curl goes through the proxy of a cloud container.
+  execFileSync('curl', ['-sSf', '-A', 'sound-cutter/1.0', '-o', path + '.part', file]);
   renameSync(path + '.part', path);
   return path;
 }

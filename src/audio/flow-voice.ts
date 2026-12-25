@@ -1,4 +1,5 @@
-import { hush, type SoundLayer } from './layer';
+import type { SoundLayer } from './layer';
+import type { Library } from './library';
 
 /** What is moving past the explorer, or pressing on them. Each from 0 to 1. */
 export interface Flow {
@@ -12,7 +13,21 @@ export interface Flow {
   readonly hull: boolean;
 }
 
-const LOUD = { water: 0.13, air: 0.12, weight: 0.13 } as const;
+/** Each is a recording that goes round, and how loud it is at the most. */
+const loops = {
+  water: { name: 'body/flow-water-1', loud: 0.09 },
+  hull: { name: 'body/flow-hull-1', loud: 0.075 },
+  air: { name: 'body/flow-wind-1', loud: 0.17 },
+  weight: { name: 'body/flow-weight-1', loud: 0.2 },
+} as const;
+type Band = keyof typeof loops;
+const bands = Object.keys(loops) as Band[];
+
+interface Loop {
+  readonly source: AudioBufferSourceNode;
+  readonly filter: BiquadFilterNode;
+  readonly gain: GainNode;
+}
 
 /**
  * The sounds with no beginning: water along a hull, wind past a visor, and the low strain of
@@ -22,104 +37,83 @@ export class FlowVoice implements SoundLayer {
   readonly bus = 'near';
   private context: AudioContext | null = null;
   private output: AudioNode | null = null;
-  private nodes: {
-    readonly sources: readonly AudioScheduledSourceNode[];
-    readonly water: GainNode;
-    readonly stream: BiquadFilterNode;
-    readonly air: GainNode;
-    readonly gust: BiquadFilterNode;
-    readonly weight: GainNode;
-    readonly out: GainNode;
-  } | null = null;
+  private library: Library | null = null;
+  private readonly playing = new Map<Band, Loop>();
   private quiet = 0;
 
-  connect(context: AudioContext, output: AudioNode, signal: AbortSignal): void {
+  connect(
+    context: AudioContext,
+    output: AudioNode,
+    signal: AbortSignal,
+    _caption: (text: string) => void,
+    library: Library,
+  ): void {
     this.context = context;
     this.output = output;
+    this.library = library;
+    library.prepare(bands.map((band) => loops[band].name));
     signal.addEventListener(
       'abort',
       () => {
         this.stop();
-        this.context = this.output = null;
+        this.context = this.output = this.library = null;
       },
       { once: true },
     );
   }
 
-  private start(ctx: AudioContext, output: AudioNode) {
-    const out = ctx.createGain();
-    out.connect(output);
-    const noise = hush(ctx, 23, 5.1);
-    const band = (type: BiquadFilterType, frequency: number, q: number) => {
-      const source = ctx.createBufferSource();
-      source.buffer = noise;
-      source.loop = true;
-      const filter = ctx.createBiquadFilter();
-      filter.type = type;
-      filter.frequency.value = frequency;
-      filter.Q.value = q;
-      const gain = ctx.createGain();
-      gain.gain.value = 0;
-      source.connect(filter).connect(gain).connect(out);
-      return { source, filter, gain };
-    };
-    const water = band('bandpass', 260, 0.6);
-    const air = band('bandpass', 700, 0.5);
-    const press = band('lowpass', 74, 0.8);
-    // Two notes too low to be music, a little apart, so the weight leans in and out.
-    const strain = [31, 34.3].map((frequency) => {
-      const tone = ctx.createOscillator();
-      tone.frequency.value = frequency;
-      const level = ctx.createGain();
-      level.gain.value = 0.55;
-      tone.connect(level).connect(press.gain);
-      return tone;
-    });
-    const sources = [water.source, air.source, press.source, ...strain];
-    // Start each band somewhere else in the same noise, or they would move as one.
-    water.source.start(0, 0);
-    air.source.start(0, 1.7);
-    press.source.start(0, 3.3);
-    for (const tone of strain) tone.start();
-    return {
-      sources,
-      water: water.gain,
-      stream: water.filter,
-      air: air.gain,
-      gust: air.filter,
-      weight: press.gain,
-      out,
-    };
+  private start(band: Band): Loop | null {
+    const { context: ctx, output } = this;
+    const buffer = this.library?.get(loops[band].name);
+    if (!ctx || !output || !buffer) return null;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    source.connect(filter).connect(gain).connect(output);
+    // Never the same stretch of it at the start of every swim.
+    source.start(0, Math.random() * buffer.duration);
+    const loop = { source, filter, gain };
+    this.playing.set(band, loop);
+    return loop;
+  }
+
+  /** Faster is louder, brighter and a little higher. */
+  private slide(band: Band, level: number, bright: number, rate: number, seconds: number): void {
+    const loop = this.playing.get(band) ?? (level > 0.001 ? this.start(band) : null);
+    if (!loop || !this.context) return;
+    const now = this.context.currentTime;
+    loop.gain.gain.setTargetAtTime(loops[band].loud * level, now, seconds);
+    loop.filter.frequency.setTargetAtTime(bright, now, seconds);
+    loop.source.playbackRate.setTargetAtTime(rate, now, seconds);
   }
 
   /** Call as often as is convenient. Everything slides to its new level. */
   set({ water, air, weight, hull }: Flow, dt: number): void {
-    const { context: ctx, output } = this;
-    if (!ctx || !output) return;
+    if (!this.context) return;
     if (Math.max(water, air, weight) < 0.01) {
-      if (!this.nodes) return;
+      if (!this.playing.size) return;
       this.quiet += dt;
       if (this.quiet > 3) {
         this.stop();
         return;
       }
     } else this.quiet = 0;
-    this.nodes ??= this.start(ctx, output);
-    const { nodes } = this;
-    const now = ctx.currentTime;
-    nodes.water.gain.setTargetAtTime(LOUD.water * water * (hull ? 0.8 : 1), now, 0.18);
-    nodes.stream.frequency.setTargetAtTime((hull ? 130 : 240) + 420 * water, now, 0.25);
-    nodes.air.gain.setTargetAtTime(LOUD.air * air * air, now, 0.12);
-    nodes.gust.frequency.setTargetAtTime(420 + 900 * air, now, 0.16);
-    nodes.weight.gain.setTargetAtTime(LOUD.weight * weight * weight, now, 0.9);
+    this.slide('water', hull ? 0 : water, 500 + 2200 * water, 0.85 + 0.3 * water, 0.18);
+    this.slide('hull', hull ? water : 0, 220 + 700 * water, 0.8 + 0.3 * water, 0.25);
+    this.slide('air', air * air, 700 + 3600 * air, 0.85 + 0.35 * air, 0.14);
+    this.slide('weight', weight * weight, 400, 0.8, 0.9);
   }
 
   stop(): void {
     this.quiet = 0;
-    if (!this.nodes) return;
-    const { sources, out } = this.nodes;
-    this.nodes = null;
-    for (const source of sources) source.stop();
-    out.disconnect();
+    for (const { source, gain } of this.playing.values()) {
+      source.stop();
+      gain.disconnect();
+    }
+    this.playing.clear();
   }
 }

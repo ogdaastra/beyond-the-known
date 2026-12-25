@@ -57,7 +57,7 @@ for (const source of sources)
     const takes = made.get(cut.name) ?? [];
     made.set(cut.name, takes);
     const wanted = !only || cut.name === only;
-    const path = wanted ? await fetched(source.file) : '';
+    const path = wanted ? fetched(source.file) : '';
     const filters = filtersOf(cut);
     for (const [from, to] of cut.at)
       takes.push({
@@ -73,7 +73,7 @@ for (const blend of blends[group] ?? []) {
   for (const layers of blend.takes)
     takes.push({
       from: [...new Map(layers.map(({ from }) => [from.page, from])).values()],
-      sides: !only || blend.name === only ? [await blended(layers, blend)] : [],
+      sides: !only || blend.name === only ? [blended(layers, blend)] : [],
     });
 }
 

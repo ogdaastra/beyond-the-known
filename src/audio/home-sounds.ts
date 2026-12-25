@@ -1,5 +1,5 @@
 import { audioCueId, type AudioCueId } from '../contracts';
-import { hit, noise, ring, TAU, type FieldSound } from './field-sounds';
+import { noise, ring, TAU, type FieldSound } from './field-sounds';
 
 /** `[seconds from the start, frequency, level, decay]` for each note, in order. */
 type Tune = readonly (readonly [number, number, number, number])[];
@@ -73,35 +73,8 @@ const rain = together(
   line([null, 24, 23, 19, null, 24, 27, 23, null, 21, 24, 28, 26, 23, 19, null], 0.85, 0.24, 0.9),
 );
 
-/** Homes that call from far away, the walk back to them, and the work done inside. */
+/** The music on the tapes at home. */
 export const homeSounds: ReadonlyMap<AudioCueId, FieldSound> = new Map<AudioCueId, FieldSound>([
-  [
-    // Steps that settle into a pace and fade, over one warm low note.
-    audioCueId('way_home'),
-    {
-      seconds: 3,
-      gain: 0.26,
-      caption: 'Steady steps.',
-      voice: () => {
-        const random = noise(611);
-        const ground = ring(120, 80);
-        const grit = ring(900, 700);
-        const steps = [0.1, 0.62, 1.12, 1.62, 2.12];
-        return (t, dt) => {
-          let blow = 0;
-          for (const at of steps)
-            if (t >= at && t < at + 0.2) blow = hit(t, at, 0.03) * (1 - at / 3.2);
-          const step = random() * blow;
-          const warm = Math.sin(TAU * 98 * t) * 0.16 + Math.sin(TAU * 147 * t) * 0.09;
-          return (
-            ground(step, dt) * 9 +
-            grit(step, dt) * 2.4 +
-            warm * Math.min(1, t / 0.8) * Math.max(0, Math.min(1, (2.95 - t) / 1.2))
-          );
-        };
-      },
-    },
-  ],
   [
     audioCueId('tape_1'),
     {

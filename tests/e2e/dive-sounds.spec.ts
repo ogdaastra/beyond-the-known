@@ -3,46 +3,46 @@ import type { GameServices } from '../../src/contracts';
 
 type Host = Window & {
   __BTK__?: GameServices;
-  clips?: number[];
+  /** What has been played, by the name of its recording. */
+  clips?: string[];
   notices?: string[];
-  decoded?: number;
+  decoded?: string[];
 };
 
-test('the default swim plays bubbles, a splash and one recovery breath', async ({ page }) => {
+test('the default swim plays a plunge, a splash and one recovery breath', async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 270 });
   await page.addInitScript(() => {
     const host = window as Host;
     host.clips = [];
-    host.decoded = 0;
-    // Tools, homes and things on the sea bed are recorded too. Count the dive's own.
-    const files = new WeakSet<ArrayBuffer>();
-    const recordings = new WeakSet<AudioBuffer>();
+    host.decoded = [];
+    // Things on the sea bed near here sound now and then too. Keep the names, to tell them apart.
+    const files = new WeakMap<ArrayBuffer, string>();
+    const names = new WeakMap<AudioBuffer, string>();
     const fetch = window.fetch.bind(window);
     window.fetch = async (...args) => {
       const response = await fetch(...args);
-      if (/\/dive-[^/]*\.ogg$/.test(response.url)) {
+      const name = /([a-z-]+)-\d+[^/]*\.ogg$/.exec(response.url)?.[1];
+      if (name) {
         const data = await response.arrayBuffer();
-        files.add(data);
+        files.set(data, name);
         response.arrayBuffer = () => Promise.resolve(data);
       }
       return response;
     };
     window.AudioContext = class extends AudioContext {
       override async decodeAudioData(data: ArrayBuffer) {
-        const own = files.has(data);
+        const name = files.get(data) ?? '';
         const buffer = await super.decodeAudioData(data);
-        if (own) {
-          host.decoded = (host.decoded ?? 0) + 1;
-          recordings.add(buffer);
-        }
+        names.set(buffer, name);
+        host.decoded?.push(name);
         return buffer;
       }
       override createBufferSource() {
         const source = super.createBufferSource();
         const start = source.start.bind(source);
         source.start = (...args) => {
-          if (source.buffer && recordings.has(source.buffer) && !source.loop)
-            host.clips?.push(Math.round(source.buffer.duration * 100));
+          const name = source.buffer && names.get(source.buffer);
+          if (name) host.clips?.push(name);
           start(...args);
         };
         return source;
@@ -51,9 +51,12 @@ test('the default swim plays bubbles, a splash and one recovery breath', async (
   });
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
-  expect(await page.evaluate(() => (window as Host).decoded)).toBe(0);
+  expect(await page.evaluate(() => (window as Host).decoded)).toEqual([]);
   await page.keyboard.press('z');
-  await page.waitForFunction(() => (window as Host).decoded === 3);
+  await page.waitForFunction(() => {
+    const count = (name: string) => (window as Host).decoded?.filter((it) => it === name).length;
+    return count('plunge') === 3 && count('surface') === 3 && count('gasp') === 2;
+  });
   await page.evaluate(() => {
     (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position: [-46, -1.4, -14] });
   });
@@ -70,8 +73,11 @@ test('the default swim plays bubbles, a splash and one recovery breath', async (
   await expect(gauge).toContainText(/\d+ m/);
   await expect(gauge.getByRole('meter')).toHaveAccessibleName('Air remaining');
   await expect(gauge.getByRole('meter')).not.toHaveAttribute('aria-valuenow', '100');
-  const clips = () => page.evaluate(() => (window as Host).clips);
-  await expect.poll(clips).toEqual([161]);
+  const clips = () =>
+    page.evaluate(() =>
+      (window as Host).clips?.filter((name) => /^(plunge|surface|gasp)$/.test(name)).sort(),
+    );
+  await expect.poll(clips).toEqual(['plunge']);
   // Each notice stays up for four wall seconds, so keep them all from here.
   await page.locator('.hud-notifications').evaluate((feed) => {
     const seen: string[] = [];
@@ -91,25 +97,23 @@ test('the default swim plays bubbles, a splash and one recovery breath', async (
     await page.keyboard.up('Space');
   }
   // The fixed tick and interpolated eye can cross on different frames.
-  await expect.poll(async () => (await clips())?.sort()).toEqual([104, 161, 165]);
+  await expect.poll(clips).toEqual(['gasp', 'plunge', 'surface']);
   await expect
     .poll(() => page.evaluate(() => (window as Host).notices?.join('\n')))
     .toContain('Catching breath · inhale.');
   await expect(gauge).toBeHidden({ timeout: 60000 });
 });
 
-test('a missing entry clip retains its captioned tone', async ({ page }) => {
+test('a splash that cannot be had is silent, and still has its words', async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 270 });
-  await page.route('**/dive-bubbles-*.ogg', (route) => route.fulfill({ status: 404 }));
+  await page.route('**/plunge-*.ogg', (route) => route.fulfill({ status: 404 }));
   await page.goto('/?debug');
   await page.waitForFunction(() => Boolean((window as Host).__BTK__));
-  const failed = page.waitForResponse(
-    (r) => r.url().includes('/dive-bubbles-') && r.status() === 404,
-  );
+  const failed = page.waitForResponse((r) => r.url().includes('/plunge-') && r.status() === 404);
   await page.keyboard.press('z');
   await failed;
   await page.evaluate(() => {
     (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position: [-46, -3, -14] });
   });
-  await expect(page.locator('.hud-notifications')).toContainText('Underwater · sounds soften.');
+  await expect(page.locator('.hud-notifications')).toContainText('Underwater · bubbles.');
 });

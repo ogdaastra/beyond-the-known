@@ -16,6 +16,8 @@ export interface Recorded {
   readonly loops?: true;
   /** It was heard through water, or is made in it, so diving does not make it any duller. */
   readonly wet?: true;
+  /** Seconds before it begins, to leave what comes just before it clear. */
+  readonly wait?: number;
   /** Long and seldom heard. It is downloaded when it is first asked for. */
   readonly late?: true;
 }
