@@ -85,7 +85,8 @@ And across all of them:
   that works under water, sonar and other sensors, research tools, heavy gear and experimental technology. Each piece lets you go deeper, or stay down longer.
 - **Research and experiments.** A laboratory teaches you to gather more of what you study, and runs experiments
   while you are out. What you bring up from deeper water gives it more to try, and some of what it finds out
-  can then be made: a line of equipment and vehicle parts that nothing else teaches.
+  can then be made: a line of equipment that nothing else teaches. Vehicle modules are not among it. Every one of
+  them is pieced together from broken ones under water.
 
 ## Homes
 

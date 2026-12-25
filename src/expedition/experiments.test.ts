@@ -6,6 +6,7 @@ import {
   type RecipeDefinition,
 } from '../contracts';
 import { Expedition } from './expedition';
+import { trialsFor } from './home-benches';
 import { shownBy } from './home-figures';
 import { homeSchema } from './habitats';
 
@@ -115,6 +116,29 @@ it('teaches a line of equipment that nothing else does, and never forgets it', (
   // Even when a later version teaches more than the one that ran the experiment did.
   provider.restore({ ...saved, learned: [] });
   for (const id of taught) expect(kit.knows(recipe(id)), id).toBe(true);
+});
+
+it('no longer offers what broken pieces teach now, but keeps its word to whoever had begun it', () => {
+  const [retired] = experiments.filter(({ deprecated }) => deprecated);
+  const [recipe] = recipes.filter(({ id }) => retired?.teaches?.includes(id));
+  if (!retired || !recipe) throw new Error('Missing');
+  expect(recipe.unlock).toBe('blueprint');
+  const kit = setup();
+  for (const { item } of retired.needs) kit.handled.add(item);
+  kit.habitats.restore([room()]);
+  const offered = (running: string | null) => trialsFor(kit, running).map(({ id }) => id);
+  expect(offered(null)).not.toContain(retired.id);
+  kit.habitats.restore([room({ trial: retired.id })]);
+  expect(offered(retired.id)).toContain(retired.id);
+  kit.conclude(retired.id);
+  expect(kit.knows(recipe)).toBe(true);
+  // A save from before the change has it among what was learned.
+  const provider = kit.saveProvider();
+  const saved = provider.parse(JSON.parse(JSON.stringify(provider.capture())));
+  kit.reset();
+  expect(kit.knows(recipe)).toBe(false);
+  provider.restore(saved);
+  expect(kit.knows(recipe)).toBe(true);
 });
 
 it('makes cells hold more and gardens grow sooner, in homes that already stand', () => {

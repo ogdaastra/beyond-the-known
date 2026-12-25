@@ -173,7 +173,8 @@
     "group": "vehicles",
     "seconds": 7,
     "power": 16,
-    "unlock": "experiment"
+    "unlock": "blueprint",
+    "fragments": 2
   },
   {
     "schemaVersion": 1,
@@ -203,7 +204,8 @@
     "group": "vehicles",
     "seconds": 7.5,
     "power": 18,
-    "unlock": "experiment"
+    "unlock": "blueprint",
+    "fragments": 2
   },
   {
     "schemaVersion": 1,
@@ -233,6 +235,7 @@
     "group": "vehicles",
     "seconds": 8,
     "power": 16,
-    "unlock": "experiment"
+    "unlock": "blueprint",
+    "fragments": 2
   }
 ]

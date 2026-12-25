@@ -206,6 +206,11 @@ it('gives every vehicle module a vehicle to fit and something to weigh up', () =
   const fits = items.flatMap((item) => (item.fits ? [{ ...item.fits, id: item.id }] : []));
   expect(fits.length).toBeGreaterThan(5);
   for (const { id, vehicle, effects } of fits) {
+    // Every one of them is pieced together from broken ones, and none is given away at home.
+    expect(
+      recipes.filter(({ result }) => result.item === id).map(({ unlock }) => unlock),
+      id,
+    ).toEqual(['blueprint']);
     expect(
       vehicles.map(({ craft }) => craft),
       id,

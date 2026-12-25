@@ -396,6 +396,85 @@ const drill = (r: number, tooth: number, head: number) =>
     f.panel(orange, [r * 0.5, r * 0.3, r * 0.9], { at: [r * 1.5, r * 1.55, 0] }, 0.02);
   });
 
+/** Pearls in a cradle, each on a bed of salt petals between two caps. */
+const pearls = (count: number, shell: number, petal: number, r: number) =>
+  forged((f) => {
+    const gap = r * 3.1;
+    const long = count * gap;
+    f.panel(slate, [long + 0.2, 0.08, r * 3], { at: [0, 0.06, 0], grain: 0.04 }, 0.02);
+    for (const x of [-1, 1])
+      f.panel(shell, [0.07, r * 2.6, r * 3.1], { at: [x * (long / 2 + 0.07), r * 1.4, 0] }, 0.03);
+    for (const side of [-1, 1]) {
+      const at: Triple = [0, r * 2.5, side * r * 1.35];
+      f.tube(steel, 0.022, 0.022, long + 0.14, 8, { at, turn: [0, 0, HALF] });
+      f.tube(copper, 0.016, 0.016, long + 0.1, 7, {
+        at: [0, 0.13, side * r * 1.42],
+        turn: [0, 0, HALF],
+      });
+    }
+    for (let i = 0; i < count; i++) {
+      const x = (i - (count - 1) / 2) * gap;
+      f.tube(dark, r * 0.9, r * 1.1, 0.07, 18, { at: [x, 0.13, 0] });
+      // The outer petals lie flatter than the ones that hold the pearl.
+      for (const [ring, many] of [9, 7].entries())
+        for (let k = 0; k < many; k++) {
+          const a = (k / many) * TAU + ring * 0.35 + i;
+          const [c, s] = [Math.cos(a), Math.sin(a)];
+          const [out, up] = ring ? [r * 1.12, r * 1.05] : [r * 1.42, r * 0.72];
+          const point = (away: number, high: number, wide: number): Triple => [
+            x + c * away - s * wide,
+            0.15 + high,
+            s * away + c * wide,
+          ];
+          const [foot, tip, wide] = [r * 0.5, r * 0.12, r * (ring ? 0.42 : 0.5)];
+          const [p, q] = [point(foot, 0, -tip), point(foot, 0, tip)];
+          const [m, n] = [point(out * 0.86, up * 0.5, -wide), point(out * 0.86, up * 0.5, wide)];
+          const [t, u] = [point(out, up, -tip), point(out, up, tip)];
+          for (const [a0, b0, c0, d0] of [
+            [p, q, n, m],
+            [m, n, u, t],
+          ] as const) {
+            f.quad(a0, b0, c0, d0, [petal]);
+            f.quad(d0, c0, b0, a0, [petal]);
+          }
+        }
+      f.rock(0xf3efe6, r * 0.66, { at: [x, 0.15 + r * 0.8, 0], grain: 0 }, 2);
+    }
+  });
+
+/** A hoop that stood ahead of a screw, with spars across it that all lean one way. */
+const vanes = (spar: number, r: number, count: number) =>
+  forged((f) => {
+    f.hoop(orange, r, 0.045, 34, { at: [0, 0.2, 0], turn: [HALF, 0, 0] });
+    f.hoop(steel, r * 0.97, 0.03, 34, { at: [0, 0.3, 0], turn: [HALF, 0, 0] });
+    f.tube(slate, 0.14, 0.17, 0.3, 16, { at: [0, 0.22, 0] });
+    f.tube(orange, 0.1, 0.14, 0.06, 16, { at: [0, 0.4, 0] });
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * TAU;
+      const at = (t: number, edge: number, thick: number): Triple => {
+        const away = 0.12 + t * (r - 0.12);
+        const round = a + t * 0.24;
+        const wide = edge * (0.09 + 0.05 * t);
+        // It lies aslant, so that water is turned on its way through.
+        return [
+          away * Math.cos(round) - wide * 0.72 * Math.sin(round),
+          0.24 + wide * 0.9 + thick,
+          away * Math.sin(round) + wide * 0.72 * Math.cos(round),
+        ];
+      };
+      for (let k = 0; k < 6; k++) {
+        const [p, q] = [k / 6, (k + 1) / 6];
+        const tint = k === 5 ? steel : spar;
+        f.quad(at(p, -1, 0.014), at(p, 1, 0.014), at(q, 1, 0.014), at(q, -1, 0.014), [tint]);
+        f.quad(at(q, -1, -0.014), at(q, 1, -0.014), at(p, 1, -0.014), at(p, -1, -0.014), [tint]);
+      }
+    }
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * TAU + 0.3;
+      f.tube(steel, 0.028, 0.028, 0.3, 7, { at: [r * Math.cos(a), 0.1, r * Math.sin(a)] });
+    }
+  });
+
 /** Everything by its name, as it was before it broke. Lies on Y = 0. */
 export const kit = {
   swim_fins: () =>
@@ -517,6 +596,9 @@ export const kit = {
   long_cells: () => cells(2, 0x5fb3ae, 0, 1.7),
   flood_array: () => lampBar(6, 0.12, 0.34),
   heavy_plating: () => plating(0x4d6976, orange, 2.3, 1.7, 0.15),
+  leaning_vanes: () => vanes(0x9fc4d4, 1.05, 7),
+  pearl_cell: () => pearls(1, 0xd6e0fa, 0xf0c8c2, 0.3),
+  pearl_bank: () => pearls(3, 0x8d8468, 0xf0aea6, 0.22),
 } as const satisfies Record<string, () => BufferGeometry>;
 export type KitName = keyof typeof kit;
 

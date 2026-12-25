@@ -45,6 +45,23 @@ const byKind = (items: readonly ItemDefinition[], tile: (item: ItemDefinition) =
     }))
     .filter(({ tiles }) => tiles.length > 0);
 
+const underWay = ({ habitats }: Expedition, id: string): boolean =>
+  habitats.homes.some(({ pieces }) => pieces.some(({ trial }) => trial === id));
+
+/** Every experiment that somebody who has handled what they have would think of. */
+export function trialsFor(kit: Expedition, running: string | null): ExperimentDefinition[] {
+  const rank = ({ id }: ExperimentDefinition) => (id === running ? 0 : kit.tested.has(id) ? 2 : 1);
+  return [...kit.experiments.values()]
+    .filter(
+      ({ id, deprecated, needs }) =>
+        kit.tested.has(id) ||
+        // One that is no longer offered is still seen through by whoever had begun it.
+        underWay(kit, id) ||
+        (!deprecated && needs.some(({ item }) => kit.handled.has(item))),
+    )
+    .sort((a, b) => rank(a) - rank(b));
+}
+
 /** The dish under the lens of one laboratory, which holds one experiment at a time. */
 export interface Dish {
   running(): string | null;
@@ -115,30 +132,17 @@ export class LabPage implements KitPage {
     });
   }
 
-  /** Every experiment that somebody who has handled what they have would think of. */
-  private trials(): ExperimentDefinition[] {
-    const { kit, dish } = this;
-    if (!dish) return [];
-    const rank = ({ id }: ExperimentDefinition) =>
-      id === dish.running() ? 0 : kit.tested.has(id) ? 2 : 1;
-    return [...kit.experiments.values()]
-      .filter(
-        ({ id, deprecated, needs }) =>
-          kit.tested.has(id) || (!deprecated && needs.some(({ item }) => kit.handled.has(item))),
-      )
-      .sort((a, b) => rank(a) - rank(b));
-  }
   private stocked({ needs }: ExperimentDefinition): boolean {
     return needs.every(({ item, count }) => this.held(item) >= count);
   }
   /** Whether any laboratory at all is at work on it. */
   private busy(id: string): boolean {
-    return this.kit.habitats.homes.some(({ pieces }) => pieces.some(({ trial }) => trial === id));
+    return underWay(this.kit, id);
   }
 
   private experiments(): Shelf[] {
     const { kit } = this;
-    const trials = this.trials();
+    const trials = this.dish ? trialsFor(kit, this.dish.running()) : [];
     const tile = (trial: ExperimentDefinition): Tile => {
       const face = kit.items.get(trial.needs[0]?.item ?? '');
       const busy = this.busy(trial.id);
@@ -155,7 +159,7 @@ export class LabPage implements KitPage {
     const all = [...kit.experiments.values()].filter(({ deprecated }) => !deprecated).length;
     const hint = !trials.length
       ? 'New materials give you ideas. Bring something up, and look again.'
-      : trials.length < all
+      : trials.filter(({ deprecated }) => !deprecated).length < all
         ? 'There is more to try, with things you have not found yet.'
         : undefined;
     const open = trials.filter(({ id }) => !kit.tested.has(id));
