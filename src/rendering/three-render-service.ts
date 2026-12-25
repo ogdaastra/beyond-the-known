@@ -202,7 +202,6 @@ export function createThreeRenderService(
   let wet = 0;
   let lastSeconds = Number.NaN;
   let submerged = false;
-  let wasUnder = false;
   const gale: [number, number] = [0, 0];
   let unsubscribeMedium: (() => void) | undefined;
   let bus: EventBus | undefined;
@@ -428,12 +427,10 @@ export function createThreeRenderService(
         dust?.update(reducedMotion ? dt * 0.35 : dt, amount, blown, look.horizon, roof || lit);
       } else dust?.hide();
       const bare = !submerged && !roof && !lit && !view.inCockpit && outside === null;
-      if (!visor && ((bare && sky.rain > 0.02) || wasUnder))
+      if (!visor && bare && sky.rain > 0.02)
         visor = createVisor((glass) => {
           view.addGlass(glass);
         });
-      if (wasUnder && !submerged && !view.inCockpit) visor?.soak();
-      wasUnder = submerged && outside === null;
       visor?.update(
         dt,
         bare ? sky.rain : 0,
@@ -536,6 +533,9 @@ export function createThreeRenderService(
       bus?.emit('engine:quality-changed', { preset });
     },
     heldLight: view.light,
+    behindGlass() {
+      return frame?.soften(renderer) ?? null;
+    },
     setCockpit(on) {
       view.setCockpit(on);
     },

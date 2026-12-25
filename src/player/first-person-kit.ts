@@ -8,6 +8,7 @@ import {
   type MeshLambertMaterial,
 } from 'three';
 import {
+  audioCueId,
   SYSTEM_ORDER,
   type EntityId,
   type Find,
@@ -18,6 +19,7 @@ import {
   type ItemId,
   type MovementMode,
   type Unsubscribe,
+  type Vec2,
   type Vec3,
 } from '../contracts';
 import { Body, type BodyMotion } from './body';
@@ -31,6 +33,8 @@ import { Legs } from './legs';
 import type { PlayerMotion } from './momentum';
 import type { GestureName } from './moves';
 import { blank, gripped } from './pose';
+import { Mask, type Shore } from './mask';
+import { WIPES } from './mask-moves';
 import type { Lungs } from './respiration';
 import { clamp, smooth, Spring } from './springs';
 import { Tether, type Hang } from './tether';
@@ -42,7 +46,9 @@ type KitServices = Omit<WristServices, 'render' | 'input'> & {
     Partial<Pick<GameServices['render'], 'scene' | 'heldLight'>>;
   input: Pick<GameServices['input'], 'isDown' | 'wasPressed'> &
     Partial<Pick<GameServices['input'], 'bindings' | 'once'>>;
-} & Partial<Pick<GameServices, 'physics'>>;
+} & Partial<Pick<GameServices, 'physics'>> & {
+    world?: Pick<GameServices['world'], 'sampleWater'>;
+  };
 
 /** Hand work in progress. `stroke` runs 0 to 1 for each swing or pull. */
 export interface HandWork {
@@ -115,6 +121,21 @@ const DOWN = -0.42;
 const SINK = -0.12;
 /** Seconds that it takes to get hold of both sides of a door and to pull. */
 const HAUL = 0.62;
+/** At the controls nothing sits over their eyes. */
+const ABOARD: Shore = {
+  under: false,
+  swims: false,
+  depth: 0,
+  soon: false,
+  aboard: true,
+  free: false,
+  pressed: false,
+  called: false,
+  still: false,
+};
+
+/** From the heel of the hand to the fingertips, along the hand, in metres. */
+const HAND = [0.03, -0.13] as const;
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
@@ -159,11 +180,15 @@ export class FirstPersonKit implements GameSystem {
   private drive: Object3D | null = null;
   private queued: { readonly name: GestureName; readonly until: number } | null = null;
   private focus: EntityId | null = null;
+  /** They have been somewhere for a frame, and what they wear there is settled. */
+  private placed = false;
   private wet = false;
   private idle = 0;
   private fidgets = 0;
-  private wipeDue = Infinity;
-  private wiped = -Infinity;
+  private mask: Mask | null = null;
+  private hissed = false;
+  /** Where their eyes were a frame ago, and how fast they go. */
+  private readonly path = { from: new Vector3(), speed: new Vector3(), known: false };
   /** They have hold of the door of a vehicle already. */
   private climbs = false;
   private struck = 0;
@@ -196,6 +221,10 @@ export class FirstPersonKit implements GameSystem {
   /** How the body is moving, for the eyes to follow. */
   get motion(): BodyMotion {
     return this.body.motion;
+  }
+  /** The window of their mask, for whatever is on the glass. */
+  get pane(): Mask['pane'] | null {
+    return this.mask?.pane ?? null;
   }
   /** The bracelet is on its way up or down, or it is up. */
   get glancing(): boolean {
@@ -249,6 +278,16 @@ export class FirstPersonKit implements GameSystem {
       left.model.palm.add(prop);
     }
     services.render.add(hands, 'viewmodel');
+    this.mask = new Mask(
+      (what) => {
+        // It is only told in words the first time.
+        const again = what === 'mask_unlock' && this.hissed ? '_on' : '';
+        if (what === 'mask_unlock') this.hissed = true;
+        services.bus?.emit('audio:cue', { cue: audioCueId(what + again), position: null });
+      },
+      () => services.render.heldLight?.sky,
+    );
+    services.render.add(this.mask.root, 'viewmodel');
     this.listen(services);
     this.update(0);
   }
@@ -292,7 +331,6 @@ export class FirstPersonKit implements GameSystem {
         const { motion } = this.body;
         if (wet && !this.wet && motion.mode !== 'piloting' && motion.rise < -2.2)
           this.play('plunge', true);
-        if (!wet && this.wet) this.wipeDue = clock.elapsed + 2.2;
         this.wet = wet;
       }),
       bus.on('vehicle:changed', ({ change }) => {
@@ -303,7 +341,7 @@ export class FirstPersonKit implements GameSystem {
         this.hands?.forget();
         this.instruments?.forget();
         this.queued = null;
-        this.wipeDue = Infinity;
+        this.path.known = this.placed = false;
       }),
     );
   }
@@ -489,12 +527,20 @@ export class FirstPersonKit implements GameSystem {
     this.toiling = working || hands.working > 0.02;
     // Nobody presses something and pulls at it with the same hand.
     if (working && hands.job?.name === 'press') hands.drop();
-    if (step > 0 && !still) this.errands(step, free && !climbing, swims);
+    const masked = this.dress(step, swims, free && !climbing && !scans, using || working);
+    if (step > 0 && !still) this.errands(step, free && !climbing && !masked, swims);
 
     this.eyes.known = false;
     const share = options.share?.() ?? 1;
     const hang = this.tether.walk(step, motion, body.course, camera.rotation.y, share);
-    wrist?.update(dt, free && !climbing, still, hang, motion.landed);
+    wrist?.update(
+      dt,
+      free && !climbing && !masked,
+      still,
+      hang,
+      motion.landed,
+      !!this.mask?.work && hands.grips[0] > 0.5,
+    );
     hands.update({
       dt: step,
       real: dt,
@@ -519,6 +565,7 @@ export class FirstPersonKit implements GameSystem {
       controls: null,
       look: smooth(wrist?.raise ?? 0),
       level: smooth(wrist?.level ?? 0),
+      mask: this.mask?.work ?? null,
     });
     this.attach();
     this.pull(drive?.model ?? null, hands.towing);
@@ -528,7 +575,8 @@ export class FirstPersonKit implements GameSystem {
       step,
       still,
       using,
-      1 - smooth(wrist?.raise ?? 0) * (0.4 + 0.05 * (wrist?.level ?? 0)),
+      (1 - smooth(wrist?.raise ?? 0) * (0.4 + 0.05 * (wrist?.level ?? 0))) *
+        (1 - Math.max(...hands.grips)),
     );
     this.read(step, ready);
     this.stand(step, own?.feet ?? null, within !== null);
@@ -574,6 +622,7 @@ export class FirstPersonKit implements GameSystem {
   private show(seen: boolean): void {
     if (seen === this.seen || !this.kit) return;
     this.kit.hands.visible = this.bench.visible = this.seen = seen;
+    if (this.mask) this.mask.seen = seen;
   }
 
   /** At the controls. The hands are on them, unless one is needed for something else. */
@@ -582,7 +631,10 @@ export class FirstPersonKit implements GameSystem {
     if (!kit || !hands || !services) return;
     const { clock, input, render } = services;
     body.ride();
+    body.motion.bow = 0;
     kit.body.visible = false;
+    this.mask?.update(dt, ABOARD, render.camera.aspect);
+    this.path.known = false;
     const helm = away ? null : (options.handles?.() ?? null);
     if (helm && !still) {
       const presses = input.wasPressed('lamp') || input.wasPressed('use_equipment');
@@ -739,7 +791,7 @@ export class FirstPersonKit implements GameSystem {
     }
   }
 
-  /** Small jobs that nobody asked for: stowing, wiping the glass, and what idle hands do. */
+  /** Small jobs that nobody asked for: stowing, and what idle hands do. */
   private errands(dt: number, free: boolean, swims: boolean): void {
     const { services, queued, hands, wrist } = this;
     if (!services || !hands) return;
@@ -762,13 +814,6 @@ export class FirstPersonKit implements GameSystem {
       this.idle = 0;
     }
     if (services.input.wasPressed('lamp')) this.play('temple');
-    if (motion.fogged && now - this.wiped > 26) this.wipeDue = Math.min(this.wipeDue, now);
-    if (now >= this.wipeDue && !this.wet && !swims && free) {
-      if (this.play('wipe')) {
-        this.wipeDue = Infinity;
-        this.wiped = now;
-      } else if (now > this.wipeDue + 8) this.wipeDue = Infinity;
-    }
   }
 
   private pull(model: Object3D | null, towing: number): void {
@@ -810,15 +855,73 @@ export class FirstPersonKit implements GameSystem {
         held === name && time > from && time < to && (name !== 'find' || !!this.find);
   }
 
+  /** What the glove does to the glass, and what the eyes see of that. */
   private wiping(): void {
     const { motion } = this.body;
     motion.wipe = null;
     const { hands, services } = this;
     const job = hands?.job;
-    if (!services || !hands || job?.name !== 'wipe' || job.time < 0.22 || job.time > 0.78) return;
-    const { x, y, z } = hands.arms[0].model.bones[3]?.position ?? new Vector3(0, 0, -1);
-    const high = -z * LENS;
-    motion.wipe = [x / (high * services.render.camera.aspect), (y + 0.05) / high];
+    if (!services || !hands || job?.name !== 'wipe') return;
+    if (job.time < WIPES[0] || job.time > WIPES[1]) return;
+    const { palm } = hands.arms[0].model;
+    const { aspect } = services.render.camera;
+    palm.updateWorldMatrix(true, false);
+    const [heel, tips] = HAND.map((z): Vec2 => {
+      const { x, y, z: far } = palm.localToWorld(this.look.set(0, 0, z));
+      return [x / (-far * LENS * aspect), y / (-far * LENS)];
+    });
+    if (heel && tips) motion.wipe = [heel, tips];
+  }
+
+  /** Their mask: on for the water, and off again some time after it. True while hands are on it. */
+  private dress(dt: number, swims: boolean, free: boolean, pressed: boolean): boolean {
+    const { mask, services, path, hands, wrist, options, body } = this;
+    if (!mask || !services || !hands) return false;
+    const { camera } = services.render;
+    const { from, speed } = path;
+    if (dt > 0) {
+      speed.subVectors(camera.position, from).divideScalar(dt);
+      // Nobody goes this fast, except by being put down somewhere else.
+      if (!path.known || speed.length() > 60) speed.set(0, 0, 0);
+      from.copy(camera.position);
+      path.known = true;
+    }
+    const { mode } = body.motion;
+    const feet = options.own?.().feet;
+    const depth = (x: number, y: number, z: number) =>
+      services.world?.sampleWater([x, y, z]).depth ?? 0;
+    const { x, y, z } = camera.position;
+    // Somebody who falls or jumps has it on before they get there.
+    const t = 0.45;
+    const soon =
+      mode === 'airborne' &&
+      speed.y < -1 &&
+      depth(x + speed.x * t, y + speed.y * t - 4.9 * t * t, z + speed.z * t) > 0;
+    const shore: Shore = {
+      under: this.wet,
+      swims,
+      depth: feet ? depth(feet[0], feet[1] + 0.02, feet[2]) : 0,
+      soon,
+      aboard: false,
+      free:
+        free && !wrist?.raise && mode !== 'airborne' && (!hands.job || hands.job.name === 'wipe'),
+      pressed: pressed || mode === 'climbing',
+      called: !!wrist?.called,
+      still: this.still,
+    };
+    if (!this.placed && dt > 0) {
+      // Wherever they turn up, they have been there for a while.
+      this.placed = true;
+      mask.wearing.settle(shore.under || swims);
+    }
+    const before = mask.phase;
+    mask.update(dt, shore, camera.aspect);
+    const { phase } = mask;
+    if (phase === 'wipe' && before !== 'wipe' && !this.play('wipe', true)) mask.wearing.skip();
+    if (before === 'wipe' && phase !== 'wipe' && hands.job?.name === 'wipe' && hands.job.time < 1.3)
+      hands.drop();
+    body.motion.bow = mask.bow;
+    return phase === 'wipe' || !!mask.work;
   }
 
   /** Arms have weight. They trail behind a turn, float in a fall and sink on landing. */
@@ -891,6 +994,9 @@ export class FirstPersonKit implements GameSystem {
     for (const shape of this.finds.values()) shape.dispose();
     this.finds.clear();
     this.sleeve?.dispose();
+    if (this.mask) this.services?.render.remove(this.mask.root);
+    this.mask?.dispose();
+    this.mask = null;
     this.bench.removeFromParent();
     this.cabin?.dispose();
     this.cabin = this.seat = null;

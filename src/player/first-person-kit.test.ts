@@ -40,6 +40,8 @@ function mount(createKit?: typeof makeFieldKit) {
     solid: null as Vec3 | null,
     handles: null as Handles | null,
     door: null as number | null,
+    /** Metres of water over their feet. */
+    water: 0,
   };
   const kit = new FirstPersonKit({
     movement: () => state.mode,
@@ -56,6 +58,7 @@ function mount(createKit?: typeof makeFieldKit) {
   const services = {
     bus,
     clock: state,
+    world: { sampleWater: () => ({ depth: state.water }) },
     input: { isDown: (key: InputAction) => held.has(key), wasPressed: () => false },
     physics: {
       raycast: () =>
@@ -427,6 +430,38 @@ it('carries what they gathered to the pack, and nothing that went into a hold', 
   expect(gain(true)).toBe(0);
   expect(gain(false)).toBeCloseTo(0.6, 1);
   expect(shown('held-find')).toBe(false);
+});
+
+it('takes the mask off after a swim, with both hands on it, and shows none ashore', () => {
+  const { state, bus, at, run, shown } = mount();
+  run(0.5);
+  expect(shown('mask-shell')).toBe(false);
+  const cues: string[] = [];
+  bus.on('audio:cue', ({ cue }) => cues.push(cue));
+  const go = (mode: MovementMode, medium: 'air' | 'water', depth: number) => {
+    state.mode = mode;
+    state.water = depth;
+    bus.emit('player:medium-changed', { medium, depth });
+  };
+  go('diving', 'water', 3);
+  run(3);
+  expect(shown('mask-shell')).toBe(true);
+  go('walking', 'air', 0);
+  run(1);
+  expect(shown('mask-shell')).toBe(true);
+  let loose = 0;
+  run(9, () => {
+    if (cues.at(-1) !== 'mask_off' || loose) return;
+    loose = state.elapsed;
+    // One hand on each side of the frame, a hand's breadth from its middle.
+    const [left, right] = [at('left-hand'), at('right-hand')];
+    expect(left.x).toBeLessThan(-0.08);
+    expect(right.x).toBeGreaterThan(0.08);
+    expect(Math.abs(left.y - right.y)).toBeLessThan(0.03);
+  });
+  expect(loose).toBeGreaterThan(0);
+  expect(cues).toEqual(['mask_on', 'mask_wipe', 'mask_unlock', 'mask_clips', 'mask_off']);
+  expect(shown('mask-shell')).toBe(false);
 });
 
 it('releases shared resources once', () => {

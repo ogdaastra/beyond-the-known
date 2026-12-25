@@ -10,11 +10,11 @@ import {
 } from 'three';
 
 const DROPS = 56;
-/** Seconds that water takes to run off after coming up. */
+/** Seconds that rain takes to run off once it is over. */
 const DRAIN = 5.5;
 
 /**
- * Water on the glass in front of the eyes: beads that sit, grow heavy and run. They keep to the
+ * Rain in front of the eyes: beads that sit, grow heavy and run. They keep to the
  * edges of the view, so the way ahead is never lost behind them.
  */
 export function createVisor(add: (object: Object3D) => void) {
@@ -101,10 +101,6 @@ export function createVisor(add: (object: Object3D) => void) {
   add(beads);
   let level = 0;
   return {
-    /** Coming up out of the water leaves the glass streaming. */
-    soak() {
-      level = 1;
-    },
     /** `rain` is what reaches the glass, from 0 to 1. `under` is a world with nothing to bead. */
     update(
       dt: number,

@@ -106,5 +106,17 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     caption: 'The suit hisses and seals itself.',
     wet: true,
   }),
+
+  // Their mask, on the way out of the water and back in.
+  cue('mask_wipe', { takes: takes('body/mask-wipe', 2), gain: 0.2, vary: 0.05 }),
+  ...spoken('mask_unlock', 'The tank lets go of your mask with a hiss.', {
+    takes: takes('body/mask-unlock', 2),
+    gain: 0.24,
+    vary: 0.03,
+  }),
+  cue('mask_clips', { takes: takes('body/mask-clips', 2), gain: 0.1, vary: 0.05 }),
+  cue('mask_off', { takes: takes('body/mask-off', 3), gain: 0.14, vary: 0.05 }),
+  cue('mask_on', { takes: takes('body/mask-on', 2), gain: 0.14, vary: 0.05, wet: true }),
+  cue('mask_lock', { takes: takes('body/mask-lock', 1), gain: 0.12, vary: 0.05, wet: true }),
   cue('way_home', { takes: ['body/way-home-1'], gain: 0.25, caption: 'Steady steps.', wet: true }),
 ]);

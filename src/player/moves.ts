@@ -1,5 +1,6 @@
 import { AHEAD, curls, pose, type Curl, type Cycle, type Key, type Pose, type Track } from './pose';
 import type { Vec3 } from '../contracts';
+import { wiping } from './mask-moves';
 
 const { flat, rest, loose, grasp, fist, point } = curls;
 
@@ -361,36 +362,8 @@ export const gestures = {
       ],
     },
   },
-  /** The palm of a glove across the glass, and once more for what it left. */
-  wipe: {
-    left: {
-      keys: [
-        from,
-        {
-          time: 0.26,
-          pose: pose([0.17, 0.0, -0.275], [0.8, 0.5, 0], [-0.1, 0.1, 1], flat, {
-            thumb: 0,
-            elbow: 1,
-          }),
-        },
-        {
-          time: 0.5,
-          pose: pose([-0.02, 0.035, -0.255], [0.66, 0.74, 0.02], [0, 0.08, 1], flat, {
-            thumb: 0,
-            elbow: 1.05,
-          }),
-        },
-        {
-          time: 0.72,
-          pose: pose([-0.2, -0.03, -0.265], [0.42, 0.9, 0], [0.12, 0.1, 1], flat, {
-            thumb: 0,
-            elbow: 0.95,
-          }),
-        },
-        back(1.15),
-      ],
-    },
-  },
+  /** The palm of a glove across the glass of the mask, and once more for what it left. */
+  wipe: { left: wiping },
   /** Both hands on the rim of a canopy, and in. */
   board: both([
     from,

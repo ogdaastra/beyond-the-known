@@ -251,7 +251,7 @@ function digit(
       [tip - 10, 0.87, rubber],
       [tip - 5, 0.76, rubber],
       [tip - 1.8, 0.5, rubber],
-      [tip, 0.04, rubber],
+      [tip, 0, rubber],
     ] as const
   ).map(([s, r, tint]) => ({ z: -s, rx: thick * r * 0.94, ry: thick * r, tint, hold: at(s) }));
   skin.loft(place, rows, {
