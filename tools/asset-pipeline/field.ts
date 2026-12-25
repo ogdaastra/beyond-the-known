@@ -1,5 +1,6 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import { encodeMesh } from './model';
+import { lampModule, reserveModule, scanner } from './scanner';
 
 // Millimetres around the tool grip and eye pivots. The camera faces −Z.
 type Point = [number, number, number];
@@ -96,25 +97,6 @@ class Part {
     );
   }
 
-  /** A disc on the side of the tool, with its axle along X. */
-  wheel([x, y, z]: Point, r: number, thick: number, tint: number) {
-    const at = (i: number, dx: number, size: number): Point => {
-      const a = (i * Math.PI) / 14;
-      return [x + dx, y + size * Math.sin(a), z + size * Math.cos(a)];
-    };
-    const [inner, outer] = [thick / 2, -thick / 2];
-    for (let i = 0; i < 28; i++) {
-      const [a, b] = [at(i, inner, r), at(i + 1, inner, r)];
-      const [c, d] = [at(i, outer + 1.5, r), at(i + 1, outer + 1.5, r)];
-      const [e, f] = [at(i, outer, r - 1.5), at(i + 1, outer, r - 1.5)];
-      this.face(a, c, b, tint);
-      this.face(b, c, d, tint);
-      this.face(c, e, d, tint);
-      this.face(d, e, f, tint);
-      this.face([x + outer, y, z], f, e, tint);
-    }
-  }
-
   finish(node: string) {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(this.xyz, 3));
@@ -124,7 +106,7 @@ class Part {
   }
 }
 
-function tool(receiver: boolean) {
+function receiver() {
   const p = new Part(true);
   p.shell(
     [0, 0, -62],
@@ -140,195 +122,72 @@ function tool(receiver: boolean) {
     true,
     true,
   );
-  if (receiver) {
-    // Open tuning fork and a round instrument against the squared scanner housing.
+  // Open tuning fork and a round instrument.
+  p.shell(
+    [0, 125, -63],
+    [
+      [-52, 49, 61, weave],
+      [-41, 60, 70, lip],
+      [22, 60, 70, enamel],
+      [28, 56, 66, copper],
+      [33, 51, 62, liner],
+    ],
+    12,
+    false,
+    true,
+  );
+  for (const side of [-1, 1]) {
     p.shell(
-      [0, 125, -63],
+      [side * 39, 0, -66],
       [
-        [-52, 49, 61, weave],
-        [-41, 60, 70, lip],
-        [22, 60, 70, enamel],
-        [28, 56, 66, copper],
-        [33, 51, 62, liner],
+        [171, 16, 25, gasket],
+        [200, 13, 17, weave],
+        [212, 12, 14, orange],
+        [254, 7, 10, liner],
+        [263, 7, 10, lip],
+        [269, 5, 8, enamel],
       ],
-      12,
-      false,
+      8,
       true,
     );
-    for (const side of [-1, 1]) {
+  }
+  p.shell(
+    [0, 128, 0],
+    [
+      [-32, 49, 49, gasket],
+      [-22, 50, 50, lip],
+      [-15, 48, 48, enamel],
+      [-12, 43, 43, liner],
+      [-10, 40, 40, glass],
+    ],
+    24,
+  );
+  for (let i = -3; i <= 3; i++)
+    p.panel([i * 8, 128, -8], 4, [40, 17, 31, 11][Math.abs(i)] ?? 10, 4, aqua);
+  for (const i of [-1, 0, 1]) p.panel([i * 14, 76, -25], 10, 5, 14, i === 1 ? orange : gasket);
+  for (let i = 0; i < 36; i++) {
+    const a = (i * Math.PI) / 18;
+    p.rivet(45 * Math.cos(a), 128 + 45 * Math.sin(a), -12, i % 3 === 0 ? 2.5 : 1.3);
+  }
+  for (const side of [-1, 1])
+    for (let j = 0; j < 7; j++) {
+      const y = 183 + j * 8,
+        r = 15 - 0.43 * j;
       p.shell(
         [side * 39, 0, -66],
         [
-          [171, 16, 25, gasket],
-          [200, 13, 17, weave],
-          [212, 12, 14, orange],
-          [254, 7, 10, liner],
-          [263, 7, 10, lip],
-          [269, 5, 8, enamel],
+          [y, r, r + 8, gasket],
+          [y + 2, r, r + 8, j % 3 === 0 ? orange : lip],
         ],
-        8,
+        6,
         true,
       );
     }
-    p.shell(
-      [0, 128, 0],
-      [
-        [-32, 49, 49, gasket],
-        [-22, 50, 50, lip],
-        [-15, 48, 48, enamel],
-        [-12, 43, 43, liner],
-        [-10, 40, 40, glass],
-      ],
-      24,
-    );
-    for (let i = -3; i <= 3; i++)
-      p.panel([i * 8, 128, -8], 4, [40, 17, 31, 11][Math.abs(i)] ?? 10, 4, aqua);
-    for (const i of [-1, 0, 1]) p.panel([i * 14, 76, -25], 10, 5, 14, i === 1 ? orange : gasket);
-  } else {
-    // Keep the palm and handle fixed. Carry the display forward so its
-    // bottom graduation stays in the 58 degree foreground view at rest.
-    p.shell(
-      [0, 118, -33],
-      [
-        [-207, 41, 41, glass],
-        [-199, 53, 53, gasket],
-        [-185, 55, 55, liner],
-        [-180, 56, 56, gasket],
-        [-163, 55, 55, copper],
-        [-156, 54, 54, orange],
-        [-144, 53, 53, liner],
-        [-101, 52, 52, weave],
-      ],
-      16,
-    );
-    p.shell(
-      [0, 116, -39],
-      [
-        [-133, 59, 42, liner],
-        [-116, 77, 58, lip],
-        [-72, 78, 59, enamel],
-        [-65, 77, 58, copper],
-        [-60, 78, 59, orange],
-        [-24, 80, 60, enamel],
-        [-18, 78, 58, liner],
-        [-13, 79, 59, gasket],
-        [4, 79, 58, enamel],
-        [14, 74, 54, lip],
-        [20, 72, 52, gasket],
-      ],
-      12,
-      false,
-      true,
-    );
-    // One grip pad along the back, sunk into a dark seam, and the catch of the lens in front of it.
-    p.panel([0, 174, -80], 54, 9, 104, gasket);
-    p.panel([0, 178, -80], 46, 8, 96, liner);
-    for (const z of [-104, -80, -56]) p.panel([0, 182, z], 38, 3, 13, gasket);
-    p.panel([0, 177, -143], 26, 9, 13, orange);
-    p.panel([0, 121, -18], 128, 72, 7, glass);
-    // Graduated reticle with an open centre. No simulated discovery state.
-    for (let i = 0; i < 16; i++) {
-      const t = (i * Math.PI) / 8;
-      p.panel([22 * Math.cos(t), 121 + 22 * Math.sin(t), -13], 4, i % 4 === 0 ? 7 : 4, 3, aqua);
-    }
-    for (const side of [-1, 1]) {
-      p.panel([side * 43, 121, -13], 21, 3, 3, aqua);
-      // A cheek plate with one recess, and nothing else on it.
-      p.panel([side * 77, 118, -97], 6, 46, 58, liner);
-      p.panel([side * 79, 118, -97], 6, 38, 50, lip);
-    }
-    // The wheel for the range, on the side that is seen, with a mark on its rim.
-    p.wheel([-83, 118, -97], 17, 9, gasket);
-    p.wheel([-88, 118, -97], 13, 8, enamel);
-    p.panel([-93, 126, -97], 3, 8, 3, orange);
-    // One key under the screen, which is the one that is pressed.
-    p.panel([0, 76, -17], 42, 7, 6, orange);
-    p.panel([-40, 76, -17], 12, 5, 4, weave);
-    p.panel([40, 76, -17], 12, 5, 4, weave);
-  }
-  if (receiver) {
-    for (let i = 0; i < 36; i++) {
-      const a = (i * Math.PI) / 18;
-      p.rivet(45 * Math.cos(a), 128 + 45 * Math.sin(a), -12, i % 3 === 0 ? 2.5 : 1.3);
-    }
-    for (const side of [-1, 1])
-      for (let j = 0; j < 7; j++) {
-        const y = 183 + j * 8,
-          r = 15 - 0.43 * j;
-        p.shell(
-          [side * 39, 0, -66],
-          [
-            [y, r, r + 8, gasket],
-            [y + 2, r, r + 8, j % 3 === 0 ? orange : lip],
-          ],
-          6,
-          true,
-        );
-      }
-  } else {
-    // Four screws hold the bezel. The scale under the reticle is part of the glass.
-    for (const side of [-1, 1]) {
-      for (const y of [82, 159]) p.rivet(side * 57, y, -15, 3.4);
-      for (const y of [88, 153]) p.panel([side * 36, y, -14], 35, 1.9, 2, 0x3e9c98);
-      for (let i = 0; i < 9; i++)
-        p.panel([side * (32 + 2.65 * i), 132, -14], 1.4, 2 + (i % 3), 2, 0x64c4b3);
-    }
-    // Two broad rings to turn, with a groove between them.
-    for (const z of [-221, -205])
-      p.shell(
-        [0, 118, 0],
-        [
-          [z, 54, 54, gasket],
-          [z + 2, 58, 58, lip],
-          [z + 9, 58, 58, liner],
-          [z + 11, 54, 54, gasket],
-        ],
-        12,
-      );
-    for (let i = 0; i < 32; i++) {
-      const t = (i * Math.PI) / 16;
-      p.panel(
-        [29 * Math.cos(t), 121 + 29 * Math.sin(t), -13],
-        1.4,
-        i % 4 === 0 ? 3 : 1.4,
-        1.8,
-        0x60b4a5,
-      );
-    }
-  }
-  return p.finish(receiver ? 'held-receiver' : 'held-scanner');
+  return p.finish('held-receiver');
 }
 
 export function fieldKitModel() {
-  return encodeMesh('field-kit', [tool(false), tool(true)], 'joint');
-}
-
-// All three modules use the same grip coordinates as the base instrument.
-// Keep the rear of the module off the display glass and the near hand.
-function lampModule() {
-  const p = new Part();
-  // Mounted beside the scanner barrel with a rear ring visible at rest.
-  p.panel([-58, 156, -138], 54, 21, 74, liner);
-  p.shell(
-    [-72, 166, 0],
-    [
-      [-216, 20, 20, aqua],
-      [-212, 24, 24, glass],
-      [-203, 25, 25, lip],
-      [-194, 25, 25, gasket],
-      [-179, 24, 24, orange],
-      [-167, 23, 23, copper],
-      [-110, 22, 22, enamel],
-      [-104, 24, 24, liner],
-      [-97, 24, 24, orange],
-      [-93, 21, 21, gasket],
-      [-89, 17, 17, aqua],
-      [-87, 10, 10, glass],
-    ],
-    12,
-  );
-  for (let i = 0; i < 4; i++) p.panel([-82, 185, -160 + i * 12], 9, 7, 6, liner);
-  return p.finish('lamp-housing');
+  return encodeMesh('field-kit', [scanner(), receiver()], 'joint');
 }
 
 function receiverModule() {
@@ -357,32 +216,6 @@ function receiverModule() {
     for (let i = 0; i < 3; i++) p.panel([side * 56, 135 + i * 12, -26], 10, 6, 5, aqua);
   }
   return p.finish('receiver-winding');
-}
-
-function reserveModule() {
-  const p = new Part();
-  p.panel([-75, 103, -85], 39, 38, 87, liner);
-  p.shell(
-    [-96, 103, 0],
-    [
-      [-158, 12, 12, liner],
-      [-151, 21, 21, orange],
-      [-141, 24, 24, copper],
-      [-136, 24, 24, gasket],
-      [-124, 24, 24, enamel],
-      [-68, 23, 23, 0x36b4b6],
-      [-54, 24, 24, enamel],
-      [-48, 24, 24, liner],
-      [-39, 22, 22, orange],
-      [-31, 17, 17, lip],
-      [-27, 17, 17, glass],
-    ],
-    12,
-  );
-  for (const z of [-120, -78]) p.panel([-119, 103, z], 6, 16, 6, liner);
-  // A fixed double mark on the end cap denotes capacity, never current air.
-  for (const dx of [-5, 5]) p.panel([-96 + dx, 103, -25], 5, 18, 4, aqua);
-  return p.finish('reserve-cell');
 }
 
 export function fieldFittings() {

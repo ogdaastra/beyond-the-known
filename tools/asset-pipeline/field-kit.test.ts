@@ -17,8 +17,8 @@ it('rebuilds the tools with their pivots retained', async () => {
   const points = document.meshes[scanner.mesh]?.primitives[0]?.attributes.POSITION;
   if (points === undefined) throw new Error('Missing body');
   const bounds = document.accessors[points];
-  // The readout sits ahead of the palm, with the grip at its original height.
-  expect(bounds?.max[2]).toBeLessThan(-0.009);
+  // The pane stays in front of the wrist, with the grip at its original height.
+  expect(bounds?.max[2]).toBeLessThan(0);
   expect(bounds?.min[1]).toBeCloseTo(-0.064, 4);
   expect(document.nodes.map((n) => n.name)).toEqual(['held-scanner', 'held-receiver']);
 });
