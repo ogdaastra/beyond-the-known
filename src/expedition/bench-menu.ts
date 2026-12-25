@@ -333,7 +333,7 @@ export class BenchMenu implements GameSystem {
         el(
           'p',
           'kit-hint',
-          'Handling new materials, and scanning broken equipment under water, adds recipes.',
+          'Handling new materials, scanning broken equipment under water, and experiments at home add recipes.',
         ),
       );
     return [el('div', 'kit-main', list), this.recipeDetail()];

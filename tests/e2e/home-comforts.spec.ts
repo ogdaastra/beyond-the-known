@@ -1,6 +1,6 @@
 import { expect, test } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
-import { enter, face, menu, outfit, pass, prompt, save, type Host } from './field';
+import { drawLess, enter, face, menu, outfit, pass, prompt, save, type Host } from './field';
 
 const origin: Vec3 = [-47, -13.2, -142];
 const at = (x: number, y: number, z: number): Vec3 => [origin[0] + x, origin[1] + y, origin[2] + z];
@@ -72,5 +72,42 @@ test('a home has something to find out, something to look at, and somewhere to s
   await expect(chair).toBeHidden();
   await pass(page, 1);
   expect((await eye())[1]).toBeGreaterThan(origin[1] + 1.5);
+  expect(errors).toEqual([]);
+});
+
+test('what a home at the bottom of the sea finds out can be made there', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await enter(page);
+  await drawLess(page);
+  const [x, y, z]: Vec3 = [-190.9, -743.2, -542.2];
+  const deep = { depth: 743 };
+  await outfit(page, {
+    worn: { body: 'itm_still_suit' },
+    habitats: [
+      {
+        ...{ id: 1, origin: [x, y, z], heading: 0, charge: 100, storage: [] },
+        pieces: [
+          piece(1, 'hab_deep_room', deep),
+          piece(2, 'hab_deep_airlock', { ...deep, x: -4.5, turn: 2 }),
+          // Nothing says how long it has to go, so it is over.
+          piece(4, 'hab_lab', { ...deep, host: 1, bay: 0, trial: 'exp_lighter_load' }),
+          piece(5, 'hab_fabricator', { ...deep, host: 1, bay: 1 }),
+          piece(6, 'hab_hearth', { ...deep, host: 1, x: -0.9, z: 0.9 }),
+        ],
+      },
+    ],
+  });
+  await face(page, [x + 0.8, y + 0.1, z - 0.8], [x + 2.4, y + 1.1, z - 2.4]);
+  await expect(prompt(page)).toContainText('See what came of it');
+  await page.keyboard.press('e');
+  await expect(menu(page)).toContainText('You know how to make a silk frame.');
+  await page.keyboard.press('Escape');
+  await expect(menu(page)).toBeHidden();
+  await face(page, [x - 0.8, y + 0.1, z - 0.8], [x - 2.4, y + 1.3, z - 2.4]);
+  await expect(prompt(page)).toContainText('abricator');
+  await page.keyboard.press('e');
+  await expect(menu(page).getByRole('button', { name: 'Silk frame' }).first()).toBeVisible();
   expect(errors).toEqual([]);
 });

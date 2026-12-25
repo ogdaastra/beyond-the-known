@@ -96,8 +96,19 @@ export function validateContentGraph(bundle: ContentBundle): GraphReport {
     for (const d of s.discoveries) ref(discoveries, d, s.id, 'discovery');
   }
   const items = new Set((bundle.items ?? []).map((item) => item.id));
-  for (const e of bundle.experiments ?? [])
+  const taught = new Set((bundle.experiments ?? []).flatMap(({ teaches = [] }) => teaches));
+  const recipes = new Map((bundle.recipes ?? []).map((recipe) => [recipe.id, recipe]));
+  for (const e of bundle.experiments ?? []) {
     for (const { item } of e.needs) ref(items, item, e.id, 'item');
+    for (const id of e.teaches ?? []) {
+      const recipe = recipes.get(id);
+      if (recipe?.unlock !== 'experiment')
+        error('not-taught', e.id, `teaches "${id}", which is no recipe that waits for it`);
+    }
+  }
+  for (const { id, unlock } of recipes.values())
+    if (unlock === 'experiment' && !taught.has(id))
+      error('never-taught', id, 'waits for an experiment, and there is none that teaches it');
   for (const st of bundle.story ?? []) {
     for (const r of st.regions) ref(regions, r, st.id, 'region');
     const pointed = new Set<string>();

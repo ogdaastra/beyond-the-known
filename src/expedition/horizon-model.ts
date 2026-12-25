@@ -6,6 +6,7 @@ import {
   RIBS,
   SAIL_POINTS,
   SHROUD,
+  vane,
   STERN,
   Shade,
   Slipway,
@@ -675,6 +676,7 @@ export const FITTINGS = [
   'itm_long_cells',
   'itm_flood_array',
   'itm_heavy_plating',
+  'itm_leaning_vanes',
 ] as const;
 export type Fitting = (typeof FITTINGS)[number];
 
@@ -818,6 +820,37 @@ const fittings: Readonly<Record<Fitting, (f: Slipway) => void>> = {
       plate(f, accent, 13.62, (turn) => eyeAt(turn) - 0.32, girth(-2.05), girth(-0.62), {
         up: 3,
         out: 0.1,
+      });
+    }),
+  // Spars in a ring ahead of each screw, all leaning one way, with a hoop to keep them so.
+  itm_leaning_vanes: (f) =>
+    f.sides(() => {
+      const [z = 3, y = -1.2] = SCREWS[1] ?? [];
+      f.within({ at: [-19.35, y, z] }, () => {
+        const r = SHROUD + 0.02;
+        for (let i = 0; i < 7; i++) {
+          const turn = (i / 7) * Math.PI * 2;
+          vane(
+            f,
+            0x9fc4d4,
+            turn,
+            [0.26, r],
+            [0.1, 0],
+            [0.28, 0.5],
+            [0.5, 0.9],
+            0.07,
+            0.34,
+            accent,
+            [6, 4],
+          );
+        }
+        f.hoop(accent, r, 0.045, 24, { turn: [0, Math.PI / 2, 0] });
+        // It stands on the lip of the shroud.
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * Math.PI * 2 + 0.3;
+          const [up, out] = [Math.sin(a) * r, Math.cos(a) * r];
+          f.rod(steel, [0, up, out], [-0.62, up * 1.04, out * 1.04], 0.03, 5);
+        }
       });
     }),
 };

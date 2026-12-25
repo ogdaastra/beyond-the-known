@@ -93,6 +93,8 @@ export class HomeLife {
         return 'Look at the chart';
       case 'lamp':
         return 'Change the light';
+      case 'hearth':
+        return 'Warm your hands';
       case 'tape':
         return this.playing > house.now() ? 'Tape player · playing' : 'Play a tape';
       case 'pot':
@@ -151,6 +153,10 @@ export class HomeLife {
         house.altered(home);
         return true;
       }
+      case 'hearth':
+        house.cue('kit_move');
+        house.notify('Warm right through the gloves. Nothing in it is burning.');
+        return true;
       case 'tape':
         if (this.playing > house.now()) house.notify('Let it finish. It is a good one.');
         else {

@@ -302,6 +302,118 @@
   },
   {
     "schemaVersion": 1,
+    "id": "hab_deep_room",
+    "name": "Deep room",
+    "description": "The round room, cast in garnet and hooped with spar. It stands wherever a sea bell does, and everything fits inside it.",
+    "group": "rooms",
+    "shape": "room",
+    "icon": "room",
+    "tint": "#b8324c",
+    "ingredients": [
+      {
+        "item": "itm_winnowed_garnet",
+        "count": 4
+      },
+      {
+        "item": "itm_leaning_spar",
+        "count": 3
+      },
+      {
+        "item": "itm_fathom_stone",
+        "count": 2
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 4
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 2
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 2
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.015,
+    "depth": 900,
+    "armoured": true
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_deep_airlock",
+    "name": "Deep airlock",
+    "description": "Two doors as thick as an arm, packed with tallow. A deep room needs one before anybody can live in it.",
+    "group": "rooms",
+    "shape": "airlock",
+    "icon": "airlock",
+    "tint": "#b8324c",
+    "ingredients": [
+      {
+        "item": "itm_winnowed_garnet",
+        "count": 3
+      },
+      {
+        "item": "itm_leaning_spar",
+        "count": 2
+      },
+      {
+        "item": "itm_lamp_tallow",
+        "count": 3
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 3
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.01,
+    "depth": 900,
+    "armoured": true
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_deep_passage",
+    "name": "Deep corridor",
+    "description": "Four metres of passage between deep rooms. Its roof is glass, and that has been thought about.",
+    "group": "rooms",
+    "shape": "corridor",
+    "icon": "corridor",
+    "tint": "#b8324c",
+    "ingredients": [
+      {
+        "item": "itm_winnowed_garnet",
+        "count": 2
+      },
+      {
+        "item": "itm_leaning_spar",
+        "count": 2
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 2
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.005,
+    "depth": 900,
+    "armoured": true
+  },
+  {
+    "schemaVersion": 1,
     "id": "hab_dock",
     "name": "Vehicle dock",
     "description": "A cradle outside and a hatch inside. It takes hold of a vehicle, charges it, mends its hull and lets the pilot walk in dry.",
@@ -416,6 +528,37 @@
     ],
     "unlock": "materials",
     "power": 0.1,
+    "depth": 900
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_daylight",
+    "name": "Held daylight",
+    "description": "A drop of heart resin between leaves that drink light. It shines as it always has, and makes power at any depth.",
+    "group": "power",
+    "shape": "daylight",
+    "icon": "daylight",
+    "tint": "#ffc24a",
+    "ingredients": [
+      {
+        "item": "itm_heart_resin",
+        "count": 4
+      },
+      {
+        "item": "itm_spar_lens",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 3
+      },
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      }
+    ],
+    "unlock": "materials",
+    "power": 0.28,
     "depth": 900
   },
   {
@@ -874,6 +1017,32 @@
     "unlock": "materials",
     "power": -0.002,
     "comfort": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_hearth",
+    "name": "Ember hearth",
+    "description": "A bowl of ember ochre behind a grate. Nobody lit it, and it does not go out.",
+    "group": "fittings",
+    "shape": "hearth",
+    "icon": "hearth",
+    "tint": "#d8683a",
+    "ingredients": [
+      {
+        "item": "itm_ember_ochre",
+        "count": 5
+      },
+      {
+        "item": "itm_fired_tile",
+        "count": 2
+      },
+      {
+        "item": "itm_trench_iron",
+        "count": 2
+      }
+    ],
+    "unlock": "materials",
+    "comfort": 5
   },
   {
     "schemaVersion": 1,
