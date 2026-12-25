@@ -37,7 +37,8 @@ test(
     await expect(menu(page)).toBeHidden();
     await page.keyboard.press('i');
     await menu(page).getByRole('button', { name: 'Survey pick' }).first().click();
-    await menu(page).getByRole('button', { name: 'Fit', exact: true }).click();
+    // Nothing was in the hand, so it went straight there.
+    await expect(menu(page).getByRole('button', { name: 'Take off', exact: true })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(menu(page)).toBeHidden();
     await expect(page.locator('.pause-menu')).toBeHidden();

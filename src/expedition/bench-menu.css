@@ -4,8 +4,6 @@
  */
 .bench-menu {
   --side: 46%;
-  --eye-x: 21em;
-  --eye-y: 20em;
   font-size: calc(max(13px, var(--wide, min(94vw, 118vh)) * 0.0205) * var(--text-scale, 1));
 }
 /* Without a machine or an arm to hold it. */
@@ -17,9 +15,6 @@
 }
 .bench-menu > .kit-body {
   grid-column: 1 / -1;
-}
-.bench-menu .kit-main {
-  perspective-origin: var(--eye-x) var(--eye-y);
 }
 .bench-menu > footer {
   min-height: 1.5em;
