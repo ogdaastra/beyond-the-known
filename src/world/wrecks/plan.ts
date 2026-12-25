@@ -33,9 +33,9 @@ export const boat: Lines = {
   stem: 2.1,
 };
 export const landed: readonly Berth[] = [
-  { at: [155.3, -11.1, 74.7], turn: 0.05 },
-  { at: [155, -11.1, 77.6], turn: 0 },
-  { at: [154.6, -11.1, 80.5], turn: -0.08 },
+  { at: [154.3, -14.6, 67.7], turn: 0.05 },
+  { at: [154, -14.8, 70.6], turn: 0 },
+  { at: [153.6, -15.1, 73.5], turn: -0.08 },
 ];
 /** One that would still float, and the ring in the floor that holds it down. */
 export const waiting: Berth & { readonly line: Vec3 } = {
@@ -44,7 +44,7 @@ export const waiting: Berth & { readonly line: Vec3 } = {
   line: [-156, -256, -50],
 };
 
-export const slung: Berth = { at: [212, -17.1, -220], turn: 0.4 };
+export const slung: Berth = { at: [256, -18.6, -206], turn: 0.4 };
 export const mooring: Berth = { at: [-404, -14.4, 139], turn: 0.62 };
 /** A slab under the shallows, with nine sockets in each row. */
 export const lamps: Berth & { readonly rows: number; readonly left: number } = {
@@ -76,9 +76,9 @@ export const footprints: readonly {
     y: -80.8,
     radius: 8,
   })),
-  { at: [155, 77.6], y: -11.6, radius: 5.6 },
+  { at: [154, 70.6], y: -15.4, radius: 5.6 },
   { at: [-156, -50], y: -256, radius: 4 },
-  { at: [212, -220], y: -17.1, radius: 8.5 },
+  { at: [256, -206], y: -18.5, radius: 8.5 },
   { at: [-404, 139], y: -14.4, radius: 4.5 },
   { at: [-74, 146], y: -241, radius: 7.5 },
   { at: [-324, -532], y: -243.6, radius: 4 },

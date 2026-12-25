@@ -6,56 +6,18 @@
   "scanDiscovery": "ruins_thatchbacks",
   "habit": "mows_beds",
   "grounds": [
-    {
-      "at": [-148, -14.8, -155],
-      "radius": 18,
-      "count": 6
-    },
-    {
-      "at": [-440, -13.7, 150],
-      "radius": 16,
-      "count": 5
-    },
-    {
-      "at": [430, -15, 20],
-      "radius": 18,
-      "count": 7
-    },
-    {
-      "at": [300, -15.7, 330],
-      "radius": 18,
-      "count": 6
-    },
-    {
-      "at": [590, -12, 102],
-      "radius": 15,
-      "count": 5
-    },
-    {
-      "at": [560, -7, -250],
-      "radius": 18,
-      "count": 6
-    },
-    {
-      "at": [480, -6.4, -385],
-      "radius": 16,
-      "count": 5
-    },
-    {
-      "at": [-130, -12.8, 600],
-      "radius": 17,
-      "count": 6
-    },
-    {
-      "at": [586, -15.6, 454],
-      "radius": 14,
-      "count": 5
-    },
-    {
-      "at": [150, -23.2, 640],
-      "radius": 15,
-      "count": 5
-    }
+    { "at": [-148, -14.8, -155], "radius": 18, "count": 6 },
+    { "at": [-440, -13.7, 150], "radius": 16, "count": 5 },
+    { "at": [430, -15.1, 4], "radius": 18, "count": 7 },
+    { "at": [300, -15.7, 330], "radius": 18, "count": 6 },
+    { "at": [590, -12, 102], "radius": 15, "count": 5 },
+    { "at": [560, -7, -250], "radius": 18, "count": 6 },
+    { "at": [480, -6.4, -385], "radius": 16, "count": 5 },
+    { "at": [-130, -12.8, 600], "radius": 17, "count": 6 },
+    { "at": [586, -15.6, 454], "radius": 14, "count": 5 },
+    { "at": [150, -23.2, 640], "radius": 15, "count": 5 },
+    { "at": [-326, -24, -126], "radius": 17, "count": 5 },
+    { "at": [214, -25.5, -176], "radius": 18, "count": 6 }
   ],
   "spoilerTier": 1
 }

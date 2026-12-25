@@ -4,12 +4,7 @@
     "id": "dep_ballast_basalt",
     "name": "Split ballast",
     "model": "ballast_split",
-    "yields": [
-      {
-        "item": "itm_ballast_basalt",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_ballast_basalt", "count": 2 }],
     "seconds": 1.5,
     "toolTier": 1,
     "regrowSeconds": 1500,
@@ -33,12 +28,7 @@
     "id": "dep_drift_silk",
     "name": "Snagged silk",
     "model": "silk_snag",
-    "yields": [
-      {
-        "item": "itm_drift_silk",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_drift_silk", "count": 2 }],
     "seconds": 0.8,
     "toolTier": 0,
     "regrowSeconds": 900,
@@ -66,12 +56,7 @@
     "id": "dep_cup_oil",
     "name": "Lantern cup",
     "model": "lantern_cup",
-    "yields": [
-      {
-        "item": "itm_cup_oil",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_cup_oil", "count": 2 }],
     "seconds": 0.8,
     "toolTier": 0,
     "regrowSeconds": 700,
@@ -104,12 +89,7 @@
     "id": "dep_veil_quartz",
     "name": "Veil quartz",
     "model": "veil_quartz",
-    "yields": [
-      {
-        "item": "itm_veil_quartz",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_veil_quartz", "count": 2 }],
     "seconds": 1.8,
     "toolTier": 2,
     "regrowSeconds": 1800,
@@ -135,12 +115,7 @@
     "id": "dep_lagoon_weed",
     "name": "Lagoon weed",
     "model": "ribbon_weed",
-    "yields": [
-      {
-        "item": "itm_ribbon_weed",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_ribbon_weed", "count": 2 }],
     "seconds": 0.7,
     "toolTier": 0,
     "regrowSeconds": 600,
@@ -164,12 +139,7 @@
     "id": "dep_gorge_nodules",
     "name": "Gorge nodules",
     "model": "nodule_bed",
-    "yields": [
-      {
-        "item": "itm_black_nodule",
-        "count": 2
-      }
-    ],
+    "yields": [{ "item": "itm_black_nodule", "count": 2 }],
     "seconds": 1.4,
     "toolTier": 1,
     "regrowSeconds": 1500,
@@ -178,8 +148,8 @@
       [164, 2, 0.92],
       [161, 28, 1.22],
       [159, 37, 0.86],
-      [150, 72, 1],
-      [157, 70, 1.1],
+      [147.6, 80, 1],
+      [160, 63.5, 1.1],
       [162, 110, 0.92],
       [158, 128, 1.22],
       [162, 150, 0.86]

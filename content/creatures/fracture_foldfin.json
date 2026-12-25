@@ -2,70 +2,24 @@
   "schemaVersion": 1,
   "id": "fracture_foldfin",
   "name": "Foldfin",
-  "regions": ["the_fracture", "arrival_basin", "submerged_ruins", "drowned_expanse"],
+  "regions": ["the_fracture", "arrival_basin", "submerged_ruins", "drowned_expanse", "silent_city"],
   "scanDiscovery": "fracture_foldfins",
   "habit": "stops_dead",
   "grounds": [
-    {
-      "at": [-198, -12.5, 474],
-      "radius": 6,
-      "count": 54
-    },
-    {
-      "at": [-112, -14.7, 476],
-      "radius": 7,
-      "count": 64
-    },
-    {
-      "at": [8, -13, 479],
-      "radius": 5,
-      "count": 60
-    },
-    {
-      "at": [430, -4.4, -253],
-      "radius": 7,
-      "count": 54
-    },
-    {
-      "at": [-200, -14.5, 640],
-      "radius": 7,
-      "count": 60
-    },
-    {
-      "at": [576, -4.4, 494],
-      "radius": 7,
-      "count": 54
-    },
-    {
-      "at": [-585, -5, 475],
-      "radius": 6,
-      "count": 54
-    },
-    {
-      "at": [-340, -39.2, -236],
-      "radius": 4,
-      "count": 30
-    },
-    {
-      "at": [-603, -68.9, 619],
-      "radius": 4,
-      "count": 34
-    },
-    {
-      "at": [-664, -193.3, 150],
-      "radius": 6,
-      "count": 44
-    },
-    {
-      "at": [350, -27.9, -345],
-      "radius": 7,
-      "count": 50
-    },
-    {
-      "at": [-600, -28.2, 410],
-      "radius": 7,
-      "count": 50
-    }
+    { "at": [-198, -12.5, 474], "radius": 6, "count": 54 },
+    { "at": [-112, -14.7, 476], "radius": 7, "count": 64 },
+    { "at": [8, -13, 479], "radius": 5, "count": 60 },
+    { "at": [430, -4.4, -253], "radius": 7, "count": 54 },
+    { "at": [-200, -14.5, 640], "radius": 7, "count": 60 },
+    { "at": [576, -4.4, 494], "radius": 7, "count": 54 },
+    { "at": [-585, -5, 475], "radius": 6, "count": 54 },
+    { "at": [-340, -39.2, -236], "radius": 4, "count": 30 },
+    { "at": [-603, -68.9, 619], "radius": 4, "count": 34 },
+    { "at": [-664, -193.3, 150], "radius": 6, "count": 44 },
+    { "at": [350, -27.9, -345], "radius": 7, "count": 50 },
+    { "at": [-600, -28.2, 410], "radius": 7, "count": 50 },
+    { "at": [166, -31.9, -200], "radius": 7, "count": 54 },
+    { "at": [470, -25.2, 170], "radius": 6, "count": 44 }
   ],
   "spoilerTier": 1
 }

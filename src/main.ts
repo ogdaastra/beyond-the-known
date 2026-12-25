@@ -162,6 +162,7 @@ import { controlsAt, mountBasin, openGround } from './world/basin';
 import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
 import { cityControls } from './city-controls';
 import { deepGrowth } from './deep-growth';
+import { favourAt } from './shallow-growth';
 import { farControls } from './far-controls';
 import { soundingDangers } from './sounding-dangers';
 import { soundingGrowth, soundingOpen } from './sounding-growth';
@@ -1584,6 +1585,7 @@ async function boot(): Promise<void> {
       },
       stone: (material) => finish?.(material, 'rock'),
       regionAt: (x, z) => regionOf(surface, x, 0, z)?.id,
+      favour: favourAt,
       hollows: [
         {
           id: 'the_hollow',
