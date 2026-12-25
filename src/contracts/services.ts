@@ -160,6 +160,12 @@ export interface RenderService {
   /** The light on the `viewmodel` layer, for something held that has to stand in the world. */
   readonly heldLight?: HeldLight;
   /**
+   * Everything that has been drawn of this frame so far, smaller and with softer copies of itself,
+   * for a pane on the `viewmodel` layer that bends what is behind it. Its colours are those of the
+   * screen. Only for `onBeforeRender` of that pane. Null where no graphics card can make it.
+   */
+  behindGlass?(): Texture | null;
+  /**
    * The shadow on the sea bed of one long body between it and the light. Three points from front
    * to back, and half its width in metres. Null takes it away.
    */

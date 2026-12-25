@@ -65,6 +65,8 @@ export class Wrist {
   /** How far the wrist is up, from 0 to 1, and how flat it lies there. */
   raise = 0;
   level = 0;
+  /** Somebody wants to look at it. */
+  called = false;
   /** Seconds that the wrist still stays up by itself, and until when it may start to. */
   private looking = 0;
   private wanted = -Infinity;
@@ -178,7 +180,15 @@ export class Wrist {
    * still, so this runs on `real` seconds. `free` is for the times that it comes up by itself, and
    * `hang` and `landed` say what throws the picture about.
    */
-  update(real: number, free: boolean, still: boolean, hang?: Hang, landed?: number): void {
+  /** While the hand is `full`, the wrist waits until it has put down what it holds. */
+  update(
+    real: number,
+    free: boolean,
+    still: boolean,
+    hang?: Hang,
+    landed?: number,
+    full = false,
+  ): void {
     const { bus, clock, input } = this.services;
     if (this.buzzing) bus?.emit('audio:cue', { cue: warnings[this.buzzing], position: null });
     this.buzzing = null;
@@ -192,7 +202,8 @@ export class Wrist {
       }
       this.looking = Math.max(0, this.looking - real);
     }
-    const up = !!picture || held || this.looking > 0;
+    this.called = !!picture || held || this.looking > 0;
+    const up = this.called && !full;
     const step = still ? 1 : real / TURN;
     // It goes down the way that it is, and not by way of the other pose.
     if (up) {
