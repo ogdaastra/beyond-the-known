@@ -1,3 +1,5 @@
+import type { Vec3 } from '../contracts';
+import { lays, type Aim, type Field } from './field';
 import type { SoundLayer } from './layer';
 import type { Library } from './library';
 import { Strand } from './strand';
@@ -6,8 +8,8 @@ import { Strand } from './strand';
 export interface Under {
   /** 0 out of earshot, and 1 beside the middle of it. */
   readonly level: number;
-  /** -1 on the left, and 1 on the right. */
-  readonly side: number;
+  /** Which way the middle of it is. */
+  readonly from: Vec3;
   /** How far the light has swelled here, from 0 to 1. */
   readonly swell: number;
   /** 1 once all of it has been brought into tune. */
@@ -31,7 +33,7 @@ const chord = [
  */
 export class UnderVoice implements SoundLayer {
   private context: AudioContext | null = null;
-  private output: AudioNode | null = null;
+  private aim: Aim | null = null;
   private breath: Strand | null = null;
   private caption: (text: string) => void = () => undefined;
   private told = false;
@@ -39,39 +41,43 @@ export class UnderVoice implements SoundLayer {
     readonly notes: readonly OscillatorNode[];
     readonly tone: GainNode;
     readonly bright: BiquadFilterNode;
-    readonly pan: StereoPannerNode;
+    readonly wide: ChannelMergerNode;
   } | null = null;
 
   constructor(private readonly heard: () => Under) {}
 
   connect(
     context: AudioContext,
-    output: AudioNode,
+    _output: AudioNode,
     signal: AbortSignal,
     caption: (text: string) => void,
     library: Library,
+    field: Field,
   ): void {
     this.context = context;
-    this.output = output;
     this.caption = caption;
-    this.breath = new Strand(context, library, 'world/hall-breath-1', output, { wide: 0.6 });
+    this.aim = field.aim();
+    this.breath = new Strand(context, library, 'world/hall-breath-1', field.round, {
+      lay: lays.sea,
+    });
     signal.addEventListener(
       'abort',
       () => {
         this.stop();
-        this.context = this.output = this.breath = null;
+        this.context = this.aim = this.breath = null;
       },
       { once: true },
     );
   }
 
   private start(ctx: AudioContext, output: AudioNode) {
-    const pan = ctx.createStereoPanner();
-    pan.connect(output);
+    const wide = ctx.createChannelMerger(2);
+    wide.connect(output);
     const bright = ctx.createBiquadFilter();
     bright.type = 'lowpass';
     bright.Q.value = 0.4;
-    bright.connect(pan);
+    bright.connect(wide, 0, 0);
+    bright.connect(wide, 0, 1);
     const tone = ctx.createGain();
     tone.gain.value = 0;
     tone.connect(bright);
@@ -85,14 +91,14 @@ export class UnderVoice implements SoundLayer {
       return note;
     });
     for (const note of notes) note.start();
-    return { notes, tone, bright, pan };
+    return { notes, tone, bright, wide };
   }
 
   /** Call a few times a second. Everything slides to its new level. */
   update(): void {
-    const { context: ctx, output } = this;
-    if (!ctx || !output) return;
-    const { level, side, swell, held, freed } = this.heard();
+    const { context: ctx, aim } = this;
+    if (!ctx || !aim) return;
+    const { level, from, swell, held, freed } = this.heard();
     if (level < 0.01) {
       if (level <= 0) this.told = false;
       this.breath?.set(0, 1);
@@ -107,22 +113,22 @@ export class UnderVoice implements SoundLayer {
           : 'A great chord swells and fades, a little out of tune.',
       );
     }
-    this.nodes ??= this.start(ctx, output);
-    const { notes, tone, bright, pan } = this.nodes;
+    this.nodes ??= this.start(ctx, aim.input);
+    const { notes, tone, bright } = this.nodes;
     const now = ctx.currentTime;
     const lift = swell + (0.75 - swell) * held;
     const voice = 1 - freed;
     tone.gain.setTargetAtTime(0.03 * level * voice * (0.16 + lift), now, 0.35);
     this.breath?.set(0.08 * level * (0.08 + 0.92 * lift * voice), 0.5);
     bright.frequency.setTargetAtTime(240 + 900 * level * (0.3 + lift), now, 0.4);
-    pan.pan.setTargetAtTime(side * 0.6, now, 0.15);
+    this.aim?.point(from, 0.45);
     for (const [i, note] of notes.entries())
       note.detune.setTargetAtTime((chord[i]?.[1] ?? 0) * (1 - held) - 500 * freed, now, 0.6);
   }
 
   stop(after = 0): void {
     if (!this.nodes || !this.context) return;
-    const { notes, tone, pan } = this.nodes;
+    const { notes, tone, wide } = this.nodes;
     this.nodes = null;
     const now = this.context.currentTime;
     tone.gain.setTargetAtTime(0, now, after / 4 + 0.01);
@@ -130,7 +136,7 @@ export class UnderVoice implements SoundLayer {
     const [first] = notes;
     if (first)
       first.onended = () => {
-        pan.disconnect();
+        wide.disconnect();
       };
   }
 }

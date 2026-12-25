@@ -1,3 +1,4 @@
+import { lays } from './field';
 import type { Library } from './library';
 import { Strand } from './strand';
 
@@ -10,8 +11,8 @@ export class RainVoice {
   private readonly roof: Strand;
 
   constructor(context: AudioContext, output: AudioNode, library: Library) {
-    this.open = new Strand(context, library, 'world/rain-open-1', output, { wide: 0.9 });
-    this.roof = new Strand(context, library, 'world/rain-roof-1', output, { wide: 0.8 });
+    this.open = new Strand(context, library, 'world/rain-open-1', output, { lay: lays.falling });
+    this.roof = new Strand(context, library, 'world/rain-roof-1', output, { lay: lays.overhead });
   }
 
   /** `amount` from 0 to 1. Call a few times a second. */

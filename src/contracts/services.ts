@@ -551,6 +551,12 @@ export interface InputService {
 export interface PlayOptions {
   readonly motif?: FieldMotif;
   readonly position?: Vec3;
+  /**
+   * One or more directions from the head, for what is close to the explorer or all over the sky. It is
+   * as loud from any of them. From the second on it comes `apart` seconds after the one before.
+   */
+  readonly toward?: readonly Vec3[];
+  readonly apart?: number;
   readonly volume?: number;
   readonly loop?: boolean;
 }
@@ -558,6 +564,9 @@ export interface PlayOptions {
 export interface AudioHandle {
   stop(fadeSeconds?: number): void;
 }
+
+/** What somebody listens with. The first is Sony's INZONE H6 Air, which has a tuning of its own. */
+export type Listening = 'inzone' | 'headphones' | 'speakers';
 
 export interface AudioService {
   /** Browsers block audio until a user gesture; `resume` is called from the first input. */
@@ -569,6 +578,8 @@ export interface AudioService {
   setMasterVolume(volume: number): void;
   /** Take the fright out of what is sudden and loud. */
   soften?(on: boolean): void;
+  /** What the sound is made for. All of it that has a direction is made anew. */
+  listenOn?(listening: Listening): void;
 }
 
 // ---------------------------------------------------------------------------------------------

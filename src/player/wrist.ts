@@ -40,7 +40,13 @@ const points = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 const compass = (x: number, z: number) =>
   points[Math.round((Math.atan2(x, -z) / (2 * Math.PI)) * 8 + 8) % 8] ?? 'N';
 
-const WARNING = audioCueId('wrist_low');
+/** Hurt, heat and air each have a sound of their own. The rest of it only buzzes. */
+const warnings = {
+  low: audioCueId('wrist_low'),
+  body: audioCueId('wrist_body'),
+  heat: audioCueId('wrist_heat'),
+} as const;
+type Warning = keyof typeof warnings;
 /** What the light of the picture does to the glove under it. */
 const GLOW = new Color(0x2fd9c8);
 
@@ -62,7 +68,7 @@ export class Wrist {
   /** Seconds that the wrist still stays up by itself, and until when it may start to. */
   private looking = 0;
   private wanted = -Infinity;
-  private buzzing = false;
+  private buzzing: Warning | null = null;
   /** They have found the key for it. Until then it says which one that is. */
   private practised = false;
   private polled = -1;
@@ -102,7 +108,8 @@ export class Wrist {
         this.depth = depth;
         this.air = breath;
         const gasping = phase === 'low' || phase === 'ascending';
-        if (gasping && !this.gasping) this.warn();
+        // The breath itself has a tone for this.
+        if (gasping && !this.gasping) this.warn(null);
         this.gasping = gasping;
       }),
       bus.on('vehicle:instruments', (now) => {
@@ -119,11 +126,15 @@ export class Wrist {
         this.motor = state === 'stowed' ? null : charge;
       }),
       bus.on('survival:changed', (now) => {
-        let low = !!now.strain && now.strain !== this.strain;
-        this.strain = now.strain;
-        for (const kind of ['condition', 'warmth', 'food', 'water'] as const)
-          if (this.falls[kind].passed(now[kind])) low = true;
-        if (low) this.warn();
+        const { strain } = now;
+        let kind: Warning | null =
+          strain && strain !== this.strain ? (strain === 'heat' ? 'heat' : 'low') : null;
+        this.strain = strain;
+        for (const need of ['warmth', 'food', 'water'] as const)
+          if (this.falls[need].passed(now[need])) kind ??= 'low';
+        // Being hurt is worse than whatever hurts.
+        if (this.falls.condition.passed(now.condition)) kind = 'body';
+        if (kind) this.warn(kind);
       }),
       bus.on('weather:changed', ({ weather, stage, from: [x, z] }) => {
         if (stage === 'arrived') {
@@ -140,7 +151,7 @@ export class Wrist {
         this.news = null;
         this.looking = this.raise = 0;
         this.wanted = -Infinity;
-        this.buzzing = false;
+        this.buzzing = null;
       }),
     );
   }
@@ -154,11 +165,11 @@ export class Wrist {
   glance(): void {
     this.wanted = this.services.clock.elapsed + 6;
   }
-  /** Something is running low. It buzzes, and it comes up by itself. */
-  private warn(): void {
+  /** Something is running low. It says so, and it comes up by itself. */
+  private warn(kind: Warning | null = 'low'): void {
     // A save can be loaded with little left of everything, and that is no news.
     if (this.services.clock.elapsed - this.loaded < 1.5) return;
-    this.buzzing = true;
+    this.buzzing = kind;
     this.glance();
   }
 
@@ -169,8 +180,8 @@ export class Wrist {
    */
   update(real: number, free: boolean, still: boolean, hang?: Hang, landed?: number): void {
     const { bus, clock, input } = this.services;
-    if (this.buzzing) bus?.emit('audio:cue', { cue: WARNING, position: null });
-    this.buzzing = false;
+    if (this.buzzing) bus?.emit('audio:cue', { cue: warnings[this.buzzing], position: null });
+    this.buzzing = null;
     const picture = this.picture();
     const held = !clock.paused && input.isDown('glance');
     if (held) this.practised = true;

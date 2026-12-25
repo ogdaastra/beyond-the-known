@@ -1,7 +1,8 @@
 import type { Presence } from '../contracts';
+import { lays, type Field, type Lay } from './field';
 import type { SoundLayer } from './layer';
 import type { Library } from './library';
-import { Strand, type Lie } from './strand';
+import { Strand } from './strand';
 
 /** What the open water of one place sounds like: a recording made under water somewhere on Earth. */
 interface Water {
@@ -75,14 +76,15 @@ export class Waters implements SoundLayer {
 
   connect(
     context: AudioContext,
-    output: AudioNode,
+    _output: AudioNode,
     signal: AbortSignal,
     caption: (text: string) => void,
     library: Library,
+    { round }: Field,
   ): void {
     this.caption = caption;
     this.context = context;
-    this.nodes = this.build(context, output, library);
+    this.nodes = this.build(context, round, library);
     signal.addEventListener('abort', () => (this.nodes = null), { once: true });
   }
 
@@ -96,19 +98,23 @@ export class Waters implements SoundLayer {
     top.Q.value = 0.3;
     top.frequency.value = BRIGHT;
     top.connect(out);
-    const strand = (name: string, to: AudioNode, lie?: Lie) =>
-      new Strand(ctx, library, `world/${name}-1`, to, lie);
+    const strand = (name: string, to: AudioNode, lay: Lay = lays.sea) =>
+      new Strand(ctx, library, `world/${name}-1`, to, { lay });
     return {
       out,
       top: top.frequency,
       places: Object.entries(waters).map(
         ([region, { recording, level, pace = 1 }]) =>
-          [region, level, new Strand(ctx, library, recording, top, { pace })] as const,
+          [
+            region,
+            level,
+            new Strand(ctx, library, recording, top, { lay: lays.sea, pace }),
+          ] as const,
       ),
-      deep: strand('sea-deep', out),
-      swell: strand('sea-swell', out, { wide: 0.45 }),
+      deep: strand('sea-deep', out, lays.underfoot),
+      swell: strand('sea-swell', out, lays.overhead),
       grit: strand('sea-grit', out),
-      rain: strand('rain-below', out, { wide: 0.9 }),
+      rain: strand('rain-below', out, lays.falling),
     };
   }
 

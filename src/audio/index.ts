@@ -1,6 +1,7 @@
 export * from './null-audio';
 export * from './web-audio';
 export { BrookVoice, narrows } from './brook-voice';
+export { gust, Passers, push } from './passers';
 export { FlowVoice } from './flow-voice';
 export { MachineVoices } from './machine-voices';
 export { OwnSounds } from './own-sounds';
