@@ -12,6 +12,7 @@ import type { Ground } from '../../src/world/terrain/ground';
 import { footprints } from '../../src/world/wrecks/plan';
 import { readLand } from '../terrain/scatter/survey';
 import { cornersOf, unpack, type Packed } from './glb';
+import { carriedBack, inPylon } from './open-water';
 import { sites } from './sites';
 
 const root = join(import.meta.dirname, '../..');
@@ -89,4 +90,9 @@ it('keeps clear of finds, wrecks, anything to gather, and other sites', () => {
       .map(([, , , , what]) => `${name} is on ${what}`),
   );
   expect(clashes).toEqual([]);
+});
+
+it('lies where somebody can swim to it: not at the end of the chart, and not inside a pylon', () => {
+  const lost = pieces.filter(({ at: [x, y, z] }) => carriedBack(x, z) || inPylon(x, y, z, 1));
+  expect(lost.map(({ name }) => name)).toEqual([]);
 });

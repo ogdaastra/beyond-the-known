@@ -3,6 +3,10 @@ import { expect, test } from './play';
 
 test('opt-in control hints follow settings, bindings and keyboard dismissal', async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 600 });
+  // Somewhere that the page may not take the pointer, so there is one to press the cross with.
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.requestPointerLock = () => Promise.reject(new Error('Refused'));
+  });
   await page.goto('/');
   await enterGame(page);
   const hints = page.getByRole('complementary', { name: 'Control hints' });
@@ -52,7 +56,13 @@ test('opt-in control hints follow settings, bindings and keyboard dismissal', as
   if (!bounds || !corner) throw new Error('Missing controls');
   expect(bounds.x + bounds.width).toBeLessThan(corner.x);
   expect(bounds.y + bounds.height).toBeLessThan(180);
+
+  // They are asked for, so they stay while somebody looks about. Then nothing can press the cross.
+  await page.evaluate(() => {
+    Reflect.deleteProperty(HTMLCanvasElement.prototype, 'requestPointerLock');
+  });
   await page.locator('#game-canvas').click();
   await page.waitForFunction(() => !!document.pointerLockElement);
-  await expect(hints).toBeHidden();
+  await expect(hints).toBeVisible();
+  await expect(dismiss).toBeHidden();
 });

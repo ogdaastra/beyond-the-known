@@ -18,7 +18,7 @@ test('the title offers a protected restart and a playable checkpoint', async ({ 
   await expect(landscape).toHaveCount(0);
   await expect(page.locator('.control-hints')).toBeHidden();
   await enableOverlay(page, 'Control hints');
-  await page.getByRole('button', { name: 'Dismiss control hints' }).click();
+  await expect(page.locator('.control-hints')).toBeVisible();
   await expect(page.locator('.save-controls')).toContainText('Saved on this device');
   await page.reload();
   await expect(resume).toBeFocused({ timeout: 60000 });
@@ -31,8 +31,9 @@ test('the title offers a protected restart and a playable checkpoint', async ({ 
   await start.click();
   await page.getByRole('button', { name: 'Replace save' }).click();
   await page.getByRole('button', { name: 'Skip opening' }).click();
-  await expect(page.locator('.pause-open')).toBeVisible();
-  await expect(page.locator('.control-hints')).toBeHidden();
+  // The settings carry over, and the mouse looks about at once.
+  await page.waitForFunction(() => !!document.pointerLockElement);
+  await expect(page.locator('.control-hints')).toBeVisible();
 });
 
 test('save slots keep copies independent, confirm deletion and remember the current slot', async ({

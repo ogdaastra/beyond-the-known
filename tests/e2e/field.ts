@@ -398,7 +398,7 @@ export async function scanPiece(page: Page, site: string, piece: string, told: s
     await face(page, [x + 0.8, y + 0.4, z + 0.8], [x, y + 0.15, z]);
     await page.waitForFunction(
       ([id, x, y, z]) =>
-        (window as Host).__BTK__?.physics.raycast([x, y + 1.5, z], [0, -1, 0], 3, ['static'])
+        (window as Host).__BTK__?.physics.raycast([x, y + 1.5, z], [0, -1, 0], 3, ['trigger'])
           ?.userData === id,
       [id, x, y, z] as const,
       { timeout: 10000 },

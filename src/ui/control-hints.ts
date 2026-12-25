@@ -57,11 +57,17 @@ export function createControlHints(input: InputService, dismiss: () => void) {
     refresh(enabled: boolean) {
       panel.hidden = !enabled;
       if (!enabled) return;
-      const look =
-        input.device === 'pad'
-          ? `Right stick to look around · ${keyName(input, 'pause')} to pause`
-          : 'Click the view to look around · Esc to pause';
-      guide.textContent = `${look} · ${keyName(input, 'interact')} to interact · ${keyName(input, 'inventory')} for pack, materials and findings`;
+      const pad = input.device === 'pad';
+      const look = document.createElement('span');
+      look.className = 'control-look';
+      look.textContent = 'Click the view to look around · ';
+      const rest = [
+        pad ? 'Right stick to look around' : '',
+        `${pad ? keyName(input, 'pause') : 'Esc'} to pause`,
+        `${keyName(input, 'interact')} to interact`,
+        `${keyName(input, 'inventory')} for pack, materials and findings`,
+      ];
+      guide.replaceChildren(...(pad ? [] : [look]), rest.filter(Boolean).join(' · '));
       list.replaceChildren(
         ...controlHints(input).map(([keys, action]) => {
           const row = document.createElement('li');

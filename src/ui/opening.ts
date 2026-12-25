@@ -51,7 +51,7 @@ export function showEnding(
 
 function show(
   root: HTMLElement,
-  { clock, bus, audio }: GameServices,
+  { clock, bus, audio, input }: GameServices,
   captions: boolean,
   { lines, title, end, skip: leave, cues, score }: Reel,
 ): void {
@@ -109,6 +109,7 @@ function show(
     if (!paused) {
       clock.setPaused(false);
       bus.emit('engine:paused', { paused: false });
+      input.requestPointerLock();
     }
   };
   const draw = () => {
@@ -163,6 +164,8 @@ function show(
     bus.emit('engine:paused', { paused: true });
   }
   root.append(film);
+  // The modal must exist before the pointer is released, or the pause menu takes over.
   film.showModal();
+  if (document.pointerLockElement) document.exitPointerLock();
   draw();
 }

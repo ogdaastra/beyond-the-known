@@ -58,7 +58,7 @@ test('key capture cancels, changes alternate bindings and honours a rebound paus
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
   await enterGame(page);
-  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.keyboard.press('Escape');
   const menu = page.getByRole('dialog');
   await menu.getByRole('button', { name: 'Keybinds', exact: true }).click();
   const forward = menu.getByRole('button', { name: 'Move forward: KeyW' });
@@ -134,9 +134,7 @@ test('mouse look clears the corners but keeps captions and pause controls access
   await page.keyboard.press('Escape');
   const pause = page.locator('.pause-open');
   const saves = page.locator('.save-controls summary');
-  await expect(pause).toBeVisible();
-  await expect(saves).toBeVisible();
-  await page.locator('#game-canvas').click();
+  // The mouse looks about from the start, with no click on the view.
   await page.waitForFunction(() => document.pointerLockElement !== null);
   await expect(pause).toBeHidden();
   await expect(saves).toBeHidden();
