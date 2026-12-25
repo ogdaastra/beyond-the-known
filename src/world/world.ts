@@ -22,6 +22,7 @@ import { createPresence } from './places';
 import { Ground } from './terrain/ground';
 import { TileLoader } from './terrain/loader';
 import { shapeOf } from './terrain/shape';
+import { facesOf, patchOf } from './terrain/solid';
 import type { TerrainTile } from './terrain/tile-file';
 
 const index = z.int().min(-6).max(5);
@@ -103,8 +104,8 @@ function slot(x: number, z: number): number {
 
 /** Tiles this near, counted from the one somebody is in, can always be stood on. */
 const FIRM_RINGS = 1;
-/** Frames between making one further tile solid and the next. It takes a moment to do. */
-const FIRM_EVERY = 10;
+/** Milliseconds of each frame that go into making the tiles further out solid. */
+const FIRM_MS = 1.5;
 
 /** Rock with more land under it, and which of the two is drawn. */
 interface Place {
@@ -177,11 +178,16 @@ export async function createWorld({
   let previous: RegionId | null = null;
   let waiting: Waiter | undefined;
   let disposed = false;
-  /** Tiles that are drawn, but not yet solid, and how to make them so. */
+  /** Tiles that are drawn, but not yet solid all over, and how to make the next piece of each so. */
   const loose = new Map<Pick<Chunk, 'x' | 'z'>, () => void>();
   let fx = NaN,
-    fz = NaN,
-    frames = 0;
+    fz = NaN;
+  /** Whether all of the ground here can be met by rays, and not only seen. */
+  function firmAt(x: number, z: number): boolean {
+    const [cx, cz] = [chunkIndex(x), chunkIndex(z)];
+    for (const chunk of loose.keys()) if (chunk.x === cx && chunk.z === cz) return false;
+    return ground.has(cx, cz);
+  }
 
   /** Everything around this place becomes solid now. The rest follows, nearest first. */
   function firm([x, , z]: Vec3) {
@@ -190,18 +196,23 @@ export async function createWorld({
     if (cx !== fx || cz !== fz) {
       fx = cx;
       fz = cz;
-      for (const [chunk, make] of loose) if (ringOf(chunk, cx, cz) <= FIRM_RINGS) make();
+      for (const [chunk, more] of loose)
+        if (ringOf(chunk, cx, cz) <= FIRM_RINGS) while (loose.has(chunk)) more();
     }
-    if (!loose.size || ++frames % FIRM_EVERY) return;
-    let nearest: (() => void) | undefined,
-      least = Infinity;
-    for (const [chunk, make] of loose) {
-      const ring = ringOf(chunk, cx, cz);
-      if (ring >= least) continue;
-      least = ring;
-      nearest = make;
+    // A whole tile at once can hold up a frame for longer than there is.
+    const until = performance.now() + FIRM_MS;
+    while (loose.size) {
+      let nearest: (() => void) | undefined,
+        least = Infinity;
+      for (const [chunk, more] of loose) {
+        const ring = ringOf(chunk, cx, cz);
+        if (ring >= least) continue;
+        least = ring;
+        nearest = more;
+      }
+      nearest?.();
+      if (performance.now() >= until) break;
     }
-    nearest?.();
   }
 
   /**
@@ -267,7 +278,7 @@ export async function createWorld({
     const mesh = new Mesh(shape, material);
     mesh.name = 'land-squares';
     root.add(mesh);
-    let collider: ColliderHandle | undefined;
+    const colliders: ColliderHandle[] = [];
     let undress: (() => void) | undefined;
     /** One for each tile, because two of them can share a square. */
     const piece = { x: chunk.x, z: chunk.z };
@@ -276,7 +287,7 @@ export async function createWorld({
       loose.delete(piece);
       if (level) hidden[level].delete(root);
       ground.remove(chunk.x, chunk.z, tile);
-      if (collider) physics.removeCollider(collider);
+      for (const collider of colliders) physics.removeCollider(collider);
       render.remove(root);
       shape.dispose();
     }
@@ -284,19 +295,23 @@ export async function createWorld({
       if (tile.solid) ground.add(chunk.x, chunk.z, tile);
       undress = skin?.dress?.({ chunk, tile, root, groundAt });
       render.add(root);
-      const { solid } = tile;
-      if (solid) {
-        const make = () => {
-          loose.delete(piece);
-          collider = physics.addCollider({
-            position,
-            group: 'terrain',
-            shape: { kind: 'trimesh', vertices: tile.positions, indices: solid },
-          });
+      if (tile.solid) {
+        const left = facesOf(tile).reverse();
+        const more = () => {
+          const faces = left.pop();
+          if (!left.length) loose.delete(piece);
+          if (!faces) return;
+          colliders.push(
+            physics.addCollider({
+              position,
+              group: 'terrain',
+              shape: { kind: 'trimesh', ...patchOf(tile.positions, faces) },
+            }),
+          );
         };
+        loose.set(piece, more);
         const wanted = level !== 'under' && waiting?.slot === id;
-        if (wanted || !(ringOf(chunk, fx, fz) > FIRM_RINGS)) make();
-        else loose.set(piece, make);
+        if (wanted || !(ringOf(chunk, fx, fz) > FIRM_RINGS)) while (loose.has(piece)) more();
         if (wanted) {
           waiting?.resolve();
           waiting = undefined;
@@ -377,6 +392,7 @@ export async function createWorld({
     layout,
     heightAt,
     groundAt,
+    firmAt,
     regionAt,
     presenceAt: createPresence(regions),
     prepareGround,

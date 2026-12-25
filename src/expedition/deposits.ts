@@ -35,6 +35,8 @@ import { VentPlumes } from './vent-plume';
 
 const REFRESH_SECONDS = 0.25;
 const REACH = 3.1;
+/** Great blocks further off than this become solid one after the other, because it takes a while. */
+const AT_HAND = 60;
 /** Interaction targets exist only this close, so a planet of sites costs nothing to aim past. */
 const NEAR = 7;
 const SURVEY_SECONDS = 1;
@@ -495,6 +497,7 @@ export class Deposits implements GameSystem {
     const { render, world, clock } = services;
     const eye = render.camera.position;
     const view = VIEW[render.quality.preset];
+    let busy = false;
     for (const kind of this.kinds) {
       const { nodes, present } = kind;
       let changed = false;
@@ -514,8 +517,12 @@ export class Deposits implements GameSystem {
             changed = true;
           }
           const look = this.lookOf(node);
-          if (kind.model.great && (stale || look !== node.look || !node.solid))
-            this.harden(services, node, look);
+          if (kind.model.great && (stale || look !== node.look || !node.solid)) {
+            const later = busy && distance > AT_HAND;
+            if (later) this.soften(services, node);
+            else this.harden(services, node, look);
+            busy = true;
+          }
           node.look = look;
           count++;
         }

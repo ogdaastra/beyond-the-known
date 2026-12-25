@@ -419,9 +419,10 @@ function lines(from: number, to: number, step: number, [a, b]: Span, close: numb
 
 /**
  * A pan of salt on a shore, that has set hard round whatever lay there. It is level where the ground
- * is not, so its edge is wherever the ground comes up through it.
+ * is not, so its edge is wherever the ground comes up through it. It is a lot to work out, so it
+ * rests after every row.
  */
-export function crust(
+export function* crust(
   form: Form,
   world: Pick<World, 'heightAt'>,
   {
@@ -444,7 +445,7 @@ export function crust(
     /** It goes in under this, and ends there. */
     readonly brine: number;
   },
-) {
+): Generator<void, void> {
   const all = bodies.map(({ notched, lay }) => {
     const line = outline(notched).filter((_, i) => i % 2 === 0);
     return lay.map((each) => away(each, line));
@@ -453,12 +454,15 @@ export function crust(
   const xs = lines(middle[0] - half[0], middle[0] + half[0], step, close.x, close.step);
   const zs = lines(middle[2] - half[1], middle[2] + half[1], step, close.z, close.step);
   const [nx, nz] = [xs.length - 1, zs.length - 1];
-  const spots = Array.from({ length: (nz + 1) * (nx + 1) }, (_, n) => {
-    const x = xs[n % (nx + 1)] ?? 0;
-    const z = zs[Math.floor(n / (nx + 1))] ?? 0;
-    const ground = world.heightAt(x, z, middle[1] + 4) ?? middle[1] + 9;
-    return { x, z, ground, in: 1 - hypot((x - middle[0]) / half[0], (z - middle[2]) / half[1]) };
-  });
+  const spots: { x: number; z: number; ground: number; in: number }[] = [];
+  for (const z of zs) {
+    for (const x of xs) {
+      const ground = world.heightAt(x, z, middle[1] + 4) ?? middle[1] + 9;
+      const far = hypot((x - middle[0]) / half[0], (z - middle[2]) / half[1]);
+      spots.push({ x, z, ground, in: 1 - far });
+    }
+    yield;
+  }
   // The plane that fits the shore best. Boulders and the bed of the lake are no part of it.
   const shore = spots.filter((p) => p.in > 0 && p.ground > brine && p.ground < brine + 3.4);
   const mean = (of: (p: (typeof shore)[number]) => number) =>
@@ -474,7 +478,7 @@ export function crust(
   const det = xx * zz - xz * xz || 1;
   const [dx, dz] = [(xy * zz - zy * xz) / det, (zy * xx - xy * xz) / det];
 
-  const places = spots.map((p) => {
+  const place = (p: (typeof spots)[number]) => {
     const thick = 0.8 * min(1, max(0, p.in * 3.2)) ** 0.6 + 0.05 * sin(p.x * 0.6 + sin(p.z * 0.5));
     const level = min(my + dx * (p.x - mx) + dz * (p.z - mz) + thick, p.ground + 1.1);
     // How far it is from each of them, the nearest edge first. It goes down a step at every edge.
@@ -483,8 +487,13 @@ export function crust(
       none ? body.map(() => 9) : body.map((from) => from(p.x, p.z)).sort((a, b) => a - b),
     );
     return { ...p, far, level, seam: none ? 0 : seam(p.x, p.z) };
-  });
-  type Place = (typeof places)[number];
+  };
+  type Place = ReturnType<typeof place>;
+  const places: Place[] = [];
+  for (const spot of spots) {
+    places.push(place(spot));
+    if (places.length % (nx + 1) === 0) yield;
+  }
   /** Metres that a layer reaches past here, and below zero where there is none of it. */
   const reach = (p: Place, layer: number) => {
     let least = min(p.level - 0.15 * layer - p.ground, p.in * half[0], p.ground - brine + 0.7);
@@ -567,12 +576,14 @@ export function crust(
       );
       form.quad(q, p, s, r);
     };
-    for (let j = 0; j < nz; j++)
+    for (let j = 0; j < nz; j++) {
+      yield;
       for (let i = 0; i < nx; i++) {
         const a = j * (nx + 1) + i;
         const [b, d] = [a + 1, a + nx + 1];
         triangle([a, d, b]);
         triangle([b, d, d + 1]);
       }
+    }
   }
 }
