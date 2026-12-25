@@ -387,5 +387,206 @@
         "turn": [0.0625, -0.5942, -0.0598, 0.7997]
       }
     ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_wood_4",
+    "pieces": [
+      {
+        "piece": "leaning_vanes_a",
+        "model": "leaning_vanes_a",
+        "blueprint": "rcp_leaning_vanes",
+        "at": [-137.5, -549.42, -644.31],
+        "turn": [0.0279, 0.9294, -0.0336, -0.3664]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-135.5, -548.91, -644.09],
+        "turn": [-0.0631, 0.9402, -0.094, -0.3213]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-136.08, -549.23, -645.98],
+        "turn": [-0.0243, 0.8331, -0.0567, -0.5497]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [-136.46, -548.81, -642.34],
+        "turn": [-0.0924, 0.9925, -0.0641, 0.0479]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_wood_5",
+    "pieces": [
+      {
+        "piece": "leaning_vanes_b",
+        "model": "leaning_vanes_b",
+        "blueprint": "rcp_leaning_vanes",
+        "at": [-270.42, -547.66, -546.76],
+        "turn": [0.1092, 0.1727, -0.0854, 0.9752]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-271.29, -547.03, -548.68],
+        "turn": [-0.0079, -0.702, -0.1384, 0.6985]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-268.35, -548.18, -545.38],
+        "turn": [0.0185, 0.1319, 0.014, 0.991]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_wood_6",
+    "pieces": [
+      {
+        "piece": "leaning_vanes_a_2",
+        "model": "leaning_vanes_a",
+        "blueprint": "rcp_leaning_vanes",
+        "at": [-184.83, -544.25, -545.18],
+        "turn": [0.0398, 0.4336, -0.0426, 0.8992]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-183.47, -544.09, -543.11],
+        "turn": [0.034, -0.9746, 0.0356, 0.2185]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-185.55, -543.98, -543.87],
+        "turn": [-0.0278, -0.9062, 0.0193, -0.4214]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-182.08, -543.98, -545.67],
+        "turn": [0.0821, -0.857, -0.021, 0.5084]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_still_1",
+    "pieces": [
+      {
+        "piece": "pearl_cell_a",
+        "model": "pearl_cell_a",
+        "blueprint": "rcp_pearl_cell",
+        "at": [-250.3, -745.22, -473.07],
+        "turn": [0.1845, 0.2652, 0.0772, -0.9432]
+      },
+      {
+        "piece": "pearl_bank_a",
+        "model": "pearl_bank_a",
+        "blueprint": "rcp_pearl_bank",
+        "at": [-249.45, -745.6, -475.97],
+        "turn": [0.1728, 0.7834, -0.0328, -0.5961]
+      },
+      {
+        "piece": "rig",
+        "model": "prop_rig",
+        "at": [-250.07, -745.06, -472.96],
+        "turn": [-0.0004, 0.7947, -0.147, 0.589]
+      },
+      {
+        "piece": "sinker",
+        "model": "prop_sinker",
+        "at": [-251.84, -745.33, -475.89],
+        "turn": [-0.0045, 0.9865, -0.0227, 0.162]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [-247.07, -745.54, -474.66],
+        "turn": [-0.031, 0.6519, -0.1051, 0.7504]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_still_2",
+    "pieces": [
+      {
+        "piece": "pearl_bank_b",
+        "model": "pearl_bank_b",
+        "blueprint": "rcp_pearl_bank",
+        "at": [-72.69, -745.02, -599.04],
+        "turn": [0.0219, 0.9321, 0.0008, 0.3615]
+      },
+      {
+        "piece": "pearl_cell_b",
+        "model": "pearl_cell_b",
+        "blueprint": "rcp_pearl_cell",
+        "at": [-74.87, -744.95, -599.37],
+        "turn": [-0.0051, -0.6014, -0.0213, 0.7986]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-71.55, -744.83, -601.18],
+        "turn": [0.0751, -0.6297, 0.0227, 0.7729]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-71.36, -744.98, -598.62],
+        "turn": [-0.0088, -0.9161, -0.0154, 0.4005]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-74.51, -744.86, -601.17],
+        "turn": [0.0142, 0.2941, -0.0167, 0.9555]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_still_3",
+    "pieces": [
+      {
+        "piece": "pearl_cell_a_2",
+        "model": "pearl_cell_a",
+        "blueprint": "rcp_pearl_cell",
+        "at": [85.27, -745.6, -520.65],
+        "turn": [0.0205, 0.9535, -0.0057, -0.3008]
+      },
+      {
+        "piece": "pearl_bank_a_2",
+        "model": "pearl_bank_a",
+        "blueprint": "rcp_pearl_bank",
+        "at": [87.59, -745.61, -518.71],
+        "turn": [0.0129, 0.9423, -0.017, 0.3341]
+      },
+      {
+        "piece": "rig",
+        "model": "prop_rig",
+        "at": [85.07, -745.46, -520.48],
+        "turn": [-0.0077, -0.0581, -0.019, 0.9981]
+      },
+      {
+        "piece": "sinker",
+        "model": "prop_sinker",
+        "at": [88.47, -745.57, -520.93],
+        "turn": [-0.0034, 0.4048, -0.021, 0.9141]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [85.44, -745.38, -517.05],
+        "turn": [-0.0161, -0.2723, -0.014, 0.962]
+      }
+    ]
   }
 ]

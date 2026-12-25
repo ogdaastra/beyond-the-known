@@ -12,6 +12,10 @@ export const oldPlans: Readonly<
     needed: 1,
     plates: ['slv_carrier_motor:plate', 'slv_case_3:plate', 'slv_drone_4:plate'],
   },
+  // Only experiments taught these at first, and there were none yet: materials gave nothing away.
+  rcp_leaning_vanes: { needed: 1, plates: [] },
+  rcp_pearl_bank: { needed: 1, plates: [] },
+  rcp_pearl_cell: { needed: 1, plates: [] },
   rcp_long_skimmer: {
     needed: 2,
     plates: ['slv_sled_5:plate', 'slv_sled_6:plate', 'slv_sled_7:plate'],

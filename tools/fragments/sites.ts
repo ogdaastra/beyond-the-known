@@ -312,6 +312,12 @@ const under: readonly Site[] = [
     'still_frame:a_2 still_brace:a_2 vigil_lamp:part_2',
     -590,
   ),
+  site('wood_4', 'crate', [-128, -640, 36], [500, 550], 'leaning_vanes:a', -480),
+  site('wood_5', 'trail', [-276, -556, 34], [500, 550], 'leaning_vanes:b', -480),
+  site('wood_6', 'crate', [-180, -548, 34], [500, 550], 'leaning_vanes:a_2', -480),
+  site('still_1', 'rig', [-262, -478, 40], [700, 752], 'pearl_cell:a pearl_bank:a', -690),
+  site('still_2', 'crate', [-80, -580, 44], [700, 752], 'pearl_bank:b pearl_cell:b', -690),
+  site('still_3', 'rig', [76, -540, 44], [700, 752], 'pearl_cell:a_2 pearl_bank:a_2', -690),
 ];
 
 /** By the file that they are written to. */
