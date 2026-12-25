@@ -11,16 +11,20 @@ export function facesOf({ levels }: Pick<TerrainTile, 'levels'>): Uint16Array[] 
   return all;
 }
 
+/** Where each corner of a tile went, plus one. All zeros between two calls. */
+const known = new Uint16Array(65_536);
+
 /** Those faces by themselves, with no more corners than they need. */
 export function patchOf(positions: Float32Array, faces: Uint16Array) {
-  const known = new Map<number, number>();
+  const corners: number[] = [];
   const indices = Uint32Array.from(faces, (corner) => {
-    let at = known.get(corner);
-    if (at === undefined) known.set(corner, (at = known.size));
-    return at;
+    known[corner] ||= corners.push(corner);
+    return (known[corner] ?? 1) - 1;
   });
-  const vertices = new Float32Array(known.size * 3);
-  for (const [corner, at] of known)
+  const vertices = new Float32Array(corners.length * 3);
+  corners.forEach((corner, at) => {
     vertices.set(positions.subarray(3 * corner, 3 * corner + 3), 3 * at);
+    known[corner] = 0;
+  });
   return { vertices, indices };
 }
