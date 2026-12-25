@@ -60,14 +60,23 @@ const upward: Cycle = [
     pose([-0.13, -0.03, -0.41], [0.16, 0.75, -0.62], [0.4, -0.3, -0.86], rest, { elbow: 0.35 }),
   ],
 ];
-/** Palms up, and lift the water overhead. */
+/**
+ * Scoop the water up past the shoulders. The thumbs stay on top or outside all the way: a palm
+ * that is turned right up, and down again after it, looks like a hand coming off its wrist.
+ */
 const downward: Cycle = [
-  [0, pose([-0.17, -0.24, -0.41], [0.12, 0.05, -1], [0.45, 0.88, 0], rest, { elbow: 0.2 })],
-  [0.2, pose([-0.2, -0.235, -0.43], [0, 0.05, -1], [0.15, 1, 0.05], paddle, { elbow: 0.3 })],
-  [0.36, pose([-0.29, -0.16, -0.46], [-0.3, 0.2, -0.93], [-0.1, 1, 0.15], paddle, { elbow: 0.5 })],
-  [0.49, pose([-0.33, -0.02, -0.46], [-0.4, 0.5, -0.76], [0, 0.86, 0.5], paddle, { elbow: 0.7 })],
-  [0.61, pose([-0.28, 0.07, -0.43], [-0.15, 0.8, -0.55], [0.3, 0.55, 0.78], rest, { elbow: 0.75 })],
-  [0.8, pose([-0.17, -0.09, -0.38], [0.2, 0.45, -0.87], [0.95, -0.05, 0.2], loose, { elbow: 0.4 })],
+  [0, pose([-0.17, -0.24, -0.41], [0.12, 0.05, -1], [0.95, 0.1, 0], rest, { elbow: 0.2 })],
+  [0.2, pose([-0.2, -0.235, -0.43], [0, 0.05, -1], [0.85, 0.5, 0.05], paddle, { elbow: 0.3 })],
+  [
+    0.36,
+    pose([-0.29, -0.16, -0.46], [-0.25, 0.25, -0.93], [0.75, 0.62, 0], paddle, { elbow: 0.5 }),
+  ],
+  [0.49, pose([-0.33, -0.03, -0.46], [-0.3, 0.5, -0.8], [0.82, 0.5, 0.05], paddle, { elbow: 0.7 })],
+  [0.61, pose([-0.28, 0.05, -0.43], [-0.1, 0.72, -0.68], [0.95, 0.2, 0.1], rest, { elbow: 0.7 })],
+  [
+    0.8,
+    pose([-0.17, -0.09, -0.38], [0.18, 0.42, -0.89], [0.95, -0.1, 0.15], loose, { elbow: 0.4 }),
+  ],
 ];
 /** Push the water away in front. */
 const backward: Cycle = [
