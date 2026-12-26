@@ -10,36 +10,78 @@ import {
 import { z } from 'zod';
 import type { Vec3 } from '../../contracts';
 import type { CityServices } from '../city/mason';
+import { fallShape, fallShapeOf, fallSkin } from './falls';
 
 /**
  * Each row crosses the water once: where the middle of it is, which way is across, how far it
- * reaches to either side, how many seconds the water has run by then, how hard it runs, and how
- * deep it is at each point from one bank to the other. `tools/terrain/streams.ts` measures them.
+ * reaches to either side, how many seconds the water has run by then, how hard it runs, how much of
+ * it is there, and how deep it is at each point from one bank to the other. On steep rock that is
+ * followed by how much higher each of those points lies. `tools/terrain/streams.ts` measures them.
  */
 const layout = z.object({
   across: z.number().int().min(2),
-  brooks: z.array(z.object({ name: z.string(), rows: z.array(z.array(z.number())) })),
+  brooks: z.array(
+    z.object({
+      name: z.string(),
+      runs: z.array(z.array(z.array(z.number()))),
+      falls: z.array(fallShape),
+      /** Still water, as a grid of depths: its corner, which way it drains, and dry below zero. */
+      pools: z.array(
+        z.object({
+          from: z.tuple([z.number(), z.number(), z.number()]),
+          step: z.number(),
+          wide: z.number().int().min(2),
+          way: z.tuple([z.number(), z.number()]),
+          deep: z.array(z.number()),
+          share: z.array(z.number()),
+        }),
+      ),
+    }),
+  ),
 });
-type Row = readonly number[];
-const HEAD = 9;
+type Brook = z.infer<typeof layout>['brooks'][number];
+const HEAD = 10;
+/** Metres a second at which the skin of still water drifts. */
+const DRIFT = 0.7;
 
-function ribbon(rows: readonly Row[], across: number): BufferGeometry {
-  const at = new Float32Array(rows.length * across * 3);
-  const run = new Float32Array(rows.length * across * 4);
+/** All the water of one stream that lies on something. */
+function bed({ runs, pools }: Brook, across: number): BufferGeometry {
+  const at: number[] = [];
+  const run: number[] = [];
+  const share: number[] = [];
   const faces: number[] = [];
-  rows.forEach((row, i) => {
-    const [x = 0, y = 0, z = 0, sx = 0, sz = 0, right = 0, left = 0, clock = 0, fast = 0] = row;
-    for (let k = 0; k < across; k++) {
-      const o = -right + ((right + left) * k) / (across - 1);
-      const n = i * across + k;
-      at.set([x + sx * o, y, z + sz * o], n * 3);
-      run.set([clock, o, fast, row[HEAD + k] ?? 0], n * 4);
-      if (i && k) faces.push(n - across - 1, n - across, n, n - across - 1, n, n - 1);
-    }
-  });
+  for (const rows of runs)
+    rows.forEach((row, i) => {
+      const [x = 0, y = 0, z = 0, sx = 0, sz = 0, right = 0, left = 0, clock = 0, fast = 0] = row;
+      for (let k = 0; k < across; k++) {
+        const o = -right + ((right + left) * k) / (across - 1);
+        const n = share.length;
+        at.push(x + sx * o, y + (row[HEAD + across + k] ?? 0), z + sz * o);
+        run.push(clock, o, fast, row[HEAD + k] ?? 0);
+        share.push(row[HEAD - 1] ?? 1);
+        // Nothing is drawn where all of it is the pool's.
+        if (i && k && ((row[HEAD - 1] ?? 1) > 0 || (rows[i - 1]?.[HEAD - 1] ?? 1) > 0))
+          faces.push(n - across - 1, n - across, n, n - across - 1, n, n - 1);
+      }
+    });
+  for (const { from, step, wide, way, deep, share: own } of pools) {
+    const first = share.length;
+    deep.forEach((depth, n) => {
+      const [x, z] = [from[0] + (n % wide) * step, from[2] + Math.floor(n / wide) * step];
+      at.push(x, from[1], z);
+      run.push((x * way[0] + z * way[1]) / DRIFT, z * way[0] - x * way[1], 0, depth);
+      share.push(own[n] ?? 0);
+      const four = [n - wide - 1, n - wide, n - 1, n];
+      if (n % wide === 0 || n < wide || !four.some((c) => (deep[c] ?? -1) > 0 && (own[c] ?? 0) > 0))
+        return;
+      const [a, b, c, d] = four.map((each) => each + first) as [number, number, number, number];
+      faces.push(a, c, d, a, d, b);
+    });
+  }
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(at, 3));
-  geometry.setAttribute('run', new BufferAttribute(run, 4));
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(at), 3));
+  geometry.setAttribute('run', new BufferAttribute(new Float32Array(run), 4));
+  geometry.setAttribute('share', new BufferAttribute(new Float32Array(share), 1));
   geometry.setIndex(faces);
   geometry.computeVertexNormals();
   return geometry;
@@ -56,24 +98,25 @@ const noise = /* glsl */ `
   float brookFolds(vec2 p) { return 0.62 * brookNoise(p) + 0.38 * brookNoise(p * 2.7 + 3.1); }
 `;
 
-/** Fresh water: clear over its bed, folded where it runs, and white where it falls. */
+/** Fresh water: clear over its bed, folded where it runs, and white where it is steep. */
 function skin(time: { value: number }, sky: { value: Color }): MeshLambertMaterial {
   const material = new MeshLambertMaterial({
     color: 0x2c6c6c,
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
+    forceSinglePass: true,
   });
   material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, { brookTime: time, brookSky: sky });
     shader.vertexShader =
-      'attribute vec4 run;\nvarying vec4 brook;\n' +
+      'attribute vec4 run;\nattribute float share;\nvarying vec4 brook;\nvarying float brookShare;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\n  brook = run;',
+        '#include <begin_vertex>\n  brook = run;\n  brookShare = share;',
       );
     shader.fragmentShader =
-      `uniform float brookTime;\nuniform vec3 brookSky;\nvarying vec4 brook;\n${noise}` +
+      `uniform float brookTime;\nuniform vec3 brookSky;\nvarying vec4 brook;\nvarying float brookShare;\n${noise}` +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -89,16 +132,9 @@ function skin(time: { value: number }, sky: { value: Color }): MeshLambertMateri
           // A thin broken line where it laps against the bank.
           white = max(white, 0.55 * smoothstep(0.52, 0.8, folds) * smoothstep(0.1, 0.03, deep));
           float bank = smoothstep(0.0, 0.045, deep);
-          // In the air it breaks into threads, and the threads into spray further down.
-          float falls = step(0.995, quick);
-          float threads = brookFolds(vec2(brook.y * 5.2 + 0.4 * sin(gone * 2.1), gone * 0.85));
-          float spray = brookFolds(vec2(brook.y * 2.3, gone * 3.4));
-          float body = smoothstep(0.30, 0.66, 0.62 * threads + 0.38 * spray);
-          white = mix(white, 0.45 + 0.55 * body, falls);
           diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.5, 0.75, smoothstep(0.1, 1.2, deep)),
             vec3(0.86, 0.93, 0.92), white);
-          diffuseColor.a = bank * max(mix(0.34, 0.8, smoothstep(0.05, 1.1, deep)), 0.9 * white);
-          diffuseColor.a = mix(diffuseColor.a, smoothstep(0.0, 0.7, deep * (0.35 + 0.9 * spray)) * mix(0.24, 0.94, body), falls);`,
+          diffuseColor.a = bank * max(mix(0.34, 0.8, smoothstep(0.05, 1.1, deep)), 0.9 * white);`,
         )
         .replace(
           '#include <normal_fragment_maps>',
@@ -114,8 +150,8 @@ function skin(time: { value: number }, sky: { value: Color }): MeshLambertMateri
           '#include <emissivemap_fragment>',
           /* glsl */ `#include <emissivemap_fragment>
           float glance = pow(1.0 - clamp(abs(dot(facing, normalize(vViewPosition))), 0.0, 1.0), 3.0);
-          totalEmissiveRadiance += brookSky * pow(skyOpen, 0.8) * mix((0.05 + 0.75 * glance) * (1.0 - white), 0.16, falls);
-          diffuseColor.a = max(diffuseColor.a, bank * glance * 0.8 * skyOpen * (1.0 - falls));`,
+          totalEmissiveRadiance += brookSky * pow(skyOpen, 0.8) * (0.05 + 0.75 * glance) * (1.0 - white);
+          diffuseColor.a = max(diffuseColor.a, bank * glance * 0.8 * skyOpen) * brookShare;`,
         );
   };
   material.customProgramCacheKey = () => 'brook';
@@ -130,7 +166,8 @@ export function brooks({ render }: Pick<CityServices, 'render'>, source = '/stre
   const time = { value: 0 };
   const sky = { value: day.clone() };
   const material = skin(time, sky);
-  let marks: { x: number; y: number; z: number; fast: number; fall: boolean; half: number }[] = [];
+  const airborne = fallSkin(noise, time, sky);
+  let marks: { x: number; y: number; z: number; fast: number; fall: number; half: number }[] = [];
   const meshes: Mesh<BufferGeometry, MeshLambertMaterial>[] = [];
   let gone = false;
   const ready = fetch(source)
@@ -138,22 +175,39 @@ export function brooks({ render }: Pick<CityServices, 'render'>, source = '/stre
       if (!response.ok) throw new Error(`Brooks request failed (${String(response.status)})`);
       const { across, brooks: found } = layout.parse(await response.json());
       if (gone) return;
-      for (const { name, rows } of found) {
-        const mesh = new Mesh(ribbon(rows, across), material);
-        mesh.name = `brook-${name}`;
-        meshes.push(mesh);
-        render.add(mesh, 'world');
-        marks.push(
-          ...rows.map(([x = 0, y = 0, z = 0, , , right = 0, left = 0, , fast = 0], i) => ({
-            x,
-            y,
-            z,
-            fast,
-            half: Math.min(right, left),
-            // In the air there is nothing to run over.
-            fall: fast >= 1 && y - (rows[i + 1]?.[1] ?? y) > 0.8,
-          })),
-        );
+      for (const brook of found) {
+        const { name, runs, falls } = brook;
+        const put = (mesh: Mesh<BufferGeometry, MeshLambertMaterial>) => {
+          meshes.push(mesh);
+          render.add(mesh, 'world');
+        };
+        const water = new Mesh(bed(brook, across), material);
+        water.name = `brook-${name}`;
+        put(water);
+        if (falls.length) {
+          const air = new Mesh(fallShapeOf(falls), airborne);
+          air.name = `brook-${name}-falls`;
+          // In front of the pool that it lands in.
+          air.renderOrder = 1;
+          put(air);
+        }
+        for (const [x = 0, y = 0, z = 0, , , right = 0, left = 0, , fast = 0] of runs.flat())
+          marks.push({ x, y, z, fast, half: Math.min(right, left), fall: 0 });
+        for (const { at, way, speed, drop, half } of falls) {
+          const n = Math.max(1, Math.round(drop / 1.75));
+          for (let i = 1; i <= n; i++) {
+            const down = (drop * i) / n;
+            const ahead = speed * Math.sqrt(down / 4.9);
+            marks.push({
+              x: at[0] + way[0] * ahead,
+              y: at[1] - down,
+              z: at[2] + way[1] * ahead,
+              fast: 1,
+              half,
+              fall: drop,
+            });
+          }
+        }
       }
     })
     .catch((error: unknown) => {
@@ -170,10 +224,11 @@ export function brooks({ render }: Pick<CityServices, 'render'>, source = '/stre
         const far2 = dx * dx + dy * dy + dz * dz;
         if (far2 > 14400) continue;
         // A fall is heard right across the meadow. A brook is not heard from the next field.
-        const force = mark.fall ? 5 : 0.03 + 0.5 * mark.fast;
+        const force = mark.fall ? Math.min(5, 1.6 * mark.fall) : 0.03 + 0.5 * mark.fast;
         const share = (force / (far2 + 6)) * (mark.fall ? 1 : Math.max(0, 1 - far2 / 1600));
         sum += share;
-        rush += mark.fall ? share : 0;
+        // Low ones splash. Only a high one roars.
+        rush += share * Math.min(1, mark.fall / 5);
         const near = share / Math.sqrt(far2 + 4);
         from[0] += dx * near;
         from[1] += dy * near;
@@ -208,6 +263,7 @@ export function brooks({ render }: Pick<CityServices, 'render'>, source = '/stre
         mesh.geometry.dispose();
       }
       material.dispose();
+      airborne.dispose();
     },
   };
 }
