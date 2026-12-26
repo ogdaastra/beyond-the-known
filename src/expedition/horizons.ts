@@ -1,4 +1,4 @@
-import { makerHatch } from './horizon-rooms';
+import { makerBed, makerHatch, serveries } from './horizon-rooms';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import {
   SYSTEM_ORDER,
@@ -71,6 +71,7 @@ import { crushing } from './manta';
 import { Reserve } from './reserve';
 import { SeaRelief } from './sea-relief';
 import type { Pose } from './strider';
+import type { Arm, Plate } from './printer';
 import type { Site } from './wall-projector';
 
 /** Things aboard her that other parts of the game know how to run. */
@@ -353,7 +354,16 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       half: (x1 - x0) / 2,
       side: 1,
       hatch: makerHatch,
+      plate: { frame: outside, at: place(makerBed), angle: 0, head: this.arm },
     };
+  }
+  /** What moves the arm of her fabricator. */
+  private readonly arm: Arm = { busy: 0, along: 0, up: 0 };
+  /** Where a dish is put down in her galley, or a thing on her workbench. */
+  servery(vessel: Vessel, bench: keyof typeof serveries): { readonly serves?: Plate } {
+    const frame = this.machines.get(vessel)?.outside;
+    const { at, angle } = serveries[bench];
+    return frame ? { serves: { frame, at: place(at), angle, head: 'served' } } : {};
   }
   readonly outside = (): Outside | null =>
     this.held && this.wheel && this.phase === 'aboard' ? this.held.outside : null;
@@ -1693,7 +1703,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     ...{ stopped: 0, flat: false, lights: false, rudder: 0, planes: 0, throttle: 0, load: 0 },
     ...{ quiet: false, tanks: 0, venting: 0, blowing: 0, speed: 0, depth: 0, under: 40 },
     ...{ hatch: 0, pool: 0, clamps: 0, bilge: 0, harm: 0, daylight: 1, far: 0 },
-    ...{ inside: false, alarm: false, still: false },
+    ...{ inside: false, alarm: false, still: false, arm: null },
     power: { drive: false, pumps: false, house: false, bay: false },
     screws: [0, 0],
     thrust: [0, 0],
@@ -1764,6 +1774,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     frame.daylight = daylight;
     frame.far = far;
     frame.still = still;
+    frame.arm = mine ? this.arm : null;
     frame.readings = mine && this.inside ? this.readings(vessel, ship) : null;
     return frame;
   }

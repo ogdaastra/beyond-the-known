@@ -26,6 +26,7 @@ import { Fleet, vesselSchema } from './fleet';
 import { Habitats, homeSchema, type KeepOut } from './habitats';
 import { Inventory, slotSchema, type Slot, type Stack } from './inventory';
 import type { KitPage } from './kit-parts';
+import type { Plate } from './printer';
 import { oldPlans } from './old-plans';
 import { Reserve } from './reserve';
 import { Survival } from './survival';
@@ -83,6 +84,8 @@ export interface Bench {
   readonly verb?: string;
   /** Draws its own page in place of a list of recipes. */
   readonly page?: KitPage;
+  /** Where what is made is put down, at a bench that is no fabricator. */
+  readonly serves?: Plate;
 }
 
 export interface Ingredient extends ItemAmount {

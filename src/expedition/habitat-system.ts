@@ -1,4 +1,4 @@
-import { hatchAt } from './fabricator-shape';
+import { bedAt, hatchAt } from './fabricator-shape';
 import {
   Color,
   InstancedMesh,
@@ -666,11 +666,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
 
   private makerSite(home: Home, piece: Piece): Site {
     const pose = this.kit.habitats.pose(home, piece);
+    const frame = {
+      position: new Vector3(...home.toWorld(pose.x, pose.y, pose.z)),
+      turn: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), home.heading + pose.angle),
+    };
     return {
-      frame: {
-        position: new Vector3(...home.toWorld(pose.x, pose.y, pose.z)),
-        turn: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), home.heading + pose.angle),
-      },
+      frame,
+      plate: { frame, at: bedAt, angle: 0, head: 'rails' },
       at: [0.31, 0, 0],
       angle: 0,
       half: 0.75,

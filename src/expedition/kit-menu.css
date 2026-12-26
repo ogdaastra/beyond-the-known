@@ -55,8 +55,11 @@
 .kit-menu[data-stood] :is(.kit-body, .kit-detail, .kit-title) {
   transform-style: preserve-3d;
 }
-/* Not a menu that has the window to itself, but still over what the game says in its corners. */
+/* Not a menu that has the window to itself, but still over what the game says in its corners. Only
+   those are fixed by the browser. Left to itself this one would lie on the page, under the picture. */
 .kit-menu[data-beside] {
+  position: fixed;
+  inset: 0 auto auto 0;
   z-index: 3;
 }
 /* The arm is on its way up, and has not said yet where the sheet goes. */
@@ -702,7 +705,12 @@
   font-weight: 600;
 }
 .kit-actions
-  button:first-child:not([aria-disabled='true'], [data-key='split'], [data-key='discard']):hover {
+  button:first-child:not(
+    [aria-disabled='true'],
+    [data-working],
+    [data-key='split'],
+    [data-key='discard']
+  ):hover {
   background: #ffdcae;
 }
 .kit-actions button[aria-disabled='true'] {
