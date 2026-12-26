@@ -1,4 +1,5 @@
 import type { AudioHandle, FieldMotif, Presence } from '../contracts';
+import { decodeFine } from './fine';
 import { PlaceMusic, type Stem } from './place-music';
 
 // G, A, B, D, E. Keep the glass tones in the register of the piano.
@@ -68,7 +69,7 @@ export class StoryScore {
       const buffer = fetch(this.files[key], { signal })
         .then(async (response) => {
           if (!response.ok || signal.aborted) return null;
-          const decoded = await ctx.decodeAudioData(await response.arrayBuffer());
+          const decoded = await decodeFine(ctx, await response.arrayBuffer());
           this.ready.set(key, decoded);
           return decoded;
         })
