@@ -874,6 +874,83 @@ function abyssFloss(): BufferGeometry {
   return c.build(0.34);
 }
 
+/** A length of cord with the bells still on it, snagged on a stone. */
+function shedBells(): BufferGeometry {
+  const c = new Carver();
+  c.rock(bare(0x343e46, 0x7e8c93, 0x8b9088), { at: [-0.12, 0.05, 0.05], size: [0.36, 0.17, 0.27], seed: 23, cuts: 7, detail: 3 }); // prettier-ignore
+  c.rock(bare(0x343e46, 0x7e8c93, 0x8b9088), { at: [0.34, 0, -0.2], size: [0.11, 0.06, 0.09], seed: 5, cuts: 4 }); // prettier-ignore
+  // Over the stone and down into the silt, first one way and then the other.
+  const way = (t: number): Triple => [
+    -0.62 + 1.3 * t,
+    0.018 + 0.235 * Math.exp(-(((t - 0.38) / 0.2) ** 2)),
+    0.24 * sin(t * 5.4 + 0.6),
+  ];
+  const cord = Array.from({ length: 53 }, (_, i): Triple => {
+    const t = i / 52;
+    const [x, y, z] = way(t);
+    // Both ends are in the silt.
+    return [x, y - 0.05 * (1 - smooth(min(t, 1 - t), 0, 0.05)), z + 0.012 * sin(t * 41)];
+  });
+  c.tube(
+    ({ u, v }) => dim(shade(0xcfc7a8, 0.16), 0.84 + 0.2 * sin((v + u * 46) * TAU * 2)),
+    cord,
+    () => 0.0115,
+    7,
+  );
+  for (const [t, tip, lean, size] of [
+    [0.06, 1.1, 0.5, 0.9],
+    [0.24, 0.75, -0.9, 1.1],
+    [0.41, 0.5, 0.7, 1.25],
+    [0.6, 0.9, -0.4, 1],
+    [0.78, 1.25, 0.9, 1.15],
+    [0.95, 0.95, -0.8, 0.85],
+  ] as const) {
+    const [x, y, z] = way(t);
+    // Each lies on its side, and its light shows at the mouth.
+    c.group(
+      {
+        at: [x, y + 0.05 * size, z + 0.05 * Math.sign(lean)],
+        turn: [tip, t * 9, lean],
+        scale: size,
+      },
+      () => {
+        bell(c, t * 40);
+      },
+    );
+  }
+  return c.build(0.3);
+}
+
+/** One bell, with its crown above and the hairs under its lip. Its light shows at the mouth. */
+export function bell(c: Carver, seed: number, sides = 20): void {
+  const roll = dice(seed + 3);
+  const [crown, lip, inside] = [shade(0x7fa3b8, 0.75), shade(0xf6d5e2, 0.7), shade(0xffe2ac, 0.3)];
+  // Down the outside, round the lip and up the inside again.
+  c.turned(
+    ({ u, rise }) =>
+      dim(
+        u < 0.58
+          ? blend(crown, lip, smooth(u, 0.08, 0.5))
+          : blend(lip, inside, smooth(u, 0.58, 0.8)),
+        1 + 0.07 * rise,
+      ),
+    [[0.056, 0], [0.05, 0.026], [0.024, 0.044], [-0.012, 0.05], [-0.043, 0.066], [-0.056, 0.083], [-0.056, 0.076], [-0.036, 0.055], [0, 0.041], [0.026, 0.028], [0.034, 0]], // prettier-ignore
+    sides,
+    { steps: 26, lobes: 5, depth: 0.055 },
+  );
+  c.rock(shade(0xffecc0, 0.5), { at: [0, -0.026, 0], size: [0.03, 0.036, 0.03], seed, cuts: 0, rough: 0, detail: 2 }); // prettier-ignore
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU + roll(-0.2, 0.2);
+    const [x, z, long] = [cos(a), sin(a), roll(0.06, 0.12)];
+    c.tube(
+      ({ u }) => blend(lip, shade(0xffffff, 0.4), u),
+      curve([[x * 0.076, -0.052, z * 0.076], [x * 0.09, -0.052 - long * 0.5, z * 0.09], [x * roll(0.07, 0.1), -0.052 - long, z * roll(0.07, 0.1)]], 6), // prettier-ignore
+      (u) => 0.0028 * (1 - u) + 0.0006,
+      3,
+    );
+  }
+}
+
 export const materialModels: Readonly<Record<string, DepositModel>> = {
   clay_pan: { geometry: clayPan, material: 'grain', chips: 0xc26446, aim: 0.14 },
   basalt_outcrop: {
@@ -989,6 +1066,14 @@ export const materialModels: Readonly<Record<string, DepositModel>> = {
     aim: 0.8,
     sway: 0.26,
     light: 0.4,
+  },
+  shed_bells: {
+    geometry: shedBells,
+    material: 'crystal',
+    chips: 0xffe9c2,
+    aim: 0.2,
+    light: 0.42,
+    pulse: true,
   },
   citron_spar: {
     geometry: () =>

@@ -4,7 +4,7 @@ import type {
   CharacterMoveResult,
   ColliderDesc,
   ColliderHandle,
-  CollisionGroup,
+  RayGroup,
   PhysicsService,
   RaycastHit,
   Vec3,
@@ -99,7 +99,7 @@ export function createHeightFieldPhysicsStub(heightAt: HeightSampler = () => 0):
       origin: Vec3,
       direction: Vec3,
       maxDistance: number,
-      groups?: readonly CollisionGroup[],
+      groups?: readonly RayGroup[],
     ): RaycastHit | null {
       if (groups && !groups.includes('terrain')) return null;
       // March along the ray until it passes below the height function.

@@ -4,7 +4,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { ColliderHandle } from '../../src/contracts';
 import type { CityServices } from '../../src/world/city/mason';
 import { mountDescent } from '../../src/world/descent';
-import { bowl, bowls, levelOf, spills, standing } from '../../src/world/descent/plan';
+import { fallen, steps } from '../../src/world/descent/beds';
+import { bowl, bowls, fall, levelOf, row, spills, standing } from '../../src/world/descent/plan';
 import type { Ground } from '../../src/world/terrain/ground';
 import { readLand } from './scatter/survey';
 
@@ -108,5 +109,25 @@ describe('the bowls of air on the slopes', () => {
     all.dispose();
     expect(added.size).toBe(0);
     expect(colliders).toBe(0);
+  });
+});
+
+describe('what else lies down there', () => {
+  it('rests on the bed as the bed is now', () => {
+    const { middle, step, rows } = fallen;
+    const half = ((rows.length - 1) * step) / 2;
+    for (const [k, line] of rows.entries())
+      for (const [i, y] of line.entries()) {
+        const [x, z] = [middle[0] - half + i * step, middle[1] - half + k * step];
+        expect(Math.abs(bed(x, z, -90) - y), `bones at ${x}, ${z}`).toBeLessThan(0.06);
+      }
+    for (const [x, y, z] of steps)
+      expect(Math.abs(bed(x, z, y + 5) - y), `print at ${x}, ${z}`).toBeLessThan(0.05);
+  });
+
+  it('lies on a shelf with nothing over it, and in a hall with a roof', () => {
+    for (const [dx, dz] of about(9))
+      expect(Math.abs(bed(fall[0] + dx, fall[2] + dz, 0) - fall[1])).toBeLessThan(1.5);
+    expect(bed(row[0], row[2], 0)).toBeGreaterThan(row[1] + 20);
   });
 });

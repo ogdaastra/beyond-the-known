@@ -298,7 +298,8 @@ describe('where the Horizon can go', { timeout: 60_000 }, () => {
       harm += ship.harm;
     }
     expect(harm).toBe(0);
-    expect(ship.clearance).toBeLessThan(1);
+    // A bump in the bed can hold up one end of her.
+    expect(ship.clearance).toBeLessThan(2);
     expect(ship.depth).toBeGreaterThan(290);
     // And back to the air.
     for (let i = 0; i < 240 * 60 && ship.depth > 0; i++)

@@ -307,8 +307,9 @@ export class Builder implements GameSystem {
   /** Take it in hand, or say why not. Nothing else happens until they use it. */
   takeOut(): string | null {
     if (this.slipway.aboard?.()) return 'Step out first.';
-    return this.kit.takeUpBuilder()
-      ? null
+    if (this.kit.takeUpBuilder()) return null;
+    return this.kit.hasBuilder
+      ? 'Clear some space in the pack first.'
       : 'Building needs a habitat builder. A fabricator can make one.';
   }
   private refuse(text: string): void {

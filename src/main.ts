@@ -103,6 +103,7 @@ import { resettle } from './expedition/resettle';
 import { HabitatSystem } from './expedition/habitat-system';
 import { HomePage } from './expedition/home-page';
 import { HomeWatch } from './expedition/home-watch';
+import { BellLines } from './expedition/bell-lines';
 import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
 import { Fragments } from './expedition/fragments';
@@ -1061,6 +1062,7 @@ async function boot(): Promise<void> {
   // Carrying and making things. Every part reads the one expedition record.
   let deposits: Deposits | undefined;
   let decoys: Decoys | undefined;
+  let bellLines: BellLines | undefined;
   let salvage: Salvage | undefined;
   let diver: Breath | undefined;
   let samples: LivingSamples | undefined;
@@ -1080,15 +1082,17 @@ async function boot(): Promise<void> {
     const use = ({ id, use }: Pick<ItemDefinition, 'id' | 'use'>): string | null => {
       const refusal = use?.lure
         ? (decoys?.drop(id, use.lure) ?? null)
-        : use?.charge
-          ? power()
-          : use?.breath
-            ? breathe(use.breath)
-              ? null
-              : 'Your air is already full.'
-            : use
-              ? kit.survival.take(use)
-              : 'That cannot be used.';
+        : use?.line
+          ? (bellLines?.start() ?? null)
+          : use?.charge
+            ? power()
+            : use?.breath
+              ? breathe(use.breath)
+                ? null
+                : 'Your air is already full.'
+              : use
+                ? kit.survival.take(use)
+                : 'That cannot be used.';
       // A power cell stays theirs, with whatever is left in it.
       if (!refusal && !use?.charge) kit.consume(id);
       return refusal;
@@ -1268,7 +1272,19 @@ async function boot(): Promise<void> {
             : null,
       still,
     );
-    systems.push(decoys);
+    bellLines = new BellLines(
+      kit,
+      interaction,
+      () =>
+        vehicles?.piloted || cabs?.aboard
+          ? 'Not from in here.'
+          : habitats?.here()
+            ? 'It needs water to hang in.'
+            : null,
+      still,
+    );
+    persistence.register(bellLines.saveProvider());
+    systems.push(decoys, bellLines);
     samples = new LivingSamples(interaction, kit, () => alive);
     tools = new HandTools(kit, {
       deposits,
@@ -1772,6 +1788,7 @@ async function startScene(
     const openLife = systems.find((system) => system instanceof OpenLife);
     const giantLife = systems.find((system) => system instanceof GiantLife);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
+    const bellLines = systems.find((system) => system instanceof BellLines);
     const scenery = systems.find((system) => system instanceof Scenery);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
@@ -1787,6 +1804,7 @@ async function startScene(
       ...(openLife && { openLife }),
       ...(giantLife && { giantLife }),
       ...(slopeLife && { slopeLife }),
+      ...(bellLines && { bellLines }),
       ...(scenery && { scenery }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),

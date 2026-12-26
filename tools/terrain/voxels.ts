@@ -66,8 +66,12 @@ export function carve(land: Land, tile: Tile): Voxels {
   const CLOSE = eaten ? 9 : 5;
   const data = new Int16Array(SPAN * SPAN * tall);
   const local = land.pieces.filter(
-    ({ box: [x0, , z0, x1, , z1] }) =>
-      x1 > ox - 8 && x0 < ox + TILE + 8 && z1 > oz - 8 && z0 < oz + TILE + 8,
+    // As far as the cells below look, or this tile and the next do not agree on what is between them.
+    ({ box: [x0, , z0, x1, , z1], k: soft }) =>
+      x1 > ox - 11 - soft &&
+      x0 < ox + TILE + 11 + soft &&
+      z1 > oz - 11 - soft &&
+      z0 < oz + TILE + 11 + soft,
   );
 
   const point = (pieces: readonly Piece[], x: number, y: number, z: number) => {

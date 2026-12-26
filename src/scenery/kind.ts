@@ -1,4 +1,5 @@
 import type { GroundSample } from '../contracts';
+import type { Shell } from '../core/shell';
 import { clamp, smooth } from './growth';
 import type { Form } from './land-forms';
 import type { Area } from './places';
@@ -96,8 +97,10 @@ export interface Kind {
   readonly climb?: number;
   /** Large enough to be missed from the reflection in the water. */
   readonly mirrored?: true;
-  /** Half of the solid part, as shares of its height. Only the large ones are solid. */
+  /** Half of the room that a solid one takes from the others, as shares of its height. */
   readonly solid?: { readonly half: readonly [number, number, number]; readonly from: number };
+  /** What of it is hard, from this many metres tall. Left out, anybody goes straight through it. */
+  readonly shell?: Shell & { readonly from: number };
   /** Radius of the soft dark under it, as a share of its height. */
   readonly shade?: number;
   /** Radius of the light it lets fall on the ground, as a share of its height. */

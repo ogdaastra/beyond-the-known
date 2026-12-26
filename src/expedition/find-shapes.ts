@@ -1,9 +1,10 @@
 import { Sphere, Vector3, type BufferGeometry } from 'three';
 import { depositModel } from './deposit-models';
+import { shellFor } from './find-shell';
 import type { FindReply, FindRequest } from './find.worker';
 import { unpack } from './packed';
 
-type Take = (shape: BufferGeometry) => void;
+type Take = (shape: BufferGeometry, shell: readonly Float32Array[]) => void;
 interface Order {
   readonly model: string;
   readonly look: number;
@@ -30,13 +31,13 @@ export class FindShapes {
   private start(): Worker | null {
     if (this.worker || typeof Worker === 'undefined') return this.worker;
     const worker = new Worker(new URL('./find.worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data: { id, shape, ball } }: MessageEvent<FindReply>) => {
+    worker.onmessage = ({ data: { id, shape, shell, ball } }: MessageEvent<FindReply>) => {
       const order = this.orders.get(id);
       if (!this.orders.delete(id) || !order) return;
       const geometry = unpack(shape);
       const [x, y, z, radius] = ball;
       geometry.boundingSphere = new Sphere(new Vector3(x, y, z), radius);
-      order.take(geometry);
+      order.take(geometry, shell);
     };
     // Better a short halt than nothing to gather.
     worker.onerror = () => {
@@ -49,8 +50,9 @@ export class FindShapes {
     const orders = [...this.orders.values()];
     this.orders.clear();
     for (const { model, look, take } of orders) {
-      const { geometry, looks } = depositModel(model);
-      take((looks?.[look] ?? geometry)());
+      const kind = depositModel(model);
+      const shape = (kind.looks?.[look] ?? kind.geometry)();
+      take(shape, shellFor(kind, shape));
     }
   }
 

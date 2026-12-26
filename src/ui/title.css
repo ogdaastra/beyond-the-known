@@ -40,6 +40,7 @@
 }
 .title-content {
   --width: clamp(18rem, min(30vw, 50vh), 31rem);
+  --words: clamp(1em, 1.25vw, 1.5em);
   width: var(--width);
   max-width: calc(100vw - 18vw);
   display: flex;
@@ -57,7 +58,7 @@
 .title-difficulty,
 .title-content [role='status'] {
   width: min(100%, 21em);
-  font-size: clamp(1em, 1.25vw, 1.5em);
+  font-size: var(--words);
 }
 /* Words on the water, and nothing round them. What is chosen is gold and underlined. */
 .title-actions {
@@ -134,14 +135,14 @@
   color: var(--muted);
   margin: clamp(0.8rem, 3vh, 2.2rem) 0 0;
   text-shadow: 0 1px 4px #04151b;
-  font-size: 0.88em;
+  font-size: calc(var(--words) * 0.88);
   overflow-wrap: anywhere;
 }
 .title-screen[data-confirm] [role='status'] {
   order: -1;
   margin: 0 0 1em;
   color: var(--paper);
-  font-size: 1.1em;
+  font-size: calc(var(--words) * 1.1);
 }
 .title-screen[data-confirm] h1 {
   order: -2;

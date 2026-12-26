@@ -130,7 +130,7 @@
   background: linear-gradient(to top, rgb(125 251 230 / 27%), rgb(125 251 230 / 9%));
 }
 .kit-menu .kit-tile[aria-pressed='true'] {
-  color: var(--gold);
+  color: #fff0da;
   background: linear-gradient(to top, rgb(255 194 122 / 34%), rgb(255 194 122 / 13%));
 }
 .kit-tile > .item-icon {
@@ -144,6 +144,24 @@
   text-align: center;
   text-wrap: balance;
   overflow-wrap: break-word;
+}
+/* Over the wrist there is room for larger ones. */
+.kit-menu[data-stood] .kit-shelves {
+  --rail-pad: 3.5em;
+}
+.kit-menu[data-stood] .kit-tiles {
+  --tile: calc(5.7em / var(--text-scale, 1));
+  grid-auto-rows: minmax(min-content, 7em);
+  gap: 0.5em;
+}
+.kit-menu[data-stood] .kit-tile {
+  & > .item-icon {
+    width: 3.4em;
+    height: 3.4em;
+  }
+  & > span {
+    font-size: max(0.88em, 12px);
+  }
 }
 /* What cannot be made yet steps back, and can still be read. */
 .kit-tile:not([data-ready], [aria-pressed='true'], :hover, :focus-visible) {

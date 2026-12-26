@@ -173,12 +173,13 @@ export class MaterialsPage implements KitPage {
     const first = makes.find((recipe) => kit.knows(recipe));
     if (first) {
       const on = kit.tracked === first.id;
+      const short = kit.tally(first.ingredients).some(({ held, count }) => held < count);
       nodes.push(
         el(
           'div',
           'kit-actions',
           button(
-            on ? 'Stop tracking' : 'Track what is missing',
+            on ? 'Stop tracking' : short ? 'Track what is missing' : 'Track',
             () => {
               this.picked = item.id;
               kit.track(on ? null : first.id);

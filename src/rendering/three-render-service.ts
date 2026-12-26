@@ -758,7 +758,7 @@ export function createRenderSystem(
     roofIn -= dt;
     if (roofIn <= 0 && (game.sky.rain > 0.02 || (game.sky.local?.dust ?? 0) > 0.02)) {
       roofIn = 0.25;
-      roof = indoors || game.physics.raycast(eye, up, 24, ['static', 'terrain']) !== null;
+      roof = indoors || game.physics.raycast(eye, up, 24, ['built', 'terrain']) !== null;
     }
     service.followSky(game.sky, dt, {
       roof,

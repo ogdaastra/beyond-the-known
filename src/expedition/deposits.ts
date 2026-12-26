@@ -31,6 +31,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { stood } from '../core/shell';
 import { Chips } from './chips';
 import { CuttingArc } from './cutting-arc';
 import { depositModel, type DepositModel } from './deposit-models';
@@ -50,6 +51,8 @@ const REACH = 3.1;
 const AT_HAND = 60;
 /** Interaction targets exist only this close, so a planet of sites costs nothing to aim past. */
 const NEAR = 7;
+/** Metres off at which a loose stone or a crystal becomes solid. */
+const STEPS = 24;
 const SURVEY_SECONDS = 1;
 const PING_SECONDS = 14;
 const VIEW = { low: 110, medium: 220, high: 400 } as const;
@@ -82,6 +85,8 @@ interface Registrar {
 interface Look {
   /** Null until somebody has been near enough to see one, and its shape is made. */
   mesh: InstancedMesh | null;
+  /** The hard parts of it, if it is a stone that somebody could walk into. */
+  shell: readonly Float32Array[];
   readonly shown: Node[];
 }
 
@@ -124,8 +129,8 @@ interface Node {
   /** It has given notice for this round. */
   warned: boolean;
   look: number;
-  /** Something this size is not walked through. */
-  solid: ColliderHandle | null;
+  /** What nobody walks through. */
+  solids: ColliderHandle[];
   readonly pose: Matrix4;
   release: Unsubscribe | null;
 }
@@ -343,7 +348,11 @@ export class Deposits implements GameSystem {
     const skin = model.skin?.() ?? null;
     const material = skin?.material ?? findSkin(model);
     if (skin && definition.rhythm) this.jets ??= new EmberJets(render, definition.rhythm);
-    const looks = (model.looks ?? [model.geometry]).map((): Look => ({ mesh: null, shown: [] }));
+    const looks = (model.looks ?? [model.geometry]).map((): Look => ({
+      mesh: null,
+      shell: [],
+      shown: [],
+    }));
     const nodes: Node[] = [];
     const kind: Kind = {
       ...{ definition, model, looks, material, skin, nodes },
@@ -371,7 +380,7 @@ export class Deposits implements GameSystem {
         power: NaN,
         warned: false,
         look: 0,
-        solid: null,
+        solids: [],
         pose: new Matrix4(),
         release: null,
       };
@@ -385,12 +394,13 @@ export class Deposits implements GameSystem {
   private shape(kind: Kind): void {
     kind.asked = true;
     for (const [i, look] of kind.looks.entries())
-      this.shapes.ask(kind.definition.model, i, (geometry) => {
+      this.shapes.ask(kind.definition.model, i, (geometry, shell) => {
         const { render } = this.services ?? {};
         if (!render) {
           geometry.dispose();
           return;
         }
+        look.shell = shell;
         look.mesh = drawingOf(kind, geometry, i);
         render.add(look.mesh, 'world');
         look.shown.length = 0;
@@ -518,6 +528,19 @@ export class Deposits implements GameSystem {
     this.soften(services, node);
     const { mesh } = node.kind.looks[look] ?? {};
     if (!mesh) return;
+    if (!node.kind.model.great) {
+      const { elements } = node.pose;
+      for (const part of node.kind.looks[look]?.shell ?? [])
+        node.solids.push(
+          services.physics.addCollider({
+            group: 'growth',
+            position: [elements[12], elements[13], elements[14]],
+            shape: { kind: 'hull', points: stood(part, node.pose) },
+            userData: node.target,
+          }),
+        );
+      return;
+    }
     const { position } = mesh.geometry.attributes;
     if (!position) return;
     const vertices = new Float32Array(position.count * 3);
@@ -527,22 +550,23 @@ export class Deposits implements GameSystem {
         .applyMatrix4(node.pose)
         .toArray(vertices, i * 3);
     const { index } = mesh.geometry;
-    node.solid = services.physics.addCollider({
-      group: 'static',
-      position: [0, 0, 0],
-      shape: {
-        kind: 'trimesh',
-        vertices,
-        indices: index
-          ? new Uint32Array(index.array)
-          : new Uint32Array(position.count).map((_, i) => i),
-      },
-      userData: node.target,
-    });
+    node.solids.push(
+      services.physics.addCollider({
+        group: 'static',
+        position: [0, 0, 0],
+        shape: {
+          kind: 'trimesh',
+          vertices,
+          indices: index
+            ? new Uint32Array(index.array)
+            : new Uint32Array(position.count).map((_, i) => i),
+        },
+        userData: node.target,
+      }),
+    );
   }
   private soften({ physics }: GameServices, node: Node): void {
-    if (node.solid) physics.removeCollider(node.solid);
-    node.solid = null;
+    for (const solid of node.solids.splice(0)) physics.removeCollider(solid);
   }
 
   private readonly spot = new Vector3();
@@ -583,11 +607,16 @@ export class Deposits implements GameSystem {
             changed = true;
           }
           const look = this.lookOf(node);
-          if (kind.model.great && (stale || look !== node.look || !node.solid)) {
+          const changedLook = stale || look !== node.look;
+          if (kind.model.great && (changedLook || !node.solids.length)) {
             const later = busy && distance > AT_HAND;
             if (later) this.soften(services, node);
             else this.harden(services, node, look);
             busy = true;
+          } else if (!kind.model.great) {
+            const near = distance < STEPS && (!spent || !!kind.model.stays);
+            if (!near || changedLook) this.soften(services, node);
+            if (near && !node.solids.length) this.harden(services, node, look);
           }
           node.look = look;
           count++;
@@ -601,7 +630,7 @@ export class Deposits implements GameSystem {
             () => this.label(node),
           );
         else if (!offered && node.release) this.withdraw(node);
-        if (y === null && node.solid) this.soften(services, node);
+        if (y === null && node.solids.length) this.soften(services, node);
       }
       if (present.length !== count) {
         present.length = count;
@@ -945,7 +974,7 @@ export class Deposits implements GameSystem {
       // The rest of it stands, now and after a reload, until somebody comes back for it.
       this.kit.broken.set(node.key, gone + 1);
       node.look = this.lookOf(node);
-      if (node.kind.model.great && this.services) this.harden(this.services, node, node.look);
+      if (this.services) this.harden(this.services, node, node.look);
       this.deal(node.kind);
       this.interactions.relabel();
       return;

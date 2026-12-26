@@ -94,7 +94,9 @@ export class ScanHighlight implements GameSystem {
       light.level = 0;
     if (target) {
       this.lit = target;
-      light.shapes = services.physics.shapesOf?.(target) ?? [];
+      const shapes = services.physics.shapesOf?.(target) ?? [];
+      // Rough lumps only say where a stone is solid. What is lit up is the stone as it is drawn.
+      light.shapes = shapes[0]?.shape.kind === 'hull' ? [] : shapes;
       light.form = light.shapes.length ? null : this.form(target);
       light.ball = light.shapes.length || light.form ? null : this.interaction.bodyOf(target);
     }
