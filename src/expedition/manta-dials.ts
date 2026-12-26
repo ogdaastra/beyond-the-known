@@ -76,10 +76,8 @@ function print(): Texture {
   texture.anisotropy = 8;
   const c = canvas.getContext('2d');
   if (!c) return texture;
-  const face =
-    getComputedStyle(document.documentElement).getPropertyValue('--face') || 'sans-serif';
   const write = (text: string, x: number, y: number, size: number, tint: string) => {
-    c.font = `600 ${String(size)}px ${face}`;
+    c.font = `600 ${String(size)}px Saira, sans-serif`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillStyle = tint;
