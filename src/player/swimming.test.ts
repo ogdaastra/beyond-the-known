@@ -695,3 +695,28 @@ it('forgets its momentum when it is taken off or the swimmer is moved', () => {
   advance(30);
   expect(Math.abs(feet[2] - from)).toBeLessThan(0.05);
 });
+
+it('says how fast they take themselves up or down, whatever the sea does with them', () => {
+  const { feet, held, advance, player } = pool(210, -300, [0, 4, 0], -400);
+  advance(60);
+  expect(player.climb).toBe(0);
+  held.add('swim_up');
+  advance(30);
+  expect(player.climb).toBeGreaterThan(1.5);
+  expect(player.climb).toBeLessThan(3.4);
+  held.clear();
+  const calm = pool(210, -5, null, -60);
+  calm.held.add('swim_down').add('sprint');
+  calm.advance(90);
+  expect(calm.player.climb).toBeCloseTo(-4.4, 1);
+  // On the bottom they go nowhere, however hard they try.
+  calm.advance(900);
+  expect(calm.feet[1]).toBe(-60);
+  expect(calm.player.climb).toBeCloseTo(0);
+  expect(feet[1]).toBeGreaterThan(-300);
+
+  const helped = pool(210, -100, null, -400, undefined, false, undefined, () => true);
+  helped.held.add('swim_up');
+  helped.advance(120);
+  expect(helped.player.climb).toBeLessThan(2.7);
+});

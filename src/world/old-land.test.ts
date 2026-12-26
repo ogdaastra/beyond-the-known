@@ -127,3 +127,13 @@ it('knows where rock came up through a court and a door until the twelfth', () =
     expect(sameLand(land, [16, 8, 80])).toBe(true);
   }
 });
+
+it('knows where ledges go down into the pit in the bay since the thirteenth', () => {
+  for (const land of [7, 11, 13]) expect(sameLand(land, [-39, -16, -83])).toBe(false);
+  for (const at of [
+    [16, 8, 80],
+    [-150, 12, -40],
+    [-39, 12, -83],
+  ] as const)
+    expect(sameLand(13, [...at]), at.join()).toBe(true);
+});

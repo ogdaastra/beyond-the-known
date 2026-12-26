@@ -569,4 +569,30 @@ export const body: readonly Source[] = [
     'R11-26-Walking on Various Surfaces',
     [{ name: 'way-home', at: [[0.69, 3.95]], above: 50, fade: [0.02, 1.5] }],
   ),
+  usc(
+    'ia600709.us.archive.org/23/items/SSE_Library_BELLS',
+    'HANDBELL/BELLHand_Glass bell; medium size_CS_USC',
+    [
+      // Their own ears. What goes on inside a head cannot be recorded, so it is a glass bell.
+      { name: 'ringing', at: [[8.95, 10.55]], tone: 2116, loop: 0.2 },
+    ],
+  ),
+  usc('ia601600.us.archive.org/27/items/Red_Library_Voices_Men_1', 'R15-56-Man Groaning in Sleep', [
+    {
+      // Words that do not become words, held in behind the mask.
+      name: 'daze',
+      at: [
+        [1.28, 2.5],
+        [2.52, 4.02],
+        [5.2, 7.45],
+        [8.68, 10.7],
+        [11.72, 13.85],
+        [15.34, 16.12],
+      ],
+      above: 90,
+      below: 1500,
+      hiss: [7.95, 8.6],
+      fade: [0.03, 0.2],
+    },
+  ]),
 ];
