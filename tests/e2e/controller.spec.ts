@@ -265,18 +265,23 @@ test('an animal that asks for it is petted with a controller', async ({ page }) 
   const [x, y, z] = await grounds(page, 'basin_burble', 5);
   await face(page, [x, y + 1.5, z + 6], [x, y + 1.5, z]);
   // It is met on a day when it is not shy, a little way off, and does the rest by itself.
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     const game = (window as Life).__BTK__;
     const one = game?.openLife?.burbles[5];
     if (!game || !one) throw new Error('No animal');
     if (game.survival) Object.assign(game.survival, { step: () => undefined });
     const { x, y, z } = game.render.camera.position;
-    Object.assign(one, { met: true, shy: false, wait: 0 });
+    // On a slow machine it has met them by now, and may be hiding or be asking already.
+    Object.assign(one, { met: true, shy: false, wait: 0, mood: 'home', since: 0 });
     one.rover.position.splice(0, 3, x, y - 0.3, z - 2.5);
+    // A prompt from before that goes away first.
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
   });
   const strokes = () =>
     page.evaluate(() => (window as Life).__BTK__?.openLife?.burbles[5]?.strokes ?? 0);
-  await expect(prompt(page)).toContainText('Pet', { timeout: 40000 });
+  await expect(prompt(page).filter({ hasText: 'Pet', visible: true })).toBeVisible({
+    timeout: 40000,
+  });
   await press(page, 'X');
   await expect.poll(strokes, { timeout: 40000 }).toBeGreaterThan(0);
 });

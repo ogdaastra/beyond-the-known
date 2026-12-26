@@ -180,6 +180,7 @@ import { quietSea } from './quiet-sea';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
+import { mountDescent } from './world/descent';
 import { mountPassages } from './world/passages';
 import { mountWrecks } from './world/wrecks';
 import { swellAt } from './world/glow';
@@ -688,6 +689,9 @@ async function boot(): Promise<void> {
   const wrecks = streamed
     ? mountWrecks({ physics, bus, render: cullTerrain(render), world })
     : undefined;
+  const descent = streamed
+    ? mountDescent({ physics, bus, render: cullTerrain(render), world })
+    : undefined;
   const passages = streamed
     ? mountPassages({ physics, bus, render: cullTerrain(render), world })
     : undefined;
@@ -867,6 +871,7 @@ async function boot(): Promise<void> {
         for (const part of deepest ? [deepest.scene, deepest.works] : [])
           part.update(clock.paused ? 0 : dt, clock.elapsed, settings.values.reducedMotion, eye);
         wrecks?.update(clock.elapsed, settings.values.reducedMotion, eye);
+        descent?.update(eye);
         passages?.update(clock.paused ? 0 : dt, settings.values.reducedMotion, eye);
         if (far && realm) {
           const { held, freed } = far.under.state;
@@ -885,6 +890,7 @@ async function boot(): Promise<void> {
         deepest?.scene.dispose();
         far?.dispose();
         passages?.dispose();
+        descent?.dispose();
         wrecks?.dispose();
         realm?.dispose();
         city?.dispose();

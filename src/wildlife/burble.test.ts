@@ -72,6 +72,28 @@ describe('the one that asks to be stroked', () => {
     expect(said).toEqual([]);
   });
 
+  it('keeps in front of somebody that a current carries along', () => {
+    const { one, run, far, visitor } = find(false);
+    const drift = () => {
+      visitor.position[2] -= 0.16 * STEP;
+      return undefined;
+    };
+    run(20, () => one.mood === 'asking');
+    run(1.5, drift);
+    expect(one.pet()).toBe(true);
+    run(PETTING.over + 4.5, drift);
+    expect(one.mood).toBe('asking');
+    run(6, () => {
+      drift();
+      const [x, y, z] = one.rover.position;
+      const [ex, ey, ez] = visitor.position;
+      // Their look goes level along -z.
+      expect((ez - z) / Math.hypot(x - ex, y - ey, z - ez)).toBeGreaterThan(0.85);
+      expect(far()).toBeGreaterThan(0.65);
+      return undefined;
+    });
+  });
+
   it('comes up under the palm, shuts its eyes and purrs', () => {
     const { one, said, run, visitor } = find(false);
     run(24, () => one.mood === 'asking' && said.includes('ask'));

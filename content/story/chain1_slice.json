@@ -488,6 +488,32 @@
         ]
       },
       {
+        "id": "thr_first_way_down",
+        "title": "The first way down",
+        "question": "Stone bowls stand on the slopes with air in them, each deeper than the last. Who needed them, when there were towers?",
+        "leads": [
+          {
+            "discovery": "ruins_bowl_of_air",
+            "text": "A thread of bubbles comes up from the slope where the bright water ends. Follow it down."
+          },
+          {
+            "discovery": "expanse_worn_rim",
+            "text": "There is another thread of bubbles further out, from about twice as deep."
+          },
+          {
+            "discovery": "expanse_strung_pebbles",
+            "text": "The bands go one, two. A third bowl should be as far down again."
+          },
+          {
+            "discovery": "expanse_hung_bowl",
+            "text": "A fourth, if they got that far. The ground is steep there."
+          }
+        ],
+        "also": ["expanse_long_line_reel"],
+        "answer": "ins_opt_one_breath_at_a_time",
+        "realisations": []
+      },
+      {
         "id": "thr_first_count",
         "title": "One, two, three, four",
         "question": "Every measure here is one, two, three or four of something. Who began to count like that?",

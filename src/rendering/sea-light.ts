@@ -102,7 +102,7 @@ const light = `
       // light comes up out of the floor.
       float roomed = seaRoomed(depth);
       day += (0.12 + 0.88 * diffuseColor.rgb) * vec3(0.045, 0.13, 0.17) * (0.62 + 0.38 * seaUp.y)
-        * smoothstep(38.0, 95.0, depth) * (1.0 - roomed);
+        * smoothstep(26.0, 74.0, depth) * (1.0 - roomed);
       day += diffuseColor.rgb * vec3(1.25, 1.08, 0.58) * smoothstep(170.0, 315.0, depth)
         * (0.62 - 0.38 * seaUp.y) * (1.0 - roomed);
       #ifdef SKY_KNOWN
