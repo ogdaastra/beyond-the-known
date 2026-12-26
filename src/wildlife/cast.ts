@@ -14,7 +14,7 @@ import { SCAN_REACH } from '../core/scan-reach';
 import { Herd, type Look } from './herd';
 import type { Senses } from './living-sea';
 import type { Point } from './round';
-import { Sighting } from './sighting';
+import { Sighting } from '../core/sighting';
 
 export type Part = readonly [along: number, up: number, girth: number];
 

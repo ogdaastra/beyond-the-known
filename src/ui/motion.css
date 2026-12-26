@@ -210,13 +210,18 @@
     & > .title-landscape {
       transition: scale 1s ease-in;
     }
+    & > .title-film {
+      transition:
+        opacity 0.6s ease-out,
+        scale 1s ease-in;
+    }
     &:not([open]) {
       opacity: 0;
       & > .title-content {
         opacity: 0;
         translate: 0 -0.8em;
       }
-      & > .title-landscape {
+      & > :is(.title-landscape, .title-film) {
         scale: 1.05;
       }
     }

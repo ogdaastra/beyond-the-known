@@ -582,6 +582,9 @@ export function createThreeRenderService(
     setScanLight(light) {
       scanGlow.set(light);
     },
+    readyScanLight(ways) {
+      scanGlow.ready(ways);
+    },
     async warm() {
       // A software renderer draws the first view no slower for having waited, only later. It makes
       // the simpler shapes a few at a time, between its first frames.

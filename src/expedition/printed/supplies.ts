@@ -25,6 +25,7 @@ import {
 import { many, rope } from './components';
 import type { Models } from './models';
 import { HALF, TAU, type Pair, type Smith, type Triple } from './smith';
+import { squeezebox } from './squeezebox';
 
 const { abs, cos, max, sin, PI } = Math;
 
@@ -433,6 +434,7 @@ export const supplies: Models = {
       s.ring(dark, 1.9, 0.4, [0, 0.35, 0]);
     },
   ],
+  itm_squeezebox: [0.34, squeezebox],
   itm_bell_line: [
     0.3,
     (s) => {

@@ -1,6 +1,20 @@
 [
   {
     "schemaVersion": 1,
+    "id": "rcp_squeezebox",
+    "result": { "item": "itm_squeezebox", "count": 1 },
+    "ingredients": [
+      { "item": "itm_amber_resin", "count": 2 },
+      { "item": "itm_horn_fibre", "count": 2 },
+      { "item": "itm_iron_slate", "count": 2 }
+    ],
+    "group": "supplies",
+    "seconds": 2.6,
+    "power": 3,
+    "unlock": "start"
+  },
+  {
+    "schemaVersion": 1,
     "id": "rcp_air_flask",
     "result": {
       "item": "itm_air_flask",
