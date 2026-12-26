@@ -13,11 +13,6 @@
   font: 600 calc(1.125rem * var(--text-scale, 1))/1.5 var(--face);
 }
 
-/* What it would open is up already. */
-[data-served] > .interaction-prompt {
-  visibility: hidden;
-}
-
 .interaction-prompt :is(kbd, i, b) {
   font: inherit;
 }

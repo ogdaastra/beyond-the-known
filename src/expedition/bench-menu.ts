@@ -22,7 +22,7 @@ import type { Plan, Workshop } from './workshop';
 import './bench-menu.css';
 
 /** Opens a bench at its own work, or its storage beside the pack. */
-export type OpenBench = (bench: Bench, page: KitTab | 'make', site?: Site) => void;
+export type OpenBench = (bench: Bench, page: KitTab | 'make') => void;
 
 /** A machine that the player can stand before, and what it works with. */
 export interface Maker {

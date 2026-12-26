@@ -1,6 +1,6 @@
 import type { Locator, Page } from './play';
 import { expect, test } from './play';
-import { enter, face, menu, outfit, prompt, wall, type Host } from './field';
+import { enter, face, menu, outfit, pass, prompt, wall, type Host } from './field';
 
 // A tablet of the size that this was asked for.
 test.use({ hasTouch: true, viewport: { width: 1368, height: 912 } });
@@ -162,11 +162,13 @@ test('a finger takes over from the mouse, and works a fabricator', async ({ page
   await expect(wall(page)).toContainText('Tap · Make');
   await tile(/^Horn cord/).tap();
   await expect(wall(page).getByRole('status')).toContainText('made', { timeout: 60000 });
-  // A tap beside it puts it away, and the button calls it back.
+  // A tap beside it puts it away. Whoever steps away and comes back has it again.
   await page.touchscreen.tap(700, 60);
   await expect(wall(page)).toHaveCount(0);
-  await expect(prompt(page)).toContainText('Use');
-  await press(page, 'Use').tap();
+  await expect(prompt(page)).toBeHidden();
+  await face(page, [25.4, 8.3, 85.2], [29.7, 9.4, 85.2]);
+  await pass(page, 0.3);
+  await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
   await expect(wall(page)).toHaveCount(1);
   await page.mouse.move(300, 300);
   await page.waitForTimeout(900);
