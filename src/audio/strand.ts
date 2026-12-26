@@ -7,7 +7,7 @@ const KEPT = 60;
 /** What nobody can hear any more. */
 const NOTHING = 0.0004;
 /** No two copies go by equally fast, so they drift apart by some seconds in every minute. */
-const SPREAD = [1.03, 0.96, 1.005, 0.98, 1.045, 0.945] as const;
+const SPREAD = [1.03, 0.96, 1.005, 0.98, 1.045, 0.945, 1.018, 0.97, 1.055, 0.99] as const;
 const off = (i: number) => SPREAD[i % SPREAD.length] ?? 1;
 /** Part of a recording between the beginnings of two copies. It never comes round to the same place. */
 const STAGGER = 0.382;

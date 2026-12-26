@@ -31,8 +31,8 @@ export const lays = {
   /** On every side, and from above and below: a diver in open water. */
   sea: lay(5, 2, 7, 9, 10, 12),
   horizon: lay(0, 1, 2, 3, 4, 5),
-  /** Coming down on all of it. */
-  falling: lay(6, 7, 8, 9, 1, 4),
+  /** The whole sky and every way along the ground, so that no side of it stands out. */
+  falling: lay(0, 1, 2, 3, 4, 5, 6, 7, 8, 9),
   overhead: lay(6, 7, 8, 9),
   /** Up through the ground, or out of the deep. */
   underfoot: lay(10, 11, 12, 13, 1, 4),

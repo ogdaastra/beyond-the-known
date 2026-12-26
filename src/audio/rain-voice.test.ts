@@ -20,9 +20,13 @@ function heard(amount: number, cover: Cover, above?: number) {
         connect: (to: unknown) => joined.push({ to, level: gain }),
       };
     },
-    createChannelMerger: node,
+    createChannelMerger: () => {
+      const merger = { ...node(), connect: (to: unknown) => mergers.set(merger, to) };
+      return merger;
+    },
     createBufferSource: () => ({ ...node(), playbackRate: param(), start: vi.fn() }),
   };
+  const mergers = new Map<unknown, unknown>();
   const [outside, inside] = [node(), node()];
   const rain = new RainVoice(
     context as unknown as AudioContext,
@@ -30,9 +34,12 @@ function heard(amount: number, cover: Cover, above?: number) {
     inside as unknown as AudioNode,
     { get: () => ({ duration: 20 }) } as unknown as Library,
   );
-  rain.set(amount, cover, above);
+  // Long enough that luck with the drops evens out.
+  for (; context.currentTime < 60; context.currentTime += 0.25) rain.set(amount, cover, above);
   const sum = (to: unknown) =>
-    joined.filter((each) => each.to === to).reduce((all, { level }) => all + level.value, 0);
+    joined
+      .filter((each) => each.to === to || mergers.get(each.to) === to)
+      .reduce((all, { level }) => all + level.value, 0);
   return { outside: sum(outside), inside: sum(inside) };
 }
 
@@ -41,7 +48,7 @@ it('has nothing on a roof in the open, and brings it inside the wall under one',
   expect(open.inside).toBe(0);
   for (const cover of ['roof', 'rock'] as const) {
     const under = heard(1, cover);
-    expect(under.inside).toBeGreaterThan(0.1);
+    expect(under.inside).toBeGreaterThan(10);
     expect(under.outside).toBeLessThan(open.outside);
   }
 });

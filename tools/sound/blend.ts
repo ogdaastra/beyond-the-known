@@ -3,7 +3,14 @@ import { decode, fetched, loudness, RATE } from './pcm';
 import type { Blend, Cut, Layer } from './source';
 
 /** What a cut asks ffmpeg to take away. */
-export const filtersOf = ({ above, below, hiss }: Pick<Cut, 'above' | 'below' | 'hiss'>) => [
+export const filtersOf = ({
+  above,
+  below,
+  hiss,
+  side,
+  hits,
+}: Pick<Cut, 'above' | 'below' | 'hiss' | 'side' | 'hits'>) => [
+  ...(side === undefined ? [] : [`pan=mono|c0=c${String(side)}`]),
   ...(hiss
     ? [
         `asendcmd=c='${String(hiss[0])} afftdn sn start; ${String(hiss[1])} afftdn sn stop'`,
@@ -12,6 +19,7 @@ export const filtersOf = ({ above, below, hiss }: Pick<Cut, 'above' | 'below' | 
     : []),
   ...(above ? [`highpass=f=${String(above)}`, `highpass=f=${String(above)}`] : []),
   ...(below ? [`lowpass=f=${String(below)}`] : []),
+  ...(hits ? [`alimiter=limit=${String(hits)}:attack=3:release=40:level=false`] : []),
 ];
 
 /** Comes in and goes out, so that no cut is ever heard. */
