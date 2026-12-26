@@ -58,6 +58,8 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     /** Where on an animal their hand is. */
     stroked: null as Vec3 | null,
     bare: false,
+    /** They read something that hangs in front of them. */
+    lowered: false,
     glare: 0,
     winces: 0,
   };
@@ -73,6 +75,7 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     suit: () => state.suit,
     stroked: () => state.stroked,
     bare: () => state.bare,
+    lowered: () => state.lowered,
     sun: () => ({ way: [0, 0.1, -1], glare: state.glare }),
     winces: () => state.winces++,
     ...(createKit && { createKit }),
@@ -732,6 +735,33 @@ it('keeps a metre-scale foreground independent of world pitch, zoom and nearby w
   expect(foreground.getObjectByName('suit')).toBeUndefined();
   expect(at('held-scanner').distanceTo(initial)).toBeLessThan(1e-6);
   expect(initial.z).toBeLessThan(-0.45);
+});
+
+it('has both hands on the mask beside a machine that they read, and lowers them again', () => {
+  const { state, bus, at, run, shown, foreground } = mount();
+  const cues: string[] = [];
+  bus.on('audio:cue', ({ cue }) => cues.push(cue));
+  Object.assign(state, { mode: 'diving', water: 3 });
+  bus.emit('player:medium-changed', { medium: 'water', depth: 3 });
+  run(3);
+  Object.assign(state, { mode: 'walking', water: 0, lowered: true });
+  bus.emit('player:medium-changed', { medium: 'air', depth: 0 });
+  run(1);
+  expect(at('left-hand').y).toBeLessThan(-0.5);
+  let [wiped, off] = [0, 0];
+  run(9, () => {
+    foreground.updateMatrixWorld(true);
+    if (cues.at(-1) === 'mask_wipe') wiped = Math.max(wiped, at('left-hand').y + 1);
+    if (cues.at(-1) !== 'mask_off' || off) return;
+    off = 1;
+    for (const hand of ['left-hand', 'right-hand'] as const) {
+      expect(shown(hand)).toBe(true);
+      expect(Math.abs(at(hand).y)).toBeLessThan(0.12);
+    }
+  });
+  expect(wiped).toBeGreaterThan(0.95);
+  expect(off).toBe(1);
+  expect(at('left-hand').y).toBeLessThan(-0.5);
 });
 
 it('puts away what they carry before that hand comes to the mask', () => {
