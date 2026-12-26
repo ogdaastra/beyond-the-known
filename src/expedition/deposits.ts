@@ -194,7 +194,6 @@ const strikes: Record<DepositModel['material'], AudioCueId> = {
 /** Some ways of working have a sound of their own, whatever the material. */
 const blows: Partial<Record<GatherMethod, AudioCueId>> = {
   break: audioCueId('break_rock'),
-  cut: audioCueId('cut_seam'),
   harvest: audioCueId('harvest_snip'),
   extract: audioCueId('tongs_work'),
 };
@@ -294,7 +293,7 @@ export class Deposits implements GameSystem {
     this.services = services;
     const { bus, content, render } = services;
     this.chips = new Chips(render);
-    this.arc = new CuttingArc(render);
+    this.arc = new CuttingArc(services);
     this.plumes = new VentPlumes(render);
     for (const definition of content.bundle.deposits ?? [])
       if (!definition.deprecated) this.kinds.push(this.build(definition, render));
@@ -937,8 +936,8 @@ export class Deposits implements GameSystem {
     if (stroke > this.struck) {
       this.struck = stroke;
       if (cutting) this.arc?.spit(top, wet);
-      if (!cutting || stroke % 3 === 1) this.cue(blows[method] ?? strikes[model.material], node);
       if (!cutting) {
+        this.cue(blows[method] ?? strikes[model.material], node);
         this.chips?.burst(crumbs, model.chips, 6, wet, model.material !== 'stone');
         this.jolt(node, services.render.camera.position);
       }
