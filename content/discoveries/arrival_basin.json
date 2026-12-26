@@ -269,7 +269,7 @@
       "position": [104.6, 1.3, -55.4],
       "radius": 5
     },
-    "relatedDiscoveries": ["basin_hollow_sounding"],
+    "relatedDiscoveries": ["basin_hollow_sounding", "way_split"],
     "reveals": ["pat_hollow_mass_anomaly"],
     "prerequisites": [],
     "spoilerTier": 0
@@ -734,7 +734,7 @@
     "species": "Pluviconcha politor",
     "observation": "A soft blue-green animal under a flat grey shell, the \"stone\" on the silver tracks. In rain the shell lifts, and it slides out along its line and polishes the rock as it goes. When the rain stops it shuts, wherever it has got to.",
     "trigger": "scan",
-    "relatedDiscoveries": ["basin_silver_lines", "basin_dry_channels"],
+    "relatedDiscoveries": ["basin_silver_lines", "basin_dry_channels", "way_coil"],
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 0

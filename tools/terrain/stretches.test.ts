@@ -6,7 +6,7 @@ import { stances, waysides } from '../../src/world/wayside/plan';
 import type { Ground } from '../../src/world/terrain/ground';
 import { carriedBack } from '../fragments/open-water';
 import { survey } from './reach';
-import { fill, gapAt, openBed, type Bed } from './scatter/gaps';
+import { dryGround, fill, gapAt, openBed, type Bed } from './scatter/gaps';
 import { settled } from './scatter/settled';
 import { readLand } from './scatter/survey';
 
@@ -20,19 +20,25 @@ const deposits = all<DepositDefinition>('deposits');
 let ground: Ground;
 let land: Awaited<ReturnType<typeof survey>>;
 let beds: Bed[];
+let dry: Bed[];
 beforeAll(async () => {
   [ground, land] = [await readLand(), await survey([16, 8, 80])];
   beds = openBed(ground).filter(({ at }) => land.reaches(...at));
+  dry = dryGround(ground).filter(({ at }) => land.reaches(...at));
   const floor = (x: number, z: number, below?: number) => ground.heightAt(x, z, below) ?? 0;
+  const met: Vec3[] = waysides.map(({ at }) => at);
   for (const { sites } of deposits)
-    for (const [x, z, , below] of sites) fill(beds, [x, floor(x, z, below), z]);
+    for (const [x, z, , below] of sites) met.push([x, floor(x, z, below), z]);
   for (const { at, below } of all<{ at: [number, number]; below?: number }>('salvage'))
-    fill(beds, [at[0], floor(at[0], at[1], below), at[1]]);
+    met.push([at[0], floor(at[0], at[1], below), at[1]]);
   for (const { pieces } of all<{ pieces: { at: Vec3 }[] }>('fragments'))
-    for (const { at } of pieces) fill(beds, at);
+    met.push(...pieces.map(({ at }) => at));
   for (const { location } of all<{ location?: { position: Vec3 } }>('discoveries'))
-    if (location) fill(beds, location.position);
-  for (const { at } of waysides) fill(beds, at);
+    if (location) met.push(location.position);
+  for (const at of met) {
+    fill(beds, at);
+    fill(dry, at);
+  }
 }, 30_000);
 
 // Animals are not counted, because they move about.
@@ -41,6 +47,13 @@ it('never leaves a swimmer far from something to gather, open or look at', () =>
   expect(gapAt(beds, 0.5)).toBeLessThan(32);
   expect(gapAt(beds, 0.9)).toBeLessThan(52);
   expect(gapAt(beds, 1)).toBeLessThan(100);
+});
+
+it('never leaves a walker far from one either', () => {
+  expect(dry.length).toBeGreaterThan(14_000);
+  expect(gapAt(dry, 0.5)).toBeLessThan(20);
+  expect(gapAt(dry, 0.9)).toBeLessThan(34);
+  expect(gapAt(dry, 1)).toBeLessThan(60);
 });
 
 it('leaves some of the sea poorer than the rest of it', () => {

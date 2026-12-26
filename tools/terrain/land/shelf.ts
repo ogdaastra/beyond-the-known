@@ -1,6 +1,7 @@
 import { noise, smooth } from '../noise';
 import type { Line } from '../ground';
-import { blob, bore, causeway, cutting, mesa, passage, road, shaft, type Piece } from '../shapes';
+import { blob, bore, causeway, cutting, mesa, passage, shaft, type Piece } from '../shapes';
+import { climber } from './climbs';
 import { fallen, finShape } from './parts';
 
 /**
@@ -117,6 +118,7 @@ const rocks: readonly (readonly [number, number, number, number, number, number]
 
 export function pieces(height: (x: number, z: number) => number): Piece[] {
   const list: Piece[] = [];
+  const climb = climber(height, list);
   // ---- Two islands with a deep gate between them: the way down from the works. ----
   list.push(
     mesa(
@@ -193,27 +195,23 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { wild: 0.3 },
     ),
-    // The larger one has a broken corner that climbs out of the water.
-    ...road(
+    // The larger one has a corner that has come down, and climbs out of the water.
+    ...climb(
       [
-        [56, -1.4, -233, 2.4],
-        [46, 1.2, -240, 1.9],
-        [32, 5.4, -244, 1.7],
-        [18, 9.8, -246, 1.8],
+        [36, 4.2, -243.4, 1.8],
+        [24, 8, -247, 2.6],
+        [14, 11, -248, 1.7],
         [8, 13, -253, 2.4],
       ],
-      { lean: 0.08, fill: 0.2 },
+      { lean: 0.15, run: 0.25, loose: 0.3 },
     ),
-    // And so does the last rock before the open sea.
-    ...road(
+    ...climb(
       [
-        [12, -1.4, -334, 2.4],
-        [5, 1.8, -325, 1.8],
-        [-8, 6, -321, 1.6],
-        [-21, 10, -329, 1.8],
-        [-16, 11.4, -337, 2.2],
+        [51, -1.6, -239, 2.8],
+        [44, 1.2, -242.5, 2.8],
+        [36, 4.2, -243.4, 1.8],
       ],
-      { lean: 0.06, fill: 0.16 },
+      { lean: 0.15, run: 0.6, loose: 0.6 },
     ),
     bore(
       [

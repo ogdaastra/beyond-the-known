@@ -20,13 +20,13 @@ import {
   face,
   mesa,
   passage,
-  road,
   smax,
   type P2,
   type P3,
   type Piece,
   type Step,
 } from '../shapes';
+import { climber } from './climbs';
 import { fallen } from './parts';
 
 /**
@@ -180,6 +180,8 @@ export const flights: readonly Step[] = (() => {
 
 export function pieces(): Piece[] {
   const list: Piece[] = [hall()];
+  // Rock all the way up, but for the hall in it.
+  const climb = climber(() => 300, list);
   // ---- What holds the roof up at the lower ends. ----
   for (const [x, z, r, waist] of [
     [-196, -8, 9, -6],
@@ -218,14 +220,14 @@ export function pieces(): Piece[] {
       ],
       SEA + 27,
     ),
-    ...road(
+    ...climb(
       [
         [-252, SEA + 5, 44, 2.4],
         [-250, SEA + 12, 24, 2],
         [-262, SEA + 20, 8, 2],
         [-280, SEA + 27, 16, 2.4],
       ],
-      { lean: 0.05, fill: 0.2, top: SEA + 46 },
+      { lean: 0.05, run: 0.15, loose: 0.3, top: SEA + 46 },
     ),
     shelf(
       [
@@ -237,13 +239,13 @@ export function pieces(): Piece[] {
       ],
       SEA + 20,
     ),
-    ...road(
+    ...climb(
       [
         [-4, SEA + 5, 250, 2.4],
         [14, SEA + 12, 246, 2],
         [34, SEA + 20, 228, 2.4],
       ],
-      { lean: 0.05, fill: 0.2, top: SEA + 40 },
+      { lean: 0.05, run: 0.15, loose: 0.3, top: SEA + 40 },
     ),
   );
 
@@ -396,9 +398,9 @@ export function pieces(): Piece[] {
         paint: 'rock',
       },
     ),
-    ...road(
+    ...climb(
       descent.map(([x, y, z]): Step => [x, y, z, 2.3]),
-      { lean: 0.05, fill: 0.16, wild: 0.6, top: SEA + 80 },
+      { lean: 0.05, run: 0.2, wild: 0.6, top: SEA + 80 },
     ),
   );
 

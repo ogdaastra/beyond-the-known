@@ -69,5 +69,33 @@
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "way_split",
+    "region": "arrival_basin",
+    "type": "phenomenon",
+    "title": "Jam doughnuts",
+    "observation": "Round stones, lying where the softer rock has worn away from them. A few have split open. Under the rind there are pale rings, and then a hollow full of purple crystals that all point at the middle. The ones still in one piece sound hollow when you knock on them.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["basin_chime_shell_echo"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "way_coil",
+    "region": "arrival_basin",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Cartwheel",
+    "species": "Rotaconcha ingens",
+    "observation": "A coiled shell in the rock, about as tall as a door. The ribs are as thick as an arm. It has turned to stone right through, and the outside has flaked off in places. Small worm tubes are stuck to it, the kind that only grow under water.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["basin_rain_walkers"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
   }
 ]

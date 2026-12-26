@@ -1,8 +1,9 @@
 /**
- * Finds room for the small natural places of `src/world/wayside`: in the widest gaps of the sea,
- * and only where the ground gives a reason for them.
+ * Finds room for the small natural places of `src/world/wayside`: in the widest gaps of the sea or
+ * of the dry land, and only where the ground gives a reason for them.
  *
  *   npx tsx tools/terrain/scatter/waysides.ts          writes src/world/wayside/places.ts
+ *   npx tsx tools/terrain/scatter/waysides.ts --land   the same for those on dry land
  *   npx tsx tools/terrain/scatter/waysides.ts --look   only says what it would do
  *
  * Run `stretches.ts` after it, which lays materials beside them and in what is still empty.
@@ -13,12 +14,13 @@ import { regionOf, type Shaped } from '../../../src/world/patches';
 import {
   stances,
   waysideKinds,
+  waysides,
   type Wayside,
   type WaysideKind,
 } from '../../../src/world/wayside/plan';
 import { carriedBack, inPylon } from '../../fragments/open-water';
 import { survey } from '../reach';
-import { fill, openBed } from './gaps';
+import { dryGround, fill, openBed } from './gaps';
 import { settled } from './settled';
 import { readLand, roll, spotAt, type Spot } from './survey';
 
@@ -34,6 +36,12 @@ const land = await readLand();
 const reach = await survey([16, 8, 80]);
 const floor = (x: number, z: number, below?: number) => land.heightAt(x, z, below) ?? 0;
 
+const dry = process.argv.includes('--land');
+const ashore: readonly WaysideKind[] = ['split', 'coil'];
+const kinds = waysideKinds.filter((kind) => ashore.includes(kind) === dry);
+/** Those of the other half stay where they are. */
+const kept = waysides.filter(({ kind }) => !kinds.includes(kind));
+
 /** Its own places are left out of what has to stay clear, so that it can be run again. */
 const { farPlaces } = await import('../../../src/world/far-places');
 const { footprints } = await import('../../../src/world/wayside/plan');
@@ -41,7 +49,8 @@ const own = new Set<unknown>(footprints);
 const taken: (readonly [...Point, clear: number])[] = farPlaces
   .filter((place) => !own.has(place))
   .map(({ at, y, radius }) => [at[0], y, at[1], radius]);
-const worthwhile: Point[] = [];
+for (const { at, size, kind } of kept) taken.push([...at, size * Math.hypot(...stances[kind])]);
+const worthwhile: Point[] = kept.map(({ at }) => [...at]);
 for (const { id, sites } of all<{ id: string; sites: [number, number, number, number?][] }>(
   'deposits',
 ))
@@ -70,6 +79,10 @@ const suits: Readonly<Record<WaysideKind, (spot: Spot) => number>> = {
   // Sand to screw them into, out of the run of the water.
   eggs: (s) => +(within(s.y, -32, -7) && s.up > 0.92 && s.kind === 'sand') * (1.3 - s.open + 0.1 * s.wall), // prettier-ignore
   sorted: (s) => +(within(s.y, -75, -6) && s.up > 0.93) * (0.5 + 0.1 * s.wall),
+  // Worn out of the rock, and left lying where the ground is level enough.
+  split: (s) => +(s.y > 6 && s.up > 0.93 && s.open > 0.8) * (soft(s) ? 0.6 : 1),
+  // At the foot of the beds that they were in.
+  coil: (s) => +(s.y > 4 && s.up > 0.92 && s.kind !== 'sand') * (0.4 + 0.2 * Math.min(3, s.wall)),
 };
 const many: Readonly<Record<WaysideKind, number>> = {
   timber: 16,
@@ -77,6 +90,8 @@ const many: Readonly<Record<WaysideKind, number>> = {
   slabs: 18,
   eggs: 12,
   sorted: 12,
+  split: 9,
+  coil: 8,
 };
 
 /** Which way it lies, along the slope, and how far its ground is from being level. */
@@ -107,19 +122,19 @@ function lie({ x, y, z }: Spot, [along, across]: readonly [number, number]) {
   return { heading: level, off };
 }
 
-const beds = openBed(land).filter(({ at }) => reach.reaches(...at));
+const beds = (dry ? dryGround(land) : openBed(land)).filter(({ at }) => reach.reaches(...at));
 for (const at of worthwhile) fill(beds, at);
 const regions = all<Shaped & { id: string }>('regions');
 const chosen: Wayside[] = [];
 const count = (kind: WaysideKind) => chosen.filter((one) => one.kind === kind).length;
 const done = new Set<unknown>();
-const wanted = waysideKinds.reduce((sum, kind) => sum + many[kind], 0);
+const wanted = kinds.reduce((sum, kind) => sum + many[kind], 0);
 while (chosen.length < wanted) {
   const widest = beds.reduce<(typeof beds)[number] | null>(
     (a, b) => (done.has(b) || (a && a.gap >= b.gap) ? a : b),
     null,
   );
-  if (!widest || widest.gap < 30) break;
+  if (!widest || widest.gap < (dry ? 24 : 30)) break;
   const [cx, , cz] = widest.at;
   let best: { kind: WaysideKind; spot: Spot; heading: number } | undefined;
   let most = 0;
@@ -127,11 +142,17 @@ while (chosen.length < wanted) {
     const [a, r] = [6.28 * roll(cx, cz, i), 0.62 * widest.gap * Math.sqrt(roll(cz, cx, i))];
     const [x, z] = [round(cx + r * Math.cos(a)), round(cz + r * Math.sin(a))];
     const y = floor(x, z);
-    if (y > -5 || carriedBack(x, z) || inPylon(x, y, z, 6) || !reach.reaches(x, y, z)) continue;
+    if (
+      (dry ? y < 3 : y > -5) ||
+      carriedBack(x, z) ||
+      inPylon(x, y, z, 6) ||
+      !reach.reaches(x, y, z)
+    )
+      continue;
     if (taken.some(([tx, ty, tz, clear]) => y - ty < 60 && Math.hypot(tx - x, tz - z) < clear + 4.5)) continue; // prettier-ignore
     const spot = spotAt(land, x, z);
     if (!spot) continue;
-    for (const kind of waysideKinds) {
+    for (const kind of kinds) {
       const left = 1 - count(kind) / many[kind];
       const fit = left > 0 ? suits[kind](spot) : 0;
       if (!fit) continue;
@@ -161,7 +182,7 @@ while (chosen.length < wanted) {
   taken.push([...at, 6]);
   fill(beds, at);
 }
-console.log(waysideKinds.map((kind) => `${kind} ${count(kind)}`).join(', '));
+console.log(kinds.map((kind) => `${kind} ${count(kind)}`).join(', '));
 console.log(
   chosen
     .map(({ at }) => at[1])
@@ -171,5 +192,5 @@ console.log(
 if (!process.argv.includes('--look'))
   writeFileSync(
     join(import.meta.dirname, '../../../src/world/wayside/places.ts'),
-    `import type { Wayside } from './plan';\n\n/** Written by tools/terrain/scatter/waysides.ts. */\nexport const places: readonly Wayside[] = ${JSON.stringify(chosen, null, 2)};\n`,
+    `import type { Wayside } from './plan';\n\n/** Written by tools/terrain/scatter/waysides.ts. */\nexport const places: readonly Wayside[] = ${JSON.stringify(dry ? [...kept, ...chosen] : [...chosen, ...kept], null, 2)};\n`,
   );

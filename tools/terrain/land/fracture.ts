@@ -18,7 +18,6 @@ import {
   face,
   mesa,
   passage,
-  road,
   shaft,
   type Box,
   type P2,
@@ -125,6 +124,7 @@ export const adrift: readonly Box[] = [
 
 export function pieces(height: (x: number, z: number) => number): Piece[] {
   const list: Piece[] = [];
+  const climb = climber(height, list);
 
   // ---- Edges that have crumbled. Every road and bridge comes after them. ----
   list.push(...slopes.flatMap(crumbled));
@@ -158,10 +158,18 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     [-246, 43, 432, 3],
   ];
   for (const way of [east, west, along])
-    list.push(...road(way, { lean: 0.42, fill: 0.6, wild: 0.9, top: 110 }));
-  // The bowl beside the western gap has one side that slid down.
-  const climb = climber(height, list);
+    list.push(...climb(way, { lean: 0.6, wild: 0.9, top: 110, loose: 1.4 }));
+  // The bowl beside the western gap has one side that slid down, and so has the edge of the sheet
+  // over it.
   list.push(
+    ...climb(
+      [
+        [-278, 41, 430, 1.8],
+        [-271, 44.6, 437, 1.6],
+        [-262, 50.4, 446, 2.2],
+      ],
+      { lean: 0.5, top: 70 },
+    ),
     ...climb(
       [
         [-241, 28, 402, 1.8],
@@ -216,7 +224,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
 
   // Down the northern wall to the low terrace.
   list.push(
-    ...road(
+    ...climb(
       [
         [-246, 43, 432, 2.6],
         [-226, 35, 444, 2],
@@ -226,12 +234,12 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-124, 5, 462, 2.2],
         [terrace.at[0] - 4, terrace.at[1], terrace.at[2] + 2, 3],
       ],
-      { lean: 0.03, fill: 0.14, wild: 0.6, top: 100 },
+      { lean: 0.05, run: 0.14, wild: 0.7, top: 100, loose: 0.6 },
     ),
     ...level(terrace.at, terrace.r, -30),
     // On the other side, and up from there to the southern sheets.
     ...level(landing.at, landing.r, -30),
-    ...road(
+    ...climb(
       [
         [landing.at[0], landing.at[1], landing.at[2] + 4, 3],
         [-104, 14.6, 520, 2.2],
@@ -243,17 +251,17 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-190, 1.4, 524, 2.2],
         [-198, -2.6, 532, 3],
       ],
-      { lean: 0.2, fill: 0.4, wild: 0.8, top: 100 },
+      { lean: 0.3, wild: 0.8, top: 100 },
     ),
     // The water comes up to a step on each side.
-    ...road(
+    ...climb(
       [
         [terrace.at[0] + 8, terrace.at[1], terrace.at[2] + 4, 2.2],
         [-84, 2.4, 464, 1.7],
         [-74, 0.4, 462, 1.6],
         [-64, -1.6, 464, 2],
       ],
-      { lean: 0.05, fill: 0.2, wild: 0.4, top: 60 },
+      { lean: 0.1, run: 0.2, wild: 0.5, top: 60, loose: 0.1 },
     ),
   );
 
@@ -298,13 +306,13 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     [-338, 39, 496, 3.4],
   ];
   list.push(
-    ...road(
+    ...climb(
       [
         [-288, 39, 424, 2.6],
         [-306, 40.5, 434, 2.6],
         [-318, 41, 446, 2.8],
       ],
-      { lean: 0.4, fill: 0.6, top: 100 },
+      { lean: 0.6, top: 100, loose: 1.3 },
     ),
     {
       ...causeway(arch, { lean: -0.22, wild: 1.4, k: 3, foot: 29 }),
