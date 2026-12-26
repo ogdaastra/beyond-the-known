@@ -14,7 +14,7 @@ import { brooks } from './brooks';
 import { buildCollar } from './collar';
 import { buildFinds, caveFronds, cavePools, dishFronds } from './finds';
 import { breathing, conduit, court, crack, drowned } from './plan';
-import { fronds, plate, rims, water } from './pools';
+import { fronds, rims, water } from './pools';
 import { old } from './stone';
 import { stream } from './stream';
 
@@ -43,16 +43,10 @@ export function mountBasin(
   const { bus, physics, render, world } = services;
   const cave = new Mason();
   rims(cave, cavePools);
-  const parts = [
-    buildCollar(services),
-    buildFinds(services),
-    cave.build('cave-pools', services),
-    plate(services, [drowned.dish[0], drowned.dish[1] + 0.02, drowned.dish[2]], 3.2, 0.2),
-  ];
+  const parts = [buildCollar(services), buildFinds(services), cave.build('cave-pools', services)];
   const fresh = brooks(services);
-  // The dish has no shell of its own, and the stalks are too thin to point at.
+  // The stalks are too thin to point at.
   parts.push(
-    hitbox(physics, 'basin_seabed_resonator', drowned.dish, [3.1, 0.12, 3.1]),
     ...[...caveFronds, ...dishFronds].map(([x, y, z, high]) =>
       hitbox(
         physics,

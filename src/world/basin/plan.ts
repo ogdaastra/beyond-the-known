@@ -91,6 +91,52 @@ export const summit = [30, 49.6, 340] as Vec3;
 export const breathing = [108, 0.7, -56] as Vec3;
 /** What is left of a building on the bed of the bay. */
 export const drowned = { at: [-33, -13.4, -72] as Vec3, dish: [-46, -20, -88] as Vec3 } as const;
+/** One rib: how far along the nave, which side, the bed at its foot, and the level of its tip. */
+export interface Rib {
+  readonly along: number;
+  readonly side: 1 | -1;
+  readonly bed: number;
+  readonly tip: number;
+  /** Metres that the tip is carried towards the pit, as if all of them were combed one way. */
+  readonly sweep: number;
+  /** It broke off across so far along itself, and nothing lies under it. */
+  readonly lost?: number;
+  /** Parts of its line of metal that are gone, along itself. */
+  readonly bare?: readonly (readonly [from: number, to: number])[];
+  /** Its band has slipped by this much, or came off altogether. */
+  readonly slipped?: number;
+  readonly banded?: false;
+  readonly capped?: false;
+}
+
+/** Five pairs, each farther from the last in the proportion of one to two to three. */
+export const ribs: readonly Rib[] = [
+  { along: -13, side: -1, bed: -17.95, tip: -6.9, sweep: 3.1 },
+  { along: -13, side: 1, bed: -14.6, tip: -6.6, sweep: 2.8, bare: [[0.62, 0.74]], capped: false },
+  { along: -10.4, side: -1, bed: -17.1, tip: -3.9, sweep: 2.5, slipped: 0.26 },
+  { along: -10.4, side: 1, bed: -14.2, tip: -3.6, sweep: 2.2 },
+  { along: -5.2, side: -1, bed: -14.8, tip: -4.9, sweep: 1.7, bare: [[0.2, 0.33]] },
+  { along: -5.2, side: 1, bed: -13.7, tip: -4.6, sweep: 1.6, capped: false },
+  { along: 2.6, side: -1, bed: -13.3, tip: -3.8, sweep: 1.1, banded: false },
+  { along: 2.6, side: 1, bed: -13.2, tip: -4.1, sweep: 1, bare: [[0.5, 0.9]] },
+  { along: 7.8, side: -1, bed: -13, tip: -7.7, sweep: 0.5, slipped: -0.2 },
+  { along: 7.8, side: 1, bed: -12.9, tip: -7.6, sweep: 0.5, lost: 0.52 },
+];
+
+/**
+ * Broad ledges round the eastern side of the pit, all struck from the middle of the dish: how far
+ * off the first begins and the last ends, their levels there, and between which turns from +X to +Z.
+ */
+export const ledges = {
+  ...{ many: 8, out: 14.3, in: 5.2, high: -13.8, low: -19.55 },
+  ...{ from: 0.13, to: 1.1 },
+} as const;
+/** How high the bed under them is, so far from the middle. */
+export const underLedges = (r: number) =>
+  ledges.high -
+  0.55 -
+  ((ledges.out - Math.max(ledges.in, r)) / (ledges.out - ledges.in)) * (ledges.high - ledges.low);
+
 /** The sloping stone in the first shallow water, with its face to whoever comes from the landing. */
 export const pegs = { at: [4.5, -2.72, 1.5] as Vec3, turn: 0.12 } as const;
 /** The seat on the eastern edge of the pit, looking out over the dish. */
