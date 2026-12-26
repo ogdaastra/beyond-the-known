@@ -116,8 +116,8 @@ export function voussoirs(
     readonly mortar?: number;
     /** Half as wide as the joints are. */
     readonly joint?: number;
-    /** Outlines between the ends of each stone. */
-    readonly bends?: number;
+    /** Outlines between the ends of each stone, which may depend on where it begins and ends. */
+    readonly bends?: number | ((from: number, to: number) => number);
     /** How many corners in a hundredth have lost a chip. */
     readonly wear?: number;
     /** The last one goes on this far on the side of +U, and stops short on the other. */
@@ -158,8 +158,9 @@ export function voussoirs(
         [ring(a + joint, 0.05, 1), 0.72],
         [ring(a + joint + round, 0, 0.5), 1],
       ];
-      for (let k = 1; k <= bends; k++)
-        rings.push([ring(a + ((b - a) * k) / (bends + 1), 0, 0), 1.02]);
+      const more = typeof bends === 'number' ? bends : bends(a, b);
+      for (let k = 1; k <= more; k++)
+        rings.push([ring(a + ((b - a) * k) / (more + 1), 0, 0), 1.02]);
       if (end) rings.push([ring(b - round, 0, -0.5), 1], [ring(b, broken ? 0.02 : 0.05, -1), 0.95]);
       else rings.push([ring(b - joint - round, 0, -0.5), 1], [ring(b - joint, 0.05, -1), 0.76]);
       const own = colour(i - 1);

@@ -60,7 +60,7 @@ export class BasinMechanism implements GameSystem {
   private readonly parts: Moving[] = [];
   constructor(
     private readonly interactions: Pick<InteractionSystem, 'register'>,
-    /** The foot of the middle pillar. */
+    /** The foot of the middle pillar. Each of them has a flat face 0.245 m out from there. */
     private readonly at: Vec3,
     private readonly reducedMotion: () => boolean = () => false,
   ) {}
@@ -97,7 +97,7 @@ export class BasinMechanism implements GameSystem {
     try {
       const marks = controls.map((target, index) => {
         const x = (index - 1) * 1.1;
-        part(x, 0.45, 0, 0.52, 1.1, 0.5);
+        // The pillars themselves stand among the stones of the dock (world/basin/dock.ts).
         const mark = part(x, 0.3, 0.255, 0.16, 0.1, 0.02, true);
         mark.name = target;
         const handle = s.physics.addCollider({
@@ -122,24 +122,6 @@ export class BasinMechanism implements GameSystem {
         ticks.setMatrixAt(i, matrix);
       }
       root.add(ticks);
-      // Stacked bronze casings enclose each slider. Leave both the four
-      // fixed marks and the entire travel of the moving insert uncovered.
-      const casings = new InstancedMesh(box, trim, 3 * 17);
-      let count = 0;
-      for (const x of [-1.1, 0, 1.1]) {
-        const edge = (dx: number, y: number, z: number, w: number, h: number, d: number) => {
-          matrix.makeScale(w, h, d).setPosition(x + dx, y, z);
-          casings.setMatrixAt(count++, matrix);
-        };
-        for (const side of [-1, 1]) {
-          edge(side * 0.236, 0.49, 0.23, 0.034, 0.89, 0.054);
-          for (let j = 0; j < 6; j++) edge(side * 0.26, 0.16 + j * 0.137, 0, 0.028, 0.035, 0.426);
-        }
-        edge(0, 0.053, 0, 0.552, 0.052, 0.52);
-        edge(0, 0.125, 0, 0.539, 0.018, 0.514);
-        edge(0, 0.957, 0, 0.534, 0.043, 0.52);
-      }
-      root.add(casings);
       const tuned = new MeshStandardMaterial({
         color: 0xa8fff2,
         emissive: 0x48eee8,
@@ -152,7 +134,6 @@ export class BasinMechanism implements GameSystem {
       root.add(line);
       this.cleanup.push(() => {
         ticks.dispose();
-        casings.dispose();
         trim.dispose();
         tuned.dispose();
       });
