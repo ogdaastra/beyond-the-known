@@ -17,9 +17,9 @@ import type { Fixture } from './moving-room';
 /** The stage that brings each thing aboard. Before it there is nothing there to use. */
 const from: Readonly<Record<FixtureName, number>> = {
   ...{ wheel: 1, hatch: 1, overboard: 1 },
-  ...{ helm: 2, course: 2, board: 2, ladder: 2, hold: 2 },
+  ...{ helm: 2, course: 2, board: 2, ladder: 2, hold: 2, bunk: 2 },
   ...{ anchor: 3, dive: 3, craft: 3, drive: 3, pumps: 3, house: 3, bay: 3, stop: 3, cradle: 3 },
-  ...{ chart: 4, galley: 4, music: 4, bunk: 4, desk: 4, laboratory: 4, bench: 4, maker: 4 },
+  ...{ chart: 4, galley: 4, music: 4, desk: 4, laboratory: 4, bench: 4, maker: 4 },
 };
 export const aboardFrom = (name: string): number =>
   (from as Readonly<Record<string, number>>)[name] ?? 1;

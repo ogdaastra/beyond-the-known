@@ -102,6 +102,8 @@ export interface KitOptions {
   readonly gliding?: () => boolean;
   readonly scanInFocus?: () => boolean;
   readonly work?: () => HandWork;
+  /** They have put away whatever they had in their hands. */
+  readonly bare?: () => boolean;
   readonly senses?: KitSenses | null;
   /** How an item looks in a hand that has just picked it up. */
   readonly find?: (item: ItemId) => Find | null;
@@ -238,6 +240,8 @@ export class FirstPersonKit implements GameSystem {
   private clothes = suitLook(null);
   /** At work on something that they hold the key for. */
   private toiling = false;
+  /** They hold a tool to some work, so there is nothing else in their hands. */
+  atWork = false;
   /** They use something, or work at it, or climb. */
   private engaged = false;
   private readonly thing = new Vector3();
@@ -534,8 +538,8 @@ export class FirstPersonKit implements GameSystem {
     const calm = free && motion.mode !== 'airborne' && motion.mode !== 'climbing';
     const swims = motion.wet > 0.5;
     open[0] = calm && hands.vacant(0) && !wrist?.raise;
-    // On land there is always something in the right one.
-    open[1] = calm && swims && hands.vacant(1);
+    // On land the right one holds the scanner, unless they have put that away.
+    open[1] = calm && (swims || !!this.options.bare?.()) && hands.vacant(1);
     feeler.update(
       {
         dt,
@@ -632,6 +636,7 @@ export class FirstPersonKit implements GameSystem {
     if (reloading && !this.reloads) this.play('reload', true);
     this.reloads = reloading;
     this.toiling = working || hands.working > 0.02;
+    this.atWork = this.toiling || used;
     // Nobody presses something and pulls at it with the same hand.
     if (working && hands.job?.name === 'press') hands.drop();
     const masked = this.dress(step, swims, free && !climbing && !scans, using || working);
@@ -661,6 +666,7 @@ export class FirstPersonKit implements GameSystem {
       ready,
       tool: listening ? kit.receiver : tool && (kept || working) ? tool : kit.scanner,
       kept: kept && !!tool,
+      bare: options.bare?.() ?? false,
       work: working ? stroke : null,
       style: style ?? (tool ? 'swing' : 'pull'),
       drive,

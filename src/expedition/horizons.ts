@@ -1487,7 +1487,9 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     ship.view.build(vessel.stage, vessel.rising);
     if (!done) return;
     this.cue('build_done', at);
-    this.notify(`Finished: ${name.toLowerCase()} of the ${vessel.name}.`);
+    // Walls are enough to live behind.
+    const home = vessel.stage === 2 ? ' There is a bunk below, made up and dry.' : '';
+    this.notify(`Finished: ${name.toLowerCase()} of the ${vessel.name}.${home}`);
     this.changed();
     this.checkpoint();
   }

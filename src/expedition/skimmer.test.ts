@@ -11,6 +11,7 @@ function held() {
     worn: new Map([['drive', 'sled']]),
     items: new Map([['sled', { id: 'sled', equipment: { effects: { driveSpeed: 5 } } }]]),
     loadout: { driveSpeed: 5, driveSeconds: 100, driveHandling: 1 },
+    driveInHand: true,
     name: () => 'Skimmer',
     bestCell: () => null,
     craft: { power: { draw: () => false } },
@@ -133,6 +134,15 @@ it('is turned by the water when it is empty, and has power again after a while',
   run(60, 0, 2.4);
   expect(skimmer.hand()?.charge).toBeGreaterThan(0.05);
   expect(heard).toEqual(['drive_wakes']);
+});
+
+it('is not to be seen, and does not pull, once it has been put away', () => {
+  const { kit, skimmer, run } = held();
+  run(0.5, 1, 5);
+  expect(skimmer.view?.load).toBe(1);
+  kit.driveInHand = false;
+  run(0.1);
+  expect([skimmer.view, skimmer.hand()]).toEqual([null, null]);
 });
 
 it('runs at once on a new battery with very little in it', () => {

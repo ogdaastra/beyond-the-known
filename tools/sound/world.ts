@@ -402,7 +402,18 @@ export const world: readonly Source[] = [
     'aporee_52999_60566',
     'LONAUERWaterfallUnderwaterSoundRecording.mp3',
     'sonoquilibrium',
-    [{ name: 'water-rush', at: [[50, 68]], loop: 2, above: 60 }],
+    [
+      { name: 'water-rush', at: [[50, 68]], loop: 2, above: 60 },
+      // It comes up behind somebody, goes by, and is gone.
+      {
+        name: 'water-swell',
+        at: [[52, 57.2]],
+        fade: [0.7, 4],
+        above: 40,
+        below: 1200,
+        hits: 0.25,
+      },
+    ],
   ),
   field(
     'dn601704.us.archive.org/0',
