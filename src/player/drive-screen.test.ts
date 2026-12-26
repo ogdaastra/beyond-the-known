@@ -3,7 +3,10 @@ import { LARGE, Warnings, type DriveReading } from './drive-screen';
 
 const fine = { level: 1, low: false };
 const gasping = { level: 0.2, low: true };
-const shallow: Pick<DriveReading, 'depth' | 'suit' | 'rush'> = { depth: 10, suit: { rated: 50, crushing: false } };
+const shallow: Pick<DriveReading, 'depth' | 'suit' | 'rush'> = {
+  depth: 10,
+  suit: { rated: 50, crushing: false },
+};
 const under = { depth: 58, suit: { rated: 50, crushing: true } };
 
 function watched() {
