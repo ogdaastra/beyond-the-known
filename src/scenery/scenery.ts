@@ -27,7 +27,7 @@ import {
 } from '../contracts';
 import { Around, bearing, wedgeOf, type Wedge } from './around';
 import { clamp, dice, mix, smooth } from './growth';
-import { heightFor, kinds, type Kind, type Spot } from './kinds';
+import { heightFor, kinds, pageOf, type Kind, type Spot } from './kinds';
 import {
   Openings,
   belongs,
@@ -1335,8 +1335,8 @@ export class Scenery implements GameSystem {
   }
 
   /**
-   * Everything alive that is drawn in the squares that reach to within `metres` of a place, a kind
-   * and a square at a time.
+   * Everything with a page of its own that is drawn in the squares that reach to within `metres`
+   * of a place, a kind and a square at a time.
    */
   about({ x, z }: Vector3, metres: number): Stand[] {
     const found: Stand[] = [];
@@ -1349,7 +1349,7 @@ export class Scenery implements GameSystem {
       if (off > metres + WIDEST) continue;
       kinds.forEach((kind, k) => {
         const [bed, rows] = [this.beds[k], plot.shown[k]];
-        if (!bed || !rows || kind.stone || off > metres + bed.lean) return;
+        if (!bed || !rows || !pageOf(kind) || off > metres + bed.lean) return;
         const { material, span } = bed;
         const count = this.countOf(bed, plot, rows);
         found.push({ kind, rows, count, span, form: bed.full.geometry, material });
@@ -1363,7 +1363,7 @@ export class Scenery implements GameSystem {
     const ways = new Map<string, Sway>();
     kinds.forEach((kind, k) => {
       const bed = this.beds[k];
-      if (!bed || kind.stone) return;
+      if (!bed || !pageOf(kind)) return;
       const way = swayOf(kind, bed.material);
       if (!ways.has(way.key)) ways.set(way.key, way);
     });

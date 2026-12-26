@@ -12,7 +12,8 @@
     "relatedDiscoveries": [],
     "reveals": [],
     "prerequisites": [],
-    "spoilerTier": 0
+    "spoilerTier": 0,
+    "deprecated": true
   },
   {
     "schemaVersion": 1,
@@ -72,6 +73,7 @@
     "relatedDiscoveries": [],
     "reveals": [],
     "prerequisites": [],
-    "spoilerTier": 1
+    "spoilerTier": 1,
+    "deprecated": true
   }
 ]

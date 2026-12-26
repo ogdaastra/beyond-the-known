@@ -138,3 +138,16 @@ it('keeps the name of whatever left a trace back until that animal is on record'
   engine.record(signalB);
   expect(species()).toBe('Night bus, Decaremis longissima');
 });
+
+it('still opens a save that holds a page which can no longer be scanned, and keeps that page', () => {
+  const { engine } = setup();
+  engine.record(signalA);
+  engine.record(symbolA);
+  const next = setup(
+    mockDiscoveries.map((one) => (one.id === signalA ? { ...one, deprecated: true } : one)),
+  );
+  next.engine.saveProvider().restore(engine.saveProvider().capture());
+  next.bus.emit('save:loaded', { slot: saveSlotId('slot_1') });
+  expect(next.findings.entries().map(({ id }) => id)).toEqual([signalA, symbolA]);
+  expect(next.news).toEqual([]);
+});

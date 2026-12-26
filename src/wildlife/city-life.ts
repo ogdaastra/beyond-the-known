@@ -470,9 +470,6 @@ export class DrownedLamp {
 
 type Air = Pick<Senses, 'watch'>;
 
-/** The page for the midges that come to the cups once those open. */
-export const MIDGES = 'small_midges';
-
 /** Everything alive that belongs to one built place, and not to the country round it. */
 export class CityLife implements GameSystem {
   readonly id = 'city-life';
@@ -488,7 +485,6 @@ export class CityLife implements GameSystem {
   private readonly herds = new Map<CityHabit, Herd>();
   private readonly sightings = new Map<CityHabit, Sighting>();
   private readonly found = new Map<CityHabit, DiscoveryId>();
-  private readonly midges: Sighting;
   private readonly off: Unsubscribe[] = [];
   private readonly time = { value: 0 };
   private readonly eye: Point = [0, 0, 0];
@@ -508,7 +504,6 @@ export class CityLife implements GameSystem {
     private readonly land: Land,
     private readonly air: CityAir,
   ) {
-    this.midges = new Sighting({ eye: this.eye, gaze: this.gaze });
     // The courts are laid stone, well above the ground under them.
     const about = Object.create(land) as { -readonly [K in keyof Land]: Land[K] };
     about.floor = (x, z) => this.laid(x, z);
@@ -531,17 +526,6 @@ export class CityLife implements GameSystem {
     const { content, render } = services;
     for (const one of content.bundle.creatures)
       if (one.habit && one.habit in cityLooks && !one.deprecated) this.people(one as Grown, render);
-    const { position, body } = this.midges;
-    if (content.discovery(discoveryId(MIDGES)))
-      this.off.push(
-        this.senses.watch(entityId(MIDGES), discoveryId(MIDGES), {
-          position,
-          body,
-          radius: SCAN_REACH,
-          aim: 0,
-          yields: true,
-        }),
-      );
     const afresh = () => {
       for (const one of this.lamps) one.fresh = true;
     };
@@ -634,7 +618,6 @@ export class CityLife implements GameSystem {
     camera.position.toArray(eye);
     camera.getWorldDirection(this.facing).toArray(this.gaze);
     for (const sighting of this.sightings.values()) sighting.reset();
-    this.swarm(services);
     this.cross(dt);
     this.climb(dt);
     this.graze(dt);
@@ -642,17 +625,6 @@ export class CityLife implements GameSystem {
     this.circle(dt);
     for (const [habit, discovery] of this.found)
       if (services.discovery.isRecorded(discovery)) this.sightings.get(habit)?.reset();
-  }
-
-  /** Over each cup that is open, which they are while the sun is down. */
-  private swarm({ sky, world, discovery }: GameServices): void {
-    this.midges.reset();
-    if ((sky?.sun[1] ?? 1) > -0.02 || discovery.isRecorded(discoveryId(MIDGES))) return;
-    for (const [x, z] of this.air.cups) {
-      if (Math.hypot(x - this.eye[0], z - this.eye[2]) > SCAN_REACH + 1) continue;
-      const y = world.heightAt(x, z);
-      if (y !== null) this.midges.consider([x, y, z], 0.3, 0.6);
-    }
   }
 
   private cross(dt: number): void {
