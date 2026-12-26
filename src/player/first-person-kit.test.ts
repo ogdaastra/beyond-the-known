@@ -546,7 +546,7 @@ it('keeps the drive until the mask is on, and never shows it without hands on it
   run(0.5);
   state.mode = 'swimming';
   state.water = 3;
-  state.work = { stroke: null, tool: null, drive: { model: drive, load: 0 } };
+  state.work = { stroke: null, tool: null, drive: { model: drive, load: 0, charge: 1 } };
   bus.emit('player:medium-changed', { medium: 'water', depth: 3 });
   /** Metres from the drive to the hand that is further from it, while it can be seen. */
   let apart = 0;

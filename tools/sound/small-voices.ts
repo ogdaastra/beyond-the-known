@@ -221,6 +221,118 @@ const swimmers: readonly Blend[] = [
     ],
   },
   {
+    // A monkey the size of a thumb, three times too slow. It goes up and down like a song.
+    name: 'burble-warble',
+    water: close,
+    takes: [
+      [
+        zoo.tinyMonkey([2.31, 2.59], { speed: 0.36, below: 6000, fade: [0.04, 0.1] }),
+        zoo.tinyMonkey([12.0, 12.37], {
+          after: 0.66,
+          speed: 0.32,
+          below: 6000,
+          level: 0.8,
+          fade: [0.04, 0.3],
+        }),
+      ],
+      [
+        zoo.tinyMonkey([3.2, 3.54], { speed: 0.34, below: 6000, level: 0.8, fade: [0.04, 0.12] }),
+        zoo.tinyMonkey([2.31, 2.59], {
+          after: 0.86,
+          speed: [0.34, 0.42],
+          below: 6000,
+          fade: [0.04, 0.16],
+        }),
+      ],
+      [
+        zoo.tinyMonkey([13.52, 13.81], { speed: 0.38, below: 6000, fade: [0.04, 0.12] }),
+        zoo.tinyMonkey([2.31, 2.59], { after: 0.62, speed: 0.4, below: 6000, fade: [0.04, 0.1] }),
+        zoo.tinyMonkey([12.0, 12.37], {
+          after: 1.22,
+          speed: 0.36,
+          below: 6000,
+          level: 0.7,
+          fade: [0.04, 0.3],
+        }),
+      ],
+    ],
+  },
+  {
+    // It goes up at the end, as anybody does who wants something.
+    name: 'burble-ask',
+    water: close,
+    takes: [
+      [
+        zoo.meow([10.72, 11.39], { speed: [1, 1.5], below: 4200, fade: [0.12, 0.08] }),
+        zoo.tinyMonkey([13.52, 13.68], {
+          after: 0.08,
+          speed: [0.3, 0.42],
+          below: 6000,
+          level: 0.6,
+          fade: [0.08, 0.1],
+        }),
+      ],
+      [
+        zoo.meow([13.3, 14.08], { speed: [1.05, 1.55], below: 4200, fade: [0.1, 0.1] }),
+        zoo.tinyMonkey([3.2, 3.42], {
+          after: 0.06,
+          speed: [0.36, 0.44],
+          below: 6000,
+          level: 0.5,
+          fade: [0.1, 0.1],
+        }),
+      ],
+      [
+        zoo.whimper([6.92, 7.22], { speed: [0.62, 1.15], below: 4000, fade: [0.08, 0.08] }),
+        zoo.meow([3.64, 4.21], { after: 0.3, speed: [1, 1.5], below: 4200, fade: [0.08, 0.08] }),
+      ],
+    ],
+  },
+  {
+    // The only part of it that is just as it was recorded: a cat, asleep on somebody.
+    name: 'burble-purr',
+    takes: [
+      [zoo.purr([1.9, 5.7], { below: 2400, fade: [0.35, 0.9] })],
+      [zoo.purr([4.0, 7.8], { below: 2400, fade: [0.35, 0.9] })],
+    ],
+  },
+  {
+    name: 'burble-glad',
+    water: close,
+    takes: [
+      [
+        zoo.tinyMonkey([13.0, 13.36], { speed: 0.5, below: 6000, fade: [0.02, 0.1] }),
+        zoo.tinyMonkey([2.31, 2.59], {
+          after: 0.64,
+          speed: [0.44, 0.52],
+          below: 6000,
+          fade: [0.03, 0.14],
+        }),
+      ],
+      [
+        zoo.tinyMonkey([2.31, 2.59], { speed: 0.5, below: 6000, fade: [0.02, 0.1] }),
+        zoo.tinyMonkey([4.1, 4.5], { after: 0.5, speed: 0.44, below: 6000, fade: [0.03, 0.16] }),
+      ],
+    ],
+  },
+  {
+    name: 'burble-start',
+    water: close,
+    takes: [
+      [zoo.tinyMonkey([3.2, 3.36], { speed: [0.5, 0.62], below: 6000, fade: [0.005, 0.08] })],
+      [zoo.tinyMonkey([13.0, 13.16], { speed: [0.46, 0.6], below: 6000, fade: [0.005, 0.08] })],
+    ],
+  },
+  {
+    // From somebody who is not there at all.
+    name: 'burble-peep',
+    water: close,
+    takes: [
+      [zoo.tinyMonkey([14.02, 14.24], { speed: 0.42, below: 6000, fade: [0.02, 0.1] })],
+      [zoo.whimper([8.12, 8.38], { speed: [1.1, 1.3], below: 4000, fade: [0.03, 0.08] })],
+    ],
+  },
+  {
     name: 'fold-stop',
     takes: [
       [zoo.batWings([12.82, 13.18], { speed: 0.72, fade: [0.12, 0.08] })],

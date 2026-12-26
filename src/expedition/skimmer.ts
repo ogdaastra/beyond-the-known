@@ -26,6 +26,13 @@ const DOCK_POWER = 10;
 const FILM_SECONDS = 300;
 const LOW = 0.2;
 const BUBBLES = 48;
+/** Radians a second of the fans, with power and at rest, and what full load adds. */
+const IDLE = 2;
+const FULL = 46;
+/** What the fans get from power that has just come back. */
+const KICK = 26;
+/** As much charge as this in one frame came out of a new battery, and not out of a cable. */
+const BATTERY = 0.02;
 
 /** Charge, instruments, wake and sound for whichever handheld drive is fitted. */
 export class Skimmer implements GameSystem {
@@ -36,6 +43,10 @@ export class Skimmer implements GameSystem {
   private model: ReturnType<typeof skimmerModel> | null = null;
   private fitted = '';
   private angle = 0;
+  /** Radians a second. */
+  private turning = 0;
+  /** The charge that was left a frame ago, or null when that says nothing about this one. */
+  private held: number | null = null;
   private load = 0;
   private told = -1;
   private last = '';
@@ -72,7 +83,8 @@ export class Skimmer implements GameSystem {
   get view() {
     const mode = this.movement();
     if (!this.model || (mode !== 'swimming' && mode !== 'diving')) return null;
-    return { model: this.model.root, load: this.kit.drive > 0 ? this.load : 0 };
+    const { drive } = this.kit;
+    return { model: this.model.root, load: drive > 0 ? this.load : 0, charge: drive };
   }
 
   init(services: GameServices): void {
@@ -81,6 +93,7 @@ export class Skimmer implements GameSystem {
     this.off.push(
       services.bus.on('save:loaded', () => {
         this.load = 0;
+        this.held = null;
         this.last = '';
         this.warned = this.kit.drive < LOW;
         this.emptied = this.kit.drive === 0;
@@ -96,6 +109,7 @@ export class Skimmer implements GameSystem {
     const id = this.kit.worn.get('drive') ?? '';
     if (id === this.fitted) return;
     this.fitted = id;
+    this.held = null;
     this.model?.dispose();
     const effects = this.kit.items.get(id)?.equipment?.effects;
     this.model = effects?.driveSpeed ? skimmerModel(effects.driveSpeed > 6) : null;
@@ -127,6 +141,35 @@ export class Skimmer implements GameSystem {
       if (!wet) kit.drive = Math.min(1, kit.drive + dt / FILM_SECONDS);
     }
     return !wet ? 'stowed' : kit.drive > 0 ? 'ready' : 'flat';
+  }
+
+  /** Hear it lose its power or get it back, whatever the reason was. */
+  private power(services: GameServices, wet: boolean): void {
+    const { drive } = this.kit;
+    const { held } = this;
+    this.held = drive;
+    if (held === null || held === drive) return;
+    // Out of the water it is put away, and what trickles into it there is not to be heard.
+    const fresh = drive - held > BATTERY;
+    const [died, woke] = [drive <= 0, fresh || (wet && held <= 0)];
+    if (!died && !woke) return;
+    if (woke) this.turning = KICK;
+    services.bus.emit('audio:cue', {
+      cue: audioCueId(died ? 'drive_dies' : 'drive_wakes'),
+      position: null,
+    });
+  }
+
+  /** Fans follow their motors at once, and without power the water brings them to rest. */
+  private spin(dt: number): void {
+    const wanted = this.kit.drive > 0 ? IDLE + FULL * this.load : 0;
+    if (wanted >= this.turning) this.turning = wanted;
+    else {
+      const slowed = this.turning * Math.exp(-dt / 0.6) - 1.5 * dt;
+      this.turning = Math.max(wanted, slowed);
+    }
+    if (!this.still()) this.angle = (this.angle + dt * this.turning) % (Math.PI * 2);
+    this.model?.spin(this.angle);
   }
 
   private report(services: GameServices, state: State): void {
@@ -207,9 +250,8 @@ export class Skimmer implements GameSystem {
     if (!wet) this.load = 0;
     this.report(services, this.charge(services, wet, dt));
     this.sound(services, kit.drive > 0 ? this.load : 0);
-    if (!this.still()) this.angle = (this.angle + dt * (2 + 46 * this.load)) % (Math.PI * 2);
-    this.model.spin(this.angle);
-    this.model.meter(kit.drive);
+    this.power(services, wet);
+    this.spin(dt);
     this.foam(services, dt);
   }
 
