@@ -79,6 +79,15 @@ export function mountFracture(services: CityServices) {
       }
     });
     group.position.set(x, y, z + 2.7);
+    // Nobody walks through the post. The leaves turn over their heads.
+    const post = physics.addCollider({
+      group: 'static',
+      position: [x, y + 2.9, z + 2.7],
+      shape: { kind: 'box', halfExtents: [0.16, 3.3, 0.16] },
+    });
+    off.push(() => {
+      physics.removeCollider(post);
+    });
     return { group, at: 0, goal: 0 };
   });
 

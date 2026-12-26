@@ -201,7 +201,14 @@ export interface RenderService {
 // ---------------------------------------------------------------------------------------------
 // Physics
 
-export type CollisionGroup = 'terrain' | 'static' | 'dynamic' | 'player' | 'creature' | 'trigger';
+export type CollisionGroup =
+  'terrain' | 'static' | 'growth' | 'dynamic' | 'player' | 'creature' | 'trigger';
+
+/**
+ * What a ray can be after. `static` is everything that stays where it is: what was built, and with it
+ * the stones and plants of `growth`. `built` leaves those out. A hit on any of them says `static`.
+ */
+export type RayGroup = CollisionGroup | 'built';
 
 export interface RaycastHit {
   readonly point: Vec3;
@@ -272,7 +279,9 @@ export type ColliderShape =
       readonly heights: Float32Array;
       readonly scale: Vec3;
     }
-  | { readonly kind: 'trimesh'; readonly vertices: Float32Array; readonly indices: Uint32Array };
+  | { readonly kind: 'trimesh'; readonly vertices: Float32Array; readonly indices: Uint32Array }
+  /** Solid right through, and as large as it has to be to hold all of these points. */
+  | { readonly kind: 'hull'; readonly points: Float32Array };
 
 export interface ColliderDesc {
   readonly shape: ColliderShape;
@@ -300,7 +309,7 @@ export interface PhysicsService {
     origin: Vec3,
     direction: Vec3,
     maxDistance: number,
-    groups?: readonly CollisionGroup[],
+    groups?: readonly RayGroup[],
   ): RaycastHit | null;
   /** Every shape with this in its `userData`. It is the same list for as long as they are the same. */
   shapesOf?(userData: string): readonly ColliderDesc[];
