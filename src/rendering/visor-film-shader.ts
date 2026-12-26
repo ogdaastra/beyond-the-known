@@ -1,3 +1,36 @@
+/** Noise without a texture, and the film of water that runs down any glass. */
+export const grains = `
+  float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+  vec4 hash4(vec2 p) {
+    vec4 q = fract(p.xyxy * vec4(0.1031, 0.1030, 0.0973, 0.1099));
+    q += dot(q, q.wzxy + 33.33);
+    return fract((q.xxyz + q.yzzw) * q.zywx);
+  }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash4(i).x, hash4(i + vec2(1.0, 0.0)).x, f.x),
+      mix(hash4(i + vec2(0.0, 1.0)).x, hash4(i + vec2(1.0, 1.0)).x, f.x), f.y);
+  }
+  // A film that drains from the top and tears where it is thin, at p on a glass that is 2 high. How far
+  // it bends the light, how bright it is and how much of it is there. It hangs in a rope at its hem.
+  vec4 sheetAt(vec2 p, float sheet, float seconds, out float rope) {
+    float t = seconds * 1.5;
+    float hem = mix(-1.5, 1.9, sheet) + 0.5 * (noise(vec2(p.x * 3.1, 3.0)) - 0.5) + 0.22 * (noise(vec2(p.x * 9.0, t * 0.3)) - 0.5);
+    rope = 0.0;
+    if (hem <= p.y) return vec4(0.0);
+    vec2 q = vec2(p.x * 2.6 + 0.5 * noise(vec2(p.x * 2.0, p.y + t)), p.y * 0.7 + t);
+    float e = 0.06;
+    float a = noise(q) + 0.4 * noise(q * vec2(2.7, 1.9) + 5.0);
+    float b = noise(q + vec2(e, 0.0)) + 0.4 * noise((q + vec2(e, 0.0)) * vec2(2.7, 1.9) + 5.0);
+    float c = noise(q + vec2(0.0, e)) + 0.4 * noise((q + vec2(0.0, e)) * vec2(2.7, 1.9) + 5.0);
+    vec2 slope = vec2(b - a, c - a) / e;
+    float film = smoothstep(0.0, 0.09, hem - p.y);
+    rope = film * (1.0 - smoothstep(0.02, 0.2, hem - p.y));
+    vec2 bend = slope * vec2(0.016, 0.010) * (0.5 + 0.5 * sheet) + vec2(0.0, 0.05 * rope);
+    return vec4(bend, 1.0 + 0.10 * slope.y + 0.12 * rope, film * smoothstep(0.0, 0.12, sheet));
+  }`;
+
 /**
  * Water on a glass that is held close to the eyes. Every drop is a small lens and shows the world
  * upside down, a film of water only shakes it, and a glove leaves streaks. `uv` goes from -1 to 1.
@@ -19,18 +52,7 @@ export const film = {
     varying vec2 at;
     varying vec4 seen;
 
-    float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
-    vec4 hash4(vec2 p) {
-      vec4 q = fract(p.xyxy * vec4(0.1031, 0.1030, 0.0973, 0.1099));
-      q += dot(q, q.wzxy + 33.33);
-      return fract((q.xxyz + q.yzzw) * q.zywx);
-    }
-    float noise(vec2 p) {
-      vec2 i = floor(p), f = fract(p);
-      f = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash4(i).x, hash4(i + vec2(1.0, 0.0)).x, f.x),
-        mix(hash4(i + vec2(0.0, 1.0)).x, hash4(i + vec2(1.0, 1.0)).x, f.x), f.y);
-    }
+    ${grains}
 
     // A drop: where on it this is, from its middle to its edge, and how much of it there is.
     vec3 bead(vec2 off, float size) {
@@ -90,22 +112,13 @@ export const film = {
       float lod = 0.0, cover = 0.0, light = 1.0, glint = 0.0, body = 0.0;
 
       if (sheet > 0.003 && dry < 0.99) {
-        // The film drains from the top, and tears where it is thin.
-        float t = seconds * 1.5;
-        float hem = mix(-1.5, 1.9, sheet) + 0.5 * (noise(vec2(p.x * 3.1, 3.0)) - 0.5) + 0.22 * (noise(vec2(p.x * 9.0, t * 0.3)) - 0.5);
-        if (hem > p.y) {
-          vec2 q = vec2(p.x * 2.6 + 0.5 * noise(vec2(p.x * 2.0, p.y + t)), p.y * 0.7 + t);
-          float e = 0.06;
-          float a = noise(q) + 0.4 * noise(q * vec2(2.7, 1.9) + 5.0);
-          float b = noise(q + vec2(e, 0.0)) + 0.4 * noise((q + vec2(e, 0.0)) * vec2(2.7, 1.9) + 5.0);
-          float c = noise(q + vec2(0.0, e)) + 0.4 * noise((q + vec2(0.0, e)) * vec2(2.7, 1.9) + 5.0);
-          vec2 slope = vec2(b - a, c - a) / e;
-          float film = smoothstep(0.0, 0.09, hem - p.y);
-          float rope = film * (1.0 - smoothstep(0.02, 0.2, hem - p.y));
-          cover = film * smoothstep(0.0, 0.12, sheet) * (1.0 - dry);
-          bend = slope * vec2(0.016, 0.010) * (0.5 + 0.5 * sheet) + vec2(0.0, 0.05 * rope);
+        float rope;
+        vec4 film = sheetAt(p, sheet, seconds, rope);
+        if (film.w > 0.0) {
+          cover = film.w * (1.0 - dry);
+          bend = film.xy;
           lod = 1.2 + rope;
-          light = 1.0 + 0.10 * slope.y + 0.12 * rope;
+          light = film.z;
         }
       }
       if (smear > 0.003 && rub > 0.02) {
