@@ -100,7 +100,7 @@ it('turns the scanner under its nose to where the pilot looks, and only where th
   // She lies turned round, so the look has to be read in her own frame.
   view.root.quaternion.setFromEuler(new Euler(0.2, 2, 0.1, 'YXZ'));
   const look = new Quaternion().setFromEuler(new Euler(-0.5, 2.7, 0, 'YXZ'));
-  const run = (eye: HullFrame['eye']) => {
+  const run = (eye: NonNullable<HullFrame['eye']> | null) => {
     for (let i = 0; i < 90; i++) view.update(1 / 60, { ...frame, eye });
   };
   run(null);
