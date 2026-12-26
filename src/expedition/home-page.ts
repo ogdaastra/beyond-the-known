@@ -47,7 +47,7 @@ export class HomePage implements KitPage {
     for (const each of homes) list.append(this.row(host, each));
     if (!homes.length)
       list.append(
-        el('p', 'kit-hint', 'Anything you put up with the brickie is listed here, near or far.'),
+        el('p', 'kit-hint', 'Homes you build with the brickie are listed here, near or far.'),
       );
     else if (!homes.some((each) => calls(this.kit.habitats, each)))
       list.append(

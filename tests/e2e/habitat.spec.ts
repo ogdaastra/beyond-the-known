@@ -91,7 +91,7 @@ test(
 
     // Without the tool there is nothing to build with, and it is said where one comes from.
     await page.keyboard.press('n');
-    await expect(notices(page)).toContainText('needs a brickie');
+    await expect(notices(page)).toContainText('need a brickie');
     await expect(menu(page)).toBeHidden();
     await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
     await expect(prompt(page)).toContainText('Bodger');

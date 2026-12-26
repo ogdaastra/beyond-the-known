@@ -459,7 +459,7 @@ export class Habitats {
       shape.socket === 'port'
         ? 'Aim at an open side of a room.'
         : this.homes.length >= HOME_LIMIT
-          ? 'Every home marker is in use.'
+          ? `You can only have ${String(HOME_LIMIT)} homes. Take one apart first.`
           : foot && foot.high - foot.low > UNEVEN
             ? 'The ground is too steep here.'
             : this.obstacle(candidate, shape, aim, ground);
