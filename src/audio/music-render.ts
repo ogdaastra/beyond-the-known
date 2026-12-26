@@ -2,8 +2,10 @@ import { noise } from './field-sounds';
 import { hush } from './layer';
 import type { Note, Piece } from './music-moods';
 
-/** Enough for everything here, and light enough to keep a long piece small. */
-export const RATE = 32000;
+/** As fine as what it is played on. With fewer samples the browser adds a grit of its own. */
+export const RATE = 48000;
+/** The rate that the noise in the air and the hall was tuned at. */
+const TUNED = 32000;
 /** The hall goes on for this long after the last note. */
 export const TAIL = 3.2;
 
@@ -18,11 +20,21 @@ export function hall(context: BaseAudioContext): AudioBuffer {
     for (let i = 0; i < length; i++) {
       const t = i / context.sampleRate;
       const soft = 0.55 + 0.38 * Math.min(1, t / 1.8);
-      last = last * soft + random() * (1 - soft);
+      const keep = soft ** (TUNED / context.sampleRate);
+      last = last * keep + random() * (1 - keep);
       samples[i] =
         last * Math.exp(-2.1 * t) * Math.min(1, t / 0.03) * Math.min(1, (TAIL - t) / 0.4);
     }
   }
+  return buffer;
+}
+
+/** Even noise, as strong in each part of it as at the rate that it was tuned at. */
+export function breath(context: BaseAudioContext, seed: number, seconds?: number): AudioBuffer {
+  const buffer = hush(context, seed, seconds);
+  const samples = buffer.getChannelData(0);
+  const level = Math.sqrt(context.sampleRate / TUNED);
+  for (let i = 0; i < samples.length; i++) samples[i] = (samples[i] ?? 0) * level;
   return buffer;
 }
 
@@ -223,7 +235,7 @@ export async function renderPiece({ seconds, notes, peak }: Piece): Promise<Audi
   const back = ctx.createGain();
   back.gain.value = 0.9;
   room.connect(back).connect(ctx.destination);
-  const air = hush(ctx, 1427);
+  const air = breath(ctx, 1427);
   for (const note of notes) {
     const out = ctx.createGain();
     out.gain.value = 0;

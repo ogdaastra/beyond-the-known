@@ -1,3 +1,5 @@
+import { decodeFine } from './fine';
+
 /** Every recording that the game comes with, by its path under assets/audio/recorded and without `.ogg`. */
 export const recordings: ReadonlyMap<string, string> = new Map(
   Object.entries(
@@ -98,7 +100,11 @@ export class Library {
     if (!url || this.signal.aborted) return null;
     const response = await fetch(url, { signal: this.signal });
     if (!response.ok) return null;
-    const buffer = await this.context.decodeAudioData(await response.arrayBuffer());
+    const buffer = await decodeFine(
+      this.context,
+      await response.arrayBuffer(),
+      name.startsWith('world/'),
+    );
     this.ready.set(name, buffer);
     return buffer;
   }

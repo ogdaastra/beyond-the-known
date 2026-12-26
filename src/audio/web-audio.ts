@@ -11,6 +11,7 @@ import {
 import { scorePhrases, type StoryScore } from './score';
 import { EngineVoice, roomVoice, voices } from './engine-voice';
 import { Rendering, type FieldSound } from './field-sounds';
+import { finer, refined } from './fine';
 import { computed, takes } from './computed';
 import { Library } from './library';
 import { early, recorded } from './recorded';
@@ -519,7 +520,12 @@ export class WebAudio implements AudioService, GameSystem {
     this.renderings.set(voice, rendering);
     if (!rendering.work(spent)) return undefined;
     this.renderings.delete(voice);
-    return this.keep(ctx, sound, rendering.samples);
+    const { samples } = rendering;
+    return this.keep(
+      ctx,
+      sound,
+      sound.rate ? finer(samples, refined(sound.rate) / sound.rate, sound.loops) : samples,
+    );
   }
 
   private keep(
@@ -527,7 +533,8 @@ export class WebAudio implements AudioService, GameSystem {
     sound: FieldSound,
     samples: Float32Array<ArrayBuffer>,
   ): AudioBuffer {
-    const buffer = ctx.createBuffer(1, samples.length, sound.rate ?? ctx.sampleRate);
+    const rate = sound.rate ? refined(sound.rate) : ctx.sampleRate;
+    const buffer = ctx.createBuffer(1, samples.length, rate);
     buffer.copyToChannel(samples, 0);
     this.rendered.set(sound.voice, buffer);
     return buffer;
