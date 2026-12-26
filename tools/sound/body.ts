@@ -519,6 +519,31 @@ export const body: readonly Source[] = [
     'R27-43-Metal Gear Rattles on Army',
     [{ name: 'rattle', at: [[4.296, 4.96]], below: 2400 }],
   ),
+  usc(
+    'ia601900.us.archive.org/5/items/SSE_Library_HUMAN',
+    'HEARTBEAT/HMNHart_Human heartbeat; fast_CS_USC',
+    [
+      {
+        // Each is one whole beat, and ends before the next begins.
+        name: 'heart',
+        at: [
+          [0.53, 1.07],
+          [1.09, 1.63],
+          [1.64, 2.18],
+          [2.19, 2.73],
+          [2.75, 3.28],
+          [3.29, 3.83],
+          [3.85, 4.37],
+          [4.38, 4.9],
+        ],
+        above: 32,
+        fade: [0.012, 0.08],
+      },
+    ],
+  ),
+  usc('ia601604.us.archive.org/22/items/GOLD_TAPE_53_54_Water', 'G54-28-Rushing Water', [
+    { name: 'flow-blood', at: [[6, 24]], above: 60, below: 900, loop: 3 },
+  ]),
   usc('ia601600.us.archive.org/12/items/Red_Library_Water_1', 'R23-05-Water Running Underwater', [
     { name: 'flow-water', at: [[2, 14.4]], above: 60, loop: 2 },
   ]),

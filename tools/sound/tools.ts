@@ -15,6 +15,7 @@ const shelves = {
   Red_Library_Bells_Horns_Whistles:
     'https://ia600404.us.archive.org/6/items/Red_Library_Bells_Horns_Whistles',
   Red_Library_Creaks: 'https://ia601609.us.archive.org/22/items/Red_Library_Creaks',
+  Red_Library_Fire: 'https://ia601609.us.archive.org/8/items/Red_Library_Fire',
   Red_Library_Foley_Props_1: 'https://ia601603.us.archive.org/32/items/Red_Library_Foley_Props_1',
   Red_Library_Foley_Props_2: 'https://ia601502.us.archive.org/0/items/Red_Library_Foley_Props_2',
   Red_Library_Foley_Props_3: 'https://ia601609.us.archive.org/22/items/Red_Library_Foley_Props_3',
@@ -173,6 +174,12 @@ export const tools: readonly Source[] = [
   from('GOLD_TAPE_45_Submarine_Effects', 'G45-30-Submarine Hatch Opening', [
     { name: 'hatch', at: [[2.45, 4.2]], fade: [0.003, 0.5] },
     { name: 'ship-hatch', at: [[5.62, 8.5]], fade: [0.01, 0.5] },
+  ]),
+  from('Red_Library_Fire', 'R09-68-Slightly Muffled Fire', [
+    { name: 'hearth', at: [[2, 36]], above: 60, below: 3200, loop: 3 },
+  ]),
+  from('Red_Library_Water_2', 'R23-30-Water Bubbling', [
+    { name: 'galley', at: [[9, 29]], above: 90, below: 1800, loop: 1.5 },
   ]),
   from('GOLD_TAPE_53_54_Water', 'G53-17-Water Trickle', [
     { name: 'planter', at: [[20, 32]], loop: 1 },

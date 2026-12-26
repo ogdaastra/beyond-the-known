@@ -34,7 +34,9 @@ export function machinesOf(habitats: Habitats, lit: (home: Home) => boolean): re
       // Rooms have a voice of their own. A dock is a room with pumps in it.
       if (inside && shape !== 'dock') continue;
       const { x, y, z } = habitats.pose(home, piece);
-      const made = power > 0 ? habitats.output(piece) / power : on ? 0.8 : 0;
+      // Embers ask for no power.
+      const runs = on || shape === 'hearth';
+      const made = power > 0 ? habitats.output(piece) / power : runs ? 0.8 : 0;
       found.push({
         key: `${String(home.id)}:${String(piece.id)}`,
         kind: shape,

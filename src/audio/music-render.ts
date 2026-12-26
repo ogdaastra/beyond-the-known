@@ -138,6 +138,40 @@ const instruments: Record<Note['voice'], Play> = {
     source.start(at, (hertz * 0.013) % 3);
     source.stop(at + seconds + 0.05);
   },
+  /** Many low voices with their mouths almost closed, which open as they swell. */
+  choir: (ctx, note, out) => {
+    const { at, seconds, hertz } = note;
+    shape(out.gain, at, seconds, 2.8, 3.8);
+    const throat = ctx.createGain();
+    throat.gain.value = 1;
+    for (const [shut, open, level, narrow] of [
+      [330, 560, 1, 3.5],
+      [780, 980, 0.42, 6],
+      [2350, 2450, 0.05, 9],
+    ] as const) {
+      const mouth = ctx.createBiquadFilter();
+      mouth.type = 'bandpass';
+      mouth.Q.value = narrow;
+      mouth.frequency.setValueAtTime(shut, at);
+      mouth.frequency.linearRampToValueAtTime(open, at + seconds * 0.55);
+      mouth.frequency.linearRampToValueAtTime(shut, at + seconds);
+      const gain = ctx.createGain();
+      gain.gain.value = level;
+      throat.connect(mouth).connect(gain).connect(out);
+    }
+    for (const [i, cents] of [-10, 1, 9].entries()) {
+      const singer = tone(ctx, note, hertz, 'sawtooth', throat, 0.6);
+      singer.detune.value = cents;
+      // No two of them hold a note equally still.
+      const sway = ctx.createOscillator();
+      sway.frequency.value = 4.3 + 0.37 * i;
+      const depth = ctx.createGain();
+      depth.gain.value = 7 + 1.5 * i;
+      sway.connect(depth).connect(singer.detune);
+      sway.start(at);
+      sway.stop(at + seconds + 0.05);
+    }
+  },
   /** The floor of the piece. Small speakers only get the octave above it. */
   low: (ctx, note, out) => {
     shape(out.gain, note.at, note.seconds, 1.6, 3);
@@ -174,6 +208,7 @@ const wet: Record<Note['voice'], number> = {
   bow: 0.55,
   air: 0.6,
   low: 0.12,
+  choir: 0.8,
   drum: 0.35,
 };
 
