@@ -23,6 +23,8 @@ export const shared = () => ({
   growTime: { value: 0 },
   /** Where the wind goes in x and z, how hard it blows, and how much the sea swings. */
   growWind: { value: new Vector4(0.7, 0.7, 0.2, 0.2) },
+  /** How much harder it blows for each metre downwind: a gust bends what is upwind first. */
+  growGust: { value: 0 },
   /** Whoever is walking through, at their feet. */
   growBy: { value: new Vector3(0, -999, 0) },
   /** The nearest thing on wheels: the middle of the ground under it, and which way it faces. */
@@ -62,6 +64,7 @@ const pose = `
     uniform vec4 growFolds; // After dark, by day, like breath, and near somebody.
   #endif
   uniform vec4 growWind;
+  uniform float growGust;
   uniform vec3 growBy;
   uniform vec4 growUnder;
   #ifdef GROW_SKIN
@@ -114,7 +117,8 @@ const move = `
         push *= growWind.w;
       } else {
         float gust = growTime * 1.7 - dot(foot.xz, growWind.xy) * 0.31;
-        push = growWind.xy * (0.45 + 0.4 * sin(gust) + 0.22 * sin(gust * 2.7 + lot * 6.3)) * growWind.z;
+        push = growWind.xy * (0.45 + 0.4 * sin(gust) + 0.22 * sin(gust * 2.7 + lot * 6.3))
+          * clamp(growWind.z + growGust * dot(foot.xz - growBy.xz, growWind.xy), 0.3 * growWind.z, 1.7 * growWind.z);
         push += 0.035 * vec2(sin(growTime * 1.3 + lot * 6.3 + living.x * 3.0), cos(growTime * 1.1 + lot * 9.0));
       }
       vec2 off = foot.xz - growBy.xz;

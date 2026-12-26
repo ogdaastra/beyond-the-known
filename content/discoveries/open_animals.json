@@ -9,7 +9,22 @@
     "species": "Tectodorsus pascens",
     "observation": "A slow barrel of an animal that combs the beds for weed, with longer weed growing on its back in rows. When something hunts nearby, the herd puts its young in the middle and stands round them. At night they sleep upright in open water, all breathing in on the same beat.",
     "trigger": "scan",
-    "relatedDiscoveries": ["basin_pickers", "city_drovers", "ruins_trudges"],
+    "relatedDiscoveries": ["basin_pickers", "city_drovers", "ruins_trudges", "ruins_leftovers"],
+    "reveals": ["pat_selective_persistence"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ruins_leftovers",
+    "region": "submerged_ruins",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Leftovers",
+    "trace": "ruins_thatchbacks",
+    "observation": "An Allotment that died next to its meadow. They all end up just outside it, on flat ground. It takes about a day for everything soft to go, and hardly any of that goes to waste. After that there are only bones, and the silt covers those a bit more each day.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["ruins_thatchbacks", "basin_pickers"],
     "reveals": ["pat_selective_persistence"],
     "prerequisites": [],
     "spoilerTier": 1
@@ -24,7 +39,7 @@
     "species": "Sordilegus communis",
     "observation": "A shell as wide as a hand on six quick feet, with crumbs of stone and shell stuck to it. When something sinks to the bed one of them finds it, and a minute later they are all there. Each carries a piece off to its own spot. That's why the bed is so clean.",
     "trigger": "scan",
-    "relatedDiscoveries": ["ruins_thatchbacks", "city_drovers"],
+    "relatedDiscoveries": ["ruins_thatchbacks", "city_drovers", "ruins_leftovers"],
     "reveals": ["pat_selective_persistence"],
     "prerequisites": [],
     "spoilerTier": 1

@@ -69,6 +69,7 @@ export class SurvivalSystem implements GameSystem {
   private vents: readonly (readonly [x: number, z: number, reach: number])[] = [];
   private inside: Surroundings['inside'] = null;
   private airless = false;
+  private thawed = false;
   private roof = false;
   private roofIn = 0;
   private wet = 0;
@@ -257,6 +258,13 @@ export class SurvivalSystem implements GameSystem {
   private warn(depth: number, dt: number): void {
     const { survival } = this.kit;
     const { rated, strain, warmth, condition, rules } = survival;
+
+    // Said to somebody who was getting cold, once for each time that they were.
+    if (warmth > 0.8 || (depth > 0 && warmth < 0.5)) this.thawed = false;
+    else if (this.roof && !this.inside && !depth && !this.thawed && warmth < 0.6) {
+      this.thawed = true;
+      this.say('Out of the weather. You are getting warmer.');
+    }
 
     const cold = this.crossed('cold', warmth, [0.5, 0.2, 0]);
     if (cold === 0.5)

@@ -11,6 +11,9 @@ const { atan2, cos, hypot, max, min, sin } = Math;
 /** How far off it goes round somebody: once it has seen them, and at the end of its patience. */
 const WIDE = 24;
 const CLOSE = 11;
+/** Seconds that it falls on something for, and that it takes to come back round afterwards. */
+const FALLS = 7;
+const PASSES = 3.5;
 
 /**
  * Fifteen metres of hunter, that lives along the walls of the trench. It never comes out of nowhere.
@@ -36,6 +39,12 @@ export class Stoop {
     at: this.spine[joint] ?? [0, 0, 0],
     girth: [0.8, 0.95, 0.9, 0.7, 0.5][i] ?? 0.6,
   }));
+  /** What it is falling on, or null. Somebody who counts for more than that puts an end to it. */
+  quarry: (() => Vec3) | null = null;
+  /** Metres to it, and whether it has gone through it and is on its way out. */
+  gap = Infinity;
+  past = false;
+  private fell = 0;
   private turn: number;
   private placed = false;
   private readonly goal: Point = [0, 0, 0];
@@ -54,7 +63,49 @@ export class Stoop {
   reset(): void {
     this.temper.reset();
     this.placed = false;
+    this.quarry = null;
     this.fold = this.gape = this.anger = 0;
+  }
+
+  /** Whether it has its mind on nothing else. */
+  get idle(): boolean {
+    const { mood, notice } = this.temper;
+    return this.placed && !this.quarry && (mood === 'calm' || (mood === 'wary' && notice < 0.95));
+  }
+
+  /** Go after something of its own. */
+  fall(on: () => Vec3): void {
+    this.quarry = on;
+    this.gap = Infinity;
+    this.past = false;
+    this.fell = 0;
+  }
+
+  /** It has seen better of it. */
+  sheer(): void {
+    if (this.quarry && !this.past) [this.past, this.fell] = [true, 0];
+  }
+
+  /** The way there, and on through. */
+  private chase(quarry: () => Vec3, dt: number): void {
+    const { goal } = this;
+    const { position: p, velocity: v, nose } = this.rover;
+    this.fell += dt;
+    if (!this.past) {
+      const at = quarry();
+      const gap = max(0.1, apart(at, p));
+      const over = gap < 9 && (at[0] - p[0]) * v[0] + (at[2] - p[2]) * v[2] < 0;
+      this.gap = gap;
+      // It does not slow down for what it is falling on.
+      for (const k of [0, 1, 2] as const) goal[k] = at[k] + ((at[k] - p[k]) / gap) * 8;
+      if (over || this.fell > FALLS) this.sheer();
+      return;
+    }
+    const level = max(0.1, hypot(nose[0], nose[2]));
+    goal[0] = p[0] + (nose[0] / level) * 14;
+    goal[1] = p[1] + 2.5;
+    goal[2] = p[2] + (nose[2] / level) * 14;
+    if (this.fell > PASSES) this.quarry = null;
   }
 
   update(sea: Sea, dt: number, eye: Vec3): void {
@@ -77,7 +128,12 @@ export class Stoop {
     const { mood, rise, eased } = temper;
     const v = visitor.position;
     let [pace, grip] = [2.2, 0.7];
-    if (mood === 'calm' || (mood === 'spent' && temper.clock > 9)) {
+    if (mood !== 'calm' && mood !== 'wary') this.quarry = null;
+    const { quarry } = this;
+    if (quarry) {
+      this.chase(quarry, dt);
+      [pace, grip] = this.past ? [8, 1.1] : [12, 2.6];
+    } else if (mood === 'calm' || (mood === 'spent' && temper.clock > 9)) {
       // Along the wall and back, all day.
       this.turn += (dt * 1.9) / max(6, radius);
       goal[0] = post[0] + sin(this.turn) * radius;
@@ -119,7 +175,8 @@ export class Stoop {
     }
     this.far = least;
 
-    const strikes = mood === 'striking';
+    const falls = !!quarry && !this.past;
+    const strikes = mood === 'striking' || falls;
     const warns = mood === 'warning';
     rover.stroke(dt, 1.1, 0.7);
     this.fold = settle(this.fold, strikes ? 1 : warns ? 0.25 * rise : 0, strikes ? 6 : 1.2, dt);
@@ -128,18 +185,22 @@ export class Stoop {
       warns && temper.nature.signs.some((s) => temper.clock > s && temper.clock < s + 0.7);
     // Only once are they all to be seen, for as long as it roars.
     const roars = warns && temper.roared < 2.6;
-    const wide = strikes || roars ? 1 : shows ? 0.75 : 0.08;
-    this.gape = settle(this.gape, wide, strikes || roars ? 7 : 5, dt);
-    const lights = strikes
-      ? 1.5
-      : warns
-        ? eased
-          ? 0.35
-          : 0.55 + 0.9 * rise
-        : mood === 'wary'
-          ? 0.35
-          : 0.06;
+    const bites = strikes && (!falls || this.gap < 11);
+    const wide = bites || roars ? 1 : shows ? 0.75 : 0.08;
+    this.gape = settle(this.gape, wide, bites || roars ? 7 : 5, dt);
+    // The lamps along its sides are for somebody who can be warned. Fish get none.
+    const lights = falls
+      ? 0.12
+      : strikes
+        ? 1.5
+        : warns
+          ? eased
+            ? 0.35
+            : 0.55 + 0.9 * rise
+          : mood === 'wary'
+            ? 0.35
+            : 0.06;
     this.anger = settle(this.anger, mood === 'spent' ? 0 : lights, 2.2, dt);
-    this.run = (this.run + dt * (0.35 + 2.2 * clamp(warns ? rise : strikes ? 1 : 0))) % 1;
+    this.run = (this.run + dt * (0.35 + 2.2 * clamp(warns ? rise : strikes && !falls ? 1 : 0))) % 1;
   }
 }
