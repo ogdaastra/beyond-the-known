@@ -128,7 +128,7 @@
     "seconds": 660,
     "power": 22,
     "result": "It took all of it, and went a little brighter. It gives it back just as easily.",
-    "gives": "You know how to make a pearl cell for the Manta and a pearl bank for the Navvy.",
+    "gives": "You know how to make a pearl cell for the Mantis and a pearl bank for the Navvy.",
     "effects": {},
     "teaches": ["rcp_pearl_cell", "rcp_pearl_bank"]
   },

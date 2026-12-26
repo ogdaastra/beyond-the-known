@@ -24,12 +24,13 @@ function loadMainBundle() {
   return parseContent(files, 'main').bundle;
 }
 
-/** Words that make the kit read as another game's, and what this one calls each thing instead. */
+/** What the kit was called before, and what it is called now. */
 const RETIRED_NAMES = Object.entries({
   'PDAs?': 'the jotter',
   '[Ff]abricators?': 'a bodger',
   '[Hh]abitats?': 'a home, and the brickie that builds it',
   'Atlas(es)?': 'the Navvy',
+  'M(anta|ANTA)s?': 'the Mantis',
   '[Bb]lueprints?': 'working it out, or worked out',
   '[Rr]ebreathers?': 'the chalk lung',
   '[Pp]ower cells?': 'a dry cell',

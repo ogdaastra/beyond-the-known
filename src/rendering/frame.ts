@@ -9,11 +9,16 @@ import {
   ShaderMaterial,
   Vector2,
   Vector3,
+  type Camera,
   type Texture,
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
+import type { Drawn } from './room-water';
 import { picture } from './sea-view';
+
+/** How many looks at every pixel smooth its edges. */
+const SAMPLES = 4;
 
 /** Places along the way of each point that are looked at for motion blur. */
 const TAPS = 8;
@@ -124,7 +129,7 @@ export function createFrame() {
       const height = Math.max(1, Math.round(size.y * scale));
       if (!target) {
         target = picture(false);
-        target.samples = 4;
+        target.samples = SAMPLES;
         target.resolveDepthBuffer = false;
       }
       if (target.width !== width || target.height !== height) target.setSize(width, height);
@@ -176,7 +181,7 @@ export function createFrame() {
     soften(renderer: WebGLRenderer): Texture | null {
       if (!target) return null;
       const { width, height } = target;
-      whole ??= picture(false);
+      whole ??= picture(true);
       if (whole.width !== width || whole.height !== height) {
         whole.setSize(width, height);
         soft.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
@@ -193,8 +198,32 @@ export function createFrame() {
       info.autoReset = autoReset;
       renderer.autoClear = autoClear;
       crisp.value = sharp;
+      // Halfway through an unfinished drawing it says that its edges are not smoothed, and three would
+      // go on in the finished picture, where nobody looks for it.
+      const { samples } = target;
+      target.samples = SAMPLES;
       renderer.setRenderTarget(target);
+      target.samples = samples;
       return soft.texture;
+    },
+    /**
+     * Lay one more picture over what is finished. `prepare` gets all of that as it was, sharp and
+     * soft, with the distances of whatever was drawn last.
+     */
+    overlay(
+      renderer: WebGLRenderer,
+      { scene: sheet, camera: flat }: { readonly scene: Scene; readonly camera: Camera },
+      prepare: (drawn: Drawn) => void,
+    ) {
+      const softer = this.soften(renderer);
+      if (!target || !whole || !softer) return;
+      prepare({ sharp: whole.texture, distances: whole.depthTexture, soft: softer });
+      const { info, autoClear } = renderer;
+      const { autoReset } = info;
+      info.autoReset = renderer.autoClear = false;
+      renderer.render(sheet, flat);
+      info.autoReset = autoReset;
+      renderer.autoClear = autoClear;
     },
     /**
      * The world is finished, and what is drawn from here on is held in front of it. For `show` to tell
@@ -230,6 +259,7 @@ export function createFrame() {
     },
     dispose() {
       target?.dispose();
+      whole?.depthTexture?.dispose();
       whole?.dispose();
       soft.dispose();
       triangle.dispose();

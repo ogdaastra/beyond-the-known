@@ -1,6 +1,8 @@
 import {
+  DoubleSide,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   Object3D,
   Quaternion,
   Vector3,
@@ -23,6 +25,7 @@ import {
   type Vec2,
   type Vec3,
 } from '../contracts';
+import type { Snare } from './fingertrap';
 import { Body, type BodyMotion } from './body';
 import type { Picture } from './bracelet';
 import { CabinLight } from './cabin-light';
@@ -39,6 +42,7 @@ import { blank, gripped } from './pose';
 import { diving, Mask, type Shore } from './mask';
 import { WIPES } from './mask-moves';
 import type { Lungs } from './respiration';
+import { lensed } from './snared';
 import { clamp, smooth, Spring } from './springs';
 import { backlit, covers, SunShade } from './sun-shade';
 import { torso } from './torso';
@@ -126,6 +130,8 @@ export interface KitOptions {
   readonly door?: () => number | null;
   /** How much their hands shake, and how hard they close, from 0 to 1. */
   readonly nerves?: () => { readonly tremble: number; readonly clench: number };
+  /** Something has shut on their hand, and does not let go of it. */
+  readonly snare?: () => Snare | null;
   /** The way to the sun, and how much it would dazzle them with no hand before it, or null. */
   readonly sun?: () => { readonly way: Vec3; readonly glare: number } | null;
   /** They have looked into it for too long, and wince. */
@@ -257,6 +263,13 @@ export class FirstPersonKit implements GameSystem {
   atWork = false;
   /** They use something, or work at it, or climb. */
   private engaged = false;
+  /** What has their hand hides the part of it that is inside. It is there, and nobody sees it. */
+  private readonly veil = new Mesh(
+    undefined,
+    new MeshBasicMaterial({ colorWrite: false, side: DoubleSide }),
+  );
+  /** How far the arms have stopped trailing after them, because something holds one of them. */
+  private fast = 0;
   private readonly thing = new Vector3();
   private readonly ledge: readonly [Vector3, Vector3] = [new Vector3(), new Vector3()];
   private readonly rim: readonly [Vector3, Vector3] = [new Vector3(), new Vector3()];
@@ -349,6 +362,10 @@ export class FirstPersonKit implements GameSystem {
       prop.visible = false;
       left.model.palm.add(prop);
     }
+    this.veil.name = 'veil';
+    this.veil.visible = this.veil.frustumCulled = this.veil.matrixAutoUpdate = false;
+    this.veil.renderOrder = -1;
+    hands.add(this.veil);
     services.render.add(hands, 'viewmodel');
     this.mask = new Mask(
       (what) => {
@@ -436,7 +453,7 @@ export class FirstPersonKit implements GameSystem {
 
   /** Start a small job. One that is `urgent` cuts short whatever the hands were doing. */
   private play(name: GestureName, urgent = false): boolean {
-    if (this.still || !this.hands?.play(name, urgent)) return false;
+    if (this.still || this.options.snare?.() || !this.hands?.play(name, urgent)) return false;
     this.queued = null;
     this.idle = 0;
     return true;
@@ -642,6 +659,7 @@ export class FirstPersonKit implements GameSystem {
       stroke: null,
       tool: null,
     };
+    const snare = options.snare?.() ?? null;
     const own = options.own?.() ?? null;
     const within = options.within?.() ?? null;
     const at = within ?? camera.position.toArray(this.carried);
@@ -663,15 +681,15 @@ export class FirstPersonKit implements GameSystem {
     this.struck = stroke ?? 0;
 
     const climbing = mode === 'climbing';
-    const listening = input.isDown('use_equipment');
-    const scans = input.isDown('scan');
-    const ready = !climbing && !!options.scanInFocus?.();
+    const listening = !snare && input.isDown('use_equipment');
+    const scans = !snare && input.isDown('scan');
+    const ready = !climbing && !snare && !!options.scanInFocus?.();
     const used = keep === 'used';
     // It gives way to the scanner for as long as that has something to do.
     const kept = used || (keep === 'carried' && !scans && !ready);
     const using = listening || used || scans;
     const working = stroke !== null && !listening;
-    const free = !using && !working && hands.towing < 0.05;
+    const free = !using && !working && !snare && hands.towing < 0.05;
     if (drive?.swapping && !this.swaps && !using && !working) this.play('swap', true);
     this.swaps = !!drive?.swapping;
     if (reloading && !this.reloads) this.play('reload', true);
@@ -698,6 +716,7 @@ export class FirstPersonKit implements GameSystem {
       step,
       // What the right hand does with a tool is no matter for this one.
       !still &&
+        !snare &&
         !within &&
         !own?.motion.edge &&
         !climbing &&
@@ -713,6 +732,9 @@ export class FirstPersonKit implements GameSystem {
     );
     this.feelRound(step, loose && !options.lowered?.());
     const { tremble = 0, clench = 0 } = options.nerves?.() ?? {};
+    this.fast += (Number(!!snare) - this.fast) * (1 - Math.exp(-14 * step));
+    this.ensnare(snare);
+    const shell = snare && (snare.snared.armed ? snare.tool : null);
     hands.update({
       dt: step,
       real: dt,
@@ -724,7 +746,7 @@ export class FirstPersonKit implements GameSystem {
       body: motion,
       using,
       ready,
-      tool: listening ? kit.receiver : tool && (kept || working) ? tool : kit.scanner,
+      tool: listening ? kit.receiver : (shell ?? (tool && (kept || working) ? tool : kit.scanner)),
       kept: kept && !!tool,
       bare: options.bare?.() ?? false,
       work: working ? stroke : null,
@@ -741,6 +763,7 @@ export class FirstPersonKit implements GameSystem {
       level: smooth(wrist?.level ?? 0),
       share: options.share?.() ?? 1,
       mask: this.mask?.work ?? null,
+      snare: snare?.snared ?? null,
       rests: this.feeler.palms,
       shade: this.shade,
       tremble,
@@ -757,7 +780,8 @@ export class FirstPersonKit implements GameSystem {
       step,
       still,
       using,
-      (1 - smooth(wrist?.raise ?? 0) * (0.4 + 0.05 * (wrist?.level ?? 0))) *
+      (1 - this.fast) *
+        (1 - smooth(wrist?.raise ?? 0) * (0.4 + 0.05 * (wrist?.level ?? 0))) *
         (1 - Math.max(...hands.grips)) *
         (1 - 0.85 * Math.max(...this.feeler.palms.map((palm) => palm.amount))) *
         (1 - 0.6 * this.shade.amount),
@@ -765,6 +789,20 @@ export class FirstPersonKit implements GameSystem {
     this.block();
     this.read(step, ready);
     this.stand(step, own?.feet ?? null, within !== null);
+  }
+
+  /** Fit what they do to what has their hand, and hide the part of them that is in there. */
+  private ensnare(snare: Snare | null): void {
+    const { services, veil } = this;
+    const form = snare?.snared.inside ? snare.clam.form() : null;
+    veil.visible = !!form;
+    if (!snare || !services) return;
+    const { camera } = services.render;
+    snare.snared.fit(camera, snare.clam.pose, snare.clam.open);
+    if (!form) return;
+    veil.geometry = form.geometry;
+    lensed(camera, veil.matrix).multiply(form.matrix);
+    veil.matrixWorldNeedsUpdate = true;
   }
 
   private range(): number | null {
@@ -1138,9 +1176,13 @@ export class FirstPersonKit implements GameSystem {
     const [x, y, z] = [lag.x.value, lag.y.value, lag.z.value];
     const [yaw, pitch] = this.stayed();
     kit.hands.rotation.set(y * amount + pitch, x * amount + yaw, x * 0.4 * amount);
-    const away = !!this.options.lowered?.() && !using && !this.wrist?.raise;
+    const { mask, hands, wrist, options } = this;
+    // The mask does not go down with them, so nothing keeps them from it.
+    const needed = using || !!wrist?.raise || !!mask?.work || mask?.phase === 'wipe';
+    const away = !!options.lowered?.() && !needed;
     this.low += (Number(away) - this.low) * (still ? 1 : 1 - Math.exp(-7 * dt));
-    kit.hands.position.set(0, z * amount - LOWERED * this.low, 0);
+    const down = LOWERED * this.low * (1 - Math.max(...(hands?.grips ?? [0])));
+    kit.hands.position.set(0, z * amount - down, 0);
   }
 
   /** How far the arms are left behind when the head turns to something on the bracelet's sheet. */
@@ -1193,6 +1235,8 @@ export class FirstPersonKit implements GameSystem {
     for (const shape of this.finds.values()) shape.dispose();
     this.finds.clear();
     this.sleeve?.dispose();
+    this.veil.removeFromParent();
+    this.veil.material.dispose();
     if (this.mask) this.services?.render.remove(this.mask.root);
     this.mask?.dispose();
     this.mask = null;

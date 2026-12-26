@@ -184,3 +184,15 @@ it('shows the animal that was chosen, and otherwise whatever was scanned last', 
   expect(shownBy({ ...menagerie, known: () => [] }, {})).toBeNull();
   expect(shownBy(null, {})).toBeNull();
 });
+
+it('opens a save that knew and tracked a recipe that is gone', () => {
+  const gone = 'rcp_flatten_panel';
+  expect(recipes.map(({ id }) => id)).not.toContain(gone);
+  const kit = setup();
+  kit.pack.add([{ item: 'itm_hull_panel', count: 2 }]);
+  const provider = kit.saveProvider();
+  const saved = JSON.parse(JSON.stringify(provider.capture())) as object;
+  provider.restore(provider.parse({ ...saved, learned: [gone], tracked: gone }));
+  expect(kit.tracked).toBeNull();
+  expect(kit.pack.count('itm_hull_panel')).toBe(2);
+});

@@ -4,7 +4,7 @@
     "id": "itm_hull_panel",
     "name": "Hull panel",
     "category": "salvage",
-    "description": "A curved outer panel, scorched on one face. The bench can flatten it into good plate.",
+    "description": "A curved outer panel, scorched on one face. Vehicles are built with these.",
     "source": "Bolted to the equipment sleds that came down along the approach.",
     "stack": 20,
     "icon": "hull",

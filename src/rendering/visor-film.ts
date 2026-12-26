@@ -121,8 +121,9 @@ export class VisorFilm implements GameSystem {
       pane.mesh.onBeforeRender = this.look;
     }
     this.off.push(
-      services.bus.on('player:medium-changed', ({ medium, around }) => {
-        const wet = medium === 'water' && around === undefined;
+      services.bus.on('player:medium-changed', ({ medium }) => {
+        // A lock that is full of it counts. It runs off as the water in there sinks past their eyes.
+        const wet = medium === 'water';
         if (this.wet && !wet && this.wearer()?.mode !== 'piloting') {
           this.sheet = this.still() ? 0 : 1;
           this.drops = 1;

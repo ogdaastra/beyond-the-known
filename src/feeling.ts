@@ -83,6 +83,11 @@ export class Feeling implements GameSystem {
         if (cue === 'pulse' || cue === 'pulse_on') this.beat(0, 1, 1);
         else if (cue === 'mask_lock' || cue === 'mask_unlock' || cue === 'mask_clips')
           rumble.tap({ high: 0.3, long: 0.05 });
+        else if (cue === 'trap_blow' || cue === 'trap_slap')
+          rumble.tap({ low: 0.6, high: 0.45, pull: 0.55, long: 0.1 });
+        else if (cue === 'trap_pry') rumble.tap({ low: 0.2, high: 0.4, long: 0.06 });
+        else if (cue === 'trap_strain')
+          rumble.tap({ low: 0.45, high: 0.12, long: 0.4, swells: true });
       }),
       services.bus.on('weather:thunder', ({ distance }) => {
         const close = max(0, 1 - 1.6 * distance);

@@ -638,6 +638,8 @@ export class HomeView {
       readonly still: boolean;
       readonly eye: Vec3;
       lock(piece: Piece): Airlock | undefined;
+      /** The lock that they are in themselves, if what is in it is drawn round them already. */
+      readonly filling?: Piece | undefined;
       growth(piece: Piece): number;
       charging(piece: Piece): Charging;
     },
@@ -685,7 +687,7 @@ export class HomeView {
           }
         const surface = this.pools.get(piece.id);
         if (surface) {
-          surface.visible = lock.water > 0.01 && lock.water < 0.99;
+          surface.visible = piece !== state.filling && lock.water > 0.01 && lock.water < 0.99;
           surface.position.y = piece.y + lock.water * (CEILING - 0.3);
         }
       }

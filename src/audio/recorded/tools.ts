@@ -152,6 +152,17 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     vary: 0.06,
     speed: 0.85,
   }),
+  cue('trap_bite', { takes: takes('tools/shell-bite', 2), gain: 0.42, vary: 0.03 }),
+  cue('trap_blow', { takes: takes('tools/shell-blow', 3), gain: 0.34, vary: 0.05 }),
+  cue('trap_slap', { takes: takes('tools/shell-slap', 3), gain: 0.34, vary: 0.05 }),
+  cue('trap_pry', { takes: takes('tools/shell-pry', 2), gain: 0.24, vary: 0.05 }),
+  cue('trap_open', {
+    takes: takes('tools/nutshell-open', 1),
+    gain: 0.16,
+    caption: 'The shell gives way.',
+    vary: 0.04,
+    speed: 0.7,
+  }),
   cue('sample_draw', { takes: takes('tools/sip', 3), gain: 0.28, vary: 0.06 }),
   cue('sample_done', { takes: takes('tools/cork', 1), gain: 0.08 }),
   cue('bolt_work', { takes: takes('tools/ratchet', 3), gain: 0.24, vary: 0.05 }),
@@ -249,6 +260,11 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     gain: 0.34,
     caption: 'A hand pump creaks.',
   }),
+  cue('water_out', {
+    takes: takes('tools/water-out', 1),
+    gain: 0.4,
+    caption: 'Water runs out through the floor.',
+  }),
   cue('glass_tap', { takes: takes('tools/glass-tap', 1), gain: 0.08, vary: 0.05 }),
   cue('rest_down', { takes: takes('tools/cloth-down', 1), gain: 0.23 }),
   cue('power_low', { takes: takes('tools/buzz-low', 1), gain: 0.39, speed: 0.7 }),
@@ -284,7 +300,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     gain: 0.39,
     caption: 'Water drains from the cabin.',
   }),
-  ...spoken('manta_swell', 'Water rushes past. The Manta is carried along.', {
+  ...spoken('manta_swell', 'Water rushes past. The Mantis is carried along.', {
     takes: takes('world/water-swell', 1),
     gain: 0.3,
     wet: true,
