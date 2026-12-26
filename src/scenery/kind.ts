@@ -142,6 +142,7 @@ const bedding: Readonly<Record<Spot['ground'], number>> = {
   soil: 1,
   mud: 0.8,
   cave: 0.6,
+  cut: 0,
   gravel: 0.5,
   sand: 0.4,
   rock: 0.14,

@@ -1,4 +1,5 @@
 import type { Vec3 } from '../../contracts';
+import { cut } from '../../core/cut';
 
 /**
  * Where things are in the red country. The tool that bakes the land cuts it from these numbers, and
@@ -75,11 +76,6 @@ export const adrift: readonly (readonly [
   [-122, 30, 486, 6, 1.8, 5, -0.2],
   [-74, 36, 480, 8, 2.4, 6, 0.7],
   [-40, 24, 478, 5, 1.6, 3.4, 0.2],
-  [-22, 47, 490, 7, 2.2, 4.6, -0.6],
-  [18, 33, 484, 5.4, 1.8, 3.6, 0.1],
-  [46, 55, 482, 9, 2.8, 5, 0.5],
-  [100, 30, 506, 6, 2, 4.4, 0.3],
-  [128, 18, 516, 5, 1.6, 4, -0.3],
   [-304, 32, 464, 6, 2, 3.8, -0.2],
   [-372, 24, 470, 5, 1.7, 3.6, 0.5],
   [-420, 15, 474, 6, 2, 4, 0.1],
@@ -136,11 +132,49 @@ export const sheets: readonly (readonly [
 /** The hoops on the lip: radii, the way the cut runs, and how far the two halves have parted. */
 export const rings = {
   radii: [11.4, 8.4, 5.6],
-  cut: 0.62,
-  lean: 0.13,
+  cut: cut.turn,
+  lean: cut.lean,
   gap: 1.9,
   lift: 1.7,
 } as const;
+/** Which way the cut runs. The same plane goes on through the rock on both sides of the hoops. */
+export const along = [Math.cos(rings.cut), Math.sin(rings.cut)] as const;
+/** The point that is `s` metres along the cut from the hoops, and `w` metres to the west of it. */
+export const beside = (s: number, w: number): readonly [x: number, z: number] => [
+  lip.at[0] + s * along[0] - w * along[1],
+  lip.at[2] + s * along[1] + w * along[0],
+];
+/**
+ * The block in the cleft that carries the way across, cut like the hoops. Its eastern half stands. The
+ * western one is cut across too, and each piece of it has slid further than the one below.
+ */
+export const block = {
+  /** Metres along the cut to the middle of it. */
+  s: 37,
+  /** Half of the way between the two halves. */
+  gap: 2.4,
+  /** Levels of the cuts in the middle of it, and of its top. They lean as the hoops do. */
+  cuts: [45.6, 51.4, 56.4, 63.2],
+  /** How far the pieces have slid along the cut, and up. */
+  slip: [2.6, 5.4, 8.2],
+  lift: [3.8, 7.4, 11],
+} as const;
+/** A crack through the cliff behind the hoops, in the same plane: where it begins and ends. */
+export const crack = { from: -31, to: -10, half: 1.3 } as const;
+/** Smaller pieces that hang over the water near by, cut by the same planes: middle, half sizes. */
+export const cuttings: readonly (readonly [
+  x: number,
+  y: number,
+  z: number,
+  long: number,
+  thick: number,
+  wide: number,
+])[] = [
+  [-22, 47, 481, 6, 3, 4.6],
+  [101, 31, 506, 6.4, 3.2, 5],
+  [129, 18, 520, 4.6, 2.4, 3.8],
+];
+
 /** The niche beside them. Its front is towards +X before the turn. */
 export const niche = { at: [44, 46, 431] as Vec3, turn: -0.75 } as const;
 
