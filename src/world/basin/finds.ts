@@ -50,7 +50,7 @@ export const dishFronds = (
       dx + far * Math.cos(a),
       dy - 0.05,
       dz + far * Math.sin(a),
-      (i ? 0.5 : 1.25) + 0.45 * pick(i, 1, n),
+      (i ? 0.35 : 0.8) + 0.35 * pick(i, 1, n),
     ] as const;
   }),
 );
