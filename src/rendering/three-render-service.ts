@@ -570,6 +570,9 @@ export function createThreeRenderService(
       } else if (before === null || depth > 0 !== submerged) plunge(depth > 0, depth);
       else if (depth > 0) readDepth(depth, true);
     },
+    reel(split, swim, seconds) {
+      frame?.reel(split, swim, seconds);
+    },
     dazzle(next) {
       glare = next;
     },

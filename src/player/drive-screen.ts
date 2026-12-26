@@ -25,14 +25,21 @@ const CHIP = { wide: 132, high: 52, gap: 8, edge: 12 };
  */
 const NARROW = 96;
 const MARK = 52;
+/** What needs no figure in the corner. */
+const marks: ReadonlySet<string> = new Set(['fast', 'deep']);
 /** Redraws a second while somebody only turns. */
 const RATE = 20;
 
 const points = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 /** The most urgent first. */
-const urgency = ['air', 'deep', 'health'] as const;
+const urgency = ['fast', 'air', 'deep', 'health'] as const;
 export type Trouble = (typeof urgency)[number];
-const names: Record<Trouble, string> = { air: 'Oxygen', deep: 'Too deep', health: 'Health' };
+const names: Record<Trouble, string> = {
+  fast: 'Too fast',
+  air: 'Oxygen',
+  deep: 'Too deep',
+  health: 'Health',
+};
 
 export interface DriveReading {
   readonly now: number;
@@ -44,6 +51,8 @@ export interface DriveReading {
   readonly charge: number | null;
   readonly air: { readonly level: number; readonly low: boolean };
   readonly health: number;
+  /** The way that they are going faster than their blood can bear. */
+  readonly rush?: 'up' | 'down' | null;
   /** Metres that the suit is made for, and whether the sea is getting the better of it. */
   readonly suit: { readonly rated: number; readonly crushing: boolean };
 }
@@ -67,6 +76,7 @@ interface Warning {
 export class Warnings {
   private readonly all: Warning[] = [];
   private readonly hurt = new Fall(HURT);
+  private up = false;
 
   get list(): readonly Warning[] {
     return this.all;
@@ -79,11 +89,19 @@ export class Warnings {
   update(
     dt: number,
     still: boolean,
-    { air, health, depth, suit }: Pick<DriveReading, 'air' | 'health' | 'depth' | 'suit'>,
+    {
+      air,
+      health,
+      depth,
+      suit,
+      rush,
+    }: Pick<DriveReading, 'air' | 'health' | 'depth' | 'suit' | 'rush'>,
   ): void {
     const again = this.hurt.passed(health);
     const hurt = this.all.some(({ kind, solved }) => kind === 'health' && !solved);
     const under = this.all.some(({ kind, solved }) => kind === 'deep' && !solved);
+    if (rush) this.up = rush === 'up';
+    this.set('fast', !!rush, Number(this.up), false);
     this.set('air', air.low, air.level, false);
     this.set('deep', suit.crushing || (under && depth > suit.rated - CLEAR), depth, false);
     this.set('health', health <= HURT[0] + (hurt ? HEALED : 0), health, again);
@@ -122,7 +140,7 @@ export class Warnings {
     let right = WIDE - CHIP.edge;
     const corner = new Map(
       small.map((warning) => {
-        const wide = warning.kind === 'deep' ? MARK : chip;
+        const wide = marks.has(warning.kind) ? MARK : chip;
         right -= wide + CHIP.gap;
         return [warning, [right + CHIP.gap, CHIP.edge, wide, CHIP.high] as const];
       }),
@@ -152,6 +170,15 @@ function heart(pen: CanvasRenderingContext2D, x: number, y: number, r: number): 
   pen.fill();
 }
 
+/** Two marks that point up. */
+function rising(pen: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  pen.save();
+  pen.translate(x, y);
+  pen.scale(1, -1);
+  sinking(pen, 0, 0, r);
+  pen.restore();
+}
+
 /** Two marks that point down. */
 function sinking(pen: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   pen.lineWidth = r * 0.32;
@@ -177,7 +204,12 @@ function bubbles(pen: CanvasRenderingContext2D, x: number, y: number, r: number)
   }
 }
 
-const icons: Record<Trouble, typeof heart> = { air: bubbles, deep: sinking, health: heart };
+const icons: Record<Trouble, typeof heart> = {
+  fast: rising,
+  air: bubbles,
+  deep: sinking,
+  health: heart,
+};
 
 /** The glass on the back of a drive: charge, depth and direction, and whatever is running out. */
 export class DriveScreen {
@@ -314,19 +346,24 @@ export class DriveScreen {
     // By whole pixels, as the key that says when to draw again is.
     const narrow = Math.round(wide) <= NARROW;
     const deep = kind === 'deep';
-    const r = mix(narrow && !deep ? 10 : 14, size * 0.42);
+    const mark = marks.has(kind);
+    const r = mix(narrow && !mark ? 10 : 14, size * 0.42);
     const head = y + high * mix(0.5, 0.25);
-    const at = deep ? wide / 2 : narrow ? 17 : 25;
-    icons[kind](pen, x + mix(at, (wide - across) / 2 - 8), head, r);
+    const at = mark ? wide / 2 : narrow ? 17 : 25;
+    const icon = kind === 'fast' && !level ? sinking : icons[kind];
+    icon(pen, x + mix(at, (wide - across) / 2 - 8), head, r);
     if (open > 0.4) {
       pen.globalAlpha *= (open - 0.4) / 0.6;
       pen.fillText(word, x + wide / 2 + r + 6, head + size * 0.36);
       pen.globalAlpha = Math.max(0, light);
     }
-    if (!deep || open > 0.4) {
-      const text = deep
-        ? `${String(Math.floor(level))}/${String(rated)} m`
-        : `${String(Math.ceil(level * 100))}%`;
+    if (!mark || open > 0.4) {
+      const text =
+        kind === 'fast'
+          ? 'Slow down'
+          : deep
+            ? `${String(Math.floor(level))}/${String(rated)} m`
+            : `${String(Math.ceil(level * 100))}%`;
       const set = (px: number) => (pen.font = `600 ${String(px)}px Saira, sans-serif`);
       let figure = Math.min(mix(narrow ? 28 : 38, high * 0.56), wide * 0.42);
       set(figure);
