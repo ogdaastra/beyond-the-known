@@ -158,7 +158,7 @@ export interface StirOptions {
       readonly radius: number;
       readonly aim: number;
       readonly yields: true;
-      readonly unlit: true;
+      readonly plain: true;
     },
   ) => Unsubscribe;
 }
@@ -277,7 +277,7 @@ export class Stir implements GameSystem {
           radius: SCAN_REACH,
           aim: 0,
           yields: true,
-          unlit: true,
+          plain: true,
         }),
       );
     }
