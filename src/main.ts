@@ -1210,12 +1210,14 @@ async function boot(): Promise<void> {
       works,
       projector,
       (target) => camp.maker(target) ?? habitats?.maker(target) ?? aboard(target),
-      () => settings.values.makersGreet,
+      ({ bench, site }) => {
+        benchMenu.open(bench, site);
+      },
     ));
     padMenus.beside = (code, again) => fabricator.press(code, again);
-    const open: OpenBench = (bench, page, site) => {
+    const open: OpenBench = (bench, page) => {
       if (page !== 'make') menu?.open(bench, page);
-      else if (!site || !fabricator.use({ bench, site })) benchMenu.open(bench, site);
+      else benchMenu.open(bench);
     };
     const camp = new SurveyCraft(interaction, kit, open, still, BEAT);
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
@@ -1282,11 +1284,7 @@ async function boot(): Promise<void> {
         open(aboardOf(vessel, { name: `The ${vessel.name}`, verb: 'Furnish', page }), 'make');
       },
       work: (vessel, at) => {
-        open(
-          aboardOf(vessel, benches[at](vessel)),
-          'make',
-          at === 'maker' ? horizons.makerSite(vessel) : undefined,
-        );
+        open(aboardOf(vessel, benches[at](vessel)), 'make');
       },
       journal: () => {
         menu?.showFindings();
@@ -1308,7 +1306,7 @@ async function boot(): Promise<void> {
     const aboard = (target: EntityId): Maker | null => {
       const vessel = horizons.makerOf(target);
       const site = vessel && horizons.makerSite(vessel);
-      return site ? { bench: aboardOf(vessel, benches.maker(vessel)), site } : null;
+      return site ? { bench: aboardOf(vessel, { name: 'Bodger' }), site } : null;
     };
     const benches: Record<
       Parameters<Shipyard['work']>[1],
@@ -1319,7 +1317,6 @@ async function boot(): Promise<void> {
         ...horizons.servery(vessel, 'galley'),
       }),
       bench: (vessel) => ({ name: 'Workbench', ...horizons.servery(vessel, 'bench') }),
-      maker: () => ({ name: 'Bodger' }),
       // It asks a home for nothing but what is in its lockers, and her stores do as well.
       laboratory: ({ storage }) => {
         const lockers: Pick<Home, 'storage'> = { storage };

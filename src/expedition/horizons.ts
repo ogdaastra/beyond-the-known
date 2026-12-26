@@ -74,7 +74,7 @@ import type { Plate } from './printer';
 import { fabricatorSite, type Site } from './wall-projector';
 
 /** Things aboard her that other parts of the game know how to run. */
-export type Bench = 'galley' | 'bench' | 'maker' | 'laboratory';
+export type Bench = 'galley' | 'bench' | 'laboratory';
 /** What only the rest of the game can do for a vessel that is a home. */
 export interface Shipyard extends Yard {
   /** Show the stages that she is built in, and what the next one takes. */
@@ -567,7 +567,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   // -------------------------------------------------------------------------------- Words
 
   /** The bow, the beam, or nothing at all: what there is to use, in words. */
-  private words(vessel: Vessel, ship: Ship): Record<string, () => PromptLabel> {
+  private words(vessel: Vessel, ship: Ship): Record<string, () => PromptLabel | null> {
     const { works, motion } = ship;
     const breaker = (circuit: Circuit) => () => ({
       text: `${circuitNames[circuit]} · ${
@@ -580,7 +580,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     });
     const powered = (text: string) => () =>
       works.on.house ? { text } : { text: 'No power for this', blocked: true };
-    const list: Record<string, () => PromptLabel> = {
+    const list: Record<string, () => PromptLabel | null> = {
       helm: () => ({
         text: this.course ? 'Take the wheel · she is keeping course' : 'Take the wheel',
       }),
@@ -605,7 +605,8 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       desk: () => ({ text: 'Read the journal' }),
       laboratory: powered('Study a material'),
       bench: powered('Work at the bench'),
-      maker: powered('Make something'),
+      // Its menu opens by itself.
+      maker: () => (works.on.house ? null : { text: 'No power for this', blocked: true }),
       hold: () => ({
         text: `Open the stores · ${String(vessel.cargo.used)} of ${String(vessel.cargo.capacity)}`,
       }),
@@ -763,7 +764,6 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       case 'galley':
       case 'laboratory':
       case 'bench':
-      case 'maker':
         if (works.on.house) this.yard.work(vessel, kind);
         else this.cue('denied');
         break;

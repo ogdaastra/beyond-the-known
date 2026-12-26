@@ -405,3 +405,20 @@ it('scans nothing from a vehicle, at its controls or in its rooms, but still use
   busy = 'scan';
   expect(focused()).toBeNull();
 });
+
+it('offers no key for something that does its work by itself', () => {
+  const { system, emit, wasPressed } = setup();
+  let works = true;
+  system.register(a, 'use', undefined, () => (works ? null : { text: 'No power', blocked: true }));
+  wasPressed.mockReturnValue(true);
+  system.update();
+  expect(emit.mock.calls).toEqual([['interaction:focus-changed', { target: a, verb: null }]]);
+  works = false;
+  system.relabel();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', {
+    target: a,
+    verb: 'use',
+    label: 'No power',
+    blocked: true,
+  });
+});

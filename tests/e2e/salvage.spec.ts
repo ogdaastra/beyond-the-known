@@ -94,8 +94,6 @@ test('a sled is opened, read and cut once, and broken pieces give away how a too
   await expect(menu(page).getByRole('button', { name: 'Drive motor' })).toBeVisible();
   await page.keyboard.press('i');
   await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
-  await expect(prompt(page)).toContainText('Bodger');
-  await page.keyboard.press('e');
   await expect(await thing(page, /Arc cutter/)).toBeVisible();
   expect(errors).toEqual([]);
 });
