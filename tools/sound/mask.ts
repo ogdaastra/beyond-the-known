@@ -37,9 +37,14 @@ const click = (from: number, after: number, level: number): Layer => ({
   below: 7000,
   fade: [0.002, 0.09],
 });
+const burst = usc(
+  'ia601600.us.archive.org/35/items/SSE_Library_AIR',
+  'BURST/AIRBrst_Steam or fire extinguisher blasts_CS_USC',
+  [],
+);
 /** The valve opens with a knock, and what is left in the hose runs out after it. */
 const hiss = (from: number): readonly Layer[] => [
-  { from: oxygen, at: [8.94, 9.72], after: 0.05, above: 160, below: 5200, fade: [0.004, 0.2] },
+  { from: burst, at: [2.45, 3.1], after: 0.05, above: 160, below: 5200, fade: [0.004, 0.2] },
   {
     ...{ from: oxygen, at: [from, from + 1.15], after: 0.44, level: 0.62 },
     ...{ above: 160, below: 4600, fade: [0.05, 1.05] },

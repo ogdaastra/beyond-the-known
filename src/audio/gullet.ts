@@ -3,7 +3,7 @@ import type { Voice } from './wildlife-sounds';
 
 /** Filters, and the way that a sound comes through deep water and out of small speakers. */
 
-const { exp, max, min, PI, tan, tanh } = Math;
+const { exp, max, min, PI, tan } = Math;
 /** How many samples go by before a slow number is looked at again. */
 const LAZY = 24;
 
@@ -86,14 +86,14 @@ export function drowned(voice: Voice, { seconds, wet, dull, wall = 0.04 }: Water
 
 /**
  * The last touch. What lies under `hertz` is brought down to `keep` of itself, because a small speaker
- * can't play it and it only takes room from what it can. Then all of it is pressed closer together.
+ * can't play it and it only takes room from what it can.
  */
-export function carried(voice: Voice, hertz: number, keep: number, press = 1.4): Voice {
+export function carried(voice: Voice, hertz: number, keep: number): Voice {
   const [one, two] = [dulled(hertz), dulled(hertz)];
   const floor = lifted(26);
   return (t, dt) => {
     const all = voice(t, dt);
     const low = two(one(all, dt), dt);
-    return tanh(press * floor(all - (1 - keep) * low, dt));
+    return floor(all - (1 - keep) * low, dt);
   };
 }
