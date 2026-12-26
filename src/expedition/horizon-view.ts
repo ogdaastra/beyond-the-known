@@ -38,7 +38,8 @@ import { HorizonScreen, type HorizonReadings } from './horizon-screen';
 import { HorizonWash, HorizonWet, noise, type Seen } from './horizon-wash';
 import { fixture, footholds, handhold } from './handholds';
 import { throttleKnobs } from './horizon-rooms';
-import { leanPilot, PilotShape } from './pilot-figure';
+import { Pilot } from './pilot';
+import { PilotShape } from './pilot-figure';
 
 /** Room for a relief of the sea bed in the tray of the chart table: metres along her, and across. */
 export const CHART = [1.07, 1.05] as const;
@@ -92,6 +93,8 @@ export interface HorizonFrame {
   readonly driven: 'bridge' | 'deck' | null;
   /** The camera is aboard. */
   readonly inside: boolean;
+  /** The way that whoever steers looks, in the world. */
+  readonly gaze?: Quaternion;
   /** One for each of the seams, 0 to 1. */
   readonly leaks: readonly number[];
   /** Metres of water on her floors. */
@@ -425,9 +428,6 @@ function paneMaterial(skin: Skin, phase: Exclude<Phase, 'hidden'>): MeshStandard
   return material;
 }
 
-/** Where the hands are of whoever sits on the bridge, or stands on deck, from their eyes. */
-const SEATED = { right: [0.205, -0.62, -0.4], foot: [0.16, -1.5, -0.42] } as const;
-const STANDING = { right: [0.38, -0.5, -0.42], foot: [0.14, -1.6, 0.04] } as const;
 /** Metres from the ring of the anchor to its crown, and from the hawse inside her out to her skin. */
 const [ANCHOR, SKIN] = [0.93, 0.46];
 /** One link of the anchor chain: metres from the middle of it to the next, and how thick it is. */
@@ -443,13 +443,13 @@ export class HorizonPaint {
   readonly dash = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
   readonly link = new TorusGeometry(0.095, 0.027, 6, 12).scale(1.62, 1, 1);
   /** Whoever has the wheel. */
-  readonly pilot: Readonly<Record<'bridge' | 'deck', PilotShape>>;
+  readonly pilot: PilotShape;
   constructor(wears?: () => string | undefined) {
-    this.pilot = { bridge: new PilotShape(SEATED, wears), deck: new PilotShape(STANDING, wears) };
+    this.pilot = new PilotShape(wears);
   }
   dispose(): void {
     for (const one of [this.cloth, this.iron, this.blank, this.dash, this.link]) one.dispose();
-    for (const figure of Object.values(this.pilot)) figure.dispose();
+    this.pilot.dispose();
     this.screen.dispose();
   }
 }
@@ -644,7 +644,7 @@ export class HorizonView {
   private outer: SkinnedMesh | null = null;
   private faces: Mesh | null = null;
   private relief: Mesh | null = null;
-  private readonly pilot: Mesh;
+  private readonly pilot: Pilot;
   private readonly chain: InstancedMesh;
   private readonly wash: HorizonWash;
   private readonly damp: HorizonWet;
@@ -697,9 +697,9 @@ export class HorizonView {
     root.name = 'horizon';
     room.name = 'horizon-rooms';
     root.add(room);
-    this.pilot = new Mesh(paint.link, paint.cloth);
+    this.pilot = new Pilot(root, paint.cloth, paint.pilot);
     this.chain = new InstancedMesh(paint.link, paint.iron, LINKS);
-    this.pilot.visible = this.chain.visible = false;
+    this.chain.visible = false;
     this.chain.frustumCulled = false;
     // The rooms and the plates come later. The renderer sees all of their paint now, so that the
     // light of the sea is in it whenever that is.
@@ -712,7 +712,7 @@ export class HorizonView {
       }
     this.wash = new HorizonWash(render, root);
     this.damp = new HorizonWet(room, this.light);
-    root.add(this.pilot, this.chain);
+    root.add(this.chain);
     root.userData[GROWS] = room.userData[GROWS] = true;
     render.add(root, 'world');
   }
@@ -923,6 +923,19 @@ export class HorizonView {
       this.plant(dt, frame);
       this.damp.update(dt, frame, this.stages);
     }
+    this.steered(dt, frame);
+  }
+
+  /** Whoever has the wheel, as long as they are seen from outside. */
+  private steered(dt: number, { driven, inside, far, still, gaze }: HorizonFrame): void {
+    const { handles, pilot } = this;
+    if (!driven || !handles || inside || far > 260 || !this.stages) {
+      pilot.leave();
+      return;
+    }
+    const { x, z } = this.hanging.heavy;
+    const [aside, ahead] = still ? [0, 0] : [x.value * -0.5, z.value * 0.5];
+    pilot.sit(dt, handles, aside, ahead, gaze);
   }
 
   /** All the light there is, inside and on her skin. */
@@ -1124,8 +1137,8 @@ export class HorizonView {
 
   /** The anchor, wherever it is, and whoever has the wheel. */
   private ground(frame: HorizonFrame): void {
-    const { chain, pilot, down } = this;
-    const { anchor, driven, plumb } = frame;
+    const { chain, down } = this;
+    const { anchor, plumb } = frame;
     const metres = anchor?.chain ?? 0;
     this.windlass = (this.windlass + (metres - this.paid) / 0.19) % TURN;
     this.paid = metres;
@@ -1161,14 +1174,6 @@ export class HorizonView {
       if (this.stages > 2) this.hang(ring, Math.max(0.1, metres - ANCHOR));
     }
     iron.bone.position.x += SKIN * (1 - free);
-
-    pilot.visible = driven !== null && !frame.inside && frame.far < 260 && this.stages > 0;
-    if (pilot.visible && driven) {
-      pilot.geometry = this.paint.pilot[driven].geometry;
-      const { x, z } = this.hanging.heavy;
-      const [aside, ahead] = frame.still ? [0, 0] : [x.value * -0.5, z.value * 0.5];
-      leanPilot(pilot, driven === 'bridge' ? EYE : OPEN_EYE, aside, ahead);
-    }
   }
   /** Lays the chain from her side to the anchor: it sags, and where it can it lies on the bottom. */
   private hang(ring: Vector3, metres: number): void {
@@ -1375,6 +1380,7 @@ export class HorizonView {
   dispose(): void {
     this.wash.dispose();
     this.damp.dispose();
+    this.pilot.dispose();
     this.render.remove(this.root);
     this.root.clear();
     this.room.clear();

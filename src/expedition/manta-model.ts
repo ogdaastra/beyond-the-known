@@ -89,12 +89,19 @@ const pod: readonly Station[] = [
   { x: 0.8, half: 0.8, low: -0.61, high: 0.42, square: 2.5 },
   { x: 0.2, half: 0.84, low: -0.63, high: 0.47, square: 2.5 },
   { x: -0.4, half: 0.83, low: -0.62, high: 0.52, square: 2.5 },
-  { x: -0.62, half: 0.82, low: -0.61, high: 0.7, square: 2.4 },
-  { x: -0.95, half: 0.76, low: -0.57, high: 0.66, square: 2.3 },
-  { x: -1.4, half: 0.6, low: -0.46, high: 0.46, square: 2.2 },
-  { x: -1.85, half: 0.38, low: -0.3, high: 0.24, square: 2.1 },
+  { x: -0.62, half: 0.82, low: -0.61, high: 0.43, square: 2.4 },
+  { x: -0.95, half: 0.76, low: -0.57, high: 0.34, square: 2.3 },
+  { x: -1.4, half: 0.6, low: -0.46, high: 0.25, square: 2.2 },
+  { x: -1.62, half: 0.5, low: -0.385, high: 0.205, square: 2.15 },
+  { x: -1.85, half: 0.38, low: -0.3, high: 0.16, square: 2.1 },
   { x: -2.15, half: 0.16, low: -0.14, high: 0.08, square: 2 },
 ];
+const podHalf = (x: number): number => {
+  const next = pod.findIndex((station) => station.x <= x);
+  const [a, b] = [pod[Math.max(0, next - 1)], pod[next]];
+  if (!a || !b) return 0;
+  return a === b ? a.half : b.half + ((a.half - b.half) * (x - b.x)) / (a.x - b.x);
+};
 /** The nose is rounded off, and the tail closes round the foot of its boom. */
 const noseCap: readonly Station[] = [
   { x: 2.343, half: 0.001, low: -0.161, high: -0.159, square: 2 },
@@ -111,8 +118,16 @@ const tailCap: readonly Station[] = [
 const FRONT = 4;
 const BACK = 8;
 
-/** The canopy: height of its crown over the rim, along the opening. */
+/** Where the glass ends, behind the seat. It lies over a closed deck there. */
+const STERN = -1.62;
+
+/** The canopy: height of its crown over the rim, along the opening and on over the deck. */
 const crown = (x: number): number => {
+  if (x < -0.62) {
+    // It falls away behind the seat, so that whoever follows it can see who sits there.
+    const back = (-0.62 - x) / (-0.62 - STERN);
+    return 0.62 * (1 - 0.44 * back - 0.56 * back * back);
+  }
   const t = (x + 0.62) / 1.92;
   // Highest over the pilot, then a long clear slope down to the nose.
   return t < 0.36
@@ -152,6 +167,7 @@ const lift = ([x, y, z]: Triple): Triple => {
   return [x - out * out * wingSweep, y + out * out * 0.13, z];
 };
 
+/** Sections of both wings in one, before they are lifted. */
 const wing: readonly Station[] = [
   { x: 1.62, half: 0.5, low: -0.16, high: -0.08, square: 2 },
   { x: 1.5, half: 0.78, low: -0.24, high: 0.0, square: 2 },
@@ -184,8 +200,21 @@ function wings(): Forge {
     if (rise < 0.36) return accent;
     return Math.abs(z) > 1.9 ? pale : ivory;
   });
-  // Nothing of the wing crosses the cabin.
-  return new Forge(0).graft(f, (point) => (Math.abs(point[2]) < 0.7 ? null : lift(point)));
+  // Nothing of the wing crosses the cabin: it ends between the skin of the pod and its lining.
+  const root = (x: number) => podHalf(x) - 0.025;
+  const outer = new Forge(0).graft(f, (point) =>
+    Math.abs(point[2]) < root(point[0]) ? null : point,
+  );
+  return new Forge(0).graft(outer, ([x, y, z]) => {
+    const wide = Math.max(root(x), Math.abs(z));
+    const section = wing.find((station) => station.x === x);
+    if (!section || wide === Math.abs(z) || wide > section.half) return lift([x, y, z]);
+    // It stays on the wing on its way out there, or the skin would have a fold in it.
+    const { low, high, half } = section;
+    const thick = ((high - low) / 2) * Math.sqrt(1 - (wide / half) ** 2);
+    const middle = (low + high) / 2;
+    return lift([x, middle + Math.sign(y - middle) * thick, Math.sign(z) * wide]);
+  });
 }
 
 function duct(): Forge {
@@ -251,10 +280,14 @@ function skin(): Forge {
     if (x > 1.86) return accent;
     if (x > 1.4 && s > 0.9 && reach < 0.16) return accent;
     if (x < -1.7) return seal;
+    // The deck under the glass.
+    if (x < -0.6 && s > 0.6) return reach < 0.1 ? accent : x > -1.5 ? deep : ivory;
     return y > 0.3 && x < -0.5 ? pale : ivory;
   };
   shell(f, pod.slice(0, FRONT + 1), round, paint);
-  shell(f, pod.slice(BACK), round, paint);
+  // The sides are cut otherwise than the tail is. It reaches under them, so that no crack shows.
+  const seam = pod.slice(BACK, BACK + 1).map((station) => ({ ...station, x: station.x + 0.025 }));
+  shell(f, [...seam, ...pod.slice(BACK)], round, paint);
   shell(f, noseCap, round, () => seal);
   shell(f, tailCap, round, (x) => (x < -2.17 ? steel : seal));
   // Between them the section is open at the top. The rim is a dark, padded roll.
@@ -268,17 +301,18 @@ function skin(): Forge {
     f.box(seal, [0.03, 0.05, 1.06], { at: [x, y - 0.01, 0], grain: 0 });
   }
   const rim: Triple[] = [];
-  for (const x of [1.3, 1.05, 0.8, 0.5, 0.2, -0.1, -0.4, -0.62]) rim.push(canopyPoint(x, 0));
+  for (const x of [1.3, 1.05, 0.8, 0.5, 0.2, -0.1, -0.4, -0.62, -0.95, -1.4, STERN])
+    rim.push(canopyPoint(x, 0));
   for (let i = 0; i + 1 < rim.length; i++) {
     const [a, b] = [rim[i], rim[i + 1]];
     if (!a || !b) continue;
     for (const side of [1, -1])
       bar(f, seal, [a[0], a[1], a[2] * side], [b[0], b[1], b[2] * side], 0.055);
   }
-  // Two bows over the seat, and a sill where the canopy meets the spine.
+  // Two bows, over the seat and behind it.
   for (const [x, width] of [
     [0.02, 0.042],
-    [-0.6, 0.07],
+    [-0.6, 0.042],
   ] as const) {
     const steps = 18;
     for (let i = 0; i < steps; i++) {
@@ -300,27 +334,25 @@ function skin(): Forge {
       return canopyPoint(1.1 - 1.08 * t, side ? 1 - across : across);
     };
     for (let i = 0; i < steps; i++) bar(f, seal, along(i / steps), along((i + 1) / steps), 0.026);
+    // Two more run from the bow behind the seat down to where the glass ends.
+    const aft = (t: number) => {
+      const across = 0.32 - 0.12 * t;
+      return canopyPoint(-0.6 + (STERN + 0.6) * t, side ? 1 - across : across);
+    };
+    for (let i = 0; i < steps; i++) bar(f, seal, aft(i / steps), aft((i + 1) / steps), 0.026);
   }
   if (back) {
-    // The bulkhead behind the pilot's head.
-    const steps = 18;
-    const middle: Triple = [-0.61, 0.3, 0];
-    for (let i = 0; i < steps; i++)
-      f.quad(middle, canopyPoint(-0.61, i / steps), canopyPoint(-0.61, (i + 1) / steps), middle, [
-        deep,
-      ]);
-    const top = canopyPoint(-0.62, 0.5)[1];
-    // A fairing carries the line of the canopy down into the tail.
-    const fair: Station[] = [
-      { x: -0.61, half: 0.56, low: 0.3, high: top, square: 2.2 },
-      { x: -0.8, half: 0.54, low: 0.3, high: top - 0.04, square: 2.2 },
-      { x: -1.15, half: 0.42, low: 0.2, high: top - 0.24, square: 2.1 },
-      { x: -1.55, half: 0.2, low: 0.1, high: 0.5, square: 2 },
-      { x: -1.8, half: 0.03, low: 0.1, high: 0.26, square: 2 },
-    ];
-    shell(f, fair, ring(0, Math.PI, 18), (x, _y, z) =>
-      Math.abs(z) < 0.08 ? accent : x > -0.72 ? seal : pale,
-    );
+    // The wall behind the seat, from the floor up to the deck. It is seen from both sides.
+    const x = -0.605;
+    const middle: Triple = [x, 0, 0];
+    const edge = round.map((angle): Triple => {
+      const [, y, z] = sectionPoint(back, angle);
+      return [x, y > 0 ? y : y * 0.97, z * 0.97];
+    });
+    for (let i = 0; i + 1 < edge.length; i++) {
+      const [a, b] = [edge[i], edge[i + 1]];
+      if (a && b) f.quad(middle, a, b, middle, [deep]).quad(middle, b, a, middle, [deep]);
+    }
   }
   return f;
 }
@@ -398,9 +430,26 @@ function tub(): Forge {
   const point: Station = { x: 1.29, half: 0.01, low: -0.13, high: -0.11 };
   if (bow) f.collar({ ...bow, x: 1.29 }, point, round, () => deep, -1);
   // Seat.
-  f.panel(seal, [0.16, 0.86, 0.56], { at: [-0.4, 0.24, 0], turn: [0, 0, 0.16], grain: 0.02 }, 0.06);
-  f.panel(cloth, [0.1, 0.7, 0.36], { at: [-0.32, 0.24, 0], turn: [0, 0, 0.16], grain: 0.02 }, 0.04);
-  f.panel(seal, [0.14, 0.2, 0.3], { at: [-0.45, 0.76, 0], turn: [0, 0, 0.16], grain: 0 }, 0.05);
+  f.panel(
+    seal,
+    [0.14, 0.54, 0.46],
+    { at: [-0.37, 0.06, 0], turn: [0, 0, 0.16], grain: 0.02 },
+    0.06,
+  );
+  f.panel(
+    cloth,
+    [0.1, 0.44, 0.32],
+    { at: [-0.29, 0.07, 0], turn: [0, 0, 0.16], grain: 0.02 },
+    0.04,
+  );
+  // Low behind the neck, so that it does not hide the head from behind.
+  f.panel(seal, [0.07, 0.09, 0.2], { at: [-0.44, 0.52, 0], turn: [0, 0, 0.16], grain: 0 }, 0.03);
+  for (const side of [-1, 1])
+    f.tube(steel, 0.009, 0.009, 0.22, 8, {
+      at: [-0.417, 0.39, side * 0.06],
+      turn: [0, 0, 0.16],
+      grain: 0,
+    });
   f.panel(cloth, [0.5, 0.14, 0.52], { at: [-0.04, -0.22, 0], turn: [0, 0, 0.1], grain: 0 }, 0.05);
   // Main console: a hooded face that leans away from the pilot and stays under the horizon.
   const lean = -0.62;
@@ -454,6 +503,27 @@ export function grip(): Forge {
   return f;
 }
 
+/** One section of the wings at any place along them, a little prouder than they are. */
+function proud(x: number, by: number): Station {
+  const aft = Math.max(
+    1,
+    wing.findIndex((station) => station.x <= x),
+  );
+  const [a, b] = [wing[aft - 1], wing[aft]];
+  if (!a || !b) throw new Error('No wing there');
+  const t = (a.x - x) / (a.x - b.x);
+  const mix = (from: number, to: number) => from + (to - from) * t;
+  return {
+    x,
+    half: mix(a.half, b.half) + by,
+    low: mix(a.low, b.low) - by,
+    high: mix(a.high, b.high) + by,
+    square: 2,
+  };
+}
+/** Where the lights of the wing tips begin and end, and how far they come up over the edge. */
+const [TIP_FORE, TIP_AFT, TIP_OVER] = [-0.44, -0.92, 0.24];
+
 function glowing(): Forge {
   const f = new Forge(0);
   for (const side of [-1, 1]) {
@@ -463,11 +533,12 @@ function glowing(): Forge {
       grain: 0,
     });
     // Running lights at the wing tips, one colour each so that a turn can be read from outside.
-    const [x, y, z] = lift([-0.72, 0, side * 2.36]);
-    f.panel(side > 0 ? 0x7dffd0 : 0xff8a5c, [0.24, 0.03, 0.035], {
-      at: [x, y + 0.03, z],
-      grain: 0,
-    });
+    // They are let into the edge, so they run round with it and lie as steep as the wing does.
+    const tip = new Forge(0);
+    const along = ring(TIP_FORE, TIP_AFT, 8).map((x, i) => proud(x, i % 8 ? 0.012 : -0.01));
+    const over = side > 0 ? ring(0, TIP_OVER, 4) : ring(Math.PI - TIP_OVER, Math.PI, 4);
+    shell(tip, along, over, () => (side > 0 ? 0x7dffd0 : 0xff8a5c));
+    f.graft(tip, lift);
     for (let i = 0; i < 3; i++)
       f.box(i === 2 ? 0xffb35c : 0x6fe8d2, [0.04, 0.008, 0.016], {
         at: [0.26 + i * 0.1, 0.206, side * 0.55],
@@ -481,10 +552,17 @@ function glowing(): Forge {
 
 function canopy(): BufferGeometry {
   const positions: number[] = [];
-  const rows = 14;
+  // As far as the bow behind the seat, and on from there to the stern.
+  const fore = 14;
+  const rows = fore + 10;
   const columns = 24;
   const at = (row: number, column: number) =>
-    canopyPoint(1.3 - (1.91 * row) / rows, column / columns);
+    canopyPoint(
+      row <= fore
+        ? 1.3 - (1.92 * row) / fore
+        : -0.62 + ((STERN + 0.62) * (row - fore)) / (rows - fore),
+      column / columns,
+    );
   for (let row = 0; row < rows; row++)
     for (let column = 0; column < columns; column++) {
       const [a, b, c, d] = [

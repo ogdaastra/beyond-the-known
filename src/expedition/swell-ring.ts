@@ -70,6 +70,11 @@ export class SwellRing {
   start(): void {
     this.age.value = 0;
   }
+  /** There is no swell in the air. */
+  stop(): void {
+    this.age.value = LIFE;
+    this.mesh.visible = false;
+  }
 
   /** Runs from the middle of the hull at `from`, which lies as `turn` says. */
   update(dt: number, from: Vector3, turn: Quaternion): void {

@@ -96,7 +96,12 @@ function play(kit?: unknown) {
     world: {
       heightAt: (x: number, z: number, below?: number) => ground.heightAt(x, z, below),
       groundAt: (x: number, z: number, below?: number) => ground.groundAt(x, z, below),
-      sampleWater: ([, y]: Vec3) => ({ submerged: y < 0, depth: Math.max(0, -y), surfaceY: 0 }),
+      // As the world answers: there is no sea to ask about over dry land, however low the point.
+      sampleWater: ([x, y, z]: Vec3) => {
+        const dry = (ground.heightAt(x, z, y + 0.4) ?? 0) >= 0;
+        const depth = dry ? 0 : Math.max(0, -y);
+        return { submerged: depth > 0, depth, surfaceY: dry ? null : 0 };
+      },
     },
   } as unknown as GameServices;
   const expedition = new Expedition(bundle, bus, () => clock.elapsed);
@@ -203,6 +208,9 @@ function play(kit?: unknown) {
     turn: (by: number) => {
       run(0.1);
       yaw += by;
+    },
+    look: (up: number) => {
+      pitch = up;
     },
     save: () => JSON.parse(JSON.stringify(section.capture())) as Record<string, unknown>,
   };
@@ -360,6 +368,74 @@ it('lets a Mantis be carried by the swell, and tells its pilot so once', () => {
   expect(game.notes.filter((note) => note.includes('swell'))).toHaveLength(1);
   expect(game.vessel(2).hull).toBe(1);
 }, 60_000);
+
+/** A game with nothing in it but a Mantis, wherever it was left. */
+function alone(position: Vec3, heading: number, more: object = {}) {
+  const { fleet, ...rest } = play().save();
+  expect(fleet).toEqual([]);
+  const manta = { id: 2, vehicle: 'veh_manta', charge: 60, hull: 1, cargo: [], bays: [] };
+  const game = play({ ...rest, fleet: [{ ...manta, piloted: true, position, heading, ...more }] });
+  game.turn(heading);
+  return game;
+}
+/** It floats, with water enough under it to go on. */
+const floats = ([x, y, z]: Vec3) => y < 0.1 && (ground.heightAt(x, z, y + 0.4) ?? 0) < -1;
+
+it.each([
+  // This one used to end two metres up in the air, on the far side of the rocks.
+  { from: [119, -1, -162], heading: Math.PI / 4 },
+  { from: [30, -1, -60], heading: -WEST },
+  { from: [-68, -1, -26], heading: (7 * Math.PI) / 4 },
+  { from: [153, -1, 76], heading: WEST },
+  { from: [153, -1, 229], heading: Math.PI / 4 },
+] as const)(
+  'runs a Mantis aground at the shore, and slides it back: $from',
+  ({ from, heading }) => {
+    const game = alone(from, heading);
+    game.look(0.9);
+    for (let i = 0; i < 16; i++) {
+      game.run(0.5, ['move_forward', 'sprint']);
+      const [x, y, z] = game.vessel(2).position;
+      // It may leap where the sea is open. It may never go up where there is land under it.
+      if (y > 1) expect(ground.heightAt(x, z)).toBeLessThan(0);
+    }
+    game.run(8);
+    expect(floats(game.vessel(2).position), String(game.vessel(2).position)).toBe(true);
+  },
+  30_000,
+);
+
+it('bursts out of the water where the sea is open, and always comes down again', () => {
+  const game = alone([-90, -9, -165], 0);
+  game.look(0.5);
+  let [top, aloft] = [-9, 0];
+  for (let i = 0; i < 60; i++) {
+    game.run(0.1, ['move_forward', 'sprint']);
+    const [, y] = game.vessel(2).position;
+    top = Math.max(top, y);
+    if (y > 0) aloft += 0.1;
+    else if (aloft) break;
+  }
+  expect(top).toBeGreaterThan(2);
+  expect(top).toBeLessThan(6);
+  expect(aloft).toBeGreaterThan(1.2);
+  expect(aloft).toBeLessThan(3.2);
+  game.run(3);
+  expect(floats(game.vessel(2).position)).toBe(true);
+  expect(game.vessel(2).hull).toBe(1);
+}, 30_000);
+
+it('gives a Mantis back to the sea that an older game left on land, with or without its pilot', () => {
+  const [x, z] = [-128, -60];
+  const land = ground.heightAt(x, z) ?? 0;
+  expect(land).toBeGreaterThan(5);
+  for (const piloted of [true, false]) {
+    const game = alone([x, land + 1, z], 0, { piloted });
+    game.run(4);
+    expect(floats(game.vessel(2).position), String(piloted)).toBe(true);
+    expect(game.notes.filter((note) => note.includes('dry land'))).toHaveLength(1);
+  }
+}, 30_000);
 
 it('goes on rising from where a save left her, round whoever is aboard', () => {
   const aboard = { feet: GANGWAY, yaw: 0 };

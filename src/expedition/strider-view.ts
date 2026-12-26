@@ -15,7 +15,8 @@ import type { GameServices, Handles } from '../contracts';
 import { interiorMaterial } from './habitat-view';
 import { fixture, footholds, handhold } from './handholds';
 import { skimmerModel } from './skimmer-model';
-import { leanPilot, PilotShape } from './pilot-figure';
+import { Pilot } from './pilot';
+import { PilotShape } from './pilot-figure';
 import { TRACK, type Hub } from './strider';
 import {
   ARM,
@@ -52,6 +53,8 @@ export class StriderPaint {
     side: DoubleSide,
     depthWrite: false,
   });
+  /** Whoever drives, seen from outside. */
+  readonly cloth = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
   readonly lit = new MeshBasicMaterial({ vertexColors: true, fog: false });
   readonly dark = new MeshBasicMaterial({ vertexColors: true, color: 0x2b3336 });
   readonly blank = new MeshBasicMaterial({ color: 0x041217 });
@@ -63,11 +66,11 @@ export class StriderPaint {
   /** Whoever is at the wheel. */
   readonly pilot: PilotShape;
   constructor(wears?: () => string | undefined) {
-    this.pilot = new PilotShape({ right: REACH, foot: PEDAL }, wears);
+    this.pilot = new PilotShape(wears);
   }
   dispose(): void {
-    const { hull, glass, lit, dark, blank, brake, dash } = this;
-    for (const material of [hull, glass, lit, dark, blank, brake, dash]) material.dispose();
+    const { hull, glass, cloth, lit, dark, blank, brake, dash } = this;
+    for (const material of [hull, glass, cloth, lit, dark, blank, brake, dash]) material.dispose();
     this.screen.dispose();
     this.pilot.dispose();
   }
@@ -76,8 +79,7 @@ export class StriderPaint {
 /** The middle of the handle on a column, from its pivot, and the switches under the windscreen. */
 const GRASP = [0, 0.142, 0.005] as const;
 const PANEL = place([1.66, 1.42, 0.42]);
-/** Where the driver's hands and feet are, from their eyes. */
-const REACH = [COLUMN[2], COLUMN[1] + 0.12 - EYE[1], -COLUMN[0] - EYE[2]] as const;
+/** Where the driver's feet are, from their eyes. */
 const PEDAL = [0.16, FLOOR + 0.02 - EYE[1], -0.42] as const;
 const REST = 0.35;
 
@@ -135,6 +137,8 @@ export interface RoverFrame {
   readonly braking: boolean;
   /** Somebody at the wheel is seen from outside. */
   readonly pilot: boolean;
+  /** The way that they look, in the world. */
+  readonly gaze?: Quaternion;
   /** Metres from the eye. */
   readonly far: number;
   readonly still: boolean;
@@ -174,7 +178,7 @@ export class StriderView {
     null;
   private readonly body: MeshStandardMaterial;
   private readonly brakes: Mesh;
-  private readonly pilot: Mesh;
+  private readonly pilot: Pilot;
   private readonly whip = { value: new Vector3() };
   private readonly flick = new Vector3();
   private readonly swing = new Vector3();
@@ -203,8 +207,8 @@ export class StriderView {
     mesh(parts.hull, this.body);
     this.lamps = mesh(parts.lamps, paint.dark);
     this.brakes = mesh(parts.brakes, paint.brake);
-    this.pilot = mesh(parts.lever, paint.hull);
-    this.brakes.visible = this.pilot.visible = false;
+    this.brakes.visible = false;
+    this.pilot = new Pilot(root, paint.cloth, paint.pilot);
     mesh(parts.glass, paint.glass).renderOrder = 2;
     this.doors = [
       mesh(parts.door, paint.hull, HINGE),
@@ -297,16 +301,9 @@ export class StriderView {
     for (const door of this.doors) door.rotation.y = -1.75 * frame.door;
     this.brakes.visible = live && frame.braking;
     this.bend(dt, frame);
-    const { pilot } = this;
-    pilot.visible = frame.pilot;
-    if (frame.pilot) {
-      pilot.geometry = paint.pilot.geometry;
-      // They lean against the bend and are thrown about a little by the ground.
-      const [aside, ahead] = still ? [0, 0] : [this.swing.x * -0.35, this.swing.z * -0.3];
-      leanPilot(pilot, EYE, aside, ahead + 0.02);
-    }
 
     room.visible = frame.far < INSIDE;
+    if (!room.visible || !frame.pilot) this.pilot.leave();
     if (!room.visible) return;
     const lit = live && frame.lit;
     this.glow.material = this.bulb.material = lit ? paint.lit : paint.dark;
@@ -341,6 +338,11 @@ export class StriderView {
     drift.z += ((pz - swing.z) * SWING ** 2 - drift.z * 0.9) * step;
     swing.addScaledVector(drift, step).clampLength(0, 0.9);
     this.lantern.rotation.set(-swing.z, 0, swing.x);
+    if (frame.pilot) {
+      // They lean against the bend and are thrown about a little by the ground.
+      const [aside, ahead] = still ? [0, 0] : [swing.x * -0.35, swing.z * -0.3];
+      this.pilot.sit(dt, this.handles, aside, ahead + 0.02, frame.gaze);
+    }
 
     const { readings } = frame;
     this.screen.material = readings && live ? paint.dash : paint.blank;
@@ -375,6 +377,7 @@ export class StriderView {
   dispose(): void {
     this.craft?.model.dispose();
     this.body.dispose();
+    this.pilot.dispose();
     this.render.remove(this.root);
     this.root.clear();
     this.cabin.dispose();

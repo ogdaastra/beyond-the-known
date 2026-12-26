@@ -182,3 +182,61 @@ it('is no faster than its motors by the time it meets rock', () => {
     expect(craft.speed).toBeLessThan(traits.speed + 0.8);
   }
 });
+
+/** Straight on for a while, and how high and how long it was out of the water. */
+function hop(craft: Manta, helm: Helm, open: boolean, seconds = 9) {
+  const at: [number, number, number] = [0, -9, 0];
+  const out: [number, number, number] = [0, 0, 0];
+  let [top, longest, slap] = [-9, 0, 0];
+  for (let t = 0; t < seconds; t += dt) {
+    craft.step(dt, helm, traits, { depth: -at[1], current: null, open }, fine, out);
+    for (const i of [0, 1, 2] as const) at[i] += out[i];
+    top = Math.max(top, at[1]);
+    longest = Math.max(longest, craft.aloft ?? 0);
+    slap = Math.max(slap, craft.slapped);
+  }
+  return { top, longest, slap };
+}
+
+it('leaps out of an open sea when it is fast enough, and its wings let go of it again', () => {
+  const up = { ...idle, forward: 1, pitch: 0.5 };
+  const leap = hop(new Manta(), { ...up, boost: true }, true);
+  expect(leap.top).toBeGreaterThan(2);
+  expect(leap.longest).toBeGreaterThan(1.5);
+  expect(leap.longest).toBeLessThan(3);
+  expect(leap.slap).toBeGreaterThan(3);
+  // Not at cruise, and not with land ahead.
+  expect(hop(new Manta(), up, true).top).toBeLessThan(0);
+  expect(hop(new Manta(), { ...up, boost: true }, false).top).toBeLessThan(0);
+});
+
+it('falls when there is no sea under it, whatever the pilot asks for', () => {
+  const craft = new Manta();
+  const out: [number, number, number] = [0, 0, 0];
+  const helm = { ...idle, forward: 1, rise: 1, boost: true, pitch: 0.9 };
+  let y = 30;
+  let seconds = 0;
+  for (; y > 0 && seconds < 9; seconds += dt) {
+    craft.step(dt, helm, traits, { depth: -y, current: null, open: true }, fine, out);
+    y += out[1];
+  }
+  // As fast as anything falls from there.
+  expect(seconds).toBeCloseTo(Math.sqrt(60 / 9.8), 1);
+});
+
+it('has nothing to push with on a bank, and slides back off it', () => {
+  const craft = new Manta();
+  const out: [number, number, number] = [0, 0, 0];
+  const helm = { ...idle, forward: 1, boost: true };
+  const push = (forward: number, seconds: number) => {
+    let z = 0;
+    for (let t = 0; t < seconds; t += dt) {
+      const sea = { depth: FLOAT - 0.6, current: null, back: [0, 0, 1] as const };
+      craft.step(dt, { ...helm, forward }, traits, sea, fine, out);
+      z += out[2];
+    }
+    return z;
+  };
+  expect(push(1, 2)).toBeGreaterThan(1);
+  expect(push(0, 2)).toBeGreaterThan(3);
+});

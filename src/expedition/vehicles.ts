@@ -30,9 +30,11 @@ import { Headlights } from './headlights';
 import type { Readings } from './helm-screen';
 import { crushing, FLOAT, LIGHTS, Manta, type Helm } from './manta';
 import { DUCTS, LAMPS, mantaParts, releaseManta, SEAT } from './manta-model';
+import { MantaSplash } from './manta-splash';
 import { MantaCabin, MantaPaint, MantaView, type HullFrame } from './manta-view';
 import { nameplate } from './nameplate';
 import { FACE } from './pilot-figure';
+import { around, opens } from './resettle';
 import { Sounder } from './sounder';
 import { SurfaceWake } from './surface-wake';
 import { swell, swellCount, swellSecond, wingbeat } from './swell';
@@ -110,6 +112,12 @@ const abreast = [0, -1.7, 1.7] as const;
 const TELL = 0.3;
 /** Metres above the rated depth at which the instruments start to complain. */
 const MARGIN = 5;
+/** Metres of open sea that it wants in front of it before it leaps. */
+const RUNWAY = 42;
+/** Metres over the sea at which one that nobody flies has been left on land. */
+const ASHORE = 0.7;
+/** Seconds on a bank after which the sea is given some help. */
+const STUCK = 9;
 const HELP = 12;
 const VIEW = 400;
 const feelers: readonly (readonly [number, number, number, number])[] = [
@@ -132,6 +140,27 @@ const steps: readonly Triple[] = [
 
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
+/** The nearest place where a hull can float with room round it, and swim on from there. */
+function openWater({ world, physics }: GameServices, at: Vec3): Vec3 | null {
+  const ground = {
+    heightAt: (x: number, z: number) => world.heightAt(x, z),
+    depthAt: (point: Vec3) => world.sampleWater(point).depth,
+  };
+  const clear = [
+    [0, 0],
+    [5, 0],
+    [-5, 0],
+    [0, 5],
+    [0, -5],
+  ] as const;
+  for (const [x, z] of around(at, 4)) {
+    if (!clear.every(([dx, dz]) => (world.heightAt(x + dx, z + dz) ?? 0) < -2.5)) continue;
+    if (physics.raycast([x, 8, z], [0, -1, 0], 10, ['static'])) continue;
+    if (opens(ground, x, z, true)) return [x, -FLOAT, z];
+  }
+  return null;
+}
+
 /** The player's fleet in the world: boarding, piloting, docking, and everything a hull does. */
 export class Vehicles implements GameSystem, AirPocket {
   readonly id = 'vehicles';
@@ -146,6 +175,7 @@ export class Vehicles implements GameSystem, AirPocket {
   private wake: Bubbles | null = null;
   private track: SurfaceWake | null = null;
   private spray: WheelDust | null = null;
+  private splash: MantaSplash | null = null;
   private sounder: Sounder | null = null;
   private ring: SwellRing | null = null;
   private beacons: Beacons | null = null;
@@ -174,6 +204,8 @@ export class Vehicles implements GameSystem, AirPocket {
   /** Seconds the cabin has been full to the roof. */
   private drowned = 0;
   private depth = 0;
+  /** Height of the surface over it, or under it. */
+  private level = 0;
   private quiet = false;
   private asked = { forward: 0, right: 0, rise: 0 };
   private helpFor = 0;
@@ -365,6 +397,7 @@ export class Vehicles implements GameSystem, AirPocket {
   }
 
   private move(vessel: Vessel, at: Vec3): void {
+    this.floated = [];
     for (const i of [0, 1, 2] as const) vessel.position[i] = this.lie[i] = this.before[i] = at[i];
     this.craft.stop();
   }
@@ -611,7 +644,9 @@ export class Vehicles implements GameSystem, AirPocket {
     this.flood = vessel.leak && !vessel.berth ? FLOOR + 0.12 : -Infinity;
     this.spent = vessel.charge < 0.005;
     this.warned.clear();
-    this.sounded = false;
+    this.sounded = this.aired = this.resting = false;
+    this.floated = [];
+    this.lain = 0;
     this.cabin ??= new MantaCabin(services.render, mantaParts());
     this.lamps ??= new Headlights(services.render, LAMPS);
     this.body?.dispose();
@@ -651,7 +686,11 @@ export class Vehicles implements GameSystem, AirPocket {
     this.changed();
     if (berth?.afloat) berth.afloat.welcome(vessel);
     else if (berth) player.setDown(berth.step, berth.heading);
-    else player.setDown(this.clearSpot(services, vessel), yaw, pitch);
+    else {
+      player.setDown(this.clearSpot(services, vessel), yaw, pitch);
+      // They walk away from where it ran aground. It does not stay there.
+      this.tide = 0;
+    }
     this.tell(vessel, berth ? 'docked' : 'left');
     services.bus.emit('save:requested', { reason: 'checkpoint' });
     this.cue(berth ? 'canopy_open' : 'canopy_shut', vessel.position);
@@ -835,8 +874,8 @@ export class Vehicles implements GameSystem, AirPocket {
     const [x, y, z] = this.lie;
     const water = world.sampleWater([x, y - 1, z]);
     const deep = water.around ?? (water.submerged ? water.depth : 0);
-    // Over a bank that has risen to meet it there is no water to ask about. Stay at the line.
-    const depth = deep > 0 ? deep - 1 : FLOAT;
+    // Over a bank, and high in the air, there is no water to ask about. The sea is still down there.
+    const depth = deep > 0 ? deep - 1 : (water.surfaceY ?? 0) - y;
     if (!water.current || this.vessel?.berth) return { depth, current: null };
     for (const i of [0, 1, 2] as const) this.current[i] = water.current[i];
     return { depth, current: this.current };
@@ -859,6 +898,86 @@ export class Vehicles implements GameSystem, AirPocket {
     this.drift(services, vessel, dt, helm);
   }
 
+  /** Places where it last floated freely, the newest first. */
+  private floated: Vec3[] = [];
+  private resting = false;
+  /** Seconds that it has lain on a bank with nobody driving it on. */
+  private lain = 0;
+  /** Out of the water, with nothing under it. */
+  private get flying(): boolean {
+    return this.craft.aloft !== null && !this.resting;
+  }
+
+  /** The flat way off a bank, back to where it came from, or null when it floats or flies. */
+  private back({ world }: GameServices, vessel: Vessel, depth: number): Vec3 | null {
+    const { lie, floated } = this;
+    const [x, y, z] = lie;
+    if (depth > FLOAT - 0.08) {
+      const last = floated[0];
+      if (!this.craft.speed || (last && Math.hypot(last[0] - x, last[2] - z) < 3)) return null;
+      floated.unshift([x, y, z]);
+      floated.splice(4);
+      return null;
+    }
+    const bed = world.heightAt(x, z, y + 0.5);
+    if (!this.resting && (bed === null || y - bed > 1.9)) return null;
+    // Left here by an older game, or set down here. Nobody saw it come, so nobody sees it go.
+    if (!floated.length || this.lain > STUCK) {
+      this.lain = 0;
+      if (this.refloat(vessel)) return null;
+    }
+    while (floated.length > 1 && floated[0] && Math.hypot(floated[0][0] - x, floated[0][2] - z) < 1)
+      floated.shift();
+    const [to] = floated;
+    if (!to) return null;
+    const far = Math.max(0.01, Math.hypot(to[0] - x, to[2] - z));
+    return [(to[0] - x) / far, 0, (to[2] - z) / far];
+  }
+
+  /** Puts one that lies on land into the nearest open water. False while none is known. */
+  private refloat(vessel: Vessel): boolean {
+    const { services } = this;
+    const spot = services && openWater(services, vessel.position);
+    if (!spot) return false;
+    this.move(vessel, spot);
+    this.notify(`The ${vessel.name} was on dry land. It is back in the water now.`);
+    return true;
+  }
+
+  /** Whatever was left lying on land goes back to the sea, as soon as the land round it is there. */
+  private tide = 0;
+  private ebb(services: GameServices): void {
+    if (services.clock.elapsed < this.tide) return;
+    this.tide = services.clock.elapsed + 2;
+    for (const [vessel, entry] of this.parked) {
+      const { position, berth } = vessel;
+      if (berth || (this.active && vessel === this.vessel) || position[1] < ASHORE) continue;
+      if (services.world.heightAt(position[0], position[2]) === null) continue;
+      const spot = openWater(services, position);
+      if (!spot) continue;
+      for (const i of [0, 1, 2] as const) vessel.position[i] = spot[i];
+      this.loosen(services, entry);
+      this.kit.fleet.settle(vessel);
+      this.changed();
+      this.notify(`The ${vessel.name} was on dry land. It is back in the water now.`);
+    }
+  }
+
+  /** Nothing but deep enough sea in front of the nose, for as far as a leap goes. */
+  private runway({ physics, world }: GameServices): boolean {
+    const [x, , z] = this.lie;
+    const [sin, cos] = [Math.sin(this.craft.yaw), Math.cos(this.craft.yaw)];
+    for (const side of [0, -3, 3]) {
+      const from: Vec3 = [x + side * cos, 0.8, z - side * sin];
+      for (let far = 0; far <= RUNWAY; far += 3) {
+        const bed = world.heightAt(from[0] - sin * far, from[2] - cos * far);
+        if (bed === null || bed > -2.5) return false;
+      }
+      if (physics.raycast(from, [-sin, 0, -cos], RUNWAY, ['static', 'terrain'])) return false;
+    }
+    return true;
+  }
+
   private readonly want: Triple = [0, 0, 0];
   private readonly probe = new Vector3();
   private drift(services: GameServices, vessel: Vessel, dt: number, helm: Helm | null): void {
@@ -878,8 +997,16 @@ export class Vehicles implements GameSystem, AirPocket {
     if (gap > 0.01) body.teleport([x, y - 1.1, z]);
 
     const pushed = helm && helm.forward > 0 ? swell(services.clock.elapsed) : 0;
+    const water = this.sea(services);
+    const back = this.back(services, vessel, water.depth);
+    this.lain = back && !helm?.forward ? this.lain + dt : 0;
+    // It may just have been put somewhere else.
+    if (lie[0] !== x || lie[2] !== z) return;
+    const quick = craft.aloft === null && water.depth < 3 && craft.speed > 8 && craft.pitch > 0.1;
     const sea = {
-      ...this.sea(services),
+      ...water,
+      back,
+      open: quick && this.runway(services),
       // Half as hard for whoever asked for less motion.
       swell: pushed * (this.still() ? 0.5 : 1),
       room: pushed > 0 ? this.clearance(services, vessel) : AHEAD,
@@ -937,7 +1064,8 @@ export class Vehicles implements GameSystem, AirPocket {
       want[1] -= probe.y * over;
       want[2] -= probe.z * over;
     }
-    const { applied } = body.move(want);
+    const { applied, grounded } = body.move(want);
+    this.resting = grounded;
     const knock = craft.meet(asked, applied) * vessel.traits.wear;
     if (knock > 0 && !vessel.broken) {
       vessel.hull = Math.max(0, vessel.hull - knock);
@@ -952,6 +1080,8 @@ export class Vehicles implements GameSystem, AirPocket {
     lie[4] = craft.pitch;
     lie[5] = craft.roll;
     this.depth = sea.depth;
+    this.level = y + sea.depth;
+    this.breaks(craft.slapped);
     this.strain(vessel, dt);
     this.catches(services);
   }
@@ -969,6 +1099,30 @@ export class Vehicles implements GameSystem, AirPocket {
       if (hit) room = Math.min(room, hit.distance);
     }
     return room;
+  }
+
+  /** Out through the surface, or down on it again. */
+  private aired = false;
+  private breaks(slapped: number): void {
+    const { craft } = this;
+    if (this.flying && !this.aired && craft.velocity[1] > 1) {
+      this.aired = true;
+      this.ring?.stop();
+      this.cue('manta_leap');
+      this.cue('manta_air');
+      this.throws(0.35);
+    }
+    if (craft.aloft !== null || !this.aired) return;
+    this.aired = false;
+    this.cue(slapped > 6 ? 'manta_slap_hard' : 'manta_slap');
+    this.throws(Math.min(1, slapped / 9));
+  }
+  private throws(hard: number): void {
+    const { services, lie, craft } = this;
+    if (!services || this.still()) return;
+    this.splash ??= new MantaSplash(services.render);
+    this.spot.set(lie[0], lie[1], lie[2]);
+    this.splash.burst(this.spot, this.lying(lie), craft.velocity, this.level, hard);
   }
 
   /** A swell has taken hold of the wings. */
@@ -1047,6 +1201,7 @@ export class Vehicles implements GameSystem, AirPocket {
     const { services, vessel } = this;
     if (services && vessel && this.phase === 'leaving' && this.age >= LEAVE / 2)
       this.stepOut(services, vessel);
+    if (services) this.ebb(services);
   }
 
   // ---------------------------------------------------------------------------------- Air
@@ -1108,7 +1263,8 @@ export class Vehicles implements GameSystem, AirPocket {
     const { clock, render } = services;
     const { camera } = render;
     this.rest(dt);
-    this.wake?.update(dt);
+    // Its bubbles end where the sea does, and none of them follow it into the air.
+    this.wake?.update(dt, this.level);
     const { vessel, seen, lie, before } = this;
     this.beat = wingbeat(clock.elapsed);
     if (vessel && this.active) {
@@ -1164,6 +1320,7 @@ export class Vehicles implements GameSystem, AirPocket {
     frame.lit = vessel.power.charge > 0 && !vessel.broken;
     frame.still = this.still();
     frame.load = flown ? craft.load : 0;
+    frame.dry = flown && craft.aloft !== null;
     frame.forward = flown ? asked.forward : 0;
     frame.right = flown ? asked.right : 0;
     frame.rise = flown ? asked.rise : 0;
@@ -1176,6 +1333,7 @@ export class Vehicles implements GameSystem, AirPocket {
     frame.carried = flown ? craft.carried : 0;
     // From inside their helmet nobody sees it.
     frame.pilot = flown && this.away() > FACE;
+    if (frame.pilot && this.services) frame.gaze = this.services.render.camera.quaternion;
     frame.lamps = (flown ? this.berth : vessel.berth)?.afloat?.lamps ?? null;
     return frame;
   }
@@ -1183,6 +1341,7 @@ export class Vehicles implements GameSystem, AirPocket {
   private readonly frame: { -readonly [K in keyof HullFrame]: HullFrame[K] } = {
     lit: false,
     load: 0,
+    dry: false,
     forward: 0,
     right: 0,
     rise: 0,
@@ -1316,6 +1475,8 @@ export class Vehicles implements GameSystem, AirPocket {
       this.cue('dock_call');
       berth.afloat?.hail(vessel);
     } else {
+      // Nobody climbs out up there.
+      if (this.flying) return;
       this.phase = 'leaving';
       this.cue('canopy_open');
     }
@@ -1330,7 +1491,8 @@ export class Vehicles implements GameSystem, AirPocket {
   private readonly push = new Vector3();
   private shed(dt: number): void {
     const { craft, wake, spot, push, lie, before } = this;
-    if (!wake || this.still() || this.depth < 0.5) return;
+    // No water, no trail.
+    if (!wake || this.still() || this.depth < 0.5 || craft.aloft !== null) return;
     const seen = this.away() > 0;
     const jets = craft.load * (seen ? 120 : 42);
     const tanks = Math.max(0, this.asked.rise) * (seen ? 60 : 26);
@@ -1380,7 +1542,13 @@ export class Vehicles implements GameSystem, AirPocket {
     const { craft, spot, ahead, vessel } = this;
     const daylight = sky?.daylight ?? 1;
     this.spray?.update(dt, daylight);
-    const afloat = !!vessel && this.aboard && !vessel.berth && this.depth < FLOAT + 0.45;
+    this.splash?.update(dt, daylight);
+    if (this.splash && this.flying && craft.aloft !== null) {
+      const { place, pose } = this;
+      this.splash.shed(dt, place, pose, craft.velocity, this.level, craft.aloft);
+    }
+    const wet = this.craft.aloft === null && this.depth > 0;
+    const afloat = !!vessel && this.aboard && !vessel.berth && wet && this.depth < FLOAT + 0.45;
     if (!afloat && !this.track) return;
     this.track ??= new SurfaceWake(render, { wide: 2.6, spread: 1.05, life: 4.5, full: 6 });
     const level = afloat ? this.lie[1] + this.depth : null;
@@ -1472,8 +1640,14 @@ export class Vehicles implements GameSystem, AirPocket {
       docked: 'Docking',
       pressure: deep ? 'Too deep · go up' : 'Near depth limit',
       quiet: riding ? 'On the swell' : 'Running quiet',
-      charging: 'Afloat · charging',
-      ready: riding ? 'On the swell' : craft.speed > 0.4 ? 'Under way' : 'Holding depth',
+      charging: this.flying ? 'Out of the water' : 'Afloat · charging',
+      ready: this.flying
+        ? 'Out of the water'
+        : riding
+          ? 'On the swell'
+          : craft.speed > 0.4
+            ? 'Under way'
+            : 'Holding depth',
     };
     const alarm = state === 'disabled' || state === 'flat' || state === 'pressure';
     const text =
@@ -1489,7 +1663,7 @@ export class Vehicles implements GameSystem, AirPocket {
                 : 'Low charge'
               : words[state];
     return {
-      depth,
+      depth: Math.max(0, depth),
       rated: vessel.traits.depth,
       charge: vessel.charge,
       hull: vessel.hull,
@@ -1571,11 +1745,12 @@ export class Vehicles implements GameSystem, AirPocket {
     this.wake?.dispose();
     this.track?.dispose();
     this.spray?.dispose();
+    this.splash?.dispose();
     this.sounder?.dispose();
     this.ring?.dispose();
     this.paint?.dispose();
     this.cabin = this.lamps = this.wake = this.sounder = this.ring = this.paint = null;
-    this.track = this.spray = null;
+    this.track = this.spray = this.splash = null;
     this.beacons?.dispose();
     this.beacons = null;
     releaseManta();

@@ -34,6 +34,10 @@ export interface Sea {
   readonly swell?: number;
   /** Metres of clear water in front of the nose, down to the depth the hull is rated for. */
   readonly room?: number;
+  /** It is open sea for as far as a leap can go, so the hull may break out of the water. */
+  readonly open?: boolean;
+  /** The hull rests on a bank with too little water over it. The flat way back to deeper water. */
+  readonly back?: Vec3 | null;
 }
 
 /** Charge used each second by the air, the instruments and the lights. */
@@ -64,6 +68,26 @@ const FASTEST = 16;
 /** Metres of clear water that it takes to be carried at all, and to be carried as far as it goes. */
 const [CLOSE, CLEAR] = [9, 26];
 
+/**
+ * A leap. It takes this much speed, and this much of it upwards, to break out of the water, and
+ * only so much of that upwards gets through. In metres per second. The next one takes a while.
+ */
+const LEAP = { speed: 8.4, up: 2.6, most: 6.2, again: 1.6 } as const;
+const GRAVITY = 9.8;
+/**
+ * The wings hold most of the hull for a moment, as long as it is fast. They were made for water,
+ * so they lose their hold with every second in the air, and then it drops like anything else.
+ */
+const HOLD = { most: 0.8, seconds: 2.4, slow: 4, fast: 9 } as const;
+/** Speed that the air takes each second, and the share that the sea takes when it is back. */
+const [AIR, SLAP] = [0.12, 0.22];
+/** Metres over the floating line at which the hull starts to drag, and at which nothing drives it. */
+const [TOUCH, DRY] = [0.08, 0.5];
+/** Over this it is not floating any more. It falls. */
+const LOOSE = 0.9;
+/** How the bank slows the hull, and how the hull slides off it again. */
+const [DRAG, SLIDE] = [3.4, 8.5];
+
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
@@ -82,6 +106,14 @@ export class Manta {
   noise = 0;
   /** How much of a swell the wings have caught, from 0 to 1. */
   carried = 0;
+  /** Seconds out of the water, or null while the hull is in it. */
+  aloft: number | null = null;
+  /** Metres per second at which it came down on the water in this step, or 0. */
+  slapped = 0;
+  /** It got out by itself, with its wings spread. Anything else only falls. */
+  private leapt = false;
+  /** Seconds since it came down. It has to find its way in the water again before the next leap. */
+  private soaked = 9;
   private trim = 0;
   private swing = 0;
 
@@ -93,6 +125,9 @@ export class Manta {
     this.velocity.fill(0);
     this.yaw = yaw;
     this.pitch = this.roll = this.trim = this.swing = this.load = this.noise = this.carried = 0;
+    this.aloft = null;
+    this.slapped = 0;
+    this.soaked = 9;
   }
 
   /** Unit vector out of the nose. */
@@ -114,10 +149,19 @@ export class Manta {
     state: { readonly powered: boolean; readonly sound: boolean },
     out: [number, number, number],
   ): number {
+    this.slapped = 0;
+    const over = FLOAT - sea.depth;
+    if (this.aloft !== null || over > LOOSE) {
+      if (over > 0) return this.fly(dt, helm, over, sea, state.powered, out);
+      this.land();
+    }
     const live = state.powered && state.sound;
     const pedals = state.sound && !state.powered;
-    const forward = live || pedals ? (helm?.forward ?? 0) : 0;
-    const right = live ? (helm?.right ?? 0) : 0;
+    // With its wings on a bank there is nothing left for the motors to push against.
+    const dry = Math.max(0, Math.min(1, (over - TOUCH) / (DRY - TOUCH)));
+    const wet = 1 - dry;
+    const forward = live || pedals ? (helm?.forward ?? 0) * wet : 0;
+    const right = live ? (helm?.right ?? 0) * wet : 0;
     const quiet = !!helm?.quiet;
     const boost = live && !quiet && !!helm?.boost && forward > 0;
     const pace = pedals ? PEDALS : boost ? BOOST : quiet ? QUIET : 1;
@@ -129,7 +173,7 @@ export class Manta {
     const past = Math.abs(away) - NECK;
     const error =
       !(live || pedals) || !helm ? 0 : steering ? away : past > 0 ? Math.sign(away) * past : 0;
-    const limit = TURN * (pedals ? 0.5 : quiet ? 0.75 : 1);
+    const limit = TURN * (pedals ? 0.5 : quiet ? 0.75 : 1) * (1 - 0.8 * dry);
     const swing = Math.max(-limit, Math.min(limit, error * 3));
     this.swing += (swing - this.swing) * ease(5, dt);
     this.yaw = wrap(this.yaw + this.swing * dt);
@@ -163,6 +207,12 @@ export class Manta {
       if (!steering && Math.abs(v[i]) < 0.01) v[i] = 0;
     }
 
+    if (sea.back) {
+      // The weight of it does the rest: it grinds to a stop, and slides back to where it floats.
+      const kept = Math.exp(-DRAG * dry * dt);
+      for (const i of [0, 2] as const) v[i] = v[i] * kept + sea.back[i] * SLIDE * dry * dt;
+    }
+
     // Tanks need no motor: with a flat cell they still blow, and a broken hull blows them itself.
     const asked = helm?.rise ?? 0;
     const rise = !state.sound ? 0.75 : state.powered ? asked : Math.max(0, asked) * 0.6;
@@ -173,8 +223,18 @@ export class Manta {
     out[1] = (v[1] + this.trim) * dt;
     out[2] = v[2] * dt;
     if (sea.current) for (const i of [0, 1, 2] as const) out[i] += sea.current[i] * dt;
-    // It never leaves the water, and settles back to its floating line.
-    out[1] = Math.min(out[1], (sea.depth - FLOAT) * ease(6, dt));
+    // Fast enough, and with nothing but sea ahead, it breaks out. Otherwise the surface holds it.
+    const up = v[1] + this.trim;
+    this.soaked += dt;
+    const leaps = sea.open && live && this.soaked > LEAP.again;
+    if (leaps && up > LEAP.up && this.speed > LEAP.speed) {
+      if (over + up * dt > 0) {
+        v[1] = Math.min(up, LEAP.most);
+        this.trim = this.aloft = 0;
+        this.leapt = true;
+        out[1] = v[1] * dt;
+      }
+    } else out[1] = Math.min(out[1], -over * ease(6, dt));
 
     // It leans into a turn like a wing, left side down when the nose swings left.
     const bank = this.swing * 0.34 * Math.min(1, Math.abs(along) / 4) - nextSide * 0.03;
@@ -190,6 +250,49 @@ export class Manta {
     if (!state.powered) return 0;
     const motors = work * (boost ? 2.6 : quiet ? 0.26 : 1);
     return (motors * traits.drain + Math.abs(rise) * 0.06 + IDLE) * dt;
+  }
+
+  /** One step through the air. The nose follows the way it goes, and there is little to steer with. */
+  private fly(
+    dt: number,
+    helm: Helm | null,
+    over: number,
+    sea: Sea,
+    powered: boolean,
+    out: [number, number, number],
+  ): number {
+    const { velocity: v } = this;
+    this.aloft = (this.aloft ?? 0) + dt;
+    this.trim = this.carried = this.noise = 0;
+    this.load += (0.1 * Math.abs(helm?.forward ?? 0) * (powered ? 1 : 0) - this.load) * ease(4, dt);
+    const flat = Math.hypot(v[0], v[2]);
+    const quick = Math.max(0, Math.min(1, (flat - HOLD.slow) / (HOLD.fast - HOLD.slow)));
+    const hold = this.leapt ? HOLD.most * quick * Math.max(0, 1 - this.aloft / HOLD.seconds) : 0;
+    v[1] -= GRAVITY * (1 - hold) * dt;
+    const kept = Math.exp(-(sea.back ? DRAG : AIR) * dt);
+    for (const i of [0, 2] as const) v[i] = v[i] * kept + (sea.back?.[i] ?? 0) * SLIDE * dt;
+    const away = helm ? wrap(helm.yaw - this.yaw) : 0;
+    this.swing += (Math.max(-0.35, Math.min(0.35, away)) - this.swing) * ease(2, dt);
+    this.yaw = wrap(this.yaw + this.swing * dt);
+    const nose = flat > 1 ? Math.max(-0.6, Math.min(PITCH, Math.atan2(v[1], flat) * 0.8)) : 0;
+    this.pitch += (nose - this.pitch) * ease(2.2, dt);
+    this.roll += (this.swing * 0.5 - this.roll) * ease(2, dt);
+    for (const i of [0, 1, 2] as const) out[i] = v[i] * dt;
+    // It comes down on the water, and never through it in one go.
+    out[1] = Math.max(out[1], -over - 0.02);
+    return powered ? IDLE * dt : 0;
+  }
+
+  /** Back in the water. Some of the fall goes on under it, and most of it is spent on the sea. */
+  private land(): void {
+    const { velocity: v } = this;
+    this.slapped = Math.max(0, -v[1]);
+    this.aloft = null;
+    this.leapt = false;
+    this.soaked = 0;
+    v[0] *= 1 - SLAP;
+    v[1] *= 0.55;
+    v[2] *= 1 - SLAP;
   }
 
   /** Something solid was in the way. Returns the share of the hull that the knock costs. */
