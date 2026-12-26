@@ -1,4 +1,4 @@
-import type { BufferGeometry } from 'three';
+import { Euler, Vector3, type BufferGeometry } from 'three';
 import type { DepositModel } from './deposit-models';
 import { emberSkin, emberVent } from './ember-vent';
 import { Forge } from './forge';
@@ -726,6 +726,51 @@ function abyssFloss(): BufferGeometry {
   return f.build(0.4);
 }
 
+/** A length of cord with the bells still on it, snagged on a stone. */
+function shedBells(): BufferGeometry {
+  const f = new Forge(0.2);
+  f.rock(0x3a444c, 0.24, { at: [-0.12, 0.04, 0.05], scale: [1.5, 0.75, 1.1], tip: 0x77858c });
+  // Over the stone and down into the silt, first one way and then the other.
+  const way = (t: number): [number, number, number] => [
+    -0.62 + 1.3 * t,
+    0.04 + 0.23 * Math.exp(-(((t - 0.38) / 0.2) ** 2)),
+    0.24 * Math.sin(t * 5.4 + 0.6),
+  ];
+  const steps = 22;
+  for (let i = 0; i < steps; i++) {
+    const [a, b] = [way(i / steps), way((i + 1) / steps)];
+    const [x, y, z] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const flat = Math.hypot(x, z);
+    f.tube(0xb9b39a, 0.011, 0.011, 1.12 * Math.hypot(flat, y), 5, {
+      at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2],
+      turn: [Math.PI / 2 - Math.atan2(y, flat), Math.atan2(x, z), 0],
+      tip: 0xded6b8,
+    });
+  }
+  for (const [t, tip, lean, size] of [
+    [0.06, 1.1, 0.5, 0.9],
+    [0.24, 0.75, -0.9, 1.1],
+    [0.41, 0.5, 0.7, 1.25],
+    [0.6, 0.9, -0.4, 1],
+    [0.78, 1.25, 0.9, 1.15],
+    [0.95, 0.95, -0.8, 0.85],
+  ] as const) {
+    const [x, y, z] = way(t);
+    const turn: [number, number, number] = [tip, t * 9, lean];
+    const at: [number, number, number] = [x, y + 0.045 * size, z + 0.05 * Math.sign(lean)];
+    // Each lies on its side, and its light shows at the mouth.
+    const mouth = new Vector3(0, -0.07 * size, 0).applyEuler(new Euler(...turn));
+    f.rock(
+      0xffe6b0,
+      0.052 * size,
+      { at: [x + mouth.x, at[1] + mouth.y, at[2] + mouth.z], tip: 0xffffff, grain: 0.02 },
+      1,
+    );
+    f.tube(0xe9c9d6, 0.03 * size, 0.082 * size, 0.1 * size, 10, { at, turn, tip: 0xa9c6d4 });
+  }
+  return f.build(0.3);
+}
+
 function citronSpar(): BufferGeometry {
   const f = new Forge(0.28);
   f.rock(0x26302a, 0.36, { at: [0, 0.05, 0], scale: [1.4, 0.5, 1.2], tip: 0x4f5f45 });
@@ -857,6 +902,14 @@ export const materialModels: Readonly<Record<string, DepositModel>> = {
     aim: 0.8,
     sway: 0.26,
     light: 0.4,
+  },
+  shed_bells: {
+    geometry: shedBells,
+    material: 'crystal',
+    chips: 0xffe9c2,
+    aim: 0.2,
+    light: 0.42,
+    pulse: true,
   },
   citron_spar: {
     geometry: citronSpar,

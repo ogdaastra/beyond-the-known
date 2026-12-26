@@ -579,6 +579,10 @@ rooms, what lives there, and what it means.
    they let down a line (`expanse_long_line_reel`), and it keeps the same count: this is where counting
    to four came from. Nineteen bowls stand on every way down, in order, so whoever goes down any slope
    meets the next one. They are the oldest things the Miren made, and still hold air to breathe.
+   Two finds beside the slopes belong to other questions: a dead overcast whose rays were notched every
+   third one to take the measure of its wing (`expanse_great_fall`), which is the curve the hulls are
+   hung on, and nine people who walked in one set of prints and stopped before bare rock, facing the
+   Hollow (`expanse_same_prints`). Where those nine went is left open.
 
 **Left open on purpose:** `expanse_late_answer` was made by neither the builders nor the player's people.
 It has no insight, and nothing else in the game explains it.

@@ -1,4 +1,5 @@
 import type { Vec3 } from '../../contracts';
+import { fallen, steps } from './beds';
 
 /**
  * The first way down, from long before the towers: stone bowls with air in them, mouth down, each one
@@ -70,10 +71,20 @@ export const spills = bowls.map((one) => {
   };
 });
 
-/** What nothing may grow or settle in: under the bowl, and where the arm stands. */
-export const standing = bowls.flatMap((one) => [
-  { at: [one.x, one.z] as [number, number], y: levelOf(one) - 3.5, radius: 3.8 },
-  ...(one.arm
-    ? [{ at: [one.arm[0], one.arm[2]] as [number, number], y: one.arm[1], radius: 3 }]
-    : []),
-]);
+/** Where a very large animal came down, on the one flat shelf that there is. */
+export const fall: Vec3 = [fallen.middle[0], -103.3, fallen.middle[1]];
+/** Where a line of prints comes to an end, on the floor of a hall. */
+export const row: Vec3 = [307.5, -245, 704];
+
+/** What nothing may grow or settle in: under the bowl, where the arm stands, and among bones. */
+export const standing = bowls
+  .flatMap((one) => [
+    { at: [one.x, one.z] as [number, number], y: levelOf(one) - 3.5, radius: 3.8 },
+    ...(one.arm
+      ? [{ at: [one.arm[0], one.arm[2]] as [number, number], y: one.arm[1], radius: 3 }]
+      : []),
+  ])
+  .concat(
+    { at: [fall[0], fall[2]], y: fall[1], radius: 9 },
+    steps.filter((_, i) => i % 6 === 0).map(([x, y, z]) => ({ at: [x, z], y, radius: 1.6 })),
+  );

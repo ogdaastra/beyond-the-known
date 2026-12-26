@@ -105,8 +105,8 @@ const land = await readLand();
 const taken = reserved();
 const look = process.argv.includes('--look');
 // A kind draws its luck from its place in this list, so what was added last stays last.
-const last = 'sounding.json';
-const files = [...list('deposits').filter((file) => file !== last), last].map((file) => ({
+const last = ['sounding.json', 'slopes.json'];
+const files = [...list('deposits').filter((file) => !last.includes(file)), ...last].map((file) => ({
   file,
   deposits: read(`deposits/${file}`) as Deposit[],
 }));
