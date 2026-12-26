@@ -47,11 +47,7 @@ export class HomePage implements KitPage {
     for (const each of homes) list.append(this.row(host, each));
     if (!homes.length)
       list.append(
-        el(
-          'p',
-          'kit-hint',
-          'Anything you put up with the habitat builder is listed here, near or far.',
-        ),
+        el('p', 'kit-hint', 'Anything you put up with the brickie is listed here, near or far.'),
       );
     else if (!homes.some((each) => calls(this.kit.habitats, each)))
       list.append(
@@ -96,7 +92,7 @@ export class HomePage implements KitPage {
     else
       panel.append(
         el('div', 'kit-title', el('h3', '', 'Survey craft')),
-        el('p', '', 'Where the expedition began. Its fabricator and locker are always there.'),
+        el('p', '', 'Where the expedition began. Its bodger and locker are always there.'),
         el('p', 'kit-source', this.away(host, craftFloor.feet)),
       );
     panel.append(...this.actions(host, home));

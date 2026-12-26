@@ -632,6 +632,22 @@ It has no insight, and nothing else in the game explains it.
   - **Materials and items** are named after what they do or look like (_"Flakeiron"_), or after the
     plant or animal they come from. Practical gear keeps the word a diver would say (_"Knife"_).
     Living materials have a `species` as well.
+  - **The kit** has the names its diver gave it, most of them off a British building site. Between them
+    the old words read as another game's list, so they stay out of everything that a player reads. The
+    code and the saves keep them (`fabricator`, `itm_assembler`, `veh_atlas`):
+
+    | The player reads       | In the code and in older notes |
+    | ---------------------- | ------------------------------ |
+    | Bodger                 | fabricator                     |
+    | Brickie                | habitat builder, assembler     |
+    | Jotter                 | PDA, kit menu                  |
+    | Navvy                  | Atlas                          |
+    | Dry cell               | power cell                     |
+    | Fuse wire              | copper wire                    |
+    | Chalk lung             | rebreather                     |
+    | Working it out, 1 of 2 | blueprint, 1 of 2              |
+    | A home                 | habitat                        |
+
   - Discovery `observation`: Present tense, concrete, sensory, strictly neutral (_what is seen,
     heard or measured_, never what it implies). British English spelling (`harmonise`, `colour`,
     `kilometres`, `centre`, `traveller`, `stabilise`).

@@ -6,7 +6,7 @@ import { emptyWords, ToolCell } from './tool-cell';
 
 const base = { schemaVersion: 1 as const, description: 'x', icon: 'dust', tint: '#ffffff' };
 const items: ItemDefinition[] = [
-  { ...base, id: 'cell', name: 'Power cell', category: 'supply', stack: 10, use: { charge: 1 } },
+  { ...base, id: 'cell', name: 'Dry cell', category: 'supply', stack: 10, use: { charge: 1 } },
   ...(['cutter', 'pick'] as const).map((id): ItemDefinition => ({
     ...base,
     id,
@@ -48,7 +48,7 @@ it('warns once when a cutter is low, and once when it is empty', () => {
   kit.wear(2, 50);
   run(0.5);
   expect(told).toHaveLength(2);
-  expect(told[1]).toBe('Arc cutter empty. Press B to change its power cell.');
+  expect(told[1]).toBe('Arc cutter empty. Press B to change its dry cell.');
 });
 
 it('changes the battery with their hands, and is ready afterwards', () => {
@@ -96,5 +96,5 @@ it('says on the spot what is wrong with a job that needs the cutter', () => {
   expect(emptyWords(kit, input, 2)).toBe('Arc cutter empty, press B');
   expect(emptyWords(kit, input, 0)).toBeNull();
   expect(emptyWords(held(0.5).kit, input, 2)).toBeNull();
-  expect(emptyWords(held(0, 0).kit, input, 2)).toBe('Arc cutter empty, no charged power cell');
+  expect(emptyWords(held(0, 0).kit, input, 2)).toBe('Arc cutter empty, no charged dry cell');
 });

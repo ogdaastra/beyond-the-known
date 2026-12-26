@@ -90,19 +90,19 @@ test(
 
     // Without the tool there is nothing to build with, and it is said where one comes from.
     await page.keyboard.press('n');
-    await expect(notices(page)).toContainText('needs a habitat builder');
+    await expect(notices(page)).toContainText('needs a brickie');
     await expect(menu(page)).toBeHidden();
     await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
-    await expect(prompt(page)).toContainText('Fabricator');
+    await expect(prompt(page)).toContainText('Bodger');
     await page.keyboard.press('e');
-    await make(page, 'Habitat builder');
+    await make(page, 'Brickie');
     await expect(menu(page).getByRole('status')).toContainText('Press N');
     await page.keyboard.press('Escape');
 
     // It comes out into the hand, and shows its list only when it is used. What they look at to
     // use comes before that.
     await page.keyboard.press('n');
-    await expect(prompt(page)).toContainText('Fabricator');
+    await expect(prompt(page)).toContainText('Bodger');
     await expect(builder(page)).toBeHidden();
     await expect(menu(page)).toBeHidden();
     await face(page, [16, 8.1, 80], [24, 9, 80]);

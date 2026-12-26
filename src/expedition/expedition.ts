@@ -31,10 +31,10 @@ import { oldPlans } from './old-plans';
 import { Reserve } from './reserve';
 import { Survival } from './survival';
 
-const NONE = 'No power cell in your pack.';
-const SPENT = 'Every power cell in your pack is empty. Put them in a charger.';
-const NO_SPACE = 'Your pack has no room for the power cell.';
-const NO_ROOM = 'Make room in your pack for the used power cell first.';
+const NONE = 'No dry cell in your pack.';
+const SPENT = 'Every dry cell in your pack is empty. Put them in a charger.';
+const NO_SPACE = 'Your pack has no room for the dry cell.';
+const NO_ROOM = 'Make room in your pack for the used dry cell first.';
 
 const PACK_SLOTS = 16;
 const LOCKER_SLOTS = 24;
@@ -269,7 +269,7 @@ export class Expedition {
     this.insert();
     const { pack, cellItem: item } = this;
     const worn = this.worn.get(slot);
-    if (!worn || !this.runsOnCell(worn)) return 'Nothing there runs on a power cell.';
+    if (!worn || !this.runsOnCell(worn)) return 'Nothing there runs on a dry cell.';
     const spare = this.bestCell();
     const charge = this.cells.get(slot) ?? 1;
     const refusal = this.pointless(worn, charge);
@@ -292,7 +292,7 @@ export class Expedition {
     if (spare.charge < 0.01) return SPENT;
     return spare.charge > charge + 0.02
       ? null
-      : 'None of your power cells has more charge than that.';
+      : 'None of your dry cells has more charge than that.';
   }
   /** The battery in the hand goes in. */
   insert(): void {
@@ -341,21 +341,21 @@ export class Expedition {
     rationed = false,
   ): { readonly text: string; readonly blocked?: boolean } {
     const { put, take } = this.chores(cells);
-    const some = (n: number) => `${n > 1 ? `${String(n)} ` : ''}power cell${n > 1 ? 's' : ''}`;
+    const some = (n: number) => `${n > 1 ? `${String(n)} ` : ''}dry cell${n > 1 ? 's' : ''}`;
     const wait = rationed || !feeds(power) ? ' · waiting for power' : '';
     if (put && take)
       return { text: `Swap ${some(put)} for ${put > 1 ? 'charged ones' : 'a charged one'}` };
     if (put) return { text: `Charge ${some(put)}${wait}` };
-    if (!take) return { text: 'Battery charger · bring a used power cell', blocked: true };
+    if (!take) return { text: 'Battery charger · bring a used dry cell', blocked: true };
     const best = Math.max(...cells.map((cell) => cell ?? 0));
     if (isFull(best)) return { text: `Take ${some(take)} · charged` };
-    return { text: `Take power cell · ${percent(best)}${wait}` };
+    return { text: `Take dry cell · ${percent(best)}${wait}` };
   }
   /** Do that. Gives back what stands in the charger now, or says why nothing could be done. */
   tend(cells: Cells): { readonly cells: Cells; readonly gained: number } | string {
     const { pack, cellItem: item } = this;
     const { put, take } = this.chores(cells);
-    if (!put && !take) return 'Bring a power cell that has been used. It charges here.';
+    if (!put && !take) return 'Bring a dry cell that has been used. It charges here.';
     const bays = [...cells];
     const before = pack.capture();
     const out: number[] = [];
