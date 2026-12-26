@@ -1333,6 +1333,7 @@ export class Vehicles implements GameSystem, AirPocket {
     frame.carried = flown ? craft.carried : 0;
     // From inside their helmet nobody sees it.
     frame.pilot = flown && this.away() > FACE;
+    if (frame.pilot && this.services) frame.gaze = this.services.render.camera.quaternion;
     frame.lamps = (flown ? this.berth : vessel.berth)?.afloat?.lamps ?? null;
     return frame;
   }

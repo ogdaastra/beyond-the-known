@@ -36,7 +36,8 @@ import { AtlasScreen, type AtlasReadings } from './atlas-screen';
 import { BUBBLE, CLOD, Commotion, DROP, DUST, SPARK } from './commotion';
 import { fixture, footholds, handhold } from './handholds';
 import { interiorMaterial } from './habitat-view';
-import { leanPilot, PilotShape } from './pilot-figure';
+import { Pilot } from './pilot';
+import { PilotShape } from './pilot-figure';
 import type { GroundKind } from './strider';
 
 type Render = Pick<GameServices['render'], 'add' | 'remove'>;
@@ -162,13 +163,7 @@ export class AtlasPaint {
   readonly dash = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
   readonly pilot: PilotShape;
   constructor(wears?: () => string | undefined) {
-    this.pilot = new PilotShape(
-      {
-        right: [YOKE[0], YOKE[1] + 0.15 - EYE.y, YOKE[2] - EYE.z],
-        foot: [PEDAL[0], PEDAL[1] + 0.02 - EYE.y, PEDAL[2] + 0.05 - EYE.z],
-      },
-      wears,
-    );
+    this.pilot = new PilotShape(wears);
   }
   dispose(): void {
     const { hull, glass, lit, dark, blank, cloth, dash } = this;
@@ -192,6 +187,8 @@ export interface AtlasFrame {
   readonly driven: boolean;
   /** The camera is the pilot's eye. When it is not, whoever drives it can be seen in the seat. */
   readonly inside: boolean;
+  /** The way that they look, in the world. */
+  readonly gaze?: Quaternion;
   readonly daylight: number;
   /** Metres from the eye. */
   readonly far: number;
@@ -390,7 +387,7 @@ export class AtlasView {
   private readonly glow: SkinnedMesh;
   private readonly lamps: SkinnedMesh;
   private readonly screen: Mesh;
-  private readonly pilot: Mesh;
+  private readonly pilot: Pilot;
   /** The bones of the two yokes, for whatever has to go along with them. */
   private readonly yokes: readonly [Object3D, Object3D];
   private readonly triggers: [number, number] = [0, 0];
@@ -466,9 +463,7 @@ export class AtlasView {
     this.lamps = skinned(parts.cabinGlow.geometry, paint.dark, room);
     this.screen = new Mesh(parts.screen, paint.blank);
     room.add(this.screen);
-    this.pilot = new Mesh(parts.screen, paint.cloth);
-    this.pilot.visible = false;
-    room.add(this.pilot);
+    this.pilot = new Pilot(room, paint.cloth, paint.pilot);
     this.yokes = [
       fixture(room, [-YOKE[0], YOKE[1], YOKE[2]]),
       fixture(room, [YOKE[0], YOKE[1], YOKE[2]]),
@@ -917,12 +912,11 @@ export class AtlasView {
     const { live, readings, still } = frame;
     this.glow.material = live && frame.lights ? paint.lit : paint.dark;
     room.visible = frame.far < INSIDE;
+    if (!room.visible || !frame.driven || frame.inside) pilot.leave();
     if (!room.visible) return;
-    pilot.visible = frame.driven && !frame.inside;
-    if (pilot.visible) {
-      pilot.geometry = paint.pilot.geometry;
+    if (frame.driven && !frame.inside) {
       const [aside, ahead] = still ? [0, 0] : [this.plumb.x * 0.2, this.plumb.z * -0.2];
-      leanPilot(pilot, EYE.toArray(), -aside, ahead + 0.02);
+      pilot.sit(this.last, this.handles, -aside, ahead + 0.02, frame.gaze);
     }
     this.lamps.material = live ? paint.lit : paint.dark;
     const { color } = this.cabin;
@@ -1231,6 +1225,7 @@ export class AtlasView {
     this.cabin.dispose();
     this.plates.dispose();
     this.pane.dispose();
+    this.pilot.dispose();
     this.rig.skeleton.dispose();
   }
 }

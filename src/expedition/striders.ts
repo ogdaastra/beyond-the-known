@@ -717,6 +717,7 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
         plumb: this.plumb,
         pace: motion.pace,
         braking: mine && slows(this.asked, motion.pace),
+        gaze: render.camera.quaternion,
         pilot: mine && this.driving && (this.yard.away?.() ?? 0) > FACE,
         far,
         still,
