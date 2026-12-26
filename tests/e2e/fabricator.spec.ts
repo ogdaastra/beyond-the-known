@@ -9,7 +9,8 @@ const self = (page: Page) =>
   page.evaluate(() => {
     const { position, rotation } = (window as Host).__BTK__?.render.camera ?? {};
     return {
-      ...{ x: position?.x ?? 0, z: position?.z ?? 0, yaw: rotation?.y ?? 0 },
+      x: position?.x ?? 0,
+      yaw: rotation?.y ?? 0,
       held: !!document.pointerLockElement,
     };
   });
@@ -40,6 +41,23 @@ const loose = (page: Page) =>
       ),
     );
   });
+/**
+ * Hold a key until it has taken them this far. The page itself lets go of it, in that very frame: by
+ * the time a test has looked, they are a metre further, and that is out of reach of the machine.
+ */
+const step = (page: Page, code: 'KeyS' | 'KeyD', metres: number) =>
+  page.evaluate(
+    async ([code, metres]) => {
+      const { position } = (window as Host).__BTK__?.render.camera ?? {};
+      if (!position) throw new Error('No camera');
+      const from = position.clone();
+      document.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+      while (Math.hypot(position.x - from.x, position.z - from.z) < metres)
+        await new Promise(requestAnimationFrame);
+      document.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
+    },
+    [code, metres] as const,
+  );
 const front = [27.9, 8.3, 85.2] as const;
 const machine = [29.7, 9.4, 85.2] as const;
 
@@ -63,25 +81,22 @@ test('the fabricator holds its hologram out to whoever walks up, who can go on w
   await page.keyboard.down('w');
   const sheet = page.getByRole('dialog', { name: 'Fabricator' });
   await expect(sheet).toHaveAttribute('data-stood', '');
-  // Well within its reach. A step back takes them further in a slow frame, and that would shut it.
-  await expect.poll(async () => (await self(page)).x).toBeGreaterThan(27.2);
+  // Close enough that a step back in a slow frame, which is a long one, is not one out of reach.
+  await expect.poll(async () => (await self(page)).x).toBeGreaterThan(28);
   await page.keyboard.up('w');
   const near = await self(page);
   expect(near.held).toBe(false);
   await expect(sheet.locator(':focus')).toHaveCount(0);
   expect(await page.evaluate(() => (window as Host).__BTK__?.clock.paused)).toBe(false);
-  await page.keyboard.down('s');
-  await expect.poll(async () => (await self(page)).x).toBeLessThan(near.x - 0.15);
-  await page.keyboard.up('s');
+  await step(page, 'KeyS', 0.15);
+  await pass(page, 0.5);
   await expect(sheet).toBeVisible();
 
   // It hangs in the machine like a picture on a wall, from wherever they look at it.
   await expect.poll(() => loose(page)).toBeLessThan(12);
-  const { z } = await self(page);
   // To the right, because the charger hangs on the left and can be used as well.
-  await page.keyboard.down('d');
-  await expect.poll(async () => Math.abs((await self(page)).z - z)).toBeGreaterThan(0.25);
-  await page.keyboard.up('d');
+  await step(page, 'KeyD', 0.25);
+  await pass(page, 0.5);
   await expect.poll(() => loose(page)).toBeLessThan(12);
   await expect(prompt(page)).toBeHidden();
 
