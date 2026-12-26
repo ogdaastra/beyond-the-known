@@ -106,7 +106,7 @@ test('what a home at the bottom of the sea finds out can be made there', async (
   await page.keyboard.press('Escape');
   await expect(menu(page)).toBeHidden();
   await face(page, [x - 0.8, y + 0.1, z - 0.8], [x - 2.4, y + 1.3, z - 2.4]);
-  await expect(prompt(page)).toContainText('abricator');
+  await expect(prompt(page)).toContainText('Bodger');
   await page.keyboard.press('e');
   await expect(await thing(page, 'Kitestring frame')).toBeVisible();
   expect(errors).toEqual([]);
