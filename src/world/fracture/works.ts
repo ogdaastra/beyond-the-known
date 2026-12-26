@@ -33,19 +33,47 @@ function hoops(m: Mason, lights: Mason) {
         cz + z + uz * slip + ux * side * gap * 0.55,
       ];
     };
+    /** The outline of the band there: how far it reaches out, up, and how much its corners lose. */
+    const outline = (a: number, wide: number, high: number, by: number): Vec3[] =>
+      (
+        [
+          [-wide + by, -high],
+          [wide - by, -high],
+          [wide, -high + by],
+          [wide, high - by],
+          [wide - by, high],
+          [-wide + by, high],
+          [-wide, high - by],
+          [-wide, -high + by],
+        ] as const
+      ).map(([out, up]) => {
+        const [x, y, z] = at(a, out);
+        return [x, y + up, z];
+      });
     // Cut exactly along the plane, so that the faces of the two halves would still meet.
-    for (const half of [0, 1])
+    for (const half of [0, 1]) {
+      const turn = (n: number) => cut + 0.02 + half * PI + ((PI - 0.04) * n) / parts;
+      m.chain(
+        Array.from({ length: parts + 1 }, (_, n) =>
+          outline(turn(n), 0.75 * thick, 0.575 * thick, 0.09),
+        ),
+        (i) => (i % 4 ? tone.alloy : 0xa57b57),
+      );
       for (let i = 0; i < parts; i++) {
-        const [a, b] = [i, i + 1].map((n) => cut + 0.02 + half * PI + ((PI - 0.04) * n) / parts);
-        if (a === undefined || b === undefined) continue;
-        m.beam(at(a), at(b), 1.5 * thick, 1.15 * thick, i % 4 ? tone.alloy : 0xa57b57);
+        // Clasps go right round it.
         if (i % 4 === 1)
-          m.beam(at(a, 0.62), at(b, 0.62), 0.5 * thick, 1.7 * thick, tone.bright, { loose: true });
-        if (i % 3 === 0)
-          lights.beam(at(a, -0.79 * thick), at(b, -0.79 * thick), 0.05, 0.16, 0xffc890, {
+          m.chain(
+            [0.12, 0.88].map((n) => outline(turn(i + n), 0.87 * thick, 0.72 * thick, 0.12)),
+            () => tone.bright,
+          );
+        if (i % 3 === 0) {
+          const [a, b] = [turn(i + 0.1), turn(i + 0.9)];
+          lights.beam(at(a, -0.76 * thick), at(b, -0.76 * thick), 0.05, 0.16, 0xffc890, {
             loose: true,
           });
+        }
       }
+    }
     // What the lower half stands on. The other has nothing under it.
     for (let i = 0; i < 4; i++) {
       const a = cut + PI + 0.35 + i * 0.81;
@@ -266,16 +294,19 @@ function threshold(m: Mason) {
   m.block([x, y + door.high + 0.75, z], [door.half + 1.6, 0.6, 1.05], rust.dark, { bevel: 0.14 });
   m.mark(null);
   const [ax, ay, az] = antechamber.at;
-  for (let i = -3; i <= 3; i++)
-    for (let k = -3; k <= 3; k++) {
-      if (i * i + k * k > 10) continue;
-      m.block(
-        [ax + i * 1.24, ay - 0.06 - 0.02 * abs((i * 7 + k * 3) % 3), az + k * 1.24],
-        [0.6, 0.1, 0.6],
-        (i + k) % 2 ? rust.mass : 0x7d5148,
-        { bevel: 0.03 },
-      );
-    }
+  // It lies a little over the ground, and its edge goes well into that.
+  m.floor(
+    [ax - 6.25, az - 6.25],
+    [ax + 6.25, az + 6.25],
+    ay + 0.12,
+    (u, v) => 5.7 - Math.hypot(u - ax, v - az),
+    {
+      size: 1.25,
+      deep: 0.6,
+      colours: [rust.mass, 0x7d5148, 0x744a44],
+      bed: rust.dark,
+    },
+  );
 }
 
 export function buildRidge(services: CityServices): (() => void)[] {

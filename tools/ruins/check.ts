@@ -6,13 +6,14 @@
  * - `flicker`: two faces of different pieces in the same plane
  * - `hollow`: somebody who stands or swims there sees a face from behind, and so sees through it
  *
- * These are places to look at. Only a picture says whether something is really wrong.
+ * The whole list goes to node_modules/.cache/ruins. These are places to look at. Only a picture says whether something is really wrong.
  */
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { Vector3 } from 'three';
 import type { Vec3 } from '../../src/contracts';
+import { readFaces, type Faces } from '../terrain/faces';
 import { readTile } from '../../src/world/terrain/decode';
 import { TILE } from '../terrain/world';
 import { gather } from './gather';
@@ -38,12 +39,12 @@ export interface Stones {
   readonly owner: Uint32Array;
 }
 
-export function stones(only?: string): Stones {
+export function stones(only?: string, land?: Faces): Stones {
   const corners: number[] = [];
   const pieces: Piece[] = [];
   const owner: number[] = [];
   const v = new Vector3();
-  for (const { ruin, name, object } of gather(only).drawn) {
+  for (const { ruin, name, object } of gather(only, land).drawn) {
     if (PASSING.test(name)) continue;
     const { position } = object.geometry.attributes;
     const { index } = object.geometry;
@@ -398,7 +399,7 @@ export async function check(
   only?: string,
   kinds = 'ground,floats,flicker,hollow',
 ): Promise<Fault[]> {
-  const all = stones(only);
+  const all = stones(only, await readFaces());
   const stone = new Rays(all.corners);
   const land = new Rays(await landRound(all));
   const found: Fault[] = [];
@@ -432,7 +433,9 @@ if (process.argv[1]?.endsWith('check.ts')) {
       });
   }
   const list = [...near.values()].sort((a, b) => a.kind.localeCompare(b.kind) || b.size - a.size);
-  writeFileSync(`/tmp/view/faults-${only ?? 'all'}.json`, JSON.stringify(list));
+  const out = join(import.meta.dirname, '../../node_modules/.cache/ruins');
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, `${only ?? 'all'}.json`), JSON.stringify(list));
   for (const kind of new Set(list.map((fault) => fault.kind))) {
     const each = list.filter((fault) => fault.kind === kind);
     console.log(`\n${kind}: ${String(each.length)} places`);
