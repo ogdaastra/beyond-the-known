@@ -17,9 +17,11 @@ export interface Nerves {
 const hearts = takes('body/heart', 8);
 const BLOOD = 'body/flow-blood-1';
 /** How loud each is at the most. */
-const LOUD = { heart: 0.34, blood: 0.26 } as const;
+const LOUD = { heart: 0.34, blood: 0.36 } as const;
 /** How far to its own side each copy of the blood is. */
 const EAR = 0.85;
+/** Hertz. Blood is heard through the head, so hardly anything is left above these. */
+const [SHUT, OPEN] = [110, 170];
 /** Seconds of beats that are laid out ahead, so that a slow frame never trips the heart. */
 const AHEAD = 0.25;
 /** Nothing under this is worth a heartbeat. */
@@ -57,7 +59,7 @@ const words = [
 /**
  * When everything else has gone, there is still a body. Its heart beats faster the closer the danger
  * is, and the blood goes past both ears with every beat. All of it is recorded: a heart through a
- * stethoscope, and water rushing, as far as either can be told from inside.
+ * stethoscope, and a storm at half its speed with all but the lowest taken away.
  */
 export class BodyVoice implements SoundLayer {
   readonly bus = 'near';
@@ -99,30 +101,40 @@ export class BodyVoice implements SoundLayer {
     const { context: ctx, output } = this;
     const buffer = this.library?.get(BLOOD);
     if (!ctx || !output || !buffer) return null;
-    const [filter, swell, gain] = [ctx.createBiquadFilter(), ctx.createGain(), ctx.createGain()];
-    filter.type = 'lowpass';
+    const filters = [ctx.createBiquadFilter(), ctx.createBiquadFilter()] as const;
+    const [swell, gain] = [ctx.createGain(), ctx.createGain()];
+    // Two in a row, because one lets too much through above.
+    for (const { frequency } of filters) frequency.value = SHUT;
     gain.gain.value = 0;
-    filter.connect(swell).connect(gain).connect(output);
+    filters[0].connect(filters[1]).connect(swell).connect(gain).connect(output);
     const sources = [-EAR, EAR].map((side) => {
       const source = ctx.createBufferSource();
       source.buffer = buffer;
       source.loop = true;
+      source.playbackRate.value = 0.5;
       const ear = ctx.createStereoPanner();
       ear.pan.value = side;
-      source.connect(ear).connect(filter);
+      source.connect(ear).connect(filters[0]);
       source.start(0, random() * buffer.duration);
       return source;
     });
-    return { sources, filter, swell, gain };
+    return { sources, filters, swell, gain };
   }
 
   private beat(at: number, fear: number, loud: number): void {
     const { context: ctx, output, rush } = this;
     if (!ctx || !output) return;
     if (rush) {
-      // It goes past just behind the beat, and never quite stops in between.
-      rush.swell.gain.setTargetAtTime(1, at + 0.07, 0.045);
-      rush.swell.gain.setTargetAtTime(0.28, at + 0.23, 0.1);
+      // It goes past just behind the beat, and never quite stops in between. What makes it a whoosh is
+      // that it opens as it comes and closes as it goes.
+      const long = 60 / paceOf(fear);
+      const [comes, goes] = [at + 0.03, at + 0.03 + 0.36 * long];
+      rush.swell.gain.setTargetAtTime(1, comes, 0.13 * long);
+      rush.swell.gain.setTargetAtTime(0.24, goes, 0.2 * long);
+      for (const { frequency } of rush.filters) {
+        frequency.setTargetAtTime(OPEN + 60 * fear, comes, 0.13 * long);
+        frequency.setTargetAtTime(SHUT, goes, 0.2 * long);
+      }
     }
     const others = hearts.filter((name) => name !== this.last);
     this.last = others[Math.floor(random() * others.length)] ?? this.last;
@@ -170,12 +182,11 @@ export class BodyVoice implements SoundLayer {
     const now = ctx.currentTime;
     if (blood > 0.002) this.rush ??= this.start();
     if (this.rush) {
-      const { gain, filter, sources } = this.rush;
+      const { gain, sources } = this.rush;
       // A roar cuts it off. Otherwise it only ever slides.
       gain.gain.setTargetAtTime(LOUD.blood * blood, now, struck < 1.6 ? 0.05 : 0.4);
-      filter.frequency.setTargetAtTime(240 + 620 * fear, now, 0.4);
       for (const { playbackRate } of sources)
-        playbackRate.setTargetAtTime(0.75 + 0.45 * fear, now, 0.4);
+        playbackRate.setTargetAtTime(0.42 + 0.12 * fear, now, 0.4);
     }
     if (fear < CALM) return;
     if (this.next < now) this.next = now + 0.04;
