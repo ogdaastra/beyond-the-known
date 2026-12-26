@@ -1,5 +1,6 @@
 import { inflateSync } from 'node:zlib';
 import { expect, showPicture, test, type Page } from './play';
+import type { WebGLRenderer } from 'three';
 import type { Vec3 } from '../../src/contracts';
 import { enter, face, outfit, pass, prompt, save, type Host } from './field';
 
@@ -21,6 +22,22 @@ const drawn = (page: Page, name: string) =>
     });
     return found;
   }, name);
+
+/**
+ * From here on a picture has the sky in it and nothing else. The first picture of the land takes
+ * seconds without a graphics card, and over half a minute on GitHub, for shaders nobody looks at.
+ */
+const onlySky = (page: Page) =>
+  page.evaluate(() => {
+    const { renderer } = (window as Host).__BTK__?.render as unknown as {
+      renderer?: WebGLRenderer;
+    };
+    if (!renderer) throw new Error('No renderer');
+    const draw = renderer.renderBufferDirect.bind(renderer);
+    renderer.renderBufferDirect = (...args) => {
+      if (['day-sky', 'sky-phenomena', 'stars'].includes(args[4].name)) draw(...args);
+    };
+  });
 
 /** Mean of each colour over the upper half of the sky, without the pills that hang over it. */
 async function above(page: Page): Promise<readonly [r: number, g: number, b: number]> {
@@ -98,6 +115,7 @@ test(
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await enter(page);
+    await onlySky(page);
     await face(page, outside, overhead);
     const day = await above(page);
 
