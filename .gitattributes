@@ -11,5 +11,6 @@
 *.mp3 binary
 *.m4a binary
 *.wav binary
+*.webm binary
 *.wasm binary
 *.blend binary

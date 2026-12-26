@@ -72,9 +72,11 @@ const MOST = 6;
 /** How it fades with distance, and metres round its middle that are all machine. */
 const ROLLOFF = 1.5;
 const GIRTH = 0.8;
+/** What the room gives back of a machine right beside them. */
+const ANSWERED = 0.8;
 
 /** What stands between a machine and the ear. */
-export interface Between extends Required<Pick<Passage, 'follow' | 'leave'>> {
+export interface Between extends Required<Pick<Passage, 'follow' | 'leave' | 'reply' | 'share'>> {
   lead: NonNullable<Passage['lead']>;
   /** How far up a sound from there still carries, or null with nothing in between. */
   muffle(position: Vec3, led?: Led): number | null;
@@ -87,6 +89,8 @@ interface Running {
   readonly panner: PannerNode;
   readonly loop: Loop;
   readonly led: Led | undefined;
+  /** What the room gives back of it. */
+  readonly reply: GainNode | null;
 }
 
 /**
@@ -171,15 +175,18 @@ export class MachineVoices implements GameSystem, SoundLayer {
     source.connect(wall).connect(gain);
     const { between } = this;
     const led = between.lead(position, { carry: loop.carry, rolloff: ROLLOFF, girth: GIRTH });
+    let heard: AudioNode = gain;
     if (led) {
       const [dull, soft] = led.connect(ctx);
       gain.connect(dull);
       soft.connect(panner);
       between.follow(led, panner);
+      heard = dull;
     } else gain.connect(panner);
+    const reply = between.reply(heard);
     // Two of a kind side by side must not move together.
     source.start(0, Math.random() * buffer.duration);
-    return { source, wall, gain, panner, loop, led };
+    return { source, wall, gain, panner, loop, led, reply };
   }
 
   private stop(key: string, fade: number): void {
@@ -187,10 +194,11 @@ export class MachineVoices implements GameSystem, SoundLayer {
     const { context: ctx } = this;
     if (!voice || !ctx) return;
     this.running.delete(key);
-    const { source, gain, panner, led } = voice;
+    const { source, gain, panner, led, reply } = voice;
     gain.gain.setTargetAtTime(0, ctx.currentTime, fade / 4);
     source.onended = () => {
       panner.disconnect();
+      reply?.disconnect();
       if (led) this.between.leave(led);
     };
     source.stop(ctx.currentTime + fade);
@@ -245,6 +253,7 @@ export class MachineVoices implements GameSystem, SoundLayer {
         now,
         0.35,
       );
+      voice.reply?.gain.setTargetAtTime(ANSWERED * this.between.share(away, loop.carry), now, 0.35);
       const cutoff = this.between.muffle(machine.position, voice.led);
       voice.wall.frequency.setTargetAtTime(cutoff ?? 20000, now, 0.12);
       if (

@@ -23,7 +23,8 @@ export type SaveSectionKey =
   | 'music'
   | 'outing'
   | 'first_controls'
-  | 'lines';
+  | 'lines'
+  | 'bellows';
 
 export interface SaveSection {
   readonly version: number;

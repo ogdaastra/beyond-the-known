@@ -21,6 +21,7 @@ import {
   type GameServices,
   type GameSystem,
   type QualityPreset,
+  type Sway,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -39,7 +40,7 @@ import {
   type Clear,
 } from './places';
 import { shellOf, stood } from '../core/shell';
-import { lotOf, poolSkin, seenFor, shared, skin } from './skin';
+import { lotOf, poolSkin, seenFor, shared, skin, swayOf } from './skin';
 import { pool } from './stone-forms';
 
 /** Metres across one square of ground. Growth is planted and culled a square at a time. */
@@ -81,6 +82,8 @@ const PACE_MS = 0.8;
 const RIM = 9;
 /** Metres past the corner of a square that something standing in it can reach. */
 const LEAN = 2;
+/** Nothing reaches further than this out of its own square, in metres. */
+const WIDEST = 24;
 /** Metres to walk before asking again which squares are the nearest. */
 const STRIDE = 8;
 const HOLLOW_REACH = 44;
@@ -212,6 +215,17 @@ interface Bed {
   held: number;
   /** Something has changed since. */
   stale: boolean;
+}
+
+/** One kind in one square, as it is drawn: a matrix of 16 numbers for each. */
+export interface Stand {
+  readonly kind: Kind;
+  readonly rows: Float32Array;
+  readonly count: number;
+  /** How far its shape reaches from its foot, as a share of its size. */
+  readonly span: number;
+  readonly form: BufferGeometry;
+  readonly material: Material;
 }
 
 /** A round of putting together what stands around the player, a kind at a time. */
@@ -1314,9 +1328,51 @@ export class Scenery implements GameSystem {
     return seen.sort((a, b) => a.metres - b.metres);
   }
 
+  /** How many of these rows are drawn. The rest is left out on slower machines. */
+  private countOf(bed: Bed, plot: Plot, rows: Float32Array): number {
+    const [share] = PRESETS[this.preset];
+    return Math.max(bed.firm?.(plot) ?? 0, Math.ceil((rows.length / 16) * (bed.whole ? 1 : share)));
+  }
+
+  /**
+   * Everything alive that is drawn in the squares that reach to within `metres` of a place, a kind
+   * and a square at a time.
+   */
+  about({ x, z }: Vector3, metres: number): Stand[] {
+    const found: Stand[] = [];
+    for (const plot of this.plots) {
+      if (!plot.grown || plot.place !== this.inside) continue;
+      const off = Math.hypot(
+        Math.max(0, Math.abs(plot.middle.x - x) - SQUARE / 2),
+        Math.max(0, Math.abs(plot.middle.z - z) - SQUARE / 2),
+      );
+      if (off > metres + WIDEST) continue;
+      kinds.forEach((kind, k) => {
+        const [bed, rows] = [this.beds[k], plot.shown[k]];
+        if (!bed || !rows || kind.stone || off > metres + bed.lean) return;
+        const { material, span } = bed;
+        const count = this.countOf(bed, plot, rows);
+        found.push({ kind, rows, count, span, form: bed.full.geometry, material });
+      });
+    }
+    return found;
+  }
+
+  /** Every way in which something alive here moves, once. */
+  ways(): Sway[] {
+    const ways = new Map<string, Sway>();
+    kinds.forEach((kind, k) => {
+      const bed = this.beds[k];
+      if (!bed || kind.stone) return;
+      const way = swayOf(kind, bed.material);
+      if (!ways.has(way.key)) ways.set(way.key, way);
+    });
+    return [...ways.values()];
+  }
+
   /** Sort out one kind: the near ones into a list of their own, and the rest by the way they lie. */
   private arrange(bed: Bed, { from, seen }: Round): void {
-    const [share, further] = PRESETS[this.preset];
+    const [, further] = PRESETS[this.preset];
     const { plain, span, across, lean, hangs } = bed;
     const near = Math.max(RIM, bed.near * further);
     const ends = bed.reach * further;
@@ -1329,10 +1385,7 @@ export class Scenery implements GameSystem {
       const rows = bed.rows(plot);
       if (!rows) continue;
       const tones = bed.tones?.(plot) ?? null;
-      const count = Math.max(
-        bed.firm?.(plot) ?? 0,
-        Math.ceil((rows.length / 16) * (bed.whole ? 1 : share)),
-      );
+      const count = this.countOf(bed, plot, rows);
       if (metres >= near + corner && metres <= ends * seenFor(0) - corner) {
         const { x, z } = plot.middle;
         const reach = corner + lean + SLACK;

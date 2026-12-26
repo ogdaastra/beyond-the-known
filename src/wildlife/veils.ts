@@ -16,7 +16,7 @@ import { chance, type Ground } from './land';
 import type { Senses } from './living-sea';
 import type { Point } from './round';
 import { clamp, ease, pose } from './sea';
-import { Sighting } from './sighting';
+import { Sighting } from '../core/sighting';
 import { hide, type Frame } from './skin';
 
 /** Metres to the tips of the tallest blades. */

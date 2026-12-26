@@ -128,12 +128,28 @@ export interface SeaRoom {
   readonly turn: number;
 }
 
+/** Vertex code that bends something as the wind or the sea does. */
+export interface Sway {
+  /** The same for all that need the same program. */
+  readonly key: string;
+  readonly defines: Readonly<Record<string, string>>;
+  readonly uniforms: Readonly<Record<string, { value: unknown }>>;
+  /** What the vertex shader begins with, and what moves its `transformed` point. */
+  readonly head: string;
+  readonly move: string;
+}
+
 /** What the scanner is pointed at, and how brightly to show it. Whoever sets it may change it as they go. */
 export interface ScanLight {
   /** Its shape as the scanner finds it. Only what is really drawn there is lit. */
   readonly shapes: readonly ColliderDesc[];
   /** Its shape as it is drawn, for something that has none of the others. */
-  readonly form: { readonly geometry: BufferGeometry; readonly matrix: Matrix4 } | null;
+  readonly form: {
+    readonly geometry: BufferGeometry;
+    readonly matrix: Matrix4;
+    /** How the graphics card moves it, for something that the wind or the sea bends. */
+    readonly sways?: Sway;
+  } | null;
   /** The middle of something that moves about, and half as wide as it is. */
   readonly ball: { readonly at: Vec3; readonly radius: number } | null;
   /** From 0 to 1: half for something that can be scanned, and all of it for something that is. */
@@ -195,6 +211,8 @@ export interface RenderService {
   setRealm?(realm: Realm | null): void;
   /** Light up what the scanner is on, and nothing round it. Null takes the light away. */
   setScanLight?(light: ScanLight | null): void;
+  /** Whatever moves like this can be lit up later on, so get the programs for it ready with the rest. */
+  readyScanLight?(ways: readonly Sway[]): void;
   /** Prepare everything now in the scene, so that seeing it for the first time costs nothing. */
   warm?(): Promise<void>;
   stats(): RenderStats;

@@ -27,12 +27,14 @@ const drawers = [
 ] as const satisfies readonly (readonly [ShelfSign, string])[];
 type Drawer = (typeof drawers)[number][0];
 
-function drawerOf({ category, equipment }: ItemDefinition): Drawer {
+function drawerOf({ category, equipment, use }: ItemDefinition): Drawer {
   if (equipment) {
     const { slot } = equipment;
     if (slot === 'hand' || slot === 'belt') return 'tools';
     return slot === 'body' ? 'suits' : 'gear';
   }
+  // It is stood somewhere and picked up again, so it is a tool to whoever looks for it.
+  if (use?.bellows) return 'tools';
   if (category === 'supply') return 'supplies';
   return category === 'component' ? 'components' : 'machine';
 }
@@ -66,7 +68,9 @@ const moduleMeasures = [
 ] as const;
 
 /** Things of one kind lie together, the plainest first. */
-function rank({ equipment, fits }: ItemDefinition): readonly [number, number] {
+function rank({ equipment, fits, use }: ItemDefinition): readonly [number, number] {
+  // The first thing that anybody is offered is the one that only works on this planet.
+  if (use?.bellows) return [-1, 0];
   const values: Readonly<Record<string, unknown>> = equipment?.effects ?? fits?.effects ?? {};
   const order: readonly string[] = fits ? moduleMeasures : measures;
   const kind = order.findLastIndex((name) => values[name] !== undefined);
@@ -97,7 +101,12 @@ export function shelve(
   const own = all.filter(({ item }) => !item.fits);
   const shelves: RecipeShelf[] = drawers.map(([key, name]) => {
     const some = own.filter(({ item }) => drawerOf(item) === key);
-    return { key, name, sign: key, goods: some[0]?.item.equipment ? sorted(some) : some };
+    return {
+      key,
+      name,
+      sign: key,
+      goods: some.some(({ item }) => item.equipment) ? sorted(some) : some,
+    };
   });
   const vehicles = new Set(all.flatMap(({ item }) => (item.fits ? [item.fits.vehicle] : [])));
   const known = crafts.map(({ craft }) => craft).filter((craft) => vehicles.has(craft));

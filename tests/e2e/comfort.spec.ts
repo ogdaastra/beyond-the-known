@@ -20,6 +20,9 @@ test('it can be set up before it starts, and played with keys alone or one press
   await page.keyboard.press('Escape');
   await expect(settings).toBeHidden();
   await expect(button).toBeFocused();
+  // The view behind the title stands still again, and stays there.
+  await expect(page.locator('.title-landscape')).toBeVisible();
+  await expect(page.locator('.title-film[data-shown]')).toHaveCount(0);
 
   await enterGame(page);
   await expect(page.locator('#ui-root')).toHaveCSS('--text-scale', '1.5');

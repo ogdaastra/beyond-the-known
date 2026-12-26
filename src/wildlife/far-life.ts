@@ -18,7 +18,7 @@ import { chance, flat, settle, type Ground, type Land } from './land';
 import type { Senses } from './living-sea';
 import { Round, type Point } from './round';
 import { apart } from './sea';
-import { Sighting } from './sighting';
+import { Sighting } from '../core/sighting';
 
 type Grown = CreatureDefinition & { readonly habit: FarHabit };
 const { cos, exp, hypot, max, min, PI, sin, sqrt } = Math;

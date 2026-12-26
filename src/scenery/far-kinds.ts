@@ -420,6 +420,7 @@ const inner: readonly Kind[] = [
   },
   {
     name: 'chorister',
+    page: 'hollow_chorus_blooms',
     form: far.chorister,
     size: [0.3, 1.1],
     girth: [0.9, 1.3],

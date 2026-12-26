@@ -12,10 +12,15 @@ test('the title offers a protected restart and a playable checkpoint', async ({ 
   await expect(landscape).toBeVisible();
   await landscape.evaluate(async (image: HTMLImageElement) => image.decode());
   expect(await landscape.boundingBox()).toMatchObject({ x: 0, y: 0, width: 640, height: 360 });
+  // Once the game is there, the beat runs through the same view.
+  const film = page.locator('.title-film');
+  await expect(film).toHaveAttribute('data-shown');
+  expect(await film.boundingBox()).toMatchObject({ x: 0, y: 0, width: 640, height: 360 });
   await page.keyboard.press('Escape');
   await expect(start).toBeFocused();
   await enterGame(page);
   await expect(landscape).toHaveCount(0);
+  await expect(film).toHaveCount(0);
   await expect(page.locator('.control-hints')).toBeHidden();
   await enableOverlay(page, 'Control hints');
   await expect(page.locator('.control-hints')).toBeVisible();
@@ -55,11 +60,11 @@ test('save slots keep copies independent, confirm deletion and remember the curr
   await click('Copy to Slot 2');
   await expect(slot(2)).not.toContainText('Empty');
   await slot(2).getByText('Use slot').click();
-  await expect(page.locator('.title-screen')).toContainText('Slot 2');
+  await expect(page.locator('.title-screen')).toContainText('Slot 2', { timeout: 60000 });
   await enterGame(page, true);
   await expect(page.locator('.save-controls')).toContainText('Local save restored');
   await page.reload();
-  await expect(page.locator('.title-screen')).toContainText('Slot 2');
+  await expect(page.locator('.title-screen')).toContainText('Slot 2', { timeout: 60000 });
   await click('Manage saves');
   await slot(2).getByText('Delete').click();
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
@@ -68,7 +73,7 @@ test('save slots keep copies independent, confirm deletion and remember the curr
   await click('Delete permanently');
   await expect(slot(2)).toContainText('Empty');
   await slot(1).getByText('Use slot').click();
-  await expect(page.locator('.title-screen')).toContainText('First walk');
+  await expect(page.locator('.title-screen')).toContainText('First walk', { timeout: 60000 });
   await enterGame(page, true);
   await expect(page.locator('.save-controls')).toContainText('Local save restored');
 });

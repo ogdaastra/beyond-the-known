@@ -40,3 +40,13 @@ it('leaves out drawers with nothing in them', () => {
   expect(shelve([one], items, crafts, isSign)).toHaveLength(1);
   expect(shelve([], items, crafts, isSign)).toEqual([]);
 });
+
+it('offers what only works on this planet first, and the habitat builder next to it', () => {
+  const start = recipes.filter(({ unlock, station }) => unlock === 'start' && !station);
+  const [first] = shelve(start, items, crafts, isSign);
+  expect(first?.goods.map(({ item }) => item.id)).toEqual([
+    'itm_squeezebox',
+    'itm_assembler',
+    'itm_survey_pick',
+  ]);
+});
