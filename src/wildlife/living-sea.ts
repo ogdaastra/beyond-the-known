@@ -51,7 +51,6 @@ export interface Site {
   /** Its whole body, for something whose `position` is only the part of it nearest to the look. */
   readonly body?: { readonly at: Vec3; readonly radius: number };
   readonly yields: boolean;
-  readonly unlit?: boolean;
 }
 
 /** What the rest of the game tells the animals, and what they can do to it. */

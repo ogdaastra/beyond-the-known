@@ -98,6 +98,7 @@ const red: readonly Kind[] = [
   },
   {
     name: 'rust-mane',
+    page: null,
     form: small.mane,
     soft: true,
     size: [0.2, 0.68],
@@ -119,6 +120,7 @@ const red: readonly Kind[] = [
   },
   {
     name: 'rust-thatch',
+    page: null,
     form: small.thatch,
     soft: true,
     size: [0.4, 1.4],
@@ -158,6 +160,7 @@ const red: readonly Kind[] = [
   },
   {
     name: 'rust-mat',
+    page: null,
     form: small.sedum,
     size: [0.3, 1.1],
     girth: [0.9, 1.4],
@@ -246,6 +249,7 @@ const abyss: readonly Kind[] = [
   },
   {
     name: 'deep-starlet',
+    page: null,
     form: sea.starlet,
     size: [0.16, 0.6],
     girth: [1, 1.5],
@@ -459,6 +463,7 @@ const inner: readonly Kind[] = [
   },
   {
     name: 'hush',
+    page: null,
     form: small.mane,
     soft: true,
     size: [0.14, 0.46],
@@ -478,6 +483,7 @@ const inner: readonly Kind[] = [
   },
   {
     name: 'inner-reed',
+    page: null,
     form: land.reed,
     size: [0.8, 2.6],
     girth: [0.9, 1.3],
@@ -497,6 +503,7 @@ const inner: readonly Kind[] = [
   },
   {
     name: 'inner-frills',
+    page: null,
     form: small.frills,
     size: [0.2, 0.9],
     girth: [0.9, 1.4],

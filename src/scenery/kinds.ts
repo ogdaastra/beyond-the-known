@@ -21,6 +21,7 @@ import { soundingKinds } from './sounding-kinds';
 const onLand: readonly Kind[] = [
   {
     name: 'tussock',
+    page: null,
     form: land.downy(land.tussock),
     soft: true,
     size: [0.26, 0.82],
@@ -41,6 +42,7 @@ const onLand: readonly Kind[] = [
   },
   {
     name: 'cushion',
+    page: null,
     form: land.cushion,
     size: [0.16, 0.46],
     girth: [1.3, 2.3],
@@ -63,6 +65,7 @@ const onLand: readonly Kind[] = [
   },
   {
     name: 'reed',
+    page: null,
     mirrored: true,
     form: land.downy(land.reed),
     soft: true,
@@ -155,6 +158,7 @@ const onLand: readonly Kind[] = [
   },
   {
     name: 'thorn',
+    page: null,
     form: land.thorn,
     size: [0.22, 0.7],
     girth: [0.9, 1.2],
@@ -176,6 +180,7 @@ const onLand: readonly Kind[] = [
   },
   {
     name: 'crust',
+    page: null,
     form: land.crust,
     size: [0.12, 0.36],
     girth: [0.9, 1.3],
@@ -195,6 +200,7 @@ const onLand: readonly Kind[] = [
   },
   {
     name: 'creeper',
+    page: null,
     form: land.creeper,
     size: [1, 3],
     girth: [0.7, 1.2],
@@ -423,6 +429,7 @@ const onLand: readonly Kind[] = [
   },
   {
     name: 'fern',
+    page: null,
     form: land.fern,
     size: [0.4, 1.35],
     girth: [0.9, 1.35],
@@ -446,6 +453,7 @@ const onLand: readonly Kind[] = [
   {
     // A little light of its own, at any hour, on the wet floors where no other light comes.
     name: 'glimmer',
+    page: null,
     form: sea.starlet,
     size: [0.1, 0.34],
     girth: [0.9, 1.5],
@@ -494,6 +502,7 @@ const onLand: readonly Kind[] = [
 const inSea: readonly Kind[] = [
   {
     name: 'seagrass',
+    page: null,
     form: sea.seagrass,
     size: [0.35, 1.15],
     girth: [0.8, 1.2],
@@ -659,6 +668,7 @@ const inSea: readonly Kind[] = [
   },
   {
     name: 'starlet',
+    page: null,
     form: sea.starlet,
     size: [0.16, 0.6],
     girth: [0.9, 1.4],
