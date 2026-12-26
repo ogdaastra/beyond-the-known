@@ -1,12 +1,13 @@
 import type { Vec3 } from '../../contracts';
-import { Mason, stone, tone, type CityServices } from '../city/mason';
+import { carved, Mason, tone, type CityServices } from '../city/mason';
+import { limb } from '../city/turned';
 import { hitbox } from '../../core/hitbox';
 import { relief, type Pen } from '../city/relief';
 import { put } from '../city/stands';
 import { pylonAt } from './plan';
 import { radiusAt, standIn } from './pylons';
 
-const { atan2, cos, PI, sin } = Math;
+const { atan2, cos, hypot, PI, sin } = Math;
 const ink = { stone: 0x3a5665, faint: 0x8fb0b4, lit: 0xe6dc9a } as const;
 
 /** The flat sides of a shaft that have no rib and no bench, going round from the bench. */
@@ -185,7 +186,7 @@ function sunkHoop(m: Mason) {
     slid,
     cut,
   } = hoop;
-  const parts = 14;
+  const parts = 16;
   for (const half of [0, 1]) {
     // One half has moved along the cut. Its ends are as flat as those of the other.
     const [ox, oz] = [half * slid * cos(cut), half * slid * sin(cut)];
@@ -194,23 +195,55 @@ function sunkHoop(m: Mason) {
       y + up,
       z + oz + far * sin(a),
     ];
-    for (let i = 0; i < parts; i++) {
-      const [a, b] = [i, i + 1].map((k) => cut + (half + k / parts) * PI) as [number, number];
-      m.beam(at(a, r), at(b, r), 0.9, 1.1, i % 2 ? tone.alloy : 0xa57b57);
-      const mid = (a + b) / 2;
-      // Windings, a hand apart.
-      m.beam(at(mid, r - 0.62, 0.62), at(mid, r + 0.62, 0.62), 0.28, 0.16, tone.bright, {
-        loose: true,
+    /** Forged thick on the inside, and drawn out thin where the water meets it. */
+    const outline = (a: number, more = 0) =>
+      (
+        [
+          [-0.46, -0.3],
+          [-0.3, -0.52],
+          [0.1, -0.46],
+          [0.5, -0.16],
+          [0.5, 0.16],
+          [0.1, 0.46],
+          [-0.3, 0.52],
+          [-0.46, 0.3],
+        ] as const
+      ).map(([out, up]) => {
+        const k = 1 + more / hypot(out, up);
+        return at(a, r + out * k, up * k);
       });
-      m.beam(at(mid, r - 0.62, -0.62), at(mid, r + 0.62, -0.62), 0.28, 0.16, tone.bright, {
-        loose: true,
-      });
-    }
+    const start = cut + half * PI;
+    m.chain(
+      Array.from({ length: parts + 1 }, (_, i) => outline(start + (i / parts) * PI)),
+      () => tone.alloy,
+    );
+    // Windings, a hand apart, in five bundles.
+    for (let bundle = 0; bundle < 5; bundle++)
+      for (let i = 0; i < 5; i++) {
+        const a = start + ((bundle + 0.5) / 5) * PI + (i - 2) * 0.026;
+        m.chain(
+          [
+            outline(a - 0.008, 0.03),
+            outline(a - 0.004, 0.075),
+            outline(a + 0.004, 0.075),
+            outline(a + 0.008, 0.03),
+          ],
+          () => tone.bright,
+          { loose: true },
+        );
+      }
     // Only the half that stayed is still held by anything.
     if (half) continue;
     for (const share of [0.2, 0.5, 0.8]) {
       const a = cut + share * PI;
-      m.beam(at(a, radiusAt(hoop.pylon, y) * 0.9), at(a, r - 0.3), 0.5, 0.6, 0x2d4354);
+      const near = radiusAt(hoop.pylon, y) * 0.86;
+      limb(
+        m,
+        [0, 0.25, 0.5, 0.75, 1].map((t) => at(a, near + (r - 0.2 - near) * t, -1.5 * (1 - t) ** 2)),
+        (t) => [0.44 - 0.2 * sin(PI * Math.min(1, t * 1.2)), 0.5 - 0.24 * t],
+        [0, 1, 0],
+        (i) => (i === 3 ? 0x3a5665 : 0x2d4354),
+      );
     }
   }
 }
@@ -245,33 +278,40 @@ export function buildRecords(services: CityServices): () => void {
   const { at, turn } = onShaft('west', 'west_bell', NEXT, 0);
   m.within([at[0], at[2]], () => {
     for (const s of [-1, 1]) {
-      m.beam(
-        put(at, turn, s * 0.6, 2.2, -0.3),
-        put(at, turn, s * 0.6, 2.2, 0.62),
-        0.12,
-        0.14,
-        tone.alloy,
+      // An arm grows out of the stone and bends down to the line.
+      limb(
+        m,
+        [
+          [2, -0.45],
+          [2.22, -0.1],
+          [2.32, 0.25],
+          [2.24, 0.52],
+          [2.1, 0.6],
+        ].map(([up = 0, out = 0]) => put(at, turn, s * 0.6, up, out)),
+        (t) => [0.11 - 0.05 * t, 0.15 - 0.08 * t],
+        put([0, 0, 0], turn, 0, 1, 0.2),
+        () => tone.alloy,
       );
       m.rod(
-        put(at, turn, s * 0.6, 2.16, 0.55),
-        put(at, turn, s * 0.6, 1.3, 0.55),
+        put(at, turn, s * 0.6, 2.12, 0.58),
+        put(at, turn, s * 0.6, 1.3, 0.58),
         0.015,
         tone.bright,
       );
     }
-    m.beam(
-      put(at, turn, -0.85, 1.25, 0.55),
-      put(at, turn, 0.85, 1.25, 0.55),
-      0.13,
-      0.13,
-      tone.bright,
+    limb(
+      m,
+      [-0.92, -0.8, -0.6, -0.3, 0, 0.3, 0.6, 0.8, 0.92].map((u) => put(at, turn, u, 1.25, 0.58)),
+      (t) => [0.052 + 0.022 * Math.abs(2 * t - 1) ** 3, 0.062 + 0.03 * Math.abs(2 * t - 1) ** 3],
+      put([0, 0, 0], turn, 0, 1, 0),
+      () => tone.bright,
     );
   });
   m.mark('expanse_sunk_hoop');
   m.within([hoop.pylon.x, hoop.pylon.z], () => {
     sunkHoop(m);
   });
-  const drop = m.build('expanse-records', services, stone(0x101a20));
+  const drop = m.build('expanse-records', services, carved(0x101a20));
   // The bar and the lines that it hangs from are too thin to point at.
   const middle = put(at, turn, 0, 1.65, 0.55);
   const forget = hitbox(services.physics, 'expanse_reference_bar', middle, [0.9, 0.5, 0.12], turn);
