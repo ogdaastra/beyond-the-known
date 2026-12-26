@@ -29,14 +29,20 @@ test('the default swim plays a plunge, a splash and one recovery breath', async 
       }
       return response;
     };
+    // Whatever decodes them, which need not be what plays them.
+    const { prototype } = BaseAudioContext;
+    const decode: (this: BaseAudioContext, data: ArrayBuffer) => Promise<AudioBuffer> = Reflect.get(
+      prototype,
+      'decodeAudioData',
+    );
+    prototype.decodeAudioData = async function (data: ArrayBuffer) {
+      const name = files.get(data) ?? '';
+      const buffer = await decode.call(this, data);
+      names.set(buffer, name);
+      host.decoded?.push(name);
+      return buffer;
+    };
     window.AudioContext = class extends AudioContext {
-      override async decodeAudioData(data: ArrayBuffer) {
-        const name = files.get(data) ?? '';
-        const buffer = await super.decodeAudioData(data);
-        names.set(buffer, name);
-        host.decoded?.push(name);
-        return buffer;
-      }
       override createBufferSource() {
         const source = super.createBufferSource();
         const start = source.start.bind(source);

@@ -85,7 +85,10 @@ export class HandTools {
 
   private hold(now: number): Omit<HandWork, 'style'> {
     const { deposits, salvage, samples, cell } = this.at;
-    const cutting = salvage.pose.stroke !== null && salvage.pose.cutting;
+    const cutting =
+      salvage.pose.stroke !== null
+        ? salvage.pose.cutting
+        : deposits.pose.stroke !== null && deposits.pose.arc;
     this.cutter?.run(now, cutting, cell.open ? 0 : cell.charge);
     if (cell.swapping)
       return { stroke: null, tool: this.mesh('cutter'), keep: 'used', reloading: true };
@@ -95,10 +98,11 @@ export class HandTools {
       return { stroke, tool: needs ? this.mesh(needs) : cutting ? this.mesh('cutter') : null };
     }
     if (samples.pose !== null) return { stroke: samples.pose, tool: this.mesh('sampling') };
-    const { stroke, material, method } = deposits.pose;
+    const { stroke, material, method, arc } = deposits.pose;
     const needs = special(deposits.pose.needs);
     const tier = this.kit.loadout.toolTier;
     if (needs) return { stroke, tool: this.mesh(needs) };
+    if (stroke !== null && arc) return { stroke, tool: this.mesh('cutter') };
     if (stroke === null && this.kit.buildReach)
       return { stroke, tool: this.mesh('builder'), keep: this.at.building() ? 'used' : 'carried' };
     if (material === 'plant' || method === 'harvest') return { stroke, tool: null };

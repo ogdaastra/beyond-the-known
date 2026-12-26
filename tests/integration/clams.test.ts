@@ -24,14 +24,10 @@ const every = {
   vehicles: [],
   salvage: [],
 };
-const clam = load(
-  import.meta.glob<unknown[]>('../../content/deposits/deep-sea.json', {
-    eager: true,
-    import: 'default',
-  }),
-)
-  .map((entry) => depositDefinitionSchema.parse(entry))
-  .find(({ id }) => id === 'dep_tide_pearl');
+const sites = load(
+  import.meta.glob<unknown[]>('../../content/deposits/*.json', { eager: true, import: 'default' }),
+).map((entry) => depositDefinitionSchema.parse(entry));
+const clam = sites.find(({ id }) => id === 'dep_tide_pearl');
 const DT = 1 / 60;
 const BED = -5;
 
@@ -46,10 +42,10 @@ beforeEach(() => {
   vi.stubGlobal('document', page);
 });
 
-/** One clam on a flat bed, and somebody who swims in front of it. */
-function play(kit?: unknown, { still = false, held = false } = {}) {
-  if (!clam) throw new Error('No clam');
-  const bundle = { ...every, deposits: [{ ...clam, sites: [[0, 0, 1]] }] } as never;
+/** One clam, or something else, on a flat bed, and somebody who swims in front of it. */
+function play(kit?: unknown, { site = clam, still = false, held = false } = {}) {
+  if (!site) throw new Error('Nothing there');
+  const bundle = { ...every, deposits: [{ ...site, sites: [[0, 0, 1]] }] } as never;
   const bus = new TypedEventBus();
   const cues: string[] = [];
   bus.on('audio:cue', ({ cue }) => cues.push(cue));
@@ -61,6 +57,12 @@ function play(kit?: unknown, { still = false, held = false } = {}) {
   const shapes = new Set<Object3D>();
   const services = {
     ...{ bus, clock, content: { bundle } },
+    audio: {
+      play: (cue: string) => {
+        cues.push(cue);
+        return { stop: () => undefined };
+      },
+    },
     physics: { addCollider: () => ({}), removeCollider: () => undefined },
     input: {
       ...{ isDown: (action: InputAction) => down.has(action), bindings: () => page },
@@ -201,6 +203,29 @@ it('is found shut after a reload, without a sound', () => {
   expect(game.words()).toEqual(['Shut tight']);
   expect(game.cues).toEqual([]);
 });
+
+it(
+  'is heard at work with every tool, and a cutter burns through all that is hard',
+  { timeout: 20_000 },
+  () => {
+    const save = play().save();
+    for (const [tool, tier] of [
+      ['itm_survey_pick', 1],
+      ['itm_garnet_cutter', 3],
+    ] as const)
+      for (const site of sites) {
+        if (site.toolTier > tier || site.needs || site.opens || site.rhythm) continue;
+        const kit = { ...save, worn: { hand: tool } };
+        const game = play(kit, { site });
+        game.run(site.seconds / 2, ['interact']);
+        const heard = game.cues.filter((cue) => /^(gather|break|harvest|cut)_/.test(cue));
+        expect(heard, `${tool} on ${site.id}`).not.toHaveLength(0);
+        const soft = heard.includes('gather_plant') || heard.includes('harvest_snip');
+        expect(heard.includes('cut_flame'), `${tool} on ${site.id}`).toBe(tier > 1 && !soft);
+        game.deposits.dispose();
+      }
+  },
+);
 
 /** Come too late: it shuts on somebody who has only just begun. */
 function late(game: ReturnType<typeof play>, until = () => false) {

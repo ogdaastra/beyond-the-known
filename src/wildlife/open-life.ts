@@ -90,6 +90,8 @@ const UNDERSEA = -236;
 const ROOM = 14;
 /** Seconds between two things that come down by themselves, where there is somebody to eat them. */
 const RAINS = 38;
+/** How much sooner it comes down at the height of a storm, which shakes everything loose. */
+const SHAKES = 0.6;
 
 /** Who lives in the open sea of the older regions, and how they get on with each other. */
 export class OpenLife implements GameSystem {
@@ -106,6 +108,10 @@ export class OpenLife implements GameSystem {
   readonly hearing: Hearing[] = [];
   readonly falls = new Falls();
   bloom: Bloom | null = null;
+  /** The planet's own count of seconds. */
+  private hour = 0;
+  /** Those that somebody is near enough to see. The others live by the hour alone. */
+  private readonly awake = new Set<object>();
   private services: GameServices | null = null;
   private cast: Cast<OpenHabit> | null = null;
   private scraps: Herd | null = null;
@@ -114,7 +120,6 @@ export class OpenLife implements GameSystem {
   private readonly bed: Footing;
   private readonly spot: Point = [0, 0, 0];
   private readonly nose: Point = [0, 0, 1];
-  private readonly prey: Shoal[] = [];
   /** How the soft ones hold themselves, which of them asks for a hand, and where to put it. */
   private manner: Readonly<Record<'mien' | 'face', InstancedBufferAttribute>> | null = null;
   private asking: Burble | null = null;
@@ -144,6 +149,7 @@ export class OpenLife implements GameSystem {
     this.off.push(
       services.bus.on('save:loaded', () => {
         this.falls.scraps.length = 0;
+        this.awake.clear();
         for (const one of [...this.pickers, ...this.tagalongs, ...this.burbles, ...this.packs])
           one.reset();
         for (const one of this.rising) one.forget();
@@ -214,6 +220,18 @@ export class OpenLife implements GameSystem {
     return !!eye && abs(at[1] - eye[1]) < HIGH && flat(at, eye) < range[habit];
   }
 
+  /** Whether this one was out of sight until now, and has to be put where the hour says it is. */
+  private returns(habit: Bodied, one: object, at: Vec3): 'gone' | 'back' | 'here' {
+    const { awake } = this;
+    if (!this.near(habit, at)) {
+      awake.delete(one);
+      return 'gone';
+    }
+    if (awake.has(one)) return 'here';
+    awake.add(one);
+    return 'back';
+  }
+
   /** Whether anybody could see it from here: not what is behind them, or far out to the side. */
   private seen([x, y, z]: Vec3): boolean {
     if (!this.cast) return false;
@@ -237,6 +255,7 @@ export class OpenLife implements GameSystem {
     if (!services || !cast || services.clock.paused) return;
     cast.begin(dt);
     living.others.length = 0;
+    this.hour = services.sky?.seconds ?? services.clock.elapsed;
     /** Seconds of this beat that are over. */
     const at = services.clock.elapsed % CYCLE;
     this.school(cast, dt, at);
@@ -265,9 +284,11 @@ export class OpenLife implements GameSystem {
     const herd = cast.herd(habit);
     if (!herd) return slot;
     const { spot, nose } = this;
-    const { body, beat, move, count, middle } = shoal;
+    const { body, beat, move, count, middle, here } = shoal;
     const sighting = apart(middle, cast.eye) < 30 ? cast.sighting(habit) : undefined;
-    for (let i = 0; i < count; i++, slot++) {
+    for (let i = 0; i < count; i++) {
+      const left = here[i] ?? 0;
+      if (left <= 0) continue;
       const o = i * 6;
       for (const k of [0, 1, 2] as const) {
         spot[k] = body[o + k] ?? 0;
@@ -278,23 +299,21 @@ export class OpenLife implements GameSystem {
       nose[1] *= 0.6;
       const free = turn?.(spot, nose) ?? 1;
       sighting?.consider(spot, 0.3);
-      const size = (0.8 + 0.4 * ((i * 0.618) % 1)) * grown;
+      const size = (0.8 + 0.4 * ((i * 0.618) % 1)) * grown * left;
       pose(herd.matrices, slot, body, o, nose[0], nose[1], nose[2], size);
       herd.live.setXYZ(slot, beat[i] ?? 0, light(i), 0);
       const m = i * 3;
       const [bend = 0, rise = 0, push = 0] = [move[m], move[m + 1], move[m + 2]];
-      herd.move.setXYZ(slot, bend * free, rise * free, push * free);
+      herd.move.setXYZ(slot++, bend * free, rise * free, push * free);
     }
     return slot;
   }
 
   private school(cast: Cast<OpenHabit>, dt: number, at: number): void {
-    const { folding, rising, hearing, sea, living, prey } = this;
-    const { frights } = living;
+    const { folding, rising, hearing, sea, living } = this;
+    const { frights, schools } = living;
     const { eye } = cast;
     const pulse = exp(-(((at < CYCLE / 2 ? at : at - CYCLE) / 0.6) ** 2));
-    prey.length = 0;
-    for (const one of living.shoals) if (apart(one.middle, eye) < 80) prey.push(one);
     let slot = 0;
     for (const one of folding) {
       if (!this.near('stops_dead', one.ground.at)) continue;
@@ -302,7 +321,7 @@ export class OpenLife implements GameSystem {
       const { shoal, still } = one;
       const far = apart(shoal.middle, eye);
       if (one.stops && far < 22) cast.sing('fold_stop', shoal.middle, 90);
-      if (still < 0.5) prey.push(shoal);
+      if (still < 0.5) schools.push(shoal);
       // Edge on, whoever is looking: all that is left is a line.
       slot = this.write(
         cast,
@@ -330,6 +349,7 @@ export class OpenLife implements GameSystem {
       }
       one.update(sea, dt, frights, eye);
       if (!this.near('rises_at_dusk', shoal.middle)) continue;
+      schools.push(shoal);
       if (one.way > 0 && apart(shoal.middle, eye) < 60) cast.sing('rise_murmur', shoal.middle, 120);
       slot = this.write(
         cast,
@@ -362,8 +382,10 @@ export class OpenLife implements GameSystem {
     const herd = cast.herd('mows_beds');
     let shown = 0;
     for (const one of pastures) {
-      if (!this.near('mows_beds', one.ground.at)) continue;
-      one.update(sea, dt);
+      const now = this.returns('mows_beds', one, one.ground.at);
+      if (now === 'gone') continue;
+      if (now === 'back') one.settle(sea, this.hour);
+      one.update(sea, dt, this.hour);
       const off = apart(one.middle, cast.eye);
       if (one.startled && off < 45) cast.sing('thatch_close', one.middle, 45);
       one.each.forEach(({ rover, size, raised, crops }, i) => {
@@ -384,24 +406,27 @@ export class OpenLife implements GameSystem {
   }
 
   private hunt(cast: Cast<OpenHabit>, dt: number): void {
-    const { packs, sea, prey, falls, living } = this;
+    const { packs, sea, falls, living } = this;
     const herd = cast.herd('drives_shoals');
     let shown = 0;
     for (const one of packs) {
-      if (!this.near('drives_shoals', one.ground.at)) continue;
-      one.update(sea, dt, prey);
+      const now = this.returns('drives_shoals', one, one.ground.at);
+      if (now === 'gone') continue;
+      if (now === 'back' && one.settle(sea, this.hour, living.schools)) this.leavings(one.middle);
+      one.update(sea, dt, living.schools);
       const { act, middle, caught, looker } = one;
       if (act === 'call' && apart(middle, cast.eye) < 55) cast.sing('drover_call', middle, 60);
       if (act === 'look' && looker) cast.sing('drover_call', looker, 60);
       if (act === 'catch') {
         if (apart(caught, cast.eye) < 40) cast.sing('drover_take', caught, 40);
-        for (let i = 0; i < 9; i++) {
-          const a = i * 2.4;
-          const push: Vec3 = [1.1 * sin(a), 0.5 * cos(i * 1.7), 1.1 * cos(a)];
-          // Scales, which take the light on the way down.
-          sea.stir('spark', caught, push, 0.02 + 0.012 * (i % 3), 2.2);
-        }
+        one.prey?.lose(caught, 3);
+        living.scales(caught);
         for (let i = 0; i < 2; i++) falls.drop(caught, [sin(i * 3 + caught[0]), 0.3, cos(i * 3)]);
+      }
+      if (act === 'tear') {
+        falls.drop(caught, [0.6 * sin(caught[0]), 0.5, 0.6 * cos(caught[0])]);
+        for (let i = 0; i < 3; i++)
+          sea.stir('silt', caught, [0.4 * sin(i * 2.1), 0.2, 0.4 * cos(i * 2.1)], 0.6, 3.5);
       }
       one.each.forEach(({ rover, spread, dash }, i) => {
         const { position } = rover;
@@ -412,6 +437,15 @@ export class OpenLife implements GameSystem {
       });
     }
     herd?.show(shown);
+  }
+
+  /** A hunt was over just before anybody came. What is left of it is still sinking. */
+  private leavings([x, y, z]: Vec3): void {
+    for (let i = 0; i < 5; i++) {
+      const turn = i * 2.4 + x;
+      const out = 1 + 2.5 * chance(i + z);
+      this.falls.drop([x + sin(turn) * out, y - 4 * chance(i * 1.7 + x), z + cos(turn) * out]);
+    }
   }
 
   private follow(cast: Cast<OpenHabit>, dt: number): void {
@@ -501,7 +535,7 @@ export class OpenLife implements GameSystem {
     }
     herd?.show(shown);
     // Something is always on its way down, a little at a time.
-    if (near && this.due('rain', RAINS)) {
+    if (near && this.due('rain', RAINS * (1 - SHAKES * sea.around.storm))) {
       const { at, radius } = near.ground;
       const turn = sea.time * 1.7;
       const [x, z] = [at[0] + sin(turn) * radius * 0.5, at[2] + cos(turn) * radius * 0.5];

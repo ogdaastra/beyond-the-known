@@ -813,6 +813,8 @@ written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Cha
 | `audio/recorded/world/thunder-below-2.ogg` | https://archive.org/details/SSE_Library_WEATHER                       | USC School of Cinematic Arts   | CC0           |
 | `audio/recorded/world/wind-desert-1.ogg`   | https://archive.org/details/SSE_Library_WIND                          | USC School of Cinematic Arts   | CC0           |
 | `audio/recorded/world/wind-strong-1.ogg`   | https://archive.org/details/SSE_Library_WIND                          | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/ear-roar-1.ogg`      | https://archive.org/details/SSE_Library_WIND                          | USC School of Cinematic Arts   | CC0           |
+| `audio/recorded/world/ear-beat-1.ogg`      | https://archive.org/details/aporee_62755_76778                        | alfa00                         | Public domain |
 | `audio/recorded/world/toll-1.ogg`          | https://archive.org/details/SSE_Library_ROCKS                         | USC School of Cinematic Arts   | CC0           |
 | `audio/recorded/world/toll-2.ogg`          | https://archive.org/details/SSE_Library_ROCKS                         | USC School of Cinematic Arts   | CC0           |
 | `audio/recorded/world/toll-3.ogg`          | https://archive.org/details/SSE_Library_ROCKS                         | USC School of Cinematic Arts   | CC0           |

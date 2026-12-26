@@ -205,6 +205,8 @@ export interface GatherPose {
   readonly material: DepositModel['material'];
   readonly method: GatherMethod;
   readonly needs: ToolNeed | undefined;
+  /** It is done with the arc of a cutter, whatever it is. */
+  readonly arc: boolean;
 }
 
 const strikes: Record<DepositModel['material'], AudioCueId> = {
@@ -217,6 +219,8 @@ const strikes: Record<DepositModel['material'], AudioCueId> = {
 const blows: Partial<Record<GatherMethod, AudioCueId>> = {
   break: audioCueId('break_rock'),
   harvest: audioCueId('harvest_snip'),
+  // Only without an arc. With one it burns.
+  cut: audioCueId('harvest_snip'),
   extract: audioCueId('tongs_work'),
 };
 const verbs: Record<GatherMethod, string> = {
@@ -355,11 +359,12 @@ export class Deposits implements GameSystem {
     const node = this.focus;
     const method = node?.kind.definition.method ?? 'gather';
     const busy = node && this.worked > 0;
+    const arc = !!node && this.burns(node);
     return {
       // An arc and a pair of tongs are held steady. Everything else is a swing or a pull.
       stroke: !busy
         ? null
-        : method === 'cut'
+        : arc
           ? 0.28 + 0.05 * Math.sin(this.worked * 40)
           : method === 'extract'
             ? 0.2 + 0.3 * this.worked
@@ -367,7 +372,16 @@ export class Deposits implements GameSystem {
       material: node?.kind.model.material ?? 'stone',
       method,
       needs: node?.kind.definition.needs,
+      arc,
     };
+  }
+
+  /** Whoever has a cutter in the hand burns through all that is hard. The soft is picked by hand. */
+  private burns({ kind: { definition, model } }: Node): boolean {
+    const { method = 'gather', needs } = definition;
+    if (needs || !(this.kit.loadout.toolTier > 1)) return false;
+    if (method !== 'cut' && (method === 'harvest' || model.material === 'plant')) return false;
+    return (this.kit.handCell()?.charge ?? 1) > 0;
   }
 
   init(services: GameServices): void {
@@ -1048,7 +1062,7 @@ export class Deposits implements GameSystem {
     if (!needs) this.kit.wear(toolTier, dt);
     const wet = node.y < 0;
     const top = this.topOf(node, this.worked, this.spot);
-    const cutting = method === 'cut';
+    const cutting = this.burns(node);
     if (cutting) this.arc?.burn(top, this.still());
     const beats = cutting ? definition.seconds * 9 : this.strokes(node);
     const stroke = Math.floor(this.worked * beats + 0.45);
