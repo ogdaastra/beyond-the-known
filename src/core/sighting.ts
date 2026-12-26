@@ -1,6 +1,7 @@
 import type { Vec3 } from '../contracts';
-import { SCAN_REACH } from '../core/scan-reach';
-import type { Point } from './round';
+import { SCAN_REACH } from './scan-reach';
+
+type Point = [x: number, y: number, z: number];
 
 /** What the eye sees from: where it is, and which way it is looking. */
 export interface View {

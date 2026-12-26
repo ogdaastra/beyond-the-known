@@ -9,7 +9,7 @@ import { nobody } from './neighbours';
 import { Round, type Point } from './round';
 import { apart, lit, type Lamp, type Sea } from './sea';
 import { Shoal } from './shoal';
-import { Sighting } from './sighting';
+import { Sighting } from '../core/sighting';
 import { GROUND, Warden, WARNING } from './warden';
 import { Wick } from './wick';
 
