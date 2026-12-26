@@ -407,6 +407,11 @@ export class BrowserInput implements InputService {
     return this.push(action);
   }
 
+  shake(low: number, high: number, pull?: number): void {
+    // Nobody wants a pad to buzz on the table while they use the keys.
+    if (this.hands === 'pad' || !(low + high + (pull ?? 0))) this.pads?.shake(low, high, pull);
+  }
+
   get device(): InputDevice {
     return this.hands;
   }
