@@ -8,12 +8,14 @@ import {
   MeshBasicMaterial,
   type Object3D,
 } from 'three';
-import type { ColliderHandle, SkyService, Vec3 } from '../../contracts';
+import type { ColliderHandle, SkyService, Vec2, Vec3 } from '../../contracts';
 import { buildAir } from './air';
 import { haul } from '../../core';
 import { hitbox, hitshape } from '../../core/hitbox';
 import { alcoves, PAVED } from './courts';
-import { along, Loose, Mason, roll as chance, tone, type CityServices } from './mason';
+import { hoop } from './hoop';
+import { among, laid } from './laid';
+import { along, carved, Loose, Mason, roll as chance, tone, type CityServices } from './mason';
 import { crestSites, dome } from './observatory';
 import {
   archive,
@@ -27,14 +29,17 @@ import {
   ROOF,
   roofFins,
   undercroft,
-  VAULT,
   viaduct,
   ways,
   well,
 } from './plan';
+import { pierced } from './pierced';
 import { flights, layStair, markers, traced } from './stair';
 import { BEAT } from './pools';
 import { buildStands, ease, put, type Dial } from './stands';
+import { turned } from './turned';
+import { buildLilies, channelLight, quayPosts } from './undercroft';
+import { track } from './voussoirs';
 
 const [wx, wz] = well.at;
 /** Top of the platform in the well, at the foot and at the head of its travel. */
@@ -91,97 +96,122 @@ function buildQuay(services: CityServices): () => void {
       colours: [0x5d5870, 0x676179, 0x544f66],
     },
   );
-  for (const [x, z] of [
-    [-7.4, 6.8],
-    [7.4, 6.8],
-    [7.4, -7.4],
-  ] as const) {
-    m.post([qx + x, qy, qz + z], 1.05, 0.95, 1.1, tone.pale, 8);
-    m.post([qx + x, qy + 1.1, qz + z], 0.72, 0.62, 7.4, tone.slate, 8);
-  }
-  for (const { at, turn } of channelPosts()) {
-    m.block([at[0], at[1] - 0.7, at[2]], [0.6, 2.3, 0.55], tone.deep, { turn, bevel: 0.12 });
-    // Outside of the rock they carry nothing any more, and each has broken off where it liked.
-    const broken = at[0] < 172;
-    const top = broken ? 2.6 + 4 * chance(at[0], 1, at[2]) : VAULT + 0.2;
-    m.block([at[0], (at[1] + top) / 2, at[2]], [0.42, (top - at[1]) / 2, 0.36], tone.slate, {
-      turn,
-      bevel: broken ? 0.16 : 0,
-      taper: broken ? 0.1 : 0,
-    });
-  }
   // It stands clear of the rock, so its walls go down to the bed.
   layStair(m, traced(quayStair), { treads: [0x5d5870, 0x676179, 0x544f66], foot: 6 });
   layStair(m, traced(backWay), { treads: [0x5d5870, 0x676179, 0x544f66] });
-  // A rail round the well, open to the north.
-  const r = 4.35;
-  const posts: Vec3[] = [];
-  for (const [x, z] of [
-    [-r, -r],
-    [-r, 0],
-    [-r, r],
-    [0, r],
-    [r, r],
-    [r, 0],
-    [r, -r],
-    [2.1, -r],
-    [-2.1, -r],
-  ] as const) {
-    m.block([wx + x, PAVED + 0.55, wz + z], [0.17, 0.62, 0.17], tone.slate, { taper: 0.2 });
-    posts.push([wx + x, PAVED + 0.95, wz + z]);
-  }
-  const link = (i: number, j: number) => {
-    const a = posts[i];
-    const b = posts[j];
-    if (!a || !b) return;
-    for (const down of [0, 0.42])
-      m.rod([a[0], a[1] - down, a[2]], [b[0], b[1] - down, b[2]], 0.06, tone.alloy, {
-        loose: false,
-      });
-  };
-  for (const [i, j] of [
-    [8, 0],
-    [0, 1],
-    [1, 2],
-    [2, 3],
-    [3, 4],
-    [4, 5],
-    [5, 6],
-    [6, 7],
-  ] as const)
-    link(i, j);
-  // Four stones round the collars, with one, two, three and four marks.
-  for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 2 + Math.PI / 4;
-    const at: Vec3 = [wx + 8.7 * Math.cos(a), PAVED + 0.2, wz + 8.7 * Math.sin(a)];
-    m.block(at, [0.42, 0.24, 0.62], tone.pale, { turn: -a });
-    for (let k = 0; k <= i; k++) {
-      const v = (k - i / 2) * 0.24;
-      m.block(
-        [at[0] - v * Math.sin(a), PAVED + 0.46, at[2] + v * Math.cos(a)],
-        [0.2, 0.03, 0.05],
-        tone.bright,
-        { turn: -a, loose: true, bevel: 0 },
-      );
-    }
-  }
   return m.build('city-quay', services);
 }
 
-/** The posts that call the cars. */
-function buildPosts(services: CityServices): () => void {
+/** What is cut round: the bells under the court, the wall round the well and the marks beside it. */
+function buildCurves(services: CityServices): () => void {
   const m = new Mason();
-  for (const { at, turn } of Object.values(callPosts)) {
-    m.within([at[0], at[2]], () => {
-      m.block(put(at, turn, 0, 0.12, 0), [0.34, 0.14, 0.34], tone.deep, { turn });
-      m.block(put(at, turn, 0, 0.62, 0), [0.17, 0.5, 0.17], tone.slate, { turn, taper: 0.16 });
-      m.block(put(at, turn, 0, 1.17, 0), [0.2, 0.06, 0.2], tone.alloy, { turn });
-      for (const u of [-0.13, 0.13])
-        m.beam(put(at, turn, u, 1.2, 0), put(at, turn, u, 1.42, 0), 0.05, 0.05, tone.bright);
-      m.beam(put(at, turn, -0.17, 1.42, 0), put(at, turn, 0.17, 1.42, 0), 0.06, 0.06, tone.bright);
-    });
+  buildLilies(m);
+  // A low wall round the well, open to the north. It rises towards the far side.
+  const [r, bend] = [4.36, 1];
+  const line: Vec3[] = [];
+  const corner = (cx: number, cz: number, from: number) => {
+    for (let k = 0; k <= 4; k++) {
+      const a = from + (k * Math.PI) / 8;
+      line.push([wx + cx + bend * Math.cos(a), PAVED, wz + cz + bend * Math.sin(a)]);
+    }
+  };
+  const inner = r - bend;
+  line.push([wx + 2.1, PAVED, wz - r]);
+  corner(inner, -inner, -Math.PI / 2);
+  corner(inner, inner, 0);
+  corner(-inner, inner, Math.PI / 2);
+  corner(-inner, -inner, Math.PI);
+  line.push([wx - 2.1, PAVED, wz - r]);
+  const way = track(line, [0, 1, 0]);
+  const half = way.long / 2;
+  const high = (u: number) => PAVED + 0.62 + 0.66 * Math.cos((u / half) * 1.45 - 0.12) ** 1.4;
+  pierced(
+    m,
+    (u, y, v) => {
+      const {
+        at: [x, , z],
+        n,
+      } = way.at(u + half);
+      return [x - n[2] * v, y, z + n[0] * v];
+    },
+    {
+      ...{ half, deep: 0.17, foot: PAVED - 0.05, skirt: 0.05, seed: 8, straight: 0.42 },
+      top: high,
+      levels: [PAVED - 0.05, PAVED + 0.42, PAVED + 1.2],
+      ...{ wide: [1.3, 2.3], paints: [tone.slate, 0x5f5a74, 0x69627e] },
+    },
+  );
+  // Four stones round the collars, with one, two, three and four marks.
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2 + Math.PI / 4;
+    const at: Vec3 = [wx + 8.75 * Math.cos(a), PAVED, wz + 8.75 * Math.sin(a)];
+    turned(
+      m,
+      (u, h, v) => put(at, -a, u, h, v),
+      [
+        { wide: 0.46, deep: 0.76, up: -0.06 },
+        { wide: 0.48, deep: 0.78, up: 0.12 },
+        { wide: 0.43, deep: 0.72, up: 0.34 },
+        { wide: 0.36, deep: 0.64, up: 0.42 },
+      ],
+      [tone.pale],
+    );
+    for (let k = 0; k <= i; k++)
+      m.block(put(at, -a, 0, 0.435, (k - i / 2) * 0.24), [0.21, 0.02, 0.045], tone.bright, {
+        turn: -a,
+        loose: true,
+        bevel: 0.01,
+      });
   }
-  return m.build('city-posts', services);
+  buildPosts(m);
+  return m.build('city-curves', services, carved());
+}
+
+/** The posts that call the cars: a stem that bows a little, with a ring to pull. */
+function buildPosts(m: Mason) {
+  for (const { at, turn } of Object.values(callPosts)) {
+    const place = (u: number, h: number, v: number) => put(at, turn, u, h, v);
+    turned(
+      m,
+      place,
+      [
+        { wide: 0.34, deep: 0.34, up: -0.1 },
+        { wide: 0.33, deep: 0.33, up: 0.08 },
+        { wide: 0.2, deep: 0.2, up: 0.2, on: -0.02 },
+        { wide: 0.13, deep: 0.13, up: 0.5, on: -0.05 },
+        { wide: 0.12, deep: 0.12, up: 0.8, on: -0.05 },
+        { wide: 0.16, deep: 0.15, up: 1.02, on: -0.01 },
+        { wide: 0.21, deep: 0.17, up: 1.15 },
+      ],
+      [tone.deep, tone.slate],
+    );
+    turned(
+      m,
+      place,
+      [
+        { wide: 0.21, deep: 0.17, up: 1.14 },
+        { wide: 0.23, deep: 0.19, up: 1.16 },
+        { wide: 0.23, deep: 0.19, up: 1.2 },
+        { wide: 0.19, deep: 0.15, up: 1.225 },
+      ],
+      [tone.alloy],
+    );
+    pull(m, (u, h) => place(u, h + 1.33, 0), 0.13);
+  }
+}
+
+/** A ring of metal that a hand takes hold of. It stands upright, round this place. */
+function pull(m: Mason, place: (u: number, h: number) => Vec3, size: number) {
+  hoop(
+    m,
+    (a, out, side) => {
+      const [x, y, z] = place((size + out) * Math.sin(a), (size + out) * Math.cos(a));
+      const [ox, , oz] = place(0, 0);
+      const [px, , pz] = place(1, 0);
+      return [x - (pz - oz) * side, y, z + (px - ox) * side];
+    },
+    { parts: 20, thick: 0.026, wide: 0.032, colour: () => tone.bright },
+  );
 }
 
 /**
@@ -301,14 +331,13 @@ function buildInlay(services: CityServices, material: MeshBasicMaterial): () => 
         loose,
       );
   const [qx, qy, qz] = quay.at;
-  for (const [x, z] of [
-    [-7.4, 6.8],
-    [7.4, 6.8],
-    [7.4, -7.4],
-  ] as const)
-    m.post([qx + x, qy + 1.16, qz + z], 0.86, 0.86, 0.09, warm, 8);
+  for (const [x, z] of quayPosts)
+    m.post([qx + x, qy + 1.16, qz + z], channelLight + 0.12, channelLight + 0.11, 0.07, warm, 18);
   for (const { at, turn } of channelPosts())
-    m.block(put(at, turn, 0, 1.4 - at[1], 0.36), [0.07, 0.55, 0.05], own, { ...loose, turn });
+    m.block(put(at, turn, 0, 1.4 - at[1], channelLight), [0.06, 0.55, 0.05], own, {
+      ...loose,
+      turn,
+    });
   // A thin one lies in every tenth tread of the back passage.
   const passage = traced(backWay);
   for (const [i, { s, level }] of flights(passage).treads.entries()) {
@@ -342,7 +371,7 @@ function buildInlay(services: CityServices, material: MeshBasicMaterial): () => 
 /** Everything in the city that moves, and the light in its stone. */
 export function buildWorks(services: CityServices) {
   const { render, physics } = services;
-  const off: (() => void)[] = [buildQuay(services), buildPosts(services)];
+  const off: (() => void)[] = [buildQuay(services), buildCurves(services)];
   const inlay = new MeshBasicMaterial({ vertexColors: true });
   off.push(buildInlay(services, inlay), buildNames(services));
   const show = (object: Object3D, layer: 'world' | 'effects' = 'world') => {
@@ -352,7 +381,7 @@ export function buildWorks(services: CityServices) {
     });
   };
   const loose = (name: string, lay: (m: Mason) => void) => {
-    const part = new Loose(name, services, lay);
+    const part = new Loose(name, services, lay, carved());
     off.push(() => {
       part.dispose();
     });
@@ -363,24 +392,60 @@ export function buildWorks(services: CityServices) {
   // ------------------------------------------------------------------ The well and its collars
   const collars = collarRadii.map((radius, i) => {
     const group = loose(`city-collar-${String(i + 1)}`, (m) => {
-      const count = 28;
-      for (let k = 0; k < count; k++) {
-        const a = (k / count) * Math.PI * 2;
-        const notch = k === 0;
-        m.block(
-          [radius * Math.cos(a), notch ? 0.12 : 0.08, radius * Math.sin(a)],
-          [0.31, notch ? 0.16 : 0.12, (Math.PI * radius) / count + 0.01],
-          notch ? tone.bright : k % 2 ? tone.alloy : 0xa57b57,
-          { turn: -a, bevel: 0.03 },
+      // Curved plates of metal, that are round on top. Between them lies a dark joint.
+      const [plates, parts] = [9 + i, 6];
+      const step = (2 * Math.PI) / plates;
+      const around = (a: number, line: readonly Vec2[]) =>
+        line.map(([out, h]): Vec3 => [
+          (radius + out) * Math.cos(a),
+          h,
+          (radius + out) * Math.sin(a),
+        ]);
+      for (let k = 0; k < plates; k++) {
+        const [from, to] = [(k + 0.5) * step + 0.014 / radius, (k + 1.5) * step - 0.014 / radius];
+        m.chain(
+          Array.from({ length: parts + 1 }, (_, j) =>
+            around(from + ((to - from) * j) / parts, [
+              [-0.3, -0.02],
+              [-0.31, 0.09],
+              [-0.21, 0.17],
+              [0, 0.205],
+              [0.21, 0.17],
+              [0.31, 0.09],
+              [0.3, -0.02],
+            ]),
+          ),
+          () => (k % 3 ? tone.alloy : 0xa57b57),
         );
       }
-      for (const s of [-1, 1])
-        m.block(
-          [radius * Math.cos(s * 0.16), 0.24, radius * Math.sin(s * 0.16)],
-          [0.2, 0.06, 0.12],
-          tone.bone,
-          { turn: -s * 0.16 },
+      m.chain(
+        Array.from({ length: 41 }, (_, j) =>
+          around((j / 40) * 2 * Math.PI, [
+            [-0.27, -0.02],
+            [-0.27, 0.08],
+            [0, 0.15],
+            [0.27, 0.08],
+            [0.27, -0.02],
+          ]),
+        ),
+        () => 0x3b3038,
+      );
+      // The one mark that counts, and two of bone beside it.
+      const bump = (a: number, wide: number, deep: number, up: number, colour: number) => {
+        const at: Vec3 = [radius * Math.cos(a), 0, radius * Math.sin(a)];
+        turned(
+          m,
+          (u, h, v) => put(at, -a, u, h, v),
+          [
+            { wide, deep, up: 0.05 },
+            { wide, deep: deep * 0.95, up: up - 0.05 },
+            { wide: wide * 0.82, deep: deep * 0.82, up },
+          ],
+          [colour],
         );
+      };
+      bump(0, 0.33, 0.62, 0.31, tone.bright);
+      for (const s of [-1, 1]) bump(s * 0.16, 0.2, 0.12, 0.27, tone.bone);
     });
     group.position.set(wx, PAVED, wz);
     return { group, at: 0, goal: 0 };
@@ -393,12 +458,76 @@ export function buildWorks(services: CityServices) {
 
   const car = (name: string, half: readonly [number, number], lay: (m: Mason) => void) => {
     const group = loose(name, (m) => {
-      m.block([0, -0.2, 0], [half[0], 0.2, half[1]], tone.slate);
-      m.block([0, -0.02, 0], [half[0] - 0.35, 0.03, half[1] - 0.35], tone.paving, { bevel: 0.01 });
-      for (const s of [-1, 1]) {
-        m.block([s * (half[0] - 0.12), 0.02, 0], [0.12, 0.05, half[1]], tone.alloy);
-        m.block([0, 0.02, s * (half[1] - 0.12)], [half[0], 0.05, 0.12], tone.alloy);
-      }
+      // A tray of stone with a rim of metal, and a floor that is laid in rings.
+      const [a, b] = half;
+      const place = (u: number, h: number, v: number): Vec3 => [u, h, v];
+      const cut = { square: 9, sides: 28 };
+      turned(
+        m,
+        place,
+        [
+          { wide: a * 0.86, deep: b * 0.86, up: -0.42 },
+          { wide: a * 0.97, deep: b * 0.97, up: -0.3 },
+          { wide: a - 0.02, deep: b - 0.02, up: -0.12 },
+          { wide: a - 0.02, deep: b - 0.02, up: -0.06 },
+        ],
+        [tone.deep, tone.slate, tone.slate],
+        cut,
+      );
+      const edge = (a: number, k: number): Vec2 => {
+        const [c, s] = [Math.cos(a), Math.sin(a)];
+        const far = (Math.abs(c) ** 9 + Math.abs(s) ** 9) ** (-1 / 9);
+        return [(half[0] - k) * c * far, (half[1] - k) * s * far];
+      };
+      const around = Array.from({ length: 41 }, (_, i) => ((i + 0.5) / 40) * 2 * Math.PI);
+      m.chain(
+        around.map((a) =>
+          (
+            [
+              [0.22, -0.08],
+              [0.2, 0.05],
+              [0.05, 0.05],
+              [0, 0],
+              [0, -0.08],
+            ] as const
+          ).map(([k, h]): Vec3 => {
+            const [x, z] = edge(a, k);
+            return [x, h, z];
+          }),
+        ),
+        () => tone.alloy,
+      );
+      const wide = Math.min(a, b) - 0.24;
+      const round = 2 * Math.PI * wide;
+      const spots = around.map((a) => ((a - Math.PI / 40) * wide) % (round + 1e-9));
+      laid(
+        m,
+        (s, up, out) => {
+          // From the rim to the middle, and the corners get rounder on the way.
+          const t = up / wide;
+          const turn = -s / wide;
+          const [x, z] = edge(turn, 0.24);
+          const k = 1 - t;
+          const [c, d] = [Math.cos(turn), Math.sin(turn)];
+          const mild = t * t * (3 - 2 * t);
+          return [
+            k * (x * (1 - mild) + c * (half[0] - 0.24) * mild),
+            0.005 + out,
+            k * (z * (1 - mild) + d * (half[1] - 0.24) * mild),
+          ];
+        },
+        {
+          ...{ from: 0, to: round, ring: true, seed: a, joint: 0.01, edge: 0.012, proud: 0.006 },
+          ...{ deep: 0.03, wear: 0, bends: (p, q) => among(spots, p, q) },
+          rows: [
+            { low: 0, high: wide * 0.27, wide: [1.2, 2] },
+            { low: wide * 0.27, high: wide * 0.55, wide: [1.8, 2.8] },
+            { low: wide * 0.55, high: wide * 0.8, wide: [3, 4.4] },
+            { low: wide * 0.8, high: wide * 0.985, wide: [6, 9] },
+          ],
+          colour: (_, chance) => [tone.paving, 0x7b7488, 0x6b647c][Math.floor(chance * 2.99)] ?? 0,
+        },
+      );
       lay(m);
     });
     let floor: ColliderHandle | null = null;
@@ -424,33 +553,142 @@ export function buildWorks(services: CityServices) {
       },
     };
   };
+  /** What carries the lever of a car, and the ring on it. */
+  const lever = (m: Mason, x: number) => {
+    const place = (u: number, h: number, v: number): Vec3 => [x + u, h, v];
+    turned(
+      m,
+      place,
+      [
+        { wide: 0.26, deep: 0.36, up: -0.02 },
+        { wide: 0.25, deep: 0.35, up: 0.08 },
+        { wide: 0.15, deep: 0.24, up: 0.3, aside: 0.03 },
+        { wide: 0.12, deep: 0.19, up: 0.62, aside: 0.04 },
+        { wide: 0.16, deep: 0.24, up: 0.9, aside: 0.01 },
+        { wide: 0.18, deep: 0.27, up: 0.98 },
+      ],
+      [tone.deep, tone.slate],
+    );
+    turned(
+      m,
+      place,
+      [
+        { wide: 0.19, deep: 0.28, up: 0.97 },
+        { wide: 0.2, deep: 0.29, up: 1.02 },
+        { wide: 0.16, deep: 0.25, up: 1.05 },
+      ],
+      [tone.alloy],
+    );
+    pull(m, (u, h) => [x, h + 1.16, u], 0.13);
+  };
   const platform = car('city-well-platform', wellLift.half, (m) => {
-    m.block([3.1, 0.5, 0], [0.2, 0.55, 0.3], tone.slate);
+    lever(m, 3.1);
+    // Four low blades lean out of its corners.
     for (const [x, z] of [
       [-1, -1],
       [-1, 1],
       [1, 1],
       [1, -1],
-    ] as const)
-      m.block([x * 3.3, 0.35, z * 3.3], [0.2, 0.4, 0.2], tone.pale, { taper: 0.25 });
+    ] as const) {
+      const turn = Math.atan2(x, z);
+      turned(
+        m,
+        (u, h, v) => put([x * 3.12, 0, z * 3.12], turn, u, h, v),
+        [
+          { wide: 0.3, deep: 0.22, up: -0.02 },
+          { wide: 0.29, deep: 0.2, up: 0.1 },
+          { wide: 0.25, deep: 0.13, up: 0.4, on: 0.05 },
+          { wide: 0.2, deep: 0.09, up: 0.78, on: 0.16, tilt: [x * z * 0.09, 0] },
+        ],
+        [tone.deep, tone.slate, tone.slate, tone.pale],
+      );
+    }
   });
   const trolley = car('city-crest-car', crestLift.half, (m) => {
-    m.block([1.3, 0.5, 0], [0.2, 0.55, 0.3], tone.slate);
+    lever(m, 1.3);
+    // Its sides are like those of a boat: low where one steps in, and high towards the rock.
+    const [a, b] = crestLift.half;
+    const many = 12;
     for (const s of [-1, 1]) {
-      m.block(
-        [0, 0.95, s * (crestLift.half[1] - 0.12)],
-        [crestLift.half[0], 0.05, 0.06],
-        tone.alloy,
+      const at = (i: number) => {
+        const t = i / many;
+        return {
+          x: a * 0.94 * (2 * t - 1),
+          h: 0.34 + 0.72 * t ** 1.5,
+          z: s * (b - 0.1 + 0.05 * t),
+        };
+      };
+      const run = Array.from({ length: many + 1 }, (_, i) => at(i));
+      m.chain(
+        run.map(({ x, h, z }): Vec3[] => [
+          [x, -0.04, s * (b - 0.2)],
+          [x, h, z - s * 0.05],
+          [x, h, z + s * 0.05],
+          [x, -0.04, s * (b - 0.04)],
+        ]),
+        (part) => (part % 4 < 2 ? tone.slate : 0x5f5a74),
       );
-      for (const x of [-1.6, 0, 1.6])
-        m.block([x, 0.5, s * (crestLift.half[1] - 0.12)], [0.07, 0.45, 0.06], tone.slate);
+      m.chain(
+        run.map(({ x, h, z }): Vec3[] => [
+          [x, h - 0.02, z - s * 0.08],
+          [x, h + 0.04, z - s * 0.075],
+          [x, h + 0.065, z],
+          [x, h + 0.04, z + s * 0.075],
+          [x, h - 0.02, z + s * 0.08],
+        ]),
+        () => tone.alloy,
+      );
     }
-    m.block([1.1, -0.75, 0], [0.7, 0.4, crestLift.half[1] - 0.3], tone.deep, { bevel: 0.1 });
+    // The shoe that grips the rack.
+    turned(
+      m,
+      (u, h, v) => [1.1 + u, h, v],
+      [
+        { wide: 0.4, deep: b - 0.62, up: -1.12, aside: 0.12 },
+        { wide: 0.6, deep: b - 0.42, up: -0.95, aside: 0.08 },
+        { wide: 0.7, deep: b - 0.3, up: -0.62 },
+        { wide: 0.7, deep: b - 0.24, up: -0.34 },
+      ],
+      [tone.deep],
+      { square: 4 },
+    );
   });
   off.push(platform.dispose, trolley.dispose);
   const weight = loose('city-well-weight', (m) => {
-    m.block([0, 0, 0], [0.32, 1.7, 1.3], tone.deep, { bevel: 0.12 });
-    for (const y of [-1.2, 0, 1.2]) m.block([0, y, 0], [0.36, 0.08, 1.34], tone.alloy);
+    // One great stone like the blade of an axe, that hangs with its edge down in a yoke of metal.
+    const place = (u: number, h: number, v: number): Vec3 => [u, h, v];
+    const cut = { square: 6, sides: 24 };
+    turned(
+      m,
+      place,
+      [
+        { wide: 0.06, deep: 0.62, up: -1.74, on: 0.1 },
+        { wide: 0.11, deep: 1.06, up: -1.56, on: 0.05 },
+        { wide: 0.17, deep: 1.3, up: -1.22 },
+        { wide: 0.23, deep: 1.26, up: -0.8 },
+        { wide: 0.28, deep: 1.02, up: -0.1, on: -0.03 },
+        { wide: 0.26, deep: 0.9, up: 0.6, on: -0.03 },
+        { wide: 0.22, deep: 0.92, up: 1.35 },
+      ],
+      [tone.pale, 0x69627e, tone.slate, 0x5f5a74, tone.slate, 0x5f5a74],
+      cut,
+    );
+    for (const [up, tall, wide, deep] of [
+      [1.33, 0.3, 0.24, 0.97],
+      [0.2, 0.07, 0.28, 0.97],
+    ] as const)
+      turned(
+        m,
+        place,
+        [
+          { wide: wide - 0.01, deep, up: up - tall / 2 },
+          { wide: wide + 0.01, deep: deep + 0.02, up: up - tall / 4 },
+          { wide: wide + 0.01, deep: deep + 0.02, up: up + tall / 4 },
+          { wide: wide - 0.03, deep: deep - 0.03, up: up + tall / 2 },
+        ],
+        [tone.alloy],
+        cut,
+      );
   });
   const cords = loose('city-well-cords', (m) => {
     for (const s of [-1, 1]) m.rod([0, 0, s * 0.8], [0, 1, s * 0.8], 0.035, tone.alloy);
@@ -632,29 +870,45 @@ export function buildWorks(services: CityServices) {
 
   // ------------------------------------------------------------------ The inner door
   const door = loose('city-vault-door', (m) => {
-    m.block([0, 0, 0], [0.24, 2.05, 1.8], tone.alloy, { bevel: 0.05 });
+    // Three plates that lie over each other, each cut on a curve.
+    m.block([-0.04, 0, 0], [0.2, 2.05, 1.8], 0x8a6549, { bevel: 0.05 });
+    for (const [k, [low, high]] of (
+      [
+        [-2.05, -0.62],
+        [-0.72, 0.72],
+        [0.6, 2.05],
+      ] as const
+    ).entries()) {
+      const run = Array.from({ length: 13 }, (_, i) => -1.8 + (3.6 * i) / 12);
+      const bow = (z: number) => 0.16 * Math.cos((z / 1.8) * 1.4) + 0.05 * z;
+      const out = 0.24 - 0.022 * (k === 1 ? 0 : 1);
+      m.chain(
+        run.map((z): Vec3[] => {
+          const [a, b] = [k ? low + bow(z) - 0.1 : low, k < 2 ? high + bow(z) : high];
+          return [
+            [0.1, a, z],
+            [out - 0.03, a, z],
+            [out, a + 0.03, z],
+            [out, b - 0.03, z],
+            [out - 0.03, b, z],
+            [0.1, b, z],
+          ];
+        }),
+        () => (k === 1 ? 0xa57b57 : tone.alloy),
+      );
+    }
     const mark = (y: number, z: number, h: number, w: number) => {
       m.block([0.26, y, z], [0.03, h, w], tone.bright, { bevel: 0.01 });
     };
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * Math.PI * 2;
-      const b = ((i + 1) / 18) * Math.PI * 2;
-      m.beam(
-        [0.27, 1.05 + 0.62 * Math.sin(a), 0.62 * Math.cos(a)],
-        [0.27, 1.05 + 0.62 * Math.sin(b), 0.62 * Math.cos(b)],
-        0.06,
-        0.09,
-        tone.bright,
+    const arc = (y: number, size: number, thick: number, to: number, colour: number) => {
+      hoop(
+        m,
+        (a, out, side) => [0.27 + side, y + (size + out) * Math.sin(a), (size + out) * Math.cos(a)],
+        { to, parts: to > 4 ? 36 : 18, thick, wide: 0.04, colour: () => colour },
       );
-      if (i < 9)
-        m.beam(
-          [0.27, 0.1 + 0.8 * Math.sin(a), 0.8 * Math.cos(a)],
-          [0.27, 0.1 + 0.8 * Math.sin(b), 0.8 * Math.cos(b)],
-          0.06,
-          0.07,
-          tone.pale,
-        );
-    }
+    };
+    arc(1.05, 0.62, 0.045, 2 * Math.PI, tone.bright);
+    arc(0.1, 0.8, 0.035, Math.PI, tone.pale);
     for (let i = 0; i < 5; i++) mark(-0.35 - i * 0.3, 0, 0.04, 0.5 - i * 0.07);
   });
   let block: ColliderHandle | null = null;

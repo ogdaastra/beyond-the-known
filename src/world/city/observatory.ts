@@ -5,6 +5,7 @@ import { order, type Bow } from './order';
 import { pierced } from './pierced';
 import { crest, incline, ways } from './plan';
 import { traced } from './stair';
+import { turned } from './turned';
 import { beside, track } from './voussoirs';
 
 const [ox, oy, oz] = crest.dome.at;
@@ -440,6 +441,92 @@ function limb(
   );
 }
 
+/** The rail to the gallery: two bars on bowed sleepers of stone, between two blades at its foot. */
+function buildRail(m: Mason) {
+  const { foot, head, half } = incline;
+  const [x, y, z] = foot;
+  const [run, climb] = [head[0] - x, head[1] - y];
+  const steep = atan2(climb, run);
+  /** A place on the slope: metres along it, out of it and across it. */
+  const on = (s: number, out: number, v: number): Vec3 => [
+    x + 1.9 + s * cos(steep) - out * sin(steep),
+    y - 0.9 + s * sin(steep) + out * cos(steep),
+    z + v,
+  ];
+  const long = hypot(run, climb);
+  for (const side of [-1, 1])
+    m.chain(
+      evenly(0, long, 12).map((s) =>
+        (
+          [
+            [-0.12, -0.2],
+            [0.12, -0.2],
+            [0.17, 0.02],
+            [0.12, 0.2],
+            [-0.12, 0.2],
+            [-0.17, 0.02],
+          ] as const
+        ).map(([v, out]) => on(s, out, side * (half - 0.5) + v)),
+      ),
+      (part) => (part % 3 ? tone.alloy : 0xa57b57),
+    );
+  const many = 26;
+  for (let i = 0; i <= many; i++) {
+    const wide = half - 0.12 + 0.16 * roll(i, 3, 1);
+    // Its middle hangs lower than its ends, which are cut on the slant.
+    m.chain(
+      evenly(-1, 1, 6).map((t) => {
+        const [thick, low] = [0.2 - 0.05 * t * t, -0.36 - 0.16 * (1 - t * t)];
+        return slim(0.23 - 0.05 * t * t, thick).map(([a, b]) =>
+          on((long * i) / many + a, low + b, t * wide),
+        );
+      }),
+      () => outside[floor(roll(i, 1, 2) * 3.99)] ?? tone.slate,
+    );
+  }
+  for (const side of [-1, 1]) {
+    const place = (u: number, h: number, v: number): Vec3 => [
+      x - 2.6 + u,
+      y + h,
+      z + side * (half + 0.9 + v),
+    ];
+    turned(
+      m,
+      place,
+      [
+        { wide: 0.62, deep: 0.3, up: -0.3 },
+        { wide: 0.61, deep: 0.29, up: 0.12 },
+        { wide: 0.55, deep: 0.2, up: 0.42, aside: 0.02 },
+        { wide: 0.5, deep: 0.15, up: 1, aside: 0.08, on: 0.02 },
+        { wide: 0.42, deep: 0.11, up: 1.75, aside: 0.2, on: 0.09, tilt: [0.34, 0] },
+      ],
+      [tone.deep, tone.slate, tone.slate, 0x5f5a74, tone.pale],
+      { square: 7, sides: 20 },
+    );
+    // One thin line of metal runs up the edge that looks at the car.
+    m.chain(
+      evenly(0, 1, 5).map((t) =>
+        (
+          [
+            [-0.03, 0.02],
+            [-0.03, -0.02],
+            [0.03, -0.02],
+            [0.03, 0.02],
+          ] as const
+        ).map(([a, b]) =>
+          place(
+            mix(-0.42, -0.2, t) + a + 0.2 * t,
+            0.55 + 0.95 * t,
+            -mix(0.19, 0.045, t) - 0.012 + b,
+          ),
+        ),
+      ),
+      () => tone.bright,
+      { loose: true },
+    );
+  }
+}
+
 export function buildObservatory(services: CityServices): () => void {
   const [m, flat] = [new Mason(), new Mason()];
   flat.floor(
@@ -744,37 +831,7 @@ export function buildObservatory(services: CityServices): () => void {
     [[328, 58], 0.2],
   ]);
 
-  // The rail to the gallery: two beams, a rack between them, and sleepers.
-  const { foot, head, half } = incline;
-  for (const s of [-1, 1]) {
-    const z = foot[2] + s * (half - 0.5);
-    m.beam(
-      [foot[0] + 1.9, foot[1] - 0.9, z],
-      [head[0] + 1.9, head[1] - 0.9, z],
-      0.34,
-      0.5,
-      tone.alloy,
-    );
-    m.block(
-      [foot[0] - 2.6, foot[1] + 0.9, foot[2] + s * (half + 0.9)],
-      [0.4, 0.95, 0.4],
-      tone.slate,
-      { taper: 0.2 },
-    );
-    m.block(
-      [foot[0] - 2.6, foot[1] + 1.92, foot[2] + s * (half + 0.9)],
-      [0.3, 0.07, 0.3],
-      tone.bright,
-    );
-  }
-  for (let i = 0; i <= 26; i++) {
-    const t = i / 26;
-    m.block(
-      [foot[0] + 2.2 + (head[0] - foot[0]) * t, foot[1] - 1.2 + (head[1] - foot[1]) * t, foot[2]],
-      [0.3, 0.2, half - 0.2],
-      tone.slate,
-    );
-  }
+  buildRail(m);
   const off = [
     m.build('city-observatory', services, carved()),
     flat.build('city-observatory-floor', services),
