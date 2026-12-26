@@ -1,5 +1,6 @@
 import { Sphere } from 'three';
 import { depositModel } from './deposit-models';
+import { simplerShapes } from '../core/simplify';
 import { shellFor } from './find-shell';
 import { buffersOf, pack, type Packed } from './packed';
 
@@ -11,6 +12,8 @@ export interface FindRequest {
 export interface FindReply {
   readonly id: number;
   readonly shape: Packed;
+  /** Copies of it for further away. They take as long to make as the shape. */
+  readonly simpler: readonly { readonly shape: Packed; readonly error: number }[];
   /** What of it is hard. */
   readonly shell: Float32Array[];
   /** The ball round it: its middle, and how far it goes. An opening one needs more than it seems. */
@@ -24,11 +27,15 @@ self.onmessage = ({ data: { id, model, look } }: MessageEvent<FindRequest>) => {
   if (!made.boundingSphere) made.computeBoundingSphere();
   const { center, radius } = made.boundingSphere ?? new Sphere(undefined, 1);
   const shell = shellFor(kind, made);
+  const simpler = simplerShapes(made).map(({ geometry, error }) => ({
+    shape: pack(geometry),
+    error,
+  }));
   const shape = pack(made);
   self.postMessage(
-    { id, shape, shell, ball: [center.x, center.y, center.z, radius] } satisfies FindReply,
+    { id, shape, simpler, shell, ball: [center.x, center.y, center.z, radius] } satisfies FindReply,
     {
-      transfer: buffersOf(shape),
+      transfer: [shape, ...simpler.map((copy) => copy.shape)].flatMap(buffersOf),
     },
   );
 };

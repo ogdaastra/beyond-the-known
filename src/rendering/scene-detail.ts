@@ -17,7 +17,14 @@ import {
 import type { Part, QualityPreset } from '../contracts';
 import { drawInParts, type PartRun } from './parts';
 import { drawStrewn, levelsIn } from './strewn';
-import { WORTHWHILE, canSimplify, simplerShapes, triangles, type SimplerShape } from './simplify';
+import {
+  SIMPLER,
+  WORTHWHILE,
+  canSimplify,
+  simplerShapes,
+  triangles,
+  type SimplerShape,
+} from '../core/simplify';
 
 interface Limits {
   /** How far a simpler shape may stray from the real one, in pixels. */
@@ -106,7 +113,8 @@ export function createSceneDetail(preset: QualityPreset) {
 
   function build(geometry: BufferGeometry) {
     waiting.delete(geometry);
-    const levels = simplerShapes(geometry);
+    const given = geometry.userData[SIMPLER] as readonly SimplerShape[] | undefined;
+    const levels = given ?? simplerShapes(geometry);
     for (const level of levels) made.add(level.geometry);
     shapes.set(geometry, { levels, stamp: stampOf(geometry) });
     if (!levels.length) return;
@@ -131,6 +139,8 @@ export function createSceneDetail(preset: QualityPreset) {
         made.delete(level.geometry);
         level.geometry.dispose();
       }
+      // Copies that came with it are of what it was before.
+      Reflect.deleteProperty(geometry.userData, SIMPLER);
       if (changes > 3) shapes.set(geometry, { levels: [], stamp: 0 });
       else shapes.delete(geometry);
       return [];
@@ -140,8 +150,9 @@ export function createSceneDetail(preset: QualityPreset) {
     if (!position) return [];
     if (!canSimplify(geometry) || ('usage' in position && position.usage !== StaticDrawUsage))
       shapes.set(geometry, { levels: [], stamp: 0 });
+    else if (geometry.userData[SIMPLER]) build(geometry);
     else waiting.add(geometry);
-    return [];
+    return shapes.get(geometry)?.levels ?? [];
   }
 
   /** Whether the sea hides a ball of this size completely. */

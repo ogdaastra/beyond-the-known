@@ -63,6 +63,8 @@ test('the fabricator holds its hologram out to whoever walks up, who can go on w
   await page.keyboard.down('w');
   const sheet = page.getByRole('dialog', { name: 'Fabricator' });
   await expect(sheet).toHaveAttribute('data-stood', '');
+  // Well within its reach. A step back takes them further in a slow frame, and that would shut it.
+  await expect.poll(async () => (await self(page)).x).toBeGreaterThan(27.2);
   await page.keyboard.up('w');
   const near = await self(page);
   expect(near.held).toBe(false);
@@ -76,9 +78,10 @@ test('the fabricator holds its hologram out to whoever walks up, who can go on w
   // It hangs in the machine like a picture on a wall, from wherever they look at it.
   await expect.poll(() => loose(page)).toBeLessThan(12);
   const { z } = await self(page);
-  await page.keyboard.down('a');
+  // To the right, because the charger hangs on the left and can be used as well.
+  await page.keyboard.down('d');
   await expect.poll(async () => Math.abs((await self(page)).z - z)).toBeGreaterThan(0.25);
-  await page.keyboard.up('a');
+  await page.keyboard.up('d');
   await expect.poll(() => loose(page)).toBeLessThan(12);
   await expect(prompt(page)).toBeHidden();
 

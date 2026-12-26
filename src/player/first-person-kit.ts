@@ -872,7 +872,9 @@ export class FirstPersonKit implements GameSystem {
       } else this.play(queued.name);
     }
 
-    const standing = !swims && motion.mode === 'walking' && motion.pace < 0.05;
+    // Somebody who reads something in front of them is not idle, and wants to see all of it.
+    const reads = !!this.options.lowered?.();
+    const standing = !swims && !reads && motion.mode === 'walking' && motion.pace < 0.05;
     this.idle = standing && free && !hands.job && !wrist?.raise ? this.idle + dt : 0;
     // Somebody with nothing to do stretches a hand, and then looks at the time.
     if (this.idle > 19) {

@@ -184,7 +184,8 @@ test('the wrist is worked with a controller', async ({ page }) => {
     (window as Host).__BTK__?.bus.emit('interaction:performed', { target, verb: 'use' });
   });
   await expect(kit).toBeVisible();
-  await kit.getByRole('button', { name: 'Air flask, 3' }).focus();
+  // It starts on something that A can move, and not up on the slider.
+  await expect(kit.getByRole('button', { name: 'Air flask, 3' })).toBeFocused();
   await press(page, 'Right');
   await expect(kit.locator('.kit-detail h3')).toHaveText('Seal paste');
   await press(page, 'A');

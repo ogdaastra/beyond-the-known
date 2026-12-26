@@ -1,5 +1,6 @@
 import { type BufferGeometry, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { simplerShapes, triangles } from '../core/simplify';
 import { depositModel } from './deposit-models';
 import { emberVent, ventHeat } from './ember-vent';
 import { openingShape, standing } from './opening';
@@ -24,6 +25,28 @@ describe('things that open and shut', () => {
           to.fromBufferAttribute(pose, i);
           expect(to.distanceTo(from.fromBufferAttribute(straight, i))).toBeLessThan(1e-6);
           expect(to.distanceTo(from.fromBufferAttribute(last, i))).toBeLessThan(0.4);
+        }
+      }
+    },
+  );
+
+  it.each(['night_cup', 'rain_funnel', 'gape_clam'])(
+    'gives a %s simpler copies that open just as far',
+    (model) => {
+      const shape = depositModel(model).geometry();
+      const levels = simplerShapes(shape);
+      expect(levels.length).toBeGreaterThan(1);
+      const reach = (whole: BufferGeometry, open: number) => {
+        const stood = standing(whole, open);
+        stood.computeBoundingBox();
+        return stood.boundingBox?.getSize(new Vector3()).toArray() ?? [];
+      };
+      for (const { geometry, error } of levels) {
+        expect(triangles(geometry)).toBeLessThan(triangles(shape) * 0.6);
+        for (const open of [0, 0.4, 1]) {
+          const real = reach(shape, open);
+          for (const [axis, size] of reach(geometry, open).entries())
+            expect(Math.abs(size - (real[axis] ?? NaN))).toBeLessThan(2 * error);
         }
       }
     },
