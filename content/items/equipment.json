@@ -118,7 +118,7 @@
     "id": "itm_assembler",
     "name": "Habitat builder",
     "category": "equipment",
-    "description": "Unrolls plate, glass and paste into something you can live in. Its own key takes it in hand and shows what it can put up.",
+    "description": "Unrolls plate, glass and paste into something you can live in. Its own key takes it in hand. Use it there to see what it can put up.",
     "stack": 1,
     "icon": "assembler",
     "tint": "#ffb45c",

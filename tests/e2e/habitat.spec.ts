@@ -1,6 +1,18 @@
 import { expect, test, type Page } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
-import { enter, face, make, menu, outfit, pass, prompt, save, thing, type Host } from './field';
+import {
+  enter,
+  face,
+  make,
+  menu,
+  outfit,
+  pass,
+  prompt,
+  save,
+  thing,
+  openBuilding,
+  type Host,
+} from './field';
 
 const builder = (page: Page) => page.locator('.build-prompt');
 const notices = (page: Page) => page.locator('.hud-notifications');
@@ -38,18 +50,15 @@ async function home(page: Page) {
   });
 }
 
-/** Leave the habitat builder. Two presses inside one slow frame would only count as one. */
-async function putAway(page: Page) {
+/** Leave whatever is being placed. The habitat builder stays in the hand. */
+async function leave(page: Page) {
   await page.keyboard.press('n');
-  await expect(menu(page)).toBeVisible();
-  await page.keyboard.press('n');
+  await expect(builder(page).filter({ hasText: 'N back', visible: true })).toHaveCount(0);
   await expect(menu(page)).toBeHidden();
-  await page.waitForFunction(() => !!document.pointerLockElement);
 }
 
 async function choose(page: Page, module: string) {
-  await page.keyboard.press('n');
-  await expect(menu(page)).toBeVisible();
+  await openBuilding(page);
   await (await thing(page, module)).click();
   await menu(page).getByRole('button', { name: 'Place', exact: true }).click();
   await expect(menu(page)).toBeHidden();
@@ -90,6 +99,20 @@ test(
     await expect(menu(page).getByRole('status')).toContainText('Press N');
     await page.keyboard.press('Escape');
 
+    // It comes out into the hand, and shows its list only when it is used. What they look at to
+    // use comes before that.
+    await page.keyboard.press('n');
+    await expect(prompt(page)).toContainText('Fabricator');
+    await expect(builder(page)).toBeHidden();
+    await expect(menu(page)).toBeHidden();
+    await face(page, [16, 8.1, 80], [24, 9, 80]);
+    await expect(builder(page)).toContainText('E · Choose what to build');
+    await expect(menu(page)).toBeHidden();
+    await page.keyboard.press('e');
+    await expect(menu(page)).toContainText('Rooms');
+    await page.keyboard.press('Escape');
+    await expect(menu(page)).toBeHidden();
+
     // Something is always said about a place that will not do.
     await face(page, [16, 8.1, 80], [24, 8, 80]);
     await choose(page, 'Round room');
@@ -118,7 +141,7 @@ test(
     await expect(builder(page)).toContainText('E · Build solar array');
     await page.keyboard.press('e');
     await expect.poll(async () => (await home(page)).pieces.length, { timeout: 60000 }).toBe(3);
-    await putAway(page);
+    await leave(page);
 
     // The doors open by themselves for somebody on foot.
     await face(
@@ -149,8 +172,18 @@ test(
     await expect(prompt(page)).toContainText('Rest a while', { timeout: 60000 });
 
     // What is holding the player up is never taken away.
-    await page.keyboard.press('n');
+    await face(
+      page,
+      [origin[0], origin[1] + 0.06, origin[2]],
+      [origin[0] - 1.8, origin[1] + 0.4, origin[2] + 1.8],
+    );
+    await openBuilding(page);
     await menu(page).getByRole('button', { name: 'Take apart…' }).click();
+    await face(
+      page,
+      [origin[0], origin[1] + 0.06, origin[2]],
+      [origin[0] + 1.8, origin[1] + 0.4, origin[2] + 1.8],
+    );
     await expect(builder(page)).toContainText('Hold E · Take apart bunk');
     await face(
       page,
@@ -160,7 +193,7 @@ test(
     await page.keyboard.down('e');
     await expect(builder(page)).toContainText('Take out what is inside first.');
     await page.keyboard.up('e');
-    await putAway(page);
+    await leave(page);
 
     await save(page);
     await enter(page);
@@ -197,10 +230,10 @@ test(
       }),
       handled: ['itm_alloy_plate'],
     });
-    await face(page, [-41, -12, -136], [-47, -13.6, -142]);
+    await face(page, [-45, -12, -132], [-39, -13.6, -126]);
     await choose(page, 'Round room');
     // The current carries a swimmer while the list is open, so line up again.
-    await face(page, [-41, -12, -136], [-47, -13.6, -142]);
+    await face(page, [-45, -12, -132], [-39, -13.6, -126]);
     await expect(builder(page)).toContainText('E · Build round room');
     await page.keyboard.press('e');
     await expect(builder(page)).toBeHidden();
@@ -299,7 +332,7 @@ test('a second floor goes up on a ladder shaft, and somebody can climb to it', a
   await expect(builder(page)).toContainText('E · Build ladder shaft');
   await page.keyboard.press('e');
   await expect.poll(async () => (await home(page)).pieces.length, { timeout: 60000 }).toBe(3);
-  await putAway(page);
+  await leave(page);
 
   // Forward and up together, as on every other climb.
   const height = () =>
@@ -329,7 +362,7 @@ test('a second floor goes up on a ladder shaft, and somebody can climb to it', a
   await expect.poll(async () => (await home(page)).pieces.length, { timeout: 60000 }).toBe(4);
   const { pieces } = await home(page);
   expect(pieces[3]).toMatchObject({ module: 'hab_room', x: 0, y: 4, z: 0 });
-  await putAway(page);
+  await leave(page);
 
   // Stairs lead off the other side, and go the other way at one press.
   await face(page, at(0, 0.06, 0), at(0, 1.4, -3));

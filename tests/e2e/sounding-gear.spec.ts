@@ -4,6 +4,7 @@ import { domes, mouth, rise } from '../../src/world/sounding/plan';
 import {
   drawLess,
   enter,
+  openBuilding,
   face,
   look,
   menu,
@@ -141,7 +142,7 @@ test('a bell can stand on the lowest floor of all, and be pumped dry there', asy
   await down(page, [x, -735, z], [x, -745, z - 7]);
   const y = await floor(page, x, z, -735);
   await face(page, [x, y + 0.2, z], [x, y, z - 6]);
-  await page.keyboard.press('n');
+  await openBuilding(page);
   await (await thing(page, 'Sea bell')).click();
   await menu(page).getByRole('button', { name: 'Place', exact: true }).click();
   await expect(menu(page)).toBeHidden();
@@ -167,11 +168,6 @@ test('a bell can stand on the lowest floor of all, and be pumped dry there', asy
     }
     throw new Error('Nothing was built');
   });
-  await page.keyboard.press('n');
-  await expect(menu(page)).toBeVisible();
-  await page.keyboard.press('n');
-  await expect(menu(page)).toBeHidden();
-  await page.waitForFunction(() => !!document.pointerLockElement);
 
   // It is full of the sea until somebody in it works the pump. It was built with its door to them,
   // so the lever beside the door is behind them and to one side.
