@@ -310,7 +310,7 @@ export class Builder implements GameSystem {
     if (this.kit.takeUpBuilder()) return null;
     return this.kit.hasBuilder
       ? 'Clear some space in the pack first.'
-      : 'Building needs a brickie. A bodger can make one.';
+      : 'You need a brickie to build. Make one at the bodger in the survey craft.';
   }
   private refuse(text: string): void {
     this.cue('denied');
