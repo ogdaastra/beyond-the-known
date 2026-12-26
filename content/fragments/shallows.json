@@ -381,7 +381,7 @@
         "piece": "sample_kit_part",
         "model": "sample_kit_part",
         "blueprint": "rcp_sample_kit",
-        "at": [-252.92, -24.48, -158.91],
+        "at": [-252.92, -24.51, -158.91],
         "turn": [-0.0366, 0.7794, -0.0192, 0.6251]
       },
       {
@@ -426,8 +426,8 @@
         "piece": "long_tongs_part",
         "model": "long_tongs_part",
         "blueprint": "rcp_long_tongs",
-        "at": [121.29, -9.63, -147.98],
-        "turn": [0.0394, 0.2833, 0.2063, -0.9358]
+        "at": [121.29, -9.66, -147.98],
+        "turn": [0.0402, 0.2833, 0.206, -0.9358]
       },
       {
         "piece": "long_cell_b",
@@ -471,8 +471,8 @@
         "piece": "tuned_pick_part",
         "model": "tuned_pick_part",
         "blueprint": "rcp_tuned_pick",
-        "at": [-71.88, -22.53, -149.09],
-        "turn": [0.0711, 0.002, 0.0295, 0.997]
+        "at": [-71.88, -22.51, -149.09],
+        "turn": [0.0706, 0.002, 0.0291, 0.9971]
       },
       {
         "piece": "reef_lamp_part",
@@ -510,7 +510,7 @@
         "piece": "sample_kit_case_2",
         "model": "sample_kit_case",
         "blueprint": "rcp_sample_kit",
-        "at": [-161.29, -26.12, -107.9],
+        "at": [-161.29, -26.13, -107.9],
         "turn": [0.0286, 0.9696, -0.0036, 0.2429]
       },
       {
@@ -555,14 +555,14 @@
         "piece": "long_tongs_part_2",
         "model": "long_tongs_part",
         "blueprint": "rcp_long_tongs",
-        "at": [-96.91, -25.63, -196.08],
+        "at": [-96.91, -25.66, -196.08],
         "turn": [-0.0315, 0.6385, -0.0527, -0.7671]
       },
       {
         "piece": "tuned_pick_part_2",
         "model": "tuned_pick_part",
         "blueprint": "rcp_tuned_pick",
-        "at": [-99.05, -25.91, -197.08],
+        "at": [-99.05, -25.89, -197.08],
         "turn": [0.0204, 0.0819, -0.0369, -0.9958]
       },
       {
