@@ -18,7 +18,6 @@ import {
 } from 'three';
 import { STRAP } from './arm-model';
 import { Spring } from './springs';
-import { HELD, swung } from './tether';
 import { DIM, FAINT, GLASS, INK, LIT, Screen, write } from './tool-screens';
 
 /** One ring on the face: what it measures, from 0 to 1, and whether there is too little left. */
@@ -45,20 +44,10 @@ export interface Sheet {
   readonly height: number;
   /** From those to the clip space of the view, by columns. */
   readonly clip: readonly number[];
-  /** How far whatever hangs behind it is still behind, or ahead. */
-  readonly trail: Trail;
   /** How far up it the light is that draws it, from 0 to 1, or null when that is not to be seen. */
   readonly sweep: number | null;
   /** Something has just shaken it. */
   readonly shaken: boolean;
-}
-export interface Trail {
-  /** Radians, clockwise about its foot. */
-  readonly turn: number;
-  /** In shares of its height: to the right, down, and away from whoever reads it. */
-  readonly x: number;
-  readonly y: number;
-  readonly away: number;
 }
 
 /** A picture that the bracelet holds in the air over itself. */
@@ -295,13 +284,13 @@ export class Bracelet {
   private leaving = false;
   /** How far it has come out of there. */
   private readonly open = new Spring();
-  private hang = HELD;
   private shaken = false;
   private up = 0;
   private sweep: number | null = null;
   private readonly unit = new Group();
   private readonly clip = new Matrix4();
   private readonly sheet = new Matrix4();
+  private readonly foot = new Vector3();
 
   constructor(housing: BufferGeometry, material: Material) {
     this.root.name = 'wrist-unit';
@@ -341,10 +330,10 @@ export class Bracelet {
   }
 
   /**
-   * `picture` is what it holds in the air, or null when there is nothing. `hang` is how that swings
-   * about, and `landed` the speed at which its wearer has come down in this frame.
+   * `picture` is what it holds in the air, or null when there is nothing. `landed` is the speed at
+   * which its wearer has come down in this frame.
    */
-  update(dt: number, picture: Picture | null, still: boolean, hang = HELD, landed = 0): void {
+  update(dt: number, picture: Picture | null, still: boolean, landed = 0): void {
     const { bands, view, open } = this;
     const { mesh, uniforms } = this.beam;
     this.seconds += dt;
@@ -361,7 +350,6 @@ export class Bracelet {
       this.leaving = false;
       open.set(0);
     }
-    this.hang = still ? HELD : hang;
     if (this.picture && landed > HARD && !still) this.shaken = true;
     this.light +=
       (Number(!!picture) - this.light) * (still ? 1 : 1 - Math.exp(-dt * (picture ? 13 : 24)));
@@ -391,7 +379,7 @@ export class Bracelet {
 
   /** Work out where the sheet is in the view, and tell whoever draws on it. */
   private stand(camera: Camera): void {
-    const { picture, clip, sheet, unit, hang, leaving, sweep } = this;
+    const { picture, clip, sheet, unit, leaving, sweep } = this;
     if (!picture) return;
     const { corners } = this.beam.uniforms;
     const across = picture.across();
@@ -406,21 +394,25 @@ export class Bracelet {
     const aspect = lens[5] / lens[0];
     const { height, up, out } = SHEET;
     const width = SHEET.width * Math.min(1, aspect / SHEET.aspect);
+    const open = Math.max(0.02, this.open.value);
     clip
       .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       .multiply(unit.matrixWorld)
-      .multiply(swung(hang, FOOT, Math.max(0.02, this.open.value)))
+      // It grows out of the glass, and is as fixed to the arm as the bracelet is.
+      .multiply(
+        sheet
+          .makeScale(open, open, open)
+          .setPosition(this.foot.copy(FOOT).multiplyScalar(1 - open)),
+      )
       .multiply(
         sheet.set(1, 0, 0, -width / 2, 0, -1, 0, up + height / 2, 0, 0, 1, out, 0, 0, 0, 1),
       );
     for (const [i, corner] of corners.value.entries())
       corner.set(i % 3 ? width : 0, i < 2 ? height : 0, 0, 1).applyMatrix4(clip);
-    const [roll, pitch, yaw, lift] = hang.trail;
     picture.place({
       width,
       height,
       clip: clip.elements,
-      trail: { turn: roll, x: yaw, y: lift / height, away: pitch },
       sweep,
       shaken: this.shaken,
     });

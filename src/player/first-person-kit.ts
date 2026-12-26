@@ -39,7 +39,6 @@ import { diving, Mask, type Shore } from './mask';
 import { WIPES } from './mask-moves';
 import type { Lungs } from './respiration';
 import { clamp, smooth, Spring } from './springs';
-import { Tether, type Hang } from './tether';
 import { torso } from './torso';
 import { Wrist, type WristServices } from './wrist';
 
@@ -111,7 +110,7 @@ export interface KitOptions {
   readonly fins?: () => boolean;
   /** What they wear on their body, by the name of the item, or null for the suit they came in. */
   readonly suit?: () => string | null;
-  /** How much the view may move by itself, from 0 to 1. The picture over the wrist does the same. */
+  /** How much the view may move by itself, from 0 to 1. An arm that holds a picture up does the same. */
   readonly share?: () => number;
   /** They have something to read right before them, and their hands go down out of the way. */
   readonly lowered?: () => boolean;
@@ -244,9 +243,6 @@ export class FirstPersonKit implements GameSystem {
     { at: new Vector3(), turn: new Quaternion() },
     { at: new Vector3(), turn: new Quaternion() },
   ] as const;
-  /** What swings the picture over the wrist, and the eyes a frame ago, for when they are carried. */
-  private readonly tether = new Tether();
-  private readonly eyes = { at: new Vector3(), turn: new Quaternion(), known: false };
   private readonly lag = { x: new Spring(), y: new Spring(), z: new Spring() };
 
   constructor(private readonly options: KitOptions) {}
@@ -593,14 +589,10 @@ export class FirstPersonKit implements GameSystem {
     const masked = this.dress(step, swims, free && !climbing && !scans, using || working);
     if (step > 0 && !still) this.errands(step, free && !climbing && !masked, swims);
 
-    this.eyes.known = false;
-    const share = options.share?.() ?? 1;
-    const hang = this.tether.walk(step, motion, body.course, camera.rotation.y, share);
     wrist?.update(
       dt,
       free && !climbing && !masked,
       still,
-      hang,
       motion.landed,
       !!this.mask?.work && hands.grips[0] > 0.5,
     );
@@ -628,6 +620,7 @@ export class FirstPersonKit implements GameSystem {
       controls: null,
       look: smooth(wrist?.raise ?? 0),
       level: smooth(wrist?.level ?? 0),
+      share: options.share?.() ?? 1,
       mask: this.mask?.work ?? null,
     });
     this.attach();
@@ -712,7 +705,7 @@ export class FirstPersonKit implements GameSystem {
     const controls = helm && this.sit(helm);
     const scans = !!helm && input.isDown('scan');
     const ready = !!helm && !!options.scanInFocus?.();
-    wrist?.update(real, !scans, still, this.carriedAlong(dt));
+    wrist?.update(real, !scans, still);
     // With nothing to hold, all there is to be seen of them is the arm that is looked at.
     const look = wrist?.raise ?? 0;
     this.show(!away && (!!helm || look > 0));
@@ -744,6 +737,7 @@ export class FirstPersonKit implements GameSystem {
       controls,
       look: smooth(look),
       level: smooth(wrist?.level ?? 0),
+      share: options.share?.() ?? 1,
     });
     this.attach();
     this.pull(null, hands.towing);
@@ -751,28 +745,6 @@ export class FirstPersonKit implements GameSystem {
     if (!helm) return;
     this.read(dt, ready);
     this.settle(helm, dt, still);
-  }
-
-  /** What a vehicle does to the picture over the wrist, going by where it takes their eyes. */
-  private carriedAlong(dt: number): Hang | undefined {
-    const { services, eyes, tether, look, level, options } = this;
-    if (!services || dt <= 0) return undefined;
-    const { position, quaternion } = services.render.camera;
-    const back = level.copy(quaternion).invert();
-    look.subVectors(position, eyes.at);
-    // Nobody is carried this far in a frame, except by being put down somewhere else.
-    const known = eyes.known && look.length() < 4;
-    if (known) look.divideScalar(dt).applyQuaternion(back);
-    else look.set(0, 0, 0);
-    // How far they have turned since, as they see it. Small enough to take it apart by axis.
-    const turned = eyes.turn.premultiply(back).invert();
-    const [nod, spin] = known ? [(2 * turned.x) / dt, (2 * turned.y) / dt] : [0, 0];
-    eyes.at.copy(position);
-    eyes.turn.copy(quaternion);
-    eyes.known = true;
-    look.z *= -1;
-    const flip = turned.w < 0 ? -1 : 1;
-    return tether.ride(dt, look, spin * flip, nod * flip, options.share?.() ?? 1);
   }
 
   /** Their legs, on the pedals. */
