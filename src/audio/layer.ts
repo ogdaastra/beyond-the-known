@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import type { Led, Manner } from './corners';
 import type { Bus } from './desk';
 import type { Field } from './field';
 import type { Library } from './library';
@@ -25,7 +26,12 @@ export interface Passage {
    * Returns the node to listen to in place of `source`. `carry` is how far it is loud, in metres, and
    * `answer` how much of the room's answer there is to be, from 0 to 1.
    */
-  pass(source: AudioNode, position?: Vec3, carry?: number, answer?: number): AudioNode;
+  pass(source: AudioNode, position?: Vec3, carry?: number, answer?: number, led?: Led): AudioNode;
+  /** Finds the way that a sound takes from there to the ear. */
+  lead?(position: Vec3, manner: Manner): Led | undefined;
+  /** Keeps `panner` where the sound is heard from, until `leave`. */
+  follow?(led: Led, panner: PannerNode): void;
+  leave?(led: Led): void;
 }
 
 /** Four seconds of even noise. Long enough that nobody hears it come round. */

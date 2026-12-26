@@ -5,6 +5,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { Corners, type Led, type Manner } from './corners';
 import { noise } from './field-sounds';
 import type { Field } from './field';
 import type { Passage, SoundLayer } from './layer';
@@ -72,6 +73,9 @@ const DIM = 2600;
 /** Seconds between two looks for the nearest rock, one side at a time. */
 const LOOK = 0.07;
 const solid = ['static', 'terrain'] as const;
+/** What a sound has to go round. Plants and loose stones are too small for that. */
+const stout = ['built', 'terrain'] as const;
+const rock = ['terrain'] as const;
 const sides: readonly Vec3[] = [
   [1, 0, 0],
   [-1, 0, 0],
@@ -86,12 +90,14 @@ export interface Enclosures {
   vast?(position: Vec3): boolean;
   /** The player is at the controls of something with a hull round it. */
   aboard(): boolean;
+  /** The doorways on the way from one place to another through closed spaces, open or shut. */
+  doors?(from: Vec3, to: Vec3): readonly Vec3[];
 }
 
 /**
  * Makes inside, outside and under water three different places to the ear. Rooms, rock and water
  * each give a sound back in their own way, and anything on the far side of a wall or of the
- * surface comes through dull.
+ * surface comes through dull. What has a way round comes that way.
  */
 export class Space implements GameSystem, SoundLayer, Passage {
   readonly bus = 'near';
@@ -115,11 +121,31 @@ export class Space implements GameSystem, SoundLayer, Passage {
   /** They have just gone through a door or a surface, so the next look is the right one. */
   private crossed = true;
   private readonly off: Unsubscribe[] = [];
+  private corners: Corners | null = null;
 
   constructor(private readonly enclosures: Enclosures) {}
 
   init(services: GameServices): void {
     this.services = services;
+    const { physics, world } = services;
+    const sight = (groups: typeof stout | typeof rock) => (from: Vec3, to: Vec3) => {
+      const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+      const far = Math.hypot(dx, dy, dz);
+      if (far < 1e-4) return Infinity;
+      const way: Vec3 = [dx / far, dy / far, dz / far];
+      return physics.raycast(from, way, far, groups)?.distance ?? Infinity;
+    };
+    this.corners = new Corners({
+      floor: (x, z, below) => world.heightAt(x, z, below),
+      sight: sight(stout),
+      rock: sight(rock),
+      between: (source) => {
+        if (this.enclosures.aboard()) return 'skin';
+        if (world.sampleWater(source).submerged !== this.wet) return 'skin';
+        return this.room || this.enclosures.within(source) ? 'wall' : null;
+      },
+      doors: (from, to) => this.enclosures.doors?.(from, to) ?? [],
+    });
     const soon = () => {
       this.sampleIn = 0;
       this.crossed = true;
@@ -127,7 +153,10 @@ export class Space implements GameSystem, SoundLayer, Passage {
     this.off.push(
       services.bus.on('player:medium-changed', soon),
       services.bus.on('shelter:changed', soon),
-      services.bus.on('save:loaded', soon),
+      services.bus.on('save:loaded', () => {
+        this.corners?.clear();
+        soon();
+      }),
     );
   }
 
@@ -191,31 +220,50 @@ export class Space implements GameSystem, SoundLayer, Passage {
   }
 
   /** How far up a sound from there is still heard, in hertz, or null when nothing is between. */
-  muffle(position: Vec3): number | null {
+  muffle(position: Vec3, led?: Led): number | null {
     const { services, ear } = this;
     if (!services) return null;
     const away = Math.hypot(position[0] - ear[0], position[1] - ear[1], position[2] - ear[2]);
     // The hull's own sounds are made right here. Everything else has to come through it.
     if (this.enclosures.aboard()) return away > 4 ? 950 : null;
     if (services.world.sampleWater(position).submerged !== this.wet) return 420;
-    return this.enclosures.within(position) === this.room ? null : 560;
+    if (this.enclosures.within(position) === this.room) return null;
+    // Through an open door it comes round the corner, and not through the wall.
+    return led && !led.walled ? null : 560;
   }
 
   /** A wall takes the top off a sound, and so does a long way. */
-  private dulled(position: Vec3): number | null {
+  private dulled(position: Vec3, led?: Led): number | null {
     const { ear } = this;
     const away = Math.hypot(position[0] - ear[0], position[1] - ear[1], position[2] - ear[2]);
-    const through = this.muffle(position);
+    const through = this.muffle(position, led);
     if (away < CLEAR) return through;
     const air = Math.max(DIM, 20000 * Math.exp((CLEAR - away) / 90));
     return Math.min(through ?? Infinity, air);
   }
 
-  pass(source: AudioNode, position?: Vec3, carry = 1, answer = 1): AudioNode {
+  private get under(): boolean {
+    return this.closed && !this.room;
+  }
+
+  lead(position: Vec3, manner: Manner): Led | undefined {
+    return this.corners?.find(position, manner, this.ear, this.under);
+  }
+
+  follow(led: Led, panner: PannerNode): void {
+    led.place(panner, this.ear);
+    this.corners?.follow(led);
+  }
+
+  leave(led: Led): void {
+    this.corners?.leave(led);
+  }
+
+  pass(source: AudioNode, position?: Vec3, carry = 1, answer = 1, led?: Led): AudioNode {
     const { context: ctx, send, ear } = this;
     if (!ctx || !send) return source;
     let heard = source;
-    const cutoff = position ? this.dulled(position) : null;
+    const cutoff = position ? this.dulled(position, led) : null;
     if (cutoff !== null) {
       const wall = ctx.createBiquadFilter();
       wall.type = 'lowpass';
@@ -233,10 +281,15 @@ export class Space implements GameSystem, SoundLayer, Passage {
     const away = Math.hypot(position[0] - ear[0], position[1] - ear[1], position[2] - ear[2]);
     const share = ctx.createGain();
     share.gain.value = (0.8 * answer * carry) / Math.max(carry, away);
+    const [dull, soft] = led?.connect(ctx) ?? [];
+    if (dull) {
+      heard.connect(dull);
+      heard = dull;
+    }
     heard.connect(share);
     if (walls) share.connect(walls.input);
     if (place !== 'open') share.connect(send);
-    return heard;
+    return soft ?? heard;
   }
 
   /** Rock over them, or all round. */
@@ -274,6 +327,7 @@ export class Space implements GameSystem, SoundLayer, Passage {
     const { services } = this;
     if (!services || services.clock.paused) return;
     services.render.camera.position.toArray(this.ear);
+    this.corners?.update(dt, this.context?.currentTime ?? 0, this.ear, this.under);
     this.wallIn -= dt;
     if (this.walls && this.wallIn <= 0) {
       this.wallIn = LOOK;
@@ -297,6 +351,6 @@ export class Space implements GameSystem, SoundLayer, Passage {
 
   dispose(): void {
     for (const stop of this.off.splice(0)) stop();
-    this.services = null;
+    this.services = this.corners = null;
   }
 }

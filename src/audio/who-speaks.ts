@@ -4,6 +4,11 @@ import { audioCueId, type AudioCueId } from '../contracts';
 const both = (...names: readonly string[]): ReadonlySet<AudioCueId> =>
   new Set(names.flatMap((name) => [audioCueId(name), audioCueId(`${name}_on`)]));
 
+/** The beat of the deep, which nothing may stand in the way of. */
+export const beatCues: ReadonlySet<AudioCueId> = new Set(
+  ['sounding_call', 'sounding_answer', 'sounding_echo'].map(audioCueId),
+);
+
 /** Mouths that open for the explorer alone. The world goes quiet before these, and stays quiet under them. */
 export const roarCues = both(
   ...['stoop_roar', 'cleft_roar', 'warden_roar', 'latelight_scream', 'cinder_roar'],
@@ -21,8 +26,7 @@ export const loudCues: ReadonlySet<AudioCueId> = new Set([
     ...['lampline_warn', 'lampline_sting'],
     ...['dark_moan', 'dark_warble', 'dark_groan', 'dark_swell', 'dark_knock'],
   ),
-  // The beat of the deep, which nothing may stand in the way of.
-  ...['sounding_call', 'sounding_answer', 'sounding_echo'].map(audioCueId),
+  ...beatCues,
 ]);
 
 /** What makes somebody jump. It can be asked to come more gently. */
@@ -57,4 +61,10 @@ export const smallCues = both(
   ...['burble_warble', 'burble_ask', 'burble_glad', 'burble_peep'],
   ...['trudge_go', 'trudge_steps', 'hangfire_back'],
   ...['cave_drop', 'stones_run', 'leaves_stir'],
+);
+
+/** Voices without a body. They are given a place only so that they come from somewhere. */
+export const looseCues = both(
+  ...['dark_moan', 'dark_warble', 'dark_groan', 'dark_swell', 'dark_knock'],
+  ...['sea_grunts', 'sea_toll', 'sea_pipes', 'sea_cracks', 'sea_drops'],
 );

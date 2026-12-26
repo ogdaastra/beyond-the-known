@@ -6,7 +6,8 @@ import {
   type Vec3,
 } from '../contracts';
 import type { Field } from './field';
-import type { SoundLayer } from './layer';
+import type { Led } from './corners';
+import type { Passage, SoundLayer } from './layer';
 import type { Library } from './library';
 
 /** Something at home that runs, wherever it stands. */
@@ -68,6 +69,16 @@ export const loops: Readonly<Record<string, Loop>> = {
 /** Heard no further off than this, and no more than this many at once. */
 const REACH = 17;
 const MOST = 6;
+/** How it fades with distance, and metres round its middle that are all machine. */
+const ROLLOFF = 1.5;
+const GIRTH = 0.8;
+
+/** What stands between a machine and the ear. */
+export interface Between extends Required<Pick<Passage, 'follow' | 'leave'>> {
+  lead: NonNullable<Passage['lead']>;
+  /** How far up a sound from there still carries, or null with nothing in between. */
+  muffle(position: Vec3, led?: Led): number | null;
+}
 
 interface Running {
   readonly source: AudioBufferSourceNode;
@@ -75,6 +86,7 @@ interface Running {
   readonly gain: GainNode;
   readonly panner: PannerNode;
   readonly loop: Loop;
+  readonly led: Led | undefined;
 }
 
 /**
@@ -98,8 +110,7 @@ export class MachineVoices implements GameSystem, SoundLayer {
 
   constructor(
     private readonly machines: () => readonly Machine[],
-    /** How far up a sound from there still carries, or null with nothing in between. */
-    private readonly muffle: (position: Vec3) => number | null,
+    private readonly between: Between,
   ) {}
 
   init(services: GameServices): void {
@@ -138,7 +149,13 @@ export class MachineVoices implements GameSystem, SoundLayer {
     );
   }
 
-  private start(ctx: AudioContext, field: Field, buffer: AudioBuffer, loop: Loop): Running {
+  private start(
+    ctx: AudioContext,
+    field: Field,
+    buffer: AudioBuffer,
+    loop: Loop,
+    position: Vec3,
+  ): Running {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
@@ -150,11 +167,19 @@ export class MachineVoices implements GameSystem, SoundLayer {
     gain.gain.value = 0;
     const panner = field.point();
     panner.refDistance = loop.carry;
-    panner.rolloffFactor = 1.5;
-    source.connect(wall).connect(gain).connect(panner);
+    panner.rolloffFactor = ROLLOFF;
+    source.connect(wall).connect(gain);
+    const { between } = this;
+    const led = between.lead(position, { carry: loop.carry, rolloff: ROLLOFF, girth: GIRTH });
+    if (led) {
+      const [dull, soft] = led.connect(ctx);
+      gain.connect(dull);
+      soft.connect(panner);
+      between.follow(led, panner);
+    } else gain.connect(panner);
     // Two of a kind side by side must not move together.
     source.start(0, Math.random() * buffer.duration);
-    return { source, wall, gain, panner, loop };
+    return { source, wall, gain, panner, loop, led };
   }
 
   private stop(key: string, fade: number): void {
@@ -162,10 +187,11 @@ export class MachineVoices implements GameSystem, SoundLayer {
     const { context: ctx } = this;
     if (!voice || !ctx) return;
     this.running.delete(key);
-    const { source, gain, panner } = voice;
+    const { source, gain, panner, led } = voice;
     gain.gain.setTargetAtTime(0, ctx.currentTime, fade / 4);
     source.onended = () => {
       panner.disconnect();
+      if (led) this.between.leave(led);
     };
     source.stop(ctx.currentTime + fade);
   }
@@ -201,14 +227,17 @@ export class MachineVoices implements GameSystem, SoundLayer {
         // It is sent for the first time that anybody is near one, and looked for again after that.
         const buffer = this.library?.get(loop.take);
         if (!buffer) continue;
-        voice = this.start(ctx, field, buffer, loop);
+        voice = this.start(ctx, field, buffer, loop, machine.position);
         this.running.set(machine.key, voice);
       }
       const now = ctx.currentTime;
-      const [x, y, z] = machine.position;
-      voice.panner.positionX.value = x;
-      voice.panner.positionY.value = y;
-      voice.panner.positionZ.value = z;
+      voice.led?.move(machine.position);
+      if (voice.led?.plain ?? true) {
+        const [x, y, z] = machine.position;
+        voice.panner.positionX.value = x;
+        voice.panner.positionY.value = y;
+        voice.panner.positionZ.value = z;
+      }
       // It fades to nothing before the edge of its reach, so it never starts out of the air.
       const edge = Math.min(1, (REACH - away) / 5);
       voice.gain.gain.setTargetAtTime(
@@ -216,9 +245,14 @@ export class MachineVoices implements GameSystem, SoundLayer {
         now,
         0.35,
       );
-      const cutoff = this.muffle(machine.position);
+      const cutoff = this.between.muffle(machine.position, voice.led);
       voice.wall.frequency.setTargetAtTime(cutoff ?? 20000, now, 0.12);
-      if (away < 4 && cutoff === null && !this.named.has(machine.kind)) {
+      if (
+        away < 4 &&
+        cutoff === null &&
+        (voice.led?.plain ?? true) &&
+        !this.named.has(machine.kind)
+      ) {
         this.named.add(machine.kind);
         this.caption(loop.caption);
       }
