@@ -15,8 +15,8 @@ These were all taken in the game, close to where you land.
 
 1. **Explore.** Walk, climb, swim and dive. Go towards whatever looks interesting: nothing on screen tells
    you where to go.
-2. **Study.** Scan what you find and listen with the receiver. What you find opens questions, and enough
-   evidence answers them, in whatever order you come across it. There are no chapters.
+2. **Study.** Scan what you find and listen with the receiver. Find enough,
+   in whatever order you come across it, and it starts to make sense. There are no chapters.
 3. **Gather and make.** Bring back materials, salvage wrecks and turn them into better equipment.
 4. **Build.** Put up homes on land and on the sea bed, power them, and come back to them when it gets dark,
    cold or deep.
