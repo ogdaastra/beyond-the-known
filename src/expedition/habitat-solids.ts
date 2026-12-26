@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { chargerAt } from './charger-model';
 import {
   DOOR_HALF,
   DOOR_HEIGHT,
@@ -235,6 +236,15 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
   planter: () => fitting(0.8),
   battery: () => fitting(1.8),
   cradle: () => fitting(1.3),
+  charger: () => [
+    {
+      ...box(
+        [chargerAt.deep / 2, chargerAt.up, 0],
+        [chargerAt.deep / 2, chargerAt.high, chargerAt.wide],
+      ),
+      target: true,
+    },
+  ],
   tank: () => fitting(1.78),
   garden: () => fitting(1.9),
   galley: () => fitting(2.02),

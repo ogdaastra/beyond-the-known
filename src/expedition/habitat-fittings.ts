@@ -1,4 +1,5 @@
 import type { BufferGeometry } from 'three';
+import { chargerAt, chargerShape } from './charger-model';
 import { fabricatorShape } from './fabricator-shape';
 import { Forge, type Lamp } from './forge';
 
@@ -178,6 +179,17 @@ function cradle(): Fitting {
   };
 }
 
+function charger(): Fitting {
+  const { body, glow } = chargerShape();
+  const over: Lamp = {
+    at: [0.12, chargerAt.up + chargerAt.high - 0.06, 0],
+    colour: 0xffd9a8,
+    power: 0.7,
+    reach: 0.3,
+  };
+  return { cabin: bake(body, over), glow: glow.build(0.001) };
+}
+
 /** Inner water volume of the tank, for whatever swims in it. */
 export const tankWater = { at: [-0.04, 1.2, 0], half: [0.24, 0.3, 0.62] } as const;
 export function fish(): BufferGeometry {
@@ -278,6 +290,7 @@ export const fittings: Readonly<Record<string, () => Fitting>> = {
   planter,
   battery,
   cradle,
+  charger,
   tank,
   shelf,
 };

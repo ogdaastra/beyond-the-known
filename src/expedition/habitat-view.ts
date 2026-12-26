@@ -20,6 +20,7 @@ import {
 } from 'three';
 import type { Vec3 } from '../contracts';
 import type { Airlock } from './airlock';
+import type { Charging } from './charger-model';
 import { Forge } from './forge';
 import { fish, sprout, sprouts, tankWater } from './habitat-fittings';
 import {
@@ -638,6 +639,7 @@ export class HomeView {
       readonly eye: Vec3;
       lock(piece: Piece): Airlock | undefined;
       growth(piece: Piece): number;
+      charging(piece: Piece): Charging;
     },
   ): void {
     this.clearance.value = state.inside ? INDOORS : OUTDOORS;
@@ -651,7 +653,7 @@ export class HomeView {
     this.lamps.color.copy(this.lamp).multiplyScalar(pulse);
     if (this.beams) this.beams.visible = state.glow === 'steady';
 
-    this.dressing.update(dt, state);
+    this.dressing.update(dt, { ...state, now: elapsed });
     this.figures.update(dt, elapsed, {
       lit: state.glow === 'steady',
       still: state.still,

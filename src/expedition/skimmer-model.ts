@@ -9,6 +9,7 @@ import {
   Vector2,
   type BufferGeometry,
 } from 'three';
+import { batteryShape } from './charger-model';
 import { Forge, type Station } from './forge';
 
 const ivory = 0xe7dec3;
@@ -117,6 +118,10 @@ export function skimmerModel(long: boolean) {
     grain: 0,
   });
   f.panel(seal, [0.03, 0.05, 0.05], { at: [x + 0.012, 0.055, 0], turn: [0, 0, -lean], grain: 0 });
+  // The well that its battery lies in, in front of the screen, between two orange clips.
+  f.panel(seal, [0.142, 0.016, 0.066], { at: [0.085, 0.056, 0], grain: 0 }, 0.006);
+  for (const end of [0.02, 0.15])
+    f.panel(accent, [0.012, 0.03, 0.07], { at: [end, 0.062, 0], grain: 0 }, 0.004);
   const paint = new MeshLambertMaterial({ vertexColors: true, emissive: 0x0d1620 });
   const body = new Mesh(f.buildSmooth(0, 0.7, 1000), paint);
   // A square of one by one that lies on the glass, seen from the back of the skimmer.
@@ -145,7 +150,10 @@ export function skimmerModel(long: boolean) {
   // Built with its nose along +X. The view looks along -Z.
   const frame = new Group();
   frame.rotation.y = Math.PI / 2;
-  frame.add(body, pane, ...fans);
+  const battery = new Mesh(batteryShape(0.8).buildSmooth(0), paint);
+  battery.position.set(0.138, 0.078, 0);
+  battery.rotation.z = Math.PI / 2;
+  frame.add(body, pane, battery, ...fans);
   const root = new Group();
   root.name = 'held-skimmer';
   root.add(frame);
@@ -173,12 +181,16 @@ export function skimmerModel(long: boolean) {
       geometry.setDrawRange(0, (lit * geometry.getAttribute('position').count) / CELLS);
       material.color.copy(lit <= 2 ? low : live);
     },
+    /** Whether its battery is in. */
+    battery(there: boolean) {
+      battery.visible = there;
+    },
     spin(angle: number) {
       for (const [i, fan] of fans.entries()) fan.rotation.x = i ? angle : -angle;
     },
     dispose() {
       root.removeFromParent();
-      for (const geometry of [body.geometry, blade]) geometry.dispose();
+      for (const geometry of [body.geometry, battery.geometry, blade]) geometry.dispose();
       cells?.geometry.dispose();
       cells?.material.dispose();
       paint.dispose();

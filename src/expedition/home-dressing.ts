@@ -10,6 +10,7 @@ import {
   type Material,
 } from 'three';
 import type { ExperimentDefinition, ItemDefinition } from '../contracts';
+import { ChargerDisplay, chargerShapes, type Charging } from './charger-model';
 import { Forge } from './forge';
 import {
   blossom,
@@ -105,6 +106,8 @@ export class Dressing {
   private salad: InstancedMesh | null = null;
   private pools: InstancedMesh | null = null;
   private lenses: InstancedMesh | null = null;
+  private chargers: { readonly pieces: readonly Piece[]; readonly display: ChargerDisplay } | null =
+    null;
   private readonly shown: { readonly mesh: InstancedMesh; readonly base: Matrix4 }[] = [];
   private readonly trials: {
     readonly piece: Piece;
@@ -127,6 +130,8 @@ export class Dressing {
       this.root.remove(batch);
       batch.dispose();
     }
+    this.chargers?.display.dispose();
+    this.chargers = null;
     this.rotors = this.salad = this.pools = this.lenses = null;
     this.shown.length = this.trials.length = 0;
   }
@@ -252,6 +257,20 @@ export class Dressing {
       light.setMatrixAt(0, this.work.multiplyMatrices(base, this.local));
       this.trials.push({ piece, mesh, light, tint: new Color(item.tint), base });
     }
+    const chargers = of('charger');
+    if (chargers.length) {
+      const display = new ChargerDisplay(
+        {
+          battery: shapes.get('battery', chargerShapes.battery),
+          segment: shapes.get('charge', chargerShapes.segment),
+        },
+        paints.inside,
+        paints.lamp,
+        chargers.map((piece) => this.stand(piece)),
+      );
+      this.root.add(display.batteries, display.meters);
+      this.chargers = { pieces: chargers, display };
+    }
     this.present(0);
   }
 
@@ -363,9 +382,16 @@ export class Dressing {
     state: {
       readonly still: boolean;
       readonly glow: 'steady' | 'low' | 'out';
+      readonly now: number;
       growth(piece: Piece): number;
+      charging(piece: Piece): Charging;
     },
   ): void {
+    const { chargers } = this;
+    chargers?.display.update(state.now, state.still, (i) => {
+      const piece = chargers.pieces[i];
+      return piece ? state.charging(piece) : { cells: [], fed: false };
+    });
     this.sprout((piece) => state.growth(piece));
     if (this.pools) this.pools.visible = state.glow !== 'out';
     if (this.lenses) this.lenses.visible = state.glow === 'steady';

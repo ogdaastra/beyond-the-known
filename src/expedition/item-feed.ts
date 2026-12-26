@@ -56,7 +56,8 @@ export class ItemFeed implements GameSystem {
     this.off.push(
       bus.on('inventory:changed', ({ item, delta, total, hold, reason }) => {
         // Putting something down, or sorting through a locker, needs no telling.
-        if (reason === 'discarded') return;
+        if (reason === 'discarded' || !delta) return;
+        if (reason === 'charged' && delta < 0) return;
         if (reason === 'moved' && (delta < 0 || this.root.querySelector(MENU))) return;
         const definition = kit.items.get(item);
         this.show({

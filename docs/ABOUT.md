@@ -31,7 +31,7 @@ There is no combat. You get through danger by watching, preparing and leaving in
 | C       | Crouch, dive               | N   | Habitat builder    |
 | Shift   | Run                        | L   | Lamp               |
 | E       | Use, get in and out        | G   | Use a supply       |
-| Q, held | Scan                       | B   | Fit a power cell   |
+| Q, held | Scan                       | B   | Swap a power cell  |
 | F, held | Use the receiver or tool   | X   | Run motors quietly |
 | Mouse   | Look                       | Esc | Pause and settings |
 | T       | See a vehicle from outside | H   | Sound the horn     |
@@ -72,7 +72,7 @@ and the words on the screen name its buttons. Touch the mouse and they name the 
 | X          | Use, get in and out          | Y           | Lamp                       |
 | LT, held   | Scan                         | RT, held    | Use the receiver or tool   |
 | LB, held   | Check your bracelet          | RB, held    | Run motors quietly         |
-| D-pad up   | Use a supply                 | D-pad down  | Fit a power cell           |
+| D-pad up   | Use a supply                 | D-pad down  | Swap a power cell          |
 | D-pad left | Habitat builder              | D-pad right | Sound the horn             |
 | View       | Pack, Materials and Findings | Menu        | Pause and settings         |
 

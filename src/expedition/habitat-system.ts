@@ -38,6 +38,7 @@ import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habita
 import type { Maker, OpenBench } from './bench-menu';
 import type { Site } from './wall-projector';
 import { minutes } from './minutes';
+import { CELL_POWER, emptyBays, feeds } from './charger';
 import type { Reserve } from './reserve';
 
 const VIEW = { low: 150, medium: 210, high: 280 } as const;
@@ -64,8 +65,6 @@ const LOW = 0.2;
 const PLENTY = 0.4;
 /** What one turn of an airlock by hand puts into the emergency cell. */
 const WOUND = 5;
-/** What a spare power cell holds, in a habitat's terms. */
-const SPARE = 45;
 
 interface Label {
   readonly text: string;
@@ -264,18 +263,26 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return habitats.roomAt([x, y + 0.2, z]) ?? habitats.roomAt([x, y + EYE, z]);
   }
 
+  /** Is the player standing in a room with no power left at all? */
+  get dark(): boolean {
+    const home = this.here();
+    return !!home && !this.lit(home);
+  }
   /** Is the player standing in a room that could use a spare cell? */
   get hungry(): boolean {
     const home = this.here();
     return !!home && home.power.charge < home.power.capacity * 0.5;
   }
   /** Fit a spare cell to the room the player is in. Says why when it cannot. */
-  recharge(amount: number): string | null {
+  recharge(): string | null {
     const home = this.here();
     if (!home) return 'You are not in a habitat.';
-    home.power.charge += SPARE * amount;
+    const { power } = home;
+    const given = this.kit.drain((power.capacity - power.charge) / CELL_POWER);
+    if (typeof given === 'string') return given;
+    power.charge += CELL_POWER * given;
     this.cue('cell_fit');
-    this.notify(`Spare cell fitted. ${this.report(home)}`);
+    this.notify(`The power cell is drained into the room. ${this.report(home)}`);
     return null;
   }
 
@@ -620,6 +627,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
     }
     const offer = this.life.label(home, piece);
     if (offer) return { text: offer };
+    if (shape === 'charger')
+      return this.kit.chargerLabel(piece.cells ?? emptyBays, home.power, home.rationed);
     if (shape === 'battery') return { text: `${name} · ${this.status(home)}` };
     if (module.sunlit && this.kit.habitats.light < 0.02) return { text: `${name} · no sun` };
     if (module.power > 0)
@@ -728,6 +737,9 @@ export class HabitatSystem implements GameSystem, AirPocket {
       case 'dock':
         this.harbour?.useDock(berthKey(home, piece));
         return;
+      case 'charger':
+        this.tend(services, piece, at);
+        return;
       case 'cradle':
         this.notify(
           kit.loadout.driveSpeed
@@ -741,6 +753,20 @@ export class HabitatSystem implements GameSystem, AirPocket {
         this.notify(this.report(home));
         this.cue('kit_move');
     }
+  }
+
+  /** Put batteries into a charger, or take them out. */
+  private tend(services: GameServices, piece: Piece, at: Vec3): void {
+    const done = this.kit.tend(piece.cells ?? emptyBays);
+    if (typeof done === 'string') {
+      this.notify(done);
+      this.cue('denied');
+      return;
+    }
+    piece.cells = done.cells;
+    this.cue(done.gained > 0 ? 'cell_out' : 'cell_fit', at);
+    this.interactions.relabel();
+    services.bus.emit('save:requested', { reason: 'checkpoint' });
   }
 
   /** The state of the power, in one sentence. */
@@ -876,6 +902,10 @@ export class HabitatSystem implements GameSystem, AirPocket {
           eye,
           lock: (piece) => entry.locks.get(piece.id),
           growth: (piece) => this.growth(entry.home, piece),
+          charging: ({ cells = emptyBays }) => ({
+            cells,
+            fed: !entry.home.rationed && feeds(entry.home.power),
+          }),
         });
       else entry.view.rest();
     }

@@ -454,7 +454,8 @@ export class Builder implements GameSystem {
         this.place(origin, heading, pose),
         problem || null,
       );
-    const turns = shapeOf(module.shape).socket !== 'bay';
+    const { socket } = shapeOf(module.shape);
+    const turns = socket !== 'bay' && socket !== 'wall';
     const { way } = candidate;
     const name = `${module.name}${way ? `, going ${way}` : ''}`;
     const turn = way ? `go ${way === 'up' ? 'down' : 'up'}` : 'turn';

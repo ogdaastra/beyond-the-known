@@ -186,6 +186,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('plate_done', { takes: takes('tools/plate-done', 1), gain: 0.12, wet: true }),
   cue('latch_work', { takes: takes('tools/latch', 4), gain: 0.5, vary: 0.06 }),
   cue('hatch_open', { takes: takes('tools/hatch', 1), gain: 0.2 }),
+  cue('cell_out', { takes: takes('tools/cell-out', 1), gain: 0.3 }),
   cue('cell_fit', { takes: takes('tools/cell', 1), gain: 0.33 }),
   cue('lamp_on', { takes: takes('tools/light-switch', 3), gain: 0.15 }),
   cue('lamp_off', { takes: takes('tools/light-switch', 3), gain: 0.13, speed: 0.88 }),

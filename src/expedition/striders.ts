@@ -339,19 +339,17 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
   /** The drive in the cradle and the one that the player has change places. Either can be missing. */
   private rack(vessel: Vessel): void {
     const { cradle } = vessel;
-    const own = this.kit.driveAt();
+    const own = this.kit.ownDrive();
     if (!cradle && !own) {
       this.cue('denied');
       return;
     }
-    const charge = this.kit.drive;
-    if (!this.kit.swapDrive(cradle?.item ?? null)) {
+    if (!this.kit.swapDrive(cradle?.item ?? null, cradle?.charge)) {
       this.cue('denied');
       this.notify('Clear some space in the pack first.');
       return;
     }
-    vessel.cradle = own ? { item: own, charge } : null;
-    if (cradle) this.kit.drive = cradle.charge;
+    vessel.cradle = own ? { item: own.item, charge: own.charge } : null;
     this.cue('dock_clamp', own ? null : vessel.position);
     this.changed();
     this.checkpoint();

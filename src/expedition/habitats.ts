@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ItemAmount, ModuleDefinition, Vec3 } from '../contracts';
+import { cellsSchema, type Cells } from './charger';
 import type { Berth } from './fleet';
 import {
   BERTH,
@@ -14,7 +15,7 @@ import {
   type Rect,
   type Shape,
 } from './habitat-shapes';
-import { Inventory, type StackSize } from './inventory';
+import { Inventory, type StackSize, slotSchema } from './inventory';
 import { Reserve } from './reserve';
 
 /** Charge every habitat can hold before it has any cells of its own. */
@@ -70,6 +71,8 @@ export interface Piece {
   shows?: string | undefined;
   /** The experiment that a laboratory is working on, or has finished and not told anybody about. */
   trial?: string | undefined;
+  /** Batteries in a charger, bay by bay. Always replaced as a whole. */
+  cells?: Cells | undefined;
   /** The animal over a hologram table. Left out, it is whatever was scanned last. */
   figure?: string | undefined;
 }
@@ -82,16 +85,14 @@ const pieceSchema = z.object({
   z: z.number(),
   turn: z.number(),
   host: z.number().int().nullable(),
-  bay: z.number().int().min(0).max(3).nullable(),
+  bay: z.number().int().min(0).max(15).nullable(),
   depth: z.number().min(0),
   style: z.number().int().min(0).max(15).optional(),
   shows: z.string().optional(),
   trial: z.string().optional(),
   figure: z.string().optional(),
+  cells: cellsSchema.optional(),
 });
-const slotSchema = z
-  .object({ item: z.string(), count: z.number().int().min(1).max(999) })
-  .nullable();
 export const homeSchema = z.object({
   id: z.number().int().min(1),
   origin: z.tuple([z.number(), z.number(), z.number()]),
@@ -255,7 +256,8 @@ export class Habitats {
       const angle = loose ? piece.turn : (piece.turn * Math.PI) / 2;
       return { x: piece.x, y: piece.y, z: piece.z, angle };
     }
-    const bay = this.shape(host).bays[piece.bay ?? 0];
+    const { bays, walls = [] } = this.shape(host);
+    const bay = (socket === 'wall' ? walls : bays)[piece.bay ?? 0];
     if (!bay) throw new Error('Missing bay');
     const angle = (host.turn * Math.PI) / 2;
     const [x, z] = spin(bay.x, bay.z, angle);
@@ -338,7 +340,7 @@ export class Habitats {
   /** The best place for a module where the player is looking, whether or not it fits there. */
   propose(module: ModuleDefinition, aim: Aim, ground: Ground): Candidate {
     const shape = shapeOf(module.shape);
-    if (shape.socket === 'bay') return this.inBay(module, aim, ground);
+    if (shape.socket === 'bay' || shape.socket === 'wall') return this.inBay(module, aim, ground);
     if (shape.socket === 'yard') return this.inYard(module, shape, aim, ground);
     if (shape.socket === 'floor') return this.onFloor(module, shape, aim, ground);
     const joined = this.onPort(module, shape, aim, ground);
@@ -519,13 +521,21 @@ export class Habitats {
   }
 
   private inBay(module: ModuleDefinition, aim: Aim, ground: Ground): Candidate {
+    const hangs = shapeOf(module.shape).socket === 'wall';
     let best: { home: Home; host: Piece; bay: number } | null = null;
     let lowest = Infinity;
     for (const home of this.homes)
       for (const host of home.pieces)
-        for (const [bay, spot] of this.shape(host).bays.entries()) {
+        for (const [bay, spot] of (hangs
+          ? (this.shape(host).walls ?? [])
+          : this.shape(host).bays
+        ).entries()) {
           const [x, zz] = spin(spot.x, spot.z, (host.turn * Math.PI) / 2);
-          const score = this.score(aim, home.toWorld(host.x + x, host.y + 1, host.z + zz), 0.6);
+          const score = this.score(
+            aim,
+            home.toWorld(host.x + x, host.y + (hangs ? 1.4 : 1), host.z + zz),
+            0.6,
+          );
           if (score === null || score >= lowest) continue;
           // Only from inside the same room. A wall in between would hide what was built.
           const stood = this.roomAt([aim.feet[0], aim.feet[1] + 0.2, aim.feet[2]]);
@@ -558,7 +568,9 @@ export class Habitats {
         heading: Math.atan2(dz, -dx),
         piece,
         pose: { x: 0, y: 0, z: 0, angle: 0 },
-        problem: 'It goes in the corner of a room. Stand inside one.',
+        problem: hangs
+          ? 'It goes on the wall of a room. Stand inside one.'
+          : 'It goes in the corner of a room. Stand inside one.',
       };
     }
     const { home, host, bay } = best;
@@ -572,7 +584,12 @@ export class Habitats {
       bay,
       depth: host.depth,
     };
-    const taken = home.pieces.some((other) => other.host === host.id && other.bay === bay);
+    const taken = home.pieces.some(
+      (other) =>
+        other.host === host.id &&
+        other.bay === bay &&
+        (this.shape(other).socket === 'wall') === hangs,
+    );
     const pose = this.pose(home, piece);
     const [fx, , fz] = home.toLocal(aim.feet);
     return {
@@ -583,8 +600,10 @@ export class Habitats {
       piece,
       pose,
       problem: taken
-        ? 'That corner is taken.'
-        : Math.hypot(fx - pose.x, fz - pose.z) < 1.05
+        ? hangs
+          ? 'Something hangs there already.'
+          : 'That corner is taken.'
+        : Math.hypot(fx - pose.x, fz - pose.z) < (hangs ? 0.5 : 1.05)
           ? TOO_CLOSE
           : this.full(home),
     };
@@ -905,6 +924,7 @@ export class Habitats {
     const module = this.module(piece.module);
     if (home.pieces.some(({ host }) => host === piece.id)) return 'Take out what is inside first.';
     if (piece.shows) return 'Take out what is on show first.';
+    if (piece.cells?.some((cell) => cell !== null)) return 'Take the power cells out first.';
     if (piece.trial) return 'See its experiment through first.';
     if (module.spaces && home.storage.used > home.storage.capacity - module.spaces)
       return 'Empty the lockers first.';

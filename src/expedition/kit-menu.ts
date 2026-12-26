@@ -12,6 +12,7 @@ import {
 import { BESIDE, MENU, shut } from '../core';
 import { craftClass } from './crafts';
 import { el } from './el';
+import { percent } from './charger';
 import type { Bench, CraftBlock, Expedition, Ingredient } from './expedition';
 import { whereabouts } from './field-bags';
 import { Vessel } from './fleet';
@@ -544,8 +545,7 @@ export class KitMenu implements GameSystem {
   }
   private lies(place: Place, index: number): Slot {
     if (place === 'worn') {
-      const item = this.kit.worn.get(slots[index] ?? 'hand');
-      return item ? { item, count: 1 } : null;
+      return this.kit.wornAt(slots[index] ?? 'hand');
     }
     if (place === 'bay') return this.hold?.bays.at(index) ?? null;
     return (place === 'locker' ? this.bench?.storage : this.kit.pack)?.at(index) ?? null;
@@ -576,8 +576,17 @@ export class KitMenu implements GameSystem {
     control.append(icon(item?.icon ?? '', item?.tint ?? '#8899aa'));
     if (slot.count > 1) control.append(el('b', '', String(slot.count)));
     const name = this.kit.name(slot.item);
+    const charge = this.kit.chargeOf(slot);
+    const words = [name];
+    if (slot.count > 1) words.push(String(slot.count));
+    if (charge !== null) {
+      const level = el('i', 'kit-charge');
+      level.style.setProperty('--charge', String(charge));
+      control.append(level);
+      words.push(`${percent(charge)} charged`);
+    }
     control.title = name;
-    control.setAttribute('aria-label', slot.count > 1 ? `${name}, ${String(slot.count)}` : name);
+    control.setAttribute('aria-label', words.join(', '));
     control.ondblclick = () => {
       this.swift(place, index);
     };
@@ -844,7 +853,14 @@ export class KitMenu implements GameSystem {
     const { index, place } = picked;
     const where = { pack: 'in the pack', locker: 'stored', worn: 'fitted', bay: 'fitted' }[place];
     panel.append(...itemWords(this.kit, item));
-    panel.firstElementChild?.append(el('small', '', `${String(slot.count)} ${where}`));
+    const charge = kit.chargeOf(slot);
+    panel.firstElementChild?.append(
+      el(
+        'small',
+        '',
+        `${String(slot.count)} ${where}${charge === null ? '' : `, ${percent(charge)} charged`}`,
+      ),
+    );
     const actions = el('div', 'kit-actions');
     if (place === 'worn')
       actions.append(
