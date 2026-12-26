@@ -35,10 +35,12 @@ export function upright(
     ...(gaps && { gaps }),
     bends: (a, b) => among(places, a, b),
   });
+  // The joint over the last course ends a little further in and up, so nothing gapes round the head.
+  const rim = -(look.deep ?? 0.06) - 0.02;
   /** Across it at this height, looking away from what lies `into` it. */
   const close = (up: number, into: number) => {
-    const near = half.map((s) => face(s, up, -0.06));
-    const far = half.map((s) => face(round - s, up, -0.06));
+    const near = half.map((s) => face(s, up, rim));
+    const far = half.map((s) => face(round - s, up, rim));
     // It may lie on the slant, so each part looks away from its own.
     const inside = half.map((s) => face(s, up + into, 0));
     const first = near[0];
@@ -52,8 +54,8 @@ export function upright(
       }
     });
   };
-  close((look.rows.at(-1)?.high ?? 0) + 0.02, -1);
-  if (sole) close((look.rows[0]?.low ?? 0) - 0.045, 1);
+  close((look.rows.at(-1)?.high ?? 0) + 0.035, -1);
+  if (sole) close((look.rows[0]?.low ?? 0) - 0.035, 1);
 }
 
 /** The places round an end with this much outline: for one that is `long` from side to side. */

@@ -71,10 +71,12 @@ export function pierced(
   const most = hole?.wide(sill) ?? 0;
   const part = most / long;
   const lids = hole ? [0.5 - part, 0.5 + part].map((t) => end + t * long) : [];
-  const parts = max(1, pieces(long, hole ? 2.2 : 2.4));
-  const corners = [...oval(end, long, 3, parts), ...lids]
-    .sort((a, b) => a - b)
-    .filter((s, i, own) => !i || s - (own[i - 1] ?? 0) > 0.09 || lids.includes(s));
+  const parts = max(1, pieces(long, hole ? 2.2 : 1.7));
+  const own = oval(end, long, end < 0.5 ? 2 : 3, parts);
+  // A bend close beside an edge of the opening gives way to it.
+  const corners = [...own.filter((s) => lids.every((lid) => abs(lid - s) > 0.09)), ...lids].sort(
+    (a, b) => a - b,
+  );
   const last = levels.at(-1) ?? 1;
   /** The opening here: its left and its right edge. */
   const lips = (y: number): readonly [number, number] => {
@@ -100,10 +102,22 @@ export function pierced(
     const much = out / (hypot(tip, side) || 1);
     return place(u + tip * (nose + swell + much), y, side * (deep + swell + much));
   };
+  // Its top goes straight from bend to bend, so that a joint between two of them stays under the head.
+  const crest = corners.map((s) => {
+    const { t, nose: tip } = outline(s, end, long);
+    const u = (2 * t - 1) * reach + tip * nose;
+    return [u, top(u)] as const;
+  });
+  const crown = (u: number) => {
+    const next = crest.findIndex(([at]) => at >= u);
+    const [a, b] = [crest[max(0, next - 1)], crest.at(next)];
+    if (!a || !b) return top(u);
+    return b[0] - a[0] < 1e-6 ? b[1] : mix(a[1], b[1], (u - a[0]) / (b[0] - a[0]));
+  };
   // The courses keep level beside an opening, and are drawn out over it.
   const from = hole ? close : foot + 0.3 * (last - foot);
   const drawn = (u: number, y: number) =>
-    y <= from ? y : from + ((y - from) * (top(u) - from)) / (last - from);
+    y <= from ? y : from + ((y - from) * (crown(u) - from)) / (last - from);
   const face: Surface = (s, y, out) => {
     const around = ((s % (2 * all)) + 2 * all) % (2 * all);
     const { t, side, nose: tip } = outline(around, end, long);
