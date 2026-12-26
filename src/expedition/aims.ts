@@ -66,7 +66,7 @@ export function source(sight: Sight, { gather }: Shortfall): Lead | null {
   for (const deposit of content.deposits ?? []) {
     const { id, yields, sites, toolTier } = deposit;
     const found = yields.find(({ item }) => wanted.has(item));
-    if (!found || deposit.deprecated || !kit.canWork(toolTier)) continue;
+    if (!found || deposit.deprecated || !kit.owns(toolTier)) continue;
     if (!kit.surveyed.has(id) && !kit.handled.has(found.item)) continue;
     for (const [i, [x, z]] of sites.entries())
       if ((kit.resting.get(`${id}:${String(i)}`) ?? 0) <= now)
@@ -78,7 +78,7 @@ export function source(sight: Sight, { gather }: Shortfall): Lead | null {
       parts.some(
         ({ part, yields, toolTier, needs }) =>
           !kit.opened.has(`${id}:${part}`) &&
-          kit.canWork(toolTier, needs) &&
+          kit.owns(toolTier, needs) &&
           yields.some(({ item }) => wanted.has(item)),
       )
     )
@@ -111,7 +111,7 @@ function making(sight: Sight, name: string, needs: readonly ItemAmount[], where:
     const deposit = sight.content.deposits?.find(({ yields }) =>
       yields.some((entry) => entry.item === first.item),
     );
-    const blunt = deposit && !kit.canWork(deposit.toolTier) ? ' It takes a pick.' : '';
+    const blunt = deposit && !kit.owns(deposit.toolTier) ? ' It takes a pick.' : '';
     const { source: found = '' } = item ?? {};
     const known =
       kit.handled.has(first.item) || !found

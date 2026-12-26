@@ -17,6 +17,22 @@ const items: ItemDefinition[] = [
     stack: 1,
     equipment: { slot: 'drive', effects: { driveSpeed: 5, driveSeconds: 100 } },
   },
+  {
+    ...base,
+    id: 'cutter',
+    name: 'Arc cutter',
+    category: 'equipment',
+    stack: 1,
+    equipment: { slot: 'hand', effects: { toolTier: 2, gatherSpeed: 3, cutSeconds: 100 } },
+  },
+  {
+    ...base,
+    id: 'pick',
+    name: 'Pick',
+    category: 'equipment',
+    stack: 1,
+    equipment: { slot: 'hand', effects: { toolTier: 1, gatherSpeed: 1.6 } },
+  },
 ];
 
 function setOut(...pack: (readonly [item: string, count: number, charge?: number])[]) {
@@ -161,4 +177,89 @@ it('charges on the craft while they are somewhere else', () => {
   kit.charger = [0, null, null, null];
   for (let i = 0; i < 61; i++) kit.charge(1);
   expect(kit.charger[0]).toBe(1);
+});
+
+it('runs a cutter down while it cuts, and not while hands do the work', () => {
+  const kit = setOut(['cutter', 1]);
+  expect(kit.takeUpTool(2)).toBe(true);
+  kit.wear(0, 10);
+  expect(kit.handCell()?.charge).toBe(1);
+  kit.wear(2, 10);
+  kit.wear(1, 10);
+  expect(kit.handCell()?.charge).toBeCloseTo(0.8);
+  kit.wear(2, 1000);
+  expect(kit.handCell()?.charge).toBe(0);
+  // A pick has nothing in it to run down.
+  const plain = setOut(['pick', 1]);
+  plain.takeUpTool(1);
+  plain.wear(1, 1000);
+  expect([plain.handCell(), plain.canWork(1)]).toEqual([null, true]);
+});
+
+it('leaves an empty cutter alone, and takes the pick or a cutter with charge instead', () => {
+  const kit = setOut(['cutter', 1, 0], ['pick', 1]);
+  expect([kit.canWork(2), kit.canWork(1)]).toEqual([false, true]);
+  expect(kit.emptyFor(2)?.id).toBe('cutter');
+  expect(kit.emptyFor(1)).toBeNull();
+  expect(kit.emptyFor(3)).toBeNull();
+  expect(kit.takeUpTool(1)).toBe(true);
+  expect(kit.wornIn('hand')?.id).toBe('pick');
+
+  const two = setOut(['cutter', 1, 0], ['cutter', 1, 0.5]);
+  two.equip(0);
+  expect(two.takeUpTool(2)).toBe(true);
+  expect(two.handCell()?.charge).toBe(0.5);
+});
+
+it('gives no speed to bare hands from a cutter that is empty', () => {
+  const kit = setOut(['cutter', 1]);
+  kit.equip(0);
+  expect(kit.pace).toBe(3);
+  kit.wear(2, 100);
+  expect(kit.pace).toBe(1);
+});
+
+it('changes the battery of a cutter, and of one that is empty in the pack', () => {
+  const kit = setOut(['cutter', 1, 0.1], ['cell', 1]);
+  kit.equip(0);
+  expect(kit.eject('hand')).toBeNull();
+  kit.insert();
+  expect(kit.handCell()?.charge).toBe(1);
+  expect(charges(kit)).toEqual([0.1]);
+
+  const put = setOut(['pick', 1], ['cutter', 1, 0], ['cell', 1]);
+  put.equip(0);
+  const index = put.handCell()?.index;
+  expect(put.pack.at(index ?? -1)?.item).toBe('cutter');
+});
+
+it('never loses a battery when a second change begins before the first is done', () => {
+  const kit = towed(0.2, ['cutter', 1, 0.1], ['cell', 1], ['cell', 1, 0.9]);
+  kit.equip(kit.pack.contents().findIndex((slot) => slot?.item === 'cutter'));
+  expect(kit.eject('drive')).toBeNull();
+  expect(kit.eject('hand')).toBeNull();
+  kit.insert();
+  expect([kit.drive, kit.handCell()?.charge]).toEqual([1, 0.9]);
+});
+
+it('saves what is left in a cutter, and opens an older save with a full one', () => {
+  const kit = setOut(['cutter', 1]);
+  kit.equip(0);
+  kit.wear(2, 40);
+  const provider = kit.saveProvider();
+  const saved = provider.parse(JSON.parse(JSON.stringify(provider.capture())));
+  kit.reset();
+  provider.restore(saved);
+  expect(kit.handCell()?.charge).toBeCloseTo(0.6);
+  provider.restore(
+    provider.parse({ ...saved, tool: undefined, pack: [{ item: 'cutter', count: 1 }] }),
+  );
+  expect(kit.handCell()?.charge).toBe(1);
+  expect(kit.canWork(2)).toBe(true);
+  expect(kit.chargeOf({ item: 'cutter', count: 1 })).toBe(1);
+  // A battery that is on its way in when they save is not lost.
+  kit.wear(2, 90);
+  kit.pack.add([{ item: 'cell', count: 1 }]);
+  kit.eject('hand');
+  expect(provider.capture().tool).toBeUndefined();
 });

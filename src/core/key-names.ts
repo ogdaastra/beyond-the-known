@@ -32,6 +32,35 @@ const names = new Map<string, string>([
   ['Backquote', '`'],
 ]);
 
+/**
+ * What is written on the screen for whoever plays on it (src/ui/touch-controls.ts). One button goes
+ * up in every way that there is, and one goes down.
+ */
+const touches: Partial<Record<InputAction, string>> = {
+  move_forward: 'Left thumb',
+  move_back: 'Left thumb',
+  move_left: 'Left thumb',
+  move_right: 'Left thumb',
+  sprint: 'Full push',
+  jump: 'Up',
+  swim_up: 'Up',
+  crouch: 'Down',
+  swim_down: 'Down',
+  interact: 'Use',
+  scan: 'Scan',
+  use_equipment: 'Tool',
+  inventory: 'Pack',
+  lamp: 'Lamp',
+  quick_use: 'Supply',
+  recharge: 'Power',
+  build: 'Build',
+  quiet: 'Quiet',
+  outside_view: 'View',
+  horn: 'Horn',
+  glance: 'Wrist',
+  pause: 'Pause',
+};
+
 /** Whether a code in the bindings is a button of a controller, and not a key. */
 export const onPad = (code: string): boolean => pads.has(code);
 
@@ -51,6 +80,7 @@ export function keyName(
   input: Pick<InputService, 'bindings' | 'device'>,
   action: InputAction,
 ): string {
+  if (input.device === 'touch') return touches[action] ?? '';
   const pad = input.device === 'pad';
   if (pad && action.startsWith('move_')) return 'Left stick';
   const code = input.bindings()[action].find((each) => onPad(each) === pad);

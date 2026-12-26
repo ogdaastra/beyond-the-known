@@ -32,6 +32,23 @@ const NUDGE = 3;
 const PUSH = 0.4;
 const SWEEP = 160;
 
+/** Milliseconds after a finger has left the screen in which a mouse that moves is only its echo. */
+const ECHO = 800;
+/** A finger on glass goes less far than a mouse on a desk, so the view turns further for it. */
+const SWIPE = 1.6;
+/** Buttons at the side of a tablet, and letters from a keyboard on its screen, are not a keyboard. */
+const SIDE = /^$|^(Audio|Volume|Media|Browser|Launch|Power|Unidentified)/;
+
+/** What the controls on the screen tell the game. */
+export interface TouchHands {
+  /** The stick under the left thumb, right and forward, from -1 to 1. */
+  move(right: number, forward: number): void;
+  /** A finger went over the view, by so many pixels. */
+  look(dx: number, dy: number): void;
+  /** A button for one or more actions goes down, or comes up. */
+  press(actions: readonly InputAction[], down: boolean): void;
+}
+
 export interface PadOptions {
   readonly menu?: PadMenu;
   readonly changed?: (device: InputDevice) => void;
@@ -49,6 +66,9 @@ export class BrowserInput implements InputService {
   private turnedFrame = -1;
   private readonly pads: Gamepads | null = null;
   private hands: InputDevice = 'keys';
+  /** The stick on the screen, right and forward, and when a finger was last on the glass. */
+  private thumb: Vec2 = still;
+  private touched = -Infinity;
   /** The button of a pad that keeps them running after it is let go. */
   private running: string | null = null;
   private readonly listeners = new AbortController();
@@ -99,8 +119,31 @@ export class BrowserInput implements InputService {
     // Before anybody else, so that whatever this opens already has the right names on it.
     const keys = { ...options, capture: true };
     const byHand = (event: Event) => {
-      if (event.isTrusted) this.take('keys');
+      if (!event.isTrusted) return;
+      if (this.hands === 'touch') {
+        // Every tap is followed by the clicks of a mouse that is not there.
+        if (event.type !== 'keydown' && event.timeStamp - this.touched < ECHO) return;
+        if (event.type === 'keydown' && SIDE.test((event as KeyboardEvent).code)) return;
+      }
+      this.take('keys');
     };
+    const byFinger = (event: PointerEvent) => {
+      if (!event.isTrusted || event.pointerType === 'mouse') return;
+      if (event.type === 'pointerdown') this.take('touch');
+      this.touched = event.timeStamp;
+    };
+    for (const kind of ['pointerdown', 'pointerup', 'pointercancel'] as const)
+      doc.addEventListener(kind, byFinger, keys);
+    // A finger that rests on the glass asks for nothing, unless it is on something to write in.
+    doc.addEventListener(
+      'contextmenu',
+      (event) => {
+        const { target } = event;
+        const writes = target instanceof Element && target.matches('input[type="text"], textarea');
+        if (this.hands === 'touch' && !writes) event.preventDefault();
+      },
+      keys,
+    );
     for (const kind of ['keydown', 'mousedown']) doc.addEventListener(kind, byHand, keys);
     doc.addEventListener(
       'mousemove',
@@ -151,25 +194,21 @@ export class BrowserInput implements InputService {
       'mousemove',
       (event) => {
         // A dialog has the pointer from the moment it opens, which is a little before the lock ends.
-        if (!this.pointerLocked || doc.querySelector(MENU)) return;
+        if (!this.pointerLocked || this.hands === 'touch' || doc.querySelector(MENU)) return;
         if (this.firstMotion) {
           // Chromium can report a warp to (0, 0) when acquiring lock.
           this.firstMotion = false;
           if (event.movementX === -event.clientX && event.movementY === -event.clientY) return;
         }
-        if (this.motionFrame !== clock.frame) {
-          this.delta[0] = this.delta[1] = 0;
-          this.motionFrame = clock.frame;
-        }
-        this.delta[0] += event.movementX;
-        this.delta[1] += event.movementY;
+        this.turn(event.movementX, event.movementY);
       },
       options,
     );
     doc.addEventListener(
       'mousedown',
       (event) => {
-        if (this.pointerLocked) this.press('Mouse' + String(event.button));
+        if (this.pointerLocked && this.hands !== 'touch')
+          this.press('Mouse' + String(event.button));
       },
       options,
     );
@@ -192,19 +231,48 @@ export class BrowserInput implements InputService {
     if (doc.defaultView) this.pads = this.listen(doc.defaultView);
   }
 
+  private readonly send = (type: 'keydown' | 'keyup', code: string): void => {
+    const doc = this.canvas.ownerDocument;
+    const open = doc.querySelector(MENU);
+    const inside = open && doc.activeElement?.closest(MENU) ? doc.activeElement : open;
+    const event = new KeyboardEvent(type, { code, bubbles: true, cancelable: true });
+    (inside ?? this.canvas).dispatchEvent(event);
+  };
+
+  /** The buttons on the screen press the keys of their actions, as those of a pad do. */
+  readonly touch: TouchHands = {
+    move: (right, forward) => {
+      this.thumb = [right, forward];
+    },
+    look: (dx, dy) => {
+      if (this.hands === 'touch') this.turn(dx * SWIPE, dy * SWIPE);
+    },
+    press: (actions, down) => {
+      const codes = actions.flatMap((action) => {
+        const all = this.layout[action];
+        return all.find((code) => !onPad(code)) ?? all[0] ?? [];
+      });
+      for (const code of new Set(codes)) this.send(down ? 'keydown' : 'keyup', code);
+    },
+  };
+
+  private turn(dx: number, dy: number): void {
+    if (this.motionFrame !== this.clock.frame) {
+      this.delta[0] = this.delta[1] = 0;
+      this.motionFrame = this.clock.frame;
+    }
+    this.delta[0] += dx;
+    this.delta[1] += dy;
+  }
+
   /**
    * The buttons of a pad come in as keys do, with codes of their own. So whatever listens for the
    * key of an action, such as a menu that shuts on the key that opened it, knows them as well.
    */
   private listen(view: Window): Gamepads {
-    const { canvas, pad } = this;
-    const doc = canvas.ownerDocument;
-    const send = (type: 'keydown' | 'keyup', code: string) => {
-      const open = doc.querySelector(MENU);
-      const inside = open && doc.activeElement?.closest(MENU) ? doc.activeElement : open;
-      const event = new KeyboardEvent(type, { code, bubbles: true, cancelable: true });
-      (inside ?? canvas).dispatchEvent(event);
-    };
+    const { pad } = this;
+    const doc = this.canvas.ownerDocument;
+    const send = this.send;
     return new Gamepads(
       view,
       {
@@ -267,14 +335,18 @@ export class BrowserInput implements InputService {
   private take(device: InputDevice): void {
     if (this.hands === device) return;
     this.hands = device;
+    this.thumb = still;
     this.pad.changed?.(device);
+    // Nobody needs the mouse now. Whoever hears that it is free knows by then why.
+    if (device === 'touch' && this.pointerLocked) this.canvas.ownerDocument.exitPointerLock();
   }
 
-  /** How far the left stick is pushed the way of an action. A dialog may have the use of it. */
+  /** How far the left stick, or the one on the screen, is pushed the way of an action. A dialog may have the use of it. */
   private push(action: InputAction): number {
     const way = ways[action];
-    if (!way || !this.pads || this.hands !== 'pad') return 0;
-    const far = this.pads.move[way[0]] * way[1];
+    if (!way || this.hands === 'keys') return 0;
+    const stick = this.hands === 'pad' ? this.pads?.move : this.thumb;
+    const far = (stick?.[way[0]] ?? 0) * way[1];
     if (far <= 0) return 0;
     const open = this.canvas.ownerDocument.querySelector(MENU);
     return !open || open.hasAttribute('data-walk') ? far : 0;
@@ -307,7 +379,8 @@ export class BrowserInput implements InputService {
   }
 
   requestPointerLock(): void {
-    if (this.pointerLocked || this.listeners.signal.aborted) return;
+    // A finger turns the view without it.
+    if (this.pointerLocked || this.hands === 'touch' || this.listeners.signal.aborted) return;
     try {
       // Older browsers return void. A denied request can be retried on the next click.
       void Promise.resolve(this.canvas.requestPointerLock()).catch(() => undefined);
