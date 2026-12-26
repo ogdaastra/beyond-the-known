@@ -19,16 +19,17 @@ import { FILE, Trudge } from './trudge';
 import { Turncoat } from './turncoat';
 import { Attention } from './vigil';
 
+/** Whose kinds these are. */
+const habits: Readonly<Record<SlopeHabit, true>> = {
+  walks_in_line: true,
+  strings_lights: true,
+  turns_out: true,
+  hangs_lit: true,
+};
+
 const { cos, exp, hypot, max, sin } = Math;
 type Grown = CreatureDefinition & { readonly habit: SlopeHabit };
 
-/** How far off each can be scanned, in metres. */
-const reach: Readonly<Record<SlopeHabit, number>> = {
-  walks_in_line: 14,
-  strings_lights: 16,
-  turns_out: 13,
-  hangs_lit: 14,
-};
 /** Metres at which the water round a chain goes quiet, and at which it can't get any quieter. */
 const HUSH: Looming['hush'] = [22, 9];
 /** Nobody wants more than one line of these, or a sky of those, at a time. */
@@ -81,10 +82,10 @@ export class SlopeLife implements GameSystem {
   init(services: GameServices): void {
     if (this.services) throw new Error('The slopes are already alive');
     this.services = services;
-    this.cast = new Cast(services, this.senses, reach);
+    this.cast = new Cast(services, this.senses);
     const { bus, content, world } = services;
     for (const one of content.bundle.creatures)
-      if (one.habit && one.habit in reach && !one.deprecated) this.people(one as Grown);
+      if (one.habit && one.habit in habits && !one.deprecated) this.people(one as Grown);
     this.off.push(
       bus.on('save:loaded', () => {
         for (const one of [...this.trudges, ...this.lamplines, ...this.turncoats]) one.reset();

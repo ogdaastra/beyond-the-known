@@ -189,7 +189,9 @@ export class FabricatorMenu implements GameSystem {
     document.addEventListener(
       'mousemove',
       ({ clientX, clientY }) => {
-        this.pointer = document.pointerLockElement ? null : [clientX, clientY];
+        // A finger is gone from where it was, and only presses.
+        const free = !document.pointerLockElement && input.device !== 'touch';
+        this.pointer = free ? [clientX, clientY] : null;
       },
       { signal },
     );
@@ -439,11 +441,11 @@ export class FabricatorMenu implements GameSystem {
   }
 
   /**
-   * How the view turns by itself for somebody who has the mouse for a pointer, until all of the
+   * How the view turns by itself for somebody who points at things, until all of the
    * hologram is in it: to the right and down, from -1 to 1.
    */
   readonly pull = (): Vec2 =>
-    this.host && this.age < PULL && this.services?.input.device === 'keys'
+    this.host && this.age < PULL && this.services && this.services.input.device !== 'pad'
       ? this.projector.over()
       : [0, 0];
 
@@ -686,6 +688,13 @@ export class FabricatorMenu implements GameSystem {
   private take(key: string): void {
     const { works, bench, pressed, choosing } = this;
     if (!bench) return;
+    // A finger cannot point first. So one tap tells what it takes, and the next one makes it.
+    if (this.services?.input.device === 'touch' && this.told !== key) {
+      this.choosing = false;
+      works.play('kit_move');
+      this.tell(key);
+      return;
+    }
     const twice = pressed?.key === key && pressed.since < AGAIN;
     this.pressed = { key, since: 0 };
     if (twice) return;
@@ -830,9 +839,10 @@ export class FabricatorMenu implements GameSystem {
   private stands({ state, recipe, ways, pieces, key }: Plan): readonly [string, boolean?] {
     const { works, kit, services, bench, lit } = this;
     if (pieces || !services) return [''];
-    const pad = services.input.device === 'pad';
-    const press = (pad && keyName(services.input, 'use_equipment')) || 'Click';
-    const on = !!lit?.matches('.fab-tile') && lit.dataset['key'] === key;
+    const { device } = services.input;
+    const press =
+      { pad: keyName(services.input, 'use_equipment'), touch: 'Tap', keys: '' }[device] || 'Click';
+    const on = device === 'touch' || (!!lit?.matches('.fab-tile') && lit.dataset['key'] === key);
     const says = (does: string, stands: string) => (on ? `${press} · ${does}` : stands);
     if (works.job?.recipe.result.item === key) return [says('Stop', 'Making it')];
     if (works.job) return [`Busy with ${kit.name(works.job.recipe.result.item).toLowerCase()}`];

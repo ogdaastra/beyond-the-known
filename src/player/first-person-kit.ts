@@ -57,6 +57,8 @@ export interface HandWork {
   /** Shown in the right hand in place of the scanner. Null works with a bare glove. */
   readonly tool: Object3D | null;
   readonly style?: WorkStyle;
+  /** The battery of that tool is being changed. */
+  readonly reloading?: boolean;
   /** The tool stays in the hand between jobs, and is held up while it is in use. */
   readonly keep?: 'carried' | 'used' | null;
   /** Held in both hands in the water. Its grips sit 0.15 either side of its origin. */
@@ -207,6 +209,7 @@ export class FirstPersonKit implements GameSystem {
   private readonly driveScreen = new DriveScreen();
   /** They are changing the battery of the drive. */
   private swaps = false;
+  private reloads = false;
   private owed = false;
   private queued: { readonly name: GestureName; readonly until: number } | null = null;
   private focus: EntityId | null = null;
@@ -547,6 +550,7 @@ export class FirstPersonKit implements GameSystem {
       style,
       drive = null,
       keep = null,
+      reloading = false,
     } = options.work?.() ?? {
       stroke: null,
       tool: null,
@@ -583,6 +587,8 @@ export class FirstPersonKit implements GameSystem {
     const free = !using && !working && hands.towing < 0.05;
     if (drive?.swapping && !this.swaps && !using && !working) this.play('swap', true);
     this.swaps = !!drive?.swapping;
+    if (reloading && !this.reloads) this.play('reload', true);
+    this.reloads = reloading;
     this.toiling = working || hands.working > 0.02;
     // Nobody presses something and pulls at it with the same hand.
     if (working && hands.job?.name === 'press') hands.drop();
@@ -612,6 +618,7 @@ export class FirstPersonKit implements GameSystem {
       work: working ? stroke : null,
       style: style ?? (tool ? 'swing' : 'pull'),
       drive,
+      reloading,
       gliding: !!options.gliding?.(),
       bracing: !!options.bracing?.(),
       wall: climbing ? this.feel(step) : 0.5,

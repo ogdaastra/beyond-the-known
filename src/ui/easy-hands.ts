@@ -157,8 +157,8 @@ export class EasyHands implements GameSystem {
     this.look(dt);
     const { toggleRun, toggleCrouch, toggleHold } = this.ease();
 
-    // The stick of a pad is clicked once to run as it is.
-    if (!toggleRun || input.device === 'pad') kept.delete('sprint');
+    // The stick of a pad is clicked once to run as it is, and the one on the screen pushed further.
+    if (!toggleRun || input.device !== 'keys') kept.delete('sprint');
     else {
       if (input.wasPressed('sprint')) {
         this.toggle('sprint');

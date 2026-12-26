@@ -384,7 +384,7 @@ export class Vehicles implements GameSystem, AirPocket {
     const { input } = this.services ?? {};
     if (!input) return '';
     const name = keyName(input, action);
-    return input.device === 'pad' ? name : name.toUpperCase();
+    return input.device === 'keys' ? name.toUpperCase() : name;
   }
   private cue(name: string, position: Vec3 | null = null): void {
     this.services?.bus.emit('audio:cue', { cue: audioCueId(name), position });

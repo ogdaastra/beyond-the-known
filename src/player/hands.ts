@@ -93,6 +93,8 @@ export interface Scene {
     /** Its battery is being changed. They hold it closer, on dry land as well. */
     readonly swapping?: boolean;
   } | null;
+  /** The battery of the tool in the right hand is being changed. */
+  readonly reloading?: boolean;
   /** Straight down a shaft, and palms up under a roof. */
   readonly gliding: boolean;
   readonly bracing: boolean;
@@ -251,6 +253,8 @@ export class Hands {
   private towed = 0;
   /** How close they hold it, to get at its battery. */
   private closer = 0;
+  /** The tool is turned over for its battery. */
+  private opened = 0;
   /** The last drive that they had hold of, which goes down with their hands. */
   private led: Object3D | null = null;
   private pulled = new Spring();
@@ -361,6 +365,7 @@ export class Hands {
     // Their mask comes first: the drive waits until both hands are done with it.
     const shown = !!drive?.swapping;
     const holding = !!drive && (swims || shown) && !using && work === null && !scene.mask?.job;
+    this.opened = go(this.opened, Number(!!scene.reloading), 8);
     this.closer = go(this.closer, Number(shown && holding), 8);
     this.towed = go(this.towed, Number(holding), 7);
     if (still) this.pulled.set(drive?.load ?? 0);
@@ -535,6 +540,7 @@ export class Hands {
     lay(out, armed.ready, this.ready);
     lay(out, armed.up, up);
     if (scene.kept) lay(out, armed.ready, 0.6 * low);
+    lay(out, armed.open, smooth(this.opened));
     if (!still) {
       const swing = body.gait * Math.PI * 2;
       const amount = body.pace * low * (0.7 + 0.9 * body.run);

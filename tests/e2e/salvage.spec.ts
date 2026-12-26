@@ -66,9 +66,15 @@ test('a sled is opened, read and cut once, and broken pieces give away how a too
   // With a cutter in the pack, the hand takes it up by itself.
   await outfit(page, {
     worn: { hand: 'itm_survey_pick' },
-    pack: [{ item: 'itm_arc_cutter', count: 1 }],
+    pack: [
+      { item: 'itm_arc_cutter', count: 1, charge: 0 },
+      { item: 'itm_power_cell', count: 1 },
+    ],
   });
   await reach(page, beside(0.34, 1.9), beside(0.34, 0.2), 0.95);
+  // Not while it is empty. A power cell goes in by hand.
+  await expect(prompt(page)).toContainText('Arc cutter empty, press B');
+  await page.keyboard.press('b');
   await expect(prompt(page)).toContainText('Cut the sealed bay');
   await page.keyboard.down('e');
   await expect(feed(page)).toContainText('Drive motor', { timeout: 60000 });

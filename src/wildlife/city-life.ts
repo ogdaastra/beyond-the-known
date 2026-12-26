@@ -12,6 +12,7 @@ import {
   type Vec2,
   type Vec3,
 } from '../contracts';
+import { SCAN_REACH } from '../core/scan-reach';
 import { cityLooks, type CityHabit } from './city-bodies';
 import { Herd } from './herd';
 import { chance, flat, settle, veer, Walker, type Ground, type Land } from './land';
@@ -39,14 +40,6 @@ export interface CityAir {
 
 type Grown = CreatureDefinition & { readonly habit: CityHabit };
 
-/** How far off each can be scanned, and how far off it is worth drawing, in metres. */
-const reach: Readonly<Record<CityHabit, number>> = {
-  crosses_courts: 16,
-  climbs_stone: 18,
-  grazes_in_line: 22,
-  rides_warm_air: 34,
-  circles_at_night: 20,
-};
 const far: Readonly<Record<CityHabit, number>> = {
   crosses_courts: 90,
   climbs_stone: 100,
@@ -572,7 +565,7 @@ export class CityLife implements GameSystem {
       }
     });
     if (!one.scanDiscovery) return;
-    const sighting = new Sighting({ eye: this.eye, gaze: this.gaze }, reach[habit]);
+    const sighting = new Sighting({ eye: this.eye, gaze: this.gaze });
     const discovery = discoveryId(one.scanDiscovery);
     this.sightings.set(habit, sighting);
     this.found.set(habit, discovery);
@@ -580,7 +573,7 @@ export class CityLife implements GameSystem {
       this.senses.watch(entityId(one.id), discovery, {
         position: sighting.position,
         body: sighting.body,
-        radius: reach[habit],
+        radius: SCAN_REACH,
         aim: 0,
         yields: true,
       }),

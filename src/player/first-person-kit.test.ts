@@ -372,6 +372,18 @@ it('holds a tool against the work with both hands, and pulls with a bare one', (
   expect(at('right-hand').x).toBeGreaterThan(0.25);
 });
 
+it('brings the other hand to the grip of a tool whose battery is changed', () => {
+  const { state, at, run, shown } = mount();
+  const tool = new Mesh();
+  tool.name = 'arc-cutter';
+  run(1);
+  const apart = at('left-hand').distanceTo(at('right-hand'));
+  state.work = { stroke: null, tool, style: 'steady', keep: 'used', reloading: true };
+  run(0.52);
+  expect(shown('arc-cutter')).toBe(true);
+  expect(at('left-hand').distanceTo(at('right-hand'))).toBeLessThan(Math.min(0.25, apart / 2));
+});
+
 it('shows the suit to somebody who looks down, with a foot that stays where it stands', () => {
   const { part, camera, run, state, scene } = mount();
   const body = part('suit').parent;

@@ -11,6 +11,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { SCAN_REACH } from '../core/scan-reach';
 import { farLooks, LOOM, type FarHabit } from './far-bodies';
 import { Herd } from './herd';
 import { chance, flat, settle, type Ground, type Land } from './land';
@@ -30,12 +31,6 @@ export const swell = (seconds: number, wide: number) => {
   return exp(-(((t < CYCLE / 2 ? t : t - CYCLE) / wide) ** 2));
 };
 
-/** How far off each can be scanned, and how far off it is worth drawing, in metres. */
-const reach: Readonly<Record<FarHabit, number>> = {
-  strains_water: 55,
-  lofts: 26,
-  keeps_evening: 9,
-};
 const far: Readonly<Record<FarHabit, number>> = {
   strains_water: 190,
   lofts: 240,
@@ -305,7 +300,7 @@ export class FarLife implements GameSystem {
     if (!total[habit].length) return;
     this.herds.set(habit, new Herd(render, farLooks[habit], total[habit].length, this.time));
     if (!one.scanDiscovery) return;
-    const sighting = new Sighting({ eye: this.eye, gaze: this.gaze }, reach[habit]);
+    const sighting = new Sighting({ eye: this.eye, gaze: this.gaze });
     const discovery = discoveryId(one.scanDiscovery);
     this.sightings.set(habit, sighting);
     this.found.set(habit, discovery);
@@ -313,7 +308,7 @@ export class FarLife implements GameSystem {
       this.senses.watch(entityId(one.id), discovery, {
         position: sighting.position,
         body: sighting.body,
-        radius: reach[habit],
+        radius: SCAN_REACH,
         aim: 0,
         yields: true,
       }),

@@ -80,6 +80,12 @@ and the words on the screen name its buttons. Touch the mouse and they name the 
 In a menu the D-pad moves about, A chooses, B goes back, LB and RB turn the pages of the wrist, and the
 right stick scrolls. Pressing A again on something that is chosen goes on to what can be done with it.
 
+On a tablet, touch the screen and the controls appear on it. The left thumb moves from wherever it lands, and pushed
+well past the rim of the stick it runs. The right thumb looks around, also from a button that it holds. Use, Scan,
+Tool, Up and Down lie under it, and Pack, Pause and More are in the corner. More has the lamp, the wrist, supplies,
+power cells and the habitat builder, or the switches of a vehicle while you drive one. At a fabricator one tap shows
+what a thing takes and a second tap makes it. The controls go away once you use a mouse, a key or a controller.
+
 Every key and button can be changed under Keybinds. Two buttons of a controller trade places.
 
 ## What it is roughly based on

@@ -78,7 +78,8 @@
       "slot": "hand",
       "effects": {
         "toolTier": 3,
-        "gatherSpeed": 3.2
+        "gatherSpeed": 3.2,
+        "cutSeconds": 420
       }
     }
   }
