@@ -127,7 +127,9 @@ export const ways: readonly Way[] = [
     stepped: true,
     at: [
       [328, 84, 58],
-      [342, 92, 64],
+      // Level beside the terrace of the prism.
+      [340.5, 92, 59.5],
+      [343.6, 92, 59.5],
       [355, 99, 54],
       [350, 106, 42],
     ],
@@ -203,9 +205,44 @@ export const undercroft: Way = {
     [220, -4, 139],
   ],
 };
+/** Stone posts on both sides of the channel, from its bed to the roof: where, and which way in is. */
+export function channelPosts(): { readonly at: Vec3; readonly turn: number }[] {
+  const posts: { at: Vec3; turn: number }[] = [];
+  undercroft.at.forEach((b, i) => {
+    const a = undercroft.at[i - 1];
+    if (!a) return;
+    const run = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    for (let d = 3; d < run; d += 7) {
+      const t = d / run;
+      const [u, v] = [(b[0] - a[0]) / run, (b[2] - a[2]) / run];
+      for (const s of [-1, 1]) {
+        const x = a[0] + u * d - s * 5.6 * v;
+        const z = a[2] + v * d + s * 5.6 * u;
+        // The way down to the cistern leaves here.
+        if (Math.hypot(x - 201.7, z - 131) < 4) continue;
+        // Out here the bed is far below.
+        if (x < 162) continue;
+        posts.push({
+          at: [x, a[1] + (b[1] - a[1]) * t, z],
+          turn: Math.atan2(s * v, -s * u),
+        });
+      }
+    }
+  });
+  return posts;
+}
 /** Underside of the court there, and of the quay. */
 export const VAULT = 9.4;
 export const quay = { at: [232, 1.2, 148] as Vec3, half: 9.6 } as const;
+/** From the edge of the quay down to the bed of the channel. */
+export const quayStair: Way = {
+  id: 'quay_stair',
+  half: 2.6,
+  at: [
+    [217, -4.8, 136.4],
+    [225, 1.2, 143.3],
+  ],
+};
 /** The well that drops from the court to the quay. */
 export const well = { at: [232, 148] as Vec2, half: 3.7 } as const;
 /** A dry passage from the quay up to the back of the archive. */
@@ -250,6 +287,17 @@ export const archive = {
   /** The inner room, in the south-west corner. Its door is on the east side. */
   vault: { min: [252, 207] as Vec2, max: [265, 222] as Vec2, door: 214.5 },
 } as const;
+
+/** The stair in the cutting, from wall to wall. */
+export const archiveStair: Way = {
+  id: 'archive_stair',
+  half: 4.92,
+  at: [
+    [273, 24, 146],
+    [273, 14, 164.6],
+    [273, 14, 166.2],
+  ],
+};
 
 /** Flat places cut into the crest, from the lowest up. */
 export const crest = {

@@ -1,11 +1,12 @@
 import type { Vec3 } from '../../contracts';
-import { Mason, type CityServices } from '../city/mason';
+import { along, Mason, type CityServices } from '../city/mason';
 import {
   basin,
   conduit,
   controls,
   court,
   dock,
+  dryChannel,
   gateway,
   hall,
   lip,
@@ -14,6 +15,8 @@ import {
   slab,
   stairEast,
   stairNorth,
+  stepsEast,
+  stepsNorth,
   vault,
 } from './plan';
 import { ceiling, channel, marks, old, pick, pier, steps, wall, type Door } from './stone';
@@ -53,6 +56,16 @@ function buildCourt(m: Mason) {
         [chance > 0.7 ? old.mid : old.floor],
       );
     }
+  // Mortar under it, out to the rock, so that nothing grows up between the stones.
+  for (let i = 0; i < 24; i++) {
+    const [a, b] = [i, i + 1].map((k) => (k / 24) * Math.PI * 2) as [number, number];
+    const p = (r: number, turn: number): Vec3 => [
+      x + r * Math.cos(turn),
+      y - 0.07,
+      z + r * Math.sin(turn),
+    ];
+    m.face([p(2.6, a), p(2.6, b), p(9.5, b), p(9.5, a)], old.deep, [0.8], true);
+  }
   m.mark('basin_subterranean_hum');
   // The kerb of the well.
   const kerb = 18;
@@ -104,29 +117,47 @@ function buildHall(m: Mason) {
   ];
   for (const side of ['north', 'south', 'east', 'west'] as const) wall(m, hall, side, doors);
   ceiling(m, hall);
+  const paving = { size: 1, colours: [old.floor, 0x566164, 0x6a7575] };
+  // The floor of the room without a wall comes in as far as this.
+  const from = loggia.max[2] + 1;
   m.floor(
-    [min[0], min[2]],
+    [min[0], from],
     [max[0], max[2]],
     y,
     (u, v) =>
-      Math.hypot(u - x, v - z) > slab.r + 0.4 &&
-      Math.abs(v - channelRow) > 0.7 &&
-      !(Math.abs(u - x) < 0.6 && v < z && v > min[2]),
-    { size: 1, colours: [old.floor, 0x566164, 0x6a7575] },
+      Math.min(
+        // As far as the middle of the kerb.
+        Math.hypot(u - x, v - z) - slab.r - 0.12,
+        along(dryChannel, u, v)[0] - 0.56,
+        Math.max(Math.abs(u - x) - 0.56, v - z),
+      ),
+    paving,
   );
+  for (const [u0, u1] of [
+    [min[0], loggia.min[0]],
+    [loggia.max[0], max[0]],
+  ] as const)
+    m.floor([u0, min[2]], [u1, from], y, () => true, paving);
   m.mark('basin_hollow_sounding');
   // A kerb round the bare rock, cut into twelve.
   for (let i = 0; i < 12; i++) {
-    const a = ((i + 0.5) / 12) * Math.PI * 2;
-    m.block(
-      [x + (slab.r + 0.2) * Math.cos(a), y + 0.02, z + (slab.r + 0.2) * Math.sin(a)],
-      [0.22, 0.2, 0.86],
-      i % 4 === 1 ? old.alloy : old.pale,
-      { turn: -a, bevel: 0.05 },
-    );
+    const [a, b] = [i + 0.004, i + 0.996].map((k) => (k / 12) * Math.PI * 2) as [number, number];
+    const ring = (h: number, by: number) =>
+      (
+        [
+          [-0.24 + by, a],
+          [0.24 - by, a],
+          [0.24 - by, b],
+          [-0.24 + by, b],
+        ] as const
+      ).map(([out, turn]): Vec3 => {
+        const r = slab.r + 0.24 + out;
+        return [x + r * Math.cos(turn), y + h, z + r * Math.sin(turn)];
+      });
+    m.loft([ring(-0.18, 0), ring(0.18, 0), ring(0.22, 0.04)], [i % 4 === 1 ? old.alloy : old.pale]);
   }
   // The rock itself, polished by something heavy that was set down on it over and over.
-  m.post([x, y - 0.7, z], slab.r, slab.r - 0.25, 0.72, 0x3f474d, 20);
+  m.post([x, y - 0.7, z], slab.r + 0.12, slab.r + 0.02, 0.72, 0x3f474d, 24);
   for (const [r, w] of [
     [2.6, 0.03],
     [1.75, 0.03],
@@ -181,30 +212,25 @@ function buildHall(m: Mason) {
   }
 }
 
-/** The line that the dry channel takes across the floor to the stair. */
-const channelRow = slab.at[2] + 5.6;
-
 function buildChannels(m: Mason) {
   const [x, y, z] = slab.at;
   m.mark('basin_dry_channels');
   // North to the edge over the sea, and round to the stair and down beside it to the dock.
   channel(m, [
-    [x, y - 0.08, z - slab.r - 0.5],
+    [x, y - 0.08, z - slab.r - 0.2],
     [x, y - 0.12, loggia.min[2] + 0.2],
   ]);
-  channel(m, [
-    [x + 2.6, y - 0.08, channelRow],
-    [hall.max[0] + 1.6, y - 0.12, channelRow],
-  ]);
-  const { from, to, half } = stairEast;
-  const u = from[0] + half - 0.42;
-  channel(m, [
-    [u, from[1] - 0.05, from[2] - 0.6],
-    [u, from[1] - 0.1, from[2] + 0.2],
-    [u, to[1] + 0.32, to[2]],
-    [u, to[1] - 0.1, to[2] + 1],
-  ]);
+  channel(m, dryChannel);
   m.mark(null);
+}
+
+/** The steps to the dock, and the floors at their head and at their foot. */
+function buildStairEast(m: Mason) {
+  steps(m, stepsEast.at, stepsEast.half);
+  const beside = (u: number, v: number) => along(dryChannel, u, v)[0] - 0.56;
+  const look = { size: 1, colours: [old.floor, 0x566164, 0x6a7575] };
+  m.floor([-148, -72.4], [-142, -67.4], 5, beside, look);
+  m.floor([-147, -59.4], [-142, -53.4], dock.min[1] + 0.12, beside, look);
 }
 
 /** The room with no fourth wall. A marker near the edge has a sight cut through it. */
@@ -218,7 +244,7 @@ function buildLoggia(m: Mason) {
     [min[0], min[2] - 1],
     [max[0], max[2] + 1],
     y,
-    (u, v) => Math.abs(u + 160) > 0.6 || v < min[2] + 0.4,
+    (u, v) => Math.max(Math.abs(u + 160) - 0.56, min[2] + 0.4 - v),
     { size: 1, deep: 0.5, colours: [old.floor, 0x566164, 0x6a7575] },
   );
   // A parapet, broken in the middle where the water used to leave.
@@ -256,7 +282,11 @@ function buildDock(m: Mason) {
     [min[0], min[2]],
     [max[0], max[2]],
     y + 0.12,
-    (u, v) => !(u > basin.min[0] && u < basin.max[0] && v < basin.min[1] && v > basin.max[1]),
+    (u, v) =>
+      Math.min(
+        Math.max(basin.min[0] - u, u - basin.max[0], v - basin.min[1]),
+        along(dryChannel, u, v)[0] - 0.56,
+      ),
     { size: 1, deep: 0.7, colours: [old.floor, 0x515c60, 0x667171] },
   );
   // The faces of the quay go straight down to the bed, course under course.
@@ -274,16 +304,21 @@ function buildDock(m: Mason) {
       high: gate[1] + half,
     },
     { in: 'west', from: -59, to: -55, low: -7, high: -3 },
-    { in: 'north', from: gateway.from, to: gateway.to, low: -9, high: 3 },
+    // Its frame is that of the wall over it.
+    { in: 'north', from: gateway.from, to: gateway.to, low: -9, high: 3, plain: true },
   ];
   for (const side of ['south', 'east', 'west', 'north'] as const)
     wall(m, water, side, under, { thick: 0.3 });
-  // Steps down into the water at the south-west corner.
-  steps(m, {
-    from: [basin.min[0] + 0.2, y + 0.1, -53.9],
-    to: [basin.min[0] + 4.6, -2.2, -53.9],
-    half: 0.8,
-  });
+  // Steps down into the water at the south-west corner, on a pier of their own.
+  steps(
+    m,
+    [
+      [basin.min[0], y + 0.12, -53.92],
+      [basin.min[0] + 6.8, -2.6, -53.92],
+    ],
+    0.92,
+    { foot: 4.4 },
+  );
   // Bollards, and a line of metal along the lip that has not aged a day.
   for (const u of [-133, -124.6, -120])
     m.post([u, y + 0.1, basin.min[1] + 0.7], 0.2, 0.28, 0.6, old.deep, 8);
@@ -379,15 +414,12 @@ function buildVault(m: Mason) {
 export function buildCollar(services: CityServices): () => void {
   const m = new Mason();
   buildCourt(m);
-  steps(m, stairNorth);
+  // Down from the paving of the court.
+  steps(m, stepsNorth.at, stepsNorth.half);
   buildHall(m);
   buildChannels(m);
   buildLoggia(m);
-  // The landing at the head of the stair to the dock, and the one at its foot.
-  const { from, to, half } = stairEast;
-  m.block([-146.2, from[1] - 0.3, from[2] - 0.2], [3.4, 0.31, 1.9], old.floor);
-  steps(m, stairEast);
-  m.block([to[0] + 0.4, to[1] - 0.2, to[2] + 3], [half + 1.2, 0.31, 3.2], old.floor);
+  buildStairEast(m);
   buildDock(m);
   buildVault(m);
   return m.build('collar', services);

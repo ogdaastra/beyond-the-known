@@ -70,6 +70,8 @@ const mended: typeof sank = [
 ];
 /** Where beds of rock have come up through the plain south of the city since the ninth. */
 const leaning: typeof sank = [[196, 262, 640, 452]];
+/** Where the ground has gone down a little under the stairs and courts of the city since the tenth. */
+const dressed: typeof sank = [[110, 12, 372, 236]];
 /** Metres over the sea from where that does not matter. */
 const DRY = 3;
 /** Metres round a point that have to be the same too, so that a large home is all on old ground. */
@@ -84,6 +86,8 @@ export function sameLand(land: number, [x, y, z]: Vec3): boolean {
     boxes.some(
       ([x0, z0, x1, z1]) => x > x0 - ROUND && x < x1 + ROUND && z > z0 - ROUND && z < z1 + ROUND,
     );
+  if (touches(dressed)) return false;
+  if (land === 10) return true;
   if (y < DRY && touches(leaning)) return false;
   if (land === 9) return true;
   if (touches(mended)) return false;

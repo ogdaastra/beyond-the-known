@@ -22,6 +22,15 @@ export const stairNorth = {
   half: 1.7,
   high: 3.5,
 } as const;
+/** Its steps begin at the paving of the court. */
+export const stepsNorth = {
+  half: 2.06,
+  at: [
+    [-160, 11.7, -49.3],
+    [-160, 11.7, -50.4],
+    [-160, 5, -64],
+  ] as readonly Vec3[],
+} as const;
 export const hall: Room = { min: [-172, 5, -86], max: [-148, 11.4, -64] };
 /** The slab of living rock in the middle of its floor. */
 export const slab = { at: [-160, 5, -75] as Vec3, r: 3.4 } as const;
@@ -34,6 +43,24 @@ export const stairEast = {
   half: 1.7,
   high: 3.4,
 } as const;
+/** What the steps there leave free is a way for the water. */
+export const stepsEast = {
+  half: 1.55,
+  at: [
+    [-145.4, 1.12, -59.4],
+    [-145.4, 5, -67.4],
+  ] as readonly Vec3[],
+} as const;
+/** The dry channel: from the living rock across the floor, down beside the steps, to the water. */
+export const dryChannel: readonly Vec3[] = [
+  [-158.5, 4.92, -71.6],
+  [-158.5, 4.92, -70.4],
+  [-143.25, 4.9, -70.4],
+  [-143.25, 4.88, -67.4],
+  [-143.25, 1.04, -59.4],
+  [-143.25, 1.03, -57.2],
+  [-135.9, 0.99, -57.2],
+];
 export const dock: Room = { min: [-142, 1, -66], max: [-114, 8.4, -45] };
 /** The water inside it. The rest of the floor is quay. */
 export const basin = { min: [-136, -53] as Vec2, max: [-117, -66] as Vec2, bed: -6.6 } as const;

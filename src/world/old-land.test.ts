@@ -2,10 +2,10 @@ import { expect, it } from 'vitest';
 import { sameLand } from './old-land';
 
 it('knows which land has sunk since a save was made', () => {
-  // The first region, the city and the lip of the cleft are as they were.
+  // The first region and the lip of the cleft are as they were.
   for (const at of [
     [16, 8, 80],
-    [290, 20, 110],
+    [60, 20, 210],
     [54, 46, 442],
     [-100, 4.4, 458],
   ] as const)
@@ -26,7 +26,7 @@ it('knows which land has sunk since a save was made', () => {
 it('knows where the drops have become slopes since the fifth', () => {
   for (const at of [
     [16, 8, 80],
-    [290, 20, 110],
+    [60, 20, 210],
     [600, -20, -300],
     [-120, -20, 600],
   ] as const)
@@ -61,7 +61,7 @@ it('knows where the sea near the shore has been lowered since the seventh', () =
     [16, 8, 80],
     // On the rock over the sea, and past everything that has changed.
     [-150, 21, -60],
-    [290, 20, 110],
+    [60, 20, 210],
     [-600, -81, 30],
     [0, -12, 560],
     [600, -20, -300],
@@ -82,7 +82,7 @@ it('knows where tears in the bed have been closed since the eighth', () => {
   for (const at of [
     [16, 8, 80],
     [-200, -20, -200],
-    [290, 20, 110],
+    [60, 20, 210],
   ] as const)
     expect(sameLand(8, [...at]), at.join()).toBe(true);
   for (const at of [
@@ -95,9 +95,17 @@ it('knows where tears in the bed have been closed since the eighth', () => {
 it('knows where beds of rock have come up since the ninth', () => {
   for (const at of [
     [16, 8, 80],
-    [290, 20, 110],
+    [60, 20, 210],
     [450, -18, 230],
   ] as const)
     expect(sameLand(9, [...at]), at.join()).toBe(true);
   for (const land of [3, 6, 8, 9]) expect(sameLand(land, [430, -15, 340])).toBe(false);
+});
+
+it('knows where the stairs and courts of the city have been laid anew since the tenth', () => {
+  for (const land of [2, 6, 10]) {
+    expect(sameLand(land, [290, 20, 110])).toBe(false);
+    expect(sameLand(land, [342, 92, 64])).toBe(false);
+    expect(sameLand(land, [16, 8, 80])).toBe(true);
+  }
 });
