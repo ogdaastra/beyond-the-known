@@ -1,5 +1,5 @@
 import type { Vec2, Vec3 } from '../contracts';
-import { drowned, ribs, seat } from './basin/plan';
+import { drowned, ledges, ribs, seat } from './basin/plan';
 import { standing } from './descent/plan';
 import { duct, pylons, splinters, vault } from './expanse/plan';
 import * as red from './fracture/plan';
@@ -14,6 +14,7 @@ interface Clear {
   readonly y: number;
   readonly radius: number;
 }
+const { dish } = drowned;
 const round = ([x, y, z]: Vec3, radius: number): Clear => ({ at: [x, z], y, radius });
 
 /** Narrow ways that one large plant would close. */
@@ -39,6 +40,10 @@ export const farPlaces: readonly Clear[] = [
     round([drowned.at[0] + side * 5.4, bed, drowned.at[2] + on], 2.1),
   ),
   round(seat.at, 2.2),
+  // The two ends of the ledges beside the dish.
+  ...[ledges.from - 0.05, ledges.to + 0.05].map((turn) =>
+    round([dish[0] + 5.4 * Math.cos(turn), dish[1], dish[2] + 5.4 * Math.sin(turn)], 1.1),
+  ),
   round(red.lip.at, 12.6),
   round(red.niche.at, 3.4),
   round(red.terrace.at, 8.4),
