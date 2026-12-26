@@ -42,6 +42,10 @@ const AHEAD = ['terrain', 'static'] as const;
 const rad = Math.PI / 180;
 /** Of the way that the last of them looks, how much goes to the side. */
 const WIDE = Math.sin(ways[2] * rad);
+/** Metres that a hand on a wall beside them is ahead of them at least, or they would not see it. */
+const LEADS = 0.36;
+/** Degrees to the side in which such a hand is. Close to a wall it goes further ahead. */
+const leads = (gap: number) => Math.min(ways[2], Math.atan2(Math.max(gap, 0.12), LEADS) / rad);
 /** Where each fingertip is from the middle of the palm: along the hand, and towards the thumb. */
 const tips = [
   [0.112, 0.036],
@@ -246,11 +250,20 @@ export class Feeler {
       this.leave(palm);
       return;
     }
+    // Whoever is held up by a wall and slides off along it takes their hand along on it.
+    if (palm.kind === 'stops' && palm.landed && physics && this.past(who, normal)) {
+      const gap = palm.gap;
+      if (this.beside(palm, who, physics)) {
+        palm.kind = 'trails';
+        palm.lasts = palm.time + palm.between(1.6, 3.4);
+      } else palm.gap = gap;
+    }
     let lost = false;
     if (palm.kind === 'trails') {
+      const way = leads(palm.gap);
       if (physics) {
-        const near = this.cast(who, side, ways[2], FIRM, physics);
-        const gap = this.far * WIDE;
+        const near = this.cast(who, side, way, FIRM, physics);
+        const gap = this.far * Math.sin(way * rad);
         // Round a corner there is nothing under the fingers any more.
         palm.over = near === null || Math.abs(gap - palm.gap) > 0.17 || facing.dot(normal) < 0.5;
         if (!palm.over) {
@@ -262,10 +275,10 @@ export class Feeler {
       }
       lost = palm.over || palm.gap > BESIDE + 0.12 || this.pace > STROLL[1] + 0.8;
       // It goes along with them, on the wall and not at the height of a head that nods.
-      const turn = yaw - side * ways[2] * rad;
+      const turn = yaw - side * way * rad;
       ray.set(-Math.sin(turn), 0, -Math.cos(turn));
       palm.height += (eye.y - 0.16 - palm.height) * ease(dt, 3);
-      const far = clamp(palm.gap / WIDE, 0.3, 0.8);
+      const far = clamp(palm.gap / Math.sin(way * rad), 0.3, 0.8);
       spot.set(eye.x + ray.x * far, palm.height, eye.z + ray.z * far);
       // Rough rock pushes it in and out, and an arm takes a moment to give.
       at.addScaledVector(who.course, dt).lerp(spot, ease(dt, 6));
@@ -279,7 +292,7 @@ export class Feeler {
     }
     palm.adrift = lost ? palm.adrift + dt : 0;
     // One that is put out to stop them waits until they are there.
-    const waits = palm.kind === 'stops' && !palm.landed ? 0.9 : FLOATS;
+    const waits = palm.kind === 'stops' && !palm.landed ? 0.9 : palm.over ? 0.6 * FLOATS : FLOATS;
     // Whoever swims needs their hands again.
     const lasts = palm.kind === 'stops' && stroke > 0.3 ? Math.min(palm.lasts, 2.6) : palm.lasts;
     if (palm.time > lasts || palm.adrift > waits || strain === Infinity) this.leave(palm);
@@ -306,10 +319,26 @@ export class Feeler {
     return Math.abs(ray.dot(facing)) * hit.distance;
   }
 
+  /** Whether they go along a wall that faces that way, slowly enough to feel it. */
+  private past({ course }: Toucher, normal: Vector3): boolean {
+    const { pace } = this;
+    return pace > STROLL[0] && pace < STROLL[1] && Math.abs(course.dot(normal)) < 0.45 * pace;
+  }
+
+  /** Whether there is a wall close beside them, where a hand could slide along. Left in `spot`. */
+  private beside(palm: Palm, who: Toucher, physics: Looks): boolean {
+    if (this.cast(who, palm.side, ways[2], FIRM, physics) === null) return false;
+    palm.gap = this.far * WIDE;
+    if (palm.gap > BESIDE) return false;
+    const way = leads(palm.gap);
+    if (this.cast(who, palm.side, way, FIRM, physics) === null) return false;
+    palm.gap = this.far * Math.sin(way * rad);
+    return palm.gap <= BESIDE;
+  }
+
   private look(palm: Palm, who: Toucher, free: boolean, physics: Looks): void {
     const { side } = palm;
     const { course, stroke } = who;
-    const { pace } = this;
     let near = Infinity;
     let runs = false;
     // Whoever only brushed it, and then stands there for a while, may still lean on it.
@@ -337,10 +366,10 @@ export class Feeler {
       const lies = this.stood > settled && gap < CLOSE;
       if (!lies) {
         if (palm.done) continue;
-        const along = pace > STROLL[0] && pace < STROLL[1] && Math.abs(into) < 0.45 * pace;
-        if (way !== ways[2] || !along || this.far * WIDE > BESIDE) continue;
-        runs = palm.runs === 0 || Math.abs(this.far * WIDE - palm.gap) < 0.12;
-        palm.gap = this.far * WIDE;
+        if (way !== ways[2] || !this.past(who, facing)) continue;
+        const before = palm.gap;
+        if (!this.beside(palm, who, physics)) continue;
+        runs = palm.runs === 0 || Math.abs(palm.gap - before) < 0.12;
         if (palm.runs < RUNS) continue;
       }
       // Hands are not put down in the same place twice.
@@ -384,7 +413,8 @@ export class Feeler {
         FIRM,
       );
       const deep = (hit?.distance ?? 0.18) - 0.12;
-      palm.bends[f] = clamp(Math.atan2(deep, 0.08) / 1.9, -0.05, 0.36);
+      // No finger goes looking for the bottom of a hole.
+      palm.bends[f] = deep > 0.07 ? 0.14 : clamp(Math.atan2(deep, 0.08) / 1.9, -0.05, 0.34);
     }
   }
 

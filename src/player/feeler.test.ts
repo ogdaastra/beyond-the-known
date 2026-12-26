@@ -227,3 +227,17 @@ it('stays where it stopped them, if they stand there then', () => {
   expect(seen.times).toBe(1);
   expect(feeler.touches).toBe(1);
 });
+
+it('takes the hand along when they slide off along the wall that stopped them', () => {
+  const { feeler, course, seen, who, run } = beside(1.3);
+  // Slanting into the wall at their left, which then only lets them go along it.
+  who.yaw = 0.9;
+  course.set(-2.4, 0, -1.6);
+  run(0.5);
+  expect(feeler.palms[0].kind).toBe('stops');
+  course.set(0, 0, -1.4);
+  run(1.2, () => (who.yaw = Math.max(0, who.yaw - 0.014)));
+  expect(feeler.palms[0].kind).toBe('trails');
+  expect(feeler.palms[0].held).toBe(true);
+  expect(seen.times).toBe(1);
+});
