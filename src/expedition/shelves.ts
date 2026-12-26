@@ -70,13 +70,6 @@ export class Shelves {
   private rail = el('div');
   private drawer = el('div');
 
-  /** Open this drawer the next time that the page is drawn. */
-  goTo(shelf: string): void {
-    if (this.open === shelf) return;
-    this.open = shelf;
-    this.picked = this.last.get(shelf) ?? null;
-  }
-
   /** The whole page. `start` is what to begin on while nothing has been chosen. */
   nodes(shelves: readonly Shelf[], start: string | null, use: ShelfUse): Node[] {
     this.shelves = shelves;

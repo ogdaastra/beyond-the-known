@@ -55,6 +55,7 @@ import { NightFind } from './gameplay/night-find';
 import { puzzleSave } from './gameplay/puzzle-save';
 import { shelfMechanism } from './gameplay/shelf-control';
 import { basinMechanism } from './gameplay/mechanism';
+import { EdgeLook } from './ui/edge-look';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
 import { FirstPersonKit } from './player/first-person-kit';
@@ -545,7 +546,6 @@ async function boot(): Promise<void> {
     () =>
       builder?.active ? true : vehicles?.active || seat?.taken ? 'scan' : (cabs?.hands ?? false),
     () => seat?.aim() ?? cabs?.aim() ?? null,
-    () => atWork?.touched() ?? null,
   );
   const shelfControl =
     streamed && !orbitOnly
@@ -616,7 +616,8 @@ async function boot(): Promise<void> {
           ...(suit && { suit: () => suit }),
           gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
           shove: () => land?.shove ?? townsfolk?.shove ?? null,
-          ...(skimmer && { drive: skimmer.hand }),
+          // Their mask comes first, so it does not pull while their hands are on that.
+          ...(skimmer && { drive: () => (hands?.masking ? null : skimmer.hand()) }),
           ride: () => vehicles?.ride() ?? cabs?.ride() ?? cityParts?.lifts.ride() ?? null,
           // Air that rises under somebody sets them down as gently as a ladder would.
           onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
@@ -966,7 +967,9 @@ async function boot(): Promise<void> {
         const { x, y, z } = camera.position;
         if (clock.paused || world.sampleWater([x, y, z]).submerged || aboard())
           return { level: 0, from: [0, 0, 0], rush: 0 };
-        return stones.fresh.heard([x, y, z]);
+        const heard = stones.fresh.heard([x, y, z]);
+        const indoors = !!cabs?.sheltered || !!enclosureAt(kit, [x, y, z]);
+        return indoors ? { ...heard, level: 0.35 * heard.level } : heard;
       });
       audio.attach(brook);
       let lookIn = 0;
@@ -1068,12 +1071,13 @@ async function boot(): Promise<void> {
       if (!refusal) kit.consume(id);
       return refusal;
     };
-    const projector = new WallProjector(still, regard.onWall);
+    const projector = new WallProjector(still, regard.glance);
     const works: BenchMenu = (atWork = new BenchMenu(
       uiRoot,
       kit,
       projector,
       (target) => camp.maker(target) ?? habitats?.maker(target) ?? aboard(target),
+      () => settings.values.makersGreet,
     ));
     const open: OpenBench = (bench, page, site) => {
       if (page === 'make') works.open(bench, site);
@@ -1211,6 +1215,8 @@ async function boot(): Promise<void> {
       stand: (vehicle, aim) => cabs?.site(vehicle, aim) ?? null,
     });
     settings.hands.loosens = () => !!builder?.loosens;
+    const edges = new EdgeLook(window);
+    settings.hands.edges = edges.amount;
     const watch = new OutingSystem(uiRoot, kit, outing, {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
     });
@@ -1295,7 +1301,7 @@ async function boot(): Promise<void> {
       regard,
       works,
       projector,
-      projector.home,
+      edges,
       new ItemFeed(uiRoot, kit),
       watch,
       {
@@ -1380,7 +1386,7 @@ async function boot(): Promise<void> {
           return use ? (use.charge ? 'slot' : 'supply') : null;
         },
         picture: () => menu?.picture ?? atWork?.picture ?? null,
-        outside: () => elsewhere() || !!atWork?.onWall,
+        outside: () => elsewhere(),
       },
       within: () => cabs?.within() ?? null,
       fins: () => (kit?.loadout.swimSpeed ?? 1) > 1,
@@ -1578,7 +1584,10 @@ async function boot(): Promise<void> {
       systems.push(
         localWeather(sky, audio, services, {
           walls: (at) =>
-            !!vehicles?.piloted || !!cabs?.sheltered || !!(kit && enclosureAt(kit, at)),
+            !!vehicles?.piloted ||
+            !!cabs?.sheltered ||
+            !!ears?.underRock ||
+            !!(kit && enclosureAt(kit, at)),
           still: () => settings.values.reducedMotion,
         }),
       );

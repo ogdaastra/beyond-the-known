@@ -51,7 +51,7 @@
     .interaction-prompt:not([hidden]),
     .save-controls[open],
     .save-controls[data-warning],
-    dialog[open]
+    dialog[open]:not([data-beside])
   )
   > .control-hints {
   display: none;

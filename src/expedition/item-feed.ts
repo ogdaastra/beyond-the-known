@@ -1,5 +1,5 @@
 import { SYSTEM_ORDER, type GameServices, type GameSystem, type Unsubscribe } from '../contracts';
-import { FADE_MS, linger, mayMove, takeOut } from '../core';
+import { FADE_MS, linger, mayMove, MENU, takeOut } from '../core';
 import type { Expedition } from './expedition';
 import { icon } from './icons';
 import './item-feed.css';
@@ -57,7 +57,7 @@ export class ItemFeed implements GameSystem {
       bus.on('inventory:changed', ({ item, delta, total, hold, reason }) => {
         // Putting something down, or sorting through a locker, needs no telling.
         if (reason === 'discarded') return;
-        if (reason === 'moved' && (delta < 0 || this.root.querySelector('dialog[open]'))) return;
+        if (reason === 'moved' && (delta < 0 || this.root.querySelector(MENU))) return;
         const definition = kit.items.get(item);
         this.show({
           key: [item, hold ? 'hold' : 'pack', delta > 0 ? 'in' : 'out'].join(' '),

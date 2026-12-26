@@ -34,7 +34,7 @@ import { Legs } from './legs';
 import type { PlayerMotion } from './momentum';
 import type { GestureName } from './moves';
 import { blank, gripped } from './pose';
-import { Mask, type Shore } from './mask';
+import { diving, Mask, type Shore } from './mask';
 import { WIPES } from './mask-moves';
 import type { Lungs } from './respiration';
 import { clamp, smooth, Spring } from './springs';
@@ -48,7 +48,7 @@ type KitServices = Omit<WristServices, 'render' | 'input'> & {
   input: Pick<GameServices['input'], 'isDown' | 'wasPressed'> &
     Partial<Pick<GameServices['input'], 'bindings' | 'once'>>;
 } & Partial<Pick<GameServices, 'physics'>> & {
-    world?: Pick<GameServices['world'], 'sampleWater'>;
+    world?: Pick<GameServices['world'], 'sampleWater' | 'heightAt'>;
   };
 
 /** Hand work in progress. `stroke` runs 0 to 1 for each swing or pull. */
@@ -191,6 +191,7 @@ export class FirstPersonKit implements GameSystem {
   private readonly rail = new Matrix4();
 
   private drive: Object3D | null = null;
+  private owed = false;
   private queued: { readonly name: GestureName; readonly until: number } | null = null;
   private focus: EntityId | null = null;
   /** They have been somewhere for a frame, and what they wear there is settled. */
@@ -240,6 +241,10 @@ export class FirstPersonKit implements GameSystem {
   /** The window of their mask, for whatever is on the glass. */
   get pane(): Mask['pane'] | null {
     return this.mask?.pane ?? null;
+  }
+  /** Their hands are on their mask, or not yet back on the drive: it must not pull them. */
+  get masking(): boolean {
+    return this.owed;
   }
   /** The bracelet is on its way up or down, or it is up. */
   get glancing(): boolean {
@@ -600,6 +605,8 @@ export class FirstPersonKit implements GameSystem {
       mask: this.mask?.work ?? null,
     });
     this.attach();
+    // Once their mask is done with, the pull starts when their hands are back on the grips.
+    this.owed = !!this.mask?.work || (this.owed && !!drive && !using && hands.towing < 0.9);
     this.pull(drive?.model ?? null, hands.towing);
     this.carry();
     this.wiping();
@@ -856,7 +863,6 @@ export class FirstPersonKit implements GameSystem {
       this.kit?.hands.add(model);
     }
     if (!model && this.drive) {
-      this.drive.visible = towing > 0.02;
       if (towing < 0.01) {
         this.drive.removeFromParent();
         this.drive = null;
@@ -924,12 +930,10 @@ export class FirstPersonKit implements GameSystem {
     const depth = (x: number, y: number, z: number) =>
       services.world?.sampleWater([x, y, z]).depth ?? 0;
     const { x, y, z } = camera.position;
-    // Somebody who falls or jumps has it on before they get there.
-    const t = 0.45;
+    // Somebody who falls or jumps into the water has it on before they get there.
+    const { world } = services;
     const soon =
-      mode === 'airborne' &&
-      speed.y < -1 &&
-      depth(x + speed.x * t, y + speed.y * t - 4.9 * t * t, z + speed.z * t) > 0;
+      mode === 'airborne' && !!world && diving([x, y, z], [speed.x, speed.y, speed.z], world);
     const shore: Shore = {
       under: this.wet,
       swims,

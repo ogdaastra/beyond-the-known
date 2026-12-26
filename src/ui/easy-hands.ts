@@ -58,6 +58,8 @@ export class EasyHands implements GameSystem {
   private clock: GameServices['clock'] | null = null;
   /** Whether the use key is held for something that nobody is told about: taking a room apart. */
   loosens: () => boolean = () => false;
+  /** How hard the pointer pushes against the edges of the view, right and down, from -1 to 1. */
+  edges: () => Vec2 = () => [0, 0];
   /** What can be done by holding a key at whatever is looked at. */
   private readonly offered = { target: '', scan: false, take: false };
   private piloting = false;
@@ -184,8 +186,9 @@ export class EasyHands implements GameSystem {
 
   private look(dt: number): void {
     const { input, due } = this;
-    const x = input.amount('look_right') - input.amount('look_left');
-    const y = input.amount('look_down') - input.amount('look_up');
+    const [right, down] = this.edges();
+    const x = input.amount('look_right') - input.amount('look_left') + right;
+    const y = input.amount('look_down') - input.amount('look_up') + down;
     if (!x && !y) {
       this.turning = 0;
       return;

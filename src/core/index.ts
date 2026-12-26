@@ -5,5 +5,6 @@ export * from './fade';
 export * from './game-loop';
 export * from './haul';
 export * from './key-names';
+export * from './menus';
 export * from './perf-monitor';
 export { reach, type Box } from './reach';

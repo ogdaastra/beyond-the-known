@@ -8,6 +8,7 @@ import {
   type BufferGeometry,
   type Color,
 } from 'three';
+import type { Vec3, WorldService } from '../contracts';
 import { GLASS, maskHose, maskLens, maskShell, PORT } from './mask-model';
 import { DOFF, doff, DON, don, type MaskJob } from './mask-moves';
 import { Vapour } from './mask-vapour';
@@ -38,8 +39,8 @@ export type MaskCue =
   'mask_wipe' | 'mask_unlock' | 'mask_clips' | 'mask_off' | 'mask_on' | 'mask_lock';
 export type MaskPhase = 'off' | 'don' | 'on' | 'wipe' | 'doff';
 
-/** Metres of water in which it goes on, and in which it may come off again. */
-const DEEP = 0.58;
+/** Metres of water that somebody can swim in, and in which it may come off again. */
+const DEEP = 0.85;
 const SHOAL = 0.4;
 /** Seconds out of the water before a hand goes to the glass, and from then on to the hose. */
 const STREAMS = 1.5;
@@ -52,6 +53,29 @@ const HURRY = 1.7;
 const HASTE = 3.4;
 /** Seconds into taking it off at which the left hand comes to it. */
 const WAITS = 1.3;
+
+/** Seconds ahead at which a fall is looked at. */
+const AHEAD = 0.45;
+
+/**
+ * Whether a fall or a jump is about to take their eyes into water that is deep enough to swim in.
+ * A hop on the shore or into the shallows is not that.
+ */
+export function diving(
+  eye: Vec3,
+  speed: Vec3,
+  world: Pick<WorldService, 'sampleWater' | 'heightAt'>,
+): boolean {
+  const [x, y, z] = eye;
+  const [vx, vy, vz] = speed;
+  if (vy >= -1) return false;
+  const there: Vec3 = [x + vx * AHEAD, y + vy * AHEAD - 4.9 * AHEAD * AHEAD, z + vz * AHEAD];
+  const water = world.sampleWater(there);
+  if (water.depth <= 0) return false;
+  const surface = water.surfaceY ?? there[1] + water.depth;
+  const ground = world.heightAt(there[0], there[2], y);
+  return ground === null || surface - ground >= DEEP;
+}
 
 /** When the mask goes on, when it is wiped, and when it comes off. */
 export class Wearing {
@@ -95,7 +119,7 @@ export class Wearing {
       if (this.phase !== 'off' && this.shown <= 0) this.settle(false);
       return;
     }
-    const wanted = under || swims || depth > DEEP || soon;
+    const wanted = under || swims || soon;
     if (still) {
       this.plain(dt, wanted, depth);
       return;

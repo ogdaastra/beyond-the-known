@@ -17,7 +17,6 @@ import { SYSTEM_ORDER, type GameServices, type GameSystem, type Vec3 } from '../
 import { Forge } from './forge';
 import type { Frame } from './moving-room';
 import type { Sheet } from './standing-sheet';
-import { WallSigns, type Sign } from './wall-signs';
 
 /** A machine with a projector in its hood: where it stands, and which way its front looks. */
 export interface Site {
@@ -40,45 +39,50 @@ export interface Site {
 
 /** Whoever draws on the sheet. */
 export interface Canvas {
-  place(sheet: Sheet, density: number): void;
+  /** Null while it is not before the eye. */
+  place(sheet: Sheet | null, density: number): void;
 }
 
-/** The sheet, in metres: upright, and parallel to the wall that the machine has its back to. */
-const SHEET = { width: 1.06, height: 0.78, up: 1.41, out: 0.1, aspect: 1.5 };
-/** How much of the height of the view it fills. */
-const FILL = 0.76;
-/** Metres kept free between the machine, the sheet and the next wall. */
-const GAP = 0.06;
-/** Metres that it looks for that wall. */
+/**
+ * Where the middle of the sheet hangs from, in metres: out from the front of the machine, up, and to
+ * its side for each metre that the eye is away, so that the machine is always to be seen beside it.
+ */
+const ANCHOR = { out: 0.1, aside: 0.37, near: 0.26, far: 0.7 };
+/** It hangs at the height that they look at, within these, and by the part of the machine that is. */
+const [LOW, HIGH] = [1.15, 1.55];
+const [HITHER, YON] = [-0.6, 0.2];
+/** From there it comes towards them, and stops a metre away: at least this far, and at most. */
+const REACH = { stop: 1, least: 0.28, most: 0.75 };
+/** Whoever stands right at the machine has it hang this far off, further back than the front. */
+const CLEAR = 0.9;
+/** How much of the height of the view it fills, and how wide it is for its height. */
+const FILL = 0.68;
+const WIDE = 1.36;
+/** A view that is narrower than this for its height has less room for it. */
+const ASPECT = 1.78;
+/** Metres from the eye that it is made for. Further off it grows no more, and only seems smaller. */
+const SIZED = [0.5, 1.5] as const;
+/** How much of the way to the eye it turns, to the side and up. */
+const TOWARDS = { yaw: 0.25, pitch: 0.6 };
+/** How quickly it comes after somebody who walks, and the metres short of its place where it rests. */
+const FOLLOW = 7;
+const THERE = 0.0006;
+/**
+ * How much of a glance after the pointer the sheet makes with the rest of the view. What is behind
+ * it slides past it, and a button stays under the pointer that is on its way to it.
+ */
+const SHARE = 0.4;
+/** Metres that it looks for the next wall, and that it wants to be free on its side. */
 const FEEL = 2.6;
 /** Metres that the head waits behind the shut hatch, and that it reaches out past it. */
 const HEAD = { in: 0.1, out: 0.21 };
 /** Radians that the hatch's flap swings up, hinged along its top. */
 const SWING = 2.1;
-/** Radians that the eye stands round from the middle of the sheet, on the side of the machine. */
-const ASIDE = 0.24;
-/** Metres past the middle of the sheet that it looks, back towards the machine. */
-const PAST = 0.13;
-/** Seconds for the head to come out, and for the eye to go there. */
-const [POP, STEP] = [0.7, 0.5];
+/** Seconds for the head to come out, and for the sheet to leave it or go back. */
+const [POP, SPREAD, FOLD] = [0.4, 0.34, 0.2];
 const STEPS = 10;
-/** Seconds for the light to spread from the signs to the whole sheet, or to come out at all. */
-const SPREAD = 0.34;
-/**
- * How far the eye goes with the pointer to the edges of the view: metres across and up, and radians.
- * It goes round the sheet for the most part, so that the machine and the wall slide past behind it
- * and a button stays under the pointer that is on its way to it.
- */
-const LEAN = { across: 0.038, up: 0.02, yaw: 0.009, pitch: 0.005 };
-/** Metres from which somebody can still touch the signs. */
-const ARM = 3.4;
-
-/** A part of the plane that the sheet stands in. */
-interface Patch {
-  middle: number;
-  width: number;
-  height: number;
-}
+/** A corner that is not this far before the eye, in metres, has no place in the view. */
+const BEFORE = 0.12;
 
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
@@ -147,38 +151,35 @@ function rays() {
 }
 
 /**
- * The small projector that folds out of a hatch in the hood of a fabricator and stands a sheet of
- * light beside it: the flap swings up, the head slides out on its arm, and then it turns to the
- * sheet. It goes back the same way round. For somebody who only stands before the machine it holds up
- * a few signs, and those spread to the whole sheet when one is touched. The sheet stays where it is.
- * The player's eyes go to it for as long as it is read, and their feet stay where they were: like
- * the view from outside a craft, only the picture is taken from there.
+ * The small projector that folds out of a hatch in the hood of a fabricator and throws a sheet of
+ * light at whoever stands before it: the flap swings up, the head slides out on its arm, and the
+ * sheet comes out of the light to where it is read best, beside the machine. It hangs in the world.
+ * They walk and look as they like, and it turns after them.
  */
 export class WallProjector implements GameSystem {
   readonly id = 'wall-projector';
-  // After the eyes have moved with steps and breath, which nobody wants in what they read.
-  readonly order = SYSTEM_ORDER.render - 0.5;
+  // Before the eyes move with steps and breath, which nobody wants in what they read.
+  readonly order = SYSTEM_ORDER.render - 1.5;
   private services: GameServices | null = null;
   private site: Site | null = null;
   private canvas: Canvas | null = null;
   private side: 1 | -1 = 1;
-  /** Metres from the middle of the machine to the middle of the sheet. */
-  private middle = 0;
-  private half = 0;
-  /** Metres from the middle of the machine to the next wall. */
-  private free = FEEL;
-  private wide = SHEET.width;
-  /** What the light falls on now, along the machine and up: the signs, the sheet, or on its way. */
-  private readonly patch: Patch = { middle: 0, width: 0, height: 0 };
-  private spread = 0;
-  /** What waits beside the machine for somebody who stands before it. */
-  private readonly signs = new WallSigns();
-  private waits = false;
-  /** How far the head is out, and how far the eye has gone, from 0 to 1. */
+  /** The height that it hangs at, and how far along the machine they looked, towards its side. */
+  private up = 0;
+  private along = 0;
+  /** It is to be held up, and not on its way back. */
+  private wanted = false;
+  /** How far the head is out, and how far the sheet has come from it, from 0 to 1. */
   private out = 0;
-  private gone = 0;
+  private come = 0;
   private seconds = 0;
-  private moved = false;
+  /** Its middle, the way it faces and its height, all at the machine: as they are, and to be. */
+  private readonly middle = new Vector3();
+  private readonly normal = new Vector3(1, 0, 0);
+  private high = 0;
+  private readonly goal = { middle: new Vector3(), normal: new Vector3(1, 0, 0), high: 1 };
+  /** Nothing has been measured since it began to come out. */
+  private fresh = true;
 
   private readonly root = new Group();
   private readonly head = new Group();
@@ -191,30 +192,21 @@ export class WallProjector implements GameSystem {
   private readonly paint = new MeshBasicMaterial({ vertexColors: true });
   private readonly glow = new MeshBasicMaterial({ color: 0xbffff4, toneMapped: false });
   private readonly eye = new Vector3();
-  private readonly gaze = new Quaternion();
   private readonly spot = new Vector3();
   private readonly aim = new Vector3();
+  private readonly right = new Vector3();
+  private readonly over = new Vector3();
   private readonly turn = new Quaternion();
-  private readonly nod = new Quaternion();
   private readonly tilt = new Euler();
-  private readonly look = new Matrix4();
+  private readonly back = new Matrix4();
   private readonly clip = new Matrix4();
-  private readonly sheet = new Matrix4();
+  private readonly pose = new Matrix4();
 
   constructor(
     private readonly still: () => boolean,
-    /** Where they look on the sheet, from -1 to 1 to the right and down. */
-    private readonly regard: () => readonly [number, number] = () => [0, 0],
+    /** How far their head turns by itself, in radians to the left and up. */
+    private readonly glance: () => readonly [yaw: number, pitch: number] = () => [0, 0],
   ) {}
-
-  /** Puts the camera back. It has to run as well, after the frame is drawn. */
-  readonly home: GameSystem = {
-    id: 'wall-projector-home',
-    order: SYSTEM_ORDER.render + 1,
-    update: () => {
-      this.restore();
-    },
-  };
 
   init(services: GameServices): void {
     this.services = services;
@@ -276,140 +268,157 @@ export class WallProjector implements GameSystem {
         paint,
       ),
     );
-    root.add(mouth, stalk, beam.mesh, this.signs.mesh);
-    beam.mesh.onBeforeRender = (_renderer, _scene, camera) => {
-      // Not for the reflection in the sea, or anything else that looks from somewhere else.
-      if (camera === services.render.camera) this.stand();
-    };
+    root.add(mouth, stalk, beam.mesh);
     services.render.add(root, 'world');
   }
 
   /** Come out, and hold up a sheet for `canvas`. */
   show(site: Site, canvas: Canvas): void {
-    this.stop(site);
-    this.measure(site);
-    this.canvas = canvas;
-  }
-
-  /** Come out, and hold up these signs until somebody touches one or goes away. */
-  wait(site: Site, signs: readonly Sign[]): void {
-    if (this.canvas) return;
-    this.stop(site);
-    this.signs.show(signs);
-    this.waits = true;
-  }
-
-  /** Nobody stands before it any more. */
-  rest(): void {
-    this.waits = false;
-  }
-
-  /** Put the sheet away. */
-  hide(): void {
-    this.canvas = null;
-  }
-
-  /** At this machine. One that is out already stays out. */
-  private stop(site: Site): void {
     const { services } = this;
     if (!services) return;
     const again = this.site && same(this.site, site) && this.out > 0;
     this.site = site;
-    if (again) return;
-    this.out = this.spread = 0;
-    this.waits = false;
+    this.canvas = canvas;
+    this.wanted = this.fresh = true;
+    if (!again) this.out = 0;
+    this.come = 0;
     this.carry(site);
-    this.measure(site);
-  }
-  /** The window can have another shape by now, and there can be something new beside it. */
-  private measure(site: Site): void {
-    const { services } = this;
-    if (!services) return;
-    this.wide = SHEET.width * Math.min(1, services.render.camera.aspect / SHEET.aspect);
     this.choose(services, site);
+    // Where they look now, so that nobody has to turn to it.
+    const { eye, aim } = this;
+    this.watch(services);
+    const far = Math.max(0.6, eye.x - ANCHOR.out) / Math.max(0.3, -aim.x);
+    this.up = MathUtils.clamp(eye.y + aim.y * far, LOW, HIGH);
+    this.along = MathUtils.clamp((eye.z + aim.z * far) * this.side, HITHER, YON);
   }
 
-  /**
-   * Which of the signs the player looks at: its place in the list, -1 when it is only the glass
-   * between them, or null when they look somewhere else.
-   */
-  touched(): number | null {
-    const { services, site, root, spot, aim, patch, signs } = this;
-    if (!services || !site || !this.waits || this.canvas || this.out < 1) return null;
-    const { camera } = services.render;
-    const back = this.look.copy(root.matrixWorld).invert();
-    spot.copy(camera.position).applyMatrix4(back);
-    aim.set(0, 0, -1).applyQuaternion(camera.quaternion).transformDirection(back);
-    const far = (SHEET.out - spot.x) / aim.x;
-    if (aim.x >= 0 || !(far > 0 && far < ARM)) return null;
-    const across = (patch.middle - (spot.z + aim.z * far)) / patch.width + 0.5;
-    const down = (SHEET.up - (spot.y + aim.y * far)) / patch.height + 0.5;
-    const on = signs.at(across, down);
-    if (on === null) return null;
-    // Through a wall it is out of reach. A room under way is not where it can be felt for.
-    const { x, y, z } = this.aim.set(0, 0, -1).applyQuaternion(camera.quaternion);
-    const wall =
-      !site.side &&
-      services.physics.raycast(camera.position.toArray(), [x, y, z], far, solid) !== null;
-    return wall ? null : on;
+  /** Put the sheet away. `now` leaves no time for it to go back to where it came from. */
+  hide(now = false): void {
+    this.wanted = false;
+    if (now) this.canvas = null;
   }
 
-  /** Light this one up. */
-  point(at: number | null): void {
-    this.signs.point(at);
-  }
-
-  /** The machine that holds up the sheet now. */
+  /** The machine that holds up a sheet now. */
   get lit(): boolean {
-    return this.canvas !== null;
+    return this.wanted;
   }
   /** Which side of the machine the sheet is on for somebody who looks at it. */
   get hand(): 'left' | 'right' {
     return this.side > 0 ? 'left' : 'right';
   }
 
-  /** The group's own +X is out from the front, and its +Z along it. */
-  private carry({ frame, at, angle }: Site): void {
-    const { root, spot, turn } = this;
-    root.position.copy(spot.set(...at).applyQuaternion(frame.turn)).add(frame.position);
-    root.quaternion.copy(frame.turn).multiply(turn.setFromAxisAngle(Y, angle));
-    root.updateMatrixWorld(true);
+  /** Metres from the eye to the front of a machine, over the floor. */
+  distance(site: Site): number {
+    const { services } = this;
+    if (!services) return Infinity;
+    this.watch(services, site);
+    const { x, z } = this.eye;
+    return Math.hypot(x, Math.max(0, Math.abs(z) - site.half));
   }
 
-  /** The side with the most room, and as far along it as there is any. */
-  private choose({ physics }: GameServices, { half, side }: Site): void {
-    const { root, spot, aim, wide } = this;
+  /** Radians from the way that they look to the machine, or to its sheet if that is nearer. */
+  away(site: Site): number {
+    const { services, eye, aim, spot, goal } = this;
+    if (!services) return Math.PI;
+    this.watch(services, site);
+    const machine = spot.set(0, Math.min(HIGH, eye.y), 0).sub(eye).angleTo(aim);
+    return this.wanted && !this.fresh
+      ? Math.min(machine, spot.copy(goal.middle).sub(eye).angleTo(aim))
+      : machine;
+  }
+
+  /** Where the eye is at a machine, and which way it looks there. */
+  private watch({ render }: GameServices, site = this.site): void {
+    const { eye, aim, back, turn, spot, root } = this;
+    if (!site) return;
+    if (site === this.site) back.copy(root.matrixWorld);
+    else {
+      this.stand(site, spot, turn);
+      back.compose(spot, turn, this.over.set(1, 1, 1));
+    }
+    back.invert();
+    eye.copy(render.camera.position).applyMatrix4(back);
+    aim.set(0, 0, -1).applyQuaternion(render.camera.quaternion).transformDirection(back);
+  }
+
+  /** Its own +X is out from the front, and its +Z along it. */
+  private stand({ frame, at, angle }: Site, place: Vector3, turn: Quaternion): void {
+    place
+      .set(...at)
+      .applyQuaternion(frame.turn)
+      .add(frame.position);
+    turn.setFromAxisAngle(Y, angle).premultiply(frame.turn);
+  }
+
+  private carry(site: Site): void {
+    this.stand(site, this.root.position, this.root.quaternion);
+    this.root.updateMatrixWorld(true);
+  }
+
+  /** The side with the most room. */
+  private choose({ physics }: GameServices, { side }: Site): void {
+    const { root, spot, aim } = this;
     const room = (way: number) => {
-      const from = spot.set(SHEET.out, SHEET.up, 0).applyMatrix4(root.matrixWorld);
+      const from = spot.set(ANCHOR.out, HIGH, 0).applyMatrix4(root.matrixWorld);
       const along = aim.set(0, 0, way).applyQuaternion(root.quaternion);
       const hit = physics.raycast(from.toArray(), along.toArray(), FEEL, solid);
       return hit ? hit.distance : FEEL;
     };
-    const free = side ? FEEL : Math.max(room(1), room(-1));
     // With as much room on both, the right hand side as they stand before it.
-    this.side = side ?? (room(-1) > free - 0.15 ? -1 : 1);
-    this.half = half;
-    this.free = free;
-    this.middle = Math.min(half + GAP + wide / 2, free - GAP - wide / 2);
+    this.side = side ?? (room(-1) > room(1) - 0.15 ? -1 : 1);
   }
 
-  /** The light goes over from one to the other, and the edges of what it falls on go with it. */
-  private reach(dt: number): void {
-    const { patch, signs, half, free, middle, side, wide, canvas } = this;
-    const goal = canvas ? 1 : 0;
-    const step = this.still() ? 1 : dt / SPREAD;
-    this.spread += MathUtils.clamp(goal - this.spread, -step, step);
-    const t = smooth(this.spread);
-    const { width, height } = signs.size;
-    const own = side * Math.min(half + GAP + width / 2, free - GAP - width / 2);
-    patch.middle = MathUtils.lerp(own, middle * side, t);
-    patch.width = MathUtils.lerp(width, wide, t);
-    patch.height = MathUtils.lerp(height, SHEET.height, t);
-    signs.mesh.position.set(SHEET.out, SHEET.up, own);
+  /** Where it is read best by somebody who is where they are now. */
+  private seek({ camera }: GameServices['render']): void {
+    const { goal, eye, spot, side, up, along } = this;
+    const { middle, normal } = goal;
+    const room = Math.min(1, camera.aspect / ASPECT);
+    const off = Math.max(eye.x, CLEAR);
+    const aside = MathUtils.clamp(off * ANCHOR.aside, ANCHOR.near, ANCHOR.far) * room;
+    middle.set(ANCHOR.out + eye.x - off, up, side * (aside + along));
+    spot.copy(eye).sub(middle);
+    const far = spot.length();
+    middle.addScaledVector(
+      spot.normalize(),
+      Math.min(far * 0.6, MathUtils.clamp(far - REACH.stop, REACH.least, REACH.most)),
+    );
+    spot.copy(eye).sub(middle);
+    spot.normalize();
+    const yaw = Math.atan2(spot.z, spot.x) * TOWARDS.yaw;
+    const pitch = Math.asin(MathUtils.clamp(spot.y, -1, 1)) * TOWARDS.pitch;
+    normal.set(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch));
+    const sized = MathUtils.clamp(this.over.copy(eye).sub(middle).dot(normal), ...SIZED);
+    goal.high = 2 * Math.tan(MathUtils.degToRad(camera.fov / 2)) * sized * FILL;
   }
 
+  /** It comes out of the light, and from then on it comes after them. */
+  private hang(dt: number, still: boolean): void {
+    const { goal, middle, normal } = this;
+    if (this.fresh || still) {
+      middle.copy(goal.middle);
+      normal.copy(goal.normal);
+      this.high = goal.high;
+      this.fresh = false;
+      return;
+    }
+    const left =
+      middle.distanceTo(goal.middle) +
+      normal.distanceTo(goal.normal) +
+      Math.abs(this.high - goal.high);
+    const step = left < THERE ? 1 : 1 - Math.exp(-FOLLOW * dt);
+    middle.lerp(goal.middle, step);
+    normal.lerp(goal.normal, step).normalize();
+    this.high = MathUtils.lerp(this.high, goal.high, step);
+  }
+
+  private get width(): number {
+    const aspect = this.services?.render.camera.aspect ?? ASPECT;
+    return WIDE * Math.min(1, aspect / ASPECT);
+  }
+
+  /** The sheet and the light that it hangs in, as far out as it has come by now. */
   private fan(): void {
-    const { site, stalk, mouth, beam, patch, side } = this;
+    const { site, stalk, mouth, beam, side, pose, right, over, normal, spot, aim } = this;
     if (!site) return;
     // The hatch on the side of the sheet.
     const { face, up, aside } = site.hatch;
@@ -417,136 +426,115 @@ export class WallProjector implements GameSystem {
     const out = face + HEAD.out;
     mouth.position.set(face, up, perch);
     stalk.position.set(out, up, perch);
-    const target = this.aim.set(SHEET.out - out, SHEET.up - up, patch.middle - perch);
-    this.facing.setFromUnitVectors(X, target.normalize());
-    const lens = target.multiplyScalar(0.078).add(stalk.position).clone();
-    const corners = [
-      [-1, -1],
-      [1, -1],
-      [1, 1],
-      [-1, 1],
-    ].map(
-      ([z = 0, y = 0]) =>
-        new Vector3(
-          SHEET.out,
-          SHEET.up + (y * patch.height) / 2,
-          patch.middle + (z * patch.width) / 2,
-        ),
-    );
+    const t = this.come * (2 - this.come);
+    const size = MathUtils.lerp(0.35, 1, t);
+    const high = this.high * size;
+    const wide = high * this.width;
+    this.facing.setFromUnitVectors(X, aim.copy(this.middle).sub(stalk.position).normalize());
+    const lens = aim.multiplyScalar(0.078).add(stalk.position).clone();
+    right.crossVectors(Y, normal).normalize();
+    over.crossVectors(normal, right);
+    const middle = spot.lerpVectors(lens, this.middle, MathUtils.lerp(0.45, 1, t)).clone();
+    const corner = (x: number, y: number) =>
+      middle
+        .clone()
+        .addScaledVector(right, (x * wide) / 2)
+        .addScaledVector(over, (y * high) / 2);
+    const corners = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+    // Right, down and towards the reader, from its upper left corner.
+    pose
+      .makeBasis(right, aim.copy(over).negate(), normal)
+      .setPosition(corners[3] ?? middle)
+      .premultiply(this.root.matrixWorld);
     const { position } = beam.mesh.geometry.attributes;
     if (!position) return;
     let n = 0;
     for (const [i, from] of corners.entries())
       for (let step = 0; step <= STEPS; step++) {
-        const { x, y, z } = this.spot.lerpVectors(from, corners[(i + 1) % 4] ?? from, step / STEPS);
+        const { x, y, z } = spot.lerpVectors(from, corners[(i + 1) % 4] ?? from, step / STEPS);
         position.setXYZ(n++, lens.x, lens.y, lens.z);
         position.setXYZ(n++, x, y, z);
       }
     position.needsUpdate = true;
-  }
-
-  private restore(): void {
-    if (!this.moved || !this.services) return;
-    this.moved = false;
-    const { camera } = this.services.render;
-    camera.position.copy(this.eye);
-    camera.quaternion.copy(this.gaze);
-    camera.updateMatrixWorld();
+    this.draw(wide, high);
   }
 
   update(dt: number): void {
-    const { services, site, root, beam, canvas } = this;
-    this.restore();
+    const { services, site, root, beam } = this;
     if (!services || !site) return;
     const still = this.still();
-    const way = canvas ? 1 : -1;
-    const out = canvas || this.waits ? 1 : -1;
-    this.out = MathUtils.clamp(this.out + (still ? out : (out * dt) / POP), 0, 1);
-    this.gone = MathUtils.clamp(this.gone + (still ? way : (way * dt) / STEP), 0, 1);
+    // The sheet comes once the head is out, and the head goes back once the sheet is gone.
+    const goes = this.wanted ? this.out === 1 : this.come > 0;
+    if (goes) {
+      const step = still ? 1 : dt / (this.wanted ? SPREAD : FOLD);
+      this.come = MathUtils.clamp(this.come + (this.wanted ? step : -step), 0, 1);
+    } else {
+      const step = still ? 1 : dt / POP;
+      this.out = MathUtils.clamp(this.out + (this.wanted ? step : -step), 0, 1);
+      if (!this.wanted) this.canvas = null;
+    }
     root.visible = this.out > 0;
-    if (!root.visible && this.gone === 0) {
+    if (!root.visible && !this.wanted) {
       this.site = null;
       return;
     }
     this.carry(site);
-    this.reach(dt);
+    if (this.wanted) {
+      this.watch(services);
+      this.seek(services.render);
+      this.hang(dt, still);
+    }
     this.fan();
     this.unfold(site);
     this.seconds += dt;
     const t = this.seconds;
     // A lamp with a loose contact: steady, with a dip in it now and then.
     const loose = Math.sin(t * 31) * Math.sin(t * 5.3) * Math.sin(t * 1.7);
-    const on = (canvas ?? this.waits) && this.out === 1;
-    const lamp = on ? (canvas ? 1 : 0.55) : 0;
-    this.signs.update(still ? 1 : dt, on && !canvas);
+    const lamp = this.come;
+    beam.mesh.visible = lamp > 0;
     beam.uniforms.power.value = lamp * (still ? 1 : 1 - 0.35 * Math.max(0, loose));
     beam.uniforms.seconds.value = still ? 0 : t;
     this.glow.color.setScalar(lamp ? 1.2 : 0.25);
-    this.lean(services);
   }
 
   /** The flap first, then the arm, and the head turns once it is clear of the hatch. */
   private unfold({ hatch }: Site): void {
-    const { out, waits, canvas, head, stalk, flap, facing } = this;
+    const { out, wanted, head, stalk, flap, facing } = this;
     flap.rotation.z = SWING * smooth(part(out, 0, 0.3));
     const reach = part(out, 0.25, 0.8);
     stalk.position.x =
-      hatch.face -
-      HEAD.in +
-      (HEAD.in + HEAD.out) * (canvas || waits ? spring(reach) : smooth(reach));
+      hatch.face - HEAD.in + (HEAD.in + HEAD.out) * (wanted ? spring(reach) : smooth(reach));
     head.quaternion.identity().slerp(facing, smooth(part(out, 0.65, 1)));
   }
 
-  /** The eye goes to where the sheet is read best. */
-  private lean({ render }: GameServices): void {
-    const { camera } = render;
-    const { root, spot, aim, turn, look, eye, gaze, side, middle } = this;
-    eye.copy(camera.position);
-    gaze.copy(camera.quaternion);
-    this.moved = true;
-    const [across, down] = this.regard();
-    const far = SHEET.height / FILL / 2 / Math.tan(MathUtils.degToRad(camera.fov / 2));
-    spot
-      .set(
-        SHEET.out + far * Math.cos(ASIDE),
-        SHEET.up + 0.05 - down * LEAN.up,
-        side * (middle - far * Math.sin(ASIDE)) - across * LEAN.across,
-      )
-      .applyMatrix4(root.matrixWorld);
-    aim.set(SHEET.out, SHEET.up + 0.02, side * (middle - PAST)).applyMatrix4(root.matrixWorld);
-    turn.setFromRotationMatrix(look.lookAt(spot, aim, camera.up));
-    turn.multiply(this.nod.setFromEuler(this.tilt.set(-down * LEAN.pitch, -across * LEAN.yaw, 0)));
-    const t = smooth(this.gone);
-    camera.position.lerpVectors(eye, spot, t);
-    camera.quaternion.slerpQuaternions(gaze, turn, t);
-    camera.updateMatrixWorld();
-  }
-
-  /** As it is drawn, and so with the lens of this very frame. */
-  private stand(): void {
-    const { canvas, services, clip, sheet, root, side, middle, wide } = this;
-    if (!canvas || !services || this.out < 1) return;
+  /**
+   * Draws on it. The eye is taken where it is before steps and breath have moved it, so what is
+   * there to press stays where it is.
+   */
+  private draw(wide: number, high: number): void {
+    const { canvas, services, clip, pose, back, turn, tilt } = this;
+    if (!canvas || !services || this.come === 0) return;
     const { camera } = services.render;
-    // Right, down and towards the reader, from its upper left corner.
-    clip
-      .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-      .multiply(root.matrixWorld)
-      .multiply(
-        sheet
-          .makeBasis(this.spot.set(0, 0, -1), this.aim.set(0, -1, 0), X)
-          .setPosition(SHEET.out, SHEET.up + SHEET.height / 2, middle * side + wide / 2),
-      );
-    canvas.place({ width: wide, height: SHEET.height, clip: clip.elements }, FILL / SHEET.height);
+    const [yaw, pitch] = this.glance();
+    turn
+      .setFromEuler(tilt.set(pitch * SHARE, yaw * SHARE, 0, 'YXZ'))
+      .premultiply(camera.quaternion);
+    back.compose(camera.position, turn, this.over.set(1, 1, 1)).invert();
+    clip.multiplyMatrices(camera.projectionMatrix, back).multiply(pose);
+    const { elements } = clip;
+    const seen = [0, wide].every((x) =>
+      [0, high].every((y) => elements[3] * x + elements[7] * y + elements[15] > BEFORE),
+    );
+    // As many pixels on it whatever its size, so that nothing on it is ever laid out again.
+    canvas.place(seen ? { width: wide, height: high, clip: elements } : null, FILL / high);
   }
 
   dispose(): void {
-    this.restore();
     this.services?.render.remove(this.root);
     this.root.traverse((part) => {
       if (part instanceof Mesh) (part.geometry as BufferGeometry).dispose();
     });
     this.beam.mesh.material.dispose();
-    this.signs.dispose();
     this.paint.dispose();
     this.glow.dispose();
     this.services = null;

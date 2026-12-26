@@ -1,5 +1,5 @@
 import type { GameEventMap, GameServices, InputAction, Unsubscribe, Whence } from '../contracts';
-import { FADE_MS, keyName, linger, takeOut } from '../core';
+import { FADE_MS, keyName, linger, MENU, takeOut } from '../core';
 import { icon, type MenuIcon } from './menu-icons';
 import './notices.css';
 import './waterline.css';
@@ -192,7 +192,7 @@ export function createNotices(root: HTMLElement) {
     },
     /** Nobody reads one behind a menu, so they wait until that is shut. */
     update() {
-      if (!waiting.length || shown >= AT_ONCE || root.querySelector('dialog[open]')) return;
+      if (!waiting.length || shown >= AT_ONCE || root.querySelector(MENU)) return;
       // One name across the view at a time.
       if (waiting[0]?.deep && stack.querySelector('[data-deep]')) return;
       const next = waiting.shift();

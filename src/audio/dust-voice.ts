@@ -53,7 +53,7 @@ export class DustVoice implements SoundLayer {
     if (dust < 0.02) this.heard = false;
     if (!this.heard && dust > 0.2) {
       this.heard = true;
-      this.caption?.(walls ? 'Dust scours the hull.' : 'Dust hisses over the rock.');
+      this.caption?.(walls ? 'Dust hisses by outside.' : 'Dust hisses over the rock.');
     }
     const { hiss, moan } = this.strands;
     const gale = Math.max(0, (wind - 0.2) / 0.7);

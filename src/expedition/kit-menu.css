@@ -55,8 +55,12 @@
 .kit-menu[data-stood] :is(.kit-body, .kit-detail, .kit-title) {
   transform-style: preserve-3d;
 }
+/* Not a menu that has the window to itself, but still over what the game says in its corners. */
+.kit-menu[data-beside] {
+  z-index: 3;
+}
 /* The arm is on its way up, and has not said yet where the sheet goes. */
-.kit-menu[data-waiting] {
+.kit-menu:is([data-waiting], [data-astray]) {
   opacity: 0;
 }
 .kit-menu::backdrop {

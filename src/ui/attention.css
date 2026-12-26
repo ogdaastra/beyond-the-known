@@ -56,7 +56,7 @@
   --mark: #ff9d80;
   border: 2px solid #ff9d80;
 }
-#ui-root:has(dialog[open], .hud-debug:not([hidden])) > .attention {
+#ui-root:has(dialog[open]:not([data-beside]), .hud-debug:not([hidden])) > .attention {
   display: none;
 }
 :not([data-motion='reduced']) > .attention[data-look='warn'] svg {
