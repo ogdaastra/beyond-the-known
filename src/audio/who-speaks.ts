@@ -18,6 +18,7 @@ export const loudCues: ReadonlySet<AudioCueId> = new Set([
     ...['warden_knock', 'warden_rush', 'warden_strike', 'hoop_step', 'under_breath', 'under_rise'],
     ...['latelight_warn', 'latelight_rush', 'latelight_strike', 'over_shade', 'great_passes'],
     ...['cinder_warn', 'cinder_rush', 'cinder_strike', 'hunter_rush', 'shoal_rush'],
+    ...['lampline_warn', 'lampline_sting'],
     ...['dark_moan', 'dark_warble', 'dark_groan', 'dark_swell', 'dark_knock'],
   ),
   // The beat of the deep, which nothing may stand in the way of.
@@ -30,7 +31,7 @@ export const suddenCues: ReadonlySet<AudioCueId> = new Set([
   ...both(
     ...['stoop_rush', 'stoop_strike', 'cleft_rush', 'cleft_strike', 'warden_rush', 'warden_strike'],
     ...['latelight_rush', 'latelight_strike', 'cinder_rush', 'cinder_strike'],
-    ...['hunter_rush', 'shoal_rush'],
+    ...['hunter_rush', 'shoal_rush', 'lampline_sting'],
   ),
   audioCueId('thunder_near'),
 ]);
@@ -38,7 +39,14 @@ export const suddenCues: ReadonlySet<AudioCueId> = new Set([
 /** What somebody has to know every time, and not only the first time that they hear it. */
 export const dangerCues: ReadonlySet<AudioCueId> = new Set([
   ...suddenCues,
-  ...both('stoop_warn', 'cleft_warn', 'warden_knock', 'latelight_warn', 'cinder_warn'),
+  ...both(
+    'stoop_warn',
+    'cleft_warn',
+    'warden_knock',
+    'latelight_warn',
+    'cinder_warn',
+    'lampline_warn',
+  ),
 ]);
 
 /** Small voices. They know before anybody else does, and hold their breath. */
@@ -47,5 +55,6 @@ export const smallCues = both(
   ...['hangback_low', 'sidler_ask', 'skate_push', 'comber_dig', 'water_hum', 'cleft_snap'],
   ...['sea_grunts', 'sea_toll', 'sea_pipes', 'sea_cracks', 'sea_drops'],
   ...['burble_warble', 'burble_ask', 'burble_glad', 'burble_peep'],
+  ...['trudge_go', 'trudge_steps', 'hangfire_back'],
   ...['cave_drop', 'stones_run', 'leaves_stir'],
 );

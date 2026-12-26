@@ -1,3 +1,4 @@
+import { Round } from '../../src/wildlife/round';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, expect, it } from 'vitest';
@@ -33,6 +34,7 @@ const ON_THE_BED = [
   'mows_beds',
   'clears_falls',
   'rears_up',
+  'walks_in_line',
 ];
 
 const read = <T>(folder: string): T[] =>
@@ -203,10 +205,10 @@ it('gives those that keep to the air dry ground to meet them on, and room round 
 });
 
 it('gives every animal of the sea real water to live in', () => {
-  for (const { id, habit = '', grounds = [], round = [], regions } of alive) {
+  for (const { id, habit = '', grounds = [], round = [], rounds = [], regions } of alive) {
     if ([...ON_LAND, ...OVER_LAND, ...ON_STONE, 'soars', 'wades', 'veils'].includes(habit))
       continue;
-    const places = [...grounds.map(({ at }) => at), ...round];
+    const places = [...grounds.map(({ at }) => at), ...round, ...rounds.flat()];
     expect(places.length, `${id} lives somewhere`).toBeGreaterThan(0);
     for (const [x, y, z] of places) {
       const name = `${id} at ${String(x)}, ${String(z)}`;
@@ -217,6 +219,42 @@ it('gives every animal of the sea real water to live in', () => {
       expect(land.reaches(x, Math.max(bed, y - 2), z), `${name} can be reached`).toBe(true);
     }
   }
+});
+
+it('gives whoever walks or drifts in a line a way round without a step or a wall in it', () => {
+  const lines = alive.filter(({ rounds }) => rounds?.length);
+  expect(lines.map(({ habit }) => habit).sort()).toEqual(['strings_lights', 'walks_in_line']);
+  const wrong: string[] = [];
+  const p: [number, number, number] = [0, 0, 0];
+  for (const { id, habit, rounds = [] } of lines)
+    for (const [n, marks] of rounds.entries()) {
+      const round = new Round(marks);
+      const walks = habit === 'walks_in_line';
+      const say = (what: string) =>
+        wrong.push(`${id} ${String(n)} ${what} at ${p.map((v) => v.toFixed(0)).join()}`);
+      // Fourteen walkers, or forty bells, have to fit in with room to spare.
+      if (round.length < 60) say('is too short');
+      let before: number | null = null;
+      for (let s = 0; s < round.length; s++) {
+        round.sample(s, p);
+        const bed = ground.heightAt(p[0], p[2], p[1] + (walks ? 5 : 1));
+        if (bed === null) say('has no bed');
+        else if (!walks && p[1] - bed < 3) say('touches the bed');
+        else if (walks && before !== null && Math.abs(bed - before) > 1.1) say('has a step');
+        before = bed;
+      }
+    }
+  expect(wrong).toEqual([]);
+});
+
+it('has a roof over whatever hangs from one', () => {
+  for (const { grounds = [] } of alive.filter(({ habit }) => habit === 'hangs_lit'))
+    for (const { at, radius } of grounds) {
+      const [x, y, z] = at;
+      // With a roof there is rock above that is not the floor of this hall.
+      expect(ground.heightAt(x, z) ?? y, `${String(x)}, ${String(z)}`).toBeGreaterThan(y + 8);
+      expect(radius).toBeGreaterThan(5);
+    }
 });
 
 // The treads are only laid on. It is the rock under them that carries somebody.

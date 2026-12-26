@@ -821,4 +821,187 @@ const walkers: readonly Blend[] = [
   },
 ];
 
-export const smallVoices: readonly Blend[] = [...swimmers, ...walkers];
+/** Whoever lives along the way down. */
+const slopes: readonly Blend[] = [
+  {
+    // A bird that thumps its chest, three times over: one shell after another.
+    name: 'trudge-halt',
+    water: close,
+    small: [170, 0.6, 1.6],
+    takes: [
+      [
+        zoo.throatBird([2.4, 3.12], { speed: 0.72, fade: [0.01, 0.2] }),
+        zoo.throatBird([7.98, 8.66], { after: 0.62, speed: 0.66, level: 0.7, fade: [0.01, 0.2] }),
+        zoo.throatBird([9.42, 10.14], { after: 1.3, speed: 0.62, level: 0.45, fade: [0.01, 0.4] }),
+      ],
+      [
+        zoo.throatBird([9.42, 10.14], { speed: 0.74, fade: [0.01, 0.2] }),
+        zoo.throatBird([2.4, 3.12], { after: 0.58, speed: 0.66, level: 0.7, fade: [0.01, 0.2] }),
+        zoo.throatBird([7.98, 8.66], { after: 1.2, speed: 0.6, level: 0.45, fade: [0.01, 0.4] }),
+      ],
+    ],
+  },
+  {
+    name: 'trudge-go',
+    water: close,
+    takes: [
+      [
+        zoo.rockfish([5.0, 6.82], { speed: 1.1, fade: [0.2, 0.6] }),
+        zoo.splinters([32.2, 33.2], { after: 0.5, speed: 0.6, level: 0.4, fade: [0.1, 0.5] }),
+      ],
+      [
+        zoo.rockfish([10.8, 12.6], { speed: 1.05, fade: [0.2, 0.6] }),
+        zoo.splinters([28.1, 29.3], { after: 0.4, speed: 0.65, level: 0.4, fade: [0.1, 0.5] }),
+      ],
+    ],
+  },
+  {
+    // A spade in soft ground. Slower, it is a foot.
+    name: 'trudge-steps',
+    water: close,
+    takes: [
+      [
+        zoo.digging([1.0, 1.5], { speed: 0.6, below: 1800, fade: [0.05, 0.3] }),
+        zoo.digging([2.86, 3.52], { after: 0.7, speed: 0.62, below: 1800, fade: [0.05, 0.4] }),
+        zoo.digging([4.4, 5.1], { after: 1.5, speed: 0.6, below: 1800, fade: [0.05, 0.5] }),
+      ],
+      [
+        zoo.digging([4.4, 5.1], { speed: 0.58, below: 1800, fade: [0.05, 0.3] }),
+        zoo.digging([1.0, 1.5], { after: 0.8, speed: 0.62, below: 1800, fade: [0.05, 0.3] }),
+        zoo.digging([2.86, 3.52], { after: 1.5, speed: 0.6, below: 1800, fade: [0.05, 0.5] }),
+      ],
+    ],
+  },
+  {
+    // One whale's rising note, handed along: each time shorter, higher and nearer.
+    name: 'lampline-warn',
+    water: open,
+    takes: [
+      [
+        zoo.upsweep([4.1, 5.0], { speed: [1.3, 1.5], level: 0.4, fade: [0.06, 0.4] }),
+        zoo.upsweep([4.1, 5.0], { after: 0.45, speed: [1.6, 1.8], level: 0.6, fade: [0.05, 0.3] }),
+        zoo.upsweep([1.54, 2.12], {
+          after: 0.82,
+          speed: [1.7, 2.1],
+          level: 0.8,
+          fade: [0.04, 0.2],
+        }),
+        zoo.upsweep([4.1, 5.0], { after: 1.08, speed: [2, 2.5], fade: [0.03, 0.25] }),
+      ],
+      [
+        zoo.upsweep([13.24, 14.1], { speed: [1.3, 1.5], level: 0.4, fade: [0.06, 0.4] }),
+        zoo.upsweep([13.24, 14.1], {
+          after: 0.45,
+          speed: [1.6, 1.9],
+          level: 0.6,
+          fade: [0.05, 0.3],
+        }),
+        zoo.upsweep([1.54, 2.12], {
+          after: 0.84,
+          speed: [1.8, 2.2],
+          level: 0.8,
+          fade: [0.04, 0.2],
+        }),
+        zoo.upsweep([13.24, 14.1], { after: 1.1, speed: [2, 2.5], fade: [0.03, 0.25] }),
+      ],
+    ],
+  },
+  {
+    name: 'lampline-sting',
+    water: close,
+    takes: [
+      [
+        zoo.rattlesnake([10, 11], { speed: [1.9, 1.3], fade: [0.003, 0.5] }),
+        zoo.steam([0.3, 1.5], { speed: 1.8, above: 700, level: 0.7, fade: [0.003, 0.5] }),
+      ],
+      [
+        zoo.rattlesnake([12, 13], { speed: [1.9, 1.3], fade: [0.003, 0.5] }),
+        zoo.steam([1.6, 2.8], { speed: 1.8, above: 700, level: 0.7, fade: [0.003, 0.5] }),
+      ],
+    ],
+  },
+  {
+    // A bat's wing, at the size of a sail.
+    name: 'turncoat-turn',
+    water: open,
+    takes: [
+      [
+        zoo.batWings([13.42, 14.24], { speed: [0.4, 0.55], below: 3000, fade: [0.2, 0.5] }),
+        zoo.singer([42.96, 44.6], { speed: [0.8, 1.05], level: 0.5, fade: [0.3, 0.8] }),
+      ],
+      [
+        zoo.batWings([18.94, 19.7], { speed: [0.4, 0.55], below: 3000, fade: [0.2, 0.5] }),
+        zoo.singer([30.0, 31.34], { speed: [0.7, 0.9], level: 0.5, fade: [0.3, 0.8] }),
+      ],
+    ],
+  },
+  {
+    name: 'turncoat-gone',
+    water: open,
+    takes: [
+      [
+        zoo.spouts([5, 6.9], { speed: [2, 1.2], fade: [0.02, 0.8] }),
+        zoo.goose([1.6, 2.8], {
+          speed: 0.8,
+          above: 200,
+          below: 3500,
+          level: 0.5,
+          fade: [0.01, 0.8],
+        }),
+      ],
+      [
+        zoo.spouts([9.4, 11.4], { speed: [2, 1.2], fade: [0.02, 0.8] }),
+        zoo.goose([3.0, 4.2], {
+          speed: 0.8,
+          above: 200,
+          below: 3500,
+          level: 0.5,
+          fade: [0.01, 0.8],
+        }),
+      ],
+    ],
+  },
+  {
+    // Water off an animal's chin, one drop after another, and lower every time.
+    name: 'hangfire-out',
+    water: open,
+    takes: [
+      [
+        zoo.drinking([3.4, 4.0], { speed: [1.5, 0.8], above: 400, fade: [0.01, 0.2] }),
+        zoo.drinking([5.2, 5.6], { after: 0.3, speed: [1.1, 0.7], above: 400, level: 0.6 }),
+      ],
+      [
+        zoo.drinking([6.4, 7.0], { speed: [1.5, 0.8], above: 400, fade: [0.01, 0.2] }),
+        zoo.drinking([8.2, 8.6], { after: 0.3, speed: [1.1, 0.7], above: 400, level: 0.6 }),
+      ],
+    ],
+  },
+  {
+    name: 'hangfire-back',
+    water: open,
+    takes: [
+      [
+        zoo.drinking([3.2, 4.4], { speed: [0.7, 1.3], above: 400, level: 0.7, fade: [0.2, 0.5] }),
+        zoo.steady([2.2, 3.7], {
+          after: 0.3,
+          speed: 1.6,
+          above: 600,
+          level: 0.5,
+          fade: [0.3, 0.6],
+        }),
+      ],
+      [
+        zoo.drinking([7.2, 8.4], { speed: [0.7, 1.3], above: 400, level: 0.7, fade: [0.2, 0.5] }),
+        zoo.steady([2.6, 4.1], {
+          after: 0.3,
+          speed: 1.75,
+          above: 600,
+          level: 0.5,
+          fade: [0.3, 0.6],
+        }),
+      ],
+    ],
+  },
+];
+
+export const smallVoices: readonly Blend[] = [...swimmers, ...walkers, ...slopes];

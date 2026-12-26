@@ -145,6 +145,7 @@ import {
   CityLife,
   DeepLife,
   GiantLife,
+  SlopeLife,
   OpenLife,
   FarLife,
   LivingLand,
@@ -219,6 +220,7 @@ declare global {
       deepLife?: DeepLife;
       openLife?: OpenLife;
       giantLife?: GiantLife;
+      slopeLife?: SlopeLife;
       scenery?: Scenery;
     };
   }
@@ -1599,6 +1601,7 @@ async function boot(): Promise<void> {
       soundingLife(senses, sea.sea),
       openLife,
       new GiantLife(senses, sea),
+      new SlopeLife(senses, sea),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
     );
@@ -1635,8 +1638,9 @@ async function boot(): Promise<void> {
       const sea = systems.find((system) => system instanceof LivingSea);
       const deep = systems.find((system) => system instanceof DeepLife);
       const large = systems.find((system) => system instanceof GiantLife);
+      const slopes = systems.find((system) => system instanceof SlopeLife);
       const { dread, systems: quiet } = quietSea(audio, services, ears, {
-        stretches: [sea, deep, large],
+        stretches: [sea, deep, large, slopes],
         walls: (at) =>
           vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
         caller: () => deep?.great?.far ?? Infinity,
@@ -1766,6 +1770,7 @@ async function startScene(
     const deepLife = systems.find((system) => system instanceof DeepLife);
     const openLife = systems.find((system) => system instanceof OpenLife);
     const giantLife = systems.find((system) => system instanceof GiantLife);
+    const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const scenery = systems.find((system) => system instanceof Scenery);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
@@ -1780,6 +1785,7 @@ async function startScene(
       ...(deepLife && { deepLife }),
       ...(openLife && { openLife }),
       ...(giantLife && { giantLife }),
+      ...(slopeLife && { slopeLife }),
       ...(scenery && { scenery }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),
