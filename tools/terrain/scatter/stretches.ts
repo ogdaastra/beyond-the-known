@@ -156,11 +156,13 @@ function suits(id: string, { down }: Way, spot: Spot): number {
   if (down && y < down[0]) y = y < down[1] ? -Infinity : down[0];
   return materials[id]?.suits({ ...spot, y }) ?? 0;
 }
+/** Under the land there are halls, and nothing may lie right over a recorded place in them. */
+const DOWN = dry ? Infinity : 60;
 const free = ({ x, y, z }: Pick<Spot, 'x' | 'y' | 'z'>) =>
   !carriedBack(x, z) &&
   !inPylon(x, y, z, 1.5) &&
   // What hangs in the water over it counts too, and what lies in the halls far below does not.
-  !taken.some(([tx, ty, tz, clear]) => Math.hypot(tx - x, tz - z) < clear && y - ty < 60);
+  !taken.some(([tx, ty, tz, clear]) => Math.hypot(tx - x, tz - z) < clear && y - ty < DOWN);
 const near = (id: string, x: number, z: number) =>
   Math.min(...(kinds.get(id) ?? []).map(([kx, , kz]) => Math.hypot(kx - x, kz - z)), Infinity);
 
