@@ -20,6 +20,8 @@ test('the first thing on offer is a squeezebox, and the beat in the ground gives
   await page.setViewportSize({ width: 1280, height: 720 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  // The swell rocks the arm that the menu hangs on, and nothing on it would hold still for a click.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await enter(page);
   await drawLess(page);
   await page.mouse.move(640, 700);
