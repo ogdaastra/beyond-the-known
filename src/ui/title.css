@@ -93,8 +93,11 @@
   outline: 0;
   text-decoration-line: underline;
 }
-/* The pointer says more than where the keyboard was left. */
-#ui-root .title-actions:has(.menu-action:enabled:hover) .menu-action:not(:hover) {
+/* The pointer says more than where the keyboard was left. With a controller it says nothing. */
+:root:not([data-device='pad'])
+  #ui-root
+  .title-actions:has(.menu-action:enabled:hover)
+  .menu-action:not(:hover) {
   color: var(--paper);
   text-decoration-line: none;
 }
