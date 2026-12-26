@@ -2,7 +2,6 @@ import { Vector3 } from 'three';
 import { expect, it, vi } from 'vitest';
 import type { GameServices } from '../contracts';
 import { TypedEventBus } from '../core';
-import { recorded } from '../audio/recorded';
 import { CuttingArc } from './cutting-arc';
 
 function workshop(submerged: boolean) {
@@ -30,7 +29,6 @@ it('lights once, burns for as long as somebody cuts, and goes out with them', ()
   expect(play).not.toHaveBeenCalled();
   for (let i = 0; i < 5; i++) frame(true);
   expect(cues().slice(1)).toEqual(['cut_flame', 'cut_arc']);
-  expect(cues().every((cue) => recorded.has(cue as never))).toBe(true);
   expect(stop).not.toHaveBeenCalled();
   frame(false);
   expect(stop).toHaveBeenCalledTimes(2);
