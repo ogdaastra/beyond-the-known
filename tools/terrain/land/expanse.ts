@@ -1,16 +1,7 @@
 import { vault } from '../../../src/world/expanse/plan';
 import { noise, roll } from '../noise';
-import {
-  blob,
-  causeway,
-  mesa,
-  passage,
-  road,
-  shaft,
-  type P2,
-  type Piece,
-  type Step,
-} from '../shapes';
+import { blob, causeway, mesa, passage, shaft, type P2, type Piece, type Step } from '../shapes';
+import { climber } from './climbs';
 import { fallen, finShape, stack } from './parts';
 
 /**
@@ -19,6 +10,7 @@ import { fallen, finShape, stack } from './parts';
  */
 export function pieces(height: (x: number, z: number) => number): Piece[] {
   const list: Piece[] = [];
+  const climb = climber(height, list);
   const cave = (points: readonly Step[], wild = 1.3) => list.push(passage(points, { wild }));
 
   // ---- Rocks on the bed beside the old works. One of them comes up into the light. ----
@@ -172,13 +164,13 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { wild: 0.4 },
     ),
-    ...road(
+    ...climb(
       [
         [-350, -1.4, 15, 2],
         [-349.6, 0.8, 20, 1.7],
         [-349.6, 3.4, 26, 1.6],
       ],
-      { lean: 0.2, fill: 0.3, wild: 0.4, top: 12 },
+      { lean: 0.2, run: 0.3, wild: 0.4, top: 12 },
     ),
   );
 
