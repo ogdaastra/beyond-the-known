@@ -41,6 +41,7 @@ import {
   createNullAudio,
   BrookVoice,
   narrows,
+  BodyVoice,
   FlowVoice,
   MachineVoices,
   Music,
@@ -939,12 +940,14 @@ async function boot(): Promise<void> {
   let scanning = () => 0;
   let stroked: () => Vec3 | null = () => null;
   let fear = () => 0;
+  let nerves = () => ({ fear: 0, struck: Infinity });
   let ears: Space | undefined;
   let own: OwnSounds | undefined;
   if (kit && !orbitOnly) {
     /** At the controls. Somebody on their feet in a cabin still hears their own steps. */
     const aboard = () => !!vehicles?.piloted || !!cabs?.driven;
     const flow = new FlowVoice();
+    const body = new BodyVoice();
     const space = (ears = new Space({
       within: (position) => enclosureAt(kit, position),
       aboard: () => !!vehicles?.piloted || !!cabs?.sheltered,
@@ -967,11 +970,15 @@ async function boot(): Promise<void> {
         lamp: () => !!gear.shining,
         scan: () => scanning(),
         fear: () => fear(),
+        nerves: () => nerves(),
+        gentle: () => settings.values.softSounds,
       },
       flow,
+      body,
     );
     audio.attach(space, space);
     audio.attach(flow);
+    audio.attach(body);
     if (stones) {
       const brook = new BrookVoice(() => {
         const { camera } = render;
@@ -1635,6 +1642,7 @@ async function boot(): Promise<void> {
         caller: () => deep?.great?.far ?? Infinity,
       });
       fear = () => (player.movementMode === 'diving' ? dread.quiet : 0);
+      nerves = () => ({ fear: dread.fear, struck: dread.since });
       systems.push(
         ...quiet,
         allRound(audio, services, {

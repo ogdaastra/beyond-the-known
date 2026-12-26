@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import type { GameServices, Looming, Vec3 } from '../contracts';
 import { joined } from './chase';
 import { worldEdge, worldLevel } from './desk';
-import { Dread, gloomOf, hushOf, type Surrounds } from './dread';
+import { Dread, fearOf, gloomOf, hushOf, type Surrounds } from './dread';
 
 const STEP = 1 / 20;
 const open: Surrounds = { depth: 10, dark: 0, closed: false, walls: 'none' };
@@ -159,4 +159,63 @@ it('takes the edge off the world before the rest of it, and leaves a little', ()
 
 it('lays the end of a loop over its beginning', () => {
   expect([...joined(new Float32Array([1, 2, 3, 4, 5]), 3)]).toEqual([5, 7, 3]);
+});
+
+it('is more afraid with every metre that something comes closer, and lets go when it leaves', () => {
+  const hunter = (far: number, mood: Looming['mood'] = 'calm') => beast(far, { minds: true, mood });
+  let before = -1;
+  for (let far = 60; far > 10; far -= 2) {
+    const now = fearOf(hunter(far));
+    expect(now).toBeGreaterThan(before);
+    before = now;
+  }
+  expect(fearOf(hunter(30))).toBeLessThan(fearOf(hunter(30, 'wary')));
+  expect(fearOf(hunter(30, 'wary'))).toBeLessThan(fearOf(hunter(30, 'warning')));
+  expect(fearOf(hunter(10, 'warning'))).toBe(1);
+  // Something harmless makes a heart heard, and never makes it race.
+  expect(fearOf(beast(5))).toBeLessThan(0.35);
+
+  const { dread, state, run } = sea();
+  state.all = [hunter(40, 'wary')];
+  run(6);
+  const far = dread.fear;
+  expect(far).toBeGreaterThan(0.4);
+  state.all = [hunter(14, 'wary')];
+  run(6);
+  expect(dread.fear).toBeGreaterThan(far + 0.2);
+  state.all = [];
+  run(4);
+  expect(dread.fear).toBeGreaterThan(0.4);
+  run(40);
+  expect(dread.fear).toBeLessThan(0.05);
+});
+
+it('races while it is hunted, and is not afraid at home or in the air', () => {
+  const { dread, state, cue, run } = sea();
+  state.all = [beast(25, { minds: true, mood: 'warning' })];
+  run(6);
+  cue('stoop_roar');
+  state.all = [beast(12, { minds: true, mood: 'striking' })];
+  run(4);
+  expect(dread.fear).toBeGreaterThan(0.95);
+  state.place = { ...open, walls: 'home' };
+  run(12);
+  expect(dread.fear).toBeLessThan(0.05);
+
+  const ashore = sea({ ...open, depth: 0 });
+  ashore.state.all = [beast(20, { minds: true, mood: 'wary' })];
+  ashore.run(6);
+  expect(ashore.dread.fear).toBe(0);
+});
+
+it('gets used to something that never looks at them', () => {
+  const { dread, state, run } = sea();
+  state.all = [beast(15, { minds: true })];
+  run(8);
+  const first = dread.fear;
+  run(120);
+  expect(dread.fear).toBeLessThan(0.6 * first);
+  state.all = [beast(15, { minds: true, mood: 'wary' })];
+  run(6);
+  expect(dread.fear).toBeGreaterThan(first);
 });

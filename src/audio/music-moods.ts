@@ -1,12 +1,13 @@
 import { noise } from './field-sounds';
 
 /** Reasons for music. Anything that is not one of these is left to the wind and the water. */
-export type Mood = 'discovery' | 'insight' | 'wonder' | 'isolation' | 'relief' | 'major';
+export type Mood =
+  'discovery' | 'insight' | 'wonder' | 'isolation' | 'relief' | 'major' | 'majesty' | 'rest';
 
 /** What a great moment is about: a way opening, something that floats, or somewhere to live. */
 export type Theme = 'way' | 'vessel' | 'hearth';
 
-export type Instrument = 'glass' | 'pad' | 'bow' | 'air' | 'low' | 'drum';
+export type Instrument = 'glass' | 'pad' | 'bow' | 'air' | 'low' | 'drum' | 'choir';
 
 export interface Note {
   readonly voice: Instrument;
@@ -240,20 +241,69 @@ function major(page: Page, theme: Theme): Omit<Piece, 'notes'> {
   };
 }
 
+/** Somewhere, or something, far larger than they are. It takes its time and leaves nothing out. */
+function majesty(page: Page): Omit<Piece, 'notes'> {
+  const line = page.pick(phrases, home);
+  const walk = page.pick(
+    [
+      [0, -2, 1, 3, 0],
+      [0, 1, -1, 2, 0],
+    ],
+    [0, -2, 1, 3, 0],
+  );
+  const span = 9.6;
+  for (const [i, move] of walk.entries()) {
+    const at = i * span;
+    const swell = 0.5 + 0.12 * i;
+    page.add('low', at, move, -1, span + 3, 0.62 * swell, 0);
+    // An open fifth to begin with. The rest of the chord arrives with the rest of the hall.
+    page.chord(at, i ? [move, move + 3, move + 5, move + 7] : [move, move + 3], 0, span + 4, swell);
+    if (i) page.chord(at + 0.4, [move + 3, move + 5, move + 7], 1, span + 3, 0.8 * swell);
+    if (i) {
+      page.add('choir', at + 0.6, move + 3, 1, span + 1.5, 0.6 * swell + 0.1, -0.45);
+      page.add('choir', at + 0.6, move + 5, 1, span + 1.5, 0.6 * swell + 0.1, 0.45);
+      page.add('drum', at, 0, -1, 3, 0.18 + 0.1 * i, 0);
+    }
+  }
+  // Two strokes to lift the last chord off the ground.
+  page.add('drum', 4 * span - 1.6, 0, -1, 1.4, 0.32, -0.2);
+  page.add('drum', 4 * span - 0.8, 0, -1, 1.4, 0.44, 0.2);
+  const beat = (2 * span) / (line.length + 1);
+  for (const [turn, start] of [span, 3 * span].entries())
+    for (const [i, degree] of line.entries()) {
+      const at = start + i * beat;
+      const long = i === line.length - 1 ? 2.2 * beat : 1.25 * beat;
+      page.add('bow', at, degree, 1, long, 0.34 + 0.14 * turn, -0.25);
+      if (turn) page.add('bow', at, degree, 0, long, 0.36, 0.25);
+      if (turn) page.add('glass', at, degree, 2, 4.5, 0.2, 0.35);
+    }
+  return { seconds: 5 * span + 4.5, peak: 0.44, caption: 'Music · wide chords rise over a drum.' };
+}
+
+/** At home with nothing to do. Hardly louder than the room. */
+function rest(page: Page): Omit<Piece, 'notes'> {
+  const line = page.pick(phrases, home);
+  const span = 7.6;
+  for (const [i, move] of [0, 2, -1, 0].entries()) {
+    page.add('low', i * span, move, -1, span + 2, 0.36, 0);
+    page.chord(i * span, [move, move + 2, move + 3], 0, span + 3.5, 0.5);
+  }
+  for (const [i, degree] of line.entries()) {
+    page.add('glass', 2.2 + i * 2.5, degree, 1, 4.5, 0.42 - 0.03 * i, 0.25 - 0.1 * i);
+    // Then once more, with more time between them.
+    if (i !== 3)
+      page.add('glass', 2.1 * span + i * 2.9, degree, 1, 4.8, 0.34 - 0.03 * i, 0.1 * i - 0.2);
+  }
+  return { seconds: 4 * span + 4, peak: 0.26, caption: 'Music · a few warm notes.' };
+}
+
+const pieces: Readonly<Record<Exclude<Mood, 'major'>, (page: Page) => Omit<Piece, 'notes'>>> = {
+  ...{ discovery, insight, wonder, isolation, relief, majesty, rest },
+};
+
 /** Write one piece. The same seed always gives the same notes. */
 export function compose(mood: Mood, seed: number, region: string | null, theme: Theme): Piece {
   const page = new Page(seed, rootOf(region));
-  const shape =
-    mood === 'discovery'
-      ? discovery(page)
-      : mood === 'insight'
-        ? insight(page)
-        : mood === 'wonder'
-          ? wonder(page)
-          : mood === 'isolation'
-            ? isolation(page)
-            : mood === 'relief'
-              ? relief(page)
-              : major(page, theme);
+  const shape = mood === 'major' ? major(page, theme) : pieces[mood](page);
   return { ...shape, notes: page.notes };
 }
