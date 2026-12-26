@@ -12,7 +12,7 @@ function setup(form: ScanLight['form'], body: ScanLight['ball'] = null, plain = 
   let progress = 0;
   const setScanLight = vi.fn<(light: ScanLight | null) => void>();
   const highlight = new ScanHighlight(
-    { bodyOf: () => body, isPlain: () => plain },
+    { bodyOf: () => body, isPlain: () => plain, spot: null },
     () => progress,
     () => form,
   );
@@ -25,7 +25,7 @@ function setup(form: ScanLight['form'], body: ScanLight['ball'] = null, plain = 
       },
     },
     render: { camera: new PerspectiveCamera(), setScanLight },
-    physics: { shapesOf: () => [], raycast: () => null },
+    physics: { shapesOf: () => [] },
   } as unknown as GameServices);
   const after = (seconds: number, read = 0) => {
     progress = read;

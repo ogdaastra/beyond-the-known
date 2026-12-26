@@ -188,6 +188,9 @@ const edge: readonly Site[] = [
     [8, 27],
     'still_lamp:part_2 sail_mantle:part_2 core_cutter:part_2',
   ),
+  site('edge_15', 'crate', [-250, -250, 34], [28.5, 45], 'hull_scanner:a'),
+  site('edge_16', 'trail', [-396, -300, 40], [28.5, 45], 'hull_scanner:b'),
+  site('edge_17', 'crate', [-500, -540, 44], [28.5, 45], 'hull_scanner:a_2'),
 ];
 
 /** Over the edge, down to 140 m: the great machines, and what the trench wears out. */

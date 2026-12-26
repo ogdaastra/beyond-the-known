@@ -441,6 +441,7 @@ const modules: Partial<Record<KitName, readonly Triple[]>> = {
   leaning_vanes: [[0.3, 0, 0.14]],
   pearl_cell: [[0.2, 0, 0.1]],
   pearl_bank: [[0.16, 0, 0.08]],
+  hull_scanner: [[0.2, 0, 0.3]],
 };
 
 /** Everything that belongs to a rover is taken from the rover. */

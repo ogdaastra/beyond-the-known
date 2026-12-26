@@ -94,6 +94,16 @@ it('trades one strength for another with each module, and gives it back', () => 
   expect(bag.count('itm_race_fans')).toBe(1);
 });
 
+it('lets its pilot scan for as long as it has a scanner of its own', () => {
+  const { fleet, vessel } = launched();
+  expect(vessel.traits.scans).toBe(false);
+  const bag = pack('itm_hull_scanner');
+  expect(fleet.fit(vessel, bag, 0)).toBeNull();
+  expect(vessel.traits.scans).toBe(true);
+  expect(fleet.unfit(vessel, bag, 0)).toBeNull();
+  expect(vessel.traits.scans).toBe(false);
+});
+
 it('keeps one of each module, in as many bays as it has', () => {
   const { fleet, vessel } = launched();
   const bag = pack('itm_sounder', 'itm_wide_lamps', 'itm_long_cell', 'itm_soft_ducts');

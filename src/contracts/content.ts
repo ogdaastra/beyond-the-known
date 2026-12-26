@@ -581,6 +581,8 @@ export const vehicleEffectsSchema = z
     lightMetres: z.number().positive().max(120),
     /** Reach of a sounding pulse. */
     sonarMetres: z.number().positive().max(400),
+    /** It has a scanner of its own, which its pilot can use from the seat. */
+    scans: z.literal(true),
   })
   .partial()
   .strict();

@@ -65,6 +65,7 @@ export function describeModule(effects: VehicleEffects): string[] {
   if (effects.thrust) lines.push(`Jets push ${by(effects.thrust)} harder, and last as much longer`);
   if (effects.sonarMetres)
     lines.push(`Draws the sea bed within ${String(effects.sonarMetres)} metres, over and over`);
+  if (effects.scans) lines.push('Scans from the seat, as far off as by hand');
   if (speed) lines.push(`${by(speed)} ${speed > 1 ? 'faster' : 'slower'}`);
   if (drain) lines.push(`Motors use ${by(drain)} ${drain > 1 ? 'more' : 'less'} charge`);
   if (noise) lines.push(`${by(noise)} ${noise > 1 ? 'louder' : 'quieter'}`);

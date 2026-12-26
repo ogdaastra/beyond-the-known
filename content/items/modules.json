@@ -119,5 +119,22 @@
         "noise": 1.7
       }
     }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_hull_scanner",
+    "name": "Nosey parker",
+    "category": "equipment",
+    "description": "A scanner that hangs under the nose and turns to whatever you look at.",
+    "stack": 1,
+    "icon": "hull_scanner",
+    "tint": "#7dffe4",
+    "fits": {
+      "vehicle": "manta",
+      "effects": {
+        "scans": true,
+        "speed": 0.95
+      }
+    }
   }
 ]
