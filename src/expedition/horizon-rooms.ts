@@ -2803,18 +2803,8 @@ function passage(f: Slipway): void {
     backup(f, { at: [x, 1.36, side * 0.845], turn: [(-side * Math.PI) / 2, 0, 0] });
 }
 
-/** Somewhere to sleep, and a door to shut. */
-function quarters(f: Slipway): void {
-  const dress = quartersDress;
-  const [aft, fore, , , , z1] = rooms.quarters;
-  lining(f, dress, aft, fore, { sides: [-1], to: 0.97 });
-  partition(f, dress, z1, -1, aft, fore, [doors.quarters], walnut);
-  bulkhead(f, dress, fore, -1, 0, { till: z1 });
-  bulkhead(f, dress, HULL_WALL, 1, 0, { till: z1 });
-  for (const x of [aft + 0.06, 0.2, fore - 0.06]) rib(f, x, oak, { sides: [-1], to: 0.97 });
-  boards(f, [aft, fore], (x) => [-inner(x, FLOOR), z1], 0x8f6a46);
-  rug(f, [0.05, 2.05], [-2.4, -1.35]);
-  // The bunk stands in an alcove of its own, with lockers over it and a board that keeps you in.
+/** The bunk, made up. It is the first thing that anybody carries below. */
+function bed(f: Slipway): void {
   const [x0, x1, , top, b0, b1] = built.bunk;
   const [x, z] = [(x0 + x1) / 2, (b0 + b1) / 2];
   const [w, d] = [x1 - x0, b1 - b0];
@@ -2860,6 +2850,22 @@ function quarters(f: Slipway): void {
       { at: [x1 - 0.32, top + 0.055 + i * 0.03, z + 0.01] },
       { square: 9, sides: 18 },
     );
+}
+/** Somewhere to sleep, and a door to shut. */
+function quarters(f: Slipway): void {
+  const dress = quartersDress;
+  const [aft, fore, , , , z1] = rooms.quarters;
+  lining(f, dress, aft, fore, { sides: [-1], to: 0.97 });
+  partition(f, dress, z1, -1, aft, fore, [doors.quarters], walnut);
+  bulkhead(f, dress, fore, -1, 0, { till: z1 });
+  bulkhead(f, dress, HULL_WALL, 1, 0, { till: z1 });
+  for (const x of [aft + 0.06, 0.2, fore - 0.06]) rib(f, x, oak, { sides: [-1], to: 0.97 });
+  boards(f, [aft, fore], (x) => [-inner(x, FLOOR), z1], 0x8f6a46);
+  rug(f, [0.05, 2.05], [-2.4, -1.35]);
+  // The bunk stands in an alcove of its own, with lockers over it and a board that keeps you in.
+  bed(f);
+  const [x0, x1, , , , b1] = built.bunk;
+  const [x, w] = [(x0 + x1) / 2, x1 - x0];
   // Lockers along the wall above, with room under them for a shelf of books and a lamp.
   const wall = -inner(x, 1.1);
   f.block(oak, [w, 0.34, 0.36], { at: [x, 1.34, wall + 0.24] }, 0.02);
@@ -5153,6 +5159,8 @@ const furniture = [
 const machines = ['dash', 'board', 'port_engine', 'starboard_engine', 'core'] as const;
 export function awaiting(f: Slipway, which: 'furniture' | 'machines'): void {
   for (const [i, name] of (which === 'furniture' ? furniture : machines).entries()) {
+    // Somebody sleeps in that one already.
+    if (name === 'bunk') continue;
     const [x0, x1, y0, y1, z0, z1] = built[name];
     const block: Block = [x0, x1, y0, Math.min(y1, 1.3), z0, z1];
     if (i % 3 === 1 && x1 - x0 < 3) packed(f, block);
@@ -5287,6 +5295,7 @@ function bareRooms(): BufferGeometry {
       );
   well(f);
   awaiting(f, 'furniture');
+  bed(f);
   makeshift(f, false);
   // Cable that is waiting for somebody, in loops from rib to rib, and lamps on hooks.
   for (const [z, tint, sag] of [

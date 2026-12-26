@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from './play';
 import { drawLess, enter, face, grounds, menu, outfit, prompt, wall, type Host } from './field';
 
 type Pad = Window & {
-  __PAD__?: { buttons: { pressed: boolean; value: number }[]; axes: number[] };
+  __PAD__?: { buttons: { pressed: boolean; value: number }[]; axes: number[]; shaken: number };
 };
 type Life = Window & { __BTK__?: GameServices & { openLife?: OpenLife } };
 
@@ -17,6 +17,16 @@ const plugIn = (page: Page) =>
       ...{ id: 'Xbox', index: 0, connected: true, mapping: 'standard' },
       buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
       axes: [0, 0, 0, 0],
+      /** How hard its heavy motor has turned since somebody last asked. */
+      shaken: 0,
+      vibrationActuator: {
+        effects: ['dual-rumble'],
+        playEffect: (_: string, { strongMagnitude }: { strongMagnitude: number }) => {
+          pad.shaken = Math.max(pad.shaken, strongMagnitude);
+          return Promise.resolve('complete');
+        },
+        reset: () => Promise.resolve('complete'),
+      },
     };
     (window as Pad).__PAD__ = pad;
     Object.defineProperty(navigator, 'getGamepads', { value: () => [pad] });
@@ -45,6 +55,14 @@ const stick = (page: Page, side: 'left' | 'right', x: number, y: number) =>
     },
     [side === 'left' ? 0 : 2, x, y] as const,
   );
+const shaken = (page: Page) =>
+  page.evaluate(() => {
+    const pad = (window as Pad).__PAD__;
+    if (!pad) throw new Error('No pad');
+    const { shaken } = pad;
+    pad.shaken = 0;
+    return shaken;
+  });
 const view = (page: Page) =>
   page.evaluate(() => {
     const game = (window as Host).__BTK__;
@@ -92,6 +110,10 @@ test('a journey starts, moves, looks and stops with nothing but a controller', a
     })
     .toBeGreaterThan(1);
   await stick(page, 'left', 0, 0);
+  // They feel their own steps, and only just.
+  const step = await shaken(page);
+  expect(step).toBeGreaterThan(0.05);
+  expect(step).toBeLessThan(0.4);
   await stick(page, 'right', 1, 0);
   await expect.poll(async () => (await view(page)).yaw).not.toBeCloseTo(start.yaw, 1);
   await stick(page, 'right', 0, 0);
@@ -105,6 +127,13 @@ test('a journey starts, moves, looks and stops with nothing but a controller', a
   await speed.focus();
   await press(page, 'Right', 'Right');
   await expect(speed).toHaveValue('1.2');
+  // Whoever changes how much they feel, feels it at once.
+  await page.getByLabel('Controller vibration').focus();
+  await shaken(page);
+  await press(page, 'Left');
+  await expect(page.getByLabel('Controller vibration')).toHaveValue('90');
+  expect(await shaken(page)).toBeCloseTo(0.54);
+  await speed.focus();
   // The shoulder buttons go from one part of a long page to the next, and back.
   await press(page, 'RB');
   await expect(page.getByLabel('Graphics preset')).toBeFocused();
@@ -311,6 +340,13 @@ test('the habitat builder comes out into the hand, and shows its list when it is
   await expect(menu(page)).toContainText('Rooms');
   await press(page, 'B');
   await expect(menu(page)).toBeHidden();
+  // With bare hands there is nothing to build with, until it is taken up again.
+  await press(page, 'Right');
+  await expect(words).toBeHidden();
+  await press(page, 'X');
+  await expect(menu(page)).toBeHidden();
+  await press(page, 'Right');
+  await expect(words).toBeVisible();
   await press(page, 'Left');
   await expect(words).toBeHidden();
   await press(page, 'X');

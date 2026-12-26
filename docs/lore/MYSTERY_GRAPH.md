@@ -20,8 +20,6 @@ December 2026 every main insight can also be earned from the sea alone.
   Author-facing only: patterns are never shown as text; the player must notice them.
 - **Insight**: understanding that comes by itself once enough of its evidence has been found, or once a
   physical mechanism has been worked (`content/insights`). `needs` says how much is enough.
-- **Thread**: an open question that several discoveries bear on (`threads` in `content/story`). It opens
-  with whichever of them comes first. See [DISCOVERY_NETWORK.md](DISCOVERY_NETWORK.md).
 - **Puzzle**: a physical mechanism in the world that responds to the correct action from minute one
   regardless of insights (`content/puzzles`).
 - **Revelation**: a major insight whose `recontextualizes` annotations rewrite the meaning of
@@ -142,6 +140,8 @@ Location 3: Flooded Resonance Chamber (7 discoveries, Layer B)
   2. `ins_harmonic_grammar` (Tier 1): _"The notches and arches mark whole-number harmonic ratios; matching those intervals physically tunes the conduits."_
      - `supportedBy`: `basin_split_blade_arches`, `basin_coastal_glyphs`, `basin_sealed_aperture`.
      - `earnedBy`: Connection (`basin_split_blade_arches` + `basin_coastal_glyphs`) OR Solution (`puz_basin_upper_conduit`).
+     - `ins_taken_in_turns` (Tier 1) stands beside these two: any two of `basin_watch_pegs`,
+       `basin_pit_seat`, `ruins_handover_slab`, `expanse_watch_tally` and `city_vault_ledger`.
   3. `ins_built_for_water` (Tier 2): _"These lower halls were never drowned by a flood—they were built underwater from the start so seawater would conduct the deep tone."_
      - `supportedBy`: `ruins_acoustic_flutes`, `ruins_deep_signal_clarity`, `ruins_liquid_wave_glyphs`, `ruins_submerged_alloy_seam`, `ruins_flooded_sluice_gate`.
      - `earnedBy`: Connection (`ruins_acoustic_flutes` + `ruins_deep_signal_clarity`) OR Connection (`ruins_acoustic_flutes` + `ruins_liquid_wave_glyphs`) OR Solution (`puz_ruins_resonance_sluice`).

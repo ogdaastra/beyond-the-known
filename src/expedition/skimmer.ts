@@ -86,7 +86,7 @@ export class Skimmer implements GameSystem {
   readonly hand = () => {
     const { kit } = this;
     const { driveSpeed, driveSeconds, driveHandling } = kit.loadout;
-    if (!driveSpeed) return null;
+    if (!driveSpeed || !kit.driveInHand) return null;
     return {
       speed: driveSpeed,
       handling: driveHandling,
@@ -110,7 +110,8 @@ export class Skimmer implements GameSystem {
     const mode = this.movement();
     const swapping = this.swap !== null;
     // On foot it only comes out to have its battery changed.
-    if (!this.model || (mode !== 'swimming' && mode !== 'diving' && !swapping)) return null;
+    const out = this.kit.driveInHand && (mode === 'swimming' || mode === 'diving');
+    if (!this.model || (!out && !swapping)) return null;
     const { drive } = this.kit;
     return { model: this.model.root, load: drive > 0 ? this.load : 0, charge: drive, swapping };
   }
@@ -267,7 +268,7 @@ export class Skimmer implements GameSystem {
       bus.emit('ui:notification', {
         kind: 'system',
         text: spare
-          ? `Skimmer flat. Press ${key} to change its power cell.`
+          ? `Skimmer flat. Press ${key} to change its dry cell.`
           : 'Skimmer flat. Swim with it and the water turns its fans, which charges it slowly.',
       });
     }
@@ -316,7 +317,7 @@ export class Skimmer implements GameSystem {
       return;
     }
     const mode = this.movement();
-    const wet = mode === 'swimming' || mode === 'diving';
+    const wet = (mode === 'swimming' || mode === 'diving') && kit.driveInHand;
     if (!wet) this.load = this.flow = 0;
     this.change(dt);
     this.report(services, this.charge(services, wet, dt));

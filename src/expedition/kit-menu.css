@@ -365,29 +365,6 @@
 .kit-words > h4:first-child {
   margin-top: 0;
 }
-.kit-menu .kit-link {
-  display: block;
-  width: 100%;
-  margin-bottom: 0.25em;
-  text-align: left;
-  color: var(--lit);
-}
-.kit-leads {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.kit-leads li {
-  padding: 0.3em 0;
-  border-top: 1px solid var(--hair);
-}
-.kit-leads small {
-  display: block;
-  color: var(--met);
-}
-.kit-leads li[data-far] small {
-  color: var(--gold);
-}
 /* Down through the water, one band under the other, filled as far as somebody has been. */
 .kit-depths {
   margin: 0;

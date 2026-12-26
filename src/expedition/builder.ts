@@ -310,7 +310,7 @@ export class Builder implements GameSystem {
     if (this.kit.takeUpBuilder()) return null;
     return this.kit.hasBuilder
       ? 'Clear some space in the pack first.'
-      : 'Building needs a habitat builder. A fabricator can make one.';
+      : 'Building needs a brickie. A bodger can make one.';
   }
   private refuse(text: string): void {
     this.cue('denied');
@@ -323,12 +323,11 @@ export class Builder implements GameSystem {
     const { kit, slipway } = this;
     const menu = !!this.root.querySelector(MENU);
     if (!menu && input.wasPressed('build')) {
-      const refusal = !kit.buildReach
-        ? this.takeOut()
-        : kit.unequip('hand')
-          ? null
-          : 'Your pack has no room for the habitat builder.';
-      if (refusal) this.refuse(refusal);
+      if (kit.buildReach) kit.putAwayBuilder();
+      else {
+        const refusal = this.takeOut();
+        if (refusal) this.refuse(refusal);
+      }
     }
     const out = kit.buildReach > 0;
     if (out && !this.out) this.hint = HINT;
@@ -358,6 +357,7 @@ export class Builder implements GameSystem {
   start(module: string): void {
     this.stop();
     if (this.barred()) return;
+    this.kit.takeUpBuilder();
     this.mode = { kind: 'place', module: this.kit.habitats.module(module) };
     this.turns = 0;
     this.latch = true;
@@ -366,12 +366,15 @@ export class Builder implements GameSystem {
     const definition = this.kit.vehicles.get(vehicle);
     this.stop();
     if (!definition || this.barred()) return;
+    this.kit.takeUpBuilder();
     this.mode = { kind: 'launch', vehicle: definition };
     this.latch = true;
   }
   takeApart(): void {
     this.stop();
     if (this.barred()) return;
+    // Nobody needs one to take something apart, but whoever has one does it with that.
+    if (this.kit.hasBuilder) this.kit.takeUpBuilder();
     this.mode = { kind: 'undo' };
     this.latch = true;
   }
@@ -492,7 +495,7 @@ export class Builder implements GameSystem {
     if (!interact) this.latch = false;
     if (
       services.input.wasPressed('build') ||
-      (!this.kit.buildReach && mode.kind !== 'undo') ||
+      (!this.kit.buildReach && (mode.kind !== 'undo' || this.kit.bareHanded)) ||
       this.slipway.aboard?.()
     ) {
       this.stop();
@@ -803,7 +806,7 @@ export class Builder implements GameSystem {
     const problem =
       habitats.hold(home, piece, feet) ??
       (this.works.length
-        ? 'Wait for the habitat builder to finish.'
+        ? 'Wait for the brickie to finish.'
         : this.kit.pack.fits(parts)
           ? null
           : `Your pack needs room for its parts.`);
@@ -873,7 +876,7 @@ export class Builder implements GameSystem {
     const problem =
       fleet.hold(vessel) ??
       (this.works.length
-        ? 'Wait for the habitat builder to finish.'
+        ? 'Wait for the brickie to finish.'
         : pack.fits(parts)
           ? null
           : `Your pack needs room for its parts.`);

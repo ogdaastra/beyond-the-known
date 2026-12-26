@@ -149,6 +149,37 @@ export const gestures = {
       ],
     },
   },
+  /** An arm thrown up before the face, and slow to come down again. It stays out of the middle. */
+  flinch: {
+    left: {
+      keys: [
+        from,
+        {
+          time: 0.16,
+          pose: pose([-0.2, -0.1, -0.37], [0.42, 0.88, 0.1], [0.2, 0, -1], rest, {
+            thumb: 0.1,
+            elbow: 0.75,
+          }),
+          hit: true,
+        },
+        {
+          time: 0.5,
+          pose: pose([-0.19, -0.12, -0.36], [0.4, 0.9, 0.05], [0.2, 0, -1], flat, {
+            thumb: 0.1,
+            elbow: 0.7,
+          }),
+        },
+        {
+          time: 0.8,
+          pose: pose([-0.21, -0.18, -0.37], [0.3, 0.75, -0.45], [0.35, -0.4, -0.85], loose, {
+            thumb: 0.3,
+            elbow: 0.5,
+          }),
+        },
+        back(1.25),
+      ],
+    },
+  },
   /** Laid on the head of an animal, and drawn along its back. The last stroke is a scratch. */
   pet: petting(),
   /** Take hold of something that is held fast, pull at it twice, and let it be. */

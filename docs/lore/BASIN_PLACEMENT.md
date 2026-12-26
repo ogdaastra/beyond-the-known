@@ -42,9 +42,9 @@ under the pavement to a drowned pit.
 
 ---
 
-## 3. The nine places
+## 3. The ten places
 
-Finds lie in nine places in half a kilometre, unevenly spread. Most of the land has none. Nothing marks
+Finds lie in ten places in half a kilometre, unevenly spread. Most of the land has none. Nothing marks
 them: no ring of stones, no trail, no glow, no pointer on screen. What gives each one away is part of it.
 
 | Place               | Around            | Size          | Finds                                                                                                                                                                                                      | What gives it away                                     |
@@ -52,8 +52,9 @@ them: no ring of stones, no trail, no glow, no pointer on screen. What gives eac
 | Survey craft        | `[24, 8, 84]`     | One thing     | `basin_silent_craft`                                                                                                                                                                                       | It stands beside the landing                           |
 | Summit of the hill  | `[30, 51, 339]`   | One post      | `basin_compact_horizon`, `basin_gravity_reading`                                                                                                                                                           | A flat top with something upright on it                |
 | Headland hall       | `[−150, 4, −60]`  | Many rooms    | `basin_split_blade_arches`, `basin_dry_channels`, `basin_subterranean_hum`, `basin_hollow_sounding`, `basin_uncorroded_alloy`, `basin_coastal_glyphs`, `basin_sealed_aperture`, `basin_northern_rim_datum` | Straight edges in a cliff that has none, and a low hum |
+| Peg board           | `[4, −3, 1]`      | One stone     | `basin_watch_pegs`                                                                                                                                                                                         |
 | Breathing cave      | `[108, 1, −53]`   | A cave        | `basin_radial_tide_pools`, `basin_tide_glass_fronds`, `basin_chime_shell_echo`, `basin_night_prints`                                                                                                       | The water in it rises and falls when the sea is still  |
-| Ribs in the bay     | `[−45, −16, −82]` | A small ruin  | `basin_sunken_rib_arch`, `basin_submerged_vent_flute`, `basin_seabed_resonator`                                                                                                                            | Dark shapes on pale sand, then a hole                  |
+| Ribs in the bay     | `[−45, −16, −82]` | A small ruin  | `basin_sunken_rib_arch`, `basin_submerged_vent_flute`, `basin_seabed_resonator`, `basin_pit_seat`                                                                                                          | Dark shapes on pale sand, then a hole                  |
 | Cut in the ridge    | `[104, 8, 100]`   | One wall      | `basin_east_passage_fluting`                                                                                                                                                                               | The wind changes its note there                        |
 | Fissure in the west | `[−300, 13, 132]` | One crack     | `basin_west_ridge_vent`                                                                                                                                                                                    | A sound from bare rock                                 |
 | Dry gallery         | `[−103, 9, 170]`  | One small box | `basin_empty_case`, and `basin_silver_lines` on the way                                                                                                                                                    | Lights that gather over the ferns at night             |

@@ -26,7 +26,7 @@
     "id": "itm_cracked_cell",
     "name": "Cracked cell",
     "category": "salvage",
-    "description": "A power cell with a split case and no charge. New salts would bring it back.",
+    "description": "A dry cell with a split case and no charge. New salts would bring it back.",
     "source": "Stowed as spares in equipment sleds. Hard landings split most of them.",
     "stack": 10,
     "icon": "cracked_cell",

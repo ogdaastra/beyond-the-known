@@ -15,6 +15,9 @@ export interface Readings {
   readonly pitch: number;
   readonly roll: number;
   readonly lights: boolean;
+  /** Whole seconds since the last swell, from 0 to 11, and whether the wings are riding one. */
+  readonly second: number;
+  readonly riding: boolean;
   /** A word or two for the state line, and whether it is a warning. */
   readonly state: string;
   readonly alarm: boolean;
@@ -57,6 +60,8 @@ export class HelmScreen {
       now.pitch.toFixed(2),
       now.roll.toFixed(2),
       now.lights,
+      now.second,
+      now.riding,
       now.state,
     ].join();
     if (key === this.last) return;
@@ -135,6 +140,16 @@ export class HelmScreen {
     c.fillRect(166, 134, 28, 4);
     c.fillRect(226, 134, 28, 4);
     c.fillRect(207, 133, 6, 6);
+
+    // Twelve marks round it, one more for each second, and all of them on a swell.
+    c.lineWidth = 6;
+    for (let mark = 0; mark < 12; mark++) {
+      const from = ((mark + 0.12) / 12) * Math.PI * 2 - Math.PI / 2;
+      c.strokeStyle = now.riding || mark <= now.second ? ink : '#123238';
+      c.beginPath();
+      c.arc(210, 136, 69, from, from + (0.76 / 12) * Math.PI * 2);
+      c.stroke();
+    }
 
     for (const [i, [name, value]] of (
       [

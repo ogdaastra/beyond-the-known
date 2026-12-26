@@ -140,6 +140,10 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
   private jolted = 0;
   private servo = 0;
   private welcomed = false;
+  /** Whether this pilot has been up a wall, and whether one stands in front of them until then. */
+  private climbed = false;
+  private facing = false;
+  private glance = 0;
 
   constructor(
     root: HTMLElement,
@@ -407,7 +411,7 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
   private readonly settling = new SettleIn();
   private step(dt: number, yaw: number, pitch: number): Seat {
     const { services, vessel, held } = this;
-    if (!services || !vessel || !held) throw new Error('No Atlas to ride');
+    if (!services || !vessel || !held) throw new Error('No craft to ride');
     this.age += dt;
     const { motion } = held;
     if (this.phase === 'entering') {
@@ -901,18 +905,43 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
     this.sound(motion.load, motion.noise);
     if (this.inside) this.enclose(true, live);
     this.report(this.inside ? this.gauges(vessel, motion) : null);
+    this.teach(motion, dt);
+    const job = arms ? spoken(arms.job(vessel, live)) : null;
+    const wall = this.facing
+      ? { action: 'move_forward' as const, text: 'Climb the wall', blocked: false }
+      : null;
     this.prompt(
       dt,
       'Climb out',
       [
+        ...(motion.climbing || this.facing ? [] : ([['move_forward', 'climbs walls']] as const)),
         ['jump', 'jets'],
         ['crouch', motion.climbing ? 'let go' : motion.light ? 'sink' : 'drop'],
         ['sprint', 'run'],
         ['quiet', 'quieter'],
         ['lamp', 'lights'],
       ],
-      this.phase === 'aboard' && arms ? spoken(arms.job(vessel, live)) : null,
+      this.phase === 'aboard' ? (job ?? wall) : null,
     );
+  }
+
+  /** What it does best is said beside the first wall, until its pilot has been up one. */
+  private teach(motion: Atlas, dt: number): void {
+    if (this.climbed || this.phase !== 'aboard') {
+      this.facing = false;
+      return;
+    }
+    if (motion.climbing) {
+      this.climbed = true;
+      this.facing = false;
+      // How to let go again.
+      this.helpFor = HELP;
+      return;
+    }
+    this.glance -= dt;
+    if (this.glance > 0) return;
+    this.glance = 0.25;
+    this.facing = motion.climbable(this.look);
   }
 
   private caution(vessel: Vessel, motion: Atlas, dt: number): void {
