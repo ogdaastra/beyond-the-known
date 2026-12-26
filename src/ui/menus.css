@@ -37,7 +37,7 @@
   scrollbar-width: thin;
   overscroll-behavior: contain;
 }
-:is(.pause-menu, .slot-dialog, .kit-menu)::backdrop {
+:is(.pause-menu, .kit-menu)::backdrop {
   background: #030c17a8;
   backdrop-filter: blur(6px);
 }

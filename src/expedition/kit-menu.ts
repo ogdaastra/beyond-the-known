@@ -5,11 +5,12 @@ import {
   type GameEventMap,
   type GameServices,
   type GameSystem,
+  type InputAction,
   type ItemDefinition,
   type Unsubscribe,
   type VehicleDefinition,
 } from '../contracts';
-import { BESIDE, MENU, shut } from '../core';
+import { BESIDE, keyName, MENU, padKeys, reach, shut } from '../core';
 import { craftClass } from './crafts';
 import { el } from './el';
 import { percent } from './charger';
@@ -152,6 +153,8 @@ export class KitMenu implements GameSystem {
   private gasping = false;
   private readonly body = el('div', 'kit-body');
   private readonly status = el('p', 'kit-status');
+  /** What a controller does here. */
+  private keys: HTMLElement = padKeys();
   private readonly heading = el('h2');
   private readonly charge = el('span', 'kit-charge');
   private readonly tabs = new Map<Page, HTMLButtonElement>();
@@ -250,7 +253,7 @@ export class KitMenu implements GameSystem {
       el('div', 'holo-glass'),
       el('header', '', el('div', 'kit-head', heading, this.charge), slider, close),
       this.body,
-      el('footer', '', this.vitals.root, this.status),
+      el('footer', '', this.vitals.root, this.status, this.keys),
     );
     dialog.oncancel = (event) => {
       if (event.target !== dialog) return;
@@ -324,7 +327,7 @@ export class KitMenu implements GameSystem {
       return;
     if (step) {
       event.preventDefault();
-      this.slide(step);
+      if (!this.sideways(target, step)) this.slide(step);
       return;
     }
     const down = event.key === 'ArrowDown';
@@ -346,7 +349,7 @@ export class KitMenu implements GameSystem {
       };
       const lists = [...this.body.querySelectorAll('.kit-grid, .kit-list')];
       next = lists
-        .filter((each) => each.parentElement === list.parentElement)
+        .filter((each) => each.closest('.kit-main') === list.closest('.kit-main'))
         .flatMap(buttons)
         .filter((cell) => (cell.getBoundingClientRect().top - box.top) * sign > 4)
         .sort((a, b) => far(a) - far(b))[0];
@@ -355,6 +358,19 @@ export class KitMenu implements GameSystem {
     if (!next) return;
     event.preventDefault();
     next.focus();
+  }
+
+  /** Beside an open locker the arrows go from space to space, or there is no way across to it. */
+  private sideways(target: EventTarget | null, step: number): boolean {
+    if (!this.bench?.storage.capacity || !(target instanceof HTMLElement)) return false;
+    if (!target.matches('.kit-cell')) return false;
+    const from = target.getBoundingClientRect();
+    const next = [...this.body.querySelectorAll<HTMLElement>('.kit-cell')]
+      .map((cell) => ({ cell, far: reach(from, cell.getBoundingClientRect(), [step, 0]) }))
+      .filter((one): one is { cell: HTMLElement; far: number } => one.far !== null)
+      .sort((a, b) => a.far - b.far)[0];
+    next?.cell.focus();
+    return true;
   }
 
   /** Go along the slider. It has an end on either side. */
@@ -509,6 +525,9 @@ export class KitMenu implements GameSystem {
     this.greet();
     settle(this.body);
     this.vitals.show(this.levels());
+    const keys = this.legend();
+    this.keys.replaceWith(keys);
+    this.keys = keys;
     const power = this.bench?.power;
     this.charge.hidden = !power;
     if (power)
@@ -516,6 +535,19 @@ export class KitMenu implements GameSystem {
     if (!key) return;
     const same = this.body.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
     (same ?? this.body.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
+  }
+
+  private legend(): HTMLElement {
+    const close = ['B', 'Close'] as const;
+    if (this.tab === 'build') return padKeys(close);
+    if (this.tab === 'pack' && this.bench?.storage.capacity)
+      return padKeys(['A', 'Move across'], ['X', 'More'], close);
+    return padKeys(['A', 'Choose'], close);
+  }
+  /** What to press for something, in words that go into a sentence. */
+  private press(action: InputAction): string {
+    const { input } = this.services ?? {};
+    return (input && keyName(input, action)) || 'the key for it';
   }
 
   /** What lay in each space when the page was last drawn. */
@@ -575,7 +607,7 @@ export class KitMenu implements GameSystem {
     const words = [name];
     if (slot.count > 1) words.push(String(slot.count));
     if (charge !== null) {
-      const level = el('i', 'kit-charge');
+      const level = el('i', 'cell-charge');
       level.style.setProperty('--charge', String(charge));
       control.append(level);
       words.push(`${percent(charge)} charged`);
@@ -723,56 +755,71 @@ export class KitMenu implements GameSystem {
       },
       'sort-pack',
     );
+    const part = (name: string, ...nodes: Node[]) => {
+      const box = el('section', 'kit-part', ...nodes);
+      box.dataset['part'] = name;
+      return box;
+    };
     const left = el(
       'div',
       'kit-main',
-      bar('Worn', this.bearing()),
-      worn,
       ...this.leftBehind(),
-      bar('Pack', `${String(pack.used)} of ${String(pack.capacity)}`, sort),
-      this.grid('pack', pack.contents()),
+      part('worn', bar('Worn', this.bearing()), worn),
+      part(
+        'pack',
+        bar('Pack', `${String(pack.used)} of ${String(pack.capacity)}`, sort),
+        this.grid('pack', pack.contents()),
+      ),
     );
+    // A locker or a hold lies beside the pack, so that both are in view at once.
+    left.toggleAttribute('data-pair', !!bench?.storage.capacity);
     const { hold: vessel } = this;
     if (vessel)
       left.append(
-        bar('Modules', `${String(vessel.bays.used)} of ${String(vessel.bays.capacity)} bays`),
-        el(
-          'div',
-          'kit-grid',
-          ...vessel.bays.contents().map((slot, i) => this.cell('bay', i, slot, 'Empty bay')),
+        part(
+          'bays',
+          bar('Modules', `${String(vessel.bays.used)} of ${String(vessel.bays.capacity)} bays`),
+          el(
+            'div',
+            'kit-grid',
+            ...vessel.bays.contents().map((slot, i) => this.cell('bay', i, slot, 'Empty bay')),
+          ),
         ),
       );
     // A habitat with no lockers yet has a fabricator and nowhere to put things.
     if (bench?.storage.capacity) {
       const { storage } = bench;
       left.append(
-        bar(
-          vessel ? 'Hold' : 'Locker',
-          `${String(storage.used)} of ${String(storage.capacity)}`,
-          this.button(
-            'Store materials',
-            () => {
-              let count = 0;
-              for (const [i, slot] of pack.capture().entries()) {
-                const item = slot && kit.items.get(slot.item);
-                if (item && item.category !== 'equipment' && item.category !== 'supply')
-                  count += kit.stow(i, bench);
-              }
-              this.moved(count, 'locker');
-            },
-            'store',
+        part(
+          'store',
+          bar(
+            vessel ? 'Hold' : 'Locker',
+            `${String(storage.used)} of ${String(storage.capacity)}`,
+            this.button(
+              'Store materials',
+              () => {
+                let count = 0;
+                for (const [i, slot] of pack.capture().entries()) {
+                  const item = slot && kit.items.get(slot.item);
+                  if (item && item.category !== 'equipment' && item.category !== 'supply')
+                    count += kit.stow(i, bench);
+                }
+                this.moved(count, 'locker');
+              },
+              'store',
+            ),
+            this.button(
+              'Sort',
+              () => {
+                storage.sort(this.rank);
+                this.picked = null;
+                this.draw();
+              },
+              'sort-locker',
+            ),
           ),
-          this.button(
-            'Sort',
-            () => {
-              storage.sort(this.rank);
-              this.picked = null;
-              this.draw();
-            },
-            'sort-locker',
-          ),
+          this.grid('locker', storage.contents()),
         ),
-        this.grid('locker', storage.contents()),
       );
     }
     return [left, this.itemDetail()];
@@ -839,8 +886,10 @@ export class KitMenu implements GameSystem {
           'p',
           'kit-hint',
           kit.pack.used || kit.worn.size
-            ? 'Choose something to see what it does. Double-click moves it or fits it.'
-            : 'Your pack is empty. Look for pale drifts, stacked slate and horn plants near the landing, and hold the interact key to gather.',
+            ? this.services?.input.device === 'pad'
+              ? 'Choose something to see what it does.'
+              : 'Choose something to see what it does. Double-click moves it or fits it.'
+            : `Your pack is empty. Look for pale drifts, stacked slate and horn plants near the landing, and hold ${this.press('interact')} to gather.`,
         ),
       );
       return panel;
@@ -949,8 +998,6 @@ export class KitMenu implements GameSystem {
         );
     }
     panel.append(actions);
-    if (this.crosses(place) && this.services?.input.device === 'pad')
-      panel.append(el('p', 'kit-hint', 'A moves it across. X leads to what else you can do.'));
     return panel;
   }
 
@@ -992,6 +1039,7 @@ export class KitMenu implements GameSystem {
     const { x, y, z } = camera.position;
     return {
       eye: [x, y, z],
+      press: (action) => this.press(action),
       yaw: camera.rotation.y,
       redraw: () => {
         this.draw();

@@ -1,5 +1,5 @@
 import type { SaveSlotId, SaveSlotSummary } from '../contracts';
-import { follows, shut } from '../core';
+import { follows, padKeys, shut } from '../core';
 import './slots.css';
 
 export interface SlotMenu {
@@ -32,16 +32,17 @@ export function slotName(id: SaveSlotId) {
   return number;
 }
 
+export const savedAt = ({ updatedAt }: Pick<SaveSlotSummary, 'updatedAt'>) =>
+  new Date(updatedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+export function playTime({ playtimeSeconds }: Pick<SaveSlotSummary, 'playtimeSeconds'>) {
+  const minutes = Math.floor(playtimeSeconds / 60);
+  const rest = `${String(minutes % 60)} min`;
+  return minutes < 60 ? rest : `${String(Math.floor(minutes / 60))} h ${rest}`;
+}
+
 export function checkpointTime(saved: SaveSlotSummary) {
-  const seconds = Math.floor(saved.playtimeSeconds);
-  return (
-    new Date(saved.updatedAt).toLocaleString() +
-    ' · ' +
-    String(Math.floor(seconds / 60)) +
-    ':' +
-    String(seconds % 60).padStart(2, '0') +
-    (saved.oneLife ? ' · Permanent death' : '')
-  );
+  return savedAt(saved) + ' · ' + playTime(saved) + (saved.oneLife ? ' · Permanent death' : '');
 }
 
 /** Only the title may switch slots. Autosave stays disabled until launch. */
@@ -58,7 +59,7 @@ export function manageSlots(
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   const body = document.createElement('div');
-  modal.append(title, status, body);
+  modal.append(title, status, body, padKeys(['A', 'Choose'], ['B', 'Back']));
   parent.append(modal);
   // It has nothing on it before the saves have been read, and stays out of sight until then.
   modal.toggleAttribute('data-waiting', true);

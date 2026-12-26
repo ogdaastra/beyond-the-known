@@ -143,7 +143,11 @@ export class FindingsPage implements KitPage {
     else list.append(...entries.map(row));
     if (!entries.length)
       list.append(
-        el('p', 'kit-hint', 'Nothing yet. Hold the scan key on whatever looks worth knowing.'),
+        el(
+          'p',
+          'kit-hint',
+          `Nothing yet. Hold ${host.press('scan')} on whatever looks worth knowing.`,
+        ),
       );
     return el('div', 'kit-main', list);
   }

@@ -5,7 +5,7 @@ import {
   type GameSystem,
   type InputAction,
 } from '../contracts';
-import { BESIDE, codeName, MENU, onPad, shut } from '../core';
+import { BESIDE, codeName, MENU, onPad, padKeys, shut } from '../core';
 import { createControlHints } from './control-hints';
 import { difficultyField, type Difficulty } from './difficulty';
 import { Layers } from './layers';
@@ -44,6 +44,35 @@ const labels: Record<InputAction, string> = {
   pause: 'Pause',
   debug_menu: 'Debug menu',
 };
+
+/** The actions as somebody looks for them, in two columns. What is not here comes at the end. */
+const families: readonly (readonly [name: string, actions: readonly InputAction[]])[][] = [
+  [
+    [
+      'Moving',
+      [
+        'move_forward',
+        'move_back',
+        'move_left',
+        'move_right',
+        'sprint',
+        'jump',
+        'crouch',
+        'swim_up',
+        'swim_down',
+      ],
+    ],
+    ['Looking', ['look_up', 'look_down', 'look_left', 'look_right']],
+  ],
+  [
+    [
+      'Hands and tools',
+      ['interact', 'scan', 'use_equipment', 'lamp', 'quick_use', 'recharge', 'build'],
+    ],
+    ['Vehicles', ['quiet', 'outside_view', 'horn']],
+    ['Wrist and menus', ['inventory', 'journal', 'glance', 'pause', 'debug_menu']],
+  ],
+];
 
 /** The click that ends a choice does not begin another one. */
 const hush = (event: Event) => {
@@ -128,6 +157,8 @@ export function createPauseMenu(
   instructions.setAttribute('role', 'status');
   const rows = document.createElement('div');
   const controls = new Map<InputAction, HTMLElement>();
+  /** A key that does something else already, and has been pressed once for this as well. */
+  let shared = '';
   let capture:
     | { action: InputAction; index: number; pad: boolean; control: HTMLElement; since: number }
     | undefined;
@@ -169,7 +200,7 @@ export function createPauseMenu(
                 dialog.toggleAttribute('data-capture', true);
                 control.textContent = pad ? 'Press a button…' : 'Press a key…';
                 instructions.textContent = pad
-                  ? `New controller button for ${labels[action]}. The two buttons trade places. Escape cancels.`
+                  ? `New controller button for ${labels[action]}. The two buttons trade places. Press ${codeName(input.bindings()[action][index] ?? '')} again to leave it as it is.`
                   : `New key or mouse button for ${labels[action]}. For a left click, click the same box again. Escape cancels.`;
               });
               row.append(control);
@@ -180,9 +211,10 @@ export function createPauseMenu(
             control.textContent = code
               .replace(/^Key(?=[A-Z]$)|^Digit(?=[0-9]$)/, '')
               .replace(/^(Shift|Control|Alt)(Left|Right)$/, '$2 $1')
+              .replace(/^(Left|Right) Control$/, '$1 Ctrl')
               .replace(/^Arrow(Up|Down|Left|Right)$/, '$1');
             const pad = onPad(code);
-            if (pad || /^(Mouse|Numpad)/.test(code)) control.textContent = codeName(code);
+            if (pad || /^(Mouse|Numpad|Backquote)/.test(code)) control.textContent = codeName(code);
             control.title = pad ? `Controller: ${codeName(code)}` : code;
             control.toggleAttribute('data-pad', pad);
             control.setAttribute(
@@ -246,9 +278,12 @@ export function createPauseMenu(
       };
       function cancelCapture() {
         capture = undefined;
+        shared = '';
         dialog.removeAttribute('data-capture');
         instructions.textContent =
-          'Select an action, then press a key, a mouse button or a controller button. Escape cancels.';
+          input.device === 'pad'
+            ? 'Choose a button, then press the one that you want in its place.'
+            : 'Choose a key or a button, then press the one that you want in its place.';
         refresh();
       }
       /** The key or button that they have chosen for whatever waits for one. */
@@ -301,13 +336,9 @@ export function createPauseMenu(
         const conflict = settings.actions.find(
           (other) => other !== action && input.bindings()[other].includes(code),
         );
-        if (
-          conflict &&
-          !window.confirm(
-            `Also use ${codeName(code)} for ${labels[action]}? It is bound to ${labels[conflict]}.`,
-          )
-        ) {
-          cancelCapture();
+        if (conflict && shared !== code) {
+          shared = code;
+          instructions.textContent = `${codeName(code)} is already for ${labels[conflict]}. Press it again to use it for both, or Escape.`;
           return;
         }
         codes[index] = code;
@@ -338,12 +369,13 @@ export function createPauseMenu(
       });
       const bindings = button('Keybinds', () => {
         turn(keys, bindings);
+        if (input.device === 'pad') keys.querySelector<HTMLElement>('[data-pad]')?.focus();
       });
       const files = button('Saves', () => {
         turn(stored, files);
         stored.querySelector<HTMLElement>('button:not(.menu-back):enabled')?.focus();
       });
-      const context = document.createElement('p');
+      const context = document.createElement('div');
       context.className = 'pause-context';
       const build = document.createElement('span');
       build.textContent = 'Build ' + version;
@@ -366,11 +398,13 @@ export function createPauseMenu(
         quit.classList.add('pause-quit');
         home.append(quit);
       }
+      context.prepend(padKeys(['A', 'Choose'], ['B', 'Resume']));
       home.append(context);
       function group(name: string) {
         const heading = document.createElement('h3');
         heading.textContent = name;
         const block = document.createElement('div');
+        block.dataset['part'] = '';
         block.append(heading);
         groups.append(block);
         return block;
@@ -538,11 +572,26 @@ export function createPauseMenu(
       );
       rows.className = 'bindings';
       keys.append(instructions, rows);
-      for (const action of settings.actions) {
-        const row = document.createElement('div');
-        row.className = 'binding';
-        controls.set(action, row);
-        rows.append(row);
+      const left = new Set(settings.actions);
+      for (const column of families) {
+        const side = document.createElement('div');
+        rows.append(side);
+        for (const [name, actions] of column) {
+          const block = document.createElement('section');
+          const heading = document.createElement('h3');
+          heading.textContent = name;
+          block.append(heading);
+          block.dataset['part'] = '';
+          const rest = column === families.at(-1) && name === column.at(-1)?.[0];
+          for (const action of rest ? [...actions, ...left] : actions) {
+            if (!left.delete(action)) continue;
+            const row = document.createElement('div');
+            row.className = 'binding';
+            controls.set(action, row);
+            block.append(row);
+          }
+          side.append(block);
+        }
       }
       keys.append(
         button('Reset keybinds', () => {
@@ -562,6 +611,11 @@ export function createPauseMenu(
         close.className = 'menu-back';
         view.prepend(close);
         view.querySelector('input, .binding button')?.setAttribute('data-focus', '');
+        view.append(
+          view === stored
+            ? padKeys(['A', 'Choose'], ['B', 'Back'])
+            : padKeys(['LB RB', 'Next part'], ['A', 'Change'], ['B', 'Back']),
+        );
       }
       persistence.register(settings.provider(refresh));
       root.append(opener, dialog);
@@ -657,6 +711,7 @@ export function createPauseMenu(
         showLook();
         hideLook();
         for (const update of refreshers) update();
+        if (!capture) cancelCapture();
       });
       document.addEventListener(
         'pointerlockchange',

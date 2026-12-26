@@ -70,6 +70,7 @@ beforeEach(() => {
 });
 const host: PageHost = {
   ...{ eye: [0, 0, 0], yaw: 0, redraw: () => undefined },
+  press: () => 'E',
   say: (text) => said.push(text),
   leave: (action) => {
     left++;

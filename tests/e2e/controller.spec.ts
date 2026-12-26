@@ -105,6 +105,11 @@ test('a journey starts, moves, looks and stops with nothing but a controller', a
   await speed.focus();
   await press(page, 'Right', 'Right');
   await expect(speed).toHaveValue('1.2');
+  // The shoulder buttons go from one part of a long page to the next, and back.
+  await press(page, 'RB');
+  await expect(page.getByLabel('Graphics preset')).toBeFocused();
+  await press(page, 'LB');
+  await expect(page.getByLabel('Control hints')).toBeFocused();
   await press(page, 'B', 'B');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   expect((await view(page)).paused).toBe(false);
@@ -185,6 +190,9 @@ test('the wrist is worked with a controller', async ({ page }) => {
   await press(page, 'A');
   const [pack, locker] = [kit.locator('.kit-grid').nth(1), kit.locator('.kit-grid').nth(2)];
   const paste = { name: 'Seal paste, 2' };
+  // They are side by side, and what is worn is out of the way under them.
+  const [here, there] = [await pack.boundingBox(), await locker.boundingBox()];
+  expect(there?.x).toBeGreaterThan((here?.x ?? Infinity) + (here?.width ?? 0) * 0.8);
   await expect(locker.getByRole('button', paste)).toBeVisible();
   await expect(pack.getByRole('button', paste)).toHaveCount(0);
   await locker.getByRole('button', paste).focus();

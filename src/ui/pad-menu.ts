@@ -14,6 +14,14 @@ const ways: Readonly<Record<string, readonly [x: number, y: number]>> = {
 };
 const CONTROLS =
   'button, input, select, textarea, summary, a[href], [tabindex]:not([tabindex="-1"])';
+/** Whole menus on the page, where the arrow keys go about as well. The wrist has its own ways. */
+const FLAT = '.title-screen, .pause-menu, .slot-dialog';
+const arrows: Readonly<Record<string, string>> = {
+  ArrowLeft: 'PadLeft',
+  ArrowRight: 'PadRight',
+  ArrowUp: 'PadUp',
+  ArrowDown: 'PadDown',
+};
 const OPEN = '[role="tab"][aria-selected="true"]';
 const upright = (tab: Element) =>
   tab.closest('[role="tablist"]')?.getAttribute('aria-orientation') === 'vertical';
@@ -43,7 +51,36 @@ export class PadMenus {
    */
   beside: (code: string, again: boolean) => boolean = () => false;
 
-  constructor(private readonly root: HTMLElement) {}
+  /** It is an arrow key that asks, and not a controller. */
+  private typing = false;
+  private readonly gone = new AbortController();
+
+  constructor(private readonly root: HTMLElement) {
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        this.key(event);
+      },
+      { capture: true, signal: this.gone.signal },
+    );
+  }
+
+  /** The arrow keys go from one line to the next. Along a slider or a choice they stay what they are. */
+  private key(event: KeyboardEvent): void {
+    const code = arrows[event.key];
+    if (!code || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const { dialog } = this;
+    if (!dialog?.matches(FLAT) || dialog.hasAttribute('data-capture')) return;
+    const on = this.on(dialog);
+    const along = code === 'PadLeft' || code === 'PadRight';
+    if (on instanceof HTMLInputElement && !['range', 'checkbox'].includes(on.type)) return;
+    if (along && on?.matches('input, select')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    this.typing = true;
+    this.press(code, event.repeat);
+    this.typing = false;
+  }
 
   private get dialog(): HTMLDialogElement | null {
     const on = document.activeElement?.closest<HTMLDialogElement>(MENU);
@@ -131,6 +168,8 @@ export class PadMenus {
     return [...dialog.querySelectorAll<HTMLElement>(CONTROLS)].filter(
       (each) =>
         !each.matches(':disabled, [tabindex="-1"]') &&
+        // Only a key can take the place of a key.
+        (this.typing || !each.matches('.binding button:not([data-pad])')) &&
         each.checkVisibility({ visibilityProperty: true }) &&
         each.getBoundingClientRect().width > 0,
     );
@@ -265,13 +304,29 @@ export class PadMenus {
 
   private turn(dialog: HTMLElement, step: number): void {
     const tab = [...dialog.querySelectorAll(OPEN)].find((each) => each.checkVisibility());
-    if (!tab) return;
+    if (!tab) {
+      this.leap(dialog, step);
+      return;
+    }
     const [back, on] = upright(tab) ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
     const key = step < 0 ? back : on;
     tab.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   }
 
+  /** A long page has parts (`data-part`), and goes from one to the next without all between them. */
+  private leap(dialog: HTMLElement, step: number): void {
+    const parts = [...dialog.querySelectorAll<HTMLElement>('[data-part]')].filter(
+      (part) => part.checkVisibility() && this.controls(part).length,
+    );
+    const at = parts.findIndex((part) => part.contains(document.activeElement));
+    const next = parts[at < 0 ? (step > 0 ? 0 : parts.length - 1) : at + step];
+    if (!next) return;
+    next.scrollIntoView({ block: 'start' });
+    this.focus(this.controls(next)[0]);
+  }
+
   dispose(): void {
+    this.gone.abort();
     this.finish();
   }
 }
