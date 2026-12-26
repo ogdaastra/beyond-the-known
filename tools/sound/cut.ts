@@ -15,6 +15,7 @@ import { body } from './body';
 import { smallVoices } from './small-voices';
 import { decode, encode, fetched, loudness, peak, RATE } from './pcm';
 import type { Blend, Cut, Source } from './source';
+import { knocks } from './knocks';
 import { mask } from './mask';
 import { plunge } from './plunge';
 import { swallow } from './swallow';
@@ -26,7 +27,7 @@ const groups: Readonly<Record<string, readonly Source[]>> = { body, animals, too
 const blends: Readonly<Record<string, readonly Blend[]>> = {
   animals: [...voices, ...smallVoices],
   body: [...mask, ...plunge, ...swallow],
-  tools: machines,
+  tools: [...machines, ...knocks],
 };
 const PEAK = 0.9;
 
