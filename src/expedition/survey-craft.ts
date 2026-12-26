@@ -25,26 +25,21 @@ import {
 import { feeds } from './charger';
 import { chargerAt, ChargerDisplay, chargerShape, chargerShapes } from './charger-model';
 import type { Bench, Expedition } from './expedition';
-import { bedAt, fabricatorShape, hatchAt } from './fabricator-shape';
+import { fabricatorShape } from './fabricator-shape';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
 import type { Maker, OpenBench } from './bench-menu';
-import type { Site } from './wall-projector';
+import { fabricatorSite } from './wall-projector';
 
 /** Where the hull stands on the level landing. The bay opens to the west, towards the player. */
 export const craftOrigin: Vec3 = [29, 8, 85.2];
 /** From the machine's own space to where it stands in here, looking out of the open end. */
-const inCraft = ([x, y, z]: Vec3): Vec3 => [0.8 - x, y + 0.14, -z];
-const frame = { position: new Vector3(...craftOrigin), turn: new Quaternion() };
+const inCraft = ([x, y, z]: Vec3): Vec3 => [0.8 - x, y + 0.28, -z];
 /** Where its fabricator stands, which looks out of the open end. */
-const fabricatorSite: Site = {
-  frame,
-  at: [0.505, 0.28, 0],
-  angle: Math.PI,
-  half: 0.75,
-  // The machine stands 0.14 up in here, and its front is at 0.8 - hatchAt.face.
-  hatch: { face: 0.505 - (0.8 - hatchAt.face), up: hatchAt.up + 0.14 - 0.28, aside: hatchAt.aside },
-  plate: { frame, at: inCraft(bedAt), angle: Math.PI, head: 'rails' },
-};
+const maker = fabricatorSite(
+  { position: new Vector3(...craftOrigin), turn: new Quaternion() },
+  inCraft([0, 0, 0]),
+  Math.PI,
+);
 export const benchTarget = entityId('craft_fabricator');
 export const lockerTarget = entityId('craft_locker');
 export const chargerTarget = entityId('craft_charger');
@@ -297,7 +292,9 @@ function dish(): BufferGeometry {
 const lamps: readonly Lamp[] = [
   { at: [-2.1, 2.3, 0], colour: 0xffc98a, power: 1.15, reach: 0.95 },
   { at: [-0.4, 2.3, 0], colour: 0xffc07a, power: 1.25, reach: 0.95 },
-  { at: [0.72, 1.6, 0], colour: 0x7fe9ff, power: 1.7, reach: 0.42 },
+  // Its fabricator has one in the chamber, and a slot of light under the hologram.
+  { at: [0.7, 1.44, 0], colour: 0x9aeaff, power: 1.7, reach: 0.42 },
+  { at: [0.78, 1.72, 0], colour: 0x7fe9ff, power: 0.5, reach: 0.3 },
   { at: [0.1, 2.2, 0], colour: 0xffd9a8, power: 0.9, reach: 0.7 },
   { at: [-1.5, 1.62, -1.05], colour: 0xffb45c, power: 0.65, reach: 0.4 },
   // Daylight spills in from the open end.
@@ -336,12 +333,14 @@ function interior(): BufferGeometry {
     }
   // Ceiling trunking either side of the light strips.
   for (const side of [-1, 1]) {
-    f.tube(0x7a868c, 0.045, 0.045, 4.2, 8, {
-      at: [-1.1, 2.3, side * 0.74],
+    f.tube(0x7a868c, 0.045, 0.045, 3.6, 8, {
+      at: [-1.4, 2.3, side * 0.74],
       turn: [0, 0, 1.571],
       grain: 0,
     });
-    f.tube(orange, 0.022, 0.022, 4.2, 6, { at: [-1.1, 2.27, side * 0.87], turn: [0, 0, 1.571] });
+    f.tube(orange, 0.022, 0.022, 3.6, 6, { at: [-1.4, 2.27, side * 0.87], turn: [0, 0, 1.571] });
+    // They go up into the roof before the fabricator.
+    f.panel(0x6b777d, [0.12, 0.17, 0.3], { at: [0.42, 2.33, side * 0.8], grain: 0 }, 0.03);
   }
 
   // Lockers fill the left wall.
@@ -403,7 +402,7 @@ function interior(): BufferGeometry {
   f.box(0xefe8d6, [0.13, 0.16, 0.008], { at: [-0.95, 1.38, -1.29], turn: [0, 0, 0.08] });
   f.box(0x4f7b8a, [0.1, 0.1, 0.01], { at: [-0.95, 1.395, -1.288], turn: [0, 0, 0.08] });
 
-  f.graft(fabricatorShape().body, inCraft);
+  f.graft(fabricatorShape(new Forge()).body, inCraft);
   f.graft(chargerShape().body, onWall);
   return f.bakeRoom(lamps, 0x6e685e, room);
 }
@@ -437,7 +436,7 @@ function lights(): BufferGeometry {
       grain: 0,
     });
   }
-  f.graft(fabricatorShape().glow, inCraft);
+  f.graft(fabricatorShape(new Forge()).glow, inCraft);
   f.graft(chargerShape().glow, onWall);
   return f.build(0.001);
 }
@@ -587,7 +586,7 @@ export class SurveyCraft implements GameSystem {
     box([-1.05, 2.92, 0], [2.33, 0.5, 1.7]);
     box([2.05, 1.6, 0], [0.86, 1.6, 1.95]);
     box([3.1, 1.35, 0], [0.42, 0.75, 1.0]);
-    box([0.86, 1.25, 0], [0.34, 0.97, 0.76], benchTarget);
+    box([0.835, 1.33, 0], [0.365, 1.05, 0.76], benchTarget);
     box([0.95, 1.35, 0], [0.26, 1.07, 1.3]);
     box([-1.3, 1.27, 1.08], [0.86, 0.99, 0.22], lockerTarget);
     box([-1.5, 0.5, -0.96], [0.94, 0.24, 0.36]);
@@ -606,7 +605,7 @@ export class SurveyCraft implements GameSystem {
         this.kit.chargerLabel(this.kit.charger, this.bench.power),
       ),
       bus.on('interaction:performed', ({ target }) => {
-        if (target === benchTarget) this.open(this.bench, 'make', fabricatorSite);
+        if (target === benchTarget) this.open(this.bench, 'make', maker);
         if (target === lockerTarget) this.open(this.bench, 'pack');
         if (target === chargerTarget) this.tend(services);
       }),
@@ -631,7 +630,7 @@ export class SurveyCraft implements GameSystem {
 
   /** Its fabricator, if that is what has this name. */
   maker(target: EntityId): Maker | null {
-    return target === benchTarget ? { bench: this.bench, site: fabricatorSite } : null;
+    return target === benchTarget ? { bench: this.bench, site: maker } : null;
   }
 
   private display: ChargerDisplay | null = null;

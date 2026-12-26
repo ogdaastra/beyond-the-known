@@ -1,4 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Vector3 } from 'three';
+import { fabricatorShape, fabricatorSize } from './fabricator-shape';
 import type { Placing } from './forge';
 import {
   NOSE,
@@ -3305,9 +3306,9 @@ function workshop(f: Slipway): void {
         5,
       );
   });
-  jar(f, [-4.6, top, b0 + 0.14], 0.05, 0.13, brass, seal);
-  jar(f, [-4.47, top, b0 + 0.14], 0.05, 0.13, steel, seal);
-  drill(f, [-4.18, top, z - 0.02]);
+  jar(f, [-4.82, top, b0 + 0.14], 0.05, 0.13, brass, seal);
+  jar(f, [-4.69, top, b0 + 0.14], 0.05, 0.13, steel, seal);
+  drill(f, [-4.43, top, z - 0.02]);
   maker(f);
   for (const px of [-6.3, -4.3]) strip(f, px, -2.2, 1.3);
   extinguisher(f, { at: [aft + 0.01, -0.6, -1.5], turn: [0, Math.PI / 2, 0] });
@@ -3513,27 +3514,12 @@ function drill(f: Slipway, at: Triple): void {
     }
   });
 }
-/**
- * The hatch in the maker's hood that its projector folds away behind, from the middle of the foot
- * of her front. Only the side away from the bulkhead has one.
- */
-export const makerHatch = { face: -0.012, up: 1.76, aside: 0.42 } as const;
-
-/** Her fabricator from the middle of its foot: the middle of its bed, and the top of that. */
-const makerMiddle = [
+/** Her fabricator: the floor under its middle. */
+export const makerAt: Triple = [
   (built.maker[0] + built.maker[1]) / 2,
-  (built.maker[4] + built.maker[5]) / 2,
-] as const;
-export const makerBed: Triple = [makerMiddle[0], -0.086, makerMiddle[1] + 0.02];
-/** Where the arm hangs at rest, and how high its nozzle is then. */
-const armAt = [makerMiddle[0] + 0.12, 0.55, makerMiddle[1] - 0.08] as const;
-const [ARM, NOZZLE] = [0.22, 0.434];
-/** What brings the nozzle of the arm to the middle of the bed. */
-export const makerReach = place([
-  makerBed[0] - armAt[0],
-  makerBed[1] - (armAt[1] - NOZZLE),
-  makerBed[2] - (armAt[2] + ARM),
-]);
+  FLOOR,
+  built.maker[5] - fabricatorSize.front,
+];
 /** Where there is room to put something down, and the way that whoever stands there is. */
 export const serveries: Record<
   'galley' | 'bench',
@@ -3546,72 +3532,21 @@ export const serveries: Record<
   },
 };
 
-/** A cabinet with a window in it, a bed that shines and an arm that builds what it is told to. */
+/** The machine that every home has, turned to face her passage, with its cables over it. */
 function maker(f: Slipway): void {
-  const [x0, x1, , top, z0, z1] = built.maker;
-  const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
-  const [w, d] = [x1 - x0, z1 - z0];
-  f.block(ivory, [w, 0.72, d], { at: [x, FLOOR + 0.4, z] }, 0.05);
-  f.block(seal, [w - 0.08, 0.06, d - 0.1], { at: [x, FLOOR + 0.03, z] }, 0.01);
-  f.block(ivory, [w, 0.24, d], { at: [x, top - 0.12, z] }, 0.05);
-  for (const sx of [1, -1])
-    f.block(ivory, [0.09, 1.0, d], { at: [x + sx * (w / 2 - 0.045), 0.32, z] }, 0.03);
-  f.block(0x1b2a31, [w - 0.1, 0.95, 0.03], { at: [x, 0.32, z0 + 0.05] }, 0.006);
-  f.block(slate, [w - 0.16, 0.04, d - 0.1], { at: [x, -0.12, z] }, 0.01);
-  f.block(GLOW, [w - 0.42, 0.012, d - 0.4], { at: [x, -0.095, z + 0.02] }, 0.003);
-  for (let i = 1; i < 6; i++) {
-    f.block(
-      0x2f6f70,
-      [w - 0.42, 0.003, 0.006],
-      { at: [x, -0.087, z + 0.02 + (i / 6 - 0.5) * (d - 0.4)] },
-      0.001,
-    );
-    f.block(
-      0x2f6f70,
-      [0.006, 0.003, d - 0.4],
-      { at: [x + (i / 6 - 0.5) * (w - 0.42), -0.087, z + 0.02] },
-      0.001,
-    );
-  }
-  f.rod(steel, [x - w / 2 + 0.1, 0.68, z - 0.1], [x + w / 2 - 0.1, 0.68, z - 0.1], 0.02, 8);
-  f.rod(steel, [x - w / 2 + 0.1, 0.62, z - 0.1], [x + w / 2 - 0.1, 0.62, z - 0.1], 0.02, 8);
-  f.within({ at: [x, 0, z1] }, () => {
-    const hatch: Triple = [-makerHatch.aside, FLOOR + makerHatch.up, 0];
-    f.block(seal, [0.133, 0.108, 0.004], { at: [hatch[0], hatch[1], 0.001] }, 0.001);
-    f.block(ivory, [0.115, 0.09, 0.006], { at: [hatch[0], hatch[1], 0.003] }, 0.001);
-    f.block(steel, [0.04, 0.012, 0.003], { at: [hatch[0], hatch[1] - 0.028, 0.0065] }, 0.001);
-    f.block(LAMP, [w - 0.4, 0.02, 0.02], { at: [0, top - 0.255, -0.05] }, 0.006);
-    f.block(accent, [w - 0.14, 0.035, 0.012], { at: [0, top - 0.06, 0.003] }, 0.004);
-    f.block(0x141d21, [0.3, 0.17, 0.014], { at: [-0.22, -0.36, 0.003] }, 0.005);
-    for (let i = 0; i < 4; i++)
-      f.box(i === 2 ? accent : GLOW, [0.2 - i * 0.03, 0.012, 0.004], {
-        at: [-0.24 + i * 0.004, -0.31 - i * 0.03, 0.012],
-      });
-    for (let i = 0; i < 3; i++)
-      f.turned([seal, brass], [0.026, 0, 0.024, 0.016, 0, 0.018], 12, {
-        at: [0.08 + i * 0.1, -0.33, 0.004],
-        turn: [Math.PI / 2, 0, 0],
-      });
-    f.block(slate, [w - 0.2, 0.2, 0.02], { at: [0, -0.64, 0.002] }, 0.008);
-    f.block(brass, [0.3, 0.016, 0.03], { at: [0, -0.58, 0.022] }, 0.006);
+  f.within({ at: makerAt, turn: [0, -Math.PI / 2, 0] }, () => {
+    f.part(fabricatorShape(f).glow.build(), GLOW);
   });
-  f.block(slate, [0.5, 0.26, 0.4], { at: [x - 0.12, top + 0.13, z - 0.1] }, 0.04);
+  const [x, , z] = makerAt;
+  const top = FLOOR + fabricatorSize.tall;
   runs(
     f,
     [
-      x + 0.25,
-      top - 0.02,
-      z - 0.2,
-      x + 0.25,
-      top + 0.3,
-      z - 0.2,
-      x + 0.25,
-      CEILING - 0.1,
-      z + 0.4,
-      x + 0.25,
-      CEILING - 0.1,
-      z1 + 0.9,
-    ],
+      [x + 0.45, top - 0.02, z - 0.2],
+      [x + 0.45, top + 0.16, z - 0.2],
+      [x + 0.45, CEILING - 0.1, z + 0.4],
+      [x + 0.45, CEILING - 0.1, z + 1.25],
+    ].flat(),
     [accent, seal, brass],
     0.05,
     0.018,
@@ -3911,39 +3846,6 @@ function cabinsRig(rig: Rigging): void {
           turn: [0, Math.PI / 2, 0],
         });
     });
-  // The arm of the maker, folded over its bed.
-  const [mx, my, mz] = armAt;
-  rig.limb('maker-carriage', 4, [mx, 0.62, mz], (f) => {
-    f.block(slate, [0.18, 0.15, 0.12], { at: [0, 0.03, -0.02] }, 0.025);
-    f.block(accent, [0.1, 0.03, 0.012], { at: [0, 0.05, 0.042] }, 0.004);
-    f.turned([steel, steel], [0.05, -0.08, 0.05, -0.04, 0, -0.04], 12);
-  });
-  rig.limb(
-    'maker-arm',
-    4,
-    [mx, my, mz],
-    (f) => {
-      f.block(ivory, [0.05, 0.05, 0.28], { at: [0, 0, 0.1] }, 0.015);
-      f.turned([slate, slate], [0.04, -0.045, 0.04, 0.045, 0, 0.045], 12, { at: [0, 0, 0] });
-    },
-    'maker-carriage',
-  );
-  rig.limb(
-    'maker-hand',
-    4,
-    [mx, my, mz + ARM],
-    (f) => {
-      f.block(ivory, [0.04, 0.32, 0.04], { at: [0, -0.16, 0] }, 0.012);
-      f.turned([slate, slate], [0.034, -0.03, 0.034, 0.03, 0, 0.03], 12);
-      f.turned(
-        [steel, accent, brass],
-        [0, -0.42, 0.006, -0.4, 0.024, -0.35, 0.03, -0.31, 0, -0.31],
-        10,
-      );
-      f.rock(GLOW, 0.009, { at: [0, -0.425, 0] });
-    },
-    'maker-arm',
-  );
 }
 
 // ------------------------------------------------------------------------------------- Bay
@@ -5513,6 +5415,8 @@ const lights: Readonly<Record<Zone, Lighting>> = {
       ...[2.3, 0.2, -1.9, -4, -6.1].map((x) => lamp(x, 1.4, 0, 0.75)),
       ...[0.6, 2.2].map((x) => lamp(x, 1.42, -2, 0.75)),
       lamp(-1.95, 0.4, -3.2, 0.35),
+      // In the chamber of her fabricator.
+      lamp(makerAt[0], FLOOR + 1.2, makerAt[2] + 0.1, 0.5),
       lamp(1.28, 0.12, -3.3, 0.3),
       ...[-1.2, 0.4, 2].map((x) => lamp(x, 1.42, 2.35, 0.85)),
       ...[-6.6, -5.4, -4.2].map((x) => lamp(x, 1.42, -2.2, 0.85)),

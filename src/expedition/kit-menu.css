@@ -12,7 +12,7 @@
   --focus: #ffe2b8;
   --alarm: #ff9a78;
   --met: #86f3c8;
-  --muted: #aed9d6;
+  --muted: #c4e6e2;
   --hair: rgb(125 251 230 / 20%);
   --pad: rgb(125 251 230 / 8%);
   --deep: rgb(1 18 26 / 55%);
@@ -55,43 +55,25 @@
 .kit-menu[data-stood] :is(.kit-body, .kit-detail, .kit-title) {
   transform-style: preserve-3d;
 }
-/* Not a menu that has the window to itself, but still over what the game says in its corners. Only
-   those are fixed by the browser. Left to itself this one would lie on the page, under the picture. */
-.kit-menu[data-beside] {
-  position: fixed;
-  inset: 0 auto auto 0;
-  z-index: 3;
-}
 /* The arm is on its way up, and has not said yet where the sheet goes. */
-.kit-menu:is([data-waiting], [data-astray]) {
+.kit-menu[data-waiting] {
   opacity: 0;
 }
 .kit-menu::backdrop {
   background: none;
   backdrop-filter: none;
 }
-/* The sheet itself, and the back of it a little behind, which gives it a thickness. */
-.holo-glass,
-.holo-glass::after {
+/* The sheet itself. */
+.holo-glass {
   position: absolute;
-  inset: 0;
+  inset: -0.7em -1em -0.9em;
   border-radius: 1.5em 0.25em;
   corner-shape: bevel;
   pointer-events: none;
   z-index: -1;
 }
-.holo-glass::after {
-  content: '';
-  inset: 0.2em -0.2em -0.2em 0.2em;
-  border: 1px solid rgb(125 251 230 / 26%);
-}
 .kit-menu[data-stood] .holo-glass {
   transform: translateZ(-1px);
-  transform-style: preserve-3d;
-}
-.kit-menu[data-stood] .holo-glass::after {
-  inset: 0;
-  transform: translateZ(-1.1em);
 }
 .kit-menu > header {
   grid-column: 1 / -1;
@@ -167,8 +149,9 @@
   outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
+/* It is by itself in a corner that is hardly there. */
 .kit-menu > header > .kit-close {
-  color: var(--muted);
+  color: var(--paper);
 }
 
 /* The slider: a track of light, and a piece of gold that runs along it to the page that is open. */

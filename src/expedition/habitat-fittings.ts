@@ -24,7 +24,7 @@ const bake = (f: Forge, ...lamps: Lamp[]) =>
   f.bakeRoom([overhead, bounce, ...lamps], 0x6e685e, room);
 
 function fabricator(): Fitting {
-  const { body, glow } = fabricatorShape();
+  const { body, glow } = fabricatorShape(new Forge());
   return {
     cabin: bake(body, { at: [0, 1.4, 0], colour: 0x7fe9ff, power: 1.5, reach: 0.42 }),
     glow: glow.build(0.001),

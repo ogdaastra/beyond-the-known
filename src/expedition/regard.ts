@@ -7,6 +7,8 @@ const TURN = [0.03, 0.02] as const;
 const RATE = 4.2;
 /** From here on it is there. It has to come to rest, or nobody could press anything. */
 const THERE = 0.002;
+/** The sheets of light that this is for. */
+const SHEETS = ':is(.kit-menu, .fabricator-menu)';
 
 /**
  * Where somebody looks while they work on a sheet of light. The view leans a little towards the
@@ -38,7 +40,7 @@ export class Regard implements GameSystem {
     root.addEventListener(
       'pointermove',
       ({ target, clientX, clientY }) => {
-        if (target instanceof Element && target.closest('.kit-menu')) look(clientX, clientY);
+        if (target instanceof Element && target.closest(SHEETS)) look(clientX, clientY);
       },
       { signal },
     );
@@ -47,7 +49,7 @@ export class Regard implements GameSystem {
       ({ target }) => {
         if (!(target instanceof HTMLElement) || !target.matches(':focus-visible')) return;
         // Until the sheet has its place, nothing on it is where it is going to be.
-        if (!target.closest('.kit-menu:not([data-waiting])')) return;
+        if (!target.closest(`${SHEETS}:not([data-waiting])`)) return;
         const { left, right, top, bottom } = target.getBoundingClientRect();
         look((left + right) / 2, (top + bottom) / 2);
       },
@@ -63,7 +65,7 @@ export class Regard implements GameSystem {
 
   update(dt: number): void {
     const { root, at, goal } = this;
-    const open = root.querySelector('.kit-menu[open]');
+    const open = root.querySelector(`${SHEETS}[open]`);
     // Each of them begins straight ahead.
     if (open !== this.open) goal[0] = goal[1] = 0;
     this.open = open;

@@ -230,7 +230,7 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
     { ...box([-0.1, 2.35, 0], [0.6, 0.22, 0.22]), target: true },
   ],
   daylight: () => [{ ...box([0, 1.15, 0], [0.42, 1.15, 0.42]), target: true }],
-  fabricator: () => fitting(2.06),
+  fabricator: () => fitting(2.1),
   locker: () => fitting(2.1),
   bunk: () => fitting(0.62),
   planter: () => fitting(0.8),
