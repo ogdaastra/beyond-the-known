@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "sounding_skein",
-  "name": "Knot skein",
+  "name": "Granny knot",
   "regions": ["the_sounding"],
   "scanDiscovery": "sounding_skeins",
   "habit": "threads_current",

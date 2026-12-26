@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "sounding_listener",
-  "name": "Stilt listener",
+  "name": "Dishhead",
   "regions": ["the_sounding"],
   "scanDiscovery": "sounding_listeners",
   "habit": "stands_in_ooze",

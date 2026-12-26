@@ -5,18 +5,35 @@ import {
   MeshBasicMaterial,
   type Vector3,
 } from 'three';
-import type { GameServices } from '../contracts';
+import { audioCueId, type AudioHandle, type GameServices } from '../contracts';
 import { Chips } from './chips';
 
-type Render = Pick<GameServices['render'], 'add' | 'remove'>;
+const flame = ['cut_flame', 'cut_arc'].map(audioCueId);
+const boil = [...flame, audioCueId('cut_boil')];
+/** Seconds that the flame takes to go out. */
+const DIES = 0.22;
+/** Hertz. The sea takes the edge off it. */
+const DULL = 3400;
+/** Whether it has been put into words. */
+let told = false;
 
-/** The point of blue-white light where a cutter meets its work, and what flies off it. */
+/** The point of blue-white light where a cutter meets its work, what flies off it, and its sound. */
 export class CuttingArc {
   private readonly glow: Mesh<IcosahedronGeometry, MeshBasicMaterial>;
   private readonly core: Mesh<IcosahedronGeometry, MeshBasicMaterial>;
   private readonly sparks: Chips;
 
-  constructor(private readonly render: Render) {
+  private burning = false;
+  private sounds: AudioHandle[] = [];
+  private readonly render: GameServices['render'];
+  private readonly off: () => void;
+
+  constructor(private readonly services: GameServices) {
+    const render = (this.render = services.render);
+    // A menu stops the work without another frame of it.
+    this.off = services.bus.on('engine:paused', ({ paused }) => {
+      if (paused) this.quiet();
+    });
     this.sparks = new Chips(render, 'spark');
     this.glow = new Mesh(
       new IcosahedronGeometry(0.075, 2),
@@ -53,9 +70,31 @@ export class CuttingArc {
 
   update(dt: number): void {
     this.sparks.update(dt);
+    if (!this.glow.visible) this.quiet();
+    else if (!this.burning) this.roar();
+  }
+
+  private roar(): void {
+    this.burning = true;
+    const { audio, world } = this.services;
+    const { x, y, z } = this.glow.position;
+    const position = [x, y, z] as const;
+    const wet = world.sampleWater(position).submerged;
+    const place = { position, ...(wet && { dull: DULL }) };
+    audio.play(audioCueId(told ? 'cut_strike_on' : 'cut_strike'), place);
+    told = true;
+    this.sounds = (wet ? boil : flame).flatMap(
+      (cue) => audio.play(cue, { ...place, loop: true }) ?? [],
+    );
+  }
+  private quiet(): void {
+    this.burning = false;
+    for (const sound of this.sounds.splice(0)) sound.stop(DIES);
   }
 
   dispose(): void {
+    this.quiet();
+    this.off();
     this.render.remove(this.glow);
     this.sparks.dispose();
     for (const mesh of [this.glow, this.core]) {

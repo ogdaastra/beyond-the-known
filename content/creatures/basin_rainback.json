@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_rainback",
-  "name": "Rainback",
+  "name": "Drizzler",
   "regions": ["arrival_basin"],
   "scanDiscovery": "basin_rain_walkers",
   "habit": "comes_with_rain",

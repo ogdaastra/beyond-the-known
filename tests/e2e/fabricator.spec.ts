@@ -111,7 +111,7 @@ test('the fabricator holds its hologram out to whoever walks up, who can go on w
 
   // Whatever the pointer rests on says what it takes. One click makes it.
   await (await thing(page, /^Horn cord/)).hover();
-  await expect(sheet).toContainText('Horn fibre');
+  await expect(sheet).toContainText('Hornhair');
   await expect(sheet).toContainText('Click · Make');
   // That very thing is built on the plate meanwhile.
   await Promise.all([

@@ -909,7 +909,7 @@ export class KitMenu implements GameSystem {
             ? this.services?.input.device === 'pad'
               ? 'Choose something to see what it does.'
               : 'Choose something to see what it does. Double-click moves it or fits it.'
-            : `Your pack is empty. Look for pale drifts, stacked slate and horn plants near the landing, and hold ${this.press('interact')} to gather.`,
+            : `Your pack is empty. Look for pale drifts of sand, stacks of flakeiron and tanglehorns near the landing, and hold ${this.press('interact')} to gather.`,
         ),
       );
       return panel;

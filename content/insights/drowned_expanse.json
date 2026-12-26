@@ -3,7 +3,7 @@
     "schemaVersion": 1,
     "id": "ins_abyssal_tension_anchors",
     "title": "Stitches",
-    "statement": "The towers don't hold anything up. They are pulled tight between the shelf and the floor of the deep, like stitches. The shell is thinnest here, and without them it would tear.",
+    "statement": "The towers are pulled tight between the shelf and the floor of the deep, like stitches. The shell is thinnest here, and without them it would tear.",
     "supportedBy": [
       "expanse_abyssal_pylon_heads",
       "expanse_pressure_bell_valves",
@@ -33,7 +33,7 @@
     "schemaVersion": 1,
     "id": "ins_older_than_the_rock",
     "title": "Older than the rock",
-    "statement": "Nobody dug this out. The crystal was here by itself first, and the rock set round it later.",
+    "statement": "The crystal was here first, by itself. The rock set round it later, so there was never anything to dig out.",
     "supportedBy": [
       "city_pre_basalt_crystal_core",
       "expanse_accretion_sequence_table",

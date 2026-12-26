@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "sounding_caller",
-  "name": "Caller",
+  "name": "Foghorn",
   "regions": ["the_sounding", "drowned_expanse"],
   "scanDiscovery": "sounding_great_one",
   "habit": "calls_round",

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "ruins_trudge",
-  "name": "Trudge",
+  "name": "Conga",
   "regions": ["submerged_ruins", "arrival_basin", "the_fracture", "drowned_expanse"],
   "scanDiscovery": "ruins_trudges",
   "habit": "walks_in_line",

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "hollow_underhill",
-  "name": "Underhill",
+  "name": "Snorehill",
   "regions": ["the_hollow"],
   "scanDiscovery": "hollow_underhills",
   "habit": "breathes_slowly",

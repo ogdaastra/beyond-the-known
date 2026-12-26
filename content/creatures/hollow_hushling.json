@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "hollow_hushling",
-  "name": "Hushling",
+  "name": "Shusher",
   "regions": ["the_hollow", "drowned_expanse"],
   "scanDiscovery": "hollow_hushlings",
   "habit": "hears_all",

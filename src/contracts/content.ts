@@ -99,12 +99,18 @@ export const storyMomentSchema = z
   .strict();
 export type StoryMoment = z.infer<typeof storyMomentSchema>;
 
+/** The scientific name of a living thing: genus and species, such as "Lucisquama concors". */
+export const speciesSchema = z.string().regex(/^[A-Z][a-z]+ [a-z]+$/);
+
 export const discoveryDefinitionSchema = z
   .object({
     ...base,
     region: stableIdSchema,
     type: discoveryTypeSchema,
-    /** Journal heading. Descriptive, never interpretive ("Unidentified Transmission"). */
+    /**
+     * Journal heading: what a diver would call it, in a few words and without an article. For a
+     * living thing it is the nickname, the same as the `name` of the creature.
+     */
     title: z.string().min(1).max(80),
     /** What the player factually perceives. Evidence only: no conclusions. */
     observation: z.string().min(1),
@@ -112,6 +118,10 @@ export const discoveryDefinitionSchema = z
     location: z.object({ position: vec3Schema, radius: z.number().positive() }).optional(),
     /** For an `organism`: whether it is rooted. Decides the section that it is recorded in. */
     living: z.enum(['flora', 'fauna']).optional(),
+    /** For an `organism` that is there itself, and not only something that it left. */
+    species: speciesSchema.optional(),
+    /** For what an animal left behind: the discovery of that animal. Not told before it is found. */
+    trace: stableIdSchema.optional(),
     /** Optional authored story moment presented when this site is experienced. */
     storyMoment: storyMomentSchema.optional(),
     /** Author-facing links used by graph validation and editors. Never shown as "these connect". */
@@ -737,6 +747,8 @@ export const depositDefinitionSchema = z
   .object({
     ...base,
     name: z.string().min(1).max(32),
+    /** For a plant or an animal, or what is left of one. */
+    species: speciesSchema.optional(),
     model: stableIdSchema,
     yields: z.array(itemAmountSchema).min(1).max(3),
     seconds: z.number().min(0.2).max(6),

@@ -262,7 +262,7 @@ export class SurvivalSystem implements GameSystem {
     if (cold === 0) this.say('Too cold to go on for long.');
 
     const body = this.crossed('body', condition, [0.5, 0.2]);
-    if (body === 0.5) this.say('You are hurt. Rest somewhere warm, or use a field dressing.');
+    if (body === 0.5) this.say('You are hurt. Rest somewhere warm, or use a gum dressing.');
     if (body === 0.2) this.say('You cannot take much more of this.');
 
     if (rules.needs) {

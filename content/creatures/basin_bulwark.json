@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_bulwark",
-  "name": "Bulwark",
+  "name": "Bluffer",
   "regions": ["arrival_basin", "submerged_ruins"],
   "scanDiscovery": "basin_frilled_grazer",
   "habit": "stands_ground",

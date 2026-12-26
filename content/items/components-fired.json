@@ -32,9 +32,9 @@
   {
     "schemaVersion": 1,
     "id": "itm_dense_plate",
-    "name": "Dense plate",
+    "name": "Knuckleplate",
     "category": "component",
-    "description": "As thin as normal plate and three times the weight. For hulls that go deep.",
+    "description": "As thin as flakeiron plate and three times the weight. For hulls that go deep.",
     "stack": 20,
     "icon": "plate",
     "tint": "#6f6a86"
@@ -42,9 +42,9 @@
   {
     "schemaVersion": 1,
     "id": "itm_storm_coil",
-    "name": "Storm coil",
+    "name": "Boltcoil",
     "category": "component",
-    "description": "Wire wound on storm glass. It charges almost at once.",
+    "description": "Wire wound on boltstraw. It charges almost at once.",
     "stack": 20,
     "icon": "coil",
     "tint": "#7fe0d2"
@@ -54,7 +54,7 @@
     "id": "itm_timing_ring",
     "name": "Timing ring",
     "category": "component",
-    "description": "A sliced ring stone between two crystals. The best clock you have.",
+    "description": "A slice of dingstone between two crystals. It keeps better time than the bracelet.",
     "stack": 20,
     "icon": "ring",
     "tint": "#b9a5ea"
@@ -62,9 +62,9 @@
   {
     "schemaVersion": 1,
     "id": "itm_clear_membrane",
-    "name": "Clear membrane",
+    "name": "One-way skin",
     "category": "component",
-    "description": "Bell film backed with lichen paper. Breathes in one direction only.",
+    "description": "Soapbell film backed with wallpaper lichen. Air goes through it in one direction.",
     "stack": 20,
     "icon": "membrane",
     "tint": "#c9ecf2"

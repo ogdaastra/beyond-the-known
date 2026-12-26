@@ -4,8 +4,8 @@
     "id": "fracture_split_booster_coils",
     "region": "the_fracture",
     "type": "structure",
-    "title": "Hoops cut through",
-    "observation": "Three metal hoops, the largest twenty-two metres across, are parted along one straight plane. One half stands on its plinths. The other has slid two metres along the cut and hangs in the air. There is no scorching, no rubble, and no bent edge.",
+    "title": "Hoops cut in half",
+    "observation": "Three metal hoops, the largest twenty-two metres across, are parted along one straight plane. One half stands on its plinths. The other has slid two metres along the cut and hangs in the air. There is no scorching on the edges and no burr.",
     "trigger": "scan",
     "location": {
       "position": [54, 47.1, 442],
@@ -36,7 +36,7 @@
     "id": "fracture_runaway_phase_glyphs",
     "region": "the_fracture",
     "type": "symbol",
-    "title": "Waves that grow and stop",
+    "title": "Waves up to a stroke",
     "observation": "Two waves are cut along one line, starting small. They climb out of step with each other, steeper every time, until they reach an upright stroke. After the stroke there is only a flat line.",
     "trigger": "read",
     "location": {
@@ -58,8 +58,8 @@
     "id": "fracture_unburnt_shear_planes",
     "region": "the_fracture",
     "type": "phenomenon",
-    "title": "Faces like mirrors",
-    "observation": "The two sides of the cleft match, grain for grain. Where they parted the rock is as smooth as poured glass, with no heat in it and no dust. A strip of metal let into both faces is cut as well, and still carries the same hum on either side.",
+    "title": "Mirror-smooth cleft",
+    "observation": "The two sides of the cleft match, grain for grain. Where they parted the rock is as smooth as poured glass, with no trace of heat. A strip of metal let into both faces is cut as well, and still carries the same hum on either side.",
     "trigger": "scan",
     "location": {
       "position": [47, 43.5, 472],
@@ -75,8 +75,8 @@
     "id": "fracture_ridge_steward_alcove",
     "region": "the_fracture",
     "type": "structure",
-    "title": "Shutters barred from outside",
-    "observation": "A niche for one watcher stands a few paces from the cut hoops without a mark on it. Its two shutters are closed, and a bar has been laid across them on the outside. Dust from the parting of the rock lies under the bar, not over it.",
+    "title": "Barred niche",
+    "observation": "A niche for one watcher stands a few paces from the cut hoops without a mark on it. Its two shutters are closed, with a bar laid across them on the outside. Dust from the parting of the rock lies under the bar. The top of the bar is clean.",
     "trigger": "scan",
     "location": {
       "position": [44.7, 46.7, 431.7],
@@ -86,7 +86,7 @@
       "kind": "witness",
       "motif": [1, 2, 0],
       "heading": "Shut from outside",
-      "body": "Someone came back after the ground had moved, closed both shutters and put the bar across. It is a small bar. It might keep the wind out.",
+      "body": "Someone came back after the ground had moved, closed both shutters and put the bar across. It is a small bar.",
       "caption": "A shutter creaks."
     },
     "relatedDiscoveries": [
@@ -104,8 +104,8 @@
     "id": "fracture_beat_interference_hum",
     "region": "the_fracture",
     "type": "signal",
-    "title": "Two hums and a silence",
-    "observation": "Along the edge of the cleft the receiver finds two notes in place of one, a little apart. They swell, lean on each other, and once in every twelve seconds they cancel. For about a second there is no sound in the headphones at all.",
+    "title": "Hum that cancels itself",
+    "observation": "Along the edge of the cleft the receiver finds two notes instead of one, a little apart. They swell and run together, and every twelve seconds they cancel. For about a second there is no sound in the headphones at all.",
     "trigger": "listen",
     "location": {
       "position": [42, 46.7, 456],
@@ -128,7 +128,7 @@
     "id": "fracture_horizon_refraction",
     "region": "the_fracture",
     "type": "phenomenon",
-    "title": "The far side moves",
+    "title": "Moving ridges",
     "observation": "Seen across the cleft, the ridges to the south draw closer and go back again, by a few metres, without a sound. It happens once in every beat, at the moment when the hum cancels. The ground on this side keeps still.",
     "trigger": "proximity",
     "location": {
@@ -145,7 +145,7 @@
     "id": "fracture_suspended_water_sheets",
     "region": "the_fracture",
     "type": "phenomenon",
-    "title": "Water that stopped",
+    "title": "Hanging water",
     "observation": "Water ran off the cliff here and stopped partway down. It lies in the air in panes no thicker than a hand, all of them level, with a thread or a drop still hanging above or below. A finger sends rings across it, and it goes flat again.",
     "trigger": "scan",
     "location": {
@@ -173,8 +173,8 @@
     "id": "fracture_hovering_stone_slabs",
     "region": "the_fracture",
     "type": "phenomenon",
-    "title": "Stones with nothing under them",
-    "observation": "Slabs of red rock as large as a floor hang over the water with nothing under them. The scanner gives them their full weight, twenty tonnes and more. The gaps between the levels at which they hang are all the same, to the centimetre.",
+    "title": "Hanging slabs",
+    "observation": "Slabs of red rock as large as a floor hang in the air over the water. The scanner gives them their full weight, twenty tonnes and more. The gaps between the levels at which they hang are all the same, to the centimetre.",
     "trigger": "scan",
     "location": {
       "position": [-96, 7.5, 478],
@@ -195,8 +195,9 @@
     "region": "the_fracture",
     "type": "organism",
     "living": "fauna",
-    "title": "Still-motes",
-    "observation": "Pale grains, each a living star of six glassy arms, sink through the air until they come to the level of the hanging water, and stop. They lie on it in thousands, lit from inside. One lifted off with the edge of a glove sinks back to the same height.",
+    "title": "Hoverflake",
+    "species": "Stellinix pendens",
+    "observation": "A pale grain, alive, with six glassy arms like a star. They sink through the air until they are level with the hanging water, and stop there in their thousands, lit from inside. Lift one off with the edge of a glove and it sinks back to the same height.",
     "trigger": "scan",
     "location": {
       "position": [-107, 5, 466.6],
@@ -224,8 +225,9 @@
     "region": "the_fracture",
     "type": "organism",
     "living": "fauna",
-    "title": "Red lofters",
-    "observation": "A ribbed bag of warm gas, wider than outstretched arms, with six paddles and a long hollow foot. It lets itself down onto a tether plant, drinks from the float and goes. If one is startled it swells up and is ten metres overhead a moment later.",
+    "title": "Gasbag",
+    "species": "Follivolans ruber",
+    "observation": "A ribbed bag of warm gas, wider than outstretched arms, with six paddles and a long hollow foot. It lets itself down onto a balloonweed, drinks from the float and goes. Startle one and it swells up and is ten metres overhead a moment later.",
     "trigger": "scan",
     "relatedDiscoveries": ["fracture_split_booster_coils"],
     "reveals": ["pat_nodal_phase_interference"],
@@ -237,7 +239,7 @@
     "id": "fracture_nodal_trim_vanes",
     "region": "the_fracture",
     "type": "structure",
-    "title": "Vanes by the water",
+    "title": "Brown vanes",
     "observation": "Two tall vanes of brown metal turn on posts at the edge of the terrace, each with a stand of five stops. Whenever one of them is turned, the stones that hang over the water move, some up and some down, and then hang still again.",
     "trigger": "interact",
     "location": {
@@ -261,8 +263,8 @@
     "id": "fracture_zero_gradient_reading",
     "region": "the_fracture",
     "type": "phenomenon",
-    "title": "Nought on the scale",
-    "observation": "Lowered by hand past the hanging water, the test weight reads 9.8, then less, then nothing at all at the height of the pane. A metre further down it reads 9.8 again. The weight itself does not change, and there is no draught.",
+    "title": "Zero on the scale",
+    "observation": "Lowered by hand past the hanging water, the test weight reads 9.8, then less, then nothing at all at the height of the pane. A metre further down it reads 9.8 again. It is the same weight all the way.",
     "trigger": "scan",
     "location": {
       "position": [-105.1, 4.2, 464.6],
@@ -283,7 +285,7 @@
     "region": "the_fracture",
     "type": "symbol",
     "title": "Arrows under a wave",
-    "observation": "Two equal waves cross along a slab, one the mirror of the other. Under them is a row of arrows that point down, long below each crest and shorter to either side. Where the two waves cross there is no arrow, only a short level stroke.",
+    "observation": "Two equal waves cross along a slab, one the mirror of the other. Under them is a row of arrows that point down, long below each crest and shorter to either side. Where the two waves cross, a short level stroke takes the place of the arrow.",
     "trigger": "read",
     "location": {
       "position": [-102.9, 5.1, 452.1],
@@ -293,7 +295,7 @@
       "kind": "read",
       "motif": [3, 4, 3],
       "heading": "Measured",
-      "body": "The longest arrow is as long as the wave above it is high. The next pair matches too, and the next. Somebody measured each one of them.",
+      "body": "The longest arrow is as long as the wave above it is high. The next pair matches too, and the next, all the way along the slab.",
       "caption": "The wind drops for a moment."
     },
     "relatedDiscoveries": [
@@ -310,7 +312,7 @@
     "id": "fracture_mechanical_limit_tablet",
     "region": "the_fracture",
     "type": "record",
-    "title": "A weight and an eye",
+    "title": "Crossed-out pendulum",
     "observation": "On the left of the slab a weight on a line is drawn five times, further from upright each time. On the right is an open eye, or an ear, with two rings round it, drawn once. The left side has been scored through. The cut on the right is fresher.",
     "trigger": "read",
     "location": {
@@ -340,7 +342,7 @@
     "id": "fracture_observer_circuit_glyphs",
     "region": "the_fracture",
     "type": "symbol",
-    "title": "Figures hand in hand",
+    "title": "Circle holding hands",
     "observation": "Fourteen thin figures stand in a circle with joined hands, facing in. In the middle is the many-sided shape from the deep. The ring round it is broken in the older cuts at the edge of the slab, and whole in this one.",
     "trigger": "read",
     "location": {
@@ -362,7 +364,7 @@
     "id": "fracture_stowed_tuning_staves",
     "region": "the_fracture",
     "type": "artifact",
-    "title": "Fifteen staves in a rack",
+    "title": "Rack of staves",
     "observation": "Fifteen metal staves stand in a rack by the last door, longest to shortest. Each has a grip worn bright in the same place. The marks on them are those of fifteen stations, from the one furthest off to this one, in the order of the road.",
     "trigger": "scan",
     "location": {
@@ -373,7 +375,7 @@
       "kind": "witness",
       "motif": [2, 1, 3],
       "heading": "Handed in",
-      "body": "Fifteen people came down here from fifteen stations and put their staves in the rack in order. Nobody left a slot free for coming back.",
+      "body": "Fifteen people came down here from fifteen stations and put their staves in the rack in order. None of them came back for one.",
       "caption": "Metal, touched, rings."
     },
     "relatedDiscoveries": [
@@ -390,8 +392,8 @@
     "id": "fracture_procession_phase_echo",
     "region": "the_fracture",
     "type": "signal",
-    "title": "Steps that go down",
-    "observation": "The rock by the door gives back a sound that nobody is making. Under the hum there are footsteps, many of them, even and unhurried, that pass and go down. Several voices hold a low chord over them. It lasts a minute and starts again.",
+    "title": "Footsteps in the rock",
+    "observation": "The rock by the door gives back a sound, and there's nobody here to make it. Under the hum there are footsteps, many of them, even and unhurried, that pass and go down. Several voices hold a low chord over them. It lasts a minute and starts again.",
     "trigger": "listen",
     "location": {
       "position": [-172, 3.8, 416.6],
@@ -401,7 +403,7 @@
       "kind": "listen",
       "motif": [2, 0, 2],
       "heading": "Single file",
-      "body": "They go by one at a time, and nobody talks. Somebody near the end is a little out of tune, and the others shift to help. Then it is quiet, and it starts again from the first pair of feet.",
+      "body": "They go by one at a time, and nobody talks. Somebody near the end is a little out of tune, and the others shift to match. Then it is quiet, and it starts again from the first pair of feet.",
       "caption": "Footsteps and low voices descend."
     },
     "relatedDiscoveries": [
@@ -421,7 +423,7 @@
     "id": "fracture_threshold_closure_glyph",
     "region": "the_fracture",
     "type": "symbol",
-    "title": "Over the last door",
+    "title": "Star over the door",
     "observation": "A star is cut over the lintel. Under it are two rings of one size, side by side. The left one is closed, with its middle filled. The right one has an opening in it, and the mark from its middle has moved up towards the star.",
     "trigger": "read",
     "location": {
@@ -442,7 +444,7 @@
     "id": "fracture_damper_descent_lock",
     "region": "the_fracture",
     "type": "structure",
-    "title": "Four dampers and a door",
+    "title": "Buzzing door",
     "observation": "Four stands each drive a bar that shakes across the door. Two shake one way and two the other, and the whole room buzzes with it. Set to its lower stop, a stand lets go of its bar, and that bar hangs still.",
     "trigger": "interact",
     "location": {

@@ -823,14 +823,15 @@ export const armed = {
   steady: pose([-0.13, -0.19, -0.46], [0.16, 0.12, -0.98], [1, -0.1, 0.16], trigger, {
     ...firm,
     elbow: 0.45,
-    reach: 0.5,
   }),
 } as const;
-/** The other hand, under the front of the tool. */
-export const support = pose([0.03, -0.235, -0.57], [0.72, 0.2, -0.66], [0.1, 0.97, 0.2], grasp, {
+/**
+ * The other hand, under the front of the tool. Seen from the tool, so that it goes wherever the tool
+ * goes: up in the middle of the palm, and the fingers round the far side.
+ */
+export const support = pose([0, 0, 0], [0.8, 0.12, -0.58], [0.1, 0.97, 0.1], grasp, {
   thumb: 0.5,
   elbow: 0.4,
-  reach: 0.5,
 });
 
 /** Swinging a pick. It lands at 0, and jumps back off the rock. */

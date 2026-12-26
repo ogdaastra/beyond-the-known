@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "expanse_stoop",
-  "name": "Stoop",
+  "name": "Loan shark",
   "regions": ["drowned_expanse"],
   "scanDiscovery": "expanse_stoops",
   "habit": "haunts_walls",

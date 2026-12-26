@@ -187,6 +187,25 @@ export const tools: readonly Source[] = [
   from('Red_Library_Air_Industry', 'R17-01-Pressurized Air', [
     { name: 'oxygen', at: [[5.95, 7.6]], fade: [0.05, 0.5] },
   ]),
+  // The torch: a flame that burns evenly, and an arc in it.
+  from('Red_Library_Air_Industry', 'R30-15-Gas Torch Lights and Burns', [
+    { name: 'torch-lights', at: [[14.42, 15.9]], above: 60, fade: [0.02, 0.7] },
+  ]),
+  from('Red_Library_Air_Industry', 'R30-16-Gas Flame Hisses and Sputters', [
+    { name: 'torch', at: [[12.5, 26.5]], above: 70, below: 7000, loop: 1.5 },
+  ]),
+  from('SSE_Library_ELECTRICITY', 'ARC/ELECArc_Electrical arcing and sparking_CS_USC', [
+    {
+      name: 'torch-arc',
+      at: [
+        [7.05, 10.85],
+        [21.75, 25.85],
+      ],
+      above: 90,
+      below: 4200,
+      loop: 0.5,
+    },
+  ]),
   from('Red_Library_Air_Industry', 'R28-07-Big Blasts of Air', [
     { name: 'gas', at: [[6.4, 8.6]], fade: [0.01, 0.5] },
     { name: 'air-blast', at: [[20.45, 22.3]], fade: [0.01, 0.6] },
@@ -428,16 +447,6 @@ export const tools: readonly Source[] = [
     },
     { name: 'ratchet-spin', at: [[13.48, 14.88]] },
   ]),
-  from('Red_Library_Tools', 'R26-21-Metal Hand Tools on Stone', [
-    {
-      name: 'chisel',
-      at: [
-        [7.5, 8.1],
-        [10.46, 10.9],
-        [17.04, 17.55],
-      ],
-    },
-  ]),
   from('Red_Library_Tools', 'R28-06-Cory Electric Knife Sharpener', [
     { name: 'grinder', at: [[5, 10.4]], loop: 0.4 },
   ]),
@@ -613,16 +622,6 @@ export const tools: readonly Source[] = [
     { name: 'part-free', at: [[0.02, 1.1]], fade: [0.003, 0.15] },
   ]),
   from('SSE_Library_METAL', 'METLFric_Sliding metal scrapes_CS_USC', [
-    {
-      name: 'scrape',
-      at: [
-        [0.5, 1.05],
-        [6, 6.5],
-        [8.6, 9.1],
-        [15.75, 16.25],
-      ],
-      fade: [0.01, 0.06],
-    },
     { name: 'claw', at: [[10.8, 11.7]], fade: [0.02, 0.15] },
   ]),
   from('SSE_Library_METAL', 'METLImpt_Metal barrel being hit with wooden hammer;_CS_USC', [

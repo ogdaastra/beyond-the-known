@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "hollow_vesper",
-  "name": "Vesper",
+  "name": "Ring-road bug",
   "regions": ["the_hollow"],
   "scanDiscovery": "hollow_vespers",
   "habit": "keeps_evening",

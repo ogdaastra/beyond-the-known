@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "ruins_hoopback",
-  "name": "Hoopback",
+  "name": "Stopping train",
   "regions": ["submerged_ruins", "silent_city", "arrival_basin"],
   "scanDiscovery": "ruins_hoopbacks",
   "habit": "walks_shelf",
