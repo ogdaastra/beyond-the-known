@@ -567,7 +567,9 @@ export class SurveyCraft implements GameSystem {
       );
     this.colliders.push(physics.addCollider(ramp()));
     this.off.push(
-      this.interactions.register(benchTarget, 'use', undefined, () => ({ text: 'Bodger' })),
+      this.interactions.register(benchTarget, 'use', undefined, () => ({
+        text: 'Bodger · make something',
+      })),
       this.interactions.register(lockerTarget, 'use', undefined, () => ({ text: 'Locker' })),
       this.interactions.register(chargerTarget, 'use', undefined, () =>
         this.kit.chargerLabel(this.kit.charger, this.bench.power),

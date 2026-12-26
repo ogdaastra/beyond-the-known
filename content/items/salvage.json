@@ -26,7 +26,7 @@
     "id": "itm_cracked_cell",
     "name": "Cracked cell",
     "category": "salvage",
-    "description": "A dry cell with a split case and no charge. New salts would bring it back.",
+    "description": "A broken dry cell that holds no charge. A bodger can mend it with some cracksalt.",
     "source": "Stowed as spares in equipment sleds. Hard landings split most of them.",
     "stack": 10,
     "icon": "cracked_cell",
