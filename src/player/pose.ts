@@ -22,7 +22,7 @@ export const curls = {
   rest: [0.24, 0.32, 0.38, 0.44],
   loose: [0.4, 0.48, 0.55, 0.62],
   grasp: [0.68, 0.74, 0.78, 0.82],
-  fist: [0.95, 1, 1, 1],
+  fist: [0.99, 1, 1, 1],
   point: [0.03, 0.88, 0.96, 1],
 } as const satisfies Record<string, Curl>;
 
