@@ -23,6 +23,7 @@ function meet({ index = 0, from = [0, BED + 3, 12] as Vec3 } = {}) {
       around: { ...nobody, hunters },
       lamps: [],
       dark: 0,
+      night: 0,
       time: 0,
       still: false,
       walls: new Walls(),

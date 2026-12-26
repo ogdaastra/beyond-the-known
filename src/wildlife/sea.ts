@@ -39,8 +39,10 @@ export interface Sea {
   /** The weather and the other animals. */
   readonly around: Around;
   readonly lamps: readonly Lamp[];
-  /** 0 by day, 1 at night. */
+  /** 0 by day, 1 at night. Under a storm cloud it is dark by day as well. */
   readonly dark: number;
+  /** The same by the hour alone, for whoever goes by that and not by the weather. */
+  readonly night: number;
   /** Seconds, for anything that sways. */
   readonly time: number;
   readonly still: boolean;

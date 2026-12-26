@@ -28,6 +28,8 @@ export class Surroundings implements Around {
   lures: readonly Lure[] = [];
   storm = 0;
   clap = 0;
+  omen = 0;
+  stirred = 0;
   private readonly cries = new Alarms();
   private readonly pool: { position: Vec3; reach: number }[] = [];
   private used = 0;
@@ -75,6 +77,8 @@ export class Surroundings implements Around {
       0.85 * (sky?.rain ?? 0),
       0.8 * (sky?.front ?? 0),
     );
+    this.omen = sky?.omen ?? 0;
+    this.stirred = sky?.stirred ?? 0;
     this.lures = signs.lures();
     for (const { id, position, piloted } of signs.hulls()) {
       // One pulled up on a beach is nothing to anybody in the sea.

@@ -37,6 +37,7 @@ const water = () => ({
   around: nobody,
   lamps: [],
   dark: 1,
+  night: 1,
   time: 0,
   still: false,
   walls: new Walls(),

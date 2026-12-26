@@ -1,6 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { apart, clamp, lit, Rover, type Sea } from './sea';
-import { away, within } from './neighbours';
+import { away, felt, within } from './neighbours';
 import type { Point } from './round';
 
 export type LancerMood = 'away' | 'circling' | 'stalking' | 'dashing' | 'veering';
@@ -10,7 +10,8 @@ const UNSEEN = 30;
 /**
  * Hunts shoals from dusk until dawn: long circles, a slow drop below them, then one rush straight
  * through. It has no interest in people, and turns away from their lamps and motors. It gives way
- * to anything larger than itself, and goes round ground that somebody is keeping.
+ * to anything larger than itself, and goes round ground that somebody is keeping. In the murk of a
+ * storm it hunts by day as well, darker and faster, and is hard to put off.
  */
 export class Lancer {
   readonly rover = new Rover(0.9, 0.9, { girth: 0.5, fore: 1.4, aft: 1.5 });
@@ -67,8 +68,14 @@ export class Lancer {
     }
     this.wait -= dt;
     const glare = lit(sea.lamps, p);
+    const { storm, omen } = sea.around;
+    const murk = storm * omen * felt(p[1]);
     if (this.mood !== 'veering' && visitor.near)
-      if (glare > 0.3 || (visitor.noise > 0.5 && seen < 12) || seen < 2.6) {
+      if (
+        glare > 0.3 + 0.35 * murk ||
+        (visitor.noise > 0.5 && seen < 12 - 7 * murk) ||
+        seen < 2.6 - murk
+      ) {
         this.mood = 'veering';
         this.wait = 6;
         for (const k of [0, 1, 2] as const) this.from[k] = visitor.position[k];
@@ -81,7 +88,7 @@ export class Lancer {
       for (const k of [0, 1, 2] as const) this.from[k] = large.position[k];
     }
     // Thunder spoils a stalk. It has to begin again.
-    if ((barred || clap > 0.7) && this.mood === 'stalking') {
+    if ((barred || clap * felt(p[1]) * (1 - murk) > 0.7) && this.mood === 'stalking') {
       this.mood = 'circling';
       this.wait = 14;
     }
@@ -118,13 +125,14 @@ export class Lancer {
           for (const k of [0, 1, 2] as const) goal[k] = middle[k] + (middle[k] - p[k]) * 1.1;
         } else {
           this.mood = 'stalking';
-          this.wait = 6;
+          this.wait = 6 - 2 * murk;
           this.side = -this.side;
         }
       }
     }
     if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 3.4 : 2);
-    const want = this.mood === 'stalking' ? 0.12 : this.mood === 'dashing' ? 1 : 0.5;
+    const lurks = 0.5 - 0.42 * murk;
+    const want = this.mood === 'stalking' ? 0.12 : this.mood === 'dashing' ? 1 : lurks;
     this.glow += (want - this.glow) * (1 - Math.exp(-3 * dt));
     // It gathers itself like a spring before it goes, and lets go all at once.
     const drawn = this.mood === 'stalking' ? 1 - clamp(this.wait / 1.1) : 0;

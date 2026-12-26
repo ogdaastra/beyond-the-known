@@ -29,7 +29,7 @@ const water = (bed = BED) => ({
     ...{ near: true, under: true, craft: false, noise: 0, cover: 0, quiet: 1 },
   },
   around: { ...nobody, hunters: [] as Presence[] },
-  ...{ lamps: [], dark: 0, time: 0, still: false, walls: new Walls() },
+  ...{ lamps: [], dark: 0, night: 0, time: 0, still: false, walls: new Walls() },
   floor: () => bed,
   stir: () => undefined,
   halo: () => undefined,
