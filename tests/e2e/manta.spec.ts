@@ -70,7 +70,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
 });
 
-test('a Manta is launched, fitted out, flown below, left, and found again', async ({ page }) => {
+test('a Mantis is launched, fitted out, flown below, left, and found again', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await enter(page);
@@ -92,7 +92,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
 
   // On dry land there is nowhere to put it, and the reason is given.
   await openBuilding(page);
-  await (await thing(page, 'Manta')).click();
+  await (await thing(page, 'Mantis')).click();
   await expect(menu(page)).toContainText('45 metres of water');
   await menu(page).getByRole('button', { name: 'Launch', exact: true }).click();
   await expect(menu(page)).toBeHidden();
@@ -117,10 +117,10 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   ];
   // Its hold opens from behind.
   await face(page, at(0, -1.6, 4), at(0, 0.1, 1.8));
-  await expect(prompt(page)).toContainText("Open the Manta's hold", { timeout: 60000 });
+  await expect(prompt(page)).toContainText("Open the Mantis's hold", { timeout: 60000 });
   await page.keyboard.press('e');
   await menu(page).getByRole('button', { name: 'Pressure frame', exact: true }).click();
-  await menu(page).getByRole('button', { name: 'Fit to the Manta' }).click();
+  await menu(page).getByRole('button', { name: 'Fit to the Mantis' }).click();
   await expect(menu(page)).toContainText('70 metres of water');
   await menu(page).getByRole('button', { name: 'Flakeiron, 6' }).dblclick();
   await expect(menu(page)).toContainText('Hold');
@@ -129,9 +129,9 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   await page.waitForFunction(() => !!document.pointerLockElement);
 
   await face(page, at(-3.4, -1.6, -0.6), at(-0.5, 0.2, -0.6));
-  await expect(prompt(page)).toContainText('Board the Manta');
+  await expect(prompt(page)).toContainText('Board the Mantis');
   await page.keyboard.press('e');
-  await expect(helm(page)).toContainText('Leave the Manta', { timeout: 90000 });
+  await expect(helm(page)).toContainText('Leave the Mantis', { timeout: 90000 });
   await expect(gauge(page)).toContainText('/ 70 m', { ignoreCase: true });
   // Dry air for as long as it takes.
   await expect(page.locator('.dive-reserve')).toBeHidden();
@@ -151,7 +151,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   expect(before.piloted).toBe(true);
   expect(before.charge).toBeLessThan(120);
   await enter(page);
-  await expect(helm(page)).toContainText('Leave the Manta', { timeout: 90000 });
+  await expect(helm(page)).toContainText('Leave the Mantis', { timeout: 90000 });
   const again = await craft(page);
   expect(Math.hypot(...again.position.map((v, i) => v - (before.position[i] ?? 0)))).toBeLessThan(
     3,
@@ -184,7 +184,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
 });
 
 test(
-  'a Manta docks with a room under the sea, and its pilot walks in dry',
+  'a Mantis docks with a room under the sea, and its pilot walks in dry',
   { tag: '@long' },
   async ({ page }) => {
     const errors: string[] = [];
@@ -237,7 +237,7 @@ test(
     // swimmer out of reach, so start upstream, and line up again if a slow machine misses it.
     await expect(async () => {
       await face(page, at(-13.8, 1.7, -1.95), at(-14.2, 3, 1));
-      await expect(prompt(page)).toContainText('Board the Manta', { timeout: 10000 });
+      await expect(prompt(page)).toContainText('Board the Mantis', { timeout: 10000 });
     }).toPass({ timeout: 180000 });
     await page.keyboard.press('e');
     await expect(helm(page)).toContainText('E · Dock', { timeout: 90000 });
@@ -260,10 +260,10 @@ test(
     // Continuing finds it still on its clamps. From inside, the hatch leads back aboard.
     await enter(page);
     await face(page, at(-3.9, 0.06, 0), at(-6, 1.3, 0));
-    await expect(prompt(page)).toContainText('Board the Manta', { timeout: 60000 });
+    await expect(prompt(page)).toContainText('Board the Mantis', { timeout: 60000 });
     await page.keyboard.press('e');
     await expect.poll(async () => (await craft(page)).piloted, { timeout: 120000 }).toBe(true);
-    await expect(helm(page)).toContainText(/Leave the Manta|Dock/, { timeout: 180000 });
+    await expect(helm(page)).toContainText(/Leave the Mantis|Dock/, { timeout: 180000 });
     await page.keyboard.down('s');
     await page.waitForFunction(
       ([x, , z]) => {

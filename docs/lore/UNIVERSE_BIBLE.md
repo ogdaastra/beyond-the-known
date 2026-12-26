@@ -643,6 +643,7 @@ It has no insight, and nothing else in the game explains it.
     | Brickie                | habitat builder, assembler     |
     | Jotter                 | PDA, kit menu                  |
     | Navvy                  | Atlas                          |
+    | Mantis                 | Manta                          |
     | Dry cell               | power cell                     |
     | Fuse wire              | copper wire                    |
     | Chalk lung             | rebreather                     |
