@@ -51,6 +51,7 @@ import {
   type Pose,
   type Track,
 } from './pose';
+import type { Snared } from './snared';
 import { clamp, drift, ease, mix, ramp, smooth, Spring, SpringTurn } from './springs';
 import { arrow, brake, readStroke, readTread } from './strokes';
 
@@ -119,6 +120,8 @@ export interface Scene {
   readonly share?: number;
   /** Their mask, while they put it on or take it off. */
   readonly mask?: MaskHandling | null;
+  /** Something has shut on their left hand, and they are getting it out. */
+  readonly snare?: Snared | null;
   /** What each hand lies on, the left one first. */
   readonly rests?: readonly [Rest, Rest];
   /** The left hand, held up against the sun. */
@@ -230,6 +233,8 @@ const SINKS = 0.9;
 /** How far somebody reaches from the shoulder without leaning after it, and with their whole back. */
 const EASY = 0.53;
 const FURTHEST = 0.9;
+/** An arm that is pulled at is nearly straight before the shoulder gives. */
+const STRETCHED = 0.565;
 /** The shoulders of a swimmer, whose head is up while the body lies flat. */
 const SWIMMING = new Vector3(0, -0.05, -0.06);
 /** What the arms turn about, as they see it. */
@@ -270,6 +275,7 @@ export class Hands {
   private readonly wrist = new Quaternion();
   private readonly angles = new Euler(0, 0, 0, 'YXZ');
   private readonly lean = new Vector3();
+  private readonly arm = new Vector3();
   private readonly spot = new Vector3().copy(AHEAD);
 
   private playing: { readonly gesture: Gesture; readonly name: GestureName; time: number } | null =
@@ -314,6 +320,8 @@ export class Hands {
   /** Which arms are fixed to the bench, and no longer to the eyes. */
   readonly seated: [boolean, boolean] = [false, false];
   private steering = false;
+  /** How much each arm is taken up with what has the left one. */
+  private readonly caught: [number, number] = [0, 0];
   private readonly back = new Matrix4();
   private readonly home = new Quaternion();
   /** Where the drive is, and one of its grips. */
@@ -429,7 +437,9 @@ export class Hands {
     else this.raised.step(dt, Number(using), using ? 19 : 12);
     // Their mask comes first: the drive waits until both hands are done with it.
     const shown = !!drive?.swapping;
-    const holding = !!drive && (swims || shown) && !using && work === null && !scene.mask?.job;
+    const { snare } = scene;
+    const holding =
+      !!drive && (swims || shown) && !using && work === null && !scene.mask?.job && !snare;
     this.opened = go(this.opened, Number(!!scene.reloading), 8);
     this.closer = go(this.closer, Number(shown && holding), 8);
     this.towed = go(this.towed, Number(holding), 7);
@@ -455,17 +465,26 @@ export class Hands {
       !!scene.rests?.[1].held;
     this.busy = wanted ? SETTLED : Math.max(0, this.busy - dt);
     const bare = !!scene.bare;
+    // Whoever takes a hand off the drive, or has nothing in either, pulls with the other one empty.
+    const pulls = work !== null && style === 'pull' && (bare || !!drive);
     const empty =
       !using &&
-      work === null &&
-      (both || (!scene.kept && (bare || this.busy > 0 || scene.level * scene.look > 0.4)));
+      ((pulls && !scene.kept) ||
+        (work === null &&
+          (both || (!scene.kept && (bare || this.busy > 0 || scene.level * scene.look > 0.4)))));
     const pace = (scene.ledge ? 2.6 : both ? 1.9 : 1) / STOW;
-    this.stowed = still
-      ? Number(bare && empty)
-      : clamp(this.stowed + (empty || holding ? pace : using ? -1.5 / STOW : -1 / STOW) * dt, 0, 1);
+    if (!snare)
+      this.stowed = still
+        ? Number(bare && empty)
+        : clamp(
+            this.stowed + (empty || holding ? pace : using ? -1.5 / STOW : -1 / STOW) * dt,
+            0,
+            1,
+          );
 
     // One tool goes down out of view, and the next one comes up.
-    const asked = style === 'pull' && work !== null ? this.tool : scene.tool;
+    const stays = (style === 'pull' && work !== null) || (!!snare && !snare.armed);
+    const asked = stays ? this.tool : scene.tool;
     if (asked === this.tool) this.changing = Math.max(0, this.changing - dt / SWAP);
     else {
       this.changing += dt / (SWAP * 0.7);
@@ -474,9 +493,14 @@ export class Hands {
         this.changing = still ? 0 : Math.min(1, this.changing);
       }
     }
+    if (snare?.armed) {
+      // They have what they hit it with, whatever they had in their hand before.
+      if (this.tool !== scene.tool) this.hang(scene.tool);
+      this.changing = this.stowed = 0;
+    }
     this.tight = go(
       this.tight,
-      Number(!!playing || !!scene.mask?.job || (work !== null && style !== 'steady')),
+      Number(!!playing || !!scene.mask?.job || !!snare || (work !== null && style !== 'steady')),
       20,
     );
   }
@@ -913,11 +937,14 @@ export class Hands {
         this.carryPicture(scene, step);
         lay(goal, step, scene.look);
       }
+      this.caught[i] = scene.snare?.read(i, goal, step) ?? 0;
+      if (scene.snare) goal.set(step);
       this.shiver(scene, i, goal);
       // Two hands on one tool stay as far apart as they are, however narrow the window is. So do
       // those on the drive, and one that lies on something.
       const laid = Math.max(scene.rests?.[i].amount ?? 0, i ? 0 : (scene.shade?.amount ?? 0));
-      goal[0] = (goal[0] ?? 0) * mix(spread, 1, Math.max(held, joined, laid, this.towed));
+      goal[0] =
+        (goal[0] ?? 0) * mix(spread, 1, Math.max(held, joined, laid, this.towed, this.caught[i]));
     }
     // Water holds an arm back, and lets the hand trail after it.
     const wet = body.wet * (1 - 0.6 * this.raised.value);
@@ -929,7 +956,8 @@ export class Hands {
       const sure = !i && scene.look > 0.02 ? 1 : 0;
       const lifted = playing && (i ? playing.gesture.right : playing.gesture.left);
       const reads = !i && scene.look > 0;
-      const holds = this.seated[i] || (this.towed > IN_HAND && !lifted && !reads);
+      const free = !lifted && !reads && !scene.snare;
+      const holds = this.seated[i] || (this.towed > IN_HAND && free);
       this.clasps[i] = holds ? this.clasps[i] + dt : 0;
       const pass = still || (i === 1 && this.tight > 0.5) ? 1 : 0;
       // A hand that has hold of the mask goes with it, and does not trail behind it.
@@ -938,7 +966,7 @@ export class Hands {
       const laid = scene.rests?.[i].amount ?? 0;
       const slack = i ? 1 : 1 - 0.68 * smooth(this.limp);
       const fast =
-        900 * this.grips[i] ** 2 +
+        900 * Math.max(this.grips[i], this.caught[i]) ** 2 +
         30 * ramp(this.towed, 0, IN_HAND) +
         2500 * ramp(this.clasps[i], ...CLASPS) ** 3 +
         140 * ramp(laid, 0.5, 1);
@@ -990,11 +1018,24 @@ export class Hands {
     this.arms[i].pose(stance, this.lean);
   }
 
+  /** Pulled by the hand, the arm goes straight, and then the shoulder comes after it. */
+  private stretch(i: 0 | 1): void {
+    const much = this.caught[i];
+    if (much < 0.002) return;
+    const { arm: way, lean } = this;
+    way.fromArray(this.followers[i].now).sub(SHOULDER);
+    way.x *= -SIDES[i];
+    way.sub(lean);
+    const far = way.length();
+    lean.addScaledVector(way, (much * Math.max(0, far - STRETCHED)) / far);
+  }
+
   private show({ body }: Scene): void {
     for (const i of [0, 1] as const) {
       // The shoulders come forward for a swimmer.
       this.lean.copy(SWIMMING).multiplyScalar(body.wet);
       this.lean.y += this.breath(body);
+      this.stretch(i);
       this.set(i);
     }
     this.socket.visible = this.stowed < 0.5;

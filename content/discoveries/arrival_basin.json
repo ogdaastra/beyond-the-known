@@ -591,7 +591,12 @@
     "species": "Veruichthys crepuscularis",
     "observation": "A narrow, long-jawed hunter that circles the shoals once the light goes. It sinks beneath them, dims, and goes through the middle in one rush. Lamps and engines put it off. Divers don't interest it.",
     "trigger": "scan",
-    "relatedDiscoveries": ["basin_turning_shoal", "basin_lamp_company", "basin_crested_ground"],
+    "relatedDiscoveries": [
+      "basin_turning_shoal",
+      "basin_lamp_company",
+      "basin_crested_ground",
+      "way_eggs"
+    ],
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 0
@@ -808,7 +813,7 @@
     "species": "Planiclinus comes",
     "observation": "Broad and flat. It comes in from the side and keeps level with a vehicle, with one eye turned to the glass, for minutes at a time if you go slowly. Speed or thunder sends it off. It likes to settle under a parked hull.",
     "trigger": "scan",
-    "relatedDiscoveries": ["basin_lamp_company", "basin_hooked_feeder"],
+    "relatedDiscoveries": ["basin_lamp_company", "basin_hooked_feeder", "way_slabs"],
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 0

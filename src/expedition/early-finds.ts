@@ -642,7 +642,7 @@ export function lanternBell(): BufferGeometry {
 }
 
 /** One valve: ribs run out from the hinge, and it is banded by the years. It lies hollow side down. */
-function valve(
+export function valve(
   c: Carver,
   s: number,
   tints: readonly [Shade, Shade, Shade],
@@ -681,7 +681,7 @@ function valve(
 }
 
 /** A sea snail: a tube that grows as it winds down round its own middle. */
-function whelk(
+export function whelk(
   c: Carver,
   s: number,
   [dark, light, inside]: readonly [Shade, Shade, Shade],

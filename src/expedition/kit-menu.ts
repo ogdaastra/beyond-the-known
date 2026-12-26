@@ -412,12 +412,14 @@ export class KitMenu implements GameSystem {
     this.strip.style.setProperty('--count', String(pages.length));
   }
 
+  /** Something has hold of their hands, and nothing opens now. */
+  busy: () => boolean = () => false;
   /** Takes the habitat builder in hand, or says why not. main.ts says how. */
   takeOut: () => string | null = () => null;
 
   /** What can be built. Only somebody who holds the habitat builder asks for it. */
   openBuilding(): void {
-    if (this.building) this.begin(null, 'build', { walk: true });
+    if (this.building && !this.busy()) this.begin(null, 'build', { walk: true });
   }
 
   /** Open it at a machine. They stay where that is in reach. */
@@ -1087,7 +1089,7 @@ export class KitMenu implements GameSystem {
       this.vitals.show(this.levels());
       return;
     }
-    if (services.clock.paused) return;
+    if (services.clock.paused || this.busy()) return;
     const own = { walk: true };
     const { input } = services;
     const notice = this.noticed();

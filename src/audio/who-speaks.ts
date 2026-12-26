@@ -37,7 +37,7 @@ export const suddenCues: ReadonlySet<AudioCueId> = new Set([
     ...['latelight_rush', 'latelight_strike', 'cinder_rush', 'cinder_strike'],
     ...['hunter_rush', 'shoal_rush', 'lampline_sting'],
   ),
-  audioCueId('thunder_near'),
+  ...['thunder_near', 'trap_bite', 'trap_scream'].map(audioCueId),
 ]);
 
 /** What somebody has to know every time, and not only the first time that they hear it. */
