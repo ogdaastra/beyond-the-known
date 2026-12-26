@@ -132,37 +132,6 @@ export function validateContentGraph(bundle: ContentBundle): GraphReport {
       error('never-taught', id, 'waits for an experiment, and there is none that teaches it');
   for (const st of bundle.story ?? []) {
     for (const r of st.regions) ref(regions, r, st.id, 'region');
-    const pointed = new Set<string>();
-    for (const thread of st.threads) {
-      ref(insights, thread.answer, thread.id, 'insight');
-      for (const i of thread.realisations) ref(insights, i, thread.id, 'insight');
-      for (const d of thread.also) ref(discoveries, d, thread.id, 'discovery');
-      for (const lead of thread.leads) {
-        ref(discoveries, lead.discovery, thread.id, 'discovery');
-        pointed.add(lead.discovery);
-        const level = discoveries.get(lead.discovery)?.location?.position[1];
-        if (level === undefined || level >= 0)
-          error('lead-ashore', thread.id, `points to "${lead.discovery}", which is not in the sea`);
-      }
-      const twice = [...thread.leads.map((lead) => lead.discovery), ...thread.also];
-      if (new Set(twice).size !== twice.length)
-        error('duplicate-evidence', thread.id, 'lists the same discovery twice');
-    }
-    // The sea alone tells the whole of it: every question can be answered from what lies under water,
-    // or swims in it.
-    for (const { scanDiscovery, grounds, round } of bundle.creatures) {
-      const at = [...(grounds?.map((ground) => ground.at) ?? []), ...(round ?? [])];
-      if (scanDiscovery && at.length && at.every(([, y]) => y < 0)) pointed.add(scanDiscovery);
-    }
-    for (const { id, answer } of st.threads) {
-      const by = bundle.insights.find((insight) => insight.id === answer)?.earnedBy ?? [];
-      const told = by.some(
-        (t) =>
-          t.kind === 'connection' &&
-          t.discoveries.filter((d) => pointed.has(d)).length >= (t.needs ?? t.discoveries.length),
-      );
-      if (!told) error('answer-ashore', id, `"${answer}" cannot be worked out from the sea alone`);
-    }
     st.depths.forEach((band, i) => {
       const above = st.depths[i - 1]?.to ?? 0;
       if (band.from !== above || band.to <= band.from)

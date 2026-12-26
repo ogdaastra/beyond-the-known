@@ -123,7 +123,7 @@ it('hangs a charger on a wall, with a locker in the corner beside it', () => {
   const charger = home.pieces.find(({ module }) => module === 'hab_charger');
   if (!charger) throw new Error('No charger');
   charger.cells = [0.4, null, null, null];
-  expect(habitats.hold(home, charger, [x - 9, y, z])).toMatch(/power cells out/);
+  expect(habitats.hold(home, charger, [x - 9, y, z])).toMatch(/dry cells out/);
   const kept = homeSchema.parse(JSON.parse(JSON.stringify(habitats.capture()[0])));
   expect(kept.pieces.find(({ id }) => id === charger.id)?.cells).toEqual([0.4, null, null, null]);
 });
@@ -135,7 +135,7 @@ it('says why a module cannot go somewhere', () => {
     habitats.propose(module(habitats, id), look, ground).problem;
 
   expect(why('hab_airlock', flat())).toMatch(/open side/);
-  expect(why('hab_solar', flat())).toMatch(/closer to a habitat/);
+  expect(why('hab_solar', flat())).toMatch(/closer to a home/);
   expect(why('hab_locker', flat())).toMatch(/inside one/);
   expect(why('hab_room', flat(8, { heightAt: (x) => 8 + Math.max(0, x - 6) }))).toMatch(/steep/);
   expect(why('hab_room', flat(8, { blocked: () => true }))).toMatch(/solid/);

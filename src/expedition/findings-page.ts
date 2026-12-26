@@ -1,4 +1,4 @@
-import type { Finding, FindingCategory, FindingsService, StoryThread } from '../contracts';
+import type { Finding, FindingCategory, FindingsService } from '../contracts';
 import { el, named } from './el';
 import { button, type KitPage, type PageHost } from './kit-parts';
 import { kindIcon } from './tab-icons';
@@ -15,8 +15,8 @@ const categories: readonly (readonly [FindingCategory, string])[] = [
 ];
 const titles = new Map(categories);
 
-/** What the list down the side can be on. The last four are not about one kind of thing. */
-type Kind = 'all' | FindingCategory | 'questions' | 'depths' | 'homes' | 'expedition';
+/** What the list down the side can be on. The last three are not about one kind of thing. */
+type Kind = 'all' | FindingCategory | 'depths' | 'homes' | 'expedition';
 
 const metres = (depth: number) => `${String(Math.round(depth))} m`;
 
@@ -24,7 +24,6 @@ const metres = (depth: number) => `${String(Math.round(depth))} m`;
 export class FindingsPage implements KitPage {
   private kind: Kind = 'all';
   private picked: string | null = null;
-  private question: string | null = null;
 
   constructor(
     private readonly findings: FindingsService,
@@ -50,7 +49,6 @@ export class FindingsPage implements KitPage {
   nodes(host: PageHost): Node[] {
     const { homes, expedition } = this.others;
     const entries = this.newest();
-    const threads = this.findings.threads();
     // Read before the list is drawn, so that it is not marked as new beside its own words.
     const listed =
       this.kind === 'all' ? entries : entries.filter(({ category }) => category === this.kind);
@@ -91,8 +89,6 @@ export class FindingsPage implements KitPage {
         );
     }
     nav.append(el('hr'));
-    if (threads.length)
-      add('questions', 'Questions', threads.filter(({ state }) => state === 'open').length);
     add('depths', 'Depths');
     if (homes) add('homes', 'Homes');
     if (expedition) add('expedition', 'Expedition');
@@ -102,11 +98,9 @@ export class FindingsPage implements KitPage {
         ? homes?.nodes(host)
         : this.kind === 'expedition'
           ? expedition?.nodes(host)
-          : this.kind === 'questions'
-            ? this.questions(host, threads)
-            : this.kind === 'depths'
-              ? this.depths()
-              : [this.list(host, listed, entry), this.about(host, entry, threads)];
+          : this.kind === 'depths'
+            ? this.depths()
+            : [this.list(host, listed, entry), this.about(entry)];
     return [nav, ...(page ?? [])];
   }
 
@@ -152,11 +146,7 @@ export class FindingsPage implements KitPage {
     return el('div', 'kit-main', list);
   }
 
-  private about(
-    host: PageHost,
-    entry: Finding | undefined,
-    threads: readonly StoryThread[],
-  ): HTMLElement {
+  private about(entry: Finding | undefined): HTMLElement {
     const panel = el('aside', 'kit-detail');
     if (!entry) {
       panel.append(
@@ -164,7 +154,7 @@ export class FindingsPage implements KitPage {
       );
       return panel;
     }
-    const { category, title, species, text, story, notes, place, depth } = entry;
+    const { category, title, species, text, story, notes, insights, place, depth } = entry;
     const where = [titles.get(category), place, depth !== null && depth > 0 && metres(depth)];
     panel.append(
       el(
@@ -182,116 +172,24 @@ export class FindingsPage implements KitPage {
         el('h4', '', 'Understood since'),
         el('div', 'kit-effects', el('ul', '', ...notes.map((note) => el('li', '', note)))),
       );
-    const part = threads.filter(({ id }) => entry.threads.includes(id));
-    if (part.length)
-      panel.append(
-        el('h4', '', 'Bears on'),
-        ...part.map((thread) =>
-          this.link(host, thread.question, () => {
-            this.kind = 'questions';
-            this.question = thread.id;
-          }),
-        ),
-      );
+    for (const insight of insights)
+      panel.append(el('h4', '', insight.title), el('p', '', insight.text));
     return panel;
-  }
-
-  /** From one page of these to another. */
-  private link(host: PageHost, text: string, go: () => void): HTMLButtonElement {
-    const control = button(text, () => {
-      go();
-      host.redraw();
-    });
-    control.className = 'kit-link';
-    return control;
-  }
-
-  private questions(host: PageHost, threads: readonly StoryThread[]): Node[] {
-    const thread = threads.find(({ id }) => id === this.question) ?? threads[0];
-    const list = el('div', 'kit-list');
-    for (const [state, name] of [
-      ['open', 'Open'],
-      ['answered', 'Answered'],
-    ] as const) {
-      const some = threads.filter((each) => each.state === state);
-      if (some.length) list.append(el('h3', '', name));
-      for (const each of some) {
-        const control = button(
-          '',
-          () => {
-            this.question = each.id;
-            host.redraw();
-          },
-          `question-${each.id}`,
-        );
-        control.setAttribute('aria-pressed', String(each === thread));
-        const { length } = each.findings;
-        control.append(
-          kindIcon('questions'),
-          el('span', '', each.title),
-          el('small', '', `${String(length)} ${length === 1 ? 'finding' : 'findings'}`),
-        );
-        list.append(control);
-      }
-    }
-    const panel = el('aside', 'kit-detail');
-    if (thread) {
-      const found = new Map(this.findings.entries().map((entry) => [entry.id, entry]));
-      panel.append(
-        el(
-          'div',
-          'kit-title',
-          kindIcon('questions'),
-          el('h3', '', thread.title),
-          el('small', '', thread.state === 'open' ? 'Open question' : 'Answered'),
-        ),
-        el('p', '', thread.question),
-        ...thread.realisations.flatMap(({ title, text }) => [
-          el('h4', '', title),
-          el('p', '', text),
-        ]),
-      );
-      if (thread.leads.length)
-        panel.append(
-          el('h4', '', 'Where to look'),
-          el(
-            'ul',
-            'kit-leads',
-            ...thread.leads.map(({ text, depth, reachable }) => {
-              const line = el(
-                'li',
-                '',
-                text,
-                el('small', '', reachable ? metres(depth) : `${metres(depth)}, too deep for now`),
-              );
-              line.toggleAttribute('data-far', !reachable);
-              return line;
-            }),
-          ),
-        );
-      const evidence = thread.findings.flatMap((id) => found.get(id) ?? []);
-      if (evidence.length)
-        panel.append(
-          el('h4', '', 'What bears on it'),
-          ...evidence.map((entry) =>
-            this.link(host, entry.title, () => {
-              this.kind = 'all';
-              this.picked = entry.id;
-            }),
-          ),
-        );
-    }
-    return [el('div', 'kit-main', list), panel];
   }
 
   private depths(): Node[] {
     const { deepest, reach, bands } = this.findings.depths();
-    const rows = bands.map(({ name, from, to, reached, found }) => {
+    // How many layers there are, and how far down the last one goes, is for the player to find out.
+    const known = bands.filter((_, i) => i === 0 || bands[i - 1]?.reached);
+    const rows = known.map(({ name, from, to, reached, found }) => {
       const row = el(
         'li',
         '',
-        el('b', '', `${String(Math.round(from))} to ${metres(to)}`),
-        // What lies further down is not given away.
+        el(
+          'b',
+          '',
+          reached ? `${String(Math.round(from))} to ${metres(to)}` : `From ${metres(from)}`,
+        ),
         el('span', '', reached ? name : 'Not reached yet'),
         el(
           'small',

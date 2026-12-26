@@ -120,7 +120,7 @@ function play(kit?: unknown) {
     ...player,
     open: ({ name }) => void opened.push(name),
     grid: () => null,
-    sleep: () => undefined,
+    sleep: (warm) => void opened.push(warm() ? 'slept warm' : 'slept cold'),
     still: () => false,
     refit: () => void opened.push('plans'),
     furnish: () => void opened.push('furnish'),
@@ -338,6 +338,29 @@ it('keeps a Manta in where the sea would crush it, and takes one in that is brok
   expect(other.vessel(2).hull).toBeGreaterThan(0.05);
 }, 60_000);
 
+it('lets a Manta be carried by the swell, and tells its pilot so once', () => {
+  const [x, , z] = DEEP;
+  const manta = { id: 2, vehicle: 'veh_manta', charge: 60, position: [x, -12, z], heading: WEST };
+  const { fleet, ...rest } = play().save();
+  expect(fleet).toEqual([]);
+  const all = { hull: 1, cargo: [], bays: [], piloted: true };
+  const game = play({ ...rest, fleet: [{ ...all, ...manta }] });
+  game.turn(WEST);
+  game.run(5.9, ['move_forward']);
+  const speed = () => {
+    const from = new Vector3(...game.vessel(2).position);
+    game.run(0.5, ['move_forward']);
+    return from.distanceTo(new Vector3(...game.vessel(2).position)) * 2;
+  };
+  game.run(5.5 - DT, ['move_forward']);
+  const cruise = speed();
+  game.run(1, ['move_forward']);
+  expect(speed()).toBeGreaterThan(cruise * 1.7);
+  game.run(12, ['move_forward']);
+  expect(game.notes.filter((note) => note.includes('swell'))).toHaveLength(1);
+  expect(game.vessel(2).hull).toBe(1);
+}, 60_000);
+
 it('goes on rising from where a save left her, round whoever is aboard', () => {
   const aboard = { feet: GANGWAY, yaw: 0 };
   const game = play(lying({ stage: 2, rising: 0.9, aboard }));
@@ -351,6 +374,23 @@ it('goes on rising from where a save left her, round whoever is aboard', () => {
   expect(game.camera.position.y).toBeGreaterThan(DECK);
   game.run(1);
   expect(game.offered('Clamps')).toBeDefined();
+}, 60_000);
+
+it('is somewhere to sleep as soon as she has walls, also while she holds a course', () => {
+  const inside = { feet: LADDER_FOOT, yaw: 0 };
+  expect(play(lying({ stage: 1 })).offered('Rest a while')).toBeUndefined();
+  const game = play(lying({ position: OUTSIDE, heading: WEST, stage: 2, aboard: inside }));
+  game.run(1);
+  game.use('Rest a while');
+  expect(game.opened).toEqual(['slept warm']);
+  game.use('Take the wheel');
+  game.run(1);
+  game.run(3, ['move_forward']);
+  game.press('interact');
+  game.run(6);
+  expect(game.pace()).toBeGreaterThan(1);
+  game.use('Rest a while');
+  expect(game.opened).toEqual(['slept warm', 'slept warm']);
 }, 60_000);
 
 it('can be sailed as a bare shell, from the wheel on her deck', () => {

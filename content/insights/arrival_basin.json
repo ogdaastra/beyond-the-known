@@ -1,6 +1,43 @@
 [
   {
     "schemaVersion": 1,
+    "id": "ins_taken_in_turns",
+    "title": "They took turns",
+    "statement": "Fifteen people shared one seat. One of them sat and listened to the beat until the next one came to take over, so there was always somebody there. Going by the wear on the stone, they kept that up for a very long time.",
+    "supportedBy": [
+      "basin_watch_pegs",
+      "basin_pit_seat",
+      "ruins_handover_slab",
+      "expanse_watch_tally",
+      "city_vault_ledger"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": [
+          "basin_watch_pegs",
+          "basin_pit_seat",
+          "ruins_handover_slab",
+          "expanse_watch_tally",
+          "city_vault_ledger"
+        ],
+        "needs": 2
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "basin_watch_pegs",
+        "annotation": "A peg for each of them. The one on duty had theirs in the hole by the seat."
+      },
+      {
+        "discovery": "basin_pit_seat",
+        "annotation": "The second pair of hollows is from the handover. The old watch sat, the new one stood there."
+      }
+    ],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
     "id": "ins_hollow_world",
     "title": "Too heavy for what is under it",
     "statement": "The rock here is only a few kilometres thick, and there is a huge empty space below it. Everything still weighs what it should, and something down there pushes the sea up and lets it go again.",

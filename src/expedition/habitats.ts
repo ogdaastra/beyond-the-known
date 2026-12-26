@@ -131,7 +131,7 @@ export class Home {
   }
 
   get name(): string {
-    return this.title || (this.id > 1 ? `Habitat ${String(this.id)}` : 'Habitat');
+    return this.title || (this.id > 1 ? `Home ${String(this.id)}` : 'Home');
   }
 
   toWorld(x: number, y: number, z: number): [number, number, number] {
@@ -459,7 +459,7 @@ export class Habitats {
       shape.socket === 'port'
         ? 'Aim at an open side of a room.'
         : this.homes.length >= HOME_LIMIT
-          ? 'Every habitat marker is in use.'
+          ? 'Every home marker is in use.'
           : foot && foot.high - foot.low > UNEVEN
             ? 'The ground is too steep here.'
             : this.obstacle(candidate, shape, aim, ground);
@@ -508,7 +508,7 @@ export class Habitats {
     };
     const source = module.beside;
     const problem = !home
-      ? `Its cable reaches ${String(CABLE)} metres. Build closer to a habitat.`
+      ? `Its cable reaches ${String(CABLE)} metres. Build closer to a home.`
       : foot && foot.high - foot.low > 1.1
         ? 'The ground is too steep here.'
         : source &&
@@ -614,7 +614,7 @@ export class Habitats {
     return home.pieces.filter((piece) => this.shape(piece).socket !== 'floor').length;
   }
   private full(home: Home): string | null {
-    return this.size(home) >= PIECE_LIMIT ? 'This habitat is as large as it can be.' : null;
+    return this.size(home) >= PIECE_LIMIT ? 'This home is as large as it can be.' : null;
   }
 
   /** On the floor of the room the player is in, where they look. */
@@ -924,7 +924,7 @@ export class Habitats {
     const module = this.module(piece.module);
     if (home.pieces.some(({ host }) => host === piece.id)) return 'Take out what is inside first.';
     if (piece.shows) return 'Take out what is on show first.';
-    if (piece.cells?.some((cell) => cell !== null)) return 'Take the power cells out first.';
+    if (piece.cells?.some((cell) => cell !== null)) return 'Take the dry cells out first.';
     if (piece.trial) return 'See its experiment through first.';
     if (module.spaces && home.storage.used > home.storage.capacity - module.spaces)
       return 'Empty the lockers first.';

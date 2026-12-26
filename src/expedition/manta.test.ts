@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Vec3 } from '../contracts';
 import { crushing, FLOAT, Manta, type Helm, type Traits } from './manta';
+import { swell } from './swell';
 
 const dt = 1 / 60;
 const traits: Traits = { depth: 45, speed: 7, drain: 0.4, noise: 1, wear: 1 };
@@ -124,4 +125,60 @@ it('floats at its line, and dives from there', () => {
   expect(run(craft, idle, 4, 0).at[1]).toBeCloseTo(-FLOAT, 2);
   expect(run(craft, { ...idle, rise: -1 }, 2, FLOAT).at[1]).toBeLessThan(-3);
   expect(run(craft, { ...idle, forward: 1, pitch: -0.6 }, 3, FLOAT).at[1]).toBeLessThan(-3);
+});
+
+/** Two whole beats in a sea that swells, after getting up to speed in one that does not. */
+function ride(helm: Partial<Helm>, { state = fine, room = Infinity, swells = true } = {}) {
+  const craft = new Manta();
+  const out: [number, number, number] = [0, 0, 0];
+  const asked = { ...idle, forward: 1, ...helm };
+  let [gone, used, fastest, loudest] = [0, 0, 0, 0];
+  for (let t = -6; t < 24; t += dt) {
+    const push = swells && t >= 0 ? swell(t) : 0;
+    const sea = { depth: 20, current: null, swell: push, room };
+    const spent = craft.step(dt, asked, traits, sea, state, out);
+    if (t < 0) continue;
+    gone -= out[2];
+    used += spent;
+    fastest = Math.max(fastest, craft.speed);
+    if (push > 0.9) loudest = Math.max(loudest, craft.noise);
+  }
+  return { gone, used, fastest, loudest };
+}
+
+it('is carried by a swell, further, for less charge and with less noise', () => {
+  const calm = ride({}, { swells: false });
+  const carried = ride({});
+  expect(carried.gone - calm.gone).toBeGreaterThan(35);
+  expect(carried.fastest).toBeGreaterThan(14);
+  expect(carried.fastest).toBeLessThan(16.1);
+  expect(carried.used).toBeLessThan(calm.used * 0.85);
+  expect(carried.loudest).toBeLessThan(0.15);
+  expect(ride({ quiet: true }).fastest).toBeLessThan(carried.fastest - 3);
+  expect(ride({ boost: true }).fastest).toBeLessThan(16.1);
+  // It takes a tired pilot home as well.
+  const flat = { powered: false, sound: true };
+  expect(ride({}, { state: flat }).gone).toBeGreaterThan(
+    ride({}, { state: flat, swells: false }).gone * 1.8,
+  );
+});
+
+it('lets a swell go by unless the pilot holds forward into clear water', () => {
+  expect(ride({ forward: 0 }).gone).toBe(0);
+  expect(ride({ forward: -1 }).gone).toBeCloseTo(ride({ forward: -1 }, { swells: false }).gone);
+  expect(ride({}, { room: 8 }).gone).toBeCloseTo(ride({}, { swells: false }).gone, 5);
+});
+
+it('is no faster than its motors by the time it meets rock', () => {
+  for (const wall of [20, 40, 60, 80, 100]) {
+    const craft = new Manta();
+    const out: [number, number, number] = [0, 0, 0];
+    let left = wall;
+    for (let t = -4; left > 0; t += dt) {
+      const sea = { depth: 20, current: null, swell: t < 0 ? 0 : swell(t), room: left };
+      craft.step(dt, { ...idle, forward: 1 }, traits, sea, fine, out);
+      left += out[2];
+    }
+    expect(craft.speed).toBeLessThan(traits.speed + 0.8);
+  }
 });

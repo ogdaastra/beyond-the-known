@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseContent, type ContentFile } from '../../src/core';
+import { discoveryId, insightId } from '../../src/contracts';
+import {
+  createContentService,
+  parseContent,
+  SimulationClock,
+  TypedEventBus,
+  type ContentFile,
+} from '../../src/core';
+import { DiscoveryEngine } from '../../src/discovery';
+import { marks } from '../../src/world/marks';
 import { validateContentGraph } from '../validators/content-graph';
 import { listFiles, repoRoot } from '../validators/fs-utils';
 
@@ -19,7 +28,7 @@ function loadMainBundle() {
   return parseContent(files, 'main');
 }
 
-describe('Chain 1 story slice opening and questions', () => {
+describe('Chain 1 story slice', () => {
   it('passes schema and strict mystery-graph validation with zero errors or warnings', () => {
     const { bundle, issues } = loadMainBundle();
     expect(issues).toEqual([]);
@@ -28,26 +37,76 @@ describe('Chain 1 story slice opening and questions', () => {
     expect(report.warnings).toEqual([]);
   });
 
-  it('asks open questions that share no order, over layers of the sea', () => {
+  it('has no order, over layers of the sea', () => {
     const { bundle } = loadMainBundle();
     const slice = bundle.story?.[0];
     expect(slice?.opening.beats.length).toBeGreaterThanOrEqual(3);
-    expect(slice?.threads.length).toBeGreaterThanOrEqual(10);
     // Bare suit, pressure suit, trench suit, fathom suit, and one more for each way further down.
     expect(slice?.depths.map(({ to }) => to)).toEqual([28, 50, 140, 330, 560, 690, 820]);
     // Nothing has to be found before anything else can be.
     expect(bundle.discoveries.filter((d) => d.prerequisites.length)).toEqual([]);
-    // Whatever tells part of the story belongs to one of the questions.
-    const known = new Set(
-      slice?.threads.flatMap(({ leads, also }) => [...leads.map((l) => l.discovery), ...also]),
+    // The sea alone tells the story: whatever can be worked out rests on finds that lie under water,
+    // or swim in it. Only these few are about what stands on the land.
+    const wet = new Set<string>(
+      bundle.discoveries.filter((d) => (d.location?.position[1] ?? 0) < 0).map((d) => d.id),
     );
-    const loose = bundle.discoveries.filter(
-      (d) => !d.deprecated && d.storyMoment && !known.has(d.id),
+    for (const { scanDiscovery, grounds, round } of bundle.creatures) {
+      const at = [...(grounds?.map((ground) => ground.at) ?? []), ...(round ?? [])];
+      if (scanDiscovery && at.length && at.every(([, y]) => y < 0)) wet.add(scanDiscovery);
+    }
+    const ashore = bundle.insights.filter(
+      ({ earnedBy }) =>
+        !earnedBy.some(
+          (t) =>
+            t.kind === 'connection' &&
+            t.discoveries.filter((d) => wet.has(d)).length >= (t.needs ?? t.discoveries.length),
+        ),
     );
-    expect(loose.map((d) => d.id)).toEqual([]);
+    expect(ashore.map(({ id }) => id).sort()).toEqual([
+      'ins_city_structural_harness',
+      'ins_crust_thickening_eras',
+      'ins_opt_beacon_invitation',
+      'ins_opt_steward_vigil',
+      'ins_standing_wave_nodes',
+    ]);
   });
 
-  it('keeps opening beats and questions in British English and free of conclusions (Pillar 2)', () => {
+  it('shows that they took turns within reach of a bare suit, in any order', () => {
+    const { bundle } = loadMainBundle();
+    const content = createContentService(bundle);
+    const engine = () =>
+      new DiscoveryEngine({ content, bus: new TypedEventBus(), clock: new SimulationClock() });
+    const turns = insightId('ins_taken_in_turns');
+    const near = bundle.insights
+      .find(({ id }) => id === turns)
+      ?.supportedBy.filter((id) => {
+        const y = content.discovery(discoveryId(id))?.location?.position[1] ?? 0;
+        return y < 0 && y > -28;
+      });
+    expect(near).toHaveLength(3);
+    for (const first of near ?? [])
+      for (const then of near ?? []) {
+        if (first === then) continue;
+        const found = engine();
+        found.record(discoveryId(first));
+        expect(found.hasInsight(turns)).toBe(false);
+        found.record(discoveryId(then));
+        expect(found.hasInsight(turns)).toBe(true);
+      }
+    // Somebody whose save is older has worked it out from what they found further down.
+    const old = engine();
+    const found = (discovery: string) => ({ discovery, playtimeSeconds: 60 });
+    old.saveProvider().restore({
+      discoveries: [found('expanse_watch_tally'), found('city_vault_ledger')],
+      insights: [{ insight: 'ins_no_one_lived_here', via: 'connection', playtimeSeconds: 60 }],
+    });
+    expect(old.hasInsight(turns)).toBe(true);
+    expect(old.hasInsight(insightId('ins_no_one_lived_here'))).toBe(true);
+    // The tally further down is in rows of fifteen, one stroke for each of them.
+    expect(Object.keys(marks)).toHaveLength(15);
+  });
+
+  it('keeps opening beats in British English and free of conclusions (Pillar 2)', () => {
     const { bundle } = loadMainBundle();
     const slice = (bundle.story ?? []).find((s) => s.id === 'story_chain1_slice');
     expect(slice).toBeDefined();
@@ -57,12 +116,6 @@ describe('Chain 1 story slice opening and questions', () => {
       expect(US_SPELLING.test(beat.text), `${beat.id} British English`).toBe(false);
       expect(CONCLUSIVE_PHRASING.test(beat.text), `${beat.id} observation only`).toBe(false);
     }
-
-    for (const { id, title, question, leads } of slice.threads)
-      for (const text of [title, question, ...leads.map((lead) => lead.text)]) {
-        expect(US_SPELLING.test(text), `${id} British English: ${text}`).toBe(false);
-        expect(CONCLUSIVE_PHRASING.test(text), `${id} no conclusion: ${text}`).toBe(false);
-      }
   });
 
   it('places at least 15 grounded story moments across both regions covering read, listen and witness', () => {

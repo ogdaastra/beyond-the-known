@@ -58,8 +58,18 @@
     "discoveries": [
       "basin_sunken_rib_arch",
       "basin_submerged_vent_flute",
-      "basin_seabed_resonator"
+      "basin_seabed_resonator",
+      "basin_pit_seat"
     ],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "struct_basin_watch_pegs",
+    "name": "Peg board off the landing",
+    "region": "arrival_basin",
+    "position": [4.5, -2.72, 1.5],
+    "discoveries": ["basin_watch_pegs"],
     "spoilerTier": 1
   }
 ]

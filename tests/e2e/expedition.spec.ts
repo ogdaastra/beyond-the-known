@@ -26,7 +26,7 @@ test(
     );
 
     await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
-    await expect(prompt(page)).toContainText('Fabricator');
+    await expect(prompt(page)).toContainText('Bodger');
     await page.keyboard.press('e');
     await expect(menu(page)).toBeVisible();
     await expect(page.locator('.pause-menu')).toBeHidden();

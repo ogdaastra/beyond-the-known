@@ -2,9 +2,9 @@
   {
     "schemaVersion": 1,
     "id": "itm_copper_wire",
-    "name": "Copper wire",
+    "name": "Fuse wire",
     "category": "component",
-    "description": "Fine drawn wire on a card. Goes into nearly everything electrical.",
+    "description": "Spraycopper drawn fine and wound on a card. Goes into nearly everything electrical.",
     "stack": 20,
     "icon": "wire",
     "tint": "#e58a4e"
@@ -62,9 +62,9 @@
   {
     "schemaVersion": 1,
     "id": "itm_power_cell",
-    "name": "Power cell",
+    "name": "Dry cell",
     "category": "component",
-    "description": "A sealed charge pack. It fits every powered tool you have.",
+    "description": "A sealed charge pack, and the driest thing you own. It fits every powered tool you have.",
     "stack": 10,
     "icon": "cell",
     "tint": "#5fd0ff",
