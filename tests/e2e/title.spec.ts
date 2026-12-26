@@ -12,10 +12,15 @@ test('the title offers a protected restart and a playable checkpoint', async ({ 
   await expect(landscape).toBeVisible();
   await landscape.evaluate(async (image: HTMLImageElement) => image.decode());
   expect(await landscape.boundingBox()).toMatchObject({ x: 0, y: 0, width: 640, height: 360 });
+  // Once the game is there, the beat runs through the same view.
+  const film = page.locator('.title-film');
+  await expect(film).toHaveAttribute('data-shown');
+  expect(await film.boundingBox()).toMatchObject({ x: 0, y: 0, width: 640, height: 360 });
   await page.keyboard.press('Escape');
   await expect(start).toBeFocused();
   await enterGame(page);
   await expect(landscape).toHaveCount(0);
+  await expect(film).toHaveCount(0);
   await expect(page.locator('.control-hints')).toBeHidden();
   await enableOverlay(page, 'Control hints');
   await expect(page.locator('.control-hints')).toBeVisible();
