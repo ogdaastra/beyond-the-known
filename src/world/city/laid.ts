@@ -44,9 +44,11 @@ export function laid(
     wide = [1.4, 2.7],
     bends = () => [],
     gaps = [],
+    hidden,
     colour,
     lost = 0,
     ring = false,
+    shift = 0,
     joint = 0.012,
     edge = 0.035,
     deep = 0.06,
@@ -65,11 +67,15 @@ export function laid(
      */
     readonly bends?: (from: number, to: number) => readonly number[];
     readonly gaps?: readonly Gap[];
+    /** Nobody can see a stone here, because something else stands against it. */
+    readonly hidden?: (along: number, up: number) => boolean;
     readonly colour: (row: number, chance: number) => number;
     /** How many of them have fallen out, as a part of one. */
     readonly lost?: number;
     /** It closes on itself, so that the joints at both ends are the same one. */
     readonly ring?: boolean;
+    /** Every other course of a ring begins this much further on, so that not all of them close there. */
+    readonly shift?: number;
     readonly joint?: number;
     readonly edge?: number;
     /** How far back the mortar lies. */
@@ -91,6 +97,7 @@ export function laid(
     { bends: up = 1, line = false }: Row,
   ) => {
     if (b - a < 0.05 || high - low < 0.03) return;
+    if (hidden?.(a, high) && hidden(b, high) && hidden((a + b) / 2, high)) return;
     const chance = roll(a * 1.7 + seed, low * 3.1, b);
     const gone = chance < lost;
     const parts = [0, ...bends(a, b).map((s) => (s - a) / (b - a)), 1];
@@ -163,16 +170,18 @@ export function laid(
     courses.forEach((course, row) => {
       const { low, high, line } = course;
       const [short, long] = course.wide ?? wide;
-      const joints = [from];
-      while ((joints.at(-1) ?? to) < to - short * 0.4) {
-        const last = joints.at(-1) ?? from;
+      const on = row % 2 ? shift : 0;
+      const [begin, stop] = [from + on, to + on];
+      const joints = [begin];
+      while ((joints.at(-1) ?? stop) < stop - short * 0.4) {
+        const last = joints.at(-1) ?? begin;
         // The first one of every other course is short, so that no joint stands on another.
-        const own = last === from && row % 2 ? 0.55 : 1;
+        const own = last === begin && row % 2 && !on ? 0.55 : 1;
         joints.push(last + own * (short + (long - short) * roll(row + seed, last, low)));
       }
-      const [first, end] = [joints[0] ?? from, joints.at(-1) ?? to];
+      const [first, end] = [begin, joints.at(-1) ?? stop];
       // Stretched until the last one ends where the wall does.
-      const fit = joints.map((s) => first + ((s - first) * (to - first)) / (end - first || 1));
+      const fit = joints.map((s) => first + ((s - first) * (stop - first)) / (end - first || 1));
       const lean = fit.map((s, i) => {
         if (line || i === 0 || i === fit.length - 1) return 0;
         const most = min(0.16, (high - low) * 0.14);

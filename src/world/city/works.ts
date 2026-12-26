@@ -211,7 +211,28 @@ function buildNames(services: CityServices): () => void {
         const half = Math.min(2.7, long * 0.52) * (0.84 + 0.16 * roll());
         const middle = (roll() - 0.5) * (long - half) * 0.5;
         // The stone is cut back and polished under it.
-        m.block(on(middle, 0), [half + 0.24, 0.66, 0.05], tone.basalt, cut);
+        const [wide, low] = [half + 0.3, -0.64];
+        const edge = [...Array(13).keys()].map((k) => {
+          const t = k / 12;
+          // Its top sweeps down to one side, like every other head here.
+          const v = 0.76 - 0.34 * (s > 0 ? t : 1 - t) ** 1.8 - 0.3 * Math.abs(2 * t - 1) ** 9;
+          return [(2 * t - 1) * wide, v] as const;
+        });
+        const plate = [[-wide + 0.05, low] as const, ...edge, [wide - 0.05, low] as const];
+        const [back, front] = [-0.1, 0.05].map((out) =>
+          plate.map(([u, v]) => on(middle + u, v, out)),
+        );
+        m.within([x, z], () => {
+          for (let k = 2; k < plate.length; k++) {
+            const [a, b, c] = [front?.[0], front?.[k - 1], front?.[k]];
+            if (a && b && c) m.outward([a, b, c], on(middle, 0, -1), tone.basalt, 1, true);
+          }
+          plate.forEach((_, k) => {
+            const next = (k + 1) % plate.length;
+            const quad = [front?.[k], front?.[next], back?.[next], back?.[k]].filter((p) => !!p);
+            m.outward(quad, on(middle, 0, 0), tone.basalt, 0.8, true);
+          });
+        });
         const first = roll() < 0.5 ? -1 : 1;
         const sign = middle + first * (half - 0.36);
         const n = 5 + Math.floor(roll() * 5);
@@ -266,8 +287,8 @@ function buildInlay(services: CityServices, material: MeshBasicMaterial): () => 
     turn,
   } of alcoves)
     m.block(
-      [x - 1.03 * Math.cos(turn), y + 3.2, z + 1.03 * Math.sin(turn)],
-      [0.05, 0.05, 0.7],
+      [x - 0.97 * Math.cos(turn), y + 2.72, z + 0.97 * Math.sin(turn)],
+      [0.04, 0.04, 0.36],
       warm,
       { ...loose, turn },
     );
