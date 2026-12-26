@@ -154,7 +154,7 @@
     "schemaVersion": 1,
     "id": "ins_opt_beacon_invitation",
     "title": "An invitation",
-    "statement": "When the note had slipped far enough, the dish in the city sent out a call and turned aside the first ship that came within reach. That was yours.",
+    "statement": "When the note had slipped far enough, a call went out by itself and turned aside the first ship that came within reach. That was yours.",
     "supportedBy": [
       "basin_silent_craft",
       "city_contingency_transmitter",
