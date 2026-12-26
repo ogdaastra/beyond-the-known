@@ -1,5 +1,6 @@
 import type { Vec2, Vec3 } from '../../contracts';
 import type { Mason } from '../city/mason';
+import { layStair, traced, type Look } from '../city/stair';
 import type { Room } from './plan';
 
 /** The oldest stonework: blue-grey slate and a warm metal, under salt and a great deal of time. */
@@ -28,6 +29,8 @@ export interface Door {
   readonly to: number;
   readonly low: number;
   readonly high: number;
+  /** No jambs and no lintel. */
+  readonly plain?: boolean;
 }
 
 /**
@@ -90,7 +93,8 @@ export function wall(
     }
   }
   // Two leaning jambs and a lintel, with a thin line of metal let into it.
-  for (const { from, to, low: sill, high } of own) {
+  for (const { from, to, low: sill, high, plain } of own) {
+    if (plain) continue;
     const v = face - out * 0.06;
     const put = (u: number, y: number, half: number, up: number, colour: number, deep = 0.3) => {
       m.block(flat ? [u, y, v] : [v, y, u], flat ? [half, up, deep] : [deep, up, half], colour, {
@@ -128,7 +132,7 @@ export function ceiling(
       const chance = pick(x, y, z);
       const half = [wide / 2 - 0.02, (b1 - b0) / parts / 2 - 0.02] as const;
       m.block(
-        [x, y + 0.2 + 0.05 * chance, z],
+        [x, y + 0.18 + 0.04 * chance, z],
         across ? [half[1], 0.22, half[0]] : [half[0], 0.22, half[1]],
         chance > 0.6 ? old.deep : old.slate,
         { bevel: 0.03 },
@@ -143,27 +147,13 @@ export function ceiling(
   }
 }
 
-/** A run of steps between two levels, as wide as the way is, with a solid body underneath. */
-export function steps(
-  m: Mason,
-  { from, to, half }: { from: Vec3; to: Vec3; half: number },
-  colour: number = old.floor,
-) {
-  const [dx, dz] = [to[0] - from[0], to[2] - from[2]];
-  const long = Math.hypot(dx, dz);
-  const drop = from[1] - to[1];
-  const n = Math.ceil(Math.abs(drop) / 0.3);
-  const turn = Math.atan2(-dz, dx);
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n;
-    const top = from[1] - (drop * i) / n - drop / n;
-    m.block(
-      [from[0] + dx * t, top - 0.42, from[2] + dz * t],
-      [long / n / 2 + 0.03, 0.42, half],
-      pick(i, top, 1) > 0.75 ? old.mid : colour,
-      { turn, bevel: 0.03 },
-    );
-  }
+/** Steps between two levels, with the look of the oldest stonework. */
+export function steps(m: Mason, at: readonly Vec3[], half: number, look: Look = {}) {
+  layStair(m, traced({ at, half }), {
+    ...{ lift: 0, marked: false, wall: old.slate, crown: old.mid },
+    treads: [old.floor, 0x566164, 0x6a7575],
+    ...look,
+  });
 }
 
 /**
@@ -235,34 +225,53 @@ export function pier(
   );
 }
 
-/** A trough with a floor worn like glass, between two raised kerbs. */
+/** A trough with a floor worn like glass, between two raised kerbs that meet at its corners. */
 export function channel(m: Mason, line: readonly Vec3[], half = 0.34) {
-  line.forEach((to, i) => {
-    const from = line[i - 1];
-    if (!from) return;
-    const [dx, dz] = [to[0] - from[0], to[2] - from[2]];
-    const long = Math.hypot(dx, dz) || 1;
-    const [nx, nz] = [-dz / long, dx / long];
-    const side = (s: number, p: Vec3): Vec3 => [p[0] + nx * s, p[1], p[2] + nz * s];
+  /** A point beside the line, on the bisector where the line turns. */
+  const beside = (i: number, off: number, up: number): Vec3 => {
+    const [a, b] = [line[i - 1], line[i + 1]];
+    const p: Vec3 = line[i] ?? [0, 0, 0];
+    const way = (from: Vec3 | undefined, to: Vec3 | undefined) => {
+      if (!from || !to) return null;
+      const long = Math.hypot(to[0] - from[0], to[2] - from[2]) || 1;
+      return [(to[0] - from[0]) / long, (to[2] - from[2]) / long] as const;
+    };
+    const into = way(a, p) ?? way(p, b) ?? [1, 0];
+    const out = way(p, b) ?? into;
+    const [nx, nz] = [-(into[1] + out[1]), into[0] + out[0]];
+    // Longer at a corner, so that the width stays the same.
+    const k = off / Math.max(0.2, nx * -into[1] + nz * into[0]);
+    return [p[0] + nx * k, p[1] + up, p[2] + nz * k];
+  };
+  line.forEach((_, i) => {
+    if (!i) return;
+    const bar = (o0: number, o1: number, low: number, high: number, colour: number) => {
+      const end = (n: number): Vec3[] => [
+        beside(n, o0, low),
+        beside(n, o1, low),
+        beside(n, o1, high),
+        beside(n, o0, high),
+      ];
+      const [near, far] = [end(i - 1), end(i)];
+      const all = [...near, ...far];
+      const middle = [0, 1, 2].map(
+        (k) => all.reduce((sum, at) => sum + (at[k] ?? 0), 0) / 8,
+      ) as unknown as Vec3;
+      m.within([middle[0], middle[2]], () => {
+        for (let k = 0; k < 4; k++) {
+          const next = (k + 1) % 4;
+          const quad = [near[k], near[next], far[next], far[k]].filter((at) => at !== undefined);
+          m.outward(quad, middle, colour, [0.66, 0.9, 1.08, 0.9][k]);
+        }
+        m.outward(near, middle, colour, 0.85);
+        m.outward(far, middle, colour, 0.85);
+      });
+    };
     for (const s of [-1, 1]) {
-      const out = s * (half + 0.13);
-      m.beam(side(out, from), side(out, to), 0.24, 0.42, old.deep);
-      m.beam(
-        side(s * (half + 0.13), [from[0], from[1] + 0.215, from[2]]),
-        side(s * (half + 0.13), [to[0], to[1] + 0.215, to[2]]),
-        0.26,
-        0.03,
-        old.salt,
-        { loose: true },
-      );
+      bar(s * half, s * (half + 0.24), -0.4, 0.19, old.deep);
+      bar(s * (half - 0.01), s * (half + 0.25), 0.19, 0.23, old.salt);
     }
-    m.beam(
-      [from[0], from[1] - 0.12, from[2]],
-      [to[0], to[1] - 0.12, to[2]],
-      half * 2,
-      0.1,
-      0x222d38,
-    );
+    bar(-half - 0.02, half + 0.02, -0.38, -0.07, 0x222d38);
   });
 }
 

@@ -3,8 +3,8 @@ import {
   Color,
   Float32BufferAttribute,
   Uint16BufferAttribute,
+  Matrix4,
   Vector3,
-  type Matrix4,
 } from 'three';
 
 /** What each vertex is carried by, and how much of it. */
@@ -53,6 +53,15 @@ export interface Surface {
   /** A point at that angle, so many millimetres off the skin. */
   readonly at: (z: number, angle: number, up: number, point: Vector3) => Vector3;
   readonly hold: (z: number) => Hold;
+}
+
+/** A skin of loose faces. */
+export interface Drawn {
+  readonly points: readonly Vector3[];
+  readonly normals: readonly Vector3[];
+  readonly holds: readonly Hold[];
+  /** Three corners, and the number of its colour. */
+  readonly faces: readonly (readonly [number, number, number, number])[];
 }
 
 /** A hard piece on top of a limb, which follows its shape. */
@@ -131,6 +140,9 @@ export class Skin {
   /** Corners that lie in one place and only differ in colour. The light goes over them as one. */
   private readonly welds: number[] = [];
   private spots = 0;
+  /** The way that the skin faces at a corner, where that is known better than from its faces. */
+  private readonly given = new Map<number, Vector3>();
+  private static readonly straight = new Matrix4();
   private readonly colour = new Color();
   private readonly point = new Vector3();
 
@@ -441,6 +453,30 @@ export class Skin {
     }
   }
 
+  /** A skin that was drawn elsewhere, in millimetres, with a colour for each number on its faces. */
+  mesh(
+    { points, normals, holds, faces }: Drawn,
+    tints: readonly number[],
+    place = Skin.straight,
+  ): void {
+    const corners = new Map<number, number>();
+    const welds = this.spots;
+    this.spots += points.length;
+    const corner = (i: number, colour: number) => {
+      const key = i * 8 + colour;
+      const old = corners.get(key);
+      if (old !== undefined) return old;
+      const [at, normal, hold] = [points[i], normals[i], holds[i]];
+      if (!at || !normal || !hold) throw new Error('No such corner');
+      const one = this.vertex(place, at.x, at.y, at.z, tints[colour] ?? 0, hold, welds + i);
+      this.given.set(one, normal);
+      corners.set(key, one);
+      return one;
+    };
+    for (const [a, b, c, colour] of faces)
+      this.face(corner(a, colour), corner(b, colour), corner(c, colour));
+  }
+
   build(): BufferGeometry {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(this.at, 3));
@@ -466,5 +502,6 @@ export class Skin {
       const sum = sums.get(weld);
       if (sum) normal.setXYZ(i, sum.x, sum.y, sum.z);
     }
+    for (const [i, one] of this.given) normal.setXYZ(i, one.x * -this.side, one.y, one.z);
   }
 }

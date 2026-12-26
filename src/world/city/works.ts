@@ -18,17 +18,21 @@ import { crestSites, dome } from './observatory';
 import {
   archive,
   backWay,
+  channelPosts,
   crest,
   fins,
   incline,
   quay,
+  quayStair,
   ROOF,
   roofFins,
   undercroft,
+  VAULT,
   viaduct,
   ways,
   well,
 } from './plan';
+import { flights, layStair, markers, traced } from './stair';
 import { BEAT } from './pools';
 import { buildStands, ease, put, type Dial } from './stands';
 
@@ -68,13 +72,21 @@ const doorAt: Vec3 = [archive.vault.max[0] + 0.1, archive.floor + 2.05, archive.
 function buildQuay(services: CityServices): () => void {
   const m = new Mason();
   const [qx, qy, qz] = quay.at;
+  const head = traced(quayStair).spot(Infinity);
   m.floor(
     [qx - 10, qz - 10],
     [qx + 10, qz + 10],
     qy + 0.12,
     (x, z) =>
-      along(undercroft.at, x, z)[0] > undercroft.half + 0.4 &&
-      Math.max(Math.abs(x - wx), Math.abs(z - wz)) > 0,
+      Math.min(
+        // It ends over the channel, and at the head of the stair.
+        Math.max(
+          along(undercroft.at, x, z)[0] - undercroft.half - 0.2,
+          (x - head.at[0]) * head.way[0] + (z - head.at[2]) * head.way[1],
+        ),
+        traced(quayStair).beyond(x, z),
+        traced(backWay).beyond(x, z),
+      ),
     {
       colours: [0x5d5870, 0x676179, 0x544f66],
     },
@@ -87,32 +99,20 @@ function buildQuay(services: CityServices): () => void {
     m.post([qx + x, qy, qz + z], 1.05, 0.95, 1.1, tone.pale, 8);
     m.post([qx + x, qy + 1.1, qz + z], 0.72, 0.62, 7.4, tone.slate, 8);
   }
-  // Stairs down into the channel.
-  for (let i = 0; i < 9; i++)
-    m.block(
-      [222.6 - i * 0.62, qy - 0.2 - i * 0.42, 145.4 - i * 0.34],
-      [0.5, 0.3, 2.6],
-      i % 2 ? tone.paving : tone.slate,
-      { turn: -0.5 },
-    );
-  // Treads of the back passage.
-  for (let i = 1; i < 3; i++) {
-    const a = backWay.at[i - 1];
-    const b = backWay.at[i];
-    if (!a || !b) continue;
-    const run = Math.hypot(b[0] - a[0], b[2] - a[2]);
-    const count = Math.round(run / 0.62);
-    const turn = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
-    for (let k = 0; k < count; k++) {
-      const t = (k + 0.5) / count;
-      m.block(
-        [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 0.1, a[2] + (b[2] - a[2]) * t],
-        [run / count / 2 + 0.02, 0.2, backWay.half - 0.2],
-        k % 2 ? tone.paving : tone.slate,
-        { turn, loose: true, open: true },
-      );
-    }
+  for (const { at, turn } of channelPosts()) {
+    m.block([at[0], at[1] - 0.7, at[2]], [0.6, 2.3, 0.55], tone.deep, { turn, bevel: 0.12 });
+    // Outside of the rock they carry nothing any more, and each has broken off where it liked.
+    const broken = at[0] < 172;
+    const top = broken ? 2.6 + 4 * chance(at[0], 1, at[2]) : VAULT + 0.2;
+    m.block([at[0], (at[1] + top) / 2, at[2]], [0.42, (top - at[1]) / 2, 0.36], tone.slate, {
+      turn,
+      bevel: broken ? 0.16 : 0,
+      taper: broken ? 0.1 : 0,
+    });
   }
+  // It stands clear of the rock, so its walls go down to the bed.
+  layStair(m, traced(quayStair), { treads: [0x5d5870, 0x676179, 0x544f66], foot: 6 });
+  layStair(m, traced(backWay), { treads: [0x5d5870, 0x676179, 0x544f66] });
   // A rail round the well, open to the north.
   const r = 4.35;
   const posts: Vec3[] = [];
@@ -286,68 +286,30 @@ function buildInlay(services: CityServices, material: MeshBasicMaterial): () => 
     [7.4, -7.4],
   ] as const)
     m.post([qx + x, qy + 1.16, qz + z], 0.86, 0.86, 0.09, warm, 8);
-  for (let i = 1; i < undercroft.at.length; i++) {
-    const a = undercroft.at[i - 1];
-    const b = undercroft.at[i];
-    if (!a || !b) continue;
-    const run = Math.hypot(b[0] - a[0], b[2] - a[2]);
-    for (let d = 3; d < run; d += 7) {
-      const t = d / run;
-      for (const s of [-1, 1])
-        m.block(
-          [
-            a[0] + (b[0] - a[0]) * t - (s * 5.6 * (b[2] - a[2])) / run,
-            1.4,
-            a[2] + (b[2] - a[2]) * t + (s * 5.6 * (b[0] - a[0])) / run,
-          ],
-          [0.07, 0.55, 0.07],
-          own,
-          loose,
-        );
-    }
+  for (const { at, turn } of channelPosts())
+    m.block(put(at, turn, 0, 1.4 - at[1], 0.36), [0.07, 0.55, 0.05], own, { ...loose, turn });
+  // A thin one lies in every tenth tread of the back passage.
+  const passage = traced(backWay);
+  for (const [i, { s, level }] of flights(passage).treads.entries()) {
+    if (i % 10 !== 4) continue;
+    const { at, way } = passage.spot(s + 0.16);
+    m.block([at[0], level - 0.02, at[2]], [0.03, 0.03, 1.5], warm, {
+      ...loose,
+      turn: Math.atan2(-way[1], way[0]),
+    });
   }
-  for (let i = 1; i < backWay.at.length - 1; i++) {
-    const a = backWay.at[i - 1];
-    const b = backWay.at[i];
-    if (!a || !b) continue;
-    const run = Math.hypot(b[0] - a[0], b[2] - a[2]);
-    const turn = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
-    for (let d = 2; d < run; d += 4.5) {
-      const t = d / run;
-      m.block(
-        [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + 0.12, a[2] + (b[2] - a[2]) * t],
-        [0.05, 0.02, 1.7],
-        warm,
-        { ...loose, turn },
-      );
-    }
-  }
-  // Every stair has a light on every other marker, on its inner side.
-  for (const { at, half, stepped } of ways) {
-    if (!stepped) continue;
-    for (let i = 1; i < at.length; i++) {
-      const a = at[i - 1];
-      const b = at[i];
-      if (!a || !b) continue;
-      const run = Math.hypot(b[0] - a[0], b[2] - a[2]);
-      for (let d = 2; d < run; d += 8.4) {
-        const t = d / run;
-        m.block(
-          [
-            a[0] + (b[0] - a[0]) * t - (half * (b[2] - a[2])) / run,
-            a[1] + (b[1] - a[1]) * t + 1,
-            a[2] + (b[2] - a[2]) * t + (half * (b[0] - a[0])) / run,
-          ],
-          [0.1, 0.045, 0.1],
-          warm,
-          loose,
-        );
-      }
-    }
+  // Every stair has a light in every other marker, on the inner side.
+  for (const way of ways) {
+    if (!way.stepped) continue;
+    for (const { at, turn, side, pair } of markers(traced(way)))
+      if (side < 0 && pair % 2 === 0)
+        m.block([at[0], at[1] + 0.395, at[2]], [0.155, 0.02, 0.155], warm, { ...loose, turn });
   }
   for (const [x, y, z] of [crest.gallery.at, crest.array.at])
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
+      const lies = [x + 6.8 * Math.cos(a), z + 6.8 * Math.sin(a)] as const;
+      if (ways.some((way) => way.stepped && traced(way).beyond(...lies) < 0.4)) continue;
       m.block([x + 6.8 * Math.cos(a), y + 0.13, z + 6.8 * Math.sin(a)], [0.34, 0.015, 0.05], own, {
         ...loose,
         turn: -a,
