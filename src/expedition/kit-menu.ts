@@ -511,19 +511,31 @@ export class KitMenu implements GameSystem {
     this.heading.textContent = this.bench?.name ?? (tab === 'build' ? 'Habitat builder' : 'PDA');
     this.body.setAttribute('aria-labelledby', `kit-tab-${tab}`);
     this.body.dataset['tab'] = tab;
-    this.body.scrollTop = 0;
+    this.rollTo([0, 0]);
     this.draw();
   }
 
-  /** Rebuild the open page and leave the keyboard where it was. */
+  /** How far down the page is, and the list on it, which rolls by itself where there is room. */
+  private rolled(): [page: number, list: number] {
+    const { body } = this;
+    return [body.scrollTop, body.querySelector('.kit-main')?.scrollTop ?? 0];
+  }
+  private rollTo([page, list]: [page: number, list: number]): void {
+    const { body } = this;
+    body.scrollTop = page;
+    const main = body.querySelector('.kit-main');
+    if (main) main.scrollTop = list;
+  }
+
+  /** Rebuild the open page and leave the keyboard, and what is in view, where they were. */
   private draw(): void {
     const focused = document.activeElement;
     const key = focused instanceof HTMLElement ? focused.dataset['key'] : undefined;
-    const top = this.body.scrollTop;
+    const at = this.rolled();
     this.body.replaceChildren(...(this.tab === 'pack' ? this.packPage() : this.lent()));
-    this.body.scrollTop = top;
     this.greet();
     settle(this.body);
+    this.rollTo(at);
     this.vitals.show(this.levels());
     const keys = this.legend();
     this.keys.replaceWith(keys);
