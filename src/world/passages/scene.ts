@@ -2,6 +2,7 @@ import type { Mesh } from 'three';
 import type { GameServices, Vec3 } from '../../contracts';
 import { film, grain } from '../sounding/film';
 import { rolls, sheet, Sheets, squarely, swarm, swarming } from '../sounding/shapes';
+import { spills } from '../descent/plan';
 import { courses } from './flow';
 import { plumes, SPENT } from './plan';
 
@@ -240,7 +241,7 @@ export function buildPassing({
       vec3 air = sea * (1.2 + 1.2 * rim * (0.6 + 0.4 * look.y) + 1.6 * spark) + vec3(0.02, 0.035, 0.036) * (0.4 + spark);
       return vec4(air, look.z * (0.12 + 0.6 * rim + 0.7 * spark) * (1.0 - smoothstep(0.92, 1.0, r)));`,
   });
-  for (const [n, { at, r }] of plumes.entries()) {
+  for (const [n, { at, r }] of [...plumes, ...spills].entries()) {
     const [x, foot, z] = at;
     const tall = -SPENT - foot;
     const count = Math.round(min(110, 9 + (3.4 * tall) / r));

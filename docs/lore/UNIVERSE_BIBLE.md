@@ -568,6 +568,13 @@ rooms, what lives there, and what it means.
    `basin_mooring_stone`). One is still closed, full of air and tied with a knot that one pull undoes
    (`hollow_waiting_boat`). No find says why. The hulls are thin stone hung on alloy ribs, they carried
    stone for the pylons, and nobody ever lived in one. They are load-bearing work like everything else.
+5. **`ins_opt_one_breath_at_a_time` — The First Way Down (`spoilerTier: 2`):** Long before the towers,
+   the Miren swam down. They set bowls of air mouth down on the slopes at even measures of 36 metres
+   (`ruins_bowl_of_air`, `expanse_worn_rim`, `expanse_strung_pebbles`, `expanse_hung_bowl`), with one, two,
+   three and four bands of light. The fourth, at 144 metres, was as far as a body could go. After that
+   they let down a line (`expanse_long_line_reel`), and it keeps the same count: this is where counting
+   to four came from. Nineteen bowls stand on every way down, in order, so whoever goes down any slope
+   meets the next one. They are the oldest things the Miren made, and still hold air to breathe.
 
 **Left open on purpose:** `expanse_late_answer` was made by neither the builders nor the player's people.
 It has no insight, and nothing else in the game explains it.
