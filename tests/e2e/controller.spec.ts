@@ -328,6 +328,32 @@ test('an animal that asks for it is petted with a controller', async ({ page }) 
   });
   await press(page, 'X');
   await expect.poll(strokes, { timeout: 40000 }).toBeGreaterThan(0);
+  // Meanwhile the view holds still, whatever they do with the stick. A push on the other one ends it.
+  const { held, turned, free } = await page.evaluate(async () => {
+    const [game, pad] = [(window as Life).__BTK__, (window as Pad).__PAD__];
+    const one = game?.openLife?.burbles[5];
+    if (!game || !one || !pad) throw new Error('Nobody there');
+    const { rotation } = game.render.camera;
+    const { clock } = game;
+    const wait = async (seconds: number) => {
+      const from = clock.elapsed;
+      while (clock.elapsed - from < seconds) await new Promise(requestAnimationFrame);
+    };
+    await wait(0.6);
+    const held = one.mood;
+    const { y } = rotation;
+    pad.axes[2] = 0.8;
+    await wait(0.6);
+    const turned = Math.abs(rotation.y - y);
+    pad.axes[2] = 0;
+    pad.axes[1] = 1;
+    await wait(0.6);
+    pad.axes[1] = 0;
+    return { held, turned, free: one.mood };
+  });
+  expect(held).toBe('petted');
+  expect(turned).toBeLessThan(0.01);
+  expect(free).not.toBe('petted');
 });
 
 test('the habitat builder comes out into the hand, and shows its list when it is used', async ({

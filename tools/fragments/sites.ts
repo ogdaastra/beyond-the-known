@@ -52,7 +52,7 @@ const bay: readonly Site[] = [
     'swim_fins:part_2 skimmer:part_2 arc_cutter:case_2',
   ),
   site('bay_8', 'crate', [44, -124, 18], [5, 20], 'rebreather:part_2 field_lamp:case_2'),
-  site('bay_9', 'trail', [-112, -72, 18], [5, 18], 'pack_frame:part_2 skimmer:case_2'),
+  site('bay_9', 'trail', [-122, -89, 8], [5, 18], 'pack_frame:part_2 skimmer:case_2'),
 ];
 
 /** Still in the first suit, but further out: tools, the first vehicles and what is bolted to them. */

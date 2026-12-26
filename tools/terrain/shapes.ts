@@ -130,6 +130,7 @@ export function mesa(
     k = 1.5,
     steep = 0.12,
     root = foot,
+    broken,
     paint,
   }: {
     top: number | ((x: number, z: number) => number);
@@ -144,6 +145,8 @@ export function mesa(
     k?: number;
     /** Metres that the side leans back for each metre up. */
     steep?: number;
+    /** How far the beds step in and out where a joint runs down through them, which is a flat wall otherwise. */
+    broken?: (x: number, y: number, z: number) => number;
     paint?: Paint;
   },
 ): Piece {
@@ -164,7 +167,9 @@ export function mesa(
     box: pad([x0, root, z0, x1, high, z1], 6 + 8 * wander),
     ...(paint && { paint }),
     d(x, y, z) {
-      const flat = outline(edge, x, z) + wander * ragged(x, z);
+      const step = broken?.(x, y, z) ?? 0;
+      const out = step > 0 ? step * face(x, y, z) : 0;
+      const flat = outline(edge, x, z) + wander * ragged(x + 0.49 * out, z + 1.33 * out);
       const over = y - level(x, z) - 0.35 * noise(x / 9, 1, z / 9) - 0.6 * noise(x / 27, 2, z / 27);
       if (flat > 14 || (flat < -14 && over < -9)) return max(flat, over);
       let side = flat + (y - foot) * steep;
