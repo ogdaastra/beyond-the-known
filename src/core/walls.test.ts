@@ -65,7 +65,7 @@ describe('what is built in the sea', () => {
     const v: Point = [0, 0, 0];
     for (let t = 0; t < 1200; t++) {
       const was: Vec3 = [...p];
-      for (const k of [0, 1, 2] as const) v[k] += ((home.at[k] ?? 0) - p[k]) * 0.05;
+      for (const k of [0, 1, 2] as const) v[k] += (home.at[k] - p[k]) * 0.05;
       const pace = hypot(...v);
       for (const k of [0, 1, 2] as const) p[k] += v[k] / 30;
       walls.keep(p, v, 0.25, 1 / 30);
