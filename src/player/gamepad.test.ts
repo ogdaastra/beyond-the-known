@@ -177,3 +177,32 @@ it('stops the game when the only controller goes', () => {
   expect(input.wasPressed('pause')).toBe(true);
   expect(input.device).toBe('keys');
 });
+
+it('turns the motors of the pad in their hands, and of nothing on the table', async () => {
+  const { input, pads, hold, draw } = setup();
+  const playEffect = vi.fn(() => Promise.resolve('complete'));
+  const reset = vi.fn(() => Promise.reject(new Error('gone')));
+  Object.assign(pads[0] ?? {}, {
+    vibrationActuator: { effects: ['trigger-rumble'], playEffect, reset },
+  });
+  draw();
+  input.shake(0.5, 0.2, 0.1);
+  expect(playEffect).not.toHaveBeenCalled();
+  hold('PadA');
+  draw();
+  input.shake(0.5, 0.2, 0.1);
+  expect(playEffect).toHaveBeenCalledWith(
+    'trigger-rumble',
+    expect.objectContaining({ strongMagnitude: 0.5, weakMagnitude: 0.2, rightTrigger: 0.1 }),
+  );
+  Object.assign(pads[0] ?? {}, { vibrationActuator: { playEffect, reset } });
+  input.shake(2, 0);
+  expect(playEffect).toHaveBeenLastCalledWith(
+    'dual-rumble',
+    expect.objectContaining({ strongMagnitude: 1 }),
+  );
+  // A pad that is taken away meanwhile is nobody's trouble.
+  input.shake(0, 0);
+  expect(reset).toHaveBeenCalledOnce();
+  await Promise.resolve();
+});

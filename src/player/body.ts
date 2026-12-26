@@ -54,6 +54,9 @@ export interface BodyMotion {
   wipe: readonly [Vec2, Vec2] | null;
   /** How far the head is bowed out of the mask, from 0 to 1. */
   bow: number;
+  /** Palms that have come down on a wall since the start, and how hard the last one did. */
+  touches: number;
+  touch: number;
 }
 
 /** Metres from one foot to the next at this many metres a second. */
@@ -106,6 +109,8 @@ export class Body {
     reach: 0,
     wipe: null,
     bow: 0,
+    touches: 0,
+    touch: 0,
   };
   private readonly breathing = new Respiration();
   private readonly last: [number, number, number] = [0, 0, 0];
