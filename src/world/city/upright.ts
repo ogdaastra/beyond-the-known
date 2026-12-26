@@ -23,10 +23,16 @@ export function upright(
   },
 ) {
   const round = 2 * (half.at(-1) ?? 0);
-  const places = [...half, ...[...half].reverse().map((s) => round - s)];
+  const once = [...half, ...[...half].reverse().map((s) => round - s)];
+  // A course that begins further on also ends there.
+  const places = look.shift ? [...once, ...once.map((s) => s + round)] : once;
+  const gaps = look.gaps?.flatMap((gap) =>
+    (look.shift ? [0, round] : [0]).map((on) => ({ ...gap, from: gap.from + on, to: gap.to + on })),
+  );
   laid(m, face, {
     ...look,
     ...{ from: 0, to: round, ring: true },
+    ...(gaps && { gaps }),
     bends: (a, b) => among(places, a, b),
   });
   /** Across it at this height, looking away from what lies `into` it. */

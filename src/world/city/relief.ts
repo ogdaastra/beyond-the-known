@@ -24,14 +24,21 @@ const sweep = (t: number) => 0.26 * (1 - t) ** 1.7;
  * The slab itself: one stone with a swept crown that a line of metal is let into. Its front was
  * dressed flat for the picture, its edges are worn, and its back was left as it came from the rock.
  */
-function slab(
+export function slab(
   m: Mason,
   at: Vec3,
   turn: number,
-  wide: number,
-  high: number,
-  deep: number,
-  stone: number,
+  {
+    wide,
+    high,
+    deep,
+    stone,
+  }: {
+    readonly wide: number;
+    readonly high: number;
+    readonly deep: number;
+    readonly stone: number;
+  },
 ) {
   const steps = 10;
   const half = wide / 2;
@@ -154,7 +161,7 @@ export function relief(
   draw: (pen: Pen) => void,
 ) {
   const deep = 0.26;
-  slab(m, at, turn, wide, high, deep, stone);
+  slab(m, at, turn, { wide, high, deep, stone });
   const middle = high * 0.52;
   const line: Pen['line'] = (points, colour = tone.bright, thick = 0.055) => {
     points.forEach(([u, v], i) => {
