@@ -14,6 +14,7 @@ import { blended, faded, filtersOf } from './blend';
 import { body } from './body';
 import { smallVoices } from './small-voices';
 import { decode, encode, fetched, loudness, peak, RATE } from './pcm';
+import { ringRound, toneOf } from './tone';
 import type { Blend, Cut, Source } from './source';
 import { knocks } from './knocks';
 import { mask } from './mask';
@@ -31,8 +32,9 @@ const blends: Readonly<Record<string, readonly Blend[]>> = {
 };
 const PEAK = 0.9;
 
-function shape(sides: Float32Array[], { fade = [0.003, 0.04], loop }: Cut): Float32Array[] {
+function shape(sides: Float32Array[], { fade = [0.003, 0.04], loop, tone }: Cut): Float32Array[] {
   return sides.map((samples) => {
+    if (tone && loop) return ringRound(toneOf(samples, tone), loop, tone);
     if (loop) {
       // The end is laid over the start with equal power, and then left out.
       const lap = Math.round(loop * RATE);

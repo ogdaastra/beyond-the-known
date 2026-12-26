@@ -1,9 +1,12 @@
 import { expect, it } from 'vitest';
-import { LARGE, Warnings } from './drive-screen';
+import { LARGE, Warnings, type DriveReading } from './drive-screen';
 
 const fine = { level: 1, low: false };
 const gasping = { level: 0.2, low: true };
-const shallow = { depth: 10, suit: { rated: 50, crushing: false } };
+const shallow: Pick<DriveReading, 'depth' | 'suit' | 'rush'> = {
+  depth: 10,
+  suit: { rated: 50, crushing: false },
+};
 const under = { depth: 58, suit: { rated: 50, crushing: true } };
 
 function watched() {
@@ -82,4 +85,16 @@ it('waits with a warning that nobody could see, and does not flicker about its m
   see(LARGE, fine, 0.45);
   expect(see(1, fine, 0.52)).toEqual([['health', 'corner']]);
   expect(see(1, fine, 0.6)).toEqual([]);
+});
+
+it('says before anything else that they go up or down too fast', () => {
+  const { warnings, see } = watched();
+  expect(see(1, gasping, 1, { ...shallow, rush: 'up' })).toEqual([
+    ['fast', 'large'],
+    ['air', 'corner'],
+  ]);
+  expect(warnings.list[0]?.level).toBe(1);
+  see(0.2, gasping);
+  expect(warnings.list[0]).toMatchObject({ kind: 'fast', solved: true, level: 1 });
+  expect(see(1, gasping)).toEqual([['air', 'large']]);
 });

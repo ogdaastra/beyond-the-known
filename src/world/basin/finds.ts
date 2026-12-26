@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../contracts';
-import { Mason, type CityServices } from '../city/mason';
+import { carved, Mason, type CityServices } from '../city/mason';
 import { hitbox } from '../../core/hitbox';
+import { buildBay } from './bay';
 import { breathing, crack, drowned, summit, tunnel } from './plan';
 import type { Pool } from './pools';
 import { old, pick } from './stone';
@@ -29,16 +30,30 @@ export const caveFronds = cavePools.flatMap(([x, y, z, r], n) =>
 );
 
 const [dx, dy, dz] = drowned.dish;
-export const dishFronds = Array.from({ length: 34 }, (_, i) => {
-  const a = i * 2.39996;
-  const far = 3.9 + 2.1 * pick(i, 4, 4);
-  return [
-    dx + far * Math.cos(a),
-    dy - 0.05,
-    dz + far * Math.sin(a),
-    0.6 + 0.9 * pick(i, 1, 9),
-  ] as const;
-});
+/** They stand in clumps between the kerb of the dish and the pipes, wherever sand has gathered. */
+export const dishFronds = (
+  [
+    [2.35, 5.3, 6],
+    [2.94, 5.15, 4],
+    [3.62, 5.2, 7],
+    [4.1, 5.5, 3],
+    [4.75, 5.7, 6],
+    [5.5, 5.6, 5],
+    [1.62, 5.9, 3],
+  ] as const
+).flatMap(([turn, r, many], n) =>
+  Array.from({ length: many }, (_, i) => {
+    // Every clump has one tall one, and the rest crowd against it.
+    const a = turn + (0.62 * (pick(i, n, 4) - 0.5) * many) / 6;
+    const far = r + 0.7 * (pick(i, n, 5) - 0.5);
+    return [
+      dx + far * Math.cos(a),
+      dy - 0.05,
+      dz + far * Math.sin(a),
+      (i ? 0.5 : 1.25) + 0.45 * pick(i, 1, n),
+    ] as const;
+  }),
+);
 
 /** One stone, set up on the highest place for a long way round, with a cap of metal. */
 function buildUpright(m: Mason) {
@@ -187,80 +202,6 @@ function buildCrack(m: Mason) {
 }
 
 /** A nave of leaning ribs on the bed of the bay, with a floor in long steps down to a round pit. */
-function buildDrowned(m: Mason) {
-  const [x, y, z] = drowned.at;
-  m.mark('basin_sunken_rib_arch');
-  // Five pairs of ribs, each pair farther from the last in the proportion of one to two to three.
-  const along = [-13, -10.4, -5.2, 2.6, 7.8];
-  along.forEach((v, i) => {
-    const tall = [6.4, 9.6, 8.6, 9.6, 4.6][i] ?? 8;
-    for (const s of [-1, 1]) {
-      // One of them has lost its upper half, but nothing is lying under it.
-      const top = i === 4 && s > 0 ? 0.42 : 1;
-      const rib = (t: number, grow: number): Vec3[] => {
-        const lean = 5.4 - 5 * t ** 1.8;
-        const h = -1.2 + (tall + 1.2) * t;
-        const u = s * lean;
-        const half = 0.62 * grow;
-        const deep = 0.5 * grow;
-        return [
-          [x + u - half, y + h, z + v - deep],
-          [x + u - half, y + h, z + v + deep],
-          [x + u + half, y + h, z + v + deep],
-          [x + u + half, y + h, z + v - deep],
-        ];
-      };
-      const steps = [0, 0.2, 0.4, 0.42, 0.45, 0.62, 0.8, 1].map((t) => t * top);
-      m.loft(
-        steps.map((t, k) => rib(t, k === 3 ? 1.1 : 1 - 0.36 * t)),
-        [old.deep, old.slate, old.alloy, old.alloy, old.slate, old.mid, old.pale],
-      );
-    }
-  });
-  // Ledges of dressed stone down the middle, broad and shallow, going north-west to the pit.
-  const [ax, az] = [x, z - 13];
-  for (let i = 0; i < 7; i++) {
-    const t = i / 6;
-    m.block(
-      [ax + (dx + 3 - ax) * t, y - 0.5 + (dy + 0.6 - y) * t, az + (dz + 3 - az) * t],
-      [2.6, 0.5, 1.6],
-      i % 2 ? old.slate : old.mid,
-      { turn: 0.85, bevel: 0.08 },
-    );
-  }
-  for (const v of [-11.6, -7.6, -1.4, 5.2])
-    m.block([x, y - 0.32, z + v], [3.4, 0.3, 1.9], pick(v, 1, 1) > 0.5 ? old.slate : old.deep, {
-      bevel: 0.08,
-    });
-  m.mark('basin_submerged_vent_flute');
-  // Round the pit stands a low broken wall with pipes of stone let into it.
-  for (let i = 0; i < 9; i++) {
-    const a = 2.1 + i * 0.26;
-    const [u, v] = [dx + 6.6 * Math.cos(a), dz - 6.6 * Math.sin(a)];
-    const high = 2 + 2.4 * pick(i, 3, 3);
-    m.block([u, dy + high / 2 - 0.4, v], [0.34, high / 2 + 0.4, 0.8], old.slate, { turn: a });
-    m.post(
-      [dx + 6 * Math.cos(a), dy - 0.3, dz - 6 * Math.sin(a)],
-      0.34,
-      0.24,
-      high * 0.8,
-      old.pale,
-      7,
-    );
-  }
-  m.mark('basin_seabed_resonator');
-  // The rim of the dish.
-  for (let i = 0; i < 24; i++) {
-    const a = ((i + 0.5) / 24) * Math.PI * 2;
-    m.block(
-      [dx + 3.4 * Math.cos(a), dy + 0.08, dz + 3.4 * Math.sin(a)],
-      [0.26, 0.22, 0.43],
-      i % 4 ? old.alloy : old.bright,
-      { turn: -a, bevel: 0.05 },
-    );
-  }
-}
-
 /** Everything small that somebody left standing outside the headland. */
 export function buildFinds(services: CityServices): () => void {
   const m = new Mason();
@@ -270,12 +211,12 @@ export function buildFinds(services: CityServices): () => void {
   buildFluting(m);
   m.mark('basin_west_ridge_vent');
   buildCrack(m);
-  buildDrowned(m);
+  buildBay(m);
   m.mark('basin_watch_pegs');
   buildPegs(m);
   m.mark('basin_pit_seat');
   buildSeat(m);
-  const drop = m.build('basin-stones', services);
+  const drop = m.build('basin-stones', services, carved());
   // Its edges are low, and the dark between them is no wider than a hand.
   const forget = hitbox(services.physics, 'basin_west_ridge_vent', crack, split.half, split.turn);
   return () => {

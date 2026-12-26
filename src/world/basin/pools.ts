@@ -3,7 +3,6 @@ import {
   DoubleSide,
   InstancedMesh,
   Matrix4,
-  Mesh,
   MeshStandardMaterial,
   Quaternion,
   Vector3,
@@ -142,31 +141,5 @@ export function fronds(
       mesh.dispose();
       material.dispose();
     },
-  };
-}
-
-/** A round plate, seen from above. Kept apart from the stone so that it can shine. */
-export function plate(
-  { render }: Pick<CityServices, 'render'>,
-  [x, y, z]: Vec3,
-  r: number,
-  rise: number,
-) {
-  const disc = new CircleGeometry(r, 48).rotateX(-Math.PI / 2);
-  const place = disc.getAttribute('position');
-  for (let i = 0; i < place.count; i++) {
-    const far = Math.hypot(place.getX(i), place.getZ(i)) / r;
-    place.setY(i, rise * far * far);
-  }
-  disc.computeVertexNormals();
-  const material = new MeshStandardMaterial({ color: 0xc99a6c, roughness: 0.3, metalness: 0.55 });
-  const mesh = new Mesh(disc, material);
-  mesh.name = 'basin-dish';
-  mesh.position.set(x, y, z);
-  render.add(mesh, 'world');
-  return () => {
-    render.remove(mesh);
-    disc.dispose();
-    material.dispose();
   };
 }

@@ -73,6 +73,9 @@ const LEAP = 0.25;
 /** Fear that makes them swallow. */
 const DRY = 0.42;
 
+/** How bad the bends are before they can no longer speak straight. */
+const DAZED = 0.42;
+
 /** Seconds between two reminders that the air is running out. */
 const TONE = 8;
 
@@ -159,6 +162,8 @@ export class OwnSounds implements GameSystem {
   private shaken = Infinity;
   private sighIn = 0;
   private toneIn = TONE;
+  private dazeIn = 0;
+  private dazed = false;
   private lamp = false;
   private scan: { stop(fade?: number): void } | null = null;
   private scanned = false;
@@ -273,7 +278,7 @@ export class OwnSounds implements GameSystem {
 
   /** The bubbles keep time. This only gives each breath its sound. */
   readonly breathe = (out: boolean, effort: number): void => {
-    const hard = effort > 0.5 || this.short;
+    const hard = effort > 0.5 || this.short || this.bends > DAZED;
     const volume =
       0.55 + 0.45 * Math.max(this.short ? 0.3 : effort, 0.6 * (this.explorer.fear?.() ?? 0));
     // It leaves the mask in front, and climbs past both ears.
@@ -446,6 +451,25 @@ export class OwnSounds implements GameSystem {
     this.dripIn = 0.18 + Math.random() * (0.5 + 1.8 * (1 - this.dripping));
   }
 
+  private get bends(): number {
+    return this.services?.survival?.bends.level ?? 0;
+  }
+
+  /** They try to say something, and it comes out as anything but words. */
+  private mumble(dt: number): void {
+    const { bends } = this;
+    if (bends < DAZED) {
+      this.dazeIn = 0;
+      if (bends < DAZED / 2) this.dazed = false;
+      return;
+    }
+    this.dazeIn -= dt;
+    if (this.dazeIn > 0) return;
+    this.play(this.dazed ? 'daze_on' : 'daze', 0.6 + 0.4 * bends);
+    this.dazed = true;
+    this.dazeIn = (6.5 - 3 * bends) * (0.85 + 0.3 * Math.random());
+  }
+
   private endScan(fade = 0.08): void {
     this.scan?.stop(fade);
     this.scan = null;
@@ -525,6 +549,7 @@ export class OwnSounds implements GameSystem {
     this.leap(services, dt, rose, free);
     this.pant(dt);
     this.drip(dt);
+    this.mumble(dt);
     this.hold(services);
     const lamp = this.explorer.lamp();
     if (lamp !== this.lamp) {
