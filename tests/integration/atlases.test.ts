@@ -194,7 +194,7 @@ it('is boarded, cuts a great seam into its hold, lets nobody out too deep, and i
   game.camera.position.set(x, bed + 1.6, z + 3);
   game.run(1);
   expect(game.suits.ride()).toBeNull();
-  game.use('Climb into the Atlas');
+  game.use('Climb into the Navvy');
   game.run(3);
   expect(game.vessel().piloted).toBe(true);
 

@@ -275,13 +275,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
   /** Fit a spare cell to the room the player is in. Says why when it cannot. */
   recharge(): string | null {
     const home = this.here();
-    if (!home) return 'You are not in a habitat.';
+    if (!home) return 'You are not at home.';
     const { power } = home;
     const given = this.kit.drain((power.capacity - power.charge) / CELL_POWER);
     if (typeof given === 'string') return given;
     power.charge += CELL_POWER * given;
     this.cue('cell_fit');
-    this.notify(`The power cell is drained into the room. ${this.report(home)}`);
+    this.notify(`The dry cell is drained into the room. ${this.report(home)}`);
     return null;
   }
 
@@ -979,13 +979,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
     if (glow === 'out') {
       this.cue('power_out', at);
       this.notify(
-        `Habitat power is out, and the air is going stale. ${
+        `Power at home is out, and the air is going stale. ${
           kit.habitats.wet(home) ? 'Work the airlock by hand, or fit' : 'Fit'
         } a spare cell.`,
       );
     } else if (glow === 'low' && before === 'steady') {
       this.cue('power_low', at);
-      this.notify('Habitat power is low. Everything but the air and one lamp is off to save it.');
+      this.notify('Power at home is low. Everything but the air and one lamp is off to save it.');
     } else if (before === 'out') this.cue('power_on', at);
   }
 

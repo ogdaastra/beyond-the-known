@@ -60,7 +60,7 @@ test('the pack hangs over the wrist while the game goes on', async ({ page }) =>
   await enter(page);
   await outfit(page, { pack: [{ item: 'itm_air_flask', count: 3 }] });
   await page.keyboard.press('v');
-  const kit = page.getByRole('dialog', { name: 'PDA' });
+  const kit = page.getByRole('dialog', { name: 'Jotter' });
   await expect(kit).toBeVisible();
   await expect.poll(() => wrist(page)).toEqual({ up: false, flat: true, rays: true, right: false });
   const paused = () => page.evaluate(() => (window as Host).__BTK__?.clock.paused);
@@ -122,7 +122,7 @@ test('the slider and the arrow keys go from the pack to the materials and the fi
   await expect(tab('Materials')).toBeFocused();
   // What makes a thing comes up under the pointer. Nothing is said of what is only picked up.
   const about = kit.locator('.kit-detail');
-  await kit.getByRole('button', { name: 'Copper wire' }).hover();
+  await kit.getByRole('button', { name: 'Fuse wire' }).hover();
   await expect(about).toContainText('Made from');
   await kit.getByRole('button', { name: 'Pipe basalt' }).hover();
   await expect(about).toContainText('Pipe basalt');
@@ -155,7 +155,7 @@ test('a find comes down as a pill of glass, and its key opens the findings on it
   });
   const pill = page.locator('.hud-notification[data-kind="found"]', { hasText: title });
   await expect(pill).toBeVisible();
-  await expect(pill).toContainText('PDA · Findings');
+  await expect(pill).toContainText('Jotter · Findings');
   // Along the top, clear of the page that may be read at the same time, once both have come in.
   expect((await pill.boundingBox())?.y ?? 99).toBeLessThan(80);
   const gap = async () => {

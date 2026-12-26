@@ -24,6 +24,25 @@ function loadMainBundle() {
   return parseContent(files, 'main').bundle;
 }
 
+/** Words that make the kit read as another game's, and what this one calls each thing instead. */
+const RETIRED_NAMES = Object.entries({
+  'PDAs?': 'the jotter',
+  '[Ff]abricators?': 'a bodger',
+  '[Hh]abitats?': 'a home, and the brickie that builds it',
+  'Atlas(es)?': 'the Navvy',
+  '[Bb]lueprints?': 'working it out, or worked out',
+  '[Rr]ebreathers?': 'the chalk lung',
+  '[Pp]ower cells?': 'a dry cell',
+  '[Cc]opper wire': 'fuse wire',
+  // `kit.habitats` and `.fabricator-menu` are for the code.
+}).map(([name, hint]) => ({ pattern: new RegExp(`(?<![-.\\w])(${name})(?![-\\w])`), hint }));
+const COMMENTS = /\/\*[\s\S]*?\*\/|(?<=^|\s)\/\/.*$/gm;
+/** What only somebody with the code reads. */
+const FAILURES = /new Error\([^)]*\)/g;
+const QUOTED = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
+/** `veh_atlas`, `habitat-door` and `blueprint:recovered` are for the code. Anything else is words. */
+const isWords = (text: string) => /\s/.test(text) || /^[A-Z]/.test(text);
+
 describe('player-facing journal text conventions', () => {
   it('uses British English across all player-facing discovery and insight texts', () => {
     const bundle = loadMainBundle();
@@ -91,5 +110,28 @@ describe('player-facing journal text conventions', () => {
         expect(rule.pattern.test(d.observation), `${d.id}: ${rule.hint}`).toBe(false);
       }
     }
+  });
+
+  it('calls the kit by its own names everywhere', () => {
+    const texts: { path: string; text: string }[] = [];
+    for (const path of listFiles('content', (p) => p.endsWith('.json')))
+      JSON.parse(readFileSync(join(repoRoot, path), 'utf8'), (_key, value: unknown) => {
+        if (typeof value === 'string') texts.push({ path, text: value });
+        return value;
+      });
+    for (const path of listFiles('src', (p) => p.endsWith('.ts') && !p.endsWith('.test.ts'))) {
+      const code = readFileSync(join(repoRoot, path), 'utf8')
+        .replace(COMMENTS, '')
+        .replace(FAILURES, '');
+      for (const [quoted] of code.matchAll(QUOTED)) texts.push({ path, text: quoted.slice(1, -1) });
+    }
+    const wrong = texts
+      .filter(({ text }) => isWords(text))
+      .flatMap(({ path, text }) =>
+        RETIRED_NAMES.filter(({ pattern }) => pattern.test(text)).map(
+          ({ hint }) => `${path}: "${text}" should say ${hint}`,
+        ),
+      );
+    expect(wrong).toEqual([]);
   });
 });

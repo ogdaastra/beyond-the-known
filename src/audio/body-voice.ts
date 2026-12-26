@@ -74,6 +74,8 @@ export class BodyVoice implements SoundLayer {
   private now = 0;
   private raced = false;
   private readonly told = new Map<string, number>();
+  /** Told of each beat just before it is heard: seconds until then, how fast, and how loud. */
+  beats: ((wait: number, rate: number, loud: number) => void) | null = null;
 
   connect(
     context: AudioContext,
@@ -150,6 +152,7 @@ export class BodyVoice implements SoundLayer {
       gain.disconnect();
     };
     source.start(at);
+    this.beats?.(at - ctx.currentTime, source.playbackRate.value, loud);
   }
 
   private say(fear: number): void {

@@ -310,7 +310,7 @@ export class Builder implements GameSystem {
     if (this.kit.takeUpBuilder()) return null;
     return this.kit.hasBuilder
       ? 'Clear some space in the pack first.'
-      : 'Building needs a habitat builder. A fabricator can make one.';
+      : 'Building needs a brickie. A bodger can make one.';
   }
   private refuse(text: string): void {
     this.cue('denied');
@@ -327,7 +327,7 @@ export class Builder implements GameSystem {
         ? this.takeOut()
         : kit.unequip('hand')
           ? null
-          : 'Your pack has no room for the habitat builder.';
+          : 'Your pack has no room for the brickie.';
       if (refusal) this.refuse(refusal);
     }
     const out = kit.buildReach > 0;
@@ -803,7 +803,7 @@ export class Builder implements GameSystem {
     const problem =
       habitats.hold(home, piece, feet) ??
       (this.works.length
-        ? 'Wait for the habitat builder to finish.'
+        ? 'Wait for the brickie to finish.'
         : this.kit.pack.fits(parts)
           ? null
           : `Your pack needs room for its parts.`);
@@ -873,7 +873,7 @@ export class Builder implements GameSystem {
     const problem =
       fleet.hold(vessel) ??
       (this.works.length
-        ? 'Wait for the habitat builder to finish.'
+        ? 'Wait for the brickie to finish.'
         : pack.fits(parts)
           ? null
           : `Your pack needs room for its parts.`);

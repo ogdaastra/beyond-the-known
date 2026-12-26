@@ -162,7 +162,7 @@ export class BenchMenu implements GameSystem {
     };
     works.play('kit_open');
     this.status.textContent = '';
-    this.heading.textContent = site ? 'Fabricator' : bench.name;
+    this.heading.textContent = site ? 'Bodger' : bench.name;
     this.draw();
     this.body.scrollTop = 0;
     this.glitch.start();

@@ -7,7 +7,7 @@ import { Reserve } from './reserve';
 
 const base = { schemaVersion: 1 as const, description: 'x', icon: 'dust', tint: '#ffffff' };
 const items: ItemDefinition[] = [
-  { ...base, id: 'cell', name: 'Power cell', category: 'supply', stack: 10, use: { charge: 1 } },
+  { ...base, id: 'cell', name: 'Dry cell', category: 'supply', stack: 10, use: { charge: 1 } },
   { ...base, id: 'sand', name: 'Sand', category: 'mineral', stack: 1 },
   {
     ...base,
@@ -89,7 +89,7 @@ it('takes the old battery out, and puts the fullest one from the pack in', () =>
 });
 
 it('says why a battery cannot be changed, and changes nothing', () => {
-  expect(towed(0.5).eject('drive')).toMatch(/No power cell/);
+  expect(towed(0.5).eject('drive')).toMatch(/No dry cell/);
   expect(towed(0.5, ['cell', 1, 0]).eject('drive')).toMatch(/empty/);
   expect(towed(0.5, ['cell', 1, 0.3]).eject('drive')).toMatch(/more charge/);
   expect(towed(1, ['cell', 1]).eject('drive')).toMatch(/already charged/);
@@ -143,15 +143,15 @@ it('does the one thing that makes sense at a charger', () => {
     kit.charger = done.cells;
   };
   const label = () => kit.chargerLabel(kit.charger, power).text;
-  expect(label()).toBe('Charge 2 power cells');
+  expect(label()).toBe('Charge 2 dry cells');
   tend();
   expect(kit.charger).toEqual([0, 0.5, null, null]);
   expect(charges(kit)).toEqual([1]);
   // Too early, but they can have the best one.
-  expect(label()).toBe('Take power cell · 50%');
+  expect(label()).toBe('Take dry cell · 50%');
 
   kit.charger = [0.7, 1, 1, null];
-  expect(label()).toBe('Take 2 power cells · charged');
+  expect(label()).toBe('Take 2 dry cells · charged');
   tend();
   expect(kit.charger).toEqual([0.7, null, null, null]);
   expect(charges(kit)).toEqual([1, 1, 1]);
@@ -159,7 +159,7 @@ it('does the one thing that makes sense at a charger', () => {
   // With no bay free, what is charged makes room for what is not.
   const busy = setOut(['cell', 2, 0]);
   busy.charger = [1, 0.4, 0.4, 0.4];
-  expect(busy.chargerLabel(busy.charger, power).text).toBe('Swap power cell for a charged one');
+  expect(busy.chargerLabel(busy.charger, power).text).toBe('Swap dry cell for a charged one');
   const swapped = busy.tend(busy.charger);
   expect(swapped).toMatchObject({ cells: [0, 0.4, 0.4, 0.4], gained: 0 });
   expect(charges(busy)).toEqual([0, 1]);

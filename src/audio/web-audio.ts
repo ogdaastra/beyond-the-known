@@ -240,6 +240,11 @@ export class WebAudio implements AudioService, GameSystem {
     this.score?.hush(quiet, gloom);
   }
 
+  /** How far their ears are shut, from 0 to 1. What comes from inside them is as loud as ever. */
+  ears(shut: number) {
+    this.desk?.ears(shut);
+  }
+
   /** Say in words what can only be heard, to somebody who has captions on. */
   remark(text: string) {
     this.caption(text);

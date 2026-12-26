@@ -28,6 +28,22 @@ import type { Bench, Expedition } from './expedition';
 import { fabricatorShape } from './fabricator-shape';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
 import type { Maker, OpenBench } from './bench-menu';
+import {
+  deep,
+  drumTurn,
+  hornInside,
+  hornOutside,
+  hornSolids,
+  kick,
+  lacquer,
+  litFromCabin,
+  penPlace,
+  recorderCase,
+  recorderDrum,
+  recorderPen,
+  recorderPlace,
+  throat,
+} from './listening-horn';
 import { fabricatorSite } from './wall-projector';
 
 /** Where the hull stands on the level landing. The bay opens to the west, towards the player. */
@@ -61,7 +77,7 @@ const blue = 0x3f6076;
 
 const angles = Array.from({ length: 41 }, (_, i) => (i / 40) * Math.PI * 2);
 
-// Bay lip to nose. Paired stations a few centimetres apart cut the panel lines.
+// Bay lip to pipe. Paired stations a few centimetres apart cut the panel lines.
 const hull: readonly Station[] = [
   { x: -3.4, half: 1.98, low: 0.2, high: 3.12, square: 3.4 },
   { x: -3.28, half: 2.06, low: 0.12, high: 3.24, square: 3.4 },
@@ -77,11 +93,7 @@ const hull: readonly Station[] = [
   { x: 0.84, half: 2.09, low: 0.11, high: 3.33, square: 3.3 },
   { x: 0.88, half: 2.09, low: 0.11, high: 3.33, square: 3.3 },
   { x: 0.9, half: 2.12, low: 0.08, high: 3.36, square: 3.3 },
-  { x: 1.7, half: 1.96, low: 0.17, high: 3.12, square: 3.1 },
-  { x: 2.3, half: 1.72, low: 0.31, high: 2.76, square: 2.9 },
-  { x: 2.85, half: 1.37, low: 0.5, high: 2.32, square: 2.6 },
-  { x: 3.25, half: 0.99, low: 0.72, high: 1.94, square: 2.4 },
-  { x: 3.5, half: 0.6, low: 0.93, high: 1.66, square: 2.2 },
+  ...throat,
 ];
 const room = { min: [-3.3, 0.28, -1.3], max: [1.2, 2.42, 1.3] } as const;
 const liner: readonly Station[] = Array.from({ length: 22 }, (_, i) => ({
@@ -92,13 +104,22 @@ const liner: readonly Station[] = Array.from({ length: 22 }, (_, i) => ({
   square: 12,
 }));
 
+/** Up to where the cabin is painted cream. The lacquer of the horn starts over a pale line. */
+const dado = 1.9;
+/** The same angles, with more just there, so that the paint has clean edges. */
+const walls = [
+  ...angles,
+  ...[dado - 0.047, dado - 0.045, dado - 0.001, dado + 0.001].flatMap((y) => {
+    const a = Math.asin(((y - 1.35) / 1.07) ** 6);
+    return [a, Math.PI - a];
+  }),
+].sort((a, b) => a - b);
+
 const skin: Paint = (x, y, z) => {
-  const groove = [-2.1, -0.66, 0.86].some((cut) => Math.abs(x - cut) < 0.03);
+  const groove = [-2.1, -0.66, 0.86, 1.34].some((cut) => Math.abs(x - cut) < 0.03);
   if (groove) return seam;
   if (y < 0.62) return belly;
   if (y < 0.86) return seam;
-  if (x > -2.06 && x < -0.7 && y > 1.3 && y < 1.72) return orange;
-  if (x > 3.2) return dark;
   // Weather: the upper surfaces have bleached a little.
   return y > 2.7 && Math.abs(z) < 1.5 ? pale : cream;
 };
@@ -106,51 +127,24 @@ const skin: Paint = (x, y, z) => {
 function shell(): BufferGeometry {
   const f = new Forge();
   const [lip, second] = hull;
-  const nose = hull[hull.length - 1];
-  if (!lip || !second || !nose) throw new Error('Hull needs sections');
+  if (!lip || !second) throw new Error('Hull needs sections');
   f.loft(hull, angles, skin);
-  // Thick, dark frame round the open bay, with an orange handling edge.
+  // The lacquer of the horn goes on through the thick frame of the bay.
   f.collar(
     lip,
     { x: -3.4, half: 1.62, low: 0.24, high: 2.74, square: 6 },
     angles,
-    () => orange,
+    () => lacquer,
     -1,
   );
   f.collar(
     { x: -3.4, half: 1.62, low: 0.24, high: 2.74, square: 6 },
     { x: -3.3, half: 1.3, low: 0.28, high: 2.42, square: 12 },
     angles,
-    () => dark,
+    () => deep,
     -1,
   );
-  f.collar(nose, { x: 3.62, half: 0.01, low: 1.29, high: 1.3 }, angles, () => steel, 1);
-
-  // The door is a clamshell. Open, its upper half makes an awning over the ramp.
-  const over = Array.from({ length: 25 }, (_, i) => Math.PI * (0.19 + (0.62 * i) / 24));
-  const canopy = (inset: number): Station[] =>
-    [
-      { x: -3.36, half: 2.03, high: 3.26 },
-      { x: -3.9, half: 2.0, high: 3.3 },
-      { x: -4.45, half: 1.9, high: 3.27 },
-      { x: -4.86, half: 1.74, high: 3.17 },
-    ].map(({ x, half, high }) => ({
-      x,
-      half: half - inset,
-      low: 0.2 + inset,
-      high: high - inset,
-      square: 3.4,
-    }));
-  const outer = canopy(0);
-  const inner = canopy(0.07);
-  f.loft([...outer].reverse(), over, (x) => (x < -4.72 ? orange : cream));
-  f.loft([...inner].reverse(), over, () => 0x9aa39d, true);
-  const [lipOut, lipIn] = [outer[3], inner[3]];
-  if (lipOut && lipIn) f.collar(lipOut, lipIn, over, () => orange, -1);
-  for (const side of [-1, 1]) {
-    f.tube(steel, 0.028, 0.028, 1.3, 8, { at: [-4.0, 2.42, side * 1.66], turn: [0, 0, 1.12] });
-    f.tube(dark, 0.048, 0.048, 0.62, 8, { at: [-3.7, 2.28, side * 1.66], turn: [0, 0, 1.12] });
-  }
+  hornOutside(f);
 
   recorder(f);
 
@@ -175,46 +169,19 @@ function shell(): BufferGeometry {
       f.tube(steel, 0.07, 0.09, 0.9, 8, { at: [x, 0.42, side * 1.86], turn: [side * -0.42, 0, 0] });
       f.tube(dark, 0.3, 0.36, 0.1, 12, { at: [x, 0.05, side * 2.05], grain: 0.04 });
     }
-    // Grab rails and a filler cap along the shoulder.
+    // Grab rails along the shoulder.
     f.tube(steel, 0.022, 0.022, 1.3, 6, { at: [-1.4, 2.98, side * 1.78], turn: [0, 0, 1.571] });
-    f.tube(dark, 0.13, 0.13, 0.05, 12, { at: [0.2, 2.42, side * 2.16], turn: [1.571, 0, 0] });
   }
 
-  // Roof: instrument fairing, mast, dish and a folded solar leaf.
+  // Roof: instrument fairing, mast and a folded solar leaf.
   f.panel(belly, [1.5, 0.22, 0.9], { at: [-1.3, 3.44, 0.2], grain: 0 });
   f.panel(0x1f3c58, [1.32, 0.05, 0.74], { at: [-1.3, 3.58, 0.2], tip: 0x35688c, grain: 0.1 });
   for (let i = 0; i < 4; i++)
     f.box(steel, [0.014, 0.056, 0.74], { at: [-1.76 + i * 0.31, 3.583, 0.2] });
   f.tube(steel, 0.035, 0.05, 1.7, 8, { at: [0.35, 4.2, -0.7] });
   f.tube(steel, 0.015, 0.02, 1.1, 6, { at: [0.35, 5.4, -0.7] });
-  f.part(dish(), cream, { at: [0.35, 4.72, -0.7], turn: [0.5, 0.4, -0.75], tip: pale, grain: 0 });
   f.rock(orange, 0.06, { at: [0.35, 5.98, -0.7] }, 1);
   f.tube(steel, 0.012, 0.02, 1.5, 5, { at: [1.35, 3.9, 0.62], turn: [0, 0, -0.25] });
-
-  // Windscreen: a dark visor set into the brow, with two struts.
-  const brow = hull.slice(13, 17).map((s) => ({
-    ...s,
-    half: s.half + 0.025,
-    low: s.low - 0.02,
-    high: s.high + 0.03,
-  }));
-  const visor = Array.from({ length: 13 }, (_, i) => Math.PI * (0.17 + (0.66 * i) / 12));
-  f.loft(brow, visor, (x, y) => (y > 2.9 ? 0x2d5a6c : x > 2.4 ? 0x0a1c26 : 0x123040));
-  for (const t of [0.36, 0.64]) {
-    const strip = [t - 0.012, t + 0.012].map((a) => Math.PI * a);
-    f.loft(
-      brow.map((s) => ({ ...s, half: s.half + 0.02, high: s.high + 0.02 })),
-      strip,
-      () => steel,
-    );
-  }
-  // Number bars and warning chevrons, the only livery.
-  for (const side of [-1, 1])
-    for (let i = 0; i < 4; i++)
-      f.box(dark, [0.09, i === 2 ? 0.24 : 0.42, 0.02], {
-        at: [0.05 + i * 0.17, 2.5, side * 2.11],
-        turn: [side * -0.16, 0, 0],
-      });
 
   // The ramp the player walks up.
   f.quad([-4.4, 0.01, 1.1], [-3.3, 0.285, 1.1], [-3.3, 0.285, -1.1], [-4.4, 0.01, -1.1], [belly]);
@@ -273,22 +240,6 @@ function recorder(f: Forge): void {
   }
 }
 
-function dish(): BufferGeometry {
-  const f = new Forge();
-  const rim = Array.from({ length: 17 }, (_, i) => (i / 16) * Math.PI * 2);
-  const ring = (x: number, r: number): Station => ({
-    x,
-    half: r,
-    low: -r,
-    high: r,
-    square: 2,
-  });
-  const bowl = [ring(0.02, 0.02), ring(0.05, 0.16), ring(0.11, 0.29), ring(0.2, 0.4)];
-  f.loft(bowl, rim, () => 0xffffff);
-  f.loft(bowl, rim, () => 0xffffff, true);
-  return f.buildSmooth();
-}
-
 const lamps: readonly Lamp[] = [
   { at: [-2.1, 2.3, 0], colour: 0xffc98a, power: 1.15, reach: 0.95 },
   { at: [-0.4, 2.3, 0], colour: 0xffc07a, power: 1.25, reach: 0.95 },
@@ -305,12 +256,12 @@ function interior(): BufferGeometry {
   const f = new Forge();
   const trim: Paint = (x, y, z) => {
     if (y < 0.3) return Math.abs(z) > 1.12 ? dark : 0x6d787d;
-    if (y > 2.4) return 0x9ba19c;
+    if (y > dado) return lacquer;
     if (y < 0.72) return 0x55646c;
-    if (y > 1.02 && y < 1.1) return orange;
+    if (y > dado - 0.046) return pale;
     return Math.round(x / 0.9) % 2 ? 0xb7b19e : 0xc2bca8;
   };
-  f.loft(liner, angles, trim, true);
+  f.loft(liner, walls, trim, true);
   const end = liner[liner.length - 1];
   if (end)
     for (let i = 0; i < 4; i++) {
@@ -338,7 +289,7 @@ function interior(): BufferGeometry {
       turn: [0, 0, 1.571],
       grain: 0,
     });
-    f.tube(orange, 0.022, 0.022, 3.6, 6, { at: [-1.4, 2.27, side * 0.87], turn: [0, 0, 1.571] });
+    f.tube(pale, 0.022, 0.022, 3.6, 6, { at: [-1.4, 2.27, side * 0.87], turn: [0, 0, 1.571] });
     // They go up into the roof before the fabricator.
     f.panel(0x6b777d, [0.12, 0.17, 0.3], { at: [0.42, 2.33, side * 0.8], grain: 0 }, 0.03);
   }
@@ -402,6 +353,8 @@ function interior(): BufferGeometry {
   f.box(0xefe8d6, [0.13, 0.16, 0.008], { at: [-0.95, 1.38, -1.29], turn: [0, 0, 0.08] });
   f.box(0x4f7b8a, [0.1, 0.1, 0.01], { at: [-0.95, 1.395, -1.288], turn: [0, 0, 0.08] });
 
+  hornInside(f);
+  recorderCase(f);
   f.graft(fabricatorShape(new Forge()).body, inCraft);
   f.graft(chargerShape().body, onWall);
   return f.bakeRoom(lamps, 0x6e685e, room);
@@ -451,8 +404,9 @@ function contactShadow(): BufferGeometry {
     const a = (i / steps) * Math.PI * 2;
     const c = Math.cos(a);
     const s = Math.sin(a);
-    const x = 3.35 * Math.sign(c) * Math.abs(c) ** 0.6;
-    const z = 2.25 * Math.sign(s) * Math.abs(s) ** 0.6;
+    // Wider at the end where the petals are.
+    const x = (c < 0 ? 4.1 : 3.35) * Math.sign(c) * Math.abs(c) ** 0.6;
+    const z = (2.25 - 0.5 * Math.min(0, c)) * Math.sign(s) * Math.abs(s) ** 0.6;
     const drift = Math.max(0, s) * 1.6 * grow;
     return [x * (1 + 0.22 * grow) - 0.5 * grow, 0.018, z * (1 + 0.3 * grow) + drift] as const;
   };
@@ -505,6 +459,8 @@ export class SurveyCraft implements GameSystem {
     private readonly kit: Expedition,
     private readonly open: OpenBench,
     private readonly still: () => boolean = () => false,
+    /** Seconds between two beats of the ground, which its pen recorder writes down. */
+    private readonly beat = 12,
   ) {}
 
   private get bench(): Bench {
@@ -523,6 +479,7 @@ export class SurveyCraft implements GameSystem {
       roughness: 0.52,
       metalness: 0.08,
     });
+    litFromCabin(paint);
     const baked = new MeshBasicMaterial({ vertexColors: true });
     const bright = new MeshBasicMaterial({ vertexColors: true });
     bright.color.setScalar(1.25);
@@ -545,7 +502,11 @@ export class SurveyCraft implements GameSystem {
     }
     const beacon = new Mesh(new Forge(0).rock(0xffffff, 0.075, {}, 1).build(0.001), this.tip);
     beacon.position.set(0.35, 5.98, -0.7);
-    root.add(...parts, beacon);
+    this.drum = new Mesh(recorderDrum(), baked);
+    this.drum.position.set(...recorderPlace);
+    this.pen = new Mesh(recorderPen(), baked);
+    this.pen.position.set(...penPlace);
+    root.add(...parts, beacon, this.drum, this.pen);
     const shapes = { battery: chargerShapes.battery(), segment: chargerShapes.segment() };
     this.display = new ChargerDisplay(shapes, baked, bright, [
       new Matrix4().makeRotationY(-Math.PI / 2).setPosition(...chargerPlace),
@@ -557,7 +518,7 @@ export class SurveyCraft implements GameSystem {
       this.display?.dispose();
       this.display = null;
       for (const shape of Object.values(shapes)) shape.dispose();
-      for (const part of [...parts, beacon]) part.geometry.dispose();
+      for (const part of [...parts, beacon, this.drum, this.pen]) part.geometry.dispose();
       for (const material of [paint, baked, bright, shade]) material.dispose();
     });
 
@@ -584,8 +545,6 @@ export class SurveyCraft implements GameSystem {
       box([-0.3, 0.12, side * 1.9], [2.3, 0.12, 0.3]);
     }
     box([-1.05, 2.92, 0], [2.33, 0.5, 1.7]);
-    box([2.05, 1.6, 0], [0.86, 1.6, 1.95]);
-    box([3.1, 1.35, 0], [0.42, 0.75, 1.0]);
     box([0.835, 1.33, 0], [0.365, 1.05, 0.76], benchTarget);
     box([0.95, 1.35, 0], [0.26, 1.07, 1.3]);
     box([-1.3, 1.27, 1.08], [0.86, 0.99, 0.22], lockerTarget);
@@ -597,9 +556,18 @@ export class SurveyCraft implements GameSystem {
       [chargerAt.wide, chargerAt.high, chargerAt.deep / 2],
       chargerTarget,
     );
+    for (const points of hornSolids())
+      this.colliders.push(
+        physics.addCollider({
+          group: 'static',
+          position: craftOrigin,
+          shape: { kind: 'hull', points },
+          userData: recorderTarget,
+        }),
+      );
     this.colliders.push(physics.addCollider(ramp()));
     this.off.push(
-      this.interactions.register(benchTarget, 'use', undefined, () => ({ text: 'Fabricator' })),
+      this.interactions.register(benchTarget, 'use', undefined, () => ({ text: 'Bodger' })),
       this.interactions.register(lockerTarget, 'use', undefined, () => ({ text: 'Locker' })),
       this.interactions.register(chargerTarget, 'use', undefined, () =>
         this.kit.chargerLabel(this.kit.charger, this.bench.power),
@@ -634,6 +602,8 @@ export class SurveyCraft implements GameSystem {
   }
 
   private display: ChargerDisplay | null = null;
+  private drum = new Mesh();
+  private pen = new Mesh();
   private relabelIn = 0;
   private readonly amber = new Color(0xff8a4a);
   update(dt: number): void {
@@ -651,6 +621,12 @@ export class SurveyCraft implements GameSystem {
       const { x, z } = services.render.camera.position;
       if (Math.hypot(x - craftOrigin[0], z - craftOrigin[2]) < 4) this.interactions.relabel();
     }
+    // Nobody can make the pen recorder out from further away.
+    const near = services.render.camera.position.distanceTo(this.root.position) < 14;
+    this.drum.visible = this.pen.visible = near;
+    const beats = services.clock.elapsed / this.beat;
+    this.drum.rotation.x = drumTurn(this.still() ? 0.5 : beats);
+    this.pen.position.x = penPlace[0] + (this.still() ? 0 : kick(beats));
     // A slow masthead lamp. It says that someone still lives here.
     const pulse = this.still()
       ? 0.8
@@ -720,7 +696,11 @@ export function clearHull([x, y, z]: Vec3): [number, number, number] | null {
   const [ox, oy, oz] = craftOrigin;
   const dx = x - ox;
   const dz = Math.abs(z - oz);
-  if (y > oy + 3.6 || y < oy - 1 || dx < -3.75 || dx > 3.9 || dz > 3.2) return null;
-  const aisle = dx < 0.45 && dz < 0.6 && y > oy + 0.2;
+  if (y > oy + 3.6 || y < oy - 1) return null;
+  const petals = dx > -5.1 && dx <= -3.75 && dz > 1.2 && dz < 3.4;
+  const hold = dx > -3.75 && dx < 3.9 && dz < 3.2;
+  const pipe = dx >= 3.9 && dx < 5.5 && dz < 0.7;
+  if (!petals && !hold && !pipe) return null;
+  const aisle = hold && dx < 0.45 && dz < 0.6 && y > oy + 0.2;
   return aisle ? null : [ox - 5.6, oy, oz];
 }

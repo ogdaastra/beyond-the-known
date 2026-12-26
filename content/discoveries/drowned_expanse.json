@@ -134,7 +134,8 @@
       "expanse_abyssal_pylon_heads",
       "fracture_ridge_steward_alcove",
       "expanse_watch_tally",
-      "expanse_last_watch"
+      "expanse_last_watch",
+      "basin_pit_seat"
     ],
     "reveals": ["pat_absence_of_dwellings", "pat_liquid_coupling"],
     "prerequisites": [],
@@ -448,7 +449,11 @@
       "body": "Fifteen short strokes and a long one, all the way down the slab. Only the bottom row has no long stroke. There is plenty of clear stone left under it.",
       "caption": "Water laps inside the bell."
     },
-    "relatedDiscoveries": ["expanse_steward_diving_alcove", "expanse_last_watch"],
+    "relatedDiscoveries": [
+      "expanse_steward_diving_alcove",
+      "expanse_last_watch",
+      "basin_watch_pegs"
+    ],
     "reveals": ["pat_absence_of_dwellings", "pat_orderly_descent_trace"],
     "prerequisites": [],
     "spoilerTier": 2

@@ -45,6 +45,13 @@ export class HeadMotion implements GameSystem {
     this.services = services;
   }
 
+  /** Something goes through them, that hard from 0 to 1: they duck a little, and are up again at once. */
+  startle(strength: number): void {
+    if (this.still()) return;
+    this.knees.speed -= 1.05 * strength;
+    this.jolt.speed -= 0.35 * strength;
+  }
+
   /** Put the camera back, unless somebody has already placed it for this frame. */
   private restore(): void {
     if (!this.applied || !this.services) return;
