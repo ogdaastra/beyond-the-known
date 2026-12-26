@@ -221,7 +221,7 @@ function slot(m: Mason) {
   const turn = 0.6;
   const tall = 3.3;
   const size = (up: number) =>
-    0.86 + 0.6 * exp(-max(0, up) / 0.7) + 0.62 * max(0, up / tall) ** 2.6;
+    0.7 + 0.76 * exp(-max(0, up) / 0.42) + 0.74 * max(0, up / tall) ** 2.6;
   const half = 0.13;
   const point = (a: number, far: number, up: number): Vec3 => {
     // Its head is on the slant, and looks the same way as the slot.

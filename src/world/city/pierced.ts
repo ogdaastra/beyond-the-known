@@ -37,6 +37,8 @@ export interface Wall {
   /** How much thicker it is at its foot. */
   readonly skirt?: number;
   readonly seed?: number;
+  /** How long each straight piece of it is, where the wall itself is bent. */
+  readonly straight?: number;
   /** Nobody can see it here: so far along, so high, and on its front or its back. */
   readonly hidden?: (u: number, y: number, front: boolean) => boolean;
 }
@@ -60,6 +62,7 @@ export function pierced(
     wide = [1.4, 2.6],
     skirt = 0.12,
     seed = 1,
+    straight = hole ? 2.2 : 1.7,
     hidden,
   }: Wall,
 ) {
@@ -71,7 +74,7 @@ export function pierced(
   const most = hole?.wide(sill) ?? 0;
   const part = most / long;
   const lids = hole ? [0.5 - part, 0.5 + part].map((t) => end + t * long) : [];
-  const parts = max(1, pieces(long, hole ? 2.2 : 1.7));
+  const parts = max(1, pieces(long, straight));
   const own = oval(end, long, end < 0.5 ? 2 : 3, parts);
   // A bend close beside an edge of the opening gives way to it.
   const corners = [...own.filter((s) => lids.every((lid) => abs(lid - s) > 0.09)), ...lids].sort(
