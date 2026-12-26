@@ -540,6 +540,7 @@ export class CityLife implements GameSystem {
           radius: SCAN_REACH,
           aim: 0,
           yields: true,
+          unlit: true,
         }),
       );
     const afresh = () => {
