@@ -49,12 +49,12 @@ the last, for whoever can bear it.
 
 ## Gear
 
-| Made from                                   | Piece                                                        | Lets you                      |
-| ------------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
-| Spar from the lip of the hole, fathom stone | **Draught suit**                                             | Live in the Fall and the Wood |
-| The Fall and the Wood                       | **Breath bulb**, frame for the Manta and the Navvy, sea bell | Stay                          |
-| The Wood and the rim of the Kilns           | **Kiln suit**                                                | Bear heat and brine           |
-| The Kilns                                   | **Still suit**, second frame                                 | Reach the floor               |
+| Made from                                   | Piece                                                         | Lets you                      |
+| ------------------------------------------- | ------------------------------------------------------------- | ----------------------------- |
+| Spar from the lip of the hole, fathom stone | **Draught suit**                                              | Live in the Fall and the Wood |
+| The Fall and the Wood                       | **Breath bulb**, frame for the Mantis and the Navvy, sea bell | Stay                          |
+| The Wood and the rim of the Kilns           | **Kiln suit**                                                 | Bear heat and brine           |
+| The Kilns                                   | **Still suit**, second frame                                  | Reach the floor               |
 
 What the first piece of each level is made of can always be reached with what the player already wears.
 

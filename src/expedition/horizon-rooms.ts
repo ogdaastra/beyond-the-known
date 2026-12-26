@@ -4041,7 +4041,7 @@ function guard(f: Slipway): void {
   });
   f.within({ at: [x1 + 0.03, FLOOR + 0.62, 0], turn: [0, Math.PI / 2, 0] }, () => {
     f.block(slate, [0.46, 0.14, 0.012], {}, 0.004);
-    f.letters('MANTA', pale, 0.07, { at: [0, 0, 0.008] });
+    f.letters('MANTIS', pale, 0.07, { at: [0, 0, 0.008] });
   });
 }
 /** What lifts, holds and lowers. */

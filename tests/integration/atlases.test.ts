@@ -165,7 +165,7 @@ function play(kit?: unknown) {
     run(DT);
   };
   const use = (words: string) => {
-    const [target] = [...offers].find(([, label]) => label()?.text === words) ?? [];
+    const [target] = [...offers].find(([, label]) => label()?.text.startsWith(words)) ?? [];
     if (!target) throw new Error(`Nothing offers: ${words}`);
     bus.emit('interaction:performed', { target, verb: 'use' });
   };

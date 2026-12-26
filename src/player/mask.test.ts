@@ -81,6 +81,20 @@ it('expects a dive only where the fall ends in water to swim in', () => {
   expect(diving([0, 1.6, 0], [0, 3, 0], shore(-4))).toBe(false);
 });
 
+it('is not put on for a hop in a dry room that has the sea under its floor', () => {
+  // A round room 12 m down, that stands clear of the sea bed.
+  const world = {
+    heightAt: () => -16,
+    sampleWater: ([, y]: readonly [number, number, number]) =>
+      y > -12.1 && y < -8.8
+        ? { submerged: false, depth: 0, surfaceY: null, current: null, stale: false, around: -y }
+        : { submerged: y < 0, depth: Math.max(0, -y), surfaceY: 0, current: null, stale: false },
+  };
+  for (const up of [2.6, 2.2, 1.7])
+    for (const speed of [-1.5, -3, -5.9])
+      expect(diving([0, -12 + up, 0], [0, speed, 0], world)).toBe(false);
+});
+
 it('waits until both hands have nothing to do', () => {
   const { spend } = diver();
   expect(spend(20, { ...land, free: false })).toEqual(['on']);

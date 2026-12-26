@@ -2,8 +2,8 @@
   {
     "id": "veh_manta",
     "schemaVersion": 1,
-    "name": "Manta",
-    "description": "A one-seat submersible with wings that catch the swell. Every twelve seconds one comes through, and it throws the Manta forward for free. Dry air, a wide canopy and room for cargo.",
+    "name": "Mantis",
+    "description": "A one-seat submersible with wings that catch the swell. Every twelve seconds one comes through, and it throws the Mantis forward for free. Dry air, a wide canopy and room for cargo.",
     "craft": "manta",
     "icon": "manta",
     "tint": "#e7dec3",

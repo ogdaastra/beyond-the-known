@@ -67,6 +67,7 @@ import {
   type Fitness,
 } from './horizon-works';
 import { crushing } from './manta';
+import { nameplate } from './nameplate';
 import { Reserve } from './reserve';
 import { SeaRelief } from './sea-relief';
 import type { Pose } from './strider';
@@ -520,11 +521,13 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   protected fix(services: GameServices, vessel: Vessel, ship: Ship): void {
     const id = this.name(vessel);
     for (const { at, half } of bodies) this.wall(services, ship, ship.motion, id, at, half);
-    this.label(ship.off, id, () => ({
-      text: this.fromBelow(ship)
-        ? `Come up into the ${vessel.name}'s bay`
-        : `Climb aboard the ${vessel.name}`,
-    }));
+    this.label(ship.off, id, () => {
+      const name = nameplate(vessel);
+      return {
+        text: this.fromBelow(ship) ? 'Come up into the bay' : `Climb aboard the ${name}`,
+        name,
+      };
+    });
   }
   /** Somebody under water comes in from below, as long as she has a bay to come up into. */
   private fromBelow({ works, motion }: Ship): boolean {
@@ -658,7 +661,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   }
   private craftLabel(vessel: Vessel, { motion }: Ship): PromptLabel {
     const craft = this.heldBy(vessel);
-    if (!craft) return { text: 'Clamps · bring a Manta up under her', blocked: true };
+    if (!craft) return { text: 'Clamps · bring a Mantis up under her', blocked: true };
     if (craft.broken) return { text: `The ${craft.name} has to be mended first`, blocked: true };
     if (motion.speed > AT_REST) return { text: 'Bring her to a stop first', blocked: true };
     const { depth } = craft.traits;
