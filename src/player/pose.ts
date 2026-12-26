@@ -244,9 +244,11 @@ export function nudge(out: Pose, x: number, y: number, z: number): void {
 /** Where the thing in front of them would be, if it were straight ahead at arm's length. */
 export const AHEAD = new Vector3(0, 0, -0.56);
 /** Bring a pose to where that thing is, as far as the pose is about it. */
-export function reachTo(out: Pose, thing: Vector3): void {
+export function reachTo(out: Pose, thing: Vector3, side: -1 | 1): void {
   const reach = out[REACH] ?? 0;
-  nudge(out, (thing.x - AHEAD.x) * reach, (thing.y - AHEAD.y) * reach, (thing.z - AHEAD.z) * reach);
+  // Poses are written for the left, and the right hand has its thing in the mirror.
+  const x = (thing.x - AHEAD.x) * -side;
+  nudge(out, x * reach, (thing.y - AHEAD.y) * reach, (thing.z - AHEAD.z) * reach);
 }
 /** The same pose seen from somewhere else. A right hand is on the other side of the mirror. */
 export function shift(out: Pose, way: Matrix4, turn: Quaternion, side: -1 | 1): void {

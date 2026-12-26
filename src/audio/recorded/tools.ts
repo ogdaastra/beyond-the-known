@@ -114,7 +114,6 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('item_gained', { takes: takes('tools/stow', 3), gain: 0.16, vary: 0.05, wet: true }),
   cue('break_rock', { takes: takes('tools/pick', 4), gain: 0.24, vary: 0.06 }),
   cue('rock_fall', { takes: takes('tools/stone-fall', 3), gain: 0.13, vary: 0.05 }),
-  cue('cut_seam', { takes: takes('tools/chisel', 3), gain: 0.16, vary: 0.06 }),
   cue('seam_free', { takes: takes('tools/seam-free', 1), gain: 0.13, vary: 0.04 }),
   cue('held_metal', {
     takes: takes('tools/metal-held', 3),
@@ -128,7 +127,22 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     caption: 'Stone grates and does not give.',
     vary: 0.05,
   }),
-  cue('cut_metal', { takes: takes('tools/scrape', 4), gain: 0.18, vary: 0.06 }),
+  // A flame that takes, burns and has an arc in it. In the sea it goes slower, and the water boils.
+  ...spoken('cut_strike', 'The cutter lights, and burns steadily.', {
+    takes: takes('tools/torch-lights', 1),
+    gain: 0.22,
+    vary: 0.03,
+  }),
+  cue('cut_flame', { takes: takes('tools/torch', 1), gain: 0.31, rise: 0.12, loops: true }),
+  cue('cut_arc', { takes: takes('tools/torch-arc', 2), gain: 0.085, rise: 0.05, loops: true }),
+  cue('cut_boil', {
+    takes: takes('tools/thermal', 1),
+    gain: 0.19,
+    rise: 0.3,
+    loops: true,
+    wet: true,
+    speed: 1.25,
+  }),
   cue('harvest_snip', { takes: takes('tools/snip', 3), gain: 0.29, vary: 0.08 }),
   cue('tongs_work', { takes: takes('tools/tongs', 3), gain: 0.26, vary: 0.06 }),
   cue('shell_clap', { takes: takes('tools/nutshell', 3), gain: 0.19, vary: 0.06, speed: 0.8 }),
