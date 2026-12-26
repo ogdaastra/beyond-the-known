@@ -111,6 +111,27 @@ it.each([null, hit(null), hit('unknown'), hit(a, 3.01)])(
   },
 );
 
+it('keeps up with a label that changes while it is looked at, and stays silent while it does not', () => {
+  const { system, emit, clock } = setup();
+  let charge = 83;
+  system.register(a, 'use', undefined, () => ({ text: 'Board', name: `${String(charge)}%` }));
+  const pass = () => {
+    for (let i = 0; i < 60; i++) {
+      clock.frame++;
+      system.update();
+    }
+  };
+  pass();
+  expect(emit).toHaveBeenCalledTimes(1);
+  charge = 84;
+  pass();
+  expect(emit).toHaveBeenCalledTimes(2);
+  expect(emit).toHaveBeenLastCalledWith(
+    'interaction:focus-changed',
+    expect.objectContaining({ target: a, name: '84%' }),
+  );
+});
+
 it('clears on unload and protects new registrations from stale cleanup', () => {
   const { system, emit } = setup();
   const remove = system.register(a, 'touch');

@@ -59,6 +59,9 @@ export interface PromptLabel {
   readonly scan?: string | undefined;
 }
 
+const wordsOf = (label?: PromptLabel) =>
+  label ? [label.text, label.name, label.scan, label.blocked].join('|') : '';
+
 interface Target {
   readonly id: EntityId;
   readonly verb: InteractionVerb;
@@ -88,6 +91,8 @@ export class InteractionSystem implements GameSystem {
   private farthest = 0;
   private scans = 0;
   private focused: Target | null = null;
+  /** The words that are up now. */
+  private said = '';
   private readonly vector = new Vector3();
   private readonly origin: [number, number, number] = [0, 0, 0];
   private readonly direction: [number, number, number] = [0, 0, 0];
@@ -185,6 +190,7 @@ export class InteractionSystem implements GameSystem {
   private announce(): void {
     const target = this.focused;
     const label = target?.label?.();
+    this.said = wordsOf(label);
     this.services?.bus.emit('interaction:focus-changed', {
       target: target?.id ?? null,
       verb: target?.verb ?? null,
@@ -198,6 +204,12 @@ export class InteractionSystem implements GameSystem {
   /** The focused target's label depends on something that just changed. */
   relabel(): void {
     if (this.focused?.label) this.announce();
+  }
+
+  /** What a label tells can change while it is looked at, such as a cell that fills up. */
+  private refresh(frame: number): void {
+    const label = this.focused?.label;
+    if (label && frame % 30 === 0 && wordsOf(label()) !== this.said) this.announce();
   }
 
   // Landmarks without a shape have ground pivots. Aim at the first metre above the pivot with some
@@ -302,6 +314,7 @@ export class InteractionSystem implements GameSystem {
     const barred = suspended && (aimed?.verb === 'scan') !== (suspended === 'scan');
     const target = barred ? null : aimed;
     this.focus(target);
+    this.refresh(clock.frame);
     if (target && target.verb !== 'scan') this.perform(services, target);
   }
 
