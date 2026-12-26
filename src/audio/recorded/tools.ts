@@ -84,7 +84,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     wet: true,
   }),
   cue('denied', { takes: takes('tools/denied', 1), gain: 0.19, speed: 1.15, wet: true }),
-  cue('survey_ping', { takes: takes('tools/survey', 1), gain: 0.19, wet: true }),
+  cue('survey_ping', { takes: takes('tools/survey', 1), gain: 0.107, wet: true }),
   cue('sled_ping', { takes: takes('tools/marker', 1), gain: 0.15, wet: true }),
   cue('sled_ping_first', {
     takes: takes('tools/marker', 1),
@@ -194,12 +194,12 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   // A scan lasts a second, so what is heard of it has to be there at once, and over the sea.
   cue('scan_run', {
     takes: takes('tools/scanner', 1),
-    gain: 0.4,
+    gain: 0.22,
     rise: 0.03,
     loops: true,
     wet: true,
   }),
-  cue('scan_done', { takes: takes('tools/marker', 1), gain: 0.13, speed: 1.5, wet: true }),
+  cue('scan_done', { takes: takes('tools/marker', 1), gain: 0.073, speed: 1.5, wet: true }),
   cue('scan_drop', { takes: takes('tools/click-double', 1), gain: 0.08, wet: true }),
   cue('use_air', {
     takes: takes('tools/oxygen', 1),
