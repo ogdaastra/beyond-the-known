@@ -35,6 +35,7 @@ import {
   type Piece,
   type Step,
 } from '../shapes';
+import { along, box } from './city-stone';
 import { climber } from './climbs';
 import { fallen, stack } from './parts';
 
@@ -48,26 +49,6 @@ import { fallen, stack } from './parts';
 
 const { min, max, abs, hypot } = Math;
 
-/** The nearest point of a way: how far off it is, and its level there. */
-function along({ at }: Pick<Way, 'at'>, x: number, z: number): [away: number, y: number] {
-  let away = Infinity;
-  let level = 0;
-  for (let i = 1; i < at.length; i++) {
-    const [ax, ay, az] = at[i - 1] ?? [0, 0, 0];
-    const [bx, by, bz] = at[i] ?? [0, 0, 0];
-    const dx = bx - ax,
-      dz = bz - az;
-    const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz));
-    const off = hypot(x - ax - t * dx, z - az - t * dz);
-    if (off < away) {
-      away = off;
-      level = ay + (by - ay) * t;
-    }
-  }
-  return [away, level];
-}
-const box = ([x0, z0]: Vec2, [x1, z1]: Vec2, x: number, z: number) =>
-  max(x0 - x, x - x1, z0 - z, z - z1);
 /** Smooth noise from -1 to 1, one bump for every `size` metres. */
 const bumps = (x: number, z: number, size: number) => 1.5 * noise(x / size, size, z / size);
 
@@ -165,20 +146,6 @@ export function height(x: number, z: number): number {
   cut(quay.at[1], max(abs(x - quay.at[0]), abs(z - quay.at[2])) - quay.half);
   cut(archive.floor, box(archive.min, archive.max, x, z));
   return y;
-}
-
-/** Dressed stone lines these places, so the rock behind it stays where the survey put it. */
-export function bare(x: number, z: number): number {
-  let off = box(archive.min, archive.max, x, z);
-  off = min(off, box(poolCourt.min, poolCourt.max, x, z));
-  off = min(off, max(abs(x - quay.at[0]), abs(z - quay.at[2])) - quay.half);
-  off = min(off, hypot(x - cistern.at[0], z - cistern.at[2]) - cistern.half);
-  for (const way of [undercroft, backWay, archive.way, cisternWay, ...ways])
-    off = min(off, along(way, x, z)[0] - way.half);
-  if (x > 250 && x < incline.head[0] + 4)
-    off = min(off, abs(z - incline.foot[2]) - incline.half - 0.6);
-  for (const { at, r } of Object.values(crest)) off = min(off, hypot(x - at[0], z - at[2]) - r);
-  return -(1 - smooth(off, 1.5, 6));
 }
 
 /** The same outline, moved outwards. */

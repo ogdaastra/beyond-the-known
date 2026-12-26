@@ -1,4 +1,8 @@
 import { blocks, clamp, cracks, mix, noise, roll, rough, smooth } from './noise';
+import { wornCliff } from './land/city-stone';
+import { outline } from './outline';
+
+export { outline };
 
 const { abs, cos, hypot, max, min, sin, sqrt } = Math;
 
@@ -42,27 +46,6 @@ export function smin(a: number, b: number, k: number): number {
 }
 export const smax = (a: number, b: number, k: number) => -smin(-a, -b, k);
 
-/** Metres from the edge of an outline, below zero inside it. */
-export function outline(edge: readonly P2[], x: number, z: number): number {
-  let least = Infinity;
-  let within = false;
-  let [ax, az] = edge[edge.length - 1] ?? [0, 0];
-  for (const [bx, bz] of edge) {
-    const dx = bx - ax,
-      dz = bz - az;
-    const px = x - ax,
-      pz = z - az;
-    const t = clamp((px * dx + pz * dz) / (dx * dx + dz * dz));
-    const ox = px - t * dx,
-      oz = pz - t * dz;
-    least = min(least, ox * ox + oz * oz);
-    if (az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * dx) within = !within;
-    ax = bx;
-    az = bz;
-  }
-  return within ? -sqrt(least) : sqrt(least);
-}
-
 /**
  * How a bare rock face stands in and out: hard beds jut over soft ones, and joints split them into
  * blocks. In metres, about -1 to 1. `soft` beds are the ones that caves and overhangs form in.
@@ -74,8 +57,9 @@ export function face(x: number, y: number, z: number): number {
   return old > 0 ? mix(newer, oldFace(x, y, z), old) : newer;
 }
 
-/** How much a place belongs to the dry land of the first region, 0 to 1. */
+/** How much the rock of a place is that of the first region and the city, 0 to 1. */
 export function oldRock(x: number, y: number, z: number): number {
+  if (x > 156) return wornCliff(x, y, z);
   // The rocks out in the bay belong to the sea, and a ship passes close by them.
   const north = x > -72 && x < 50 ? -32 : -118;
   if (y < -3.5 || x > 150 || z > 398 || x < -440 || z < north) return 0;
@@ -386,6 +370,7 @@ export function cutting(
     k = 0.8,
     top = 60,
     belly = 0,
+    bed,
     paint,
   }: {
     /** Metres that each side leans back for a metre up. Below zero it closes over. */
@@ -395,6 +380,8 @@ export function cutting(
     top?: number;
     /** Metres that running water has worn the sides back, just above the floor. */
     belly?: number;
+    /** Metres that the floor stands over its level, by how far out to the sides it is: 0 to 1. */
+    bed?: (x: number, z: number, floor: number, out: number) => number;
     paint?: Paint;
   } = {},
 ): Piece {
@@ -408,13 +395,14 @@ export function cutting(
     ...(paint && { paint }),
     d(x, y, z) {
       nearest(points, x, z, found);
-      const [off = 0, floor = 0, half = 1] = found;
+      const [off = 0, level = 0, half = 1] = found;
+      const floor = bed ? level + bed(x, z, level, min(1, off / half)) : level;
       const up = y - floor;
-      let wall = (off - half - max(0, up) * lean) / sqrt(1 + lean * lean);
+      let wall = (off - half - max(0, y - level) * lean) / sqrt(1 + lean * lean);
       if (belly) wall -= belly * smooth(up, -1, 1) * (1 - smooth(up, 1.6, 4.6));
       if (abs(wall) < 5 && wild > 0) wall += wild * face(x, y, z);
-      const bed = floor - y + 0.2 * wild * noise(x / 3.3, 4, z / 3.3);
-      return smax(wall, bed, 0.6);
+      const under = floor - y + 0.2 * wild * noise(x / 3.3, 4, z / 3.3);
+      return smax(wall, under, 0.6);
     },
   };
 }

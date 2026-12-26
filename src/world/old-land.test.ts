@@ -26,7 +26,7 @@ it('knows where the drops have become slopes since the fifth', () => {
     [16, 8, 80],
     [500, 20, 200],
     [600, -20, -300],
-    [-120, -20, 600],
+    [-120, -20, 640],
   ] as const)
     expect(sameLand(5, [...at]), at.join()).toBe(true);
   for (const at of [
@@ -60,7 +60,7 @@ it('knows where the sea near the shore has been lowered since the seventh', () =
     // On dry land, and past everything that has changed.
     [500, 20, 200],
     [-600, -81, 30],
-    [0, -12, 560],
+    [80, -12, 650],
     [600, -20, -300],
   ] as const)
     expect(sameLand(7, [...at]), at.join()).toBe(true);
@@ -162,4 +162,16 @@ it('knows where the last roads have come down since the sixteenth, over the hall
   }
   expect(sameLand(16, [60, 20, 210])).toBe(true);
   expect(sameLand(16, [40, -240, -242])).toBe(true);
+});
+
+it('knows where the cleft has filled and the cliffs of the city have worn since the seventeenth', () => {
+  for (const land of [2, 9, 16, 17]) {
+    expect(sameLand(land, [-120, -24, 482])).toBe(false);
+    expect(sameLand(land, [160, -60, 514])).toBe(false);
+    expect(sameLand(land, [376, 40, 110])).toBe(false);
+    expect(sameLand(land, [16, 8, 80])).toBe(true);
+  }
+  // Not on top of its walls, nor in the sea before the city.
+  expect(sameLand(17, [54, 46, 442])).toBe(true);
+  expect(sameLand(17, [240, -20, -40])).toBe(true);
 });

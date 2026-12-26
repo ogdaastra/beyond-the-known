@@ -5,6 +5,7 @@ import { TILE, type Land, type Tile } from '../world';
 import * as basin from './basin';
 import { caves } from './caves';
 import * as city from './city';
+import { bare } from './city-stone';
 import * as expanse from './expanse';
 import { beyond } from './deep';
 import { far, near } from './far';
@@ -120,7 +121,7 @@ chart.forEach((row, k) => {
 export const land: Land = {
   tiles,
   height,
-  bare: (x, z) => (x > 140 && near(x, z) > 0.5 ? city.bare(x, z) : 0),
+  bare: (x, z) => (x > 140 && near(x, z) > 0.5 ? bare(x, z) : 0),
   // What sank has been worn smooth.
   worn: (x, z) =>
     0.9 * Math.max(1 - near(x, z), smooth(beyond(x, z), -4, 8)) * (1 - lieOf(x, z).share),
