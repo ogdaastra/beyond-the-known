@@ -1,6 +1,6 @@
 import type { Vec2, Vec3 } from '../../contracts';
 import { raiseFin } from './fin';
-import { along, carved, inset, Mason, tone, within, type CityServices } from './mason';
+import { along, carved, inset, Mason, roll, tone, within, type CityServices } from './mason';
 import {
   archive,
   archiveStair,
@@ -291,8 +291,9 @@ export function buildCourts(services: CityServices): () => void {
         m.within([x, z], () => {
           m.face(
             [p(x, z), p(x + 2, z), p(x + 2, z + 2), p(x, z + 2)],
-            (x + z) % 4 ? tone.slate : tone.deep,
-            [0.72],
+            // The plain bed that the floor lies on.
+            0x4f4a63,
+            [0.7 + 0.1 * roll(x, c, z)],
           );
           const edge = (a: Vec2, b: Vec2, nx: number, nz: number) => {
             const next = ceiling(x + 1 + nx * 2, z + 1 + nz * 2);
