@@ -30,7 +30,7 @@ const RETIRED_NAMES = Object.entries({
   '[Ff]abricators?': 'a bodger',
   '[Hh]abitats?': 'a home, and the brickie that builds it',
   'Atlas(es)?': 'the Navvy',
-  'M(anta|ANTA)s?': 'the Mantis',
+  'M(antis|ANTIS)(es)?': 'the Manta',
   '[Bb]lueprints?': 'working it out, or worked out',
   '[Rr]ebreathers?': 'the chalk lung',
   '[Pp]ower cells?': 'a dry cell',
