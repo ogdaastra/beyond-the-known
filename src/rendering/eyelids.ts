@@ -14,8 +14,19 @@ const ramp = (n: number, from: number, to: number) => {
   return t * t * (3 - 2 * t);
 };
 
+type Moments = readonly (readonly [seconds: number, value: number])[];
+/** Smoothly from one moment to the next, and the last one for ever. */
+function along(moments: Moments, time: number): number {
+  let before = moments[0] ?? [0, 0];
+  for (const next of moments) {
+    if (time < next[0]) return before[1] + (next[1] - before[1]) * ramp(time, before[0], next[0]);
+    before = next;
+  }
+  return before[1];
+}
+
 /** How far the eyes are open so many seconds after somebody comes to. They try it twice. */
-const waking: readonly (readonly [seconds: number, open: number])[] = [
+const waking: Moments = [
   [0, 0],
   [0.35, 0],
   [0.85, 0.42],
@@ -29,23 +40,30 @@ const waking: readonly (readonly [seconds: number, open: number])[] = [
 /** Seconds of a blink, and the part of it in which the lids come down. */
 const BLINK = 0.26;
 const DOWN = 0.34;
+/** How far the lids are shut so long after a wince. They are pressed together, and trust the light slowly. */
+const wincing: Moments = [
+  [0, 0],
+  [0.13, 0.94],
+  [0.36, 0.97],
+  [0.62, 0.55],
+  [0.78, 0.66],
+  [1.5, 0],
+];
 /** Seconds that the eyes take to fall shut. */
 const FALLS = 0.45;
 /** How far the lids come down against the sun. */
 const SQUINT = 0.3;
+/** The part of the glare that a hand before the sun takes away. Some light comes in past it. */
+const COVERED = 0.88;
 /** Metres in which something can stand before the sun, and seconds between two looks. */
 const SHADE = 260;
 const LOOKS = 0.2;
 
 /** How far open the eyes are, that long after they began to wake. */
-export function wakes(time: number): number {
-  let before = waking[0] ?? [0, 0];
-  for (const next of waking) {
-    if (time < next[0]) return before[1] + (next[1] - before[1]) * ramp(time, before[0], next[0]);
-    before = next;
-  }
-  return 1;
-}
+export const wakes = (time: number): number => along(waking, time);
+
+/** How far shut they are, that long after they winced. */
+export const winces = (time: number): number => along(wincing, time);
 
 /** How much the sun dazzles somebody who looks that way, from 0 to 1, with nothing in between. */
 export function glareOf(
@@ -113,8 +131,10 @@ export class Eyelids implements GameSystem {
   private woke = Infinity;
   private blinked = Infinity;
   private blinks = 0;
+  private winced = Infinity;
   private squint = 0;
-  private dazzled = 0;
+  /** How much the sun dazzles them with nothing before it but the world, from 0 to 1. */
+  dazzled = 0;
   private lookIn = 0;
   /** Drawn a few times at the start, open, so that the first blink costs nothing. */
   private warm = 3;
@@ -126,6 +146,8 @@ export class Eyelids implements GameSystem {
     private readonly still: () => boolean,
     /** They see the world through something else than their own eyes, or from under a roof. */
     private readonly shaded: () => boolean,
+    /** How much of the sun they keep off with their own hand, from 0 to 1. */
+    private readonly covered: () => number = () => 0,
   ) {
     this.geometry.setAttribute(
       'position',
@@ -157,7 +179,7 @@ export class Eyelids implements GameSystem {
       services.bus.on('save:loaded', () => {
         this.over = this.asleep = false;
         this.fallen = this.squint = this.dazzled = 0;
-        this.woke = this.blinked = Infinity;
+        this.woke = this.blinked = this.winced = Infinity;
       }),
     );
   }
@@ -176,6 +198,11 @@ export class Eyelids implements GameSystem {
     this.blinks = strength;
   }
 
+  /** Press them shut against the light, and open them again with care. */
+  wince(): void {
+    if (!this.still()) this.winced = 0;
+  }
+
   /** Into the sun, with nothing before it. */
   private glare({ render, sky, physics, world }: GameServices): number {
     if (!sky || this.shaded()) return 0;
@@ -192,7 +219,7 @@ export class Eyelids implements GameSystem {
     const { clock, render } = services;
     if (this.still()) {
       this.asleep = false;
-      this.woke = this.blinked = Infinity;
+      this.woke = this.blinked = this.winced = Infinity;
       this.squint = this.dazzled = 0;
       render.dazzle?.(0);
       this.show(0);
@@ -203,20 +230,28 @@ export class Eyelids implements GameSystem {
     if (!clock.paused) {
       this.woke += dt;
       this.blinked += dt;
+      this.winced += dt;
       this.lookIn -= dt;
       if (this.lookIn <= 0) {
         this.lookIn = LOOKS;
         this.dazzled = this.glare(services);
       }
       // Lids are quick to come down against the sun, and slow to trust it.
-      const rate = this.dazzled > this.squint ? 7 : 2.2;
-      this.squint += (this.dazzled - this.squint) * (1 - exp(-rate * dt));
+      const dazzled = this.dazzled * (1 - COVERED * this.covered());
+      const rate = dazzled > this.squint ? 7 : 2.2;
+      this.squint += (dazzled - this.squint) * (1 - exp(-rate * dt));
       render.dazzle?.(this.squint < 0.01 ? 0 : this.squint);
     }
     const t = this.blinked / BLINK;
     const blink = t < DOWN ? ramp(t, 0, DOWN) : 1 - ramp(t, DOWN, 1);
     this.show(
-      max(ramp(this.fallen, 0, 1), 1 - wakes(this.woke), blink * this.blinks, SQUINT * this.squint),
+      max(
+        ramp(this.fallen, 0, 1),
+        1 - wakes(this.woke),
+        blink * this.blinks,
+        winces(this.winced),
+        SQUINT * this.squint,
+      ),
     );
   }
 
