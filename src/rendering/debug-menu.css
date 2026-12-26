@@ -6,13 +6,14 @@
   max-height: 85vh;
   box-sizing: border-box;
   padding: 1rem;
-  background: #101c28;
-  color: #f0f1df;
-  border: 1px solid #517080;
-  border-top: 3px solid #3fd6ff;
-  font:
-    1rem/1.5 system-ui,
-    sans-serif;
+  color: var(--paper);
+  background: var(--sheet);
+  border: 0;
+  border-radius: var(--corner);
+  box-shadow: var(--edge);
+  backdrop-filter: var(--frost);
+  text-shadow: var(--shade);
+  font: 1rem/1.5 var(--face);
   color-scheme: dark;
 }
 .engine-debug::backdrop {
@@ -34,10 +35,10 @@
   padding: 0.5rem 0;
   border: 0;
   min-width: 0;
-  border-top: 1px solid #517080;
+  border-top: 1px solid var(--line);
 }
 .engine-debug legend {
-  color: #b1c5ca;
+  color: var(--muted);
   padding: 0 0.4rem 0 0;
 }
 .engine-debug :is(input, select, button) {
@@ -46,9 +47,9 @@
   font: inherit;
   font-size: 0.9rem;
   color: inherit;
-  background: #1b3244;
-  border: 1px solid #517080;
-  border-radius: 4px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: var(--pill);
 }
 .engine-debug input {
   width: 100%;
@@ -61,11 +62,12 @@
   cursor: pointer;
 }
 .engine-debug button:is(:hover, [aria-pressed='true'], [type='submit']) {
-  background: #3fd6ff;
-  color: #101c28;
+  background: var(--gold);
+  color: var(--ink);
+  text-shadow: none;
 }
 .engine-debug :focus-visible {
-  outline: 2px solid #ffe1b2;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .engine-debug form div {

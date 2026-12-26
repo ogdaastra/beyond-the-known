@@ -4,6 +4,7 @@ import { manageSlots, checkpointTime, slotName, type SlotMenu } from './slots';
 import { difficultyField, type Difficulty } from './difficulty';
 import landscape from '../../assets/textures/title-bay.webp?url';
 import { menuAction } from './menu-icons';
+import './glass.css';
 import './menus.css';
 import './title.css';
 

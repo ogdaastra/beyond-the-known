@@ -50,7 +50,7 @@
   }
   /* It lies across the machine itself here, which is a lot brighter than a room. */
   .bench-menu > .holo-glass {
-    background-color: rgb(3 26 36 / 62%);
+    background-color: rgb(var(--night) / 45%);
   }
   .bench-menu .kit-head {
     display: flex;
@@ -74,7 +74,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-motion='full'] .bench-menu[data-tear] {
+  [data-motion='full'] .bench-menu[data-tear] > .kit-body {
     filter: url('#bench-tear');
   }
 }

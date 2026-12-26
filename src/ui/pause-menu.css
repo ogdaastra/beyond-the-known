@@ -1,10 +1,12 @@
 .pause-open,
 #ui-root > .save-controls:not([open]) {
   position: fixed;
-  background: #0a1d23bf;
+  background: var(--glass);
+  box-shadow: var(--edge);
+  backdrop-filter: var(--frost);
   color: var(--paper);
   border: 0;
-  border-radius: 0.25rem;
+  border-radius: var(--pill);
   font: 1rem/1 var(--face);
 }
 .pause-open {
@@ -21,7 +23,7 @@
   stroke-width: 3;
 }
 .pause-open:hover {
-  background: #17363d;
+  background: var(--thick);
 }
 [data-mouse-look] > .pause-open,
 [data-mouse-look] > .save-controls:not([data-warning]),
@@ -38,7 +40,8 @@
 }
 /*
  * The picture stops and stays where it is, and the water gets darker from the left, as on the title.
- * The list stands in it as words, and whatever is open is a sheet beside it, from top to bottom.
+ * The list stands in it as words, and whatever is open is a sheet of glass beside it. The dark is
+ * behind the dialog and not on it, or the glass would have that behind it in place of the picture.
  */
 .pause-menu {
   width: 100%;
@@ -49,13 +52,19 @@
   padding: 0;
   border-radius: 0;
   box-shadow: none;
-  background: linear-gradient(90deg, #04151bdb, #04151ba8 24%, #04151b33 60%, #04151b1f);
+  background: none;
+  backdrop-filter: none;
   /* Nothing in it may be scrolled to while it moves. In a low window, the list itself scrolls. */
   overflow: clip;
 }
 .pause-menu::backdrop {
-  background: transparent;
-  backdrop-filter: none;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--night) / 82%),
+    rgb(var(--night) / 58%) 24%,
+    rgb(var(--night) / 16%) 60%,
+    rgb(var(--night) / 6%)
+  );
 }
 .pause-menu[open] {
   display: grid;
@@ -75,9 +84,15 @@
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
-  height: 100dvh;
-  padding: 7vh 2.6em 4vh;
-  background: #071c22ed;
+  --gap: clamp(0.5rem, 2.2vh, 1.6rem);
+  height: calc(100dvh - 2 * var(--gap));
+  margin: var(--gap) var(--gap) var(--gap) 0;
+  padding: clamp(1rem, 4.8vh, 4rem) 2.2em clamp(0.8rem, 3vh, 2.4rem);
+  border-radius: var(--corner);
+  background: var(--sheet);
+  box-shadow: var(--edge);
+  backdrop-filter: var(--frost);
+  text-shadow: var(--shade);
   /* As large as the words beside it where there is room, to be read from further away. */
   font-size: clamp(1em, 0.94vw, 1.35em);
   overflow-y: auto;
@@ -106,7 +121,7 @@
   background: none;
   font-size: 1.3em;
   font-weight: 500;
-  text-shadow: 0 1px 5px #04151b;
+  text-shadow: 0 1px 5px rgb(var(--night));
   text-underline-offset: 0.28em;
   text-decoration-thickness: 2px;
 }
@@ -201,10 +216,10 @@
   pointer-events: none;
 }
 .setting-groups label:hover::before {
-  background: #7dfbe612;
+  background: rgb(196 232 250 / 8%);
 }
 :is(.setting-groups label, .binding):has(:focus-visible)::before {
-  background: #ffc27a21;
+  background: rgb(255 194 122 / 15%);
 }
 :is(
   .setting-groups label:has(:focus-visible) > span:first-child,
@@ -247,19 +262,19 @@
   width: min(11em, 36%);
   height: 1.4em;
   appearance: none;
-  background: linear-gradient(to right, var(--gold) var(--fill), #7dfbe638 var(--fill)) center /
-    100% 3px no-repeat;
+  background: linear-gradient(to right, var(--gold) var(--fill), rgb(196 232 250 / 32%) var(--fill))
+    center / 100% 4px no-repeat;
 }
 .setting-groups input[type='range']::-webkit-slider-thumb {
   appearance: none;
-  width: 0.88em;
-  height: 0.88em;
-  border-radius: 0.12em;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
   background: var(--gold);
 }
 .setting-groups input[type='range']::-moz-range-thumb {
   border: 0;
-  border-radius: 0.12em;
+  border-radius: 50%;
   background: var(--gold);
 }
 .setting-groups input[type='range']::-moz-range-track {
@@ -278,9 +293,9 @@
   width: 2.35em;
   height: 1.35em;
   padding: 0.16em;
-  background: transparent;
-  border: 1px solid var(--muted);
-  border-radius: 0.2em;
+  background: var(--well);
+  border: 1px solid rgb(196 232 250 / 55%);
+  border-radius: 1em;
 }
 :is(.setting-groups, .title-difficulty) input[type='checkbox']::before {
   content: '';
@@ -288,7 +303,7 @@
   width: 0.89em;
   height: 0.89em;
   background: var(--muted);
-  border-radius: 0.1em;
+  border-radius: 50%;
 }
 :is(.setting-groups, .title-difficulty) input:checked {
   background: var(--gold);
@@ -297,7 +312,7 @@
 :is(.setting-groups, .title-difficulty) input:checked::before {
   /* To the other end of its track. */
   translate: calc(1.14em - 2px);
-  background: #0a222b;
+  background: var(--ink);
 }
 .setting-groups select {
   min-width: min(10em, 100%);
@@ -306,7 +321,7 @@
 :is(.setting-groups, .title-difficulty) select {
   --on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffc27a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 2l4 4-4 4'/%3E%3C/svg%3E");
   --back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffc27a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2L4 6l4 4'/%3E%3C/svg%3E");
-  --down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%239dcfcc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E");
+  --down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23cdeaf8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E");
   appearance: none;
   padding-inline: 1.9em;
   text-align: center;
@@ -352,11 +367,11 @@
 }
 /* Every button of the controller stands under the others, and so does every key. */
 .binding button[data-pad] {
-  flex: 0 0 6.2em;
+  flex: 0 0 5.6em;
 }
 .binding:not(:has(> [data-pad]))::after {
   content: '';
-  flex: 0 0 calc(6.2em * 0.88);
+  flex: 0 0 calc(5.6em * 0.88);
 }
 .bindings h3 {
   margin: 1.3em 0 0.35em;
@@ -461,7 +476,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19em), 1fr));
   align-content: start;
-  column-gap: 2.8em;
+  column-gap: 2.2em;
 }
 /* The page of saves has the title, and the list of actions is always open there. */
 .pause-page .save-controls {
@@ -503,15 +518,15 @@
 .pause-menu[data-alone] :is(.pause-rail, [data-journey]) {
   display: none;
 }
-.pause-menu[data-alone] {
+.pause-menu[data-alone]::backdrop {
   background: none;
 }
 .pause-menu[data-alone][open] {
   grid-template-columns: minmax(0, calc(max(50em, 45vw) + 9vw));
 }
 .pause-menu[data-alone] .pause-page {
-  padding-left: 9vw;
-  background: #071c22;
+  margin-left: var(--gap);
+  padding-left: calc(9vw - var(--gap));
 }
 /* No room for both: a page takes the place of the list. */
 @media (max-width: 940px), (max-height: 420px) {

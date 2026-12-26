@@ -10,10 +10,6 @@ const STRIPS = [
   [0.012, 0.03],
   [0.006, 0.018],
 ] as const;
-const RED = '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0';
-/** Two halves over each other let less through than the one picture did, and would leave a dark bar. */
-const THIN = '1.33 0 0 0 0  0 1.33 0 0 0  0 0 1.33 0 0  0 0 0 0.75 0';
-const REST = '0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0';
 
 function shape(name: string, attributes: Readonly<Record<string, string>>, ...inside: Element[]) {
   const node = document.createElementNS(SVG, name);
@@ -28,23 +24,17 @@ function shape(name: string, attributes: Readonly<Record<string, string>>, ...in
  * for somebody who asked for less motion. `name` is what the style sheet calls its tear.
  */
 export function hologram(dialog: HTMLElement, name = 'holo-tear') {
-  // Each strip is cut out of the picture and put back a little to the side, its red not quite as far.
+  // Each strip is cut out of the picture and put back a little to the side.
   const strips = STRIPS.map(([least, most], i) => {
     const id = String(i);
     const cut = shape('feFlood', { result: `hole${id}`, x: '-0.05', width: '1.1' });
-    const part = (values: string, name: string) => ({
-      move: shape('feOffset', { in: 'SourceGraphic', x: '-0.05', width: '1.1' }),
-      keep: shape('feColorMatrix', { values, result: name + id }),
+    const strip = shape('feOffset', {
+      in: 'SourceGraphic',
+      x: '-0.05',
+      width: '1.1',
+      result: `strip${id}`,
     });
-    const red = part(RED, 'red');
-    const rest = part(REST, 'rest');
-    const join = shape('feBlend', {
-      in: `red${id}`,
-      in2: `rest${id}`,
-      mode: 'screen',
-    });
-    const thin = shape('feColorMatrix', { values: THIN, result: `strip${id}` });
-    const all = [cut, red.move, red.keep, rest.move, rest.keep, join, thin];
+    const all = [cut, strip];
     return {
       all,
       slip: () => {
@@ -55,8 +45,7 @@ export function hologram(dialog: HTMLElement, name = 'holo-tear') {
           node.setAttribute('height', String(height));
         }
         const far = (Math.random() < 0.5 ? -1 : 1) * (0.006 + 0.016 * Math.random());
-        red.move.setAttribute('dx', String(far * 0.55));
-        rest.move.setAttribute('dx', String(far));
+        strip.setAttribute('dx', String(far));
       },
     };
   });

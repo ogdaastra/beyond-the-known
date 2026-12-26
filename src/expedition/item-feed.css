@@ -6,7 +6,7 @@
   display: grid;
   gap: 0.4rem;
   pointer-events: none;
-  color: #f2f9ff;
+  color: var(--paper);
   font: calc(1rem * var(--text-scale, 1)) / 1.25 var(--face);
 }
 [data-mouse-look]:not(:has(> .save-controls[data-warning])) > .item-feed {
@@ -32,12 +32,11 @@
   align-items: center;
   gap: 0.7em;
   padding: 0.3em 1.1em 0.3em 0.7em;
-  /* The same blue glass as the pills at the top, with a smaller blur, which costs less. */
   border-radius: 1.6em;
-  background: linear-gradient(to bottom, rgb(118 190 226 / 40%), rgb(14 74 122 / 66%));
-  box-shadow: inset 0 0 0 1px rgb(196 232 250 / 24%);
-  backdrop-filter: blur(8px);
-  text-shadow: 0 1px 3px rgb(4 24 58 / 70%);
+  background: var(--glass);
+  box-shadow: var(--edge);
+  backdrop-filter: var(--frost);
+  text-shadow: var(--shade);
   transition:
     opacity 0.7s ease-in-out,
     transform 0.7s ease-in-out;
@@ -70,7 +69,7 @@
   display: none;
 }
 .item-feed small {
-  color: #bfe0ff;
+  color: var(--muted);
   font-size: max(0.84em, 12px);
 }
 @media (prefers-reduced-motion: no-preference) {

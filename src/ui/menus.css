@@ -5,17 +5,6 @@
   font-display: swap;
 }
 #ui-root {
-  --face: Saira, 'Segoe UI', system-ui, sans-serif;
-  --paper: #eafffb;
-  --muted: #9dcfcc;
-  --gold: #ffc27a;
-  --lit: #7dfbe6;
-  --line: #7dfbe633;
-  --control: #7dfbe614;
-  --panel: #0a1d23f5;
-  --panel-shadow: 0 1em 3em #0006;
-  --focus: #ffe2b8;
-  --round: 0.2rem;
   --inset: clamp(1rem, 3vw, 2.4rem);
 }
 .menu-icon {
@@ -33,20 +22,20 @@
   font: calc(1rem * var(--text-scale, 1)) / 1.45 var(--face);
   color: var(--paper);
   font-variant-numeric: tabular-nums;
-  scrollbar-color: #7dfbe666 transparent;
+  scrollbar-color: rgb(196 232 250 / 45%) transparent;
   scrollbar-width: thin;
   overscroll-behavior: contain;
 }
 :is(.pause-menu, .kit-menu)::backdrop {
-  background: #030c17a8;
-  backdrop-filter: blur(6px);
+  background: rgb(var(--night) / 55%);
 }
 :where(.pause-menu, .slot-dialog, .kit-menu) {
   box-sizing: border-box;
   border: 0;
-  border-radius: 0.25rem;
-  background: var(--panel);
-  box-shadow: var(--panel-shadow);
+  border-radius: var(--corner);
+  background: var(--sheet);
+  box-shadow: var(--edge);
+  backdrop-filter: var(--frost);
   padding: var(--inset);
   max-width: 96vw;
   max-height: 94dvh;
@@ -71,14 +60,14 @@
 :where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls, .kit-menu)
   :where(button, select, input:not([type])) {
   padding: 0.48em 0.9em;
-  background: var(--control);
+  background: var(--lift);
   border: 1px solid transparent;
-  border-radius: var(--round);
+  border-radius: var(--pill);
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 :where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls, .kit-menu) option {
-  background: #06232e;
+  background: #0e3e64;
   color: var(--paper);
 }
 #ui-root :is(button, summary, select, input, textarea):focus-visible {
@@ -87,7 +76,7 @@
 }
 :where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls, .kit-menu)
   :is(button:enabled, summary, select):hover {
-  background-color: #7dfbe62e;
+  background-color: var(--lift-lit);
   border-color: transparent;
 }
 :where(.title-screen, .pause-menu, .slot-dialog, .opening, .save-controls) button:disabled {

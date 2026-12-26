@@ -6,9 +6,10 @@
   max-width: min(25em, 92vw);
   box-sizing: border-box;
   border: 0;
-  border-radius: 0.25rem;
-  background: var(--panel);
-  box-shadow: var(--panel-shadow);
+  border-radius: var(--corner);
+  background: var(--sheet);
+  box-shadow: var(--edge);
+  backdrop-filter: var(--frost);
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
 }

@@ -1,0 +1,44 @@
+/*
+ * One material for everything that lies over the picture: blue frosted glass, as the notices along
+ * the top had it first. The sea is seen through it, clear at its upper edge and darker where it
+ * gets thick. Things sink into it (`--well`) or stand on it (`--lift`), corners are round, and gold
+ * is only for what is chosen. Every sheet, pill, prompt and button takes its colours from here.
+ */
+#ui-root {
+  --face: Saira, 'Segoe UI', system-ui, sans-serif;
+  /* Words on it, those that say less, and those on gold. */
+  --paper: #f4fbff;
+  --muted: #cdeaf8;
+  --ink: #0b2f4d;
+  /* Signs and lines of light, and what is chosen. */
+  --lit: #a8dcf6;
+  --gold: #ffc27a;
+  --gold-lit: #ffdcae;
+  --focus: #ffe2b8;
+  --met: #93f0cd;
+  --alarm: #ffa288;
+  --line: rgb(196 232 250 / 20%);
+  /* A pill with a few words, a sheet with many, and what stands in the view for a long time. */
+  --glass: linear-gradient(to bottom, rgb(118 190 226 / 40%), rgb(14 74 122 / 66%));
+  --sheet: linear-gradient(to bottom, rgb(60 124 164 / 70%), rgb(11 54 92 / 78%) 9em);
+  --thick: linear-gradient(to bottom, rgb(42 98 136 / 90%), rgb(14 62 100 / 92%));
+  --edge: inset 0 0 0 1px rgb(196 232 250 / 24%);
+  --shade: 0 1px 2px rgb(3 26 48 / 60%);
+  /* What is behind it, out of focus. Nothing else costs as much, so `--thick` goes without. */
+  --frost: blur(12px) saturate(1.25);
+  --well: rgb(3 34 62 / 50%);
+  --lift: rgb(196 232 250 / 13%);
+  --lift-lit: rgb(196 232 250 / 27%);
+  --chosen: rgb(255 194 122 / 22%);
+  /* Water that is too dark to see through, for the words that lie on the picture itself. */
+  --night: 4 24 42;
+  --round: 0.7rem;
+  --corner: 1.3rem;
+  --pill: 2em;
+}
+/* On the lowest graphics nothing is out of focus behind it, and it is thicker to make up for that. */
+#ui-root[data-glass='plain'] {
+  --glass: linear-gradient(to bottom, rgb(54 116 154 / 86%), rgb(14 66 108 / 90%));
+  --sheet: linear-gradient(to bottom, rgb(42 98 136 / 94%), rgb(11 50 84 / 95%) 9em);
+  --frost: none;
+}

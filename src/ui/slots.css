@@ -1,14 +1,13 @@
 /* A sheet from top to bottom at the left, where the words of the title are, as its settings are. */
 .slot-dialog {
   width: min(100%, calc(max(50em, 45vw) + 9vw));
-  height: 100%;
-  max-width: none;
+  --gap: clamp(0.5rem, 2.2vh, 1.6rem);
+  height: calc(100% - 2 * var(--gap));
+  max-width: calc(100% - 2 * var(--gap));
   max-height: none;
-  margin: 0;
-  padding: 7vh 2.6em 4vh 9vw;
-  border-radius: 0;
-  background: #071c22;
-  box-shadow: none;
+  margin: var(--gap);
+  padding: 5vh 2.6em 3vh calc(9vw - var(--gap));
+  text-shadow: var(--shade);
   overflow-y: auto;
 }
 .slot-dialog[open] {
@@ -17,7 +16,6 @@
 }
 .slot-dialog::backdrop {
   background: transparent;
-  backdrop-filter: none;
 }
 .slot-dialog > * {
   flex: none;
@@ -57,7 +55,7 @@
   border-radius: var(--round);
 }
 .slot-dialog section:has(:focus-visible)::before {
-  background: #ffc27a1c;
+  background: rgb(255 194 122 / 14%);
 }
 .slot-dialog section:last-of-type {
   border-bottom: 1px solid var(--line);
@@ -96,11 +94,11 @@
 }
 .slot-dialog section button:first-of-type {
   color: var(--gold);
-  background-color: #ffc27a24;
+  background-color: var(--well);
 }
 .slot-dialog section button:first-of-type:hover {
   background-color: var(--gold);
-  color: #0a222b;
+  color: var(--ink);
 }
 @media (max-height: 500px) {
   .slot-dialog section {

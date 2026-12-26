@@ -20,7 +20,13 @@
 }
 /* The same dark water on the left as on the title, and the words where its menu was. */
 .opening::backdrop {
-  background: linear-gradient(78deg, #04151bf2 0 18%, #04151bc4 38%, #04151b59 62%, #04151b24);
+  background: linear-gradient(
+    78deg,
+    rgb(var(--night) / 95%) 0 18%,
+    rgb(var(--night) / 77%) 38%,
+    rgb(var(--night) / 35%) 62%,
+    rgb(var(--night) / 14%)
+  );
 }
 .opening section {
   box-sizing: border-box;
@@ -32,7 +38,7 @@
   max-width: 30ch;
   margin: 0.35em 0 0;
   text-wrap: pretty;
-  text-shadow: 0 1px 6px #04151b;
+  text-shadow: 0 1px 6px rgb(var(--night));
   color: var(--paper);
 }
 .opening section > div > div {
@@ -46,7 +52,7 @@
   border: 0;
   color: var(--paper);
   background: none;
-  text-shadow: 0 1px 5px #04151b;
+  text-shadow: 0 1px 5px rgb(var(--night));
   text-underline-offset: 0.28em;
   text-decoration-thickness: 2px;
   cursor: pointer;
@@ -90,7 +96,7 @@
   color: var(--muted);
   margin: 0;
   font: 500 1.05em/1.25 var(--face);
-  text-shadow: 0 1px 4px #00101b;
+  text-shadow: 0 1px 4px rgb(var(--night));
 }
 #ui-root .opening button[aria-pressed='true'] {
   color: var(--gold);

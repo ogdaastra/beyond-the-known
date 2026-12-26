@@ -6,9 +6,10 @@
   pointer-events: none;
   opacity: var(--shown, 1);
   padding: 0.35em 0.8em;
-  border-radius: var(--round);
+  border-radius: var(--pill);
   color: var(--paper);
-  background: #0a1d23e6;
+  background: var(--thick);
+  box-shadow: var(--edge);
   font: 600 calc(1.125rem * var(--text-scale, 1))/1.5 var(--face);
 }
 
@@ -27,7 +28,7 @@
   margin-right: 0.4em;
   vertical-align: -0.3em;
   fill: none;
-  stroke: #7dffe4;
+  stroke: var(--lit);
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -44,7 +45,7 @@
 
 .interaction-prompt small {
   display: block;
-  color: #b1c5ca;
+  color: var(--muted);
   font-size: 0.78em;
   font-weight: 500;
   line-height: 1.35;
