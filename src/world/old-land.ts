@@ -93,6 +93,23 @@ const worn: typeof sank = [[-448, -118, 156, 430]];
 /** Metres under the sea from where nothing of that reaches. */
 const WET = -8;
 const landing = [-14, 58, 42, 90] as const;
+/** Where the last roads of the other regions have come down to slopes and ledges since the sixteenth. */
+const strewn: typeof sank = [
+  [-6, -262, 74, -218],
+  [255, -24, 378, 156],
+  [-360, 2, -320, 34],
+  [-326, 318, -276, 384],
+  [66, 350, 128, 384],
+  [-376, 378, 128, 512],
+  [-212, 512, -80, 546],
+];
+/** And the same in the halls far under the land. */
+const strewnBelow: typeof sank = [
+  [-360, 0, -242, 108],
+  [-216, 196, 56, 310],
+];
+/** Under this it is the halls. */
+const HALLS = -150;
 /** Metres over the sea from where that does not matter. */
 const DRY = 3;
 /** Metres round a point that have to be the same too, so that a large home is all on old ground. */
@@ -108,6 +125,8 @@ export function sameLand(land: number, [x, y, z]: Vec3): boolean {
       ([x0, z0, x1, z1]) => x > x0 - ROUND && x < x1 + ROUND && z > z0 - ROUND && z < z1 + ROUND,
     );
   const atLanding = x > landing[0] && x < landing[2] && z > landing[1] && z < landing[3];
+  if (touches(y < HALLS ? strewnBelow : strewn)) return false;
+  if (land === 16) return true;
   if (y > WET && touches(worn) && !atLanding) return false;
   if (land === 15) return true;
   if (touches(parted)) return false;

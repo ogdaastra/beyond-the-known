@@ -24,17 +24,18 @@ import { clamp, noise, rough, smooth } from '../noise';
 import {
   blob,
   bore,
+  causeway,
   chamber,
   cutting,
   mesa,
   outline,
   passage,
-  road,
   shaft,
   type P2,
   type Piece,
   type Step,
 } from '../shapes';
+import { climber } from './climbs';
 import { fallen, stack } from './parts';
 
 /**
@@ -218,6 +219,7 @@ const pit = ([x, z]: Vec2, wide: number, deep: number, floor: number): Piece =>
 
 export function pieces(): Piece[] {
   const list: Piece[] = [];
+  const climb = climber(height, list);
   // Buttresses against the cut sides of the courts, with softer beds between them.
   list.push(
     mesa(wider(courtEdge, 4), {
@@ -320,8 +322,21 @@ export function pieces(): Piece[] {
   );
 
   // ---- The hidden cove north of the crest. ----
+  // What came off the crest has filled the cleft behind the way down.
   list.push(
-    ...road(
+    causeway(
+      [
+        [286, 6.8, 29, 6],
+        [289, 8.4, 19, 6],
+        [295, 9.7, 12, 6],
+        [298.5, 12, 7, 4.5],
+        [300.5, 13.6, 3, 3.5],
+      ],
+      { lean: 0.6, wild: 0.8, k: 2, foot: -14, paint: 'gravel' },
+    ),
+  );
+  list.push(
+    ...climb(
       [
         [268, 23.2, 17, 2.4],
         [282, 18.4, 5, 1.9],
@@ -329,7 +344,7 @@ export function pieces(): Piece[] {
         [312, 6.6, -9, 1.8],
         [326, 1.8, -10, 2.6],
       ],
-      { lean: 0.12, fill: 0.3 },
+      { lean: 0.3, loose: 0.4, run: 0.5, heaped: -1 },
     ),
     blob([334, 0.4, -12], [15, 1.8, 8], { add: true, wild: 0.3, k: 3, paint: 'sand' }),
     blob([338, 3.4, 0], [11, 5, 9], { floor: 1.4, wild: 0.9 }),
@@ -354,7 +369,7 @@ export function pieces(): Piece[] {
 
   // ---- A ledge round the crest, from the fields to a hollow that looks out to sea. ----
   list.push(
-    ...road(
+    ...climb(
       [
         [356, 30.4, 150, 2.2],
         [360, 33, 132, 1.8],
@@ -362,7 +377,7 @@ export function pieces(): Piece[] {
         [361, 41, 98, 1.8],
         [364, 43, 86, 2.4],
       ],
-      { lean: 0.05, fill: 0.2 },
+      { lean: 0.08, run: 0.25 },
     ),
     blob([357, 44.4, 84], [8, 3.4, 6], { floor: 43, wild: 0.6, paint: 'soil' }),
   );

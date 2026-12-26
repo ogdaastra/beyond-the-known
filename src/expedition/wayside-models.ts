@@ -21,6 +21,7 @@ import {
 import type { DepositModel } from './deposit-models';
 import { bare, sprinkle, valve, whelk } from './early-finds';
 import { rosette } from './material-models';
+import { landModels } from './wayside-land';
 
 /**
  * What one comes past on the open bed of the sea, far from everything that was built. Nothing here
@@ -498,6 +499,7 @@ export const waysideModels: Readonly<Record<string, DepositModel>> = {
     looks: [() => sorted([0, 2, 1, 3, 4], 101), () => sorted([2, 0, 3, 1, 2], 103)],
     ...{ material: 'grain', chips: 0xc2b196, ...still },
   },
+  ...landModels,
 };
 function tallFlues(): BufferGeometry {
   return flues(

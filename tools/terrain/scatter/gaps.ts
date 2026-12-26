@@ -5,6 +5,7 @@ type Point = readonly [x: number, y: number, z: number];
 
 /** Metres between the places that are looked at. */
 const PACE = 6;
+const STEP = 4;
 /** What is dry, and what somebody can stand up in, belongs to the land. */
 const WET = -2.5;
 const FAR = 760;
@@ -27,6 +28,20 @@ export function openBed(land: Ground, leave: (at: Point) => boolean = () => fals
       if (y === null || y > WET || carriedBack(x, z) || inPylon(x, y, z, 1)) continue;
       const at: Point = [x, y, z];
       if (!leave(at)) out.push({ at, gap: Infinity });
+    }
+  return out;
+}
+
+/** The city has its own stores, and hardly any ground that was not laid by somebody. */
+const city = (x: number, z: number) => x > 160 && x < 384 && z > -30 && z < 236;
+
+/** The dry land under the open sky, wherever it could be stood on. */
+export function dryGround(land: Ground): Bed[] {
+  const out: Bed[] = [];
+  for (let z = -FAR; z <= FAR; z += STEP)
+    for (let x = -FAR; x <= FAR; x += STEP) {
+      const y = land.heightAt(x, z);
+      if (y !== null && y > 0.4 && !city(x, z)) out.push({ at: [x, y, z], gap: Infinity });
     }
   return out;
 }
