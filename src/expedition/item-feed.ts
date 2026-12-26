@@ -64,7 +64,7 @@ export class ItemFeed implements GameSystem {
           key: [item, hold ? 'hold' : 'pack', delta > 0 ? 'in' : 'out'].join(' '),
           kind: delta > 0 ? 'gain' : 'other',
           title: kit.name(item),
-          note: this.progress(item) ?? `${String(total)} in ${hold ? 'the hold' : 'pack'}`,
+          note: this.progress(item) ?? this.place(item, delta, total, hold),
           count: delta,
           picture: definition && icon(definition.icon, definition.tint),
         });
@@ -87,6 +87,13 @@ export class ItemFeed implements GameSystem {
         this.clear();
       }),
     );
+  }
+
+  private place(item: string, delta: number, total: number, hold = false): string {
+    // What was just made to be worn is on them already. The rest did not fit into the pack.
+    if (delta > 0 && !total && !hold)
+      return [...this.kit.worn.values()].includes(item) ? 'Put on' : 'Pack full, put in the locker';
+    return `${String(total)} in ${hold ? 'the hold' : 'pack'}`;
   }
 
   private plan(id: string) {

@@ -116,6 +116,17 @@ class Pane {
       }
     return this;
   }
+  /** One slice of a round pane. Its light goes round with the angle, so that no slice shows. */
+  slice(middle: Triple, p: Triple, q: Triple, alpha = 0.1): this {
+    const [, y0, z0] = middle;
+    for (const [x, y, z] of [middle, p, q]) {
+      const far = Math.hypot(y - y0, z - z0);
+      const lit = far > 0 ? (y - y0 + 0.6 * (z - z0)) / far : 0;
+      this.positions.push(x, y, z);
+      this.colours.push(0.72, 0.93, 0.96, alpha * (0.95 + 0.5 * lit));
+    }
+    return this;
+  }
   /** Raises each corner by whatever `by` says for its place along X. */
   lift(by: (x: number) => number): this {
     for (let i = 0; i < this.positions.length; i += 3)
@@ -1240,7 +1251,7 @@ export function cover(): Parts {
     hull.quad(rim(p, -0.08), hole(p, -0.08), hole(q, -0.08), rim(q, -0.08), [cream]);
     cabin.quad(hole(p, -0.16), rim(p, -0.16), rim(q, -0.16), hole(q, -0.16), [liner]);
     cabin.quad(hole(q, -0.08), hole(p, -0.08), hole(p, -0.16), hole(q, -0.16), [steel]);
-    glass.add([-0.12, middle, 0], hole(p, -0.12), hole(q, -0.12), [-0.12, middle, 0], 0.09);
+    glass.slice([-0.12, middle, 0], hole(p, -0.12), hole(q, -0.12), 0.09);
   }
   // The bands of the wall carry on across the panel.
   for (const [low, high, tint, own] of [

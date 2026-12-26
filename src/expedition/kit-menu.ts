@@ -388,9 +388,17 @@ export class KitMenu implements GameSystem {
     this.show(tab);
     this.settleOn(tab);
   }
-  /** The keyboard starts on the slider, or in the page where there is only one. */
+  /**
+   * The keyboard starts on the slider, or in the page where there is only one. A controller turns
+   * pages from anywhere, so beside an open locker it starts on what A will move across.
+   */
   private settleOn(tab: Page): void {
     const { body, slider, tabs } = this;
+    if (tab === 'pack' && this.bench?.storage.capacity && this.services?.input.device === 'pad') {
+      const chosen = body.querySelector<HTMLElement>('.kit-cell[aria-pressed="true"]');
+      (chosen ?? body.querySelector<HTMLElement>('.kit-cell'))?.focus();
+      return;
+    }
     const on = slider.hidden
       ? (body.querySelector<HTMLElement>('.kit-tile[aria-pressed="true"]') ??
         body.querySelector('button'))

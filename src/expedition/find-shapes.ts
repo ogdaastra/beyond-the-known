@@ -1,5 +1,6 @@
 import { Sphere, Vector3, type BufferGeometry } from 'three';
 import { depositModel } from './deposit-models';
+import { SIMPLER, type SimplerShape } from '../core/simplify';
 import { shellFor } from './find-shell';
 import type { FindReply, FindRequest } from './find.worker';
 import { unpack } from './packed';
@@ -31,12 +32,17 @@ export class FindShapes {
   private start(): Worker | null {
     if (this.worker || typeof Worker === 'undefined') return this.worker;
     const worker = new Worker(new URL('./find.worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data: { id, shape, shell, ball } }: MessageEvent<FindReply>) => {
+    worker.onmessage = ({ data: { id, shape, simpler, shell, ball } }: MessageEvent<FindReply>) => {
       const order = this.orders.get(id);
       if (!this.orders.delete(id) || !order) return;
       const geometry = unpack(shape);
       const [x, y, z, radius] = ball;
       geometry.boundingSphere = new Sphere(new Vector3(x, y, z), radius);
+      geometry.userData[SIMPLER] = simpler.map(({ shape, error }): SimplerShape => {
+        const copy = unpack(shape);
+        copy.boundingSphere = geometry.boundingSphere?.clone() ?? null;
+        return { geometry: copy, error };
+      });
       order.take(geometry, shell);
     };
     // Better a short halt than nothing to gather.

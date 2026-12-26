@@ -6,11 +6,19 @@ export interface SimplerShape {
   readonly error: number;
 }
 
+/** Where a shape keeps its simpler copies, if whoever made it has made them too. */
+export const SIMPLER = 'simpler';
+
 /** Cells across the radius of a shape, from the finest copy to the coarsest. */
 const CELLS = [56, 22, 9, 4] as const;
 /** Shapes this small cost less to draw than to choose between. */
 export const WORTHWHILE = 240;
 const ORDINARY = new Set(['position', 'normal', 'color', 'uv', 'uv1', 'uv2']);
+/**
+ * Where every point goes as the shape opens, with the way it faces folded into the fourth number.
+ * Such a number means nothing once it is averaged. See src/expedition/opening.ts.
+ */
+const POSE = /^pose\d$/;
 
 export function triangles(geometry: BufferGeometry): number {
   return (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
@@ -21,7 +29,8 @@ export function canSimplify(geometry: BufferGeometry): boolean {
   if (!('position' in geometry.attributes) || 'isInstancedBufferGeometry' in geometry) return false;
   if (Object.keys(geometry.morphAttributes).length) return false;
   if (geometry.drawRange.start !== 0 || geometry.drawRange.count !== Infinity) return false;
-  if (!Object.keys(geometry.attributes).every((name) => ORDINARY.has(name))) return false;
+  if (!Object.keys(geometry.attributes).every((name) => ORDINARY.has(name) || POSE.test(name)))
+    return false;
   return triangles(geometry) >= WORTHWHILE;
 }
 
@@ -35,6 +44,29 @@ function numbers(attribute: BufferAttribute | InterleavedBufferAttribute): Array
   return values;
 }
 
+const posesOf = ({ attributes }: BufferGeometry) =>
+  Object.keys(attributes)
+    .filter((name) => POSE.test(name))
+    .map((name) => numbers(attributes[name] as BufferAttribute));
+
+/** Says in which small cube each point of a list lies, as a whole number. */
+function cells(points: ArrayLike<number>, each: number, cell: number): (i: number) => number {
+  const low: [number, number, number] = [Infinity, Infinity, Infinity];
+  const high: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < points.length; i += each)
+    for (const k of [0, 1, 2] as const) {
+      low[k] = Math.min(low[k], points[i + k] ?? 0);
+      high[k] = Math.max(high[k], points[i + k] ?? 0);
+    }
+  const wide = Math.floor((high[0] - low[0]) / cell) + 2;
+  const tall = Math.floor((high[1] - low[1]) / cell) + 2;
+  return (i) =>
+    Math.floor(((points[each * i] ?? 0) - low[0]) / cell) +
+    wide *
+      (Math.floor(((points[each * i + 1] ?? 0) - low[1]) / cell) +
+        tall * Math.floor(((points[each * i + 2] ?? 0) - low[2]) / cell));
+}
+
 /**
  * Join every point in the same small cube into one, and drop the triangles that this closes. Hard
  * edges and texture seams keep separate points, but in the same place, so nothing comes apart.
@@ -44,10 +76,13 @@ function cluster(source: BufferGeometry, cell: number): BufferGeometry | null {
   const points = numbers(position);
   const normals = source.hasAttribute('normal') ? numbers(source.getAttribute('normal')) : null;
   const uvs = source.hasAttribute('uv') ? numbers(source.getAttribute('uv')) : null;
-  const box = source.boundingBox;
-  if (!box) return null;
-  const wide = Math.floor((box.max.x - box.min.x) / cell) + 2;
-  const tall = Math.floor((box.max.y - box.min.y) / cell) + 2;
+  // Points that lie together when it is shut may be far apart once it is open.
+  const poses = posesOf(source);
+  const cellIn = cells(points, 3, cell);
+  const apart = poses.map((pose) => ({
+    cellIn: cells(pose, 4, cell),
+    known: new Map<number, number>(),
+  }));
   const places = new Map<number, number>();
   const corners = new Map<number, number>();
   const placeOf: number[] = [];
@@ -59,9 +94,12 @@ function cluster(source: BufferGeometry, cell: number): BufferGeometry | null {
     const x = points[3 * i] ?? 0,
       y = points[3 * i + 1] ?? 0,
       z = points[3 * i + 2] ?? 0;
-    const key =
-      Math.floor((x - box.min.x) / cell) +
-      wide * (Math.floor((y - box.min.y) / cell) + tall * Math.floor((z - box.min.z) / cell));
+    let key = cellIn(i);
+    for (const { cellIn, known } of apart) {
+      const both = key * 2 ** 26 + cellIn(i);
+      key = known.get(both) ?? known.size;
+      known.set(both, key);
+    }
     let place = places.get(key);
     if (place === undefined) {
       place = members.length;
@@ -126,7 +164,8 @@ function cluster(source: BufferGeometry, cell: number): BufferGeometry | null {
         for (let k = 0; k < 3; k++)
           values[3 * i + k] = (sums[3 * place + k] ?? 0) / (members[place] ?? 1);
       });
-    } else average(attribute, remap, values, name === 'normal');
+    } else if (POSE.test(name)) together(numbers(attribute), remap, placeOf, values);
+    else average(attribute, remap, values, name === 'normal');
     // Paint may be brighter than one, so bytes are only right where the source used them.
     const bytes = attribute.normalized && attribute.array instanceof Uint8Array;
     result.setAttribute(
@@ -142,6 +181,31 @@ function cluster(source: BufferGeometry, cell: number): BufferGeometry | null {
   }
   result.setIndex(faces);
   return result;
+}
+
+/** Where joined points go: to the middle of where they went apart, facing as the first of them. */
+function together(
+  given: ArrayLike<number>,
+  remap: Uint32Array,
+  placeOf: readonly number[],
+  values: Float32Array,
+) {
+  const sums = new Float64Array(placeOf.length * 4);
+  const seen = new Uint8Array(placeOf.length);
+  for (let i = 0; i < remap.length; i++) {
+    const corner = remap[i] ?? 0;
+    const place = placeOf[corner] ?? 0;
+    for (let k = 0; k < 3; k++)
+      sums[4 * place + k] = (sums[4 * place + k] ?? 0) + (given[4 * i + k] ?? 0);
+    sums[4 * place + 3] = (sums[4 * place + 3] ?? 0) + 1;
+    if (seen[corner]) continue;
+    seen[corner] = 1;
+    values[4 * corner + 3] = given[4 * i + 3] ?? 0;
+  }
+  placeOf.forEach((place, i) => {
+    for (let k = 0; k < 3; k++)
+      values[4 * i + k] = (sums[4 * place + k] ?? 0) / (sums[4 * place + 3] ?? 1);
+  });
 }
 
 function average(
@@ -181,7 +245,6 @@ export function simplerShapes(source: BufferGeometry): SimplerShape[] {
   let error = 0;
   for (const cells of CELLS) {
     const cell = radius / cells;
-    last.computeBoundingBox();
     const geometry = cluster(last, cell);
     if (!geometry) break;
     if (triangles(geometry) > triangles(last) * 0.6) {

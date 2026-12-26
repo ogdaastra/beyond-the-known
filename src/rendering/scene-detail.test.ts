@@ -16,7 +16,7 @@ import { expect, it, vi } from 'vitest';
 import type { Part } from '../contracts';
 import { createSceneDetail, type Sea } from './scene-detail';
 import { inLevels } from './strewn';
-import { triangles } from './simplify';
+import { SIMPLER, simplerShapes, triangles } from '../core/simplify';
 
 function setup() {
   const camera = new PerspectiveCamera(70, 1, 0.1, 2000);
@@ -26,6 +26,20 @@ function setup() {
 }
 const batches = (mesh: InstancedMesh) =>
   mesh.children.filter((child): child is InstancedMesh => child instanceof InstancedMesh);
+
+it('takes the simpler copies that a shape brings along, without making any', () => {
+  const { camera, frustum, detail } = setup();
+  const shape = new SphereGeometry(1, 64, 48);
+  shape.userData[SIMPLER] = simplerShapes(shape);
+  const mesh = new Mesh(shape, new MeshBasicMaterial());
+  mesh.position.z = -60;
+  mesh.updateMatrixWorld();
+  detail.register(mesh);
+  detail.begin(camera, 1080, null);
+  mesh.intersectsFrustum(frustum);
+  expect(triangles(mesh.geometry)).toBeLessThan(triangles(shape));
+  detail.end();
+});
 
 it('swaps a distant shape for a simpler one only while drawing', () => {
   const { camera, frustum, detail } = setup();
