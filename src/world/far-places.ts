@@ -1,4 +1,5 @@
 import type { Vec2, Vec3 } from '../contracts';
+import { standing } from './descent/plan';
 import { duct, pylons, splinters, vault } from './expanse/plan';
 import * as red from './fracture/plan';
 import * as under from './hollow/plan';
@@ -108,4 +109,5 @@ export const farPlaces: readonly Clear[] = [
   ...plumes.map(({ at, r }) => round(at, 1.4 * r + 1)),
   ...posts.map(({ at }) => round(at, 2.6)),
   ...footprints,
+  ...standing,
 ];

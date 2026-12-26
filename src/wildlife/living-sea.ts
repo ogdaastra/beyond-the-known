@@ -36,6 +36,7 @@ import { Shoal, type Fright } from './shoal';
 import { Sidler } from './sidler';
 import { Sighting } from './sighting';
 import { enliven, furl, hide, JOINTS, swim, trail } from './skin';
+import type { SlopeHabit } from './slope-bodies';
 import { Surroundings, type Signs } from './surroundings';
 import { Attention } from './vigil';
 import { GROUND, Warden } from './warden';
@@ -93,7 +94,7 @@ const UNDER = 335;
 
 type SeaHabit = Exclude<
   CreatureHabit,
-  LandHabit | CityHabit | FarHabit | DeepHabit | OpenHabit | GiantHabit | 'veils'
+  LandHabit | CityHabit | FarHabit | DeepHabit | OpenHabit | GiantHabit | SlopeHabit | 'veils'
 >;
 
 export const skins: Readonly<Record<SeaHabit, Look>> = {

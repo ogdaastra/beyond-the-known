@@ -57,6 +57,11 @@ export const loops: Readonly<Record<string, Loop>> = {
     caption: 'A floodlight buzzes.',
   },
   dock: { take: 'tools/dock-1', gain: 0.1, carry: 1.8, caption: 'Dock pumps breathe in and out.' },
+  hearth: { take: 'tools/hearth-1', gain: 0.24, carry: 1.6, caption: 'The hearth crackles.' },
+  galley: {
+    ...{ take: 'tools/galley-1', gain: 0.11, carry: 1.2 },
+    caption: 'Something simmers in the galley.',
+  },
   craft: { take: 'tools/craft-1', gain: 0.08, carry: 1.7, caption: 'The craft hums to itself.' },
 };
 

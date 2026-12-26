@@ -24,6 +24,8 @@ export interface GasDome {
   readonly at: Vec3;
   readonly r: number;
   readonly top: number;
+  /** It is held by something with walls, and not by rock that goes on all round. */
+  readonly walled?: boolean;
 }
 
 const VIEW = 95;
@@ -36,8 +38,9 @@ export function gasAt(domes: readonly GasDome[], [x, y, z]: Vec3): AirSample | n
     at: [cx, level, cz],
     r,
     top,
+    walled,
   } of domes)
-    if (y > level - UNDER && y < top + 1 && Math.hypot(x - cx, z - cz) < r)
+    if (y > level - UNDER && y < (walled ? top : top + 1) && Math.hypot(x - cx, z - cz) < r)
       return { level, stale: false };
   return null;
 }
@@ -61,12 +64,14 @@ export class RoofGas implements GameSystem {
     this.skins.name = 'roof-gas-skins';
     this.skins.frustumCulled = false;
     this.skins.visible = false;
-    for (const [i, { at, r }] of domes.entries())
+    for (const [i, { at, r, walled }] of domes.entries()) {
       // It runs on into the rock all round, so that the two always meet.
+      const wide = r + (walled ? 0.08 : 1.5);
       this.skins.setMatrixAt(
         i,
-        new Matrix4().makeScale(r + 1.5, 1, r + 1.5).setPosition(new Vector3(...at)),
+        new Matrix4().makeScale(wide, 1, wide).setPosition(new Vector3(...at)),
       );
+    }
   }
 
   init(services: GameServices): void {

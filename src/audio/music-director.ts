@@ -39,14 +39,18 @@ const rests: Readonly<Record<Mood, readonly [any: number, own: number]>> = {
   isolation: [200, 900],
   relief: [2, 100],
   major: [0, 0],
+  majesty: [30, 240],
+  rest: [90, 1200],
 };
 /** A great moment may break in on a small one. Nothing breaks in on a great one. */
 const weight: Readonly<Record<Mood, number>> = {
+  rest: 0,
   isolation: 0,
   discovery: 1,
   wonder: 2,
   relief: 3,
   insight: 3,
+  majesty: 4,
   major: 5,
 };
 const strains: Readonly<Record<Strain, number>> = {
@@ -65,6 +69,18 @@ type MusicSave = z.infer<typeof save>;
 /** Metres down at which each of the rooms under the trench begins, and the last of them. */
 const floors = [345, 452, 572] as const;
 const LAST = 680;
+
+/** Places that are far larger than anybody expects, and are not out to frighten them. */
+const great: ReadonlySet<string> = new Set([
+  ...['submerged_ruins', 'silent_city', 'the_fracture', 'the_hollow'],
+]);
+/** The voices of the very large ones that mean no harm. */
+const gentle: ReadonlySet<string> = new Set([
+  ...['giant_roar', 'great_sigh', 'hoop_roar', 'over_roar'],
+]);
+/** Seconds at home before it has any music, and since a tape was put on. */
+const SETTLED = 50;
+const TAPE = 60;
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -116,6 +132,9 @@ export class MusicDirector implements GameSystem {
   private lofty = 0;
   private away = 0;
   private inside = false;
+  private powered = false;
+  private settled = 0;
+  private taped = Infinity;
 
   constructor(
     private readonly music: Music,
@@ -149,6 +168,8 @@ export class MusicDirector implements GameSystem {
       bus.on('shelter:changed', ({ inside, powered }) => {
         const arrived = inside && !this.inside;
         this.inside = inside;
+        this.powered = powered;
+        if (!inside) this.settled = 0;
         // A cabin is not home. Coming in from a long way off, or out of the weather, is.
         if (!arrived || !powered || this.situation.aboard()) return;
         const { sky, survival } = services;
@@ -173,6 +194,13 @@ export class MusicDirector implements GameSystem {
                 ? 0.45
                 : 0;
       }),
+      bus.on('audio:cue', ({ cue }) => {
+        // It is answered once it has gone by, and the water has come back.
+        if (gentle.has(cue)) this.want('majesty', 45);
+        if (!cue.startsWith('tape_')) return;
+        this.taped = 0;
+        if (this.music.playing === 'rest') this.music.stop(2);
+      }),
       bus.on('weather:thunder', ({ distance }) => {
         if (distance < 0.4 && !this.inside && !this.situation.aboard() && this.dry())
           this.scare = Math.max(this.scare, 0.62 - 0.4 * distance);
@@ -186,7 +214,7 @@ export class MusicDirector implements GameSystem {
         this.settle();
         this.music.stop(0.5);
         this.wanted = null;
-        this.alone = this.lofty = this.away = this.low = this.hull = 0;
+        this.alone = this.lofty = this.away = this.low = this.hull = this.settled = 0;
       }),
     );
   }
@@ -202,8 +230,14 @@ export class MusicDirector implements GameSystem {
     this.wanted = { mood, theme, until: this.now + seconds, ...(once !== undefined && { once }) };
   }
   /** Something seen for the first time. */
-  private see(name: string): void {
-    this.want('wonder', 20, `seen ${name}`);
+  private see(name: string, mood: 'wonder' | 'majesty' = 'wonder'): void {
+    // It would only keep smaller things waiting.
+    if (mood === 'majesty' && !this.rested(mood)) return;
+    this.want(mood, mood === 'majesty' ? 60 : 20, `seen ${name}`);
+  }
+
+  private rested(mood: Mood): boolean {
+    return this.now - (this.last.get(mood) ?? -Infinity) >= rests[mood][1];
   }
 
   private dry(): boolean {
@@ -228,11 +262,13 @@ export class MusicDirector implements GameSystem {
     if (this.situation.quiet() > 0.3) return;
     // Nothing gentle is played over trouble.
     if (this.tense && weight[mood] < weight.relief) return;
+    // A place is not great while something in it is looking at them, or while they fight for air.
+    if (mood === 'majesty' && (this.tense || this.situation.watched())) return;
+    if (mood === 'rest' && !this.inside) return;
     const { playing } = music;
     if (playing && weight[playing] >= weight[mood]) return;
-    const [any, own] = rests[mood];
-    if (!playing && this.quiet < any) return;
-    if (now - (this.last.get(mood) ?? -Infinity) < own) return;
+    if (!playing && this.quiet < rests[mood][0]) return;
+    if (!this.rested(mood)) return;
     // Each journey writes its own, but the same moment in it is always the same piece.
     const seed = this.heard.size * 13 + Math.floor(now / 7);
     if (!music.play(mood, seed, this.region, theme)) return;
@@ -287,11 +323,20 @@ export class MusicDirector implements GameSystem {
 
     const far = situation.fromHome();
     if (far > 60) this.away += dt;
-    if (situation.giant() < 42) this.see('giant');
+    if (situation.giant() < 42) this.see('giant', 'majesty');
     if (deep > 34) this.see('deep');
     // Each great room under the sea floor, but for the last. Nothing is played there.
     const floor = floors.findLast((level) => deep > level);
-    if (floor !== undefined && deep < LAST) this.see(`deep ${String(floor)}`);
+    if (floor !== undefined && deep < LAST) this.see(`deep ${String(floor)}`, 'majesty');
+    // Well inside it, where there is something to look at.
+    for (const { region, weight } of world.presenceAt?.([x, y, z]) ?? [])
+      if (weight > 0.75 && great.has(region)) this.see(`place ${region}`, 'majesty');
+    this.taped += dt;
+    const still = this.inside && this.powered && !situation.aboard() && level < 0.2;
+    this.settled = still ? this.settled + dt : 0;
+    // Once in a visit, and only for somebody who stays.
+    if (this.settled >= SETTLED && this.settled < SETTLED + dt && this.taped > TAPE)
+      this.want('rest', 60);
     const open = !this.inside && !situation.aboard() && deep === 0;
     const clear = (sky?.cloud ?? 0) < 0.45 && (sky?.mist ?? 0) < 0.4 && !sky?.rain;
     // High up, in clear air, and stopped long enough to look.

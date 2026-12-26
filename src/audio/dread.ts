@@ -49,6 +49,18 @@ export function hushOf({ far, hush: [from, to], mood, minds }: Looming): number 
   return far < from * 1.4 ? max(mood === 'warning' ? 1 : 0.86, near) : near;
 }
 
+/**
+ * How frightened they are of one of them, from 0 to 1, by how near it really is. Something harmless
+ * only makes their heart heard. Something that minds them makes it run, up to the moment it strikes.
+ */
+export function fearOf({ far, hush: [from, to], mood, minds }: Looming): number {
+  if (mood === 'striking' || mood === 'spent') return 0;
+  const near = clamp((from - far) / (from - 0.5 * to));
+  if (!minds) return 0.3 * near;
+  if (mood === 'calm' || far > from * 1.4) return 0.62 * near;
+  return mood === 'warning' ? 0.5 + 0.5 * near : 0.34 + 0.6 * near;
+}
+
 export interface Situation {
   looming(): readonly Looming[];
   surrounds(at: Vec3): Surrounds;
@@ -63,6 +75,8 @@ const UNDER = 2.6;
 const AFTER = 9;
 /** Metres. Whatever is minded from less than this is only a fright, and has no music. */
 const LARGE = 20;
+/** Seconds beside something that has not seen them until they are used to it. */
+const USED = 70;
 
 /** What may be heard in the dark in each place, more often what is named more often. */
 const voices: Readonly<Record<string, readonly string[]>> = {
@@ -92,10 +106,15 @@ export class Dread implements GameSystem {
   /** Something large has seen them, and it has roared and is after them. */
   watched = false;
   hunted = 0;
+  /** What their own body makes of it, from 0 to 1, and seconds since something roared. */
+  fear = 0;
+  since = Infinity;
+  private afraid = 0;
+  private worn = 0;
+  private home = false;
   private wanted = 0;
   private close = 0;
   private lookIn = 0;
-  private since = Infinity;
   private calm = 0;
   /** Seconds until something is heard far off, and the quiet that goes before it. */
   private voiceIn = 40;
@@ -119,6 +138,7 @@ export class Dread implements GameSystem {
       }),
       services.bus.on('save:loaded', () => {
         this.quiet = this.wanted = this.close = this.gloom = this.calm = 0;
+        this.fear = this.afraid = this.worn = 0;
         this.since = Infinity;
         this.roused = false;
         this.voiceIn = 40;
@@ -139,7 +159,7 @@ export class Dread implements GameSystem {
     const at = render.camera.position.toArray();
     const around = situation.surrounds(at);
     this.gloom = gloomOf(around);
-    let [close, danger] = [0, false];
+    let [close, danger, fear, seen] = [0, false, 0, false];
     this.watched = false;
     this.hunted = 0;
     if (around.walls !== 'home')
@@ -150,6 +170,8 @@ export class Dread implements GameSystem {
           if (one.mood === 'striking') this.hunted = 1;
           else if (one.mood === 'warning') this.hunted = max(this.hunted, 0.3);
         }
+        if (one.minds && one.mood !== 'calm') seen = true;
+        fear = max(fear, fearOf(one));
         // With their head out of the water they have a sky again.
         close = max(close, hushOf(one) * (around.depth > 0 ? 1 : 0.45));
       }
@@ -158,6 +180,14 @@ export class Dread implements GameSystem {
     if (this.calm > 2.5 && this.since > UNDER) this.roused = false;
     if (!this.roused) this.hunted = 0;
     this.close = this.roused ? 0 : close;
+    // What does nothing for long enough is less to be afraid of, until it turns round.
+    this.worn = clamp(this.worn + (fear > 0.2 && !seen ? dt / USED : -dt / 120));
+    if (!seen) fear *= 1 - 0.6 * this.worn;
+    // After the roar there is no more waiting. It runs for as long as they do.
+    if (this.roused) fear = danger ? 1 : 0;
+    this.home = around.walls === 'home';
+    const wet = around.depth > 0 ? (around.walls === 'hull' ? 0.6 : 1) : 0;
+    this.afraid = fear * wet;
     const place = 0.42 * this.gloom;
     const roar = 1 - ease(this.since, UNDER, UNDER + (this.roused ? 1.5 : AFTER));
     this.wanted = max(place, this.close, roar);
@@ -173,14 +203,20 @@ export class Dread implements GameSystem {
     }
     this.voiceIn -= dt;
     // The sea stops to listen before there is anything to listen to.
-    if (this.voiceIn < 5) this.wanted = max(this.wanted, 0.82);
+    if (this.voiceIn < 5) this.listen(wet);
     if (this.voiceIn > 0) return;
     if (this.voiceIn > -4.5) {
       if (this.voiceIn + dt > 0) this.speak(at, world.regionAt(at) ?? '');
-      this.wanted = max(this.wanted, 0.82);
+      this.listen(wet);
       return;
     }
     this.voiceIn = (108 - 68 * this.gloom) * (0.65 + 0.8 * this.random());
+  }
+
+  /** Everything stops, and there is only their own heart, in no hurry. */
+  private listen(wet: number): void {
+    this.wanted = max(this.wanted, 0.82);
+    this.afraid = max(this.afraid, 0.22 * wet);
   }
 
   /** Something far away, and as a rule from where something really is. */
@@ -223,6 +259,10 @@ export class Dread implements GameSystem {
     this.quiet += (this.wanted - this.quiet) * (1 - exp(-rate * dt));
     if (this.quiet < 0.004 && !this.wanted) this.quiet = 0;
     this.audio.hush(this.quiet, this.gloom);
+    // A heart is quick to start and takes its time to settle, but not behind a door.
+    const beat = this.afraid > this.fear ? 0.9 : this.home ? 0.4 : 0.11;
+    this.fear += (this.afraid - this.fear) * (1 - exp(-beat * dt));
+    if (this.fear < 0.01 && !this.afraid) this.fear = 0;
   }
 
   dispose(): void {

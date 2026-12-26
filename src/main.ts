@@ -41,6 +41,7 @@ import {
   createNullAudio,
   BrookVoice,
   narrows,
+  BodyVoice,
   FlowVoice,
   MachineVoices,
   Music,
@@ -142,6 +143,7 @@ import {
   CityLife,
   DeepLife,
   GiantLife,
+  SlopeLife,
   OpenLife,
   FarLife,
   LivingLand,
@@ -178,6 +180,7 @@ import { quietSea } from './quiet-sea';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
+import { mountDescent } from './world/descent';
 import { mountPassages } from './world/passages';
 import { mountWrecks } from './world/wrecks';
 import { swellAt } from './world/glow';
@@ -215,6 +218,7 @@ declare global {
       deepLife?: DeepLife;
       openLife?: OpenLife;
       giantLife?: GiantLife;
+      slopeLife?: SlopeLife;
       scenery?: Scenery;
     };
   }
@@ -685,6 +689,9 @@ async function boot(): Promise<void> {
   const wrecks = streamed
     ? mountWrecks({ physics, bus, render: cullTerrain(render), world })
     : undefined;
+  const descent = streamed
+    ? mountDescent({ physics, bus, render: cullTerrain(render), world })
+    : undefined;
   const passages = streamed
     ? mountPassages({ physics, bus, render: cullTerrain(render), world })
     : undefined;
@@ -864,6 +871,7 @@ async function boot(): Promise<void> {
         for (const part of deepest ? [deepest.scene, deepest.works] : [])
           part.update(clock.paused ? 0 : dt, clock.elapsed, settings.values.reducedMotion, eye);
         wrecks?.update(clock.elapsed, settings.values.reducedMotion, eye);
+        descent?.update(eye);
         passages?.update(clock.paused ? 0 : dt, settings.values.reducedMotion, eye);
         if (far && realm) {
           const { held, freed } = far.under.state;
@@ -882,6 +890,7 @@ async function boot(): Promise<void> {
         deepest?.scene.dispose();
         far?.dispose();
         passages?.dispose();
+        descent?.dispose();
         wrecks?.dispose();
         realm?.dispose();
         city?.dispose();
@@ -930,12 +939,14 @@ async function boot(): Promise<void> {
   let scanning = () => 0;
   let stroked: () => Vec3 | null = () => null;
   let fear = () => 0;
+  let nerves = () => ({ fear: 0, struck: Infinity });
   let ears: Space | undefined;
   let own: OwnSounds | undefined;
   if (kit && !orbitOnly) {
     /** At the controls. Somebody on their feet in a cabin still hears their own steps. */
     const aboard = () => !!vehicles?.piloted || !!cabs?.driven;
     const flow = new FlowVoice();
+    const body = new BodyVoice();
     const space = (ears = new Space({
       within: (position) => enclosureAt(kit, position),
       aboard: () => !!vehicles?.piloted || !!cabs?.sheltered,
@@ -958,11 +969,15 @@ async function boot(): Promise<void> {
         lamp: () => !!gear.shining,
         scan: () => scanning(),
         fear: () => fear(),
+        nerves: () => nerves(),
+        gentle: () => settings.values.softSounds,
       },
       flow,
+      body,
     );
     audio.attach(space, space);
     audio.attach(flow);
+    audio.attach(body);
     if (stones) {
       const brook = new BrookVoice(() => {
         const { camera } = render;
@@ -1572,6 +1587,7 @@ async function boot(): Promise<void> {
       soundingLife(senses, sea.sea),
       openLife,
       new GiantLife(senses, sea),
+      new SlopeLife(senses, sea),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
     );
@@ -1608,13 +1624,15 @@ async function boot(): Promise<void> {
       const sea = systems.find((system) => system instanceof LivingSea);
       const deep = systems.find((system) => system instanceof DeepLife);
       const large = systems.find((system) => system instanceof GiantLife);
+      const slopes = systems.find((system) => system instanceof SlopeLife);
       const { dread, systems: quiet } = quietSea(audio, services, ears, {
-        stretches: [sea, deep, large],
+        stretches: [sea, deep, large, slopes],
         walls: (at) =>
           vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
         caller: () => deep?.great?.far ?? Infinity,
       });
       fear = () => (player.movementMode === 'diving' ? dread.quiet : 0);
+      nerves = () => ({ fear: dread.fear, struck: dread.since });
       systems.push(
         ...quiet,
         allRound(audio, services, {
@@ -1738,6 +1756,7 @@ async function startScene(
     const deepLife = systems.find((system) => system instanceof DeepLife);
     const openLife = systems.find((system) => system instanceof OpenLife);
     const giantLife = systems.find((system) => system instanceof GiantLife);
+    const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const scenery = systems.find((system) => system instanceof Scenery);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
@@ -1752,6 +1771,7 @@ async function startScene(
       ...(deepLife && { deepLife }),
       ...(openLife && { openLife }),
       ...(giantLife && { giantLife }),
+      ...(slopeLife && { slopeLife }),
       ...(scenery && { scenery }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),

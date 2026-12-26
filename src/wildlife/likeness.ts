@@ -31,6 +31,7 @@ import { looks } from './land-bodies';
 import { skins } from './living-sea';
 import { openLooks } from './open-bodies';
 import { enliven, hide, JOINTS } from './skin';
+import { slopeLooks } from './slope-bodies';
 import { veilLook } from './veils';
 
 type Triple = readonly [number, number, number];
@@ -71,6 +72,7 @@ const allLooks: Readonly<Record<string, Look>> = {
   ...deepLooks,
   ...openLooks,
   ...giantLooks,
+  ...slopeLooks,
   ...skins,
   calls_round: greatLook,
   veils: veilLook,
@@ -162,6 +164,13 @@ const poses: Readonly<Record<string, Pose>> = {
       extra: { mien: [0, 0.25 * sin(t * 0.3), 0] },
     }),
   },
+  walks_in_line: { manner: (t) => ({ live: [t * 2.4, 0.8, now(t, 0.5)] }) },
+  strings_lights: { manner: (t) => ({ live: [t, 0.5 + 0.8 * wave(t, 1.3), 0.7] }) },
+  turns_out: {
+    manner: (t) => ({ live: [t * 0.9, 0.5 + 1.2 * now(t, 0.5), now(t, 0.5)] }),
+    room: { out: 1.2, low: -0.9, high: 0.9 },
+  },
+  hangs_lit: { manner: (t) => ({ live: [t * 0.3, 0.4 + 0.6 * wave(t, 0.7), 0] }) },
   soars_under: { manner: (t) => ({ live: [t * 1.1, 0.8, 0] }) },
   rears_up: {
     manner: (t) => ({ live: [t * 1.1, 1, 0.1 + 0.8 * now(t, 0.6)] }),

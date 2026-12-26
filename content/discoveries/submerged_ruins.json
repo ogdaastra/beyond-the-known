@@ -281,5 +281,29 @@
     "reveals": ["pat_selective_persistence", "pat_downward_orientation"],
     "prerequisites": [],
     "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ruins_bowl_of_air",
+    "region": "submerged_ruins",
+    "type": "artifact",
+    "title": "Bowl of air",
+    "observation": "A stone bowl stands mouth down on three legs. It is full of air, and what it can't hold runs up to the surface in a thread. One band of light goes round the outside. The stone is darker than anything in the works and the joints are clumsy.",
+    "trigger": "scan",
+    "location": {
+      "position": [68, -36, -268],
+      "radius": 5
+    },
+    "storyMoment": {
+      "kind": "witness",
+      "motif": [3, 0, 0],
+      "heading": "Room for a head and shoulders",
+      "body": "There is a rail round the inside to hang on to. The air is stale but it does the job. From in here the bed goes on down, and there is a second thread of bubbles further out.",
+      "caption": "Air knocks against stone."
+    },
+    "relatedDiscoveries": ["expanse_worn_rim"],
+    "reveals": ["pat_downward_orientation"],
+    "prerequisites": [],
+    "spoilerTier": 1
   }
 ]

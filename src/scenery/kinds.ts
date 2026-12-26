@@ -15,6 +15,7 @@ import { below, between, kept, rooting, shade, type Kind } from './kind';
 import { character } from './character';
 import { farKinds } from './far-kinds';
 import { shallowKinds } from './shallow-kinds';
+import { slopeKinds } from './slope-kinds';
 import { soundingKinds } from './sounding-kinds';
 
 const onLand: readonly Kind[] = [
@@ -821,6 +822,7 @@ export const kinds: readonly Kind[] = [
   ...farKinds,
   ...soundingKinds,
   ...shallowKinds,
+  ...slopeKinds,
 ];
 
 export type { Kind, Spot } from './kind';
