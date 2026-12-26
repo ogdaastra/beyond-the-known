@@ -41,7 +41,7 @@ const ROOM = { dry: 900, wet: 260 } as const;
 const CLEAR = 8;
 
 /** Points round a place, nearest first. */
-function* around([x, , z]: Vec3, step: number): Generator<readonly [number, number]> {
+export function* around([x, , z]: Vec3, step: number): Generator<readonly [number, number]> {
   yield [x, z];
   for (let r = step; r <= FAR; r += step) {
     const count = Math.ceil((2 * Math.PI * r) / step);
@@ -52,8 +52,17 @@ function* around([x, , z]: Vec3, step: number): Generator<readonly [number, numb
   }
 }
 
-/** Is there a way on from here, on foot or through the water? Under open sky, either way. */
-function opens(ground: Ground, x0: number, z0: number, wet: boolean): boolean {
+/**
+ * Is there a way on from here, on foot or through the water? Under open sky, either way. `clear`
+ * knows what else stands between two points on the way, one metre over the ground or under the waves.
+ */
+export function opens(
+  ground: Pick<Ground, 'heightAt' | 'depthAt'>,
+  x0: number,
+  z0: number,
+  wet: boolean,
+  clear: (from: Vec3, to: Vec3) => boolean = () => true,
+): boolean {
   const step = wet ? 4 : 1;
   const start = ground.heightAt(x0, z0);
   if (start === null) return false;
@@ -75,7 +84,11 @@ function opens(ground: Ground, x0: number, z0: number, wet: boolean): boolean {
       const next = ground.heightAt(x, z);
       if (next === null) continue;
       const depth = ground.depthAt([x, next + 0.1, z]);
-      if (wet ? depth > 2.8 : depth === 0 && Math.abs(next - y) < 0.8) reached.push([ni, nj, next]);
+      if (wet ? depth <= 2.8 : depth > 0 || Math.abs(next - y) >= 0.8) continue;
+      const from: Vec3 = [x0 + i * step, wet ? -1 : y + 1, z0 + j * step];
+      if (clear(from, [x, wet ? -1 : next + 1, z])) reached.push([ni, nj, next]);
+      // It may still be got to from another side.
+      else seen.delete(key);
     }
   }
   return false;
