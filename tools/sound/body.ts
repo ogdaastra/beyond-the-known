@@ -541,8 +541,9 @@ export const body: readonly Source[] = [
       },
     ],
   ),
-  usc('ia601604.us.archive.org/22/items/GOLD_TAPE_53_54_Water', 'G54-28-Rushing Water', [
-    { name: 'flow-blood', at: [[6, 24]], above: 60, below: 900, loop: 3 },
+  // Played at half its speed for blood in the ears. Rushing water was tried, and it splashed.
+  usc('ia600500.us.archive.org/18/items/GOLD_TAPE_55_56_Weather-Wind', 'G56-27-Storm Wind', [
+    { name: 'flow-blood', at: [[24, 42]], above: 110, below: 620, loop: 3 },
   ]),
   usc('ia601600.us.archive.org/12/items/Red_Library_Water_1', 'R23-05-Water Running Underwater', [
     { name: 'flow-water', at: [[2, 14.4]], above: 60, loop: 2 },
