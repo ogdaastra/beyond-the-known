@@ -123,7 +123,7 @@ it('hangs a charger on a wall, with a locker in the corner beside it', () => {
   const charger = home.pieces.find(({ module }) => module === 'hab_charger');
   if (!charger) throw new Error('No charger');
   charger.cells = [0.4, null, null, null];
-  expect(habitats.hold(home, charger, [x - 9, y, z])).toMatch(/power cells out/);
+  expect(habitats.hold(home, charger, [x - 9, y, z])).toMatch(/dry cells out/);
   const kept = homeSchema.parse(JSON.parse(JSON.stringify(habitats.capture()[0])));
   expect(kept.pieces.find(({ id }) => id === charger.id)?.cells).toEqual([0.4, null, null, null]);
 });

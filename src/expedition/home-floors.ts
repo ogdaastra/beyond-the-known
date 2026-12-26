@@ -32,7 +32,7 @@ export function floorOf(habitats: Habitats, home: Home): Floor | null {
     ? turnPoint((inside.x0 + inside.x1) / 2, (inside.z0 + inside.z1) / 2, room.turn)
     : [0, 0];
   return {
-    name: home.title || 'your habitat',
+    name: home.title || 'your home',
     feet: home.toWorld(room.x + x, room.y + 0.04, room.z + z),
     yaw: home.heading + (room.turn * Math.PI) / 2,
   };

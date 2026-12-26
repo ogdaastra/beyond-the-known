@@ -8,7 +8,7 @@
     "stack": 20,
     "icon": "leaning_spar",
     "tint": "#9fd0e6",
-    "source": "Stands round the holes in the floor of the great trench, every piece of it leaning the same way."
+    "source": "Stands round the holes in the floor of the long drop, every piece of it leaning the same way."
   },
   {
     "schemaVersion": 1,
@@ -19,7 +19,7 @@
     "stack": 20,
     "icon": "sand_lace",
     "tint": "#e6cf96",
-    "source": "Builds up on slopes of falling sand, under the floor of the great trench."
+    "source": "Builds up on slopes of falling sand, under the floor of the long drop."
   },
   {
     "schemaVersion": 1,
@@ -30,7 +30,7 @@
     "stack": 20,
     "icon": "garnet",
     "tint": "#b8324c",
-    "source": "Settles in dark red ridges at the foot of falling sand, under the great trench."
+    "source": "Settles in dark red ridges at the foot of falling sand, under the long drop."
   },
   {
     "schemaVersion": 1,

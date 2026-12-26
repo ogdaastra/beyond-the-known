@@ -1233,7 +1233,7 @@ async function boot(): Promise<void> {
         ...horizons.servery(vessel, 'galley'),
       }),
       bench: (vessel) => ({ name: 'Workbench', ...horizons.servery(vessel, 'bench') }),
-      maker: () => ({ name: 'Fabricator' }),
+      maker: () => ({ name: 'Bodger' }),
       // It asks a home for nothing but what is in its lockers, and her stores do as well.
       laboratory: ({ storage }) => {
         const lockers: Pick<Home, 'storage'> = { storage };
