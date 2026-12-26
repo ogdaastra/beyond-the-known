@@ -11,6 +11,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { SCAN_REACH } from '../core/scan-reach';
 import { Bell } from './bell';
 import { Bulwark } from './bulwark';
 import { ShedCase } from './case';
@@ -43,16 +44,6 @@ export interface LandSenses
 
 type Grown = CreatureDefinition & { readonly habit: LandHabit };
 
-/** How far off each can be scanned, in metres. */
-const reach: Readonly<Record<LandHabit, number>> = {
-  burrows: 14,
-  wades: 26,
-  comes_with_rain: 7,
-  soars: 45,
-  swarms: 12,
-  drifts: 14,
-  stands_ground: 24,
-};
 /** How far off each is worth drawing. */
 const far: Readonly<Record<LandHabit, number>> = {
   burrows: 75,
@@ -174,7 +165,7 @@ export class LivingLand implements GameSystem {
     this.motes = new Motes(render);
     this.marks = new Marks(render);
     for (const one of content.bundle.creatures)
-      if (one.habit && one.habit in reach && !one.deprecated) this.settle(one as Grown, render);
+      if (one.habit && one.habit in far && !one.deprecated) this.settle(one as Grown, render);
     if (this.swarms.length) this.gleams = new Gleams(render, this.swarms);
     const afresh = () => {
       for (const { colony } of this.colonies) colony?.reset();
@@ -239,7 +230,7 @@ export class LivingLand implements GameSystem {
           this.bells.push(new Bell(ground, this.bells.length + 1));
     }
     if (!one.scanDiscovery) return;
-    const sighting = new Sighting({ eye: this.eye, gaze: this.gaze }, reach[habit]);
+    const sighting = new Sighting({ eye: this.eye, gaze: this.gaze });
     const discovery = discoveryId(one.scanDiscovery);
     this.sightings.set(habit, sighting);
     this.found.set(habit, discovery);
@@ -247,7 +238,7 @@ export class LivingLand implements GameSystem {
       this.senses.watch(entityId(one.id), discovery, {
         position: sighting.position,
         body: sighting.body,
-        radius: reach[habit],
+        radius: SCAN_REACH,
         aim: 0,
         yields: true,
       }),
