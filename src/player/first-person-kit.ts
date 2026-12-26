@@ -1176,9 +1176,13 @@ export class FirstPersonKit implements GameSystem {
     const [x, y, z] = [lag.x.value, lag.y.value, lag.z.value];
     const [yaw, pitch] = this.stayed();
     kit.hands.rotation.set(y * amount + pitch, x * amount + yaw, x * 0.4 * amount);
-    const away = !!this.options.lowered?.() && !using && !this.wrist?.raise;
+    const { mask, hands, wrist, options } = this;
+    // The mask does not go down with them, so nothing keeps them from it.
+    const needed = using || !!wrist?.raise || !!mask?.work || mask?.phase === 'wipe';
+    const away = !!options.lowered?.() && !needed;
     this.low += (Number(away) - this.low) * (still ? 1 : 1 - Math.exp(-7 * dt));
-    kit.hands.position.set(0, z * amount - LOWERED * this.low, 0);
+    const down = LOWERED * this.low * (1 - Math.max(...(hands?.grips ?? [0])));
+    kit.hands.position.set(0, z * amount - down, 0);
   }
 
   /** How far the arms are left behind when the head turns to something on the bracelet's sheet. */
