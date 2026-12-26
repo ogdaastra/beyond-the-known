@@ -31,6 +31,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { shellOf, stood } from '../core/shell';
 import { Chips } from './chips';
 import { CuttingArc } from './cutting-arc';
 import { depositModel, type DepositModel } from './deposit-models';
@@ -48,6 +49,9 @@ const REACH = 3.1;
 const AT_HAND = 60;
 /** Interaction targets exist only this close, so a planet of sites costs nothing to aim past. */
 const NEAR = 7;
+/** Metres off at which a loose stone or a crystal becomes solid, and how low one can be stepped over. */
+const STEPS = 24;
+const KNEE = 0.45;
 const SURVEY_SECONDS = 1;
 const PING_SECONDS = 14;
 const VIEW = { low: 110, medium: 220, high: 400 } as const;
@@ -91,6 +95,8 @@ interface Kind {
   /** The shape of the one that is being looked at, if it is of a kind that opens. */
   stood?: BufferGeometry;
   readonly nodes: Node[];
+  /** The hard parts of each look, once one of them was near. */
+  readonly shells: Map<number, readonly Float32Array[]>;
   /** Every site near enough to draw, whatever it looks like. */
   readonly present: Node[];
 }
@@ -119,8 +125,8 @@ interface Node {
   /** It has given notice for this round. */
   warned: boolean;
   look: number;
-  /** Something this size is not walked through. */
-  solid: ColliderHandle | null;
+  /** What nobody walks through. */
+  solids: ColliderHandle[];
   readonly pose: Matrix4;
   release: Unsubscribe | null;
 }
@@ -348,7 +354,16 @@ export class Deposits implements GameSystem {
       return { mesh, shown: [] };
     });
     const nodes: Node[] = [];
-    const kind: Kind = { definition, model, looks, material, skin, nodes, present: [] };
+    const kind: Kind = {
+      definition,
+      model,
+      looks,
+      material,
+      skin,
+      nodes,
+      shells: new Map(),
+      present: [],
+    };
     for (const [index, [x, z, size, below]] of definition.sites.entries()) {
       const key = `${definition.id}:${String(index)}`;
       const node: Node = {
@@ -371,7 +386,7 @@ export class Deposits implements GameSystem {
         power: NaN,
         warned: false,
         look: 0,
-        solid: null,
+        solids: [],
         pose: new Matrix4(),
         release: null,
       };
@@ -495,11 +510,40 @@ export class Deposits implements GameSystem {
     });
   }
 
+  /** The hard parts of everything it can look like, for a stone that somebody could walk into. */
+  private shellFor({ kind }: Node, look: number): readonly Float32Array[] {
+    const { model, shells } = kind;
+    const known = shells.get(look);
+    if (known) return known;
+    const geometry = kind.looks[look]?.mesh.geometry;
+    const rock = model.material === 'stone' || model.material === 'crystal';
+    if (geometry && !geometry.boundingBox) geometry.computeBoundingBox();
+    const tall = geometry?.boundingBox?.max.y ?? 0;
+    // Anybody steps over a crust, and pushes through what gives way.
+    const hard = rock && !model.great && !model.seam && !model.sway && tall > KNEE;
+    const parts = hard && geometry ? shellOf(geometry, { pieces: 14 }) : [];
+    shells.set(look, parts);
+    return parts;
+  }
+
   /** Solid, in the shape that it is drawn in now. */
   private harden(services: GameServices, node: Node, look: number): void {
     this.soften(services, node);
     const { mesh } = node.kind.looks[look] ?? {};
     if (!mesh) return;
+    if (!node.kind.model.great) {
+      const { elements } = node.pose;
+      for (const part of this.shellFor(node, look))
+        node.solids.push(
+          services.physics.addCollider({
+            group: 'growth',
+            position: [elements[12], elements[13], elements[14]],
+            shape: { kind: 'hull', points: stood(part, node.pose) },
+            userData: node.target,
+          }),
+        );
+      return;
+    }
     const { position } = mesh.geometry.attributes;
     if (!position) return;
     const vertices = new Float32Array(position.count * 3);
@@ -509,22 +553,23 @@ export class Deposits implements GameSystem {
         .applyMatrix4(node.pose)
         .toArray(vertices, i * 3);
     const { index } = mesh.geometry;
-    node.solid = services.physics.addCollider({
-      group: 'static',
-      position: [0, 0, 0],
-      shape: {
-        kind: 'trimesh',
-        vertices,
-        indices: index
-          ? new Uint32Array(index.array)
-          : new Uint32Array(position.count).map((_, i) => i),
-      },
-      userData: node.target,
-    });
+    node.solids.push(
+      services.physics.addCollider({
+        group: 'static',
+        position: [0, 0, 0],
+        shape: {
+          kind: 'trimesh',
+          vertices,
+          indices: index
+            ? new Uint32Array(index.array)
+            : new Uint32Array(position.count).map((_, i) => i),
+        },
+        userData: node.target,
+      }),
+    );
   }
   private soften({ physics }: GameServices, node: Node): void {
-    if (node.solid) physics.removeCollider(node.solid);
-    node.solid = null;
+    for (const solid of node.solids.splice(0)) physics.removeCollider(solid);
   }
 
   private readonly spot = new Vector3();
@@ -562,11 +607,16 @@ export class Deposits implements GameSystem {
             changed = true;
           }
           const look = this.lookOf(node);
-          if (kind.model.great && (stale || look !== node.look || !node.solid)) {
+          const changedLook = stale || look !== node.look;
+          if (kind.model.great && (changedLook || !node.solids.length)) {
             const later = busy && distance > AT_HAND;
             if (later) this.soften(services, node);
             else this.harden(services, node, look);
             busy = true;
+          } else if (!kind.model.great) {
+            const near = distance < STEPS && (!spent || !!kind.model.stays);
+            if (!near || changedLook) this.soften(services, node);
+            if (near && !node.solids.length) this.harden(services, node, look);
           }
           node.look = look;
           count++;
@@ -580,7 +630,7 @@ export class Deposits implements GameSystem {
             () => this.label(node),
           );
         else if (!offered && node.release) this.withdraw(node);
-        if (y === null && node.solid) this.soften(services, node);
+        if (y === null && node.solids.length) this.soften(services, node);
       }
       if (present.length !== count) {
         present.length = count;
@@ -922,7 +972,7 @@ export class Deposits implements GameSystem {
       // The rest of it stands, now and after a reload, until somebody comes back for it.
       this.kit.broken.set(node.key, gone + 1);
       node.look = this.lookOf(node);
-      if (node.kind.model.great && this.services) this.harden(this.services, node, node.look);
+      if (this.services) this.harden(this.services, node, node.look);
       this.deal(node.kind);
       this.interactions.relabel();
       return;

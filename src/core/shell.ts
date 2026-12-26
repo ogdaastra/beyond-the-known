@@ -1,5 +1,16 @@
 import type { BufferGeometry, Matrix4 } from 'three';
-import type { Kind } from './kind';
+
+/** What of a form is hard. */
+export interface Shell {
+  /** The largest pieces of the form, if there is more than one. */
+  readonly pieces?: number;
+  /** Something that bends is cut across, so many times for each metre-tall one. */
+  readonly cuts?: number;
+  /** Only the pieces that stand on the ground. */
+  readonly foot?: true;
+  /** A thicket with no large pieces is one round lump instead, as this share of its outline. */
+  readonly whole?: number;
+}
 
 type Point = readonly [x: number, y: number, z: number];
 
@@ -93,10 +104,7 @@ function outermost(points: readonly Point[]): Float32Array {
  * What of a plant or a stone is hard, as a few simple parts that together have the shape in which it
  * is drawn. Each is a list of corners, for something one metre tall.
  */
-export function shellOf(
-  geometry: BufferGeometry,
-  shell: NonNullable<Kind['shell']>,
-): Float32Array[] {
+export function shellOf(geometry: BufferGeometry, shell: Shell): Float32Array[] {
   const { pieces = 1, cuts = 1, foot = false, whole } = shell;
   if (whole) {
     const points = piecesOf(geometry).flat(2);

@@ -38,7 +38,7 @@ import {
   type Ball,
   type Clear,
 } from './places';
-import { shellOf, stood } from './shell';
+import { shellOf, stood } from '../core/shell';
 import { lotOf, poolSkin, seenFor, shared, skin } from './skin';
 import { pool } from './stone-forms';
 

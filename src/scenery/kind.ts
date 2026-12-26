@@ -1,4 +1,5 @@
 import type { GroundSample } from '../contracts';
+import type { Shell } from '../core/shell';
 import { clamp, smooth } from './growth';
 import type { Form } from './land-forms';
 import type { Area } from './places';
@@ -98,19 +99,8 @@ export interface Kind {
   readonly mirrored?: true;
   /** Half of the room that a solid one takes from the others, as shares of its height. */
   readonly solid?: { readonly half: readonly [number, number, number]; readonly from: number };
-  /**
-   * What of it is hard, from this many metres tall. Left out, anybody goes straight through it. The
-   * largest `pieces` of the form are taken, and only those that stand on the ground with `foot`.
-   * Something that bends is cut across, `cuts` times for each metre-tall one. A thicket with no
-   * large pieces is `whole` instead: one round lump, as this share of its outline.
-   */
-  readonly shell?: {
-    readonly from: number;
-    readonly pieces?: number;
-    readonly cuts?: number;
-    readonly foot?: true;
-    readonly whole?: number;
-  };
+  /** What of it is hard, from this many metres tall. Left out, anybody goes straight through it. */
+  readonly shell?: Shell & { readonly from: number };
   /** Radius of the soft dark under it, as a share of its height. */
   readonly shade?: number;
   /** Radius of the light it lets fall on the ground, as a share of its height. */
