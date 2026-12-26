@@ -86,7 +86,9 @@ export const landColour = `
     float count = bed * 0.42 + 0.9 * sin(bed * 0.23) + 0.32 * sin(bed * 0.71 + 1.3);
     float blur = clamp(fwidth(count) * 1.5, 0.03, 0.5);
     float into = fract(count);
-    vec2 pick = fract(sin(vec2(floor(count), floor(count) - 1.0) * 12.9898) * 43758.5453);
+    // The same number for each bed as in tools/terrain/shapes.ts, where the hard ones stand out.
+    vec2 pair = vec2(floor(count), floor(count) - 1.0);
+    vec2 pick = fract(pair * (pair * 0.1031 + 0.7549));
     float which = mix(pick.y, pick.x, smoothstep(0.0, blur, into));
     vec3 band = mix(vec3(0.72, 0.50, 0.48), vec3(1.08, 0.78, 0.62), smoothstep(0.25, 0.35, which));
     band = mix(band, vec3(1.30, 1.14, 0.90), smoothstep(0.68, 0.78, which));

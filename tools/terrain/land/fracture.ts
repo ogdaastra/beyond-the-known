@@ -26,6 +26,7 @@ import {
   type Piece,
   type Step,
 } from '../shapes';
+import { climber } from './climbs';
 import { fallen, stack, tor } from './parts';
 import { slopes, verges } from './slopes';
 import { sandstone, way } from './sounding-rock';
@@ -158,6 +159,19 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
   ];
   for (const way of [east, west, along])
     list.push(...road(way, { lean: 0.42, fill: 0.6, wild: 0.9, top: 110 }));
+  // The bowl beside the western gap has one side that slid down.
+  const climb = climber(height, list);
+  list.push(
+    ...climb(
+      [
+        [-241, 28, 402, 1.8],
+        [-245, 31.5, 409, 1.6],
+        [-250, 36, 414, 1.6],
+        [-256, 40, 419, 2],
+      ],
+      { lean: 0.6, top: 60 },
+    ),
+  );
 
   // The cliff behind the hoops, from the lip down to the trough in the north.
   list.push(

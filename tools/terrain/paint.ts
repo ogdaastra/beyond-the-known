@@ -1,5 +1,6 @@
 import type { Kind } from '../../src/world/terrain/tile-file';
 import { clamp, mix, noise, rough, smooth } from './noise';
+import { lieOfBasin } from './land/basin-paint';
 import { beyond } from './land/deep';
 import { coast, near } from './land/far';
 import { share } from './land/hollow';
@@ -178,9 +179,16 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
     old = lerp(old, inner.growth, 0.4 * smooth(patch + 0.4 * fleck, 0.1, 0.8) * smooth(up, 0, 0.6));
     stone = lerp(stone, old, under);
   }
+  const basin = far < 1 && under <= 0 ? lieOfBasin(x, y, z, up) : null;
+  const first = basin ? basin.share * (1 - far) * (1 - rust) : 0;
+  if (basin) stone = lerp(stone, basin.stone, first);
   const drip = smooth(noise(x / 2.1, y / 17, z / 2.1), 0.15, 0.55);
   // Nothing runs down a wall that is under water.
-  stone = lerp(stone, colours.damp, 0.5 * drip * (1 - up) * mix(0.35, 1, damp) * (1 - 0.85 * deep));
+  stone = lerp(
+    stone,
+    colours.damp,
+    0.5 * (1 - 0.6 * first) * drip * (1 - up) * mix(0.35, 1, damp) * (1 - 0.85 * deep),
+  );
   stone = lerp(stone, colours.cave, 0.45 * inside * (1 - 0.8 * Math.max(under, deep, rust)));
 
   let kind: Kind = 'soil';
@@ -199,6 +207,10 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
   if (under > 0) {
     const turf = lerp(inner.ground, inner.growth, 0.9 * smooth(patch + 0.4 * fleck, -0.45, 0.5));
     ground = lerp(ground, turf, under);
+  }
+  if (basin) {
+    ground = lerp(ground, basin.ground, first);
+    if (first > 0.5) kind = basin.kind;
   }
   if (damp > 0.35 && under < 0.5) {
     ground = lerp(
@@ -289,7 +301,8 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
     }
   }
   if (rock > 0.5) kind = inside > 0.45 ? 'cave' : 'rock';
-  const shade = 1 + 0.09 * fleck * (1 - 0.8 * Math.max(lie?.share ?? 0, own?.share ?? 0, calm));
+  const shade =
+    1 + 0.09 * fleck * (1 - 0.8 * Math.max(lie?.share ?? 0, own?.share ?? 0, calm, first));
   const [r, g, b] = lerp(ground, stone, rock);
   return [kind, [clamp(r * shade), clamp(g * shade), clamp(b * shade)]];
 }
