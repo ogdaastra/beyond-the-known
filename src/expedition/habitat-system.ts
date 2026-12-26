@@ -638,6 +638,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       };
     if (shape === 'bunk') return { text: REST[this.services?.sky?.outlook().until ?? 'rested'] };
     if (shape === 'dock' && this.harbour) return this.harbour.dockLabel(berthKey(home, piece));
+    if (shape === 'fabricator') return { text: `${name} · make something` };
     return { text: name };
   }
 
@@ -979,13 +980,15 @@ export class HabitatSystem implements GameSystem, AirPocket {
     if (glow === 'out') {
       this.cue('power_out', at);
       this.notify(
-        `Power at home is out, and the air is going stale. ${
+        `Your home has no power, and the air is going stale. ${
           kit.habitats.wet(home) ? 'Work the airlock by hand, or fit' : 'Fit'
         } a spare cell.`,
       );
     } else if (glow === 'low' && before === 'steady') {
       this.cue('power_low', at);
-      this.notify('Power at home is low. Everything but the air and one lamp is off to save it.');
+      this.notify(
+        'Your home is low on power. Everything but the air and one lamp is off to save it.',
+      );
     } else if (before === 'out') this.cue('power_on', at);
   }
 

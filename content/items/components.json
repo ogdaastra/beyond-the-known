@@ -4,7 +4,7 @@
     "id": "itm_copper_wire",
     "name": "Fuse wire",
     "category": "component",
-    "description": "Spraycopper drawn fine and wound on a card. Goes into nearly everything electrical.",
+    "description": "Thin wire made from spraycopper. Nearly everything electrical needs some.",
     "stack": 20,
     "icon": "wire",
     "tint": "#e58a4e"
@@ -64,7 +64,7 @@
     "id": "itm_power_cell",
     "name": "Dry cell",
     "category": "component",
-    "description": "A sealed charge pack, and the driest thing you own. It fits every powered tool you have.",
+    "description": "A rechargeable battery. It runs your powered tools, and can top up a vehicle or a home.",
     "stack": 10,
     "icon": "cell",
     "tint": "#5fd0ff",
