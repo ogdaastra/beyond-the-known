@@ -35,17 +35,6 @@ const { asin, atan2, exp, hypot, max, min, sin } = Math;
 type Grown = CreatureDefinition & { readonly habit: DeepHabit };
 export type DeepSenses = Pick<Senses, 'watch' | 'struck'>;
 
-/** How far off each can be scanned, and how far off it is worth minding, in metres. */
-const reach: Readonly<Record<DeepHabit, number>> = {
-  threads_current: 18,
-  climbs_sand: 8,
-  browses_roof: 18,
-  lies_in_wait: 13,
-  guards_heat: 17,
-  skates_brine: 12,
-  stands_in_ooze: 12,
-  calls_round: 45,
-};
 const range: Readonly<Record<DeepHabit, number>> = {
   threads_current: 110,
   climbs_sand: 75,
@@ -139,10 +128,10 @@ export class DeepLife implements GameSystem {
   init(services: GameServices): void {
     if (this.services) throw new Error('The deep is already alive');
     this.services = services;
-    this.cast = new Cast(services, this.senses, reach);
+    this.cast = new Cast(services, this.senses);
     const { content, bus, world } = services;
     for (const one of content.bundle.creatures)
-      if (one.habit && one.habit in reach && !one.deprecated) this.people(one as Grown);
+      if (one.habit && one.habit in range && !one.deprecated) this.people(one as Grown);
     this.off.push(
       bus.on('save:loaded', () => {
         this.shove.fill(0);

@@ -29,6 +29,19 @@ import { apart, pose, type Sea } from './sea';
 import type { Shoal } from './shoal';
 import { Tagalong } from './tagalong';
 
+/** Whose kinds these are. */
+const habits: Readonly<Record<OpenHabit, true>> = {
+  mows_beds: true,
+  clears_falls: true,
+  drives_shoals: true,
+  keeps_step: true,
+  asks_for_touch: true,
+  stops_dead: true,
+  rises_at_dusk: true,
+  hears_all: true,
+  blooms: true,
+};
+
 const { abs, cos, exp, floor, hypot, max, min, sin } = Math;
 /** What the open sea has to be told, and what it tells. */
 export interface OpenSenses extends Pick<Senses, 'watch'> {
@@ -37,18 +50,6 @@ export interface OpenSenses extends Pick<Senses, 'watch'> {
 }
 type Grown = CreatureDefinition & { readonly habit: OpenHabit };
 
-/** How far off each can be scanned, and how far off it is worth minding, in metres. */
-const reach: Readonly<Record<OpenHabit, number>> = {
-  mows_beds: 15,
-  clears_falls: 6,
-  drives_shoals: 18,
-  keeps_step: 9,
-  asks_for_touch: 9,
-  stops_dead: 11,
-  rises_at_dusk: 14,
-  hears_all: 11,
-  blooms: 12,
-};
 const range: Readonly<Record<Bodied, number>> = {
   mows_beds: 85,
   clears_falls: 40,
@@ -133,9 +134,9 @@ export class OpenLife implements GameSystem {
   init(services: GameServices): void {
     if (this.services) throw new Error('The open sea is already alive');
     this.services = services;
-    this.cast = new Cast(services, this.senses, reach);
+    this.cast = new Cast(services, this.senses);
     for (const one of services.content.bundle.creatures)
-      if (one.habit && one.habit in reach && !one.deprecated) this.people(one as Grown);
+      if (one.habit && one.habit in habits && !one.deprecated) this.people(one as Grown);
     if (this.pickers.length) {
       this.scraps = this.cast.crowd(scrapLook, SCRAPS);
     }

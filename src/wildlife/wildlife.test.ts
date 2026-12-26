@@ -399,6 +399,14 @@ describe('the scanner', () => {
     expect(sighting.position[2]).toBe(-12);
   });
 
+  it('has to be close, counted to the skin of a body and not to its middle', () => {
+    const sighting = new Sighting({ eye: [0, -5, 0], gaze: [0, 0, -1] });
+    sighting.consider([0, -5, -11], 0.3);
+    expect(sighting.position[0]).toBe(Infinity);
+    sighting.consider([0, -5, -12], 2.5);
+    expect(sighting.position[2]).toBeCloseTo(-9.5);
+  });
+
   it('prefers the closer of two in line', () => {
     const sighting = looking();
     sighting.consider([0, -5, -9], 0.3);

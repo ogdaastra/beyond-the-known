@@ -14,6 +14,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { SCAN_REACH } from '../core/scan-reach';
 import { Bed } from './beds';
 import type { CityHabit } from './city-bodies';
 import { colossus, fan, glint, lancer, warden, wick } from './bodies';
@@ -152,18 +153,6 @@ export const skins: Readonly<Record<SeaHabit, Look>> = {
     hide: { name: 'colossus', frame: trail(SPACING), marks: 0.9, depth: 0.55, glow: 0xa9dcff },
   },
   ...hullLooks,
-};
-
-/** How far off each can be scanned, in metres. */
-const reach: Readonly<Record<SeaHabit, number>> = {
-  shoals: 11,
-  comes_to_light: 8,
-  hunts: 15,
-  keeps_ground: 13,
-  furls: 6,
-  roams: 26,
-  visits_hulls: 10,
-  gnaws_hulls: 8,
 };
 
 type Grown = CreatureDefinition & { readonly habit: SeaHabit };
@@ -350,7 +339,7 @@ export class LivingSea implements GameSystem {
       if (habit === 'keeps_ground') this.keeper = one.name;
     }
     if (!one.scanDiscovery) return;
-    const sighting = new Sighting({ eye: this.eye, gaze: this.gaze }, reach[habit]);
+    const sighting = new Sighting({ eye: this.eye, gaze: this.gaze });
     const discovery = discoveryId(one.scanDiscovery);
     this.sightings.set(habit, sighting);
     this.found.set(habit, discovery);
@@ -358,7 +347,7 @@ export class LivingSea implements GameSystem {
       this.senses.watch(entityId(one.id), discovery, {
         position: sighting.position,
         body: sighting.body,
-        radius: reach[habit],
+        radius: SCAN_REACH,
         aim: 0,
         yields: true,
       }),
