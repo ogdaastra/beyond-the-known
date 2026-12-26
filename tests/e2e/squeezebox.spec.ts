@@ -1,6 +1,6 @@
 import type { GameServices, Vec3 } from '../../src/contracts';
 import type { Bellows } from '../../src/expedition/bellows';
-import { drawLess, enter, face, ground, make, menu, outfit } from './field';
+import { drawLess, enter, face, ground, make, menu, outfit, wall } from './field';
 import { expect, test, type Page } from './play';
 
 type Host = Window & { __BTK__?: GameServices & { bellows?: Bellows } };
@@ -38,8 +38,11 @@ test('the first thing on offer is a squeezebox, and the beat in the ground gives
     })),
     handled: ['itm_amber_resin', 'itm_horn_fibre', 'itm_iron_slate'],
   });
+  // Back again only once it has folded, or it folds in front of them.
   await face(page, [25.4, 8.3, 85.2], [29.7, 9.4, 85.2]);
+  await expect(menu(page)).toHaveCount(0);
   await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
+  await expect(wall(page)).toHaveAttribute('data-stood', '');
   await make(page, 'Squeezebox');
   await page.keyboard.press('Escape');
   await expect(menu(page)).toHaveCount(0);
