@@ -5,7 +5,7 @@
     "name": "Ribs going down",
     "region": "submerged_ruins",
     "position": [0, -12, -176],
-    "discoveries": ["ruins_submerged_ribs", "ruins_submerged_alloy_seam"],
+    "discoveries": ["ruins_submerged_ribs", "ruins_submerged_alloy_seam", "ruins_handover_slab"],
     "spoilerTier": 1
   },
   {

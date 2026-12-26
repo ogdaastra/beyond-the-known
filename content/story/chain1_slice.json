@@ -47,6 +47,48 @@
     },
     "threads": [
       {
+        "id": "thr_the_watch",
+        "title": "Whose turn it was",
+        "question": "Somebody sat here and kept watch over the beat, one at a time. The seats are empty now. Who were they, and how long did they keep it up?",
+        "leads": [
+          {
+            "discovery": "basin_watch_pegs",
+            "text": "A sloping stone lies in the shallows, straight out from the landing. Something is stuck in it."
+          },
+          {
+            "discovery": "basin_pit_seat",
+            "text": "There is a seat at the edge of the pit in the bay. Look at the stone in front of it."
+          },
+          {
+            "discovery": "ruins_handover_slab",
+            "text": "A slab with four pictures stands by the ribs north of the bay, twelve metres down. Compare the heads."
+          },
+          {
+            "discovery": "expanse_watch_tally",
+            "text": "One tower in the north stands out of the sea. There is a bell on it, thirty-eight metres down."
+          },
+          {
+            "discovery": "expanse_steward_diving_alcove",
+            "text": "The tower close to the wall of the shelf has a bell, seventy metres down. Look at the seat."
+          },
+          {
+            "discovery": "expanse_last_watch",
+            "text": "The tower furthest to the north-east has a bell a hundred and fifty metres down. Somebody left a picture there."
+          }
+        ],
+        "also": [
+          "city_empty_plazas",
+          "city_transit_alcoves",
+          "city_unhurried_tool_racks",
+          "city_archive_closure_seal",
+          "city_vault_ledger",
+          "fracture_ridge_steward_alcove",
+          "sounding_watch_seat"
+        ],
+        "answer": "ins_no_one_lived_here",
+        "realisations": ["ins_taken_in_turns", "ins_opt_steward_vigil"]
+      },
+      {
         "id": "thr_the_beat",
         "title": "The twelve-second beat",
         "question": "Something beats under the sea every twelve seconds. Where does it come from?",
@@ -58,6 +100,10 @@
           {
             "discovery": "basin_seabed_resonator",
             "text": "A dish lies at the bottom of the pit in the bay, twenty metres down. Listen from above it."
+          },
+          {
+            "discovery": "basin_pit_seat",
+            "text": "Somebody else has listened to it. There is a stone seat at the edge of the pit, facing the dish."
           },
           {
             "discovery": "ruins_deep_signal_clarity",
@@ -265,36 +311,6 @@
         ],
         "answer": "ins_opt_living_instruments",
         "realisations": []
-      },
-      {
-        "id": "thr_the_watch",
-        "title": "Room for one",
-        "question": "There are bells of air on the towers in the deep, and each has room for one. Who sat in them, and for how long?",
-        "leads": [
-          {
-            "discovery": "expanse_watch_tally",
-            "text": "One tower in the north stands out of the sea. There is a bell on it, thirty-eight metres down."
-          },
-          {
-            "discovery": "expanse_steward_diving_alcove",
-            "text": "The tower close to the wall of the shelf has a bell, seventy metres down. Look at the seat."
-          },
-          {
-            "discovery": "expanse_last_watch",
-            "text": "The tower furthest to the north-east has a bell a hundred and fifty metres down. Somebody left a picture there."
-          }
-        ],
-        "also": [
-          "city_empty_plazas",
-          "city_transit_alcoves",
-          "city_unhurried_tool_racks",
-          "city_archive_closure_seal",
-          "city_vault_ledger",
-          "fracture_ridge_steward_alcove",
-          "sounding_watch_seat"
-        ],
-        "answer": "ins_no_one_lived_here",
-        "realisations": ["ins_opt_steward_vigil"]
       },
       {
         "id": "thr_where_they_went",

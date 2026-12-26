@@ -23,9 +23,34 @@
       "basin_sunken_rib_arch",
       "ruins_submerged_alloy_seam",
       "ruins_deep_signal_clarity",
-      "city_ballast_spires"
+      "city_ballast_spires",
+      "ruins_handover_slab"
     ],
     "reveals": ["pat_downward_orientation"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ruins_handover_slab",
+    "region": "submerged_ruins",
+    "type": "symbol",
+    "title": "Tag team",
+    "observation": "Four pictures in a row on one slab. In each of them one figure sits and another stands, with a hand each on the same cord. Their heads are marks: a ring, a wedge, a square, a hook, a fork. The one who stands in the first picture is sitting in the second, and so on along the row.",
+    "trigger": "read",
+    "location": {
+      "position": [-20, -11.3, -177],
+      "radius": 4.5
+    },
+    "storyMoment": {
+      "kind": "read",
+      "motif": [4, 0, 4],
+      "heading": "A hand on the cord",
+      "body": "The cord is one long groove, from the left edge to the right. It sags between the pictures, but it never touches the ground, and there is always at least one hand on it.",
+      "caption": "A chord from the wall in the east."
+    },
+    "relatedDiscoveries": ["basin_watch_pegs", "basin_pit_seat", "ruins_submerged_ribs"],
+    "reveals": ["pat_orderly_descent_trace"],
     "prerequisites": [],
     "spoilerTier": 1
   },

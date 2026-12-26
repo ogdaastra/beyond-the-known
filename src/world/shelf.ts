@@ -2,6 +2,7 @@ import type { Vec3 } from '../contracts';
 import { Mason, stone, tone, type CityServices } from './city/mason';
 import { relief } from './city/relief';
 import { put } from './city/stands';
+import { marks, type Mark } from './marks';
 
 const { atan2, cos, PI, sin } = Math;
 const wet = { deep: 0x1f3b49, mass: 0x2f5463, face: 0x3f6d78 } as const;
@@ -74,6 +75,88 @@ function branches(m: Mason) {
   });
 }
 
+/**
+ * One seat, four times over. Whoever stands in one picture sits in the next, and the cord that they
+ * hold between them runs from one edge of the stone to the other.
+ */
+function handover(m: Mason) {
+  const at: Vec3 = [-20, -12.3, -177];
+  const row: readonly Mark[] = ['ring', 'wedge', 'square', 'hook', 'fork'];
+  const size = { wide: 4, high: 2, stone: wet.mass };
+  relief(m, at, 0.7, size, ({ line }) => {
+    const head = (mark: Mark | undefined, u: number, v: number) => {
+      for (const stroke of mark ? marks[mark] : [])
+        line(
+          stroke.map(([a, b]) => [u + 0.095 * a, v + 0.095 * b] as const),
+          tone.bone,
+          0.032,
+        );
+    };
+    for (let i = 0; i < 4; i++) {
+      const u = -1.38 + i * 0.92;
+      // The seat, and somebody in it with a hand on the cord.
+      line(
+        [
+          [u - 0.34, 0.02],
+          [u - 0.34, -0.42],
+          [u - 0.1, -0.42],
+          [u - 0.1, -0.7],
+        ],
+        tone.alloy,
+        0.05,
+      );
+      line(
+        [
+          [u - 0.25, 0.12],
+          [u - 0.25, -0.35],
+          [u, -0.35],
+          [u, -0.7],
+          [u + 0.07, -0.7],
+        ],
+        undefined,
+        0.045,
+      );
+      line(
+        [
+          [u - 0.25, 0.04],
+          [u - 0.06, -0.13],
+        ],
+        undefined,
+        0.036,
+      );
+      head(row[i], u - 0.25, 0.24);
+      // The next one, who has come to take over.
+      line(
+        [
+          [u + 0.14, -0.7],
+          [u + 0.21, -0.7],
+          [u + 0.23, 0.32],
+        ],
+        undefined,
+        0.045,
+      );
+      line(
+        [
+          [u + 0.23, 0.2],
+          [u + 0.06, -0.09],
+        ],
+        undefined,
+        0.036,
+      );
+      head(row[i + 1], u + 0.23, 0.45);
+    }
+    // It hangs a little between the pairs, and never as far as the ground.
+    line(
+      Array.from({ length: 41 }, (_, k) => {
+        const u = -1.9 + k * 0.095;
+        return [u, -0.18 + 0.075 * cos(((u + 1.38) / 0.92) * 2 * PI)] as const;
+      }),
+      tone.bright,
+      0.04,
+    );
+  });
+}
+
 /** A slot between two stones, no wider than a hand. */
 function slot(m: Mason) {
   const at: Vec3 = [-32, -13, -194];
@@ -113,6 +196,9 @@ export function buildShelf(services: CityServices): () => void {
   });
   m.mark('ruins_east_passage_carving', () => {
     branches(m);
+  });
+  m.mark('ruins_handover_slab', () => {
+    handover(m);
   });
   m.mark('ruins_west_passage_vent', () => {
     slot(m);
