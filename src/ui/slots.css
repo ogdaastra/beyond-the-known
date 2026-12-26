@@ -1,5 +1,34 @@
+/* A sheet from top to bottom at the left, where the words of the title are, as its settings are. */
 .slot-dialog {
-  width: min(94vw, 45em);
+  width: min(100%, calc(max(50em, 45vw) + 9vw));
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 7vh 2.6em 4vh 9vw;
+  border-radius: 0;
+  background: #071c22;
+  box-shadow: none;
+  overflow-y: auto;
+}
+.slot-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.slot-dialog::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+.slot-dialog > * {
+  flex: none;
+  font-size: clamp(1em, 0.94vw, 1.35em);
+}
+.slot-dialog > h2 {
+  font-size: clamp(1.6em, 1.5vw, 2.16em);
+}
+.slot-dialog > .pad-keys {
+  margin-top: auto !important;
+  padding-top: 1.2em;
 }
 .slot-dialog[data-waiting] {
   opacity: 0;
@@ -16,17 +45,29 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.6em;
-  padding: 1.2em 0.9em;
-  margin-bottom: 0.75em;
-  border-radius: var(--round);
-  border: 0;
-  background: var(--control);
+  position: relative;
+  padding: 1.15em 0;
+  border-top: 1px solid var(--line);
 }
-.slot-dialog section[data-selected] {
-  background: #ffc27a24;
+.slot-dialog section::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -0.9em;
+  border-radius: var(--round);
+}
+.slot-dialog section:has(:focus-visible)::before {
+  background: #ffc27a1c;
+}
+.slot-dialog section:last-of-type {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 1.2em;
 }
 .slot-dialog section[data-selected] h3 {
   color: var(--gold);
+}
+.slot-dialog section {
+  isolation: isolate;
 }
 .slot-dialog section > div {
   flex: 1 1 14em;
@@ -37,7 +78,7 @@
 }
 .slot-dialog h3 {
   margin: 0;
-  font-size: 1.12em;
+  font-size: 1.25em;
   font-weight: 550;
 }
 .slot-dialog button {
@@ -63,10 +104,14 @@
 }
 @media (max-height: 500px) {
   .slot-dialog section {
-    padding: 0.45em 0.8em;
-    margin-bottom: 0.38em;
+    padding: 0.45em 0;
   }
   .slot-dialog p {
     margin: 0 0 0.6em;
+  }
+}
+@media (max-width: 940px), (max-height: 420px) {
+  .slot-dialog {
+    padding-inline: 6vw;
   }
 }
