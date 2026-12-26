@@ -71,7 +71,7 @@ const veil = {
 
 /**
  * What the bends do to their eyes: the view reddens, its colours come apart, it sways, and in the end
- * dark patches grow until nothing is left. Nothing is drawn, and nothing is paid, while they are well.
+ * dark patches grow until nothing is left. A sharp pain reddens it too. Nothing is drawn, and nothing is paid, while they are well.
  * With reduced motion nothing sways or drifts.
  */
 export class Blackout implements GameSystem {
@@ -104,6 +104,8 @@ export class Blackout implements GameSystem {
     private readonly still: () => boolean,
     /** How much the view may sway, from 0 to 1. */
     private readonly share: () => number,
+    /** How red a sharp pain makes the view, from 0 to 1. */
+    private readonly pain: () => number = () => 0,
   ) {
     this.geometry.setAttribute(
       'position',
@@ -134,11 +136,13 @@ export class Blackout implements GameSystem {
     const seconds = uniforms.seconds.value;
     render.reel?.(split, still ? 0 : swim * this.share(), seconds);
     // It comes and goes with a slow heart.
-    uniforms.red.value = red * (still ? 0.92 : 0.9 + 0.1 * sin(seconds * 2 * PI * 0.9));
+    const beats = still ? 0.92 : 0.9 + 0.1 * sin(seconds * 2 * PI * 0.9);
+    const blood = max(red * beats, this.pain());
+    uniforms.red.value = blood;
     uniforms.dark.value = this.dark < 0.004 ? 0 : this.dark;
     uniforms.aspect.value = render.camera.aspect;
     if (this.warm > 0) this.warm--;
-    mesh.visible = red > 0.002 || this.dark > 0.004 || this.warm > 0;
+    mesh.visible = blood > 0.002 || this.dark > 0.004 || this.warm > 0;
   }
 
   dispose(): void {

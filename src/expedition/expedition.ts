@@ -882,6 +882,10 @@ export class Expedition {
     this.fleet.rebase();
   }
 
+  /** What they have in their hand, or would have if it were not at work on something else. */
+  get handheld(): ItemDefinition | null {
+    return this.away.has('hand') ? null : this.wornIn('hand');
+  }
   /** Metres that the habitat builder in the hand reaches. 0 with anything else in it. */
   get buildReach(): number {
     return this.away.has('hand') ? 0 : this.loadout.buildMetres;
