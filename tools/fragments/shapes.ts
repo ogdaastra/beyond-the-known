@@ -3,7 +3,7 @@ import type { BufferGeometry } from 'three';
 import { atlasParts, Rig, solidAtlas, Stance } from '../../src/expedition/atlas-model';
 import { Forge } from '../../src/expedition/forge';
 import { horizonParts } from '../../src/expedition/horizon-model';
-import { mantaParts } from '../../src/expedition/manta-model';
+import { mantaParts, strippedCabin } from '../../src/expedition/manta-model';
 import { striderParts } from '../../src/expedition/strider-model';
 import { dark, hazard, ivory, orange, steel } from '../../src/expedition/wreck-parts';
 import { arm, box, helmet, kit, leg, lid, suits, torso, type KitName, type SuitName } from './kit';
@@ -185,7 +185,7 @@ const vehicles: Record<string, () => Wreckage> = {
         .tear([0, 0, 0.35], [0.25, 0.1, 1], 0.2, 3)
         .tear([1.25, 0, 0], [1, 0.1, 0.1], 0.16, 5)
         .line(0.03)
-        .join(of(mantaParts().tub).tear([0, 0, 0.3], [0, 0, 1], 0.1, 8))
+        .join(of(strippedCabin()).tear([0, 0, 0.3], [0, 0, 1], 0.1, 8))
         .turn([0.1, 0.1, -0.42]),
     ).age(1, 0.6),
   manta_wing: () =>

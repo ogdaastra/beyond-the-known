@@ -45,7 +45,7 @@ import {
 import { horizonParts } from './horizon-model';
 import { KEEL, TOP } from './horizon-plan';
 import type { Inventory } from './inventory';
-import { mantaParts } from './manta-model';
+import { mantaCabin, mantaParts } from './manta-model';
 import { striderParts } from './strider-model';
 import './builder.css';
 
@@ -147,6 +147,7 @@ const crafts: Readonly<Record<string, Craft>> = {
     top: 1.1,
     box: { up: 0, half: [HULL.wide, 0.8, HULL.long] },
     ready: 'Swim up to its canopy to board.',
+    plans: [mantaCabin, mantaParts],
   },
   strider: {
     shell: () => {
