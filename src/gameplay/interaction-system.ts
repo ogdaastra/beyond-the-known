@@ -9,12 +9,12 @@ import {
   type InteractionVerb,
   type Unsubscribe,
 } from '../contracts';
+import { SCAN_REACH } from '../core/scan-reach';
 
 /** Something solid that is looked at is met this far short of its middle. */
 const THICK = 0.5;
 
-/** The scanner works on anything that it is pointed at within this many metres. */
-export const SCAN_REACH = 10;
+export { SCAN_REACH };
 
 /** This close to the middle of a body, the look is on the body and not just beside it. */
 const DEAD_ON = 0.05;

@@ -33,17 +33,18 @@ import type { Temper } from './temper';
 import { Underhill } from './underhill';
 import { Attention } from './vigil';
 
+/** Whose kinds these are. */
+const habits: Readonly<Record<GiantHabit, true>> = {
+  walks_shelf: true,
+  soars_under: true,
+  haunts_walls: true,
+  rears_up: true,
+  breathes_slowly: true,
+};
+
 const { cos, exp, hypot, max, min, sin } = Math;
 type Grown = CreatureDefinition & { readonly habit: GiantHabit };
 
-/** How far off each can be scanned, in metres. */
-const reach: Readonly<Record<GiantHabit, number>> = {
-  walks_shelf: 40,
-  soars_under: 45,
-  haunts_walls: 40,
-  rears_up: 13,
-  breathes_slowly: 34,
-};
 /** Closer than this a gentle one no longer calls to its own kind. */
 const CALLS = 62;
 /** How many of them share one round, spread evenly along it. */
@@ -160,13 +161,13 @@ export class GiantLife implements GameSystem {
   init(services: GameServices): void {
     if (this.services) throw new Error('The giants are already here');
     this.services = services;
-    this.cast = new Cast(services, this.senses, reach);
+    this.cast = new Cast(services, this.senses);
     const { content, bus, world } = services;
     const blooms = content.bundle.creatures
       .filter(({ habit }) => habit === 'blooms')
       .flatMap(({ grounds = [] }) => grounds.map(({ at }) => at));
     for (const one of content.bundle.creatures)
-      if (one.habit && one.habit in reach && !one.deprecated)
+      if (one.habit && one.habit in habits && !one.deprecated)
         this.people(one as Grown, services, blooms);
     this.off.push(
       bus.on('save:loaded', () => {
@@ -395,7 +396,7 @@ export class GiantLife implements GameSystem {
           x * top[0] + y * top[1] + z * top[2],
           x * nose[0] + y * nose[1] + z * nose[2],
         );
-        if (far < reach.walks_shelf) sighting?.consider(foot, 0.6, TALL * 0.4);
+        sighting?.consider(foot, 0.6, TALL * 0.4);
       });
       laid.skinBeat.value = one.beat;
       laid.skinSeam.value = one.seam;

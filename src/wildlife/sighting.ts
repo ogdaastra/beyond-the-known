@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { SCAN_REACH } from '../core/scan-reach';
 import type { Point } from './round';
 
 /** What the eye sees from: where it is, and which way it is looking. */
@@ -19,7 +20,7 @@ export class Sighting {
 
   constructor(
     private readonly view: View,
-    private readonly reach: number,
+    private readonly reach = SCAN_REACH,
   ) {}
 
   /** `lift` is from its place to the middle of its body, and `girth` is half as wide as it is. */
@@ -36,7 +37,12 @@ export class Sighting {
     const wide = Math.hypot(ox, oy, oz);
     // The part of it nearest to the line of sight.
     const keep = wide > girth ? 1 - girth / wide : 0;
-    if (Math.hypot(along, wide * keep) > this.reach) return;
+    // The skin of it, because its own bones would be in the way of the middle.
+    const near = Math.max(
+      Math.min(along, 0.1),
+      along - Math.sqrt(Math.max(0, girth ** 2 - wide ** 2)),
+    );
+    if (Math.hypot(near, wide * keep) > this.reach) return;
     // Of two that are both in line, the closer one.
     const score = (wide * keep) / along + along * 1e-4;
     if (score >= this.least) return;
@@ -45,11 +51,6 @@ export class Sighting {
     this.body.at[1] = at[1] + lift;
     this.body.at[2] = at[2];
     this.body.radius = girth;
-    // The skin of it, because its own bones would be in the way of the middle.
-    const near = Math.max(
-      Math.min(along, 0.1),
-      along - Math.sqrt(Math.max(0, girth ** 2 - wide ** 2)),
-    );
     this.position[0] = eye[0] + near * gaze[0] + ox * keep;
     this.position[1] = eye[1] + near * gaze[1] + oy * keep;
     this.position[2] = eye[2] + near * gaze[2] + oz * keep;
