@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "expanse_turncoat",
+  "name": "Turncoat",
+  "regions": ["drowned_expanse"],
+  "scanDiscovery": "expanse_turncoats",
+  "habit": "turns_out",
+  "grounds": [
+    {
+      "at": [72, -107, -360],
+      "radius": 8,
+      "count": 1
+    },
+    {
+      "at": [-280, -102, -440],
+      "radius": 8,
+      "count": 1
+    },
+    {
+      "at": [140, -112, -540],
+      "radius": 8,
+      "count": 1
+    },
+    {
+      "at": [-100, -107, -354],
+      "radius": 8,
+      "count": 1
+    },
+    {
+      "at": [-12, -123, -404],
+      "radius": 8,
+      "count": 1
+    },
+    {
+      "at": [48, -180, -420],
+      "radius": 8,
+      "count": 1
+    },
+    {
+      "at": [-654, -91, 140],
+      "radius": 8,
+      "count": 1
+    },
+    {
+      "at": [318, -92, 576],
+      "radius": 8,
+      "count": 1
+    },
+    {
+      "at": [148, -112, -610],
+      "radius": 8,
+      "count": 1
+    }
+  ],
+  "spoilerTier": 1
+}

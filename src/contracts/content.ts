@@ -303,6 +303,14 @@ export const creatureHabitSchema = z.enum([
   'rears_up',
   /** Enormous, and asleep for most of the day. Breathes on the beat. */
   'breathes_slowly',
+  /** Walks over the plains in single file, each holding on to the one in front. */
+  'walks_in_line',
+  /** A drifting chain of small ones. Its lights run together before it stings. */
+  'strings_lights',
+  /** Alone on the slopes. Turns itself inside out at whoever comes close, and then it is gone. */
+  'turns_out',
+  /** Hangs from the roofs of halls on lit threads, which go dark for anybody in a hurry. */
+  'hangs_lit',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 
@@ -328,6 +336,8 @@ export const creatureDefinitionSchema = z
       .optional(),
     /** A closed course that it follows for ever, in metres. */
     round: z.array(vec3Schema).min(4).optional(),
+    /** The same for a kind that has more than one, each with some of them on it. */
+    rounds: z.array(z.array(vec3Schema).min(4)).min(1).optional(),
     /** Where it spends the hours that do not suit it, when that is not on its grounds. */
     roosts: z.array(vec3Schema).min(1).optional(),
     /** Discovery recorded when the creature is scanned. */
