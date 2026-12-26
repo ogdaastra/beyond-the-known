@@ -63,6 +63,19 @@ describe('the cold', () => {
     expect(seconds).toBeLessThan(60);
   });
 
+  it('leaves whoever finds any roof in a storm, but not as fast as a heated room', () => {
+    const minutes = (at: Partial<Surroundings>) => {
+      const survival = make();
+      until(survival, { ...land, sky: storm, wet: 1 }, () => survival.warmth < 0.3);
+      return until(survival, { ...land, sky: storm, ...at }, () => survival.warmth === 1) / 60;
+    };
+    // Soaked, at night, high up and in the worst of it.
+    const cave = minutes({ roof: true, wet: 1, height: 120 });
+    expect(cave).toBeLessThan(6);
+    expect(cave).toBeGreaterThan(3 * minutes({ inside: 'warm' }));
+    expect(minutes({ wet: 1 })).toBe(120);
+  });
+
   it('warns long before it harms, and gives time to act once it does', () => {
     const survival = make();
     const at = { ...land, sky: storm };
