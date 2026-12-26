@@ -43,7 +43,7 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   }),
   cue('water_surface', {
     takes: takes('body/surface', 3),
-    gain: 0.21,
+    gain: 0.19,
     caption: 'Surfacing · splash.',
     wet: true,
   }),
