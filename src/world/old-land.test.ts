@@ -59,7 +59,7 @@ it('knows where the sea near the shore has been lowered since the seventh', () =
   for (const at of [
     [16, 8, 80],
     // On the rock over the sea, and past everything that has changed.
-    [-150, 21, -60],
+    [-250, 21, -60],
     [60, 20, 210],
     [-600, -81, 30],
     [0, -12, 560],
@@ -119,11 +119,19 @@ it('knows where the stairs and courts of the city have been laid anew since the 
   }
 });
 
-it('knows where the ground round the hoops has been opened since the twelfth', () => {
-  for (const land of [2, 7, 11, 12]) {
+it('knows where rock came up through a court and a door until the twelfth', () => {
+  for (const land of [7, 11, 12]) {
+    expect(sameLand(land, [-150, 12, -40])).toBe(false);
+    expect(sameLand(land, [-172, 5, 414])).toBe(false);
+    expect(sameLand(land, [16, 8, 80])).toBe(true);
+  }
+});
+
+it('knows where the ground round the hoops has been opened since the thirteenth', () => {
+  for (const land of [2, 7, 12, 13]) {
     expect(sameLand(land, [54, 46, 442])).toBe(false);
     expect(sameLand(land, [20, 47, 470])).toBe(false);
     expect(sameLand(land, [16, 8, 80])).toBe(true);
   }
-  expect(sameLand(12, [290, 20, 110])).toBe(true);
+  expect(sameLand(13, [-150, 12, -40])).toBe(true);
 });

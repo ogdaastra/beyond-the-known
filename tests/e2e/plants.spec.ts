@@ -1,4 +1,4 @@
-import { drawLess, enter, look, type Host } from './field';
+import { drawLess, enter, look, putDown, type Host } from './field';
 import { expect, test, type Page } from './play';
 import type { Vec3 } from '../../src/contracts';
 
@@ -13,9 +13,9 @@ interface Growing {
   }[];
 }
 
-/** The nearest of the taller plants, a little below its middle, and leaving out one kind. */
-const plant = (page: Page, but = '') =>
-  page.evaluate((but) => {
+/** The nearest plant that is worth a scan, a little below its middle. */
+const plant = (page: Page) =>
+  page.evaluate(() => {
     const game = (window as Host).__BTK__ as
       (NonNullable<Host['__BTK__']> & { readonly scenery: Growing }) | undefined;
     if (!game) throw new Error('No game');
@@ -26,14 +26,14 @@ const plant = (page: Page, but = '') =>
         const [x = 0, y = 0, z = 0] = rows.subarray(i * 16 + 12);
         const high = Math.hypot(...rows.subarray(i * 16 + 4, i * 16 + 7));
         const far = Math.hypot(x - eye.x, y - eye.y, z - eye.z);
-        if (kind.name === but || high < 0.4 || far < 1.8 || far > 7) continue;
+        if (high < 0.4 || far < 1.8 || far > 7) continue;
         if (far < (best?.far ?? Infinity))
           best = { name: kind.name, at: [x, y + 0.3 * high, z], far };
       }
     return best;
-  }, but);
+  });
 
-test('any plant can be scanned the first time, and that kind never again', async ({ page }) => {
+test('a large plant can be scanned the first time, and that kind never again', async ({ page }) => {
   await enter(page);
   await drawLess(page);
   await page.evaluate(() => {
@@ -51,6 +51,8 @@ test('any plant can be scanned the first time, and that kind never again', async
           .map(({ discovery }) => String(discovery))
           .filter((id) => id.startsWith('plant_')) ?? [],
     );
+  // Nothing but grass and small things grows right at the landing.
+  await putDown(page, [15.2, 9.5, 69], 1.5);
   await expect.poll(async () => (await plant(page))?.name, { timeout: 30_000 }).toBeTruthy();
   const first = await plant(page);
   if (!first) throw new Error('Nothing grows here');

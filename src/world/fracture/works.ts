@@ -355,16 +355,19 @@ function threshold(m: Mason) {
   m.block([x, y + door.high + 0.75, z], [door.half + 1.6, 0.6, 1.05], rust.dark, { bevel: 0.14 });
   m.mark(null);
   const [ax, ay, az] = antechamber.at;
-  for (let i = -3; i <= 3; i++)
-    for (let k = -3; k <= 3; k++) {
-      if (i * i + k * k > 10) continue;
-      m.block(
-        [ax + i * 1.24, ay - 0.06 - 0.02 * abs((i * 7 + k * 3) % 3), az + k * 1.24],
-        [0.6, 0.1, 0.6],
-        (i + k) % 2 ? rust.mass : 0x7d5148,
-        { bevel: 0.03 },
-      );
-    }
+  // It lies a little over the ground, and its edge goes well into that.
+  m.floor(
+    [ax - 6.25, az - 6.25],
+    [ax + 6.25, az + 6.25],
+    ay + 0.12,
+    (u, v) => 5.7 - Math.hypot(u - ax, v - az),
+    {
+      size: 1.25,
+      deep: 0.6,
+      colours: [rust.mass, 0x7d5148, 0x744a44],
+      bed: rust.dark,
+    },
+  );
 }
 
 export function buildRidge(services: CityServices): (() => void)[] {

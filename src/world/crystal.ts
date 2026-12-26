@@ -25,6 +25,10 @@ const outline = ([x, y, z]: Vec3, r: number, turn: number, n: Vec3, slant = 0): 
   });
 };
 
+/** It never grew quite straight: how far its middle lies off the line, `t` of the way up. */
+export const sway = (t: number, low: number, turn: number): readonly [x: number, z: number] =>
+  t <= 0 || t >= 1 ? [0, 0] : [0.35 * low * sin(t * 9 + turn), 0.35 * low * cos(t * 7 + turn)];
+
 /** Part mineral and part grown: one long shaft with uneven facets, thinner or thicker at an end. */
 export function crystal(
   m: Mason,
@@ -32,7 +36,13 @@ export function crystal(
   to: Vec3,
   low: number,
   high: number,
-  { turn = 0.4, colours = [0xc9b468, 0xdadc8d, 0xc4a95e, 0xe4dca0], loose = false } = {},
+  {
+    turn = 0.4,
+    colours = [0xc9b468, 0xdadc8d, 0xc4a95e, 0xe4dca0],
+    loose = false,
+    /** It ends in a slanting point that goes this far past `to`. */
+    tip = 0,
+  } = {},
 ) {
   const d: Vec3 = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
   const long = Math.hypot(...d);
@@ -43,14 +53,9 @@ export function crystal(
   const cuts = [0, ...spells.flatMap((t) => [t - ledge, t + ledge]), 1];
   const last = cuts.length - 1;
   const rings = cuts.map((t, i) => {
-    // It never grew quite straight.
-    const off = i === 0 || i === last ? 0 : 0.35 * low;
+    const [u, v] = sway(t, low, turn);
     return outline(
-      [
-        from[0] + d[0] * t + off * sin(t * 9 + turn),
-        from[1] + d[1] * t,
-        from[2] + d[2] * t + off * cos(t * 7 + turn),
-      ],
+      [from[0] + d[0] * t + u, from[1] + d[1] * t, from[2] + d[2] * t + v],
       (low + (high - low) * t) * (i === 0 || i === last ? 1 : i % 2 ? 1.05 : 0.955),
       turn + t * 0.35,
       n,
@@ -58,11 +63,21 @@ export function crystal(
       i === 0 || i === last ? 0 : Math.min(0.42 * low, 0.05 * long),
     );
   });
+  if (tip) {
+    const on = (t: number, out: number): Vec3 => [
+      to[0] + n[0] * t + out * cos(turn * 3),
+      to[1] + n[1] * t,
+      to[2] + n[2] * t + out * sin(turn * 3),
+    ];
+    rings.push(outline(on(tip, 0.3 * high), 0.1 * high, turn + 0.35, n));
+  }
   m.within([(from[0] + to[0]) / 2, (from[2] + to[2]) / 2], () => {
     for (let j = 1; j < rings.length; j++) {
       const [a = [], b = []] = [rings[j - 1], rings[j]];
-      const t = ((cuts[j - 1] ?? 0) + (cuts[j] ?? 0)) / 2;
-      const middle: Vec3 = [from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t];
+      const both = [...a, ...b];
+      const middle = [0, 1, 2].map(
+        (k) => both.reduce((sum, at) => sum + (at[k] ?? 0), 0) / both.length,
+      ) as unknown as Vec3;
       for (let i = 0; i < SIDES; i++) {
         const k = (i + 1) % SIDES;
         const quad = [a[i], a[k], b[k], b[i]].filter((p) => p !== undefined);

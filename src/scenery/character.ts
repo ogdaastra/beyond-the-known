@@ -253,6 +253,7 @@ const outlines: readonly Kind[] = [
 const carpets: readonly Kind[] = [
   {
     name: 'mane',
+    page: null,
     form: small.mane,
     soft: true,
     size: [0.24, 0.74],
@@ -271,6 +272,7 @@ const carpets: readonly Kind[] = [
   },
   {
     name: 'mist-mane',
+    page: null,
     form: small.mane,
     soft: true,
     size: [0.2, 0.66],
@@ -289,6 +291,7 @@ const carpets: readonly Kind[] = [
   },
   {
     name: 'thatch',
+    page: null,
     form: small.thatch,
     soft: true,
     size: [0.45, 1.3],
@@ -312,6 +315,7 @@ const carpets: readonly Kind[] = [
   },
   {
     name: 'sprig',
+    page: null,
     form: small.sprig,
     soft: true,
     size: [0.07, 0.2],
@@ -334,6 +338,7 @@ const carpets: readonly Kind[] = [
   },
   {
     name: 'bloom',
+    page: null,
     form: small.bloom,
     size: [0.22, 0.62],
     girth: [0.9, 1.35],
@@ -356,6 +361,7 @@ const carpets: readonly Kind[] = [
   },
   {
     name: 'bloom-pale',
+    page: null,
     form: small.bloom,
     size: [0.18, 0.5],
     girth: [1, 1.5],
@@ -401,6 +407,7 @@ const carpets: readonly Kind[] = [
   },
   {
     name: 'rosette',
+    page: null,
     form: small.rosette,
     size: [0.16, 0.7],
     girth: [0.9, 1.15],
@@ -419,6 +426,7 @@ const carpets: readonly Kind[] = [
   },
   {
     name: 'sedum',
+    page: null,
     form: small.sedum,
     size: [0.32, 0.95],
     girth: [0.9, 1.4],
@@ -441,6 +449,7 @@ const carpets: readonly Kind[] = [
   },
   {
     name: 'moss',
+    page: null,
     form: small.moss,
     size: [0.3, 0.85],
     girth: [0.9, 1.4],
@@ -487,6 +496,7 @@ const carpets: readonly Kind[] = [
   },
   {
     name: 'runner',
+    page: null,
     form: small.runner,
     size: [0.5, 1.4],
     girth: [1, 1.2],
@@ -509,6 +519,7 @@ const carpets: readonly Kind[] = [
   },
   {
     name: 'litter',
+    page: null,
     form: small.litter,
     size: [0.4, 0.8],
     girth: [0.9, 1.3],
@@ -545,6 +556,7 @@ const carpets: readonly Kind[] = [
   },
   {
     name: 'barnacles',
+    page: null,
     form: small.barnacles,
     size: [0.3, 0.9],
     girth: [0.9, 1.3],
@@ -563,6 +575,7 @@ const carpets: readonly Kind[] = [
   },
   {
     name: 'wrack',
+    page: null,
     form: small.wrack,
     size: [0.6, 1.5],
     girth: [0.9, 1.3],
@@ -648,6 +661,7 @@ const holds: readonly Kind[] = [
   },
   {
     name: 'frills',
+    page: null,
     form: small.frills,
     size: [0.18, 0.75],
     girth: [0.9, 1.3],
@@ -808,6 +822,7 @@ const reefs: readonly Kind[] = [
   {
     // The same low beads as on dry rock, but here each of them is an animal.
     name: 'polyps',
+    page: null,
     form: small.sedum,
     size: [0.3, 1],
     girth: [0.9, 1.3],

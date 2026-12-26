@@ -13,6 +13,7 @@ import {
   bore,
   boulder,
   causeway,
+  chamber,
   cutting,
   face,
   mesa,
@@ -266,6 +267,12 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [door.at[0], 3.4, 406, 2.4, 5],
       ],
       { wild: 0.15 },
+    ),
+    // Its frame, and the picture over it, stand free in front of the rock.
+    chamber(
+      [door.at[0] - 3.7, door.at[1], door.at[2] - 0.5],
+      [door.at[0] + 3.7, door.at[1] + 7, door.at[2] + 4],
+      { spare: 0.2 },
     ),
   );
 

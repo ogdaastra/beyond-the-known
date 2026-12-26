@@ -283,6 +283,36 @@ export class Mason {
     this.here = null;
   }
 
+  /**
+   * One bent piece through a row of outlines with the same number of corners, so that what follows a
+   * curve has no gaps on the outside of it and no overlaps on the inside.
+   */
+  chain(rings: readonly (readonly Vec3[])[], colour: (part: number) => number, cut: Cut = {}) {
+    const middle = (points: readonly Vec3[]) =>
+      [0, 1, 2].map(
+        (k) => points.reduce((sum, at) => sum + (at[k] ?? 0), 0) / points.length,
+      ) as unknown as Vec3;
+    rings.forEach((far, i) => {
+      const near = rings[i - 1];
+      if (!near) return;
+      const core = middle([...near, ...far]);
+      this.within([core[0], core[2]], () => {
+        const shade = colour(i - 1);
+        near.forEach((a, n) => {
+          const k = (n + 1) % near.length;
+          const quad = [a, near[k], far[k], far[n]].filter((at) => at !== undefined);
+          const side = middle(quad);
+          // Lit from above, as everything here is.
+          const high = Math.max(...far.map(([, y]) => y), ...near.map(([, y]) => y)) - core[1];
+          const light = 0.87 + 0.21 * Math.max(-1, Math.min(1, (side[1] - core[1]) / (high || 1)));
+          this.outward(quad, core, shade, light, cut.loose);
+        });
+        if (i === 1) this.outward([...near], core, shade, 0.85, cut.loose);
+        if (i === rings.length - 1) this.outward([...far], core, shade, 0.85, cut.loose);
+      });
+    });
+  }
+
   /** A face of something convex, turned to look away from its middle. */
   outward(points: Vec3[], middle: Vec3, colour: number, light = 1, loose = false) {
     const [a, b, c] = points;
@@ -369,6 +399,7 @@ export class Mason {
       size = 2,
       deep = 0.22,
       colours = [tone.paving, 0x736b80, 0x877e90] as readonly number[],
+      bed: mortar = 0x4a4557,
     } = {},
   ) {
     const nx = Math.round((x1 - x0) / size);
@@ -496,7 +527,7 @@ export class Mason {
       this.within(edge[0] ?? [x0, z0], () => {
         this.face(
           edge.map(([x, z]) => [x, level - 0.085, z]),
-          0x4a4557,
+          mortar,
           [0.8],
           true,
         );

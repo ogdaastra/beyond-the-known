@@ -3,7 +3,8 @@ import { haul } from '../../core';
 import { Loose, Mason, stone, tone, type CityServices } from '../city/mason';
 import { relief } from '../city/relief';
 import { ease, type Dial } from '../city/stands';
-import { crystal } from '../crystal';
+import { hoop } from '../city/hoop';
+import { crystal, sway } from '../crystal';
 import { glowing } from '../glow';
 import { gate, splinters, tablet, vault } from './plan';
 
@@ -15,13 +16,23 @@ const heart: Vec3 = [gx, gy + gate.r - 0.6, gz];
 
 /** Shafts of something that is neither stone nor wood: foot, top, thickness at each, and sides. */
 export const roots: readonly (readonly [foot: Vec3, top: Vec3, low: number, high: number])[] = [
-  [[vx + 11, vy - 4, vz - 6], [vx + 16.5, vy + 17, vz - 9], 2.3, 1.5],
-  [[vx + 13.5, vy - 4, vz + 1], [vx + 9, vy + 18, vz + 3], 1.7, 2.2],
-  [[vx + 8, vy - 3, vz - 12], [vx + 12, vy + 15, vz - 17], 1.2, 0.8],
+  [[vx + 9.7, vy - 9, vz - 5.3], [vx + 16.5, vy + 17, vz - 9], 2.3, 1.5],
+  [[vx + 14.1, vy - 7, vz + 0.7], [vx + 9, vy + 18, vz + 3], 1.7, 2.2],
+  [[vx + 6.7, vy - 9, vz - 10.3], [vx + 12, vy + 15, vz - 17], 1.2, 0.8],
   [[vx - 5, vy - 4, vz + 9.5], [vx - 11, vy + 17, vz + 12], 1.5, 1.9],
   [[vx - 12.5, vy - 3, vz + 6], [vx - 17, vy + 15, vz + 4], 1.1, 1.4],
   [[vx + 7, vy - 3, vz + 10], [vx + 5.5, vy + 16, vz + 14], 0.9, 1.3],
-  [[vx - 9, vy + 7, vz - 15], [vx + 3, vy + 18, vz - 11], 0.8, 1.2],
+  [[vx - 11, vy - 9, vz - 16.2], [vx - 4, vy + 8, vz - 12], 1.2, 0.6],
+];
+/** The bed where each of them leaves it: middle, and how steeply it climbs towards +X and +Z. */
+const beds: readonly (readonly [at: Vec3, x: number, z: number])[] = [
+  [[vx + 10.9, vy - 4.4, vz - 5.9], 0, 0.13],
+  [[vx + 13.1, vy - 2.2, vz + 1.2], 0.16, 0.41],
+  [[vx + 7.6, vy - 4.8, vz - 11.5], -0.05, 0.1],
+  [[vx - 6, vy - 0.4, vz + 9.9], -0.05, 0.18],
+  [[vx - 13.1, vy - 0.5, vz + 5.7], -0.17, 0.27],
+  [[vx + 6.8, vy - 0.2, vz + 10.6], 0.08, 0.11],
+  [[vx - 9.8, vy - 6, vz - 15.5], 0, -0.05],
 ];
 /** Where somebody stands to hold the receiver against one. */
 export const rootFoot: Vec3 = [vx + 10, vy + 1.4, vz - 2.2];
@@ -33,12 +44,13 @@ function pillows(m: Mason) {
   const silt = [0x6f7d78, 0x67746f, 0x77847d];
   const sides = 13;
   let n = 0;
-  for (const [[x, , z], , low] of roots) {
+  for (const [k, [[x, y, z], east, south]] of beds.entries()) {
+    const low = roots[k]?.[2] ?? 1;
     for (let i = 0; i < 9; i++) {
-      const a = i * 2.4 + x;
+      const a = i * 2.1 + x + 1.1 * sin(i * 7.3 + z);
       // The first few are pressed up against the foot, and the last have run out thin.
       const far = low + 0.35 + 0.36 * i;
-      const r = 0.8 + 0.55 * Math.abs(sin(i * 5.1 + z));
+      const r = i < 4 ? 1.25 + 0.35 * sin(i * 5.1 + z) : 0.75 + 0.45 * sin(i * 3.7 + z);
       const tall = 0.78 - 0.05 * i;
       const [px, pz] = [x + far * cos(a), z + far * sin(a)];
       // Drawn out the way it ran, which was away from the shaft, and never quite round.
@@ -47,17 +59,16 @@ function pillows(m: Mason) {
           const b = (j * 2 * PI) / sides;
           const own = r * k * (1 + 0.09 * sin(3 * b + i * 1.7 + x) + 0.05 * sin(5 * b + i * 2.9));
           const [u, v] = [own * 1.45 * cos(b) + on * r, own * sin(b)];
-          return [
-            px + u * cos(a) - v * sin(a),
-            vy - 0.2 + r * tall * (h + 0.05 * sin(2 * b + i)),
-            pz + u * sin(a) + v * cos(a),
-          ];
+          const at = [px + u * cos(a) - v * sin(a), pz + u * sin(a) + v * cos(a)] as const;
+          // It lies on the slope that it ran down.
+          const bed = y + east * (at[0] - x) + south * (at[1] - z);
+          return [at[0], bed - 0.15 + r * tall * (h + 0.05 * sin(2 * b + i)), at[1]];
         });
       const [bare, over] = [rock[n % 3] ?? 0x4b6066, silt[n % 3] ?? 0x6f7d78];
       n++;
       m.loft(
         [
-          ...[ring(1.12, -0.6), ring(1.08, 0.12), ring(1, 0.42), ring(0.84, 0.7)],
+          ...[ring(1.12, -1), ring(1.08, 0.12), ring(1, 0.42), ring(0.84, 0.7)],
           ...[ring(0.58, 0.9, -0.04), ring(0.24, 0.98, -0.06)],
         ],
         [bare, bare, bare, over, over, over],
@@ -101,6 +112,28 @@ const joined = [
 /** Four slabs in a row, each with one picture cut into it. */
 function slabs(m: Mason) {
   const [x, y, z] = tablet.at;
+  // The floor falls away under the northern end, so they stand on a wall that was built for them.
+  for (let k = 0; k < 6; k++) {
+    const from = z - 6.7 - 0.09 * k - 0.05 * (k % 2);
+    // Each course goes on to where the ground takes over.
+    const to = z + 6.6 - 1.9 * k;
+    const parts = Math.max(2, Math.round((to - from) / 2.3));
+    for (let i = 0; i < parts; i++) {
+      const at = (n: number) =>
+        n === 0
+          ? from
+          : n === parts
+            ? to
+            : from + ((to - from) * (n + 0.18 * sin(n * 4.7 + k * 2.3) + 0.22 * (k % 2))) / parts;
+      const [a, b] = [at(i), at(i + 1)];
+      m.block(
+        [x - 0.1, y - 1.2 - 0.86 * k, (a + b) / 2],
+        [1.15 + 0.09 * k + 0.03 * sin(i * 3.1 + k), 0.425, (b - a) / 2 - 0.012],
+        [0x2d4354, 0x33505e, 0x3a5665][(i * 2 + k) % 3] ?? 0x33505e,
+        { bevel: 0.05 },
+      );
+    }
+  }
   for (let i = 0; i < 4; i++)
     relief(
       m,
@@ -134,7 +167,7 @@ function slabs(m: Mason) {
 }
 
 /** A thin ring with pins through it, by the way in. */
-export const ringStone: Vec3 = [vx + 9, vy, vz - 19];
+export const ringStone: Vec3 = [vx + 9, vy - 5.7, vz - 19];
 const pinned = (m: Mason) => {
   relief(m, ringStone, -PI / 2 - 0.3, { wide: 3.4, high: 3.8, stone: 0x33505e }, (pen) => {
     for (const r of [1.2, 1.02, 0.34, 0.2]) pen.ring(r);
@@ -172,43 +205,61 @@ export function buildVault(services: CityServices) {
   m.mark('expanse_shell_curvature_glyphs');
   pinned(m);
   m.mark(null);
-  // The frame goes far into the rock all round.
-  for (let i = 0; i < 24; i++) {
-    const a = ((i + 0.5) * PI) / 12;
-    m.block(
-      [heart[0] + 8.4 * cos(a), heart[1] + 8.4 * sin(a), gz],
-      [3.1, (PI * 8.4) / 24 + 0.4, 1.3],
-      0x2d4354,
-      { bevel: 0.05 },
+  // The frame goes far into the rock all round, in stones cut like slices.
+  const stones = 24;
+  for (let i = 0; i < stones; i++)
+    hoop(
+      m,
+      (a, out, side) => [
+        heart[0] + (8.4 + out) * cos(a),
+        heart[1] + (8.4 + out) * sin(a),
+        gz + side - 0.05 * (i % 2),
+      ],
+      {
+        ...{ from: ((i + 0.02) * 2 * PI) / stones, to: ((i + 0.98) * 2 * PI) / stones, parts: 1 },
+        ...{ thick: 3.1, wide: 1.3, bevel: 0.05 },
+        colour: () => (i % 5 ? 0x2d4354 : 0x33505e),
+      },
     );
-  }
-  for (let i = 0; i < 32; i++) {
-    const [a, b] = [(i * PI) / 16, ((i + 1) * PI) / 16];
-    const at = (t: number): Vec3 => [heart[0] + 5.6 * cos(t), heart[1] + 5.6 * sin(t), gz - 1.2];
-    m.beam(at(a), at(b), 0.5, 0.5, i % 8 ? tone.alloy : tone.bright);
-  }
+  hoop(
+    m,
+    (a, out, side) => [
+      heart[0] + (5.6 + out) * cos(a),
+      heart[1] + (5.6 + out) * sin(a),
+      gz - 1.2 + side,
+    ],
+    {
+      ...{ parts: 40, thick: 0.25, wide: 0.25 },
+      colour: (i) => (i % 10 ? tone.alloy : tone.bright),
+    },
+  );
   m.mark('expanse_root_beat_offset');
   // Clamps, that only take hold of the crystal from outside.
-  for (const [[x, y, z], top, low, high] of roots.slice(0, 5))
+  for (const [n, [[x, y, z], top, low, high]] of roots.slice(0, 5).entries())
     for (const t of [0.36, 0.62]) {
-      const r = low + (high - low) * t + 0.35;
-      const at: Vec3 = [x + (top[0] - x) * t, y + (top[1] - y) * t, z + (top[2] - z) * t];
-      for (let i = 0; i < 10; i++) {
-        const a = (i * PI) / 5;
-        m.block(
-          [at[0] + r * cos(a), at[1], at[2] + r * sin(a)],
-          [0.2, 0.34, (PI * r) / 10 + 0.02],
-          i % 5 ? tone.alloy : tone.bright,
-          { turn: -a, bevel: 0.05 },
-        );
-      }
+      const r = low + (high - low) * t + 0.16;
+      const [u, v] = sway(t, low, n);
+      const [dx, dy, dz] = [top[0] - x, top[1] - y, top[2] - z];
+      // Level all round, and as slanted from side to side as the shaft is.
+      hoop(
+        m,
+        (a, out, side) => [
+          x + dx * t + u + (r + out) * cos(a) + (dx / dy) * side,
+          y + dy * t + side,
+          z + dz * t + v + (r + out) * sin(a) + (dz / dy) * side,
+        ],
+        {
+          ...{ parts: 20, thick: 0.2, wide: 0.34 },
+          colour: (i) => (i % 10 > 1 ? tone.alloy : tone.bright),
+        },
+      );
     }
   off.push(m.build('expanse-vault', services, stone(0x18242a)));
 
   const c = new Mason();
   c.mark('expanse_crystalline_core_roots');
   roots.forEach(([from, to, low, high], i) => {
-    crystal(c, from, to, low, high, { turn: i });
+    crystal(c, from, to, low, high, { turn: i, tip: 2.2 * high });
   });
   c.mark(null);
   // Splinters of the same, that came up through the floor of the deep, with their young round them.
@@ -219,9 +270,15 @@ export function buildVault(services: CityServices) {
       const out = k ? size * (0.42 + 0.09 * k) : 0;
       const [fx, fz] = [x + out * sin(a), z + out * cos(a)];
       const lean = k ? a : turn;
+      // The bed is not level, so each of them begins well under it.
+      const deep = 1 + 2.4 / (3.1 * own);
       crystal(
         c,
-        [fx, y - own, fz],
+        [
+          fx + own * sin(lean) * (1 - deep),
+          y + own * (2.1 - 3.1 * deep),
+          fz + own * cos(lean) * (1 - deep),
+        ],
         [fx + own * sin(lean), y + own * 2.1, fz + own * cos(lean)],
         own * 0.34,
         0.05 * part,
@@ -238,16 +295,10 @@ export function buildVault(services: CityServices) {
 
   const rings = radii.map((radius, i) => {
     const part = new Loose(`expanse-gate-ring-${String(i + 1)}`, services, (s) => {
-      for (let k = 0; k < 24; k++) {
-        const a = (k * PI) / 12;
-        s.beam(
-          [radius * cos(a), radius * sin(a), 0],
-          [radius * cos(a + PI / 12), radius * sin(a + PI / 12), 0],
-          0.66,
-          0.62,
-          k % 2 ? tone.alloy : 0xa57b57,
-        );
-      }
+      hoop(s, (a, out, side) => [(radius + out) * cos(a), (radius + out) * sin(a), side], {
+        ...{ parts: 36, thick: 0.31, wide: 0.33 },
+        colour: (k) => (k % 3 ? tone.alloy : 0xa57b57),
+      });
       // As many teeth as the ring is counted in, and one notch to turn by.
       for (let k = 0; k <= i + 1; k++)
         s.block(
