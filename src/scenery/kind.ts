@@ -96,8 +96,21 @@ export interface Kind {
   readonly climb?: number;
   /** Large enough to be missed from the reflection in the water. */
   readonly mirrored?: true;
-  /** Half of the solid part, as shares of its height. Only the large ones are solid. */
+  /** Half of the room that a solid one takes from the others, as shares of its height. */
   readonly solid?: { readonly half: readonly [number, number, number]; readonly from: number };
+  /**
+   * What of it is hard, from this many metres tall. Left out, anybody goes straight through it. The
+   * largest `pieces` of the form are taken, and only those that stand on the ground with `foot`.
+   * Something that bends is cut across, `cuts` times for each metre-tall one. A thicket with no
+   * large pieces is `whole` instead: one round lump, as this share of its outline.
+   */
+  readonly shell?: {
+    readonly from: number;
+    readonly pieces?: number;
+    readonly cuts?: number;
+    readonly foot?: true;
+    readonly whole?: number;
+  };
   /** Radius of the soft dark under it, as a share of its height. */
   readonly shade?: number;
   /** Radius of the light it lets fall on the ground, as a share of its height. */

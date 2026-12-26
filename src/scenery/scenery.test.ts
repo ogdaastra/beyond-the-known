@@ -65,7 +65,7 @@ function standing(drawn: readonly Object3D[]): string[] {
     if (!(mesh instanceof InstancedMesh)) continue;
     if (
       !kinds.some(
-        ({ name, solid }) => solid && mesh.name.replace(/-far$/, '') === `scenery-${name}`,
+        ({ name, shell }) => shell && mesh.name.replace(/-far$/, '') === `scenery-${name}`,
       )
     )
       continue;

@@ -16,7 +16,6 @@ import {
 } from 'three';
 import {
   SYSTEM_ORDER,
-  type ColliderDesc,
   type ColliderHandle,
   type CreatureHabit,
   type GameServices,
@@ -39,6 +38,7 @@ import {
   type Ball,
   type Clear,
 } from './places';
+import { shellOf, stood } from './shell';
 import { lotOf, poolSkin, seenFor, shared, skin } from './skin';
 import { pool } from './stone-forms';
 
@@ -60,6 +60,10 @@ const PLANTED = 340;
 /** Kinds that nobody can see from further off than this wait until somebody is about to. */
 const SMALL = 110;
 const PLANTED_SMALL = 190;
+/** Metres within which what is hard is solid too, and how far off that ends again. */
+const [FIRM, SOFT] = [40, 56];
+/** Metres to go before looking again at what has to be solid. */
+const PACE = 4;
 /** New growth is taken into view this many frames after the last time, not at once. */
 const PATIENCE = 8;
 /** The same for growth further off than `CLOSE` metres, which nobody is waiting for. */
@@ -170,11 +174,13 @@ interface Queue {
 /** What stops anybody from walking through one large thing, for as long as it stands there. */
 interface Solid {
   readonly kind: number;
-  readonly x: number;
-  readonly z: number;
   readonly girth: number;
-  readonly shape: ColliderDesc;
-  handle: ColliderHandle | null;
+  /** How it stands. */
+  readonly pose: Matrix4;
+  /** Nothing was built over it. */
+  stands: boolean;
+  /** Its hard parts, while somebody is near enough to walk into them. */
+  handles: ColliderHandle[];
 }
 
 /** One kind of thing, all around the player: the near ones, and the rest. */
@@ -664,6 +670,15 @@ export class Scenery implements GameSystem {
       SQUARE * 0.71,
     );
     const { taken } = plot;
+    const besides = this.plots
+      .filter(
+        (next) =>
+          next !== plot &&
+          next.place === place &&
+          next.taken.length > 0 &&
+          Math.max(Math.abs(next.x - plot.x), Math.abs(next.z - plot.z)) <= SQUARE,
+      )
+      .map((next) => next.taken);
     const list = (rows: Float32Array | null) => (rows ? [...rows] : []);
     const [soft, bright, tones] = [list(plot.hollows), list(plot.halos), list(plot.lights)];
     const tone = new Color();
@@ -677,7 +692,7 @@ export class Scenery implements GameSystem {
     const upright = new Vector3(0, 1, 0);
     const [side, down] = [new Vector3(), new Vector3()];
     const covered = (x: number, y: number, z: number, tall: number) =>
-      physics.raycast([x, y + tall + 0.4, z], [0, -1, 0], tall + 0.34, ['static']) !== null;
+      physics.raycast([x, y + tall + 0.4, z], [0, -1, 0], tall + 0.34, ['built']) !== null;
     // What sort of square this is, so that nothing is tried where it could never take.
     let [dry, wet, layered] = [false, false, false];
     let shallow = -Infinity;
@@ -841,12 +856,15 @@ export class Scenery implements GameSystem {
           }
           const girth = tall * share;
           const solid = kind.solid && tall >= kind.solid.from;
+          const hard = !!kind.shell && tall >= kind.shell.from;
           const bulk = solid ? girth * Math.max(kind.solid.half[0], kind.solid.half[2]) : 0;
           if (openings.room(x, z) < kind.clear * Math.min(1, 0.4 + tall / 2) + bulk) continue;
           if (
-            taken.some(
-              (t) =>
-                (!t.hung || stance === 'roof') && Math.hypot(t.x - x, t.z - z) < t.r + bulk * 0.6,
+            [taken, ...besides].some((list) =>
+              list.some(
+                (t) =>
+                  (!t.hung || stance === 'roof') && Math.hypot(t.x - x, t.z - z) < t.r + bulk * 0.6,
+              ),
             )
           )
             continue;
@@ -920,18 +938,14 @@ export class Scenery implements GameSystem {
           if (!stance || stance === 'up') if (!kind.stone && !kind.tall) follow(row, normal, tall);
           rows.push(row);
           if (solid) {
-            const [hx, hy, hz] = kind.solid.half;
+            const [hx, , hz] = kind.solid.half;
             const hung = stance === 'roof';
             taken.push({ x, z, r: girth * Math.max(hx, hz, hung ? 0.5 * wideOf(k) : 0), hung });
+          }
+          if (hard) {
             firm.add(row);
-            const shape: ColliderDesc = {
-              group: 'static',
-              shape: { kind: 'box', halfExtents: [girth * hx, tall * hy, girth * hz] },
-              position: [at.x, at.y + tall * hy * (hung ? -1 : 0.96), at.z],
-              turn: heading,
-            };
-            const handle = physics.addCollider(shape);
-            plot.solids.push({ kind: k, x, z, girth, shape, handle });
+            const pose = new Matrix4().fromArray(row);
+            plot.solids.push({ kind: k, girth, pose, stands: true, handles: [] });
           }
           const shade = (kind.shade ?? 0) * girth;
           if (shade > 0.16) {
@@ -1067,7 +1081,7 @@ export class Scenery implements GameSystem {
 
   /** Leave out whatever would come up through the floor of a room, and let nobody walk into it. */
   private clearRooms(plot: Plot): void {
-    const { built, services } = this;
+    const { built } = this;
     const beside = built.filter((room) => isBeside(plot, room));
     const all = plot.grown ?? [];
     const inside = (x: number, z: number, wide: number) =>
@@ -1078,14 +1092,12 @@ export class Scenery implements GameSystem {
       );
     plot.firm = kinds.map(() => 0);
     for (const solid of plot.solids) {
-      const stands = !inside(solid.x, solid.z, solid.girth);
-      if (stands) plot.firm[solid.kind] = (plot.firm[solid.kind] ?? 0) + 1;
-      if (stands) solid.handle ??= services?.physics.addCollider(solid.shape) ?? null;
-      else if (solid.handle) {
-        services?.physics.removeCollider(solid.handle);
-        solid.handle = null;
-      }
+      const { elements } = solid.pose;
+      solid.stands = !inside(elements[12], elements[14], solid.girth);
+      if (solid.stands) plot.firm[solid.kind] = (plot.firm[solid.kind] ?? 0) + 1;
+      else this.soften(solid);
     }
+    this.firmed.x = Infinity;
     if (!beside.length) {
       plot.shown = all;
       return;
@@ -1100,6 +1112,50 @@ export class Scenery implements GameSystem {
       }
       return kept.length ? new Float32Array(kept) : null;
     });
+  }
+
+  /** Where somebody was when this was last seen to. */
+  private readonly firmed = new Vector3(Infinity, 0, 0);
+  /** Every kind that has hard parts, and what those are. */
+  private readonly shells = new Map<number, Float32Array[]>();
+
+  /** What somebody could walk into soon is solid, and nothing further off costs any time. */
+  private firm({ x, z }: Vector3): void {
+    const { firmed } = this;
+    if (Math.hypot(firmed.x - x, firmed.z - z) < PACE) return;
+    firmed.set(x, 0, z);
+    for (const plot of this.plots) {
+      if (!plot.solids.length) continue;
+      const off = Math.max(Math.abs(plot.middle.x - x), Math.abs(plot.middle.z - z));
+      if (off > SOFT) for (const solid of plot.solids) this.soften(solid);
+      else if (off < FIRM) for (const solid of plot.solids) this.harden(solid);
+    }
+  }
+
+  private harden(solid: Solid): void {
+    const { services, shells } = this;
+    const { kind: k, pose, stands, handles } = solid;
+    const shell = kinds[k]?.shell;
+    if (!services || !shell || !stands || handles.length) return;
+    let parts = shells.get(k);
+    if (!parts) {
+      const form = this.beds[k]?.full.geometry;
+      if (!form) return;
+      shells.set(k, (parts = shellOf(form, shell)));
+    }
+    const { elements } = pose;
+    for (const part of parts)
+      handles.push(
+        services.physics.addCollider({
+          group: 'growth',
+          shape: { kind: 'hull', points: stood(part, pose) },
+          position: [elements[12], elements[13], elements[14]],
+        }),
+      );
+  }
+
+  private soften({ handles }: Solid): void {
+    for (const handle of handles.splice(0)) this.services?.physics.removeCollider(handle);
   }
 
   private watchRooms(): void {
@@ -1183,6 +1239,7 @@ export class Scenery implements GameSystem {
     all.growDark.value = dark;
     all.growSun.value = inside?.sun ?? clamp(day);
     this.watchRooms();
+    this.firm(camera.position);
     // Keep up with somebody moving fast, and otherwise cost next to nothing.
     // Growth close by is missed at once. The rest can take its time.
     const [large, small] = [this.large, this.rest].map(({ plots, asked }) => {
@@ -1435,9 +1492,7 @@ export class Scenery implements GameSystem {
       off();
     });
     if (!services) return;
-    for (const plot of this.plots)
-      for (const { handle } of plot.solids.splice(0))
-        if (handle) services.physics.removeCollider(handle);
+    for (const plot of this.plots) for (const solid of plot.solids.splice(0)) this.soften(solid);
     for (const { full, plain, material } of this.beds.splice(0)) {
       for (const mesh of [full, plain]) {
         services.render.remove(mesh);
