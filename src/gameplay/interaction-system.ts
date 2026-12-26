@@ -59,11 +59,17 @@ export interface PromptLabel {
   readonly scan?: string | undefined;
 }
 
+const wordsOf = (label?: PromptLabel | null) =>
+  label ? [label.text, label.name, label.scan, label.blocked].join('|') : '';
+
+/** Null for something that does its work by itself. It is looked at like the rest, but has no key. */
+type Label = () => PromptLabel | null;
+
 interface Target {
   readonly id: EntityId;
   readonly verb: InteractionVerb;
   readonly site?: Site;
-  readonly label?: () => PromptLabel;
+  readonly label?: Label;
 }
 
 // Solid scenery must occlude targets. The player's capsule and trigger volumes must not.
@@ -88,6 +94,8 @@ export class InteractionSystem implements GameSystem {
   private farthest = 0;
   private scans = 0;
   private focused: Target | null = null;
+  /** The words that are up now. */
+  private said = '';
   private readonly vector = new Vector3();
   private readonly origin: [number, number, number] = [0, 0, 0];
   private readonly direction: [number, number, number] = [0, 0, 0];
@@ -121,12 +129,7 @@ export class InteractionSystem implements GameSystem {
    * by looking at any part of it, from as far off as the scanner works. A site's position is only
    * needed for what has no shape. Keep the returned cleanup with its owner.
    */
-  register(
-    id: EntityId,
-    verb: InteractionVerb,
-    site?: Site,
-    label?: () => PromptLabel,
-  ): Unsubscribe {
+  register(id: EntityId, verb: InteractionVerb, site?: Site, label?: Label): Unsubscribe {
     if (this.targets.has(id)) throw new Error(`Duplicate interactable: ${id}`);
     const target: Target = { id, verb, ...(site && { site }), ...(label && { label }) };
     if (site) this.sites.push(target);
@@ -185,9 +188,10 @@ export class InteractionSystem implements GameSystem {
   private announce(): void {
     const target = this.focused;
     const label = target?.label?.();
+    this.said = wordsOf(label);
     this.services?.bus.emit('interaction:focus-changed', {
       target: target?.id ?? null,
-      verb: target?.verb ?? null,
+      verb: label === null ? null : (target?.verb ?? null),
       ...(label && { label: label.text }),
       ...(label?.name && { name: label.name }),
       ...(label?.blocked && { blocked: true }),
@@ -198,6 +202,12 @@ export class InteractionSystem implements GameSystem {
   /** The focused target's label depends on something that just changed. */
   relabel(): void {
     if (this.focused?.label) this.announce();
+  }
+
+  /** What a label tells can change while it is looked at, such as a cell that fills up. */
+  private refresh(frame: number): void {
+    const label = this.focused?.label;
+    if (label && frame % 30 === 0 && wordsOf(label()) !== this.said) this.announce();
   }
 
   // Landmarks without a shape have ground pivots. Aim at the first metre above the pivot with some
@@ -302,6 +312,7 @@ export class InteractionSystem implements GameSystem {
     const barred = suspended && (aimed?.verb === 'scan') !== (suspended === 'scan');
     const target = barred ? null : aimed;
     this.focus(target);
+    this.refresh(clock.frame);
     if (target && target.verb !== 'scan') this.perform(services, target);
   }
 
@@ -311,7 +322,8 @@ export class InteractionSystem implements GameSystem {
       this.focused !== target ||
       clock.paused ||
       this.lastPerformedFrame === clock.frame ||
-      !input.wasPressed('interact')
+      !input.wasPressed('interact') ||
+      target.label?.() === null
     )
       return;
     this.lastPerformedFrame = clock.frame;

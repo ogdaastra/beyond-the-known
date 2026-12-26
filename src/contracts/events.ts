@@ -121,6 +121,7 @@ export interface GameEventMap {
   };
   'interaction:focus-changed': {
     readonly target: EntityId | null;
+    /** Null also for a target that needs no key. */
     readonly verb: InteractionVerb | null;
     /** What the prompt says in place of the bare verb. */
     readonly label?: string;

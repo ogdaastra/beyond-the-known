@@ -108,7 +108,7 @@ function play(kit?: unknown) {
   if (kit) section.restore(section.parse(kit));
   const targets = { register: () => () => undefined, relabel: () => undefined };
   /** What can be used on a suit from outside, by the words that offer it. */
-  const offers = new Map<EntityId, () => { readonly text: string }>();
+  const offers = new Map<EntityId, () => { readonly text: string } | null>();
   const deposits = new Deposits(targets, expedition);
   deposits.init(services);
   const feet = new Vector3();
@@ -165,7 +165,7 @@ function play(kit?: unknown) {
     run(DT);
   };
   const use = (words: string) => {
-    const [target] = [...offers].find(([, label]) => label().text === words) ?? [];
+    const [target] = [...offers].find(([, label]) => label()?.text.startsWith(words)) ?? [];
     if (!target) throw new Error(`Nothing offers: ${words}`);
     bus.emit('interaction:performed', { target, verb: 'use' });
   };

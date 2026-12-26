@@ -22,6 +22,7 @@ import { craftClass } from './crafts';
 import { rays, type Launch, type Vessel } from './fleet';
 import type { GroundShade } from './ground-shade';
 import { MovingRoom, type Fixture, type Frame } from './moving-room';
+import { nameplate } from './nameplate';
 import type { Reserve } from './reserve';
 import { stepIn } from './step-in';
 import type { Pose, Terrain } from './strider';
@@ -36,9 +37,16 @@ type Engine = NonNullable<GameEventMap['engine:load']>['engine'];
 export interface PromptLabel {
   readonly text: string;
   readonly blocked?: boolean;
+  /** Stays in view where the words round it are left out. */
+  readonly name?: string;
 }
 interface Registrar {
-  register(id: EntityId, verb: 'use', site?: undefined, label?: () => PromptLabel): Unsubscribe;
+  register(
+    id: EntityId,
+    verb: 'use',
+    site?: undefined,
+    label?: () => PromptLabel | null,
+  ): Unsubscribe;
   relabel(): void;
 }
 
@@ -453,19 +461,18 @@ export abstract class Cab<M extends Machine = Machine> {
 
   protected condition(vessel: Vessel): string {
     const body = craftClass(this.craft).body.toLowerCase();
-    return `cell ${String(Math.ceil(vessel.charge * 100))}%, ${body} ${String(
-      Math.ceil(vessel.hull * 100),
-    )}%`;
+    return `${nameplate(vessel)}, ${body} ${String(Math.ceil(vessel.hull * 100))}%`;
   }
   /** Its flanks are lockers. A dent in one of them comes first. */
   protected hullLabel(vessel: Vessel): PromptLabel {
-    if (vessel.hull > 0.995)
-      return { text: `Open the ${vessel.name}'s hold · ${this.condition(vessel)}` };
+    const name = nameplate(vessel);
+    if (vessel.hull > 0.995) return { text: `Open the hold · ${this.condition(vessel)}`, name };
     const body = craftClass(this.craft).body.toLowerCase();
     return this.kit.pack.count('itm_seal_paste')
-      ? { text: `Patch the ${body} · 1 ${this.kit.name('itm_seal_paste')}` }
+      ? { text: `Patch the ${body} · 1 ${this.kit.name('itm_seal_paste')}`, name }
       : {
           text: `Open the hold · ${body} ${String(Math.ceil(vessel.hull * 100))}%, needs seal paste`,
+          name,
         };
   }
   /** One pot of paste on whatever is worst, or a look in the lockers. */
@@ -653,7 +660,7 @@ export abstract class Cab<M extends Machine = Machine> {
     services: GameServices,
     vessel: Vessel,
     parts: readonly Fixture[],
-    words: Readonly<Record<string, () => PromptLabel>>,
+    words: Readonly<Record<string, () => PromptLabel | null>>,
   ): void {
     const id = this.name(vessel);
     this.strip();
@@ -668,7 +675,7 @@ export abstract class Cab<M extends Machine = Machine> {
     this.room?.dispose();
     this.room = null;
   }
-  protected label(off: Unsubscribe[], id: string, text: () => PromptLabel): void {
+  protected label(off: Unsubscribe[], id: string, text: () => PromptLabel | null): void {
     off.push(this.interactions.register(entityId(id), 'use', undefined, text));
   }
   /** One solid part of a parked hull, given in the hull's own frame. */

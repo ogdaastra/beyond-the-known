@@ -22,6 +22,7 @@ import { fixture, footholds, handhold } from './handholds';
 import { HelmScreen, type Readings } from './helm-screen';
 import { cabinHalf, DUCTS, GRIP, mantaParts, SEAT, type MantaParts } from './manta-model';
 import { leanPilot, PilotShape } from './pilot-figure';
+import { solarFilm } from './solar-film';
 
 type Render = Pick<GameServices['render'], 'add' | 'remove'>;
 
@@ -161,6 +162,40 @@ function lamplit<T extends Material>(material: T, lamps: { value: Color }): T {
   return material;
 }
 
+/** The film that charges the cell, on top of the wings. It is a little smoother than the skin. */
+function filmed<T extends Material>(material: T): T {
+  const { grow } = material.userData as {
+    grow?: (shader: WebGLProgramParametersWithUniforms) => void;
+  };
+  material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
+    grow?.(shader);
+    shader.vertexShader =
+      'varying vec4 vWing;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vWing = vec4(position, normal.y);`,
+      );
+    shader.fragmentShader =
+      `varying vec4 vWing;\n${solarFilm}` +
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          vec2 film = solarFilm(vWing.xyz, vWing.w);
+          diffuseColor.rgb *= solarTint(film);`,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+          roughnessFactor -= 0.16 * film.x;`,
+        );
+  };
+  const key = `${material.customProgramCacheKey()}-film`;
+  material.customProgramCacheKey = () => key;
+  return material;
+}
+
 /** The blur of a propeller, and the stream of bright water that it leaves. */
 const washed = {
   vertexShader: /* glsl */ `
@@ -257,7 +292,7 @@ export class MantaView {
     const { root, bend } = this;
     root.name = 'manta';
     root.rotation.order = 'YXZ';
-    this.hull = lamplit(flexible(paint.hull.clone(), bend), this.lamps);
+    this.hull = filmed(lamplit(flexible(paint.hull.clone(), bend), this.lamps));
     this.stiff = lamplit(paint.hull.clone(), this.lamps);
     this.lit = flexible(new MeshBasicMaterial({ vertexColors: true, fog: false }), bend);
     this.dark = flexible(new MeshBasicMaterial({ vertexColors: true, color: 0x2b3336 }), bend);
@@ -445,7 +480,7 @@ export class MantaCabin {
   ) {
     const { root } = this;
     root.name = 'manta-cabin';
-    const outside = this.paint({ value: new Color(0, 0, 0) });
+    const outside = this.paint({ value: new Color(0, 0, 0) }, true);
     const inside = this.paint(this.glowing);
     const glass = (this.pane = this.canopy());
     root.add(new Mesh(parts.hull, outside), new Mesh(parts.tub, inside));
@@ -478,7 +513,7 @@ export class MantaCabin {
     for (const child of root.children) child.frustumCulled = false;
   }
 
-  private paint(screen: { value: Color }): ShaderMaterial {
+  private paint(screen: { value: Color }, wings = false): ShaderMaterial {
     const material = new ShaderMaterial({
       uniforms: {
         ...this.shared,
@@ -488,9 +523,10 @@ export class MantaCabin {
       },
       vertexColors: true,
       vertexShader,
-      fragmentShader: `${LIGHT}
+      fragmentShader: `${LIGHT}${wings ? solarFilm : ''}
         void main() {
-          gl_FragColor = vec4(vTint * lit(normalize(vOut)), 1.0);
+          vec3 tint = vTint${wings ? ' * solarTint(solarFilm(vAt, vOut.y))' : ''};
+          gl_FragColor = vec4(tint * lit(normalize(vOut)), 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,

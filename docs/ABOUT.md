@@ -23,13 +23,13 @@ These were all taken in the game, close to where you land.
 5. **Go deeper.** The deeper you can go, the more there is to find. Each suit for deep water is made from
    what lies within reach of the one before it. Vehicles take you further, and down with you:
    - The **Skimmer** pulls a swimmer along, faster than anybody can swim.
-   - The **Manta** flies under water, dry inside, with room for a load. Its wings catch the swell that comes
+   - The **Mantis** flies under water, dry inside, with room for a load. Its wings catch the swell that comes
      every twelve seconds, which throws it forward for free.
    - The **Strider** drives over open ground with a cabin to live in.
    - The **Navvy** walks, on land and along the sea floor, and straight up walls. It bears great depths, and
      cuts and lifts what nobody can by hand.
    - The **Horizon** is a vessel thirty-eight metres long, and a home that moves. You walk about in her
-     rooms while she sails, sleep and work there, and launch a Manta from the bay underneath.
+     rooms while she sails, sleep and work there, and launch a Mantis from the bay underneath.
 
 There is no combat. You get through danger by watching, preparing and leaving in time.
 
@@ -56,8 +56,9 @@ Things are made at a bodger. Walk up to one, and a hologram comes up in its fram
 that is up, and you can walk about as ever. Click one of the groups on the left to open it, point at a thing to see what
 it takes, and click it to make it. With a controller you look around as always: whatever is in the middle of the view
 lights up, and RT presses it. Push the pointer to an edge of the screen to look round. The hologram folds away when you
-leave, or with Esc or B, and E or X calls it back. Whether it opens by itself, and how far the view follows the pointer,
-is in the settings. Rooms and vehicles are put up with the brickie, which N takes in
+leave, or with Esc, and comes back when you step away or look elsewhere for a moment and then look at it again.
+Without a mouse, Enter goes onto it and the arrow keys go about on it. How far the view follows the pointer is
+in the settings. Rooms and vehicles are put up with the brickie, which N takes in
 hand and puts away. With it in hand, E shows what there is to build, unless you look at something else to use. Esc stops the game for its settings, keybinds and saves.
 
 In the Navvy, Space burns the jets, C lets go of a wall, and F cuts or lifts what you look at. Space and C

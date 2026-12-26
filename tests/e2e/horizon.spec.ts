@@ -65,8 +65,9 @@ test(
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await enter(page);
-    await outfit(page, { fleet: [{ ...horizon, position: [-30, 0, -60] }] });
-    await face(page, [-24.4, -1.6, -52], [-30, -0.6, -52]);
+    // In open water: nearer the shore the land under her stern pushes her off, and she scrapes past it.
+    await outfit(page, { fleet: [{ ...horizon, position: [-30, 0, -100] }] });
+    await face(page, [-24.4, -1.6, -92], [-30, -0.6, -92]);
     await expect(prompt(page)).toContainText('Climb aboard the Horizon', { timeout: 30000 });
     await page.keyboard.press('e');
     await expect.poll(async () => (await ship(page)).aboard, { timeout: 30000 }).not.toBeNull();
@@ -123,7 +124,7 @@ test(
   },
 );
 
-test('a Manta comes up into her bay, and goes out of it again', async ({ page }) => {
+test('a Mantis comes up into her bay, and goes out of it again', async ({ page }) => {
   await enter(page);
   const [x, y, z]: Vec3 = [-50, 0, -120];
   await outfit(page, {
@@ -141,7 +142,7 @@ test('a Manta comes up into her bay, and goes out of it again', async ({ page })
   await expect.poll(async () => (await ship(page)).aboard, { timeout: 60000 }).not.toBeNull();
 
   await expect(async () => {
-    await find(page, [0, -0.25, 8.47], 'Launch the Manta');
+    await find(page, [0, -0.25, 8.47], 'Launch the Mantis');
     await page.keyboard.press('e');
     // The swell can take it out of their hands between the two.
     await expect.poll(async () => (await ship(page)).held, { timeout: 5000 }).toBeNull();

@@ -73,6 +73,9 @@ export function diving(
   const water = world.sampleWater(there);
   if (water.depth <= 0) return false;
   const surface = water.surfaceY ?? there[1] + water.depth;
+  // Water that stands higher than their eyes is on the other side of a floor or of a wall. They
+  // hop about in a dry room under the sea.
+  if (surface > y) return false;
   const ground = world.heightAt(there[0], there[2], y);
   return ground === null || surface - ground >= DEEP;
 }
