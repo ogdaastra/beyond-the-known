@@ -1,5 +1,13 @@
 import { Vector3 } from 'three';
-import { chances, Dread, Waters, type Space, type Surrounds, type WebAudio } from './audio';
+import {
+  chances,
+  Dread,
+  underWaves,
+  Waters,
+  type Space,
+  type Surrounds,
+  type WebAudio,
+} from './audio';
 import {
   SYSTEM_ORDER,
   audioCueId,
@@ -68,8 +76,7 @@ export function quietSea(
     const { submerged, depth } = world.sampleWater(at);
     const none = { level: 0, depth: 0, places: [] };
     if (clock.paused || !submerged || inSounding([...at])) return none;
-    // The top of it belongs to the waves.
-    const level = min(1, 0.35 + depth / 4) * (about.walls(at) === 'none' ? 1 : THROUGH);
+    const level = underWaves(depth) * (about.walls(at) === 'none' ? 1 : THROUGH);
     const { swell = 0, heave = 0, silt = 0 } = sky?.local ?? {};
     const { rain = 0 } = sky ?? {};
     return { level, depth, places: world.presenceAt?.(at) ?? [], swell, heave, silt, rain };
