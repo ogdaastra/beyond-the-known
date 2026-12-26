@@ -10,7 +10,6 @@ import {
   RGBAFormat,
   Sprite,
   SpriteMaterial,
-  Vector3,
   type BufferGeometry,
 } from 'three';
 import {
@@ -27,9 +26,9 @@ import {
 } from '../contracts';
 import type { Expedition } from './expedition';
 import { Forge } from './forge';
+import { setDown, sink, type Spot } from './set-down';
 
 type Kind = NonNullable<NonNullable<ItemDefinition['use']>['lure']>;
-type Spot = [number, number, number];
 
 /** Seconds that one runs for, and how many can be out at once. */
 const RUNS = 300;
@@ -130,7 +129,6 @@ export class Decoys implements GameSystem {
   private readonly skin = new Forge(0).tube(0xffffff, 0.1, 0.1, 0.012, 14).build(0.001);
   private readonly haze = haze();
   private readonly colour = new Color();
-  private readonly gaze = new Vector3();
   private readonly off: Unsubscribe[] = [];
   private services: GameServices | null = null;
   private made = 0;
@@ -165,21 +163,10 @@ export class Decoys implements GameSystem {
     const refusal = this.refuses();
     if (refusal) return refusal;
     if (this.out.length >= MOST) return 'You have enough of them out already. Pick one up first.';
-    const { render, world, physics, bus } = services;
-    const eye = render.camera.position;
-    render.camera.getWorldDirection(this.gaze).setY(0);
-    if (this.gaze.lengthSq() < 0.01) this.gaze.set(0, 0, -1);
-    this.gaze.normalize();
-    const way: Vec3 = [this.gaze.x, 0, this.gaze.z];
-    const from: Vec3 = [eye.x, eye.y - 0.4, eye.z];
-    // No further than the first thing in the way.
-    const wall = physics.raycast(from, way, 2.4, ['terrain', 'static']);
-    const far = Math.min(1.9, (wall?.distance ?? 2.4) - 0.35);
-    if (far < 0.4) return 'There is no room for it there.';
-    const position: Spot = [eye.x + way[0] * far, from[1], eye.z + way[2] * far];
-    const below = physics.raycast(position, [0, -1, 0], 60, ['terrain', 'static']);
-    const bed = below ? position[1] - below.distance : world.heightAt(position[0], position[2]);
-    if (bed === null) return 'There is no ground to put it on.';
+    const spot = setDown(services);
+    if (typeof spot === 'string') return spot;
+    const { position, bed } = spot;
+    const { world, bus } = services;
     const wet = world.sampleWater(position).submerged;
     // The lamp hangs in the water on its cord. Everything else goes to the bottom.
     const rest = wet && kind === 'light' ? Math.min(position[1], bed + 1.1) : bed;
@@ -277,10 +264,7 @@ export class Decoys implements GameSystem {
       const before = one.left;
       one.left -= dt;
       const { position, place } = one;
-      if (position[1] > one.rest) {
-        one.fall = one.wet ? Math.min(1.1, one.fall + 2.4 * dt) : one.fall + 14 * dt;
-        position[1] = Math.max(one.rest, position[1] - one.fall * dt);
-      }
+      sink(one, dt);
       const { elapsed } = services.clock;
       const sway = one.wet && one.kind === 'light' && !still ? 0.05 * Math.sin(elapsed * 0.9) : 0;
       place.position.set(position[0], position[1] + sway, position[2]);

@@ -27,7 +27,7 @@ import {
   type PerspectiveCamera,
   type WebGLRenderer,
 } from 'three';
-import type { ColliderDesc, ScanLight } from '../contracts';
+import type { ColliderDesc, ScanLight, Sway } from '../contracts';
 import { picture } from './sea-view';
 
 /** Metres that a drawn face may be from the shape that stands for it. */
@@ -72,29 +72,41 @@ export function createScanGlow() {
     ...{ blendSrc: OneFactor, blendDst: OneFactor },
   };
   // A surface counts where the picture has something at the same place.
-  const faces = new ShaderMaterial({
-    uniforms: shared,
-    ...blending,
-    side: DoubleSide,
-    vertexShader: `
-      varying vec3 spot;
-      varying float far;
-      void main() {
-        spot = (modelMatrix * vec4(position, 1.0)).xyz;
-        gl_Position = projectionMatrix * viewMatrix * vec4(spot, 1.0);
-        far = gl_Position.w;
-      }`,
-    fragmentShader: `
-      varying vec3 spot;
-      varying float far;
-      uniform vec2 size;
-      ${world}
-      void main() {
-        vec3 there = drawnAt(gl_FragCoord.xy / size);
-        if (distance(there, spot) > ${NEAR.toFixed(2)} + 0.012 * far) discard;
-        gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0);
-      }`,
-  });
+  const surface = (sways?: Sway) =>
+    new ShaderMaterial({
+      uniforms: { ...sways?.uniforms, ...shared },
+      defines: { ...sways?.defines },
+      ...blending,
+      side: DoubleSide,
+      vertexShader: `
+        ${sways ? `#define instanceMatrix modelMatrix\n${sways.head}` : ''}
+        varying vec3 spot;
+        varying float far;
+        void main() {
+          ${sways?.move ?? '#include <begin_vertex>'}
+          spot = (modelMatrix * vec4(transformed, 1.0)).xyz;
+          gl_Position = projectionMatrix * viewMatrix * vec4(spot, 1.0);
+          far = gl_Position.w;
+        }`,
+      fragmentShader: `
+        varying vec3 spot;
+        varying float far;
+        uniform vec2 size;
+        ${world}
+        void main() {
+          vec3 there = drawnAt(gl_FragCoord.xy / size);
+          if (distance(there, spot) > ${NEAR.toFixed(2)} + 0.012 * far) discard;
+          gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0);
+        }`,
+    });
+  const faces = surface();
+  /** One for each kind of thing that bends, by the numbers that are its own. */
+  const bending = new Map<Sway['uniforms'], ShaderMaterial>();
+  const bent = (sways: Sway) => {
+    let material = bending.get(sways.uniforms);
+    if (!material) bending.set(sways.uniforms, (material = surface(sways)));
+    return material;
+  };
   // A room counts wherever what is in the picture is inside it.
   const room = (round: boolean, inside: IUniform<Matrix4>) =>
     new ShaderMaterial({
@@ -271,6 +283,10 @@ export function createScanGlow() {
   }
 
   return {
+    /** These are wanted later on, so they are compiled with the rest. */
+    ready(ways: readonly Sway[]) {
+      for (const way of ways) bent(way);
+    },
     get on(): boolean {
       return !!now;
     },
@@ -305,6 +321,7 @@ export function createScanGlow() {
       build(now.shapes);
       if (now.form) {
         form.geometry = now.form.geometry;
+        form.material = now.form.sways ? bent(now.form.sways) : faces;
         form.matrixWorld.copy(now.form.matrix);
         found.add(form);
       } else found.remove(form);
@@ -349,7 +366,8 @@ export function createScanGlow() {
     warm(renderer: WebGLRenderer) {
       const stand = room(false, { value: new Matrix4() });
       const all = new Scene();
-      for (const material of [stand, faces, ball.material, glow]) all.add(new Mesh(box, material));
+      for (const material of [stand, faces, ...bending.values(), ball.material, glow])
+        all.add(new Mesh(box, material));
       renderer.compile(all, new Camera());
       stand.dispose();
     },
@@ -357,7 +375,7 @@ export function createScanGlow() {
       clear();
       distances?.dispose();
       mask?.dispose();
-      for (const material of [faces, glow, ball.material]) material.dispose();
+      for (const material of [faces, ...bending.values(), glow, ball.material]) material.dispose();
       box.dispose();
       sheet.geometry.dispose();
     },

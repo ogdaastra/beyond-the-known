@@ -27,7 +27,12 @@ export const streams: Course = {
   gentle: 'world/stream-brook-1',
   rushing: 'world/stream-fall-1',
   loud: [0.41, 0.16],
-  words: (rush) => (rush > 0.6 ? 'Water falls a long way.' : 'Water runs over stones.'),
+  words: (rush) =>
+    rush > 0.6
+      ? 'Water falls a long way.'
+      : rush > 0.12
+        ? 'Water splashes into a pool.'
+        : 'Water runs over stones.',
 };
 
 /** Under water: gas on its way up, and a current that nobody can stand in. */

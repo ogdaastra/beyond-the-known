@@ -627,7 +627,8 @@ It has no insight, and nothing else in the game explains it.
   - **Animals and plants** have two names, always shown in this order: a nickname (_"Night bus"_) and a
     scientific name of a genus and a species (_Decaremis longissima_). The nickname is what everything
     else calls them, item texts included. Related kinds share a genus, and the species agrees with it in
-    gender. Tracks, skins and bones carry `trace` instead: they say "Not identified yet" until the animal
+    gender. Every kind that grows or moves anywhere has a page and can be scanned until it is recorded,
+    ground cover and midges included. Tracks, skins and bones carry `trace` instead: they say "Not identified yet" until the animal
     itself is on record.
   - **Materials and items** are named after what they do or look like (_"Flakeiron"_), or after the
     plant or animal they come from. Practical gear keeps the word a diver would say (_"Knife"_).
