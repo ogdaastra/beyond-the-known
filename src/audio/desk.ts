@@ -9,6 +9,8 @@ export type Bus =
   | 'world'
   /** The few that the quiet was for. */
   | 'loud'
+  /** What the walls give back. It is as loud as whatever they were given. */
+  | 'answer'
   | 'music';
 
 /** What is left of the world at its quietest. Not nothing: nothing sounds like a fault. */
@@ -57,6 +59,7 @@ export class Desk {
   readonly near: GainNode;
   readonly world: GainNode;
   readonly loud: GainNode;
+  readonly answer: GainNode;
   readonly music: GainNode;
   private readonly master: GainNode;
   private readonly murk: BiquadFilterNode;
@@ -120,6 +123,7 @@ export class Desk {
     this.ear.gain.value = 0;
     this.ear.connect(this.drum);
     this.loud = gain(this.ear, ROAR);
+    this.answer = gain(this.ear, EVERYDAY);
     this.music = gain(this.master, EVERYDAY);
     this.murk = context.createBiquadFilter();
     this.murk.type = 'lowpass';
@@ -172,7 +176,8 @@ export class Desk {
   }
 
   dispose(): void {
-    const { near, world, loud, music, master, murk, ear, drum } = this;
-    for (const node of [near, world, loud, music, master, murk, ear, drum]) node.disconnect();
+    const { near, world, loud, answer, music, master, murk, ear, drum } = this;
+    for (const node of [near, world, loud, answer, music, master, murk, ear, drum])
+      node.disconnect();
   }
 }
