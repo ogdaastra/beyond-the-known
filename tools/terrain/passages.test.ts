@@ -1,7 +1,7 @@
 import { beforeAll, expect, it } from 'vitest';
 import type { Vec3 } from '../../src/contracts';
 import { courses, wideAt } from '../../src/world/passages/flow';
-import { plumes, posts } from '../../src/world/passages/plan';
+import { fallen, plumes, posts } from '../../src/world/passages/plan';
 import { readFaces, type Faces } from './faces';
 
 let rock: Faces;
@@ -65,4 +65,14 @@ it('has every post of the road in firm ground', () => {
     expect(hypot(0, y + high)).toBeGreaterThan(1.5);
     expect(y + high).toBeLessThan(-1.5);
   }
+});
+
+it('has what broke off the posts lie on the ground', () => {
+  for (const { from, to } of fallen)
+    for (const t of [0.1, 0.35, 0.6, 0.9]) {
+      const [x, y, z] = from.map((a, i) => a + ((to[i] ?? 0) - a) * t) as [number, number, number];
+      const where = `${x.toFixed(1)}, ${z.toFixed(1)}`;
+      expect(open(x, y + 0.5, z), `over ${where}`).toBe(true);
+      expect(open(x, y - 0.75, z), `under ${where}`).toBe(false);
+    }
 });
