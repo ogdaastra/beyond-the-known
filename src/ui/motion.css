@@ -240,11 +240,8 @@
     &:not([open]) {
       animation: holo-fall 0.2s steps(6) both;
     }
-    &[data-wall]:not([open]) {
-      animation-name: bench-fall;
-    }
     /* The bracelet draws it back into its glass. */
-    &[data-stood]:not([data-wall], [open]) {
+    &[data-stood]:not([open]) {
       animation: wrist-fall 0.2s ease-in both;
     }
   }
@@ -332,17 +329,5 @@
   }
   100% {
     opacity: 0;
-  }
-}
-@keyframes bench-fall {
-  30% {
-    opacity: 0.45;
-  }
-  45% {
-    opacity: 0.85;
-  }
-  100% {
-    opacity: 0;
-    clip-path: inset(-20% var(--far) -20% var(--near));
   }
 }

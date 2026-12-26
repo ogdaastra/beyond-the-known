@@ -104,7 +104,7 @@ export function shelve(
   for (const craft of new Set([...known, ...vehicles]))
     shelves.push({
       key: `for-${craft}`,
-      name: `For the ${crafts.find((one) => one.craft === craft)?.name ?? 'vehicles'}`,
+      name: crafts.find((one) => one.craft === craft)?.name ?? 'Vehicles',
       sign: isSign(craft) ? craft : 'vehicle',
       goods: sorted(all.filter(({ item }) => item.fits?.vehicle === craft)),
     });

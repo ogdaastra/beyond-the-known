@@ -8,7 +8,37 @@ type Host = Window & { __BTK__?: GameServices };
 const self = (page: Page) =>
   page.evaluate(() => {
     const { position, rotation } = (window as Host).__BTK__?.render.camera ?? {};
-    return { x: position?.x ?? 0, yaw: rotation?.y ?? 0, held: !!document.pointerLockElement };
+    return {
+      ...{ x: position?.x ?? 0, z: position?.z ?? 0, yaw: rotation?.y ?? 0 },
+      held: !!document.pointerLockElement,
+    };
+  });
+/**
+ * How far the corners of the hologram are from the light in the frame of the machine, in pixels at
+ * most. That light is a part of the scene, so it says where the wall is that all of this is on.
+ */
+const loose = (page: Page) =>
+  page.evaluate(() => {
+    const { camera, scene } = (window as Host).__BTK__?.render ?? {};
+    const light = scene?.getObjectByName('fabricator-light');
+    const sheet = document.querySelector<HTMLElement>('.fabricator-menu[open]');
+    if (!camera || !light || !sheet) return NaN;
+    const { width, height, transform } = getComputedStyle(sheet);
+    const lies = new DOMMatrix(transform);
+    const [wide, high] = [parseFloat(width), parseFloat(height)];
+    return Math.max(
+      ...[0, 1].flatMap((right) =>
+        [0, 1].map((down) => {
+          const there = light.position.clone().set(0, 1 - down, right ? -1 : 1);
+          light.localToWorld(there).project(camera);
+          const here = lies.transformPoint({ x: right * wide, y: down * high });
+          return Math.hypot(
+            here.x / here.w - ((there.x + 1) / 2) * innerWidth,
+            here.y / here.w - ((1 - there.y) / 2) * innerHeight,
+          );
+        }),
+      ),
+    );
   });
 const front = [27.9, 8.3, 85.2] as const;
 const machine = [29.7, 9.4, 85.2] as const;
@@ -43,20 +73,36 @@ test('the fabricator holds its hologram out to whoever walks up, who can go on w
   await page.keyboard.up('s');
   await expect(sheet).toBeVisible();
 
-  // A thing is chosen with one click, and made with one more.
-  await face(page, [...front], [...machine]);
-  for (const name of ['Make', 'Track', 'Close'])
-    await expect(sheet.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+  // It hangs in the machine like a picture on a wall, from wherever they look at it.
+  await expect.poll(() => loose(page)).toBeLessThan(12);
+  const { z } = await self(page);
+  await page.keyboard.down('a');
+  await expect.poll(async () => Math.abs((await self(page)).z - z)).toBeGreaterThan(0.25);
+  await page.keyboard.up('a');
+  await expect.poll(() => loose(page)).toBeLessThan(12);
   await expect(prompt(page)).toBeHidden();
-  await make(page, 'Horn cord');
-  // That very thing lies on the plate afterwards, and the drawer has given way to it.
-  await page.waitForFunction(
-    () => (window as Host).__BTK__?.render.scene.getObjectByName('printed-itm_horn_cord')?.visible,
-  );
-  await expect(sheet).toHaveAttribute('data-aside', '');
-  await (await thing(page, 'Horn cord')).click();
-  await expect(sheet).not.toHaveAttribute('data-aside');
-  await expect(sheet.getByRole('status')).toContainText('Horn cord made', { timeout: 60000 });
+
+  // A group opens sideways, and shuts when it is pressed once more.
+  const parts = sheet.getByRole('button', { name: /^Components/ });
+  const cord = sheet.getByRole('button', { name: /^Horn cord/ });
+  if ((await parts.getAttribute('aria-expanded')) === 'false') await parts.click();
+  await expect(cord).toBeInViewport({ ratio: 1 });
+  await parts.click();
+  await expect(parts).toHaveAttribute('aria-expanded', 'false');
+  await expect(cord).toHaveCount(0);
+
+  // Whatever the pointer rests on says what it takes. One click makes it.
+  await (await thing(page, /^Horn cord/)).hover();
+  await expect(sheet).toContainText('Horn fibre');
+  await expect(sheet).toContainText('Click · Make');
+  // That very thing is built on the plate meanwhile.
+  await Promise.all([
+    page.waitForFunction(
+      () =>
+        (window as Host).__BTK__?.render.scene.getObjectByName('printed-itm_horn_cord')?.visible,
+    ),
+    make(page, 'Horn cord'),
+  ]);
 
   // Put away by hand, it stays away until they have been somewhere else.
   await page.keyboard.press('Escape');
