@@ -514,6 +514,10 @@ export function createPauseMenu(
       field('noticeTime', 'Time to read notices', 100, 300, 25, '%');
       if (offerHints) {
         currentGroup = group('Keys and buttons');
+        // They feel at once how much it is.
+        field('rumble', 'Controller vibration', 0, 100, 10, '%').addEventListener('input', () => {
+          input.shake?.(0.6, 0.4);
+        });
         field('toggleRun', 'Press once to run');
         field('toggleCrouch', 'Press once to crouch');
         const once = field('toggleHold', 'Press once for what is held');

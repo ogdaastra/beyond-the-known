@@ -165,6 +165,8 @@ export interface RenderService {
    * screen. Only for `onBeforeRender` of that pane. Null where no graphics card can make it.
    */
   behindGlass?(): Texture | null;
+  /** They look into the sun, from 0 to 1. Their eyes close down for it, and take a while to open up. */
+  dazzle?(glare: number): void;
   /**
    * The shadow on the sea bed of one long body between it and the light. Three points from front
    * to back, and half its width in metres. Null takes it away.
@@ -586,6 +588,11 @@ export interface InputService {
   stickDelta(): Vec2;
   /** Whichever was used last. `keyName` in src/core says what to press on it. */
   readonly device: InputDevice;
+  /**
+   * Turn the motors of the controller in their hands, each from 0 to 1: the heavy one, the light one and
+   * the one in the right trigger. It ends by itself in an eighth of a second. All at 0 ends it now.
+   */
+  shake?(low: number, high: number, pull?: number): void;
   /** What is held is pressed once instead, and stays down by itself. No prompt says "hold" then. */
   readonly once?: boolean;
   readonly pointerLocked: boolean;
