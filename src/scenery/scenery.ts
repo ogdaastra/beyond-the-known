@@ -670,15 +670,6 @@ export class Scenery implements GameSystem {
       SQUARE * 0.71,
     );
     const { taken } = plot;
-    const besides = this.plots
-      .filter(
-        (next) =>
-          next !== plot &&
-          next.place === place &&
-          next.taken.length > 0 &&
-          Math.max(Math.abs(next.x - plot.x), Math.abs(next.z - plot.z)) <= SQUARE,
-      )
-      .map((next) => next.taken);
     const list = (rows: Float32Array | null) => (rows ? [...rows] : []);
     const [soft, bright, tones] = [list(plot.hollows), list(plot.halos), list(plot.lights)];
     const tone = new Color();
@@ -860,11 +851,9 @@ export class Scenery implements GameSystem {
           const bulk = solid ? girth * Math.max(kind.solid.half[0], kind.solid.half[2]) : 0;
           if (openings.room(x, z) < kind.clear * Math.min(1, 0.4 + tall / 2) + bulk) continue;
           if (
-            [taken, ...besides].some((list) =>
-              list.some(
-                (t) =>
-                  (!t.hung || stance === 'roof') && Math.hypot(t.x - x, t.z - z) < t.r + bulk * 0.6,
-              ),
+            taken.some(
+              (t) =>
+                (!t.hung || stance === 'roof') && Math.hypot(t.x - x, t.z - z) < t.r + bulk * 0.6,
             )
           )
             continue;
