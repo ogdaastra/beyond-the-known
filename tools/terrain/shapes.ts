@@ -289,7 +289,13 @@ export function scree(
     const rise = much - LIES * far + 0.012 * far * far;
     // None inside the rock, and none at all where it is clear.
     const none = 8 * max(smooth(-out, 3, 8), 1 - smooth(much, 0, 0.5));
-    return lie - 0.9 - none + smax(0, rise + 0.9 * min(1, much), 1.6) + 0.22 * rough(x / 4.2, 53, z / 4.2);
+    return (
+      lie -
+      0.9 -
+      none +
+      smax(0, rise + 0.9 * min(1, much), 1.6) +
+      0.22 * rough(x / 4.2, 53, z / 4.2)
+    );
   };
   return {
     add: true,
