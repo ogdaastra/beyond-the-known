@@ -511,49 +511,57 @@ export const tools: readonly Source[] = [
   from('Red_Library_Water_2', 'R29-25-Pouring Water into Bottles', [
     { name: 'pour', at: [[7, 8.9]], fade: [0.05, 0.3] },
   ]),
-  from('SSE_Library_AIR', 'AIRHiss_Air nozzle spraying this way and that_CS_USC', [
+  from('SSE_Library_AIR', 'HISS/AIRHiss_Air nozzle spraying this way and that_CS_USC', [
     { name: 'hiss', at: [[5, 8.4]], fade: [0.15, 0.8] },
   ]),
-  from('SSE_Library_BELLS', 'BELLHand_Glass bell; medium size_CS_USC', [
+  from('SSE_Library_BELLS', 'HANDBELL/BELLHand_Glass bell; medium size_CS_USC', [
     { name: 'journal', at: [[8.74, 10.1]], fade: [0.003, 0.7] },
   ]),
-  from('SSE_Library_BELLS', 'BELLMisc-NAVY_Submarine signal bell_CS_USC', [
+  from('SSE_Library_BELLS', 'MISC/BELLMisc-NAVY_Submarine signal bell_CS_USC', [
     { name: 'ship-bell', at: [[2.42, 3.95]], fade: [0.003, 0.6] },
   ]),
-  from('SSE_Library_BOATS', 'BOATMech_Anchor drops over side of boat_CS_USC', [
+  from('SSE_Library_BOATS', 'MECHANISM/BOATMech_Anchor drops over side of boat_CS_USC', [
     { name: 'anchor', at: [[0.6, 6.6]], fade: [0.01, 1.2] },
   ]),
-  from('SSE_Library_BOATS', 'BOATSub_Periscope up and down from inside submarine_CS_USC', [
-    {
-      name: 'servo',
-      at: [
-        [1.2, 1.85],
-        [3, 3.65],
-        [8.6, 9.25],
-      ],
-      fade: [0.06, 0.12],
-    },
-    { name: 'kneel', at: [[6.15, 8.9]], fade: [0.01, 0.4] },
-  ]),
-  from('SSE_Library_BOATS', 'BOATSub_Sonar ping_CS_USC', [
+  from(
+    'SSE_Library_BOATS',
+    'SUBMARINE/BOATSub_Periscope up and down from inside submarine_CS_USC',
+    [
+      {
+        name: 'servo',
+        at: [
+          [1.2, 1.85],
+          [3, 3.65],
+          [8.6, 9.25],
+        ],
+        fade: [0.06, 0.12],
+      },
+      { name: 'kneel', at: [[6.15, 8.9]], fade: [0.01, 0.4] },
+    ],
+  ),
+  from('SSE_Library_BOATS', 'SUBMARINE/BOATSub_Sonar ping_CS_USC', [
     { name: 'sonar', at: [[0, 2.6]], fade: [0.003, 0.8] },
   ]),
-  from('SSE_Library_BOATS', 'BOATSub_Submarine ballast release_CS_USC', [
+  from('SSE_Library_BOATS', 'SUBMARINE/BOATSub_Submarine ballast release_CS_USC', [
     { name: 'ballast', at: [[0, 2.8]], fade: [0.02, 0.8] },
   ]),
-  from('SSE_Library_BOATS', 'BOATSub_Submarine ballast tubes blowing out explosively;_CS_USC', [
-    { name: 'vent-burst', at: [[26.72, 28.9]], fade: [0.003, 0.5] },
-    { name: 'vent-settle', at: [[32, 33.3]], fade: [0.15, 0.7] },
-    { name: 'jets', at: [[13.9, 15.9]], fade: [0.003, 0.5] },
-    { name: 'blow', at: [[1.1, 6.4]], fade: [0.003, 1.6] },
-  ]),
-  from('SSE_Library_BOATS', 'BOATSub_Submarine ballast tubes blowing out_CS_USC', [
+  from(
+    'SSE_Library_BOATS',
+    'SUBMARINE/BOATSub_Submarine ballast tubes blowing out explosively;_CS_USC',
+    [
+      { name: 'vent-burst', at: [[26.72, 28.9]], fade: [0.003, 0.5] },
+      { name: 'vent-settle', at: [[32, 33.3]], fade: [0.15, 0.7] },
+      { name: 'jets', at: [[13.9, 15.9]], fade: [0.003, 0.5] },
+      { name: 'blow', at: [[1.1, 6.4]], fade: [0.003, 1.6] },
+    ],
+  ),
+  from('SSE_Library_BOATS', 'SUBMARINE/BOATSub_Submarine ballast tubes blowing out_CS_USC', [
     { name: 'vent-long', at: [[3.6, 9.2]], fade: [0.1, 1.5] },
   ]),
-  from('SSE_Library_BOATS', 'BOATSub_Submarine propeller under water_CS_USC', [
+  from('SSE_Library_BOATS', 'SUBMARINE/BOATSub_Submarine propeller under water_CS_USC', [
     { name: 'motor-manta', at: [[0.05, 4.95]], loop: 0.8 },
   ]),
-  from('SSE_Library_DIRT_SAND', 'DIRTMisc_Digging with shovel; poking ground_CS_USC', [
+  from('SSE_Library_DIRT_SAND', 'MISC/DIRTMisc_Digging with shovel; poking ground_CS_USC', [
     {
       name: 'grain',
       at: [
@@ -564,35 +572,37 @@ export const tools: readonly Source[] = [
       fade: [0.02, 0.1],
     },
   ]),
-  from('SSE_Library_ELECTRICITY', 'ELECBuzz_Tesla coil hum_CHS_USC', [
+  from('SSE_Library_ELECTRICITY', 'BUZZ & HUM/ELECBuzz_Tesla coil hum_CHS_USC', [
     { name: 'floodlight', at: [[5, 12]], loop: 0.6 },
   ]),
-  from('SSE_Library_HORNS', 'HORNAir_Fog horn with echo_CS_USC', [
+  from('SSE_Library_HORNS', 'AIR POWERED/HORNAir_Fog horn with echo_CS_USC', [
     { name: 'fog-horn', at: [[0.1, 9.2]], fade: [0.05, 1.5] },
     { name: 'horn-note', at: [[0.5, 3.42]], fade: [0.8, 1.3] },
   ]),
-  from('SSE_Library_HORNS', 'HORNAir_Two tone fog horn_CS_USC', [
+  from('SSE_Library_HORNS', 'AIR POWERED/HORNAir_Two tone fog horn_CS_USC', [
     { name: 'two-tone', at: [[0.03, 2.7]], fade: [0.02, 0.2] },
   ]),
-  from('SSE_Library_ICE', 'ICECrsh_Cement slab falling onto ice; ice crash;_CS_USC', [
-    { name: 'slab', at: [[0.01, 2.4]], fade: [0.003, 0.5] },
-  ]),
-  from('SSE_Library_MACHINES', 'MACHCnst_Power riveting on steel building_CS_USC', [
+  from(
+    'SSE_Library_ICE',
+    'CRASH & DEBRIS/ICECrsh_Cement slab falling onto ice; ice crash;_CS_USC',
+    [{ name: 'slab', at: [[0.01, 2.4]], fade: [0.003, 0.5] }],
+  ),
+  from('SSE_Library_MACHINES', 'CONSTRUCTION/MACHCnst_Power riveting on steel building_CS_USC', [
     { name: 'rivets', at: [[5.3, 11]], fade: [0.02, 1] },
   ]),
-  from('SSE_Library_MACHINES', 'MACHHvac_Loud exhaust fan in large interior space_CS_USC', [
+  from('SSE_Library_MACHINES', 'HVAC/MACHHvac_Loud exhaust fan in large interior space_CS_USC', [
     { name: 'turbine', at: [[1, 10.5]], loop: 1 },
   ]),
-  from('SSE_Library_MACHINES', 'MACHMed_EKG heart rate of 44 BPM_CS_USC', [
+  from('SSE_Library_MACHINES', 'MEDICAL/MACHMed_EKG heart rate of 44 BPM_CS_USC', [
     { name: 'marker', at: [[0.04, 0.42]], fade: [0.003, 0.05] },
   ]),
-  from('SSE_Library_MACHINES', 'MACHMed_Iron lung runs steady_CS_USC', [
+  from('SSE_Library_MACHINES', 'MEDICAL/MACHMed_Iron lung runs steady_CS_USC', [
     { name: 'dock', at: [[0.1, 8.8]], loop: 0.5 },
   ]),
-  from('SSE_Library_MACHINES', 'MACHMed_Operating room ventilation machine; Good_CS_USC', [
+  from('SSE_Library_MACHINES', 'MEDICAL/MACHMed_Operating room ventilation machine; Good_CS_USC', [
     { name: 'fabricator', at: [[0.6, 12.6]], loop: 0.8 },
   ]),
-  from('SSE_Library_MECHANICAL', 'MECHClik_Metal clicks; several takes_CS_USC', [
+  from('SSE_Library_MECHANICAL', 'CLICK/MECHClik_Metal clicks; several takes_CS_USC', [
     {
       name: 'click',
       at: [
@@ -604,32 +614,42 @@ export const tools: readonly Source[] = [
     },
     { name: 'click-double', at: [[19.45, 19.75]] },
   ]),
-  from('SSE_Library_MECHANICAL', 'MECHLock_Lock opens; could be door; gun or other small_CS_USC', [
-    { name: 'fit', at: [[5.52, 6.1]] },
-    { name: 'cell', at: [[2.1, 2.9]] },
-    { name: 'cell-out', at: [[11.2, 11.66]], fade: [0.003, 0.08] },
-    { name: 'breaker', at: [[7.33, 7.95]], fade: [0.003, 0.1] },
-  ]),
-  from('SSE_Library_MECHANICAL', 'MECHSwtch_Footsteps; turning off several light switches_CS_USC', [
-    {
-      name: 'light-switch',
-      at: [
-        [2.23, 2.55],
-        [3.03, 3.38],
-        [4.39, 4.68],
-      ],
-    },
-  ]),
-  from('SSE_Library_METAL', 'METLCrsh_Heavy metal objets crashing on stone floor;_CS_USC', [
-    { name: 'weights', at: [[0, 5.4]], fade: [0.003, 0.4] },
-  ]),
-  from('SSE_Library_METAL', 'METLCrsh_Large hard metal crash; optical_CS_USC', [
+  from(
+    'SSE_Library_MECHANICAL',
+    'LOCK/MECHLock_Lock opens; could be door; gun or other small_CS_USC',
+    [
+      { name: 'fit', at: [[5.52, 6.1]] },
+      { name: 'cell', at: [[2.1, 2.9]] },
+      { name: 'cell-out', at: [[11.2, 11.66]], fade: [0.003, 0.08] },
+      { name: 'breaker', at: [[7.33, 7.95]], fade: [0.003, 0.1] },
+    ],
+  ),
+  from(
+    'SSE_Library_MECHANICAL',
+    'SWITCH/MECHSwtch_Footsteps; turning off several light switches_CS_USC',
+    [
+      {
+        name: 'light-switch',
+        at: [
+          [2.23, 2.55],
+          [3.03, 3.38],
+          [4.39, 4.68],
+        ],
+      },
+    ],
+  ),
+  from(
+    'SSE_Library_METAL',
+    'CRASH & DEBRIS/METLCrsh_Heavy metal objets crashing on stone floor;_CS_USC',
+    [{ name: 'weights', at: [[0, 5.4]], fade: [0.003, 0.4] }],
+  ),
+  from('SSE_Library_METAL', 'CRASH & DEBRIS/METLCrsh_Large hard metal crash; optical_CS_USC', [
     { name: 'part-free', at: [[0.02, 1.1]], fade: [0.003, 0.15] },
   ]),
-  from('SSE_Library_METAL', 'METLFric_Sliding metal scrapes_CS_USC', [
+  from('SSE_Library_METAL', 'FRICTION/METLFric_Sliding metal scrapes_CS_USC', [
     { name: 'claw', at: [[10.8, 11.7]], fade: [0.02, 0.15] },
   ]),
-  from('SSE_Library_METAL', 'METLImpt_Metal barrel being hit with wooden hammer;_CS_USC', [
+  from('SSE_Library_METAL', 'IMPACT/METLImpt_Metal barrel being hit with wooden hammer;_CS_USC', [
     {
       name: 'barrel',
       at: [
@@ -643,12 +663,12 @@ export const tools: readonly Source[] = [
   ]),
   from(
     'SSE_Library_METAL',
-    'METLMisc-CAR CRUSHER_Car body crushed by machine; leaks and moans_CS_USC',
+    'MISC/METLMisc-CAR CRUSHER_Car body crushed by machine; leaks and moans_CS_USC',
     [{ name: 'crusher', at: [[4.9, 7.7]], fade: [0.01, 0.6] }],
   ),
   from(
     'SSE_Library_METAL',
-    'METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC',
+    'MOVEMENT/METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC',
     [
       {
         name: 'girders',
@@ -661,7 +681,7 @@ export const tools: readonly Source[] = [
       },
     ],
   ),
-  from('SSE_Library_TOOLS', 'TOOLPowr_Dentist drill or Dremel tool_CS_USC', [
+  from('SSE_Library_TOOLS', 'POWER/TOOLPowr_Dentist drill or Dremel tool_CS_USC', [
     {
       name: 'dremel',
       at: [
@@ -672,13 +692,15 @@ export const tools: readonly Source[] = [
       fade: [0.15, 0.2],
     },
   ]),
-  from('SSE_Library_VEHICLES', 'VEHCnst_Construction crane lifts large object_CS_USC', [
-    { name: 'crane-start', at: [[4.35, 6.5]], fade: [0.02, 0.5] },
-  ]),
-  from('SSE_Library_VEHICLES', 'VEHDoor_Car door movement_CS_USC', [
+  from(
+    'SSE_Library_VEHICLES',
+    'CONSTRUCTION/VEHCnst_Construction crane lifts large object_CS_USC',
+    [{ name: 'crane-start', at: [[4.35, 6.5]], fade: [0.02, 0.5] }],
+  ),
+  from('SSE_Library_VEHICLES', 'DOOR/VEHDoor_Car door movement_CS_USC', [
     { name: 'car-open', at: [[8.28, 9.1]] },
   ]),
-  from('SSE_Library_VEHICLES', 'VEHMisc_Car gear shift lever_CS_USC', [
+  from('SSE_Library_VEHICLES', 'MISC/VEHMisc_Car gear shift lever_CS_USC', [
     {
       name: 'gear',
       at: [

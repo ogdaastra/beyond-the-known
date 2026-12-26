@@ -16,7 +16,7 @@ import {
 } from '../contracts';
 import { shoved, type Ball } from './bulk';
 import { Cast, type Part } from './cast';
-import { Cleftjaw } from './cleftjaw';
+import { BITE, Cleftjaw } from './cleftjaw';
 import { burrowLook, giantLooks, HEAD_UP, LEGS, TALL, type GiantHabit } from './giant-bodies';
 import type { Herd, Look } from './herd';
 import { Hail } from './hail';
@@ -570,27 +570,48 @@ export class GiantLife implements GameSystem {
     }
   }
 
+  /** The fish nearest to its mouth, whichever school it belongs to. */
+  private fish({ head, home }: Cleftjaw): Vec3 | null {
+    const { spot } = this;
+    let least = BITE + 1;
+    let found = false;
+    for (const school of this.living.schools) {
+      if (apart(school.middle, home) > 16) continue;
+      const i = school.nearest(head, least);
+      if (i < 0) continue;
+      found = true;
+      for (const k of [0, 1, 2] as const) spot[k] = school.body[i * 6 + k] ?? 0;
+      least = apart(spot, head);
+    }
+    return found ? spot : null;
+  }
+
   private rear(cast: Cast<GiantHabit>, dt: number): void {
     const { cleftjaws, sea, living, burrows } = this;
     const herd = cast.herd('rears_up');
     let shown = 0;
     for (const one of cleftjaws) {
       if (flat(one.home, cast.eye) > MINDS.rears_up) continue;
-      let fish: Vec3 | null = null;
-      let least = 12;
-      for (const { middle } of living.shoals) {
-        const far = apart(middle, one.home);
-        if (far < least) [least, fish] = [far, middle];
-      }
-      one.update(sea, dt, fish);
+      one.update(sea, dt, this.fish(one));
       if (!one.seated) continue;
       const { position: p, temper, head, nose, out, gape, index, size } = one;
       this.mind(cast, 'rears_up', temper, head);
       if (temper.act === 'rush') this.puff(p, 8, 0.6, 1.1);
       if (temper.act === 'strike') this.strike(p, 7.5);
       if (one.snaps) cast.sing('cleft_snap', head, 60);
+      if (one.shuts) {
+        // As often as not there is nothing in there.
+        const fed =
+          chance(sea.time * 1.3 + index) < 0.65 &&
+          living.schools.some((school) => school.lose(head, 1.5 * size));
+        if (fed) {
+          one.fed();
+          living.scales(head, 7);
+        }
+        this.puff(p, 4, 0.5, 0.6, 4);
+      }
       if (temper.mood !== 'spent')
-        living.others.push({ position: head, reach: one.snaps ? 4 : 1.2, hunts: true });
+        living.others.push({ position: head, reach: one.lunges ? 3.4 : 1.2, hunts: true });
       herd?.put(shown, one, out, gape, size);
       pose(burrows?.matrices ?? [], shown++, p, 0, sin(index), 0, cos(index), size);
       if (gape > 0.1) sea.halo(head, 1.6, 0.35 * gape);

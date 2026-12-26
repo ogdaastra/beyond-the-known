@@ -57,8 +57,9 @@ export class Hoopback {
   private readonly behind: Point = [0, 0, 0];
 
   constructor(
-    private readonly round: Round,
-    private readonly start: number,
+    readonly round: Round,
+    /** Metres along it at which this one began. */
+    readonly start: number,
   ) {}
 
   /** Forget where its feet were. */

@@ -13,6 +13,7 @@ export const cloudDecks = `
   uniform vec4 decks; // Ice cloud, heaped cloud, rippled cloud, mist bank.
   uniform vec4 loft;  // Drift of the ice cloud, drift of the heaps, showers.
   uniform vec3 front; // Where it comes from, and how high it stands.
+  uniform float over; // How much of that is past, once its edge has gone over the head.
   uniform vec3 wake;  // The same for weather that has gone over and is leaving.
   uniform vec3 wallHue; // Not all that stands on the horizon is cloud.
   uniform vec4 glimmer; // Light inside the front: where along it, how strong, how wide, how stormy.
@@ -50,7 +51,7 @@ export const cloudDecks = `
       hidden = cloudBody(cloudGrain(cloudSheet(ray)));
       hidden = max(hidden, smoothstep(0.75, 0.97, cover.x));
     }
-    if (front.z > 0.0) hidden = max(hidden, wallBody(ray, way, front, wallTop(ray, way, front)));
+    if (front.z > 0.0) hidden = max(hidden, wallBody(ray, way, front, wallTop(ray, way, front)) * (1.0 - over));
     if (wake.z > 0.0) hidden = max(hidden, wallBody(ray, way, wake, wallTop(ray, way, wake)) * 0.8);
     if (decks.y > 0.02 && ray.y < 0.4) hidden = max(hidden, heapBody(ray, way));
     return hidden;
@@ -161,17 +162,11 @@ export const cloudDecks = `
   }
 `;
 
-/** Seconds of warning in the far glimmer of a storm between one light and the next. */
-const GLIMMER_GAP = 7.5;
-const GLIMMER = 1.15;
 /** A wall of red dust, against the grey of a wall of rain. */
 const DUST = new Vector3(1.75, 0.8, 0.46);
 
 const toward = (from: number, to: number, seconds: number, dt: number) =>
   to + (from - to) * Math.exp(-dt / seconds);
-/** From 0 to 1, the same for the same number every time. */
-const roll = (n: number) => Math.abs(Math.sin(n * 91.73) * 437.51) % 1;
-
 /** Weather that has some water in it, and so has cloud running ahead of it. */
 const wet = (kind: WeatherKind | null) =>
   kind === 'rain' || kind === 'storm' || kind === 'overcast';
@@ -184,6 +179,7 @@ export function createDecks() {
   const wake = new Vector3();
   const glimmer = new Vector4(0, 0, 0.2, 0);
   const wallHue = new Vector3(1, 1, 1);
+  const over = { value: 0 };
   const billow = new Vector2();
   const away = new Vector2();
   let last = Number.NaN;
@@ -198,6 +194,7 @@ export function createDecks() {
       wake: { value: wake },
       glimmer: { value: glimmer },
       wallHue: { value: wallHue },
+      over,
       billow: { value: billow },
     },
     /** Ice cloud from 0 to 1. The rings round the sun are made of it. */
@@ -233,14 +230,23 @@ export function createDecks() {
           : coming === 'storm' || weather === 'storm'
             ? 1
             : 0.1 + 0.78 * warmth;
-      decks.y = toward(decks.y, build * (seconds < 60 ? 0.3 : 1), 110, dt);
+      // Nobody sees one through the rain.
+      const { over: past = 0 } = sky;
+      const buried = past > 0.3;
+      decks.y = toward(
+        decks.y,
+        buried ? 0 : build * (seconds < 60 ? 0.3 : 1),
+        buried ? 9 : 110,
+        dt,
+      );
       const ripple = smoothstep(Math.sin(days * 10.7 - 1.1), 0.1, 0.8) * (1 - sky.gloom);
       decks.z = toward(decks.z, weather === 'clear' ? ripple : 0, 60, dt);
       decks.w = toward(decks.w, coming === 'mist' ? 1 : 0, coming === 'mist' ? 45 : 30, dt);
       const showery = weather === 'overcast' || (wet(coming) && sky.front > 0.05) ? 1 : 0;
       loft.set(
-        -x * days * 1.9 + 0.31,
-        -z * days * 1.9 + 0.12,
+        // The wind up there is another one. It hardly turns, and goes across the one below.
+        0.31 - 0.27 * days * 1.9,
+        0.12 - 0.96 * days * 1.9,
         days * 0.55,
         toward(loft.w, showery, 40, dt),
       );
@@ -249,7 +255,8 @@ export function createDecks() {
 
       const { swell = 0, wall = 0, dust = 0 } = sky.local ?? {};
       // Whoever stands in the dust sees nothing of what is behind it.
-      front.set(-x, -z, sky.front * (1 - dust));
+      front.set(-x, -z, sky.front * (1 - dust) * (1 + 1.1 * smoothstep(past, 0, 0.9)));
+      over.value = smoothstep(past, 0.5, 1);
       wallHue.set(1, 1, 1).lerp(DUST, wall);
       // What has gone over is still there to be looked at, going away downwind.
       if (before && before !== weather && (before === 'rain' || before === 'storm') && !jumped) {
@@ -268,20 +275,10 @@ export function createDecks() {
 
       const storm = Number(coming === 'storm' || weather === 'storm' || swell > 0.02);
       glimmer.w = toward(glimmer.w, storm, 30, dt);
-      glimmer.y = 0;
-      if (!still && storm && sky.front > 0.2) {
-        // Slow swells of light far inside it. Never quick enough to be a flicker.
-        const beat = Math.floor(seconds / GLIMMER_GAP);
-        const age = seconds - beat * GLIMMER_GAP - roll(beat + 0.4) * 3;
-        if (roll(beat) > 0.32 && age > 0 && age < GLIMMER) {
-          glimmer.x = roll(beat + 0.7) * 1.1 - 0.55;
-          glimmer.z = 0.09 + 0.2 * roll(beat + 0.2);
-          glimmer.y =
-            smoothstep(age, 0, 0.24) *
-            (1 - smoothstep(age, 0.32, GLIMMER)) *
-            (0.5 + 0.5 * look.dark);
-        }
-      }
+      const { glow } = sky;
+      glimmer.x = glow?.along ?? 0;
+      glimmer.z = glow?.wide ?? 0.2;
+      glimmer.y = still ? 0 : (glow?.light ?? 0) * (0.5 + 0.5 * look.dark);
     },
   };
 }

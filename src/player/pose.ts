@@ -266,20 +266,30 @@ export function shift(out: Pose, way: Matrix4, turn: Quaternion, side: -1 | 1): 
 /** The middle of a closed left fist, from the middle of the palm. */
 export const FIST: Vec3 = [0.031, 0.002, -0.028];
 /**
- * A hand closed round a rail. `rail` is where the middle of it is: +Y runs along it, and the
- * fingers go round by way of -Z.
+ * How the skin of the hand lies against a rail that is 17 mm thick from its middle, and against one
+ * of 21.5 mm: where the rail is from the middle of the palm, and how far each finger closes.
  */
-export function gripped(rail: Matrix4, side: -1 | 1, out: Pose): void {
+const wraps = [
+  [0.032, 0.002, -0.036, 0.73, 0.79, 0.74, 0.57],
+  [0.036, 0.002, -0.04, 0.63, 0.69, 0.63, 0.46],
+] as const;
+/**
+ * A hand closed round a rail. `rail` is where the middle of it is: +Y runs along it, and the
+ * fingers go round by way of -Z. `thick` is from its middle to its skin.
+ */
+export function gripped(rail: Matrix4, side: -1 | 1, out: Pose, thick = 0.0205): void {
+  const more = (thick - 0.017) / 0.0045;
+  const wrap = (i: number) => (wraps[0][i] ?? 0) * (1 - more) + (wraps[1][i] ?? 0) * more;
   rail.decompose(ex, rounded, ey);
   if (side > 0) {
     ex.x *= -1;
     rounded.set(rounded.x, -rounded.y, -rounded.z, rounded.w);
   }
-  ex.sub(ez.fromArray(FIST).applyQuaternion(rounded));
+  ex.sub(ez.set(wrap(0), wrap(1), wrap(2)).applyQuaternion(rounded));
   ex.toArray(out);
   rounded.toArray(out, TURN);
-  for (let f = 0; f < 4; f++) out[CURL + f] = curls.grasp[f] ?? 0;
-  out[THUMB] = 0.75;
+  for (let f = 0; f < 4; f++) out[CURL + f] = wrap(3 + f);
+  out[THUMB] = 1.1;
   out[SPREAD] = out[REACH] = out[STRAIGHT] = 0;
   out[ELBOW] = 0.45;
 }

@@ -10,6 +10,8 @@ import {
 import { TypedEventBus } from '../../src/core';
 import { createRapierPhysics, type RapierPhysics } from '../../src/physics';
 import { FirstPersonController } from '../../src/player';
+import type { ControllerOptions } from '../../src/player/first-person-controller';
+import { tossAt } from '../../src/world/wind';
 import type { HandDrive } from '../../src/player/tow';
 
 /** Air to breathe under the sea: from one X to another, over a floor. */
@@ -49,6 +51,7 @@ async function sea(
   pocket: Pocket | null = null,
   drive?: () => HandDrive,
   current: Vec3 | null = null,
+  toss?: ControllerOptions['toss'],
 ) {
   const physics = await createRapierPhysics();
   open.push(physics);
@@ -59,7 +62,10 @@ async function sea(
   const bus = new TypedEventBus();
   const modes: MovementMode[] = [];
   bus.on('player:movement-mode-changed', ({ mode }) => modes.push(mode));
-  const player = new FirstPersonController(drive && { drive });
+  const player = new FirstPersonController({
+    ...(drive && { drive }),
+    ...(toss && { toss }),
+  });
   player.init({
     clock,
     bus,
@@ -374,5 +380,43 @@ describe('saves', () => {
     advance(4, 'move_forward');
     expect(feet()[0]).toBeGreaterThan(9);
     expect(tall()).toBeCloseTo(1.8);
+  });
+});
+
+describe('storm waves', () => {
+  /** Lying still in one, after swimming down for so many seconds. No longer than a breath lasts. */
+  const storm = async (down: number) => {
+    let seconds = 0;
+    const { advance, camera, player } = await sea(
+      [box([-60, -41, -60], [60, -40, 60])],
+      [0, -2.2, 0],
+      null,
+      undefined,
+      null,
+      (at, depth, out) => tossAt(1, (seconds += dt), at, [1, 0], depth, out),
+    );
+    if (down) advance(down, 'swim_down');
+    advance(1);
+    let [far, own, lean] = [0, 0, 0];
+    const { x, y, z } = camera.position;
+    for (let i = 0; i < 24; i++) {
+      advance(0.5);
+      const { position, rotation } = camera;
+      far = Math.max(far, Math.hypot(position.x - x, position.y - y, position.z - z));
+      own = Math.max(own, Math.abs(player.climb));
+      lean = Math.max(lean, Math.abs(rotation.z));
+    }
+    return { far, own, lean, depth: -y };
+  };
+
+  it('throw somebody about at the surface, and leave them alone once they dive', async () => {
+    const [up, below] = [await storm(0), await storm(7)];
+    expect(up.far).toBeGreaterThan(0.8);
+    expect(up.far).toBeLessThan(6);
+    // Being thrown is not climbing, so it can't give anybody the bends.
+    expect(up.own).toBeLessThan(0.05);
+    expect(below.depth).toBeGreaterThan(14);
+    expect(below.far).toBeLessThan(0.25);
+    expect(below.lean).toBeLessThan(0.1 * up.lean);
   });
 });

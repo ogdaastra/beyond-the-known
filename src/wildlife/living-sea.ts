@@ -89,7 +89,7 @@ export interface Neighbour extends Fright {
 const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) + 1) % 1;
 
 /** Shoals and beds further off than this are left alone. */
-const NEAR = 80;
+export const NEAR = 80;
 /** Metres down at which the floor of the deepest trench is overhead. */
 const UNDER = 335;
 
@@ -196,6 +196,8 @@ export class LivingSea implements GameSystem {
   private noise = 0;
   private trail = 0;
   private fresh = true;
+  /** Every shoal and school that is about and can be seen, whoever looks after it. */
+  readonly schools: Shoal[] = [];
   /** Everything small ones keep clear of in this frame. */
   readonly frights: Fright[] = [];
   /** Large or fast animals that are looked after somewhere else. They say so in every frame. */
@@ -323,7 +325,7 @@ export class LivingSea implements GameSystem {
       if (!total) return;
       this.herds.set(habit, new Herd(render, skins[habit], total, this.time));
       grounds.forEach(({ at, radius, count }, i) => {
-        if (habit === 'shoals') this.shoals.push(new Shoal(at, radius, count, i * 1.9 + 0.6));
+        if (habit === 'shoals') this.shoals.push(new Shoal([...at], radius, count, i * 1.9 + 0.6));
         if (habit === 'keeps_ground') this.wardens.push(new Warden(at, i + 1));
         if (habit === 'comes_to_light')
           for (let n = 0; n < count; n++) this.wicks.push(new Wick(this.wicks.length + 1));
@@ -575,9 +577,11 @@ export class LivingSea implements GameSystem {
     let least = Infinity;
     let slot = 0;
     const flash = this.pulse();
+    this.schools.length = 0;
     for (const shoal of this.shoals) {
       const far = apart(shoal.middle, eye);
       if (far > NEAR) continue;
+      this.schools.push(shoal);
       if (far < least) {
         least = far;
         nearest = shoal;
@@ -587,8 +591,10 @@ export class LivingSea implements GameSystem {
       if (before < 0.4 && shoal.fear >= 0.4 && far < 16) this.sing('shoal_rush', shoal.middle, 45);
       if (!herd) continue;
       const sighting = far < 26 ? this.sightings.get('shoals') : undefined;
-      const { body, beat, move, count } = shoal;
-      for (let i = 0; i < count; i++, slot++) {
+      const { body, beat, move, count, here } = shoal;
+      for (let i = 0; i < count; i++) {
+        const left = here[i] ?? 0;
+        if (left <= 0) continue;
         const o = i * 6;
         const vx = body[o + 3] ?? 0;
         const vy = body[o + 4] ?? 0;
@@ -600,7 +606,7 @@ export class LivingSea implements GameSystem {
         }
         // On the pulse they all roll on their sides together, and the light runs down them.
         const roll = flash * 1.15 + 0.12 * Math.sin((beat[i] ?? 0) * 0.13);
-        const size = 0.85 + 0.35 * ((i * 0.618) % 1);
+        const size = (0.85 + 0.35 * ((i * 0.618) % 1)) * left;
         pose(herd.matrices, slot, body, o, vx / speed, (vy / speed) * 0.7, vz / speed, size, roll);
         herd.live.setXYZ(
           slot,
@@ -609,7 +615,7 @@ export class LivingSea implements GameSystem {
           0,
         );
         const m = i * 3;
-        herd.move.setXYZ(slot, move[m] ?? 0, move[m + 1] ?? 0, move[m + 2] ?? 0);
+        herd.move.setXYZ(slot++, move[m] ?? 0, move[m + 1] ?? 0, move[m + 2] ?? 0);
       }
     }
     herd?.show(slot);
@@ -623,10 +629,23 @@ export class LivingSea implements GameSystem {
       if (one.mood === 'away') continue;
       if (one.struck && apart(one.rover.position, visitor.position) < 30)
         this.sing('hunter_rush', one.rover.position, 40);
+      if (one.mood === 'dashing' && !one.fed && nearest?.lose(one.rover.position, 1.1)) {
+        one.fed = true;
+        this.scales(one.rover.position);
+      }
       hunters?.put(shown++, one.rover, one.glow, 0, 0.93 + 0.14 * chance(i * 4.1));
       this.sightings.get('hunts')?.consider(one.rover.position, 1);
     }
     hunters?.show(shown);
+  }
+
+  /** All that is left in the water of something small. The scales take the light on the way down. */
+  scales(at: Vec3, count = 9): void {
+    for (let i = 0; i < count; i++) {
+      const a = i * 2.4;
+      const push: Vec3 = [1.1 * Math.sin(a), 0.5 * Math.cos(i * 1.7), 1.1 * Math.cos(a)];
+      this.sea.stir('spark', at, push, 0.02 + 0.012 * (i % 3), 2.2);
+    }
   }
 
   private readonly stray: { middle: Vec3 } = { middle: [0, 0, 0] };
@@ -719,6 +738,7 @@ export class LivingSea implements GameSystem {
       if (!one.seated) continue;
       const { position, velocity, nose } = one.rover;
       if (apart(position, eye) > 60) continue;
+      if (one.ousts) this.oust(one);
       attention.consider(this.keeper, one.stage, one.notice, one.eased);
       if (one.act === 'rush')
         this.services?.bus.emit('wildlife:alarm', { position: [...position], metres: 18 });
@@ -760,6 +780,19 @@ export class LivingSea implements GameSystem {
     }
     herd?.show(shown);
     attention.end(visitor.near && visitor.cover > 0.5);
+  }
+
+  /** It goes for another animal, and everybody small takes that as meant for them. */
+  private oust({ rover: { position: p, nose } }: Warden): void {
+    this.services?.bus.emit('wildlife:alarm', { position: [...p], metres: 11 });
+    for (let i = 0; i < 6; i++)
+      this.sea.stir(
+        'silt',
+        [p[0] + Math.sin(i * 2.4) * 0.8, p[1] - 0.4, p[2] + Math.cos(i * 2.4) * 0.8],
+        [Math.sin(i * 2.4) * 0.5 - nose[0], 0.4, Math.cos(i * 2.4) * 0.5 - nose[2]],
+        0.9,
+        4,
+      );
   }
 
   /** Those that come to look at vehicles, and those that come to take them apart. */
@@ -929,6 +962,7 @@ export class LivingSea implements GameSystem {
     this.found.clear();
     for (const list of [
       this.shoals,
+      this.schools,
       this.wicks,
       this.lancers,
       this.wardens,
