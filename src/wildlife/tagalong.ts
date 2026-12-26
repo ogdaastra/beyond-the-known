@@ -20,7 +20,7 @@ export type TagalongMood = 'hovering' | 'coming' | 'beside' | 'leaving' | 'fled'
  * hunts make it leave a cloud behind instead.
  */
 export class Tagalong {
-  readonly rover = new Rover(0.55, 0.8);
+  readonly rover = new Rover(0.55, 0.8, { girth: 0.3, fore: 0.6, aft: 0.45 });
   mood: TagalongMood = 'hovering';
   /** How far its arms are open. */
   arms = 0;

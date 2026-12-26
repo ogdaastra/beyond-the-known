@@ -20,7 +20,7 @@ const FAST = 6.2;
  * something is hunting or the sea is rough. Loud motors and sudden light put it off.
  */
 export class Sidler {
-  readonly rover = new Rover(0.8);
+  readonly rover = new Rover(0.8, 0.9, { girth: 0.45, fore: 0.6, aft: 0.65 });
   mood: SidlerMood = 'idling';
   glow = 0;
   /** How far its side fins are spread, from 0 to 1. */

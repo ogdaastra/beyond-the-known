@@ -1,9 +1,10 @@
 import type { Vec3 } from '../contracts';
+import type { Walls } from '../core/walls';
 import { stirring, type Deep } from './deep';
 import { chance, settle } from './land';
 import type { Point } from './round';
 
-const { cos, exp, hypot, max, PI, sin, sqrt } = Math;
+const { cos, exp, hypot, max, min, PI, sin, sqrt } = Math;
 /** Metres of the edge of a lake that they keep off, because it wanders. */
 const SHORE = 3.6;
 /** They hear a chimney from this far off, and are over on the other side before it boils. */
@@ -50,7 +51,13 @@ export class Saltskate {
     this.stroke = 1;
   }
 
-  update(deep: Pick<Deep, 'vents' | 'beat'>, dt: number, seconds: number, eye: Vec3): void {
+  update(
+    deep: Pick<Deep, 'vents' | 'beat'>,
+    dt: number,
+    seconds: number,
+    eye: Vec3,
+    walls?: Walls,
+  ): void {
     const { position: p, speed, owed, lake, nose, index } = this;
     const [mx, mz, r] = lake;
     const from = hypot(p[0] - mx, p[2] - mz);
@@ -98,6 +105,18 @@ export class Saltskate {
     if (now > r - 1.6) {
       p[0] = mx + ((p[0] - mx) / now) * (r - 1.6);
       p[2] = mz + ((p[2] - mz) / now) * (r - 1.6);
+    }
+    // A wall in the brine turns them back as the shore does.
+    if (walls?.holds(p, 0.65)) {
+      const [x, z] = [p[0], p[2]];
+      walls.keep(p, null, 0.65, dt, { roof: -Infinity });
+      const out = hypot(p[0] - x, p[2] - z);
+      if (out > 1e-4) {
+        const [ox, oz] = [(p[0] - x) / out, (p[2] - z) / out];
+        const inward = min(0, speed[0] * ox + speed[1] * oz);
+        speed[0] -= 1.5 * inward * ox;
+        speed[1] -= 1.5 * inward * oz;
+      }
     }
     p[1] = this.level + 0.012 * sin(seconds * 1.7 + index);
     this.oars = settle(this.oars, this.stroke, 17, dt);

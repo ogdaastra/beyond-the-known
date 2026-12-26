@@ -5,7 +5,7 @@ import type { Point } from './round';
 import { apart, type Sea } from './sea';
 import { Temper } from './temper';
 
-const { atan2, cos, max, PI, sin } = Math;
+const { atan2, cos, max, min, PI, sin } = Math;
 /** A fish this close to its hole is worth a try, and how long it waits between two. */
 export const BITE = 4.4;
 const HUNGER = 11;
@@ -113,6 +113,8 @@ export class Cleftjaw {
     nose[0] = sin(this.heading);
     nose[2] = cos(this.heading);
 
+    // No further than there is room for, with a wall in front of its hole.
+    const room = max(0, sea.walls.gap(up, 9) - 0.4) / (3.6 * this.size);
     const strikes = mood === 'striking' || (mood === 'spent' && clock < 0.2);
     const reach =
       strikes || this.snap > 0.3
@@ -128,7 +130,7 @@ export class Cleftjaw {
               : 0.42 + 0.06 * sin(sea.time * 0.5 + this.index * 2);
     this.out = settle(
       this.out,
-      reach,
+      min(reach, 0.3 + room),
       strikes || this.snap > 0.3 ? 12 : mood === 'spent' ? 5 : 1.8,
       dt,
     );

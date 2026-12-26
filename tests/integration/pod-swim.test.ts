@@ -2,6 +2,7 @@ import { InstancedMesh, Matrix4, Scene } from 'three';
 import { createMantle } from '../../src/rendering/materials/mantle';
 import { PodView } from '../../src/wildlife/pod-view';
 import { expect, it } from 'vitest';
+import { Walls } from '../../src/core/walls';
 import { Pod } from '../../src/wildlife/pod';
 import { nobody } from '../../src/wildlife/neighbours';
 import { apart, type Sea } from '../../src/wildlife/sea';
@@ -37,6 +38,7 @@ it('keeps the whole circuit in open water on the shelf, within reach of the chan
     dark: 0,
     time: 0,
     still: false,
+    walls: new Walls(),
     floor: heightAt,
     stir: () => undefined,
     halo: () => undefined,

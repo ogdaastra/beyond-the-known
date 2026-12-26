@@ -1,8 +1,9 @@
 import type { Vec3 } from '../contracts';
+import type { Room } from '../core/walls';
 import type { Ball } from './bulk';
 import { LINK } from './giant-bodies';
 import { settle } from './land';
-import type { Point, Round } from './round';
+import { lift, swims, type Point, type Round } from './round';
 import { apart, clamp, ease, type Sea } from './sea';
 import { JOINTS } from './skin';
 
@@ -38,6 +39,7 @@ export class Underhill {
     at: this.spine[joint] ?? [0, 0, 0],
     girth: [1.5, 2.1, 2.7, 2.3, 1.4][i] ?? 2,
   }));
+  private room: Room | null = null;
   private last = -1;
   private was = false;
 
@@ -57,6 +59,7 @@ export class Underhill {
     this.act = null;
     const s = Underhill.along(hour) * round.length;
     const nose = spine[0] ?? [0, 0, 0];
+    round.heed(sea.walls, (this.room ??= swims(sea, 5.5, -1, 3.5)), dt);
     round.sample(s, nose);
     const off = hypot(nose[0] - eye[0], nose[2] - eye[2]);
     if (off > FAR || Math.abs(nose[1] - eye[1]) > 90) {
@@ -67,6 +70,7 @@ export class Underhill {
     let least = Infinity;
     spine.forEach((joint, i) => {
       if (i) round.sample(s - i * LINK, joint);
+      lift(sea, round, s - i * LINK, joint, 1);
       least = min(least, apart(joint, eye));
     });
     this.far = least;

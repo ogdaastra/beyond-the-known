@@ -1,7 +1,7 @@
 import type { Vec3 } from '../contracts';
+import type { Room } from '../core/walls';
 import { apart, clamp, ease, type Sea } from './sea';
-import type { Round } from './round';
-import { type Point } from './round';
+import { lift, swims, type Point, type Round } from './round';
 import { LENGTH } from './bodies';
 import { JOINTS } from './skin';
 
@@ -28,6 +28,7 @@ export class Colossus {
   call: 'far' | 'near' | null = null;
   /** Set for one frame, when its back breaks the surface or goes under. */
   blow = false;
+  private room: Room | null = null;
   private quiet = 9;
   private silt = 0;
   private up = false;
@@ -45,6 +46,7 @@ export class Colossus {
     this.blow = false;
     const s = this.start + hour * PACE;
     const nose = spine[0] ?? [0, 0, 0];
+    round.heed(sea.walls, (this.room ??= swims(sea, 6.4, -2.6, 2.6)), dt);
     round.sample(s, nose);
     if (apart(nose, visitor.position) > FAR) {
       this.far = Infinity;
@@ -53,6 +55,7 @@ export class Colossus {
     let least = Infinity;
     spine.forEach((joint, i) => {
       if (i) round.sample(s - i * SPACING, joint);
+      lift(sea, round, s - i * SPACING, joint, 3);
       least = Math.min(least, apart(joint, visitor.position));
     });
     this.far = least;

@@ -591,7 +591,8 @@ export class GiantLife implements GameSystem {
     const herd = cast.herd('rears_up');
     let shown = 0;
     for (const one of cleftjaws) {
-      if (flat(one.home, cast.eye) > MINDS.rears_up) continue;
+      if (flat(one.home, cast.eye) > MINDS.rears_up || this.sea.walls.holds(one.home, 0.6))
+        continue;
       one.update(sea, dt, this.fish(one));
       if (!one.seated) continue;
       const { position: p, temper, head, nose, out, gape, index, size } = one;
