@@ -13,7 +13,7 @@ function hit(
   return { userData, distance, group, point: [0, 0, -distance], normal: [0, 0, 1] };
 }
 
-function setup(suspended = () => false) {
+function setup(suspended: () => boolean | 'scan' | 'use' = () => false) {
   const camera = new PerspectiveCamera();
   const clock = { paused: false, frame: 0 };
   const raycast = vi.fn<() => RaycastHit | null>(() => hit(a));
@@ -381,4 +381,27 @@ it('lets a plant be scanned only where nothing else is looked at, and says nothi
     expect.objectContaining({ target: b }),
   );
   expect(system.kind).toBe('scan');
+});
+
+it('scans nothing from a vehicle, at its controls or in its rooms, but still uses what is there', () => {
+  let busy: boolean | 'scan' | 'use' = false;
+  const { system, emit, raycast } = setup(() => busy);
+  system.register(a, 'scan');
+  system.register(b, 'use');
+  const focused = () => {
+    system.update();
+    return (emit.mock.lastCall?.[1] as { target: string | null } | undefined)?.target ?? null;
+  };
+  expect(focused()).toBe(a);
+  busy = true;
+  expect(focused()).toBeNull();
+  // From a chair at home there is only scanning.
+  busy = 'scan';
+  expect(focused()).toBe(a);
+  busy = 'use';
+  expect(focused()).toBeNull();
+  raycast.mockReturnValue(hit(b));
+  expect(focused()).toBe(b);
+  busy = 'scan';
+  expect(focused()).toBeNull();
 });

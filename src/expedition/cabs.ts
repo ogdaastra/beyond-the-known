@@ -1,3 +1,4 @@
+import type { Quaternion } from 'three';
 import type { Handles, Ride, Vec3, VehicleDefinition } from '../contracts';
 import type { Beam, Cab, Triple } from './cab';
 import type { Launch, Vessel } from './fleet';
@@ -18,6 +19,7 @@ type Kind = Pick<
   | 'aim'
   | 'beam'
   | 'within'
+  | 'hull'
   | 'handles'
   | 'door'
   | 'under'
@@ -60,8 +62,8 @@ export class Cabs {
     const { now } = this;
     return now?.driving ? now.aboard : null;
   }
-  /** What the interaction key may be used for: everything, only the scanner, or nothing. */
-  get hands(): boolean | 'scan' {
+  /** Whether their hands are busy: at the controls and at the door, or `use` in its rooms. */
+  get hands(): boolean | 'use' {
     return this.now?.hands ?? false;
   }
   get hullAt(): Vec3 | null {
@@ -76,6 +78,7 @@ export class Cabs {
     this.now?.aim() ?? null;
   readonly beam = (): Beam | null => this.now?.beam() ?? null;
   readonly within = (): Vec3 | null => this.now?.within() ?? null;
+  readonly hull = (): Quaternion | null => this.now?.hull() ?? null;
   readonly handles = (): Handles | null => this.now?.handles() ?? null;
   readonly door = (): number | null => this.now?.door() ?? null;
   /** The nearest of them all to somebody, for what grows under it. */

@@ -43,7 +43,7 @@ const LOUD = 0.42;
 const DEEP = 0.06;
 const SWELL = 0.62;
 const GRIT = 0.27;
-const RAIN = 0.15;
+const RAIN = 0.22;
 /** Single drops: how many in a second in the hardest rain, and how loud one is right overhead. */
 const PLINKS = 26;
 const PLINK = 0.45;

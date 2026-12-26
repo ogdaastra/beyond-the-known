@@ -82,7 +82,13 @@ it('puts no words in the view of any older journey, and keeps the choice of a ne
   const chosen = provider.capture();
   // What earlier versions wrote. The first ones had fewer preferences.
   const second = { ...chosen, commentary: undefined, subtitles: true, captions: true };
-  const first = { ...second, controlHints: undefined, preset: undefined, brightNights: undefined };
+  const first = {
+    ...second,
+    controlHints: undefined,
+    preset: undefined,
+    brightNights: undefined,
+    motionBlur: undefined,
+  };
   for (const [from, old] of [
     [1, first],
     [2, second],
@@ -96,6 +102,7 @@ it('puts no words in the view of any older journey, and keeps the choice of a ne
       controlHints: false,
       preset: 'medium',
       brightNights: false,
+      motionBlur: false,
     });
     expect(settings.values).not.toHaveProperty('subtitles');
   }

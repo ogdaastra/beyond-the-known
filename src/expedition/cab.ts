@@ -259,15 +259,17 @@ export abstract class Cab<M extends Machine = Machine> {
   /** What the driver has their hands on, or null for anybody else. */
   readonly handles = (): Handles | null =>
     this.driving && this.phase !== 'none' ? (this.held?.view.handles ?? null) : null;
-  /** What the interaction key may be used for: everything, only the scanner, or nothing. */
-  get hands(): boolean | 'scan' {
+  /** Whether their hands are busy: at the controls and at the door, or `use` in its rooms. */
+  get hands(): boolean | 'use' {
     if (this.phase === 'none') return false;
-    if (this.phase !== 'aboard') return true;
-    return this.driving ? 'scan' : false;
+    return this.phase !== 'aboard' || this.driving || 'use';
   }
   /** Where the player's eyes are in the room, as if it stood still. Null in the seat and outside. */
   readonly within = (): Vec3 | null =>
     this.room && !this.room.seated && this.phase !== 'none' ? this.room.place : null;
+  /** How the one that the player is in lies, as it is drawn. */
+  readonly hull = (): Quaternion | null =>
+    this.inside ? (this.held?.view.root.quaternion ?? null) : null;
   /** Turns a look into the world into a look at the room. */
   readonly aim = (): ((origin: Triple, direction: Triple) => void) | null => {
     const { room } = this;

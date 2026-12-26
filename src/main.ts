@@ -587,10 +587,11 @@ async function boot(): Promise<void> {
   const interaction = new InteractionSystem(
     undefined,
     () =>
-      builder?.active || !!stroked() || calm.amount > 0.5
+      builder?.active || !!stroked() || calm.amount > 0.5 || vehicles?.active
         ? true
-        : vehicles?.active || seat?.taken
-          ? 'scan'
+        : // Nothing is scanned from a vehicle, and so not from a chair aboard one either.
+          seat?.taken
+          ? !!cabs?.hands || 'scan'
           : (cabs?.hands ?? false),
     () => seat?.aim() ?? cabs?.aim() ?? null,
   );
@@ -910,6 +911,8 @@ async function boot(): Promise<void> {
       render,
       streamed ? () => settings.values.reducedMotion : undefined,
       () => settings.values.brightNights,
+      () => settings.values.motionBlur,
+      () => cabs?.hull() ?? null,
     ),
     createPhysicsSystem(physics),
     settings.hands,
