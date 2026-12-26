@@ -291,7 +291,7 @@ export const body: readonly Source[] = [
         name: 'run-off',
         at: [
           [21.15, 24.6],
-          [36.45, 39.9],
+          [8.96, 12.4],
         ],
         above: 90,
         below: 2200,
@@ -317,13 +317,16 @@ export const body: readonly Source[] = [
       above: 250,
     },
   ]),
-  usc('ia601600.us.archive.org/12/items/Red_Library_Water_1', 'R23-09-Water Splashes', [
+  // Somebody comes up through the water, and it falls back.
+  usc('ia601604.us.archive.org/22/items/GOLD_TAPE_53_54_Water', 'G54-26-Person Swimming', [
+    { name: 'surface', at: [[39.18, 40.1]], above: 45, below: 1300, fade: [0.02, 0.4] },
+  ]),
+  usc('ia600800.us.archive.org/16/items/Red_Library_Water_2', 'R23-25-Water Splash', [
     {
       name: 'surface',
       at: [
-        [0.64, 1.99],
-        [2.1, 3.45],
-        [3.79, 4.92],
+        [3.39, 4.35],
+        [7.72, 8.75],
       ],
       above: 45,
       below: 1300,
