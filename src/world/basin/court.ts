@@ -300,6 +300,12 @@ export function buildVault(m: Mason) {
       },
     );
   }
+  // Mortar between that ring and the lining inside of it.
+  for (let i = 0; i < 24; i++) {
+    const [a, b] = [i, i + 1].map((n) => (n / 24) * 2 * PI) as [number, number];
+    const p = (r: number, turn: number): Vec3 => [x + r * cos(turn), y + 5.66, z + r * sin(turn)];
+    m.face([p(2.2, a), p(2.6, a), p(2.6, b), p(2.2, b)], old.deep, [0.8], true);
+  }
   // The well goes on up to the court as a smooth tube, and down to the water under the dock.
   const lining = (r: number, levels: readonly number[], from: number, to: number) => {
     laid(
@@ -322,5 +328,5 @@ export function buildVault(m: Mason) {
   lining(court.well - 0.04, [-9.6, -8.3, -6.8, -5.5], -0.6 + open, -0.6 + 2 * PI - open);
   lining(court.well - 0.04, [-5.5, -4.2, -2.6, -1.2], 0, 2 * PI);
   const top = court.at[1] - y - 0.2;
-  lining(court.well - 0.02, [5.62, 6.6, 7.9, 9.1, top], 0, 2 * PI);
+  lining(court.well - 0.02, [5.64, 6.6, 7.9, 9.1, top], 0, 2 * PI);
 }
