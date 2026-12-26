@@ -1,5 +1,5 @@
 import { CURL, nudge, roll, SPREAD, THUMB, type Curl, type Pose } from './pose';
-import { drift, mix, smooth } from './springs';
+import { drift, mix, smooth, Spring } from './springs';
 
 /** One moment of a movement. */
 interface Moment {
@@ -30,6 +30,17 @@ const shut: Curl = [0.93, 0.97, 1, 1];
 
 const start = (curl: Curl, thumb = 0.2): Moment => ({ at: 0, share: 0, curl, thumb });
 const end = (at: number, curl: Curl = easy, thumb = 0.2): Moment => ({ at, share: 0, curl, thumb });
+
+/**
+ * Seconds until a hand is stretched for the first time, and then from one of these to the next.
+ * Somebody who reads does this once in a long while, and whoever sees it twice in a row sees a
+ * machine.
+ */
+const FIRST = [10, 24] as const;
+const RARELY = [28, 65] as const;
+/** Seconds from one time that a finger is laid a little differently to the next, and how far. */
+const SHIFTS = [2.2, 7.5] as const;
+const LITTLE = 0.085;
 
 /** What somebody's fingers do while their eyes are on something else. */
 const movements: readonly Movement[] = [
@@ -115,8 +126,9 @@ const movements: readonly Movement[] = [
 ];
 
 /**
- * A hand that has nothing to do while they read. It stretches, closes, and rests in between, in no
- * order and for no fixed time, so that nobody sees it begin again.
+ * A hand that has nothing to do while they read. It lies still, and only shifts a finger or the
+ * thumb now and then. Once in a long while it stretches or closes, in no order and at no fixed
+ * time.
  */
 export class Limber {
   private movement: Movement | null = null;
@@ -127,6 +139,10 @@ export class Limber {
   private pace = 1;
   private much = 1;
   private awake = false;
+  /** How each finger and the thumb lie by now, more or less bent than before, and until when. */
+  private readonly lies = Array.from({ length: 5 }, () => new Spring());
+  private readonly goes = [0, 0, 0, 0, 0];
+  private shifts = 0;
 
   /** A hand that carries something moves only its fingers, and a loose one its wrist as well. */
   constructor(
@@ -140,6 +156,20 @@ export class Limber {
     return n - Math.floor(n);
   }
 
+  private between([low, high]: readonly [number, number]): number {
+    return mix(low, high, this.chance());
+  }
+
+  /** Lay one finger a little differently, and the one beside it goes along. */
+  private shift(): void {
+    const { goes } = this;
+    const f = Math.floor(this.chance() * 5);
+    const to = LITTLE * (this.chance() < 0.5 ? -1 : 1) * (0.4 + 0.6 * this.chance());
+    goes[f] = to;
+    if (f < 4) goes[f === 3 ? 2 : f + 1] = 0.55 * to;
+    this.shifts = this.between(SHIFTS);
+  }
+
   private begin(): void {
     const found = movements.flatMap((one, i) =>
       i !== this.last && (this.loose || !one.loose) ? [i] : [],
@@ -148,7 +178,7 @@ export class Limber {
     this.movement = movements[this.last] ?? null;
     this.time = 0;
     this.pace = 0.8 + 0.4 * this.chance();
-    this.much = 0.8 + 0.2 * this.chance();
+    this.much = 0.7 + 0.3 * this.chance();
   }
 
   /** `amount` is how much the hand is left to itself, from 0 to 1. */
@@ -160,11 +190,16 @@ export class Limber {
     }
     if (!this.awake) {
       this.awake = true;
-      this.wait = 0.35 + (this.loose ? 1.1 : 0.4) * this.chance();
+      this.wait = this.between(FIRST);
+      this.shifts = 0.5 + 1.5 * this.chance();
     }
-    for (let f = 0; f < 4; f++)
-      out[CURL + f] = (out[CURL + f] ?? 0) + 0.035 * amount * drift(now * 0.8, this.seed + f * 3);
-    out[THUMB] = (out[THUMB] ?? 0) + 0.05 * amount * drift(now * 0.6, this.seed + 17);
+    this.shifts -= dt;
+    if (this.shifts < 0) this.shift();
+    for (const [f, lies] of this.lies.entries()) {
+      const at = f < 4 ? CURL + f : THUMB;
+      const breath = 0.028 * drift(now * 0.6, this.seed + f * 3);
+      out[at] = (out[at] ?? 0) + amount * (lies.step(dt, this.goes[f] ?? 0, 5) + breath);
+    }
 
     if (!this.movement) {
       this.wait -= dt;
@@ -178,8 +213,7 @@ export class Limber {
     // The last finger of a slow row still has to finish.
     if (this.time >= (moments.at(-1)?.at ?? 0) + 3 * Math.abs(late)) {
       this.movement = null;
-      // Now and then one movement runs into the next, and at other times it is quiet for a while.
-      this.wait = 0.15 + 3.2 * this.chance() ** 1.6;
+      this.wait = this.between(RARELY);
       return;
     }
     const much = amount * this.much;
@@ -203,14 +237,14 @@ export class Limber {
   }
 
   /** Between which two moments that time is, and how far. */
-  private readonly between = { from: start(easy), to: start(easy), t: 0 };
-  private moment(moments: readonly Moment[], time: number): typeof this.between {
-    const { between } = this;
+  private readonly part = { from: start(easy), to: start(easy), t: 0 };
+  private moment(moments: readonly Moment[], time: number): typeof this.part {
+    const { part } = this;
     const next = moments.findIndex(({ at }) => at > time);
     const i = next < 0 ? moments.length - 1 : Math.max(1, next);
-    between.from = moments[i - 1] ?? between.from;
-    between.to = moments[i] ?? between.to;
-    between.t = smooth((time - between.from.at) / (between.to.at - between.from.at));
-    return between;
+    part.from = moments[i - 1] ?? part.from;
+    part.to = moments[i] ?? part.to;
+    part.t = smooth((time - part.from.at) / (part.to.at - part.from.at));
+    return part;
   }
 }
