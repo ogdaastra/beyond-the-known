@@ -59,13 +59,18 @@ export interface GameEventMap {
     /** Where it comes from, as a unit XZ vector. */
     readonly from: Vec2;
   };
-  /** Thunder reaches the player some time after the light does. 0 is overhead, 1 is far away. */
   /** Weather that belongs to one region is on its way to the player. `from` is null for mist. */
   'weather:local': {
     readonly kind: 'dust' | 'swell' | 'breath';
     readonly from: Vec2 | null;
   };
-  'weather:thunder': { readonly distance: number };
+  /** Thunder reaches the player some time after the light does. 0 is overhead, 1 is far away. */
+  'weather:thunder': {
+    readonly distance: number;
+    /** Kilometres to a storm that is still on its way, and where that is, on XZ. */
+    readonly away?: number;
+    readonly from?: Vec2;
+  };
 
   // Survival
   /** An instrument moved by a readable amount. Levels run from 1 to 0. */
