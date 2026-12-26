@@ -115,7 +115,9 @@ import { BenchMenu, type Maker, type OpenBench } from './expedition/bench-menu';
 import { KitMenu } from './expedition/kit-menu';
 import { Seat } from './expedition/seat';
 import { Printer } from './expedition/printer';
+import { FabricatorMenu } from './expedition/fabricator-menu';
 import { WallProjector } from './expedition/wall-projector';
+import { Workshop } from './expedition/workshop';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
 import { LabPage } from './expedition/home-benches';
@@ -560,6 +562,7 @@ async function boot(): Promise<void> {
   const regard = new Regard(uiRoot, () => settings.values.pointerDrift / 100);
   let menu: KitMenu | undefined;
   let atWork: BenchMenu | undefined;
+  let maker: FabricatorMenu | undefined;
   let hands: FirstPersonKit | undefined;
   const gear = new SurveyGear(
     uiRoot,
@@ -1090,19 +1093,23 @@ async function boot(): Promise<void> {
       if (!refusal && !use?.charge) kit.consume(id);
       return refusal;
     };
-    const projector = new WallProjector(still, regard.glance);
+    const projector = new WallProjector(still);
     const printer = new Printer(still);
-    const works: BenchMenu = (atWork = new BenchMenu(
+    const works = new Workshop(kit, printer);
+    works.init(services);
+    const benchMenu: BenchMenu = (atWork = new BenchMenu(uiRoot, kit, works));
+    const fabricator: FabricatorMenu = (maker = new FabricatorMenu(
       uiRoot,
       kit,
+      works,
       projector,
       (target) => camp.maker(target) ?? habitats?.maker(target) ?? aboard(target),
       () => settings.values.makersGreet,
-      printer,
     ));
+    padMenus.beside = (code, again) => fabricator.press(code, again);
     const open: OpenBench = (bench, page, site) => {
-      if (page === 'make') works.open(bench, site);
-      else menu?.open(bench, page);
+      if (page !== 'make') menu?.open(bench, page);
+      else if (!site || !fabricator.use({ bench, site })) benchMenu.open(bench, site);
     };
     const camp = new SurveyCraft(interaction, kit, open, still);
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
@@ -1242,7 +1249,11 @@ async function boot(): Promise<void> {
     });
     settings.hands.loosens = () => !!builder?.loosens;
     const edges = new EdgeLook(window);
-    settings.hands.edges = edges.amount;
+    // Pushed to an edge by hand the view goes there. Else it turns to what has just come up.
+    settings.hands.edges = () => {
+      const pushed = edges.amount();
+      return pushed[0] || pushed[1] ? pushed : fabricator.pull();
+    };
     const watch = new OutingSystem(uiRoot, kit, outing, {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
     });
@@ -1326,7 +1337,8 @@ async function boot(): Promise<void> {
       wayBack,
       menu,
       regard,
-      works,
+      benchMenu,
+      fabricator,
       projector,
       printer,
       edges,
@@ -1394,6 +1406,7 @@ async function boot(): Promise<void> {
       movement: () => player.movementMode,
       reducedMotion: () => settings.values.reducedMotion,
       share: () => settings.values.headMotion / 100,
+      lowered: () => !!maker?.up,
       createKit: () => makeFieldKit(render.assets, bus),
       own: () => player,
       bracing: () => player.bracing,
@@ -1456,7 +1469,8 @@ async function boot(): Promise<void> {
       new HeadMotion(
         () => kitInHand.motion,
         still,
-        () => settings.values.headMotion / 100,
+        // Whoever reads what stands in a wall holds their head still.
+        () => (settings.values.headMotion / 100) * (1 - (maker?.near ?? 0)),
         regard.glance,
       ),
       new VisorFilm(

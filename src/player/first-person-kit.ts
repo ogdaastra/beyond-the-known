@@ -113,6 +113,8 @@ export interface KitOptions {
   readonly suit?: () => string | null;
   /** How much the view may move by itself, from 0 to 1. The picture over the wrist does the same. */
   readonly share?: () => number;
+  /** They have something to read right before them, and their hands go down out of the way. */
+  readonly lowered?: () => boolean;
   /** Where on an animal their hand lies while they stroke it, or null. */
   readonly stroked?: () => Vec3 | null;
   /** Seconds until they are through the door of a vehicle that they climb into, or null. */
@@ -136,6 +138,8 @@ const LENS = Math.tan((29 * Math.PI) / 180);
  * point at on the sheet would slide away from under the pointer.
  */
 const STAYS = 0.4;
+/** Metres that the hands go down while something is to be read before them. */
+const LOWERED = 0.42;
 /** Look down further than this, in radians, and there they are. */
 const DOWN = -0.42;
 /** And in a seat, as the sine of it. */
@@ -170,6 +174,8 @@ export class FirstPersonKit implements GameSystem {
   private services: KitServices | null = null;
   private kit: ReturnType<typeof makeFieldKit> | null = null;
   private hands: Hands | null = null;
+  /** How far the hands are out of the way, from 0 to 1. */
+  private low = 0;
   private legs: Legs | null = null;
   private trunk: Mesh | null = null;
   private wrist: Wrist | null = null;
@@ -1027,7 +1033,9 @@ export class FirstPersonKit implements GameSystem {
     const [x, y, z] = [lag.x.value, lag.y.value, lag.z.value];
     const [yaw, pitch] = this.stayed();
     kit.hands.rotation.set(y * amount + pitch, x * amount + yaw, x * 0.4 * amount);
-    kit.hands.position.set(0, z * amount, 0);
+    const away = !!this.options.lowered?.() && !using && !this.wrist?.raise;
+    this.low += (Number(away) - this.low) * (still ? 1 : 1 - Math.exp(-7 * dt));
+    kit.hands.position.set(0, z * amount - LOWERED * this.low, 0);
   }
 
   /** How far the arms are left behind when the head turns to something on the bracelet's sheet. */

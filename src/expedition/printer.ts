@@ -23,14 +23,6 @@ import type { Frame } from './moving-room';
 import { laying, printSkins } from './printed/print-skin';
 import type { PrintReply, PrintRequest, Shaped } from './printed/printing.worker';
 
-/** An arm that a machine has of its own. The printer tells it where to hold its nozzle. */
-export interface Arm {
-  /** 0 while it may do as it likes, 1 while it prints. */
-  busy: number;
-  /** Metres along the machine from the middle of its plate, and above that plate. */
-  along: number;
-  up: number;
-}
 /** Where things are made: a plate, and which way whoever stands before it is. */
 export interface Plate {
   /** What it stands in, which may be under way. */
@@ -39,8 +31,8 @@ export interface Plate {
   readonly at: Vec3;
   /** Radians about the upright from +X to where its front looks, in there. */
   readonly angle: number;
-  /** What lays things down on it: a head on rails, an arm, or nobody, where they are only served. */
-  readonly head: 'rails' | 'served' | Arm;
+  /** What lays things down on it: a head on rails, or nobody, where they are only served. */
+  readonly head: 'rails' | 'served';
 }
 /** Told by a bench about what it is making. */
 export interface Prints {
@@ -48,8 +40,6 @@ export interface Prints {
   /** How far it is, from 0 to 1. */
   reach(done: number): void;
   end(made: boolean): void;
-  /** There is something on a plate to look at. */
-  readonly showing: boolean;
 }
 
 /** Times that the head goes across, for a job of so many seconds. */
@@ -58,16 +48,19 @@ const passesIn = (seconds: number) => MathUtils.clamp(Math.round(2.4 + seconds *
 const COMING = { seconds: 0.4, part: 0.16 };
 /** Seconds for it to go back there. */
 const GOING = 0.5;
-/** Seconds in which the last layer goes cold, and that a thing stands there to be looked at. */
+/** Seconds in which the last layer goes cold, and that a thing is looked at before it is picked up. */
 const [COOLS, STANDS] = [0.8, 1.5];
 /** Seconds for it to be picked up, and to fall apart when the job is stopped. */
 const [TAKEN, LOST] = [0.55, 0.4];
 /** Seconds for a dish to be there. */
 const SERVED = 0.45;
-/** Metres from which it is picked up. It waits for somebody who went away, but not for ever. */
+/**
+ * Metres from which it is picked up. It waits for somebody who went away or still has their eyes on
+ * the hologram over it, but not for ever.
+ */
 const [WITHIN, WAITS] = [3, 40];
-/** Metres between a nozzle on an arm and the top of what it prints, and the lowest it goes. */
-const ABOVE = { gap: 0.07, least: 0.27 };
+/** How far from the middle of the view it still is looked at, where 1 is the edge. */
+const SEEN = 0.9;
 /** What is printed is shown this much larger than it was drawn, as large as the machine has room for. */
 const SIZE = 1.25;
 /** How far the head runs on past both sides of the thing. */
@@ -106,6 +99,8 @@ class Print {
   stage: 'none' | 'laid' | 'stands' | 'taken' | 'lost' = 'none';
   /** Seconds in that stage. */
   since = 0;
+  /** Seconds that it was looked at, once it was done. */
+  seen = 0;
   /** Its shape has come. */
   ready = false;
   private readonly solid: Mesh<BufferGeometry, ShaderMaterial>;
@@ -125,6 +120,7 @@ class Print {
   to(stage: Print['stage']): void {
     this.stage = stage;
     this.since = 0;
+    this.seen = 0;
   }
 
   empty(passes: number, item: string): void {
@@ -297,6 +293,7 @@ export class Printer implements GameSystem, Prints {
   private readonly paint = new MeshBasicMaterial({ vertexColors: true });
   private readonly glow = new MeshBasicMaterial({ color: 0xbffff4, toneMapped: false });
   private readonly eye = new Vector3();
+  private readonly spot = new Vector3();
   private readonly turn = new Quaternion();
 
   constructor(private readonly still: () => boolean) {}
@@ -359,11 +356,6 @@ export class Printer implements GameSystem, Prints {
     this.now.empty(passesIn(seconds), item);
     this.job = { seconds, done: 0 };
     this.fetch()?.postMessage({ id: ++this.asked, item } satisfies PrintRequest);
-  }
-
-  get showing(): boolean {
-    const { stage } = this.now;
-    return this.plate?.head !== 'served' && (stage === 'laid' || stage === 'stands');
   }
 
   reach(done: number): void {
@@ -441,14 +433,7 @@ export class Printer implements GameSystem, Prints {
     } else this.out = Math.max(0, this.out - dt / GOING);
     this.power += (busy - this.power) * (1 - Math.exp(-(busy ? 26 : 12) * dt));
 
-    const top = now.ready ? now.height : ABOVE.least;
-    let nozzle = railAt - 0.126 - bedAt[1];
-    if (typeof head === 'object') {
-      nozzle = Math.max(ABOVE.least, top + ABOVE.gap);
-      head.busy = MathUtils.clamp(head.busy + (job && !still ? dt / 0.2 : -dt / 0.6), 0, 1);
-      if (job) head.along = this.along;
-      head.up = nozzle;
-    }
+    const nozzle = railAt - 0.126 - bedAt[1];
     sled.visible = head === 'rails' && this.out > 0;
     const home = dockAt - bedAt[2];
     sled.position.set(0, railAt - bedAt[1], MathUtils.lerp(home, this.along, smooth(this.out)));
@@ -482,8 +467,8 @@ export class Printer implements GameSystem, Prints {
     const served = this.plate?.head === 'served';
     laid.passes.value = print.passes * (served ? Math.min(1, since / SERVED) : 1);
     if (print.stage === 'stands') {
-      const near = Math.hypot(eye.x, eye.z) < WITHIN;
-      if ((since > STANDS && near) || since > WAITS) print.to('taken');
+      if (this.looked(print)) print.seen += dt;
+      if (print.seen > STANDS || since > WAITS) print.to('taken');
       return;
     }
     if (since >= TAKEN) {
@@ -501,6 +486,16 @@ export class Printer implements GameSystem, Prints {
     root.position.set(eye.x * go, (eye.y - 0.45) * go + 0.08 * Math.sin(Math.PI * t), eye.z * go);
     root.scale.setScalar(SIZE * (1 - 0.75 * go));
     if (Math.hypot(eye.x, eye.z) * (1 - go) < 0.45) print.to('none');
+  }
+
+  /** Whoever made it stands close by, and has it in view. */
+  private looked({ height }: Print): boolean {
+    const { root, eye, services, spot } = this;
+    if (!services || Math.hypot(eye.x, eye.z) > WITHIN) return false;
+    const { x, y, z } = root
+      .localToWorld(spot.set(0, height / 2, 0))
+      .project(services.render.camera);
+    return z < 1 && Math.abs(x) < SEEN && Math.abs(y) < SEEN;
   }
 
   dispose(): void {
