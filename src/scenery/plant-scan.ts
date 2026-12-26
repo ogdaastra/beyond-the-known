@@ -12,7 +12,7 @@ import {
   type Vec3,
 } from '../contracts';
 import { SCAN_REACH } from '../core/scan-reach';
-import { kinds, pageOf } from './kinds';
+import { kinds, pageOf, type Kind } from './kinds';
 import type { Scenery, Stand } from './scenery';
 import { swayOf } from './skin';
 
@@ -23,6 +23,9 @@ const AGAIN = 1;
 const DWELL = 0.15;
 /** What the scanner knows a kind by. Some have a page that is found in one place as well. */
 const growing = (page: string) => `growing_${page}`;
+/** Asked for each kind in every frame, so it is written down once. */
+const pages = new Map(kinds.map((kind) => [kind, pageOf(kind) ?? '']));
+const pageFor = (kind: Kind) => pages.get(kind) ?? '';
 /** Pieces that a form is cut into, from one end to the other. */
 const BANDS = 8;
 
@@ -155,7 +158,7 @@ export class PlantScan implements GameSystem {
 
   init(services: GameServices): void {
     this.services = services;
-    for (const page of new Set(kinds.map(pageOf))) {
+    for (const page of new Set(pages.values())) {
       if (!page || !services.content.discovery(discoveryId(page))) continue;
       const position: [number, number, number] = [Infinity, 0, 0];
       this.spots.set(page, position);
@@ -190,10 +193,10 @@ export class PlantScan implements GameSystem {
       here.copy(eye);
       this.stands = this.scenery
         .about(eye, SCAN_REACH + PACE)
-        .filter(({ kind }) => this.spots.has(pageOf(kind) ?? ''));
+        .filter(({ kind }) => this.spots.has(pageFor(kind)));
     }
     const fresh = this.stands.filter(
-      ({ kind }) => !services.discovery.isRecorded(discoveryId(pageOf(kind) ?? '')),
+      ({ kind }) => !services.discovery.isRecorded(discoveryId(pageFor(kind))),
     );
     this.stands = fresh;
     const scanning = services.input.isDown('scan');
@@ -248,7 +251,7 @@ export class PlantScan implements GameSystem {
         if (off > wide * wide) continue;
         const far = this.look(stand, row);
         if (far === null || far >= (best?.far ?? Infinity)) continue;
-        best = { stand, row, far, page: pageOf(kind) ?? '' };
+        best = { stand, row, far, page: pageFor(kind) };
       }
     }
     return best;
