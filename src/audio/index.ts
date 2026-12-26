@@ -12,6 +12,7 @@ export { RoomsVoice, type Rooms } from './rooms-voice';
 export { Dread, type Surrounds } from './dread';
 export { chances, underWaves, Waters } from './waters';
 export { blown, DustVoice } from './dust-voice';
+export { EarWind } from './ear-wind';
 export { UnderVoice } from './under-voice';
 export { Music } from './music';
 export { MusicDirector } from './music-director';
