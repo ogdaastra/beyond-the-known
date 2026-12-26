@@ -22,6 +22,7 @@ import {
 import type { Aim, Field } from './field';
 import type { Passage, SoundLayer } from './layer';
 import type { Library } from './library';
+import type { Point } from './point';
 import { allRound, Walls } from './walls';
 
 /** Metres looked for rock overhead, and to each side. */
@@ -280,8 +281,8 @@ export class Space implements GameSystem, SoundLayer, Passage {
     return this.corners?.find(position, manner, this.ear, this.under);
   }
 
-  follow(led: Led, panner: PannerNode): void {
-    led.place(panner, this.ear);
+  follow(led: Led, point: Point): void {
+    led.place(point, this.ear);
     this.corners?.follow(led);
   }
 
@@ -360,7 +361,7 @@ export class Space implements GameSystem, SoundLayer, Passage {
     heard.connect(share).connect(this.beyondFor(ctx, kind).echo);
     const way = (i: 0 | 1 | 2) => (position[i] - ear[i]) / away;
     // It comes from over there, but from all of over there.
-    yonder.point([way(0), way(1), way(2)], WIDE, 0.12);
+    yonder.point([way(0), way(1), way(2)], WIDE);
   }
 
   /** Rock over them, or all round. */

@@ -95,9 +95,9 @@ test('the coast fades from wind to surf to deep water and back, and fetches only
   await move(page, [-52, 1.2, 42]);
   await expect.poll(surf, slow).toBeGreaterThan(0.012);
   await move(page, [-52, -2.8, 6]);
-  await expect.poll(deep, slow).toBeGreaterThan(0.2);
+  await expect.poll(deep, slow).toBeGreaterThan(0.03);
   await move(page, [16, 8, 80]);
-  await expect.poll(deep, slow).toBeLessThan(0.01);
+  await expect.poll(deep, slow).toBeLessThan(0.002);
   await expect.poll(wind).toBeGreaterThan(0.09);
   const fetched = (name: string) => files.filter((url) => url.includes(`/${name}`)).length;
   expect(fetched('sea-reef-1')).toBe(1);
@@ -111,7 +111,7 @@ test('missing surf leaves the wind and the deep water', async ({ page }) => {
   await page.keyboard.press('z');
   await expect.poll(level(page, 'wind-light-1'), slow).toBeGreaterThan(0.05);
   await move(page, [-52, -2.8, 6]);
-  await expect.poll(level(page, 'sea-deep-1'), slow).toBeGreaterThan(0.2);
+  await expect.poll(level(page, 'sea-deep-1'), slow).toBeGreaterThan(0.03);
   expect(await level(page, 'surf-1')()).toBe(0);
 });
 

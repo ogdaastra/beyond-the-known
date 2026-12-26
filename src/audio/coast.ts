@@ -76,7 +76,7 @@ export function layerVolume(key: Layer, shore: number, depth: number): number {
 }
 
 /** Brings each recording to where the others are. */
-const LOUD = { air: 0.62, gale: 0.21, surf: 0.46, deep: 1.9, abyss: 0.3 } as const;
+const LOUD = { air: 0.62, gale: 0.21, surf: 0.46, deep: 0.32, abyss: 0.05 } as const;
 
 /** What is heard all along the coast: wind, a gale on high ground, surf, and the deep under water. */
 export class Coast {

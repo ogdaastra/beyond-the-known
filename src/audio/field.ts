@@ -1,7 +1,5 @@
 import type { Listening, Vec3 } from '../contracts';
-
-/** So far off that a step this way or that does not change where it is heard from. */
-const FAR = 1e5;
+import { headOf, Point } from './point';
 
 /** A direction, by degrees clockwise from north and degrees above the horizon. */
 export function bearing(turn: number, lift: number): Vec3 {
@@ -47,53 +45,38 @@ const AROUND = 1.35;
 export interface Field {
   /** One channel for each of the `stands`. */
   readonly round: AudioNode;
-  /** A single point. Its sound is on the way as soon as something is connected to it. */
-  point(): PannerNode;
+  /** A single point. A `plain` one is only to the left or the right, which costs next to nothing. */
+  point(plain?: boolean): Point;
   /** Something wide, in one direction at a time. */
   aim(): Aim;
-}
-
-/** Puts a point in a direction, at no distance: it is as loud from everywhere. */
-export function toward(panner: PannerNode, [x, y, z]: Vec3): void {
-  panner.rolloffFactor = 0;
-  panner.positionX.value = x * FAR;
-  panner.positionY.value = y * FAR;
-  panner.positionZ.value = z * FAR;
 }
 
 /** A brook, a fall of sand, an engine under the floor: one thing, in one direction, with some width. */
 export class Aim {
   readonly input: AudioNode;
-  private readonly points: readonly PannerNode[];
+  private readonly points: readonly Point[];
 
-  constructor(
-    private readonly context: BaseAudioContext,
-    make: () => PannerNode,
-  ) {
+  constructor(context: BaseAudioContext, make: () => Point) {
     const split = context.createChannelSplitter(2);
     this.input = split;
     this.points = [0, 1].map((side) => {
-      const panner = make();
-      toward(panner, bearing(side ? 90 : 270, 0));
-      split.connect(panner, side);
-      return panner;
+      const point = make();
+      point.toward(bearing(side ? 90 : 270, 0));
+      split.connect(point.input, side);
+      return point;
     });
   }
 
   /** `width` is 0 for a point, and 1 for something that is on both sides at once. */
-  point([x, y, z]: Vec3, width = 0.3, seconds = 0.1): void {
+  point([x, y, z]: Vec3, width = 0.3): void {
     const flat = Math.hypot(x, z);
     // Straight up or down, any two sides are as good as any others.
     const [ax, az] = flat > 1e-4 ? [-z / flat, x / flat] : [1, 0];
     const far = Math.hypot(x, y, z) || 1;
-    const now = this.context.currentTime;
-    for (const [i, panner] of this.points.entries()) {
+    for (const [i, point] of this.points.entries()) {
       const side = (i ? 1 : -1) * width;
       const ahead = (1 - width) / far;
-      const to = [x * ahead + ax * side, y * ahead, z * ahead + az * side] as const;
-      panner.positionX.setTargetAtTime(to[0] * FAR, now, seconds);
-      panner.positionY.setTargetAtTime(to[1] * FAR, now, seconds);
-      panner.positionZ.setTargetAtTime(to[2] * FAR, now, seconds);
+      point.toward([x * ahead + ax * side, y * ahead, z * ahead + az * side]);
     }
   }
 }
@@ -171,8 +154,10 @@ export class Surround {
   private readonly tuning: Curve;
   private readonly tuned: GainNode;
   private readonly ears: { readonly curve: Curve; readonly level: GainNode }[] = [];
-  /** Points that are never put away. */
-  private readonly standing: PannerNode[] = [];
+  /** All that is heard from somewhere now. */
+  private readonly points = new Set<Point>();
+  private readonly drop = (point: Point) => this.points.delete(point);
+  private head = headOf([0, 0, 0], [0, 0, -1], [0, 1, 0]);
   private model: PanningModelType = 'HRTF';
 
   constructor(
@@ -196,8 +181,14 @@ export class Surround {
     this.model = listening === 'speakers' ? 'equalpower' : 'HRTF';
     this.tuning.set(listening === 'inzone');
     this.tuned.gain.value = listening === 'inzone' ? INZONE_LEVEL : 1;
-    for (const panner of this.standing) panner.panningModel = this.model;
+    for (const point of this.points) point.fit(this.model);
     for (const each of this.ears) this.fit(each);
+  }
+
+  /** Where the head is now, and which way it is turned. Call it with every frame. */
+  turn(at: Vec3, ahead: Vec3, up: Vec3): void {
+    this.head = headOf(at, ahead, up);
+    for (const point of this.points) point.turn(this.head);
   }
 
   private fit({ curve, level }: { readonly curve: Curve; readonly level: GainNode }): void {
@@ -208,27 +199,27 @@ export class Surround {
 
   /** Room for sounds with a direction, in one group of the mix. */
   field(output: AudioNode): Field {
-    const { context: ctx, standing } = this;
+    const { context: ctx, points } = this;
     const level = ctx.createGain();
     level.connect(output);
     const ears = { level, curve: new Curve(ctx, EARS, level) };
     this.ears.push(ears);
     this.fit(ears);
-    const point = () => {
-      const panner = ctx.createPanner();
-      panner.panningModel = this.model;
-      panner.connect(ears.curve.input);
-      return panner;
-    };
-    const stay = () => {
-      const panner = point();
-      standing.push(panner);
-      return panner;
+    const point = (plain = false) => {
+      const made = new Point(
+        ctx,
+        plain ? null : this.model,
+        plain ? output : ears.curve.input,
+        this.head,
+        this.drop,
+      );
+      points.add(made);
+      return made;
     };
     let round: AudioNode | null = null;
     return {
       point,
-      aim: () => new Aim(ctx, stay),
+      aim: () => new Aim(ctx, point),
       get round() {
         if (round) return round;
         const all = ctx.createGain();
@@ -236,9 +227,9 @@ export class Surround {
         const split = ctx.createChannelSplitter(stands.length);
         all.connect(split);
         for (const [i, way] of stands.entries()) {
-          const panner = stay();
-          toward(panner, way);
-          split.connect(panner, i);
+          const from = point();
+          from.toward(way);
+          split.connect(from.input, i);
         }
         return (round = all);
       },

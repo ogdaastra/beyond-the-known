@@ -9,6 +9,7 @@ import type { Field } from './field';
 import type { Led } from './corners';
 import type { Passage, SoundLayer } from './layer';
 import type { Library } from './library';
+import type { Point } from './point';
 
 /** Something at home that runs, wherever it stands. */
 export interface Machine {
@@ -86,7 +87,7 @@ interface Running {
   readonly source: AudioBufferSourceNode;
   readonly wall: BiquadFilterNode;
   readonly gain: GainNode;
-  readonly panner: PannerNode;
+  readonly point: Point;
   readonly loop: Loop;
   readonly led: Led | undefined;
   /** What the room gives back of it. */
@@ -169,9 +170,9 @@ export class MachineVoices implements GameSystem, SoundLayer {
     wall.frequency.value = 20000;
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    const panner = field.point();
-    panner.refDistance = loop.carry;
-    panner.rolloffFactor = ROLLOFF;
+    const point = field.point();
+    point.refDistance = loop.carry;
+    point.rolloffFactor = ROLLOFF;
     source.connect(wall).connect(gain);
     const { between } = this;
     const led = between.lead(position, { carry: loop.carry, rolloff: ROLLOFF, girth: GIRTH });
@@ -179,14 +180,14 @@ export class MachineVoices implements GameSystem, SoundLayer {
     if (led) {
       const [dull, soft] = led.connect(ctx);
       gain.connect(dull);
-      soft.connect(panner);
-      between.follow(led, panner);
+      soft.connect(point.input);
+      between.follow(led, point);
       heard = dull;
-    } else gain.connect(panner);
+    } else gain.connect(point.input);
     const reply = between.reply(heard);
     // Two of a kind side by side must not move together.
     source.start(0, Math.random() * buffer.duration);
-    return { source, wall, gain, panner, loop, led, reply };
+    return { source, wall, gain, point, loop, led, reply };
   }
 
   private stop(key: string, fade: number): void {
@@ -194,10 +195,10 @@ export class MachineVoices implements GameSystem, SoundLayer {
     const { context: ctx } = this;
     if (!voice || !ctx) return;
     this.running.delete(key);
-    const { source, gain, panner, led, reply } = voice;
+    const { source, gain, point, led, reply } = voice;
     gain.gain.setTargetAtTime(0, ctx.currentTime, fade / 4);
     source.onended = () => {
-      panner.disconnect();
+      point.drop();
       reply?.disconnect();
       if (led) this.between.leave(led);
     };
@@ -240,12 +241,7 @@ export class MachineVoices implements GameSystem, SoundLayer {
       }
       const now = ctx.currentTime;
       voice.led?.move(machine.position);
-      if (voice.led?.plain ?? true) {
-        const [x, y, z] = machine.position;
-        voice.panner.positionX.value = x;
-        voice.panner.positionY.value = y;
-        voice.panner.positionZ.value = z;
-      }
+      if (voice.led?.plain ?? true) voice.point.place([...machine.position]);
       // It fades to nothing before the edge of its reach, so it never starts out of the air.
       const edge = Math.min(1, (REACH - away) / 5);
       voice.gain.gain.setTargetAtTime(

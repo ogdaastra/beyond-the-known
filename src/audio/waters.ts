@@ -14,8 +14,8 @@ interface Water {
 }
 
 const waters: Readonly<Record<string, Water>> = {
-  // Light, busy water over a reef, with thousands of shrimps snapping in it.
-  arrival_basin: { recording: 'world/sea-reef-1', level: 1.35 },
+  // Light, busy water over a rocky reef.
+  arrival_basin: { recording: 'world/sea-reef-1', level: 0.18 },
   // Still water at night, with small life far off in it.
   submerged_ruins: { recording: 'world/sea-halls-1', level: 0.22 },
   // The inside of a pipe that stands in the water.
@@ -40,7 +40,7 @@ export const chances: Readonly<
 
 const LOUD = 0.42;
 /** Levels beside the water of the place itself. */
-const DEEP = 0.36;
+const DEEP = 0.06;
 const SWELL = 0.62;
 const GRIT = 0.27;
 const RAIN = 0.15;
