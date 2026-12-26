@@ -52,6 +52,22 @@ const view = (page: Page) =>
   });
 const focused = (page: Page) => page.locator(':focus');
 
+/** How far the picture of the game has been out of its place at most, in pixels, in any frame. */
+const strayed = (page: Page) =>
+  page.evaluate(() => (window as Window & { __STRAYED__?: number }).__STRAYED__ ?? NaN);
+const watchPicture = (page: Page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector('#game-canvas');
+    const host = window as Window & { __STRAYED__?: number };
+    host.__STRAYED__ = 0;
+    const look = () => {
+      const { left = NaN, top = NaN } = canvas?.getBoundingClientRect() ?? {};
+      host.__STRAYED__ = Math.max(host.__STRAYED__ ?? 0, Math.hypot(left, top));
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+
 test('a journey starts, moves, looks and stops with nothing but a controller', async ({ page }) => {
   await plugIn(page);
   await page.goto('/?debug&title');
@@ -193,6 +209,7 @@ test('a fabricator takes two presses with a controller', async ({ page }) => {
   });
   // Until then nobody knows that they play with one.
   await press(page, 'Up');
+  await watchPicture(page);
   await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
   // It comes out by itself, on the group that was used last or on something that can be made.
   const sheet = menu(page);
@@ -212,4 +229,5 @@ test('a fabricator takes two presses with a controller', async ({ page }) => {
   // X takes hold of it again.
   await press(page, 'X');
   await expect(sheet).toBeVisible();
+  expect(await strayed(page)).toBe(0);
 });
