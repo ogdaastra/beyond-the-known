@@ -1,6 +1,6 @@
 import { Scene, Vector3, Vector4, type Points } from 'three';
 import { expect, it } from 'vitest';
-import { createSeaDrift } from './sea-drift';
+import { createSeaDrift, thickness } from './sea-drift';
 import { createSeaLight } from './sea-light';
 
 function setup() {
@@ -80,5 +80,26 @@ it('keeps out of the nearest dry rooms, however they are turned', () => {
   expect(inside(1, 9, -10, 4.5)).toBe(true);
   drift.setRooms([], new Vector3());
   expect(roomCount.value).toBe(0);
+  light.dispose();
+});
+
+it('hangs in uneven banks that go on past the sides of the cube', () => {
+  const { light, drift, points } = setup();
+  const place = points.geometry.getAttribute('position');
+  // Counted in rooms of 4 m. Spread evenly, all 216 of them would hold about 42.
+  const rooms = new Array<number>(216).fill(0);
+  for (let i = 0; i < place.count; i++) {
+    const [x, y, z] = [place.getX(i), place.getY(i), place.getZ(i)].map((v) => Math.floor(v / 4));
+    const room = (x ?? 0) * 36 + (y ?? 0) * 6 + (z ?? 0);
+    rooms[room] = (rooms[room] ?? 0) + 1;
+  }
+  rooms.sort((a, b) => a - b);
+  expect(rooms[21]).toBeLessThan(25);
+  expect(rooms[194]).toBeGreaterThan(65);
+  expect(rooms[0]).toBeGreaterThan(0);
+  expect(thickness(0, 7, 11)).toBeCloseTo(thickness(24, 7, 11));
+  expect(thickness(5, 0, 11)).toBeCloseTo(thickness(5, 24, 11));
+  expect(thickness(5, 7, 0)).toBeCloseTo(thickness(5, 7, 24));
+  drift.dispose();
   light.dispose();
 });
