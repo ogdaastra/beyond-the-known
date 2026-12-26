@@ -805,12 +805,24 @@ export const reading = pose(
   loose,
   { thumb: 0.4, elbow: 0.9, straight: 1 },
 );
+const light: Curl = [0.12, 0.15, 0.19, 0.24];
 /** The arm laid across the view, its glass leant back from the eye, under the picture over it. */
-export const projecting = pose([0.1, -0.143, -0.315], [1, 0.03, -0.035], [0, -0.3, -0.95], flat, {
+export const projecting = pose([0.1, -0.143, -0.315], [1, 0.03, -0.035], [0, -0.3, -0.95], light, {
   thumb: 0.1,
   elbow: 0.9,
   straight: 1,
 });
+/** The other hand while they read, written for the left: up beside the picture, with nothing to do. */
+export const beside = pose(
+  [-0.455, -0.255, -0.45],
+  [0.12, 0.72, -0.62],
+  [0.72, -0.12, -0.5],
+  rest,
+  {
+    thumb: 0.25,
+    elbow: 0.25,
+  },
+);
 
 const holding: Curl = [0.62, 0.72, 0.74, 0.76];
 /** With a finger on the trigger. */
