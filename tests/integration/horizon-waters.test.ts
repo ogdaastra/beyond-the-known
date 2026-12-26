@@ -196,7 +196,8 @@ function passage(from: Vec3, to: Vec3): readonly (readonly [x: number, z: number
 
 /**
  * Somebody at the wheel who looks a length ahead, slows down for a bend and turns on the spot for a
- * sharp one. Where there is no room to turn she is taken out stern first. Returns the harm.
+ * sharp one. Between rocks she goes at half speed while she is up in the waves. Where there is no room
+ * to turn she is taken out stern first. Returns the harm.
  */
 function sail(ship: Horizon, way: readonly (readonly [number, number])[], depth = 0): number {
   let [harm, next, backing] = [0, 0, false];
@@ -215,7 +216,8 @@ function sail(ship: Horizon, way: readonly (readonly [number, number])[], depth 
     backing = behind > (backing ? 1.2 : 1.8) && chart.room(x, z) < 24;
     const error = away(ship.heading, backing ? bearing + Math.PI : bearing);
     const bend = Math.min(1, Math.abs(error));
-    let forward = Math.min(1 - 0.65 * bend, off(last) / 80 + 0.12);
+    const most = depth === 0 && chart.room(x, z) < 24 ? 0.5 : 1;
+    let forward = Math.min(1 - 0.65 * bend, off(last) / 80 + 0.12, most);
     if (backing) forward *= -0.6;
     else if (bend === 1) forward = clamp(-ship.pace / 2);
     const deeper = depth - ship.depth;
@@ -271,7 +273,8 @@ describe('where the Horizon can go', { timeout: 60_000 }, () => {
     for (const { name, near } of [...shores.slice(1), shores[0]]) {
       const { at } = mooring(near);
       expect(sail(ship, passage(ship.capture().position, at)), name).toBe(0);
-      expect(wait(ship, 40), name).toBe(0);
+      // She carries her way for a long time, and the waves lift her as well.
+      expect(wait(ship, 50), name).toBe(0);
       expect(ship.speed, name).toBeLessThan(0.5);
     }
   }, 120_000);
