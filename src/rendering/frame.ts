@@ -7,6 +7,7 @@ import {
   Scene,
   ShaderMaterial,
   Vector2,
+  Vector3,
   type Texture,
   type WebGLRenderer,
   type WebGLRenderTarget,
@@ -30,8 +31,12 @@ export function createFrame() {
   const texel = { value: new Vector2() };
   const image = { value: null as Texture | null };
   const crisp = { value: 0 };
+  /** How far the colours come apart, how much the picture sways, and the time that goes by in it. */
+  const reel = { value: new Vector3() };
+  /** Only the finished picture reels, and not the copies that are made on the way. */
+  const reels = new Vector3();
   const material = new ShaderMaterial({
-    uniforms: { image, texel, crisp },
+    uniforms: { image, texel, crisp, reel },
     depthTest: false,
     depthWrite: false,
     toneMapped: false,
@@ -45,16 +50,30 @@ export function createFrame() {
       uniform sampler2D image;
       uniform vec2 texel;
       uniform float crisp;
+      uniform vec3 reel;
       void main() {
-        vec3 here = texture2D(image, at).rgb;
-        if (crisp > 0.0) {
+        vec3 here;
+        if (reel.x > 0.0) {
+          vec2 off = at - 0.5;
+          float t = reel.z;
+          // A little larger, so that the sway never shows what is past the edge.
+          vec2 sway = vec2(sin(at.y * 5.0 + t * 1.1), cos(at.x * 4.0 + t * 0.8)) * 0.009;
+          vec2 p = 0.5 + off * (1.0 - 0.03 * reel.y) + sway * reel.y;
+          // Apart from the middle outwards, and to both sides as eyes do that look past each other.
+          vec2 apart = reel.x * (off * 0.03 + vec2(0.0032, 0.001) * (1.0 + reel.y * sin(t * 0.7)));
+          vec4 far = vec4(texture2D(image, p + apart).r, texture2D(image, p + apart * 0.5).rg, 0.0);
+          vec4 near = vec4(texture2D(image, p - apart * 0.5).gb, texture2D(image, p - apart).b, 0.0);
+          here = vec3(mix(far.x, far.y, 0.4), mix(far.z, near.x, 0.5), mix(near.z, near.y, 0.4));
+        } else here = texture2D(image, at).rgb;
+        float sharp = crisp * (1.0 - min(1.0, reel.x * 5.0));
+        if (sharp > 0.0) {
           vec3 n = texture2D(image, at + vec2(0.0, texel.y)).rgb;
           vec3 s = texture2D(image, at - vec2(0.0, texel.y)).rgb;
           vec3 e = texture2D(image, at + vec2(texel.x, 0.0)).rgb;
           vec3 w = texture2D(image, at - vec2(texel.x, 0.0)).rgb;
           vec3 low = min(here, min(min(n, s), min(e, w)));
           vec3 high = max(here, max(max(n, s), max(e, w)));
-          here = clamp(here + crisp * (4.0 * here - n - s - e - w), low, high);
+          here = clamp(here + sharp * (4.0 * here - n - s - e - w), low, high);
         }
         gl_FragColor = vec4(here, 1.0);
       }`,
@@ -153,15 +172,21 @@ export function createFrame() {
       renderer.setRenderTarget(target);
       return soft.texture;
     },
+    /** What is wrong with the eyes that look at it, each from 0 to 1. */
+    reel(split: number, swim: number, seconds: number) {
+      reels.set(split < 0.004 ? 0 : split, swim, seconds);
+    },
     /** Put the finished picture on the screen. */
     show(renderer: WebGLRenderer) {
       if (!target) return;
+      reel.value.copy(reels);
       image.value = target.texture;
       renderer.setRenderTarget(null);
       const reset = renderer.info.autoReset;
       renderer.info.autoReset = false;
       renderer.render(scene, camera);
       renderer.info.autoReset = reset;
+      reel.value.x = 0;
     },
     dispose() {
       target?.dispose();

@@ -31,6 +31,8 @@ export class HeadMotion implements GameSystem {
   private readonly jolt = new Spring();
   private readonly reach = new Spring();
   private steps = 0;
+  /** How dizzy they are, from 0 to 1. Their head goes round in slow uneven rolls. */
+  dizzy = 0;
 
   constructor(
     private readonly motion: () => BodyMotion | null,
@@ -92,9 +94,11 @@ export class HeadMotion implements GameSystem {
       const side = 0.0024 + 0.004 * wet;
       lean.step(dt, clamp(body.spin * bank - body.aside * side, -0.05, 0.05), 5.5, 0.85);
     }
-    const amount = this.amount * this.share();
+    const share = this.share();
+    const amount = this.amount * share;
+    const reels = this.dizzy * share;
     const [yaw, pitch] = this.glance();
-    if (amount < 0.01 && !yaw && !pitch) return;
+    if (amount < 0.01 && reels < 0.01 && !yaw && !pitch) return;
 
     const { offset, tilt } = this;
     const turn = body.gait * 2 * Math.PI;
@@ -147,6 +151,11 @@ export class HeadMotion implements GameSystem {
     tilt.x *= amount;
     tilt.y *= amount;
     tilt.z *= amount;
+    if (reels > 0.01) {
+      tilt.x += reels * 0.045 * drift(now * 0.85, 21);
+      tilt.y += reels * 0.05 * drift(now * 0.7, 23);
+      tilt.z += reels * 0.15 * drift(now * 0.55, 26);
+    }
     tilt.x += pitch;
     tilt.y += yaw;
 

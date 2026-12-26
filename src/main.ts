@@ -51,6 +51,7 @@ import {
   MusicDirector,
   Ears,
   OwnSounds,
+  Ringing,
   Space,
   UnderVoice,
   WebAudio,
@@ -79,6 +80,7 @@ import {
   createThreeRenderService,
 } from './rendering';
 import { withRelief } from './rendering/coast-relief';
+import { Blackout, sightOf } from './rendering/blackout';
 import { Eyelids } from './rendering/eyelids';
 import { VisorFilm } from './rendering/visor-film';
 import { createCoastFinishes } from './rendering/materials/coast';
@@ -1011,6 +1013,7 @@ async function boot(): Promise<void> {
   let nerves = () => ({ fear: 0, struck: Infinity });
   let looming: () => readonly Looming[] = () => [];
   let heartbeat: BodyVoice | undefined;
+  let ringing: Ringing | undefined;
   let ears: Space | undefined;
   let own: OwnSounds | undefined;
   if (kit && !orbitOnly) {
@@ -1050,6 +1053,7 @@ async function boot(): Promise<void> {
     audio.attach(space, space);
     audio.attach(flow);
     audio.attach(body);
+    audio.attach((ringing = new Ringing()));
     if (stones) {
       const brook = new BrookVoice(() => {
         const { camera } = render;
@@ -1373,6 +1377,7 @@ async function boot(): Promise<void> {
     render.add(tools.sample, 'viewmodel');
     const rescue: Rescue = {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
+      climb: () => player.climb,
       async bring(feet, yaw, call) {
         const here = player.saveProvider().capture().position;
         player.setRelocating(true);
@@ -1577,6 +1582,7 @@ async function boot(): Promise<void> {
       };
     // Whatever goes through them goes through all of them at once.
     let flinched = -Infinity;
+    let shut = 0;
     shaken.onShock((what, strength) => {
       feeling.shock(what, strength);
       if (what === 'blow') calm.end();
@@ -1617,6 +1623,21 @@ async function boot(): Promise<void> {
       hearing,
       head,
       eyelids,
+      new Blackout(still, () => settings.values.headMotion / 100),
+      {
+        // Going up or down too fast is in their ears and in their balance as well.
+        id: 'bends',
+        order: SYSTEM_ORDER.audio - 3,
+        update(dt) {
+          const { level, warnings } = kit?.survival.bends ?? { level: 0, warnings: 0 };
+          const { split, swim } = sightOf(level);
+          hearing.daze = 0.6 * swim;
+          head.dizzy = swim;
+          ringing?.set(clock.paused ? 0 : split * (settings.values.softSounds ? 0.5 : 1), dt);
+          if (warnings > shut) eyelids.blink(0.8);
+          shut = warnings;
+        },
+      },
       feeling,
       new VisorFilm(
         () => kitInHand.motion,

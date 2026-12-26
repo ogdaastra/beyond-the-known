@@ -98,6 +98,12 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     gain: 0.3,
     wet: true,
   }),
+  ...spoken('daze', 'You mumble something, and it makes no sense.', {
+    takes: takes('body/daze', 6),
+    gain: 0.2,
+    vary: 0.04,
+    wet: true,
+  }),
   ...spoken('swallow', 'You swallow.', { takes: takes('body/swallow', 3), gain: 0.16, wet: true }),
   ...spoken('suit_creak', 'The suit creaks under the weight of water.', {
     takes: takes('body/creak', 6),
