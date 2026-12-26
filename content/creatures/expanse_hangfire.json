@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "expanse_hangfire",
+  "name": "Hangfire",
+  "regions": ["drowned_expanse"],
+  "scanDiscovery": "expanse_hangfires",
+  "habit": "hangs_lit",
+  "grounds": [
+    {
+      "at": [-548, -232, -404],
+      "radius": 14,
+      "count": 42
+    },
+    {
+      "at": [-618, -226, -300],
+      "radius": 15,
+      "count": 44
+    },
+    {
+      "at": [-578, -230, 20],
+      "radius": 16,
+      "count": 46
+    },
+    {
+      "at": [-664, -205, 150],
+      "radius": 15,
+      "count": 42
+    },
+    {
+      "at": [266, -232, 518],
+      "radius": 11,
+      "count": 36
+    },
+    {
+      "at": [306, -182, 600],
+      "radius": 12,
+      "count": 38
+    },
+    {
+      "at": [298, -232, 690],
+      "radius": 15,
+      "count": 44
+    },
+    {
+      "at": [-326, -236, -534],
+      "radius": 10,
+      "count": 32
+    }
+  ],
+  "spoilerTier": 1
+}
