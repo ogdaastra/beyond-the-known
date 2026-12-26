@@ -391,7 +391,6 @@ export const body: readonly Source[] = [
       ],
       above: 110,
       below: 3600,
-      hiss: [1.0, 1.8],
       fade: [0.008, 0.09],
     },
     {
@@ -406,7 +405,6 @@ export const body: readonly Source[] = [
       ],
       above: 110,
       below: 800,
-      hiss: [1.0, 1.8],
       fade: [0.008, 0.09],
     },
   ]),

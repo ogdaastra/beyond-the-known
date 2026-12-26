@@ -23,7 +23,7 @@ export interface Rooms {
   readonly words: string | null;
 }
 
-const LOUD = { sand: 0.31, draw: 0.084, leaves: 0.09, heat: 0.048, simmer: 0.019 } as const;
+const LOUD = { sand: 0.31, draw: 0.084, leaves: 0.09, heat: 0.048, simmer: 0.028 } as const;
 
 /**
  * The sounds with no beginning in the rooms under the trench. There is no hum of the open sea down
