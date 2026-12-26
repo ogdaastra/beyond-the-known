@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../contracts';
 import { haul } from '../../core';
-import { Loose, Mason, tone, type CityServices } from './mason';
+import { carved, Loose, Mason, tone, type CityServices } from './mason';
+import { turned } from './turned';
 
 export interface Dial {
   /** The foot of the stand. */
@@ -30,9 +31,35 @@ export function buildStands(
   const step = 0.54 / Math.max(1, stops - 1);
   for (const { at, turn } of dials) {
     m.within([at[0], at[2]], () => {
-      m.block(put(at, turn, 0, 0.04, 0), [0.46, 0.22, 0.4], tone.deep, { turn });
-      m.block(put(at, turn, 0, 0.6, 0), [0.34, 0.38, 0.28], tone.slate, { turn, taper: 0.08 });
-      m.block(put(at, turn, 0, 1.03, 0), [0.42, 0.08, 0.34], tone.alloy, { turn });
+      const place = (u: number, h: number, v: number) => put(at, turn, u, h, v);
+      // One stone with a narrow waist, that bows a little to whoever stands before it.
+      turned(
+        m,
+        place,
+        [
+          { wide: 0.45, deep: 0.39, up: -0.18 },
+          { wide: 0.44, deep: 0.38, up: 0.07 },
+          { wide: 0.31, deep: 0.26, up: 0.2, on: -0.03 },
+          { wide: 0.23, deep: 0.17, up: 0.45, on: -0.07 },
+          { wide: 0.23, deep: 0.16, up: 0.62, on: -0.07 },
+          { wide: 0.3, deep: 0.22, up: 0.82, on: -0.03 },
+          { wide: 0.38, deep: 0.3, up: 0.96 },
+        ],
+        [tone.deep, tone.slate],
+        { square: 3, sides: 20 },
+      );
+      turned(
+        m,
+        place,
+        [
+          { wide: 0.38, deep: 0.3, up: 0.945 },
+          { wide: 0.42, deep: 0.34, up: 0.98 },
+          { wide: 0.43, deep: 0.35, up: 1.07 },
+          { wide: 0.41, deep: 0.33, up: 1.11 },
+        ],
+        [tone.alloy],
+        { square: 5, sides: 24 },
+      );
       for (let i = 0; i < stops; i++) {
         const u = -0.27 + i * step;
         for (let k = 0; k <= i; k++)
@@ -49,7 +76,7 @@ export function buildStands(
       });
     });
   }
-  const off = m.build(`${name}-stands`, services);
+  const off = m.build(`${name}-stands`, services, carved());
   // The slider sits in its groove, over one of the marks.
   const sliders = dials.map(({ at, turn }, i) => {
     const part = new Loose(`${name}-slider-${String(i + 1)}`, services, (s) => {
