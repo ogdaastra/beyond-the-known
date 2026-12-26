@@ -77,7 +77,7 @@ export interface Harbour {
   moor(): void;
 }
 interface Registrar {
-  register(id: EntityId, verb: 'use', site?: undefined, label?: () => Label): Unsubscribe;
+  register(id: EntityId, verb: 'use', site?: undefined, label?: () => Label | null): Unsubscribe;
   relabel(): void;
 }
 
@@ -611,7 +611,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return Math.max(0, Math.min(1, 1 - left / seconds));
   }
 
-  private label(entry: Standing, piece: Piece): Label {
+  private label(entry: Standing, piece: Piece): Label | null {
     const { home } = entry;
     const module = this.kit.habitats.module(piece.module);
     const { shape, name, grows } = module;
@@ -638,8 +638,15 @@ export class HabitatSystem implements GameSystem, AirPocket {
       };
     if (shape === 'bunk') return { text: REST[this.services?.sky?.outlook().until ?? 'rested'] };
     if (shape === 'dock' && this.harbour) return this.harbour.dockLabel(berthKey(home, piece));
-    if (shape === 'fabricator') return { text: `${name} · make something` };
+    // Its menu opens by itself, unless it stands in water.
+    if (shape === 'fabricator')
+      return this.soaked(entry, piece) ? { text: 'Pump the water out first', blocked: true } : null;
     return { text: name };
+  }
+
+  /** The airlock that it stands in is full of water. */
+  private soaked({ locks }: Pick<Standing, 'locks'>, { host }: Piece): boolean {
+    return host !== null && !!locks.get(host)?.water;
   }
 
   /** The whole of it is one airlock, and it stands in the sea. */
@@ -674,11 +681,12 @@ export class HabitatSystem implements GameSystem, AirPocket {
   }
   /** The fabricator with this name, if there is one and it can be used now. */
   maker(target: EntityId): Maker | null {
-    for (const { home, at, locks } of this.standing.values()) {
+    for (const entry of this.standing.values()) {
+      const { home, at } = entry;
       const piece = at.get(target)?.piece;
       if (!piece) continue;
-      const wet = piece.host !== null && locks.get(piece.host)?.water;
-      if (wet || this.kit.habitats.module(piece.module).shape !== 'fabricator') return null;
+      const { shape } = this.kit.habitats.module(piece.module);
+      if (shape !== 'fabricator' || this.soaked(entry, piece)) return null;
       return { bench: home, site: this.makerSite(home, piece) };
     }
     return null;
@@ -707,16 +715,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
       this.notify('Cranking the pump winds the emergency cell. The air is moving again.');
       return;
     }
-    if (piece.host !== null && entry.locks.get(piece.host)?.water) {
+    if (this.soaked(entry, piece)) {
       this.notify('Pump the water out first.');
       this.cue('denied');
       return;
     }
     if (this.life.work(home, piece, at)) return;
     switch (module.shape) {
-      case 'fabricator':
-        this.open(home, 'make', this.makerSite(home, piece));
-        return;
       case 'locker':
         this.open(home, 'pack');
         return;

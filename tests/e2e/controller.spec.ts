@@ -294,6 +294,12 @@ test('a fabricator is looked at and pressed with a controller', async ({ page })
   await expect(wall(page)).toContainText('RT · Make');
   await press(page, 'RT');
   await expect(wall(page).getByRole('status')).toContainText('made', { timeout: 60000 });
+  // No button uses the machine itself. It folds for whoever looks away, and comes back by itself.
+  await face(page, [27.9, 8.3, 85.2], [20, 9.4, 85.2]);
+  await expect(wall(page)).toHaveCount(0);
+  await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
+  await expect(wall(page)).toHaveAttribute('data-stood', '');
+  await expect(prompt(page)).toBeHidden();
   // They can go on walking the whole time. Once they have left it goes off by itself.
   await stick(page, 'left', 0, 1);
   await expect(wall(page)).toHaveCount(0);

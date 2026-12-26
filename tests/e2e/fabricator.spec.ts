@@ -122,15 +122,32 @@ test('the fabricator holds its hologram out to whoever walks up, who can go on w
     make(page, 'Horn cord'),
   ]);
 
+  // Without a mouse, Enter goes onto it. No key uses the machine itself.
+  await page.keyboard.press('e');
+  await expect(sheet.locator(':focus')).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(sheet.locator('.fab-group:focus')).toHaveCount(1);
+
   // Put away by hand, it stays away until they have been somewhere else.
   await page.keyboard.press('Escape');
   await expect(menu(page)).toHaveCount(0);
   await expect.poll(async () => (await self(page)).held).toBe(true);
   await pass(page, 1);
+  await page.keyboard.press('e');
+  await pass(page, 0.5);
   await expect(menu(page)).toHaveCount(0);
-  await expect(prompt(page)).toContainText('Bodger');
+  await expect(prompt(page)).toBeHidden();
   await face(page, [25.4, 8.3, 85.2], [...machine]);
   await pass(page, 0.3);
+  await face(page, [...front], [...machine]);
+  await expect(sheet).toHaveAttribute('data-stood', '');
+
+  // A look at something else for a moment does as well, where there is no room to step away.
+  await page.keyboard.press('Escape');
+  await expect(menu(page)).toHaveCount(0);
+  await face(page, [...front], [20, 9.4, 85.2]);
+  await pass(page, 1.5);
+  await expect(menu(page)).toHaveCount(0);
   await face(page, [...front], [...machine]);
   await expect(sheet).toHaveAttribute('data-stood', '');
 

@@ -59,11 +59,14 @@ export interface PromptLabel {
   readonly scan?: string | undefined;
 }
 
+/** Null for something that does its work by itself. It is looked at like the rest, but has no key. */
+type Label = () => PromptLabel | null;
+
 interface Target {
   readonly id: EntityId;
   readonly verb: InteractionVerb;
   readonly site?: Site;
-  readonly label?: () => PromptLabel;
+  readonly label?: Label;
 }
 
 // Solid scenery must occlude targets. The player's capsule and trigger volumes must not.
@@ -121,12 +124,7 @@ export class InteractionSystem implements GameSystem {
    * by looking at any part of it, from as far off as the scanner works. A site's position is only
    * needed for what has no shape. Keep the returned cleanup with its owner.
    */
-  register(
-    id: EntityId,
-    verb: InteractionVerb,
-    site?: Site,
-    label?: () => PromptLabel,
-  ): Unsubscribe {
+  register(id: EntityId, verb: InteractionVerb, site?: Site, label?: Label): Unsubscribe {
     if (this.targets.has(id)) throw new Error(`Duplicate interactable: ${id}`);
     const target: Target = { id, verb, ...(site && { site }), ...(label && { label }) };
     if (site) this.sites.push(target);
@@ -187,7 +185,7 @@ export class InteractionSystem implements GameSystem {
     const label = target?.label?.();
     this.services?.bus.emit('interaction:focus-changed', {
       target: target?.id ?? null,
-      verb: target?.verb ?? null,
+      verb: label === null ? null : (target?.verb ?? null),
       ...(label && { label: label.text }),
       ...(label?.name && { name: label.name }),
       ...(label?.blocked && { blocked: true }),
@@ -311,7 +309,8 @@ export class InteractionSystem implements GameSystem {
       this.focused !== target ||
       clock.paused ||
       this.lastPerformedFrame === clock.frame ||
-      !input.wasPressed('interact')
+      !input.wasPressed('interact') ||
+      target.label?.() === null
     )
       return;
     this.lastPerformedFrame = clock.frame;

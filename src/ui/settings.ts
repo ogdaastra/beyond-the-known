@@ -41,7 +41,6 @@ const preferences = z.object({
   /** How far the view goes along with the pointer while a hologram is up, in percent. */
   pointerDrift: z.number().int().min(0).max(200).default(100),
   /** A fabricator holds its hologram up as soon as somebody stands before it. */
-  makersGreet: z.boolean().default(true),
   toggleRun: z.boolean().default(false),
   toggleCrouch: z.boolean().default(false),
   toggleHold: z.boolean().default(false),
@@ -109,7 +108,6 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     headMotion: 100,
     rumble: 100,
     pointerDrift: 100,
-    makersGreet: true,
     toggleRun: false,
     toggleCrouch: false,
     toggleHold: false,
