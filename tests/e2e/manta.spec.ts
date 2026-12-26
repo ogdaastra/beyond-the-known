@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
-import { enter, face, menu, outfit, prompt, save, thing, type Host } from './field';
+import { enter, openBuilding, face, menu, outfit, prompt, save, thing, type Host } from './field';
 
 const builder = (page: Page) => page.locator('.build-prompt:not([hidden])');
 const helm = (page: Page) => page.locator('.helm-prompt:not([hidden])');
@@ -91,7 +91,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   });
 
   // On dry land there is nowhere to put it, and the reason is given.
-  await page.keyboard.press('n');
+  await openBuilding(page);
   await (await thing(page, 'Manta')).click();
   await expect(menu(page)).toContainText('30 metres of water');
   await menu(page).getByRole('button', { name: 'Launch', exact: true }).click();
@@ -222,7 +222,7 @@ test(
       ],
     });
     await face(page, at(-8, 0.4, 0), at(-3, 1.2, 0));
-    await page.keyboard.press('n');
+    await openBuilding(page);
     await (await thing(page, 'Vehicle dock')).click();
     await menu(page).getByRole('button', { name: 'Place', exact: true }).click();
     await expect(menu(page)).toBeHidden();

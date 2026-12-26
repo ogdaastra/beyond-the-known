@@ -23,7 +23,7 @@ import {
   type Vec3,
   type VehicleDefinition,
 } from '../contracts';
-import { keyName } from '../core';
+import { keyName, MENU } from '../core';
 import { kneelingAtlas } from './atlas-view';
 import { Chips } from './chips';
 import { craftClass } from './crafts';
@@ -53,6 +53,8 @@ const BUILD_SECONDS = 2.2;
 const UNDO_SECONDS = 0.9;
 /** Hold this long to take a module apart. */
 const HOLD_SECONDS = 1.1;
+/** Seconds that it says how to use what has just come into the hand. */
+const HINT = 10;
 const TURN_DELAY = 0.4;
 const TURN_EVERY = 0.09;
 
@@ -109,6 +111,10 @@ interface Slipway {
   changed(): void;
   /** The player is in one of them, where there is nothing to build on. */
   aboard?(): boolean;
+  /** What the key is for where they look: something else to use, only a find to scan, or nothing. */
+  focus?(): 'use' | 'scan' | null;
+  /** Show what can be built. */
+  list?(): void;
   /** Where something that stands on the ground would come to rest. Null for whatever floats. */
   stand?(
     vehicle: VehicleDefinition,
@@ -233,6 +239,12 @@ export class Builder implements GameSystem {
   private readonly keys = document.createElement('small');
   private readonly bar = document.createElement('i');
   private told = '';
+  /** What the key was for a frame ago. What it was used on can be gone by now. */
+  private focus: 'use' | 'scan' | null = null;
+  /** It was in the hand a frame ago. */
+  private out = false;
+  /** Seconds for which it still says how to use it. */
+  private hint = 0;
 
   constructor(
     private readonly root: HTMLElement,
@@ -272,6 +284,9 @@ export class Builder implements GameSystem {
       services.bus.on('save:loaded', () => {
         this.stop();
         for (const work of this.works.splice(0)) this.drop(work);
+        // Whoever comes back with it in hand has read this before.
+        this.out = this.kit.buildReach > 0;
+        this.hint = 0;
       }),
     );
   }
@@ -289,6 +304,56 @@ export class Builder implements GameSystem {
     this.services?.bus.emit('ui:notification', { kind: 'system', text: 'Step out first.' });
     return true;
   }
+  /** Take it in hand, or say why not. Nothing else happens until they use it. */
+  takeOut(): string | null {
+    if (this.slipway.aboard?.()) return 'Step out first.';
+    return this.kit.takeUpBuilder()
+      ? null
+      : 'Building needs a habitat builder. A fabricator can make one.';
+  }
+  private refuse(text: string): void {
+    this.cue('denied');
+    this.services?.bus.emit('ui:notification', { kind: 'answer', text });
+  }
+
+  /** In the hand with nothing chosen. The key takes it out, and puts it away again. */
+  private rest(services: GameServices, dt: number): void {
+    const { input } = services;
+    const { kit, slipway } = this;
+    const menu = !!this.root.querySelector(MENU);
+    if (!menu && input.wasPressed('build')) {
+      const refusal = !kit.buildReach
+        ? this.takeOut()
+        : kit.unequip('hand')
+          ? null
+          : 'Your pack has no room for the habitat builder.';
+      if (refusal) this.refuse(refusal);
+    }
+    const out = kit.buildReach > 0;
+    if (out && !this.out) this.hint = HINT;
+    this.out = out;
+    // While somebody chooses from the list there is nothing to say about it.
+    if (menu) this.hint = 0;
+    this.hint = Math.max(0, this.hint - dt);
+    const focus = slipway.focus?.() ?? null;
+    const other = focus === 'use' || this.focus === 'use';
+    this.focus = focus;
+    const free = out && !menu && !slipway.aboard?.() && !other;
+    if (!free || focus || !this.hint) this.quiet();
+    else
+      this.say(
+        `${this.key('interact')} · Choose what to build`,
+        '',
+        `${this.key('build')} put away`,
+        false,
+      );
+    if (free && input.wasPressed('interact')) slipway.list?.();
+  }
+  private quiet(): void {
+    this.panel.hidden = true;
+    this.told = '';
+  }
+
   start(module: string): void {
     this.stop();
     if (this.barred()) return;
@@ -312,8 +377,7 @@ export class Builder implements GameSystem {
   stop(): void {
     this.mode = null;
     this.held = this.turning = 0;
-    this.panel.hidden = true;
-    this.told = '';
+    this.quiet();
     this.hide();
   }
 
@@ -418,7 +482,10 @@ export class Builder implements GameSystem {
     this.sparks?.update(dt);
     const { mode } = this;
     this.loose = false;
-    if (!mode) return;
+    if (!mode) {
+      this.rest(services, dt);
+      return;
+    }
     // The key that chose the job in the menu must come up before it does anything here.
     const interact = services.input.isDown('interact');
     if (!interact) this.latch = false;
@@ -428,6 +495,7 @@ export class Builder implements GameSystem {
       this.slipway.aboard?.()
     ) {
       this.stop();
+      this.hint = HINT;
       return;
     }
     if (mode.kind === 'place') this.placing(services, ground, mode.module, dt);
@@ -462,7 +530,7 @@ export class Builder implements GameSystem {
     this.say(
       problem ? name : `${this.key('interact')} · Build ${name.toLowerCase()}`,
       problem || '',
-      `${turns ? `${this.key('scan')} ${turn} · ` : ''}${this.key('build')} list`,
+      `${turns ? `${this.key('scan')} ${turn} · ` : ''}${this.key('build')} back`,
       !!problem,
     );
     if (this.latch || !services.input.wasPressed('interact')) return;
@@ -488,7 +556,7 @@ export class Builder implements GameSystem {
     this.say(
       problem ? vehicle.name : `${this.key('interact')} · ${make} the ${vehicle.name}`,
       problem || '',
-      `${this.key('build')} list`,
+      `${this.key('build')} back`,
       !!problem,
     );
     if (this.latch || !services.input.wasPressed('interact')) return;
@@ -716,7 +784,7 @@ export class Builder implements GameSystem {
     const { habitats } = this.kit;
     const { eye, look, feet, reach } = this.aim(services);
     const mark = this.pick(eye, look, Math.max(6, reach));
-    const keys = `${this.key('build')} list`;
+    const keys = `${this.key('build')} back`;
     if (!mark) {
       this.held = 0;
       this.hide();
@@ -779,7 +847,7 @@ export class Builder implements GameSystem {
         ? name
         : `${this.services?.input.once ? '' : 'Hold '}${this.key('interact')} · Take apart ${name}`,
       problem ?? `Returns ${list}.`,
-      `${this.key('build')} list`,
+      `${this.key('build')} back`,
       !!problem,
     );
     if (interact && problem && this.held === 0) {

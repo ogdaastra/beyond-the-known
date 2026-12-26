@@ -257,3 +257,25 @@ test('an animal that asks for it is petted with a controller', async ({ page }) 
   await press(page, 'X');
   await expect.poll(strokes, { timeout: 40000 }).toBeGreaterThan(0);
 });
+
+test('the habitat builder comes out into the hand, and shows its list when it is used', async ({
+  page,
+}) => {
+  await plugIn(page);
+  await enter(page);
+  await outfit(page, { pack: [{ item: 'itm_assembler', count: 1 }] });
+  await face(page, [16, 8.1, 80], [24, 9, 80]);
+  const words = page.locator('.build-prompt');
+  await press(page, 'Left');
+  await expect(words).toBeVisible();
+  await expect(words).toContainText('X · Choose what to build');
+  await expect(menu(page)).toBeHidden();
+  await press(page, 'X');
+  await expect(menu(page)).toContainText('Rooms');
+  await press(page, 'B');
+  await expect(menu(page)).toBeHidden();
+  await press(page, 'Left');
+  await expect(words).toBeHidden();
+  await press(page, 'X');
+  await expect(menu(page)).toBeHidden();
+});

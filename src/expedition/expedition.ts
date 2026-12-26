@@ -605,7 +605,7 @@ export class Expedition {
 
   /**
    * Whether something new is put on as soon as it is made: there is nothing where it is worn. A
-   * habitat builder waits to be asked for, because it opens its list as soon as it is in the hand.
+   * habitat builder waits to be asked for, because tools are used with the same hand.
    */
   goesOn(item: string): boolean {
     const { equipment } = this.items.get(item) ?? {};
