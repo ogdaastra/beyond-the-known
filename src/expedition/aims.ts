@@ -268,24 +268,24 @@ export const aims: readonly Aim[] = [
   },
   {
     id: 'hull',
-    title: 'Build the Manta',
+    title: 'Build the Mantis',
     about: 'A one-seat submersible with dry air and a hold. It takes a lot of parts.',
     steps: [
       pick,
       ...cutter,
       study(
         'veh_manta',
-        'Learn how the Manta goes together',
+        'Learn how the Mantis goes together',
         'One came down in pieces, further out than the small equipment. Scan enough of them.',
       ),
       {
-        title: 'Build the Manta',
+        title: 'Build the Mantis',
         done: ({ kit }) => kit.fleet.of('manta').length > 0,
         needs: ({ kit }) => kit.vehicles.get('veh_manta')?.ingredients ?? [],
         say: (sight) =>
           making(
             sight,
-            'Manta',
+            'Mantis',
             sight.kit.vehicles.get('veh_manta')?.ingredients ?? [],
             'Stand by deep water with the brickie in hand, and launch it from there.',
           ),
@@ -295,7 +295,7 @@ export const aims: readonly Aim[] = [
             shortfall(sight.kit, sight.kit.vehicles.get('veh_manta')?.ingredients ?? []),
           ),
       },
-      ride('Take the Manta out. Carry seal paste and a spare cell.'),
+      ride('Take the Mantis out. Carry seal paste and a spare cell.'),
       {
         title: 'Go down 15 metres',
         done: ({ outing }) => outing.trip.deepest >= 15,
