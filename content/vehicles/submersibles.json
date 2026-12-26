@@ -35,7 +35,7 @@
     ],
     "unlock": "blueprint",
     "fragments": 4,
-    "depth": 30,
+    "depth": 45,
     "speed": 7,
     "cell": 120,
     "drain": 0.4,
