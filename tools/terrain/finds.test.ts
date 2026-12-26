@@ -12,6 +12,7 @@ import { mountExpanse } from '../../src/world/expanse';
 import { mountFracture } from '../../src/world/fracture';
 import { mountHollow } from '../../src/world/hollow';
 import { buildShelf } from '../../src/world/shelf';
+import { shelfLight } from '../../src/world/shelf/light';
 import { mountSoundingWorks } from '../../src/world/sounding/works-mount';
 import { mountWrecks } from '../../src/world/wrecks';
 import { readLand } from './scatter/survey';
@@ -119,7 +120,7 @@ beforeAll(async () => {
     drop.push(() => {
       part.dispose();
     });
-  drop.push(buildShelf(services));
+  drop.push(buildShelf(services, shelfLight()));
 }, 60_000);
 afterAll(() => {
   vi.unstubAllGlobals();
