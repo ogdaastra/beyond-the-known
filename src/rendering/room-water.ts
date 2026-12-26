@@ -1,6 +1,7 @@
 import {
   BufferGeometry,
   Float32BufferAttribute,
+  MathUtils,
   Matrix3,
   Matrix4,
   Mesh,
@@ -156,7 +157,10 @@ export function createRoomWater() {
       );
       // A film a few millimetres deep is left on the floor, for the puddles.
       const film = uniforms.puddles.value < 1 ? 0.012 : 0;
-      uniforms.over.value = at.y - max(room.level, room.floor + film);
+      // Up against the ceiling it has no surface, and no wave of it may hang down from there.
+      const top = room.floor + 2 * uniforms.halves.value.y;
+      const full = 0.1 * MathUtils.smoothstep(room.level, top - 0.1, top);
+      uniforms.over.value = at.y - max(room.level + full, room.floor + film);
       uniforms.drain.value.set(room.drain[0], room.drain[1]);
       uniforms.eyeInRoom.value.copy(at).applyMatrix4(room.walls);
     },
