@@ -149,9 +149,12 @@ test('a Strider is put together, boarded and driven, and its cabin rolls on by i
   await expect(prompt(page)).toContainText('Get in the Strider', { timeout: 20000 });
   await page.keyboard.press('e');
   await expect.poll(async () => (await rover(page)).aboard !== null).toBe(true);
-  await reach(page, [0, 1.4, -0.86], /Take the wheel/);
-  await page.keyboard.press('e');
-  await expect(helm(page)).toContainText('Get up');
+  // Whoever has just come in is still straightening up, and may look past the wheel as they press.
+  await expect(async () => {
+    await reach(page, [0, 1.4, -0.86], /Take the wheel/);
+    await page.keyboard.press('e');
+    await expect(helm(page)).toContainText('Get up', { timeout: 3000 });
+  }).toPass({ timeout: 30000 });
   await expect(gauge(page)).toContainText('m/s', { ignoreCase: true });
 
   // Away from the water. It keeps the course while nobody is at the wheel.
