@@ -122,6 +122,37 @@ describe('the one that asks to be stroked', () => {
     expect(one.mood).toBe('asking');
   });
 
+  it('stays under the hand of somebody who moves a little', () => {
+    const { one, run, visitor } = find(false);
+    run(24, () => one.mood === 'asking');
+    one.pet();
+    let t = 0;
+    run(PETTING.over - 0.1, () => {
+      visitor.velocity[2] = -4 * Math.abs(Math.sin(4 * (t += STEP)));
+      expect(one.mood).toBe('petted');
+      return false;
+    });
+  });
+
+  it('is glad when the hand goes early, and asks again if it had not come yet', () => {
+    for (const [after, then] of [
+      [1.4, 'glad'],
+      [0.3, 'asking'],
+    ] as const) {
+      const { one, run, said } = find(false);
+      run(24, () => one.mood === 'asking');
+      one.letGo();
+      expect(one.mood).toBe('asking');
+      one.pet();
+      run(after);
+      one.letGo();
+      expect(one.mood).toBe(then);
+      run(0.1);
+      expect(said.at(-1) === 'glad').toBe(then === 'glad');
+      expect(one.strokes).toBe(then === 'glad' ? 1 : 0);
+    }
+  });
+
   it('keeps away when it is shy, and hides its eyes from whoever comes closer', () => {
     const { one, run, far, visitor, said } = find(true);
     run(8);
