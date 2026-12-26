@@ -1,7 +1,8 @@
 import { InstancedMesh, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
 import { entityId, type ColliderHandle, type Vec3 } from '../../contracts';
 import { hitfaces, hitshape } from '../../core/hitbox';
-import { Mason, stone, tone, type CityServices } from '../city/mason';
+import { carved, Mason, tone, type CityServices } from '../city/mason';
+import { limb, turned as carve } from '../city/turned';
 import { bed, bones, LONG, print, solidBones } from './works-bones';
 import { footing, Form, mix, roll, rope, round, turned, type Piece } from './works-forms';
 import { show } from './works-kilns';
@@ -126,35 +127,55 @@ function layEar(services: CityServices) {
       [at[0], at[1] + 0.1, at[2]],
       lean,
       [
-        [0, 0.86],
-        [0.1, 0.84],
-        [0.5, 0.72],
-        [1, 0.62],
-        [1.35, 0.42],
-        [1.5, 0.16],
+        [0, 0.8],
+        [0.03, 0.9],
+        [0.14, 0.91],
+        [0.24, 0.82],
+        [0.5, 0.68],
+        [0.85, 0.57],
+        [1.15, 0.51],
+        [1.18, 0.54],
+        [1.25, 0.54],
+        [1.28, 0.49],
+        [1.4, 0.4],
+        [1.5, 0.22],
+        [1.53, 0.08],
       ],
       tone.alloy,
-      { sides: 16 },
+      { sides: 28 },
     );
-    turned(
+    // The loop that it hung by.
+    const top: Vec3 = [at[0] + 0.18, at[1] + 1.56, at[2] - 0.105];
+    limb(
       m,
-      [at[0] + 0.17, at[1] + 1.58, at[2] - 0.1],
-      lean,
-      [
-        [0, 0.14],
-        [0.22, 0.14],
-      ],
-      tone.bright,
-      { sides: 8 },
+      Array.from({ length: 9 }, (_, i): Vec3 => {
+        const a = (i / 8) * 1.24 * PI - 0.12 * PI;
+        return [top[0] + 0.19 * Math.cos(a), top[1] + 0.1 + 0.19 * sin(a), top[2]];
+      }),
+      (t) => [0.05, 0.055 + 0.02 * sin(PI * t)],
+      [0, 0, 1],
+      () => tone.bright,
     );
     for (let k = 0; k < 7; k++) {
       const a = (k * 2 * PI) / 7 + 0.3;
-      const r = 1.05 + 0.2 * roll(k);
-      m.block(
-        [at[0] + r * sin(a), at[1] + 0.12, at[2] + r * Math.cos(a)],
-        [0.24 + 0.1 * roll(k, 2), 0.22, 0.2],
-        0x8f8b80,
-        { turn: a, bevel: 0.08 },
+      const r = 0.98 + 0.14 * roll(k);
+      const long = 0.28 + 0.12 * roll(k, 2);
+      // Stones from the floor, worn round, as they came to hand.
+      carve(
+        m,
+        (u, h, v) => [
+          at[0] + (r + v) * sin(a) + u * Math.cos(a),
+          at[1] + h,
+          at[2] + (r + v) * Math.cos(a) - u * sin(a),
+        ],
+        [
+          { wide: 0.7 * long, deep: 0.16, up: -0.1 },
+          { wide: long, deep: 0.25, up: 0.06 },
+          { wide: 0.9 * long, deep: 0.22, up: 0.2, tilt: [0.03, 0.03] },
+          { wide: 0.5 * long, deep: 0.11, up: 0.29, tilt: [0.03, 0.03] },
+        ],
+        [0x8f8b80, 0x8f8b80, 0x9a968a],
+        { square: 2.2 + roll(k, 6), sides: 12 },
       );
     }
   });
@@ -183,7 +204,7 @@ function layEar(services: CityServices) {
       0.06,
     );
   });
-  return m.build('sounding-ear', services, stone(0x141a1e));
+  return m.build('sounding-ear', services, carved(0x141a1e));
 }
 
 const seen = (far: number) => round(ring.x, ring.z, far, -800, -664);

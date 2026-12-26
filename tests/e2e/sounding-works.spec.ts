@@ -46,6 +46,8 @@ test('what hangs on the shelf answers when it is struck in order', async ({ page
   await face(page, front, [x, y + 9, z]);
   for (const [i, { at }] of bars.entries()) {
     const target = `puz_sounding_answer_${String(i + 1)}`;
+    // The water carries whoever hangs in it slowly out of reach of the last ones.
+    if (i) await face(page, front, at);
     await look(page, at);
     await expect(body).toHaveAttribute('data-focus', target);
     await page.keyboard.press('e');

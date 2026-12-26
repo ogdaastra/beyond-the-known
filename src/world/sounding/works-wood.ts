@@ -11,13 +11,15 @@ import {
 } from 'three';
 import type { Vec3 } from '../../contracts';
 import { hitshape } from '../../core/hitbox';
-import { Mason, stone, tone, type CityServices } from '../city/mason';
+import { hoop } from '../city/hoop';
+import { carved, Mason, tone, type CityServices } from '../city/mason';
 import { put } from '../city/stands';
-import { footing, Form, mix, rope, roll, round, turned, type Piece } from './works-forms';
+import { limb, turned as carve } from '../city/turned';
+import { footing, Form, mix, rope, roll, round, standing, turned, type Piece } from './works-forms';
 import { boom, HOOK, hung, lengths, order, seat, stand, well } from './works-plan';
 
 const { exp, min, PI, sin } = Math;
-const metal = () => stone(0x141a1e);
+const metal = () => carved(0x141a1e);
 
 const SKIN = 'sounding_shed_skin';
 
@@ -32,32 +34,110 @@ function layBoom(services: CityServices) {
   const heel: Vec3 = [back[0], footing(world, back[0], at[1], back[2]) - 0.3, back[2]];
   m.mark(SKIN);
   m.within([x, z], () => {
-    m.block([at[0], at[1] + 0.05, at[2]], [0.8, 0.35, 0.95], tone.deep);
-    for (const side of [-0.7, 0.7])
-      m.beam(
-        [at[0], at[1] - 0.2, at[2] + side],
-        [at[0] - 1.2, at[1] + 2.5, at[2]],
-        0.2,
-        0.22,
-        tone.alloy,
+    // Two legs in one bent piece, standing in a stone each.
+    limb(
+      m,
+      [
+        [0.15, -0.4, -1.05],
+        [-0.02, 0.2, -1],
+        [-0.42, 1.1, -0.72],
+        [-0.85, 1.75, -0.36],
+        [-1.05, 2, 0],
+        [-0.85, 1.75, 0.36],
+        [-0.42, 1.1, 0.72],
+        [-0.02, 0.2, 1],
+        [0.15, -0.4, 1.05],
+      ].map(([u = 0, h = 0, v = 0]): Vec3 => [at[0] + u, at[1] + h, at[2] + v]),
+      (t) => {
+        const foot = Math.abs(2 * t - 1);
+        return [0.13 + 0.06 * foot ** 3, 0.12 + 0.05 * (1 - foot)];
+      },
+      [1, 0.4, 0],
+      () => tone.alloy,
+    );
+    for (const side of [-1, 1])
+      carve(
+        m,
+        (u, h, v) => [at[0] + 0.1 + u, at[1] + h, at[2] + side * 1.02 + v],
+        [
+          { wide: 0.52, deep: 0.42, up: -0.5 },
+          { wide: 0.46, deep: 0.37, up: 0.12 },
+          { wide: 0.34, deep: 0.26, up: 0.3, tilt: [0.06, 0] },
+        ],
+        [tone.deep, tone.slate],
+        { square: 3 },
       );
-    m.beam(heel, mix(at, [tip[0], tip[1], tip[2]], 0.13), 0.24, 0.3, tone.alloy);
-    m.beam([at[0] - 0.7, at[1] + 1.7, at[2]], tip, 0.2, 0.3, tone.alloy);
-    m.block(heel, [0.7, 0.4, 0.7], tone.deep);
+    // The arm is one long forging, thick over the legs and thin at its end, and bowed like a rod.
+    const start: Vec3 = [heel[0], heel[1] + 0.62, heel[2]];
+    const rest: Vec3 = [at[0] - 1.05, at[1] + 2.14, at[2]];
+    const bow = (a: Vec3, b: Vec3, t: number, by: number): Vec3 => {
+      const [px, py, pz] = mix(a, b, t);
+      return [px, py + by * sin(PI * t), pz];
+    };
+    limb(
+      m,
+      [
+        ...[0, 0.25, 0.5, 0.75].map((t) => bow(start, rest, t, -0.12)),
+        ...[0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 1].map((t) => bow(rest, tip, t, 0.22)),
+      ],
+      (t) => {
+        const near = 1 - min(1, Math.abs(t - 0.32) / 0.68);
+        return [0.09 + 0.06 * near, 0.09 + 0.15 * near];
+      },
+      [0, 1, 0],
+      () => tone.alloy,
+    );
+    // A stone holds its other end down.
+    carve(
+      m,
+      (u, h, v) => [heel[0] + u, heel[1] + h, heel[2] + v],
+      [
+        { wide: 0.78, deep: 0.62, up: -0.3 },
+        { wide: 0.72, deep: 0.6, up: 0.35 },
+        { wide: 0.6, deep: 0.5, up: 0.78, tilt: [0.1, 0] },
+        { wide: 0.36, deep: 0.3, up: 0.98, tilt: [0.1, 0] },
+      ],
+      [tone.deep, tone.slate],
+      { square: 3 },
+    );
   });
   // A wheel at the end that the line ran over.
+  const wheel = (a: number, r: number, out: number): Vec3 => [
+    tip[0] + r * Math.cos(a),
+    tip[1] - 0.1 + r * sin(a),
+    tip[2] + out,
+  ];
+  for (const side of [-0.1, 0.1])
+    hoop(m, (a, out, by) => wheel(a, 0.38 + out, side + by), {
+      ...{ parts: 20, thick: 0.05, wide: 0.035, bevel: 0.3 },
+      colour: () => tone.bright,
+    });
+  hoop(m, (a, out, by) => wheel(a, 0.31 + out, by), {
+    ...{ parts: 20, thick: 0.03, wide: 0.09, bevel: 0 },
+    colour: () => tone.alloy,
+  });
+  for (let i = 0; i < 5; i++) {
+    const a = (i * 2 * PI) / 5;
+    limb(
+      m,
+      [0, 0.5, 1].map((t) => wheel(a + 0.6 * t * t, 0.05 + 0.25 * t, 0)),
+      () => [0.04, 0.035],
+      [0, 0, 1],
+      () => tone.alloy,
+    );
+  }
   turned(
     m,
-    [tip[0], tip[1] - 0.1, tip[2] - 0.12],
+    [tip[0], tip[1] - 0.1, tip[2] - 0.2],
     [0, 0, 1],
     [
-      [0, 0.42],
-      [0.06, 0.34],
-      [0.18, 0.34],
-      [0.24, 0.42],
+      [0, 0.07],
+      [0.04, 0.09],
+      [0.36, 0.09],
+      [0.4, 0.07],
     ],
     tone.bright,
-    { sides: 14 },
+    { sides: 12 },
   );
   return m.build('sounding-boom', services, metal());
 }
@@ -163,22 +243,46 @@ function layStand(services: CityServices) {
   m.within([x, z], () => {
     for (const side of [-1, 1]) {
       const [fx, , fz] = put(at, turn, side * 1.95, 0, 0);
-      const foot: Vec3 = [fx, footing(world, fx, at[1], fz, 2.5), fz];
-      m.block([foot[0], foot[1] - 0.05, foot[2]], [0.42, 0.34, 0.62], tone.deep, { turn });
-      m.beam(
-        [foot[0], foot[1] - 0.1, foot[2]],
-        put(at, turn, side * 1.72, HOOK + 0.5, 0),
-        0.24,
-        0.3,
-        tone.slate,
+      const low = footing(world, fx, at[1], fz, 2.5) - at[1];
+      // Two broad blades of stone lean in to each other, as the towers of their city do.
+      carve(
+        m,
+        (u, h, v) => put(at, turn, side * u, h, v),
+        [
+          { wide: 0.42, deep: 0.5, up: low - 0.4, aside: 2.02 },
+          { wide: 0.34, deep: 0.42, up: low + 0.18, aside: 2.02 },
+          { wide: 0.22, deep: 0.27, up: 0.9, aside: 2.0 },
+          { wide: 0.18, deep: 0.23, up: 1.75, aside: 1.9 },
+          { wide: 0.17, deep: 0.23, up: HOOK + 0.35, aside: 1.74 },
+          { wide: 0.18, deep: 0.27, up: HOOK + 0.78, aside: 1.62, tilt: [-0.09, 0] },
+        ],
+        [0x33404f, tone.slate, tone.slate, tone.slate, tone.pale],
+        { square: 3 },
       );
     }
-    m.beam(
-      put(at, turn, -2.15, HOOK + 0.42, 0),
-      put(at, turn, 2.15, HOOK + 0.42, 0),
-      0.26,
-      0.24,
-      tone.alloy,
+    // The bar over them is level below, and rises towards one end like a wing.
+    m.chain(
+      Array.from({ length: 15 }, (_, i) => {
+        const t = i / 14;
+        const u = -2.12 + 4.24 * t;
+        const end = Math.abs(2 * t - 1) ** 6;
+        const low = HOOK + 0.3 + 0.1 * end;
+        const tall = 0.2 + 0.2 * sin(PI * min(1, 0.16 + 0.78 * t ** 1.3)) - 0.12 * end;
+        const deep = 0.13 - 0.05 * end;
+        return (
+          [
+            [-deep, 0.15],
+            [-deep, 0.75],
+            [-0.6 * deep, 1],
+            [0.6 * deep, 1],
+            [deep, 0.75],
+            [deep, 0.15],
+            [0.7 * deep, 0],
+            [-0.7 * deep, 0],
+          ] as const
+        ).map(([v, h]) => put(at, turn, u, low + tall * h, v));
+      }),
+      () => tone.alloy,
     );
     order.forEach((note, place) => {
       const u = hung(place);
@@ -202,27 +306,41 @@ function layStand(services: CityServices) {
     });
     // Something to strike them with, put back on its peg.
     m.rod(put(at, turn, 1.95, 1.5, 0.28), put(at, turn, 1.99, 0.78, 0.3), 0.03, tone.pale);
-    m.block(put(at, turn, 1.995, 0.7, 0.3), [0.09, 0.09, 0.09], tone.bone, { turn, bevel: 0.03 });
+    carve(
+      m,
+      (u, h, v) => put(at, turn, 1.995 + u, 0.7 + h, 0.3 + v),
+      [
+        { wide: 0.04, deep: 0.04, up: -0.12 },
+        { wide: 0.085, deep: 0.085, up: -0.05 },
+        { wide: 0.09, deep: 0.09, up: 0.03 },
+        { wide: 0.05, deep: 0.05, up: 0.11 },
+      ],
+      [tone.bone],
+      { square: 2, sides: 12 },
+    );
   });
 
   const [bx, by, bz] = seat.at;
   const bench: Vec3 = [bx, footing(world, bx, by, bz), bz];
   m.mark('sounding_watch_seat');
   m.within([x, z], () => {
-    m.block(put(bench, seat.turn, 0, 0.2, -0.1), [0.62, 0.24, 0.28], tone.slate, {
-      turn: seat.turn,
-    });
-    m.block(put(bench, seat.turn, 0, 0.48, -0.1), [0.7, 0.06, 0.34], tone.pale, {
-      turn: seat.turn,
-    });
-    m.block(put(bench, seat.turn, 0, 0.0, 0.62), [0.66, 0.1, 0.4], 0x4a5568, { turn: seat.turn });
-    // Two hollows, a foot's length each.
-    for (const u of [-0.21, 0.21])
-      m.block(put(bench, seat.turn, u, 0.106, 0.6), [0.1, 0.008, 0.23], tone.basalt, {
-        turn: seat.turn,
-        bevel: 0,
-        loose: true,
-      });
+    // One stone, dished for one, with an end that rises beside whoever sits there.
+    carve(
+      m,
+      (u, h, v) => put(bench, seat.turn, u, h, v - 0.1),
+      [
+        { wide: 0.6, deep: 0.36, up: -0.2 },
+        { wide: 0.5, deep: 0.27, up: 0.14 },
+        { wide: 0.54, deep: 0.3, up: 0.3 },
+        { wide: 0.72, deep: 0.37, up: 0.44, tilt: [0.05, 0] },
+        { wide: 0.72, deep: 0.37, up: 0.52, tilt: [0.07, 0] },
+        { wide: 0.63, deep: 0.29, up: 0.55, tilt: [0.05, 0] },
+        { wide: 0.4, deep: 0.18, up: 0.5 },
+      ],
+      [tone.slate, tone.slate, tone.slate, tone.pale, tone.pale, tone.pale],
+      { square: 4, sides: 20 },
+    );
+    standing(m, bench, seat.turn, 0.02, 0.66);
   });
   return m.build('sounding-stand', services, metal());
 }
@@ -233,7 +351,7 @@ export function hangBars({ render, world }: CityServices) {
   const [x, y, z] = stand.at;
   const at: Vec3 = [x, footing(world, x, y, z), z];
   // Many hands have worn them thin in the middle.
-  const bar = new CylinderGeometry(0.085, 0.085, 1, 8, 8).translate(0, -0.5, 0);
+  const bar = new CylinderGeometry(0.085, 0.085, 1, 16, 14).translate(0, -0.5, 0);
   const points = bar.getAttribute('position');
   for (let i = 0; i < points.count; i++) {
     const thin = 1 - 0.42 * exp(-(((points.getY(i) + 0.56) / 0.14) ** 2));

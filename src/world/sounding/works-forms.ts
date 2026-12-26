@@ -1,6 +1,8 @@
 import { BufferAttribute, BufferGeometry, Color, Vector3 } from 'three';
 import type { GameServices, Vec3 } from '../../contracts';
-import type { CityServices, Mason } from '../city/mason';
+import { tone, type CityServices, type Mason } from '../city/mason';
+import { put } from '../city/stands';
+import { turned as cut } from '../city/turned';
 
 const { abs, cos, hypot, max, min, PI, sin } = Math;
 
@@ -144,6 +146,40 @@ export function turned(
     m.outward([...(rings[0] ?? [])], axis(last), colour, 0.8, loose);
     if (!hollow) m.outward([...(rings.at(-1) ?? [])], axis(first), colour, 1, loose);
   });
+}
+
+/** A flat stone that somebody stood on for so long that two feet are worn into it. */
+export function standing(m: Mason, at: Vec3, turn: number, up: number, on: number) {
+  cut(
+    m,
+    (u, h, v) => put(at, turn, u, up + h, on + v),
+    [
+      { wide: 0.7, deep: 0.47, up: -0.24 },
+      { wide: 0.68, deep: 0.45, up: 0.03 },
+      { wide: 0.63, deep: 0.4, up: 0.07 },
+    ],
+    [0x4a5568],
+    { square: 4, sides: 20 },
+  );
+  for (const side of [-1, 1])
+    // As long as a foot, narrower at the heel, and turned a little outwards.
+    m.within([at[0], at[2]], () => {
+      const ring = (size: number, h: number) =>
+        Array.from({ length: 14 }, (_, i): Vec3 => {
+          const a = (i * 2 * PI) / 14;
+          const long = 0.17 * cos(a);
+          const wide = (0.066 + 0.017 * cos(a) + 0.008 * cos(2 * a)) * sin(a);
+          const [u, v] = [size * wide + 0.09 * side * long, size * long];
+          return put(at, turn, side * 0.19 + u, up + h, on + 0.02 + v);
+        });
+      const [rim, sole] = [ring(1.12, 0.073), ring(0.8, 0.071)];
+      rim.forEach((a, i) => {
+        const k = (i + 1) % rim.length;
+        const quad = [a, rim[k], sole[k], sole[i]].filter((p) => p !== undefined);
+        m.outward(quad, [at[0], at[1] - 9, at[2]], 0x39434f, 1, true);
+      });
+      m.outward(sole, [at[0], at[1] - 9, at[2]], tone.basalt, 1.2, true);
+    });
 }
 
 /** A line of twisted metal through these points. Nobody is stopped by it. */
