@@ -280,11 +280,10 @@ export function buildCourts(services: CityServices): () => void {
     for (let x = min[0]; x < max[0]; x += 2)
       for (let z = min[1]; z < max[1]; z += 2) {
         const c = ceiling(x + 1, z + 1);
-        if (c === null) continue;
+        // The archive has vaults of its own.
+        if (c === null || (level === ROOF && box(x + 1, z + 1, archive.min, archive.max))) continue;
         const over = level === COURT ? z < 160 && !inWell(x + 1, z + 1) : z >= 160;
         if (!over || (level === ROOF && cutting(x + 1, z + 1) && z < 164)) continue;
-        if (level === ROOF && skylights.some(({ min: a, max: b }) => box(x + 1, z + 1, a, b)))
-          continue;
         // Past the edge of the court the hollow is open to the sky.
         if (level === COURT && !within(courtEdge, x + 1, z + 1)) continue;
         const y = (u: number, v: number) => Math.min(level - 0.6, ceiling(u, v) ?? c);
@@ -298,11 +297,9 @@ export function buildCourts(services: CityServices): () => void {
           const edge = (a: Vec2, b: Vec2, nx: number, nz: number) => {
             const next = ceiling(x + 1 + nx * 2, z + 1 + nz * 2);
             const gone =
-              (level === COURT &&
-                (inWell(x + 1 + nx * 2, z + 1 + nz * 2) ||
-                  !within(courtEdge, x + 1 + nx * 2, z + 1 + nz * 2))) ||
-              (level === ROOF &&
-                skylights.some(({ min: s, max: t }) => box(x + 1 + nx * 2, z + 1 + nz * 2, s, t)));
+              level === COURT &&
+              (inWell(x + 1 + nx * 2, z + 1 + nz * 2) ||
+                !within(courtEdge, x + 1 + nx * 2, z + 1 + nz * 2));
             if (next !== null && !gone && Math.abs(next - c) < 2.2) return;
             m.face(
               [p(...a), [a[0], level + 0.02, a[1]], [b[0], level + 0.02, b[1]], p(...b)],
@@ -349,10 +346,10 @@ export function buildCourts(services: CityServices): () => void {
   }
   // Walls of the open cutting down to the archive. They sweep up from the court to the roof.
   for (const s of [-1, 1])
-    pierced(cut, (u, y, v) => [273 + s * (6.42 - v), y, 156.2 + u], {
-      ...{ half: 10.3, deep: 1.48, foot: 11.2, skirt: 0, seed: 3 + s },
+    pierced(cut, (u, y, v) => [273 + s * (6.42 - v), y, 155.8 + u], {
+      ...{ half: 9.9, deep: 1.48, foot: 11.2, skirt: 0, seed: 3 + s },
       top: (u) => {
-        const t = Math.max(0, Math.min(1, (u + 8) / 12.5));
+        const t = Math.max(0, Math.min(1, (u + 7.6) / 12.5));
         return 25 + 10.6 * t * t * (3 - 2 * t);
       },
       levels: [11.2, 13, 14.9, 16.4, 18.4, 20, 21.8, 23.4, 24.6],
