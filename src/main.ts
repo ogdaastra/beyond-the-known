@@ -165,7 +165,7 @@ import {
 } from './wildlife';
 import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
-import { Scenery, Stir, coverMap } from './scenery';
+import { PlantScan, Scenery, Stir, coverMap } from './scenery';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { courtCradle, mountReturn, returnCradle, ringCradle } from './world/homeward';
@@ -597,6 +597,9 @@ async function boot(): Promise<void> {
     },
   };
   let survival: SurvivalSystem | undefined;
+  /** How the scanner learns of something that moves about, or grows in great numbers. */
+  let watched: LandSenses['watch'] | undefined;
+  let plants: PlantScan | undefined;
   let land: LivingLand | undefined;
   let townsfolk: CityLife | undefined;
   let cityParts: ReturnType<typeof cityControls> | undefined;
@@ -1564,6 +1567,15 @@ async function boot(): Promise<void> {
     };
     const shining: Lamp[] = [];
     const pod = drifters(content);
+    const watch: LandSenses['watch'] = (id, discovery, site) => {
+      const offScan = scanner.register(id, discovery);
+      const offFocus = interaction.register(id, 'scan', site);
+      return () => {
+        offFocus();
+        offScan();
+      };
+    };
+    watched = watch;
     const senses: Omit<LandSenses, 'indoors'> = {
       craft: () => vehicles?.hullAt ?? cabs?.hullAt ?? null,
       bow: () => cabs?.bow ?? null,
@@ -1591,14 +1603,7 @@ async function boot(): Promise<void> {
         else survival?.shoved();
       },
       still: () => settings.values.reducedMotion,
-      watch: (id, discovery, site) => {
-        const offScan = scanner.register(id, discovery);
-        const offFocus = interaction.register(id, 'scan', site);
-        return () => {
-          offFocus();
-          offScan();
-        };
-      },
+      watch,
     };
     const veils = new Veils(senses);
     const sea = new LivingSea(
@@ -1666,7 +1671,11 @@ async function boot(): Promise<void> {
       new FocusSites(interaction, scanner, pod),
     );
     systems.push(
-      new ScanHighlight(interaction, scanning, (id) => deposits?.form(id) ?? null),
+      new ScanHighlight(
+        interaction,
+        scanning,
+        (id) => deposits?.form(id) ?? plants?.form(id) ?? null,
+      ),
       new ScanFeedback(
         {
           get progress() {
@@ -1776,9 +1785,12 @@ async function boot(): Promise<void> {
         ...deepGrowth(eyeAt),
       ],
     });
+    plants = watched && new PlantScan(scenery, { watch: watched });
     systems.push(
       scenery,
+      ...(plants ? [plants] : []),
       new Stir({
+        ...(watched && { watch: watched }),
         tops: (names, at, metres) => scenery.tops(names, at, metres),
         indoors: () => !!habitats?.here() || !!cabs?.sheltered,
         under: () => (realm?.inside ? SEA : null),
