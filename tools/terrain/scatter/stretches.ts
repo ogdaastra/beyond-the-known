@@ -1,8 +1,9 @@
 /**
- * Fills the long empty stretches of the sea: looks for the widest of them, and lays something there
- * that belongs on such ground.
+ * Fills the long empty stretches of the sea, or of the dry land: looks for the widest of them, and
+ * lays something there that belongs on such ground.
  *
  *   npx tsx tools/terrain/scatter/stretches.ts           rewrites the ends of content/deposits
+ *   npx tsx tools/terrain/scatter/stretches.ts --land    the same on dry land
  *   npx tsx tools/terrain/scatter/stretches.ts --look    only says what it would do
  *   npx prettier --write content/deposits                afterwards
  *
@@ -15,7 +16,7 @@ import { farPlaces } from '../../../src/world/far-places';
 import { waysides } from '../../../src/world/wayside/plan';
 import { carriedBack, inPylon } from '../../fragments/open-water';
 import { survey } from '../reach';
-import { fill, gapAt, openBed, type Bed } from './gaps';
+import { dryGround, fill, gapAt, openBed, type Bed } from './gaps';
 import { materials } from './materials';
 import { settled } from './settled';
 import { readLand, roll, spotAt, type Spot } from './survey';
@@ -39,7 +40,7 @@ interface Way {
   /** Out here it goes on down to this depth, though the first ones are found higher up. */
   readonly down?: readonly [from: number, to: number];
 }
-const ways: Readonly<Record<string, Way>> = {
+const inTheSea: Readonly<Record<string, Way>> = {
   dep_charge_spar: { lie: 'vein', worth: 1, down: [-12, -20] },
   dep_glow_gel: { lie: 'bed', worth: 0.7 },
   dep_shell_chalk: { lie: 'bed', worth: 0.8 },
@@ -58,10 +59,29 @@ const ways: Readonly<Record<string, Way>> = {
   dep_fathom_stone: { lie: 'bed', worth: 1 },
 };
 
-/** Metres that nobody should have to swim before the next thing, in rich country and in poor. */
-const [RICH, POOR] = [46, 84];
+const onLand: Readonly<Record<string, Way>> = {
+  dep_glass_sand: { lie: 'bed', worth: 0.6 },
+  dep_tide_salt: { lie: 'bed', worth: 0.8 },
+  dep_iron_slate: { lie: 'vein', worth: 1 },
+  dep_copper_bloom: { lie: 'vein', worth: 0.8 },
+  dep_horn_fibre: { lie: 'bed', worth: 0.6 },
+  dep_amber_resin: { lie: 'bed', worth: 1.2 },
+  dep_clear_spar: { lie: 'vein', worth: 1 },
+  dep_rust_clay: { lie: 'bed', worth: 0.7 },
+  dep_grey_basalt: { lie: 'stand', worth: 1.1 },
+  dep_pale_tin: { lie: 'vein', worth: 1.1 },
+  dep_storm_glass: { lie: 'stand', worth: 1 },
+  dep_cloud_moss: { lie: 'bed', worth: 1 },
+  dep_dusk_oil: { lie: 'bed', worth: 1.1 },
+  dep_rain_nectar: { lie: 'bed', worth: 1 },
+};
+const dry = process.argv.includes('--land');
+const ways = dry ? onLand : inTheSea;
+
+/** Metres that nobody should have to go before the next thing, in rich country and in poor. */
+const [RICH, POOR] = dry ? [27, 52] : [46, 84];
 /** Metres between two patches of one kind, so that each stretch has something of its own. */
-const APART = 95;
+const APART = dry ? 70 : 95;
 
 const content = join(import.meta.dirname, '../../../content');
 const read = (path: string): unknown => JSON.parse(readFileSync(join(content, path), 'utf8'));
@@ -119,7 +139,17 @@ const wealth = (x: number, z: number) =>
   0.22 * Math.sin(z / 73 - 1.3 * Math.sin(x / 109 + 2));
 /** The steep slopes hold more ground to the metre, and most who are there have a lamp and a motor. */
 const enough = ([x, y, z]: Bed['at']) =>
-  (POOR + (RICH - POOR) * wealth(x, z)) * (y < -75 ? 1.22 : y > -56 ? 0.9 : 1);
+  (POOR + (RICH - POOR) * wealth(x, z)) * (dry ? 1 : y < -75 ? 1.22 : y > -56 ? 0.9 : 1);
+/** On land something solid in a narrow way up would be in the way of whoever drives there. */
+const roomy = ({ x, y, z }: Pick<Spot, 'x' | 'y' | 'z'>) => {
+  let level = 0;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    const next = land.heightAt(x + 3.4 * Math.cos(a), z + 3.4 * Math.sin(a));
+    level += +(next !== null && Math.abs(next - y) < 1.5);
+  }
+  return level > 4;
+};
 
 function suits(id: string, { down }: Way, spot: Spot): number {
   let { y } = spot;
@@ -166,7 +196,7 @@ function* seats(lie: Lie, { x, z }: Spot, seed: number): Generator<[number, numb
   }
 }
 
-const beds = openBed(land).filter(({ at }) => reach.reaches(...at));
+const beds = (dry ? dryGround(land) : openBed(land)).filter(({ at }) => reach.reaches(...at));
 for (const at of worthwhile) fill(beds, at);
 const say = (when: string) => {
   const gaps = [0.25, 0.5, 0.75, 0.9, 0.99, 1].map((share) => gapAt(beds, share).toFixed(0));
@@ -195,7 +225,8 @@ for (;;) {
     const [a, r] = [6.28 * roll(cx, cz, i), about * Math.sqrt(roll(cz, cx, i))];
     const [x, z] = [round(cx + r * Math.cos(a)), round(cz + r * Math.sin(a))];
     const y = floor(x, z);
-    if (y > -1.5 || !free({ x, y, z }) || !reach.reaches(x, y, z)) continue;
+    if ((dry ? y < 0.3 || !roomy({ x, y, z }) : y > -1.5) || !free({ x, y, z })) continue;
+    if (!reach.reaches(x, y, z)) continue;
     const spot = spotAt(land, x, z);
     if (!spot) continue;
     // By a rock, under a ledge or on the lip of a drop there is a reason for it to be here.
@@ -205,8 +236,8 @@ for (;;) {
       if (fit < 0.12) continue;
       const alone = Math.min(1, near(id, spot.x, spot.z) / APART) ** 2;
       const worth =
-        (way.worth / (1 + (often.get(id) ?? 0) / 9)) *
-        (0.3 + fit) *
+        (way.worth / (1 + (often.get(id) ?? 0) / (dry ? 3 : 9))) *
+        (0.3 + (dry ? Math.min(1, fit) : fit)) *
         alone *
         (0.4 + rough) *
         (0.6 + 0.8 * roll(spot.x, spot.z, 7));
@@ -245,7 +276,7 @@ for (;;) {
   for (const [x, z] of seats(way.lie, spot, seed)) {
     if (!left) break;
     const next = spotAt(land, round(x), round(z));
-    if (!next || Math.abs(next.y - spot.y) > 5 || !free(next)) continue;
+    if (!next || Math.abs(next.y - spot.y) > 5 || !free(next) || (dry && !roomy(next))) continue;
     if (suits(id, way, next) < 0.05 || !reach.reaches(next.x, next.y, next.z)) continue;
     lay(next, 0.62 * roll(next.x, next.z, 13));
     left--;
