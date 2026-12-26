@@ -7,6 +7,7 @@
 import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three';
 import {
   SYSTEM_ORDER,
+  audioCueId,
   discoveryId,
   entityId,
   regionId,
@@ -24,6 +25,7 @@ import {
 } from './contracts';
 import {
   GameLoop,
+  MENU,
   PerfMonitor,
   SimulationClock,
   TypedEventBus,
@@ -646,8 +648,10 @@ async function boot(): Promise<void> {
           ...(suit && { suit: () => suit }),
           gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
           shove: () => land?.shove ?? townsfolk?.shove ?? null,
-          // Their mask comes first, so it does not pull while their hands are on that.
-          ...(skimmer && { drive: () => (hands?.masking ? null : skimmer.hand()) }),
+          // It does not pull while their hands are on their mask, or on a tool.
+          ...(skimmer && {
+            drive: () => (hands?.masking || hands?.atWork ? null : skimmer.hand()),
+          }),
           ride: () => vehicles?.ride() ?? cabs?.ride() ?? cityParts?.lifts.ride() ?? null,
           // Air that rises under somebody sets them down as gently as a ladder would.
           onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
@@ -1451,6 +1455,15 @@ async function boot(): Promise<void> {
             const refusal = power();
             if (refusal) say(refusal);
           }
+          if (
+            input.wasPressed('bare_hands') &&
+            !vehicles?.piloted &&
+            !cabs?.driven &&
+            !uiRoot.querySelector(MENU)
+          ) {
+            kit.toggleHands();
+            bus.emit('audio:cue', { cue: audioCueId('kit_move'), position: null });
+          }
           if (input.wasPressed('quick_use')) {
             // Air first, under water. Then whatever is most pressing that the pack can answer.
             const flask = carried('breath');
@@ -1501,6 +1514,7 @@ async function boot(): Promise<void> {
         const work = tools?.view(clock.elapsed) ?? { stroke: null, tool: null };
         return { ...work, drive: skimmer?.view ?? null };
       },
+      bare: () => !!kit?.bareHanded,
       senses: {
         glance: regard.glance,
         scan: () => scanning(),
