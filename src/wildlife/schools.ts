@@ -24,7 +24,7 @@ export class Folding {
     readonly ground: Ground,
     seed: number,
   ) {
-    this.shoal = new Shoal(ground.at, ground.radius, ground.count, seed, { loose: 1.25 });
+    this.shoal = new Shoal([...ground.at], ground.radius, ground.count, seed, { loose: 1.25 });
   }
 
   /** `at` is how many seconds of this beat are over. */
