@@ -262,6 +262,7 @@ const onLand: readonly Kind[] = [
   },
   {
     name: 'parasol-young',
+    page: 'plant_parasol',
     mirrored: true,
     form: land.parasolYoung,
     size: [1.3, 3.2],
@@ -683,6 +684,7 @@ const inSea: readonly Kind[] = [
   // Below the light, stands of these are all that shows where the rock is.
   {
     name: 'lantern',
+    page: 'plant_sea_lantern',
     form: sea.lantern,
     size: [1.2, 5.5],
     girth: [0.8, 1.3],
@@ -825,7 +827,7 @@ export const kinds: readonly Kind[] = [
   ...slopeKinds,
 ];
 
-export type { Kind, Spot } from './kind';
+export { pageOf, type Kind, type Spot } from './kind';
 
 /** Metres tall for one of a kind at this depth. Nothing that grows in the sea stands out of it. */
 export function heightFor(

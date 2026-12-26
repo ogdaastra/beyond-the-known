@@ -35,6 +35,11 @@ export interface Spot {
 
 export interface Kind {
   readonly name: string;
+  /**
+   * Its page in the journal, which the scanner opens. Left out, that is `plant_` and its name. Every
+   * kind that is alive has one, and only what looks the same can share it.
+   */
+  readonly page?: string;
   readonly form: Form;
   /** Metres tall, from the smallest to the largest. */
   readonly size: readonly [number, number];
@@ -122,6 +127,10 @@ export interface Kind {
    */
   readonly stands?: true;
 }
+
+/** The page in the journal for one of these, or null for stone. */
+export const pageOf = ({ name, page, stone }: Pick<Kind, 'name' | 'page' | 'stone'>) =>
+  stone ? null : (page ?? `plant_${name.replaceAll('-', '_')}`);
 
 export const between = (n: number, low: number, high: number, soft: number) =>
   smooth(n, low - soft, low + soft) * (1 - smooth(n, high - soft, high + soft));

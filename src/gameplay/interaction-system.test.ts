@@ -353,3 +353,32 @@ it('looks out of a shape that the eye is in, at a find on the far side', () => {
   system.update();
   expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', { target: b, verb: 'scan' });
 });
+
+it('lets a plant be scanned only where nothing else is looked at, and says nothing of it', () => {
+  const { system, raycast, emit } = setup();
+  const seen = (id: typeof a, z: number, common: boolean) =>
+    system.register(id, 'scan', {
+      position: [0, 0, z],
+      radius: 10,
+      girth: 0.3,
+      yields: true,
+      ...(common && { common }),
+    });
+  raycast.mockReturnValue(null);
+  seen(a, -2, true);
+  system.update();
+  expect(system.scanInFocus).toBe(false);
+  expect(system.kind).toBeNull();
+  expect(emit).toHaveBeenLastCalledWith(
+    'interaction:focus-changed',
+    expect.objectContaining({ target: a }),
+  );
+  // An animal behind it comes first.
+  seen(b, -4, false);
+  system.update();
+  expect(emit).toHaveBeenLastCalledWith(
+    'interaction:focus-changed',
+    expect.objectContaining({ target: b }),
+  );
+  expect(system.kind).toBe('scan');
+});

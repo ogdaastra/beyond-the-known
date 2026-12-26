@@ -2,8 +2,9 @@ import type { GameServices, SaveSlotSummary, SaveSlotId } from '../contracts';
 import { shut } from '../core';
 import { manageSlots, checkpointTime, slotName, type SlotMenu } from './slots';
 import { difficultyField, type Difficulty } from './difficulty';
-import landscape from '../../assets/textures/title-bay.webp?url';
+import landscape from '../../assets/textures/title-arches.webp?url';
 import { menuAction } from './menu-icons';
+import { beating } from './title-beat';
 import './glass.css';
 import './menus.css';
 import './title.css';
@@ -22,7 +23,7 @@ const LEAVING_MS = 900;
 /** Keep the scene rendering, with input and automatic writes held until the choice is settled. */
 export function showTitle(
   root: HTMLElement,
-  { clock, bus, input }: GameServices,
+  { audio, clock, bus, input }: GameServices,
   checkpoint: SaveSlotSummary | undefined,
   play: (fresh: boolean) => Promise<void>,
   backup: () => void,
@@ -51,6 +52,11 @@ export function showTitle(
   };
   view.src = landscape;
   dialog.prepend(view);
+  const rest = beating(dialog, view, { audio, bus });
+  const tidy = () => {
+    rest();
+    dialog.remove();
+  };
   const actions = dialog.querySelector('.title-actions');
   const rules = dialog.querySelector<HTMLElement>('.title-difficulty');
   const status = dialog.querySelector<HTMLElement>('[role=status]');
@@ -109,13 +115,7 @@ export function showTitle(
     try {
       if (fresh) menu.difficulty?.begin(oneLife);
       await play(fresh);
-      shut(
-        dialog,
-        () => {
-          dialog.remove();
-        },
-        LEAVING_MS,
-      );
+      shut(dialog, tidy, LEAVING_MS);
       clock.setPaused(false);
       bus.emit('engine:paused', { paused: false });
       if (fresh) menu.playOpening();
@@ -198,7 +198,5 @@ export function showTitle(
   root.append(dialog);
   home();
   dialog.showModal();
-  return () => {
-    dialog.remove();
-  };
+  return tidy;
 }

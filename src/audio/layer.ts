@@ -27,6 +27,10 @@ export interface Passage {
    * `answer` how much of the room's answer there is to be, from 0 to 1.
    */
   pass(source: AudioNode, position?: Vec3, carry?: number, answer?: number, led?: Led): AudioNode;
+  /** A second way out of something that never stops, by way of the room, with nothing in it yet. */
+  reply?(source: AudioNode): GainNode | null;
+  /** How much of a sound from `away` metres the room gives back, where 1 is all that it ever does. */
+  share?(away: number, carry: number): number;
   /** Finds the way that a sound takes from there to the ear. */
   lead?(position: Vec3, manner: Manner): Led | undefined;
   /** Keeps `panner` where the sound is heard from, until `leave`. */

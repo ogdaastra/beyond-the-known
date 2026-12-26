@@ -1014,6 +1014,7 @@ export const materialModels: Readonly<Record<string, DepositModel>> = {
   gape_clam: {
     geometry: () => openingShape(gapeClam),
     opens: gapeClam,
+    stays: true,
     material: 'grain',
     chips: 0xb7a3d6,
     aim: 0.24,
