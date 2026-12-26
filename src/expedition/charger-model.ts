@@ -11,7 +11,7 @@ import { BAYS, isFull, type Cells } from './charger';
 import { Forge } from './forge';
 
 /** The middle of a charger over the floor it hangs above, and half of how wide and high it is. */
-export const chargerAt = { up: 1.42, wide: 0.24, high: 0.27, deep: 0.13 } as const;
+export const chargerAt = { up: 1.42, wide: 0.22, high: 0.27, deep: 0.13 } as const;
 
 const cream = 0xd8d0ba;
 const pale = 0xe9e3d0;
@@ -21,8 +21,9 @@ const steel = 0x7d8a92;
 const orange = 0xe8703a;
 const paper = 0xefe8d6;
 
-const PITCH = 0.098;
-const across = (bay: number) => (bay - (BAYS - 1) / 2) * PITCH;
+const PITCH = 0.09;
+/** The first one is on the left of whoever faces it. */
+const across = (bay: number) => ((BAYS - 1) / 2 - bay) * PITCH;
 /** The foot of a battery that stands in its bay. */
 const FOOT = 0.018;
 const STEPS = 5;
@@ -51,7 +52,7 @@ export function chargerShape(): { readonly body: Forge; readonly glow: Forge } {
       f.box(0xc98f4a, [0.012, 0.07, 0.007], { at: [0.036, up + 0.1, z + side * 0.012], grain: 0 });
     f.box(steel, [0.03, 0.012, 0.05], { at: [0.045, up + 0.19, z], grain: 0 });
     put(dark, [0.012, 0.142, 0.062], [0.066, -0.106, z], 0.004);
-    if (bay) f.box(0x3b5266, [0.07, 0.17, 0.006], { at: [0.05, up + 0.115, z - PITCH / 2] });
+    if (bay) f.box(0x3b5266, [0.07, 0.17, 0.006], { at: [0.05, up + 0.115, z + PITCH / 2] });
   }
   // Four screws, a paper label, and the lead that goes up into the wall.
   for (const side of [-1, 1])
@@ -78,15 +79,16 @@ export function chargerShape(): { readonly body: Forge; readonly glow: Forge } {
     });
   for (let i = 0; i < 3; i++)
     f.box(orange, [0.002, 0.024, 0.012], {
-      at: [deep + 0.0125, up + high - 0.026, -0.14 + i * 0.022],
+      at: [deep + 0.0125, up + high - 0.026, -0.13 + i * 0.022],
       grain: 0,
     });
-  f.tube(dark, 0.013, 0.013, 0.2, 8, { at: [0.022, up + high + 0.08, -0.15], grain: 0 });
+  f.tube(dark, 0.013, 0.013, 0.18, 8, { at: [0.022, up + high + 0.08, -0.15], grain: 0 });
   f.hoop(steel, 0.016, 0.005, 10, {
     at: [0.022, up + high + 0.03, -0.15],
     turn: [Math.PI / 2, 0, 0],
     grain: 0,
   });
+  put(steel, [0.05, 0.07, 0.07], [0.025, high + 0.2, -0.15], 0.012);
   // A lamp over the bays, so that they can be seen into.
   g.box(0xffe2b4, [0.012, 0.006, wide * 2 - 0.12], { at: [0.1, up + high - 0.053, 0], grain: 0 });
   return { body: f, glow: g };

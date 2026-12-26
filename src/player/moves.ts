@@ -331,6 +331,151 @@ export const gestures = {
       ],
     },
   },
+  /**
+   * The battery out of the back of a drive, down to the pack, and the next one into its place. The
+   * drive is held close by the other hand. `skimmer.ts` knows the same moments.
+   */
+  swap: {
+    holds: ['cell', 0.55, 1.5],
+    left: {
+      keys: [
+        from,
+        {
+          time: 0.32,
+          pose: pose([-0.06, -0.06, -0.41], [0.8, -0.1, -0.6], [0.25, -0.95, 0.15], loose, {
+            thumb: 0.3,
+            elbow: 0.75,
+          }),
+        },
+        {
+          time: 0.5,
+          pose: pose([-0.045, -0.1, -0.44], [0.82, -0.2, -0.54], [0.25, -0.95, 0.15], grasp, {
+            thumb: 0.85,
+            elbow: 0.75,
+          }),
+          hit: true,
+        },
+        {
+          time: 0.76,
+          pose: pose([-0.09, -0.05, -0.38], [0.8, 0.05, -0.6], [0.4, -0.75, 0.5], grasp, {
+            thumb: 0.9,
+            elbow: 0.7,
+          }),
+        },
+        {
+          time: 1.02,
+          pose: pose([-0.28, -0.45, -0.22], [0.1, -0.75, -0.65], [0.85, -0.3, 0.2], grasp, {
+            thumb: 0.8,
+            elbow: 0.6,
+          }),
+        },
+        {
+          time: 1.32,
+          pose: pose([-0.07, -0.045, -0.4], [0.8, 0, -0.6], [0.3, -0.9, 0.3], grasp, {
+            thumb: 0.9,
+            elbow: 0.75,
+          }),
+        },
+        {
+          time: 1.5,
+          pose: pose([-0.045, -0.1, -0.44], [0.82, -0.2, -0.54], [0.25, -0.95, 0.15], grasp, {
+            thumb: 0.85,
+            elbow: 0.75,
+          }),
+          hit: true,
+        },
+        {
+          time: 1.64,
+          pose: pose([-0.055, -0.065, -0.425], [0.8, 0, -0.6], [0.2, -0.95, 0.2], flat, {
+            thumb: 0.1,
+            elbow: 0.7,
+          }),
+        },
+        {
+          time: 1.75,
+          pose: pose([-0.045, -0.092, -0.44], [0.82, -0.12, -0.56], [0.2, -0.97, 0.15], flat, {
+            thumb: 0.1,
+            elbow: 0.72,
+          }),
+          hit: true,
+        },
+        back(2.1),
+      ],
+    },
+  },
+  /** A battery from the hip into a bay of the charger in front of them. */
+  load: {
+    holds: ['cell', 0, 0.56],
+    left: {
+      keys: [
+        from,
+        {
+          time: 0.12,
+          pose: pose([-0.27, -0.42, -0.25], [0.15, -0.7, -0.7], [0.85, -0.3, 0.2], grasp, {
+            thumb: 0.8,
+            elbow: 0.6,
+          }),
+        },
+        {
+          time: 0.4,
+          pose: near([-0.05, 0.02, 0.1], [0.28, 0.25, -0.93], [0.9, -0.3, 0.2], grasp, {
+            thumb: 0.85,
+          }),
+        },
+        {
+          time: 0.55,
+          pose: near([-0.035, -0.012, 0.05], [0.26, 0.15, -0.95], [0.9, -0.3, 0.2], grasp, {
+            thumb: 0.85,
+          }),
+          hit: true,
+        },
+        {
+          time: 0.7,
+          pose: near([-0.07, -0.02, 0.12], [0.26, 0.2, -0.94], [0.8, -0.5, 0.1], loose, {
+            thumb: 0.3,
+          }),
+        },
+        back(1.1),
+      ],
+    },
+  },
+  /** One out of a bay, and into the pack at the hip. */
+  unload: {
+    holds: ['cell', 0.26, 0.92],
+    left: {
+      keys: [
+        from,
+        {
+          time: 0.15,
+          pose: near([-0.06, -0.01, 0.11], [0.26, 0.2, -0.94], [0.85, -0.4, 0.1], loose, {
+            thumb: 0.3,
+          }),
+        },
+        {
+          time: 0.27,
+          pose: near([-0.035, -0.012, 0.05], [0.26, 0.15, -0.95], [0.9, -0.3, 0.2], grasp, {
+            thumb: 0.85,
+          }),
+          hit: true,
+        },
+        {
+          time: 0.5,
+          pose: pose([-0.12, -0.17, -0.42], [0.45, 0.3, -0.84], [0.85, -0.3, 0.4], grasp, {
+            thumb: 0.85,
+            elbow: 0.4,
+          }),
+        },
+        {
+          time: 0.8,
+          pose: pose([-0.27, -0.44, -0.24], [0.1, -0.75, -0.65], [0.85, -0.3, 0.2], grasp, {
+            thumb: 0.8,
+            elbow: 0.7,
+          }),
+        },
+        back(1.2),
+      ],
+    },
+  },
   /** Two fingers to the switch at the temple. */
   temple: {
     left: {

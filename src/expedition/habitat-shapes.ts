@@ -130,8 +130,8 @@ const corners: readonly Bay[] = [0, 1, 2, 3].map((quarter) => {
   const angle = Math.PI / 4 + (quarter * Math.PI) / 2;
   return { x: Math.cos(angle) * 2.5, z: -Math.sin(angle) * 2.5, angle: angle + Math.PI };
 });
-/** Metres from the middle of a room to the face of its flat walls, and along them past a door. */
-const WALL = { out: 2.72, along: 1.24 } as const;
+/** Metres from the middle of a room to the face of its flat walls, and along them past a door and its switch. */
+const WALL = { out: 2.72, along: 1.3 } as const;
 // One on either side of each door, or of where a door may come later.
 const walls: readonly Bay[] = [0, 1, 2, 3].flatMap((quarter) => {
   const angle = (quarter * Math.PI) / 2;
@@ -281,7 +281,7 @@ const shapes: Readonly<Record<string, Shape>> = {
   planter: fitting,
   battery: fitting,
   cradle: fitting,
-  charger: mounted(0.24, 1.7),
+  charger: mounted(0.22, 1.7),
   tank: fitting,
   shelf: fitting,
 };

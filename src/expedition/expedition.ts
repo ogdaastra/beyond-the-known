@@ -312,7 +312,8 @@ export class Expedition {
     const { put, take } = this.chores(cells);
     const some = (n: number) => `${n > 1 ? `${String(n)} ` : ''}power cell${n > 1 ? 's' : ''}`;
     const wait = rationed || !feeds(power) ? ' · waiting for power' : '';
-    if (put && take) return { text: `Swap ${some(put)} for charged ones` };
+    if (put && take)
+      return { text: `Swap ${some(put)} for ${put > 1 ? 'charged ones' : 'a charged one'}` };
     if (put) return { text: `Charge ${some(put)}${wait}` };
     if (!take) return { text: 'Battery charger · bring a used power cell', blocked: true };
     const best = Math.max(...cells.map((cell) => cell ?? 0));

@@ -34,6 +34,9 @@ const KICK = 26;
 /** As much charge as this in one frame came out of a new battery, and not out of a cable. */
 const BATTERY = 0.02;
 
+/** When the old battery is out of its slot and the new one is in it, and when both hands are back. */
+const SWAP = { out: 0.55, in: 1.5, done: 1.95 } as const;
+
 /** Charge, instruments, wake and sound for whichever handheld drive is fitted. */
 export class Skimmer implements GameSystem {
   readonly id = 'skimmer';
@@ -48,6 +51,8 @@ export class Skimmer implements GameSystem {
   /** The charge that was left a frame ago, or null when that says nothing about this one. */
   private held: number | null = null;
   private load = 0;
+  /** Seconds since they began to change its battery, or null. */
+  private swap: number | null = null;
   private told = -1;
   private last = '';
   private warned = false;
@@ -82,9 +87,11 @@ export class Skimmer implements GameSystem {
 
   get view() {
     const mode = this.movement();
-    if (!this.model || (mode !== 'swimming' && mode !== 'diving')) return null;
+    const swapping = this.swap !== null;
+    // On foot it only comes out to have its battery changed.
+    if (!this.model || (mode !== 'swimming' && mode !== 'diving' && !swapping)) return null;
     const { drive } = this.kit;
-    return { model: this.model.root, load: drive > 0 ? this.load : 0, charge: drive };
+    return { model: this.model.root, load: drive > 0 ? this.load : 0, charge: drive, swapping };
   }
 
   init(services: GameServices): void {
@@ -93,6 +100,8 @@ export class Skimmer implements GameSystem {
     this.off.push(
       services.bus.on('save:loaded', () => {
         this.load = 0;
+        this.swap = null;
+        this.model?.battery(true);
         this.held = null;
         this.last = '';
         this.warned = this.kit.drive < LOW;
@@ -128,23 +137,26 @@ export class Skimmer implements GameSystem {
     if (this.swap !== null) return null;
     const refusal = kit.eject('drive');
     if (refusal) return refusal;
-    this.cue('cell_out');
+    this.load = 0;
     this.swap = 0;
-    if (this.still()) this.fit();
     return null;
-  }
-  /** The new battery is in. */
-  private fit(): void {
-    this.kit.insert();
-    this.cue('cell_fit');
   }
   /** Their hands go on with the battery. */
   private change(dt: number): void {
     if (this.swap === null) return;
     const before = this.swap;
-    this.swap += dt;
-    if (before < SWAP.in && this.swap >= SWAP.in && !this.still()) this.fit();
-    if (this.swap >= SWAP.done || this.still()) this.swap = null;
+    // Without the movement there is nothing to wait for.
+    const now = this.still() ? SWAP.done : before + dt;
+    if (before < SWAP.out && now >= SWAP.out) {
+      this.cue('cell_out');
+      this.model?.battery(false);
+    }
+    if (before < SWAP.in && now >= SWAP.in) {
+      this.kit.insert();
+      this.model?.battery(true);
+      this.cue('cell_fit');
+    }
+    this.swap = now >= SWAP.done ? null : now;
   }
   private cue(name: string): void {
     this.services?.bus.emit('audio:cue', { cue: audioCueId(name), position: null });
@@ -153,6 +165,7 @@ export class Skimmer implements GameSystem {
   private charge(services: GameServices, wet: boolean, dt: number): State {
     const { kit } = this;
     const { camera } = services.render;
+    if (this.swap !== null) return wet ? 'ready' : 'stowed';
     if (this.load > 0 && kit.drive > 0) return 'running';
     const away = Math.hypot(camera.position.x - craftOrigin[0], camera.position.z - craftOrigin[2]);
     const docked = !wet && away < DOCK;
@@ -216,14 +229,12 @@ export class Skimmer implements GameSystem {
     }
     if (state === 'flat' && !this.emptied) {
       this.emptied = true;
-      const spare = [...kit.items.values()].some(
-        ({ id, use }) => use?.charge && kit.pack.count(id),
-      );
+      const spare = (kit.bestCell()?.charge ?? 0) > 0.02;
       const key = keyName(services.input, 'recharge');
       bus.emit('ui:notification', {
         kind: 'system',
         text: spare
-          ? `Skimmer flat. Press ${key} to fit a power cell.`
+          ? `Skimmer flat. Press ${key} to change its power cell.`
           : 'Skimmer flat. It charges slowly in open air, and quickly beside the craft.',
       });
     }
@@ -274,6 +285,7 @@ export class Skimmer implements GameSystem {
     const mode = this.movement();
     const wet = mode === 'swimming' || mode === 'diving';
     if (!wet) this.load = 0;
+    this.change(dt);
     this.report(services, this.charge(services, wet, dt));
     this.sound(services, kit.drive > 0 ? this.load : 0);
     this.power(services, wet);

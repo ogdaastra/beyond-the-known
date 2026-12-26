@@ -586,6 +586,7 @@ export const tools: readonly Source[] = [
   from('SSE_Library_MECHANICAL', 'MECHLock_Lock opens; could be door; gun or other small_CS_USC', [
     { name: 'fit', at: [[5.52, 6.1]] },
     { name: 'cell', at: [[2.1, 2.9]] },
+    { name: 'cell-out', at: [[11.2, 11.66]], fade: [0.003, 0.08] },
     { name: 'breaker', at: [[7.33, 7.95]], fade: [0.003, 0.1] },
   ]),
   from('SSE_Library_MECHANICAL', 'MECHSwtch_Footsteps; turning off several light switches_CS_USC', [
