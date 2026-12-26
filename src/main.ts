@@ -1764,10 +1764,15 @@ async function boot(): Promise<void> {
           const offScan = find ? scanner.register(id, find) : undefined;
           const offFocus = interaction.register(id, 'pet', site, () => ({
             text: 'Pet',
+            name: find && discovery.isRecorded(find) ? content.discovery(find)?.title : undefined,
             // It holds still to be scanned as well.
             scan: find && !discovery.isRecorded(find) ? 'Scan' : undefined,
           }));
+          const offRecord = bus.on('discovery:recorded', (fresh) => {
+            if (fresh.discovery === find) interaction.relabel();
+          });
           return () => {
+            offRecord();
             offFocus();
             offScan?.();
           };

@@ -48,9 +48,11 @@ export class ScannerSystem implements GameSystem {
     if (this.services) throw new Error('Scanner already active');
     this.services = services;
     this.offFocus = services.bus.on('interaction:focus-changed', ({ target }) => {
+      // The same thing under other words, as after a scan, does not begin it again.
+      const other = target !== this.focus;
       this.focus = target;
       // What has been read is not offered again. The scanner still says so until the key is let go.
-      if (target || !this.done) this.held = 0;
+      if (target ? other : !this.done) this.held = 0;
     });
     this.offLoad = services.bus.on('save:loaded', () => {
       this.held = 0;
