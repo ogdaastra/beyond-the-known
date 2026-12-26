@@ -1,10 +1,10 @@
-import type { Object3D } from 'three';
+import type { Mesh, Object3D } from 'three';
 import type { ToolNeed } from '../contracts';
 import { cutterLights } from './arc-cutter';
 import type { Deposits } from './deposits';
 import type { Expedition } from './expedition';
 import { HeldTools } from './held-tool';
-import type { HeldName } from './printed/held';
+import type { DrawnName, HeldName } from './printed/held';
 import type { Salvage } from './salvage';
 import type { LivingSamples } from './samples';
 import type { ToolCell } from './tool-cell';
@@ -37,6 +37,9 @@ const names: Record<HandTool, HeldName> = {
 export class HandTools {
   private readonly tools = new HeldTools();
   private cutter: ReturnType<typeof cutterLights> | null = null;
+  /** One of the parts of something that is put down, drawn beside the game with the tools. */
+  readonly part = (name: DrawnName): Mesh => this.tools.get(name);
+
   /** For the layer that the hands are drawn in. See `HeldTools`. */
   readonly sample = this.tools.sample;
 

@@ -53,7 +53,7 @@ export function mountBasin(
   // The dish has no shell of its own, and the stalks are too thin to point at.
   parts.push(
     hitbox(physics, 'basin_seabed_resonator', drowned.dish, [3.1, 0.12, 3.1]),
-    ...caveFronds.map(([x, y, z, high]) =>
+    ...[...caveFronds, ...dishFronds].map(([x, y, z, high]) =>
       hitbox(
         physics,
         'basin_tide_glass_fronds',

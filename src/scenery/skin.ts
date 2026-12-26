@@ -15,6 +15,7 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import { dice, mix, smooth } from './growth';
+import type { Sway } from '../contracts';
 import type { Kind } from './kind';
 
 /** What every plant feels, shared by all of them. */
@@ -287,27 +288,45 @@ export function skin(kind: Kind, all: Shared): MeshLambertMaterial {
     };
   if (kind.deep) material.defines['SEA_OWN_LAMPS'] = '';
   material.userData['reach'] = reach;
+  const own = {
+    ...all,
+    growReach: reach,
+    growTintA: { value: new Color(kind.tints[0]) },
+    growTintB: { value: new Color(kind.tints[1]) },
+    growLight: { value: new Color(kind.glow ?? 0) },
+    growAlways: { value: kind.always ? 1 : 0 },
+    growDrifts: { value: kind.drifts ? 1 : 0 },
+    growSoft: { value: kind.soft ? 1 : 0 },
+    growGrain: grain,
+    growKeeps: { value: new Vector2(kind.keeps ?? 0, kind.folds === 'beat' ? 1 : 0) },
+    growFolds: {
+      value: new Vector4(...folds.map((when) => (when === kind.folds ? 1 : 0))),
+    },
+  };
+  material.userData['own'] = own;
   dress(
     material,
-    {
-      ...all,
-      growReach: reach,
-      growTintA: { value: new Color(kind.tints[0]) },
-      growTintB: { value: new Color(kind.tints[1]) },
-      growLight: { value: new Color(kind.glow ?? 0) },
-      growAlways: { value: kind.always ? 1 : 0 },
-      growDrifts: { value: kind.drifts ? 1 : 0 },
-      growSoft: { value: kind.soft ? 1 : 0 },
-      growGrain: grain,
-      growKeeps: { value: new Vector2(kind.keeps ?? 0, kind.folds === 'beat' ? 1 : 0) },
-      growFolds: {
-        value: new Vector4(...folds.map((when) => (when === kind.folds ? 1 : 0))),
-      },
-    },
+    own,
     (kind.stone ? 'stone' : kind.folds ? 'folds' : 'leaf') +
       (kind.keeps === undefined ? '' : '-keeps'),
   );
   return material;
+}
+
+/** How one of a kind moves, for whoever draws it again to light it up. It has to be in its `skin`. */
+export function swayOf({ folds, keeps }: Kind, material: Material): Sway {
+  const defines = {
+    GROW_GIVES: '',
+    ...(folds && { GROW_FOLDS: '' }),
+    ...(keeps !== undefined && { GROW_KEEPS: '' }),
+  };
+  return {
+    key: `grow ${Object.keys(defines).join(' ')}`,
+    defines,
+    uniforms: material.userData['own'] as Sway['uniforms'],
+    head: pose,
+    move,
+  };
 }
 
 /** The soft dark under whatever stands on the ground, or the light that falls from it. */

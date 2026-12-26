@@ -110,6 +110,7 @@ import { Unstuck } from './expedition/unstuck';
 import { HabitatSystem } from './expedition/habitat-system';
 import { HomePage } from './expedition/home-page';
 import { HomeWatch } from './expedition/home-watch';
+import { Bellows } from './expedition/bellows';
 import { BellLines } from './expedition/bell-lines';
 import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
@@ -170,7 +171,7 @@ import {
 } from './wildlife';
 import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
-import { Scenery, Stir, coverMap } from './scenery';
+import { PlantScan, Scenery, Stir, coverMap } from './scenery';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { courtCradle, mountReturn, returnCradle, ringCradle } from './world/homeward';
@@ -626,6 +627,9 @@ async function boot(): Promise<void> {
     },
   };
   let survival: SurvivalSystem | undefined;
+  /** How the scanner learns of something that moves about, or grows in great numbers. */
+  let watched: LandSenses['watch'] | undefined;
+  let plants: PlantScan | undefined;
   let land: LivingLand | undefined;
   let townsfolk: CityLife | undefined;
   let cityParts: ReturnType<typeof cityControls> | undefined;
@@ -1131,6 +1135,7 @@ async function boot(): Promise<void> {
   let deposits: Deposits | undefined;
   let decoys: Decoys | undefined;
   let bellLines: BellLines | undefined;
+  let bellows: Bellows | undefined;
   let salvage: Salvage | undefined;
   let diver: Breath | undefined;
   let samples: LivingSamples | undefined;
@@ -1160,15 +1165,17 @@ async function boot(): Promise<void> {
         ? (decoys?.drop(id, use.lure) ?? null)
         : use?.line
           ? (bellLines?.start() ?? null)
-          : use?.charge
-            ? power()
-            : use?.breath
-              ? breathe(use.breath)
-                ? null
-                : 'Your air is already full.'
-              : use
-                ? kit.survival.take(use)
-                : 'That cannot be used.';
+          : use?.bellows
+            ? (bellows?.stand() ?? null)
+            : use?.charge
+              ? power()
+              : use?.breath
+                ? breathe(use.breath)
+                  ? null
+                  : 'Your air is already full.'
+                : use
+                  ? kit.survival.take(use)
+                  : 'That cannot be used.';
       // A power cell stays theirs, with whatever is left in it.
       if (!refusal && !use?.charge) kit.consume(id);
       return refusal;
@@ -1361,7 +1368,21 @@ async function boot(): Promise<void> {
       still,
     );
     persistence.register(bellLines.saveProvider());
-    systems.push(decoys, bellLines);
+    bellows = new Bellows(
+      kit,
+      interaction,
+      () =>
+        vehicles?.piloted || cabs?.aboard
+          ? 'Not from in here.'
+          : habitats?.here()
+            ? 'It has to stand under water.'
+            : null,
+      breathe,
+      still,
+      (name) => tools?.part(name),
+    );
+    persistence.register(bellows.saveProvider());
+    systems.push(decoys, bellLines, bellows);
     samples = new LivingSamples(interaction, kit, () => alive);
     tools = new HandTools(kit, {
       deposits,
@@ -1649,6 +1670,15 @@ async function boot(): Promise<void> {
     };
     const shining: Lamp[] = [];
     const pod = drifters(content);
+    const watch: LandSenses['watch'] = (id, discovery, site) => {
+      const offScan = scanner.register(id, discovery);
+      const offFocus = interaction.register(id, 'scan', site);
+      return () => {
+        offFocus();
+        offScan();
+      };
+    };
+    watched = watch;
     const senses: Omit<LandSenses, 'indoors'> = {
       craft: () => vehicles?.hullAt ?? cabs?.hullAt ?? null,
       bow: () => cabs?.bow ?? null,
@@ -1676,14 +1706,7 @@ async function boot(): Promise<void> {
         else survival?.shoved();
       },
       still: () => settings.values.reducedMotion,
-      watch: (id, discovery, site) => {
-        const offScan = scanner.register(id, discovery);
-        const offFocus = interaction.register(id, 'scan', site);
-        return () => {
-          offFocus();
-          offScan();
-        };
-      },
+      watch,
     };
     const veils = new Veils(senses);
     const sea = new LivingSea(
@@ -1755,7 +1778,11 @@ async function boot(): Promise<void> {
       new FocusSites(interaction, scanner, pod),
     );
     systems.push(
-      new ScanHighlight(interaction, scanning, (id) => deposits?.form(id) ?? null),
+      new ScanHighlight(
+        interaction,
+        scanning,
+        (id) => deposits?.form(id) ?? plants?.form(id) ?? null,
+      ),
       new ScanFeedback(
         {
           get progress() {
@@ -1867,9 +1894,12 @@ async function boot(): Promise<void> {
         ...deepGrowth(eyeAt),
       ],
     });
+    plants = watched && new PlantScan(scenery, { watch: watched });
     systems.push(
       scenery,
+      ...(plants ? [plants] : []),
       new Stir({
+        ...(watched && { watch: watched }),
         tops: (names, at, metres) => scenery.tops(names, at, metres),
         indoors: () => !!habitats?.here() || !!cabs?.sheltered,
         under: () => (realm?.inside ? SEA : null),
@@ -1923,6 +1953,7 @@ async function startScene(
     const giantLife = systems.find((system) => system instanceof GiantLife);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const bellLines = systems.find((system) => system instanceof BellLines);
+    const bellows = systems.find((system) => system instanceof Bellows);
     const scenery = systems.find((system) => system instanceof Scenery);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
@@ -1939,6 +1970,7 @@ async function startScene(
       ...(giantLife && { giantLife }),
       ...(slopeLife && { slopeLife }),
       ...(bellLines && { bellLines }),
+      ...(bellows && { bellows }),
       ...(scenery && { scenery }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),
