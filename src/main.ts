@@ -117,6 +117,7 @@ import { Bellows } from './expedition/bellows';
 import { BellLines } from './expedition/bell-lines';
 import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
+import { Waysides } from './expedition/wayside';
 import { Fragments } from './expedition/fragments';
 import { ItemFeed } from './expedition/item-feed';
 import { Outing } from './expedition/outing';
@@ -209,6 +210,7 @@ import { quietSea } from './quiet-sea';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
+import { stances as waysideStances, waysides } from './world/wayside/plan';
 import { mountDescent } from './world/descent';
 import { mountPassages } from './world/passages';
 import { mountWrecks } from './world/wrecks';
@@ -1745,6 +1747,19 @@ async function boot(): Promise<void> {
       };
     };
     watched = watch;
+    const passed = new Waysides({
+      places: waysides,
+      stances: waysideStances,
+      watch: (id, discovery) => {
+        const offScan = scanner.register(id, discovery);
+        const offFocus = interaction.register(id, 'scan');
+        return () => {
+          offFocus();
+          offScan();
+        };
+      },
+    });
+    systems.push(passed);
     const senses: Omit<LandSenses, 'indoors'> = {
       craft: () => vehicles?.hullAt ?? cabs?.hullAt ?? null,
       bow: () => cabs?.bow ?? null,
@@ -1855,7 +1870,7 @@ async function boot(): Promise<void> {
       new ScanHighlight(
         interaction,
         scanning,
-        (id) => deposits?.form(id) ?? plants?.form(id) ?? null,
+        (id) => deposits?.form(id) ?? passed.form(id) ?? plants?.form(id) ?? null,
       ),
       new ScanFeedback(
         {

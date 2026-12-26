@@ -14,6 +14,7 @@ import { pylons } from '../../../src/world/expanse/plan';
 import { land as shape } from '../land';
 import { animals, roaming, STRAINED, straining, wading } from './animals';
 import { materials, type Rule, type Zone } from './materials';
+import { settled } from './settled';
 import { readLand, roll, spotAt, type Spot } from './survey';
 
 type Site = [x: number, z: number, size: number, below?: number];
@@ -111,6 +112,10 @@ const files = [...list('deposits').filter((file) => !last.includes(file)), ...la
   deposits: read(`deposits/${file}`) as Deposit[],
 }));
 const everything = files.flatMap(({ deposits }) => deposits);
+/** What `stretches.ts` has laid since. It stays, and it stays last. */
+const later = new Map(
+  everything.map(({ id, sites }) => [id, sites.splice(settled[id] ?? sites.length)]),
+);
 const wanted = new Map(
   everything.map(({ id, sites }) => [id, materials[id]?.city ?? sites.length]),
 );
@@ -147,6 +152,8 @@ for (const { id, sites } of everything) {
   const less = (wanted.get(id) ?? 0) - sites.length;
   if (materials[id] && less > 0) console.log(`  ${id} IS ${less} SHORT`);
 }
+for (const deposit of everything)
+  deposit.sites = [...deposit.sites, ...(later.get(deposit.id) ?? [])];
 if (!look)
   for (const { file, deposits } of files)
     writeFileSync(join(content, 'deposits', file), `${JSON.stringify(deposits, null, 2)}\n`);
