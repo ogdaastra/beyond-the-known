@@ -49,7 +49,13 @@ test('the fabricator holds its hologram out to whoever walks up, who can go on w
     await expect(sheet.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
   await expect(prompt(page)).toBeHidden();
   await make(page, 'Horn cord');
+  // That very thing lies on the plate afterwards, and the drawer has given way to it.
+  await page.waitForFunction(
+    () => (window as Host).__BTK__?.render.scene.getObjectByName('printed-itm_horn_cord')?.visible,
+  );
+  await expect(sheet).toHaveAttribute('data-aside', '');
   await (await thing(page, 'Horn cord')).click();
+  await expect(sheet).not.toHaveAttribute('data-aside');
   await expect(sheet.getByRole('status')).toContainText('Horn cord made', { timeout: 60000 });
 
   // Put away by hand, it stays away until they have been somewhere else.

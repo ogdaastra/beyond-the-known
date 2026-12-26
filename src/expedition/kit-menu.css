@@ -693,7 +693,12 @@
   font-weight: 600;
 }
 .kit-actions
-  button:first-child:not([aria-disabled='true'], [data-key='split'], [data-key='discard']):hover {
+  button:first-child:not(
+    [aria-disabled='true'],
+    [data-working],
+    [data-key='split'],
+    [data-key='discard']
+  ):hover {
   background: #ffdcae;
 }
 .kit-actions button[aria-disabled='true'] {

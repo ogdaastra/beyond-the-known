@@ -1,7 +1,6 @@
 import {
   BufferGeometry,
   Color,
-  DoubleSide,
   Float32BufferAttribute,
   Group,
   Mesh,
@@ -22,24 +21,26 @@ import {
   type Vec3,
 } from '../contracts';
 import type { Bench } from './expedition';
-import { fabricatorShape, hatchAt } from './fabricator-shape';
+import { bedAt, fabricatorShape, hatchAt } from './fabricator-shape';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
 import type { Maker, OpenBench } from './bench-menu';
 import type { Site } from './wall-projector';
 
 /** Where the hull stands on the level landing. The bay opens to the west, towards the player. */
 export const craftOrigin: Vec3 = [29, 8, 85.2];
+/** From the machine's own space to where it stands in here, looking out of the open end. */
+const inCraft = ([x, y, z]: Vec3): Vec3 => [0.8 - x, y + 0.14, -z];
+const frame = { position: new Vector3(...craftOrigin), turn: new Quaternion() };
 /** Where its fabricator stands, which looks out of the open end. */
 const fabricatorSite: Site = {
-  frame: { position: new Vector3(...craftOrigin), turn: new Quaternion() },
+  frame,
   at: [0.505, 0.28, 0],
   angle: Math.PI,
   half: 0.75,
   // The machine stands 0.14 up in here, and its front is at 0.8 - hatchAt.face.
   hatch: { face: 0.505 - (0.8 - hatchAt.face), up: hatchAt.up + 0.14 - 0.28, aside: hatchAt.aside },
+  plate: { frame, at: inCraft(bedAt), angle: Math.PI, head: 'rails' },
 };
-/** Its carriage waits here, over the plate. */
-const headAt = [0.82, 1.84, 0.12] as const;
 export const benchTarget = entityId('craft_fabricator');
 export const lockerTarget = entityId('craft_locker');
 
@@ -399,9 +400,6 @@ function interior(): BufferGeometry {
   return f.bakeRoom(lamps, 0x6e685e, room);
 }
 
-/** From the machine's own space to where it stands in here, looking out of the open end. */
-const inCraft = ([x, y, z]: Vec3): Vec3 => [0.8 - x, y + 0.14, -z];
-
 /** Light strips, dials and the machine's own lamps. Unlit, and slightly over white. */
 function lights(): BufferGeometry {
   const f = new Forge(0);
@@ -484,24 +482,12 @@ export class SurveyCraft implements GameSystem {
   private readonly colliders: ColliderHandle[] = [];
   private readonly off: Unsubscribe[] = [];
   private services: GameServices | null = null;
-  private readonly head = new Group();
-  private readonly beam = new Mesh(
-    new Forge(0).cone(0xffffff, 0.09, 0.62, 10, { at: [0, -0.31, 0], grain: 0 }).build(0.001),
-    new MeshBasicMaterial({
-      color: 0x9ff3ff,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      side: DoubleSide,
-    }),
-  );
   private readonly tip = new MeshBasicMaterial({ color: 0xff8a4a });
 
   constructor(
     private readonly interactions: Registrar,
     private readonly bench: Bench,
     private readonly open: OpenBench,
-    private readonly working: () => number,
     private readonly still: () => boolean = () => false,
   ) {}
 
@@ -537,22 +523,13 @@ export class SurveyCraft implements GameSystem {
       const part = parts[i];
       if (part) part.name = `survey-craft-${name}`;
     }
-    const carriage = new Mesh(
-      new Forge(0)
-        .panel(0x5b6b74, [0.34, 0.1, 0.2], { grain: 0 }, 0.02)
-        .tube(0xc9c4ae, 0.06, 0.03, 0.12, 20, { at: [0, -0.1, 0], grain: 0 })
-        .build(0.001),
-      baked,
-    );
-    this.head.add(carriage, this.beam);
-    this.head.position.set(...headAt);
     const beacon = new Mesh(new Forge(0).rock(0xffffff, 0.075, {}, 1).build(0.001), this.tip);
     beacon.position.set(0.35, 5.98, -0.7);
-    root.add(...parts, this.head, beacon);
+    root.add(...parts, beacon);
     render.add(root, 'world');
     this.off.push(() => {
       render.remove(root);
-      for (const part of [...parts, carriage, beacon]) part.geometry.dispose();
+      for (const part of [...parts, beacon]) part.geometry.dispose();
       for (const material of [paint, baked, bright, shade]) material.dispose();
     });
 
@@ -603,17 +580,10 @@ export class SurveyCraft implements GameSystem {
     return target === benchTarget ? { bench: this.bench, site: fabricatorSite } : null;
   }
 
-  private sweep = 0;
   private readonly amber = new Color(0xff8a4a);
-  update(dt: number): void {
+  update(): void {
     const { services } = this;
     if (!services) return;
-    const work = this.working();
-    if (work > 0 && !this.still()) this.sweep += dt * 5.2;
-    this.head.position.z = headAt[2] + (work > 0 ? 0.2 * Math.sin(this.sweep) : 0);
-    this.head.position.x = headAt[0];
-    this.beam.material.opacity = work > 0 ? 0.55 : 0;
-    this.beam.visible = work > 0;
     // A slow masthead lamp. It says that someone still lives here.
     const pulse = this.still()
       ? 0.8
@@ -626,8 +596,6 @@ export class SurveyCraft implements GameSystem {
     if (!services) return;
     for (const collider of this.colliders.splice(0)) services.physics.removeCollider(collider);
     for (const off of this.off.splice(0)) off();
-    this.beam.geometry.dispose();
-    this.beam.material.dispose();
     this.tip.dispose();
     this.root.clear();
     this.services = null;

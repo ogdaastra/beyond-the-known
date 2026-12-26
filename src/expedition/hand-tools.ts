@@ -112,7 +112,7 @@ export function habitatBuilder(): Held {
   f.panel(dark, [0.036, 0.13, 0.05], { at: [0, -0.02, 0.02], turn: [0.22, 0, 0], grain: 0 }, 0.01);
   for (let i = 0; i < 4; i++)
     f.box(orange, [0.039, 0.006, 0.053], {
-      at: [0, -0.06 + i * 0.022, 0.029 - i * 0.005],
+      at: [0, -0.06 + i * 0.022, 0.011 + i * 0.005],
       turn: [0.22, 0, 0],
       grain: 0,
     });
