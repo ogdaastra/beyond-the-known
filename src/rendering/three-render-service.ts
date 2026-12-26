@@ -210,6 +210,8 @@ export function createThreeRenderService(
   let airExposure: number | undefined;
   /** How much wider the eye has opened than it would in daylight. */
   let gape = 1;
+  /** How much of the sun is in it, from 0 to 1. */
+  let glare = 0;
   let immersion = 0;
   let sheltered = false;
   let target = 0;
@@ -390,7 +392,7 @@ export function createThreeRenderService(
       const { x, y, z } = camera.position;
       const open = openSky.at(x, y, z);
       const closed = 1 - MathUtils.smoothstep(open, 0.02, 0.4);
-      const wide = 1 + 1.3 * closed * Math.min(1, level) * (1 - under);
+      const wide = (1 + 1.3 * closed * Math.min(1, level) * (1 - under)) * (1 - 0.26 * glare);
       const wider = jumped
         ? wide
         : gape + (wide - gape) * (1 - Math.exp(-dt * (wide > gape ? 0.7 : 1.6)));
@@ -567,6 +569,9 @@ export function createThreeRenderService(
         if (before !== null) plunge(eyesWet, eyesDepth);
       } else if (before === null || depth > 0 !== submerged) plunge(depth > 0, depth);
       else if (depth > 0) readDepth(depth, true);
+    },
+    dazzle(next) {
+      glare = next;
     },
     setSeaShade(spine, half = 1, depth = 0.5) {
       seaLight.shade(spine, half, depth);

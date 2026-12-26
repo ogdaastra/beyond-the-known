@@ -14,3 +14,5 @@ export { blown, DustVoice } from './dust-voice';
 export { UnderVoice } from './under-voice';
 export { Music } from './music';
 export { MusicDirector } from './music-director';
+export { roarCues } from './who-speaks';
+export { Ears } from './ears';

@@ -28,8 +28,17 @@ export interface Explorer {
   aboard(): boolean;
   /** Their mask is over their face. */
   masked(): boolean;
-  /** Feet that have come down so far, hands on a new hold, and strokes that caught the water. */
-  moves(): { readonly steps: number; readonly holds: number; readonly pulls: number } | null;
+  /**
+   * Feet that have come down so far, hands on a new hold, strokes that caught the water, and palms laid
+   * on a wall. The last one came down that hard, from 0 to 1.
+   */
+  moves(): {
+    readonly steps: number;
+    readonly holds: number;
+    readonly pulls: number;
+    readonly touches?: number;
+    readonly touch?: number;
+  } | null;
   /** The lamp in use is burning. */
   lamp(): boolean;
   /** Metres of running water over the ground there. */
@@ -128,8 +137,8 @@ export class OwnSounds implements GameSystem {
   private readonly feet: [number, number, number] = [0, 0, 0];
   private known = false;
   private mode: MovementMode = 'walking';
-  /** Steps, holds and strokes that have been heard. */
-  private readonly heard = { steps: 0, holds: 0, pulls: 0 };
+  /** Steps, holds, strokes and palms that have been heard. */
+  private readonly heard = { steps: 0, holds: 0, pulls: 0, touches: 0 };
   private falling = 0;
   private leaping = 0;
   private wet = false;
@@ -306,9 +315,10 @@ export class OwnSounds implements GameSystem {
     const { mode, speed, heard, explorer } = this;
     const moves = explorer.moves();
     if (!moves) return;
-    const { steps, holds, pulls } = moves;
+    const { steps, holds, pulls, touches = 0, touch = 0 } = moves;
+    const touched = touches > heard.touches;
     const [stepped, held, pulled] = [steps > heard.steps, holds > heard.holds, pulls > heard.pulls];
-    Object.assign(heard, { steps, holds, pulls });
+    Object.assign(heard, { steps, holds, pulls, touches });
     if (!audible) return;
     if (stepped) {
       const level = Math.hypot(speed.x, speed.z);
@@ -322,6 +332,7 @@ export class OwnSounds implements GameSystem {
         if (Math.random() < 0.6) this.play('suit_rustle', 0.8);
       }
     }
+    if (touched) this.play('step_hold', 0.2 + 0.6 * touch, [this.way(-0.6, 0.1, 1)]);
     if (pulled)
       this.play(
         mode === 'swimming' ? 'stroke_surface' : 'stroke_under',

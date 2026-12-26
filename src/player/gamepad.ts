@@ -37,6 +37,15 @@ interface Sink {
   gone(): void;
 }
 
+/** What the browser says about the motors of a pad. TypeScript doesn't know the list of them yet. */
+interface Actuator {
+  readonly effects?: readonly string[];
+  playEffect?(type: string, how: Readonly<Record<string, number>>): Promise<unknown>;
+  reset?(): Promise<unknown>;
+}
+/** Milliseconds that the motors go on by themselves. Whoever wants more has to ask again before that. */
+const LASTS = 130;
+
 const REPEATS = new Set(['PadUp', 'PadDown', 'PadLeft', 'PadRight']);
 
 /** Direction as it is, and strength from 0 at rest to 1 at the rim. */
@@ -98,6 +107,36 @@ export class Gamepads {
       );
     } catch {
       return [];
+    }
+  }
+
+  /**
+   * Turn the motors, each from 0 to 1: the heavy one, the light one, and the one in the right trigger.
+   * An Xbox pad has that one, and others leave it out.
+   */
+  shake(low: number, high: number, pull = 0): void {
+    for (const pad of this.pads()) {
+      const motors = (pad as { readonly vibrationActuator?: Actuator | null }).vibrationActuator;
+      if (!motors) continue;
+      // The page can lose the pad at any moment, and then there is nothing left to be felt.
+      const lost = () => undefined;
+      try {
+        if (low + high + pull <= 0) void motors.reset?.().catch(lost);
+        else {
+          const pulls = motors.effects?.includes('trigger-rumble');
+          void motors
+            .playEffect?.(pulls ? 'trigger-rumble' : 'dual-rumble', {
+              startDelay: 0,
+              duration: LASTS,
+              strongMagnitude: Math.min(1, low),
+              weakMagnitude: Math.min(1, high),
+              ...(pulls && { leftTrigger: 0, rightTrigger: Math.min(1, pull) }),
+            })
+            .catch(lost);
+        }
+      } catch {
+        // An older browser refuses at once.
+      }
     }
   }
 
