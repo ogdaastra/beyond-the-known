@@ -28,6 +28,8 @@ import {
 import { fallen, stack, tor } from './parts';
 import { slopes, verges } from './slopes';
 import { sandstone, way } from './sounding-rock';
+import { hangs, parted } from './parted';
+import { inYard } from './yard';
 
 /**
  * The red country. Sheets of rust-coloured rock that slid past each other, all tipped the same way,
@@ -35,7 +37,7 @@ import { sandstone, way } from './sounding-rock';
  * came down, and all that stood past the far wall of the cleft has sunk (`sunk.ts`).
  *
  * Ways in: two gaps in the first region's southern hills, or the water of the cleft from either end.
- * Ways across the cleft: a block jammed in it in the east, and one more that has to be put right
+ * Ways across the cleft: a cut block in the east (`parted.ts`), and one more that has to be put right
  * first. A bridge of rock in the west leads only to what is left of the other side there.
  */
 
@@ -111,10 +113,13 @@ function slab([x0, y0, z0, long, thick, wide, turn]: (typeof hanging)[number]): 
   };
 }
 /** Where rock is allowed to hang. */
-export const adrift: readonly Box[] = hanging.map(([x, y, z, long, thick, wide]) => {
-  const reach = max(long, wide) + 3;
-  return [x - reach, y - thick * 3.4 - 4, z - reach, x + reach, y + thick + 4, z + reach];
-});
+export const adrift: readonly Box[] = [
+  ...hanging.map(([x, y, z, long, thick, wide]): Box => {
+    const reach = max(long, wide) + 3;
+    return [x - reach, y - thick * 3.4 - 4, z - reach, x + reach, y + thick + 4, z + reach];
+  }),
+  ...hangs,
+];
 
 export function pieces(height: (x: number, z: number) => number): Piece[] {
   const list: Piece[] = [];
@@ -152,7 +157,33 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
   ];
   for (const way of [east, west, along])
     list.push(...road(way, { lean: 0.42, fill: 0.6, wild: 0.9, top: 110 }));
-  list.push(...level(lip.at, lip.r, -10));
+
+  // The cliff behind the hoops, from the lip down to the trough in the north.
+  list.push(
+    mesa(
+      [
+        [45, 422],
+        [58, 418.5],
+        [72, 420],
+        [84, 423],
+        [85, 428],
+        [76, 430.5],
+        [60, 428.8],
+        [47, 429],
+      ],
+      {
+        top: (x, z) => 58.5 - 0.11 * (x - 58) + 0.2 * (z - 424),
+        foot: 38,
+        soft: [
+          [47.6, 1.6, 1],
+          [54, 1.4, 0.8],
+        ],
+        wander: 0.2,
+        steep: 0.07,
+        paint: 'rock',
+      },
+    ),
+  );
 
   // ---- The cleft. ----
   for (const bed of clefts)
@@ -268,20 +299,6 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     ),
     // The far end of it stands by itself now, with the sea all round.
     stack([-341, 501], 12, { top: 38.6, foot: -30, steep: 0.05, soft: [[1, 3, 3]] }),
-    boulder([44, 34, 479], 13, 77, 0.8),
-    boulder([54, 27, 484], 8, 78, 0.8),
-    ...road(
-      [
-        [lip.at[0] - 6, lip.at[1], lip.at[2] + 10, 2.6],
-        [44, 44, 464, 2],
-        [44, 42.6, 480, 2.4],
-        [48, 42, 496, 2.2],
-        [62, 39, 510, 2.8],
-      ],
-      { lean: 0.5, fill: 0.16, wild: 0.8, top: 90 },
-    ),
-    // The hollow under that end would hold somebody who fell into it.
-    blob([47, 29.6, 509], [8, 4, 8], { add: true, wild: 0.2, paint: 'rock' }),
   );
 
   // ---- What sank. One way in under the rock for each part of it, and light at the end of it. ----
@@ -339,18 +356,20 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     [62, 588, 3.6, 8],
   ] as const)
     list.push(stack([x, z], r, { top, foot: -44, steep: 0.08 }));
-  for (const [x, z, size, high] of [
-    [-180, 510, 6, 6],
-    [6, 446, 5, 5],
-  ] as const)
-    list.push(...tor([x, z], { r: size, base: height(x, z), high }));
+  list.push(...tor([-180, 510], { r: 6, base: height(-180, 510), high: 6 }));
 
   const chips = (
     line: readonly P2[],
     count: number,
     size: readonly [number, number],
     seed: number,
-  ) => list.push(...fallen(height, line, count, size, seed, 7));
+  ) =>
+    list.push(
+      // None of them lies about on the open ground round the hoops.
+      ...fallen(height, line, count, size, seed, 7).filter(
+        ({ box: [x0, , z0, x1, , z1] }) => !inYard((x0 + x1) / 2, (z0 + z1) / 2),
+      ),
+    );
   chips(
     [
       [-420, 440],
@@ -405,6 +424,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     chips(line, count, [0.8, 3.4], seed);
   // Last of all, so that nothing cuts them.
   for (const piece of hanging) list.push(slab(piece));
+  list.push(...parted());
   // The jammed blocks in the cleft shed smaller ones to its bed.
   for (let i = 0; i < 26; i++) {
     const bed = clefts[i % 3] ?? [];

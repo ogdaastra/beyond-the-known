@@ -1,10 +1,21 @@
-import type { Vec3 } from '../../contracts';
+import type { Vec2, Vec3 } from '../../contracts';
 import { alcove } from '../city/courts';
 import { Mason, stone, tone, type CityServices } from '../city/mason';
 import { relief } from '../city/relief';
 import { put } from '../city/stands';
 import { glowing } from '../glow';
-import { antechamber, door, lip, niche, rings, staves, tablets } from './plan';
+import {
+  along,
+  antechamber,
+  beside,
+  block,
+  door,
+  lip,
+  niche,
+  rings,
+  staves,
+  tablets,
+} from './plan';
 
 const { abs, cos, PI, sin } = Math;
 /** The stone of this country, and metal that has stood in it. */
@@ -13,72 +24,150 @@ const rust = { mass: 0x6b4540, dark: 0x432f37, face: 0x95594c, dust: 0xb98a6c } 
 /** They came to rest at the level of the nearest water. */
 export const motesAt: Vec3 = [-108.6, 6, 467.6];
 
+/** A point on something bent round: the way round, metres out of the middle of it, and metres up. */
+type Bent = (a: number, out: number, up: number) => Vec3;
+/** Metal bent round from one angle to another, square with its edges taken off, and closed at the ends. */
+function bent(
+  m: Mason,
+  at: Bent,
+  [from, to]: Vec2,
+  [wide, high]: Vec2,
+  colour: number,
+  { step, loose = false, face = colour }: { step: number; loose?: boolean; face?: number },
+) {
+  const n = Math.max(1, Math.round((to - from) / step));
+  const [u, v] = [wide / 2, high / 2];
+  const b = Math.min(u, v) * 0.3;
+  const edge: readonly Vec2[] = [
+    [-u, b - v],
+    [-u, v - b],
+    [b - u, v],
+    [u - b, v],
+    [u, v - b],
+    [u, b - v],
+    [u - b, -v],
+    [b - u, -v],
+  ];
+  const light = [0.92, 1, 1.1, 1, 0.92, 0.78, 0.68, 0.78];
+  const ring = (a: number) => edge.map(([out, up]) => at(a, out, up));
+  for (let i = 0; i < n; i++) {
+    const [a, c] = [i, i + 1].map((k) => from + ((to - from) * k) / n);
+    if (a === undefined || c === undefined) continue;
+    const [near, far, middle] = [ring(a), ring(c), at((a + c) / 2, 0, 0)];
+    m.within([middle[0], middle[2]], () => {
+      edge.forEach((_, k) => {
+        const next = (k + 1) % edge.length;
+        const quad = [near[k], near[next], far[next], far[k]].filter((p) => p !== undefined);
+        m.outward(quad, middle, colour, light[k], loose);
+      });
+      if (i === 0) m.outward(near, middle, face, 1.08, loose);
+      if (i === n - 1) m.outward(far, middle, face, 1.08, loose);
+    });
+  }
+}
+
 /** Great hoops of metal that used to be whole. One plane goes through all of them. */
 function hoops(m: Mason, lights: Mason) {
   const [cx, cy, cz] = lip.at;
   const { cut, lean, gap, lift } = rings;
-  const [ux, uz] = [cos(cut), sin(cut)];
+  const [ux, uz] = along;
   for (const [k, r] of rings.radii.entries()) {
-    const parts = Math.round(r * 2.6);
     const thick = 1 - 0.14 * k;
-    /** A point on the hoop, with one half of it slid along the cut and up. */
-    const at = (a: number, out = 0): Vec3 => {
-      const [x, z] = [(r + out) * cos(a), (r + out) * sin(a)];
-      const across = -x * uz + z * ux;
-      const side = Math.sign(across);
+    const [wide, high] = [1.3 * thick, 1.15 * thick];
+    for (const side of [1, -1]) {
       const slip = side > 0 ? gap * (1.1 + 0.35 * k) : 0;
-      return [
-        cx + x + ux * slip - uz * side * gap * 0.55,
-        cy + 1.5 + k * 1.15 + lean * x + (side > 0 ? lift * (1 + 0.45 * k) : 0),
-        cz + z + uz * slip + ux * side * gap * 0.55,
-      ];
-    };
-    // Cut exactly along the plane, so that the faces of the two halves would still meet.
-    for (const half of [0, 1])
-      for (let i = 0; i < parts; i++) {
-        const [a, b] = [i, i + 1].map((n) => cut + 0.02 + half * PI + ((PI - 0.04) * n) / parts);
-        if (a === undefined || b === undefined) continue;
-        m.beam(at(a), at(b), 1.5 * thick, 1.15 * thick, i % 4 ? tone.alloy : 0xa57b57);
-        if (i % 4 === 1)
-          m.beam(at(a, 0.62), at(b, 0.62), 0.5 * thick, 1.7 * thick, tone.bright, { loose: true });
-        if (i % 3 === 0)
-          lights.beam(at(a, -0.79 * thick), at(b, -0.79 * thick), 0.05, 0.16, 0xffc890, {
-            loose: true,
-          });
+      /** One half of the hoop is slid along the cut and up. */
+      const at: Bent = (a, out, up) => {
+        const [x, z] = [(r + out) * cos(a), (r + out) * sin(a)];
+        return [
+          cx + x + ux * slip - uz * side * gap * 0.55,
+          cy + 1.5 + k * 1.15 + lean * x + (side > 0 ? lift * (1 + 0.45 * k) : 0) + up,
+          cz + z + uz * slip + ux * side * gap * 0.55,
+        ];
+      };
+      // Cut exactly along the plane, so that the faces of the two halves would still meet.
+      const from = cut + (side > 0 ? 0 : PI);
+      const step = 0.62 / r;
+      bent(m, at, [from, from + PI], [wide, high], tone.alloy, { step, face: tone.bright });
+      // A bright band let into the top, and collars where one length of it was joined to the next.
+      const top: Bent = (a, out, up) => at(a, out, up + high / 2);
+      bent(m, top, [from, from + PI], [0.34 * wide, 0.07], tone.bright, { step, loose: true });
+      const joints = Math.round(r * 0.62);
+      for (let i = 0; i < joints; i++) {
+        const a = from + ((i + 0.5) * PI) / joints;
+        const half = 0.24 / r;
+        bent(m, at, [a - half, a + half], [wide + 0.2, high + 0.2], 0xa57b57, { step });
+        // Light runs along the inner side, from collar to collar.
+        const inner: Bent = (b, out, up) => at(b, out - wide / 2, up);
+        const reach = PI / joints / 2 - 2.6 * half;
+        bent(
+          lights,
+          inner,
+          [a + PI / joints / 2 - reach, a + PI / joints / 2 + reach].map((b) =>
+            Math.min(b, from + PI - 0.02),
+          ) as [number, number],
+          [0.05, 0.13],
+          0xffc890,
+          { step, loose: true },
+        );
       }
-    // What the lower half stands on. The other has nothing under it.
-    for (let i = 0; i < 4; i++) {
-      const a = cut + PI + 0.35 + i * 0.81;
-      const [x, y, z] = at(a);
-      const high = y - cy + 0.6;
-      if (high < 0.8) continue;
-      m.block([x, cy - 0.6 + high / 2, z], [0.7, high / 2, 0.55], rust.mass, {
-        turn: -a,
-        taper: 0.24,
-      });
+      // What the lower half stands on. The other has nothing under it.
+      if (side > 0) continue;
+      for (let i = 0; i < 4; i++) {
+        const a = from + 0.35 + i * 0.81;
+        const [x, y, z] = at(a, 0, -high / 2);
+        const tall = y - cy;
+        if (tall < 0.4) continue;
+        m.block([x, cy - 0.1, z], [0.95 * thick, 0.28, 0.8 * thick], rust.dark, { turn: -a });
+        m.block([x, cy + tall / 2, z], [0.62 * thick, tall / 2, 0.5 * thick], rust.mass, {
+          turn: -a,
+          taper: 0.16,
+        });
+        m.block([x, y - 0.04, z], [0.78 * thick, 0.12, 0.6 * thick], rust.dark, { turn: -a });
+      }
     }
   }
   // A drum in the middle that went the same way.
+  const sides = 14;
   for (const s of [-1, 1]) {
     const up = s > 0 ? lift * 1.3 : 0;
     for (let j = 0; j < 4; j++)
       m.loft(
-        [0, 0.62].map((h) => {
-          const half: Vec3[] = [];
-          for (let i = 0; i <= 8; i++) {
-            const a = cut + (s > 0 ? 0 : PI) + (i * PI) / 8;
-            const r = 2.1 - 0.12 * j;
-            half.push([
+        [
+          [0, 0.06],
+          [0.06, 0],
+          [0.56, 0],
+          [0.62, 0.06],
+        ].map(([h = 0, drawn = 0]) =>
+          Array.from({ length: sides + 1 }, (_, i): Vec3 => {
+            const a = cut + (s > 0 ? 0 : PI) + (i * PI) / sides;
+            const r = 2.1 - 0.12 * j - drawn;
+            return [
               cx + r * cos(a) - uz * s * gap * 0.4 + (s > 0 ? ux * gap : 0),
               cy + 0.1 + j * 0.7 + h + up,
               cz + r * sin(a) + ux * s * gap * 0.4 + (s > 0 ? uz * gap : 0),
-            ]);
-          }
-          return half;
-        }),
+            ];
+          }),
+        ),
         [j % 2 ? tone.alloy : rust.dark],
       );
   }
+}
+
+/** Three strips of metal that ran through the block in the cleft, and are cut with it. */
+function strips(m: Mason) {
+  const { s: middle, gap, cuts, slip, lift } = block;
+  const [xm] = beside(middle, 0);
+  slip.forEach((far, k) => {
+    const level = ((cuts[k] ?? 0) + (cuts[k + 1] ?? 0)) / 2 - 0.3;
+    const at = (s: number, west: boolean): Vec3 => {
+      const [x, z] = beside(middle + s + (west ? far : 0), west ? gap : -gap);
+      const [x0] = beside(middle + s, 0);
+      return [x, level + rings.lean * (x0 - xm) + (west ? (lift[k] ?? 0) : 0), z];
+    };
+    for (const west of [true, false])
+      m.beam(at(-9.5, west), at(10, west), 0.36, 0.3, k === 1 ? tone.bright : tone.alloy);
+  });
 }
 
 function pictures(m: Mason) {
@@ -284,6 +373,8 @@ export function buildRidge(services: CityServices): (() => void)[] {
   lights.mark('fracture_split_booster_coils');
   hoops(m, lights);
   lights.mark(null);
+  m.mark('fracture_unburnt_shear_planes');
+  strips(m);
   m.mark(null);
   pictures(m);
   m.mark('fracture_stowed_tuning_staves');

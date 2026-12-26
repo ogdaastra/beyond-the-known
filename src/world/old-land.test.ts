@@ -119,3 +119,12 @@ it('knows where the stairs and courts of the city have been laid anew since the 
     expect(sameLand(land, [16, 8, 80])).toBe(true);
   }
 });
+
+it('knows where the ground round the hoops has been opened since the twelfth', () => {
+  for (const land of [2, 7, 11, 12]) {
+    expect(sameLand(land, [54, 46, 442])).toBe(false);
+    expect(sameLand(land, [20, 47, 470])).toBe(false);
+    expect(sameLand(land, [16, 8, 80])).toBe(true);
+  }
+  expect(sameLand(12, [290, 20, 110])).toBe(true);
+});

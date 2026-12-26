@@ -96,6 +96,7 @@ const STRAND = 3.4;
 const grounds: Readonly<Record<GroundSample['kind'], Surface>> = {
   rock: 'stone',
   cave: 'stone',
+  cut: 'stone',
   sand: 'sand',
   ash: 'sand',
   gravel: 'grit',

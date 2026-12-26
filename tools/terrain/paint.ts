@@ -56,6 +56,7 @@ const red = {
   sand: hex(0xc79c7c),
   bed: hex(0x7b5a58),
   silt: hex(0xb08a78),
+  cut: hex(0x6a3a3c),
 };
 /** Where the far land sank: sand by what it was ground from, and swept rock with a thin green skin. */
 const shoals = {
@@ -115,6 +116,7 @@ export function paintAt(spot: Spot): [Kind, Rgb] {
 
 /** The same for all but the rooms under the trench. */
 function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, Rgb] {
+  if (paint === 'cut' && strength > 0.5) return ['cut', red.cut];
   const patch = rough(x / 23, 11, z / 23);
   const fleck = rough(x / 5.5, y / 5.5, z / 5.5);
   const rock = 1 - smooth(up + 0.07 * fleck, 0.6, 0.78);
@@ -223,8 +225,8 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
     ground = lerp(ground, lerp(lerp(own, red.bruise, 0.5 * rust), abyss.ground, deep), inside);
     kind = 'cave';
   }
-  if (paint !== 'none' && strength > 0) {
-    const to: Record<Exclude<Paint, 'none'>, [Kind, Rgb]> = {
+  if (paint !== 'none' && paint !== 'cut' && strength > 0) {
+    const to: Record<Exclude<Paint, 'none' | 'cut'>, [Kind, Rgb]> = {
       sand: ['sand', lerp(colours.sand, colours.pale, smooth(patch, -0.3, 0.8))],
       gravel: ['gravel', lerp(colours.gravel, colours.tuff, 0.3 + 0.3 * fleck)],
       soil: ['soil', colours.soil],

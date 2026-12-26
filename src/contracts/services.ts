@@ -407,7 +407,8 @@ export interface GroundSample {
   readonly up: number;
   /** The rest of that direction, along x and z. It points downhill. */
   readonly toward: readonly [x: number, z: number];
-  readonly kind: 'rock' | 'sand' | 'gravel' | 'soil' | 'moss' | 'salt' | 'ash' | 'mud' | 'cave';
+  readonly kind:
+    'rock' | 'sand' | 'gravel' | 'soil' | 'moss' | 'salt' | 'ash' | 'mud' | 'cave' | 'cut';
   /** 0 is dry, and 1 is where water runs or stands. */
   readonly damp: number;
   /** How much of the open sky it can see: 1 in the open, and 0 deep in a cave. */
