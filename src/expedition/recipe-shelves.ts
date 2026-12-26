@@ -64,6 +64,7 @@ const moduleMeasures = [
   'lightMetres',
   'noise',
   'sonarMetres',
+  'scans',
   'speed',
 ] as const;
 
