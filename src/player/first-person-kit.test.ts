@@ -734,6 +734,36 @@ it('keeps a metre-scale foreground independent of world pitch, zoom and nearby w
   expect(initial.z).toBeLessThan(-0.45);
 });
 
+it('puts away what they carry before that hand comes to the mask', () => {
+  const { state, bus, at, run, shown } = mount();
+  const cues: string[] = [];
+  bus.on('audio:cue', ({ cue }) => cues.push(cue));
+  const tool = new Mesh();
+  tool.name = 'habitat-builder';
+  state.work = { stroke: null, tool, keep: 'carried' };
+  run(1);
+  expect(shown('habitat-builder')).toBe(true);
+  let near = 0;
+  const watch = () => {
+    if (at('right-hand').length() > 0.33) return;
+    near++;
+    expect(shown('habitat-builder')).toBe(false);
+  };
+  // Head first into the water, where there is no time to lose.
+  Object.assign(state, { mode: 'diving', water: 3 });
+  bus.emit('player:medium-changed', { medium: 'water', depth: 1 });
+  run(2, watch);
+  expect(near).toBeGreaterThan(5);
+  near = 0;
+  Object.assign(state, { mode: 'walking', water: 0 });
+  bus.emit('player:medium-changed', { medium: 'air', depth: 0 });
+  run(9, watch);
+  expect(cues.at(-1)).toBe('mask_off');
+  expect(near).toBeGreaterThan(30);
+  // And there it is again.
+  expect(shown('habitat-builder')).toBe(true);
+});
+
 it('keeps the drive until the mask is on, and never shows it without hands on it', () => {
   const { kit, state, bus, foreground, at, run, shown, part } = mount();
   const drive = new Object3D();
