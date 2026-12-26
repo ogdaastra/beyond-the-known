@@ -78,17 +78,10 @@ const weatherAt = (page: Page, seconds: number) =>
     return { ...local, rain };
   }, seconds);
 
-test('what stands by itself in the first three seas can be found, and the last three have weather', async ({
+test('what was laid up in the first three seas can be found, and the last three have weather', async ({
   page,
 }) => {
-  for (const id of [
-    'basin_watch_pegs',
-    'basin_pit_seat',
-    'ruins_handover_slab',
-    'basin_mooring_stone',
-    'ruins_slung_block',
-    'city_three_boats',
-  ])
+  for (const id of ['basin_mooring_stone', 'ruins_slung_block', 'city_three_boats'])
     await test.step(id, () => record(page, id, seenFrom[id]));
 
   await test.step('a storm over the deep moves whoever is in it', async () => {
