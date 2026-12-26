@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "city_shaft_kite",
-  "name": "Shaft glider",
+  "name": "Shaft kite",
   "regions": ["silent_city"],
   "scanDiscovery": "city_shaft_kite_updraft",
   "habit": "rides_warm_air",

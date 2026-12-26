@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_strait_wanderer",
-  "name": "Strait wanderer",
+  "name": "Night bus",
   "regions": ["arrival_basin", "submerged_ruins"],
   "scanDiscovery": "basin_long_back",
   "habit": "roams",

@@ -607,7 +607,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     speed: 0.8,
     wet: true,
   }),
-  ...spoken('lure_hum', 'A thumper hums, twice.', {
+  ...spoken('lure_hum', 'The decoy drum beats, twice.', {
     takes: takes('tools/buzz-twice', 1),
     gain: 0.23,
     carry: 9,

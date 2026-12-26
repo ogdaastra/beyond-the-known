@@ -3,7 +3,7 @@
     "schemaVersion": 1,
     "id": "ins_built_for_water",
     "title": "Built under water",
-    "statement": "The sea never rose over these rooms. They were built under water in the first place, because water carries the deep tone much better than air does.",
+    "statement": "These rooms were built under water from the start, because water carries the deep tone much better than air does. The sea never had to rise over them.",
     "supportedBy": [
       "basin_submerged_vent_flute",
       "ruins_acoustic_flutes",

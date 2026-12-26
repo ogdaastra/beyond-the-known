@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "fracture_foldfin",
-  "name": "Foldfin",
+  "name": "Flatpack",
   "regions": ["the_fracture", "arrival_basin", "submerged_ruins", "drowned_expanse", "silent_city"],
   "scanDiscovery": "fracture_foldfins",
   "habit": "stops_dead",

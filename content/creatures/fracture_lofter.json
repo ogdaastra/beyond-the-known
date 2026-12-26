@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "fracture_lofter",
-  "name": "Red lofter",
+  "name": "Gasbag",
   "regions": ["the_fracture"],
   "scanDiscovery": "fracture_red_lofters",
   "habit": "lofts",

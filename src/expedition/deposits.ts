@@ -1062,6 +1062,7 @@ export class Deposits implements GameSystem {
       other.y = services.world.heightAt(other.x, other.z, other.below) ?? other.y;
     services.bus.emit('site:surveyed', {
       name: definition.name,
+      ...(definition.species && { species: definition.species }),
       item: itemId(definition.yields[0]?.item ?? ''),
       nearby: this.pinged.length,
     });

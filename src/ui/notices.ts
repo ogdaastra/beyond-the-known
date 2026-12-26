@@ -42,6 +42,8 @@ interface Found {
   readonly sign: MenuIcon;
   readonly over: string;
   readonly title: string;
+  /** The scientific name under it. */
+  readonly species?: string | undefined;
   /** The name of a place to dive in, which stands in large letters and not in a pill. */
   readonly deep?: boolean;
   /** Where to go on with it, and the key that opens that, if one does. */
@@ -86,7 +88,7 @@ export function createNotices(root: HTMLElement) {
     after(COMING_MS, () => (item.dataset['stands'] = ''));
     return item;
   };
-  const words = (tag: 'small' | 'strong' | 'span' | 'kbd', text: string) => {
+  const words = (tag: 'small' | 'strong' | 'em' | 'span' | 'kbd', text: string) => {
     const node = document.createElement(tag);
     node.textContent = text;
     return node;
@@ -121,13 +123,14 @@ export function createNotices(root: HTMLElement) {
     active.set(text, { item, count, timer });
   };
 
-  const show = ({ sign, over, title, deep, way: where, key }: Found) => {
+  const show = ({ sign, over, title, species, deep, way: where, key }: Found) => {
     const item = pill('found');
     const disc = document.createElement('i');
     disc.append(icon(sign));
     const said = document.createElement('span');
     const name = words('strong', title);
     said.append(words('small', over), name);
+    if (species) said.append(words('em', species));
     item.toggleAttribute('data-deep', !!deep);
     name.classList.toggle('waterline', !!deep);
     name.dataset['words'] = title;
@@ -157,16 +160,18 @@ export function createNotices(root: HTMLElement) {
             sign,
             over,
             title: added.title,
+            species: added.species,
             deep: added.entry === 'depth',
             way: 'PDA · Findings',
             key: 'journal',
           });
         }),
-        bus.on('site:surveyed', ({ name, nearby }) => {
+        bus.on('site:surveyed', ({ name, species, nearby }) => {
           waiting.push({
             sign: 'material',
             over: nearby ? 'Surveyed · more of it marked nearby' : 'Surveyed',
             title: name,
+            species,
             way: 'Details in PDA · Materials',
             key: 'inventory',
           });

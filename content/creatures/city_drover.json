@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "city_drover",
-  "name": "Drover",
+  "name": "Sheepdog",
   "regions": ["silent_city", "submerged_ruins", "the_fracture"],
   "scanDiscovery": "city_drovers",
   "habit": "drives_shoals",

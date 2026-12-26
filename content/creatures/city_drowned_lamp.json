@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "city_drowned_lamp",
-  "name": "Drowned lamp",
+  "name": "Carousel",
   "regions": ["silent_city"],
   "scanDiscovery": "city_drowned_lamps",
   "habit": "circles_at_night",

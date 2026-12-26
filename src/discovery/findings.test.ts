@@ -51,11 +51,11 @@ const story = storySliceSchema.parse({
   spoilerTier: 0,
 });
 
-function setup() {
+function setup(discoveries: unknown = mockDiscoveries) {
   const { bundle } = parseContent(
     [
       { path: 'content/_mock/regions/r.json', data: mockRegions },
-      { path: 'content/_mock/discoveries/d.json', data: mockDiscoveries },
+      { path: 'content/_mock/discoveries/d.json', data: discoveries },
       { path: 'content/_mock/insights/i.json', data: mockInsights },
     ],
     'mock',
@@ -150,4 +150,20 @@ it('takes everything in a save from before it as looked at', () => {
   expect(next.findings.entries().some((entry) => entry.fresh)).toBe(false);
   next.engine.record(signalB);
   expect(next.findings.entries().at(-1)?.fresh).toBe(true);
+});
+
+it('keeps the name of whatever left a trace back until that animal is on record', () => {
+  const { engine, findings } = setup(
+    mockDiscoveries.map((def) => ({
+      ...def,
+      ...(def.id === signalA && { trace: signalB }),
+      ...(def.id === signalB && { title: 'Night bus', species: 'Decaremis longissima' }),
+    })),
+  );
+  const species = () => findings.entries().find(({ id }) => id === signalA)?.species;
+  engine.record(signalA);
+  expect(species()).toBe('Not identified yet');
+  engine.record(symbolA);
+  engine.record(signalB);
+  expect(species()).toBe('Night bus, Decaremis longissima');
 });

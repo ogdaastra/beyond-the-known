@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_thatchback",
-  "name": "Thatchback",
+  "name": "Allotment",
   "regions": ["arrival_basin", "submerged_ruins", "silent_city", "the_fracture"],
   "scanDiscovery": "ruins_thatchbacks",
   "habit": "mows_beds",

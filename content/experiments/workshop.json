@@ -17,7 +17,7 @@
     "seconds": 480,
     "power": 16,
     "result": "The weight hangs level with your hand, and stays there. You could carry a good deal like that.",
-    "gives": "You know how to make a silk frame.",
+    "gives": "You know how to make a kitestring frame.",
     "effects": {},
     "teaches": ["rcp_silk_frame"]
   },
@@ -137,7 +137,7 @@
     "id": "exp_straight_water",
     "deprecated": true,
     "name": "Straight water",
-    "description": "A row of leaning spars in a trough, with garnet dust to show where the water goes.",
+    "description": "A row of slantspars in a trough, with garnet dust to show where the water goes.",
     "needs": [
       {
         "item": "itm_leaning_spar",
@@ -151,7 +151,7 @@
     "seconds": 600,
     "power": 20,
     "result": "It comes in turning, and goes out straight. A screw behind that would have half the work.",
-    "gives": "You know how to make leaning vanes for the Horizon.",
+    "gives": "You know how to make slant vanes for the Horizon.",
     "effects": {},
     "teaches": ["rcp_leaning_vanes"]
   }

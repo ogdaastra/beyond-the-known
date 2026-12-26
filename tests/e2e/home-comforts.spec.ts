@@ -102,12 +102,12 @@ test('what a home at the bottom of the sea finds out can be made there', async (
   await face(page, [x + 0.8, y + 0.1, z - 0.8], [x + 2.4, y + 1.1, z - 2.4]);
   await expect(prompt(page)).toContainText('See what came of it');
   await page.keyboard.press('e');
-  await expect(menu(page)).toContainText('You know how to make a silk frame.');
+  await expect(menu(page)).toContainText('You know how to make a kitestring frame.');
   await page.keyboard.press('Escape');
   await expect(menu(page)).toBeHidden();
   await face(page, [x - 0.8, y + 0.1, z - 0.8], [x - 2.4, y + 1.3, z - 2.4]);
   await expect(prompt(page)).toContainText('abricator');
   await page.keyboard.press('e');
-  await expect(await thing(page, 'Silk frame')).toBeVisible();
+  await expect(await thing(page, 'Kitestring frame')).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -33,7 +33,8 @@
   {
     "schemaVersion": 1,
     "id": "dep_tether_snarl",
-    "name": "Tether snarl",
+    "name": "Snarl of kitestring",
+    "species": "Follifolia volans",
     "model": "tether_snarl",
     "yields": [{ "item": "itm_tether_silk", "count": 2 }],
     "seconds": 1.1,
@@ -62,7 +63,7 @@
   {
     "schemaVersion": 1,
     "id": "dep_lamp_tallow",
-    "name": "Lamp tallow",
+    "name": "Candlefat",
     "model": "lamp_tallow",
     "yields": [{ "item": "itm_lamp_tallow", "count": 2 }],
     "seconds": 1.2,
@@ -106,7 +107,7 @@
   {
     "schemaVersion": 1,
     "id": "dep_fathom_stone",
-    "name": "Fathom stones",
+    "name": "Gobstoppers",
     "model": "fathom_stone",
     "yields": [{ "item": "itm_fathom_stone", "count": 2 }],
     "seconds": 1.6,
@@ -139,7 +140,7 @@
   {
     "schemaVersion": 1,
     "id": "dep_heart_resin",
-    "name": "Heart resin",
+    "name": "Goldgum",
     "model": "heart_resin",
     "yields": [{ "item": "itm_heart_resin", "count": 1 }],
     "seconds": 1.3,

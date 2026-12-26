@@ -3,7 +3,7 @@
     "schemaVersion": 1,
     "id": "ins_sounding_learned_by_ear",
     "title": "Learned by ear",
-    "statement": "They didn't invent one, two, three, four. They let down a line, heard it come up out of the dark, and wrote it down wrong until they had it right. Every measure cut into this world is a copy of that call.",
+    "statement": "They got one, two, three, four from the call. They let down a line, heard it come up out of the dark, and wrote it down wrong until they had it right. Every measure cut into this world is a copy of it.",
     "supportedBy": [
       "expanse_long_line_reel",
       "sounding_first_slab",
@@ -78,7 +78,7 @@
       },
       {
         "discovery": "sounding_listening_horn",
-        "annotation": "It is exactly long enough for eleven others."
+        "annotation": "The gap is exactly long enough for eleven others to answer."
       }
     ],
     "spoilerTier": 3

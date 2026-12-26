@@ -36,7 +36,7 @@
     "schemaVersion": 1,
     "id": "ins_mechanical_limit",
     "title": "As far as machines could go",
-    "statement": "They tried to hold the beat with machines and nothing else. Along the line where it cancelled, metal and rock came apart. A machine can't follow something that drifts.",
+    "statement": "First they tried to hold the beat with machines. Along the line where it cancelled, metal and rock came apart. A machine can't follow something that drifts.",
     "supportedBy": [
       "fracture_damper_descent_lock",
       "fracture_mechanical_limit_tablet",
@@ -73,7 +73,7 @@
     "schemaVersion": 1,
     "id": "ins_orderly_pilgrimage",
     "title": "They walked down",
-    "statement": "There is no sign that anybody died here or ran. At the end of the watch they put the tools away, shut the stations and walked down into the rock in single file.",
+    "statement": "At the end of the watch they put the tools away, shut the stations and walked down into the rock in single file. There is no sign that anybody died here or ran.",
     "supportedBy": [
       "city_unhurried_tool_racks",
       "fracture_procession_phase_echo",
@@ -140,11 +140,11 @@
     "recontextualizes": [
       {
         "discovery": "basin_subterranean_hum",
-        "annotation": "The beat you felt in the first minute isn't a machine. It is a great many people singing one chord."
+        "annotation": "The beat you felt in the first minute is a great many people singing one chord."
       },
       {
         "discovery": "city_empty_plazas",
-        "annotation": "Nothing terrible happened here. Everybody who worked here walked down together."
+        "annotation": "Everybody who worked here packed up and walked down together."
       },
       {
         "discovery": "city_unhurried_tool_racks",

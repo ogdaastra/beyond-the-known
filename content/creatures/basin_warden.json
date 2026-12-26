@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_warden",
-  "name": "Warden",
+  "name": "Landlord",
   "regions": ["arrival_basin", "submerged_ruins"],
   "scanDiscovery": "basin_crested_ground",
   "habit": "keeps_ground",
