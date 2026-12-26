@@ -40,8 +40,11 @@ async function set(
   await expect(page.locator('body')).toHaveAttribute('data-puzzle', `${puzzle} solved`);
 }
 
-/** Every find of a region but those that come with a control being worked. */
-async function every(page: Page, region: string) {
+/**
+ * Every find of a region but those that come with a control being worked. Or one half of them, where
+ * all at once would take longer than a slow machine has for a test.
+ */
+async function every(page: Page, region: string, half?: 'first' | 'second') {
   const finds = await page.evaluate(
     (region) =>
       (window as Host).__BTK__?.content.bundle.discoveries
@@ -49,7 +52,10 @@ async function every(page: Page, region: string) {
         .map(({ id }) => id) ?? [],
     region,
   );
-  for (const id of finds) await test.step(id, () => record(page, id, seenFrom[id]));
+  const middle = Math.ceil(finds.length / 2);
+  const mine = half ? (half === 'first' ? finds.slice(0, middle) : finds.slice(middle)) : finds;
+  expect(mine).not.toEqual([]);
+  for (const id of mine) await test.step(id, () => record(page, id, seenFrom[id]));
 }
 
 test.beforeEach(async ({ page }) => {
@@ -106,20 +112,31 @@ test('what was laid up in the first three seas can be found, and the last three 
 });
 
 test(
-  'everything in the trench and the vault under it can be found and worked',
+  'the first half of what is in the trench and the vault under it can be found',
   { tag: '@long' },
   async ({ page }) => {
-    await every(page, 'drowned_expanse');
+    await every(page, 'drowned_expanse', 'first');
+  },
+);
+
+test(
+  'the rest of what is in the trench and the vault can be found, and all of it worked',
+  { tag: '@long' },
+  async ({ page }) => {
+    await every(page, 'drowned_expanse', 'second');
     await set(page, 'puz_expanse_pressure_bell', valveStands, [2, 3]);
     await set(page, 'puz_expanse_abyssal_gate', gateStands, [1, 2, 3]);
   },
 );
 
+test('everything in the red country can be found', { tag: '@long' }, async ({ page }) => {
+  await every(page, 'the_fracture');
+});
+
 test(
-  'everything in the red country can be found, and worked once the sea gate is open',
+  'everything in the red country can be worked once the sea gate is open',
   { tag: '@long' },
   async ({ page }) => {
-    await every(page, 'the_fracture');
     await set(page, 'puz_fracture_nodal_bridge', vaneStands, [3, 4]);
     // There is no dry way down until the one at the bottom of the sea has been opened.
     const [stand] = damperStands;
