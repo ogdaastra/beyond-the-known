@@ -70,6 +70,12 @@ const mended: typeof sank = [
 ];
 /** Where beds of rock have come up through the plain south of the city since the ninth. */
 const leaning: typeof sank = [[196, 262, 640, 452]];
+/** Where the old way in from the sea has a slope of gravel in front of it since the tenth. */
+const heaped: typeof sank = [[-146, -124, -92, -56]];
+/** And where the edge of the cliff over it is another one, all the way up. */
+const brink: typeof sank = [[-131, -100, -98, -66]];
+/** Where the ground has gone down a little under the stairs and courts of the city since the eleventh. */
+const dressed: typeof sank = [[110, 12, 372, 236]];
 /** Metres over the sea from where that does not matter. */
 const DRY = 3;
 /** Metres round a point that have to be the same too, so that a large home is all on old ground. */
@@ -84,6 +90,10 @@ export function sameLand(land: number, [x, y, z]: Vec3): boolean {
     boxes.some(
       ([x0, z0, x1, z1]) => x > x0 - ROUND && x < x1 + ROUND && z > z0 - ROUND && z < z1 + ROUND,
     );
+  if (touches(dressed)) return false;
+  if (land === 11) return true;
+  if (touches(brink) || (y < DRY && touches(heaped))) return false;
+  if (land === 10) return true;
   if (y < DRY && touches(leaning)) return false;
   if (land === 9) return true;
   if (touches(mended)) return false;

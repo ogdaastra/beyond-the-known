@@ -387,11 +387,11 @@ const headland: readonly P2[] = [
   [-206, -92],
   [-180, -86],
   [-166, -100],
-  [-140, -94],
-  [-131, -70],
-  [-124, -70],
-  [-120, -90],
-  [-104, -74],
+  [-142, -94],
+  [-135, -76],
+  [-119, -75],
+  [-112, -80],
+  [-102, -72],
   [-92, -44],
   [-101, -18],
   [-122, -4],
@@ -646,6 +646,8 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [10, 2.4, 2.4],
       ],
       wander: 1.5,
+      // Under water at the eastern end, where a swimmer has it right in front.
+      broken: (x, y) => 1.8 * smooth(x, -142, -134) * smooth(y, -13, -9) * (1 - smooth(y, -1, 1.5)),
       paint: 'rock',
     }),
     mesa(westCliffs, {
@@ -1697,11 +1699,23 @@ function works(): Piece[] {
     ),
     passage(
       [
-        [-126.5, gateway.bed - 0.4, -74, 5.5, 12],
-        [-127, -8.6, -92, 6, 14],
-        [-128, -10.6, -110, 9, 16],
+        [-126.5, gateway.bed - 0.6, -74, 6, 12],
+        [-127, -12, -86, 8, 18],
+        [-127, -18, -98, 11, 24],
+        [-126, -21, -112, 13, 27],
       ],
       { wild: 1 },
+    ),
+    // What has washed out of the gateway lies in one long slope, from the sill down to the bed.
+    causeway(
+      [
+        [-126.5, gateway.bed - 0.2, -67, 6],
+        [-126.6, gateway.bed - 0.4, -77, 8.6],
+        [-127, -10.8, -86, 8],
+        [-127, -16.6, -98, 8],
+        [-126, -20.6, -112, 8],
+      ],
+      { lean: 1.7, wild: 0.25, k: 3.5, paint: 'gravel' },
     ),
     // From the foot of the well to the dock, and a crawl out to the cave in the west.
     passage(
@@ -1732,6 +1746,28 @@ function works(): Piece[] {
     bore(
       conduit.way.slice(0, 3).map(([x, y, z], i) => [x, y, z, conduit.half + 0.5 + i] as const),
       { wild: 0.2 },
+    ),
+    // The sea has worn away what stood loose in front of the buttress between the two. Rubble lies
+    // along the foot of it.
+    blob([-113.5, -9, -84.5], [7, 7, 4.6], { floor: -16, wild: 0.5, k: 1.6 }),
+    blob([-101.8, -10, -77], [6.4, 6.5, 5], { floor: -16, wild: 0.5, k: 1.6 }),
+    causeway(
+      [
+        [-118, -11, -80, 3],
+        [-110, -11.6, -81, 3.6],
+        [-104, -13.6, -78, 3],
+      ],
+      { lean: 1.4, wild: 0.6, k: 3 },
+    ),
+    // The sill under the mouth of the channel, and what has come down from it.
+    causeway(
+      [
+        [-103, conduit.gate[1] - conduit.half - 1.7, -59.8, 3],
+        [-98, -8.6, -59, 3.2],
+        [-92, -12.4, -57, 4],
+        [-85, -15.4, -54, 4],
+      ],
+      { lean: 1.2, wild: 0.5, k: 2.5 },
     ),
   ];
 }

@@ -11,6 +11,7 @@ import {
 } from 'three';
 import { plainSuit, type SuitLook } from '../contracts';
 import { armour } from './armour';
+import { glove, PANEL, type Ray } from './glove';
 import { apart, bump, Skin, type Hold, type Panel, type Ring } from './skin';
 import { clamp } from './springs';
 
@@ -34,12 +35,12 @@ const JOINTS = 21;
 
 /** Where each finger starts from the middle of the palm, and the length of its three bones. */
 const digits = [
-  { at: [-4, 31, -42], long: [42, 26, 21], thick: 10.6 },
-  { at: [-6, 10.5, -45], long: [46, 29, 22], thick: 10.9 },
-  { at: [-5, -10, -42], long: [42, 27, 22], thick: 10.4 },
-  { at: [-2, -29, -36], long: [33, 21, 20], thick: 9.4 },
+  { at: [-4.5, 31, -43], long: [45, 26, 23], stout: 1, fan: 0.15 },
+  { at: [-6.5, 10.5, -46], long: [49, 30, 24], stout: 1.03, fan: 0.045 },
+  { at: [-5.5, -9.5, -42], long: [46, 28, 24], stout: 0.97, fan: -0.07 },
+  { at: [-1.5, -27.5, -35], long: [36, 22, 21], stout: 0.85, fan: -0.2 },
 ] as const;
-const thumb = { at: [8, 24, 14], long: [45, 33, 26], thick: 12.4 } as const;
+const thumb = { at: [8, 24, 14], long: [45, 33, 27] } as const;
 /** The way an open thumb points, and the way that it bends. */
 const thumbWay = new Vector3(0.36, 0.6, -0.71).normalize();
 const thumbBend = new Vector3(0.75, -0.62, -0.15);
@@ -68,7 +69,10 @@ const both = (a: number, b: number, share: number): Hold =>
 
 /** Which bones carry the skin at that point. */
 function carried(z: number): Hold {
-  if (z < WRIST + 26) return both(HAND, CUFF, (z - WRIST + 14) / 34);
+  if (z < WRIST + 26) {
+    const t = clamp((z - WRIST + 22) / 48, 0, 1);
+    return both(HAND, CUFF, t * t * (3 - 2 * t));
+  }
   // The forearm turns along its own length, and not at the wrist.
   if (z < WRIST + 120) return both(CUFF, MIDDLE, (z - WRIST - 40) / 75);
   if (z < BEND - 56) return both(MIDDLE, FOREARM, (z - WRIST - 122) / 68);
@@ -78,7 +82,7 @@ function carried(z: number): Hold {
 
 /** What a real arm has under the skin. */
 function flesh(z: number, a: number): number {
-  const [c, s] = [Math.cos(a), Math.sin(a)];
+  const s = Math.sin(a);
   let more = 0;
   // The two bones of the wrist, and the one that points out of the elbow.
   more += 3.2 * bump(z - WRIST - 12, 13) * bump(apart(a, -2.45), 0.55);
@@ -92,11 +96,6 @@ function flesh(z: number, a: number): number {
   more += 4 * bump(z - BEND - 165, 70) * bump(apart(a, -PI / 2), 0.8);
   // It creases where it bends.
   more += 1.1 * Math.sin((z - BEND) * 0.42) * bump(z - BEND, 34) * Math.max(0, s + 0.35);
-  // The ball of the thumb and the edge of the hand.
-  more += 8 * bump(z - 14, 27) * bump(apart(a, 0.85), 0.62);
-  more += 4.5 * bump(z - 6, 32) * bump(apart(a, -0.75), 0.6);
-  // A hollow in the middle of the palm, and four knuckles.
-  more -= 2.4 * bump(z + 14, 20) * bump(apart(a, 0), 0.4) * Math.max(0, c);
   return more;
 }
 
@@ -150,38 +149,10 @@ function sleeve(skin: Skin, strapped: boolean, look: SuitLook): void {
   add(GLOVE - 1, 30.8, 36, rubber);
   add(GLOVE - 5, 30.4, 35.6, pipe);
   add(GLOVE - 8, 29.4, 34.7);
-  if (strapped) {
-    // The strap of the bracelet.
-    const [wide, high] = STRAP.round;
-    add(STRAP.to + 0.5, wide - 3, high - 3);
-    add(STRAP.to, wide - 0.8, high - 0.8, rubber);
-    add(STRAP.to - 1.5, wide, high, rubber);
-    add(STRAP.from + 1.5, wide, high, rubber);
-    add(STRAP.from, wide - 0.8, high - 0.8, rubber);
-    add(STRAP.from - 0.5, wide - 4, high - 3.4);
-  } else {
-    add(WRIST + 52, 27.6, 33.4);
-    add(WRIST + 36, 26, 32.4);
-  }
-  for (const [up, rx, ry, x, y] of [
-    [20, 24.8, 31.8, 0, 0],
-    [10, 24, 31.6, 0, 0],
-    [0, 23.4, 32, 0, 0],
-    [-10, 22.8, 33.2, -0.5, 0],
-    [-22, 22, 36, -1, 0],
-    [-36, 21, 39, -1.5, 0.5],
-    [-52, 19.6, 41, -2, 1],
-    [-68, 18.2, 42.2, -3, 1],
-    [-82, 16.4, 42.2, -4, 1],
-    [-93, 13.6, 40.6, -4.4, 1],
-    [-101, 9.6, 37.5, -4.8, 1],
-    [-106, 4.6, 33, -5, 1],
-    [-107.5, 0.6, 28, -5, 1],
-  ] as const)
-    add(WRIST + up, rx, ry, neoprene, x, y);
+  // It closes round the wrist, out of sight.
+  add(GLOVE - 8.5, 22, 27);
 
-  const inside = (z: number) =>
-    (z > GLOVE - 8 && z < GLOVE + 2.8) || (strapped && z > STRAP.from - 0.2 && z < STRAP.to + 0.2);
+  const inside = (z: number) => z > GLOVE - 9 && z < GLOVE + 2.8;
   const panels: Panel[] = [
     // One long panel down the outside of the arm, that narrows towards the glove.
     {
@@ -207,6 +178,7 @@ function sleeve(skin: Skin, strapped: boolean, look: SuitLook): void {
     },
   ];
   const on = skin.loft(here, rings, { sides: 26, square: 2.1, panels, swell: flesh });
+  if (strapped) strap(skin, look);
   if (!look.armour) return;
   // Hard pieces lie where the arm does not bend: on its outside, and on the back of the hand.
   const over = armour(skin, look);
@@ -227,69 +199,41 @@ function sleeve(skin: Skin, strapped: boolean, look: SuitLook): void {
   );
   // Whoever holds something up in front of them looks at the inside of that arm.
   over.cover({ on, from: BEND - 62, to: GLOVE + 15, at: () => [0.86, 0.68] }, false);
-  over.cover({ on, from: WRIST - 6, to: -33, at: () => [-PI, 0.82] }, true);
 }
 
-/** One finger or thumb, straight along its own -z, bending towards its +x. */
-function digit(
-  skin: Skin,
-  place: Matrix4,
-  root: number,
-  first: number,
-  long: readonly [number, number, number],
-  thick: number,
-  /** How much wider it starts, in the flesh of the hand. */
-  deep: number,
-  look: SuitLook,
-): void {
-  const { rubber, neoprene, print } = look;
-  const [a, b, c] = long;
-  const ends = [0, a, a + b, a + b + c] as const;
-  const at = (s: number): Hold => {
-    // Each joint is shared over a few millimetres to either side of it.
-    const soft = 8;
-    for (const i of [0, 1, 2] as const) {
-      const away = s - ends[i];
-      if (Math.abs(away) >= soft) continue;
-      const share = 0.5 + away / (2 * soft);
-      return [
-        [i ? first + i - 1 : root, 1 - share],
-        [first + i, share],
-      ];
-    }
-    return [[s < 0 ? root : s < a ? first : s < a + b ? first + 1 : first + 2, 1]];
-  };
-  const tip = ends[3];
-  const rows = (
+/** The strap of the bracelet, over the glove. */
+function strap(skin: Skin, { rubber }: SuitLook): void {
+  const [wide, high] = STRAP.round;
+  const rings = (
     [
-      [-16, 0.5 + deep, neoprene],
-      [-9, 0.92 + deep, neoprene],
-      [-2, 1.05 + deep * 0.6, neoprene],
-      [6, 1.05 + deep * 0.3, neoprene],
-      [a * 0.5, 0.98, neoprene],
-      [a - 7, 1.01, print],
-      [a, 1.03, print],
-      [a + 6, 0.98, neoprene],
-      [a + b * 0.55, 0.92, neoprene],
-      [a + b - 5, 0.94, print],
-      [a + b, 0.95, print],
-      [a + b + 5, 0.91, neoprene],
-      [tip - 10, 0.87, rubber],
-      [tip - 5, 0.76, rubber],
-      [tip - 1.8, 0.5, rubber],
-      [tip, 0, rubber],
+      [STRAP.to + 0.5, -4],
+      [STRAP.to, -0.8],
+      [STRAP.to - 1.5, 0],
+      [STRAP.from + 1.5, 0],
+      [STRAP.from, -0.8],
+      [STRAP.from - 0.5, -4],
     ] as const
-  ).map(([s, r, tint]) => ({ z: -s, rx: thick * r * 0.94, ry: thick * r, tint, hold: at(s) }));
-  const on = skin.loft(place, rows, {
-    sides: 12,
-    panels: [{ sides: 5, tint: rubber, at: () => [0, 1.15] }],
-  });
+  ).map(([z, r]) => ({ z, rx: wide + r, ry: high + r, tint: rubber, hold: carried(z) }));
+  skin.loft(here, rings, { sides: 26, square: 2.1 });
+}
+
+/** The hand in its glove, and whatever hard pieces a suit has there. */
+function hand(skin: Skin, look: SuitLook): void {
+  const on = glove(skin, { behind: carried, rays, cuff: GLOVE - 5 }, look);
   if (!look.armour) return;
   const over = armour(skin, look);
-  over.knuckle({ on, z: 1 - deep * 14, angle: PI, long: 7.5, half: 0.95 });
+  over.cover({ on: on.hand, from: WRIST - 6, to: -31, at: () => [PANEL.middle, 0.8] }, true);
   const back = () => [PI, 0.95] as const;
-  over.bone({ on, from: -11, to: -a + 8, at: back });
-  over.bone({ on, from: -a - 7, to: -a - b + 6, at: back });
+  for (const [i, finger] of on.fingers.entries()) {
+    const [a = 0, b = 0] = rays[i]?.long ?? [];
+    // The ball of the thumb bends and stretches all over, so its first piece is on the next joint.
+    const isThumb = i === on.fingers.length - 1;
+    over.knuckle({ on: finger, z: isThumb ? -a : -1, angle: PI, long: 7.5, half: 0.95 });
+    if (isThumb) over.bone({ on: finger, from: -a - 11, to: -a - b + 4, at: back });
+    if (isThumb) continue;
+    over.bone({ on: finger, from: -12, to: -a + 8, at: back });
+    over.bone({ on: finger, from: -a - 7, to: -a - b + 6, at: back });
+  }
 }
 
 function thumbFrame(): Quaternion {
@@ -318,22 +262,23 @@ export interface ArmModel {
 /** The joints that hang on no other. */
 export const FREE = [UPPER_ARM, ELBOW, FOREARM, MIDDLE, CUFF, HAND] as const;
 
-/** Each finger and then the thumb: its first joint, where it starts, and the way that it points. */
-const straight = new Quaternion();
-const rays = [
-  ...digits.map((one, i) => ({ ...one, first: FINGERS[i] ?? 0, turn: straight, deep: 0 })),
-  { ...thumb, first: THUMB, turn: openThumb, deep: 0.3 },
+/**
+ * Each finger and then the thumb. They are drawn a little further apart than they ever stand, so
+ * that the glove has room between them.
+ */
+const rays: readonly Ray[] = [
+  ...digits.map(({ fan, ...one }, i) => ({
+    ...{ ...one, first: FINGERS[i] ?? 0 },
+    turn: new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), fan),
+  })),
+  { ...thumb, first: THUMB, turn: openThumb, stout: 1 },
 ];
 
 /** What an arm of that suit looks like, for the joints of an `armModel` on that side. */
 export function armShape(side: -1 | 1, look: SuitLook): BufferGeometry {
   const skin = new Skin(side);
   sleeve(skin, side < 0, look);
-  for (const { at, long, thick, first, turn, deep } of rays) {
-    const start = new Vector3(...at).divideScalar(1000);
-    const place = new Matrix4().compose(start, turn, new Vector3(1, 1, 1));
-    digit(skin, place, HAND, first, long, thick, deep, look);
-  }
+  hand(skin, look);
   return skin.build();
 }
 

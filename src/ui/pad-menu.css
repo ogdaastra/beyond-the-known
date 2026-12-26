@@ -15,6 +15,55 @@
   border-radius: 1em;
   color: var(--gold);
 }
+/*
+ * On the title and in the pause menu the words lie on the picture, and gold alone is lost there.
+ * With a controller the chosen one stands on a pane of glass with a gold rim. A pointer that was
+ * left lying over another one is not seen, and has no say.
+ */
+[data-device='pad']
+  #ui-root
+  :is(.title-actions, .pause-home)
+  .menu-action:hover:not(:focus, [aria-current]) {
+  background: none;
+  color: var(--paper);
+  text-decoration-line: none;
+}
+[data-device='pad'] #ui-root :is(.title-actions, .pause-home) .menu-action,
+[data-device='pad'] #ui-root .title-difficulty label {
+  position: relative;
+  isolation: isolate;
+}
+[data-device='pad'] #ui-root dialog :is(.title-actions, .pause-home) .menu-action:focus {
+  outline: 0;
+  color: var(--gold);
+  text-decoration-line: none;
+}
+[data-device='pad'] #ui-root .title-difficulty :is(select, input):focus {
+  outline: 0;
+}
+[data-device='pad'] #ui-root :is(.title-actions, .pause-home) .menu-action:focus::before,
+[data-device='pad'] #ui-root .title-difficulty label:has(:focus)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -0.8em;
+  border-radius: var(--pill);
+  background: linear-gradient(var(--well), var(--well)), var(--glass);
+  box-shadow: inset 0 0 0 2px var(--gold);
+  backdrop-filter: var(--frost);
+  pointer-events: none;
+}
+/* The same rim in the pages of the pause menu: round a whole line, or round a button. */
+[data-device='pad'] #ui-root .pause-menu :is(.setting-groups label, .binding):has(:focus)::before {
+  background: var(--chosen);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+[data-device='pad'] #ui-root .pause-page button:focus {
+  outline: 3px solid var(--gold);
+}
+[data-device='pad'] #ui-root .setting-groups label:hover:not(:has(:focus))::before {
+  background: none;
+}
 /* What its buttons do, at the foot of a page. */
 .pad-keys {
   display: none;

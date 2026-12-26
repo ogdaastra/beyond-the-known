@@ -3,10 +3,12 @@ import type { MovementMode, SuitLook, Vec3 } from '../contracts';
 import { Arm, SHOULDER } from './arm';
 import type { BodyMotion } from './body';
 import type { Rest } from './feeler';
+import { Limber } from './limber';
 import type { MaskHandling } from './mask';
 import { LAP } from './momentum';
 import {
   armed,
+  beside,
   flying,
   gestures,
   idle,
@@ -248,6 +250,7 @@ export class Hands {
     straight: 0,
   }));
   private readonly step = blank();
+  private readonly limbers = [new Limber(3, false), new Limber(8, true)] as const;
   private readonly free = blank();
   private readonly held = blank();
   private readonly draw: Track = {
@@ -659,6 +662,14 @@ export class Hands {
     }
   }
 
+  /** The right hand while the bracelet is read. It is beside the picture, and never in front of it. */
+  private idle({ body, look, level, real, now, still, rests }: Scene, out: Pose): void {
+    const calm = (1 - body.pace) * (1 - smooth(body.stroke)) * (1 - (rests?.[1].amount ?? 0));
+    const amount = still ? 0 : smooth(look * level) * this.stowed * calm;
+    lay(out, beside, amount);
+    this.limbers[1].step(real, now, amount, out);
+  }
+
   /**
    * An arm that holds a picture up goes with the steps and the water. The picture is fixed to it, so
    * this is all that moves that, and it is small enough to read and to aim at. It shifts more than it
@@ -857,6 +868,7 @@ export class Hands {
         this.clench(scene, i, out);
         const rest = scene.rests?.[i];
         if (rest) lay(out, rest.pose, smooth(rest.amount));
+        if (i) this.idle(scene, out);
       }
       if (i) {
         // Empty, or with a tool in it, or on the way from the one to the other.
@@ -877,6 +889,7 @@ export class Hands {
       if (!i && scene.look > 0) {
         step.set(reading);
         lay(step, projecting, scene.level);
+        if (!still) this.limbers[0].step(real, scene.now, scene.level * scene.look, step);
         this.carryPicture(scene, step);
         lay(goal, step, scene.look);
       }

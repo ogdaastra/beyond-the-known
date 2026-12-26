@@ -93,9 +93,15 @@ test('a journey starts, moves, looks and stops with nothing but a controller', a
   await page.goto('/?debug&title');
   await page.locator('.title-screen').waitFor({ timeout: 60000 });
   await expect(page.getByRole('button', { name: 'New game', exact: true })).toBeFocused();
+  // A pointer left lying over another entry takes nothing from the one that is chosen.
+  const other = page.getByRole('button', { name: 'Settings', exact: true });
+  await other.hover();
   await press(page, 'Down');
   await expect(page.getByRole('button', { name: 'Manage saves' })).toBeFocused();
-  await expect(focused(page)).toHaveCSS('text-decoration-line', 'underline');
+  const rim = () => focused(page).evaluate((on) => getComputedStyle(on, '::before').boxShadow);
+  expect(await rim()).toContain('rgb(255, 194, 122)');
+  await expect(focused(page)).toHaveCSS('color', 'rgb(255, 194, 122)');
+  await expect(other).toHaveCSS('color', 'rgb(244, 251, 255)');
   await press(page, 'Up', 'A');
   await expect(page.locator('.opening')).toBeVisible({ timeout: 60000 });
   await press(page, 'B');

@@ -1,6 +1,7 @@
 import type { Vec2, Vec3 } from '../../../src/contracts';
 import {
   archive,
+  archiveStair,
   backWay,
   cistern,
   cisternWay,
@@ -11,12 +12,14 @@ import {
   leeFields,
   poolCourt,
   quay,
+  quayStair,
   ROOF,
   roofEdge,
   undercroft,
   ways,
   type Way,
 } from '../../../src/world/city/plan';
+import { traced } from '../../../src/world/city/stair';
 import { clamp, noise, rough, smooth } from '../noise';
 import {
   blob,
@@ -130,7 +133,10 @@ export function height(x: number, z: number): number {
   if (x > 316 && z > 140) y += 0.5 * bumps(x, z, 13) * smooth(y, 1, 4);
 
   for (const way of ways) {
-    const [away, level] = along(way, x, z);
+    // Under a stair it lies a hand lower, so that no rock comes through the steps.
+    if (way.stepped && box(...traced(way).box, x, z) > way.half + 5) continue;
+    const [away, on] = way.stepped ? traced(way).near(x, z) : along(way, x, z);
+    const level = way.stepped ? on - 0.2 : on;
     const off = away - way.half;
     if (off < 5) y = level + (y - level) * smooth(off, 0, 5) ** 1.5;
   }
@@ -144,10 +150,15 @@ export function height(x: number, z: number): number {
   const cut = (level: number, off: number, steep = 14) => {
     y = min(y, level + max(0, off) * steep);
   };
-  cut(poolCourt.floor, box(poolCourt.min, poolCourt.max, x, z), 0.6);
-  for (const way of [undercroft, backWay, archive.way, cisternWay]) {
+  // Its paving is laid on this.
+  cut(poolCourt.floor - 0.6, box(poolCourt.min, poolCourt.max, x, z), 0.6);
+  for (const way of [undercroft, cisternWay]) {
     const [away, level] = along(way, x, z);
     cut(level, away - way.half);
+  }
+  for (const stair of [backWay, quayStair, archiveStair]) {
+    const [away, level] = traced(stair).near(x, z);
+    cut(level - 0.3, away - stair.half);
   }
   cut(cistern.at[1], hypot(x - cistern.at[0], z - cistern.at[2]) - cistern.half);
   cut(quay.at[1], max(abs(x - quay.at[0]), abs(z - quay.at[2])) - quay.half);
@@ -178,6 +189,22 @@ function wider(edge: readonly Vec2[], by: number): P2[] {
     return [x + ((x - cx) / d) * by, z + ((z - cz) / d) * by];
   });
 }
+/** The corners of a stair, with a few more where it turns. */
+const turning = (way: Way): Way => {
+  const { spots } = traced(way);
+  return {
+    ...way,
+    at: spots
+      .filter(({ way: [x, z], s }, i) => {
+        const [last, next] = [spots[i - 1], spots[i + 1]];
+        if (!last || !next) return true;
+        const bends = hypot(next.way[0] - x, next.way[1] - z) > 0.01;
+        return s - last.s > 0.01 && (i % 4 === 0 || !bends);
+      })
+      // As deep as the ground has been cut under it.
+      .map(({ at: [x, y, z] }) => [x, y - 0.28, z]),
+  };
+};
 /** Clears the air over a way that is already level, and leaves the way itself alone. */
 const clear = ({ at, half }: Way, lean = 0.25): Piece =>
   cutting(
@@ -229,11 +256,13 @@ export function pieces(): Piece[] {
       steep: 0.1,
       paint: 'rock',
     }),
-    ...ways.filter(({ id }) => id !== 'lee_road').map((way) => clear(way)),
-    clear(archive.way),
+    ...ways.filter(({ stepped }) => stepped).map((way) => clear(turning(way))),
+    clear(turning(archiveStair)),
     // What is under the courts and the great roof is open to the sky as far as the rock goes. The
     // old stone lines it and roofs it over.
-    ...[undercroft, backWay, cisternWay].map((way) => clear(way, 0.05)),
+    ...[undercroft, turning(backWay), turning(quayStair), cisternWay].map((way) =>
+      clear(way, 0.05),
+    ),
     shaft([cistern.at[0], cistern.at[2]], {
       floor: cistern.at[1],
       top: 40,
