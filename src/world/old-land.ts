@@ -77,7 +77,7 @@ const brink: typeof sank = [[-131, -100, -98, -66]];
 /** Where the ground has gone down a little under the stairs and courts of the city since the eleventh. */
 const dressed: typeof sank = [[110, 12, 372, 236]];
 /** Where the ground round the hoops has been opened, and the rock over them cut, since the twelfth. */
-const parted: typeof sank = [[-45, 404, 145, 524]];
+const parted: typeof sank = [[-36, 408, 156, 530]];
 /** Metres over the sea from where that does not matter. */
 const DRY = 3;
 /** Metres round a point that have to be the same too, so that a large home is all on old ground. */

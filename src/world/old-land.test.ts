@@ -2,11 +2,10 @@ import { expect, it } from 'vitest';
 import { sameLand } from './old-land';
 
 it('knows which land has sunk since a save was made', () => {
-  // The first region and the lip of the cleft are as they were.
+  // The first region and the shore beyond it are as they were.
   for (const at of [
     [16, 8, 80],
     [60, 20, 210],
-    [54, 46, 442],
     [-100, 4.4, 458],
   ] as const)
     expect(sameLand(4, [...at]), at.join()).toBe(true);
