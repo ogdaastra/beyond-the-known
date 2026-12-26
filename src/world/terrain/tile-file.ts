@@ -43,6 +43,7 @@ export const KINDS = [
   'ash',
   'mud',
   'cave',
+  'cut',
 ] as const;
 export type Kind = (typeof KINDS)[number];
 /** How stony, how loose and how overgrown each kind looks, 0 to 1. */
@@ -56,6 +57,8 @@ export const SHOWN: Readonly<Record<Kind, readonly [number, number, number]>> = 
   ash: [0.1, 0.9, 0],
   mud: [0, 0, 0.3],
   cave: [0.75, 0, 0],
+  // Nothing else is both stony and loose, so the renderer knows it by that.
+  cut: [1, 1, 0],
 };
 
 /** A direction folded into two numbers from -1 to 1. */

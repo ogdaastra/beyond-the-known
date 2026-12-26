@@ -280,6 +280,7 @@ const BUBBLE = 3;
 const thrown: Readonly<Record<GroundKind, readonly [tint: number, much: number, life: number]>> = {
   rock: [0x9a948c, 0.35, 1.3],
   cave: [0x7f7b78, 0.35, 1.3],
+  cut: [0x8d7f7c, 0.1, 1.1],
   salt: [0xe9e4da, 0.8, 2],
   soil: [0xb0916f, 0.85, 2.1],
   gravel: [0xa99f8c, 0.75, 1.8],

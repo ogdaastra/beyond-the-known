@@ -2,11 +2,10 @@ import { expect, it } from 'vitest';
 import { sameLand } from './old-land';
 
 it('knows which land has sunk since a save was made', () => {
-  // The first region and the lip of the cleft are as they were.
+  // The first region and the shore beyond it are as they were.
   for (const at of [
     [16, 8, 80],
     [60, 20, 210],
-    [54, 46, 442],
     [-100, 4.4, 458],
   ] as const)
     expect(sameLand(4, [...at]), at.join()).toBe(true);
@@ -136,4 +135,13 @@ it('knows where ledges go down into the pit in the bay since the thirteenth', ()
     [-39, 12, -83],
   ] as const)
     expect(sameLand(13, [...at]), at.join()).toBe(true);
+});
+
+it('knows where the ground round the hoops has been opened since the fourteenth', () => {
+  for (const land of [2, 7, 13, 14]) {
+    expect(sameLand(land, [54, 46, 442])).toBe(false);
+    expect(sameLand(land, [20, 47, 470])).toBe(false);
+    expect(sameLand(land, [16, 8, 80])).toBe(true);
+  }
+  expect(sameLand(14, [-39, -16, -83])).toBe(true);
 });

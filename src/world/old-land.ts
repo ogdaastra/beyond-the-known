@@ -83,6 +83,8 @@ const cleared: typeof sank = [
 ];
 /** Where stone ledges go down into the pit in the bay instead of a slope since the thirteenth. */
 const stepped: typeof sank = [[-51, -93, -30, -71]];
+/** Where the ground round the hoops has been opened, and the rock over them cut, since the fourteenth. */
+const parted: typeof sank = [[-36, 408, 156, 530]];
 /** Metres over the sea from where that does not matter. */
 const DRY = 3;
 /** Metres round a point that have to be the same too, so that a large home is all on old ground. */
@@ -97,6 +99,8 @@ export function sameLand(land: number, [x, y, z]: Vec3): boolean {
     boxes.some(
       ([x0, z0, x1, z1]) => x > x0 - ROUND && x < x1 + ROUND && z > z0 - ROUND && z < z1 + ROUND,
     );
+  if (touches(parted)) return false;
+  if (land === 14) return true;
   if (y < DRY && touches(stepped)) return false;
   if (land === 13) return true;
   if (touches(cleared)) return false;
