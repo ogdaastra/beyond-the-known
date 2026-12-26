@@ -2,6 +2,7 @@ import type { Presence } from '../contracts';
 import { lays, type Field, type Lay } from './field';
 import type { SoundLayer } from './layer';
 import type { Library } from './library';
+import { Drops } from './drops';
 import { Strand } from './strand';
 
 /** What the open water of one place sounds like: a recording made under water somewhere on Earth. */
@@ -42,10 +43,16 @@ const LOUD = 0.42;
 const DEEP = 0.36;
 const SWELL = 0.62;
 const GRIT = 0.27;
-const RAIN = 0.26;
+const RAIN = 0.15;
+/** Single drops: how many in a second in the hardest rain, and how loud one is right overhead. */
+const PLINKS = 26;
+const PLINK = 0.45;
 /** Hertz that come through at the top of the sea, and far down in it. */
 const BRIGHT = 16000;
 const DULL = 900;
+
+/** The top of the sea belongs to the waves: how much of everything else is left at a depth. */
+export const underWaves = (depth: number) => Math.min(1, 0.35 + depth / 4);
 
 export interface Swimming {
   /** 0 out of the water, or in a place that has a voice of its own. Less through a hull. */
@@ -57,7 +64,7 @@ export interface Swimming {
   readonly heave?: number;
   /** Dust on its way down through the water. */
   readonly silt?: number;
-  /** Rain on the surface. It hisses a long way down. */
+  /** Rain on the surface. Close under it every drop is heard, and far down only that it rains. */
   readonly rain?: number;
 }
 
@@ -114,7 +121,8 @@ export class Waters implements SoundLayer {
       deep: strand('sea-deep', out, lays.underfoot),
       swell: strand('sea-swell', out, lays.overhead),
       grit: strand('sea-grit', out),
-      rain: strand('rain-below', out, lays.falling),
+      rain: strand('rain-below', out, lays.overhead),
+      plinks: new Drops(ctx, library, 'world/rain-plink-1', out, 0.15),
     };
   }
 
@@ -151,6 +159,12 @@ export class Waters implements SoundLayer {
     nodes.deep.set(on * DEEP * (0.25 + 0.75 * (1 - down)), 1.5);
     nodes.swell.set(on * SWELL * wave, 1.5);
     nodes.grit.set(on * GRIT * silt, 1.5);
-    nodes.rain.set(on * RAIN * rain * Math.exp(-depth / 14), 1.5);
+    // Rain is loudest right under the surface, so it does not make way for the waves.
+    const wet = (on * rain * Math.exp(-depth / 14)) / underWaves(depth);
+    nodes.rain.set(RAIN * wet, 1.5);
+    nodes.plinks.fall(PLINKS * Math.sqrt(rain), PLINK * wet, {
+      above: depth,
+      reach: 0.6 + 1.5 * depth,
+    });
   }
 }

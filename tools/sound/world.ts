@@ -88,9 +88,89 @@ export const world: readonly Source[] = [
     },
     { name: 'lift', at: [[20.6, 24.2]], fade: [0.9, 1.3], above: 60, below: 1800 },
   ]),
-  film('ia601608.us.archive.org/9', 'Red_Library_Nature_Rain', 'R30-25a-Steady Heavy Rain.flac', [
-    { name: 'rain-open', at: [[27, 43]], loop: 2, above: 60 },
+  // A field of banana trees in Mexico, by two microphones of a concert hall. Every drop is in it.
+  field(
+    'dn801709.us.archive.org/0',
+    'aporee_48133_54753',
+    'LegerepluiechampdebananesAB2016271296860567MX200201T04.mp3',
+    'Felix Blume',
+    [{ name: 'rain-open', at: [[100, 142]], loop: 2, above: 60, side: 0, hits: 0.35 }],
+  ),
+  // One drop at a time, on the tin roof of a shed.
+  field('dn601704.us.archive.org/0', 'aporee_45243_51390', 'rooftin.mp3', 'Maciej Janasik', [
+    {
+      name: 'rain-tin',
+      slot: 0.25,
+      above: 320,
+      below: 7000,
+      fade: [0.002, 0.05],
+      at: [
+        [50.268, 50.42],
+        [52.372, 52.524],
+        [54.736, 54.874],
+        [58.518, 58.688],
+        [64.566, 64.7],
+        [64.792, 64.924],
+        [82.492, 82.63],
+        [84.31, 84.482],
+        [103.816, 104.028],
+        [105.226, 105.352],
+        [111.578, 111.742],
+        [119.632, 119.75],
+        [122.658, 122.842],
+        [125.584, 125.758],
+        [137.58, 137.784],
+        [147.974, 148.146],
+        [149.37, 149.528],
+        [151.458, 151.578],
+        [164.226, 164.352],
+        [164.58, 164.786],
+        [169.12, 169.226],
+        [169.874, 169.998],
+        [173.216, 173.334],
+        [175.166, 175.312],
+      ],
+    },
   ]),
+  // Rain begins over a pond, and a microphone in it hears each drop ring.
+  field(
+    'ia600704.us.archive.org/14',
+    'aporee_67649_78304',
+    'oaliesiusunderwaterrainstarts05101630.wav',
+    'alas23/sala',
+    [
+      { name: 'rain-below', at: [[160, 192]], loop: 2, above: 500, below: 7000 },
+      {
+        name: 'rain-plink',
+        slot: 0.15,
+        above: 500,
+        below: 7000,
+        fade: [0.002, 0.03],
+        at: [
+          [96.416, 96.486],
+          [100.36, 100.43],
+          [103.918, 103.994],
+          [105.95, 106.02],
+          [110.286, 110.356],
+          [111.07, 111.14],
+          [116.048, 116.118],
+          [120.858, 120.928],
+          [122.158, 122.228],
+          [125.454, 125.524],
+          [129.016, 129.086],
+          [131.048, 131.118],
+          [132.522, 132.612],
+          [135.24, 135.33],
+          [138.596, 138.666],
+          [138.83, 138.93],
+          [150.958, 151.038],
+          [153.092, 153.162],
+          [161.772, 161.852],
+          [167.504, 167.574],
+        ],
+      },
+    ],
+  ),
   film(
     'ia601608.us.archive.org/22',
     'SSE_Library_RAIN',
@@ -103,10 +183,6 @@ export const world: readonly Source[] = [
     'THUNDER/THUN_Thunder claps with long ring out; variation_CS_USC.flac',
     [{ name: 'thunder-near', at: [[0.16, 8.6]], fade: [0.004, 3] }],
   ),
-  // One drop at a time on something hard, without the top of it that ticks.
-  film('ia601600.us.archive.org/10', 'GOLD_TAPE_39_Miscellaneous', 'G39-22-Rain on Concrete.flac', [
-    { name: 'rain-patter', at: [[7, 37]], loop: 2, above: 260, below: 4200 },
-  ]),
   film(
     'ia601608.us.archive.org/9',
     'Red_Library_Nature_Rain',
@@ -354,10 +430,6 @@ export const world: readonly Source[] = [
   sanctuary(
     'fk02/sanctsound_fk02_05_sound_clips/data/SanctSound_FK02_05_hurricane_20200824T203426Z.wav',
     [{ name: 'sea-swell', at: [[0, 10]], loop: 2, above: 25, below: 2500 }],
-  ),
-  sanctuary(
-    'hi03/sanctsound_hi03_02_sound_clips/data/SanctSound_HI03_02_rain_20191206T115841Z.wav',
-    [{ name: 'rain-below', at: [[181, 197]], loop: 2, above: 300 }],
   ),
   field('dn801700.us.archive.org/0', 'aporee_44293_50371', 'sandstorm.mp3', 'andrea', [
     { name: 'wind-dust', at: [[31, 55]], loop: 3, above: 350 },

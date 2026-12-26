@@ -1,3 +1,4 @@
+import { Drops } from './drops';
 import { lays } from './field';
 import type { Library } from './library';
 import { Strand } from './strand';
@@ -5,17 +6,21 @@ import { Strand } from './strand';
 /** What is between somebody and the rain: nothing, a roof that somebody built, or rock. */
 export type Cover = 'none' | 'roof' | 'rock';
 
-/** `open` is the rain outside, `drum` the whole roof under it, and `patter` the drops one by one. */
+/** `open` is the rain outside, `drum` the whole roof under it, and `patter` one drop on it. */
 const LOUD: Readonly<Record<Cover, Readonly<Record<'open' | 'drum' | 'patter', number>>>> = {
-  none: { open: 0.2, drum: 0, patter: 0 },
+  none: { open: 0.6, drum: 0, patter: 0 },
   // A wall takes the edge off what is left of the open rain. See `cutoff` of the mix.
-  roof: { open: 0.14, drum: 0.045, patter: 0.22 },
-  rock: { open: 0.055, drum: 0, patter: 0.2 },
+  roof: { open: 0.34, drum: 0.04, patter: 0.17 },
+  rock: { open: 0.14, drum: 0, patter: 0.17 },
 };
 /** Seconds to go from one side of a door to the other. */
 const DOOR = 0.6;
+/** Drops in a second that are heard one by one, in the hardest rain. */
+const PATTER = 16;
+/** Low over the head, and wide enough that some of them come down beside it. */
+const ROOF = { above: 1.3, reach: 3 };
 /** Heavy stone answers a drop lower than a thin plate does. */
-const HEAVY = 0.8;
+const HEAVY = 0.72;
 
 /**
  * Rain on open ground, or on what is overhead. The open rain is part of the world outside, which walls
@@ -24,15 +29,12 @@ const HEAVY = 0.8;
 export class RainVoice {
   private readonly open: Strand;
   private readonly drum: Strand;
-  private readonly patter: Strand;
+  private readonly patter: Drops;
 
   constructor(context: AudioContext, outside: AudioNode, inside: AudioNode, library: Library) {
     this.open = new Strand(context, library, 'world/rain-open-1', outside, { lay: lays.falling });
     this.drum = new Strand(context, library, 'world/rain-roof-1', inside, { lay: lays.falling });
-    // Four sides of the roof and no more, or the single drops run together.
-    this.patter = new Strand(context, library, 'world/rain-patter-1', inside, {
-      lay: lays.overhead,
-    });
+    this.patter = new Drops(context, library, 'world/rain-tin-1', inside, 0.25);
   }
 
   /**
@@ -45,6 +47,9 @@ export class RainVoice {
     const drops = above * amount ** 0.6;
     this.open.set(open * amount, DOOR);
     this.drum.set(drum * drops * amount, DOOR);
-    this.patter.set(patter * drops, DOOR, cover === 'rock' ? HEAVY : 1);
+    this.patter.fall(PATTER * drops, patter * Math.sqrt(drops), {
+      ...ROOF,
+      pace: cover === 'rock' ? HEAVY : 1,
+    });
   }
 }
