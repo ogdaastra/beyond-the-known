@@ -559,6 +559,8 @@ export type InputAction =
   | 'quick_use'
   | 'recharge'
   | 'build'
+  /** Put away whatever is in the hands, or take it up again. */
+  | 'bare_hands'
   /** Run a vehicle's motors slowly, so that little can hear it. */
   | 'quiet'
   /** See the vehicle from outside, or from its seat again. */

@@ -713,7 +713,7 @@ export class KitMenu implements GameSystem {
 
   private fit(index: number): void {
     const name = this.kit.name(this.kit.pack.at(index)?.item ?? '');
-    const done = this.kit.equip(index);
+    const done = this.kit.choose(index);
     this.say(
       done ? `${name} fitted.` : 'Clear some space in the pack first.',
       done ? 'kit_fit' : 'denied',

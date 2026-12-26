@@ -54,6 +54,7 @@ const touches: Partial<Record<InputAction, string>> = {
   quick_use: 'Supply',
   recharge: 'Power',
   build: 'Build',
+  bare_hands: 'Hands',
   quiet: 'Quiet',
   outside_view: 'View',
   horn: 'Horn',
