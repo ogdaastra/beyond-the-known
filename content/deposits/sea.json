@@ -2,7 +2,7 @@
   {
     "schemaVersion": 1,
     "id": "dep_charge_spar",
-    "name": "Charge spar",
+    "name": "Tickspar",
     "model": "charge_spar",
     "yields": [{ "item": "itm_charge_spar", "count": 2 }],
     "seconds": 1.4,
@@ -38,7 +38,8 @@
   {
     "schemaVersion": 1,
     "id": "dep_glow_gel",
-    "name": "Lantern bell",
+    "name": "Jellylamp",
+    "species": "Lucernella gelatinosa",
     "model": "lantern_bell",
     "yields": [{ "item": "itm_glow_gel", "count": 2 }],
     "seconds": 0.8,
@@ -70,7 +71,8 @@
   {
     "schemaVersion": 1,
     "id": "dep_shell_chalk",
-    "name": "Shell bed",
+    "name": "Chalkshell bed",
+    "species": "Cretaconcha vulgaris",
     "model": "shell_bed",
     "yields": [{ "item": "itm_shell_chalk", "count": 2 }],
     "seconds": 0.7,
@@ -99,7 +101,8 @@
   {
     "schemaVersion": 1,
     "id": "dep_ribbon_weed",
-    "name": "Ribbon weed",
+    "name": "Strapweed",
+    "species": "Loraria latifolia",
     "model": "ribbon_weed",
     "yields": [{ "item": "itm_ribbon_weed", "count": 2 }],
     "seconds": 0.7,
@@ -131,7 +134,7 @@
   {
     "schemaVersion": 1,
     "id": "dep_black_nodule",
-    "name": "Black nodules",
+    "name": "Spudstones",
     "model": "nodule_bed",
     "yields": [{ "item": "itm_black_nodule", "count": 2 }],
     "seconds": 1.4,
@@ -170,7 +173,7 @@
   {
     "schemaVersion": 1,
     "id": "dep_vent_sulphur",
-    "name": "Vent sulphur",
+    "name": "Brimcrust",
     "model": "sulphur_crust",
     "yields": [{ "item": "itm_vent_sulphur", "count": 2 }],
     "seconds": 1,

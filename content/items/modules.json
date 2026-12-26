@@ -56,7 +56,7 @@
     "id": "itm_soft_ducts",
     "name": "Soft ducts",
     "category": "equipment",
-    "description": "Weed fibre and cord line the ducts and swallow most of the fan noise.",
+    "description": "Strapweed and cord line the ducts and swallow most of the fan noise.",
     "stack": 1,
     "icon": "duct",
     "tint": "#6fbf5a",
@@ -105,7 +105,7 @@
   {
     "schemaVersion": 1,
     "id": "itm_race_fans",
-    "name": "High-speed fans",
+    "name": "Racing fans",
     "category": "equipment",
     "description": "Longer blades, tighter ducts. Fast, thirsty and very loud.",
     "stack": 1,

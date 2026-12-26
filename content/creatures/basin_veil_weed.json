@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_veil_weed",
-  "name": "Veil weed",
+  "name": "Hideaway weed",
   "regions": ["arrival_basin", "submerged_ruins"],
   "scanDiscovery": "basin_veil_stand",
   "habit": "veils",

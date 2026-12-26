@@ -124,8 +124,8 @@ test('the slider and the arrow keys go from the pack to the materials and the fi
   const about = kit.locator('.kit-detail');
   await kit.getByRole('button', { name: 'Copper wire' }).hover();
   await expect(about).toContainText('Made from');
-  await kit.getByRole('button', { name: 'Grey basalt' }).hover();
-  await expect(about).toContainText('Grey basalt');
+  await kit.getByRole('button', { name: 'Pipe basalt' }).hover();
+  await expect(about).toContainText('Pipe basalt');
   await expect(about).not.toContainText('Made from');
 
   await page.keyboard.press('ArrowRight');

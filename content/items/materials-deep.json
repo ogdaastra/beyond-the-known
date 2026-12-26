@@ -4,8 +4,8 @@
     "id": "itm_keel_iron",
     "name": "Keel iron",
     "category": "mineral",
-    "description": "Iron that grew a ring at a time under more water than anything else here. One block is a load for a machine.",
-    "source": "Stands in rings as tall as a person, wherever the slopes under the shelf are level. Nothing held in the hand marks it.",
+    "description": "Iron that grew a ring at a time under a great weight of water. One block is a load for a machine.",
+    "source": "Stands in rings as tall as a person, wherever the slopes under the shelf are level. Hand tools don't mark it.",
     "stack": 5,
     "icon": "keel_iron",
     "tint": "#66727b"
@@ -13,10 +13,10 @@
   {
     "schemaVersion": 1,
     "id": "itm_night_glass",
-    "name": "Night glass",
+    "name": "Blackout glass",
     "category": "mineral",
     "description": "Black until light goes through it, then perfectly clear. It takes any pressure.",
-    "source": "Comes up through the bed in blades, so deep that no daylight reaches it.",
+    "source": "Comes up through the bed in blades, below where daylight stops.",
     "stack": 5,
     "icon": "night_glass",
     "tint": "#7fc0d4"

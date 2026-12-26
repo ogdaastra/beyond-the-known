@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_picker",
-  "name": "Picker",
+  "name": "Binman",
   "regions": [
     "arrival_basin",
     "submerged_ruins",

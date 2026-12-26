@@ -4,8 +4,8 @@
     "id": "basin_mooring_stone",
     "region": "arrival_basin",
     "type": "artifact",
-    "title": "A mooring stone",
-    "observation": "An upright stone twice as tall as a person stands on the bed, with a metal ring through its side as thick as an arm. The channel cut across its head has been rounded by use. Two links still hang from the ring. The third has been opened, and lies beside the stone.",
+    "title": "Mooring stone",
+    "observation": "An upright stone twice as tall as a person, with a metal ring through its side as thick as an arm. The channel cut across its head has been rounded by use. Two links still hang from the ring. The third has been opened, and lies beside the stone.",
     "trigger": "scan",
     "location": {
       "position": [-401.9, -14.4, 138.6],
@@ -21,7 +21,7 @@
     "id": "ruins_slung_block",
     "region": "submerged_ruins",
     "type": "artifact",
-    "title": "A block in its sling",
+    "title": "Slung block",
     "observation": "A dressed block five metres long hangs half a metre above the bed in a sling of metal bands. Four bells over it still hold air, and carry it. A line runs from one end to a ring in a stone, and is still tight. The bed under the block is bare and level.",
     "trigger": "scan",
     "location": {
@@ -38,8 +38,8 @@
     "id": "city_three_boats",
     "region": "silent_city",
     "type": "structure",
-    "title": "Three small boats",
-    "observation": "Three boats of thin stone on metal ribs rest side by side on the bottom of the lagoon, each on a pair of blocks cut to its keel. They are all alike, and all have one seat. They have been left without their lids. There is a round hole in the floor of each, and the plug for it is on the seat.",
+    "title": "Boats on blocks",
+    "observation": "Three boats of thin stone on metal ribs rest side by side on the bottom of the lagoon, each on a pair of blocks cut to its keel. They are all alike, with one seat and no lid. There is a round hole in the floor of each, and the plug for it is on the seat.",
     "trigger": "scan",
     "location": {
       "position": [154, -14.1, 70.6],
@@ -60,7 +60,7 @@
     "id": "expanse_laid_up_hull",
     "region": "drowned_expanse",
     "type": "structure",
-    "title": "A hull on the slope",
+    "title": "Upright hull",
     "observation": "A hull fifty-two metres long and pointed at both ends stands upright in the sand, on the one level place in a long slope. The shell is stone, sawn no thicker than a hand is long and hung on ribs of brown metal. A few plates have slipped, and lie at the foot of it as they came down.",
     "trigger": "scan",
     "location": {
@@ -84,7 +84,7 @@
     "id": "expanse_curved_cargo",
     "region": "drowned_expanse",
     "type": "artifact",
-    "title": "Stones in cradles",
+    "title": "Curved cargo",
     "observation": "Dark stones lie three high in cradles of metal, every one cut to the same curve. Carried on round, it would close into a ring ten metres across, and the pylon further down measures ten metres across at its head. The last cradle in the row is empty, and has been swept.",
     "trigger": "scan",
     "location": {
@@ -101,8 +101,8 @@
     "id": "expanse_tied_valves",
     "region": "drowned_expanse",
     "type": "structure",
-    "title": "Six open valves",
-    "observation": "Six valves are set in the floor of the hull, three to a side, and each is as wide as a bucket. All six stand open. Every handle has been tied back to the nearest rib with a turn of wire, so that it cannot swing shut. There is no mark of a blow anywhere near them.",
+    "title": "Valves tied open",
+    "observation": "Six valves are set in the floor of the hull, three to a side, and each is as wide as a bucket. All six stand open. Every handle has been tied back to the nearest rib with a turn of wire, so that it cannot swing shut. None of them has been hit by anything.",
     "trigger": "scan",
     "location": {
       "position": [-158.8, -81, -444.5],
@@ -118,7 +118,7 @@
     "id": "expanse_single_helm",
     "region": "drowned_expanse",
     "type": "structure",
-    "title": "A seat in the stern",
+    "title": "Stern seat",
     "observation": "Four steps lead up to a floor of long stones under a hood, with one seat on it that faces forward. In front of the seat is a slab with a groove across it, wide enough for a fingertip. It swings from side to side, less each time, and runs out straight. The strap has been folded over the seat.",
     "trigger": "read",
     "location": {
@@ -135,8 +135,8 @@
     "id": "expanse_late_answer",
     "region": "drowned_expanse",
     "type": "signal",
-    "title": "Something that answers late",
-    "observation": "A dark thing as tall as a doorway stands on three legs, as smooth as lacquer, with no join in it that a lamp can find. Four seconds after each beat it gives the beat back, thinner and a little out of tune. The scanner knows neither the skin nor what is under it. There is no other like it here.",
+    "title": "Late answerer",
+    "observation": "The only one here. It is dark, as tall as a doorway, on three legs, as smooth as lacquer, and no joins show in the lamp. Four seconds after each beat it gives the beat back, thinner and a little out of tune. The scanner knows neither the skin nor what is under it.",
     "trigger": "listen",
     "location": {
       "position": [-321.7, -243.6, -531.3],
@@ -152,7 +152,7 @@
     "id": "fracture_parted_hull",
     "region": "drowned_expanse",
     "type": "structure",
-    "title": "A hull in two halves",
+    "title": "Hull in two halves",
     "observation": "A long stone hull lies on the bed in two halves that no longer meet. The gap runs through plates, rails and keel in one flat plane, and the cut ends of the metal shine like a mirror. The northern half has moved two metres along the plane. The valves in both floors were open before that.",
     "trigger": "scan",
     "location": {
@@ -169,7 +169,7 @@
     "id": "fracture_level_gravel",
     "region": "the_fracture",
     "type": "phenomenon",
-    "title": "Gravel at one level",
+    "title": "Level gravel",
     "observation": "Nearly three hundred stones hang in the water three metres over the bed, in rings one inside another. The heaviest are in the middle, and none is a hand higher or lower than the rest. With each beat they all rise a little together, and settle back.",
     "trigger": "scan",
     "location": {
@@ -203,7 +203,7 @@
     "id": "hollow_waiting_boat",
     "region": "the_hollow",
     "type": "structure",
-    "title": "A boat on a short line",
+    "title": "Tethered boat",
     "observation": "A small boat, closed over with a lid of thin stones, hangs in the water four metres above the floor. One line holds it down. The hatch and the plug in its keel are both shut, and the scanner finds nothing but air inside. The line goes through a ring in a stone, and one pull would undo the knot.",
     "trigger": "scan",
     "location": {

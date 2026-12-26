@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "city_cleftjaw",
-  "name": "Cleftjaw",
+  "name": "Bouncer",
   "regions": ["submerged_ruins", "the_fracture", "drowned_expanse", "silent_city"],
   "scanDiscovery": "city_cleftjaws",
   "habit": "rears_up",

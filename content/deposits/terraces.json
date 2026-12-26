@@ -23,7 +23,7 @@
   {
     "schemaVersion": 1,
     "id": "dep_night_glass",
-    "name": "Night glass",
+    "name": "Blackout glass",
     "model": "night_blades",
     "yields": [{ "item": "itm_night_glass", "count": 1 }],
     "seconds": 5,

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "sounding_saltskate",
-  "name": "Saltskate",
+  "name": "Salt skater",
   "regions": ["the_sounding"],
   "scanDiscovery": "sounding_saltskates",
   "habit": "skates_brine",

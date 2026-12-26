@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "expanse_evenrise",
-  "name": "Evenrise",
+  "name": "Night shift",
   "regions": ["drowned_expanse"],
   "scanDiscovery": "expanse_evenrises",
   "habit": "rises_at_dusk",

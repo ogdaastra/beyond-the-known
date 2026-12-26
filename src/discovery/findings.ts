@@ -96,6 +96,7 @@ export class Findings implements FindingsService, GameSystem {
           entry: 'finding',
           id,
           title: def.title,
+          ...this.kin(def),
           category: categoryOf(def),
           how: manner[def.trigger],
           story: threads.length > 0,
@@ -151,9 +152,9 @@ export class Findings implements FindingsService, GameSystem {
       id: def.id,
       category: categoryOf(def),
       title: def.title,
+      ...this.kin(def),
       text: def.observation,
       ...(def.storyMoment && { story: def.storyMoment.body }),
-      ...(def.storyMoment?.caption && { caption: def.storyMoment.caption }),
       notes: notes.get(def.id) ?? [],
       place: content.region(regionId(def.region))?.name ?? 'Unknown region',
       depth: depth === null ? null : Math.round(depth),
@@ -231,6 +232,16 @@ export class Findings implements FindingsService, GameSystem {
       },
       parse: (raw) => saved.parse(raw),
     };
+  }
+
+  /** What a living thing is called by science, or whose trace this is once that animal was found. */
+  private kin({ species, trace }: DiscoveryDefinition): { species?: string } {
+    if (species) return { species };
+    if (!trace) return {};
+    const { content, discovery } = this.deps;
+    const id = discoveryId(trace);
+    const from = discovery.isRecorded(id) ? content.discovery(id) : undefined;
+    return { species: from?.species ? `${from.title}, ${from.species}` : 'Not identified yet' };
   }
 
   /** Oldest first. Content that has since been taken out is left out. */

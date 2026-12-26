@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "city_fin_climber",
-  "name": "Fin climber",
+  "name": "Stepper",
   "regions": ["silent_city"],
   "scanDiscovery": "city_fin_climbers",
   "habit": "climbs_stone",

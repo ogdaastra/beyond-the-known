@@ -28,23 +28,31 @@ function how(kit: Expedition, deposit: DepositDefinition): string | null {
   return `${[first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(', ')}.`;
 }
 
+/** A plant or an animal by both of its names. */
+export interface Living {
+  readonly name: string;
+  readonly species: string | undefined;
+}
+
 /** What is known of where things come from, over the whole of the content. */
 export class MaterialGuide {
   private readonly deposits = new Map<string, DepositDefinition>();
   /** What an animal can spare, and which animal. */
-  private readonly samples = new Map<string, string>();
+  private readonly samples = new Map<string, Living>();
   private readonly wrecks: readonly SalvageDefinition[];
   private readonly natural: readonly ItemDefinition[];
 
   constructor(
     private readonly kit: Expedition,
-    { deposits = [], creatures, salvage = [] }: ContentBundle,
+    { deposits = [], creatures, discoveries, salvage = [] }: ContentBundle,
   ) {
     for (const deposit of deposits) {
       const item = deposit.yields[0]?.item;
       if (item && !deposit.deprecated && !this.deposits.has(item)) this.deposits.set(item, deposit);
     }
-    for (const { sample, name } of creatures) if (sample) this.samples.set(sample.item, name);
+    const species = new Map(discoveries.map((find) => [find.id, find.species]));
+    for (const { sample, name, scanDiscovery = '' } of creatures)
+      if (sample) this.samples.set(sample.item, { name, species: species.get(scanDiscovery) });
     this.wrecks = salvage.filter(({ deprecated }) => !deprecated);
     this.natural = [...kit.items.values()].filter(
       ({ id, category }) => this.deposits.has(id) || this.samples.has(id) || category === 'salvage',
@@ -57,10 +65,16 @@ export class MaterialGuide {
     return kit.handled.has(item) || kit.surveyed.has(this.deposits.get(item)?.id ?? '');
   }
 
+  /** The plant or animal that it comes from, if it does. */
+  living(item: string): Living | null {
+    const from = this.samples.get(item) ?? this.deposits.get(item);
+    return from?.species ? { name: from.name, species: from.species } : null;
+  }
+
   /** How it is taken, once that is known. */
   origin(item: string): string[] {
     const from = this.samples.get(item);
-    if (from) return [`Sampled from the ${from}. It comes to no harm.`];
+    if (from) return [`Sampled from the ${from.name}. It comes to no harm.`];
     const deposit = this.deposits.get(item);
     const way = deposit && this.kit.surveyed.has(deposit.id) && how(this.kit, deposit);
     return way ? [way] : [];

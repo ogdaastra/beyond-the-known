@@ -122,7 +122,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   await menu(page).getByRole('button', { name: 'Pressure frame', exact: true }).click();
   await menu(page).getByRole('button', { name: 'Fit to the Manta' }).click();
   await expect(menu(page)).toContainText('55 metres of water');
-  await menu(page).getByRole('button', { name: 'Iron slate, 6' }).dblclick();
+  await menu(page).getByRole('button', { name: 'Flakeiron, 6' }).dblclick();
   await expect(menu(page)).toContainText('Hold');
   await page.keyboard.press('Escape');
   await expect(menu(page)).toBeHidden();

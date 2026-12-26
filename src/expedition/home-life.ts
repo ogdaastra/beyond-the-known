@@ -76,7 +76,7 @@ export class HomeLife {
     switch (shape) {
       case 'tank':
         if (house.left(home, piece) > 0) return 'Tap the glass';
-        return this.hasFeed ? 'Feed the fish' : `${name} · the fish would like ribbon weed`;
+        return this.hasFeed ? 'Feed the fish' : `${name} · the fish would like strapweed`;
       case 'galley':
         return 'Cook something';
       case 'lab':
@@ -238,7 +238,7 @@ export class HomeLife {
     house.notify(
       [
         hatched ? 'The fish eat well, and there is a new one among them.' : 'The fish eat well.',
-        gel && 'You scrape some glow gel from the glass.',
+        gel && 'You scrape some lampjelly from the glass.',
       ]
         .filter(Boolean)
         .join(' '),

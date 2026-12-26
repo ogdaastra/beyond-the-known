@@ -2,9 +2,9 @@
   {
     "schemaVersion": 1,
     "id": "itm_pressure_ribs",
-    "name": "Pressure ribs",
+    "name": "Keel iron ribs",
     "category": "equipment",
-    "description": "A second set of ribs outside her plating, forged from keel iron and wedged with night glass. The sea leans on them instead of on her.",
+    "description": "A second set of ribs outside her plating, forged from keel iron and wedged with blackout glass. They take the weight of the sea.",
     "stack": 1,
     "icon": "pressure_ribs",
     "tint": "#c08a5a",

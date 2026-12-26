@@ -4,7 +4,7 @@
     "id": "itm_breath_bulb",
     "name": "Breath bulb",
     "category": "supply",
-    "description": "A bladder with a mouthpiece of lace. It holds two and a half breaths, and gives them one after another.",
+    "description": "A bulb of floatskin with a mouthpiece of lace. It holds two and a half breaths, and gives them one after another.",
     "stack": 6,
     "icon": "breath_bulb",
     "tint": "#a9d8be",

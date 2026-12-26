@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "sounding_hangback",
-  "name": "Hangback",
+  "name": "Ceiling cow",
   "regions": ["the_sounding"],
   "scanDiscovery": "sounding_hangbacks",
   "habit": "browses_roof",

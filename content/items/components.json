@@ -12,7 +12,7 @@
   {
     "schemaVersion": 1,
     "id": "itm_fused_glass",
-    "name": "Fused glass",
+    "name": "Pane glass",
     "category": "component",
     "description": "A thick clear pane, poured flat and cooled slowly.",
     "stack": 20,
@@ -24,7 +24,7 @@
     "id": "itm_horn_cord",
     "name": "Horn cord",
     "category": "component",
-    "description": "Plaited fibre that tightens when it is wet.",
+    "description": "Plaited hornhair. It tightens when it gets wet.",
     "stack": 20,
     "icon": "cord",
     "tint": "#c97b4c"
@@ -34,7 +34,7 @@
     "id": "itm_seal_paste",
     "name": "Seal paste",
     "category": "component",
-    "description": "Resin and chalk worked into a putty. Sets watertight.",
+    "description": "Potgum and chalkshell worked into a putty. Sets watertight.",
     "stack": 20,
     "icon": "jar",
     "tint": "#ffcf7d"
@@ -42,9 +42,9 @@
   {
     "schemaVersion": 1,
     "id": "itm_alloy_plate",
-    "name": "Alloy plate",
+    "name": "Flakeiron plate",
     "category": "component",
-    "description": "A rolled sheet, light for its strength, with drilled edges.",
+    "description": "A rolled sheet with drilled edges, light for how strong it is.",
     "stack": 20,
     "icon": "plate",
     "tint": "#aab7c4"
@@ -54,7 +54,7 @@
     "id": "itm_spar_lens",
     "name": "Spar lens",
     "category": "component",
-    "description": "Ground from a single crystal. No bubbles, no colour.",
+    "description": "Ground from a single windspar, with no bubbles or colour in it.",
     "stack": 20,
     "icon": "lens",
     "tint": "#e4f8ff"
@@ -64,7 +64,7 @@
     "id": "itm_power_cell",
     "name": "Power cell",
     "category": "component",
-    "description": "A sealed charge pack. The standard fitting takes every tool in the kit.",
+    "description": "A sealed charge pack. It fits every powered tool you have.",
     "stack": 10,
     "icon": "cell",
     "tint": "#5fd0ff",
@@ -75,7 +75,7 @@
   {
     "schemaVersion": 1,
     "id": "itm_signal_board",
-    "name": "Signal board",
+    "name": "Steering board",
     "category": "component",
     "description": "A small etched board for anything that has to steer or switch by itself.",
     "stack": 10,

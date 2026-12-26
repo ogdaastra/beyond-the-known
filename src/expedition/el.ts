@@ -9,3 +9,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   for (const child of children) if (child) node.append(child);
   return node;
 }
+
+/** A nickname with the scientific name under it, the same wherever a living thing is told about. */
+export const named = (nickname: string, species: string | undefined): (Node | string)[] =>
+  species ? [nickname, el('em', 'species', species)] : [nickname];
