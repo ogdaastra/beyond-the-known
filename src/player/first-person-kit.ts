@@ -205,10 +205,12 @@ export class FirstPersonKit implements GameSystem {
   private readonly fixed: [boolean, boolean] = [false, false];
   private readonly controls = {
     grips: [blank(), blank()],
-    triggers: [0, 0],
+    triggers: [null, null] as [number | null, number | null],
     there: new Matrix4(),
     turn: new Quaternion(),
   } satisfies Controls;
+  /** What each hand has hold of there. */
+  private readonly holds: [Object3D | null, Object3D | null] = [null, null];
   private readonly hull = new Matrix4();
   private readonly rail = new Matrix4();
 
@@ -864,7 +866,9 @@ export class FirstPersonKit implements GameSystem {
       const grip = grips[i];
       grip.updateWorldMatrix(true, false);
       gripped(rail.multiplyMatrices(hull, grip.matrixWorld), i ? 1 : -1, controls.grips[i]);
-      controls.triggers[i] = triggers?.[i] ?? 0;
+      controls.triggers[i] = triggers?.[i] ?? null;
+      if (this.holds[i] !== grip) this.hands?.regrip(i);
+      this.holds[i] = grip;
     }
     if (world) {
       seat.getWorldQuaternion(level);
