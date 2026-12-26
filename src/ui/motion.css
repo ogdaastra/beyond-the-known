@@ -109,6 +109,9 @@
   }
 
   /* ----------------------------------------------------------------------------- Dialogs */
+  [data-motion='full'] > .title-screen[open] > .title-content {
+    transition: opacity 0.18s ease-out;
+  }
   [data-motion='full'] :is(.pause-menu, .slot-dialog) {
     transition:
       opacity 0.15s ease-out,
@@ -146,11 +149,25 @@
       }
     }
   }
-  /* This one is as large as the window, and only the words on it come in. */
+  /*
+   * This one is as large as the window, and only what is on it comes and goes. Glass in something
+   * that fades itself has nothing behind it, and would be sharp until that is over.
+   */
   [data-motion='full'] .pause-menu:is([open], :not([open])) {
+    opacity: 1;
     transform: none;
     @starting-style {
+      opacity: 1;
       transform: none;
+    }
+    & > * {
+      transition: opacity 0.15s ease-out;
+      @starting-style {
+        opacity: 0;
+      }
+    }
+    &:not([open]) > * {
+      opacity: 0;
     }
   }
   [data-motion='full'] .pause-menu[open] .pause-home > * {
@@ -237,11 +254,11 @@
     transition:
       overlay 0.2s allow-discrete,
       display 0.2s allow-discrete;
-    &:not([open]) {
+    &:not([open]) > :is(.holo-glass, header, .kit-body, footer) {
       animation: holo-fall 0.2s steps(6) both;
     }
     /* The bracelet draws it back into its glass. */
-    &[data-stood]:not([open]) {
+    &[data-stood]:not([open]) > :is(.holo-glass, header, .kit-body, footer) {
       animation: wrist-fall 0.2s ease-in both;
     }
   }

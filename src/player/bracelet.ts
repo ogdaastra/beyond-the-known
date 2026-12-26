@@ -18,7 +18,7 @@ import {
 } from 'three';
 import { STRAP } from './arm-model';
 import { Spring } from './springs';
-import { DIM, FAINT, GLASS, INK, LIT, Screen, write } from './tool-screens';
+import { GLASS, Screen, write } from './tool-screens';
 
 /** One ring on the face: what it measures, from 0 to 1, and whether there is too little left. */
 export interface Dial {
@@ -103,6 +103,8 @@ const HOOP = 0.036;
 const SIZE = 1.1;
 /** Metres from the eye to the edges of a picture that lies across the view. */
 const NEAR = 0.5;
+/** Its light and its words have the colours of the glass that it holds up (src/ui/glass.css). */
+const [LIT, INK, DIM, FAINT] = ['#a8dcf6', '#f4fbff', '#6fa9cb', '#173f5e'];
 /** Each ring has a colour of its own, and either turns to the last when there is little left. */
 const GOLD = '#ffc27a';
 const ALARM = '#ff7d55';
@@ -117,9 +119,9 @@ function face() {
       screen.show('glare', (pen, wide, high) => {
         const [x, y] = [wide / 2, high / 2];
         const light = pen.createRadialGradient(x, y, 8, x, y, x);
-        light.addColorStop(0, '#f4fffd');
-        light.addColorStop(0.25, '#9dfff0');
-        light.addColorStop(1, '#0d6f6c');
+        light.addColorStop(0, '#f7fcff');
+        light.addColorStop(0.25, '#bfe6fa');
+        light.addColorStop(1, '#1f6a9c');
         pen.fillStyle = light;
         pen.fillRect(0, 0, wide, high);
       });
@@ -236,7 +238,7 @@ function rays() {
         float side = min(at.x, 1.0 - at.x);
         // Nearly white where it leaves the glass, and thin by the time it gets there. The side in
         // front of the glass is thinner again, because the hand is seen through it.
-        vec3 tint = mix(vec3(0.8, 1.0, 0.97), vec3(0.2, 0.9, 0.82), smoothstep(0.0, 0.3, at.y));
+        vec3 tint = mix(vec3(0.86, 0.96, 1.0), vec3(0.36, 0.72, 0.95), smoothstep(0.0, 0.3, at.y));
         float fall = pow(at.y, 0.45);
         float light = mix(0.4, 0.07, fall) * rays * mix(0.8, 0.28, at.z) +
           smoothstep(0.03, 0.0, side) * 0.26 * (1.0 - at.y * 0.55);

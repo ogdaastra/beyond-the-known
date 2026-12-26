@@ -11,12 +11,12 @@
   box-sizing: border-box;
   max-width: min(26em, 44vw);
   padding: 0.6em 1.1em 0.6em 0.8em;
-  border: 1px solid var(--line);
-  border-radius: var(--round);
-  background: var(--panel);
+  border: 1px solid rgb(196 232 250 / 24%);
+  border-radius: var(--corner);
+  background: var(--thick);
   color: var(--paper);
   font: calc(1rem * var(--text-scale, 1))/1.35 var(--face);
-  --mark: #cfe4ea;
+  --mark: var(--muted);
 }
 .attention[hidden] {
   display: none;

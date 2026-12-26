@@ -63,15 +63,15 @@
   margin-top: 0.8em;
   padding: 0.7em 1.6em;
   border: 1px solid transparent;
-  border-radius: var(--round);
+  border-radius: var(--pill);
   background: var(--gold);
-  color: #0a222b;
+  color: var(--ink);
   font: inherit;
   font-weight: 650;
   cursor: pointer;
 }
 .last-page button:hover {
-  background: #ffdcae;
+  background: var(--gold-lit);
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-motion='full'] .last-page > * {

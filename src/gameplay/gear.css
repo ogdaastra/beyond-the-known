@@ -6,8 +6,10 @@
   right: 1rem;
   max-width: 40vw;
   padding: 0.52em 0.82em;
-  background: #0a1d23e6;
-  color: #b6fae4;
+  border-radius: var(--corner);
+  background: var(--thick);
+  box-shadow: var(--edge);
+  color: var(--muted);
   text-align: right;
   white-space: pre-wrap;
   font: 600 clamp(11px, 1.65vh, 16px)/1.55 var(--face);
@@ -32,10 +34,10 @@
   min-width: min(14em, 35vw);
   gap: 0.24em 1em;
   padding-block: 0.2em;
-  color: #91eafd;
+  color: var(--lit);
 }
 .survey-gear > div:not([hidden]) + .suit-gauge {
-  border-top: 1px solid #b6fae43d;
+  border-top: 1px solid var(--line);
   margin-top: 0.4em;
   padding-top: 0.4em;
 }
@@ -48,17 +50,17 @@
   --cells: 12.5%;
 }
 .suit-gauge span {
-  color: #fff6df;
+  color: var(--paper);
   text-align: left;
 }
 .suit-gauge[data-phase='low'],
 .suit-gauge[data-phase='ascending'] {
-  color: #ffbf75;
+  color: var(--gold);
 }
 .air-track {
   grid-column: 1 / -1;
   height: 0.45em;
-  background: #34515c;
+  background: var(--well);
   mask-image: repeating-linear-gradient(
     to right,
     black 0 calc(var(--cells, 10%) - 2px),

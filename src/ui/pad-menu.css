@@ -44,6 +44,7 @@
 }
 /* The pages of the wrist turn with the shoulder buttons. */
 [data-device='pad'] .kit-step kbd {
+  padding-inline: 0.45rem;
   font-size: 0;
 }
 [data-device='pad'] .kit-step kbd::after {

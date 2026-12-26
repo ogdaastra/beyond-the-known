@@ -48,7 +48,7 @@ const warnings = {
 } as const;
 type Warning = keyof typeof warnings;
 /** What the light of the picture does to the glove under it. */
-const GLOW = new Color(0x2fd9c8);
+const GLOW = new Color('#8fcdee');
 
 /** What the bracelet knows, when it comes up to be read, and what it says then. */
 export class Wrist {
