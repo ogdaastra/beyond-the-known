@@ -1,11 +1,12 @@
-import type { Vec3 } from '../../contracts';
+import type { Vec2, Vec3 } from '../../contracts';
 import type { Mason } from '../city/mason';
 import { put } from '../city/stands';
+import { strap, track, voussoirs, type Outline } from '../city/voussoirs';
 import { marks } from '../marks';
 import { pegs, seat } from './plan';
 import { old, pick } from './stone';
 
-const { cos, PI, sin } = Math;
+const { cos, max, PI, sin } = Math;
 const dark = 0x10171c;
 
 /** A sloping stone where people went into the water, with a peg for each of the fifteen. */
@@ -120,33 +121,80 @@ const foot = (r: number, way: number) =>
 export function buildSeat(m: Mason) {
   const { at, turn } = seat;
   const p = (u: number, h: number, v: number) => put(at, turn, u, h, v);
-  m.block(p(0, 0.17, 0), [0.62, 0.27, 0.28], old.slate, { turn });
-  m.block(p(0, 0.5, 0), [0.7, 0.07, 0.34], old.pale, { turn });
-  // The stone at its back ends in a slant, like the heads of the ribs.
-  const ring = (k: number, level: (u: number) => number): Vec3[] =>
-    (
-      [
-        [-1, -1],
-        [-1, 1],
-        [1, 1],
-        [1, -1],
-      ] as const
-    ).map(([u, v]) => p(u * 0.78 * k, level(u), -0.52 + v * 0.17 * k));
+  /** A block with round corners, `soft` metres of them, whose sides may belly out. */
+  const round = (
+    [u, v]: readonly [number, number],
+    [half, deep]: readonly [number, number],
+    soft: number,
+    level: (a: number, b: number) => number,
+  ) =>
+    [
+      [1, 1],
+      [-1, 1],
+      [-1, -1],
+      [1, -1],
+    ].flatMap(([s = 1, t = 1], k) =>
+      [0.12, 0.5, 0.88].map((part) => {
+        const a = ((k + part) * PI) / 2;
+        const [x, z] = [
+          s * (half - soft) + soft * cos(a) * 1.02,
+          t * (deep - soft) + soft * sin(a) * 1.02,
+        ];
+        return p(u + x, level(x / half, z / deep), v + z);
+      }),
+    );
   m.within([at[0], at[2]], () => {
     m.loft(
       [
-        ring(1.06, () => -0.5),
-        ring(1, () => 1.3),
-        ring(1.03, () => 1.3),
-        ring(1.03, () => 1.4),
-        ring(1, () => 1.4),
-        ring(0.94, (u) => 2 + 0.26 * u),
+        round([0, 0.02], [0.56, 0.28], 0.12, () => -0.3),
+        round([0, 0], [0.5, 0.22], 0.12, () => 0.3),
+        round([0, 0], [0.56, 0.27], 0.14, () => 0.41),
       ],
-      [old.slate, old.alloy, old.alloy, old.alloy, old.mid],
+      [old.slate],
+    );
+    // Sat in until it was hollow, and its front edge is gone.
+    const worn = (a: number, b: number) => 0.57 - 0.035 * (1 - a * a) - 0.03 * max(0, b);
+    m.loft(
+      [
+        round([0, 0.01], [0.7, 0.34], 0.15, () => 0.42),
+        round([0, 0.01], [0.72, 0.36], 0.16, () => 0.47),
+        round([0, 0.01], [0.71, 0.35], 0.16, (a, b) => worn(a, b) - 0.04),
+        round([0, 0], [0.64, 0.28], 0.14, worn),
+      ],
+      [old.pale],
     );
   });
+  // The stone at its back bends round whoever sits there, and ends in a slant like the ribs.
+  const bent: readonly Vec2[] = [
+    [0, -0.1],
+    ...[-0.4, -0.72].map((u): Vec2 => [u, -0.1 + 0.42 * u * u]),
+    ...[-0.8, -0.8, -0.66].map((u, i): Vec2 => [u, [0.2, 0.28, 0.34][i] ?? 0]),
+    ...[-0.36, 0, 0.36].map((u): Vec2 => [u, 0.2 + 0.3 * u * u]),
+    ...[0.66, 0.8, 0.8].map((u, i): Vec2 => [u, [0.34, 0.28, 0.2][i] ?? 0]),
+    ...[0.72, 0.4].map((u): Vec2 => [u, -0.1 + 0.42 * u * u]),
+  ];
+  const back = track([p(0, -0.6, -0.6), p(0, 2, -0.72)], [sin(turn), 0, cos(turn)]);
+  // Up is along it. +U is one side, and +V the front.
+  const outline: Outline = (metres) => {
+    const k = 1.05 - 0.07 * metres;
+    return [...bent].reverse().map(([u, v]) => [u * k, v * k]);
+  };
+  voussoirs(m, back, outline, {
+    ...{ cuts: [0, 1.86, 2.4], slant: 0.24, bends: 1 },
+    colour: (i) => (i ? old.mid : old.slate),
+  });
+  strap(m, back, outline, { at: 1.86, wide: 0.11, thick: 0.025, colour: old.alloy });
   const top = 0.12;
-  m.block(p(0, top - 0.3, 1.12), [0.66, 0.3, 0.76], old.mid, { turn, bevel: 0.05 });
+  m.within([at[0], at[2]], () => {
+    m.loft(
+      [
+        round([0, 1.12], [0.76, 0.84], 0.2, () => -0.5),
+        round([0, 1.12], [0.7, 0.8], 0.22, () => top - 0.05),
+        round([0, 1.12], [0.65, 0.75], 0.2, () => top),
+      ],
+      [old.mid],
+    );
+  });
   m.within([at[0], at[2]], () => {
     for (const [v, way] of [
       [0.76, 1],
