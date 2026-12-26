@@ -879,6 +879,7 @@ export class FirstPersonKit implements GameSystem {
         charge,
         air: { level: air, low: gasping },
         health: survival?.condition ?? 1,
+        suit: { rated: survival?.rated ?? Infinity, crushing: survival?.crushing ?? false },
       },
       this.drive,
     );
