@@ -12,17 +12,27 @@ const HURT = [0.5, 0.25] as const;
 const HEALED = 0.05;
 /** Charge at which the motors have little left. */
 const SCARCE = 0.2;
+/** Metres back above the suit's limit at which too deep is solved, so that a swell does not undo it. */
+const CLEAR = 1;
 const ALARM = '#ff7d55';
 const [WIDE, HIGH] = [480, 270];
 const EDGE = 26;
 /** A warning in the corner. */
 const CHIP = { wide: 132, high: 52, gap: 8, edge: 12 };
+/**
+ * So that three leave the battery in sight: how wide the others are then, and too deep in the corner,
+ * which needs no figure because the depth stands under it.
+ */
+const NARROW = 96;
+const MARK = 52;
 /** Redraws a second while somebody only turns. */
 const RATE = 20;
 
 const points = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
-export type Trouble = 'air' | 'health';
-const names: Record<Trouble, string> = { air: 'Oxygen', health: 'Health' };
+/** The most urgent first. */
+const urgency = ['air', 'deep', 'health'] as const;
+export type Trouble = (typeof urgency)[number];
+const names: Record<Trouble, string> = { air: 'Oxygen', deep: 'Too deep', health: 'Health' };
 
 export interface DriveReading {
   readonly now: number;
@@ -34,6 +44,8 @@ export interface DriveReading {
   readonly charge: number | null;
   readonly air: { readonly level: number; readonly low: boolean };
   readonly health: number;
+  /** Metres that the suit is made for, and whether the sea is getting the better of it. */
+  readonly suit: { readonly rated: number; readonly crushing: boolean };
 }
 
 /** Left, top, width and height on the screen. */
@@ -41,6 +53,7 @@ type Box = readonly [x: number, y: number, wide: number, high: number];
 
 interface Warning {
   readonly kind: Trouble;
+  /** A share of what there was, or for too deep the metres. */
   level: number;
   /** Seconds that it has been seen large. */
   seen: number;
@@ -59,14 +72,24 @@ export class Warnings {
     return this.all;
   }
 
+  /** The one that has the screen now. */
+  private large: Warning | null = null;
+
   /** `dt` is the time that somebody could see it for. */
-  update(dt: number, still: boolean, air: DriveReading['air'], health: number): void {
+  update(
+    dt: number,
+    still: boolean,
+    { air, health, depth, suit }: Pick<DriveReading, 'air' | 'health' | 'depth' | 'suit'>,
+  ): void {
     const again = this.hurt.passed(health);
     const hurt = this.all.some(({ kind, solved }) => kind === 'health' && !solved);
+    const under = this.all.some(({ kind, solved }) => kind === 'deep' && !solved);
     this.set('air', air.low, air.level, false);
+    this.set('deep', suit.crushing || (under && depth > suit.rated - CLEAR), depth, false);
     this.set('health', health <= HURT[0] + (hurt ? HEALED : 0), health, again);
+    // Only what has had the screen counts as seen, so whatever waits gets its turn after.
+    if (this.large) this.large.seen += dt;
     for (const warning of this.all) {
-      warning.seen += dt;
       if (warning.solved) warning.light -= still ? 1 : dt / FADE;
     }
     for (let i = this.all.length - 1; i >= 0; i--)
@@ -89,21 +112,23 @@ export class Warnings {
     warning.level = level;
   }
 
-  /** Two that are large at once share the screen, and one leaves room for another in the corner. */
+  /** The most urgent that is new has the screen, and the rest wait in the corner. */
   private place(dt: number, still: boolean): void {
-    const large = this.all.filter(({ seen }) => seen < LARGE);
-    const small = this.all.filter(({ seen }) => seen >= LARGE);
+    this.all.sort((a, b) => urgency.indexOf(a.kind) - urgency.indexOf(b.kind));
+    this.large = this.all.find(({ seen }) => seen < LARGE) ?? null;
+    const small = this.all.filter((warning) => warning !== this.large);
     const top = small.length ? CHIP.edge + CHIP.high + CHIP.gap : 8;
-    const wide = (WIDE - 16 - CHIP.gap * (large.length - 1)) / Math.max(1, large.length);
+    const chip = small.length > 2 ? NARROW : CHIP.wide;
+    let right = WIDE - CHIP.edge;
+    const corner = new Map(
+      small.map((warning) => {
+        const wide = warning.kind === 'deep' ? MARK : chip;
+        right -= wide + CHIP.gap;
+        return [warning, [right + CHIP.gap, CHIP.edge, wide, CHIP.high] as const];
+      }),
+    );
     for (const warning of this.all) {
-      const n = large.indexOf(warning);
-      const goal: Box =
-        n >= 0
-          ? [8 + n * (wide + CHIP.gap), top, wide, HIGH - 8 - top]
-          : [
-              WIDE - CHIP.edge - CHIP.wide - small.indexOf(warning) * (CHIP.wide + CHIP.gap),
-              ...([CHIP.edge, CHIP.wide, CHIP.high] as const),
-            ];
+      const goal: Box = corner.get(warning) ?? [8, top, WIDE - 16, HIGH - 8 - top];
       // It opens out of the middle of the place that it is going to have.
       const from: Box = warning.box ?? [
         goal[0] + goal[2] * 0.12,
@@ -127,6 +152,18 @@ function heart(pen: CanvasRenderingContext2D, x: number, y: number, r: number): 
   pen.fill();
 }
 
+/** Two marks that point down. */
+function sinking(pen: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  pen.lineWidth = r * 0.32;
+  for (const up of [-0.75, 0.15]) {
+    pen.beginPath();
+    pen.moveTo(x - r * 0.75, y + r * up);
+    pen.lineTo(x, y + r * (up + 0.65));
+    pen.lineTo(x + r * 0.75, y + r * up);
+    pen.stroke();
+  }
+}
+
 function bubbles(pen: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   pen.lineWidth = r * 0.24;
   for (const [across, up, size] of [
@@ -139,6 +176,8 @@ function bubbles(pen: CanvasRenderingContext2D, x: number, y: number, r: number)
     pen.stroke();
   }
 }
+
+const icons: Record<Trouble, typeof heart> = { air: bubbles, deep: sinking, health: heart };
 
 /** The glass on the back of a drive: charge, depth and direction, and whatever is running out. */
 export class DriveScreen {
@@ -163,13 +202,13 @@ export class DriveScreen {
     }
     // Nobody has seen a warning yet that came while the drive was put away.
     const seen = !!model?.visible && charge !== null;
-    this.warnings.update(seen ? dt : 0, still, view.air, view.health);
+    this.warnings.update(seen ? dt : 0, still, view);
     if (!seen || (now - this.drawn < 1 / RATE && now >= this.drawn)) return;
     this.drawn = now;
     this.draw(view, charge);
   }
 
-  private draw({ now, still, bearing, depth }: DriveReading, charge: number): void {
+  private draw({ now, still, bearing, depth, suit }: DriveReading, charge: number): void {
     const list = this.warnings.list;
     const turn = ((((bearing * 180) / Math.PI) % 360) + 360) % 360;
     const heading = Math.round(turn) % 360;
@@ -178,7 +217,7 @@ export class DriveScreen {
     const large = list.some(({ seen }) => seen < LARGE);
     const beat = large && !still ? Math.round(now * RATE) : 0;
     const key = [
-      ...[heading, metres, percent, beat],
+      ...[heading, metres, percent, beat, Math.round(suit.rated)],
       ...list.flatMap(({ kind, level, light, box }) => [
         ...[kind, Math.ceil(level * 100), light.toFixed(2)],
         ...(box ?? []).map(Math.round),
@@ -237,7 +276,7 @@ export class DriveScreen {
 
       // The largest first, so that the corner is never covered.
       for (const warning of list.toSorted((a, b) => (b.box?.[2] ?? 0) - (a.box?.[2] ?? 0)))
-        this.warn(pen, warning, beat);
+        this.warn(pen, warning, beat, Math.round(suit.rated));
     });
   }
 
@@ -245,6 +284,7 @@ export class DriveScreen {
     pen: CanvasRenderingContext2D,
     { kind, level, light, box }: Warning,
     beat: number,
+    rated: number,
   ): void {
     if (!box) return;
     const [x, y, wide, high] = box;
@@ -271,21 +311,34 @@ export class DriveScreen {
     const size = Math.min(48, wide * 0.17);
     pen.font = `600 ${String(size)}px Saira, sans-serif`;
     const across = pen.measureText(word).width;
-    const r = mix(14, size * 0.42);
+    // By whole pixels, as the key that says when to draw again is.
+    const narrow = Math.round(wide) <= NARROW;
+    const deep = kind === 'deep';
+    const r = mix(narrow && !deep ? 10 : 14, size * 0.42);
     const head = y + high * mix(0.5, 0.25);
-    (kind === 'air' ? bubbles : heart)(pen, x + mix(25, (wide - across) / 2 - 8), head, r);
+    const at = deep ? wide / 2 : narrow ? 17 : 25;
+    icons[kind](pen, x + mix(at, (wide - across) / 2 - 8), head, r);
     if (open > 0.4) {
       pen.globalAlpha *= (open - 0.4) / 0.6;
       pen.fillText(word, x + wide / 2 + r + 6, head + size * 0.36);
       pen.globalAlpha = Math.max(0, light);
     }
-    const figure = Math.min(mix(38, high * 0.56), wide * 0.42);
-    pen.font = `600 ${String(figure)}px Saira, sans-serif`;
-    pen.fillText(
-      `${String(Math.ceil(level * 100))}%`,
-      x + mix(87, wide / 2),
-      y + high * mix(0.5, 0.67) + figure * 0.36,
-    );
+    if (!deep || open > 0.4) {
+      const text = deep
+        ? `${String(Math.floor(level))}/${String(rated)} m`
+        : `${String(Math.ceil(level * 100))}%`;
+      const set = (px: number) => (pen.font = `600 ${String(px)}px Saira, sans-serif`);
+      let figure = Math.min(mix(narrow ? 28 : 38, high * 0.56), wide * 0.42);
+      set(figure);
+      // Three figures of depth and three of the limit are wider than the rest.
+      figure *= Math.min(1, (wide - 16) / pen.measureText(text).width);
+      set(figure);
+      pen.fillText(
+        text,
+        x + mix(narrow ? 62 : 87, wide / 2),
+        y + high * mix(0.5, 0.67) + figure * 0.36,
+      );
+    }
     pen.globalAlpha = 1;
   }
 
