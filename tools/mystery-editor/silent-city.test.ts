@@ -58,7 +58,9 @@ describe('Silent City content', () => {
     const report = validateContentGraph(bundle);
     expect(report.errors).toEqual([]);
     expect(report.warnings).toEqual([]);
-    expect(report.reachableDiscoveries.size).toBe(bundle.discoveries.length);
+    expect(report.reachableDiscoveries.size).toBe(
+      bundle.discoveries.filter((d) => !d.deprecated).length,
+    );
     expect(report.reachableInsights.size).toBe(bundle.insights.length);
   });
 
@@ -72,7 +74,7 @@ describe('Silent City content', () => {
     for (const d of bundle.discoveries.filter((entry) => entry.region === 'silent_city')) {
       // Whatever moves is found where it lives, and the pool only shows it at night.
       const moves = bundle.creatures.some((c) => c.habit && c.scanDiscovery === d.id);
-      if (d.id === 'city_pool_stars' || d.id === 'small_midges') continue;
+      if (d.id === 'city_pool_stars' || d.deprecated) continue;
       expect(d.location === undefined, `${d.id} has a place`).toBe(moves);
       if (!d.location) continue;
       const [x, y, z] = d.location.position;
