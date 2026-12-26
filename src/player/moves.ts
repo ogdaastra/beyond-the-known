@@ -80,6 +80,16 @@ function petting(): Gesture {
   return { left: { keys } };
 }
 
+/** The left hand under the grip of a tool that is held open for it, so far short of the slot. */
+const foot = (short: number, curl: Curl, thumb: number): Pose =>
+  pose(
+    [-0.022 - 0.63 * short, -0.222 - 0.73 * short, -0.475 + 0.1 * short],
+    [0.75, 0.3, -0.6],
+    [0.3, 0.9, 0.3],
+    curl,
+    { thumb, elbow: 0.7 },
+  );
+
 export const gestures = {
   /** A finger on a control. */
   press: {
@@ -444,6 +454,33 @@ export const gestures = {
       ],
     },
   },
+  /**
+   * The battery out of the foot of a grip, and the next one in. The other hand holds the tool as
+   * in `armed.open`. `tool-cell.ts` knows the same moments.
+   */
+  reload: {
+    holds: ['cell', 0.55, 1.5],
+    left: {
+      keys: [
+        from,
+        { time: 0.34, pose: foot(0.07, loose, 0.3) },
+        { time: 0.5, pose: foot(0, grasp, 0.85), hit: true },
+        { time: 0.76, pose: foot(0.09, grasp, 0.9) },
+        {
+          time: 1.02,
+          pose: pose([-0.28, -0.45, -0.22], [0.1, -0.75, -0.65], [0.85, -0.3, 0.2], grasp, {
+            thumb: 0.8,
+            elbow: 0.6,
+          }),
+        },
+        { time: 1.32, pose: foot(0.08, grasp, 0.9) },
+        { time: 1.5, pose: foot(0, grasp, 0.85), hit: true },
+        { time: 1.64, pose: foot(0.035, flat, 0.1) },
+        { time: 1.75, pose: foot(0.008, flat, 0.1), hit: true },
+        back(2.1),
+      ],
+    },
+  },
   /** A battery from the hip into a bay of the charger in front of them. */
   load: {
     holds: ['cell', 0, 0.56],
@@ -776,6 +813,11 @@ export const armed = {
   hip: pose([-0.34, -0.56, -0.2], [0.05, -0.8, -0.6], [1, 0, 0.05], grasp, {
     thumb: 0.5,
     elbow: 0.7,
+  }),
+  /** Rolled over, with the foot of its grip towards the other hand. */
+  open: pose([-0.1, -0.11, -0.45], [0.12, 0.42, -0.9], [0.8, 0.58, 0.3], holding, {
+    ...firm,
+    elbow: 0.5,
   }),
   /** Held against the work with both hands. */
   steady: pose([-0.13, -0.19, -0.46], [0.16, 0.12, -0.98], [1, -0.1, 0.16], trigger, {
