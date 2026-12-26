@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../contracts';
 import { Mason, type CityServices } from '../city/mason';
+import { buildFooting } from './footing';
 import {
   basin,
   conduit,
@@ -211,6 +212,7 @@ function buildChannels(m: Mason) {
 function buildLoggia(m: Mason) {
   const { min, max } = loggia;
   const y = min[1];
+  buildFooting(m);
   wall(m, loggia, 'east');
   wall(m, loggia, 'west');
   ceiling(m, loggia);
