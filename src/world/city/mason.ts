@@ -86,6 +86,15 @@ export const roll = (x: number, y: number, z: number) => {
 
 const CELL = 48;
 
+/** Square metres inside a shape. */
+const extent = (edge: readonly Vec2[]) =>
+  Math.abs(
+    edge.reduce((sum, [x, z], i) => {
+      const [u, v] = edge[(i + 1) % edge.length] ?? [x, z];
+      return sum + (x * v - u * z) / 2;
+    }, 0),
+  );
+
 /**
  * Cuts blocks into a few large meshes, one for each patch of ground, with a solid shell of the
  * same shape. Every face keeps corners of its own, so that edges stay crisp and each stone can
@@ -345,12 +354,17 @@ export class Mason {
     });
   }
 
-  /** Lays a floor over an area, from square stones of `size` metres joined into larger ones. */
+  /**
+   * Lays a floor over an area, from square stones of `size` metres joined into larger ones, on a bed
+   * of mortar that fills the joints and closes the floor from below. `covered` says how many metres
+   * a point lies inside the area, and the stones along the edge are cut to fit. Yes or no will do
+   * where the edge follows the stones.
+   */
   floor(
     [x0, z0]: Vec2,
     [x1, z1]: Vec2,
     level: number,
-    covered: (x: number, z: number) => boolean,
+    covered: (x: number, z: number) => boolean | number,
     {
       size = 2,
       deep = 0.22,
@@ -359,15 +373,96 @@ export class Mason {
   ) {
     const nx = Math.round((x1 - x0) / size);
     const nz = Math.round((z1 - z0) / size);
+    const inside = (x: number, z: number) => {
+      const answer = covered(x, z);
+      return typeof answer === 'number' ? answer : answer ? Infinity : -Infinity;
+    };
     const free = new Uint8Array(nx * nz);
+    /** What is left of the stones that the edge goes through. */
+    const cuts: Vec2[][] = [];
     for (let j = 0; j < nz; j++)
-      for (let i = 0; i < nx; i++)
-        free[j * nx + i] = Number(covered(x0 + (i + 0.5) * size, z0 + (j + 0.5) * size));
+      for (let i = 0; i < nx; i++) {
+        const [ax, az] = [x0 + i * size, z0 + j * size];
+        const middle = inside(ax + size / 2, az + size / 2);
+        if (Math.abs(middle) >= size * 0.75) {
+          free[j * nx + i] = Number(middle > 0);
+          continue;
+        }
+        const cut = (px: number, pz: number, wide: number) => {
+          const round = (
+            [
+              [px, pz],
+              [px, pz + wide],
+              [px + wide, pz + wide],
+              [px + wide, pz],
+            ] as const
+          ).map((at) => ({ at, in: inside(...at) }));
+          const left: Vec2[] = [];
+          let straight = true;
+          round.forEach((a, n) => {
+            const b = round[(n + 1) % 4] ?? a;
+            const half = inside((a.at[0] + b.at[0]) / 2, (a.at[1] + b.at[1]) / 2);
+            if (Math.abs(half - (a.in + b.in) / 2) > 0.04) straight = false;
+            if (a.in >= 0) left.push(a.at);
+            if (a.in >= 0 === b.in >= 0) return;
+            const t = a.in / (a.in - b.in);
+            left.push([a.at[0] + (b.at[0] - a.at[0]) * t, a.at[1] + (b.at[1] - a.at[1]) * t]);
+          });
+          return { left, straight, whole: round.every((corner) => corner.in >= 0) };
+        };
+        // Where the edge turns, it is cut from smaller and smaller ones.
+        const pieces = (px: number, pz: number, wide: number): Vec2[][] | null => {
+          const { left, straight, whole } = cut(px, pz, wide);
+          if (straight || wide < size / 3) return whole ? null : extent(left) > 0.01 ? [left] : [];
+          const half = wide / 2;
+          const four = (
+            [
+              [px, pz],
+              [px + half, pz],
+              [px, pz + half],
+              [px + half, pz + half],
+            ] as const
+          ).map(([u, v]) => ({ u, v, own: pieces(u, v, half) }));
+          if (four.every(({ own }) => !own)) return null;
+          return four.flatMap(
+            ({ u, v, own }) =>
+              own ?? [
+                [
+                  [u, v],
+                  [u, v + half],
+                  [u + half, v + half],
+                  [u + half, v],
+                ],
+              ],
+          );
+        };
+        const own = pieces(ax, az, size);
+        if (own) cuts.push(...own);
+        else free[j * nx + i] = 1;
+      }
+    const laid = free.slice();
     const open = (i: number, j: number, w: number, d: number) => {
       if (i + w > nx || j + d > nz) return false;
       for (let v = j; v < j + d; v++)
         for (let u = i; u < i + w; u++) if (!free[v * nx + u]) return false;
       return true;
+    };
+    const joint = 0.03;
+    const slab = (edge: readonly Vec2[], pick: number) => {
+      const [cx, cz] = [0, 1].map(
+        (k) => edge.reduce((sum, at) => sum + at[k as 0 | 1], 0) / edge.length,
+      ) as [number, number];
+      // Some have settled a little.
+      const settle = level - 0.02 * roll(cx, 3, cz);
+      const draw = (v: number, to: number, by: number) =>
+        v - Math.sign(v - to) * Math.min(by, Math.abs(v - to) * 0.5);
+      const ring = (y: number, by: number) =>
+        edge.map(([x, z]): Vec3 => [draw(x, cx, by), y, draw(z, cz, by)]);
+      const colour = colours[Math.floor(pick * 97) % colours.length] ?? tone.paving;
+      this.loft([ring(level - deep, 0), ring(settle - 0.03, joint), ring(settle, 0.06)], [colour], {
+        open: true,
+        foot: 0.45,
+      });
     };
     const shapes = [
       [3, 2],
@@ -376,6 +471,15 @@ export class Mason {
       [1, 2],
       [1, 1],
     ] as const;
+    const square = (i: number, j: number, w: number, d: number): Vec2[] => {
+      const [ax, az] = [x0 + i * size, z0 + j * size];
+      return [
+        [ax, az],
+        [ax, az + d * size],
+        [ax + w * size, az + d * size],
+        [ax + w * size, az],
+      ];
+    };
     for (let j = 0; j < nz; j++)
       for (let i = 0; i < nx; i++) {
         if (!free[j * nx + i]) continue;
@@ -384,24 +488,41 @@ export class Mason {
           1, 1,
         ];
         for (let v = j; v < j + d; v++) for (let u = i; u < i + w; u++) free[v * nx + u] = 0;
-        const joint = 0.035;
-        const ax = x0 + i * size + joint;
-        const az = z0 + j * size + joint;
-        const bx = ax + w * size - 2 * joint;
-        const bz = az + d * size - 2 * joint;
-        const settle = level - 0.02 * roll(i, 3, j);
-        const colour = colours[Math.floor(pick * 97) % colours.length] ?? tone.paving;
-        const ring = (y: number, inset: number): Vec3[] => [
-          [ax + inset, y, az + inset],
-          [ax + inset, y, bz - inset],
-          [bx - inset, y, bz - inset],
-          [bx - inset, y, az + inset],
-        ];
-        this.loft([ring(settle - deep, 0), ring(settle - 0.03, 0), ring(settle, 0.03)], [colour], {
-          open: true,
-          foot: 0.45,
-        });
+        slab(square(i, j, w, d), pick);
       }
+    for (const cut of cuts) slab(cut, roll(cut[0]?.[0] ?? 0, level, cut[0]?.[1] ?? 0));
+    // The bed under it all, in pieces as large as they come within one patch of ground.
+    const bed = (edge: readonly Vec2[]) => {
+      this.within(edge[0] ?? [x0, z0], () => {
+        this.face(
+          edge.map(([x, z]) => [x, level - 0.085, z]),
+          0x4a4557,
+          [0.8],
+          true,
+        );
+        this.face(
+          [...edge].reverse().map(([x, z]) => [x, level - deep, z]),
+          tone.deep,
+          [0.8],
+        );
+      });
+    };
+    const most = Math.max(1, Math.floor(24 / size));
+    for (let j = 0; j < nz; j++)
+      for (let i = 0; i < nx; i++) {
+        if (!laid[j * nx + i]) continue;
+        let w = 1;
+        while (w < most && i + w < nx && laid[j * nx + i + w]) w++;
+        let d = 1;
+        const row = (v: number) => {
+          for (let u = i; u < i + w; u++) if (!laid[v * nx + u]) return false;
+          return true;
+        };
+        while (d < most && j + d < nz && row(j + d)) d++;
+        for (let v = j; v < j + d; v++) for (let u = i; u < i + w; u++) laid[v * nx + u] = 0;
+        bed(square(i, j, w, d));
+      }
+    for (const cut of cuts) bed(cut);
   }
 
   /** Hands over the finished stone. Drop the returned function to take it all away again. */
@@ -528,6 +649,21 @@ export function within(edge: readonly Vec2[], x: number, z: number, inset = 0): 
     }
   }
   return inside;
+}
+
+/** How many metres a point lies inside a shape. Outside of it that is less than 0. */
+export function inset(edge: readonly Vec2[], x: number, z: number): number {
+  let near = Infinity;
+  let inside = false;
+  for (let i = 0; i < edge.length; i++) {
+    const [ax, az] = edge[i] ?? [0, 0];
+    const [bx, bz] = edge[(i + 1) % edge.length] ?? [0, 0];
+    if (az > z !== bz > z && x < ax + ((z - az) / (bz - az)) * (bx - ax)) inside = !inside;
+    const [dx, dz] = [bx - ax, bz - az];
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    near = Math.min(near, Math.hypot(x - ax - t * dx, z - az - t * dz));
+  }
+  return inside ? near : -near;
 }
 
 /** The nearest point of a way: how far off it is, its level there, and how far along. */
