@@ -102,8 +102,18 @@ it('knows where beds of rock have come up since the ninth', () => {
   for (const land of [3, 6, 8, 9]) expect(sameLand(land, [430, -15, 340])).toBe(false);
 });
 
-it('knows where the stairs and courts of the city have been laid anew since the tenth', () => {
-  for (const land of [2, 6, 10]) {
+it('knows where the old way in from the sea has a slope in front of it since the tenth', () => {
+  for (const at of [
+    [16, 8, 80],
+    [-200, 20, -40],
+    [430, -15, 340],
+  ] as const)
+    expect(sameLand(10, [...at]), at.join()).toBe(true);
+  for (const land of [3, 7, 9, 10]) expect(sameLand(land, [-126, -12, -88])).toBe(false);
+});
+
+it('knows where the stairs and courts of the city have been laid anew since the eleventh', () => {
+  for (const land of [2, 6, 10, 11]) {
     expect(sameLand(land, [290, 20, 110])).toBe(false);
     expect(sameLand(land, [342, 92, 64])).toBe(false);
     expect(sameLand(land, [16, 8, 80])).toBe(true);
