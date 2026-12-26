@@ -108,6 +108,15 @@ const strewnBelow: typeof sank = [
   [-360, 0, -242, 108],
   [-216, 196, 56, 310],
 ];
+/** Where the bed of the cleft has filled with rubble since the seventeenth, and lies in ledges in the east. */
+const silted: typeof sank = [
+  [-534, 446, -270, 520],
+  [-290, 452, 250, 584],
+  [-290, 520, -230, 606],
+  [-10, 520, 50, 612],
+];
+/** And where the cliffs of the city have worn into beds of their own. */
+const bedded: typeof sank = [[156, -70, 404, 262]];
 /** Under this it is the halls. */
 const HALLS = -150;
 /** Metres over the sea from where that does not matter. */
@@ -125,6 +134,8 @@ export function sameLand(land: number, [x, y, z]: Vec3): boolean {
       ([x0, z0, x1, z1]) => x > x0 - ROUND && x < x1 + ROUND && z > z0 - ROUND && z < z1 + ROUND,
     );
   const atLanding = x > landing[0] && x < landing[2] && z > landing[1] && z < landing[3];
+  if ((y < DRY && touches(silted)) || (y > WET && touches(bedded))) return false;
+  if (land === 17) return true;
   if (touches(y < HALLS ? strewnBelow : strewn)) return false;
   if (land === 16) return true;
   if (y > WET && touches(worn) && !atLanding) return false;

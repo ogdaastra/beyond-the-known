@@ -7,7 +7,7 @@ import {
   lip,
   terrace,
 } from '../../../src/world/fracture/plan';
-import { noise, roll, rough } from '../noise';
+import { noise, roll, rough, smooth } from '../noise';
 import {
   blob,
   bore,
@@ -68,6 +68,22 @@ const level = (at: P3, r: number, foot: number): Piece[] => [
     { lean: 0.12, wild: 0.5, top: 100 },
   ),
 ];
+
+/**
+ * What lies on the bed of the cleft: rubble at the foot of its walls, more on one side than on the
+ * other, banks of gravel, and pools where the water turns. Where it falls to the deep it goes down in
+ * ledges, none as high as the last.
+ */
+function strewnBed(x: number, z: number, level: number, out: number): number {
+  const heap = max(0, noise(x / 21, 151, z / 21) + 0.22) * 9;
+  const rubble = heap * smooth(out, 0.25, 1.05) * (1 + 0.35 * rough(x / 5, 152, z / 5));
+  const banks = 2.6 * noise(x / 26, 153, z / 26) + 0.9 * noise(x / 9, 154, z / 9);
+  // Below this the bed drops, about 4 metres in every 5.
+  const fall = smooth(-level, 40, 46) * (1 - smooth(-level, 71, 77));
+  const ledge = (-level + 5 * noise(x / 17, 155, z / 17)) / 7.5;
+  const step = ledge - Math.floor(ledge);
+  return rubble + banks + fall * 7.5 * (step - smooth(step, 0.55, 0.9));
+}
 
 /** A slope of broken rock from one level to another. */
 function crumbled([foot, head, i]: (typeof slopes)[number]): Piece[] {
@@ -210,7 +226,17 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
 
   // ---- The cleft. ----
   for (const bed of clefts)
-    list.push(cutting(bed, { lean: 0.1, wild: 1.5, k: 1.2, top: 110, belly: 1.8, paint: 'rock' }));
+    list.push(
+      cutting(bed, {
+        lean: 0.1,
+        wild: 1.5,
+        k: 1.2,
+        top: 110,
+        belly: 1.8,
+        bed: strewnBed,
+        paint: 'rock',
+      }),
+    );
   // Pockets in its walls, at the level that the soft beds are.
   for (const [x, y, z, r] of [
     [-196, 14, 488, 5],
