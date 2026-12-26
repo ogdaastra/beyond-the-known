@@ -24,9 +24,10 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { Carver, shade, TAU, type Triple } from './carve';
 import { haze } from './decoys';
 import type { Expedition } from './expedition';
-import { Forge } from './forge';
+import { bell } from './material-models';
 import { apart, BELLS, Reel, shine } from './reel';
 
 /** How many lines can hang in the sea at once, and how many of their bells are drawn at once. */
@@ -61,19 +62,21 @@ interface Line {
 }
 
 /** A bell from a lampline, on the ring that it is tied in by. The light is drawn apart from it. */
-function bell(): BufferGeometry {
-  const f = new Forge(0.2);
-  f.tube(0x7d95a6, 0.022, 0.05, 0.05, 9, { at: [0, -0.045, 0], tip: 0xa9bcc8 });
-  f.tube(0xe4c4d0, 0.05, 0.095, 0.06, 9, { at: [0, -0.1, 0], tip: 0x8aa2b2 });
-  f.hoop(0xc9b48a, 0.022, 0.006, 8, { at: [0, 0, 0] });
-  for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 2 + 0.4;
-    f.cone(0xf2dfe4, 0.006, 0.16, 3, {
-      at: [0.05 * Math.cos(a), -0.2, 0.05 * Math.sin(a)],
-      turn: [Math.PI, 0, 0],
-    });
-  }
-  return f.build(0.15);
+function hung(): BufferGeometry {
+  const c = new Carver();
+  c.group({ at: [0, -0.085, 0] }, () => {
+    bell(c, 4, 16);
+  });
+  c.tube(
+    shade(0xc9b48a, 0.4),
+    Array.from({ length: 13 }, (_, i): Triple => {
+      const a = (i / 12) * TAU;
+      return [0.02 * Math.cos(a), 0.02 * Math.sin(a) - 0.008, 0];
+    }),
+    () => 0.0045,
+    5,
+  );
+  return c.build(0);
 }
 
 /**
@@ -109,7 +112,7 @@ export class BellLines implements GameSystem {
     if (this.services) throw new Error('Bell lines already active');
     this.services = services;
     const { render, bus } = services;
-    this.body = new InstancedMesh(bell(), new MeshLambertMaterial({ vertexColors: true }), DRAWN);
+    this.body = new InstancedMesh(hung(), new MeshLambertMaterial({ vertexColors: true }), DRAWN);
     this.body.instanceMatrix.setUsage(DynamicDrawUsage);
     const lights = new BufferGeometry();
     lights.setAttribute('position', new BufferAttribute(new Float32Array(DRAWN * 3), 3));

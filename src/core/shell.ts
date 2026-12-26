@@ -61,8 +61,15 @@ function piecesOf(geometry: BufferGeometry): [Point, Point, Point][][] {
 }
 
 function boundsOf(points: readonly Point[]) {
-  const low = [0, 1, 2].map((k) => Math.min(...points.map((p) => p[k] ?? 0)));
-  const wide = [0, 1, 2].map((k) => Math.max(...points.map((p) => p[k] ?? 0)) - (low[k] ?? 0));
+  const [low, high] = [[0, 1, 2].map(() => Infinity), [0, 1, 2].map(() => -Infinity)];
+  // One by one. A fine shape has more points than a call takes arguments.
+  for (const point of points)
+    for (let k = 0; k < 3; k++) {
+      const at = point[k] ?? 0;
+      if (at < (low[k] ?? 0)) low[k] = at;
+      if (at > (high[k] ?? 0)) high[k] = at;
+    }
+  const wide = high.map((top, k) => (points.length ? top - (low[k] ?? 0) : 0));
   return { low, wide, bulk: wide.reduce((all, v) => all * Math.max(v, 1e-3), 1) };
 }
 

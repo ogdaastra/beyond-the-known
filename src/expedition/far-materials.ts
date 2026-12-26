@@ -1,14 +1,35 @@
 import type { BufferGeometry } from 'three';
+import {
+  Carver,
+  blend,
+  curve,
+  dice,
+  dim,
+  lumps,
+  shade,
+  smooth,
+  tipped,
+  TAU,
+  TURN,
+  type Paint,
+  type Triple,
+} from './carve';
 import type { DepositModel } from './deposit-models';
-import { Forge } from './forge';
+import { bare, sprinkle } from './early-finds';
+import { pieces, rosette } from './material-models';
 
-const { cos, sin, sqrt, PI } = Math;
-/** Turns by this much, one after another, never line up. */
-const TURN = 2.39996;
+const { cos, sin, sqrt } = Math;
 
 /** Earth so full of iron that it went to stone in lenses, one on another. The cores still look hot. */
 function emberOchre(gone: number): BufferGeometry {
-  const f = new Forge(0.36);
+  const c = new Carver();
+  const roll = dice(51);
+  const [burnt, red, orange, gold] = [
+    shade(0x4e180e),
+    shade(0x9a3a20),
+    shade(0xdc7440),
+    shade(0xffbe62, 0.2),
+  ];
   const lenses = [
     [0, 0.12, 0, 0.62],
     [0.24, 0.32, 0.1, 0.5],
@@ -17,74 +38,87 @@ function emberOchre(gone: number): BufferGeometry {
     [-0.04, 0.9, 0, 0.27],
   ] as const;
   for (const [i, [x, y, z, r]] of lenses.slice(0, 5 - gone).entries()) {
-    const [a, tall] = [i * TURN, 0.17 + 0.05 * f.random()];
-    f.tube(i % 2 ? 0x7e2a1a : 0x92341d, r * 0.82, r, tall, 7, {
-      at: [x, y, z],
-      turn: [0.09 * sin(a), a, 0.09 * cos(a)],
-      tip: i % 2 ? 0xd8683a : 0xc4522e,
-      grain: 0.14,
-    });
-    // Between two lenses there is a seam of the bright kind.
-    f.tube(0xffa246, r * 0.72, r * 0.74, 0.045, 9, {
-      at: [x, y + tall * 0.52, z],
-      turn: [0.09 * sin(a), a, 0.09 * cos(a)],
-      tip: 0xffd27a,
-      grain: 0.05,
-    });
+    const [a, tall] = [i * TURN, 0.2 + 0.05 * roll()];
+    // Swollen in the middle and thin at the rim, with the bright kind in the seam on top of it.
+    c.turned(
+      ({ u, y: high, x: px, z: pz, up }) => {
+        const bed = lumps(px * 2, high * 34, pz * 2) + 0.5 * lumps(px * 9, high * 9, pz * 9);
+        const rind = blend(
+          blend(burnt, red, 0.6 + bed),
+          orange,
+          0.55 * smooth(up, 0.25, 0.9) + 0.4 * bed,
+        );
+        return blend(gold, rind, smooth(u + 0.12 * bed, 0.3, 0.4));
+      },
+      [[0.6, 0.01], [0.6, 0.6], [0.56, 0.76], [0.44, 0.8], [0.4, 0.9], [0.16, 1.02], [-0.12, 1.04], [-0.42, 0.9], [-0.55, 0.6]].map(([h = 0, w = 0]) => [h * tall, w * r] as const), // prettier-ignore
+      40,
+      { steps: 20, uneven: 0.36, at: [x, y, z], turn: tipped(a, 0.09, a) },
+    );
   }
-  for (let i = 0; i < 6 + gone * 5; i++) {
-    const [a, far] = [i * TURN, 0.62 + 0.035 * i];
-    f.rock(i % 3 ? 0x8a3220 : 0xd87a34, 0.05 + 0.05 * f.random(), {
-      at: [cos(a) * far, 0.04, sin(a) * far * 0.9],
-      scale: [1.3, 0.6, 1.1],
-      turn: [0, a, 0],
-      tip: 0xe08a50,
-    });
-  }
-  return f.build(0.3);
+  sprinkle(c, [bare(0x5e2013, 0xc8603a, 0xa8603c), shade(0xd87a34), orange], 16 + gone * 9, 6, {
+    size: 0.075,
+    from: 0.55,
+    to: 0.92,
+  });
+  return c.build(0.26);
 }
 
 /** What the wind leaves when a tether plant lets its float go: a tangle of its line, still pulling. */
 function tetherSnarl(): BufferGeometry {
-  const f = new Forge(0.24);
-  f.tube(0x6d3a2a, 0.07, 0.13, 0.36, 6, { at: [0, 0.17, 0], tip: 0xb06a48, grain: 0.1 });
-  for (let i = 0; i < 4; i++)
-    f.hoop(i % 2 ? 0xffe6c4 : 0xf7c9a2, 0.2 - 0.02 * i, 0.028, 12, {
-      at: [0.02 * sin(i * 2), 0.2 + 0.07 * i, 0.02 * cos(i * 2)],
-      turn: [PI / 2 + 0.22 * sin(i * 1.7), 0.24 * cos(i * 2.3), i],
-      tip: 0xffffff,
-      grain: 0.04,
-    });
+  const c = new Carver();
+  const roll = dice(53);
+  c.turned(
+    ({ u, rise }) => dim(blend(shade(0xc27f58, 0.2), shade(0x5a2c1e, 0.05), u), 1 + 0.2 * rise),
+    [
+      [0.38, 0.02],
+      [0.37, 0.06],
+      [0.3, 0.08],
+      [0.15, 0.085],
+      [0.05, 0.13],
+      [-0.06, 0.24],
+    ],
+    30,
+    { steps: 14, lobes: 5, depth: 0.12, uneven: 0.3 },
+  );
+  // The line is wound round it, over and under itself.
+  const wound = Array.from({ length: 150 }, (_, i): Triple => {
+    const t = i / 149;
+    const a = t * TAU * 5.4;
+    const r = 0.155 + 0.05 * sin(a * 0.37 + 1) + 0.022 * sin(a * 2.3);
+    return [cos(a) * r, 0.14 + 0.24 * t + 0.045 * sin(a * 1.31), sin(a) * r];
+  });
+  c.tube(({ v, u }) => blend(shade(0xe6b088, 0.34), shade(0xfff4e6, 0.44), 0.5 + 0.5 * sin(v * TAU * 2 + u * 700)), wound, () => 0.021, 7); // prettier-ignore
   // The loose ends float up, as the whole line did.
-  for (let i = 0; i < 18; i++) {
-    const [a, tall] = [i * TURN, 0.55 + 0.8 * f.random()];
-    f.leaf(
-      0xe8a67c,
-      i % 4 ? 0xfff3e0 : 0xffc58c,
-      tall,
-      0.026,
-      0.12 + 0.36 * f.random(),
-      { at: [cos(a) * 0.1, 0.34, sin(a) * 0.1], turn: [0, a, 0], grain: 0.03 },
-      6,
+  for (let i = 0; i < 30; i++) {
+    const [a, tall] = [i * TURN, roll(0.45, 1.35)];
+    const [x, z] = [cos(a), sin(a)];
+    const [far, bend] = [roll(0.12, 0.48) * tall, roll(-0.14, 0.14)];
+    const at = (out: number, y: number, aside: number): Triple => [
+      x * (0.09 + out) - z * aside,
+      0.3 + y,
+      z * (0.09 + out) + x * aside, // prettier-ignore
+    ];
+    c.tube(
+      ({ u }) => blend(shade(0xd98f63, 0.35), shade(i % 4 ? 0xfff3e0 : 0xffc58c, 0.46), u),
+      curve([at(0, -0.04, 0), at(far * 0.2, tall * 0.35, bend), at(far * 0.5, tall * 0.7, -bend), at(far, tall, bend * 0.4)], 14), // prettier-ignore
+      (t) => 0.0095 * (1 - t) ** 0.7 + 0.0015,
+      4,
     );
   }
-  for (let i = 0; i < 3; i++)
-    f.leaf(
-      0xa84a34,
-      0xf08a5a,
-      0.3,
-      0.2,
-      0.24,
-      { at: [0, 0.02, 0], turn: [0.5, i * 2.1, 0], grain: 0.08 },
-      3,
-    );
-  return f.build(0.3);
+  rosette(c, [shade(0x8a3a28, 0.2), shade(0xf29a6a, 0.4)], 8, 5, { far: 0.36, high: 0.13, wide: 0.17 }); // prettier-ignore
+  return c.build(0.26);
 }
 
 /** Drips from the lamps of the deep, set in the cold like wax under a candle. */
 function lampTallow(): BufferGeometry {
-  const f = new Forge(0.12);
-  f.tube(0x7aa694, 0.42, 0.56, 0.08, 11, { at: [0, 0.03, 0], tip: 0xcdf0d8, grain: 0.08 });
+  const c = new Carver();
+  const roll = dice(57);
+  const [old, wax, fresh] = [shade(0x6f9c8a, 0.36), shade(0xb4e2ca, 0.44), shade(0xfaffea, 0.56)];
+  c.bed(({ u, rise }) => blend(blend(wax, old, u), fresh, 0.5 * rise), 0.62, 0.09, 6, {
+    rough: 0.03,
+    rings: 12,
+    sides: 46,
+  });
   const columns = [
     [0, 0, 0.62, 0.15],
     [0.22, 0.08, 0.4, 0.12],
@@ -94,100 +128,100 @@ function lampTallow(): BufferGeometry {
     [0.36, -0.06, 0.16, 0.09],
     [-0.36, -0.08, 0.2, 0.09],
   ] as const;
-  for (const [i, [x, z, tall, r]] of columns.entries()) {
-    f.tube(0xa8d8c0, r * 0.62, r * 1.25, tall, 8, {
-      at: [x, tall / 2, z],
-      turn: [0.05 * sin(i), i, 0.05 * cos(i)],
-      tip: 0xf4ffe8,
-      grain: 0.05,
-    });
-    f.rock(0xf8ffe0, r * 0.66, {
-      at: [x, tall, z],
-      scale: [1, 0.72, 1],
-      tip: 0xffffff,
-      grain: 0.02,
-    });
-    for (let k = 0; k < 3; k++) {
-      const a = i + k * 2.1;
-      f.rock(0xd4f4dc, r * 0.26, {
-        at: [x + cos(a) * r * 0.9, tall * (0.3 + 0.2 * k), z + sin(a) * r * 0.9],
-        scale: [0.8, 1.7, 0.8],
-        tip: 0xffffff,
-      });
+  for (const [x, z, tall, r] of columns) {
+    // Every drip ran down over the ones before it, and stopped a little higher or lower.
+    c.turned(
+      ({ u, rise }) => blend(blend(fresh, wax, smooth(u, 0.05, 0.4)), old, smooth(u, 0.4, 1) * (0.75 - 0.4 * rise)), // prettier-ignore
+      [[1.06, 0.01], [1.05, 0.34], [1, 0.62], [0.9, 0.72], [0.7, 0.68], [0.45, 0.8], [0.2, 1.05], [0.04, 1.7], [-0.04, 2.1]].map(([h = 0, w = 0]) => [h * tall, w * r] as const), // prettier-ignore
+      32,
+      { steps: 22, lobes: 7, depth: 0.09, uneven: 0.34, at: [x, 0, z], turn: [0, roll(0, 6), 0] },
+    );
+    for (let k = 0; k < 5; k++) {
+      const [a, y, d] = [k * 1.31 + x * 9, tall * roll(0.25, 0.85), r * roll(0.14, 0.24)];
+      const out = r * 0.74;
+      c.turned(
+        ({ u }) => blend(wax, fresh, u),
+        [[5 * d, 0.001], [2.4 * d, 0.5 * d], [0.3 * d, d], [-0.8 * d, 0.8 * d], [-1.2 * d, 0.001]], // prettier-ignore
+        9,
+        { steps: 9, at: [x + cos(a) * out, y, z + sin(a) * out] },
+      );
     }
   }
-  return f.build(0.06);
+  return c.build(0.05);
 }
 
 /** Round stones, each as heavy as a person, in the nests that the slow water rolls them into. */
 function fathomStone(gone: number): BufferGeometry {
-  const f = new Forge(0.3);
-  f.tube(0x1c2230, 0.6, 0.78, 0.14, 11, { at: [0, 0.03, 0], tip: 0x3c4660, grain: 0.14 });
+  const c = new Carver();
+  const roll = dice(59);
+  const [night, blue, pale] = [shade(0x1a2140, 0.3), shade(0x5162a8, 0.42), shade(0xc6d2ff, 0.5)];
+  c.bed(({ rise, u }) => blend(shade(0x141926), shade(0x4a5676), 0.35 + 0.7 * rise + 0.2 * u), 0.84, 0.1, 9, { rough: 0.05, rings: 11, sides: 42 }); // prettier-ignore
   const stones = [
     [0, 0.56, 0.02, 0.27],
     [0.3, 0.26, 0.14, 0.25],
     [-0.28, 0.25, 0.18, 0.24],
     [0.02, 0.27, -0.32, 0.26],
   ] as const;
-  for (const [i, [x, y, z, r]] of stones.slice(gone).entries()) {
-    f.rock(0x2a3350, r, { at: [x, y, z], turn: [i, i * 2, 0], tip: 0x7e8fd0, grain: 0.03 }, 2);
-    // It was laid down in skins, and a pale one runs round the middle.
-    f.hoop(0xa9b8ff, r * 0.99, r * 0.055, 18, {
-      at: [x, y, z],
-      turn: [1.2 + i * 0.5, 0.4 * i, 0],
-      tip: 0xe6ecff,
-      grain: 0.02,
-    });
-  }
-  for (let i = 0; i < 9; i++) {
-    const [a, far] = [i * TURN, 0.2 + 0.17 * sqrt(i)];
-    f.rock(
-      0x39446a,
-      0.04 + 0.03 * f.random(),
-      { at: [cos(a) * far, 0.12, sin(a) * far], tip: 0x98a6e0 },
-      1,
+  for (const [i, [x, y, z, r]] of stones.entries()) {
+    if (i < gone) continue;
+    // It was laid down in skins, and pale ones run round it like the bands of an agate.
+    c.rock(
+      ({ x: px, y: py, z: pz, up }) => {
+        const wave = 0.05 * sin((px / r) * 3 + i) + 0.1 * lumps((px / r) * 2, i, (pz / r) * 2);
+        const v = py / r + wave;
+        const band = smooth(Math.abs(v - 0.05), 0.09, 0.05);
+        const fine = 0.5 + 0.5 * sin(v * 38 + i * 2);
+        const skin = blend(night, blue, 0.25 + 0.3 * fine + 0.3 * smooth(up, -0.2, 1));
+        return blend(skin, pale, Math.max(band, 0.4 * smooth(Math.abs(v + 0.42), 0.04, 0.015)));
+      },
+      { at: [x, y, z], size: r, turn: [1.2 + i * 0.5, 0.4 * i, 0.5], seed: i, cuts: 0, lump: 0.03, rough: 0.004, detail: 4 }, // prettier-ignore
     );
   }
-  return f.build(0.26);
+  for (let i = 0; i < 15; i++) {
+    const [a, far, s] = [i * TURN, 0.2 + 0.14 * sqrt(i), roll(0.025, 0.065)];
+    c.rock(({ up }) => blend(night, blue, 0.4 + 0.5 * up), { at: [cos(a) * far, 0.1 - 0.06 * far + s * 0.3, sin(a) * far], size: [s * 1.1, s * 0.8, s], seed: i, cuts: 0, detail: 2 }); // prettier-ignore
+  }
+  return c.build(0.22);
 }
 
 /** Gold gum that wells out of the ground under the land, always on the side of the light. */
 function heartResin(): BufferGeometry {
-  const f = new Forge(0.1);
-  f.rock(0x4a3a1c, 0.36, { at: [0, 0.05, 0], scale: [1.5, 0.5, 1.3], tip: 0x86703a });
-  for (let i = 0; i < 12; i++) {
-    const [a, far] = [i * TURN, 0.11 * sqrt(i)];
-    const r = 0.2 - 0.011 * i;
-    f.rock(
-      i % 3 ? 0xe08a1c : 0xc86c14,
-      r,
-      {
-        at: [cos(a) * far, 0.2 + 0.24 * (1 - far * 1.6), sin(a) * far],
-        scale: [1, 1.24, 1],
-        turn: [a, 0, 0],
-        tip: 0xffe89a,
-        grain: 0.03,
-      },
-      1,
+  const c = new Carver();
+  const roll = dice(61);
+  c.rock(bare(0x3c2e16, 0x8a7238, 0x90804e), { at: [0, 0, 0], size: [0.56, 0.17, 0.48], seed: 5, detail: 3 }); // prettier-ignore
+  const gum: Paint = ({ up, u }) =>
+    blend(blend(shade(0xa8520c, 0.7), shade(0xf0a02c, 0.86), smooth(u, 0.05, 0.6)), shade(0xffeeb0, 0.95), smooth(up + u, 1, 2)); // prettier-ignore
+  for (let i = 0; i < 17; i++) {
+    const [a, far] = [i * TURN, 0.1 * sqrt(i)];
+    const r = (0.21 - 0.0085 * i) * roll(0.88, 1.12);
+    c.rock(gum, {
+      at: [cos(a) * far, 0.18 + 0.24 * (1 - far * 1.7), sin(a) * far],
+      size: [r, r * 1.18, r],
+      seed: i,
+      cuts: 0,
+      lump: 0.08,
+      rough: 0,
+    });
+  }
+  // Some has run on down, and hangs there.
+  for (let i = 0; i < 9; i++) {
+    const [a, d] = [i * 0.71 + 0.3, roll(0.026, 0.045)];
+    c.turned(
+      gum,
+      [
+        [4 * d, 0.004],
+        [2.2 * d, 0.45 * d],
+        [0.4 * d, d],
+        [-0.7 * d, 0.85 * d],
+        [-1.1 * d, 0.001],
+      ],
+      11,
+      { steps: 10, at: [cos(a) * 0.43, roll(0.08, 0.17), sin(a) * 0.38] },
     );
   }
-  for (let i = 0; i < 5; i++) {
-    const a = i * 1.257 + 0.4;
-    f.leaf(
-      0x6d7a34,
-      0xe0d070,
-      0.34,
-      0.15,
-      0.24,
-      { at: [cos(a) * 0.3, 0.06, sin(a) * 0.3], turn: [0, PI / 2 - a, 0], grain: 0.06 },
-      3,
-    );
-  }
-  return f.build(0.05);
+  rosette(c, [shade(0x55612a, 0.3), shade(0xe0d070, 0.42)], 8, 4, { far: 0.62, high: 0.16, wide: 0.15, near: 0.3 }); // prettier-ignore
+  return c.build(0.04);
 }
-
-const pieces = (count: number, build: (gone: number) => BufferGeometry) =>
-  Array.from({ length: count }, (_, gone) => () => build(gone));
 
 /** What the last three regions give. */
 export const farMaterials: Readonly<Record<string, DepositModel>> = {

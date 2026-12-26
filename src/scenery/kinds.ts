@@ -203,7 +203,7 @@ const onLand: readonly Kind[] = [
     tries: 58,
     cluster: [5, 1.6],
     clear: 0.2,
-    near: 20,
+    near: 15,
     reach: 80,
     most: 2200,
     chance: (spot) =>

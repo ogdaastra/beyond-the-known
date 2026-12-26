@@ -7,8 +7,8 @@
         "piece": "arc_cutter_case",
         "model": "arc_cutter_case",
         "blueprint": "rcp_arc_cutter",
-        "at": [-10.87, -3.7, 7.19],
-        "turn": [0.0617, -0.3905, -0.0205, -0.9183]
+        "at": [-10.87, -3.71, 7.19],
+        "turn": [0.0618, -0.3905, -0.0205, -0.9183]
       },
       {
         "piece": "swim_fins_part",
@@ -153,7 +153,7 @@
         "piece": "arc_cutter_part",
         "model": "arc_cutter_part",
         "blueprint": "rcp_arc_cutter",
-        "at": [25.74, -26.09, -97.47],
+        "at": [25.74, -26.13, -97.47],
         "turn": [0.0725, 0.4713, 0.0217, 0.8787]
       },
       {
@@ -243,7 +243,7 @@
         "piece": "arc_cutter_case_2",
         "model": "arc_cutter_case",
         "blueprint": "rcp_arc_cutter",
-        "at": [-93.7, -21.01, -96],
+        "at": [-93.7, -21.02, -96],
         "turn": [0.0012, 0.9052, -0.0044, -0.425]
       },
       {
