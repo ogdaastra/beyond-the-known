@@ -508,12 +508,23 @@ export interface SkyService {
   readonly mist: number;
   readonly rain: number;
   readonly wind: number;
+  /** The wind of this second, and how much stronger it is for each metre downwind of the player. */
+  readonly gust?: number;
+  readonly gustSlope?: number;
+  /** How far the wind has carried the cloud so far, on XZ. It is quick aloft before it is below. */
+  readonly travel?: Vec2;
+  /** How rough the sea is. It gets up after the wind does, and lies down long after it. */
+  readonly sea?: number;
   /** Unit XZ. Where the wind is going. Weather arrives from the opposite side. */
   readonly drift: Vec2;
   /** Seconds of sky since the landing, waking and sleeping. */
   readonly seconds: number;
   /** How far a front has climbed up the sky it comes from, before it is overhead. */
   readonly front: number;
+  /** How far the edge of the front has gone over the player, from 0 to 1. */
+  readonly over?: number;
+  /** Light inside a front that is still coming: where along it, how wide and how strong. */
+  readonly glow?: { readonly along: number; readonly wide: number; readonly light: number };
   /** The next weather, once there are signs of it in the sky. Fair weather is not announced. */
   readonly coming?: WeatherKind | null;
   /** Light inside the storm cloud. Leave it out under reduced motion. */

@@ -234,6 +234,21 @@ export const world: readonly Source[] = [
     'GENERAL/WIND_Whistling wind; good rumble_CS_USC.flac',
     [{ name: 'wind-strong', at: [[27, 51]], loop: 3, above: 50 }],
   ),
+  // What the wind does at the ear itself: a steady roar, and under it the blows of a storm against a
+  // microphone in a garden. Only the lowest of those is kept, because glass chimes hang there as well.
+  film(
+    'ia600400.us.archive.org/0',
+    'SSE_Library_WIND',
+    'GENERAL/WIND_Jim Cook?s wind; bluster; prairie wind_CS_USC.flac',
+    [{ name: 'ear-roar', at: [[7.6, 22.4]], loop: 2.5, above: 70 }],
+  ),
+  field(
+    'ia601503.us.archive.org/5',
+    'aporee_62755_76778',
+    'Eowyn2401F3ambi050441AMextract441.wav',
+    'alfa00',
+    [{ name: 'ear-beat', at: [[6.4, 20.4]], loop: 2, above: 28, below: 380, side: 0 }],
+  ),
   film(
     'ia600806.us.archive.org/8',
     'SSE_Library_ROCKS',

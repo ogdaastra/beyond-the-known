@@ -111,6 +111,8 @@ export class Coast {
     indoors = false,
     /** Where the wind is going, along x and z. */
     drift: Vec2 = [0, 0],
+    /** How rough the sea is, from 0 to 1. Its waves are loud above, and lost a few metres down. */
+    rough = 0,
   ) {
     const shore = depth > 0 ? 1 : shoreLevel(world, position, this.probe, this.water);
     const abyss = Math.max(0, Math.min(1, (depth - 28) / 56));
@@ -136,7 +138,8 @@ export class Coast {
     const level = (key: Layer) => layerVolume(key, shore, depth);
     air.set(LOUD.air * level('air') * walls, seconds);
     gale.set(depth > 0 ? 0 : LOUD.gale * exposure * walls, 0.65, 0.95 + 0.12 * exposure);
-    surf.set(LOUD.surf * level('surf') * (1 - 0.85 * abyss) * walls, seconds);
+    const waves = 1 + (depth > 0 ? 1.7 * Math.exp(-depth / 5) : 0.7) * rough;
+    surf.set(LOUD.surf * waves * level('surf') * (1 - 0.85 * abyss) * walls, seconds);
     deep.set(LOUD.deep * level('deep') + LOUD.abyss * abyss, seconds, 1 - 0.34 * abyss);
   }
 

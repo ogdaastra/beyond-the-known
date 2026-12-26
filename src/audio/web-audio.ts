@@ -374,7 +374,7 @@ export class WebAudio implements AudioService, GameSystem {
         this.shelter = inside ? (powered ? 'powered' : 'dark') : 'none';
         this.settle();
       }),
-      bus.on('weather:thunder', ({ distance }) => {
+      bus.on('weather:thunder', ({ distance, away = 0, from: storm }) => {
         // Over the deep the whole sea is part of the storm. Anywhere else it is somebody else's.
         if (this.deep && (this.services?.sky?.local?.swell ?? 0) > 0.3)
           this.play(audioCueId('thunder_below'), {
@@ -383,10 +383,16 @@ export class WebAudio implements AudioService, GameSystem {
             apart: 0.3,
           });
         if (this.deep || this.desired === 'under_hill') return;
-        // It breaks somewhere in the sky, and rolls away from there over the rest of it.
-        const from = 360 * Math.random();
-        const way = Math.random() < 0.5 ? 1 : -1;
         const { cover } = this;
+        // It breaks somewhere in the sky, and rolls away from there over the rest of it.
+        const from = storm
+          ? (Math.atan2(storm[0], -storm[1]) * 180) / Math.PI
+          : 360 * Math.random();
+        // One that is still on its way only mutters along the horizon.
+        const spread = storm ? [0, 14, 30] : [0, 75, 150];
+        const wall = cover === 'none' ? 20000 : cover === 'rock' ? 1800 : 700;
+        const dull = Math.min(wall, away ? 2600 / (1 + 0.5 * away) : wall);
+        const way = Math.random() < 0.5 ? 1 : -1;
         const muffled = this.underwater
           ? 0.25
           : cover === 'none'
@@ -395,10 +401,10 @@ export class WebAudio implements AudioService, GameSystem {
               ? 0.7
               : 0.5;
         this.play(audioCueId(distance < 0.45 ? 'thunder_near' : 'thunder_far'), {
-          volume: muffled * (1 - 0.4 * distance),
-          toward: [0, 75, 150].map((on) => bearing(from + way * on, 50 - 30 * distance)),
+          volume: muffled * (1 - 0.4 * distance) * (1 - 0.07 * away),
+          toward: spread.map((on) => bearing(from + way * on, storm ? 8 : 50 - 30 * distance)),
           apart: 0.22,
-          ...(cover !== 'none' && { dull: cover === 'rock' ? 1800 : 700 }),
+          ...(dull < 20000 && { dull }),
         });
       }),
       // A menu stops the world, so nothing should be left running behind it.
@@ -967,7 +973,8 @@ export class WebAudio implements AudioService, GameSystem {
         } else if (walls * ridge < 0.35) this.exposed = false;
         // Weather finds the sheltered places too.
         const weather = this.services.sky;
-        const gale = weather && depth === 0 ? Math.max(0, (weather.wind - 0.25) / 0.75) : 0;
+        const blows = weather?.gust ?? weather?.wind ?? 0;
+        const gale = depth === 0 ? Math.max(0, (blows - 0.25) / 0.75) : 0;
         const exposure = walls * Math.min(1.25, ridge + 0.8 * gale * (0.35 + 0.65 * sky));
         this.foul = weather
           ? Math.min(1, Math.max(0, 1.6 * weather.rain, (weather.wind - 0.35) / 0.4))
@@ -981,6 +988,7 @@ export class WebAudio implements AudioService, GameSystem {
           exposure,
           buried || this.shelter !== 'none',
           weather?.drift,
+          weather?.sea,
         );
       }
     }

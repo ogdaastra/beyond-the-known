@@ -46,7 +46,9 @@ export class Surroundings implements Around {
     this.services = services;
     const { bus } = services;
     return [
-      bus.on('weather:thunder', ({ distance }) => {
+      bus.on('weather:thunder', ({ distance, away }) => {
+        // What only mutters on the horizon frightens nobody yet.
+        if (away && away > 2) return;
         this.clap = Math.max(this.clap, 1 - 0.6 * distance);
       }),
       bus.on('wildlife:alarm', ({ position, metres }) => {
