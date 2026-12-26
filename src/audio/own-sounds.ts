@@ -51,6 +51,12 @@ const supplies: readonly (readonly [Use, string])[] = [
 /** Seconds between two reminders that the air is running out. */
 const TONE = 8;
 
+/**
+ * Where a foot comes down: to its side, low, and as far ahead. Right under the head it would be heard
+ * from behind as soon as they look up a little.
+ */
+const STEP: Vec3 = [0.8, -0.65, 0.8];
+
 const EYE = 1.62;
 const STOOP = 1.05;
 const down: Vec3 = [0, -1, 0];
@@ -259,9 +265,9 @@ export class OwnSounds implements GameSystem {
   }
 
   private step(services: GameServices, volume: number): void {
-    const side = this.heard.steps % 2 ? 0.4 : -0.4;
+    const [side, up, ahead] = STEP;
     this.play(`step_${this.surface(services)}`, volume * (0.82 + 0.18 * Math.random()), [
-      this.way(side, -1, 0.2),
+      this.way(this.heard.steps % 2 ? side : -side, up, ahead),
     ]);
   }
 
