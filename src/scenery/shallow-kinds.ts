@@ -81,6 +81,7 @@ const only: readonly Kind[] = [
   },
   {
     name: 'redblade',
+    page: null,
     form: own.redblade,
     size: [0.5, 1.5],
     girth: [0.9, 1.3],

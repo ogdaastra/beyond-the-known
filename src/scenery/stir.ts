@@ -78,9 +78,8 @@ const LOWS: readonly (readonly [x: number, z: number, ground: number, from: numb
 ];
 /** Metres between the ground and the middle of a flock that has dropped. */
 const SKIM = 7.5;
-/** The pages in the journal for all of these. */
+/** The pages in the journal for those of them that somebody would stop to look at. */
 export const smallLife = {
-  wings: 'small_wings',
   scuttlers: 'small_scuttlers',
   tumblers: 'small_tumblers',
   flocks: 'small_flocks',
@@ -159,14 +158,16 @@ export interface StirOptions {
       readonly radius: number;
       readonly aim: number;
       readonly yields: true;
+      readonly unlit: true;
     },
   ) => Unsubscribe;
 }
 
 /**
  * The small life that nobody has to find: seeds on the wind, wings among the flowers, shells that
- * run for cover, dry plants rolling over the ash, and flocks that come low now and then. Each
- * kind can be scanned once. None of it can be hunted, and it is a little afraid of whoever comes.
+ * run for cover, dry plants rolling over the ash, and flocks that come low now and then. The
+ * shells, the rolling plants and the flocks can be scanned once. None of it can be hunted, and it
+ * is a little afraid of whoever comes.
  */
 export class Stir implements GameSystem {
   readonly id = 'stir';
@@ -276,6 +277,7 @@ export class Stir implements GameSystem {
           radius: SCAN_REACH,
           aim: 0,
           yields: true,
+          unlit: true,
         }),
       );
     }
@@ -557,8 +559,6 @@ export class Stir implements GameSystem {
       }
       this.matrix.compose(at, this.turn, this.size.setScalar(size * 0.85));
       bodies.setMatrixAt(i, this.matrix);
-      // Small and never still, so anywhere near it will do.
-      if (one.here > 0.5) this.seen('wings', at, 0.25);
     });
     flaps.material.emissive.setRGB(0.25, 0.42, 0.6).multiplyScalar(dark * 0.9);
     Stir.sent(flaps);

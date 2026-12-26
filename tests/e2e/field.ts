@@ -56,7 +56,7 @@ export const nearest = (page: Page, deposit: string, skip = 0) =>
  * Move somebody, and wait until they are there. Looks at every frame from the first, all in the
  * page: a current or a slope may carry them on again before the test hears of anything.
  */
-const putDown = (page: Page, position: Vec3, near: number) =>
+export const putDown = (page: Page, position: Vec3, near: number) =>
   page.evaluate(
     async ([position, near]) => {
       const game = (window as Host).__BTK__;
