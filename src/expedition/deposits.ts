@@ -1133,6 +1133,9 @@ function drawingOf({ definition, model, material, skin }: Kind, shape: BufferGeo
   mesh.name = `deposit-${definition.model}${look ? `-${String(look)}` : ''}`;
   mesh.count = 0;
   mesh.visible = false;
+  // All of it is rough or grown, so a simpler shape is not noticed from as near by. `scene-detail`
+  // in src/rendering reads this.
+  mesh.userData['loose'] = 2.5;
   // Not a colour here. It says how each of them is just now.
   if (model.opens || skin)
     mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(length * 3), 3);

@@ -56,6 +56,8 @@ export const GROWS = 'grows';
 export const UNREFLECTED = 'unreflected';
 /** How many times larger than anything else a thing has to look to be worth drawing. */
 export const SPECK = 'speck';
+/** How many times further than others its simpler shapes may stray, for what is rough or grown. */
+export const LOOSE = 'loose';
 const FEW = 4;
 /** Strewn batches to put in order for one drawing. The others wait their turn. */
 const STREWN_AT_ONCE = 3;
@@ -394,6 +396,7 @@ export function createSceneDetail(preset: QualityPreset) {
       locate(ball);
       if (widest * pixels < speck * near) return false;
       const levels = still(mesh) ? levelsOf(geometry) : [];
+      const loose = (mesh.userData[LOOSE] as number | undefined) ?? 1;
       let first = Infinity;
       for (let i = 0; i < mesh.count; i++) {
         const x = places[4 * i] ?? 0,
@@ -405,7 +408,7 @@ export function createSceneDetail(preset: QualityPreset) {
         if (!frustum.intersectsSphere(sphere)) continue;
         const reach = Math.hypot(x - ex, y - ey, z - ez);
         if (size * pixels < speck * reach || drowned(x, y, z, size, reach)) continue;
-        const level = pick(levels, size / ball.radius, Math.max(0.01, reach - size));
+        const level = pick(levels, size / ball.radius, loose * Math.max(0.01, reach - size));
         const batch = batchFor(level + (mirror ? 16 : 0), levels[level - 1]?.geometry ?? geometry);
         put(batch, i);
         // Batches are drawn from the front. Their nearest member says where that is.

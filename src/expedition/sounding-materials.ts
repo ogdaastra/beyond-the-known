@@ -330,12 +330,14 @@ function peacockOre(gone: number): BufferGeometry {
         return blend(hue, shade(0xf4fffc, 0.75), 0.12 + 0.24 * step);
       };
     c.group({ at: [x, y, z], turn }, () => {
-      const cube = (wide: number, high: number, deep: number, [x, y, z]: Triple, step: number) => { block(c, face(step), [wide, high, deep], i * 5 + step * 3, {
+      const cube = (wide: number, high: number, deep: number, [x, y, z]: Triple, step: number) => {
+        block(c, face(step), [wide, high, deep], i * 5 + step * 3, {
           at: [x * size, y * size - high / 2, z * size],
           skew: 0.006,
           chips: step ? 0 : 1,
           bevel: 0.035,
-        }); };
+        });
+      };
       cube(size, size, size, [0, 0, 0], 0);
       // None of the steps sits in the middle, and some run off over the edge.
       const [p, q] = [0.16 * sin(i * 3 + 1), 0.15 * cos(i * 5)];
