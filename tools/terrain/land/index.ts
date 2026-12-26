@@ -14,6 +14,7 @@ import * as shelf from './shelf';
 import { burrows, reefs } from './shallows';
 import * as sounding from './sounding';
 import { lieOf } from './sunk';
+import { blocks, ledges, tilted } from './tilted';
 
 const surveyed = drape([...basin.lines, ...shelf.lines], [-512, -320, 192, 448]);
 const open = (x: number, z: number) => {
@@ -32,7 +33,8 @@ function middle(x: number, z: number): number {
   const y = open(x, z);
   return across > 0 ? mix(y, city.height(x, z), across) : y;
 }
-const height = (x: number, z: number) => far(x, z, middle(x, z));
+const floor = (x: number, z: number) => far(x, z, middle(x, z));
+const height = (x: number, z: number) => tilted(x, z, floor(x, z));
 
 const above: readonly Piece[] = [
   ...shelf.pieces(height),
@@ -43,6 +45,8 @@ const above: readonly Piece[] = [
   ...caves(height),
   ...expanse.pieces(height),
   ...fracture.pieces(height),
+  ...ledges(floor),
+  ...blocks(height),
 ];
 const below = [...hollow.pieces(), ...sounding.pieces()];
 
