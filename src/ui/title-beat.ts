@@ -10,6 +10,8 @@ const STRUCK = 2;
 const EARLY = 0.35;
 /** Later than this it is no longer the sound of that beat, such as after a while in another tab. */
 const LATE = 0.3;
+/** Seconds the recording gets to arrive, once there may be sound. A beat before that is not heard. */
+const ARRIVING = 2;
 const beat = audioCueId('basin_beat_on');
 
 /**
@@ -26,6 +28,7 @@ export function beating(
   let sound: AudioHandle | null = null;
   let frame = 0;
   let before = 0;
+  let asked = 0;
   let missing = false;
   const fetch = () => {
     view = document.createElement('video');
@@ -55,9 +58,16 @@ export function beating(
     }
     const shown = !!view && !view.paused && view.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
     view?.toggleAttribute('data-shown', shown);
+    // A browser gives no sound before the first click or key. Then the recording is sent for: asked
+    // for only on the beat, it would come after it.
+    if (!asked && audio.unlocked) {
+      asked = now;
+      audio.play(beat)?.stop();
+    }
+    const heard = asked > 0 && now - asked > ARRIVING * 1000;
     const at = view && shown ? view.currentTime : (now / 1000) % ROUND;
     const due = STRUCK - EARLY;
-    if (before < due && at >= due && at < due + LATE) sound = audio.play(beat);
+    if (heard && before < due && at >= due && at < due + LATE) sound = audio.play(beat);
     before = at;
   };
   const off = bus.on('engine:ready', () => {

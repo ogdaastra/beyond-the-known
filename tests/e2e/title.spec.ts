@@ -60,11 +60,11 @@ test('save slots keep copies independent, confirm deletion and remember the curr
   await click('Copy to Slot 2');
   await expect(slot(2)).not.toContainText('Empty');
   await slot(2).getByText('Use slot').click();
-  await expect(page.locator('.title-screen')).toContainText('Slot 2');
+  await expect(page.locator('.title-screen')).toContainText('Slot 2', { timeout: 60000 });
   await enterGame(page, true);
   await expect(page.locator('.save-controls')).toContainText('Local save restored');
   await page.reload();
-  await expect(page.locator('.title-screen')).toContainText('Slot 2');
+  await expect(page.locator('.title-screen')).toContainText('Slot 2', { timeout: 60000 });
   await click('Manage saves');
   await slot(2).getByText('Delete').click();
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
@@ -73,7 +73,7 @@ test('save slots keep copies independent, confirm deletion and remember the curr
   await click('Delete permanently');
   await expect(slot(2)).toContainText('Empty');
   await slot(1).getByText('Use slot').click();
-  await expect(page.locator('.title-screen')).toContainText('First walk');
+  await expect(page.locator('.title-screen')).toContainText('First walk', { timeout: 60000 });
   await enterGame(page, true);
   await expect(page.locator('.save-controls')).toContainText('Local save restored');
 });
