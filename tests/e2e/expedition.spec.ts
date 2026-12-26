@@ -13,17 +13,12 @@ test(
     // The hard crystal asks for something the player does not have yet.
     const spar = await nearest(page, 'dep_clear_spar');
     await site(page, ...spar);
-    await expect(prompt(page)).toContainText('needs a Survey pick');
+    await expect(prompt(page)).toContainText('Needs a Survey pick');
     await expect(prompt(page)).toHaveAttribute('data-blocked', '');
 
-    await gather(page, await nearest(page, 'dep_horn_fibre'), /Gather Tanglehorn/i, /Hornhair/i);
-    await gather(page, await nearest(page, 'dep_iron_slate'), /Gather Flakeiron/i, /Flakeiron/i);
-    await gather(
-      page,
-      await nearest(page, 'dep_iron_slate', 1),
-      /Gather Flakeiron/i,
-      /4 in pack|of/i,
-    );
+    await gather(page, await nearest(page, 'dep_horn_fibre'), /Gather/, /Hornhair/i);
+    await gather(page, await nearest(page, 'dep_iron_slate'), /Gather/, /Flakeiron/i);
+    await gather(page, await nearest(page, 'dep_iron_slate', 1), /Gather/, /4 in pack|of/i);
 
     await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
     await expect(prompt(page)).toContainText('Bodger');
@@ -46,8 +41,14 @@ test(
       await page.locator('#game-canvas').click();
     await page.waitForFunction(() => !!document.pointerLockElement);
 
-    // Same crystal, new answer.
-    await gather(page, spar, /Gather Windspar/i, /Windspar/i);
+    // Same crystal, new answer. Its name comes with a survey.
+    await site(page, ...spar);
+    await expect(prompt(page)).toContainText('Gather');
+    await expect(prompt(page)).not.toContainText('Windspar');
+    await page.keyboard.down('q');
+    await expect(prompt(page)).toContainText('Gather Windspar');
+    await page.keyboard.up('q');
+    await gather(page, spar, /Gather Windspar/, /Windspar/i);
 
     await save(page);
     await enter(page);

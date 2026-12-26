@@ -18,7 +18,7 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
       root.append(prompt);
       type Focus = GameEventMap['interaction:focus-changed'];
       let caps: (readonly ['scan' | 'interact', HTMLElement])[] = [];
-      const draw = ({ verb, label, blocked, scan }: Focus) => {
+      const draw = ({ verb, label, name, blocked, scan }: Focus) => {
         const key = (action: 'scan' | 'interact', held: boolean) => {
           const name = keyName(input, action);
           if (!name) return [];
@@ -37,6 +37,20 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
           span.textContent = (after ? ' · ' : '') + text;
           return span;
         };
+        /** The name is a piece of its own, because it stays where the words round it are left out. */
+        const named = (text: string, after: boolean) => {
+          if (!name) return [words(text, after)];
+          const title = document.createElement('b');
+          title.textContent = name;
+          const at = text.indexOf(name);
+          if (at < 0) return [words(`${text} · `, after), title];
+          const [before, behind] = [text.slice(0, at), text.slice(at + name.length)];
+          return [
+            ...(before || after ? [words(before, after)] : []),
+            title,
+            ...(behind ? [words(behind, false)] : []),
+          ];
+        };
         prompt.hidden = !verb;
         // Its words go with it.
         if (!verb) return;
@@ -49,7 +63,7 @@ export function createInteractionPrompt(root: HTMLElement): GameSystem {
           : key(verb === 'scan' ? 'scan' : 'interact', verb === 'scan' || verb === 'take');
         prompt.append(
           ...cap,
-          words(label ?? verb.charAt(0).toUpperCase() + verb.slice(1), cap.length > 0),
+          ...named(label ?? verb.charAt(0).toUpperCase() + verb.slice(1), cap.length > 0),
         );
         const second = scan ? key('scan', true) : [];
         if (!scan || !second.length) return;
