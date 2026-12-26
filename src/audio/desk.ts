@@ -25,6 +25,11 @@ const HELP = { speakers: 0.34, headphones: 0.12 } as const;
 const OPEN = 20000;
 const SHUT = 240;
 
+/** Water in both ears: hertz from which it takes the edge off, how many decibels, and what is left of all of it. */
+const DULL = 520;
+const TAKES = -30;
+const LEFT = 0.6;
+
 /** How loud the world is at so much quiet, from 0 to 1. */
 export const worldLevel = (quiet: number): number => FLOOR + (1 - FLOOR) * (1 - quiet) ** 1.7;
 /** Hertz above which the world can't be heard at so much quiet. The edge of every sound goes first. */
@@ -55,10 +60,14 @@ export class Desk {
   readonly music: GainNode;
   private readonly master: GainNode;
   private readonly murk: BiquadFilterNode;
+  /** What stands in both ears. Whatever comes from inside the explorer goes round it. */
+  private readonly ear: BiquadFilterNode;
+  private readonly drum: GainNode;
   private readonly surround: Surround;
   private readonly help: GainNode;
   private readonly fields = new Map<Bus, Field>();
   private quiet = 0;
+  private shut = 0;
 
   constructor(
     private readonly context: BaseAudioContext,
@@ -103,13 +112,20 @@ export class Desk {
     little.connect(this.master);
 
     this.near = gain(all, EVERYDAY);
-    this.loud = gain(all, ROAR);
+    this.drum = gain(all);
+    // With nothing in the way it changes nothing at all.
+    this.ear = context.createBiquadFilter();
+    this.ear.type = 'highshelf';
+    this.ear.frequency.value = DULL;
+    this.ear.gain.value = 0;
+    this.ear.connect(this.drum);
+    this.loud = gain(this.ear, ROAR);
     this.music = gain(this.master, EVERYDAY);
     this.murk = context.createBiquadFilter();
     this.murk.type = 'lowpass';
     this.murk.frequency.value = OPEN;
     this.murk.Q.value = 0.2;
-    this.murk.connect(all);
+    this.murk.connect(this.ear);
     this.world = gain(this.murk, EVERYDAY);
     this.listen(listening);
   }
@@ -146,8 +162,17 @@ export class Desk {
     this.murk.frequency.setTargetAtTime(worldEdge(quiet), now, 0.25);
   }
 
+  /** How far their ears are shut, from 0 to 1. Call it as often as is convenient. */
+  ears(shut: number): void {
+    if (shut === this.shut || (shut && Math.abs(shut - this.shut) < 0.006)) return;
+    this.shut = shut;
+    const now = this.context.currentTime;
+    this.ear.gain.setTargetAtTime(TAKES * shut, now, 0.03);
+    this.drum.gain.setTargetAtTime(1 - (1 - LEFT) * shut, now, 0.03);
+  }
+
   dispose(): void {
-    for (const node of [this.near, this.world, this.loud, this.music, this.master, this.murk])
-      node.disconnect();
+    const { near, world, loud, music, master, murk, ear, drum } = this;
+    for (const node of [near, world, loud, music, master, murk, ear, drum]) node.disconnect();
   }
 }
