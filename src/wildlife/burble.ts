@@ -414,7 +414,8 @@ export class Burble {
     const climb = clamp(gaze[1], -0.6, 0.35);
     const out = metres * Math.sqrt(1 - climb * climb);
     const [x, y, z] = [eye[0] + gx * out, eye[1] + climb * metres - drop, eye[2] + gz * out];
-    const slack = close ? 0.12 : 0.65;
+    // Water that carries them along slowly may not leave it under their chin.
+    const slack = close ? 0.12 : this.mood === 'glad' ? 0 : 0.3;
     const off = hypot(x - spot[0], y - spot[1], z - spot[2]);
     if (off > slack || this.mood === 'coming') {
       const by = this.mood === 'coming' ? 1 : (off - slack) / off;
