@@ -16,6 +16,9 @@ const nature: Nature = {
   rests: 45,
 };
 
+/** Metres from a mouth at which it lets the cloud go. */
+const BURSTS = 9;
+
 /**
  * Alone, in the black water off the slopes. It hangs under its own cloak and hardly moves. At somebody
  * who comes close it pulls the cloak up over its head, inside out, and the inside is all lights. If they
@@ -29,6 +32,10 @@ export class Turncoat {
   light = 0.3;
   /** Set for the one frame in which it lets the cloud go. */
   bursts = false;
+  /** Something far larger that is coming for it, or null. Whoever sees it says so in every frame. */
+  foe: Vec3 | null = null;
+  /** Seconds that it is still on the run from that. */
+  private scared = 0;
   private readonly goal: Point = [0, 0, 0];
   private readonly look: Point = [0, 0, 0];
   private wait = 0;
@@ -46,26 +53,39 @@ export class Turncoat {
     this.temper.reset();
     this.rover.place(this.home);
     for (const k of [0, 1, 2] as const) this.goal[k] = this.home[k];
-    this.turned = 0;
+    this.turned = this.scared = 0;
+  }
+
+  /** Away from something, and down. */
+  private bolt(from: Vec3): void {
+    const { goal, rover } = this;
+    const { position: p } = rover;
+    this.bursts = true;
+    const far = max(0.5, apart(p, from));
+    for (const k of [0, 1, 2] as const) goal[k] = p[k] + ((p[k] - from[k]) / far) * 26;
+    goal[1] = p[1] - 5;
   }
 
   update(sea: Sea, dt: number): void {
     const { temper, rover, goal, home, radius, look } = this;
     const { visitor } = sea;
+    const { foe } = this;
+    this.foe = null;
     this.bursts = false;
+    this.scared = max(0, this.scared - dt);
     temper.update(sea, dt, rover.position, rover.position);
     const { mood, act, rise, clock } = temper;
     const minds = mood === 'wary' || mood === 'warning';
-    if (act === 'rush') {
-      this.bursts = true;
-      const far = max(0.5, apart(rover.position, visitor.position));
-      // Away from them, and down.
-      for (const k of [0, 1, 2] as const)
-        goal[k] = rover.position[k] + ((rover.position[k] - visitor.position[k]) / far) * 26;
-      goal[1] = rover.position[1] - 5;
+    if (act === 'rush') this.bolt(visitor.position);
+    // Everything it has goes into that mouth at the last moment.
+    if (foe && this.scared <= 0 && apart(foe, rover.position) < BURSTS) {
+      this.bolt(foe);
+      this.scared = 12;
     }
-    const flees = mood === 'striking' || (mood === 'spent' && clock < 16);
-    if (!flees && !minds) {
+    const fast = mood === 'striking' || this.scared > 9;
+    const flees = fast || this.scared > 0 || (mood === 'spent' && clock < 16);
+    const shows = !!foe && !flees;
+    if (!flees && !minds && !shows) {
       this.wait -= dt;
       if (this.wait <= 0) {
         this.wait = 11 + 9 * chance(this.seed + this.leg * 1.7);
@@ -76,23 +96,24 @@ export class Turncoat {
         goal[2] = home[2] + cos(a) * out;
       }
     }
-    if (minds) for (const k of [0, 1, 2] as const) goal[k] = rover.position[k];
+    if (minds || shows) for (const k of [0, 1, 2] as const) goal[k] = rover.position[k];
     // It watches them first. Then it shows them its back, because that is where the lights are.
-    const side = mood === 'warning' ? -1 : 1;
+    const side = mood === 'warning' || shows ? -1 : 1;
+    const whom = shows ? foe : visitor.position;
     for (const k of [0, 1, 2] as const)
-      look[k] = rover.position[k] + side * (visitor.position[k] - rover.position[k]);
+      look[k] = rover.position[k] + side * (whom[k] - rover.position[k]);
     rover.swim(
       sea,
       dt,
       goal,
-      mood === 'striking' ? 8.5 : flees ? 3 : 0.55,
-      mood === 'striking' ? 5 : 0.9,
-      minds ? look : undefined,
+      fast ? 8.5 : flees ? 3 : 0.55,
+      fast ? 5 : 0.9,
+      minds || shows ? look : undefined,
     );
     rover.stroke(dt, 0.55, 0.5);
-    const want = mood === 'warning' ? clamp(0.42 + 0.8 * rise) : 0;
-    this.turned = settle(this.turned, want, mood === 'striking' ? 7 : 2.1, dt);
-    const lit = mood === 'warning' ? 1.1 + 0.9 * rise : mood === 'wary' ? 0.6 : 0.24;
+    const want = shows ? 1 : mood === 'warning' ? clamp(0.42 + 0.8 * rise) : 0;
+    this.turned = settle(this.turned, want, fast ? 7 : shows ? 4.5 : 2.1, dt);
+    const lit = shows ? 2 : mood === 'warning' ? 1.1 + 0.9 * rise : mood === 'wary' ? 0.6 : 0.24;
     this.light = settle(this.light, flees ? 0.02 : lit, 3, dt);
   }
 }

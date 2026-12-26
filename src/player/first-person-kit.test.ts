@@ -24,6 +24,7 @@ import { TypedEventBus } from '../core/event-bus';
 import type { Picture, Sheet } from './bracelet';
 import { makeFieldKit } from './field-kit';
 import { FirstPersonKit, type HandWork } from './first-person-kit';
+import { blank, gripped } from './pose';
 
 const FRAME = 1 / 60;
 
@@ -57,6 +58,8 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     /** Where on an animal their hand is. */
     stroked: null as Vec3 | null,
     bare: false,
+    glare: 0,
+    winces: 0,
   };
   const kit = new FirstPersonKit({
     movement: () => state.mode,
@@ -70,6 +73,8 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     suit: () => state.suit,
     stroked: () => state.stroked,
     bare: () => state.bare,
+    sun: () => ({ way: [0, 0.1, -1], glare: state.glare }),
+    winces: () => state.winces++,
     ...(createKit && { createKit }),
     ...(picture && {
       senses: {
@@ -531,6 +536,42 @@ it('keeps both hands on the controls, wherever the eyes and the hull turn', () =
   expect(handles.seat.children).toHaveLength(0);
 });
 
+it('moves each hand with its handle as one thing, however that turns', () => {
+  const { scene, camera, state, part, run } = mount();
+  camera.fov = 58;
+  const handles = (state.handles = cockpit(scene));
+  const hull = handles.seat.parent as Object3D;
+  state.mode = 'piloting';
+  // Each grip stands on a stick that tips in every direction, as far as any does.
+  const sticks = handles.grips.map((grip) => {
+    const stick = new Object3D();
+    stick.position.copy(grip.position).y -= 0.16;
+    hull.add(stick);
+    stick.add(grip);
+    grip.position.set(0, 0.16, 0);
+    return stick;
+  });
+  scene.updateMatrixWorld(true);
+  handles.seat.getWorldPosition(camera.position);
+  camera.rotation.copy(hull.rotation);
+  camera.updateMatrixWorld(true);
+  run(1.5);
+  /** Where the palm is, seen from its handle. */
+  const held = (i: 0 | 1) => {
+    scene.updateMatrixWorld(true);
+    const palm = part(i ? 'right-hand' : 'left-hand').getWorldPosition(new Vector3());
+    return handles.grips[i].worldToLocal(palm);
+  };
+  const [left, right] = [held(0), held(1)];
+  let most = 0;
+  run(2, (time) => {
+    most = Math.max(most, held(0).distanceTo(left), held(1).distanceTo(right));
+    for (const [i, stick] of sticks.entries())
+      stick.rotation.set(0.4 * Math.sin(time * 9), 0.3 * i, 0.35 * Math.sin(time * 7 + i));
+  });
+  expect(most).toBeLessThan(0.003);
+});
+
 it('reaches for the frame of a door just before they are through it', () => {
   const { state, at, run } = mount();
   state.mode = 'piloting';
@@ -643,6 +684,27 @@ it('releases shared resources once', () => {
   expect(released).toHaveBeenCalledTimes(2);
 });
 
+it('holds the left hand before the sun, scanner in the other, and gives it up for a job', () => {
+  const { kit, held, state, at, run } = mount();
+  run(1);
+  const low = at('left-hand').y;
+  state.glare = 1;
+  held.add('scan');
+  run(8);
+  expect(state.winces).toBe(1);
+  expect(kit.shaded).toBeGreaterThan(0.95);
+  expect(at('left-hand').y).toBeGreaterThan(low + 0.15);
+  expect(at('left-hand').x).toBeLessThan(at('right-hand').x);
+  state.work = { stroke: 0.3, tool: null };
+  run(2);
+  expect(kit.shaded).toBe(0);
+  state.work = { stroke: null, tool: null };
+  state.reduced = true;
+  run(60);
+  expect(state.winces).toBe(1);
+  expect(at('left-hand').y).toBeLessThan(low + 0.05);
+});
+
 it('delegates cleanup to the injected kit after detaching it', () => {
   const model = makeFieldKit();
   const dispose = vi.fn(() => {
@@ -673,7 +735,7 @@ it('keeps a metre-scale foreground independent of world pitch, zoom and nearby w
 });
 
 it('keeps the drive until the mask is on, and never shows it without hands on it', () => {
-  const { kit, state, bus, foreground, at, run, shown } = mount();
+  const { kit, state, bus, foreground, at, run, shown, part } = mount();
   const drive = new Object3D();
   drive.name = 'drive';
   run(0.5);
@@ -695,6 +757,22 @@ it('keeps the drive until the mask is on, and never shows it without hands on it
   run(3, watch);
   expect(shown('drive')).toBe(true);
   expect(kit.masking).toBe(false);
+  // Both fists are round its grips and stay there, whether it rests or pulls.
+  const palm = blank();
+  gripped(new Matrix4(), -1, palm, 0.017);
+  const away = Math.hypot(...palm.subarray(0, 3));
+  const fist = (side: -1 | 1) =>
+    part('drive')
+      .worldToLocal(at(side > 0 ? 'right-hand' : 'left-hand'))
+      .distanceTo(new Vector3(0.15 * side, -0.017, 0.1));
+  for (const load of [0, 1, 0.4]) {
+    state.work = { stroke: null, tool: null, drive: { model: drive, load, charge: 1 } };
+    run(0.8, () => {
+      foreground.updateMatrixWorld(true);
+      expect(Math.abs(fist(-1) - away)).toBeLessThan(0.004);
+      expect(Math.abs(fist(1) - away)).toBeLessThan(0.004);
+    });
+  }
   // Standing up out of the water, where there is no drive to be had any more.
   state.mode = 'walking';
   state.water = 0;

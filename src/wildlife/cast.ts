@@ -56,7 +56,10 @@ export class Cast<Habit extends CreatureHabit> {
   }
 
   /** Let the scanner find a kind that the content has a discovery for. */
-  offer(habit: Habit, { id, scanDiscovery }: CreatureDefinition): void {
+  offer(
+    habit: Habit,
+    { id, scanDiscovery }: Pick<CreatureDefinition, 'id' | 'scanDiscovery'>,
+  ): void {
     if (!scanDiscovery) return;
     const sighting = new Sighting(this);
     const discovery = discoveryId(scanDiscovery);

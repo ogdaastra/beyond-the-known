@@ -21,6 +21,8 @@ const enter = async (page: Page) => {
 };
 
 const DAY = 200;
+/** The day after, when the first shoal has nowhere to go for some minutes. */
+const HOME = 1880;
 const NIGHT = 1230;
 
 /** Where everything is and what it is doing. Nothing here tells an animal what to do. */
@@ -58,7 +60,7 @@ test('a shoal lives on its own, parts for a swimmer, and can be scanned', async 
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await enter(page);
-  await outfit(page, { pack: [] }, DAY);
+  await outfit(page, { pack: [] }, HOME);
   await face(page, [6, -3, -20], [6, -2.5, -30]);
   await expect.poll(async () => (await look(page)).shoal?.fear).toBeLessThan(0.1);
   const before = (await look(page)).shoal?.middle ?? [];
