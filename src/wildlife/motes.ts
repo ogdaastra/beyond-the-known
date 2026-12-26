@@ -135,10 +135,14 @@ export class Motes {
           }
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
-          // Premultiplied, so the colour is taken out of its cover first. Glow has none.
-          float cover = gl_FragColor.a;
-          vec4 sunk = seaSunk(gl_FragColor.rgb / (cover > 0.0 ? cover : 1.0), place);
-          gl_FragColor = vec4(sunk.rgb * (cover > 0.0 ? cover : 1.0), cover) * sunk.a;
+          // Seen through the surface, the air's thin haze would leave all of this as bright as it is
+          // close by. The water takes most of the red and much of the rest.
+          if (seaEyeDepth <= 0.0 && seaDepthAt(place) > 0.0) {
+            gl_FragColor *= seaSunk(vec3(0.0), place).a;
+            gl_FragColor.rgb *= kind > 0.5 && kind < 2.5
+              ? vec3(0.45, 0.75, 0.8)
+              : exp(-seaClear * 2.0 * seaDepthAt(place));
+          }
         }
       `,
     });
