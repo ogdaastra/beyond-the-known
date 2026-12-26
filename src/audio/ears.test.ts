@@ -33,8 +33,8 @@ function diver() {
       ears.update(1 / 60);
     }
   };
-  const head = (medium: 'air' | 'water') => {
-    listeners.get('player:medium-changed')?.({ medium, depth: 0 } as never);
+  const head = (medium: 'air' | 'water', around?: number) => {
+    listeners.get('player:medium-changed')?.({ medium, depth: 0, around } as never);
   };
   run(0.2);
   return { ears, state, play, run, head };
@@ -50,6 +50,21 @@ it('shuts both ears on the way under and on the way out, for about a second', ()
   expect(state.shut).toBe(0);
   head('air');
   run(0.4);
+  expect(state.shut).toBeGreaterThan(0.8);
+  run(2.5);
+  expect(state.shut).toBe(0);
+});
+
+it('keeps the water in them until a lock has drained past them, and not only shut', () => {
+  const { state, run, head } = diver();
+  head('water');
+  run(3);
+  state.dry = true;
+  head('water', 12);
+  run(0.3);
+  expect(state.shut).toBe(0);
+  head('air', 12);
+  run(0.3);
   expect(state.shut).toBeGreaterThan(0.8);
   run(2.5);
   expect(state.shut).toBe(0);

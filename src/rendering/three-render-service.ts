@@ -58,6 +58,7 @@ import { PlaceLight } from './place-light';
 import { createDust } from './dust';
 import { dustOn, weatherLight, weatherWater } from './local-weather';
 import { createRain, type Landing } from './rain';
+import { createRoomWater } from './room-water';
 import { RealmLight } from './realm';
 import { createFrost } from './frost';
 import { createVisor } from './visor';
@@ -179,6 +180,7 @@ export function createThreeRenderService(
   const deepHands = new Vector3();
   const frame = software ? undefined : createFrame();
   const scanGlow = createScanGlow();
+  const roomWater = createRoomWater();
   const sweep = createSweep();
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
@@ -479,6 +481,7 @@ export function createThreeRenderService(
       atmosphere.advance(dt);
       seaLight.dive.advance(dt);
       water.advance(dt);
+      roomWater.advance(dt, camera.position, still);
       drift.update(
         camera.position,
         dt,
@@ -569,6 +572,10 @@ export function createThreeRenderService(
       rain?.setRoom(roofed);
       drift.setCabin(roofed);
     },
+    setRoomWater(room) {
+      roomWater.set(room);
+      return !!frame;
+    },
     get outside() {
       return outside !== null;
     },
@@ -601,6 +608,7 @@ export function createThreeRenderService(
       if (software) return;
       curtains.warm(renderer);
       scanGlow.warm(renderer);
+      roomWater.compile(renderer);
       await warmScene(renderer, scene, camera);
       // Simpler shapes for everything that is here already, while nobody is waiting on a frame.
       scene.traverse((object) => {
@@ -710,7 +718,15 @@ export function createThreeRenderService(
       // Only what is held is told apart from the world, so without it nothing is smeared.
       const smear = outside === null && view.filled ? sweep.trail(camera) : null;
       if (smear) frame?.hold(renderer);
-      if (outside === null) view.draw(renderer, camera.fov);
+      const held = () => {
+        view.draw(renderer, camera.fov);
+      };
+      if (frame && outside === null && view.filled && roomWater.shows) {
+        frame.unfinished(held);
+        frame.overlay(renderer, roomWater, (drawn) => {
+          roomWater.prepare(drawn, camera, view.camera);
+        });
+      } else if (outside === null) held();
       frame?.show(renderer, smear);
     },
     sweep(on, hull, dt) {
@@ -736,6 +752,7 @@ export function createThreeRenderService(
       delivery.dispose();
       frame?.dispose();
       scanGlow.dispose();
+      roomWater.dispose();
       curtains.dispose();
       openSky.dispose();
       relief.dispose();
