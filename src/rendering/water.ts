@@ -304,7 +304,9 @@ export function createWater(
     },
     advance(dt: number) {
       if (!reducedMotion && detail.value && root.children.length) time.value += dt;
-      if (!reducedMotion && pelt.value > 0) dropClock.value = (dropClock.value + dt) % DROPS_ROUND;
+      // As slow as the rain in the air for whoever asked for less motion.
+      const passed = reducedMotion ? dt * 0.35 : dt;
+      if (pelt.value > 0) dropClock.value = (dropClock.value + passed) % DROPS_ROUND;
     },
     setReducedMotion(value: boolean) {
       reducedMotion = value;
