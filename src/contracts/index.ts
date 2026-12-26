@@ -1,6 +1,7 @@
 /**
  * Shared contracts: the typed boundary between all modules.
  */
+export * from './clam';
 export * from './content';
 export * from './events';
 export * from './findings';

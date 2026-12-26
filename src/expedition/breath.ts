@@ -81,6 +81,31 @@ export class Breath implements GameSystem {
     }
   }
 
+  /** All of it at once, out of both sides of the mask. */
+  shout(): void {
+    const { services, air, spot, push, right, ahead } = this;
+    if (!services || !air || !this.wet || this.aboard()) return;
+    const { camera } = services.render;
+    camera.getWorldDirection(ahead);
+    right.crossVectors(ahead, camera.up).normalize();
+    for (let i = 0; i < (this.still() ? 14 : 64); i++) {
+      const side = i % 2 ? 1 : -1;
+      spot
+        .copy(camera.position)
+        .addScaledVector(right, side * (0.2 + Math.random() * 0.16))
+        .addScaledVector(ahead, 0.2 + Math.random() * 0.16);
+      spot.y -= 0.06 + Math.random() * 0.26;
+      push
+        .copy(right)
+        .multiplyScalar(side * (0.35 + Math.random() * 0.9))
+        .addScaledVector(ahead, Math.random() * 0.5);
+      push.y += 0.2 + Math.random() * 0.9;
+      air.add(spot, push, 0.004 + Math.random() ** 2.2 * 0.026, 1.4 + Math.random() * 1.8);
+    }
+    this.phase = OUT;
+    this.effort = 1;
+  }
+
   update(dt: number): void {
     const { services, air, spot, push, right, ahead, last, speed } = this;
     if (!services || !air || services.clock.paused || dt <= 0) return;
