@@ -14,7 +14,8 @@ export const filtersOf = ({
   ...(hiss
     ? [
         `asendcmd=c='${String(hiss[0])} afftdn sn start; ${String(hiss[1])} afftdn sn stop'`,
-        'afftdn=nr=20:nf=-40',
+        // Any more than this and what is left of the hiss begins to gurgle.
+        'afftdn=nr=8:nf=-50',
       ]
     : []),
   ...(above ? [`highpass=f=${String(above)}`, `highpass=f=${String(above)}`] : []),
@@ -69,6 +70,36 @@ function laid(layer: Layer): { samples: Float32Array; start: number } {
   return { samples: samples.map((value) => value * gain), start: Math.round(after * RATE) };
 }
 
+/** Seconds over which a voice is turned down and up again. Any shorter would bend its lowest notes. */
+const RIDE = 0.012;
+
+/**
+ * Brings what is quiet and what is loud closer together, by hand, as it were: it is turned down a
+ * little before it gets loud. Bending the wave itself does the same and adds a crust to every roar.
+ */
+export function pressed(samples: Float32Array<ArrayBuffer>, press: number) {
+  const reach = Math.round(RIDE * RATE);
+  // The highest point within reach of each sample. `line` holds the ones that may still be it.
+  const tops = new Float32Array(samples.length);
+  const line: number[] = [];
+  const size = (i: number) => Math.abs(samples[i] ?? 0);
+  let head = 0;
+  for (let i = 0; i < samples.length + reach; i++) {
+    while (line.length > head && size(line[line.length - 1] ?? 0) <= size(i)) line.pop();
+    line.push(i);
+    while ((line[head] ?? 0) < i - 2 * reach) head++;
+    if (i >= reach) tops[i - reach] = size(line[head] ?? 0);
+  }
+  // The mean of the same stretch never goes under the peak in the middle of it.
+  let sum = 0;
+  for (let i = 0; i < reach; i++) sum += tops[i] ?? 0;
+  return samples.map((value, i) => {
+    sum += (tops[i + reach] ?? 0) - (tops[i - reach - 1] ?? 0);
+    const top = Math.max(1e-6, sum / (2 * reach + 1));
+    return (value * Math.tanh(press * top)) / top;
+  });
+}
+
 /** One take of a voice, with all of its layers, and the water that it is heard in. */
 export function blended(layers: readonly Layer[], { water, small }: Blend): Float32Array {
   const parts = layers.map(laid);
@@ -84,8 +115,9 @@ export function blended(layers: readonly Layer[], { water, small }: Blend): Floa
   let n = 0;
   let voice = () => (mixed[n++] ?? 0) / most;
   if (water) voice = drowned(voice, water) as typeof voice;
-  if (small) voice = carried(voice, ...small) as typeof voice;
+  if (small) voice = carried(voice, small[0], small[1]) as typeof voice;
   const step = voice as (t: number, dt: number) => number;
-  const out = mixed.map((_, i) => step(i / RATE, 1 / RATE));
+  let out: Float32Array<ArrayBuffer> = mixed.map((_, i) => step(i / RATE, 1 / RATE));
+  if (small) out = pressed(out, small[2] ?? 1.4);
   return water ? faded(out, [0.002, 0.5]) : out;
 }

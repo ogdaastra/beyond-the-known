@@ -89,7 +89,7 @@ export class Desk {
     limit.knee.value = 6;
     limit.ratio.value = 14;
     limit.attack.value = 0.003;
-    limit.release.value = 0.22;
+    limit.release.value = 0.5;
     limit.connect(context.destination);
     this.master = context.createGain();
     this.master.gain.value = level;
