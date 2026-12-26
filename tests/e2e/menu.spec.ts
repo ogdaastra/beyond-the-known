@@ -63,6 +63,22 @@ test('key capture cancels, changes alternate bindings and honours a rebound paus
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
   await enterGame(page);
+  // The debug menu, without a debug boot: no teleport, and the game goes on behind it.
+  const tools = page.getByRole('dialog', { name: 'Engine tools' });
+  const locked = () => page.evaluate(() => !!document.pointerLockElement);
+  await page.locator('#game-canvas').click();
+  await expect.poll(locked).toBe(true);
+  await page.keyboard.press('Backquote');
+  await expect(tools).toBeVisible();
+  await expect.poll(locked).toBe(false);
+  await expect(page.locator('.pause-menu')).toBeHidden();
+  await expect(tools.getByRole('button', { name: 'Teleport' })).toHaveCount(0);
+  await tools.getByRole('button', { name: 'Toggle stats' }).click();
+  await expect(page.locator('.hud-debug')).toBeVisible();
+  await page.keyboard.press('F3');
+  await page.keyboard.press('Backquote');
+  await expect(tools).toBeHidden();
+  await expect.poll(locked).toBe(true);
   await page.keyboard.press('Escape');
   const menu = page.getByRole('dialog');
   await menu.getByRole('button', { name: 'Keybinds', exact: true }).click();
