@@ -27,7 +27,7 @@ import { Airlock } from './airlock';
 import type { Expedition } from './expedition';
 import { legsOf } from './habitat-legs';
 import { ModelShop } from './habitat-models';
-import { LADDER, spin, turnPoint } from './habitat-shapes';
+import { LADDER, spin, turnPoint, type Shape } from './habitat-shapes';
 import { coverSolid, doorSolid, rampSolid, solidsOf, type Solid } from './habitat-solids';
 import { HabitatPaint, HomeView, type Glow } from './habitat-view';
 import type { Menagerie } from './home-figures';
@@ -64,6 +64,11 @@ const LOW = 0.2;
 const PLENTY = 0.4;
 /** What one turn of an airlock by hand puts into the emergency cell. */
 const WOUND = 5;
+/** Metres of water in a full lock. */
+const LOCK_HIGH = 2.42;
+/** Where the grating in the floor of a pod is, along it. Other locks have theirs in the middle. */
+const GRATING = 0.7;
+const NO_ROOM: Partial<Shape> = {};
 
 interface Label {
   readonly text: string;
@@ -236,7 +241,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     if (lock?.flooded) return null;
     this.air.stale = !this.lit(found.home);
     this.air.level = lock?.water
-      ? found.home.origin[1] + found.piece.y + lock.water * 2.42
+      ? found.home.origin[1] + found.piece.y + lock.water * LOCK_HIGH
       : -Infinity;
     return this.air;
   }
@@ -872,12 +877,14 @@ export class HabitatSystem implements GameSystem, AirPocket {
     }
     if (!this.standing.size) {
       if (this.inside) this.shelter(services, null, false);
+      this.fill(services, null, undefined);
       return;
     }
     const eye: Vec3 = [camera.position.x, camera.position.y, camera.position.z];
     const room = kit.habitats.roomAt(eye);
     const lock = room && this.standing.get(room.home)?.locks.get(room.piece.id);
     this.shelter(services, room?.home ?? null, !lock?.flooded);
+    const filling = this.fill(services, room, lock) ? room?.piece : undefined;
     if (room && !this.shown && kit.habitats.shape(room.piece).storey) {
       this.shown = true;
       this.notify(`Hold ${keyName(services.input, 'jump')} and walk into the ladder to climb.`);
@@ -894,6 +901,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
           still: this.still(),
           eye,
           lock: (piece) => entry.locks.get(piece.id),
+          filling,
           growth: (piece) => this.growth(entry.home, piece),
           charging: ({ cells = emptyBays }) => ({
             cells,
@@ -928,6 +936,48 @@ export class HabitatSystem implements GameSystem, AirPocket {
       },
     };
     if (this.seat?.take(chair)) this.cue('kit_move');
+  }
+
+  private readonly walls = new Matrix4();
+  private readonly part = new Matrix4();
+  private bathed = false;
+  /** Whoever stands in a lock sees the water in it from as close as it gets. Says if they do. */
+  private fill(
+    { render }: GameServices,
+    room: { readonly home: Home; readonly piece: Piece } | null,
+    lock: Airlock | null | undefined,
+  ): boolean {
+    const { habitats } = this.kit;
+    const { inside, door, ceiling = LOCK_HIGH } = room ? habitats.shape(room.piece) : NO_ROOM;
+    if (!room || !inside || !door || !lock?.submerged) {
+      if (this.bathed) render.setRoomWater?.(null);
+      return (this.bathed = false);
+    }
+    this.bathed = true;
+    const { home, piece } = room;
+    const { x, y, z, angle } = habitats.pose(home, piece);
+    const middle = [(inside.x0 + inside.x1) / 2, (inside.z0 + inside.z1) / 2] as const;
+    this.walls
+      .makeRotationY(home.heading)
+      .setPosition(...home.origin)
+      .multiply(this.part.makeRotationY(angle).setPosition(x, y, z))
+      .multiply(this.part.makeTranslation(middle[0], ceiling / 2, middle[1]))
+      .multiply(
+        this.part.makeScale((inside.x1 - inside.x0) / 2, ceiling / 2, (inside.z1 - inside.z0) / 2),
+      )
+      .invert();
+    const floor = home.origin[1] + piece.y;
+    return (
+      render.setRoomWater?.({
+        id: growthKey(home, piece),
+        walls: this.walls,
+        level: floor + lock.water * LOCK_HIGH,
+        floor,
+        drain: [(door.single ? GRATING : 0) - middle[0], -middle[1]],
+        // With the outer door open it is the sea.
+        murk: 1 - lock.outer,
+      }) ?? false
+    );
   }
 
   /** A flooded airlock is inside the habitat, but it is no shelter until it has drained. */
@@ -1019,6 +1069,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       if (sound) {
         const spot = home.toWorld(piece.x, piece.y + 1.2, piece.z);
         this.cue(`lock_${sound}`, spot);
+        if (sound !== 'door' && lock.shutting === 'outer') this.cue('water_out', spot);
       }
       if (moving && !lock.moving) this.interactions.relabel();
     }

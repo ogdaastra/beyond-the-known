@@ -395,11 +395,16 @@ export interface CabinFrame {
   readonly lights: boolean;
   /** Height of water inside, in the hull's frame, or null when it is dry. */
   readonly flood: number | null;
+  /** That water is laid over the whole picture afterwards, and only has to know where the glass is. */
+  readonly filled: boolean;
   readonly still: boolean;
   readonly elapsed: number;
   /** How close a swell is, or how much of one the wings have, from 0 to 1. */
   readonly gather: number;
 }
+
+/** Seconds that a cabin drips after the last of the water is out of it. */
+const DRIPS = 5;
 
 const LIGHT = `
   uniform vec3 above;
@@ -461,6 +466,8 @@ export class MantaCabin {
   /** What the pilot has hold of. */
   readonly handles: Handles;
   private readonly water: Mesh<BufferGeometry, ShaderMaterial>;
+  private readonly pane: ShaderMaterial;
+  private drips = 0;
   private readonly screen = new HelmScreen();
   private shown = false;
   private submerged = false;
@@ -473,7 +480,7 @@ export class MantaCabin {
     root.name = 'manta-cabin';
     const outside = this.paint({ value: new Color(0, 0, 0) }, true);
     const inside = this.paint(this.glowing);
-    const glass = this.canopy();
+    const glass = (this.pane = this.canopy());
     root.add(new Mesh(parts.hull, outside), new Mesh(parts.tub, inside));
     root.add(new Mesh(parts.glow, this.lamps));
     for (const side of [1, -1]) {
@@ -680,8 +687,10 @@ export class MantaCabin {
       sole.rotation.x += (down - sole.rotation.x) * (frame.still ? 1 : 1 - Math.exp(-7 * dt));
     }
 
-    this.water.visible = frame.flood !== null;
-    if (frame.flood !== null) level(this.water.geometry, frame.flood);
+    this.water.visible = frame.flood !== null && !frame.filled;
+    this.drips = frame.flood !== null ? DRIPS : Math.max(0, this.drips - dt);
+    this.pane.depthWrite = frame.filled && this.drips > 0;
+    if (frame.flood !== null && this.water.visible) level(this.water.geometry, frame.flood);
     this.screen.draw(dt, readings);
   }
 

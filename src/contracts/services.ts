@@ -159,6 +159,23 @@ export interface ScanLight {
   readonly progress: number;
 }
 
+/** Water that stands in a room no larger than a cabin, or did a moment ago. */
+export interface RoomWater {
+  /** Another room starts dry. */
+  readonly id: string;
+  /** Turns a point in the world into one in a box round the room, whose walls are at 1. */
+  readonly walls: Matrix4;
+  /** Heights in the world of the water and of the floor. Without any, it is under the floor. */
+  readonly level: number;
+  readonly floor: number;
+  /** Where it runs out, in metres from the middle of the room along its own X and Z. */
+  readonly drain: Vec2;
+  /** How much it is water of its own, from 0 for a room that is open to the sea to 1. */
+  readonly murk: number;
+  /** Nobody wears a mask in here, so it runs off a glass of its own as their eyes come free. */
+  readonly bare?: boolean;
+}
+
 export interface RenderService {
   /** Callers fall back to placeholders when absent. */
   readonly assets?: RenderAssets;
@@ -207,6 +224,11 @@ export interface RenderService {
    * `roofed` is the same for all of a large vessel's rooms, with no rain in them and no specks.
    */
   setDryRoom?(frame: Matrix4 | null, roofed?: Matrix4 | null): void;
+  /**
+   * Water in a small room round the player, which fills or empties. Call every frame for as long as
+   * they are in that room, and then with null. False where no graphics card can draw it.
+   */
+  setRoomWater?(room: RoomWater | null): boolean;
   /**
    * The picture is taken from somewhere other than the player's own eyes, under this many metres of
    * sea, or 0 in the air. Whatever sits on their face or in their hands is left out. Null goes back.
