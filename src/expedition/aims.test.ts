@@ -11,6 +11,7 @@ it('leads to a wreck by its own name, and only to one that can be opened now', (
   const kit = {
     opened: new Set<string>(),
     canWork: (tier: number, need?: string) => tier === 0 && !need,
+    owns: (tier: number, need?: string) => tier === 0 && !need,
   };
   const sight = {
     kit,

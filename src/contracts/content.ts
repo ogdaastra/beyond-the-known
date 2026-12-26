@@ -553,6 +553,8 @@ export const itemEffectsSchema = z
     driveSpeed: z.number().positive().max(12),
     /** Seconds of full throttle in one charge. */
     driveSeconds: z.number().positive().max(900),
+    /** Seconds of cutting in one charge. A tool without it needs no battery. */
+    cutSeconds: z.number().positive().max(900),
     /** How quickly the drive answers a turn or the brake. */
     driveHandling: factor,
     /** Assembles habitat modules up to this many metres away, worn or carried. */

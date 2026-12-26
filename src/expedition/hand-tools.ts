@@ -7,6 +7,7 @@ import { HeldTools } from './held-tool';
 import type { HeldName } from './printed/held';
 import type { Salvage } from './salvage';
 import type { LivingSamples } from './samples';
+import type { ToolCell } from './tool-cell';
 
 type Special = Exclude<ToolNeed, 'cutting'>;
 type HandTool = 'pick' | 'cutter' | 'builder' | Special;
@@ -21,6 +22,8 @@ interface HandWork {
   readonly style: 'swing' | 'steady' | 'pull';
   /** It is there between jobs as well. */
   readonly keep?: 'carried' | 'used';
+  /** Its battery is being changed. */
+  readonly reloading?: boolean;
 }
 const names: Record<HandTool, HeldName> = {
   pick: 'survey-pick',
@@ -43,6 +46,7 @@ export class HandTools {
       readonly deposits: Deposits;
       readonly salvage: Salvage;
       readonly samples: LivingSamples;
+      readonly cell: ToolCell;
       /** Something is being put up or taken down with the habitat builder. */
       readonly building: () => boolean;
     },
@@ -63,8 +67,11 @@ export class HandTools {
   }
 
   private hold(now: number): Omit<HandWork, 'style'> {
-    const { deposits, salvage, samples } = this.at;
-    this.cutter?.run(now, salvage.pose.stroke !== null && salvage.pose.cutting);
+    const { deposits, salvage, samples, cell } = this.at;
+    const cutting = salvage.pose.stroke !== null && salvage.pose.cutting;
+    this.cutter?.run(now, cutting, cell.open ? 0 : cell.charge);
+    if (cell.swapping)
+      return { stroke: null, tool: this.mesh('cutter'), keep: 'used', reloading: true };
     if (salvage.pose.stroke !== null) {
       const { stroke, cutting } = salvage.pose;
       const needs = special(salvage.pose.needs);

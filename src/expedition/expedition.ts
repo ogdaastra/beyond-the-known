@@ -56,6 +56,8 @@ const saveSchema = z.object({
   broken: z.record(z.string(), z.number().int().min(1)).default({}),
   /** Charge in the handheld drive, 0 to 1. */
   drive: z.number().min(0).max(1).default(1),
+  /** Charge in the tool in the hand. Left out, it is full, as in saves from before it had any. */
+  tool: z.number().min(0).max(1).optional(),
   /** Batteries in the charger of the craft, bay by bay. */
   charger: cellsSchema.optional(),
   habitats: z.array(homeSchema).max(40).default([]),
@@ -107,6 +109,14 @@ export type Plan = Pick<
   'id' | 'unlock' | 'fragments' | 'ingredients' | 'deprecated'
 >;
 
+/** A tool for the hand, and where it is: a slot of the pack, or null for the hand itself. */
+interface HandTool {
+  readonly tool: ItemDefinition;
+  readonly index: number | null;
+  /** What is left in its battery, or null when it needs none. */
+  readonly charge: number | null;
+}
+
 const partKey = (place: { readonly id: string }, part: string) => `${place.id}:${part}`;
 
 type Bus = Pick<GameServices['bus'], 'emit'>;
@@ -121,6 +131,7 @@ const neutral = {
   lampMetres: 0,
   driveSpeed: 0,
   driveSeconds: 0,
+  cutSeconds: 0,
   driveHandling: 0,
   buildMetres: 0,
   insulation: 1,
@@ -216,7 +227,12 @@ export class Expedition {
 
   /** Whether an item has a battery inside that can run down. */
   runsOnCell(item: string): boolean {
-    return !!this.items.get(item)?.equipment?.effects.driveSeconds;
+    const effects = this.items.get(item)?.equipment?.effects;
+    return !!(effects?.driveSeconds ?? effects?.cutSeconds);
+  }
+  /** What is left in the battery of that slot, and in the one that is on its way in. */
+  private cellIn(slot: EquipmentSlot): number {
+    return this.fitting?.slot === slot ? this.fitting.charge : (this.cells.get(slot) ?? 1);
   }
   /** What is worn there, as it would lie in the pack. */
   wornAt(slot: EquipmentSlot): Stack | null {
@@ -232,7 +248,7 @@ export class Expedition {
     return {
       item,
       count: 1,
-      ...(this.runsOnCell(item) && { charge: this.cells.get(slot) ?? 1 }),
+      ...(this.runsOnCell(item) && { charge: this.cellIn(slot) }),
     };
   }
 
@@ -250,15 +266,14 @@ export class Expedition {
    * one from there. Says why it cannot. `insert` ends the job.
    */
   eject(slot: EquipmentSlot): string | null {
+    this.insert();
     const { pack, cellItem: item } = this;
     const worn = this.worn.get(slot);
     if (!worn || !this.runsOnCell(worn)) return 'Nothing there runs on a power cell.';
     const spare = this.bestCell();
-    if (!spare) return NONE;
     const charge = this.cells.get(slot) ?? 1;
-    if (charge > 0.95) return `The ${this.name(worn).toLowerCase()} is already charged.`;
-    if (spare.charge < 0.01) return SPENT;
-    if (spare.charge <= charge + 0.02) return 'None of your power cells has more charge than that.';
+    const refusal = this.pointless(worn, charge);
+    if (!spare || refusal) return refusal;
     const before = pack.capture();
     pack.takeFrom(spare.index, 1);
     if (!pack.add([{ item, count: 1, charge }])) {
@@ -269,11 +284,24 @@ export class Expedition {
     this.cells.set(slot, 0);
     return null;
   }
+  /** Why no battery in the pack would do something with this charge any good, or null. */
+  pointless(item: string, charge: number): string | null {
+    const spare = this.bestCell();
+    if (!spare) return NONE;
+    if (charge > 0.95) return `The ${this.name(item).toLowerCase()} is already charged.`;
+    if (spare.charge < 0.01) return SPENT;
+    return spare.charge > charge + 0.02
+      ? null
+      : 'None of your power cells has more charge than that.';
+  }
   /** The battery in the hand goes in. */
   insert(): void {
     if (!this.fitting) return;
-    this.cells.set(this.fitting.slot, this.fitting.charge);
+    const { slot, charge } = this.fitting;
+    this.cells.set(slot, charge);
     this.fitting = null;
+    // Work that waited for it can be offered again.
+    if (slot === 'hand') this.bus.emit('loadout:changed', { restored: false });
   }
   /** Give up to `most` of the fullest battery in the pack to something large, or say why not. */
   drain(most: number): number | string {
@@ -617,34 +645,76 @@ export class Expedition {
   }
 
   /** The fastest tool in the hand or the pack that a site of this tier accepts. */
-  toolFor(tier: number, need?: ToolNeed): ItemDefinition | null {
-    if (need === 'cutting') return null;
-    let best: ItemDefinition | null = null;
-    const speed = (item: ItemDefinition | null) => item?.equipment?.effects.gatherSpeed ?? 1;
-    for (const item of [
-      this.wornIn('hand')?.id,
-      ...this.pack.contents().map((slot) => slot?.item),
-    ]) {
-      const tool = this.items.get(item ?? '');
+  private toolFor(tier: number, need?: ToolNeed): HandTool | null {
+    let best: HandTool | null = null;
+    const speed = ({ tool }: HandTool) => tool.equipment?.effects.gatherSpeed ?? 1;
+    for (const one of this.handTools(tier, need))
+      if (one.charge !== 0 && (!best || speed(one) > speed(best))) best = one;
+    return best;
+  }
+  /** Every tool in the hand and the pack that a site of this tier accepts, charged or not. */
+  private *handTools(tier: number, need?: ToolNeed): Generator<HandTool> {
+    if (need === 'cutting') return;
+    const worn = this.worn.get('hand');
+    const slots: readonly (readonly [Slot, number | null])[] = [
+      [worn ? { item: worn, count: 1, charge: this.cells.get('hand') } : null, null],
+      ...this.pack.contents().map((slot, index) => [slot, index] as const),
+    ];
+    for (const [slot, index] of slots) {
+      const tool = this.items.get(slot?.item ?? '');
       const effects = tool?.equipment?.slot === 'hand' ? tool.equipment.effects : undefined;
       const reach = need ? effects?.[need] : effects?.toolTier;
       // A habitat builder is held in the hand as well, but it does not gather.
-      if (!tool || !reach || (!need && reach < tier)) continue;
-      if (!best || speed(tool) > speed(best)) best = tool;
+      if (!slot || !tool || !reach || (!need && reach < tier)) continue;
+      yield { tool, index, charge: this.chargeOf(slot) };
     }
-    return best;
+  }
+  /** The tool that would do for this if its battery were not empty. Null when another does. */
+  emptyFor(tier: number, need?: ToolNeed): ItemDefinition | null {
+    if (this.canWork(tier, need)) return null;
+    const [first] = this.handTools(tier, need);
+    return first?.tool ?? null;
+  }
+  /** The tool with a battery that is in the hand, or else the emptiest one in the pack. */
+  handCell(): (HandTool & { readonly charge: number }) | null {
+    let least: (HandTool & { readonly charge: number }) | null = null;
+    for (const { tool, index, charge } of this.handTools(1)) {
+      if (charge === null) continue;
+      if (index === null) return { tool, index, charge };
+      if (!least || charge < least.charge) least = { tool, index, charge };
+    }
+    return least;
+  }
+  /** So long at a site of this tier with the tool in the hand. What hands do alone costs nothing. */
+  wear(tier: number, seconds: number): void {
+    const { cutSeconds } = this.loadout;
+    if (!cutSeconds || tier < 1) return;
+    const left = Math.max(0, (this.cells.get('hand') ?? 1) - seconds / cutSeconds);
+    this.cells.set('hand', left);
+    if (left === 0) this.bus.emit('loadout:changed', { restored: false });
+  }
+  /** How fast they gather. A tool without power is no help. */
+  get pace(): number {
+    const { gatherSpeed } = this.loadout;
+    const cell = this.handCell();
+    if (cell?.index !== null || cell.charge > 0) return gatherSpeed;
+    return gatherSpeed / (cell.tool.equipment?.effects.gatherSpeed ?? 1);
   }
 
   canWork(tier: number, need?: ToolNeed): boolean {
     return (tier === 0 && !need) || this.toolFor(tier, need) !== null;
   }
 
+  /** They have what it takes, whether or not there is charge in it now. */
+  owns(tier: number, need?: ToolNeed): boolean {
+    return this.canWork(tier, need) || this.emptyFor(tier, need) !== null;
+  }
+
   /** Swap to the best carried tool for the job, as a player would without opening the pack. */
   takeUpTool(tier: number, need?: ToolNeed): boolean {
-    const tool = this.toolFor(tier, need);
-    if (!tool) return tier === 0 && !need;
-    if (tool.id === this.worn.get('hand')) return true;
-    return this.equip(this.pack.contents().findIndex((slot) => slot?.item === tool.id));
+    const best = this.toolFor(tier, need);
+    if (!best) return tier === 0 && !need;
+    return best.index === null || this.equip(best.index);
   }
 
   /** Fit equipment from a pack slot. Whatever it replaces takes its place in the pack. */
@@ -673,7 +743,7 @@ export class Expedition {
   /** That drive with the charge in it. `index` is where it lies in the pack, if it is not worn. */
   ownDrive(): { readonly item: string; readonly charge: number; readonly index?: number } | null {
     const worn = this.worn.get('drive');
-    if (worn) return { item: worn, charge: this.fitting?.charge ?? this.drive };
+    if (worn) return { item: worn, charge: this.cellIn('drive') };
     const slots = this.pack.contents();
     const index = slots.findIndex(
       (slot) => this.items.get(slot?.item ?? '')?.equipment?.slot === 'drive',
@@ -731,6 +801,7 @@ export class Expedition {
       total.lampMetres = Math.max(total.lampMetres, effects.lampMetres ?? 0);
       total.driveSpeed = Math.max(total.driveSpeed, effects.driveSpeed ?? 0);
       total.driveSeconds = Math.max(total.driveSeconds, effects.driveSeconds ?? 0);
+      total.cutSeconds = Math.max(total.cutSeconds, effects.cutSeconds ?? 0);
       total.driveHandling = Math.max(total.driveHandling, effects.driveHandling ?? 0);
       total.buildMetres = Math.max(total.buildMetres, effects.buildMetres ?? 0);
       total.insulation *= effects.insulation ?? 1;
@@ -936,7 +1007,9 @@ export class Expedition {
         tracked: this.tracked,
         opened: [...this.opened],
         broken: Object.fromEntries(this.broken),
-        drive: this.fitting?.charge ?? this.drive,
+        drive: this.cellIn('drive'),
+        ...(this.runsOnCell(this.worn.get('hand') ?? '') &&
+          this.cellIn('hand') < 1 && { tool: this.cellIn('hand') }),
         ...(this.charger.some((cell) => cell !== null) && { charger: [...this.charger] }),
         habitats: this.habitats.capture(),
         fleet: this.fleet.capture(),
@@ -966,6 +1039,7 @@ export class Expedition {
         for (const key of data.opened) this.opened.add(key);
         for (const [key, pieces] of Object.entries(data.broken)) this.broken.set(key, pieces);
         this.drive = data.drive;
+        this.cells.set('hand', data.tool ?? 1);
         this.charger = data.charger ?? emptyBays;
         this.habitats.restore(data.habitats);
         this.fleet.restore(data.fleet);

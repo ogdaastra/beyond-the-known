@@ -38,6 +38,7 @@ import { depositModel, type DepositModel } from './deposit-models';
 import { EmberJets, type Fire } from './ember-jet';
 import { NOTICE, ventHeat, type Skin } from './ember-vent';
 import type { Expedition } from './expedition';
+import { emptyWords } from './tool-cell';
 import { FindShapes } from './find-shapes';
 import { findSkin } from './find-skin';
 import { standing } from './opening';
@@ -419,7 +420,7 @@ export class Deposits implements GameSystem {
     const scan = this.kit.surveyed.has(definition.id) ? undefined : 'Survey';
     if (!this.kit.canWork(toolTier, needs))
       return {
-        text: `${name} · needs ${missingTool(items.values(), toolTier, needs)}`,
+        text: `${name} · ${this.flat(definition) ?? `needs ${missingTool(items.values(), toolTier, needs)}`}`,
         blocked: true,
         scan,
       };
@@ -430,6 +431,16 @@ export class Deposits implements GameSystem {
       scan,
       text: `${verbs[method]} ${name}${left ? ` · ${String(left)} left` : ''}`,
     };
+  }
+
+  /** What they look at waits for a charged battery. */
+  get starved(): boolean {
+    return !!this.focus && this.flat(this.focus.kind.definition) !== null;
+  }
+
+  /** The tool for it is there, and has nothing left in its battery. */
+  private flat({ toolTier, needs }: DepositDefinition): string | null {
+    return this.services && emptyWords(this.kit, this.services.input, toolTier, needs);
   }
 
   private shut(node: Node): string | null {
@@ -914,7 +925,8 @@ export class Deposits implements GameSystem {
       this.kit.gather(yields);
       return;
     }
-    this.worked += (dt * this.kit.loadout.gatherSpeed) / definition.seconds;
+    this.worked += (dt * this.kit.pace) / definition.seconds;
+    if (!needs) this.kit.wear(toolTier, dt);
     const wet = node.y < 0;
     const top = this.topOf(node, this.worked, this.spot);
     const cutting = method === 'cut';
