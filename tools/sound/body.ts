@@ -376,6 +376,37 @@ export const body: readonly Source[] = [
       fade: [0.02, 0.4],
     },
   ]),
+  usc('ia601606.us.archive.org/31/items/Red_Library_Voices_Men_2', 'R19-16-Male Grunts', [
+    {
+      name: 'hup',
+      at: [
+        [0.36, 0.68],
+        [3.5, 3.7],
+        [4.46, 4.82],
+        [7.16, 7.36],
+        [9.14, 9.36],
+      ],
+      above: 110,
+      below: 3600,
+      hiss: [1.0, 1.8],
+      fade: [0.008, 0.09],
+    },
+    {
+      // The same, held in behind the mask.
+      name: 'hup-mask',
+      at: [
+        [0.36, 0.68],
+        [3.5, 3.7],
+        [4.46, 4.82],
+        [7.16, 7.36],
+        [9.14, 9.36],
+      ],
+      above: 110,
+      below: 800,
+      hiss: [1.0, 1.8],
+      fade: [0.008, 0.09],
+    },
+  ]),
   usc('ia601600.us.archive.org/27/items/Red_Library_Voices_Men_1', 'R15-33-Man Out of Breath', [
     {
       name: 'pant-out',

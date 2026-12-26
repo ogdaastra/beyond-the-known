@@ -951,6 +951,7 @@ async function boot(): Promise<void> {
         floor: (feet) => (cabs?.sheltered ? 'deck' : cabs?.inside ? 'plate' : floorAt(kit, feet)),
         onLadder: (feet) => !!habitats?.onLadder(feet),
         aboard,
+        masked: () => !!hands?.masked,
         within: () => cabs?.within() ?? null,
         moves: () => hands?.motion ?? null,
         wading: (feet) => stones?.fresh.wading(feet) ?? 0,

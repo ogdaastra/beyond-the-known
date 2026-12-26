@@ -25,6 +25,8 @@ export interface Explorer {
   onLadder(feet: Vec3): boolean;
   /** At the controls of a vehicle. */
   aboard(): boolean;
+  /** Their mask is over their face. */
+  masked(): boolean;
   /** Feet that have come down so far, hands on a new hold, and strokes that caught the water. */
   moves(): { readonly steps: number; readonly holds: number; readonly pulls: number } | null;
   /** The lamp in use is burning. */
@@ -47,6 +49,12 @@ const supplies: readonly (readonly [Use, string])[] = [
   ['food', 'use_food'],
   ['water', 'use_water'],
 ];
+
+/** Metres a second upwards that only a jump gives. */
+const LIFT = 1.2;
+
+/** Seconds after the key in which leaving the ground still counts as their own jump. */
+const LEAP = 0.25;
 
 /** Seconds between two reminders that the air is running out. */
 const TONE = 8;
@@ -115,6 +123,7 @@ export class OwnSounds implements GameSystem {
   /** Steps, holds and strokes that have been heard. */
   private readonly heard = { steps: 0, holds: 0, pulls: 0 };
   private falling = 0;
+  private leaping = 0;
   private wet = false;
   private dripIn = 0;
   private dripping = 0;
@@ -187,7 +196,7 @@ export class OwnSounds implements GameSystem {
       bus.on('save:loaded', () => {
         this.known = false;
         this.wet = this.short = this.dived = false;
-        this.effort = this.dripping = this.falling = 0;
+        this.effort = this.dripping = this.falling = this.leaping = 0;
         this.endScan();
       }),
     );
@@ -314,13 +323,27 @@ export class OwnSounds implements GameSystem {
           this.sides(0.4, -1, 0.1),
         );
       }
-    } else if (mode === 'airborne' && this.speed.y > 1.2) {
+    } else if (mode === 'airborne' && this.speed.y > LIFT) {
       this.step(services, 0.7);
       this.play('suit_rustle');
     } else if (mode === 'climbing' || before === 'climbing') {
       this.play('suit_rustle', 0.9);
     } else if (mode === 'crouching' || before === 'crouching') this.play('suit_rustle', 0.6);
     if (mode !== 'airborne') this.falling = 0;
+  }
+
+  /**
+   * A "hup" as they push off. It takes both the key and the rise, so walking off a ledge, being
+   * thrown up or climbing says nothing. A room that moves has no airborne mode, so it goes by speed.
+   */
+  private leap({ input }: GameServices, dt: number, was: number, free: boolean): void {
+    // The key pressed again on the way up is not another jump.
+    if (free && was <= LIFT && input.wasPressed('jump')) this.leaping = LEAP;
+    if (this.leaping <= 0) return;
+    this.leaping -= dt;
+    if (!free || this.speed.y <= LIFT) return;
+    this.leaping = 0;
+    this.play(this.explorer.masked() ? 'jump_hup_mask' : 'jump_hup', 0.85 + 0.15 * Math.random());
   }
 
   /** In the quiet before something, there is nothing left to hear but their own heart. */
@@ -427,6 +450,7 @@ export class OwnSounds implements GameSystem {
     if (!services || services.clock.paused || dt <= 0) return;
     const within = this.explorer.within?.();
     const position = within ? this.carried.fromArray(within) : services.render.camera.position;
+    const rose = speed.y;
     if (this.known) speed.subVectors(position, last).divideScalar(dt);
     // Put down somewhere else is not a movement.
     const moved = this.known && speed.lengthSq() < 2500;
@@ -440,6 +464,8 @@ export class OwnSounds implements GameSystem {
     if (mode === 'airborne') this.falling = Math.max(this.falling, -speed.y);
     const aboard = this.explorer.aboard();
     this.travel(services, moved && !aboard);
+    const free = moved && !aboard && !this.wet && mode !== 'climbing' && mode !== 'swimming';
+    this.leap(services, dt, rose, free);
     this.pant(dt);
     this.drip(dt);
     this.hold(services);
