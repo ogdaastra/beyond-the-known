@@ -20,7 +20,7 @@
   & .kit-body[data-tab='make'] .kit-title {
     --u: calc(0.5em / var(--text-scale, 1) / var(--text-scale, 1));
     grid-template-columns: auto minmax(0, 1fr);
-    &::before {
+    &:has(.item-icon)::before {
       left: calc(-1.1 * var(--u));
     }
   }

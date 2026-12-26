@@ -814,9 +814,14 @@ export class Expedition {
 
   /** Take the habitat builder in hand, out of the pack if it is in there. */
   takeUpBuilder(): boolean {
-    if (this.buildReach) return true;
+    return !!this.buildReach || this.equip(this.builderAt());
+  }
+  get hasBuilder(): boolean {
+    return !!this.buildReach || this.builderAt() >= 0;
+  }
+  private builderAt(): number {
     const reach = (item = '') => this.items.get(item)?.equipment?.effects.buildMetres ?? 0;
-    return this.equip(this.pack.contents().findIndex((slot) => reach(slot?.item) > 0));
+    return this.pack.contents().findIndex((slot) => reach(slot?.item) > 0);
   }
 
   knowsModule(module: ModuleDefinition): boolean {

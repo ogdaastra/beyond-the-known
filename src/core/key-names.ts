@@ -29,6 +29,7 @@ const names = new Map<string, string>([
   ['Mouse2', 'Right click'],
   ['Mouse3', 'Mouse 4'],
   ['Mouse4', 'Mouse 5'],
+  ['Backquote', '`'],
 ]);
 
 /** Whether a code in the bindings is a button of a controller, and not a key. */

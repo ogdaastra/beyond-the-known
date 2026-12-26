@@ -6,7 +6,7 @@ import {
   type RecipeDefinition,
   type Unsubscribe,
 } from '../contracts';
-import { MENU, shut } from '../core';
+import { keyName, MENU, padKeys, shut } from '../core';
 import { el } from './el';
 import type { Bench, Expedition } from './expedition';
 import { hologram } from './hologram';
@@ -85,7 +85,7 @@ export class BenchMenu implements GameSystem {
       el('div', 'holo-glass'),
       el('header', '', el('div', 'kit-head', heading, this.charge), close),
       body,
-      el('footer', '', status),
+      el('footer', '', status, padKeys(['B', 'Close'])),
     );
     dialog.oncancel = (event) => {
       if (event.target !== dialog) return;
@@ -226,6 +226,10 @@ export class BenchMenu implements GameSystem {
     return {
       eye: [x, y, z],
       yaw: camera.rotation.y,
+      press: (action) => {
+        const { input } = this.services ?? {};
+        return (input && keyName(input, action)) || 'the key for it';
+      },
       redraw: () => {
         this.draw();
       },

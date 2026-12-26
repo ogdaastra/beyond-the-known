@@ -153,6 +153,11 @@
 .kit-menu :is(.kit-cell, .kit-tile, .kit-list button):is(:hover, :focus-visible)::after {
   opacity: 1;
 }
+/* What is chosen has gold behind it already. A pane as well would lie over its name. */
+.kit-menu :is(.kit-cell, .kit-tile, .kit-list button)[aria-pressed='true']::after {
+  background: none;
+  border-color: rgb(255 226 184 / 60%);
+}
 /* A sign on the rail comes up whole, with the pad under it. */
 .kit-menu .kit-rail button > .menu-icon {
   transform: perspective(24em) translateZ(var(--up));

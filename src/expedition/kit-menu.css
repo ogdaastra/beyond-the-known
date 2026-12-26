@@ -78,7 +78,7 @@
 .kit-menu > header {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(min-content, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 0.9em;
   min-height: 2em;
@@ -107,6 +107,7 @@
   font-size: 1.32em;
   font-weight: 560;
   letter-spacing: 0;
+  overflow-wrap: normal;
 }
 .kit-charge {
   color: var(--gold);
@@ -465,6 +466,48 @@
   color: var(--lit);
 }
 
+/* A locker or a hold beside the pack. What is worn and what is fitted stay under the pack, in view
+   however far down a large hold goes. */
+.kit-main[data-pair] {
+  --cell: calc(3.85em / var(--text-scale, 1));
+  display: grid;
+  grid-template:
+    'hint hint' auto
+    'pack store' auto
+    'bays store' auto
+    'worn store' auto
+    '. store' minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 2em;
+  align-content: start;
+  & > .kit-hint {
+    grid-area: hint;
+    margin: 0 0 1em;
+  }
+  & > [data-part='pack'] {
+    grid-area: pack;
+  }
+  & > [data-part='bays'] {
+    grid-area: bays;
+  }
+  & > [data-part='worn'] {
+    grid-area: worn;
+  }
+  & > [data-part='store'] {
+    grid-area: store;
+    /* A line of light between one side and the other. */
+    margin-left: -1em;
+    padding-left: 1em;
+    border-left: 1px solid var(--hair);
+  }
+  & > [data-part='bays'],
+  & > [data-part='worn'] {
+    margin-top: 1em;
+  }
+}
+.kit-main[data-pair] > .kit-part > .kit-bar {
+  margin-top: 0;
+}
+
 /* Every space is a small pad of light, and what lies in it floats a little over it. */
 .kit-grid {
   display: grid;
@@ -540,7 +583,7 @@
     0 0 3px #03222e;
 }
 /* How full the battery in it is. */
-.kit-charge {
+.cell-charge {
   position: absolute;
   left: 0.4em;
   bottom: 0.42em;
@@ -754,6 +797,17 @@
   width: 1.7em;
   height: 1.7em;
 }
+/* A long list closes up, so that all that is missing can be seen at once. */
+.kit-needs:has(> :nth-child(6)) {
+  & > li {
+    padding: 0;
+  }
+  & .item-icon {
+    width: 1.35em;
+    height: 1.35em;
+    margin: 0 0.175em;
+  }
+}
 .kit-needs b {
   font-weight: 550;
 }
@@ -834,6 +888,14 @@
   text-align: right;
   color: var(--gold);
   font-weight: 500;
+}
+.kit-status:not(:empty) ~ .pad-keys {
+  display: none;
+}
+/* Two things that are done now and then need no more than half the width each. */
+.kit-actions:has(> button:first-child:is([data-key='split'], [data-key='discard'])) button {
+  flex-basis: 5em;
+  padding-block: 0.5em;
 }
 /* The thing itself stands over the sheet, in the light of a ring under it. */
 .kit-menu[data-stood] :is(.kit-body[data-tab='pack'], .kit-body[data-tab='make']) .kit-title {
@@ -960,6 +1022,14 @@
     flex-direction: column;
     gap: 0.8em;
     overflow-y: auto;
+  }
+  .kit-main[data-pair] {
+    display: block;
+    & > .kit-part {
+      margin: 0 0 1em;
+      padding: 0;
+      border: 0;
+    }
   }
   .kit-main,
   .kit-words {

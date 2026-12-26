@@ -1,4 +1,4 @@
-import type { Vec3 } from '../contracts';
+import type { InputAction, Vec3 } from '../contracts';
 import { mayMove } from '../core';
 import { el } from './el';
 
@@ -7,6 +7,8 @@ export interface PageHost {
   readonly eye: Vec3;
   readonly yaw: number;
   redraw(): void;
+  /** The name of the key or button for something, for a sentence. */
+  press(action: InputAction): string;
   say(text: string, cue?: string): void;
   /** Close the kit first. The action runs once the game is going again. */
   leave(action: () => void): void;

@@ -58,7 +58,7 @@
 }
 .pause-menu[open] {
   display: grid;
-  grid-template: minmax(0, 1fr) / auto minmax(0, 54em);
+  grid-template: minmax(0, 1fr) / auto minmax(0, max(54em, 52vw));
 }
 .pause-rail {
   box-sizing: border-box;
@@ -75,8 +75,10 @@
   min-width: 0;
   min-height: 0;
   height: 100dvh;
-  padding: 8vh 2.6em 5vh;
+  padding: 7vh 2.6em 4vh;
   background: #071c22ed;
+  /* As large as the words beside it where there is room, to be read from further away. */
+  font-size: clamp(1em, 0.94vw, 1.35em);
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -132,6 +134,9 @@
   margin: 0;
   line-height: 1.4;
 }
+.pause-context .pad-keys {
+  margin-bottom: 0.7em !important;
+}
 .pause-context span:last-child {
   opacity: 0.75;
 }
@@ -159,6 +164,10 @@
 }
 .setting-groups h3 {
   grid-area: 1 / 1 / span 9;
+  /* It stays for as long as there is something of its part to be seen. */
+  position: sticky;
+  top: 0.45em;
+  align-self: start;
   color: var(--paper);
   margin: 0.45em 0 0;
   font-size: 1.12em;
@@ -170,6 +179,7 @@
 }
 .setting-groups label,
 .binding {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -178,8 +188,44 @@
   padding: 0.53em 0;
   border-top: 1px solid var(--line);
 }
+/* The line that they are on lights up from side to side, whatever stands at its end. */
 .setting-groups label {
   cursor: pointer;
+}
+:is(.setting-groups label, .binding)::before {
+  content: '';
+  position: absolute;
+  inset: 0 -0.7em;
+  border-radius: var(--round);
+  pointer-events: none;
+}
+.setting-groups label:hover::before {
+  background: #7dfbe612;
+}
+:is(.setting-groups label, .binding):has(:focus-visible)::before {
+  background: #ffc27a21;
+}
+:is(
+  .setting-groups label:has(:focus-visible) > span:first-child,
+  .title-difficulty label:has(:focus-visible) > span
+) {
+  color: var(--gold);
+}
+#ui-root
+  :is(
+    .setting-groups input:is([type='range'], [type='checkbox']),
+    .setting-groups select
+  ):focus-visible {
+  outline: 0;
+}
+#ui-root .setting-groups input[type='checkbox']:focus-visible {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+@media (forced-colors: active) {
+  #ui-root .setting-groups :is(input, select):focus-visible {
+    outline: 2px solid;
+  }
 }
 .setting-groups label span:first-child {
   flex: 1 1 7em;
@@ -197,7 +243,7 @@
   font: inherit;
 }
 .setting-groups input[type='range'] {
-  width: min(8.25em, 34%);
+  width: min(11em, 36%);
   height: 1.4em;
   appearance: none;
   background: linear-gradient(to right, var(--gold) var(--fill), #7dfbe638 var(--fill)) center /
@@ -255,6 +301,30 @@
 .setting-groups select {
   min-width: min(10em, 100%);
 }
+/* A choice has one sign, and with a controller the two that left and right go through it. */
+:is(.setting-groups, .title-difficulty) select {
+  --on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffc27a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 2l4 4-4 4'/%3E%3C/svg%3E");
+  --back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffc27a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2L4 6l4 4'/%3E%3C/svg%3E");
+  --down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%239dcfcc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E");
+  appearance: none;
+  padding-inline: 1.9em;
+  text-align: center;
+  background-image: var(--down);
+  background-repeat: no-repeat;
+  background-position: right 0.6em center;
+  background-size: 0.8em;
+}
+.title-difficulty select {
+  padding-inline: 0.1em 1.5em;
+  background-position-x: right 0.2em;
+}
+[data-device='pad'] :is(.setting-groups, .title-difficulty) select:focus {
+  padding-inline: 1.9em;
+  background-image: var(--back), var(--on);
+  background-position:
+    left 0.6em center,
+    right 0.6em center;
+}
 .setting-groups button,
 #settings-title ~ button:not(.menu-back) {
   font-size: 0.88em;
@@ -270,7 +340,7 @@
 }
 .binding {
   justify-content: flex-start;
-  padding: 0.47em 0;
+  padding: 0.3em 0;
 }
 .binding button {
   font-size: 0.88em;
@@ -279,8 +349,24 @@
 .binding button:first-of-type {
   margin-left: auto;
 }
-.binding:last-child {
-  margin-bottom: 1em;
+/* Every button of the controller stands under the others, and so does every key. */
+.binding button[data-pad] {
+  flex: 0 0 6.2em;
+}
+.binding:not(:has(> [data-pad]))::after {
+  content: '';
+  flex: 0 0 calc(6.2em * 0.88);
+}
+.bindings h3 {
+  margin: 1.3em 0 0.35em;
+  font-size: 1.12em;
+  font-weight: 650;
+}
+.bindings > div > section:first-child > h3 {
+  margin-top: 0;
+}
+.bindings h3 + .binding {
+  border-top-color: transparent;
 }
 @media (max-height: 560px) {
   .pause-menu {
@@ -311,12 +397,12 @@
   box-sizing: border-box;
   min-height: 100%;
   max-height: 100%;
-  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr) auto;
   gap: 0 0.8em;
   align-items: start;
 }
 .pause-page > section:has(#keys-title):not([hidden]) {
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
 }
 .pause-page h2 {
   grid-area: 1 / 1;
@@ -332,8 +418,8 @@
 .pause-page :is(.bindings, .setting-groups) {
   box-sizing: border-box;
   max-height: 100%;
-  margin: 0 -0.3em;
-  padding: 0 0.9em 0 0.3em;
+  margin: 0 -1em;
+  padding: 0 1.4em 0 1em;
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -356,6 +442,12 @@
     --more: 4em;
   }
 }
+/* In the last row, across from the button that is there. */
+#ui-root .pause-page > section > .pad-keys {
+  grid-column: 1 / -1;
+  margin-top: 1.1em;
+  font-size: 0.92em;
+}
 .pause-page :is(.bindings, .setting-groups) ~ button {
   justify-self: start;
   margin-top: 0.8em;
@@ -363,22 +455,47 @@
 #keys-title ~ p {
   margin: 0 0 1em;
 }
-@media (min-width: 1000px) {
-  .bindings {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 2.3em;
-  }
-  .binding:last-child {
-    margin-bottom: 0;
-  }
+/* Two columns where a name and its keys fit on one line in each. */
+.bindings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19em), 1fr));
+  align-content: start;
+  column-gap: 2.8em;
 }
 /* The page of saves has the title, and the list of actions is always open there. */
 .pause-page .save-controls {
   padding: 0;
   background: none;
+  font-size: inherit;
 }
 .pause-page .save-controls summary {
+  display: none;
+}
+#ui-root .pause-page > section:has(#saves-title) > .pad-keys {
+  grid-row: 4;
+}
+.pause-page .save-controls {
+  grid-row: 2;
+}
+/* The page has its own line of buttons then. */
+#ui-root .pause-menu:has(> .pause-page:not([hidden])) .pause-context .pad-keys {
+  display: none;
+}
+/* What there is, and under it what can be done with it, one line each. */
+.pause-page .save-controls p {
+  max-width: 32em;
+  font-size: 1em;
+}
+.pause-page .save-controls button {
+  display: block;
+  box-sizing: border-box;
+  width: min(100%, 20em);
+  margin: 0 0 0.4em;
+  padding: 0.6em 0.9em;
+  font-size: 1em;
+  text-align: left;
+}
+.pause-page .save-controls button[hidden] {
   display: none;
 }
 /* Over the title there is nothing to go back to but the title. The sheet lies on its words. */
@@ -389,7 +506,7 @@
   background: none;
 }
 .pause-menu[data-alone][open] {
-  grid-template-columns: minmax(0, calc(50em + 9vw));
+  grid-template-columns: minmax(0, calc(max(50em, 45vw) + 9vw));
 }
 .pause-menu[data-alone] .pause-page {
   padding-left: 9vw;
@@ -407,6 +524,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .pause-menu:has(> .pause-page:not([hidden])) > .pause-rail {
+    display: none;
+  }
+  #ui-root .pause-menu .pad-keys {
     display: none;
   }
   .pause-page,

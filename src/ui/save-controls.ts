@@ -1,6 +1,6 @@
 import { SYSTEM_ORDER, type GameSystem, type SaveSlotId, type SaveReason } from '../contracts';
 import { showTitle, type StartMenu } from './title';
-import { preferredSlot, slotName } from './slots';
+import { playTime, preferredSlot, savedAt, slotName } from './slots';
 import { showLastPage } from './last-page';
 import { menuAction } from './menu-icons';
 import './save-controls.css';
@@ -80,12 +80,9 @@ export function createSaveSystem(
             const current = entries.find((entry) => entry.slot === slot);
             details.hidden = !current;
             if (!current) return;
-            const minutes = Math.floor(current.playtimeSeconds / 60);
-            const seconds = String(Math.floor(current.playtimeSeconds % 60)).padStart(2, '0');
-            const at = new Date(current.updatedAt).toLocaleString();
             details.textContent =
               (title ? slotName(slot) + ' · ' : '') +
-              `Saved ${at} · Play time ${minutes}:${seconds}` +
+              `Saved ${savedAt(current)} · Play time ${playTime(current)}` +
               (current.oneLife ? ' · Permanent death' : '') +
               (backupFile ? ' · Previous save available until reload.' : '');
           })
