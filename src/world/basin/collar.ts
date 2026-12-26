@@ -325,6 +325,15 @@ function buildDock(m: Mason) {
     }
 }
 
+/** The lining of the well, in rings from the bottom up: from and to, over the floor of the vault. */
+const wellRings = [
+  [-9.6, -5.5],
+  [-5.5, -1.2],
+  [5.6, 7.4],
+  [7.4, 9.2],
+  [9.2, court.at[1] - vault.at[1] - 0.2],
+] as const;
+
 /** The low room at the foot of the well. */
 function buildVault(m: Mason) {
   const [x, y, z] = vault.at;
@@ -346,27 +355,23 @@ function buildVault(m: Mason) {
     m.beam(p(5.5, 2.9), p(4.3, 5), 0.42, 0.46, old.slate);
     m.beam(p(4.4, 4.9), p(2.7, 6.1), 0.4, 0.42, old.mid);
   }
-  // The well goes on up to the court as a smooth tube.
+  // The well goes on up to the court as a smooth tube, and down to the water under the dock.
   const n = 16;
-  for (const [low, high] of [
-    [5.6, 7.4],
-    [7.4, 9.2],
-    [9.2, court.at[1] - y - 0.2],
-    [-9.6, -5.4],
-    [-5.4, -1.2],
-  ] as const)
+  for (const [low, high] of wellRings)
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * Math.PI * 2;
       const a1 = ((i + 1) / n) * Math.PI * 2;
-      // Below there is a way through to the dock.
-      if (low < 0 && low > -9 && Math.cos((a0 + a1) / 2 + 0.6) > 0.62) continue;
-      const r = court.well + 0.12;
+      // The way through to the dock leaves at the bottom.
+      if (low === wellRings[0][0] && Math.cos((a0 + a1) / 2 + 0.6) > 0.62) continue;
+      // Under the floor the rock comes closer.
+      const r = court.well + (low < 0 ? -0.04 : 0.12);
       const p = (a: number, h: number): Vec3 => [x + r * Math.cos(a), y + h, z + r * Math.sin(a)];
       m.within([x, z], () => {
+        // It is seen from inside.
         m.face(
-          [p(a0, low), p(a0, high), p(a1, high), p(a1, low)],
+          [p(a0, low), p(a1, low), p(a1, high), p(a0, high)],
           pick(i, low, 3) > 0.5 ? old.slate : old.mid,
-          [0.75, 0.95, 0.95, 0.75],
+          [0.75, 0.75, 0.95, 0.95],
         );
       });
     }

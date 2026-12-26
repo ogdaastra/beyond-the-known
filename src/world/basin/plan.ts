@@ -64,6 +64,10 @@ export const summit = [30, 49.6, 340] as Vec3;
 export const breathing = [108, 0.7, -56] as Vec3;
 /** What is left of a building on the bed of the bay. */
 export const drowned = { at: [-33, -13.4, -72] as Vec3, dish: [-46, -20, -88] as Vec3 } as const;
+/** The sloping stone in the first shallow water, with its face to whoever comes from the landing. */
+export const pegs = { at: [4.5, -2.72, 1.5] as Vec3, turn: 0.12 } as const;
+/** The seat on the eastern edge of the pit, looking out over the dish. */
+export const seat = { at: [-34.8, -14.25, -89.2] as Vec3, turn: -1.52 } as const;
 /** Half-way through the ridge. */
 export const tunnel = [104, 6.9, 100] as Vec3;
 /** A crack between two of the tall fins in the west. */

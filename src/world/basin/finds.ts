@@ -4,6 +4,7 @@ import { hitbox } from '../../core/hitbox';
 import { breathing, crack, drowned, summit, tunnel } from './plan';
 import type { Pool } from './pools';
 import { old, pick } from './stone';
+import { buildPegs, buildSeat } from './watch';
 
 /** Pools round the edge of the dry shelf in the breathing cave, big and small. */
 export const cavePools: readonly Pool[] = [
@@ -270,6 +271,10 @@ export function buildFinds(services: CityServices): () => void {
   m.mark('basin_west_ridge_vent');
   buildCrack(m);
   buildDrowned(m);
+  m.mark('basin_watch_pegs');
+  buildPegs(m);
+  m.mark('basin_pit_seat');
+  buildSeat(m);
   const drop = m.build('basin-stones', services);
   // Its edges are low, and the dark between them is no wider than a hand.
   const forget = hitbox(services.physics, 'basin_west_ridge_vent', crack, split.half, split.turn);

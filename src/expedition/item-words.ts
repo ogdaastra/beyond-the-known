@@ -20,8 +20,7 @@ export function describeEffects(effects: ItemEffects): string[] {
   if (effects.toolTier && effects.toolTier > 1) lines.push('Cuts sealed bays and seams of ore');
   if (effects.sampling) lines.push('Takes samples from living things without hurting them');
   if (effects.containment) lines.push('Lifts what is too hot or too cold to touch');
-  if (effects.buildMetres)
-    lines.push(`Builds habitats up to ${String(effects.buildMetres)} metres away`);
+  if (effects.buildMetres) lines.push(`Builds up to ${String(effects.buildMetres)} metres away`);
   if (effects.gatherSpeed) lines.push(`Gathers ${percent(effects.gatherSpeed)} faster`);
   if (effects.packSlots) lines.push(`${String(effects.packSlots)} more pack spaces`);
   if (effects.airCapacity) lines.push(`Air lasts ${percent(effects.airCapacity)} longer`);

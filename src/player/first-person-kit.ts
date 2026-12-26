@@ -27,6 +27,7 @@ import { Body, type BodyMotion } from './body';
 import type { Picture } from './bracelet';
 import { CabinLight } from './cabin-light';
 import { DriveScreen } from './drive-screen';
+import { Feeler } from './feeler';
 import { makeFieldKit } from './field-kit';
 import { findShape } from './finds';
 import { Hands, type Controls, type WorkStyle } from './hands';
@@ -120,6 +121,8 @@ export interface KitOptions {
   readonly stroked?: () => Vec3 | null;
   /** Seconds until they are through the door of a vehicle that they climb into, or null. */
   readonly door?: () => number | null;
+  /** How much their hands shake, and how hard they close, from 0 to 1. */
+  readonly nerves?: () => { readonly tremble: number; readonly clench: number };
 }
 
 const verbs: Partial<Record<InteractionVerb, GestureName>> = {
@@ -189,6 +192,8 @@ export class FirstPersonKit implements GameSystem {
   private find: Find | null = null;
   private readonly finds = new Map<Find['shape'], BufferGeometry>();
   private readonly body = new Body();
+  private readonly feeler = new Feeler();
+  private readonly open: [boolean, boolean] = [false, false];
   private readonly off: Unsubscribe[] = [];
 
   /** What the arms are fixed to at the controls: it stays with the hull while the eyes turn. */
@@ -233,6 +238,8 @@ export class FirstPersonKit implements GameSystem {
   private clothes = suitLook(null);
   /** At work on something that they hold the key for. */
   private toiling = false;
+  /** They use something, or work at it, or climb. */
+  private engaged = false;
   private readonly thing = new Vector3();
   private readonly ledge: readonly [Vector3, Vector3] = [new Vector3(), new Vector3()];
   private readonly rim: readonly [Vector3, Vector3] = [new Vector3(), new Vector3()];
@@ -261,6 +268,12 @@ export class FirstPersonKit implements GameSystem {
   /** Their mask is over their face. */
   get masked(): boolean {
     return (this.mask?.worn ?? 0) > 0.5;
+  }
+  /** Throw an arm up, unless their hands have something to do that matters more. */
+  flinch(): boolean {
+    const { hands, wrist } = this;
+    if (!hands?.vacant(0) || this.owed || this.climbs || wrist?.raise || this.engaged) return false;
+    return this.play('flinch');
   }
   /** Their hands are on their mask, or not yet back on the drive: it must not pull them. */
   get masking(): boolean {
@@ -397,6 +410,7 @@ export class FirstPersonKit implements GameSystem {
         this.instruments?.forget();
         this.queued = null;
         this.path.known = this.placed = false;
+        this.feeler.forget();
       }),
     );
   }
@@ -511,6 +525,34 @@ export class FirstPersonKit implements GameSystem {
     return this.wall;
   }
 
+  /** Let the hands find whatever is beside them, as long as they have nothing to do. */
+  private feelRound(dt: number, free: boolean): void {
+    const { services, hands, feeler, body, open, wrist } = this;
+    if (!services || !hands) return;
+    const { motion, course } = body;
+    const { camera } = services.render;
+    const calm = free && motion.mode !== 'airborne' && motion.mode !== 'climbing';
+    const swims = motion.wet > 0.5;
+    open[0] = calm && hands.vacant(0) && !wrist?.raise;
+    // On land there is always something in the right one.
+    open[1] = calm && swims && hands.vacant(1);
+    feeler.update(
+      {
+        dt,
+        eye: camera.position,
+        turn: camera.quaternion,
+        yaw: camera.rotation.y,
+        course,
+        free: open,
+        stroke: motion.stroke,
+        toView: (point, out) => this.toView(point, out),
+      },
+      services.physics,
+    );
+    motion.touches = feeler.touches;
+    motion.touch = feeler.force;
+  }
+
   private clockFace(): string | null {
     const hour = this.options.senses?.hour() ?? null;
     if (hour === null) return null;
@@ -593,6 +635,7 @@ export class FirstPersonKit implements GameSystem {
     // Nobody presses something and pulls at it with the same hand.
     if (working && hands.job?.name === 'press') hands.drop();
     const masked = this.dress(step, swims, free && !climbing && !scans, using || working);
+    this.engaged = !free || climbing || masked;
     if (step > 0 && !still) this.errands(step, free && !climbing && !masked, swims);
 
     wrist?.update(
@@ -602,6 +645,9 @@ export class FirstPersonKit implements GameSystem {
       motion.landed,
       !!this.mask?.work && hands.grips[0] > 0.5,
     );
+    const loose = !still && !this.engaged && !within && !own?.motion.edge;
+    this.feelRound(step, loose && !options.lowered?.());
+    const { tremble = 0, clench = 0 } = options.nerves?.() ?? {};
     hands.update({
       dt: step,
       real: dt,
@@ -629,6 +675,9 @@ export class FirstPersonKit implements GameSystem {
       level: smooth(wrist?.level ?? 0),
       share: options.share?.() ?? 1,
       mask: this.mask?.work ?? null,
+      rests: this.feeler.palms,
+      tremble,
+      clench,
     });
     this.attach();
     // Once their mask is done with, the pull starts when their hands are back on the grips.
@@ -642,7 +691,8 @@ export class FirstPersonKit implements GameSystem {
       still,
       using,
       (1 - smooth(wrist?.raise ?? 0) * (0.4 + 0.05 * (wrist?.level ?? 0))) *
-        (1 - Math.max(...hands.grips)),
+        (1 - Math.max(...hands.grips)) *
+        (1 - 0.85 * Math.max(...this.feeler.palms.map((palm) => palm.amount))),
     );
     this.read(step, ready);
     this.stand(step, own?.feet ?? null, within !== null);

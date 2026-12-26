@@ -34,12 +34,12 @@ const shelves = {
   SSE_Library_BOATS: 'https://ia601405.us.archive.org/31/items/SSE_Library_BOATS',
   SSE_Library_DIRT_SAND: 'https://ia601603.us.archive.org/26/items/SSE_Library_DIRT_SAND',
   SSE_Library_ELECTRICITY: 'https://ia601601.us.archive.org/9/items/SSE_Library_ELECTRICITY',
+  SSE_Library_FOOTSTEPS: 'https://ia903200.us.archive.org/10/items/SSE_Library_FOOTSTEPS',
   SSE_Library_HORNS: 'https://ia601605.us.archive.org/30/items/SSE_Library_HORNS',
   SSE_Library_ICE: 'https://ia600600.us.archive.org/9/items/SSE_Library_ICE',
   SSE_Library_MACHINES: 'https://ia601607.us.archive.org/22/items/SSE_Library_MACHINES',
   SSE_Library_MECHANICAL: 'https://ia600103.us.archive.org/21/items/SSE_Library_MECHANICAL',
   SSE_Library_METAL: 'https://ia600408.us.archive.org/10/items/SSE_Library_METAL',
-  SSE_Library_ROCKS: 'https://ia600806.us.archive.org/8/items/SSE_Library_ROCKS',
   SSE_Library_TOOLS: 'https://ia601606.us.archive.org/0/items/SSE_Library_TOOLS',
   SSE_Library_VEHICLES: 'https://ia601607.us.archive.org/30/items/SSE_Library_VEHICLES',
 } as const;
@@ -323,17 +323,6 @@ export const tools: readonly Source[] = [
     },
     { name: 'nutshell-open', at: [[7.7, 8.35]] },
   ]),
-  from('Red_Library_Foley_Props_4', 'R26-22-Hitting Objects on Stone Wall with Breakage', [
-    {
-      name: 'stone-small',
-      at: [
-        [7.45, 7.98],
-        [11.34, 11.95],
-        [18.98, 19.6],
-        [23.98, 24.62],
-      ],
-    },
-  ]),
   from('Red_Library_Foley_Props_5', 'R27-32-Heavy Cloth Fluttering or Torch', [
     {
       name: 'sail-air',
@@ -450,6 +439,33 @@ export const tools: readonly Source[] = [
   from('Red_Library_Tools', 'R28-06-Cory Electric Knife Sharpener', [
     { name: 'grinder', at: [[5, 10.4]], loop: 0.4 },
   ]),
+  // One stone against another. Two tapes, because the best of them has only two that stand alone.
+  from('Red_Library_Tools', 'R28-57-Dig Tunnel with Pick and Shovel', [
+    {
+      name: 'stone-small',
+      at: [
+        [9.17, 9.72],
+        [39.44, 39.95],
+      ],
+      above: 70,
+      fade: [0.003, 0.15],
+    },
+  ]),
+  from(
+    'SSE_Library_FOOTSTEPS',
+    'MISC/FEETMisc_Mountain climbing; much dirt debris & clothing_CS_USC',
+    [
+      {
+        name: 'stone-small',
+        at: [
+          [27.23, 27.75],
+          [51.26, 51.77],
+        ],
+        above: 70,
+        fade: [0.003, 0.15],
+      },
+    ],
+  ),
   from('Red_Library_Tools', 'R29-01-Dig Tunnel with Pick and Shovel', [
     {
       name: 'pick',
@@ -491,17 +507,6 @@ export const tools: readonly Source[] = [
   ]),
   from('Red_Library_Water_2', 'R23-37-Water and Squeaky Faucet', [
     { name: 'leak', at: [[0.1, 2.5]], fade: [0.1, 0.3] },
-  ]),
-  from('Red_Library_Water_2', 'R27-12-Heavy Splashing in Water', [
-    {
-      name: 'footfall-wet',
-      at: [
-        [2, 3],
-        [5, 6],
-        [9, 10],
-      ],
-      fade: [0.01, 0.3],
-    },
   ]),
   from('Red_Library_Water_2', 'R29-25-Pouring Water into Bottles', [
     { name: 'pour', at: [[7, 8.9]], fade: [0.05, 0.3] },
@@ -656,18 +661,6 @@ export const tools: readonly Source[] = [
       },
     ],
   ),
-  from('SSE_Library_ROCKS', 'ROCKCrsh_Heavy stone falling onto stone_CS_USC', [
-    {
-      name: 'stone-fall',
-      at: [
-        [2.6, 3.6],
-        [4.5, 5.62],
-        [6.62, 7.9],
-      ],
-      fade: [0.003, 0.12],
-    },
-    { name: 'seam-free', at: [[0.17, 1.35]], fade: [0.003, 0.12] },
-  ]),
   from('SSE_Library_TOOLS', 'TOOLPowr_Dentist drill or Dremel tool_CS_USC', [
     {
       name: 'dremel',

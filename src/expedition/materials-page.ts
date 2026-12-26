@@ -158,7 +158,7 @@ export class MaterialsPage implements KitPage {
           'p',
           'kit-source',
           known
-            ? `At a ${station ?? 'fabricator'}, for ${String(power)} charge.`
+            ? `At a ${station ?? 'bodger'}, for ${String(power)} charge.`
             : 'How to make it is not known yet.',
         ),
       ];

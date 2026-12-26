@@ -79,7 +79,7 @@ test('the fabricator holds its hologram out to whoever walks up, who can go on w
 
   // It comes out by itself, and the mouse is a pointer. The game goes on, with the keys.
   await page.keyboard.down('w');
-  const sheet = page.getByRole('dialog', { name: 'Fabricator' });
+  const sheet = page.getByRole('dialog', { name: 'Bodger' });
   await expect(sheet).toHaveAttribute('data-stood', '');
   // Close enough that a step back in a slow frame, which is a long one, is not one out of reach.
   await expect.poll(async () => (await self(page)).x).toBeGreaterThan(28);
@@ -128,7 +128,7 @@ test('the fabricator holds its hologram out to whoever walks up, who can go on w
   await expect.poll(async () => (await self(page)).held).toBe(true);
   await pass(page, 1);
   await expect(menu(page)).toHaveCount(0);
-  await expect(prompt(page)).toContainText('Fabricator');
+  await expect(prompt(page)).toContainText('Bodger');
   await face(page, [25.4, 8.3, 85.2], [...machine]);
   await pass(page, 0.3);
   await face(page, [...front], [...machine]);

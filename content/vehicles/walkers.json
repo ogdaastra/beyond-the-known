@@ -2,8 +2,8 @@
   {
     "schemaVersion": 1,
     "id": "veh_atlas",
-    "name": "Atlas",
-    "description": "A walking suit three times your height. It strolls along the sea floor, climbs what it cannot step over, and cuts what nothing else can.",
+    "name": "Navvy",
+    "description": "A walking digger three times your height. Walk it into a cliff and it climbs straight up. It also cuts what nothing else can.",
     "craft": "atlas",
     "icon": "atlas",
     "tint": "#e7dec3",

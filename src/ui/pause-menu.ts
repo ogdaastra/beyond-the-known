@@ -31,8 +31,8 @@ const labels: Record<InputAction, string> = {
   inventory: 'Pack',
   lamp: 'Lamp',
   quick_use: 'Use a supply',
-  recharge: 'Swap power cell',
-  build: 'Habitat builder',
+  recharge: 'Swap dry cell',
+  build: 'Build with the brickie',
   quiet: 'Quiet motors',
   outside_view: 'See your vehicle from outside',
   horn: 'Sound the horn',
@@ -520,12 +520,16 @@ export function createPauseMenu(
       if (offerHints) {
         field('headMotion', 'Head movement', 0, 100, 10, '%');
         field('pointerDrift', 'View follows the pointer', 0, 200, 25, '%');
-        field('makersGreet', 'Fabricators open as you walk up');
+        field('makersGreet', 'Bodgers open as you walk up');
       }
       field('textScale', 'Text size', 100, 150, 5, '%');
       field('noticeTime', 'Time to read notices', 100, 300, 25, '%');
       if (offerHints) {
         currentGroup = group('Keys and buttons');
+        // They feel at once how much it is.
+        field('rumble', 'Controller vibration', 0, 100, 10, '%').addEventListener('input', () => {
+          input.shake?.(0.6, 0.4);
+        });
         field('toggleRun', 'Press once to run');
         field('toggleCrouch', 'Press once to crouch');
         const once = field('toggleHold', 'Press once for what is held');
