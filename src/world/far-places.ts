@@ -1,4 +1,5 @@
 import type { Vec2, Vec3 } from '../contracts';
+import { drowned, ribs, seat } from './basin/plan';
 import { standing } from './descent/plan';
 import { duct, pylons, splinters, vault } from './expanse/plan';
 import * as red from './fracture/plan';
@@ -31,8 +32,13 @@ function along(line: readonly Vec3[], radius: number): Clear[] {
   });
 }
 
-/** What was built in the last three regions, the ways that lead to it, and what was laid up at sea. */
+/** What was built in the bay and in the last three regions, the ways that lead to it, and what was laid up at sea. */
 export const farPlaces: readonly Clear[] = [
+  // Where the ribs in the bay come out of the sand, and as far as a table coral reaches.
+  ...ribs.map(({ along: on, side, bed }) =>
+    round([drowned.at[0] + side * 5.4, bed, drowned.at[2] + on], 2.1),
+  ),
+  round(seat.at, 2.2),
   round(red.lip.at, 12.6),
   round(red.niche.at, 3.4),
   round(red.terrace.at, 8.4),
