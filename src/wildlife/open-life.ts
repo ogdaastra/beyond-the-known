@@ -13,6 +13,7 @@ import {
 } from '../contracts';
 import { Bloom } from './bloom';
 import { Burble, IN_REACH } from './burble';
+import { AT_ONCE, footing } from '../core/walls';
 import { Cast, type Part } from './cast';
 import { Falls, SCRAPS } from './falls';
 import type { Herd } from './herd';
@@ -134,7 +135,7 @@ export class OpenLife implements GameSystem {
   ) {
     const { sea } = living;
     this.sea = sea;
-    this.bed = { floor: (x, z, below) => sea.floor(x, z, below), clear: () => true };
+    this.bed = { floor: (x, z, below) => sea.floor(x, z, below), clear: footing(sea.walls) };
   }
 
   init(services: GameServices): void {
@@ -519,7 +520,9 @@ export class OpenLife implements GameSystem {
     let near: Picker | null = null;
     for (const one of pickers) {
       if (!this.near('clears_falls', one.ground.at)) continue;
+      const stood = one.seated;
       one.update(bed, falls, sea.visitor, dt);
+      sea.walls.shoo(one.walker.position, 0.25, stood ? dt : AT_ONCE);
       if (!one.seated) continue;
       const { walker, arms, tuck, size } = one;
       const { position: p, nose } = walker;

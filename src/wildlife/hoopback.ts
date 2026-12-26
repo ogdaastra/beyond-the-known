@@ -1,9 +1,10 @@
 import type { Vec3 } from '../contracts';
+import type { Room } from '../core/walls';
 import type { Ball } from './bulk';
 import { HIP, LEGS, SPLAY, TALL } from './giant-bodies';
 import { settle, veer } from './land';
 import type { Foot } from './stilt';
-import type { Point, Round } from './round';
+import { walks, type Point, type Round } from './round';
 import { apart, type Sea } from './sea';
 
 const { atan2, cos, hypot, max, min, PI, sin } = Math;
@@ -51,6 +52,7 @@ export class Hoopback {
     at: [0, 0, 0] as Point,
     girth: [1.9, 2.4, 2.1, 1.3][i] ?? 2,
   }));
+  private room: Room | null = null;
   private heading = 0;
   private placed = false;
   private readonly ahead: Point = [0, 0, 0];
@@ -73,6 +75,7 @@ export class Hoopback {
     const { position: p, round, ahead, behind, nose } = this;
     this.treads.length = 0;
     const s = this.start + (hour + pause(at, beat)) * PACE;
+    round.heed(sea.walls, (this.room ??= walks(sea, 6, 7)), dt);
     round.sample(s, ahead);
     if (hypot(ahead[0] - eye[0], ahead[2] - eye[2]) > FAR) {
       this.reset();

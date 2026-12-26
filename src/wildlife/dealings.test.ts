@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Walls } from '../core/walls';
 import type { Vec3 } from '../contracts';
 import { SPLAY } from './giant-bodies';
 import { Hoopback, PACE } from './hoopback';
@@ -28,7 +29,7 @@ const water = (bed = BED) => ({
     ...{ near: true, under: true, craft: false, noise: 0, cover: 0, quiet: 1 },
   },
   around: { ...nobody, hunters: [] as Presence[] },
-  ...{ lamps: [], dark: 0, time: 0, still: false },
+  ...{ lamps: [], dark: 0, time: 0, still: false, walls: new Walls() },
   floor: () => bed,
   stir: () => undefined,
   halo: () => undefined,
@@ -224,6 +225,7 @@ it('goes into the water after a fish once, and comes out flying', () => {
     ...{
       wind: [0, 0, 0],
       still: false,
+      walls: new Walls(),
       floor: () => -12,
       clear: () => true,
       stir: () => undefined,

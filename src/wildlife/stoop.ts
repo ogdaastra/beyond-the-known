@@ -22,7 +22,7 @@ const PASSES = 3.5;
  * once, and is gone for a minute and a half.
  */
 export class Stoop {
-  readonly rover = new Rover(3.2, 8);
+  readonly rover = new Rover(3.2, 8, { girth: 1.6, fore: 1.6, aft: 1.6 });
   /** Joints from the nose back. */
   readonly spine: Point[] = Array.from({ length: JOINTS }, (): Point => [0, 0, 0]);
   readonly temper = new Temper({
@@ -171,6 +171,8 @@ export class Stoop {
       if (!a || !b) continue;
       const gap = max(0.01, apart(a, b));
       for (const k of [0, 1, 2] as const) b[k] = a[k] + ((b[k] - a[k]) / gap) * REACH;
+      // Round the same corners as its head, and not through them.
+      sea.walls.keep(b, null, 1.1, dt);
       least = min(least, apart(b, eye));
     }
     this.far = least;

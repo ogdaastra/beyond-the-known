@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Walls } from '../core/walls';
 import type { Vec3 } from '../contracts';
 import { Falls, SCRAPS } from './falls';
 import { flat, type Footing, type Ground } from './land';
@@ -33,6 +34,7 @@ const water = (bed = BED) => ({
   dark: 0,
   time: 0,
   still: false,
+  walls: new Walls(),
   floor: () => bed,
   stir: () => undefined,
   halo: () => undefined,

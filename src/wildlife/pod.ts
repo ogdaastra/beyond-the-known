@@ -23,7 +23,7 @@ export type DrifterMood = 'cruising' | 'visiting' | 'resting' | 'hushed' | 'watc
 
 /** One of the pod. It is moved by the pod, and drawn from here. */
 export class Drifter {
-  readonly rover = new Rover(1, 1.4);
+  readonly rover = new Rover(1, 1.4, { girth: 0.8, fore: 0.5, aft: 0.5 });
   readonly target: EntityId;
   readonly yields = true;
   readonly girth = 0.8;

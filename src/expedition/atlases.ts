@@ -121,6 +121,13 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
   readonly id = 'atlases';
   readonly order = SYSTEM_ORDER.gameplay + 2;
   readonly craft = 'atlas';
+  // Its cockpit. Between the arms and the legs there is room for a fish.
+  protected readonly bulk = [
+    {
+      at: atlasPlaces.ball,
+      half: [1, 1, 1].map((r) => r * (atlasPlaces.within + 0.1)) as unknown as Vec3,
+    },
+  ];
   private paint: AtlasPaint | null = null;
   private lamps: Headlights | null = null;
   private beacons: Beacons | null = null;

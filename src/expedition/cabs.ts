@@ -1,5 +1,6 @@
 import type { Quaternion } from 'three';
 import type { Handles, Ride, Vec3, VehicleDefinition } from '../contracts';
+import type { Structure } from '../core/walls';
 import type { Beam, Cab, Triple } from './cab';
 import type { Launch, Vessel } from './fleet';
 import type { Pose } from './strider';
@@ -30,6 +31,7 @@ type Kind = Pick<
   | 'stand'
   | 'changed'
   | 'clear'
+  | 'hulls'
 >;
 
 /**
@@ -94,6 +96,10 @@ export class Cabs {
     }
     return best;
   };
+  /** Every one of them, driven or parked. */
+  *hulls(): Generator<Structure> {
+    for (const kind of this.kinds) yield* kind.hulls();
+  }
   outlet(): Vessel['power'] | null {
     return this.now?.outlet() ?? null;
   }

@@ -1,5 +1,5 @@
 import type { Vec3 } from '../contracts';
-import { clamp, ease, type Sea } from './sea';
+import { apart, clamp, ease, type Sea } from './sea';
 import type { Point } from './round';
 
 /** Something a shoal gets out of the way of. */
@@ -21,6 +21,11 @@ const JOINS = 160;
 const GROWS = 4;
 /** They are never fewer than this share of what they were. */
 const FEWEST = 0.7;
+/** Metres from its middle to a wall, and metres that one of them leaves between that and itself. */
+const ROOM = 1.6;
+const GIRTH = 0.3;
+/** Anybody further from their place than this looks for a way round. */
+const ASTRAY = 2;
 
 /**
  * Many small swimmers with one mind. Each keeps a place in a slow wheel that drifts round its home
@@ -163,6 +168,9 @@ export class Shoal {
   }
 
   private readonly seat: Point = [0, 0, 0];
+  private readonly goal: Point = [0, 0, 0];
+  private readonly at: Point = [0, 0, 0];
+  private readonly go: Point = [0, 0, 0];
 
   /** What the body of one of them does about a change of course: it was going (`x`, `y`, `z`). */
   private flex(i: number, dt: number, x: number, y: number, z: number, bolt: number): void {
@@ -202,10 +210,18 @@ export class Shoal {
     const { storm, clap } = sea.around;
     const drop = 1.2 * sea.dark + 2.4 * storm;
     const gy = clamp(home[1] - drop, (ground ?? -Infinity) + 2.1, top - 1.9);
-    const drift = 1 - Math.exp(-0.5 * dt);
-    middle[0] += (gx - middle[0]) * drift;
-    middle[1] += (gy - middle[1]) * drift;
-    middle[2] += (gz - middle[2]) * drift;
+    const { walls } = sea;
+    const { goal, at, go } = this;
+    goal[0] = gx;
+    goal[1] = gy;
+    goal[2] = gz;
+    const roof = top - 0.4;
+    // Round a home, or over it, with as much of the wheel as there is room for.
+    const room = Math.min(ROOM * this.loose, 3);
+    const way = walls.detour(middle, goal, room, roof - 1, goal);
+    const on = (way * (1 - Math.exp(-0.5 * dt))) / Math.max(1e-6, apart(middle, goal));
+    for (const k of [0, 1, 2] as const) middle[k] += (goal[k] - middle[k]) * Math.min(1, on);
+    const blocks = walls.around(middle, 14 + 5 * this.loose) ?? undefined;
 
     let scared = 0;
     for (const { position: f, reach } of frights) {
@@ -219,7 +235,12 @@ export class Shoal {
       middle[2] += dz * push;
     }
     if (!this.settled) {
-      for (let i = 0; i < count; i++) body.set(this.wheel(i, seat), i * 6);
+      if (blocks) walls.free(middle, room, roof - 1);
+      for (let i = 0; i < count; i++) {
+        this.wheel(i, seat);
+        if (blocks) walls.free(seat, GIRTH, roof, blocks);
+        body.set(seat, i * 6);
+      }
       this.settled = true;
     }
     this.round = (this.round + 1) % 6;
@@ -233,6 +254,13 @@ export class Shoal {
       let vy = body[o + 4] ?? 0;
       let vz = body[o + 5] ?? 0;
       this.wheel(i, seat);
+      if (blocks) {
+        at[0] = x;
+        at[1] = y;
+        at[2] = z;
+        walls.free(seat, GIRTH, roof, blocks);
+        if (apart(at, seat) > ASTRAY) walls.detour(at, seat, GIRTH, roof, seat);
+      }
       const [wasX, wasY, wasZ] = [vx, vy, vz];
       const ax = seat[0] - x;
       const ay = seat[1] - y;
@@ -268,11 +296,28 @@ export class Shoal {
         vy *= k;
         vz *= k;
       }
+      if (blocks) {
+        go[0] = vx;
+        go[1] = vy;
+        go[2] = vz;
+        walls.cushion(at, go, GIRTH, blocks);
+        [vx, vy, vz] = go;
+      }
       x += vx * dt;
       y += vy * dt;
       z += vz * dt;
       if (i % 6 === this.round) bed[i] = this.under(sea, x, y, z) ?? -Infinity;
-      y = clamp(y, (bed[i] ?? -Infinity) + 0.35, top - 0.35);
+      const low = (bed[i] ?? -Infinity) + 0.35;
+      y = clamp(y, low, top - 0.35);
+      if (blocks) {
+        at[0] = x;
+        at[1] = y;
+        at[2] = z;
+        if (walls.keep(at, go, GIRTH, dt, { bed: low, roof, blocks })) {
+          [x, y, z] = at;
+          [vx, vy, vz] = go;
+        }
+      }
       body[o] = x;
       body[o + 1] = y;
       body[o + 2] = z;

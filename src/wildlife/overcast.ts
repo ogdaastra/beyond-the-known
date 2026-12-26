@@ -1,8 +1,9 @@
 import type { Vec3 } from '../contracts';
+import type { Room } from '../core/walls';
 import type { Ball } from './bulk';
 import { WING } from './giant-bodies';
 import { settle } from './land';
-import type { Point, Round } from './round';
+import { lift, swims, type Point, type Round } from './round';
 import { apart, clamp, ease, type Sea } from './sea';
 
 const { cos, hypot, max, min, PI, sin } = Math;
@@ -37,6 +38,11 @@ export class Overcast {
     at: [0, 0, 0] as Point,
     girth: [2, 1.5, 1.5, 1, 1][i] ?? 1,
   }));
+  private room: Room | null = null;
+  /** In the middle of its turns, or on its way past them. */
+  private turning = false;
+  private passes = false;
+  private readonly spot: Point = [0, 0, 0];
   private readonly meals: readonly number[];
   private readonly ahead: Point = [0, 0, 0];
 
@@ -68,9 +74,11 @@ export class Overcast {
   }
 
   update(sea: Sea, dt: number, hour: number, eye: Vec3): void {
-    const { position: p, nose, top, round, ahead, across, balls } = this;
+    const { position: p, nose, top, round, ahead, across, balls, spot } = this;
     const s = this.start + hour * PACE;
+    round.heed(sea.walls, (this.room ??= swims(sea, WING + 0.6, -3, 3)), dt);
     round.sample(s, p);
+    lift(sea, round, s, p, 4);
     if (hypot(p[0] - eye[0], p[2] - eye[2]) > FAR) {
       this.far = Infinity;
       return;
@@ -80,7 +88,19 @@ export class Overcast {
     for (const k of [0, 1, 2] as const) nose[k] = (ahead[k] - p[k]) / long;
     top[0] = top[2] = 0;
     top[1] = 1;
-    const meal = this.meal(s);
+    let meal = this.meal(s);
+    // No room to turn over in above somebody's roof. Once it has begun it goes on with it.
+    if (meal === null) this.passes = false;
+    else {
+      if (!this.turning) {
+        spot[0] = p[0];
+        spot[1] = p[1] - RADIUS;
+        spot[2] = p[2];
+        this.passes = sea.walls.holds(spot, RADIUS + WING);
+      }
+      if (this.passes) meal = null;
+    }
+    this.turning = meal !== null;
     this.feeds = settle(this.feeds, meal === null ? 0 : 1, 0.8, dt);
     if (meal !== null) {
       const a = ease(meal, 0, 1) * TURNS * PI * 2;

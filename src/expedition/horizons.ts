@@ -226,6 +226,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   readonly id = 'horizons';
   readonly order = SYSTEM_ORDER.gameplay + 2;
   readonly craft = 'horizon';
+  protected readonly bulk = bodies;
   private paint: HorizonPaint | null = null;
   private beacons: Beacons | null = null;
   private readonly watch = document.createElement('div');
@@ -319,22 +320,6 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   /** Metres from there to where she parts the water. */
   override get bow(): number | null {
     return this.hullAt && -PROW;
-  }
-  private readonly bulk: { readonly position: Triple; readonly reach: number }[] = [];
-  /** All along her, for whatever swims and would rather not end up in one of her rooms. */
-  shunned(): readonly { readonly position: Vec3; readonly reach: number }[] {
-    const eye = this.services?.render.camera.position;
-    let used = 0;
-    for (const { motion } of this.machines.values()) {
-      if (!eye || motion.position.distanceTo(eye) > 140) continue;
-      for (const along of [-15, -7.5, 0, 7.5, 15]) {
-        const one = (this.bulk[used++] ??= { position: [0, 0, 0], reach: 6.2 });
-        this.spot.set(0, -1, along).applyQuaternion(motion.turn).add(motion.position);
-        this.spot.toArray(one.position);
-      }
-    }
-    this.bulk.length = used;
-    return this.bulk;
   }
   /** The one whose fabricator has this name, while there is power for it. */
   makerOf(target: EntityId): Vessel | null {

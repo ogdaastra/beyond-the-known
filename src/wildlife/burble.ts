@@ -41,7 +41,7 @@ export type BurbleCall = 'warble' | 'ask' | 'purr' | 'glad' | 'start' | 'peep';
  * one can be won over by anybody who keeps still for long enough.
  */
 export class Burble {
-  readonly rover = new Rover(0.45, 0.55);
+  readonly rover = new Rover(0.45, 0.55, { girth: 0.25, fore: 0.3, aft: 0.6 });
   mood: BurbleMood = 'home';
   /** What it is like this time. */
   shy = false;

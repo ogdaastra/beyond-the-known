@@ -13,7 +13,7 @@ const UNSEEN = 30;
  * to anything larger than itself, and goes round ground that somebody is keeping.
  */
 export class Lancer {
-  readonly rover = new Rover(0.9);
+  readonly rover = new Rover(0.9, 0.9, { girth: 0.5, fore: 1.4, aft: 1.5 });
   mood: LancerMood = 'away';
   glow = 0;
   /** Set for one frame at the start of a rush. */
