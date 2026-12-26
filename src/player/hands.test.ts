@@ -53,3 +53,56 @@ it('points the cutter to the side that the work is on', () => {
   expect(near?.muzzle.x).toBeLessThan(-0.2);
   expect(far?.aim.x).toBeGreaterThan((near?.aim.x ?? 0) + 0.5);
 });
+
+/** Both hands every tenth of a second while the bracelet is read. */
+function reading(seconds: number, still = false) {
+  const paint = new MeshBasicMaterial();
+  const hands = new Hands(paint, paint);
+  const tool = new Object3D();
+  const scene: Scene = {
+    ...{ dt: 1 / 60, real: 1 / 60, now: 0, still, mode: 'walking', spread: 1, pitch: 0 },
+    ...{ body: new Body().motion, using: false, ready: false, tool, kept: false, drive: null },
+    ...{ work: null, style: 'steady', gliding: false, bracing: false, wall: 1, ledge: null },
+    ...{ thing: null, controls: null, look: 1, level: 1 },
+  };
+  const seen: { palms: Vector3[]; curls: number[] }[] = [];
+  // They have had time to bring both arms up.
+  for (let i = 0; i < (seconds + 2) * 60; i++) {
+    hands.update({ ...scene, now: i / 60 });
+    if (i < 120 || i % 6) continue;
+    const palms = hands.arms.map(({ root, model }) => {
+      root.updateMatrixWorld(true);
+      return model.palm.getWorldPosition(new Vector3());
+    });
+    const curls = hands.arms.map(
+      ({ model }) => 2 * Math.asin(Math.abs(model.bones[8]?.quaternion.y ?? 0)),
+    );
+    seen.push({ palms, curls });
+  }
+  hands.dispose();
+  return seen;
+}
+
+it('stretches and closes both hands while they read, and holds the picture still', () => {
+  const seen = reading(40);
+  const [first] = seen;
+  for (const { palms } of seen)
+    expect(palms[0]?.distanceTo(first?.palms[0] ?? new Vector3())).toBeLessThan(0.001);
+  for (const i of [0, 1] as const) {
+    const curls = seen.map((one) => one.curls[i] ?? 0);
+    expect(Math.min(...curls)).toBeLessThan(0.15);
+    expect(Math.max(...curls)).toBeGreaterThan(1.4);
+    // No stretch of it comes back later.
+    const part = curls.slice(0, 50);
+    for (let from = 50; from + 50 < curls.length; from++) {
+      const apart = part.map((curl, n) => Math.abs(curl - (curls[from + n] ?? 0)));
+      expect(Math.max(...apart)).toBeGreaterThan(0.3);
+    }
+  }
+});
+
+it('leaves both hands at rest for somebody who wants less movement', () => {
+  const seen = reading(6, true);
+  for (const i of [0, 1] as const)
+    expect(new Set(seen.map(({ curls }) => curls[i]?.toFixed(4))).size).toBe(1);
+});

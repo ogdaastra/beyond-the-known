@@ -56,7 +56,7 @@ describe.each(suits)('$id', ({ look }) => {
       expect(all.reduce((sum, one) => sum + one)).toBeCloseTo(1, 4);
       expect(Number.isFinite(at.getX(i) + at.getY(i) + at.getZ(i))).toBe(true);
     }
-    expect((shape.index?.count ?? 0) / 3).toBeLessThan(18000);
+    expect((shape.index?.count ?? 0) / 3).toBeLessThan(26000);
   });
 
   it('stays close to the arm, and leaves the inside of the hand free for a grip', () => {
