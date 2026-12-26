@@ -340,6 +340,13 @@ test('the habitat builder comes out into the hand, and shows its list when it is
   await expect(menu(page)).toContainText('Rooms');
   await press(page, 'B');
   await expect(menu(page)).toBeHidden();
+  // With bare hands there is nothing to build with, until it is taken up again.
+  await press(page, 'Right');
+  await expect(words).toBeHidden();
+  await press(page, 'X');
+  await expect(menu(page)).toBeHidden();
+  await press(page, 'Right');
+  await expect(words).toBeVisible();
   await press(page, 'Left');
   await expect(words).toBeHidden();
   await press(page, 'X');
