@@ -94,7 +94,7 @@
 }
 .slot-dialog section button:first-of-type {
   color: var(--gold);
-  background-color: var(--chosen);
+  background-color: var(--well);
 }
 .slot-dialog section button:first-of-type:hover {
   background-color: var(--gold);

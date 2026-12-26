@@ -310,7 +310,7 @@
 .kit-menu .kit-kinds button[aria-current] {
   color: var(--gold);
   font-weight: 600;
-  background: var(--chosen);
+  background: var(--well);
 }
 .kit-kinds button[aria-current] .menu-icon {
   color: inherit;
@@ -750,7 +750,7 @@
 }
 .kit-menu .kit-list button[aria-pressed='true'] {
   color: var(--gold);
-  background: var(--chosen);
+  background: var(--well);
 }
 .kit-needs li {
   display: flex;

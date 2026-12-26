@@ -26,8 +26,8 @@
  */
 .holo-glass {
   background:
-    linear-gradient(to top, rgb(150 208 238 / 26%), transparent 24%),
-    linear-gradient(to bottom, rgb(56 122 162 / 66%), rgb(14 66 108 / 70%) 9em);
+    linear-gradient(to top, rgb(150 208 238 / 22%), transparent 24%),
+    linear-gradient(to bottom, rgb(44 104 144 / 76%), rgb(11 56 94 / 80%) 9em);
   box-shadow: inset 0 0 0 1px rgb(214 240 252 / 34%);
   backdrop-filter: var(--frost);
 }
