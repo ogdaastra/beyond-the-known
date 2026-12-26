@@ -19,6 +19,7 @@ const useful = new Set<ModuleDefinition['shape']>([
   'planter',
   'garden',
   'cradle',
+  'charger',
   'galley',
   'lab',
   'chart',

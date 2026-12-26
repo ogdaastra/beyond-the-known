@@ -2,9 +2,10 @@
  * The size, openings and sockets of every module, in metres. Nothing here knows about scenes,
  * saves or the ground. Directions are quarter turns: 0 is +X, 1 is -Z, 2 is -X, 3 is +Z.
  */
-export type Socket = 'ground' | 'port' | 'bay' | 'yard' | 'floor';
+export type Socket = 'ground' | 'port' | 'bay' | 'yard' | 'floor' | 'wall';
 /** Furniture and fittings stand inside a room, and have nothing to do with the ground. */
-export const indoors = (socket: Socket): boolean => socket === 'bay' || socket === 'floor';
+export const indoors = (socket: Socket): boolean =>
+  socket === 'bay' || socket === 'floor' || socket === 'wall';
 
 export interface Port {
   readonly x: number;
@@ -53,6 +54,8 @@ export interface Shape {
   readonly cut?: number;
   readonly ports: readonly Port[];
   readonly bays: readonly Bay[];
+  /** Where something can hang on a wall. It faces the room, over the same floor. */
+  readonly walls?: readonly Bay[];
   /** Ground outside the footprint that has to stay open, such as the front of a door. */
   readonly apron?: Rect;
   /** Where the outer door of an airlock is, along +X. */
@@ -127,6 +130,16 @@ const corners: readonly Bay[] = [0, 1, 2, 3].map((quarter) => {
   const angle = Math.PI / 4 + (quarter * Math.PI) / 2;
   return { x: Math.cos(angle) * 2.5, z: -Math.sin(angle) * 2.5, angle: angle + Math.PI };
 });
+/** Metres from the middle of a room to the face of its flat walls, and along them past a door. */
+const WALL = { out: 2.72, along: 1.24 } as const;
+// One on either side of each door, or of where a door may come later.
+const walls: readonly Bay[] = [0, 1, 2, 3].flatMap((quarter) => {
+  const angle = (quarter * Math.PI) / 2;
+  return [-1, 1].map((side) => {
+    const [x, z] = spin(WALL.out, side * WALL.along, angle);
+    return { x, z, angle: angle + Math.PI };
+  });
+});
 const room: Shape = {
   socket: 'ground',
   foot: square(3),
@@ -137,6 +150,7 @@ const room: Shape = {
   roof: 2.72,
   ports: crossing(3),
   bays: corners,
+  walls,
 };
 const fitting: Shape = {
   socket: 'bay',
@@ -145,6 +159,14 @@ const fitting: Shape = {
   ports: [],
   bays: [],
 };
+/** It hangs on a wall, with its back at x = 0. */
+const mounted = (halfZ: number, top: number): Shape => ({
+  socket: 'wall',
+  foot: { x0: 0, x1: 0.14, z0: -halfZ, z1: halfZ },
+  top,
+  ports: [],
+  bays: [],
+});
 const yard = (half: number, top: number): Shape => ({
   socket: 'yard',
   foot: square(half),
@@ -259,6 +281,7 @@ const shapes: Readonly<Record<string, Shape>> = {
   planter: fitting,
   battery: fitting,
   cradle: fitting,
+  charger: mounted(0.24, 1.7),
   tank: fitting,
   shelf: fitting,
 };

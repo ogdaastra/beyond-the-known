@@ -499,12 +499,14 @@ export class Vehicles implements GameSystem, AirPocket {
   }
 
   /** Fit a spare cell to the vehicle the player is aboard. Says why when it cannot. */
-  recharge(amount: number): string | null {
+  recharge(): string | null {
     const vessel = this.piloted;
     if (!vessel) return 'You are not aboard anything.';
     if (vessel.charge > 0.95) return `The ${vessel.name}'s cell is already full.`;
     // The same spare that fills a skimmer goes a shorter way in something this size.
-    vessel.power.charge += vessel.power.capacity * 0.5 * amount;
+    const given = this.kit.drain((1 - vessel.charge) / 0.5);
+    if (typeof given === 'string') return given;
+    vessel.power.charge += vessel.power.capacity * 0.5 * given;
     this.cue('cell_fit');
     return null;
   }

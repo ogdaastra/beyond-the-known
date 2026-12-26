@@ -170,7 +170,8 @@ export interface GameEventMap {
     readonly total: number;
     /** It went into the hold of a vehicle, and not into the pack. */
     readonly hold?: boolean;
-    readonly reason: 'gathered' | 'crafted' | 'used' | 'moved' | 'discarded';
+    /** `charged` is a battery that went into a charger, or came out of one. */
+    readonly reason: 'gathered' | 'crafted' | 'used' | 'moved' | 'discarded' | 'charged';
   };
   'inventory:full': { readonly item: ItemId };
   'item:handled': { readonly item: ItemId };

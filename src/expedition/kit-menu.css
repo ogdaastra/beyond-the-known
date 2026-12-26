@@ -553,6 +553,18 @@
     0 0 3px #03222e,
     0 0 3px #03222e;
 }
+/* How full the battery in it is. */
+.kit-charge {
+  position: absolute;
+  left: 0.4em;
+  bottom: 0.42em;
+  width: 1.5em;
+  height: 0.46em;
+  border: 1px solid #03222e;
+  outline: 1px solid var(--lit);
+  background: linear-gradient(var(--lit) 0 0) 0 0 / calc(var(--charge) * 100%) 100% no-repeat
+    #03222e;
+}
 .item-icon {
   --tint: #8899aa;
   width: 2.2em;

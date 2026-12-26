@@ -94,8 +94,8 @@ export class Cabs {
   outlet(): Vessel['power'] | null {
     return this.now?.outlet() ?? null;
   }
-  recharge(amount: number): string | null {
-    return this.now ? this.now.recharge(amount) : 'You are not aboard anything.';
+  recharge(): string | null {
+    return this.now ? this.now.recharge() : 'You are not aboard anything.';
   }
   shoved(): void {
     this.now?.shoved();

@@ -283,11 +283,13 @@ export abstract class Cab<M extends Machine = Machine> {
     return vessel && this.inside && vessel.charge > 0.3 && this.live(vessel) ? vessel.power : null;
   }
   /** Fit a spare cell to the one that the player is in. Says why when it cannot. */
-  recharge(amount: number): string | null {
+  recharge(): string | null {
     const { vessel } = this;
     if (!vessel || !this.inside) return 'You are not aboard anything.';
     if (vessel.charge > 0.95) return `The ${vessel.name}'s cell is already full.`;
-    vessel.power.charge += vessel.power.capacity * 0.5 * amount;
+    const given = this.kit.drain((1 - vessel.charge) / 0.5);
+    if (typeof given === 'string') return given;
+    vessel.power.charge += vessel.power.capacity * 0.5 * given;
     this.cue('cell_fit');
     return null;
   }

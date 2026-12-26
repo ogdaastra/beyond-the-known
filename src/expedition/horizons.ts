@@ -383,11 +383,13 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       ? vessel.power
       : null;
   }
-  override recharge(amount: number): string | null {
+  override recharge(): string | null {
     const { vessel } = this;
     if (!vessel || !this.inside) return 'You are not aboard anything.';
     if (vessel.charge > 0.95) return `The ${vessel.name}'s cells are already full.`;
-    vessel.power.charge += SPARE_CELL * amount;
+    const given = this.kit.drain((vessel.power.capacity - vessel.power.charge) / SPARE_CELL);
+    if (typeof given === 'string') return given;
+    vessel.power.charge += SPARE_CELL * given;
     this.cue('cell_fit');
     return null;
   }
@@ -945,15 +947,13 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   /** The drive in the rack and the one that the player has change places. */
   private rack(vessel: Vessel): void {
     const { cradle } = vessel;
-    const own = this.kit.driveAt();
-    const charge = this.kit.drive;
-    if ((!cradle && !own) || !this.kit.swapDrive(cradle?.item ?? null)) {
+    const own = this.kit.ownDrive();
+    if ((!cradle && !own) || !this.kit.swapDrive(cradle?.item ?? null, cradle?.charge)) {
       this.cue('denied');
       if (cradle) this.notify('Clear some space in the pack first.');
       return;
     }
-    vessel.cradle = own ? { item: own, charge } : null;
-    if (cradle) this.kit.drive = cradle.charge;
+    vessel.cradle = own ? { item: own.item, charge: own.charge } : null;
     this.cue('dock_clamp');
     this.changedState();
   }

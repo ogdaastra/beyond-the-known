@@ -101,13 +101,39 @@ export class Skimmer implements GameSystem {
     this.model = effects?.driveSpeed ? skimmerModel(effects.driveSpeed > 6) : null;
   }
 
-  /** Fit a spare cell. Says why when it cannot. */
-  recharge(amount: number): string | null {
-    if (!this.kit.loadout.driveSpeed) return 'Fit a skimmer first. It takes the same cell.';
-    if (this.kit.drive > 0.95) return 'The skimmer is already charged.';
-    this.kit.drive = Math.min(1, this.kit.drive + amount);
-    this.services?.bus.emit('audio:cue', { cue: audioCueId('cell_fit'), position: null });
+  /** Whether there is a battery in the pack that would do it good. */
+  get wanting(): boolean {
+    const { kit } = this;
+    return !!kit.loadout.driveSpeed && (kit.bestCell()?.charge ?? 0) > kit.drive + 0.02;
+  }
+
+  /** Take the battery out and put the fullest one from the pack in. Says why when it cannot. */
+  recharge(): string | null {
+    const { kit } = this;
+    if (!kit.loadout.driveSpeed) return 'Fit a skimmer first. It takes the same cell.';
+    if (this.swap !== null) return null;
+    const refusal = kit.eject('drive');
+    if (refusal) return refusal;
+    this.cue('cell_out');
+    this.swap = 0;
+    if (this.still()) this.fit();
     return null;
+  }
+  /** The new battery is in. */
+  private fit(): void {
+    this.kit.insert();
+    this.cue('cell_fit');
+  }
+  /** Their hands go on with the battery. */
+  private change(dt: number): void {
+    if (this.swap === null) return;
+    const before = this.swap;
+    this.swap += dt;
+    if (before < SWAP.in && this.swap >= SWAP.in && !this.still()) this.fit();
+    if (this.swap >= SWAP.done || this.still()) this.swap = null;
+  }
+  private cue(name: string): void {
+    this.services?.bus.emit('audio:cue', { cue: audioCueId(name), position: null });
   }
 
   private charge(services: GameServices, wet: boolean, dt: number): State {

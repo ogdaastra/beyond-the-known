@@ -728,6 +728,32 @@
   },
   {
     "schemaVersion": 1,
+    "id": "hab_charger",
+    "name": "Battery charger",
+    "description": "Hangs on the wall of a room and charges up to four power cells from the power of the habitat.",
+    "group": "fittings",
+    "shape": "charger",
+    "icon": "charger",
+    "tint": "#e8703a",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 2
+      },
+      {
+        "item": "itm_fused_glass",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "power": -0.002
+  },
+  {
+    "schemaVersion": 1,
     "id": "hab_tank",
     "name": "Reef tank",
     "description": "A living piece of the reef. Feed the fish and there will be more of them. The glass gives glow gel when you clean it.",

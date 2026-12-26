@@ -7,10 +7,12 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  Matrix4,
   Quaternion,
   Vector3,
 } from 'three';
 import {
+  audioCueId,
   entityId,
   SYSTEM_ORDER,
   type ColliderHandle,
@@ -21,7 +23,9 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
-import type { Bench } from './expedition';
+import { feeds } from './charger';
+import { chargerAt, ChargerDisplay, chargerShape, chargerShapes } from './charger-model';
+import type { Bench, Expedition } from './expedition';
 import { fabricatorShape, hatchAt } from './fabricator-shape';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
 import type { Maker, OpenBench } from './bench-menu';
@@ -42,6 +46,9 @@ const fabricatorSite: Site = {
 const headAt = [0.82, 1.84, 0.12] as const;
 export const benchTarget = entityId('craft_fabricator');
 export const lockerTarget = entityId('craft_locker');
+export const chargerTarget = entityId('craft_charger');
+/** Its battery charger hangs on the right, past the foot of the bunk. */
+const chargerPlace: Vec3 = [-0.1, 0.2, -1.285];
 
 /** Beside the ramp, relative to the craft. The recorder has been read here since the first save. */
 const recorderAt: Vec3 = [-5, 0, -1.2];
@@ -396,11 +403,19 @@ function interior(): BufferGeometry {
   f.box(0x4f7b8a, [0.1, 0.1, 0.01], { at: [-0.95, 1.395, -1.288], turn: [0, 0, 0.08] });
 
   f.graft(fabricatorShape().body, inCraft);
+  f.graft(chargerShape().body, onWall);
   return f.bakeRoom(lamps, 0x6e685e, room);
 }
 
 /** From the machine's own space to where it stands in here, looking out of the open end. */
 const inCraft = ([x, y, z]: Vec3): Vec3 => [0.8 - x, y + 0.14, -z];
+
+/** From the charger's own space to its wall, facing across the cabin. */
+const onWall = ([x, y, z]: Vec3): Vec3 => [
+  chargerPlace[0] - z,
+  chargerPlace[1] + y,
+  chargerPlace[2] + x,
+];
 
 /** Light strips, dials and the machine's own lamps. Unlit, and slightly over white. */
 function lights(): BufferGeometry {
@@ -425,6 +440,7 @@ function lights(): BufferGeometry {
     });
   }
   f.graft(fabricatorShape().glow, inCraft);
+  f.graft(chargerShape().glow, onWall);
   return f.build(0.001);
 }
 
@@ -472,8 +488,9 @@ interface Registrar {
     id: EntityId,
     verb: InteractionVerb,
     site?: undefined,
-    label?: () => { readonly text: string },
+    label?: () => { readonly text: string; readonly blocked?: boolean },
   ): Unsubscribe;
+  relabel(): void;
 }
 
 /** The explorer's own craft: shelter, storage and the first place to make things. */
@@ -499,11 +516,15 @@ export class SurveyCraft implements GameSystem {
 
   constructor(
     private readonly interactions: Registrar,
-    private readonly bench: Bench,
+    private readonly kit: Expedition,
     private readonly open: OpenBench,
     private readonly working: () => number,
     private readonly still: () => boolean = () => false,
   ) {}
+
+  private get bench(): Bench {
+    return this.kit.craft;
+  }
 
   init(services: GameServices): void {
     if (this.services) throw new Error('Survey craft already placed');
@@ -549,9 +570,17 @@ export class SurveyCraft implements GameSystem {
     const beacon = new Mesh(new Forge(0).rock(0xffffff, 0.075, {}, 1).build(0.001), this.tip);
     beacon.position.set(0.35, 5.98, -0.7);
     root.add(...parts, this.head, beacon);
+    const shapes = { battery: chargerShapes.battery(), segment: chargerShapes.segment() };
+    this.display = new ChargerDisplay(shapes, baked, bright, [
+      new Matrix4().makeRotationY(-Math.PI / 2).setPosition(...chargerPlace),
+    ]);
+    root.add(this.display.batteries, this.display.meters);
     render.add(root, 'world');
     this.off.push(() => {
       render.remove(root);
+      this.display?.dispose();
+      this.display = null;
+      for (const shape of Object.values(shapes)) shape.dispose();
       for (const part of [...parts, carriage, beacon]) part.geometry.dispose();
       for (const material of [paint, baked, bright, shade]) material.dispose();
     });
@@ -587,15 +616,40 @@ export class SurveyCraft implements GameSystem {
     box([-1.5, 0.5, -0.96], [0.94, 0.24, 0.36]);
     box([-2.3, 0.45, 2.98], [0.85, 0.45, 0.32]);
     box([recorderAt[0], 0.6, recorderAt[2]], [0.22, 0.6, 0.18], recorderTarget);
+    box(
+      [chargerPlace[0], chargerPlace[1] + chargerAt.up, chargerPlace[2] + chargerAt.deep / 2],
+      [chargerAt.wide, chargerAt.high, chargerAt.deep / 2],
+      chargerTarget,
+    );
     this.colliders.push(physics.addCollider(ramp()));
     this.off.push(
       this.interactions.register(benchTarget, 'use', undefined, () => ({ text: 'Fabricator' })),
       this.interactions.register(lockerTarget, 'use', undefined, () => ({ text: 'Locker' })),
+      this.interactions.register(chargerTarget, 'use', undefined, () =>
+        this.kit.chargerLabel(this.kit.charger, this.bench.power),
+      ),
       bus.on('interaction:performed', ({ target }) => {
         if (target === benchTarget) this.open(this.bench, 'make', fabricatorSite);
         if (target === lockerTarget) this.open(this.bench, 'pack');
+        if (target === chargerTarget) this.tend(services);
       }),
     );
+  }
+
+  /** Put batteries into the charger, or take them out. */
+  private tend({ bus }: GameServices): void {
+    const { kit } = this;
+    const done = kit.tend(kit.charger);
+    const refused = typeof done === 'string';
+    if (refused) bus.emit('ui:notification', { kind: 'system', text: done });
+    else kit.charger = done.cells;
+    const [x, y, z] = [0, 1, 2].map((i) => (craftOrigin[i] ?? 0) + (chargerPlace[i] ?? 0));
+    bus.emit('audio:cue', {
+      cue: audioCueId(refused ? 'denied' : done.gained > 0 ? 'cell_out' : 'cell_fit'),
+      position: refused ? null : [x ?? 0, (y ?? 0) + chargerAt.up, z ?? 0],
+    });
+    this.interactions.relabel();
+    if (!refused) bus.emit('save:requested', { reason: 'checkpoint' });
   }
 
   /** Its fabricator, if that is what has this name. */
@@ -603,11 +657,25 @@ export class SurveyCraft implements GameSystem {
     return target === benchTarget ? { bench: this.bench, site: fabricatorSite } : null;
   }
 
+  private display: ChargerDisplay | null = null;
+  private relabelIn = 0;
   private sweep = 0;
   private readonly amber = new Color(0xff8a4a);
   update(dt: number): void {
     const { services } = this;
     if (!services) return;
+    const { kit } = this;
+    this.display?.update(services.clock.elapsed, this.still(), () => ({
+      cells: kit.charger,
+      fed: feeds(this.bench.power),
+    }));
+    // How far a battery has got is part of what the button says.
+    this.relabelIn -= dt;
+    if (this.relabelIn <= 0) {
+      this.relabelIn = 1;
+      const { x, z } = services.render.camera.position;
+      if (Math.hypot(x - craftOrigin[0], z - craftOrigin[2]) < 4) this.interactions.relabel();
+    }
     const work = this.working();
     if (work > 0 && !this.still()) this.sweep += dt * 5.2;
     this.head.position.z = headAt[2] + (work > 0 ? 0.2 * Math.sin(this.sweep) : 0);

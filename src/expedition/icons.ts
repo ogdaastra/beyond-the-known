@@ -132,6 +132,12 @@ const shapes: Readonly<Record<string, readonly Shape[]>> = {
     ['a', 'M5 8h4v6H5ZM15 8h4v6h-4Z'],
     ['b', 'M13 3 9.500 10H12l-1 5 4-7h-2.500Z'],
   ],
+  charger: [
+    ['c', 'M3 3h18v18H3Z'],
+    ['d', 'M5 6h14v12H5Z'],
+    ['a', 'M6 8h3v9H6ZM10.500 8h3v9h-3ZM15 8h3v9h-3Z'],
+    ['b', 'M6.500 6.500h2V8h-2ZM11 6.500h2V8h-2ZM15.500 6.500h2V8h-2Z'],
+  ],
   tank: [
     ['c', 'M3 4h18v2H3ZM3 18h18v3H3Z'],
     ['a', 'M4 6h16v12H4Z'],
