@@ -19,6 +19,7 @@ const thrown: Readonly<Record<GroundKind, readonly [colour: number, much: number
   {
     rock: [0x9a948c, 0.12, 1.1],
     cave: [0x7f7b78, 0.1, 1.1],
+    cut: [0x8d7f7c, 0.04, 1],
     salt: [0xe9e4da, 0.55, 1.8],
     soil: [0xb0916f, 0.6, 1.9],
     gravel: [0xa99f8c, 0.45, 1.6],

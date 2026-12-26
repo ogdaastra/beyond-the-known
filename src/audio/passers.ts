@@ -89,15 +89,17 @@ export class Passers implements SoundLayer {
     gain.gain.linearRampToValueAtTime(0, end);
     const point = field.point();
     point.refDistance = NEAR;
-    const { positionX, positionY, positionZ } = point;
-    for (const [i, axis] of [positionX, positionY, positionZ].entries()) {
-      const [at, along] = [middle[i as 0 | 1 | 2], heading[i as 0 | 1 | 2]];
-      axis.setValueAtTime(at - along * run, now);
-      axis.linearRampToValueAtTime(at + along * run, end);
-    }
-    source.connect(air).connect(gain).connect(point);
+    point.along((at) => {
+      const on = run * Math.max(-1, Math.min(1, (at - half) / (end - half)));
+      return [
+        middle[0] + heading[0] * on,
+        middle[1] + heading[1] * on,
+        middle[2] + heading[2] * on,
+      ];
+    });
+    source.connect(air).connect(gain).connect(point.input);
     source.onended = () => {
-      point.disconnect();
+      point.drop();
     };
     source.start(now, Math.random() * buffer.duration);
     source.stop(end + 0.05);

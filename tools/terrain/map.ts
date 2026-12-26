@@ -202,6 +202,7 @@ const GROUND: Readonly<Record<Kind, Rgb>> = {
   ash: [116, 112, 118],
   mud: [112, 90, 74],
   cave: [96, 80, 74],
+  cut: [92, 56, 58],
 };
 const INK: Readonly<Record<string, Rgb>> = {
   structures: [255, 90, 90],

@@ -3,6 +3,14 @@
  * this puts the stone, the gravel and the sand on top of them, laid on by where a place is.
  */
 
+import { cut } from '../core/cut';
+
+const { cos, hypot, sin } = Math;
+const glsl = (...v: readonly number[]) => `vec3(${v.map((n) => n.toFixed(5)).join(', ')})`;
+/** Straight out of the upright cuts, and down out of the ones across them. */
+const UPRIGHT = glsl(sin(cut.turn), 0, -cos(cut.turn));
+const ACROSS = glsl(cut.lean / hypot(1, cut.lean), -1 / hypot(1, cut.lean), 0);
+
 /** Goes in place of the colour map. Leaves `lift`, how far each speck stands out, for the light. */
 export const landColour = `
   vec3 outward = normalize(vNormal) * mat3(viewMatrix);
@@ -95,10 +103,27 @@ export const landColour = `
     float shade = dot(vColor.rgb, vec3(0.3, 0.59, 0.11));
     worn *= mix(1.0, clamp(pow(shade / 0.2, -0.75), 0.8, 3.0), steep * dry);
   }
+  // Where rock is cut and not broken it is one smooth dark face, with nothing standing out on it.
+  // Only the cuts themselves count, and not the broken rock that shares a corner with them.
+  float cut = 0.0;
+  vec3 facet = outward;
+  if (floorKind.x * floorKind.y > 0.26) {
+    facet = normalize(cross(dFdx(at), dFdy(at)));
+    if (dot(facet, outward) < 0.0) facet = -facet;
+    float upright = dot(facet, ${UPRIGHT});
+    float across = dot(facet, ${ACROSS});
+    cut = smoothstep(0.935, 0.965, max(abs(upright), across));
+    // All of it lies in the plane of the cut, also where the mesh does not quite.
+    facet = across > abs(upright) ? ${ACROSS} : sign(upright) * ${UPRIGHT};
+  }
+  if (cut > 0.0) {
+    worn = mix(worn, vec3(0.86 + 0.28 * mottle), cut);
+    lift *= 1.0 - cut;
+  }
   diffuseColor.rgb *= worn;
   if (dry > 0.0) {
     // Lichen, wherever there is stone that the sun reaches.
-    float stony = max(floorKind.x, 0.7 * steep) * smoothstep(-0.35, 0.3, outward.y) * dry
+    float stony = (1.0 - cut) * max(floorKind.x, 0.7 * steep) * smoothstep(-0.35, 0.3, outward.y) * dry
       * (1.0 - smoothstep(60.0, 140.0, rangeM));
     float disc = smoothstep(0.60, 0.66, 0.55 * specks + 0.45 * mottle);
     vec3 kindOf = mix(vec3(0.80, 0.42, 0.13), vec3(0.52, 0.62, 0.50), smoothstep(0.46, 0.56, mottle));
@@ -159,6 +184,12 @@ export const landNormal = `
     float area = dot(across, r1) * faceDirection;
     vec3 turn = sign(area) * (rise.x * r1 + rise.y * r2);
     normal = normalize(abs(area) * normal - turn);
+  }
+  if (cut > 0.0) {
+    normal = normalize(mix(normal, mat3(viewMatrix) * facet, cut));
+    // It shines a little towards the sky behind it, as glass does.
+    float graze = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+    totalEmissiveRadiance += cut * dry * wetSheen * vec3(0.9, 0.62, 0.56) * (0.015 + 0.3 * pow(graze, 5.0));
   }
   vec4 grain = wetness > 0.0 ? texture2D(coastRelief, p.xz * 0.64) : vec4(0.5);
 `;

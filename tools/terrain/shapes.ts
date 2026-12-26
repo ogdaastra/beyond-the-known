@@ -15,6 +15,8 @@ export const PAINTS = [
   'salt',
   'ash',
   'mud',
+  // The smooth face of rock that is cut and not broken.
+  'cut',
 ] as const;
 export type Paint = (typeof PAINTS)[number];
 

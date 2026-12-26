@@ -4,7 +4,7 @@ import { haul, type Hauled } from '../../core';
 import { Loose, stone, tone, type CityServices } from '../city/mason';
 import { buildStands, ease, type Dial } from '../city/stands';
 import { hitball, hitbox, hitshape } from '../../core/hitbox';
-import { crossing, dampers, door, vanes } from './plan';
+import { beside, block, crossing, dampers, door, rings, vanes } from './plan';
 import { buildSheets } from './water';
 import { buildRidge, motesAt } from './works';
 
@@ -37,11 +37,12 @@ export const damperStands = dampers.map((stand, i) => ({
 export function mountFracture(services: CityServices) {
   const { render, physics } = services;
   const off = buildRidge(services);
+  const [fx, fz] = beside(block.s, -block.gap - 0.3);
   const water = buildSheets(services);
   off.push(
     hitbox(physics, 'fracture_still_motes', motesAt, [1.8, 0.16, 1.8]),
-    // The edge of the cleft, where the two sides of it came apart.
-    hitbox(physics, 'fracture_unburnt_shear_planes', [47, 40.5, 473.5], [7, 3.5, 3]),
+    // The face of the block in the cleft, where the other half of it came away.
+    hitbox(physics, 'fracture_unburnt_shear_planes', [fx, 54, fz], [11, 8, 0.4], -rings.cut),
     // What is read off the air, and has nothing round it.
     hitball(physics, 'fracture_beat_interference_hum', [42, 47.6, 456], 2.2),
     hitball(physics, 'fracture_zero_gradient_reading', [-105.1, 5.6, 464.6], 0.45),

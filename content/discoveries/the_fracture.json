@@ -62,7 +62,7 @@
     "observation": "The two sides of the cleft match, grain for grain. Where they parted the rock is as smooth as poured glass, with no trace of heat. A strip of metal let into both faces is cut as well, and still carries the same hum on either side.",
     "trigger": "scan",
     "location": {
-      "position": [47, 43.5, 472],
+      "position": [46, 47, 478],
       "radius": 9
     },
     "relatedDiscoveries": ["fracture_split_booster_coils"],

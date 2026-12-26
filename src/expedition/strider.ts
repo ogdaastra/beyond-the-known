@@ -48,6 +48,7 @@ export const going: Readonly<Record<GroundKind, { readonly grip: number; readonl
   {
     rock: { grip: 1, drag: 0.25 },
     cave: { grip: 0.95, drag: 0.3 },
+    cut: { grip: 0.9, drag: 0.22 },
     salt: { grip: 0.88, drag: 0.3 },
     soil: { grip: 0.82, drag: 0.55 },
     gravel: { grip: 0.8, drag: 0.6 },

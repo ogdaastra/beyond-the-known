@@ -119,6 +119,8 @@ export interface GameEventMap {
     readonly verb: InteractionVerb | null;
     /** What the prompt says in place of the bare verb. */
     readonly label?: string;
+    /** What the target is called, once it has been scanned. Shown also where the label is not. */
+    readonly name?: string;
     /** The label explains why nothing happens yet, so no key is offered. */
     readonly blocked?: boolean;
     /** A second action offered on the scan key, for targets that also do something else. */

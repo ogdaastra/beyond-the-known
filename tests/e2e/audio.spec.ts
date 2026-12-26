@@ -35,17 +35,23 @@ test('a gesture unlocks sound and a positional cue uses the live camera', async 
     const { __BTK__: game, panners } = window as AudioWindow;
     if (!game || !panners) throw new Error('Audio boot failed');
     game.bus.emit('audio:cue', { cue: 'range_pulse' as AudioCueId, position: [2, 3, 4] });
-    // The sea has places of its own round the head, so it is the one that was put here.
-    const node = panners.find(({ positionX }) => positionX.value === 2);
+    // Each panner holds a direction from the head, and the last one made is the one for this sound.
+    const node = panners.at(-1);
     if (!node) throw new Error('Missing panner');
+    const { camera } = game.render;
+    const [x, y, z] = [2, 3, 4].map((v, i) => v - camera.position.toArray()[i as 0 | 1 | 2]);
+    const seen = camera.position.clone().set(x ?? 0, y ?? 0, z ?? 0);
+    seen.applyQuaternion(camera.quaternion.clone().invert()).normalize();
     return {
       position: [node.positionX.value, node.positionY.value, node.positionZ.value],
+      seen: seen.toArray(),
       listener: node.context.listener.positionZ.value,
-      camera: game.render.camera.position.z,
     };
   });
-  expect(sample.position).toEqual([2, 3, 4]);
-  expect(sample.listener).toBeCloseTo(sample.camera, 3);
+  for (const [i, value] of sample.position.entries())
+    expect(value).toBeCloseTo(sample.seen[i] ?? NaN, 2);
+  // The browser's own listener never moves, because every sound there is would crackle.
+  expect(sample.listener).toBe(0);
 });
 
 test('water cues follow the camera and respect captions even before unlock', async ({ page }) => {
