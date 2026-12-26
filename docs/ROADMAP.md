@@ -18,7 +18,7 @@ Last brought up to date on 25 December 2026.
   hologram in its frame, and homes on land and under water that you can
   furnish, grow food in and study materials in. Rare materials from the deep go into better gear, parts for
   the vehicles, and rooms, light and warmth for a home at any depth.
-- **All five vehicles:** the Skimmer, the Manta, the Strider with a cabin to walk about in while it drives,
+- **All five vehicles:** the Skimmer, the Manta that rides the swell, the Strider with a cabin to walk about in while it drives,
   the Atlas that walks along the sea floor and climbs its walls, and the Horizon that is built in stages and
   lived in while she sails. All but the Skimmer can be seen from outside.
 - **The bracelet:** oxygen and health at a glance on your wrist, with the pack, the materials and the
