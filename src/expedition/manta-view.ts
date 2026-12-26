@@ -106,7 +106,7 @@ const flex = /* glsl */ `
   }
 `;
 function flexible<T extends Material>(material: T, own: Record<string, { value: unknown }>): T {
-  material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
+  const grow = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, own);
     shader.vertexShader =
       flex +
@@ -126,6 +126,9 @@ function flexible<T extends Material>(material: T, own: Record<string, { value: 
           transformed.y += wingLift(position.xz);`,
         );
   };
+  // The sea calls `grow` for whatever it colours. A light that shines through it is left alone.
+  if ('fog' in material && !material.fog) material.onBeforeCompile = grow;
+  else material.userData['grow'] = grow;
   material.customProgramCacheKey = () => 'manta-wing';
   return material;
 }
