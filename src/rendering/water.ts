@@ -13,6 +13,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { QualityPreset, WaterSurface } from '../contracts';
+import { DROPS_ROUND, dropsBelow } from './drops-below';
 import { createSeaLight } from './sea-light';
 import { seaOptics } from './sea-optics';
 import { createSeaView } from './sea-view';
@@ -47,6 +48,8 @@ export function createWater(
   /** How much rougher than a calm morning, and how hard it rains on it. */
   const chop = { value: 0 };
   const pelt = { value: 0 };
+  /** Seconds of rain so far, for the drops seen from below. */
+  const dropClock = { value: 0 };
   /** Turns a point into a dry room round the middle of it, whose walls are at 1. */
   const dryFrame = { value: new Matrix4() };
   const dry = { value: 0 };
@@ -64,6 +67,7 @@ export function createWater(
       ripples,
       chop,
       pelt,
+      dropClock,
       dryFrame,
       dry,
       time,
@@ -93,10 +97,11 @@ export function createWater(
       uniform bool detail, ripples;
       uniform sampler2D rippleMap, seaBehind, seaBehindDepth, seaMirror;
       uniform mat4 seaMirrorFrame, seaFrame;
-      uniform float time, airFogScale, seaEyeDepth, chop, pelt, seaPasses, disc, dry;
+      uniform float time, airFogScale, seaEyeDepth, chop, pelt, dropClock, seaPasses, disc, dry;
       uniform mat4 dryFrame;
       uniform vec2 seaLens, seaPixels;
       ${seaOptics}
+      ${dropsBelow}
       uniform vec3 sunlight, sunDirection;
       vec2 sheet(vec2 at) { return texture2D(rippleMap, at).rg - 0.5; }
       // Ripples of four sizes sliding across each other, longest first.
@@ -108,7 +113,7 @@ export function createWater(
             + 0.74 * sheet(p * 0.127 + time * vec2(0.020, -0.017))
             + 0.55 * (1.0 - smoothstep(16.0, 60.0, path)) * sheet(p.yx * 0.39 + time * vec2(-0.047, -0.058)).yx;
           slope *= 0.21 * (1.0 + 1.9 * chop);
-          if (pelt > 0.0) slope += pelt * 0.24 * (1.0 - smoothstep(5.0, 26.0, path))
+          if (pelt > 0.0 && gl_FrontFacing) slope += pelt * 0.24 * (1.0 - smoothstep(5.0, 26.0, path))
             * sheet(p * 1.3 + floor(time * 9.0) * vec2(0.37, 0.71));
         } else if (ripples) {
           // One stationary world-space sample. Stretch the crests along
@@ -232,6 +237,12 @@ export function createWater(
           // From below. Everything above the water is squeezed into one round window overhead,
           // and past its edge the surface is a mirror for the sea itself.
           vec3 ray = -view;
+          vec3 drops = vec3(0.0);
+          if (pelt > 0.02) {
+            drops = rainSeen(point.xz, path, abs(view.y), dropClock, pelt, detail);
+            slope += drops.xy;
+            normal = normalize(vec3(slope.x, 1.0, slope.y));
+          }
           vec3 out_ = refract(ray, -normal, 1.333);
           float open = 0.0;
           vec3 above = vec3(0.0);
@@ -248,7 +259,9 @@ export function createWater(
           mirror.y = min(-0.02, mirror.y);
           float glancing = 1.0 - smoothstep(0.0, 0.5, -mirror.y);
           vec3 under = seaVeil(mirror, 24.0, max(0.0, seaEyeDepth - 3.0)) * (0.92 + 0.25 * glancing);
-          vec3 seen = seaSee(mix(under, above, open), ray, path, seaEyeDepth);
+          vec3 lit = mix(under, above, open);
+          lit *= clamp(1.0 + 0.7 * drops.z, 0.4, 1.9);
+          vec3 seen = seaSee(lit, ray, path, seaEyeDepth);
           float alpha = 1.0;
           if (seaPasses > 0.5) {
             vec2 at = clamp(onScreen(point + normalize(ray - 0.5 * vec3(slope.x, 0.0, slope.y)) * 5.0), 0.001, 0.999);
@@ -291,6 +304,9 @@ export function createWater(
     },
     advance(dt: number) {
       if (!reducedMotion && detail.value && root.children.length) time.value += dt;
+      // As slow as the rain in the air for whoever asked for less motion.
+      const passed = reducedMotion ? dt * 0.35 : dt;
+      if (pelt.value > 0) dropClock.value = (dropClock.value + passed) % DROPS_ROUND;
     },
     setReducedMotion(value: boolean) {
       reducedMotion = value;
