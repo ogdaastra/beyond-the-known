@@ -3,6 +3,14 @@
 Beyond the Known is a first-person exploration and survival game that runs in a desktop browser. You are
 alone on one handcrafted alien planet, and most of what matters on it lies under the sea. No story spoilers here.
 
+## What it looks like
+
+These were all taken in the game, close to where you land.
+
+| ![Sand and red grass along clear water, with stacks of rock out at sea](pictures/shore.jpg) | ![Tall trees with stacked pink caps over a meadow at sunset](pictures/evening.jpg) |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| ![A shoal of small fish over a reef, with sunlight coming down](pictures/shoal.jpg)         | ![The same trees at night, glowing orange from below](pictures/night.jpg)          |
+
 ## What you do
 
 1. **Explore.** Walk, climb, swim and dive. Go towards whatever looks interesting: nothing on screen tells
