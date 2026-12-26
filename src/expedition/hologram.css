@@ -39,8 +39,8 @@
     linear-gradient(to bottom, transparent, #000 12%, #000 97%, transparent);
   mask-composite: intersect;
 }
-/* The same picture further back in the light. They only have corners, and those come apart when it
-   swings. */
+/* The same picture further back in the light. They only have corners, and they shift as
+   somebody looks along it. */
 .holo-echo {
   display: none;
 }

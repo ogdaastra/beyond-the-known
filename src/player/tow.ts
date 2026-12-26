@@ -10,6 +10,11 @@ export interface HandDrive {
   readonly charge: number;
   /** Called on every simulation step with the motor load, 0 when it idles. */
   run(load: number, dt: number): void;
+  /**
+   * Called after every step that it is held out for, in metres per second: how fast the water goes
+   * past, and how much of that they swim themselves.
+   */
+  stream(flow: number, own: number, dt: number): void;
 }
 
 /** Rest this long and the next start comes with a kick. */

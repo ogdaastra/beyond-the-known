@@ -48,6 +48,7 @@ async function sea(
   start: Vec3,
   pocket: Pocket | null = null,
   drive?: () => HandDrive,
+  current: Vec3 | null = null,
 ) {
   const physics = await createRapierPhysics();
   open.push(physics);
@@ -75,7 +76,7 @@ async function sea(
           submerged,
           depth: submerged ? -y : 0,
           surfaceY: dry ? null : 0,
-          current: null,
+          current,
         };
       },
     },
@@ -134,6 +135,7 @@ async function sea(
   };
 }
 
+const idle = { run: () => undefined, stream: () => undefined };
 const bed = box([-20, -11, -20], [60, -10, 20]);
 
 describe('under water', () => {
@@ -173,6 +175,47 @@ describe('under water', () => {
   });
 });
 
+describe('water that turns the fans of a skimmer', () => {
+  /** Speed through the water at the end, and how much of it was their own. */
+  const past = async (
+    keys: InputAction[],
+    { solids = [bed], current = null as Vec3 | null, charge = 0 } = {},
+  ) => {
+    let seen = [NaN, NaN];
+    const drive = (): HandDrive => ({
+      speed: 5,
+      handling: 1,
+      charge,
+      run: () => undefined,
+      stream: (flow, own) => (seen = [flow, own]),
+    });
+    const { advance } = await sea(solids, [0, -5, 0], null, drive, current);
+    advance(4, ...keys);
+    return seen;
+  };
+
+  it('is as fast as they swim, and still when they are', async () => {
+    const [flow, own] = await past(['move_forward']);
+    expect(flow).toBeGreaterThan(2);
+    expect(own).toBe(flow);
+    expect(await past([])).toEqual([0, 0]);
+  });
+
+  it('is still against a wall, and in a current that carries them', async () => {
+    const [flow] = await past(['move_forward'], { solids: [bed, box([2, -12, -20], [4, 2, 20])] });
+    expect(flow).toBeLessThan(0.3);
+    expect(await past([], { current: [1.5, 0, 0] })).toEqual([0, 0]);
+    // Swimming hard to stay in one place is swimming.
+    expect((await past(['move_forward'], { current: [-2.4, 0, 0] }))[0]).toBeGreaterThan(2);
+  });
+
+  it('is not their own work when the motors do it', async () => {
+    const [flow, own] = await past(['move_forward', 'sprint'], { charge: 1 });
+    expect(flow).toBeGreaterThan(4);
+    expect(own).toBeLessThan(0.1);
+  });
+});
+
 describe('getting up', () => {
   it('walks in from a beach, swims, and stands up again on the way out', async () => {
     const { advance, feet, tall, modes, camera, jerk } = await sea(
@@ -195,7 +238,7 @@ describe('getting up', () => {
   });
 
   it('is not held in the water by a skimmer at a steep shore', async () => {
-    const drive = (): HandDrive => ({ speed: 5, handling: 1, charge: 1, run: () => undefined });
+    const drive = (): HandDrive => ({ speed: 5, handling: 1, charge: 1, ...idle });
     // Up towards +X, at 45, 50 and 55 degrees, looking level and down at it.
     for (const steep of [1, 1.2, 1.43])
       for (const pitch of [0, -0.25, -0.5]) {

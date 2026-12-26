@@ -134,7 +134,7 @@
     "id": "itm_skimmer",
     "name": "Skimmer",
     "category": "equipment",
-    "description": "Two ducted motors between a pair of grips. Hold sprint in the water and it pulls you along wherever you look.",
+    "description": "Two ducted motors between a pair of grips. Hold sprint in the water and it pulls you along wherever you look. Let go and swim, and the water turns its fans and charges it slowly.",
     "stack": 1,
     "icon": "skimmer",
     "tint": "#f47736",

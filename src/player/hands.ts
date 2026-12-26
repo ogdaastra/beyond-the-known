@@ -49,7 +49,6 @@ import {
 } from './pose';
 import { clamp, drift, ease, mix, ramp, smooth, Spring, SpringTurn } from './springs';
 import { arrow, brake, readStroke, readTread } from './strokes';
-import { rock } from './tether';
 
 /** How a tool is worked: swung, held steady against the work, or pulled at with a bare hand. */
 export type WorkStyle = 'swing' | 'steady' | 'pull';
@@ -108,6 +107,8 @@ export interface Scene {
   /** The bracelet is up, and how flat the arm lies there. */
   readonly look: number;
   readonly level: number;
+  /** How much of an arm's sway under a picture they want, from 0 to 1. */
+  readonly share?: number;
   /** Their mask, while they put it on or take it off. */
   readonly mask?: MaskHandling | null;
 }
@@ -579,22 +580,27 @@ export class Hands {
     }
   }
 
-  /** An arm that holds a picture up goes with the steps and the water, and takes that along. */
-  private carryPicture({ body, now, still, level }: Scene, out: Pose): void {
+  /**
+   * An arm that holds a picture up goes with the steps and the water. The picture is fixed to it, so
+   * this is all that moves that, and it is small enough to read and to aim at. It shifts more than it
+   * turns, because a turn throws the far end of the picture about. A runner's steps come faster, and
+   * so each of them does less.
+   */
+  private carryPicture({ body, now, still, level, share = 1 }: Scene, out: Pose): void {
     if (still || level < 0.002) return;
     const swing = body.gait * Math.PI * 2;
-    const step = 0.32 * level * rock(body);
-    const loose = level * body.wet * (0.4 + 0.6 * body.stroke);
+    const step = share * level * body.pace * (1 - 0.35 * body.run);
+    const loose = share * level * body.wet * (0.4 + 0.6 * body.stroke);
     nudge(
       out,
-      0.006 * step * Math.sin(swing) + 0.007 * loose * drift(now * 0.9, 51),
-      0.006 * step * Math.cos(swing * 2 + 0.7) + 0.008 * loose * drift(now * 0.8, 53),
-      0.005 * step * Math.cos(swing) + 0.006 * loose * drift(now * 0.7, 55),
+      0.005 * step * Math.sin(swing) + 0.007 * loose * drift(now * 0.9, 51),
+      0.003 * step * Math.cos(swing * 2 + 0.7) + 0.008 * loose * drift(now * 0.8, 53),
+      0.002 * step * Math.cos(swing) + 0.006 * loose * drift(now * 0.7, 55),
     );
     roll(
       out,
-      0.02 * step * Math.cos(swing * 2 + 1.2) + 0.03 * loose * drift(now * 0.75, 57),
-      0.02 * step * Math.sin(swing) + 0.03 * loose * drift(now * 0.65, 59),
+      0.004 * step * Math.cos(swing * 2 + 1.2) + 0.012 * loose * drift(now * 0.75, 57),
+      0.006 * step * Math.sin(swing) + 0.012 * loose * drift(now * 0.65, 59),
       0,
     );
   }

@@ -218,6 +218,8 @@ export class FirstPersonController implements GameSystem {
   private readonly facing: [number, number, number] = [0, 0, 0];
   private readonly previous: [number, number, number] = [0, 0, 0];
   private readonly delta: [number, number, number] = [0, 0, 0];
+  /** What this step asks for without the current. */
+  private readonly through: [number, number, number] = [0, 0, 0];
 
   constructor(private readonly options: ControllerOptions = {}) {}
 
@@ -826,6 +828,7 @@ export class FirstPersonController implements GameSystem {
           }
         }
       }
+      for (const i of [0, 1, 2] as const) this.through[i] = this.delta[i];
       if (water.current && !refuge) {
         this.delta[0] += water.current[0] * dt;
         const flow = water.current[1];
@@ -902,6 +905,7 @@ export class FirstPersonController implements GameSystem {
       this.verticalSpeed = 0;
     }
     if (edge) this.gain(result.applied, dt);
+    if (drive) this.stream(drive, result.applied, dt);
     if (this.tow.speed) {
       this.tow.meet(this.delta, result.applied);
       // Something under them turned them aside on the way down.
@@ -1088,6 +1092,20 @@ export class FirstPersonController implements GameSystem {
     this.tow.step(dt, running ? heading : null, brake, drive.speed, drive.handling);
     drive.run(this.tow.load, dt);
     return running;
+  }
+
+  /** Say how fast the water goes past them. What carries them along with it does not count. */
+  private stream(drive: HandDrive, applied: Vec3, dt: number): void {
+    const { delta, through } = this;
+    let far = 0;
+    for (const i of [0, 1, 2] as const) {
+      const asked = delta[i];
+      // Something solid takes the same share of all of it.
+      const share = Math.abs(asked) < 1e-4 ? 1 : Math.max(0, Math.min(1, applied[i] / asked));
+      far = Math.hypot(far, through[i] * share);
+    }
+    const flow = far / dt;
+    drive.stream(flow, Math.max(0, flow - this.tow.speed), dt);
   }
 
   update(_dt: number, alpha: number): void {

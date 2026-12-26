@@ -555,6 +555,7 @@ function towed(charge = 1) {
           get charge() {
             return state.charge;
           },
+          stream: () => undefined,
           run: (load, step) => {
             state.load = load;
             state.spent += load * step;
