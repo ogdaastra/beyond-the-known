@@ -72,7 +72,8 @@
       "expanse_tied_valves",
       "expanse_single_helm",
       "fracture_parted_hull",
-      "city_three_boats"
+      "city_three_boats",
+      "expanse_great_fall"
     ],
     "reveals": ["pat_selective_persistence", "pat_orderly_descent_trace"],
     "prerequisites": [],

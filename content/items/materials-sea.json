@@ -97,5 +97,16 @@
     "stack": 20,
     "icon": "crystal",
     "tint": "#dadc8d"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_shed_bell",
+    "name": "Shed bell",
+    "category": "organic",
+    "description": "A small bell that has come off a longer line. The light in it goes on by itself, and jumps if another one is close.",
+    "source": "Lies on the deeper slopes, wherever a lampline has dragged its cord over the bed.",
+    "stack": 20,
+    "icon": "shed_bell",
+    "tint": "#f1d9e0"
   }
 ]

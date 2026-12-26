@@ -134,7 +134,7 @@
     "title": "Trudge",
     "observation": "Fourteen of them in single file, each with both arms round the tail in front. There's a lamp on every tail. Come close and the line stops and bunches up, and the lamps go on from one end to the other. Keep still for a bit. The first one sets off again and the rest get pulled along.",
     "trigger": "scan",
-    "relatedDiscoveries": ["ruins_thatchbacks", "expanse_lamplines"],
+    "relatedDiscoveries": ["ruins_thatchbacks", "expanse_lamplines", "expanse_same_prints"],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 1

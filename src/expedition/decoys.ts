@@ -96,7 +96,7 @@ interface Registrar {
 }
 
 /** A soft round glow, brightest in the middle. */
-function haze(): DataTexture {
+export function haze(): DataTexture {
   const wide = 32;
   const data = new Uint8Array(wide * wide * 4);
   for (let i = 0; i < wide * wide; i++) {
