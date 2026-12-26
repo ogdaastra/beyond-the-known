@@ -92,7 +92,7 @@ export function buildArchive(services: CityServices): () => void {
               : [-0.62, 0];
       for (const level of [6.2, 11.4])
         m.block(
-          [x + (inward[0] ?? 0), floor + level, z + (inward[1] ?? 0)],
+          [x + (inward[0] ?? 0), floor + level + (inward[0] ? 0.012 : 0), z + (inward[1] ?? 0)],
           [
             side === 'n' || side === 's' ? half + 0.02 : 0.1,
             0.1,
@@ -257,7 +257,7 @@ export function buildArchive(services: CityServices): () => void {
     [vault.door + 1.75, vz1],
   ] as const)
     m.block([vx1, floor + high / 2, (a + b) / 2], [0.5, high / 2, (b - a) / 2], 0x6b6480);
-  m.block([vx1, floor + 5.2, vault.door], [0.5, 1.2, 1.8], 0x6b6480);
+  m.block([vx1, floor + 5.2, vault.door], [0.5, 1.2, 1.75], 0x6b6480);
   m.block(
     [vx, floor + high + 0.3, vz],
     [(vx1 - vx0) / 2 + 0.9, 0.32, (vz1 - vz0) / 2 + 0.7],

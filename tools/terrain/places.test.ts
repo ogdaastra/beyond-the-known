@@ -257,7 +257,7 @@ it('has a roof over whatever hangs from one', () => {
     }
 });
 
-// The treads are only laid on. It is the rock under them that carries somebody.
+// The steps carry somebody, and the rock carries the steps.
 it('has rock under every stair of the city', () => {
   const loose: string[] = [];
   for (const { id, at } of ways)
