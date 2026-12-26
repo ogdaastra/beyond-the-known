@@ -1,4 +1,11 @@
-import { BufferGeometry, Group, Mesh, MeshLambertMaterial, type Material } from 'three';
+import {
+  BufferGeometry,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  MeshLambertMaterial,
+  type Material,
+} from 'three';
 import type { HeldReply } from './held.worker';
 import { unpack } from './packed';
 import { drawHeld, type HeldName } from './printed/held';
@@ -69,6 +76,13 @@ const skin = (clear: boolean): MeshLambertMaterial => {
   return material;
 };
 
+function speck(): BufferGeometry {
+  const shape = new BufferGeometry();
+  for (const [name, each] of Object.entries({ position: 3, normal: 3, color: 3, finish: 4 }))
+    shape.setAttribute(name, new Float32BufferAttribute(new Float32Array(each * 3), each));
+  return shape;
+}
+
 /**
  * The tools that a hand works with. The fabricator prints them from the same drawings. They are
  * made beside the game as soon as it starts, or at first use where there is no other thread.
@@ -77,13 +91,15 @@ export class HeldTools {
   private readonly solid = skin(false);
   private readonly clear = skin(true);
   private readonly made = new Map<HeldName, Mesh>();
+  /** In place of a shape. Without normals, all that is drawn with a skin after it has flat faces. */
+  private readonly speck = speck();
   private worker: Worker | null = null;
   /** Never seen. With it in the scene, what they are made of is ready before one is picked up. */
   readonly sample = new Group();
 
   constructor() {
     for (const material of [this.solid, this.clear])
-      this.sample.add(new Mesh(new BufferGeometry(), material));
+      this.sample.add(new Mesh(this.speck, material));
     for (const child of this.sample.children) child.visible = false;
     if (typeof Worker === 'undefined') return;
     const worker = new Worker(new URL('./held.worker.ts', import.meta.url), { type: 'module' });
@@ -102,7 +118,7 @@ export class HeldTools {
   private start(name: HeldName): { readonly mesh: Mesh; readonly bare: boolean } {
     let mesh = this.made.get(name);
     if (!mesh) {
-      mesh = new Mesh(new BufferGeometry(), this.solid);
+      mesh = new Mesh(this.speck, this.solid);
       mesh.name = name;
       // The pick leans into the swing.
       if (name === 'survey-pick') mesh.rotation.x = -0.35;
@@ -112,7 +128,6 @@ export class HeldTools {
   }
 
   private shape(mesh: Mesh, solid: BufferGeometry, clear: BufferGeometry | null): void {
-    mesh.geometry.dispose();
     mesh.geometry = solid;
     if (clear) mesh.add(new Mesh(clear, this.clear));
   }
@@ -141,6 +156,7 @@ export class HeldTools {
     }
     this.made.clear();
     this.sample.removeFromParent();
+    this.speck.dispose();
     this.solid.dispose();
     this.clear.dispose();
   }
