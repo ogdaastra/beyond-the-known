@@ -54,6 +54,7 @@ const strains: Record<Strain, string> = {
   heat: 'Scalding',
   pressure: 'Crushing',
   air: 'No air',
+  bends: 'Blacking out',
   hunger: 'Starving',
   thirst: 'Parched',
 };

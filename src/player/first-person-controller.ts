@@ -229,6 +229,9 @@ export class FirstPersonController implements GameSystem {
     return this.height.value;
   }
 
+  /** Metres a second that they take themselves up through the water, or down below 0. No current counts. */
+  climb = 0;
+
   /** How they move themselves now, for everything that shows it. */
   readonly motion: PlayerMotion = (({ own, hold }, shown: () => number) => ({
     velocity: own.velocity,
@@ -763,6 +766,7 @@ export class FirstPersonController implements GameSystem {
     if (swimming || climbing || body.grounded) this.soaring = 0;
     const drive = (swimming && !edge && this.options.drive?.()) || null;
     if (!drive && this.tow.speed) this.tow.stop();
+    let lifted = false;
     if (edge) {
       own.walk(dt, 0, 0, 0, true);
       this.pullUp(body.position, edge, dt);
@@ -779,7 +783,8 @@ export class FirstPersonController implements GameSystem {
       // in air, or on the way up again after falling in.
       if (inputY !== 0) this.dunked = false;
       const hovering = inputY === 0 && water.depth > this.eye && !this.dunked;
-      const assisted = inputY > 0 && this.options.risingCurrent?.(body.position);
+      const assisted = inputY > 0 && !!this.options.risingCurrent?.(body.position);
+      lifted = assisted;
       // Streamline for shaft travel. Only an explicit descent at depth can engage the glide.
       this.scraped = Math.max(0, this.scraped - dt);
       const wading = !!drive && (this.scraped > 0 || this.wades(services, body));
@@ -905,6 +910,9 @@ export class FirstPersonController implements GameSystem {
     const stood = body.grounded && !swimming && !edge;
     const result = body.move(this.delta);
     const rise = result.applied[1];
+    const asked = swimming && !edge ? this.through[1] : 0;
+    const far = Math.min(Math.abs(asked), Math.abs(rise), lifted ? RISE_SPEED * dt : Infinity);
+    this.climb = asked * rise > 0 ? (Math.sign(asked) * far) / dt : 0;
     if (stood && result.grounded && Math.abs(rise) > LEDGE)
       behind.now = Math.max(-0.4, Math.min(0.4, behind.now - rise + Math.sign(rise) * LEDGE));
     this.got = own.meet(this.delta, result.applied, dt);
@@ -1025,6 +1033,7 @@ export class FirstPersonController implements GameSystem {
     this.previous[1] = y;
     this.previous[2] = z;
     this.stop();
+    this.climb = 0;
     this.previousRoll = this.roll;
     const seat = ride.step(dt, this.yaw, this.pitch, stride);
     if (!seat.mode || seat.mode === 'airborne') this.jumpBuffer = 0;

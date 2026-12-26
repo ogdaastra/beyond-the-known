@@ -580,7 +580,9 @@ export class Mason {
       const paint = dressed ? rgb : rgb.filter((_, i) => i % 4 < 3);
       geometry.setAttribute('color', new BufferAttribute(new Float32Array(paint), dressed ? 4 : 3));
       geometry.setIndex(new BufferAttribute(new Uint32Array(faces), 1));
-      geometry.computeVertexNormals();
+      if ('flatShading' in material && !material.flatShading)
+        geometry.setAttribute('normal', new BufferAttribute(eased(at, faces), 3));
+      else geometry.computeVertexNormals();
       const mesh = new Mesh(geometry, material);
       mesh.name = name;
       mesh.castShadow = mesh.receiveShadow = true;
@@ -607,6 +609,47 @@ export class Mason {
   }
 }
 
+/** Two faces that turn less than this from one to the next are one bent face. */
+const CREASE = Math.cos((37 * Math.PI) / 180);
+/** Which way the stone faces in each corner: round where it bends a little, and crisp at an edge. */
+function eased(at: readonly number[], faces: readonly number[]): Float32Array {
+  const own = new Float32Array(at.length);
+  for (let i = 0; i < faces.length; i += 3) {
+    const [a = 0, b = 0, c = 0] = [faces[i], faces[i + 1], faces[i + 2]].map((n) => 3 * (n ?? 0));
+    const p = (n: number, k: number) => at[n + k] ?? 0;
+    const [ux, uy, uz] = [p(b, 0) - p(a, 0), p(b, 1) - p(a, 1), p(b, 2) - p(a, 2)];
+    const [vx, vy, vz] = [p(c, 0) - p(a, 0), p(c, 1) - p(a, 1), p(c, 2) - p(a, 2)];
+    const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx] as const;
+    for (const corner of [a, b, c])
+      for (let k = 0; k < 3; k++) own[corner + k] = (own[corner + k] ?? 0) + (n[k] ?? 0);
+  }
+  const met = new Map<string, number[]>();
+  const size = new Float32Array(at.length / 3);
+  for (let i = 0; i < at.length; i += 3) {
+    size[i / 3] = Math.hypot(own[i] ?? 0, own[i + 1] ?? 0, own[i + 2] ?? 0) || 1;
+    const key = [0, 1, 2].map((k) => Math.round(500 * (at[i + k] ?? 0))).join();
+    const list = met.get(key);
+    if (list) list.push(i);
+    else met.set(key, [i]);
+  }
+  const out = new Float32Array(at.length);
+  for (const list of met.values())
+    for (const i of list) {
+      let [x, y, z] = [0, 0, 0];
+      for (const j of list) {
+        const [u, v, w] = [own[j] ?? 0, own[j + 1] ?? 0, own[j + 2] ?? 0];
+        const turn = (own[i] ?? 0) * u + (own[i + 1] ?? 0) * v + (own[i + 2] ?? 0) * w;
+        if (i !== j && turn < CREASE * (size[i / 3] ?? 1) * (size[j / 3] ?? 1)) continue;
+        x += u;
+        y += v;
+        z += w;
+      }
+      const long = Math.hypot(x, y, z) || 1;
+      out.set([x / long, y / long, z / long], i);
+    }
+  return out;
+}
+
 /** Only the corners that these faces use, and the faces over them. */
 function pack(at: readonly number[], faces: readonly number[]) {
   const vertices: number[] = [];
@@ -627,6 +670,13 @@ function pack(at: readonly number[], faces: readonly number[]) {
 export function stone(emissive = 0x14121c): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive });
   material.defines = { BTK_STONE: 1, BTK_HEWN: 1 };
+  return material;
+}
+
+/** The same for stone that was cut round: what bends a little is smooth, and an edge stays an edge. */
+export function carved(emissive?: number): MeshLambertMaterial {
+  const material = stone(emissive);
+  material.flatShading = false;
   return material;
 }
 

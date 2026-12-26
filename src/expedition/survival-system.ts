@@ -41,6 +41,8 @@ interface Registrar {
 export interface Rescue {
   /** At the controls of a vehicle, which looks after whoever is in it. */
   aboard(): boolean;
+  /** Metres a second that the explorer swims upwards, or down below 0. */
+  climb(): number;
   /** Set the explorer down on this floor, once the ground and the walls there are ready. */
   bring(feet: Vec3, yaw: number, call: AbortSignal): Promise<void>;
   still(): boolean;
@@ -51,6 +53,7 @@ const falls: Record<Strain, string> = {
   heat: 'The heat is too much.',
   pressure: 'The sea closes in.',
   air: 'There is no more air.',
+  bends: 'Everything goes black.',
   hunger: 'You have nothing left.',
   thirst: 'You have nothing left.',
 };
@@ -75,6 +78,8 @@ export class SurvivalSystem implements GameSystem {
   private told = '';
   private last: Strain | null = null;
   private warned = { cold: 1, body: 1, food: 1, water: 1, depth: false };
+  /** Warnings of going too fast that have been said. */
+  private hurried = 0;
   private readonly timers = new Map<string, number>();
 
   constructor(
@@ -126,6 +131,7 @@ export class SurvivalSystem implements GameSystem {
   private settle(): void {
     const { warmth, condition, food, water } = this.kit.survival;
     this.warned = { cold: warmth, body: condition, food, water, depth: false };
+    this.hurried = this.kit.survival.bends.warnings;
     this.wet = 0;
     this.airless = false;
     this.last = null;
@@ -180,6 +186,7 @@ export class SurvivalSystem implements GameSystem {
       ventReach,
       airless: this.airless && !aboard,
       wet: this.wet,
+      climb: depth > 0 ? this.rescue.climb() : 0,
       sky,
     });
     this.warn(depth, dt);
@@ -288,6 +295,17 @@ export class SurvivalSystem implements GameSystem {
               : 'The water scalds. Back away from the vent.',
         );
       this.last = strain;
+    }
+
+    const { bends } = survival;
+    if (bends.warnings !== this.hurried) {
+      this.hurried = bends.warnings;
+      const way = bends.way === 'up' ? 'coming up' : 'going down';
+      this.say(
+        bends.worse
+          ? 'Your sight is going. Stop where you are until it clears.'
+          : `You are ${way} too fast. Slow down.`,
+      );
     }
 
     this.sound('suit_creak', near, strain === 'pressure' ? 2.1 : 6, dt);

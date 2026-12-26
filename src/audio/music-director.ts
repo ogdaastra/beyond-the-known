@@ -56,6 +56,7 @@ const weight: Readonly<Record<Mood, number>> = {
 const strains: Readonly<Record<Strain, number>> = {
   air: 0.75,
   pressure: 0.7,
+  bends: 0.7,
   cold: 0.45,
   heat: 0.45,
   // Slow troubles. They need a meal, and not a drum.

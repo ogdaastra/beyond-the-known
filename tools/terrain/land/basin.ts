@@ -1647,6 +1647,35 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
   // A hole in the bed of the bay, where something is.
   const [px, py, pz] = plan.drowned.dish;
   list.push(shaft([px, pz], { floor: py - 0.1, top: -5, low: 7, high: 9.6, wild: 0.7, k: 1.6 }));
+  // The slope that its ledges lie on, filled under them and cut free over them.
+  const { ledges, underLedges } = plan;
+  const onLedges = (x: number, z: number) => {
+    const [u, v] = [x - px, z - pz];
+    const r = Math.hypot(u, v);
+    const turn = Math.atan2(v, u);
+    return { r, off: Math.max(ledges.from - turn, turn - ledges.to) * Math.max(r, 3) };
+  };
+  const box = [px - 2, py - 2, pz - 2, px + 18, py + 12, pz + 18] as const;
+  list.push(
+    {
+      ...{ add: true, k: 0.6, box, paint: 'sand' },
+      d(x, y, z) {
+        const { r, off } = onLedges(x, z);
+        const down = underLedges(r) - y;
+        return Math.max(off - 0.5 - 0.5 * down, -down * 0.8, r - ledges.out - 0.6, py - 1.5 - y);
+      },
+    },
+    {
+      ...{ add: false, k: 0.6, box, paint: 'sand' },
+      d(x, y, z) {
+        const { r, off } = onLedges(x, z);
+        const up = y - underLedges(r) - 0.12 * noise(x / 2.1, 5, z / 2.1);
+        return Math.max(off - 0.35 - 0.5 * up, -up * 0.8, r - ledges.out - 0.2 - 0.6 * up);
+      },
+    },
+    // Under the dish itself, which is made of stone.
+    shaft([px, pz], { floor: py - 0.75, top: py + 1, low: 4.1, high: 4.3, wild: 0, k: 0.2 }),
+  );
   fallen(
     [
       [-70, -20],
