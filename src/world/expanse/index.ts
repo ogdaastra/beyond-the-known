@@ -9,8 +9,8 @@ import {
   SphereGeometry,
 } from 'three';
 import type { Vec3, WaterMover } from '../../contracts';
-import { Mason, stone, tone, type CityServices } from '../city/mason';
-import { hoop } from '../city/hoop';
+import { carved, Mason, roll, tone, type CityServices } from '../city/mason';
+import { leaf } from '../city/turned';
 import { buildStands, put, type Dial } from '../city/stands';
 import { haul } from '../../core';
 import { hitball, hitbox } from '../../core/hitbox';
@@ -22,7 +22,7 @@ import { buildVault, gateStands } from './vault';
 export { gateStands, ringStone, rootFoot } from './vault';
 export { standIn } from './pylons';
 
-const { atan2, cos, exp, hypot, PI, sin } = Math;
+const { atan2, cos, exp, floor, hypot, PI, sin } = Math;
 const middle = pylonAt('middle');
 
 /** Two valves in the upper bell of the middle pylon, with a tube of water behind each. */
@@ -74,44 +74,69 @@ function buildDuct(services: CityServices) {
   const { at, turn } = duct;
   // Its front is along +X before the turn.
   const face = turn + PI / 2;
-  for (let k = 0; k < 3; k++) {
-    const r = 2.5 + k * 0.22;
-    hoop(
+  const ring = (a: number, r: number, v: number) => put(at, face, r * cos(a), r * sin(a), v);
+  // Stones cut like slices, with a lip that the water has worn round. The one below is the longest.
+  const lengths = [1.5, 0.9, 1.2, 0.8, 1.05, 1.3, 0.85, 1.1, 0.95, 1.25, 0.8];
+  const all = lengths.reduce((sum, own) => sum + own, 0);
+  let from = -PI / 2 - (PI * 1.5) / all;
+  for (const [i, own] of lengths.entries()) {
+    const to = from + (own / all) * 2 * PI;
+    const [a, b] = [from + 0.005, to - 0.005];
+    const parts = own > 1 ? 4 : 3;
+    m.chain(
+      Array.from({ length: parts + 1 }, (_, k) => {
+        const c = a + ((b - a) * k) / parts;
+        // It is broader on one side of the opening than on the other.
+        const wide = 0.55 + 0.4 * (0.5 + 0.5 * cos(c - 0.6)) + 0.08 * roll(i, 2, 1);
+        const lip = 0.62 + 0.16 * roll(i, 1, 4);
+        return (
+          [
+            [2.42, -3],
+            [2.4, lip - 0.5],
+            [2.52, lip - 0.1],
+            [2.72, lip],
+            [2.42 + wide, lip - 0.12],
+            [2.6 + wide, lip - 0.45],
+            [2.6 + wide, -3],
+          ] as const
+        ).map(([r, v]) => ring(c, r, v));
+      }),
+      () => [0x2d4354, 0x33505e, 0x3a5665][floor(3 * roll(i, 7, 3))] ?? 0x2d4354,
+    );
+    from = to;
+  }
+  // Six vanes round a hub. Each is narrow and steep at its root, and broad and flat at its end.
+  for (let i = 0; i < 6; i++) {
+    leaf(
       m,
-      (a, out, side) =>
-        put(at, face, (r + out) * cos(a), (r + out) * sin(a), -2.4 + k * 1.3 + side),
-      {
-        ...{ parts: 24, thick: 0.25, wide: 0.65 },
-        colour: (i) => (k === 2 ? (i % 6 ? tone.alloy : tone.bright) : 0x2d4354),
+      (k, j, back) => {
+        const t = k / 6;
+        const s = j / 2 - 1;
+        const turn = (i * PI) / 3 + 0.12 + 0.34 * t * t + (0.2 + 0.31 * t ** 0.7) * s;
+        // Across it: bent like a hand, and thin at both edges.
+        const v = (0.42 - 0.12 * t) * s + 0.14 * (1 - s * s);
+        return ring(turn, 0.4 + 2.06 * t, v + (back ? -1 : 1) * (0.018 + 0.03 * (1 - s * s)));
       },
+      [6, 4],
+      () => (i % 2 ? 0xa57b57 : tone.alloy),
+      tone.bright,
+      false,
     );
   }
-  // Vanes round a hub, each of them set at a slant.
-  for (let i = 0; i < 12; i++) {
-    const a = (i * PI) / 6 + 0.12;
-    const ring = (r: number, wide: number) =>
-      (
-        [
-          [-1, -1],
-          [1, -1],
-          [1, 1],
-          [-1, 1],
-        ] as const
-      ).map(([s, t]) =>
-        put(
-          at,
-          face,
-          r * cos(a) - s * wide * sin(a),
-          r * sin(a) + s * wide * cos(a),
-          0.1 + s * 0.2 + t * 0.05,
-        ),
-      );
-    m.chain([ring(0.4, 0.09), ring(2.34, 0.42)], () => (i % 2 ? tone.bright : tone.alloy));
-  }
-  m.rod(put(at, face, 0, 0, -0.35), put(at, face, 0, 0, 0.55), 0.5, tone.alloy, {
-    ...{ sides: 12, loose: false },
-  });
-  return m.build('expanse-duct', services, stone(0x101a20));
+  m.chain(
+    (
+      [
+        [0.5, -0.7],
+        [0.56, -0.2],
+        [0.54, 0.3],
+        [0.44, 0.6],
+        [0.26, 0.78],
+        [0.08, 0.84],
+      ] as const
+    ).map(([r, v]) => Array.from({ length: 14 }, (_, k) => ring((k * PI) / 7, r, v))),
+    (k) => (k === 1 ? tone.bright : tone.alloy),
+  );
+  return m.build('expanse-duct', services, carved(0x101a20));
 }
 
 /** Small bubbles in a column that somebody can see from a long way off. */
@@ -193,7 +218,7 @@ export function mountExpanse(services: CityServices) {
   off.push(buildDuct(services), buildRecords(services));
   const vault = buildVault(services);
   const dials = [...valves, ...gateStands];
-  const stands = buildStands('expanse', services, dials);
+  const stands = buildStands('expanse', services, dials, 4, [0x22333f, 0x2d4354]);
   // A tube by each valve, with as much water in it as the valve lets in.
   const tube = new CylinderGeometry(0.13, 0.13, 1, 10, 1, true).translate(0, 0.5, 0);
   const clear = new MeshBasicMaterial({

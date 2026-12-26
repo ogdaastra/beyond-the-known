@@ -17,6 +17,8 @@ export interface Pylon {
   readonly head: number;
   /** Well under the rock that it stands in. */
   readonly foot: number;
+  /** Where the lowest ground round it lies. Nobody can see what is further down. */
+  readonly bed: number;
   readonly turn: number;
   readonly bells: readonly Bell[];
 }
@@ -28,6 +30,7 @@ export const pylons: readonly Pylon[] = [
     r: 4.2,
     head: -40,
     foot: -180,
+    bed: -84,
     turn: 0.3,
     bells: [{ id: 'brink_watch', y: -71 }],
   },
@@ -38,6 +41,7 @@ export const pylons: readonly Pylon[] = [
     r: 5.4,
     head: 24,
     foot: -335,
+    bed: -320,
     turn: 0.9,
     bells: [{ id: 'tall_high', y: -38 }],
   },
@@ -48,13 +52,14 @@ export const pylons: readonly Pylon[] = [
     r: 5,
     head: -84,
     foot: -335,
+    bed: -319,
     turn: 0,
     bells: [
       { id: 'middle_high', y: -132 },
       { id: 'middle_low', y: -212 },
     ],
   },
-  { id: 'inner', x: -46, z: -394, r: 4.6, head: -58, foot: -335, turn: 0.5, bells: [] },
+  { id: 'inner', x: -46, z: -394, r: 4.6, head: -58, foot: -335, bed: -319, turn: 0.5, bells: [] },
   {
     id: 'far',
     x: 104,
@@ -62,10 +67,11 @@ export const pylons: readonly Pylon[] = [
     r: 5.4,
     head: -66,
     foot: -335,
+    bed: -320,
     turn: 0.2,
     bells: [{ id: 'far_low', y: -150 }],
   },
-  { id: 'north', x: 118, z: -604, r: 5, head: -36, foot: -335, turn: 1.1, bells: [] },
+  { id: 'north', x: 118, z: -604, r: 5, head: -36, foot: -335, bed: -320, turn: 1.1, bells: [] },
   {
     id: 'west',
     x: -610,
@@ -73,11 +79,22 @@ export const pylons: readonly Pylon[] = [
     r: 4.8,
     head: -30,
     foot: -335,
+    bed: -179,
     turn: 0.4,
     bells: [{ id: 'west_bell', y: -92 }],
   },
-  { id: 'edge', x: -574, z: 20, r: 4.4, head: -52, foot: -300, turn: 0.8, bells: [] },
-  { id: 'corner', x: -300, z: -404, r: 4.8, head: -48, foot: -335, turn: 0.1, bells: [] },
+  { id: 'edge', x: -574, z: 20, r: 4.4, head: -52, foot: -300, bed: -243, turn: 0.8, bells: [] },
+  {
+    id: 'corner',
+    x: -300,
+    z: -404,
+    r: 4.8,
+    head: -48,
+    foot: -335,
+    bed: -318,
+    turn: 0.1,
+    bells: [],
+  },
   {
     id: 'south',
     x: 268,
@@ -85,6 +102,7 @@ export const pylons: readonly Pylon[] = [
     r: 4.8,
     head: -24,
     foot: -270,
+    bed: -244,
     turn: 0.6,
     bells: [{ id: 'south_bell', y: -66 }],
   },
