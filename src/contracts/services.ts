@@ -531,6 +531,8 @@ export interface SurvivalService {
   readonly rated: number;
   /** The worst thing happening now, or null. */
   readonly strain: Strain | null;
+  /** Deeper than the suit can bear. */
+  readonly crushing: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------
