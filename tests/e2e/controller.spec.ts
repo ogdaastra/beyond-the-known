@@ -384,3 +384,48 @@ test('the habitat builder comes out into the hand, and shows its list when it is
   await press(page, 'X');
   await expect(menu(page)).toBeHidden();
 });
+
+test('View opens the page that a pill speaks of, while it is up', async ({ page }) => {
+  await plugIn(page);
+  await enter(page);
+  // Only a pad that was last touched says what View does.
+  await press(page, 'LS');
+  const title = await page.evaluate(() => {
+    const game = (window as Host).__BTK__;
+    const [first] = game?.content.bundle.discoveries ?? [];
+    if (!game || !first) throw new Error('Nothing to find');
+    game.discovery.record(first.id as Parameters<typeof game.discovery.record>[0]);
+    return first.title;
+  });
+  const pill = page.locator('.hud-notification[data-page]');
+  await expect(pill).toContainText('View');
+  await press(page, 'View');
+  const kit = menu(page);
+  await expect(kit.locator('.kit-detail h3')).toHaveText(title);
+  // The row says that it is new for a moment, and then where it was found.
+  const [fresh, place] = [
+    kit.locator('.kit-when > span').first(),
+    kit.locator('.kit-when > span + span'),
+  ];
+  if (await fresh.count()) await expect(place).toHaveCSS('opacity', '1', { timeout: 10000 });
+  await press(page, 'View');
+  await expect(kit).toBeHidden();
+  await expect(pill).toHaveCount(0, { timeout: 30000 });
+  // With no pill left it is the pack again.
+  await press(page, 'View');
+  await expect(kit.getByRole('tab', { name: 'Pack' })).toHaveAttribute('aria-selected', 'true');
+  await press(page, 'B');
+
+  await page.evaluate(() => {
+    const game = (window as Host).__BTK__;
+    const item = game?.content.bundle.deposits?.[0]?.yields[0]?.item;
+    if (!game || !item) throw new Error('No deposit');
+    game.bus.emit('site:surveyed', { name: 'A seam', item: item as never, nearby: 0 });
+  });
+  await expect(pill).toContainText('Details in jotter · Materials');
+  await press(page, 'View');
+  await expect(kit.getByRole('tab', { name: 'Materials' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});

@@ -437,6 +437,7 @@ export class KitMenu implements GameSystem {
     if (!services || dialog.open || this.root.querySelector(MENU)) return;
     this.tidy();
     this.lay.clear();
+    this.findings?.opened();
     this.bench = bench;
     const first = this.kit.pack.contents().findIndex(Boolean);
     this.picked = this.hold || first < 0 ? null : { place: 'pack', index: first };
@@ -1089,11 +1090,31 @@ export class KitMenu implements GameSystem {
     if (services.clock.paused) return;
     const own = { walk: true };
     const { input } = services;
-    if (input.wasPressed('inventory')) this.begin(this.beside() ?? null, 'pack', own);
+    const notice = this.noticed();
+    // A controller has no button for the jotter itself, so the pack's does this while a pill stands.
+    const asked =
+      input.wasPressed('journal') || (input.device === 'pad' && input.wasPressed('inventory'));
+    if (notice && asked) this.follow(notice);
+    else if (input.wasPressed('inventory')) this.begin(this.beside() ?? null, 'pack', own);
     else if (input.wasPressed('journal')) {
       this.findings?.catchUp();
       this.begin(this.beside() ?? null, 'findings', own);
     }
+  }
+
+  /** The newest pill in view that says where in the jotter to read on. */
+  private noticed(): DOMStringMap | undefined {
+    const pills = this.root.querySelectorAll<HTMLElement>(
+      '.hud-notification[data-page]:not([data-leaving])',
+    );
+    return pills[pills.length - 1]?.dataset;
+  }
+  private follow({ page, entry }: DOMStringMap): void {
+    const tab = page === 'materials' ? 'materials' : 'findings';
+    if (tab === 'materials') this.materials?.goTo(entry);
+    else if (entry) this.findings?.goTo('all', entry);
+    else this.findings?.catchUp();
+    this.begin(this.beside() ?? null, tab, { walk: true });
   }
 
   dispose(): void {

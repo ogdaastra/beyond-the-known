@@ -48,6 +48,12 @@ interface Found {
   /** Where to go on with it, and the key that opens that, if one does. */
   readonly way: string;
   readonly key?: InputAction;
+  /**
+   * The page of the jotter that has the details, and what to choose on it. While the pill stands,
+   * the jotter's key goes there, and so does the button on a controller that opens the pack.
+   */
+  readonly page?: 'findings' | 'materials';
+  readonly entry?: string | undefined;
 }
 
 /**
@@ -122,8 +128,10 @@ export function createNotices(root: HTMLElement) {
     active.set(text, { item, count, timer });
   };
 
-  const show = ({ sign, over, title, species, deep, way: where, key }: Found) => {
+  const show = ({ sign, over, title, species, deep, way: where, key, page, entry }: Found) => {
     const item = pill('found');
+    if (page) item.dataset['page'] = page;
+    if (entry) item.dataset['entry'] = entry;
     const disc = document.createElement('i');
     disc.append(icon(sign));
     const said = document.createElement('span');
@@ -163,16 +171,21 @@ export function createNotices(root: HTMLElement) {
             deep: added.entry === 'depth',
             way: 'Jotter · Findings',
             key: 'journal',
+            page: 'findings',
+            // A depth or a realisation has no row of its own in the list.
+            entry: added.entry === 'finding' ? added.id : undefined,
           });
         }),
-        bus.on('site:surveyed', ({ name, species, nearby }) => {
+        bus.on('site:surveyed', ({ name, species, nearby, item }) => {
           waiting.push({
             sign: 'material',
             over: nearby ? 'Surveyed · more of it marked nearby' : 'Surveyed',
             title: name,
             species,
             way: 'Details in jotter · Materials',
-            key: 'inventory',
+            key: 'journal',
+            page: 'materials',
+            entry: item,
           });
         }),
         bus.on('blueprint:recovered', ({ recipe, name, found, needed }) => {
