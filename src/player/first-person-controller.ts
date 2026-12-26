@@ -47,6 +47,8 @@ export interface ControllerOptions {
   readonly gust?: () => Vec2 | null;
   /** Something heavy moving them aside, in metres a second on XZ, or null. Nobody stands firm. */
   readonly shove?: () => Vec2 | null;
+  /** How still they hold for something that they have a hand on, from 0 to 1. */
+  readonly still?: () => number;
   /** Handheld propulsion fitted now, or null. */
   readonly drive?: () => HandDrive | null;
   /** The vehicle carrying the player, or null on foot and in the water. */
@@ -508,7 +510,7 @@ export class FirstPersonController implements GameSystem {
       return;
     }
     const [dx, dy] = input.lookDelta();
-    const sensitivity = this.options.sensitivity ?? 0.002;
+    const sensitivity = (this.options.sensitivity ?? 0.002) * this.loose;
     this.yaw = (this.yaw - dx * sensitivity) % (2 * Math.PI);
     const pitch = this.pitch + dy * sensitivity * (this.options.invertY ? 1 : -1);
     this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, pitch));
@@ -663,6 +665,11 @@ export class FirstPersonController implements GameSystem {
     services.bus.emit('player:dive-changed', { depth, breath: this.breath, phase });
   }
 
+  /** What is left of their own movements and those of the water, from 0 to 1. */
+  private get loose(): number {
+    return 1 - (this.options.still?.() ?? 0);
+  }
+
   private get suit() {
     return this.options.suit?.();
   }
@@ -722,8 +729,9 @@ export class FirstPersonController implements GameSystem {
       }
     }
     const { input } = services;
-    const forward = input.amount('move_forward') - input.amount('move_back');
-    const right = input.amount('move_right') - input.amount('move_left');
+    const { loose } = this;
+    const forward = (input.amount('move_forward') - input.amount('move_back')) * loose;
+    const right = (input.amount('move_right') - input.amount('move_left')) * loose;
     const running = this.sprint && !this.crouch && (forward !== 0 || right !== 0);
     const speed = swimming
       ? SWIM_SPEED * (this.suit?.swimSpeed ?? 1)
@@ -764,7 +772,9 @@ export class FirstPersonController implements GameSystem {
       this.releaseDive = down && (this.lifted || this.releaseDive);
       const inputY = this.lifted
         ? 1
-        : Number(input.isDown('swim_up')) - Number(down && !this.releaseDive);
+        : loose < 0.5
+          ? 0
+          : Number(input.isDown('swim_up')) - Number(down && !this.releaseDive);
       // Coast to a stop on release, and hold that depth. Only settle to the waterline with the eye
       // in air, or on the way up again after falling in.
       if (inputY !== 0) this.dunked = false;
@@ -837,6 +847,7 @@ export class FirstPersonController implements GameSystem {
         if (!this.lifted) this.delta[1] += (flow - held) * dt;
         this.delta[2] += water.current[2] * dt;
       }
+      for (const i of [0, 1, 2] as const) this.delta[i] *= loose;
     } else if (climbing) {
       this.jumpBuffer = 0;
       this.verticalSpeed = 0;

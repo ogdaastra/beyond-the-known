@@ -19,6 +19,7 @@ function pool(
   risingCurrent = () => false,
   drive?: () => HandDrive | null,
   room?: () => { stale: boolean } | null,
+  still = () => 0,
 ) {
   const feet: [number, number, number] = [x, y, 0];
   const held = new Set<InputAction>();
@@ -46,6 +47,7 @@ function pool(
     hasReserve,
     risingCurrent,
     inAirStream,
+    still,
     ...(drive && { drive }),
   });
   player.init({
@@ -435,6 +437,37 @@ it('can reach the deep floor and hold position with the field reserve', () => {
     advance(60 * 28);
     expect(feet[1] === -53).toBe(equipped);
   }
+});
+
+it('stays where it is while a hand is on an animal, and is carried on afterwards', () => {
+  let still = 0;
+  const hold = () => still;
+  const { feet, held, advance } = pool(
+    ...([
+      210,
+      -5,
+      [0.3, 0.2, 0.3],
+      -10,
+      undefined,
+      false,
+      undefined,
+      undefined,
+      undefined,
+    ] as const),
+    undefined,
+    hold,
+  );
+  advance(30);
+  still = 1;
+  held.add('move_forward');
+  held.add('swim_up');
+  const at = [...feet];
+  advance(120);
+  expect(feet).toEqual(at);
+  still = 0;
+  held.clear();
+  advance(60);
+  expect(feet[0]).toBeGreaterThan((at[0] ?? 0) + 0.2);
 });
 
 it('leaves depth under player control in the rising current', () => {

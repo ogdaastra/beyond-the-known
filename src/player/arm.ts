@@ -165,8 +165,17 @@ export class Arm {
     for (const i of [0, 1, 2, 3] as const) {
       const first = FINGERS[i];
       const c = curl[i] ?? 0;
-      // The knuckle goes first, and the tip only closes with the rest of it.
-      const bends = [1.36 * c, 1.72 * c ** 0.94, c > 0 ? 1.0 * c ** 1.25 : 1.2 * c];
+      // The knuckle goes first, and the tip only closes with the rest of it. A fist is tighter than
+      // any grip, with the tips in the palm.
+      const tight = clamp((c - 0.84) / 0.16, 0, 1);
+      // Bent back, it goes from the knuckle, and the other joints hardly give.
+      const more = Math.max(0, c);
+      const back = Math.min(0, c);
+      const bends = [
+        1.36 * c + 0.16 * tight,
+        1.72 * more ** 0.94 + 0.27 * tight + 0.4 * back,
+        more ** 1.25 + 0.2 * tight + 0.8 * back,
+      ];
       for (const j of [0, 1, 2] as const) {
         turn.setFromAxisAngle(Y, side * (bends[j] ?? 0));
         const bone = this.bone(first + j);
