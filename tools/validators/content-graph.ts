@@ -284,7 +284,9 @@ export function validateContentGraph(bundle: ContentBundle): GraphReport {
       !d.deprecated &&
       d.relatedDiscoveries.length === 0 &&
       d.reveals.length === 0 &&
-      !supporting.has(d.id)
+      !supporting.has(d.id) &&
+      // What only lives here has nothing to explain. Every plant and small animal has such a page.
+      !(d.type === 'organism' && !d.location)
     ) {
       warn(
         'isolated-discovery',

@@ -21,6 +21,8 @@ const PACE = 3;
 const AGAIN = 1;
 /** Seconds that the look has to rest on one before the scanner takes notice. */
 const DWELL = 0.15;
+/** What the scanner knows a kind by. Some have a page that is found in one place as well. */
+const growing = (page: string) => `growing_${page}`;
 /** Pieces that a form is cut into, from one end to the other. */
 const BANDS = 8;
 
@@ -158,7 +160,7 @@ export class PlantScan implements GameSystem {
       const position: [number, number, number] = [Infinity, 0, 0];
       this.spots.set(page, position);
       this.off.push(
-        this.options.watch(entityId(page), discoveryId(page), {
+        this.options.watch(entityId(growing(page)), discoveryId(page), {
           position,
           radius: SCAN_REACH,
           aim: 0,
@@ -173,7 +175,7 @@ export class PlantScan implements GameSystem {
 
   /** The one that the scanner is on, as it is drawn. */
   form(id: string): ScanLight['form'] {
-    return this.light?.id === id ? this.light.form : null;
+    return this.light && growing(this.light.id) === id ? this.light.form : null;
   }
 
   update(dt: number): void {
