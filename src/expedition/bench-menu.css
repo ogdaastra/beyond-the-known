@@ -83,6 +83,16 @@
   & .kit-rail {
     transform: translateZ(1.6em);
   }
+  /* Out of the way of what is being made behind it, until the pointer looks for it. */
+  & .kit-rail,
+  & .kit-drawer {
+    transition:
+      opacity 0.3s,
+      translate 0.3s;
+  }
+  &[data-aside] :is(.kit-rail, .kit-drawer) {
+    opacity: 0;
+  }
   & .kit-tray {
     /* A drawer is as deep as what is in it. */
     height: auto;
@@ -104,6 +114,16 @@
   & .kit-status:not(:empty) {
     flex: none;
     padding: 0.25em 1.1em;
+  }
+}
+/* The drawer is the one next to the machine on either side, because that gives way. */
+.bench-menu[data-stood][data-wall][data-hand='left'] .kit-body:has(> .kit-shelves) {
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  & > * {
+    grid-row: 1;
+  }
+  & > .kit-shelves {
+    grid-column: 2;
   }
 }
 /* The projector is over the corner nearest to the machine, and the light comes in from there. */
@@ -145,6 +165,9 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-motion='full'] .bench-menu[data-tear] {
     filter: url('#bench-tear');
+  }
+  [data-motion='full'] .bench-menu[data-aside] :is(.kit-rail, .kit-drawer) {
+    translate: 1.6em;
   }
   [data-motion='full'] .bench-menu[data-wall][open]:not([data-waiting]) {
     animation:

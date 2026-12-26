@@ -19,6 +19,7 @@ import { shelve, type Goods } from './recipe-shelves';
 import { isSign } from './shelf-signs';
 import { Shelves, type Shelf, type Tile } from './shelves';
 import { StandingSheet } from './standing-sheet';
+import type { Plate, Prints } from './printer';
 import type { Canvas, Site, WallProjector } from './wall-projector';
 import './bench-menu.css';
 
@@ -42,6 +43,8 @@ const FRESH = 0.4;
 const CHECK = 0.5;
 /** Both hands are on something else. */
 const BUSY = ['use_equipment', 'scan', 'glance'] as const;
+/** Pixels that the pointer goes over the drawer before that comes back from beside the plate. */
+const STIR = 40;
 /** How often a running machine is heard, in seconds, and how long before the end no more. */
 const [HUM, LAST] = [0.9, 0.6];
 
@@ -73,6 +76,8 @@ export class BenchMenu implements GameSystem {
   private readonly status = el('p', 'kit-status');
   private readonly button = button;
   private bench: Bench | null = null;
+  /** Where what is made here is laid down. */
+  private plate: Plate | null = null;
   private readonly shelves = new Shelves();
   /** What can be made here, by what it is, and the way that was chosen where there are several. */
   private readonly goods = new Map<string, Goods>();
@@ -105,6 +110,8 @@ export class BenchMenu implements GameSystem {
   private checked = 0;
   /** They took hold of it from further off than it would have greeted them. */
   private far = FAR;
+  /** How far the pointer went over the drawer while that is out of the way. Then it is wanted. */
+  private stirred = 0;
   /** Something that it shows has changed. */
   private stale = false;
   /** The mouse is to turn the view again, as soon as the browser allows that. */
@@ -118,6 +125,8 @@ export class BenchMenu implements GameSystem {
     private readonly makers: (target: EntityId) => Maker | null = () => null,
     /** Whether a machine opens by itself. Else it waits to be used. */
     private readonly greets: () => boolean = () => true,
+    /** Shows what is made while it is. */
+    private readonly prints?: Prints,
   ) {}
 
   init(services: GameServices): void {
@@ -158,6 +167,22 @@ export class BenchMenu implements GameSystem {
       'mousedown',
       (event) => {
         if (this.host) event.preventDefault();
+      },
+      { signal },
+    );
+    // The drawer hangs before the plate, so it gives way to what is being made there.
+    dialog.addEventListener(
+      'pointermove',
+      ({ target, movementX, movementY }) => {
+        if (target instanceof Element && target.closest('.kit-shelves'))
+          this.stirred += Math.hypot(movementX, movementY);
+      },
+      { signal },
+    );
+    dialog.addEventListener(
+      'focusin',
+      ({ target }) => {
+        if (target instanceof Element && target.closest('.kit-shelves')) this.stirred = STIR;
       },
       { signal },
     );
@@ -344,6 +369,7 @@ export class BenchMenu implements GameSystem {
     this.tidy();
     this.wants = false;
     this.bench = bench;
+    this.plate = site?.plate ?? bench.serves ?? null;
     this.relock = relock;
     this.sheet.lay();
     // The modal must exist before the pointer is released, or the pause menu takes over.
@@ -388,6 +414,7 @@ export class BenchMenu implements GameSystem {
     this.tidy();
     this.bench = bench;
     this.host = site;
+    this.plate = site.plate;
     this.dismissed = false;
     this.looked = this.age = this.checked = 0;
     this.far = Math.max(FAR, projector.distance(site) + 0.5);
@@ -495,7 +522,9 @@ export class BenchMenu implements GameSystem {
     this.charge.textContent = `Charge ${String(Math.floor(charge))} / ${String(capacity)}`;
     if (!key) return;
     const same = body.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
+    const { stirred } = this;
     (same ?? body.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
+    this.stirred = stirred;
   }
 
   /** What a page drawn by somebody else may do here. */
@@ -749,6 +778,8 @@ export class BenchMenu implements GameSystem {
     }
     this.working = 0.001;
     this.job = { recipe, bench, alone: !!this.host, ran: 0, hums: 1 };
+    this.prints?.begin(recipe.result.item, this.plate, recipe.seconds);
+    this.stirred = 0;
     this.play('fabricate_run');
     this.say(`Making ${kit.name(recipe.result.item)}.`);
     this.draw();
@@ -765,17 +796,19 @@ export class BenchMenu implements GameSystem {
       this.play('fabricate_run');
     }
     this.working = Math.max(0.001, Math.min(1, job.ran / recipe.seconds));
+    this.prints?.reach(this.working);
     this.body.style.setProperty('--done', this.working.toFixed(3));
     if (this.working === 1) this.finish(recipe, job.bench);
   }
 
   private finish(recipe: RecipeDefinition, bench: Bench): void {
     const { kit, services } = this;
-    this.drop();
     if (!services) return;
     // Nothing was held back while the machine ran, so a cancelled job costs nothing.
     const worn = kit.goesOn(recipe.result.item);
     const done = kit.fabricate(recipe, bench);
+    this.prints?.end(done);
+    this.drop();
     const made = kit.items.get(recipe.result.item);
     const build = keyName(services.input, 'build');
     const next =
@@ -800,6 +833,7 @@ export class BenchMenu implements GameSystem {
   }
 
   private drop(): void {
+    this.prints?.end(false);
     this.working = 0;
     this.job = null;
     this.body.style.removeProperty('--done');
@@ -809,6 +843,8 @@ export class BenchMenu implements GameSystem {
     if (!this.services?.clock.paused) this.run(dt);
     this.attend(dt);
     if (this.host && this.stale) this.draw();
+    const aside = !!this.host && !!this.prints?.showing && this.stirred < STIR;
+    this.dialog.toggleAttribute('data-aside', aside);
     // From outside a vehicle there is no arm to hold it, and nobody says where it is.
     if (this.dialog.open && !this.host) this.sheet.settle();
   }

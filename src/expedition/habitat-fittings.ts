@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { fabricatorShape, plateAt } from './fabricator-shape';
+import { fabricatorShape } from './fabricator-shape';
 import { Forge, type Lamp } from './forge';
 
 /** Furniture and machines. Each stands with its back to -X and faces +X, on a floor at 0. */
@@ -24,13 +24,6 @@ const bake = (f: Forge, ...lamps: Lamp[]) =>
 
 function fabricator(): Fitting {
   const { body, glow } = fabricatorShape();
-  // The carriage waits over the plate.
-  body.panel(0x5b6b74, [0.34, 0.1, 0.2], { at: [-0.02, 1.7, plateAt[2]], grain: 0 }, 0.02);
-  body.cone(light, 0.06, 0.16, 20, {
-    at: [-0.02, 1.58, plateAt[2]],
-    turn: [Math.PI, 0, 0],
-    grain: 0,
-  });
   return {
     cabin: bake(body, { at: [0, 1.4, 0], colour: 0x7fe9ff, power: 1.5, reach: 0.42 }),
     glow: glow.build(0.001),

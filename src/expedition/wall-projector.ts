@@ -16,6 +16,7 @@ import {
 import { SYSTEM_ORDER, type GameServices, type GameSystem, type Vec3 } from '../contracts';
 import { Forge } from './forge';
 import type { Frame } from './moving-room';
+import type { Plate } from './printer';
 import type { Sheet } from './standing-sheet';
 
 /** A machine with a projector in its hood: where it stands, and which way its front looks. */
@@ -35,6 +36,8 @@ export interface Site {
   readonly hatch: { readonly face: number; readonly up: number; readonly aside: number };
   /** The side to use, when what is beside it cannot be felt for: 1 is towards its own +Z. */
   readonly side?: 1 | -1;
+  /** Where it lays down what it makes. */
+  readonly plate: Plate;
 }
 
 /** Whoever draws on the sheet. */

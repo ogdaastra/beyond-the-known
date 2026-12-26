@@ -113,6 +113,7 @@ import { Regard } from './expedition/regard';
 import { BenchMenu, type Maker, type OpenBench } from './expedition/bench-menu';
 import { KitMenu } from './expedition/kit-menu';
 import { Seat } from './expedition/seat';
+import { Printer } from './expedition/printer';
 import { WallProjector } from './expedition/wall-projector';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
@@ -1071,18 +1072,20 @@ async function boot(): Promise<void> {
       return refusal;
     };
     const projector = new WallProjector(still, regard.glance);
+    const printer = new Printer(still);
     const works: BenchMenu = (atWork = new BenchMenu(
       uiRoot,
       kit,
       projector,
       (target) => camp.maker(target) ?? habitats?.maker(target) ?? aboard(target),
       () => settings.values.makersGreet,
+      printer,
     ));
     const open: OpenBench = (bench, page, site) => {
       if (page === 'make') works.open(bench, site);
       else menu?.open(bench, page);
     };
-    const camp = new SurveyCraft(interaction, kit.craft, open, () => works.working, still);
+    const camp = new SurveyCraft(interaction, kit.craft, open, still);
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
     const animals = new Map(
       content.bundle.creatures
@@ -1179,8 +1182,11 @@ async function boot(): Promise<void> {
       Parameters<Shipyard['work']>[1],
       (vessel: Vessel) => Omit<Bench, 'storage' | 'power'>
     > = {
-      galley: () => ({ name: 'Galley', verb: 'Cook', station: 'galley' }),
-      bench: () => ({ name: 'Workbench' }),
+      galley: (vessel) => ({
+        ...{ name: 'Galley', verb: 'Cook', station: 'galley' },
+        ...horizons.servery(vessel, 'galley'),
+      }),
+      bench: (vessel) => ({ name: 'Workbench', ...horizons.servery(vessel, 'bench') }),
       maker: () => ({ name: 'Fabricator' }),
       // It asks a home for nothing but what is in its lockers, and her stores do as well.
       laboratory: ({ storage }) => {
@@ -1300,6 +1306,7 @@ async function boot(): Promise<void> {
       regard,
       works,
       projector,
+      printer,
       edges,
       new ItemFeed(uiRoot, kit),
       watch,
