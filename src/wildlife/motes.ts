@@ -50,6 +50,7 @@ export class Motes {
       transparent: true,
       depthWrite: false,
       fog: true,
+      userData: { inSea: true },
       // Premultiplied, so that one draw holds both glowing points and dull ones.
       blending: CustomBlending,
       blendSrc: OneFactor,
@@ -71,6 +72,7 @@ export class Motes {
         attribute vec2 look;
         uniform float time, tall;
         varying float kind, fade, away, turn, thick, tint;
+        varying vec3 place;
         void main() {
           float age = time - from.w;
           float t = age / max(0.001, push.w);
@@ -87,6 +89,7 @@ export class Motes {
           thick = mist ? 0.07 : 0.6;
           if (mist) at = from.xyz + push.xyz * (1.0 - exp(-1.9 * age)) / 1.9;
           else if (spray) at.y -= 4.4 * age * age;
+          place = at;
           vec4 view = viewMatrix * vec4(at, 1.0);
           away = -view.z;
           fade = (t < 0.0 || t > 1.0 || away < 0.15) ? 0.0
@@ -101,6 +104,8 @@ export class Motes {
         }
       `,
       fragmentShader: /* glsl */ `
+        #include <sea_from_above>
+        varying vec3 place;
         uniform vec3 spark, silt, spray, halo, pale;
         uniform float light, time;
         #ifdef FOG_EXP2
@@ -130,6 +135,10 @@ export class Motes {
           }
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
+          // Premultiplied, so the colour is taken out of its cover first. Glow has none.
+          float cover = gl_FragColor.a;
+          vec4 sunk = seaSunk(gl_FragColor.rgb / (cover > 0.0 ? cover : 1.0), place);
+          gl_FragColor = vec4(sunk.rgb * (cover > 0.0 ? cover : 1.0), cover) * sunk.a;
         }
       `,
     });

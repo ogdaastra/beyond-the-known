@@ -322,6 +322,7 @@ class Commotion {
       geometry,
       new ShaderMaterial({
         uniforms: this.uniforms,
+        userData: { inSea: true },
         transparent: true,
         depthWrite: false,
         blending: CustomBlending,
@@ -338,6 +339,7 @@ class Commotion {
           varying vec4 vTint;
           varying vec3 vMade;
           varying float vSeed;
+          varying vec3 vWhere;
           void main() {
             float s = now - born.w;
             float t = s / max(0.01, moving.w);
@@ -353,6 +355,7 @@ class Commotion {
             at.y -= 0.5 * made.w * s * s * drop - soft * (-made.w) * s;
             at.y += bubble * (1.4 + 0.8 * vSeed) * s;
             at.xz += bubble * 0.06 * vec2(sin(s * 9.0 + vSeed * 40.0), cos(s * 7.0 + vSeed * 30.0));
+            vWhere = at;
             float size = mix(made.y, made.z, soft * sqrt(clamp(t, 0.0, 1.0)) + bubble * t);
             vec4 view = viewMatrix * vec4(at, 1.0);
             float shows = mix(smoothstep(0.0, 0.1, t) * (1.0 - t) * (1.0 - t), 1.0 - smoothstep(0.75, 1.0, t), 1.0 - soft);
@@ -374,10 +377,12 @@ class Commotion {
             gl_Position = t < 0.0 || t > 1.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * view;
           }`,
         fragmentShader: `
+          #include <sea_from_above>
           varying vec2 vAt;
           varying vec4 vTint;
           varying vec3 vMade;
           varying float vSeed;
+          varying vec3 vWhere;
           float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
           float noise(vec2 p) {
             vec2 i = floor(p), f = fract(p);
@@ -417,6 +422,9 @@ class Commotion {
             gl_FragColor = vec4(colour, 1.0);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
+            vec4 sunk = seaSunk(gl_FragColor.rgb, vWhere);
+            gl_FragColor.rgb = sunk.rgb;
+            a *= sunk.a;
             // Light of its own is added to what is behind it. Everything else covers it.
             gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1.0 - vMade.y));
           }`,

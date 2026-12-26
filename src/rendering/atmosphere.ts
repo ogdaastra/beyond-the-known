@@ -70,12 +70,21 @@ function installFog(material: Material, sea: SeaLight, relief: Relief, open?: Op
   material.needsUpdate = true;
 }
 
+/** An authored shader that asks to be told where the water is, on a mesh or on points. */
+function tellOfSea(object: Object3D, sea: SeaLight): void {
+  const { material } = object as Partial<Mesh>;
+  if (!(material instanceof ShaderMaterial) || !material.userData['inSea']) return;
+  sea.weave();
+  Object.assign(material.uniforms, sea.uniforms);
+}
+
 export function applyHeightFog(
   object: Object3D,
   sea: SeaLight,
   relief: Relief,
   open?: OpenSky,
 ): void {
+  tellOfSea(object, sea);
   if (!(object instanceof Mesh)) return;
   const materials = (object as Mesh).material;
   if (Array.isArray(materials))

@@ -1,6 +1,7 @@
 import {
   AdditiveBlending,
   MathUtils,
+  ShaderChunk,
   Vector2,
   Vector3,
   Vector4,
@@ -12,11 +13,29 @@ import type { Vec3, WaterSurface } from '../contracts';
 import { causticMap } from './caustics';
 import { createDiveLight, lamp } from './dive-light';
 import { createRooms, roomUniforms } from './deep-rooms';
-import { FAINT, seaLoss, seaOptics } from './sea-optics';
+import { FAINT, seaLoss, seaOptics, seaWater } from './sea-optics';
 
 // Bound the cost of the optional floor treatment. All rectangles still get a
 // surface, fog and immersion, even in a world with more than eight footprints.
 const LIMIT = 8;
+
+const seaFind = `
+  // The first rectangle is a high lake. Most dry land is lower than it, but higher than
+  // every other surface. Keep that common case out of the loop, preserving overlap order.
+  bool seaContains(vec4 rect, vec2 p) {
+    return all(greaterThanEqual(p, rect.xy)) && all(lessThan(p, rect.zw));
+  }
+  float seaDepthAt(vec3 p) {
+    if (p.y >= seaTop || seaCount == 0) return 0.0;
+    if (p.y < seaLevel[0] && seaContains(seaBounds[0], p.xz)) return seaLevel[0] - p.y;
+    if (p.y >= seaRestTop) return 0.0;
+    for (int i = 1; i < ${LIMIT}; i++) {
+      if (i >= seaCount) break;
+      if (p.y < seaLevel[i] && seaContains(seaBounds[i], p.xz)) return seaLevel[i] - p.y;
+    }
+    return 0.0;
+  }
+`;
 
 const declarations = `
   varying vec3 seaPosition;
@@ -34,21 +53,7 @@ const declarations = `
     vec2 run = b - a;
     return distance(p, a + run * clamp(dot(p - a, run) / max(0.01, dot(run, run)), 0.0, 1.0));
   }
-  // The first rectangle is a high lake. Most dry land is lower than it, but higher than
-  // every other surface. Keep that common case out of the loop, preserving overlap order.
-  bool seaContains(vec4 rect, vec2 p) {
-    return all(greaterThanEqual(p, rect.xy)) && all(lessThan(p, rect.zw));
-  }
-  float seaDepthAt(vec3 p) {
-    if (p.y >= seaTop || seaCount == 0) return 0.0;
-    if (p.y < seaLevel[0] && seaContains(seaBounds[0], p.xz)) return seaLevel[0] - p.y;
-    if (p.y >= seaRestTop) return 0.0;
-    for (int i = 1; i < ${LIMIT}; i++) {
-      if (i >= seaCount) break;
-      if (p.y < seaLevel[i] && seaContains(seaBounds[i], p.xz)) return seaLevel[i] - p.y;
-    }
-    return 0.0;
-  }
+  ${seaFind}
   ${seaOptics}
 `;
 
@@ -343,3 +348,33 @@ export function createSeaLight() {
     },
   };
 }
+
+/**
+ * For what has a shader of its own and may lie under water, such as a cloud of silt. Seen from above
+ * the surface it has the water over it, as the bed does. From under the water nothing changes.
+ * Its material sets
+ * `userData.inSea`, includes `<sea_from_above>` and calls `seaSunk` with a place in the world.
+ */
+(ShaderChunk as Record<string, string>)['sea_from_above'] = `
+  uniform vec4 seaBounds[${LIMIT}];
+  uniform float seaLevel[${LIMIT}];
+  uniform int seaCount;
+  uniform float seaTop, seaRestTop, seaEyeDepth;
+  ${seaWater}
+  ${seaFind}
+  // The colour that is left, and how much of it still shows.
+  vec4 seaSunk(vec3 colour, vec3 at) {
+    if (seaEyeDepth > 0.0) return vec4(colour, 1.0);
+    float deep = seaDepthAt(at);
+    if (deep <= 0.0) return vec4(colour, 1.0);
+    float path = distance(at, cameraPosition);
+    float rise = max(0.05, cameraPosition.y - at.y - deep);
+    float wet = path * deep / (rise + deep);
+    vec3 left = exp(-seaClear * wet);
+    colour = colour * left + seaOpenHue(0.7 * deep + 0.12 * wet) * 0.92 * seaSun * (1.0 - left);
+    // The surface mirrors the sky at a low angle, and a long way down is lost in the water.
+    float facing = max(0.03, (cameraPosition.y - at.y) / max(path, 0.001));
+    float shows = (0.98 - 0.98 * pow(1.0 - facing, 5.0)) * (1.0 - smoothstep(14.0, 62.0, wet));
+    return vec4(colour, shows);
+  }
+`;
