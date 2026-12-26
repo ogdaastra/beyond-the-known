@@ -1,5 +1,5 @@
 import { Float32BufferAttribute, Vector3, type BufferGeometry } from 'three';
-import { Growth, blend, dice, mix, smooth, type Triple } from './growth';
+import { Growth, blend, clamp, dice, mix, smooth, type Triple } from './growth';
 
 /** Every form stands one unit tall with its foot at the origin. `far` is the same shape, cheaper. */
 export type Form = (far: boolean) => BufferGeometry;
@@ -451,51 +451,71 @@ export const crust: Form = (far) => {
 export const creeper: Form = (far) => {
   const g = new Growth();
   const roll = dice(71);
-  for (let i = 0; i < (far ? 5 : 10); i++) {
-    const start = (roll() - 0.5) * 0.7;
-    const long = 0.55 + 0.45 * roll();
-    const sway = roll() * TURN;
-    const steps = far ? 4 : 9;
+  const count = far ? 6 : 11;
+  for (let i = 0; i < count; i++) {
+    // They start close together and part on their way down.
+    const lane = (i + 0.5) / count - 0.5;
+    const start = lane * 0.34 + 0.05 * (roll() - 0.5);
+    const long = (0.5 + 0.5 * roll()) * (1 - 0.7 * lane * lane);
+    const [sway, bend] = [roll() * TURN, 0.03 + 0.04 * roll()];
+    const steps = far ? 4 : 10;
     const spine = Array.from({ length: steps + 1 }, (_, k): Triple => {
       const t = k / steps;
+      // Both ends lie on the rock, and it hardly lifts between them.
       return [
-        start + 0.07 * Math.sin(t * 5 + sway),
-        0.05 + 0.09 * Math.sin(Math.PI * Math.min(1, t * 1.15)),
+        start + lane * 0.5 * t + bend * Math.sin(t * 6 + sway),
+        0.008 + 0.045 * Math.sin(Math.PI * t) * (0.6 + 0.4 * Math.sin(t * 9 + sway)),
         t * long,
       ];
     });
     g.strip(
       spine,
-      [1, 0, 0],
-      (t) => (far ? 0.12 : 0.022) * (1 - 0.7 * t),
-      (t) => [blend(0x3b3a33, far ? 0x9a8b52 : 0x7c6a45, t), t * 0.35],
+      [-1, 0, 0],
+      (t) => (far ? 0.12 : 0.013) * (1 - 0.7 * t),
+      (t) => [blend(0x3b3a33, far ? 0x8f8650 : 0x7c6a45, t), t * 0.35],
     );
     if (far) continue;
-    for (let k = 1; k <= steps; k++) {
-      const at = spine[k];
+    // A whole runner turns at once, and its youngest leaves are the last to.
+    const turned = roll();
+    for (let k = 0; k <= steps; k++) {
+      const [at, t] = [spine[k], k / steps];
       if (!at) continue;
-      for (const hand of [-1, 1]) {
-        const size = 0.085 * (1 - 0.45 * (k / steps)) * (0.75 + 0.5 * roll());
-        const warm = roll() > 0.72;
+      const own = k % 2 ? 1 : -1;
+      for (const hand of k % 3 ? [own] : [own, -own]) {
+        const size = 0.1 * (1 - 0.5 * t) * (0.65 + 0.6 * roll());
+        const way = 0.45 + 0.75 * roll();
+        const [out, on] = [hand * Math.cos(way), Math.sin(way)];
+        const lift = 0.02 + 0.035 * roll();
+        const warm = clamp(turned * 1.7 - 0.75 - 0.5 * t + 0.35 * roll());
+        const [foot, tip] = [blend(0x4a5c36, 0x7c3a38, warm), blend(0xb4bd74, 0xe39a70, warm)];
         g.leaf(
-          [
-            at,
-            [at[0] + hand * size * 0.6, at[1] + 0.035, at[2] + size * 0.4],
-            [at[0] + hand * size * 1.1, at[1] + 0.005, at[2] + size * 0.8],
-          ],
-          [0.5, 0, 0.86 * -hand],
-          (s) => size * (1.05 - s * s),
-          (s) => [
-            blend(warm ? 0x8c3f3f : 0x5a6a3f, warm ? 0xf0a478 : 0xc3c57c, s),
-            0.3 * (k / steps),
-          ],
-          0.3,
+          LEAF.map(([along, up]): Triple => [
+            at[0] + out * size * along,
+            at[1] + lift * up,
+            at[2] + on * size * along,
+          ]),
+          [-on, 0.1 * hand, out],
+          (s) => size * (LEAF_WIDE[Math.round(s * 5)] ?? 0),
+          // Its rib and its foot are darker than its rim.
+          (s, edge) => [blend(foot, tip, 0.3 + 0.45 * s + 0.3 * Math.abs(edge)), 0.3 * t],
+          -0.2,
         );
       }
     }
   }
   return g.build();
 };
+/** How wide a creeper's leaf is at each of the places in `LEAF`. */
+const LEAF_WIDE = [0.22, 0.8, 0.98, 0.78, 0.4, 0];
+/** How far along a creeper's leaf goes, and how high it stands there. */
+const LEAF = [
+  [0.1, 0.2],
+  [0.22, 0.65],
+  [0.48, 1],
+  [0.78, 0.95],
+  [1.02, 0.6],
+  [1.22, 0.1],
+] as const;
 
 /**
  * Half plates that stand out from a steep face, one above another. Local +Y is out of the rock and
