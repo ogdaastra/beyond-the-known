@@ -25,9 +25,12 @@ const strains: Record<Strain, string> = {
   heat: 'TOO HOT',
   pressure: 'TOO DEEP',
   air: 'NO AIR',
+  bends: 'KEEP STILL',
   hunger: 'NO FOOD',
   thirst: 'NO WATER',
 };
+/** It is about to hurt them, and only they can do something about it. */
+const rushes = { up: 'ASCENDING TOO FAST', down: 'SINKING TOO FAST' } as const;
 /** Seconds that the wrist takes to come up, and that it stays up for by itself. */
 const TURN = 0.24;
 const LOOK = 2.4;
@@ -60,6 +63,7 @@ export class Wrist {
   private gasping = false;
   private news: { text: string; until: number } | null = null;
   private strain: Strain | null = null;
+  private hurried = 0;
   private vessel: GameEventMap['vehicle:instruments'] = null;
   private motor: number | null = null;
   /** How far the wrist is up, from 0 to 1, and how flat it lies there. */
@@ -182,7 +186,12 @@ export class Wrist {
    */
   /** While the hand is `full`, the wrist waits until it has put down what it holds. */
   update(real: number, free: boolean, still: boolean, landed?: number, full = false): void {
-    const { bus, clock, input } = this.services;
+    const { bus, clock, input, survival } = this.services;
+    const { warnings: told = 0, rush = null } = survival?.bends ?? {};
+    if (told > this.hurried) this.warn();
+    this.hurried = told;
+    // It stays up for as long as they go on.
+    if (rush && this.looking > 0) this.looking = Math.max(this.looking, 0.6);
     if (this.buzzing) bus?.emit('audio:cue', { cue: warnings[this.buzzing], position: null });
     this.buzzing = null;
     const picture = this.picture();
@@ -213,7 +222,6 @@ export class Wrist {
     if (now < this.polled + 0.25 && this.polled <= now && this.polled >= 0) return;
     this.polled = now;
     if (this.news && now > this.news.until) this.news = null;
-    const { survival } = this.services;
     this.unit.show(
       this.reading(survival ? Math.round(survival.temperature) : null, this.clockFace()),
     );
@@ -251,7 +259,14 @@ export class Wrist {
       .filter(([, level, least]) => level <= least)
       .sort((a, b) => a[1] - b[1])
       .map(([name, level]) => `${name} ${percent(level)}`)[0];
-    const failing = strain ? strains[strain] : this.gasping ? 'LOW AIR' : worst;
+    const rush = survival?.bends.rush;
+    const failing = rush
+      ? rushes[rush]
+      : strain
+        ? strains[strain]
+        : this.gasping
+          ? 'LOW AIR'
+          : worst;
     const health = { name: 'HEALTH', level: condition, low: !!strain || condition <= 0.4 };
     if (vessel) {
       const { hull, charge, state, depth, speed } = vessel;

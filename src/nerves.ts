@@ -79,7 +79,8 @@ export class Nerves implements GameSystem {
     const { services } = this;
     if (!services || services.clock.paused || dt <= 0) return;
     const { survival } = services;
-    const { condition = 1, warmth = 1 } = survival ?? {};
+    const { condition = 1, warmth = 1, bends } = survival ?? {};
+    const dizzy = ramp(bends?.level ?? 0, 0.3, 0.9);
     const lost = (this.health ?? condition) - condition;
     this.health = condition;
     if (lost > BLOW && condition > 0) this.shock('blow', min(1, 0.3 + 3.5 * lost));
@@ -87,9 +88,9 @@ export class Nerves implements GameSystem {
     this.after *= exp(-dt / SHAKES);
     const [fear, cold] = [this.fear(), 1 - ramp(warmth, 0.08, 0.36)];
     const harm = 1 - ramp(condition, 0.05, 0.32);
-    const shakes = max(cold, 0.7 * ramp(fear, 0.6, 1), 0.7 * harm, 0.8 * this.after);
+    const shakes = max(cold, 0.7 * ramp(fear, 0.6, 1), 0.7 * harm, 0.8 * this.after, 0.9 * dizzy);
     this.tremble += (shakes - this.tremble) * (1 - exp(-3 * dt));
-    const holds = max(ramp(fear, 0.2, 0.9), 0.6 * cold, this.after);
+    const holds = max(ramp(fear, 0.2, 0.9), 0.6 * cold, this.after, 0.7 * dizzy);
     this.clench += (holds - this.clench) * (1 - exp(-4 * dt));
   }
 

@@ -41,6 +41,8 @@ export class Ears implements GameSystem {
   readonly order = SYSTEM_ORDER.audio - 2;
   /** How far they are shut now, from 0 to 1. */
   shut = 0;
+  /** Something in their blood dulls them, from 0 to 1, for as long as it is there. */
+  daze = 0;
   private wet = false;
   private water = 0;
   private stays = 0;
@@ -135,7 +137,7 @@ export class Ears implements GameSystem {
     // It comes on slowly, and is gone all at once.
     this.press += (presses - this.press) * (1 - exp(-(presses < this.press ? 14 : 3) * dt));
 
-    this.shut = 1 - (1 - this.water) * (1 - this.press) * (1 - this.blow);
+    this.shut = 1 - (1 - this.water) * (1 - this.press) * (1 - this.blow) * (1 - this.daze);
     this.audio.ears(this.shut < 0.01 ? 0 : this.shut);
   }
 

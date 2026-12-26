@@ -184,6 +184,11 @@ export interface RenderService {
   /** They look into the sun, from 0 to 1. Their eyes close down for it, and take a while to open up. */
   dazzle?(glare: number): void;
   /**
+   * Their eyes no longer agree. The colours come apart by `split` and the picture sways by `swim`, both
+   * from 0 to 1, on everything that is seen, their own hands included.
+   */
+  reel?(split: number, swim: number, seconds: number): void;
+  /**
    * The shadow on the sea bed of one long body between it and the light. Three points from front
    * to back, and half its width in metres. Null takes it away.
    */
@@ -532,7 +537,7 @@ export interface SkyService {
 /** Explorer is relaxed, Expedition is the intended game, and Survival adds food and water. */
 export type SurvivalMode = 'explorer' | 'expedition' | 'survival';
 /** What is wearing the explorer down. */
-export type Strain = 'cold' | 'heat' | 'pressure' | 'air' | 'hunger' | 'thirst';
+export type Strain = 'cold' | 'heat' | 'pressure' | 'air' | 'bends' | 'hunger' | 'thirst';
 
 /** How the explorer is doing. Levels run from 1, which is well, to 0. */
 export interface SurvivalService {
@@ -553,6 +558,17 @@ export interface SurvivalService {
   readonly strain: Strain | null;
   /** Deeper than the suit can bear. */
   readonly crushing: boolean;
+  /** What going up or down too fast has done to them. It passes once they slow down. */
+  readonly bends: {
+    /** From 0, which is well, to 1, which nobody lives through for long. */
+    readonly level: number;
+    /** The way that they are going too fast now, or null. */
+    readonly rush: 'up' | 'down' | null;
+    /** Times that they have been warned. */
+    readonly warnings: number;
+    /** How much of their sight is gone when they are that well, both from 0 to 1. */
+    dark(condition: number): number;
+  };
 }
 
 // ---------------------------------------------------------------------------------------------

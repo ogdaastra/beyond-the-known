@@ -15,6 +15,8 @@ export interface Cut {
   readonly fade?: readonly [number, number];
   /** Seconds that the end runs into the start, for something that goes on. */
   readonly loop?: number;
+  /** Hertz of the one note to keep, as loud at the end as at the start. For ears that ring. */
+  readonly tone?: number;
   /** Which microphone of two to take. Without it both are mixed, which blurs what only one is close to. */
   readonly side?: 0 | 1;
   /**

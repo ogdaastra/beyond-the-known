@@ -7,6 +7,7 @@ import type {
   SurvivalMode,
   SurvivalService,
 } from '../contracts';
+import { Bends } from './bends';
 import type { Bath } from './deep-currents';
 import type { Loadout } from './expedition';
 
@@ -96,6 +97,8 @@ export interface Surroundings {
   readonly airless: boolean;
   /** 1 on coming out of the water, falling to 0 as the suit dries. */
   readonly wet: number;
+  /** Metres a second that they take themselves up through the water, or down below 0. */
+  readonly climb?: number;
   readonly sky: Pick<SkyService, 'daylight' | 'rain' | 'wind'>;
 }
 
@@ -170,6 +173,7 @@ export class Survival implements SurvivalService {
   crushing = false;
   /** What the water round the explorer does besides being deep. Whatever makes it so writes it. */
   readonly bath: Bath = { degrees: 0, scald: 0, brine: 0 };
+  readonly bends = new Bends();
   /** What was left behind, oldest first. */
   bags: Bag[] = [];
 
@@ -212,11 +216,14 @@ export class Survival implements SurvivalService {
       );
     }
 
+    this.bends.step(dt, at.climb ?? 0, !!at.inside);
+
     const over = at.depth - this.rated;
     this.crushing = over > 0.5 && shielding < 1;
     const harms: readonly (readonly [Strain, number])[] = [
       ['pressure', this.crushing ? (1 / 90 + over / 600) * (1 - shielding) : 0],
       ['air', at.airless ? 1 / 45 : 0],
+      ['bends', this.bends.harm],
       // Brine burns as heat does, and the same layers keep it out.
       [
         'heat',
@@ -358,6 +365,7 @@ export class Survival implements SurvivalService {
     this.food = Math.max(this.food, 0.35);
     this.water = Math.max(this.water, 0.35);
     this.strain = null;
+    this.bends.clear();
   }
 
   choose(mode: SurvivalMode): void {
@@ -373,6 +381,7 @@ export class Survival implements SurvivalService {
     this.warmth = this.condition = this.food = this.water = 1;
     this.rested = 0;
     this.strain = null;
+    this.bends.clear();
     this.bags = [];
   }
 
