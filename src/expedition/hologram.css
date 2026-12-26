@@ -170,14 +170,10 @@
   background-color: rgb(222 243 253 / 34%);
 }
 .kit-menu
-  :is(
-    .kit-actions button,
-    .plan-ways button,
-    .kit-bar button,
-    .kit-close,
-    .kit-link,
-    .kit-ways button
-  ):is(:active, [data-pressed]) {
+  :is(.kit-actions button, .plan-ways button, .kit-bar button, .kit-close, .kit-ways button):is(
+    :active,
+    [data-pressed]
+  ) {
   transform: perspective(41em) translateZ(-1.5em);
   filter: brightness(1.2);
   box-shadow: none;
@@ -217,11 +213,11 @@
   }
 }
 /* A whole button that comes up goes a little away from the pointer, and still has to feel it. */
-.kit-menu :is(.kit-actions button, .plan-ways button, .kit-bar button, .kit-close, .kit-link) {
+.kit-menu :is(.kit-actions button, .plan-ways button, .kit-bar button, .kit-close) {
   position: relative;
 }
 .kit-menu
-  :is(.kit-actions button, .plan-ways button, .kit-bar button, .kit-close, .kit-link):is(
+  :is(.kit-actions button, .plan-ways button, .kit-bar button, .kit-close):is(
     :hover,
     :focus-visible
   ) {
