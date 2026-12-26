@@ -75,6 +75,9 @@ export interface HullFrame {
   readonly lifting: number;
   /** Metres a second. */
   readonly speed: number;
+  /** Where the wings are in waiting for a swell, from 1 up to -0.7 down, and how much of one they ride. */
+  readonly beat: number;
+  readonly carried: number;
   readonly pilot: boolean;
   readonly still: boolean;
   /** Light of the lamps over the place that it hangs in, or null out in the open. */
@@ -277,6 +280,9 @@ export class MantaView {
 
   update(dt: number, frame: HullFrame): void {
     this.glow.material = frame.lit ? this.lit : this.dark;
+    // Its lights come up with the wings.
+    const eager = Math.max(0, frame.beat, frame.carried);
+    this.lit.color.setScalar(1 + 0.8 * eager);
     if (frame.lamps) this.lamps.value.copy(frame.lamps);
     else this.lamps.value.setScalar(0);
     const { pilot, motors, bend } = this;
@@ -314,7 +320,7 @@ export class MantaView {
       const lift = Math.min(1, frame.speed / 8);
       stroke.value.x = (stroke.value.x + dt * (0.8 + 4.2 * effort)) % (Math.PI * 2);
       stroke.value.y = 0.025 + 0.2 * effort;
-      stroke.value.z = 0.1 * lift - 0.16 * rise + clamp(lifting * 0.2, 0.16);
+      stroke.value.z = 0.1 * lift - 0.16 * rise + clamp(lifting * 0.2, 0.16) + 0.42 * frame.beat;
       stroke.value.w = clamp(turning * 0.15, 0.2);
       const nose = clamp(lifting * 0.16, 0.12) + 0.05 * rise;
       const bank = clamp(turning * 0.1, 0.13);
@@ -351,6 +357,8 @@ export interface CabinFrame {
   readonly flood: number | null;
   readonly still: boolean;
   readonly elapsed: number;
+  /** How close a swell is, or how much of one the wings have, from 0 to 1. */
+  readonly gather: number;
 }
 
 const LIGHT = `
@@ -587,8 +595,8 @@ export class MantaCabin {
     shared.ripple.value = wet && !frame.still ? 1.5 * Math.exp(-deep * 0.17) : 0;
     shared.time.value = frame.still ? 0 : frame.elapsed;
     const dim = frame.powered ? 1 : 0.06;
-    this.glowing.value.setRGB(0.2, 0.92, 0.86).multiplyScalar(dim);
-    this.lamps.color.setScalar(dim);
+    this.glowing.value.setRGB(0.2, 0.92, 0.86).multiplyScalar(dim * (1 + 0.5 * frame.gather));
+    this.lamps.color.setScalar(dim * (1 + 0.8 * frame.gather));
 
     if (this.submerged && !wet) shared.beads.value = 0.85;
     this.submerged = wet;

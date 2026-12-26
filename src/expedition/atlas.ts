@@ -110,6 +110,8 @@ const STEEP = 0.64;
 const TOP = 0.7;
 /** Metres that a foot goes up or down in one step. */
 const STEP_UP = 1.25;
+/** Metres ahead at which a wall can be told from a slope. */
+const SEES = 5;
 const STEP_DOWN = 1.3;
 const RUN = 1.6;
 const QUIET = 0.5;
@@ -1148,6 +1150,22 @@ export class Atlas {
     if (!chest || chest.normal[1] >= STEEP) return false;
     this.cling(chest);
     return true;
+  }
+  /** Whether there is something to climb a few steps ahead, for a pilot who looks that way. */
+  climbable(look: Vector3): boolean {
+    if (this.climbing || this.bow > 0.4) return false;
+    const { path, land } = this;
+    const way = new Vector3(look.x, 0, look.z).normalize();
+    if (way.lengthSq() < 0.5) return false;
+    const from: Vec3 = [path.x, this.floor + STEP_UP + 0.12, path.z];
+    const hit = land.ray(from, tuple(way), SEES);
+    if (!hit || hit.normal[1] >= STEEP || hit.normal[1] <= -0.6) return false;
+    if (-(hit.normal[0] * way.x + hit.normal[2] * way.z) <= 0.45) return false;
+    // It goes on over its head, and there is no roof where it would have to stand.
+    const chest = land.ray([path.x, path.y + 1, path.z], tuple(way), hit.distance + 1);
+    if (!chest || chest.normal[1] >= STEEP) return false;
+    const back = Math.max(0, hit.distance - 1.4);
+    return !land.ray([path.x + way.x * back, path.y, path.z + way.z * back], UP, 2.6);
   }
   private cling(hit: Strike): void {
     this.wall.fromArray(hit.normal);

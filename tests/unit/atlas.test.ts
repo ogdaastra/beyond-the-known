@@ -231,6 +231,22 @@ describe('the Atlas on a wall', () => {
     expect(climb.used).toBeGreaterThan(2);
   });
 
+  it('knows what it could climb before it gets there, and only when its pilot looks that way', () => {
+    const [north, aside] = [new Vector3(0, -0.3, -1), new Vector3(1, 0, 0)];
+    const suit = boarded(land(cliff), [0, 0, -1]);
+    expect(suit.climbable(north)).toBe(true);
+    expect(suit.climbable(aside)).toBe(false);
+    expect(boarded(land(cliff), [0, 0, 6]).climbable(north)).toBe(false);
+    // A slope and a step are walked up, and under a low roof there is nowhere to go.
+    expect(boarded(land([floor, hill(35)]), [0, 0, 2]).climbable(north)).toBe(false);
+    expect(boarded(land([floor, box(-9, 9, 0, 1, -12, -4)])).climbable(north)).toBe(false);
+    const roofed = [floor, box(-20, 20, 4.5, 12, -30, 6), box(-20, 20, 0, 12, -40, -4)];
+    expect(boarded(land(roofed)).climbable(north)).toBe(false);
+    run(suit, 6, pilot({ forward: 1 }));
+    expect(suit.mode).toBe('climb');
+    expect(suit.climbable(north)).toBe(false);
+  });
+
   it('goes round a rock that juts out over it', () => {
     const suit = boarded(land([...cliff, box(-15, 15, 6, 7, -6, -4)]));
     run(suit, 60, pilot({ forward: 1 }), on, () => suit.position.z < -7);

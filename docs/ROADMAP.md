@@ -18,9 +18,9 @@ Last brought up to date on 25 December 2026.
   hologram in its frame, and homes on land and under water that you can
   furnish, grow food in and study materials in. Rare materials from the deep go into better gear, parts for
   the vehicles, and rooms, light and warmth for a home at any depth.
-- **All five vehicles:** the Skimmer, the Manta, the Strider with a cabin to walk about in while it drives,
-  the Navvy that walks along the sea floor and climbs its walls, and the Horizon that is built in stages and
-  lived in while she sails. All but the Skimmer can be seen from outside.
+- **All five vehicles:** the Skimmer, the Manta that rides the swell, the Strider with a cabin to walk about
+  in while it drives, the Navvy that walks along the sea floor and climbs its walls, and the Horizon that is
+  built in stages and lived in while she sails. All but the Skimmer can be seen from outside.
 - **The bracelet:** oxygen and health at a glance on your wrist, with the pack, the materials and the
   findings as a sheet of light over it. The game goes on while you look at it. No gauges on the screen.
 - **What you find comes up at the top** in a pill of blue frosted glass. Escape has a menu of its own.

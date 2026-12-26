@@ -3,7 +3,7 @@
     "schemaVersion": 1,
     "id": "veh_horizon",
     "name": "Horizon",
-    "description": "A vessel thirty-eight metres long, with rooms to live in and a bay underneath for something smaller. She is built in stages, and she takes your home along.",
+    "description": "A home that sails. Set her course, then go below to cook or sleep while she keeps to it. She is thirty-eight metres long, built in stages, with a bay underneath for something smaller.",
     "craft": "horizon",
     "icon": "horizon",
     "tint": "#e7dec3",
@@ -36,7 +36,7 @@
     "stages": [
       {
         "name": "The shell",
-        "description": "Plating from her keel to her deck, doors, the tower and the great windows. She keeps the sea out, and can go a little way under.",
+        "description": "Plating from her keel to her deck, doors, the tower, the great windows and a bunk to sleep in. She keeps the sea out, and can go a little way under.",
         "ingredients": [
           {
             "item": "itm_night_glass",
@@ -102,7 +102,7 @@
       },
       {
         "name": "The rooms",
-        "description": "Panelling, cushions, a galley, a bunk, benches to work at and lamps to read by. From here on she is a home.",
+        "description": "Panelling, cushions, a galley, a desk, benches to work at and lamps to read by. From here on she is a home.",
         "ingredients": [
           {
             "item": "itm_horn_fibre",

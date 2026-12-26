@@ -822,6 +822,7 @@ written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Cha
 | `audio/recorded/world/sea-stones-1.ogg`    | https://archive.org/details/aporee_28240_32533                        | alas23/sala                    | Public domain |
 | `audio/recorded/world/sea-grit-1.ogg`      | https://archive.org/details/aporee_28240_32533                        | alas23/sala                    | Public domain |
 | `audio/recorded/world/water-rush-1.ogg`    | https://archive.org/details/aporee_52999_60566                        | sonoquilibrium                 | Public domain |
+| `audio/recorded/world/water-swell-1.ogg`   | https://archive.org/details/aporee_52999_60566                        | sonoquilibrium                 | Public domain |
 | `audio/recorded/world/rock-simmer-1.ogg`   | https://archive.org/details/aporee_43147_49179                        | carsten stabenow               | Public domain |
 | `audio/recorded/world/sea-halls-1.ogg`     | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data | NOAA and U.S. Navy, SanctSound | CC0           |
 | `audio/recorded/world/sea-open-1.ogg`      | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data | NOAA and U.S. Navy, SanctSound | CC0           |
