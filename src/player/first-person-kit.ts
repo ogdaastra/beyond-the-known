@@ -26,6 +26,7 @@ import {
 import { Body, type BodyMotion } from './body';
 import type { Picture } from './bracelet';
 import { CabinLight } from './cabin-light';
+import { DriveScreen } from './drive-screen';
 import { makeFieldKit } from './field-kit';
 import { findShape } from './finds';
 import { Hands, type Controls, type WorkStyle } from './hands';
@@ -60,7 +61,12 @@ export interface HandWork {
   /** The tool stays in the hand between jobs, and is held up while it is in use. */
   readonly keep?: 'carried' | 'used' | null;
   /** Held in both hands in the water. Its grips sit 0.15 either side of its origin. */
-  readonly drive?: { readonly model: Object3D; readonly load: number } | null;
+  readonly drive?: {
+    readonly model: Object3D;
+    readonly load: number;
+    /** From 0 to 1. Its screen shows it. */
+    readonly charge: number;
+  } | null;
 }
 
 /** What the instruments are connected to. Each is asked for afresh every frame. */
@@ -188,6 +194,7 @@ export class FirstPersonKit implements GameSystem {
   private readonly rail = new Matrix4();
 
   private drive: Object3D | null = null;
+  private readonly driveScreen = new DriveScreen();
   private owed = false;
   private queued: { readonly name: GestureName; readonly until: number } | null = null;
   private focus: EntityId | null = null;
@@ -601,6 +608,7 @@ export class FirstPersonKit implements GameSystem {
     // Once their mask is done with, the pull starts when their hands are back on the grips.
     this.owed = !!this.mask?.work || (this.owed && !!drive && !using && hands.towing < 0.9);
     this.pull(drive?.model ?? null, hands.towing);
+    this.tell(drive?.charge ?? null);
     this.carry();
     this.wiping();
     this.sway(
@@ -849,6 +857,26 @@ export class FirstPersonKit implements GameSystem {
     if (services.input.wasPressed('lamp')) this.play('temple');
   }
 
+  /** With both hands on the drive nobody sees their wrist, so its screen says what that knows. */
+  private tell(charge: number | null): void {
+    const { services, wrist, driveScreen } = this;
+    if (!services || !wrist) return;
+    const { clock, render, survival } = services;
+    const { air, gasping, depth } = wrist.lungs;
+    driveScreen.update(
+      {
+        now: clock.elapsed,
+        still: this.still,
+        bearing: -render.camera.rotation.y,
+        depth,
+        charge,
+        air: { level: air, low: gasping },
+        health: survival?.condition ?? 1,
+      },
+      this.drive,
+    );
+  }
+
   private pull(model: Object3D | null, towing: number): void {
     if (model && model !== this.drive) {
       this.drive?.removeFromParent();
@@ -1015,6 +1043,7 @@ export class FirstPersonKit implements GameSystem {
 
   dispose(): void {
     for (const stop of this.off.splice(0)) stop();
+    this.driveScreen.dispose();
     this.drive?.removeFromParent();
     this.drive = null;
     this.instruments?.dispose();
