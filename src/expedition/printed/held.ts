@@ -24,6 +24,7 @@ import {
   type Finish,
 } from './finishes';
 import { HALF, Smith, TAU, type Pair, type Piece, type Triple } from './smith';
+import { squeezeBag, squeezeFoot, squeezeLid } from './squeezebox';
 
 const { abs, cos, sin, sign, PI, max } = Math;
 
@@ -974,9 +975,19 @@ const drawings = {
 export type HeldName = keyof typeof drawings;
 export const heldNames = Object.keys(drawings) as readonly HeldName[];
 
-/** One of them as it is held, not brought to any size. */
-export function drawHeld(name: HeldName): Pick<Piece, 'solid' | 'clear'> {
+/** What is put down instead of held, in the parts of it that move. Each is in units of its own. */
+const stood = {
+  'squeeze-foot': squeezeFoot,
+  'squeeze-bag': squeezeBag,
+  'squeeze-lid': squeezeLid,
+} as const;
+export type DrawnName = HeldName | keyof typeof stood;
+/** Everything that is seen out in the world as it is printed, the hands' own things first. */
+export const drawnNames = Object.keys({ ...drawings, ...stood }) as readonly DrawnName[];
+
+/** One of them as it is held or stands, not brought to any size. */
+export function drawHeld(name: DrawnName): Pick<Piece, 'solid' | 'clear'> {
   const s = new Smith();
-  drawings[name](s);
+  ({ ...drawings, ...stood })[name](s);
   return s.asDrawn();
 }

@@ -1,6 +1,19 @@
 [
   {
     "schemaVersion": 1,
+    "id": "itm_squeezebox",
+    "name": "Squeezebox",
+    "category": "supply",
+    "description": "A gummed bag under a heavy lid. Stand it on the sea bed, 25 m down at most, and the thump in the ground pumps it. One breath every twelve seconds.",
+    "stack": 3,
+    "icon": "squeezebox",
+    "tint": "#e08a3c",
+    "use": {
+      "bellows": true
+    }
+  },
+  {
+    "schemaVersion": 1,
     "id": "itm_air_flask",
     "name": "Air flask",
     "category": "supply",

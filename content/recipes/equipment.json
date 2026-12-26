@@ -160,12 +160,12 @@
         "count": 1
       },
       {
-        "item": "itm_copper_wire",
+        "item": "itm_rust_clay",
         "count": 2
       },
       {
-        "item": "itm_spar_lens",
-        "count": 1
+        "item": "itm_amber_resin",
+        "count": 3
       }
     ],
     "group": "equipment",
