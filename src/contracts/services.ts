@@ -201,6 +201,13 @@ export interface RenderService {
   /** They look into the sun, from 0 to 1. Their eyes close down for it, and take a while to open up. */
   dazzle?(glare: number): void;
   /**
+   * How afraid they are, which narrows what they see, and how far they look at something in their hand
+   * and not at the world behind it. Both from 0 to 1.
+   */
+  feel?(fear: number, near: number): void;
+  /** How far they are dazzled by coming out of the dark, from 0 to 1. */
+  readonly dazed?: number;
+  /**
    * Their eyes no longer agree. The colours come apart by `split` and the picture sways by `swim`, both
    * from 0 to 1, on everything that is seen, their own hands included.
    */

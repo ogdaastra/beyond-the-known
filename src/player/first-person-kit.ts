@@ -314,6 +314,11 @@ export class FirstPersonKit implements GameSystem {
     return (this.wrist?.raise ?? 0) > 0;
   }
 
+  /** How far the bracelet is up before their eyes, from 0 to 1. */
+  get raised(): number {
+    return this.wrist?.raise ?? 0;
+  }
+
   private get still(): boolean {
     return this.options.reducedMotion();
   }

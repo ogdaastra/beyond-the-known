@@ -55,6 +55,8 @@ const FALLS = 0.45;
 const SQUINT = 0.3;
 /** The part of the glare that a hand before the sun takes away. Some light comes in past it. */
 const COVERED = 0.88;
+/** How much of a squint it is to come out of the dark. */
+const DAZED = 0.7;
 /** Metres in which something can stand before the sun, and seconds between two looks. */
 const SHADE = 260;
 const LOOKS = 0.2;
@@ -65,18 +67,22 @@ export const wakes = (time: number): number => along(waking, time);
 /** How far shut they are, that long after they winced. */
 export const winces = (time: number): number => along(wincing, time);
 
+/** How much the sun stands in the air at all, whichever way anybody looks. */
+export const sunGlare = ({
+  sun,
+  daylight,
+  cloud,
+}: Pick<SkyService, 'sun' | 'daylight' | 'cloud'>): number =>
+  ramp(sun[1], 0.02, 0.16) * ramp(daylight, 0.25, 0.8) * (1 - ramp(cloud, 0.45, 0.85));
+
 /** How much the sun dazzles somebody who looks that way, from 0 to 1, with nothing in between. */
 export function glareOf(
   look: Vec3,
-  { sun, daylight, cloud }: Pick<SkyService, 'sun' | 'daylight' | 'cloud'>,
+  sky: Pick<SkyService, 'sun' | 'daylight' | 'cloud'>,
 ): number {
+  const { sun } = sky;
   const towards = look[0] * sun[0] + look[1] * sun[1] + look[2] * sun[2];
-  return (
-    ramp(towards, 0.86, 0.99) *
-    ramp(sun[1], 0.02, 0.16) *
-    ramp(daylight, 0.25, 0.8) *
-    (1 - ramp(cloud, 0.45, 0.85))
-  );
+  return ramp(towards, 0.86, 0.99) * sunGlare(sky);
 }
 
 const lids = {
@@ -237,7 +243,9 @@ export class Eyelids implements GameSystem {
         this.dazzled = this.glare(services);
       }
       // Lids are quick to come down against the sun, and slow to trust it.
-      const dazzled = this.dazzled * (1 - COVERED * this.covered());
+      // Coming out of a cave into the day does the same to them.
+      const dazed = this.shaded() ? 0 : DAZED * (render.dazed ?? 0);
+      const dazzled = Math.max(dazed, this.dazzled * (1 - COVERED * this.covered()));
       const rate = dazzled > this.squint ? 7 : 2.2;
       this.squint += (dazzled - this.squint) * (1 - exp(-rate * dt));
       render.dazzle?.(this.squint < 0.01 ? 0 : this.squint);

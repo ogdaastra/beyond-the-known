@@ -68,6 +68,8 @@ export function createOpenSky() {
     airSpan: { value: new Vector3(1, 1, 1) },
     /** Where the strongest light hangs, if that is a place and no sun, and how far it reaches. */
     keyFrom: { value: new Vector4(0, 0, 0, 0) },
+    /** The part of the light in a cave that the eye makes out, until it is used to the dark. */
+    skySeen: { value: 1 },
   };
   interface Loaded {
     readonly values: Uint8Array<ArrayBuffer>;
@@ -121,6 +123,7 @@ export function createOpenSky() {
       if (!shader.fragmentShader.includes('#include <lights_fragment_begin>')) return;
       const land = !!material.defines && 'BTK_LAND' in material.defines;
       shader.uniforms['keyFrom'] = uniforms.keyFrom;
+      shader.uniforms['skySeen'] = uniforms.skySeen;
       if (!land) {
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader =
@@ -137,13 +140,14 @@ export function createOpenSky() {
           );
       }
       shader.fragmentShader =
-        `uniform vec4 keyFrom;\n${land ? '' : 'varying float skyOpen;\n'}` +
+        `uniform vec4 keyFrom;\nuniform float skySeen;\n${land ? '' : 'varying float skyOpen;\n'}` +
         shader.fragmentShader.replace(
           '#include <lights_fragment_begin>',
           `#define SKY_KNOWN
           ${land ? 'float skyOpen = vColor.a;' : ''}
           vec3 skyLamp = vec3(0.0);
-          float skyFill = mix(${LEAST}, 1.0, pow(skyOpen, 0.62));
+          float skyFound = mix(skySeen, 1.0, smoothstep(0.02, 0.4, skyOpen));
+          float skyFill = mix(${LEAST}, 1.0, pow(skyOpen, 0.62)) * skyFound;
           float skyKey = smoothstep(0.16, 0.62, skyOpen);
           ${lights}`,
         );

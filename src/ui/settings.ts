@@ -19,6 +19,8 @@ const preferences = z.object({
   reducedMotion: z.boolean(),
   /** The world smears a little while the view turns fast. */
   motionBlur: z.boolean().default(false),
+  /** What is behind the bracelet goes soft while they look at it. */
+  focus: z.boolean().default(true),
   brightNights: z.boolean().default(false),
   textScale: z.number().int().min(100).max(150),
   music: z.number().int().min(0).max(100).default(65),
@@ -97,6 +99,7 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     fov: 70,
     reducedMotion,
     motionBlur: false,
+    focus: true,
     brightNights: false,
     textScale: 100,
     volume: 80,

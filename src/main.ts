@@ -83,6 +83,7 @@ import {
 import { withRelief } from './rendering/coast-relief';
 import { Blackout, sightOf } from './rendering/blackout';
 import { Eyelids } from './rendering/eyelids';
+import { Sight } from './sight';
 import { VisorFilm } from './rendering/visor-film';
 import { createCoastFinishes } from './rendering/materials/coast';
 import { plantGeometry } from './rendering/materials/coastal';
@@ -1661,6 +1662,11 @@ async function boot(): Promise<void> {
       hearing,
       head,
       eyelids,
+      new Sight(
+        () => nerves().fear,
+        () => kitInHand.raised,
+        () => settings.values.focus,
+      ),
       new Blackout(
         still,
         () => settings.values.headMotion / 100,
