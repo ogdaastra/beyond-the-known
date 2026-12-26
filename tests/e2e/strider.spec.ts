@@ -2,6 +2,7 @@ import { expect, test, type Page } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
 import {
   enter,
+  openBuilding,
   face,
   menu,
   noticed,
@@ -131,7 +132,7 @@ test('a Strider is put together, boarded and driven, and its cabin rolls on by i
       itm_fused_glass: 3,
     }),
   });
-  await page.keyboard.press('n');
+  await openBuilding(page);
   await (await thing(page, 'Strider')).click();
   await expect(menu(page)).toContainText('Wades 1.3 metres');
   await menu(page).getByRole('button', { name: 'Put together', exact: true }).click();

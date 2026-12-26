@@ -8,6 +8,7 @@ import {
   type ExperimentDefinition,
   type FragmentPiece,
   type FragmentSiteDefinition,
+  type GameEventMap,
   type GameServices,
   type ItemAmount,
   type ItemDefinition,
@@ -20,21 +21,24 @@ import {
   type ToolNeed,
   type VehicleDefinition,
 } from '../contracts';
+import { cellsSchema, emptyBays, feeds, isFull, percent, topUp, type Cells } from './charger';
 import { Fleet, vesselSchema } from './fleet';
 import { Habitats, homeSchema, type KeepOut } from './habitats';
-import { Inventory, type Slot } from './inventory';
+import { Inventory, slotSchema, type Slot, type Stack } from './inventory';
 import type { KitPage } from './kit-parts';
 import type { Plate } from './printer';
 import { oldPlans } from './old-plans';
 import { Reserve } from './reserve';
 import { Survival } from './survival';
 
+const NONE = 'No power cell in your pack.';
+const SPENT = 'Every power cell in your pack is empty. Put them in a charger.';
+const NO_SPACE = 'Your pack has no room for the power cell.';
+const NO_ROOM = 'Make room in your pack for the used power cell first.';
+
 const PACK_SLOTS = 16;
 const LOCKER_SLOTS = 24;
 
-const slotSchema = z
-  .object({ item: z.string(), count: z.number().int().min(1).max(999) })
-  .nullable();
 const saveSchema = z.object({
   pack: z.array(slotSchema).max(200),
   locker: z.array(slotSchema).max(200),
@@ -52,6 +56,8 @@ const saveSchema = z.object({
   broken: z.record(z.string(), z.number().int().min(1)).default({}),
   /** Charge in the handheld drive, 0 to 1. */
   drive: z.number().min(0).max(1).default(1),
+  /** Batteries in the charger of the craft, bay by bay. */
+  charger: cellsSchema.optional(),
   habitats: z.array(homeSchema).max(40).default([]),
   fleet: z.array(vesselSchema).max(20).default([]),
   /** The home the suit is pointing to, by its number. 0 is the survey craft. */
@@ -157,8 +163,12 @@ export class Expedition {
   readonly fleet: Fleet;
   /** How the explorer is bearing up, and the rules of the chosen mode. */
   readonly survival = new Survival(() => this.loadout);
-  /** Charge in whichever handheld drive is fitted. */
-  drive = 1;
+  /** Charge in the battery of whatever is worn and runs on one, by where it is worn. */
+  private readonly cells = new Map<EquipmentSlot, number>();
+  /** Their hands have a battery out of its slot. This is where the next one goes, and its charge. */
+  private fitting: { readonly slot: EquipmentSlot; readonly charge: number } | null = null;
+  /** What is put into the charger of the craft, bay by bay. */
+  charger: Cells = emptyBays;
   tracked: string | null = null;
   /** The home the suit is pointing to, by its number. 0 is the survey craft. */
   guide: number | null = null;
@@ -194,6 +204,154 @@ export class Expedition {
     this.fleet = new Fleet(this.vehicles, this.items, this.stackSize, now);
     this.fleet.berths = () => this.habitats.berths();
     this.habitats.docked = (key) => this.fleet.vessels.some(({ berth }) => berth?.key === key);
+  }
+
+  /** Charge in whichever handheld drive is fitted. */
+  get drive(): number {
+    return this.cells.get('drive') ?? 1;
+  }
+  set drive(charge: number) {
+    this.cells.set('drive', charge);
+  }
+
+  /** Whether an item has a battery inside that can run down. */
+  runsOnCell(item: string): boolean {
+    return !!this.items.get(item)?.equipment?.effects.driveSeconds;
+  }
+  /** What is worn there, as it would lie in the pack. */
+  wornAt(slot: EquipmentSlot): Stack | null {
+    const item = this.worn.get(slot);
+    return item ? this.withCell(slot, item) : null;
+  }
+  /** How full a battery is, or the one inside a thing. Null for whatever has none. */
+  chargeOf({ item, charge = 1 }: Stack): number | null {
+    return item === this.cellItem || this.runsOnCell(item) ? charge : null;
+  }
+  /** One item, along with what is left in the battery that is worn in that place. */
+  private withCell(slot: EquipmentSlot, item: string): Stack {
+    return {
+      item,
+      count: 1,
+      ...(this.runsOnCell(item) && { charge: this.cells.get(slot) ?? 1 }),
+    };
+  }
+
+  /** The battery that everything takes. */
+  get cellItem(): string {
+    for (const { id, use } of this.items.values()) if (use?.charge) return id;
+    return '';
+  }
+  /** The fullest battery in the pack, or null. */
+  bestCell(): { readonly index: number; readonly charge: number } | null {
+    return this.pack.pickOne(this.cellItem, 'fullest');
+  }
+  /**
+   * Take the battery out of something worn, put it into the pack as it is, and take up the fullest
+   * one from there. Says why it cannot. `insert` ends the job.
+   */
+  eject(slot: EquipmentSlot): string | null {
+    const { pack, cellItem: item } = this;
+    const worn = this.worn.get(slot);
+    if (!worn || !this.runsOnCell(worn)) return 'Nothing there runs on a power cell.';
+    const spare = this.bestCell();
+    if (!spare) return NONE;
+    const charge = this.cells.get(slot) ?? 1;
+    if (charge > 0.95) return `The ${this.name(worn).toLowerCase()} is already charged.`;
+    if (spare.charge < 0.01) return SPENT;
+    if (spare.charge <= charge + 0.02) return 'None of your power cells has more charge than that.';
+    const before = pack.capture();
+    pack.takeFrom(spare.index, 1);
+    if (!pack.add([{ item, count: 1, charge }])) {
+      pack.restore(before, before.length);
+      return NO_ROOM;
+    }
+    this.fitting = { slot, charge: spare.charge };
+    this.cells.set(slot, 0);
+    return null;
+  }
+  /** The battery in the hand goes in. */
+  insert(): void {
+    if (!this.fitting) return;
+    this.cells.set(this.fitting.slot, this.fitting.charge);
+    this.fitting = null;
+  }
+  /** Give up to `most` of the fullest battery in the pack to something large, or say why not. */
+  drain(most: number): number | string {
+    const { pack, cellItem: item } = this;
+    const spare = this.bestCell();
+    if (!spare) return NONE;
+    if (spare.charge < 0.01) return SPENT;
+    const given = Math.min(spare.charge, most);
+    const before = pack.capture();
+    pack.takeFrom(spare.index, 1);
+    if (!pack.add([{ item, count: 1, charge: spare.charge - given }])) {
+      pack.restore(before, before.length);
+      return NO_ROOM;
+    }
+    // Nothing came or went, but their hands had it.
+    this.changed(item, 0, 'used');
+    return given;
+  }
+
+  /** What a hand would do at a charger now, and how many batteries that moves. */
+  private chores(cells: Cells) {
+    const slots = this.pack.contents().filter((slot) => slot?.item === this.cellItem);
+    const count = (wanted: (charge: number) => boolean) =>
+      slots.reduce((sum, slot) => sum + (slot && wanted(slot.charge ?? 1) ? slot.count : 0), 0);
+    const spent = count((charge) => !isFull(charge));
+    const free = cells.filter((cell) => cell === null).length;
+    const ready = cells.filter(isFull).length;
+    if (spent && free) return { put: Math.min(spent, free), take: 0 };
+    // With every bay taken, charged ones make room for the ones that are not.
+    if (ready) return { put: Math.min(spent, ready), take: ready };
+    return { put: 0, take: free < cells.length ? 1 : 0 };
+  }
+  /** What the button does at a charger, and how far it has got. */
+  chargerLabel(
+    cells: Cells,
+    power: Reserve,
+    rationed = false,
+  ): { readonly text: string; readonly blocked?: boolean } {
+    const { put, take } = this.chores(cells);
+    const some = (n: number) => `${n > 1 ? `${String(n)} ` : ''}power cell${n > 1 ? 's' : ''}`;
+    const wait = rationed || !feeds(power) ? ' · waiting for power' : '';
+    if (put && take)
+      return { text: `Swap ${some(put)} for ${put > 1 ? 'charged ones' : 'a charged one'}` };
+    if (put) return { text: `Charge ${some(put)}${wait}` };
+    if (!take) return { text: 'Battery charger · bring a used power cell', blocked: true };
+    const best = Math.max(...cells.map((cell) => cell ?? 0));
+    if (isFull(best)) return { text: `Take ${some(take)} · charged` };
+    return { text: `Take power cell · ${percent(best)}${wait}` };
+  }
+  /** Do that. Gives back what stands in the charger now, or says why nothing could be done. */
+  tend(cells: Cells): { readonly cells: Cells; readonly gained: number } | string {
+    const { pack, cellItem: item } = this;
+    const { put, take } = this.chores(cells);
+    if (!put && !take) return 'Bring a power cell that has been used. It charges here.';
+    const bays = [...cells];
+    const before = pack.capture();
+    const out: number[] = [];
+    for (let i = 0; i < take; i++) {
+      const best = bays.reduce<number>((top, cell, at) => {
+        return cell !== null && cell > (bays[top] ?? -1) ? at : top;
+      }, 0);
+      out.push(bays[best] ?? 1);
+      bays[best] = null;
+    }
+    for (let i = 0; i < put; i++) {
+      const spent = pack.pickOne(item, 'emptiest');
+      if (!spent) break;
+      pack.takeFrom(spent.index, 1);
+      bays[bays.indexOf(null)] = spent.charge;
+    }
+    if (!pack.add(out.map((charge) => ({ item, count: 1, charge })))) {
+      pack.restore(before, before.length);
+      this.bus.emit('inventory:full', { item: itemId(item) });
+      return NO_SPACE;
+    }
+    if (put) this.changed(item, -put, 'charged');
+    if (take) this.changed(item, take, 'charged');
+    return { cells: bays, gained: take - put };
   }
 
   readonly stackSize = (item: string): number => this.items.get(item)?.stack ?? 1;
@@ -247,7 +405,7 @@ export class Expedition {
   private changed(
     item: string,
     delta: number,
-    reason: 'gathered' | 'crafted' | 'used' | 'moved' | 'discarded',
+    reason: GameEventMap['inventory:changed']['reason'],
     where = this.pack,
   ): void {
     this.bus.emit('inventory:changed', {
@@ -438,6 +596,7 @@ export class Expedition {
     if (!done || trial) undo();
     else if (worn) {
       this.worn.set(equipment.slot, recipe.result.item);
+      this.cells.delete(equipment.slot);
       this.refit();
       this.bus.emit('loadout:changed', { restored: false });
     }
@@ -446,7 +605,7 @@ export class Expedition {
 
   /**
    * Whether something new is put on as soon as it is made: there is nothing where it is worn. A
-   * habitat builder waits to be asked for, because it opens its list as soon as it is in the hand.
+   * habitat builder waits to be asked for, because tools are used with the same hand.
    */
   goesOn(item: string): boolean {
     const { equipment } = this.items.get(item) ?? {};
@@ -490,48 +649,61 @@ export class Expedition {
 
   /** Fit equipment from a pack slot. Whatever it replaces takes its place in the pack. */
   equip(index: number): boolean {
+    this.insert();
     const held = this.pack.at(index);
     const item = held && this.items.get(held.item);
-    if (!item?.equipment) return false;
+    if (!held || !item?.equipment) return false;
     const { slot } = item.equipment;
     const previous = this.worn.get(slot);
     const before = this.pack.capture();
     this.pack.takeFrom(index, 1);
     this.worn.set(slot, item.id);
-    if (previous && !this.pack.add([{ item: previous, count: 1 }]))
+    if (previous && !this.pack.add([this.withCell(slot, previous)]))
       return this.revert(before, slot, previous);
     if (!this.refit()) return this.revert(before, slot, previous);
+    this.cells.set(slot, held.charge ?? 1);
     this.bus.emit('loadout:changed', { restored: false });
     return true;
   }
 
   /** The handheld drive that the player has, on their hands or in the pack. */
   driveAt(): string | null {
-    const spare = this.pack
-      .contents()
-      .find((slot) => this.items.get(slot?.item ?? '')?.equipment?.slot === 'drive');
-    return this.worn.get('drive') ?? spare?.item ?? null;
+    return this.ownDrive()?.item ?? null;
+  }
+  /** That drive with the charge in it. `index` is where it lies in the pack, if it is not worn. */
+  ownDrive(): { readonly item: string; readonly charge: number; readonly index?: number } | null {
+    const worn = this.worn.get('drive');
+    if (worn) return { item: worn, charge: this.fitting?.charge ?? this.drive };
+    const slots = this.pack.contents();
+    const index = slots.findIndex(
+      (slot) => this.items.get(slot?.item ?? '')?.equipment?.slot === 'drive',
+    );
+    const slot = slots[index];
+    return slot ? { item: slot.item, charge: slot.charge ?? 1, index } : null;
   }
   /** Give up that drive for another, or for none. False when the pack has no room for the change. */
-  swapDrive(item: string | null): boolean {
-    const own = this.driveAt();
+  swapDrive(item: string | null, charge = 1): boolean {
+    this.insert();
+    const own = this.ownDrive();
     const before = this.pack.capture();
-    if (own && this.worn.get('drive') !== own) this.pack.remove([{ item: own, count: 1 }]);
+    if (own?.index !== undefined) this.pack.takeFrom(own.index, 1);
     const previous = this.worn.get('drive');
     if (item) this.worn.set('drive', item);
     else this.worn.delete('drive');
     if (!this.refit()) return this.revert(before, 'drive', previous);
+    if (item) this.drive = charge;
     this.bus.emit('loadout:changed', { restored: false });
     return true;
   }
 
   unequip(slot: EquipmentSlot): boolean {
+    this.insert();
     const item = this.worn.get(slot);
     if (!item) return false;
     const before = this.pack.capture();
     this.worn.delete(slot);
     // Try the smaller pack first: a frame must fit inside what is left without it.
-    if (!this.refit() || !this.pack.add([{ item, count: 1 }]))
+    if (!this.refit() || !this.pack.add([this.withCell(slot, item)]))
       return this.revert(before, slot, item);
     this.bus.emit('loadout:changed', { restored: false });
     return true;
@@ -680,9 +852,22 @@ export class Expedition {
 
   /** Everything a dismantled module was made of, back in the pack, or nothing. */
   reclaim(parts: readonly ItemAmount[]): boolean {
-    if (!this.pack.add(parts)) return false;
+    // What was in its batteries has gone into the thing itself, so they come back empty.
+    const { cellItem } = this;
+    const back = parts.map((part) => (part.item === cellItem ? { ...part, charge: 0 } : part));
+    if (!this.pack.add(back)) return false;
     for (const { item, count } of parts) this.changed(item, count, 'moved');
     return true;
+  }
+
+  /** Time for every charger there is, wherever the player may be. */
+  charge(seconds: number): void {
+    this.charger = topUp(this.charger, this.craft.power, seconds);
+    for (const home of this.habitats.homes) {
+      if (home.rationed) continue;
+      for (const piece of home.pieces)
+        if (piece.cells) piece.cells = topUp(piece.cells, home.power, seconds);
+    }
   }
 
   /**
@@ -697,6 +882,7 @@ export class Expedition {
       power.charge = Math.max(0, power.charge + power.perSecond * seconds);
     this.fleet.pass(seconds, light);
     this.habitats.shine(now);
+    this.charge(seconds);
     this.drive = 1;
   }
 
@@ -715,7 +901,9 @@ export class Expedition {
     this.scanned.clear();
     this.credited.clear();
     this.broken.clear();
-    this.drive = 1;
+    this.cells.clear();
+    this.fitting = null;
+    this.charger = emptyBays;
     this.habitats.restore([]);
     this.fleet.restore([]);
     this.tracked = null;
@@ -743,7 +931,8 @@ export class Expedition {
         tracked: this.tracked,
         opened: [...this.opened],
         broken: Object.fromEntries(this.broken),
-        drive: this.drive,
+        drive: this.fitting?.charge ?? this.drive,
+        ...(this.charger.some((cell) => cell !== null) && { charger: [...this.charger] }),
         habitats: this.habitats.capture(),
         fleet: this.fleet.capture(),
         ...(this.guide !== null && { guide: this.guide }),
@@ -772,6 +961,7 @@ export class Expedition {
         for (const key of data.opened) this.opened.add(key);
         for (const [key, pieces] of Object.entries(data.broken)) this.broken.set(key, pieces);
         this.drive = data.drive;
+        this.charger = data.charger ?? emptyBays;
         this.habitats.restore(data.habitats);
         this.fleet.restore(data.fleet);
         this.craft.power.charge = data.charge;

@@ -951,6 +951,7 @@ async function boot(): Promise<void> {
         floor: (feet) => (cabs?.sheltered ? 'deck' : cabs?.inside ? 'plate' : floorAt(kit, feet)),
         onLadder: (feet) => !!habitats?.onLadder(feet),
         aboard,
+        masked: () => !!hands?.masked,
         within: () => cabs?.within() ?? null,
         moves: () => hands?.motion ?? null,
         wading: (feet) => stones?.fresh.wading(feet) ?? 0,
@@ -1050,18 +1051,19 @@ async function boot(): Promise<void> {
   if (kit && skimmer && outing) {
     const still = () => settings.values.reducedMotion;
     const breathe = (fraction: number) => player.refillAir(fraction);
+    // A power cell goes to what they are in, then to what is in their hands.
+    const power = (): string | null => {
+      if (vehicles?.piloted) return vehicles.recharge();
+      if (cabs?.inside) return cabs.recharge();
+      if (habitats?.dark || (habitats?.hungry && !skimmer.wanting)) return habitats.recharge();
+      return skimmer.recharge();
+    };
     // Returns why it could not be used, and only takes one from the pack when it was.
     const use = ({ id, use }: Pick<ItemDefinition, 'id' | 'use'>): string | null => {
       const refusal = use?.lure
         ? (decoys?.drop(id, use.lure) ?? null)
         : use?.charge
-          ? vehicles?.piloted
-            ? vehicles.recharge(use.charge)
-            : cabs?.inside
-              ? cabs.recharge(use.charge)
-              : habitats?.hungry
-                ? habitats.recharge(use.charge)
-                : skimmer.recharge(use.charge)
+          ? power()
           : use?.breath
             ? breathe(use.breath)
               ? null
@@ -1069,7 +1071,8 @@ async function boot(): Promise<void> {
             : use
               ? kit.survival.take(use)
               : 'That cannot be used.';
-      if (!refusal) kit.consume(id);
+      // A power cell stays theirs, with whatever is left in it.
+      if (!refusal && !use?.charge) kit.consume(id);
       return refusal;
     };
     const projector = new WallProjector(still, regard.glance);
@@ -1086,7 +1089,7 @@ async function boot(): Promise<void> {
       if (page === 'make') works.open(bench, site);
       else menu?.open(bench, page);
     };
-    const camp = new SurveyCraft(interaction, kit.craft, open, still);
+    const camp = new SurveyCraft(interaction, kit, open, still);
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
     const animals = new Map(
       content.bundle.creatures
@@ -1217,7 +1220,9 @@ async function boot(): Promise<void> {
         vehicles?.changed();
         cabs?.changed();
       },
-      aboard: () => !!cabs?.aboard,
+      aboard: () => !!cabs?.aboard || !!vehicles?.piloted,
+      focus: () => (vehicles?.active || seat?.taken ? 'use' : interaction.kind),
+      list: () => menu?.openBuilding(),
       stand: (vehicle, aim) => cabs?.site(vehicle, aim) ?? null,
     });
     settings.hands.loosens = () => !!builder?.loosens;
@@ -1271,6 +1276,7 @@ async function boot(): Promise<void> {
     const homes = new HomePage(kit, habitats, wayBack);
     const building = new BuildPage(kit, builder);
     menu = new KitMenu(uiRoot, kit, use, building, homes, watch.page, () => cabs?.driven);
+    menu.takeOut = () => builder?.takeOut() ?? null;
     systems.push(
       survival,
       deposits,
@@ -1324,16 +1330,16 @@ async function boot(): Promise<void> {
             if (clear) provider.restore({ ...pose, position: clear });
           });
         },
-        update() {
+        update(dt) {
           if (clock.paused) return;
+          kit.charge(dt);
           const carried = (effect: keyof NonNullable<ItemDefinition['use']>) =>
             [...kit.items.values()].find(({ id, use }) => use?.[effect] && kit.pack.count(id) > 0);
           const say = (text: string) => {
             bus.emit('ui:notification', { kind: 'system', text });
           };
           if (input.wasPressed('recharge') && !vehicles?.seal()) {
-            const cell = carried('charge');
-            const refusal = cell ? use(cell) : 'No power cell in your pack.';
+            const refusal = power();
             if (refusal) say(refusal);
           }
           if (input.wasPressed('quick_use')) {

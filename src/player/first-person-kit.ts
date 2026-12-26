@@ -66,6 +66,8 @@ export interface HandWork {
     readonly load: number;
     /** From 0 to 1. Its screen shows it. */
     readonly charge: number;
+    /** Its battery is being changed. */
+    readonly swapping?: boolean;
   } | null;
 }
 
@@ -198,6 +200,8 @@ export class FirstPersonKit implements GameSystem {
 
   private drive: Object3D | null = null;
   private readonly driveScreen = new DriveScreen();
+  /** They are changing the battery of the drive. */
+  private swaps = false;
   private owed = false;
   private queued: { readonly name: GestureName; readonly until: number } | null = null;
   private focus: EntityId | null = null;
@@ -248,6 +252,10 @@ export class FirstPersonKit implements GameSystem {
   /** The window of their mask, for whatever is on the glass. */
   get pane(): Mask['pane'] | null {
     return this.mask?.pane ?? null;
+  }
+  /** Their mask is over their face. */
+  get masked(): boolean {
+    return (this.mask?.worn ?? 0) > 0.5;
   }
   /** Their hands are on their mask, or not yet back on the drive: it must not pull them. */
   get masking(): boolean {
@@ -354,7 +362,7 @@ export class FirstPersonKit implements GameSystem {
         // A small kick in the hand to say that it has it.
         this.lag.z.speed += 0.16;
       }),
-      bus.on('inventory:changed', ({ item, reason, hold }) => {
+      bus.on('inventory:changed', ({ item, delta, reason, hold }) => {
         if (hold) return;
         if (reason === 'gathered') {
           // Of several things at once, the first is what they came for.
@@ -363,6 +371,9 @@ export class FirstPersonKit implements GameSystem {
         } else if (reason === 'used') {
           const name = this.options.senses?.handling(item);
           if (name) this.queue(name);
+        } else if (reason === 'charged') {
+          // Of a full charger and a full hand, what comes out is what they came for.
+          if (this.play(delta > 0 ? 'unload' : 'load', true)) this.point();
         }
       }),
       bus.on('player:medium-changed', ({ medium, around }) => {
@@ -568,6 +579,8 @@ export class FirstPersonKit implements GameSystem {
     const using = listening || used || scans;
     const working = stroke !== null && !listening;
     const free = !using && !working && hands.towing < 0.05;
+    if (drive?.swapping && !this.swaps && !using && !working) this.play('swap', true);
+    this.swaps = !!drive?.swapping;
     this.toiling = working || hands.working > 0.02;
     // Nobody presses something and pulls at it with the same hand.
     if (working && hands.job?.name === 'press') hands.drop();

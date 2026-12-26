@@ -12,7 +12,7 @@ function held() {
     items: new Map([['sled', { id: 'sled', equipment: { effects: { driveSpeed: 5 } } }]]),
     loadout: { driveSpeed: 5, driveSeconds: 100, driveHandling: 1 },
     name: () => 'Skimmer',
-    pack: { count: () => 0 },
+    bestCell: () => null,
     craft: { power: { draw: () => false } },
   };
   const state = { mode: 'diving' as MovementMode };

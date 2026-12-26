@@ -2,7 +2,7 @@ import type { Color, Quaternion, Vector3 } from 'three';
 import { z } from 'zod';
 import type { ItemAmount, ItemDefinition, Vec3, VehicleDefinition } from '../contracts';
 import { craftClass } from './crafts';
-import { Inventory, type StackSize } from './inventory';
+import { Inventory, type StackSize, slotSchema } from './inventory';
 import { FLOAT, type Traits } from './manta';
 import { Reserve } from './reserve';
 
@@ -16,9 +16,6 @@ export const DRAUGHT = 1.3;
 const AHEAD = 5.4;
 
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
-const slotSchema = z
-  .object({ item: z.string(), count: z.number().int().min(1).max(999) })
-  .nullable();
 export const vesselSchema = z.object({
   id: z.number().int().min(1),
   vehicle: z.string(),

@@ -94,7 +94,7 @@ test('a sled is opened, read and cut once, and broken pieces give away how a too
   expect(errors).toEqual([]);
 });
 
-test('the skimmer pulls a swimmer, spends its charge and takes a cell', async ({ page }) => {
+test('the skimmer pulls a swimmer, spends its charge and changes its battery', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -128,11 +128,22 @@ test('the skimmer pulls a swimmer, spends its charge and takes a cell', async ({
   expect(await travel()).toBeGreaterThan(swimming * 1.6);
 
   await expect(page.locator('.drive-reserve')).toContainText('Flat', { timeout: 90000 });
-  await expect(page.locator('.hud')).toContainText('Skimmer flat. Press B to fit a power cell.');
+  await expect(page.locator('.hud')).toContainText(
+    'Skimmer flat. Press B to change its power cell.',
+  );
   await page.keyboard.up('w');
   await page.keyboard.up('ShiftLeft');
   await page.keyboard.press('b');
   await expect(gauge).toHaveAttribute('aria-valuenow', '100');
+  // The spent one is in the pack, and goes into the charger of the craft.
+  await page.keyboard.press('i');
+  await expect(menu(page).getByRole('button', { name: 'Power cell, 0% charged' })).toBeVisible();
+  await page.keyboard.press('i');
+  await face(page, [28.9, 8.3, 85.4], [28.9, 9.6, 84]);
+  await expect(prompt(page)).toContainText('Charge power cell');
+  await page.keyboard.press('e');
+  await expect(prompt(page)).toContainText(/Take power cell · [1-9]\d?%/);
+  await page.keyboard.press('e');
   await expect(feed(page)).toContainText('Power cell');
   expect(errors).toEqual([]);
 });

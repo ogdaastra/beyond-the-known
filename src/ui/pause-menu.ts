@@ -31,7 +31,7 @@ const labels: Record<InputAction, string> = {
   inventory: 'Pack',
   lamp: 'Lamp',
   quick_use: 'Use a supply',
-  recharge: 'Fit power cell',
+  recharge: 'Swap power cell',
   build: 'Habitat builder',
   quiet: 'Quiet motors',
   outside_view: 'See your vehicle from outside',

@@ -31,7 +31,7 @@ There is no combat. You get through danger by watching, preparing and leaving in
 | C       | Crouch, dive               | N   | Habitat builder    |
 | Shift   | Run                        | L   | Lamp               |
 | E       | Use, get in and out        | G   | Use a supply       |
-| Q, held | Scan                       | B   | Fit a power cell   |
+| Q, held | Scan                       | B   | Swap a power cell  |
 | F, held | Use the receiver or tool   | X   | Run motors quietly |
 | Mouse   | Look                       | Esc | Pause and settings |
 | T       | See a vehicle from outside | H   | Sound the horn     |
@@ -48,7 +48,7 @@ pointer while that is up, and you can walk about as ever. Click one of its signs
 and click it again to make it. Push the pointer to an edge of the screen to look round. The hologram folds away when you
 leave, or with Close or Esc, and E calls it back. Whether it opens by itself, and how far the view follows the pointer, is
 in the settings. Rooms and vehicles are put up with the habitat builder, which N takes in
-hand. Esc stops the game for its settings, keybinds and saves.
+hand and puts away. With it in hand, E shows what there is to build, unless you look at something else to use. Esc stops the game for its settings, keybinds and saves.
 
 In the Atlas, Space burns the jets, C lets go of a wall, and F cuts or lifts what you look at. Space and C
 held together drop its ballast under water, and it comes up.
@@ -72,7 +72,7 @@ and the words on the screen name its buttons. Touch the mouse and they name the 
 | X          | Use, get in and out          | Y           | Lamp                       |
 | LT, held   | Scan                         | RT, held    | Use the receiver or tool   |
 | LB, held   | Check your bracelet          | RB, held    | Run motors quietly         |
-| D-pad up   | Use a supply                 | D-pad down  | Fit a power cell           |
+| D-pad up   | Use a supply                 | D-pad down  | Swap a power cell          |
 | D-pad left | Habitat builder              | D-pad right | Sound the horn             |
 | View       | Pack, Materials and Findings | Menu        | Pause and settings         |
 

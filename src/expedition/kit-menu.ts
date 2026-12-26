@@ -12,6 +12,7 @@ import {
 import { BESIDE, MENU, shut } from '../core';
 import { craftClass } from './crafts';
 import { el } from './el';
+import { percent } from './charger';
 import type { Bench, CraftBlock, Expedition, Ingredient } from './expedition';
 import { whereabouts } from './field-bags';
 import { Vessel } from './fleet';
@@ -307,8 +308,12 @@ export class KitMenu implements GameSystem {
       event.preventDefault();
       // The key of the page that is open puts it away, and so does the one for all of it.
       if (called === this.tab || (called === 'pack' && this.tab !== 'build')) this.close();
-      else if (called === 'build') this.takeUp();
-      else {
+      else if (called === 'build') {
+        // It comes out into the hand, which the menu is in the way of.
+        const refusal = this.takeOut();
+        if (refusal) this.say(refusal, 'denied');
+        else this.close();
+      } else {
         if (called === 'findings') this.findings?.catchUp();
         this.turn(OWN, called);
       }
@@ -383,21 +388,12 @@ export class KitMenu implements GameSystem {
     this.strip.style.setProperty('--count', String(pages.length));
   }
 
-  /** Building is what the habitat builder does, and so that has to be in the hand. */
-  private takeUp(): void {
-    const { services, kit, building } = this;
-    if (!services || !building) return;
-    if (kit.takeUpBuilder()) {
-      if (this.dialog.open) {
-        this.bench = null;
-        this.turn(['build'], 'build');
-      } else this.begin(null, 'build', { walk: true });
-      return;
-    }
-    const text = `Building needs a habitat builder. A fabricator can make one.`;
-    this.play('denied');
-    if (this.dialog.open) this.status.textContent = text;
-    else services.bus.emit('ui:notification', { kind: 'answer', text });
+  /** Takes the habitat builder in hand, or says why not. main.ts says how. */
+  takeOut: () => string | null = () => null;
+
+  /** What can be built. Only somebody who holds the habitat builder asks for it. */
+  openBuilding(): void {
+    if (this.building) this.begin(null, 'build', { walk: true });
   }
 
   /** Open it at a machine. They stay where that is in reach. */
@@ -544,8 +540,7 @@ export class KitMenu implements GameSystem {
   }
   private lies(place: Place, index: number): Slot {
     if (place === 'worn') {
-      const item = this.kit.worn.get(slots[index] ?? 'hand');
-      return item ? { item, count: 1 } : null;
+      return this.kit.wornAt(slots[index] ?? 'hand');
     }
     if (place === 'bay') return this.hold?.bays.at(index) ?? null;
     return (place === 'locker' ? this.bench?.storage : this.kit.pack)?.at(index) ?? null;
@@ -576,8 +571,17 @@ export class KitMenu implements GameSystem {
     control.append(icon(item?.icon ?? '', item?.tint ?? '#8899aa'));
     if (slot.count > 1) control.append(el('b', '', String(slot.count)));
     const name = this.kit.name(slot.item);
+    const charge = this.kit.chargeOf(slot);
+    const words = [name];
+    if (slot.count > 1) words.push(String(slot.count));
+    if (charge !== null) {
+      const level = el('i', 'kit-charge');
+      level.style.setProperty('--charge', String(charge));
+      control.append(level);
+      words.push(`${percent(charge)} charged`);
+    }
     control.title = name;
-    control.setAttribute('aria-label', slot.count > 1 ? `${name}, ${String(slot.count)}` : name);
+    control.setAttribute('aria-label', words.join(', '));
     control.ondblclick = () => {
       this.swift(place, index);
     };
@@ -844,7 +848,14 @@ export class KitMenu implements GameSystem {
     const { index, place } = picked;
     const where = { pack: 'in the pack', locker: 'stored', worn: 'fitted', bay: 'fitted' }[place];
     panel.append(...itemWords(this.kit, item));
-    panel.firstElementChild?.append(el('small', '', `${String(slot.count)} ${where}`));
+    const charge = kit.chargeOf(slot);
+    panel.firstElementChild?.append(
+      el(
+        'small',
+        '',
+        `${String(slot.count)} ${where}${charge === null ? '' : `, ${percent(charge)} charged`}`,
+      ),
+    );
     const actions = el('div', 'kit-actions');
     if (place === 'worn')
       actions.append(
@@ -1014,7 +1025,7 @@ export class KitMenu implements GameSystem {
     else if (input.wasPressed('journal')) {
       this.findings?.catchUp();
       this.begin(this.beside() ?? null, 'findings', own);
-    } else if (input.wasPressed('build')) this.takeUp();
+    }
   }
 
   dispose(): void {

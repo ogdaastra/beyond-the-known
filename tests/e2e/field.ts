@@ -329,6 +329,22 @@ export async function thing(page: Page, name: string | RegExp) {
   return tile;
 }
 
+/**
+ * Take the habitat builder out, and look at what it can put up. If it is out already and has
+ * stopped saying how to use it, the key puts it away first. Nothing else to use may be in the
+ * middle of the view.
+ */
+export async function openBuilding(page: Page) {
+  const ready = page.locator('.build-prompt:not([hidden])', { hasText: 'Choose what to build' });
+  await expect(async () => {
+    if (!(await ready.isVisible())) await page.keyboard.press('n');
+    await expect(ready).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(menu(page)).toBeHidden();
+  await page.keyboard.press('e');
+  await expect(menu(page)).toBeVisible();
+}
+
 export async function make(page: Page, name: string) {
   await (await thing(page, name)).click();
   await menu(page).getByRole('button', { name: 'Make', exact: true }).click();

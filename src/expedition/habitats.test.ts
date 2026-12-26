@@ -95,6 +95,39 @@ it('starts a room on open ground with a side facing the player, and joins the ne
   expect(habitats.openPorts()).toHaveLength(3);
 });
 
+it('hangs a charger on a wall, with a locker in the corner beside it', () => {
+  const habitats = make();
+  const { home } = first(habitats);
+  const [x, y, z] = home.origin;
+  const eye: Vec3 = [x, y + 1.6, z];
+  const spots = new Set<number | null>();
+  for (let i = 0; i < 8; i++) {
+    const angle = (Math.PI / 4) * i + 0.39;
+    const look = aim(eye, [x + 2.8 * Math.cos(angle), y + 1.4, z + 2.8 * Math.sin(angle)]);
+    const { piece } = build(habitats, 'hab_charger', look);
+    spots.add(piece.bay);
+    const pose = habitats.pose(home, piece);
+    // Its back is against a flat wall, and its front looks into the room.
+    expect(Math.max(Math.abs(pose.x), Math.abs(pose.z))).toBeCloseTo(2.72);
+    expect(pose.x * Math.cos(pose.angle) - pose.z * Math.sin(pose.angle)).toBeCloseTo(-2.72);
+    const again = habitats.propose(habitats.module('hab_charger'), look, flat());
+    expect(again.problem).toMatch(/hangs there already/);
+  }
+  expect(spots.size).toBe(8);
+  build(habitats, 'hab_locker', aim(eye, [x + 2, y + 1, z + 2]));
+  const outside = aim([x - 9, y + 1.6, z], [x, y + 1, z]);
+  expect(habitats.propose(habitats.module('hab_charger'), outside, flat()).problem).toMatch(
+    /wall of a room/,
+  );
+
+  const charger = home.pieces.find(({ module }) => module === 'hab_charger');
+  if (!charger) throw new Error('No charger');
+  charger.cells = [0.4, null, null, null];
+  expect(habitats.hold(home, charger, [x - 9, y, z])).toMatch(/power cells out/);
+  const kept = homeSchema.parse(JSON.parse(JSON.stringify(habitats.capture()[0])));
+  expect(kept.pieces.find(({ id }) => id === charger.id)?.cells).toEqual([0.4, null, null, null]);
+});
+
 it('says why a module cannot go somewhere', () => {
   const module = (habitats: Habitats, id: string) => habitats.module(id);
   const ahead = aim([0, 9.6, 0], [6, 8, 0]);

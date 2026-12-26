@@ -88,7 +88,12 @@ export interface Scene {
   readonly work: number | null;
   readonly style: WorkStyle;
   /** Hands on a drive that pulls them along: where its grips are, and how much it pulls. */
-  readonly drive: { readonly model: Object3D; readonly load: number } | null;
+  readonly drive: {
+    readonly model: Object3D;
+    readonly load: number;
+    /** Its battery is being changed. They hold it closer, on dry land as well. */
+    readonly swapping?: boolean;
+  } | null;
   /** Straight down a shaft, and palms up under a roof. */
   readonly gliding: boolean;
   readonly bracing: boolean;
@@ -243,6 +248,8 @@ export class Hands {
   private labour = 0;
   private work = 0;
   private towed = 0;
+  /** How close they hold it, to get at its battery. */
+  private closer = 0;
   /** The last drive that they had hold of, which goes down with their hands. */
   private led: Object3D | null = null;
   private pulled = new Spring();
@@ -351,7 +358,9 @@ export class Hands {
     if (still) this.raised.set(Number(using));
     else this.raised.step(dt, Number(using), using ? 19 : 12);
     // Their mask comes first: the drive waits until both hands are done with it.
-    const holding = !!drive && swims && !using && work === null && !scene.mask?.job;
+    const shown = !!drive?.swapping;
+    const holding = !!drive && (swims || shown) && !using && work === null && !scene.mask?.job;
+    this.closer = go(this.closer, Number(shown && holding), 8);
     this.towed = go(this.towed, Number(holding), 7);
     if (still) this.pulled.set(drive?.load ?? 0);
     else this.pulled.step(dt, drive?.load ?? 0, 7);
@@ -606,9 +615,10 @@ export class Hands {
   private hold(out: Pose): void {
     if (this.towed < 0.002) return;
     const pull = this.pulled.value;
-    const { step } = this;
+    const { step, closer } = this;
     step.set(gripping);
-    nudge(step, 0, 0.05 * pull - this.sunk(), -0.07 * pull);
+    // Tilted towards them, the grips come down a little.
+    nudge(step, 0, 0.05 * pull + 0.015 * closer - this.sunk(), 0.11 * closer - 0.07 * pull);
     lay(out, step, ramp(this.towed, 0, IN_HAND));
   }
 
@@ -631,8 +641,13 @@ export class Hands {
     if (!drive && this.towed < 0.01) this.led = null;
     const sway = still ? 0 : Math.sin(now * 1.3) * 0.006 * (1 - pull);
     const shake = still ? 0 : Math.sin(now * 71) * 0.0012 * pull;
-    led.position.set(0, -0.3 + 0.05 * pull + sway + shake - this.sunk(), -0.56 - 0.07 * pull);
-    led.rotation.set(0.16 - 0.12 * pull, 0, sway * 2.4);
+    const { closer } = this;
+    led.position.set(
+      0,
+      -0.3 + 0.05 * (pull + closer) + sway + shake - this.sunk(),
+      -0.56 - 0.07 * pull + 0.12 * closer,
+    );
+    led.rotation.set(0.16 - 0.12 * pull + 0.38 * closer, 0, sway * 2.4);
   }
 
   /** Whether that hand is on its grip, or on the way there. */

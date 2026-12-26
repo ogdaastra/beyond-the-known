@@ -813,7 +813,7 @@ export class BenchMenu implements GameSystem {
     const build = keyName(services.input, 'build');
     const next =
       made?.equipment?.effects.buildMetres && build
-        ? ` Press ${build} anywhere to build with it.`
+        ? ` Press ${build} anywhere to take it out.`
         : '';
     this.say(
       done

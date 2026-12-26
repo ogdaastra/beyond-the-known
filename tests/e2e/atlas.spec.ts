@@ -2,6 +2,7 @@ import { expect, test, type Page } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
 import {
   enter,
+  openBuilding,
   face,
   feed,
   ground,
@@ -66,7 +67,7 @@ test('an Atlas is put together, climbed into, walked and left again', async ({ p
       itm_power_cell: 5,
     }),
   });
-  await page.keyboard.press('n');
+  await openBuilding(page);
   await (await thing(page, 'Atlas')).click();
   await expect(menu(page)).toContainText('Rated for 170 metres');
   await menu(page).getByRole('button', { name: 'Put together', exact: true }).click();
