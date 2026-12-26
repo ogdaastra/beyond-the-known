@@ -80,6 +80,8 @@ const arc = (middle: number) => ({
 /** Two instruments of the same size, one on each side of the mast. */
 export const bridge = arc(-0.85);
 export const release = arc(-Math.PI + 0.85);
+/** Where blades of stone stand round the edge, as angles. Two places are left out for the ways in. */
+export const piers = [1, 3, 4, 5, 6, 7].map((i) => (i * Math.PI) / 4 + 0.02);
 export const mast = onRing(-Math.PI / 2, 19, false);
 /** Slabs on the ring, and what stands on the shore in the east. The front is towards +Z, turned. */
 export const choice = onRing(Math.PI / 2, 12.6, true);

@@ -1,7 +1,8 @@
 import type { Vec2, Vec3 } from '../../contracts';
 import type { Cut, Mason } from './mason';
+import { beside, track } from './voussoirs';
 
-const { abs, cos, PI, sign, sin } = Math;
+const { abs, cos, min, PI, sign, sin } = Math;
 
 /** One outline of a turned piece. */
 export interface Ring {
@@ -40,5 +41,41 @@ export function turned(
     ),
     colours,
     cut,
+  );
+}
+
+/** An outline with corners that are cut off, half as wide and as deep as this. */
+export const slim = (a: number, b: number): readonly Vec2[] => {
+  const c = min(a, b) * 0.45;
+  return [
+    [a, c - b],
+    [a, b - c],
+    [a - c, b],
+    [c - a, b],
+    [-a, b - c],
+    [-a, c - b],
+    [c - a, -b],
+    [a - c, -b],
+  ];
+};
+
+/** One bent piece along these points, with corners cut off. `half` is its width and depth there. */
+export function limb(
+  m: Mason,
+  points: readonly Vec3[],
+  half: (t: number) => Vec2,
+  side: Vec3,
+  colour: (part: number) => number,
+) {
+  const way = track(points, side);
+  const many = points.length - 1;
+  m.chain(
+    points.map((_, i) => {
+      const t = i / many;
+      const [a, b] = half(t);
+      const station = way.at(way.long * t);
+      return slim(a, b).map((at) => beside(station, at));
+    }),
+    colour,
   );
 }
