@@ -132,6 +132,7 @@ import { LivingSamples } from './expedition/samples';
 import { Atlases } from './expedition/atlases';
 import { Breath } from './expedition/breath';
 import { Cabs } from './expedition/cabs';
+import { doorsBetween } from './expedition/doorways';
 import { enclosureAt, floorAt, homeward } from './expedition/footing';
 import { machinesOf } from './expedition/habitat-machines';
 import { Salvage } from './expedition/salvage';
@@ -961,10 +962,11 @@ async function boot(): Promise<void> {
       within: (position) => enclosureAt(kit, position),
       aboard: () => !!vehicles?.piloted || !!cabs?.sheltered,
       vast: (position) => inHollow([...position]) || inSounding([...position]),
+      doors: (from, to) => doorsBetween(kit, from, to),
     }));
     const machines = new MachineVoices(
       () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home)),
-      (position) => space.muffle(position),
+      space,
     );
     own = new OwnSounds(
       {

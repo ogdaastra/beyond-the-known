@@ -1,5 +1,13 @@
 import { Desk, worldLevel, type Bus } from './desk';
-import { dangerCues, loudCues, roarCues, smallCues, suddenCues } from './who-speaks';
+import {
+  beatCues,
+  dangerCues,
+  looseCues,
+  loudCues,
+  roarCues,
+  smallCues,
+  suddenCues,
+} from './who-speaks';
 import { scorePhrases, type StoryScore } from './score';
 import { EngineVoice, roomVoice, voices } from './engine-voice';
 import { Rendering, type FieldSound } from './field-sounds';
@@ -7,6 +15,7 @@ import { computed, takes } from './computed';
 import { Library } from './library';
 import { early, recorded } from './recorded';
 import type { MadeSound, SoundOrder } from './sound.worker';
+import type { Led } from './corners';
 import type { Passage, SoundLayer } from './layer';
 import { RainVoice, type Cover } from './rain-voice';
 import { Coast, windExposure } from './coast';
@@ -114,6 +123,8 @@ const HERE = 2.5;
 
 /** So many sounds at once can have a place that each ear hears in its own way. More only have a side. */
 const PLACED = 28;
+/** Seconds of a sound in which a way can open or close. A shorter one is over before that. */
+const BRIEF = 0.8;
 /** Seconds between two directions of one sound, so that it is wide and not in the middle of the head. */
 const APART = 0.011;
 /** Water closing over the head, or falling away from it. */
@@ -663,8 +674,19 @@ export class WebAudio implements AudioService, GameSystem {
     if (this.score && scorePhrases(cue)) return this.score.play(cue, this.caption, options.motif);
     if (this.quiet > SPEECHLESS && smallCues.has(cue)) return null;
     const text = cues.get(cue)?.caption ?? again(cue);
-    if (text) this.describe(cue, text, options.position);
-    return this.start(cue, options);
+    const led = this.lead(cue, options);
+    if (text) this.describe(cue, text, led?.where(this.position) ?? options.position);
+    return this.start(cue, options, undefined, undefined, undefined, led);
+  }
+
+  /** Something with a place comes the way that is open to it. */
+  private lead(cue: AudioCueId, { position }: PlayOptions): Led | undefined {
+    if (!position || !this.unlocked || beatCues.has(cue)) return undefined;
+    return this.passage?.lead?.(position, {
+      carry: manner(cue)?.carry ?? 1,
+      danger: loudCues.has(cue) || dangerCues.has(cue),
+      loose: looseCues.has(cue),
+    });
   }
 
   /** What goes on, or is far away, can begin when its recording comes. For a footstep that is too late. */
@@ -694,6 +716,7 @@ export class WebAudio implements AudioService, GameSystem {
     bed?: GainNode,
     attack = 0.25,
     arrived?: string,
+    known?: Led,
   ): AudioHandle | null {
     const { context: ctx, desk } = this;
     const sound = cues.get(cue);
@@ -742,6 +765,9 @@ export class WebAudio implements AudioService, GameSystem {
     } else source.connect(envelope);
     /** What has to be let go of when it is over. */
     const placed: AudioNode[] = [];
+    const found = bed ? undefined : (known ?? this.lead(cue, options));
+    const long = options.loop || buffer.duration / pace > BRIEF;
+    const led = found && (long || !found.plain) ? found : undefined;
     // The room answers a blow. It leaves beds, which have their own air, alone.
     const heard = !bed
       ? (this.passage?.pass(
@@ -749,6 +775,7 @@ export class WebAudio implements AudioService, GameSystem {
           options.position,
           carry,
           bus === 'world' ? worldLevel(this.quiet) : 1,
+          led,
         ) ?? envelope)
       : envelope;
     if (options.position) {
@@ -759,6 +786,7 @@ export class WebAudio implements AudioService, GameSystem {
       panner.positionX.value = x;
       panner.positionY.value = y;
       panner.positionZ.value = z;
+      if (led) this.passage?.follow?.(led, panner);
       heard.connect(panner);
       if (!near) panner.connect(output);
       placed.push(panner);
@@ -812,6 +840,7 @@ export class WebAudio implements AudioService, GameSystem {
       for (const each of [source, ...others]) each.disconnect();
       envelope.disconnect();
       if (heard !== envelope) heard.disconnect();
+      if (led) this.passage?.leave?.(led);
       // What was sent last is still on its way through them.
       const { apart = APART, toward: ways = [] } = options;
       const gone = () => {
