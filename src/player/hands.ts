@@ -121,6 +121,8 @@ export interface Scene {
   readonly mask?: MaskHandling | null;
   /** What each hand lies on, the left one first. */
   readonly rests?: readonly [Rest, Rest];
+  /** The left hand, held up against the sun. */
+  readonly shade?: Rest;
   /** How much their hands shake, and how hard they hold on, from 0 to 1. */
   readonly tremble?: number;
   readonly clench?: number;
@@ -885,6 +887,7 @@ export class Hands {
         this.clench(scene, i, out);
         const rest = scene.rests?.[i];
         if (rest) lay(out, rest.pose, rest.amount);
+        if (!i && scene.shade) lay(out, scene.shade.pose, scene.shade.amount);
         if (i) this.idle(scene, out);
       }
       if (i) {
@@ -913,7 +916,7 @@ export class Hands {
       this.shiver(scene, i, goal);
       // Two hands on one tool stay as far apart as they are, however narrow the window is. So do
       // those on the drive, and one that lies on something.
-      const laid = scene.rests?.[i].amount ?? 0;
+      const laid = Math.max(scene.rests?.[i].amount ?? 0, i ? 0 : (scene.shade?.amount ?? 0));
       goal[0] = (goal[0] ?? 0) * mix(spread, 1, Math.max(held, joined, laid, this.towed));
     }
     // Water holds an arm back, and lets the hand trail after it.

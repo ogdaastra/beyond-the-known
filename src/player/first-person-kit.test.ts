@@ -58,6 +58,8 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     /** Where on an animal their hand is. */
     stroked: null as Vec3 | null,
     bare: false,
+    glare: 0,
+    winces: 0,
   };
   const kit = new FirstPersonKit({
     movement: () => state.mode,
@@ -71,6 +73,8 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     suit: () => state.suit,
     stroked: () => state.stroked,
     bare: () => state.bare,
+    sun: () => ({ way: [0, 0.1, -1], glare: state.glare }),
+    winces: () => state.winces++,
     ...(createKit && { createKit }),
     ...(picture && {
       senses: {
@@ -678,6 +682,27 @@ it('releases shared resources once', () => {
   expect(scene.children).toHaveLength(0);
   expect(foreground.children).toHaveLength(0);
   expect(released).toHaveBeenCalledTimes(2);
+});
+
+it('holds the left hand before the sun, scanner in the other, and gives it up for a job', () => {
+  const { kit, held, state, at, run } = mount();
+  run(1);
+  const low = at('left-hand').y;
+  state.glare = 1;
+  held.add('scan');
+  run(8);
+  expect(state.winces).toBe(1);
+  expect(kit.shaded).toBeGreaterThan(0.95);
+  expect(at('left-hand').y).toBeGreaterThan(low + 0.15);
+  expect(at('left-hand').x).toBeLessThan(at('right-hand').x);
+  state.work = { stroke: 0.3, tool: null };
+  run(2);
+  expect(kit.shaded).toBe(0);
+  state.work = { stroke: null, tool: null };
+  state.reduced = true;
+  run(60);
+  expect(state.winces).toBe(1);
+  expect(at('left-hand').y).toBeLessThan(low + 0.05);
 });
 
 it('delegates cleanup to the injected kit after detaching it', () => {
