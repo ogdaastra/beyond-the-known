@@ -95,7 +95,8 @@ it('defers ambience, routes it separately and fades it only once', async () => {
   expect(master.gain.value).toBe(0.25);
   expect(ambience.connect).toHaveBeenCalledWith(filter);
   // From there to every side of the head.
-  expect(filter.connect).toHaveBeenCalledWith(gains.at(-3));
+  const round = gains.find(({ gain }) => gain.value === 1.35);
+  expect(filter.connect).toHaveBeenCalledWith(round);
   expect(filter.frequency.value).toBe(20000);
   expect(envelope.connect).toHaveBeenCalledWith(ambience);
   audio.setAmbience(cue);

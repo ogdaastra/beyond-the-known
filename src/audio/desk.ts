@@ -1,4 +1,4 @@
-import type { Listening } from '../contracts';
+import type { Listening, Vec3 } from '../contracts';
 import { Surround, type Field } from './field';
 
 /** Which part of the mix something belongs to. */
@@ -137,6 +137,11 @@ export class Desk {
   listen(listening: Listening): void {
     this.surround.listen(listening);
     this.help.gain.value = HELP[listening === 'speakers' ? 'speakers' : 'headphones'];
+  }
+
+  /** Where the head is now, and which way it is turned. */
+  turn(at: Vec3, ahead: Vec3, up: Vec3): void {
+    this.surround.turn(at, ahead, up);
   }
 
   /** The same group, for sounds that come from somewhere. */
