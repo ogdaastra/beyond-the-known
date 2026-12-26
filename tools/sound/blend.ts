@@ -30,6 +30,9 @@ export const faded = (samples: Float32Array, [rise, fall]: readonly [number, num
   );
 };
 
+/** Samples to either side that have a say in one between two samples. */
+const REACH = 32;
+
 /** Plays it slower or faster, and slides from one to the other if there are two speeds. */
 export function paced(samples: Float32Array, speed: Layer['speed'] = 1): Float32Array {
   const [first, last] = typeof speed === 'number' ? [speed, speed] : speed;
@@ -37,17 +40,19 @@ export function paced(samples: Float32Array, speed: Layer['speed'] = 1): Float32
   const out = new Float32Array(Math.floor((2 * samples.length) / (first + last)));
   let at = 0;
   for (let i = 0; i < out.length; i++) {
-    const n = Math.floor(at);
-    const t = at - n;
-    const [a, b, c, d] = [
-      samples[n - 1] ?? 0,
-      samples[n] ?? 0,
-      samples[n + 1] ?? 0,
-      samples[n + 2] ?? 0,
-    ];
-    // A curve through the four nearest, because a straight line would hiss.
-    out[i] = b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
-    at += first + ((last - first) * i) / out.length;
+    const pace = first + ((last - first) * i) / out.length;
+    // Faster is higher, and what would end up too high for the file has to go. Folded back down it
+    // sounds crushed, and so does a line or a curve drawn from one sample to the next.
+    const top = 0.97 * Math.min(1, 1 / pace);
+    const reach = REACH / top;
+    let sum = 0;
+    for (let n = Math.ceil(at - reach); n <= at + reach; n++) {
+      const x = Math.PI * (n - at);
+      const near = Math.cos(x / (2 * reach)) ** 2;
+      sum += (samples[n] ?? 0) * near * (x === 0 ? top : Math.sin(x * top) / x);
+    }
+    out[i] = sum;
+    at += pace;
   }
   return out;
 }

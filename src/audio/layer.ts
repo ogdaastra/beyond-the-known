@@ -3,6 +3,7 @@ import type { Led, Manner } from './corners';
 import type { Bus } from './desk';
 import type { Field } from './field';
 import type { Library } from './library';
+import type { Point } from './point';
 
 /** A part of the mix with nodes of its own. It joins once the browser has allowed any sound. */
 export interface SoundLayer {
@@ -33,8 +34,8 @@ export interface Passage {
   share?(away: number, carry: number): number;
   /** Finds the way that a sound takes from there to the ear. */
   lead?(position: Vec3, manner: Manner): Led | undefined;
-  /** Keeps `panner` where the sound is heard from, until `leave`. */
-  follow?(led: Led, panner: PannerNode): void;
+  /** Keeps `point` where the sound is heard from, until `leave`. */
+  follow?(led: Led, point: Point): void;
   leave?(led: Led): void;
 }
 

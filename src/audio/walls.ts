@@ -1,5 +1,5 @@
 import type { Vec3 } from '../contracts';
-import { toward, type Field } from './field';
+import type { Field } from './field';
 
 /** Metres from which a wall still gives something back. */
 const REACH = 42;
@@ -49,8 +49,8 @@ export class Walls {
       const gain = context.createGain();
       gain.gain.value = 0;
       const point = field.point();
-      toward(point, way);
-      this.input.connect(delay).connect(dull).connect(gain).connect(point);
+      point.toward(way);
+      this.input.connect(delay).connect(dull).connect(gain).connect(point.input);
       return { delay, dull, gain, far: Infinity };
     });
   }
@@ -94,8 +94,8 @@ const BEHIND = [0.031, 0.043] as const;
 export function allRound(context: BaseAudioContext, field: Field): AudioNode {
   const split = context.createChannelSplitter(2);
   const [front, back] = [field.aim(), field.aim()];
-  front.point([0, 0.35, -1], 0.6, 0.001);
-  back.point([0, 0.35, 1], 0.6, 0.001);
+  front.point([0, 0.35, -1], 0.6);
+  back.point([0, 0.35, 1], 0.6);
   const [ahead, behind] = [context.createChannelMerger(2), context.createChannelMerger(2)];
   for (const [i, seconds] of BEHIND.entries()) {
     split.connect(ahead, i, i);
