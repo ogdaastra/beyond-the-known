@@ -57,6 +57,11 @@ const STEPS = 24;
 const SURVEY_SECONDS = 1;
 const PING_SECONDS = 14;
 const VIEW = { low: 110, medium: 220, high: 400 } as const;
+/** The water hides everything long before this, for an eye that is this far under it. */
+const DROWNED = 130;
+const [DIVES, RISES] = [-9, -7.5];
+/** Metres over the eye to ask for water, so that there is some outside of a cabin too. */
+const OVER = 6;
 /** How far a vent can be heard, and how often it draws breath. */
 const SEETHE_METRES = 13;
 const SEETHE_SECONDS = 2.3;
@@ -241,6 +246,7 @@ export class Deposits implements GameSystem {
   private struck = 0;
   private surveying = 0;
   private refreshIn = 0;
+  private under = false;
   private refused = false;
   private readonly shapes = new FindShapes();
   /** One speck in each kind of paint, so that all of them are ready before they are needed. */
@@ -616,7 +622,10 @@ export class Deposits implements GameSystem {
   private refresh(services: GameServices): void {
     const { render, world, clock } = services;
     const eye = render.camera.position;
-    const view = VIEW[render.quality.preset];
+    this.under =
+      eye.y < (this.under ? RISES : DIVES) &&
+      world.sampleWater([eye.x, eye.y + OVER, eye.z]).submerged;
+    const view = Math.min(VIEW[render.quality.preset], this.under ? DROWNED : Infinity);
     let busy = false;
     const fresh: (readonly [kind: Kind, distance: number])[] = [];
     for (const kind of this.kinds) {

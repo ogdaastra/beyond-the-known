@@ -1,0 +1,73 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "way_timber",
+    "region": "arrival_basin",
+    "type": "organism",
+    "living": "flora",
+    "title": "Sunk timber",
+    "trace": "plant_corkscrew",
+    "observation": "A dead trunk, black and heavy, that winds round nothing all the way up. The wood is soft enough to push a thumb into. Its roots are still on, with stones caught between them. The nearest dry land is a long swim away.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["plant_corkscrew"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "way_flues",
+    "region": "drowned_expanse",
+    "type": "phenomenon",
+    "title": "Cold flues",
+    "observation": "Crusty pipes in a bunch, the tallest twice the height of a person, and more lying broken round the foot. They are hollow, with soot all the way down. A broken end shows one coat of stone round another, like a candle. The water in them is as cold as the rest.",
+    "trigger": "scan",
+    "relatedDiscoveries": [],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "way_slabs",
+    "region": "submerged_ruins",
+    "type": "phenomenon",
+    "title": "Crawl space",
+    "observation": "Flat beds of rock that slid down and stopped halfway, propped on a boulder or on each other. You can swim under them with your elbows in. The broken edges still match. Whatever rolls down the slope ends up in the shade underneath.",
+    "trigger": "scan",
+    "relatedDiscoveries": [],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "way_eggs",
+    "region": "arrival_basin",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Screw-in eggs",
+    "trace": "basin_dusk_rush",
+    "observation": "Leathery brown cases as long as a forearm, each with a flange winding round it like the thread on a bolt. They have been screwed into the sand, one after another. A few are open at the top and empty. In the rest something turns over when a lamp comes near.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["basin_dusk_rush"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "way_sorted",
+    "region": "arrival_basin",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Sorted rubbish",
+    "trace": "basin_pickers",
+    "observation": "Small heaps on the bed, a stride apart. Round stones in one, open shells in the next, then snails, then spines. Nothing is in the wrong heap. The sand between them is covered in scratches from a lot of small feet.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["basin_pickers"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
+  }
+]
