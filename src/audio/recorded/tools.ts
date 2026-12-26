@@ -117,7 +117,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('seam_free', { takes: takes('tools/seam-free', 1), gain: 0.2, vary: 0.04 }),
   cue('held_metal', {
     takes: takes('tools/metal-held', 3),
-    gain: 0.15,
+    gain: 0.409,
     caption: 'Metal knocks in its frame. It is held fast.',
     vary: 0.05,
   }),
@@ -159,7 +159,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('valve_turn', { takes: takes('tools/squeak', 3), gain: 0.59, vary: 0.05 }),
   cue('valve_vent', {
     takes: takes('tools/gas', 1),
-    gain: 0.23,
+    gain: 0.285,
     caption: 'Gas hisses out. The lid is free.',
   }),
   ...spoken('vent_seethe', 'Hot water seethes nearby.', {
@@ -322,7 +322,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('helm_switch', { takes: takes('tools/click', 4), gain: 0.24, speed: 0.7 }),
   cue('hull_patch', {
     takes: takes('tools/brush', 1),
-    gain: 0.18,
+    gain: 0.226,
     caption: 'Paste sets over the damage.',
   }),
   cue('dock_call', {
@@ -337,7 +337,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   }),
   cue('dock_release', {
     takes: takes('tools/air-blast', 1),
-    gain: 0.19,
+    gain: 0.255,
     caption: 'Dock clamps release.',
   }),
   cue('rover_door_open', {
@@ -360,7 +360,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     gain: 0.24,
     caption: 'A chime. The rover has stopped.',
   }),
-  cue('rover_jolt', { takes: takes('tools/thump', 3), gain: 0.08, vary: 0.06 }),
+  cue('rover_jolt', { takes: takes('tools/thump', 3), gain: 0.107, vary: 0.06 }),
   cue('sonar_ping', { takes: takes('tools/sonar', 1), gain: 0.14, wet: true }),
   cue('sonar_ping_first', {
     takes: takes('tools/sonar', 1),
@@ -369,7 +369,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     wet: true,
   }),
   // The walking suit, which weighs as much as a lorry.
-  cue('atlas_step', { takes: takes('tools/footfall', 4), gain: 0.09, vary: 0.05, carry: 7 }),
+  cue('atlas_step', { takes: takes('tools/footfall', 4), gain: 0.138, vary: 0.05, carry: 7 }),
   cue('atlas_step_wet', {
     takes: takes('tools/footfall-wet', 3),
     gain: 0.2,
@@ -380,7 +380,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('atlas_servo', { takes: takes('tools/servo', 3), gain: 0.11, vary: 0.07, carry: 4 }),
   ...spoken('atlas_canopy_open', 'Locks release. The canopy lifts.', {
     takes: takes('tools/air-long', 1),
-    gain: 0.1,
+    gain: 0.128,
     carry: 5,
   }),
   ...spoken('atlas_canopy_shut', 'The canopy comes down, and locks.', {
@@ -397,7 +397,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   }),
   ...spoken('atlas_land', 'The suit lands hard.', {
     takes: takes('tools/slab', 1),
-    gain: 0.2,
+    gain: 0.31,
     vary: 0.05,
     carry: 14,
     speed: 0.8,
@@ -435,7 +435,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   }),
   ...spoken('atlas_ballast', 'Ballast drops away.', {
     takes: takes('tools/ballast', 1),
-    gain: 0.16,
+    gain: 0.181,
     carry: 8,
     wet: true,
   }),

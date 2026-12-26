@@ -55,21 +55,21 @@ const swimmers: readonly Blend[] = [
     takes: [
       [
         zoo.throatBird([2.4, 3.12], { speed: 0.95 }),
-        zoo.slab([4.54, 4.72], { after: 0.03, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
-        zoo.slab([4.54, 4.72], { after: 0.34, speed: 0.8, level: 0.7, fade: [0.002, 0.1] }),
-        zoo.slab([4.54, 4.72], { after: 0.64, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
+        ...zoo.stone(1, 0.18, { after: 0.03, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
+        ...zoo.stone(1, 0.18, { after: 0.34, speed: 0.8, level: 0.7, fade: [0.002, 0.1] }),
+        ...zoo.stone(1, 0.18, { after: 0.64, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
       ],
       [
         zoo.throatBird([7.98, 8.66], { speed: 0.95 }),
-        zoo.slab([2.64, 2.82], { after: 0.03, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
-        zoo.slab([2.64, 2.82], { after: 0.34, speed: 0.8, level: 0.7, fade: [0.002, 0.1] }),
-        zoo.slab([2.64, 2.82], { after: 0.64, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
+        ...zoo.stone(2, 0.18, { after: 0.03, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
+        ...zoo.stone(2, 0.18, { after: 0.34, speed: 0.8, level: 0.7, fade: [0.002, 0.1] }),
+        ...zoo.stone(2, 0.18, { after: 0.64, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
       ],
       [
         zoo.throatBird([9.42, 10.14], { speed: 0.95 }),
-        zoo.slab([6.66, 6.84], { after: 0.03, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
-        zoo.slab([6.66, 6.84], { after: 0.34, speed: 0.8, level: 0.7, fade: [0.002, 0.1] }),
-        zoo.slab([6.66, 6.84], { after: 0.64, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
+        ...zoo.stone(3, 0.18, { after: 0.03, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
+        ...zoo.stone(3, 0.18, { after: 0.34, speed: 0.8, level: 0.7, fade: [0.002, 0.1] }),
+        ...zoo.stone(3, 0.18, { after: 0.64, speed: 0.8, level: 0.6, fade: [0.002, 0.1] }),
       ],
     ],
   },
@@ -96,12 +96,12 @@ const swimmers: readonly Blend[] = [
     takes: [
       [
         zoo.dirt([4.62, 5.6], { speed: 0.8 }),
-        zoo.slab([4.54, 5.0], { speed: 0.5, level: 0.55, below: 1200 }),
+        ...zoo.stone(1, 0.46, { speed: 0.5, level: 0.55, below: 1200 }),
         zoo.seal([17.04, 17.28], { speed: 0.4, level: 0.7 }),
       ],
       [
         zoo.dirt([8.3, 9.1], { speed: 0.85 }),
-        zoo.slab([4.54, 5.0], { speed: 0.5, level: 0.55, below: 1200 }),
+        ...zoo.stone(1, 0.46, { speed: 0.5, level: 0.55, below: 1200 }),
         zoo.seal([13.38, 13.62], { speed: 0.4, level: 0.7 }),
       ],
     ],
@@ -423,7 +423,7 @@ const swimmers: readonly Blend[] = [
     water: close,
     takes: [
       [
-        zoo.splinters([32.2, 33.2], { speed: 0.85 }),
+        zoo.splinters([28.05, 29.25], { speed: 0.85 }),
         zoo.seal([5.3, 5.5], { after: 0.05, speed: 0.6, level: 0.9 }),
         zoo.seal([5.74, 5.95], { after: 0.18, speed: 0.7, level: 0.8 }),
         zoo.dirt([11.18, 11.8], { after: 0.02, speed: 0.9, level: 0.6 }),
@@ -444,15 +444,15 @@ const swimmers: readonly Blend[] = [
     takes: [
       [
         zoo.dirt([4.62, 5.5], { speed: 0.72 }),
-        zoo.slab([4.54, 5.18], { speed: 0.9, level: 0.5 }),
+        ...zoo.stone(1, 0.64, { speed: 0.9, level: 0.5 }),
         zoo.dirt([11.18, 11.9], { after: 0.72, speed: 0.72, level: 0.9 }),
-        zoo.slab([6.66, 7.4], { after: 0.72, speed: 0.85, level: 0.5 }),
+        ...zoo.stone(3, 0.74, { after: 0.72, speed: 0.85, level: 0.5 }),
       ],
       [
         zoo.dirt([8.3, 9.0], { speed: 0.72 }),
-        zoo.slab([2.64, 3.28], { speed: 0.9, level: 0.5 }),
+        ...zoo.stone(2, 0.64, { speed: 0.9, level: 0.5 }),
         zoo.dirt([4.62, 5.6], { after: 0.66, speed: 0.75, level: 0.9 }),
-        zoo.slab([4.54, 5.18], { after: 0.66, speed: 0.8, level: 0.5 }),
+        ...zoo.stone(1, 0.64, { after: 0.66, speed: 0.8, level: 0.5 }),
       ],
     ],
   },
@@ -479,12 +479,12 @@ const swimmers: readonly Blend[] = [
       [
         zoo.bigDoor([56.24, 57.3], { speed: 0.85 }),
         zoo.dirt([11.18, 12.0], { speed: 0.7, level: 0.9 }),
-        zoo.slab([2.64, 3.28], { speed: 0.7, level: 0.6 }),
+        ...zoo.stone(2, 0.64, { speed: 0.7, level: 0.6 }),
       ],
       [
         zoo.bigDoor([48.02, 49.2], { speed: 0.85 }),
         zoo.dirt([4.62, 5.6], { speed: 0.7, level: 0.9 }),
-        zoo.slab([6.66, 7.4], { speed: 0.7, level: 0.6 }),
+        ...zoo.stone(3, 0.74, { speed: 0.7, level: 0.6 }),
       ],
     ],
   },
@@ -496,11 +496,11 @@ const swimmers: readonly Blend[] = [
     takes: [
       [
         zoo.seal([5.28, 6.44], { speed: 0.72 }),
-        zoo.slab([4.54, 5.1], { after: 1.24, speed: 0.6, level: 0.5 }),
+        ...zoo.stone(1, 0.56, { after: 1.24, speed: 0.6, level: 0.5 }),
       ],
       [
         zoo.seal([17.02, 18.12], { speed: 0.7 }),
-        zoo.slab([2.64, 3.2], { after: 1.28, speed: 0.6, level: 0.5 }),
+        ...zoo.stone(2, 0.56, { after: 1.28, speed: 0.6, level: 0.5 }),
       ],
     ],
   },
@@ -575,17 +575,17 @@ const swimmers: readonly Blend[] = [
     takes: [
       [
         zoo.dirt([4.62, 5.6], { speed: 0.62 }),
-        zoo.slab([4.54, 5.0], { speed: 0.5, level: 0.55, below: 1200 }),
+        ...zoo.stone(1, 0.46, { speed: 0.5, level: 0.55, below: 1200 }),
         zoo.rubble([2.2, 2.9], { after: 0.1, speed: 0.9, level: 0.3, fade: [0.05, 0.4] }),
       ],
       [
         zoo.dirt([11.18, 12.0], { speed: 0.64 }),
-        zoo.slab([4.54, 5.0], { speed: 0.5, level: 0.55, below: 1200 }),
+        ...zoo.stone(1, 0.46, { speed: 0.5, level: 0.55, below: 1200 }),
         zoo.rubble([10.76, 11.2], { after: 0.1, speed: 0.9, level: 0.3, fade: [0.05, 0.2] }),
       ],
       [
         zoo.dirt([8.3, 9.1], { speed: 0.62 }),
-        zoo.slab([4.54, 5.0], { speed: 0.5, level: 0.55, below: 1200 }),
+        ...zoo.stone(1, 0.46, { speed: 0.5, level: 0.55, below: 1200 }),
         zoo.rubble([6.1, 6.8], { after: 0.1, speed: 0.9, level: 0.3, fade: [0.05, 0.4] }),
       ],
     ],
@@ -622,12 +622,12 @@ const swimmers: readonly Blend[] = [
     takes: [
       [
         zoo.dirt([11.18, 11.8], { speed: 0.9 }),
-        zoo.slab([4.54, 5.0], { speed: 0.5, level: 0.55, below: 1200 }),
+        ...zoo.stone(1, 0.46, { speed: 0.5, level: 0.55, below: 1200 }),
         zoo.snort([1.76, 2.14], { speed: 0.5, level: 0.5, fade: [0.02, 0.3] }),
       ],
       [
         zoo.dirt([8.3, 8.9], { speed: 0.9 }),
-        zoo.slab([4.54, 5.0], { speed: 0.5, level: 0.55, below: 1200 }),
+        ...zoo.stone(1, 0.46, { speed: 0.5, level: 0.55, below: 1200 }),
         zoo.snort([0.96, 1.38], { speed: 0.5, level: 0.5, fade: [0.02, 0.3] }),
       ],
     ],
@@ -737,8 +737,8 @@ const walkers: readonly Blend[] = [
   {
     name: 'rainback-shut',
     takes: [
-      [zoo.slab([4.54, 5.0], { speed: 1.7, above: 200, fade: [0.002, 0.15] })],
-      [zoo.slab([2.64, 3.1], { speed: 1.7, above: 200, fade: [0.002, 0.15] })],
+      [...zoo.stone(1, 0.46, { speed: 1.7, above: 200, fade: [0.002, 0.15] })],
+      [...zoo.stone(2, 0.46, { speed: 1.7, above: 200, fade: [0.002, 0.15] })],
     ],
   },
   {
@@ -754,8 +754,8 @@ const walkers: readonly Blend[] = [
   {
     name: 'lofter-puff',
     takes: [
-      [zoo.steam([0.3, 1.5], { above: 200, below: 3200, fade: [0.35, 0.7] })],
-      [zoo.steam([1.6, 2.8], { above: 200, below: 3200, fade: [0.35, 0.7] })],
+      [zoo.steam([10.1, 11.3], { above: 200, below: 3200, fade: [0.35, 0.7] })],
+      [zoo.steam([12.1, 13.3], { above: 200, below: 3200, fade: [0.35, 0.7] })],
     ],
   },
   {
@@ -784,16 +784,16 @@ const walkers: readonly Blend[] = [
     name: 'climber-step',
     takes: [
       [
-        zoo.slab([4.54, 4.8], { speed: 1.9, above: 400 }),
+        ...zoo.stone(1, 0.26, { speed: 1.9, above: 400 }),
         zoo.splinters([49.02, 50.1], { speed: 1.2, above: 500, level: 0.7 }),
-        zoo.slab([2.64, 2.9], { after: 0.34, speed: 2.1, above: 400, level: 0.7 }),
-        zoo.slab([6.66, 6.9], { after: 0.6, speed: 2, above: 400, level: 0.6 }),
+        ...zoo.stone(2, 0.26, { after: 0.34, speed: 2.1, above: 400, level: 0.7 }),
+        ...zoo.stone(3, 0.24, { after: 0.6, speed: 2, above: 400, level: 0.6 }),
       ],
       [
-        zoo.slab([2.64, 2.9], { speed: 1.9, above: 400 }),
-        zoo.splinters([32.2, 33.2], { speed: 1.2, above: 500, level: 0.7 }),
-        zoo.slab([4.54, 4.8], { after: 0.3, speed: 2.1, above: 400, level: 0.7 }),
-        zoo.slab([8.28, 8.5], { after: 0.62, speed: 2, above: 400, level: 0.6 }),
+        ...zoo.stone(2, 0.26, { speed: 1.9, above: 400 }),
+        zoo.splinters([28.05, 29.25], { speed: 1.2, above: 500, level: 0.7 }),
+        ...zoo.stone(1, 0.26, { after: 0.3, speed: 2.1, above: 400, level: 0.7 }),
+        ...zoo.stone(4, 0.22, { after: 0.62, speed: 2, above: 400, level: 0.6 }),
       ],
     ],
   },
@@ -847,7 +847,7 @@ const slopes: readonly Blend[] = [
     takes: [
       [
         zoo.rockfish([5.0, 6.82], { speed: 1.1, fade: [0.2, 0.6] }),
-        zoo.splinters([32.2, 33.2], { after: 0.5, speed: 0.6, level: 0.4, fade: [0.1, 0.5] }),
+        zoo.splinters([2.75, 3.6], { after: 0.5, speed: 0.6, level: 0.4, fade: [0.1, 0.5] }),
       ],
       [
         zoo.rockfish([10.8, 12.6], { speed: 1.05, fade: [0.2, 0.6] }),
@@ -912,11 +912,11 @@ const slopes: readonly Blend[] = [
     takes: [
       [
         zoo.rattlesnake([10, 11], { speed: [1.9, 1.3], fade: [0.003, 0.5] }),
-        zoo.steam([0.3, 1.5], { speed: 1.8, above: 700, level: 0.7, fade: [0.003, 0.5] }),
+        zoo.steam([10.1, 11.3], { speed: 1.8, above: 700, level: 0.7, fade: [0.003, 0.5] }),
       ],
       [
         zoo.rattlesnake([12, 13], { speed: [1.9, 1.3], fade: [0.003, 0.5] }),
-        zoo.steam([1.6, 2.8], { speed: 1.8, above: 700, level: 0.7, fade: [0.003, 0.5] }),
+        zoo.steam([12.1, 13.3], { speed: 1.8, above: 700, level: 0.7, fade: [0.003, 0.5] }),
       ],
     ],
   },
