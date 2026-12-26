@@ -658,7 +658,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   }
   private craftLabel(vessel: Vessel, { motion }: Ship): PromptLabel {
     const craft = this.heldBy(vessel);
-    if (!craft) return { text: 'Clamps · bring a Manta up under her', blocked: true };
+    if (!craft) return { text: 'Clamps · bring a Mantis up under her', blocked: true };
     if (craft.broken) return { text: `The ${craft.name} has to be mended first`, blocked: true };
     if (motion.speed > AT_REST) return { text: 'Bring her to a stop first', blocked: true };
     const { depth } = craft.traits;
