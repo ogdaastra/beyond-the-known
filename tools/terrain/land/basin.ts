@@ -1300,7 +1300,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { lean: 0.1, wild: 0.8 },
     ),
-    shaft([-160, -40], { floor: 11.6, top: 30, low: 10, high: 10.5, wild: 1 }),
+    shaft([-160, -40], { floor: 11.45, top: 30, low: 10, high: 10.5, wild: 1 }),
     // Up onto the top of it.
     ...road(
       [

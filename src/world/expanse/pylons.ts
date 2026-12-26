@@ -1,5 +1,6 @@
 import { DoubleSide, MeshBasicMaterial } from 'three';
 import type { AirSample, Vec3 } from '../../contracts';
+import { hoop } from '../city/hoop';
 import { Mason, stone, tone, type CityServices } from '../city/mason';
 import { glowing } from '../glow';
 import { pylons, type Bell, type Pylon } from './plan';
@@ -78,11 +79,26 @@ function pylon(m: Mason, lights: Mason, p: Pylon) {
     // These are the ones that hold the most.
     if (id === 'middle') m.mark(y < -150 ? 'expanse_tension_anchor_collars' : null);
     const r = radiusAt(p, y);
-    for (let k = 0; k < 16; k++) {
-      const a = turn + ((k + 0.5) * PI) / 8;
+    // The shaft has flat sides, and the metal is poured full against them.
+    const [near, far] = [r * 0.915, r + 0.8];
+    hoop(
+      m,
+      (a, out, side) => [
+        x + ((near + far) / 2 + out) * cos(a + turn),
+        y + side,
+        z + ((near + far) / 2 + out) * sin(a + turn),
+      ],
+      {
+        ...{ parts: 16, thick: (far - near) / 2, wide: 0.72, bevel: 0.12 },
+        colour: (k) => (Math.floor(k / 2) % 2 ? tone.alloy : 0xa57b57),
+      },
+    );
+    // Each rib is held in a shoe of its own.
+    for (let k = 0; k < 4; k++) {
+      const a = turn + PI / 8 + (k * PI) / 2;
       m.block(
-        [x + (r + 0.35) * cos(a), y, z + (r + 0.35) * sin(a)],
-        [0.6, k % 4 === 0 ? 1.25 : 0.72, (PI * (r + 0.7)) / 16],
+        [x + (r + 0.72) * cos(a), y, z + (r + 0.72) * sin(a)],
+        [0.72, 1.15, 1.08],
         k % 2 ? tone.alloy : 0xa57b57,
         { turn: -a, bevel: 0.14 },
       );
@@ -201,12 +217,19 @@ function bell(m: Mason, panes: Mason, lights: Mason, p: Pylon, { y }: Bell) {
     if (foot && next) m.beam(foot, next, 0.4, 0.5, tone.alloy, { loose: true });
     // The ring to stand on, and a light under the lip of it.
     const a = turn + ((i + 0.5) * 2 * PI) / SIDES;
-    const far = r + RING / 2;
-    m.block(
-      [x + far * cos(a), y - 0.2, z + far * sin(a)],
-      [RING / 2, 0.2, (PI * (r + RING)) / SIDES - 0.02],
-      i % 3 ? cold.face : cold.worn,
-      { turn: -a, bevel: 0.04 },
+    const [near, far] = [r * 0.9, r + RING];
+    hoop(
+      m,
+      (b, out, side) => [
+        x + ((near + far) / 2 + out) * cos(b),
+        y - 0.2 + side,
+        z + ((near + far) / 2 + out) * sin(b),
+      ],
+      {
+        ...{ from: a - PI / SIDES + 0.002, to: a + PI / SIDES - 0.002, parts: 2 },
+        ...{ thick: (far - near) / 2, wide: 0.2, bevel: 0.04 },
+        colour: () => (i % 3 ? cold.face : cold.worn),
+      },
     );
     lights.block(
       [x + (r + 0.5) * cos(a), y + 5.05, z + (r + 0.5) * sin(a)],
@@ -287,9 +310,10 @@ export function buildPylons(services: CityServices): (() => void)[] {
     const away = Math.atan2(b.z - a.z, b.x - a.x);
     for (const s of [-1, 1]) {
       const end = (p: Pylon, y: number, dir: number): Vec3 => [
-        p.x + radiusAt(p, y) * dir * cos(away) - s * 2.6 * sin(away),
+        // Well inside, for its sides are flat.
+        p.x + (radiusAt(p, y) - 1.6) * dir * cos(away) - s * 2.6 * sin(away),
         y,
-        p.z + radiusAt(p, y) * dir * sin(away) + s * 2.6 * cos(away),
+        p.z + (radiusAt(p, y) - 1.6) * dir * sin(away) + s * 2.6 * cos(away),
       ];
       const [start, stop] = [end(a, high, 1), end(b, low, -1)];
       m.rod(start, stop, 0.42, cold.dark, { sides: 5 });
