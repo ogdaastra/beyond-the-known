@@ -57,10 +57,9 @@ test(
     await expect(menu(page).getByRole('button', { name: 'Survey pick' })).toHaveCount(1);
     await page.keyboard.press('i');
     await expect(menu(page)).toBeHidden();
-    // The worked site is still resting after the reload. All there is to do is scan a plant beside it.
+    // The worked site is still resting after the reload.
     await site(page, ...spar);
-    await expect(prompt(page)).toContainText('Scan');
-    await expect(prompt(page)).not.toContainText('Windspar');
+    await expect(prompt(page)).toBeHidden();
     expect(errors).toEqual([]);
   },
 );
