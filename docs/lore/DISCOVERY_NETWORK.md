@@ -36,6 +36,11 @@ There are no chapters and no order. `content/story/chain1_slice.json` holds two 
 | `thr_first_count`     | `ins_sounding_learned_by_ear`     | 650 m                              |
 | `thr_the_call`        | `ins_sounding_room_for_an_answer` | the last floor, at 745 m           |
 
+`thr_the_watch` stands first in the file, and its first step, `ins_taken_in_turns`, needs any two of three
+finds that a bare suit reaches: `basin_watch_pegs` (2 m, off the landing), `basin_pit_seat` (14 m) and
+`ruins_handover_slab` (12 m). That they took turns is the idea that belongs to this game alone, so it is met
+early, before the empty city, the machines or the voices. Later realisations look back on these finds.
+
 `npm run validate` fails if a lead lies on land, or if an answer cannot be earned from the sea alone. A new
 region has to be completely under water.
 
