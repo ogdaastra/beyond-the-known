@@ -105,7 +105,10 @@ export class ScanHighlight implements GameSystem {
     if (reading) light.from = this.from ??= this.aim(services, light.ball?.at);
     else if (!this.done) this.from = null;
     light.progress = reading ? progress : this.done ? 1 : 0;
-    services.render.setScanLight?.(light.level > 0 ? light : null);
+    // On land there is nearly always a plant in the look. The light needs a copy of all distances in
+    // the middle of the frame, which built-in graphics cannot do in every one of them.
+    const shown = light.level > 0 && !light.form?.sways;
+    services.render.setScanLight?.(shown ? light : null);
   }
 
   dispose(): void {
