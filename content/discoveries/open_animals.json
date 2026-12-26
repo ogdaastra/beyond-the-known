@@ -50,7 +50,7 @@
     "title": "Tagalong",
     "observation": "It swims beside you and looks wherever you look. It stops when you stop. In lamplight, bands run along its back in time with the lamp. Now and then it turns one large eye to check. Move suddenly and there is only a cloud of ink.",
     "trigger": "scan",
-    "relatedDiscoveries": ["fracture_foldfins"],
+    "relatedDiscoveries": ["fracture_foldfins", "basin_burbles"],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 1
