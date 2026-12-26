@@ -382,7 +382,7 @@ export const structureDefinitionSchema = z
 export type StructureDefinition = z.infer<typeof structureDefinitionSchema>;
 
 // ---------------------------------------------------------------------------------------------
-// Story slices: opening beats, the open questions and the layers of the sea
+// Story slices: opening beats and the layers of the sea
 
 export const openingBeatSchema = z
   .object({
@@ -394,39 +394,6 @@ export const openingBeatSchema = z
   })
   .strict();
 export type OpeningBeat = z.infer<typeof openingBeatSchema>;
-
-/** A question about the world. Any find that bears on one opens it, and they have no order. */
-export const storyThreadSchema = z
-  .object({
-    id: stableIdSchema,
-    title: z.string().min(1).max(60),
-    question: z.string().min(1).max(160),
-    /**
-     * Finds that it can point to, once it is open. All of them lie under water: how deep somebody
-     * can go decides what they can follow up, and nothing ever sends them ashore.
-     */
-    leads: z
-      .array(
-        z
-          .object({
-            discovery: stableIdSchema,
-            /** Where to look, never a conclusion. */
-            text: z.string().min(1).max(160),
-            /** Metres of water on the way there, for a place that is reached from below. */
-            depth: z.number().positive().optional(),
-          })
-          .strict(),
-      )
-      .min(2),
-    /** Finds that bear on it as well, on land or wherever an animal happens to be. */
-    also: z.array(stableIdSchema).default([]),
-    /** The insight that answers it. */
-    answer: stableIdSchema,
-    /** Others that come up on the way. */
-    realisations: z.array(stableIdSchema).default([]),
-  })
-  .strict();
-export type StoryThreadDefinition = z.infer<typeof storyThreadSchema>;
 
 /** A layer of the sea, from the surface down. Each one takes a better suit than the last. */
 export const depthBandSchema = z
@@ -507,7 +474,6 @@ export const storySliceSchema = z
         beats: z.array(openingBeatSchema).min(1),
       })
       .strict(),
-    threads: z.array(storyThreadSchema).min(1),
     depths: z.array(depthBandSchema).min(1),
     equipmentGrants: z.array(equipmentGrantSchema).default([]),
     revelation: revelationStagingSchema.optional(),
