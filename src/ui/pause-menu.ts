@@ -589,6 +589,15 @@ export function createPauseMenu(
             row.className = 'binding';
             controls.set(action, row);
             block.append(row);
+            if (action !== 'debug_menu') continue;
+            // Always F3, so it is shown and cannot be chosen.
+            const readout = document.createElement('div');
+            readout.className = 'binding';
+            const key = button('F3', () => {});
+            key.disabled = true;
+            key.setAttribute('aria-label', 'Frame rate readout: F3');
+            readout.append('Frame rate readout', key);
+            block.append(readout);
           }
           side.append(block);
         }

@@ -25,14 +25,15 @@
 }
 [data-mouse-look] > .pause-open,
 [data-mouse-look] > .save-controls:not([data-warning]),
-#ui-root:has(> dialog[open]:not([data-beside]))
+/* The engine tools are left out, so that the readout they switch on can be seen behind them. */
+#ui-root:has(> dialog[open]:not([data-beside], .engine-debug))
   > :is(.pause-open, .save-controls, .control-hints, .survey-gear, .hud, .interaction-prompt) {
   display: none;
   opacity: 0;
 }
 /* These are only out of sight, or they would all come in again after it. */
-#ui-root:has(> dialog[open]:not([data-beside])) > .item-feed,
-#ui-root:has(> dialog[open]:not([data-beside])) .hud-notifications {
+#ui-root:has(> dialog[open]:not([data-beside], .engine-debug)) > .item-feed,
+#ui-root:has(> dialog[open]:not([data-beside], .engine-debug)) .hud-notifications {
   visibility: hidden;
 }
 /*
