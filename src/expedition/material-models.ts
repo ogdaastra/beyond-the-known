@@ -1,4 +1,5 @@
 import type { BufferGeometry } from 'three';
+import { CLAM } from '../contracts';
 import {
   Carver,
   blend,
@@ -535,15 +536,16 @@ function gapeClam(open: number): BufferGeometry {
         const across = (i / WIDE - 0.5) * 2;
         const rib = cos(across * RIBS * PI);
         const reach =
-          v * 0.64 * (1 - 0.3 * across * across) * (1 + 0.055 * rib * v) - 0.012 * inner;
+          v * CLAM.hinge.reach * (1 - 0.3 * across * across) * (1 + 0.055 * rib * v) -
+          0.012 * inner;
         const side = sin(across * 1.25) * (0.62 - 0.02 * inner) * (0.22 + 0.78 * v ** 0.8);
         // A ridge of the one lies in a furrow of the other, so that they close all along the lip.
-        const dome = 0.27 * sin(PI * (0.12 + 0.88 * v)) * (1 - 0.5 * across * across);
+        const dome = CLAM.dome(v) * (1 - 0.5 * across * across);
         const y = up * (dome - 0.028 * inner * (1 - 0.5 * v)) + 0.036 * rib * smooth(v, 0.1, 0.9);
         const at = c.point(
           side,
-          0.2 + y * co + reach * s,
-          -0.32 + reach * co - y * s,
+          CLAM.hinge.y + y * co + reach * s,
+          CLAM.hinge.z + reach * co - y * s,
           inner ? 2 - v : v,
           i / WIDE,
           rib,
@@ -564,7 +566,7 @@ function gapeClam(open: number): BufferGeometry {
     });
   };
   valve(-0.03, -1);
-  valve(lerp(0.01, 1.05, open), 1);
+  valve(CLAM.angle(open), 1);
   // The animal itself lies in it, drawn in while it is shut and spread to its frill in the light.
   const out = folded(open * 2);
   const [ROUND, WAYS] = [84, 11];

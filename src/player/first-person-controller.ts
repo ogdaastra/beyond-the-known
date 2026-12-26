@@ -49,6 +49,8 @@ export interface ControllerOptions {
   readonly shove?: () => Vec2 | null;
   /** How still they hold for something that they have a hand on, from 0 to 1. */
   readonly still?: () => number;
+  /** Something in the water has hold of them, and moves them to where their eyes should be next. */
+  readonly drawn?: (now: Held) => Held | null;
   /** Handheld propulsion fitted now, or null. */
   readonly drive?: () => HandDrive | null;
   /** The vehicle carrying the player, or null on foot and in the water. */
@@ -59,6 +61,14 @@ export interface ControllerOptions {
   readonly sail?: (feet: Vec3) => Sail | null;
   /** Supplied at boot for streamed worlds. Resolves when the destination collider is live. */
   readonly prepareGround?: (feet: Vec3) => Promise<number>;
+}
+
+/** Where somebody's eyes are, and which way they look. */
+export interface Held {
+  readonly eye: Vec3;
+  readonly yaw: number;
+  readonly pitch: number;
+  readonly roll: number;
 }
 
 /** A sail held open in this air. */
@@ -703,7 +713,8 @@ export class FirstPersonController implements GameSystem {
       this.carry(services, body, ride, dt);
       return;
     }
-    this.roll = this.previousRoll = this.swung.yaw = this.swung.pitch = 0;
+    this.previousRoll = this.roll;
+    this.roll = this.swung.yaw = this.swung.pitch = 0;
     this.settle(services, body);
     const water = services.world.sampleWater(body.position);
     const swimming = water.submerged && (this.low || water.depth >= SWIM_DEPTH);
@@ -853,6 +864,7 @@ export class FirstPersonController implements GameSystem {
         this.delta[2] += water.current[2] * dt;
       }
       for (const i of [0, 1, 2] as const) this.delta[i] *= loose;
+      this.beDrawn(body);
     } else if (climbing) {
       this.jumpBuffer = 0;
       this.verticalSpeed = 0;
@@ -949,6 +961,28 @@ export class FirstPersonController implements GameSystem {
                 ? 'running'
                 : 'walking';
     this.become(services, mode);
+  }
+
+  /** Whatever has hold of them takes them with it, and turns their head. */
+  private beDrawn({ position: [x, y, z] }: CharacterBody): void {
+    const { drawn } = this.options;
+    if (!drawn) return;
+    const high = this.eye + this.behind.now;
+    const to = drawn({ eye: [x, y + high, z], yaw: this.yaw, pitch: this.pitch, roll: this.roll });
+    if (!to) return;
+    const { swung, delta } = this;
+    this.through.fill(0);
+    delta[0] = to.eye[0] - x;
+    delta[1] = to.eye[1] - high - y;
+    delta[2] = to.eye[2] - z;
+    this.own.velocity.fill(0);
+    this.verticalSpeed = 0;
+    const turned = to.yaw - this.yaw;
+    swung.yaw = Math.atan2(Math.sin(turned), Math.cos(turned));
+    swung.pitch = to.pitch - this.pitch;
+    this.yaw = to.yaw;
+    this.pitch = to.pitch;
+    this.roll = to.roll;
   }
 
   /** Hang under an open sail: lean forward to go faster and lower, or back to slow down. */

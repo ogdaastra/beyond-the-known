@@ -1,5 +1,5 @@
 import type { Mesh, Object3D } from 'three';
-import type { ToolNeed } from '../contracts';
+import type { Striker, ToolNeed } from '../contracts';
 import { cutterLights } from './arc-cutter';
 import type { Deposits } from './deposits';
 import type { Expedition } from './expedition';
@@ -67,6 +67,20 @@ export class HandTools {
     const { tool } = work;
     const style = !tool ? 'pull' : tool.name === names.pick ? 'swing' : 'steady';
     return { ...work, style };
+  }
+
+  /** What they would hit something with, if it had their other hand. Null for the scanner. */
+  get striker(): { readonly what: Striker; readonly tool: Object3D | null } {
+    const { kit } = this;
+    if (kit.bareHanded) return { what: 'fists', tool: null };
+    if (kit.driveInHand) return { what: 'hauler', tool: null };
+    if (kit.buildReach) return { what: 'builder', tool: this.mesh('builder') };
+    const { sampling, containment, toolTier = 0 } = kit.handheld?.equipment?.effects ?? {};
+    if (sampling) return { what: 'probe', tool: this.mesh('sampling') };
+    if (containment) return { what: 'tongs', tool: this.mesh('containment') };
+    if (!toolTier) return { what: 'scanner', tool: null };
+    const what = toolTier > 1 ? 'cutter' : 'pick';
+    return { what, tool: this.mesh(what) };
   }
 
   private hold(now: number): Omit<HandWork, 'style'> {
