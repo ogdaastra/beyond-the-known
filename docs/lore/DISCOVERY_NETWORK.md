@@ -11,32 +11,20 @@ See [BASIN_PLACEMENT.md](BASIN_PLACEMENT.md) for how that looks on the ground.
 
 ## How the story holds together
 
-There are no chapters and no order. `content/story/chain1_slice.json` holds two things:
+There are no chapters, no order and no list of open questions: a question gives away what comes later, so the
+game never says what is still to be found out. Insights come by themselves once enough of their finds are on record, and their words are kept
+with each find that they rest on (`supportedBy`).
 
-- **Threads.** Thirteen open questions. Each opens with whichever of its finds comes first, on land or in the
-  sea. `leads` point to finds still to be made, and all of them lie in the sea. `also` lists other finds
-  that bear on it. `answer` is the insight that closes it, and `realisations` are others on the way.
-- **Depths.** The layers of the sea, one for each suit: 28, 50, 140, 330, 560, 690
-  and 820 metres. What a player wears
-  decides which leads are within reach. That is the only gate there is, apart from the door at the bottom.
+`content/story/chain1_slice.json` holds the layers of the sea, one for each suit: 28, 50, 140, 330, 560, 690
+and 820 metres. What a player wears decides what is within reach. That is the only gate there is, apart
+from the door at the bottom. The PDA shows no more than one layer past the deepest that they have been.
 
-| Thread                | Answered by                       | Deepest find that the answer needs |
-| --------------------- | --------------------------------- | ---------------------------------- |
-| `thr_the_works`       | `ins_rev1_downward_instrument`    | 24 m                               |
-| `thr_the_machines`    | `ins_mechanical_limit`            | 66 m                               |
-| `thr_the_stars`       | `ins_external_constant_drift`     | 92 m                               |
-| `thr_the_watch`       | `ins_no_one_lived_here`           | 150 m                              |
-| `thr_the_pylons`      | `ins_abyssal_tension_anchors`     | 132 m                              |
-| `thr_the_beat`        | `ins_luminous_core_presence`      | the floor of the deep              |
-| `thr_before_the_rock` | `ins_rev2_braced_shell`           | the cave in the floor              |
-| `thr_kept_time`       | `ins_opt_living_instruments`      | behind the last door, or less      |
-| `thr_where_they_went` | `ins_rev3_living_sustain`         | 212 m                              |
-| `thr_the_hall`        | `ins_rev4_maintained_chord`       | behind the last door               |
-| `thr_first_way_down`  | `ins_opt_one_breath_at_a_time`    | 108 m                              |
-| `thr_first_count`     | `ins_sounding_learned_by_ear`     | 650 m                              |
-| `thr_the_call`        | `ins_sounding_room_for_an_answer` | the last floor, at 745 m           |
+The first of the insights, `ins_taken_in_turns`, needs any two of three
+finds that a bare suit reaches: `basin_watch_pegs` (2 m, off the landing), `basin_pit_seat` (14 m) and
+`ruins_handover_slab` (12 m). That they took turns is the idea that belongs to this game alone, so it is met
+early, before the empty city, the machines or the voices. Later realisations look back on these finds.
 
-`npm run validate` fails if a lead lies on land, or if an answer cannot be earned from the sea alone. A new
+`story-slice.test.ts` fails if a new insight cannot be earned from the sea alone. A new
 region has to be completely under water.
 
 ---

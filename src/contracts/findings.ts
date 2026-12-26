@@ -30,34 +30,14 @@ export interface Finding {
   readonly depth: number | null;
   /** Playtime when it was found. */
   readonly seconds: number;
-  /** The open questions that it belongs to. */
-  readonly threads: readonly string[];
-  /** Nobody has looked at it here yet. */
-  readonly fresh: boolean;
-}
-
-/** Something still to be looked into. It is offered, never asked for. */
-export interface Lead {
-  readonly text: string;
-  readonly depth: number;
-  /** What the player wears bears the water that deep. */
-  readonly reachable: boolean;
-}
-
-/** One question about the world. They have no order, and any find that bears on one opens it. */
-export interface StoryThread {
-  readonly id: string;
-  readonly title: string;
-  readonly question: string;
-  readonly state: 'open' | 'answered';
-  /** What has been found about it, oldest first. */
-  readonly findings: readonly string[];
-  readonly leads: readonly Lead[];
-  readonly realisations: readonly {
+  /** What has been worked out from it, together with other finds. */
+  readonly insights: readonly {
     readonly id: string;
     readonly title: string;
     readonly text: string;
   }[];
+  /** Nobody has looked at it here yet. */
+  readonly fresh: boolean;
 }
 
 export interface DepthBand {
@@ -81,15 +61,13 @@ export interface Depths {
 /** Everything the player knows, for whatever shows it. It only ever holds what they have found. */
 export interface FindingsService {
   entries(): readonly Finding[];
-  /** The questions that they have come across. */
-  threads(): readonly StoryThread[];
   depths(): Depths;
   markSeen(id: string): void;
 }
 
 /** Something new in the record. Never sent for a loaded save. */
 export interface FindingAdded {
-  readonly entry: 'finding' | 'thread' | 'realisation' | 'depth';
+  readonly entry: 'finding' | 'realisation' | 'depth';
   readonly id: string;
   readonly title: string;
   /** Only for a living thing, as in `Finding`. */
@@ -97,6 +75,4 @@ export interface FindingAdded {
   /** Only for a finding. */
   readonly category?: FindingCategory;
   readonly how: 'scanned' | 'heard' | 'read' | 'seen' | 'understood';
-  /** It has to do with the story. */
-  readonly story: boolean;
 }

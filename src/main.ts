@@ -7,6 +7,7 @@
 import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three';
 import {
   SYSTEM_ORDER,
+  audioCueId,
   discoveryId,
   entityId,
   regionId,
@@ -16,6 +17,7 @@ import {
   type GameEventMap,
   type GameServices,
   type GameSystem,
+  type Looming,
   type ItemDefinition,
   type PuzzleId,
   type SurvivalMode,
@@ -23,6 +25,7 @@ import {
 } from './contracts';
 import {
   GameLoop,
+  MENU,
   PerfMonitor,
   SimulationClock,
   TypedEventBus,
@@ -46,6 +49,7 @@ import {
   MachineVoices,
   Music,
   MusicDirector,
+  Ears,
   OwnSounds,
   Space,
   UnderVoice,
@@ -62,7 +66,7 @@ import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
 import { FirstPersonKit } from './player/first-person-kit';
 import { HeadMotion } from './player/head-motion';
-import { BrowserInput, FirstPersonController } from './player';
+import { BrowserInput, FirstPersonController, KeepStill } from './player';
 import { LAND } from './player/player-save';
 import { InteractionSystem, ScannerSystem } from './gameplay';
 import { Receiver } from './gameplay/receiver';
@@ -75,6 +79,7 @@ import {
   createThreeRenderService,
 } from './rendering';
 import { withRelief } from './rendering/coast-relief';
+import { Eyelids } from './rendering/eyelids';
 import { VisorFilm } from './rendering/visor-film';
 import { createCoastFinishes } from './rendering/materials/coast';
 import { plantGeometry } from './rendering/materials/coastal';
@@ -173,7 +178,16 @@ import { mountLookout } from './world/lookout';
 import { hitshape } from './core/hitbox';
 import { buildShelf } from './world/shelf';
 import { controlsAt, mountBasin, openGround } from './world/basin';
-import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
+import {
+  BEAT,
+  builtOver,
+  cityWind,
+  cupPlaces,
+  fins,
+  mountCity,
+  roofFins,
+  updrafts,
+} from './world/city';
 import { cityControls } from './city-controls';
 import { deepGrowth } from './deep-growth';
 import { favourAt } from './shallow-growth';
@@ -183,6 +197,8 @@ import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
+import { Feeling } from './feeling';
+import { Nerves } from './nerves';
 import { quietSea } from './quiet-sea';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
@@ -552,11 +568,24 @@ async function boot(): Promise<void> {
   };
 
   const orbitOnly = params.has('debug') && params.has('orbit');
+  /** Where on an animal their hand lies, and how it is taken away. */
+  let stroked: () => Vec3 | null = () => null;
+  let unhand = () => {};
+  const calm = new KeepStill(
+    () => !!stroked(),
+    () => {
+      unhand();
+    },
+  );
   const orbit = createDebugOrbitCameraSystem();
   const interaction = new InteractionSystem(
     undefined,
     () =>
-      builder?.active ? true : vehicles?.active || seat?.taken ? 'scan' : (cabs?.hands ?? false),
+      builder?.active || !!stroked() || calm.amount > 0.5
+        ? true
+        : vehicles?.active || seat?.taken
+          ? 'scan'
+          : (cabs?.hands ?? false),
     () => seat?.aim() ?? cabs?.aim() ?? null,
   );
   const shelfControl =
@@ -629,8 +658,11 @@ async function boot(): Promise<void> {
           ...(suit && { suit: () => suit }),
           gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
           shove: () => land?.shove ?? townsfolk?.shove ?? null,
-          // Their mask comes first, so it does not pull while their hands are on that.
-          ...(skimmer && { drive: () => (hands?.masking ? null : skimmer.hand()) }),
+          // It does not pull while their hands are on their mask, or on a tool.
+          ...(skimmer && {
+            drive: () => (hands?.masking || hands?.atWork ? null : skimmer.hand()),
+          }),
+          still: () => calm.amount,
           ride: () => vehicles?.ride() ?? cabs?.ride() ?? cityParts?.lifts.ride() ?? null,
           // Air that rises under somebody sets them down as gently as a ladder would.
           onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
@@ -793,7 +825,10 @@ async function boot(): Promise<void> {
   const target = entityId('range_receiver');
   const removeScene = streamed ? undefined : buildRange(services, interaction, target);
 
+  let lids: Eyelids | undefined;
   const playOpening = () => {
+    // The last page gives way to eyes that open. Shown again from the menu, it gives way to that.
+    if (!clock.paused) lids?.sleep();
     showOpening(uiRoot, services, settings.values.captions);
   };
   const lesson =
@@ -972,16 +1007,17 @@ async function boot(): Promise<void> {
   ];
   // The explorer and their home, to the ear. It joins the mix with the first sound.
   let scanning = () => 0;
-  let stroked: () => Vec3 | null = () => null;
   let fear = () => 0;
   let nerves = () => ({ fear: 0, struck: Infinity });
+  let looming: () => readonly Looming[] = () => [];
+  let heartbeat: BodyVoice | undefined;
   let ears: Space | undefined;
   let own: OwnSounds | undefined;
   if (kit && !orbitOnly) {
     /** At the controls. Somebody on their feet in a cabin still hears their own steps. */
     const aboard = () => !!vehicles?.piloted || !!cabs?.driven;
     const flow = new FlowVoice();
-    const body = new BodyVoice();
+    const body = (heartbeat = new BodyVoice());
     const space = (ears = new Space({
       within: (position) => enclosureAt(kit, position),
       aboard: () => !!vehicles?.piloted || !!cabs?.sheltered,
@@ -1155,7 +1191,7 @@ async function boot(): Promise<void> {
       if (page !== 'make') menu?.open(bench, page);
       else if (!site || !fabricator.use({ bench, site })) benchMenu.open(bench, site);
     };
-    const camp = new SurveyCraft(interaction, kit, open, still);
+    const camp = new SurveyCraft(interaction, kit, open, still, BEAT);
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
     const animals = new Map(
       content.bundle.creatures
@@ -1257,7 +1293,7 @@ async function boot(): Promise<void> {
         ...horizons.servery(vessel, 'galley'),
       }),
       bench: (vessel) => ({ name: 'Workbench', ...horizons.servery(vessel, 'bench') }),
-      maker: () => ({ name: 'Fabricator' }),
+      maker: () => ({ name: 'Bodger' }),
       // It asks a home for nothing but what is in its lockers, and her stores do as well.
       laboratory: ({ storage }) => {
         const lockers: Pick<Home, 'storage'> = { storage };
@@ -1429,6 +1465,15 @@ async function boot(): Promise<void> {
             const refusal = power();
             if (refusal) say(refusal);
           }
+          if (
+            input.wasPressed('bare_hands') &&
+            !vehicles?.piloted &&
+            !cabs?.driven &&
+            !uiRoot.querySelector(MENU)
+          ) {
+            kit.toggleHands();
+            bus.emit('audio:cue', { cue: audioCueId('kit_move'), position: null });
+          }
           if (input.wasPressed('quick_use')) {
             // Air first, under water. Then whatever is most pressing that the pack can answer.
             const flask = carried('breath');
@@ -1462,6 +1507,9 @@ async function boot(): Promise<void> {
       root: uiRoot,
       calibrated,
     });
+    /** Rooms and hulls keep the sea out of their ears, and most of what goes on in it. */
+    const housed = () => !!habitats?.here() || !!cabs?.sheltered || !!vehicles?.piloted;
+    const shaken = new Nerves(() => nerves().fear, housed);
     const kitInHand = new FirstPersonKit({
       movement: () => player.movementMode,
       reducedMotion: () => settings.values.reducedMotion,
@@ -1476,6 +1524,7 @@ async function boot(): Promise<void> {
         const work = tools?.view(clock.elapsed) ?? { stroke: null, tool: null };
         return { ...work, drive: skimmer?.view ?? null };
       },
+      bare: () => !!kit?.bareHanded,
       senses: {
         glance: regard.glance,
         scan: () => scanning(),
@@ -1499,8 +1548,46 @@ async function boot(): Promise<void> {
       },
       stroked: () => stroked(),
       door: () => vehicles?.door() ?? cabs?.door() ?? null,
+      nerves: () => shaken,
     });
     hands = kitInHand;
+    const head = new HeadMotion(
+      () => kitInHand.motion,
+      still,
+      // Whoever reads what stands in a wall, or strokes an animal, holds their head still.
+      () => (settings.values.headMotion / 100) * (1 - (maker?.near ?? 0)) * (1 - calm.amount),
+      regard.glance,
+    );
+    const hearing = new Ears(audio, housed);
+    const eyelids = (lids = new Eyelids(still, () => housed() || elsewhere()));
+    const feeling = new Feeling({
+      motion: () => (player.movementMode === 'piloting' ? null : kitInHand.motion),
+      cutting: () => {
+        const work = tools?.view(clock.elapsed);
+        return !!work && work.stroke !== null && work.style === 'steady';
+      },
+      scan: () => scanning(),
+      strokes: () => !!stroked(),
+      looming: () => looming(),
+      indoors: () => !!habitats?.here(),
+    });
+    if (heartbeat)
+      heartbeat.beats = (wait, rate, loud) => {
+        feeling.beat(wait, rate, loud);
+      };
+    // Whatever goes through them goes through all of them at once.
+    let flinched = -Infinity;
+    shaken.onShock((what, strength) => {
+      feeling.shock(what, strength);
+      if (what === 'blow') calm.end();
+      if (what === 'blow') hearing.struck(strength);
+      if (what === 'hull' || strength < 0.3) return;
+      head.startle(strength);
+      if (clock.elapsed - flinched < 7) return;
+      flinched = clock.elapsed;
+      eyelids.blink(0.6 + 0.4 * strength);
+      kitInHand.flinch();
+    });
     systems.push(
       new Seeps(() => settings.values.reducedMotion),
       ...(localLight
@@ -1526,13 +1613,11 @@ async function boot(): Promise<void> {
           uiRoot.toggleAttribute('data-glancing', kitInHand.glancing && !elsewhere());
         },
       },
-      new HeadMotion(
-        () => kitInHand.motion,
-        still,
-        // Whoever reads what stands in a wall holds their head still.
-        () => (settings.values.headMotion / 100) * (1 - (maker?.near ?? 0)),
-        regard.glance,
-      ),
+      shaken,
+      hearing,
+      head,
+      eyelids,
+      feeling,
       new VisorFilm(
         () => kitInHand.motion,
         () => kitInHand.pane,
@@ -1647,7 +1732,11 @@ async function boot(): Promise<void> {
       sea,
     );
     stroked = () => openLife.palm;
+    unhand = () => {
+      openLife.letGo();
+    };
     systems.push(
+      calm,
       scanner,
       veils,
       new Wildlife(interaction, scanner),
@@ -1699,8 +1788,10 @@ async function boot(): Promise<void> {
       const deep = systems.find((system) => system instanceof DeepLife);
       const large = systems.find((system) => system instanceof GiantLife);
       const slopes = systems.find((system) => system instanceof SlopeLife);
+      const stretches = [sea, deep, large, slopes];
+      looming = () => stretches.flatMap((each) => each?.looming ?? []);
       const { dread, systems: quiet } = quietSea(audio, services, ears, {
-        stretches: [sea, deep, large, slopes],
+        stretches,
         walls: (at) =>
           vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
         caller: () => deep?.great?.far ?? Infinity,

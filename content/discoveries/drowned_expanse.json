@@ -134,7 +134,8 @@
       "expanse_abyssal_pylon_heads",
       "fracture_ridge_steward_alcove",
       "expanse_watch_tally",
-      "expanse_last_watch"
+      "expanse_last_watch",
+      "basin_pit_seat"
     ],
     "reveals": ["pat_absence_of_dwellings", "pat_liquid_coupling"],
     "prerequisites": [],
@@ -448,7 +449,11 @@
       "body": "Fifteen short strokes and a long one, all the way down the slab. Only the bottom row has no long stroke. There is plenty of clear stone left under it.",
       "caption": "Water laps inside the bell."
     },
-    "relatedDiscoveries": ["expanse_steward_diving_alcove", "expanse_last_watch"],
+    "relatedDiscoveries": [
+      "expanse_steward_diving_alcove",
+      "expanse_last_watch",
+      "basin_watch_pegs"
+    ],
     "reveals": ["pat_absence_of_dwellings", "pat_orderly_descent_trace"],
     "prerequisites": [],
     "spoilerTier": 2
@@ -713,7 +718,7 @@
       "kind": "witness",
       "motif": [3, 1, 3],
       "heading": "Measured",
-      "body": "The notches are square and clean, so a blade made them, and the bone was already bare by then. Somebody came down here to measure the wing and marked it as they went. The hull on the slope to the east is hung on ribs with the same curve.",
+      "body": "The notches are square and clean, so a blade made them, and the bone was already bare by then. Somebody came down here to measure the wing and marked it as they went. Whatever they wanted that curve for, they wanted it exact.",
       "caption": "Small feet run along the bones."
     },
     "relatedDiscoveries": ["expanse_overcasts", "expanse_laid_up_hull"],

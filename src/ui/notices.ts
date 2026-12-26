@@ -24,7 +24,6 @@ const senses: Readonly<Record<Added['how'], readonly [MenuIcon, string]>> = {
 };
 /** The sign on it and the small words over the title. */
 export function heading({ entry, how }: Pick<Added, 'entry' | 'how'>): readonly [MenuIcon, string] {
-  if (entry === 'thread') return ['question', 'New question'];
   if (entry === 'realisation') return ['insight', 'Understood'];
   if (entry === 'depth') return ['depth', 'New depth reached'];
   return senses[how];
@@ -162,7 +161,7 @@ export function createNotices(root: HTMLElement) {
             title: added.title,
             species: added.species,
             deep: added.entry === 'depth',
-            way: 'PDA · Findings',
+            way: 'Jotter · Findings',
             key: 'journal',
           });
         }),
@@ -172,7 +171,7 @@ export function createNotices(root: HTMLElement) {
             over: nearby ? 'Surveyed · more of it marked nearby' : 'Surveyed',
             title: name,
             species,
-            way: 'Details in PDA · Materials',
+            way: 'Details in jotter · Materials',
             key: 'inventory',
           });
         }),
@@ -180,14 +179,14 @@ export function createNotices(root: HTMLElement) {
           const done = found >= needed;
           waiting.push({
             sign: 'blueprint',
-            over: done ? 'Blueprint complete' : `Blueprint · ${String(found)} of ${String(needed)}`,
+            over: done ? 'Worked out' : `Working it out · ${String(found)} of ${String(needed)}`,
             title: name,
             // Whoever builds rooms builds what is ridden in as well.
             way: !done
               ? `${String(needed - found)} more to scan`
               : recipe.startsWith('veh_')
-                ? 'Habitat builder'
-                : 'Fabricator',
+                ? 'Brickie'
+                : 'Bodger',
           });
         }),
         bus.on('save:loaded', () => {

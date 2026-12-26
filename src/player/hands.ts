@@ -2,6 +2,7 @@ import { Euler, Matrix4, Object3D, Quaternion, Vector3, type Material } from 'th
 import type { MovementMode, SuitLook, Vec3 } from '../contracts';
 import { Arm, SHOULDER } from './arm';
 import type { BodyMotion } from './body';
+import type { Rest } from './feeler';
 import type { MaskHandling } from './mask';
 import { LAP } from './momentum';
 import {
@@ -81,6 +82,8 @@ export interface Scene {
   readonly ready: boolean;
   /** One of the tools of the kit, or one that came from somewhere else. */
   readonly tool: Object3D | null;
+  /** They want nothing in their hands, and the tool only comes out to be used. */
+  readonly bare?: boolean;
   /** Held up although nothing is done with it. */
   readonly kept: boolean;
   /** How far through a movement of the work, from 0 to 1, or null. */
@@ -113,6 +116,11 @@ export interface Scene {
   readonly share?: number;
   /** Their mask, while they put it on or take it off. */
   readonly mask?: MaskHandling | null;
+  /** What each hand lies on, the left one first. */
+  readonly rests?: readonly [Rest, Rest];
+  /** How much their hands shake, and how hard they hold on, from 0 to 1. */
+  readonly tremble?: number;
+  readonly clench?: number;
 }
 
 /** Where a tool sits in the palm of the right hand, and how it is turned there. */
@@ -210,6 +218,8 @@ const STOW = 0.42;
 const SWAP = 0.17;
 /** How long somebody has to be out of the water's work before they get their tool out again. */
 const SETTLED = 0.8;
+/** Seconds for which a hand is limp that had to let go of something. */
+const SINKS = 0.9;
 /** How far somebody reaches from the shoulder without leaning after it, and with their whole back. */
 const EASY = 0.53;
 const FURTHEST = 0.9;
@@ -284,6 +294,8 @@ export class Hands {
   private slowing = 0;
   private readonly edges = [blank(), blank()] as const;
   private tight = 0;
+  /** The left hand is on its way down from something that it had to let go of. */
+  private limp = 0;
   /** How firmly each hand has hold of the mask, from 0 to 1. */
   readonly grips: [number, number] = [0, 0];
   /** Which arms are fixed to the bench, and no longer to the eyes. */
@@ -308,6 +320,7 @@ export class Hands {
   play(name: GestureName, urgent = false): boolean {
     if (this.playing && !urgent) return false;
     this.playing = { name, gesture: gestures[name], time: 0 };
+    this.limp = 0;
     return true;
   }
   /** What they are doing now, and for how many seconds. */
@@ -321,13 +334,24 @@ export class Hands {
   drop(): void {
     this.playing = null;
   }
+  /** What the hand was on is gone. It stops there, and sinks back by its own weight. */
+  release(): void {
+    if (!this.playing) return;
+    this.playing = null;
+    this.tight = 0;
+    this.limp = 1;
+  }
   /** Start from wherever the hands should be next. */
   forget(): void {
     for (const one of this.followers) one.forget();
     this.playing = null;
-    this.changing = this.labour = this.propped = this.towed = this.ledge = 0;
+    this.changing = this.labour = this.propped = this.towed = this.ledge = this.limp = 0;
   }
 
+  /** Whether that hand has nothing in it, and is not at something. */
+  vacant(i: 0 | 1): boolean {
+    return !this.playing && this.towed < 0.05 && (i ? this.stowed >= 1 : this.labour < 0.02);
+  }
   /** The tool that can be seen in the right hand. */
   get inHand(): Object3D | null {
     return this.stowed < 0.5 ? this.tool : null;
@@ -374,6 +398,7 @@ export class Hands {
       playing.time += dt;
       if (playing.time >= spanOf(playing.gesture) || still) this.playing = null;
     }
+    this.limp = Math.max(0, this.limp - dt / SINKS);
     const swims = mode === 'swimming' || mode === 'diving';
     this.labour = go(this.labour, Number(work !== null), work === null ? 7 : 14);
     const props = work !== null && style === 'steady';
@@ -403,11 +428,15 @@ export class Hands {
     const wanted =
       both || (body.stroke > 0.3 && !ready) || body.climb > 0.3 || !!scene.ledge || scene.gliding;
     this.busy = wanted ? SETTLED : Math.max(0, this.busy - dt);
+    const bare = !!scene.bare;
     const empty =
-      !using && work === null && !scene.kept && (this.busy > 0 || scene.level * scene.look > 0.4);
+      !using &&
+      work === null &&
+      !scene.kept &&
+      (bare || this.busy > 0 || scene.level * scene.look > 0.4);
     const pace = (scene.ledge ? 2.6 : both ? 1.9 : 1) / STOW;
     this.stowed = still
-      ? 0
+      ? Number(bare && empty)
       : clamp(this.stowed + (empty || holding ? pace : using ? -1.5 / STOW : -1 / STOW) * dt, 0, 1);
 
     // One tool goes down out of view, and the next one comes up.
@@ -546,6 +575,31 @@ export class Hands {
       carry(edge, this.tilt.setFromAxisAngle(X, -pitch), this.lean.set(0, 0, 0));
     }
     if (this.ledge > 0.002) lay(out, edge, smooth(this.ledge));
+  }
+
+  /** An empty hand closes when they are afraid, or cold. */
+  private clench({ clench = 0, still, body }: Scene, i: 0 | 1, out: Pose): void {
+    const hard = still || this.stowed < i ? 0 : 0.42 * clench * (1 - 0.7 * smooth(body.stroke));
+    if (hard < 0.004) return;
+    for (let f = 0; f < 4; f++) out[CURL + f] = mix(out[CURL + f] ?? 0, 1, hard);
+    out[THUMB] = mix(out[THUMB] ?? 0, 0.8, hard);
+  }
+
+  /** Fast and small, and never twice the same. Whatever a hand has hold of steadies it. */
+  private shiver({ tremble = 0, still, now, level }: Scene, i: 0 | 1, out: Pose): void {
+    const much = still ? 0 : tremble * (i ? 0.7 : 1 - level);
+    if (much < 0.004) return;
+    // It comes and goes, as shivers do.
+    const wave = much * (0.55 + 0.45 * drift(now * 1.9, 61 + i));
+    nudge(
+      out,
+      0.0016 * wave * Math.sin(now * 57 + i),
+      0.0026 * wave * Math.sin(now * 63 + 2 * i),
+      0,
+    );
+    roll(out, 0.013 * wave * Math.sin(now * 60 + 1 + i), 0, 0.017 * wave * Math.sin(now * 54 + i));
+    for (let f = 0; f < 4; f++)
+      out[CURL + f] = (out[CURL + f] ?? 0) + 0.035 * wave * Math.sin(now * 61 + f * 1.3 + i);
   }
 
   /** What the right hand does with a tool in it. */
@@ -800,6 +854,9 @@ export class Hands {
         this.swim(scene, i, out);
         this.climb(scene, i, out);
         this.mantle(scene, i, out);
+        this.clench(scene, i, out);
+        const rest = scene.rests?.[i];
+        if (rest) lay(out, rest.pose, smooth(rest.amount));
       }
       if (i) {
         // Empty, or with a tool in it, or on the way from the one to the other.
@@ -823,8 +880,11 @@ export class Hands {
         this.carryPicture(scene, step);
         lay(goal, step, scene.look);
       }
-      // Two hands on one tool stay as far apart as they are, however narrow the window is.
-      goal[0] = (goal[0] ?? 0) * mix(spread, 1, Math.max(held, joined));
+      this.shiver(scene, i, goal);
+      // Two hands on one tool stay as far apart as they are, however narrow the window is. So does
+      // one that lies on something.
+      const laid = scene.rests?.[i].amount ?? 0;
+      goal[0] = (goal[0] ?? 0) * mix(spread, 1, Math.max(held, joined, laid));
     }
     // Water holds an arm back, and lets the hand trail after it.
     const wet = body.wet * (1 - 0.6 * this.raised.value);
@@ -837,13 +897,17 @@ export class Hands {
       const pass = still || (i === 1 && this.tight > 0.5) ? 1 : 0;
       // A hand that has hold of the mask goes with it, and does not trail behind it.
       // Nor do hands on the drive, which would be left in front of them on its own.
-      const fast = 900 * this.grips[i] ** 2 + 30 * ramp(this.towed, 0, IN_HAND);
+      // One that lies on a wall stays there while they look about.
+      const laid = scene.rests?.[i].amount ?? 0;
+      const slack = i ? 1 : 1 - 0.68 * smooth(this.limp);
+      const fast =
+        900 * this.grips[i] ** 2 + 30 * ramp(this.towed, 0, IN_HAND) + 140 * ramp(laid, 0.5, 1);
       one.step(
         sure ? real : dt,
         goals[i],
-        still ? 1e4 : mix(rate, 30, sure) + 10 * pass + fast,
-        still ? 1e4 : mix(wrist, 30, sure) + fast,
-        still ? 1e4 : fingers,
+        still ? 1e4 : mix(rate * slack, 30, sure) + 10 * pass + fast,
+        still ? 1e4 : mix(wrist * slack, 30, sure) + fast,
+        still ? 1e4 : fingers * slack,
       );
     }
     this.show(scene);

@@ -194,6 +194,72 @@ test('equipment swaps with what it replaces and changes the loadout', () => {
   expect(kit.unequip('feet')).toBe(false);
 });
 
+const fitted = (id: string, slot: 'hand' | 'drive', effects: object): ItemDefinition => ({
+  ...{ ...base, id, name: id, category: 'equipment', stack: 1 },
+  equipment: { slot, effects },
+});
+/** A habitat builder, a drive and a cutter in the pack, in that order. */
+function handful() {
+  const own = [
+    fitted('builder', 'hand', { buildMetres: 8 }),
+    fitted('drive', 'drive', { driveSpeed: 5 }),
+    tool('torch', 2, 1.2),
+  ];
+  const kit = new Expedition({ items: [...items, ...own] }, { emit: vi.fn() }, () => 0);
+  kit.pack.add(own.map(({ id }) => ({ item: id, count: 1 })));
+  const choose = (id: string) =>
+    kit.choose(kit.pack.contents().findIndex((slot) => slot?.item === id));
+  const inHand = () => [kit.driveInHand && 'drive', kit.buildReach && 'builder'].filter(Boolean);
+  /** Until there is no room for anything else. */
+  const fill = () => {
+    while (kit.pack.add([{ item: 'pick', count: 1 }]));
+  };
+  return { kit, choose, inHand, fill };
+}
+
+test('a drive and the habitat builder are never in their hands together', () => {
+  const { kit, choose, inHand } = handful();
+  expect(choose('drive')).toBe(true);
+  expect(inHand()).toEqual(['drive']);
+  expect(kit.takeUpBuilder()).toBe(true);
+  expect(inHand()).toEqual(['builder']);
+  kit.putAwayBuilder();
+  expect(inHand()).toEqual(['drive']);
+  // The other way round, the drive takes the place of the builder.
+  kit.unequip('drive');
+  kit.takeUpBuilder();
+  expect(choose('drive')).toBe(true);
+  expect(inHand()).toEqual(['drive']);
+  // A cutting tool only comes out for its work, and the drive is there in between.
+  expect(choose('torch')).toBe(true);
+  expect(inHand()).toEqual(['drive']);
+});
+
+test('whatever is in their hands can be put away and taken up again, with a full pack as well', () => {
+  const { kit, choose, inHand, fill } = handful();
+  choose('drive');
+  kit.takeUpBuilder();
+  fill();
+  kit.toggleHands();
+  expect([kit.bareHanded, inHand()]).toEqual([true, []]);
+  // Nothing has left the place where it is worn.
+  expect(kit.worn.get('hand')).toBe('builder');
+  kit.toggleHands();
+  expect([kit.bareHanded, inHand()]).toEqual([false, ['builder']]);
+  kit.putAwayBuilder();
+  expect(inHand()).toEqual(['drive']);
+  // Work brings its own tool out, and does not end this.
+  kit.toggleHands();
+  expect(kit.takeUpTool(1)).toBe(true);
+  expect(kit.bareHanded).toBe(true);
+  kit.toggleHands();
+  expect(inHand()).toEqual(['drive']);
+  // Asking for one thing by its own key is enough.
+  kit.toggleHands();
+  expect(kit.takeUpBuilder()).toBe(true);
+  expect([kit.bareHanded, inHand()]).toEqual([false, ['builder']]);
+});
+
 test('a loaded frame stays on while its slots are in use', () => {
   const { kit } = setup();
   kit.pack.add([{ item: 'frame', count: 1 }]);

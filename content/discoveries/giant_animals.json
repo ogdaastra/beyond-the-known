@@ -7,7 +7,7 @@
     "living": "fauna",
     "title": "Stopping train",
     "species": "Hexacyclus viator",
-    "observation": "Twelve metres of hoops on six legs. It walks the sea bed day and night and combs the sand with its feelers. A seam runs down its back, like the one in the empty skin on the land. On every beat it stops with all six feet down, and the seam lights up.",
+    "observation": "Twelve metres of hoops on six legs. It walks the sea bed day and night and combs the sand with its feelers. A seam runs all the way down its back. On every beat it stops with all six feet down, and the seam lights up.",
     "trigger": "scan",
     "relatedDiscoveries": ["basin_empty_case", "expanse_overcasts"],
     "reveals": ["pat_radial_pulse_sync"],

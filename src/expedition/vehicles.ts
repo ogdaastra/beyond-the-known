@@ -34,6 +34,8 @@ import { MantaCabin, MantaPaint, MantaView, type HullFrame } from './manta-view'
 import { FACE } from './pilot-figure';
 import { Sounder } from './sounder';
 import { SurfaceWake } from './surface-wake';
+import { swell, swellCount, swellSecond, wingbeat } from './swell';
+import { SwellRing } from './swell-ring';
 import { WheelDust } from './wheel-dust';
 import { SettleIn, smooth, stepIn } from './step-in';
 import { Veil } from './veil';
@@ -96,6 +98,12 @@ const FILL = 62;
 /** Hull that one pot of paste gives back when it is worked in from the seat. */
 const SEAL = 0.15;
 const FLOOR = -0.5;
+/** Metres in front of the nose that are looked at before a swell may carry the hull there. */
+const AHEAD = 30;
+/** Metres from the middle of the hull at which that look is taken: the nose and both wings. */
+const abreast = [0, -1.7, 1.7] as const;
+/** Share of a swell that the wings have to catch before anybody would call it a ride. */
+const TELL = 0.3;
 /** Metres above the rated depth at which the instruments start to complain. */
 const MARGIN = 5;
 const HELP = 12;
@@ -135,6 +143,7 @@ export class Vehicles implements GameSystem, AirPocket {
   private track: SurfaceWake | null = null;
   private spray: WheelDust | null = null;
   private sounder: Sounder | null = null;
+  private ring: SwellRing | null = null;
   private beacons: Beacons | null = null;
   private readonly veil = new Veil();
   private readonly panel = document.createElement('div');
@@ -172,6 +181,8 @@ export class Vehicles implements GameSystem, AirPocket {
   private creak = 0;
   private blocked = 0;
   private sounded = false;
+  /** The swell that last carried the pilot, by its number. */
+  private rode = -1;
   private readonly warned = new Set<string>();
 
   constructor(
@@ -198,6 +209,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.wake = new Bubbles(render, 340, 'manta-wake');
     this.sounder = new Sounder(render, world);
     this.beacons = new Beacons(render);
+    this.ring = new SwellRing(render);
     const release = world.addAirPocket?.(this);
     if (release) this.off.push(release);
     this.off.push(
@@ -855,7 +867,13 @@ export class Vehicles implements GameSystem, AirPocket {
     const gap = Math.hypot(body.position[0] - x, body.position[1] + 1.1 - y, body.position[2] - z);
     if (gap > 0.01) body.teleport([x, y - 1.1, z]);
 
-    const sea = this.sea(services);
+    const pushed = helm && helm.forward > 0 ? swell(services.clock.elapsed) : 0;
+    const sea = {
+      ...this.sea(services),
+      // Half as hard for whoever asked for less motion.
+      swell: pushed * (this.still() ? 0.5 : 1),
+      room: pushed > 0 ? this.clearance(services, vessel) : AHEAD,
+    };
     if (vessel.power.charge <= 0) this.spent = true;
     else if (vessel.charge > RESTART) this.spent = false;
     const powered = !this.spent;
@@ -925,6 +943,36 @@ export class Vehicles implements GameSystem, AirPocket {
     lie[5] = craft.roll;
     this.depth = sea.depth;
     this.strain(vessel, dt);
+    this.catches(services);
+  }
+
+  /** Metres of clear water in front of the nose, counting the depth that the hull can stand. */
+  private clearance({ physics }: GameServices, vessel: Vessel): number {
+    const [x, y, z] = this.lie;
+    const nose = this.craft.heading();
+    let room = AHEAD;
+    if (nose[1] < -0.05) room = Math.max(0, vessel.traits.depth - MARGIN - this.depth) / -nose[1];
+    const [cos, sin] = [Math.cos(this.craft.yaw), Math.sin(this.craft.yaw)];
+    for (const side of abreast) {
+      const from: Vec3 = [x + side * cos, y, z - side * sin];
+      const hit = physics.raycast(from, nose, AHEAD, ['terrain', 'static']);
+      if (hit) room = Math.min(room, hit.distance);
+    }
+    return room;
+  }
+
+  /** A swell has taken hold of the wings. */
+  private catches({ clock }: GameServices): void {
+    const count = swellCount(clock.elapsed);
+    if (this.craft.carried < TELL || count === this.rode) return;
+    const first = this.rode < 0;
+    this.rode = count;
+    this.cue(first ? 'manta_swell' : 'manta_swell_on');
+    if (!this.still() && this.depth > 2) this.ring?.start();
+    if (first)
+      this.notify(
+        `A swell caught the wings. Hold ${this.key('move_forward')} when the next one comes, and it carries you for free.`,
+      );
   }
 
   /** Pressure works on the hull, and the hull says so well before it gives. */
@@ -1052,12 +1100,14 @@ export class Vehicles implements GameSystem, AirPocket {
     this.rest(dt);
     this.wake?.update(dt);
     const { vessel, seen, lie, before } = this;
+    this.beat = wingbeat(clock.elapsed);
     if (vessel && this.active) {
       for (const i of [0, 1, 2, 3, 4, 5] as const)
         seen[i] = before[i] + (i === 3 ? wrap(lie[i] - before[i]) : lie[i] - before[i]) * alpha;
       this.place.set(seen[0], seen[1], seen[2]);
       this.pose.copy(this.lying(seen));
       this.pilot(services, vessel, dt);
+      this.ring?.update(dt, this.place, this.pose);
     } else {
       this.lamps?.update(0, this.place, this.pose);
       this.skim(services, dt);
@@ -1110,11 +1160,16 @@ export class Vehicles implements GameSystem, AirPocket {
     frame.turning = flown ? wrap(lie[3] - before[3]) / FIXED_TIMESTEP_SECONDS : 0;
     frame.lifting = flown ? (lie[4] - before[4]) / FIXED_TIMESTEP_SECONDS : 0;
     frame.speed = flown ? craft.speed : 0;
+    // One that nobody flies stirs a little as well, unless something has hold of it.
+    const free = !vessel.berth && vessel.position[1] < -0.6;
+    frame.beat = this.beat * (flown && this.phase === 'piloting' ? 1 : free ? 0.4 : 0);
+    frame.carried = flown ? craft.carried : 0;
     // From inside their helmet nobody sees it.
     frame.pilot = flown && this.away() > FACE;
     frame.lamps = (flown ? this.berth : vessel.berth)?.afloat?.lamps ?? null;
     return frame;
   }
+  private beat = 0;
   private readonly frame: { -readonly [K in keyof HullFrame]: HullFrame[K] } = {
     lit: false,
     load: 0,
@@ -1124,6 +1179,8 @@ export class Vehicles implements GameSystem, AirPocket {
     turning: 0,
     lifting: 0,
     speed: 0,
+    beat: 0,
+    carried: 0,
     pilot: false,
     still: false,
     lamps: null,
@@ -1192,8 +1249,9 @@ export class Vehicles implements GameSystem, AirPocket {
           flood: this.flood > -Infinity ? this.flood : null,
           still: this.still(),
           elapsed: clock.elapsed,
+          gather: phase === 'piloting' ? Math.max(0, this.beat, craft.carried) : 0,
         },
-        this.readings(vessel, state),
+        this.readings(vessel, state, clock.elapsed),
       );
       this.lamp.direction.set(0, -0.05, -1).normalize().applyQuaternion(this.pose);
       this.lamp.position.set(0, -0.1, -1.6).applyQuaternion(this.pose).add(this.place);
@@ -1241,9 +1299,11 @@ export class Vehicles implements GameSystem, AirPocket {
     const tanks = Math.max(0, this.asked.rise) * (seen ? 60 : 26);
     const pull = Math.abs(wrap(lie[3] - before[3])) / FIXED_TIMESTEP_SECONDS;
     const tips = seen ? Math.max(0, craft.speed - 3) * (4 + 14 * Math.min(1.4, pull)) : 0;
-    this.spill = Math.min(24, this.spill + dt * (jets + tanks + tips));
+    // Water that a swell drives along is full of fine air, and the hull runs through it.
+    const swept = craft.carried * 80;
+    this.spill = Math.min(24, this.spill + dt * (jets + tanks + tips + swept));
     for (; this.spill >= 1; this.spill--) {
-      const from = Math.random() * (jets + tanks + tips);
+      const from = Math.random() * (jets + tanks + tips + swept);
       const side = Math.random() < 0.5 ? -1 : 1;
       const loose = (metres: number) => (Math.random() - 0.5) * metres;
       let [size, life] = [0.01 + Math.random() * 0.024, seen ? 2.4 : 1.3];
@@ -1255,6 +1315,13 @@ export class Vehicles implements GameSystem, AirPocket {
         spot.set(loose(1.6), 0.1, -0.5 + Math.random() * 1.4);
         push.set(loose(0.6), 1.4, 0);
         size = 0.012 + Math.random() * 0.03;
+      } else if (from < jets + tanks + swept) {
+        const turn = Math.random() * Math.PI * 2;
+        const wide = 1.5 + Math.random() * 3;
+        spot.set(Math.cos(turn) * wide, Math.sin(turn) * wide, -7 - Math.random() * 11);
+        push.set(0, 0, -4);
+        size = 0.01 + Math.random() * 0.026;
+        life = 1.8;
       } else {
         spot.set(side * (2.36 + loose(0.08)), 0.32 + loose(0.06), 0.8 + loose(0.5));
         push.set(0, 0, 0.2);
@@ -1358,17 +1425,18 @@ export class Vehicles implements GameSystem, AirPocket {
                 : 'ready';
   }
 
-  private readings(vessel: Vessel, state: Instruments['state']): Readings {
+  private readings(vessel: Vessel, state: Instruments['state'], elapsed: number): Readings {
     const { craft, lie, phase, depth } = this;
     const deep = depth > vessel.traits.depth;
+    const riding = craft.carried > TELL;
     const words: Record<typeof state, string> = {
       disabled: 'Hull breached · rising',
       flat: `Cell flat · ${this.key('move_forward')} pedals`,
       docked: 'Docking',
       pressure: deep ? 'Too deep · go up' : 'Near depth limit',
-      quiet: 'Running quiet',
+      quiet: riding ? 'On the swell' : 'Running quiet',
       charging: 'Afloat · charging',
-      ready: craft.speed > 0.4 ? 'Under way' : 'Holding depth',
+      ready: riding ? 'On the swell' : craft.speed > 0.4 ? 'Under way' : 'Holding depth',
     };
     const alarm = state === 'disabled' || state === 'flat' || state === 'pressure';
     const text =
@@ -1393,6 +1461,8 @@ export class Vehicles implements GameSystem, AirPocket {
       pitch: lie[4],
       roll: lie[5],
       lights: vessel.lights,
+      second: swellSecond(elapsed),
+      riding,
       state: text,
       alarm: alarm || vessel.leak > 0 || vessel.hull < 0.3 || vessel.charge < LOW,
     };
@@ -1465,8 +1535,9 @@ export class Vehicles implements GameSystem, AirPocket {
     this.track?.dispose();
     this.spray?.dispose();
     this.sounder?.dispose();
+    this.ring?.dispose();
     this.paint?.dispose();
-    this.cabin = this.lamps = this.wake = this.sounder = this.paint = null;
+    this.cabin = this.lamps = this.wake = this.sounder = this.ring = this.paint = null;
     this.track = this.spray = null;
     this.beacons?.dispose();
     this.beacons = null;

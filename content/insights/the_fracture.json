@@ -105,7 +105,7 @@
     "schemaVersion": 1,
     "id": "ins_rev3_living_sustain",
     "title": "They are still here",
-    "statement": "When the machines failed, the builders went down alive and joined themselves to the thing in the middle. They have been holding its note ever since.",
+    "statement": "When the machines failed, the builders went down alive and joined themselves to the thing in the middle. Until then they had always taken turns. This time they all went at once, and they have been holding its note ever since.",
     "supportedBy": [
       "city_archive_closure_seal",
       "city_unhurried_tool_racks",
@@ -161,6 +161,10 @@
       {
         "discovery": "expanse_root_beat_offset",
         "annotation": "The clamp and the crystal disagree because the voices that hold the note are slowly losing it."
+      },
+      {
+        "discovery": "basin_watch_pegs",
+        "annotation": "All fifteen pegs are in. They went down together, so nobody was left up here to take the next turn."
       }
     ],
     "spoilerTier": 3

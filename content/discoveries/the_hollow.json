@@ -262,7 +262,7 @@
     "region": "the_hollow",
     "type": "structure",
     "title": "Mast from the surface",
-    "observation": "A mast of brown metal comes down through the roof of the hall, past the cage without touching it, and ends on the ring. It carries one steady tone, the same as the bar under the dome in the city. The tone has not moved by a hair.",
+    "observation": "A mast of brown metal comes down through the roof of the hall, past the cage without touching it, and ends on the ring. It carries one steady tone. In all the time that it has hung here, the tone has not moved by a hair.",
     "trigger": "scan",
     "location": {
       "position": [-130, -228.7, 92],
