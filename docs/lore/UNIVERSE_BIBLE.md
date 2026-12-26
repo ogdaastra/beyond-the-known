@@ -388,6 +388,7 @@ the player's physical descent through the planet _is_ the structure of the myste
 | 29  | **Stoop**                                    | `expanse_stoop`                  | `drowned_expanse`                                                     | Hunter of the trench walls. Goes round whoever it finds, closer and closer, and strikes once if they stay.                                              |
 | 30  | **Cleftjaw**                                 | `city_cleftjaw`                  | `submerged_ruins`, `silent_city`, `the_fracture`, `drowned_expanse`   | A head in a hole. Snaps at fish, and shows anything larger the inside of its mouth before it strikes.                                                   |
 | 31  | **Underhill**                                | `hollow_underhill`               | `the_hollow`                                                          | A sleeping giant that looks like a hill and breathes on the beat. Swims round its lake every twenty minutes. Harmless.                                  |
+| 32  | **Burble**                                   | `basin_burble`                   | `arrival_basin`, `submerged_ruins`, `silent_city`, `the_fracture`     | Alone, in calm shallows where nothing hunts. Hides its eyes from one visitor, and swims up to the next to be stroked. Purrs.                            |
 
 The Wanderer is a coastal animal and not the Abyssal loom,
 which stays larger, deeper and reserved for `drowned_expanse`.

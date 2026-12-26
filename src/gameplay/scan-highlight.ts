@@ -61,7 +61,8 @@ export class ScanHighlight implements GameSystem {
           this.light.level = 0;
         }
         this.target = target;
-        this.offered = verb === 'scan' || !!scan;
+        // Something that looks up to be petted is left as it is, until the scan begins.
+        this.offered = verb === 'scan' || (!!scan && verb !== 'pet');
       }),
       services.bus.on('scanner:scan-completed', finish),
       services.bus.on('site:surveyed', finish),

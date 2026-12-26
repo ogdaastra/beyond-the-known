@@ -46,5 +46,6 @@ export const smallCues = both(
   ...['wick_trill', 'picker_patter', 'tagalong_hello', 'thatch_crop', 'drover_call', 'rise_murmur'],
   ...['hangback_low', 'sidler_ask', 'skate_push', 'comber_dig', 'water_hum', 'cleft_snap'],
   ...['sea_grunts', 'sea_toll', 'sea_pipes', 'sea_cracks', 'sea_drops'],
+  ...['burble_warble', 'burble_ask', 'burble_glad', 'burble_peep'],
   ...['cave_drop', 'stones_run', 'leaves_stir'],
 );
