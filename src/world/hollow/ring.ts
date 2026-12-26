@@ -1,4 +1,5 @@
 import type { Vec3 } from '../../contracts';
+import { hoop } from '../city/hoop';
 import { Mason, stone, tone, type CityServices } from '../city/mason';
 import { relief } from '../city/relief';
 import { put } from '../city/stands';
@@ -55,17 +56,17 @@ function pavement(m: Mason, lights: Mason) {
       lights.beam(polar(a, 14.25, 0.012), polar(a + PI / 20, 14.25, 0.012), 0.07, 0.02, 0xdad691, {
         loose: true,
       });
-    // The lip of the well.
-    m.beam(
-      polar(a, 7.4, 0.1),
-      polar(a + PI / 20, 7.4, 0.1),
-      0.5,
-      0.62,
-      i % 5 ? tone.alloy : tone.bright,
-    );
     if (!open(a + PI / 40, 0.04))
-      m.beam(polar(a, 22.7, 0.24), polar(a + PI / 20, 22.7, 0.24), 0.7, 0.95, dark.deep);
+      hoop(m, (turn, out, side) => polar(turn, 22.7 + out, 0.24 + side), {
+        ...{ from: a, to: a + PI / 20, parts: 1, thick: 0.35, wide: 0.475, bevel: 0.1 },
+        colour: () => dark.deep,
+      });
   }
+  // The lip of the well.
+  hoop(m, (turn, out, side) => polar(turn, 7.4 + out, 0.1 + side), {
+    ...{ parts: 40, thick: 0.25, wide: 0.31, bevel: 0.12 },
+    colour: (i) => (i % 5 ? tone.alloy : tone.bright),
+  });
   // Light far down in the well.
   for (let i = 0; i < 16; i++) {
     const [a, b] = [(i * PI) / 8, ((i + 1) * PI) / 8];
@@ -172,17 +173,16 @@ function frames(m: Mason) {
   for (const [side, { latch, stands }] of [bridge, release].entries()) {
     const { at, turn } = latch;
     m.block(put(at, turn, 0, 0.14, -0.2), [1.5, 0.16, 0.9], dark.deep, { turn });
-    for (let i = 0; i < 22; i++) {
-      const [a, b] = [i, i + 1].map((n) => (n * 2 * PI) / 22 + 0.3);
-      if (a === undefined || b === undefined || (side && i < 4)) continue;
-      m.beam(
-        put(at, turn, 1.25 * cos(a), 2.1 + 1.25 * sin(a), -0.75),
-        put(at, turn, 1.25 * cos(b), 2.1 + 1.25 * sin(b), -0.75),
-        0.24,
-        0.24,
-        i % 5 ? tone.alloy : tone.bright,
-      );
-    }
+    const parts = side ? 23 : 28;
+    hoop(
+      m,
+      (a, out, off) =>
+        put(at, turn, (1.25 + out) * cos(a), 2.1 + (1.25 + out) * sin(a), -0.75 + off),
+      {
+        ...{ from: side ? 1.44 : 0.3, to: 2 * PI + 0.3, parts, thick: 0.12, wide: 0.14 },
+        colour: (i) => (i % 6 ? tone.alloy : tone.bright),
+      },
+    );
     for (const { at: foot, turn: way } of stands)
       m.block(put(foot, way, 0, 0.05, 0.1), [0.8, 0.07, 0.75], dark.worn, { turn: way });
   }
@@ -338,15 +338,16 @@ function pictures(m: Mason, lights: Mason) {
     for (const part of [m, lights]) part.mark('hollow_internal_drift_meter');
     plinth(m, at, turn, 1.3);
     m.block(put(at, turn, 0, 0.6, 0), [0.7, 0.65, 0.45], dark.mass, { turn, taper: 0.2 });
+    hoop(
+      m,
+      (a, out, side) => put(at, turn, (1.05 + out) * cos(a), 2.2 + (1.05 + out) * sin(a), side),
+      {
+        ...{ parts: 30, thick: 0.15, wide: 0.12 },
+        colour: (i) => (i % 6 ? tone.alloy : tone.bright),
+      },
+    );
     for (let i = 0; i < 24; i++) {
-      const [a, b] = [(i * PI) / 12, ((i + 1) * PI) / 12];
-      m.beam(
-        put(at, turn, 1.05 * cos(a), 2.2 + 1.05 * sin(a), 0),
-        put(at, turn, 1.05 * cos(b), 2.2 + 1.05 * sin(b), 0),
-        0.16,
-        0.34,
-        i % 6 ? tone.alloy : tone.bright,
-      );
+      const a = (i * PI) / 12;
       if (i % 2)
         lights.block(
           put(at, turn, 0.88 * cos(a), 2.2 + 0.88 * sin(a), 0.05),
@@ -372,30 +373,25 @@ function pictures(m: Mason, lights: Mason) {
     // The glass is `up` over the ground, and a hoop holds it from below.
     const [up, r] = [2.2, 0.92];
     const under = -0.5;
-    const hoop = sqrt(r * r - under * under) + 0.04;
-    const n = 28;
-    for (let i = 0; i < n; i++) {
-      const [a, b] = [(i * 2 * PI) / n, ((i + 1) * 2 * PI) / n];
-      m.beam(
-        put(at, turn, hoop * cos(a), up + under, hoop * sin(a)),
-        put(at, turn, hoop * cos(b), up + under, hoop * sin(b)),
-        0.09,
-        0.13,
-        tone.alloy,
-        { loose: true },
-      );
-      // And one that stands on edge all the way round, as on a globe.
-      const [c, d] = [0.99 * cos(a), 0.99 * sin(a)];
-      const [e, f] = [0.99 * cos(b), 0.99 * sin(b)];
-      m.beam(
-        put(at, turn, 0.42 * c, up + d, -0.9 * c),
-        put(at, turn, 0.42 * e, up + f, -0.9 * e),
-        0.11,
-        0.07,
-        i % 7 ? tone.alloy : tone.bright,
-        { loose: true },
-      );
-    }
+    const held = sqrt(r * r - under * under) + 0.04;
+    hoop(
+      m,
+      (a, out, side) =>
+        put(at, turn, (held + out) * cos(a), up + under + side, (held + out) * sin(a)),
+      { parts: 28, thick: 0.045, wide: 0.065, colour: () => tone.alloy, loose: true },
+    );
+    // And one that stands on edge all the way round, as on a globe.
+    hoop(
+      m,
+      (a, out, side) => {
+        const [c, d] = [(0.99 + out) * cos(a), (0.99 + out) * sin(a)];
+        return put(at, turn, 0.42 * c + 0.9 * side, up + d, -0.9 * c + 0.42 * side);
+      },
+      {
+        ...{ parts: 28, thick: 0.035, wide: 0.055, loose: true },
+        colour: (i) => (i % 7 ? tone.alloy : tone.bright),
+      },
+    );
     // Three arms that open like the petals round the well.
     for (let i = 0; i < 3; i++) {
       const a = (i * 2 * PI) / 3 + 0.4;
@@ -404,7 +400,7 @@ function pictures(m: Mason, lights: Mason) {
         [0.86, 0.62],
         [1.08, 1.06],
         [1.05, 1.46],
-        [hoop + 0.04, up + under + 0.12],
+        [held + 0.04, up + under + 0.12],
       ] as const;
       for (let k = 1; k < arm.length; k++) {
         const [p, q] = [arm[k - 1], arm[k]];
@@ -418,7 +414,7 @@ function pictures(m: Mason, lights: Mason) {
         );
       }
       m.block(
-        put(at, turn, (hoop + 0.02) * cos(a), up + under + 0.06, (hoop + 0.02) * sin(a)),
+        put(at, turn, (held + 0.02) * cos(a), up + under + 0.06, (held + 0.02) * sin(a)),
         [0.08, 0.13, 0.1],
         tone.bright,
         { turn: turn - a, loose: true, bevel: 0.03 },

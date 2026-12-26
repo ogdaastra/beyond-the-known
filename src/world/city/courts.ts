@@ -189,9 +189,10 @@ export function alcove(m: Mason, [x, y, z]: Vec3, turn: number) {
   const part = (u: number, h: number, v: number, half: Vec3, colour: number, loose = false) => {
     m.block(put(u, h, v), half, colour, { turn, loose });
   };
-  part(-1.35, 1.98, 0, [0.3, 1.98, 2.46], tone.slate);
+  // Its foot goes into the ground, which is not level everywhere.
+  part(-1.35, 1.68, 0, [0.3, 2.28, 2.46], tone.slate);
   for (const s of [-1, 1]) {
-    part(-0.5, 2, s * 1.75, [0.85, 2, 0.75], tone.slate);
+    part(-0.5, 1.72, s * 1.75, [0.85, 2.28, 0.75], tone.slate);
     part(0.37, 1.7, s * 1.12, [0.06, 1.6, 0.08], tone.alloy, true);
   }
   part(-0.5, 4.38, 0, [1.12, 0.42, 2.56], tone.pale);
