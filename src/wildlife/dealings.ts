@@ -523,7 +523,10 @@ export class Dealings implements GameSystem {
     if (flock.fit && this.turn('plunge', 24 + 24 * chance(floor(sea.time / 60)))) {
       const shoal = living.shoals.find(
         ({ middle: m }) =>
-          m[1] > SHOWS && flat(m, eye) < NEAR && (sea.floor(m[0], m[2]) ?? 0) < m[1] - 1.6,
+          m[1] > SHOWS &&
+          flat(m, eye) < NEAR &&
+          (sea.floor(m[0], m[2]) ?? 0) < m[1] - 1.6 &&
+          !sea.walls.holds(m, 8),
       );
       let best: Kite | null = null;
       let least = 170;
@@ -590,7 +593,7 @@ export class Dealings implements GameSystem {
       // Nothing changes while there is somebody to see it change.
       if (far > 105 || !one.at) one.settle(sea, hour);
       const { at, now, sunk, turn, feast } = one;
-      if (!at || now === 'none') continue;
+      if (!at || now === 'none' || sea.walls.holds(at, 0.8)) continue;
       if (feast) {
         for (const pack of open.packs) if (flat(pack.ground.at, feast) < TABLE) pack.table = feast;
         if (far < 90 && this.turn(one, 21)) {

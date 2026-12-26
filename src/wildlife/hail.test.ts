@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { Walls } from '../core/walls';
 import { Hail } from './hail';
 import { nobody } from './neighbours';
 import { Shoal } from './shoal';
@@ -15,7 +16,7 @@ const water = (far: number) => ({
     velocity: [0, 0, 0] as [number, number, number],
     ...{ speed: 1.5, near: true, under: true, craft: false, noise: 0, cover: 0, quiet: 1 },
   },
-  ...{ around: nobody, lamps: [], dark: 0, time: 0, still: false },
+  ...{ around: nobody, lamps: [], dark: 0, time: 0, still: false, walls: new Walls() },
   floor: () => -60,
   stir: () => undefined,
   halo: () => undefined,

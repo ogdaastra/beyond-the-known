@@ -1,5 +1,6 @@
 import { Box3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { Walls } from '../core/walls';
 import type { Vec3 } from '../contracts';
 import { Cinderback } from './cinderback';
 import { Comber } from './comber';
@@ -38,6 +39,7 @@ const water = () => ({
   dark: 1,
   time: 0,
   still: false,
+  walls: new Walls(),
   floor: () => 0,
   stir: () => undefined,
   halo: () => undefined,

@@ -1,8 +1,9 @@
 import type { Vec3 } from '../contracts';
+import type { Room } from '../core/walls';
 import type { Deep } from './deep';
 import { LINKS, SPACING } from './great-body';
 import { settle, veer } from './land';
-import { Round, type Point } from './round';
+import { Round, swims, type Point } from './round';
 import { apart, clamp, ease, type Sea } from './sea';
 
 const { atan2, cos, exp, floor, hypot, max, min, PI, sin, sqrt } = Math;
@@ -118,6 +119,7 @@ export class GreatOne {
   readonly notes: [number, number, number, number] = [0, 0, 0, 0];
   /** Metres back along its body that the end of the call has come. */
   run = -99;
+  private room: Room | null = null;
   private readonly course: Course;
   /** The same way, but by the place that it can be called to. */
   private readonly aside: Course;
@@ -168,6 +170,9 @@ export class GreatOne {
     this.call = null;
     this.sing(seconds);
     this.go(dt, hour);
+    const room = (this.room ??= swims(sea, 6, -3.5, 3.5));
+    this.course.round.heed(sea.walls, room, dt);
+    this.aside.round.heed(sea.walls, room, dt);
     const { spine, sides, course, heading } = this;
     const nose = spine[0] ?? [0, 0, 0];
     this.place(0);

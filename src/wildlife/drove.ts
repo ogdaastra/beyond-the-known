@@ -45,7 +45,7 @@ export class Drove {
     this.turn = seed * 1.7;
     this.wait = 12 + 14 * chance(seed);
     this.each = Array.from({ length: ground.count }, (_, i) => {
-      const rover = new Rover(1.6, 3);
+      const rover = new Rover(1.6, 3, { girth: 1.5, fore: 2.9, aft: 2.4 });
       rover.place(this.slot(i, 1));
       rover.beat = i * 1.3;
       const young = i < CALVES;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Walls } from '../core/walls';
 import { PETTING, stroking, type Vec3 } from '../contracts';
 import { Burble, IN_REACH, type BurbleCall, type BurbleMood } from './burble';
 import { nobody, type Presence } from './neighbours';
@@ -17,7 +18,15 @@ function meet({ index = 0, from = [0, BED + 3, 12] as Vec3 } = {}) {
   };
   const hunters: Presence[] = [];
   const sea = {
-    ...{ visitor, around: { ...nobody, hunters }, lamps: [], dark: 0, time: 0, still: false },
+    ...{
+      visitor,
+      around: { ...nobody, hunters },
+      lamps: [],
+      dark: 0,
+      time: 0,
+      still: false,
+      walls: new Walls(),
+    },
     ...{ floor: () => BED, stir: () => undefined, halo: () => undefined },
   } satisfies Sea;
   const one = new Burble({ at: [0, BED + 1.5, 0], radius: 6, count: 1 }, index);

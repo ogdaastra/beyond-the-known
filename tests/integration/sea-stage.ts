@@ -3,15 +3,17 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { PerspectiveCamera, type Object3D } from 'three';
 import type { CreatureDefinition, GameServices, Vec3 } from '../../src/contracts';
+import type { Structure } from '../../src/core/walls';
 import { chunkIndex } from '../../src/world/chunk-grid';
 import { readTile } from '../../src/world/terrain/decode';
 import { Ground } from '../../src/world/terrain/ground';
+import { soundingLife } from '../../src/sounding-life';
 import { DAY } from '../../src/world/sky';
 import { Dealings, GiantLife, LivingSea, OpenLife, SlopeLife } from '../../src/wildlife';
 import { Flock } from '../../src/wildlife/kite';
 import type { Land } from '../../src/wildlife/land';
 
-const creatures = readdirSync('content/creatures')
+export const creatures = readdirSync('content/creatures')
   .filter((name) => name.endsWith('.json'))
   .map(
     (name) => JSON.parse(readFileSync(`content/creatures/${name}`, 'utf8')) as CreatureDefinition,
@@ -38,7 +40,12 @@ async function lay([x, , z]: Vec3, reach: number): Promise<void> {
 }
 
 /** Every animal of the open sea on the real bed, with nothing drawn and somebody at `eye`. */
-export async function stage(eye: Vec3, hour: number, reach = 230) {
+export async function stage(
+  eye: Vec3,
+  hour: number,
+  reach = 230,
+  structures: () => readonly Structure[] = () => [],
+) {
   await lay(eye, reach);
   (globalThis as { window?: unknown }).window ??= { innerHeight: 720 };
   const camera = new PerspectiveCamera();
@@ -77,7 +84,7 @@ export async function stage(eye: Vec3, hour: number, reach = 230) {
     ...{ sky, clock },
   } as unknown as GameServices;
   const senses = {
-    ...{ craft: () => null, lamps: () => [], solids: () => [], still: () => false },
+    ...{ craft: () => null, lamps: () => [], structures, still: () => false },
     ...{ hulls: () => [], lures: () => [], cover: () => 0, quiet: () => 1 },
     ...{ struck: () => undefined, gnawed: () => undefined, watch: () => () => undefined },
   };
@@ -93,10 +100,11 @@ export async function stage(eye: Vec3, hour: number, reach = 230) {
     floor: (x: number, z: number) => ground.heightAt(x, z),
   } as unknown as Land;
   const dealings = new Dealings(senses, living, open, giants, slopes, { flock });
-  const systems = [living, open, giants, slopes, dealings];
+  const deep = soundingLife(senses, living.sea);
+  const systems = [living, open, giants, slopes, dealings, deep];
   for (const one of systems) one.init(services);
   return {
-    ...{ living, open, giants, slopes, dealings, flock, heard, camera, drawn },
+    ...{ living, open, giants, slopes, dealings, deep, flock, heard, camera, drawn },
     get hour() {
       return sky.seconds;
     },

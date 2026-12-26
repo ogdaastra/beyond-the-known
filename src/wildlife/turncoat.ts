@@ -26,7 +26,7 @@ const BURSTS = 9;
  */
 export class Turncoat {
   readonly temper = new Temper(nature);
-  readonly rover = new Rover(3, 20);
+  readonly rover = new Rover(3, 20, { girth: 0.6, fore: 0.6, aft: 1.3 });
   /** 0 is a closed cloak, and 1 is all of it turned out. */
   turned = 0;
   light = 0.3;

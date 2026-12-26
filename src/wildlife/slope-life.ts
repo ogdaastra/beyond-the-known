@@ -7,6 +7,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { footing } from '../core/walls';
 import { Cast, type Part } from './cast';
 import { Hangfire } from './hangfire';
 import { flat, type Footing } from './land';
@@ -76,7 +77,7 @@ export class SlopeLife implements GameSystem {
     { sea }: LivingSea,
   ) {
     this.sea = sea;
-    this.bed = { floor: (x, z, below) => sea.floor(x, z, below), clear: () => true };
+    this.bed = { floor: (x, z, below) => sea.floor(x, z, below), clear: footing(sea.walls) };
   }
 
   init(services: GameServices): void {
@@ -307,6 +308,7 @@ export class SlopeLife implements GameSystem {
       if (one.act && one.far < 32) cast.sing(`hangfire_${one.act}`, one.at, 60);
       for (const { at, turn, size, light } of one.clumps) {
         if (!herd || shown >= herd.most || !this.seen(at, 4)) continue;
+        if (sea.walls.covers(at, -2.4 * size, 0.2)) continue;
         pose(herd.matrices, shown, at, 0, sin(turn), 0, cos(turn), size);
         herd.live.setXYZ(shown++, turn * 3, light, 0);
         sighting?.consider([at[0], at[1] - 0.8 * size, at[2]], 0.4, 0);

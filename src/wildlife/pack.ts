@@ -73,7 +73,7 @@ export class Pack {
     this.turn = seed;
     this.wait = 6 + 14 * chance(seed);
     this.each = Array.from({ length: ground.count }, (_, i) => {
-      const rover = new Rover(1.1, 1.1);
+      const rover = new Rover(1.1, 1.1, { girth: 0.4, fore: 1, aft: 1.3 });
       rover.place([ground.at[0] + 2.2 * i, ground.at[1], ground.at[2] + 1.5 * (i % 2)]);
       rover.beat = i * 1.7;
       return { rover, spread: 0, dash: 0, aim: [0, 0, 0] as Point, hit: false };

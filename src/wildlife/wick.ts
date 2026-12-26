@@ -15,7 +15,7 @@ const UNSEEN = 30;
  * something larger goes by it puts its own lights out and sinks, and says nothing at all.
  */
 export class Wick {
-  readonly rover = new Rover(1);
+  readonly rover = new Rover(1, 0.9, { girth: 0.25, fore: 0.35, aft: 0.85 });
   mood: WickMood = 'away';
   /** Seconds that it hangs where it is, while somebody is drawing a little light from it. */
   still = 0;
