@@ -14,8 +14,8 @@ Last brought up to date on 25 December 2026.
 - **Getting about and finding out:** walking, climbing, diving, scanning, listening, and open questions that
   what you find answers, in any order.
 - **Making:** gathering, salvage, blueprints pieced together by scanning broken equipment under water (the
-  basics close by and shallow, the best of it deep), equipment made at a fabricator whose menu hangs beside it as a
-  hologram, and homes on land and under water that you can
+  basics close by and shallow, the best of it deep), equipment made at a fabricator with a
+  hologram in its frame, and homes on land and under water that you can
   furnish, grow food in and study materials in. Rare materials from the deep go into better gear, parts for
   the vehicles, and rooms, light and warmth for a home at any depth.
 - **All five vehicles:** the Skimmer, the Manta, the Strider with a cabin to walk about in while it drives,

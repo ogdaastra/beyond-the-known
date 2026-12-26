@@ -1,6 +1,7 @@
 /*
- * The sheet of light beside a fabricator. It is the bracelet's sheet without the list of pages:
- * what can be made is on the left, and what was chosen stands up out of it on the right.
+ * What can be made at a bench, on the bracelet's sheet without the list of pages: the things are on
+ * the left, and what was chosen stands up out of it on the right. A fabricator has a hologram of its
+ * own (`fabricator-menu.css`), and uses this one only in a small window.
  */
 .bench-menu {
   --side: 38%;
@@ -14,7 +15,7 @@
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--side);
 }
 /* Over the wrist it is as wide as the pack, and as low. The picture stands beside its name. */
-.bench-menu[data-stood]:not([data-wall]) {
+.bench-menu[data-stood] {
   font-size: calc(max(13px, var(--wide) * 0.0166) * var(--text-scale, 1));
   & .kit-body[data-tab='make'] .kit-title {
     --u: calc(0.5em / var(--text-scale, 1) / var(--text-scale, 1));
@@ -41,105 +42,15 @@
 .bench-menu .kit-actions button:first-child {
   flex: 2 1 5em;
 }
-/*
- * On the wall there is no sheet at all, only the things on it: a sign for each group, the drawer
- * that comes out from behind them, and a pane about whatever was chosen, each with its own glass
- * and each at its own depth. A look that moves a little to the side shows which is in front.
- */
-.bench-menu[data-stood][data-wall] {
-  --side: 41%;
-  --plate:
-    repeating-linear-gradient(to bottom, rgb(125 251 230 / 4%) 0 1px, transparent 1px 3px),
-    linear-gradient(to top, rgb(58 190 176 / 24%), transparent 34%), rgb(4 30 40 / 90%);
-  gap: 0.5em 0.7em;
-  padding: 0;
-  & > .holo-glass {
-    display: none;
-  }
-  & > header {
-    min-height: 2.1em;
-    gap: 0.5em;
-  }
-  & .kit-head,
-  & .kit-close,
-  & .kit-tray,
-  & .kit-detail,
-  & .kit-rail button,
-  & .kit-status:not(:empty) {
-    background: var(--plate);
-    box-shadow:
-      inset 0 0 0 1px rgb(125 251 230 / 42%),
-      0 0 1.6em rgb(60 235 215 / 16%);
-    border-radius: 0.9em 0.2em;
-    corner-shape: bevel;
-  }
-  & .kit-head {
-    padding: 0.18em 1.1em;
-  }
-  & .kit-shelves,
-  & .kit-shelves .kit-rail {
-    transform-style: preserve-3d;
-  }
-  & .kit-rail {
-    transform: translateZ(1.6em);
-  }
-  /* Out of the way of what is being made behind it, until the pointer looks for it. */
-  & .kit-rail,
-  & .kit-drawer {
-    transition:
-      opacity 0.3s,
-      translate 0.3s;
-  }
-  &[data-aside] :is(.kit-rail, .kit-drawer) {
-    opacity: 0;
-  }
-  & .kit-tray {
-    /* A drawer is as deep as what is in it. */
-    height: auto;
-    max-height: 100%;
-    padding: 0.55em 0.75em 0.7em;
-  }
-  & .kit-detail {
-    /* Not at a depth of its own. A button in there that came up would lose the pointer. */
-    padding: 0.7em 1.05em 0.9em;
-  }
-  & > footer {
-    position: absolute;
-    inset: calc(100% + 0.5em) 0 auto;
-    display: flex;
-    min-height: 0;
-    border: 0;
-    padding: 0;
-  }
-  & .kit-status:not(:empty) {
-    flex: none;
-    padding: 0.25em 1.1em;
-  }
-}
-/* The drawer is the one next to the machine on either side, because that gives way. */
-.bench-menu[data-stood][data-wall][data-hand='left'] .kit-body:has(> .kit-shelves) {
-  grid-template-columns: var(--side) minmax(0, 1fr);
-  & > * {
-    grid-row: 1;
-  }
-  & > .kit-shelves {
-    grid-column: 2;
-  }
-}
-/* The projector is over the corner nearest to the machine, and the light comes in from there. */
-.bench-menu[data-hand='right'] {
-  --far: 96%;
-  --near: -20%;
-}
-.bench-menu[data-hand='left'] {
-  --far: -20%;
-  --near: 96%;
-}
 @media (max-width: 860px), (max-height: 560px) {
   .bench-menu,
   .bench-menu:not([data-stood]) {
     width: 98vw;
     font-size: calc(0.86rem * var(--text-scale, 1));
+  }
+  /* It lies across the machine itself here, which is a lot brighter than a room. */
+  .bench-menu > .holo-glass {
+    background-color: rgb(3 26 36 / 62%);
   }
   .bench-menu .kit-head {
     display: flex;
@@ -165,35 +76,5 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-motion='full'] .bench-menu[data-tear] {
     filter: url('#bench-tear');
-  }
-  [data-motion='full'] .bench-menu[data-aside] :is(.kit-rail, .kit-drawer) {
-    translate: 1.6em;
-  }
-  [data-motion='full'] .bench-menu[data-wall][open]:not([data-waiting]) {
-    animation:
-      bench-strike 0.42s steps(9) both,
-      holo-waver 6.1s 0.5s steps(1) infinite;
-  }
-}
-@keyframes bench-strike {
-  0% {
-    opacity: 0;
-    clip-path: inset(-20% var(--far) -20% var(--near));
-  }
-  22% {
-    opacity: 0.75;
-  }
-  34% {
-    opacity: 0.15;
-  }
-  52% {
-    opacity: 0.9;
-  }
-  64% {
-    opacity: 0.4;
-  }
-  100% {
-    opacity: 1;
-    clip-path: inset(-20%);
   }
 }

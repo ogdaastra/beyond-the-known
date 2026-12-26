@@ -331,7 +331,8 @@
           "fracture_threshold_closure_glyph",
           "fracture_damper_descent_lock",
           "fracture_ridge_steward_alcove",
-          "city_archive_closure_seal"
+          "city_archive_closure_seal",
+          "expanse_same_prints"
         ],
         "answer": "ins_rev3_living_sustain",
         "realisations": ["ins_orderly_pilgrimage"]
@@ -543,7 +544,11 @@
             "text": "Whatever called was alive. Look behind the jaws of the ones that lie on the last floor."
           }
         ],
-        "also": ["hollow_binding_harmonic_table", "hollow_dual_choice_diagram"],
+        "also": [
+          "expanse_great_fall",
+          "hollow_binding_harmonic_table",
+          "hollow_dual_choice_diagram"
+        ],
         "answer": "ins_sounding_learned_by_ear",
         "realisations": []
       },

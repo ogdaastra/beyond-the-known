@@ -22,7 +22,12 @@
     "title": "Overcast",
     "observation": "It gets dark first, and then the dark turns out to have an edge, which is a wing. Twenty-two metres from tip to tip. It eats what is too small to see, and turns over and over with its mouth open where the water is thick with it. At night its belly is covered in small lights.",
     "trigger": "scan",
-    "relatedDiscoveries": ["ruins_hoopbacks", "hollow_underhills", "expanse_stoops"],
+    "relatedDiscoveries": [
+      "ruins_hoopbacks",
+      "hollow_underhills",
+      "expanse_stoops",
+      "expanse_great_fall"
+    ],
     "reveals": ["pat_liquid_coupling"],
     "prerequisites": [],
     "spoilerTier": 1

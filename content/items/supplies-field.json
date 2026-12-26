@@ -37,5 +37,18 @@
     "use": {
       "warmth": 1
     }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_bell_line",
+    "name": "Bell line",
+    "category": "supply",
+    "description": "A reel of cord with shed bells tied in. Start it under water and it pays out behind you for 140 m. The light in the bells runs back to where you started.",
+    "stack": 2,
+    "icon": "bell_line",
+    "tint": "#ffe0a8",
+    "use": {
+      "line": true
+    }
   }
 ]

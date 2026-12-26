@@ -37,9 +37,8 @@ import { EYE, HAWSE, OPEN_EYE, THRUSTERS, built, place, type RoomName } from './
 import { HorizonScreen, type HorizonReadings } from './horizon-screen';
 import { HorizonWash, HorizonWet, noise, type Seen } from './horizon-wash';
 import { fixture, footholds, handhold } from './handholds';
-import { makerReach, throttleKnobs } from './horizon-rooms';
+import { throttleKnobs } from './horizon-rooms';
 import { leanPilot, PilotShape } from './pilot-figure';
-import type { Arm } from './printer';
 
 /** Room for a relief of the sea bed in the tray of the chart table: metres along her, and across. */
 export const CHART = [1.07, 1.05] as const;
@@ -91,8 +90,6 @@ export interface HorizonFrame {
   readonly clamps: number;
   /** Who holds which wheel. */
   readonly driven: 'bridge' | 'deck' | null;
-  /** What her fabricator is printing with its arm. */
-  readonly arm: Readonly<Arm> | null;
   /** The camera is aboard. */
   readonly inside: boolean;
   /** One for each of the seams, 0 to 1. */
@@ -678,7 +675,6 @@ export class HorizonView {
   private planed = 0;
   private flutter = 0;
   private soaked = 0;
-  private maker = 0;
   private readonly spot = new Vector3();
   private readonly tint = new Color();
   private readonly next = new Vector3();
@@ -1286,27 +1282,6 @@ export class HorizonView {
     if (music && !frame.still) turning.tape = (turning.tape + dt * 2.1) % TURN;
     this.joint('reel-left').bone.rotation.x = -turning.tape;
     this.joint('reel-right').bone.rotation.x = -turning.tape * 1;
-
-    // The maker goes over what it made last, and stops to think about it.
-    if (music && !frame.still) this.maker = (this.maker + dt) % 600;
-    const t = this.maker;
-    const works = smooth(0.1, 0.35, Math.sin(t * 0.21));
-    const carriage = this.joint('maker-carriage');
-    const hand = this.joint('maker-hand');
-    // Whatever it is asked to make comes before that.
-    const { busy, along, up } = frame.arm ?? { busy: 0, along: 0, up: 0 };
-    const at = smooth(0, 1, busy);
-    const idle = works * (1 - at);
-    const [x, y, z] = makerReach;
-    carriage.bone.position.set(
-      carriage.rest.x + x * at,
-      carriage.rest.y,
-      carriage.rest.z + 0.26 * Math.sin(t * 0.63) * idle + (z + along) * at,
-    );
-    this.joint('maker-arm').bone.rotation.y = 0.55 * Math.sin(t * 1.27) * idle;
-    hand.bone.rotation.y = -0.55 * Math.sin(t * 1.27) * idle;
-    hand.bone.position.y =
-      hand.rest.y - 0.03 * idle * (0.5 + 0.5 * Math.sin(t * 5.1)) + (up + y) * at;
   }
 
   /** The arms that hold what comes up through the floor, and the hoist over it. */

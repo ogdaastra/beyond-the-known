@@ -1,6 +1,6 @@
 import { expect as patient, test as base, type Page } from '@playwright/test';
 
-export type { Page } from '@playwright/test';
+export type { Locator, Page } from '@playwright/test';
 
 /** Playwright's own, but `expect.poll` goes on looking ten times a second, not once. */
 export const expect = new Proxy(patient, {

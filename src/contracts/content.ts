@@ -639,6 +639,8 @@ export const itemDefinitionSchema = z
         water: z.number().min(0).max(1),
         /** Left in place, to be noticed instead of whoever left it. */
         lure: z.enum(['light', 'hum']),
+        /** Pays out behind a swimmer, and shows them the way back. */
+        line: z.literal(true),
       })
       .partial()
       .strict()

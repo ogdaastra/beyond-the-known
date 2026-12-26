@@ -1,4 +1,4 @@
-import { BESIDE, reach, type Box } from '../core';
+import { MENU, reach, type Box } from '../core';
 import './pad-menu.css';
 
 /** Where each button goes. The left stick moves about like the four of the cross. */
@@ -37,13 +37,17 @@ export class PadMenus {
   private moved: HTMLElement | null = null;
   private settle = 0;
 
+  /**
+   * What hangs beside them and is no menu (`data-beside`). It hears of a button first, and answers
+   * whether it was for it. To all else that is on a controller it is not there.
+   */
+  beside: (code: string, again: boolean) => boolean = () => false;
+
   constructor(private readonly root: HTMLElement) {}
 
   private get dialog(): HTMLDialogElement | null {
-    const on = document.activeElement?.closest<HTMLDialogElement>('dialog[open]');
-    if (on) return on;
-    const all = [...this.root.querySelectorAll<HTMLDialogElement>('dialog[open]')];
-    return all.findLast((each) => !each.matches(BESIDE)) ?? all.at(-1) ?? null;
+    const on = document.activeElement?.closest<HTMLDialogElement>(MENU);
+    return on ?? [...this.root.querySelectorAll<HTMLDialogElement>(MENU)].at(-1) ?? null;
   }
 
   /** The wrist leaves them their legs, so there the stick walks and only the cross moves about. */
@@ -55,11 +59,11 @@ export class PadMenus {
   press(code: string, again: boolean): boolean {
     const { dialog } = this;
     if (!dialog) {
+      if (this.beside(code, again)) return true;
       if (code === 'PadRB' && !again) this.turnCard();
       return false;
     }
     if (dialog.hasAttribute('data-capture')) return false;
-    const beside = dialog.matches(BESIDE);
     const way = ways[code];
     if (way) {
       this.go(dialog, way);
@@ -67,19 +71,16 @@ export class PadMenus {
     }
     switch (code) {
       case 'PadA':
-        // It came up by itself just now, and they may have meant to jump.
-        if (!dialog.hasAttribute('data-fresh')) this.use(dialog);
+        this.use(dialog);
         return true;
       case 'PadX': {
-        // They look at something else that can be used.
-        if (dialog.hasAttribute('data-other')) return false;
         const more = this.on(dialog)?.matches('[data-swift]') && this.actions(dialog);
         if (more) this.focus(more);
         return !!more;
       }
       case 'PadMenu':
         // The pause menu knows its own button, wherever that has been moved to.
-        if (beside || dialog.classList.contains('pause-menu')) return false;
+        if (dialog.classList.contains('pause-menu')) return false;
         this.leave(dialog);
         return true;
       case 'PadB': {

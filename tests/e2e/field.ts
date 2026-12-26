@@ -289,7 +289,9 @@ export async function walkUpTo(page: Page, words: string) {
 
 export const prompt = (page: Page) => page.locator('.interaction-prompt');
 export const feed = (page: Page) => page.locator('.item-feed');
-export const menu = (page: Page) => page.locator('.kit-menu[open]');
+export const menu = (page: Page) => page.locator(':is(.kit-menu, .fabricator-menu)[open]');
+/** The one that stands in a fabricator. In a small window that has a menu like any other. */
+export const wall = (page: Page) => page.locator('.fabricator-menu[open]');
 
 /** Let the game run for a while by its own clock, which a slow machine moves more slowly. */
 export const pass = async (page: Page, seconds: number) => {
@@ -320,12 +322,18 @@ export async function gather(
 
 /** What lies in one of the groups of a bench or of the habitat builder. Its group comes out first. */
 export async function thing(page: Page, name: string | RegExp) {
-  const signs = menu(page).locator('.kit-rail [role="tab"]');
-  await expect(menu(page).locator('.kit-drawer')).toBeVisible();
-  const tile = menu(page).locator('.kit-drawer').getByRole('button', { name }).first();
+  await expect(menu(page).locator('.kit-drawer, .fab-rail')).toBeVisible();
+  const own = await wall(page).isVisible();
+  const signs = menu(page).locator(own ? '.fab-group' : '.kit-rail [role="tab"]');
+  const things = menu(page).locator(own ? '.fab-tray:not([data-going])' : '.kit-drawer');
+  const tile = things.getByRole('button', { name }).first();
   const count = await signs.count();
-  for (let i = 0; i < count && !(await tile.isVisible()); i++)
-    if (await signs.nth(i).isVisible()) await signs.nth(i).click();
+  for (let i = 0; i < count && !(await tile.isVisible()); i++) {
+    const sign = signs.nth(i);
+    if (!(await sign.isVisible())) continue;
+    // Pressed once more, one that is open would shut.
+    if ((await sign.getAttribute('aria-expanded')) !== 'true') await sign.click();
+  }
   return tile;
 }
 
@@ -347,7 +355,8 @@ export async function openBuilding(page: Page) {
 
 export async function make(page: Page, name: string) {
   await (await thing(page, name)).click();
-  await menu(page).getByRole('button', { name: 'Make', exact: true }).click();
+  if (!(await wall(page).isVisible()))
+    await menu(page).getByRole('button', { name: 'Make', exact: true }).click();
   await expect(menu(page).getByRole('status')).toContainText('made', { timeout: 60000 });
 }
 
