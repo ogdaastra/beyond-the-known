@@ -157,6 +157,7 @@ import { Wildlife } from './gameplay/wildlife';
 import {
   CityLife,
   DeepLife,
+  Dealings,
   GiantLife,
   SlopeLife,
   OpenLife,
@@ -244,6 +245,7 @@ declare global {
       deepLife?: DeepLife;
       openLife?: OpenLife;
       giantLife?: GiantLife;
+      dealings?: Dealings;
       slopeLife?: SlopeLife;
       scenery?: Scenery;
     };
@@ -1775,6 +1777,8 @@ async function boot(): Promise<void> {
       },
       sea,
     );
+    const giants = new GiantLife(senses, sea);
+    const slopes = new SlopeLife(senses, sea);
     stroked = () => openLife.palm;
     unhand = () => {
       openLife.letGo();
@@ -1793,8 +1797,9 @@ async function boot(): Promise<void> {
       new FarLife(senses, shore.land),
       soundingLife(senses, sea.sea),
       openLife,
-      new GiantLife(senses, sea),
-      new SlopeLife(senses, sea),
+      giants,
+      slopes,
+      new Dealings(senses, sea, openLife, giants, slopes, shore),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
     );
@@ -1972,6 +1977,7 @@ async function startScene(
     const deepLife = systems.find((system) => system instanceof DeepLife);
     const openLife = systems.find((system) => system instanceof OpenLife);
     const giantLife = systems.find((system) => system instanceof GiantLife);
+    const dealings = systems.find((system) => system instanceof Dealings);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const bellLines = systems.find((system) => system instanceof BellLines);
     const bellows = systems.find((system) => system instanceof Bellows);
@@ -1989,6 +1995,7 @@ async function startScene(
       ...(deepLife && { deepLife }),
       ...(openLife && { openLife }),
       ...(giantLife && { giantLife }),
+      ...(dealings && { dealings }),
       ...(slopeLife && { slopeLife }),
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),

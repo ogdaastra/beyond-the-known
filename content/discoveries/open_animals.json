@@ -16,6 +16,21 @@
   },
   {
     "schemaVersion": 1,
+    "id": "ruins_leftovers",
+    "region": "submerged_ruins",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Leftovers",
+    "trace": "ruins_thatchbacks",
+    "observation": "An Allotment that died next to its meadow. They all end up just outside it, on flat ground. It takes about a day for everything soft to go, and hardly any of that goes to waste. After that there are only bones, and the silt covers those a bit more each day.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["ruins_thatchbacks", "basin_pickers"],
+    "reveals": ["pat_selective_persistence"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
     "id": "basin_pickers",
     "region": "arrival_basin",
     "type": "organism",
