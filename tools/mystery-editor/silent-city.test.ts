@@ -72,7 +72,7 @@ describe('Silent City content', () => {
     for (const d of bundle.discoveries.filter((entry) => entry.region === 'silent_city')) {
       // Whatever moves is found where it lives, and the pool only shows it at night.
       const moves = bundle.creatures.some((c) => c.habit && c.scanDiscovery === d.id);
-      if (d.id === 'city_pool_stars') continue;
+      if (d.id === 'city_pool_stars' || d.id === 'small_midges') continue;
       expect(d.location === undefined, `${d.id} has a place`).toBe(moves);
       if (!d.location) continue;
       const [x, y, z] = d.location.position;

@@ -27,7 +27,7 @@ import { Motes } from './motes';
 import { rainbacks, type Rainback } from './rainback';
 import { Round, type Point } from './round';
 import { clamp, ease, pose, type Visitor } from './sea';
-import { Sighting } from './sighting';
+import { Sighting } from '../core/sighting';
 import { Colony, type Skirl } from './skirl';
 import { LEGS, Stilt } from './stilt';
 import { Surroundings, type Signs } from './surroundings';

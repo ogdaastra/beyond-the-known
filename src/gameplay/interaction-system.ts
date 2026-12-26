@@ -40,7 +40,12 @@ interface Site {
   readonly body?: { readonly at: Vec3; readonly radius: number };
   /** Something that moves about, and takes the focus from a place only by passing in front. */
   readonly yields?: boolean;
+  /** One of many that stand all over the place. Anything else near the look comes before it. */
+  readonly common?: boolean;
 }
+
+/** Of two places near the look, the one of the lower rank is meant. */
+const rankOf = (site: Site | undefined) => (site?.common ? 2 : site?.yields ? 1 : 0);
 
 /** Replaces the bare verb in the prompt. A blocked label names what is missing. */
 export interface PromptLabel {
@@ -151,13 +156,14 @@ export class InteractionSystem implements GameSystem {
     return { at: [x, y + (site.aim ?? 0.9), z], radius: site.girth ?? 0.6 };
   }
 
+  /** Something is there to be scanned that hands should make ready for. A plant by the way is not. */
   get scanInFocus(): boolean {
-    return this.focused?.verb === 'scan';
+    return this.focused?.verb === 'scan' && !this.focused.site?.common;
   }
 
-  /** What the look is on: something to use, only a find to scan, or nothing. */
+  /** What the look is on: something to use, only a find to scan, or nothing. A plant is nothing. */
   get kind(): 'use' | 'scan' | null {
-    if (!this.focused) return null;
+    if (!this.focused || this.focused.site?.common) return null;
     return this.focused.verb === 'scan' ? 'scan' : 'use';
   }
 
@@ -207,10 +213,10 @@ export class InteractionSystem implements GameSystem {
       if (lengthSq > (site.radius + girth) ** 2 || this.read(target)) continue;
       const along = x * dx + y * dy + z * dz;
       const offSq = lengthSq - along * along;
-      const yields = !!site.yields;
       if (target !== held) {
-        if (best && (best === held || (yields && !best.site?.yields))) continue;
-        if (along >= nearest && yields === !!best?.site?.yields) continue;
+        const [rank, least] = [rankOf(site), rankOf(best?.site)];
+        if (best && (best === held || rank > least)) continue;
+        if (along >= nearest && rank === least) continue;
       }
       if (along <= 0 || offSq > Math.max(girth * girth, Math.min(1.21, lengthSq * 0.2))) continue;
       best = target;
@@ -260,6 +266,7 @@ export class InteractionSystem implements GameSystem {
     // From inside a shape there is always more of it. Anything else that is looked at comes first.
     const inside = !!volume && (seen?.distance ?? 0) < 0.01;
     const find = inside && solid ? solid : (volume ?? solid);
+    if (find && site?.site?.common) return find;
     const depth = inside || !volume ? clear : (seen?.distance ?? 0);
     return site &&
       (!find || (this.siteStruck && this.siteDistance - (site.site?.girth ?? 0) < depth))

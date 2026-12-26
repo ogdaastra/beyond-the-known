@@ -19,11 +19,18 @@ import {
 import {
   SYSTEM_ORDER,
   audioCueId,
+  discoveryId,
+  entityId,
+  type DiscoveryId,
+  type EntityId,
   type GameServices,
   type GameSystem,
   type QualityPreset,
+  type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { SCAN_REACH } from '../core/scan-reach';
+import { Sighting } from '../core/sighting';
 import { clamp, dice, mix, smooth } from './growth';
 import { belongs, lee, reaches } from './places';
 import { pinion, scuttler, thorax, tumbler, wing } from './stir-forms';
@@ -55,8 +62,46 @@ const rounds: readonly (readonly [x: number, z: number, wide: number, high: numb
   [500, 520, 100, 92],
   [480, -300, 95, 84],
 ];
+/**
+ * Where each round comes nearest to the ground, how high that ground is,
+ * and from how far off it comes down. The flock drops there to
+ * pick at whatever the wind has lifted, near enough for the scanner.
+ */
+const LOWS: readonly (readonly [x: number, z: number, ground: number, from: number])[] = [
+  [115, 127, 44.6, 32],
+  [-306, 104, 30.8, 32],
+  [-18, 302, 53.2, 32],
+  [-59, 415, 65.6, 32],
+  [459, 539, 76.4, 32],
+  // There is higher ground close by.
+  [479, -292, 62, 20],
+];
+/** Metres between the ground and the middle of a flock that has dropped. */
+const SKIM = 7.5;
+/** The pages in the journal for all of these. */
+export const smallLife = {
+  wings: 'small_wings',
+  scuttlers: 'small_scuttlers',
+  tumblers: 'small_tumblers',
+  flocks: 'small_flocks',
+} as const;
+type Small = keyof typeof smallLife;
+
+/** Where the middle of a flock is on its round. */
+export function flight(f: number, t: number, out: Vector3): Vector3 {
+  const [cx, cz, wide, high] = rounds[f] ?? [0, 0, 0, 0];
+  const [lx, lz, ground, from] = LOWS[f] ?? [0, 0, 0, 1];
+  const x = cx + wide * Math.sin(t + f) + 0.3 * wide * Math.sin(2.3 * t);
+  const z = cz + wide * 0.8 * Math.cos(1.3 * t + f);
+  const y = high + 9 * Math.sin(1.7 * t + f * 2);
+  const stoop = Math.exp(-((x - lx) ** 2 + (z - lz) ** 2) / from ** 2);
+  return out.set(x, mix(y, Math.min(y, ground + SKIM), stoop), z);
+}
+
 const wings = [0xff9a6a, 0xffd070, 0x8fd8e8, 0xc89aff, 0xff8ab8] as const;
 const shells = [0xd8a888, 0x9a88b8, 0xc86a5a, 0x7a9a94] as const;
+
+type Vec = Readonly<Record<'x' | 'y' | 'z', number>>;
 
 interface Flitter {
   readonly at: Vector3;
@@ -104,12 +149,24 @@ export interface StirOptions {
   /** The level of the sea, where this is the air of a hollow that daylight never comes into. */
   readonly under?: () => number | null;
   readonly still: () => boolean;
+  /** Tell the scanner about a kind of animal, and where one of them is. */
+  readonly watch?: (
+    id: EntityId,
+    discovery: DiscoveryId,
+    site: {
+      readonly position: Vec3;
+      readonly body: Sighting['body'];
+      readonly radius: number;
+      readonly aim: number;
+      readonly yields: true;
+    },
+  ) => Unsubscribe;
 }
 
 /**
  * The small life that nobody has to find: seeds on the wind, wings among the flowers, shells that
- * run for cover, dry plants rolling over the ash, and flocks far overhead. None of it can be
- * scanned or hunted. It is only there, and a little afraid of whoever comes.
+ * run for cover, dry plants rolling over the ash, and flocks that come low now and then. Each
+ * kind can be scanned once. None of it can be hunted, and it is a little afraid of whoever comes.
  */
 export class Stir implements GameSystem {
   readonly id = 'stir';
@@ -129,6 +186,11 @@ export class Stir implements GameSystem {
   private brush = 0;
   private song = 4;
   private cry = 9;
+  private readonly eye: [number, number, number] = [0, 0, 0];
+  private readonly gaze: [number, number, number] = [0, 0, 1];
+  /** Whichever of each kind the look is on, for as long as that kind has no page. */
+  private readonly sightings = new Map<Small, Sighting>();
+  private readonly off: Unsubscribe[] = [];
   private readonly was = new Vector3();
   private readonly blown = new Vector3();
   private readonly matrix = new Matrix4();
@@ -201,6 +263,22 @@ export class Stir implements GameSystem {
     }));
     this.motes = this.air();
     render.add(this.motes, 'world');
+    const { watch } = this.options;
+    for (const [kind, id] of Object.entries(smallLife) as [Small, string][]) {
+      if (!watch || !services.content.discovery(discoveryId(id))) continue;
+      const sighting = new Sighting({ eye: this.eye, gaze: this.gaze });
+      const { position, body } = sighting;
+      this.sightings.set(kind, sighting);
+      this.off.push(
+        watch(entityId(id), discoveryId(id), {
+          position,
+          body,
+          radius: SCAN_REACH,
+          aim: 0,
+          yields: true,
+        }),
+      );
+    }
   }
 
   /** Down and pollen by day, and sparks of living light by night. The processor moves none of it. */
@@ -302,10 +380,21 @@ export class Stir implements GameSystem {
     return points;
   }
 
+  /** One of a kind, for the scanner. */
+  private seen(kind: Small, { x, y, z }: Vec, girth: number, lift = 0): void {
+    this.sightings.get(kind)?.consider([x, y, z], girth, lift);
+  }
+
   update(dt: number): void {
     const { services, options } = this;
     if (!services) return;
     const { clock, sky, world, render } = services;
+    render.camera.position.toArray(this.eye);
+    render.camera.getWorldDirection(this.spot).toArray(this.gaze);
+    for (const [kind, sighting] of this.sightings) {
+      sighting.reset();
+      if (services.discovery.isRecorded(discoveryId(smallLife[kind]))) this.sightings.delete(kind);
+    }
     const step = clock.paused ? 0 : Math.min(dt, 0.1) * (options.still() ? 0.45 : 1);
     this.time += step;
     const { position: eye } = render.camera;
@@ -468,6 +557,8 @@ export class Stir implements GameSystem {
       }
       this.matrix.compose(at, this.turn, this.size.setScalar(size * 0.85));
       bodies.setMatrixAt(i, this.matrix);
+      // Small and never still, so anywhere near it will do.
+      if (one.here > 0.5) this.seen('wings', at, 0.25);
     });
     flaps.material.emissive.setRGB(0.25, 0.42, 0.6).multiplyScalar(dark * 0.9);
     Stir.sent(flaps);
@@ -547,6 +638,7 @@ export class Stir implements GameSystem {
       spot.set(one.x, one.y - sunk + 0.012 * one.size * (1 + busy), one.z);
       const grown = one.size * smooth(one.here, 0, 0.5);
       mesh.setMatrixAt(i, matrix.compose(spot, turn, this.size.setScalar(grown)));
+      if (one.here > 0.5) this.seen('scuttlers', one, 0.6 * one.size + 0.1, 0.3 * one.size);
     });
     Stir.sent(mesh);
   }
@@ -588,6 +680,7 @@ export class Stir implements GameSystem {
       spot.set(one.x, one.y + one.size * 0.9 + bounce, one.z);
       const size = Math.max(0.001, one.size * smooth(one.here, 0, 1));
       mesh.setMatrixAt(i, matrix.compose(spot, one.turn, this.size.setScalar(size)));
+      if (one.here > 0.5) this.seen('tumblers', spot, size);
     });
     Stir.sent(mesh);
   }
@@ -599,14 +692,9 @@ export class Stir implements GameSystem {
     mesh.visible &&= day > 0.06;
     if (!mesh.visible) return;
     const { matrix, spot, turn, lift, time } = this;
-    rounds.forEach(([cx, cz, wide, high], f) => {
+    rounds.forEach(([cx, cz], f) => {
       const seen = Math.hypot(cx - eye.x, cz - eye.z) < 480;
-      const at = (t: number, out: Vector3) =>
-        out.set(
-          cx + wide * Math.sin(t + f) + 0.3 * wide * Math.sin(2.3 * t),
-          high + 9 * Math.sin(1.7 * t + f * 2),
-          cz + wide * 0.8 * Math.cos(1.3 * t + f),
-        );
+      const at = (t: number, out: Vector3) => flight(f, t, out);
       const middle = this.flocks[f];
       if (middle) at(time * 0.052, middle);
       for (let n = 0; n < FLOCK; n++) {
@@ -625,6 +713,7 @@ export class Stir implements GameSystem {
         spot.x += 5.5 * Math.sin(own + time * 0.23);
         spot.y += 2.6 * Math.sin(own * 1.7 + time * 0.31);
         spot.z += 5.5 * Math.cos(own * 1.3 + time * 0.19);
+        this.seen('flocks', spot, 0.7);
         turn.setFromAxisAngle(this.up, heading);
         turn.multiply(lift.setFromAxisAngle(this.aloft, climb));
         // A few strokes, and then a long glide.
@@ -655,6 +744,8 @@ export class Stir implements GameSystem {
 
   dispose(): void {
     const { services } = this;
+    for (const off of this.off.splice(0)) off();
+    this.sightings.clear();
     const gone = [...this.meshes.splice(0), ...(this.motes ? [this.motes] : [])];
     this.motes = null;
     for (const mesh of gone) {

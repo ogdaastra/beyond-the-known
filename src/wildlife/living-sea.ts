@@ -35,7 +35,7 @@ import { Round, type Point } from './round';
 import { apart, clamp, ease, pose, type Lamp, type Rover, type Sea, type Visitor } from './sea';
 import { Shoal, type Fright } from './shoal';
 import { Sidler } from './sidler';
-import { Sighting } from './sighting';
+import { Sighting } from '../core/sighting';
 import { enliven, furl, hide, JOINTS, swim, trail } from './skin';
 import type { SlopeHabit } from './slope-bodies';
 import { Surroundings, type Signs } from './surroundings';
