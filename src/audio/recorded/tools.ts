@@ -305,6 +305,28 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     gain: 0.3,
     wet: true,
   }),
+  // Out of the water, through the air, and down on it again.
+  cue('manta_leap', {
+    takes: takes('world/sea-burst', 1),
+    gain: 0.34,
+    caption: 'Water pours off the hull.',
+    vary: 0.04,
+    speed: 0.9,
+  }),
+  cue('manta_air', { takes: takes('world/air-past', 1), gain: 0.2, vary: 0.05 }),
+  cue('manta_slap', {
+    takes: takes('world/sea-slap', 2),
+    gain: 0.3,
+    caption: 'The hull drops back into the water.',
+    vary: 0.05,
+  }),
+  cue('manta_slap_hard', {
+    takes: takes('world/sea-slap', 2),
+    gain: 0.46,
+    caption: 'The hull slams down on the water.',
+    vary: 0.04,
+    speed: 0.8,
+  }),
   cue('hull_bump', {
     takes: takes('tools/barrel', 4),
     gain: 0.25,
