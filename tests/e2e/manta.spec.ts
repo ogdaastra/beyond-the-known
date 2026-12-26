@@ -93,7 +93,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   // On dry land there is nowhere to put it, and the reason is given.
   await openBuilding(page);
   await (await thing(page, 'Manta')).click();
-  await expect(menu(page)).toContainText('30 metres of water');
+  await expect(menu(page)).toContainText('45 metres of water');
   await menu(page).getByRole('button', { name: 'Launch', exact: true }).click();
   await expect(menu(page)).toBeHidden();
   await expect(builder(page)).toHaveAttribute('data-blocked', '');
@@ -121,7 +121,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   await page.keyboard.press('e');
   await menu(page).getByRole('button', { name: 'Pressure frame', exact: true }).click();
   await menu(page).getByRole('button', { name: 'Fit to the Manta' }).click();
-  await expect(menu(page)).toContainText('55 metres of water');
+  await expect(menu(page)).toContainText('70 metres of water');
   await menu(page).getByRole('button', { name: 'Flakeiron, 6' }).dblclick();
   await expect(menu(page)).toContainText('Hold');
   await page.keyboard.press('Escape');
@@ -132,7 +132,7 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   await expect(prompt(page)).toContainText('Board the Manta');
   await page.keyboard.press('e');
   await expect(helm(page)).toContainText('Leave the Manta', { timeout: 90000 });
-  await expect(gauge(page)).toContainText('/ 55 m', { ignoreCase: true });
+  await expect(gauge(page)).toContainText('/ 70 m', { ignoreCase: true });
   // Dry air for as long as it takes.
   await expect(page.locator('.dive-reserve')).toBeHidden();
 
