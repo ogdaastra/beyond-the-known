@@ -1,5 +1,5 @@
 import type { ItemDefinition, RecipeDefinition } from '../contracts';
-import { el } from './el';
+import { el, named } from './el';
 import type { Expedition } from './expedition';
 import { icon } from './icons';
 import { needsList } from './kit-menu';
@@ -164,6 +164,8 @@ export class MaterialsPage implements KitPage {
       ];
     });
     nodes.splice(1, 0, ...made);
+    const from = guide.living(item.id);
+    if (from) nodes.push(el('p', 'kit-source', ...named(from.name, from.species)));
     nodes.push(...guide.origin(item.id).map((line) => el('p', 'kit-source', line)));
     const uses = [...kit.known(), ...kit.known('galley')]
       .filter(({ ingredients }) => ingredients.some((part) => part.item === item.id))

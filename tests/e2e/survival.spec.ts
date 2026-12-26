@@ -141,9 +141,9 @@ test('cold shows, a heat pack answers it, and a collapse ends in the survey craf
   // What was worn, and what is meant for an emergency, stays with the explorer.
   await page.keyboard.press('i');
   await expect(menu(page)).toContainText('Your field bag is');
-  await expect(menu(page).getByRole('button', { name: 'Thermal lining' })).toBeVisible();
+  await expect(menu(page).getByRole('button', { name: 'Quilted lining' })).toBeVisible();
   await expect(menu(page).getByRole('button', { name: 'Heat pack' })).toBeVisible();
-  await expect(menu(page).getByRole('button', { name: /^Alloy plate/ })).toHaveCount(0);
+  await expect(menu(page).getByRole('button', { name: /^Flakeiron plate/ })).toHaveCount(0);
   await page.keyboard.press('i');
   await expect(menu(page)).toBeHidden();
   await page.waitForFunction(() => !!document.pointerLockElement);
@@ -160,7 +160,7 @@ test('cold shows, a heat pack answers it, and a collapse ends in the survey craf
   await page.keyboard.press('e');
   await noticed(page, 'You have your things back.');
   await page.keyboard.press('i');
-  await expect(menu(page).getByRole('button', { name: 'Alloy plate, 7' })).toBeVisible();
+  await expect(menu(page).getByRole('button', { name: 'Flakeiron plate, 7' })).toBeVisible();
   await expect(menu(page)).not.toContainText('Your field bag');
   expect(errors).toEqual([]);
 });

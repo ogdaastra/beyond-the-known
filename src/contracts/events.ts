@@ -179,7 +179,13 @@ export interface GameEventMap {
   /** `recipe` is the vehicle's own ID when that is what the blueprint makes. */
   'recipe:learned': { readonly recipe: RecipeId | VehicleId };
   /** Somebody looked a gathering site over. `nearby` is how many more of the same are marked round it. */
-  'site:surveyed': { readonly name: string; readonly item: ItemId; readonly nearby: number };
+  'site:surveyed': {
+    readonly name: string;
+    /** The scientific name, for a plant or an animal. */
+    readonly species?: string;
+    readonly item: ItemId;
+    readonly nearby: number;
+  };
   /** A broken piece was scanned. With `found` at `needed`, the blueprint is complete. */
   'blueprint:recovered': {
     readonly recipe: RecipeId | VehicleId;

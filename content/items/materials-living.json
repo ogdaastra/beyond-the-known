@@ -13,10 +13,10 @@
   {
     "schemaVersion": 1,
     "id": "itm_bell_film",
-    "name": "Bell film",
+    "name": "Soapbell film",
     "category": "organic",
-    "description": "A skin so thin that it has colours in it. Water stays on one side and air goes through.",
-    "source": "Skimmed from mist bells once they are full size, before they drift away.",
+    "description": "A skin so thin that it has colours in it, like a bubble. Water stays on one side and air goes through.",
+    "source": "Skimmed from soapbells once they are full size, before they drift away.",
     "stack": 20,
     "icon": "film",
     "tint": "#b8e6ff"
@@ -27,7 +27,7 @@
     "name": "Wick light",
     "category": "organic",
     "description": "A bead of cold light in clear oil. It glows for months, and brightens if you shake it.",
-    "source": "Given up by wicks that have come to a lamp at night. They do not mind.",
+    "source": "Given up by wicks that have come to a lamp at night. They don't mind.",
     "stack": 20,
     "icon": "wick",
     "tint": "#ffd66b"
@@ -35,10 +35,10 @@
   {
     "schemaVersion": 1,
     "id": "itm_shell_lacquer",
-    "name": "Shell lacquer",
+    "name": "Drizzler lacquer",
     "category": "organic",
-    "description": "A clear varnish that sets hard in water. Rainbacks polish their shells with it.",
-    "source": "Taken from the rim of a rainback, while it is open in the rain.",
+    "description": "A clear varnish that sets hard in water. Drizzlers polish their shells with it.",
+    "source": "Taken from the rim of a drizzler while it is open in the rain.",
     "stack": 20,
     "icon": "lacquer",
     "tint": "#8fd6b0"

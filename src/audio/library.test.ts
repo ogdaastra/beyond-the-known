@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { audioCueId } from '../contracts';
 import { roomVoice, voices } from './engine-voice';
 import { Library, recordings } from './library';
 import { loops } from './machine-voices';
@@ -73,4 +74,10 @@ it('has a file for every take, and a gain that leaves room for the rest', () => 
 it('has a file for every motor and machine', () => {
   for (const { take } of [...Object.values(voices), roomVoice, ...Object.values(loops)])
     expect([...recordings.keys()]).toContain(take);
+});
+
+it('has a recording for everything that a cutter does', () => {
+  for (const name of ['cut_strike', 'cut_strike_on', 'cut_flame', 'cut_arc', 'cut_boil'])
+    for (const take of recorded.get(audioCueId(name))?.takes ?? ['nothing'])
+      expect(recordings.has(take)).toBe(true);
 });

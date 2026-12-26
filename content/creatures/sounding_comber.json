@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "sounding_comber",
-  "name": "Sand comber",
+  "name": "Treadmill",
   "regions": ["the_sounding"],
   "scanDiscovery": "sounding_combers",
   "habit": "climbs_sand",

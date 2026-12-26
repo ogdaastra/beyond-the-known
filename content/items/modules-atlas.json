@@ -2,9 +2,9 @@
   {
     "schemaVersion": 1,
     "id": "itm_deep_frame",
-    "name": "Deep frame",
+    "name": "Second ring",
     "category": "equipment",
-    "description": "A second ring round the sphere, with the load of the sea led round the glass and into the back.",
+    "description": "Another ring round the sphere. It leads the load of the sea round the glass and into the back.",
     "stack": 1,
     "icon": "deep_frame",
     "tint": "#6f6a86",
@@ -19,9 +19,9 @@
   {
     "schemaVersion": 1,
     "id": "itm_heavy_cutter",
-    "name": "Heavy cutter",
+    "name": "Wide crown",
     "category": "equipment",
-    "description": "A crown twice as wide, with teeth of keel iron set in night glass.",
+    "description": "A cutting crown twice as wide, with teeth of keel iron set in blackout glass.",
     "stack": 1,
     "icon": "heavy_cutter",
     "tint": "#c9531f",

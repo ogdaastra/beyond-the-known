@@ -137,7 +137,7 @@ export class Salvage implements GameSystem {
     if (this.services) throw new Error('Salvage already active');
     this.services = services;
     const { bus, content, render } = services;
-    this.arc = new CuttingArc(render);
+    this.arc = new CuttingArc(services);
     const bulb = new IcosahedronGeometry(0.085, 1);
     this.shapes.push(bulb);
     // Wrecks of one kind share their shapes.
@@ -448,10 +448,8 @@ export class Salvage implements GameSystem {
     const { sound } = fixture.fixing;
     if (beat > this.struck) {
       this.struck = beat;
-      if (cutting) {
-        this.arc?.spit(seam, wreck.floating);
-        if (beat % 3 === 1) this.cue('cut_metal', at);
-      } else this.cue(this.workSound(fixture), at);
+      if (cutting) this.arc?.spit(seam, wreck.floating);
+      else this.cue(this.workSound(fixture), at);
     }
     if (this.worked < 1) return;
     this.worked = this.struck = 0;

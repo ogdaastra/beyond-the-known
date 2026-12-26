@@ -1,7 +1,7 @@
 import { Group, type Object3D } from 'three';
 import type { Vec3 } from '../contracts';
 import type { Habitats, Home, Piece } from './habitats';
-import { el } from './el';
+import { el, named } from './el';
 import type { Expedition } from './expedition';
 import { icon } from './icons';
 import { button, type KitPage, type PageHost } from './kit-parts';
@@ -21,6 +21,7 @@ export interface Figure {
 export interface Known {
   readonly id: string;
   readonly name: string;
+  readonly species?: string | undefined;
   readonly note: string;
   /** Where it lives. */
   readonly region: { readonly id: string; readonly name: string };
@@ -206,7 +207,7 @@ export class FigurePage implements KitPage {
         'div',
         'kit-title',
         icon('holo_table', kit.habitats.module(piece.module).tint),
-        el('h3', '', shown.name),
+        el('h3', '', ...named(shown.name, shown.species)),
       ),
       el('p', '', shown.note),
       el('p', 'kit-hint', 'It stands over the table for as long as there is power.'),

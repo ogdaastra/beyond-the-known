@@ -2,7 +2,7 @@
   {
     "schemaVersion": 1,
     "id": "dep_rust_clay",
-    "name": "Clay pan",
+    "name": "Bootclay pan",
     "model": "clay_pan",
     "yields": [{ "item": "itm_rust_clay", "count": 2 }],
     "seconds": 0.9,
@@ -31,7 +31,7 @@
   {
     "schemaVersion": 1,
     "id": "dep_grey_basalt",
-    "name": "Basalt columns",
+    "name": "Pipe basalt",
     "model": "basalt_outcrop",
     "yields": [{ "item": "itm_grey_basalt", "count": 2 }],
     "seconds": 1.5,
@@ -56,7 +56,7 @@
   {
     "schemaVersion": 1,
     "id": "dep_pale_tin",
-    "name": "Tin seam",
+    "name": "Buttertin seam",
     "model": "tin_seam",
     "yields": [{ "item": "itm_pale_tin", "count": 2 }],
     "seconds": 2.4,
@@ -86,7 +86,7 @@
   {
     "schemaVersion": 1,
     "id": "dep_storm_glass",
-    "name": "Storm tube",
+    "name": "Boltstraw",
     "model": "storm_tube",
     "yields": [{ "item": "itm_storm_glass", "count": 2 }],
     "seconds": 1.6,
@@ -113,7 +113,8 @@
   {
     "schemaVersion": 1,
     "id": "dep_cloud_moss",
-    "name": "Cloud moss",
+    "name": "Pudding moss",
+    "species": "Pulvinomuscus aquifer",
     "model": "cloud_moss",
     "yields": [{ "item": "itm_cloud_moss", "count": 2 }],
     "seconds": 0.9,
@@ -142,7 +143,8 @@
   {
     "schemaVersion": 1,
     "id": "dep_dusk_oil",
-    "name": "Night cup",
+    "name": "Nightcap",
+    "species": "Operculella nocturna",
     "model": "night_cup",
     "yields": [{ "item": "itm_dusk_oil", "count": 2 }],
     "seconds": 1,
@@ -172,7 +174,8 @@
   {
     "schemaVersion": 1,
     "id": "dep_rain_nectar",
-    "name": "Rain funnel",
+    "name": "Gutterleaf",
+    "species": "Canalifolium pluviale",
     "model": "rain_funnel",
     "yields": [{ "item": "itm_rain_nectar", "count": 2 }],
     "seconds": 0.8,

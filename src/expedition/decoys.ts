@@ -235,7 +235,7 @@ export class Decoys implements GameSystem {
       ...{ fall: 0, left: RUNS, round: 0.8 },
       release: this.interactions.register(id, 'use', { position, radius: 2.6, aim: 0.3 }, () =>
         one.left > FRESH
-          ? { text: kind === 'light' ? 'Pick up the drift lamp' : 'Pick up the thumper' }
+          ? { text: kind === 'light' ? 'Pick up the decoy lamp' : 'Pick up the decoy drum' }
           : { text: 'Switch it off. It is nearly spent.' },
       ),
     };

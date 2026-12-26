@@ -2,7 +2,7 @@
   {
     "schemaVersion": 1,
     "id": "story_chain1_slice",
-    "title": "The downward instrument",
+    "title": "It all points down",
     "regions": [
       "arrival_basin",
       "submerged_ruins",
@@ -118,11 +118,11 @@
           },
           {
             "discovery": "ruins_west_passage_vent",
-            "text": "A passage leads through the rock in the west of the shelf. Something breathes in the cove behind it."
+            "text": "A passage leads through the rock in the west of the shelf. Listen in the cove behind it."
           },
           {
             "discovery": "ruins_submerged_alloy_seam",
-            "text": "Something catches the light along the west wall of the shelf, fifteen metres down."
+            "text": "Look along the west wall of the shelf, fifteen metres down. A seam in it catches the light."
           },
           {
             "discovery": "ruins_north_wall_collar",
@@ -230,7 +230,7 @@
       {
         "id": "thr_kept_time",
         "title": "What lives by the beat",
-        "question": "The animals here do things together, with nothing to give them the sign. What do they feel?",
+        "question": "The animals here all do things at the same moment, and nothing you can see sets them off. What do they feel?",
         "leads": [
           {
             "discovery": "ruins_phase_drifters",
@@ -299,7 +299,7 @@
       {
         "id": "thr_where_they_went",
         "title": "Where they went",
-        "question": "Nothing here is broken, and nobody is left. Where did they all go?",
+        "question": "Where did everybody go? Nothing here is broken.",
         "leads": [
           {
             "discovery": "expanse_last_watch",
@@ -344,7 +344,7 @@
         "leads": [
           {
             "discovery": "expanse_sunk_hoop",
-            "text": "Something is wrapped round the tower in the southern sound, forty-seven metres down. Scan it where it is parted."
+            "text": "A metal hoop is wrapped round the tower in the southern sound, forty-seven metres down. Scan it where it is parted."
           },
           {
             "discovery": "expanse_growing_wave",
@@ -376,7 +376,7 @@
       {
         "id": "thr_the_stars",
         "title": "Stars coming apart",
-        "question": "Somebody here kept a record of the stars for a very long time. What were they afraid of?",
+        "question": "Somebody here kept a record of the stars for a very long time. What did they see happening?",
         "leads": [
           {
             "discovery": "expanse_star_slab",
@@ -384,7 +384,7 @@
           },
           {
             "discovery": "expanse_reference_bar",
-            "text": "Something hangs in the same bell, and hums. Listen for what it does not do."
+            "text": "Something hangs in the same bell, and hums. Listen to it for a minute. Does the note ever change?"
           },
           {
             "discovery": "hollow_external_reference_port",
@@ -416,7 +416,7 @@
           },
           {
             "discovery": "hollow_anchor_first_sight",
-            "text": "Something hangs in the middle of the hall. Scan it.",
+            "text": "Scan the cage in the middle of the hall.",
             "depth": 312
           },
           {
@@ -451,7 +451,7 @@
           },
           {
             "discovery": "hollow_vigil_harmony_glyphs",
-            "text": "One slab on the eastern shore shows a circle and a line. Who is looking at the line?",
+            "text": "One slab on the eastern shore shows a circle of figures and a line. Check which way each figure is facing.",
             "depth": 312
           },
           {
@@ -517,7 +517,7 @@
       {
         "id": "thr_first_count",
         "title": "One, two, three, four",
-        "question": "Every measure here is one, two, three or four of something. Who began to count like that?",
+        "question": "Who began to count like this? Every measure here is one, two, three or four of something.",
         "leads": [
           {
             "discovery": "expanse_long_line_reel",
@@ -554,7 +554,7 @@
       },
       {
         "id": "thr_the_call",
-        "title": "The space after the call",
+        "title": "The gap after the call",
         "question": "Something calls out of the deep in four notes, and then keeps quiet for a while. What is it waiting for?",
         "leads": [
           {

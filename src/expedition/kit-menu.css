@@ -296,6 +296,13 @@
   color: var(--lit);
   stroke-width: 1.5;
 }
+/* The scientific name, under the nickname. */
+.species {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82em;
+  font-weight: 400;
+}
 .kit-kinds small {
   margin-left: auto;
   color: var(--muted);

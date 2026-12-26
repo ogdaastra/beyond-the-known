@@ -57,6 +57,21 @@ describe('validateContentGraph', () => {
     expect([...report.reachableDiscoveries].sort()).toEqual(['d_one', 'd_two']);
   });
 
+  it('wants one species for every living thing, or the animal that left the trace', () => {
+    const living = (id: string, extra: Record<string, unknown>) =>
+      discovery(id, { type: 'organism', ...extra });
+    const found = (...discoveries: ReturnType<typeof discovery>[]) =>
+      codes(validateContentGraph(bundle({ discoveries })).errors);
+    const bus = living('d_bus', { species: 'Decaremis longissima' });
+    expect(found(bus, living('d_skin', { trace: 'd_bus' }))).toEqual([]);
+    expect(found(living('d_nameless', {}))).toEqual(['species']);
+    expect(found(bus, living('d_twin', { species: 'Decaremis longissima' }))).toEqual(['species']);
+    expect(found(discovery('d_hum'), living('d_print', { trace: 'd_hum' }))).toEqual([
+      'trace-of-nothing',
+    ]);
+    expect(() => living('d_shouted', { species: 'decaremis Longissima' })).toThrow();
+  });
+
   it('detects duplicate IDs across kinds', () => {
     const report = validateContentGraph(bundle({ discoveries: [discovery('region_a')] }));
     expect(codes(report.errors)).toContain('duplicate-id');

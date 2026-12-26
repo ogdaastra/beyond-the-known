@@ -1,5 +1,5 @@
 import type { Finding, FindingCategory, FindingsService, StoryThread } from '../contracts';
-import { el } from './el';
+import { el, named } from './el';
 import { button, type KitPage, type PageHost } from './kit-parts';
 import { kindIcon } from './tab-icons';
 
@@ -130,7 +130,7 @@ export class FindingsPage implements KitPage {
       control.toggleAttribute('data-fresh', fresh);
       control.append(
         kindIcon(each.category),
-        el('span', '', each.title),
+        el('span', '', ...named(each.title, each.species)),
         el('small', '', fresh ? 'New' : each.place),
       );
       return control;
@@ -164,19 +164,18 @@ export class FindingsPage implements KitPage {
       );
       return panel;
     }
-    const { category, title, text, story, caption, notes, place, depth } = entry;
+    const { category, title, species, text, story, notes, place, depth } = entry;
     const where = [titles.get(category), place, depth !== null && depth > 0 && metres(depth)];
     panel.append(
       el(
         'div',
         'kit-title',
         kindIcon(category),
-        el('h3', '', title),
+        el('h3', '', ...named(title, species)),
         el('small', '', where.filter(Boolean).join(' · ')),
       ),
       el('p', '', text),
       ...(story ? [el('blockquote', '', story)] : []),
-      ...(caption ? [el('p', 'kit-hint', caption)] : []),
     );
     if (notes.length)
       panel.append(

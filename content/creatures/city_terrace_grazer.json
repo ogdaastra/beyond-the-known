@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "city_terrace_grazer",
-  "name": "Terrace grazer",
+  "name": "Rooftile",
   "regions": ["silent_city"],
   "scanDiscovery": "city_terrace_grazers",
   "habit": "grazes_in_line",

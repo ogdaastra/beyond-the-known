@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_glint_shoal",
-  "name": "Glint",
+  "name": "Tinfoil",
   "regions": ["arrival_basin", "submerged_ruins", "the_fracture", "drowned_expanse", "silent_city"],
   "scanDiscovery": "basin_turning_shoal",
   "habit": "shoals",

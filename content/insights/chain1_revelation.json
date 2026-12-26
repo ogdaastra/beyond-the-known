@@ -2,8 +2,8 @@
   {
     "schemaVersion": 1,
     "id": "ins_rev1_downward_instrument",
-    "title": "The downward instrument",
-    "statement": "This was never a harbour, and no town drowned here. The ribs, the dish and the channels belong to one instrument that points straight down into the planet. The part on land is the top edge of it.",
+    "title": "It all points down",
+    "statement": "The ribs, the dish and the channels are all parts of one instrument, and it points straight down into the planet. The part on land is the top edge of it. It looked like a harbour, or a drowned town, and it is neither.",
     "supportedBy": [
       "basin_dry_channels",
       "basin_radial_tide_pools",

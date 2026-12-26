@@ -1142,10 +1142,10 @@ async function boot(): Promise<void> {
       known: () =>
         discovery.recordedDiscoveries().flatMap((record) => {
           const one = animals.get(record.discovery);
-          const note = content.discovery(record.discovery)?.observation ?? '';
+          const { observation: note = '', species } = content.discovery(record.discovery) ?? {};
           const id = one?.regions[0] ?? '';
           const region = { id, name: content.bundle.regions.find((r) => r.id === id)?.name ?? '' };
-          return one ? [{ id: one.id, name: one.name, note, region }] : [];
+          return one ? [{ id: one.id, name: one.name, species, note, region }] : [];
         }),
       figure: (id) =>
         likeness(content.bundle.creatures.find((one) => one.id === id) ?? { habit: undefined }),

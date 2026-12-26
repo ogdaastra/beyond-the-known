@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "city_court_strider",
-  "name": "Court strider",
+  "name": "Tiptoe",
   "regions": ["silent_city"],
   "scanDiscovery": "city_court_striders",
   "habit": "crosses_courts",

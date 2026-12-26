@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "basin_lancer",
-  "name": "Lancer",
+  "name": "Skewer",
   "regions": ["arrival_basin", "submerged_ruins"],
   "scanDiscovery": "basin_dusk_rush",
   "habit": "hunts",

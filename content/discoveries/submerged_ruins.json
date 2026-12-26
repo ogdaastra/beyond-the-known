@@ -5,7 +5,7 @@
     "region": "submerged_ruins",
     "type": "structure",
     "title": "Ribs going down",
-    "observation": "Twelve metres down, heavy grey ribs curve out of the shelf and run on into the deeper sea bed between shoulders of rock. Their cut faces are spaced 1:2 and 2:3, like the ones in the bay. There is no rubble at the bottom.",
+    "observation": "Twelve metres down, heavy grey ribs curve out of the shelf and run on into the deeper sea bed between shoulders of rock. Their cut faces are spaced 1:2 and 2:3, like the ones in the bay. The bottom is clear, with no broken pieces lying about.",
     "trigger": "scan",
     "location": {
       "position": [0, -12, -176],
@@ -34,7 +34,7 @@
     "id": "ruins_acoustic_flutes",
     "region": "submerged_ruins",
     "type": "structure",
-    "title": "A wall full of pipes",
+    "title": "Wall of pipes",
     "observation": "Fluted holes run along the eastern wall under water, and they all sound at once in one clear chord. Through dry stone the same note was a mumble. Here the overtones come through sharp.",
     "trigger": "listen",
     "location": {
@@ -65,8 +65,8 @@
     "id": "ruins_submerged_alloy_seam",
     "region": "submerged_ruins",
     "type": "artifact",
-    "title": "A clean seam of metal",
-    "observation": "At fifteen metres a wide seam of dull metal joins two courses of stone without a gap. The rock on both sides is thick with silt and crust. The metal is bright, and its edges are still sharp.",
+    "title": "Clean metal seam",
+    "observation": "At fifteen metres a wide seam of dull metal joins two courses of stone without a gap. The rock on both sides is thick with silt and crust. Nothing has stuck to the metal.",
     "trigger": "scan",
     "location": {
       "position": [-16, -15, -192],
@@ -96,8 +96,9 @@
     "region": "submerged_ruins",
     "type": "organism",
     "living": "fauna",
-    "title": "Hollow swimmers",
-    "observation": "Three swimmers shaped like hollow spindles go round in a slow figure of eight, twenty metres down over the lower shelf. Their pale yellow rims brighten together every twelve seconds. When they are scanned they stop and hover.",
+    "title": "Bobbin",
+    "species": "Cavifusus lemniscatus",
+    "observation": "A hollow swimmer the shape of a spindle, with a pale yellow rim. Three of them go round in a slow figure of eight, twenty metres down over the lower shelf, and their rims brighten together every twelve seconds. When they are scanned they stop and hover.",
     "trigger": "scan",
     "location": {
       "position": [0, -20, -206],
@@ -126,7 +127,7 @@
     "id": "ruins_deep_signal_clarity",
     "region": "submerged_ruins",
     "type": "signal",
-    "title": "The beat over the lower dish",
+    "title": "Beat over the lower dish",
     "observation": "Over the dish at twenty-six metres the receiver finds the twelve-second beat at once. It is much stronger through this much water than it was in air, and all of its overtones are there.",
     "trigger": "listen",
     "location": {
@@ -157,7 +158,7 @@
     "id": "ruins_liquid_wave_glyphs",
     "region": "submerged_ruins",
     "type": "symbol",
-    "title": "Waves in two bands",
+    "title": "Tablet of two waves",
     "observation": "The tablet in the eastern alcove has arrowheads pointing down over two carved bands. In the lower band, which is all ripples, the arcs of a wave run wide and whole. In the upper one the lines are straight, and the same arcs are narrow and broken.",
     "trigger": "read",
     "location": {
@@ -188,7 +189,7 @@
     "id": "ruins_flooded_sluice_gate",
     "region": "submerged_ruins",
     "type": "structure",
-    "title": "A shutter with two valves",
+    "title": "Shutter over the drop",
     "observation": "A shutter of stone and metal closes the western edge of the bench at twenty-six metres, with a valve ring on each side. It faces the drop. Held against the closed wall, the receiver gets the beat only as a faint rattle.",
     "trigger": "interact",
     "location": {
@@ -217,7 +218,7 @@
     "id": "ruins_west_passage_vent",
     "region": "submerged_ruins",
     "type": "signal",
-    "title": "A slot in the cove",
+    "title": "Slot in the cove",
     "observation": "Past the place where the roof of the western passage rises, a narrow slot in the stone lets the beat out into the cove. It comes through clean, with no echo from the walls.",
     "trigger": "listen",
     "location": {
@@ -238,7 +239,7 @@
     "id": "ruins_east_passage_carving",
     "region": "submerged_ruins",
     "type": "symbol",
-    "title": "A panel with branches",
+    "title": "Branching panel",
     "observation": "A panel of basalt is set into the rock outside the north end of the eastern passage. Rings of waves are carved on it. They spread from one line that goes straight down, and run off sideways into smaller ducts.",
     "trigger": "read",
     "location": {
@@ -266,8 +267,8 @@
     "id": "ruins_north_wall_collar",
     "region": "submerged_ruins",
     "type": "artifact",
-    "title": "A collar on the back wall",
-    "observation": "A wide collar of dull metal crosses the last wall in the north, behind the lower dish. There is no silt on it and no crust. The groove cut into it points north, past the edge of the shelf.",
+    "title": "North wall collar",
+    "observation": "A wide collar of dull metal crosses the last wall in the north, behind the lower dish. Silt lies thick on the wall and stops at the collar. The groove cut into it points north, past the edge of the shelf.",
     "trigger": "scan",
     "location": {
       "position": [0, -18.5, -236],
@@ -287,7 +288,7 @@
     "id": "ruins_bowl_of_air",
     "region": "submerged_ruins",
     "type": "artifact",
-    "title": "Bowl of air",
+    "title": "First bowl",
     "observation": "A stone bowl stands mouth down on three legs. It is full of air, and what it can't hold runs up to the surface in a thread. One band of light goes round the outside. The stone is darker than anything in the works and the joints are clumsy.",
     "trigger": "scan",
     "location": {

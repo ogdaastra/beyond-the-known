@@ -87,7 +87,23 @@ export function validateContentGraph(bundle: ContentBundle): GraphReport {
     ref(regions, p.region, p.id, 'region');
     for (const i of p.explainedBy) ref(insights, i, p.id, 'insight');
   }
+  const twins = new Map<string, string>();
+  for (const d of bundle.discoveries) {
+    if (d.trace) {
+      ref(discoveries, d.trace, d.id, 'discovery');
+      if (!discoveries.get(d.trace)?.species)
+        error('trace-of-nothing', d.id, `is a trace of "${d.trace}", which has no species`);
+    }
+    if (d.type === 'organism' ? !d.species === !d.trace : d.species || d.trace)
+      error('species', d.id, 'an organism has a species or is a trace of one, and nothing else is');
+    const twin = d.species && twins.get(d.species);
+    if (twin) error('species', d.id, `has the same species as "${twin}"`);
+    if (d.species) twins.set(d.species, d.id);
+  }
   for (const c of bundle.creatures) {
+    const { species, title } = discoveries.get(c.scanDiscovery ?? '') ?? {};
+    if (species && title !== c.name)
+      error('two-nicknames', c.id, `is "${c.name}" here and "${title ?? ''}" once it is scanned`);
     for (const r of c.regions) ref(regions, r, c.id, 'region');
     if (c.scanDiscovery) ref(discoveries, c.scanDiscovery, c.id, 'discovery');
   }

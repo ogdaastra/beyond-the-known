@@ -16,12 +16,12 @@ test(
     await expect(prompt(page)).toContainText('needs a Survey pick');
     await expect(prompt(page)).toHaveAttribute('data-blocked', '');
 
-    await gather(page, await nearest(page, 'dep_horn_fibre'), /Gather Horn plant/i, /Horn fibre/i);
-    await gather(page, await nearest(page, 'dep_iron_slate'), /Gather Iron slate/i, /Iron slate/i);
+    await gather(page, await nearest(page, 'dep_horn_fibre'), /Gather Tanglehorn/i, /Hornhair/i);
+    await gather(page, await nearest(page, 'dep_iron_slate'), /Gather Flakeiron/i, /Flakeiron/i);
     await gather(
       page,
       await nearest(page, 'dep_iron_slate', 1),
-      /Gather Iron slate/i,
+      /Gather Flakeiron/i,
       /4 in pack|of/i,
     );
 
@@ -31,7 +31,7 @@ test(
     await expect(menu(page)).toBeVisible();
     await expect(page.locator('.pause-menu')).toBeHidden();
     await make(page, 'Horn cord');
-    await make(page, 'Alloy plate');
+    await make(page, 'Flakeiron plate');
     await make(page, 'Survey pick');
     await page.keyboard.press('Escape');
     await expect(menu(page)).toBeHidden();
@@ -47,13 +47,13 @@ test(
     await page.waitForFunction(() => !!document.pointerLockElement);
 
     // Same crystal, new answer.
-    await gather(page, spar, /Gather Clear spar/i, /Clear spar/i);
+    await gather(page, spar, /Gather Windspar/i, /Windspar/i);
 
     await save(page);
     await enter(page);
     await page.keyboard.press('i');
     await expect(menu(page)).toBeVisible();
-    await expect(menu(page).getByRole('button', { name: /Clear spar/ })).toBeVisible();
+    await expect(menu(page).getByRole('button', { name: /Windspar/ })).toBeVisible();
     await expect(menu(page).getByRole('button', { name: 'Survey pick' })).toHaveCount(1);
     await page.keyboard.press('i');
     await expect(menu(page)).toBeHidden();
