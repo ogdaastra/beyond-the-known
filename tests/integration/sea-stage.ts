@@ -1,0 +1,116 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { PerspectiveCamera, type Object3D } from 'three';
+import type { CreatureDefinition, GameServices, Vec3 } from '../../src/contracts';
+import { chunkIndex } from '../../src/world/chunk-grid';
+import { readTile } from '../../src/world/terrain/decode';
+import { Ground } from '../../src/world/terrain/ground';
+import { DAY } from '../../src/world/sky';
+import { Dealings, GiantLife, LivingSea, OpenLife, SlopeLife } from '../../src/wildlife';
+import { Flock } from '../../src/wildlife/kite';
+import type { Land } from '../../src/wildlife/land';
+
+const creatures = readdirSync('content/creatures')
+  .filter((name) => name.endsWith('.json'))
+  .map(
+    (name) => JSON.parse(readFileSync(`content/creatures/${name}`, 'utf8')) as CreatureDefinition,
+  );
+const tiles = join(import.meta.dirname, '../../public/streamed');
+const ground = new Ground();
+const laid = new Set<string>();
+
+async function lay([x, , z]: Vec3, reach: number): Promise<void> {
+  const [w, e] = [chunkIndex(x - reach), chunkIndex(x + reach)];
+  const [n, s] = [chunkIndex(z - reach), chunkIndex(z + reach)];
+  for (let i = w; i <= e; i++)
+    for (let j = n; j <= s; j++) {
+      const name = `land_${i < 0 ? 'w' : 'e'}${String(Math.abs(i))}_${j < 0 ? 'n' : 's'}${String(Math.abs(j))}.bin`;
+      if (laid.has(name)) continue;
+      laid.add(name);
+      try {
+        ground.add(i, j, await readTile(gunzipSync(readFileSync(join(tiles, name))), false));
+      } catch (error) {
+        // There is no tile over the edge of the world.
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      }
+    }
+}
+
+/** Every animal of the open sea on the real bed, with nothing drawn and somebody at `eye`. */
+export async function stage(eye: Vec3, hour: number, reach = 230) {
+  await lay(eye, reach);
+  (globalThis as { window?: unknown }).window ??= { innerHeight: 720 };
+  const camera = new PerspectiveCamera();
+  camera.position.set(...eye);
+  const heard: { readonly name: string; readonly at: Vec3 }[] = [];
+  const sky = { seconds: hour, daylight: 1, sun: [0, 1, 0], wind: 0.2, rain: 0, front: 0 };
+  const clock = { elapsed: 0, paused: false };
+  const listeners = new Map<string, ((news: never) => void)[]>();
+  const drawn = new Set<Object3D>();
+  const services = {
+    render: {
+      camera,
+      quality: { resolutionScale: 1 },
+      add: (one: Object3D) => drawn.add(one),
+      remove: (one: Object3D) => drawn.delete(one),
+    },
+    content: { bundle: { creatures } },
+    world: {
+      heightAt: (x: number, z: number, below?: number) => ground.heightAt(x, z, below),
+      sampleWater: () => ({ submerged: true }),
+      addWaterMover: () => () => undefined,
+    },
+    physics: { raycast: () => null },
+    discovery: { isRecorded: () => false },
+    bus: {
+      on: (name: string, heed: (news: never) => void) => {
+        listeners.set(name, [...(listeners.get(name) ?? []), heed]);
+        return () => undefined;
+      },
+      emit: (name: string, news: never) => {
+        const { cue, position } = news as { cue?: string; position?: Vec3 };
+        if (name === 'audio:cue' && cue) heard.push({ name: cue, at: position ?? [0, 0, 0] });
+        for (const heed of listeners.get(name) ?? []) heed(news);
+      },
+    },
+    ...{ sky, clock },
+  } as unknown as GameServices;
+  const senses = {
+    ...{ craft: () => null, lamps: () => [], solids: () => [], still: () => false },
+    ...{ hulls: () => [], lures: () => [], cover: () => 0, quiet: () => 1 },
+    ...{ struck: () => undefined, gnawed: () => undefined, watch: () => () => undefined },
+  };
+  const living = new LivingSea(senses);
+  const open = new OpenLife(senses, living);
+  const giants = new GiantLife(senses, living);
+  const slopes = new SlopeLife(senses, living);
+  const soars = creatures.find(({ habit }) => habit === 'soars');
+  const flock = new Flock(soars?.grounds ?? [], []);
+  const air = {
+    ...{ visitor: living.sea.visitor, around: living.sea.around, lamps: [], dark: 0, gale: 0 },
+    ...{ wind: [1, 0, 0], time: 0, still: false },
+    floor: (x: number, z: number) => ground.heightAt(x, z),
+  } as unknown as Land;
+  const dealings = new Dealings(senses, living, open, giants, slopes, { flock });
+  const systems = [living, open, giants, slopes, dealings];
+  for (const one of systems) one.init(services);
+  return {
+    ...{ living, open, giants, slopes, dealings, flock, heard, camera, drawn },
+    get hour() {
+      return sky.seconds;
+    },
+    step(dt: number) {
+      sky.seconds += dt;
+      clock.elapsed += dt;
+      sky.daylight = Math.min(
+        1,
+        Math.max(0, 0.5 + 1.4 * Math.sin((sky.seconds / DAY) * 2 * Math.PI)),
+      );
+      Object.assign(air, { dark: 1 - sky.daylight });
+      living.update(dt);
+      flock.update(air, dt, []);
+      for (const one of systems.slice(1)) one.update(dt);
+    },
+  };
+}
