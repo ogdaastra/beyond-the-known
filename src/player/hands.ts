@@ -32,6 +32,7 @@ import {
   CURL,
   curls,
   FIST,
+  gripped,
   lay,
   lengthOf,
   nudge,
@@ -61,8 +62,8 @@ export type WorkStyle = 'swing' | 'steady' | 'pull';
 export interface Controls {
   /** Where each hand is while it has hold of its own, seen from the bench. */
   readonly grips: readonly [Pose, Pose];
-  /** How hard each of them pulls at a trigger. */
-  readonly triggers: readonly [number, number];
+  /** How hard each of them pulls at a trigger, where there is one for the first finger. */
+  readonly triggers: readonly [number | null, number | null];
   /** From what the eyes see to the bench that the arms are fixed to there, and the turn in that. */
   readonly there: Matrix4;
   readonly turn: Quaternion;
@@ -211,11 +212,13 @@ class Follower {
 }
 
 const SIDES = [-1, 1] as const;
-/** On a grip of the drive. */
-const gripping = pose([-0.182, -0.275, -0.44], [0.2, 0.18, -1], [1, 0, 0.2], curls.grasp, {
-  thumb: 0.6,
-  elbow: 0.4,
-});
+/** Where the fists go round the two upright grips of a drive, under their coloured rings. */
+const gripOf = (side: -1 | 1) =>
+  new Matrix4().makeRotationY(0.2 * side).setPosition(0.15 * side, -0.017, 0.1);
+const GRIPS = [gripOf(-1), gripOf(1)] as const;
+const ONE = new Vector3(1, 1, 1);
+/** Seconds from reaching for a handle until the hand starts to close round it, and until it has. */
+const CLASPS = [0.16, 0.5] as const;
 /** How far the hands have to be on their way to the drive for it to be in them. */
 const IN_HAND = 0.4;
 /** Metres below its place at which the drive is out of view. */
@@ -309,6 +312,11 @@ export class Hands {
   private limp = 0;
   /** How firmly each hand has hold of the mask, from 0 to 1. */
   readonly grips: [number, number] = [0, 0];
+  /**
+   * For how long each hand has had hold of something that moves by itself: a grip, a lever, a wheel.
+   * Once it has closed round that, the two are one thing, and only the arm follows.
+   */
+  private readonly clasps: [number, number] = [0, 0];
   /** Which arms are fixed to the bench, and no longer to the eyes. */
   readonly seated: [boolean, boolean] = [false, false];
   private steering = false;
@@ -316,6 +324,9 @@ export class Hands {
   private readonly caught: [number, number] = [0, 0];
   private readonly back = new Matrix4();
   private readonly home = new Quaternion();
+  /** Where the drive is, and one of its grips. */
+  private readonly berth = new Matrix4();
+  private readonly rail = new Matrix4();
 
   constructor(material: Material, sleeve: Material) {
     this.arms = [new Arm(-1, sleeve), new Arm(1, material)];
@@ -353,6 +364,10 @@ export class Hands {
     this.playing = null;
     this.tight = 0;
     this.limp = 1;
+  }
+  /** What a hand holds on to is another thing from now on. It goes over there before it closes. */
+  regrip(i: 0 | 1): void {
+    this.clasps[i] = 0;
   }
   /** Start from wherever the hands should be next. */
   forget(): void {
@@ -781,14 +796,12 @@ export class Hands {
     lay(out, this.step, smooth(this.labour));
   }
 
-  /** On the two grips of a drive. */
-  private hold(out: Pose): void {
+  /** On the two grips of a drive, wherever that is and however it leans. */
+  private hold(i: 0 | 1, out: Pose): void {
     if (this.towed < 0.002) return;
-    const pull = this.pulled.value;
-    const { step, closer } = this;
-    step.set(gripping);
-    // Tilted towards them, the grips come down a little.
-    nudge(step, 0, 0.05 * pull + 0.015 * closer - this.sunk(), 0.11 * closer - 0.07 * pull);
+    const { step, berth } = this;
+    step.set(out);
+    gripped(this.rail.multiplyMatrices(berth, GRIPS[i]), SIDES[i], step, 0.017);
     lay(out, step, ramp(this.towed, 0, IN_HAND));
   }
 
@@ -800,9 +813,8 @@ export class Hands {
     return SUNK * (1 - ramp(this.towed, IN_HAND, 1));
   }
 
-  /** Where the drive itself is, held out in front. */
-  private lead(scene: Scene): void {
-    const { drive, now, still } = scene;
+  /** Where the drive itself is, held out in front. Their hands go where its grips are. */
+  private lead({ drive, now, still }: Scene): void {
     this.led = drive?.model ?? this.led;
     const { led } = this;
     if (!led) return;
@@ -814,10 +826,11 @@ export class Hands {
     const { closer } = this;
     led.position.set(
       0,
-      -0.3 + 0.05 * (pull + closer) + sway + shake - this.sunk(),
-      -0.56 - 0.07 * pull + 0.12 * closer,
+      -0.258 + 0.008 * (pull + closer) + sway + shake - this.sunk(),
+      -0.6 - 0.03 * pull + 0.16 * closer,
     );
-    led.rotation.set(0.16 - 0.12 * pull + 0.38 * closer, 0, sway * 2.4);
+    led.rotation.set(0.12 - 0.08 * pull + 0.42 * closer, 0, sway * 2.4);
+    this.berth.compose(led.position, led.quaternion, ONE);
   }
 
   /** Whether that hand is on its grip, or on the way there. */
@@ -846,7 +859,7 @@ export class Hands {
   }
 
   /** On a grip, seen from the bench. What is too far off is only reached for. */
-  private steer({ controls, still, now, body }: Scene, i: 0 | 1, out: Pose): void {
+  private steer({ controls, still, now }: Scene, i: 0 | 1, out: Pose): void {
     if (!controls) return;
     out.set(controls.grips[i]);
     const { lean } = this;
@@ -858,20 +871,19 @@ export class Hands {
       lean.toArray(out);
       for (let f = CURL; f <= THUMB; f++) out[f] = (out[f] ?? 0) * (1 - 0.75 * short);
     }
-    const pull = controls.triggers[i];
-    out[CURL] = mix(out[CURL] ?? 0, 0.95, pull) - 0.22 * (1 - pull);
+    out[CURL] = (out[CURL] ?? 0) - 0.22 * (1 - (controls.triggers[i] ?? 1));
     if (still) return;
-    // Hands that have held on for a while ease their hold now and then.
+    // Hands that have held on for a while ease their hold now and then, and never press into it.
     for (let f = 0; f < 4; f++)
-      out[CURL + f] = (out[CURL + f] ?? 0) + 0.05 * drift(now * 0.55 + f * 0.5, 41 + i);
-    out[THUMB] = (out[THUMB] ?? 0) + 0.1 * drift(now * 0.4, 43 + i);
-    nudge(out, 0, 0.4 * this.breath(body), 0);
+      out[CURL + f] = (out[CURL + f] ?? 0) + 0.012 * (drift(now * 0.55 + f * 0.5, 41 + i) - 1);
+    out[THUMB] = (out[THUMB] ?? 0) + 0.03 * (drift(now * 0.4, 43 + i) - 1);
   }
 
   update(scene: Scene): void {
     const { dt, real, still, spread, body, controls } = scene;
     this.weigh(scene);
     this.settle(scene);
+    this.lead(scene);
     const { playing, goals, step } = this;
 
     this.spot.lerp(scene.thing ?? AHEAD, still ? 1 : ease(dt, 30));
@@ -907,7 +919,7 @@ export class Hands {
         else if (this.stowed >= 1) goal.set(this.free);
         else readTrack(this.draw, this.stowed, this.free, goal);
       } else this.help(scene, goal);
-      this.hold(goal);
+      this.hold(i, goal);
       const track = playing && (i ? playing.gesture.right : playing.gesture.left);
       if (track) {
         readTrack(track, playing.time, goal, step);
@@ -926,10 +938,11 @@ export class Hands {
       this.caught[i] = scene.snare?.read(i, goal, step) ?? 0;
       if (scene.snare) goal.set(step);
       this.shiver(scene, i, goal);
-      // Two hands on one tool stay as far apart as they are, however narrow the window is. So does
-      // one that lies on something.
+      // Two hands on one tool stay as far apart as they are, however narrow the window is. So do
+      // those on the drive, and one that lies on something.
       const laid = Math.max(scene.rests?.[i].amount ?? 0, i ? 0 : (scene.shade?.amount ?? 0));
-      goal[0] = (goal[0] ?? 0) * mix(spread, 1, Math.max(held, joined, laid, this.caught[i]));
+      goal[0] =
+        (goal[0] ?? 0) * mix(spread, 1, Math.max(held, joined, laid, this.towed, this.caught[i]));
     }
     // Water holds an arm back, and lets the hand trail after it.
     const wet = body.wet * (1 - 0.6 * this.raised.value);
@@ -939,6 +952,11 @@ export class Hands {
     for (const i of [0, 1] as const) {
       const one = this.followers[i];
       const sure = !i && scene.look > 0.02 ? 1 : 0;
+      const lifted = playing && (i ? playing.gesture.right : playing.gesture.left);
+      const reads = !i && scene.look > 0;
+      const free = !lifted && !reads && !scene.snare;
+      const holds = this.seated[i] || (this.towed > IN_HAND && free);
+      this.clasps[i] = holds ? this.clasps[i] + dt : 0;
       const pass = still || (i === 1 && this.tight > 0.5) ? 1 : 0;
       // A hand that has hold of the mask goes with it, and does not trail behind it.
       // Nor do hands on the drive, which would be left in front of them on its own.
@@ -948,6 +966,7 @@ export class Hands {
       const fast =
         900 * Math.max(this.grips[i], this.caught[i]) ** 2 +
         30 * ramp(this.towed, 0, IN_HAND) +
+        2500 * ramp(this.clasps[i], ...CLASPS) ** 3 +
         140 * ramp(laid, 0.5, 1);
       one.step(
         sure ? real : dt,
@@ -958,7 +977,6 @@ export class Hands {
       );
     }
     this.show(scene);
-    this.lead(scene);
   }
 
   /** At work on their mask, wherever that is. Returns how firmly the hand has hold of it. */
