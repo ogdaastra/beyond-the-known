@@ -226,6 +226,12 @@ export class Wrist {
     );
   }
 
+  /** For whatever else shows their air and how deep they are. */
+  get lungs() {
+    const { air, gasping, depth } = this;
+    return { air, gasping, depth };
+  }
+
   private get lesson(): string | null {
     const [code] = (!this.practised && this.services.input.bindings?.().glance) || [];
     if (!code) return null;
