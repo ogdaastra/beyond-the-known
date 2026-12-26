@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three';
 import type { CreatureHabit } from '../contracts';
+import { burbleLook } from './burble-body';
 import { bent, HINGED, HORN, legs, limbed, thin, tread } from './deep-bodies';
 import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
 import type { Look } from './herd';
@@ -12,6 +13,7 @@ export type OpenHabit = Extract<
   | 'clears_falls'
   | 'drives_shoals'
   | 'keeps_step'
+  | 'asks_for_touch'
   | 'stops_dead'
   | 'rises_at_dusk'
   | 'hears_all'
@@ -651,6 +653,7 @@ export const scrapLook: Look = {
 };
 
 export const openLooks: Readonly<Record<Bodied, Look>> = {
+  asks_for_touch: burbleLook,
   mows_beds: {
     name: 'open-thatchback',
     body: thatchback,
