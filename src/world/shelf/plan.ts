@@ -6,13 +6,16 @@ export const gate = [-18, -26, -224] as Vec3;
 export const landing = { at: [-18.35, -25.95, -224] as Vec3, r: 4 };
 /** What stands in the drop is cut hollow round this. */
 export const hollow = { at: [-30, -39, -224] as Vec3, foot: -52.8 };
-/** Pairs of blades, from the landing to the far side: where they stand, and how high they go. */
+/**
+ * Pairs of blades, from the landing to the far side: where they stand, and how high the one to the
+ * north and the one to the south go. No two are as high, or they would look like ears from the bench.
+ */
 export const blades = [
-  { x: -23.4, top: -19.6 },
-  { x: -26.7, top: -21.2 },
-  { x: -30, top: -24.4 },
-  { x: -33.3, top: -29 },
-  { x: -36.7, top: -35 },
+  { x: -23.4, tops: [-18.6, -23.8] },
+  { x: -26.7, tops: [-22.6, -20.9] },
+  { x: -30, tops: [-37.4, -24.6] },
+  { x: -33.3, tops: [-28, -30.2] },
+  { x: -36.7, tops: [-35.4, -34.2] },
 ] as const;
 /** The dish on the bench. */
 export const ladle = [0, -26, -224] as Vec3;

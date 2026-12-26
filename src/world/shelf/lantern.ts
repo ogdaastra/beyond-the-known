@@ -44,7 +44,7 @@ function shape({ x, side, low, high, broken, to = (p) => p }: Blade): Surface {
     const [a, b] = [inner + thick, outer - 0.3];
     const far = mix(a, b, t) + nose * (t < 0.5 ? thick + out : 0.3 + out);
     const over = (far - inner) / (outer - inner) - 0.5;
-    const lean = broken ? 0.9 * (pick(floor(over * 7), x, side) - 0.5) - 1.3 * over : 2.3 * over;
+    const lean = broken ? 0.9 * (pick(floor(over * 7), x, side) - 0.5) - 1.3 * over : 1.7 * over;
     return to([
       x + across * thick + Math.sign(across) * (nose ? Math.abs(across) : 1) * out,
       y + lean * max(0, up / tall) ** 7,
@@ -177,12 +177,11 @@ function nest(m: Mason) {
 /** Blades of stone that go down into the drop, and the hollow that was cut through all of them. */
 export function buildLantern(m: Mason, metal: Mason) {
   nest(m);
-  blades.forEach(({ x, top }, i) => {
-    for (const side of [-1, 1]) {
-      const n = 2 * i + (side + 1) / 2;
-      const broken = i === 2 && side < 0;
-      blade(m, metal, { x, side, low: hollow.foot, high: broken ? -37.4 : top, broken }, n);
-    }
+  blades.forEach(({ x, tops }, i) => {
+    tops.forEach((high, k) => {
+      const own = { x, side: k ? 1 : -1, low: hollow.foot, high, broken: i === 2 && !k };
+      blade(m, metal, own, 2 * i + k);
+    });
   });
   // What broke off lies on the bottom to the north, in two pieces.
   const lie =
