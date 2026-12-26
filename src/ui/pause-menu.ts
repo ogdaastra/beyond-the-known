@@ -521,6 +521,7 @@ export function createPauseMenu(
       }
       currentGroup = group('Reading and motion');
       field('reducedMotion', 'Reduce motion');
+      field('motionBlur', 'Motion blur');
       if (offerHints) {
         field('headMotion', 'Head movement', 0, 100, 10, '%');
         field('pointerDrift', 'View follows the pointer', 0, 200, 25, '%');

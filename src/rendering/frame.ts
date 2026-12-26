@@ -2,6 +2,7 @@ import {
   BufferGeometry,
   Float32BufferAttribute,
   LinearMipmapLinearFilter,
+  Matrix3,
   Mesh,
   OrthographicCamera,
   Scene,
@@ -13,6 +14,9 @@ import {
   type WebGLRenderTarget,
 } from 'three';
 import { picture } from './sea-view';
+
+/** Places along the way of each point that are looked at for motion blur. */
+const TAPS = 8;
 
 /** The parts of three's own record of a target that say which framebuffers belong to it. */
 interface Held {
@@ -35,24 +39,32 @@ export function createFrame() {
   const reel = { value: new Vector3() };
   /** Only the finished picture reels, and not the copies that are made on the way. */
   const reels = new Vector3();
+  /** Where everything was as the picture began, and whether that is far enough away to show. */
+  const trail = { value: new Matrix3() };
+  const trails = { value: false };
   const material = new ShaderMaterial({
-    uniforms: { image, texel, crisp, reel },
+    uniforms: { image, texel, crisp, reel, trail, trails },
     depthTest: false,
     depthWrite: false,
     toneMapped: false,
     vertexShader: `
+      uniform mat3 trail;
       varying vec2 at;
-      void main() { at = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+      varying vec3 was;
+      void main() { at = position.xy * 0.5 + 0.5; was = trail * vec3(at, 1.0); gl_Position = vec4(position.xy, 0.0, 1.0); }`,
     // Gives edges back the contrast that enlarging takes from them, without going past the
     // brightest and darkest of what is already there.
     fragmentShader: `
       varying vec2 at;
+      varying vec3 was;
+      uniform bool trails;
       uniform sampler2D image;
       uniform vec2 texel;
       uniform float crisp;
       uniform vec3 reel;
       void main() {
         vec3 here;
+        float still = 1.0;
         if (reel.x > 0.0) {
           vec2 off = at - 0.5;
           float t = reel.z;
@@ -64,8 +76,20 @@ export function createFrame() {
           vec4 far = vec4(texture2D(image, p + apart).r, texture2D(image, p + apart * 0.5).rg, 0.0);
           vec4 near = vec4(texture2D(image, p - apart * 0.5).gb, texture2D(image, p - apart).b, 0.0);
           here = vec3(mix(far.x, far.y, 0.4), mix(far.z, near.x, 0.5), mix(near.z, near.y, 0.4));
+        } else if (trails) {
+          // What is held in front of the world has left its cover in the alpha. It keeps its edges,
+          // and does not rub off on what is behind it.
+          vec4 own = texture2D(image, at);
+          vec2 way = at - was.xy / was.z;
+          vec4 sum = vec4(0.0);
+          for (int i = 0; i < ${TAPS}; i++) {
+            vec4 one = texture2D(image, at + way * ((float(i) + 0.5) / ${TAPS.toFixed(1)} - 0.5));
+            sum += vec4(one.rgb, 1.0) * (1.0 - one.a);
+          }
+          here = mix(sum.rgb / max(sum.a, 0.001), own.rgb, sum.a > 0.01 ? own.a : 1.0);
+          still = max(own.a, 1.0 - min(1.0, length(way / texel) / 3.0));
         } else here = texture2D(image, at).rgb;
-        float sharp = crisp * (1.0 - min(1.0, reel.x * 5.0));
+        float sharp = crisp * still * (1.0 - min(1.0, reel.x * 5.0));
         if (sharp > 0.0) {
           vec3 n = texture2D(image, at + vec2(0.0, texel.y)).rgb;
           vec3 s = texture2D(image, at - vec2(0.0, texel.y)).rgb;
@@ -172,13 +196,28 @@ export function createFrame() {
       renderer.setRenderTarget(target);
       return soft.texture;
     },
+    /**
+     * The world is finished, and what is drawn from here on is held in front of it. For `show` to tell
+     * the two apart, the alpha starts again from nothing.
+     */
+    hold(renderer: WebGLRenderer) {
+      if (!target) return;
+      const gl = renderer.getContext() as WebGL2RenderingContext;
+      const { color } = renderer.state.buffers;
+      color.setMask(true);
+      gl.colorMask(false, false, false, true);
+      gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+      gl.colorMask(true, true, true, true);
+    },
     /** What is wrong with the eyes that look at it, each from 0 to 1. */
     reel(split: number, swim: number, seconds: number) {
       reels.set(split < 0.004 ? 0 : split, swim, seconds);
     },
-    /** Put the finished picture on the screen. */
-    show(renderer: WebGLRenderer) {
+    /** Put the finished picture on the screen. With `smear` the world is blurred along that way. */
+    show(renderer: WebGLRenderer, smear: Matrix3 | null = null) {
       if (!target) return;
+      trails.value = !!smear;
+      if (smear) trail.value.copy(smear);
       reel.value.copy(reels);
       image.value = target.texture;
       renderer.setRenderTarget(null);
@@ -187,6 +226,7 @@ export function createFrame() {
       renderer.render(scene, camera);
       renderer.info.autoReset = reset;
       reel.value.x = 0;
+      trails.value = false;
     },
     dispose() {
       target?.dispose();
