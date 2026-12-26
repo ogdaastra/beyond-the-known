@@ -127,6 +127,9 @@ const PLACED = 28;
 const BRIEF = 0.8;
 /** Seconds between two directions of one sound, so that it is wide and not in the middle of the head. */
 const APART = 0.011;
+/** Metres a second in air, and the seconds that a sound is late by at most. Water is too fast to notice. */
+const SPEED = 343;
+const LATEST = 1.5;
 /** Water closing over the head, or falling away from it. */
 const allOver: readonly Vec3[] = [bearing(300, 20), bearing(60, 20), bearing(180, 45)];
 
@@ -461,6 +464,13 @@ export class WebAudio implements AudioService, GameSystem {
     });
   }
 
+  /** Seconds that a sound is on its way. */
+  private delay([x, y, z]: Vec3): number {
+    if (this.underwater) return 0;
+    const [ex, ey, ez] = this.position;
+    return Math.min(LATEST, Math.hypot(x - ex, y - ey, z - ez) / SPEED);
+  }
+
   private whence([x, y, z]: Vec3): Whence | null {
     const { camera, vector } = this;
     if (!camera) return null;
@@ -736,7 +746,7 @@ export class WebAudio implements AudioService, GameSystem {
     const bus: Bus = loudCues.has(cue) ? 'loud' : options.position ? 'world' : 'near';
     const output = bed ?? desk.bus(bus);
     const envelope = ctx.createGain();
-    const now = ctx.currentTime;
+    const now = ctx.currentTime + (options.position ? this.delay(options.position) : 0);
     const buffer = caught ?? this.fieldSound(ctx, cue);
     if (!buffer) return null;
     const { vary = 0, carry = 1, loops } = manner(cue) ?? {};
