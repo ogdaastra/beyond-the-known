@@ -166,6 +166,8 @@ export class Survival implements SurvivalService {
   rested = 0;
   temperature = 14;
   strain: Strain | null = null;
+  /** Deeper than the suit can bear, whether or not something else is hurting more. */
+  crushing = false;
   /** What the water round the explorer does besides being deep. Whatever makes it so writes it. */
   readonly bath: Bath = { degrees: 0, scald: 0, brine: 0 };
   /** What was left behind, oldest first. */
@@ -211,8 +213,9 @@ export class Survival implements SurvivalService {
     }
 
     const over = at.depth - this.rated;
+    this.crushing = over > 0.5 && shielding < 1;
     const harms: readonly (readonly [Strain, number])[] = [
-      ['pressure', over > 0.5 ? (1 / 90 + over / 600) * (1 - shielding) : 0],
+      ['pressure', this.crushing ? (1 / 90 + over / 600) * (1 - shielding) : 0],
       ['air', at.airless ? 1 / 45 : 0],
       // Brine burns as heat does, and the same layers keep it out.
       [

@@ -3,11 +3,14 @@ import { LARGE, Warnings } from './drive-screen';
 
 const fine = { level: 1, low: false };
 const gasping = { level: 0.2, low: true };
+const shallow = { depth: 10, suit: { rated: 50, crushing: false } };
+const under = { depth: 58, suit: { rated: 50, crushing: true } };
 
 function watched() {
   const warnings = new Warnings();
-  const see = (seconds: number, air = fine, health = 1) => {
-    for (let t = 0; t < seconds; t += 1 / 60) warnings.update(1 / 60, false, air, health);
+  const see = (seconds: number, air = fine, health = 1, dive = shallow) => {
+    for (let t = 0; t < seconds; t += 1 / 60)
+      warnings.update(1 / 60, false, { air, health, ...dive });
     return warnings.list.map(({ kind, box }) => [kind, (box?.[2] ?? 0) > 200 ? 'large' : 'corner']);
   };
   return { warnings, see };
@@ -25,33 +28,56 @@ it('shows low oxygen large, and then in the corner until there is air again', ()
   expect(see(1)).toEqual([]);
 });
 
-it('has room for both, together or one after the other', () => {
+it('gives the screen to the most urgent, and to the others after it', () => {
   const { warnings, see } = watched();
-  expect(see(1, gasping, 0.4)).toEqual([
+  expect(see(1, gasping, 0.4, under)).toEqual([
     ['air', 'large'],
-    ['health', 'large'],
+    ['deep', 'corner'],
+    ['health', 'corner'],
   ]);
-  /** No two of them lie over each other. */
+  /** No two of them lie over each other, or over the battery. */
   const apart = () => {
-    const [a, b] = warnings.list.map(({ box }) => box ?? [0, 0, 0, 0]);
-    if (!a || !b) return false;
-    return a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1];
+    const boxes = warnings.list.map(({ box }) => box ?? [0, 0, 0, 0]);
+    return boxes.every((a, i) =>
+      boxes.every(
+        (b, j) =>
+          i === j ||
+          a[0] + a[2] <= b[0] ||
+          b[0] + b[2] <= a[0] ||
+          a[1] + a[3] <= b[1] ||
+          b[1] + b[3] <= a[1],
+      ),
+    );
   };
   expect(apart()).toBe(true);
-  see(LARGE + 1, gasping, 0.4);
-  expect(apart()).toBe(true);
-  // Worse, and so once more, while the other stays where it is.
-  expect(see(1, gasping, 0.2)).toEqual([
-    ['air', 'corner'],
-    ['health', 'large'],
+  expect(see(LARGE, gasping, 0.4, under).map(([, where]) => where)).toEqual([
+    'corner',
+    'large',
+    'corner',
+  ]);
+  expect(see(LARGE * 2, gasping, 0.4, under).map(([, where]) => where)).toEqual([
+    'corner',
+    'corner',
+    'corner',
   ]);
   expect(apart()).toBe(true);
-  expect(see(1, fine, 0.2)).toEqual([['health', 'large']]);
+  expect(warnings.list.every(({ box }) => (box?.[0] ?? 0) > 185)).toBe(true);
+  // Worse, and so once more, while the others stay where they are.
+  expect(see(1, gasping, 0.2, under)[2]).toEqual(['health', 'large']);
+});
+
+it('keeps too deep until they are clearly back within what the suit can bear', () => {
+  const { see } = watched();
+  expect(see(1, fine, 1, under)).toEqual([['deep', 'large']]);
+  const at = (depth: number) => ({ depth, suit: { rated: 50, crushing: depth > 50.5 } });
+  expect(see(LARGE, fine, 1, at(49.5))).toEqual([['deep', 'corner']]);
+  expect(see(1, fine, 1, at(48))).toEqual([]);
+  expect(see(1, fine, 1, at(50.2))).toEqual([]);
 });
 
 it('waits with a warning that nobody could see, and does not flicker about its mark', () => {
   const { warnings, see } = watched();
-  for (let i = 0; i < 600; i++) warnings.update(0, false, fine, 0.45);
+  for (let i = 0; i < 600; i++) warnings.update(0, false, { air: fine, health: 0.45, ...shallow });
   expect(see(1, fine, 0.45)).toEqual([['health', 'large']]);
   see(LARGE, fine, 0.45);
   expect(see(1, fine, 0.52)).toEqual([['health', 'corner']]);
