@@ -312,6 +312,8 @@ it('keeps to what each body may cost', () => {
     clears_falls: 3900,
     drives_shoals: 3200,
     keeps_step: 3900,
+    // Nobody ever sees two of these, and this one looks people in the eye.
+    asks_for_touch: 7200,
     stops_dead: 160,
     rises_at_dusk: 160,
     hears_all: 260,

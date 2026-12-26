@@ -1,4 +1,4 @@
-import { sanctuary, tape } from './archives';
+import { sanctuary, tape, whiskey } from './archives';
 import type { Layer } from './source';
 
 type Span = Layer['at'];
@@ -104,6 +104,16 @@ export const pigs = speaker(tape('Red_Library_Animals_Farm', 'R01-56-Pig Snorts 
   above: 120,
 });
 export const gibbon = speaker(gold('23-Gibbons Hooting'), { above: 250 });
+
+/** Small enough for a pocket, and it never stops talking. */
+export const tinyMonkey = speaker(tape('Red_Library_Animals_Misc', 'R02-02-Small Monkey'), {
+  above: 700,
+});
+export const meow = speaker(gold('36-Cat Meows'), { above: 300 });
+export const whimper = speaker(tape('Red_Library_Animals_Dogs', 'R01-13-Dog Whimpering'), {
+  above: 250,
+});
+export const purr = speaker(whiskey, { above: 60 });
 
 export const pop = speaker(sanctuary('PM05_01_damselfish_20191001T040002Z'), { above: 200 });
 export const midshipman = speaker(

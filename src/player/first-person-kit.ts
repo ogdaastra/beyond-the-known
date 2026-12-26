@@ -113,6 +113,8 @@ export interface KitOptions {
   readonly suit?: () => string | null;
   /** How much the view may move by itself, from 0 to 1. The picture over the wrist does the same. */
   readonly share?: () => number;
+  /** Where on an animal their hand lies while they stroke it, or null. */
+  readonly stroked?: () => Vec3 | null;
   /** Seconds until they are through the door of a vehicle that they climb into, or null. */
   readonly door?: () => number | null;
 }
@@ -120,6 +122,7 @@ export interface KitOptions {
 const verbs: Partial<Record<InteractionVerb, GestureName>> = {
   use: 'press',
   touch: 'touch',
+  pet: 'pet',
   read: 'trace',
   listen: 'temple',
 };
@@ -337,7 +340,7 @@ export class FirstPersonKit implements GameSystem {
     this.off.push(
       bus.on('interaction:performed', ({ verb }) => {
         const name = verbs[verb];
-        if (name) this.reach(name);
+        if (name) this.reach(name, verb === 'pet');
         // The work itself shows how they get it loose.
         else if (verb === 'take') this.point();
       }),
@@ -401,8 +404,8 @@ export class FirstPersonKit implements GameSystem {
   }
 
   /** Put a hand on whatever is in the middle of the view. */
-  private reach(name: GestureName): void {
-    if (this.play(name)) this.point();
+  private reach(name: GestureName, urgent = false): void {
+    if (this.play(name, urgent)) this.point();
   }
   /** Remember what is in the middle of the view, for the hand to go to. */
   private point(): void {
@@ -435,6 +438,10 @@ export class FirstPersonKit implements GameSystem {
 
   /** The thing they reach for, no further off than an arm is long. */
   private spot(): Vector3 | null {
+    // An animal does not hold as still as a lever, so the hand goes along with it.
+    const back = this.hands?.job?.name === 'pet' ? this.options.stroked?.() : null;
+    if (back) this.aim.fromArray(back);
+    this.aimed ||= !!back;
     if (!this.aimed || !(this.hands?.job ?? this.toiling)) return null;
     const { thing } = this;
     this.toView(this.aim, thing);

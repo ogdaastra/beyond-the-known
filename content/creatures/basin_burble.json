@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_burble",
+  "name": "Burble",
+  "regions": ["arrival_basin", "submerged_ruins", "silent_city", "the_fracture"],
+  "scanDiscovery": "basin_burbles",
+  "habit": "asks_for_touch",
+  "grounds": [
+    {
+      "at": [320, -15.0, -190],
+      "radius": 7,
+      "count": 1
+    },
+    {
+      "at": [-380, -12.3, 90],
+      "radius": 7,
+      "count": 1
+    },
+    {
+      "at": [200, -14.9, 380],
+      "radius": 7,
+      "count": 1
+    },
+    {
+      "at": [100, -13.8, 540],
+      "radius": 7,
+      "count": 1
+    },
+    {
+      "at": [-450, -15.0, -40],
+      "radius": 7,
+      "count": 1
+    },
+    {
+      "at": [600, -6.3, -260],
+      "radius": 7,
+      "count": 1
+    },
+    {
+      "at": [-470, -14.2, 350],
+      "radius": 7,
+      "count": 1
+    },
+    {
+      "at": [500, -14.8, 340],
+      "radius": 7,
+      "count": 1
+    }
+  ],
+  "spoilerTier": 1
+}

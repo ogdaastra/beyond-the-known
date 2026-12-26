@@ -1,5 +1,5 @@
 import { AHEAD, curls, pose, type Curl, type Cycle, type Key, type Pose, type Track } from './pose';
-import type { Vec3 } from '../contracts';
+import { PETTING, type Vec3 } from '../contracts';
 import { wiping } from './mask-moves';
 
 const { flat, rest, loose, grasp, fist, point } = curls;
@@ -40,6 +40,45 @@ export interface Gesture {
 
 /** Both hands do the same. */
 const both = (keys: readonly Key[]): Gesture => ({ left: { keys }, right: { keys } });
+
+/** The animal moves under the palm while it lies there, so here the hand only comes down and goes up. */
+function petting(): Gesture {
+  const { touch, every, lies, strokes, over } = PETTING;
+  const along: Vec3 = [0.4, 0.02, -0.92];
+  const down: Vec3 = [0.22, -0.95, -0.2];
+  const on = (high: number, curl: Curl) =>
+    near([-0.012, 0.034 + high, 0.03], along, down, curl, { thumb: 0.25, elbow: 0.42 });
+  const up = near([-0.03, 0.1, 0.055], [0.36, 0.22, -0.91], [0.24, -0.93, 0.1], rest, {
+    thumb: 0.15,
+    elbow: 0.4,
+  });
+  const keys: Key[] = [
+    from,
+    {
+      time: 0.36,
+      pose: near([-0.05, 0.1, 0.1], [0.34, 0.4, -0.85], [0.3, -0.85, -0.3], flat, { elbow: 0.35 }),
+    },
+  ];
+  for (let n = 0; n < strokes; n++) {
+    const at = touch + n * every;
+    keys.push({ time: at, pose: on(0.004, flat) });
+    if (n < strokes - 1) {
+      keys.push({ time: at + lies * 0.5, pose: on(-0.006, curls.paddle) });
+      keys.push({ time: at + lies, pose: on(0.012, rest) });
+      keys.push({ time: at + (lies + every) / 2, pose: up });
+    } else
+      for (let i = 1; i <= 6; i++)
+        keys.push({ time: at + (i * lies) / 6, pose: on(-0.002, i % 2 ? loose : curls.paddle) });
+  }
+  keys.push(
+    {
+      time: over - 0.42,
+      pose: near([-0.09, 0.05, 0.13], [0.3, 0.35, -0.88], [0.4, -0.9, 0], rest, { reach: 0.6 }),
+    },
+    back(over),
+  );
+  return { left: { keys } };
+}
 
 export const gestures = {
   /** A finger on a control. */
@@ -100,6 +139,8 @@ export const gestures = {
       ],
     },
   },
+  /** Laid on the head of an animal, and drawn along its back. The last stroke is a scratch. */
+  pet: petting(),
   /** Take hold of something that is held fast, pull at it twice, and let it be. */
   tug: {
     left: {
