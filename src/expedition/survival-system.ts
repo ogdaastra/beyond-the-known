@@ -153,7 +153,7 @@ export class SurvivalSystem implements GameSystem {
     if (this.roofIn <= 0) {
       this.roofIn = ROOF_SECONDS;
       this.roof =
-        !depth && services.physics.raycast(eye, up, ROOF_METRES, ['static', 'terrain']) !== null;
+        !depth && services.physics.raycast(eye, up, ROOF_METRES, ['built', 'terrain']) !== null;
     }
     let vent = Infinity;
     let ventReach = 1;

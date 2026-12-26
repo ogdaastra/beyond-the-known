@@ -77,3 +77,17 @@ it('knows where the sea near the shore has been lowered since the seventh', () =
   ] as const)
     for (const land of [2, 4, 5, 6, 7]) expect(sameLand(land, [...at]), at.join()).toBe(false);
 });
+
+it('knows where tears in the bed have been closed since the eighth', () => {
+  for (const at of [
+    [16, 8, 80],
+    [-200, -20, -200],
+    [290, 20, 110],
+  ] as const)
+    expect(sameLand(8, [...at]), at.join()).toBe(true);
+  for (const at of [
+    [450, -18, 262],
+    [-410, -6, 4],
+  ] as const)
+    for (const land of [2, 5, 7, 8]) expect(sameLand(land, [...at]), at.join()).toBe(false);
+});

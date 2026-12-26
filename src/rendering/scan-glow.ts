@@ -218,7 +218,7 @@ export function createScanGlow() {
     bounds.makeEmpty();
     for (const desc of next) {
       const { shape } = desc;
-      if (shape.kind === 'heightfield') continue;
+      if (shape.kind === 'heightfield' || shape.kind === 'hull') continue;
       let mesh: Mesh;
       if (shape.kind === 'trimesh') {
         const geometry = new BufferGeometry();

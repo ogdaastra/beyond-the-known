@@ -7,6 +7,7 @@ import {
   type CollisionGroup,
   type GameSystem,
   type PhysicsService,
+  type RayGroup,
   type Vec3,
 } from '../contracts';
 
@@ -18,12 +19,16 @@ export interface RapierPhysics extends PhysicsService {
 
 const bits: Record<CollisionGroup, number> = {
   terrain: 1,
-  static: 2,
+  // What was built is both, and what grew or fell there only the first. A ray that is after `static`
+  // meets all of it, and one after `built` goes through plants and loose stones.
+  static: 2 | 64,
+  growth: 2,
   dynamic: 4,
   player: 8,
   creature: 16,
   trigger: 32,
 };
+const rays: Record<RayGroup, number> = { ...bits, static: 2, built: 64 };
 const membership = (group: CollisionGroup): number => (bits[group] << 16) | 0xffff;
 const vector = ([x, y, z]: Vec3): Vector => ({ x, y, z });
 /** Metres that a character keeps from everything solid. */
@@ -41,6 +46,11 @@ function shapeFor(R: Rapier, shape: ColliderShape): ColliderDesc {
       return D.capsule(shape.halfHeight, shape.radius);
     case 'trimesh':
       return D.trimesh(shape.vertices, shape.indices);
+    case 'hull': {
+      const hull = D.convexHull(shape.points);
+      if (!hull) throw new RangeError('Expected points that are not all in one plane');
+      return hull;
+    }
     case 'heightfield': {
       const { rows, cols, heights, scale } = shape;
       if (
@@ -126,7 +136,10 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
       const collider = world.createCollider(shape);
       const id = nextId++;
       colliders.set(id, collider);
-      metadata.set(collider.handle, { group: desc.group, userData: desc.userData ?? null });
+      metadata.set(collider.handle, {
+        group: desc.group === 'growth' ? 'static' : desc.group,
+        userData: desc.userData ?? null,
+      });
       dirty = true;
       if (desc.userData !== undefined) {
         const own = named.get(desc.userData);
@@ -298,7 +311,7 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
       const length = Math.hypot(...direction);
       if (!(maxDistance > 0 && length > 0 && Number.isFinite(length))) return null;
       let mask = groups ? 0 : 0xffff;
-      if (groups) for (const group of groups) mask |= bits[group];
+      if (groups) for (const group of groups) mask |= rays[group];
       if (!mask) return null;
       syncQueries();
       ray.origin.x = origin[0];
