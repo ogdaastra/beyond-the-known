@@ -9,7 +9,16 @@ import {
 import { TypedEventBus } from '../../src/core';
 import { createRapierPhysics, type RapierPhysics } from '../../src/physics/rapier-physics';
 import { FirstPersonController } from '../../src/player/first-person-controller';
-import { HATCH, LADDER, SLOPE, STAIRS, STOREY } from '../../src/expedition/habitat-shapes';
+import {
+  floorAt,
+  HATCH,
+  LADDER,
+  shapeNames,
+  shapeOf,
+  SLOPE,
+  STAIRS,
+  STOREY,
+} from '../../src/expedition/habitat-shapes';
 import { rampSolid, solidsOf, type Solid } from '../../src/expedition/habitat-solids';
 
 let physics: RapierPhysics;
@@ -37,6 +46,7 @@ const slab = (at: Vec3, half: Vec3) => ({ at, half, turn: 0 });
 /** A real player among real colliders, with nothing but keys to steer by. */
 function player(start: Vec3, onLadder?: (feet: Vec3) => boolean) {
   const held = new Set<InputAction>();
+  const tapped = new Set<InputAction>();
   const camera = new PerspectiveCamera();
   const clock = { frame: 0, paused: false };
   const look: [number, number] = [0, 0];
@@ -55,7 +65,7 @@ function player(start: Vec3, onLadder?: (feet: Vec3) => boolean) {
     input: {
       isDown: (key) => held.has(key),
       amount: (key) => Number(held.has(key)),
-      wasPressed: () => false,
+      wasPressed: (key) => tapped.delete(key),
       lookDelta: () => look,
     },
   });
@@ -74,7 +84,7 @@ function player(start: Vec3, onLadder?: (feet: Vec3) => boolean) {
     look[0] = (camera.rotation.y - (angle - Math.PI / 2)) / 0.002;
     run(dt);
   };
-  return { held, run, feet, face, mode: () => controller.movementMode };
+  return { held, tapped, run, feet, face, camera, mode: () => controller.movementMode };
 }
 
 it.each([
@@ -168,3 +178,28 @@ it('walks up a ramp that is steeper than one step', () => {
   run(2.2);
   expect(feet()[1]).toBeCloseTo(0, 1);
 });
+
+// Where the head leaves the room, the sea begins: they would put on their mask and hold their breath.
+it.each(shapeNames.filter((name) => shapeOf(name).inside))(
+  'keeps the head of whoever jumps in a %s out of the sea',
+  (name) => {
+    const shape = shapeOf(name);
+    const { inside, ceiling = 0, storey } = shape;
+    if (!inside) return;
+    stand(solidsOf(name));
+    let highest = 0;
+    for (const x of [(inside.x0 + inside.x1) / 2, inside.x0 + 0.6, inside.x1 - 0.6])
+      for (const base of storey ? [0, storey] : [0]) {
+        const { tapped, run, camera } = player([x, base + floorAt(shape, x) + 0.02, 0.62]);
+        run(0.2);
+        tapped.add('jump');
+        run(1.4, () => {
+          const up = camera.position.y - floorAt(shape, camera.position.x);
+          highest = Math.max(highest, up - base);
+          expect(up).toBeLessThan(ceiling);
+        });
+      }
+    // They did leave the floor, or this shows nothing.
+    expect(highest).toBeGreaterThan(1.9);
+  },
+);

@@ -453,7 +453,8 @@ export class Hands {
     const coasting = body.stroke < 0.6 ? ramp(body.speed, 0.4, 1.7) : 0;
     this.slowing = go(this.slowing, swims && !drive && !scene.gliding ? coasting : 0, 9);
 
-    // The right hand puts its tool away before it is needed, and leaves it there for a while.
+    // The right hand puts its tool away before it is needed, and leaves it there for a while. Even
+    // one that they carry about would come into their face otherwise, with a hand on the mask.
     const both = !!playing?.gesture.right || (!!scene.mask?.job && !using) || mode === 'piloting';
     const wanted =
       both ||
@@ -468,8 +469,9 @@ export class Hands {
     const pulls = work !== null && style === 'pull' && (bare || !!drive);
     const empty =
       !using &&
-      !scene.kept &&
-      (pulls || (work === null && (bare || this.busy > 0 || scene.level * scene.look > 0.4)));
+      ((pulls && !scene.kept) ||
+        (work === null &&
+          (both || (!scene.kept && (bare || this.busy > 0 || scene.level * scene.look > 0.4)))));
     const pace = (scene.ledge ? 2.6 : both ? 1.9 : 1) / STOW;
     if (!snare)
       this.stowed = still
@@ -986,9 +988,11 @@ export class Hands {
     if (!mask?.job || (i ? using : look > 0)) return 0;
     const { job, time, there, turn, back, home } = mask;
     const track = i ? job.right : job.left;
-    if (time <= 0 || time >= lengthOf(track)) return 0;
+    // It goes there without a tool in it, also when there is no time to lose.
+    const empty = i ? ramp(this.stowed, 0.5, 1) : 1;
+    if (empty <= 0 || time <= 0 || time >= lengthOf(track)) return 0;
     const [from, to] = job.holds[i];
-    grips[i] = ramp(time, from - 0.12, from) * (1 - ramp(time, to, to + 0.12));
+    grips[i] = empty * ramp(time, from - 0.12, from) * (1 - ramp(time, to, to + 0.12));
     const near = edges[i];
     near.set(goal);
     shift(near, back, home, SIDES[i]);

@@ -2,12 +2,11 @@ import { BufferGeometry, Mesh, type Object3D } from 'three';
 import type { ColliderDesc } from '../../src/contracts';
 import { mountBasin } from '../../src/world/basin';
 import { mountCity } from '../../src/world/city';
-import type { CityServices } from '../../src/world/city/mason';
+import { stone, type CityServices } from '../../src/world/city/mason';
 import { mountDescent } from '../../src/world/descent';
 import { mountExpanse } from '../../src/world/expanse';
 import { mountFracture } from '../../src/world/fracture';
 import { mountHollow } from '../../src/world/hollow';
-import { mountLookout } from '../../src/world/lookout';
 import { mountPassages } from '../../src/world/passages';
 import { buildShelf } from '../../src/world/shelf';
 import { inTheFall } from '../../src/world/sounding/works-fall';
@@ -70,8 +69,7 @@ export function gather(only?: string, land?: Faces): Ruins {
     hollow: () => mountHollow(services),
     descent: () => mountDescent(services),
     passages: () => mountPassages(services),
-    lookout: () => mountLookout(services, 'none' as never, () => false),
-    shelf: () => buildShelf(services),
+    shelf: () => buildShelf(services, { metal: stone() }),
     wrecks: () => mountWrecks(services),
     sounding() {
       if (!land) return;

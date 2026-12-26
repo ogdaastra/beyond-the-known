@@ -111,6 +111,27 @@ it.each([null, hit(null), hit('unknown'), hit(a, 3.01)])(
   },
 );
 
+it('keeps up with a label that changes while it is looked at, and stays silent while it does not', () => {
+  const { system, emit, clock } = setup();
+  let charge = 83;
+  system.register(a, 'use', undefined, () => ({ text: 'Board', name: `${String(charge)}%` }));
+  const pass = () => {
+    for (let i = 0; i < 60; i++) {
+      clock.frame++;
+      system.update();
+    }
+  };
+  pass();
+  expect(emit).toHaveBeenCalledTimes(1);
+  charge = 84;
+  pass();
+  expect(emit).toHaveBeenCalledTimes(2);
+  expect(emit).toHaveBeenLastCalledWith(
+    'interaction:focus-changed',
+    expect.objectContaining({ target: a, name: '84%' }),
+  );
+});
+
 it('clears on unload and protects new registrations from stale cleanup', () => {
   const { system, emit } = setup();
   const remove = system.register(a, 'touch');
@@ -404,4 +425,21 @@ it('scans nothing from a vehicle, at its controls or in its rooms, but still use
   expect(focused()).toBe(b);
   busy = 'scan';
   expect(focused()).toBeNull();
+});
+
+it('offers no key for something that does its work by itself', () => {
+  const { system, emit, wasPressed } = setup();
+  let works = true;
+  system.register(a, 'use', undefined, () => (works ? null : { text: 'No power', blocked: true }));
+  wasPressed.mockReturnValue(true);
+  system.update();
+  expect(emit.mock.calls).toEqual([['interaction:focus-changed', { target: a, verb: null }]]);
+  works = false;
+  system.relabel();
+  expect(emit).toHaveBeenLastCalledWith('interaction:focus-changed', {
+    target: a,
+    verb: 'use',
+    label: 'No power',
+    blocked: true,
+  });
 });

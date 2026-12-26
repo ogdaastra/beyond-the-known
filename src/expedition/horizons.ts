@@ -67,6 +67,7 @@ import {
   type Fitness,
 } from './horizon-works';
 import { crushing } from './manta';
+import { nameplate } from './nameplate';
 import { Reserve } from './reserve';
 import { SeaRelief } from './sea-relief';
 import type { Pose } from './strider';
@@ -74,7 +75,7 @@ import type { Plate } from './printer';
 import { fabricatorSite, type Site } from './wall-projector';
 
 /** Things aboard her that other parts of the game know how to run. */
-export type Bench = 'galley' | 'bench' | 'maker' | 'laboratory';
+export type Bench = 'galley' | 'bench' | 'laboratory';
 /** What only the rest of the game can do for a vessel that is a home. */
 export interface Shipyard extends Yard {
   /** Show the stages that she is built in, and what the next one takes. */
@@ -520,11 +521,13 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   protected fix(services: GameServices, vessel: Vessel, ship: Ship): void {
     const id = this.name(vessel);
     for (const { at, half } of bodies) this.wall(services, ship, ship.motion, id, at, half);
-    this.label(ship.off, id, () => ({
-      text: this.fromBelow(ship)
-        ? `Come up into the ${vessel.name}'s bay`
-        : `Climb aboard the ${vessel.name}`,
-    }));
+    this.label(ship.off, id, () => {
+      const name = nameplate(vessel);
+      return {
+        text: this.fromBelow(ship) ? 'Come up into the bay' : `Climb aboard the ${name}`,
+        name,
+      };
+    });
   }
   /** Somebody under water comes in from below, as long as she has a bay to come up into. */
   private fromBelow({ works, motion }: Ship): boolean {
@@ -567,7 +570,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   // -------------------------------------------------------------------------------- Words
 
   /** The bow, the beam, or nothing at all: what there is to use, in words. */
-  private words(vessel: Vessel, ship: Ship): Record<string, () => PromptLabel> {
+  private words(vessel: Vessel, ship: Ship): Record<string, () => PromptLabel | null> {
     const { works, motion } = ship;
     const breaker = (circuit: Circuit) => () => ({
       text: `${circuitNames[circuit]} · ${
@@ -580,7 +583,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     });
     const powered = (text: string) => () =>
       works.on.house ? { text } : { text: 'No power for this', blocked: true };
-    const list: Record<string, () => PromptLabel> = {
+    const list: Record<string, () => PromptLabel | null> = {
       helm: () => ({
         text: this.course ? 'Take the wheel · she is keeping course' : 'Take the wheel',
       }),
@@ -605,7 +608,8 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       desk: () => ({ text: 'Read the journal' }),
       laboratory: powered('Study a material'),
       bench: powered('Work at the bench'),
-      maker: powered('Make something'),
+      // Its menu opens by itself.
+      maker: () => (works.on.house ? null : { text: 'No power for this', blocked: true }),
       hold: () => ({
         text: `Open the stores · ${String(vessel.cargo.used)} of ${String(vessel.cargo.capacity)}`,
       }),
@@ -657,7 +661,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   }
   private craftLabel(vessel: Vessel, { motion }: Ship): PromptLabel {
     const craft = this.heldBy(vessel);
-    if (!craft) return { text: 'Clamps · bring a Manta up under her', blocked: true };
+    if (!craft) return { text: 'Clamps · bring a Mantis up under her', blocked: true };
     if (craft.broken) return { text: `The ${craft.name} has to be mended first`, blocked: true };
     if (motion.speed > AT_REST) return { text: 'Bring her to a stop first', blocked: true };
     const { depth } = craft.traits;
@@ -763,7 +767,6 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       case 'galley':
       case 'laboratory':
       case 'bench':
-      case 'maker':
         if (works.on.house) this.yard.work(vessel, kind);
         else this.cue('denied');
         break;

@@ -102,6 +102,19 @@ const podHalf = (x: number): number => {
   if (!a || !b) return 0;
   return a === b ? a.half : b.half + ((a.half - b.half) * (x - b.x)) / (a.x - b.x);
 };
+/** The nose is rounded off, and the tail closes round the foot of its boom. */
+const noseCap: readonly Station[] = [
+  { x: 2.343, half: 0.001, low: -0.161, high: -0.159, square: 2 },
+  { x: 2.338, half: 0.018, low: -0.174, high: -0.146, square: 2 },
+  { x: 2.323, half: 0.037, low: -0.19, high: -0.13, square: 2 },
+  { x: 2.3, half: 0.05, low: -0.2, high: -0.12, square: 2 },
+];
+const tailCap: readonly Station[] = [
+  { x: -2.15, half: 0.16, low: -0.14, high: 0.08, square: 2 },
+  { x: -2.18, half: 0.125, low: -0.125, high: 0.065, square: 2 },
+  { x: -2.2, half: 0.085, low: -0.105, high: 0.045, square: 2 },
+  { x: -2.205, half: 0.04, low: -0.07, high: 0.01, square: 2 },
+];
 const FRONT = 4;
 const BACK = 8;
 
@@ -144,28 +157,40 @@ export function cabinHalf(along: number, y: number): number {
   return share >= 1 ? 0 : wide * Math.cos(Math.asin(share ** (1 / 0.86)));
 }
 
+/** Where a wing starts to lift, and how much of its half span lies inside the stripe on its edge. */
+export const WING = { root: 0.75, stripe: 0.944 } as const;
+/** How far it is swept back, for each square metre out from there. */
+export const wingSweep = 0.12;
 /** Wings lift towards their tips, as if caught in a slow stroke. */
 const lift = ([x, y, z]: Triple): Triple => {
-  const out = Math.max(0, Math.abs(z) - 0.75);
-  return [x - out * out * 0.12, y + out * out * 0.13, z];
+  const out = Math.max(0, Math.abs(z) - WING.root);
+  return [x - out * out * wingSweep, y + out * out * 0.13, z];
 };
+
+const wing: readonly Station[] = [
+  { x: 1.62, half: 0.5, low: -0.16, high: -0.08, square: 2 },
+  { x: 1.5, half: 0.78, low: -0.24, high: 0.0, square: 2 },
+  { x: 1.2, half: 1.08, low: -0.29, high: 0.08, square: 2 },
+  { x: 0.7, half: 1.5, low: -0.29, high: 0.14, square: 2 },
+  { x: 0.1, half: 2.02, low: -0.25, high: 0.16, square: 2 },
+  { x: -0.35, half: 2.32, low: -0.2, high: 0.15, square: 2 },
+  { x: -0.7, half: 2.42, low: -0.16, high: 0.13, square: 2 },
+  { x: -1.0, half: 2.36, low: -0.12, high: 0.1, square: 2 },
+  { x: -1.2, half: 2.1, low: -0.09, high: 0.07, square: 2 },
+  { x: -1.36, half: 1.55, low: -0.06, high: 0.04, square: 2 },
+  { x: -1.44, half: 1.1, low: -0.02, high: 0.0, square: 2 },
+];
+/** Half the span at a station, before the sweep, from its nose at +X. */
+export function wingHalf(x: number): number {
+  const index = wing.findIndex((station) => station.x <= x);
+  const [fore, aft] = [wing[index - 1], wing[index]];
+  if (!fore || !aft) return 0;
+  return aft.half + ((fore.half - aft.half) * (x - aft.x)) / (fore.x - aft.x);
+}
 
 function wings(): Forge {
   const f = new Forge(0);
-  const stations: Station[] = [
-    { x: 1.62, half: 0.5, low: -0.16, high: -0.08, square: 2 },
-    { x: 1.5, half: 0.78, low: -0.24, high: 0.0, square: 2 },
-    { x: 1.2, half: 1.08, low: -0.29, high: 0.08, square: 2 },
-    { x: 0.7, half: 1.5, low: -0.29, high: 0.14, square: 2 },
-    { x: 0.1, half: 2.02, low: -0.25, high: 0.16, square: 2 },
-    { x: -0.35, half: 2.32, low: -0.2, high: 0.15, square: 2 },
-    { x: -0.7, half: 2.42, low: -0.16, high: 0.13, square: 2 },
-    { x: -1.0, half: 2.36, low: -0.12, high: 0.1, square: 2 },
-    { x: -1.2, half: 2.1, low: -0.09, high: 0.07, square: 2 },
-    { x: -1.36, half: 1.55, low: -0.06, high: 0.04, square: 2 },
-    { x: -1.44, half: 1.1, low: -0.02, high: 0.0, square: 2 },
-  ];
-  shell(f, stations, ring(0, Math.PI * 2, 56), (x, _y, z, angle) => {
+  shell(f, wing, ring(0, Math.PI * 2, 56), (x, _y, z, angle) => {
     // Columns follow the outline, so a stripe along the leading edge is a pair of columns.
     const rise = Math.sin(angle);
     if (x < -1.25) return rise > 0 ? seal : slate;
@@ -181,7 +206,7 @@ function wings(): Forge {
   );
   return new Forge(0).graft(outer, ([x, y, z]) => {
     const wide = Math.max(root(x), Math.abs(z));
-    const section = stations.find((station) => station.x === x);
+    const section = wing.find((station) => station.x === x);
     if (!section || wide === Math.abs(z) || wide > section.half) return lift([x, y, z]);
     // It stays on the wing on its way out there, or the skin would have a fold in it.
     const { low, high, half } = section;
@@ -262,6 +287,8 @@ function skin(): Forge {
   // The sides are cut otherwise than the tail is. It reaches under them, so that no crack shows.
   const seam = pod.slice(BACK, BACK + 1).map((station) => ({ ...station, x: station.x + 0.025 }));
   shell(f, [...seam, ...pod.slice(BACK)], round, paint);
+  shell(f, noseCap, round, () => seal);
+  shell(f, tailCap, round, (x) => (x < -2.17 ? steel : seal));
   // Between them the section is open at the top. The rim is a dark, padded roll.
   const open = ring(Math.PI - EDGE, Math.PI * 2 + EDGE, 26);
   shell(f, pod.slice(FRONT, BACK + 1), open, paint);

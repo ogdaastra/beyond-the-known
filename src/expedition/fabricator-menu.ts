@@ -33,6 +33,8 @@ const [ASIDE, LINGER] = [0.7, 0.35];
 const FRESH = 0.35;
 /** Seconds between looks at whether the machine still stands, and has not been flooded. */
 const CHECK = 0.5;
+/** Seconds of looking at something else after which one that was shut by hand opens again. */
+const ELSEWHERE = 1;
 /** Seconds on a thing before the page about it opens. Whoever sweeps over it is on their way. */
 const MEANT = 0.05;
 /** Seconds after a press in which another on the same thing is only an unsteady finger. */
@@ -104,14 +106,13 @@ export class FabricatorMenu implements GameSystem {
   /** What they look at, and the machine that is, or was last. */
   private target: EntityId | null = null;
   private before: (Maker & { readonly target: EntityId }) | null = null;
-  /** Shut by hand. It stays shut until they have been away. */
+  /** Shut by hand. It stays shut until they have been away, or have looked elsewhere for a while. */
   private dismissed = false;
+  private aside = 0;
   /** Seconds that they have looked at it, or away from it, and since it came up or was checked. */
   private looked = 0;
   private age = 0;
   private checked = 0;
-  /** They took hold of it from further off than it would have greeted them. */
-  private far = FAR;
   /** Something that it shows has changed. */
   private stale = false;
   /** The mouse is to turn the view again, as soon as the browser allows that. */
@@ -123,8 +124,8 @@ export class FabricatorMenu implements GameSystem {
     private readonly works: Workshop,
     private readonly projector: WallProjector,
     private readonly makers: Makers = () => null,
-    /** Whether a machine opens by itself. Else it waits to be used. */
-    private readonly greets: () => boolean = () => true,
+    /** Opens an ordinary menu instead, in a window that has no room for a hologram. */
+    private readonly flat: (maker: Maker) => void = () => undefined,
   ) {}
 
   init(services: GameServices): void {
@@ -225,6 +226,19 @@ export class FabricatorMenu implements GameSystem {
       },
       { signal },
     );
+    // Enter goes onto it, for whoever plays without a mouse. The arrow keys go about on it then.
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Enter' || !this.host || root.querySelector(MENU)) return;
+        if (input.device !== 'keys' || dialog.contains(document.activeElement)) return;
+        event.preventDefault();
+        this.rail
+          .querySelector<HTMLElement>('[aria-expanded="true"], button')
+          ?.focus({ focusVisible: true });
+      },
+      { signal },
+    );
     // Some browsers only give it to somebody who has just pressed something.
     document.addEventListener(
       'keydown',
@@ -296,13 +310,6 @@ export class FabricatorMenu implements GameSystem {
       }
       this.before = { ...maker, target };
     }
-    this.mark();
-  }
-
-  /** The machine itself needs no words about how to use it while it shows this. */
-  private mark(): void {
-    const { host, before, target, root } = this;
-    root.toggleAttribute('data-served', !!host && target === before?.target);
   }
 
   /** Greets whoever stands before a machine, and lets them go again. */
@@ -315,17 +322,21 @@ export class FabricatorMenu implements GameSystem {
       return;
     }
     const far = projector.distance(before.site);
-    if (far > GONE) this.dismissed = false;
     const at = this.target === before.target;
+    this.aside = at ? 0 : this.aside + dt;
+    if (far > GONE || this.aside > ELSEWHERE) this.dismissed = false;
     if (!host) {
       const { input } = services;
-      const free = !this.dismissed && this.greets() && !this.sheet.small;
       const meant = at && far < NEAR && !BUSY.some((action) => input.isDown(action));
-      this.looked = free && meant ? this.looked + dt : 0;
+      this.looked = !this.dismissed && meant ? this.looked + dt : 0;
       if (this.looked < DWELL) return;
       const maker = this.makers(before.target);
-      if (maker) this.rise(maker);
-      else this.before = null;
+      if (!maker) this.before = null;
+      else if (this.sheet.small) {
+        this.dismissed = true;
+        this.looked = 0;
+        this.flat(maker);
+      } else this.rise(maker);
       return;
     }
     this.age += dt;
@@ -333,25 +344,7 @@ export class FabricatorMenu implements GameSystem {
     const stands = this.checked < CHECK || !!this.makers(before.target);
     if (this.checked >= CHECK) this.checked = 0;
     this.looked = projector.away(host) < ASIDE ? 0 : this.looked + dt;
-    if (blocked || !stands || this.sheet.small || far > this.far || this.looked > LINGER)
-      this.fold();
-  }
-
-  /**
-   * Somebody used the machine. False when this window has no room for a hologram, and it has to be
-   * a menu like any other.
-   */
-  use(maker: Maker): boolean {
-    const { services, root, rail, host } = this;
-    if (!services || this.sheet.small) return false;
-    if (services.clock.paused || root.querySelector(MENU)) return true;
-    if (!host) this.rise(maker);
-    // It was up already, so they may want the keys on it.
-    else if (services.input.device === 'keys')
-      rail
-        .querySelector<HTMLElement>('[aria-expanded="true"], button')
-        ?.focus({ focusVisible: true });
-    return true;
+    if (blocked || !stands || this.sheet.small || far > FAR || this.looked > LINGER) this.fold();
   }
 
   private rise({ bench, site }: Maker): void {
@@ -364,7 +357,6 @@ export class FabricatorMenu implements GameSystem {
     this.dismissed = this.choosing = this.on = false;
     this.looked = this.age = this.checked = 0;
     this.pointer = this.pressed = this.wish = null;
-    this.far = Math.max(FAR, projector.distance(site) + 0.5);
     this.relock = input.pointerLocked || this.wants;
     this.wants = false;
     // Not as a menu, which would take the keys and everything behind it. It has to be there before
@@ -399,7 +391,6 @@ export class FabricatorMenu implements GameSystem {
     this.told = this.first(start);
     this.draw();
     glow.start();
-    this.mark();
   }
 
   /** It goes off, and the mouse turns the view again. */
@@ -421,15 +412,15 @@ export class FabricatorMenu implements GameSystem {
       this.sheet.lay();
     });
     this.bench = null;
-    this.mark();
     this.wants = this.relock;
     this.hold();
   }
 
-  /** Put away by hand. It does not come back before they have been away. */
+  /** Put away by hand. It comes back once they have been away, or have looked elsewhere. */
   close(): void {
     if (!this.host) return;
     this.dismissed = true;
+    this.aside = 0;
     this.fold();
   }
 
@@ -455,8 +446,7 @@ export class FabricatorMenu implements GameSystem {
   press(code: string, again: boolean): boolean {
     const { services, lit, on } = this;
     if (!services || !this.host || !on || this.age < FRESH) return false;
-    const { use_equipment: use, interact } = services.input.bindings();
-    if (!use.includes(code) && !(lit && interact.includes(code))) return false;
+    if (!services.input.bindings().use_equipment.includes(code)) return false;
     if (!lit || again) return true;
     lit.dispatchEvent(new Event('pad:press', { bubbles: true }));
     lit.setAttribute('data-pressed', '');

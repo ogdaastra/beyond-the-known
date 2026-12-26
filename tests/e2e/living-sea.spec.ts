@@ -119,7 +119,7 @@ test('headlights gather them round a vehicle, and its motor sends them off', asy
   const cell = { id: 1, vehicle: 'veh_manta', hull: 1, charge: 100, cargo: [], bays: [] };
   const lies = { position: [-38, -7, -70], heading: 0.6, piloted: true };
   await outfit(page, { pack: [], fleet: [{ ...cell, ...lies }] }, NIGHT);
-  await expect(page.locator('.helm-prompt:not([hidden])')).toContainText('Leave the Manta', {
+  await expect(page.locator('.helm-prompt:not([hidden])')).toContainText('Leave the Mantis', {
     timeout: 90000,
   });
   // It launches with its lights on.

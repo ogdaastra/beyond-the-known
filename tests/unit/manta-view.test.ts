@@ -1,7 +1,17 @@
-import { ShaderLib, UniformsUtils, type Material, Mesh, type Object3D } from 'three';
+import {
+  type Material,
+  Mesh,
+  MeshBasicMaterial,
+  type Object3D,
+  Raycaster,
+  ShaderLib,
+  UniformsUtils,
+  Vector3,
+} from 'three';
 import { afterAll, expect, it } from 'vitest';
 import { mantaParts, releaseManta } from '../../src/expedition/manta-model';
 import { MantaPaint, MantaView, type HullFrame } from '../../src/expedition/manta-view';
+import { FILM_ROWS, filmRow } from '../../src/expedition/solar-film';
 import { applyHeightFog } from '../../src/rendering/atmosphere';
 import { createRelief } from '../../src/rendering/coast-relief';
 import { createSeaLight } from '../../src/rendering/sea-light';
@@ -39,6 +49,9 @@ it('bends the lights on its wings with the wings, on a full cell and on a flat o
   if (!wings || !lights) throw new Error('No wings');
   const hull = drawn(wings.material as Material);
   expect(hull.vertexShader).toContain('transformed.y += wingLift');
+  // The cells of the film are laid on the wing at rest, so that they bend with it as well.
+  expect(hull.vertexShader).toContain('vWing = vec4(position');
+  expect(hull.fragmentShader).toContain('diffuseColor.rgb *= solarTint(film)');
   for (const lit of [true, false]) {
     view.update(1 / 60, { ...frame, lit });
     const shader = drawn(lights.material as Material);
@@ -51,4 +64,28 @@ it('bends the lights on its wings with the wings, on a full cell and on a flat o
   }
   view.dispose();
   paint.dispose();
+});
+
+it('has no hole in its nose or round the foot of its boom', () => {
+  const shell = new Mesh(mantaParts().body, new MeshBasicMaterial());
+  const ray = new Raycaster();
+  for (const [x, y, way] of [
+    [0.01, -0.157, 1],
+    [0.03, -0.16, 1],
+    [0.07, -0.03, -1],
+    [0, 0.05, -1],
+    [-0.12, -0.03, -1],
+  ] as const) {
+    ray.set(new Vector3(x, y, -5 * way), new Vector3(0, 0, way));
+    const [hit] = ray.intersectObject(shell);
+    expect(-(hit?.point.z ?? 0) * way, `${String(x)}, ${String(y)}`).toBeGreaterThan(2.1);
+  }
+});
+
+it('keeps the film on its wings off the hatch, the motors and the stripe', () => {
+  const rows = Array.from({ length: FILM_ROWS }, (_, row) => filmRow(row));
+  expect(rows.every(([from, to]) => from >= 0 && to >= from && to <= 10)).toBe(true);
+  // Behind the hatch it starts further out than at the front.
+  expect(rows.at(-1)?.[0]).toBeGreaterThan(rows[0]?.[0] ?? Infinity);
+  expect(rows.reduce((sum, [from, to]) => sum + to - from, 0)).toBeGreaterThan(50);
 });

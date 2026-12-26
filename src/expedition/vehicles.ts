@@ -31,6 +31,7 @@ import type { Readings } from './helm-screen';
 import { crushing, FLOAT, LIGHTS, Manta, type Helm } from './manta';
 import { DUCTS, LAMPS, mantaParts, releaseManta, SEAT } from './manta-model';
 import { MantaCabin, MantaPaint, MantaView, type HullFrame } from './manta-view';
+import { nameplate } from './nameplate';
 import { FACE } from './pilot-figure';
 import { Sounder } from './sounder';
 import { SurfaceWake } from './surface-wake';
@@ -56,6 +57,8 @@ export interface Beam {
 interface PromptLabel {
   readonly text: string;
   readonly blocked?: boolean;
+  /** Stays in view where the words round it are left out. */
+  readonly name?: string;
 }
 interface Registrar {
   register(id: EntityId, verb: 'use', site?: undefined, label?: () => PromptLabel): Unsubscribe;
@@ -342,7 +345,7 @@ export class Vehicles implements GameSystem, AirPocket {
       );
     };
     label('', () => this.boardLabel(vessel));
-    label('_hold', () => ({ text: `Open the ${vessel.name}'s hold` }));
+    label('_hold', () => ({ text: 'Open the hold', name: nameplate(vessel) }));
     label('_hull', () => this.hullLabel(vessel));
   }
   private loosen({ physics }: GameServices, entry: Parked): void {
@@ -420,21 +423,25 @@ export class Vehicles implements GameSystem, AirPocket {
   }
 
   private condition(vessel: Vessel): string {
-    return `cell ${String(Math.ceil(vessel.charge * 100))}%, hull ${String(
-      Math.ceil(vessel.hull * 100),
-    )}%`;
+    return `${nameplate(vessel)}, hull ${String(Math.ceil(vessel.hull * 100))}%`;
   }
   private boardLabel(vessel: Vessel): PromptLabel {
+    const name = nameplate(vessel);
     return vessel.broken
-      ? { text: 'Its hull is breached. Patch it with seal paste.', blocked: true }
-      : { text: `Board the ${vessel.name}` };
+      ? { text: 'Its hull is breached. Patch it with seal paste.', name, blocked: true }
+      : { text: `Board the ${name}`, name };
   }
   private hullLabel(vessel: Vessel): PromptLabel {
-    if (vessel.hull > 0.995) return { text: `${vessel.name} · ${this.condition(vessel)}` };
+    const name = nameplate(vessel);
+    if (vessel.hull > 0.995) return { text: this.condition(vessel), name };
     const paste = this.patch();
     return paste
-      ? { text: `Patch the hull · 1 ${this.kit.name(paste)}` }
-      : { text: `Hull ${String(Math.ceil(vessel.hull * 100))}% · needs seal paste`, blocked: true };
+      ? { text: `Patch the hull · 1 ${this.kit.name(paste)}`, name }
+      : {
+          text: `Hull ${String(Math.ceil(vessel.hull * 100))}% · needs seal paste`,
+          name,
+          blocked: true,
+        };
   }
   /** Seal paste in the pack, or else in the hold. */
   private paste(vessel: Vessel): boolean {
@@ -448,7 +455,7 @@ export class Vehicles implements GameSystem, AirPocket {
   /** One pot of paste on whatever is worst. */
   private tend(vessel: Vessel): void {
     if (vessel.hull > 0.995) {
-      this.notify(`${vessel.name}: ${this.condition(vessel)}.`);
+      this.notify(`${this.condition(vessel)}.`);
       return;
     }
     const paste = this.patch();
@@ -539,7 +546,7 @@ export class Vehicles implements GameSystem, AirPocket {
     const vessel = this.held(key);
     if (!vessel) return { text: 'Dock · nothing in the cradle' };
     if (vessel.broken) return this.hullLabel(vessel);
-    return { text: `Board the ${vessel.name} · ${this.condition(vessel)}` };
+    return { text: `Board the ${this.condition(vessel)}`, name: nameplate(vessel) };
   }
   useDock(key: string): void {
     const vessel = this.held(key);

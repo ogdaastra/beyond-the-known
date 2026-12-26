@@ -963,7 +963,7 @@ function manta(w: Workbench): void {
   const { solid: f, glass } = w;
   f.block(walnut, [0.2, 0.022, 0.12], { at: [0, 0.012, 0] }, 0.008);
   f.block(brass, [0.09, 0.003, 0.028], { at: [0, 0.0235, 0.036] });
-  f.letters('MANTA', walnut, 0.012, { at: [0, 0.0256, 0.036], turn: [-Math.PI / 2, 0, 0] });
+  f.letters('MANTIS', walnut, 0.012, { at: [0, 0.0256, 0.036], turn: [-Math.PI / 2, 0, 0] });
   for (const side of [1, -1])
     f.rod(brass, [side * 0.03, 0.02, 0], [side * 0.012, 0.115, -0.01], 0.0035, 6);
   // She flies up and to the left, as they do when nobody is in a hurry.
