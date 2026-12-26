@@ -142,7 +142,7 @@ it('slams shut behind the hand that empties it, and lies there as large as befor
       .toArray()
       .every((side) => Math.abs(side - 1) < 1e-5),
   ).toBe(true);
-  expect(game.words()).toEqual(['Fingertrap clam · shut tight']);
+  expect(game.words()).toEqual(['Shut tight']);
   expect(game.cues).not.toContain('shell_part');
   expect(game.pearls()).toBe(1);
 });
@@ -156,6 +156,8 @@ it('opens again once there is another pearl in it', () => {
   expect(long).toBeGreaterThan(20);
   game.run(30, [], () => game.open() > 0.99);
   expect(game.open()).toBeGreaterThan(0.99);
+  expect(game.words()).toEqual(['Harvest']);
+  game.expedition.surveyed.add('dep_tide_pearl');
   expect(game.words()).toEqual(['Harvest Fingertrap clam']);
 });
 
@@ -166,6 +168,6 @@ it('is found shut after a reload, without a sound', () => {
   game.bus.emit('save:loaded', { slot: 'main_slot_1' } as never);
   game.run(3);
   expect(game.open()).toBeLessThan(0.01);
-  expect(game.words()).toEqual(['Fingertrap clam · shut tight']);
+  expect(game.words()).toEqual(['Shut tight']);
   expect(game.cues).toEqual([]);
 });
