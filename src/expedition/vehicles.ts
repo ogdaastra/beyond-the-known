@@ -1244,6 +1244,7 @@ export class Vehicles implements GameSystem, AirPocket {
           seat: this.seatPoint,
           ...this.asked,
           depth: eyeDepth,
+          daylight: services.sky?.daylight ?? 1,
           powered: live,
           lights: vessel.lights,
           flood: this.flood > -Infinity ? this.flood : null,

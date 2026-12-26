@@ -40,6 +40,21 @@ function natureOf(depth: number): readonly [falls: number, ash: number, alight: 
 }
 
 /**
+ * How much hangs in one part of the cube, from 0.1 to 1: in loose banks and strands, with nearly
+ * clear water between them. It meets itself at the sides of the cube, so that no edge ever shows.
+ */
+export function thickness(x: number, y: number, z: number): number {
+  const turn = (2 * Math.PI) / BOX;
+  const [a, b, c] = [x * turn, y * turn, z * turn];
+  // Bent by one another, or the banks would stand in rows.
+  const p = a + 0.9 * Math.sin(2 * b + c);
+  const q = b + 0.8 * Math.sin(c - 2 * a + 1.3);
+  const r = c + 0.9 * Math.sin(a + b + 4.1);
+  const banks = Math.sin(2 * p + r) + Math.sin(3 * q - p + 2) + Math.sin(2 * r - q + 5);
+  return 0.1 + 0.9 * MathUtils.smoothstep(banks, -0.9, 1.7);
+}
+
+/**
  * The sea is never empty. Dust, flakes that fall from above and small living specks drift round
  * the eye, brighten where sunlight or a lamp crosses them, and glow a little on their own in the
  * dark. Nothing is moved by the processor.
@@ -53,7 +68,10 @@ export function createSeaDrift(scene: Scene, light: ReturnType<typeof createSeaL
     return seed / 4294967296;
   };
   for (let i = 0; i < MANY; i++) {
-    for (let axis = 0; axis < 3; axis++) place[i * 3 + axis] = random() * BOX;
+    let x: number, y: number, z: number;
+    do [x, y, z] = [random() * BOX, random() * BOX, random() * BOX];
+    while (random() > thickness(x, y, z));
+    place.set([x, y, z], i * 3);
     const kind = random();
     // 0 is dust, 1 is a falling flake and 2 is alive.
     const what = kind < 0.74 ? 0 : kind < 0.86 ? 1 : 2;
