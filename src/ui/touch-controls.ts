@@ -39,7 +39,7 @@ const near: readonly (readonly InputAction[])[] = [
 ];
 /** In the corner, once More has been pressed. */
 const more = {
-  foot: ['lamp', 'glance', 'quick_use', 'recharge', 'build'],
+  foot: ['lamp', 'glance', 'quick_use', 'recharge', 'build', 'bare_hands'],
   helm: ['lamp', 'outside_view', 'quiet', 'horn', 'recharge'],
 } as const;
 /** Held on a keyboard. Both thumbs are busy here, so one tap begins it and the next one ends it. */

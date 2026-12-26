@@ -56,6 +56,7 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     suit: null as string | null,
     /** Where on an animal their hand is. */
     stroked: null as Vec3 | null,
+    bare: false,
   };
   const kit = new FirstPersonKit({
     movement: () => state.mode,
@@ -68,6 +69,7 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     find: () => ({ shape: 'stone', tint: '#ff0000' }),
     suit: () => state.suit,
     stroked: () => state.stroked,
+    bare: () => state.bare,
     ...(createKit && { createKit }),
     ...(picture && {
       senses: {
@@ -385,6 +387,30 @@ it('raises the tool that is asked for, and holds it steady at a run', () => {
   run(1);
   expect(shown('held-scanner')).toBe(true);
   expect(at('right-hand').y).toBeCloseTo(low, 1);
+});
+
+it('has bare hands once the scanner is put away, and gets it out for as long as it is used', () => {
+  const { state, held, run, shown } = mount();
+  run(0.5);
+  state.bare = true;
+  run(1);
+  expect(shown('held-scanner')).toBe(false);
+  // Something to scan is not a reason to have it out.
+  state.focused = true;
+  run(1);
+  expect(shown('held-scanner')).toBe(false);
+  held.add('scan');
+  run(0.8);
+  expect(shown('held-scanner')).toBe(true);
+  held.clear();
+  run(1);
+  expect(shown('held-scanner')).toBe(false);
+  state.bare = false;
+  run(1);
+  expect(shown('held-scanner')).toBe(true);
+  state.reduced = state.bare = true;
+  run(0.1);
+  expect(shown('held-scanner')).toBe(false);
 });
 
 it('holds a tool against the work with both hands, and pulls with a bare one', () => {

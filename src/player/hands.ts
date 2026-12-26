@@ -82,6 +82,8 @@ export interface Scene {
   readonly ready: boolean;
   /** One of the tools of the kit, or one that came from somewhere else. */
   readonly tool: Object3D | null;
+  /** They want nothing in their hands, and the tool only comes out to be used. */
+  readonly bare?: boolean;
   /** Held up although nothing is done with it. */
   readonly kept: boolean;
   /** How far through a movement of the work, from 0 to 1, or null. */
@@ -426,11 +428,15 @@ export class Hands {
     const wanted =
       both || (body.stroke > 0.3 && !ready) || body.climb > 0.3 || !!scene.ledge || scene.gliding;
     this.busy = wanted ? SETTLED : Math.max(0, this.busy - dt);
+    const bare = !!scene.bare;
     const empty =
-      !using && work === null && !scene.kept && (this.busy > 0 || scene.level * scene.look > 0.4);
+      !using &&
+      work === null &&
+      !scene.kept &&
+      (bare || this.busy > 0 || scene.level * scene.look > 0.4);
     const pace = (scene.ledge ? 2.6 : both ? 1.9 : 1) / STOW;
     this.stowed = still
-      ? 0
+      ? Number(bare && empty)
       : clamp(this.stowed + (empty || holding ? pace : using ? -1.5 / STOW : -1 / STOW) * dt, 0, 1);
 
     // One tool goes down out of view, and the next one comes up.
@@ -573,7 +579,7 @@ export class Hands {
 
   /** An empty hand closes when they are afraid, or cold. */
   private clench({ clench = 0, still, body }: Scene, i: 0 | 1, out: Pose): void {
-    const hard = still || i ? 0 : 0.42 * clench * (1 - 0.7 * smooth(body.stroke));
+    const hard = still || this.stowed < i ? 0 : 0.42 * clench * (1 - 0.7 * smooth(body.stroke));
     if (hard < 0.004) return;
     for (let f = 0; f < 4; f++) out[CURL + f] = mix(out[CURL + f] ?? 0, 1, hard);
     out[THUMB] = mix(out[THUMB] ?? 0, 0.8, hard);
