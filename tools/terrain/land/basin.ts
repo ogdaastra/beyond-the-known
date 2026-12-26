@@ -516,8 +516,13 @@ const tors: readonly (readonly [number, number, number, number, number])[] = [
 /** Fresh water, from where it comes out of the rock to where it goes, as x and z. */
 export const brooks: Readonly<Record<string, readonly P2[]>> = {
   river: [
-    [8, 252],
-    [6, 246],
+    [5.7, 265.5],
+    [6.1, 263],
+    [6.7, 259.6],
+    [5.3, 256],
+    [5.6, 252.6],
+    [5.2, 248.5],
+    [1, 243.6],
     [-14, 236],
     [-40, 222],
     [-56, 202],
@@ -1066,6 +1071,24 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       { wild: 0.3 },
     ),
     shaft([4, 245], { floor: 14.6, top: 31, low: 7.4, high: 5, wild: 0.6 }),
+    // Where the river comes out from under the cliff, and the bed it has worn to the edge of the pool.
+    bore(
+      [
+        [6.1, 17.5, 262.6, 0.85],
+        [5.6, 17.6, 267, 0.7],
+      ],
+      { wild: 0.25, k: 0.4 },
+    ),
+    cutting(
+      [
+        [6.1, 17.05, 263, 0.75],
+        [6.7, 16.98, 259.6, 0.6],
+        [5.3, 16.9, 256, 0.7],
+        [5.6, 16.78, 252.6, 0.8],
+        [5.5, 16.7, 249.5, 0.8],
+      ],
+      { lean: 0.9, wild: 0.3, k: 0.5, top: 18.4, paint: 'gravel' },
+    ),
   );
 
   // ---- The fall that fills the tarn, and the dry room behind it. ----

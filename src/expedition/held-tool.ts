@@ -8,7 +8,7 @@ import {
 } from 'three';
 import type { HeldReply } from './held.worker';
 import { unpack } from './packed';
-import { drawHeld, type HeldName } from './printed/held';
+import { drawHeld, type DrawnName } from './printed/held';
 
 /**
  * Paint, rubber, metal and glass on one drawing, told apart by what comes with each point. The
@@ -90,7 +90,7 @@ function speck(): BufferGeometry {
 export class HeldTools {
   private readonly solid = skin(false);
   private readonly clear = skin(true);
-  private readonly made = new Map<HeldName, Mesh>();
+  private readonly made = new Map<DrawnName, Mesh>();
   /** In place of a shape. Without normals, all that is drawn with a skin after it has flat faces. */
   private readonly speck = speck();
   private worker: Worker | null = null;
@@ -115,7 +115,7 @@ export class HeldTools {
     this.worker = worker;
   }
 
-  private start(name: HeldName): { readonly mesh: Mesh; readonly bare: boolean } {
+  private start(name: DrawnName): { readonly mesh: Mesh; readonly bare: boolean } {
     let mesh = this.made.get(name);
     if (!mesh) {
       mesh = new Mesh(this.speck, this.solid);
@@ -132,7 +132,7 @@ export class HeldTools {
     if (clear) mesh.add(new Mesh(clear, this.clear));
   }
 
-  get(name: HeldName): Mesh {
+  get(name: DrawnName): Mesh {
     const { mesh, bare } = this.start(name);
     if (bare && !this.worker) {
       const { solid, clear } = drawHeld(name);
