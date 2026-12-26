@@ -10,6 +10,7 @@ import {
 } from 'three';
 import type { Vec3, WaterMover } from '../../contracts';
 import { Mason, stone, tone, type CityServices } from '../city/mason';
+import { hoop } from '../city/hoop';
 import { buildStands, put, type Dial } from '../city/stands';
 import { haul } from '../../core';
 import { hitball, hitbox } from '../../core/hitbox';
@@ -73,24 +74,43 @@ function buildDuct(services: CityServices) {
   const { at, turn } = duct;
   // Its front is along +X before the turn.
   const face = turn + PI / 2;
-  for (let k = 0; k < 3; k++)
-    for (let i = 0; i < 12; i++) {
-      const a = ((i + 0.5) * PI) / 6;
-      const r = 2.5 + k * 0.22;
-      const c = put(at, face, r * cos(a), r * sin(a), -2.4 + k * 1.3);
-      const d = put(at, face, r * cos(a + PI / 6), r * sin(a + PI / 6), -2.4 + k * 1.3);
-      m.beam(c, d, 1.3, 0.5, k === 2 ? tone.alloy : 0x2d4354);
-    }
-  for (let i = 0; i < 6; i++) {
-    const a = (i * PI) / 6 + 0.12;
-    m.beam(
-      put(at, face, 2.3 * cos(a), 2.3 * sin(a), 0.1),
-      put(at, face, -2.3 * cos(a), -2.3 * sin(a), 0.1),
-      0.1,
-      0.7,
-      i % 2 ? tone.bright : tone.alloy,
+  for (let k = 0; k < 3; k++) {
+    const r = 2.5 + k * 0.22;
+    hoop(
+      m,
+      (a, out, side) =>
+        put(at, face, (r + out) * cos(a), (r + out) * sin(a), -2.4 + k * 1.3 + side),
+      {
+        ...{ parts: 24, thick: 0.25, wide: 0.65 },
+        colour: (i) => (k === 2 ? (i % 6 ? tone.alloy : tone.bright) : 0x2d4354),
+      },
     );
   }
+  // Vanes round a hub, each of them set at a slant.
+  for (let i = 0; i < 12; i++) {
+    const a = (i * PI) / 6 + 0.12;
+    const ring = (r: number, wide: number) =>
+      (
+        [
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+          [-1, 1],
+        ] as const
+      ).map(([s, t]) =>
+        put(
+          at,
+          face,
+          r * cos(a) - s * wide * sin(a),
+          r * sin(a) + s * wide * cos(a),
+          0.1 + s * 0.2 + t * 0.05,
+        ),
+      );
+    m.chain([ring(0.4, 0.09), ring(2.34, 0.42)], () => (i % 2 ? tone.bright : tone.alloy));
+  }
+  m.rod(put(at, face, 0, 0, -0.35), put(at, face, 0, 0, 0.55), 0.5, tone.alloy, {
+    ...{ sides: 12, loose: false },
+  });
   return m.build('expanse-duct', services, stone(0x101a20));
 }
 

@@ -30,7 +30,7 @@ export function buildStands(
   const step = 0.54 / Math.max(1, stops - 1);
   for (const { at, turn } of dials) {
     m.within([at[0], at[2]], () => {
-      m.block(put(at, turn, 0, 0.12, 0), [0.46, 0.14, 0.4], tone.deep, { turn });
+      m.block(put(at, turn, 0, 0.04, 0), [0.46, 0.22, 0.4], tone.deep, { turn });
       m.block(put(at, turn, 0, 0.6, 0), [0.34, 0.38, 0.28], tone.slate, { turn, taper: 0.08 });
       m.block(put(at, turn, 0, 1.03, 0), [0.42, 0.08, 0.34], tone.alloy, { turn });
       for (let i = 0; i < stops; i++) {
