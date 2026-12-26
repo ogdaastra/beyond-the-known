@@ -97,34 +97,15 @@ The planet, story, creatures and technology are its own. These are the games who
 Diving into somewhere beautiful that gets darker and stranger with depth, building what you need to go
 deeper, and the relief of the lights of home.
 
-| ![A sea-floor base](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/264710/ss_cebc378d2f7bc78978c21db4e3c5e12ccd067349.600x338.jpg)        | ![Home seen while swimming](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/264710/ss_623579a6693f6fc48033e619cacc4306f10eef15.600x338.jpg) |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ![The view from a cockpit](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/264710/ss_f0eeabe108c2bc2b3e370b9828fb280035b50db2.600x338.jpg) | ![A large submarine](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/264710/ss_9fdfcc7572ae22b4afa21e6de3b23c962ca5bb55.600x338.jpg)        |
-
 ### Outer Wilds
 
 What you know is your progress. Clues in different places fit together, and you are the one who works out
 how.
 
-| ![A small settlement under a huge sun](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/753640/ss_ec95a283483f0438be40d033f08b9d956e748d54.600x338.jpg) | ![Inside a homely wooden ship](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/753640/ss_8683942f8d09eec32daeebe94867287424968f97.600x338.jpg) |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-
 ### No Man's Sky
 
 Standing somewhere truly alien, under a strange sky, with a long way to walk in every direction.
 
-| ![A bright alien meadow with floating rock](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/275850/6c2ddcffe192b0e155a69aa2a1dd3f33b863033d/ss_6c2ddcffe192b0e155a69aa2a1dd3f33b863033d.600x338.jpg) | ![A green, hazy landscape](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/275850/53afb343452e839000d5eab38d0656fcdad9547b/ss_53afb343452e839000d5eab38d0656fcdad9547b.600x338.jpg) |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-
 ### ABZÛ
 
 Water that is bright and full of life, with shoals, shafts of light and huge gentle animals.
-
-| ![Light falling through tall kelp](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/384190/ss_71b3809eb957c8af9d43ef9d282f7ef3267d73db.600x338.jpg) | ![Shoals over a colourful sea bed](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/384190/ss_b5138022d32b69aa5157630dee665433934017d7.600x338.jpg) |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-
-Pictures are store screenshots shown from Steam. They belong to the makers of
-[Subnautica](https://store.steampowered.com/app/264710/),
-[Outer Wilds](https://store.steampowered.com/app/753640/),
-[No Man's Sky](https://store.steampowered.com/app/275850/) and
-[ABZÛ](https://store.steampowered.com/app/384190/).
