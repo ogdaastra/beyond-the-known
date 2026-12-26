@@ -57,6 +57,20 @@
   },
   {
     "schemaVersion": 1,
+    "id": "basin_burbles",
+    "region": "arrival_basin",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Burble",
+    "observation": "Seventy centimetres of soft felt, and always alone. It keeps to quiet shallow beds where nothing hunts. One day it hides its eyes behind its flippers, and comes out only for somebody who keeps still. Another day it swims straight up, warbles and holds up its head. Stroked from the brow backwards, it shuts its eyes and purrs.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["city_tagalongs"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
     "id": "fracture_foldfins",
     "region": "the_fracture",
     "type": "organism",

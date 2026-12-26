@@ -7,6 +7,7 @@ export * from './findings';
 export * from './ids';
 export * from './land';
 export * from './math';
+export * from './petting';
 export * from './player';
 export * from './quality';
 export * from './ride';
