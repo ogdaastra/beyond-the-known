@@ -1,6 +1,6 @@
 import type { Object3D } from 'three';
 import type { Vec3 } from '../../contracts';
-import { Mason, stone, type CityServices } from '../city/mason';
+import { carved, Mason, type CityServices } from '../city/mason';
 import { glowing } from '../glow';
 import { nearest, passing } from './flow';
 import { posts } from './plan';
@@ -28,10 +28,11 @@ export function mountPassages(services: CityServices) {
       },
     },
   };
-  const [m, lights] = [new Mason(), new Mason()];
-  layRoad(m, lights);
+  const [stones, metal, lights] = [new Mason(), new Mason(), new Mason()];
+  layRoad({ stones, metal, lights });
   const off = [
-    m.build('old-road', kept, stone(0x14181f)),
+    stones.build('old-road', kept, carved(0x14181f)),
+    metal.build('old-road-metal', kept, carved()),
     lights.build('old-road-lights', kept, glowing({ base: 0.9, swing: 0.9 })),
     world.addWaterMover?.(passing) ?? (() => undefined),
   ];
