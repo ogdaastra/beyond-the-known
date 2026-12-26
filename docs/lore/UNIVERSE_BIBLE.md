@@ -560,6 +560,13 @@ rooms, what lives there, and what it means.
    identical steward transit alcoves across `silent_city`, `drowned_expanse` and `the_fracture`
    reveals how small crews rotated across Orelis for centuries without ever building private homes,
    keeping watch with quiet devotion.
+   The first step towards it, `ins_taken_in_turns` (`spoilerTier: 1`), lies in the first shallow water.
+   Fifteen people shared one seat, and each had a mark of their own (`src/world/marks.ts`). The peg of
+   whoever was on watch stood in the hole by the seat (`basin_watch_pegs`). Two pairs of hollows face each
+   other before the seat over the pit, where one handed over to the next (`basin_pit_seat`), and a slab
+   shows four such moments in a row (`ruins_handover_slab`). The rows of fifteen on `expanse_watch_tally`
+   are the same fifteen places. The peg board is full because at the end they all went down at once.
+   The Chorus is the one watch without a relief, and the call to the player's ship asked for one.
 3. **`ins_opt_living_instruments` — The Tuned Biosphere (`spoilerTier: 2`):** Connecting native
    species discoveries across four regions (`basin_tide_glass_fronds`, `basin_chime_shell_echo`,
    `ruins_phase_drifters`, `fracture_still_motes`) reveals that Orelis's entire native biosphere
