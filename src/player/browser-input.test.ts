@@ -140,3 +140,37 @@ it('leaves Backquote uncancelled for the engine tools window handler', () => {
   expect(input.isDown('debug_menu')).toBe(true);
   expect(down('Space')).toBe(false);
 });
+
+it('takes the push of a thumb and the keys of a button, and never asks for the mouse', () => {
+  const { input, canvas, clock, doc } = setup();
+  vi.stubGlobal(
+    'KeyboardEvent',
+    class extends Event {
+      code: string;
+      constructor(type: string, { code, ...rest }: EventInit & { code: string }) {
+        super(type, rest);
+        this.code = code;
+      }
+    },
+  );
+  // Nothing in a test counts as done by hand, so it is said here.
+  (input as unknown as { take(device: string): void }).take('touch');
+  input.touch.move(0, 0.5);
+  expect(input.amount('move_forward')).toBe(0.5);
+  expect(input.amount('move_back')).toBe(0);
+  input.touch.look(10, -5);
+  expect(input.lookDelta()).toEqual([16, -8]);
+  canvas.dispatchEvent(new Event('click'));
+  expect(canvas.requestPointerLock).not.toHaveBeenCalled();
+  // The view is in the page, so what it hears the page hears.
+  canvas.addEventListener('keydown', (event) => {
+    doc.dispatchEvent(Object.assign(new Event('keydown'), { code: (event as KeyboardEvent).code }));
+  });
+  input.touch.press(['jump', 'swim_up'], true);
+  expect(input.wasPressed('jump')).toBe(true);
+  expect(input.isDown('swim_up')).toBe(true);
+  clock.frame++;
+  (input as unknown as { take(device: string): void }).take('keys');
+  expect(input.amount('move_forward')).toBe(0);
+  vi.unstubAllGlobals();
+});

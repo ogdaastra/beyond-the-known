@@ -281,9 +281,11 @@ export function createPauseMenu(
         shared = '';
         dialog.removeAttribute('data-capture');
         instructions.textContent =
-          input.device === 'pad'
-            ? 'Choose a button, then press the one that you want in its place.'
-            : 'Choose a key or a button, then press the one that you want in its place.';
+          input.device === 'touch'
+            ? 'A keyboard or a controller is needed to change these.'
+            : input.device === 'pad'
+              ? 'Choose a button, then press the one that you want in its place.'
+              : 'Choose a key or a button, then press the one that you want in its place.';
         refresh();
       }
       /** The key or button that they have chosen for whatever waits for one. */
@@ -430,7 +432,7 @@ export function createPauseMenu(
       }
       if (offerHints) field('notices', 'Notifications for finds and items');
       field('commentary', 'Notices and story text during play');
-      field('sensitivity', 'Mouse sensitivity', 0.1, 3, 0.1, '×');
+      field('sensitivity', 'Mouse and touch sensitivity', 0.1, 3, 0.1, '×');
       field('stickSpeed', 'Controller and keyboard look speed', 0.1, 3, 0.1, '×');
       field('invertY', 'Invert vertical look');
       currentGroup = group('Graphics');
@@ -689,21 +691,22 @@ export function createPauseMenu(
         settings.early = null;
         bus.emit('save:requested', { reason: 'auto' });
       });
-      // They are at another window. The mouse gives its pointer back then, but a controller has none.
+      // They are at another window. The mouse gives its pointer back then. A controller and a finger have none.
       window.addEventListener(
         'blur',
         () => {
-          if (!clock.paused && input.device === 'pad') open();
+          if (!clock.paused && input.device !== 'keys') open();
         },
         { signal },
       );
       let wasLocked = input.pointerLocked;
-      // With a controller they look around whether or not the mouse has been taken in.
+      // With a controller or a finger they look around whether or not the mouse has been taken in.
       const hideLook = () => {
-        look.hidden = !offerHints || input.device === 'pad';
+        look.hidden = !offerHints || input.device !== 'keys';
       };
       const showLook = () => {
-        const looks = input.pointerLocked || input.device === 'pad' || !!root.querySelector(BESIDE);
+        const looks =
+          input.pointerLocked || input.device !== 'keys' || !!root.querySelector(BESIDE);
         root.toggleAttribute('data-mouse-look', looks);
       };
       showLook();
@@ -718,7 +721,9 @@ export function createPauseMenu(
         () => {
           const locked = input.pointerLocked;
           showLook();
-          if (wasLocked && !locked && !dialog.open && !root.querySelector(BESIDE)) {
+          // Whoever touched the screen gave it back themselves, and plays on.
+          const lost = wasLocked && !locked && input.device !== 'touch';
+          if (lost && !dialog.open && !root.querySelector(BESIDE)) {
             open(true);
           }
           wasLocked = locked;
@@ -771,7 +776,7 @@ export function createPauseMenu(
       window.addEventListener(
         'mousedown',
         (event) => {
-          if (!capture || capture.pad) return;
+          if (!capture || capture.pad || input.device === 'touch') return;
           // A left click also works the menu, so it only counts on the box that waits for it.
           const again =
             event.target === capture.control && performance.now() - capture.since > STEADY;

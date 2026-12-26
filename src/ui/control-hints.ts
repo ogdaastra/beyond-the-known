@@ -8,7 +8,7 @@ function key(code: string): string {
 
 /** The four keys for walking, or the stick. */
 export function moveKeys(input: Pick<InputService, 'bindings' | 'device'>): string {
-  if (input.device === 'pad') return 'Left stick';
+  if (input.device !== 'keys') return keyName(input, 'move_forward');
   const bindings = input.bindings();
   return (['move_forward', 'move_left', 'move_back', 'move_right'] as const)
     .map((action) => key(bindings[action][0] ?? ''))
@@ -17,7 +17,7 @@ export function moveKeys(input: Pick<InputService, 'bindings' | 'device'>): stri
 
 export function controlHints(input: Pick<InputService, 'bindings' | 'device' | 'once'>) {
   const [scan, listen] = input.once ? ['Scan', 'Listen'] : ['Hold to scan', 'Hold to listen'];
-  if (input.device === 'pad')
+  if (input.device !== 'keys')
     return [
       [moveKeys(input), 'Move'],
       [keyName(input, 'scan'), scan],
@@ -65,17 +65,18 @@ export function createControlHints(input: InputService, dismiss: () => void) {
     refresh(enabled: boolean) {
       panel.hidden = !enabled;
       if (!enabled) return;
-      const pad = input.device === 'pad';
+      const { device } = input;
+      const free = device !== 'keys';
       const look = document.createElement('span');
       look.className = 'control-look';
       look.textContent = 'Click the view to look around · ';
       const rest = [
-        pad ? 'Right stick to look around' : '',
-        `${pad ? keyName(input, 'pause') : 'Esc'} to pause`,
+        free ? `Right ${device === 'pad' ? 'stick' : 'thumb'} to look around` : '',
+        `${free ? keyName(input, 'pause') : 'Esc'} to pause`,
         `${keyName(input, 'interact')} to interact`,
         `${keyName(input, 'inventory')} for pack, materials and findings`,
       ];
-      guide.replaceChildren(...(pad ? [] : [look]), rest.filter(Boolean).join(' · '));
+      guide.replaceChildren(...(free ? [] : [look]), rest.filter(Boolean).join(' · '));
       list.replaceChildren(
         ...controlHints(input).map(([keys, action]) => {
           const row = document.createElement('li');

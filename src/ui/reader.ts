@@ -107,7 +107,7 @@ export function storyReader(
       const canRead = () =>
         !Object.values(input.bindings()).some((codes) => codes.includes('KeyR'));
       /** A pad turns it with one of the shoulder buttons (src/ui/pad-menu.ts). */
-      const turnKey = () => (input.device === 'pad' ? codeName('PadRB') : 'R');
+      const turnKey = () => ({ pad: codeName('PadRB'), touch: 'Tap for', keys: 'R' })[input.device];
       // CSS flows a tall passage into columns at line boundaries. Only the
       // current column is in view. The footer and the motif stay in place.
       const columns = () => Math.max(1, Math.round(sheet.scrollWidth / (sheet.clientWidth || 1)));
@@ -120,7 +120,10 @@ export function storyReader(
         const position =
           count > 1 ? `Part ${column + 1}/${count}` : `${page + 1} / ${pages.length}`;
         keys.textContent =
-          position + (canRead() ? ` · ${turnKey()} ${more ? 'next' : 'close'}` : '');
+          position +
+          (input.device === 'touch' || canRead()
+            ? ` · ${turnKey()} ${more ? 'next' : 'close'}`
+            : '');
       };
       const rest = () => {
         window.clearTimeout(timer);
@@ -271,6 +274,11 @@ export function storyReader(
         else turn();
       };
       window.addEventListener('keydown', read);
+      card.addEventListener('click', () => {
+        if (card.hidden || clock.paused) return;
+        byHand = true;
+        turn();
+      });
       // The story presents synchronously after record. Fall back only for a standalone record.
       const pending = new Set<DiscoveryId>();
       off.push(
