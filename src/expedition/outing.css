@@ -19,7 +19,7 @@
   border-radius: 0.25rem;
 }
 /* The sheet of light over the wrist lets it through, and then neither can be read. */
-#ui-root:has(> dialog[open]) > .outing-strip {
+#ui-root:has(> dialog[open]:not([data-beside])) > .outing-strip {
   visibility: hidden;
 }
 [data-mouse-look] > .outing-strip {

@@ -9,7 +9,7 @@ import {
   type SaveSectionProvider,
   type Unsubscribe,
 } from '../contracts';
-import { FADE_MS, keyName, linger } from '../core';
+import { BESIDE, FADE_MS, keyName, linger } from '../core';
 import { moveKeys } from './control-hints';
 import './first-controls.css';
 
@@ -29,9 +29,12 @@ const places = z.enum(['land', 'water']);
 type Place = z.infer<typeof places>;
 const section = z.object({ due: z.array(places) });
 
-/** What somebody needs in the first minutes, and what they need once they are in the sea. */
-export const lists: Readonly<Record<Place, (input: Hands) => readonly Row[]>> = {
-  land: (input) => {
+/**
+ * What somebody needs in the first minutes, and what they need once they are in the sea. `points` is
+ * while a hologram beside them has the mouse.
+ */
+export const lists: Readonly<Record<Place, (input: Hands, points?: boolean) => readonly Row[]>> = {
+  land: (input, points) => {
     const pad = input.device === 'pad';
     const [scan, listen, gauges] = input.once
       ? ['Scan', 'Listen', 'Gauges']
@@ -40,7 +43,11 @@ export const lists: Readonly<Record<Place, (input: Hands) => readonly Row[]>> = 
       [moveKeys(input), 'Move', 'move_forward', 'move_back', 'move_left', 'move_right'],
       [
         pad ? 'Right stick' : 'Mouse',
-        pad || input.pointerLocked ? 'Look around' : 'Click the view, then look around',
+        points && !pad
+          ? 'Point, and look around at the edges'
+          : pad || input.pointerLocked
+            ? 'Look around'
+            : 'Click the view, then look around',
         'look',
       ],
       [keyName(input, 'sprint'), 'Run', 'sprint'],
@@ -144,7 +151,7 @@ export class FirstControls implements GameSystem {
 
   /** The keys can change under it, and so can what somebody plays with. */
   private write({ place, card, tried: done }: NonNullable<typeof this.list>, input: Hands): void {
-    const rows = lists[place](input).filter(([keys]) => keys);
+    const rows = lists[place](input, !!this.root.querySelector(BESIDE)).filter(([keys]) => keys);
     const now = JSON.stringify(rows);
     const list = card.firstElementChild;
     if (now !== this.drawn) {

@@ -9,7 +9,7 @@ import {
   type Unsubscribe,
   type VehicleDefinition,
 } from '../contracts';
-import { shut } from '../core';
+import { BESIDE, MENU, shut } from '../core';
 import { craftClass } from './crafts';
 import { el } from './el';
 import type { Bench, CraftBlock, Expedition, Ingredient } from './expedition';
@@ -414,14 +414,14 @@ export class KitMenu implements GameSystem {
 
   private begin(bench: Bench | null, tab: Page, { walk }: { walk: boolean }): void {
     const { services, dialog } = this;
-    if (!services || dialog.open || this.root.querySelector('dialog[open]')) return;
+    if (!services || dialog.open || this.root.querySelector(MENU)) return;
     this.tidy();
     this.lay.clear();
     this.bench = bench;
     const first = this.kit.pack.contents().findIndex(Boolean);
     this.picked = this.hold || first < 0 ? null : { place: 'pack', index: first };
     this.discarding = false;
-    this.relock = services.input.pointerLocked;
+    this.relock = services.input.pointerLocked || !!this.root.querySelector(BESIDE);
     this.sheet.lay();
     dialog.toggleAttribute('data-walk', walk && !services.clock.paused);
     dialog.setAttribute('aria-labelledby', this.heading.id);

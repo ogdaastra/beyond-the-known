@@ -1,32 +1,21 @@
 import type { GameServices } from '../../src/contracts';
 import { expect, test, type Page } from './play';
-import { enter, face, look, make, menu, outfit, pass, prompt, thing } from './field';
+import { enter, face, make, menu, outfit, pass, prompt, thing } from './field';
 
 type Host = Window & { __BTK__?: GameServices };
 
-const eye = (page: Page) =>
-  page.evaluate(() => (window as Host).__BTK__?.render.camera.position.toArray() ?? []);
-const projector = (page: Page) =>
-  page.evaluate(
-    () => (window as Host).__BTK__?.render.scene.getObjectByName('wall-projector')?.visible,
-  );
-
-/** Turn to the first sign that hangs beside the machine in the craft, which is the one for tools. */
-async function aimAtSign(page: Page) {
-  const at = await page.evaluate(() => {
-    const signs = (window as Host).__BTK__?.render.scene.getObjectByName('wall-signs');
-    if (!signs) throw new Error('No signs');
-    // It is a square metre, stretched. The first sign is near its upper corner on the left.
-    const { x, y, z } = signs.localToWorld(signs.position.clone().set(0, 0.2, 0.25));
-    return [x, y, z] as const;
+/** Where they stand, which way they look, and whether the mouse turns the view. */
+const self = (page: Page) =>
+  page.evaluate(() => {
+    const { position, rotation } = (window as Host).__BTK__?.render.camera ?? {};
+    return { x: position?.x ?? 0, yaw: rotation?.y ?? 0, held: !!document.pointerLockElement };
   });
-  await look(page, [...at]);
-  // What is looked at is found once a frame, and a click before that is still on the machine.
-  await pass(page, 0.3);
-  return /Tools and lamps/;
-}
+const front = [27.9, 8.3, 85.2] as const;
+const machine = [29.7, 9.4, 85.2] as const;
 
-test('the fabricator holds its own hologram up beside it, and takes it back', async ({ page }) => {
+test('the fabricator holds its hologram out to whoever walks up, who can go on walking', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -35,47 +24,52 @@ test('the fabricator holds its own hologram up beside it, and takes it back', as
     pack: [{ item: 'itm_horn_fibre', count: 4 }],
     handled: ['itm_horn_fibre'],
   });
-  await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
-  await expect(prompt(page)).toContainText('Fabricator');
-  const before = await eye(page);
-  await page.keyboard.press('e');
+  await page.mouse.move(640, 360);
+  await face(page, [25.4, 8.3, 85.2], [...machine]);
+  await pass(page, 0.5);
+  await expect(menu(page)).toHaveCount(0);
+
+  // It comes out by itself, and the mouse is a pointer. The game goes on, with the keys.
+  await page.keyboard.down('w');
   const sheet = page.getByRole('dialog', { name: 'Fabricator' });
   await expect(sheet).toHaveAttribute('data-stood', '');
+  await page.keyboard.up('w');
+  const near = await self(page);
+  expect(near.held).toBe(false);
+  await expect(sheet.locator(':focus')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as Host).__BTK__?.clock.paused)).toBe(false);
+  await page.keyboard.down('s');
+  await expect.poll(async () => (await self(page)).x).toBeLessThan(near.x - 0.15);
+  await page.keyboard.up('s');
+  await expect(sheet).toBeVisible();
+
+  // A thing is chosen with one click, and made with one more.
+  await face(page, [...front], [...machine]);
   for (const name of ['Make', 'Track', 'Close'])
     await expect(sheet.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
-  // It hangs in the world, on the right of the machine, and the game goes on.
-  const box = await sheet.boundingBox();
-  expect((box?.x ?? 0) + (box?.width ?? 0) / 2).toBeGreaterThan(660);
-  expect(await page.evaluate(() => (window as Host).__BTK__?.clock.paused)).toBe(false);
+  await expect(prompt(page)).toBeHidden();
   await make(page, 'Horn cord');
-  await page.keyboard.press('Escape');
-  await expect(menu(page)).toBeHidden();
-  // Its signs stay beside it for as long as somebody stands there, and the eyes are back.
-  await expect
-    .poll(async () => {
-      const after = await eye(page);
-      return Math.hypot(...before.map((v, i) => v - (after[i] ?? 0)));
-    })
-    .toBeLessThan(0.05);
-  expect(await projector(page)).toBe(true);
+  await (await thing(page, 'Horn cord')).click();
+  await expect(sheet.getByRole('status')).toContainText('Horn cord made', { timeout: 60000 });
 
-  // A click straight on one of the signs opens the hologram on that group.
-  const group = await aimAtSign(page);
-  await page.evaluate(() => {
-    document.dispatchEvent(new MouseEvent('mousedown', { button: 0 }));
-  });
-  await expect(sheet.getByRole('tab', { selected: true })).toHaveAccessibleName(group);
-  // A thing is chosen with one click, and made with one more.
-  await expect(sheet.getByRole('tab')).not.toHaveCount(1);
-  const cord = await thing(page, 'Horn cord');
-  await cord.click();
-  await expect(sheet.getByRole('status')).toBeEmpty();
-  await cord.click();
-  await expect(sheet.getByRole('status')).toContainText('made', { timeout: 60000 });
-  // Whoever walks off leaves it.
-  await page.keyboard.press('s');
-  await expect(menu(page)).toBeHidden();
-  await look(page, [20, 9, 85.2]);
-  await expect.poll(() => projector(page)).toBe(false);
+  // Put away by hand, it stays away until they have been somewhere else.
+  await page.keyboard.press('Escape');
+  await expect(menu(page)).toHaveCount(0);
+  await expect.poll(async () => (await self(page)).held).toBe(true);
+  await pass(page, 1);
+  await expect(menu(page)).toHaveCount(0);
+  await expect(prompt(page)).toContainText('Fabricator');
+  await face(page, [25.4, 8.3, 85.2], [...machine]);
+  await pass(page, 0.3);
+  await face(page, [...front], [...machine]);
+  await expect(sheet).toHaveAttribute('data-stood', '');
+
+  // Pushed to the edge the pointer turns the view, and whoever looks away has the mouse back.
+  const { yaw } = await self(page);
+  await page.mouse.move(8, 360, { steps: 5 });
+  await expect(menu(page)).toHaveCount(0);
+  const turned = await self(page);
+  expect(turned.held).toBe(true);
+  expect(turned.yaw).toBeGreaterThan(yaw + 0.4);
   expect(errors).toEqual([]);
 });

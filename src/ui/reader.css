@@ -77,7 +77,7 @@
   max-width: 50vw;
 }
 /* Nobody reads it behind a menu. */
-#ui-root:has(dialog[open]) > .story-reader {
+#ui-root:has(dialog[open]:not([data-beside])) > .story-reader {
   visibility: hidden;
 }
 @media (max-height: 700px), (max-width: 850px) {

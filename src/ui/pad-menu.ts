@@ -1,4 +1,4 @@
-import { reach, type Box } from '../core';
+import { BESIDE, reach, type Box } from '../core';
 import './pad-menu.css';
 
 /** Where each button goes. The left stick moves about like the four of the cross. */
@@ -42,7 +42,8 @@ export class PadMenus {
   private get dialog(): HTMLDialogElement | null {
     const on = document.activeElement?.closest<HTMLDialogElement>('dialog[open]');
     if (on) return on;
-    return [...this.root.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1) ?? null;
+    const all = [...this.root.querySelectorAll<HTMLDialogElement>('dialog[open]')];
+    return all.findLast((each) => !each.matches(BESIDE)) ?? all.at(-1) ?? null;
   }
 
   /** The wrist leaves them their legs, so there the stick walks and only the cross moves about. */
@@ -58,6 +59,7 @@ export class PadMenus {
       return false;
     }
     if (dialog.hasAttribute('data-capture')) return false;
+    const beside = dialog.matches(BESIDE);
     const way = ways[code];
     if (way) {
       this.go(dialog, way);
@@ -65,16 +67,19 @@ export class PadMenus {
     }
     switch (code) {
       case 'PadA':
-        this.use(dialog);
+        // It came up by itself just now, and they may have meant to jump.
+        if (!dialog.hasAttribute('data-fresh')) this.use(dialog);
         return true;
       case 'PadX': {
+        // They look at something else that can be used.
+        if (dialog.hasAttribute('data-other')) return false;
         const more = this.on(dialog)?.matches('[data-swift]') && this.actions(dialog);
         if (more) this.focus(more);
         return !!more;
       }
       case 'PadMenu':
         // The pause menu knows its own button, wherever that has been moved to.
-        if (dialog.classList.contains('pause-menu')) return false;
+        if (beside || dialog.classList.contains('pause-menu')) return false;
         this.leave(dialog);
         return true;
       case 'PadB': {

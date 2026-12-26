@@ -63,6 +63,6 @@
     --across: 2;
   }
 }
-#ui-root:has(> dialog[open]) > .first-controls {
+#ui-root:has(> dialog[open]:not([data-beside])) > .first-controls {
   visibility: hidden;
 }
