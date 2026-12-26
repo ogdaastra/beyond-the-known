@@ -1,4 +1,5 @@
 import type { Blend, Cut, Source } from './source';
+import { usc } from './source';
 
 /** Where archive.org keeps each of these boxes of tape. */
 const shelves = {
@@ -735,7 +736,37 @@ const { cuts: _submerged, ...submerged } = from(
 );
 
 /** What a machine nobody has built yet sounds like, out of ones that somebody has. */
+const gurgles = usc(
+  'ia601600.us.archive.org/12/items/Red_Library_Water_1',
+  'R13-57-Heavy Water Gurgles',
+  [],
+);
+const bathtub = usc(
+  'ia601600.us.archive.org/12/items/Red_Library_Water_1',
+  'R23-23-Water in Bathtub',
+  [],
+);
+
 export const machines: readonly Blend[] = [
+  {
+    // A small room empties through its floor. It slops about, the note climbs as less is left, and
+    // the last of it is sucked down with air in it.
+    name: 'water-out',
+    takes: [
+      [
+        { from: gurgles, at: [2.5, 5], speed: [0.8, 1.35], fade: [0.25, 0.5] },
+        { from: bathtub, at: [11.4, 13.5], above: 160, fade: [0.2, 0.7], level: 0.6 },
+        {
+          from: gurgles,
+          at: [9.4, 11],
+          speed: [1.2, 1.9],
+          after: 1.85,
+          fade: [0.06, 0.5],
+          level: 0.75,
+        },
+      ],
+    ],
+  },
   {
     // The scanner's collar winds up while its counter ticks. A scan takes a second.
     name: 'scanner',

@@ -249,6 +249,11 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     gain: 0.34,
     caption: 'A hand pump creaks.',
   }),
+  cue('water_out', {
+    takes: takes('tools/water-out', 1),
+    gain: 0.4,
+    caption: 'Water runs out through the floor.',
+  }),
   cue('glass_tap', { takes: takes('tools/glass-tap', 1), gain: 0.08, vary: 0.05 }),
   cue('rest_down', { takes: takes('tools/cloth-down', 1), gain: 0.23 }),
   cue('power_low', { takes: takes('tools/buzz-low', 1), gain: 0.39, speed: 0.7 }),
