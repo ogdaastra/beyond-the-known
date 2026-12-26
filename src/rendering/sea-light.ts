@@ -105,9 +105,18 @@ const light = `
         * smoothstep(38.0, 95.0, depth) * (1.0 - roomed);
       day += diffuseColor.rgb * vec3(1.25, 1.08, 0.58) * smoothstep(170.0, 315.0, depth)
         * (0.62 - 0.38 * seaUp.y) * (1.0 - roomed);
+      #ifdef SKY_KNOWN
+        // In a cave the eye opens wider still. It is enough for shapes and for the way out, but not
+        // for colours, and each side of a rock is a little different. The land does not know its
+        // sky below 70 m; there the light of the halls takes over.
+        day += (0.06 + 0.94 * diffuseColor.rgb) * vec3(0.064, 0.19, 0.215) * (1.0 - roomed)
+          * (0.6 + 0.3 * seaUp.y + 0.35 * dot(seaUp, vec3(0.6, 0.0, 0.8)))
+          * smoothstep(3.0, 14.0, depth) * (1.0 - smoothstep(46.0, 64.0, depth))
+          * (1.0 - smoothstep(0.02, 0.3, skyOpen));
+      #endif
       // What shines in a hall lights the rock round it.
       if (seaGlowCount > 0 && roomed < 1.0)
-        day += 1.8 * (1.0 - roomed) * (0.03 + 0.97 * diffuseColor.rgb) * seaGlowOn(seaPosition, seaUp, 0.3);
+        day += 2.5 * (1.0 - roomed) * (0.05 + 0.95 * diffuseColor.rgb) * seaGlowOn(seaPosition, seaUp, 0.3);
       // Under that floor every depth has a light of its own.
       if (roomed > 0.0) {
         day += roomed * (0.03 + 0.97 * diffuseColor.rgb) * seaRoomLight(seaPosition, seaUp, depth);
