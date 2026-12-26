@@ -91,3 +91,13 @@ it('knows where tears in the bed have been closed since the eighth', () => {
   ] as const)
     for (const land of [2, 5, 7, 8]) expect(sameLand(land, [...at]), at.join()).toBe(false);
 });
+
+it('knows where beds of rock have come up since the ninth', () => {
+  for (const at of [
+    [16, 8, 80],
+    [290, 20, 110],
+    [450, -18, 230],
+  ] as const)
+    expect(sameLand(9, [...at]), at.join()).toBe(true);
+  for (const land of [3, 6, 8, 9]) expect(sameLand(land, [430, -15, 340])).toBe(false);
+});
