@@ -36,6 +36,8 @@ const preferences = z.object({
   noticeTime: z.number().int().min(100).max(300).default(100),
   /** How much the view moves with the body that carries it, in percent. */
   headMotion: z.number().int().min(0).max(100).default(100),
+  /** How hard the motors of a controller turn, in percent. */
+  rumble: z.number().int().min(0).max(100).default(100),
   /** How far the view goes along with the pointer while a hologram is up, in percent. */
   pointerDrift: z.number().int().min(0).max(200).default(100),
   /** A fabricator holds its hologram up as soon as somebody stands before it. */
@@ -105,6 +107,7 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     controlHints: false,
     noticeTime: 100,
     headMotion: 100,
+    rumble: 100,
     pointerDrift: 100,
     makersGreet: true,
     toggleRun: false,
@@ -162,6 +165,10 @@ export class Settings {
         return [x, invertY ? -y : y];
       },
       stickDelta: () => input.stickDelta(),
+      shake: (low, high, pull = 0) => {
+        const much = this.values.rumble / 100;
+        input.shake?.(low * much, high * much, pull * much);
+      },
       get device() {
         return input.device;
       },
