@@ -24,6 +24,8 @@ export const DEFAULT_BINDINGS: Readonly<Record<InputAction, readonly string[]>> 
   quick_use: ['KeyG', 'PadUp'],
   recharge: ['KeyB', 'PadDown'],
   build: ['KeyN', 'PadLeft'],
+  // Only a vessel has a horn, and nobody at its wheel has anything in their hands.
+  bare_hands: ['KeyH', 'PadRight'],
   quiet: ['KeyX', 'PadRB'],
   outside_view: ['KeyT', 'PadRS'],
   horn: ['KeyH', 'PadRight'],
