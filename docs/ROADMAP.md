@@ -11,8 +11,8 @@ Last brought up to date on 25 December 2026.
 - **A seventh region that is all under water,** deeper than any of the others, in four levels one under the
   other. Each has its own rock, light, plants, animals, dangers, materials and finds. Depth, heat and air are
   all that stops you there, and what you make on one level lets you live on the next.
-- **Getting about and finding out:** walking, climbing, diving, scanning, listening, and open questions that
-  what you find answers, in any order.
+- **Getting about and finding out:** walking, climbing, diving, scanning, listening, and working out
+  what happened from what you find, in any order.
 - **Making:** gathering, salvage, plans pieced together by scanning broken equipment under water (the
   basics close by and shallow, the best of it deep), equipment made at a bodger with a
   hologram in its frame, and homes on land and under water that you can

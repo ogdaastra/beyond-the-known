@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import {
   discoveryId,
-  insightId,
   regionId,
   SYSTEM_ORDER,
   type ContentService,
@@ -15,7 +14,6 @@ import {
   type FindingsService,
   type GameSystem,
   type SaveSectionProvider,
-  type StoryThreadDefinition,
   type Unsubscribe,
 } from '../contracts';
 
@@ -53,7 +51,7 @@ interface Deps {
   readonly content: Pick<ContentService, 'bundle' | 'discovery' | 'insight' | 'region'>;
   readonly discovery: Pick<
     DiscoveryService,
-    'recordedDiscoveries' | 'isRecorded' | 'earnedInsights' | 'hasInsight'
+    'recordedDiscoveries' | 'isRecorded' | 'earnedInsights'
   >;
   readonly bus: EventBus;
   /** How deep what the player wears bears the water. */
@@ -61,14 +59,12 @@ interface Deps {
 }
 
 /**
- * Sorts what has been found for whoever shows it. It holds no order of its own: a question opens
- * with the first find that bears on it, whichever that is, and depth alone decides what is in reach.
+ * Sorts what has been found for whoever shows it. It holds no order of its own:
+ * depth alone decides what is in reach.
  */
 export class Findings implements FindingsService, GameSystem {
   readonly id = 'findings';
   readonly order = SYSTEM_ORDER.discovery;
-  private readonly threadsOf = new Map<string, string[]>();
-  private readonly questions: readonly StoryThreadDefinition[];
   private readonly layers: readonly DepthBandDefinition[];
   private readonly off: Unsubscribe[] = [];
   private seen = new Set<string>();
@@ -77,12 +73,7 @@ export class Findings implements FindingsService, GameSystem {
   private old = false;
 
   constructor(private readonly deps: Deps) {
-    const story = deps.content.bundle.story?.[0];
-    this.questions = story?.threads ?? [];
-    this.layers = story?.depths ?? [];
-    for (const { id, leads, also } of this.questions)
-      for (const find of [...leads.map(({ discovery }) => discovery), ...also])
-        this.threadsOf.set(find, [...(this.threadsOf.get(find) ?? []), id]);
+    this.layers = deps.content.bundle.story?.[0]?.depths ?? [];
   }
 
   init() {
@@ -91,7 +82,6 @@ export class Findings implements FindingsService, GameSystem {
       bus.on('discovery:recorded', ({ discovery: id }) => {
         const def = content.discovery(id);
         if (!def) return;
-        const threads = this.threadsOf.get(id) ?? [];
         bus.emit('findings:added', {
           entry: 'finding',
           id,
@@ -99,18 +89,7 @@ export class Findings implements FindingsService, GameSystem {
           ...this.kin(def),
           category: categoryOf(def),
           how: manner[def.trigger],
-          story: threads.length > 0,
         });
-        for (const thread of this.questions) {
-          if (!threads.includes(thread.id) || this.found(thread).length !== 1) continue;
-          bus.emit('findings:added', {
-            entry: 'thread',
-            id: thread.id,
-            title: thread.title,
-            how: 'seen',
-            story: true,
-          });
-        }
       }),
       bus.on('insight:earned', ({ insight }) => {
         const title = content.insight(insight)?.title;
@@ -120,7 +99,6 @@ export class Findings implements FindingsService, GameSystem {
             id: insight,
             title,
             how: 'understood',
-            story: true,
           });
       }),
       bus.on('player:dive-changed', ({ depth }) => {
@@ -144,10 +122,9 @@ export class Findings implements FindingsService, GameSystem {
 
   entries(): readonly Finding[] {
     const { content, discovery } = this.deps;
-    const notes = new Map<string, string[]>();
-    for (const { insight } of discovery.earnedInsights())
-      for (const { discovery: id, annotation } of content.insight(insight)?.recontextualizes ?? [])
-        notes.set(id, [...(notes.get(id) ?? []), annotation]);
+    const earned = discovery
+      .earnedInsights()
+      .flatMap(({ insight }) => content.insight(insight) ?? []);
     return this.known().map(({ def, depth, record }) => ({
       id: def.id,
       category: categoryOf(def),
@@ -155,42 +132,19 @@ export class Findings implements FindingsService, GameSystem {
       ...this.kin(def),
       text: def.observation,
       ...(def.storyMoment && { story: def.storyMoment.body }),
-      notes: notes.get(def.id) ?? [],
+      notes: earned.flatMap(({ recontextualizes }) =>
+        recontextualizes.flatMap(({ discovery: id, annotation }) =>
+          id === def.id ? annotation : [],
+        ),
+      ),
+      insights: earned
+        .filter(({ supportedBy }) => supportedBy.includes(def.id))
+        .map(({ id, title, statement }) => ({ id, title, text: statement })),
       place: content.region(regionId(def.region))?.name ?? 'Unknown region',
       depth: depth === null ? null : Math.round(depth),
       seconds: record.playtimeSeconds,
-      threads: this.threadsOf.get(def.id) ?? [],
       fresh: !this.seen.has(def.id),
     }));
-  }
-
-  threads() {
-    const { content, discovery } = this.deps;
-    const reach = this.deps.reach();
-    return this.questions.flatMap((thread) => {
-      const findings = this.found(thread);
-      if (!findings.length) return [];
-      const { id, title, question, answer } = thread;
-      return {
-        id,
-        title,
-        question,
-        state: discovery.hasInsight(insightId(answer)) ? ('answered' as const) : ('open' as const),
-        findings,
-        leads: thread.leads
-          .filter((lead) => !discovery.isRecorded(discoveryId(lead.discovery)))
-          .map((lead) => {
-            const def = content.discovery(discoveryId(lead.discovery));
-            const depth = Math.round(lead.depth ?? (def && depthOf(def)) ?? 0);
-            return { text: lead.text, depth, reachable: depth <= reach };
-          })
-          .sort((a, b) => a.depth - b.depth),
-        realisations: [...thread.realisations, answer].flatMap((each) => {
-          const insight = discovery.hasInsight(insightId(each)) && content.insight(insightId(each));
-          return insight ? { id: each, title: insight.title, text: insight.statement } : [];
-        }),
-      };
-    });
   }
 
   depths() {
@@ -252,12 +206,6 @@ export class Findings implements FindingsService, GameSystem {
     });
   }
 
-  private found({ id }: StoryThreadDefinition) {
-    return this.deps.discovery
-      .recordedDiscoveries()
-      .flatMap(({ discovery }) => (this.threadsOf.get(discovery)?.includes(id) ? discovery : []));
-  }
-
   private sink(depth: number) {
     if (depth <= this.deepest) return;
     const before = this.deepest;
@@ -270,7 +218,6 @@ export class Findings implements FindingsService, GameSystem {
           id,
           title: name,
           how: 'seen',
-          story: true,
         });
   }
 }

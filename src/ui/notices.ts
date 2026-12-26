@@ -24,7 +24,6 @@ const senses: Readonly<Record<Added['how'], readonly [MenuIcon, string]>> = {
 };
 /** The sign on it and the small words over the title. */
 export function heading({ entry, how }: Pick<Added, 'entry' | 'how'>): readonly [MenuIcon, string] {
-  if (entry === 'thread') return ['question', 'New question'];
   if (entry === 'realisation') return ['insight', 'Understood'];
   if (entry === 'depth') return ['depth', 'New depth reached'];
   return senses[how];
