@@ -1,7 +1,7 @@
 import type { Vec3 } from '../contracts';
+import type { Room } from '../core/walls';
 import { settle } from './land';
-import type { Round } from './round';
-import { type Point } from './round';
+import { lift, swims, type Point, type Round } from './round';
 import { apart, ease, type Sea } from './sea';
 import { Temper, type Nature } from './temper';
 
@@ -37,6 +37,7 @@ export class Lampline {
   /** The one that is nearest to whoever is there. */
   nearest = LINKS >> 1;
   far = Infinity;
+  private room: Room | null = null;
   private drawn = 0;
   private readonly spot: Point = [0, 0, 0];
 
@@ -48,6 +49,7 @@ export class Lampline {
   update(sea: Sea, dt: number, hour: number, eye: Vec3): void {
     const { round, links, lights, temper, spot } = this;
     const s = this.start + hour * PACE;
+    round.heed(sea.walls, (this.room ??= swims(sea, 1.6, -3, 1)), dt);
     round.sample(s, spot);
     if (apart(spot, eye) > FAR + (LINKS * LINK) / 2) {
       this.far = Infinity;
@@ -63,7 +65,9 @@ export class Lampline {
     let [least, near] = [Infinity, anchor];
     links.forEach((link, i) => {
       // It draws in towards the place that was touched.
-      round.sample(s + (LINKS / 2 - anchor) * LINK + (anchor - i) * gap, link);
+      const along = s + (LINKS / 2 - anchor) * LINK + (anchor - i) * gap;
+      round.sample(along, link);
+      lift(sea, round, along, link, 2.6);
       const sway = 1 - 0.7 * this.drawn;
       link[0] += 0.5 * sway * sin(i * 0.31 - sea.time * 0.42);
       link[1] += 0.75 * sway * sin(i * 0.23 - sea.time * 0.33 + 1.1);

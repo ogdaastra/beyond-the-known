@@ -25,7 +25,7 @@ const GLARE = 0.14;
  * with it, and it never gets all the way through.
  */
 export class Rasp {
-  readonly rover = new Rover(0.4, 1.2);
+  readonly rover = new Rover(0.4, 1.2, { girth: 0.25, fore: 0.25, aft: 0.3 });
   mood: RaspMood = 'lying';
   glow = 0;
   /** Set for one frame. */

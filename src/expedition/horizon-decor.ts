@@ -56,7 +56,7 @@ export const pieces: readonly Piece[] = [
   piece('floor', 'helmet', 'Old diving helmet', ['copper_wire', 4], ['fused_glass', 1]),
   piece('top', 'garden', 'Little garden', ['rust_clay', 1], ['cloud_moss', 1]),
   piece('top', 'shells', 'Shells under glass', ['shell_chalk', 3], ['fused_glass', 1]),
-  piece('top', 'manta', 'Model of the Manta', ['horn_fibre', 1], ['shell_lacquer', 1]),
+  piece('top', 'manta', 'Model of the Mantis', ['horn_fibre', 1], ['shell_lacquer', 1]),
   piece('top', 'lantern', 'Storm lantern', ['copper_wire', 1], ['dusk_oil', 1]),
   piece('top', 'books', 'Stack of books', ['paper_lichen', 3]),
   piece('top', 'chess', 'Chess board', ['shell_chalk', 1], ['weightstone', 1]),

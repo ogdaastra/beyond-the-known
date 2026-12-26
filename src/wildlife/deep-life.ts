@@ -8,6 +8,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { AT_ONCE, footing } from '../core/walls';
 import { Cast, type Part } from './cast';
 import { Cinderback } from './cinderback';
 import { Comber } from './comber';
@@ -102,6 +103,8 @@ export class DeepLife implements GameSystem {
   private readonly off: Unsubscribe[] = [];
   private readonly sea: Sea;
   private readonly bed: Footing;
+  /** The same bed, for somebody who needs more of it. */
+  private readonly wide: Footing;
   private readonly names = new Map<DeepHabit, string>();
   private readonly shove: Point = [0, 0, 0];
   private readonly spot: Point = [0, 0, 0];
@@ -122,7 +125,8 @@ export class DeepLife implements GameSystem {
   ) {
     // It is always night here.
     this.sea = Object.create(sea, { dark: { value: 1 } }) as Sea;
-    this.bed = { floor: (x, z, below) => sea.floor(x, z, below), clear: () => true };
+    this.bed = { floor: (x, z, below) => sea.floor(x, z, below), clear: footing(sea.walls, 0.8) };
+    this.wide = { floor: this.bed.floor, clear: footing(sea.walls, 2.2) };
   }
 
   init(services: GameServices): void {
@@ -372,13 +376,13 @@ export class DeepLife implements GameSystem {
   }
 
   private thread(cast: Cast<DeepHabit>, dt: number, seconds: number): void {
-    const { skeins, deep, frights, spot } = this;
+    const { skeins, deep, frights, spot, sea } = this;
     const herd = cast.herd('threads_current');
     let slot = 0;
     for (const one of skeins) {
       if (!herd || !this.near('threads_current', one.ground.at)) continue;
       const { body, ground, tie } = one;
-      one.update(deep, dt, seconds, frights);
+      one.update(deep, dt, seconds, frights, sea);
       if (tie < 0.15 && one.tie >= 0.15 && apart(ground.at, cast.eye) < 45)
         cast.sing('skein_tie', ground.at, 90);
       for (let i = 0; i < ground.count; i++, slot++) {
@@ -427,7 +431,9 @@ export class DeepLife implements GameSystem {
     for (const one of combers) {
       if (!this.near('climbs_sand', one.ground.at)) continue;
       const before = one.mood;
+      const stood = one.seated;
       one.update(bed, dt, pull, cast.eye, visitor.near ? visitor.speed : 0);
+      sea.walls.shoo(one.walker.position, 0.6, stood ? dt : AT_ONCE);
       if (!one.seated) continue;
       const { position } = one.walker;
       const far = apart(position, cast.eye);
@@ -554,7 +560,7 @@ export class DeepLife implements GameSystem {
     const herd = cast.herd('lies_in_wait');
     let shown = 0;
     for (const one of latelights) {
-      if (!this.near('lies_in_wait', one.home)) continue;
+      if (!this.near('lies_in_wait', one.home) || sea.walls.holds(one.home, 2)) continue;
       one.update(sea, dt, seconds);
       if (!one.seated) continue;
       const { position, lamp, temper, light, fingers } = one;
@@ -585,12 +591,14 @@ export class DeepLife implements GameSystem {
   }
 
   private guard(cast: Cast<DeepHabit>, dt: number, seconds: number): void {
-    const { cinderbacks, sea, bed, deep } = this;
+    const { cinderbacks, sea, wide, deep } = this;
     const herd = cast.herd('guards_heat');
     let shown = 0;
     for (const one of cinderbacks) {
       if (!this.near('guards_heat', one.ground.at)) continue;
-      one.update(sea, bed, deep, dt, seconds);
+      const lay = one.seated;
+      one.update(sea, wide, deep, dt, seconds);
+      sea.walls.shoo(one.walker.position, 1.8, lay ? dt : AT_ONCE);
       if (!one.seated) continue;
       const { walker, temper, plates, sunk } = one;
       const { position } = walker;
@@ -607,7 +615,7 @@ export class DeepLife implements GameSystem {
   }
 
   private skate(cast: Cast<DeepHabit>, dt: number, seconds: number, beat: boolean): void {
-    const { saltskates, deep } = this;
+    const { saltskates, deep, sea } = this;
     const herd = cast.herd('skates_brine');
     let shown = 0;
     let nearest = Infinity;
@@ -615,7 +623,7 @@ export class DeepLife implements GameSystem {
     for (const one of saltskates) {
       const { position, index, stroke } = one;
       if (!this.near('skates_brine', position)) continue;
-      one.update(deep, dt, seconds, cast.eye);
+      one.update(deep, dt, seconds, cast.eye, sea.walls);
       const off = apart(position, cast.eye);
       if (off < nearest) [nearest, voice] = [off, position];
       const size = 0.8 + 0.5 * chance(index * 2.7);
@@ -635,6 +643,7 @@ export class DeepLife implements GameSystem {
       if (!this.near('stands_in_ooze', one.ground.at)) continue;
       if (!one.seated && !one.settle((x, z, below) => sea.floor(x, z, below))) continue;
       const { position, size, fold } = one;
+      if (sea.walls.covers(position, 2.8 * size, 0.6)) continue;
       one.update(dt, seconds, cast.eye, great?.throat ?? position, call);
       if (fold < 0.2 && one.fold >= 0.2) cast.sing('listener_fold', position, 60);
       mien?.setXYZ(shown, one.fold, one.pitch, 0);

@@ -300,7 +300,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     gain: 0.39,
     caption: 'Water drains from the cabin.',
   }),
-  ...spoken('manta_swell', 'Water rushes past. The Manta is carried along.', {
+  ...spoken('manta_swell', 'Water rushes past. The Mantis is carried along.', {
     takes: takes('world/water-swell', 1),
     gain: 0.3,
     wet: true,

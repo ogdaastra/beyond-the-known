@@ -5,6 +5,7 @@ import { duct, pylons, splinters, vault } from './expanse/plan';
 import * as red from './fracture/plan';
 import * as under from './hollow/plan';
 import { plumes, posts, streams } from './passages/plan';
+import * as works from './shelf/plan';
 import { LIP, mouth, outlet, post, rise, ways } from './sounding/plan';
 import { footprints as passed } from './wayside/plan';
 import { footprints } from './wrecks/plan';
@@ -44,6 +45,30 @@ export const farPlaces: readonly Clear[] = [
   // The two ends of the ledges beside the dish.
   ...[ledges.from - 0.05, ledges.to + 0.05].map((turn) =>
     round([dish[0] + 5.4 * Math.cos(turn), dish[1], dish[2] + 5.4 * Math.sin(turn)], 1.1),
+  ),
+  // The lower works: along the runners, round the pipes and the dish, before the shutter, and at the
+  // feet of the blades.
+  ...works.runners.flatMap(({ x, end }) =>
+    along(
+      [
+        [x, -12, -171],
+        [x, -12, -182],
+        [x, -14, end],
+      ],
+      1.3,
+    ),
+  ),
+  ...[-0.45, -0.15, 0.15, 0.45].map((turn) => {
+    const [x, y, z] = works.pile.at;
+    const far = works.pile.r + 0.4;
+    return round([x + far * Math.cos(turn), y, z + far * Math.sin(turn)], 2);
+  }),
+  round(works.ladle, 6.2),
+  ...[-6.5, -3.5, 0, 3.5, 6.5].map((on) =>
+    round([works.gate[0] + on ** 2 / 19 + 0.6, works.gate[1], works.gate[2] + on], 2.2),
+  ),
+  ...works.blades.flatMap(({ x }) =>
+    [-7, -4.5, 4.5, 7].map((on) => round([x, works.hollow.foot, works.hollow.at[2] + on], 1.6)),
   ),
   round(red.lip.at, 12.6),
   round(red.niche.at, 3.4),

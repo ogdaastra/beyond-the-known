@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { Walls } from '../../src/core/walls';
 import type { CreatureDefinition } from '../../src/contracts';
 import { chunkIndex } from '../../src/world/chunk-grid';
 import { readTile } from '../../src/world/terrain/decode';
@@ -76,7 +77,7 @@ describe('the ways of the giants', () => {
   it('gives the one that flies room under both of its wings, wherever it turns over', () => {
     const blooms = (creature('expanse_bloom').grounds ?? []).map(({ at }) => at);
     const one = new Overcast(flier, 0, blooms);
-    const water = { still: true } as Sea;
+    const water = { still: true, walls: new Walls() } as Sea;
     let turns = 0;
     let least = 99;
     for (let s = 0; s < flier.length; s += 5) {

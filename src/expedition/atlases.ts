@@ -24,6 +24,7 @@ import { FLEET_LIMIT, type Launch, type Vessel } from './fleet';
 import { GroundShade } from './ground-shade';
 import { Headlights } from './headlights';
 import { crushing } from './manta';
+import { nameplate } from './nameplate';
 import type { Prize } from './prize';
 import { SettleIn, smooth } from './step-in';
 import type { Pose } from './strider';
@@ -120,6 +121,13 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
   readonly id = 'atlases';
   readonly order = SYSTEM_ORDER.gameplay + 2;
   readonly craft = 'atlas';
+  // Its cockpit. Between the arms and the legs there is room for a fish.
+  protected readonly bulk = [
+    {
+      at: atlasPlaces.ball,
+      half: [1, 1, 1].map((r) => r * (atlasPlaces.within + 0.1)) as unknown as Vec3,
+    },
+  ];
   private paint: AtlasPaint | null = null;
   private lamps: Headlights | null = null;
   private beacons: Beacons | null = null;
@@ -276,7 +284,10 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
       box(id, [side * 0.8, 1.62, -0.55], [0.5, 0.66, 0.85]);
       box(`${id}_hull`, [side * 0.8, 1.5, 0.95], [0.5, 0.56, 0.75]);
     }
-    this.label(machine.off, id, () => ({ text: `Climb into the ${vessel.name}` }));
+    this.label(machine.off, id, () => {
+      const name = nameplate(vessel);
+      return { text: `Climb into the ${name}`, name };
+    });
     this.label(machine.off, `${id}_hull`, () => this.hullLabel(vessel));
   }
 

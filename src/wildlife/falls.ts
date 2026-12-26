@@ -24,6 +24,8 @@ export interface Scrap extends Drawn {
   age: number;
   /** On the bed. */
   lies: boolean;
+  /** On a roof, where nobody who lives on the bed can get at it. */
+  roofed: boolean;
   /** Somebody has it, and says where it is. */
   taken: boolean;
 }
@@ -40,7 +42,7 @@ export class Falls {
       position: [...at],
       nose: [sin(turn), 0, cos(turn)],
       velocity: [...push],
-      ...{ roll: 0, beat: turn, push: 1, age: 0, lies: false, taken: false },
+      ...{ roll: 0, beat: turn, push: 1, age: 0, lies: false, roofed: false, taken: false },
     };
     this.scraps.push(one);
     return one;
@@ -51,7 +53,7 @@ export class Falls {
     let best: Scrap | null = null;
     let least = reach;
     for (const one of this.scraps) {
-      if (one.taken) continue;
+      if (one.taken || one.roofed) continue;
       const far = apart(one.position, at);
       if (far >= least) continue;
       least = far;
@@ -79,6 +81,12 @@ export class Falls {
         this.scraps.splice(i, 1);
         continue;
       }
+      const { walls } = sea;
+      if (one.roofed ? !walls.holds(one.position, 0.3) : one.lies && walls.holds(one.position)) {
+        // The roof under it has gone, or there is a floor where it lay.
+        if (!one.roofed) one.age = LASTS;
+        one.roofed = one.lies = false;
+      }
       if (one.lies || one.taken) {
         // It comes to lie flat, and does not drop flat.
         one.push = settle(one.push, one.taken ? 0.3 : 0, 5, dt);
@@ -99,6 +107,11 @@ export class Falls {
       one.push = settle(one.push, 1, 5, dt);
       one.roll = settle(one.roll, 0.5 * sin(sway), 6, dt);
       one.nose[1] = settle(one.nose[1], 0.3 * cos(sway), 6, dt);
+      if (walls.holds(p, 0.02)) {
+        walls.keep(p, null, 0.02, dt);
+        if (v[1] <= 0) one.lies = one.roofed = walls.holds([p[0], p[1] - 0.1, p[2]]);
+        continue;
+      }
       const bed = sea.floor(p[0], p[2], p[1] + 1);
       if (bed === null || p[1] > bed) continue;
       p[1] = bed;

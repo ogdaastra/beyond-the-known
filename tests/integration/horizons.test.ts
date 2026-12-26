@@ -41,7 +41,7 @@ const DT = 1 / 60;
 const BAY: Vec3 = [-30, 0, -60];
 /** Open water outside the gate, with some twenty metres under her keel. */
 const OUTSIDE: Vec3 = [-50, 0, -300];
-/** Over the bed beyond it, with room to go deeper than a Manta can bear without a frame. */
+/** Over the bed beyond it, with room to go deeper than a Mantis can bear without a frame. */
 const DEEP: Vec3 = [-20, -52, -440];
 /** From there she has room to run for a long while. */
 const WEST = Math.PI / 2;
@@ -70,7 +70,7 @@ beforeEach(() => {
   physics = land.fresh();
 });
 
-/** As much of the game as she has to do with, and a Manta, with somebody who holds keys down. */
+/** As much of the game as she has to do with, and a Mantis, with somebody who holds keys down. */
 function play(kit?: unknown) {
   const bus = new TypedEventBus();
   const notes: string[] = [];
@@ -316,14 +316,14 @@ it('takes water in through an open seam, and is sealed, pumped dry and mended', 
   expect(game.expedition.pack.count('itm_seal_paste')).toBe(1);
 }, 60_000);
 
-it('keeps a Manta in where the sea would crush it, and takes one in that is broken', () => {
+it('keeps a Mantis in where the sea would crush it, and takes one in that is broken', () => {
   const [x, y, z] = DEEP;
   const manta = { id: 2, vehicle: 'veh_manta', charge: 60, position: [x, y - 2, z + 8.1] };
   const aboard = { feet: POOLSIDE, yaw: Math.PI };
   const game = play(lying({ position: DEEP, held: 2, aboard }, manta));
   game.run(1);
-  expect(game.offered('Too deep for the Manta')).toBeDefined();
-  game.use('Too deep for the Manta');
+  expect(game.offered('Too deep for the Mantis')).toBeDefined();
+  game.use('Too deep for the Mantis');
   game.run(1);
   expect(game.ships.ride()).not.toBeNull();
   expect(game.vessel().held).toBe(2);
@@ -338,7 +338,7 @@ it('keeps a Manta in where the sea would crush it, and takes one in that is brok
   expect(other.vessel(2).hull).toBeGreaterThan(0.05);
 }, 60_000);
 
-it('lets a Manta be carried by the swell, and tells its pilot so once', () => {
+it('lets a Mantis be carried by the swell, and tells its pilot so once', () => {
   const [x, , z] = DEEP;
   const manta = { id: 2, vehicle: 'veh_manta', charge: 60, position: [x, -12, z], heading: WEST };
   const { fleet, ...rest } = play().save();
@@ -367,7 +367,7 @@ it('goes on rising from where a save left her, round whoever is aboard', () => {
   game.run(1);
   expect(game.offered('Take the wheel')).toBeDefined();
   // There are rooms by now, but nobody has built the bay under them.
-  expect(game.offered('Launch the Manta')).toBeUndefined();
+  expect(game.offered('Launch the Mantis')).toBeUndefined();
   game.run(240, [], () => game.vessel().stage === 3);
   expect(game.vessel()).toMatchObject({ stage: 3, rising: 0 });
   expect(game.ships.ride()).not.toBeNull();
@@ -417,7 +417,7 @@ it('can be sailed as a bare shell, from the wheel on her deck', () => {
   expect(Math.hypot(game.feet.x - x, game.feet.z - z)).toBeLessThan(24);
 }, 60_000);
 
-it('takes a Manta in from below, stays beside its pilot in a save, and lets it go again', () => {
+it('takes a Mantis in from below, stays beside its pilot in a save, and lets it go again', () => {
   const [x, , z] = OUTSIDE;
   const manta = {
     id: 2,
@@ -439,7 +439,7 @@ it('takes a Manta in from below, stays beside its pilot in a save, and lets it g
   again.run(1);
   expect(again.ships.ride()).not.toBeNull();
   expect(again.vessel(2).position[1]).toBeCloseTo(again.vessel(1).position[1] - 2, -1);
-  again.use('Launch the Manta');
+  again.use('Launch the Mantis');
   expect(again.ships.ride()).toBeNull();
   again.run(3);
   again.run(5, ['swim_down']);
