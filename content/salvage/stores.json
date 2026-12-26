@@ -1,0 +1,957 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_1",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [449, 502],
+    "heading": 0.7,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_left",
+        "label": "Unscrew the left-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_field_ration",
+            "count": 3
+          },
+          {
+            "item": "itm_clean_water",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "part": "drum_middle",
+        "label": "Unscrew the middle drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [],
+        "note": "Full of seawater. This lid was never done up properly."
+      },
+      {
+        "part": "drum_right",
+        "label": "Unscrew the right-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_solder",
+            "count": 3
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_air_flask",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_2",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [552, -233],
+    "heading": 3.1,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_left",
+        "label": "Unscrew the left-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_hull_panel",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_right",
+        "label": "Unscrew the right-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_fused_glass",
+            "count": 3
+          },
+          {
+            "item": "itm_seal_paste",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_field_dressing",
+            "count": 2
+          },
+          {
+            "item": "itm_suit_patch",
+            "count": 1
+          }
+        ],
+        "note": "A picture on the lid shows how to lift it: two people, knees bent."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_3",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [486, 650],
+    "heading": 5.5,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_left",
+        "label": "Unscrew the left-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_copper_wire",
+            "count": 4
+          },
+          {
+            "item": "itm_solder",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_middle",
+        "label": "Unscrew the middle drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_clean_water",
+            "count": 4
+          },
+          {
+            "item": "itm_field_ration",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_cracked_cell",
+            "count": 1
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_4",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [-438, 574],
+    "heading": 1.62,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_left",
+        "label": "Unscrew the left-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_air_flask",
+            "count": 2
+          },
+          {
+            "item": "itm_suit_patch",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_middle",
+        "label": "Unscrew the middle drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_power_cell",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "drum_right",
+        "label": "Unscrew the right-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [],
+        "note": "Packed to the top with other lids."
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_hull_panel",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_5",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [-95, 691],
+    "heading": 4.02,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_left",
+        "label": "Unscrew the left-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_spar_lens",
+            "count": 1
+          },
+          {
+            "item": "itm_fused_glass",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "part": "drum_right",
+        "label": "Unscrew the right-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_signal_board",
+            "count": 1
+          },
+          {
+            "item": "itm_solder",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_heat_pack",
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_6",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [506, -115],
+    "heading": 0.14,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_left",
+        "label": "Unscrew the left-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_servo_joint",
+            "count": 1
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_middle",
+        "label": "Unscrew the middle drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_alloy_plate",
+            "count": 4
+          }
+        ]
+      },
+      {
+        "part": "drum_right",
+        "label": "Unscrew the right-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_air_flask",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_field_ration",
+            "count": 4
+          }
+        ],
+        "note": "Weed biscuit. The best-before date has been scratched off."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_7",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [524, 320],
+    "heading": 2.54,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_middle",
+        "label": "Unscrew the middle drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "drum_right",
+        "label": "Unscrew the right-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_rock_wool",
+            "count": 3
+          },
+          {
+            "item": "itm_fired_tile",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_power_cell",
+            "count": 1
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_8",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [419, -679],
+    "heading": 4.94,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_left",
+        "label": "Unscrew the left-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_signal_board",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_middle",
+        "label": "Unscrew the middle drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_deep_flask",
+            "count": 1
+          },
+          {
+            "item": "itm_suit_patch",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_right",
+        "label": "Unscrew the right-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_alloy_plate",
+            "count": 5
+          }
+        ],
+        "note": "Stamped on the plates: DO NOT STACK. They were stacked."
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_power_cell",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_9",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [191, -207],
+    "heading": 1.06,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_left",
+        "label": "Unscrew the left-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_spar_lens",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_middle",
+        "label": "Unscrew the middle drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_servo_joint",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_right",
+        "label": "Unscrew the right-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_deep_flask",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [],
+        "note": "Full of seawater. This lid was never done up properly."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_10",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [370, -518],
+    "heading": 3.46,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_left",
+        "label": "Unscrew the left-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 1
+          },
+          {
+            "item": "itm_wiring_loom",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_right",
+        "label": "Unscrew the right-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_mast_coil",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_power_cell",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_11",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [578, -536],
+    "heading": 5.86,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_left",
+        "label": "Unscrew the left-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_heat_tile",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "part": "drum_middle",
+        "label": "Unscrew the middle drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_signal_board",
+            "count": 1
+          },
+          {
+            "item": "itm_servo_joint",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "drum_right",
+        "label": "Unscrew the right-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_deep_flask",
+            "count": 1
+          },
+          {
+            "item": "itm_air_flask",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_fused_glass",
+            "count": 4
+          }
+        ],
+        "note": "Every pane is whole. The drum is not even round any more."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_12",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [-526, -34],
+    "heading": 1.98,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_left",
+        "label": "Unscrew the left-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_dense_plate",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_middle",
+        "label": "Unscrew the middle drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_storm_coil",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "drum_right",
+        "label": "Unscrew the right-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_deep_flask",
+            "count": 2
+          },
+          {
+            "item": "itm_suit_patch",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_power_cell",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_13",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [209, -307],
+    "heading": 4.38,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_left",
+        "label": "Unscrew the left-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_mast_coil",
+            "count": 1
+          },
+          {
+            "item": "itm_signal_board",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_middle",
+        "label": "Unscrew the middle drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_dense_plate",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_deep_flask",
+            "count": 2
+          },
+          {
+            "item": "itm_heat_pack",
+            "count": 2
+          }
+        ],
+        "note": "The paint has gone from the side that it rolled on, all the way down."
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_14",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [-103, -573],
+    "heading": 0.5,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_left",
+        "label": "Unscrew the left-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_storm_coil",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_middle",
+        "label": "Unscrew the middle drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_dense_plate",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "part": "drum_right",
+        "label": "Unscrew the right-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_timing_ring",
+            "count": 1
+          }
+        ],
+        "note": "One ring, in a drum that would hold a hundred, wrapped in a sock."
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_deep_flask",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "slv_stores_15",
+    "name": "Drum cage",
+    "model": "stores",
+    "at": [-628, -281],
+    "heading": 2.9,
+    "parts": [
+      {
+        "part": "strap",
+        "label": "Undo the straps",
+        "seconds": 1.4,
+        "yields": []
+      },
+      {
+        "part": "drum_left",
+        "label": "Unscrew the left-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_dense_plate",
+            "count": 2
+          },
+          {
+            "item": "itm_storm_coil",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "part": "drum_middle",
+        "label": "Unscrew the middle drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_drive_motor",
+            "count": 2
+          }
+        ]
+      },
+      {
+        "part": "drum_right",
+        "label": "Unscrew the right-hand drum",
+        "seconds": 2.2,
+        "after": "strap",
+        "yields": [
+          {
+            "item": "itm_power_cell",
+            "count": 3
+          }
+        ]
+      },
+      {
+        "part": "drum_loose",
+        "label": "Unscrew the loose drum",
+        "seconds": 1.8,
+        "yields": [
+          {
+            "item": "itm_deep_flask",
+            "count": 2
+          },
+          {
+            "item": "itm_suit_patch",
+            "count": 2
+          }
+        ]
+      }
+    ]
+  }
+]
