@@ -178,7 +178,16 @@ import { mountLookout } from './world/lookout';
 import { hitshape } from './core/hitbox';
 import { buildShelf } from './world/shelf';
 import { controlsAt, mountBasin, openGround } from './world/basin';
-import { builtOver, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
+import {
+  BEAT,
+  builtOver,
+  cityWind,
+  cupPlaces,
+  fins,
+  mountCity,
+  roofFins,
+  updrafts,
+} from './world/city';
 import { cityControls } from './city-controls';
 import { deepGrowth } from './deep-growth';
 import { favourAt } from './shallow-growth';
@@ -1169,7 +1178,7 @@ async function boot(): Promise<void> {
       if (page !== 'make') menu?.open(bench, page);
       else if (!site || !fabricator.use({ bench, site })) benchMenu.open(bench, site);
     };
-    const camp = new SurveyCraft(interaction, kit, open, still);
+    const camp = new SurveyCraft(interaction, kit, open, still, BEAT);
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
     const animals = new Map(
       content.bundle.creatures

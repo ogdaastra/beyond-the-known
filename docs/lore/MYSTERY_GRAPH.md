@@ -20,8 +20,6 @@ December 2026 every main insight can also be earned from the sea alone.
   Author-facing only: patterns are never shown as text; the player must notice them.
 - **Insight**: understanding that comes by itself once enough of its evidence has been found, or once a
   physical mechanism has been worked (`content/insights`). `needs` says how much is enough.
-- **Thread**: an open question that several discoveries bear on (`threads` in `content/story`). It opens
-  with whichever of them comes first. See [DISCOVERY_NETWORK.md](DISCOVERY_NETWORK.md).
 - **Puzzle**: a physical mechanism in the world that responds to the correct action from minute one
   regardless of insights (`content/puzzles`).
 - **Revelation**: a major insight whose `recontextualizes` annotations rewrite the meaning of

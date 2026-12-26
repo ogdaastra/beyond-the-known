@@ -30,19 +30,6 @@ const story = storySliceSchema.parse({
     subtitle: 'Mock',
     beats: [{ id: 'beat', text: 'Mock.', durationSeconds: 1 }],
   },
-  threads: [
-    {
-      id: 'mock_thread',
-      title: 'A question',
-      question: 'What is it?',
-      leads: [
-        { discovery: signalB, text: 'Deep.', depth: 90 },
-        { discovery: symbolA, text: 'Shallow.', depth: 5 },
-      ],
-      also: [signalA],
-      answer: 'mock_insight_shared_rhythm',
-    },
-  ],
   depths: [
     { id: 'top', name: 'Top', from: 0, to: 28 },
     { id: 'middle', name: 'Middle', from: 28, to: 50 },
@@ -74,39 +61,23 @@ function setup(discoveries: unknown = mockDiscoveries) {
 }
 const told = (news: readonly FindingAdded[]) => news.map(({ entry, id }) => `${entry} ${id}`);
 
-it('opens a question with whichever find comes first, and answers it in any order', () => {
+it('keeps what was worked out with each find that it rests on, and not before', () => {
   for (const order of [
     [signalA, symbolA],
     [symbolA, signalA],
-  ]) {
+  ] as const) {
     const { engine, findings, news } = setup();
-    expect(findings.threads()).toEqual([]);
-    engine.record(order[0] ?? signalA);
-    expect(findings.threads()[0]).toMatchObject({ state: 'open', findings: [order[0]] });
-    engine.record(order[1] ?? signalA);
-    expect(findings.threads()[0]).toMatchObject({
-      state: 'answered',
-      findings: order,
-      realisations: [{ id: 'mock_insight_shared_rhythm' }],
-    });
+    const known = () => findings.entries().map(({ insights }) => insights.map(({ id }) => id));
+    engine.record(order[0]);
+    expect(known()).toEqual([[]]);
+    engine.record(order[1]);
+    expect(known()).toEqual([['mock_insight_shared_rhythm'], ['mock_insight_shared_rhythm']]);
     expect(told(news)).toEqual([
-      `finding ${String(order[0])}`,
-      'thread mock_thread',
-      `finding ${String(order[1])}`,
+      `finding ${order[0]}`,
+      `finding ${order[1]}`,
       'realisation mock_insight_shared_rhythm',
     ]);
   }
-});
-
-it('offers what is still to be found, shallowest first, and says what the suit bears', () => {
-  const { engine, findings } = setup();
-  engine.record(signalA);
-  expect(findings.threads()[0]?.leads).toEqual([
-    { text: 'Shallow.', depth: 5, reachable: true },
-    { text: 'Deep.', depth: 90, reachable: false },
-  ]);
-  engine.record(symbolA);
-  expect(findings.threads()[0]?.leads).toHaveLength(1);
 });
 
 it('says once when a deeper layer is reached, and keeps the deepest', () => {
