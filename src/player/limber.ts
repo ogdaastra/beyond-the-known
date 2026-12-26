@@ -1,5 +1,5 @@
 import { CURL, nudge, roll, SPREAD, THUMB, type Curl, type Pose } from './pose';
-import { drift, mix, smooth, Spring } from './springs';
+import { chance, drift, mix, smooth, Spring } from './springs';
 
 /** One moment of a movement. */
 interface Moment {
@@ -150,10 +150,8 @@ export class Limber {
     private readonly loose: boolean,
   ) {}
 
-  /** The next of a row of numbers from 0 to 1 that looks like chance. */
   private chance(): number {
-    const n = Math.sin(++this.count * 12.9898 + this.seed * 78.233) * 43758.5453;
-    return n - Math.floor(n);
+    return chance(++this.count, this.seed);
   }
 
   private between([low, high]: readonly [number, number]): number {
