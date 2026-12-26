@@ -98,6 +98,8 @@ export function createPauseMenu(
     difficulty?: Difficulty;
     /** Saves, and goes back to the title. False if nothing could be saved. */
     quit?: () => Promise<boolean>;
+    /** Takes somebody who cannot move on to an open place nearby. */
+    unstuck?: () => void;
   },
 ): PauseMenu {
   const offerHints = !!story;
@@ -388,6 +390,16 @@ export function createPauseMenu(
       menuAction(bindings);
       menuAction(files);
       home.append(resume, configure, bindings, files);
+      const free = story?.unstuck;
+      if (free) {
+        const unstuck = button('Unstuck', () => {
+          close();
+          free();
+        });
+        unstuck.title = 'Moves you to an open place nearby. You keep everything you carry.';
+        menuAction(unstuck);
+        home.append(unstuck);
+      }
       const leave = story?.quit;
       if (leave) {
         const quit = button('Save and quit', () => {

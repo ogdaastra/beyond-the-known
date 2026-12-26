@@ -55,6 +55,23 @@ test('pause stops simulation, manages focus and applies accessible settings', as
   await expect(page.locator('.kit-menu[open]')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('.kit-menu[open]')).toBeHidden();
+  // Nothing holds them here, but somebody who says that they are stuck is moved all the same.
+  const feet = () =>
+    page.evaluate(() => {
+      const { x, z } = (window as Window & { __BTK__?: GameServices }).__BTK__?.render.camera
+        .position ?? { x: 0, z: 0 };
+      return [x, z] as const;
+    });
+  const [x, z] = await feet();
+  await page.keyboard.press('Escape');
+  await menu.getByRole('button', { name: 'Unstuck' }).click();
+  await expect(menu).toBeHidden();
+  await expect
+    .poll(async () => {
+      const [nx, nz] = await feet();
+      return Math.hypot(nx - x, nz - z);
+    })
+    .toBeGreaterThan(4);
 });
 
 test('key capture cancels, changes alternate bindings and honours a rebound pause', async ({
