@@ -4,9 +4,9 @@
   box-sizing: border-box;
   max-width: calc(100vw - 10rem);
   padding: 0.6em 2.9em 0.6em 0.9em;
-  border: 1px solid var(--line);
-  border-radius: var(--round);
-  background: var(--panel);
+  border-radius: var(--corner);
+  background: var(--thick);
+  box-shadow: var(--edge);
   color: var(--paper);
   font: calc(1rem * var(--text-scale, 1))/1.5 var(--face);
 }
@@ -30,14 +30,14 @@
   width: 1.6em;
   height: 1.6em;
   font: 1.25em/1 var(--face);
-  background: #203b4c;
+  background: var(--lift);
   color: inherit;
-  border: 1px solid var(--line);
-  border-radius: var(--round);
+  border: 0;
+  border-radius: 50%;
   cursor: pointer;
 }
 .control-hints button:focus-visible {
-  outline: 2px solid #ffd27a;
+  outline: 2px solid var(--focus);
 }
 /* There is no pointer to press it with. Settings puts them away as well. */
 [data-mouse-look] > .control-hints :is(button, .control-look) {
@@ -58,10 +58,10 @@
 }
 
 .control-guide {
-  color: #d2e9f2;
+  color: var(--muted);
   margin-block-end: 0.45em;
   padding-block-end: 0.4em;
-  border-bottom: 1px solid #426475;
+  border-bottom: 1px solid var(--line);
 }
 @media (max-height: 440px) {
   .control-guide {

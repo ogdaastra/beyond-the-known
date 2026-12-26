@@ -231,5 +231,7 @@ export class Settings {
     root.style.setProperty('--linger', String(this.values.noticeTime / 100));
     root.dataset['notices'] = this.values.notices ? 'on' : 'off';
     root.dataset['motion'] = reducedMotion ? 'reduced' : 'full';
+    // What is behind the glass is only out of focus where the graphics have time for it.
+    root.dataset['glass'] = preset === 'low' ? 'plain' : 'frosted';
   }
 }

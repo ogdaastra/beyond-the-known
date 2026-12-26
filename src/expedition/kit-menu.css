@@ -1,21 +1,14 @@
 /*
- * One sheet of light over the bracelet. A slider along its top goes from page to page, whatever is
- * open lies under that, and what was chosen stands up out of it on the right. Nothing on it has a
- * box of its own: things are told apart by light and by the space between them.
+ * One sheet of frosted glass over the bracelet, held there by its light. A slider along its top goes from page to page, whatever is
+ * open lies under that, and what was chosen stands up out of it on the right. Every space for a thing
+ * is a small pane of the same glass: raised with something on it, and sunk when it is empty.
  */
 .kit-menu {
   /* Larger letters need the room more than the pictures do. */
   --cell: calc(4.5em / var(--text-scale, 1));
   --rail: 11em;
   --side: calc(27.8em - 10em * var(--text-scale, 1));
-  --lit: #7dfbe6;
-  --focus: #ffe2b8;
-  --alarm: #ff9a78;
-  --met: #86f3c8;
-  --muted: #c4e6e2;
-  --hair: rgb(125 251 230 / 20%);
-  --pad: rgb(125 251 230 / 8%);
-  --deep: rgb(1 18 26 / 55%);
+  --hair: var(--line);
   /* Off the wrist there is nobody to say how large it is. */
   box-sizing: border-box;
   width: var(--wide, min(94vw, 118vh));
@@ -29,6 +22,8 @@
   background: none;
   border: 0;
   box-shadow: none;
+  backdrop-filter: none;
+  text-shadow: var(--shade);
   font: calc(max(13px, var(--wide, min(94vw, 118vh)) * 0.0148) * var(--text-scale, 1)) / 1.4
     var(--face);
   font-variant-numeric: tabular-nums;
@@ -61,14 +56,12 @@
 }
 .kit-menu::backdrop {
   background: none;
-  backdrop-filter: none;
 }
 /* The sheet itself. */
 .holo-glass {
   position: absolute;
   inset: -0.7em -1em -0.9em;
-  border-radius: 1.5em 0.25em;
-  corner-shape: bevel;
+  border-radius: 1.6em;
   pointer-events: none;
   z-index: -1;
 }
@@ -125,6 +118,7 @@
   content: '';
   width: 0.5em;
   height: 0.5em;
+  border-radius: 50%;
   background: currentcolor;
 }
 .kit-menu[data-live] .holo-state {
@@ -132,18 +126,17 @@
 }
 .kit-menu[data-live] .holo-state::before {
   border-radius: 50%;
-  box-shadow: 0 0 0.6em currentcolor;
 }
 .kit-menu button {
   font: inherit;
   color: inherit;
-  background: var(--pad);
+  background: var(--lift);
   border: 1px solid transparent;
-  border-radius: 0.2em;
+  border-radius: var(--pill);
   padding: 0.38em 0.9em;
 }
 .kit-menu button:hover {
-  background: rgb(125 251 230 / 18%);
+  background: var(--lift-lit);
   border-color: transparent;
 }
 .kit-menu button:focus-visible {
@@ -155,7 +148,7 @@
   color: var(--paper);
 }
 
-/* The slider: a track of light, and a piece of gold that runs along it to the page that is open. */
+/* The slider: a groove in the glass, and a piece of gold that runs along it to the page that is open. */
 .kit-slider {
   display: flex;
   align-items: center;
@@ -169,21 +162,16 @@
   display: grid;
   grid-template-columns: repeat(var(--count, 3), minmax(8em, 1fr));
   padding: 0.2em;
-  border-radius: 0.8em 0.2em;
-  corner-shape: bevel;
-  background: var(--deep);
+  border-radius: var(--pill);
+  background: var(--well);
   box-shadow: inset 0 0 0 1px var(--hair);
 }
 .kit-tabs > i {
   position: absolute;
   inset: 0.2em auto 0.2em 0.2em;
   width: calc((100% - 0.4em) / var(--count, 3));
-  border-radius: 0.65em 0.15em;
-  corner-shape: bevel;
-  background: linear-gradient(to top, rgb(255 194 122 / 46%), rgb(255 194 122 / 14%));
-  box-shadow:
-    inset 0 -2px var(--gold),
-    0 0 1.3em rgb(255 194 122 / 32%);
+  border-radius: var(--pill);
+  background: var(--gold);
   transform: translateX(calc(var(--at, 0) * 100%));
 }
 .kit-menu .kit-tabs button {
@@ -203,11 +191,12 @@
   stroke-width: 1.5;
 }
 .kit-menu .kit-tabs button[aria-selected='true'] {
-  color: #fff0da;
+  color: var(--ink);
+  text-shadow: none;
   font-weight: 600;
 }
 .kit-tabs button[aria-selected='true'] .menu-icon {
-  color: var(--gold);
+  color: inherit;
 }
 .kit-menu .kit-step {
   padding: 0.1em;
@@ -218,7 +207,8 @@
   min-width: 1.5em;
   padding: 0.05em 0.2em;
   border: 1px solid var(--hair);
-  border-radius: 0.3em;
+  border-radius: 1rem;
+  background: var(--well);
   font: inherit;
   line-height: 1.3;
   color: var(--muted);
@@ -246,7 +236,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-color: rgb(125 251 230 / 40%) transparent;
+  scrollbar-color: rgb(196 232 250 / 40%) transparent;
   scrollbar-width: thin;
 }
 /* Room for the light round a cell, which would be cut off at the edge. */
@@ -298,7 +288,7 @@
   background: none;
 }
 .kit-menu .kit-kinds button:hover {
-  background: rgb(125 251 230 / 11%);
+  background: rgb(196 232 250 / 11%);
 }
 .kit-kinds .menu-icon,
 .kit-list .menu-icon,
@@ -313,7 +303,7 @@
 .kit-menu .kit-kinds button[aria-current] {
   color: var(--gold);
   font-weight: 600;
-  background: rgb(255 194 122 / 14%);
+  background: var(--chosen);
 }
 .kit-kinds button[aria-current] .menu-icon {
   color: inherit;
@@ -332,8 +322,7 @@
   width: 0.38em;
   height: 0.38em;
   border-radius: 50%;
-  background: #8fc8ff;
-  box-shadow: 0 0 0.6em #5aa8ff;
+  background: var(--gold);
   overflow: hidden;
   color: transparent;
 }
@@ -350,7 +339,7 @@
   white-space: nowrap;
 }
 .kit-list button[data-fresh] small {
-  color: #a9d6ff;
+  color: var(--gold);
 }
 .kit-title .menu-icon {
   grid-row: span 2;
@@ -408,8 +397,8 @@
   color: var(--muted);
   background:
     linear-gradient(var(--lit) 0 0) 0 0 / 3px calc(var(--done) * 100%) no-repeat,
-    linear-gradient(rgb(125 251 230 / 18%) 0 0) 0 0 / 3px 100% no-repeat,
-    linear-gradient(to right, rgb(70 160 235 / 16%), transparent);
+    linear-gradient(rgb(196 232 250 / 18%) 0 0) 0 0 / 3px 100% no-repeat,
+    linear-gradient(to right, rgb(196 232 250 / 14%), transparent);
 }
 .kit-depths li + li {
   margin-top: 1px;
@@ -508,7 +497,7 @@
   margin-top: 0;
 }
 
-/* Every space is a small pad of light, and what lies in it floats a little over it. */
+/* What lies in a space floats a little over it. */
 .kit-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr));
@@ -520,53 +509,27 @@
   place-items: center;
   height: var(--cell);
   padding: 0;
-  background: radial-gradient(
-    closest-side at 50% 82%,
-    rgb(125 251 230 / 34%),
-    rgb(125 251 230 / 9%) 70%,
-    rgb(125 251 230 / 7%)
-  );
+  border-radius: var(--round);
+  background: var(--lift);
+  box-shadow: inset 0 0 0 1px rgb(196 232 250 / 18%);
 }
 .kit-menu .kit-cell:hover {
-  background-color: rgb(125 251 230 / 14%);
+  background: var(--lift-lit);
 }
 .kit-menu .kit-cell[data-empty] {
-  background: none;
+  background: rgb(3 34 62 / 22%);
+  box-shadow: inset 0 0 0 1px rgb(196 232 250 / 12%);
 }
-/* An empty one is only marked at its corners. */
-.kit-cell[data-empty]::before,
 .kit-cell[aria-pressed='true']::before {
-  --ink: rgb(125 251 230 / 42%);
-  --arm: 0.45em 1px;
-  --post: 1px 0.45em;
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    linear-gradient(var(--ink) 0 0) 0 0 / var(--arm),
-    linear-gradient(var(--ink) 0 0) 0 0 / var(--post),
-    linear-gradient(var(--ink) 0 0) 100% 0 / var(--arm),
-    linear-gradient(var(--ink) 0 0) 100% 0 / var(--post),
-    linear-gradient(var(--ink) 0 0) 0 100% / var(--arm),
-    linear-gradient(var(--ink) 0 0) 0 100% / var(--post),
-    linear-gradient(var(--ink) 0 0) 100% 100% / var(--arm),
-    linear-gradient(var(--ink) 0 0) 100% 100% / var(--post);
-  background-repeat: no-repeat;
-}
-.kit-cell[aria-pressed='true']::before {
-  --ink: var(--gold);
-  --arm: 0.8em 2px;
-  --post: 2px 0.8em;
-  inset: -2px;
+  border: 2px solid var(--gold);
+  border-radius: inherit;
 }
 .kit-menu .kit-cell[aria-pressed='true']:not([data-empty]) {
-  background: radial-gradient(
-    closest-side at 50% 82%,
-    rgb(255 194 122 / 60%),
-    rgb(255 194 122 / 18%) 75%,
-    rgb(255 194 122 / 14%)
-  );
+  background: var(--chosen);
 }
 .kit-cell small {
   font-size: max(0.86em, 12px);
@@ -579,8 +542,8 @@
   font-size: 0.92em;
   font-weight: 600;
   text-shadow:
-    0 0 3px #03222e,
-    0 0 3px #03222e;
+    0 0 3px var(--ink),
+    0 0 3px var(--ink);
 }
 /* How full the battery in it is. */
 .cell-charge {
@@ -589,10 +552,11 @@
   bottom: 0.42em;
   width: 1.5em;
   height: 0.46em;
-  border: 1px solid #03222e;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
   outline: 1px solid var(--lit);
   background: linear-gradient(var(--lit) 0 0) 0 0 / calc(var(--charge) * 100%) 100% no-repeat
-    #03222e;
+    var(--ink);
 }
 .item-icon {
   --tint: #8899aa;
@@ -676,10 +640,9 @@
   padding: 0.35em 0.6em;
   font: inherit;
   color: inherit;
-  background: var(--deep);
+  background: var(--well);
   border: 0;
-  border-bottom: 1px solid var(--lit);
-  border-radius: 0;
+  border-radius: var(--round);
 }
 .kit-menu .kit-name:focus-visible {
   outline: 2px solid var(--gold);
@@ -710,6 +673,7 @@
   top: 0.55em;
   width: 0.35em;
   height: 0.35em;
+  border-radius: 50%;
   background: var(--lit);
 }
 .kit-actions {
@@ -727,7 +691,7 @@
 .kit-actions
   button:first-child:not([aria-disabled='true'], [data-key='split'], [data-key='discard']) {
   background: var(--gold);
-  color: #0a222b;
+  color: var(--ink);
   font-weight: 600;
 }
 .kit-actions
@@ -737,11 +701,11 @@
     [data-key='split'],
     [data-key='discard']
   ):hover {
-  background: #ffdcae;
+  background: var(--gold-lit);
 }
 .kit-actions button[aria-disabled='true'] {
   color: var(--muted);
-  background: rgb(125 251 230 / 5%);
+  background: rgb(196 232 250 / 5%);
 }
 .kit-list {
   display: grid;
@@ -762,7 +726,8 @@
   gap: 0.8em;
   text-align: left;
   padding: 0.22em 0.8em;
-  background: rgb(125 251 230 / 5%);
+  border-radius: var(--round);
+  background: rgb(196 232 250 / 5%);
 }
 .kit-list button small {
   margin-left: auto;
@@ -778,7 +743,7 @@
 }
 .kit-menu .kit-list button[aria-pressed='true'] {
   color: var(--gold);
-  background: rgb(255 194 122 / 16%);
+  background: var(--chosen);
 }
 .kit-needs li {
   display: flex;
@@ -827,8 +792,8 @@
 .kit-menu .kit-actions button[data-working] {
   background: linear-gradient(
     to right,
-    rgb(134 243 200 / 55%) calc(var(--done, 0) * 100%),
-    rgb(125 251 230 / 12%) 0
+    rgb(147 240 205 / 55%) calc(var(--done, 0) * 100%),
+    rgb(196 232 250 / 12%) 0
   );
   color: var(--paper);
 }
@@ -852,11 +817,11 @@
   gap: 0.55em;
 }
 .kit-vitals i {
-  --ink: var(--lit);
+  --dial: var(--lit);
   grid-area: 1 / 1;
   height: 2.5em;
   border-radius: 50%;
-  background: conic-gradient(var(--ink) calc(var(--level) * 1turn), rgb(125 251 230 / 17%) 0);
+  background: conic-gradient(var(--dial) calc(var(--level) * 1turn), rgb(196 232 250 / 17%) 0);
   mask: radial-gradient(closest-side, transparent 80%, #000 83%);
 }
 .kit-vitals strong {
@@ -869,10 +834,10 @@
   color: var(--muted);
 }
 .kit-vitals > [aria-label='Health'] i {
-  --ink: var(--gold);
+  --dial: var(--gold);
 }
 .kit-vitals [data-low] i {
-  --ink: var(--alarm);
+  --dial: var(--alarm);
 }
 .kit-vitals [data-low] :is(span, strong) {
   color: var(--alarm);
@@ -910,7 +875,7 @@
     height: calc(7 * var(--u));
     margin: 0 0 calc(1.5 * var(--u));
     transform: translateZ(2.6em);
-    filter: drop-shadow(0 0 0.9em rgb(125 251 230 / 45%));
+    filter: drop-shadow(0 0.25em 0.35em rgb(3 26 48 / 45%));
   }
   &:has(.item-icon)::before {
     content: '';
@@ -924,10 +889,10 @@
     border-radius: 50%;
     background: radial-gradient(
       closest-side,
-      rgb(125 251 230 / 55%),
-      rgb(125 251 230 / 10%) 62%,
+      rgb(196 232 250 / 55%),
+      rgb(196 232 250 / 10%) 62%,
       transparent 64% 82%,
-      rgb(125 251 230 / 40%) 84% 88%,
+      rgb(196 232 250 / 40%) 84% 88%,
       transparent 90%
     );
   }
@@ -957,10 +922,10 @@
     padding: 0.2em 0.6em;
   }
   .kit-tabs {
-    grid-template-columns: repeat(var(--count, 3), auto);
+    grid-template-columns: repeat(var(--count, 3), 1fr);
   }
   .kit-menu .kit-tabs button {
-    padding: 0.15em 0.7em;
+    padding: 0.15em 0.6em;
   }
   .kit-tabs .menu-icon {
     display: none;

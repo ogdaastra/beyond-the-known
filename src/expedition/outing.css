@@ -15,8 +15,9 @@
   bottom: calc(3.4rem + 2rem * var(--text-scale, 1));
   width: min(25em, 35vw);
   padding: 0.65em 1.1em 0.7em;
-  background: #0a1d23d9;
-  border-radius: 0.25rem;
+  background: var(--thick);
+  box-shadow: var(--edge);
+  border-radius: var(--corner);
 }
 /* The sheet of light over the wrist lets it through, and then neither can be read. */
 #ui-root:has(> dialog[open]:not([data-beside])) > .outing-strip {
@@ -38,7 +39,7 @@
   gap: 0.6em;
   margin-top: 0.4em;
   font-size: max(0.86em, 12px);
-  color: #b8f5e6;
+  color: var(--lit);
 }
 .outing-strip small[hidden] {
   display: none;
@@ -62,8 +63,10 @@
   padding: 1em 1.8em 1.3em;
   text-align: center;
   text-wrap: balance;
-  background: var(--panel);
-  border-radius: var(--round);
+  background: var(--sheet);
+  box-shadow: var(--edge);
+  backdrop-filter: var(--frost);
+  border-radius: var(--corner);
 }
 .outing-card small {
   color: var(--muted);
@@ -74,7 +77,7 @@
 }
 .outing-card p {
   margin: 0.3em 0 0;
-  color: #def6ff;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -121,11 +124,12 @@
 .plan-stages li {
   padding: 0.15em 0.75em;
   color: var(--muted);
-  background: rgb(125 251 230 / 7%);
+  border-radius: 1em;
+  background: var(--lift);
   font-size: 0.92em;
 }
 .plan-stages li[data-done] {
-  color: #0a222b;
+  color: var(--ink);
   background: var(--met);
 }
 .plan-main .plan-head {
@@ -144,7 +148,7 @@
   text-align: left;
 }
 .kit-menu .plan-ways button[aria-pressed='true'] {
-  background: rgb(255 194 122 / 18%);
+  background: var(--chosen);
 }
 .plan-ways strong {
   font-weight: 560;
@@ -160,7 +164,7 @@
 .plan-ways i {
   display: block;
   height: 100%;
-  background: #86f3c8;
+  background: var(--met);
 }
 .plan-ways small {
   color: var(--gold);
@@ -192,8 +196,8 @@
   border: 1px solid currentcolor;
 }
 .plan-steps li[data-done]::before {
-  background: #86f3c8;
-  border-color: #86f3c8;
+  background: var(--met);
+  border-color: var(--met);
 }
 .plan-steps li[aria-current] {
   color: var(--paper);
@@ -204,7 +208,7 @@
   box-shadow: inset 0 0 0 1px var(--gold);
 }
 .kit-detail .plan-lead {
-  color: #b8f5e6;
+  color: var(--lit);
 }
 .plan-needs {
   margin-bottom: 0.9em;

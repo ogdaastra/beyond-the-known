@@ -6,9 +6,10 @@
   box-sizing: border-box;
   max-width: min(94vw, 34em);
   padding: 0.35em 0.9em 0.45em;
-  border-radius: var(--round);
+  border-radius: 1.4em;
   color: var(--paper);
-  background: #0a1d23e6;
+  background: var(--thick);
+  box-shadow: var(--edge);
   text-align: center;
   pointer-events: none;
   opacity: var(--shown, 1);
@@ -19,7 +20,7 @@
 }
 :is(.build-prompt, .helm-prompt) small {
   display: block;
-  color: #b1c5ca;
+  color: var(--muted);
   font-size: 0.8em;
   font-weight: 500;
 }
@@ -32,6 +33,7 @@
 :is(.build-prompt, .helm-prompt) i {
   display: block;
   height: 4px;
+  border-radius: 2px;
   margin-top: 0.3em;
   background: var(--gold);
   transform-origin: left;

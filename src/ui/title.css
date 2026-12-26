@@ -12,7 +12,7 @@
   border: 0;
   isolation: isolate;
   align-items: safe center;
-  background: #0a2a33;
+  background: #0c2c44;
 }
 .title-screen[open] {
   display: flex;
@@ -36,7 +36,12 @@
 .title-screen::before {
   content: '';
   z-index: -1;
-  background: linear-gradient(90deg, #04151bb8 0%, #04151b8f 30%, transparent 58%);
+  background: linear-gradient(
+    90deg,
+    rgb(var(--night) / 72%) 0%,
+    rgb(var(--night) / 56%) 30%,
+    transparent 58%
+  );
 }
 .title-content {
   --width: clamp(18rem, min(30vw, 50vh), 31rem);
@@ -74,7 +79,7 @@
   color: var(--paper);
   font-size: 1.3em;
   font-weight: 500;
-  text-shadow: 0 1px 5px #04151b;
+  text-shadow: 0 1px 5px rgb(var(--night));
   text-underline-offset: 0.28em;
   text-decoration-thickness: 2px;
 }
@@ -93,6 +98,10 @@
   color: var(--paper);
   text-decoration-line: none;
 }
+/* A sheet of glass lies over it, and two sets of words cannot both be read. */
+#ui-root:has(.slot-dialog[open], > .pause-menu[open]) .title-content {
+  opacity: 0;
+}
 .title-actions .danger,
 .slot-dialog .danger {
   color: #ffbaac;
@@ -107,14 +116,14 @@
   gap: 0.3em 0.7em;
   padding: 0.12em 0;
   cursor: pointer;
-  text-shadow: 0 1px 4px #04151b;
+  text-shadow: 0 1px 4px rgb(var(--night));
 }
 .title-difficulty .difficulty > span {
   flex: 0 1 8.5em;
 }
 .title-difficulty select {
   border: 0;
-  border-bottom: 1px solid #f4efe280;
+  border-bottom: 1px solid rgb(196 232 250 / 55%);
   border-radius: 0;
   padding: 0.25em 0;
   background: transparent;
@@ -129,12 +138,12 @@
   font-size: 0.86em;
   line-height: 1.4;
   color: var(--muted);
-  text-shadow: 0 1px 4px #04151b;
+  text-shadow: 0 1px 4px rgb(var(--night));
 }
 .title-content [role='status'] {
   color: var(--muted);
   margin: clamp(0.8rem, 3vh, 2.2rem) 0 0;
-  text-shadow: 0 1px 4px #04151b;
+  text-shadow: 0 1px 4px rgb(var(--night));
   font-size: calc(var(--words) * 0.88);
   overflow-wrap: anywhere;
 }
@@ -151,7 +160,12 @@
 }
 @media (max-aspect-ratio: 6/5) {
   .title-screen::before {
-    background: linear-gradient(90deg, #04151be0, #04151ba6 47%, #04151b24);
+    background: linear-gradient(
+      90deg,
+      rgb(var(--night) / 88%),
+      rgb(var(--night) / 65%) 47%,
+      rgb(var(--night) / 14%)
+    );
   }
   .title-screen {
     padding-inline: 6vw;
@@ -159,7 +173,7 @@
 }
 @media (max-width: 600px) and (min-height: 511px) {
   .title-screen::before {
-    background: #04151b9c;
+    background: rgb(var(--night) / 61%);
   }
 }
 @media (max-height: 545px) {
@@ -195,7 +209,12 @@
     margin-top: 2vh;
   }
   .title-screen::before {
-    background: linear-gradient(90deg, #04151be0, #04151b9c 46%, transparent 72%);
+    background: linear-gradient(
+      90deg,
+      rgb(var(--night) / 88%),
+      rgb(var(--night) / 61%) 46%,
+      transparent 72%
+    );
   }
 }
 @media (max-height: 320px) {
