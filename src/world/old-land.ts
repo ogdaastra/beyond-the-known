@@ -60,6 +60,14 @@ const lowered: typeof sank = [
   [126, -130, 196, 224],
   [384, -160, 576, 260],
 ];
+/** Where the sea bed was torn between two tiles until the eighth, and one side has come up to the other. */
+const mended: typeof sank = [
+  [384, 256, 544, 292],
+  [-456, 0, -384, 12],
+  [-512, 256, -480, 276],
+  [-340, -530, -300, -512],
+  [224, 496, 256, 512],
+];
 /** Metres over the sea from where that does not matter. */
 const DRY = 3;
 /** Metres round a point that have to be the same too, so that a large home is all on old ground. */
@@ -74,6 +82,8 @@ export function sameLand(land: number, [x, y, z]: Vec3): boolean {
     boxes.some(
       ([x0, z0, x1, z1]) => x > x0 - ROUND && x < x1 + ROUND && z > z0 - ROUND && z < z1 + ROUND,
     );
+  if (touches(mended)) return false;
+  if (land === 8) return true;
   if (y < DRY && touches(lowered)) return false;
   if (land === 7) return true;
   if (touches(opened)) return false;
