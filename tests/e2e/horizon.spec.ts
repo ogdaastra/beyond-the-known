@@ -65,8 +65,9 @@ test(
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await enter(page);
-    await outfit(page, { fleet: [{ ...horizon, position: [-30, 0, -60] }] });
-    await face(page, [-24.4, -1.6, -52], [-30, -0.6, -52]);
+    // In open water: nearer the shore the land under her stern pushes her off, and she scrapes past it.
+    await outfit(page, { fleet: [{ ...horizon, position: [-30, 0, -100] }] });
+    await face(page, [-24.4, -1.6, -92], [-30, -0.6, -92]);
     await expect(prompt(page)).toContainText('Climb aboard the Horizon', { timeout: 30000 });
     await page.keyboard.press('e');
     await expect.poll(async () => (await ship(page)).aboard, { timeout: 30000 }).not.toBeNull();
