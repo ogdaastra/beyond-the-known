@@ -118,6 +118,7 @@ export class OpenLife implements GameSystem {
   /** How the soft ones hold themselves, which of them asks for a hand, and where to put it. */
   private manner: Readonly<Record<'mien' | 'face', InstancedBufferAttribute>> | null = null;
   private asking: Burble | null = null;
+  private petted: Burble | null = null;
   private readonly hand: Point = [Infinity, 0, 0];
   private readonly under: Point = [0, 0, 0];
   private readonly last = new Map<string, number>();
@@ -191,15 +192,20 @@ export class OpenLife implements GameSystem {
     if (services)
       this.off.push(
         services.bus.on('interaction:performed', (done) => {
-          if (done.target === target) this.asking?.pet();
+          if (done.target === target && this.asking?.pet()) this.petted = this.asking;
         }),
       );
   }
 
   /** Where the hand that strokes one of them lies on it, or null while nobody does. */
   get palm(): Vec3 | null {
-    const one = this.burbles.find(({ mood }) => mood === 'petted');
-    return one ? one.palm(this.under) : null;
+    return this.petted?.mood === 'petted' ? this.petted.palm(this.under) : null;
+  }
+
+  /** Take the hand off it. */
+  letGo(): void {
+    this.petted?.letGo();
+    this.petted = null;
   }
 
   /** Whether anything here is close enough to matter. */
@@ -443,13 +449,14 @@ export class OpenLife implements GameSystem {
     const { eye, gaze } = cast;
     const herd = cast.herd('asks_for_touch');
     let shown = 0;
-    this.asking = null;
+    this.asking = this.petted = null;
     hand[0] = Infinity;
     for (const one of burbles) {
       const { rover, mien, face } = one;
       const { position: p, nose } = rover;
       if (!this.near('asks_for_touch', one.seated ? p : one.ground.at)) continue;
       one.update(sea, dt, eye, gaze);
+      if (one.mood === 'petted') this.petted = one;
       // It says little, and what it says is meant for whoever is next to it.
       if (one.act) cast.sing(`burble_${one.act}`, p, one.act === 'ask' ? 90 : 60);
       if (one.act === 'start')

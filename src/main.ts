@@ -64,7 +64,7 @@ import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
 import { FirstPersonKit } from './player/first-person-kit';
 import { HeadMotion } from './player/head-motion';
-import { BrowserInput, FirstPersonController } from './player';
+import { BrowserInput, FirstPersonController, KeepStill } from './player';
 import { LAND } from './player/player-save';
 import { InteractionSystem, ScannerSystem } from './gameplay';
 import { Receiver } from './gameplay/receiver';
@@ -566,11 +566,24 @@ async function boot(): Promise<void> {
   };
 
   const orbitOnly = params.has('debug') && params.has('orbit');
+  /** Where on an animal their hand lies, and how it is taken away. */
+  let stroked: () => Vec3 | null = () => null;
+  let unhand = () => {};
+  const calm = new KeepStill(
+    () => !!stroked(),
+    () => {
+      unhand();
+    },
+  );
   const orbit = createDebugOrbitCameraSystem();
   const interaction = new InteractionSystem(
     undefined,
     () =>
-      builder?.active ? true : vehicles?.active || seat?.taken ? 'scan' : (cabs?.hands ?? false),
+      builder?.active || !!stroked() || calm.amount > 0.5
+        ? true
+        : vehicles?.active || seat?.taken
+          ? 'scan'
+          : (cabs?.hands ?? false),
     () => seat?.aim() ?? cabs?.aim() ?? null,
   );
   const shelfControl =
@@ -645,6 +658,7 @@ async function boot(): Promise<void> {
           shove: () => land?.shove ?? townsfolk?.shove ?? null,
           // Their mask comes first, so it does not pull while their hands are on that.
           ...(skimmer && { drive: () => (hands?.masking ? null : skimmer.hand()) }),
+          still: () => calm.amount,
           ride: () => vehicles?.ride() ?? cabs?.ride() ?? cityParts?.lifts.ride() ?? null,
           // Air that rises under somebody sets them down as gently as a ladder would.
           onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
@@ -989,7 +1003,6 @@ async function boot(): Promise<void> {
   ];
   // The explorer and their home, to the ear. It joins the mix with the first sound.
   let scanning = () => 0;
-  let stroked: () => Vec3 | null = () => null;
   let fear = () => 0;
   let nerves = () => ({ fear: 0, struck: Infinity });
   let looming: () => readonly Looming[] = () => [];
@@ -1527,8 +1540,8 @@ async function boot(): Promise<void> {
     const head = new HeadMotion(
       () => kitInHand.motion,
       still,
-      // Whoever reads what stands in a wall holds their head still.
-      () => (settings.values.headMotion / 100) * (1 - (maker?.near ?? 0)),
+      // Whoever reads what stands in a wall, or strokes an animal, holds their head still.
+      () => (settings.values.headMotion / 100) * (1 - (maker?.near ?? 0)) * (1 - calm.amount),
       regard.glance,
     );
     const hearing = new Ears(audio, housed);
@@ -1552,6 +1565,7 @@ async function boot(): Promise<void> {
     let flinched = -Infinity;
     shaken.onShock((what, strength) => {
       feeling.shock(what, strength);
+      if (what === 'blow') calm.end();
       if (what === 'blow') hearing.struck(strength);
       if (what === 'hull' || strength < 0.3) return;
       head.startle(strength);
@@ -1704,7 +1718,11 @@ async function boot(): Promise<void> {
       sea,
     );
     stroked = () => openLife.palm;
+    unhand = () => {
+      openLife.letGo();
+    };
     systems.push(
+      calm,
       scanner,
       veils,
       new Wildlife(interaction, scanner),

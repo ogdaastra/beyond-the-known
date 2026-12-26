@@ -54,6 +54,8 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     /** Metres of water over their feet. */
     water: 0,
     suit: null as string | null,
+    /** Where on an animal their hand is. */
+    stroked: null as Vec3 | null,
   };
   const kit = new FirstPersonKit({
     movement: () => state.mode,
@@ -65,6 +67,7 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     door: () => state.door,
     find: () => ({ shape: 'stone', tint: '#ff0000' }),
     suit: () => state.suit,
+    stroked: () => state.stroked,
     ...(createKit && { createKit }),
     ...(picture && {
       senses: {
@@ -292,6 +295,32 @@ it('puts a finger on the thing that they use, wherever that is in the view', () 
     expect(at('left-hand').distanceTo(rest)).toBeLessThan(0.03);
     kit.dispose();
   }
+});
+
+it('stops stroking an animal that has gone, and sinks back without a jerk', () => {
+  const { state, bus, at, run, kit } = mount();
+  run(0.5);
+  const rest = at('left-hand');
+  state.stroked = [0, 1.55, -0.7];
+  bus.emit('interaction:performed', { target: entityId('an_animal'), verb: 'pet' });
+  run(1.3);
+  const away = at('left-hand').distanceTo(rest);
+  expect(away).toBeGreaterThan(0.15);
+  state.stroked = null;
+  let last = at('left-hand');
+  let fastest = 0;
+  const paths: number[] = [];
+  run(1.4, () => {
+    const hand = at('left-hand');
+    fastest = Math.max(fastest, hand.distanceTo(last) / FRAME);
+    last = hand;
+    paths.push(hand.distanceTo(rest));
+  });
+  expect(fastest).toBeLessThan(1.6);
+  // On its way at once, and never back to where the animal was.
+  expect(paths[18]).toBeLessThan(away * 0.75);
+  expect(paths[70]).toBeLessThan(0.03);
+  kit.dispose();
 });
 
 it('pulls twice at what is held fast, instead of pressing it once', () => {

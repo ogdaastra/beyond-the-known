@@ -216,6 +216,8 @@ const STOW = 0.42;
 const SWAP = 0.17;
 /** How long somebody has to be out of the water's work before they get their tool out again. */
 const SETTLED = 0.8;
+/** Seconds for which a hand is limp that had to let go of something. */
+const SINKS = 0.9;
 /** How far somebody reaches from the shoulder without leaning after it, and with their whole back. */
 const EASY = 0.53;
 const FURTHEST = 0.9;
@@ -290,6 +292,8 @@ export class Hands {
   private slowing = 0;
   private readonly edges = [blank(), blank()] as const;
   private tight = 0;
+  /** The left hand is on its way down from something that it had to let go of. */
+  private limp = 0;
   /** How firmly each hand has hold of the mask, from 0 to 1. */
   readonly grips: [number, number] = [0, 0];
   /** Which arms are fixed to the bench, and no longer to the eyes. */
@@ -314,6 +318,7 @@ export class Hands {
   play(name: GestureName, urgent = false): boolean {
     if (this.playing && !urgent) return false;
     this.playing = { name, gesture: gestures[name], time: 0 };
+    this.limp = 0;
     return true;
   }
   /** What they are doing now, and for how many seconds. */
@@ -327,11 +332,18 @@ export class Hands {
   drop(): void {
     this.playing = null;
   }
+  /** What the hand was on is gone. It stops there, and sinks back by its own weight. */
+  release(): void {
+    if (!this.playing) return;
+    this.playing = null;
+    this.tight = 0;
+    this.limp = 1;
+  }
   /** Start from wherever the hands should be next. */
   forget(): void {
     for (const one of this.followers) one.forget();
     this.playing = null;
-    this.changing = this.labour = this.propped = this.towed = this.ledge = 0;
+    this.changing = this.labour = this.propped = this.towed = this.ledge = this.limp = 0;
   }
 
   /** Whether that hand has nothing in it, and is not at something. */
@@ -384,6 +396,7 @@ export class Hands {
       playing.time += dt;
       if (playing.time >= spanOf(playing.gesture) || still) this.playing = null;
     }
+    this.limp = Math.max(0, this.limp - dt / SINKS);
     const swims = mode === 'swimming' || mode === 'diving';
     this.labour = go(this.labour, Number(work !== null), work === null ? 7 : 14);
     const props = work !== null && style === 'steady';
@@ -880,14 +893,15 @@ export class Hands {
       // Nor do hands on the drive, which would be left in front of them on its own.
       // One that lies on a wall stays there while they look about.
       const laid = scene.rests?.[i].amount ?? 0;
+      const slack = i ? 1 : 1 - 0.68 * smooth(this.limp);
       const fast =
         900 * this.grips[i] ** 2 + 30 * ramp(this.towed, 0, IN_HAND) + 140 * ramp(laid, 0.5, 1);
       one.step(
         sure ? real : dt,
         goals[i],
-        still ? 1e4 : mix(rate, 30, sure) + 10 * pass + fast,
-        still ? 1e4 : mix(wrist, 30, sure) + fast,
-        still ? 1e4 : fingers,
+        still ? 1e4 : mix(rate * slack, 30, sure) + 10 * pass + fast,
+        still ? 1e4 : mix(wrist * slack, 30, sure) + fast,
+        still ? 1e4 : fingers * slack,
       );
     }
     this.show(scene);

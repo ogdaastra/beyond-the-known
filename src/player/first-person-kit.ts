@@ -634,6 +634,8 @@ export class FirstPersonKit implements GameSystem {
     this.toiling = working || hands.working > 0.02;
     // Nobody presses something and pulls at it with the same hand.
     if (working && hands.job?.name === 'press') hands.drop();
+    // Nor strokes an animal that has gone.
+    if (hands.job?.name === 'pet' && options.stroked && !options.stroked()) hands.release();
     const masked = this.dress(step, swims, free && !climbing && !scans, using || working);
     this.engaged = !free || climbing || masked;
     if (step > 0 && !still) this.errands(step, free && !climbing && !masked, swims);
