@@ -1,10 +1,6 @@
 /** What is held in a hand or clipped to a belt. */
-import type { BufferGeometry, Mesh } from 'three';
+import type { BufferGeometry } from 'three';
 import { Color } from 'three';
-import { arcCutter } from '../arc-cutter';
-import { habitatBuilder, sampler, tongs } from '../hand-tools';
-import { surveyPick } from '../survey-pick';
-
 import {
   black,
   brass,
@@ -28,12 +24,13 @@ import {
   stone,
   type Finish,
 } from './finishes';
+import { arcCutter, habitatBuilder, sampler, surveyPick, tongs } from './held';
 import type { Models } from './models';
 import { HALF, TAU, type Pair, type Smith, type Triple } from './smith';
 
 const { cos, sin, PI } = Math;
 
-/** The colours in the tools that have been in the hand all along, and what those parts are. */
+/** The colours in what has been worn all along, and what those parts are. */
 const known: readonly (readonly [colour: number, Finish])[] = [
   ...[0x9fb0b6, 0x7f929b, 0xc4d0d2, 0xb9c6c9, 0x4a5962, 0xadad96].map(
     (c) => [c, brushed(c)] as const,
@@ -44,8 +41,8 @@ const known: readonly (readonly [colour: number, Finish])[] = [
 ];
 
 /**
- * The very tool that is in the hand later on, shaped by whoever drew it there. Only what its parts
- * are made of is told apart here, by their colour.
+ * The very thing that is worn later on, shaped by whoever drew it there. Only what its parts are
+ * made of is told apart here, by their colour.
  */
 export function same(s: Smith, shape: BufferGeometry, at?: Triple, turn?: Triple): void {
   const flat = shape.index ? shape.toNonIndexed() : shape;
@@ -71,20 +68,16 @@ export function same(s: Smith, shape: BufferGeometry, at?: Triple, turn?: Triple
   }
   flat.dispose();
 }
-const shapeOf = (held: { readonly mesh: unknown }) => (held.mesh as Mesh).geometry;
-/** It lies on its left side with its nose to the left, on two rests. */
-const lying = (
-  s: Smith,
-  shape: BufferGeometry,
-  rests: readonly (readonly [number, number])[] = [],
-) => {
-  s.group([0, 0, 0], [0, 0, 0], 1, () => {
-    same(s, shape, [0, 0.02, 0], [0, HALF, 0]);
-    for (const [x, high] of rests) {
-      s.box(dark, [0.018, high, 0.07], [x, high / 2 - 0.1, 0], undefined, 0.006);
-    }
-  });
-};
+/** The very tool that is in the hand later on, on its side and with its nose to the left. */
+const laid =
+  (draw: (s: Smith) => void, turn: Triple = [0, HALF, 0]) =>
+  (s: Smith) => {
+    const { unit } = s;
+    s.group([0, 0, 0], turn, 1, () => {
+      draw(s);
+    });
+    s.unit = unit;
+  };
 
 /** A pistol grip that fits a glove, under whatever is at `at`. */
 function grip(s: Smith, tint: Finish, at: Triple): void {
@@ -127,39 +120,20 @@ const cradle = (s: Smith, xs: readonly number[], high: number) => {
 };
 
 export const tools: Models = {
-  itm_survey_pick: [
-    0.36,
-    (s) => {
-      same(s, shapeOf(surveyPick()), undefined, [0, HALF, 0.0]);
-    },
-  ],
-  itm_arc_cutter: [
-    0.38,
-    (s) => {
-      lying(s, shapeOf(arcCutter()));
-    },
-  ],
-  itm_assembler: [
-    0.38,
-    (s) => {
-      lying(s, shapeOf(habitatBuilder()));
-    },
-  ],
+  itm_survey_pick: [0.36, laid(surveyPick)],
+  itm_arc_cutter: [0.38, laid(arcCutter)],
+  itm_assembler: [0.38, laid(habitatBuilder)],
   itm_sample_kit: [
     0.42,
     (s) => {
-      same(s, shapeOf(sampler()), [0, 0.02, 0], [0, HALF, 0]);
-      for (const x of [-0.12, 0.06])
-        s.box(navy, [0.016, 0.03, 0.06], [x, 0.012, 0], undefined, 0.005);
-      s.box(navy, [0.24, 0.008, 0.07], [-0.03, 0, 0], undefined, 0.003);
+      laid(sampler)(s);
+      s.unit = 0.03;
+      for (const x of [-0.117, 0.03])
+        s.box(navy, [0.016, 0.03, 0.06], [x, -0.008, 0], undefined, 0.005);
+      s.box(navy, [0.24, 0.008, 0.07], [-0.03, -0.02, 0], undefined, 0.003);
     },
   ],
-  itm_long_tongs: [
-    0.46,
-    (s) => {
-      same(s, shapeOf(tongs()), [0, 0.05, 0], [0, HALF + 0.3, 0]);
-    },
-  ],
+  itm_long_tongs: [0.46, laid(tongs, [0, HALF + 0.3, 0])],
   itm_tuned_pick: [
     0.38,
     (s) => {

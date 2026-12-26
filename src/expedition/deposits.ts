@@ -1,15 +1,15 @@
 import {
-  Color,
+  BufferGeometry,
+  Float32BufferAttribute,
   InstancedBufferAttribute,
   InstancedMesh,
   MathUtils,
   Matrix4,
   MeshBasicMaterial,
-  MeshLambertMaterial,
+  type MeshLambertMaterial,
   OctahedronGeometry,
   Quaternion,
   Vector3,
-  type BufferGeometry,
   type MeshStandardMaterial,
 } from 'three';
 import {
@@ -37,7 +37,9 @@ import { depositModel, type DepositModel } from './deposit-models';
 import { EmberJets, type Fire } from './ember-jet';
 import { NOTICE, ventHeat, type Skin } from './ember-vent';
 import type { Expedition } from './expedition';
-import { openingPaint, standing } from './opening';
+import { FindShapes } from './find-shapes';
+import { findSkin } from './find-skin';
+import { standing } from './opening';
 import { lookedAt, type Prize } from './prize';
 import { alike, MOST as MAX_PINGS } from './surveys';
 import { VentPlumes } from './vent-plume';
@@ -78,7 +80,8 @@ interface Registrar {
 
 /** One drawing of a kind of site, and the sites that look like that now. */
 interface Look {
-  readonly mesh: InstancedMesh;
+  /** Null until somebody has been near enough to see one, and its shape is made. */
+  mesh: InstancedMesh | null;
   readonly shown: Node[];
 }
 
@@ -90,6 +93,8 @@ interface Kind {
   readonly skin: Skin | null;
   /** The shape of the one that is being looked at, if it is of a kind that opens. */
   stood?: BufferGeometry;
+  /** Its shapes are there, or on their way. */
+  asked: boolean;
   readonly nodes: Node[];
   /** Every site near enough to draw, whatever it looks like. */
   readonly present: Node[];
@@ -227,6 +232,9 @@ export class Deposits implements GameSystem {
   private surveying = 0;
   private refreshIn = 0;
   private refused = false;
+  private readonly shapes = new FindShapes();
+  /** One speck in each kind of paint, so that all of them are ready before they are needed. */
+  private readonly specks: InstancedMesh[] = [];
 
   constructor(
     private readonly interactions: Registrar,
@@ -284,6 +292,15 @@ export class Deposits implements GameSystem {
     this.plumes = new VentPlumes(render);
     for (const definition of content.bundle.deposits ?? [])
       if (!definition.deprecated) this.kinds.push(this.build(definition, render));
+    const paints = new Set<string>();
+    for (const { material, skin } of this.kinds) {
+      const paint = Object.keys(material.defines ?? {}).join();
+      if (paints.has(paint)) continue;
+      paints.add(paint);
+      const speck = speckOf(material, !!skin);
+      this.specks.push(speck);
+      render.add(speck, 'world');
+    }
     const pings = new InstancedMesh(
       new OctahedronGeometry(1),
       new MeshBasicMaterial({
@@ -324,31 +341,14 @@ export class Deposits implements GameSystem {
   private build(definition: DepositDefinition, render: GameServices['render']): Kind {
     const model = depositModel(definition.model);
     const skin = model.skin?.() ?? null;
-    const material =
-      skin?.material ?? new MeshLambertMaterial({ vertexColors: true, flatShading: true });
-    if (model.glow)
-      material.emissive.copy(new Color(model.chips)).multiplyScalar(model.glow * 0.55);
-    if (model.light && material instanceof MeshLambertMaterial)
-      shineInColour(material, model.light);
-    if (model.opens) openingPaint(material);
+    const material = skin?.material ?? findSkin(model);
     if (skin && definition.rhythm) this.jets ??= new EmberJets(render, definition.rhythm);
-    const shapes = model.looks ?? [model.geometry];
-    const looks = shapes.map((shape, i): Look => {
-      const mesh = new InstancedMesh(shape(), material, definition.sites.length);
-      mesh.name = `deposit-${definition.model}${i ? `-${String(i)}` : ''}`;
-      mesh.count = 0;
-      mesh.visible = false;
-      // Not a colour here. It says how each of them is just now.
-      if (model.opens || skin)
-        mesh.instanceColor = new InstancedBufferAttribute(
-          new Float32Array(definition.sites.length * 3),
-          3,
-        );
-      render.add(mesh, 'world');
-      return { mesh, shown: [] };
-    });
+    const looks = (model.looks ?? [model.geometry]).map((): Look => ({ mesh: null, shown: [] }));
     const nodes: Node[] = [];
-    const kind: Kind = { definition, model, looks, material, skin, nodes, present: [] };
+    const kind: Kind = {
+      ...{ definition, model, looks, material, skin, nodes },
+      ...{ asked: false, present: [] },
+    };
     for (const [index, [x, z, size, below]] of definition.sites.entries()) {
       const key = `${definition.id}:${String(index)}`;
       const node: Node = {
@@ -379,6 +379,23 @@ export class Deposits implements GameSystem {
       this.nodes.set(node.target, node);
     }
     return kind;
+  }
+
+  /** Have the shapes of one kind made, with every look that it can have. */
+  private shape(kind: Kind): void {
+    kind.asked = true;
+    for (const [i, look] of kind.looks.entries())
+      this.shapes.ask(kind.definition.model, i, (geometry) => {
+        const { render } = this.services ?? {};
+        if (!render) {
+          geometry.dispose();
+          return;
+        }
+        look.mesh = drawingOf(kind, geometry, i);
+        render.add(look.mesh, 'world');
+        look.shown.length = 0;
+        this.deal(kind, true);
+      });
   }
 
   private strokes({ kind }: Node): number {
@@ -475,6 +492,7 @@ export class Deposits implements GameSystem {
   /** Sort the sites of one kind among its drawings. */
   private deal(kind: Kind, afresh = false): void {
     kind.looks.forEach(({ mesh, shown }, look) => {
+      if (!mesh) return;
       let count = 0;
       let changed = afresh;
       for (const node of kind.present) {
@@ -543,8 +561,10 @@ export class Deposits implements GameSystem {
     const eye = render.camera.position;
     const view = VIEW[render.quality.preset];
     let busy = false;
+    const fresh: (readonly [kind: Kind, distance: number])[] = [];
     for (const kind of this.kinds) {
       const { nodes, present } = kind;
+      let nearest = Infinity;
       let changed = false;
       let count = 0;
       for (const node of nodes) {
@@ -554,6 +574,7 @@ export class Deposits implements GameSystem {
         const spent = until !== undefined && until > clock.elapsed;
         if (until !== undefined && !spent) this.kit.resting.delete(node.key);
         if (y !== null) {
+          nearest = Math.min(nearest, distance);
           const stale = node.spent !== spent || node.y !== y || present[count] !== node;
           node.spent = spent;
           if (stale) {
@@ -586,8 +607,10 @@ export class Deposits implements GameSystem {
         present.length = count;
         changed = true;
       }
+      if (count && !kind.asked) fresh.push([kind, nearest]);
       this.deal(kind, changed);
     }
+    for (const [kind] of fresh.sort(([, a], [, b]) => a - b)) this.shape(kind);
     const far = (node: Node) => Math.hypot(node.x - eye.x, node.y - eye.y, node.z - eye.z);
     const hot = this.kinds
       .filter(({ definition }) => definition.heatMetres)
@@ -668,7 +691,7 @@ export class Deposits implements GameSystem {
       skin?.update(dt, this.still());
       const { rhythm } = definition;
       for (const { mesh, shown } of looks) {
-        const { instanceColor } = mesh;
+        const instanceColor = mesh?.instanceColor;
         if (!instanceColor) continue;
         for (const [i, node] of shown.entries()) {
           if (!skin || !rhythm) {
@@ -761,7 +784,7 @@ export class Deposits implements GameSystem {
       if (stir.from) stir.given += dt;
       const done = stir.since > SETTLES && (!stir.from || stir.given > CLOSES + GIVES);
       if (done) this.stirs.delete(node);
-      if (!look || index < 0) continue;
+      if (!look?.mesh || index < 0) continue;
       const shake = done ? 0 : Math.exp(-stir.since * 7) * Math.cos(stir.since * 31);
       const [wave, cross] = node.spent ? ([0, 0] as const) : this.waveOf(node, elapsed);
       this.lean.set(
@@ -802,7 +825,7 @@ export class Deposits implements GameSystem {
     for (const { looks, model } of this.kinds) {
       if (!model.sway) continue;
       for (const { mesh, shown } of looks) {
-        if (!mesh.visible) continue;
+        if (!mesh?.visible) continue;
         for (const [i, node] of shown.entries()) {
           if (Math.hypot(node.x - eye.x, node.z - eye.z) > 34 || node.spent) continue;
           const [wave, cross] = this.waveOf(node, elapsed);
@@ -1065,11 +1088,18 @@ export class Deposits implements GameSystem {
     for (const { looks, material, stood } of this.kinds.splice(0)) {
       stood?.dispose();
       for (const { mesh } of looks) {
+        if (!mesh) continue;
         services.render.remove(mesh);
         mesh.geometry.dispose();
         mesh.dispose();
       }
       material.dispose();
+    }
+    this.shapes.dispose();
+    for (const speck of this.specks.splice(0)) {
+      services.render.remove(speck);
+      speck.geometry.dispose();
+      speck.dispose();
     }
     if (this.pings) {
       services.render.remove(this.pings);
@@ -1096,15 +1126,28 @@ export class Deposits implements GameSystem {
   }
 }
 
-/** Lights the painted colours from within: bright parts shine and dark ones do not. */
-function shineInColour(material: MeshLambertMaterial, light: number): void {
-  material.emissive.setScalar(light);
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <emissivemap_fragment>',
-      `#include <emissivemap_fragment>
-      totalEmissiveRadiance *= vColor.rgb * vColor.rgb;`,
-    );
-  };
-  material.customProgramCacheKey = () => 'shine-in-colour';
+/** All sites that look the same are drawn as one. */
+function drawingOf({ definition, model, material, skin }: Kind, shape: BufferGeometry, look = 0) {
+  const { length } = definition.sites;
+  const mesh = new InstancedMesh(shape, material, length);
+  mesh.name = `deposit-${definition.model}${look ? `-${String(look)}` : ''}`;
+  mesh.count = 0;
+  mesh.visible = false;
+  // Not a colour here. It says how each of them is just now.
+  if (model.opens || skin)
+    mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(length * 3), 3);
+  return mesh;
+}
+
+/** Too small to be seen, but drawn with the same shader as what the material is for. */
+function speckOf(material: Kind['material'], skinned: boolean): InstancedMesh {
+  const shape = new BufferGeometry();
+  for (const [name, each] of Object.entries({ position: 3, normal: 3, color: skinned ? 3 : 4 }))
+    shape.setAttribute(name, new Float32BufferAttribute(new Float32Array(each * 3), each));
+  const speck = new InstancedMesh(shape, material, 1);
+  speck.name = 'find-speck';
+  speck.visible = false;
+  if (skinned || (material.defines && 'BTK_OPENS' in material.defines))
+    speck.instanceColor = new InstancedBufferAttribute(new Float32Array(3), 3);
+  return speck;
 }

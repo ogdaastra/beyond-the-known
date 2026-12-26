@@ -1,6 +1,5 @@
 import {
   AdditiveBlending,
-  BufferAttribute,
   BufferGeometry,
   CustomBlending,
   DoubleSide,
@@ -20,8 +19,9 @@ import { SYSTEM_ORDER, type GameServices, type GameSystem, type Vec3 } from '../
 import { bedAt, dockAt, railAt } from './fabricator-shape';
 import { Forge } from './forge';
 import type { Frame } from './moving-room';
+import { unpack } from './packed';
 import { laying, printSkins } from './printed/print-skin';
-import type { PrintReply, PrintRequest, Shaped } from './printed/printing.worker';
+import type { PrintReply, PrintRequest } from './printed/printing.worker';
 
 /** An arm that a machine has of its own. The printer tells it where to hold its nozzle. */
 export interface Arm {
@@ -80,13 +80,6 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 const part = (t: number, from: number, to: number) =>
   MathUtils.clamp((t - from) / (to - from), 0, 1);
 
-function shape({ lists, index }: Shaped): BufferGeometry {
-  const geometry = new BufferGeometry();
-  for (const [name, [values, each]] of Object.entries(lists))
-    geometry.setAttribute(name, new BufferAttribute(values, each));
-  geometry.setIndex(new BufferAttribute(index, 1));
-  return geometry;
-}
 /** Nothing, but with everything in it that the material asks for, so that it can be got ready. */
 function blank(): BufferGeometry {
   const geometry = new BufferGeometry();
@@ -142,9 +135,9 @@ class Print {
 
   fill(piece: NonNullable<PrintReply['piece']>, still: boolean): void {
     this.clean();
-    this.solid.geometry = shape(piece.solid);
+    this.solid.geometry = unpack(piece.solid);
     this.clear.visible = !!piece.clear;
-    if (piece.clear) this.clear.geometry = shape(piece.clear);
+    if (piece.clear) this.clear.geometry = unpack(piece.clear);
     this.height = piece.height * SIZE;
     this.half = [piece.half[0] * SIZE, piece.half[1] * SIZE];
     if (still) this.passes = 240;

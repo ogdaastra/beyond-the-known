@@ -1,9 +1,9 @@
 import type { BufferGeometry } from 'three';
 import type { Vec3 } from '../contracts';
+import { Carver, blend, dice, lumps, shade, smooth, TAU, TURN, type Paint } from './carve';
 import type { DepositModel } from './deposit-models';
-import { Forge } from './forge';
+import { bare, block, shard } from './early-finds';
 
-const TAU = Math.PI * 2;
 const PIECES = 4;
 
 /** Leans everything over by an angle about Z, and turns it about the upright. */
@@ -33,84 +33,110 @@ const quarterAt = (angle: number) =>
 
 /** Iron that grew ring round ring, like the stump of a tree, and then went over on its side. */
 function keelIron(gone: number): BufferGeometry {
-  const f = new Forge(0.12);
-  const place = leaning(OVER, ROUND);
-  rings.forEach(({ r, t, h }, ring) => {
-    const count = Math.round(r * 9) + 3;
-    for (let i = 0; i < count; i++) {
-      const angle = ((i + 0.5) / count) * TAU + ring * 0.21;
-      const a = angle % TAU;
-      const cut = quarterAt(a) < gone;
-      const wave = 0.13 * Math.sin(a * 3 + ring) + 0.09 * (f.random() - 0.5);
-      const [wide, tall] = [((TAU * r) / count) * 1.12, h + wave];
-      const [cos, sin] = [Math.cos(a), Math.sin(a)];
-      const drift = 0.05 * (f.random() - 0.5);
-      if (cut) {
-        // What is left is a clean step of bright metal, burnt along its edges.
-        const stub = 0.2 + 0.07 * ring;
-        f.panel(
-          0x191a1d,
-          [t * 0.98, stub, wide],
-          { at: [cos * r, stub / 2 - 0.1, sin * r], turn: [0, -a, 0], tip: 0x3a2a22, grain: 0.05 },
-          0.02,
+  const c = new Carver();
+  const roll = dice(91);
+  const rust: Paint = ({ rise, up }) =>
+    blend(shade(0x6e3417), shade(0xd8844a), 0.35 + rise + 0.3 * up);
+  const crust = bare(0x303336, 0x7c766c, 0x807868, 0.4);
+  c.group({ turn: [0, ROUND, OVER] }, () => {
+    rings.forEach(({ r, t, h }, ring) => {
+      const count = Math.round(r * 9) + 3;
+      const iron: Paint = ({ up, x, y, z, rise }) => {
+        const patch = lumps(x * 5 + ring * 7, y * 3.2, z * 5) + 0.5 * lumps(x * 16, y * 9, z * 16);
+        const wall = blend(
+          shade(0x16191d, 0.2),
+          shade(ring % 2 ? 0x49525b : 0x3d454d, 0.3),
+          0.5 + patch + rise,
         );
-        f.box(0x93a3ab, [t * 0.72, 0.03, wide * 0.94], {
-          at: [cos * r, stub - 0.1, sin * r],
-          turn: [0, -a, 0],
-          tip: 0xd5e0e4,
-          grain: 0.1,
+        const worn = blend(wall, shade(0x9aa6ad, 0.42), 0.75 * smooth(up, 0.3, 1));
+        return blend(worn, shade(0x7c4021), 0.65 * smooth(patch - 0.12 * y, 0.16, 0.42));
+      };
+      for (let i = 0; i < count; i++) {
+        const angle = ((i + 0.5) / count) * TAU + ring * 0.21;
+        const a = angle % TAU;
+        const wave = 0.13 * Math.sin(a * 3 + ring) + roll(-0.045, 0.045);
+        const [wide, tall] = [((TAU * r) / count) * 1.12, h + wave];
+        const [cos, sin] = [Math.cos(a), Math.sin(a)];
+        const out = r + roll(-0.025, 0.025);
+        const [lean, tilt] = [0.12 + roll(-0.035, 0.035), roll(-0.025, 0.025)];
+        const [s, high] = [roll(0.09, 0.14), roll(0.35, 0.85)];
+        const [outer, low] = [roll(0.2, 0.3), roll(0.1, 0.4)];
+        if (quarterAt(a) < gone) {
+          // What is left is a clean step of bright metal, burnt along its edges.
+          const stub = 0.2 + 0.07 * ring;
+          const burnt: Paint = ({ up, x, z }) => {
+            const middle = 1 - smooth(Math.max(Math.abs(x) / t, Math.abs(z) / wide), 0.34, 0.46);
+            return blend(
+              shade(0x1b1613, 0.2),
+              shade(0xc9d5da, 0.62),
+              smooth(up, 0.7, 0.95) * middle,
+            );
+          };
+          block(c, burnt, [t * 0.98, stub, wide * 0.96], i + ring * 30, {
+            at: [cos * r, -0.1, sin * r],
+            turn: [0, -a, 0],
+            skew: 0.01,
+            chips: 0,
+          });
+          continue;
+        }
+        block(c, iron, [t, tall + 0.5, wide], i + ring * 30, {
+          at: [cos * out + cos * 0.5 * lean, -0.5, sin * out + sin * 0.5 * lean],
+          turn: [tilt, -a, lean],
+          skew: 0.05,
+          chips: 3,
+          bevel: 0.09,
         });
-        continue;
+        // It rusts where one ring lies against the next.
+        if (i % 2 === ring % 2)
+          c.rock(rust, {
+            at: [cos * (r - t * 0.62), tall * high, sin * (r - t * 0.62)],
+            size: [s * 0.7, s * 1.5, s * 1.1],
+            turn: [0, -a, 0],
+            seed: i,
+            cuts: 0,
+            lump: 0.24,
+            rough: 0.1,
+            detail: 1,
+          });
+        if (ring === 0 && i % 3 === 0)
+          c.rock(crust, {
+            at: [cos * (r + 0.27), low, sin * (r + 0.27)],
+            size: [outer, outer * 0.8, outer * 1.2],
+            turn: [0, i * 2, 0],
+            seed: 40 + i,
+            detail: 2,
+          });
       }
-      f.panel(
-        ring % 2 ? 0x2b3139 : 0x23282f,
-        [t, tall + 0.5, wide],
-        {
-          at: [cos * (r + drift), (tall - 0.5) / 2, sin * (r + drift)],
-          turn: [0.05 * (f.random() - 0.5), -a, 0.12 + 0.07 * (f.random() - 0.5)],
-          tip: ring % 2 ? 0x7d8890 : 0x66727b,
-          grain: 0.13,
-        },
-        0.045,
-      );
-      // It rusts where one ring lies against the next.
-      if (i % 2 === ring % 2)
-        f.rock(0x8a4a26, 0.09 + 0.05 * f.random(), {
-          at: [cos * (r - t * 0.62), tall * (0.35 + 0.5 * f.random()), sin * (r - t * 0.62)],
-          scale: [0.7, 1.5, 1.1],
-          turn: [a, i, 0],
-          tip: 0xc9743a,
-          grain: 0.16,
-        });
-      if (ring === 0 && i % 3 === 0)
-        f.rock(0x3b3f43, 0.2 + 0.1 * f.random(), {
-          at: [cos * (r + 0.27), 0.16 + 0.3 * f.random(), sin * (r + 0.27)],
-          scale: [1, 0.8, 1.2],
-          turn: [a, i * 2, a],
-          tip: 0x6f6a62,
-          grain: 0.12,
-        });
-    }
+    });
+    // The heart of it, that nobody gets out.
+    const last = gone >= PIECES;
+    c.turned(
+      ({ u, rise }) =>
+        blend(shade(0x8b979e, 0.4), shade(0x1b2026, 0.2), smooth(u, 0.02, 0.4) - 0.4 * rise),
+      [
+        [last ? 0.66 : 1.66, 0.01],
+        [last ? 0.64 : 1.63, 0.2],
+        [last ? 0.55 : 1.5, 0.3],
+        [0.2, 0.4],
+        [-0.25, 0.47],
+      ],
+      26,
+      { steps: 14, lobes: 9, depth: 0.05, uneven: 0.24 },
+    );
   });
-  // The heart of it, that nobody gets out.
-  f.tube(0x1f242b, 0.3, 0.46, gone >= PIECES ? 0.9 : 1.9, 9, {
-    at: [0, gone >= PIECES ? 0.2 : 0.7, 0],
-    tip: 0x9aa6ad,
-    grain: 0.14,
-  });
-  const whole = new Forge(0.12).graft(f, place);
   // Whatever it broke out of lies round it.
   for (let i = 0; i < 9; i++) {
-    const a = i * 0.7 + 1.9;
-    whole.rock(0x4a4a4c, 0.2 + 0.18 * whole.random(), {
-      at: [Math.cos(a) * 2.05, 0.02, Math.sin(a) * 2.05],
-      scale: [1.3, 0.6, 1],
-      turn: [a, i, 0],
-      tip: 0x76736c,
-      grain: 0.12,
+    const [a, s] = [i * 0.7 + 1.9, roll(0.2, 0.38)];
+    c.rock(bare(0x3b3b3d, 0x7d7a72, 0x86806f), {
+      at: [Math.cos(a) * 2.05, 0, Math.sin(a) * 2.05],
+      size: [s * 1.25, s * 0.6, s],
+      turn: [0, i, 0],
+      seed: 60 + i,
+      detail: 2,
     });
   }
-  return whole.build(0.35);
+  return c.build(0.3);
 }
 /** The middle of what each cut takes off. */
 const keelPieces: readonly Vec3[] = quarters.map((share) => {
@@ -141,59 +167,79 @@ const blades: readonly Blade[] = [
 
 /** Black glass that came up through the floor in blades, and broke where it stood. */
 function nightGlass(gone: number): BufferGeometry {
-  const f = new Forge(0.05);
+  const c = new Carver();
+  const roll = dice(97);
+  const glass =
+    (edge: number): Paint =>
+    ({ u, x, y, z }) => {
+      const flow = 0.5 + 0.5 * Math.sin(y * 9 + 5 * lumps(x * 2, y * 0.8, z * 2));
+      return blend(
+        blend(shade(0x05090d, 0.8), shade(0x15262f, 0.9), 0.6 * flow),
+        shade(edge, 1),
+        0.8 * smooth(u, 0.35, 1),
+      );
+    };
   for (const [i, { at, tall, half, turn, piece }] of blades.entries()) {
     const [x, z] = at;
-    const lean: [number, number, number] = [...turn];
     const cut = piece < gone;
-    if (cut) {
-      f.tube(0x0a1218, half * 0.98, half * 1.06, 0.72, 6, {
-        at: [x, 0, z],
-        turn: lean,
-        tip: 0x1b2c36,
-        grain: 0.05,
-      });
-      // The face of the cut is as smooth as water, and light runs round its edge.
-      const up = 0.375;
-      const top: [number, number, number] = [x - Math.sin(lean[2]) * up, up, z + lean[0] * up];
-      f.tube(0x86c3d6, half * 0.97, half * 0.99, 0.025, 6, { at: top, turn: lean, grain: 0.04 });
-      f.tube(0x0d1a22, half * 0.82, half * 0.82, 0.03, 6, { at: top, turn: lean, grain: 0.02 });
-      continue;
-    }
-    f.spar(0x070c11, 0x3f7488, half, tall, {
+    // The face of the cut is as smooth as water, and light runs round its edge.
+    const paint: Paint = cut
+      ? ({ up, x: px, z: pz }) => {
+          const rim = smooth(Math.hypot(px, pz / 0.62), half * 0.72, half * 0.9);
+          const dark = blend(shade(0x070c11, 0.85), shade(0x14252e, 0.9), 0.5);
+          return blend(dark, shade(0x9ad3e4, 0.95), smooth(up, 0.6, 0.95) * (0.12 + 0.88 * rim));
+        }
+      : glass(0x4d8ea4);
+    c.crystal(paint, {
       at: [x, -0.3, z],
-      turn: lean,
-      scale: [1, 1, 0.62],
-      grain: 0.2,
+      turn: [turn[0], 0, turn[2]],
+      half: half * 1.05,
+      tall: cut ? 0.68 : tall,
+      seed: i + 2,
+      sides: 6,
+      snapped: cut,
+      flat: 0.62,
+      point: 1.3,
+      bevel: half * 0.035,
     });
-    // A second blade grew against its back.
-    f.spar(0x0c161d, 0x9fd4e2, half * 0.42, tall * 0.74, {
-      at: [x + 0.62 * half * Math.cos(i * 2), -0.25, z + 0.62 * half * Math.sin(i * 2)],
-      turn: [lean[0] * 1.15, lean[1] + 0.5, lean[2] * 1.15],
-      scale: [1, 1, 0.7],
-      grain: 0.16,
-    });
+    // More of them grew against its back.
+    if (!cut)
+      for (let k = 0; k < 3; k++)
+        c.crystal(glass(0x9fd4e2), {
+          at: [
+            x + 0.72 * half * Math.cos(i * 2 + k * 2),
+            -0.25,
+            z + 0.72 * half * Math.sin(i * 2 + k * 2),
+          ],
+          turn: [turn[0] * (1.15 + 0.2 * k), 0, turn[2] * (1.15 + 0.2 * k)],
+          half: half * (0.42 - 0.11 * k),
+          tall: tall * (0.74 - 0.19 * k),
+          seed: i * 9 + k,
+          flat: 0.7,
+          point: 1.25,
+        });
   }
   // Splinters, and the pale floor that it pushed up.
-  for (let i = 0; i < 12; i++) {
-    const a = i * 2.39996;
-    const r = 1.05 + 0.055 * i;
-    f.gem(0x0b141b, 0.09 + 0.07 * f.random(), {
-      at: [Math.cos(a) * r, 0.05, Math.sin(a) * r],
-      turn: [i, a, 0.4],
-      tip: 0x6fb2c6,
-      grain: 0.2,
+  const floor = bare(0x4c4b49, 0x918d82, 0x9a9484);
+  for (let i = 0; i < 26; i++) {
+    const a = i * TURN;
+    const r = 1.02 + 0.13 * Math.sqrt(i);
+    const s = roll(0.07, 0.17);
+    shard(c, glass(0x6fb2c6), [s, s * 0.6, s * 0.45], i, {
+      at: [Math.cos(a) * r, 0.03, Math.sin(a) * r],
+      turn: [roll(-0.5, 0.5), a, roll(-0.5, 0.5)],
     });
     if (i % 3) continue;
-    f.rock(0x5b5a58, 0.36 + 0.14 * f.random(), {
-      at: [Math.cos(a + 0.5) * r * 1.05, -0.04, Math.sin(a + 0.5) * r * 1.05],
-      scale: [1.35, 0.7, 1],
-      turn: [a, i, 0],
-      tip: 0x8a867c,
-      grain: 0.12,
+    const wide = roll(0.34, 0.5);
+    c.rock(floor, {
+      at: [Math.cos(a + 0.5) * r * 0.98, -0.06, Math.sin(a + 0.5) * r * 0.98],
+      size: [wide * 1.3, wide * 0.6, wide],
+      turn: [0, i, 0],
+      seed: 20 + i,
+      detail: 2,
     });
   }
-  return f.build(0.2);
+  return c.build(0.16);
 }
 const order = blades.map(({ piece }) => piece);
 const glassPieces: readonly Vec3[] = Array.from({ length: PIECES }, (_, piece) => {
@@ -227,29 +273,52 @@ export const greatSeams: Readonly<Record<string, DepositModel>> = {
 
 /** One block of it, in the claw. About half a metre across, and one piece for every kind. */
 export function blockOf(model: string): BufferGeometry {
-  const f = new Forge(0.1);
-  if (model === 'keel_rings')
-    for (const [i, x] of [-0.17, 0, 0.17].entries())
-      f.panel(
-        i % 2 ? 0x2b3139 : 0x23282f,
-        [0.15, 0.36 + 0.05 * i, 0.44 - 0.04 * i],
-        { at: [x, 0.02 * i, 0], tip: 0xb9c7ce, grain: 0.12 },
-        0.03,
+  const c = new Carver();
+  if (model === 'keel_rings') {
+    const iron: Paint = ({ up, rise, x, y, z }) =>
+      blend(
+        shade(0x1c2025, 0.24),
+        shade(0xaab7be, 0.45),
+        0.3 + rise + 0.4 * smooth(up, 0.2, 1) + lumps(x * 9, y * 9, z * 9),
       );
-  else if (model === 'night_blades')
+    for (const [i, x] of [-0.17, 0, 0.17].entries()) {
+      const high = 0.36 + 0.05 * i;
+      block(c, iron, [0.155, high, 0.44 - 0.04 * i], i, {
+        at: [x, 0.02 * i - high / 2, 0],
+        bevel: 0.1,
+      });
+    }
+  } else if (model === 'night_blades')
     for (const [i, x] of [-0.1, 0.08].entries())
-      f.spar(0x070c11, 0x7fc0d4, 0.2 - 0.05 * i, 0.72 - 0.16 * i, {
+      c.crystal(({ u }) => blend(shade(0x070c11, 0.85), shade(0x7fc0d4, 1), smooth(u, 0.3, 1)), {
         at: [x, -0.32, 0.06 * i],
-        turn: [0, i, 0.12 - 0.3 * i],
-        scale: [1, 1, 0.7],
-        grain: 0.18,
+        turn: [0, 0, 0.12 - 0.3 * i],
+        half: 0.2 - 0.05 * i,
+        tall: 0.72 - 0.16 * i,
+        seed: i,
+        flat: 0.7,
+        point: 1.25,
       });
   else if (model === 'part') {
-    f.panel(0x59666b, [0.42, 0.26, 0.34], { tip: 0xb8c2c1, grain: 0.1 }, 0.04);
-    f.panel(0xc7803f, [0.44, 0.07, 0.2], { at: [0, 0.03, 0], grain: 0.1 }, 0.02);
+    const plate: Paint = ({ up }) =>
+      blend(shade(0x4c585d, 0.2), shade(0xb8c2c1, 0.3), 0.4 + 0.5 * up);
+    block(c, plate, [0.42, 0.26, 0.34], 1, {
+      at: [0, -0.13, 0],
+      skew: 0.01,
+      chips: 1,
+      bevel: 0.12,
+    });
+    block(c, shade(0xc7803f, 0.2), [0.44, 0.07, 0.2], 2, {
+      at: [0, -0.005, 0],
+      skew: 0,
+      chips: 0,
+      bevel: 0.2,
+    });
   } else {
-    f.rock(0xb9b9b9, 0.24, { scale: [1.15, 0.9, 1], tip: 0xffffff, grain: 0.2 }, 1);
-    f.rock(0x8f8f8f, 0.15, { at: [0.17, -0.05, 0.08], tip: 0xe4e4e4, grain: 0.2 });
+    const rock: Paint = ({ up, rise }) =>
+      blend(shade(0x8f8f8f), shade(0xffffff), 0.45 + 0.3 * up + rise);
+    c.rock(rock, { size: [0.28, 0.22, 0.24], seed: 3 });
+    c.rock(rock, { at: [0.17, -0.05, 0.08], size: 0.15, seed: 4 });
   }
-  return f.build(0);
+  return c.build(0);
 }

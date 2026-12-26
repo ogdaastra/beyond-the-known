@@ -343,6 +343,13 @@ export class Smith {
     });
   }
 
+  /** As it was drawn, where it was drawn. */
+  asDrawn(): Pick<Piece, 'solid' | 'clear'> {
+    const solid = this.solid.build(1, new Vector3());
+    hollows(solid);
+    return { solid, clear: this.clear.faces.length ? this.clear.build(1, new Vector3()) : null };
+  }
+
   /** Brings the whole to `size`, which is its longest side in metres, and stands it on the plate. */
   finish(size: number): Piece {
     const [low, high] = [new Vector3(1e9, 1e9, 1e9), new Vector3(-1e9, -1e9, -1e9)];

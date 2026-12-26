@@ -1,10 +1,8 @@
 /** What was sent down in boxes: everything small enough to be carried or bolted on, as it was made. */
 import { Mesh, type BufferGeometry } from 'three';
-import { arcCutter } from '../../src/expedition/arc-cutter';
 import { Forge } from '../../src/expedition/forge';
-import { sampler, tongs } from '../../src/expedition/hand-tools';
+import { drawHeld, type HeldName } from '../../src/expedition/printed/held';
 import { skimmerModel } from '../../src/expedition/skimmer-model';
-import { surveyPick } from '../../src/expedition/survey-pick';
 import {
   bright,
   copper,
@@ -28,10 +26,7 @@ const forged = (make: (f: Forge) => void): BufferGeometry => {
   make(f);
   return f.buildSmooth(0, 0.6);
 };
-const mesh = (from: { mesh: unknown }) => {
-  const { geometry } = from.mesh as Mesh;
-  return geometry;
-};
+const held = (name: HeldName) => drawHeld(name).solid;
 const skimmer = (long: boolean) => {
   const { root } = skimmerModel(long);
   const [body] = root.children[0]?.children ?? [];
@@ -483,13 +478,13 @@ export const kit = {
       fin(f, 0x3fb0c9, [0.0, 0.02, 0.16], [0, -0.35, 0.06]);
     }),
   rebreather: () => mask,
-  arc_cutter: () => mesh(arcCutter()),
+  arc_cutter: () => held('arc-cutter'),
   field_lamp: () => lamp(ivory, orange, 0xffe9a8),
   pack_frame: () => backFrame(0xb98d63, 0.17, 0xc99a5c),
   skimmer: () => skimmer(false),
-  sample_kit: () => mesh(sampler()),
-  long_tongs: () => mesh(tongs()),
-  tuned_pick: () => mesh(surveyPick()),
+  sample_kit: () => held('sample-kit'),
+  long_tongs: () => held('long-tongs'),
+  tuned_pick: () => held('survey-pick'),
   reef_lamp: () => lamp(0x5d8f86, 0xe5bd8b, 0xffd66b, 5),
   long_skimmer: () => skimmer(true),
   wide_frame: () => backFrame(0xb7a6dd, 0.27, 0x8d7fb0, 7),

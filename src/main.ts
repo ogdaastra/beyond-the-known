@@ -1256,6 +1256,7 @@ async function boot(): Promise<void> {
       samples,
       building: () => !!builder?.active,
     });
+    render.add(tools.sample, 'viewmodel');
     const rescue: Rescue = {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
       async bring(feet, yaw, call) {
