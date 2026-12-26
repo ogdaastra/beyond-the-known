@@ -439,7 +439,7 @@
     "species": "Cochlicaulis ascendens",
     "observation": "A slim trunk that winds round nothing as it climbs, with one long orange leaf at every half turn. The tallest are over nine metres. Neighbours wind in opposite directions quite happily.",
     "trigger": "scan",
-    "relatedDiscoveries": [],
+    "relatedDiscoveries": ["way_timber"],
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 0
@@ -1497,7 +1497,7 @@
     "species": "Cupricoma ignescens",
     "observation": "Copper hair down the side of the chimneys. The ends glow, go out and light up again, a few at a time. Warm water comes off it in ripples.",
     "trigger": "scan",
-    "relatedDiscoveries": [],
+    "relatedDiscoveries": ["way_flues"],
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 1

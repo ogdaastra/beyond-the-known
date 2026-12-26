@@ -39,7 +39,7 @@
     "species": "Sordilegus communis",
     "observation": "A shell as wide as a hand on six quick feet, with crumbs of stone and shell stuck to it. When something sinks to the bed one of them finds it, and a minute later they are all there. Each carries a piece off to its own spot. That's why the bed is so clean.",
     "trigger": "scan",
-    "relatedDiscoveries": ["ruins_thatchbacks", "city_drovers", "ruins_leftovers"],
+    "relatedDiscoveries": ["ruins_thatchbacks", "city_drovers", "ruins_leftovers", "way_sorted"],
     "reveals": ["pat_selective_persistence"],
     "prerequisites": [],
     "spoilerTier": 1

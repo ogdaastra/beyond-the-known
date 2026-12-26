@@ -22,7 +22,7 @@
     "title": "Cold flues",
     "observation": "Crusty pipes in a bunch, the tallest twice the height of a person, and more lying broken round the foot. They are hollow, with soot all the way down. A broken end shows one coat of stone round another, like a candle. The water in them is as cold as the rest.",
     "trigger": "scan",
-    "relatedDiscoveries": [],
+    "relatedDiscoveries": ["plant_tinder"],
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 0
@@ -35,7 +35,7 @@
     "title": "Crawl space",
     "observation": "Flat beds of rock that slid down and stopped halfway, propped on a boulder or on each other. You can swim under them with your elbows in. The broken edges still match. Whatever rolls down the slope ends up in the shade underneath.",
     "trigger": "scan",
-    "relatedDiscoveries": [],
+    "relatedDiscoveries": ["basin_hull_company"],
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 0
