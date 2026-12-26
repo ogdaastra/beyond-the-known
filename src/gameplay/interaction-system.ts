@@ -69,7 +69,7 @@ interface Target {
 // Solid scenery must occlude targets. The player's capsule and trigger volumes must not.
 const solids: readonly CollisionGroup[] = ['terrain', 'static', 'dynamic', 'creature'];
 
-/** From inside a vessel, whose own hull is a dynamic body round the camera. */
+/** From a chair, which can stand in a room that is a dynamic body round the camera. */
 const scenery: readonly CollisionGroup[] = ['terrain', 'static', 'creature'];
 
 /** Shapes that nobody can touch, round things to scan that are not solid. See `hitbox`. */
@@ -99,9 +99,9 @@ export class InteractionSystem implements GameSystem {
     private readonly reach = 3,
     /**
      * The player's hands are busy with something that uses the same key. `scan` still lets them
-     * look through a canopy at things that can be scanned.
+     * scan from a chair. `use` is for a room of a vehicle, from inside which nothing is scanned.
      */
-    private readonly suspended: () => boolean | 'scan' = () => false,
+    private readonly suspended: () => boolean | 'scan' | 'use' = () => false,
     /** In a room that moves, the look is turned into one at the room as it stands still. */
     private readonly within: () =>
       | ((origin: [number, number, number], direction: [number, number, number]) => void)
@@ -298,8 +298,9 @@ export class InteractionSystem implements GameSystem {
     render.camera.getWorldPosition(this.vector).toArray(this.origin);
     render.camera.getWorldDirection(this.vector).toArray(this.direction);
     this.within()?.(this.origin, this.direction);
-    const aimed = this.aimed(services, suspended ? scenery : solids);
-    const target = suspended && aimed?.verb !== 'scan' ? null : aimed;
+    const aimed = this.aimed(services, suspended === 'scan' ? scenery : solids);
+    const barred = suspended && (aimed?.verb === 'scan') !== (suspended === 'scan');
+    const target = barred ? null : aimed;
     this.focus(target);
     if (target && target.verb !== 'scan') this.perform(services, target);
   }

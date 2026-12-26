@@ -62,8 +62,8 @@ export class Cabs {
     const { now } = this;
     return now?.driving ? now.aboard : null;
   }
-  /** What the interaction key may be used for: everything, only the scanner, or nothing. */
-  get hands(): boolean | 'scan' {
+  /** Whether their hands are busy: at the controls and at the door, or `use` in its rooms. */
+  get hands(): boolean | 'use' {
     return this.now?.hands ?? false;
   }
   get hullAt(): Vec3 | null {
