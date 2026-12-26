@@ -910,6 +910,8 @@ async function boot(): Promise<void> {
       render,
       streamed ? () => settings.values.reducedMotion : undefined,
       () => settings.values.brightNights,
+      () => settings.values.motionBlur,
+      () => cabs?.hull() ?? null,
     ),
     createPhysicsSystem(physics),
     settings.hands,

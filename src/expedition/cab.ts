@@ -268,6 +268,9 @@ export abstract class Cab<M extends Machine = Machine> {
   /** Where the player's eyes are in the room, as if it stood still. Null in the seat and outside. */
   readonly within = (): Vec3 | null =>
     this.room && !this.room.seated && this.phase !== 'none' ? this.room.place : null;
+  /** How the one that the player is in lies, as it is drawn. */
+  readonly hull = (): Quaternion | null =>
+    this.inside ? (this.held?.view.root.quaternion ?? null) : null;
   /** Turns a look into the world into a look at the room. */
   readonly aim = (): ((origin: Triple, direction: Triple) => void) | null => {
     const { room } = this;
