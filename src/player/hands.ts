@@ -1,4 +1,4 @@
-import { Matrix4, Object3D, Quaternion, Vector3, type Material } from 'three';
+import { Euler, Matrix4, Object3D, Quaternion, Vector3, type Material } from 'three';
 import type { MovementMode, SuitLook, Vec3 } from '../contracts';
 import { Arm, SHOULDER } from './arm';
 import type { BodyMotion } from './body';
@@ -121,11 +121,14 @@ interface Mount {
   readonly turn?: readonly [x: number, y: number, z: number];
   /** How the hand closes on it, with a finger on its key, if not as on a plain round grip. */
   readonly hold?: { readonly curl: Curl; readonly thumb: number };
+  /** The palm of the other hand while both hold it to the work, in the space of the tool. */
+  readonly under?: Vec3;
 }
 /** The point of each tool that sits in the middle of the fist, in its own space. */
 const upright = (y: number, z: number): Mount => ({
   at: [-FIST[0], FIST[1] - y, FIST[2] - z],
 });
+const UNDER: Vec3 = [0, 0.02, -0.12];
 const mounts: Readonly<Record<string, Mount>> = {
   // Its handle is a thick one.
   'held-scanner': {
@@ -134,11 +137,19 @@ const mounts: Readonly<Record<string, Mount>> = {
   },
   'held-receiver': upright(0, -0.062),
   'survey-pick': upright(0, -0.02),
-  'arc-cutter': upright(-0.02, -0.012),
+  'arc-cutter': { ...upright(-0.02, -0.012), under: UNDER },
   'habitat-builder': upright(-0.02, 0.02),
   // These two lie along the hand, across the palm.
-  'sample-kit': { at: [-0.032, -0.012, -0.05], turn: [0.42, 0, 0] },
-  'long-tongs': { at: [-0.032, -0.002, -0.05], turn: [0.36, 0, 0] },
+  'sample-kit': {
+    at: [-0.032, -0.012, -0.05],
+    turn: [0.42, 0, 0],
+    under: [0, -0.024, -0.075],
+  },
+  'long-tongs': {
+    at: [-0.032, -0.002, -0.05],
+    turn: [0.36, 0, 0],
+    under: [0, -0.05, -0.045],
+  },
 };
 const other = upright(0, -0.03);
 
@@ -207,6 +218,8 @@ const SWIMMING = new Vector3(0, -0.05, -0.06);
 /** What the arms turn about, as they see it. */
 const CHEST = new Vector3(0, -0.24, 0.05);
 const X = new Vector3(1, 0, 0);
+/** How much of the way to their work both arms turn with the tool. The wrists do the rest. */
+const AIM = 0.85;
 
 /** Both arms, and everything that they do. */
 export class Hands {
@@ -235,6 +248,9 @@ export class Hands {
     ],
   };
   private readonly tilt = new Quaternion();
+  private readonly palm = new Quaternion();
+  private readonly wrist = new Quaternion();
+  private readonly angles = new Euler(0, 0, 0, 'YXZ');
   private readonly lean = new Vector3();
   private readonly spot = new Vector3().copy(AHEAD);
 
@@ -249,6 +265,8 @@ export class Hands {
   private raised = new Spring();
   private ready = 0;
   private labour = 0;
+  /** The left hand is under the tool, which it gets to a little later. */
+  private propped = 0;
   private work = 0;
   private towed = 0;
   /** How close they hold it, to get at its battery. */
@@ -307,7 +325,7 @@ export class Hands {
   forget(): void {
     for (const one of this.followers) one.forget();
     this.playing = null;
-    this.changing = this.labour = this.towed = this.ledge = 0;
+    this.changing = this.labour = this.propped = this.towed = this.ledge = 0;
   }
 
   /** The tool that can be seen in the right hand. */
@@ -358,6 +376,8 @@ export class Hands {
     }
     const swims = mode === 'swimming' || mode === 'diving';
     this.labour = go(this.labour, Number(work !== null), work === null ? 7 : 14);
+    const props = work !== null && style === 'steady';
+    this.propped = go(this.propped, Number(props), props ? 11 : 9);
     if (work !== null) this.work = work;
     this.ready = go(this.ready, Number(ready || using), 9);
     if (still) this.raised.set(Number(using));
@@ -565,9 +585,8 @@ export class Hands {
     if (this.labour > 0.002 && style !== 'pull') {
       if (style === 'swing') readCycle(swinging, still ? 0.45 : this.work, step);
       else {
-        step.set(armed.steady);
-        // It drags a little on the way through, and hums in the hand.
-        nudge(step, 0, 0.03 * (this.work - 0.28), 0.12 * (this.work - 0.28));
+        this.press(1, step);
+        // It hums in the hand.
         if (!still) nudge(step, 0.0012 * Math.sin(now * 83), 0.0012 * Math.sin(now * 71), 0);
       }
       lay(out, step, smooth(this.labour));
@@ -611,11 +630,56 @@ export class Hands {
     );
   }
 
+  /**
+   * Hold a tool to the work with both hands. They turn to it as one, about the chest, so that the
+   * tool never leaves the hand under it and no arm gets in the way of the other.
+   */
+  private press(i: 0 | 1, out: Pose): void {
+    const { spot, tilt, lean, work } = this;
+    out.set(armed.steady);
+    if (!i) this.prop(out);
+    // It drags a little on the way through.
+    const drag = work - 0.28;
+    nudge(out, 0, 0.03 * drag, 0.12 * drag + 0.5 * (spot.z - AHEAD.z));
+    const far = Math.max(0.2, -spot.z);
+    const yaw = -Math.atan2(spot.x, far) * AIM * -SIDES[i];
+    tilt.setFromEuler(this.angles.set(Math.atan2(spot.y, far) * AIM, yaw, 0));
+    carry(out, tilt, lean.copy(CHEST));
+  }
+
+  /** From how the right hand holds a tool to how the left one holds it from below. */
+  private prop(out: Pose): void {
+    const { at, turn = [0, 0, 0], under = UNDER } = mounts[this.tool?.name ?? ''] ?? other;
+    const { tilt, lean, angles } = this;
+    // The right one is written as a left one, so this is where it is taken out of the mirror.
+    const [x = 0, y = 0, z = 0, qx = 0, qy = 0, qz = 0, qw = 1] = out;
+    const palm = this.palm.set(qx, -qy, -qz, qw);
+    lean.fromArray(under).applyEuler(angles.set(...turn, 'XYZ'));
+    lean.x += at[0];
+    lean.y += at[1];
+    lean.z += at[2];
+    lean.applyQuaternion(palm);
+    out.set(support);
+    out[0] = lean.x - x;
+    out[1] = lean.y + y;
+    out[2] = lean.z + z;
+    tilt.setFromEuler(angles).premultiply(palm);
+    tilt.multiply(this.wrist.fromArray(support, TURN)).toArray(out, TURN);
+    angles.order = 'YXZ';
+  }
+
   /** The left hand helps with the work, or does it alone. */
   private help(scene: Scene, out: Pose): void {
-    if (this.labour < 0.002) return;
+    const { propped } = this;
+    if (propped > 0.002) {
+      this.press(0, this.step);
+      // It comes up from below and goes away there, and never through the tool.
+      const clear = Math.sin(propped * Math.PI);
+      nudge(this.step, -0.05 * clear, -0.12 * clear, 0);
+      lay(out, this.step, smooth(propped));
+    }
+    if (this.labour < 0.002 || scene.style === 'steady') return;
     if (scene.style === 'pull') readCycle(pulling, scene.still ? 0.4 : this.work, this.step);
-    else if (scene.style === 'steady') this.step.set(support);
     else {
       this.step.set(tucked);
       nudge(this.step, 0, -0.03, 0.02);
@@ -718,6 +782,7 @@ export class Hands {
 
     this.spot.lerp(scene.thing ?? AHEAD, still ? 1 : ease(dt, 30));
     body.reach = 0;
+    const joined = Math.max(this.opened, this.propped);
     for (const i of [0, 1] as const) {
       const goal = goals[i];
       if (this.seated[i]) {
@@ -750,7 +815,7 @@ export class Hands {
         goal.set(step);
       }
       if (!i) body.reach = goal[REACH] ?? 0;
-      reachTo(goal, this.spot);
+      reachTo(goal, this.spot, SIDES[i]);
       const held = this.unmask(scene, i, goal);
       if (!i && scene.look > 0) {
         step.set(reading);
@@ -758,7 +823,8 @@ export class Hands {
         this.carryPicture(scene, step);
         lay(goal, step, scene.look);
       }
-      goal[0] = (goal[0] ?? 0) * mix(spread, 1, held);
+      // Two hands on one tool stay as far apart as they are, however narrow the window is.
+      goal[0] = (goal[0] ?? 0) * mix(spread, 1, Math.max(held, joined));
     }
     // Water holds an arm back, and lets the hand trail after it.
     const wet = body.wet * (1 - 0.6 * this.raised.value);
