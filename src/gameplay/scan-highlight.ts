@@ -40,7 +40,7 @@ export class ScanHighlight implements GameSystem {
   private readonly off: Unsubscribe[] = [];
 
   constructor(
-    private readonly interaction: Pick<InteractionSystem, 'bodyOf'>,
+    private readonly interaction: Pick<InteractionSystem, 'bodyOf' | 'isPlain'>,
     /** How far a scan has got, from 0 to 1. */
     private readonly progress: () => number,
     /** What something looks like that has no shape for the scanner to find it by. */
@@ -86,12 +86,6 @@ export class ScanHighlight implements GameSystem {
     // Once it has been read nothing is pointed at any more, and all of it stays lit while that goes.
     const reading = progress > 0 && !this.done;
     const ready = target && this.offered && !this.done;
-    const wanted = reading ? 1 : ready ? READY : 0;
-    const step = dt / (wanted > light.level ? COMES : GOES);
-    light.level += Math.max(-step, Math.min(step, wanted - light.level));
-    // It is not there any more, and what lies behind it is nothing that was read.
-    if (!target && this.lit && light.shapes.length && !services.physics.shapesOf?.(this.lit).length)
-      light.level = 0;
     if (target) {
       this.lit = target;
       const shapes = services.physics.shapesOf?.(target) ?? [];
@@ -100,15 +94,22 @@ export class ScanHighlight implements GameSystem {
       light.form = light.shapes.length ? null : this.form(target);
       light.ball = light.shapes.length || light.form ? null : this.interaction.bodyOf(target);
     }
+    // On land there is nearly always a plant or a small flier in the look. The light needs a copy of
+    // all distances in the middle of the frame, which built-in graphics cannot do in every one of
+    // them. So those are lit up for the few seconds of a scan, and not by a look.
+    const plain = target && (light.form?.sways || this.interaction.isPlain(target));
+    const wanted = reading ? 1 : ready && !plain ? READY : 0;
+    const step = dt / (wanted > light.level ? COMES : GOES);
+    light.level += Math.max(-step, Math.min(step, wanted - light.level));
+    // It is not there any more, and what lies behind it is nothing that was read.
+    if (!target && this.lit && light.shapes.length && !services.physics.shapesOf?.(this.lit).length)
+      light.level = 0;
     // An animal that is out of sight has no place at all.
     if (light.ball && !Number.isFinite(light.ball.at[0])) light.level = 0;
     if (reading) light.from = this.from ??= this.aim(services, light.ball?.at);
     else if (!this.done) this.from = null;
     light.progress = reading ? progress : this.done ? 1 : 0;
-    // On land there is nearly always a plant or a small flier in the look. The light needs a copy of all distances in
-    // the middle of the frame, which built-in graphics cannot do in every one of them.
-    const has = light.shapes.length || light.ball || (light.form && !light.form.sways);
-    const shown = light.level > 0 && has;
+    const shown = light.level > 0 && (light.shapes.length || light.ball || light.form);
     services.render.setScanLight?.(shown ? light : null);
   }
 
