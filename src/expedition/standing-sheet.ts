@@ -4,16 +4,9 @@ export interface Sheet {
   readonly height: number;
   readonly clip: readonly number[];
   /**
-   * How far what hangs behind the sheet is still behind when that swings: radians clockwise about
-   * its foot, and shares of its height to the right, down, and away. A sheet on a wall never does.
+   * How far up it the light is that draws it, from 0 to 1, or null when that is not to be seen. A
+   * sheet on a wall has none.
    */
-  readonly trail?: {
-    readonly turn: number;
-    readonly x: number;
-    readonly y: number;
-    readonly away: number;
-  };
-  /** How far up it the light is that draws it, from 0 to 1, or null when that is not to be seen. */
   readonly sweep?: number | null;
   /** Something has just shaken it. */
   readonly shaken?: boolean;
@@ -25,8 +18,7 @@ const SMALL = '(max-width: 860px), (max-height: 560px)';
 const WRIST = 3.25;
 /** Pixels that a corner may be out before the sheet is put right. A resting arm is never quite still. */
 const SLACK = 0.25;
-/** How much of the way each echo is behind, the nearest first, and how much they shift with the pointer. */
-const LATE = [0.75, 1.7];
+/** How much the echoes behind it shift with the pointer, in shares of its height. */
 const ASIDE = 0.018;
 
 /** A dialog that is drawn on a sheet of light somewhere in the world, in place of on the window. */
@@ -85,7 +77,7 @@ export class StandingSheet {
     const { width, height, clip } = sheet;
     this.adrift = 0;
     const scale = innerHeight * density;
-    if (sheet.trail) this.follow(sheet, height * scale);
+    if (sheet.sweep !== undefined) this.follow(sheet.sweep, height * scale);
     if (sheet.shaken) this.shake();
     const [halfWide, halfHigh] = [innerWidth / 2, innerHeight / 2];
     const corners = [0, width].flatMap((x) =>
@@ -117,20 +109,19 @@ export class StandingSheet {
     this.dialog.setAttribute('data-stood', '');
   }
 
-  /** What hangs behind the sheet comes after it, and the light that draws it goes down it. */
-  private follow({ trail, sweep = null }: Sheet, high: number): void {
+  /** Whoever looks along the sheet sees past what is behind it, and the light that draws it goes down it. */
+  private follow(sweep: number | null, high: number): void {
     const { dialog, pointer, eyed } = this;
     this.echoes ??= [...dialog.querySelectorAll<HTMLElement>('.holo-echo')];
     this.band ??= dialog.querySelector<HTMLElement>('.holo-band');
     for (const i of [0, 1]) eyed[i] = (eyed[i] ?? 0) + 0.12 * ((pointer[i] ?? 0) - (eyed[i] ?? 0));
     const [across = 0, down = 0] = eyed;
-    const { turn = 0, x = 0, y = 0, away = 0 } = trail ?? {};
     for (const [i, echo] of this.echoes.entries()) {
-      const late = LATE[i] ?? 1;
-      const at = [x * late - across * ASIDE * (i + 1), y * late - down * ASIDE * (i + 1)];
-      const [right, low] = at.map((v) => `${(v * high).toFixed(1)}px`);
-      const back = `calc(${String(-1.5 * (i + 1))}em - ${(away * late * 0.6 * high).toFixed(1)}px)`;
-      echo.style.transform = `translate3d(${String(right)}, ${String(low)}, ${back}) rotate(${(turn * late).toFixed(4)}rad)`;
+      const far = i + 1;
+      const [right = '0', low = '0'] = [across, down].map(
+        (v) => `${(-v * ASIDE * far * high).toFixed(1)}px`,
+      );
+      echo.style.transform = `translate3d(${right}, ${low}, ${String(-1.5 * far)}em)`;
     }
     this.band?.style.setProperty(
       '--at',
