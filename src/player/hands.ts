@@ -429,7 +429,12 @@ export class Hands {
     // The right hand puts its tool away before it is needed, and leaves it there for a while.
     const both = !!playing?.gesture.right || (!!scene.mask?.job && !using) || mode === 'piloting';
     const wanted =
-      both || (body.stroke > 0.3 && !ready) || body.climb > 0.3 || !!scene.ledge || scene.gliding;
+      both ||
+      (body.stroke > 0.3 && !ready) ||
+      body.climb > 0.3 ||
+      !!scene.ledge ||
+      scene.gliding ||
+      !!scene.rests?.[1].held;
     this.busy = wanted ? SETTLED : Math.max(0, this.busy - dt);
     const bare = !!scene.bare;
     const empty =
@@ -867,7 +872,7 @@ export class Hands {
         this.mantle(scene, i, out);
         this.clench(scene, i, out);
         const rest = scene.rests?.[i];
-        if (rest) lay(out, rest.pose, smooth(rest.amount));
+        if (rest) lay(out, rest.pose, rest.amount);
         if (i) this.idle(scene, out);
       }
       if (i) {
