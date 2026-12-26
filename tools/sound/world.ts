@@ -411,6 +411,22 @@ export const world: readonly Source[] = [
       },
     ],
   ),
+  // Whales at the surface. Nothing smaller moves as much water as a hull does.
+  film('ia601600.us.archive.org/12', 'Red_Library_Water_1', 'R23-13-Whales in Water.flac', [
+    { name: 'sea-burst', at: [[9.25, 11.9]], fade: [0.04, 1], above: 40 },
+    {
+      name: 'sea-slap',
+      at: [
+        [5.93, 8.3],
+        [15.25, 16.4],
+      ],
+      fade: [0.01, 0.6],
+      above: 30,
+    },
+  ]),
+  film('ia600500.us.archive.org/18', 'GOLD_TAPE_55_56_Weather-Wind', 'G56-27-Storm Wind.flac', [
+    { name: 'air-past', at: [[24, 26.8]], fade: [0.5, 1.4], above: 160 },
+  ]),
   film('ia601600.us.archive.org/6', 'Red_Library_Air_Industry', 'R17-34-Close Steam.flac', [
     { name: 'rock-simmer', at: [[1.2, 15.8]], loop: 2, above: 200, below: 2600 },
   ]),

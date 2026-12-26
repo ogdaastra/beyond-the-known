@@ -61,6 +61,8 @@ export interface HullFrame {
   readonly lit: boolean;
   /** What the motors are doing, from 0 to 1, and what the pilot asks for, from -1 to 1. */
   readonly load: number;
+  /** It is out of the water, and its motors have nothing to push. */
+  readonly dry?: boolean;
   readonly forward: number;
   readonly right: number;
   readonly rise: number;
@@ -355,7 +357,7 @@ export class MantaView {
     this.time.value = (this.time.value + dt) % 600;
     for (const [i, { root, rotor, wash }] of motors.entries()) {
       rotor.rotation.z = i ? -this.angle : this.angle;
-      wash.visible = !frame.still && power > 0.04;
+      wash.visible = !frame.still && !frame.dry && power > 0.04;
       // Whatever has to move the tail one way is blown out the other way.
       const side = i ? 1 : -1;
       root.rotation.x = clamp(TILT * rise - lifting * 0.35 - side * turning * 0.12, TILT);

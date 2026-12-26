@@ -167,6 +167,7 @@ const lift = ([x, y, z]: Triple): Triple => {
   return [x - out * out * wingSweep, y + out * out * 0.13, z];
 };
 
+/** Sections of both wings in one, before they are lifted. */
 const wing: readonly Station[] = [
   { x: 1.62, half: 0.5, low: -0.16, high: -0.08, square: 2 },
   { x: 1.5, half: 0.78, low: -0.24, high: 0.0, square: 2 },
@@ -502,6 +503,27 @@ export function grip(): Forge {
   return f;
 }
 
+/** One section of the wings at any place along them, a little prouder than they are. */
+function proud(x: number, by: number): Station {
+  const aft = Math.max(
+    1,
+    wing.findIndex((station) => station.x <= x),
+  );
+  const [a, b] = [wing[aft - 1], wing[aft]];
+  if (!a || !b) throw new Error('No wing there');
+  const t = (a.x - x) / (a.x - b.x);
+  const mix = (from: number, to: number) => from + (to - from) * t;
+  return {
+    x,
+    half: mix(a.half, b.half) + by,
+    low: mix(a.low, b.low) - by,
+    high: mix(a.high, b.high) + by,
+    square: 2,
+  };
+}
+/** Where the lights of the wing tips begin and end, and how far they come up over the edge. */
+const [TIP_FORE, TIP_AFT, TIP_OVER] = [-0.44, -0.92, 0.24];
+
 function glowing(): Forge {
   const f = new Forge(0);
   for (const side of [-1, 1]) {
@@ -511,11 +533,12 @@ function glowing(): Forge {
       grain: 0,
     });
     // Running lights at the wing tips, one colour each so that a turn can be read from outside.
-    const [x, y, z] = lift([-0.72, 0, side * 2.36]);
-    f.panel(side > 0 ? 0x7dffd0 : 0xff8a5c, [0.24, 0.03, 0.035], {
-      at: [x, y + 0.03, z],
-      grain: 0,
-    });
+    // They are let into the edge, so they run round with it and lie as steep as the wing does.
+    const tip = new Forge(0);
+    const along = ring(TIP_FORE, TIP_AFT, 8).map((x, i) => proud(x, i % 8 ? 0.012 : -0.01));
+    const over = side > 0 ? ring(0, TIP_OVER, 4) : ring(Math.PI - TIP_OVER, Math.PI, 4);
+    shell(tip, along, over, () => (side > 0 ? 0x7dffd0 : 0xff8a5c));
+    f.graft(tip, lift);
     for (let i = 0; i < 3; i++)
       f.box(i === 2 ? 0xffb35c : 0x6fe8d2, [0.04, 0.008, 0.016], {
         at: [0.26 + i * 0.1, 0.206, side * 0.55],
