@@ -69,6 +69,7 @@ const up = new Vector3(0, 1, 0);
 interface Prompt {
   readonly text: string;
   readonly blocked?: boolean;
+  readonly name?: string | undefined;
   readonly scan?: string | undefined;
 }
 
@@ -422,23 +423,29 @@ export class Deposits implements GameSystem {
 
   private label(node: Node): Prompt {
     const { definition } = node.kind;
-    const { name, toolTier, needs, method = 'gather', pieces } = definition;
-    const { items, broken } = this.kit;
+    const { toolTier, needs, method = 'gather', pieces } = definition;
+    const { items, broken, surveyed } = this.kit;
+    // A survey is what tells them its name.
+    const name = surveyed.has(definition.id) ? definition.name : undefined;
+    const refuse = (why: string) => ({
+      name,
+      text: name ? `${name} · ${why}` : why.charAt(0).toUpperCase() + why.slice(1),
+      blocked: true,
+    });
     // It looks like any other that is shut for a moment, and this one is not worth the wait.
-    if (node.spent) return { text: `${name} · shut tight`, blocked: true };
-    const scan = this.kit.surveyed.has(definition.id) ? undefined : 'Survey';
-    if (!this.kit.canWork(toolTier, needs))
-      return {
-        text: `${name} · ${this.flat(definition) ?? `needs ${missingTool(items.values(), toolTier, needs)}`}`,
-        blocked: true,
-        scan,
-      };
+    if (node.spent) return refuse('shut tight');
+    const scan = name ? undefined : 'Survey';
+    if (!this.kit.canWork(toolTier, needs)) {
+      const why = this.flat(definition) ?? `needs ${missingTool(items.values(), toolTier, needs)}`;
+      return { ...refuse(why), scan };
+    }
     const why = this.shut(node);
-    if (why) return { text: `${name} · ${why}`, blocked: true, scan };
+    if (why) return { ...refuse(why), scan };
     const left = pieces && pieces - (broken.get(node.key) ?? 0);
     return {
+      name,
       scan,
-      text: `${verbs[method]} ${name}${left ? ` · ${String(left)} left` : ''}`,
+      text: `${verbs[method]}${name ? ` ${name}` : ''}${left ? ` · ${String(left)} left` : ''}`,
     };
   }
 

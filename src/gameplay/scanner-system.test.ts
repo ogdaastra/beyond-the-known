@@ -51,6 +51,17 @@ it.each([30, 60, 144])('records a mock scan once per continuous hold at %i fps',
   expect(completed).toHaveBeenLastCalledWith({ target: a, discovery: null });
 });
 
+it('goes on, and does not begin again, when the same target is announced under other words', () => {
+  const { scanner, record, completed, focus } = setup();
+  scanner.update(0.6);
+  focus(a);
+  scanner.update(0.4);
+  expect(record).toHaveBeenCalledOnce();
+  focus(a);
+  scanner.update(2);
+  expect(completed).toHaveBeenCalledOnce();
+});
+
 it('cancels partial holds on release, pause, loss, target change and load', () => {
   const { scanner, bus, record, clock, isDown, focus } = setup();
   scanner.register(b, id);

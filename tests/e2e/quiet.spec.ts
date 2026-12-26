@@ -110,10 +110,35 @@ test('finds, items, places and weather say nothing, and a thing to use shows onl
   });
   await expect(prompt).toBeHidden();
 
+  // Once it has been scanned its name stands under the key, also while it cannot be taken.
+  const name = 'Spraycopper';
+  await page.evaluate((name) => {
+    const { bus } = (window as Host).__BTK__ ?? {};
+    bus?.emit('interaction:focus-changed', {
+      ...{ target: null, verb: 'take', name },
+      label: `Gather ${name} · 2 left`,
+    });
+  }, name);
+  await expect(prompt.locator('kbd')).toBeVisible();
+  await expect.poll(heard).toEqual(['E', 'Q', name]);
+  await page.evaluate((name) => {
+    const { bus } = (window as Host).__BTK__ ?? {};
+    bus?.emit('interaction:focus-changed', {
+      ...{ target: null, verb: 'take', name, blocked: true },
+      label: `${name} · shut`,
+    });
+  }, name);
+  await expect(prompt.locator('kbd')).toHaveCount(0);
+  await expect(prompt.getByText(name)).toBeVisible();
+  await page.evaluate(() => {
+    (window as Host).__BTK__?.bus.emit('interaction:focus-changed', { target: null, verb: null });
+  });
+  await expect(prompt).toBeHidden();
+
   // Another place: no card, no name.
   await face(page, [-56, -5, -150], [-56, -5, -200]);
   await page.waitForTimeout(600);
-  expect(await heard()).toEqual(['E', 'Q']);
+  expect(await heard()).toEqual(['E', 'Q', name]);
 
   // A save that fails is not commentary. Losing a journey in silence would be worse.
   await page.evaluate(() => {

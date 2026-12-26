@@ -53,6 +53,8 @@ const rankOf = (site: Site | undefined) => (site?.common ? 2 : site?.yields ? 1 
 export interface PromptLabel {
   readonly text: string;
   readonly blocked?: boolean;
+  /** What it is called, for something that has been scanned. It can be a part of `text`. */
+  readonly name?: string | undefined;
   /** Offers the scan key as well. */
   readonly scan?: string | undefined;
 }
@@ -182,6 +184,7 @@ export class InteractionSystem implements GameSystem {
       target: target?.id ?? null,
       verb: target?.verb ?? null,
       ...(label && { label: label.text }),
+      ...(label?.name && { name: label.name }),
       ...(label?.blocked && { blocked: true }),
       ...(label?.scan && { scan: label.scan }),
     });
