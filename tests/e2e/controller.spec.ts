@@ -109,7 +109,7 @@ test('a journey starts, moves, looks and stops with nothing but a controller', a
   await press(page, 'RB');
   await expect(page.getByLabel('Graphics preset')).toBeFocused();
   await press(page, 'LB');
-  await expect(page.getByLabel('Control hints')).toBeFocused();
+  await expect(page.getByRole('checkbox', { name: 'Control hints' })).toBeFocused();
   await press(page, 'B', 'B');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   expect((await view(page)).paused).toBe(false);

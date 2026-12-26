@@ -398,7 +398,7 @@ export function createPauseMenu(
         quit.classList.add('pause-quit');
         home.append(quit);
       }
-      context.prepend(padKeys(['A', 'Choose'], ['B', 'Resume']));
+      context.prepend(padKeys(['A', 'Choose'], ['B', 'Back']));
       home.append(context);
       function group(name: string) {
         const heading = document.createElement('h3');
