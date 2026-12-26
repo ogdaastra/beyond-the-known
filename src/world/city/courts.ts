@@ -1,5 +1,6 @@
 import type { Vec2, Vec3 } from '../../contracts';
-import { along, inset, Mason, tone, within, type CityServices } from './mason';
+import { raiseFin } from './fin';
+import { along, carved, inset, Mason, tone, within, type CityServices } from './mason';
 import {
   archive,
   archiveStair,
@@ -21,12 +22,16 @@ import {
   VAULT,
   ways,
   well,
-  type Fin,
 } from './plan';
+import { pierced, swept } from './pierced';
+import { slab } from './relief';
 import { banked, layBanks, layStair, traced } from './stair';
 
 export const PAVED = COURT + 0.12;
 export const ROOFED = ROOF + 0.12;
+
+/** The stone of the walls here, from the darkest to the palest. */
+const stones = [0x4f4a62, tone.slate, 0x5f5a74, 0x69637d];
 
 const box = (x: number, z: number, [x0, z0]: Vec2, [x1, z1]: Vec2, grow = 0) =>
   x > x0 - grow && x < x1 + grow && z > z0 - grow && z < z1 + grow;
@@ -55,96 +60,12 @@ function hollow(x: number, z: number): number | null {
   return null;
 }
 
-/** A solid blade of stone, chamfered on every edge, with ribs up both broad sides. */
-export function raiseFin(m: Mason, [x, z, long, deep, high, yaw, lean]: Fin, base: number) {
-  const cos = Math.cos(yaw);
-  const sin = Math.sin(yaw);
-  const chamfer = Math.min(0.9, deep * 0.36);
-  const at = (u: number, y: number, v: number): Vec3 => [
-    x + u * cos + v * sin,
-    y,
-    z - u * sin + v * cos,
-  ];
-  /** Size and shift of the blade at a fraction of its height. */
-  const shape = (t: number) => ({ k: 1 - 0.3 * t ** 1.5, shift: lean * 2.2 * t * t });
-  const ring = (y: number, grow: number, t: number, slant = 0): Vec3[] => {
-    const { k, shift } = shape(t);
-    const l = long * k + grow;
-    const d = deep * k + grow;
-    const c = chamfer * k;
-    return (
-      [
-        [-l, -d + c],
-        [-l, d - c],
-        [-l + c, d],
-        [l - c, d],
-        [l, d - c],
-        [l, -d + c],
-        [l - c, -d],
-        [-l + c, -d],
-      ] as const
-    ).map(([u, v]) => at(u + shift, y + (slant * u) / long, v));
-  };
-  const slant = Math.sign(lean || 1) * (1.6 + long * 0.75);
-  const rings = [
-    ring(base - 1.5, 0.85, 0),
-    ring(base + 0.9, 0.85, 0),
-    ring(base + 1.25, 0.5, 0),
-    ring(base + 2.9, 0.42, 0),
-    ring(base + 3.3, 0, 0),
-  ];
-  const colours: number[] = [tone.deep, tone.pale, tone.slate, tone.pale];
-  // Each stage is a little lighter than the one under it, and ends in a band of metal.
-  const stages = Math.max(3, Math.round(high / 19));
-  for (let i = 1; i <= stages; i++) {
-    const t = i / stages;
-    const y = base + 3.3 + (high - 3.3) * t;
-    const last = i === stages;
-    if (last) {
-      rings.push(ring(y, 0, 1, slant));
-      colours.push(tone.slate);
-    } else {
-      rings.push(
-        ring(y - 0.5, 0, t),
-        ring(y - 0.42, 0.13, t),
-        ring(y - 0.05, 0.13, t),
-        ring(y, 0, t),
-      );
-      colours.push(i % 2 ? tone.deep : tone.slate, tone.alloy, tone.alloy, tone.alloy);
-    }
-  }
-  m.loft(rings, colours, { foot: 0.62 });
-  // Ribs catch the light from the side and break up the flat of the blade.
-  for (const side of [-1, 1])
-    for (const place of [-0.56, 0, 0.56]) {
-      const tall = 0.93 - 0.1 * Math.abs(place);
-      const line = (t: number, out: number, wide: number): Vec3[] => {
-        const { k, shift } = shape(t);
-        const u = place * long * k + shift;
-        const v = side * deep * k;
-        const y = base + 3.3 + (high - 3.3) * t;
-        const w = 0.28 * wide;
-        return [
-          at(u - w, y, v - side * 0.1),
-          at(u - w, y, v + side * out),
-          at(u + w, y, v + side * out),
-          at(u + w, y, v - side * 0.1),
-        ];
-      };
-      m.loft(
-        [line(0, 0.34, 1), line(0.35, 0.3, 1), line(0.7, 0.24, 0.9), line(tall, 0.05, 0.4)],
-        [0x676079, 0x5d5770, 0x6a637d, tone.pale],
-        { open: true, foot: 0.8, loose: true },
-      );
-    }
-}
-
 /** Marks cut in the foot of a fin: bars in three lengths, chevrons under them, a thin arc below. */
-export const plinthMarks = { at: [222, COURT, 105.4] as Vec3 } as const;
+export const plinthMarks = { at: [222, COURT, 105.66] as Vec3 } as const;
 function carve(m: Mason) {
   const [x, y, z] = plinthMarks.at;
-  m.block([x, y + 1.6, z - 0.1], [3.1, 1.75, 0.16], tone.deep, { bevel: 0.05 });
-  const front = z - 0.3;
+  slab(m, [x, PAVED, z - 0.05], Math.PI, { wide: 5.9, high: 3.4, deep: 0.17, stone: tone.deep });
+  const front = z - 0.25;
   const mark = (a: number, b: number, w: number, h: number) => {
     m.block([x + a, y + b, front], [w, h, 0.05], tone.bright, { bevel: 0.01, loose: true });
   };
@@ -177,8 +98,12 @@ export const alcoves: readonly { readonly at: Vec3; readonly turn: number }[] = 
   // The wall under the roof court looks north.
   ...[239, 244, 249, 254, 259].map((x) => ({ at: [x, COURT, 157.6] as Vec3, turn: Math.PI / 2 })),
 ];
-/** One bench, one cradle, and nothing else. `turn` 0 faces +X. */
-export function alcove(m: Mason, [x, y, z]: Vec3, turn: number) {
+/**
+ * A niche to keep watch from: one bench, one cradle, and nothing else. It stands by itself like a
+ * shell, higher on one side, and a line of metal goes round its mouth. `turn` 0 faces +X. It is made
+ * for `carved` stone.
+ */
+export function alcove(m: Mason, [x, y, z]: Vec3, turn: number, backed = false) {
   const cos = Math.cos(turn);
   const sin = Math.sin(turn);
   const put = (u: number, h: number, v: number): Vec3 => [
@@ -186,22 +111,44 @@ export function alcove(m: Mason, [x, y, z]: Vec3, turn: number) {
     y + h,
     z - u * sin + v * cos,
   ];
-  const part = (u: number, h: number, v: number, half: Vec3, colour: number, loose = false) => {
-    m.block(put(u, h, v), half, colour, { turn, loose });
-  };
-  // Its foot goes into the ground, which is not level everywhere.
-  part(-1.35, 1.68, 0, [0.3, 2.28, 2.46], tone.slate);
-  for (const s of [-1, 1]) {
-    part(-0.5, 1.72, s * 1.75, [0.85, 2.28, 0.75], tone.slate);
-    part(0.37, 1.7, s * 1.12, [0.06, 1.6, 0.08], tone.alloy, true);
-  }
-  part(-0.5, 4.38, 0, [1.12, 0.42, 2.56], tone.pale);
-  part(-0.72, 0.42, 0, [0.42, 0.1, 0.78], tone.pale);
-  part(-0.8, 0.18, 0, [0.28, 0.2, 0.6], tone.deep);
+  pierced(m, (u, h, v) => put(v - 0.62, h, u), {
+    ...{ half: 2.36, deep: 0.94, foot: -0.6, skirt: 0.08, seed: x + z },
+    top: (u) => 4.95 + 0.3 * u + 0.06 * u * Math.abs(u),
+    levels: [-0.6, 0.45, 1.25, 1.95, 2.8, 3.45, 3.95, 4.5, 5],
+    ...{ wide: [0.9, 1.7], paints: stones, head: tone.pale },
+    hidden: (u, h, front) => backed && !front && Math.abs(u) < 2 && h < 9,
+    hole: {
+      ...{ low: 0, high: 3.95, into: 1.46, rim: true },
+      wide: swept(1, 2.3, 3.95),
+      aside: (h) => 0.34 * Math.max(0, (h - 2.3) / 1.65) ** 2,
+    },
+  });
+  // The bench goes round the back of it, as one stone.
+  const seat = (r: number, h: number): Vec3[] =>
+    Array.from({ length: 9 }, (_, i) => {
+      const a = Math.PI * (0.1 + 0.1 * i);
+      return put(0.3 - 1.5 * r * Math.sin(a) ** 0.8, h, -1.06 * r * Math.cos(a));
+    });
+  m.loft(
+    [seat(0.93, -0.1), seat(0.93, 0.36), seat(1.02, 0.42), seat(1.02, 0.5), seat(0.99, 0.53)],
+    [tone.deep, tone.slate, tone.pale, tone.pale],
+  );
   // The cradle: a forked arm, empty.
-  part(-1.02, 1.75, 0.55, [0.1, 0.05, 0.1], tone.alloy, true);
+  const back = -0.98;
+  m.rod(put(back - 0.12, 1.72, 0.5), put(back + 0.12, 1.75, 0.5), 0.045, tone.alloy, {
+    loose: true,
+  });
   for (const s of [-1, 1])
-    part(-0.92, 1.95, 0.55 + s * 0.13, [0.035, 0.2, 0.025], tone.bright, true);
+    m.beam(
+      put(back + 0.1, 1.74, 0.5),
+      put(back + 0.16, 2.1, 0.5 + s * 0.15),
+      0.045,
+      0.03,
+      tone.bright,
+      {
+        loose: true,
+      },
+    );
 }
 
 /** One small block on the bare rock, under everything else, with marks cut by an unsteady hand. */
@@ -240,7 +187,7 @@ function steps(m: Mason) {
 
 /** Courts, stairs, fins, niches, and the stone that carries the floor over everything dug under it. */
 export function buildCourts(services: CityServices): () => void {
-  const m = new Mason();
+  const [m, cut] = [new Mason(), new Mason()];
   const [wx, wz] = well.at;
   const offWell = (x: number, z: number) => Math.max(Math.abs(x - wx), Math.abs(z - wz)) - 4;
   const inWell = (x: number, z: number) => offWell(x, z) < 0;
@@ -372,56 +319,70 @@ export function buildCourts(services: CityServices): () => void {
   }
 
   // The mouth of the channel, where it leaves the rock.
-  for (const z of [96.4, 110.6]) m.block([174.6, 9, z], [2.2, 15, 1.4], tone.slate, { bevel: 0.2 });
-  m.block([174.6, 11.6, 103.5], [2.34, 2.6, 6.2], tone.pale, { bevel: 0.2 });
-  m.block([174.6, 19.1, 103.5], [1.7, 5, 6.2], tone.slate, { bevel: 0.1 });
+  pierced(cut, (u, y, v) => [174.6 - v, y, 103.5 + u], {
+    ...{ half: 8.6, deep: 2.1, foot: -6.5, skirt: 0.3, seed: 5 },
+    top: (u) => 24.6 + 0.16 * u + 0.02 * u * u,
+    levels: [-6.5, -4, -1.6, 0.6, 2.4, 4.4, 6.2, 7.9, 9.8, 12, 14.4, 17, 19.6, 22.2, 24.2],
+    ...{ wide: [2, 3.6], paints: stones },
+    hidden: (_, y, front) => !front && y > 12.1 && y < 24,
+    hole: {
+      ...{ low: -6.5, high: 9.8, rim: true },
+      wide: swept(5.7, 3.4, 9.8),
+      aside: (y) => 1.9 * Math.max(0, (y - 3.4) / 6.4) ** 2,
+    },
+  });
 
   // A wall holds up the roof court, and is broken where the ways go through.
   for (const [from, to] of [
-    [222, 265.6],
-    [280.4, 300],
+    [222, 266],
+    [280, 300],
   ] as const) {
-    const count = Math.round((to - from) / 4);
-    for (let i = 0; i < count; i++) {
-      const x = from + ((i + 0.5) * (to - from)) / count;
-      m.block(
-        [x, 28.6, 160.7],
-        [(to - from) / count / 2 - 0.03, 5.6, 1.6],
-        i % 2 ? tone.slate : 0x524d66,
-      );
-      m.block([x, 34.7, 160.3], [(to - from) / count / 2 - 0.02, 0.6, 0.5], tone.pale);
-    }
-  }
-  // Walls of the open cutting down to the archive.
-  for (const s of [-1, 1])
-    for (let i = 0; i < 6; i++) {
-      const z = 146 + i * 3.4;
-      const top = z > 158 ? 34.6 : 25;
-      m.block(
-        [273 + s * 6.4, (top + 11) / 2, z + 1.7],
-        [1.5, (top - 11) / 2, 1.66],
-        i % 2 ? tone.slate : 0x524d66,
-      );
-    }
-
-  m.mark('city_ballast_spires');
-  for (const fin of fins) raiseFin(m, fin, PAVED);
-  for (const fin of roofFins) raiseFin(m, fin, ROOFED);
-  m.mark(null);
-  for (const fin of drownedFins) {
-    raiseFin(m, fin, 0.6);
-    const [x, z, long, deep, , yaw] = fin;
-    // A terrace that has sunk, broken round the foot of the blade.
-    m.block([x, -7, z], [long + 3.4, 6.7, deep + 3.2], tone.deep, { turn: yaw, bevel: 0.4 });
-    m.block([x + 0.6, 0, z - 0.4], [long + 1.5, 0.75, deep + 1.4], tone.slate, {
-      turn: yaw + 0.05,
-      bevel: 0.12,
+    const [middle, half] = [(from + to) / 2, (to - from) / 2];
+    pierced(cut, (u, y, v) => [middle - u, y, 160.7 - v], {
+      ...{ half, deep: 1.55, foot: 22.8, skirt: 0.5, seed: from },
+      // It is highest beside the cutting.
+      top: (u) => 34.9 + 1.5 * Math.max(0, (from < 270 ? -u : u) / half) ** 3,
+      levels: [22.8, 24.9, 26.2, 27.8, 29.2, 31.1, 32.5, 34, 34.9],
+      hidden: (_, y, front) => !front && y < 34.1,
+      ...{ wide: [2, 4.4], paints: stones },
     });
   }
-  m.mark('city_load_vector_glyphs');
-  carve(m);
-  m.mark('city_transit_alcoves');
-  for (const { at, turn } of alcoves) alcove(m, at, turn);
+  // Walls of the open cutting down to the archive. They sweep up from the court to the roof.
+  for (const s of [-1, 1])
+    pierced(cut, (u, y, v) => [273 + s * (6.42 - v), y, 156.2 + u], {
+      ...{ half: 10.3, deep: 1.48, foot: 11.2, skirt: 0, seed: 3 + s },
+      top: (u) => {
+        const t = Math.max(0, Math.min(1, (u + 8) / 12.5));
+        return 25 + 10.6 * t * t * (3 - 2 * t);
+      },
+      levels: [11.2, 13, 14.9, 16.4, 18.4, 20, 21.8, 23.4, 24.6],
+      hidden: (u, y, front) => !front && y < (u > 5 ? 34 : 24),
+      ...{ wide: [1.6, 3.4], paints: stones },
+    });
+
+  cut.mark('city_ballast_spires');
+  for (const fin of fins) raiseFin(cut, fin, PAVED);
+  for (const fin of roofFins) raiseFin(cut, fin, ROOFED);
+  cut.mark(null);
+  for (const fin of drownedFins) {
+    raiseFin(cut, fin, 0.6);
+    const [x, z, long, deep, , yaw] = fin;
+    // A terrace that has sunk, broken round the foot of the blade.
+    const [c, k] = [Math.cos(yaw), Math.sin(yaw)];
+    const tilt = 0.05 * Math.sin(x);
+    pierced(cut, (u, y, v) => [x + u * c + v * k, y, z - u * k + v * c], {
+      ...{ half: long + 3.2, deep: deep + 2.9, foot: -13.8, skirt: 0.9, seed: x },
+      top: (u) => 0.35 + tilt * u,
+      levels: [-13.8, -11, -8.6, -6.7, -4.4, -2.7, -1.1, 0.2],
+      ...{ wide: [1.8, 3.6], paints: stones, head: tone.slate },
+    });
+  }
+  cut.mark('city_load_vector_glyphs');
+  carve(cut);
+  cut.mark(null);
+  cut.mark('city_transit_alcoves');
+  for (const { at, turn } of alcoves) alcove(cut, at, turn, turn !== 0);
+  cut.mark(null);
   m.mark('city_first_stone');
   firstStone(m);
   m.mark(null);
@@ -430,5 +391,8 @@ export function buildCourts(services: CityServices): () => void {
     layBanks(m, stair, PAVED, (x, z) => inset(pavedEdge, x, z) > 0.9);
     layBanks(m, stair, ROOFED, (x, z) => inset(roofEdge, x, z) > 0.9);
   }
-  return m.build('city-courts', services);
+  const off = [m.build('city-courts', services), cut.build('city-fins', services, carved())];
+  return () => {
+    for (const release of off) release();
+  };
 }
