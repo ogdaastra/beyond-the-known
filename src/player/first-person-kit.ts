@@ -768,9 +768,7 @@ export class FirstPersonKit implements GameSystem {
       }
     } else if (hands.job) hands.drop();
     const controls = helm && this.sit(helm);
-    const scans = !!helm && input.isDown('scan');
-    const ready = !!helm && !!options.scanInFocus?.();
-    wrist?.update(real, !scans, still);
+    wrist?.update(real, true, still);
     // With nothing to hold, all there is to be seen of them is the arm that is looked at.
     const look = wrist?.raise ?? 0;
     this.show(!away && (!!helm || look > 0));
@@ -787,8 +785,8 @@ export class FirstPersonKit implements GameSystem {
       spread,
       pitch: render.camera.rotation.x,
       body: body.motion,
-      using: scans,
-      ready,
+      using: false,
+      ready: false,
       tool: kit.scanner,
       kept: false,
       work: null,
@@ -808,7 +806,7 @@ export class FirstPersonKit implements GameSystem {
     this.pull(null, hands.towing);
     this.carry();
     if (!helm) return;
-    this.read(dt, ready);
+    this.read(dt, false);
     this.settle(helm, dt, still);
   }
 
