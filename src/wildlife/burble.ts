@@ -47,6 +47,7 @@ export class Burble {
   shy = false;
   /** Something that it says, set for one frame. */
   act: BurbleCall | null = null;
+  private says: BurbleCall | null = null;
   /** See `burble-body`: how it holds its eyes, plumes and flippers, and which way its head is. */
   readonly mien: Point = [0, 0.2, 0];
   readonly face: Point = [0, 0, 0];
@@ -101,6 +102,20 @@ export class Burble {
     return true;
   }
 
+  /** The hand goes away before it is done. It is still glad of whatever it got. */
+  letGo(): void {
+    if (this.mood !== 'petted') return;
+    if (this.since > PETTING.touch + 0.3) {
+      this.become('glad');
+      this.says = 'glad';
+    } else {
+      this.strokes--;
+      this.become('asking');
+      this.wait = 3;
+    }
+    this.asked = 0;
+  }
+
   private become(mood: BurbleMood): void {
     this.mood = mood;
     this.since = 0;
@@ -143,7 +158,8 @@ export class Burble {
     const { rover, ground, goal, look, index, spot, toward } = this;
     const { visitor, around, time } = sea;
     const p = rover.position;
-    this.act = null;
+    this.act = this.says;
+    this.says = null;
     if (!this.seated) {
       const turn = index * 2.39996;
       const out = ground.radius * 0.6 * chance(index * 1.7);
@@ -165,7 +181,9 @@ export class Burble {
         ? ((p[0] - eye[0]) * vx + (p[1] - eye[1]) * vy + (p[2] - eye[2]) * vz) / max(0.3, far)
         : 0;
     const crowded = this.shy && far < 1.7 && this.mood !== 'coming' && this.mood !== 'asking';
-    const alarmed = closing > 3.2 || crowded || (visitor.noise > 0.45 && far < 9);
+    // Under a hand it trusts them, and does not start at every small move.
+    const rushed = closing > 3.2 && this.mood !== 'petted';
+    const alarmed = rushed || crowded || (visitor.noise > 0.45 && far < 9);
     const shies = within(p, around.hunters, 2) ?? (alarmed ? visitor : null);
     if (shies && this.mood !== 'fled') {
       this.become('fled');
