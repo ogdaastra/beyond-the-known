@@ -1,5 +1,5 @@
 import type { Vec2, Vec3 } from '../../contracts';
-import type { Cut, Mason } from './mason';
+import { tone, type Cut, type Mason } from './mason';
 import { beside, track } from './voussoirs';
 
 const { abs, cos, min, PI, sign, sin } = Math;
@@ -39,7 +39,8 @@ export function turned(
         return place(aside + wide * c, up + tilt[0] * c + tilt[1] * s, on + deep * s);
       }),
     ),
-    colours,
+    // The last of its colours goes on to the crown.
+    rings.slice(1).map((_, i) => colours[min(i, colours.length - 1)] ?? tone.slate),
     cut,
   );
 }
@@ -78,4 +79,58 @@ export function limb(
     }),
     colour,
   );
+}
+
+/**
+ * A thin sheet, bent any way. `point` gives its corners: so far along it, so far across, and on its
+ * front (0) or its back (1). Nobody is held by it.
+ */
+export function leaf(
+  m: Mason,
+  point: (along: number, across: number, back: number) => Vec3,
+  [long, broad]: readonly [number, number],
+  colour: (along: number, across: number, back: number) => number,
+  edge: number,
+) {
+  const [x, , z] = point(0, 0, 0);
+  /** Somewhere on the far side of one of its faces. */
+  const behind = (i: number, k: number, back: number): Vec3 => {
+    const [p, q] = [point(i, k, back), point(i, k, 1 - back)];
+    const far = 40 / (Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) || 1);
+    return [p[0] + (q[0] - p[0]) * far, p[1] + (q[1] - p[1]) * far, p[2] + (q[2] - p[2]) * far];
+  };
+  m.within([x, z], () => {
+    for (let i = 0; i < long; i++)
+      for (let k = 0; k < broad; k++)
+        for (const back of [0, 1])
+          m.outward(
+            [
+              point(i, k, back),
+              point(i, k + 1, back),
+              point(i + 1, k + 1, back),
+              point(i + 1, k, back),
+            ],
+            behind(i + 0.5, k + 0.5, back),
+            colour(i, k, back),
+            1,
+            true,
+          );
+    const rim = (a: Vec2, b: Vec2, inner: Vec2) => {
+      m.outward(
+        [point(...a, 0), point(...b, 0), point(...b, 1), point(...a, 1)],
+        point(...inner, 0.5),
+        edge,
+        1,
+        true,
+      );
+    };
+    for (let i = 0; i < long; i++) {
+      rim([i, 0], [i + 1, 0], [i + 0.5, 1]);
+      rim([i, broad], [i + 1, broad], [i + 0.5, broad - 1]);
+    }
+    for (let k = 0; k < broad; k++) {
+      rim([0, k], [0, k + 1], [1, k + 0.5]);
+      rim([long, k], [long, k + 1], [long - 1, k + 0.5]);
+    }
+  });
 }

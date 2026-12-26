@@ -3,7 +3,7 @@ import type { Vec3 } from '../../contracts';
 import { haul } from '../../core';
 import { carved, Loose, tone, type CityServices } from '../city/mason';
 import { buildStands, put, type Dial } from '../city/stands';
-import { limb } from '../city/turned';
+import { leaf, limb } from '../city/turned';
 import { temper } from '../glow';
 import { buildAnchor } from './anchor';
 import { anchor as hung, bridge, gallery, release, ring } from './plan';
@@ -108,8 +108,8 @@ export function mountHollow(services: CityServices) {
   const lens = buildLens(services);
   const dials: readonly Dial[] = [...bridge.stands, ...release.stands];
   const stands = [
-    buildStands('hollow', services, dials),
-    buildStands('hollow-latch', services, [bridge.latch, release.latch], 2),
+    buildStands('hollow', services, dials, 4, [dark.deep, dark.mass]),
+    buildStands('hollow-latch', services, [bridge.latch, release.latch], 2, [dark.deep, dark.mass]),
   ] as const;
 
   const [rx, ry, rz] = ring.at;
@@ -157,35 +157,9 @@ export function mountHollow(services: CityServices) {
           s * wide + 0.4 * t * t,
         ];
       };
-      m.within([0, 0], () => {
-        for (let i = 0; i < long; i++)
-          for (let k = 0; k < half; k++)
-            for (const back of [0, 1]) {
-              const quad = [
-                point(i, k, back),
-                point(i, k + 1, back),
-                point(i + 1, k + 1, back),
-                point(i + 1, k, back),
-              ];
-              const [x, y, z] = quad[0] ?? [0, 0, 0];
-              const rim = k === 0 || k === half - 1 || i === long - 1;
-              m.outward(quad, [x + (back ? 9 : -9), y, z], rim ? 0xa57b57 : tone.alloy, 1, true);
-            }
-        const edge = (a: readonly [number, number], b: readonly [number, number], from: Vec3) => {
-          m.outward(
-            [point(...a, 0), point(...b, 0), point(...b, 1), point(...a, 1)],
-            from,
-            tone.bright,
-            1,
-            true,
-          );
-        };
-        for (let i = 0; i < long; i++) {
-          edge([i, 0], [i + 1, 0], [0, 2, 9]);
-          edge([i, half], [i + 1, half], [0, 2, -9]);
-        }
-        for (let k = 0; k < half; k++) edge([long, k], [long, k + 1], [0, -9, 0]);
-      });
+      const paint = (i: number, k: number) =>
+        k === 0 || k === half - 1 || i === long - 1 ? 0xa57b57 : tone.alloy;
+      leaf(m, point, [long, half], paint, tone.bright);
       // The rib that it was beaten out over.
       limb(
         m,

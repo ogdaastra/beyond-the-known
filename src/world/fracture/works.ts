@@ -1,8 +1,10 @@
 import type { Vec2, Vec3 } from '../../contracts';
 import { alcove } from '../city/courts';
-import { Mason, stone, tone, type CityServices } from '../city/mason';
+import { carved, Mason, tone, type CityServices } from '../city/mason';
+import { pierced, swept } from '../city/pierced';
 import { relief } from '../city/relief';
 import { put } from '../city/stands';
+import { limb, turned } from '../city/turned';
 import { glowing } from '../glow';
 import {
   along,
@@ -19,49 +21,66 @@ import {
 
 const { abs, cos, PI, sin } = Math;
 /** The stone of this country, and metal that has stood in it. */
-const rust = { mass: 0x6b4540, dark: 0x432f37, face: 0x95594c, dust: 0xb98a6c } as const;
+export const rust = { mass: 0x6b4540, dark: 0x432f37, face: 0x95594c, dust: 0xb98a6c } as const;
 
 /** They came to rest at the level of the nearest water. */
 export const motesAt: Vec3 = [-108.6, 6, 467.6];
 
 /** A point on something bent round: the way round, metres out of the middle of it, and metres up. */
 type Bent = (a: number, out: number, up: number) => Vec3;
-/** Metal bent round from one angle to another, square with its edges taken off, and closed at the ends. */
+/** Half of the section of a hoop, from the outside in: a broad back that runs out into a thin edge. */
+const section: readonly Vec2[] = [
+  [0.5, 0.3],
+  [0.45, 0.44],
+  [0.36, 0.5],
+  [0.27, 0.46],
+  [0.08, 0.27],
+  [-0.14, 0.16],
+  [-0.34, 0.11],
+  [-0.46, 0.1],
+  [-0.5, 0.05],
+];
+/**
+ * Metal bent round from one angle to another, and closed at the ends. `size` is its width and height
+ * at each place.
+ */
 function bent(
   m: Mason,
   at: Bent,
   [from, to]: Vec2,
-  [wide, high]: Vec2,
+  size: (a: number) => Vec2,
   colour: number,
   { step, loose = false, face = colour }: { step: number; loose?: boolean; face?: number },
 ) {
   const n = Math.max(1, Math.round((to - from) / step));
-  const [u, v] = [wide / 2, high / 2];
-  const b = Math.min(u, v) * 0.3;
-  const edge: readonly Vec2[] = [
-    [-u, b - v],
-    [-u, v - b],
-    [b - u, v],
-    [u - b, v],
-    [u, v - b],
-    [u, b - v],
-    [u - b, -v],
-    [b - u, -v],
-  ];
-  const light = [0.92, 1, 1.1, 1, 0.92, 0.78, 0.68, 0.78];
-  const ring = (a: number) => edge.map(([out, up]) => at(a, out, up));
+  const half = section.length;
+  const ring = (a: number) => {
+    const [wide, high] = size(a);
+    const under = [...section].reverse().map(([u, v]) => [u, -v] as const);
+    return [...section, ...under].map(([u, v]) => at(a, wide * u, high * v));
+  };
   for (let i = 0; i < n; i++) {
     const [a, c] = [i, i + 1].map((k) => from + ((to - from) * k) / n);
     if (a === undefined || c === undefined) continue;
     const [near, far, middle] = [ring(a), ring(c), at((a + c) / 2, 0, 0)];
     m.within([middle[0], middle[2]], () => {
-      edge.forEach((_, k) => {
-        const next = (k + 1) % edge.length;
-        const quad = [near[k], near[next], far[next], far[k]].filter((p) => p !== undefined);
-        m.outward(quad, middle, colour, light[k], loose);
+      near.forEach((p, k) => {
+        const next = (k + 1) % near.length;
+        const quad = [p, near[next], far[next], far[k]].filter((p) => p !== undefined);
+        const light = k < half - 1 ? 1.08 : k > half && k < 2 * half - 1 ? 0.76 : 0.96;
+        m.face(quad, colour, [light], loose);
       });
-      if (i === 0) m.outward(near, middle, face, 1.08, loose);
-      if (i === n - 1) m.outward(far, middle, face, 1.08, loose);
+      // Its ends are closed in strips, from the upper side to the lower one.
+      const close = (points: readonly Vec3[], back: boolean) => {
+        for (let k = 1; k < half; k++) {
+          const strip = [k - 1, k, 2 * half - 1 - k, 2 * half - k]
+            .map((j) => points[j])
+            .filter((p) => p !== undefined);
+          m.face(back ? strip.reverse() : strip, face, [1.08], loose);
+        }
+      };
+      if (i === 0) close(near, true);
+      if (i === n - 1) close(far, false);
     });
   }
 }
@@ -73,7 +92,9 @@ function hoops(m: Mason, lights: Mason) {
   const [ux, uz] = along;
   for (const [k, r] of rings.radii.entries()) {
     const thick = 1 - 0.14 * k;
-    const [wide, high] = [1.3 * thick, 1.15 * thick];
+    /** Each of them is heavier on one side, and never on the same one. */
+    const heavy = (a: number) => thick * (1 + 0.24 * cos(a - cut - 0.9 - 2.2 * k));
+    const size = (a: number): Vec2 => [1.75 * heavy(a), 1.35 * heavy(a)];
     for (const side of [1, -1]) {
       const slip = side > 0 ? gap * (1.1 + 0.35 * k) : 0;
       /** One half of the hoop is slid along the cut and up. */
@@ -88,25 +109,31 @@ function hoops(m: Mason, lights: Mason) {
       // Cut exactly along the plane, so that the faces of the two halves would still meet.
       const from = cut + (side > 0 ? 0 : PI);
       const step = 0.62 / r;
-      bent(m, at, [from, from + PI], [wide, high], tone.alloy, { step, face: tone.bright });
-      // A bright band let into the top, and collars where one length of it was joined to the next.
-      const top: Bent = (a, out, up) => at(a, out, up + high / 2);
-      bent(m, top, [from, from + PI], [0.34 * wide, 0.07], tone.bright, { step, loose: true });
-      const joints = Math.round(r * 0.62);
+      bent(m, at, [from, from + PI], size, tone.alloy, { step, face: tone.bright });
+      // Two thin straps where one length of it was joined to the next.
+      const joints = Math.round(r * 0.4);
+      const half = 0.3 / r;
       for (let i = 0; i < joints; i++) {
         const a = from + ((i + 0.5) * PI) / joints;
-        const half = 0.24 / r;
-        bent(m, at, [a - half, a + half], [wide + 0.2, high + 0.2], 0xa57b57, { step });
-        // Light runs along the inner side, from collar to collar.
-        const inner: Bent = (b, out, up) => at(b, out - wide / 2, up);
-        const reach = PI / joints / 2 - 2.6 * half;
+        const strap = (b: number): Vec2 => {
+          const [wide, high] = size(b);
+          return [wide + 0.12, high + 0.12];
+        };
+        for (const [on, wide] of [
+          [-0.16, 0.07],
+          [0.12, 0.11],
+        ] as const)
+          bent(m, at, [a + (on - wide) / r, a + (on + wide) / r], strap, 0xa57b57, { step });
+        // Light runs along the thin side, from collar to collar.
+        const inner: Bent = (b, out, up) => at(b, out - size(b)[0] / 2 - 0.01, up);
+        const reach = PI / joints / 2 - 1.5 * half;
         bent(
           lights,
           inner,
           [a + PI / joints / 2 - reach, a + PI / joints / 2 + reach].map((b) =>
             Math.min(b, from + PI - 0.02),
           ) as [number, number],
-          [0.05, 0.13],
+          () => [0.06, 0.1],
           0xffc890,
           { step, loose: true },
         );
@@ -115,43 +142,56 @@ function hoops(m: Mason, lights: Mason) {
       if (side > 0) continue;
       for (let i = 0; i < 4; i++) {
         const a = from + 0.35 + i * 0.81;
-        const [x, y, z] = at(a, 0, -high / 2);
+        const [x, y, z] = at(a, 0.26 * size(a)[0], -0.42 * size(a)[1]);
         const tall = y - cy;
         if (tall < 0.4) continue;
-        m.block([x, cy - 0.1, z], [0.95 * thick, 0.28, 0.8 * thick], rust.dark, { turn: -a });
-        m.block([x, cy + tall / 2, z], [0.62 * thick, tall / 2, 0.5 * thick], rust.mass, {
-          turn: -a,
-          taper: 0.16,
-        });
-        m.block([x, y - 0.04, z], [0.78 * thick, 0.12, 0.6 * thick], rust.dark, { turn: -a });
+        const wide = heavy(a);
+        // A stone with a waist, that spreads again to take the hoop in a hollow.
+        turned(
+          m,
+          (u, h, v) => put([x, cy, z], -a, u, h, v),
+          [
+            { wide: 1.05 * wide, deep: 1.15 * wide, up: -0.4 },
+            { wide: 1.02 * wide, deep: 1.1 * wide, up: 0.1 },
+            { wide: 0.62 * wide, deep: 0.62 * wide, up: 0.1 + 0.28 * tall },
+            { wide: 0.5 * wide, deep: 0.5 * wide, up: 0.1 + 0.5 * tall },
+            { wide: 0.6 * wide, deep: 0.72 * wide, up: 0.84 * tall },
+            { wide: 0.8 * wide, deep: 0.9 * wide, up: tall + 0.03 },
+          ],
+          [rust.dark, rust.mass],
+          { square: 3.4, sides: 20 },
+        );
       }
     }
   }
-  // A drum in the middle that went the same way.
-  const sides = 14;
-  for (const s of [-1, 1]) {
-    const up = s > 0 ? lift * 1.3 : 0;
-    for (let j = 0; j < 4; j++)
-      m.loft(
-        [
-          [0, 0.06],
-          [0.06, 0],
-          [0.56, 0],
-          [0.62, 0.06],
-        ].map(([h = 0, drawn = 0]) =>
-          Array.from({ length: sides + 1 }, (_, i): Vec3 => {
-            const a = cut + (s > 0 ? 0 : PI) + (i * PI) / sides;
-            const r = 2.1 - 0.12 * j - drawn;
-            return [
-              cx + r * cos(a) - uz * s * gap * 0.4 + (s > 0 ? ux * gap : 0),
-              cy + 0.1 + j * 0.7 + h + up,
-              cz + r * sin(a) + ux * s * gap * 0.4 + (s > 0 ? uz * gap : 0),
-            ];
-          }),
-        ),
-        [j % 2 ? tone.alloy : rust.dark],
-      );
-  }
+  // A drum in the middle that went the same way. It is drawn in like a spool.
+  const sides = 16;
+  const line = [
+    [2.12, 0],
+    [2.1, 0.3],
+    [1.7, 0.72],
+    [1.42, 1.2],
+    [1.36, 1.55],
+    [1.5, 1.95],
+    [1.86, 2.35],
+    [2, 2.55],
+    [1.98, 2.78],
+    [1.86, 2.88],
+  ] as const;
+  for (const s of [-1, 1])
+    m.loft(
+      line.map(([r, h]) =>
+        Array.from({ length: sides + 1 }, (_, i): Vec3 => {
+          const a = cut + (s > 0 ? 0 : PI) + (i * PI) / sides;
+          return [
+            cx + r * cos(a) - uz * s * gap * 0.4 + (s > 0 ? ux * gap : 0),
+            cy + 0.1 + h + (s > 0 ? lift * 1.3 : 0),
+            cz + r * sin(a) + ux * s * gap * 0.4 + (s > 0 ? uz * gap : 0),
+          ];
+        }),
+      ),
+      [rust.dark, ...Array.from({ length: 6 }, () => rust.mass), tone.alloy],
+    );
 }
 
 /** Three strips of metal that ran through the block in the cleft, and are cut with it. */
@@ -290,30 +330,115 @@ function pictures(m: Mason) {
 /** Long tuning rods, put away one beside the other. */
 function rack(m: Mason) {
   const { at, turn } = staves;
-  m.block(put(at, turn, 0, 0.14, 0), [1.75, 0.16, 0.34], rust.dark, { turn });
-  m.block(put(at, turn, 0, 2.05, -0.2), [1.75, 0.07, 0.1], tone.alloy, { turn });
+  const place = (u: number, h: number, v: number) => put(at, turn, u, h, v);
+  const top = (u: number) => 2.95 - 0.25 * (u + 1.54);
+  // A trough of stone for their feet, and a bent bar that they lean on.
+  turned(
+    m,
+    place,
+    [
+      { wide: 1.86, deep: 0.46, up: -0.1 },
+      { wide: 1.84, deep: 0.44, up: 0.14 },
+      { wide: 1.72, deep: 0.27, up: 0.26 },
+      { wide: 1.7, deep: 0.25, up: 0.32 },
+    ],
+    [rust.dark, rust.mass],
+    { square: 5, sides: 28 },
+  );
+  for (const s of [-1, 1])
+    limb(
+      m,
+      [
+        [s * 1.6, 0.1, -0.2],
+        [s * 1.76, 0.8, -0.28],
+        [s * 1.77, 1.5, -0.27],
+        [s * 1.66, top(s * 1.66) - 0.62, -0.18],
+      ].map(([u = 0, h = 0, v = 0]) => place(u, h, v)),
+      (t) => [0.09 - 0.03 * t, 0.07 - 0.02 * t],
+      [cos(turn), 0, -sin(turn)],
+      () => tone.alloy,
+    );
+  limb(
+    m,
+    Array.from({ length: 9 }, (_, i) => {
+      const u = -1.72 + (3.44 * i) / 8;
+      return place(u, top(u) - 0.62, -0.19);
+    }),
+    () => [0.05, 0.07],
+    [0, 1, 0],
+    () => tone.alloy,
+  );
   for (let i = 0; i < 15; i++) {
     const u = -1.54 + i * 0.22;
-    const high = 2.95 - 0.055 * i;
-    m.rod(put(at, turn, u, 0.28, 0.02), put(at, turn, u, high, -0.13), 0.035, tone.alloy);
-    m.block(put(at, turn, u, high, -0.13), [0.06, 0.12, 0.05], tone.bright, {
-      turn,
-      loose: true,
-      bevel: 0.02,
-    });
+    const high = top(u);
+    m.rod(place(u, 0.28, 0.02), place(u, high, -0.13), 0.035, tone.alloy, { loose: false });
+    turned(
+      m,
+      (a, h, v) => place(u + a, high + h, -0.13 + v),
+      [
+        { wide: 0.036, deep: 0.036, up: -0.2 },
+        { wide: 0.066, deep: 0.066, up: -0.08 },
+        { wide: 0.07, deep: 0.07, up: 0.06 },
+        { wide: 0.04, deep: 0.04, up: 0.14 },
+      ],
+      [tone.bright],
+      { sides: 10, square: 2, loose: true },
+    );
   }
 }
 
 /** A niche to keep watch from, with its shutters closed and a bar laid across them from outside. */
 function shuttered(m: Mason) {
   const { at, turn } = niche;
-  alcove(m, at, turn);
+  alcove(m, at, turn, {
+    paints: [rust.mass, 0x7d5148, 0x744a44, 0x5d3f3f],
+    seats: [rust.dark, rust.mass, rust.face],
+  });
   const side = turn + PI / 2;
+  const opening = swept(1, 2.3, 3.95);
+  // Two leaves of stone that fill the opening, and part on a slow curve.
   for (const s of [-1, 1])
-    m.block(put(at, side, s * 0.52, 1.72, 0.3), [0.5, 1.62, 0.07], rust.mass, { turn: side });
-  m.block(put(at, side, 0, 1.55, 0.46), [1.3, 0.12, 0.08], tone.alloy, { turn: side });
+    m.chain(
+      Array.from({ length: 15 }, (_, i) => {
+        const h = 0.03 + (3.8 * i) / 14;
+        const middle = 0.34 * Math.max(0, (h - 2.3) / 1.65) ** 2;
+        const part = middle + 0.12 * sin(h * 1.7) * (1 - h / 4);
+        const far = middle + s * (opening(h) - 0.02);
+        return (
+          [
+            [part + s * 0.012, 0.2],
+            [part + s * 0.05, 0.27],
+            [far, 0.24],
+            [far, 0.1],
+            [part + s * 0.012, 0.1],
+          ] as const
+        ).map(([v, u]) => put(at, turn, u, h, v));
+      }),
+      (i) => (i % 5 < 3 ? 0x855449 : 0x7a4d45),
+    );
+  limb(
+    m,
+    Array.from({ length: 7 }, (_, i) => {
+      const u = -1.36 + (2.72 * i) / 6;
+      return put(at, side, u, 1.55 + 0.05 * (u / 1.36) ** 2, 0.48);
+    }),
+    (t) => [0.13 - 0.05 * abs(2 * t - 1), 0.07],
+    [0, 1, 0],
+    () => tone.alloy,
+  );
   for (const s of [-1, 1])
-    m.block(put(at, side, s * 1.05, 1.55, 0.42), [0.1, 0.24, 0.14], tone.bright, { turn: side });
+    turned(
+      m,
+      (u, h, v) => put(at, side, s * 1.12 + u, 1.55 + h, 0.44 + v),
+      [
+        { wide: 0.08, deep: 0.13, up: -0.26 },
+        { wide: 0.13, deep: 0.17, up: -0.12 },
+        { wide: 0.13, deep: 0.17, up: 0.12 },
+        { wide: 0.08, deep: 0.13, up: 0.26 },
+      ],
+      [tone.bright],
+      { square: 4 },
+    );
 }
 
 /** Grains with six thin arms, that lie in the air as if on water. */
@@ -348,11 +473,19 @@ function motes(lights: Mason) {
 function threshold(m: Mason) {
   const [x, y, z] = door.at;
   m.mark('fracture_procession_phase_echo');
-  for (const s of [-1, 1]) {
-    m.block([x + s * (door.half + 0.9), y + 2.4, z], [0.75, 3, 1], rust.dark, { bevel: 0.12 });
-    m.block([x + s * (door.half + 0.32), y + 2.2, z + 0.7], [0.16, 2.6, 0.2], tone.alloy);
-  }
-  m.block([x, y + door.high + 0.75, z], [door.half + 1.6, 0.6, 1.05], rust.dark, { bevel: 0.14 });
+  // One wall of cut stone, with a way through whose shoulders are round. One is higher.
+  pierced(m, (u, h, v) => [x + u, y + h, z + v], {
+    ...{ half: 3.72, deep: 0.94, foot: -0.5, skirt: 0.1, seed: 12 },
+    top: (u) => 5.72 + 0.05 * u - 0.012 * u * u,
+    levels: [-0.5, 0.5, 1.35, 2.3, 3.1, 3.8, 4.36, 4.85, 5.7],
+    ...{ wide: [1, 1.9], head: rust.mass },
+    paints: [rust.dark, 0x4c353a, 0x553a3b, 0x5f403e],
+    hole: {
+      ...{ low: 0, high: 4.7, rim: true },
+      wide: (h) => 2.12 * Math.max(0.001, 1 - Math.max(0, (h - 1.9) / 2.8) ** 3.4) ** 0.5,
+      aside: (h) => 0.22 * Math.max(0, (h - 2.4) / 2.3) ** 2,
+    },
+  });
   m.mark(null);
   const [ax, ay, az] = antechamber.at;
   // It lies a little over the ground, and its edge goes well into that.
@@ -388,7 +521,7 @@ export function buildRidge(services: CityServices): (() => void)[] {
   m.mark(null);
   threshold(m);
   return [
-    m.build('fracture-works', services, stone(0x1c1413)),
+    m.build('fracture-works', services, carved(0x1c1413)),
     lights.build('fracture-lights', services, glowing({ base: 0.3, swing: 1.4 })),
   ];
 }
