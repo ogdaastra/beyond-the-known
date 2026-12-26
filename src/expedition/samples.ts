@@ -25,6 +25,7 @@ const NEAR = 4;
 interface Label {
   readonly text: string;
   readonly blocked?: boolean;
+  readonly name: string;
 }
 
 interface Registrar {
@@ -141,13 +142,16 @@ export class LivingSamples implements GameSystem {
 
   private label(kind: Kind): Label {
     const { sample, definition } = kind;
+    // One that is not in the journal is never offered.
+    const { name } = definition;
     if (!this.kit.canWork(0, 'sampling'))
       return {
-        text: `${definition.name} · needs ${missingTool(this.kit.items.values(), 0, 'sampling')}`,
+        name,
+        text: `${name} · needs ${missingTool(this.kit.items.values(), 0, 'sampling')}`,
         blocked: true,
       };
-    if (!kind.willing) return { text: `${definition.name} · not while it is wary`, blocked: true };
-    return { text: sample.label };
+    if (!kind.willing) return { name, text: `${name} · not while it is wary`, blocked: true };
+    return { name, text: sample.label };
   }
 
   /** The nearest one that has not been asked lately. */
