@@ -1,7 +1,7 @@
 /*
  * Nothing is written over the view while it is played, unless somebody turns it on in Settings.
- * A key is still drawn on whatever can be used, without a word beside it. Instruments stay: they
- * are part of the suit.
+ * A key is still drawn on whatever can be used, without a word beside it, except for the name of
+ * something that has been scanned. Instruments stay: they are part of the suit.
  */
 #ui-root[data-captions='off'] .hud-notification[data-kind='sound'] {
   display: none;
@@ -18,7 +18,7 @@
   & > .build-prompt small,
   & > .helm-prompt[data-kind='chair'] small,
   & > .helm-prompt kbd + span,
-  & > .interaction-prompt:not(:has(kbd)),
+  & > .interaction-prompt:not(:has(kbd, b)),
   & > .interaction-prompt :is(span, i) {
     display: none;
     /* At once, and not after the time that they take to go otherwise. */
@@ -39,12 +39,32 @@
     --shown: 0.82;
   }
 
-  & > .interaction-prompt:not([hidden]):has(kbd) {
+  & > .interaction-prompt:not([hidden]):has(kbd, b) {
     display: flex;
+    align-items: center;
     gap: 0.5em;
   }
 
+  /* The key stays where it always is, and the name hangs under it. */
+  & > .interaction-prompt:not([hidden]):has(b) {
+    flex-direction: column;
+    gap: 0.35em;
+  }
+
+  & > .interaction-prompt b {
+    padding: 0.1em 0.75em;
+    border-radius: var(--pill);
+    color: var(--paper);
+    background: var(--thick);
+    box-shadow: var(--edge);
+    font-size: 0.82em;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
   & > .interaction-prompt small {
+    display: flex;
+    align-items: center;
     font-size: 1em;
   }
 

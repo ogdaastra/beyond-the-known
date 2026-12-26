@@ -18,7 +18,7 @@
   visibility: hidden;
 }
 
-.interaction-prompt :is(kbd, i) {
+.interaction-prompt :is(kbd, i, b) {
   font: inherit;
 }
 
