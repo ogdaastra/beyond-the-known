@@ -83,20 +83,25 @@ function reading(seconds: number, still = false) {
   return seen;
 }
 
-it('stretches and closes both hands while they read, and holds the picture still', () => {
-  const seen = reading(40);
+it('rests both hands while they read, stretches them rarely, and holds the picture still', () => {
+  const seen = reading(180);
   const [first] = seen;
   for (const { palms } of seen)
     expect(palms[0]?.distanceTo(first?.palms[0] ?? new Vector3())).toBeLessThan(0.001);
   for (const i of [0, 1] as const) {
     const curls = seen.map((one) => one.curls[i] ?? 0);
-    expect(Math.min(...curls)).toBeLessThan(0.15);
-    expect(Math.max(...curls)).toBeGreaterThan(1.4);
-    // No stretch of it comes back later.
-    const part = curls.slice(0, 50);
-    for (let from = 50; from + 50 < curls.length; from++) {
-      const apart = part.map((curl, n) => Math.abs(curl - (curls[from + n] ?? 0)));
-      expect(Math.max(...apart)).toBeGreaterThan(0.3);
+    const usual = curls.toSorted((a, b) => a - b)[curls.length >> 1] ?? 0;
+    const far = curls.map((curl) => Math.abs(curl - usual) > 0.3);
+    // Nearly all of the time is quiet, and all of the first ten seconds.
+    expect(far.filter(Boolean).length / far.length).toBeLessThan(0.08);
+    expect(far.slice(0, 100)).not.toContain(true);
+    const times = far.filter((is, n) => is && !far.slice(Math.max(0, n - 40), n).includes(true));
+    expect(times.length).toBeGreaterThan(0);
+    expect(times.length).toBeLessThan(7);
+    // And yet they never look frozen.
+    for (let from = 0; from + 80 < curls.length; from += 40) {
+      const part = curls.slice(from, from + 80);
+      expect(Math.max(...part) - Math.min(...part)).toBeGreaterThan(0.015);
     }
   }
 });
