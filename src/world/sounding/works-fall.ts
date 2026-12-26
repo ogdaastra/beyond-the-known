@@ -1,13 +1,16 @@
 import type { Vec3 } from '../../contracts';
-import { Mason, stone, tone, type CityServices } from '../city/mason';
+import { hoop } from '../city/hoop';
+import { carved, Mason, tone, type CityServices } from '../city/mason';
 import { relief, type Pen } from '../city/relief';
 import { put } from '../city/stands';
+import { limb, turned as carve } from '../city/turned';
+import { beside, track } from '../city/voussoirs';
 import { cone, LIP } from './plan';
-import { footing, mix, rope, roll, round, turned, type Piece } from './works-forms';
+import { footing, rope, round, standing, turned, type Piece } from './works-forms';
 import { firstLine, horn, lead, reel, slab } from './works-plan';
 
 const { cos, hypot, PI, sin } = Math;
-const metal = () => stone(0x141a1e);
+const metal = () => carved(0x141a1e);
 
 /** The drum that the first line was let down from, and the line as far as the hole. */
 function layReel(services: CityServices) {
@@ -19,42 +22,81 @@ function layReel(services: CityServices) {
   m.mark('expanse_long_line_reel');
   m.within([x, z], () => {
     for (const side of [-1, 1]) {
-      for (const [out, lean] of [
-        [0.95, 0.35],
-        [-0.95, -0.35],
-      ] as const)
-        m.beam(
-          put(at, turn, side * 1.15, -0.4, out),
-          put(at, turn, side * 1.15, 1.72, lean * 0.4),
-          0.2,
-          0.24,
-          tone.alloy,
-        );
-      m.block(put(at, turn, side * 1.15, 1.75, 0), [0.17, 0.22, 0.3], tone.bright, { turn });
-      m.block(put(at, turn, side * 1.15, 0.02, 0), [0.24, 0.12, 1.25], tone.deep, { turn });
+      // Its legs are one bent piece on either side, that spreads out into two feet.
+      const lean = [
+        [-1.05, -0.35],
+        [-0.98, 0.1],
+        [-0.72, 0.62],
+        [-0.36, 1.2],
+        [-0.14, 1.62],
+        [0, 1.8],
+        [0.14, 1.62],
+        [0.36, 1.2],
+        [0.72, 0.62],
+        [0.98, 0.1],
+        [1.05, -0.35],
+      ] as const;
+      limb(
+        m,
+        lean.map(([v, h]) => put(at, turn, side * (1.1 + 0.05 * v * v), h, v)),
+        (t) => {
+          const foot = Math.abs(2 * t - 1);
+          return [0.085 + 0.1 * foot ** 4, 0.11 + 0.09 * (1 - foot) ** 2 + 0.07 * foot ** 4];
+        },
+        put([0, 0, 0], turn, side, 0, 0),
+        () => tone.alloy,
+      );
     }
   });
   const across: Vec3 = [cos(turn), 0, -sin(turn)];
-  // Two cheeks, and between them what is left of the line.
-  for (const u of [-0.92, 0.8])
-    turned(
-      m,
-      put(at, turn, u, 1.72, 0),
-      across,
-      [
-        [0, 1.18],
-        [0.12, 1.18],
-      ],
-      tone.alloy,
-      { sides: 18 },
-    );
+  // Two wheels, and between them what is left of the line. Their spokes are bent the way it turned.
+  for (const [n, u] of [-0.9, 0.9].entries()) {
+    const wheel = (a: number, r: number, out = 0): Vec3 =>
+      put(at, turn, u + out, 1.72 + r * sin(a), r * cos(a));
+    hoop(m, (a, out, side) => wheel(a, 1.12 + out, side), {
+      ...{ parts: 28, thick: 0.1, wide: 0.07, bevel: 0.3 },
+      colour: () => tone.alloy,
+    });
+    hoop(m, (a, out, side) => wheel(a, 0.72 + out, side), {
+      ...{ parts: 18, thick: 0.06, wide: 0.05, bevel: 0.3 },
+      colour: () => tone.alloy,
+    });
+    for (let i = 0; i < 7; i++)
+      limb(
+        m,
+        [0, 0.25, 0.5, 0.75, 1].map((t) =>
+          wheel((i * 2 * PI) / 7 + n * 0.3 + 0.7 * t * t, 0.12 + 0.95 * t),
+        ),
+        (t) => [0.075 - 0.03 * sin(PI * t), 0.05],
+        put([0, 0, 0], turn, 0, 0.3, 1),
+        () => tone.alloy,
+      );
+  }
   turned(
     m,
-    put(at, turn, -0.8, 1.72, 0),
+    put(at, turn, -1.24, 1.72, 0),
     across,
-    Array.from({ length: 15 }, (_, i) => [(i * 1.6) / 14, i % 2 ? 0.66 : 0.58] as const),
+    [
+      [0, 0.13],
+      [0.05, 0.17],
+      [0.2, 0.17],
+      [0.3, 0.1],
+      [2.18, 0.1],
+      [2.28, 0.17],
+      [2.43, 0.17],
+      [2.48, 0.13],
+    ],
+    tone.bright,
+    { sides: 14 },
+  );
+  turned(
+    m,
+    put(at, turn, -0.83, 1.72, 0),
+    across,
+    // Turn beside turn of it.
+    Array.from({ length: 35 }, (_, i) => [(i * 1.66) / 34, i % 2 ? 0.66 : 0.61] as const),
     0x8a6a4c,
-    { sides: 14, ends: false },
+    { sides: 18 },
   );
   // A band on it for every length: one, two, three, four, and then one again.
   for (let i = 0; i < 4; i++)
@@ -65,17 +107,32 @@ function layReel(services: CityServices) {
         put(at, turn, along, 1.72, 0),
         across,
         [
-          [0, 0.69],
-          [0.03, 0.69],
+          [0, 0.67],
+          [0.008, 0.7],
+          [0.026, 0.7],
+          [0.034, 0.67],
         ],
         tone.bright,
-        { sides: 14, ends: false, loose: true },
+        { sides: 18, ends: false, loose: true },
       );
     }
   // A crank that has been put back where it belongs.
-  m.rod(put(at, turn, 1.3, 1.75, 0), put(at, turn, 1.52, 1.75, 0), 0.07, tone.bright);
-  m.rod(put(at, turn, 1.52, 1.75, 0), put(at, turn, 1.52, 1.12, 0), 0.06, tone.bright);
-  m.rod(put(at, turn, 1.52, 1.12, 0), put(at, turn, 1.86, 1.12, 0), 0.05, tone.bone);
+  limb(
+    m,
+    [
+      [1.2, 1.72],
+      [1.38, 1.7],
+      [1.47, 1.6],
+      [1.47, 1.42],
+      [1.47, 1.24],
+      [1.53, 1.13],
+      [1.66, 1.1],
+      [1.92, 1.1],
+    ].map(([u = 0, h = 0]) => put(at, turn, u, h, 0)),
+    (t) => [t > 0.7 ? 0.05 : 0.04, t > 0.7 ? 0.05 : 0.075 - 0.03 * t],
+    put([0, 0, 0], turn, 0, 0, 1),
+    (i) => (i > 4 ? tone.bone : tone.bright),
+  );
 
   const [ex, ez] = firstLine.edge;
   const [hx, hz] = firstLine.hang;
@@ -119,15 +176,20 @@ function layLead(services: CityServices) {
     foot,
     way,
     [
-      [0, 0.09],
+      [0, 0.07],
+      [0.05, 0.12],
       [0.12, 0.13],
-      [0.2, 0.1],
-      [0.36, 0.2],
-      [1.3, 0.27],
+      [0.18, 0.09],
+      [0.24, 0.09],
+      [0.34, 0.17],
+      [0.6, 0.23],
+      [0.95, 0.25],
+      [1.2, 0.235],
+      [1.34, 0.265],
       [1.42, 0.25],
     ],
     tone.alloy,
-    { sides: 10, ends: false },
+    { sides: 18, ends: false },
   );
   const head = (d: number): Vec3 => [
     foot[0] + way[0] * d,
@@ -136,17 +198,19 @@ function layLead(services: CityServices) {
   ];
   turned(
     m,
-    head(1.42 * 0.94),
+    head(1.05),
     way,
     [
-      [0, 0.12],
-      [0.09, 0.22],
+      [0, 0.09],
+      [0.1, 0.16],
+      [0.22, 0.21],
+      [0.305, 0.25],
     ],
-    tone.deep,
-    { sides: 10, hollow: true, loose: true },
+    0x7a5a40,
+    { sides: 18, hollow: true, loose: true },
   );
   // Something pale is caught in the hollow end of it.
-  const cup = head(1.42);
+  const cup = head(1.3);
   m.within([x, z], () => {
     const lift = (u: number, v: number, w: number): Vec3 => [cup[0] + u, cup[1] + v, cup[2] + w];
     const scale = [
@@ -238,49 +302,122 @@ function layLedge(services: CityServices) {
   const far = hypot(dx, dy, dz);
   const way: Vec3 = [dx / far, dy / far, dz / far];
   const ear: Vec3 = [at[0] - way[0] * 0.95, at[1] + 1.55, at[2] - way[2] * 0.95];
-  turned(
-    m,
-    ear,
-    way,
+  const turn = Math.atan2(way[0], way[2]);
+  const flank = put([0, 0, 0], turn, 1, 0, 0);
+  /** From the ear so far on, so far up, and so far to one side. */
+  const from = (on: number, up = 0, aside = 0): Vec3 => [
+    ear[0] + way[0] * on + flank[0] * aside,
+    ear[1] + way[1] * on + up,
+    ear[2] + way[2] * on + flank[2] * aside,
+  ];
+  // Whoever listens hears it at the small end. From there it goes round once, like the inside of an
+  // ear, and opens towards the way down.
+  const curl = 0.4;
+  const pipe = track(
     [
-      [0, 0.1],
-      [0.5, 0.12],
-      [1.05, 0.2],
-      [1.5, 0.36],
-      [1.85, 0.62],
-      [2.05, 0.95],
-      [2.1, 1.02],
+      from(-0.1),
+      from(0.25),
+      ...Array.from({ length: 17 }, (_, i) => {
+        const a = (i * PI) / 8;
+        return from(0.55 + curl * sin(a), curl * (1 - cos(a)), (0.3 * i) / 16);
+      }),
+      ...[0.85, 1.1, 1.4, 1.7, 1.95, 2.12].map((on) => from(on, 0, 0.3)),
     ],
-    tone.alloy,
-    { sides: 16, hollow: true },
+    flank,
   );
+  const sides = 20;
+  /** Half of its width, by how far it still is to the mouth. */
+  const wide = (left: number) =>
+    0.075 + 0.075 * (1 - left / pipe.long) + 0.86 * Math.max(0, 1 - left / 1.5) ** 2.6;
+  const cuts = [
+    ...Array.from({ length: 27 }, (_, i) => ((pipe.long - 1.5) * i) / 26),
+    ...[1.2, 0.9, 0.65, 0.45, 0.28, 0.14, 0.04, 0].map((left) => pipe.long - left),
+  ];
+  const ring = (metres: number, less = 0) => {
+    const station = pipe.at(metres);
+    const left = pipe.long - metres;
+    const open = Math.max(0, 1 - left / 0.9) ** 2;
+    return Array.from({ length: sides }, (_, k): Vec3 => {
+      const a = (k * 2 * PI) / sides;
+      const [c, s] = [cos(a), sin(a)];
+      // Its lip is drawn out upwards and to one side.
+      const { u, v } = station;
+      const lift = Math.max(0, (u[1] * c + v[1] * s) * 0.9 + 0.35 * s);
+      const r = (wide(left) - less) * (1 + 0.36 * open * lift);
+      return beside(station, [r * c, r * s]);
+    });
+  };
+  m.within([x, z], () => {
+    cuts.forEach((metres, i) => {
+      const next = cuts[i + 1];
+      if (next === undefined) return;
+      const middle = pipe.at((metres + next) / 2).at;
+      const [a, b] = [ring(metres), ring(next)];
+      const [c, d] = [ring(metres, 0.03), ring(next, 0.012)];
+      a.forEach((p, k) => {
+        const n = (k + 1) % sides;
+        const outer = [p, a[n], b[n], b[k]].filter((p) => p !== undefined);
+        m.outward(
+          outer,
+          [middle[0] - way[0], middle[1] - way[1], middle[2] - way[2]].map((v, e) =>
+            i > 27 ? v + 1.4 * (way[e] ?? 0) : (middle[e] ?? 0),
+          ) as unknown as Vec3,
+          tone.alloy,
+          0.95,
+        );
+        if (i < 25) return;
+        // The same wall from inside.
+        const inner = [c[k], c[n], d[n], d[k]].filter((p) => p !== undefined);
+        const [q = p] = inner;
+        m.outward(
+          inner,
+          [0, 1, 2].map(
+            (e) => (q[e] ?? 0) + 9 * ((q[e] ?? 0) - (middle[e] ?? 0)) - 3 * (way[e] ?? 0),
+          ) as unknown as Vec3,
+          0xa57b57,
+          0.45 + 0.05 * (i - 25),
+          true,
+        );
+      });
+    });
+    m.outward(ring(cuts[0] ?? 0), pipe.at(1).at, tone.alloy);
+  });
   // Where an ear goes: worn bright.
   turned(
     m,
-    [ear[0] - way[0] * 0.08, ear[1] - way[1] * 0.08, ear[2] - way[2] * 0.08],
+    from(-0.16),
     way,
     [
-      [0, 0.15],
-      [0.09, 0.17],
+      [0, 0.1],
+      [0.015, 0.16],
+      [0.05, 0.17],
+      [0.09, 0.12],
+      [0.12, 0.08],
     ],
     tone.bright,
-    { sides: 12 },
+    { sides: 16 },
   );
-  const turn = Math.atan2(way[0], way[2]);
-  const hold = mix(ear, [ear[0] + way[0], ear[1] + way[1], ear[2] + way[2]], 0.85);
-  for (let i = 0; i < 3; i++) {
-    const a = turn + PI / 6 + (i * 2 * PI) / 3;
-    const [fx, fz] = [hold[0] + 0.72 * sin(a), hold[2] + 0.72 * cos(a)];
-    m.beam([fx, footing(world, fx, y, fz) - 0.25, fz], hold, 0.09, 0.12, tone.deep);
-  }
+  // One stone carries it, with a waist, and leans the way that it listens.
+  const [hx, hy, hz] = from(1.08, 0, 0.3);
+  const base = footing(world, hx, y, hz);
+  const tall = hy - 0.14 - base;
+  carve(
+    m,
+    (u, h, v) => put([hx, base, hz], turn, u, h, v),
+    [
+      { wide: 0.52, deep: 0.62, up: -0.35, on: -0.24 },
+      { wide: 0.46, deep: 0.55, up: 0.12, on: -0.2 },
+      { wide: 0.25, deep: 0.3, up: 0.4 * tall, on: -0.13 },
+      { wide: 0.17, deep: 0.23, up: 0.68 * tall, on: -0.04 },
+      { wide: 0.22, deep: 0.32, up: 0.9 * tall, on: 0.02 },
+      { wide: 0.25, deep: 0.36, up: 1.02 * tall, on: 0.03, tilt: [0, -0.05] },
+    ],
+    [0x33404f, 0x3f4a5c, 0x3f4a5c, 0x4a5568],
+    { square: 3 },
+  );
   // Somebody stood here for a long time.
-  m.block(put(at, turn, 0, -0.03, -1.5), [0.62, 0.1, 0.45], 0x4a5568, { turn });
-  for (const u of [-0.2, 0.2])
-    m.block(put(at, turn, u, 0.075, -1.5), [0.1, 0.012, 0.24 + 0.02 * roll(u)], tone.basalt, {
-      turn,
-      bevel: 0,
-      loose: true,
-    });
+  const [px, , pz] = put(at, turn, 0, 0, -1.5);
+  standing(m, at, turn, footing(world, px, y, pz) - at[1] - 0.02, -1.5);
   return m.build('sounding-ledge', services, metal());
 }
 
