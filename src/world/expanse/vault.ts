@@ -1,6 +1,8 @@
 import type { ColliderHandle, Vec3 } from '../../contracts';
 import { haul } from '../../core';
-import { Loose, Mason, stone, tone, type CityServices } from '../city/mason';
+import { carved, Loose, Mason, roll, tone, type CityServices } from '../city/mason';
+import { pierced } from '../city/pierced';
+import { leaf, limb } from '../city/turned';
 import { relief } from '../city/relief';
 import { ease, type Dial } from '../city/stands';
 import { hoop } from '../city/hoop';
@@ -113,27 +115,14 @@ const joined = [
 function slabs(m: Mason) {
   const [x, y, z] = tablet.at;
   // The floor falls away under the northern end, so they stand on a wall that was built for them.
-  for (let k = 0; k < 6; k++) {
-    const from = z - 6.7 - 0.09 * k - 0.05 * (k % 2);
+  const foot = y - 5.9;
+  pierced(m, (u, h, v) => [x - 0.1 + v, h, z + u], {
+    ...{ half: 6.85, deep: 1.24, foot, top: () => y - 0.775, skirt: 0.34, seed: 3 },
+    levels: [foot, y - 4.7, y - 3.75, y - 2.9, y - 2.05, y - 1.42, y - 0.775],
+    ...{ wide: [1.5, 3.1] as const, paints: [0x2d4354, 0x33505e, 0x3a5665], head: 0x57757c },
     // Each course goes on to where the ground takes over.
-    const to = z + 6.6 - 1.9 * k;
-    const parts = Math.max(2, Math.round((to - from) / 2.3));
-    for (let i = 0; i < parts; i++) {
-      const at = (n: number) =>
-        n === 0
-          ? from
-          : n === parts
-            ? to
-            : from + ((to - from) * (n + 0.18 * sin(n * 4.7 + k * 2.3) + 0.22 * (k % 2))) / parts;
-      const [a, b] = [at(i), at(i + 1)];
-      m.block(
-        [x - 0.1, y - 1.2 - 0.86 * k, (a + b) / 2],
-        [1.15 + 0.09 * k + 0.03 * sin(i * 3.1 + k), 0.425, (b - a) / 2 - 0.012],
-        [0x2d4354, 0x33505e, 0x3a5665][(i * 2 + k) % 3] ?? 0x33505e,
-        { bevel: 0.05 },
-      );
-    }
-  }
+    hidden: (u, h) => u > 7.4 - 2.2 * (y - 0.775 - h),
+  });
   for (let i = 0; i < 4; i++)
     relief(
       m,
@@ -205,22 +194,30 @@ export function buildVault(services: CityServices) {
   m.mark('expanse_shell_curvature_glyphs');
   pinned(m);
   m.mark(null);
-  // The frame goes far into the rock all round, in stones cut like slices.
-  const stones = 24;
-  for (let i = 0; i < stones; i++)
+  // The frame goes far into the rock all round, in stones cut like slices, and no two as long.
+  const lengths = Array.from({ length: 19 }, (_, i) => 0.7 + 0.75 * roll(i, 5, 2));
+  const all = lengths.reduce((sum, own) => sum + own, 0);
+  let from = 0.4;
+  for (const [i, own] of lengths.entries()) {
+    const to = from + (own / all) * 2 * PI;
+    const stand = 0.09 * roll(i, 1, 7);
+    // Its inner edge is worn round.
     hoop(
       m,
       (a, out, side) => [
         heart[0] + (8.4 + out) * cos(a),
         heart[1] + (8.4 + out) * sin(a),
-        gz + side - 0.05 * (i % 2),
+        gz + side - stand,
       ],
       {
-        ...{ from: ((i + 0.02) * 2 * PI) / stones, to: ((i + 0.98) * 2 * PI) / stones, parts: 1 },
-        ...{ thick: 3.1, wide: 1.3, bevel: 0.05 },
-        colour: () => (i % 5 ? 0x2d4354 : 0x33505e),
+        ...{ from: from + 0.0025, to: to - 0.0025, parts: own > 1.05 ? 3 : 2 },
+        ...{ thick: 3.1, wide: 1.3, bevel: 0.09 },
+        colour: () =>
+          [0x2d4354, 0x33505e, 0x3a5665, 0x2d4354][Math.floor(4 * roll(i, 3, 1))] ?? 0x33505e,
       },
     );
+    from = to;
+  }
   hoop(
     m,
     (a, out, side) => [
@@ -229,8 +226,8 @@ export function buildVault(services: CityServices) {
       gz - 1.2 + side,
     ],
     {
-      ...{ parts: 40, thick: 0.25, wide: 0.25 },
-      colour: (i) => (i % 10 ? tone.alloy : tone.bright),
+      ...{ parts: 40, thick: 0.25, wide: 0.25, bevel: 0.3 },
+      colour: () => tone.alloy,
     },
   );
   m.mark('expanse_root_beat_offset');
@@ -241,20 +238,47 @@ export function buildVault(services: CityServices) {
       const [u, v] = sway(t, low, n);
       const [dx, dy, dz] = [top[0] - x, top[1] - y, top[2] - z];
       // Level all round, and as slanted from side to side as the shaft is.
-      hoop(
-        m,
-        (a, out, side) => [
-          x + dx * t + u + (r + out) * cos(a) + (dx / dy) * side,
-          y + dy * t + side,
-          z + dz * t + v + (r + out) * sin(a) + (dz / dy) * side,
-        ],
-        {
-          ...{ parts: 20, thick: 0.2, wide: 0.34 },
-          colour: (i) => (i % 10 > 1 ? tone.alloy : tone.bright),
-        },
-      );
+      const at = (a: number, out: number, side: number): Vec3 => [
+        x + dx * t + u + (r + out) * cos(a) + (dx / dy) * side,
+        y + dy * t + side,
+        z + dz * t + v + (r + out) * sin(a) + (dz / dy) * side,
+      ];
+      // Two halves, forged thicker towards their ends, where long bolts draw them together.
+      const begin = n * 0.9 + t * 4;
+      const gap = 0.16 / r;
+      for (const half of [0, 1]) {
+        const start = begin + half * PI + gap;
+        const long = PI - 2 * gap;
+        const near = (a: number) => {
+          const to = Math.min(a - start, start + long - a) * r;
+          return Math.max(0, 1 - to / 0.75) ** 1.4;
+        };
+        hoop(
+          m,
+          (a, out, side) => {
+            const more = near(a);
+            return at(a, (out + 0.15) * (1 + 1.2 * more) + 0.02, side * (1 + 0.35 * more));
+          },
+          {
+            ...{ from: start, to: start + long, parts: 14, thick: 0.15, wide: 0.3, bevel: 0.3 },
+            colour: () => tone.alloy,
+          },
+        );
+        const seam = begin + half * PI;
+        for (const side of [-0.2, 0.2]) {
+          const reach = 0.52 / r;
+          m.rod(at(seam - reach, 0.5, side), at(seam + reach, 0.5, side), 0.055, tone.bright);
+          for (const s of [-1, 1])
+            m.rod(
+              at(seam + s * reach, 0.5, side),
+              at(seam + s * (reach + 0.09 / r), 0.5, side),
+              0.12,
+              tone.bright,
+            );
+        }
+      }
     }
-  off.push(m.build('expanse-vault', services, stone(0x18242a)));
+  off.push(m.build('expanse-vault', services, carved(0x18242a)));
 
   const c = new Mason();
   c.mark('expanse_crystalline_core_roots');
@@ -296,8 +320,8 @@ export function buildVault(services: CityServices) {
   const rings = radii.map((radius, i) => {
     const part = new Loose(`expanse-gate-ring-${String(i + 1)}`, services, (s) => {
       hoop(s, (a, out, side) => [(radius + out) * cos(a), (radius + out) * sin(a), side], {
-        ...{ parts: 36, thick: 0.31, wide: 0.33 },
-        colour: (k) => (k % 3 ? tone.alloy : 0xa57b57),
+        ...{ parts: 48, thick: 0.31, wide: 0.33, bevel: 0.3 },
+        colour: () => (i % 2 ? 0xa57b57 : tone.alloy),
       });
       // As many teeth as the ring is counted in, and one notch to turn by.
       for (let k = 0; k <= i + 1; k++)
@@ -320,31 +344,51 @@ export function buildVault(services: CityServices) {
     return { group: part.group, at: 0, goal: 0 };
   });
   const leaves = [-1, 1].map((side) => {
-    const part = new Loose(side < 0 ? 'expanse-gate-west' : 'expanse-gate-east', services, (s) => {
-      const n = 12;
-      const edge: Vec3[] = Array.from({ length: n + 1 }, (_, k): Vec3 => {
-        const a = -PI / 2 + (k * PI) / n;
-        return [side * 5.3 * cos(a), 5.3 * sin(a), -0.35];
-      });
-      const back = edge.map(([x, y]): Vec3 => [x, y, 0.35]);
-      s.within([0, 0], () => {
-        s.outward(edge, [0, 0, 20], 0x35505c, 1);
-        s.outward(back, [0, 0, -20], 0x2d4354, 0.8);
-        s.outward(
-          [edge[0], edge[n], back[n], back[0]].filter((p) => p !== undefined),
-          [side * 3, 0, 0],
+    const part = new Loose(
+      side < 0 ? 'expanse-gate-west' : 'expanse-gate-east',
+      services,
+      (s) => {
+        /** They meet along a bent line, so that one reaches into the other. */
+        const seam = (h: number) => 1.15 * sin((h / 5.3) * PI);
+        const [long, broad] = [16, 6];
+        const point = (i: number, k: number, back: number): Vec3 => {
+          const h = -5.28 + (10.56 * i) / long;
+          const from = seam(h) + side * 0.012;
+          const to = side * Math.sqrt(Math.max(0, 5.3 ** 2 - h * h));
+          const t = k / broad;
+          // Thickest in the middle, and dressed a little hollow towards its rim.
+          const thick = 0.24 + 0.13 * sin(PI * Math.min(1, 0.25 + t));
+          return [from + (to - from) * t, h, back ? thick : -thick];
+        };
+        leaf(
+          s,
+          point,
+          [long, broad],
+          (i, k) =>
+            [0x35505c, 0x2d4354, 0x3a5a68][
+              Math.floor(3 * roll(Math.floor(i / 3), k > 2 ? 1 : 0, side))
+            ] ?? 0x35505c,
           tone.alloy,
         );
-      });
-      for (let k = 0; k < 4; k++)
-        s.beam(
-          [side * 0.4, -3.4 + k * 2.3, -0.42],
-          [side * (4.2 - Math.abs(k - 1.5)), -3.4 + k * 2.3, -0.42],
-          0.16,
-          0.2,
-          tone.bright,
-        );
-    });
+        // Veins of metal run out from where they meet.
+        for (const front of [0, 1])
+          for (let n = 0; n < 5; n++) {
+            const at = (t: number): Vec3 => {
+              const i = 2.4 + n * 2.8 + 1.7 * t * t * (n < 2 ? -0.5 : 1);
+              const [u, h, v] = point(i, 0.4 + t * 4.3, front);
+              return [u, h, v + (front ? 0.03 : -0.03)];
+            };
+            limb(
+              s,
+              [0, 0.2, 0.4, 0.6, 0.8, 1].map(at),
+              (t) => [0.2 - 0.11 * t, 0.09 - 0.04 * t],
+              [0, 1, 0],
+              () => tone.bright,
+            );
+          }
+      },
+      carved(),
+    );
     part.group.position.set(heart[0], heart[1], gz + 0.4);
     render.add(part.group, 'world');
     off.push(() => {

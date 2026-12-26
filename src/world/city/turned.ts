@@ -67,6 +67,7 @@ export function limb(
   half: (t: number) => Vec2,
   side: Vec3,
   colour: (part: number) => number,
+  cut?: Cut,
 ) {
   const way = track(points, side);
   const many = points.length - 1;
@@ -78,12 +79,13 @@ export function limb(
       return slim(a, b).map((at) => beside(station, at));
     }),
     colour,
+    cut,
   );
 }
 
 /**
  * A thin sheet, bent any way. `point` gives its corners: so far along it, so far across, and on its
- * front (0) or its back (1). Nobody is held by it.
+ * front (0) or its back (1). While it is `loose` nobody is held by it.
  */
 export function leaf(
   m: Mason,
@@ -91,6 +93,7 @@ export function leaf(
   [long, broad]: readonly [number, number],
   colour: (along: number, across: number, back: number) => number,
   edge: number,
+  loose = true,
 ) {
   const [x, , z] = point(0, 0, 0);
   /** Somewhere on the far side of one of its faces. */
@@ -113,7 +116,7 @@ export function leaf(
             behind(i + 0.5, k + 0.5, back),
             colour(i, k, back),
             1,
-            true,
+            loose,
           );
     const rim = (a: Vec2, b: Vec2, inner: Vec2) => {
       m.outward(
@@ -121,7 +124,7 @@ export function leaf(
         point(...inner, 0.5),
         edge,
         1,
-        true,
+        loose,
       );
     };
     for (let i = 0; i < long; i++) {
