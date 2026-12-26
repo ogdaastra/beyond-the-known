@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { Gaps, type Floor } from './gaps';
+import type { Point } from './point';
 import { Ways, type Heard, type Sight, type Way } from './ways';
 
 const { abs, acos, exp, hypot, log10, max, min, sin } = Math;
@@ -101,7 +102,7 @@ export class Led {
   begun = false;
   wait = 0;
   between: Between = null;
-  private panner: PannerNode | null = null;
+  private heard: Point | null = null;
   private filter: BiquadFilterNode | null = null;
   private gain: GainNode | null = null;
 
@@ -137,21 +138,19 @@ export class Led {
   }
 
   /** What it is heard from is moved with it from here on. */
-  place(panner: PannerNode, ear: Vec3): void {
-    this.panner = panner;
+  place(heard: Point, ear: Vec3): void {
+    this.heard = heard;
     this.point(ear);
   }
 
   private point(ear: Vec3): void {
-    const { panner, at } = this;
-    if (!panner) return;
+    const { heard, at } = this;
+    if (!heard) return;
     const to = this.where(ear);
     // Every change costs something, and nobody hears a third of a degree. In sight it is exact.
     if (!this.plain && distance(at, to) < 0.005 * distance(ear, to)) return;
     for (const k of [0, 1, 2] as const) at[k] = to[k];
-    panner.positionX.value = to[0];
-    panner.positionY.value = to[1];
-    panner.positionZ.value = to[2];
+    heard.place(to);
   }
 
   /** Where it is heard from, for whoever has to be told in words. */

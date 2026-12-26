@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto';
 import { extname, join } from 'node:path';
 
 export const RATE = 48000;
+/** For one side and for two. At half of this a splash or a hiss begins to sound crushed. */
+const BITS = ['128k', '192k'] as const;
 /** Downloads are kept here, so that cutting again needs no network. */
 const kept = process.env['SOUND_SOURCES'] ?? '/tmp/sound-sources';
 
@@ -63,7 +65,7 @@ export function encode(sides: readonly Float32Array[], path: string): void {
     'ffmpeg',
     [
       ...['-v', 'error', '-y', '-f', 'f32le', '-ar', String(RATE), '-ac', String(sides.length)],
-      ...['-i', '-', '-c:a', 'libopus', '-b:a', sides.length > 1 ? '96k' : '64k'],
+      ...['-i', '-', '-c:a', 'libopus', '-b:a', BITS[sides.length > 1 ? 1 : 0]],
       ...['-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', path],
     ],
     { input: Buffer.from(all.buffer) },

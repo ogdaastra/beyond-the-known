@@ -446,12 +446,13 @@ export const world: readonly Source[] = [
     [{ name: 'sea-open', at: [[16, 40]], loop: 2, above: 30, below: 5000 }],
   ),
   sanctuary(
-    'gr01/sanctsound_gr01_01_sound_clips/data/SanctSound_GR01_01_soundscape_20190327T004230Z.wav',
-    [{ name: 'sea-reef', at: [[0, 22]], loop: 2, above: 40 }],
+    'mb02/sanctsound_mb02_02_sound_clips/data/SanctSound_MB02_02_soundscape_20190608T134920Z.wav',
+    // Without shrimps. A reef full of them crackles so sharply that it sounds like a broken file.
+    [{ name: 'sea-reef', at: [[20, 46]], loop: 3, above: 40 }],
   ),
   sanctuary(
-    'oc01/sanctsound_oc01_03_sound_clips/data/SanctSound_OC01_03_soundscape_20191122T000915Z.wav',
-    [{ name: 'sea-deep', at: [[1, 25]], loop: 3, above: 30, below: 2000 }],
+    'oc02/sanctsound_oc02_01_sound_clips/data/SanctSound_OC02_01_soundscape_20190322T095221Z.wav',
+    [{ name: 'sea-deep', at: [[0.5, 26.5]], loop: 3, above: 30, below: 2000 }],
   ),
   sanctuary(
     'fk02/sanctsound_fk02_05_sound_clips/data/SanctSound_FK02_05_hurricane_20200824T203426Z.wav',

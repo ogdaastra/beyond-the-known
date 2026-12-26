@@ -20,7 +20,8 @@ import type { Passage, SoundLayer } from './layer';
 import { RainVoice, type Cover } from './rain-voice';
 import { Coast, windExposure } from './coast';
 import { Quaternion, Vector3 } from 'three';
-import { bearing, lays, toward } from './field';
+import { bearing, lays } from './field';
+import type { Point } from './point';
 import {
   SYSTEM_ORDER,
   audioCueId,
@@ -418,7 +419,8 @@ export class WebAudio implements AudioService, GameSystem {
   async resume(): Promise<void> {
     if (this.events.signal.aborted || typeof AudioContext === 'undefined') return;
     if (!this.context) {
-      const ctx = new AudioContext();
+      // Somewhat more of a head start than usual. On a busy computer sound would tear without it.
+      const ctx = new AudioContext({ latencyHint: 0.03 });
       const desk = new Desk(ctx, this.level, this.listening);
       this.desk = desk;
       desk.hush(this.quiet);
@@ -630,7 +632,8 @@ export class WebAudio implements AudioService, GameSystem {
     if (this.underwater === wet) return;
     this.underwater = wet;
     this.sampleIn = 0;
-    this.muffle(0.045);
+    // Water shuts it at once. On the way out the whole wind at once would be a burst of static.
+    this.muffle(wet ? 0.045 : 0.4);
     if (wet) {
       this.startCurrent();
       this.play(audioCueId('water_entry'), { toward: allOver });
@@ -785,7 +788,8 @@ export class WebAudio implements AudioService, GameSystem {
       source.connect(wall).connect(envelope);
     } else source.connect(envelope);
     /** What has to be let go of when it is over. */
-    const placed: AudioNode[] = [];
+    const placed: Point[] = [];
+    const late: DelayNode[] = [];
     const found = bed ? undefined : (known ?? this.lead(cue, options));
     const long = options.loop || buffer.duration / pace > BRIEF;
     const led = found && (long || !found.plain) ? found : undefined;
@@ -800,28 +804,25 @@ export class WebAudio implements AudioService, GameSystem {
         ) ?? envelope)
       : envelope;
     if (options.position) {
-      const [x, y, z] = options.position;
-      const near = this.spatial < PLACED;
-      const panner = near ? desk.field(bus).point() : ctx.createPanner();
-      panner.refDistance = carry;
-      panner.positionX.value = x;
-      panner.positionY.value = y;
-      panner.positionZ.value = z;
-      if (led) this.passage?.follow?.(led, panner);
-      heard.connect(panner);
-      if (!near) panner.connect(output);
-      placed.push(panner);
-      this.spatial++;
+      // The camera may have gone somewhere else since the last frame.
       this.update();
+      const point = desk.field(bus).point(this.spatial >= PLACED);
+      point.refDistance = carry;
+      if (led) this.passage?.follow?.(led, point);
+      else point.place(options.position);
+      heard.connect(point.input);
+      placed.push(point);
+      this.spatial++;
     } else if (options.toward?.length) {
       const { apart = APART } = options;
       for (const [i, way] of options.toward.entries()) {
-        const panner = desk.field(bus).point();
-        toward(panner, way);
-        const late = ctx.createDelay(Math.max(0.05, i * apart));
-        late.delayTime.value = i * apart;
-        heard.connect(late).connect(panner);
-        placed.push(late, panner);
+        const point = desk.field(bus).point();
+        point.toward(way);
+        const behind = ctx.createDelay(Math.max(0.05, i * apart));
+        behind.delayTime.value = i * apart;
+        heard.connect(behind).connect(point.input);
+        late.push(behind);
+        placed.push(point);
       }
     } else heard.connect(output);
     // As much in all as it would be in the middle of the head.
@@ -865,7 +866,8 @@ export class WebAudio implements AudioService, GameSystem {
       // What was sent last is still on its way through them.
       const { apart = APART, toward: ways = [] } = options;
       const gone = () => {
-        for (const node of placed) node.disconnect();
+        for (const node of late) node.disconnect();
+        for (const point of placed) point.drop();
       };
       if (ways.length > 1) window.setTimeout(gone, 1000 * (ways.length * apart + 0.1));
       else gone();
@@ -907,18 +909,9 @@ export class WebAudio implements AudioService, GameSystem {
     }
   }
 
-  setListener([x, y, z]: Vec3, [fx, fy, fz]: Vec3, [ux, uy, uz]: Vec3 = up): void {
-    const listener = this.context?.listener;
-    if (!listener) return;
-    listener.positionX.value = x;
-    listener.positionY.value = y;
-    listener.positionZ.value = z;
-    listener.forwardX.value = fx;
-    listener.forwardY.value = fy;
-    listener.forwardZ.value = fz;
-    listener.upX.value = ux;
-    listener.upY.value = uy;
-    listener.upZ.value = uz;
+  /** Where the head is. Everything with a direction is turned round it, and never the browser's own listener. */
+  setListener(at: Vec3, ahead: Vec3, top: Vec3 = up): void {
+    this.desk?.turn(at, ahead, top);
   }
 
   update(dt = 0): void {
