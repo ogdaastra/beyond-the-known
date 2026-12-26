@@ -103,7 +103,22 @@ export const alcoves: readonly { readonly at: Vec3; readonly turn: number }[] = 
  * shell, higher on one side, and a line of metal goes round its mouth. `turn` 0 faces +X. It is made
  * for `carved` stone.
  */
-export function alcove(m: Mason, [x, y, z]: Vec3, turn: number, backed = false) {
+export function alcove(
+  m: Mason,
+  [x, y, z]: Vec3,
+  turn: number,
+  {
+    backed = false,
+    paints = stones,
+    seats = [tone.deep, tone.slate, tone.pale],
+  }: {
+    /** It stands against something. */
+    readonly backed?: boolean;
+    readonly paints?: readonly number[];
+    /** Its bench from the foot up. The last one is for its head too. */
+    readonly seats?: readonly [number, number, number];
+  } = {},
+) {
   const cos = Math.cos(turn);
   const sin = Math.sin(turn);
   const put = (u: number, h: number, v: number): Vec3 => [
@@ -115,7 +130,7 @@ export function alcove(m: Mason, [x, y, z]: Vec3, turn: number, backed = false) 
     ...{ half: 2.36, deep: 0.94, foot: -0.6, skirt: 0.08, seed: x + z },
     top: (u) => 4.95 + 0.3 * u + 0.06 * u * Math.abs(u),
     levels: [-0.6, 0.45, 1.25, 1.95, 2.8, 3.45, 3.95, 4.5, 5],
-    ...{ wide: [0.9, 1.7], paints: stones, head: tone.pale },
+    ...{ wide: [0.9, 1.7], paints, head: seats[2] },
     hidden: (u, h, front) => backed && !front && Math.abs(u) < 2 && h < 9,
     hole: {
       ...{ low: 0, high: 3.95, into: 1.46, rim: true },
@@ -131,7 +146,7 @@ export function alcove(m: Mason, [x, y, z]: Vec3, turn: number, backed = false) 
     });
   m.loft(
     [seat(0.93, -0.1), seat(0.93, 0.36), seat(1.02, 0.42), seat(1.02, 0.5), seat(0.99, 0.53)],
-    [tone.deep, tone.slate, tone.pale, tone.pale],
+    [seats[0], seats[1], seats[2], seats[2]],
   );
   // The cradle: a forked arm, empty.
   const back = -0.98;
@@ -379,7 +394,7 @@ export function buildCourts(services: CityServices): () => void {
   carve(cut);
   cut.mark(null);
   cut.mark('city_transit_alcoves');
-  for (const { at, turn } of alcoves) alcove(cut, at, turn, turn !== 0);
+  for (const { at, turn } of alcoves) alcove(cut, at, turn, { backed: turn !== 0 });
   cut.mark(null);
   m.mark('city_first_stone');
   firstStone(m);

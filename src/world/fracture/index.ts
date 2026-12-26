@@ -1,12 +1,13 @@
 import type { ColliderHandle, Vec3 } from '../../contracts';
 import { Mesh } from 'three';
 import { haul, type Hauled } from '../../core';
-import { Loose, stone, tone, type CityServices } from '../city/mason';
+import { carved, Loose, tone, type CityServices } from '../city/mason';
 import { buildStands, ease, type Dial } from '../city/stands';
+import { leaf, turned } from '../city/turned';
 import { hitball, hitbox, hitshape } from '../../core/hitbox';
 import { beside, block, crossing, dampers, door, rings, vanes } from './plan';
 import { buildSheets } from './water';
-import { buildRidge, motesAt } from './works';
+import { buildRidge, motesAt, rust } from './works';
 
 export {
   crossing,
@@ -49,11 +50,11 @@ export function mountFracture(services: CityServices) {
   );
   const dials: readonly Dial[] = [...vanes, ...dampers];
   const stands = [
-    buildStands('fracture-vane', services, dials.slice(0, 2), 5),
-    buildStands('fracture-damper', services, dials.slice(2), 2),
+    buildStands('fracture-vane', services, dials.slice(0, 2), 5, [rust.dark, rust.mass]),
+    buildStands('fracture-damper', services, dials.slice(2), 2, [rust.dark, rust.mass]),
   ] as const;
   const loose = (name: string, lay: ConstructorParameters<typeof Loose>[2]) => {
-    const part = new Loose(name, services, lay, stone(0x1c1413));
+    const part = new Loose(name, services, lay, carved(0x1c1413));
     render.add(part.group, 'world');
     off.push(() => {
       render.remove(part.group);
@@ -65,18 +66,29 @@ export function mountFracture(services: CityServices) {
   // ---- The vanes: tall leaves of metal that turn on their own posts. ----
   const leaves = vanes.map(({ at: [x, y, z] }, i) => {
     const group = loose(`fracture-vane-${String(i + 1)}`, (m) => {
-      m.rod([0, -0.4, 0], [0, 6.2, 0], 0.13, tone.alloy);
+      const round = (wide: number, up: number) => ({ wide, deep: wide, up });
+      turned(
+        m,
+        (u, h, v) => [u, h, v],
+        [round(0.42, -0.4), round(0.4, 0.1), round(0.2, 0.35), round(0.13, 0.9), round(0.11, 6.2)],
+        [rust.dark, rust.mass, tone.alloy],
+        { square: 2, sides: 14 },
+      );
+      // Three sails that curl the same way, each like the fin on the back of a fish.
       for (let k = 0; k < 3; k++) {
-        const a = (k * 2 * PI) / 3;
-        const p = (r: number, h: number): Vec3 => [r * cos(a), h, r * sin(a)];
-        for (const s of [1, -1])
-          m.outward(
-            [p(0.2, 1.4), p(1.5, 1.9), p(1.9, 4.6), p(0.9, 6), p(0.2, 5.8)],
-            [s * sin(a), 3, -s * cos(a)],
-            k ? tone.alloy : tone.bright,
-            0.95,
-            true,
-          );
+        const turn = (k * 2 * PI) / 3;
+        const [tall, broad] = [9, 5];
+        const point = (j: number, q: number, back: number): Vec3 => {
+          const [t, s] = [j / tall, q / broad];
+          const reach = 0.3 + 1.75 * sin(PI * (0.1 + 0.78 * t)) ** 0.8 * (0.72 + 0.5 * t);
+          const r = 0.1 + (reach - 0.1) * s;
+          const a = turn + 0.62 * s * s * (0.6 + 0.5 * t);
+          const thick = (back - 0.5) * (0.09 - 0.06 * s);
+          // Its top is cut on the slant, down to the outside.
+          const h = 1.35 + 4.75 * t - 1.15 * s * t ** 4;
+          return [r * cos(a) - thick * sin(a), h, r * sin(a) + thick * cos(a)];
+        };
+        leaf(m, point, [tall, broad], () => tone.alloy, tone.bright);
       }
     });
     group.position.set(x, y, z + 2.7);
@@ -103,15 +115,32 @@ export function mountFracture(services: CityServices) {
   ];
   const stones = crossing.map((place, i) => {
     const group = loose(`fracture-stone-${String(i + 1)}`, (m) => {
-      const ring = (k: number, y: number): Vec3[] =>
-        [0, 1, 2, 3, 4, 5, 6].map((n) => {
-          const a = (n * 2 * PI) / 7 + i;
-          const wide = 0.9 + 0.16 * sin(n * 2.3 + i * 1.7);
+      // Broken out of the beds of a cliff: every bed has worn back differently.
+      const many = 13;
+      const ring = (k: number, y: number, own: number): Vec3[] =>
+        Array.from({ length: many }, (_, n) => {
+          const a = ((n + 0.3 * sin(n * 5.1 + i)) * 2 * PI) / many + i;
+          const wide =
+            0.93 +
+            0.1 * sin(a * 2 + i * 1.7) +
+            0.06 * sin(a * 5 + i) +
+            0.06 * sin(a * 3 + own * 2.3);
           return [SLAB[0] * 1.24 * k * wide * cos(a), y, SLAB[2] * 1.2 * k * wide * sin(a)];
         });
       m.loft(
-        [ring(0.3, -1.7), ring(0.72, -0.95), ring(1, -0.3), ring(0.98, 0)],
-        [0x432f37, 0x6b4540, 0x95594c, 0xa66a58],
+        [
+          ring(0.2, -1.95, 5),
+          ring(0.46, -1.62, 5),
+          ring(0.66, -1.2, 4),
+          ring(0.7, -0.92, 4),
+          ring(0.86, -0.84, 3),
+          ring(0.92, -0.52, 3),
+          ring(0.9, -0.44, 2),
+          ring(1.01, -0.34, 2),
+          ring(1.02, -0.1, 1),
+          ring(0.97, 0, 1),
+        ],
+        [0x432f37, 0x52383b, 0x6b4540, 0x5a3c3d, 0x7d5148, 0x6b4540, 0x95594c, 0x9c6052, 0xa66a58],
       );
     });
     return { group, place, i };
@@ -163,18 +192,57 @@ export function mountFracture(services: CityServices) {
   const [dx, dy, dz] = door.at;
   const halves = [-1, 1].map((s) => {
     const group = loose(s < 0 ? 'fracture-door-west' : 'fracture-door-east', (m) => {
-      m.block([(s * door.half) / 2, 2.35, 0], [door.half / 2 + 0.1, 2.55, 0.24], 0x4d3840, {
-        bevel: 0.08,
-      });
-      for (let k = 0; k < 4; k++)
-        m.block([s * 0.16, 0.8 + k * 1.05, 0.27], [0.12, 0.34, 0.05], tone.alloy);
+      // The two leaves part on a slow curve, and lie in each other when they are shut.
+      const part = (h: number) => 0.26 * sin((h - 0.2) * 1.25);
+      const far = s * (door.half + 0.16);
+      m.chain(
+        Array.from({ length: 17 }, (_, i) => {
+          const h = -0.2 + (5.1 * i) / 16;
+          const near = part(h) + s * 0.012;
+          return (
+            [
+              [near, -0.24],
+              [near, 0.18],
+              [near + s * 0.07, 0.25],
+              [far, 0.2],
+              [far, -0.24],
+            ] as const
+          ).map(([u, v]): Vec3 => [u, h, v]);
+        }),
+        (i) => (i % 6 < 4 ? 0x4d3840 : 0x57403f),
+      );
+      for (let k = 0; k < 4; k++) {
+        const h = 0.8 + k * 1.05;
+        turned(
+          m,
+          (u, y, v) => [part(h) + s * 0.24 + u, h + y, 0.24 + v],
+          [
+            { wide: 0.07, deep: 0.05, up: -0.36 },
+            { wide: 0.12, deep: 0.09, up: -0.14 },
+            { wide: 0.12, deep: 0.09, up: 0.14 },
+            { wide: 0.07, deep: 0.05, up: 0.36 },
+          ],
+          [tone.alloy],
+          { square: 3 },
+        );
+      }
     });
     return { group, s };
   });
   const bars = dampers.map((_, k) => {
     const group = loose(`fracture-bar-${String(k + 1)}`, (m) => {
-      m.rod([-door.half - 0.2, 0, 0], [door.half + 0.2, 0, 0], 0.09, tone.bright);
-      for (const s of [-1, 1]) m.block([s * 1.1, 0, 0], [0.14, 0.2, 0.14], tone.alloy);
+      // A bar that swells twice, where it is held.
+      m.chain(
+        Array.from({ length: 23 }, (_, i) => {
+          const u = (door.half + 0.2) * (i / 11 - 1);
+          const r = 0.08 + 0.1 * Math.exp(-(((abs(u) - 1.1) / 0.2) ** 2));
+          return Array.from({ length: 10 }, (_, j): Vec3 => {
+            const a = (j * PI) / 5;
+            return [u, r * cos(a), r * sin(a)];
+          });
+        }),
+        (i) => (i % 11 > 3 && i % 11 < 7 ? tone.alloy : tone.bright),
+      );
     });
     return { group, k, at: 1, goal: 1 };
   });

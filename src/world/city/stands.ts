@@ -26,6 +26,8 @@ export function buildStands(
   services: CityServices,
   dials: readonly Dial[],
   stops = 4,
+  /** Colours of its foot and its stem. */
+  paints: readonly number[] = [tone.deep, tone.slate],
 ) {
   const m = new Mason();
   const step = 0.54 / Math.max(1, stops - 1);
@@ -45,7 +47,7 @@ export function buildStands(
           { wide: 0.3, deep: 0.22, up: 0.82, on: -0.03 },
           { wide: 0.38, deep: 0.3, up: 0.96 },
         ],
-        [tone.deep, tone.slate],
+        paints,
         { square: 3, sides: 20 },
       );
       turned(

@@ -5,8 +5,7 @@ import { order, type Bow } from './order';
 import { pierced } from './pierced';
 import { crest, incline, ways } from './plan';
 import { traced } from './stair';
-import { turned } from './turned';
-import { beside, track } from './voussoirs';
+import { limb, slim, turned } from './turned';
 
 const [ox, oy, oz] = crest.dome.at;
 /** The dome springs from the top of a round wall. */
@@ -43,21 +42,6 @@ const outside = [tone.slate, 0x5f5a74, 0x69627e, 0x544f67] as const;
 const within = [0x6f6884, 0x7a738e, 0x857e98] as const;
 const one = (paints: readonly number[], chance: number) =>
   paints[floor(chance * paints.length * 0.999)] ?? tone.slate;
-
-/** An outline with corners that are cut off, half as wide and as deep as this. */
-const slim = (a: number, b: number): readonly Vec2[] => {
-  const c = min(a, b) * 0.45;
-  return [
-    [a, c - b],
-    [a, b - c],
-    [a - c, b],
-    [c - a, b],
-    [-a, b - c],
-    [-a, c - b],
-    [c - a, -b],
-    [a - c, -b],
-  ];
-};
 
 /** Where its lids meet, as angles from straight up. The first one begins at the slit. */
 const lids = [0, 0.56, 0.94, 1.27, PI / 2] as const;
@@ -419,26 +403,6 @@ function rim(
       },
     );
   }
-}
-
-/** One bent piece along these points, with corners cut off. `half` is its width and depth there. */
-function limb(
-  m: Mason,
-  points: readonly Vec3[],
-  half: (t: number) => Vec2,
-  side: Vec3,
-  colour: (part: number) => number,
-) {
-  const way = track(points, side);
-  const many = points.length - 1;
-  m.chain(
-    evenly(0, 1, many).map((t) => {
-      const [a, b] = half(t);
-      const station = way.at(way.long * t);
-      return slim(a, b).map((at) => beside(station, at));
-    }),
-    colour,
-  );
 }
 
 /** The rail to the gallery: two bars on bowed sleepers of stone, between two blades at its foot. */

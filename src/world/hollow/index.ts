@@ -1,8 +1,9 @@
 import { Mesh, ShaderMaterial, SphereGeometry } from 'three';
 import type { Vec3 } from '../../contracts';
 import { haul } from '../../core';
-import { Loose, stone, tone, type CityServices } from '../city/mason';
+import { carved, Loose, tone, type CityServices } from '../city/mason';
 import { buildStands, put, type Dial } from '../city/stands';
+import { leaf, limb } from '../city/turned';
 import { temper } from '../glow';
 import { buildAnchor } from './anchor';
 import { anchor as hung, bridge, gallery, release, ring } from './plan';
@@ -107,8 +108,8 @@ export function mountHollow(services: CityServices) {
   const lens = buildLens(services);
   const dials: readonly Dial[] = [...bridge.stands, ...release.stands];
   const stands = [
-    buildStands('hollow', services, dials),
-    buildStands('hollow-latch', services, [bridge.latch, release.latch], 2),
+    buildStands('hollow', services, dials, 4, [dark.deep, dark.mass]),
+    buildStands('hollow-latch', services, [bridge.latch, release.latch], 2, [dark.deep, dark.mass]),
   ] as const;
 
   const [rx, ry, rz] = ring.at;
@@ -133,7 +134,7 @@ export function mountHollow(services: CityServices) {
   );
   const parts: Loose[] = [];
   const loose = (name: string, lay: ConstructorParameters<typeof Loose>[2]) => {
-    const part = new Loose(name, services, lay, stone(0x201b12));
+    const part = new Loose(name, services, lay, carved(0x201b12));
     parts.push(part);
     render.add(part.group, 'world');
     return part.group;
@@ -142,22 +143,34 @@ export function mountHollow(services: CityServices) {
   const leaves = Array.from({ length: 10 }, (_, i) => {
     const a = (i * PI) / 5 + 0.3;
     const group = loose(`hollow-leaf-${String(i + 1)}`, (m) => {
-      const spine = [
-        [0, 0, 1.2],
-        [1.5, 0.1, 1.45],
-        [3.1, 0, 1.15],
-        [4.6, -0.35, 0.3],
-      ] as const;
-      m.loft(
-        spine.map(([h, out, w]): Vec3[] => [
-          [out + 0.07, h, -w],
-          [out + 0.07, h, w],
-          [out - 0.07, h, w],
-          [out - 0.07, h, -w],
-        ]),
-        [tone.alloy, 0xa57b57, tone.alloy],
+      // Bent like a petal, both along and across, and its tip has gone to one side.
+      const [long, half] = [9, 6];
+      const point = (i: number, k: number, back: number): Vec3 => {
+        const t = i / long;
+        const s = k / (half / 2) - 1;
+        const wide = 1.02 + 1.5 * t * (1 - t) - 0.72 * t ** 3;
+        const thick = back * (0.09 - 0.05 * t) * (1 - 0.7 * s * s);
+        const h = 4.75 * t - 0.42 * t ** 3 * (s - 0.35) ** 2;
+        return [
+          0.3 * (1 - s * s) * (1 - 0.4 * t) - 0.42 * t * t - thick,
+          h,
+          s * wide + 0.4 * t * t,
+        ];
+      };
+      const paint = (i: number, k: number) =>
+        k === 0 || k === half - 1 || i === long - 1 ? 0xa57b57 : tone.alloy;
+      leaf(m, point, [long, half], paint, tone.bright);
+      // The rib that it was beaten out over.
+      limb(
+        m,
+        Array.from({ length: 8 }, (_, i) => {
+          const [x, y, z] = point(0.2 + (i / 7) * (long - 1), half / 2, 1);
+          return [x - 0.02, y, z] as const;
+        }),
+        (t) => [0.05 - 0.02 * t, 0.075 - 0.04 * t],
+        [0, 0, 1],
+        () => tone.bright,
       );
-      m.beam([0.12, 0.1, 0], [-0.24, 4.5, 0], 0.16, 0.12, tone.bright);
     });
     group.position.set(rx + 7.3 * cos(a), ry + 0.4, rz + 7.3 * sin(a));
     group.rotation.order = 'YZX';

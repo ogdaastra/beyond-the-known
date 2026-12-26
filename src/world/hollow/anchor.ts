@@ -12,7 +12,7 @@ import type { Vec3 } from '../../contracts';
 import { Loose, Mason, type CityServices } from '../city/mason';
 import { crystal } from '../crystal';
 import { glowing } from '../glow';
-import { anchor, heart, ring, roots } from './plan';
+import { anchor, heart, piers, ring, roots } from './plan';
 import { SWELL } from './realm';
 
 const { abs, cos, hypot, PI, sin, sqrt } = Math;
@@ -170,11 +170,11 @@ export function buildAnchor(services: CityServices) {
   const run = new Float32Array(threads * parts * 2 * 2);
   let n = 0;
   for (let i = 0; i < threads; i++) {
-    const a = i * 2.399963;
-    // Most of them from the middle, and the rest from the piers round the rim.
+    // Most of them from the middle, and the rest from the blades round the rim.
     const rim = i % 5 === 0;
+    const a = rim ? (piers[(i / 5) % piers.length] ?? 0) + 0.7 * (roll(i + 2) - 0.5) : i * 2.399963;
     const r0 = rim ? 21.4 : 3 + 4.4 * sqrt(roll(i));
-    const b = rim ? (Math.round((a % (2 * PI)) / (PI / 4)) * PI) / 4 + 0.05 * roll(i + 3) : a;
+    const b = rim ? (piers[(i / 5) % piers.length] ?? 0) + 0.05 * (roll(i + 3) - 0.5) : a;
     const y0 = rim ? 5.4 : 0.6;
     const up = a + 0.7 * (roll(i + 11) - 0.5);
     const v = rim ? -0.35 - 0.4 * roll(i + 7) : -0.62 - 0.36 * roll(i + 7);
@@ -183,7 +183,7 @@ export function buildAnchor(services: CityServices) {
     const to: Vec3 = [ax + far * cos(up), ay + R * 0.84 * v, az + far * sin(up)];
     const point = (t: number): Vec3 => {
       // Drawn in at the waist, as threads on a spindle are.
-      const w = rim ? 0.08 : 0.42 * sin(PI * t);
+      const w = rim ? 0.08 * (1 - (1 - t) ** 6) : 0.42 * sin(PI * t);
       return [
         (from[0] + (to[0] - from[0]) * t) * (1 - w) + rx * w,
         from[1] + (to[1] - from[1]) * t,
