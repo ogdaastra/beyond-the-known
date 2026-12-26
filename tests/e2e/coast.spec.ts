@@ -164,7 +164,7 @@ test('the exposed path changes the wind and captions the return to the shore', a
   const hud = page.locator('.hud-notifications');
   await expect(hud).toContainText('Wind rises over the ridge.', slow);
   await expect.poll(gale, slow).toBeGreaterThan(0.1);
-  await move(page, [-52, 1.2, 42]);
+  await move(page, [-28, 1.2, 48]);
   await expect(hud).toContainText('Waves break nearby.', slow);
   await expect.poll(gale, slow).toBeLessThan(0.05);
 });

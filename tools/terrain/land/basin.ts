@@ -284,7 +284,8 @@ export function detail(x: number, z: number, y: number): number {
   more += meadow * 0.5 * smooth(y, 13.4, 15) * noise(x / 6, 7, z / 6);
   // Sea bed: long bars of sand.
   if (y < -1) more += 0.7 * noise(x / 17, 6, z / 34) * smooth(-y, 1, 5);
-  return more * (1 - pad) + (8 - y) * pad;
+  // A little under eight, so that nothing set down at eight begins in the ground.
+  return more * (1 - pad) + (7.98 - y) * pad;
 }
 
 const karst: readonly P2[] = [
