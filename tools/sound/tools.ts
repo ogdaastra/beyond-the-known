@@ -701,6 +701,17 @@ const { cuts: _ticks, ...ticks } = from(
   [],
 );
 
+const { cuts: _winding, ...winding } = from(
+  'Red_Library_Machines_2',
+  'R21-36-Vari-Speed Motor',
+  [],
+);
+const { cuts: _submerged, ...submerged } = from(
+  'GOLD_TAPE_45_Submarine_Effects',
+  'G45-20-Submarine Motor Underwater',
+  [],
+);
+
 /** What a machine nobody has built yet sounds like, out of ones that somebody has. */
 export const machines: readonly Blend[] = [
   {
@@ -710,6 +721,26 @@ export const machines: readonly Blend[] = [
       [
         { from: whirr, at: [0.3, 2.3], speed: [1.3, 2], above: 400, fade: [0.03, 0.06] },
         { from: ticks, at: [2.6, 4], speed: 1.15, above: 500, fade: [0.01, 0.06], level: 0.8 },
+      ],
+    ],
+  },
+  {
+    // The motors of the skimmer without power: a real motor that is let run down, over the skimmer's own.
+    name: 'skimmer-dies',
+    takes: [
+      [
+        { from: winding, at: [20.6, 23.5], speed: [1.7, 0.9], below: 3200, fade: [0.03, 0.9] },
+        { from: submerged, at: [6, 7.5], speed: [1.05, 0.3], fade: [0.03, 0.8], level: 0.8 },
+      ],
+    ],
+  },
+  {
+    // And with it again: they wind up, overshoot a little, and settle.
+    name: 'skimmer-wakes',
+    takes: [
+      [
+        { from: winding, at: [9.14, 11.1], speed: [1, 1.7], below: 3200, fade: [0.01, 0.5] },
+        { from: submerged, at: [8, 9.2], speed: [0.35, 1.25], fade: [0.1, 0.6], level: 0.8 },
       ],
     ],
   },

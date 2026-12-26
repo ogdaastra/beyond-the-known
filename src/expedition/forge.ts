@@ -264,11 +264,16 @@ export class Forge {
     return this;
   }
 
-  /** Smooth across gentle bends and crisp at real edges. For hulls and machined parts. */
-  buildSmooth(contact = 0, crease = 0.6): BufferGeometry {
+  /**
+   * Smooth across gentle bends and crisp at real edges. For hulls and machined parts. Corners
+   * within a centimetre count as one, so something held in the hand asks for a `finer` look.
+   */
+  buildSmooth(contact = 0, crease = 0.6, finer = 1): BufferGeometry {
     const flat = contact ? this.build(contact) : this.plain();
+    flat.scale(finer, finer, finer);
     const geometry = toCreasedNormals(flat, crease);
     if (geometry !== flat) flat.dispose();
+    geometry.scale(1 / finer, 1 / finer, 1 / finer);
     geometry.computeBoundingSphere();
     return geometry;
   }
