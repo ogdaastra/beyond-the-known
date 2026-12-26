@@ -31,6 +31,7 @@ export function describeEffects(effects: ItemEffects): string[] {
   if (effects.driveSpeed)
     lines.push(`Pulls you along at ${String(effects.driveSpeed)} metres a second`);
   if (effects.driveSeconds) lines.push(`Runs ${String(effects.driveSeconds)} seconds on a charge`);
+  if (effects.cutSeconds) lines.push(`Cuts for ${String(effects.cutSeconds)} seconds on a charge`);
   if (effects.driveHandling && effects.driveHandling > 1)
     lines.push(`Turns and brakes ${percent(effects.driveHandling)} harder`);
   if (effects.insulation && effects.insulation > 1)

@@ -30,6 +30,7 @@ import {
 import { CuttingArc } from './cutting-arc';
 import { missingTool } from './deposits';
 import type { Expedition } from './expedition';
+import { emptyWords } from './tool-cell';
 import { lookedAt, type Prize } from './prize';
 import { fallenCanopy, floatingCanopy } from './sled-model';
 import { wreckModel, type Fixing, type WreckModel } from './wreck-models';
@@ -225,6 +226,12 @@ export class Salvage implements GameSystem {
     );
   }
 
+  /** What they look at waits for a charged battery. */
+  get starved(): boolean {
+    const part = this.focus?.release && this.focus.part;
+    return !!part && this.kit.emptyFor(part.toolTier, part.needs) !== null;
+  }
+
   /** Another part of the same wreck is still in the way. */
   private held({ part, wreck }: Fixture): boolean {
     return !!part.after && !this.kit.opened.has(`${wreck.definition.id}:${part.after}`);
@@ -240,6 +247,10 @@ export class Salvage implements GameSystem {
       };
     }
     if (this.kit.canWork(part.toolTier, part.needs)) return { text: part.label };
+    const { services } = this;
+    const flat = services && emptyWords(this.kit, services.input, part.toolTier, part.needs);
+    if (flat)
+      return { text: `${cuts(fixture) ? 'Sealed bay' : part.label} · ${flat}`, blocked: true };
     const tool = missingTool(this.kit.items.values(), part.toolTier, part.needs);
     return {
       text: cuts(fixture) ? `Sealed bay · needs ${tool}` : `${part.label} · needs ${tool}`,
@@ -424,6 +435,7 @@ export class Salvage implements GameSystem {
     }
     const cutting = cuts(fixture);
     this.worked += dt / part.seconds;
+    if (!part.needs) this.kit.wear(part.toolTier, dt);
     const beat = Math.floor(this.worked * part.seconds * (cutting ? 9 : 2.6));
     const { seam } = this;
     if (cutting) {
