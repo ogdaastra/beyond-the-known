@@ -1,5 +1,15 @@
-import { Mesh, Object3D, PerspectiveCamera, Scene, Vector3 } from 'three';
-import { expect, it, vi } from 'vitest';
+import {
+  BufferGeometry,
+  Material,
+  Matrix4,
+  Mesh,
+  Object3D,
+  PerspectiveCamera,
+  Scene,
+  Vector3,
+  type WebGLRenderer,
+} from 'three';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import {
   audioCueId,
   entityId,
@@ -11,12 +21,13 @@ import {
   type Vec3,
 } from '../contracts';
 import { TypedEventBus } from '../core/event-bus';
+import type { Picture, Sheet } from './bracelet';
 import { makeFieldKit } from './field-kit';
 import { FirstPersonKit, type HandWork } from './first-person-kit';
 
 const FRAME = 1 / 60;
 
-function mount(createKit?: typeof makeFieldKit) {
+function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
   const scene = new Scene(),
     foreground = new Scene(),
     camera = new PerspectiveCamera(75, 16 / 9);
@@ -55,6 +66,16 @@ function mount(createKit?: typeof makeFieldKit) {
     find: () => ({ shape: 'stone', tint: '#ff0000' }),
     suit: () => state.suit,
     ...(createKit && { createKit }),
+    ...(picture && {
+      senses: {
+        scan: () => 0,
+        signal: () => null,
+        hour: () => null,
+        lungs: () => null,
+        handling: () => null,
+        picture: () => picture,
+      },
+    }),
   });
   camera.position.y = 1.62;
   const services = {
@@ -182,6 +203,51 @@ it('swims with both arms, and gets the tool out again after it', () => {
   state.own.wish = [0, 0, 0];
   run(2.5);
   expect(shown('held-scanner')).toBe(true);
+});
+
+it('has the picture fixed to the bracelet, on an arm that sways a little with the steps', () => {
+  // Nothing is drawn on any screen of theirs.
+  vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
+  onTestFinished(() => void vi.unstubAllGlobals());
+  let sheet: Sheet | null = null;
+  const picture: Picture = { across: () => null, place: (now) => void (sheet = now) };
+  const { state, camera, foreground, part, at, run } = mount(undefined, picture);
+  const eye = new PerspectiveCamera(58, 16 / 9);
+  /** Where the picture is, going by the bracelet. */
+  const place = () => {
+    foreground.updateMatrixWorld(true);
+    const rays = part('wrist-rays');
+    if (!(rays instanceof Mesh)) throw new Error('No light');
+    // As the renderer does it, right before it draws the light.
+    const none = null as unknown as WebGLRenderer;
+    rays.onBeforeRender(none, foreground, eye, new BufferGeometry(), new Material(), null as never);
+    if (!sheet) throw new Error('No picture');
+    const own = part('wrist-unit').matrixWorld.clone().invert();
+    return own
+      .multiply(eye.matrixWorldInverse.clone().invert())
+      .multiply(eye.projectionMatrixInverse)
+      .multiply(new Matrix4().fromArray(sheet.clip));
+  };
+  run(2);
+  const fixed = place().elements;
+  for (const [mode, speed] of [
+    ['walking', 3.4],
+    ['running', 6],
+  ] as const) {
+    state.mode = mode;
+    const went = [Infinity, -Infinity];
+    run(3, (time) => {
+      camera.position.z -= speed * FRAME;
+      if (time < 1) return;
+      for (const [i, v] of place().elements.entries()) expect(v).toBeCloseTo(fixed[i] ?? NaN, 5);
+      const { x } = at('wrist-unit');
+      went[0] = Math.min(went[0] ?? 0, x);
+      went[1] = Math.max(went[1] ?? 0, x);
+    });
+    const far = (went[1] ?? 0) - (went[0] ?? 0);
+    expect(far).toBeGreaterThan(0.003);
+    expect(far).toBeLessThan(0.012);
+  }
 });
 
 it('keeps a hand on its hold while they climb past it', () => {
