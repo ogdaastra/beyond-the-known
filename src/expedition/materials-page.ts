@@ -32,6 +32,11 @@ export class MaterialsPage implements KitPage {
     private readonly describe: (item: ItemDefinition) => Node[],
   ) {}
 
+  /** Open it with this chosen the next time that it is drawn. */
+  goTo(item: string | undefined): void {
+    if (item) this.picked = item;
+  }
+
   nodes(host: PageHost): Node[] {
     const { kit, guide } = this;
     const makes = this.recipes();
