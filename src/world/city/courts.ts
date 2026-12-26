@@ -1,7 +1,8 @@
 import type { Vec2, Vec3 } from '../../contracts';
-import { along, Mason, tone, within, type CityServices } from './mason';
+import { along, inset, Mason, tone, within, type CityServices } from './mason';
 import {
   archive,
+  archiveStair,
   backWay,
   cistern,
   cisternWay,
@@ -22,12 +23,18 @@ import {
   well,
   type Fin,
 } from './plan';
+import { banked, layBanks, layStair, traced } from './stair';
 
 export const PAVED = COURT + 0.12;
 export const ROOFED = ROOF + 0.12;
 
 const box = (x: number, z: number, [x0, z0]: Vec2, [x1, z1]: Vec2, grow = 0) =>
   x > x0 - grow && x < x1 + grow && z > z0 - grow && z < z1 + grow;
+/** How many metres a point lies outside of a box. */
+const past = (x: number, z: number, [x0, z0]: Vec2, [x1, z1]: Vec2) =>
+  Math.max(x0 - x, x - x1, z0 - z, z - z1);
+/** The paving of the court ends short of the cliffs, but goes right up to the wall in the south. */
+const pavedEdge: readonly Vec2[] = [...courtEdge.slice(0, -2), [300, 160.1], [176, 160.1]];
 
 /** Openings in the roof court that let the day into the archive. */
 export const skylights: readonly { readonly min: Vec2; readonly max: Vec2 }[] = [
@@ -182,12 +189,12 @@ export function alcove(m: Mason, [x, y, z]: Vec3, turn: number) {
   const part = (u: number, h: number, v: number, half: Vec3, colour: number, loose = false) => {
     m.block(put(u, h, v), half, colour, { turn, loose });
   };
-  part(-1.35, 2, 0, [0.3, 2, 2.5], tone.slate);
+  part(-1.35, 1.98, 0, [0.3, 1.98, 2.46], tone.slate);
   for (const s of [-1, 1]) {
     part(-0.5, 2, s * 1.75, [0.85, 2, 0.75], tone.slate);
     part(0.37, 1.7, s * 1.12, [0.06, 1.6, 0.08], tone.alloy, true);
   }
-  part(-0.5, 4.35, 0, [1.05, 0.42, 2.5], tone.pale);
+  part(-0.5, 4.38, 0, [1.12, 0.42, 2.56], tone.pale);
   part(-0.72, 0.42, 0, [0.42, 0.1, 0.78], tone.pale);
   part(-0.8, 0.18, 0, [0.28, 0.2, 0.6], tone.deep);
   // The cradle: a forked arm, empty.
@@ -225,73 +232,40 @@ function firstStone(m: Mason) {
 }
 
 function steps(m: Mason) {
-  for (const { at, half, stepped } of ways) {
-    if (!stepped) continue;
-    let post = 0;
-    for (let i = 1; i < at.length; i++) {
-      const a = at[i - 1];
-      const b = at[i];
-      if (!a || !b) continue;
-      const dx = b[0] - a[0];
-      const dz = b[2] - a[2];
-      const run = Math.hypot(dx, dz);
-      const rise = b[1] - a[1];
-      const turn = Math.atan2(-dz, dx);
-      const count = Math.max(1, Math.round(Math.max(Math.abs(rise) / 0.21, run / 1.6)));
-      for (let k = 0; k < count; k++) {
-        const t = (k + 0.5) / count;
-        const centre: Vec3 = [a[0] + dx * t, a[1] + rise * t - 0.12, a[2] + dz * t];
-        m.block(
-          centre,
-          [run / count / 2 + 0.02, 0.21, half - 0.35],
-          k % 5 === 0 ? tone.pale : k % 2 ? tone.paving : 0x736b80,
-          {
-            turn,
-            bevel: 0.025,
-            loose: true,
-            open: true,
-          },
-        );
-      }
-      // Markers on both sides, one for every few steps.
-      for (let d = post; d < run; d += 4.2) {
-        const t = d / run;
-        for (const s of [-1, 1]) {
-          const x = a[0] + dx * t + (s * half * -dz) / run;
-          const z = a[2] + dz * t + (s * half * dx) / run;
-          const y = a[1] + rise * t;
-          m.block([x, y + 0.24, z], [0.2, 0.62, 0.2], tone.slate, { turn, taper: 0.25 });
-          m.block([x, y + 0.92, z], [0.16, 0.05, 0.16], tone.alloy, { turn, loose: true });
-        }
-        post = d + 4.2 - run;
-      }
-      post = Math.max(0, post);
-    }
-  }
+  for (const way of ways) if (way.stepped) layStair(m, traced(way));
+  // The great stair down to the archive lies between walls of its own.
+  layStair(m, traced(archiveStair), { walls: false });
 }
 
 /** Courts, stairs, fins, niches, and the stone that carries the floor over everything dug under it. */
 export function buildCourts(services: CityServices): () => void {
   const m = new Mason();
   const [wx, wz] = well.at;
-  const inWell = (x: number, z: number) => Math.max(Math.abs(x - wx), Math.abs(z - wz)) < 4;
-  const onWay = (x: number, z: number) =>
-    ways.some(
-      ({ at, half }) =>
-        along(at, x, z)[0] < half + 0.6 && Math.abs(along(at, x, z)[1] - COURT) > 0.6,
+  const offWell = (x: number, z: number) => Math.max(Math.abs(x - wx), Math.abs(z - wz)) - 4;
+  const inWell = (x: number, z: number) => offWell(x, z) < 0;
+  const stairs = ways.filter(({ stepped }) => stepped).map(traced);
+  /** Beside a stair that goes down through a floor there is room for the stones that hold it up. */
+  const offStairs = (x: number, z: number, level: number) =>
+    Math.min(
+      ...stairs.map((stair) => {
+        const off = stair.beyond(x, z);
+        return off < 2 && stair.near(x, z)[1] < level - 0.6 ? off - banked : off;
+      }),
     );
+  const offCutting = (x: number, z: number) => traced(archiveStair).beyond(x, z);
   const cutting = (x: number, z: number) => along(archive.way.at, x, z)[0] < archive.way.half + 1;
-  const railed = (x: number, z: number) =>
-    x > incline.foot[0] + 1 && Math.abs(z - incline.foot[2]) < incline.half + 1;
+  const offRail = (x: number, z: number) =>
+    Math.max(incline.foot[0] + 1 - x, Math.abs(z - incline.foot[2]) - incline.half - 0.4);
 
   const court = (x: number, z: number) =>
-    within(courtEdge, x, z, 0.9) &&
-    z < 158 &&
-    !box(x, z, poolCourt.min, poolCourt.max) &&
-    !inWell(x, z) &&
-    !onWay(x, z) &&
-    !cutting(x, z) &&
-    !railed(x, z);
+    Math.min(
+      inset(pavedEdge, x, z) - 0.9,
+      past(x, z, poolCourt.min, poolCourt.max),
+      offWell(x, z),
+      offStairs(x, z, COURT),
+      offCutting(x, z),
+      offRail(x, z),
+    );
   m.floor([176, 12], [300, 160], PAVED, court);
   // The pool court is a step down.
   m.floor(
@@ -299,7 +273,11 @@ export function buildCourts(services: CityServices): () => void {
     poolCourt.max,
     poolCourt.floor + 0.1,
     (x, z) =>
-      !pools.some(({ at: [px, pz], half: [a, b] }) => Math.abs(x - px) < a && Math.abs(z - pz) < b),
+      Math.min(
+        ...pools.map(({ at: [px, pz], half: [a, b] }) =>
+          Math.max(Math.abs(x - px) - a, Math.abs(z - pz) - b),
+        ),
+      ),
     { size: 1.3, colours: [0x6c6580, 0x776f88, 0x625b76] },
   );
   const [px0, pz0] = poolCourt.min;
@@ -334,11 +312,12 @@ export function buildCourts(services: CityServices): () => void {
   }
 
   const roof = (x: number, z: number) =>
-    within(roofEdge, x, z, 0.9) &&
-    z > 162 &&
-    !cutting(x, z) &&
-    !skylights.some(({ min, max }) => box(x, z, min, max)) &&
-    !onWayRoof(x, z);
+    Math.min(
+      inset(roofEdge, x, z) - 0.9,
+      offCutting(x, z),
+      offStairs(x, z, ROOF),
+      ...skylights.map(({ min, max }) => past(x, z, min, max)),
+    );
   m.floor([212, 162], [320, 236], ROOFED, roof, { colours: [0x6f687c, tone.paving, 0x665f75] });
 
   // Carry both floors over the hollows, in blocks two metres square.
@@ -393,7 +372,7 @@ export function buildCourts(services: CityServices): () => void {
 
   // The mouth of the channel, where it leaves the rock.
   for (const z of [96.4, 110.6]) m.block([174.6, 9, z], [2.2, 15, 1.4], tone.slate, { bevel: 0.2 });
-  m.block([174.6, 11.8, 103.5], [2.2, 2.4, 6.2], tone.pale, { bevel: 0.2 });
+  m.block([174.6, 11.6, 103.5], [2.34, 2.6, 6.2], tone.pale, { bevel: 0.2 });
   m.block([174.6, 19.1, 103.5], [1.7, 5, 6.2], tone.slate, { bevel: 0.1 });
 
   // A wall holds up the roof court, and is broken where the ways go through.
@@ -446,12 +425,9 @@ export function buildCourts(services: CityServices): () => void {
   firstStone(m);
   m.mark(null);
   steps(m);
+  for (const stair of stairs) {
+    layBanks(m, stair, PAVED, (x, z) => inset(pavedEdge, x, z) > 0.9);
+    layBanks(m, stair, ROOFED, (x, z) => inset(roofEdge, x, z) > 0.9);
+  }
   return m.build('city-courts', services);
-}
-
-const roofStair = ways.find(({ id }) => id === 'roof_stair');
-function onWayRoof(x: number, z: number): boolean {
-  if (!roofStair) return false;
-  const [away, level] = along(roofStair.at, x, z);
-  return away < roofStair.half + 0.6 && level < ROOF - 0.6;
 }

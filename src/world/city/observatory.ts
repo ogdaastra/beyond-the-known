@@ -1,6 +1,7 @@
 import type { Vec2, Vec3 } from '../../contracts';
-import { Mason, tone, type CityServices } from './mason';
-import { crest, incline } from './plan';
+import { Mason, roll, tone, type CityServices } from './mason';
+import { crest, incline, ways } from './plan';
+import { traced } from './stair';
 
 const [ox, oy, oz] = crest.dome.at;
 /** The dome springs from the top of a round wall. */
@@ -32,7 +33,7 @@ function buildDome(m: Mason) {
     [ox - 14, oz - 14],
     [ox + 14, oz + 14],
     oy + 0.1,
-    (u, v) => Math.hypot(u - ox, v - oz) < 13.6 && Math.hypot(u - ox, v - oz) > 1.6,
+    (u, v) => Math.min(13.9 - Math.hypot(u - ox, v - oz), Math.hypot(u - ox, v - oz) - 1.5),
     {
       size: 1,
       colours: [0x6f687c, 0x7b7488, 0x655e74],
@@ -189,6 +190,10 @@ function tables(m: Mason) {
   }
 }
 
+/** How many metres a point lies outside of every stair. */
+const offStairs = (x: number, z: number) =>
+  Math.min(...ways.filter(({ stepped }) => stepped).map((way) => traced(way).beyond(x, z)));
+
 /** Low stones round the edge of a terrace, left out where a way comes in. */
 function rim(
   m: Mason,
@@ -196,13 +201,41 @@ function rim(
   radius: number,
   gaps: readonly (readonly [toward: Vec2, half: number])[],
 ) {
+  const opened = (a: number) =>
+    offStairs(x + radius * Math.cos(a), z + radius * Math.sin(a)) < 0.8 ||
+    gaps.some(([[u, v], half]) => apart(a, Math.atan2(v - z, u - x)) < half);
   const count = Math.round((radius * Math.PI * 2) / 1.7);
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2;
-    if (gaps.some(([[u, v], half]) => apart(a, Math.atan2(v - z, u - x)) < half)) continue;
+    if (opened(a)) continue;
     const at: Vec3 = [x + radius * Math.cos(a), y + 0.3, z + radius * Math.sin(a)];
     m.block(at, [0.3, i % 3 ? 0.62 : 0.86, 0.72], i % 3 ? tone.slate : tone.pale, { turn: -a });
   }
+  // A drum of great stones holds the terrace up where the rock falls away under its edge.
+  const stones = Math.round((radius * Math.PI * 2) / Math.min(3.1, radius / 2.2));
+  for (let row = 0; row < 3; row++)
+    for (let i = 0; i < stones; i++) {
+      const [a, b] = [i, i + 1].map((k) => ((k + (row % 2) / 2) / stones) * Math.PI * 2);
+      if (a === undefined || b === undefined || opened((a + b) / 2)) continue;
+      const own = roll(i, row, x);
+      const [top, foot] = [y + 0.05 - row * 1.9, y + 0.05 - (row + 1) * 1.9];
+      const out = (level: number) => radius + 0.34 + 0.05 * own + (y - level) * 0.16;
+      const put = (turn: number, r: number, level: number): Vec3 => [
+        x + r * Math.cos(turn),
+        level,
+        z + r * Math.sin(turn),
+      ];
+      const ring = (level: number, by: number) => [
+        put(a, radius - 1.4, level),
+        put(a, out(level) - by, level),
+        put(b, out(level) - by, level),
+        put(b, radius - 1.4, level),
+      ];
+      m.loft(
+        [ring(foot, 0), ring(top - 0.05, 0), ring(top, 0.06)],
+        [own > 0.75 ? 0x625c78 : own < 0.2 ? tone.deep : tone.slate],
+      );
+    }
 }
 
 export function buildObservatory(services: CityServices): () => void {
@@ -232,10 +265,14 @@ export function buildObservatory(services: CityServices): () => void {
   for (const s of [-1, 1])
     m.beam([px, py + 1.15, pz + s * 0.2], [px, py + 2.5, pz + s * 0.86], 0.1, 0.14, tone.alloy);
   m.mark(null);
-  rim(m, crest.prism.at, crest.prism.r - 0.2, [
-    [[328, 58], 0.75],
-    [[355, 54], 0.8],
-  ]);
+  m.floor(
+    [px - 5, pz - 5],
+    [px + 5, pz + 5],
+    py + 0.12,
+    (u, v) => Math.min(crest.prism.r - 0.4 - Math.hypot(u - px, v - pz), offStairs(u, v)),
+    { size: 1.1, colours: [0x6f687c, 0x7b7488, 0x655e74] },
+  );
+  rim(m, crest.prism.at, crest.prism.r - 0.2, []);
 
   m.mark('city_contingency_transmitter');
   // The dish. It has never been turned away from straight up.
@@ -273,6 +310,19 @@ export function buildObservatory(services: CityServices): () => void {
   m.block([nx, ny + 0.5, nz], [0.5, 0.5, 0.36], tone.slate, { turn: 0.6 });
   m.block([nx, ny + 1.04, nz], [0.6, 0.06, 0.44], tone.pale, { turn: 0.6 });
   m.mark(null);
+  const [ax, ay, az] = crest.array.at;
+  const up = ways.find(({ id }) => id === 'array');
+  m.floor(
+    [ax - 9, az - 9],
+    [ax + 9, az + 9],
+    ay + 0.12,
+    (u, v) =>
+      Math.min(
+        crest.array.r - 0.4 - Math.hypot(u - ax, v - az),
+        up ? traced(up).beyond(u, v) : Infinity,
+      ),
+    { size: 1.5, colours: [0x6f687c, 0x7b7488, 0x655e74] },
+  );
   rim(m, crest.array.at, crest.array.r - 0.3, [
     [[350, 42], 0.55],
     [[355, 54], 0.4],
@@ -286,10 +336,12 @@ export function buildObservatory(services: CityServices): () => void {
     [gx + 10, gz + 10],
     gy + 0.1,
     (u, v) =>
-      Math.hypot(u - gx, v - gz) < 8.9 &&
-      !(
-        u < incline.head[0] + incline.half + 0.2 &&
-        Math.abs(v - incline.head[2]) < incline.half + 0.2
+      Math.min(
+        8.9 - Math.hypot(u - gx, v - gz),
+        Math.max(
+          u - incline.head[0] - incline.half - 0.2,
+          Math.abs(v - incline.head[2]) - incline.half - 0.2,
+        ),
       ),
     {
       size: 1.25,
@@ -339,6 +391,8 @@ export function buildObservatory(services: CityServices): () => void {
         tone.alloy,
       );
     m.block([x, ry + 1.52, rz + 1.5], [1.2, 0.06, 0.12], tone.pale);
+    for (const s of [-1, 1])
+      m.block([x + s * 1.06, ry + 0.76, rz + 1.5], [0.07, 0.74, 0.1], tone.slate, { taper: 0.2 });
   }
   m.mark(null);
   rim(m, crest.gallery.at, crest.gallery.r - 0.5, [
