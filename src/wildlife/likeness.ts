@@ -144,6 +144,15 @@ const poses: Readonly<Record<string, Pose>> = {
   climbs_sand: { manner: (t) => ({ live: [t * 3, 0.9, 0.5 * now(t, 0.4)] }) },
   guards_heat: { manner: (t) => ({ live: [t * 2, 0.7, now(t, 0.4)] }) },
   clears_falls: { manner: (t) => ({ live: [t * 4, 0.9, 0.5 * now(t, 0.5)] }) },
+  asks_for_touch: {
+    manner: (t) => ({
+      live: [t * 2.4, 0.6, 0],
+      extra: {
+        mien: [now(t, 1.3) ** 4, 0.5 + 0.4 * sin(t * 0.7), 0],
+        face: [0.35 * sin(t * 0.5), 0, 0.2 * sin(t * 0.8)],
+      },
+    }),
+  },
   browses_roof: { manner: (t) => ({ live: [t * 1.4, 0.8, 0.2 + 0.3 * wave(t, 0.4)] }) },
   lies_in_wait: { manner: (t) => ({ live: [t * 0.8, 1, 0.9 * now(t, 0.4)] }) },
   skates_brine: { manner: (t) => ({ live: [t, 0.8, now(t, 1.4)] }) },

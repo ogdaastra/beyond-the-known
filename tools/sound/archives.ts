@@ -45,3 +45,11 @@ export const tape = (item: keyof typeof TAPES, name: string): Origin => ({
   author: 'USC School of Cinematic Arts',
   licence: 'CC0',
 });
+
+/** Whiskey, asleep on somebody who had a telephone in the other hand. */
+export const whiskey: Origin = {
+  page: 'https://archive.org/details/purrs_202003',
+  file: 'https://dn601704.us.archive.org/0/items/purrs_202003/Purrs.m4a',
+  author: 'Jonathan I. Ezor',
+  licence: 'Public domain',
+};

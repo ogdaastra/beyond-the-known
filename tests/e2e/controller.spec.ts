@@ -1,10 +1,12 @@
 import type { GameServices } from '../../src/contracts';
+import type { OpenLife } from '../../src/wildlife';
 import { expect, test, type Page } from './play';
-import { enter, face, menu, outfit, prompt, type Host } from './field';
+import { drawLess, enter, face, grounds, menu, outfit, prompt, type Host } from './field';
 
 type Pad = Window & {
   __PAD__?: { buttons: { pressed: boolean; value: number }[]; axes: number[] };
 };
+type Life = Window & { __BTK__?: GameServices & { openLife?: OpenLife } };
 
 const BUTTONS = 'A B X Y LB RB LT RT View Menu LS RS Up Down Left Right'.split(' ');
 
@@ -51,6 +53,22 @@ const view = (page: Page) =>
     return { x: position.x, z: position.z, yaw: rotation.y, paused: game.clock.paused };
   });
 const focused = (page: Page) => page.locator(':focus');
+
+/** How far the picture of the game has been out of its place at most, in pixels, in any frame. */
+const strayed = (page: Page) =>
+  page.evaluate(() => (window as Window & { __STRAYED__?: number }).__STRAYED__ ?? NaN);
+const watchPicture = (page: Page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector('#game-canvas');
+    const host = window as Window & { __STRAYED__?: number };
+    host.__STRAYED__ = 0;
+    const look = () => {
+      const { left = NaN, top = NaN } = canvas?.getBoundingClientRect() ?? {};
+      host.__STRAYED__ = Math.max(host.__STRAYED__ ?? 0, Math.hypot(left, top));
+      requestAnimationFrame(look);
+    };
+    look();
+  });
 
 test('a journey starts, moves, looks and stops with nothing but a controller', async ({ page }) => {
   await plugIn(page);
@@ -193,6 +211,7 @@ test('a fabricator takes two presses with a controller', async ({ page }) => {
   });
   // Until then nobody knows that they play with one.
   await press(page, 'Up');
+  await watchPicture(page);
   await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
   // It comes out by itself, on the group that was used last or on something that can be made.
   const sheet = menu(page);
@@ -212,4 +231,29 @@ test('a fabricator takes two presses with a controller', async ({ page }) => {
   // X takes hold of it again.
   await press(page, 'X');
   await expect(sheet).toBeVisible();
+  expect(await strayed(page)).toBe(0);
+});
+
+test('an animal that asks for it is petted with a controller', async ({ page }) => {
+  await plugIn(page);
+  await page.setViewportSize({ width: 640, height: 360 });
+  await enter(page);
+  await drawLess(page);
+  const [x, y, z] = await grounds(page, 'basin_burble', 5);
+  await face(page, [x, y + 1.5, z + 6], [x, y + 1.5, z]);
+  // It is met on a day when it is not shy, a little way off, and does the rest by itself.
+  await page.evaluate(() => {
+    const game = (window as Life).__BTK__;
+    const one = game?.openLife?.burbles[5];
+    if (!game || !one) throw new Error('No animal');
+    if (game.survival) Object.assign(game.survival, { step: () => undefined });
+    const { x, y, z } = game.render.camera.position;
+    Object.assign(one, { met: true, shy: false, wait: 0 });
+    one.rover.position.splice(0, 3, x, y - 0.3, z - 2.5);
+  });
+  const strokes = () =>
+    page.evaluate(() => (window as Life).__BTK__?.openLife?.burbles[5]?.strokes ?? 0);
+  await expect(prompt(page)).toContainText('Pet', { timeout: 40000 });
+  await press(page, 'X');
+  await expect.poll(strokes, { timeout: 40000 }).toBeGreaterThan(0);
 });

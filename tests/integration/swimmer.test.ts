@@ -10,6 +10,7 @@ import {
 import { TypedEventBus } from '../../src/core';
 import { createRapierPhysics, type RapierPhysics } from '../../src/physics';
 import { FirstPersonController } from '../../src/player';
+import type { HandDrive } from '../../src/player/tow';
 
 /** Air to breathe under the sea: from one X to another, over a floor. */
 type Pocket = readonly [from: number, to: number];
@@ -42,7 +43,12 @@ function slope(length: number, top: number, drop: number): ColliderDesc {
 }
 
 /** Somebody in real physics, with the sea up to 0, looking and swimming towards +X. */
-async function sea(solids: readonly ColliderDesc[], start: Vec3, pocket: Pocket | null = null) {
+async function sea(
+  solids: readonly ColliderDesc[],
+  start: Vec3,
+  pocket: Pocket | null = null,
+  drive?: () => HandDrive,
+) {
   const physics = await createRapierPhysics();
   open.push(physics);
   for (const solid of solids) physics.addCollider(solid);
@@ -52,7 +58,7 @@ async function sea(solids: readonly ColliderDesc[], start: Vec3, pocket: Pocket 
   const bus = new TypedEventBus();
   const modes: MovementMode[] = [];
   bus.on('player:movement-mode-changed', ({ mode }) => modes.push(mode));
-  const player = new FirstPersonController();
+  const player = new FirstPersonController(drive && { drive });
   player.init({
     clock,
     bus,
@@ -186,6 +192,19 @@ describe('getting up', () => {
     // Once each way, with no going to and fro, and the eye never jumps.
     expect(modes).toEqual(['swimming', 'walking']);
     expect(jerk()).toBeLessThan(0.1);
+  });
+
+  it('is not held in the water by a skimmer at a steep shore', async () => {
+    const drive = (): HandDrive => ({ speed: 5, handling: 1, charge: 1, run: () => undefined });
+    // Up towards +X, at 45, 50 and 55 degrees, looking level and down at it.
+    for (const steep of [1, 1.2, 1.43])
+      for (const pitch of [0, -0.25, -0.5]) {
+        const bank = slope(8, -4, -8 * steep);
+        const { advance, modes, provider, feet } = await sea([bank], [0.4, -1.45, 0], null, drive);
+        provider.restore({ ...provider.parse(provider.capture()), pitch });
+        advance(6, 'move_forward', 'sprint');
+        expect(modes, `${String(steep)} ${String(pitch)} ${String(feet())}`).toContain('running');
+      }
   });
 
   it('stands still at the depth where one becomes the other', async () => {

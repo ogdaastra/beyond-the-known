@@ -11,8 +11,12 @@ const lit = 0x8df1ff;
 const out = [0, 0, 1.571] as const;
 const across = [1.571, 0, 0] as const;
 
-/** Where the plate is on which things are made, and how high the carriage runs over it. */
-export const plateAt = [-0.02, 0.92, -0.12] as const;
+/** Where the plate is on which things are made, and the middle of its top. */
+const plateAt = [-0.02, 0.92, -0.12] as const;
+export const bedAt = [plateAt[0], plateAt[1] + 0.038, plateAt[2]] as const;
+/** The height of the rails that the head runs on, and where along them it waits in its dock. */
+export const railAt = 1.72;
+export const dockAt = 0.54;
 /**
  * Where the projector's two hatches are in the front of the hood: the face that they are set in,
  * the height of their middle, and how far each is from the middle of the machine.
@@ -26,7 +30,7 @@ const feeds = [0xbfeaf2, 0xe58a4e, 0xffcf7d];
 /**
  * The machine that makes things: a service hatch and three canisters below, a chamber with a round
  * plate, and a hood with its screen. It stands on a floor at 0 with its back to -X. `glow` is what
- * shines by itself. The carriage is not in it, because in the survey craft that one moves.
+ * shines by itself. The head that prints is not in it (`Printer`). It waits in its dock, unseen.
  */
 export function fabricatorShape(): { readonly body: Forge; readonly glow: Forge } {
   const f = new Forge();
@@ -63,7 +67,7 @@ export function fabricatorShape(): { readonly body: Forge; readonly glow: Forge 
   }
   f.panel(steel, [0.03, 0.035, 0.42], { at: [0.325, 0.56, 0.47], grain: 0 }, 0.012);
 
-  // The chamber, and the two rods and two screws that the carriage runs on.
+  // The chamber, and the two rods and two screws that the head runs on.
   f.panel(0x52646e, [0.76, 0.06, 1.52], { at: [-0.06, 0.87, 0], grain: 0 }, 0.02);
   f.panel(0x47636e, [0.05, 0.9, 1.46], { at: [-0.4, 1.34, 0], grain: 0 });
   for (let i = 0; i < 6; i++)
@@ -72,11 +76,21 @@ export function fabricatorShape(): { readonly body: Forge; readonly glow: Forge 
     f.panel(0x9aa19b, [0.68, 0.94, 0.1], { at: [-0.1, 1.34, side * 0.7], grain: 0 }, 0.03);
     f.tube(steel, 0.016, 0.016, 0.84, 10, { at: [-0.22, 1.33, side * 0.6], grain: 0 });
     f.tube(0xb9c4c8, 0.014, 0.014, 1.3, 10, {
-      at: [-0.02 + side * 0.13, 1.72, 0],
+      at: [-0.02 + side * 0.13, railAt, 0],
       turn: across,
       grain: 0,
     });
   }
+  // The dock at one end of the rods, with a brush at its mouth.
+  f.panel(
+    light,
+    [0.46, 0.2, 0.2],
+    { at: [-0.02, 1.665, dockAt + 0.005], tip: cream, grain: 0 },
+    0.022,
+  );
+  f.panel(dark, [0.4, 0.15, 0.012], { at: [-0.02, 1.66, dockAt - 0.097], grain: 0 }, 0.004);
+  f.panel(orange, [0.008, 0.02, 0.13], { at: [0.212, 1.7, dockAt], grain: 0 }, 0.003);
+  g.box(lit, [0.004, 0.01, 0.05], { at: [0.213, 1.64, dockAt], grain: 0 });
   const [px, py, pz] = plateAt;
   f.tube(0x56656d, 0.33, 0.35, 0.05, 40, { at: [px, py, pz], grain: 0 });
   f.tube(0x74858d, 0.27, 0.27, 0.012, 40, { at: [px, py + 0.027, pz], grain: 0 });

@@ -113,6 +113,7 @@ import { Regard } from './expedition/regard';
 import { BenchMenu, type Maker, type OpenBench } from './expedition/bench-menu';
 import { KitMenu } from './expedition/kit-menu';
 import { Seat } from './expedition/seat';
+import { Printer } from './expedition/printer';
 import { WallProjector } from './expedition/wall-projector';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
@@ -927,6 +928,7 @@ async function boot(): Promise<void> {
   ];
   // The explorer and their home, to the ear. It joins the mix with the first sound.
   let scanning = () => 0;
+  let stroked: () => Vec3 | null = () => null;
   let fear = () => 0;
   let ears: Space | undefined;
   let own: OwnSounds | undefined;
@@ -1071,18 +1073,20 @@ async function boot(): Promise<void> {
       return refusal;
     };
     const projector = new WallProjector(still, regard.glance);
+    const printer = new Printer(still);
     const works: BenchMenu = (atWork = new BenchMenu(
       uiRoot,
       kit,
       projector,
       (target) => camp.maker(target) ?? habitats?.maker(target) ?? aboard(target),
       () => settings.values.makersGreet,
+      printer,
     ));
     const open: OpenBench = (bench, page, site) => {
       if (page === 'make') works.open(bench, site);
       else menu?.open(bench, page);
     };
-    const camp = new SurveyCraft(interaction, kit.craft, open, () => works.working, still);
+    const camp = new SurveyCraft(interaction, kit.craft, open, still);
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
     const animals = new Map(
       content.bundle.creatures
@@ -1179,8 +1183,11 @@ async function boot(): Promise<void> {
       Parameters<Shipyard['work']>[1],
       (vessel: Vessel) => Omit<Bench, 'storage' | 'power'>
     > = {
-      galley: () => ({ name: 'Galley', verb: 'Cook', station: 'galley' }),
-      bench: () => ({ name: 'Workbench' }),
+      galley: (vessel) => ({
+        ...{ name: 'Galley', verb: 'Cook', station: 'galley' },
+        ...horizons.servery(vessel, 'galley'),
+      }),
+      bench: (vessel) => ({ name: 'Workbench', ...horizons.servery(vessel, 'bench') }),
       maker: () => ({ name: 'Fabricator' }),
       // It asks a home for nothing but what is in its lockers, and her stores do as well.
       laboratory: ({ storage }) => {
@@ -1300,6 +1307,7 @@ async function boot(): Promise<void> {
       regard,
       works,
       projector,
+      printer,
       edges,
       new ItemFeed(uiRoot, kit),
       watch,
@@ -1395,6 +1403,7 @@ async function boot(): Promise<void> {
         const found = kit?.items.get(item);
         return found ? findLook(found) : null;
       },
+      stroked: () => stroked(),
       door: () => vehicles?.door() ?? cabs?.door() ?? null,
     });
     hands = kitInHand;
@@ -1524,6 +1533,25 @@ async function boot(): Promise<void> {
       stones: [...fins, ...roofFins].map(([x, z, half]) => ({ at: [x, z], half })),
       cups: cupPlaces,
     });
+    const openLife = new OpenLife(
+      {
+        ...senses,
+        stroke: (id, find, site) => {
+          const offScan = find ? scanner.register(id, find) : undefined;
+          const offFocus = interaction.register(id, 'pet', site, () => ({
+            text: 'Pet',
+            // It holds still to be scanned as well.
+            scan: find && !discovery.isRecorded(find) ? 'Scan' : undefined,
+          }));
+          return () => {
+            offFocus();
+            offScan?.();
+          };
+        },
+      },
+      sea,
+    );
+    stroked = () => openLife.palm;
     systems.push(
       scanner,
       veils,
@@ -1536,7 +1564,7 @@ async function boot(): Promise<void> {
       townsfolk,
       new FarLife(senses, shore.land),
       soundingLife(senses, sea.sea),
-      new OpenLife(senses, sea),
+      openLife,
       new GiantLife(senses, sea),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),

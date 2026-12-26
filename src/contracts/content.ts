@@ -283,6 +283,8 @@ export const creatureHabitSchema = z.enum([
   'drives_shoals',
   /** Curious. Swims beside somebody, looks where they look, and stops when they stop. */
   'keeps_step',
+  /** Alone, in calm water. Shy one day, and the next it comes and asks to be stroked. */
+  'asks_for_touch',
   /** Schools. All of them stop dead on the beat, edge on, and are gone. */
   'stops_dead',
   /** Schools in the deep by day, and comes up for the night. */

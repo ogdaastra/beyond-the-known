@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -18,6 +18,7 @@ const swim = [
   ...homes('basin_thatchback'),
   ...homes('city_drover'),
   ...homes('city_tagalong'),
+  ...homes('basin_burble'),
   ...homes('fracture_foldfin'),
   ...homes('expanse_evenrise'),
   ...homes('hollow_hushling'),
@@ -61,6 +62,30 @@ describe('where the animals of the open sea live', () => {
       if (under !== null && under < y - 0.4) open++;
     }
     expect(open / 24).toBeGreaterThan(0.6);
+  });
+
+  it.each(homes('basin_burble'))('nothing dangerous lives near $name', ({ at: [x, y, z] }) => {
+    const harms = ['rears_up', 'haunts_walls', 'keeps_ground', 'gnaws_hulls', 'stands_ground'];
+    const near = readdirSync('content/creatures')
+      .filter((file) => file.endsWith('.json'))
+      .map((file) => creature(file.slice(0, -5)))
+      .flatMap(({ id, habit = '', grounds = [] }) =>
+        grounds.map(({ at, radius }) => ({
+          id,
+          habit,
+          radius,
+          far: Math.hypot(at[0] - x, at[2] - z),
+        })),
+      )
+      .filter(
+        ({ habit, radius, far }) =>
+          (harms.includes(habit) && far < 65) ||
+          (habit === 'hunts' && far < 65 + radius) ||
+          (habit === 'drives_shoals' && far < 28 + radius),
+      );
+    expect(near.map(({ id }) => id)).toEqual([]);
+    // Shallow enough for the first suit that anybody wears.
+    expect(y).toBeGreaterThan(-20);
   });
 
   it.each(walk)('there is a bed to walk on at $name', ({ at: [x, y, z], radius }) => {
