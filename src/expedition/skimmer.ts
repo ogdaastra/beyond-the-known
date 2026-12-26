@@ -267,7 +267,7 @@ export class Skimmer implements GameSystem {
       bus.emit('ui:notification', {
         kind: 'system',
         text: spare
-          ? `Skimmer flat. Press ${key} to change its power cell.`
+          ? `Skimmer flat. Press ${key} to change its dry cell.`
           : 'Skimmer flat. Swim with it and the water turns its fans, which charges it slowly.',
       });
     }

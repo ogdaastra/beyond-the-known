@@ -411,7 +411,7 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
   private readonly settling = new SettleIn();
   private step(dt: number, yaw: number, pitch: number): Seat {
     const { services, vessel, held } = this;
-    if (!services || !vessel || !held) throw new Error('No Atlas to ride');
+    if (!services || !vessel || !held) throw new Error('No craft to ride');
     this.age += dt;
     const { motion } = held;
     if (this.phase === 'entering') {

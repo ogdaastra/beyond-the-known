@@ -21,7 +21,7 @@ test('a bell line pays out behind a swimmer, is saved, and can be reeled in', as
   const start: Vec3 = [-541, -74, -88];
   await face(page, start, [-541, -74, -60]);
   await page.keyboard.press('v');
-  const kit = page.getByRole('dialog', { name: 'PDA' });
+  const kit = page.getByRole('dialog', { name: 'Jotter' });
   await kit.getByRole('button', { name: /^Bell line/ }).click();
   await kit.getByRole('button', { name: 'Use', exact: true }).click();
   await page.keyboard.press('Escape');

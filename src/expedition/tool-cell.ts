@@ -23,7 +23,7 @@ export function emptyWords(
   const tool = kit.emptyFor(tier, need);
   if (!tool) return null;
   const spare = (kit.bestCell()?.charge ?? 0) > 0.01;
-  return `${tool.name} empty, ${spare ? `press ${keyName(input, 'recharge')}` : 'no charged power cell'}`;
+  return `${tool.name} empty, ${spare ? `press ${keyName(input, 'recharge')}` : 'no charged dry cell'}`;
 }
 
 /** The battery in a cutting tool: says when it runs out, and is changed by hand. */
@@ -116,8 +116,8 @@ export class ToolCell implements GameSystem {
       const spare = (kit.bestCell()?.charge ?? 0) > 0.01;
       say(
         spare
-          ? `${name} empty. Press ${keyName(services.input, 'recharge')} to change its power cell.`
-          : `${name} empty. Charge a power cell for it at your craft or at home.`,
+          ? `${name} empty. Press ${keyName(services.input, 'recharge')} to change its dry cell.`
+          : `${name} empty. Charge a dry cell for it at your craft or at home.`,
       );
     } else if (passed(LOW)) {
       this.cue('drive_low');

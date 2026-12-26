@@ -52,7 +52,7 @@ the last, for whoever can bear it.
 | Made from                                   | Piece                                                        | Lets you                      |
 | ------------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
 | Spar from the lip of the hole, fathom stone | **Draught suit**                                             | Live in the Fall and the Wood |
-| The Fall and the Wood                       | **Breath bulb**, frame for the Manta and the Atlas, sea bell | Stay                          |
+| The Fall and the Wood                       | **Breath bulb**, frame for the Manta and the Navvy, sea bell | Stay                          |
 | The Wood and the rim of the Kilns           | **Kiln suit**                                                | Bear heat and brine           |
 | The Kilns                                   | **Still suit**, second frame                                 | Reach the floor               |
 

@@ -2,7 +2,7 @@
   {
     "schemaVersion": 1,
     "id": "veh_atlas",
-    "name": "Atlas",
+    "name": "Navvy",
     "description": "A walking digger three times your height. Walk it into a cliff and it climbs straight up. It also cuts what nothing else can.",
     "craft": "atlas",
     "icon": "atlas",
