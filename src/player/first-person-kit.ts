@@ -44,6 +44,7 @@ import { WIPES } from './mask-moves';
 import type { Lungs } from './respiration';
 import { lensed } from './snared';
 import { clamp, smooth, Spring } from './springs';
+import { backlit, covers, SunShade } from './sun-shade';
 import { torso } from './torso';
 import { Wrist, type WristServices } from './wrist';
 
@@ -131,6 +132,10 @@ export interface KitOptions {
   readonly nerves?: () => { readonly tremble: number; readonly clench: number };
   /** Something has shut on their hand, and does not let go of it. */
   readonly snare?: () => Snare | null;
+  /** The way to the sun, and how much it would dazzle them with no hand before it, or null. */
+  readonly sun?: () => { readonly way: Vec3; readonly glare: number } | null;
+  /** They have looked into it for too long, and wince. */
+  readonly winces?: () => void;
 }
 
 const verbs: Partial<Record<InteractionVerb, GestureName>> = {
@@ -201,6 +206,12 @@ export class FirstPersonKit implements GameSystem {
   private readonly finds = new Map<Find['shape'], BufferGeometry>();
   private readonly body = new Body();
   private readonly feeler = new Feeler();
+  private readonly shade = new SunShade();
+  /** The way to the sun, in the space of the hands. */
+  private readonly sun = new Vector3();
+  private readonly dark = { value: 0 };
+  /** How much of the sun their hand keeps from their eyes, from 0 to 1. */
+  shaded = 0;
   private readonly open: [boolean, boolean] = [false, false];
   private readonly off: Unsubscribe[] = [];
 
@@ -315,6 +326,7 @@ export class FirstPersonKit implements GameSystem {
     services.render.add(root, 'world');
     // The light of the bracelet falls on the arm that wears it.
     const sleeve = (this.sleeve = material.clone());
+    backlit(sleeve, this.dark, this.sun);
     this.hands = new Hands(material, sleeve);
     const [left, right] = this.hands.arms;
     hands.add(left.root, right.root);
@@ -432,6 +444,7 @@ export class FirstPersonKit implements GameSystem {
         this.queued = null;
         this.path.known = this.placed = false;
         this.feeler.forget();
+        this.shade.forget();
       }),
     );
   }
@@ -554,7 +567,7 @@ export class FirstPersonKit implements GameSystem {
     const { camera } = services.render;
     const calm = free && motion.mode !== 'airborne' && motion.mode !== 'climbing';
     const swims = motion.wet > 0.5;
-    open[0] = calm && hands.vacant(0) && !wrist?.raise;
+    open[0] = calm && hands.vacant(0) && !wrist?.raise && !this.shade.held;
     // On land the right one holds the scanner, unless they have put that away.
     open[1] = calm && (swims || !!this.options.bare?.()) && hands.vacant(1);
     feeler.update(
@@ -572,6 +585,32 @@ export class FirstPersonKit implements GameSystem {
     );
     motion.touches = feeler.touches;
     motion.touch = feeler.force;
+  }
+
+  /** Whoever looks into the sun for long holds a hand before it. `may` is whether they have one. */
+  private cover(dt: number, may: boolean, lifts: boolean): void {
+    const { services, hands, shade, sun, options } = this;
+    const { way = null, glare = 0 } = options.sun?.() ?? {};
+    if (!services || !hands) return;
+    if (way) {
+      this.look.fromArray(way).multiplyScalar(10).add(services.render.camera.position);
+      this.toView(this.look, sun).normalize();
+    }
+    const now = services.clock.elapsed;
+    const free = may && lifts && hands.vacant(0);
+    if (shade.update({ dt, now, glare: may ? glare : 0, sun, free, stays: may }))
+      options.winces?.();
+  }
+
+  /** What the hand keeps from the eyes, once it is where it is in this frame. */
+  private block(): void {
+    const { hands, shade, look, level } = this;
+    this.shaded = 0;
+    this.dark.value = smooth(shade.amount);
+    if (!hands || shade.amount < 0.02) return;
+    const { palm } = hands.arms[0].model;
+    palm.updateWorldMatrix(true, false);
+    this.shaded = covers(palm.getWorldPosition(look), palm.getWorldQuaternion(level), this.sun);
   }
 
   private clockFace(): string | null {
@@ -671,6 +710,24 @@ export class FirstPersonKit implements GameSystem {
       !!this.mask?.work && hands.grips[0] > 0.5,
     );
     const loose = !still && !this.engaged && !within && !own?.motion.edge;
+    this.cover(
+      step,
+      // What the right hand does with a tool is no matter for this one.
+      !still &&
+        !snare &&
+        !within &&
+        !own?.motion.edge &&
+        !climbing &&
+        !masked &&
+        !working &&
+        !wrist?.raise &&
+        hands.towing < 0.05 &&
+        !drive?.swapping &&
+        !reloading &&
+        !options.lowered?.() &&
+        motion.stroke < 0.5,
+      mode !== 'airborne' && motion.run < 0.6,
+    );
     this.feelRound(step, loose && !options.lowered?.());
     const { tremble = 0, clench = 0 } = options.nerves?.() ?? {};
     this.fast += (Number(!!snare) - this.fast) * (1 - Math.exp(-14 * step));
@@ -706,6 +763,7 @@ export class FirstPersonKit implements GameSystem {
       mask: this.mask?.work ?? null,
       snare: snare?.snared ?? null,
       rests: this.feeler.palms,
+      shade: this.shade,
       tremble,
       clench,
     });
@@ -723,8 +781,10 @@ export class FirstPersonKit implements GameSystem {
       (1 - this.fast) *
         (1 - smooth(wrist?.raise ?? 0) * (0.4 + 0.05 * (wrist?.level ?? 0))) *
         (1 - Math.max(...hands.grips)) *
-        (1 - 0.85 * Math.max(...this.feeler.palms.map((palm) => palm.amount))),
+        (1 - 0.85 * Math.max(...this.feeler.palms.map((palm) => palm.amount))) *
+        (1 - 0.6 * this.shade.amount),
     );
+    this.block();
     this.read(step, ready);
     this.stand(step, own?.feet ?? null, within !== null);
   }
@@ -796,6 +856,8 @@ export class FirstPersonKit implements GameSystem {
     kit.body.visible = false;
     this.mask?.update(dt, ABOARD, render.camera.aspect);
     this.path.known = false;
+    this.shade.forget();
+    this.block();
     const helm = away ? null : (options.handles?.() ?? null);
     if (helm && !still) {
       const presses = input.wasPressed('lamp') || input.wasPressed('use_equipment');
@@ -949,7 +1011,8 @@ export class FirstPersonKit implements GameSystem {
     // Somebody who reads something in front of them is not idle, and wants to see all of it.
     const reads = !!this.options.lowered?.();
     const standing = !swims && !reads && motion.mode === 'walking' && motion.pace < 0.05;
-    this.idle = standing && free && !hands.job && !wrist?.raise ? this.idle + dt : 0;
+    this.idle =
+      standing && free && !hands.job && !wrist?.raise && !this.shade.held ? this.idle + dt : 0;
     // Somebody with nothing to do stretches a hand, and then looks at the time.
     if (this.idle > 19) {
       if (this.fidgets++ % 2) wrist?.glance();

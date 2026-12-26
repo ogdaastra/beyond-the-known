@@ -1600,6 +1600,11 @@ async function boot(): Promise<void> {
       door: () => vehicles?.door() ?? cabs?.door() ?? null,
       nerves: () => shaken,
       snare: () => trap?.snare ?? null,
+      sun: () => (sky ? { way: sky.sun, glare: lids?.dazzled ?? 0 } : null),
+      winces: () => {
+        lids?.wince();
+        head.startle(0.4);
+      },
     });
     hands = kitInHand;
     const head = new HeadMotion(
@@ -1613,7 +1618,11 @@ async function boot(): Promise<void> {
       regard.glance,
     );
     const hearing = new Ears(audio, housed);
-    const eyelids = (lids = new Eyelids(still, () => housed() || elsewhere()));
+    const eyelids = (lids = new Eyelids(
+      still,
+      () => housed() || elsewhere(),
+      () => kitInHand.shaded,
+    ));
     const feeling = new Feeling({
       motion: () => (player.movementMode === 'piloting' ? null : kitInHand.motion),
       cutting: () => {
