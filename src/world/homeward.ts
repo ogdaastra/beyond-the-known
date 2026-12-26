@@ -7,7 +7,8 @@ import {
   type Vec3,
 } from '../contracts';
 import { cradle } from './hollow/plan';
-import { Stonework } from './stonework';
+import { carved, Mason, type CityServices } from './city/mason';
+import { skin } from './city/voussoirs';
 import type { StreamedWorld } from './world';
 
 /** Somewhere to stand and be taken back to the landing. */
@@ -30,6 +31,86 @@ export const ringCradle: Cradle = {
   position: [cradle.at[0], cradle.at[1] + 0.95, cradle.at[2]],
 };
 
+/** A stem that opens like a cup, and four fingers of metal round something that glows. */
+function stand([x, y, z]: Vec3, target: string, services: CityServices): () => void {
+  const m = new Mason();
+  const [blue, dark, gold, opal] = [0x3d5b6e, 0x2a4354, 0xe0a468, 0x94fffa];
+  const sides = 20;
+  const ring = (r: number, up: number) =>
+    Array.from({ length: sides }, (_, i): Vec3 => {
+      const a = -(i / sides) * 2 * Math.PI;
+      return [x + r * Math.cos(a), y + up, z + r * Math.sin(a)];
+    });
+  /** How far out and up, and what is painted below that. */
+  const turned = (profile: readonly (readonly [number, number, number])[], light: number) => {
+    const rings = profile.map(([r, up]) => ring(r, up));
+    rings.forEach((far, i) => {
+      const near = rings[i - 1];
+      if (near) skin(m, near, far, profile[i]?.[2] ?? blue, [light, light * 1.05]);
+    });
+    m.face(rings.at(-1) ?? [], profile.at(-1)?.[2] ?? blue, [light]);
+  };
+  m.mark(target);
+  m.within([x, z], () => {
+    turned(
+      [
+        [0.66, -1.9, blue],
+        [0.62, -1.3, blue],
+        [0.5, -1.14, blue],
+        [0.3, -0.98, blue],
+        [0.27, -0.86, blue],
+        [0.31, -0.84, gold],
+        [0.31, -0.78, gold],
+        [0.28, -0.76, gold],
+        [0.38, -0.62, blue],
+        [0.6, -0.5, blue],
+        [0.64, -0.44, blue],
+        [0.6, -0.4, gold],
+        [0.5, -0.41, gold],
+        [0.24, -0.5, dark],
+      ],
+      2.2,
+    );
+    // It is drawn out at its foot and at its head, like a drop that hangs between the fingers.
+    turned(
+      [
+        [0.03, -0.4, opal],
+        [0.17, -0.27, opal],
+        [0.31, -0.02, opal],
+        [0.33, 0.12, opal],
+        [0.26, 0.3, opal],
+        [0.12, 0.46, opal],
+        [0.03, 0.56, opal],
+      ],
+      4,
+    );
+    for (let k = 0; k < 4; k++) {
+      const a = 0.4 + (k * Math.PI) / 2;
+      const tall = k === 1 ? 0.72 : 1;
+      const point = (r: number, up: number, off: number): Vec3 => [
+        x + r * Math.cos(a) - off * Math.sin(a),
+        y + up,
+        z + r * Math.sin(a) + off * Math.cos(a),
+      ];
+      m.chain(
+        Array.from({ length: 8 }, (_, i): Vec3[] => {
+          const t = (i / 7) * tall;
+          const r = 0.5 + 0.17 * Math.sin(t * 2.6) - 0.3 * t ** 3;
+          const w = 0.085 * (1 - 0.55 * t);
+          return [
+            point(r - 0.05, -0.46 + 1.35 * t, -w),
+            point(r + 0.045, -0.46 + 1.35 * t, -w * 0.6),
+            point(r + 0.045, -0.46 + 1.35 * t, w * 0.6),
+            point(r - 0.05, -0.46 + 1.35 * t, w),
+          ];
+        }),
+        () => gold,
+      );
+    }
+  });
+  return m.build('homeward', services, carved(0x205455));
+}
+
 // The return is optional. Keep the swim and the long way home available.
 export function mountReturn(
   { bus, render, physics }: GameServices,
@@ -47,62 +128,16 @@ export function mountReturn(
     hold: (moving: boolean) => void;
   },
 ) {
-  const stonework = new Stonework();
-  const blue = 0x153148,
-    gold = 0xf0aa5f,
-    opal = 0x94fffa;
-  stonework.add(
-    position,
-    0,
-    [
-      [-4, 0, 0.63, 0.6, blue],
-      [-1.35, 0, 0.73, 0.68, gold],
-      [-1.2, 0, 0.64, 0.62, blue],
-      [-0.85, 0, 0.34, 0.34, blue],
-      [-0.63, 0, 0.64, 0.62, gold],
-      [-0.53, 0, 0.56, 0.56, opal],
-      [-0.44, 0, 0.5, 0.5, blue],
-    ],
-    12,
-  );
-  stonework.add(
-    position,
-    0,
-    [
-      [-0.4, 0, 0.11, 0.11, gold],
-      [0, 0, 0.4, 0.4, opal],
-      [0.55, 0, 0.1, 0.1, opal],
-    ],
-    8,
-  );
-  for (const side of [-1, 1])
-    stonework.add(position, (side * Math.PI) / 2, [
-      [-0.73, 0.46, 0.14, 0.16, blue],
-      [-0.1, 0.72, 0.14, 0.16, gold],
-      [0.52, 0.67, 0.12, 0.12, opal],
-      [1.1, 0.18, 0.04, 0.04, gold],
-    ]);
-  const stand = stonework.build('homeward');
-  if (!stand) throw new Error('Missing return');
-  stand.mesh.material.emissive.setHex(0x205455);
-  stand.mesh.material.color.setRGB(3, 5, 6);
   let remove: Unsubscribe | undefined;
   let busy = false,
     disposed = false;
   const paint = () => {
     if (active() && !remove) {
-      const handle = physics.addCollider({
-        group: 'static',
-        position: [0, 0, 0],
-        shape: stand.shape,
-        userData: returnTarget,
-      });
-      render.add(stand.mesh);
+      const drop = stand(position, returnTarget, { bus, render, physics, world });
       const off = register();
       remove = () => {
         off();
-        render.remove(stand.mesh);
-        physics.removeCollider(handle);
+        drop();
       };
     } else if (!active() && remove) {
       remove();
@@ -154,6 +189,5 @@ export function mountReturn(
     focus();
     use();
     remove?.();
-    stand.dispose();
   };
 }

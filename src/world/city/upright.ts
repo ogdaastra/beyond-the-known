@@ -47,7 +47,7 @@ export function upright(
     });
   };
   close((look.rows.at(-1)?.high ?? 0) + 0.02, -1);
-  if (sole) close((look.rows[0]?.low ?? 0) - 0.02, 1);
+  if (sole) close((look.rows[0]?.low ?? 0) - 0.045, 1);
 }
 
 /** The places round an end with this much outline: for one that is `long` from side to side. */

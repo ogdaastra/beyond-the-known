@@ -198,7 +198,7 @@ export function buildLantern(m: Mason, metal: Mason) {
   blade(
     m,
     metal,
-    { x: hx, side: -1, low: -36.6, high: -30.8, to: lie([-30.6, -48.35, -234.5], -36.6, 0.24, 0.05) },
+    { x: hx, side: -1, low: -36.6, high: -30.8, to: lie([-35.6, -48.5, -235], -36.6, 1.5, 0.02) },
     21,
   );
   blade(
@@ -209,7 +209,7 @@ export function buildLantern(m: Mason, metal: Mason) {
       side: -1,
       low: -30.2,
       high: -24.4,
-      to: lie([-31.8, -48.55, -242.5], -30.2, -0.36, -0.02),
+      to: lie([-27.4, -49.3, -247.6], -30.2, -1.35, -0.03),
     },
     22,
   );

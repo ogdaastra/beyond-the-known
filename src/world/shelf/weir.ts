@@ -21,7 +21,7 @@ const WING = { end: 0.5, long: 6 };
 /** One side of the wall, from its low end to the stone beside the shutter. */
 function wing(m: Mason, metal: Mason, side: number) {
   const tall = side > 0 ? 4.7 : 4.05;
-  const [near, far] = [1.98, side > 0 ? 8.6 : 7.2];
+  const [near, far] = [2.17, side > 0 ? 8.6 : 7.2];
   /** How high it stands, and how thick, by how far it is from the shutter. */
   const crest = (along: number) => {
     const t = max(0, min(1, (far - along) / (far - near)));
@@ -72,7 +72,7 @@ function wing(m: Mason, metal: Mason, side: number) {
 
 /** A post beside the shutter, flat in front where the valve sits. */
 function post(m: Mason, side: number) {
-  const [half, end] = [0.45, 0.4];
+  const [half, end] = [0.44, 0.4];
   const long = 0.44;
   upright(
     m,

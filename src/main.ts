@@ -180,6 +180,7 @@ import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { courtCradle, mountReturn, returnCradle, ringCradle } from './world/homeward';
 import { buildShelf } from './world/shelf';
 import { shelfLight } from './world/shelf/light';
+import { buildShutter } from './world/shelf/weir';
 import { controlsAt, mountBasin, openGround } from './world/basin';
 import {
   BEAT,
@@ -590,7 +591,7 @@ async function boot(): Promise<void> {
   );
   const shelfControl =
     streamed && !orbitOnly
-      ? shelfMechanism(content, interaction, () => settings.values.reducedMotion)
+      ? shelfMechanism(content, interaction, () => settings.values.reducedMotion, buildShutter)
       : null;
   // Where they look while a hologram is up, which draws the view along with it.
   const regard = new Regard(uiRoot, () => settings.values.pointerDrift / 100);

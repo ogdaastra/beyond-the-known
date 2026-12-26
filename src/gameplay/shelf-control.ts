@@ -24,7 +24,6 @@ import {
 import { ventPlumes } from './vent';
 import { ControlBank } from './control-bank';
 import { haul } from '../core';
-import { buildShutter } from '../world/shelf/weir';
 import type { InteractionSystem } from './interaction-system';
 import type { PuzzleBinding } from './puzzle-save';
 
@@ -38,10 +37,14 @@ type Services = {
   clock: Pick<GameServices['clock'], 'paused'>;
 };
 
+/** What closes the opening, round the middle of its foot. */
+type Shutter = () => { readonly mesh: Mesh; readonly dispose: () => void };
+
 export function shelfMechanism(
   content: Pick<ContentService, 'puzzle' | 'discovery'>,
   interactions: Pick<InteractionSystem, 'register'>,
   reducedMotion: () => boolean,
+  shutter: Shutter,
 ) {
   const def = content.puzzle(puzzle);
   const site = content.discovery(discoveryId('ruins_flooded_sluice_gate'));
@@ -55,7 +58,7 @@ export function shelfMechanism(
     site.trigger !== 'interact'
   )
     return null;
-  return new ShelfControl(site.location.position, interactions, reducedMotion);
+  return new ShelfControl(site.location.position, interactions, reducedMotion, shutter);
 }
 
 /** The save is authoritative even while the physical response is in flight. */
@@ -73,6 +76,7 @@ export class ShelfControl implements GameSystem {
     private readonly anchor: Vec3,
     private readonly interactions: Pick<InteractionSystem, 'register'>,
     private readonly reducedMotion: () => boolean,
+    private readonly buildShutter: Shutter,
   ) {}
 
   /** In the lee of the uprights the flow is still and the diver can refill. */
@@ -132,7 +136,7 @@ export class ShelfControl implements GameSystem {
         air.mesh.visible = s.render.camera.position.distanceToSquared(root.position) < 32 * 32;
         if (air.mesh.visible && !s.clock.paused && !this.reducedMotion()) air.update(dt);
       };
-      const shutter = buildShutter();
+      const shutter = this.buildShutter();
       this.cleanup.push(shutter.dispose);
       const panel = new Group();
       panel.name = 'shelf-panel';
