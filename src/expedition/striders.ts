@@ -28,6 +28,7 @@ import { FLEET_LIMIT, SPARE, type Launch, type Vessel } from './fleet';
 import { GroundShade } from './ground-shade';
 import { Headlights } from './headlights';
 import type { Fixture } from './moving-room';
+import { nameplate } from './nameplate';
 import { FACE } from './pilot-figure';
 import { BODY, LAMPS, RADIUS, Strider, type Pose, type Wheel } from './strider';
 import { Course, type Ending } from './strider-course';
@@ -270,7 +271,10 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
       box(`${id}_hull`, [side * 1.3, -0.06, 0], [0.24, 0.49, 1.85 + RADIUS - 0.05]);
     box(id, [0, 1.3, long - 0.08], [0.5, 1.1, 0.06]);
     box(`${id}_cradle`, [-1.02, 1.4, long - 0.08], [0.32, 0.4, 0.06]);
-    this.label(machine.off, id, () => ({ text: `Get in the ${vessel.name}` }));
+    this.label(machine.off, id, () => {
+      const name = nameplate(vessel);
+      return { text: `Get in the ${name}`, name };
+    });
     this.label(machine.off, `${id}_hull`, () => this.hullLabel(vessel));
     this.label(machine.off, `${id}_cradle`, () => this.cradleLabel(vessel));
   }

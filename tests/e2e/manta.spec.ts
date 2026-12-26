@@ -117,7 +117,7 @@ test('a Mantis is launched, fitted out, flown below, left, and found again', asy
   ];
   // Its hold opens from behind.
   await face(page, at(0, -1.6, 4), at(0, 0.1, 1.8));
-  await expect(prompt(page)).toContainText("Open the Mantis's hold", { timeout: 60000 });
+  await expect(prompt(page)).toContainText('Open the hold', { timeout: 60000 });
   await page.keyboard.press('e');
   await menu(page).getByRole('button', { name: 'Pressure frame', exact: true }).click();
   await menu(page).getByRole('button', { name: 'Fit to the Mantis' }).click();

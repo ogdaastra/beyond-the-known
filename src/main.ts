@@ -88,8 +88,6 @@ import { createCoastFinishes } from './rendering/materials/coast';
 import { plantGeometry } from './rendering/materials/coastal';
 import { createLandSkin } from './rendering/materials/land';
 import { attachDrift } from './rendering/materials/drift';
-import { attachRibs } from './rendering/materials/mount-ribs';
-import { attachStage } from './rendering/materials/stage';
 import { cullTerrain } from './rendering/terrain-ranges';
 import { storyReader } from './ui/reader';
 import { attentionHud } from './ui/attention';
@@ -181,9 +179,9 @@ import { PlantScan, Scenery, Stir, coverMap } from './scenery';
 import { createHudSystem } from './ui';
 import { createTestWorld, createWorld, type StreamedWorld } from './world';
 import { courtCradle, mountReturn, returnCradle, ringCradle } from './world/homeward';
-import { mountLookout } from './world/lookout';
-import { hitshape } from './core/hitbox';
 import { buildShelf } from './world/shelf';
+import { shelfLight } from './world/shelf/light';
+import { buildShutter } from './world/shelf/weir';
 import { controlsAt, mountBasin, openGround } from './world/basin';
 import {
   BEAT,
@@ -442,17 +440,7 @@ async function boot(): Promise<void> {
   }
   const world = streamed ?? createTestWorld();
   const drift = streamed ? attachDrift(bus, render) : undefined;
-  // The first thing that the journal knows about each of them is what the scanner finds it by.
-  const ribs = streamed
-    ? attachRibs(
-        render,
-        content.bundle.structures,
-        coast?.finish,
-        ({ discoveries: [id] }, mesh) => {
-          if (id) hitshape(physics, id, mesh);
-        },
-      )
-    : undefined;
+  const lowerLight = streamed ? shelfLight() : undefined;
   // The range keeps its own saves. Mock IDs and flat-ground poses cannot enter the basin.
   const slot = saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
   const discovery = new DiscoveryEngine({ content, bus, clock });
@@ -604,7 +592,7 @@ async function boot(): Promise<void> {
   );
   const shelfControl =
     streamed && !orbitOnly
-      ? shelfMechanism(content, interaction, () => settings.values.reducedMotion)
+      ? shelfMechanism(content, interaction, () => settings.values.reducedMotion, buildShutter)
       : null;
   // Where they look while a hologram is up, which draws the view along with it.
   const regard = new Regard(uiRoot, () => settings.values.pointerDrift / 100);
@@ -714,8 +702,8 @@ async function boot(): Promise<void> {
           : undefined,
       )
     : undefined;
-  const removeShelf = streamed
-    ? buildShelf({ physics, bus, render: cullTerrain(render), world })
+  const removeShelf = lowerLight
+    ? buildShelf({ physics, bus, render: cullTerrain(render), world }, lowerLight)
     : undefined;
   const city = streamed
     ? mountCity({ physics, bus, render: cullTerrain(render), world })
@@ -768,7 +756,6 @@ async function boot(): Promise<void> {
       : [];
   const physical = mechanisms.map((system) => system.binding());
   if (physical.length) persistence.register(puzzleSave(physical));
-  let removeStage: (() => void) | undefined;
   const deepRegion = streamed && content.region(regionId('submerged_ruins'));
   if (deepRegion) {
     const id = puzzleId(staging?.puzzle ?? 'puz_ruins_resonance_sluice');
@@ -776,8 +763,6 @@ async function boot(): Promise<void> {
     const anchor =
       staging?.position ??
       content.discovery(discoveryId('ruins_flooded_sluice_gate'))?.location?.position;
-    if (anchor && ribs)
-      removeStage = attachStage(render, anchor, ribs.light.line.color, coast?.finish);
     const sunk = [deepRegion, ...content.bundle.regions.filter(({ id }) => deepWater.has(id))];
     render.diveLight.bind(
       (x, z) => -Math.min(...sunk.map((region) => gapTo(region, x, z))),
@@ -791,13 +776,7 @@ async function boot(): Promise<void> {
       },
     );
   }
-  // The long stone spans use the same contiguous index ranges as the ground.
-  // Only the rendered interval changes. Physics keeps the complete meshes.
-  const masonry = { physics, bus, render: cullTerrain(render) };
   const localLight = shelfControl?.binding();
-  const removeLookout = localLight
-    ? mountLookout(masonry, localLight.puzzle, () => localLight.bank.solved)
-    : undefined;
   // One stands at the end of each long way out. Both go back to the landing.
   const shaft = cityParts?.dials[0]?.binding();
   const carry = (cradle: typeof returnCradle) => ({
@@ -830,16 +809,16 @@ async function boot(): Promise<void> {
       : undefined,
   );
   const stopLight =
-    localLight && ribs
+    localLight && lowerLight
       ? bus.on('puzzle:state-changed', ({ puzzle, state }) => {
           if (puzzle === localLight.puzzle)
-            ribs.light.set(state === 'solved', settings.values.reducedMotion);
+            lowerLight.set(state === 'solved', settings.values.reducedMotion);
         })
       : undefined;
   const stopRestore =
-    localLight && ribs
+    localLight && lowerLight
       ? bus.on('save:loaded', () => {
-          ribs.light.set(localLight.bank.solved, true);
+          lowerLight.set(localLight.bank.solved, true);
         })
       : undefined;
   const target = entityId('range_receiver');
@@ -930,7 +909,7 @@ async function boot(): Promise<void> {
       id: 'environment',
       order: 0,
       update(dt) {
-        ribs?.light.update(dt, settings.values.reducedMotion);
+        lowerLight?.update(dt, settings.values.reducedMotion);
         drift?.update(clock.elapsed, settings.values.reducedMotion);
         stones?.update(
           clock.paused ? 0 : dt,
@@ -985,11 +964,8 @@ async function boot(): Promise<void> {
         stones?.dispose();
         removeShelf?.();
         for (const remove of removeReturns) remove?.();
-        removeLookout?.();
         stopLight?.();
         stopRestore?.();
-        removeStage?.();
-        ribs?.dispose();
         drift?.dispose();
         coast?.dispose();
         streamed?.dispose();
