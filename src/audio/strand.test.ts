@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { lays, type Lay } from './field';
+import { lays, stands, type Lay } from './field';
 import type { Library } from './library';
 import { Strand } from './strand';
 
@@ -89,4 +89,15 @@ it('lies on every side, and leans to one of them without getting louder', () => 
   const [, east = 0, , , west = 0] = shares();
   expect(east).toBeGreaterThan(5 * west);
   expect(power()).toBeCloseTo(2);
+});
+
+it('lays the rain as thickly on every side, so that nobody can turn towards it', () => {
+  const ways = lays.falling.channels.map((channel) => stands[channel] ?? [NaN, NaN, NaN]);
+  for (const turn of [0, 25, 50, 75, 100, 125, 150, 175]) {
+    const [x, z] = [Math.sin((turn * Math.PI) / 180), Math.cos((turn * Math.PI) / 180)];
+    const aside = ways.map((way) => way[0] * x + way[2] * z);
+    const side = (sign: number) =>
+      aside.reduce((sum, value) => sum + Math.max(0, sign * value) ** 2, 0);
+    expect(side(1) / side(-1)).toBeCloseTo(1, 3);
+  }
 });

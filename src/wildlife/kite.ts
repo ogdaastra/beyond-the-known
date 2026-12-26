@@ -6,9 +6,10 @@ import { clamp, lit } from './sea';
 
 /**
  * `soaring` rides one column of rising air, or crosses to the next. `stooping` drops from there to
- * skim the water or the ground. `beside` keeps a boat company. `homing` is on its way to a roost.
+ * skim the water or the ground. `plunging` goes through the surface after a fish. `beside` keeps a
+ * boat company. `homing` is on its way to a roost.
  */
-export type KiteMood = 'soaring' | 'stooping' | 'beside' | 'homing' | 'roosting';
+export type KiteMood = 'soaring' | 'stooping' | 'plunging' | 'beside' | 'homing' | 'roosting';
 
 /** Metres from which a fast craft on the surface is worth following. */
 const FOLLOW = 90;
@@ -17,6 +18,9 @@ const COMPANY = 3;
 const CROSSING = 340;
 /** Cruising speed in metres a second. */
 const CRUISE = 8;
+/** Metres a second into the water, and seconds that one can stay under. */
+const PLUNGE = 18;
+const BREATH = 1.3;
 
 /** One wide-winged glider. */
 export class Kite {
@@ -39,6 +43,9 @@ export class Kite {
   fled = false;
   /** Over water, and low enough to touch it. */
   skims = false;
+  /** Set for one frame, as it goes through the surface, and as it reaches what it went in for. */
+  breaks: 'in' | 'out' | null = null;
+  grabs = false;
   /** Counts through the columns that it can cross to. */
   private column = 0;
   private stay: number;
@@ -102,7 +109,8 @@ export class Kite {
     const { position: p, velocity: v, goal, want } = this;
     this.cry = false;
     this.fled = false;
-    this.skims = false;
+    this.skims = this.grabs = false;
+    this.breaks = null;
     this.rest = Math.max(0, this.rest - dt);
     const { visitor } = land;
     const far = visitor.near
@@ -201,6 +209,38 @@ export class Kite {
         fold = 0.5;
       }
       target = goal;
+    } else if (this.mood === 'plunging') {
+      const { dive } = this;
+      const wet = p[1] < 0;
+      this.stay -= dt;
+      if (!this.past) {
+        if (this.fish) for (const [k, at] of this.fish().entries()) dive[k as 0 | 1 | 2] = at;
+        dive[1] = clamp(dive[1], -4.4, -1.6);
+        for (const k of [0, 1, 2] as const) goal[k] = dive[k];
+        pace = wet ? 9 : PLUNGE;
+        grip = wet ? 2.2 : 2.6;
+        // Wings out until it is sure of the place, and then flat against its sides.
+        fold = p[1] < 24 ? 0.92 : 0.3;
+        if (p[1] < dive[1] + 0.5 || (wet && this.stay < 0)) {
+          this.grabs = this.past = true;
+          this.stay = 0;
+        } else if (!wet) this.stay = BREATH;
+      } else {
+        const level = Math.max(0.1, Math.hypot(v[0], v[2]));
+        goal[0] = p[0] + (v[0] / level) * (wet ? 3 : 20);
+        goal[1] = p[1] + 9;
+        goal[2] = p[2] + (v[2] / level) * (wet ? 3 : 20);
+        [pace, grip] = wet ? [6, 3] : [10, 2.4];
+        fold = wet ? 0.7 : 0;
+        flap = 1;
+        if (wet) this.stay = 0;
+        if (this.stay < -3) {
+          this.mood = 'soaring';
+          this.stay = 50 + 40 * chance(flock.time);
+          this.rest = 1;
+        }
+      }
+      target = goal;
     } else if (this.mood === 'beside') {
       const { position: c, velocity: w, speed } = visitor;
       const flatOut = Math.max(0.1, Math.hypot(w[0], w[2]));
@@ -250,7 +290,8 @@ export class Kite {
     }
     // Nothing flies into a hillside.
     const under = land.floor(p[0] + v[0] * 1.2, p[2] + v[2] * 1.2);
-    const clear = this.mood === 'homing' ? 0 : this.mood === 'stooping' ? 1 : 6;
+    const clear =
+      this.mood === 'homing' || this.mood === 'plunging' ? 0 : this.mood === 'stooping' ? 1 : 6;
     if (under !== null && clear && p[1] < under + clear) {
       want[1] = Math.max(want[1], (under + clear - p[1]) * 1.6);
       grip = Math.max(grip, 3);
@@ -259,6 +300,7 @@ export class Kite {
     const pull = 1 - Math.exp(-grip * dt);
     const before = Math.atan2(v[0], v[2]);
     const climbed = v[1];
+    const above = p[1] > 0;
     for (const k of [0, 1, 2] as const) {
       v[k] += (want[k] - v[k]) * pull;
       p[k] += v[k] * dt;
@@ -267,8 +309,12 @@ export class Kite {
       p[0] += land.wind[0] * 0.15 * dt;
       p[2] += land.wind[2] * 0.15 * dt;
     }
-    const ground = Math.max(0, land.floor(p[0], p[2]) ?? 0);
-    p[1] = Math.max(p[1], ground + 0.35);
+    if (this.mood === 'plunging') {
+      if (above !== p[1] > 0) this.breaks = above ? 'in' : 'out';
+    } else {
+      const ground = Math.max(0, land.floor(p[0], p[2]) ?? 0);
+      p[1] = Math.max(p[1], ground + 0.35);
+    }
 
     const speed = Math.max(0.3, Math.hypot(v[0], v[1], v[2]));
     const swing = Math.atan2(v[0], v[2]) - before;
@@ -305,6 +351,17 @@ export class Kite {
     this.past = false;
     this.stay = 2.2;
     this.cry = true;
+  }
+
+  /** What it is after, for as long as it can see it. */
+  private fish: (() => Vec3) | null = null;
+
+  /** Straight in after something that swims close under the surface. */
+  plunge(fish: () => Vec3): void {
+    const [x, y, z] = fish();
+    this.stoop(x, y, z);
+    this.fish = fish;
+    this.mood = 'plunging';
   }
 
   /** Upright against the rock, with its back to the wind. */

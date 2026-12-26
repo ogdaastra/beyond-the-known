@@ -1,5 +1,4 @@
-import { hush } from './layer';
-import { hall, RATE, TAIL } from './music-render';
+import { breath, hall, RATE, TAIL } from './music-render';
 
 const { floor, max, tanh } = Math;
 
@@ -106,7 +105,7 @@ function drum(
 const lowStem =
   (root: number): Write =>
   (ctx, out) => {
-    const air = hush(ctx, 811, 4.1);
+    const air = breath(ctx, 811, 4.1);
     for (let bar = 0; bar < BARS; bar++) {
       const from = bar * 4 * BEAT;
       for (const [beat, hard] of strokes) drum(ctx, out, air, from + beat * BEAT, hard);

@@ -20,6 +20,7 @@ import { roomShare } from './deep-rooms';
 import { createSeaLight } from './sea-light';
 import { seaHue, seaOptics, seaSight } from './sea-optics';
 import type { Medium, QualityPreset, SkyService } from '../contracts';
+import { createShade } from './cloud-shade';
 import { cloudDecks } from './cloud-decks';
 import type { SkyLook } from './daylight';
 import { createHeavens } from './heavens';
@@ -123,6 +124,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
   const painted = { value: 1 };
   const flash = { value: 0 };
   const heavens = createHeavens(scene, { folds, cover });
+  const shade = createShade();
   const cloudLit = { value: new Color() };
   const cloudShade = { value: new Color() };
   const starFrame = { value: new Matrix4() };
@@ -290,7 +292,9 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
         sky = mix(sky, cloud, cloudBody(grain) * smoothstep(0.01, 0.17, ray.y) * mix(0.72, 0.97, cover.x));
       }
       if (wake.z > 0.01) sky = frontWall(sky, ray, horizon, zenith, cloudLit, wake, 0.0);
-      if (front.z > 0.0) sky = frontWall(sky, ray, horizon, zenith, cloudLit, front, flash);
+      // Its edge goes up over the head. Once that is past there is only cloud above.
+      if (front.z > 0.0 && over < 1.0)
+        sky = mix(sky, frontWall(sky, ray, horizon, zenith, cloudLit, front, flash), 1.0 - over);
       gl_FragColor=vec4(sky,1.0);
       #include <colorspace_fragment>
     }`,
@@ -327,19 +331,21 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
     /** Cloud and stars are cut from the same grain as the stone. */
     setGrain(texture: Texture) {
       folds.value = texture;
+      shade.setGrain(texture);
     },
     /** Take the hour and the weather from a sky that keeps its own. */
     follow(look: SkyLook, sky: SkyService, reducedMotion: boolean, pixel: number) {
       following = true;
+      shade.fall(look, sky);
       horizon.copy(look.horizon);
       zenith.copy(look.zenith);
       sunlight.copy(look.sun);
       sunDirection.copy(look.sunDirection);
       airFogScale.value = look.fog;
       const [x, z] = sky.drift;
-      // Cloud keeps pace with the clock, so sleeping moves it on as well.
-      const sheet = sky.turn * 0.62;
-      cover.value.set(sky.cloud, sky.gloom, (-x * sheet) % 1, (-z * sheet) % 1);
+      // The wind takes it along, and it goes on while somebody sleeps.
+      const [east, south] = sky.travel ?? [0, 0];
+      cover.value.set(sky.cloud, sky.gloom, -east, -south);
       // No star comes through dust, however late it is.
       const starry = look.dark * (1 - (sky.local?.dust ?? 0));
       dark.value = starry;
@@ -353,8 +359,9 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       sea.aim(sunDirection, look.beam * (reducedMotion ? 1 : 1 + 0.3 * sky.flash));
       // By night the drifting specks carry a little light of their own.
       moteTint.copy(sunlight).lerp(moteGlow, look.dark);
-      windX = x * (0.08 + 1.6 * sky.wind);
-      windZ = z * (0.08 + 1.6 * sky.wind);
+      const { gust = sky.wind } = sky;
+      windX = x * (0.1 + 4.5 * gust ** 1.4);
+      windZ = z * (0.1 + 4.5 * gust ** 1.4);
       amount = reducedMotion ? 0 : 0.5;
       if (look.dark > 0 && !stars) {
         stars = createStars(scene, heavens.uniforms);

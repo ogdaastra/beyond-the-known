@@ -111,6 +111,8 @@ export class Coast {
     indoors = false,
     /** Where the wind is going, along x and z. */
     drift: Vec2 = [0, 0],
+    /** How rough the sea is, from 0 to 1. Its waves are loud above, and lost a few metres down. */
+    rough = 0,
   ) {
     const shore = depth > 0 ? 1 : shoreLevel(world, position, this.probe, this.water);
     const abyss = Math.max(0, Math.min(1, (depth - 28) / 56));
@@ -127,8 +129,9 @@ export class Coast {
     const seconds = depth > 0 ? 0.14 : 0.32;
     const { air, gale, surf, deep } = this.strands;
     const from = [-drift[0], 0, -drift[1]] as const;
-    air.lean(from, Math.hypot(...from) * 0.45);
-    gale.lean(from, Math.hypot(...from) * 0.75);
+    // Wind has a side, and rain has none: that is how the two are told apart with the eyes shut.
+    air.lean(from, Math.hypot(...from) * 0.9);
+    gale.lean(from, Math.hypot(...from) * 0.96);
     // On a beach the waves are on one side. On a rock among them they are on all sides.
     const side = depth > 0 ? 0 : Math.hypot(...this.water);
     const [wx, , wz] = this.water;
@@ -136,7 +139,8 @@ export class Coast {
     const level = (key: Layer) => layerVolume(key, shore, depth);
     air.set(LOUD.air * level('air') * walls, seconds);
     gale.set(depth > 0 ? 0 : LOUD.gale * exposure * walls, 0.65, 0.95 + 0.12 * exposure);
-    surf.set(LOUD.surf * level('surf') * (1 - 0.85 * abyss) * walls, seconds);
+    const waves = 1 + (depth > 0 ? 1.7 * Math.exp(-depth / 5) : 0.7) * rough;
+    surf.set(LOUD.surf * waves * level('surf') * (1 - 0.85 * abyss) * walls, seconds);
     deep.set(LOUD.deep * level('deep') + LOUD.abyss * abyss, seconds, 1 - 0.34 * abyss);
   }
 

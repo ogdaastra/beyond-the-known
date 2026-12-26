@@ -24,6 +24,7 @@ import {
   siltAt,
   type LocalKind,
 } from './climate';
+import { breezeAt, CLOUD_AHEAD, gustAt, gustSlope, tossAt } from './wind';
 
 const RAD = Math.PI / 180;
 
@@ -147,13 +148,36 @@ const TURN: Readonly<Record<WeatherKind, number>> = {
 };
 /** Seconds for which a front can be watched coming. */
 const LEAD: Readonly<Partial<Record<WeatherKind, number>>> = {
-  overcast: 80,
-  rain: 110,
-  storm: 150,
+  overcast: 90,
+  rain: 160,
+  storm: 290,
 };
+/** Kilometres away at which a storm is first seen. */
+const FAR = 9;
 
-/** Seconds ahead of a change at which the highest cloud starts to show it. */
-const SIGNS = 260;
+/** Seconds ahead of the front at which the highest cloud starts to show it. */
+const SIGNS = 130;
+
+/**
+ * How high something stands that comes on at an even pace: for a long while it hardly seems to
+ * move, and then it is overhead.
+ */
+const looming = (t: number) => (0.2 * t) / (1.2 - t);
+
+/** What blows out ahead of the rain, in the last seconds before it, and how still it is before that. */
+const outflow: Readonly<Partial<Record<WeatherKind, readonly [wind: number, lull: number]>>> = {
+  overcast: [0.42, 0],
+  rain: [0.47, 0.4],
+  storm: [0.96, 0.8],
+};
+/** How rough the sea gets in the end. */
+const seas: Readonly<Record<WeatherKind, number>> = {
+  clear: 0,
+  mist: 0,
+  overcast: 0.08,
+  rain: 0.22,
+  storm: 1,
+};
 
 interface Spell {
   readonly weather: WeatherKind;
@@ -184,38 +208,72 @@ function spellAt(seconds: number): Spell {
 export interface Conditions extends Levels {
   readonly weather: WeatherKind;
   readonly front: number;
+  /** How far its edge has gone over: 0 while it is coming, 1 when there is only cloud overhead. */
+  readonly over: number;
+  /** Kilometres to a storm that is coming, or null. */
+  readonly far: number | null;
+  /** The wind up where the cloud is. It is ahead of the wind on the ground. */
+  readonly aloft: number;
+  /** How rough the sea is. It gets up slowly, and is the last to lie down again. */
+  readonly sea: number;
 }
+/** What the breeze of a fair day adds to the wind. */
+const fresh = (weather: WeatherKind, seconds: number) =>
+  weather === 'clear'
+    ? 0.4 * breezeAt(seconds) - 0.08
+    : weather === 'overcast'
+      ? 0.15 * breezeAt(seconds)
+      : 0;
 export function weatherAt(seconds: number): Conditions {
   const { weather, before, next, since, left } = spellAt(seconds);
   const t = smooth(since, 0, TURN[weather]);
   const [from, to] = [levels[before], levels[weather]];
   const level = (key: keyof Levels) => mix(from[key], to[key], t);
   const lead = LEAD[next];
-  const coming = lead && left < lead ? smooth(lead - left, 0, lead) : 0;
+  const near = lead ? Math.max(0, 1 - left / lead) : 0;
+  const coming = looming(near);
   // The edge goes over last, when it is already as dark on this side of it.
   const turn = TURN[weather];
-  const over = LEAD[weather] && before !== weather ? 1 - smooth(since, 0.7 * turn, 1.6 * turn) : 0;
-  const front = Math.max(coming, over);
+  const front = LEAD[weather] && before !== weather;
+  const over = front ? 1 - smooth(since, 0.7 * turn, 1.6 * turn) : 0;
+  const edge = Math.max(coming, over);
   // Fair-weather cloud thins out after dark, and leaves the stars alone.
   const fair = level('cloud');
   const dusk = (1 - smooth(heightAt(seconds), -0.16, -0.02)) * (1 - smooth(fair, 0.4, 0.8));
+
+  const steady = (at: number) =>
+    mix(from.wind + fresh(before, at), to.wind + fresh(weather, at), t);
+  const [ahead, lull] = outflow[next] ?? [0, 0];
+  const [behind] = (front && outflow[weather]) || [0];
+  // It picks up, then holds its breath, and then the cold air under the cloud arrives all at once.
+  const drawn = lead ? 0.45 * ahead * smooth(near, 0.35, 0.65) : 0;
+  const hush = lead ? 1 - lull * smooth(-left, -75, -48) : 1;
+  const burst = lead ? ahead * smooth(-left, -21, -2) : 0;
+  const held = behind * (1 - smooth(since, 0.2 * turn, 1.2 * turn));
+  const wind = Math.max(steady(seconds) * hush, drawn * hush, burst, held);
   return {
     weather,
-    front,
-    cloud: Math.max(fair * (1 - 0.5 * dusk), 0.45 * front),
+    front: edge,
+    over: front ? smooth(since, 0, 42) : 0,
+    far: next === 'storm' && lead && left < lead ? (FAR * left) / lead : null,
+    cloud: Math.max(fair * (1 - 0.5 * dusk), 0.45 * edge),
     gloom: level('gloom'),
     mist: level('mist'),
     // The first drops fall behind the edge of the front, not ahead of it.
     rain: mix(from.rain, to.rain, to.rain > from.rain ? t * t : t),
-    // The gusts run ahead of it.
-    wind: Math.max(
-      level('wind'),
-      0.55 * Math.max(coming * levels[next].wind, over * levels[weather].wind),
-    ),
+    wind,
+    aloft: Math.max(steady(seconds + CLOUD_AHEAD), wind, ahead * smooth(near, 0.3, 0.85)),
+    sea:
+      seas[weather] > seas[before]
+        ? mix(seas[before], seas[weather], smooth(since, 5, 80))
+        : mix(seas[before], seas[weather], smooth(since, 20, 190)),
   };
 }
 
-export function daylightAt(seconds: number, { cloud, gloom }: Levels = weatherAt(seconds)): number {
+export function daylightAt(
+  seconds: number,
+  { cloud, gloom }: Pick<Levels, 'cloud' | 'gloom'> = weatherAt(seconds),
+): number {
   return smooth(heightAt(seconds), -0.03, 0.28) * (1 - 0.18 * cloud) * (1 - 0.72 * gloom);
 }
 
@@ -241,6 +299,24 @@ export const NAP = 300;
 /** Longest a storm flash takes to fade, and the least time between two. Never a flicker. */
 const FLASH = 1.3;
 const FLASH_GAP = 13;
+/** The same for light far inside a storm that is still coming, and how long each of them lasts. */
+const GLOW_GAP = 10;
+const GLOW = 1.15;
+/** Metres a second at which thunder follows. */
+const SOUND = 343;
+/** Kilometres from which it can still be heard. */
+const EARSHOT = 8;
+/** From 0 to 1, the same for the same number every time. */
+const roll = (n: number) => Math.abs(Math.sin(n * 91.73) * 437.51) % 1;
+/** When the light of this beat comes, or null where it stays dark. */
+const glowOf = (beat: number) =>
+  roll(beat) > 0.32 ? beat * GLOW_GAP + 3 * roll(beat + 0.4) : null;
+
+/** How fast the sheet of cloud goes by, in its own measure, in still air and in a gale. */
+const CREEP = 0.0006;
+const RACE = 0.0092;
+/** After so much of it every grain of the cloud is back where it was. */
+const SHEET = 20;
 
 /** Where the player is, for the weather that belongs to one region only. */
 export interface Outlook {
@@ -286,11 +362,15 @@ export class Sky implements GameSystem, SkyService {
   private light = 0;
   private hour!: SkyPhase;
   private readonly heading: [number, number] = [0, 0];
+  private readonly run: [number, number] = [0, 0];
+  private readonly tossed: [number, number, number] = [0, 0, 0];
+  private readonly glimmer = { along: 0, wide: 0, light: 0 };
   private readonly off: Unsubscribe[] = [];
   private told: WeatherKind | null = null;
   private below = false;
   private struck = -FLASH;
-  private thunderAt = Infinity;
+  private readonly rolling: { at: number; distance: number; away?: number; from?: Vec2 }[] = [];
+  private lastGlow = -1;
   private distance = 0;
 
   constructor() {
@@ -332,12 +412,32 @@ export class Sky implements GameSystem, SkyService {
     if (this.sheltered) return 0.06;
     return Math.max(this.now.wind, 0.55 * this.local.swell, 0.88 * this.local.gale);
   }
+  /** The wind of this second. It comes and goes round the steady one. */
+  get gust(): number {
+    return Math.min(1.25, this.wind * gustAt(this.seconds));
+  }
+  /** How much stronger it is for each metre downwind of here. */
+  get gustSlope(): number {
+    return this.wind * gustSlope(this.seconds);
+  }
+  /** How far the wind has carried the cloud. */
+  get travel(): Vec2 {
+    return this.run;
+  }
+  get sea(): number {
+    if (this.sheltered) return 0;
+    const { swell, gale } = this.local;
+    return Math.max(this.now.sea, 0.4 * swell, 0.84 * gale);
+  }
+  get over(): number {
+    return this.now.over;
+  }
   get front(): number {
     return Math.max(this.now.front, this.local.front);
   }
   get coming(): WeatherKind | null {
     const { next, left } = spellAt(this.seconds);
-    return next !== 'clear' && left < SIGNS ? next : null;
+    return next !== 'clear' && left < (LEAD[next] ?? SIGNS) + SIGNS ? next : null;
   }
   get drift(): Vec2 {
     return this.heading;
@@ -347,6 +447,22 @@ export class Sky implements GameSystem, SkyService {
     const age = this.seconds - this.struck;
     if (age < 0 || age > FLASH) return 0;
     return smooth(age, 0, 0.22) * (1 - smooth(age, 0.3, FLASH)) * (1 - 0.6 * this.distance);
+  }
+
+  /** Light far inside a storm that is not here yet: where along its wall, how wide and how strong. */
+  get glow(): NonNullable<SkyService['glow']> {
+    const { glimmer, seconds, sheltered } = this;
+    glimmer.light = 0;
+    if (sheltered || this.front < 0.02) return glimmer;
+    if (this.now.far === null && this.weather !== 'storm' && this.local.swell < 0.02)
+      return glimmer;
+    const beat = Math.floor(seconds / GLOW_GAP);
+    const age = seconds - (glowOf(beat) ?? Infinity);
+    if (age <= 0 || age >= GLOW) return glimmer;
+    glimmer.along = roll(beat + 0.7) * 1.1 - 0.55;
+    glimmer.wide = 0.09 + 0.2 * roll(beat + 0.2);
+    glimmer.light = smooth(age, 0, 0.24) * (1 - smooth(age, 0.32, GLOW));
+    return glimmer;
   }
 
   init({ bus, clock }: GameServices): void {
@@ -372,6 +488,21 @@ export class Sky implements GameSystem, SkyService {
     this.heading[1] = -Math.cos(angle);
   }
 
+  /** The wind takes the cloud along. */
+  private carry(seconds: number): void {
+    const { heading, now, run } = this;
+    const pace = CREEP + RACE * Math.max(now.aloft, this.wind) ** 1.3;
+    for (const i of [0, 1] as const) run[i] = (run[i] + heading[i] * pace * seconds) % SHEET;
+  }
+
+  /** How storm waves throw a swimmer at this place about. False where they do not. */
+  tossAt(at: Vec3, depth: number, still: boolean, out: [number, number, number]): boolean {
+    if (this.sheltered) return false;
+    const tossed = tossAt(this.now.sea ** 1.5, this.seconds, at, this.heading, depth, out);
+    if (still) for (const i of [0, 1, 2] as const) out[i] *= 0.15;
+    return tossed;
+  }
+
   /** What there is of each region's own weather, where the player is. */
   private look(): void {
     const { local, seconds, share, heading } = this;
@@ -390,8 +521,12 @@ export class Sky implements GameSystem, SkyService {
     local.heave = local.swell > 0 && !still ? heaveAt(seconds, at, heading) : 0;
     local.breath = share.breath * localAt('breath', seconds);
     local.front = Math.max(local.wall, share.swell * localFront('swell', seconds));
-    if (depth > 0) this.flowAt(at, depth, still, this.stream);
-    else this.stream.fill(0);
+    this.stream.fill(0);
+    if (depth <= 0) return;
+    this.flowAt(at, depth, still, this.stream);
+    // What drifts in the water goes the same way as whoever is in it.
+    if (this.tossAt(at, depth, still, this.tossed))
+      for (const i of [0, 1, 2] as const) this.stream[i] += this.tossed[i];
   }
 
   /** Which way that weather moves the water at a point near the player. False where it does not. */
@@ -423,6 +558,7 @@ export class Sky implements GameSystem, SkyService {
     const { weather, front } = this.now;
     const { phase } = this;
     this.settle();
+    this.carry(dt);
     this.look();
     const { bus } = services;
     if (this.phase !== phase) {
@@ -454,7 +590,7 @@ export class Sky implements GameSystem, SkyService {
   }
 
   private strike(bus: GameServices['bus']): void {
-    const { seconds } = this;
+    const { rolling, seconds } = this;
     if ((this.now.gloom > 0.85 && this.now.rain > 0.7) || this.local.swell > 0.6) {
       // Uneven, but the same storm every time it comes round.
       const beat = Math.floor(seconds / FLASH_GAP);
@@ -463,13 +599,38 @@ export class Sky implements GameSystem, SkyService {
       if (roll > 0.3 && seconds >= due && this.struck < beat * FLASH_GAP) {
         this.struck = seconds;
         this.distance = (roll * 7.3) % 1;
-        this.thunderAt = seconds + 1.6 + 4.5 * this.distance;
+        rolling.push({ at: seconds + 1.6 + 4.5 * this.distance, distance: this.distance });
       }
     }
-    if (seconds >= this.thunderAt) {
-      this.thunderAt = Infinity;
-      if (!this.sheltered) bus.emit('weather:thunder', { distance: this.distance });
+    this.mutter();
+    for (let i = rolling.length - 1; i >= 0; i--) {
+      const thunder = rolling[i];
+      if (!thunder || seconds < thunder.at) continue;
+      rolling.splice(i, 1);
+      const { at: _at, ...said } = thunder;
+      if (!this.sheltered) bus.emit('weather:thunder', said);
     }
+  }
+
+  /** Each light in a storm that is coming has its thunder, sooner after it the nearer it is. */
+  private mutter(): void {
+    const { heading, now, seconds } = this;
+    const beat = Math.floor(seconds / GLOW_GAP);
+    if (beat === this.lastGlow || now.far === null) return;
+    const lit = glowOf(beat);
+    if (lit !== null && seconds < lit) return;
+    this.lastGlow = beat;
+    if (lit === null || now.far > EARSHOT) return;
+    // As far along the wall as its light was.
+    const side = roll(beat + 0.7) * 1.1 - 0.55;
+    const [x, z] = [-heading[0], -heading[1]];
+    const away = Math.max(0.6, now.far);
+    this.rolling.push({
+      at: lit + (away * 1000) / SOUND,
+      distance: 0.55 + (0.45 * away) / FAR,
+      away,
+      from: [x - z * side, z + x * side],
+    });
   }
 
   private say(text: string): void {
@@ -506,6 +667,7 @@ export class Sky implements GameSystem, SkyService {
     const { phase, weather } = this;
     this.seconds += seconds;
     this.forget();
+    this.carry(seconds);
     const bus = this.services?.bus;
     if (this.phase !== phase) bus?.emit('sky:phase-changed', { phase: this.phase, slept: true });
     if (this.weather !== weather)
@@ -520,7 +682,7 @@ export class Sky implements GameSystem, SkyService {
   private forget(): void {
     this.told = null;
     this.struck = -FLASH;
-    this.thunderAt = Infinity;
+    this.rolling.length = 0;
     this.news.clear();
     this.settle();
     this.look();
