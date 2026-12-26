@@ -1,6 +1,8 @@
-import { BufferGeometry, Euler, Float32BufferAttribute, Quaternion } from 'three';
+import { BufferGeometry, Euler, Float32BufferAttribute, Quaternion, SphereGeometry } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Forge, sectionPoint, type Paint, type Station } from './forge';
+import { fitOut } from './manta-fittings';
+import { COMPASS } from './manta-mounts';
 
 type Triple = readonly [number, number, number];
 
@@ -410,15 +412,49 @@ function body(): Forge {
   return f;
 }
 
+/** Floor and side linings follow the pod, a little inside it. */
+const lining: readonly Station[] = pod.slice(FRONT, BACK + 1).map((station) => ({
+  ...station,
+  half: station.half - 0.05,
+  low: station.low + 0.08,
+}));
+/** A section somewhere between two others. */
+function sectionAt(stations: readonly Station[], x: number): Station {
+  const next = Math.max(
+    1,
+    stations.findIndex((station) => station.x <= x),
+  );
+  const [a, b] = [stations[next - 1], stations[next]];
+  if (!a || !b) throw new Error('No section there');
+  const t = Math.max(0, Math.min(1, (a.x - x) / (a.x - b.x)));
+  const mix = (from: number, to: number) => from + (to - from) * t;
+  return {
+    x,
+    half: mix(a.half, b.half),
+    low: mix(a.low, b.low),
+    high: mix(a.high, b.high),
+    square: mix(a.square ?? 3, b.square ?? 3),
+  };
+}
+/** How far a section goes one way, for how far off its middle a point is the other way. */
+const reach = (off: number, square: number) =>
+  Math.max(0, 1 - Math.min(1, Math.abs(off)) ** square) ** (1 / square);
+
+const shape = {
+  wall(x: number, y: number): number {
+    const { half, low, high, square = 3 } = sectionAt(lining, x);
+    return half * reach((y - (low + high) / 2) / ((high - low) / 2), square);
+  },
+  deck(x: number, z: number): number {
+    const { half, low, high, square = 3 } = sectionAt(pod, x);
+    return (low + high) / 2 + ((high - low) / 2) * reach(z / half, square);
+  },
+  canopy: canopyPoint,
+};
+
+/** The lining, the seat and the main console, before anything is fitted to them. */
 function tub(): Forge {
   const f = new Forge(0);
-  // Floor and side linings follow the pod, a little inside it.
-  const lining = pod.slice(FRONT, BACK + 1).map((station) => ({
-    ...station,
-    half: station.half - 0.05,
-    low: station.low + 0.08,
-    high: station.high,
-  }));
   shell(
     f,
     lining,
@@ -464,32 +500,6 @@ function tub(): Forge {
       0.02,
     );
   f.panel(seal, [0.5, 0.36, 0.3], { at: [1.0, -0.04, 0], grain: 0 }, 0.05);
-  for (const side of [-1, 1]) {
-    // Side shelves with a row of switches, and a rail to hold.
-    f.panel(
-      slate,
-      [1.0, 0.08, 0.2],
-      { at: [0.34, 0.14, side * 0.62], turn: [side * -0.22, 0, 0], grain: 0 },
-      0.025,
-    );
-    f.panel(
-      deep,
-      [0.42, 0.03, 0.13],
-      { at: [0.38, 0.19, side * 0.61], turn: [side * -0.22, 0, 0], grain: 0 },
-      0.01,
-    );
-    for (let i = 0; i < 4; i++)
-      f.tube(i === 0 ? accent : steel, 0.012, 0.015, 0.035, 8, {
-        at: [0.24 + i * 0.09, 0.215, side * 0.6],
-        turn: [side * -0.22, 0, 0.2],
-        grain: 0,
-      });
-    f.tube(steel, 0.013, 0.013, 0.62, 8, {
-      at: [-0.05, 0.27, side * 0.665],
-      turn: [0, 0, 1.571],
-      grain: 0,
-    });
-  }
   return f;
 }
 
@@ -524,8 +534,7 @@ function proud(x: number, by: number): Station {
 /** Where the lights of the wing tips begin and end, and how far they come up over the edge. */
 const [TIP_FORE, TIP_AFT, TIP_OVER] = [-0.44, -0.92, 0.24];
 
-function glowing(): Forge {
-  const f = new Forge(0);
+function glowing(f: Forge): Forge {
   for (const side of [-1, 1]) {
     f.tube(0xfff4dc, 0.112, 0.112, 0.012, 18, {
       at: [1.318, -0.1, side * 0.92],
@@ -539,12 +548,6 @@ function glowing(): Forge {
     const over = side > 0 ? ring(0, TIP_OVER, 4) : ring(Math.PI - TIP_OVER, Math.PI, 4);
     shell(tip, along, over, () => (side > 0 ? 0x7dffd0 : 0xff8a5c));
     f.graft(tip, lift);
-    for (let i = 0; i < 3; i++)
-      f.box(i === 2 ? 0xffb35c : 0x6fe8d2, [0.04, 0.008, 0.016], {
-        at: [0.26 + i * 0.1, 0.206, side * 0.55],
-        turn: [side * -0.22, 0, 0],
-        grain: 0,
-      });
   }
   f.box(0x6fe8d2, [0.05, 0.05, 0.05], { at: [-2.92, 0.02, 0], grain: 0 });
   return f;
@@ -573,14 +576,20 @@ function canopy(): BufferGeometry {
       ];
       positions.push(...a, ...c, ...b, ...a, ...d, ...c);
     }
+  const pane = positions.length;
+  // The bowl of the compass is of the same glass.
+  const bowl = new SphereGeometry(COMPASS.bowl, 18, 9, 0, Math.PI * 2, 0, 2.05).toNonIndexed();
+  positions.push(...bowl.translate(...COMPASS.at).getAttribute('position').array);
+  bowl.dispose();
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
   // Normals come from the shape itself, so that a dome of flat cells shades like one pane.
   const normals: number[] = [];
   for (let i = 0; i < positions.length; i += 3) {
-    const x = ((positions[i] ?? 0) - 0.25) * 0.42;
-    const y = (positions[i + 1] ?? 0) - 0.1;
-    const z = positions[i + 2] ?? 0;
+    const [px = 0, py = 0, z = 0] = positions.slice(i, i + 3);
+    const [cx, cy] = i < pane ? [0.25, 0.1] : COMPASS.at;
+    const x = (px - cx) * (i < pane ? 0.42 : 1);
+    const y = py - cy;
     const length = Math.hypot(x, y, z) || 1;
     normals.push(x / length, y / length, z / length);
   }
@@ -684,15 +693,32 @@ function mirror(source: BufferGeometry): BufferGeometry {
   return geometry;
 }
 
+const face = (geometry: BufferGeometry): BufferGeometry => {
+  geometry.rotateY(Math.PI / 2);
+  geometry.computeBoundingSphere();
+  return geometry;
+};
+/** The cabin with nothing fitted to it, for a wreck. */
+export const strippedCabin = (): BufferGeometry => face(tub().buildSmooth(0, 0.6));
+
+let fitted: Pick<MantaParts, 'tub' | 'glow'> | null = null;
+/** The first half of the work, for whoever does not want all of it in one frame. */
+export function mantaCabin(): Pick<MantaParts, 'tub' | 'glow'> {
+  if (fitted) return fitted;
+  const [cabin, lights] = [tub(), new Forge(0)];
+  fitOut(cabin, lights, shape);
+  // Its smallest parts are a few millimetres across.
+  fitted = {
+    tub: face(cabin.buildSmooth(0, 0.6, 12)),
+    glow: face(glowing(lights).buildSmooth(0, 0.6, 12)),
+  };
+  return fitted;
+}
+
 let made: MantaParts | null = null;
 /** Built once, the first time a Manta is needed, and shared by every one of them. */
 export function mantaParts(): MantaParts {
   if (made) return made;
-  const face = (geometry: BufferGeometry): BufferGeometry => {
-    geometry.rotateY(Math.PI / 2);
-    geometry.computeBoundingSphere();
-    return geometry;
-  };
   const bare = face(body().buildSmooth(0, 0.7));
   const starboard = face(nacelle().buildSmooth(0, 0.7));
   const port = mirror(starboard);
@@ -710,9 +736,8 @@ export function mantaParts(): MantaParts {
     starboard,
     port,
     wash: wash(),
-    tub: face(tub().buildSmooth(0, 0.6)),
+    ...mantaCabin(),
     column: face(grip().buildSmooth(0, 0.8)),
-    glow: face(glowing().buildSmooth()),
     glass: face(canopy()),
     rotor: face(rotor().buildSmooth()),
     screen: face(screen()),
@@ -721,5 +746,5 @@ export function mantaParts(): MantaParts {
 }
 export function releaseManta(): void {
   if (made) for (const geometry of Object.values(made)) (geometry as BufferGeometry).dispose();
-  made = null;
+  made = fitted = null;
 }

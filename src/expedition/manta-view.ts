@@ -19,6 +19,7 @@ import {
 } from 'three';
 import type { GameServices, Handles } from '../contracts';
 import { HelmScreen, type Readings } from './helm-screen';
+import { HAND_COUNT, MantaDials } from './manta-dials';
 import { MantaHelm } from './manta-helm';
 import { cabinHalf, DUCTS, mantaParts, type MantaParts } from './manta-model';
 import { Pilot } from './pilot';
@@ -498,6 +499,7 @@ export class MantaCabin {
   private readonly pane: ShaderMaterial;
   private drips = 0;
   private readonly screen = new HelmScreen();
+  private readonly dials = new MantaDials();
   private shown = false;
   private submerged = false;
 
@@ -521,7 +523,7 @@ export class MantaCabin {
     this.handles = this.helm.handles;
     const dash = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
     this.materials.push(dash, this.lamps);
-    root.add(new Mesh(parts.screen, dash));
+    root.add(new Mesh(parts.screen, dash), new Mesh(this.dials.geometry, this.print()));
     this.water = new Mesh(waterline(), this.surface());
     this.water.renderOrder = 1;
     this.water.visible = false;
@@ -545,6 +547,48 @@ export class MantaCabin {
         void main() {
           vec3 tint = vTint${wings ? ' * solarTint(solarFilm(vAt, vOut.y))' : ''};
           gl_FragColor = vec4(tint * lit(normalize(vOut)), 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
+    this.materials.push(material);
+    return material;
+  }
+
+  /** Faces of the dials with their hands, the card of the compass, and the words on the panels. */
+  private print(): ShaderMaterial {
+    const material = new ShaderMaterial({
+      uniforms: {
+        ...this.shared,
+        screen: this.glowing,
+        sheet: { value: this.dials.sheet },
+        turned: { value: this.dials.turned },
+      },
+      defines: { HANDS: HAND_COUNT },
+      transparent: true,
+      side: DoubleSide,
+      vertexShader: `
+        attribute float hand;
+        uniform mat4 turned[HANDS];
+        varying vec3 vOut;
+        varying vec3 vAt;
+        varying vec2 vUv;
+        void main() {
+          mat4 turn = turned[int(hand + 0.5)];
+          vec4 at = turn * vec4(position, 1.0);
+          vOut = mat3(turn) * normal;
+          vAt = at.xyz;
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * at;
+        }`,
+      fragmentShader: `${LIGHT}
+        uniform sampler2D sheet;
+        varying vec2 vUv;
+        void main() {
+          vec4 ink = texture2D(sheet, vUv);
+          if (ink.a < 0.02) discard;
+          // A little light comes through the print, or nobody could read it in the deep.
+          gl_FragColor = vec4(ink.rgb * (lit(normalize(vOut)) + 0.3 * screen), ink.a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
@@ -700,6 +744,7 @@ export class MantaCabin {
     this.pane.depthWrite = frame.filled && this.drips > 0;
     if (frame.flood !== null && this.water.visible) level(this.water.geometry, frame.flood);
     this.screen.draw(dt, readings);
+    this.dials.update(dt, readings, frame.hull, frame.still);
   }
 
   dispose(): void {
@@ -707,6 +752,7 @@ export class MantaCabin {
     this.root.clear();
     this.water.geometry.dispose();
     this.screen.dispose();
+    this.dials.dispose();
     for (const material of this.materials) material.dispose();
   }
 }
