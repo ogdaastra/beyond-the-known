@@ -4,7 +4,7 @@ import { standing } from './descent/plan';
 import { duct, pylons, splinters, vault } from './expanse/plan';
 import * as red from './fracture/plan';
 import * as under from './hollow/plan';
-import { plumes, posts, streams } from './passages/plan';
+import { fallen, plumes, posts, streams } from './passages/plan';
 import * as works from './shelf/plan';
 import { LIP, mouth, outlet, post, rise, ways } from './sounding/plan';
 import { footprints as passed } from './wayside/plan';
@@ -145,6 +145,7 @@ export const farPlaces: readonly Clear[] = [
   ),
   ...plumes.map(({ at, r }) => round(at, 1.4 * r + 1)),
   ...posts.map(({ at }) => round(at, 2.6)),
+  ...fallen.flatMap(({ from, to }) => along([from, to], 1.6)),
   ...footprints,
   ...passed,
   ...standing,

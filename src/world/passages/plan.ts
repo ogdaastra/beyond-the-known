@@ -155,6 +155,8 @@ export const plumes: readonly Plume[] = [
 /** Metres under the surface at which a column has come apart. */
 export const SPENT = 1.4;
 
+/** Metres that a post of the old road is high, where nothing has broken off. */
+export const WHOLE = 12.5;
 /** Metres that the old road was wide. */
 const WIDE = 13;
 /**
@@ -187,3 +189,16 @@ export const posts: readonly Post[] = road.flatMap(({ x, z, north, south }): Pos
     ? [{ at: [x, south[0], z + WIDE / 2], high: south[1], inward: -1 } satisfies Post]
     : []),
 ]);
+
+/** The upper parts of the broken ones: the middle of the end that broke, and of the head. */
+export const fallen: readonly {
+  readonly from: Vec3;
+  readonly to: Vec3;
+  /** How high up it broke. */
+  readonly broke: number;
+  /** Its light has not gone out. */
+  readonly lit: boolean;
+}[] = [
+  { from: [457.6, -15.2, -1.6], to: [463.4, -15.3, 0.2], broke: 6.4, lit: true },
+  { from: [509.4, -14.3, -21.4], to: [502.4, -14.65, -23.6], broke: 5.2, lit: false },
+];
