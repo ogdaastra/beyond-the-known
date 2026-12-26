@@ -1,4 +1,3 @@
-import { bedAt, hatchAt } from './fabricator-shape';
 import {
   Color,
   InstancedMesh,
@@ -36,7 +35,7 @@ import { HomeLife, restMinutes, type Spot } from './home-life';
 import type { Chair } from './seat';
 import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
 import type { Maker, OpenBench } from './bench-menu';
-import type { Site } from './wall-projector';
+import { fabricatorSite, type Site } from './wall-projector';
 import { minutes } from './minutes';
 import { CELL_POWER, emptyBays, feeds } from './charger';
 import type { Reserve } from './reserve';
@@ -670,14 +669,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       position: new Vector3(...home.toWorld(pose.x, pose.y, pose.z)),
       turn: new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), home.heading + pose.angle),
     };
-    return {
-      frame,
-      plate: { frame, at: bedAt, angle: 0, head: 'rails' },
-      at: [0.31, 0, 0],
-      angle: 0,
-      half: 0.75,
-      hatch: { face: hatchAt.face - 0.31, up: hatchAt.up, aside: hatchAt.aside },
-    };
+    return fabricatorSite(frame, [0, 0, 0], 0);
   }
   /** The fabricator with this name, if there is one and it can be used now. */
   maker(target: EntityId): Maker | null {

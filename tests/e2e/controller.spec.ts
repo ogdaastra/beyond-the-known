@@ -1,7 +1,7 @@
 import type { GameServices } from '../../src/contracts';
 import type { OpenLife } from '../../src/wildlife';
-import { expect, test, type Page } from './play';
-import { drawLess, enter, face, grounds, menu, outfit, prompt, type Host } from './field';
+import { expect, test, type Locator, type Page } from './play';
+import { drawLess, enter, face, grounds, menu, outfit, prompt, wall, type Host } from './field';
 
 type Pad = Window & {
   __PAD__?: { buttons: { pressed: boolean; value: number }[]; axes: number[] };
@@ -197,7 +197,28 @@ test('the wrist is worked with a controller', async ({ page }) => {
   await expect(kit.locator('.kit-detail h3')).toHaveText('Air flask');
 });
 
-test('a fabricator takes two presses with a controller', async ({ page }) => {
+/** Look at something on the page with the right stick, until it lights up in the middle of the view. */
+const aim = (on: Locator) =>
+  on.evaluate(async (on) => {
+    const pad = (window as Pad).__PAD__;
+    if (!pad) throw new Error('No pad');
+    for (let still = 0; still < 3;) {
+      const { left, right, top, bottom } = on.getBoundingClientRect();
+      const lit = on.hasAttribute('data-lit');
+      still = lit ? still + 1 : 0;
+      const lean = (off: number) =>
+        lit || Math.abs(off) < 4 ? 0 : Math.sign(off) * Math.min(0.7, 0.2 + Math.abs(off) / 900);
+      pad.axes.splice(
+        2,
+        2,
+        lean((left + right - innerWidth) / 2),
+        lean((top + bottom - innerHeight) / 2),
+      );
+      await new Promise(requestAnimationFrame);
+    }
+  });
+
+test('a fabricator is looked at and pressed with a controller', async ({ page }) => {
   await plugIn(page);
   await page.setViewportSize({ width: 1280, height: 720 });
   await enter(page);
@@ -213,24 +234,26 @@ test('a fabricator takes two presses with a controller', async ({ page }) => {
   await press(page, 'Up');
   await watchPicture(page);
   await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
-  // It comes out by itself, on the group that was used last or on something that can be made.
-  const sheet = menu(page);
-  await expect(sheet).toHaveAttribute('data-stood', '');
-  await expect(sheet.locator('.kit-tile:focus')).toHaveCount(1);
-  const open = sheet.getByRole('tab', { selected: true });
-  const was = await open.getAttribute('aria-label');
-  // One press goes to the group beside it, and another makes what is under it.
-  await press(page, 'RB');
-  await expect(open).not.toHaveAccessibleName(was ?? '');
-  await expect(sheet.locator('.kit-tile:focus')).toHaveCount(1);
-  await press(page, 'LB', 'A');
-  await expect(sheet.getByRole('status')).toContainText('made', { timeout: 60000 });
-  // B puts it away from anywhere on it, once it has nothing else to step back from.
-  await press(page, 'B');
-  await expect(sheet).toBeHidden();
-  // X takes hold of it again.
-  await press(page, 'X');
-  await expect(sheet).toBeVisible();
+  // It comes out by itself, and takes nothing over: no pointer, and nothing to go through.
+  await expect(wall(page)).toHaveAttribute('data-stood', '');
+  const { yaw } = await view(page);
+  await expect(wall(page).locator(':focus')).toHaveCount(0);
+  expect(await page.evaluate(() => !!document.pointerLockElement)).toBe(true);
+  // The view turns as ever. Whatever is in the middle of it lights up, and RT presses that.
+  const group = wall(page).getByRole('button', { name: /^Components/ });
+  await aim(group);
+  expect((await view(page)).yaw).not.toBeCloseTo(yaw, 2);
+  await press(page, 'RT');
+  await expect(group).toHaveAttribute('aria-expanded', 'true');
+  const cord = wall(page).getByRole('button', { name: /^Horn cord/ });
+  await aim(cord);
+  await expect(wall(page)).toContainText('RT · Make');
+  await press(page, 'RT');
+  await expect(wall(page).getByRole('status')).toContainText('made', { timeout: 60000 });
+  // They can go on walking the whole time. Once they have left it goes off by itself.
+  await stick(page, 'left', 0, 1);
+  await expect(wall(page)).toHaveCount(0);
+  await stick(page, 'left', 0, 0);
   expect(await strayed(page)).toBe(0);
 });
 

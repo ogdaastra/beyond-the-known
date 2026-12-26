@@ -41,6 +41,7 @@ import {
   createNullAudio,
   BrookVoice,
   narrows,
+  BodyVoice,
   FlowVoice,
   MachineVoices,
   Music,
@@ -114,7 +115,9 @@ import { BenchMenu, type Maker, type OpenBench } from './expedition/bench-menu';
 import { KitMenu } from './expedition/kit-menu';
 import { Seat } from './expedition/seat';
 import { Printer } from './expedition/printer';
+import { FabricatorMenu } from './expedition/fabricator-menu';
 import { WallProjector } from './expedition/wall-projector';
+import { Workshop } from './expedition/workshop';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
 import { LabPage } from './expedition/home-benches';
@@ -142,6 +145,7 @@ import {
   CityLife,
   DeepLife,
   GiantLife,
+  SlopeLife,
   OpenLife,
   FarLife,
   LivingLand,
@@ -216,6 +220,7 @@ declare global {
       deepLife?: DeepLife;
       openLife?: OpenLife;
       giantLife?: GiantLife;
+      slopeLife?: SlopeLife;
       scenery?: Scenery;
     };
   }
@@ -557,6 +562,7 @@ async function boot(): Promise<void> {
   const regard = new Regard(uiRoot, () => settings.values.pointerDrift / 100);
   let menu: KitMenu | undefined;
   let atWork: BenchMenu | undefined;
+  let maker: FabricatorMenu | undefined;
   let hands: FirstPersonKit | undefined;
   const gear = new SurveyGear(
     uiRoot,
@@ -936,12 +942,14 @@ async function boot(): Promise<void> {
   let scanning = () => 0;
   let stroked: () => Vec3 | null = () => null;
   let fear = () => 0;
+  let nerves = () => ({ fear: 0, struck: Infinity });
   let ears: Space | undefined;
   let own: OwnSounds | undefined;
   if (kit && !orbitOnly) {
     /** At the controls. Somebody on their feet in a cabin still hears their own steps. */
     const aboard = () => !!vehicles?.piloted || !!cabs?.driven;
     const flow = new FlowVoice();
+    const body = new BodyVoice();
     const space = (ears = new Space({
       within: (position) => enclosureAt(kit, position),
       aboard: () => !!vehicles?.piloted || !!cabs?.sheltered,
@@ -964,11 +972,15 @@ async function boot(): Promise<void> {
         lamp: () => !!gear.shining,
         scan: () => scanning(),
         fear: () => fear(),
+        nerves: () => nerves(),
+        gentle: () => settings.values.softSounds,
       },
       flow,
+      body,
     );
     audio.attach(space, space);
     audio.attach(flow);
+    audio.attach(body);
     if (stones) {
       const brook = new BrookVoice(() => {
         const { camera } = render;
@@ -1081,19 +1093,23 @@ async function boot(): Promise<void> {
       if (!refusal && !use?.charge) kit.consume(id);
       return refusal;
     };
-    const projector = new WallProjector(still, regard.glance);
+    const projector = new WallProjector(still);
     const printer = new Printer(still);
-    const works: BenchMenu = (atWork = new BenchMenu(
+    const works = new Workshop(kit, printer);
+    works.init(services);
+    const benchMenu: BenchMenu = (atWork = new BenchMenu(uiRoot, kit, works));
+    const fabricator: FabricatorMenu = (maker = new FabricatorMenu(
       uiRoot,
       kit,
+      works,
       projector,
       (target) => camp.maker(target) ?? habitats?.maker(target) ?? aboard(target),
       () => settings.values.makersGreet,
-      printer,
     ));
+    padMenus.beside = (code, again) => fabricator.press(code, again);
     const open: OpenBench = (bench, page, site) => {
-      if (page === 'make') works.open(bench, site);
-      else menu?.open(bench, page);
+      if (page !== 'make') menu?.open(bench, page);
+      else if (!site || !fabricator.use({ bench, site })) benchMenu.open(bench, site);
     };
     const camp = new SurveyCraft(interaction, kit, open, still);
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
@@ -1233,7 +1249,11 @@ async function boot(): Promise<void> {
     });
     settings.hands.loosens = () => !!builder?.loosens;
     const edges = new EdgeLook(window);
-    settings.hands.edges = edges.amount;
+    // Pushed to an edge by hand the view goes there. Else it turns to what has just come up.
+    settings.hands.edges = () => {
+      const pushed = edges.amount();
+      return pushed[0] || pushed[1] ? pushed : fabricator.pull();
+    };
     const watch = new OutingSystem(uiRoot, kit, outing, {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
     });
@@ -1318,7 +1338,8 @@ async function boot(): Promise<void> {
       wayBack,
       menu,
       regard,
-      works,
+      benchMenu,
+      fabricator,
       projector,
       printer,
       edges,
@@ -1386,6 +1407,7 @@ async function boot(): Promise<void> {
       movement: () => player.movementMode,
       reducedMotion: () => settings.values.reducedMotion,
       share: () => settings.values.headMotion / 100,
+      lowered: () => !!maker?.up,
       createKit: () => makeFieldKit(render.assets, bus),
       own: () => player,
       bracing: () => player.bracing,
@@ -1448,7 +1470,8 @@ async function boot(): Promise<void> {
       new HeadMotion(
         () => kitInHand.motion,
         still,
-        () => settings.values.headMotion / 100,
+        // Whoever reads what stands in a wall holds their head still.
+        () => (settings.values.headMotion / 100) * (1 - (maker?.near ?? 0)),
         regard.glance,
       ),
       new VisorFilm(
@@ -1579,6 +1602,7 @@ async function boot(): Promise<void> {
       soundingLife(senses, sea.sea),
       openLife,
       new GiantLife(senses, sea),
+      new SlopeLife(senses, sea),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
     );
@@ -1615,13 +1639,15 @@ async function boot(): Promise<void> {
       const sea = systems.find((system) => system instanceof LivingSea);
       const deep = systems.find((system) => system instanceof DeepLife);
       const large = systems.find((system) => system instanceof GiantLife);
+      const slopes = systems.find((system) => system instanceof SlopeLife);
       const { dread, systems: quiet } = quietSea(audio, services, ears, {
-        stretches: [sea, deep, large],
+        stretches: [sea, deep, large, slopes],
         walls: (at) =>
           vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
         caller: () => deep?.great?.far ?? Infinity,
       });
       fear = () => (player.movementMode === 'diving' ? dread.quiet : 0);
+      nerves = () => ({ fear: dread.fear, struck: dread.since });
       systems.push(
         ...quiet,
         allRound(audio, services, {
@@ -1745,6 +1771,7 @@ async function startScene(
     const deepLife = systems.find((system) => system instanceof DeepLife);
     const openLife = systems.find((system) => system instanceof OpenLife);
     const giantLife = systems.find((system) => system instanceof GiantLife);
+    const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const scenery = systems.find((system) => system instanceof Scenery);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
@@ -1759,6 +1786,7 @@ async function startScene(
       ...(deepLife && { deepLife }),
       ...(openLife && { openLife }),
       ...(giantLife && { giantLife }),
+      ...(slopeLife && { slopeLife }),
       ...(scenery && { scenery }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),

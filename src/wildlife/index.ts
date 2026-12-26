@@ -9,6 +9,7 @@ export { drifters } from './pod';
 export type { Lure } from './neighbours';
 export type { Lamp, Sea } from './sea';
 export { sampledHerds } from './sampled-herds';
+export { SlopeLife } from './slope-life';
 export { Veils } from './veils';
 export { LivingLand, type LandSenses } from './living-land';
 export { drawable, likeness, type Likeness } from './likeness';

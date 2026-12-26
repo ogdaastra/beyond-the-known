@@ -157,7 +157,7 @@ describe('the Horizon to look at', { timeout: 30_000 }, () => {
       pool: 0.5,
       clamps: 0.5,
       driven: 'deck',
-      arm: { busy: 0.5, along: 0.1, up: 0.3 },
+
       inside: false,
       leaks: [1, 0, 0, 0, 0, 0.5],
       bilge: 0.2,

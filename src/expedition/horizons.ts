@@ -1,4 +1,4 @@
-import { makerBed, makerHatch, serveries } from './horizon-rooms';
+import { makerAt, serveries } from './horizon-rooms';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import {
   SYSTEM_ORDER,
@@ -37,7 +37,6 @@ import { Course, type Landfall } from './horizon-course';
 import { aboardFrom, doorways, furnished, SAIL_DOOR } from './horizon-fittings';
 import { beamAt, horizonParts, releaseHorizon } from './horizon-model';
 import {
-  built,
   BESIDE,
   bodies,
   CEILING,
@@ -71,8 +70,8 @@ import { crushing } from './manta';
 import { Reserve } from './reserve';
 import { SeaRelief } from './sea-relief';
 import type { Pose } from './strider';
-import type { Arm, Plate } from './printer';
-import type { Site } from './wall-projector';
+import type { Plate } from './printer';
+import { fabricatorSite, type Site } from './wall-projector';
 
 /** Things aboard her that other parts of the game know how to run. */
 export type Bench = 'galley' | 'bench' | 'maker' | 'laboratory';
@@ -342,23 +341,11 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     if (!vessel || !held?.works.on.house || vessel.stage < aboardFrom('maker')) return null;
     return target === `${this.name(vessel)}_maker` ? vessel : null;
   }
-  /** Where her fabricator stands. The sheet goes over the workbench, away from the bulkhead. */
+  /** Where her fabricator stands. It looks across her, from her port side to the passage. */
   makerSite(vessel: Vessel): Site | undefined {
     const outside = this.machines.get(vessel)?.outside;
-    if (!outside) return undefined;
-    const [x0, x1, floor, , , front] = built.maker;
-    return {
-      frame: outside,
-      at: place([(x0 + x1) / 2, floor, front + 0.012]),
-      angle: 0,
-      half: (x1 - x0) / 2,
-      side: 1,
-      hatch: makerHatch,
-      plate: { frame: outside, at: place(makerBed), angle: 0, head: this.arm },
-    };
+    return outside && fabricatorSite(outside, place(makerAt), 0);
   }
-  /** What moves the arm of her fabricator. */
-  private readonly arm: Arm = { busy: 0, along: 0, up: 0 };
   /** Where a dish is put down in her galley, or a thing on her workbench. */
   servery(vessel: Vessel, bench: keyof typeof serveries): { readonly serves?: Plate } {
     const frame = this.machines.get(vessel)?.outside;
@@ -1703,7 +1690,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     ...{ stopped: 0, flat: false, lights: false, rudder: 0, planes: 0, throttle: 0, load: 0 },
     ...{ quiet: false, tanks: 0, venting: 0, blowing: 0, speed: 0, depth: 0, under: 40 },
     ...{ hatch: 0, pool: 0, clamps: 0, bilge: 0, harm: 0, daylight: 1, far: 0 },
-    ...{ inside: false, alarm: false, still: false, arm: null },
+    ...{ inside: false, alarm: false, still: false },
     power: { drive: false, pumps: false, house: false, bay: false },
     screws: [0, 0],
     thrust: [0, 0],
@@ -1774,7 +1761,6 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     frame.daylight = daylight;
     frame.far = far;
     frame.still = still;
-    frame.arm = mine ? this.arm : null;
     frame.readings = mine && this.inside ? this.readings(vessel, ship) : null;
     return frame;
   }
