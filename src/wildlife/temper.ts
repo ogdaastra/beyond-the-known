@@ -1,6 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { diversion } from './neighbours';
-import { apart, clamp, lit, type Sea } from './sea';
+import { apart, clamp, lit, rams, type Sea } from './sea';
 import { showing, Sightline, withdrawing, type Stage } from './vigil';
 
 /** How an animal that keeps its ground goes about it. Seconds and metres. */
@@ -124,7 +124,7 @@ export class Temper {
         break;
       }
       case 'striking': {
-        const struck = far < reach + (visitor.craft ? 1.1 : 0);
+        const struck = far < reach + (visitor.craft ? 1.1 : 0) || rams(sea, at, far);
         if (struck) this.act = 'strike';
         if (struck || this.clock > tries) {
           this.turn('spent');

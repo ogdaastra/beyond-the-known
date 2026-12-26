@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Walls } from '../core/walls';
 import type { Vec3 } from '../contracts';
 import { DrownedLamp, Glider } from './city-life';
 import { Walker, type Land } from './land';
@@ -14,7 +15,7 @@ const visitor: Sea['visitor'] = {
   ...{ near: false, under: true, craft: false },
 };
 const sea: Sea = {
-  ...{ visitor, around: nobody, lamps: [], dark: 0, time: 0, still: false },
+  ...{ visitor, around: nobody, lamps: [], dark: 0, time: 0, still: false, walls: new Walls() },
   ...{ floor: () => -40, stir: () => undefined, halo: () => undefined },
 };
 

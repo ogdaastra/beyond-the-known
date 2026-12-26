@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { Walls } from '../core/walls';
 import { pause, PACE } from './hoopback';
 import { Hoopback } from './hoopback';
 import { Overcast } from './overcast';
@@ -25,7 +26,7 @@ function sea(floor = -40): Sea & { visitor: { position: Point; velocity: Point; 
       ...{ storm: 0, clap: 0 },
       sees: () => true,
     },
-    ...{ lamps: [], dark: 0, time: 0, still: false },
+    ...{ lamps: [], dark: 0, time: 0, still: false, walls: new Walls() },
     floor: () => floor,
     stir: () => undefined,
     halo: () => undefined,

@@ -1,7 +1,7 @@
 import type { Vec3 } from '../contracts';
+import type { Room } from '../core/walls';
 import { settle, veer, Walker, type Footing } from './land';
-import type { Round } from './round';
-import { type Point } from './round';
+import { walks, type Point, type Round } from './round';
 import { apart, clamp, type Sea } from './sea';
 
 const { atan2, hypot, max, min } = Math;
@@ -40,6 +40,7 @@ export class Trudge {
   private readonly next: Point = [0, 0, 0];
   private readonly middle: Point = [0, 0, 0];
   private readonly radius: number;
+  private room: Room | null = null;
   private placed = false;
   private pace = 1;
   private wait = 0;
@@ -80,6 +81,7 @@ export class Trudge {
       this.reset();
       return;
     }
+    round.heed(sea.walls, (this.room ??= walks(sea, 1, 1.5)), dt);
     const fresh = !this.placed;
     if (fresh) {
       const s = this.start + hour * PACE;

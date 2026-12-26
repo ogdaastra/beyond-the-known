@@ -110,6 +110,7 @@ import { habitatGround, keepOpen } from './expedition/habitat-ground';
 import { resettle, type Survey } from './expedition/resettle';
 import { Unstuck } from './expedition/unstuck';
 import { HabitatSystem } from './expedition/habitat-system';
+import { HomeWalls } from './expedition/home-walls';
 import { HomePage } from './expedition/home-page';
 import { HomeWatch } from './expedition/home-watch';
 import { Bellows } from './expedition/bellows';
@@ -1761,15 +1762,12 @@ async function boot(): Promise<void> {
       still: () => settings.values.reducedMotion,
       watch,
     };
+    const homeWalls = kit && new HomeWalls(kit.habitats);
     const veils = new Veils(senses);
     const sea = new LivingSea(
       {
         ...senses,
-        solids: () => {
-          const hulls = vessels?.shunned() ?? [];
-          const windows = habitats?.windows ?? [];
-          return hulls.length ? [...windows, ...hulls] : windows;
-        },
+        structures: () => [...(homeWalls?.all() ?? []), ...(cabs?.hulls() ?? [])],
         gnawed: (id, share) => vehicles?.gnawed(id, share),
       },
       pod && {

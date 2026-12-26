@@ -132,6 +132,12 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
   readonly id = 'striders';
   readonly order = SYSTEM_ORDER.gameplay + 2;
   readonly craft = 'strider';
+  protected readonly bulk = [
+    {
+      at: [0, (BODY.belly + BODY.roof) / 2, 0],
+      half: [BODY.wide, (BODY.roof - BODY.belly) / 2, BODY.long],
+    },
+  ] as const;
   private paint: StriderPaint | null = null;
   private lamps: Headlights | null = null;
   private dust: WheelDust | null = null;

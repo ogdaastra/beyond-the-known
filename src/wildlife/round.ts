@@ -1,4 +1,7 @@
 import type { Vec3 } from '../contracts';
+import type { Room, Walls } from '../core/walls';
+
+import type { Sea } from './sea';
 
 export type Point = [number, number, number];
 
@@ -7,6 +10,10 @@ export class Round {
   readonly length: number;
   private readonly at: Float32Array;
   private readonly count: number;
+  /** How far each mark is led aside now, and how far it will be. */
+  private led: Float32Array | null = null;
+  private want: Float32Array | null = null;
+  private told = 0;
 
   /** `step` is the spacing of the lookup in metres. */
   constructor(marks: readonly Vec3[], step = 1) {
@@ -42,9 +49,44 @@ export class Round {
     }
   }
 
+  /**
+   * Go round whatever has been built on it. Nobody who goes this way swerves for a wall that was not
+   * there a moment ago: all of it bends, over some seconds. Said again in every frame.
+   */
+  heed(walls: Walls, room: Room, dt: number): void {
+    if (this.told !== walls.version) {
+      this.told = walls.version;
+      this.want = walls.bend(this.at, room);
+      if (walls.unseen === walls.version) this.led = this.want.slice();
+      else this.led ??= new Float32Array(this.count * 2);
+    }
+    const { led, want } = this;
+    if (!led || !want) return;
+    const share = 1 - Math.exp(-0.5 * dt);
+    let most = 0;
+    for (let i = 0; i < led.length; i++) {
+      const off = (want[i] ?? 0) - (led[i] ?? 0);
+      if (off === 0) continue;
+      most = Math.max(most, Math.abs(off));
+      led[i] = (led[i] ?? 0) + off * share;
+    }
+    if (most > 0.01) return;
+    this.want = null;
+    // Straight again, all the way.
+    if (led.every((off) => Math.abs(off) < 0.02)) this.led = null;
+  }
+
+  /** How far it is led aside at `s`, in metres. */
+  aside(s: number): number {
+    const { led, count, length } = this;
+    if (!led) return 0;
+    const i = Math.floor(((((s % length) + length) % length) / length) * count) % count;
+    return Math.hypot(led[i * 2] ?? 0, led[i * 2 + 1] ?? 0);
+  }
+
   /** The point `s` metres along. Runs round for ever in both directions. */
   sample(s: number, out: Point): Point {
-    const { at, count, length } = this;
+    const { at, count, length, led } = this;
     const n = ((((s % length) + length) % length) / length) * count;
     const i = Math.floor(n) % count;
     const j = (i + 1) % count;
@@ -53,8 +95,31 @@ export class Round {
       const a = at[i * 3 + k] ?? 0;
       out[k] = a + ((at[j * 3 + k] ?? 0) - a) * t;
     }
+    if (led) {
+      out[0] += (led[i * 2] ?? 0) * (1 - t) + (led[j * 2] ?? 0) * t;
+      out[2] += (led[i * 2 + 1] ?? 0) * (1 - t) + (led[j * 2 + 1] ?? 0) * t;
+    }
     return out;
   }
+}
+
+/** Room for a swimmer, which can be anywhere that is not under the bed. */
+export const swims = (sea: Sea, girth: number, low: number, high: number): Room => ({
+  ...{ girth, low, high },
+  fits: (x, y, z) => (sea.floor(x, z, y + 12) ?? -Infinity) < y + low,
+});
+
+/** Room for a walker, for whom the bed must not rise or fall too much either. */
+export const walks = (sea: Sea, girth: number, high: number): Room => ({
+  ...{ girth, high, low: 0 },
+  fits: (x, y, z) => Math.abs((sea.floor(x, z, y + 5) ?? y) - y) < 2.5,
+});
+
+/** Where the way is led aside, the bed may be higher than it was. */
+export function lift(sea: Sea, round: Round, s: number, at: Point, clear: number): void {
+  if (round.aside(s) < 0.2) return;
+  const bed = sea.floor(at[0], at[2], at[1] + 12);
+  if (bed !== null) at[1] = Math.max(at[1], bed + clear);
 }
 
 function curve(a: Vec3, b: Vec3, c: Vec3, d: Vec3, k: 0 | 1 | 2, t: number): number {

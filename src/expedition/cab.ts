@@ -16,9 +16,11 @@ import {
   type VehicleDefinition,
 } from '../contracts';
 import { keyName } from '../core';
+import type { Structure } from '../core/walls';
 import type { Outside } from './chase-view';
 import type { Expedition } from './expedition';
 import { craftClass } from './crafts';
+import { HullWalls } from './home-walls';
 import { rays, type Launch, type Vessel } from './fleet';
 import type { GroundShade } from './ground-shade';
 import { MovingRoom, type Fixture, type Frame } from './moving-room';
@@ -114,12 +116,24 @@ export abstract class Cab<M extends Machine = Machine> {
   /** The class of vehicle that this looks after, which is also whose motors are heard. */
   abstract readonly craft: Engine;
   protected readonly machines = new Map<Vessel, M>();
+  /** It as boxes, for whatever swims and must not end up in one of its rooms. */
+  protected abstract readonly bulk: readonly Fixture[];
+  private readonly outlines = new WeakMap<M, HullWalls>();
   protected services: GameServices | null = null;
   protected readonly off: Unsubscribe[] = [];
   protected readonly veil = new Veil();
   private readonly panel = document.createElement('div');
   private readonly line = document.createElement('span');
   private readonly help = document.createElement('small');
+
+  /** All of them that are out there, as walls to go round. */
+  *hulls(): Generator<Structure> {
+    for (const machine of this.machines.values()) {
+      let walls = this.outlines.get(machine);
+      if (!walls) this.outlines.set(machine, (walls = new HullWalls(this.bulk)));
+      yield walls.at(machine.motion, machine.motion.asleep);
+    }
+  }
 
   protected phase: 'none' | 'entering' | 'aboard' | 'leaving' = 'none';
   /** Seconds since they began to climb in, or out. */

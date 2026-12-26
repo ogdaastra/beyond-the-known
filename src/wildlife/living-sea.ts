@@ -15,6 +15,7 @@ import {
   type Vec3,
 } from '../contracts';
 import { SCAN_REACH } from '../core/scan-reach';
+import { Walls, type Structure } from '../core/walls';
 import { Bed } from './beds';
 import type { CityHabit } from './city-bodies';
 import { colossus, fan, glint, lancer, warden, wick } from './bodies';
@@ -61,8 +62,8 @@ export interface Senses extends Signs {
   bow?(): number | null;
   /** Everything lit now. A home shines too. */
   lamps(): readonly Lamp[];
-  /** Things too solid to swim through. */
-  solids(): readonly Fright[];
+  /** Homes, and vehicles with rooms in them, in the water or not. */
+  structures(): readonly Structure[];
   still(): boolean;
   /** Something struck the explorer or their vehicle. */
   struck(craft: boolean): void;
@@ -246,8 +247,11 @@ export class LivingSea implements GameSystem {
       dark: 0,
       time: 0,
       still: false,
+      walls: new Walls(),
       floor: (x, z, below) => this.services?.world.heightAt(x, z, below) ?? null,
-      stir: (kind, at, push, size, life) => this.motes?.stir(kind, at, push, size, life),
+      stir: (kind, at, push, size, life) => {
+        if (!this.sea.walls.holds(at)) this.motes?.stir(kind, at, push, size, life);
+      },
       halo: (at, size, strength, pale) => this.motes?.halo(at, size, strength, pale),
     };
   }
@@ -384,6 +388,7 @@ export class LivingSea implements GameSystem {
     const hull = senses.craft();
     const at: Vec3 = hull ?? [x, y, z];
     const { position, velocity } = visitor;
+    sea.walls.update(senses.structures(), this.fresh);
     const jump = apart(at, position);
     const steady = 1 - Math.exp(-8 * dt);
     for (const k of [0, 1, 2] as const) {
@@ -529,7 +534,6 @@ export class LivingSea implements GameSystem {
         (visitor.craft ? 3.2 : 1.5) + 0.75 * Math.min(4, visitor.speed) + 5 * visitor.noise;
       frights.push(me);
     }
-    for (const solid of this.senses.solids()) frights.push(solid);
     let used = 0;
     const shun = (position: Vec3, reach: number) => {
       const one = (this.large[used++] ??= { position, reach });
@@ -859,6 +863,7 @@ export class LivingSea implements GameSystem {
       if (bed.hush) this.sing('fans_close', bed.middle, 45);
       const sighting = this.sightings.get('furls');
       for (const { at: seat, turn, size, out } of bed.each) {
+        if (sea.walls.covers(seat, 0.8 * size, 0.1)) continue;
         sighting?.consider(seat, 0.3 * size, 0.4 * size);
         if (!herd) continue;
         pose(herd.matrices, shown, seat, 0, Math.sin(turn), 0, Math.cos(turn), size);

@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { Walls } from '../core/walls';
 import { nobody } from './neighbours';
 import { PATIENCE, Pod, STROKE } from './pod';
 import { apart, type Sea } from './sea';
@@ -26,6 +27,7 @@ function scene(still = false) {
     dark: 0,
     time: 0,
     still,
+    walls: new Walls(),
     floor: () => bed,
     stir: () => undefined,
     halo: () => undefined,

@@ -2,6 +2,7 @@ import type { Vec3 } from '../contracts';
 import type { Deep } from './deep';
 import { settle, type Ground } from './land';
 import type { Point } from './round';
+import type { Sea } from './sea';
 import type { Fright } from './shoal';
 
 const { cos, exp, hypot, max, min, PI, sin } = Math;
@@ -27,6 +28,10 @@ export class Skein {
   fear = 0;
   /** The stroke of the one in front. Every other follows the one before it. */
   beat = 0;
+  /** The middle of it, which moves over for a home that was built there. */
+  private readonly middle: Point;
+  private berth: Vec3;
+  private told = 0;
   private along: number;
   private drift: number;
   private readonly next: Point = [0, 0, 0];
@@ -38,14 +43,16 @@ export class Skein {
   ) {
     this.body = new Float32Array(ground.count * 6);
     this.off = new Float32Array(ground.count * 6);
+    this.middle = [...ground.at];
+    this.berth = ground.at;
     this.along = seed * 0.37;
     this.drift = seed * 2.1;
   }
 
   /** The string at `t`, from 0 to 1 once round. */
   private course(t: number, out: Point): Point {
-    const { at, radius } = this.ground;
-    const { tie, drift } = this;
+    const { radius } = this.ground;
+    const { tie, drift, middle } = this;
     const a = t * TURN;
     const long = radius * (1 + 0.2 * this.fear);
     const small = radius * 0.16;
@@ -60,11 +67,33 @@ export class Skein {
       small * -1.5 * sin(3 * a),
       small * (cos(a) - 2 * cos(2 * a)),
     ];
-    for (const k of [0, 1, 2] as const) out[k] = at[k] + loose[k] + (knot[k] - loose[k]) * tie;
+    for (const k of [0, 1, 2] as const) out[k] = middle[k] + loose[k] + (knot[k] - loose[k]) * tie;
     return out;
   }
 
-  update(deep: Pick<Deep, 'draught'>, dt: number, seconds: number, frights: readonly Fright[]) {
+  /** Find it room among whatever has been built round here. */
+  private move({ walls, floor }: Pick<Sea, 'walls' | 'floor'>, dt: number): void {
+    const { ground, middle } = this;
+    if (this.told !== walls.version) {
+      this.told = walls.version;
+      this.berth = walls.berth(ground.at, ground.radius * 1.05, ([x, y, z]) => {
+        const bed = floor(x, z, y + 4);
+        return bed === null || bed < y - ground.radius * 0.4;
+      });
+      if (walls.unseen === walls.version)
+        for (const k of [0, 1, 2] as const) middle[k] = this.berth[k];
+    }
+    for (const k of [0, 1, 2] as const) middle[k] = settle(middle[k], this.berth[k], 0.3, dt);
+  }
+
+  update(
+    deep: Pick<Deep, 'draught'>,
+    dt: number,
+    seconds: number,
+    frights: readonly Fright[],
+    sea?: Pick<Sea, 'walls' | 'floor'>,
+  ): void {
+    if (sea) this.move(sea, dt);
     const { body, off, seat, next, ground } = this;
     const { count, radius } = ground;
     const pull = max(deep.draught(seconds), deep.draught(seconds + AHEAD));
@@ -99,9 +128,11 @@ export class Skein {
         const speed = ((off[o + 3 + k] ?? 0) - away * 3.2 * dt) * slow;
         off[o + 3 + k] = speed;
         off[o + k] = away + speed * dt;
-        body[o + k] = seat[k] + (off[o + k] ?? 0);
         body[o + 3 + k] = (next[k] - seat[k]) / ahead + speed * 0.3;
+        seat[k] += off[o + k] ?? 0;
       }
+      sea?.walls.keep(seat, null, 0.5, dt);
+      body.set(seat, o);
       const long = hypot(body[o + 3] ?? 0, body[o + 4] ?? 0, body[o + 5] ?? 1) || 1;
       for (const k of [3, 4, 5]) body[o + k] = (body[o + k] ?? 0) / long;
     }

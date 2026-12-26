@@ -2,6 +2,7 @@ import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
+  Matrix4,
   Points,
   ShaderMaterial,
   UniformsLib,
@@ -21,6 +22,8 @@ const TRAIL = 14;
 const FADES = 3.2;
 /** Metres from which one is worth drawing. */
 const NEAR = 70;
+/** How many rooms it can be kept out of at once. */
+const ROOMS = 16;
 
 /**
  * Clouds of life too small to see one of. They drift on the spot, shine where anything touches
@@ -39,6 +42,8 @@ export class Bloom {
   private readonly light = { value: 0 };
   private readonly wave = { value: 0 };
   private readonly tall = { value: 720 };
+  private readonly rooms = Array.from({ length: ROOMS }, () => new Matrix4());
+  private readonly roomCount = { value: 0 };
   private readonly last: Point = [0, -1e4, 0];
   private next = 0;
   private faint = 0;
@@ -70,12 +75,15 @@ export class Bloom {
         ...UniformsUtils.clone(UniformsLib.fog),
         ...{ centre: this.centre, wide: this.wide, time: this.time, light: this.light },
         ...{ wave: this.wave, tall: this.tall, touched: { value: this.touched } },
+        ...{ rooms: { value: this.rooms }, roomCount: this.roomCount },
       },
       vertexShader: /* glsl */ `
         attribute vec4 seat;
         uniform vec3 centre, wide;
         uniform float time, light, wave, tall;
         uniform vec4 touched[${String(TRAIL)}];
+        uniform mat4 rooms[${String(ROOMS)}]; // From the world to a box of half size one.
+        uniform int roomCount;
         varying float glow, away;
         void main() {
           vec3 at = centre + seat.xyz * wide;
@@ -93,6 +101,12 @@ export class Bloom {
             float r = length(d) - 0.9 * age;
             glow += 2.4 * exp(-r * r * 0.7) * exp(-1.3 * age);
             at += normalize(d + 1e-4) * 0.35 * exp(-dot(d, d) * 0.5) * exp(-0.8 * age);
+          }
+          // Nothing of it drifts through a room that somebody has built in the middle of it.
+          for (int i = 0; i < ${String(ROOMS)}; i++) {
+            if (i >= roomCount) break;
+            vec3 inside = abs((rooms[i] * vec4(at, 1.0)).xyz);
+            if (max(inside.x, max(inside.y, inside.z)) < 1.0) glow = 0.0;
           }
           vec4 view = viewMatrix * vec4(at, 1.0);
           away = -view.z;
@@ -157,6 +171,26 @@ export class Bloom {
     );
   }
 
+  /** The rooms that stand in it. */
+  private wall({ walls }: Sea, eye: Vec3): void {
+    const { middle, rooms, roomCount } = this;
+    const blocks = walls.around(middle, this.spread.wide * 1.2);
+    roomCount.value = Math.min(ROOMS, blocks?.length ?? 0);
+    if (!blocks) return;
+    if (blocks.length > ROOMS) blocks.sort((a, b) => apart(a.at, eye) - apart(b.at, eye));
+    for (let i = 0; i < roomCount.value; i++) {
+      const block = blocks[i];
+      if (!block) continue;
+      const { at, half, axes: a } = block;
+      const row = (k: 0 | 1 | 2) => {
+        const [x = 0, y = 0, z = 0] = [a[k * 3], a[k * 3 + 1], a[k * 3 + 2]];
+        const by = 1 / half[k];
+        return [x * by, y * by, z * by, -(x * at[0] + y * at[1] + z * at[2]) * by] as const;
+      };
+      rooms[i]?.set(...row(0), ...row(1), ...row(2), 0, 0, 0, 1);
+    }
+  }
+
   /** `wave` is how much of this beat is over, from 0 to 1. */
   update(sea: Sea, dt: number, eye: Vec3, wave: number, tall: number): void {
     const { points, middle } = this;
@@ -184,6 +218,7 @@ export class Bloom {
     const { wide, high } = this.spread;
     this.centre.value.fromArray(middle);
     this.wide.value.set(wide, high, wide);
+    this.wall(sea, eye);
     // By day, near the surface, there is next to nothing to see.
     const gloom = Math.max(sea.dark, clamp((-eye[1] - 25) / 45));
     this.light.value = this.faint * (0.1 + 1.1 * gloom);

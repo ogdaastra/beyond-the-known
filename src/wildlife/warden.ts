@@ -1,6 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { diversion, within } from './neighbours';
-import { apart, clamp, lit, Rover, type Sea } from './sea';
+import { apart, clamp, lit, rams, Rover, type Sea } from './sea';
 import type { Point } from './round';
 import { showing, Sightline, withdrawing, type Stage } from './vigil';
 
@@ -25,7 +25,7 @@ const KNOCKS = [0, 1.1, 2.1, 2.9, 3.5];
  * It minds other hunters just as much, and lies flat for anything it could not move.
  */
 export class Warden {
-  readonly rover = new Rover(0.5, 1.4);
+  readonly rover = new Rover(0.5, 1.4, { girth: 0.9, fore: 1.4, aft: 2 });
   mood: WardenMood = 'resting';
   /** 0 folded, 1 spread. */
   crest = 0;
@@ -189,7 +189,7 @@ export class Warden {
         beyond[1] = p[1] + dy * past;
         beyond[2] = p[2] + dz * past;
         rover.swim(sea, dt, beyond, 7.4, 4.5);
-        if (far < (visitor.craft ? 3.8 : 2.7)) {
+        if (far < (visitor.craft ? 3.8 : 2.7) || rams(sea, p, far)) {
           this.act = 'strike';
           this.leave();
         } else if (this.clock > 2.4 || home > GROUND + 7) this.leave();

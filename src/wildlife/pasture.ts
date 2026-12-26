@@ -65,7 +65,9 @@ export class Pasture {
     this.each = Array.from({ length: ground.count }, (_, i) => {
       const young = i % 4 === 3;
       const size = young ? 0.42 + 0.12 * chance(seed + i) : 0.85 + 0.3 * chance(seed + i * 2.7);
-      const rover = new Rover(CROPS * size, 1.2);
+      const rover = new Rover(CROPS * size, 1.2, {
+        ...{ girth: size, fore: 1.25 * size, aft: 1.85 * size },
+      });
       const turn = seed + i * 2.39996;
       const out = 2.4 + 1.5 * sqrt(i);
       rover.place([ground.at[0] + sin(turn) * out, ground.at[1], ground.at[2] + cos(turn) * out]);

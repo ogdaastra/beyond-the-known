@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Walls } from '../core/walls';
 import type { Vec3 } from '../contracts';
 import { Bed } from './beds';
 import { colossus, fan, glint, lancer, warden, wick } from './bodies';
@@ -36,6 +37,7 @@ function water(bed = -20, at: Vec3 = [0, -10, 0]): Water {
     dark: 0,
     time: 0,
     still: false,
+    walls: new Walls(),
     floor: () => bed,
     stir: () => undefined,
     halo: () => undefined,
