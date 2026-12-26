@@ -18,12 +18,17 @@ const titles = new Map(categories);
 /** What the list down the side can be on. The last three are not about one kind of thing. */
 type Kind = 'all' | FindingCategory | 'depths' | 'homes' | 'expedition';
 
+/** For so long "New" stands where the place of a find belongs. Then the place takes over. */
+const NEW_MS = 3000;
+
 const metres = (depth: number) => `${String(Math.round(depth))} m`;
 
 /** Everything found out so far, by what kind of thing it is, and what the explorer has going. */
 export class FindingsPage implements KitPage {
   private kind: Kind = 'all';
   private picked: string | null = null;
+  /** When each find was first listed as new, since the sheet came up. */
+  private readonly listedAt = new Map<string, number>();
 
   constructor(
     private readonly findings: FindingsService,
@@ -31,8 +36,13 @@ export class FindingsPage implements KitPage {
   ) {}
 
   /** Open it here the next time that it is drawn. */
-  goTo(kind: Kind): void {
+  goTo(kind: Kind, entry?: string): void {
     this.kind = kind;
+    if (entry) this.picked = entry;
+  }
+  /** The sheet has come up again: what is still unread says so once more. */
+  opened(): void {
+    this.listedAt.clear();
   }
   /** Open it on whatever came in last and was not looked at yet, if there is something. */
   catchUp(): void {
@@ -44,6 +54,17 @@ export class FindingsPage implements KitPage {
 
   private newest(): Finding[] {
     return this.findings.entries().toSorted((a, b) => b.seconds - a.seconds);
+  }
+
+  /** Both words in one spot. The style sheet fades from the one to the other. */
+  private newFirst({ id, place }: Finding): HTMLElement {
+    const now = performance.now();
+    const since = this.listedAt.get(id) ?? now;
+    this.listedAt.set(id, since);
+    const both = el('small', 'kit-when', el('span', '', 'New'), el('span', '', place));
+    // A page that is drawn again goes on from where it was.
+    both.style.setProperty('--wait', `${String(NEW_MS - (now - since))}ms`);
+    return both;
   }
 
   nodes(host: PageHost): Node[] {
@@ -125,7 +146,7 @@ export class FindingsPage implements KitPage {
       control.append(
         kindIcon(each.category),
         el('span', '', ...named(each.title, each.species)),
-        el('small', '', fresh ? 'New' : each.place),
+        fresh ? this.newFirst(each) : el('small', '', each.place),
       );
       return control;
     };

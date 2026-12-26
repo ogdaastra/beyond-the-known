@@ -348,6 +348,42 @@
 .kit-list button[data-fresh] small {
   color: var(--gold);
 }
+/* "New" for a moment, and then the place in the same spot. */
+.kit-body[data-tab='findings'] .kit-list button > small.kit-when {
+  display: grid;
+  grid-template-columns: minmax(0, auto);
+  justify-items: end;
+}
+.kit-when > span {
+  grid-area: 1 / 1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: kit-new-leaves 0.5s var(--wait) both;
+}
+.kit-when > span + span {
+  color: var(--muted);
+  animation-name: kit-place-comes;
+}
+@keyframes kit-new-leaves {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes kit-place-comes {
+  from {
+    opacity: 0;
+  }
+}
+[data-motion]:not([data-motion='full']) .kit-when > span {
+  animation-timing-function: step-end;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-when > span {
+    animation-timing-function: step-end;
+  }
+}
 .kit-title .menu-icon {
   grid-row: span 2;
   width: 2.6em;
