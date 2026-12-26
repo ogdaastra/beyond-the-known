@@ -308,8 +308,12 @@ export class KitMenu implements GameSystem {
       event.preventDefault();
       // The key of the page that is open puts it away, and so does the one for all of it.
       if (called === this.tab || (called === 'pack' && this.tab !== 'build')) this.close();
-      else if (called === 'build') this.takeUp();
-      else {
+      else if (called === 'build') {
+        // It comes out into the hand, which the menu is in the way of.
+        const refusal = this.takeOut();
+        if (refusal) this.say(refusal, 'denied');
+        else this.close();
+      } else {
         if (called === 'findings') this.findings?.catchUp();
         this.turn(OWN, called);
       }
@@ -384,21 +388,12 @@ export class KitMenu implements GameSystem {
     this.strip.style.setProperty('--count', String(pages.length));
   }
 
-  /** Building is what the habitat builder does, and so that has to be in the hand. */
-  private takeUp(): void {
-    const { services, kit, building } = this;
-    if (!services || !building) return;
-    if (kit.takeUpBuilder()) {
-      if (this.dialog.open) {
-        this.bench = null;
-        this.turn(['build'], 'build');
-      } else this.begin(null, 'build', { walk: true });
-      return;
-    }
-    const text = `Building needs a habitat builder. A fabricator can make one.`;
-    this.play('denied');
-    if (this.dialog.open) this.status.textContent = text;
-    else services.bus.emit('ui:notification', { kind: 'answer', text });
+  /** Takes the habitat builder in hand, or says why not. main.ts says how. */
+  takeOut: () => string | null = () => null;
+
+  /** What can be built. Only somebody who holds the habitat builder asks for it. */
+  openBuilding(): void {
+    if (this.building) this.begin(null, 'build', { walk: true });
   }
 
   /** Open it at a machine. They stay where that is in reach. */
@@ -1030,7 +1025,7 @@ export class KitMenu implements GameSystem {
     else if (input.wasPressed('journal')) {
       this.findings?.catchUp();
       this.begin(this.beside() ?? null, 'findings', own);
-    } else if (input.wasPressed('build')) this.takeUp();
+    }
   }
 
   dispose(): void {

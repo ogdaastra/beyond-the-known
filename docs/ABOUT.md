@@ -48,7 +48,7 @@ pointer while that is up, and you can walk about as ever. Click one of its signs
 and click it again to make it. Push the pointer to an edge of the screen to look round. The hologram folds away when you
 leave, or with Close or Esc, and E calls it back. Whether it opens by itself, and how far the view follows the pointer, is
 in the settings. Rooms and vehicles are put up with the habitat builder, which N takes in
-hand. Esc stops the game for its settings, keybinds and saves.
+hand and puts away. With it in hand, E shows what there is to build, unless you look at something else to use. Esc stops the game for its settings, keybinds and saves.
 
 In the Atlas, Space burns the jets, C lets go of a wall, and F cuts or lifts what you look at. Space and C
 held together drop its ballast under water, and it comes up.

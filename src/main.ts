@@ -1227,7 +1227,9 @@ async function boot(): Promise<void> {
         vehicles?.changed();
         cabs?.changed();
       },
-      aboard: () => !!cabs?.aboard,
+      aboard: () => !!cabs?.aboard || !!vehicles?.piloted,
+      focus: () => (vehicles?.active || seat?.taken ? 'use' : interaction.kind),
+      list: () => menu?.openBuilding(),
       stand: (vehicle, aim) => cabs?.site(vehicle, aim) ?? null,
     });
     settings.hands.loosens = () => !!builder?.loosens;
@@ -1281,6 +1283,7 @@ async function boot(): Promise<void> {
     const homes = new HomePage(kit, habitats, wayBack);
     const building = new BuildPage(kit, builder);
     menu = new KitMenu(uiRoot, kit, use, building, homes, watch.page, () => cabs?.driven);
+    menu.takeOut = () => builder?.takeOut() ?? null;
     systems.push(
       survival,
       deposits,

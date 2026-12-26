@@ -155,6 +155,12 @@ export class InteractionSystem implements GameSystem {
     return this.focused?.verb === 'scan';
   }
 
+  /** What the look is on: something to use, only a find to scan, or nothing. */
+  get kind(): 'use' | 'scan' | null {
+    if (!this.focused) return null;
+    return this.focused.verb === 'scan' ? 'scan' : 'use';
+  }
+
   private focus(target: Target | null): void {
     if (this.focused === target) return;
     this.focused = target;
