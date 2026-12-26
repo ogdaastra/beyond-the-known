@@ -439,7 +439,7 @@ interface Registrar {
     id: EntityId,
     verb: InteractionVerb,
     site?: undefined,
-    label?: () => { readonly text: string; readonly blocked?: boolean },
+    label?: () => { readonly text: string; readonly blocked?: boolean } | null,
   ): Unsubscribe;
   relabel(): void;
 }
@@ -567,15 +567,13 @@ export class SurveyCraft implements GameSystem {
       );
     this.colliders.push(physics.addCollider(ramp()));
     this.off.push(
-      this.interactions.register(benchTarget, 'use', undefined, () => ({
-        text: 'Bodger · make something',
-      })),
+      // Its menu opens by itself.
+      this.interactions.register(benchTarget, 'use', undefined, () => null),
       this.interactions.register(lockerTarget, 'use', undefined, () => ({ text: 'Locker' })),
       this.interactions.register(chargerTarget, 'use', undefined, () =>
         this.kit.chargerLabel(this.kit.charger, this.bench.power),
       ),
       bus.on('interaction:performed', ({ target }) => {
-        if (target === benchTarget) this.open(this.bench, 'make', maker);
         if (target === lockerTarget) this.open(this.bench, 'pack');
         if (target === chargerTarget) this.tend(services);
       }),

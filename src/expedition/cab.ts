@@ -41,7 +41,12 @@ export interface PromptLabel {
   readonly name?: string;
 }
 interface Registrar {
-  register(id: EntityId, verb: 'use', site?: undefined, label?: () => PromptLabel): Unsubscribe;
+  register(
+    id: EntityId,
+    verb: 'use',
+    site?: undefined,
+    label?: () => PromptLabel | null,
+  ): Unsubscribe;
   relabel(): void;
 }
 
@@ -655,7 +660,7 @@ export abstract class Cab<M extends Machine = Machine> {
     services: GameServices,
     vessel: Vessel,
     parts: readonly Fixture[],
-    words: Readonly<Record<string, () => PromptLabel>>,
+    words: Readonly<Record<string, () => PromptLabel | null>>,
   ): void {
     const id = this.name(vessel);
     this.strip();
@@ -670,7 +675,7 @@ export abstract class Cab<M extends Machine = Machine> {
     this.room?.dispose();
     this.room = null;
   }
-  protected label(off: Unsubscribe[], id: string, text: () => PromptLabel): void {
+  protected label(off: Unsubscribe[], id: string, text: () => PromptLabel | null): void {
     off.push(this.interactions.register(entityId(id), 'use', undefined, text));
   }
   /** One solid part of a parked hull, given in the hull's own frame. */

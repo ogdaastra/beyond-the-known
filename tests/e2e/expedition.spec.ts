@@ -21,9 +21,9 @@ test(
     await gather(page, await nearest(page, 'dep_iron_slate', 1), /Gather/, /4 in pack|of/i);
 
     await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
-    await expect(prompt(page)).toContainText('Bodger');
-    await page.keyboard.press('e');
+    // This window has no room for a hologram. An ordinary menu opens by itself instead.
     await expect(menu(page)).toBeVisible();
+    await expect(prompt(page)).toBeHidden();
     await expect(page.locator('.pause-menu')).toBeHidden();
     await make(page, 'Horn cord');
     await make(page, 'Flakeiron plate');
