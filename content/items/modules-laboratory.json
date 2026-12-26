@@ -21,7 +21,7 @@
     "id": "itm_pearl_bank",
     "name": "Pearl bank",
     "category": "equipment",
-    "description": "Three pearls in a row, bedded in brine rose. The Navvy feels steadier with it aboard.",
+    "description": "Three pearls set in brine rose. It gives the Navvy more charge and makes it harder to damage.",
     "stack": 1,
     "icon": "long_cells",
     "tint": "#f0aea6",

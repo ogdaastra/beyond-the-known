@@ -405,6 +405,8 @@ function wall(m: Mason) {
       a = b;
       const top = (turn: number) => min(low + tall, base + 0.5 + crest(turn));
       if (end - start < 0.03 || max(top(start), top(end)) - low < 0.12) continue;
+      // Where no metal lies on top, only whole stones are left.
+      if (start < from + 0.3 && min(top(start), top(end)) - low < 0.3) continue;
       const chance = pick(row, start, 3);
       hoop(
         m,

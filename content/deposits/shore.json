@@ -180,7 +180,7 @@
   {
     "schemaVersion": 1,
     "id": "dep_amber_resin",
-    "name": "Squatpot",
+    "name": "Gluepot",
     "species": "Resinocista sessilis",
     "model": "resin_pod",
     "yields": [{ "item": "itm_amber_resin", "count": 2 }],

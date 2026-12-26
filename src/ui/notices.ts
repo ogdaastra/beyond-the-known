@@ -198,8 +198,8 @@ export function createNotices(root: HTMLElement) {
             way: !done
               ? `${String(needed - found)} more to scan`
               : recipe.startsWith('veh_')
-                ? 'Brickie'
-                : 'Bodger',
+                ? 'Build it with the brickie'
+                : 'Make it at a bodger',
           });
         }),
         bus.on('save:loaded', () => {
