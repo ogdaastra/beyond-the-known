@@ -1,3 +1,4 @@
+import { Sphere } from 'three';
 import { depositModel } from './deposit-models';
 import { buffersOf, pack, type Packed } from './packed';
 
@@ -18,7 +19,7 @@ self.onmessage = ({ data: { id, model, look } }: MessageEvent<FindRequest>) => {
   const { geometry, looks } = depositModel(model);
   const made = (looks?.[look] ?? geometry)();
   if (!made.boundingSphere) made.computeBoundingSphere();
-  const { center, radius } = made.boundingSphere ?? { center: { x: 0, y: 0, z: 0 }, radius: 1 };
+  const { center, radius } = made.boundingSphere ?? new Sphere(undefined, 1);
   const shape = pack(made);
   self.postMessage(
     { id, shape, ball: [center.x, center.y, center.z, radius] } satisfies FindReply,

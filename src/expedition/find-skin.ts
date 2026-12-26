@@ -105,6 +105,23 @@ const lit = /* glsl */ `
       float through = max(0.0, -dot(normal, toward)) * (0.5 * findLeaf + 0.34 * findGlass);
       reflectedLight.directDiffuse += beam * diffuseColor.rgb * diffuseColor.rgb * through * 0.32;
     #endif
+    // What is white and stands in a lamp or the noon sun keeps its shape.
+    float peak = max(max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g),
+      reflectedLight.directDiffuse.b);
+    float over = max(0.0, peak - 0.6);
+    reflectedLight.directDiffuse *= (peak - over + over / (1.0 + 2.4 * over)) / max(peak, 1e-4);
+  }
+`;
+
+/** Down in the dark a lamp is all the light there is, and anything pale would be one white spot. */
+const dimmed = /* glsl */ `
+  {
+    float murk = smoothstep(8.0, 30.0, seaEyeDepth)
+      * smoothstep(0.12, 0.6, dot(diffuseColor.rgb, vec3(0.3333)));
+    float front = max(0.0, dot(normal, normalize(vViewPosition)));
+    diffuseColor.rgb *= 1.0 - murk * (0.86 - 0.42 * front * front);
+    reflectedLight.directDiffuse *= 1.0 - 0.6 * murk;
+    totalEmissiveRadiance *= 1.0 - 0.5 * murk;
   }
 `;
 
@@ -140,7 +157,10 @@ function grow(shader: WebGLProgramParametersWithUniforms): void {
           totalEmissiveRadiance *= 0.1 + 0.9 * smoothstep(0.15, 0.6, findGloss);
         #endif`,
       )
-      .replace('#include <lights_fragment_end>', lit);
+      .replace(
+        '#include <lights_fragment_end>',
+        shader.fragmentShader.includes('seaEyeDepth') ? lit + dimmed : lit,
+      );
 }
 
 export interface FindLook {

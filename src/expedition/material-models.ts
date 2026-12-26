@@ -404,7 +404,7 @@ function rainFunnel(open: number): BufferGeometry {
         },
         [[0.93, 1.12], [0.985, 1.1], [1, 1.02], [0.965, 0.95], [0.86, 0.87], [0.68, 0.72], [0.46, 0.52], [0.24, 0.32], [0.08, 0.17], [-0.02, 0.1]].map(([y = 0, r = 0]) => [y * deep, lerp(r * (0.35 + 0.9 * sin(PI * min(1, 1.12 - y))), r, open) * wide] as const), // prettier-ignore
         45,
-        { steps: 20, lobes: ribs, depth: lerp(0.2, 0.05, open), twist: 2.6 * (1 - open) },
+        { steps: 20, lobes: ribs, depth: lerp(0.2, 0.016, open), twist: 2.6 * (1 - open) },
       );
       // It fills once it is half open.
       const full = folded(2 * open - 1);
@@ -536,11 +536,10 @@ function gapeClam(open: number): BufferGeometry {
         const rib = cos(across * RIBS * PI);
         const reach =
           v * 0.64 * (1 - 0.3 * across * across) * (1 + 0.055 * rib * v) - 0.012 * inner;
-        const side = sin(across * 1.25) * 0.62 * (0.22 + 0.78 * v ** 0.8);
-        const dome =
-          0.27 * sin(PI * (0.12 + 0.8 * v)) * (1 - 0.5 * across * across) +
-          0.026 * rib * smooth(v, 0.1, 0.8);
-        const y = up * (dome - 0.028 * inner * (1 - 0.5 * v));
+        const side = sin(across * 1.25) * (0.62 - 0.02 * inner) * (0.22 + 0.78 * v ** 0.8);
+        // A ridge of the one lies in a furrow of the other, so that they close all along the lip.
+        const dome = 0.27 * sin(PI * (0.12 + 0.88 * v)) * (1 - 0.5 * across * across);
+        const y = up * (dome - 0.028 * inner * (1 - 0.5 * v)) + 0.036 * rib * smooth(v, 0.1, 0.9);
         const at = c.point(
           side,
           0.2 + y * co + reach * s,
@@ -564,39 +563,43 @@ function gapeClam(open: number): BufferGeometry {
       return dim(back, 0.86 + 0.14 * rise);
     });
   };
-  valve(-0.05, -1);
-  valve(lerp(0.05, 1.05, open), 1);
-  // The frill of the animal itself, drawn in while it is shut and back from the light.
+  valve(-0.03, -1);
+  valve(lerp(0.01, 1.05, open), 1);
+  // The animal itself lies in it, drawn in while it is shut and spread to its frill in the light.
   const out = folded(open * 2);
-  for (const [k, reach] of [0.17, 0.12, 0.06].entries()) {
-    const line = Array.from({ length: 41 }, (_, i): Triple => {
-      const across = (i / 40 - 0.5) * 2;
-      const wave = sin(i * (0.9 + 0.13 * k) + k * 2);
-      return [
-        sin(across * 1.2) * (0.5 - 0.05 * k),
-        0.17 + 0.014 * k + 0.03 * wave * out,
-        reach - 0.34 * across * across + 0.022 * wave * out,
-      ];
-    });
-    c.leaf(
-      ({ v, u }) => {
-        const spot = smooth(sin(u * 130 + k) * sin(v * 5 + 1), 0.3, 0.8);
-        const skin = blend(shade(0x24485f, 0.4), shade(0x4fa9bd, 0.46), 0.5 + 0.5 * v);
-        return blend(skin, shade(0xb4f7ee, 0.5), 0.7 * spot + 0.3 * smooth(v, 0.6, 1));
-      },
-      line,
-      { side: [0, 0.5, 1], width: () => 0.12 * out, cup: 0.3, ripple: [11, 0.4], across: 5 },
-    );
-  }
+  const [ROUND, WAYS] = [84, 11];
+  let first = -1;
+  for (let k = 0; k < WAYS; k++)
+    for (let i = 0; i <= ROUND; i++) {
+      const [t, a] = [k / (WAYS - 1), (i / ROUND) * TAU];
+      const wave = sin(a * 13 + 1.6 * sin(a * 3)) * t ** 3;
+      const wide = t * lerp(0.72, 1 + 0.035 * wave, out);
+      const at = c.point(
+        cos(a) * 0.55 * wide * (1 - 0.12 * sin(a)),
+        0.1 + 0.075 * (1 - t) ** 0.7 + (0.115 * t ** 4 + 0.034 * wave) * out,
+        -0.05 + sin(a) * 0.35 * wide,
+        t,
+        i / ROUND,
+        wave,
+      );
+      if (first < 0) first = at;
+    }
+  c.weave(first, WAYS, ROUND + 1);
+  c.finish(({ u, v, rise }) => {
+    const skin = blend(shade(0x1c3d55, 0.42), shade(0x3f9db4, 0.46), smooth(u, 0.2, 0.9));
+    const spot = smooth(sin(u * 41 + 3 * sin(v * 60)) * sin(v * 113 + 2 * u), 0.35, 0.8);
+    const marked = blend(skin, shade(0x9df0ea, 0.5), 0.75 * spot * smooth(u, 0.35, 0.7));
+    return blend(marked, shade(0xd8fff2, 0.5), 0.7 * smooth(u, 0.93, 1) + 0.12 * rise);
+  });
   c.rock(({ up }) => blend(shade(0x2b2438, 0.8), shade(0xc3b1e0, 0.9), smooth(up, 0.1, 1)), {
-    at: [0.02, 0.22, -0.1],
-    size: 0.09 * out,
+    at: [0.02, 0.23, -0.1],
+    size: 0.088 * out,
     seed: 3,
     cuts: 0,
     lump: 0.02,
     rough: 0,
   });
-  c.rock(bare(0x4a4f4c, 0x8b948e, 0x9b9a86), { at: [0, -0.02, -0.1], size: [0.5, 0.12, 0.38], seed: 11 }); // prettier-ignore
+  c.rock(bare(0x4a4f4c, 0x8b948e, 0x9b9a86), { at: [0, -0.14, -0.1], size: [0.52, 0.1, 0.4], seed: 11 }); // prettier-ignore
   return c.build(0.14);
 }
 

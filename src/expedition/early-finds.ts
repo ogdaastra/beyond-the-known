@@ -52,7 +52,7 @@ interface Sprinkle {
 
 export function sandDrift(): BufferGeometry {
   const c = new Carver();
-  const [pale, gold, damp, iron] = [0xf7e3b4, 0xe3c88f, 0xc2a26c, 0x7a6449].map((t) => shade(t));
+  const [pale, gold, damp, iron] = [0xecc98c, 0xd6ae70, 0xb48a56, 0x6f583d].map((t) => shade(t));
   if (!pale || !gold || !damp || !iron) throw new Error('No sand');
   // The wind or the swell left it in ripples, steep on one side, and they fork here and there.
   const ripple = (x: number, z: number) => {
@@ -94,7 +94,7 @@ export function sandDrift(): BufferGeometry {
 export function slateStack(): BufferGeometry {
   const c = new Carver();
   const roll = dice(11);
-  const [deep, blue, grey] = [shade(0x4b586a, 0.1), shade(0x64738a, 0.12), shade(0x7d8b9e, 0.12)];
+  const [deep, blue, grey] = [shade(0x4d5560, 0.1), shade(0x666f7b, 0.12), shade(0x828a93, 0.12)];
   const [rust, silt] = [shade(0xa8542f), shade(0x9b9a8a)];
   /** Split along its grain: the flat sides are bright, and the broken edges show the layers. */
   const sheet =
@@ -115,19 +115,19 @@ export function slateStack(): BufferGeometry {
   for (let i = 0; i < 11; i++) {
     const wide = 1.04 - i * 0.062 + roll(-0.05, 0.05);
     const thick = roll(0.034, 0.082);
-    c.slab(sheet(i), [wide, thick, wide * roll(0.66, 0.8)], 20 + i, {
+    c.slab(sheet(i), [wide, thick, wide * roll(0.62, 0.86)], 20 + i, {
       at: [roll(-0.07, 0.07), y, roll(-0.05, 0.05)],
-      turn: [roll(-0.035, 0.035), i * 0.27 + roll(-0.2, 0.2), roll(-0.045, 0.045)],
-      corners: 9,
+      turn: [roll(-0.035, 0.035), i * 0.27 + roll(-0.4, 0.4), roll(-0.045, 0.045)],
+      corners: 6 + ((i * 5) % 4),
       bevel: 0.2,
     });
     y += thick * 0.9;
     // A rust line gives the metal away.
     if (i === 4 || i === 7)
-      c.slab(dim(rust, 1.15), [wide * 0.8, 0.018, wide * 0.6], 50 + i, {
+      c.slab(dim(rust, 0.86), [wide * 0.9, 0.022, wide * 0.64], 50 + i, {
         at: [0.01, y - 0.004, 0],
-        turn: [0, i, 0],
-        corners: 10,
+        turn: [0, i * 0.27, 0],
+        corners: 9,
       });
   }
   // Sheets have slipped off and lean against the pile.
@@ -711,7 +711,7 @@ export function shellBed(): BufferGeometry {
   const c = new Carver();
   const roll = dice(17);
   const [cream, sand] = [shade(0xf3e6d2, 0.05), shade(0xc0ab8d)];
-  c.bed(({ rise, u }) => blend(sand, cream, 0.5 + 0.8 * rise - 0.2 * u), 0.78, 0.07, 8, {
+  c.bed(({ rise, u }) => blend(sand, cream, 0.5 + 0.8 * rise - 0.2 * u), 0.72, 0.07, 8, {
     rough: 0.035,
     rings: 12,
     sides: 40,
@@ -724,7 +724,7 @@ export function shellBed(): BufferGeometry {
   const kind = (i: number) => kinds[i % kinds.length] ?? ([sand, cream, cream] as const);
   for (let i = 0; i < 17; i++) {
     const [a, r] = [i * TURN, 0.06 + 0.6 * Math.sqrt(i / 17)];
-    const s = lerp(0.23, 0.12, i / 17) * roll(0.8, 1.2);
+    const s = lerp(0.31, 0.16, i / 17) * roll(0.8, 1.2);
     // Some lie open side up.
     const over = i % 4 === 2;
     valve(c, s, kind(i), i % 3 === 1 ? 5 : 9, {
@@ -738,9 +738,9 @@ export function shellBed(): BufferGeometry {
         : [roll(-0.4, 0.4), roll(0, TAU), roll(-0.35, 0.35)],
     });
   }
-  whelk(c, 0.21, kind(1), { at: [0.16, 0.12, 0.1], turn: [1.35, 0.4, 0.5] });
-  whelk(c, 0.14, kind(0), { at: [-0.34, 0.09, 0.3], turn: [1.5, 0, -1.9] });
-  whelk(c, 0.1, kind(2), { at: [0.36, 0.07, -0.34], turn: [1.2, 1, 2.6] });
+  whelk(c, 0.26, kind(1), { at: [0.16, 0.12, 0.1], turn: [1.35, 0.4, 0.5] });
+  whelk(c, 0.19, kind(0), { at: [-0.34, 0.09, 0.3], turn: [1.5, 0, -1.9] });
+  whelk(c, 0.14, kind(2), { at: [0.36, 0.07, -0.34], turn: [1.2, 1, 2.6] });
   sprinkle(c, [cream, sand, shade(0xe2b7a4, 0.1)], 26, 6, {
     size: 0.02,
     to: 0.7,
