@@ -129,8 +129,9 @@ export class Coast {
     const seconds = depth > 0 ? 0.14 : 0.32;
     const { air, gale, surf, deep } = this.strands;
     const from = [-drift[0], 0, -drift[1]] as const;
-    air.lean(from, Math.hypot(...from) * 0.45);
-    gale.lean(from, Math.hypot(...from) * 0.75);
+    // Wind has a side, and rain has none: that is how the two are told apart with the eyes shut.
+    air.lean(from, Math.hypot(...from) * 0.9);
+    gale.lean(from, Math.hypot(...from) * 0.96);
     // On a beach the waves are on one side. On a rock among them they are on all sides.
     const side = depth > 0 ? 0 : Math.hypot(...this.water);
     const [wx, , wz] = this.water;
