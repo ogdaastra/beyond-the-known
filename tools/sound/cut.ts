@@ -66,6 +66,21 @@ for (const source of sources)
     const wanted = !only || cut.name === only;
     const path = wanted ? fetched(source.file) : '';
     const filters = filtersOf(cut);
+    if (cut.slot) {
+      const length = Math.round(cut.slot * RATE);
+      const row = new Float32Array(length * cut.at.length);
+      for (const [i, [from, to]] of wanted ? cut.at.entries() : []) {
+        const [one] = shape([...decode(path, { from, to, channels: 1, filters })], cut);
+        if (!one || one.length > length) throw new Error(`${cut.name} does not fit its slot`);
+        const level = 1 / Math.max(1e-6, peak([one]));
+        row.set(
+          one.map((value) => value * level),
+          i * length,
+        );
+      }
+      takes.push({ from: [source], sides: wanted ? [row] : [] });
+      continue;
+    }
     for (const [from, to] of cut.at)
       takes.push({
         from: [source],

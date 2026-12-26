@@ -15,6 +15,15 @@ export interface Cut {
   readonly fade?: readonly [number, number];
   /** Seconds that the end runs into the start, for something that goes on. */
   readonly loop?: number;
+  /** Which microphone of two to take. Without it both are mixed, which blurs what only one is close to. */
+  readonly side?: 0 | 1;
+  /**
+   * From 0 to 1, where 1 is the loudest a tape can hold. A single hit above this, such as one leaf
+   * beside the microphone, is turned down for as long as it lasts, or a loop would be known by it.
+   */
+  readonly hits?: number;
+  /** Seconds. Puts all of `at` into one file, equally loud, each at the start of so long a stretch. */
+  readonly slot?: number;
   /** Only for something all round, such as rain. It takes twice the room. */
   readonly stereo?: true;
 }
