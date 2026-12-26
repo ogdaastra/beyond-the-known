@@ -635,5 +635,63 @@
     "reveals": ["pat_orderly_descent_trace", "pat_dual_coupler_symmetry"],
     "prerequisites": [],
     "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_worn_rim",
+    "region": "drowned_expanse",
+    "type": "artifact",
+    "title": "Worn rim",
+    "observation": "Another bowl with air in it, and two bands of light. The rim has been worn smooth in two places, a shoulder's width apart. Hands did that, coming up out of the dark and grabbing for the same spot. The water over it is exactly twice as deep as over the first.",
+    "trigger": "scan",
+    "location": {
+      "position": [36, -72, -296],
+      "radius": 5
+    },
+    "relatedDiscoveries": ["ruins_bowl_of_air", "expanse_strung_pebbles"],
+    "reveals": ["pat_downward_orientation"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_strung_pebbles",
+    "region": "drowned_expanse",
+    "type": "artifact",
+    "title": "Nine pebbles",
+    "observation": "Three bands of light on this one. Inside, just over the water, is a shelf with nine pebbles threaded on a wire. They are beach stones. Each has been carried down from the shore and no two are from the same rock.",
+    "trigger": "scan",
+    "location": {
+      "position": [68, -108, -340],
+      "radius": 5
+    },
+    "relatedDiscoveries": ["expanse_worn_rim", "expanse_hung_bowl"],
+    "reveals": ["pat_downward_orientation"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_hung_bowl",
+    "region": "drowned_expanse",
+    "type": "artifact",
+    "title": "The hanging bowl",
+    "observation": "The ground is too steep for legs here, so the fourth bowl hangs on a chain from an arm of stone. Four bands of light. The rail inside is still sharp from the tool that cut it, and there is no shelf.",
+    "trigger": "scan",
+    "location": {
+      "position": [84, -144, -416],
+      "radius": 5
+    },
+    "storyMoment": {
+      "kind": "witness",
+      "motif": [2, 4, 1],
+      "heading": "The end of the chain",
+      "body": "Nothing hangs below this one. Down the slope there are no more bubbles, only the dark. Whoever built it would have looked at that for as long as the air lasted and then gone back up.",
+      "caption": "A chain takes the weight."
+    },
+    "relatedDiscoveries": ["expanse_strung_pebbles", "expanse_long_line_reel"],
+    "reveals": ["pat_downward_orientation"],
+    "prerequisites": [],
+    "spoilerTier": 2
   }
 ]

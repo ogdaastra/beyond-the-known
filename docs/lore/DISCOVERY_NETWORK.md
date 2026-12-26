@@ -13,7 +13,7 @@ See [BASIN_PLACEMENT.md](BASIN_PLACEMENT.md) for how that looks on the ground.
 
 There are no chapters and no order. `content/story/chain1_slice.json` holds two things:
 
-- **Threads.** Twelve open questions. Each opens with whichever of its finds comes first, on land or in the
+- **Threads.** Thirteen open questions. Each opens with whichever of its finds comes first, on land or in the
   sea. `leads` point to finds still to be made, and all of them lie in the sea. `also` lists other finds
   that bear on it. `answer` is the insight that closes it, and `realisations` are others on the way.
 - **Depths.** The layers of the sea, one for each suit: 28, 50, 140, 330, 560, 690
@@ -32,6 +32,7 @@ There are no chapters and no order. `content/story/chain1_slice.json` holds two 
 | `thr_kept_time`       | `ins_opt_living_instruments`      | behind the last door, or less      |
 | `thr_where_they_went` | `ins_rev3_living_sustain`         | 212 m                              |
 | `thr_the_hall`        | `ins_rev4_maintained_chord`       | behind the last door               |
+| `thr_first_way_down`  | `ins_opt_one_breath_at_a_time`    | 108 m                              |
 | `thr_first_count`     | `ins_sounding_learned_by_ear`     | 650 m                              |
 | `thr_the_call`        | `ins_sounding_room_for_an_answer` | the last floor, at 745 m           |
 

@@ -7,6 +7,7 @@ import { scannable } from '../../src/gameplay/scanner-system';
 import { mountBasin } from '../../src/world/basin';
 import { mountCity } from '../../src/world/city';
 import type { CityServices } from '../../src/world/city/mason';
+import { mountDescent } from '../../src/world/descent';
 import { mountExpanse } from '../../src/world/expanse';
 import { mountFracture } from '../../src/world/fracture';
 import { mountHollow } from '../../src/world/hollow';
@@ -112,6 +113,7 @@ beforeAll(async () => {
     mountFracture(services),
     mountHollow(services),
     mountWrecks(services),
+    mountDescent(services),
     works,
   ])
     drop.push(() => {
