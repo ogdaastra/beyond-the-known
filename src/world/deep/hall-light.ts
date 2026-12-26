@@ -21,7 +21,7 @@ const lit: readonly Lit[] = halls
     const [x, z, r, floor, roof] = room;
     // No two of them are lit from the same side, or as brightly as each other.
     const turn = 2.4 * i;
-    const power = 1.9 + 1.5 * ((i * 0.618) % 1);
+    const power = 2.2 + 1.0 * ((i * 0.618) % 1);
     const make = (off: number, up: number, reach: number, full: Vec3) => {
       const colour: [number, number, number] = [0, 0, 0];
       const at: Vec3 = [
@@ -34,7 +34,7 @@ const lit: readonly Lit[] = halls
     };
     return {
       room,
-      glows: [make(0.2, 0.96, 0.55 * r, BEARDS), make(-1, 0.35, 0.55 * r, RIME)],
+      glows: [make(0.2, 0.96, 0.7 * r, BEARDS), make(-1, 0.35, 0.7 * r, RIME)],
     };
   });
 const none: readonly SeaGlow[] = [];
