@@ -782,10 +782,10 @@ export function createRenderSystem(
       });
       service.connect(services.bus);
       service.setWaterSurfaces(services.world.waterSurfaces ?? []);
-      if (import.meta.env.DEV || new URLSearchParams(window.location.search).has('debug')) {
-        const { installDebugMenu } = await import('./debug-menu');
-        removeMenu = installDebugMenu(services);
-      }
+      const { installDebugMenu } = await import('./debug-menu');
+      removeMenu = installDebugMenu(services, {
+        teleport: import.meta.env.DEV || new URLSearchParams(window.location.search).has('debug'),
+      });
     },
     update: (dt) => {
       // Settings can change on restore or while paused. Keep manual overrides

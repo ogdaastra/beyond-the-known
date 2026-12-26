@@ -184,7 +184,7 @@ export class BrowserInput implements InputService {
         if (event.code === 'Escape' && doc.querySelector('dialog[open]')) return;
         if (!actions.some((action) => this.layout[action].includes(event.code))) return;
         // Engine tools listen on window and ignore already-cancelled key events.
-        if (event.code !== 'Backquote') event.preventDefault();
+        if (!this.layout.debug_menu.includes(event.code)) event.preventDefault();
         if (!event.repeat) this.press(event.code);
       },
       options,
