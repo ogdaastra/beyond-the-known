@@ -107,14 +107,14 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     wet: true,
   }),
   // What is picked up, cut and broken.
-  cue('gather_stone', { takes: takes('tools/stone-small', 4), gain: 0.14, vary: 0.06 }),
+  cue('gather_stone', { takes: takes('tools/stone-small', 4), gain: 0.3, vary: 0.06 }),
   cue('gather_crystal', { takes: takes('tools/crystal', 3), gain: 0.18, vary: 0.05 }),
   cue('gather_plant', { takes: takes('tools/plant', 3), gain: 0.35, vary: 0.08 }),
   cue('gather_grain', { takes: takes('tools/grain', 3), gain: 0.43, vary: 0.07 }),
   cue('item_gained', { takes: takes('tools/stow', 3), gain: 0.16, vary: 0.05, wet: true }),
   cue('break_rock', { takes: takes('tools/pick', 4), gain: 0.24, vary: 0.06 }),
-  cue('rock_fall', { takes: takes('tools/stone-fall', 3), gain: 0.13, vary: 0.05 }),
-  cue('seam_free', { takes: takes('tools/seam-free', 1), gain: 0.13, vary: 0.04 }),
+  cue('rock_fall', { takes: takes('tools/stone-fall', 3), gain: 0.3, vary: 0.05 }),
+  cue('seam_free', { takes: takes('tools/seam-free', 1), gain: 0.2, vary: 0.04 }),
   cue('held_metal', {
     takes: takes('tools/metal-held', 3),
     gain: 0.15,
@@ -362,7 +362,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('atlas_step', { takes: takes('tools/footfall', 4), gain: 0.09, vary: 0.05, carry: 7 }),
   cue('atlas_step_wet', {
     takes: takes('tools/footfall-wet', 3),
-    gain: 0.12,
+    gain: 0.2,
     vary: 0.06,
     carry: 7,
     speed: 0.8,
@@ -412,7 +412,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   }),
   ...spoken('atlas_break', 'Rock cracks, and a block comes loose.', {
     takes: takes('tools/stone-fall', 3),
-    gain: 0.2,
+    gain: 0.46,
     vary: 0.05,
     carry: 14,
     speed: 0.6,

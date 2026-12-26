@@ -103,7 +103,8 @@ import { Expedition, type Bench } from './expedition/expedition';
 import { BuildPage } from './expedition/build-page';
 import { Builder } from './expedition/builder';
 import { habitatGround, keepOpen } from './expedition/habitat-ground';
-import { resettle } from './expedition/resettle';
+import { resettle, type Survey } from './expedition/resettle';
+import { Unstuck } from './expedition/unstuck';
 import { HabitatSystem } from './expedition/habitat-system';
 import { HomePage } from './expedition/home-page';
 import { HomeWatch } from './expedition/home-watch';
@@ -434,6 +435,15 @@ async function boot(): Promise<void> {
   // The range keeps its own saves. Mock IDs and flat-ground poses cannot enter the basin.
   const slot = saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
   const discovery = new DiscoveryEngine({ content, bus, clock });
+  const survey = (land: StreamedWorld): Survey => ({
+    ...habitatGround(services),
+    landing: land.spawnPoint(),
+    stand: (craft, x, z, heading) => cabs?.stand(craft, x, z, heading) ?? null,
+    async load(at) {
+      await land.prepareGround(at);
+      await land.settled();
+    },
+  });
   const persistence = new Persistence({
     bus,
     clock,
@@ -461,16 +471,7 @@ async function boot(): Promise<void> {
           const position = await resettle(
             { habitats: kit.habitats, fleet: kit.fleet, bags: kit.survival.bags },
             { position: saved.position, wet: kept },
-            {
-              ...habitatGround(services),
-              landing: streamed.spawnPoint(),
-              kept: (at) => sameLand(saved.land, at),
-              stand: (craft, x, z, heading) => cabs?.stand(craft, x, z, heading) ?? null,
-              async load(at) {
-                await streamed.prepareGround(at);
-                await streamed.settled();
-              },
-            },
+            { ...survey(streamed), kept: (at) => sameLand(saved.land, at) },
           );
           await streamed.prepareGround(position);
           provider.restore({
@@ -809,6 +810,27 @@ async function boot(): Promise<void> {
       : undefined;
   if (lesson) persistence.register(lesson.saveProvider());
   const titled = streamed && (!params.has('debug') || params.has('title'));
+  const unstuck =
+    streamed && kit && !orbitOnly
+      ? new Unstuck({
+          feet: () => player.feet,
+          mode: () => player.movementMode,
+          vessel: () => vehicles?.piloted ?? cabs?.aboard ?? null,
+          survey: () => survey(streamed),
+          async move(to, aboard) {
+            player.setRelocating(true);
+            try {
+              await streamed.prepareGround(to);
+              await streamed.settled();
+              if (!aboard) player.setDown(to, player.saveProvider().capture().yaw);
+            } finally {
+              player.setRelocating(false);
+            }
+            // Every vehicle listens for this, and takes whoever is in it along.
+            if (aboard) bus.emit('debug:teleport-requested', { position: to });
+          },
+        })
+      : undefined;
   const pauseMenu = createPauseMenu(
     uiRoot,
     settings,
@@ -816,6 +838,7 @@ async function boot(): Promise<void> {
     streamed && !orbitOnly
       ? {
           playOpening,
+          ...(unstuck && { unstuck: () => void unstuck.free() }),
           ...(difficulty && { difficulty }),
           ...(titled && { quit: () => saves.quit() }),
         }
@@ -844,6 +867,7 @@ async function boot(): Promise<void> {
   );
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
+    ...(unstuck ? [unstuck] : []),
     createRenderSystem(
       render,
       streamed ? () => settings.values.reducedMotion : undefined,
