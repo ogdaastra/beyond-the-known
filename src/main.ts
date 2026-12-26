@@ -201,6 +201,7 @@ import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
+import { OpenAir } from './open-air';
 import { Feeling } from './feeling';
 import { Nerves } from './nerves';
 import { quietSea } from './quiet-sea';
@@ -658,6 +659,7 @@ async function boot(): Promise<void> {
       kit.survival.oneLife = oneLife;
     },
   };
+  let openAir: OpenAir | undefined;
   const player: FirstPersonController = new FirstPersonController(
     streamed
       ? {
@@ -665,6 +667,7 @@ async function boot(): Promise<void> {
           hasReserve: () => gear.reserve,
           ...(suit && { suit: () => suit }),
           gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
+          toss: (at, depth, out) => openAir?.toss(at, depth, out) ?? false,
           shove: () => land?.shove ?? townsfolk?.shove ?? null,
           // It does not pull while their hands are on their mask, or on a tool.
           ...(skimmer && {
@@ -1830,17 +1833,18 @@ async function boot(): Promise<void> {
       ),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
-    if (sky)
-      systems.push(
-        localWeather(sky, audio, services, {
-          walls: (at) =>
-            !!vehicles?.piloted ||
-            !!cabs?.sheltered ||
-            !!ears?.underRock ||
-            !!(kit && enclosureAt(kit, at)),
-          still: () => settings.values.reducedMotion,
-        }),
-      );
+    if (sky) {
+      const around = {
+        walls: (at: Vec3) =>
+          !!vehicles?.piloted ||
+          !!cabs?.sheltered ||
+          !!ears?.underRock ||
+          !!(kit && enclosureAt(kit, at)),
+        still: () => settings.values.reducedMotion,
+      };
+      openAir = new OpenAir(sky, audio, services, around);
+      systems.push(localWeather(sky, audio, services, around), openAir);
+    }
     if (music && kit && ears) {
       const sea = systems.find((system) => system instanceof LivingSea);
       const deep = systems.find((system) => system instanceof DeepLife);

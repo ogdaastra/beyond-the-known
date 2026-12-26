@@ -376,7 +376,8 @@ export function createThreeRenderService(
       const pixel = (camera.fov * Math.PI) / 180 / tall();
       atmosphere.follow(look, sky, reducedMotion, pixel);
       daylight?.apply(look, flash);
-      water.setWeather(sky.wind, sky.rain);
+      // The sea is slower than the wind: it gets up behind it, and lies down long after it.
+      water.setWeather(Math.max(0.6 * sky.wind, 0.25 + 0.75 * (sky.sea ?? 0)), sky.rain);
       // Stone wets in under a minute and takes a few to dry. A sleeper wakes to it settled.
       const jumped = !(Math.abs(sky.seconds - lastSeconds) < 5);
       lastSeconds = sky.seconds;
@@ -411,8 +412,9 @@ export function createThreeRenderService(
           rain.setDetail(quality.preset !== 'low');
           rain.setRoom(longRoom);
         }
-        gale[0] = sky.drift[0] * sky.wind * 6;
-        gale[1] = sky.drift[1] * sky.wind * 6;
+        const { gust = sky.wind } = sky;
+        gale[0] = sky.drift[0] * gust * 6;
+        gale[1] = sky.drift[1] * gust * 6;
         rain.update(
           reducedMotion ? dt * 0.35 : dt,
           camera,

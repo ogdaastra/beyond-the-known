@@ -20,6 +20,8 @@ const CHILL = 0.000206;
 /** Water carries heat away faster than air. */
 const WATER_CHILL = 1.5;
 const INDOORS = 19;
+/** Out of the weather the suit is warmer than what is round it, but a heated room is far better. */
+const SHELTERED = COMFORT + 2.6;
 const MINUTE = 60;
 
 interface Rules {
@@ -87,7 +89,7 @@ export interface Surroundings {
   readonly height: number;
   /** Inside a craft or a habitat, and whether its heating is on. */
   readonly inside: 'warm' | 'stale' | null;
-  /** Something overhead keeps the rain and most of the wind off. */
+  /** Rock or a ruin overhead keeps the rain and most of the wind off, and lets them get warm. */
   readonly roof: boolean;
   /** Metres to the nearest hot spring under the sea. */
   readonly vent: number;
@@ -106,7 +108,7 @@ const SCALD = 2.1;
 
 /** What it feels like, in degrees. Instruments, frost and the loss of warmth all follow it. */
 export function feelsLike(at: Surroundings, bath?: Readonly<Bath>): number {
-  if (at.inside) return at.inside === 'warm' ? INDOORS : COMFORT;
+  if (at.inside) return at.inside === 'warm' ? INDOORS : SHELTERED;
   if (at.depth > 0) {
     const spring = Math.max(0, 1 - at.vent / at.ventReach);
     const water = Math.max(3, 13 - 0.3 * at.depth) + (bath?.degrees ?? 0);
@@ -114,14 +116,15 @@ export function feelsLike(at: Surroundings, bath?: Readonly<Bath>): number {
   }
   const { daylight, rain, wind } = at.sky;
   const open = at.roof ? 0.15 : 1;
-  return (
+  const air =
     4 +
     14 * daylight -
     0.03 * Math.max(0, at.height - 10) -
     7 * wind * open -
     3.5 * rain * open -
-    4 * at.wet
-  );
+    4 * at.wet;
+  // Any cave, overhang or ruin will do to wait for better weather, even for somebody who is wet.
+  return at.roof ? Math.max(air, SHELTERED - at.wet) : air;
 }
 
 const level = z.number().min(0).max(1);
