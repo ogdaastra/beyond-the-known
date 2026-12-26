@@ -27,7 +27,7 @@ export const worldRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioC
   cue('water_current', { ...bed('water-draw', 0.044, 0.9), caption: 'A low current hums.' }),
 
   cue('thunder_near', {
-    ...{ takes: takes('world/thunder-near', 3), gain: 0.21, vary: 0.05, late: true },
+    ...{ takes: takes('world/thunder-near', 3), gain: 0.366, vary: 0.05, late: true },
     caption: 'Thunder rolls overhead.',
   }),
   cue('thunder_far', {
@@ -35,13 +35,13 @@ export const worldRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioC
     caption: 'Thunder mutters far off.',
   }),
   cue('thunder_below', {
-    ...{ takes: takes('world/thunder-below', 2), gain: 0.17, vary: 0.08, ...deep },
+    ...{ takes: takes('world/thunder-below', 2), gain: 0.34, vary: 0.08, ...deep },
     caption: 'A storm breaks far overhead.',
   }),
 
   // Heard now and then in each of the seas, with nobody behind it.
   ...spoken('sea_toll', 'Stone settles on stone, and rings.', {
-    ...{ takes: takes('world/toll', 4), gain: 0.16, vary: 0.06, carry: 14, speed: 0.7, ...deep },
+    ...{ takes: takes('world/toll', 4), gain: 0.229, vary: 0.06, carry: 14, speed: 0.7, ...deep },
   }),
   ...spoken('sea_pipes', 'Water breathes across something hollow.', {
     ...{ takes: takes('world/pipes', 2), gain: 0.22, vary: 0.06, carry: 14, ...deep },
@@ -150,7 +150,7 @@ export const worldRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioC
     caption: 'The chimney boils over.',
   }),
   cue('sounding_scald', {
-    ...{ takes: takes('world/scald', 2), gain: 0.099, vary: 0.06, wet: true },
+    ...{ takes: takes('world/scald', 2), gain: 0.159, vary: 0.06, wet: true },
     caption: 'Boiling water hits the suit.',
   }),
   cue('sounding_sand', {

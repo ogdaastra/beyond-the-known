@@ -60,7 +60,6 @@ export const camel = speaker(gold('05-Camel Grunt'), { above: 100 });
 export const camels = speaker(wild('Camel moaning in distance'), { above: 120 });
 export const cattle = speaker(gold('16-Cows Mooing'), { above: 90 });
 export const horse = speaker(horses('Classic horse whinny'), { above: 100 });
-export const stallion = speaker(horses('Int horse whinny; some distortion'), { above: 100 });
 export const ape = speaker(
   tape('SSE_Library_ANIMALS', 'PRIMATE/ANMLPrim_Chimpanzee Loud screams_CS_USC'),
   { above: 200 },
@@ -81,10 +80,33 @@ export const rubble = speaker(
   tape('SSE_Library_DIRT_SAND', 'MOVEMENT/DIRTMvmt_Falling rock & dirt debris_CS_USC'),
   { above: 60 },
 );
-export const slab = speaker(
-  tape('SSE_Library_ROCKS', 'CRASH & DEBRIS/ROCKCrsh_Heavy stone falling onto stone_CS_USC'),
-  { above: 45 },
-);
+/** Blows with a pick on the rock of a tunnel, none of them too loud for the tape. */
+const strikes = [
+  [tape('Red_Library_Tools', 'R28-57-Dig Tunnel with Pick and Shovel'), 11.017],
+  [tape('Red_Library_Tools', 'R28-57-Dig Tunnel with Pick and Shovel'), 39.467],
+  [tape('Red_Library_Tools', 'R28-57-Dig Tunnel with Pick and Shovel'), 33.608],
+  [tape('Red_Library_Tools', 'R29-01-Dig Tunnel with Pick and Shovel'), 10.073],
+] as const;
+/** What comes down after each of them. */
+const settles = [5.96, 10.76, 19.98, 0.7] as const;
+/** Stone on stone, `seconds` of it. All but the shortest let go of a little rubble. */
+export function stone(which: 1 | 2 | 3 | 4, seconds: number, how: How = {}): readonly Layer[] {
+  const [from, start] = strikes[which - 1] ?? strikes[0];
+  const { after = 0, speed = 1, level = 1 } = how;
+  const hit = speaker(from, { above: 160, fade: [0.002, seconds * 0.8] });
+  if (seconds < 0.3) return [hit([start, start + seconds], how)];
+  const [pace] = typeof speed === 'number' ? [speed] : speed;
+  const settle = settles[which - 1] ?? settles[0];
+  return [
+    hit([start, start + seconds], how),
+    rubble([settle, settle + seconds], {
+      ...{ above: 160, below: 3200, ...how },
+      after: after + 0.03 / pace,
+      level: level * 0.45,
+      fade: [0.01, seconds * 0.8],
+    }),
+  ];
+}
 
 export const goose = speaker(
   tape('SSE_Library_BIRDS', 'MISC/BIRDMisc-WINGS_Goose wing flaps indoors; or indoor fight_CS_USC'),
@@ -123,12 +145,9 @@ export const midshipman = speaker(
 export const clicks = speaker(sanctuary('CI04_05_odontoceteclicks_20200813T052604Z'), {
   above: 300,
 });
-export const steam = speaker(
-  tape('SSE_Library_WATER', 'STEAM/WATRStm_Large burst of steam_CS_USC'),
-  {
-    above: 90,
-  },
-);
+export const steam = speaker(tape('GOLD_TAPE_39_Miscellaneous', 'G39-23-Steam Hiss'), {
+  above: 90,
+});
 export const boiling = speaker(tape('Red_Library_Water_2', 'R23-30-Water Bubbling'), {
   above: 120,
 });

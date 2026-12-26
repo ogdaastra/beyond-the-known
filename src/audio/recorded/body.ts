@@ -27,8 +27,8 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     cue(`step_${ground}`, { takes: takes(`body/${ground}`, ways), gain, vary: 0.05 }),
   ),
   // The little effort of a jump. Behind the mask it stays in there with them.
-  cue('jump_hup', { takes: takes('body/hup', 5), gain: 0.12, vary: 0.04 }),
-  cue('jump_hup_mask', { takes: takes('body/hup-mask', 5), gain: 0.1, vary: 0.04 }),
+  cue('jump_hup', { takes: takes('body/hup', 5), gain: 0.147, vary: 0.04 }),
+  cue('jump_hup_mask', { takes: takes('body/hup-mask', 5), gain: 0.119, vary: 0.04 }),
   // A clam has their hand, and all that they have to say about it stays behind the mask.
   cue('trap_scream', {
     takes: takes('body/trap-scream', 3),

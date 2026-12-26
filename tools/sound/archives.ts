@@ -23,11 +23,13 @@ export function sanctuary(clip: string): Origin {
 const TAPES = {
   GOLD_TAPE_12_Animals: 'ia600700.us.archive.org/9',
   GOLD_TAPE_24_Body_Falls: 'ia601503.us.archive.org/30',
+  GOLD_TAPE_39_Miscellaneous: 'ia601600.us.archive.org/10',
   GOLD_TAPE_53_54_Water: 'ia601604.us.archive.org/22',
   Red_Library_Animals_Dogs: 'ia600409.us.archive.org/4',
   Red_Library_Animals_Farm: 'ia601602.us.archive.org/33',
   Red_Library_Animals_Misc: 'ia601508.us.archive.org/6',
   Red_Library_Creaks: 'ia601609.us.archive.org/22',
+  Red_Library_Tools: 'ia601605.us.archive.org/2',
   Red_Library_Water_1: 'ia601600.us.archive.org/12',
   Red_Library_Water_2: 'ia600800.us.archive.org/16',
   SSE_Library_ANIMALS: 'ia601607.us.archive.org/24',
