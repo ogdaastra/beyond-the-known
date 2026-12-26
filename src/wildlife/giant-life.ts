@@ -11,6 +11,7 @@ import {
   type GameServices,
   type GameSystem,
   type Looming,
+  type Mount,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -23,6 +24,7 @@ import { Hail } from './hail';
 import { Hoopback } from './hoopback';
 import { chance, flat } from './land';
 import type { LivingSea, Senses } from './living-sea';
+import { hoopbackMount, overcastMount, underhillMount } from './mounts';
 import { lay, Overcast } from './overcast';
 import { STROKE as CYCLE } from './pod';
 import { Round, type Point } from './round';
@@ -128,6 +130,8 @@ export class GiantLife implements GameSystem {
   readonly stoops: Stoop[] = [];
   readonly cleftjaws: Cleftjaw[] = [];
   underhill: Underhill | null = null;
+  /** Those that somebody can hold on to. */
+  readonly mounts: Mount[] = [];
   private readonly walking: Body<ReturnType<typeof feet>>[] = [];
   private hunting: Body<ReturnType<typeof hunter>> | null = null;
   private sleeping: Body<ReturnType<typeof sleeper>> | null = null;
@@ -189,17 +193,24 @@ export class GiantLife implements GameSystem {
       const round = new Round(marks);
       if (habit === 'walks_shelf')
         for (let i = 0; i < WALKERS; i++) {
-          this.hoopbacks.push(new Hoopback(round, (i * round.length) / WALKERS));
-          this.walking.push(new Body(render, giantLooks.walks_shelf, feet(), time));
+          const walker = new Hoopback(round, (i * round.length) / WALKERS);
+          const body = new Body(render, giantLooks.walks_shelf, feet(), time);
+          this.hoopbacks.push(walker);
+          this.walking.push(body);
+          this.mounts.push(hoopbackMount(one, walker, () => body.mesh.geometry));
         }
       if (habit === 'soars_under') {
         for (let i = 0; i < FLIERS; i++)
           this.overcasts.push(new Overcast(round, (i * round.length) / FLIERS, blooms));
-        cast.draw(habit, giantLooks.soars_under, FLIERS);
+        const { mesh } = cast.draw(habit, giantLooks.soars_under, FLIERS);
+        for (const flier of this.overcasts)
+          this.mounts.push(overcastMount(one, flier, () => mesh.geometry));
       }
       if (habit === 'breathes_slowly') {
+        const body = new Body(render, giantLooks.breathes_slowly, sleeper(), time);
         this.underhill = new Underhill(round);
-        this.sleeping = new Body(render, giantLooks.breathes_slowly, sleeper(), time);
+        this.sleeping = body;
+        this.mounts.push(underhillMount(one, this.underhill, () => body.mesh.geometry));
       }
     } else if (habit === 'haunts_walls') {
       grounds.forEach((ground, i) => this.stoops.push(new Stoop(ground, i)));
