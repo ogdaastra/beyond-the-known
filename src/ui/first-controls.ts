@@ -35,17 +35,18 @@ const section = z.object({ due: z.array(places) });
  */
 export const lists: Readonly<Record<Place, (input: Hands, points?: boolean) => readonly Row[]>> = {
   land: (input, points) => {
-    const pad = input.device === 'pad';
+    const { device } = input;
+    const free = device !== 'keys';
     const [scan, listen, gauges] = input.once
       ? ['Scan', 'Listen', 'Gauges']
       : ['Hold to scan', 'Hold to listen', 'Hold for gauges'];
     return [
       [moveKeys(input), 'Move', 'move_forward', 'move_back', 'move_left', 'move_right'],
       [
-        pad ? 'Right stick' : 'Mouse',
-        points && !pad
+        { pad: 'Right stick', touch: 'Right thumb', keys: 'Mouse' }[device],
+        points && !free
           ? 'Point, and look around at the edges'
-          : pad || input.pointerLocked
+          : free || input.pointerLocked
             ? 'Look around'
             : 'Click the view, then look around',
         'look',
@@ -56,14 +57,16 @@ export const lists: Readonly<Record<Place, (input: Hands, points?: boolean) => r
       [keyName(input, 'scan'), scan, 'scan'],
       [keyName(input, 'use_equipment'), listen, 'use_equipment'],
       [keyName(input, 'inventory'), 'Pack and findings', 'inventory'],
-      [keyName(input, 'glance'), gauges, 'glance'],
+      device === 'touch'
+        ? ['More', 'Lamp, wrist and the rest', 'lamp', 'glance', 'build', 'quick_use', 'recharge']
+        : [keyName(input, 'glance'), gauges, 'glance'],
       [keyName(input, 'pause'), 'Pause, and all the controls', 'pause'],
     ];
   },
   water: (input) => [
     [keyName(input, 'swim_down'), 'Dive', 'swim_down'],
     [keyName(input, 'swim_up'), 'Rise', 'swim_up'],
-    [keyName(input, 'lamp'), 'Lamp', 'lamp'],
+    [keyName(input, 'lamp'), input.device === 'touch' ? 'Light, under More' : 'Lamp', 'lamp'],
   ],
 };
 

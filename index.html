@@ -12,6 +12,9 @@
         margin: 0;
         height: 100%;
         overflow: hidden;
+        overscroll-behavior: none;
+        /* Fingers scroll a page of a menu. They never zoom the game. */
+        touch-action: pan-x pan-y;
         background: #0b0f17;
       }
       /* Hidden overflow can still be scrolled, by whatever gets the focus outside the window. This
@@ -24,6 +27,7 @@
         display: block;
         width: 100vw;
         height: 100vh;
+        touch-action: none;
         /* It holds the keyboard all the time, so a ring round it would say nothing. */
         outline: 0;
       }

@@ -57,6 +57,7 @@ import { puzzleSave } from './gameplay/puzzle-save';
 import { shelfMechanism } from './gameplay/shelf-control';
 import { basinMechanism } from './gameplay/mechanism';
 import { EdgeLook } from './ui/edge-look';
+import { TouchControls } from './ui/touch-controls';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
 import { FirstPersonKit } from './player/first-person-kit';
@@ -929,6 +930,10 @@ async function boot(): Promise<void> {
           },
         ]
       : [player, interaction, createInteractionPrompt(uiRoot)]),
+    new TouchControls(uiRoot, canvas, input.touch, () => {
+      // Beside the hologram there is nothing to press Escape on.
+      maker?.close();
+    }),
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
     audio,
     ...mechanisms,
@@ -1255,7 +1260,8 @@ async function boot(): Promise<void> {
     const edges = new EdgeLook(window);
     // Pushed to an edge by hand the view goes there. Else it turns to what has just come up.
     settings.hands.edges = () => {
-      const pushed = edges.amount();
+      // A finger leaves no pointer behind at the edge.
+      const pushed = input.device === 'touch' ? ([0, 0] as const) : edges.amount();
       return pushed[0] || pushed[1] ? pushed : fabricator.pull();
     };
     const watch = new OutingSystem(uiRoot, kit, outing, {

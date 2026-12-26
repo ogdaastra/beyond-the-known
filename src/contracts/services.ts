@@ -571,8 +571,8 @@ export type InputAction =
   | 'pause'
   | 'debug_menu';
 
-/** What the explorer has their hands on: the keyboard and mouse, or a controller. */
-export type InputDevice = 'keys' | 'pad';
+/** What the explorer has their hands on: the keyboard and mouse, a controller, or the screen itself. */
+export type InputDevice = 'keys' | 'pad' | 'touch';
 
 export interface InputService {
   isDown(action: InputAction): boolean;

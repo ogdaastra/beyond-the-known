@@ -286,6 +286,8 @@ export class WebAudio implements AudioService, GameSystem {
       options,
     );
     window.addEventListener('pointerdown', unlock, options);
+    // A finger only counts for the browser once it has left the glass.
+    window.addEventListener('pointerup', unlock, options);
     window.addEventListener('keydown', unlock, options);
     window.addEventListener(
       'pagehide',

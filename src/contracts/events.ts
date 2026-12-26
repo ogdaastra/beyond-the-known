@@ -43,7 +43,7 @@ export interface GameEventMap {
   'engine:ready': { readonly startedAt: number };
   'engine:paused': { readonly paused: boolean };
   'engine:quality-changed': { readonly preset: QualityPreset };
-  /** They put down the mouse and took up a controller, or the other way round. */
+  /** They put down the mouse and took up a controller, touched the screen, or went back again. */
   'input:device-changed': { readonly device: InputDevice };
 
   // World
