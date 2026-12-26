@@ -621,6 +621,22 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     speed: 0.8,
     wet: true,
   }),
+  cue('squeezebox_down', { takes: takes('tools/clamps', 1), gain: 0.16, wet: true }),
+  ...spoken('squeezebox_blows', 'The ground thumps, and the squeezebox blows out a breath.', {
+    takes: takes('body/bubbles-hard', 5),
+    gain: 0.2,
+    carry: 5,
+    speed: 0.78,
+    vary: 0.04,
+    wet: true,
+  }),
+  cue('squeezebox_breath', {
+    takes: takes('body/bladder', 2),
+    gain: 0.17,
+    caption: 'Air from the squeezebox.',
+    vary: 0.05,
+    wet: true,
+  }),
   ...spoken('lure_hum', 'The decoy drum beats, twice.', {
     takes: takes('tools/buzz-twice', 1),
     gain: 0.23,

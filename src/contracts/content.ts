@@ -653,6 +653,8 @@ export const itemDefinitionSchema = z
         lure: z.enum(['light', 'hum']),
         /** Pays out behind a swimmer, and shows them the way back. */
         line: z.literal(true),
+        /** Stands on the sea bed, where every beat of the ground presses a breath of air out of it. */
+        bellows: z.literal(true),
       })
       .partial()
       .strict()
