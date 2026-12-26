@@ -68,6 +68,65 @@ export function outline(edge: readonly P2[], x: number, z: number): number {
  * blocks. In metres, about -1 to 1. `soft` beds are the ones that caves and overhangs form in.
  */
 export function face(x: number, y: number, z: number): number {
+  const old = oldRock(x, y, z);
+  if (old >= 1) return oldFace(x, y, z);
+  const newer = laterFace(x, y, z);
+  return old > 0 ? mix(newer, oldFace(x, y, z), old) : newer;
+}
+
+/** How much a place belongs to the dry land of the first region, 0 to 1. */
+export function oldRock(x: number, y: number, z: number): number {
+  // The rocks out in the bay belong to the sea, and a ship passes close by them.
+  const north = x > -72 && x < 50 ? -32 : -118;
+  if (y < -3.5 || x > 150 || z > 398 || x < -440 || z < north) return 0;
+  return (
+    smooth(y, -3.5, -0.5) *
+    smooth(x, -440, -425) *
+    (1 - smooth(x, 140, 150)) *
+    smooth(z, north, north + 10) *
+    (1 - smooth(z, 380, 398))
+  );
+}
+
+/**
+ * The beds of the first land, as [which one, how far up in it from 0 to 1]. No two are as thick as
+ * each other. land-relief.ts draws the same beds, so that what stands out has a colour of its own.
+ */
+export function bedAt(x: number, y: number, z: number): readonly [bed: number, up: number] {
+  const level = y + 0.05 * x - 0.07 * z + 0.5 * noise(x / 21, 5, z / 21);
+  const count = level * 0.42 + 0.9 * sin(level * 0.23) + 0.32 * sin(level * 0.71 + 1.3);
+  const bed = Math.floor(count);
+  return [bed, count - bed];
+}
+/** How hard a bed is, 0 to 1. The same number picks its colour in land-relief.ts. */
+export function hardness(bed: number): number {
+  // Whole numbers in and nothing large in between, so that a graphics card gets the same.
+  const v = bed * (bed * 0.1031 + 0.7549);
+  return v - Math.floor(v);
+}
+
+/**
+ * The faces of the first land. A few hard beds stand out as ledges, and the soft ones between them
+ * have gone back. Along a wall the ledges come and go, and wide joints part it into buttresses.
+ */
+function oldFace(x: number, y: number, z: number): number {
+  const [bed, up] = bedAt(x, y, z);
+  const own = hardness(bed),
+    under = hardness(bed - 1);
+  const hard = mix(under, own, smooth(up, 0, 0.22));
+  const ledges = smooth(noise(x / 26, 6 + y / 40, z / 26), -0.45, 0.35);
+  const block = blocks((0.82 * x + 0.57 * z) / 5.6, y / 9.5, (0.82 * z - 0.57 * x) / 7.2);
+  return (
+    (0.5 + 1.5 * ledges) * (0.5 - hard) +
+    0.7 * (0.5 - block) +
+    0.7 * rough(x / 12, y / 17, z / 12) +
+    // Thin sheets inside the beds, where the ledges are.
+    0.3 * (0.4 + ledges) * noise(x / 15, 2.1 * (y + 0.05 * x - 0.07 * z), z / 15)
+  );
+}
+
+/** And those of everything that was found after it. */
+function laterFace(x: number, y: number, z: number): number {
   const level = y + 0.05 * x - 0.07 * z + 1.3 * noise(x / 37, 5, z / 37);
   const bed = level / 3.4;
   const part = bed - Math.floor(bed);
@@ -182,6 +241,83 @@ export function mesa(
       }
       side += face(x, y, z);
       return max(smax(side, over, round), root - y);
+    },
+  };
+}
+
+/**
+ * What has come off a cliff and lies at the foot of it, on the open ground: fans where the wall is
+ * broken, nothing at all where it is whole.
+ */
+export function scree(
+  edge: readonly P2[],
+  ground: (x: number, z: number) => number,
+  {
+    high,
+    wander = 1,
+    steep = 0.12,
+    clear = () => 0,
+    paint,
+  }: {
+    /** The highest that it reaches up the wall. */
+    high: number;
+    wander?: number;
+    steep?: number;
+    /** 1 where there must be none of it. */
+    clear?: (x: number, z: number) => number;
+    paint?: Paint;
+  },
+): Piece {
+  let [x0, y0, z0, x1, y1, z1] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (const [x, z] of edge) {
+    const y = ground(x, z);
+    [x0, y0, z0] = [min(x0, x), min(y0, y), min(z0, z)];
+    [x1, y1, z1] = [max(x1, x), max(y1, y), max(z1, z)];
+  }
+  const LIES = 0.58;
+  const known = new Map<number, number>();
+  /** The level of its surface. */
+  const top = (x: number, z: number) => {
+    const out = outline(edge, x, z) + wander * ragged(x, z);
+    if (out > high / LIES + 3) return -Infinity;
+    const lie = ground(x, z);
+    // A fan spreads from under every cleft. Between two of them there is a little at most.
+    const fan = smooth(noise(x / 25, 51, z / 25) + 0.35 * noise(x / 9, 52, z / 9), -0.15, 0.5);
+    const much = high * (0.12 + 0.88 * fan) * (1 - clear(x, z)) * smooth(lie, 0.6, 3);
+    const far = max(0, out + 1.2 + steep * 3);
+    // Steep under the wall, and it runs out flat.
+    const rise = much - LIES * far + 0.012 * far * far;
+    // None inside the rock, and none at all where it is clear.
+    const none = 8 * max(smooth(-out, 3, 8), 1 - smooth(much, 0, 0.5));
+    return (
+      lie -
+      0.9 -
+      none +
+      smax(0, rise + 0.9 * min(1, much), 1.6) +
+      0.22 * rough(x / 4.2, 53, z / 4.2)
+    );
+  };
+  return {
+    add: true,
+    k: 1.1,
+    box: [
+      x0 - high * 2 - 6,
+      y0 - 8,
+      z0 - high * 2 - 6,
+      x1 + high * 2 + 6,
+      y1 + high + 6,
+      z1 + high * 2 + 6,
+    ],
+    ...(paint && { paint }),
+    d(x, y, z) {
+      const whole = Number.isInteger(x) && Number.isInteger(z);
+      const key = (x + 4096) * 8192 + z + 4096;
+      let level = whole ? known.get(key) : undefined;
+      if (level === undefined) {
+        level = top(x, z);
+        if (whole) known.set(key, level);
+      }
+      return level === -Infinity ? 9 : max((y - level) * 0.87, level - 12 - y);
     },
   };
 }

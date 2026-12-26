@@ -5,7 +5,7 @@ it('knows which land has sunk since a save was made', () => {
   // The first region and the shore beyond it are as they were.
   for (const at of [
     [16, 8, 80],
-    [60, 20, 210],
+    [500, 20, 200],
     [-100, 4.4, 458],
   ] as const)
     expect(sameLand(4, [...at]), at.join()).toBe(true);
@@ -25,7 +25,7 @@ it('knows which land has sunk since a save was made', () => {
 it('knows where the drops have become slopes since the fifth', () => {
   for (const at of [
     [16, 8, 80],
-    [60, 20, 210],
+    [500, 20, 200],
     [600, -20, -300],
     [-120, -20, 600],
   ] as const)
@@ -43,7 +43,7 @@ it('knows what has been opened since the sixth', () => {
   for (const at of [
     [16, 8, 80],
     [-600, -81, 30],
-    [0, 40, 200],
+    [500, 20, 200],
     [600, -20, -300],
   ] as const)
     expect(sameLand(6, [...at]), at.join()).toBe(true);
@@ -58,9 +58,8 @@ it('knows what has been opened since the sixth', () => {
 it('knows where the sea near the shore has been lowered since the seventh', () => {
   for (const at of [
     [16, 8, 80],
-    // On the rock over the sea, and past everything that has changed.
-    [-250, 21, -60],
-    [60, 20, 210],
+    // On dry land, and past everything that has changed.
+    [500, 20, 200],
     [-600, -81, 30],
     [0, -12, 560],
     [600, -20, -300],
@@ -81,7 +80,7 @@ it('knows where tears in the bed have been closed since the eighth', () => {
   for (const at of [
     [16, 8, 80],
     [-200, -20, -200],
-    [60, 20, 210],
+    [500, 20, 200],
   ] as const)
     expect(sameLand(8, [...at]), at.join()).toBe(true);
   for (const at of [
@@ -94,7 +93,7 @@ it('knows where tears in the bed have been closed since the eighth', () => {
 it('knows where beds of rock have come up since the ninth', () => {
   for (const at of [
     [16, 8, 80],
-    [60, 20, 210],
+    [500, 20, 200],
     [450, -18, 230],
   ] as const)
     expect(sameLand(9, [...at]), at.join()).toBe(true);
@@ -104,7 +103,7 @@ it('knows where beds of rock have come up since the ninth', () => {
 it('knows where the old way in from the sea has a slope in front of it since the tenth', () => {
   for (const at of [
     [16, 8, 80],
-    [-200, 20, -40],
+    [500, 20, 200],
     [430, -15, 340],
   ] as const)
     expect(sameLand(10, [...at]), at.join()).toBe(true);
@@ -131,8 +130,7 @@ it('knows where ledges go down into the pit in the bay since the thirteenth', ()
   for (const land of [7, 11, 13]) expect(sameLand(land, [-39, -16, -83])).toBe(false);
   for (const at of [
     [16, 8, 80],
-    [-150, 12, -40],
-    [-39, 12, -83],
+    [-39, -16, -20],
   ] as const)
     expect(sameLand(13, [...at]), at.join()).toBe(true);
 });
@@ -144,4 +142,13 @@ it('knows where the ground round the hoops has been opened since the fourteenth'
     expect(sameLand(land, [16, 8, 80])).toBe(true);
   }
   expect(sameLand(14, [-39, -16, -83])).toBe(true);
+});
+
+it('knows that the first land has worn since the fifteenth, but not at the landing or in the sea', () => {
+  for (const land of [2, 9, 15]) {
+    expect(sameLand(land, [60, 20, 210])).toBe(false);
+    expect(sameLand(land, [-250, 21, -60])).toBe(false);
+    expect(sameLand(land, [16, 8, 80])).toBe(true);
+  }
+  expect(sameLand(15, [-39, -16, -20])).toBe(true);
 });

@@ -527,7 +527,7 @@
     "observation": "A hairline crack runs down between two of the tall fins in the west. Point the receiver into it and there is the beat again, faint, every twelve seconds.",
     "trigger": "listen",
     "location": {
-      "position": [-300, 12.6, 132],
+      "position": [-300, 13, 132],
       "radius": 5
     },
     "relatedDiscoveries": [

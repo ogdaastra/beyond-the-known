@@ -11,6 +11,7 @@ import {
   passage,
   pavement,
   road,
+  scree,
   shaft,
   type P2,
   type Piece,
@@ -18,6 +19,7 @@ import {
 } from '../shapes';
 import type { Cover } from '../world';
 import * as plan from '../../../src/world/basin/plan';
+import { climber } from './climbs';
 import { fallen as blocks, finShape, stack, tor, type Fin } from './parts';
 
 type Fallen = Parameters<typeof blocks> extends [unknown, ...infer Rest] ? Rest : never;
@@ -282,7 +284,8 @@ export function detail(x: number, z: number, y: number): number {
   more += meadow * 0.5 * smooth(y, 13.4, 15) * noise(x / 6, 7, z / 6);
   // Sea bed: long bars of sand.
   if (y < -1) more += 0.7 * noise(x / 17, 6, z / 34) * smooth(-y, 1, 5);
-  return more * (1 - pad) + (8 - y) * pad;
+  // A little under eight, so that nothing set down at eight begins in the ground.
+  return more * (1 - pad) + (7.98 - y) * pad;
 }
 
 const karst: readonly P2[] = [
@@ -485,6 +488,17 @@ const fins: readonly Fin[] = [
   [-322, 190, 16, 3.4, 24, 0.22],
   [-333, 112, 18, 3.4, 28, 0.2],
 ];
+/** Where nothing may lie in the way, as [x, z, metres]: mouths of caves, buildings and running water. */
+const doorsteps: readonly (readonly [number, number, number])[] = [
+  [18, 84, 24],
+  [-300, 132, 5],
+  [104, -90, 8],
+  [142, 284, 14],
+];
+/** The edges of all the high ground, for what colours the land beside them. */
+export const walls: readonly (readonly P2[])[] = [
+  ...[karst, terrace, ridge, hill, shoulder, headland, westCliffs, seaCliffs, garden, southHills],
+];
 /** Heaps of rock on the open tops: [x, z, size, level of the ground, height]. */
 const tors: readonly (readonly [number, number, number, number, number])[] = [
   // On the terrace, over the gorge and behind the landing.
@@ -578,6 +592,7 @@ const river: readonly Step[] = [
 
 export function pieces(height: (x: number, z: number) => number): Piece[] {
   const list: Piece[] = [];
+  const climb = climber(height, list);
   const fallen = (...[line, count, size, seed, spread]: Fallen) => {
     list.push(...blocks(height, line, count, size, seed, spread));
   };
@@ -707,6 +722,26 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     ),
   );
 
+  // What has come off the walls. Whoever stands in front of a door or a cave has it clear.
+  const bare = (x: number, z: number) => {
+    let near = Infinity;
+    for (const [px, pz, r] of doorsteps) near = Math.min(near, Math.hypot(x - px, z - pz) - r);
+    // The far side of the hills in the south is another country.
+    return Math.max(1 - smooth(near, 0, 5), smooth(z, 378, 390));
+  };
+  for (const [edge, high, wander] of [
+    [karst, 3.2, 1.3],
+    [terrace, 2.8, 1.2],
+    [ridge, 7.5, 1.5],
+    [shoulder, 5, 1.4],
+    [headland, 5, 1.5],
+    [westCliffs, 5.5, 1.6],
+    [seaCliffs, 4, 1.6],
+    [garden, 6, 1.6],
+    [southHills, 9, 1.8],
+  ] as const)
+    list.push(scree(edge, height, { high, wander, clear: bare }));
+
   for (const [x, z, r, base, high] of tors) list.push(...tor([x, z], { r, base, high }));
 
   // Scree and fallen blocks at the feet of the cliffs.
@@ -813,8 +848,18 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
   // ---- The gorge. It is narrower at the top than at the water. ----
   list.push(
     cutting(
-      river.map(([x, y, z, half]): Step => [x, y - 0.5, z, half]),
-      { lean: 0.02, belly: 2.6, wild: 0.9, top: 26, paint: 'gravel' },
+      river.slice(0, 9).map(([x, y, z, half]): Step => [x, y - 0.5, z, half]),
+      { lean: 0.02, belly: 2.6, wild: 0.9, top: 26 },
+    ),
+    // Out of the gorge it spreads over the beach, and wanders between banks of its own gravel.
+    ...climb(
+      [
+        [-55, 3.5, 112, 3.2],
+        [-51, 1.7, 90, 3.4],
+        [-46, 0.3, 64, 3.6],
+        [-43, -0.5, 50, 4.2],
+      ],
+      { lean: 1.6, wild: 0.3, loose: 1.2, stones: 0.7 },
     ),
     // The bridge that the river left when it broke through underneath.
     causeway(
@@ -875,7 +920,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { wild: 0.5 },
     ),
-    ...road(
+    ...climb(
       [
         [9, 11.4, 153, 1.6],
         [18, 13.6, 160, 1.6],
@@ -885,7 +930,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       { lean: 0.3 },
     ),
     // The open way up, in a gully where a block has slipped.
-    ...road(
+    ...climb(
       [
         [44, 8.6, 100, 2.2],
         [51, 11, 110, 1.9],
@@ -898,7 +943,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
 
   // ---- The ridge: a road over it, and a windy tunnel through it. ----
   list.push(
-    ...road(
+    ...climb(
       [
         [58, 8.8, 74, 2.6],
         [76, 11.6, 62, 2.4],
@@ -933,7 +978,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       { lean: 0.08, fill: 0.25, wild: 0.2 },
     ),
     // A high shelf with a cave behind it, for whoever climbs.
-    ...road(
+    ...climb(
       [
         [80, 20, 206, 2],
         [87, 24.4, 190, 1.7],
@@ -941,17 +986,17 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [84, 30.6, 156, 2.4],
         [85, 30.6, 151, 2.4],
       ],
-      { lean: 0.1, fill: 0.35 },
+      { lean: 0.1, run: 0.35 },
     ),
-    ...road(
+    ...climb(
       [
         [85, 30.6, 151, 2.2],
         [97, 30.6, 150, 2.6],
       ],
-      { top: 34, lean: 0, fill: 0.3 },
+      { top: 34, lean: 0, run: 0.3 },
     ),
     blob([94, 32, 150], [8, 3.4, 6], { floor: 30.6, wild: 0.6, paint: 'soil' }),
-    ...road(
+    ...climb(
       [
         [85, 30.6, 151, 2.2],
         [86, 30.6, 146, 1.7],
@@ -959,19 +1004,19 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [98, 39.4, 114, 1.8],
         [108, 42.4, 110, 3],
       ],
-      { lean: 0.1, fill: 0.35 },
+      { lean: 0.1, run: 0.35 },
     ),
     // What slid off the edge of it lies in the pit below, and is the way out of there.
-    ...road(
+    ...climb(
       [
         [90.6, 22.4, 160, 1.2],
         [89.8, 24.6, 166, 1.2],
         [87.4, 27.4, 172, 1.3],
       ],
-      { lean: 0.1, fill: 0.5, wild: 0.4 },
+      { lean: 0.1, run: 0.5, wild: 0.4 },
     ),
     // North from the top of the road, to the end of the ridge over the strand.
-    ...road(
+    ...climb(
       [
         [109, 20.4, 28, 2],
         [111, 22.4, 18, 1.8],
@@ -996,7 +1041,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       { lean: 0.04, belly: 1.6, wild: 1, top: 60, paint: 'soil' },
     ),
     blob([30, 29, 378], [8, 4, 4.6], { floor: 26.6, wild: 0.7 }),
-    ...road(
+    ...climb(
       [
         [96, 25, 366, 2],
         [87, 28.4, 361, 1.6],
@@ -1019,7 +1064,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
 
   // ---- The hill: a ledge round the outside, and a stream inside. ----
   list.push(
-    ...road(
+    ...climb(
       [
         [-62, 18.6, 292, 2.4],
         [-52, 23, 306, 1.9],
@@ -1030,7 +1075,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [34, 46, 358, 2],
         [48, 49.6, 344, 2.6],
       ],
-      { lean: 0.12, fill: 0.4 },
+      { heaped: 1, lean: 0.12, run: 0.4 },
     ),
     blob([8, 20.6, 256], [9, 5.4, 9], { floor: 17.6, wild: 0.9 }),
     passage(
@@ -1054,7 +1099,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { wild: 0.5 },
     ),
-    ...road(
+    ...climb(
       [
         [18, 42.2, 325, 1.7],
         [19, 46, 333, 1.8],
@@ -1149,7 +1194,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { lean: 0.7, wild: 0.12, paint: 'gravel' },
     ),
-    ...road(
+    ...climb(
       [
         [-150, 13.7, 262, 1.8],
         [-150, 13, 250, 2.6],
@@ -1176,7 +1221,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     boulder([-164, 3.6, 155], 2.2, 503),
     // The drowned pit. Its lip can be walked down on the east side.
     shaft([-202, 72], { floor: -8, top: 26, low: 13, high: 16, wild: 1.2 }),
-    ...road(
+    ...climb(
       [
         [-174, 17.6, 74, 2.4],
         [-184, 13.4, 86, 1.8],
@@ -1184,7 +1229,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-212, 5, 88, 1.8],
         [-219, 1.4, 76, 2.4],
       ],
-      { lean: 0.05, fill: 0.25 },
+      { lean: 0.05, run: 0.25 },
     ),
     // The stream comes out under that ramp, which would fill its way if it came first.
     passage(
@@ -1207,7 +1252,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       { wild: 0.7 },
     ),
     // A dry gallery above the stream, out to a pit full of ferns.
-    ...road(
+    ...climb(
       [
         [-172, 4, 162, 1.7],
         [-162, 6.8, 164, 1.6],
@@ -1227,14 +1272,14 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     ),
     blob([-136, 11, 143.4], [6.8, 3.4, 8], { floor: 9.9, wild: 0.5 }),
     shaft([-103, 170], { floor: 8.4, top: 26, low: 7.4, high: 9.4, wild: 1 }),
-    ...road(
+    ...climb(
       [
         [-98, 9.4, 164, 1.8],
         [-95, 12.6, 174, 1.6],
         [-100, 16, 183, 1.8],
         [-108, 18.2, 190, 2.2],
       ],
-      { lean: 0.1, fill: 0.5 },
+      { lean: 0.1, run: 0.5 },
     ),
     // Where the roof of something fell in long ago, the wind has left soil and seeds.
     ...(
@@ -1301,7 +1346,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       { wild: 0.4 },
     ),
     // A squeeze from the beach side straight up through the edge of it.
-    ...road(
+    ...climb(
       [
         [-96, 5, 62, 1.8],
         [-104, 9, 74, 1.5],
@@ -1314,7 +1359,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
 
   // ---- The headland. ----
   list.push(
-    ...road(
+    ...climb(
       [
         [-150, 8.6, 18, 2.6],
         [-153, 9.6, 4, 2.2],
@@ -1325,7 +1370,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     ),
     shaft([-160, -40], { floor: 11.45, top: 30, low: 10, high: 10.5, wild: 1 }),
     // Up onto the top of it.
-    ...road(
+    ...climb(
       [
         [-190, 7.6, 14, 2.2],
         [-200, 11, 0, 1.8],
@@ -1343,7 +1388,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { wild: 1 },
     ),
-    ...road(
+    ...climb(
       [
         [-206, 0.8, -50, 1.8],
         [-200, 2.6, -40, 1.7],
@@ -1401,7 +1446,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { wild: 0.6 },
     ),
-    ...road(
+    ...climb(
       [
         [-326, 20.4, 58, 2.4],
         [-342, 17.4, 52, 1.9],
@@ -1411,10 +1456,10 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-349, 12, -21, 2.2],
         [-337, 11, -20, 2],
       ],
-      { lean: 0.02, fill: 0.16 },
+      { lean: 0.02, run: 0.08, loose: 0.7 },
     ),
     // From the land side there is one way up, where a corner of the cliff came down.
-    ...road(
+    ...climb(
       [
         [-272, 11.6, 82, 2.4],
         [-280, 13.6, 69, 1.9],
@@ -1423,7 +1468,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { lean: 0.2, wild: 0.8 },
     ),
-    ...road(
+    ...climb(
       [
         [-292, 4.6, -16, 1.6],
         [-286, 8.4, -24, 1.5],
@@ -1431,7 +1476,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-296, 17.6, -45, 1.6],
         [-306, 21, -46, 2],
       ],
-      { lean: 0.02, fill: 0.3 },
+      { lean: 0.02, run: 0.3 },
     ),
     // The way in from the sea comes after the roads, which would fill it.
     passage(
@@ -1448,6 +1493,14 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-368, -8, 13, 3.6, 8],
         [-358, -7.4, 12, 2.8, 6],
         [-348, -8, 10, 3.4, 7],
+      ],
+      { wild: 0.9 },
+    ),
+    passage(
+      [
+        [-370, -8, 44, 3.4, 7],
+        [-358, -7, 41, 2.6, 6],
+        [-349, -5, 36, 3, 6],
       ],
       { wild: 0.9 },
     ),
@@ -1479,7 +1532,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       { wild: 1 },
     ),
     blob([-332, 3, 111], [8, 5, 8], { floor: 0.9, wild: 0.9, paint: 'sand' }),
-    ...road(
+    ...climb(
       [
         [-326, 1.2, 116, 1.6],
         [-318, 4.4, 122, 1.5],
@@ -1498,13 +1551,13 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       { wild: 0.4 },
     ),
     // Up onto the sea cliffs, for the view along them.
-    ...road(
+    ...climb(
       [
         [-333, 12.4, 206, 2],
         [-343, 14.4, 198, 1.7],
         [-349, 17.6, 186, 2],
       ],
-      { lean: 0.15, fill: 0.4 },
+      { lean: 0.15, run: 0.4 },
     ),
     // And from there over the last corridor to the top of the tallest fin.
     causeway(
@@ -1547,7 +1600,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
       ],
       { wild: 0.4 },
     ),
-    ...road(
+    ...climb(
       [
         [-300, 14, 354, 1.8],
         [-318, 18.4, 357, 1.6],
@@ -1556,16 +1609,16 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
         [-322, 34.6, 312, 1.8],
         [-312, 35.4, 300, 2.2],
       ],
-      { lean: 0.02, fill: 0.2 },
+      { lean: 0.02, run: 0.2 },
     ),
-    ...road(
+    ...climb(
       [
         [-312, 35.4, 300, 2],
         [-298, 31, 290, 1.7],
         [-282, 26, 284, 1.8],
         [-268, 21, 280, 2.2],
       ],
-      { lean: 0.1, fill: 0.3 },
+      { lean: 0.1, run: 0.3 },
     ),
   );
 
@@ -1687,6 +1740,12 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     [0.9, 3.4],
     31,
     14,
+  );
+  // Clefts that nobody could climb out of have filled up.
+  list.push(
+    boulder([-254.6, 2.6, 17.6], 1.5, 1782),
+    blob([-346.6, 11.4, 137], [3.4, 7, 6.4], { add: true, wild: 0.4 }),
+    blob([93.4, 25, -28], [3.4, 5, 3.6], { add: true, wild: 0.4 }),
   );
   return list;
 }

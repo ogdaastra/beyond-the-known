@@ -85,6 +85,14 @@ const cleared: typeof sank = [
 const stepped: typeof sank = [[-51, -93, -30, -71]];
 /** Where the ground round the hoops has been opened, and the rock over them cut, since the fourteenth. */
 const parted: typeof sank = [[-36, 408, 156, 530]];
+/**
+ * Where the first land has worn since the fifteenth: its cliffs have other beds, there is fallen rock
+ * at their feet, and what used to be roads are slopes of it. Only the landing is just as it was.
+ */
+const worn: typeof sank = [[-448, -118, 156, 430]];
+/** Metres under the sea from where nothing of that reaches. */
+const WET = -8;
+const landing = [-14, 58, 42, 90] as const;
 /** Metres over the sea from where that does not matter. */
 const DRY = 3;
 /** Metres round a point that have to be the same too, so that a large home is all on old ground. */
@@ -99,6 +107,9 @@ export function sameLand(land: number, [x, y, z]: Vec3): boolean {
     boxes.some(
       ([x0, z0, x1, z1]) => x > x0 - ROUND && x < x1 + ROUND && z > z0 - ROUND && z < z1 + ROUND,
     );
+  const atLanding = x > landing[0] && x < landing[2] && z > landing[1] && z < landing[3];
+  if (y > WET && touches(worn) && !atLanding) return false;
+  if (land === 15) return true;
   if (touches(parted)) return false;
   if (land === 14) return true;
   if (y < DRY && touches(stepped)) return false;
