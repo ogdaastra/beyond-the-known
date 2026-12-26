@@ -13,6 +13,7 @@ import { caseBody as chestBody, caseLid as chestLid } from './case-model';
 import { Forge, type Placing } from './forge';
 import { cradles, motor } from './carrier-models';
 import { lampAt, lids, plateAt, sledBody, sledLid } from './sled-model';
+import { stores } from './stores-model';
 import {
   bright,
   char,
@@ -743,6 +744,7 @@ const models: Readonly<Record<string, WreckModel>> = {
   instrument_chest: chest,
   sled_carrier: cradles,
   carrier_motor: motor,
+  stores,
 };
 
 export function wreckModel(name: string): WreckModel {

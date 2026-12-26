@@ -6,6 +6,7 @@ import * as red from './fracture/plan';
 import * as under from './hollow/plan';
 import { plumes, posts, streams } from './passages/plan';
 import { LIP, mouth, outlet, post, rise, ways } from './sounding/plan';
+import { footprints as passed } from './wayside/plan';
 import { footprints } from './wrecks/plan';
 
 /** Somewhere that has to stay clear. Its level counts, because there is land under the land. */
@@ -120,5 +121,6 @@ export const farPlaces: readonly Clear[] = [
   ...plumes.map(({ at, r }) => round(at, 1.4 * r + 1)),
   ...posts.map(({ at }) => round(at, 2.6)),
   ...footprints,
+  ...passed,
   ...standing,
 ];

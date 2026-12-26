@@ -14,6 +14,7 @@ import {
 } from 'three';
 import {
   audioCueId,
+  CLAM,
   entityId,
   FIXED_TIMESTEP_SECONDS,
   itemId,
@@ -30,6 +31,7 @@ import {
   type ToolNeed,
   type Unsubscribe,
   type Vec3,
+  type WaryClam,
 } from '../contracts';
 import { stood } from '../core/shell';
 import { Chips } from './chips';
@@ -57,11 +59,21 @@ const STEPS = 24;
 const SURVEY_SECONDS = 1;
 const PING_SECONDS = 14;
 const VIEW = { low: 110, medium: 220, high: 400 } as const;
+/** The water hides everything long before this, for an eye that is this far under it. */
+const DROWNED = 130;
+const [DIVES, RISES] = [-9, -7.5];
+/** Metres over the eye to ask for water, so that there is some outside of a cabin too. */
+const OVER = 6;
 /** How far a vent can be heard, and how often it draws breath. */
 const SEETHE_METRES = 13;
 const SEETHE_SECONDS = 2.3;
 /** How far off a dangerous site is heard as it gives notice. */
 const NOTICE_METRES = 11;
+/** How near they have to be for a shell that knows them to turn after them, and how fast it does. */
+const WATCHES = 5;
+const TURNS = 0.9;
+/** Somebody who only just began has no hand in it yet. As a part of the work. */
+const IN_IT = 0.08;
 /** Everything here that keeps time keeps this time. */
 const CYCLE = 12;
 const up = new Vector3(0, 1, 0);
@@ -116,7 +128,7 @@ interface Node {
   /** What stands in a cave asks for the highest ground under this. */
   readonly below: number | undefined;
   readonly size: number;
-  readonly yaw: number;
+  yaw: number;
   /** Puts each one a little out of step with its neighbours. */
   readonly offset: number;
   y: number;
@@ -125,6 +137,12 @@ interface Node {
   open: number;
   /** It can be worked now. */
   ready: boolean;
+  /** Seconds for which a shell still waits for the hand that has emptied it. */
+  lets: number;
+  /** It has shut on nothing once. The next hand does not get away. */
+  wary: boolean;
+  /** How far open something else holds its lid, or null for one that goes by its own time. */
+  held: number | null;
   /** How much of what is taken from it is there to be seen, and how much life is in it. */
   left: number;
   power: number;
@@ -141,8 +159,10 @@ interface Node {
 const isShell = ({ model }: Kind): boolean => !!model.opens && !!model.stays;
 
 /** How far open it is drawn. It starts and ends gently, and stays shut with nothing left in it. */
-const wideOf = ({ spent, open, kind }: Node): number =>
-  spent && !isShell(kind) ? 0 : MathUtils.smoothstep(open, 0, 1);
+const wideOf = ({ spent, open, kind, held }: Node): number =>
+  held ?? (spent && !isShell(kind) ? 0 : MathUtils.smoothstep(open, 0, 1));
+/** The same, the other way round. */
+const openFor = (wide: number): number => 0.5 - Math.sin(Math.asin(1 - 2 * wide) / 3);
 
 /** A site that was struck, or that gives way to the hand that takes from it. */
 interface Stir {
@@ -154,6 +174,8 @@ interface Stir {
   /** How it stood before something was taken, and for how long that is. */
   from: Matrix4 | null;
   given: number;
+  /** As it is drawn now. */
+  readonly shown: Matrix4;
 }
 /** Seconds from the last blow until the hand has closed on what came loose, and until it is out. */
 const CLOSES = 0.34;
@@ -241,10 +263,14 @@ export class Deposits implements GameSystem {
   private pinged: readonly Node[] = [];
   private pingLeft = 0;
   private focus: Node | null = null;
+  /** Told when a wary shell shuts on a hand. True for somebody who takes it from there. */
+  onBite: ((clam: WaryClam) => boolean) | null = null;
+  private readonly clams = new Map<Node, WaryClam>();
   private worked = 0;
   private struck = 0;
   private surveying = 0;
   private refreshIn = 0;
+  private under = false;
   private refused = false;
   private readonly shapes = new FindShapes();
   /** One speck in each kind of paint, so that all of them are ready before they are needed. */
@@ -270,7 +296,64 @@ export class Deposits implements GameSystem {
     const geometry = model.opens
       ? (node.kind.stood = standing(mesh.geometry, wideOf(node), node.kind.stood))
       : mesh.geometry;
-    return { geometry, matrix: node.pose };
+    return { geometry, matrix: this.stirs.get(node)?.shown ?? node.pose };
+  }
+
+  /** A shell that they missed before, for as long as they are at it again. */
+  get tempting(): WaryClam | null {
+    const node = this.focus;
+    return node?.wary && node.ready && this.worked > 0 && !node.spent ? this.clam(node) : null;
+  }
+
+  private clam(node: Node): WaryClam {
+    let clam = this.clams.get(node);
+    if (clam) return clam;
+    clam = {
+      key: node.key,
+      size: node.size,
+      get pose() {
+        return node.pose;
+      },
+      get open() {
+        return wideOf(node);
+      },
+      form: () => this.form(node.target),
+      face: (x, z, most) => {
+        this.turn(node, x, z, most);
+      },
+      gape: (open) => {
+        node.held = open;
+      },
+      strike: (hard, from) => {
+        const { x, y, z } = this.spot.fromArray(CLAM.lid(wideOf(node))).applyMatrix4(node.pose);
+        const { chips } = node.kind.model;
+        this.chips?.burst([x, y, z], chips, Math.round(1 + 4 * hard), node.y < 0, true);
+        this.jolt(node, from);
+      },
+      shut: (seconds) => {
+        node.open = openFor(wideOf(node));
+        node.held = null;
+        node.wary = node.ready = false;
+        this.kit.resting.set(node.key, (this.services?.clock.elapsed ?? 0) + seconds);
+        this.refreshIn = 0;
+      },
+    };
+    this.clams.set(node, clam);
+    return clam;
+  }
+
+  /** Turn it round where it lies, so that its mouth is towards them. */
+  private turn(node: Node, x: number, z: number, most: number): void {
+    const { services } = this;
+    const mesh = node.kind.looks[node.look]?.mesh;
+    const index = node.kind.looks[node.look]?.shown.indexOf(node) ?? -1;
+    const away = Math.atan2(x - node.x, z - node.z) - node.yaw;
+    const left = Math.atan2(Math.sin(away), Math.cos(away));
+    if (!services || !mesh || index < 0 || Math.abs(left) < 0.004) return;
+    node.yaw += MathUtils.clamp(left, -most, most);
+    this.stand(node, node.y, services.world);
+    mesh.setMatrixAt(index, node.pose);
+    mesh.instanceMatrix.needsUpdate = true;
   }
 
   /** Fills the instrument ring, for gathering and for a survey. */
@@ -357,6 +440,7 @@ export class Deposits implements GameSystem {
           node.left = node.power = NaN;
           // One that is still empty is found shut, and does not shut before their eyes.
           if (isShell(node.kind)) [node.open, node.ready] = [0, false];
+          [node.lets, node.wary, node.held] = [0, false, null];
         }
         this.worked = this.struck = this.surveying = 0;
       }),
@@ -399,6 +483,7 @@ export class Deposits implements GameSystem {
         spent: false,
         open: 1,
         ready: true,
+        ...{ lets: 0, wary: false, held: null },
         left: NaN,
         power: NaN,
         warned: false,
@@ -487,12 +572,6 @@ export class Deposits implements GameSystem {
     if (opens === 'dark') return (sky?.daylight ?? 1) < 0.2 + 0.14 * offset;
     if (opens === 'rain') return (sky?.rain ?? 0) > 0.08 + 0.12 * offset;
     return true;
-  }
-
-  /** A shell lets the hand out with what it came for, and slams right behind it. */
-  private letsGo(node: Node): boolean {
-    const stir = this.stirs.get(node);
-    return !!stir?.from && stir.given < CLOSES;
   }
 
   /** An easier game gives more for the same work. */
@@ -630,7 +709,10 @@ export class Deposits implements GameSystem {
   private refresh(services: GameServices): void {
     const { render, world, clock } = services;
     const eye = render.camera.position;
-    const view = VIEW[render.quality.preset];
+    this.under =
+      eye.y < (this.under ? RISES : DIVES) &&
+      world.sampleWater([eye.x, eye.y + OVER, eye.z]).submerged;
+    const view = Math.min(VIEW[render.quality.preset], this.under ? DROWNED : Infinity);
     let busy = false;
     const fresh: (readonly [kind: Kind, distance: number])[] = [];
     for (const kind of this.kinds) {
@@ -709,11 +791,18 @@ export class Deposits implements GameSystem {
       for (const node of kind.present) {
         const round = rhythm ? rhythm.open + rhythm.shut : 1;
         const at = rhythm ? (clock.elapsed + node.offset * round) % round : 0;
+        node.lets = Math.max(0, node.lets - dt);
+        // It lets the hand out with what it came for, and slams right behind it.
         const ready =
           isShell(kind) && node.spent
-            ? this.letsGo(node)
+            ? node.lets > 0
             : this.fits(node) && (!rhythm || at < rhythm.open);
         const far = Math.hypot(node.x - eye.x, node.y - eye.y, node.z - eye.z);
+        if (node.held === null && !ready && this.bites(node)) node.ready = false;
+        if (node.held !== null) continue;
+        const busy = node === this.focus && this.worked > 0;
+        if (node.wary && !busy && far < WATCHES && !this.still())
+          this.turn(node, eye.x, eye.z, TURNS * dt);
         if (rhythm?.harm) {
           const soon = ready && at > rhythm.open - NOTICE;
           if (soon && !node.warned && !node.spent && far < NOTICE_METRES)
@@ -855,7 +944,7 @@ export class Deposits implements GameSystem {
     const [dx, dz] = [(x / far) * give, (z / far) * give];
     this.stirs.set(node, {
       ...{ since: 0, x: dx * cos - dz * sin, z: dx * sin + dz * cos },
-      ...{ from: null, given: 0 },
+      ...{ from: null, given: 0, shown: node.pose.clone() },
     });
   }
   private stir(dt: number, elapsed: number): void {
@@ -883,7 +972,7 @@ export class Deposits implements GameSystem {
         for (const [i, was] of stir.from.elements.entries())
           elements[i] = was + ((elements[i] ?? 0) - was) * gone;
       }
-      look.mesh.setMatrixAt(index, this.bent.multiply(this.lean));
+      look.mesh.setMatrixAt(index, stir.shown.copy(this.bent.multiply(this.lean)));
       look.mesh.instanceMatrix.needsUpdate = true;
     }
   }
@@ -924,11 +1013,21 @@ export class Deposits implements GameSystem {
     this.services?.bus.emit('audio:cue', { cue, position: [node.x, node.y + 0.4, node.z] });
   }
 
+  /** Whether a shell that has missed somebody before has them now. */
+  private bites(node: Node): boolean {
+    if (!node.wary || !node.ready || node !== this.focus || this.worked < IN_IT) return false;
+    if (!this.onBite?.(this.clam(node))) return false;
+    this.worked = this.struck = 0;
+    this.refused = true;
+    return true;
+  }
+
   /** It shut on somebody who was still at it. */
   private missed(node: Node): void {
     const { rhythm } = node.kind.definition;
     this.worked = this.struck = 0;
     this.refused = true;
+    if (isShell(node.kind)) node.wary = true;
     if (!rhythm?.harm) return;
     this.kit.survival.knock(rhythm.harm);
     this.services?.bus.emit('ui:notification', {
@@ -955,7 +1054,8 @@ export class Deposits implements GameSystem {
       }
       return;
     }
-    if (this.worked === 0 && !this.kit.takeUpTool(toolTier, needs)) {
+    // What they hold is of no use inside a shell, and stays as it is.
+    if (this.worked === 0 && !isShell(node.kind) && !this.kit.takeUpTool(toolTier, needs)) {
       this.refused = true;
       this.cue(audioCueId('held_stone'), node);
       return;
@@ -1039,7 +1139,8 @@ export class Deposits implements GameSystem {
       (this.services?.clock.elapsed ?? 0) +
         this.kit.recovery(definition.yields, definition.regrowSeconds),
     );
-    if (!isShell(node.kind)) this.withdraw(node);
+    if (isShell(node.kind)) [node.lets, node.wary] = [CLOSES, false];
+    else this.withdraw(node);
     this.refreshIn = 0;
   }
 
@@ -1204,6 +1305,7 @@ export class Deposits implements GameSystem {
     this.hot = [];
     this.nodes.clear();
     this.stirs.clear();
+    this.clams.clear();
     this.pinged = [];
     this.focus = null;
     this.services = null;

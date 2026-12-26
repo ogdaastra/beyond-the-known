@@ -44,6 +44,8 @@ export class Ears implements GameSystem {
   /** Something in their blood dulls them, from 0 to 1, for as long as it is there. */
   daze = 0;
   private wet = false;
+  /** Is that the water in a room, and not the sea? */
+  private shared = false;
   private water = 0;
   private stays = 0;
   /** Seconds since their head last went through the surface. */
@@ -71,11 +73,14 @@ export class Ears implements GameSystem {
     this.services = services;
     this.off.push(
       services.bus.on('player:medium-changed', ({ medium, around }) => {
-        const wet = medium === 'water' && around === undefined;
+        const wet = medium === 'water';
+        // In a lock or a flooded cabin the water is in there with them.
+        const shared = this.shared || (wet && around !== undefined);
+        this.shared = wet && around !== undefined;
         if (wet === this.wet) return;
         this.wet = wet;
         // Nothing runs into anybody's ears before they have been anywhere.
-        if (!this.known || this.dry()) return;
+        if (!this.known || (this.dry() && !shared)) return;
         // Somebody whose head bobs in the swell has water in both ears already.
         const fresh = 0.3 + 0.7 * ramp(this.since, 0.4, 3);
         this.since = 0;

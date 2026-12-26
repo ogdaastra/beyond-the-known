@@ -65,6 +65,7 @@ import { EdgeLook } from './ui/edge-look';
 import { TouchControls } from './ui/touch-controls';
 import { createSaveSystem } from './ui/save-controls';
 import { migrateSection, Persistence } from './persistence';
+import { Fingertrap } from './player/fingertrap';
 import { FirstPersonKit } from './player/first-person-kit';
 import { HeadMotion } from './player/head-motion';
 import { BrowserInput, FirstPersonController, KeepStill } from './player';
@@ -114,6 +115,7 @@ import { Bellows } from './expedition/bellows';
 import { BellLines } from './expedition/bell-lines';
 import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
+import { Waysides } from './expedition/wayside';
 import { Fragments } from './expedition/fragments';
 import { ItemFeed } from './expedition/item-feed';
 import { Outing } from './expedition/outing';
@@ -205,6 +207,7 @@ import { quietSea } from './quiet-sea';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
+import { stances as waysideStances, waysides } from './world/wayside/plan';
 import { mountDescent } from './world/descent';
 import { mountPassages } from './world/passages';
 import { mountWrecks } from './world/wrecks';
@@ -570,11 +573,14 @@ async function boot(): Promise<void> {
       unhand();
     },
   );
+  let trap: Fingertrap | undefined;
+  /** Nothing else can be done with a hand in a clam. */
+  const trapped = () => (trap?.hold ?? 0) > 0.5;
   const orbit = createDebugOrbitCameraSystem();
   const interaction = new InteractionSystem(
     undefined,
     () =>
-      builder?.active || !!stroked() || calm.amount > 0.5 || vehicles?.active
+      builder?.active || !!stroked() || calm.amount > 0.5 || trapped() || vehicles?.active
         ? true
         : // Nothing is scanned from a vehicle, and so not from a chair aboard one either.
           seat?.taken
@@ -661,7 +667,8 @@ async function boot(): Promise<void> {
           ...(skimmer && {
             drive: () => (hands?.masking || hands?.atWork ? null : skimmer.hand()),
           }),
-          still: () => calm.amount,
+          still: () => Math.max(calm.amount, trap?.hold ?? 0),
+          drawn: (now) => trap?.drawn(now) ?? null,
           ride: () => vehicles?.ride() ?? cabs?.ride() ?? cityParts?.lifts.ride() ?? null,
           // Air that rises under somebody sets them down as gently as a ladder would.
           onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
@@ -889,6 +896,8 @@ async function boot(): Promise<void> {
       render,
       streamed ? () => settings.values.reducedMotion : undefined,
       () => settings.values.brightNights,
+      () => settings.values.motionBlur,
+      () => cabs?.hull() ?? null,
     ),
     createPhysicsSystem(physics),
     settings.hands,
@@ -1176,12 +1185,14 @@ async function boot(): Promise<void> {
       works,
       projector,
       (target) => camp.maker(target) ?? habitats?.maker(target) ?? aboard(target),
-      () => settings.values.makersGreet,
+      ({ bench, site }) => {
+        benchMenu.open(bench, site);
+      },
     ));
     padMenus.beside = (code, again) => fabricator.press(code, again);
-    const open: OpenBench = (bench, page, site) => {
+    const open: OpenBench = (bench, page) => {
       if (page !== 'make') menu?.open(bench, page);
-      else if (!site || !fabricator.use({ bench, site })) benchMenu.open(bench, site);
+      else benchMenu.open(bench);
     };
     const camp = new SurveyCraft(interaction, kit, open, still, BEAT);
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
@@ -1248,11 +1259,7 @@ async function boot(): Promise<void> {
         open(aboardOf(vessel, { name: `The ${vessel.name}`, verb: 'Furnish', page }), 'make');
       },
       work: (vessel, at) => {
-        open(
-          aboardOf(vessel, benches[at](vessel)),
-          'make',
-          at === 'maker' ? horizons.makerSite(vessel) : undefined,
-        );
+        open(aboardOf(vessel, benches[at](vessel)), 'make');
       },
       journal: () => {
         menu?.showFindings();
@@ -1274,7 +1281,7 @@ async function boot(): Promise<void> {
     const aboard = (target: EntityId): Maker | null => {
       const vessel = horizons.makerOf(target);
       const site = vessel && horizons.makerSite(vessel);
-      return site ? { bench: aboardOf(vessel, benches.maker(vessel)), site } : null;
+      return site ? { bench: aboardOf(vessel, { name: 'Bodger' }), site } : null;
     };
     const benches: Record<
       Parameters<Shipyard['work']>[1],
@@ -1285,7 +1292,6 @@ async function boot(): Promise<void> {
         ...horizons.servery(vessel, 'galley'),
       }),
       bench: (vessel) => ({ name: 'Workbench', ...horizons.servery(vessel, 'bench') }),
-      maker: () => ({ name: 'Bodger' }),
       // It asks a home for nothing but what is in its lockers, and her stores do as well.
       laboratory: ({ storage }) => {
         const lockers: Pick<Home, 'storage'> = { storage };
@@ -1377,6 +1383,17 @@ async function boot(): Promise<void> {
       cell: blade,
     });
     render.add(tools.sample, 'viewmodel');
+    trap = new Fingertrap({
+      deposits,
+      movement: () => player.movementMode,
+      still,
+      share: () => settings.values.headMotion / 100,
+      striker: () => tools?.striker ?? { what: 'scanner', tool: null },
+      knock: (harm) => {
+        kit.survival.knock(harm);
+      },
+      shout: () => diver?.shout(),
+    });
     const rescue: Rescue = {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
       climb: () => player.climb,
@@ -1405,8 +1422,10 @@ async function boot(): Promise<void> {
     const building = new BuildPage(kit, builder);
     menu = new KitMenu(uiRoot, kit, use, building, homes, watch.page, () => cabs?.driven);
     menu.takeOut = () => builder?.takeOut() ?? null;
+    menu.busy = trapped;
     systems.push(
       survival,
+      trap,
       deposits,
       salvage,
       samples,
@@ -1463,6 +1482,7 @@ async function boot(): Promise<void> {
         update(dt) {
           if (clock.paused) return;
           kit.charge(dt);
+          if (trapped()) return;
           const carried = (effect: keyof NonNullable<ItemDefinition['use']>) =>
             [...kit.items.values()].find(({ id, use }) => use?.[effect] && kit.pack.count(id) > 0);
           const say = (text: string) => {
@@ -1556,6 +1576,7 @@ async function boot(): Promise<void> {
       stroked: () => stroked(),
       door: () => vehicles?.door() ?? cabs?.door() ?? null,
       nerves: () => shaken,
+      snare: () => trap?.snare ?? null,
       sun: () => (sky ? { way: sky.sun, glare: lids?.dazzled ?? 0 } : null),
       winces: () => {
         lids?.wince();
@@ -1567,7 +1588,10 @@ async function boot(): Promise<void> {
       () => kitInHand.motion,
       still,
       // Whoever reads what stands in a wall, or strokes an animal, holds their head still.
-      () => (settings.values.headMotion / 100) * (1 - (maker?.near ?? 0)) * (1 - calm.amount),
+      () =>
+        (settings.values.headMotion / 100) *
+        (1 - (maker?.near ?? 0)) *
+        (1 - Math.max(calm.amount, trap?.hold ?? 0)),
       regard.glance,
     );
     const hearing = new Ears(audio, housed);
@@ -1598,7 +1622,8 @@ async function boot(): Promise<void> {
       feeling.shock(what, strength);
       if (what === 'blow') calm.end();
       if (what === 'blow') hearing.struck(strength);
-      if (what === 'hull' || strength < 0.3) return;
+      // Whoever has a hand in a clam does nothing but look at it.
+      if (what === 'hull' || strength < 0.3 || trapped()) return;
       head.startle(strength);
       if (clock.elapsed - flinched < 7) return;
       flinched = clock.elapsed;
@@ -1634,7 +1659,11 @@ async function boot(): Promise<void> {
       hearing,
       head,
       eyelids,
-      new Blackout(still, () => settings.values.headMotion / 100),
+      new Blackout(
+        still,
+        () => settings.values.headMotion / 100,
+        () => trap?.red ?? 0,
+      ),
       {
         // Going up or down too fast is in their ears and in their balance as well.
         id: 'bends',
@@ -1690,6 +1719,19 @@ async function boot(): Promise<void> {
       };
     };
     watched = watch;
+    const passed = new Waysides({
+      places: waysides,
+      stances: waysideStances,
+      watch: (id, discovery) => {
+        const offScan = scanner.register(id, discovery);
+        const offFocus = interaction.register(id, 'scan');
+        return () => {
+          offFocus();
+          offScan();
+        };
+      },
+    });
+    systems.push(passed);
     const senses: Omit<LandSenses, 'indoors'> = {
       craft: () => vehicles?.hullAt ?? cabs?.hullAt ?? null,
       bow: () => cabs?.bow ?? null,
@@ -1800,7 +1842,7 @@ async function boot(): Promise<void> {
       new ScanHighlight(
         interaction,
         scanning,
-        (id) => deposits?.form(id) ?? plants?.form(id) ?? null,
+        (id) => deposits?.form(id) ?? passed.form(id) ?? plants?.form(id) ?? null,
       ),
       new ScanFeedback(
         {

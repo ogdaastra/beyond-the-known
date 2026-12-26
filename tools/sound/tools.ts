@@ -1,4 +1,5 @@
 import type { Blend, Cut, Source } from './source';
+import { usc } from './source';
 
 /** Where archive.org keeps each of these boxes of tape. */
 const shelves = {
@@ -36,7 +37,6 @@ const shelves = {
   SSE_Library_ELECTRICITY: 'https://ia601601.us.archive.org/9/items/SSE_Library_ELECTRICITY',
   SSE_Library_FOOTSTEPS: 'https://ia903200.us.archive.org/10/items/SSE_Library_FOOTSTEPS',
   SSE_Library_HORNS: 'https://ia601605.us.archive.org/30/items/SSE_Library_HORNS',
-  SSE_Library_ICE: 'https://ia600600.us.archive.org/9/items/SSE_Library_ICE',
   SSE_Library_MACHINES: 'https://ia601607.us.archive.org/22/items/SSE_Library_MACHINES',
   SSE_Library_MECHANICAL: 'https://ia600103.us.archive.org/21/items/SSE_Library_MECHANICAL',
   SSE_Library_METAL: 'https://ia600408.us.archive.org/10/items/SSE_Library_METAL',
@@ -188,8 +188,8 @@ export const tools: readonly Source[] = [
     { name: 'oxygen', at: [[5.95, 7.6]], fade: [0.05, 0.5] },
   ]),
   // The torch: a flame that burns evenly, and an arc in it.
-  from('Red_Library_Air_Industry', 'R30-15-Gas Torch Lights and Burns', [
-    { name: 'torch-lights', at: [[14.42, 15.9]], above: 60, fade: [0.02, 0.7] },
+  from('Red_Library_Air_Industry', 'R30-13-Lighting Gas Torch and Rising Hiss', [
+    { name: 'torch-lights', at: [[35.3, 36.8]], above: 60, fade: [0.02, 0.7] },
   ]),
   from('Red_Library_Air_Industry', 'R30-16-Gas Flame Hisses and Sputters', [
     { name: 'torch', at: [[12.5, 26.5]], above: 70, below: 7000, loop: 1.5 },
@@ -205,11 +205,6 @@ export const tools: readonly Source[] = [
       below: 4200,
       loop: 0.5,
     },
-  ]),
-  from('Red_Library_Air_Industry', 'R28-07-Big Blasts of Air', [
-    { name: 'gas', at: [[6.4, 8.6]], fade: [0.01, 0.5] },
-    { name: 'air-blast', at: [[20.45, 22.3]], fade: [0.01, 0.6] },
-    { name: 'air-long', at: [[0.3, 2.6]], fade: [0.01, 0.6] },
   ]),
   from('Red_Library_Bells_Horns_Whistles', 'R04-40-Department Store Chimes', [
     { name: 'full', at: [[7.92, 8.9]], fade: [0.003, 0.5] },
@@ -274,7 +269,7 @@ export const tools: readonly Source[] = [
     { name: 'cloth-down', at: [[16.55, 18.15]], fade: [0.03, 0.3] },
   ]),
   from('Red_Library_Foley_Props_2', 'R18-29-Scrub with Brush and Water', [
-    { name: 'brush', at: [[3.65, 5.1]], fade: [0.02, 0.2] },
+    { name: 'brush', at: [[7.15, 8.7]], fade: [0.02, 0.2] },
   ]),
   from('Red_Library_Foley_Props_2', 'R19-36-Chopping with Knife', [
     {
@@ -339,28 +334,6 @@ export const tools: readonly Source[] = [
   from('Red_Library_Impacts', 'R19-29-Banging, Open and Close Large Metal Door', [
     { name: 'metal-door', at: [[0.38, 1.8]], fade: [0.003, 0.6] },
   ]),
-  from('Red_Library_Impacts', 'R28-55-Thumps on Large Hollow Wooden Surface', [
-    {
-      name: 'footfall',
-      at: [
-        [2.63, 3.36],
-        [12.03, 12.75],
-        [9.14, 9.85],
-        [0.48, 1.2],
-      ],
-      fade: [0.003, 0.12],
-    },
-  ]),
-  from('Red_Library_Impacts', 'R28-56-Sand Bags Dropped onto Wood Floor', [
-    {
-      name: 'thump',
-      at: [
-        [6.38, 7],
-        [9.5, 10.2],
-        [11.3, 12],
-      ],
-    },
-  ]),
   from('Red_Library_Machines_1', 'R11-43-Pumping Water from Basin', [
     { name: 'pump-hand', at: [[9, 11.4]], fade: [0.05, 0.25] },
   ]),
@@ -391,6 +364,16 @@ export const tools: readonly Source[] = [
   ]),
   from('Red_Library_Metal', 'R08-55-Metal Clanks', [
     {
+      name: 'metal-held',
+      at: [
+        [4.15, 4.9],
+        [6.15, 6.9],
+        [7.85, 8.6],
+      ],
+      below: 5000,
+      fade: [0.003, 0.1],
+    },
+    {
       name: 'tongs',
       at: [
         [0.97, 1.5],
@@ -409,17 +392,6 @@ export const tools: readonly Source[] = [
       ],
       above: 150,
       fade: [0.01, 0.06],
-    },
-  ]),
-  from('Red_Library_Metal', 'R16-34-Banging Metal Pipe', [
-    {
-      name: 'metal-held',
-      at: [
-        [4, 4.75],
-        [6.06, 6.75],
-        [11.31, 12.1],
-      ],
-      fade: [0.003, 0.1],
     },
   ]),
   from('Red_Library_Sci-Fi', 'R21-41-Electric Light Hum', [
@@ -542,9 +514,16 @@ export const tools: readonly Source[] = [
   from('SSE_Library_BOATS', 'SUBMARINE/BOATSub_Sonar ping_CS_USC', [
     { name: 'sonar', at: [[0, 2.6]], fade: [0.003, 0.8] },
   ]),
-  from('SSE_Library_BOATS', 'SUBMARINE/BOATSub_Submarine ballast release_CS_USC', [
-    { name: 'ballast', at: [[0, 2.8]], fade: [0.02, 0.8] },
-  ]),
+  from(
+    'SSE_Library_BOATS',
+    'SUBMARINE/BOATSub_Submarine ballast tubes blowing out quickly;_CS_USC',
+    [
+      { name: 'air-blast', at: [[0.42, 2.3]], fade: [0.01, 0.6] },
+      { name: 'ballast', at: [[0.42, 3.4]], below: 700, fade: [0.02, 0.8] },
+      { name: 'air-long', at: [[2.2, 4.8]], fade: [0.01, 0.8] },
+      { name: 'gas', at: [[4.4, 6.9]], fade: [0.01, 0.6] },
+    ],
+  ),
   from(
     'SSE_Library_BOATS',
     'SUBMARINE/BOATSub_Submarine ballast tubes blowing out explosively;_CS_USC',
@@ -582,11 +561,6 @@ export const tools: readonly Source[] = [
   from('SSE_Library_HORNS', 'AIR POWERED/HORNAir_Two tone fog horn_CS_USC', [
     { name: 'two-tone', at: [[0.03, 2.7]], fade: [0.02, 0.2] },
   ]),
-  from(
-    'SSE_Library_ICE',
-    'CRASH & DEBRIS/ICECrsh_Cement slab falling onto ice; ice crash;_CS_USC',
-    [{ name: 'slab', at: [[0.01, 2.4]], fade: [0.003, 0.5] }],
-  ),
   from('SSE_Library_MACHINES', 'CONSTRUCTION/MACHCnst_Power riveting on steel building_CS_USC', [
     { name: 'rivets', at: [[5.3, 11]], fade: [0.02, 1] },
   ]),
@@ -735,7 +709,37 @@ const { cuts: _submerged, ...submerged } = from(
 );
 
 /** What a machine nobody has built yet sounds like, out of ones that somebody has. */
+const gurgles = usc(
+  'ia601600.us.archive.org/12/items/Red_Library_Water_1',
+  'R13-57-Heavy Water Gurgles',
+  [],
+);
+const bathtub = usc(
+  'ia601600.us.archive.org/12/items/Red_Library_Water_1',
+  'R23-23-Water in Bathtub',
+  [],
+);
+
 export const machines: readonly Blend[] = [
+  {
+    // A small room empties through its floor. It slops about, the note climbs as less is left, and
+    // the last of it is sucked down with air in it.
+    name: 'water-out',
+    takes: [
+      [
+        { from: gurgles, at: [2.5, 5], speed: [0.8, 1.35], fade: [0.25, 0.5] },
+        { from: bathtub, at: [11.4, 13.5], above: 160, fade: [0.2, 0.7], level: 0.6 },
+        {
+          from: gurgles,
+          at: [9.4, 11],
+          speed: [1.2, 1.9],
+          after: 1.85,
+          fade: [0.06, 0.5],
+          level: 0.75,
+        },
+      ],
+    ],
+  },
   {
     // The scanner's collar winds up while its counter ticks. A scan takes a second.
     name: 'scanner',

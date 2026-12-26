@@ -19,24 +19,6 @@
   },
   {
     "schemaVersion": 1,
-    "id": "rcp_flatten_panel",
-    "result": {
-      "item": "itm_alloy_plate",
-      "count": 2
-    },
-    "ingredients": [
-      {
-        "item": "itm_hull_panel",
-        "count": 1
-      }
-    ],
-    "group": "reworking",
-    "seconds": 1.6,
-    "power": 2,
-    "unlock": "materials"
-  },
-  {
-    "schemaVersion": 1,
     "id": "rcp_refill_cell",
     "result": {
       "item": "itm_power_cell",

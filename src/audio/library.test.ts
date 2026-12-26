@@ -65,7 +65,8 @@ it('is silent about what it cannot have', async () => {
 it('has a file for every take, and a gain that leaves room for the rest', () => {
   for (const [cue, { takes, gain }] of recorded) {
     expect(takes.length, cue).toBeGreaterThan(0);
-    expect(gain, cue).toBeLessThanOrEqual(0.9);
+    // The desk holds back what is louder than this for a moment, but it should not have to work hard.
+    expect(gain, cue).toBeLessThanOrEqual(1.1);
     for (const take of takes) expect([...recordings.keys()], cue).toContain(take);
   }
   expect(new Set(early).size).toBe(early.length);

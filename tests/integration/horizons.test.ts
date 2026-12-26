@@ -103,7 +103,7 @@ function play(kit?: unknown) {
   const section = expedition.saveProvider();
   if (kit) section.restore(section.parse(kit));
   /** What can be used, aboard and from outside, by the words that offer it. */
-  const offers = new Map<EntityId, () => { readonly text: string }>();
+  const offers = new Map<EntityId, () => { readonly text: string } | null>();
   const targets: ConstructorParameters<typeof Horizons>[1] = {
     register: (id, _verb, _site, label) => {
       if (label) offers.set(id, label);
@@ -168,7 +168,7 @@ function play(kit?: unknown) {
     run(DT);
   };
   const offered = (words: string) =>
-    [...offers].find(([, label]) => label().text.startsWith(words))?.[0];
+    [...offers].find(([, label]) => label()?.text.startsWith(words))?.[0];
   const use = (words: string) => {
     const target = offered(words);
     if (!target) throw new Error(`Nothing offers: ${words}`);

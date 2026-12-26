@@ -391,7 +391,6 @@ export const body: readonly Source[] = [
       ],
       above: 110,
       below: 3600,
-      hiss: [1.0, 1.8],
       fade: [0.008, 0.09],
     },
     {
@@ -406,10 +405,50 @@ export const body: readonly Source[] = [
       ],
       above: 110,
       below: 800,
-      hiss: [1.0, 1.8],
       fade: [0.008, 0.09],
     },
   ]),
+  // A clam has their hand. All of it stays inside the mask.
+  usc('ia601600.us.archive.org/27/items/Red_Library_Voices_Men_1', 'R21-11-Man Screams', [
+    {
+      name: 'trap-scream',
+      at: [
+        [2.95, 3.97],
+        [5.05, 6.1],
+        [12, 12.95],
+      ],
+      above: 110,
+      below: 2200,
+      fade: [0.006, 0.16],
+    },
+  ]),
+  usc(
+    'ia601600.us.archive.org/27/items/Red_Library_Voices_Men_1',
+    'R21-14-Man Grunts and Struggles',
+    [
+      {
+        name: 'trap-strain',
+        at: [
+          [25.45, 26.22],
+          [18.96, 19.5],
+        ],
+        above: 110,
+        below: 1400,
+        fade: [0.02, 0.12],
+      },
+      {
+        name: 'trap-grunt',
+        at: [
+          [1.7, 2.02],
+          [31.85, 32.18],
+          [34.55, 34.88],
+        ],
+        above: 110,
+        below: 1400,
+        fade: [0.008, 0.1],
+      },
+    ],
+  ),
   usc('ia601600.us.archive.org/27/items/Red_Library_Voices_Men_1', 'R15-33-Man Out of Breath', [
     {
       name: 'pant-out',

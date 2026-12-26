@@ -1,4 +1,4 @@
-import { Euler, Quaternion, Vector3 } from 'three';
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import {
   audioCueId,
   entityId,
@@ -98,6 +98,7 @@ const FILL = 62;
 /** Hull that one pot of paste gives back when it is worked in from the seat. */
 const SEAL = 0.15;
 const FLOOR = -0.5;
+const UNIT = new Vector3(1, 1, 1);
 /** Metres in front of the nose that are looked at before a swell may carry the hull there. */
 const AHEAD = 30;
 /** Metres from the middle of the hull at which that look is taken: the nose and both wings. */
@@ -618,6 +619,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.body?.dispose();
     this.body = null;
     this.cabin?.show(false);
+    this.services?.render.setRoomWater?.(null);
     this.veil.lift();
     this.panel.hidden = true;
     this.told = '';
@@ -800,6 +802,7 @@ export class Vehicles implements GameSystem, AirPocket {
     if (sea.depth < 0.9 || vessel.berth) return;
     this.flood = SEAT[1] + 0.28;
     this.cue('cabin_drain');
+    this.cue('water_out');
   }
 
   private launch(vessel: Vessel): void {
@@ -1209,6 +1212,30 @@ export class Vehicles implements GameSystem, AirPocket {
         yield this.point(vessel.position, vessel.heading, [0, 0.98, 0.72]);
   }
 
+  /** The cabin as a box, in the hull's own frame, and then where that is in the world. */
+  private readonly tub = new Matrix4().compose(
+    new Vector3(0, FLOOR + 0.85, -0.34),
+    new Quaternion(),
+    new Vector3(0.85, 0.85, 0.94),
+  );
+  private readonly walls = new Matrix4();
+  /** What stands in the cabin lies level, however the hull lies. False if it has to be drawn in there. */
+  private fill({ render }: GameServices, vessel: Vessel): boolean {
+    this.walls.compose(this.place, this.pose, UNIT).multiply(this.tub).invert();
+    return (
+      render.setRoomWater?.({
+        id: `${CRAFT}:${String(vessel.id)}`,
+        walls: this.walls,
+        level: this.place.y + this.flood,
+        floor: this.place.y + FLOOR,
+        // Down between the pedals.
+        drain: [0, -0.3],
+        murk: 1,
+        bare: true,
+      }) ?? false
+    );
+  }
+
   private pilot(services: GameServices, vessel: Vessel, dt: number): void {
     const { input, clock, render } = services;
     const { craft, phase, aboard } = this;
@@ -1235,6 +1262,7 @@ export class Vehicles implements GameSystem, AirPocket {
     const live = this.live(vessel);
     const state = this.state(vessel);
     if (aboard) {
+      const filled = this.fill(services, vessel);
       this.seatPoint.set(...SEAT);
       this.cabin?.update(
         dt,
@@ -1248,6 +1276,7 @@ export class Vehicles implements GameSystem, AirPocket {
           powered: live,
           lights: vessel.lights,
           flood: this.flood > -Infinity ? this.flood : null,
+          filled,
           still: this.still(),
           elapsed: clock.elapsed,
           gather: phase === 'piloting' ? Math.max(0, this.beat, craft.carried) : 0,
