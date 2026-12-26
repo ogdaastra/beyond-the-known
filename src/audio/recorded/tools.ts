@@ -585,6 +585,28 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     speed: 1.4,
     wet: true,
   }),
+  ...spoken('line_start', 'A reel ticks round, and the first bell lights.', {
+    takes: takes('tools/ratchet-spin', 1),
+    gain: 0.2,
+    carry: 4,
+    speed: 0.9,
+    wet: true,
+  }),
+  // Many of them, one after another, so there is nothing to read about each.
+  cue('line_bell', {
+    takes: takes('tools/glass-tap', 1),
+    gain: 0.09,
+    carry: 3,
+    vary: 0.08,
+    speed: 1.2,
+    wet: true,
+  }),
+  ...spoken('line_reel', 'The line runs back onto its reel.', {
+    takes: takes('tools/ratchet-spin', 1),
+    gain: 0.12,
+    speed: 0.8,
+    wet: true,
+  }),
   ...spoken('lure_hum', 'A thumper hums, twice.', {
     takes: takes('tools/buzz-twice', 1),
     gain: 0.23,

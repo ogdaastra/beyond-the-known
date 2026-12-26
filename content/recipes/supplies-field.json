@@ -72,5 +72,31 @@
     "seconds": 1.6,
     "power": 1,
     "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_bell_line",
+    "result": {
+      "item": "itm_bell_line",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_shed_bell",
+        "count": 4
+      },
+      {
+        "item": "itm_ribbon_weed",
+        "count": 3
+      },
+      {
+        "item": "itm_pale_tin",
+        "count": 1
+      }
+    ],
+    "group": "supplies",
+    "seconds": 2.2,
+    "power": 3,
+    "unlock": "materials"
   }
 ]

@@ -433,6 +433,69 @@ export const supplies: Models = {
       s.ring(dark, 1.9, 0.4, [0, 0.35, 0]);
     },
   ],
+  itm_bell_line: [
+    0.3,
+    (s) => {
+      const cord = [0xd8d0b4, 0xb7ad8c];
+      // A reel lying on its side, wound nearly full.
+      s.group([0, 4.1, 0], [0, 0.5, 0], 1, () => {
+        for (const side of [-1, 1]) {
+          s.ring(orange, 3.7, 0.3, [side * 1.9, 0, 0], [0, 0, HALF]);
+          for (let i = 0; i < 5; i++) {
+            const a = (i / 5) * TAU + 0.3;
+            s.hose(orange, 0.24, [
+              [side * 1.9, 0.6 * sin(a), 0.6 * cos(a)],
+              [side * 2, 2.2 * sin(a), 2.2 * cos(a)],
+              [side * 1.9, 3.6 * sin(a), 3.6 * cos(a)],
+            ]);
+          }
+        }
+        s.rod(steel, [0.75, 0.75], 5, [0, 0, 0], [0, 0, HALF]);
+        s.rod(fibre(0x9f977c), [2.5, 2.5], 3.5, [0, 0, 0], [0, 0, HALF]);
+        rope(
+          s,
+          cord,
+          0.36,
+          (t) => {
+            const a = t * TAU * 9;
+            return [-1.55 + 3.1 * t, 2.72 * sin(a), 2.72 * cos(a)];
+          },
+          60,
+          320,
+        );
+        // The crank it is wound in with.
+        s.hose(steel, 0.26, [
+          [2.5, 0, 0],
+          [3, 0, 0],
+          [3.1, 1.2, 0],
+          [3.1, 2.2, 0],
+        ]);
+        s.rod(black, [0.5, 0.42], 1.7, [3.9, 2.3, 0], [0, 0, HALF]);
+      });
+      // The free end, with the first of the bells on it.
+      const tail = (t: number): Triple => [
+        -2.2 - 2.6 * t + 0.7 * sin(t * 5),
+        0.3 + 1.6 * (1 - t) ** 3,
+        3.1 + 1.5 * sin(t * 3.4),
+      ];
+      rope(s, cord, 0.3, tail, 16, 90);
+      for (const [i, t] of [0.35, 0.68, 0.98].entries()) {
+        const [x, y, z] = tail(t);
+        s.group([x, y + 0.45, z + 0.5], [-1.15, i * 0.9 - 0.8, 0], [0.8, 1, 0.8], () => {
+          s.lathe(gloss(0xc58ea6), [
+            [0.05, 0.6],
+            [0.6, 0.02],
+            [0.9, -0.54],
+            [0.99, -0.5],
+            [0.76, 0.2],
+            [0.58, 0.85],
+            [0.05, 1.05],
+          ]);
+          s.ball(light(0xffe0a0, 1.2), 0.5, [0, -0.45, 0]);
+        });
+      }
+    },
+  ],
   itm_drift_lamp: [
     0.33,
     (s) => {

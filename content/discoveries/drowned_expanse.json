@@ -602,7 +602,8 @@
     "relatedDiscoveries": [
       "expanse_joined_ring",
       "expanse_last_watch",
-      "fracture_procession_phase_echo"
+      "fracture_procession_phase_echo",
+      "expanse_same_prints"
     ],
     "reveals": ["pat_orderly_descent_trace", "pat_liquid_coupling"],
     "prerequisites": [],
@@ -691,6 +692,54 @@
     },
     "relatedDiscoveries": ["expanse_strung_pebbles", "expanse_long_line_reel"],
     "reveals": ["pat_downward_orientation"],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_great_fall",
+    "region": "drowned_expanse",
+    "type": "artifact",
+    "title": "Bones on the shelf",
+    "observation": "A skeleton lies on a flat shelf in the slope, about as wide as the shelf is. Thin jointed rays run out from the spine on both sides, thirteen to a wing. The jaw still stands open and you can swim through it. Small lamps have grown along the rays. Every third ray has a notch cut in it, always the same distance out.",
+    "trigger": "scan",
+    "location": {
+      "position": [-356, -102.3, -388],
+      "radius": 8
+    },
+    "storyMoment": {
+      "kind": "witness",
+      "motif": [3, 1, 3],
+      "heading": "Measured",
+      "body": "The notches are square and clean, so a blade made them, and the bone was already bare by then. Somebody came down here with a measure and wrote the shape of a wing into the wing. The hull on the slope to the east is hung on ribs with the same curve.",
+      "caption": "Small feet run along the bones."
+    },
+    "relatedDiscoveries": ["expanse_overcasts", "expanse_laid_up_hull"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_same_prints",
+    "region": "drowned_expanse",
+    "type": "artifact",
+    "title": "One set of prints",
+    "observation": "Footprints cross the floor of the hall, set as hard as brick. It looks like one person walked here. Then the line ends, and nine pairs of feet stand side by side in a row. They had all been stepping in the same prints. The row faces north-west, at bare rock.",
+    "trigger": "scan",
+    "location": {
+      "position": [307.5, -244.2, 704],
+      "radius": 5
+    },
+    "storyMoment": {
+      "kind": "witness",
+      "motif": [1, 4, 2],
+      "heading": "Facing the wall",
+      "body": "There are no prints leading away again. With the scanner held against the rock they are facing, the beat of the deep comes through it, faint and late, from about seven hundred metres off.",
+      "caption": "Silt settles. Nothing else moves."
+    },
+    "relatedDiscoveries": ["expanse_steps_below", "ruins_trudges"],
+    "reveals": [],
     "prerequisites": [],
     "spoilerTier": 2
   }

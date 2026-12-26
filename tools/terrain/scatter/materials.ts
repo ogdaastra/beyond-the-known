@@ -550,6 +550,20 @@ export const materials: Readonly<Record<string, Rule>> = {
       [-150, 430, 40, 2],
     ],
   },
+  // Under the rounds of the lamplines, where the cord has caught on something.
+  dep_shed_bell: {
+    suits: (s) => within(s.y, -118, -46, 6) * over(s.up, 0.74, 0.88) * (0.4 + over(s.wall, 0.3, 2)),
+    gap: 11,
+    zones: [],
+    beyond: [
+      [139, -345, 44, 4],
+      [-535, -120, 44, 4],
+      [-448, -391, 44, 4],
+      [264, -570, 44, 4],
+      [-602, 319, 40, 3],
+      [246, 648, 46, 4],
+    ],
+  },
   dep_lamp_tallow: {
     suits: (s) => within(s.y, -330, -58, 6) * over(s.up, 0.8, 0.92),
     gap: 7,
