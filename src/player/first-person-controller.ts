@@ -100,6 +100,13 @@ const UP: Vec3 = [0, 1, 0];
 const DOWN: Vec3 = [0, -1, 0];
 /** How fast somebody comes to rest in the water once they stop pushing up or down. */
 const COAST = 5;
+/** Seconds after touching the bed for which a drive leads along it, and not into it. */
+const SCRAPE = 0.4;
+/** Slower than this, for so many seconds, a drive is up against the shore: they get up early. */
+const STALLED = 1;
+const STUCK = 0.3;
+/** As deep as they can stand without lying down again at once. */
+const EARLY_DEPTH = SWIM_DEPTH - 0.02;
 /** Whoever falls in faster than this goes under, and comes up again by themselves. */
 const DUNK = 2;
 /** A rise of the ground in one step that is a step and not a slope. The eye takes its time over it. */
@@ -136,6 +143,10 @@ export class FirstPersonController implements GameSystem {
   private verticalSpeed = 0;
   private breath = 1;
   private plunge = false;
+  /** Seconds for which the bed still counts as touched. */
+  private scraped = 0;
+  /** Seconds that a shore has held up a running drive. */
+  private stuck = 0;
   get gliding() {
     return this.plunge;
   }
@@ -414,11 +425,12 @@ export class FirstPersonController implements GameSystem {
       return;
     }
     const under = this.depthUnder(services, body);
-    const afloat = under >= (ducks ? DUCK_DEPTH : STAND_DEPTH);
+    const afloat = under >= (ducks ? DUCK_DEPTH : this.stuck > STUCK ? EARLY_DEPTH : STAND_DEPTH);
     if (!afloat)
       for (const height of [STANDING_HEIGHT, CROUCH_HEIGHT])
         if (this.reshape(body, height, LOW_HEIGHT - height)) {
           this.low = false;
+          this.stuck = this.scraped = 0;
           this.crouch = height === CROUCH_HEIGHT;
           body.setAfloat?.(false);
           return;
@@ -454,6 +466,18 @@ export class FirstPersonController implements GameSystem {
     if (body.trySetHeight?.(CROUCH_HEIGHT, LOW_HEIGHT - CROUCH_HEIGHT) === false) return false;
     body.trySetHeight?.(LOW_HEIGHT, y - body.position[1]);
     return true;
+  }
+
+  /** Near a shore, over a bed that they can nearly stand on. */
+  private wades({ world, physics }: PlayerServices, body: CharacterBody): boolean {
+    const { submerged, depth } = world.sampleWater(body.position);
+    if (!submerged || depth > FLOAT_DEPTH) return false;
+    const [x, y, z] = body.position;
+    this.probe[0] = x;
+    this.probe[1] = y + LOW_HEIGHT / 2;
+    this.probe[2] = z;
+    const reach = FLOAT_DEPTH - depth + LOW_HEIGHT / 2;
+    return !!physics.raycast?.(this.probe, DOWN, reach, CLIMB_SOLIDS);
   }
 
   /** Forget every movement, for somebody who is put down somewhere else. */
@@ -745,11 +769,18 @@ export class FirstPersonController implements GameSystem {
       const hovering = inputY === 0 && water.depth > this.eye && !this.dunked;
       const assisted = inputY > 0 && this.options.risingCurrent?.(body.position);
       // Streamline for shaft travel. Only an explicit descent at depth can engage the glide.
-      const throttle = drive ? this.throttle(drive, forward, right, inputY, dt) : false;
+      this.scraped = Math.max(0, this.scraped - dt);
+      const wading = !!drive && (this.scraped > 0 || this.wades(services, body));
+      const throttle = drive ? this.throttle(drive, forward, right, inputY, wading, dt) : false;
       this.plunge =
         !throttle && inputY < 0 && this.sprint && !this.forcedRise && water.depth > this.eye;
-      if (throttle) own.swim(dt, 0, 0, 0, speed, this.got);
-      else own.swim(dt, wayX, inputY, wayZ, speed, this.got);
+      this.stuck = throttle && wading && this.tow.speed < STALLED ? this.stuck + dt : 0;
+      if (throttle) {
+        // A shore stops the motors. There they push off it with their own strength as well.
+        const towed = (wayX * this.tow.velocity[0] + wayZ * this.tow.velocity[2]) / speed;
+        const share = wading ? Math.max(0, Math.min(1, 1 - towed)) : 0;
+        own.swim(dt, wayX * share, 0, wayZ * share, speed, this.got);
+      } else own.swim(dt, wayX, inputY, wayZ, speed, this.got);
       const clearance = (deep - FLOAT_DEPTH) * 4;
       const pace = inputY && !this.plunge ? own.surge : 1;
       const lift = Math.min(assisted ? 4.4 : inputY > 0 ? RISE_SPEED * pace : 1.1, clearance);
@@ -759,8 +790,11 @@ export class FirstPersonController implements GameSystem {
       if (this.verticalSpeed < fastest)
         this.verticalSpeed += (fastest - this.verticalSpeed) * ease(dt, 7);
       const damped = Math.min(assisted ? 4.4 : 3.2, this.verticalSpeed);
-      if (throttle) this.verticalSpeed = Math.max(-1.1, Math.min(0, clearance));
-      else if (hovering) {
+      if (throttle) {
+        // Not at once, or it would hold them down on a bank that they are pushed up.
+        const sinks = Math.max(-1.1, Math.min(0, clearance));
+        this.verticalSpeed = wading ? damped + (sinks - damped) * ease(dt, 12) : sinks;
+      } else if (hovering) {
         this.verticalSpeed = damped * Math.exp(-COAST * dt);
         if (Math.abs(this.verticalSpeed) < 0.02) this.verticalSpeed = 0;
       } else {
@@ -868,7 +902,11 @@ export class FirstPersonController implements GameSystem {
       this.verticalSpeed = 0;
     }
     if (edge) this.gain(result.applied, dt);
-    if (this.tow.speed) this.tow.meet(this.delta, result.applied);
+    if (this.tow.speed) {
+      this.tow.meet(this.delta, result.applied);
+      // Something under them turned them aside on the way down.
+      if (this.delta[1] < -0.001 && result.applied[1] > 0.7 * this.delta[1]) this.scraped = SCRAPE;
+    }
     if (result.grounded || (this.delta[1] > 0 && result.applied[1] < this.delta[1] - 0.001))
       this.verticalSpeed = 0;
     if (!swimming) this.dunked = !result.grounded && this.verticalSpeed < -DUNK;
@@ -1027,6 +1065,7 @@ export class FirstPersonController implements GameSystem {
     forward: number,
     right: number,
     rise: number,
+    wading: boolean,
     dt: number,
   ): boolean {
     const live = drive.charge > 0 && !this.forcedRise && this.sprint;
@@ -1034,11 +1073,14 @@ export class FirstPersonController implements GameSystem {
     const running = live && !brake && (forward > 0 || right !== 0 || rise !== 0);
     const { heading } = this;
     if (running) {
-      const flat = Math.cos(this.pitch) * Math.max(0, forward);
+      // Looking down at the ground they lie on, or at a shore, leads up along it and not into it.
+      const along = this.pitch < 0 && rise === 0 && wading;
+      const pitch = along ? 0 : this.pitch;
+      const flat = Math.cos(pitch) * Math.max(0, forward);
       const sin = Math.sin(this.yaw);
       const cos = Math.cos(this.yaw);
       heading[0] = -sin * flat + cos * right * 0.8;
-      heading[1] = Math.sin(this.pitch) * Math.max(0, forward) + rise * 0.8;
+      heading[1] = Math.sin(pitch) * Math.max(0, forward) + rise * 0.8;
       heading[2] = -cos * flat - sin * right * 0.8;
       const length = Math.hypot(...heading) || 1;
       for (const i of [0, 1, 2] as const) heading[i] /= length;
