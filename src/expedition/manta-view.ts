@@ -351,6 +351,8 @@ export interface CabinFrame {
   readonly rise: number;
   /** Metres of sea over the canopy. Negative in the open air. */
   readonly depth: number;
+  /** Light of the hour, from 0 to 1. */
+  readonly daylight: number;
   readonly powered: boolean;
   readonly lights: boolean;
   /** Height of water inside, in the hull's frame, or null when it is dry. */
@@ -409,7 +411,10 @@ export class MantaCabin {
     sun: { value: new Color(0, 0, 0) },
     ripple: { value: 0 },
     time: { value: 0 },
+    /** How much of the sea is still on the glass, for how long it has run, and the light on it. */
     beads: { value: 0 },
+    ran: { value: 0 },
+    day: { value: 1 },
   };
   private readonly glowing = { value: new Color(0, 0, 0) };
   private readonly materials: Material[] = [];
@@ -482,7 +487,7 @@ export class MantaCabin {
     return material;
   }
 
-  /** Almost nothing at its middle, a bright edge, and running beads just after it leaves the sea. */
+  /** Almost nothing at its middle, a bright edge, and drops running down it just after it leaves the sea. */
   private canopy(): ShaderMaterial {
     const material = new ShaderMaterial({
       uniforms: this.shared,
@@ -503,29 +508,37 @@ export class MantaCabin {
       fragmentShader: `
         uniform vec3 above;
         uniform vec3 sun;
-        uniform float time;
-        uniform float beads;
+        uniform float beads, ran, day;
         varying vec3 vOut;
         varying vec3 vAt;
         varying vec3 vView;
-        float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+        float hash(vec3 p) { return fract(sin(dot(p, vec3(41.3, 289.1, 113.7))) * 43758.5); }
+        // Drops of many sizes, cut by the glass out of a space full of round ones. So they lie in
+        // no rows, and do not crowd together where the canopy narrows to the nose. Gives how much
+        // of one is here, and how high up on it.
+        vec2 dropAt(float side, float wet) {
+          vec3 q = vAt / side;
+          q.y += ran * (0.15 + 1.5 * pow(hash(vec3(floor(q.xz), side)), 4.0));
+          vec3 id = floor(q);
+          vec3 own = vec3(hash(id), hash(id + 7.0), hash(id + 13.0));
+          float size = (0.1 + 0.2 * own.x * own.x) * smoothstep(0.0, 0.2, wet - hash(id + 29.0));
+          vec3 off = (fract(q) - 0.5 - 0.44 * (own - 0.5)) * vec3(1.0, 0.8, 1.0);
+          float r = length(off) / max(size, 0.001);
+          return vec2(1.0 - smoothstep(0.75, 1.0, r), off.y / max(size, 0.001));
+        }
         void main() {
           vec3 to = normalize(-vView);
           float rim = pow(1.0 - abs(dot(normalize(vOut), to)), 3.0);
           float alpha = 0.02 + 0.3 * rim;
           vec3 tint = above * (0.35 + 0.65 * rim) + sun * 0.1 * rim;
           if (beads > 0.0) {
-            float turn = atan(vAt.y - 0.3, vAt.x);
-            vec2 cell = vec2(vAt.z * 15.0, turn * 9.0);
-            float column = floor(cell.y);
-            cell.x -= time * (0.6 + 1.6 * hash(vec2(column, 3.0)));
-            vec2 id = vec2(floor(cell.x), column);
-            vec2 at = fract(cell) - 0.5 - 0.5 * (vec2(hash(id), hash(id + 7.0)) - 0.5);
-            float size = 0.1 + 0.2 * hash(id + 13.0);
-            float bead = smoothstep(size, size * 0.55, length(at * vec2(0.55, 1.0)));
-            bead *= step(1.0 - beads, hash(id + 29.0));
-            tint = mix(tint, above * (0.6 + 1.5 * smoothstep(0.0, size, -at.x + at.y)), bead);
-            alpha = mix(alpha, 0.5, bead);
+            // The water leaves some of the glass long before the rest.
+            float wet = beads * (0.72 + 0.3 * sin(vAt.x * 7.0 + 2.0 * sin(vAt.z * 4.3)) + 0.25 * sin(vAt.z * 9.1 + vAt.y * 5.0));
+            vec2 large = dropAt(0.075, wet), small = dropAt(0.031, wet);
+            vec2 one = large.x > small.x ? large : small;
+            // A drop turns the view upside down: the sky is in its foot.
+            tint = mix(tint, above * day * (1.1 - 0.85 * smoothstep(-0.8, 0.5, one.y)), one.x);
+            alpha = mix(alpha, 0.5, one.x);
           }
           gl_FragColor = vec4(tint, alpha);
           #include <tonemapping_fragment>
@@ -598,10 +611,16 @@ export class MantaCabin {
     this.glowing.value.setRGB(0.2, 0.92, 0.86).multiplyScalar(dim * (1 + 0.5 * frame.gather));
     this.lamps.color.setScalar(dim * (1 + 0.8 * frame.gather));
 
-    if (this.submerged && !wet) shared.beads.value = 0.85;
+    if (this.submerged && !wet) {
+      shared.beads.value = 1;
+      shared.ran.value = 0;
+    }
     this.submerged = wet;
-    if (shared.beads.value > 0)
-      shared.beads.value = wet ? 0 : Math.max(0, shared.beads.value - dt * 0.16);
+    if (shared.beads.value > 0) {
+      shared.beads.value = wet ? 0 : Math.max(0, shared.beads.value - dt * 0.2);
+      if (!frame.still) shared.ran.value += dt;
+    }
+    shared.day.value = 0.12 + 0.88 * frame.daylight;
 
     for (const [i, { mesh, place }] of this.grips.entries()) {
       const side = i ? -1 : 1;
