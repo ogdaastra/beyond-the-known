@@ -50,8 +50,22 @@
     "title": "Tagalong",
     "observation": "It swims beside you and looks wherever you look. It stops when you stop. In lamplight, bands run along its back in time with the lamp. Now and then it turns one large eye to check. Move suddenly and there is only a cloud of ink.",
     "trigger": "scan",
-    "relatedDiscoveries": ["fracture_foldfins"],
+    "relatedDiscoveries": ["fracture_foldfins", "basin_burbles"],
     "reveals": ["pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_burbles",
+    "region": "arrival_basin",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Burble",
+    "observation": "Seventy centimetres of soft felt, and always alone. It keeps to quiet shallow beds where nothing hunts. One day it hides its eyes behind its flippers, and comes out only for somebody who keeps still. Another day it swims straight up, warbles and holds up its head. Stroked from the brow backwards, it shuts its eyes and purrs.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["city_tagalongs"],
+    "reveals": [],
     "prerequisites": [],
     "spoilerTier": 1
   },

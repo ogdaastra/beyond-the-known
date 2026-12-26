@@ -927,6 +927,7 @@ async function boot(): Promise<void> {
   ];
   // The explorer and their home, to the ear. It joins the mix with the first sound.
   let scanning = () => 0;
+  let stroked: () => Vec3 | null = () => null;
   let fear = () => 0;
   let ears: Space | undefined;
   let own: OwnSounds | undefined;
@@ -1395,6 +1396,7 @@ async function boot(): Promise<void> {
         const found = kit?.items.get(item);
         return found ? findLook(found) : null;
       },
+      stroked: () => stroked(),
       door: () => vehicles?.door() ?? cabs?.door() ?? null,
     });
     hands = kitInHand;
@@ -1524,6 +1526,25 @@ async function boot(): Promise<void> {
       stones: [...fins, ...roofFins].map(([x, z, half]) => ({ at: [x, z], half })),
       cups: cupPlaces,
     });
+    const openLife = new OpenLife(
+      {
+        ...senses,
+        stroke: (id, find, site) => {
+          const offScan = find ? scanner.register(id, find) : undefined;
+          const offFocus = interaction.register(id, 'pet', site, () => ({
+            text: 'Pet',
+            // It holds still to be scanned as well.
+            scan: find && !discovery.isRecorded(find) ? 'Scan' : undefined,
+          }));
+          return () => {
+            offFocus();
+            offScan?.();
+          };
+        },
+      },
+      sea,
+    );
+    stroked = () => openLife.palm;
     systems.push(
       scanner,
       veils,
@@ -1536,7 +1557,7 @@ async function boot(): Promise<void> {
       townsfolk,
       new FarLife(senses, shore.land),
       soundingLife(senses, sea.sea),
-      new OpenLife(senses, sea),
+      openLife,
       new GiantLife(senses, sea),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),

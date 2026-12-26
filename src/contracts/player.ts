@@ -30,4 +30,4 @@ export interface Find {
   readonly tint: string;
 }
 
-export type InteractionVerb = 'use' | 'scan' | 'listen' | 'read' | 'touch' | 'take';
+export type InteractionVerb = 'use' | 'scan' | 'listen' | 'read' | 'touch' | 'pet' | 'take';

@@ -1,10 +1,12 @@
 import type { GameServices } from '../../src/contracts';
+import type { OpenLife } from '../../src/wildlife';
 import { expect, test, type Page } from './play';
-import { enter, face, menu, outfit, prompt, type Host } from './field';
+import { drawLess, enter, face, grounds, menu, outfit, prompt, type Host } from './field';
 
 type Pad = Window & {
   __PAD__?: { buttons: { pressed: boolean; value: number }[]; axes: number[] };
 };
+type Life = Window & { __BTK__?: GameServices & { openLife?: OpenLife } };
 
 const BUTTONS = 'A B X Y LB RB LT RT View Menu LS RS Up Down Left Right'.split(' ');
 
@@ -230,4 +232,28 @@ test('a fabricator takes two presses with a controller', async ({ page }) => {
   await press(page, 'X');
   await expect(sheet).toBeVisible();
   expect(await strayed(page)).toBe(0);
+});
+
+test('an animal that asks for it is petted with a controller', async ({ page }) => {
+  await plugIn(page);
+  await page.setViewportSize({ width: 640, height: 360 });
+  await enter(page);
+  await drawLess(page);
+  const [x, y, z] = await grounds(page, 'basin_burble', 5);
+  await face(page, [x, y + 1.5, z + 6], [x, y + 1.5, z]);
+  // It is met on a day when it is not shy, a little way off, and does the rest by itself.
+  await page.evaluate(() => {
+    const game = (window as Life).__BTK__;
+    const one = game?.openLife?.burbles[5];
+    if (!game || !one) throw new Error('No animal');
+    if (game.survival) Object.assign(game.survival, { step: () => undefined });
+    const { x, y, z } = game.render.camera.position;
+    Object.assign(one, { met: true, shy: false, wait: 0 });
+    one.rover.position.splice(0, 3, x, y - 0.3, z - 2.5);
+  });
+  const strokes = () =>
+    page.evaluate(() => (window as Life).__BTK__?.openLife?.burbles[5]?.strokes ?? 0);
+  await expect(prompt(page)).toContainText('Pet', { timeout: 40000 });
+  await press(page, 'X');
+  await expect.poll(strokes, { timeout: 40000 }).toBeGreaterThan(0);
 });

@@ -93,6 +93,19 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     wet: true,
   }),
   cue('drive_low', { takes: takes('tools/motor-fails', 1), gain: 0.26, wet: true }),
+  // The skimmer loses its power, and has it again.
+  cue('drive_dies', {
+    takes: takes('tools/skimmer-dies', 1),
+    gain: 0.2,
+    caption: 'The motors of the skimmer run down.',
+    wet: true,
+  }),
+  cue('drive_wakes', {
+    takes: takes('tools/skimmer-wakes', 1),
+    gain: 0.15,
+    caption: 'The motors of the skimmer wind up. It has power.',
+    wet: true,
+  }),
   // What is picked up, cut and broken.
   cue('gather_stone', { takes: takes('tools/stone-small', 4), gain: 0.14, vary: 0.06 }),
   cue('gather_crystal', { takes: takes('tools/crystal', 3), gain: 0.18, vary: 0.05 }),
