@@ -781,6 +781,7 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
         canopy: machine.canopy,
         driven: seated,
         inside: seated && away === 0,
+        gaze: render.camera.quaternion,
         daylight,
         far,
         still,

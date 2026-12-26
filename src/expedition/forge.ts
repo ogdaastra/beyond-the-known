@@ -74,6 +74,11 @@ export class Forge {
 
   constructor(private readonly shade = 0.34) {}
 
+  /** Corners of all the faces so far, three to a face, in the order in which they were drawn. */
+  get corners(): number {
+    return this.positions.length / 3;
+  }
+
   /** Repeatable. The same prop comes out identical on every load. */
   random(): number {
     this.seed = (this.seed * 16807) % 2147483647;
