@@ -135,7 +135,7 @@ it('says why a module cannot go somewhere', () => {
     habitats.propose(module(habitats, id), look, ground).problem;
 
   expect(why('hab_airlock', flat())).toMatch(/open side/);
-  expect(why('hab_solar', flat())).toMatch(/closer to a habitat/);
+  expect(why('hab_solar', flat())).toMatch(/closer to a home/);
   expect(why('hab_locker', flat())).toMatch(/inside one/);
   expect(why('hab_room', flat(8, { heightAt: (x) => 8 + Math.max(0, x - 6) }))).toMatch(/steep/);
   expect(why('hab_room', flat(8, { blocked: () => true }))).toMatch(/solid/);
