@@ -18,6 +18,10 @@ export class Lancer {
   glow = 0;
   /** Set for one frame at the start of a rush. */
   struck = false;
+  /** Its rush has caught it something. */
+  fed = false;
+  /** What it was after has got in among others that will not let it through. Said again in every frame. */
+  barred = false;
   private wait = 6;
   private angle = 0;
   /** How far it is bent round for a rush, and to which side. */
@@ -32,6 +36,8 @@ export class Lancer {
     const { visitor } = sea;
     const { position: p } = rover;
     this.struck = false;
+    const { barred } = this;
+    this.barred = false;
     const up = sea.dark > 0.3 && prey !== null;
     if (this.mood === 'away') {
       if (!up || apart(prey.middle, visitor.position) > 45) return;
@@ -75,7 +81,7 @@ export class Lancer {
       for (const k of [0, 1, 2] as const) this.from[k] = large.position[k];
     }
     // Thunder spoils a stalk. It has to begin again.
-    if (clap > 0.7 && this.mood === 'stalking') {
+    if ((barred || clap > 0.7) && this.mood === 'stalking') {
       this.mood = 'circling';
       this.wait = 14;
     }
@@ -107,6 +113,7 @@ export class Lancer {
           this.mood = 'dashing';
           this.wait = 1.9;
           this.struck = true;
+          this.fed = false;
           // Aim beyond them, so that it goes all the way through.
           for (const k of [0, 1, 2] as const) goal[k] = middle[k] + (middle[k] - p[k]) * 1.1;
         } else {

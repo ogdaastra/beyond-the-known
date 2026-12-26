@@ -6,12 +6,23 @@ import type { Shoal } from './shoal';
 
 const { cos, hypot, max, min, PI, sin } = Math;
 /** Metres round its ground in which the pack looks for a shoal. */
-const RANGE = 62;
+const RANGE = 80;
+/** Nor do they go down after one that is this much deeper. */
+const DEEP = 26;
 /** Seconds of driving before the first of them goes in, and between one and the next. */
 const GATHERS = 7;
 const NEXT = 3.4;
 /** How often each shoal is gone through. */
 const TURNS = 6;
+/** Seconds that they go round one which is out of their reach, before they give it up. */
+const TRIES = 11;
+/** Seconds of the planet's day from one hunt to the next, for whoever was not there to see it. */
+const EVERY = 175;
+/** How far into that they begin to drive, and for how long. */
+const DRIVES = 100;
+const DRIVEN = GATHERS + TURNS * NEXT;
+/** Seconds from one tug at something dead to the next. */
+const TUGS = 6;
 
 export interface Driver {
   readonly rover: Rover;
@@ -36,7 +47,13 @@ export class Pack {
   mood: PackMood = 'resting';
   prey: Shoal | null = null;
   /** Set for one frame: they begin, one of them has caught something, or one has come to look. */
-  act: 'call' | 'catch' | 'look' | null = null;
+  act: 'call' | 'catch' | 'look' | 'tear' | null = null;
+  /** Their shoal has got in among others that will not let them through. Said again in every frame. */
+  barred = false;
+  /** Something dead within reach of them, or null. */
+  table: Vec3 | null = null;
+  private tried = 0;
+  private tug = 0;
   readonly caught: Point = [0, 0, 0];
   private wait: number;
   private clock = 0;
@@ -70,9 +87,45 @@ export class Pack {
     for (const one of this.each) one.dash = 0;
   }
 
+  /**
+   * Nobody has seen them for a while. The hour says what they are at: about, or in the middle of a
+   * hunt, or done with one. True if there is still something of that on its way down.
+   */
+  settle(sea: Sea, hour: number, shoals: readonly Shoal[]): boolean {
+    const { each, middle, seed } = this;
+    this.reset();
+    this.turn = seed + Math.floor(hour / EVERY) * 1.9;
+    this.patrol();
+    for (const k of [0, 1, 2] as const) middle[k] = this.goal[k];
+    const at = (((hour + seed * 61) % EVERY) + EVERY) % EVERY;
+    const since = at - DRIVES;
+    const prey = sea.dark < 0.4 ? this.choose(shoals) : null;
+    const hunts = !!prey && since >= 0 && since < DRIVEN;
+    this.wait = since < 0 ? -since : EVERY - at + 40;
+    if (prey && since >= 0) for (const k of [0, 1, 2] as const) middle[k] = prey.middle[k];
+    if (hunts) {
+      this.prey = prey;
+      this.mood = 'driving';
+      this.wait = 30;
+      this.clock = since;
+      this.went = Math.max(0, Math.ceil((since - GATHERS) / NEXT));
+    }
+    each.forEach(({ rover }, i) => {
+      const a = seed + (i / each.length) * PI * 2;
+      rover.place([middle[0] + sin(a) * 5, middle[1] + 0.4 * i, middle[2] + cos(a) * 5]);
+    });
+    return !!prey && !hunts && since >= 0;
+  }
+
   private patrol(): void {
-    const { ground, goal } = this;
+    const { ground, goal, table } = this;
     this.turn += 1.1 + 0.8 * chance(this.turn);
+    if (table) {
+      goal[0] = table[0] + sin(this.turn) * 4.5;
+      goal[1] = table[1] + 1.6;
+      goal[2] = table[2] + cos(this.turn) * 4.5;
+      return;
+    }
     goal[0] = ground.at[0] + sin(this.turn) * ground.radius;
     goal[1] = ground.at[1] + 2.5 * sin(this.turn * 1.7);
     goal[2] = ground.at[2] + cos(this.turn) * ground.radius;
@@ -83,7 +136,7 @@ export class Pack {
     let least = RANGE;
     for (const one of shoals) {
       const far = apart(one.middle, this.ground.at);
-      if (far >= least) continue;
+      if (far >= least || one.middle[1] < this.ground.at[1] - DEEP) continue;
       least = far;
       best = one;
     }
@@ -94,6 +147,8 @@ export class Pack {
     const { each, middle, goal, spot, seed } = this;
     const { visitor, time } = sea;
     this.act = null;
+    const { barred, table } = this;
+    this.barred = false;
     this.wait -= dt;
     this.clock += dt;
     const loud = visitor.near && apart(middle, visitor.position) < 9 + 14 * visitor.noise;
@@ -101,22 +156,28 @@ export class Pack {
       if (this.wait <= 0 && sea.dark < 0.4) {
         this.prey = this.choose(shoals);
         this.mood = this.prey ? 'travelling' : 'resting';
+        this.went = 0;
         this.wait = 30;
       }
       if (hypot(goal[0] - middle[0], goal[2] - middle[2]) < 2) this.patrol();
+      this.eat(dt);
     } else if (this.prey) {
       for (const k of [0, 1, 2] as const) goal[k] = this.prey.middle[k];
       if (this.mood === 'travelling' && apart(middle, goal) < 6) {
         this.mood = 'driving';
-        this.clock = this.went = 0;
+        this.clock = this.went = this.tried = 0;
         this.act = 'call';
       }
       const lost = apart(goal, this.ground.at) > RANGE + 15 || this.wait < -60 || sea.dark > 0.6;
-      if (lost || this.went > TURNS || (loud && visitor.noise > 0.5)) {
+      this.tried = barred ? this.tried + dt : max(0, this.tried - dt);
+      const beaten = this.tried > TRIES;
+      const scared = this.mood === 'driving' && this.shooed(sea);
+      if (lost || beaten || scared || this.went > TURNS || (loud && visitor.noise > 0.5)) {
         this.mood = 'resting';
         this.prey = null;
         // Full, they leave everybody alone for a while.
-        this.wait = 55 + 45 * chance(this.turn);
+        this.wait = beaten || scared ? 25 : 55 + 45 * chance(this.turn);
+        this.tried = 0;
         this.patrol();
       }
     }
@@ -128,7 +189,9 @@ export class Pack {
 
     this.watch(sea, dt);
     if (driving && this.prey) this.prey.driven = 1;
-    const due = driving && this.clock > GATHERS + this.went * NEXT;
+    const due = driving && !barred && this.clock > GATHERS + this.went * NEXT;
+    // Until somebody can go in, nobody's turn has gone by.
+    if (barred) this.clock = min(this.clock, GATHERS + this.went * NEXT);
     if (due) {
       const next = each[this.went % each.length];
       this.went++;
@@ -141,16 +204,16 @@ export class Pack {
           next.aim[k] = middle[k] + ((middle[k] - p[k]) / off) * 7;
       }
     }
-    const close = 5.2 - 1.9 * clamp(this.clock / GATHERS);
+    const close = 5.2 - 1.9 * clamp(this.clock / GATHERS) + (barred ? 2.8 : 0);
     each.forEach((one, i) => {
       const { rover, aim } = one;
       const p = rover.position;
       if (one.dash > 0) {
         one.dash -= dt;
         rover.swim(sea, dt, aim, 8.5, 3.4);
-        if (!one.hit && apart(p, middle) < 1.5) {
+        if (!one.hit && apart(p, driving || !table ? middle : table) < 1.5) {
           one.hit = true;
-          this.act = 'catch';
+          this.act = driving || !table ? 'catch' : 'tear';
           for (const k of [0, 1, 2] as const) this.caught[k] = p[k];
         }
         if (apart(p, aim) < 1.2) one.dash = 0;
@@ -183,6 +246,27 @@ export class Pack {
       one.spread = settle(one.spread, wide, 4, dt);
       rover.stroke(dt, 1.2, 2.6);
     });
+  }
+
+  /** One after another they go down to what is lying there, and pull. */
+  private eat(dt: number): void {
+    const { table, middle, each } = this;
+    this.tug -= dt;
+    if (!table || this.tug > 0 || apart(middle, table) > 7) return;
+    this.tug = TUGS * (0.7 + 0.6 * chance(this.clock));
+    const next = each[this.went++ % each.length];
+    if (!next || next.dash > 0) return;
+    next.dash = 2.6;
+    next.hit = false;
+    const p = next.rover.position;
+    const off = max(0.5, apart(p, table));
+    for (const k of [0, 1, 2] as const) next.aim[k] = table[k] + ((table[k] - p[k]) / off) * 3;
+    next.aim[1] = table[1] + 1.4;
+  }
+
+  /** Something that is not to be argued with has just told everybody to clear off. */
+  private shooed({ around }: Sea): boolean {
+    return around.alarms.some(({ position, reach }) => apart(position, this.middle) < reach);
   }
 
   /** One of them goes to see who it is, but not twice in a row. */

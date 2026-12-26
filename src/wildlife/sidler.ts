@@ -27,6 +27,8 @@ export class Sidler {
   spread = 0.4;
   /** Set for one frame, as it arrives and as it bolts. */
   cry: 'ask' | 'bolt' | null = null;
+  /** Another one that it dances with for now, and which of the two it is. */
+  partner: { readonly with: Sidler; readonly first: boolean } | null = null;
   /** The ground under its home has loaded. */
   seated = false;
   private startle = 0;
@@ -37,7 +39,7 @@ export class Sidler {
   private readonly from: Point = [0, 0, 0];
 
   constructor(
-    private readonly home: Vec3,
+    readonly home: Vec3,
     private readonly range: number,
     private readonly seed: number,
   ) {}
@@ -163,6 +165,22 @@ export class Sidler {
         rover.swim(sea, dt, goal, 2.4, 1.4, lamp.position);
         glow = 0.6;
         spread = 0.8;
+      } else if (this.partner?.with.mood === 'idling') {
+        const { first, with: other } = this.partner;
+        // Round one another with a body's length between them, and a little closer every time.
+        const [a, b] = first ? [this, other] : [other, this];
+        a.haunt(sea, goal);
+        const mid = apart(a.rover.position, b.rover.position) > 6 ? 0.4 : 1;
+        const turn = sea.time * 0.75 + (first ? 0 : Math.PI);
+        const wide = 1.5 + 0.35 * Math.sin(sea.time * 0.31);
+        goal[0] += Math.sin(turn) * wide * mid;
+        goal[1] += 0.45 * Math.sin(turn * 0.5 + (first ? 0 : 1));
+        goal[2] += Math.cos(turn) * wide * mid;
+        rover.swim(sea, dt, goal, 2.2, 2, other.rover.position);
+        // First one shows all it has, and then the other.
+        const shows = Math.sin(sea.time * 0.9 + (first ? 0 : Math.PI)) > 0;
+        glow = shows ? 1.3 : 0.25;
+        spread = shows ? 1 : 0.1;
       } else rover.swim(sea, dt, this.haunt(sea, goal), 1.1, 0.9);
     }
     for (const one of around.hulls) rover.keepOff(one.position, one.reach + 0.55);

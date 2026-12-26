@@ -1208,7 +1208,8 @@ export class Scenery implements GameSystem {
     const still = options.still();
     if (!clock.paused) all.growTime.value = (all.growTime.value + dt * (still ? 0.25 : 1)) % 3600;
     // Long waves reach what grows far below them.
-    const wind = Math.max(sky?.wind ?? 0.3, sky?.local?.swell ?? 0);
+    const wind = Math.max(sky?.gust ?? sky?.wind ?? 0.3, sky?.local?.swell ?? 0);
+    all.growGust.value = still ? 0 : 0.42 * (sky?.gustSlope ?? 0);
     const [wx, wz] = sky?.drift ?? [0.7, 0.7];
     all.growWind.value.set(
       wx,

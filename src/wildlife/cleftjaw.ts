@@ -6,9 +6,14 @@ import { apart, type Sea } from './sea';
 import { Temper } from './temper';
 
 const { atan2, cos, max, PI, sin } = Math;
-/** A shoal this close to its hole is worth a try, and how long it waits between two. */
-const BITE = 5.5;
+/** A fish this close to its hole is worth a try, and how long it waits between two. */
+export const BITE = 4.4;
 const HUNGER = 11;
+/** Seconds that a lunge takes, and how much of that is left as its jaws shut. */
+const LUNGE = 0.7;
+const SHUTS = 0.4;
+/** Seconds for which a full one lets everything swim by. */
+const FULL = 55;
 
 /**
  * Lives in a hole in the rock, with its head out. It snaps at whatever swims past and has the size of a
@@ -34,6 +39,9 @@ export class Cleftjaw {
   readonly size: number;
   /** Set for the frame in which it goes for a fish. */
   snaps = false;
+  /** Set for the frame in which its jaws shut on it, or on nothing. */
+  shuts = false;
+  private readonly aim: Point = [0, 0, 0];
   private snap = 0;
   private hunger: number;
   private heading: number;
@@ -58,11 +66,21 @@ export class Cleftjaw {
     this.gape = this.snap = 0;
   }
 
-  /** `fish` is the middle of whichever shoal is nearest, if there is one. */
+  /** In the middle of a lunge. */
+  get lunges(): boolean {
+    return this.snap > SHUTS;
+  }
+
+  /** It has got it, and there is no hurry about the next. */
+  fed(): void {
+    this.hunger = FULL + 40 * chance(this.beat);
+  }
+
+  /** `fish` is whichever one is nearest, if there is any. */
   update(sea: Sea, dt: number, fish: Vec3 | null): void {
     const { position: p, nose, head, temper, ground } = this;
     const { visitor } = sea;
-    this.snaps = false;
+    this.snaps = this.shuts = false;
     if (!this.seated) {
       const [x, y, z] = ground.at;
       const bed = sea.floor(x, z, y + 2);
@@ -76,14 +94,17 @@ export class Cleftjaw {
     temper.update(sea, dt, up, up);
     const { mood, rise, eased, clock } = temper;
     this.hunger -= dt;
-    this.snap = max(0, this.snap - dt);
+    const before = this.snap;
+    this.snap = max(0, before - dt);
+    this.shuts = before > SHUTS && this.snap <= SHUTS;
     const calm = mood === 'calm';
     if (calm && fish && this.hunger < 0 && apart(fish, up) < BITE) {
       this.hunger = HUNGER;
-      this.snap = 0.7;
+      this.snap = LUNGE;
       this.snaps = true;
+      for (const k of [0, 1, 2] as const) this.aim[k] = fish[k];
     }
-    const eyed = this.snap > 0 ? fish : calm || mood === 'spent' ? null : visitor.position;
+    const eyed = this.snap > 0 ? this.aim : calm || mood === 'spent' ? null : visitor.position;
     const want = eyed
       ? atan2(eyed[0] - p[0], eyed[2] - p[2])
       : this.index * 2.1 + 0.9 * sin(sea.time * 0.23 + this.index);
@@ -94,7 +115,7 @@ export class Cleftjaw {
 
     const strikes = mood === 'striking' || (mood === 'spent' && clock < 0.2);
     const reach =
-      strikes || this.snap > 0.35
+      strikes || this.snap > 0.3
         ? 1.32
         : mood === 'spent'
           ? 0
@@ -108,13 +129,13 @@ export class Cleftjaw {
     this.out = settle(
       this.out,
       reach,
-      strikes || this.snap > 0.35 ? 12 : mood === 'spent' ? 5 : 1.8,
+      strikes || this.snap > 0.3 ? 12 : mood === 'spent' ? 5 : 1.8,
       dt,
     );
     // Open and shut, faster and faster. What is inside is the brightest thing for a long way round.
     const beats = mood === 'warning' && !eased ? max(0, sin(clock * (4.5 + 5 * rise))) : 0;
     const roars = mood === 'warning' && temper.roared < 1.1;
-    const wide = strikes || roars || this.snap > 0.4 ? 1 : 0.95 * beats;
+    const wide = strikes || roars || this.snap > SHUTS ? 1 : 0.95 * beats;
     this.gape = settle(this.gape, wide, 11, dt);
     this.beat = (this.beat + dt * (0.8 + 1.6 * rise)) % (PI * 200);
     const far = max(0, this.out - 0.35) * 1.9 * this.size;

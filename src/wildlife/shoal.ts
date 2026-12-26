@@ -9,6 +9,19 @@ export interface Fright {
   readonly reach: number;
 }
 
+/** An animal that some of a shoal pick clean, and how wide its back is. */
+export interface Host {
+  readonly at: Vec3;
+  readonly count: number;
+  readonly wide: number;
+}
+
+/** Seconds until another has joined them in the place of one that was eaten, and until it is seen. */
+const JOINS = 160;
+const GROWS = 4;
+/** They are never fewer than this share of what they were. */
+const FEWEST = 0.7;
+
 /**
  * Many small swimmers with one mind. Each keeps a place in a slow wheel that drifts round its home
  * ground, and drops it when something comes too close. The wheel closes again when it is gone.
@@ -20,6 +33,10 @@ export class Shoal {
   /** How far each is bent into its turn, up or down, and how hard it swims. */
   readonly move: Float32Array;
   readonly middle: Point;
+  /** How much there is to see of each: 1, or nothing once something has eaten it. */
+  readonly here: Float32Array;
+  /** What the first few of them are busy with. Whoever keeps them at it says so in every frame. */
+  host: Host | null = null;
   /** 0 settled, 1 scattered. */
   fear = 0;
   /** 1 while something drives them into a ball. It has to say so again in every frame. */
@@ -29,13 +46,17 @@ export class Shoal {
   private readonly top: number;
   private readonly seats: Float32Array;
   private readonly bed: Float32Array;
+  /** Seconds until each of those that were eaten is made up for. */
+  private readonly due: Float32Array;
+  private lost = 0;
   private turn = 0;
   private wander: number;
   private round = 0;
   private settled = false;
 
   constructor(
-    readonly home: Vec3,
+    /** Whoever leads them somewhere moves this. */
+    readonly home: Point,
     /** Metres that the wheel wanders from there. */
     public range: number,
     readonly count: number,
@@ -49,6 +70,8 @@ export class Shoal {
     this.beat = new Float32Array(count);
     this.move = new Float32Array(count * 3);
     this.bed = new Float32Array(count).fill(-Infinity);
+    this.here = new Float32Array(count).fill(1);
+    this.due = new Float32Array(count);
     this.seats = new Float32Array(count * 4);
     this.wander = seed * 2.1;
     this.middle = [...home];
@@ -62,6 +85,50 @@ export class Shoal {
     }
   }
 
+  /** Nobody saw where they were before, so they are wherever home is now. */
+  forget(): void {
+    this.settled = false;
+    for (const k of [0, 1, 2] as const) this.middle[k] = this.home[k];
+  }
+
+  /** Which of them is nearest to a point and no further off than `reach`, or -1. */
+  nearest([x, y, z]: Vec3, reach: number): number {
+    const { body, here, count } = this;
+    let best = -1;
+    let least = reach;
+    for (let i = 0; i < count; i++) {
+      if ((here[i] ?? 0) < 0.5) continue;
+      const o = i * 6;
+      const far = Math.hypot((body[o] ?? 0) - x, (body[o + 1] ?? 0) - y, (body[o + 2] ?? 0) - z);
+      if (far >= least) continue;
+      least = far;
+      best = i;
+    }
+    return best;
+  }
+
+  /** Something has eaten the one nearest to its mouth. False if there was none within reach. */
+  lose(mouth: Vec3, reach: number): boolean {
+    const i = this.lost < Math.round(this.count * (1 - FEWEST)) ? this.nearest(mouth, reach) : -1;
+    if (i < 0) return false;
+    this.here[i] = 0;
+    this.due[i] = JOINS * (0.7 + 0.6 * ((i * 0.618) % 1));
+    this.lost++;
+    return true;
+  }
+
+  private mend(dt: number): void {
+    const { due, here, count } = this;
+    this.lost = 0;
+    for (let i = 0; i < count; i++) {
+      const left = due[i] ?? 0;
+      if (left <= 0) continue;
+      this.lost++;
+      due[i] = left - dt;
+      here[i] = clamp(1 - (left - dt) / GROWS);
+    }
+  }
+
   /** The bed under a swimmer. An arch overhead is not one, and the inside of a rock has none. */
   private under(sea: Sea, x: number, y: number, z: number): number | null {
     const highest = sea.floor(x, z, this.top || undefined);
@@ -71,7 +138,18 @@ export class Shoal {
   }
 
   private wheel(i: number, out: Point): Point {
-    const { seats, middle, fear, turn, ball } = this;
+    const { seats, middle, fear, turn, ball, host } = this;
+    if (host && i < host.count) {
+      // In over its back for a mouthful, and out again.
+      const { at, wide } = host;
+      const way = i * 2.39996 + turn * (i % 2 ? 0.5 : -0.4);
+      const peck = Math.max(0, Math.sin(turn * 4.6 + i * 2.1)) ** 3;
+      const off = wide * (1.5 - 0.95 * peck);
+      out[0] = at[0] + Math.cos(way) * off;
+      out[1] = at[1] + wide * (0.75 + 0.35 * Math.sin(i * 5.3) - 0.3 * peck);
+      out[2] = at[2] + Math.sin(way) * off;
+      return out;
+    }
     const loose = this.loose * (1 - 0.5 * ball);
     const [a = 0, r = 1, h = 0, pace = 1] = seats.subarray(i * 4, i * 4 + 4);
     const angle = a + (turn * pace) / Math.sqrt(r);
@@ -112,6 +190,7 @@ export class Shoal {
     const { body, bed, home, range, middle, seat, count, top } = this;
     this.ball += (this.driven - this.ball) * (1 - Math.exp(-0.9 * dt));
     this.driven = 0;
+    if (this.lost) this.mend(dt);
     // Driven, they go nowhere, and faster round.
     this.wander += (dt * 0.55 * (1 - 0.8 * this.ball)) / range;
     this.turn += dt * (0.62 + 1.1 * this.fear + 1.5 * this.ball);
@@ -204,6 +283,7 @@ export class Shoal {
       if (bolt > 0.3 && sea.dark > 0.4 && (i + this.round) % 5 === 0)
         sea.stir('spark', [x, y, z], [vx * 0.1, 0, vz * 0.1], 0.035, 1.3);
     }
+    this.host = null;
     // Thunder goes through all of them at once.
     const alarm = Math.max(ease(scared / count, 0.04, 0.3), clap > 0.5 ? clap : 0);
     this.fear += (alarm - this.fear) * (1 - Math.exp(-(alarm > this.fear ? 6 : 0.42) * dt));

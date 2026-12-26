@@ -42,8 +42,8 @@ interface Site {
   readonly yields?: boolean;
   /** One of many that stand all over the place. Anything else near the look comes before it. */
   readonly common?: boolean;
-  /** Never lit up, because one of its kind is nearly always in the look. */
-  readonly unlit?: boolean;
+  /** Lit up only while it is scanned, because one of its kind is nearly always in the look. */
+  readonly plain?: boolean;
 }
 
 /** Of two places near the look, the one of the lower rank is meant. */
@@ -154,10 +154,15 @@ export class InteractionSystem implements GameSystem {
   /** Where the middle of this is, and half as wide as it is, for something that has no shape. */
   bodyOf(id: EntityId): { readonly at: Vec3; readonly radius: number } | null {
     const site = this.targets.get(id)?.site;
-    if (!site || site.unlit) return null;
+    if (!site) return null;
     if (site.body) return site.body;
     const [x, y, z] = site.position;
     return { at: [x, y + (site.aim ?? 0.9), z], radius: site.girth ?? 0.6 };
+  }
+
+  /** Only being scanned lights this up, and never a look at it. */
+  isPlain(id: EntityId): boolean {
+    return !!this.targets.get(id)?.site?.plain;
   }
 
   /** Something is there to be scanned that hands should make ready for. A plant by the way is not. */

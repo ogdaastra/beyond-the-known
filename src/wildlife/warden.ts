@@ -12,6 +12,9 @@ export const NOTICE = 14;
 export const GROUND = 8.5;
 /** From the first knock to the charge. Long enough to swim back out of its ground. */
 export const WARNING = 4.2;
+/** Seconds that it puts up with another animal on its ground, and that it leaves the next one alone. */
+const BEARS = 3.6;
+const REPEATS = 14;
 const KNOCKS = [0, 1.1, 2.1, 2.9, 3.5];
 
 /**
@@ -37,6 +40,13 @@ export class Warden {
   private spent = 0;
   private other = 0;
   private jolt = 0;
+  /** Somebody small who has settled on its ground, or null. Said again in every frame. */
+  trespass: Vec3 | null = null;
+  /** Set for one frame, as it goes for another animal. */
+  ousts = false;
+  /** Seconds that it has put up with them, and that it still goes after them. */
+  private bears = 0;
+  private drive = 0;
   /** The ground it lies on has loaded. */
   seated = false;
   private readonly post: Point;
@@ -47,6 +57,11 @@ export class Warden {
   constructor(at: Vec3, seed: number) {
     this.post = [...at];
     this.look = [at[0] + Math.sin(seed * 2), at[1], at[2] + Math.cos(seed * 2)];
+  }
+
+  /** The middle of its ground. */
+  get home(): Vec3 {
+    return this.post;
   }
 
   /** Metres at which this visitor is noticed, for how they are behaving. */
@@ -69,7 +84,9 @@ export class Warden {
     const { rover, post, goal, look } = this;
     const { visitor, around } = sea;
     this.act = null;
-    this.eased = false;
+    this.eased = this.ousts = false;
+    const { trespass } = this;
+    this.trespass = null;
     if (!this.seated) {
       const bed = sea.floor(post[0], post[2]);
       if (bed === null) return;
@@ -117,6 +134,10 @@ export class Warden {
             this.other = 1.8;
             this.act = 'knock';
           }
+        }
+        if (this.oust(sea, dt, rival?.position ?? trespass, home)) {
+          crest = 0.7;
+          break;
         }
         rover.swim(sea, dt, post, 1.2, 1.6, look);
         // Straight after a charge it only minds somebody right on top of it.
@@ -190,6 +211,34 @@ export class Warden {
     this.jolt = this.act ? 1 : this.jolt * Math.exp(-5.5 * dt);
     rover.rise += 0.3 * this.crest - 0.75 * this.jolt;
     rover.stroke(dt, 0.8, 3.2);
+  }
+
+  /**
+   * Other animals get the same warning, and then the same rush. It never goes far, and it stays
+   * where it is while there is a visitor to think about. True while it is after them.
+   */
+  private oust(sea: Sea, dt: number, who: Vec3 | null, visitor: number): boolean {
+    const { rover, post, goal } = this;
+    const free = this.notice < 0.3 && visitor > GROUND + 6 && this.spent <= 0;
+    this.drive = Math.max(0, this.drive - dt);
+    if (this.drive <= 0 || !free) {
+      this.drive = 0;
+      const near = !!who && apart(who, post) < GROUND + 1;
+      if ((near && free) || this.bears < 0) this.bears += dt;
+      else this.bears = Math.max(0, this.bears - dt);
+      if (!who || this.bears < BEARS) return false;
+      this.bears = -REPEATS;
+      this.drive = 1.7;
+      this.ousts = true;
+      for (const k of [0, 1, 2] as const) goal[k] = who[k];
+    }
+    if (apart(rover.position, post) > GROUND) {
+      this.drive = 0;
+      return false;
+    }
+    if (who) for (const k of [0, 1, 2] as const) goal[k] = who[k];
+    rover.swim(sea, dt, goal, 6.4, 4);
+    return true;
   }
 
   private leave(): void {

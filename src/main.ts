@@ -158,6 +158,7 @@ import { Wildlife } from './gameplay/wildlife';
 import {
   CityLife,
   DeepLife,
+  Dealings,
   GiantLife,
   SlopeLife,
   OpenLife,
@@ -201,6 +202,7 @@ import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
+import { OpenAir } from './open-air';
 import { Feeling } from './feeling';
 import { Nerves } from './nerves';
 import { quietSea } from './quiet-sea';
@@ -246,6 +248,7 @@ declare global {
       deepLife?: DeepLife;
       openLife?: OpenLife;
       giantLife?: GiantLife;
+      dealings?: Dealings;
       slopeLife?: SlopeLife;
       scenery?: Scenery;
     };
@@ -658,6 +661,7 @@ async function boot(): Promise<void> {
       kit.survival.oneLife = oneLife;
     },
   };
+  let openAir: OpenAir | undefined;
   const player: FirstPersonController = new FirstPersonController(
     streamed
       ? {
@@ -665,6 +669,7 @@ async function boot(): Promise<void> {
           hasReserve: () => gear.reserve,
           ...(suit && { suit: () => suit }),
           gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
+          toss: (at, depth, out) => openAir?.toss(at, depth, out) ?? false,
           shove: () => land?.shove ?? townsfolk?.shove ?? null,
           // It does not pull while their hands are on their mask, or on a tool.
           ...(skimmer && {
@@ -1577,6 +1582,11 @@ async function boot(): Promise<void> {
       stroked: () => stroked(),
       door: () => vehicles?.door() ?? cabs?.door() ?? null,
       nerves: () => shaken,
+      sun: () => (sky ? { way: sky.sun, glare: lids?.dazzled ?? 0 } : null),
+      winces: () => {
+        lids?.wince();
+        head.startle(0.4);
+      },
     });
     hands = kitInHand;
     const head = new HeadMotion(
@@ -1587,7 +1597,11 @@ async function boot(): Promise<void> {
       regard.glance,
     );
     const hearing = new Ears(audio, housed);
-    const eyelids = (lids = new Eyelids(still, () => housed() || elsewhere()));
+    const eyelids = (lids = new Eyelids(
+      still,
+      () => housed() || elsewhere(),
+      () => kitInHand.shaded,
+    ));
     const feeling = new Feeling({
       motion: () => (player.movementMode === 'piloting' ? null : kitInHand.motion),
       cutting: () => {
@@ -1795,6 +1809,8 @@ async function boot(): Promise<void> {
       },
       sea,
     );
+    const giants = new GiantLife(senses, sea);
+    const slopes = new SlopeLife(senses, sea);
     stroked = () => openLife.palm;
     unhand = () => {
       openLife.letGo();
@@ -1813,8 +1829,9 @@ async function boot(): Promise<void> {
       new FarLife(senses, shore.land),
       soundingLife(senses, sea.sea),
       openLife,
-      new GiantLife(senses, sea),
-      new SlopeLife(senses, sea),
+      giants,
+      slopes,
+      new Dealings(senses, sea, openLife, giants, slopes, shore),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
     );
@@ -1840,17 +1857,18 @@ async function boot(): Promise<void> {
       ),
       new DiveFeedback(diveReadout(uiRoot), () => settings.values.reducedMotion),
     );
-    if (sky)
-      systems.push(
-        localWeather(sky, audio, services, {
-          walls: (at) =>
-            !!vehicles?.piloted ||
-            !!cabs?.sheltered ||
-            !!ears?.underRock ||
-            !!(kit && enclosureAt(kit, at)),
-          still: () => settings.values.reducedMotion,
-        }),
-      );
+    if (sky) {
+      const around = {
+        walls: (at: Vec3) =>
+          !!vehicles?.piloted ||
+          !!cabs?.sheltered ||
+          !!ears?.underRock ||
+          !!(kit && enclosureAt(kit, at)),
+        still: () => settings.values.reducedMotion,
+      };
+      openAir = new OpenAir(sky, audio, services, around);
+      systems.push(localWeather(sky, audio, services, around), openAir);
+    }
     if (music && kit && ears) {
       const sea = systems.find((system) => system instanceof LivingSea);
       const deep = systems.find((system) => system instanceof DeepLife);
@@ -1992,6 +2010,7 @@ async function startScene(
     const deepLife = systems.find((system) => system instanceof DeepLife);
     const openLife = systems.find((system) => system instanceof OpenLife);
     const giantLife = systems.find((system) => system instanceof GiantLife);
+    const dealings = systems.find((system) => system instanceof Dealings);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const bellLines = systems.find((system) => system instanceof BellLines);
     const bellows = systems.find((system) => system instanceof Bellows);
@@ -2009,6 +2028,7 @@ async function startScene(
       ...(deepLife && { deepLife }),
       ...(openLife && { openLife }),
       ...(giantLife && { giantLife }),
+      ...(dealings && { dealings }),
       ...(slopeLife && { slopeLife }),
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),
