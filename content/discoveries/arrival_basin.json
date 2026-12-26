@@ -5,7 +5,7 @@
     "region": "arrival_basin",
     "type": "artifact",
     "title": "Survey craft",
-    "observation": "It sits level on the terrace without a scratch or a scorch mark. The drive coils are cold. The flight recorder says it bent off its course by itself and followed a low, slow tone down to this bay.",
+    "observation": "It sits level on the terrace without a scratch or a scorch mark. The drive coils are cold. The hull is a listening horn, open at one end, and it steers by what it hears. The flight recorder says it bent off its course by itself and followed a low, slow tone down to this bay.",
     "trigger": "scan",
     "location": {
       "position": [24, 8, 84],
