@@ -150,7 +150,7 @@ function make(recipe: string, title: string): Step {
         sight,
         sight.kit.name(plan(sight)?.result.item ?? '').toLowerCase(),
         needs(sight),
-        'Any bodger can make it.',
+        'Make it at a bodger. There is one in the survey craft.',
       ),
     lead: (sight) => {
       const short = shortfall(sight.kit, needs(sight));
