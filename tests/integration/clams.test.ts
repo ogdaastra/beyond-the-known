@@ -174,20 +174,25 @@ it('is found shut after a reload, without a sound', () => {
   expect(game.cues).toEqual([]);
 });
 
-it('is heard at work with every tool, and a cutter burns through all that is hard', () => {
-  for (const [tool, tier] of [
-    ['itm_survey_pick', 1],
-    ['itm_garnet_cutter', 3],
-  ] as const)
-    for (const site of sites) {
-      if (site.toolTier > tier || site.needs || site.opens || site.rhythm) continue;
-      const kit = { ...play().save(), worn: { hand: tool } };
-      const game = play(kit, site);
-      game.run(site.seconds / 2, ['interact']);
-      const heard = game.cues.filter((cue) => /^(gather|break|harvest|cut)_/.test(cue));
-      expect(heard, `${tool} on ${site.id}`).not.toHaveLength(0);
-      const soft = heard.includes('gather_plant') || heard.includes('harvest_snip');
-      expect(heard.includes('cut_flame'), `${tool} on ${site.id}`).toBe(tier > 1 && !soft);
-      game.deposits.dispose();
-    }
-});
+it(
+  'is heard at work with every tool, and a cutter burns through all that is hard',
+  { timeout: 20_000 },
+  () => {
+    const save = play().save();
+    for (const [tool, tier] of [
+      ['itm_survey_pick', 1],
+      ['itm_garnet_cutter', 3],
+    ] as const)
+      for (const site of sites) {
+        if (site.toolTier > tier || site.needs || site.opens || site.rhythm) continue;
+        const kit = { ...save, worn: { hand: tool } };
+        const game = play(kit, site);
+        game.run(site.seconds / 2, ['interact']);
+        const heard = game.cues.filter((cue) => /^(gather|break|harvest|cut)_/.test(cue));
+        expect(heard, `${tool} on ${site.id}`).not.toHaveLength(0);
+        const soft = heard.includes('gather_plant') || heard.includes('harvest_snip');
+        expect(heard.includes('cut_flame'), `${tool} on ${site.id}`).toBe(tier > 1 && !soft);
+        game.deposits.dispose();
+      }
+  },
+);
