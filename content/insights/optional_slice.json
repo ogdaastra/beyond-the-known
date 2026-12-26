@@ -33,5 +33,41 @@
       }
     ],
     "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_opt_one_breath_at_a_time",
+    "title": "One breath at a time",
+    "statement": "Before there were any towers they swam. They hung air on the slopes at even measures, and went from one bowl to the next on a single breath. Hardly anyone reached the fourth. After that they stopped swimming and let down a line.",
+    "supportedBy": [
+      "ruins_bowl_of_air",
+      "expanse_worn_rim",
+      "expanse_strung_pebbles",
+      "expanse_hung_bowl",
+      "expanse_long_line_reel"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": [
+          "ruins_bowl_of_air",
+          "expanse_worn_rim",
+          "expanse_strung_pebbles",
+          "expanse_hung_bowl"
+        ],
+        "needs": 3
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "expanse_strung_pebbles",
+        "annotation": "One for each swimmer who got this far, by the look of it. Nine, in however many years."
+      },
+      {
+        "discovery": "expanse_long_line_reel",
+        "annotation": "The groups on the drum are the bands on the bowls: one, two, three, four. The line starts counting where the swimmers had to stop."
+      }
+    ],
+    "spoilerTier": 2
   }
 ]
