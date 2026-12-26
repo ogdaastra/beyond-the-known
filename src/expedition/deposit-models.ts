@@ -21,6 +21,7 @@ import { greatSeams } from './great-seams';
 import { farMaterials } from './far-materials';
 import { materialModels } from './material-models';
 import { soundingMaterials } from './sounding-materials';
+import { waysideModels } from './wayside-models';
 
 export interface DepositModel {
   readonly geometry: () => BufferGeometry;
@@ -129,6 +130,7 @@ const models: Readonly<Record<string, DepositModel>> = {
   ...soundingMaterials,
   ...greatSeams,
   ...cityModels,
+  ...waysideModels,
 };
 
 export function depositModel(name: string): DepositModel {

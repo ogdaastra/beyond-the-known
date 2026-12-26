@@ -57,22 +57,17 @@ export const world: readonly Source[] = [
       { name: 'draught', at: [[60, 67.4]], fade: [1.6, 2.4], above: 30, below: 520 },
     ],
   ),
-  film(
-    'ia601604.us.archive.org/4',
-    'SSE_Library_WATER',
-    'STEAM/WATRStm_Large burst of steam_CS_USC.flac',
-    [
-      {
-        name: 'scald',
-        at: [
-          [0.35, 2.2],
-          [3, 4.8],
-        ],
-        fade: [0.01, 0.6],
-        below: 5000,
-      },
-    ],
-  ),
+  film('ia601600.us.archive.org/10', 'GOLD_TAPE_39_Miscellaneous', 'G39-23-Steam Hiss.flac', [
+    {
+      name: 'scald',
+      at: [
+        [7.4, 9.2],
+        [10.1, 11.9],
+      ],
+      fade: [0.01, 0.6],
+      below: 5000,
+    },
+  ]),
   film('ia600800.us.archive.org/16', 'Red_Library_Water_2', 'R23-30-Water Bubbling.flac', [
     { name: 'gas-boil', at: [[37.2, 53.2]], loop: 2, above: 60 },
     {
@@ -139,7 +134,7 @@ export const world: readonly Source[] = [
     'oaliesiusunderwaterrainstarts05101630.wav',
     'alas23/sala',
     [
-      { name: 'rain-below', at: [[160, 192]], loop: 2, above: 500, below: 7000 },
+      { name: 'rain-below', at: [[158, 186]], loop: 2, above: 500, below: 7000 },
       {
         name: 'rain-plink',
         slot: 0.15,
@@ -151,7 +146,7 @@ export const world: readonly Source[] = [
           [100.36, 100.43],
           [103.918, 103.994],
           [105.95, 106.02],
-          [110.286, 110.356],
+          [102.955, 103.025],
           [111.07, 111.14],
           [116.048, 116.118],
           [120.858, 120.928],
@@ -177,20 +172,25 @@ export const world: readonly Source[] = [
     'INTERIOR/RAINInt_Rain on a flat roof_CS_USC.flac',
     [{ name: 'rain-roof', at: [[3, 19]], loop: 2, above: 60 }],
   ),
-  film(
-    'ia601607.us.archive.org/19',
-    'SSE_Library_WEATHER',
-    'THUNDER/THUN_Thunder claps with long ring out; variation_CS_USC.flac',
-    [{ name: 'thunder-near', at: [[0.16, 8.6]], fade: [0.004, 3] }],
+  // Close, and not too loud for the microphone, which hardly ever goes together: one through the
+  // stairwell of an old house, and two from a window in the north of Finland.
+  field(
+    'dn801709.us.archive.org/0',
+    'aporee_17916_20821',
+    'bcnstairwellthunderG.mp3',
+    'Justin Bennett',
+    [{ name: 'thunder-near', at: [[50.55, 59.1]], fade: [0.02, 3], above: 30 }],
   ),
-  film(
-    'ia601608.us.archive.org/9',
-    'Red_Library_Nature_Rain',
-    'R22-13-Classic Thunder Strike.flac',
-    [{ name: 'thunder-near', at: [[0.93, 7.2]], fade: [0.004, 2], above: 30 }],
-  ),
-  film('ia601608.us.archive.org/9', 'Red_Library_Nature_Rain', 'R30-28-Classic Thunder Clap.flac', [
-    { name: 'thunder-near', at: [[0.5, 8.6]], fade: [0.004, 3], above: 30 },
+  field('dn801700.us.archive.org/0', 'aporee_50040_57225', 'ukkonen.mp3', 'dthundr', [
+    {
+      name: 'thunder-near',
+      at: [
+        [25.3, 33.4],
+        [510.4, 518.6],
+      ],
+      fade: [0.05, 3],
+      above: 30,
+    },
   ]),
   film(
     'ia601607.us.archive.org/19',
@@ -213,17 +213,16 @@ export const world: readonly Source[] = [
     'THUNDER/THUN_Thunder; long distant rolling sound_CS_USC.flac',
     [{ name: 'thunder-far', at: [[1, 9]], fade: [1, 4] }],
   ),
-  film(
-    'ia601607.us.archive.org/19',
-    'SSE_Library_WEATHER',
-    'THUNDER/THUN_Thunderclap; strong; distant; could be explo_CS_USC.flac',
-    [{ name: 'thunder-below', at: [[0, 8.5]], fade: [0.05, 3.5], below: 420 }],
-  ),
-  film(
-    'ia601607.us.archive.org/19',
-    'SSE_Library_WEATHER',
-    'THUNDER/THUN_Thunderclap; strong but dull; could be explo_CS_USC.flac',
-    [{ name: 'thunder-below', at: [[0, 9]], fade: [0.05, 4], below: 420 }],
+  // Far off or under water, only the lowest of it arrives, so these two may be as deep as they like.
+  field('dn601704.us.archive.org/0', 'aporee_60932_70046', 'Temporale.wav', 'lorenzo.valdesalici', [
+    { name: 'thunder-below', at: [[18.9, 27.4]], fade: [0.05, 3.5], below: 420 },
+  ]),
+  field(
+    'dn801300.us.archive.org/0',
+    'aporee_63719_73421',
+    '1121XYNEWYORKrainandthunder230908at1635187.wav',
+    'Piotrek Zyla',
+    [{ name: 'thunder-below', at: [[54.4, 63.4]], fade: [0.05, 4], below: 420 }],
   ),
   film('ia600400.us.archive.org/0', 'SSE_Library_WIND', 'GUST/WIND_Gusty desert wind_CS_USC.flac', [
     { name: 'wind-desert', at: [[2.5, 21.5]], loop: 3, above: 50 },
@@ -248,24 +247,6 @@ export const world: readonly Source[] = [
     'Eowyn2401F3ambi050441AMextract441.wav',
     'alfa00',
     [{ name: 'ear-beat', at: [[6.4, 20.4]], loop: 2, above: 28, below: 380, side: 0 }],
-  ),
-  film(
-    'ia600806.us.archive.org/8',
-    'SSE_Library_ROCKS',
-    'CRASH & DEBRIS/ROCKCrsh_Heavy stone falling onto stone_CS_USC.flac',
-    [
-      {
-        name: 'toll',
-        at: [
-          [0.44, 1.9],
-          [2.6, 4.2],
-          [4.5, 6.2],
-          [8.52, 10.2],
-        ],
-        fade: [0.003, 0.8],
-        below: 2200,
-      },
-    ],
   ),
   film(
     'ia601603.us.archive.org/26',
@@ -430,13 +411,9 @@ export const world: readonly Source[] = [
       },
     ],
   ),
-  field(
-    'dn601704.us.archive.org/0',
-    'aporee_43147_49179',
-    '140319riosecoseaweeddrying01.mp3',
-    'carsten stabenow',
-    [{ name: 'rock-simmer', at: [[97.5, 115.5]], loop: 2, above: 200 }],
-  ),
+  film('ia601600.us.archive.org/6', 'Red_Library_Air_Industry', 'R17-34-Close Steam.flac', [
+    { name: 'rock-simmer', at: [[1.2, 15.8]], loop: 2, above: 200, below: 2600 },
+  ]),
   sanctuary(
     'ci05/sanctsound_ci05_04_sound_clips/data/SanctSound_CI05_04_soundscape_20200207T153747Z.wav',
     [{ name: 'sea-halls', at: [[25, 49]], loop: 2, above: 40 }],

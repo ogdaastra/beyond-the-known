@@ -17,6 +17,8 @@ const preferences = z.object({
   preset: z.enum(['low', 'medium', 'high']).default('medium'),
   fov: z.number().int().min(50).max(100),
   reducedMotion: z.boolean(),
+  /** The world smears a little while the view turns fast. */
+  motionBlur: z.boolean().default(false),
   brightNights: z.boolean().default(false),
   textScale: z.number().int().min(100).max(150),
   music: z.number().int().min(0).max(100).default(65),
@@ -94,6 +96,7 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     preset: 'medium',
     fov: 70,
     reducedMotion,
+    motionBlur: false,
     brightNights: false,
     textScale: 100,
     volume: 80,

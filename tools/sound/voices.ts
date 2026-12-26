@@ -25,14 +25,13 @@ import {
   ship,
   shortRoar,
   singer,
-  slab,
   snarl,
   snort,
   splinters,
   spouts,
-  stallion,
   steady,
   steam,
+  stone,
   trumpet,
   upsweep,
 } from './zoo';
@@ -160,12 +159,12 @@ const roars: readonly Blend[] = [
     water: { seconds: 2.4, wet: 0.22, dull: 2400 },
     takes: [
       [
-        stallion([2.98, 4.7], { speed: [0.72, 0.58], fade: [0.01, 0.8] }),
+        horse([3.6, 5.25], { speed: [0.72, 0.58], fade: [0.01, 0.8] }),
         ape([0.75, 2.7], { speed: [0.8, 0.66], level: 0.7, fade: [0.02, 0.8] }),
         shortRoar([0.1, 1.9], { speed: 0.9, level: 0.6, fade: [0.02, 0.7] }),
       ],
       [
-        stallion([7.36, 8.95], { speed: [0.7, 0.54], fade: [0.01, 0.8] }),
+        horse([7.3, 8.75], { speed: [0.7, 0.54], fade: [0.01, 0.8] }),
         ape([0.75, 2.7], { speed: [0.7, 0.62], level: 0.7, fade: [0.02, 0.8] }),
         lioness([12.9, 15.0], { speed: 0.9, level: 0.6, fade: [0.02, 0.7] }),
       ],
@@ -181,13 +180,13 @@ const roars: readonly Blend[] = [
         snarl([2.88, 5.6], { speed: [0.85, 0.65], fade: [0.03, 1] }),
         elephant([6.64, 8.1], { after: 0.1, speed: [0.5, 0.38], level: 0.8, fade: [0.05, 1.2] }),
         alligator([25.48, 28.1], { speed: 0.8, level: 0.6, fade: [0.05, 1] }),
-        steam([0.4, 4], { speed: 0.9, level: 0.35, fade: [0.05, 1.8] }),
+        steam([10.1, 13.7], { speed: 0.9, level: 0.35, fade: [0.05, 1.8] }),
       ],
       [
         lioness([4.7, 7.6], { speed: [0.85, 0.7], fade: [0.03, 1] }),
         elephant([8.28, 10.3], { after: 0.1, speed: [0.62, 0.5], level: 0.8, fade: [0.05, 1.2] }),
         alligator([32.6, 35.4], { speed: 0.82, level: 0.6, fade: [0.05, 1] }),
-        steam([0.6, 4.2], { speed: 0.9, level: 0.35, fade: [0.05, 1.8] }),
+        steam([12.1, 15.7], { speed: 0.9, level: 0.35, fade: [0.05, 1.8] }),
       ],
     ],
   },
@@ -252,9 +251,9 @@ const dark: readonly Blend[] = [
     takes: [
       [seal([5.28, 6.44], { speed: 0.4, below: 1800 })],
       [
-        slab([4.5, 5.2], { speed: 0.4, above: 110 }),
-        slab([2.6, 3.3], { after: 1.3, speed: 0.4, above: 110, level: 0.8 }),
-        slab([4.5, 5.2], { after: 2.1, speed: 0.4, above: 110, level: 0.9 }),
+        ...stone(1, 0.7, { speed: 0.4, above: 110 }),
+        ...stone(2, 0.7, { after: 1.3, speed: 0.4, above: 110, level: 0.8 }),
+        ...stone(1, 0.7, { after: 2.1, speed: 0.4, above: 110, level: 0.9 }),
       ],
       [seal([17.02, 18.12], { speed: 0.36, below: 1800 })],
     ],
@@ -317,17 +316,17 @@ const large: readonly Blend[] = [
     takes: [
       [
         dirt([4.62, 5.08], { speed: 0.42, fade: [0.003, 0.8] }),
-        slab([2.6, 2.92], { speed: 0.4, level: 0.55, fade: [0.003, 0.6] }),
+        ...stone(2, 0.32, { speed: 0.4, level: 0.55, fade: [0.003, 0.6] }),
         rubble([2.12, 2.7], { after: 0.2, speed: 0.8, level: 0.2, fade: [0.1, 0.5] }),
       ],
       [
         dirt([8.3, 8.76], { speed: 0.42, fade: [0.003, 0.8] }),
-        slab([4.52, 4.84], { speed: 0.4, level: 0.55, fade: [0.003, 0.6] }),
+        ...stone(1, 0.32, { speed: 0.4, level: 0.55, fade: [0.003, 0.6] }),
         rubble([5.9, 6.4], { after: 0.2, speed: 0.7, level: 0.2, fade: [0.1, 0.5] }),
       ],
       [
         dirt([11.18, 11.66], { speed: 0.44, fade: [0.003, 0.8] }),
-        slab([8.28, 8.62], { speed: 0.42, level: 0.55, fade: [0.003, 0.6] }),
+        ...stone(4, 0.34, { speed: 0.42, level: 0.55, fade: [0.003, 0.6] }),
         rubble([19.16, 19.74], { after: 0.2, speed: 0.8, level: 0.2, fade: [0.1, 0.5] }),
       ],
     ],
@@ -411,13 +410,13 @@ const large: readonly Blend[] = [
     takes: [
       [
         dirt([4.62, 5.6], { speed: 0.72 }),
-        slab([4.54, 5.0], { speed: 0.45, level: 0.6, below: 1500 }),
+        ...stone(1, 0.46, { speed: 0.45, level: 0.6, below: 1500 }),
         seal([13.38, 13.62], { speed: 0.42, level: 0.7 }),
         spouts([4.8, 6.2], { after: 0.1, speed: 1.1, level: 0.6, fade: [0.02, 0.8] }),
       ],
       [
         dirt([11.18, 12.06], { speed: 0.76 }),
-        slab([4.54, 5.0], { speed: 0.45, level: 0.6, below: 1500 }),
+        ...stone(1, 0.46, { speed: 0.45, level: 0.6, below: 1500 }),
         seal([17.04, 17.28], { speed: 0.42, level: 0.7 }),
         spouts([14.2, 15.8], { after: 0.1, speed: 1.1, level: 0.6, fade: [0.02, 0.9] }),
       ],
@@ -463,13 +462,13 @@ const large: readonly Blend[] = [
       [
         seal([0.84, 1.2], { speed: 0.42 }),
         dirt([8.3, 9.0], { speed: 0.85, level: 0.8 }),
-        splinters([41.96, 42.6], { after: 0.06, speed: 0.6, level: 0.4 }),
+        splinters([2.75, 3.6], { after: 0.06, speed: 0.6, level: 0.4 }),
         bear([3.0, 4.2], { after: 0.1, speed: 1, level: 0.4, fade: [0.05, 0.6] }),
       ],
       [
         seal([14.34, 14.52], { speed: 0.36 }),
         dirt([11.18, 11.9], { speed: 0.85, level: 0.8 }),
-        splinters([32.24, 33], { after: 0.06, speed: 0.6, level: 0.4 }),
+        splinters([28.05, 28.9], { after: 0.06, speed: 0.6, level: 0.4 }),
         bear([6.9, 8.1], { after: 0.1, speed: 1, level: 0.4, fade: [0.05, 0.6] }),
       ],
     ],
@@ -477,9 +476,9 @@ const large: readonly Blend[] = [
   {
     name: 'cleft-snap',
     takes: [
-      [seal([13.86, 14.04], { speed: 0.62 }), splinters([41.96, 42.2], { level: 0.35 })],
-      [seal([17.92, 18.1], { speed: 0.62 }), splinters([32.24, 32.5], { level: 0.35 })],
-      [seal([18.4, 18.64], { speed: 0.62 }), splinters([37.22, 37.47], { level: 0.35 })],
+      [seal([13.86, 14.04], { speed: 0.62 }), splinters([2.8, 3.04], { level: 0.35 })],
+      [seal([17.92, 18.1], { speed: 0.62 }), splinters([28.1, 28.36], { level: 0.35 })],
+      [seal([18.4, 18.64], { speed: 0.62 }), splinters([30.36, 30.6], { level: 0.35 })],
     ],
   },
   {
@@ -502,8 +501,8 @@ const large: readonly Blend[] = [
       [
         rubble([18.4, 22.2], { speed: 0.6, fade: [1.6, 2] }),
         ship([14, 18], { speed: 0.6, level: 0.8, fade: [1.4, 3] }),
-        slab([8.28, 9.2], { after: 1.2, speed: 0.25, level: 0.7 }),
-        slab([2.64, 3.3], { after: 3.6, speed: 0.22, level: 0.6 }),
+        ...stone(4, 0.92, { after: 1.2, speed: 0.25, level: 0.7 }),
+        ...stone(2, 0.66, { after: 3.6, speed: 0.22, level: 0.6 }),
       ],
     ],
   },

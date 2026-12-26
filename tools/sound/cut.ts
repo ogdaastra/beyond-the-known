@@ -12,11 +12,12 @@ import { repoRoot } from '../validators/fs-utils';
 import { animals } from './animals';
 import { blended, faded, filtersOf } from './blend';
 import { body } from './body';
+import { pressedFlat } from './flat';
 import { smallVoices } from './small-voices';
 import { decode, encode, fetched, loudness, peak, RATE } from './pcm';
 import { ringRound, toneOf } from './tone';
 import type { Blend, Cut, Source } from './source';
-import { knocks } from './knocks';
+import { knocks, settles } from './knocks';
 import { mask } from './mask';
 import { plunge } from './plunge';
 import { swallow } from './swallow';
@@ -29,6 +30,7 @@ const blends: Readonly<Record<string, readonly Blend[]>> = {
   animals: [...voices, ...smallVoices],
   body: [...mask, ...plunge, ...swallow],
   tools: [...machines, ...knocks],
+  world: settles,
 };
 const PEAK = 0.9;
 
@@ -54,6 +56,15 @@ const [group = '', only] = process.argv.slice(2);
 const sources = groups[group];
 if (!sources) throw new Error('Name one of ' + Object.keys(groups).join(', '));
 
+/** The raw tape, because a filter hides what is wrong with it. Animals may growl as flat as they like. */
+function sound(name: string, file: string, [from, to]: readonly [number, number]): void {
+  const [raw] = group === 'animals' ? [] : decode(fetched(file), { from, to });
+  if (raw && pressedFlat(raw, RATE))
+    throw new Error(
+      `${name}: ${file} was recorded too loud at ${String(from)} s and sounds crushed`,
+    );
+}
+
 const folder = join(repoRoot, 'assets/audio/recorded', group);
 mkdirSync(folder, { recursive: true });
 interface Take {
@@ -69,6 +80,7 @@ for (const source of sources)
     const wanted = !only || cut.name === only;
     const path = wanted ? fetched(source.file) : '';
     const filters = filtersOf(cut);
+    if (wanted) for (const at of cut.at) sound(cut.name, source.file, at);
     if (cut.slot) {
       const length = Math.round(cut.slot * RATE);
       const row = new Float32Array(length * cut.at.length);
@@ -95,11 +107,14 @@ for (const source of sources)
 for (const blend of blends[group] ?? []) {
   const takes: Take[] = [];
   made.set(blend.name, takes);
-  for (const layers of blend.takes)
+  for (const layers of blend.takes) {
+    if (!only || blend.name === only)
+      for (const { from, at } of layers) sound(blend.name, from.file, at);
     takes.push({
       from: [...new Map(layers.map(({ from }) => [from.page, from])).values()],
       sides: !only || blend.name === only ? [blended(layers, blend)] : [],
     });
+  }
 }
 
 /** What it was made from may have come from several places. */
