@@ -30,6 +30,10 @@ export interface Sea {
   /** Metres from the surface down to the middle of the hull. */
   readonly depth: number;
   readonly current: Vec3 | null;
+  /** How hard a swell is pushing under the wings, from 0 to 1. */
+  readonly swell?: number;
+  /** Metres of clear water in front of the nose, down to the depth the hull is rated for. */
+  readonly room?: number;
 }
 
 /** Charge used each second by the air, the instruments and the lights. */
@@ -51,6 +55,15 @@ export const PITCH = 0.95;
 /** Speed lost in one knock that the hull shrugs off, in metres per second. */
 const BUMPER = 2.4;
 
+/**
+ * What a swell adds for a pilot who is holding forward, and the most it takes the hull to, in
+ * metres per second. The water does all of the work, so the motors run free for as long.
+ */
+const CARRIED = 8.5;
+const FASTEST = 16;
+/** Metres of clear water that it takes to be carried at all, and to be carried as far as it goes. */
+const [CLOSE, CLEAR] = [9, 26];
+
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
@@ -67,6 +80,8 @@ export class Manta {
   /** Motor load from 0 to 1, and how far it carries. */
   load = 0;
   noise = 0;
+  /** How much of a swell the wings have caught, from 0 to 1. */
+  carried = 0;
   private trim = 0;
   private swing = 0;
 
@@ -77,7 +92,7 @@ export class Manta {
   stop(yaw = this.yaw): void {
     this.velocity.fill(0);
     this.yaw = yaw;
-    this.pitch = this.roll = this.trim = this.swing = this.load = this.noise = 0;
+    this.pitch = this.roll = this.trim = this.swing = this.load = this.noise = this.carried = 0;
   }
 
   /** Unit vector out of the nose. */
@@ -128,9 +143,17 @@ export class Manta {
     const along = v[0] * nose[0] + v[1] * nose[1] + v[2] * nose[2];
     const side = v[0] * cos - v[2] * sin;
     const drive = forward * traits.speed * pace * (forward < 0 ? ASTERN : 1);
+    // The wings catch a swell whatever the cell holds, and spill it when something is in the way.
+    const room = Math.max(0, Math.min(1, ((sea.room ?? CLEAR) - CLOSE) / (CLEAR - CLOSE)));
+    const swell = Math.max(0, forward) * (sea.swell ?? 0) * (quiet ? 0.6 : 1) * room;
+    this.carried = swell;
+    const wanted = swell > 0 ? Math.max(drive, Math.min(FASTEST, drive + CARRIED * swell)) : drive;
     const slide = right * traits.speed * SIDEWAYS * Math.min(1, pace);
+    const faster = wanted > along;
+    const spills = !faster && room < 1 && along > traits.speed;
+    const pull = spills || (faster && swell > 0) ? 3 : forward ? (boost ? 1.5 : 1.25) : 0.55;
     // Quick off the mark, long to run down. The wings hold it far better than they hold a slip.
-    const nextAlong = along + (drive - along) * ease(forward ? (boost ? 1.5 : 1.25) : 0.55, dt);
+    const nextAlong = along + (wanted - along) * ease(pull, dt);
     const nextSide = side + (slide - side) * ease(right ? 1.6 : 2.4, dt);
     const slip = ease(2.4, dt);
     const across: Vec3 = [cos, 0, -sin];
@@ -157,7 +180,11 @@ export class Manta {
     const bank = this.swing * 0.34 * Math.min(1, Math.abs(along) / 4) - nextSide * 0.03;
     this.roll += (bank - this.roll) * ease(3, dt);
 
-    const work = Math.max(Math.abs(forward) * (forward < 0 ? 0.6 : 1), Math.abs(right) * 0.6);
+    const free = 1 - 0.92 * swell;
+    const work = Math.max(
+      Math.abs(forward) * (forward < 0 ? 0.6 : free),
+      Math.abs(right) * 0.6 * free,
+    );
     this.load = work * (pedals ? 0.08 : boost ? 1 : quiet ? 0.22 : 0.62);
     this.noise = Math.min(1, this.load * traits.noise);
     if (!state.powered) return 0;
