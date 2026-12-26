@@ -133,7 +133,7 @@ function bench({ kit, at }: Sight): Lead | null {
           power.charge > 0 &&
           pieces.some(({ module }) => kit.habitats.module(module).shape === 'fabricator'),
       )
-      .map(({ origin }) => ({ name: 'Your habitat', at: [origin[0], origin[2]] as const })),
+      .map(({ origin }) => ({ name: 'Your home', at: [origin[0], origin[2]] as const })),
   ]);
 }
 
@@ -150,7 +150,7 @@ function make(recipe: string, title: string): Step {
         sight,
         sight.kit.name(plan(sight)?.result.item ?? '').toLowerCase(),
         needs(sight),
-        'Any fabricator can make it.',
+        'Any bodger can make it.',
       ),
     lead: (sight) => {
       const short = shortfall(sight.kit, needs(sight));
@@ -202,7 +202,7 @@ const home = (back: string): Step => ({
     const doors: Lead[] = [
       { name: 'Survey craft', at: [craftOrigin[0], craftOrigin[2]] },
       ...kit.habitats.homes.map(({ origin }) => ({
-        name: 'Your habitat',
+        name: 'Your home',
         at: [origin[0], origin[2]] as const,
       })),
     ];
@@ -287,7 +287,7 @@ export const aims: readonly Aim[] = [
             sight,
             'Manta',
             sight.kit.vehicles.get('veh_manta')?.ingredients ?? [],
-            'Stand by deep water with the habitat builder in hand, and launch it from there.',
+            'Stand by deep water with the brickie in hand, and launch it from there.',
           ),
         lead: (sight) =>
           source(
@@ -313,7 +313,7 @@ export const aims: readonly Aim[] = [
       'A small base far from the survey craft, to explore from. Slower, but you can rest and store things there.',
     steps: [
       pick,
-      make('rcp_assembler', 'Make the habitat builder'),
+      make('rcp_assembler', 'Make the brickie'),
       raise(
         'hab_room',
         ['room', 'dome'],

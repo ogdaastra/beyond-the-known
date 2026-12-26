@@ -220,7 +220,7 @@ export class KitMenu implements GameSystem {
     dialog.setAttribute('aria-labelledby', heading.id);
     const { strip, slider } = this;
     strip.setAttribute('role', 'tablist');
-    strip.setAttribute('aria-label', 'PDA');
+    strip.setAttribute('aria-label', 'Jotter');
     strip.setAttribute('aria-orientation', 'horizontal');
     for (const tab of Object.keys(tabNames) as Page[]) {
       const control = this.button('', () => {
@@ -516,7 +516,7 @@ export class KitMenu implements GameSystem {
       control.setAttribute('aria-selected', String(selected));
       control.tabIndex = selected ? 0 : -1;
     }
-    this.heading.textContent = this.bench?.name ?? (tab === 'build' ? 'Habitat builder' : 'PDA');
+    this.heading.textContent = this.bench?.name ?? (tab === 'build' ? 'Brickie' : 'Jotter');
     this.body.setAttribute('aria-labelledby', `kit-tab-${tab}`);
     this.body.dataset['tab'] = tab;
     this.rollTo([0, 0]);

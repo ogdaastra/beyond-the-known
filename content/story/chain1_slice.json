@@ -105,10 +105,10 @@
       },
       {
         "id": "equip_pressure_rebreather",
-        "name": "Deep-shelf rebreather",
+        "name": "Deep-shelf lung",
         "capability": "dive_depth",
         "description": "Your air lasts long enough to work on the benches at twenty-six metres.",
-        "notification": "New: deep-shelf rebreather. Your air lasts longer.",
+        "notification": "New: deep-shelf lung. Your air lasts longer.",
         "spoilerTier": 1,
         "discoveries": ["basin_seabed_resonator"]
       },

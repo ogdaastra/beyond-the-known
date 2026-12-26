@@ -82,7 +82,7 @@ test('a sled is opened, read and cut once, and broken pieces give away how a too
 
   // Two broken ones under water are enough to make a cutter.
   await scanPiece(page, 'frg_bay_1', 'arc_cutter_case', '1 of 2');
-  await scanPiece(page, 'frg_bay_5', 'arc_cutter_part', 'Blueprint complete');
+  await scanPiece(page, 'frg_bay_5', 'arc_cutter_part', 'Worked out');
 
   await save(page);
   await enter(page);
@@ -94,7 +94,7 @@ test('a sled is opened, read and cut once, and broken pieces give away how a too
   await expect(menu(page).getByRole('button', { name: 'Drive motor' })).toBeVisible();
   await page.keyboard.press('i');
   await face(page, [27.9, 8.3, 85.2], [29.7, 9.4, 85.2]);
-  await expect(prompt(page)).toContainText('Fabricator');
+  await expect(prompt(page)).toContainText('Bodger');
   await page.keyboard.press('e');
   await expect(await thing(page, /Arc cutter/)).toBeVisible();
   expect(errors).toEqual([]);
@@ -134,22 +134,20 @@ test('the skimmer pulls a swimmer, spends its charge and changes its battery', a
   expect(await travel()).toBeGreaterThan(swimming * 1.6);
 
   await expect(page.locator('.drive-reserve')).toContainText('Flat', { timeout: 90000 });
-  await expect(page.locator('.hud')).toContainText(
-    'Skimmer flat. Press B to change its power cell.',
-  );
+  await expect(page.locator('.hud')).toContainText('Skimmer flat. Press B to change its dry cell.');
   await page.keyboard.up('w');
   await page.keyboard.up('ShiftLeft');
   await page.keyboard.press('b');
   await expect(gauge).toHaveAttribute('aria-valuenow', '100');
   // The spent one is in the pack, and goes into the charger of the craft.
   await page.keyboard.press('i');
-  await expect(menu(page).getByRole('button', { name: 'Power cell, 0% charged' })).toBeVisible();
+  await expect(menu(page).getByRole('button', { name: 'Dry cell, 0% charged' })).toBeVisible();
   await page.keyboard.press('i');
   await face(page, [28.9, 8.3, 85.4], [28.9, 9.6, 84]);
-  await expect(prompt(page)).toContainText('Charge power cell');
+  await expect(prompt(page)).toContainText('Charge dry cell');
   await page.keyboard.press('e');
-  await expect(prompt(page)).toContainText(/Take power cell · [1-9]\d?%/);
+  await expect(prompt(page)).toContainText(/Take dry cell · [1-9]\d?%/);
   await page.keyboard.press('e');
-  await expect(feed(page)).toContainText('Power cell');
+  await expect(feed(page)).toContainText('Dry cell');
   expect(errors).toEqual([]);
 });

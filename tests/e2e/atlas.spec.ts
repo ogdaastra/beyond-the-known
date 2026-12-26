@@ -68,7 +68,7 @@ test('an Atlas is put together, climbed into, walked and left again', async ({ p
     }),
   });
   await openBuilding(page);
-  await (await thing(page, 'Atlas')).click();
+  await (await thing(page, 'Navvy')).click();
   await expect(menu(page)).toContainText('Rated for 170 metres');
   await menu(page).getByRole('button', { name: 'Put together', exact: true }).click();
   await expect(builder(page)).toContainText('E · Put together');
@@ -82,7 +82,7 @@ test('an Atlas is put together, climbed into, walked and left again', async ({ p
   // At its chest. Any lower and the eye may go past the knee and find nothing.
   const chest: Vec3 = [x, y + 2.6, z];
   await face(page, [before, (await ground(page, before, beyond)) + 0.1, beyond], chest);
-  await expect(prompt(page)).toContainText('Climb into the Atlas', { timeout: 20000 });
+  await expect(prompt(page)).toContainText('Climb into the Navvy', { timeout: 20000 });
   await page.keyboard.press('e');
   await expect(helm(page)).toContainText('Climb out', { timeout: 20000 });
 

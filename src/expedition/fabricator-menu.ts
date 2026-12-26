@@ -130,7 +130,7 @@ export class FabricatorMenu implements GameSystem {
   init(services: GameServices): void {
     this.services = services;
     const { dialog, rail, drawer, pane, status, charge } = this;
-    dialog.setAttribute('aria-label', 'Fabricator');
+    dialog.setAttribute('aria-label', 'Bodger');
     rail.setAttribute('aria-label', 'Groups');
     drawer.id = 'fabricator-drawer';
     drawer.setAttribute('role', 'group');

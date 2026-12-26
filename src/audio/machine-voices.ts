@@ -39,7 +39,7 @@ export const loops: Readonly<Record<string, Loop>> = {
   battery: { take: 'tools/battery-1', gain: 0.034, carry: 1.2, caption: 'A battery bank hums.' },
   fabricator: {
     ...{ take: 'tools/fabricator-1', gain: 0.11, carry: 1.2 },
-    caption: 'The fabricator ticks over.',
+    caption: 'The bodger ticks over.',
   },
   planter: { ...trickle, caption: 'Water trickles through a planter.' },
   // A garden is watered the way a planter is.
