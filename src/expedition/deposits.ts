@@ -136,8 +136,12 @@ interface Node {
   release: Unsubscribe | null;
 }
 
+/** A shell. It stays where it is with nothing left in it, and keeps shut until there is. */
+const isShell = ({ model }: Kind): boolean => !!model.opens && !!model.stays;
+
 /** How far open it is drawn. It starts and ends gently, and stays shut with nothing left in it. */
-const wideOf = ({ spent, open }: Node): number => (spent ? 0 : MathUtils.smoothstep(open, 0, 1));
+const wideOf = ({ spent, open, kind }: Node): number =>
+  spent && !isShell(kind) ? 0 : MathUtils.smoothstep(open, 0, 1);
 
 /** A site that was struck, or that gives way to the hand that takes from it. */
 interface Stir {
@@ -334,7 +338,11 @@ export class Deposits implements GameSystem {
         this.pingLeft = 0;
         this.refreshIn = 0;
         this.stirs.clear();
-        for (const node of this.nodes.values()) node.left = node.power = NaN;
+        for (const node of this.nodes.values()) {
+          node.left = node.power = NaN;
+          // One that is still empty is found shut, and does not shut before their eyes.
+          if (isShell(node.kind)) [node.open, node.ready] = [0, false];
+        }
         this.worked = this.struck = this.surveying = 0;
       }),
       bus.on('loadout:changed', () => {
@@ -416,6 +424,8 @@ export class Deposits implements GameSystem {
     const { definition } = node.kind;
     const { name, toolTier, needs, method = 'gather', pieces } = definition;
     const { items, broken } = this.kit;
+    // It looks like any other that is shut for a moment, and this one is not worth the wait.
+    if (node.spent) return { text: `${name} · shut tight`, blocked: true };
     const scan = this.kit.surveyed.has(definition.id) ? undefined : 'Survey';
     if (!this.kit.canWork(toolTier, needs))
       return {
@@ -456,6 +466,12 @@ export class Deposits implements GameSystem {
     if (opens === 'dark') return (sky?.daylight ?? 1) < 0.2 + 0.14 * offset;
     if (opens === 'rain') return (sky?.rain ?? 0) > 0.08 + 0.12 * offset;
     return true;
+  }
+
+  /** A shell lets the hand out with what it came for, and slams right behind it. */
+  private letsGo(node: Node): boolean {
+    const stir = this.stirs.get(node);
+    return !!stir?.from && stir.given < CLOSES;
   }
 
   /** An easier game gives more for the same work. */
@@ -609,8 +625,10 @@ export class Deposits implements GameSystem {
         if (until !== undefined && !spent) this.kit.resting.delete(node.key);
         if (y !== null) {
           nearest = Math.min(nearest, distance);
-          const stale = node.spent !== spent || node.y !== y || present[count] !== node;
+          const turned = node.spent !== spent;
+          const stale = turned || node.y !== y || present[count] !== node;
           node.spent = spent;
+          if (turned && this.focus === node) this.interactions.relabel();
           if (stale) {
             this.stand(node, y, world);
             present[count] = node;
@@ -631,7 +649,8 @@ export class Deposits implements GameSystem {
           node.look = look;
           count++;
         }
-        const offered = y !== null && !spent && Math.hypot(distance, y - eye.y) < NEAR;
+        const offered =
+          y !== null && (!spent || isShell(kind)) && Math.hypot(distance, y - eye.y) < NEAR;
         if (offered && !node.release)
           node.release = this.interactions.register(
             node.target,
@@ -669,7 +688,10 @@ export class Deposits implements GameSystem {
       for (const node of kind.present) {
         const round = rhythm ? rhythm.open + rhythm.shut : 1;
         const at = rhythm ? (clock.elapsed + node.offset * round) % round : 0;
-        const ready = this.fits(node) && (!rhythm || at < rhythm.open);
+        const ready =
+          isShell(kind) && node.spent
+            ? this.letsGo(node)
+            : this.fits(node) && (!rhythm || at < rhythm.open);
         const far = Math.hypot(node.x - eye.x, node.y - eye.y, node.z - eye.z);
         if (rhythm?.harm) {
           const soon = ready && at > rhythm.open - NOTICE;
@@ -694,7 +716,7 @@ export class Deposits implements GameSystem {
         }
         if (ready !== node.ready) {
           node.ready = ready;
-          if (rhythm && !node.spent && far < NOTICE_METRES)
+          if (rhythm && (!node.spent || isShell(kind)) && far < NOTICE_METRES)
             this.cue(
               audioCueId(
                 rhythm.harm
@@ -996,7 +1018,7 @@ export class Deposits implements GameSystem {
       (this.services?.clock.elapsed ?? 0) +
         this.kit.recovery(definition.yields, definition.regrowSeconds),
     );
-    this.withdraw(node);
+    if (!isShell(node.kind)) this.withdraw(node);
     this.refreshIn = 0;
   }
 
