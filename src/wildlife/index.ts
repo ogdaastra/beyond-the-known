@@ -1,4 +1,5 @@
 export { CityLife, type CityAir } from './city-life';
+export { Dealings } from './dealings';
 export type { Deep } from './deep';
 export { DeepLife, type DeepSenses } from './deep-life';
 export { FarLife } from './far-life';
