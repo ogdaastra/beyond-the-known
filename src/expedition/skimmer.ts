@@ -26,9 +26,17 @@ const DOCK_POWER = 10;
 const FILM_SECONDS = 300;
 const LOW = 0.2;
 const BUBBLES = 48;
-/** Radians a second of the fans, with power and at rest, and what full load adds. */
-const IDLE = 2;
+/** Radians a second of the fans under their motors, and what full load adds. */
+const LEAST = 2;
 const FULL = 46;
+/** What the water turns them at, for each metre a second that it goes past. */
+const WINDMILL = 5;
+/** Seconds without a word from the swimmer after which nobody is holding it out. */
+const PUT_AWAY = 0.15;
+/** Metres that somebody has to swim to fill it. At an easy pace that is about ten minutes. */
+const DYNAMO_METRES = 1500;
+/** An empty one needs this much again before its motors start, or they would only stutter. */
+const RESTART = 0.05;
 /** What the fans get from power that has just come back. */
 const KICK = 26;
 /** As much charge as this in one frame came out of a new battery, and not out of a cable. */
@@ -51,6 +59,11 @@ export class Skimmer implements GameSystem {
   /** The charge that was left a frame ago, or null when that says nothing about this one. */
   private held: number | null = null;
   private load = 0;
+  /** Metres per second of the water through its fans, and seconds since that was known. */
+  private flow = 0;
+  private quiet = 0;
+  /** It ran down, and has not got enough back yet to start. */
+  private spent = false;
   /** Seconds since they began to change its battery, or null. */
   private swap: number | null = null;
   private told = -1;
@@ -77,10 +90,18 @@ export class Skimmer implements GameSystem {
     return {
       speed: driveSpeed,
       handling: driveHandling,
-      charge: kit.drive,
+      charge: this.spent ? 0 : kit.drive,
       run: (load: number, dt: number) => {
         this.load = load;
         if (load > 0) kit.drive = Math.max(0, kit.drive - (load * dt) / driveSeconds);
+      },
+      stream: (flow: number, own: number, dt: number) => {
+        this.flow = flow;
+        this.quiet = 0;
+        // Fans that the water turns make their motors into dynamos. Between two batteries there is
+        // nothing to charge.
+        if (own > 0 && this.load === 0 && this.swap === null && kit.drive < 1)
+          kit.drive = Math.min(1, kit.drive + (own * dt) / DYNAMO_METRES);
       },
     };
   };
@@ -99,13 +120,13 @@ export class Skimmer implements GameSystem {
     this.wake = new Bubbles(services.render, BUBBLES, 'drive-wake');
     this.off.push(
       services.bus.on('save:loaded', () => {
-        this.load = 0;
+        this.load = this.flow = 0;
         this.swap = null;
         this.model?.battery(true);
         this.held = null;
         this.last = '';
         this.warned = this.kit.drive < LOW;
-        this.emptied = this.kit.drive === 0;
+        this.emptied = this.spent = this.kit.drive === 0;
       }),
       // The sound stops behind a menu. Say how the motor is running again afterwards.
       services.bus.on('engine:paused', () => {
@@ -179,7 +200,7 @@ export class Skimmer implements GameSystem {
       }
       if (!wet) kit.drive = Math.min(1, kit.drive + dt / FILM_SECONDS);
     }
-    return !wet ? 'stowed' : kit.drive > 0 ? 'ready' : 'flat';
+    return !wet ? 'stowed' : this.spent ? 'flat' : 'ready';
   }
 
   /** Hear it lose its power or get it back, whatever the reason was. */
@@ -187,10 +208,18 @@ export class Skimmer implements GameSystem {
     const { drive } = this.kit;
     const { held } = this;
     this.held = drive;
-    if (held === null || held === drive) return;
-    // Out of the water it is put away, and what trickles into it there is not to be heard.
+    if (held === null) {
+      this.spent = drive <= 0;
+      return;
+    }
+    if (held === drive) return;
     const fresh = drive - held > BATTERY;
-    const [died, woke] = [drive <= 0, fresh || (wet && held <= 0)];
+    const died = drive <= 0;
+    const back = this.spent && (fresh || drive >= RESTART);
+    if (died) this.spent = true;
+    else if (back) this.spent = false;
+    // Out of the water it is put away, and what trickles into it there is not to be heard.
+    const woke = fresh || (wet && back);
     if (!died && !woke) return;
     if (woke) this.turning = KICK;
     services.bus.emit('audio:cue', {
@@ -199,10 +228,14 @@ export class Skimmer implements GameSystem {
     });
   }
 
-  /** Fans follow their motors at once, and without power the water brings them to rest. */
+  /** Fans follow their motors at once. Without those they go as fast as the water turns them. */
   private spin(dt: number): void {
-    const wanted = this.kit.drive > 0 ? IDLE + FULL * this.load : 0;
-    if (wanted >= this.turning) this.turning = wanted;
+    this.quiet += dt;
+    if (this.quiet > PUT_AWAY) this.flow = 0;
+    const motor = this.kit.drive > 0 && this.load > 0 ? LEAST + FULL * this.load : 0;
+    const wanted = Math.max(motor, WINDMILL * this.flow);
+    if (motor >= this.turning) this.turning = motor;
+    if (wanted >= this.turning) this.turning += (wanted - this.turning) * (1 - Math.exp(-dt / 0.3));
     else {
       const slowed = this.turning * Math.exp(-dt / 0.6) - 1.5 * dt;
       this.turning = Math.max(wanted, slowed);
@@ -221,7 +254,7 @@ export class Skimmer implements GameSystem {
       bus.emit('drive:changed', { name: kit.name(this.fitted), charge: kit.drive, state });
     }
     if (kit.drive > LOW + 0.05) this.warned = false;
-    if (kit.drive > 0) this.emptied = false;
+    if (!this.spent) this.emptied = false;
     if (state === 'running' && kit.drive < LOW && !this.warned) {
       this.warned = true;
       bus.emit('audio:cue', { cue: audioCueId('drive_low'), position: null });
@@ -235,7 +268,7 @@ export class Skimmer implements GameSystem {
         kind: 'system',
         text: spare
           ? `Skimmer flat. Press ${key} to change its power cell.`
-          : 'Skimmer flat. It charges slowly in open air, and quickly beside the craft.',
+          : 'Skimmer flat. Swim with it and the water turns its fans, which charges it slowly.',
       });
     }
   }
@@ -284,7 +317,7 @@ export class Skimmer implements GameSystem {
     }
     const mode = this.movement();
     const wet = mode === 'swimming' || mode === 'diving';
-    if (!wet) this.load = 0;
+    if (!wet) this.load = this.flow = 0;
     this.change(dt);
     this.report(services, this.charge(services, wet, dt));
     this.sound(services, kit.drive > 0 ? this.load : 0);
