@@ -664,6 +664,62 @@ const walkers: readonly Blend[] = [
     ],
   },
   {
+    // Every one of a flock at once. One raven after another, each at a size of its own.
+    name: 'flock-panic',
+    water: { seconds: 1.6, wet: 0.22, dull: 4200, wall: 0.08 },
+    takes: [
+      [
+        zoo.raven([3.8, 8.07], { speed: 0.96, fade: [0.3, 0.8] }),
+        zoo.raven([10.62, 15.33], { speed: 1.14, level: 0.8, fade: [0.5, 0.9] }),
+        zoo.raven([37.31, 41.88], { after: 0.2, speed: 1.05, level: 0.7, fade: [0.2, 0.8] }),
+        zoo.raven([16.05, 20.6], { after: 0.1, speed: 0.84, level: 0.6, fade: [0.3, 1.2] }),
+        zoo.raven([25.05, 30.14], { speed: 1.24, level: 0.5, fade: [0.2, 0.9] }),
+        zoo.tropics([1.6, 5], { after: 0.3, speed: 0.86, level: 0.35, fade: [0.6, 1.2] }),
+      ],
+      [
+        zoo.raven([8.08, 12.2], { speed: 0.94, fade: [0.3, 0.8] }),
+        zoo.raven([4.12, 9.16], { speed: 1.17, level: 0.8, fade: [0.5, 0.9] }),
+        zoo.raven([28.52, 33.8], { after: 0.1, speed: 1.08, level: 0.7, fade: [0.2, 0.8] }),
+        zoo.raven([39.31, 43.1], { after: 0.2, speed: 0.86, level: 0.7, fade: [0.3, 1.2] }),
+        zoo.raven([17.06, 22.4], { speed: 1.22, level: 0.5, fade: [0.2, 0.9] }),
+        zoo.tropics([7.3, 10.7], { after: 0.3, speed: 0.84, level: 0.35, fade: [0.6, 1.2] }),
+      ],
+      [
+        zoo.raven([11.98, 15.61], { speed: 0.9, fade: [0.3, 0.8] }),
+        zoo.raven([5.41, 10.17], { speed: 1.12, level: 0.8, fade: [0.5, 0.9] }),
+        zoo.raven([37.67, 42.4], { speed: 1.2, level: 0.7, fade: [0.2, 0.8] }),
+        zoo.raven([25.46, 29.58], { after: 0.2, speed: 0.95, level: 0.6, fade: [0.3, 1.2] }),
+        zoo.raven([2.26, 7.14], { after: 0.1, speed: 1.03, level: 0.5, fade: [0.2, 0.9] }),
+        zoo.tropics([51.7, 54.8], { after: 0.3, speed: 0.8, level: 0.35, fade: [0.6, 1.2] }),
+      ],
+    ],
+  },
+  {
+    // A wide-winged one at the top of its voice: a raven at twice its size, torn by a cockatoo.
+    name: 'kite-panic',
+    water: { seconds: 1.8, wet: 0.2, dull: 3400, wall: 0.1 },
+    takes: [
+      [
+        zoo.raven([7.5, 8.46], { speed: 0.66, fade: [0.02, 0.3] }),
+        zoo.cockatoo([0.44, 1.05], { speed: 0.8, level: 0.4, fade: [0.03, 0.3] }),
+      ],
+      [
+        zoo.raven([14.22, 14.97], { speed: 0.6, fade: [0.02, 0.3] }),
+        zoo.cockatoo([1.61, 2.5], { after: 0.1, speed: 0.92, level: 0.35, fade: [0.05, 0.4] }),
+      ],
+      [zoo.raven([39.31, 40.43], { speed: 0.7, fade: [0.02, 0.3] })],
+      [
+        zoo.raven([41.1, 41.88], { speed: 0.63, fade: [0.02, 0.3] }),
+        zoo.cockatoo([4.91, 5.5], { after: 0.35, speed: 0.78, level: 0.45, fade: [0.04, 0.3] }),
+      ],
+      [zoo.raven([37.67, 38.37], { speed: [0.7, 0.58], fade: [0.02, 0.3] })],
+      [
+        zoo.raven([10.61, 11.51], { speed: 0.68, fade: [0.02, 0.3] }),
+        zoo.cockatoo([3.06, 3.67], { after: 0.2, speed: 0.85, level: 0.4, fade: [0.04, 0.3] }),
+      ],
+    ],
+  },
+  {
     name: 'skirl-alarm',
     takes: [
       [zoo.monkey([11.15, 12.35], { speed: 1.7, above: 600, fade: [0.01, 0.15] })],

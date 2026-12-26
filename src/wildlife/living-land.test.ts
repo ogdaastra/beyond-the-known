@@ -37,6 +37,7 @@ function country(floor: Land['floor'] = () => 1): Weather {
     mist: 0,
     morning: 0,
     gale: 0,
+    omen: 0,
     wind: [0.3, 0, 0.2],
     time: 0,
     pulse: 0,
@@ -375,6 +376,79 @@ describe('a flock', () => {
       expect(flat(flock.each[5]?.position ?? [0, 0, 0], roosts[0] ?? [0, 0, 0])).toBeLessThan(3);
       expect(flat(flock.each[0]?.position ?? [0, 0, 0], roosts[1] ?? [0, 0, 0])).toBeLessThan(3);
     }
+  });
+
+  /** The lull before a storm, and the storm, by the clock of the sky. */
+  const storm = (land: Weather, flock: Flock, each: (t: number) => void = () => undefined) => {
+    live(land, 48, (dt, t) => {
+      land.omen = Math.min(1, t / 28);
+      land.gale = t > 22 ? 0.9 : 0.36;
+      flock.update(land, dt, []);
+      each(t);
+    });
+  };
+
+  it('screams in the lull before a storm, and has gone with the wind when it hits', () => {
+    const land = country();
+    land.visitor.position[0] = 0;
+    const flock = aloft(land);
+    const screams = new Map<Kite, number>();
+    let above = 0;
+    storm(land, flock, (t) => {
+      for (const one of flock.each) {
+        if (one.shrieks) screams.set(one, (screams.get(one) ?? 0) + 1);
+        // They go wild over their own cliff first, and all of them leave later.
+        if (t < 8 && one.mood === 'panicking') above++;
+        expect(one.position[1]).toBeGreaterThan(5);
+      }
+    });
+    expect(above).toBeGreaterThan(100);
+    for (const one of flock.each) {
+      expect(screams.get(one)).toBeGreaterThan(6);
+      expect(one.mood).toBe('gone');
+      // Downwind, and too far to be seen going out.
+      expect(one.position[0]).toBeGreaterThan(200);
+      expect(flat(one.position, land.visitor.position)).toBeGreaterThan(420);
+    }
+  });
+
+  it('is put up off its roosts by a storm in the night', () => {
+    const land = country();
+    land.dark = 1;
+    land.visitor.position[0] = 0;
+    const flock = new Flock(grounds, roosts);
+    flock.update(land, STEP, []);
+    expect(flock.each.every(({ mood }) => mood === 'roosting')).toBe(true);
+    storm(land, flock);
+    expect(flock.each.every(({ mood }) => mood === 'gone')).toBe(true);
+  });
+
+  it('comes back after the storm from out of sight', () => {
+    const land = country();
+    land.visitor.position[0] = 0;
+    const flock = aloft(land);
+    storm(land, flock);
+    // Somebody went to where they had been.
+    land.visitor.position[0] = 400;
+    Object.assign(land, { omen: 0, gale: 0 });
+    flock.update(land, STEP, []);
+    for (const one of flock.each)
+      expect(flat(one.position, land.visitor.position)).toBeGreaterThan(420);
+    live(land, 120, (dt) => {
+      flock.update(land, dt, []);
+    });
+    expect(flock.each.every(wings)).toBe(true);
+    for (const [i, one] of flock.each.entries())
+      expect(flat(one.position, grounds[i < 3 ? 0 : 1]?.at ?? [0, 0, 0])).toBeLessThan(120);
+  });
+
+  it('is not there when somebody wakes in the middle of a storm', () => {
+    const land = country();
+    const flock = aloft(land);
+    Object.assign(land, { omen: 1, gale: 1 });
+    flock.reset();
+    flock.update(land, STEP, []);
+    expect(flock.each.every(({ mood }) => mood === 'gone')).toBe(true);
   });
 
   it('crosses to the next cliff, but not over the whole sea', () => {
