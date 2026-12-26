@@ -10,6 +10,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { SCAN_REACH } from '../core/scan-reach';
 import { Herd, type Look } from './herd';
 import type { Senses } from './living-sea';
 import type { Point } from './round';
@@ -38,8 +39,6 @@ export class Cast<Habit extends CreatureHabit> {
   constructor(
     private readonly services: GameServices,
     private readonly senses: Pick<Senses, 'watch'>,
-    /** How far off each kind can be scanned, in metres. */
-    private readonly reach: Readonly<Record<Habit, number>>,
   ) {}
 
   /** Draw up to `most` of a kind. */
@@ -59,14 +58,19 @@ export class Cast<Habit extends CreatureHabit> {
   /** Let the scanner find a kind that the content has a discovery for. */
   offer(habit: Habit, { id, scanDiscovery }: CreatureDefinition): void {
     if (!scanDiscovery) return;
-    const radius = this.reach[habit];
-    const sighting = new Sighting(this, radius);
+    const sighting = new Sighting(this);
     const discovery = discoveryId(scanDiscovery);
     this.sightings.set(habit, sighting);
     this.found.set(habit, discovery);
     const { position, body } = sighting;
     this.off.push(
-      this.senses.watch(entityId(id), discovery, { position, body, radius, aim: 0, yields: true }),
+      this.senses.watch(entityId(id), discovery, {
+        position,
+        body,
+        radius: SCAN_REACH,
+        aim: 0,
+        yields: true,
+      }),
     );
   }
 

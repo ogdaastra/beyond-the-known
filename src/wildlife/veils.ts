@@ -9,6 +9,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { SCAN_REACH } from '../core/scan-reach';
 import { Flesh } from './flesh';
 import { Herd, type Look } from './herd';
 import { chance, type Ground } from './land';
@@ -20,7 +21,6 @@ import { hide, type Frame } from './skin';
 
 /** Metres to the tips of the tallest blades. */
 const TALL = 2.7;
-const REACH = 9;
 /** Further off than this it is not drawn. */
 const FAR = 120;
 
@@ -125,13 +125,13 @@ export class Veils implements GameSystem {
       for (const ground of one.grounds ?? [])
         this.stands.push({ ground, bed: null, slots: [], seats: [] });
       if (!one.scanDiscovery || this.sighting) continue;
-      this.sighting = new Sighting({ eye: this.eye, gaze: this.gaze }, REACH);
+      this.sighting = new Sighting({ eye: this.eye, gaze: this.gaze });
       this.discovery = discoveryId(one.scanDiscovery);
       this.off.push(
         this.senses.watch(entityId(one.id), this.discovery, {
           position: this.sighting.position,
           body: this.sighting.body,
-          radius: REACH,
+          radius: SCAN_REACH,
           aim: 0,
           yields: true,
         }),
@@ -194,7 +194,7 @@ export class Veils implements GameSystem {
       if (stand.bed === null) grown = this.root(stand, services) || grown;
       if (stand.bed === null) continue;
       near = true;
-      if (off > radius + REACH) continue;
+      if (off > radius + SCAN_REACH) continue;
       for (const seat of stand.seats)
         for (const up of [0.2, 0.5, 0.8]) sighting?.consider(seat, 0.45, TALL * up);
     }
