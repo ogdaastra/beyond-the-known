@@ -420,9 +420,63 @@
       "basin_sunken_rib_arch",
       "basin_submerged_vent_flute",
       "ruins_submerged_alloy_seam",
-      "ruins_deep_signal_clarity"
+      "ruins_deep_signal_clarity",
+      "basin_pit_seat"
     ],
     "reveals": ["pat_liquid_coupling", "pat_selective_persistence", "pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_watch_pegs",
+    "region": "arrival_basin",
+    "type": "record",
+    "title": "Peg board",
+    "observation": "A sloping stone in the shallows off the landing. Fifteen metal pegs stand in it in three rows, and every peg has a different head: a ring, a wedge, a hook, a fork. A bigger hole is drilled by itself lower down, beside a small carving of a seat. It is empty.",
+    "trigger": "scan",
+    "location": {
+      "position": [4.5, -2, 1.5],
+      "radius": 4
+    },
+    "storyMoment": {
+      "kind": "witness",
+      "motif": [1, 1, 2],
+      "heading": "One hole over",
+      "body": "Pull out a peg and it fits the hole by the seat, loosely. That hole is worn a good deal wider than the others.",
+      "caption": "Small waves overhead."
+    },
+    "relatedDiscoveries": ["basin_pit_seat", "ruins_handover_slab", "expanse_watch_tally"],
+    "reveals": ["pat_orderly_descent_trace"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_pit_seat",
+    "region": "arrival_basin",
+    "type": "structure",
+    "title": "Seat over the pit",
+    "observation": "A stone seat for one at the edge of the pit in the bay, with a slab at its back. It looks out over the dish. Feet have worn two hollows in the stone in front of it. Two more hollows face them, toe to toe.",
+    "trigger": "scan",
+    "location": {
+      "position": [-35.5, -13.6, -89.2],
+      "radius": 5
+    },
+    "storyMoment": {
+      "kind": "witness",
+      "motif": [1, 3, 1],
+      "heading": "Toe to toe",
+      "body": "Sit down and your feet go into the first pair. Somebody standing in the second pair would be close enough to shake hands.",
+      "caption": "The beat, from down in the pit."
+    },
+    "relatedDiscoveries": [
+      "basin_watch_pegs",
+      "basin_seabed_resonator",
+      "ruins_handover_slab",
+      "expanse_steward_diving_alcove"
+    ],
+    "reveals": ["pat_absence_of_dwellings", "pat_orderly_descent_trace"],
     "prerequisites": [],
     "spoilerTier": 1
   },

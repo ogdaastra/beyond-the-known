@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseContent, type ContentFile } from '../../src/core';
+import { discoveryId, insightId } from '../../src/contracts';
+import {
+  createContentService,
+  parseContent,
+  SimulationClock,
+  TypedEventBus,
+  type ContentFile,
+} from '../../src/core';
+import { DiscoveryEngine } from '../../src/discovery';
+import { marks } from '../../src/world/marks';
 import { validateContentGraph } from '../validators/content-graph';
 import { listFiles, repoRoot } from '../validators/fs-utils';
 
@@ -45,6 +54,41 @@ describe('Chain 1 story slice opening and questions', () => {
       (d) => !d.deprecated && d.storyMoment && !known.has(d.id),
     );
     expect(loose.map((d) => d.id)).toEqual([]);
+  });
+
+  it('shows that they took turns within reach of a bare suit, in any order', () => {
+    const { bundle } = loadMainBundle();
+    const content = createContentService(bundle);
+    const engine = () =>
+      new DiscoveryEngine({ content, bus: new TypedEventBus(), clock: new SimulationClock() });
+    const turns = insightId('ins_taken_in_turns');
+    const near = bundle.insights
+      .find(({ id }) => id === turns)
+      ?.supportedBy.filter((id) => {
+        const y = content.discovery(discoveryId(id))?.location?.position[1] ?? 0;
+        return y < 0 && y > -28;
+      });
+    expect(near).toHaveLength(3);
+    for (const first of near ?? [])
+      for (const then of near ?? []) {
+        if (first === then) continue;
+        const found = engine();
+        found.record(discoveryId(first));
+        expect(found.hasInsight(turns)).toBe(false);
+        found.record(discoveryId(then));
+        expect(found.hasInsight(turns)).toBe(true);
+      }
+    // Somebody whose save is older has worked it out from what they found further down.
+    const old = engine();
+    const found = (discovery: string) => ({ discovery, playtimeSeconds: 60 });
+    old.saveProvider().restore({
+      discoveries: [found('expanse_watch_tally'), found('city_vault_ledger')],
+      insights: [{ insight: 'ins_no_one_lived_here', via: 'connection', playtimeSeconds: 60 }],
+    });
+    expect(old.hasInsight(turns)).toBe(true);
+    expect(old.hasInsight(insightId('ins_no_one_lived_here'))).toBe(true);
+    // The tally further down is in rows of fifteen, one stroke for each of them.
+    expect(Object.keys(marks)).toHaveLength(15);
   });
 
   it('keeps opening beats and questions in British English and free of conclusions (Pillar 2)', () => {
