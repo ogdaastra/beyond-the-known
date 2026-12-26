@@ -1742,6 +1742,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     frame.clamps = bay.clamps;
     frame.driven = mine ? this.wheel : null;
     frame.inside = mine && this.inside && away === 0;
+    if (this.services) frame.gaze = this.services.render.camera.quaternion;
     sprays.length = 0;
     for (const i of vessel.leaks.keys()) sprays.push(works.spray(i, -motion.position.y));
     frame.leaks = sprays;

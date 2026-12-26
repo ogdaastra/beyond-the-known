@@ -18,10 +18,11 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import type { GameServices, Handles } from '../contracts';
-import { fixture, footholds, handhold } from './handholds';
 import { HelmScreen, type Readings } from './helm-screen';
-import { cabinHalf, DUCTS, GRIP, mantaParts, SEAT, type MantaParts } from './manta-model';
-import { leanPilot, PilotShape } from './pilot-figure';
+import { MantaHelm } from './manta-helm';
+import { cabinHalf, DUCTS, mantaParts, type MantaParts } from './manta-model';
+import { Pilot } from './pilot';
+import { PilotShape } from './pilot-figure';
 import { solarFilm } from './solar-film';
 
 type Render = Pick<GameServices['render'], 'add' | 'remove'>;
@@ -45,7 +46,7 @@ export class MantaPaint {
   /** Whoever sits at the controls. */
   readonly pilot: PilotShape;
   constructor(wears?: () => string | undefined) {
-    this.pilot = new PilotShape({ right: REACH, foot: PEDAL }, wears);
+    this.pilot = new PilotShape(wears);
   }
   dispose(): void {
     this.hull.dispose();
@@ -53,14 +54,6 @@ export class MantaPaint {
     this.pilot.dispose();
   }
 }
-
-/** The middle of the handle on a column, from its pivot, and the switches beside the screen. */
-const GRASP = [0, 0.142, 0.005] as const;
-const PANEL = [-0.36, 0.36, -0.86] as const;
-/** Where the pilot's hands and feet are, from their eyes. */
-const REACH = [GRIP[0], GRIP[1] + 0.13 - SEAT[1], GRIP[2] - SEAT[2]] as const;
-const PEDAL = [0.16, -1.02, -0.72] as const;
-const REST = 0.5;
 
 /** What a hull that somebody flies is doing, for whoever sees it from outside. */
 export interface HullFrame {
@@ -79,11 +72,17 @@ export interface HullFrame {
   /** Where the wings are in waiting for a swell, from 1 up to -0.7 down, and how much of one they ride. */
   readonly beat: number;
   readonly carried: number;
+  /** Somebody at the controls can be seen, and the way that they look, in the world. */
   readonly pilot: boolean;
+  readonly gaze?: Quaternion;
   readonly still: boolean;
   /** Light of the lamps over the place that it hangs in, or null out in the open. */
   readonly lamps: Color | null;
 }
+
+/** The light of the screen and the lamps in there, and how much of it is on somebody's back. */
+const CABIN = new Color(1.25, 1.4, 1.25);
+const WORN = CABIN.clone().multiplyScalar(0.25);
 
 /** Radians that a motor swivels at most, up and down and to the sides. */
 const [TILT, VEER] = [0.5, 0.32];
@@ -249,12 +248,18 @@ export class MantaView {
   private readonly glow: Mesh;
   private readonly motors: { readonly root: Group; readonly rotor: Mesh; readonly wash: Mesh }[] =
     [];
-  private readonly pilot: Mesh;
+  private readonly helm: MantaHelm;
+  private readonly pilot: Pilot;
   private readonly bend = { stroke: { value: new Vector4() }, flaps: { value: new Vector2() } };
   private readonly lamps = { value: new Color(0) };
+  private readonly cabin = { value: new Color(0) };
+  private readonly worn = { value: new Color(0) };
   /** The wings and the skin, which give, and everything on it that does not. */
   private readonly hull: MeshStandardMaterial;
   private readonly stiff: MeshStandardMaterial;
+  /** What is under the glass, and whoever sits there. The light of the cabin is on both. */
+  private readonly inside: MeshStandardMaterial;
+  private readonly cloth: MeshStandardMaterial;
   private readonly lit: MeshBasicMaterial;
   private readonly dark: MeshBasicMaterial;
   private readonly power = { value: 0 };
@@ -284,7 +289,7 @@ export class MantaView {
 
   constructor(
     private readonly render: Render,
-    private readonly paint: MantaPaint,
+    paint: MantaPaint,
   ) {
     const parts = mantaParts();
     const { root, bend } = this;
@@ -292,12 +297,15 @@ export class MantaView {
     root.rotation.order = 'YXZ';
     this.hull = filmed(lamplit(flexible(paint.hull.clone(), bend), this.lamps));
     this.stiff = lamplit(paint.hull.clone(), this.lamps);
+    this.inside = lamplit(paint.hull.clone(), this.cabin);
+    this.cloth = lamplit(paint.hull.clone(), this.worn);
+    this.cloth.roughness = 0.8;
     this.lit = flexible(new MeshBasicMaterial({ vertexColors: true, fog: false }), bend);
     this.dark = flexible(new MeshBasicMaterial({ vertexColors: true, color: 0x2b3336 }), bend);
     this.glow = new Mesh(parts.glow, this.dark);
     const glass = new Mesh(parts.glass, paint.glass);
     glass.renderOrder = 2;
-    root.add(new Mesh(parts.body, this.hull), new Mesh(parts.tub, this.stiff), this.glow, glass);
+    root.add(new Mesh(parts.body, this.hull), new Mesh(parts.tub, this.inside), this.glow, glass);
     for (const [i, at] of DUCTS.entries()) {
       const motor = new Group();
       motor.position.set(...at);
@@ -310,9 +318,8 @@ export class MantaView {
       this.motors.push({ root: motor, rotor, wash });
       root.add(motor);
     }
-    this.pilot = new Mesh(parts.rotor, this.stiff);
-    this.pilot.visible = false;
-    root.add(this.pilot);
+    this.helm = new MantaHelm(root, () => new Mesh(parts.column, this.inside));
+    this.pilot = new Pilot(root, this.cloth, paint.pilot);
     render.add(root, 'world');
   }
 
@@ -323,9 +330,14 @@ export class MantaView {
     this.lit.color.setScalar(1 + 0.8 * eager);
     if (frame.lamps) this.lamps.value.copy(frame.lamps);
     else this.lamps.value.setScalar(0);
-    const { pilot, motors, bend } = this;
-    pilot.visible = frame.pilot;
-    if (frame.pilot) pilot.geometry = this.paint.pilot.geometry;
+    this.cabin.value.copy(this.lamps.value);
+    this.worn.value.copy(this.lamps.value);
+    if (frame.pilot && frame.lit) {
+      this.cabin.value.add(CABIN);
+      // They stand out against the cabin in front of them, which is lit from there.
+      this.worn.value.add(WORN);
+    }
+    const { helm, pilot, motors, bend } = this;
     const ease = (rate: number) => 1 - Math.exp(-rate * dt);
     const way = frame.forward < 0 ? -1 : 1;
     this.spin += (way * frame.load - this.spin) * ease(2.6);
@@ -364,13 +376,26 @@ export class MantaView {
       const bank = clamp(turning * 0.1, 0.13);
       flaps.value.set(nose + bank, nose - bank);
     }
-    leanPilot(pilot, SEAT, frame.still ? 0 : turning * 0.09, frame.still ? 0 : lifting * -0.08);
+
+    helm.steer(dt, frame, frame.still);
+    if (!frame.pilot) pilot.leave();
+    else if (frame.still) pilot.sit(dt, helm.handles, 0, 0, frame.gaze);
+    else pilot.sit(dt, helm.handles, turning * 0.09, lifting * -0.08, frame.gaze);
   }
 
   dispose(): void {
     this.render.remove(this.root);
+    this.pilot.dispose();
     this.root.clear();
-    for (const material of [this.hull, this.stiff, this.lit, this.dark, this.stream])
+    for (const material of [
+      this.hull,
+      this.stiff,
+      this.inside,
+      this.cloth,
+      this.lit,
+      this.dark,
+      this.stream,
+    ])
       material.dispose();
   }
 }
@@ -462,7 +487,9 @@ export class MantaCabin {
   private readonly glowing = { value: new Color(0, 0, 0) };
   private readonly materials: Material[] = [];
   private readonly lamps = new MeshBasicMaterial({ vertexColors: true, fog: false });
-  private readonly grips: { readonly mesh: Mesh; readonly place: { value: unknown } }[] = [];
+  private readonly helm: MantaHelm;
+  /** How each column stands by now, for the light on it. */
+  private readonly places: { value: unknown }[] = [];
   /** What the pilot has hold of. */
   readonly handles: Handles;
   private readonly water: Mesh<BufferGeometry, ShaderMaterial>;
@@ -483,22 +510,13 @@ export class MantaCabin {
     const glass = (this.pane = this.canopy());
     root.add(new Mesh(parts.hull, outside), new Mesh(parts.tub, inside));
     root.add(new Mesh(parts.glow, this.lamps));
-    for (const side of [1, -1]) {
+    this.helm = new MantaHelm(root, (pivot) => {
       const material = this.paint(this.glowing);
-      const pivot = new Vector3(GRIP[0] * side, GRIP[1], GRIP[2]);
       (material.uniforms['pivot'] ?? { value: null }).value = pivot;
-      const mesh = new Mesh(parts.column, material);
-      mesh.position.copy(pivot);
-      this.grips.push({ mesh, place: material.uniforms['place'] ?? { value: null } });
-      root.add(mesh);
-    }
-    const [right, left] = this.grips;
-    this.handles = {
-      seat: fixture(root, SEAT),
-      grips: [handhold(left?.mesh ?? root, -1, GRASP), handhold(right?.mesh ?? root, 1, GRASP)],
-      soles: footholds(root, [PEDAL[0], SEAT[1] + PEDAL[1], SEAT[2] + PEDAL[2]], REST),
-      panel: fixture(root, PANEL),
-    };
+      this.places.push(material.uniforms['place'] ?? { value: null });
+      return new Mesh(parts.column, material);
+    });
+    this.handles = this.helm.handles;
     const dash = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
     this.materials.push(dash, this.lamps);
     root.add(new Mesh(parts.screen, dash));
@@ -631,8 +649,6 @@ export class MantaCabin {
   }
 
   private readonly inverse = new Quaternion();
-  private readonly turned = new Quaternion();
-  private readonly axis = new Vector3();
   update(dt: number, frame: CabinFrame, readings: Readings): void {
     if (!this.shown) return;
     const { root, shared } = this;
@@ -668,23 +684,13 @@ export class MantaCabin {
     }
     shared.day.value = 0.12 + 0.88 * frame.daylight;
 
-    for (const [i, { mesh, place }] of this.grips.entries()) {
-      const side = i ? -1 : 1;
-      this.axis.set(
-        -0.24 * frame.forward + side * 0.05 * frame.right,
-        0,
-        -0.2 * frame.right - side * 0.12 * frame.rise,
-      );
-      const angle = this.axis.length();
-      this.turned.setFromAxisAngle(angle ? this.axis.divideScalar(angle) : this.axis, angle);
-      mesh.quaternion.slerp(this.turned, frame.still ? 1 : 1 - Math.exp(-9 * dt));
+    this.helm.steer(dt, frame, frame.still);
+    for (const [i, place] of this.places.entries()) {
+      const mesh = this.helm.columns[i];
+      if (!mesh) continue;
       mesh.updateMatrix();
       const m = mesh.matrix.elements;
       place.value = [m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]];
-      // The feet turn the tail.
-      const sole = this.handles.soles[side > 0 ? 1 : 0];
-      const down = REST + 0.22 * side * frame.right;
-      sole.rotation.x += (down - sole.rotation.x) * (frame.still ? 1 : 1 - Math.exp(-7 * dt));
     }
 
     this.water.visible = frame.flood !== null && !frame.filled;
