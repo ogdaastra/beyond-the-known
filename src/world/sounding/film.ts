@@ -68,6 +68,8 @@ interface Film {
   readonly uniforms: Readonly<Record<string, IUniform>>;
   /** Light only, laid over whatever is behind it. */
   readonly added?: boolean;
+  /** It is so faint that no lamp may light it: that falls on only as much of it as there is. */
+  readonly shines?: boolean;
   /** Metres within which it thins out in front of the eye. */
   readonly near?: number;
   readonly solid?: boolean;
@@ -85,6 +87,7 @@ export function film({
   shade,
   uniforms,
   added = false,
+  shines = false,
   near = 1.5,
   solid = false,
 }: Film): MeshBasicMaterial {
@@ -97,7 +100,10 @@ export function film({
   });
   material.name = name;
   // Its own program: the renderer tells two of these apart by what is defined in them.
-  material.defines = { [`BTK_${name.toUpperCase().replaceAll('-', '_')}`]: '' };
+  material.defines = {
+    [`BTK_${name.toUpperCase().replaceAll('-', '_')}`]: '',
+    ...(shines && { SEA_COVERS: '' }),
+  };
   material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -111,6 +117,7 @@ export function film({
         ${solid ? '' : `shown.a *= smoothstep(0.15, ${near.toFixed(2)}, distance(seaPosition, cameraPosition));`}
         if (shown.a <= 0.002) discard;
         outgoingLight = shown.rgb;
+        ${shines ? 'diffuseColor.rgb = vec3(0.0);' : ''}
         diffuseColor.a = shown.a;
         #include <opaque_fragment>`,
       );

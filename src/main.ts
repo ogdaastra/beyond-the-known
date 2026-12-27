@@ -83,7 +83,9 @@ import { Fingertrap } from './player/fingertrap';
 import { Hitch } from './player/hitch';
 import { FirstPersonKit } from './player/first-person-kit';
 import { HeadMotion } from './player/head-motion';
+import { digits } from './player/arm-model';
 import { SuitWear } from './player/suit-wear';
+import { HandPrints } from './world/handprints';
 import { BrowserInput, FirstPersonController, KeepStill } from './player';
 import { LAND } from './player/player-save';
 import { InteractionSystem, ScannerSystem } from './gameplay';
@@ -302,6 +304,7 @@ declare global {
       deepLife?: DeepLife;
       hitch?: Hitch;
       suits?: SuitWear;
+      handPrints?: HandPrints;
       openLife?: OpenLife;
       giantLife?: GiantLife;
       dealings?: Dealings;
@@ -1964,6 +1967,8 @@ async function boot(): Promise<void> {
       },
     });
     hands = kitInHand;
+    const handPrints = new HandPrints({ palms: () => kitInHand.feels, digits });
+    persistence.register(handPrints.prints.saveProvider());
     if (habitats) habitats.basin = kitInHand;
     const head = new HeadMotion(
       () => kitInHand.motion,
@@ -2050,6 +2055,7 @@ async function boot(): Promise<void> {
       ...(cityParts?.systems ?? []),
       receiver,
       kitInHand,
+      handPrints,
       {
         id: 'wrist-in-view',
         order: SYSTEM_ORDER.ui,
@@ -2590,6 +2596,7 @@ async function startScene(
     const memories = systems.find((system) => system instanceof Memories);
     const night = systems.find((system) => system instanceof Night);
     const suits = systems.find((system) => system instanceof FirstPersonKit)?.wears;
+    const handPrints = systems.find((system) => system instanceof HandPrints);
     window.__BTK__ = Object.assign(services, {
       ...(livingSea && { livingSea }),
       ...(livingLand && { livingLand }),
@@ -2600,6 +2607,7 @@ async function startScene(
       ...(giantLife && { giantLife }),
       ...(hitch && { hitch }),
       ...(suits && { suits }),
+      ...(handPrints && { handPrints }),
       ...(dealings && { dealings }),
       ...(windowLife && { windowLife }),
       ...(slopeLife && { slopeLife }),
