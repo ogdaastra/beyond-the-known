@@ -50,9 +50,10 @@ const cloth = 0x345368;
 
 /** Metres from the middle of the hull, in its own frame with -Z forward. */
 export const SEAT: Triple = [0, 0.62, -0.16];
+/** The glass of the lamps. It lies ahead of the wing, whose edge runs back past it at a slant. */
 export const LAMPS: readonly Triple[] = [
-  [-0.92, -0.1, -1.3],
-  [0.92, -0.1, -1.3],
+  [-0.92, -0.1, -1.56],
+  [0.92, -0.1, -1.56],
 ];
 export const DUCTS: readonly Triple[] = [
   [-0.92, 0.04, 1.42],
@@ -423,25 +424,17 @@ function body(): Forge {
   const f = skin();
   f.graft(wings(), (point) => point);
   for (const side of [-1, 1]) {
-    // Lamp pods at the wing roots.
-    f.tube(seal, 0.13, 0.1, 0.24, 16, {
-      at: [1.2, -0.1, side * 0.92],
+    // Lamp pods at the wing roots. Their tails end inside the wing.
+    f.tube(seal, 0.13, 0.09, 0.46, 16, {
+      at: [1.32, -0.1, side * 0.92],
       turn: [0, 0, -1.571],
       grain: 0,
     });
     f.hoop(steel, 0.125, 0.014, 18, {
-      at: [1.32, -0.1, side * 0.92],
+      at: [1.55, -0.1, side * 0.92],
       turn: [0, 1.571, 0],
       grain: 0,
     });
-    // Skids, so that it can sit on sand without grinding its belly.
-    f.panel(seal, [1.5, 0.07, 0.1], { at: [0.1, -0.74, side * 0.5], grain: 0 }, 0.03);
-    for (const x of [0.6, -0.4])
-      f.box(steel, [0.08, 0.2, 0.05], {
-        at: [x, -0.62, side * 0.48],
-        turn: [side * -0.2, 0, 0],
-        grain: 0,
-      });
     // Hatches: the hold behind, and the module bay between the wing and the pod.
     f.panel(steel, [0.4, 0.02, 0.3], { at: [-0.72, 0.17, side * 1.15], grain: 0 }, 0.01);
     f.box(seal, [0.05, 0.03, 0.14], { at: [-0.58, 0.185, side * 1.15], grain: 0 });
@@ -578,7 +571,7 @@ const [TIP_FORE, TIP_AFT, TIP_OVER] = [-0.44, -0.92, 0.24];
 function glowing(f: Forge): Forge {
   for (const side of [-1, 1]) {
     f.tube(0xfff4dc, 0.112, 0.112, 0.012, 18, {
-      at: [1.318, -0.1, side * 0.92],
+      at: [1.55, -0.1, side * 0.92],
       turn: [0, 0, 1.571],
       grain: 0,
     });

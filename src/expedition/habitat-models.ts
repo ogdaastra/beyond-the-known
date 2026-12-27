@@ -994,9 +994,17 @@ function dock(): Parts {
   strut(hull, steel, [0.5, 2.62, 0.7], [2.4, 2.8, 0.08], 0.07);
   glow.box(0xffe6bd, [2.3, 0.025, 0.1], { at: [3.0, 2.68, 0], grain: 0 });
   for (const side of [-1, 1]) {
-    // Arms under the skids, with pads and a row of guide lights along each.
+    // Arms under the belly, with pads and a row of guide lights along each.
     hull.box(steel, [1.8, 0.12, 0.16], { at: [2.32, 0.16, side * 0.5], grain: 0 });
     hull.box(dark, [0.9, 0.05, 0.2], { at: [2.62, 0.245, side * 0.5], grain: 0 });
+    // A post at the end of each, with a cushion as steep as the belly is there.
+    hull.box(steel, [0.12, 0.3, 0.08], { at: [2.95, 0.39, side * 0.5], grain: 0 });
+    hull.panel(
+      dark,
+      [0.36, 0.07, 0.2],
+      { at: [2.95, 0.555, side * 0.5], turn: [side * -0.43, 0, 0], grain: 0 },
+      0.025,
+    );
     strut(hull, steel, [1.3, -0.12, side * 0.9], [2.5, 0.1, side * 0.52], 0.07);
     for (let i = 0; i < 5; i++)
       glow.box(i === 4 ? 0xff9a4a : 0x8ff5e0, [0.09, 0.02, 0.04], {
