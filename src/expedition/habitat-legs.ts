@@ -3,6 +3,8 @@ import { OVER, type Ground, type Habitats, type Home, type Piece } from './habit
 
 /** How far under its floor a leg is fixed to a room. */
 const FIXED = 0.24;
+/** Under a machine in the yard, a gap smaller than this needs no leg. */
+const GAP = 0.6;
 
 /** One leg under a room, in the habitat's own frame. */
 export interface Leg {
@@ -39,7 +41,8 @@ export function beneath(
 
 /**
  * The four legs of a room, in order round it. Each reaches down to the ground, or to the roof
- * below. Over glass there is nothing to stand on, so that one is left out.
+ * below. Over glass there is nothing to stand on, so that one is left out. A machine in the yard
+ * only has legs where a slope falls away from it.
  */
 export function legsOf(
   habitats: Habitats,
@@ -49,7 +52,8 @@ export function legsOf(
   pieces: readonly Piece[] = home.pieces,
 ): (Leg | null)[] {
   const shape = habitats.shape(piece);
-  if (!shape.inside) return [];
+  const yard = shape.socket === 'yard';
+  if (!shape.inside && !yard) return [];
   const pose = habitats.pose(home, piece);
   const { x0, x1, z0, z1 } = shape.foot;
   const inset = Math.min(0.95, (x1 - x0) * 0.2);
@@ -63,12 +67,13 @@ export function legsOf(
   ).map(([across, along]) => {
     const [dx, dz] = spin(across, along, pose.angle);
     const [x, z] = [pose.x + dx, pose.z + dz];
-    const top = pose.y + floorAt(shape, across) - FIXED;
+    const top = pose.y + floorAt(shape, across) - (yard ? 0 : FIXED);
     const below = beneath(habitats, home, [x, top, z], pieces, piece);
     if (below) return below.roof === null ? null : { x, z, top, base: below.roof, onRoof: true };
     const [wx, , wz] = home.toWorld(x, 0, z);
     const land = ground.heightAt(wx, wz, home.origin[1] + top + OVER);
     const base = land === null ? top - 0.1 : Math.min(top - 0.1, land - home.origin[1]);
+    if (yard && top - base < GAP) return null;
     return { x, z, top, base, onRoof: false };
   });
 }

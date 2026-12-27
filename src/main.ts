@@ -2865,6 +2865,7 @@ async function boot(): Promise<void> {
       open: [...keptOpen, ...soundingOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
       built: () => [
         ...(habitats?.windows ?? []),
+        ...(habitats?.yard ?? []),
         // A hull has to be able to reach its clamps.
         ...(kit?.habitats.berths() ?? []).map(({ at }) => ({ position: at, size: HULL.wide })),
         ...(vessels?.lying() ?? []),

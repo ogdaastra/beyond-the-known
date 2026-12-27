@@ -517,6 +517,20 @@ export class HomeView {
             const [dx, dz] = at(1.5 + run + 0.1, side);
             beam([cx, y, cz], [dx, y - drop + 0.03, dz], [0.12, 0.06], 0xe8703a);
           }
+          // A long one stands on posts of its own.
+          if (drop > TALL)
+            for (let s = 3; s < run - 1.5; s += 3)
+              for (const side of [-0.66, 0.66]) {
+                const [px, pz] = at(1.5 + s, side);
+                const deck = y - (drop * s) / run - 0.08;
+                const base = this.under(ground, px, pz, deck);
+                const height = deck - base;
+                if (height > 0.2)
+                  f.tube(0x5c625f, 0.06, 0.06, height + 0.1, 8, {
+                    at: [px, deck - height / 2 - 0.05, pz],
+                    grain: 0.02,
+                  });
+              }
           for (let s = 0.25; s < run; s += 0.3) {
             const [ex, ez] = at(1.5 + s, -0.62);
             const [gx, gz] = at(1.5 + s, 0.62);
