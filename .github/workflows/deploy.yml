@@ -71,32 +71,69 @@ jobs:
           skip_app_build: true
           skip_api_build: true
 
-      - name: Find Chrome
-        if: steps.token.outputs.present == 'true'
-        run: |
-          chrome="$(command -v google-chrome)"
-          test -x "$chrome"
-          echo "PLAYWRIGHT_CHROMIUM_PATH=$chrome" >> "$GITHUB_ENV"
-
+      # A few seconds, not a second start of the game: the pull request already started this build,
+      # and the job below starts it where players open it. What can still go wrong here is the
+      # upload, so ask for the page and every file it names.
       - name: Check the copy that was just uploaded to Azure
         if: steps.token.outputs.present == 'true'
         env:
           LIVE_URL: ${{ steps.upload.outputs.static_web_app_url }}
-        run: npx playwright test -c tests/live deployed.spec.ts
-
-      # Vercel builds this one by itself from the same commit. If it is behind, look at the Vercel
-      # status on the commit: its plan allows only so many deployments a day.
-      - name: Check the site that players open
-        if: ${{ !cancelled() && steps.upload.outcome == 'success' }}
         run: |
-          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$(git rev-parse HEAD)" ]; then
+          files="$(grep -oE '/assets/[A-Za-z0-9_.-]+' dist/index.html | sort -u)"
+          test -n "$files"
+          served() {
+            curl -fsS --max-time 20 "$LIVE_URL/" | cmp -s - dist/index.html || return 1
+            for file in $files; do
+              curl -fsS --max-time 30 "$LIVE_URL$file" | cmp -s - "dist$file" || return 1
+            done
+          }
+          for _ in $(seq 12); do
+            if served; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::$LIVE_URL does not serve the build that was just uploaded."
+          exit 1
+
+  # Vercel builds this one by itself from the same commit, so there is nothing to wait for above.
+  # If it is behind, look at the Vercel status on the commit: its plan allows only so many
+  # deployments a day.
+  players:
+    name: Check the site that players open
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 1
+
+      - name: See whether main has moved on
+        id: main
+        run: |
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
             echo "::notice::main has moved on. The next deployment checks the site."
-            exit 0
           fi
+
+      - uses: actions/setup-node@v7
+        if: steps.main.outputs.current == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: The site serves this commit and draws
+        if: steps.main.outputs.current == 'true'
+        # The runner's own Chrome, so nothing has to be downloaded first.
+        run: |
+          npm ci
+          export PLAYWRIGHT_CHROMIUM_PATH="$(command -v google-chrome)"
+          test -x "$PLAYWRIGHT_CHROMIUM_PATH"
           npx playwright test -c tests/live deployed.spec.ts
 
       - name: Keep the spawn view for the focus-area review
-        if: steps.token.outputs.present == 'true'
+        if: steps.main.outputs.current == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: focus-area
