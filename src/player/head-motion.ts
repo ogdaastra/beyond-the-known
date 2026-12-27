@@ -8,6 +8,8 @@ export const LEANS = 0.0095;
 const [ASIDE, LIFTS] = [0.012, 0.007];
 /** The same for somebody who puts their weight on one leg. */
 const [HIP, HIP_DROPS, HIP_LEANS] = [0.016, 0.004, 0.004];
+/** Radians that it rolls with every stroke of a crawl, and metres that it goes to that side and down. */
+const [ROLLS, SLIDES, DIPS] = [0.085, 0.035, 0.022];
 /** Metres that they are lower under something heavy, with a suit full of water, and while they lift. */
 const [LOADED, SOAKED, STOOPS] = [0.02, 0.026, 0.075];
 
@@ -126,7 +128,8 @@ export class HeadMotion implements GameSystem {
     const across = Math.sin(turn - 0.2) * (0.0125 * walk + 0.02 * bounce);
 
     const chest = body.fill - 0.5;
-    const { stroke, climb, sea, weight } = body;
+    const { climb, sea, weight, crawl, lean: over } = body;
+    const stroke = body.stroke - crawl;
     const at = ((body.turn % 1) + 1) % 1;
     // The head comes up with the pull of the arms, and goes down into the glide.
     const lift = stroke * (hump(at, 0.32, 0.56, 0.78) - 0.55 * hump(at, 0.74, 0.96, 1.3));
@@ -138,7 +141,8 @@ export class HeadMotion implements GameSystem {
         0.03 * climb * Math.cos(hand) -
         0.012 * wet * lean.value * 20 +
         HIP * weight +
-        ASIDE * sea.aside,
+        ASIDE * sea.aside -
+        SLIDES * over,
       rise +
         chest * (0.007 + 0.013 * body.effort) +
         0.045 * lift * (0.35 + 0.65 * ahead) +
@@ -149,7 +153,8 @@ export class HeadMotion implements GameSystem {
         HIP_DROPS * Math.abs(weight) -
         LOADED * load -
         SOAKED * sodden -
-        STOOPS * dip +
+        STOOPS * dip -
+        DIPS * crawl * (1 - over * over) +
         LIFTS * sea.up,
       -0.03 * body.pull - 0.045 * body.kick - 0.035 * reach.value,
     );
@@ -167,7 +172,8 @@ export class HeadMotion implements GameSystem {
         wet * 0.005 * drift(now * 0.5, 14),
       0.0024 * Math.sin(turn - 0.4) * step * (1 + 0.6 * run) + 0.004 * climb * Math.cos(hand),
       -0.0028 * Math.sin(turn - 0.2) * step * (1 + run) * (1 + 1.1 * heavy) +
-        lean.value -
+        lean.value +
+        ROLLS * over -
         // Never up, down or round: what is in the middle of the view stays there.
         LEANS * sea.aside -
         HIP_LEANS * weight -

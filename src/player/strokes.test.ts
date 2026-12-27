@@ -1,7 +1,7 @@
 import { Quaternion } from 'three';
 import { expect, it } from 'vitest';
 import { blank, TURN } from './pose';
-import { readStroke, readTread } from './strokes';
+import { leanOf, readCrawl, readStroke, readTread } from './strokes';
 
 const DEGREES = 180 / Math.PI;
 const ways: [string, [number, number, number]][] = [
@@ -67,4 +67,22 @@ it('keeps the palms from turning right over on the way down', () => {
     readStroke(turn, [0, -1, 0], down);
     expect(a.angleTo(b.fromArray(down, TURN)) * DEGREES).toBeLessThan(155);
   }
+});
+
+it('never turns a hand right round in a front crawl', () => {
+  const { most, whole } = follow(400, readCrawl);
+  expect(most).toBeLessThan(5);
+  expect(whole).toBeCloseTo(1, 3);
+});
+
+it('rolls them on to the side of the arm that is stretched out ahead', () => {
+  const out = blank();
+  const ahead: number[] = [];
+  for (let turn = 0; turn < 1; turn += 0.01) {
+    readCrawl(turn, out);
+    ahead.push(-(out[2] ?? 0));
+  }
+  const farthest = ahead.indexOf(Math.max(...ahead)) / 100;
+  expect(leanOf(farthest)).toBeGreaterThan(0.8);
+  expect(leanOf(farthest + 0.5)).toBeLessThan(-0.8);
 });

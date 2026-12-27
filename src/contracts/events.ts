@@ -303,6 +303,8 @@ export interface GameEventMap {
     readonly position: Vec3 | null;
     /** Which animal that was, where there are several with voices of their own. */
     readonly voice?: Speaker;
+    /** How fast it is played, and so how high. 1 is as it was recorded. */
+    readonly pace?: number;
   };
 
   // Developer tools

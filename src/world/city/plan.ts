@@ -409,3 +409,6 @@ function inside(edge: readonly Vec2[], x: number, z: number): boolean {
   });
   return odd;
 }
+
+/** The middle of the pools, and how far and from where on everything there can be heard to ring. */
+export const rung = { at: [196.8, 81], west: 128, far: 190 } as const;
