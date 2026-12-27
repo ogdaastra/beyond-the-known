@@ -547,8 +547,12 @@ export function createPauseMenu(
         (flying) =>
           flying === 'look'
             ? 'It goes wherever you look.'
-            : `Like a plane, with a throttle. ${flying === 'pull' ? 'Pull' : 'Push'} the stick to climb. Let go and the wings level out.`,
+            : `Like a plane, with a throttle. ${flying === 'pull' ? 'Pull' : 'Push'} the stick to climb. ${settings.values.levels ? 'Let go and it levels out.' : 'It stays at the angle you leave it.'}`,
       );
+      const levels = field('levels', 'The Manta levels out by itself');
+      refreshers.push(() => {
+        levels.disabled = settings.values.flying === 'look';
+      });
       currentGroup = group('Graphics');
       const graphics = document.createElement('label');
       const label = document.createElement('span');

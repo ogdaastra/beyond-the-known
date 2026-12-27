@@ -1445,8 +1445,8 @@ async function boot(): Promise<void> {
         palms: () => hands?.palms ?? [],
       },
       () => {
-        const { flying, invertY } = settings.values;
-        return { hand: flying !== 'look', push: flying === 'push', upended: invertY };
+        const { flying, invertY, levels } = settings.values;
+        return { hand: flying !== 'look', push: flying === 'push', upended: invertY, levels };
       },
     );
     habitats.harbour = vehicles;

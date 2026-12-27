@@ -27,6 +27,8 @@ const BEHIND = 16;
 const DIM = 24;
 /** Metres a second lost in one frame that make all of them jump. */
 const JOLT = 1.7;
+/** Seconds on its back until they go round to the other side of it. */
+const TURNED = 2.5;
 /** Seconds that each keeps one place for. */
 const KEEPS = 17;
 
@@ -92,6 +94,9 @@ export class Escorts {
   private known = false;
   private rushed = 0;
   private frame = 0;
+  /** Seconds that the hull has been on its back, and whether they have gone round to what is under it now. */
+  private capsized = 0;
+  private over = false;
   private readonly was = new Vector3();
   private readonly velocity = new Vector3();
   private readonly moved = new Vector3();
@@ -161,6 +166,10 @@ export class Escorts {
     was.copy(hull.position);
     ahead.set(0, 0, -1).applyQuaternion(hull.turn);
     right.set(1, 0, 0).applyQuaternion(hull.turn);
+    // A roll takes them round with it. Once it goes on like that they want its shade again.
+    const up = this.at.set(0, 1, 0).applyQuaternion(hull.turn).y;
+    this.capsized = up < -0.3 ? this.capsized + dt : 0;
+    if (this.over ? up > 0.3 : this.capsized > TURNED) this.over = !this.over;
     jolt.copy(velocity);
     // It was put somewhere else, and they with it.
     if (moved.length() > 6) velocity.set(0, 0, 0);
@@ -285,9 +294,10 @@ export class Escorts {
     }
     const x = sx + loose * 1.3 * sway(0.61, 0);
     const z = sz + loose * 1.6 * sway(0.47, 2.1);
-    const [low] = hull.over(x, z) ?? [-0.2];
+    const [low, high] = hull.over(x, z) ?? [-0.2, 0.2];
     const off = (GAP + down * (1 - 0.7 * gather)) * (1 + loose);
-    out.set(x, low - off + 0.5 * loose * sway(0.83, 4), z);
+    const bob = 0.5 * loose * sway(0.83, 4);
+    out.set(x, this.over ? high + off - bob : low - off + bob, z);
     return false;
   }
 
@@ -366,7 +376,8 @@ export class Escorts {
     // With the bed right under it there is only the water over its wings.
     if (!out && room < 1.15 && over) {
       goal.x = sign(goal.x) * max(1.35, abs(goal.x));
-      goal.y = (hull.over(goal.x, goal.z) ?? over)[1] + GAP + 0.1;
+      const [low, high] = hull.over(goal.x, goal.z) ?? over;
+      goal.y = this.over ? low - GAP - 0.1 : high + GAP + 0.1;
     }
     if (over && (goal.y < over[0] ? at.y > over[1] : at.y < over[0])) {
       // That is on the other side of a wing, so it is round the end of it.

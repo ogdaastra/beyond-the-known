@@ -43,6 +43,7 @@ it('flies by hand in a game from before there was a choice, and keeps the choice
   const provider = settings.provider(() => {});
   const { flying, ...older } = provider.capture();
   expect(flying).toBe('pull');
+  expect(older.levels).toBe(false);
   expect(provider.parse(older).flying).toBe('pull');
   expect(provider.parse({ ...older, flying: 'look' }).flying).toBe('look');
 });

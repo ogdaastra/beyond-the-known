@@ -7,7 +7,7 @@ const traits: Traits = { depth: 45, speed: 7, drain: 0.4, noise: 1, wear: 1 };
 const fine = { powered: true, sound: true };
 
 /** Flies it by hand and reads off how it lies and where it went, one entry for each step. */
-function hand(depth = 20, sea: Partial<Sea> = {}, state = fine) {
+function hand(depth = 20, sea: Partial<Sea> = {}, state = fine, levels = false) {
   const craft = new Manta();
   const at: [number, number, number] = [0, -depth, 0];
   const out: [number, number, number] = [0, 0, 0];
@@ -32,7 +32,7 @@ function hand(depth = 20, sea: Partial<Sea> = {}, state = fine) {
           quiet: false,
           yaw: 0,
           pitch: 0,
-          stick: { pitch: 0, roll: 0, yaw: 0, ...stick },
+          stick: { pitch: 0, roll: 0, yaw: 0, levels, ...stick },
           ...helm,
         },
         traits,
@@ -62,8 +62,43 @@ it('flies on by its throttle with nobody touching the stick', () => {
   expect(craft.speed).toBe(0);
 });
 
-it('rolls right for a stick to the right, and comes level when it is let go', () => {
+it('stays the way it was left, on its side and on its back, and turns on from there', () => {
+  const { craft, go } = hand(40);
+  go(1, {}, 4);
+  go(1, { roll: 1 }, 0.5);
+  go(1, {}, 1);
+  const side = craft.roll;
+  expect(side).toBeLessThan(-0.8);
+  go(1, {}, 20);
+  expect(craft.roll).toBeCloseTo(side, 2);
+  while (over(craft) > -0.95) go(1, { roll: 1 }, dt);
+  go(1, {}, 1);
+  const back = over(craft);
+  expect(back).toBeLessThan(-0.7);
+  // At rest as well, with the nose where it is.
+  go(1, { pitch: 1 }, 0.4);
+  go(1, {}, 1);
+  const { pitch } = craft;
+  expect(pitch).toBeLessThan(-0.2);
+  go(0, {}, 15);
+  expect(craft.speed).toBeLessThan(0.05);
+  expect(over(craft)).toBeCloseTo(back * Math.cos(pitch), 0);
+  expect(craft.pitch).toBeCloseTo(pitch, 1);
+  // Up is still up for the tanks.
+  const { moved } = go(0, {}, 3, { rise: 1 });
+  expect(moved[1]).toBeGreaterThan(3);
+});
+
+it('rudders round without a lean', () => {
   const { craft, go } = hand();
+  go(1, {}, 4);
+  go(1, { yaw: -1 }, 2);
+  expect(craft.yaw).toBeGreaterThan(1.1);
+  expect(Math.abs(craft.roll)).toBeLessThan(0.02);
+});
+
+it('comes level when it is let go, for somebody who wants that', () => {
+  const { craft, go } = hand(20, {}, fine, true);
   go(1, {}, 4);
   go(1, { roll: 1 }, 0.6);
   // The right wing hangs, and the hull goes round to the right with it.
@@ -85,7 +120,7 @@ it('goes all the way round, with the stick held over', () => {
 });
 
 it('flies a loop when the stick is held back, and rights itself wherever that is given up', () => {
-  const { craft, go } = hand(60);
+  const { craft, go } = hand(60, {}, fine, true);
   go(1, {}, 4);
   const { track, moved } = go(1, { pitch: 1 }, 6);
   expect(Math.min(...track.map(({ up }) => up))).toBeLessThan(-0.95);
@@ -100,7 +135,7 @@ it('flies a loop when the stick is held back, and rights itself wherever that is
 });
 
 it('keeps the nose where it was put while it is under way, and levels it at rest', () => {
-  const { craft, go } = hand(40);
+  const { craft, go } = hand(40, {}, fine, true);
   go(1, { pitch: 1 }, 0.5);
   const { pitch } = craft;
   expect(pitch).toBeGreaterThan(0.25);
@@ -118,7 +153,7 @@ it('banks into a turn that is pulled, and turns on its rudder with the wings alm
   pulled.go(1, { pitch: 1 }, 1);
   expect(pulled.craft.yaw).toBeLessThan(-1);
   expect(pulled.craft.roll).toBeLessThan(-0.6);
-  const flat = hand();
+  const flat = hand(20, {}, fine, true);
   flat.go(1, {}, 4);
   flat.go(1, { yaw: -1 }, 2);
   expect(flat.craft.yaw).toBeGreaterThan(1.1);
@@ -177,7 +212,7 @@ it('comes down in time for somebody who climbs out with it on its back', () => {
 });
 
 it('leaps with a whole roll in the air, and comes down the right way up', () => {
-  const { craft, go } = hand(9, { open: true });
+  const { craft, go } = hand(9, { open: true }, fine, true);
   go(1, {}, 3);
   go(1, { pitch: 1 }, 0.55, { boost: true });
   while (craft.aloft === null && craft.pitch > 0.1) go(1, {}, dt, { boost: true });

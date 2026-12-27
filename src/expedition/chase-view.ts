@@ -66,6 +66,8 @@ const BANK = 0.32;
  * level again after that, and the radians below and above the craft that it goes to at most.
  */
 const [TRAIL, RIGHTS, STEEP] = [4.6, 1.8, Math.PI / 2];
+/** Radians that it lags behind a nose that is on its way round, and seconds without until it is not. */
+const [BENDS, STAYS] = [0.06, 0.8];
 /** Radians below and above the craft that the camera can be sent to with the mouse. */
 const [LOWEST, HIGHEST] = [-0.3, 1.3];
 /** Radians to go round and up by, nearest first, when there is hardly any room behind the craft. */
@@ -403,6 +405,9 @@ export class ChaseView implements GameSystem {
     this.reach(round, rise, reach * this.clear);
   }
 
+  /** Seconds for which the nose has not gone round. */
+  private steady = 0;
+
   /**
    * Behind a craft that is flown by hand, wherever its nose points. The horizon stays level while
    * it rolls, and goes over the top with it in a loop. Leaves the way round in `angles`, as a look
@@ -417,8 +422,12 @@ export class ChaseView implements GameSystem {
       way.set(0, 0, -1).applyQuaternion(hull);
       spin.setFromUnitVectors(aside.set(0, 0, -1).applyQuaternion(trail), way);
       trail.premultiply(turn.identity().slerp(spin, ease(TRAIL, dt)));
-      // On its back it may be half way round a loop, so nothing is righted until it is not.
-      const upright = MathUtils.clamp(2 * up.set(0, 1, 0).applyQuaternion(hull).y, 0, 1);
+      // On its back it may be half way round a loop, so nothing is righted until it is not, or until
+      // the nose has kept still for so long that somebody means to go on like that.
+      const bends = 2 * Math.acos(Math.min(1, Math.abs(spin.w))) > BENDS;
+      this.steady = bends ? 0 : this.steady + dt;
+      const stays = MathUtils.smoothstep(this.steady, STAYS, STAYS + 1);
+      const upright = MathUtils.clamp(2 * up.set(0, 1, 0).applyQuaternion(hull).y, stays, 1);
       // Straight up from its back, had it no lean, as the camera sees that.
       const level = aside.copy(Y).addScaledVector(way, -way.y);
       const steep = level.length();

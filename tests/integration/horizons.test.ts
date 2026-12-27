@@ -72,7 +72,7 @@ beforeEach(() => {
 });
 
 /** As much of the game as she has to do with, and a Manta, with somebody who holds keys down. */
-function play(kit?: unknown, hand = false) {
+function play(kit?: unknown, hand = false, levels = false) {
   const bus = new TypedEventBus();
   const notes: string[] = [];
   bus.on('ui:notification', ({ text }) => notes.push(text));
@@ -125,7 +125,7 @@ function play(kit?: unknown, hand = false) {
   const mantas = new Vehicles(
     ...([page as HTMLElement, targets, expedition, player] as const),
     ...([undefined, undefined, undefined, undefined, undefined] as const),
-    () => ({ hand, push: false, upended: false }),
+    () => ({ hand, push: false, upended: false, levels }),
   );
   /** Which pages she has asked for. */
   const opened: string[] = [];
@@ -392,12 +392,12 @@ it('lets a Manta be carried by the swell, and tells its pilot so once', () => {
 }, 60_000);
 
 /** A game with nothing in it but a Manta, wherever it was left. */
-function alone(position: Vec3, heading: number, more: object = {}, hand = false) {
+function alone(position: Vec3, heading: number, more: object = {}, hand = false, levels = false) {
   const { fleet, ...rest } = play().save();
   expect(fleet).toEqual([]);
   const manta = { id: 2, vehicle: 'veh_manta', charge: 60, hull: 1, cargo: [], bays: [] };
   const fleetOf = [{ ...manta, piloted: true, position, heading, ...more }];
-  const game = play({ ...rest, fleet: fleetOf }, hand);
+  const game = play({ ...rest, fleet: fleetOf }, hand, levels);
   game.turn(heading);
   return game;
 }
@@ -455,7 +455,7 @@ const aheadOf = ({ camera }: { camera: PerspectiveCamera }) =>
   camera.getWorldDirection(new Vector3());
 
 it('flies a Manta by hand: the pilot rolls over with it, and steps out of it the right way up', () => {
-  const game = alone([-50, -14, -300], 0, {}, true);
+  const game = alone([-50, -14, -300], 0, {}, true, true);
   game.run(3, ['throttle_up']);
   expect(game.arranged).toEqual([true]);
   const from = new Vector3(...game.vessel(2).position);
@@ -487,6 +487,25 @@ it('flies a Manta by hand: the pilot rolls over with it, and steps out of it the
   expect(game.arranged).toEqual([true, false]);
 }, 30_000);
 
+it('leaves a Manta on its back for as long as they like, and lets them out the right way up', () => {
+  const game = alone([-50, -14, -300], 0, {}, true);
+  game.run(3, ['throttle_up']);
+  game.run(4, ['roll_right'], () => upOf(game).y < -0.95);
+  game.run(6);
+  expect(upOf(game).y).toBeLessThan(-0.7);
+  // Up and down stay where they are.
+  game.run(1.8, ['throttle_down']);
+  game.run(DT);
+  const [, y] = game.vessel(2).position;
+  game.run(2, ['swim_up']);
+  expect(game.vessel(2).position[1]).toBeGreaterThan(y + 2);
+  expect(upOf(game).y).toBeLessThan(-0.7);
+  game.press('interact');
+  game.run(2);
+  expect(game.mantas.ride()).toBeNull();
+  expect(game.vessel(2)).toMatchObject({ piloted: false, hull: 1 });
+}, 30_000);
+
 it('runs aground with the throttle left open, and is back in the water before long', () => {
   const game = alone([30, -1, -60], -WEST, {}, true);
   game.run(1.6, ['throttle_up']);
@@ -499,7 +518,7 @@ it('runs aground with the throttle left open, and is back in the water before lo
 }, 30_000);
 
 it('rolls in the air when somebody asks for that, and lands on its belly', () => {
-  const game = alone([-90, -9, -150], 0, {}, true);
+  const game = alone([-90, -9, -150], 0, {}, true, true);
   game.run(1.6, ['throttle_up']);
   game.run(DT);
   game.run(0.1, ['throttle_up']);

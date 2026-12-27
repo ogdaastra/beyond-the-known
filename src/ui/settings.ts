@@ -35,6 +35,8 @@ const preferences = z.object({
   listening: z.enum(['inzone', 'headphones', 'speakers']).default('inzone'),
   /** How the Manta is flown: by hand, by hand with the nose the other way round, or by the eyes. */
   flying: z.enum(['pull', 'push', 'look']).default('pull'),
+  /** Flown by hand, it comes level when the stick is let go. */
+  levels: z.boolean().default(false),
   /** A line at the top of the view about each thing that is scanned or found out. */
   notices: z.boolean().default(true),
   controlHints: z.boolean().default(false),
@@ -111,6 +113,7 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     softSounds: false,
     listening: 'inzone',
     flying: 'pull',
+    levels: false,
     notices: true,
     controlHints: false,
     noticeTime: 100,
