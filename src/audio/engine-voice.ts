@@ -88,6 +88,8 @@ export class EngineVoice {
     readonly sources: readonly AudioBufferSourceNode[];
     readonly casing: BiquadFilterNode;
     readonly out: GainNode;
+    /** The same motor outside of the hull, where no casing dulls it. */
+    readonly sent: GainNode | null;
   } | null = null;
   private rest = 0;
   private load = 0;
@@ -101,6 +103,8 @@ export class EngineVoice {
     private readonly library: Library,
     private readonly voice: Voice,
     private readonly field: Field,
+    /** Whoever answers what it sends out into the water. */
+    private readonly outside: AudioNode | null = null,
   ) {}
 
   private start(buffer: AudioBuffer) {
@@ -127,7 +131,13 @@ export class EngineVoice {
       this.aim.point(from, 0.5);
     }
     out.connect(this.aim?.input ?? this.output);
-    return { sources, casing, out };
+    let sent: GainNode | null = null;
+    if (this.outside) {
+      sent = ctx.createGain();
+      sent.gain.value = 0;
+      both.connect(sent).connect(this.outside);
+    }
+    return { sources, casing, out, sent };
   }
 
   set(load: number, noise = load): void {
@@ -143,7 +153,7 @@ export class EngineVoice {
       }
       this.nodes = this.start(buffer);
     }
-    const { sources, casing, out } = this.nodes;
+    const { sources, casing, out, sent } = this.nodes;
     const { speed, bright, gain, hushed, slew = SLEW } = this.voice;
     const now = this.context.currentTime;
     const follow = load > 0 ? slew[0] : slew[1];
@@ -152,7 +162,8 @@ export class EngineVoice {
     for (const { playbackRate } of sources)
       playbackRate.setTargetAtTime(at(speed, load), now, follow);
     casing.frequency.setTargetAtTime(at(bright, loud), now, follow);
-    out.gain.setTargetAtTime(load > 0 ? at(gain, loud) : 0, now, follow);
+    for (const node of [out, sent])
+      node?.gain.setTargetAtTime(load > 0 ? at(gain, loud) : 0, now, follow);
     if (load <= 0)
       this.rest = window.setTimeout(
         () => {
@@ -175,9 +186,10 @@ export class EngineVoice {
     window.clearTimeout(this.rest);
     this.load = 0;
     if (!this.nodes) return;
-    const { sources, out } = this.nodes;
+    const { sources, out, sent } = this.nodes;
     this.nodes = null;
     for (const source of sources) source.stop();
     out.disconnect();
+    sent?.disconnect();
   }
 }
