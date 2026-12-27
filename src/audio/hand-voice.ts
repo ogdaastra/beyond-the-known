@@ -1,3 +1,4 @@
+import { lasting } from './fine';
 import type { SoundLayer } from './layer';
 import type { Library } from './library';
 import { Strand } from './strand';
@@ -134,15 +135,15 @@ export class HandVoice implements SoundLayer {
     if (!buffer) return;
     const source = context.createBufferSource();
     source.buffer = buffer;
-    source.playbackRate.value = 0.96 + 0.08 * Math.random();
+    const pace = 0.96 + 0.08 * Math.random();
+    source.playbackRate.value = pace;
     const dull = context.createBiquadFilter();
     dull.type = 'lowpass';
     dull.frequency.value = DULL * (PLAIN / DULL) ** max(0.25, min(1, loud));
     const gain = context.createGain();
     gain.gain.value = most * loud;
     source.connect(dull).connect(gain).connect(arm.palm);
-    // Slower than it was recorded, Chrome would otherwise cut off the end.
-    source.start(0, 0, 2 * buffer.duration);
+    source.start(0, 0, lasting(buffer.duration, pace));
     source.onended = () => {
       gain.disconnect();
     };
