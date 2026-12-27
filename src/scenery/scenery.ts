@@ -88,7 +88,7 @@ const WIDEST = 24;
 const STRIDE = 8;
 const HOLLOW_REACH = 44;
 /** What grows on something built stays small, so its full shape is not needed from as far off. */
-const SMALLER = 0.55;
+const SMALLER = 0.4;
 /** Metres round something built from which plants can find their way to it. */
 const ABOUT = 72;
 /** This near to a way into a place under the land, it is planted already. */

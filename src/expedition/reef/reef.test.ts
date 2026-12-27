@@ -6,6 +6,7 @@ import { Habitats, homeSchema } from '../habitats';
 import { WHOLE } from './age';
 import { Reefs, type Garden } from './index';
 import { guestsOf, planOf, rowsAt, settle, type Lodger, type Sprig } from './plan';
+import { roofOf } from './quarters';
 import { skinOf } from './seats';
 import { settlers } from './settlers';
 import { kept, zonesOf } from './zones';
@@ -197,4 +198,22 @@ it('puts the plants on the hull, and the first of them first', () => {
     [...rows.values()].reduce((n, { length }) => n + length, 0) / 16;
   expect(sum(young)).toBeLessThan(sum(grown));
   expect(sum(grown)).toBe(plan.length);
+});
+
+it('knows where on a roof there is room to walk', () => {
+  const { habitats, home } = stand();
+  const [room] = home.pieces;
+  const hull = room && shop.get(modelOf(habitats.module(room.module))).hull;
+  if (!hull) throw new Error('No hull');
+  const roof = roofOf(home, { x: 0, y: 0, z: 0, angle: 0 }, skinOf(hull, 7));
+  if (!roof) throw new Error('No roof');
+  const free = (x: number, z: number) => {
+    const [wx, , wz] = home.toWorld(x, 0, z);
+    return roof.land.clear(wx, wz);
+  };
+  // All the way round the hub in the middle, and not on that or past the edge.
+  for (let a = 0; a < 6.28; a += 0.1)
+    expect(free(1.35 * Math.cos(a), 1.35 * Math.sin(a)), a.toFixed(1)).toBe(true);
+  expect(free(0, 0)).toBe(false);
+  expect(free(3, 0)).toBe(false);
 });

@@ -56,9 +56,14 @@ export class Picker {
 
   private place(land: Footing): boolean {
     const { ground, goal } = this;
-    this.aim(ground.radius * 0.8 * sqrt(chance(this.index * 3.3)));
+    const built = this.land !== undefined;
+    this.aim(ground.radius * 0.8 * sqrt(chance(built ? this.turn : this.index * 3.3)));
     const y = land.floor(goal[0], goal[2], ground.at[1] + 6);
     if (y === null) return false;
+    if (built && !land.clear(goal[0], goal[2], y)) {
+      this.turn += 2.39996;
+      return false;
+    }
     this.walker.place([goal[0], y, goal[2]], this.turn);
     return true;
   }
