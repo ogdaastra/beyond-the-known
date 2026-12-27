@@ -314,7 +314,8 @@ export class LivingLand implements GameSystem {
     land.still = senses.still();
     const high = sky?.sun[1] ?? 1;
     // Only the hour counts as dark. A storm at noon does not bring the night out.
-    land.dark = 1 - ease(high, -0.1, 0.12);
+    // Another world in front of the sun does.
+    land.dark = Math.max(1 - ease(high, -0.1, 0.12), ease(sky?.eclipse ?? 0, 0.4, 0.8));
     land.wet = sky?.rain ?? 0;
     land.mist = sky?.mist ?? 0;
     land.morning =

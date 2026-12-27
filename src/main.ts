@@ -2065,7 +2065,7 @@ async function boot(): Promise<void> {
           vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
         caller: () => deep?.great?.far ?? Infinity,
       });
-      fear = () => (player.movementMode === 'diving' ? dread.quiet : 0);
+      fear = () => (player.movementMode === 'diving' ? dread.uneasy : 0);
       nerves = () => ({ fear: dread.fear, struck: dread.since });
       systems.push(
         ...quiet,

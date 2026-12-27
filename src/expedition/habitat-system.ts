@@ -890,7 +890,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
     this.cue('rest_down');
     this.resting = window.setTimeout(() => {
       const { sky } = services;
-      const seconds = sitting || (sky?.outlook().seconds ?? REST_SECONDS);
+      const ahead = sky?.outlook();
+      // Something in the sky may be worth looking up for sooner.
+      const seconds = !sitting
+        ? (ahead?.seconds ?? REST_SECONDS)
+        : ahead?.until === 'rested'
+          ? Math.min(sitting, ahead.seconds)
+          : sitting;
       this.kit.pass(seconds, sky?.ahead(seconds));
       sky?.pass(seconds);
       if (sky) this.kit.habitats.shine(sky.daylight);

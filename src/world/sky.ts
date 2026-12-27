@@ -4,6 +4,7 @@ import {
   type GameServices,
   type GameSystem,
   type LocalWeather,
+  type Neighbour,
   type Presence,
   type SaveSectionProvider,
   type SkyPhase,
@@ -24,6 +25,7 @@ import {
   siltAt,
   type LocalKind,
 } from './climate';
+import { createNeighbour, eclipseAt, HALF, passageAt } from './neighbour';
 import { breezeAt, CLOUD_AHEAD, gustAt, gustSlope } from './wind';
 
 const RAD = Math.PI / 180;
@@ -186,6 +188,18 @@ const GUST = 20;
 const FILLS = [30, 100] as const;
 const EMPTIES = [290, 400] as const;
 
+/** Seconds before a dark hour and after it in which no other weather may show itself. */
+const FAIR = [HALF + 60, HALF + 20] as const;
+/** What the plan has here. A front that would hide the sun on the one day that matters goes by elsewhere. */
+function comesOver(index: number, begins: number): WeatherKind {
+  const [weather, minutes] = plan[index] ?? ['clear', 0];
+  if (weather === 'clear') return weather;
+  const passage = passageAt(begins);
+  const seen = begins - (LEAD[weather] ?? SIGNS) - SIGNS;
+  const gone = begins + minutes * 60 + TURN.clear;
+  return seen < passage + FAIR[1] && gone > passage - FAIR[0] ? 'clear' : weather;
+}
+
 interface Spell {
   readonly weather: WeatherKind;
   readonly before: WeatherKind;
@@ -196,17 +210,24 @@ interface Spell {
 }
 function spellAt(seconds: number): Spell {
   let at = ((seconds % ROUND) + ROUND) % ROUND;
-  for (const [index, [weather, minutes]] of plan.entries()) {
+  for (const [index, [, minutes]] of plan.entries()) {
     const length = minutes * 60;
-    if (at < length)
+    if (at < length) {
+      const begins = seconds - at;
+      const weather = comesOver(index, begins);
+      const last = (index + plan.length - 1) % plan.length;
       return {
         weather,
         // Nothing came before the landing.
-        before: index === 0 && seconds < length ? weather : (plan.at(index - 1)?.[0] ?? weather),
-        next: plan[(index + 1) % plan.length]?.[0] ?? weather,
+        before:
+          index === 0 && seconds < length
+            ? weather
+            : comesOver(last, begins - (plan[last]?.[1] ?? 0) * 60),
+        next: comesOver((index + 1) % plan.length, begins + length),
         since: at,
         left: length - at,
       };
+    }
     at -= length;
   }
   throw new Error('The weather has no end');
@@ -289,7 +310,8 @@ export function weatherAt(seconds: number): Conditions {
 }
 
 /** Sunlight as if there were never a cloud. */
-const clearlightAt = (seconds: number) => smooth(heightAt(seconds), -0.03, 0.28);
+const clearlightAt = (seconds: number) =>
+  smooth(heightAt(seconds), -0.03, 0.28) * (1 - eclipseAt(seconds));
 
 export function daylightAt(
   seconds: number,
@@ -383,6 +405,9 @@ export class Sky implements GameSystem, SkyService {
   private now!: Conditions;
   private height!: Vec3;
   private light = 0;
+  private hidden = 0;
+  private near!: Neighbour;
+  private readonly place = createNeighbour(SKY_POLE);
   private hour!: SkyPhase;
   private readonly heading: [number, number] = [0, 0];
   private readonly run: [number, number] = [0, 0];
@@ -415,12 +440,22 @@ export class Sky implements GameSystem, SkyService {
   get clearlight(): number {
     return clearlightAt(this.seconds);
   }
+  get eclipse(): number {
+    return this.hidden;
+  }
+  get neighbour(): Neighbour {
+    return this.near;
+  }
   get weather(): WeatherKind {
     return this.now.weather;
   }
   get cloud(): number {
     const { dust, swell } = this.local;
-    return Math.max(this.now.cloud, 0.95 * swell, 0.8 * dust);
+    // The ground cools, nothing rises from it any more, and small cloud goes back into the air.
+    const { hidden, now } = this;
+    const left =
+      hidden > 0 ? mix(now.cloud, Math.min(now.cloud, 0.1), smooth(hidden, 0.04, 0.4)) : now.cloud;
+    return Math.max(left, 0.95 * swell, 0.8 * dust);
   }
   get gloom(): number {
     const { dust, swell } = this.local;
@@ -436,7 +471,8 @@ export class Sky implements GameSystem, SkyService {
   }
   get wind(): number {
     if (this.sheltered) return 0.06;
-    return Math.max(this.now.wind, 0.55 * this.local.swell, 0.88 * this.local.gale);
+    const wind = this.now.wind * (1 - 0.75 * this.hidden ** 2);
+    return Math.max(wind, 0.55 * this.local.swell, 0.88 * this.local.gale);
   }
   /** The wind of this second. It comes and goes round the steady one. */
   get gust(): number {
@@ -512,6 +548,8 @@ export class Sky implements GameSystem, SkyService {
     const { seconds } = this;
     this.now = weatherAt(seconds);
     this.height = sunAt(seconds);
+    this.hidden = eclipseAt(seconds);
+    this.near = this.place(seconds, this.height);
     this.light = daylightAt(seconds, this.now);
     this.hour = phaseAt(seconds);
     // Weather comes off the sea to the north-west, and backs a little through the day.
@@ -675,7 +713,10 @@ export class Sky implements GameSystem, SkyService {
     const { weather, left } = spellAt(seconds);
     if (weather === 'rain' || weather === 'storm')
       return { seconds: left + TURN.clear, until: 'calm' };
-    return { seconds: NAP, until: 'rested' };
+    // Nobody sleeps on while it gets dark by day. They wake before there is much to be seen of it.
+    const middle = passageAt(seconds) - seconds;
+    const wakes = [middle - 0.72 * HALF, middle - 0.15 * HALF].find((ahead) => ahead > 0);
+    return { seconds: Math.min(NAP, wakes ?? NAP), until: 'rested' };
   }
 
   ahead(seconds: number): number {

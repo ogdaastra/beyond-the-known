@@ -549,6 +549,21 @@ export interface LocalWeather {
   readonly flow: Vec3;
 }
 
+/** The next world in towards the sun. Once in a long while it passes in front of it. */
+export interface Neighbour {
+  /** Unit vector towards it. */
+  readonly way: Vec3;
+  /** How far it is, with the sun at 1, and half of what it covers in the sky, in radians. */
+  readonly away: number;
+  readonly size: number;
+  /** How much of the sun it leaves uncovered. */
+  readonly left: number;
+  /** From -1 at the first bite out of the sun to 1 at the last, and beyond that on any other day. */
+  readonly along: number;
+  /** Unit XZ. The side from which it comes, and its shadow with it. */
+  readonly comes: Vec2;
+}
+
 export interface SkyService {
   /** Unit vector towards the sun. It points below the horizon at night. */
   readonly sun: Vec3;
@@ -560,6 +575,9 @@ export interface SkyService {
   readonly daylight: number;
   /** The same if there were no cloud: only the hour counts. */
   readonly clearlight?: number;
+  /** 0 on nearly every day. Up to 1 while another world hides the sun, and the light above has it in it. */
+  readonly eclipse?: number;
+  readonly neighbour?: Neighbour;
   /** The weather overhead now, by name. The levels below lead and trail it. */
   readonly weather: WeatherKind;
   readonly cloud: number;
