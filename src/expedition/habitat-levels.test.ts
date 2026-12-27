@@ -107,8 +107,8 @@ it('measures a sloping floor against the ground under each part of it', () => {
   expect(at(habitats, home, 'hab_corridor', [3, 0, 0], bank).problem).toMatch(/ground is in the/);
   const steep = land((x) => FLOOR + Math.max(0, x - ox - 3.4));
   expect(at(habitats, home, 'hab_slope', [3, 0, 0], steep).problem).toMatch(/ground is in the/);
-  // Twelve metres of nothing is more than any leg can span.
-  const drop = land((x) => (x > ox + 3.05 ? FLOOR - 12 : FLOOR));
+  // Eighteen metres of nothing is more than any leg can span.
+  const drop = land((x) => (x > ox + 3.05 ? FLOOR - 18 : FLOOR));
   expect(at(habitats, home, 'hab_corridor', [3, 0, 0], drop).problem).toMatch(/too far for its/);
 });
 
@@ -172,10 +172,15 @@ it('keeps a whole storey clear of the roof below, and doors clear of both', () =
   const high = at(habitats, home, 'hab_airlock', [9.5, STAIRS, -1.5]);
   expect(high.piece.y).toBe(STAIRS);
   expect(high.problem).toBeNull();
-  // A door on the second storey is out of reach of any ramp.
+  // A long ramp comes down from the second storey. The fourth is out of reach of any.
   const tower = begin();
   tower.habitats.add(at(tower.habitats, tower.home, 'hab_shaft', [3, 0, 0]));
-  expect(at(tower.habitats, tower.home, 'hab_airlock', [6.5, STOREY, 0]).problem).toMatch(/ramp/);
+  const door = (storey: number) =>
+    at(tower.habitats, tower.home, 'hab_airlock', [6.5, storey * STOREY, 0]).problem;
+  expect(door(1)).toBeNull();
+  for (const storey of [1, 2])
+    tower.habitats.add(at(tower.habitats, tower.home, 'hab_shaft', [3, storey * STOREY, 0]));
+  expect(door(3)).toMatch(/ramp/);
 });
 
 it('never lets a way out be taken from a floor above it', () => {
