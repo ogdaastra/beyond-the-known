@@ -27,6 +27,7 @@ import {
 import { keyName } from '../core';
 import { lieOn, Moored, rides, type Lying } from './afloat';
 import { Beacons } from './beacons';
+import { carried, Footing } from './bedrock';
 import { Bubbles } from './bubbles';
 import type { Outside } from './chase-view';
 import type { Expedition } from './expedition';
@@ -967,6 +968,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.warned.clear();
     this.sounded = this.aired = this.resting = false;
     this.floated = [];
+    this.footing.reset();
     this.lain = 0;
     this.cabin ??= new MantaCabin(services.render, mantaParts());
     this.lamps ??= new Headlights(services.render, LAMPS);
@@ -1022,7 +1024,7 @@ export class Vehicles implements GameSystem, AirPocket {
     const { heading } = vessel;
     const [mx, my, mz] = vessel.position;
     const waves = vessel.berth ? undefined : world.waves;
-    const { rise } = lieOn(waves, vessel.position, heading, this.still(), this.afloat);
+    const { rise } = lieOn(waves, vessel.position, heading, this.still(), this.afloat, physics);
     const position: Vec3 = [mx, my + rise, mz];
     let spare: Vec3 | null = null;
     for (const step of steps) {
@@ -1072,7 +1074,7 @@ export class Vehicles implements GameSystem, AirPocket {
   private layOn(vessel: Vessel): void {
     const { afloat, craft, lie, services } = this;
     const waves = vessel.berth ? undefined : services?.world.waves;
-    lieOn(waves, vessel.position, vessel.heading, this.still(), afloat);
+    lieOn(waves, vessel.position, vessel.heading, this.still(), afloat, services?.physics);
     this.heave = afloat.rise;
     lie[1] = vessel.position[1] + afloat.rise;
     lie[4] = craft.nod = afloat.nod;
@@ -1163,7 +1165,10 @@ export class Vehicles implements GameSystem, AirPocket {
     for (const i of [0, 1, 2] as const) vessel.position[i] = lie[i];
     // Kept, and left somewhere, as on a flat sea. The waves are not the same ones any more by then.
     if (!vessel.berth && this.phase !== 'docking' && this.phase !== 'casting')
-      vessel.position[1] -= this.heave;
+      vessel.position[1] +=
+        this.phase === 'boarding'
+          ? -this.heave
+          : carried(services.physics, [lie[0], lie[1], lie[2]], -this.heave);
     vessel.heading = wrap(lie[3]);
     this.gaze = [yaw, pitch];
     const seat = this.seatPoint.set(...SEAT).applyQuaternion(this.lying(lie));
@@ -1461,6 +1466,19 @@ export class Vehicles implements GameSystem, AirPocket {
     this.breaks(craft.slapped);
     this.strain(vessel, dt);
     this.catches(services);
+    const asks = !!helm && (helm.forward !== 0 || helm.right !== 0 || helm.rise !== 0);
+    const out = this.footing.step(physics, body, asks && powered, dt);
+    if (out) this.unearth(services, vessel, out);
+  }
+
+  private readonly footing = new Footing();
+  /** Rock holds it on every side, however it came there. Nobody should have to give it up for that. */
+  private unearth(services: GameServices, vessel: Vessel, out: Vec3 | 'lost'): void {
+    const to = out === 'lost' ? openWater(services, vessel.position) : out;
+    if (!to) return;
+    this.move(vessel, to);
+    this.footing.reset();
+    this.notify(`The ${vessel.name} was stuck in the ground. It is in open water again.`);
   }
 
   /** The mark that a knock leaves, on the side that it came from. */
@@ -1723,6 +1741,7 @@ export class Vehicles implements GameSystem, AirPocket {
           other.heading,
           this.still(),
           this.tossed,
+          services.physics,
         );
         const own = stirring?.manner;
         root.position.set(x, y + rise + swell * 0.045 + (own?.rise ?? 0), z);
