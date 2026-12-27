@@ -29,6 +29,7 @@ import { farLooks } from './far-bodies';
 import { giantLooks, HIP, LEGS, LINK, REACH, SPLAY, TALL } from './giant-bodies';
 import { greatLook, LINKS, SPACING } from './great-body';
 import { heelerLook } from './heeler-body';
+import { mimicLook } from './mimic-body';
 import type { Look } from './herd';
 import { looks } from './land-bodies';
 import { skins } from './living-sea';
@@ -79,6 +80,7 @@ const allLooks: Readonly<Record<string, Look>> = {
   ...skins,
   calls_round: greatLook,
   keeps_behind: heelerLook,
+  does_impressions: mimicLook,
   veils: veilLook,
 };
 
@@ -181,6 +183,14 @@ const poses: Readonly<Record<string, Pose>> = {
       live: [9 * sin(t * 0.25), 0.9 * now(t, 0.9), 0],
       move: [0.3 * sin(t * 0.4), 0, 0.5],
     }),
+  },
+  // Down on the bed, and then up with its fins out.
+  does_impressions: {
+    manner: (t) => ({
+      live: [t * 1.15, 0, now(t, 0.4)],
+      move: [now(t, 2.1) > 0.9 ? 1 : 0, 0.15 + 0.75 * now(t, 0.4), 0.9],
+    }),
+    room: { out: 0.95, low: 0, high: 0.6 },
   },
   soars_under: { manner: (t) => ({ live: [t * 1.1, 0.8, 0] }) },
   rears_up: {

@@ -327,7 +327,7 @@ export class DeepLife implements GameSystem {
       const [a, b] = [spine[Math.floor(i)] ?? throat, spine[Math.floor(i) + 1] ?? throat];
       for (const k of [0, 1, 2] as const) spot[k] = a[k] + (b[k] - a[k]) * (i % 1);
       spot[1] -= 1.6;
-      sea.halo(spot, 7 + 6 * deepest, 0.42 * light, true);
+      sea.halo(spot, 7 + 6 * deepest, 0.42 * light, 'pale');
     });
     // The bed under it is worn into a furrow, and each time it goes by a little more is carried off.
     if (!sea.still && this.due('furrow', 0.3)) {
@@ -587,7 +587,7 @@ export class DeepLife implements GameSystem {
       herd?.put(shown++, one, light, fingers);
       // Pale and soft for as long as it only wants to be found.
       const angry = temper.mood === 'warning' || temper.mood === 'striking';
-      sea.halo(lamp, angry ? 4.2 : 3.4, (angry ? 0.5 : 0.36) * light, !angry);
+      sea.halo(lamp, angry ? 4.2 : 3.4, (angry ? 0.5 : 0.36) * light, angry ? 'warm' : 'pale');
       const sighting = cast.sighting('lies_in_wait');
       if (!sighting) continue;
       sighting.consider(position, 1.1, 0.3);

@@ -208,6 +208,7 @@ import {
   FarLife,
   LivingLand,
   LivingSea,
+  Mimics,
   LostLife,
   NightLife,
   Veils,
@@ -311,6 +312,7 @@ declare global {
       windowLife?: WindowLife;
       slopeLife?: SlopeLife;
       nightLife?: NightLife;
+      mimics?: Mimics;
       lostLife?: LostLife;
       scenery?: Scenery;
       reefs?: Reefs;
@@ -2336,6 +2338,8 @@ async function boot(): Promise<void> {
     stroked = () => openLife.palm ?? vehicles?.palm ?? null;
     const nights = new NightLife(senses, sea);
     followed = nights.whereabouts;
+    const mimics = new Mimics(senses, sea.sea);
+    persistence.register(mimics.repertoire.saveProvider());
     unhand = () => {
       openLife.letGo();
       vehicles?.letGo();
@@ -2360,6 +2364,7 @@ async function boot(): Promise<void> {
       oneSong(sea, giants, depths),
       slopes,
       nights,
+      mimics,
       ...(lost ? [lost] : []),
       new Dealings(senses, sea, openLife, giants, slopes, shore),
       ...(habitats
@@ -2577,6 +2582,7 @@ async function startScene(
     const windowLife = systems.find((system) => system instanceof WindowLife);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const nightLife = systems.find((system) => system instanceof NightLife);
+    const mimics = systems.find((system) => system instanceof Mimics);
     const lostLife = systems.find((system) => system instanceof LostLife);
     const hitch = systems.find((system) => system instanceof Hitch);
     const bellLines = systems.find((system) => system instanceof BellLines);
@@ -2612,6 +2618,7 @@ async function startScene(
       ...(windowLife && { windowLife }),
       ...(slopeLife && { slopeLife }),
       ...(nightLife && { nightLife }),
+      ...(mimics && { mimics }),
       ...(lostLife && { lostLife }),
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),

@@ -881,6 +881,60 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     wet: true,
     late: true,
   }),
+  // Somebody else's sounds, from a small mouth. The words say only what there is to hear.
+  ...spoken('copy_rising', 'A whistle, out in the water, going up at the end.', {
+    takes: takes('animals/copy-rising', 3),
+    gain: 0.4,
+    carry: 36,
+    vary: 0.02,
+    wet: true,
+  }),
+  ...spoken('copy_falling', 'A long whistle, out in the water, going down.', {
+    takes: takes('animals/copy-falling', 2),
+    gain: 0.38,
+    carry: 36,
+    vary: 0.02,
+    wet: true,
+  }),
+  ...spoken('copy_manta', 'Fans hum somewhere.', {
+    takes: takes('animals/copy-manta', 2),
+    gain: 0.95,
+    carry: 36,
+    vary: 0.02,
+    wet: true,
+    late: true,
+  }),
+  ...spoken('copy_skimmer', 'A small motor whirrs somewhere.', {
+    takes: takes('animals/copy-skimmer', 2),
+    gain: 1.05,
+    carry: 32,
+    vary: 0.03,
+    wet: true,
+    late: true,
+  }),
+  ...spoken('copy_shutter', 'A camera clicks, and winds on.', {
+    takes: takes('animals/copy-shutter', 3),
+    gain: 0.65,
+    carry: 28,
+    vary: 0.02,
+    wet: true,
+  }),
+  ...spoken('copy_cutter', 'Something hisses and crackles, like metal being cut.', {
+    takes: takes('animals/copy-cutter', 2),
+    gain: 0.95,
+    carry: 32,
+    vary: 0.03,
+    wet: true,
+    late: true,
+  }),
+  // Nobody hears this who is not right beside it.
+  cue('copy_gulp', {
+    takes: takes('animals/copy-gulp', 2),
+    gain: 0.3,
+    carry: 1.6,
+    vary: 0.1,
+    wet: true,
+  }),
   // The small life says nothing that anybody would need to know, so it has no words.
   cue('small_patter', {
     takes: takes('animals/small-patter', 3),

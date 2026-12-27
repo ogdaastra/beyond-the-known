@@ -114,6 +114,7 @@ type SeaHabit = Exclude<
   | SlopeHabit
   | 'veils'
   | 'keeps_behind'
+  | 'does_impressions'
 >;
 
 export const skins: Readonly<Record<SeaHabit, Look>> = {
@@ -278,7 +279,7 @@ export class LivingSea implements GameSystem {
       stir: (kind, at, push, size, life) => {
         if (!this.sea.walls.holds(at)) this.motes?.stir(kind, at, push, size, life);
       },
-      halo: (at, size, strength, pale) => this.motes?.halo(at, size, strength, pale),
+      halo: (at, size, strength, hue) => this.motes?.halo(at, size, strength, hue),
     };
   }
 
@@ -745,7 +746,7 @@ export class LivingSea implements GameSystem {
     const { lamp } = this;
     for (const k of [0, 1, 2] as const) lamp[k] = p[k] + nose[k] * ahead;
     lamp[1] += up;
-    this.motes?.halo(lamp, size, strength, pale);
+    this.motes?.halo(lamp, size, strength, pale ? 'pale' : 'warm');
   }
 
   /** Whatever here is large enough, or cross enough, for the ear to be warned of it. */

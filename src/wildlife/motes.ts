@@ -16,7 +16,10 @@ const COUNT = 420;
 /** The first few are lamps that animals carry. They are written every frame. */
 const HALOS = 14;
 export type Mote = 'spark' | 'silt' | 'spray' | 'pale';
-/** Three is a halo. From four on, the same again in the paler colour. */
+/** What colour a light in the water is. Without a word it is the warm one that most of them have. */
+export type Hue = 'warm' | 'pale' | 'teal' | 'amber' | 'white';
+const hues: readonly Hue[] = ['warm', 'pale', 'teal', 'amber', 'white'];
+/** Three is a halo. From four on, the same again in the paler colour, and so on for each hue. */
 const PALE = 4;
 const kinds: Readonly<Record<Mote, number>> = { spark: 0, silt: 1, spray: 2, pale: PALE };
 
@@ -65,6 +68,7 @@ export class Motes {
         spray: { value: new Color(0xe4f4f1) },
         halo: { value: new Color(0xffc877) },
         pale: { value: new Color(0xe6e88f) },
+        others: { value: [new Color(0x3dffc0), new Color(0xff7a45), new Color(0xe4f0ff)] },
       },
       vertexShader: /* glsl */ `
         attribute vec4 from; // Where, and when it began.
@@ -76,7 +80,7 @@ export class Motes {
         void main() {
           float age = time - from.w;
           float t = age / max(0.001, push.w);
-          tint = step(3.5, look.y);
+          tint = floor(look.y * 0.25 + 0.01);
           kind = look.y - 4.0 * tint;
           bool silt = kind > 0.5 && kind < 1.5;
           bool spray = kind > 1.5 && kind < 2.5;
@@ -106,7 +110,7 @@ export class Motes {
       fragmentShader: /* glsl */ `
         #include <sea_from_above>
         varying vec3 place;
-        uniform vec3 spark, silt, spray, halo, pale;
+        uniform vec3 spark, silt, spray, halo, pale, others[3];
         uniform float light, time;
         #ifdef FOG_EXP2
           uniform float fogDensity;
@@ -121,7 +125,7 @@ export class Motes {
           if (seaRough > 0.0 && lamp && abs(place.y) < 3.2 && seaDepthAt(place) <= 0.0) discard;
           float clear = 1.0;
           #ifdef FOG_EXP2
-            float path = away * mix(1.0, 0.32, tint);
+            float path = away * mix(1.0, 0.32, min(1.0, tint));
             clear = exp(-fogDensity * fogDensity * path * path);
           #endif
           if (kind < 0.5) {
@@ -129,7 +133,8 @@ export class Motes {
             gl_FragColor = vec4(mix(spark, pale, tint) * core * fade * clear * 1.5, 0.0);
           } else if (kind > 2.5) {
             float core = 0.55 * exp(-26.0 * r * r) + 0.2 * exp(-4.5 * r * r) * (1.0 - r);
-            gl_FragColor = vec4(mix(halo, pale, tint) * core * fade * clear, 0.0);
+            vec3 hue = tint < 0.5 ? halo : tint < 1.5 ? pale : others[int(tint - 1.5)];
+            gl_FragColor = vec4(hue * core * fade * clear, 0.0);
           } else {
             float curl = sin(at.x * 3.0 + turn) * sin(at.y * 3.6 - turn * 1.7);
             float soft = max(0.0, 1.0 - r * (1.0 + 0.3 * curl));
@@ -168,13 +173,13 @@ export class Motes {
   }
 
   /** Light in the water round an animal, for this frame only. */
-  halo(at: Vec3, size: number, strength: number, pale = false): void {
+  halo(at: Vec3, size: number, strength: number, hue: Hue = 'warm'): void {
     const i = this.lamps;
     if (i >= HALOS || strength <= 0) return;
     this.lamps++;
     this.from.setXYZW(i, at[0], at[1], at[2], 0);
     this.push.setXYZW(i, 0, 0, 0, strength);
-    this.look.setXY(i, size, pale ? 3 + PALE : 3);
+    this.look.setXY(i, size, 3 + PALE * hues.indexOf(hue));
   }
 
   /** `tall` is the height of the drawing buffer. */

@@ -9,7 +9,15 @@ import { readTile } from '../../src/world/terrain/decode';
 import { Ground } from '../../src/world/terrain/ground';
 import { soundingLife } from '../../src/sounding-life';
 import { DAY, daylightAt, weatherAt } from '../../src/world/sky';
-import { Dealings, GiantLife, LivingSea, NightLife, OpenLife, SlopeLife } from '../../src/wildlife';
+import {
+  Dealings,
+  GiantLife,
+  LivingSea,
+  Mimics,
+  NightLife,
+  OpenLife,
+  SlopeLife,
+} from '../../src/wildlife';
 import { Flock } from '../../src/wildlife/kite';
 import type { Land } from '../../src/wildlife/land';
 import type { Lamp } from '../../src/wildlife/sea';
@@ -87,6 +95,12 @@ export async function stage(
         for (const heed of listeners.get(name) ?? []) heed(news);
       },
     },
+    audio: {
+      play: (cue: string, { position = [0, 0, 0] as Vec3 } = {}) => {
+        heard.push({ name: cue, at: position });
+        return { stop: () => undefined };
+      },
+    },
     ...{ sky, clock },
   } as unknown as GameServices;
   /** Whatever is lit. Nothing is, until somebody lights a lamp. */
@@ -115,12 +129,13 @@ export async function stage(
     floor: (x: number, z: number) => ground.heightAt(x, z),
   } as unknown as Land;
   const night = new NightLife(senses, living);
+  const mimics = new Mimics(senses, living.sea);
   const dealings = new Dealings(senses, living, open, giants, slopes, { flock });
   const deep = soundingLife(senses, living.sea);
-  const systems = [living, open, giants, slopes, night, dealings, deep];
+  const systems = [living, open, giants, slopes, night, mimics, dealings, deep];
   for (const one of systems) one.init(services);
   return {
-    ...{ living, open, giants, slopes, night, dealings, deep, flock },
+    ...{ living, open, giants, slopes, night, mimics, dealings, deep, flock },
     ...{ heard, camera, drawn, services, lamps },
     get hour() {
       return sky.seconds;

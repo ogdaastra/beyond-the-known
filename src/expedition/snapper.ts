@@ -412,6 +412,7 @@ export class Snapper implements GameSystem {
     if (flash) scenery.flash(scenery.still() ? 0.6 : 1);
     this.play(flash ? 'photo_flash' : 'photo_snap');
     const eye = camera.getWorldPosition(this.at).toArray();
+    bus.emit('player:photographed', { position: eye });
     const { surfaceY, submerged } = world.sampleWater(eye);
     const depth = submerged && surfaceY !== null ? Math.max(0, surfaceY - eye[1]) : 0;
     const facts = { ...scenery.when(), depth };

@@ -70,6 +70,8 @@ export const smallCues = both(
   ...['cave_drop', 'stones_run', 'leaves_stir'],
   ...['burble_call', 'burble_shy', 'tagalong_call', 'drover_answer', 'wick_answer'],
   ...['water_answer', 'thatch_answer'],
+  ...['copy_rising', 'copy_falling', 'copy_manta', 'copy_skimmer', 'copy_shutter'],
+  ...['copy_cutter', 'copy_gulp'],
 );
 
 /** Voices without a body. They are given a place only so that they come from somewhere. */
