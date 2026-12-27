@@ -22,6 +22,7 @@ import type { Herd } from './herd';
 import { chance, flat, type Footing } from './land';
 import type { LivingSea, Senses, Site } from './living-sea';
 import { STROKE as CYCLE } from './pod';
+import { dread, felt } from './neighbours';
 import { openLooks, scrapLook, type Bodied, type OpenHabit } from './open-bodies';
 import { Pack } from './pack';
 import { Pasture } from './pasture';
@@ -101,6 +102,8 @@ const ROOM = 14;
 const RAINS = 38;
 /** How much sooner it comes down at the height of a storm, which shakes everything loose. */
 const SHAKES = 0.6;
+/** Seconds between two when a storm has just gone, on the bed and anywhere round somebody. */
+const FEEDS = 6;
 
 /** Who lives in the open sea of the older regions, and how they get on with each other. */
 export class OpenLife implements GameSystem {
@@ -626,33 +629,56 @@ export class OpenLife implements GameSystem {
     for (const one of pickers) {
       if (!this.near('clears_falls', one.ground.at)) continue;
       const stood = one.seated;
-      one.update(bed, falls, sea.visitor, dt);
+      const [, deep] = one.ground.at;
+      one.update(bed, falls, sea.visitor, dt, dread(sea.around, deep, chance(one.index * 4.7)));
       sea.walls.shoo(one.walker.position, 0.25, stood ? dt : AT_ONCE);
       if (!one.seated) continue;
-      const { walker, arms, tuck, size } = one;
+      const { walker, arms, tuck, dug, size } = one;
       const { position: p, nose } = walker;
       const far = apart(p, cast.eye);
+      if (one.digs && far < 40)
+        for (let i = 0; i < 3; i++)
+          sea.stir('silt', p, [0.2 * sin(i * 2.1), 0.14, 0.2 * cos(i * 2.1)], 0.3, 3.2);
       if (far < least) [least, near] = [far, one];
       if (one.found && far < 14) cast.sing('picker_patter', p, 80);
-      if (!this.seen(p)) continue;
+      if (dug >= 1 || !this.seen(p)) continue;
       spot[0] = p[0];
-      spot[1] = p[1] - 0.045 * tuck * size;
+      spot[1] = p[1] - (0.045 * tuck + 0.26 * dug) * size;
       spot[2] = p[2];
       herd?.put(shown++, walker.stood(spot), walker.gait, arms, size);
-      cast.trace('clears_falls', p, nose, parts.picker, size);
+      if (dug < 0.4) cast.trace('clears_falls', p, nose, parts.picker, size);
     }
     herd?.show(shown);
     // Something is always on its way down, a little at a time.
-    if (near && this.due('rain', RAINS * (1 - SHAKES * sea.around.storm))) {
+    const { storm, stirred } = sea.around;
+    const shaken = near ? felt(near.ground.at[1]) : 0;
+    const usual = RAINS * (1 - SHAKES * storm * shaken);
+    if (near && this.due('rain', usual + (FEEDS - usual) * stirred * shaken)) {
       const { at, radius } = near.ground;
       const turn = sea.time * 1.7;
       const [x, z] = [at[0] + sin(turn) * radius * 0.5, at[2] + cos(turn) * radius * 0.5];
       const floor = sea.floor(x, z, at[1] + 6);
       if (floor !== null) falls.drop([x, min(floor + 7, floor < UNDERSEA ? UNDERSEA - 1 : -1), z]);
     }
+    this.sift(cast);
     falls.update(sea, dt);
     falls.scraps.forEach((one, i) => scraps?.put(i, one, 0.2, 0, max(0.02, falls.left(one))));
     scraps?.show(falls.scraps.length);
+  }
+
+  /** For a while after a storm there is something to eat in all of the water, and not only here. */
+  private sift({ eye }: Cast<OpenHabit>): void {
+    const { sea, falls } = this;
+    const much = sea.around.stirred * felt(eye[1]);
+    if (much < 0.2 || eye[1] > -1 || !this.due('sift', FEEDS / much)) return;
+    const turn = sea.time * 2.3;
+    const out = 3 + 9 * chance(sea.time);
+    const [x, z] = [eye[0] + sin(turn) * out, eye[2] + cos(turn) * out];
+    const floor = sea.floor(x, z, eye[1] + 6);
+    const high = min(eye[1] + 4, -0.6);
+    // Never out of the roof of a cave.
+    if (floor !== null && floor < high - 1 && (sea.floor(x, z) ?? 0) < high)
+      falls.drop([x, high, z]);
   }
 
   private glow({ render }: GameServices, cast: Cast<OpenHabit>, dt: number, at: number): void {

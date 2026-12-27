@@ -2,7 +2,7 @@ import type { Vec3 } from '../contracts';
 import type { Falls, Scrap } from './falls';
 import { chance, flat, settle, Walker, type Footing, type Ground } from './land';
 import type { Point } from './round';
-import { apart, type Visitor } from './sea';
+import { apart, clamp, type Visitor } from './sea';
 
 const { cos, max, min, sin, sqrt } = Math;
 /** Metres from which one of them can tell that something has come down. */
@@ -10,11 +10,12 @@ const SMELLS = 34;
 const PACE = 0.34;
 const HURRY = 0.85;
 
-export type PickerMood = 'searching' | 'fetching' | 'carrying' | 'tucked';
+export type PickerMood = 'searching' | 'fetching' | 'carrying' | 'tucked' | 'buried';
 
 /**
  * Lives on whatever sinks. All of them within reach go to it at once, and each carries a piece off
  * to where it lives. They lie flat while somebody hurries by, and take no notice of anybody slow.
+ * A storm finds nobody at home: they have all dug themselves in.
  */
 export class Picker {
   readonly walker = new Walker(-Infinity);
@@ -24,6 +25,10 @@ export class Picker {
   arms = 0;
   /** 1 is flat on the bed with its feet under it. */
   tuck = 0;
+  /** 1 is right down in the bed, and out of sight. */
+  dug = 0;
+  /** Set for one frame, as it begins to dig itself in or out. */
+  digs = false;
   /** Set for one frame, when it has found something. */
   found = false;
   seated = false;
@@ -44,6 +49,7 @@ export class Picker {
   reset(): void {
     this.mood = 'searching';
     this.load = null;
+    this.dug = 0;
   }
 
   private aim(out: number): void {
@@ -67,17 +73,31 @@ export class Picker {
     this.load = null;
   }
 
-  update(land: Footing, falls: Falls, visitor: Visitor, dt: number): void {
-    this.found = false;
+  /** `wary` is how much it knows of a storm, from 0 to 1. */
+  update(land: Footing, falls: Falls, visitor: Visitor, dt: number, wary = 0): void {
+    this.found = this.digs = false;
     if (!this.seated) {
       this.seated = this.place(land);
+      if (wary > 0.5) {
+        this.mood = 'buried';
+        this.dug = 1;
+      }
       return;
     }
     const { walker, goal, ground, load } = this;
     const p = walker.position;
     this.wait -= dt;
     const haste = visitor.speed + 4 * visitor.noise;
-    if (visitor.near && haste > 1.2 && apart(p, visitor.position) < 1.8 + 0.8 * min(4, haste)) {
+    if (wary > 0.5 && this.mood !== 'buried') {
+      this.mood = 'buried';
+      this.digs = true;
+      this.drop();
+    } else if (
+      this.mood !== 'buried' &&
+      visitor.near &&
+      haste > 1.2 &&
+      apart(p, visitor.position) < 1.8 + 0.8 * min(4, haste)
+    ) {
       this.mood = 'tucked';
       this.wait = 3 + 3 * chance(this.turn);
       this.drop();
@@ -85,6 +105,15 @@ export class Picker {
     let pace = PACE;
     let goes = true;
     switch (this.mood) {
+      case 'buried':
+        goes = false;
+        // Each looks out in its own time, once it is over.
+        if (wary > 0) this.wait = 4 + 16 * chance(this.index * 2.9);
+        else if (this.wait <= 0) {
+          this.mood = 'searching';
+          this.digs = true;
+        }
+        break;
       case 'tucked':
         goes = false;
         if (this.wait <= 0) this.mood = 'searching';
@@ -146,7 +175,9 @@ export class Picker {
     const picks = max(0, sin(this.wait * 2.2 + this.index)) * 0.5;
     const arms = reaches ? 1 : this.mood === 'searching' && !goes ? picks : 0;
     this.arms = settle(this.arms, arms, 6, dt);
-    this.tuck = settle(this.tuck, this.mood === 'tucked' ? 1 : 0, 7, dt);
+    const low = this.mood === 'tucked' || this.mood === 'buried';
+    this.tuck = settle(this.tuck, low ? 1 : 0, 7, dt);
+    this.dug = clamp(this.dug + (this.mood === 'buried' ? dt / 3.5 : -dt / 2.5));
     walker.step(dt, 0.055 * this.size, 0.5, 0.56);
     if (this.load) this.hold(this.load, p, dt);
   }

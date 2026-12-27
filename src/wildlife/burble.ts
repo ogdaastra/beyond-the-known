@@ -3,7 +3,7 @@ import { Bond } from './bonds';
 import { BACK, CROWN } from './burble-body';
 import { Countenance } from './countenance';
 import { chance, settle, type Ground } from './land';
-import { within } from './neighbours';
+import { dread, within } from './neighbours';
 import type { Point } from './round';
 import { apart, clamp, ease, lit, Rover, type Sea } from './sea';
 
@@ -56,6 +56,8 @@ export type BurbleMood =
   | ('knowing' | 'dozing' | 'parting')
   /** It swims off for something, and roots about in the bed until it has it. */
   | ('fetching' | 'rooting');
+/** All that it stops doing when a storm is near. */
+const BUSY = new Set<BurbleMood>(['coming', 'asking', 'knowing', 'fetching', 'rooting', 'dozing']);
 export type BurbleCall = 'warble' | 'ask' | 'purr' | 'glad' | 'start' | 'peep' | 'doze';
 
 /**
@@ -278,6 +280,9 @@ export class Burble {
     let glow = 0.3 + 0.35 * sea.dark;
     let wave = 0;
     const gentle = visitor.speed < 3 + fond && visitor.noise < 0.25;
+    /** It does not like storms, and has no time for anybody while there is one. */
+    const wary = dread(around, p[1], 0.3);
+    if (wary > 0.5 && BUSY.has(this.mood)) this.leave(25);
 
     switch (this.mood) {
       case 'home': {
@@ -287,11 +292,18 @@ export class Burble {
         goal[2] = ground.at[2] + ground.radius * 0.55 * cos(a * 1.4);
         goal[1] =
           (sea.floor(goal[0], goal[2], p[1] + 2) ?? ground.at[1] - 1.2) +
-          0.9 +
-          0.35 * sin(time * 0.4 + index);
+          0.9 -
+          0.55 * wary +
+          0.35 * (1 - wary) * sin(time * 0.4 + index);
+        // Flat on the bed, with both flippers over its eyes whenever it thunders.
+        paws = wary * (0.7 + 1.3 * ease(around.clap, 0.05, 0.4));
+        shut = wary * ease(around.clap, 0.05, 0.4);
+        plumes -= 1.1 * wary;
+        glow *= 1 - 0.8 * wary;
         for (const k of AXES) look[k] = p[k] + rover.nose[k];
         watches = far < WARY + LOOKS_OUT * fond && sin(time * 0.7 + index) > 0;
-        if (far > (this.shy && !fond ? WARY : sees) || this.wait > 0 || !around.sees(p)) break;
+        if (far > (this.shy && !fond ? WARY : sees) || this.wait > 0 || wary > 0.2) break;
+        if (!around.sees(p)) break;
         if (!this.met) this.meet(time);
         if (this.shy || visitor.craft) {
           this.become('peeking');

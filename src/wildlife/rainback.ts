@@ -18,7 +18,7 @@ const STEPS = 64;
 /**
  * Shut under a flat shell in dry weather. In rain it puts out a soft body and follows a line that
  * it has followed in every rain before this one, and then shuts again wherever it has got to. Lamps
- * and heavy feet shut it early, whoever they belong to.
+ * and heavy feet shut it early, whoever they belong to. After a storm it takes its time.
  */
 export class Rainback {
   readonly walker = new Walker();
@@ -90,7 +90,8 @@ export class Rainback {
     const { visitor } = land;
     const { walker } = this;
     this.cry = null;
-    const rains = land.wet > 0.12;
+    // Everything is still soaked for a while after a storm.
+    const rains = land.wet > 0.12 || land.around.stirred > 0.3;
     const far = visitor.near ? flat(visitor.position, walker.position) : Infinity;
     // A heavy tread close by is enough to shut it for a while.
     const trodden =

@@ -35,6 +35,7 @@ function water(bed = -20, at: Vec3 = [0, -10, 0]): Water {
     around: nobody,
     lamps: [],
     dark: 0,
+    night: 0,
     time: 0,
     still: false,
     walls: new Walls(),
@@ -99,7 +100,7 @@ describe('a shoal', () => {
 });
 
 describe('an animal that comes to lights', () => {
-  const night = () => ({ ...water(-30), dark: 1 });
+  const night = () => ({ ...water(-30), dark: 1, night: 1 });
   const arrive = (sea: Water) => {
     const one = new Wick(2);
     live(sea, 4, (dt) => {
@@ -159,7 +160,7 @@ describe('an animal that comes to lights', () => {
     expect(apart(one.rover.position, sea.visitor.position)).toBeGreaterThan(9);
     sea.visitor.noise = 0;
     sea.lamps = [];
-    sea.dark = 0;
+    sea.dark = sea.night = 0;
     live(sea, 60, (dt) => {
       one.update(sea, dt);
     });
@@ -183,15 +184,15 @@ describe('a hunter', () => {
   };
 
   it('rushes shoals at night, whether or not anybody is watching, and never people', () => {
-    const sea = { ...water(-30, [0, -9, 6]), dark: 1 };
+    const sea = { ...water(-30, [0, -9, 6]), dark: 1, night: 1 };
     const { rushes, closest } = hunt(sea, 70);
     expect(rushes).toBeGreaterThan(1);
     expect(closest).toBeGreaterThan(2);
-    expect(hunt({ ...water(-30, [0, -9, 6]), dark: 0 }, 40).one.mood).toBe('away');
+    expect(hunt({ ...water(-30, [0, -9, 6]), dark: 0, night: 0 }, 40).one.mood).toBe('away');
   });
 
   it('turns away from a lamp', () => {
-    const sea = { ...water(-30, [0, -9, 6]), dark: 1 };
+    const sea = { ...water(-30, [0, -9, 6]), dark: 1, night: 1 };
     const { one } = hunt(sea, 10);
     const from = one.rover.position;
     const far = apart(from, sea.visitor.position);
@@ -291,7 +292,7 @@ describe('a rooted bed', () => {
 
   it('opens at night and draws in where light falls on it', () => {
     const day = water(-20, [60, -10, 0]);
-    const night = { ...water(-20, [60, -10, 0]), dark: 1 };
+    const night = { ...water(-20, [60, -10, 0]), dark: 1, night: 1 };
     expect(spread(open(night))).toBeGreaterThan(spread(open(day)) + 0.4);
     const bed = open(night);
     night.lamps = [{ position: [0, -12, 0], direction: [0, -1, 0], metres: 30 }];

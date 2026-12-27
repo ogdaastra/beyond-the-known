@@ -23,10 +23,10 @@ function sea(floor = -40): Sea & { visitor: { position: Point; velocity: Point; 
     },
     around: {
       ...{ hunters: [], giants: [], guards: [], hulls: [], lures: [], alarms: [] },
-      ...{ storm: 0, clap: 0 },
+      ...{ storm: 0, clap: 0, omen: 0, stirred: 0 },
       sees: () => true,
     },
-    ...{ lamps: [], dark: 0, time: 0, still: false, walls: new Walls() },
+    ...{ lamps: [], dark: 0, night: 0, time: 0, still: false, walls: new Walls() },
     floor: () => floor,
     stir: () => undefined,
     halo: () => undefined,

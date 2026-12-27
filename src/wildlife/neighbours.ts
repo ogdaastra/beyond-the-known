@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import type { Point } from './round';
+import { ease } from './sea';
 
 /** Something that matters to an animal, and how far off it starts to. */
 export interface Presence {
@@ -37,6 +38,10 @@ export interface Around {
   readonly storm: number;
   /** 1 as thunder arrives, and nothing a second or two later. */
   readonly clap: number;
+  /** From 0 to 1 in the lull before a storm, and 1 until it is over. */
+  readonly omen: number;
+  /** How much food a storm has left in the water, once it is over. */
+  readonly stirred: number;
   /** Is there nothing solid between here and the explorer? */
   sees(at: Vec3): boolean;
 }
@@ -50,8 +55,20 @@ export const nobody: Around = {
   alarms: [],
   storm: 0,
   clap: 0,
+  omen: 0,
+  stirred: 0,
   sees: () => true,
 };
+
+/** Metres down to which a storm is as bad as it is on top, and at which nobody knows of it. */
+const ROUGH = 14;
+const UNMOVED = 42;
+/** How much of the weather there is at this height, from 0 to 1. The deep never hears of any. */
+export const felt = (y: number): number => 1 - ease(-y, ROUGH, UNMOVED);
+
+/** Some know of a storm a little sooner than others. `nerve` is from 0 to 1. */
+export const dread = ({ omen }: Around, y: number, nerve: number): number =>
+  omen > 0 ? ease(omen, 0.05 + 0.4 * nerve, 0.3 + 0.4 * nerve) * felt(y) : 0;
 
 /** The nearest of them that reaches this point. `more` widens every reach, or narrows it. */
 export function within<T extends Presence>(

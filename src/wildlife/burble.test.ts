@@ -23,6 +23,7 @@ function meet({ index = 0, from = [0, BED + 3, 12] as Vec3, strokes = 0 } = {}) 
       around: { ...nobody, hunters },
       lamps: [],
       dark: 0,
+      night: 0,
       time: 0,
       still: false,
       walls: new Walls(),
@@ -290,6 +291,20 @@ describe('one that knows somebody', () => {
     run(1);
     expect(one.mood).not.toBe('dozing');
     expect(one.mien[0]).toBeLessThan(0.3);
+  });
+
+  it('goes home from anybody when a storm is near, and leaves what it was bringing', () => {
+    for (const mood of ['asking', 'dozing', 'rooting'] as const) {
+      const { sea, one, run } = greeted();
+      if (mood === 'rooting') one.fetch(sea, [0, BED + 3, 12]);
+      run(120, () => one.mood === mood);
+      expect(one.mood).toBe(mood);
+      one.present = 'anything';
+      sea.around = { ...sea.around, omen: 1 };
+      run(STEP);
+      expect(one.mood).toBe('leaving');
+      expect(one.present).toBeNull();
+    }
   });
 
   it('looks after somebody who leaves, and then goes home', () => {
