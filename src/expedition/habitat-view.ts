@@ -35,6 +35,7 @@ import {
   passageLamps,
   passageRoom,
 } from './habitat-models';
+import type { Swinging } from './chime-swing';
 import { beneath, legsOf, type Leg } from './habitat-legs';
 import { CEILING, DOOR_HALF, floorAt, indoors, spin, type Rect } from './habitat-shapes';
 import { OVER, type Ground, type Habitats, type Home, type Piece } from './habitats';
@@ -523,7 +524,7 @@ export class HomeView {
           }
         }
       }
-      if (shape.socket === 'yard') {
+      if (shape.socket === 'yard' && habitats.module(piece.module).shape !== 'chime') {
         // A cable, lying on the ground, to the nearest room.
         let nearest: Piece | null = null;
         let closest = Infinity;
@@ -731,6 +732,7 @@ export class HomeView {
       readonly filling?: Piece | undefined;
       growth(piece: Piece): number;
       charging(piece: Piece): Charging;
+      swing(piece: Piece): Swinging | null;
       /** Whose shower is off its hook. */
       readonly bathing?: Piece | null;
     },
