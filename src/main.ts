@@ -219,6 +219,7 @@ import {
   sampledHerds,
   type LandSenses,
   type Lamp,
+  WingLife,
 } from './wildlife';
 import { createMantle } from './rendering/materials/mantle';
 import { makeFieldKit } from './rendering/materials/field-kit';
@@ -314,6 +315,7 @@ declare global {
       slopeLife?: SlopeLife;
       nightLife?: NightLife;
       mimics?: Mimics;
+      riders?: WingLife;
       lostLife?: LostLife;
       scenery?: Scenery;
       reefs?: Reefs;
@@ -2355,6 +2357,7 @@ async function boot(): Promise<void> {
     followed = nights.whereabouts;
     const mimics = new Mimics(senses, sea.sea);
     persistence.register(mimics.repertoire.saveProvider());
+    const riders = new WingLife({ watch, escorted: () => vehicles?.escorted() ?? null }, sea.sea);
     unhand = () => {
       openLife.letGo();
       vehicles?.letGo();
@@ -2380,6 +2383,7 @@ async function boot(): Promise<void> {
       slopes,
       nights,
       mimics,
+      riders,
       ...(lost ? [lost] : []),
       new Dealings(senses, sea, openLife, giants, slopes, shore),
       ...(habitats
@@ -2598,6 +2602,7 @@ async function startScene(
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const nightLife = systems.find((system) => system instanceof NightLife);
     const mimics = systems.find((system) => system instanceof Mimics);
+    const riders = systems.find((system) => system instanceof WingLife);
     const lostLife = systems.find((system) => system instanceof LostLife);
     const hitch = systems.find((system) => system instanceof Hitch);
     const bellLines = systems.find((system) => system instanceof BellLines);
@@ -2634,6 +2639,7 @@ async function startScene(
       ...(slopeLife && { slopeLife }),
       ...(nightLife && { nightLife }),
       ...(mimics && { mimics }),
+      ...(riders && { riders }),
       ...(lostLife && { lostLife }),
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),

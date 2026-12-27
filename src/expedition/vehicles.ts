@@ -11,6 +11,7 @@ import {
   type AirSample,
   type CharacterBody,
   type EntityId,
+  type Escorted,
   type GameEventMap,
   type GameServices,
   type Handles,
@@ -33,11 +34,19 @@ import { HULL, type Berth, type Vessel } from './fleet';
 import { Headlights } from './headlights';
 import type { Readings } from './helm-screen';
 import { crushing, FLOAT, LIGHTS, Manta, type Helm, type Waves } from './manta';
-import { DUCTS, LAMPS, mantaParts, releaseManta, SEAT } from './manta-model';
+import { DUCTS, hullOver, LAMPS, mantaParts, releaseManta, SEAT } from './manta-model';
 import { EYE, LENS } from './manta-eye';
 import { MantaSplash } from './manta-splash';
 import { handAt } from './livery/livery';
-import { MantaCabin, MantaPaint, MantaView, type HullFrame, type Stirring } from './manta-view';
+import {
+  GATHERS,
+  MantaCabin,
+  MantaPaint,
+  MantaView,
+  wingBend,
+  type HullFrame,
+  type Stirring,
+} from './manta-view';
 import { nameplate } from './nameplate';
 import { FACE } from './pilot-figure';
 import { around, opens } from './resettle';
@@ -157,6 +166,10 @@ const ASHORE = 0.7;
 const STUCK = 9;
 const HELP = 12;
 const VIEW = 400;
+/** Metres within which small company under the wings of a parked one can be seen. */
+const COMPANY = 48;
+/** Load of the motors that nothing small keeps up with. */
+const FLAT_OUT = 0.9;
 const feelers: readonly (readonly [number, number, number, number])[] = [
   [0, 0, -1, HULL.long + 0.2],
   [0, 0, 1, HULL.long],
@@ -1742,6 +1755,50 @@ export class Vehicles implements GameSystem, AirPocket {
     if (eye.look) lens.addScaledVector(this.spot.set(0, 0, -1).applyQuaternion(eye.look), LENS);
     this.scanBeam?.update(dt, lens, to, this.still());
   }
+
+  /**
+   * The hull in the water that small company would swim with: the one being flown, or else the
+   * nearest, as it is drawn in this frame.
+   */
+  escorted(): Escorted | null {
+    const { escort, vessel, services, place } = this;
+    if (!services) return null;
+    const { position: eye } = services.render.camera;
+    let [best, view]: [Vessel | null, MantaView | null] = [null, null];
+    if (vessel && this.active) {
+      if (!vessel.berth && this.phase !== 'docking') best = vessel;
+    } else {
+      let least = COMPANY;
+      for (const [one, entry] of this.parked) {
+        const far = entry.view.root.position.distanceTo(eye);
+        if (one.berth || !entry.view.root.visible || far >= least) continue;
+        [best, view, least] = [one, entry.view, far];
+      }
+    }
+    if (!best?.life?.company) return null;
+    escort.id = best.id;
+    escort.position.copy(view?.root.position ?? place);
+    escort.turn.copy(view?.root.quaternion ?? this.pose);
+    escort.flown = !view;
+    escort.rushed = !view && this.phase === 'piloting' && this.craft.load > FLAT_OUT;
+    escort.beat = this.still() ? 0 : this.beat * (view ? 0.4 : 1);
+    escort.grown = best.life.grown;
+    return escort;
+  }
+  private readonly escort: { -readonly [K in keyof Escorted]: Escorted[K] } = {
+    id: 0,
+    position: new Vector3(),
+    turn: new Quaternion(),
+    flown: false,
+    rushed: false,
+    beat: 0,
+    grown: 0,
+    over(x, z) {
+      const hull = hullOver(x, z);
+      const up = wingBend(x) * GATHERS * this.beat;
+      return hull && [hull[0] + up, hull[1] + up];
+    },
+  };
 
   /** What one hull is doing, for whoever sees it from outside. */
   private motion(vessel: Vessel, flown: boolean, stirring: Stirring | null): HullFrame {
