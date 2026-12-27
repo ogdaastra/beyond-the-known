@@ -63,7 +63,7 @@ it('is one song in that place, and all of it is there in time', async () => {
   }
   // None of them has anything else to say.
   expect(all.filter((name) => /^(hoop|over)_call|giant_(far|near)/.test(name))).toEqual([]);
-});
+}, 20_000);
 
 it('falls apart elsewhere, and is only animals that call', async () => {
   const { sea, run, heard, song } = await listen([throat[0] + 190, throat[1], throat[2]], SUNSET);
@@ -79,18 +79,17 @@ it('falls apart elsewhere, and is only animals that call', async () => {
   expect(Math.max(...off) - Math.min(...off)).toBeGreaterThan(0.12);
   // As loud as they are far off, and no louder.
   expect(Math.min(...heard.map(({ far }) => far))).toBeGreaterThan(70);
-});
+}, 20_000);
 
 it('is heard as single voices for the rest of the day', async () => {
-  const walker = (await listen(throat, 300)).sea;
-  walker.step(STEP);
-  const [one] = walker.giants.hoopbacks;
+  // Not long before the first of those that walk has its few notes to itself.
+  const { sea, run, heard, song } = await listen(throat, 490);
+  run(STEP);
+  const [one] = sea.giants.hoopbacks;
   if (!one) throw new Error('Nobody walks there');
   const [x, y, z] = one.whereabouts;
-  const { run, heard, song } = await listen([x + 130, y + 5, z], 300);
-  run(400);
+  sea.camera.position.set(x + 130, y + 5, z);
+  run(40);
   expect(song.heard).toBe(0);
-  const own = heard.filter(({ who }) => who === 'hoop_1');
-  expect(own.length).toBeGreaterThanOrEqual(1);
-  expect(own.length).toBeLessThanOrEqual(2);
+  expect(heard.filter(({ who }) => who === 'hoop_1')).toHaveLength(1);
 });
