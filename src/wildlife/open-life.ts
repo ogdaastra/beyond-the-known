@@ -12,6 +12,7 @@ import {
   type Vec3,
 } from '../contracts';
 import { Bloom } from './bloom';
+import { Bonds } from './bonds';
 import { Burble, IN_REACH } from './burble';
 import { AT_ONCE, footing } from '../core/walls';
 import { Cast, type Part } from './cast';
@@ -24,6 +25,7 @@ import { openLooks, scrapLook, type Bodied, type OpenHabit } from './open-bodies
 import { Pack } from './pack';
 import { Pasture } from './pasture';
 import { Picker } from './picker';
+import { Present, type Presents } from './present';
 import type { Point } from './round';
 import { Folding, Hearing, Rising } from './schools';
 import { apart, pose, type Sea } from './sea';
@@ -48,6 +50,9 @@ const { abs, cos, exp, floor, hypot, max, min, sin } = Math;
 export interface OpenSenses extends Pick<Senses, 'watch'> {
   /** Let somebody put out a hand to an animal, for as long as this place is within their reach. */
   stroke?(id: EntityId, discovery: DiscoveryId | null, site: Site): Unsubscribe;
+  /** Let somebody take what an animal holds out to them, or has put down. */
+  accept?(id: EntityId, site: Site): Unsubscribe;
+  readonly presents?: Presents;
 }
 type Grown = CreatureDefinition & { readonly habit: OpenHabit };
 
@@ -61,6 +66,8 @@ const range: Readonly<Record<Bodied, number>> = {
   rises_at_dusk: 85,
   hears_all: 75,
 };
+/** How far off something can be picked up that one of them has brought. */
+const GIFT_REACH = 2.3;
 /** Nothing further up or down than this can be seen from here, or matters. */
 const HIGH = 110;
 /** Balls that cover each body, for whoever points the scanner at any part of it. */
@@ -104,6 +111,9 @@ export class OpenLife implements GameSystem {
   readonly pickers: Picker[] = [];
   readonly tagalongs: Tagalong[] = [];
   readonly burbles: Burble[] = [];
+  /** Which of those remember somebody, and how well. */
+  readonly bonds = new Bonds();
+  readonly present = new Present();
   readonly folding: Folding[] = [];
   readonly rising: Rising[] = [];
   readonly hearing: Hearing[] = [];
@@ -127,6 +137,8 @@ export class OpenLife implements GameSystem {
   private petted: Burble | null = null;
   private readonly hand: Point = [Infinity, 0, 0];
   private readonly under: Point = [0, 0, 0];
+  /** Where to reach for what one of them has brought. */
+  private readonly gift: Point = [Infinity, 0, 0];
   private readonly last = new Map<string, number>();
 
   constructor(
@@ -151,6 +163,7 @@ export class OpenLife implements GameSystem {
       services.bus.on('save:loaded', () => {
         this.falls.scraps.length = 0;
         this.awake.clear();
+        this.present.clear();
         for (const one of [...this.pickers, ...this.tagalongs, ...this.burbles, ...this.packs])
           one.reset();
         for (const one of this.rising) one.forget();
@@ -176,7 +189,8 @@ export class OpenLife implements GameSystem {
       }
       for (let i = 0; i < ground.count; i++, total++) {
         if (habit === 'clears_falls') this.pickers.push(new Picker(ground, total));
-        if (habit === 'asks_for_touch') this.burbles.push(new Burble(ground, total));
+        if (habit === 'asks_for_touch')
+          this.burbles.push(new Burble(ground, total, this.bonds.of(total)));
         if (habit === 'keeps_step') this.tagalongs.push(new Tagalong(ground, total));
       }
     });
@@ -202,6 +216,53 @@ export class OpenLife implements GameSystem {
           if (done.target === target && this.asking?.pet()) this.petted = this.asking;
         }),
       );
+    if (!services || !this.senses.presents || !this.senses.accept) return;
+    const thing = entityId(`gift_${id}`);
+    const reach = { position: this.gift, radius: GIFT_REACH, aim: 0, girth: 0.16, yields: false };
+    this.off.push(
+      this.senses.accept(thing, reach),
+      services.bus.on('interaction:performed', (done) => {
+        if (done.target === thing) this.accept();
+      }),
+    );
+  }
+
+  /** They put out a hand for what one of them has brought. */
+  private accept(): void {
+    const { present, bonds, burbles } = this;
+    const { item, by, loose } = present;
+    if (!item || !this.senses.presents?.take(item)) return;
+    bonds.took(item, by);
+    bonds.last = this.hour;
+    present.clear();
+    this.gift[0] = Infinity;
+    if (!loose) burbles[by]?.taken();
+  }
+
+  /** What one of them brings, from the bed to somebody's hand. `before` is what it was doing. */
+  private fetch(one: Burble, before: Burble['mood'], cast: Cast<OpenHabit>): void {
+    const { sea, bonds, present } = this;
+    const { presents } = this.senses;
+    if (!presents) return;
+    const { index, bond, mood, rover } = one;
+    const p = rover.position;
+    if (before === 'glad' && mood === 'asking' && one.strokes > 0 && !present.item) {
+      if (bonds.due(bond, this.hour, chance(sea.time * 1.3 + index))) one.fetch(sea, cast.eye);
+    } else if (before === 'rooting' && mood === 'coming')
+      one.present = present.item ? null : bonds.choose(presents.all, index);
+    if (mood === 'rooting' && this.due('roots', 0.16))
+      for (const k of [-1, 1]) {
+        one.at(this.spot, 0.3, -0.1);
+        sea.stir('silt', this.spot, [0.35 * k * sin(sea.time * 9), 0.22, 0.3 * k], 0.45, 3);
+      }
+    if (one.present) present.carry(one.present, index, one.held(this.spot), rover.nose);
+    else if (present.item && !present.loose && present.by === index) present.clear();
+    if (!one.drops) return;
+    present.drop();
+    one.present = null;
+    // It has given it, whether or not they come for it.
+    bonds.last = this.hour;
+    if (apart(p, cast.eye) < 30) cast.cue('burble_peep_on', p);
   }
 
   /** Where the hand that strokes one of them lies on it, or null while nobody does. */
@@ -485,12 +546,14 @@ export class OpenLife implements GameSystem {
     const herd = cast.herd('asks_for_touch');
     let shown = 0;
     this.asking = this.petted = null;
-    hand[0] = Infinity;
+    hand[0] = this.gift[0] = Infinity;
     for (const one of burbles) {
       const { rover, mien, face } = one;
       const { position: p, nose } = rover;
       if (!this.near('asks_for_touch', one.seated ? p : one.ground.at)) continue;
+      const before = one.mood;
       one.update(sea, dt, eye, gaze);
+      this.fetch(one, before, cast);
       if (one.mood === 'petted') this.petted = one;
       // It says little, and what it says is meant for whoever is next to it.
       if (one.act) cast.sing(`burble_${one.act}`, p, one.act === 'ask' ? 90 : 60);
@@ -501,6 +564,7 @@ export class OpenLife implements GameSystem {
         this.asking = one;
         one.at(hand, 0.13, 0.03);
       }
+      if (sea.visitor.near && !sea.visitor.craft && one.gives(apart(p, eye))) this.reachable();
       if (!this.seen(p)) continue;
       manner?.mien.setXYZ(shown, ...mien);
       manner?.face.setXYZ(shown, ...face);
@@ -510,6 +574,14 @@ export class OpenLife implements GameSystem {
         cast.trace('asks_for_touch', p, nose, parts.burble);
     }
     herd?.show(shown);
+    const { present } = this;
+    present.update(sea, dt, eye);
+    if (present.loose && !sea.visitor.craft) this.reachable();
+    this.senses.presents?.show(present.item, present.position, present.nose);
+  }
+
+  private reachable(): void {
+    for (const k of [0, 1, 2] as const) this.gift[k] = this.present.position[k];
   }
 
   private clear(cast: Cast<OpenHabit>, dt: number): void {
@@ -571,6 +643,7 @@ export class OpenLife implements GameSystem {
     this.living.others.length = 0;
     this.cast?.dispose();
     this.bloom?.dispose();
+    this.senses.presents?.dispose?.();
     this.bloom = this.cast = this.services = this.scraps = this.manner = this.asking = null;
   }
 }
