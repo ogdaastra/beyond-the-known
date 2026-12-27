@@ -1,3 +1,4 @@
+import { lasting } from './fine';
 import type { SoundLayer } from './layer';
 import type { Library } from './library';
 import { takes } from './recorded/recording';
@@ -171,15 +172,16 @@ export class BodyVoice implements SoundLayer {
     if (!buffer) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.playbackRate.value = 0.92 + 0.24 * fear + 0.02 * random();
+    const pace = 0.92 + 0.24 * fear + 0.02 * random();
+    source.playbackRate.value = pace;
     const gain = ctx.createGain();
     gain.gain.value = LOUD.heart * loud * (0.92 + 0.08 * random());
     source.connect(gain).connect(output);
     source.onended = () => {
       gain.disconnect();
     };
-    source.start(at);
-    this.beats?.(at - ctx.currentTime, source.playbackRate.value, loud);
+    source.start(at, 0, lasting(buffer.duration, pace));
+    this.beats?.(at - ctx.currentTime, pace, loud);
   }
 
   private say(fear: number): void {
