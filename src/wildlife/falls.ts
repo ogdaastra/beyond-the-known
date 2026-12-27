@@ -1,12 +1,14 @@
 import type { Vec3 } from '../contracts';
 import type { Drawn } from './herd';
-import { settle } from './land';
+import { settle, type Footing } from './land';
 import type { Point } from './round';
 import { apart, type Sea } from './sea';
 
 const { cos, max, min, PI, sin } = Math;
 /** Metres a second, once the water has stopped a scrap. */
 const SINKS = 0.55;
+/** Metres up or down within which something lies on the same roof. */
+const STOREY = 1;
 /** Seconds that one lies there before there is nothing left of it. */
 const LASTS = 150;
 /** There is never more to eat than this. Only a storm leaves as much. */
@@ -48,14 +50,19 @@ export class Falls {
     return one;
   }
 
-  /** The nearest that is on the bed, or almost, and that nobody has. */
-  find(at: Vec3, reach: number): Scrap | null {
+  /**
+   * The nearest that is on the bed, or almost, and that nobody has. For somebody who lives on a roof,
+   * it is the nearest that has come to lie on that.
+   */
+  find(at: Vec3, reach: number, roof?: Footing): Scrap | null {
     let best: Scrap | null = null;
     let least = reach;
     for (const one of this.scraps) {
-      if (one.taken || one.roofed) continue;
+      if (one.taken || one.roofed !== (roof !== undefined)) continue;
       const far = apart(one.position, at);
       if (far >= least) continue;
+      const [x, y, z] = one.position;
+      if (roof && (Math.abs(y - at[1]) > STOREY || !roof.clear(x, z, y))) continue;
       least = far;
       best = one;
     }

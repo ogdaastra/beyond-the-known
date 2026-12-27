@@ -383,8 +383,8 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
   }),
   ...spoken('picker_patter', 'Many small feet, in a hurry.', {
     takes: takes('animals/picker-patter', 3),
-    gain: 0.3,
-    carry: 5,
+    gain: 0.1,
+    carry: 2.5,
     vary: 0.06,
     wet: true,
   }),

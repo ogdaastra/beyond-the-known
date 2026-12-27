@@ -168,6 +168,34 @@ describe('those that clear up', () => {
     expect(above.tuck).toBeGreaterThan(0.9);
   });
 
+  it('give up on what they cannot get at, and do not set out for it again at once', () => {
+    const [sea, falls] = [water(), new Falls()];
+    // Just enough room to stand.
+    const shut = { ...land, clear: (x: number, z: number) => Math.hypot(x, z) < 0.2 };
+    const one = new Picker({ ...ground(1, BED), radius: 0.1 }, 0);
+    falls.drop([4, BED + 0.5, 0]);
+    let sets = 0;
+    run(sea, 20, () => {
+      falls.update(sea, STEP);
+      one.update(shut, falls, sea.visitor, STEP);
+      if (one.found) sets++;
+    });
+    expect(sets).toBe(1);
+  });
+
+  it('only want what lies on their own roof, if they live on one', () => {
+    const falls = new Falls();
+    const roof = { ...land, clear: (x: number, z: number) => Math.hypot(x, z) < 2 };
+    const [below, on, beside] = [
+      falls.drop([1, 0, 0]),
+      falls.drop([1.5, 3, 0]),
+      falls.drop([3, 3, 0]),
+    ];
+    on.lies = on.roofed = beside.lies = beside.roofed = true;
+    expect(falls.find([0, 3, 0], 30, roof)).toBe(on);
+    expect(falls.find([0, 0, 0], 30)).toBe(below);
+  });
+
   it('never have more to do than can be drawn', () => {
     const falls = new Falls();
     for (let i = 0; i < SCRAPS + 9; i++) falls.drop([i, 0, 0]);
