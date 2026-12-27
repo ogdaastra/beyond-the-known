@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, renameSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { extname, join } from 'node:path';
 
@@ -9,15 +9,32 @@ const BITS = ['128k', '192k'] as const;
 /** Downloads are kept here, so that cutting again needs no network. */
 const kept = process.env['SOUND_SOURCES'] ?? '/tmp/sound-sources';
 
+/** One file out of a library that is kept with git: `https://.../name.git#version:path`. */
+function unshelved(file: string, path: string): void {
+  const [, remote = '', version = '', name = ''] = /^(.*?\.git)#(\w+):(.*)$/.exec(file) ?? [];
+  const shelf = join(kept, createHash('sha1').update(remote).digest('hex').slice(0, 16) + '.git');
+  const git = (...args: string[]) =>
+    execFileSync('git', ['--git-dir', shelf, ...args], { maxBuffer: 1 << 30 });
+  if (!existsSync(join(shelf, 'shallow'))) {
+    execFileSync('git', ['init', '-q', '--bare', shelf]);
+    git('config', 'remote.origin.url', remote);
+    // Only the list of what there is. Each file is fetched when it is first asked for.
+    git('fetch', '-q', '--depth=1', '--filter=blob:none', 'origin', version);
+  }
+  writeFileSync(path + '.part', git('cat-file', 'blob', `${version}:${name}`));
+}
+
 /** The path of a source on this computer. Each is downloaded once. */
 export function fetched(file: string): string {
   if (!/^https:/.test(file)) return file;
   const name = createHash('sha1').update(file).digest('hex').slice(0, 16);
-  const path = join(kept, name + (extname(new URL(file).pathname) || '.audio'));
+  const shelved = file.includes('.git#');
+  const path = join(kept, name + (shelved ? '.wav' : extname(new URL(file).pathname) || '.audio'));
   if (existsSync(path)) return path;
   mkdirSync(kept, { recursive: true });
   // Unlike fetch, curl goes through the proxy of a cloud container.
-  execFileSync('curl', ['-sSf', '-A', 'sound-cutter/1.0', '-o', path + '.part', file]);
+  if (shelved) unshelved(file, path);
+  else execFileSync('curl', ['-sSf', '-A', 'sound-cutter/1.0', '-o', path + '.part', file]);
   renameSync(path + '.part', path);
   return path;
 }
@@ -40,7 +57,9 @@ export function decode(
   const bytes = execFileSync(
     'ffmpeg',
     [
-      ...['-v', 'error', '-i', path, '-ac', String(channels), '-ar', String(RATE)],
+      // The rest of a long tape is not even read.
+      ...['-v', 'error', ...(to ? ['-t', String(to + 1)] : [])],
+      ...['-i', path, '-ac', String(channels), '-ar', String(RATE)],
       // Cut after the filters, so that they have settled by then.
       ...['-af', [...filters, `atrim=${String(from)}${to ? `:${String(to)}` : ''}`].join(',')],
       ...['-f', 'f32le', '-'],

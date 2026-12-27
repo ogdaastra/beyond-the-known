@@ -25,6 +25,7 @@ function journey() {
     brace: vi.fn(),
     hunt: () => false,
     tension: vi.fn(),
+    makeRoom: vi.fn(),
   };
   const director = new MusicDirector(music as unknown as Music, situation);
   director.init({
