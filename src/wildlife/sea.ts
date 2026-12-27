@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { AT_ONCE, type Walls } from '../core/walls';
+import type { Familiars } from './familiar';
 import type { Mote } from './motes';
 import type { Around } from './neighbours';
 import type { Point } from './round';
@@ -37,6 +38,8 @@ export interface Visitor {
   gasp?: number;
   /** They have just whistled, from 0 to 1. The low one is not nearly as plain. */
   whistle?: number;
+  /** Seconds that they have kept still for. */
+  rest?: number;
 }
 
 /** What every animal knows about the sea this frame. */
@@ -56,6 +59,8 @@ export interface Sea {
   readonly rough?: number;
   /** Homes, and vehicles with rooms in them. Nobody swims through any of it. */
   readonly walls: Walls;
+  /** Who has got used to the explorer, and where. */
+  readonly familiars?: Familiars;
   /** Height of the bed, or null where nothing is loaded. */
   floor(x: number, z: number, below?: number): number | null;
   /** Light in the water where something small was disturbed, or silt from the bed. */

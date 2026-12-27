@@ -8,6 +8,8 @@ export const LEANS = 0.0095;
 const [ASIDE, LIFTS] = [0.012, 0.007];
 /** The same for somebody who puts their weight on one leg. */
 const [HIP, HIP_DROPS, HIP_LEANS] = [0.016, 0.004, 0.004];
+/** Metres that they are lower under something heavy, with a suit full of water, and while they lift. */
+const [LOADED, SOAKED, STOOPS] = [0.02, 0.026, 0.075];
 
 /**
  * Carries the eyes with the body: steps, breath, strokes, turns and landings. It moves the camera after
@@ -37,6 +39,7 @@ export class HeadMotion implements GameSystem {
   private readonly jolt = new Spring();
   private readonly reach = new Spring();
   private steps = 0;
+  private swam = false;
   /** How dizzy they are, from 0 to 1. Their head goes round in slow uneven rolls. */
   dizzy = 0;
 
@@ -83,13 +86,19 @@ export class HeadMotion implements GameSystem {
       for (const one of [knees, neck, lean, jolt, reach]) one.set(0);
       return;
     }
-    const { wet, run } = body;
+    const { wet, run, load, sodden, dip } = body;
+    const heavy = 0.9 * load + 0.75 * sodden;
     if (!services.clock.paused) {
       this.amount += (Number(body.mode !== 'piloting') - this.amount) * ease(dt, 12);
       this.float += (Number(body.mode === 'swimming') - this.float) * ease(dt, 2.5);
       // The knees give on landing, and take a moment to straighten.
       if (body.landed > 1.5) knees.speed -= Math.min(2, (body.landed - 1) * 0.19);
-      if (body.steps !== this.steps && body.pace > 0.3) jolt.speed -= 0.02 + 0.1 * run;
+      if (body.steps !== this.steps && body.pace > 0.3)
+        jolt.speed -= 0.02 + 0.1 * run + 0.05 * heavy * (1 - 0.5 * run);
+      // Out of the water they weigh again what they weigh, and more.
+      const swims = body.mode === 'swimming' || body.mode === 'diving';
+      if (this.swam && (body.mode === 'walking' || body.mode === 'running')) knees.speed -= 0.75;
+      if (body.mode !== 'airborne') this.swam = swims;
       this.steps = body.steps;
       if (body.struck) jolt.speed -= 0.55;
       knees.step(dt, 0, 11, 0.72);
@@ -110,8 +119,8 @@ export class HeadMotion implements GameSystem {
     const turn = body.gait * 2 * Math.PI;
     const step = body.pace * (1 - wet);
     // A walker is highest over the foot, and a runner between one foot and the other.
-    const walk = step * (1 - run);
-    const bounce = step * run;
+    const walk = step * (1 - run) * (1 + heavy);
+    const bounce = step * run * (1 + 0.3 * heavy);
     const rise =
       -0.0125 * Math.cos(2 * turn - 0.35) * walk + 0.03 * Math.cos(2 * turn - 3.5) * bounce;
     const across = Math.sin(turn - 0.2) * (0.0125 * walk + 0.02 * bounce);
@@ -137,7 +146,10 @@ export class HeadMotion implements GameSystem {
         wet * (1 - this.float) * 0.012 * drift(now * 0.55, 8) +
         clamp(knees.value, -0.22, 0.06) +
         0.02 * jolt.value -
-        HIP_DROPS * Math.abs(weight) +
+        HIP_DROPS * Math.abs(weight) -
+        LOADED * load -
+        SOAKED * sodden -
+        STOOPS * dip +
         LIFTS * sea.up,
       -0.03 * body.pull - 0.045 * body.kick - 0.035 * reach.value,
     );
@@ -149,11 +161,12 @@ export class HeadMotion implements GameSystem {
         neck.value * 0.3 +
         0.5 * jolt.value -
         0.012 * reach.value -
-        0.05 * body.bow +
+        0.05 * body.bow -
+        0.014 * dip +
         body.tip +
         wet * 0.005 * drift(now * 0.5, 14),
       0.0024 * Math.sin(turn - 0.4) * step * (1 + 0.6 * run) + 0.004 * climb * Math.cos(hand),
-      -0.0028 * Math.sin(turn - 0.2) * step * (1 + run) +
+      -0.0028 * Math.sin(turn - 0.2) * step * (1 + run) * (1 + 1.1 * heavy) +
         lean.value -
         // Never up, down or round: what is in the middle of the view stays there.
         LEANS * sea.aside -

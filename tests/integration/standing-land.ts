@@ -15,19 +15,23 @@ export interface StandingLand {
 
 /**
  * The real land, laid down once for all the tests in a file. Making it solid takes seconds, so do
- * not build it again for each test: take `fresh()` in `beforeEach`.
+ * not build it again for each test: take `fresh()` in `beforeEach`. With `under` the land under the
+ * land is made solid too.
  */
-export async function layLand(wanted: (x: number, z: number) => boolean): Promise<StandingLand> {
+export async function layLand(
+  wanted: (x: number, z: number) => boolean,
+  { under = false } = {},
+): Promise<StandingLand> {
   const [physics, ground] = [await createRapierPhysics(), new Ground()];
   const from = join(import.meta.dirname, '../../public/streamed');
   for (const file of readdirSync(from)) {
-    const name = /^land_([ew])(\d+)_([ns])(\d+)\.bin$/.exec(file);
-    if (!name) continue;
-    const x = Number(name[2]) * (name[1] === 'w' ? -1 : 1);
-    const z = Number(name[4]) * (name[3] === 'n' ? -1 : 1);
+    const name = /^(?:land|(under))_([ew])(\d+)_([ns])(\d+)\.bin$/.exec(file);
+    if (!name || (name[1] && !under)) continue;
+    const x = Number(name[3]) * (name[2] === 'w' ? -1 : 1);
+    const z = Number(name[5]) * (name[4] === 'n' ? -1 : 1);
     if (!wanted(x, z)) continue;
     const tile = await readTile(gunzipSync(readFileSync(join(from, file))), false);
-    ground.add(x, z, tile);
+    if (!name[1]) ground.add(x, z, tile);
     if (!tile.solid) continue;
     physics.addCollider({
       group: 'terrain',

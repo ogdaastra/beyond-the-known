@@ -95,6 +95,8 @@ class Palm implements Rest {
   /** Where it lies in the world, and which way that faces. */
   readonly at = new Vector3();
   readonly normal = new Vector3();
+  /** Along that wall, the way that the fingers point. */
+  readonly points = new Vector3(0, 1, 0);
   /** From the eyes to where it was last, once it is taken away. */
   readonly off = new Vector3();
   /** How much each finger has to bend to lie on what is under it, and does by now. */
@@ -401,6 +403,7 @@ export class Feeler {
     ray.set(-Math.sin(who.yaw), 0, -Math.cos(who.yaw));
     fingers.set(0, 1, 0).addScaledVector(ray, mix(0.4, 0.95, slides));
     fingers.addScaledVector(normal, -fingers.dot(normal)).normalize();
+    palm.points.copy(fingers);
     // Of a wall at their side only the fingers and the heel of the hand touch anything.
     return ramp(1 - Math.abs(ray.dot(normal)), 0.35, 1);
   }

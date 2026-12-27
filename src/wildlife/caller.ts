@@ -1,6 +1,7 @@
 import type { Vec3 } from '../contracts';
 import { through, type Pane } from '../core/panes';
 import { Countenance } from './countenance';
+import { Familiar } from './familiar';
 import { settle } from './land';
 import { within } from './neighbours';
 import type { Point } from './round';
@@ -136,6 +137,8 @@ export class Caller {
   spread = 0;
   /** Set for one frame. */
   act: 'hello' | 'dart' | null = null;
+  /** What it makes of whoever lives there. */
+  familiar = new Familiar();
   /** It has gone, and can be forgotten. */
   gone = false;
   /** It would like another window. Whoever sent it here gives it one. */
@@ -219,6 +222,8 @@ export class Caller {
     const watched = shown && acos(clamp(on, -1, 1)) < LOOKS;
     this.met = watched ? this.met + dt : max(0, this.met - 2 * dt);
     const { speed = 0, turn = 0 } = host ?? {};
+    const { known } = this.familiar;
+    if (shown) this.familiar.meets(far);
     const still = speed < 0.35 && turn < 0.7;
     this.calm = still ? this.calm + dt : max(0, this.calm - (speed > 1 || turn > 2.5 ? 9 : 1) * dt);
     this.bright = !!host && !host.dim;
@@ -254,7 +259,7 @@ export class Caller {
         const turned = (gx * (at[0] - eye[0]) + gz * (at[2] - eye[2])) / max(0.3, wide) < 0.75;
         // It comes out for somebody who has kept still, whether or not they look this way. Until
         // then it only does while their back is turned.
-        const patience = PATIENCE - min(this.trusts, 3);
+        const patience = (PATIENCE - min(this.trusts, 3)) * (1 - 0.5 * known);
         if (this.lost > 3) this.restless = true;
         else if (this.darts && this.calm > patience) {
           this.bold = true;
@@ -273,10 +278,10 @@ export class Caller {
         const all = this.bold ? 0.05 + 0.075 * this.since * min(3, this.trusts) : 0;
         want = min(max(ways.shows, middle - 0.08), ways.shows + all);
         pace = this.bold ? 0.7 : 1;
-        const sudden = speed > 1.1 || turn > 2.6;
+        const sudden = speed > 1.1 + known || turn > 2.6 + 2 * known;
         const close = far < ways.off + NOSE && speed > 0.5;
         const enough = this.bold ? 20 + 14 * this.trusts : 11;
-        if (shown && (close || (this.bold ? sudden : this.met > 0.4))) this.dart();
+        if (shown && (close || (this.bold ? sudden : this.met > 0.4 + 3 * known))) this.dart();
         else if (this.lost > 1.5) this.become('lurking');
         else if (this.since > enough) {
           // It has seen all there is, or nobody has looked up. Then another window may do better.

@@ -83,7 +83,9 @@ import { Fingertrap } from './player/fingertrap';
 import { Hitch } from './player/hitch';
 import { FirstPersonKit } from './player/first-person-kit';
 import { HeadMotion } from './player/head-motion';
+import { digits } from './player/arm-model';
 import { SuitWear } from './player/suit-wear';
+import { HandPrints } from './world/handprints';
 import { BrowserInput, FirstPersonController, KeepStill } from './player';
 import { LAND } from './player/player-save';
 import { InteractionSystem, ScannerSystem } from './gameplay';
@@ -166,6 +168,7 @@ import { Memories, Night, TIRED } from './dream';
 import { FurnishPage, RefitPage } from './expedition/refit-page';
 import { findLook } from './expedition/find-look';
 import { LivingSamples } from './expedition/samples';
+import { HeavyInHand } from './expedition/heavy-in-hand';
 import { SuppliesInHand } from './expedition/supplies-in-hand';
 import { Atlases } from './expedition/atlases';
 import { Breath } from './expedition/breath';
@@ -183,6 +186,7 @@ import { PhotosPage } from './expedition/photos-page';
 import { Skimmer } from './expedition/skimmer';
 import { Snapper, subjectOf } from './expedition/snapper';
 import { SurvivalSystem, type Rescue } from './expedition/survival-system';
+import { SwumLight } from './expedition/swum-light';
 import { WayBack } from './expedition/way-back';
 import { Whistling } from './expedition/whistle';
 import { WhistledBack } from './expedition/whistled-back';
@@ -301,6 +305,7 @@ declare global {
       deepLife?: DeepLife;
       hitch?: Hitch;
       suits?: SuitWear;
+      handPrints?: HandPrints;
       openLife?: OpenLife;
       giantLife?: GiantLife;
       dealings?: Dealings;
@@ -750,6 +755,7 @@ async function boot(): Promise<void> {
             drive: () => (hands?.masking || hands?.atWork || hitch?.on ? null : skimmer.hand()),
           }),
           still: () => Math.max(calm.amount, trap?.hold ?? 0),
+          burden: () => hands?.burden ?? 1,
           drawn: (now) => trap?.drawn(now) ?? null,
           clings: (now) => hitch?.drawn(now) ?? null,
           ride: () => vehicles?.ride() ?? cabs?.ride() ?? cityParts?.lifts.ride() ?? null,
@@ -1864,6 +1870,16 @@ async function boot(): Promise<void> {
       if (delta > 0) supplies.expect(item);
     });
     bus.on('save:loaded', expect);
+    const heavy = new HeavyInHand();
+    // What the first wrecks give, before anybody has found one.
+    heavy.expect('itm_hull_panel');
+    systems.push({
+      id: 'heavy-in-hand',
+      order: SYSTEM_ORDER.gameplay,
+      dispose() {
+        heavy.dispose();
+      },
+    });
     systems.push({
       id: 'supplies-in-hand',
       order: SYSTEM_ORDER.gameplay,
@@ -1910,6 +1926,7 @@ async function boot(): Promise<void> {
         outside: () => elsewhere(),
       },
       supplies,
+      heavy,
       within: () => cabs?.within() ?? null,
       fins: () => (kit?.loadout.swimSpeed ?? 1) > 1,
       suit: () => kit?.wornIn('body')?.id ?? null,
@@ -1962,6 +1979,8 @@ async function boot(): Promise<void> {
       },
     });
     hands = kitInHand;
+    const handPrints = new HandPrints({ palms: () => kitInHand.feels, digits });
+    persistence.register(handPrints.prints.saveProvider());
     if (habitats) habitats.basin = kitInHand;
     const head = new HeadMotion(
       () => kitInHand.motion,
@@ -2019,7 +2038,19 @@ async function boot(): Promise<void> {
       eyelids.blink(0.6 + 0.4 * strength);
       kitInHand.flinch();
     });
+    const swum = new SwumLight({
+      out: () =>
+        ['swimming', 'diving'].includes(player.movementMode) &&
+        !elsewhere() &&
+        !vehicles?.active &&
+        !cabs?.aboard &&
+        !habitats?.here(),
+      lamp: () => !!gear.shining,
+      still,
+    });
+    persistence.register(swum.swum.saveProvider());
     systems.push(
+      swum,
       new Seeps(() => settings.values.reducedMotion),
       ...(localLight
         ? [
@@ -2036,6 +2067,7 @@ async function boot(): Promise<void> {
       ...(cityParts?.systems ?? []),
       receiver,
       kitInHand,
+      handPrints,
       {
         id: 'wrist-in-view',
         order: SYSTEM_ORDER.ui,
@@ -2175,11 +2207,27 @@ async function boot(): Promise<void> {
     };
     const homeWalls = kit && new HomeWalls(kit.habitats);
     const veils = new Veils(senses);
+    /** Every home, and the water that they first came down in, where they were only now and then. */
+    const haunts = () => {
+      const hour = sky?.seconds ?? clock.elapsed;
+      const homes = kit?.habitats.homes ?? [];
+      return [
+        { at: world.spawnPoint(), seconds: clock.elapsed / 3 },
+        ...homes.map(({ origin, pieces }) => ({
+          at: origin,
+          seconds: Math.min(
+            clock.elapsed,
+            Math.max(0, ...pieces.map(({ since }) => hour - (since ?? hour))),
+          ),
+        })),
+      ];
+    };
     const sea = new LivingSea(
       {
         ...senses,
         structures: () => [...(homeWalls?.all() ?? []), ...(cabs?.hulls() ?? [])],
         gnawed: (id, share) => vehicles?.gnawed(id, share),
+        haunts: () => haunts(),
       },
       pod && {
         pod,
@@ -2231,6 +2279,7 @@ async function boot(): Promise<void> {
       sea,
     );
     persistence.register(openLife.bonds.saveProvider());
+    persistence.register(sea.familiars.saveProvider());
     tenants = new Tenants(sea, openLife);
     const lost =
       kit &&
@@ -2549,6 +2598,7 @@ async function startScene(
     const leftBreath = systems.find((system) => system instanceof LeftBreath);
     const scenery = systems.find((system) => system instanceof Scenery);
     const reefs = systems.find((system) => system instanceof Reefs);
+    const swum = systems.find((system) => system instanceof SwumLight);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
     const horizons = systems.find((system) => system instanceof Horizons);
@@ -2558,6 +2608,7 @@ async function startScene(
     const memories = systems.find((system) => system instanceof Memories);
     const night = systems.find((system) => system instanceof Night);
     const suits = systems.find((system) => system instanceof FirstPersonKit)?.wears;
+    const handPrints = systems.find((system) => system instanceof HandPrints);
     window.__BTK__ = Object.assign(services, {
       ...(livingSea && { livingSea }),
       ...(livingLand && { livingLand }),
@@ -2568,6 +2619,7 @@ async function startScene(
       ...(giantLife && { giantLife }),
       ...(hitch && { hitch }),
       ...(suits && { suits }),
+      ...(handPrints && { handPrints }),
       ...(dealings && { dealings }),
       ...(windowLife && { windowLife }),
       ...(slopeLife && { slopeLife }),
@@ -2580,6 +2632,7 @@ async function startScene(
       ...(leftBreath && { leftBreath }),
       ...(scenery && { scenery }),
       ...(reefs && { reefs }),
+      ...(swum && { swum }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),
       ...(horizons && { horizons }),

@@ -37,6 +37,8 @@ export interface ControllerOptions {
   readonly risingCurrent?: (feet: Vec3) => boolean;
   readonly hasReserve?: () => boolean;
   readonly inAirStream?: (feet: Vec3) => boolean;
+  /** The part of their pace on foot that is left under something heavy. 1 is all of it. */
+  readonly burden?: () => number;
   /** Multipliers from worn equipment. 1 is the bare suit. */
   readonly suit?: () => {
     readonly airCapacity: number;
@@ -923,7 +925,9 @@ export class FirstPersonController implements GameSystem {
       this.delta[2] = -cos * 0.45 * dt;
       this.delta[1] = CLIMB_SPEED * haul(body.position[1]) * dt;
     } else {
-      own.walk(dt, wayX, wayZ, speed, body.grounded);
+      // What weighs on them never makes a jump any shorter.
+      const burden = body.grounded ? (this.options.burden?.() ?? 1) : 1;
+      own.walk(dt, wayX, wayZ, speed * burden, body.grounded);
       this.delta[0] = velocity[0] * dt;
       this.delta[2] = velocity[2] * dt;
       if (body.grounded && this.jumpBuffer > 0) {
