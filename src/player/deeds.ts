@@ -24,6 +24,8 @@ export interface Grip {
   readonly thumb: number;
   /** It is the other way round in the right hand, so that a handle stays clear of the palm. */
   readonly flips?: boolean;
+  /** One side of it is not like the other, so the right hand has the mirror image of it. */
+  readonly mirrors?: true;
   /** Where its mouth is instead, once it is shut under a lid. */
   readonly spout?: Vector3;
 }
@@ -114,14 +116,17 @@ const grips = {
   ),
   itm_ember_flask: round(0.032, 0.045, [0, 0.09, 0]),
   // The roll upright in the fist, with the pad hanging from it and away from the palm.
-  itm_field_dressing: grip(
-    { base: [-HALF, 0, HALF], yaw: -0.35 },
-    [-0.021, 0.031, 0.0075],
-    [0.044, 0.004, -0.036],
-    [0.026, 0.001, 0.004],
-    wrapped(0.03),
-    0.6,
-  ),
+  itm_field_dressing: {
+    ...grip(
+      { base: [-HALF, 0, HALF], yaw: -0.35 },
+      [-0.021, 0.031, 0.0075],
+      [0.044, 0.004, -0.036],
+      [0.026, 0.001, 0.004],
+      wrapped(0.03),
+      0.6,
+    ),
+    mirrors: true,
+  },
   itm_suit_patch: grip(
     { turn: [0, 0, -HALF] },
     [0, 0, 0],

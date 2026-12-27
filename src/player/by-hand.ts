@@ -146,10 +146,11 @@ export class ByHand {
     held.position.copy(grip.at);
     held.quaternion.copy(grip.turn);
     thing.root.quaternion.copy(grip.base);
+    thing.root.scale.x = main && grip.mirrors ? -1 : 1;
     if (main) {
       held.position.x *= -1;
-      const { x, y, z, w } = held.quaternion;
-      held.quaternion.set(x, -y, -z, w);
+      mirrored(held.quaternion);
+      if (grip.mirrors) mirrored(thing.root.quaternion);
       if (grip.flips) thing.root.quaternion.premultiply(turn.set(0, 1, 0, 0));
     }
     held.visible = false;
@@ -205,3 +206,5 @@ function once(what: () => void): () => void {
     what();
   };
 }
+
+const mirrored = (turn: Quaternion) => turn.set(turn.x, -turn.y, -turn.z, turn.w);
