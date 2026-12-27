@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { Ear } from './ear';
+import { Familiar } from './familiar';
 import { chance, settle, type Ground } from './land';
 import { within } from './neighbours';
 import type { Point } from './round';
@@ -20,6 +21,18 @@ const LOOKS = 3.4;
 const TRUSTS = 45;
 /** Seconds that they keep away from where somebody drove them off. */
 const SHY = 60;
+/**
+ * How well they have to know somebody for one of the young to go and look at them, seconds that it
+ * stays and that it then has had enough, and metres from which it does and at which it stops.
+ */
+const CURIOUS = 0.5;
+const VISITS = 22;
+const HAS_SEEN = 80;
+const DARES = 14;
+const STOPS = 1.75;
+/** How well for them to take somebody in among them, when something hunts, and from how far off. */
+const OURS = 0.7;
+const TAKES_IN = 10;
 
 export interface Grazer {
   readonly rover: Rover;
@@ -50,6 +63,12 @@ export class Pasture {
   startled = false;
   /** Set for one frame, as one of them answers somebody. */
   answers = false;
+  /** What they make of the explorer. Whoever looks after them may know better. */
+  familiar = new Familiar();
+  /** Which of the young has gone to look at somebody, or -1. */
+  scout = -1;
+  /** Seconds that it has been with them, or less than 0 until any of them would like to. */
+  private visit = 0;
   private readonly ear = new Ear(0.7);
   private looking = 0;
   /** Seconds for which they mind somebody less, because they were told to. */
@@ -123,7 +142,8 @@ export class Pasture {
     const n = floor(hour / MEAL);
     [middle[0], middle[2]] = this.meadow(n);
     this.wait = (n + 1) * MEAL - hour;
-    this.shy = this.looking = this.trust = 0;
+    this.shy = this.looking = this.trust = this.visit = 0;
+    this.scout = -1;
     this.mood = sea.night > 0.5 ? 'asleep' : 'grazing';
     each.forEach((one, i) => {
       const turn = seed + n + i * 2.39996;
@@ -155,6 +175,35 @@ export class Pasture {
     }
   }
 
+  /** One of the young leaves the others for somebody that all of them know, if that one keeps still. */
+  private wonder({ visitor }: Sea, dt: number): void {
+    const { each, scout, familiar } = this;
+    if (this.visit < 0) this.visit = min(0, this.visit + dt);
+    const welcome =
+      this.mood === 'grazing' &&
+      familiar.known > CURIOUS &&
+      visitor.near &&
+      !visitor.craft &&
+      (visitor.rest ?? 0) > (scout < 0 ? 6 : 0) &&
+      this.visit < VISITS * (0.6 + familiar.known);
+    if (!welcome) {
+      if (scout >= 0) this.visit = -HAS_SEEN;
+      this.scout = -1;
+      return;
+    }
+    if (scout >= 0) {
+      if (apart(each[scout]?.rover.position ?? visitor.position, visitor.position) < 4)
+        this.visit += dt;
+      return;
+    }
+    if (this.visit < 0) return;
+    let least = DARES;
+    each.forEach(({ rover, young }, i) => {
+      const far = apart(rover.position, visitor.position);
+      if (young && i !== this.host && far < least) [least, this.scout] = [far, i];
+    });
+  }
+
   /** `hour` is the planet's own count of seconds. */
   update(sea: Sea, dt: number, hour = sea.time): void {
     const { middle, spot, look, seed, each } = this;
@@ -169,7 +218,9 @@ export class Pasture {
     const loud = clamp(visitor.noise + max(0, visitor.speed - 1.6) * 0.45) * visitor.quiet;
     const lead = each[0]?.rover.position ?? middle;
     this.heed(sea, dt, lead);
-    const nerve = this.trust ? 0.6 : 1;
+    const { known } = this.familiar;
+    this.familiar.meets(nearest);
+    const nerve = (this.trust ? 0.6 : 1) * (1 - 0.68 * known);
     const crowded = nearest < (LEAVE + (visitor.craft ? 1.5 : 0) + 8 * loud) * nerve;
     const { threat } = this;
     this.threat = null;
@@ -181,14 +232,14 @@ export class Pasture {
     if ((hunter ?? crowded) && calm) {
       this.startled = true;
       this.mood = 'closing';
-      this.wait = hunter ? 7 : 3.2;
+      this.wait = hunter ? 7 : 3.2 - 1.4 * known;
     } else if (this.mood === 'closing') {
       if (hunter) this.wait = max(this.wait, 4);
       if (this.wait <= 0) {
         this.mood = crowded ? 'leaving' : 'grazing';
         this.move(crowded ? visitor.position : null);
         this.wait = 9;
-        this.shy = crowded ? SHY : 0;
+        this.shy = crowded ? SHY * (1 - 0.7 * known) : 0;
       }
     } else if (this.mood === 'leaving') {
       if (this.wait <= 0) this.mood = 'grazing';
@@ -205,6 +256,17 @@ export class Pasture {
         [middle[0], middle[2]] = this.meadow(n);
         this.wait = max(8, (n + 1) * MEAL - hour);
         for (const one of each) one.wait = min(one.wait, 2.5 * chance(one.turn));
+      }
+    }
+    this.wonder(sea, dt);
+    const { scout } = this;
+    // With something about that hunts, somebody that they know belongs in the middle as well.
+    if (hunter && this.mood === 'closing' && known > OURS && !visitor.craft && visitor.near) {
+      const [x, , z] = visitor.position;
+      const pull = 1 - Math.exp(-1.2 * dt);
+      if (hypot(x - middle[0], z - middle[2]) < TAKES_IN) {
+        middle[0] += (x - middle[0]) * pull;
+        middle[2] += (z - middle[2]) * pull;
       }
     }
     const danger = hunter?.position ?? visitor.position;
@@ -250,6 +312,18 @@ export class Pasture {
         look[1] = p[1] + 0.35;
         [goal[0], goal[2]] = [p[0], p[2]];
         [pace, grip] = [0.4, 1.2];
+      } else if (i === scout) {
+        // Not quite straight up to them, and with its eyes on their face all the time.
+        const v = visitor.position;
+        const off = max(0.3, hypot(p[0] - v[0], p[2] - v[2]));
+        const round = 0.35 * sin(time * 0.3 + i);
+        const [ox, oz] = [(p[0] - v[0]) / off, (p[2] - v[2]) / off];
+        spot[0] = v[0] + (ox * cos(round) - oz * sin(round)) * STOPS;
+        spot[1] = max(bed + CROPS * one.size, v[1] - 0.3 + 0.08 * sin(time * 0.9));
+        spot[2] = v[2] + (oz * cos(round) + ox * sin(round)) * STOPS;
+        for (const k of [0, 1, 2] as const) look[k] = v[k];
+        [goal[0], goal[2]] = [p[0], p[2]];
+        [pace, grip] = [apart(p, v) > 4 ? 1.1 : 0.5, 1.3];
       } else {
         const there = hypot(goal[0] - p[0], goal[2] - p[2]) < 1;
         // The way there hardly counts.
@@ -274,7 +348,7 @@ export class Pasture {
           one.crops = Math.floor(bite / (PI * 2)) !== Math.floor((bite - dt * 1.1) / (PI * 2));
         }
       }
-      if (this.looking && this.mood === 'grazing' && i !== host) {
+      if (this.looking && this.mood === 'grazing' && i !== host && i !== scout) {
         for (const k of [0, 1, 2] as const) {
           spot[k] = p[k];
           look[k] = visitor.position[k];

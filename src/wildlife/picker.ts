@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { Familiar } from './familiar';
 import type { Falls, Scrap } from './falls';
 import { chance, flat, settle, Walker, type Footing, type Ground } from './land';
 import type { Point } from './round';
@@ -9,6 +10,9 @@ const { cos, max, min, sin, sqrt } = Math;
 const SMELLS = 34;
 const PACE = 0.34;
 const HURRY = 0.85;
+/** How well one has to know somebody to look for scraps round their feet, and from how far off. */
+const KNOWS = 0.4;
+const COMES = 8;
 
 export type PickerMood = 'searching' | 'fetching' | 'carrying' | 'tucked' | 'buried';
 
@@ -33,6 +37,8 @@ export class Picker {
   found = false;
   seated = false;
   load: Scrap | null = null;
+  /** What it makes of the explorer. Whoever looks after it may know better. */
+  familiar = new Familiar();
   private wait: number;
   private turn: number;
   private readonly goal: Point = [0, 0, 0];
@@ -95,15 +101,17 @@ export class Picker {
     const p = walker.position;
     this.wait -= dt;
     const haste = visitor.speed + 4 * visitor.noise;
+    const { known } = this.familiar;
+    const far = visitor.near ? apart(p, visitor.position) : Infinity;
+    this.familiar.meets(far);
     if (wary > 0.5 && this.mood !== 'buried') {
       this.mood = 'buried';
       this.digs = !this.land;
       this.drop();
     } else if (
       this.mood !== 'buried' &&
-      visitor.near &&
-      haste > 1.2 &&
-      apart(p, visitor.position) < 1.8 + 0.8 * min(4, haste)
+      haste > 1.2 + 1.4 * known &&
+      far < (1.8 + 0.8 * min(4, haste)) * (1 - 0.5 * known)
     ) {
       this.mood = 'tucked';
       this.wait = 3 + 3 * chance(this.turn);
@@ -137,6 +145,11 @@ export class Picker {
           this.turn += 2.39996;
           this.aim(ground.radius * sqrt(chance(this.turn)));
           this.wait = 14 + 8 * chance(this.turn);
+          // Where somebody sits still for long there is always something in the sand that has come up.
+          if (known > KNOWS && !visitor.craft && (visitor.rest ?? 0) > 6 && far < COMES) {
+            goal[0] = visitor.position[0] + 0.75 * sin(this.turn);
+            goal[2] = visitor.position[2] + 0.75 * cos(this.turn);
+          }
         }
         break;
       }

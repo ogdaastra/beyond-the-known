@@ -2163,11 +2163,27 @@ async function boot(): Promise<void> {
     };
     const homeWalls = kit && new HomeWalls(kit.habitats);
     const veils = new Veils(senses);
+    /** Every home, and the water that they first came down in, where they were only now and then. */
+    const haunts = () => {
+      const hour = sky?.seconds ?? clock.elapsed;
+      const homes = kit?.habitats.homes ?? [];
+      return [
+        { at: world.spawnPoint(), seconds: clock.elapsed / 3 },
+        ...homes.map(({ origin, pieces }) => ({
+          at: origin,
+          seconds: Math.min(
+            clock.elapsed,
+            Math.max(0, ...pieces.map(({ since }) => hour - (since ?? hour))),
+          ),
+        })),
+      ];
+    };
     const sea = new LivingSea(
       {
         ...senses,
         structures: () => [...(homeWalls?.all() ?? []), ...(cabs?.hulls() ?? [])],
         gnawed: (id, share) => vehicles?.gnawed(id, share),
+        haunts: () => haunts(),
       },
       pod && {
         pod,
@@ -2219,6 +2235,7 @@ async function boot(): Promise<void> {
       sea,
     );
     persistence.register(openLife.bonds.saveProvider());
+    persistence.register(sea.familiars.saveProvider());
     tenants = new Tenants(sea, openLife);
     const lost =
       kit &&

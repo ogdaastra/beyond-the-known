@@ -8,6 +8,7 @@ import {
 import { through, type Pane } from '../core/panes';
 import { beyond, Caller, manners, type CallerHabit, type Host, type Post } from './caller';
 import { Cast } from './cast';
+import type { Familiars } from './familiar';
 import type { GiantLife } from './giant-life';
 import { flat } from './land';
 import type { LivingSea, Senses } from './living-sea';
@@ -72,6 +73,7 @@ export class WindowLife implements GameSystem {
   private cast: Cast<CallerHabit> | null = null;
   private readonly off: Unsubscribe[] = [];
   private readonly sea: Sea;
+  private readonly familiars: Familiars;
   private readonly eye: Point = [0, 0, 0];
   private readonly gaze: Point = [0, 0, 1];
   private readonly was: Point = [0, 0, 0];
@@ -93,6 +95,7 @@ export class WindowLife implements GameSystem {
     private readonly random: () => number = Math.random,
   ) {
     this.sea = living.sea;
+    this.familiars = living.familiars;
     this.wait = this.some(FIRST);
   }
 
@@ -231,6 +234,8 @@ export class WindowLife implements GameSystem {
     const from = post && this.start(habit, post, panes);
     if (!post || !from) return false;
     const caller = new Caller(habit, post, from, this.random);
+    // One of them has a memory of its own, for whoever has stroked it.
+    if (habit !== 'asks_for_touch') caller.familiar = this.familiars.of(habit, post.pane.at);
     this.caller = caller;
     this.clear = true;
     const around = { caller, near: (at: Vec3) => flat(at, post.pane.at) < OWN };
