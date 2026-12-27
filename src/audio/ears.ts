@@ -9,7 +9,9 @@ import {
 import type { Both } from './two-ears';
 import type { WebAudio } from './web-audio';
 
-const { abs, exp, hypot, log, max, min, random, sin } = Math;
+const { abs, exp, hypot, log, max, min, sin } = Math;
+/** Looked up each time, so that a test can say what comes of it. */
+const random = () => Math.random();
 const ramp = (n: number, from: number, to: number) => {
   const t = max(0, min(1, (n - from) / (to - from)));
   return t * t * (3 - 2 * t);
