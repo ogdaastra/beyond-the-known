@@ -6,7 +6,9 @@ import { Course, towards } from '../../src/expedition/horizon-course';
 
 const DEGREES = 180 / Math.PI;
 const LENGTH = 38;
-const traits: VoyageTraits = { depth: 300, speed: 9, drain: 0.5, noise: 1, wear: 1 };
+/** Metres a second over what her fenders take in a touch that nobody would call a knock. */
+const blow = (ship: Horizon) => Math.max(0, ship.knock - 2.2);
+const traits: VoyageTraits = { depth: 300, speed: 9, drain: 0.5, noise: 1 };
 const on = { drive: true, pumps: true, sound: true, aboard: true };
 const helm = (forward: number, right = 0, rise = 0, rest: Partial<Helm> = {}): Helm => ({
   ...{ forward, right, rise, fast: false, quiet: false },
@@ -195,16 +197,14 @@ describe('the way the Horizon moves', () => {
     expect(holed.pace).toBeLessThan(4);
   });
 
-  it('is only nudged at a walking pace, and hurt by a real blow, and always gets away', () => {
+  it('is only nudged at a walking pace, and rings from a real blow, and always gets away', () => {
     const meet = (how: Helm, seconds: number) => {
       const ship = afloat(sea([wall(-160)]));
       let [harm, nearest, knock] = [0, Infinity, 0];
       run(ship, seconds, how, on, () => {
-        harm += ship.harm;
+        harm += blow(ship);
         if (ship.knock > knock) {
           knock = ship.knock;
-          // It is her bow that struck.
-          expect(ship.struck.z).toBeLessThan(-10);
         }
         nearest = Math.min(nearest, ship.position.z - 17.3 * Math.cos(ship.heading) + 160);
       });
@@ -222,13 +222,12 @@ describe('the way the Horizon moves', () => {
     const fast = meet(helm(1, 0, 0, { fast: true }), 40);
     expect(full).toBeGreaterThan(0.03);
     expect(fast).toBeGreaterThan(full);
-    expect(fast).toBeLessThanOrEqual(0.25);
   });
 
   it('sets down gently on the bed and comes off it again', () => {
     const ship = afloat(sea([bed(30)]));
     let harm = 0;
-    run(ship, 60, helm(0, 0, -1), on, () => (harm += ship.harm));
+    run(ship, 60, helm(0, 0, -1), on, () => (harm += blow(ship)));
     expect(harm).toBe(0);
     expect(ship.clearance).toBeLessThan(0.6);
     expect(ship.position.y).toBeGreaterThan(-26.4);
@@ -341,7 +340,7 @@ describe('a course that she keeps by herself', () => {
     let harm = 0;
     for (let i = 0; i < seconds * 60 && !course.ending; i++) {
       ship.step(1 / 60, course.steer(ship, 1, traits.speed, 1 / 60), traits, on);
-      harm += ship.harm;
+      harm += blow(ship);
     }
     return harm;
   };

@@ -596,7 +596,6 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
     vessel.power.charge = Math.max(0, vessel.power.charge - used - lights * dt);
     machine.flow += (-(used / dt + lights) - machine.flow) * Math.min(1, 2 * dt);
     this.hear(machine, dt);
-    this.hurt(vessel, motion);
     if (manned) this.strain(vessel, motion, dt);
     // Afloat with nobody in it there is nothing left to work out.
     if (!manned && motion.light && motion.speed < 0.05 && motion.depth < 2.4) motion.asleep = true;
@@ -644,21 +643,6 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
     this.cue('atlas_servo');
   }
 
-  private hurt(vessel: Vessel, motion: Atlas): void {
-    if (motion.harm <= 0 || vessel.broken) return;
-    const left = vessel.hull - motion.harm;
-    vessel.hull = Math.max(0, left);
-    if (left <= 0) this.breaks(vessel, motion);
-    else
-      this.warn(
-        'fall',
-        true,
-        false,
-        this.live(vessel)
-          ? `That hurt the frame. Hold ${this.key('jump')} on the way down to land softly.`
-          : 'That hurt the frame. The jets need a charged cell to catch a fall.',
-      );
-  }
   private breaks(vessel: Vessel, motion: Atlas): void {
     const wet = motion.depth > 1.2;
     this.cue('hull_breach');

@@ -30,7 +30,6 @@ export interface WalkerTraits {
   /** Charge used each second at that walk. */
   readonly drain: number;
   readonly noise: number;
-  readonly wear: number;
   /** 1 is the sole it was built with. */
   readonly grip: number;
   /** How hard the jets push, next to the pair it was built with. */
@@ -150,10 +149,9 @@ const SQUAT = 0.86;
 const ROUND = 0.52;
 /** Seconds of jet that it may use in the open air before its feet are on the ground again. */
 const RESERVE = 1.25;
-/** Metres per second that it lands at with the brake on, that it takes on its legs, and unharmed. */
+/** Metres per second that it lands at with the brake on, and that it takes on its legs. */
 const SETDOWN = 4.6;
 const HARD = 6.8;
-const SOUND = 9;
 /** Metres per second up a wall, and from the wall to the hips. */
 const CLIMB = 1.05;
 const CLOSE = 1.28;
@@ -279,7 +277,6 @@ export class Atlas {
   mode: Mode = 'stand';
   load = 0;
   noise = 0;
-  harm = 0;
   knock = 0;
   asleep = false;
   halt: Edge = null;
@@ -416,7 +413,7 @@ export class Atlas {
     this.tilt.still(Math.asin(clamp(a.x * cos - a.z * sin, -1, 1)));
     for (const spring of [this.sway, this.drop, this.twist, this.look, ...this.head])
       spring.still();
-    this.turning = this.wound = this.load = this.noise = this.harm = this.knock = this.jets = 0;
+    this.turning = this.wound = this.load = this.noise = this.knock = this.jets = 0;
     this.still = this.stunned = this.shy = this.crouch = this.pushed = this.charged = 0;
     this.bent = this.round = 0;
     this.stepping = this.asleep = this.buoyed = false;
@@ -531,7 +528,7 @@ export class Atlas {
     traits: WalkerTraits,
     state: { readonly powered: boolean; readonly sound: boolean },
   ): number {
-    this.harm = this.knock = 0;
+    this.knock = 0;
     if (this.footfalls.length) this.footfalls = [];
     if (this.asleep) {
       this.remember();
@@ -1551,7 +1548,7 @@ export class Atlas {
       if (hit && hit.normal[1] < STEEP) {
         const into = velocity.dot(b.fromArray(hit.normal));
         if (into < 0) {
-          this.bump(-into, traits);
+          this.bump(-into);
           velocity.addScaledVector(b, -into * 1.05);
         }
       }
@@ -1581,14 +1578,14 @@ export class Atlas {
         // Its tanks are full again by the time that it stands, unless they no longer hold.
         if (!this.buoyed || shallow || (pilot?.drop && sound)) {
           this.buoyed = false;
-          this.comeDown(ground, traits);
+          this.comeDown(ground);
           return;
         }
         path.y = Math.max(path.y, ground.point[1] + FRAME.hip);
         velocity.y = Math.max(0, velocity.y);
       } else this.slide(ground, pilot);
     }
-    this.trail(dt, ground, traits);
+    this.trail(dt, ground);
   }
 
   /** Down on ground that is too steep to stand on: hands into it, or else down along it. */
@@ -1606,13 +1603,13 @@ export class Atlas {
   }
 
   /** Legs while there is nothing under them. */
-  private trail(dt: number, ground: Strike | null, traits: WalkerTraits): void {
+  private trail(dt: number, ground: Strike | null): void {
     const { velocity, path, wet } = this;
     const down = Math.max(0, -velocity.y);
     const look = 0.8 + down * 0.45;
     const near = ground ?? this.under(path.x, path.z, path.y, FRAME.hip + look);
     const ready = near ? 1 - smooth(near.distance, FRAME.hip, FRAME.hip + look) : 0;
-    const hard = down > HARD && !!near && wet <= 0 && traits.wear >= 0;
+    const hard = down > HARD && !!near && wet <= 0;
     const rising = smooth(velocity.y, 0.5, 3);
     for (const foot of this.feet) {
       const kick = Math.sin(this.age * (wet > 0 ? 1.5 : 2.4) + (foot.side > 0 ? 0 : Math.PI));
@@ -1646,13 +1643,12 @@ export class Atlas {
   }
 
   /** Its feet meet the ground, and all that weight comes down on them. */
-  private comeDown(ground: Strike, traits: WalkerTraits): void {
+  private comeDown(ground: Strike): void {
     const speed = Math.max(0, -this.velocity.y);
     this.touchdown(ground, speed);
     if (speed <= HARD) return;
     this.stunned = 0.75 + Math.min(0.6, (speed - HARD) * 0.06);
     this.knock = speed;
-    if (speed > SOUND) this.harm = Math.min(0.3, (speed - SOUND) * 0.012 * traits.wear);
   }
   private touchdown(ground: Strike, speed: number): void {
     const { path, velocity, feet } = this;
@@ -1732,9 +1728,8 @@ export class Atlas {
       if (this.bow === 0) this.mode = this.stepping && flat > 0.25 ? 'walk' : 'stand';
     }
   }
-  private bump(speed: number, traits: WalkerTraits): void {
+  private bump(speed: number): void {
     this.knock = Math.max(this.knock, speed);
-    if (speed > SOUND) this.harm = Math.min(0.3, (speed - SOUND) * 0.012 * traits.wear);
   }
 
   private facing(turn: Quaternion): number {
