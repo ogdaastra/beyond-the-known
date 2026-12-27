@@ -12,13 +12,14 @@ const { max } = Math;
  * hides most of what is left, and quiet clothing takes the edge off all of it.
  *
  * Whoever breathes gives themselves away by that alone, so a breath that is held takes most of the
- * first half. It does nothing about a lamp or a hurry. A gasp is as good as a motor.
+ * first half. It does nothing about a lamp or a hurry. A gasp is as good as a motor, and so is a
+ * whistle.
  */
 export function showing(visitor: Visitor, bright: boolean): number {
-  const { speed, noise, craft, cover, quiet, held = 0, gasp = 0 } = visitor;
+  const { speed, noise, craft, cover, quiet, held = 0, gasp = 0, whistle = 0 } = visitor;
   const loud = clamp(noise * 1.2 + Math.max(0, speed - 1.3) * 0.35) * quiet;
   const there = (craft ? 0.6 : 0.5) * (1 - HIDES * held);
-  const plain = clamp(there + 0.5 * max(loud, 0.8 * gasp) + (bright ? 0.35 : 0));
+  const plain = clamp(there + 0.5 * max(loud, 0.8 * gasp, 0.9 * whistle) + (bright ? 0.35 : 0));
   return plain * (1 - 0.8 * cover) * (0.7 + 0.3 * quiet);
 }
 

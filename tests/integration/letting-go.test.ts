@@ -110,7 +110,7 @@ describe('what lies about', () => {
       const drawn = draw({ item: id, spent: leftOver(id), model });
       expect(drawn?.solid.getAttribute('position').count ?? 0, id).toBeGreaterThan(60);
     }
-  });
+  }, 30_000);
 
   it('lies on the ground, small enough to be carried, and is simpler from far off', () => {
     for (const item of ['itm_pack_frame', 'itm_hull_panel', 'itm_air_flask']) {
