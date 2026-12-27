@@ -63,6 +63,8 @@ export interface ControllerOptions {
    * against. Fills in the metres of this step, or returns false.
    */
   readonly borne?: (feet: Vec3, out: [number, number, number]) => boolean;
+  /** The shortest way out of an animal that something `room` metres thick has got into, or false. */
+  readonly fends?: (at: Vec3, room: number, out: [number, number, number]) => boolean;
   /** How still they hold for something that they have a hand on, from 0 to 1. */
   readonly still?: () => number;
   /** Something in the water has hold of them, and moves them to where their eyes should be next. */
@@ -106,6 +108,10 @@ const CROUCH_EYE = 1.05;
 /** A swimmer lies in the water, with the same room over the eye as somebody on their feet. */
 const LOW_HEIGHT = 0.66;
 const LOW_EYE = 0.48;
+/** Metres that the skin of a large animal stays away from the middle of them. */
+const GIRTH = 0.45;
+/** Metres a second at which they are put out of one, at most. */
+const FENDS = 20;
 /** How much higher the underside of a swimmer is than the feet of somebody who sees as far. */
 const LIFT = STANDING_EYE - LOW_EYE;
 // Start floating at waist depth. Leave enough clearance above the surface to see.
@@ -972,6 +978,7 @@ export class FirstPersonController implements GameSystem {
     }
     if (this.options.borne?.(body.position, this.tossed))
       for (const i of [0, 1, 2] as const) this.delta[i] += this.tossed[i];
+    this.fendOff(body.position, dt);
     // Some physics implementations update the same feet tuple in place.
     const [x, y, z] = body.position;
     this.previous[0] = x;
@@ -1031,6 +1038,19 @@ export class FirstPersonController implements GameSystem {
                 ? 'running'
                 : 'walking';
     this.become(services, mode);
+  }
+
+  /** Nobody gets into the body of an animal, however fast they or it may be. */
+  private fendOff([x, y, z]: Vec3, dt: number): void {
+    const { delta, tossed } = this;
+    const middle = y + (this.low ? LOW_HEIGHT / 2 : GIRTH);
+    const next: Vec3 = [x + delta[0], middle + delta[1], z + delta[2]];
+    if (!this.options.fends?.(next, GIRTH, tossed)) return;
+    // Somebody who is deep in it, after loading a save, comes out in a moment and not at once.
+    const share = Math.min(1, (FENDS * dt) / Math.max(1e-6, Math.hypot(...tossed)));
+    for (const i of [0, 1, 2] as const) delta[i] += tossed[i] * share;
+    // They have come down on it.
+    if (tossed[1] > 0) this.verticalSpeed = Math.max(0, this.verticalSpeed);
   }
 
   /**
@@ -1096,7 +1116,14 @@ export class FirstPersonController implements GameSystem {
     this.height.step(dt, LOW_EYE, this.settling);
     const water = services.world.sampleWater([x, eye, z]);
     const { submerged, depth, stale } = water;
-    this.breathe(services, submerged ? depth : 0, submerged ? dt * IDLE : dt, false, stale);
+    const under = submerged && !this.options.inAirStream?.(body.position);
+    this.breathe(
+      services,
+      submerged ? depth : 0,
+      under ? dt * IDLE : dt,
+      submerged && !under,
+      stale,
+    );
     delta[0] = to.eye[0] - x;
     delta[1] = to.eye[1] - eye;
     delta[2] = to.eye[2] - z;

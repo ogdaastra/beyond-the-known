@@ -1,9 +1,16 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { MathUtils, Vector3 } from 'three';
 import { expect, it } from 'vitest';
+import { FIXED_TIMESTEP_SECONDS, entityId, type InputAction, type Vec3 } from '../../src/contracts';
+import { TypedEventBus } from '../../src/core';
+import { createRapierPhysics } from '../../src/physics';
+import { FirstPersonController } from '../../src/player';
 import { Back } from '../../src/player/back';
+import { Hitch } from '../../src/player/hitch';
 import { breathing } from '../../src/riders-air';
 import { Round, type Point } from '../../src/wildlife/round';
 import { Temper } from '../../src/wildlife/temper';
+import { girth } from '../../src/wildlife/bodies';
 import { Colossus } from '../../src/wildlife/colossus';
 import { Itinerary } from '../../src/wildlife/itinerary';
 import type { Sea } from '../../src/wildlife/sea';
@@ -207,4 +214,198 @@ it('changes over to another round only where nobody sees it', () => {
     was = [...now] as Point;
   }
   expect(changed).toBe(1);
+});
+
+/** Somebody with hands and lungs in real physics, `at` metres to its left, over it and ahead. */
+async function swimmer([left, over, ahead]: Point, fast = 1) {
+  const here = await waiting(10);
+  Object.assign(globalThis, { window: { innerHeight: 720, performance } });
+  const { living, camera } = here;
+  here.step(STEP);
+  const [mount] = living.mounts;
+  const [giant] = living.giants;
+  if (!mount || !giant) throw new Error('It is not there');
+  const start: Point = [0, 0, 0];
+  const middle: Point = [0, 0, 0];
+  mount.place(left, over, ahead, start);
+  mount.place(0, 0, Math.min(0, ahead), middle);
+  const physics = await createRapierPhysics();
+  const held = new Set<InputAction>();
+  const bus = new TypedEventBus();
+  const clock = { frame: 0, elapsed: 0, paused: false };
+  /** The sea is as high as it takes for all of it to be under water. */
+  const surfaceY = start[1] + 2;
+  const services = {
+    ...{ clock, bus, physics },
+    render: { camera, raiseSea: () => undefined },
+    world: {
+      heightAt: () => -500,
+      spawnPoint: () => start,
+      setFocus: () => undefined,
+      sampleWater: (at: Vec3) => {
+        const current: Point = [0, 0, 0];
+        const depth = Math.max(0, surfaceY - at[1]);
+        giant.wash(at, current);
+        return { submerged: depth > 0, depth, surfaceY, current };
+      },
+    },
+    input: {
+      isDown: (key: InputAction) => held.has(key),
+      amount: (key: InputAction) => Number(held.has(key)),
+      wasPressed: () => false,
+      lookDelta: () => [0, 0] as const,
+    },
+  };
+  let nearest = Infinity;
+  const turned = { yaw: 0, pitch: 0 };
+  const player: FirstPersonController = new FirstPersonController({
+    clings: (now) => hitch.drawn(now),
+    inAirStream: () => !!hitch.carrier?.air,
+    suit: () => ({ airCapacity: 1, swimSpeed: fast, runSpeed: 1 }),
+    fends: (at, room, out) => mount.fends?.(at, room, out) ?? false,
+  });
+  const hitch: Hitch = new Hitch({
+    mounts: () => living.mounts,
+    movement: () => player.movementMode,
+    ...{ busy: () => false, needed: () => [false, false] as const },
+    ...{ still: () => false, share: () => 1, offer: () => () => undefined },
+    turn: (yaw, pitch) => {
+      turned.yaw += yaw;
+      turned.pitch += pitch;
+    },
+    fling: (velocity) => {
+      player.fling(velocity);
+    },
+  });
+  player.init(services);
+  hitch.init(services as never);
+  const [dx, dy, dz] = [0, 1, 2].map((k) => (middle[k] ?? 0) - (start[k] ?? 0)) as Point;
+  const provider = player.saveProvider();
+  provider.restore({
+    ...provider.capture(),
+    position: [start[0], start[1] - 1.62, start[2]],
+    mode: 'diving',
+    yaw: Math.atan2(-dx, -dz),
+    pitch: Math.atan2(dy, Math.hypot(dx, dz)),
+  });
+  const at: Point = [0, 0, 0];
+  const dt = FIXED_TIMESTEP_SECONDS;
+  const run = (seconds: number, ...keys: InputAction[]) => {
+    held.clear();
+    for (const key of keys) held.add(key);
+    for (let t = 0; t < seconds; t += dt) {
+      clock.frame++;
+      clock.elapsed += dt;
+      here.step(dt);
+      player.fixedUpdate(dt);
+      hitch.fixedUpdate();
+      player.update(dt, 1);
+      hitch.update(dt);
+      physics.step(dt);
+      for (let z = -2; z > -30; z -= 0.5) {
+        mount.place(0, 0, z, at);
+        const [half] = girth(z);
+        const gap = camera.position.distanceTo(new Vector3(...at)) - 0.8 * half;
+        nearest = Math.min(nearest, gap);
+      }
+    }
+  };
+  return {
+    ...{ run, player, hitch, mount },
+    grab: () => {
+      run(dt);
+      bus.emit('interaction:performed', {
+        ...{ target: entityId('test'), verb: 'cling' },
+      } as never);
+      run(1.5);
+    },
+    nearest: () => nearest,
+    end: () => {
+      physics.dispose();
+    },
+  };
+}
+
+it('gives air to whoever holds on under water, for as long as they do', async () => {
+  const { run, grab, player, hitch, end } = await swimmer([0, 4.5, -8]);
+  run(6);
+  const before = player.air;
+  expect(before).toBeLessThan(0.95);
+  grab();
+  expect(hitch.carrier).not.toBeNull();
+  run(6);
+  expect(player.air).toBe(1);
+  let least = 1;
+  for (let i = 0; i < 90; i++) {
+    run(1);
+    least = Math.min(least, player.air);
+  }
+  expect(hitch.carrier).not.toBeNull();
+  expect(least).toBe(1);
+  end();
+}, 30_000);
+
+it.each([
+  ['its side', [7, 0, -8], []],
+  ['its back', [0, 5, -9], ['swim_down']],
+  ['its belly', [0, -5, -9], ['swim_up']],
+  ['its nose', [0, 0, 9], []],
+] as const)(
+  'lets nobody into its body from %s, however fast',
+  async (_where, from, keys) => {
+    // Far faster than any current that it makes could hold off.
+    const { run, nearest, end } = await swimmer([...from], 5);
+    run(8, 'move_forward', ...keys);
+    expect(nearest()).toBeGreaterThan(0);
+    end();
+  },
+  20_000,
+);
+
+it('is solid down to its flippers, for a swimmer and for a hull', async () => {
+  const { run, mount, end } = await swimmer([0, 9, -8]);
+  const at: Point = [0, 0, 0];
+  const out: Point = [0, 0, 0];
+  for (const room of [0.45, 1.5]) {
+    for (let z = -1; z > -30; z -= 1)
+      for (const lean of [-0.9, -0.4, 0, 0.4, 0.9]) {
+        const [half, high] = girth(z);
+        mount.place(lean * half, 0.8 * high * Math.sqrt(1 - lean * lean), z, at);
+        expect(mount.fends?.(at, room, out)).toBe(true);
+        // One step is enough to be out of it.
+        const next = at.map((v, k) => v + (out[k] ?? 0) * 1.02) as Point;
+        if (mount.fends?.(next, room, out)) expect(Math.hypot(...out)).toBeLessThan(1.2 * room);
+      }
+    mount.place(0, 9, -8, at);
+    expect(mount.fends?.(at, room, out)).toBe(false);
+  }
+  // Every flipper as `trail` in skin.ts has it drawn, at eight moments of its stroke.
+  const skin = mount.skin();
+  const [rest, limb] = ['position', 'limb'].map((name) => skin.getAttribute(name));
+  const down = (beat: number) => Math.cos(beat + 0.5 * (1 - Math.cos(beat)));
+  const up = (beat: number) => Math.max(0, -Math.sin(beat + 0.5 * (1 - Math.cos(beat))));
+  const missed: string[] = [];
+  let points = 0;
+  for (let moment = 0; moment < 8; moment++) {
+    run(0.75);
+    for (let i = 0; rest && limb && i < rest.count; i += 7) {
+      const [x, y, z, t] = [rest.getX(i), rest.getY(i), rest.getZ(i), limb.getX(i)];
+      if (t < 0.15 || z < -32) continue;
+      const row = mount.beat - 0.6 * limb.getY(i) + 0.1 * z;
+      const root = 0.2 * down(row) - 0.08;
+      const lean = root + (0.68 * down(row - 0.9) - 0.2 - root) * t;
+      const from = 2.05 - 0.8 * MathUtils.smoothstep(-z, 12, 22);
+      const part = 0.5 * (lean - root);
+      const far = (Math.abs(x) - from) * (1 - (part * part) / 6);
+      const across = from + far * Math.cos(root + part) - (y + 0.7) * Math.sin(lean);
+      const high = -0.7 + far * Math.sin(root + part) + (y + 0.7) * Math.cos(lean);
+      const back = z + t * (0.75 * up(row) - 0.3 - 0.35 * down(row));
+      mount.place(Math.sign(x) * across, high, back, at);
+      points++;
+      if (!mount.fends?.(at, 0.3, out)) missed.push([x, y, z, t].map((v) => v.toFixed(1)).join());
+    }
+  }
+  expect(points).toBeGreaterThan(300);
+  expect(missed).toEqual([]);
+  end();
 });

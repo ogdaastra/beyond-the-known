@@ -29,4 +29,9 @@ export interface Mount {
   readonly beat: number;
   /** Where a point of the body at rest is now, in the world. */
   place(x: number, y: number, z: number, out: [number, number, number]): void;
+  /**
+   * Its body is solid. For something round that is `room` metres thick to every side of `at`, and has
+   * got into it, this fills in the shortest way out, in metres. False for anybody who is clear of it.
+   */
+  fends?(at: Vec3, room: number, out: [number, number, number]): boolean;
 }

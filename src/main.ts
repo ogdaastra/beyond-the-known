@@ -691,6 +691,10 @@ async function boot(): Promise<void> {
   /** Something very large that they hold on to, or could. */
   let hitch: Hitch | undefined;
   let ridersAir: RidersAir | undefined;
+  let carriers: (() => readonly Mount[]) | undefined;
+  /** Nobody swims, falls or drives through one of them. */
+  const fends = (at: Vec3, room: number, out: [number, number, number]) =>
+    carriers?.().some((one) => one.fends?.(at, room, out)) ?? false;
   const orbit = createDebugOrbitCameraSystem();
   /** They keep their eyes shut, to listen. */
   let eyes: ClosedEyes | undefined;
@@ -796,6 +800,7 @@ async function boot(): Promise<void> {
           laden: () => !!hands && (hands.motion.load > 0.3 || hands.atWork || hands.masking),
           drawn: (now) => trap?.drawn(now) ?? null,
           clings: (now) => hitch?.drawn(now) ?? null,
+          fends,
           ride: () => vehicles?.ride() ?? cabs?.ride() ?? cityParts?.lifts.ride() ?? null,
           // Air that rises under somebody sets them down as gently as a ladder would.
           onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
@@ -1544,6 +1549,7 @@ async function boot(): Promise<void> {
         return { hand: flying !== 'look', push: flying === 'push', upended: invertY, levels };
       },
     );
+    vehicles.fends = fends;
     habitats.harbour = vehicles;
     deposits = new Deposits(interaction, kit, still);
     salvage = new Salvage(interaction, kit, still);
@@ -2462,8 +2468,9 @@ async function boot(): Promise<void> {
     const giants = new GiantLife(senses, sea);
     const slopes = new SlopeLife(senses, sea);
     const depths = soundingLife(senses, sea.sea);
-    let carriers: readonly Mount[] | undefined;
-    const mounts = () => (carriers ??= [...sea.mounts, ...giants.mounts, ...depths.mounts]);
+    let all: readonly Mount[] | undefined;
+    const mounts = () => (all ??= [...sea.mounts, ...giants.mounts, ...depths.mounts]);
+    carriers = mounts;
     ridersAir = new RidersAir(mounts, senses.still);
     hitch = new Hitch({
       mounts,

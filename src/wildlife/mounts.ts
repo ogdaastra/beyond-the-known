@@ -5,7 +5,7 @@ import {
   type Mount,
   type Vec3,
 } from '../contracts';
-import { vents } from './bodies';
+import { flippers, girth, LENGTH, vents } from './bodies';
 import type { Colossus } from './colossus';
 import { SPACING as COLOSSUS_LINK } from './colossus';
 import { LINK, WING } from './giant-bodies';
@@ -107,8 +107,64 @@ const known = ({ id, scanDiscovery }: Kin) => ({
  * hand on it stays there. `tests/e2e/mounts.spec.ts` holds the two against each other. Change them together.
  */
 
+/** How far it is lifted there by the stroke of its tail, and by its nod. */
+const colossusRises = (beat: number, z: number): number => {
+  const tail = min(1.05, max(0, (-z - 9) / 26));
+  return (
+    1.15 * tail * tail * sin(beat * 0.5 + z * 0.1) + 0.14 * soften(-9, 0, z) * sin(beat * 0.5 + 0.6)
+  );
+};
+
+/** The shortest way off one of its flippers, for something at that place on its body at rest. */
+function offFlipper(beat: number, x: number, y: number, z: number, room: number, out: Point) {
+  const out1 = abs(x);
+  for (const one of flippers) {
+    if (z > one.z + 2 + room || z < one.z - 5 - room) continue;
+    const row = beat - 0.6 * one.beat + 0.1 * z;
+    const lean = 0.2 * down(row) - 0.08;
+    const more = 0.68 * down(row - 0.9) - 0.2 - lean;
+    // `skinWing`, the other way round: how far out on the flipper that is.
+    const from = 2.05 - 0.8 * soften(12, 22, -z);
+    let [along, middle] = [0, lean];
+    for (let i = 0; i < 3; i++) {
+      const far = max(0, out1 - from) / cos(middle);
+      along = (from + far - 0.8 * one.half) / (0.2 * one.half + one.long);
+      middle = lean + 0.5 * more * min(1, max(0, along));
+    }
+    const t = min(1, max(0, along));
+    const beyond = (along - 1) * one.long;
+    const high =
+      -0.7 +
+      (max(0, out1 - from) * sin(middle)) / cos(middle) +
+      (0.5 * sin(t * Math.PI * 0.5) - 0.45 * t) * cos(lean + more * t);
+    const swept = z - t * (0.75 * back(row) - 0.3 - 0.35 * down(row));
+    const thick = 0.28 * (1 - 0.6 * t) + room;
+    const ways: readonly (readonly [axis: 0 | 1 | 2, metres: number, sign: number])[] = [
+      [1, thick - abs(y - high), y < high ? -1 : 1],
+      [2, one.z + 1.5 - 4.4 * t + room - swept, 1],
+      [2, swept - (one.z - 1.5 - 2 * t - room), -1],
+      [0, room - beyond, x < 0 ? -1 : 1],
+    ];
+    const least = ways.reduce((a, b) => (b[1] < a[1] ? b : a));
+    if (least[1] <= 0) continue;
+    out.fill(0);
+    out[least[0]] = least[1] * least[2];
+    return true;
+  }
+  return false;
+}
+
 export function colossusMount(kin: Kin, one: Colossus, skin: Skin): Mount {
   const line = new Line(one.spine, COLOSSUS_LINK);
+  /** From the middle of its body at `z` to a point, along its side, its back and its nose. */
+  const local: Point = [0, 0, 0];
+  const seen = (at: Vec3, z: number) => {
+    line.at(z);
+    line.upright();
+    const { mid, side, top, fore } = line;
+    const [x, y, w] = [at[0] - mid[0], at[1] - mid[1], at[2] - mid[2]];
+    [side, top, fore].forEach((way, k) => (local[k] = x * way[0] + y * way[1] + w * way[2]));
+  };
   return {
     ...known(kin),
     ...{ voices: ['giant_'], skin, back: { fore: -2.6, aft: -15, wide: 1.7 } },
@@ -122,11 +178,34 @@ export function colossusMount(kin: Kin, one: Colossus, skin: Skin): Mount {
     place(x, y, z, out) {
       line.at(z);
       line.upright();
-      const tail = min(1.05, max(0, (-z - 9) / 26));
-      const rises =
-        1.15 * tail * tail * sin(one.beat * 0.5 + z * 0.1) +
-        0.14 * soften(-9, 0, z) * sin(one.beat * 0.5 + 0.6);
-      line.put(x, y + rises, max(0, z), out);
+      line.put(x, y + colossusRises(one.beat, z), max(0, z), out);
+    },
+    fends(at, room, out) {
+      let [least, z] = [Infinity, 0];
+      one.spine.forEach((joint, i) => {
+        const far = hypot(at[0] - joint[0], at[1] - joint[1], at[2] - joint[2]);
+        if (far < least) [least, z] = [far, -i * COLOSSUS_LINK];
+      });
+      if (one.far === Infinity || least > 8 + room) return false;
+      for (let i = 0; i < 3; i++) {
+        seen(at, z);
+        z = min(0, max(2 - LENGTH, z + local[2]));
+      }
+      seen(at, z);
+      const y = local[1] - colossusRises(one.beat, z);
+      const [half, high, low] = girth(z);
+      const [wide, tall, long] = [half + room, (y < 0 ? -low : high) + room, 0.4 + room];
+      const share = hypot(local[0] / wide, y / tall, local[2] / long);
+      if (share < 1) {
+        // Straight out from the middle of it, or up for whoever is right there.
+        if (share < 0.05) [local[0], local[1], local[2]] = [0, tall, 0];
+        else
+          for (const k of [0, 1, 2] as const) local[k] = (k === 1 ? y : local[k]) * (1 / share - 1);
+      } else if (!offFlipper(one.beat, local[0], y, z, room, local)) return false;
+      const { side, top, fore } = line;
+      for (const k of [0, 1, 2] as const)
+        out[k] = side[k] * local[0] + top[k] * local[1] + fore[k] * local[2];
+      return true;
     },
   };
 }
