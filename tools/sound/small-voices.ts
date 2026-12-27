@@ -1060,4 +1060,40 @@ const slopes: readonly Blend[] = [
   },
 ];
 
-export const smallVoices: readonly Blend[] = [...swimmers, ...walkers, ...slopes];
+/** Something that has come to live in a machine, and has learned to use what it is made of. */
+const settled: readonly Blend[] = [
+  {
+    name: 'manta-low',
+    water: open,
+    small: [140, 0.7, 1.4],
+    takes: [
+      [zoo.singer([17.64, 19.0], { speed: [0.5, 0.42], fade: [0.6, 1.4] })],
+      [zoo.singer([52.22, 53.88], { speed: [0.46, 0.52], fade: [0.6, 1.5] })],
+      [zoo.singer([5.58, 7.9], { speed: [0.58, 0.5], fade: [0.8, 1.8] })],
+    ],
+  },
+  {
+    name: 'manta-start',
+    water: close,
+    takes: [
+      [
+        zoo.rockfish([10.8, 12.6], { speed: [1.3, 0.8], fade: [0.02, 0.7] }),
+        zoo.singer([22, 23.14], { after: 0.02, speed: [0.95, 0.6], level: 0.6, fade: [0.03, 0.7] }),
+      ],
+      [
+        zoo.rockfish([5.0, 6.82], { speed: [1.3, 0.8], fade: [0.02, 0.7] }),
+        zoo.singer([30, 31.34], { after: 0.02, speed: [0.9, 0.58], level: 0.6, fade: [0.03, 0.8] }),
+      ],
+    ],
+  },
+  {
+    name: 'manta-breath',
+    water: close,
+    takes: [
+      [zoo.spouts([4.76, 7.1], { speed: [0.8, 0.6], below: 1100, fade: [0.9, 1.8] })],
+      [zoo.spouts([14.1, 15.95], { speed: [0.7, 0.5], below: 1100, fade: [0.9, 1.8] })],
+    ],
+  },
+];
+
+export const smallVoices: readonly Blend[] = [...swimmers, ...walkers, ...slopes, ...settled];

@@ -115,7 +115,7 @@ const light = `
     // Under rock there is less of all of it.
     float roofed = 1.0, shaded = 1.0;
     #ifdef SKY_KNOWN
-      roofed = 0.1 + 0.9 * skyOpen;
+      roofed = (0.1 + 0.9 * skyOpen) * skyFound;
       shaded = skyKey;
     #endif
     day += diffuseColor.rgb * vec3(0.06, 0.28, 0.34) * seaTint * upward * seaSun * roofed
@@ -135,7 +135,7 @@ const light = `
         day += (0.06 + 0.94 * diffuseColor.rgb) * vec3(0.064, 0.19, 0.215) * (1.0 - roomed)
           * (0.6 + 0.3 * seaUp.y + 0.35 * dot(seaUp, vec3(0.6, 0.0, 0.8)))
           * smoothstep(3.0, 14.0, depth) * (1.0 - smoothstep(46.0, 64.0, depth))
-          * (1.0 - smoothstep(0.02, 0.3, skyOpen));
+          * (1.0 - smoothstep(0.02, 0.3, skyOpen)) * skyFound;
       #endif
       // What shines in a hall lights the rock round it.
       if (seaGlowCount > 0 && roomed < 1.0)
@@ -187,6 +187,10 @@ const seen = `
     #ifdef SEA_ADDED
       gl_FragColor.rgb *= exp(-seaEyeLoss * wet * SEA_FOG_SCALE);
     #else
+      #ifdef SKY_KNOWN
+        // The water takes its colour on the screen, where half of the light is far more than half as bright.
+        seaFound = sqrt(skyFound);
+      #endif
       gl_FragColor.rgb = seaSee(gl_FragColor.rgb, seaRay, wet * SEA_FOG_SCALE, seaEyeDepth);
     #endif
     #ifdef SEA_COVERS

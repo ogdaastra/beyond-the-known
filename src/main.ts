@@ -96,6 +96,7 @@ import {
 import { withRelief } from './rendering/coast-relief';
 import { Blackout, sightOf } from './rendering/blackout';
 import { Eyelids } from './rendering/eyelids';
+import { Sight } from './sight';
 import { VisorFilm } from './rendering/visor-film';
 import { createCoastFinishes } from './rendering/materials/coast';
 import { plantGeometry } from './rendering/materials/coastal';
@@ -145,6 +146,7 @@ import { Seat } from './expedition/seat';
 import { Printer } from './expedition/printer';
 import { FabricatorMenu } from './expedition/fabricator-menu';
 import { WallProjector } from './expedition/wall-projector';
+import { WindowSelf } from './expedition/window-self';
 import { Workshop } from './expedition/workshop';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
@@ -1324,6 +1326,8 @@ async function boot(): Promise<void> {
         likeness(content.bundle.creatures.find((one) => one.id === id) ?? { habit: undefined }),
     };
     const away = () => chase?.away ?? 0;
+    let airLeft = 1;
+    bus.on('player:dive-changed', ({ breath }) => (airLeft = breath));
     vehicles = new Vehicles(
       uiRoot,
       interaction,
@@ -1335,6 +1339,13 @@ async function boot(): Promise<void> {
       },
       away,
       () => ({ progress: scanning(), spot: interaction.spot }),
+      {
+        looming: () => looming(),
+        chest: () => hands?.motion.fill ?? 0.5,
+        air: () => airLeft,
+        lamp: () => !!gear.shining,
+        palms: () => hands?.palms ?? [],
+      },
     );
     habitats.harbour = vehicles;
     deposits = new Deposits(interaction, kit, still);
@@ -1777,6 +1788,8 @@ async function boot(): Promise<void> {
       snare: () => trap?.snare ?? null,
       clings: () => hitch ?? null,
       sun: () => (sky ? { way: sky.sun, glare: lids?.dazzled ?? 0 } : null),
+      stowaway: () => vehicles?.stowaway ?? null,
+      hulls: (from, way, metres) => vehicles?.felt(from, way, metres) ?? null,
       winces: () => {
         lids?.wince();
         head.startle(0.4);
@@ -1868,6 +1881,18 @@ async function boot(): Promise<void> {
       hearing,
       head,
       eyelids,
+      new WindowSelf({
+        home: () => (elsewhere() && !seat?.taken ? null : (habitats?.mirror ?? null)),
+        wears: () => kit?.wornIn('body')?.id,
+        masked: () => kitInHand.masked,
+        sits: () => !!seat?.taken,
+        hand: (side, out) => !seat?.taken && kitInHand.hold(side, out),
+      }),
+      new Sight(
+        () => nerves().fear,
+        () => kitInHand.raised,
+        () => settings.values.focus,
+      ),
       new Blackout(
         still,
         () => settings.values.headMotion / 100,
@@ -2075,9 +2100,10 @@ async function boot(): Promise<void> {
         player.fling(velocity);
       },
     });
-    stroked = () => openLife.palm;
+    stroked = () => openLife.palm ?? vehicles?.palm ?? null;
     unhand = () => {
       openLife.letGo();
+      vehicles?.letGo();
     };
     systems.push(
       calm,

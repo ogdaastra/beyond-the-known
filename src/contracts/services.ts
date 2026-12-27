@@ -14,6 +14,7 @@ import type {
   PerspectiveCamera,
   Scene,
   Texture,
+  Vector2,
   Vector3,
 } from 'three';
 import type {
@@ -176,6 +177,15 @@ export interface RoomWater {
   readonly bare?: boolean;
 }
 
+/** Something that is seen in a pane of glass. */
+export interface Reflection {
+  /** All of it, where it seems to be. None of it is a part of the world. */
+  readonly root: Object3D;
+  /** The picture of it that the pane shows, and the size in pixels of what the pane is drawn into. */
+  readonly image: { value: Texture | null };
+  readonly size: Vector2;
+}
+
 /** A picture of the world. Four bytes for each point, and the lowest row first. */
 export interface Photograph {
   readonly width: number;
@@ -213,6 +223,13 @@ export interface RenderService {
   /** They look into the sun, from 0 to 1. Their eyes close down for it, and take a while to open up. */
   dazzle?(glare: number): void;
   /**
+   * How afraid they are, which narrows what they see, and how far they look at something in their hand
+   * and not at the world behind it. Both from 0 to 1.
+   */
+  feel?(fear: number, near: number): void;
+  /** How far they are dazzled by coming out of the dark, from 0 to 1. */
+  readonly dazed?: number;
+  /**
    * Their eyes no longer agree. The colours come apart by `split` and the picture sways by `swim`, both
    * from 0 to 1, on everything that is seen, their own hands included.
    */
@@ -246,6 +263,8 @@ export interface RenderService {
    * sea, or 0 in the air. Whatever sits on their face or in their hands is left out. Null goes back.
    */
   setOutside?(depth: number | null): void;
+  /** What a window gives back of a lit room. Drawn before the world, for the pane to lay over it. */
+  setReflection?(reflection: Reflection | null): void;
   /** The camera is in a space with its own sea, air and light, or back under the sky with null. */
   setRealm?(realm: Realm | null): void;
   /** Light up what the scanner is on, and nothing round it. Null takes the light away. */

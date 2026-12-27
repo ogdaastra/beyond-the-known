@@ -45,10 +45,32 @@ const PIECES = { plates: 1, ribs: 5, stones: 2, spars: 5, lames: 4, scales: 3 } 
 const Y = new Vector3(0, 1, 0);
 
 /**
+ * What the hood leaves free once the mask is off. It is only ever seen in a dark window, lit from over
+ * their head, so it is mostly brow, nose and cheeks, with the eyes in the shade.
+ */
+function face(f: Forge, { pipe }: SuitLook): void {
+  const [skin, shade] = [0x8f7466, 0x4c3a34];
+  const ball = (tint: number, r: number, at: Vec3, scale: Vec3) => {
+    f.part(new SphereGeometry(r, 14, 10), tint, { at, scale, grain: 0 });
+  };
+  ball(pipe, 0.1, [0, 0.0, 0.0], [0.82, 1.06, 0.36]);
+  ball(skin, 0.094, [0, -0.004, -0.004], [0.8, 1.04, 0.56]);
+  for (const side of [-1, 1]) {
+    ball(shade, 0.0135, [side * 0.03, 0.014, -0.0475], [1.25, 0.62, 0.5]);
+    ball(skin, 0.022, [side * 0.031, 0.036, -0.042], [1.3, 0.42, 0.7]);
+    ball(skin, 0.024, [side * 0.036, -0.02, -0.036], [1, 0.8, 0.7]);
+  }
+  ball(skin, 0.014, [0, -0.012, -0.062], [0.9, 1.0, 1.1]);
+  ball(skin, 0.011, [0, 0.012, -0.053], [0.8, 2.2, 0.8]);
+  ball(shade, 0.02, [0, -0.046, -0.047], [1.1, 0.22, 0.4]);
+  ball(skin, 0.026, [0, -0.074, -0.03], [1.2, 0.8, 0.8]);
+}
+
+/**
  * Somebody in a seat, for a craft that is seen from outside. They are drawn in one go, and simply:
  * nobody comes closer to them than the glass that they sit behind. `Pilot` gives them a posture.
  */
-export function pilotFigure(look: SuitLook = suitLook(null)): BufferGeometry {
+export function pilotFigure(look: SuitLook = suitLook(null), bare = false): BufferGeometry {
   const { rubber, neoprene, panel: side, pipe, metal: steel, armour, shell, edge } = look;
   const f = new Forge();
   const skin: number[] = [];
@@ -101,18 +123,21 @@ export function pilotFigure(look: SuitLook = suitLook(null)): BufferGeometry {
   // A hood, and a mask over the whole face with one wide window.
   const skull = { at: [0, 0.01, 0.075], grain: 0 } as const;
   f.part(new SphereGeometry(0.118, 18, 14), neoprene, { ...skull, scale: [0.88, 1.12, 1.04] });
-  f.panel(rubber, [0.178, 0.19, 0.1], { at: [0, -0.012, -0.012], grain: 0 }, 0.045);
-  f.panel(pipe, [0.168, 0.118, 0.04], { at: [0, 0.014, -0.05], grain: 0 }, 0.02);
-  f.panel(glass, [0.15, 0.1, 0.05], { at: [0, 0.014, -0.054], tip: 0x2f7f8c, grain: 0 }, 0.022);
-  f.tube(rubber, 0.032, 0.036, 0.045, 12, { at: [0, -0.08, -0.05], turn: [1.4, 0, 0], grain: 0 });
-  // The strap of the mask, and what it is drawn tight with.
-  f.tube(rubber, 0.115, 0.118, 0.036, 20, {
-    at: [0, 0.02, 0.075],
-    scale: [0.92, 1, 1.08],
-    grain: 0,
-  });
-  f.panel(pipe, [0.05, 0.026, 0.014], { at: [0, 0.02, 0.2], grain: 0 }, 0.005);
-  f.box(light, [0.012, 0.012, 0.03], { at: [0.098, 0.055, 0.0], grain: 0 });
+  if (bare) face(f, look);
+  else {
+    f.panel(rubber, [0.178, 0.19, 0.1], { at: [0, -0.012, -0.012], grain: 0 }, 0.045);
+    f.panel(pipe, [0.168, 0.118, 0.04], { at: [0, 0.014, -0.05], grain: 0 }, 0.02);
+    f.panel(glass, [0.15, 0.1, 0.05], { at: [0, 0.014, -0.054], tip: 0x2f7f8c, grain: 0 }, 0.022);
+    f.tube(rubber, 0.032, 0.036, 0.045, 12, { at: [0, -0.08, -0.05], turn: [1.4, 0, 0], grain: 0 });
+    // The strap of the mask, and what it is drawn tight with.
+    f.tube(rubber, 0.115, 0.118, 0.036, 20, {
+      at: [0, 0.02, 0.075],
+      scale: [0.92, 1, 1.08],
+      grain: 0,
+    });
+    f.panel(pipe, [0.05, 0.026, 0.014], { at: [0, 0.02, 0.2], grain: 0 }, 0.005);
+    f.box(light, [0.012, 0.012, 0.03], { at: [0.098, 0.055, 0.0], grain: 0 });
+  }
 
   hang(boneOf('head'));
 
@@ -331,14 +356,18 @@ export class PilotShape {
   private made: BufferGeometry | null = null;
   private look: SuitLook | null = null;
 
-  constructor(private readonly wears: () => string | undefined = () => undefined) {}
+  constructor(
+    private readonly wears: () => string | undefined = () => undefined,
+    /** Without their mask. */
+    private readonly bare = false,
+  ) {}
 
   get geometry(): BufferGeometry {
     const look = suitLook(this.wears());
     if (this.made && look === this.look) return this.made;
     this.dispose();
     this.look = look;
-    return (this.made = pilotFigure(look));
+    return (this.made = pilotFigure(look, this.bare));
   }
   dispose(): void {
     this.made?.dispose();

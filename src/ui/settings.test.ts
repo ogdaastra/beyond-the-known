@@ -88,6 +88,7 @@ it('puts no words in the view of any older journey, and keeps the choice of a ne
     preset: undefined,
     brightNights: undefined,
     motionBlur: undefined,
+    focus: undefined,
   };
   for (const [from, old] of [
     [1, first],
@@ -103,6 +104,7 @@ it('puts no words in the view of any older journey, and keeps the choice of a ne
       preset: 'medium',
       brightNights: false,
       motionBlur: false,
+      focus: true,
     });
     expect(settings.values).not.toHaveProperty('subtitles');
   }

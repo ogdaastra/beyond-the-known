@@ -293,6 +293,13 @@ export function gripped(rail: Matrix4, side: -1 | 1, out: Pose, thick = 0.0205):
   out[SPREAD] = out[REACH] = out[STRAIGHT] = 0;
   out[ELBOW] = 0.45;
 }
+/** The other way round: from the palm of a hand to the middle of the rail that it would close on. */
+export function railIn(palm: Matrix4, side: -1 | 1): Matrix4 {
+  palm.decompose(ex, rounded, ey);
+  const [x, y, z] = wraps[0];
+  ex.add(ez.set(-side * x, y, z).applyQuaternion(rounded));
+  return palm.compose(ex, rounded, ey.set(1, 1, 1));
+}
 const small = new Quaternion();
 export function roll(out: Pose, x: number, y: number, z: number): void {
   small.set(x / 2, y / 2, z / 2, 1).normalize();
