@@ -14,9 +14,10 @@ import {
 import { TypedEventBus } from '../../src/core';
 import { carried } from '../../src/expedition/bedrock';
 import { Expedition } from '../../src/expedition/expedition';
-import type { Vessel } from '../../src/expedition/fleet';
+import type { Berth, Vessel } from '../../src/expedition/fleet';
 import { DECK, GANGWAY, LADDER_FOOT, POOLSIDE } from '../../src/expedition/horizon-plan';
 import { Horizons } from '../../src/expedition/horizons';
+import { Reserve } from '../../src/expedition/reserve';
 import { Vehicles } from '../../src/expedition/vehicles';
 import type { Ground } from '../../src/world/terrain/ground';
 import { layLand, type StandingLand } from './standing-land';
@@ -741,3 +742,46 @@ it('turns to somebody who swims beside it, without its wings in the rock, and ta
   game.run(4);
   expect(game.mantas.palm).toBeNull();
 });
+
+it('lets its pilot out beside the dock it has just left, which takes it again from close by', () => {
+  const at: Vec3 = [DEEP[0], -12, DEEP[2]];
+  const dock: Berth = {
+    key: 'dock',
+    at,
+    heading: 0,
+    power: new Reserve(100, 0, () => 0),
+    step: at,
+  };
+  /** Boarded through the hatch, and let go of. */
+  const leaves = () => {
+    physics = land.fresh();
+    const game = alone(at, 0, { piloted: false });
+    game.expedition.fleet.berths = () => [dock];
+    game.vessel(2).berth = dock;
+    game.mantas.useDock('dock');
+    game.run(4);
+    expect(game.vessel(2).berth).toBeNull();
+    return game;
+  };
+  const gap = ({ vessel }: ReturnType<typeof play>) =>
+    new Vector3(...vessel(2).position).distanceTo(new Vector3(...at));
+  const asks = (game: ReturnType<typeof play>) => {
+    game.press('interact');
+    game.run(6);
+    expect(game.vessel(2).piloted).toBe(false);
+    return game.vessel(2).berth;
+  };
+
+  expect(asks(leaves())).toBeNull();
+
+  const close = leaves();
+  close.run(10, ['move_forward'], () => gap(close) < 3);
+  expect(asks(close)).toBe(dock);
+
+  // Once it has been well away, it is taken in from as far off as ever.
+  const back = leaves();
+  back.run(20, ['move_back'], () => gap(back) > 10);
+  back.run(20, ['move_forward'], () => gap(back) < 7);
+  expect(gap(back)).toBeGreaterThan(5);
+  expect(asks(back)).toBe(dock);
+}, 60_000);
