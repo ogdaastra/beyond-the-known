@@ -5,15 +5,20 @@ import { drawLess, enter, record, use, type Host } from './field';
 const known = () =>
   (window as Host).__BTK__?.discovery.recordedDiscoveries().map((r) => r.discovery);
 
-for (const region of ['arrival_basin', 'submerged_ruins'])
+// The first region has so many that one test would take longer than a slow machine is given.
+for (const [region, part, parts] of [
+  ['arrival_basin', 1, 2],
+  ['arrival_basin', 2, 2],
+  ['submerged_ruins', 1, 1],
+] as const)
   test(
-    `every find with a place of its own can be recorded and kept in ${region}`,
+    `every find with a place of its own can be recorded and kept in ${region} (${String(part)}/${String(parts)})`,
     { tag: '@long' },
     async ({ page }) => {
       await page.setViewportSize({ width: 480, height: 270 });
       await enter(page);
       await drawLess(page);
-      const finds = await page.evaluate(
+      const all = await page.evaluate(
         (region) =>
           (window as Host).__BTK__?.content.bundle.discoveries
             .filter((d) => d.region === region && d.location && !d.deprecated)
@@ -22,6 +27,9 @@ for (const region of ['arrival_basin', 'submerged_ruins'])
             .map((d) => d.id) ?? [],
         region,
       );
+      expect(all.length).toBeGreaterThan(7);
+      const half = Math.ceil(all.length / parts);
+      const finds = all.slice(half * (part - 1), half * part);
       // Some of them only mean something to an explorer who has met the same thing elsewhere.
       await page.evaluate((finds) => {
         const { content, discovery } = (window as Host).__BTK__ ?? {};
@@ -30,7 +38,6 @@ for (const region of ['arrival_basin', 'submerged_ruins'])
             for (const earlier of prerequisites)
               if (!finds.includes(earlier)) discovery?.record(earlier as DiscoveryId);
       }, finds);
-      expect(finds.length).toBeGreaterThan(7);
       for (const id of finds) await test.step(id, () => record(page, id));
       await expect(page.locator('.save-controls')).toContainText('Saved on this device');
       await page.evaluate(() => (window as Host).__BTK__?.persistence.list());

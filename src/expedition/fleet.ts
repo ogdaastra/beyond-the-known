@@ -2,7 +2,7 @@ import type { Color, Quaternion, Vector3 } from 'three';
 import { z } from 'zod';
 import type { ItemAmount, ItemDefinition, Vec3, VehicleDefinition } from '../contracts';
 import { craftClass } from './crafts';
-import { Inventory, type StackSize, slotSchema } from './inventory';
+import { Inventory, type Slot, type StackSize, slotSchema } from './inventory';
 import { Livery, liverySchema } from './livery/livery';
 import { FLOAT, type Traits } from './manta';
 import { Reserve } from './reserve';
@@ -194,7 +194,7 @@ export class Vessel {
     readonly definition: VehicleDefinition,
     position: Vec3,
     heading: number,
-    stackSize: StackSize,
+    private readonly stackSize: StackSize,
     now: () => number,
   ) {
     this.position = [...position];
@@ -223,9 +223,14 @@ export class Vessel {
   get charge(): number {
     return this.power.charge / this.power.capacity;
   }
-  /** Whatever is in the claw goes into the hold, on the way or not. */
-  stow(): void {
-    if (this.cargo.add(this.claw)) this.claw = [];
+  /** The hold as it will be with what is in the claw. Asking for it changes nothing. */
+  get stowed(): Slot[] {
+    const slots = this.cargo.capture();
+    if (!this.claw.length) return slots;
+    const hold = new Inventory(slots.length, this.stackSize);
+    hold.restore(slots);
+    hold.add(this.claw);
+    return hold.capture();
   }
   /** The hull no longer holds. Only its tanks still work. */
   get broken(): boolean {
@@ -483,8 +488,6 @@ export class Fleet {
   // -------------------------------------------------------------------------------- Saves
 
   capture(): VesselSave[] {
-    // A block that is still in the air when the game is saved is not lost with it.
-    for (const vessel of this.vessels) vessel.stow();
     return this.vessels.map((vessel) => ({
       id: vessel.id,
       vehicle: vessel.definition.id,
@@ -492,7 +495,8 @@ export class Fleet {
       heading: vessel.heading,
       hull: vessel.hull,
       charge: vessel.power.charge,
-      cargo: vessel.cargo.capture(),
+      // A block that is still in the air when the game is saved is not lost with it.
+      cargo: vessel.stowed,
       bays: vessel.bays.capture(),
       piloted: vessel.piloted,
       lights: vessel.lights,

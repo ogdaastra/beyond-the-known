@@ -83,3 +83,12 @@ export interface SaveSlotSummary {
   /** Permanent death: it ends with the explorer. */
   readonly oneLife: boolean;
 }
+
+/** A moment of the last minutes of play that somebody can go back to. */
+export interface Moment {
+  /** Play time then, and how much of it has gone by since. Seconds. */
+  readonly seconds: number;
+  readonly ago: number;
+  /** What the last rewind left behind, so this one takes it back. */
+  readonly undo: boolean;
+}

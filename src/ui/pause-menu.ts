@@ -4,11 +4,13 @@ import {
   SYSTEM_ORDER,
   type GameSystem,
   type InputAction,
+  type Moment,
 } from '../contracts';
 import { BESIDE, codeName, MENU, onPad, padKeys, shut } from '../core';
 import { createControlHints } from './control-hints';
 import { difficultyField, type Difficulty } from './difficulty';
 import { Layers } from './layers';
+import { rewindPage } from './rewind-page';
 import type { Preferences, Settings } from './settings';
 import { icon, menuAction } from './menu-icons';
 import './waterline.css';
@@ -143,6 +145,11 @@ export function createPauseMenu(
     quit?: () => Promise<boolean>;
     /** Takes somebody who cannot move on to an open place nearby. */
     unstuck?: () => void;
+    /** Goes back a minute or more, for when something has gone wrong. */
+    rewind?: {
+      moments(): Promise<readonly Moment[]>;
+      to(moment: Moment): Promise<boolean>;
+    };
   },
 ): PauseMenu {
   const offerHints = !!story;
@@ -196,7 +203,8 @@ export function createPauseMenu(
   title(keys, 'Keybinds', 'keys-title');
   title(stored, 'Saves', 'saves-title');
   rail.append(home);
-  page.append(options, keys, stored);
+  const past = story?.rewind && rewindPage(story.rewind);
+  page.append(options, keys, stored, ...(past ? [past.view] : []));
   dialog.append(rail, page);
   const instructions = document.createElement('p');
   instructions.setAttribute('role', 'status');
@@ -475,6 +483,16 @@ export function createPauseMenu(
         menuAction(unstuck);
         home.append(unstuck);
       }
+      if (past) {
+        const rewind = button('Rewind', () => {
+          // It reads what there is first, so that the page does not change under their thumb.
+          void past.refresh().then(() => {
+            if (dialog.open) turn(past.view, rewind);
+          });
+        });
+        menuAction(rewind);
+        home.append(rewind);
+      }
       const leave = story?.quit;
       if (leave) {
         const quit = button('Save and quit', () => {
@@ -697,13 +715,13 @@ export function createPauseMenu(
         keys.append(replay);
       }
       cancelCapture();
-      for (const view of [options, keys, stored]) {
+      for (const view of [options, keys, stored, ...(past ? [past.view] : [])]) {
         const close = button('Back', back);
         close.className = 'menu-back';
         view.prepend(close);
         view.querySelector('input, .binding button')?.setAttribute('data-focus', '');
         view.append(
-          view === stored
+          view === stored || view === past?.view
             ? padKeys(['A', 'Choose'], ['B', 'Back'])
             : padKeys(['LB RB', 'Next part'], ['A', 'Change'], ['B', 'Back']),
         );

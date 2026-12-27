@@ -281,11 +281,11 @@ it('fits the arms and the jets of a suit, and only a suit', () => {
 it('saves what is still in the claw as if it lay in the hold', () => {
   const { fleet, vessel } = launched();
   vessel.claw = [{ item: 'itm_iron_slate', count: 2 }];
-  const [saved] = fleet.capture();
-  expect(vessel.claw).toEqual([]);
-  expect(saved?.cargo).toContainEqual({ item: 'itm_iron_slate', count: 2 });
-  fleet.capture();
-  expect(vessel.cargo.count('itm_iron_slate')).toBe(2);
+  for (let i = 0; i < 2; i++)
+    expect(fleet.capture()[0]?.cargo).toContainEqual({ item: 'itm_iron_slate', count: 2 });
+  // Being saved, which happens every few seconds, does not take it out of the claw.
+  expect(vessel.claw).toHaveLength(1);
+  expect(vessel.cargo.count('itm_iron_slate')).toBe(0);
 });
 
 it('begins with a machine, new or from an old save, and keeps what comes of it', () => {

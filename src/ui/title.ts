@@ -30,6 +30,8 @@ export function showTitle(
   menu: StartMenu,
   active: SaveSlotId,
   switchSlot: (slot: SaveSlotId) => void,
+  /** What has just been done to this save, if anything. */
+  news: string | null = null,
 ): () => void {
   const dialog = document.createElement('dialog');
   dialog.className = 'title-screen';
@@ -164,13 +166,15 @@ export function showTitle(
     dialog.removeAttribute('data-confirm');
     actions.replaceChildren();
     if (checkpoint) {
-      status.textContent = slotName(active) + ' · ' + checkpointTime(checkpoint);
+      status.textContent =
+        (news ? news + ' · ' : '') + slotName(active) + ' · ' + checkpointTime(checkpoint);
       button('Continue', () => void launch(false));
     } else status.textContent = slotName(active) + ' · Autosaves on this device';
     button('New game', checkpoint ? confirm : begin);
     button('Manage saves', () => {
       manageSlots(dialog, menu, active, (id, saved) => {
         switchSlot(id);
+        news = null;
         active = id;
         checkpoint = saved;
         home();

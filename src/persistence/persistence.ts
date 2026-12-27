@@ -1,6 +1,7 @@
 import type {
   EventBus,
   GameClock,
+  Moment,
   PersistenceService,
   SaveEnvelope,
   SaveReason,
@@ -17,6 +18,15 @@ import {
   type AnySectionProvider,
 } from './save-envelope';
 
+import {
+  choices,
+  IndexedMoments,
+  isUndo,
+  momentKey,
+  outdated,
+  type MomentKey,
+  type MomentStore,
+} from './moments';
 import { IndexedDBStore, type SlotStore } from './slot-store';
 
 export interface PersistenceDeps {
@@ -32,11 +42,14 @@ export interface PersistenceDeps {
 export class Persistence implements PersistenceService {
   private readonly providers = new Map<string, AnySectionProvider>();
   private readonly revisions = new Map<SaveSlotId, string | undefined>();
+  /** When the game in each slot was begun, which tells its moments from those of another. */
+  private readonly births = new Map<SaveSlotId, string>();
   private tail = Promise.resolve();
 
   constructor(
     private readonly deps: PersistenceDeps,
     private readonly store: SlotStore = new IndexedDBStore(),
+    private readonly past: MomentStore = new IndexedMoments(),
   ) {}
 
   register<T>(provider: SaveSectionProvider<T>): void {
@@ -64,6 +77,16 @@ export class Persistence implements PersistenceService {
     const previous = this.revisions.has(slot) ? this.revisions.get(slot) : current;
     await this.store.write(slot, json, previous);
     this.revisions.set(slot, json);
+    this.births.set(slot, envelope.createdAt);
+  }
+
+  /** Whatever is wrong with the moments must never be in the way of the save itself. */
+  private async forget(slot: SaveSlotId): Promise<void> {
+    try {
+      await this.past.change([], await this.past.keys(slot));
+    } catch {
+      // Without its save, nothing can go back to them.
+    }
   }
 
   /** Inspect only this slot and pin the exact version the player is about to replace. */
@@ -95,6 +118,7 @@ export class Persistence implements PersistenceService {
       });
       prepareRestore(fresh, providers);
       await this.write(slot, fresh, this.revisions.get(slot));
+      await this.forget(slot);
       this.deps.bus.emit('save:completed', { slot, reason: 'checkpoint' });
     });
   }
@@ -141,6 +165,7 @@ export class Persistence implements PersistenceService {
         await this.deps.withPlayerRestore(player, apply);
       else apply();
       this.revisions.set(slot, json);
+      this.births.set(slot, envelope.createdAt);
       this.deps.restoreElapsed?.(envelope.playtimeSeconds);
       this.deps.bus.emit('save:loaded', { slot });
       return true;
@@ -174,6 +199,8 @@ export class Persistence implements PersistenceService {
         : await this.store.read(slot);
       await this.store.remove(slot, previous);
       this.revisions.set(slot, undefined);
+      this.births.delete(slot);
+      await this.forget(slot);
     });
   }
 
@@ -190,7 +217,112 @@ export class Persistence implements PersistenceService {
       const envelope = parseEnvelope(JSON.parse(json));
       prepareRestore(envelope, [...this.providers.values()]);
       await this.write(envelope.slot, envelope, await this.store.read(envelope.slot));
+      await this.forget(envelope.slot);
       return envelope;
     });
+  }
+
+  private capture(slot: SaveSlotId, createdAt: string): SaveEnvelope {
+    return buildEnvelope({
+      slot,
+      gameVersion: this.deps.gameVersion,
+      playtimeSeconds: this.deps.clock.elapsed,
+      now: this.deps.now?.() ?? new Date(),
+      createdAt,
+      providers: [...this.providers.values()],
+    });
+  }
+
+  /** Nothing is checked here, because it runs during play. That is done if it is ever wanted. */
+  async remember(slot: SaveSlotId): Promise<void> {
+    const born = this.births.get(slot);
+    if (born === undefined) return;
+    const now = this.capture(slot, born);
+    const json = JSON.stringify(now);
+    await this.queue(async () => {
+      // The slot may have been given to another game while this one waited.
+      if (this.births.get(slot) !== born) return;
+      const key = momentKey(slot, born, now.playtimeSeconds);
+      const keys = [...(await this.past.keys(slot)), key];
+      const gone = outdated(keys, born, now.playtimeSeconds);
+      await this.past.change(
+        [[key, json]],
+        gone.filter((old) => old !== key),
+      );
+    });
+  }
+
+  moments(slot: SaveSlotId): Promise<readonly Moment[]> {
+    return this.queue(async () => {
+      const born = this.births.get(slot);
+      if (born === undefined) return [];
+      return choices(await this.past.keys(slot), born, this.deps.clock.elapsed);
+    });
+  }
+
+  rewind(slot: SaveSlotId, to: Moment): Promise<number> {
+    return this.queue(async () => {
+      const json = await this.store.read(slot);
+      if (json === undefined) throw new Error('No save to rewind');
+      const saved = parseEnvelope(JSON.parse(json));
+      const born = saved.createdAt;
+      const keys = (await this.past.keys(slot)).filter((key) => key[1] === born);
+      const providers = [...this.providers.values()];
+      const settings = this.providers.get('settings');
+      const wanted = keys
+        .filter((key) => isUndo(key) === to.undo && key[2] <= to.seconds)
+        .sort((a, b) => b[2] - a[2]);
+      for (const key of wanted) {
+        const next = await this.sound(key, saved, providers, settings);
+        if (!next) continue;
+        const [, , seconds, since] = key;
+        // What came after it did not happen, and after an undo neither did what came of the rewind.
+        const from = to.undo ? since : seconds;
+        const gone = keys.filter((old) => isUndo(old) || old[2] > from);
+        const left = to.undo ? undefined : this.leave(slot, born, seconds);
+        await this.write(slot, next, json);
+        // Those that lie ahead of the save are never offered, even if this fails.
+        await this.past.change(left ? [left] : [], gone).catch(() => undefined);
+        return seconds;
+      }
+      throw new Error('No moment can be read');
+    });
+  }
+
+  /** A moment as a save that can be loaded, or null. The settings are not part of the journey. */
+  private async sound(
+    key: MomentKey,
+    saved: SaveEnvelope,
+    providers: readonly AnySectionProvider[],
+    settings: AnySectionProvider | undefined,
+  ): Promise<SaveEnvelope | null> {
+    try {
+      const then = parseEnvelope(JSON.parse((await this.past.read(key)) ?? 'null'));
+      const next: SaveEnvelope = {
+        ...then,
+        updatedAt: (this.deps.now?.() ?? new Date()).toISOString(),
+        sections: {
+          ...saved.sections,
+          ...then.sections,
+          ...(settings && {
+            settings: { version: settings.version, data: settings.capture() as unknown },
+          }),
+        },
+      };
+      prepareRestore(next, providers);
+      return next;
+    } catch {
+      return null;
+    }
+  }
+
+  /** The game as it is now, to come back to. A game too broken for that is not worth keeping. */
+  private leave(slot: SaveSlotId, born: string, since: number): [MomentKey, string] | undefined {
+    try {
+      const now = this.capture(slot, born);
+      return [momentKey(slot, born, now.playtimeSeconds, since), JSON.stringify(now)];
+    } catch {
+      return undefined;
+    }
   }
 }
