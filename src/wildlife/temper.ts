@@ -48,6 +48,8 @@ export class Temper {
   roars = false;
   /** Seconds since then. */
   roared = Infinity;
+  /** How used it is to the explorer, from 0 to 1. Whatever hunts or guards something stays at 0. */
+  known = 0;
   private readonly sight = new Sightline();
   private readonly bristle = new Bristle();
 
@@ -86,7 +88,9 @@ export class Temper {
   /** `at` is where it is, and `post` the middle of its ground. */
   update(sea: Sea, dt: number, at: Vec3, post: Vec3): void {
     const { visitor, around } = sea;
-    const { notices, ground, warns, signs, roars, tries, reach, rests } = this.nature;
+    const { warns, signs, roars, tries, reach, rests } = this.nature;
+    const notices = this.nature.notices * (1 - 0.45 * this.known);
+    const ground = this.nature.ground * (1 - 0.6 * this.known);
     this.act = null;
     this.eased = this.roars = false;
     this.clock += dt;

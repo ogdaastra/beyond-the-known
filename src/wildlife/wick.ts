@@ -1,4 +1,5 @@
 import { Ear } from './ear';
+import { Familiar } from './familiar';
 import { apart, clamp, Rover, type Lamp, type Sea } from './sea';
 import { away, within } from './neighbours';
 import type { Point } from './round';
@@ -10,6 +11,9 @@ const NOTICE = 26;
 /** Metres from which one of them hears a whistle, and seconds for which that is as good as a light. */
 const HEARS = 34;
 const LED = 14;
+/** How well one has to know somebody to come to them in the dark, and how long they keep still. */
+const KNOWS = 0.45;
+const STILL = 6;
 /** Out of sight at any depth. */
 const UNSEEN = 30;
 
@@ -27,6 +31,8 @@ export class Wick {
   glow = 0;
   /** Set for one frame, when it has just been drawn or startled. */
   cry: 'trill' | 'answer' | 'flash' | null = null;
+  /** What it makes of the explorer. Whoever looks after it may know better. */
+  familiar = new Familiar();
   private readonly ear = new Ear(0.4);
   /** Whoever has whistled is as good as a lamp to it, for so many seconds. */
   private led = 0;
@@ -67,8 +73,10 @@ export class Wick {
 
     this.startle = Math.max(0, this.startle - dt);
     this.flash = Math.max(0, this.flash - dt * 1.6);
-    const rush = visitor.near && far < 4 && visitor.speed > 3.4;
-    const roar = visitor.near && far < 11 && visitor.noise > 0.55;
+    const { known } = this.familiar;
+    if (visitor.near) this.familiar.meets(far);
+    const rush = visitor.near && far < 4 - known && visitor.speed > 3.4 + 1.4 * known;
+    const roar = visitor.near && far < 11 - 4 * known && visitor.noise > 0.55 + 0.2 * known;
     if ((rush || roar) && this.mood !== 'startled') {
       this.mood = 'startled';
       this.startle = 7 + (seed % 3);
@@ -106,8 +114,9 @@ export class Wick {
       rover.swim(sea, dt, goal, 5.2 * clamp(this.startle / 4, 0.2), 3.4);
     } else {
       for (const k of [0, 1, 2] as const) this.whom[k] = visitor.position[k];
+      const friend = known > KNOWS && !visitor.craft && (visitor.rest ?? 0) > STILL;
       const lamp = up
-        ? (this.nearest(sea.lamps) ?? (this.led && visitor.near ? this.call : null))
+        ? (this.nearest(sea.lamps) ?? (visitor.near && (this.led || friend) ? this.call : null))
         : null;
       if (lamp) {
         if (this.mood !== 'drawn') {
@@ -120,7 +129,11 @@ export class Wick {
         // In front of the lamp and a little to one side, where it can look into it.
         const angle = seed * 1.7 + sea.time * (0.13 + 0.02 * (seed % 3));
         const reach =
-          (lamp.size ?? 0) * 1.2 + 2.7 + 0.35 * (seed % 4) + 0.4 * Math.sin(sea.time * 0.4 + seed);
+          (lamp.size ?? 0) * 1.2 +
+          2.7 -
+          0.9 * known +
+          0.35 * (seed % 4) +
+          0.4 * Math.sin(sea.time * 0.4 + seed);
         const ahead = d ? reach * 0.9 : 0;
         goal[0] = x + (d?.[0] ?? 0) * ahead + Math.sin(angle) * reach * 0.8;
         goal[1] = y + (d?.[1] ?? 0) * ahead + 0.6 * Math.sin(sea.time * 0.5 + seed * 2) - 0.1;
