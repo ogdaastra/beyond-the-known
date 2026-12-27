@@ -27,6 +27,7 @@ import { held } from './held';
 import { knocks, settles } from './knocks';
 import { mask } from './mask';
 import { plunge } from './plunge';
+import { answers, rings } from './rings';
 import { swallow } from './swallow';
 import { machines, tools } from './tools';
 import { trap } from './trap';
@@ -47,8 +48,8 @@ const blends: Readonly<Record<string, readonly Blend[]>> = {
     ...[...aloud, ...mouthfuls, ...rinsing, ...whistle, ...heft],
     ...trap,
   ],
-  tools: [...machines, ...knocks, ...chime],
-  world: settles,
+  tools: [...machines, ...knocks, ...chime, ...rings],
+  world: [...settles, ...answers],
 };
 const PEAK = 0.9;
 

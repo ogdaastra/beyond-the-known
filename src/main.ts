@@ -256,6 +256,7 @@ import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
+import { beatAnswers } from './beat-answers';
 import { OpenAir } from './open-air';
 import { StormSea } from './storm-sea';
 import { Feeling } from './feeling';
@@ -2542,6 +2543,17 @@ async function boot(): Promise<void> {
           walls: (at) => !!vehicles?.piloted || !!cabs?.aboard || !!enclosureAt(kit, at),
           quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
         }),
+        beatAnswers(
+          audio,
+          services,
+          [deposits, salvage, systems.find((system) => system instanceof Fragments)].flatMap(
+            (each) => (each ? [(ear: Vec3, metres: number) => each.answering(ear, metres)] : []),
+          ),
+          {
+            home: (at) => !!enclosureAt(kit, at),
+            quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
+          },
+        ),
       );
       const director = new MusicDirector(music, {
         scored: () => score.playing,

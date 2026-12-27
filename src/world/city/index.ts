@@ -5,7 +5,7 @@ import { buildCourts } from './courts';
 import type { CityServices } from './mason';
 import { buildObservatory } from './observatory';
 import { buildPlants } from './plants';
-import { poolCourt } from './plan';
+import { poolCourt, rung } from './plan';
 import { buildPools } from './pools';
 import { buildViaduct } from './viaduct';
 import { buildWorks } from './works';
@@ -35,9 +35,9 @@ export function mountCity(services: CityServices) {
   let told = false;
   /** Everything here rings at once. It comes from the floor of the pools, and then from all round. */
   const ring = ([x, y, z]: Vec3) => {
-    const [px, pz] = [196.8, 81];
+    const [px, pz] = rung.at;
     const away = Math.max(1, Math.hypot(px - x, pz - z));
-    if (x < 128 || away > 190) return;
+    if (x < rung.west || away > rung.far) return;
     const near = Math.min(away, 14) / away;
     services.bus.emit('audio:cue', {
       cue: audioCueId(told ? 'city_beat_on' : 'city_beat'),
