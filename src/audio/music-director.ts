@@ -29,6 +29,11 @@ export interface Situation {
   giant(): number;
   /** At the controls of a vehicle. */
   aboard(): boolean;
+  /**
+   * Told of something great the moment that it may be answered, whether or not there is music for it: how
+   * strong it is, from 0 to 1, and what it was, unless it was only heard.
+   */
+  marvel?(strength: number, name?: string): void;
 }
 
 /** Seconds of nothing before a mood may be heard: since any music at all, and since its own last. */
@@ -84,6 +89,9 @@ const SETTLED = 50;
 const TAPE = 60;
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
+
+/** What leaves them without words, and how strongly. */
+const marvels: Partial<Readonly<Record<Mood, number>>> = { wonder: 0.7, majesty: 1 };
 
 /** How bad things are, from every sign of it at once. The worst one leads. */
 export function strainOf(signs: readonly number[]): number {
@@ -270,6 +278,8 @@ export class MusicDirector implements GameSystem {
     if (playing && weight[playing] >= weight[mood]) return;
     if (!playing && this.quiet < rests[mood][0]) return;
     if (!this.rested(mood)) return;
+    const awe = marvels[mood];
+    if (awe) this.situation.marvel?.(awe, once);
     // Each journey writes its own, but the same moment in it is always the same piece.
     const seed = this.heard.size * 13 + Math.floor(now / 7);
     if (!music.play(mood, seed, this.region, theme)) return;

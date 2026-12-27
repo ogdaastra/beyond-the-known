@@ -53,6 +53,7 @@ import {
   Music,
   MusicDirector,
   Ears,
+  Aloud,
   OwnSounds,
   Ringing,
   Space,
@@ -1065,6 +1066,7 @@ async function boot(): Promise<void> {
   let ringing: Ringing | undefined;
   let ears: Space | undefined;
   let own: OwnSounds | undefined;
+  let aloud: Aloud | undefined;
   if (kit && !orbitOnly) {
     /** At the controls. Somebody on their feet in a cabin still hears their own steps. */
     const aboard = () => !!vehicles?.piloted || !!cabs?.driven;
@@ -1076,10 +1078,21 @@ async function boot(): Promise<void> {
       vast: (position) => inHollow([...position]) || inSounding([...position]),
       doors: (from, to) => doorsBetween(kit, from, to),
     }));
-    const machines = new MachineVoices(
-      () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home)),
-      space,
-    );
+    const atWork = () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home));
+    const machines = new MachineVoices(atWork, space);
+    aloud = new Aloud({
+      aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
+      masked: () => !!hands?.masked,
+      holding: () => !!chest?.holding,
+      nerves: () => nerves(),
+      stop: (seconds) => {
+        diver?.stop(seconds);
+      },
+      cooking: () =>
+        atWork()
+          .filter(({ kind, level }) => kind === 'galley' && level > 0)
+          .map(({ position }) => position),
+    });
     own = new OwnSounds(
       {
         mode: () => player.movementMode,
@@ -1179,7 +1192,7 @@ async function boot(): Promise<void> {
       });
     }
     audio.attach(machines);
-    systems.push(space, machines, own, ...soundingVoice(audio, services, aboard));
+    systems.push(space, machines, own, aloud, ...soundingVoice(audio, services, aboard));
   }
   // Carrying and making things. Every part reads the one expedition record.
   let deposits: Deposits | undefined;
@@ -1587,7 +1600,7 @@ async function boot(): Promise<void> {
         () => !!vehicles?.piloted || !!cabs?.aboard,
         still,
         (out, effort) => {
-          own?.breathe(out, effort);
+          if (!aloud?.breathe(out)) own?.breathe(out, effort);
         },
       )),
       (chest = new HeldBreath(
@@ -2184,6 +2197,9 @@ async function boot(): Promise<void> {
             ...(sea?.giants ?? []).map(({ far }) => far),
           ),
         aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
+        marvel: (strength, name) => {
+          aloud?.marvel(strength, name);
+        },
       });
       audio.attach(music);
       persistence.register(director.saveProvider());

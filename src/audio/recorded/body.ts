@@ -140,6 +140,49 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     wet: true,
   }),
   ...spoken('swallow', 'You swallow.', { takes: takes('body/swallow', 3), gain: 0.16, wet: true }),
+  // What gets out of them without a word. Behind the mask it stays in there with them.
+  ...spoken('awe', 'It takes your breath away.', {
+    takes: takes('body/awe', 5),
+    gain: 0.13,
+    vary: 0.03,
+  }),
+  ...spoken('awe_mask', 'It takes your breath away.', {
+    takes: takes('body/awe-mask', 5),
+    gain: 0.15,
+    vary: 0.03,
+    wet: true,
+  }),
+  ...spoken('shaken', 'Your breath shakes.', {
+    takes: takes('body/shaken', 3),
+    gain: 0.12,
+    vary: 0.03,
+  }),
+  ...spoken('shaken_draw', 'Your breath shakes.', {
+    takes: takes('body/shaken-draw', 3),
+    gain: 0.12,
+    vary: 0.03,
+    wet: true,
+  }),
+  ...spoken('shaken_mask', 'Your breath shakes.', {
+    takes: takes('body/shaken-mask', 3),
+    gain: 0.16,
+    vary: 0.03,
+    wet: true,
+  }),
+  // Nobody hears it but them, so water makes it no duller.
+  ...spoken('stomach', 'Your stomach growls.', {
+    takes: takes('body/stomach', 5),
+    gain: 0.12,
+    vary: 0.05,
+    wet: true,
+  }),
+  ...spoken('stomach_smell', 'Your stomach has smelled the food.', {
+    takes: takes('body/stomach', 5),
+    gain: 0.12,
+    vary: 0.05,
+    wet: true,
+  }),
+  cue('suit_shift', { takes: takes('body/shift', 8), gain: 0.09, vary: 0.06 }),
   ...spoken('suit_creak', 'The suit creaks under the weight of water.', {
     takes: takes('body/creak', 6),
     gain: 0.36,
