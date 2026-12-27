@@ -18,6 +18,10 @@ export const DEFAULT_BINDINGS: Readonly<Record<InputAction, readonly string[]>> 
   interact: ['KeyE', 'PadX'],
   scan: ['KeyQ', 'PadLT'],
   use_equipment: ['KeyF', 'PadRT'],
+  // A controller has no button left for it. There the one for the brickie is held (src/expedition/snapper.ts).
+  camera: ['KeyP'],
+  // Only while the camera is up. Its other uses rest then.
+  shutter: ['KeyF', 'Mouse0', 'PadRT'],
   journal: ['KeyJ', 'Tab'],
   inventory: ['KeyV', 'KeyI', 'PadView'],
   lamp: ['KeyL', 'PadY'],

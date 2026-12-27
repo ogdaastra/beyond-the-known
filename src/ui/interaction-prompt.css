@@ -13,6 +13,11 @@
   font: 600 calc(1.125rem * var(--text-scale, 1))/1.5 var(--face);
 }
 
+/* Nobody can look at a photo through it. */
+[data-at-photo] > .interaction-prompt {
+  top: 80%;
+}
+
 .interaction-prompt :is(kbd, i, b) {
   font: inherit;
 }

@@ -24,6 +24,7 @@ import {
   type Finish,
 } from './finishes';
 import { HALF, Smith, TAU, type Pair, type Piece, type Triple } from './smith';
+import { snapper, snapperLever, snapperVial } from './snapper';
 import { squeezeBag, squeezeFoot, squeezeLid } from './squeezebox';
 
 const { abs, cos, sin, sign, PI, max } = Math;
@@ -975,8 +976,11 @@ const drawings = {
 export type HeldName = keyof typeof drawings;
 export const heldNames = Object.keys(drawings) as readonly HeldName[];
 
-/** What is put down instead of held, in the parts of it that move. Each is in units of its own. */
+/** What is put down, or held in both hands, in the parts of it that move. Each is in units of its own. */
 const stood = {
+  snapper,
+  'snapper-lever': snapperLever,
+  'snapper-vial': snapperVial,
   'squeeze-foot': squeezeFoot,
   'squeeze-bag': squeezeBag,
   'squeeze-lid': squeezeLid,

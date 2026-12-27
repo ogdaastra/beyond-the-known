@@ -40,6 +40,7 @@ import { HomeFigures, type Menagerie } from './home-figures';
 import { YOUNG } from './home-life';
 import { WHOLE } from './reef/age';
 import { coatOf, weathered, wiped } from './reef/film';
+import type { Panel } from './wall-shape';
 
 const Y = new Vector3(0, 1, 0);
 const leafSide = Math.PI;
@@ -225,6 +226,24 @@ export class HomeView {
       home,
     );
     this.figures = new HomeFigures(render, habitats, home, () => paint.menagerie);
+  }
+
+  /** What its walls are painted with: the light in there, and how far the air is clear. */
+  get room() {
+    return { color: this.cabin.color, clearance: this.clearance };
+  }
+  /** Everything in there that something can hang on, as it is drawn, in the frame of the home. */
+  panels(): Panel[] {
+    const { root, cabin } = this;
+    root.updateWorldMatrix(true, true);
+    const back = root.matrixWorld.clone().invert();
+    const found: Panel[] = [];
+    root.traverse((one) => {
+      if (!(one instanceof Mesh) || one instanceof InstancedMesh || one.material !== cabin) return;
+      const { geometry, matrixWorld } = one as Mesh;
+      found.push({ geometry, matrix: back.clone().multiply(matrixWorld) });
+    });
+    return found;
   }
 
   /** Too far away for anything small to be seen. */

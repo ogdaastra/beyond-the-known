@@ -25,6 +25,7 @@ import {
   type Unsubscribe,
   type Vec2,
   type Vec3,
+  type Sight,
 } from '../contracts';
 import type { Snare } from './fingertrap';
 import { Body, type BodyMotion } from './body';
@@ -79,6 +80,8 @@ export interface HandWork {
     readonly charge: number;
     /** Its battery is being changed. */
     readonly swapping?: boolean;
+    /** It does not pull: they look through it. */
+    readonly sight?: Sight;
   } | null;
 }
 
@@ -365,6 +368,10 @@ export class FirstPersonKit implements GameSystem {
   /** Their hands are on their mask, or not yet back on the drive: it must not pull them. */
   get masking(): boolean {
     return this.owed;
+  }
+  /** How far something is up at their eyes, to look through. */
+  get sighted(): number {
+    return this.hands?.sighted ?? 0;
   }
   /** The bracelet is on its way up or down, or it is up. */
   get glancing(): boolean {
@@ -798,7 +805,8 @@ export class FirstPersonKit implements GameSystem {
     this.struck = stroke ?? 0;
 
     const climbing = mode === 'climbing';
-    const listening = !snare && input.isDown('use_equipment');
+    // The same key works what is up at their eyes.
+    const listening = !snare && !drive?.sight && input.isDown('use_equipment');
     const scans = !snare && input.isDown('scan');
     const ready = !climbing && !snare && !!options.scanInFocus?.();
     const used = keep === 'used';
@@ -806,7 +814,7 @@ export class FirstPersonKit implements GameSystem {
     const kept = used || (keep === 'carried' && !scans && !ready);
     const using = listening || used || scans;
     const working = stroke !== null && !listening;
-    const free = !using && !working && !snare && hands.towing < 0.05;
+    const free = !using && !working && !snare && hands.full < 0.05;
     if (drive?.swapping && !this.swaps && !using && !working) this.play('swap', true);
     this.swaps = !!drive?.swapping;
     if (reloading && !this.reloads) this.play('reload', true);
@@ -848,7 +856,7 @@ export class FirstPersonKit implements GameSystem {
         !masked &&
         !working &&
         !wrist?.raise &&
-        hands.towing < 0.05 &&
+        hands.full < 0.05 &&
         !drive?.swapping &&
         !reloading &&
         !options.lowered?.() &&
@@ -901,9 +909,9 @@ export class FirstPersonKit implements GameSystem {
     });
     this.attach();
     // Once their mask is done with, the pull starts when their hands are back on the grips.
-    this.owed = !!this.mask?.work || (this.owed && !!drive && !using && hands.towing < 0.9);
-    this.pull(drive?.model ?? null, hands.towing);
-    this.tell(drive?.charge ?? null);
+    this.owed = !!this.mask?.work || (this.owed && !!drive && !using && hands.full < 0.9);
+    this.pull(drive?.model ?? null, hands.full);
+    this.tell(drive?.sight ? null : (drive?.charge ?? null));
     this.carry();
     this.wiping();
     this.sway(
@@ -914,7 +922,8 @@ export class FirstPersonKit implements GameSystem {
         (1 - smooth(wrist?.raise ?? 0) * (0.4 + 0.05 * (wrist?.level ?? 0))) *
         (1 - Math.max(...hands.grips)) *
         (1 - 0.85 * Math.max(...rests.map(({ amount }) => amount))) *
-        (1 - 0.6 * this.shade.amount),
+        (1 - 0.6 * this.shade.amount) *
+        (1 - 0.75 * hands.sighted),
     );
     this.block();
     this.read(step, ready);
@@ -1035,7 +1044,7 @@ export class FirstPersonKit implements GameSystem {
       share: options.share?.() ?? 1,
     });
     this.attach();
-    this.pull(null, hands.towing);
+    this.pull(null, hands.full);
     this.carry();
     if (!helm) return;
     this.read(dt, false);
@@ -1178,7 +1187,7 @@ export class FirstPersonKit implements GameSystem {
   }
 
   private pull(model: Object3D | null, towing: number): void {
-    if (model && model !== this.drive) {
+    if (model && model !== this.drive && (!this.drive || towing <= 0.02)) {
       this.drive?.removeFromParent();
       this.drive = model;
       this.kit?.hands.add(model);
