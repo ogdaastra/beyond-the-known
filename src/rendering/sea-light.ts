@@ -54,6 +54,7 @@ const declarations = `
   uniform float seaTop, seaRestTop, seaTime, seaEyeDepth;
   uniform bool seaDetail;
   uniform vec3 seaShade[3];
+  uniform vec4 seaBands; // Which way the ripples of light run, how strong, and seconds. Hardly ever on.
   uniform vec2 seaShadeSize; // Half the width, then how dark. 0 when nothing is passing.
   float seaBeside(vec2 p, vec2 a, vec2 b) {
     vec2 run = b - a;
@@ -64,6 +65,17 @@ const declarations = `
 `;
 
 const light = `
+  #if defined(LAMBERT) || defined(STANDARD)
+    if (seaBands.z > 0.0) {
+      // With only a splinter of the sun left the air itself throws a pattern, as water does on its bed.
+      vec2 band = seaPosition.xz;
+      float along = dot(band, seaBands.xy), across = dot(band, vec2(-seaBands.y, seaBands.x));
+      float bent = along * 11.0 + 1.9 * sin(across * 0.83 + seaBands.w * 0.9) + 1.2 * sin(across * 2.1 - along * 0.7);
+      float wave = sin(bent + seaBands.w * 8.0) * (0.6 + 0.4 * sin(along * 1.7 - across * 0.6 + seaBands.w * 1.3));
+      outgoingLight *= 1.0 + seaBands.z * wave * (1.0 - smoothstep(0.5, 2.4, fwidth(bent)))
+        * smoothstep(0.35, 0.9, dot(normal, viewMatrix[1].xyz));
+    }
+  #endif
   float seaOver = seaDepthAt(seaPosition);
   if (seaOver > 0.0) {
     float depth = seaOver;
@@ -241,6 +253,7 @@ export function createSeaLight() {
     seaDetail: { value: true },
     seaShade: { value: [new Vector3(), new Vector3(), new Vector3()] },
     seaShadeSize: { value: new Vector2() },
+    seaBands: { value: new Vector4(1, 0, 0, 0) },
     seaWeb: { value: null as Texture | null },
     seaBeam: { value: new Vector3(-0.3, -0.9, 0.3).normalize() },
     /** Sunlight that arrives as a beam, after cloud and the hour. The rest is a glow. */

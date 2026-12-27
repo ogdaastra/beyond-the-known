@@ -42,6 +42,8 @@ export function createWater(
     sunlight: Color;
     sunDirection: Vector3;
     disc: { value: number };
+    /** What stands round the sun once something has gone in front of it. */
+    crown?: { value: number };
   },
   light = createSeaLight(),
 ) {
@@ -88,6 +90,7 @@ export function createWater(
       horizon: { value: sky.horizon },
       zenith: { value: sky.zenith },
       disc: sky.disc,
+      crown: sky.crown ?? { value: 0 },
       airFogScale: sky.airFogScale,
     },
     vertexShader: `
@@ -116,7 +119,7 @@ export function createWater(
       uniform bool detail, ripples;
       uniform sampler2D rippleMap, seaBehind, seaBehindDepth, seaMirror;
       uniform mat4 seaMirrorFrame, seaFrame;
-      uniform float time, airFogScale, seaEyeDepth, chop, pelt, dropClock, seaPasses, disc, dry, seaRough;
+      uniform float time, airFogScale, seaEyeDepth, chop, pelt, dropClock, seaPasses, disc, crown, dry, seaRough;
       uniform mat4 dryFrame;
       uniform vec2 seaLens, seaPixels;
       ${seaOptics}
@@ -299,6 +302,12 @@ export function createWater(
             vec3 light = skyAt(out_) * 1.16;
             float sun = clamp(dot(out_, sunDirection), 0.0, 1.0);
             light += sunlight * disc * (0.5 * pow(sun, 14.0) + 1.4 * pow(sun, 220.0) + 4.0 * pow(sun, 1800.0));
+            if (crown > 0.0) {
+              // A ring of pearl with a hole in it, pulled about by every wave.
+              float off = length(out_ - sunDirection);
+              light += vec3(0.86, 0.92, 1.0) * crown * smoothstep(0.018, 0.034, off)
+                * (1.5 * exp(-off * 34.0) + 0.16 * exp(-off * 8.0));
+            }
             above = shown(light);
           }
           vec3 mirror = reflect(ray, -normal);

@@ -16,7 +16,7 @@ function sea(place: Surrounds = open) {
   const said: string[] = [];
   const levels: number[] = [];
   const listeners = new Map<string, (event: never) => void>();
-  const state = { all: [] as Looming[], place, dens: [] as Vec3[], spoken: false };
+  const state = { all: [] as Looming[], place, dens: [] as Vec3[], spoken: false, awed: 0 };
   const dread = new Dread(
     {
       hush: (quiet: number) => levels.push(quiet),
@@ -27,6 +27,7 @@ function sea(place: Surrounds = open) {
       surrounds: () => state.place,
       dens: () => state.dens,
       spoken: () => state.spoken,
+      awed: () => state.awed,
     },
     () => 0.5,
   );
@@ -218,4 +219,18 @@ it('gets used to something that never looks at them', () => {
   state.all = [beast(15, { minds: true, mood: 'wary' })];
   run(6);
   expect(dread.fear).toBeGreaterThan(first);
+});
+
+it('falls silent for something to look at, without being afraid of it', () => {
+  const { dread, state, heard, said, run } = sea({ ...open, depth: 6, dark: 1 });
+  state.awed = 0.86;
+  run(60);
+  expect(dread.quiet).toBeGreaterThan(0.8);
+  // Whatever was frightening about the place before is all that there is to be afraid of.
+  expect(dread.uneasy).toBeLessThan(0.3);
+  expect(heard).toEqual([]);
+  expect(said).toEqual([]);
+  state.awed = 0;
+  run(30);
+  expect(dread.quiet).toBeCloseTo(dread.uneasy, 1);
 });
