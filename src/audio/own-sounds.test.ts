@@ -1,3 +1,4 @@
+import type { Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import type { GameServices, MovementMode, Vec3 } from '../contracts';
 import type { FlowVoice } from './flow-voice';
@@ -12,6 +13,7 @@ function explorer() {
     masked: false,
     pressed: false,
     y: 2,
+    yaw: 0,
     fear: 0,
     struck: Infinity,
   };
@@ -42,7 +44,11 @@ function explorer() {
     },
     clock: { paused: false },
     audio: { play: (cue: string) => (heard.push(cue), null) },
-    render: {},
+    render: {
+      camera: {
+        getWorldDirection: (to: Vector3) => to.set(Math.sin(state.yaw), 0, Math.cos(state.yaw)),
+      },
+    },
     world: { sampleWater: () => ({ depth: 0 }) },
     input: { wasPressed: (action: string) => action === 'jump' && state.pressed },
   } as unknown as GameServices);
@@ -135,4 +141,27 @@ it('breathes out at home after a fright or a long time away, and not after a ste
   shelter(true);
   run(5);
   expect(sighs()).toBe(2);
+});
+
+it('is heard in its suit when it whips round, and not when it looks about', () => {
+  const { state, frame, heard } = explorer();
+  const cloth = () => heard.filter((cue) => cue === 'suit_shift').length;
+  const turn = (radians: number, seconds: number) => {
+    const frames = Math.round(seconds / STEP);
+    for (let i = 0; i < frames; i++) {
+      state.yaw += radians / frames;
+      frame();
+    }
+  };
+  turn(2 * Math.PI, 6);
+  expect(cloth()).toBe(0);
+  turn(Math.PI, 0.3);
+  expect(cloth()).toBe(1);
+  // Not each time, however restless they are.
+  for (let i = 0; i < 6; i++) turn(i % 2 ? Math.PI : -Math.PI, 0.5);
+  expect(cloth()).toBe(1);
+  turn(0, 25);
+  state.mode = 'swimming';
+  turn(Math.PI, 0.3);
+  expect(cloth()).toBe(1);
 });

@@ -265,34 +265,38 @@ export class Survival implements SurvivalService {
 
   /** Returns why a supply would be wasted, or null once it has been used. */
   take(use: NonNullable<ItemDefinition['use']>): string | null {
+    const refusal = this.wasted(use);
+    if (!refusal) this.gain(use);
+    return refusal;
+  }
+  private gain({ warmth = 0, mend = 0, food = 0, water = 0 }: NonNullable<ItemDefinition['use']>) {
+    this.warmth = clamp(this.warmth + warmth);
+    this.condition = clamp(this.condition + mend);
+    if (!this.rules.needs) return;
+    this.food = clamp(this.food + food);
+    this.water = clamp(this.water + water);
+  }
+
+  /** Returns why a supply would be wasted now, or null. */
+  wasted(use: NonNullable<ItemDefinition['use']>): string | null {
     const { warmth, mend, food, water } = use;
     const full = 0.95;
     // A hot meal warms and mends as well, so it is worth cooking in every mode.
-    if ((food ?? water) !== undefined && (warmth ?? mend) !== undefined) return this.eat(use);
+    if ((food ?? water) !== undefined && (warmth ?? mend) !== undefined) return this.meal(use);
     if (food !== undefined || water !== undefined) {
       if (!this.rules.needs) return 'The suit feeds you on this expedition.';
       const hungry = !!food && this.food < full;
       const thirsty = !!water && this.water < full;
       if (!hungry && !thirsty)
         return water && !food ? 'You are not thirsty.' : 'You are not hungry.';
-      this.food = clamp(this.food + (food ?? 0));
-      this.water = clamp(this.water + (water ?? 0));
       return null;
     }
-    if (mend) {
-      if (this.condition > full) return 'Nothing needs mending.';
-      this.condition = clamp(this.condition + mend);
-      return null;
-    }
-    if (warmth) {
-      if (this.warmth > full) return 'You are warm enough.';
-      this.warmth = clamp(this.warmth + warmth);
-      return null;
-    }
+    if (mend) return this.condition > full ? 'Nothing needs mending.' : null;
+    if (warmth) return this.warmth > full ? 'You are warm enough.' : null;
     return 'That cannot be used here.';
   }
 
-  private eat({
+  private meal({
     warmth = 0,
     mend = 0,
     food = 0,
@@ -304,14 +308,7 @@ export class Survival implements SurvivalService {
       (warmth && this.warmth < full) ||
       (mend && this.condition < full) ||
       (needs && ((food && this.food < full) || (water && this.water < full)));
-    if (!helps) return 'You want for nothing just now. Keep it for later.';
-    this.warmth = clamp(this.warmth + warmth);
-    this.condition = clamp(this.condition + mend);
-    if (needs) {
-      this.food = clamp(this.food + food);
-      this.water = clamp(this.water + water);
-    }
-    return null;
+    return helps ? null : 'You want for nothing just now. Keep it for later.';
   }
 
   /** What would help most now, the most pressing first. */

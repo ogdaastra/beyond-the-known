@@ -1,0 +1,65 @@
+import { BoxGeometry, Matrix4, PlaneGeometry, Vector3 } from 'three';
+import { expect, it } from 'vitest';
+import { WallShape, type Panel } from './wall-shape';
+
+const CARD = [0.4, 0.3] as const;
+const eye = new Vector3(0, 1.6, 0);
+const ahead = new Vector3(0, 0, -1);
+const at = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x, y, z);
+
+/** A wall two metres ahead that is three metres wide, and whatever else there is. */
+function room(...more: Panel[]) {
+  const wall = { geometry: new PlaneGeometry(3, 3), matrix: at(0, 1.5, -2) };
+  const shape = new WallShape();
+  shape.gather([wall, ...more], eye, 3);
+  const fit = (way = ahead, far = 3) => shape.fit(eye, way.clone().normalize(), far, CARD);
+  return { shape, fit };
+}
+
+it('puts a card flat on the wall that is looked at', () => {
+  const place = room().fit();
+  expect(place?.out.z).toBeCloseTo(1);
+  expect(place?.at.x).toBeCloseTo(0);
+  expect(place?.at.y).toBeCloseTo(1.6);
+  // Just in front of it.
+  expect(place?.at.z).toBeGreaterThan(-2);
+  expect(place?.at.z).toBeLessThan(-1.98);
+});
+
+it('does not reach a far wall, or hang a card over the end of one', () => {
+  const { fit } = room();
+  expect(fit(ahead, 1.9)).toBeNull();
+  expect(fit(new Vector3(1.2, 0, -2))).not.toBeNull();
+  expect(fit(new Vector3(1.4, 0, -2))).toBeNull();
+});
+
+it('lies on small unevenness, and not over a rib', () => {
+  const batten = (deep: number) => ({
+    geometry: new BoxGeometry(0.05, 3, deep * 2),
+    matrix: at(0, 1.5, -2),
+  });
+  const flat = room().fit()?.at.z ?? 0;
+  expect(room(batten(0.012)).fit()?.at.z).toBeCloseTo(flat + 0.012);
+  expect(room(batten(0.06)).fit()).toBeNull();
+});
+
+it('takes neither floors nor what is seen from behind', () => {
+  const floor = { geometry: new PlaneGeometry(6, 6).rotateX(-Math.PI / 2), matrix: at(0, 0, 0) };
+  expect(room(floor).fit(new Vector3(0, -1, -0.4))).toBeNull();
+  const back = {
+    geometry: new PlaneGeometry(3, 3).rotateY(Math.PI),
+    matrix: at(0, 1.5, -1),
+  };
+  expect(room(back).fit()?.at.z).toBeCloseTo(room().fit()?.at.z ?? 0);
+});
+
+it('notices when the wall behind a card is gone', () => {
+  const { shape, fit } = room();
+  const place = fit();
+  if (!place) throw new Error('No place');
+  expect(shape.holds(place)).toBe(true);
+  shape.gather([{ geometry: new PlaneGeometry(3, 3), matrix: at(0, 1.5, -2.6) }], place.at, 1);
+  expect(shape.holds(place)).toBe(false);
+  shape.gather([], place.at, 1);
+  expect(shape.holds(place)).toBe(false);
+});

@@ -5,6 +5,7 @@ export { DeepLife, type DeepSenses } from './deep-life';
 export { FarLife } from './far-life';
 export { GiantLife } from './giant-life';
 export { LivingSea, type Senses } from './living-sea';
+export { NightLife } from './night-life';
 export { OpenLife } from './open-life';
 export { drifters } from './pod';
 export type { Lure } from './neighbours';

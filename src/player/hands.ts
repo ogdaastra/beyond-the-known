@@ -1,5 +1,5 @@
 import { Euler, Matrix4, Object3D, Quaternion, Vector3, type Material } from 'three';
-import type { MovementMode, SuitLook, Vec3 } from '../contracts';
+import type { MovementMode, Sight, SuitLook, Vec3 } from '../contracts';
 import { Arm, SHOULDER } from './arm';
 import type { BodyMotion } from './body';
 import type { Rest } from './feeler';
@@ -99,6 +99,8 @@ export interface Scene {
     readonly load: number;
     /** Its battery is being changed. They hold it closer, on dry land as well. */
     readonly swapping?: boolean;
+    /** It does not pull at all: they look through it, on dry land as well. */
+    readonly sight?: Sight;
   } | null;
   /** The battery of the tool in the right hand is being changed. */
   readonly reloading?: boolean;
@@ -223,6 +225,9 @@ const CLASPS = [0.16, 0.5] as const;
 const IN_HAND = 0.4;
 /** Metres below its place at which the drive is out of view. */
 const SUNK = 0.5;
+/** Where something to look through hangs until it is wanted: under the view, tipped up at them. */
+const HANGS = [0.03, -0.262, -0.4] as const;
+const TIPPED = 0.5;
 /** Seconds to put a tool away or to get it out, and to change one for another. */
 const STOW = 0.42;
 const SWAP = 0.17;
@@ -278,8 +283,12 @@ export class Hands {
   private readonly arm = new Vector3();
   private readonly spot = new Vector3().copy(AHEAD);
 
-  private playing: { readonly gesture: Gesture; readonly name: GestureName; time: number } | null =
-    null;
+  private playing: {
+    readonly gesture: Gesture;
+    readonly name: GestureName | 'deed';
+    readonly pace: number;
+    time: number;
+  } | null = null;
   /** The tool in the hand, which is not yet the one that is asked for. */
   private tool: Object3D | null = null;
   private changing = 0;
@@ -299,6 +308,8 @@ export class Hands {
   private opened = 0;
   /** The last drive that they had hold of, which goes down with their hands. */
   private led: Object3D | null = null;
+  /** The same, if it is something to look through. */
+  private sight: Sight | null = null;
   private pulled = new Spring();
   private glide = 0;
   private brace = 0;
@@ -343,12 +354,21 @@ export class Hands {
   /** Start a small job. One that is `urgent` cuts short whatever the hands were doing. */
   play(name: GestureName, urgent = false): boolean {
     if (this.playing && !urgent) return false;
-    this.playing = { name, gesture: gestures[name], time: 0 };
+    this.playing = { name, gesture: gestures[name], pace: 1, time: 0 };
     this.limp = 0;
     return true;
   }
+  /** Use something by hand, in the place of whatever they did, and so many times as fast. */
+  perform(gesture: Gesture, pace: number): void {
+    this.playing = { name: 'deed', gesture, pace, time: 0 };
+    this.limp = 0;
+  }
+  /** Whether they are at that very job. */
+  does(gesture: Gesture): boolean {
+    return this.playing?.gesture === gesture;
+  }
   /** What they are doing now, and for how many seconds. */
-  get job(): { readonly name: GestureName; readonly time: number } | null {
+  get job(): { readonly name: GestureName | 'deed'; readonly time: number } | null {
     return this.playing;
   }
   /** Something small in the left hand for a while, and from when to when. */
@@ -384,9 +404,17 @@ export class Hands {
   get inHand(): Object3D | null {
     return this.stowed < 0.5 ? this.tool : null;
   }
-  /** Both hands on the drive, from 0 to 1. */
-  get towing(): number {
+  /** Both hands on the drive, or on whatever else takes both, from 0 to 1. */
+  get full(): number {
     return this.towed;
+  }
+  /** The same, for a drive that pulls. */
+  get towing(): number {
+    return this.sight ? 0 : this.towed;
+  }
+  /** How far something is up at their eyes, in both hands, from 0 to 1. */
+  get sighted(): number {
+    return this.sight ? this.sight.lift * ramp(this.towed, 0.8, 0.98) : 0;
   }
   /** There are controls in front of them. */
   get controlled(): boolean {
@@ -423,7 +451,7 @@ export class Hands {
       from + (to - from) * (still ? 1 : ease(dt, rate));
     const { playing } = this;
     if (playing) {
-      playing.time += dt;
+      playing.time += dt * playing.pace;
       if (playing.time >= spanOf(playing.gesture) || still) this.playing = null;
     }
     this.limp = Math.max(0, this.limp - dt / SINKS);
@@ -438,8 +466,18 @@ export class Hands {
     // Their mask comes first: the drive waits until both hands are done with it.
     const shown = !!drive?.swapping;
     const { snare } = scene;
+    // Two things that take both hands go down and come up one after the other.
+    const other = !!drive && !!this.led && this.led !== drive.model && this.towed > 0.02;
+    const mends = playing?.name === 'deed' && !!playing.gesture.right && !!playing.gesture.left;
     const holding =
-      !!drive && (swims || shown) && !using && work === null && !scene.mask?.job && !snare;
+      !!drive &&
+      (swims || shown || !!drive.sight) &&
+      !other &&
+      !using &&
+      work === null &&
+      !scene.mask?.job &&
+      !snare &&
+      !mends;
     this.opened = go(this.opened, Number(!!scene.reloading), 8);
     this.closer = go(this.closer, Number(shown && holding), 8);
     this.towed = go(this.towed, Number(holding), 7);
@@ -803,9 +841,15 @@ export class Hands {
   /** On the two grips of a drive, wherever that is and however it leans. */
   private hold(i: 0 | 1, out: Pose): void {
     if (this.towed < 0.002) return;
-    const { step, berth } = this;
+    const { step, berth, sight } = this;
     step.set(out);
-    gripped(this.rail.multiplyMatrices(berth, GRIPS[i]), SIDES[i], step, 0.017);
+    const grip = (sight?.grips ?? GRIPS)[i];
+    gripped(this.rail.multiplyMatrices(berth, grip), SIDES[i], step, sight?.thick ?? 0.017);
+    if (sight && i) {
+      // One finger lies along the shutter, and the thumb goes round with the lever.
+      step[CURL] = (step[CURL] ?? 0) - 0.3 * (1 - sight.press);
+      step[THUMB] = (step[THUMB] ?? 0) - 0.75 * Math.sin(Math.PI * sight.wind);
+    }
     lay(out, step, ramp(this.towed, 0, IN_HAND));
   }
 
@@ -819,12 +863,17 @@ export class Hands {
 
   /** Where the drive itself is, held out in front. Their hands go where its grips are. */
   private lead({ drive, now, still }: Scene): void {
-    this.led = drive?.model ?? this.led;
+    if (drive && (!this.led || this.led === drive.model || this.towed <= 0.02)) {
+      this.led = drive.model;
+      this.sight = drive.sight ?? null;
+    }
     const { led } = this;
     if (!led) return;
     const pull = this.pulled.value;
     led.visible = this.towed > IN_HAND;
-    if (!drive && this.towed < 0.01) this.led = null;
+    if (this.sight) this.aim(led, this.sight, now, still);
+    if (!drive && this.towed < 0.01) this.led = this.sight = null;
+    if (this.sight || !this.led) return;
     const sway = still ? 0 : Math.sin(now * 1.3) * 0.006 * (1 - pull);
     const shake = still ? 0 : Math.sin(now * 71) * 0.0012 * pull;
     const { closer } = this;
@@ -834,6 +883,25 @@ export class Hands {
       -0.6 - 0.03 * pull + 0.16 * closer,
     );
     led.rotation.set(0.12 - 0.08 * pull + 0.42 * closer, 0, sway * 2.4);
+    this.berth.compose(led.position, led.quaternion, ONE);
+  }
+
+  /** Hold something up so that its finder is right before the eyes, or let it hang. */
+  private aim(led: Object3D, { lift, finder, far, press }: Sight, now: number, still: boolean) {
+    const up = smooth(lift);
+    const loose = still ? 0 : 1 - 0.8 * up;
+    const [x, y, z] = finder;
+    led.position.set(
+      mix(HANGS[0], -x, up) + 0.004 * loose * drift(now * 0.7, 61),
+      // On its way it swings out a little, so that it does not come up through their chin.
+      mix(HANGS[1], -y, up) + 0.006 * loose * Math.sin(now * 1.3) - this.sunk(),
+      mix(HANGS[2], -far - z, up) - 0.05 * Math.sin(Math.PI * up),
+    );
+    led.rotation.set(
+      TIPPED * (1 - up) - (still ? 0 : 0.012 * press * up),
+      0,
+      0.03 * loose * drift(now * 0.5, 63),
+    );
     this.berth.compose(led.position, led.quaternion, ONE);
   }
 
@@ -892,7 +960,8 @@ export class Hands {
 
     this.spot.lerp(scene.thing ?? AHEAD, still ? 1 : ease(dt, 30));
     body.reach = 0;
-    const joined = Math.max(this.opened, this.propped);
+    const deed = playing?.name === 'deed' ? ramp(playing.time, 0, 0.3) : 0;
+    const joined = Math.max(this.opened, this.propped, deed);
     for (const i of [0, 1] as const) {
       const goal = goals[i];
       if (this.seated[i]) {

@@ -109,10 +109,10 @@ test('key capture cancels, changes alternate bindings and honours a rebound paus
   await expect(menu.getByRole('button', { name: 'Move forward: KeyU' })).toBeVisible();
   await expect(forward).toBeVisible();
   await menu.getByRole('button', { name: 'Pause: Escape' }).click();
-  await page.keyboard.press('KeyP');
+  await page.keyboard.press('KeyO');
   await page.keyboard.press('Escape');
   await menu.getByText('Resume').click();
-  await page.keyboard.press('KeyP');
+  await page.keyboard.press('KeyO');
   await expect(menu).toBeVisible();
   await menu.getByRole('button', { name: 'Keybinds', exact: true }).click();
   await menu.getByText('Reset keybinds').click();

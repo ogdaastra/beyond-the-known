@@ -65,6 +65,9 @@ const WATER_LAMP = 0xb4fff0;
 /** Metres short of the suit's limit at which the depth reading starts to show it. */
 const LIMIT_SHOWN = 6;
 
+/** A bulb of the camera: a wide white light that is gone in the time of a blink. */
+const FLASH = { tint: 0xfff3df, angle: 0.72, metres: 30, power: 900, fades: 0.07 } as const;
+
 interface Beam {
   readonly on: boolean;
   /** 1 is a lamp in the dark of deep water. Leave it out for that. */
@@ -88,6 +91,8 @@ export class SurveyGear implements GameSystem {
   private burning = false;
   private camera: GameServices['render']['camera'] | undefined;
   private off: Unsubscribe[] = [];
+  /** What is left of a flash, from 1 down to 0. */
+  private burst = 0;
   reserve = false;
   receiver = false;
   light = false;
@@ -326,10 +331,28 @@ export class SurveyGear implements GameSystem {
       },
     );
   }
-  update() {
+  /** Light up everything before them for an instant. It is there in the picture that is drawn next. */
+  flash(strength = 1): void {
+    this.burst = strength;
+  }
+  update(dt = 0) {
     this.panel.toggleAttribute('data-shown', this.shown());
     this.sweep();
+    this.blaze(dt);
     this.render?.setSeaLamp?.(this.shining);
+  }
+  /** The one lamp does this as well, because a light that is added has every shader built again. */
+  private blaze(dt: number) {
+    const { burst, lamp, camera } = this;
+    if (burst <= 0 || !camera) return;
+    this.burst = burst < 0.02 ? 0 : burst * Math.exp(-dt / FLASH.fades);
+    this.burning = true;
+    lamp.color.setHex(FLASH.tint);
+    lamp.angle = FLASH.angle;
+    lamp.distance = FLASH.metres;
+    lamp.intensity += FLASH.power * burst;
+    lamp.position.copy(camera.position);
+    camera.getWorldDirection(lamp.target.position).add(lamp.position);
   }
   private sweep() {
     const camera = this.camera;

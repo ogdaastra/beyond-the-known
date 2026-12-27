@@ -33,6 +33,8 @@ export class Breath implements GameSystem {
   private effort = 0;
   private pace = 0;
   private held = false;
+  /** Seconds that they still forget to breathe for. */
+  private stunned = 0;
 
   constructor(
     /** Someone inside a vehicle breathes its air. */
@@ -46,7 +48,7 @@ export class Breath implements GameSystem {
 
   /** How far through a breath they are, how hard they are breathing, and whether they have stopped. */
   get lungs(): { readonly phase: number; readonly effort: number; readonly held: boolean } {
-    return { phase: this.phase, effort: this.effort, held: this.held };
+    return { phase: this.phase, effort: this.effort, held: this.held || this.stunned > 0 };
   }
 
   /** Metres a second, wherever they are. */
@@ -54,13 +56,25 @@ export class Breath implements GameSystem {
     return this.pace;
   }
 
+  /** Something takes their breath away. No bubbles rise until they remember to let it out. */
+  stop(seconds: number): void {
+    if (!this.wet || this.held || this.aboard()) return;
+    this.stunned = seconds;
+    this.fill();
+  }
+
+  /** Somebody half way out turns round there, and breathes in from as much as they have left. */
+  private fill(): void {
+    if (this.phase < OUT) this.phase = OUT + (FULL - OUT) * (1 - this.phase / OUT);
+  }
+
   /** They shut their mouth on a full chest, or open it again. What was missing is made up for. */
   private hold(held: boolean, lost: boolean, used: number): void {
     if (held === this.held) return;
     this.held = held;
+    this.stunned = 0;
     if (held) {
-      // Somebody half way out turns round there, and breathes in from as much as they have left.
-      if (this.phase < OUT) this.phase = OUT + (FULL - OUT) * (1 - this.phase / OUT);
+      this.fill();
       return;
     }
     if (lost) {
@@ -83,6 +97,7 @@ export class Breath implements GameSystem {
         const wet = medium === 'water' && around === undefined;
         if (wet && !this.wet) this.plunge();
         this.wet = wet;
+        this.stunned = 0;
       }),
       services.bus.on('player:breath-held', ({ held, lost, used }) => {
         this.hold(held, lost, used);
@@ -90,6 +105,7 @@ export class Breath implements GameSystem {
       // Waking up under water is not the same as falling into it.
       services.bus.on('save:loaded', () => {
         this.known = this.held = false;
+        this.stunned = 0;
       }),
     );
   }
@@ -158,9 +174,12 @@ export class Breath implements GameSystem {
     const surface = services.world.sampleWater([x, y, z]).surfaceY ?? Infinity;
     air.update(dt, surface);
     const pace = (this.pace = speed.length());
-    if (this.held) {
+    if (this.held || this.stunned > 0) {
       this.phase = Math.min(FULL, this.phase + ((FULL - OUT) * dt) / DRAWS);
-      return;
+      if (this.held || (this.stunned -= dt) > 0) return;
+      // And out it all goes.
+      this.phase = 0;
+      if (!this.aboard()) this.heard(true, this.effort);
     }
     if (!this.wet || this.aboard()) return;
     this.effort += (Math.min(1, pace / 4.2) - this.effort) * (1 - Math.exp(-dt / 6));
