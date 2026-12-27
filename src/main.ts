@@ -269,6 +269,8 @@ const LOADED_MS = 600;
 const DIM = 42;
 /** Seconds into the game at which pictures that no save has any more are thrown away. */
 const SWEEPS = 40;
+/** Metres above which somebody in the water, or in a hull, is moved by its waves. */
+const SWELL_ENDS = -6;
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
 interface BootStatus {
@@ -1114,6 +1116,7 @@ async function boot(): Promise<void> {
       stop: (seconds) => {
         diver?.stop(seconds);
       },
+      growled: () => hands?.growl(),
       cooking: () =>
         atWork()
           .filter(({ kind, level }) => kind === 'galley' && level > 0)
@@ -1912,6 +1915,34 @@ async function boot(): Promise<void> {
       winces: () => {
         lids?.wince();
         head.startle(0.4);
+      },
+      sound: (cue, volume) => audio.play(audioCueId(cue), { volume }),
+      around: () => {
+        const eye = render.camera.position.toArray();
+        const swims = player.movementMode === 'swimming' || player.movementMode === 'diving';
+        const craft = vehicles?.piloted
+          ? vehicles.hullAt
+          : cabs?.aboard?.craft === 'horizon'
+            ? (cabs.hullAt ?? eye)
+            : null;
+        const at = craft ?? eye;
+        const waves = stormSea?.waves;
+        const wave =
+          (swims || craft) && waves?.height && at[1] > SWELL_ENDS ? waves.at(at[0], at[2]) : null;
+        const walled = housed() || !!ears?.underRock || !!(kit && enclosureAt(kit, eye));
+        const rain = swims || walled || sky?.sheltered ? 0 : (sky?.rain ?? 0);
+        const open = rain ? (world.groundAt?.(eye[0], eye[2], eye[1])?.open ?? 1) : 1;
+        const evening = !!sky && !walled && sky.cloud < 0.6 && hourAt(sky.seconds) > 12;
+        return {
+          // A hull takes the edge off a quiet sea, and nothing off a storm.
+          afloat: swims ? 1 : craft ? 0.5 + 0.5 * Math.min(1, Math.abs(wave?.rate ?? 0)) : 0,
+          wave,
+          walled,
+          rain: rain * Math.min(1, open / 0.6),
+          fear: nerves().fear,
+          dusk: evening ? sky.sun : null,
+          carries: (item) => !!kit?.pack.count(item),
+        };
       },
     });
     hands = kitInHand;

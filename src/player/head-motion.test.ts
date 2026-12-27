@@ -4,6 +4,8 @@ import type { GameServices } from '../contracts';
 import { Body } from './body';
 import { HeadMotion } from './head-motion';
 
+const AIM = new Vector3(0, 0, -1).applyAxisAngle(new Vector3(0, 1, 0), 0.4);
+
 function mount() {
   const camera = new PerspectiveCamera();
   camera.rotation.order = 'YXZ';
@@ -94,4 +96,23 @@ it('moves them by as much of it as somebody wants', () => {
   const whole = far(1);
   expect(far(0.5)).toBeCloseTo(whole / 2, 3);
   expect(far(0)).toBe(0);
+});
+
+it('sways land and shifts from leg to leg without moving what is in the middle of the view', () => {
+  const { motion, camera, run } = mount();
+  const ahead = new Vector3();
+  let [off, far, lean] = [0, 0, 0];
+  for (let time = 0; time < 12; time += 0.1) {
+    motion.sea.aside = Math.sin(time);
+    motion.sea.up = Math.cos(time);
+    motion.weight = Math.sin(0.4 * time);
+    const most = run(0.1);
+    far = Math.max(far, most.far);
+    lean = Math.max(lean, most.lean);
+    off = Math.max(off, camera.getWorldDirection(ahead).angleTo(AIM));
+  }
+  expect(lean).toBeGreaterThan(0.005);
+  expect(lean).toBeLessThan(0.018);
+  expect(far).toBeLessThan(0.035);
+  expect(off).toBeLessThan(0.001);
 });
