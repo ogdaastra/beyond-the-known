@@ -221,9 +221,17 @@ export class Rover {
 
   /**
    * Swim for `goal` at up to `pace`, easing off on arrival. `grip` is how fast it can change its
-   * mind, per second. `look` turns it to face something else once it is slow.
+   * mind, per second. `look` turns it to face something else once it is slower than `under`.
    */
-  swim(sea: Sea, dt: number, goal: Vec3, pace: number, grip: number, look?: Vec3): void {
+  swim(
+    sea: Sea,
+    dt: number,
+    goal: Vec3,
+    pace: number,
+    grip: number,
+    look?: Vec3,
+    under = 0.7,
+  ): void {
     const { position: p, velocity: v, face, aim } = this;
     const { girth } = this.build;
     const { walls } = sea;
@@ -252,7 +260,7 @@ export class Rover {
     this.fresh = false;
     const speed = this.speed;
     this.work(speed, dt, grip);
-    const watching = look && speed < 0.7;
+    const watching = look && speed < under;
     face[0] = watching ? look[0] - p[0] : v[0];
     face[1] = watching ? (look[1] - p[1]) * 0.6 : v[1] * 0.8;
     face[2] = watching ? look[2] - p[2] : v[2];
