@@ -104,6 +104,21 @@ it('lets the fans rest when nobody holds it out any more', () => {
   expect(run(1 / 60)).toBe(0);
 });
 
+it('shuts its motors down when something else takes their hands at full speed', () => {
+  const { kit, run, bus, skimmer } = held();
+  const loads: number[] = [];
+  bus.on('engine:load', ({ load }) => loads.push(load));
+  run(1, 1, 5);
+  expect(loads).toEqual([1]);
+  // Whoever holds on to an animal, or climbs out, says nothing more to the skimmer.
+  for (let t = 0; t < 0.5; t += 1 / 60) skimmer.update(1 / 60);
+  expect(loads).toEqual([1, 0]);
+  expect(skimmer.view?.load).toBe(0);
+  expect(kit.drive).toBeGreaterThan(0);
+  run(0.5, 1, 5);
+  expect(loads).toEqual([1, 0, 1]);
+});
+
 it('charges slowly from their own swimming, and never from its own motors', () => {
   const { kit, run } = held();
   kit.drive = 0.5;

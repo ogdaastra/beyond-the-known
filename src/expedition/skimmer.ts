@@ -59,7 +59,7 @@ export class Skimmer implements GameSystem {
   /** The charge that was left a frame ago, or null when that says nothing about this one. */
   private held: number | null = null;
   private load = 0;
-  /** Metres per second of the water through its fans, and seconds since that was known. */
+  /** Metres per second of the water through its fans, and seconds since the swimmer said so. */
   private flow = 0;
   private quiet = 0;
   /** It ran down, and has not got enough back yet to start. */
@@ -231,8 +231,6 @@ export class Skimmer implements GameSystem {
 
   /** Fans follow their motors at once. Without those they go as fast as the water turns them. */
   private spin(dt: number): void {
-    this.quiet += dt;
-    if (this.quiet > PUT_AWAY) this.flow = 0;
     const motor = this.kit.drive > 0 && this.load > 0 ? LEAST + FULL * this.load : 0;
     const wanted = Math.max(motor, WINDMILL * this.flow);
     if (motor >= this.turning) this.turning = motor;
@@ -318,7 +316,10 @@ export class Skimmer implements GameSystem {
     }
     const mode = this.movement();
     const wet = (mode === 'swimming' || mode === 'diving') && kit.driveInHand;
-    if (!wet) this.load = this.flow = 0;
+    // The swimmer only speaks to it while their hands are free for it. A giant that they hold on
+    // to, a ledge or their mask can take those at full throttle, so silence lets go of it too.
+    if (!wet || this.quiet > PUT_AWAY) this.load = this.flow = 0;
+    this.quiet += dt;
     this.change(dt);
     this.report(services, this.charge(services, wet, dt));
     this.sound(services, kit.drive > 0 ? this.load : 0);
