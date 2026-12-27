@@ -164,23 +164,28 @@ export class StoryScore {
     };
     this.active = handle;
     this.places?.duck(Math.max(...parts.map(([, , delay, duration]) => delay + duration)));
-    // The short answer does not wait for the piano to be downloaded. It fades and stops like the
-    // rest when something else is found.
-    const answer = motif?.flatMap((degree) => {
-      const pitch = pitches[degree];
-      return (pitch && this.glasses?.note('glass', pitch)) || [];
-    });
-    if (answer?.length) {
-      answer.forEach((tone, i) => {
-        const at = start + 0.24 + i * 0.37;
-        const note = sound(ctx, tone, at, at + 1.6);
-        const gain = route(note);
-        gain.setValueAtTime(GLASS, at);
-        gain.setTargetAtTime(0, at + 0.5, 0.25);
+    // The short answer does not wait for the piano to be downloaded, only for its three glasses, which
+    // are there from the first moments on. It fades and stops like the rest when something else is found.
+    if (motif)
+      void this.glasses?.ready().then((glasses) => {
+        if (stopped || ctx.state === 'closed' || ctx.currentTime > start + 2) return;
+        const from = ctx.currentTime;
+        const answer = motif.flatMap((degree) => {
+          const pitch = pitches[degree];
+          return (pitch && glasses.note('glass', pitch)) || [];
+        });
+        if (!answer.length) return;
+        answer.forEach((tone, i) => {
+          const at = from + 0.24 + i * 0.37;
+          const note = sound(ctx, tone, at, at + 1.6);
+          const gain = route(note);
+          gain.setValueAtTime(GLASS, at);
+          gain.setTargetAtTime(0, at + 0.5, 0.25);
+        });
+        if (announced) return;
+        announced = true;
+        announce('Music · three soft, ringing notes.');
       });
-      announced = true;
-      announce('Music · three soft, ringing notes.');
-    }
     for (const [stem, offset, delay, duration, rate, level] of parts) {
       void this.stems.get(stem)?.then((buffer) => {
         if (!buffer || stopped || ctx.state === 'closed' || ctx.currentTime > start + delay + 2)
