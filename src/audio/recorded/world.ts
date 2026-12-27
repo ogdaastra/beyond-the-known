@@ -77,6 +77,19 @@ export const worldRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioC
   ...spoken('crack_breath', 'Air sighs out of the rock.', {
     ...{ takes: takes('world/crack-breath', 2), gain: 0.18, vary: 0.04, carry: 9, late: true },
   }),
+  // What rings by itself for a second after every beat: see `beat-answers.ts`. All of it is quiet.
+  ...spoken('beat_crystal', 'A crystal rings, and nobody has touched it.', {
+    ...{ takes: takes('world/beat-crystal', 5), gain: 0.15, vary: 0.01, carry: 8, wet: true },
+  }),
+  ...spoken('beat_ore', 'Something hard rings in the rock.', {
+    ...{ takes: takes('world/beat-ore', 5), gain: 0.36, vary: 0.01, carry: 7, wet: true },
+  }),
+  ...spoken('beat_metal', 'Old metal clangs, with nobody near it.', {
+    ...{ takes: takes('world/beat-metal', 4), gain: 0.28, vary: 0.02, carry: 10, wet: true },
+  }),
+  ...spoken('beat_cave', 'A cave hums.', {
+    ...{ takes: takes('world/beat-cave', 3), gain: 0.55, vary: 0.02, carry: 16, wet: true },
+  }),
   cue('leaves_part', { takes: takes('world/leaves-part', 4), gain: 0.21, vary: 0.1 }),
 
   // All round, and never the reason for anything: see `all-round.ts`.

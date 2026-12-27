@@ -21,5 +21,6 @@ export { MusicDirector } from './music-director';
 export { roarCues } from './who-speaks';
 export { Ears } from './ears';
 export { DreamVoice } from './dream-voice';
+export { PhotoVoice } from './photo-voice';
 export { animalRecordings } from './recorded/animals';
 export { WetVoice, type Lands, type WetPane } from './wet-voice';

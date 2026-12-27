@@ -17,6 +17,7 @@ import {
   type GameSystem,
   type InteractionVerb,
   type MovementMode,
+  type NearPhoto,
   type Sight,
   type Unsubscribe,
   type Vec3,
@@ -48,6 +49,10 @@ const SETTLES = 3.6;
 const ASKEW = 0.028;
 /** Nothing hangs closer to the next one than this, in parts of a card. */
 const APART = 0.97;
+/** Metres at which one can just be heard, and from which it is as loud as it gets. */
+const HEARD = [2.4, 1.4] as const;
+/** The cosine of how far to the side of their look it may be, and how much the one that is heard has over others. */
+const [BESIDE, KEEPS] = [Math.cos((36 * Math.PI) / 180), 0.72];
 
 const PLACE = entityId('photo_place');
 const HANGS = entityId('photo_hanging');
@@ -149,6 +154,7 @@ export class PhotoWall implements GameSystem {
   private place: Place | null = null;
   private ghost: Mesh<BufferGeometry, MeshBasicMaterial> | null = null;
   private seen: Photo | null = null;
+  private heard: Photo | null = null;
   private readonly offers: { readonly put: Offer; readonly take: Offer };
   private check = Infinity;
   private stale = true;
@@ -168,6 +174,8 @@ export class PhotoWall implements GameSystem {
       readonly movement: () => MovementMode;
       readonly barred: () => boolean;
       readonly still: () => boolean;
+      /** The photo that they stand before, with every frame, for what can be heard of it. */
+      readonly before: (photo: NearPhoto | null) => void;
     },
   ) {
     this.sheet = new Mesh(cardShape(false), heldPaint(PhotoWall.DONE));
@@ -490,6 +498,47 @@ export class PhotoWall implements GameSystem {
     return best;
   }
 
+  /** The print that they stand before, for its sound. It need not be in the very middle of the look. */
+  private listen({ render, physics }: GameServices): void {
+    const { eye, way, spot } = this;
+    const home = this.homes.barred() ? null : this.homes.here();
+    let [best, least]: [Photo | null, number] = [null, Infinity];
+    let from: Vec3 = [0, 0, 0];
+    render.camera.getWorldPosition(eye);
+    render.camera.getWorldDirection(way);
+    for (const photo of home ? this.darkroom.photos.on(home.id) : []) {
+      const { hung } = photo;
+      if (!home || !hung) continue;
+      spot.set(...home.toWorld(...hung.at));
+      const toward = spot.sub(eye);
+      const far = toward.length();
+      if (far > HEARD[0]) continue;
+      const straight = toward.dot(way) / (far || 1);
+      if (straight < BESIDE) continue;
+      const kept = photo.id === this.heard?.id;
+      const much = far * (2 - straight) * (kept ? KEEPS : 1);
+      if (much >= least) continue;
+      // From behind its wall nobody can see it either.
+      const [x, y, z] = home.toLocal(eye.toArray());
+      const [[ax, ay, az], [ox, oy, oz]] = [hung.at, hung.out];
+      if ((x - ax) * ox + (y - ay) * oy + (z - az) * oz < 0.1) continue;
+      [best, least, from] = [photo, much, toward.toArray()];
+    }
+    if (best && best.id !== this.heard?.id) {
+      const far = Math.max(0.01, Math.hypot(...from) - 0.3);
+      const toward = spot
+        .set(...from)
+        .normalize()
+        .toArray();
+      if (physics.raycast(eye.toArray(), toward, far, ['static'])) best = null;
+    }
+    this.heard = best;
+    const far = Math.hypot(...from);
+    const near = 1 - MathUtils.smoothstep(far, HEARD[1], HEARD[0]);
+    const { photos } = this.darkroom;
+    this.homes.before(best && { name: best.picture, sound: () => photos.sound(best), from, near });
+  }
+
   private aim(
     physics: GameServices['physics'],
     home: Home,
@@ -567,6 +616,7 @@ export class PhotoWall implements GameSystem {
         this.inspect();
       }
     }
+    this.listen(services);
     if (!darkroom.photos.all.length && !this.walls.size) return;
     this.furnish(services);
     this.look(services);
@@ -580,6 +630,7 @@ export class PhotoWall implements GameSystem {
 
   dispose(): void {
     this.root.removeAttribute('data-at-photo');
+    this.homes.before(null);
     for (const stop of this.off.splice(0)) stop();
     this.offers.put.show(null);
     this.offers.take.show(null);

@@ -45,7 +45,7 @@ function stage({ kind = 'moss', ...wets }: Partial<Wets> & { kind?: string } = {
     const before = heard.drips.length;
     for (let t = 0; t < seconds; t += 0.1) {
       sky.seconds += 0.1;
-      system.update(0.1);
+      system.update?.(0.1, 1);
     }
     return heard.drips.length - before;
   };

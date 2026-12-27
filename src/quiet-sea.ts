@@ -3,6 +3,7 @@ import {
   chances,
   Dread,
   seaHours,
+  SPEECHLESS,
   underWaves,
   Waters,
   type Space,
@@ -36,6 +37,8 @@ export interface Whereabouts {
   walls(at: Vec3): Surrounds['walls'];
   /** How much of a song they hear where they are, from 0 to 1. */
   song?(): number;
+  /** What their body remembers of where they are, from 0 to 1. */
+  remembered?(at: Vec3): number;
   /** Metres to the one whose call is a story of its own. */
   caller(): number;
 }
@@ -82,6 +85,7 @@ export function quietSea(
       const lit = min(1, max(0, (gone - DUSK[0]) / (DUSK[1] - DUSK[0])));
       return max(song, 0.86 * lit * lit * (3 - 2 * lit) * (1 - min(1, max(0, deep))));
     },
+    remembered: (at) => about.remembered?.(at) ?? 0,
     spoken(at) {
       const water = world.sampleWater(at);
       if (!water.submerged && water.around === undefined) return !inHollow([...at]);
@@ -137,9 +141,13 @@ export function quietSea(
           const turn = atan2(spot.x, spot.z) + PI + (random() - 0.5) * 4.4;
           const far = 13 + 20 * random();
           const drop = at[1] + (random() - 0.45) * 9;
+          const [dx, dz] = [far * sin(turn), far * cos(turn)];
+          const position: Vec3 = [at[0] + dx, min(-0.5, drop), at[2] + dz];
+          // Something large on that side has shut it up.
+          if (audio.quietAt(position) > SPEECHLESS) return;
           bus.emit('audio:cue', {
             cue: audioCueId(said.has(cue) ? `${cue}_on` : cue),
-            position: [at[0] + far * sin(turn), min(-0.5, drop), at[2] + far * cos(turn)],
+            position,
           });
           said.add(cue);
         },

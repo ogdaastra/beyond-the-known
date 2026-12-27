@@ -11,6 +11,7 @@ import type { Atlas, Limb } from './atlas';
 import type { Vessel } from './fleet';
 import { blockOf } from './great-seams';
 import type { Prize } from './prize';
+import { crack, cracksAt, rockRing } from './rock-rings';
 
 type Triple = [number, number, number];
 type Finder = (eye: Vector3, look: Vector3, metres: number) => (Prize & { off: number }) | null;
@@ -217,7 +218,12 @@ export class AtlasArms {
     this.working = 0.35;
     if (this.share < 1 && bites) {
       const seconds = target.great ? target.seconds : Math.max(LEAST, target.seconds * HASTE);
-      this.share = Math.min(1, this.share + (dt * vessel.traits.cutting) / seconds);
+      const before = this.share;
+      this.share = Math.min(1, before + (dt * vessel.traits.cutting) / seconds);
+      const cracks = cracksAt(seconds / vessel.traits.cutting);
+      const ring = rockRing(target.model);
+      const breaks = ring && before < cracks && this.share >= cracks && crack(ring);
+      if (breaks) this.suit.cue(breaks.cue, [...this.tool]);
       this.working = 1;
       if (this.heard <= 0) {
         this.heard = TURN;

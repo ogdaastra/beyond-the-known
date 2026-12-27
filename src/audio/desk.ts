@@ -33,7 +33,7 @@ const TAKES = -30;
 const LEFT = 0.6;
 
 /** How quiet a held breath makes the world, and how much of the music it takes away. */
-const HOLDS = 0.88;
+export const HOLDS = 0.88;
 const MUSIC_STOPS = 0.94;
 /** What somebody who sleeps still hears of it, and seconds for most of it to go and to come back. */
 const ASLEEP = 0.015;
@@ -163,6 +163,11 @@ export class Desk {
       this.fields.set(name, field);
     }
     return field;
+  }
+
+  /** All that reaches them from outside: not their own body, nor what they hold, nor the music. */
+  get outside(): AudioNode {
+    return this.drum;
   }
 
   bus(name: Bus): GainNode {

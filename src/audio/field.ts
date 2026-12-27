@@ -41,10 +41,22 @@ export const pair: Lay = { channels: [0, 1], of: 2 };
 /** The sea and the weather stand a little in front of the music. */
 const AROUND = 1.35;
 
+/** Seconds for most of one side to go quiet, and to come back. */
+const [GOES, COMES] = [0.6, 2];
+/** Seconds for that to move to the other ear when the head is turned. */
+const TURNS = 0.25;
+/**
+ * What an ear still gets of the other side when its own has gone quiet. A head stops hardly any of what
+ * is low, so without this the sea on the right would go on filling the left ear.
+ */
+const ACROSS = 0.4;
+
 /** What a part of the mix can use to put its sounds somewhere. */
 export interface Field {
   /** One channel for each of the `stands`. */
   readonly round: AudioNode;
+  /** How much is left of each side of what lies all round, from 0 to 1. Everything slides there. */
+  shade(left: (way: Vec3) => number): void;
   /** A single point. A `plain` one is only to the left or the right, which costs next to nothing. */
   point(plain?: boolean): Point;
   /** Something wide, in one direction at a time. */
@@ -200,38 +212,65 @@ export class Surround {
   /** Room for sounds with a direction, in one group of the mix. */
   field(output: AudioNode): Field {
     const { context: ctx, points } = this;
-    const level = ctx.createGain();
-    level.connect(output);
-    const ears = { level, curve: new Curve(ctx, EARS, level) };
-    this.ears.push(ears);
-    this.fit(ears);
-    const point = (plain = false) => {
-      const made = new Point(
-        ctx,
-        plain ? null : this.model,
-        plain ? output : ears.curve.input,
-        this.head,
-        this.drop,
-      );
+    const worn = (to: AudioNode) => {
+      const level = ctx.createGain();
+      level.connect(to);
+      const ears = { level, curve: new Curve(ctx, EARS, level) };
+      this.ears.push(ears);
+      this.fit(ears);
+      return ears.curve.input;
+    };
+    const anywhere = worn(output);
+    const point = (plain = false, to = plain ? output : anywhere) => {
+      const made = new Point(ctx, plain ? null : this.model, to, this.head, this.drop);
       points.add(made);
       return made;
     };
+    const right = () => this.head.right;
     let round: AudioNode | null = null;
+    const sides: { readonly way: Vec3; readonly gain: AudioParam; left: number }[] = [];
+    /** What lies all round, in the left ear and in the right one. */
+    const each = [-1, 1].map((side) => ({ side, gain: ctx.createGain(), left: 1 }));
+    const slide = (one: { left: number }, gain: AudioParam, left: number, seconds: number) => {
+      if (left === one.left || (left < 1 && Math.abs(left - one.left) < 0.004)) return;
+      gain.setTargetAtTime(left, ctx.currentTime, seconds);
+      one.left = left;
+    };
     return {
-      point,
-      aim: () => new Aim(ctx, point),
+      point: (plain) => point(plain),
+      aim: () => new Aim(ctx, () => point()),
       get round() {
         if (round) return round;
         const all = ctx.createGain();
         all.gain.value = AROUND;
         const split = ctx.createChannelSplitter(stands.length);
         all.connect(split);
+        const [apart, both] = [ctx.createChannelSplitter(2), ctx.createChannelMerger(2)];
+        for (const [i, { gain }] of each.entries()) {
+          apart.connect(gain, i);
+          gain.connect(both, 0, i);
+        }
+        both.connect(output);
+        const around = worn(apart);
         for (const [i, way] of stands.entries()) {
-          const from = point();
+          const from = point(false, around);
           from.toward(way);
           split.connect(from.input, i);
+          // It has a direction and no distance, so nothing else ever changes how loud it is.
+          sides.push({ way, gain: from.input.gain, left: 1 });
         }
         return (round = all);
+      },
+      shade(share) {
+        for (const one of sides) {
+          const left = share(one.way);
+          slide(one, one.gain, left, left < one.left ? GOES : COMES);
+        }
+        const [x, y, z] = right();
+        for (const one of each) {
+          const left = Math.max(ACROSS, share([one.side * x, one.side * y, one.side * z]));
+          slide(one, one.gain.gain, left, TURNS);
+        }
       },
     };
   }

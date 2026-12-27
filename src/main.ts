@@ -61,6 +61,7 @@ import {
   Space,
   UnderVoice,
   WebAudio,
+  PhotoVoice,
 } from './audio';
 import { DiscoveryEngine, Findings } from './discovery';
 import { NightFind } from './gameplay/night-find';
@@ -253,12 +254,14 @@ import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
 import { wetWeather } from './wet-weather';
+import { beatAnswers } from './beat-answers';
 import { OpenAir } from './open-air';
 import { StormSea } from './storm-sea';
 import { Feeling } from './feeling';
 import { Nerves } from './nerves';
 import { oneSong, songbook } from './one-song';
 import { quietSea } from './quiet-sea';
+import { CloseCalls } from './close-calls';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
@@ -573,7 +576,8 @@ async function boot(): Promise<void> {
   });
   persistence.register(discovery.saveProvider());
   const pictures = new IndexedPictures();
-  const photos = new Photos(pictures);
+  const photoSounds = new IndexedPictures('beyond-the-known-photo-sounds');
+  const photos = new Photos(pictures, photoSounds);
   let habitats: HabitatSystem | undefined;
   let tenants: Tenants | undefined;
   let builder: Builder | undefined;
@@ -630,6 +634,8 @@ async function boot(): Promise<void> {
   const audio = new WebAudio(() => settings.values.captions, score);
   const dreamVoice = new DreamVoice();
   audio.attach(dreamVoice);
+  const photoVoice = new PhotoVoice();
+  audio.attach(photoVoice);
   const staging = bundle.story?.[0]?.revelation;
   const services: GameServices = {
     bus,
@@ -987,8 +993,9 @@ async function boot(): Promise<void> {
         }
       : undefined,
     {
-      pack: (json) => packPictures(pictures, json),
-      unpack: (data) => unpackPictures(pictures, data),
+      pack: async (json) => packPictures(photoSounds, await packPictures(pictures, json), 'sounds'),
+      unpack: async (data) =>
+        unpackPictures(photoSounds, await unpackPictures(pictures, data), 'sounds'),
     },
   );
   // Init order controls registration and reverse teardown. The loop sorts by system order.
@@ -1108,6 +1115,8 @@ async function boot(): Promise<void> {
   let fear = () => 0;
   let nerves = () => ({ fear: 0, struck: Infinity });
   let looming: () => readonly Looming[] = () => [];
+  /** Where something nearly had them. Their body does not forget. */
+  const closeCalls = new CloseCalls(() => looming());
   let washed: (hard: number) => void = () => undefined;
   let heartbeat: BodyVoice | undefined;
   /** Their chest pulls for air that it is not given. */
@@ -1623,6 +1632,10 @@ async function boot(): Promise<void> {
         const since = clock.elapsed % BEAT;
         return from && { since, until: BEAT - since, from };
       },
+      listen: (on) => {
+        audio.listenAlong(on);
+      },
+      heard: () => audio.overheard(),
       still,
       part: (name) => {
         if (!tools) throw new Error('No tools to hold');
@@ -1636,6 +1649,9 @@ async function boot(): Promise<void> {
       movement: () => player.movementMode,
       barred: () => !!vehicles?.piloted || !!cabs?.driven || trapped() || !!maker?.up,
       still,
+      before: (photo) => {
+        photoVoice.near(photo);
+      },
     }));
     album = new PhotosPage(darkroom, {
       carry: (id) => {
@@ -1653,7 +1669,9 @@ async function boot(): Promise<void> {
         sweep = window.setTimeout(() => {
           void new IndexedDBStore()
             .all()
-            .then((all) => sweepPictures(pictures, all))
+            .then((all) =>
+              Promise.all([sweepPictures(pictures, all), sweepPictures(photoSounds, all)]),
+            )
             .catch(() => undefined);
         }, SWEEPS * 1000);
       },
@@ -2043,6 +2061,7 @@ async function boot(): Promise<void> {
     let shut = 0;
     shaken.onShock((what, strength) => {
       feeling.shock(what, strength);
+      closeCalls.shock(what);
       if (what === 'blow') calm.end();
       if (what === 'blow') hitch?.release();
       if (what === 'blow') hearing.struck(strength);
@@ -2499,7 +2518,10 @@ async function boot(): Promise<void> {
         walls: wallsAt,
         caller: () => deep?.great?.far ?? Infinity,
         song: () => song?.heard ?? 0,
+        remembered: (at) => closeCalls.fear(at),
       });
+      persistence.register(closeCalls.saveProvider());
+      systems.push(closeCalls);
       if (song) systems.push(songbook(audio, song));
       fear = () => (player.movementMode === 'diving' ? dread.uneasy : 0);
       nerves = () => ({ fear: Math.max(dread.fear, night?.fright ?? 0), struck: dread.since });
@@ -2515,6 +2537,17 @@ async function boot(): Promise<void> {
           panes: () => habitats?.weathered ?? [],
           roofs: () => [craftRoof, ...roofsOf(kit.habitats, render.camera.position.toArray())],
         }),
+        beatAnswers(
+          audio,
+          services,
+          [deposits, salvage, systems.find((system) => system instanceof Fragments)].flatMap(
+            (each) => (each ? [(ear: Vec3, metres: number) => each.answering(ear, metres)] : []),
+          ),
+          {
+            home: (at) => !!enclosureAt(kit, at),
+            quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
+          },
+        ),
       );
       const director = new MusicDirector(music, {
         scored: () => score.playing,

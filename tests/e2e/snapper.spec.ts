@@ -12,12 +12,22 @@ const piece = (id: number, module: string, more: object) => ({
 
 type Host = Window & {
   __BTK__?: {
-    snapper?: { photos: { all: readonly Photo[] }; view: unknown };
+    snapper?: {
+      photos: { all: readonly Photo[]; sound(photo: Photo): Promise<Blob | null> };
+      view: unknown;
+    };
     photoWall?: { view: unknown };
   };
 };
 const photos = (page: Page) =>
   page.evaluate(() => [...((window as Host).__BTK__?.snapper?.photos.all ?? [])]);
+/** How large the sound is that the first of them has with it. */
+const heard = (page: Page) =>
+  page.evaluate(async () => {
+    const { photos } = (window as Host).__BTK__?.snapper ?? {};
+    const [photo] = photos?.all ?? [];
+    return (photo && (await photos?.sound(photo))?.size) ?? 0;
+  });
 const held = (page: Page, what: 'snapper' | 'photoWall') =>
   page.evaluate((what) => !!(window as Host).__BTK__?.[what]?.view, what);
 
@@ -72,6 +82,8 @@ test('a photo goes from the camera through the bodger to a wall, and hangs there
   await page.keyboard.press('e');
   await expect.poll(async () => (await photos(page))[0]?.hung?.home).toBe(1);
   await expect(prompt(page)).toContainText('Take down Day 1');
+  // What was heard with it is only complete some seconds after it was taken.
+  await expect.poll(() => heard(page), { timeout: 20_000 }).toBeGreaterThan(20_000);
   await save(page);
 
   await enter(page);
@@ -83,6 +95,7 @@ test('a photo goes from the camera through the bodger to a wall, and hangs there
   });
   await face(page, at(1, 0.1, 0.9), at(2.23, 1.6, 2.04));
   await expect(prompt(page)).toContainText('Take down Day 1');
+  await expect(page.locator('.hud-notifications')).toContainText('The photo sounds like it did');
   await page.keyboard.press('e');
   await expect.poll(() => held(page, 'photoWall')).toBe(true);
   await pass(page, 0.5);
