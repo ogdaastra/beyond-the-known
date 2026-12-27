@@ -663,3 +663,27 @@ it('rejects unmarked and glancing surfaces and respects blocked overhead motion'
   expect(feet[1]).toBe(0.8);
   expect(controller.saveProvider().capture().mode).not.toBe('climbing');
 });
+
+it('goes where something that they hold on to takes them, looks round freely, and pays for no climb', () => {
+  let to: Vec3 | null = null;
+  const { controller, frame, feet, look, camera } = setup({
+    clings: (now) => (to ? { ...now, eye: to } : null),
+  });
+  frame();
+  const before = camera.rotation.y;
+  let x = camera.position.x;
+  for (let i = 0; i < 60; i++) {
+    x += 0.1;
+    to = [x, 0.8, 10];
+    if (i === 30) look[0] = 40;
+    frame();
+    expect(controller.climb).toBe(0);
+  }
+  expect(feet[0]).toBeCloseTo(x);
+  expect(camera.rotation.y).not.toBe(before);
+  expect(controller.movementMode).toBe('swimming');
+  // They let go of it, and are their own again.
+  to = null;
+  frame(30);
+  expect(controller.movementMode).toBe('walking');
+});

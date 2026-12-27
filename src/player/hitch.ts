@@ -26,7 +26,7 @@ const REACH = 4.4;
 const CLOSE = 24;
 /** Metres that their eyes are behind their hands, and off its skin. */
 const BEHIND = 0.52;
-const HIGH = 0.4;
+const HIGH = 0.48;
 /** Metres from the middle to each hand, and how far the right one is ahead of the left. */
 const APART = 0.2;
 const AHEAD = 0.05;
@@ -651,7 +651,7 @@ export class Hitch implements GameSystem {
       const press = presses[i];
       if (!press) continue;
       press.at.copy(on.at).addScaledVector(on.fore, 0.035);
-      press.near = this.on ? ramp(grasps[i].amount, 0.6, 1) * (1 - 0.7 * lifts) : 0;
+      press.near = this.on ? ramp(grasps[i].amount, 0.86, 1) * (1 - 0.7 * lifts) : 0;
     }
     // Before they are near it, its skin has nothing to hide.
     if (!mount || !back || presses.every(({ near }) => near <= 0)) patch.hide();

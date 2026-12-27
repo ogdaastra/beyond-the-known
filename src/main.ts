@@ -1621,6 +1621,7 @@ async function boot(): Promise<void> {
       },
       scan: () => scanning(),
       strokes: () => !!stroked(),
+      carrier: () => hitch?.carrier ?? null,
       looming: () => looming(),
       indoors: () => !!habitats?.here(),
     });

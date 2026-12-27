@@ -5,8 +5,9 @@ import { clamp } from './springs';
 const { abs, floor, hypot, max, min } = Math;
 type Point = [number, number, number];
 
-/** Metres of its length that are looked through at a time. */
-const ROW = 0.5;
+/** Its skin is looked through in squares that are so many metres wide. */
+const CELL = 0.4;
+const cell = (i: number, j: number) => (i + 500) * 1000 + j + 500;
 /** Skin that leans further over than this is its side, and nobody lies on that. */
 const STEEP = 0.42;
 /** Metres to either side of a point that its slope is felt over, and behind and ahead of it. */
@@ -17,7 +18,7 @@ const TIPS = 0.12;
 
 /** The upper side of an animal at rest: how high its skin is over any place on it. */
 export class Back {
-  private readonly rows = new Map<number, number[]>();
+  private readonly cells = new Map<number, number[]>();
   private readonly corners: Float32Array;
 
   constructor(skin: BufferGeometry, { fore, aft, wide }: Mount['back']) {
@@ -43,12 +44,14 @@ export class Back {
       if (abs(ab.y) < 1e-7 || ab.y < 0.3 * ab.length()) continue;
       const first = kept.length;
       kept.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
-      const [from, to] = [floor(min(a.z, b.z, c.z) / ROW), floor(max(a.z, b.z, c.z) / ROW)];
-      for (let row = from; row <= to; row++) {
-        const found = this.rows.get(row);
-        if (found) found.push(first);
-        else this.rows.set(row, [first]);
-      }
+      const [west, east] = [floor(min(a.x, b.x, c.x) / CELL), floor(max(a.x, b.x, c.x) / CELL)];
+      const [from, to] = [floor(min(a.z, b.z, c.z) / CELL), floor(max(a.z, b.z, c.z) / CELL)];
+      for (let i = west; i <= east; i++)
+        for (let j = from; j <= to; j++) {
+          const found = this.cells.get(cell(i, j));
+          if (found) found.push(first);
+          else this.cells.set(cell(i, j), [first]);
+        }
     }
     this.corners = Float32Array.from(kept);
   }
@@ -57,16 +60,23 @@ export class Back {
   height(x: number, z: number): number | null {
     const { corners } = this;
     let best: number | null = null;
-    for (const o of this.rows.get(floor(z / ROW)) ?? []) {
-      const get = (n: number) => corners[o + n] ?? 0;
-      const [ax, az] = [get(0), get(2)];
-      const [ux, uz, vx, vz] = [get(3) - ax, get(5) - az, get(6) - ax, get(8) - az];
+    const found = this.cells.get(cell(floor(x / CELL), floor(z / CELL)));
+    if (!found) return null;
+    for (const o of found) {
+      const ax = corners[o] ?? 0;
+      const ay = corners[o + 1] ?? 0;
+      const az = corners[o + 2] ?? 0;
+      const ux = (corners[o + 3] ?? 0) - ax;
+      const uz = (corners[o + 5] ?? 0) - az;
+      const vx = (corners[o + 6] ?? 0) - ax;
+      const vz = (corners[o + 8] ?? 0) - az;
       const area = ux * vz - uz * vx;
-      const [px, pz] = [x - ax, z - az];
+      const px = x - ax;
+      const pz = z - az;
       const s = (px * vz - pz * vx) / area;
       const t = (ux * pz - uz * px) / area;
       if (!(s >= -1e-4 && t >= -1e-4 && s + t <= 1.0002)) continue;
-      const y = get(1) + (get(4) - get(1)) * s + (get(7) - get(1)) * t;
+      const y = ay + ((corners[o + 4] ?? 0) - ay) * s + ((corners[o + 7] ?? 0) - ay) * t;
       if (best === null || y > best) best = y;
     }
     return best;

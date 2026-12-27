@@ -20,8 +20,8 @@ export interface Mount {
     readonly aft: number;
     readonly wide: number;
   };
-  /** How the names of its calls begin. Whoever holds on to it feels them. */
-  readonly voice: string;
+  /** How the names of its sounds begin. Whoever holds on to it feels them. */
+  readonly voices: readonly string[];
   /** Radians through its stroke. */
   readonly beat: number;
   /** Where a point of the body at rest is now, in the world. */

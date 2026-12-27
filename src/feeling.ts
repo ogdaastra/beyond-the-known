@@ -22,6 +22,8 @@ export interface Felt {
   scan(): number;
   /** Their hand is on an animal. */
   strokes(): boolean;
+  /** Something large that they hold on to: how its voices are called, and where in a stroke it is. */
+  carrier(): { readonly voices: readonly string[]; readonly beat: number } | null;
   looming(): readonly Looming[];
   /** Behind a wall that is not theirs to feel anything through. */
   indoors(): boolean;
@@ -34,6 +36,8 @@ const DUB = 0.26;
 const WAKE = 26;
 /** Metres a second at which it pushes as much of it as can be felt. */
 const RUSHES = 9;
+/** Metres from anywhere on the back of a large animal to any part of it that makes a sound. */
+const BODY = 28;
 /** A part of a scan for each tick. */
 const NOTCH = 0.125;
 
@@ -78,7 +82,8 @@ export class Feeling implements GameSystem {
         rumble.tap({ high: 0.32, long: 0.05 });
         rumble.tap({ low: 0.16, high: 0.4, long: 0.08, wait: 0.12 });
       }),
-      services.bus.on('audio:cue', ({ cue }) => {
+      services.bus.on('audio:cue', ({ cue, position }) => {
+        this.sings(cue, position);
         // Worst of all is to feel how slow it is.
         if (cue === 'pulse' || cue === 'pulse_on') this.beat(0, 1, 1);
         else if (cue === 'mask_lock' || cue === 'mask_unlock' || cue === 'mask_clips')
@@ -116,6 +121,21 @@ export class Feeling implements GameSystem {
         this.forget();
       }),
     );
+  }
+
+  /** What it says goes through its whole body, and so into both of their hands. */
+  private sings(cue: string, position: Readonly<Vec3> | null): void {
+    const voices = this.felt.carrier()?.voices ?? [];
+    if (!position || !voices.some((voice) => cue.startsWith(voice))) return;
+    const { x, y, z } = this.services?.render.camera.position ?? { x: 0, y: 0, z: 0 };
+    // There may be another one of its kind about.
+    if (hypot(position[0] - x, position[1] - y, position[2] - z) > BODY) return;
+    const { rumble } = this;
+    if (cue.endsWith('_step')) rumble.tap({ low: 0.34, high: 0.06, long: 0.12 });
+    else {
+      rumble.tap({ low: 0.5, high: 0.16, long: 1.1, swells: true });
+      rumble.tap({ low: 0.34, high: 0.08, long: 1.8, wait: 0.9, swells: true });
+    }
   }
 
   private forget(): void {
@@ -222,7 +242,10 @@ export class Feeling implements GameSystem {
     if (scan > 0 && scan < 1 && Math.floor(scan / NOTCH) > Math.floor(this.scanned / NOTCH))
       rumble.tap({ high: 0.12 + 0.1 * scan, long: 0.045 });
     this.scanned = scan;
-    this.pass(dt, now);
+    const carrier = felt.carrier();
+    // Its muscles pull under their palms, once in each stroke. Its own water goes with them.
+    if (carrier) rumble.hum(0.02 + 0.11 * max(0, sin(carrier.beat)) ** 2);
+    else this.pass(dt, now);
     rumble.update(dt);
   }
 

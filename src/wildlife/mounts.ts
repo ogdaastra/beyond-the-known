@@ -110,7 +110,7 @@ export function colossusMount(kin: Kin, one: Colossus, skin: Skin): Mount {
   const line = new Line(one.spine, COLOSSUS_LINK);
   return {
     ...known(kin),
-    ...{ voice: 'giant_', skin, back: { fore: -2.6, aft: -15, wide: 1.7 } },
+    ...{ voices: ['giant_'], skin, back: { fore: -2.6, aft: -15, wide: 1.7 } },
     get far() {
       return one.far;
     },
@@ -134,7 +134,7 @@ export function greatMount(kin: Kin, one: GreatOne, skin: Skin): Mount {
   const flank: Point = [1, 0, 0];
   return {
     ...known(kin),
-    ...{ voice: 'great_', skin, back: { fore: -3, aft: -21, wide: 1.5 } },
+    ...{ voices: ['great_', 'sounding_'], skin, back: { fore: -3, aft: -21, wide: 1.5 } },
     get far() {
       return one.mood === 'round' ? one.far : Infinity;
     },
@@ -163,7 +163,7 @@ export function greatMount(kin: Kin, one: GreatOne, skin: Skin): Mount {
 export function hoopbackMount(kin: Kin, one: Hoopback, skin: Skin): Mount {
   return {
     ...known(kin),
-    ...{ voice: 'hoop_', skin, back: { fore: 4.8, aft: -3.6, wide: 1.5 } },
+    ...{ voices: ['hoop_'], skin, back: { fore: 4.8, aft: 0.5, wide: 1.5 } },
     get far() {
       return one.far;
     },
@@ -185,7 +185,7 @@ export function overcastMount(kin: Kin, one: Overcast, skin: Skin): Mount {
   const top: Point = [0, 1, 0];
   return {
     ...known(kin),
-    ...{ voice: 'over_', skin, back: { fore: 2.1, aft: -2, wide: 2.6 } },
+    ...{ voices: ['over_'], skin, back: { fore: 2.1, aft: 0.2, wide: 2.6 } },
     get far() {
       return one.far;
     },
@@ -217,7 +217,7 @@ export function underhillMount(kin: Kin, one: Underhill, skin: Skin): Mount {
   const line = new Line(one.spine, LINK);
   return {
     ...known(kin),
-    ...{ voice: 'under_', skin, back: { fore: -3.4, aft: -11, wide: 1.8 } },
+    ...{ voices: ['under_'], skin, back: { fore: -3.4, aft: -9, wide: 1.8 } },
     get far() {
       return one.far;
     },
