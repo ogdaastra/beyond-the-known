@@ -21,6 +21,7 @@ import {
   type InteractionVerb,
   type ItemId,
   type MovementMode,
+  type PhysicsService,
   type Unsubscribe,
   type Vec2,
   type Vec3,
@@ -44,6 +45,7 @@ import { WIPES } from './mask-moves';
 import type { Lungs } from './respiration';
 import { lensed } from './snared';
 import { clamp, smooth, Spring } from './springs';
+import { Stowaway } from './stowaway';
 import { backlit, covers, SunShade } from './sun-shade';
 import { torso } from './torso';
 import { Wrist, type WristServices } from './wrist';
@@ -151,6 +153,10 @@ export interface KitOptions {
   readonly sun?: () => { readonly way: Vec3; readonly glare: number } | null;
   /** They have looked into it for too long, and wince. */
   readonly winces?: () => void;
+  /** What a line meets of the hulls lying about, whose real shape no collider has, or null. */
+  readonly hulls?: PhysicsService['raycast'];
+  /** The colour of what has come along on the back of their glove, or null. */
+  readonly stowaway?: () => Vec3 | null;
 }
 
 const verbs: Partial<Record<InteractionVerb, GestureName>> = {
@@ -221,6 +227,8 @@ export class FirstPersonKit implements GameSystem {
   private readonly finds = new Map<Find['shape'], BufferGeometry>();
   private readonly body = new Body();
   private readonly feeler = new Feeler();
+  private strokes = false;
+  private readonly stowaway = new Stowaway();
   private readonly shade = new SunShade();
   /** The way to the sun, in the space of the hands. */
   private readonly sun = new Vector3();
@@ -347,6 +355,7 @@ export class FirstPersonKit implements GameSystem {
     this.hands = new Hands(material, sleeve);
     const [left, right] = this.hands.arms;
     hands.add(left.root, right.root);
+    left.model.palm.add(this.stowaway.mesh);
     this.trunk = new Mesh(torso(this.clothes), material);
     this.trunk.name = 'suit';
     body.add(this.trunk);
@@ -598,10 +607,24 @@ export class FirstPersonKit implements GameSystem {
         stroke: motion.stroke,
         toView: (point, out) => this.toView(point, out),
       },
-      services.physics,
+      this.solids,
     );
     motion.touches = feeler.touches;
     motion.touch = feeler.force;
+  }
+
+  /** What a hand can find: whatever is solid, and the skin of a hull where its own shape is. */
+  private readonly solids: Pick<PhysicsService, 'raycast'> = {
+    raycast: (from, way, metres, groups) => {
+      const hit = this.services?.physics?.raycast(from, way, metres, groups) ?? null;
+      // Nobody braces against what only looks solid.
+      if (groups?.includes('static')) return hit;
+      return this.options.hulls?.(from, way, hit?.distance ?? metres, groups) ?? hit;
+    },
+  };
+  /** Where their hands lie on something now. */
+  get palms(): readonly { readonly at: Vector3; readonly normal: Vector3 }[] {
+    return this.feeler.palms.filter(({ landed }) => landed);
   }
 
   /** Whoever looks into the sun for long holds a hand before it. `may` is whether they have one. */
@@ -714,6 +737,14 @@ export class FirstPersonKit implements GameSystem {
     this.atWork = this.toiling || used;
     // Nobody presses something and pulls at it with the same hand.
     if (working && hands.job?.name === 'press') hands.drop();
+    this.stowaway.update(
+      ...([dt, clock.elapsed, still, options.stowaway?.() ?? null] as const),
+      hands.arms[0].model.mesh.geometry,
+    );
+    // A hand can be laid on something that never asked for it.
+    const strokes = !!options.stroked?.();
+    if (strokes && !this.strokes && hands.job?.name !== 'pet') this.reach('pet', true);
+    this.strokes = strokes;
     // Nor strokes an animal that has gone.
     if (hands.job?.name === 'pet' && options.stroked && !options.stroked()) hands.release();
     const masked = this.dress(step, swims, free && !climbing && !scans, using || working);
@@ -1245,6 +1276,7 @@ export class FirstPersonKit implements GameSystem {
     this.drive = null;
     this.instruments?.dispose();
     this.wrist?.dispose();
+    this.stowaway.dispose();
     this.hands?.dispose();
     this.legs?.dispose();
     this.trunk?.removeFromParent();

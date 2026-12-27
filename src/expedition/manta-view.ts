@@ -26,6 +26,9 @@ import { cabinHalf, DUCTS, mantaParts, type MantaParts } from './manta-model';
 import { Pilot } from './pilot';
 import { PilotShape } from './pilot-figure';
 import { solarFilm } from './solar-film';
+import type { Life } from './stirring/life';
+import type { Manner } from './stirring/manner';
+import { aliveSkin, showSkin, skinUniforms, type SkinUniforms } from './stirring/skin';
 
 type Render = Pick<GameServices['render'], 'add' | 'remove'>;
 
@@ -59,6 +62,13 @@ export class MantaPaint {
   }
 }
 
+/** What has settled in a hull, what that is up to, and how dark it is out there, from 0 to 1. */
+export interface Stirring {
+  readonly life: Life;
+  readonly manner: Manner;
+  readonly dark: number;
+}
+
 /** What a hull that somebody flies is doing, for whoever sees it from outside. */
 export interface HullFrame {
   /** The cell has charge. */
@@ -86,6 +96,7 @@ export interface HullFrame {
   readonly lamps: Color | null;
   /** The scanner under its nose, if it has one. */
   readonly eye?: EyeFrame | null;
+  readonly stirring?: Stirring | null;
 }
 
 /** The light of the screen and the lamps in there, and how much of it is on somebody's back. */
@@ -105,15 +116,37 @@ const flex = /* glsl */ `
   uniform vec4 stroke;
   // Metres that the trailing edges are turned up by, port and starboard.
   uniform vec2 flaps;
+  // Metres that the tips tremble by, port and starboard, and how far into that they are.
+  uniform vec3 shiver;
   float wingLift(vec2 p) {
     float span = clamp((abs(p.x) - 1.05) / 1.37, 0.0, 1.1);
     float bend = span * span * (1.6 - 0.6 * span);
     float beat = stroke.y * sin(stroke.x - 1.5 * span - 1.1 * p.y);
     float edge = smoothstep(0.45, 1.4, p.y) * smoothstep(0.1, 0.45, span);
-    return bend * (beat + stroke.z + sign(p.x) * stroke.w) + edge * (p.x < 0.0 ? flaps.x : flaps.y);
+    float fine = (p.x < 0.0 ? shiver.x : shiver.y) * sin(shiver.z - 5.0 * span - 6.0 * p.y);
+    return bend * (beat + stroke.z + sign(p.x) * stroke.w) + edge * (p.x < 0.0 ? flaps.x : flaps.y)
+      + fine * (0.6 * span + edge);
   }
 `;
-function flexible<T extends Material>(material: T, own: Record<string, { value: unknown }>): T {
+interface Bend {
+  readonly stroke: { readonly value: Vector4 };
+  readonly flaps: { readonly value: Vector2 };
+  readonly shiver: { readonly value: Vector3 };
+}
+const bendUniforms = (): Bend => ({
+  stroke: { value: new Vector4(0, 0, 0, 0) },
+  flaps: { value: new Vector2() },
+  shiver: { value: new Vector3() },
+});
+/** What it does by itself comes on top of how it flies. */
+function stirs({ stroke, flaps, shiver }: Bend, { manner }: Stirring): void {
+  stroke.value.z += manner.stroke;
+  stroke.value.w += manner.lean;
+  flaps.value.x += manner.flaps[0];
+  flaps.value.y += manner.flaps[1];
+  shiver.value.set(...manner.shiver, manner.flutter);
+}
+function flexible<T extends Material>(material: T, own: Bend): T {
   const grow = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, own);
     shader.vertexShader =
@@ -167,13 +200,17 @@ function lamplit<T extends Material>(material: T, lamps: { value: Color }): T {
   return material;
 }
 
-/** The film that charges the cell, on top of the wings. It is a little smoother than the skin. */
-function filmed<T extends Material>(material: T): T {
+/**
+ * The film that charges the cell, on top of the wings and a little smoother than they are, and
+ * whatever has come through the skin.
+ */
+function filmed<T extends Material>(material: T, skin: SkinUniforms): T {
   const { grow } = material.userData as {
     grow?: (shader: WebGLProgramParametersWithUniforms) => void;
   };
   material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
     grow?.(shader);
+    Object.assign(shader.uniforms, skin);
     shader.vertexShader =
       'varying vec4 vWing;\n' +
       shader.vertexShader.replace(
@@ -182,13 +219,20 @@ function filmed<T extends Material>(material: T): T {
         vWing = vec4(position, normal.y);`,
       );
     shader.fragmentShader =
-      `varying vec4 vWing;\n${solarFilm}` +
+      `varying vec4 vWing;\n${solarFilm}${aliveSkin}` +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-          vec2 film = solarFilm(vWing.xyz, vWing.w);
-          diffuseColor.rgb *= solarTint(film);`,
+          vec2 film = solarFilm(vWing.xyz + aliveWarp(vWing.xyz), vWing.w);
+          diffuseColor.rgb *= solarTint(film);
+          vec3 aliveLight = vec3(0.0);
+          aliveOn(vWing.xyz, vWing.w, diffuseColor.rgb, aliveLight);`,
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+          totalEmissiveRadiance += aliveLight;`,
         )
         .replace(
           '#include <roughnessmap_fragment>',
@@ -259,7 +303,8 @@ export class MantaView {
   private readonly helm: MantaHelm;
   private readonly pilot: Pilot;
   private readonly eye: MantaEye;
-  private readonly bend = { stroke: { value: new Vector4() }, flaps: { value: new Vector2() } };
+  private readonly bend = bendUniforms();
+  private readonly skin = skinUniforms();
   private readonly lamps = { value: new Color(0) };
   private readonly cabin = { value: new Color(0) };
   private readonly worn = { value: new Color(0) };
@@ -304,7 +349,7 @@ export class MantaView {
     const { root, bend } = this;
     root.name = 'manta';
     root.rotation.order = 'YXZ';
-    this.hull = filmed(lamplit(flexible(paint.hull.clone(), bend), this.lamps));
+    this.hull = filmed(lamplit(flexible(paint.hull.clone(), bend), this.lamps), this.skin);
     this.stiff = lamplit(paint.hull.clone(), this.lamps);
     this.inside = lamplit(paint.hull.clone(), this.cabin);
     this.cloth = lamplit(paint.hull.clone(), this.worn);
@@ -337,7 +382,8 @@ export class MantaView {
     this.glow.material = frame.lit ? this.lit : this.dark;
     // Its lights come up with the wings.
     const eager = Math.max(0, frame.beat, frame.carried);
-    this.lit.color.setScalar(1 + 0.8 * eager);
+    const { stirring } = frame;
+    this.lit.color.setScalar((1 + 0.8 * eager) * (stirring?.manner.tips ?? 1));
     if (frame.lamps) this.lamps.value.copy(frame.lamps);
     else this.lamps.value.setScalar(0);
     this.cabin.value.copy(this.lamps.value);
@@ -385,6 +431,10 @@ export class MantaView {
       const nose = clamp(lifting * 0.16, 0.12) + 0.05 * rise;
       const bank = clamp(turning * 0.1, 0.13);
       flaps.value.set(nose + bank, nose - bank);
+    }
+    if (stirring) {
+      stirs(bend, stirring);
+      showSkin(this.skin, stirring.life, stirring.manner, stirring.dark);
     }
 
     this.eye.update(dt, frame.lit, frame.eye ?? null);
@@ -438,6 +488,7 @@ export interface CabinFrame {
   readonly elapsed: number;
   /** How close a swell is, or how much of one the wings have, from 0 to 1. */
   readonly gather: number;
+  readonly stirring?: Stirring | null;
 }
 
 /** Seconds that a cabin drips after the last of the water is out of it. */
@@ -466,6 +517,9 @@ const LIGHT = `
     return light + screen * (0.2 + 0.8 * max(0.0, dot(normal, to / d))) * 0.085 / (0.05 + d * d);
   }`;
 const vertexShader = `
+  #ifdef WINGS
+    ${flex}
+  #endif
   varying vec3 vTint;
   varying vec3 vOut;
   varying vec3 vAt;
@@ -479,7 +533,27 @@ const vertexShader = `
     #endif
     vOut = place * normal;
     vAt = pivot + place * position;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec3 stands = position;
+    #ifdef WINGS
+      stands.y += wingLift(position.xz);
+    #endif
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(stands, 1.0);
+  }`;
+
+/** What comes through the lining at the very last, from where the wings are joined to it. */
+const LINING = `
+  void aliveLining(vec3 at, inout vec3 paint, inout vec3 light) {
+    float come = smoothstep(0.45, 1.0, alive.y);
+    if (come <= 0.0 || abs(at.x) < 0.5) return;
+    vec2 root = vec2(0.5 - at.z, at.y + 0.06);
+    float wander = aliveDrift(root * 5.0 + at.x * 3.0 + alive.z * 13.0);
+    float far = length(root);
+    float turn = atan(root.y, root.x) / 6.2832 + 0.06 * wander + 0.5;
+    float vein = max(aliveVein(turn, far, 15.0, 0.1, 0.006, 1.9 * come),
+      0.6 * aliveVein(turn + 0.02 * wander, far, 37.0, 0.4, 0.004, 1.9 * come));
+    vein *= smoothstep(0.5, 0.62, abs(at.x));
+    paint *= mix(vec3(1.0), vec3(1.3) + 0.8 * aliveHue, 0.5 * vein);
+    light += aliveHue * vein * 0.16 * alive.w;
   }`;
 
 /** The cabin round the pilot. It is lit by the water outside, and in the deep by its own screen. */
@@ -498,7 +572,13 @@ export class MantaCabin {
   };
   private readonly glowing = { value: new Color(0, 0, 0) };
   private readonly materials: Material[] = [];
-  private readonly lamps = new MeshBasicMaterial({ vertexColors: true, fog: false });
+  /** Its wings hold still for whoever sits between them, but for what they do by themselves. */
+  private readonly bend = bendUniforms();
+  private readonly skin = skinUniforms();
+  private readonly lamps = flexible(
+    new MeshBasicMaterial({ vertexColors: true, fog: false }),
+    this.bend,
+  );
   private readonly helm: MantaHelm;
   /** How each column stands by now, for the light on it. */
   private readonly places: { value: unknown }[] = [];
@@ -518,8 +598,8 @@ export class MantaCabin {
   ) {
     const { root } = this;
     root.name = 'manta-cabin';
-    const outside = this.paint({ value: new Color(0, 0, 0) }, true);
-    const inside = this.paint(this.glowing);
+    const outside = this.paint({ value: new Color(0, 0, 0) }, 'wings');
+    const inside = this.paint(this.glowing, 'lining');
     const glass = (this.pane = this.canopy());
     root.add(new Mesh(parts.hull, outside), new Mesh(parts.tub, inside));
     root.add(new Mesh(parts.glow, this.lamps));
@@ -542,20 +622,27 @@ export class MantaCabin {
     for (const child of root.children) child.frustumCulled = false;
   }
 
-  private paint(screen: { value: Color }, wings = false): ShaderMaterial {
+  private paint(screen: { value: Color }, part?: 'wings' | 'lining'): ShaderMaterial {
+    const wings = part === 'wings';
+    const film = 'solarFilm(vAt + aliveWarp(vAt), vOut.y)';
     const material = new ShaderMaterial({
+      defines: wings ? { WINGS: '' } : {},
       uniforms: {
         ...this.shared,
+        ...(part && this.skin),
+        ...(wings && this.bend),
         screen,
         place: { value: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]) },
         pivot: { value: new Vector3() },
       },
       vertexColors: true,
       vertexShader,
-      fragmentShader: `${LIGHT}${wings ? solarFilm : ''}
+      fragmentShader: `${LIGHT}${wings ? solarFilm : ''}${part ? aliveSkin : ''}${part === 'lining' ? LINING : ''}
         void main() {
-          vec3 tint = vTint${wings ? ' * solarTint(solarFilm(vAt, vOut.y))' : ''};
-          gl_FragColor = vec4(tint * lit(normalize(vOut)), 1.0);
+          vec3 tint = vTint${wings ? ` * solarTint(${film})` : ''};
+          vec3 own = vec3(0.0);
+          ${wings ? 'aliveOn(vAt, vOut.y, tint, own);' : part ? 'aliveLining(vAt, tint, own);' : ''}
+          gl_FragColor = vec4(tint * lit(normalize(vOut)) + own, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
@@ -726,7 +813,15 @@ export class MantaCabin {
     shared.time.value = frame.still ? 0 : frame.elapsed;
     const dim = frame.powered ? 1 : 0.06;
     this.glowing.value.setRGB(0.2, 0.92, 0.86).multiplyScalar(dim * (1 + 0.5 * frame.gather));
+    const { stirring } = frame;
     this.lamps.color.setScalar(dim * (1 + 0.8 * frame.gather));
+    if (stirring) {
+      const { bend } = this;
+      bend.stroke.value.set(0, 0, 0, 0);
+      bend.flaps.value.set(0, 0);
+      stirs(bend, stirring);
+      showSkin(this.skin, stirring.life, stirring.manner, stirring.dark);
+    }
 
     if (this.submerged && !wet) {
       shared.beads.value = 1;
@@ -753,7 +848,14 @@ export class MantaCabin {
     this.pane.depthWrite = frame.filled && this.drips > 0;
     if (frame.flood !== null && this.water.visible) level(this.water.geometry, frame.flood);
     this.screen.draw(dt, readings);
-    this.dials.update(dt, readings, frame.hull, frame.still);
+    const nervous = frame.still ? 0 : (stirring?.manner.uneasy ?? 0);
+    this.dials.update(
+      dt,
+      readings,
+      frame.hull,
+      frame.still,
+      nervous * Math.sin(frame.elapsed * 23),
+    );
   }
 
   dispose(): void {

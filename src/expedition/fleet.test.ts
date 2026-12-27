@@ -287,3 +287,35 @@ it('saves what is still in the claw as if it lay in the hold', () => {
   fleet.capture();
   expect(vessel.cargo.count('itm_iron_slate')).toBe(2);
 });
+
+it('begins with a machine, new or from an old save, and keeps what comes of it', () => {
+  const { fleet, vessel } = launched();
+  expect(vessel.life?.grown).toBe(0);
+  const [saved] = fleet.capture();
+  const { life: _, ...old } = saved ?? {};
+  const later = make();
+  later.restore([vesselSchema.parse(old)]);
+  const [again] = later.vessels;
+  expect(again?.life?.grown).toBe(0);
+  if (again?.life) again.life.company = 9000;
+  const last = make();
+  last.restore(later.capture().map((one) => vesselSchema.parse(JSON.parse(JSON.stringify(one)))));
+  expect(last.vessels[0]?.life?.company).toBe(9000);
+});
+
+it('lets part of it get away from a wreck, and into the next one', () => {
+  const { fleet, vessel } = launched();
+  if (!vessel.life) throw new Error('No life');
+  vessel.life.company = 9000;
+  fleet.lose(vessel);
+  fleet.lose(vessel);
+  expect(vessel.life.company).toBe(0);
+  expect(fleet.remnant?.company).toBe(4500);
+  const later = make();
+  later.restore([], fleet.remnant);
+  const next = later.launch(later.propose(manta, north, sea()));
+  expect(later.settleIn(next)).toBe(true);
+  expect(next.life?.company).toBe(4500);
+  expect(later.remnant).toBeNull();
+  expect(later.settleIn(next)).toBe(false);
+});

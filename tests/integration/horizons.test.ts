@@ -523,3 +523,52 @@ it('takes a Manta in from below, stays beside its pilot in a save, and lets it g
   expect(again.vessel().held).toBeNull();
   expect(again.vessel(2).position[1]).toBeLessThan(-10);
 }, 60_000);
+
+const grownUp = {
+  life: { company: 8 * 3600, deep: 20, deepest: 60, own: 0.4, scrapes: [] },
+};
+
+it('flies a Manta to the millimetre as before, whatever has settled in it', () => {
+  const [plain, alive] = [{}, grownUp].map((more) => {
+    physics = land.fresh();
+    const game = alone([-50, -12, -300], 0, more);
+    const way: number[] = [];
+    const note = () => way.push(...game.vessel(2).position, ...game.camera.position.toArray());
+    for (const keys of [['move_forward', 'sprint'], ['move_left'], ['move_back']] as const) {
+      game.run(1.5, [...keys]);
+      note();
+    }
+    game.look(0.6);
+    game.run(4, ['move_forward', 'sprint']);
+    note();
+    return way;
+  });
+  expect(alive).toEqual(plain);
+});
+
+it('turns to somebody who swims beside it, without its wings in the rock, and takes their hand', () => {
+  const game = alone([-50, -12, -300], 0, { ...grownUp, piloted: false });
+  const vessel = game.vessel(2);
+  game.camera.position.set(-42, -12, -300);
+  game.run(25);
+  expect(vessel.heading).toBeLessThan(-1);
+  const [x, y, z] = vessel.position;
+  const [right, back] = [Math.cos(vessel.heading), -Math.sin(vessel.heading)];
+  game.camera.position.set(x + 1.3 * right, y + 1, z + 1.3 * back);
+  game.look(-Math.PI / 2);
+  game.run(0.1);
+  expect(game.mantas.palm).toBeNull();
+  game.use('Manta');
+  expect(game.mantas.palm).not.toBeNull();
+  expect(game.notes.filter((text) => text.includes('hull'))).toEqual([]);
+  game.run(1.5);
+  const palm = game.mantas.palm;
+  if (!palm) throw new Error('No hand on it');
+  // On its skin, and not in the water over it.
+  expect(game.mantas.felt([palm[0], palm[1] + 0.5, palm[2]], [0, -1, 0], 1)?.distance).toBeCloseTo(
+    0.5,
+    1,
+  );
+  game.run(4);
+  expect(game.mantas.palm).toBeNull();
+});

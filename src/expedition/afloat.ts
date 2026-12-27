@@ -85,6 +85,11 @@ export class Moored {
     this.stirred = false;
   }
 
+  /** It has turned round by itself. Its solid parts follow in the next step. */
+  stir(): void {
+    this.stirred = true;
+  }
+
   /** Where it lies with the sea as it is at this moment. */
   private look(waves: SeaWaves | undefined, position: Vec3, heading: number, still: boolean) {
     const { rise, nod, list } = lieOn(waves, position, heading, still, this.lying);
