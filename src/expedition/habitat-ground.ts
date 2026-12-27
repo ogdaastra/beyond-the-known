@@ -20,7 +20,7 @@ export function habitatGround({
   return {
     heightAt: (x, z, below) => world.heightAt(x, z, below),
     depthAt(position) {
-      const water = world.sampleWater(position);
+      const water = world.sampleWater(position, true);
       return water.around ?? water.depth;
     },
     blocked([x, y, z], [hx, hy, hz], angle) {

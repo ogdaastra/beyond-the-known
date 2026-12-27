@@ -39,6 +39,15 @@ export const worldRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioC
     caption: 'A storm breaks far overhead.',
   }),
 
+  // The waves of a storm, where they tip over, and one that goes over the explorer.
+  ...spoken('wave_breaks', 'A wave breaks near you.', {
+    ...{ takes: takes('world/sea-slap', 2), gain: 0.3, vary: 0.07, carry: 9, speed: 0.72 },
+  }),
+  cue('wave_over', {
+    ...{ takes: takes('world/sea-burst', 1), gain: 0.46, vary: 0.05, speed: 0.78, wet: true },
+    caption: 'A wave breaks over you.',
+  }),
+
   // Heard now and then in each of the seas, with nobody behind it.
   ...spoken('sea_toll', 'Stone settles on stone, and rings.', {
     ...{ takes: takes('world/toll', 4), gain: 0.229, vary: 0.06, carry: 14, speed: 0.7, ...deep },

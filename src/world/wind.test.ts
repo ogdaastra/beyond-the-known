@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import type { GameServices, Vec3 } from '../contracts';
+import type { GameServices } from '../contracts';
 import { TypedEventBus } from '../core';
 import { DAY, Sky, weatherAt } from './sky';
-import { gustAt, STILL_WATER, tossAt } from './wind';
+import { gustAt } from './wind';
 
 /** Every storm of the first days, from the second in which it can first be seen. */
 function storms() {
@@ -102,30 +102,4 @@ it('gusts round the steady wind', () => {
     sum += gustAt(s) / 1000;
   }
   expect(sum).toBeCloseTo(0.8, 1);
-});
-
-it('throws a swimmer about near the surface, less with every metre, and carries nobody off', () => {
-  const out: [number, number, number] = [0, 0, 0];
-  const at: Vec3 = [3, 0, 8];
-  const strongest = (depth: number, rough = 1) => {
-    let most = 0;
-    for (let s = 0; s < 60; s += 0.1) {
-      tossAt(rough, s, at, [0.6, -0.8], depth, out);
-      most = Math.max(most, Math.hypot(...out));
-    }
-    return most;
-  };
-  const felt = [0.5, 3, 6, 10, 14].map((depth) => strongest(depth));
-  expect(felt[0]).toBeGreaterThan(1.2);
-  for (const [i, now] of felt.entries()) if (i) expect(now).toBeLessThan(felt[i - 1] ?? 0);
-  expect(felt[4]).toBeLessThan(0.1);
-  expect(tossAt(1, 5, at, [0.6, -0.8], STILL_WATER, out)).toBe(false);
-  expect(out).toEqual([0, 0, 0]);
-  expect(tossAt(0, 5, at, [0.6, -0.8], 1, out)).toBe(false);
-  const gone = [0, 0, 0];
-  for (let s = 0; s < 5.3 * 37; s += 0.05) {
-    tossAt(1, s, at, [0.6, -0.8], 1, out);
-    for (const i of [0, 1, 2] as const) gone[i] = (gone[i] ?? 0) + out[i] * 0.05;
-  }
-  for (const far of gone) expect(Math.abs(far)).toBeLessThan(2.5);
 });

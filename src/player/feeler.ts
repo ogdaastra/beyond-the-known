@@ -79,6 +79,8 @@ export interface Rest {
   readonly amount: number;
   /** It is there or on its way there, and not on its way back. */
   readonly held: boolean;
+  /** It has hold of something that moves by itself, and goes where that goes. */
+  readonly firm?: boolean;
 }
 
 /** Laid down and left there, drawn along a wall in passing, or put out to stop them. */
