@@ -32,6 +32,9 @@ const tiles = join(import.meta.dirname, '../../public/streamed');
 const ground = new Ground();
 const laid = new Set<string>();
 
+/** How high the bed is there, or null where there is none. */
+export const bedAt = (x: number, z: number) => ground.heightAt(x, z);
+
 /** The real bed round there, once. */
 export async function lay([x, , z]: Vec3, reach: number): Promise<void> {
   const [w, e] = [chunkIndex(x - reach), chunkIndex(x + reach)];
