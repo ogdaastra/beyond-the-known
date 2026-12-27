@@ -1,4 +1,4 @@
-import { CALL_NOTES } from './audio/call-notes';
+import { CALL_NOTES } from './core/call-notes';
 import { audioCueId, puzzleId, type ContentService, type GameSystem, type Vec3 } from './contracts';
 import type { InteractionSystem } from './gameplay';
 import type { PuzzleBinding } from './gameplay/puzzle-save';

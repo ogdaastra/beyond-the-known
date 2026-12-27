@@ -31,6 +31,8 @@ export class Present {
   readonly nose: Point = [0, 0, 1];
   /** It has been let go. */
   loose = false;
+  /** Told of one that nobody came for, once they are far away. */
+  left: ((item: string, at: Vec3) => void) | null = null;
   private lies = false;
   private age = 0;
 
@@ -55,6 +57,7 @@ export class Present {
     if (!this.loose) return;
     const { position: p, nose } = this;
     if (apart(p, eye) > LOST) {
+      if (this.item) this.left?.(this.item, p);
       this.clear();
       return;
     }

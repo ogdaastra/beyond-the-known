@@ -30,6 +30,8 @@ export class Colossus {
   /** Set for one frame, when its back breaks the surface or goes under. */
   blow = false;
   flare = 0;
+  /** It has its part in something, and no other call to make. */
+  sings = false;
   private room: Room | null = null;
   private quiet = 9;
   private silt = 0;

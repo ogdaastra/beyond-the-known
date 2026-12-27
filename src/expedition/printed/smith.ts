@@ -85,8 +85,14 @@ export class Smith {
   /** The part that is being drawn now, by the name that `part` gave it. */
   private drawing = '';
 
-  /** Draws the whole thing, or only one part of it. '' is everything that no part is made of. */
-  constructor(private readonly only: string | null = null) {}
+  /**
+   * Draws the whole thing, or only one part of it, or all but one part. '' is everything that no part
+   * is made of.
+   */
+  constructor(
+    private readonly only: string | null = null,
+    private readonly without: string | null = null,
+  ) {}
 
   /** What comes off, runs out or is eaten, so that a hand can have the thing without it. */
   part(name: string, make: () => void): this {
@@ -130,7 +136,7 @@ export class Smith {
   }
 
   add(shape: BufferGeometry, finish: Finish, at: Triple = NONE, turn = NONE): this {
-    if (this.only !== null && this.only !== this.drawing) {
+    if ((this.only ?? this.drawing) !== this.drawing || this.without === this.drawing) {
       shape.dispose();
       return this;
     }

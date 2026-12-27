@@ -139,6 +139,8 @@ import { Waysides } from './expedition/wayside';
 import { Fragments } from './expedition/fragments';
 import { ItemFeed } from './expedition/item-feed';
 import { Keepsakes } from './expedition/keepsakes';
+import { LettingGo } from './expedition/letting-go';
+import { LostGoods } from './expedition/lost-goods';
 import { Outing } from './expedition/outing';
 import { HULL, type Vessel } from './expedition/fleet';
 import { OutingSystem } from './expedition/outing-system';
@@ -196,12 +198,14 @@ import {
   Dealings,
   GiantLife,
   SlopeLife,
+  Song,
   Tenants,
   WindowLife,
   OpenLife,
   FarLife,
   LivingLand,
   LivingSea,
+  LostLife,
   NightLife,
   Veils,
   drawable,
@@ -244,6 +248,7 @@ import { OpenAir } from './open-air';
 import { StormSea } from './storm-sea';
 import { Feeling } from './feeling';
 import { Nerves } from './nerves';
+import { oneSong, songbook } from './one-song';
 import { quietSea } from './quiet-sea';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
@@ -302,6 +307,7 @@ declare global {
       windowLife?: WindowLife;
       slopeLife?: SlopeLife;
       nightLife?: NightLife;
+      lostLife?: LostLife;
       scenery?: Scenery;
       reefs?: Reefs;
     };
@@ -2227,6 +2233,30 @@ async function boot(): Promise<void> {
     );
     persistence.register(openLife.bonds.saveProvider());
     tenants = new Tenants(sea, openLife);
+    const lost =
+      kit &&
+      new LostLife(
+        {
+          watch,
+          goods: new LostGoods(kit, render, content.bundle.deposits ?? []),
+          accept: (id, site, name) =>
+            interaction.register(id, 'use', site, () => ({ text: 'Take it', name: name() })),
+        },
+        sea,
+      );
+    if (kit && lost && decoys) {
+      persistence.register(lost.things.saveProvider());
+      openLife.present.left = (item, at) => {
+        lost.lose({ item, count: 1 }, at, at);
+      };
+      systems.push(
+        new LettingGo(kit, lost, decoys, () =>
+          habitats?.here() || vehicles?.piloted || cabs?.aboard
+            ? render.camera.position.toArray()
+            : null,
+        ),
+      );
+    }
     const giants = new GiantLife(senses, sea);
     const slopes = new SlopeLife(senses, sea);
     const depths = soundingLife(senses, sea.sea);
@@ -2291,8 +2321,10 @@ async function boot(): Promise<void> {
       hitch,
       tenants,
       giants,
+      oneSong(sea, giants, depths),
       slopes,
       nights,
+      ...(lost ? [lost] : []),
       new Dealings(senses, sea, openLife, giants, slopes, shore),
       ...(habitats
         ? [
@@ -2362,6 +2394,7 @@ async function boot(): Promise<void> {
       const deep = systems.find((system) => system instanceof DeepLife);
       const large = systems.find((system) => system instanceof GiantLife);
       const slopes = systems.find((system) => system instanceof SlopeLife);
+      const song = systems.find((system) => system instanceof Song);
       const stretches = [sea, deep, large, slopes];
       looming = () => stretches.flatMap((each) => each?.looming ?? []);
       const { dread, systems: quiet } = quietSea(audio, services, ears, {
@@ -2369,7 +2402,9 @@ async function boot(): Promise<void> {
         walls: (at) =>
           vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
         caller: () => deep?.great?.far ?? Infinity,
+        song: () => song?.heard ?? 0,
       });
+      if (song) systems.push(songbook(audio, song));
       fear = () => (player.movementMode === 'diving' ? dread.uneasy : 0);
       nerves = () => ({ fear: Math.max(dread.fear, night?.fright ?? 0), struck: dread.since });
       systems.push(
@@ -2506,6 +2541,7 @@ async function startScene(
     const windowLife = systems.find((system) => system instanceof WindowLife);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const nightLife = systems.find((system) => system instanceof NightLife);
+    const lostLife = systems.find((system) => system instanceof LostLife);
     const hitch = systems.find((system) => system instanceof Hitch);
     const bellLines = systems.find((system) => system instanceof BellLines);
     const bellows = systems.find((system) => system instanceof Bellows);
@@ -2537,6 +2573,7 @@ async function startScene(
       ...(windowLife && { windowLife }),
       ...(slopeLife && { slopeLife }),
       ...(nightLife && { nightLife }),
+      ...(lostLife && { lostLife }),
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),
       ...(snapper && { snapper }),

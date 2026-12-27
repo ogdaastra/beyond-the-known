@@ -53,6 +53,8 @@ export class Hoopback {
     girth: [1.9, 2.4, 2.1, 1.3][i] ?? 2,
   }));
   flare = 0;
+  /** It has its part in something, and no other call to make. */
+  sings = false;
   /** Where it is, however far off. */
   readonly whereabouts: Point = [Infinity, 0, 0];
   private room: Room | null = null;

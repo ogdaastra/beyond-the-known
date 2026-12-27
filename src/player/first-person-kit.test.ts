@@ -961,7 +961,7 @@ it('sways land for somebody who comes out of the sea, and not with reduced motio
   expect(Math.abs(kit.motion.sea.aside)).toBe(0);
 });
 
-const gathers = (bus: TypedEventBus<GameEventMap>, ...items: string[]) => {
+const gathers = (bus: TypedEventBus, ...items: string[]) => {
   for (const item of items)
     bus.emit('inventory:changed', {
       ...{ item: itemId(item), delta: 1, total: 1, reason: 'gathered' },

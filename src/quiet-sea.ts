@@ -32,6 +32,8 @@ export interface Whereabouts {
   readonly stretches: readonly (Stretch | undefined)[];
   /** In a room that somebody has built, or in a craft. */
   walls(at: Vec3): Surrounds['walls'];
+  /** How much of a song they hear where they are, from 0 to 1. */
+  song?(): number;
   /** Metres to the one whose call is a story of its own. */
   caller(): number;
 }
@@ -42,6 +44,9 @@ const CALLS = 210;
 const DUSK = [0.36, 0.94] as const;
 /** What comes through a hull. */
 const THROUGH = 0.4;
+
+/** How quiet it gets for a song. There is nothing to be afraid of. */
+const HARKS = 0.6;
 
 /**
  * What the sea sounds like, and when it stops. Every region has a water of its own, and a voice in it
@@ -67,12 +72,13 @@ export function quietSea(
       };
     },
     awed(at) {
+      const song = HARKS * (about.song?.() ?? 0);
       const gone = sky?.eclipse ?? 0;
-      if (gone < DUSK[0] || inHollow([...at])) return 0;
+      if (gone < DUSK[0] || inHollow([...at])) return song;
       // Less and less of it, the further down. Below that nobody has ever known an hour.
       const deep = (world.sampleWater(at).depth - 14) / 50;
       const lit = min(1, max(0, (gone - DUSK[0]) / (DUSK[1] - DUSK[0])));
-      return 0.86 * lit * lit * (3 - 2 * lit) * (1 - min(1, max(0, deep)));
+      return max(song, 0.86 * lit * lit * (3 - 2 * lit) * (1 - min(1, max(0, deep))));
     },
     spoken(at) {
       const water = world.sampleWater(at);
@@ -116,7 +122,8 @@ export function quietSea(
           const at = eye();
           const chance = chances[world.regionAt(at) ?? ''];
           next = 6;
-          if (!chance || !world.sampleWater(at).submerged || inSounding([...at])) return;
+          if (!chance || about.song?.() || !world.sampleWater(at).submerged || inSounding([...at]))
+            return;
           const [cue, least, most] = chance;
           next = least + random() * (most - least);
           // Where nobody is looking, more often than not.
