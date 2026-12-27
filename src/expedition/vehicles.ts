@@ -1444,13 +1444,11 @@ export class Vehicles implements GameSystem, AirPocket {
     }
     const { applied, grounded } = body.move(want);
     this.resting = grounded;
-    const knock = craft.meet(asked, applied) * vessel.traits.wear;
+    // It is heard and seen on the paint, and the hull takes no harm from it.
+    const knock = craft.meet(asked, applied);
     if (knock > 0 && !vessel.broken) {
-      vessel.hull = Math.max(0, vessel.hull - knock);
       this.cue('hull_bump');
       this.scrapes(vessel, asked[0] - applied[0], asked[2] - applied[2], knock);
-      if (vessel.hull > 0) this.warn('bump', true, false, 'Hull hit. Ease off near the rock.');
-      this.spring(vessel, knock);
     }
     lie[0] = body.position[0];
     lie[1] = body.position[1] + 1.1;

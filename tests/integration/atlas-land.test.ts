@@ -11,7 +11,7 @@ import { CHUNK_SIZE } from '../../src/world/chunk-grid';
 import { readTile } from '../../src/world/terrain/decode';
 import { Ground } from '../../src/world/terrain/ground';
 
-const traits: WalkerTraits = { depth: 340, speed: 3.4, drain: 0.32, noise: 1, wear: 1, grip: 1 };
+const traits: WalkerTraits = { depth: 340, speed: 3.4, drain: 0.32, noise: 1, grip: 1 };
 const on = { powered: true, sound: true };
 
 /** The ground as it is around the landing and the bay below it. The sea lies at 0. */
@@ -62,7 +62,7 @@ function walk(suit: Atlas, x: number, z: number, seconds: number, fast = false):
     if (![...suit.hip, ...suit.turn].every(Number.isFinite)) throw new Error('Not a number');
     if (planted && first.down && !suit.footfalls.length && held.distanceTo(first.at) > 1e-6)
       throw new Error('A planted foot slid');
-    expect(suit.harm).toBe(0);
+    expect(suit.knock).toBeLessThan(9);
   }
   return null;
 }

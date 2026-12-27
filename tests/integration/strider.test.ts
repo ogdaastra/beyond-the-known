@@ -3,6 +3,7 @@ import type { PhysicsService, Vec3 } from '../../src/contracts';
 import { createRapierPhysics } from '../../src/physics';
 import {
   RADIUS,
+  BUMPER,
   Strider,
   type RoverTraits,
   type Terrain,
@@ -10,7 +11,7 @@ import {
 } from '../../src/expedition/strider';
 import { Course } from '../../src/expedition/strider-course';
 
-const traits: RoverTraits = { depth: 1.3, speed: 9, drain: 0.32, noise: 1, wear: 1, grip: 1 };
+const traits: RoverTraits = { depth: 1.3, speed: 9, drain: 0.32, noise: 1, grip: 1 };
 const on = { powered: true, sound: true };
 const wheel = (forward: number, right = 0, rest: Partial<Wheel> = {}): Wheel => ({
   ...{ forward, right, brake: false, fast: false, quiet: false },
@@ -75,7 +76,7 @@ describe('the Strider', () => {
     expect(rover.pace).toBeLessThan(9.6);
     expect(rover.position.z).toBeLessThan(20);
     expect(used).toBeGreaterThan(0.4);
-    expect(rover.harm).toBe(0);
+    expect(rover.knock).toBeLessThan(BUMPER);
 
     run(rover, 1.5, wheel(1, 1));
     // Right is towards +X, and a heading grows to the left.
@@ -129,19 +130,19 @@ describe('the Strider', () => {
     }
   });
 
-  it('is hurt by a wall at speed, and not by a gentle push', () => {
+  it('is knocked by a wall at speed, and not by a gentle push', () => {
     const rush = (pace: number) => {
       const rover = parked(-5, -20, 0);
       let harm = 0;
       for (let i = 0; i < 60 * 9; i++) {
         rover.step(1 / 60, wheel(1), { ...traits, speed: pace }, on);
-        harm += rover.harm;
+        harm = Math.max(harm, rover.knock);
       }
       expect(rover.position.z).toBeGreaterThan(-59);
       return harm;
     };
-    expect(rush(4)).toBe(0);
-    expect(rush(9)).toBeGreaterThan(0.01);
+    expect(rush(4)).toBeLessThan(BUMPER);
+    expect(rush(9)).toBeGreaterThan(BUMPER);
   });
 
   it('still creeps along with a flat cell or a broken frame', () => {
