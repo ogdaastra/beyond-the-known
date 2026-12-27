@@ -143,6 +143,44 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     vary: 0.03,
     wet: true,
   }),
+  // Behind the mask it is the same whistle with a hand over it.
+  ...spoken('whistle_rising', 'You whistle, and it goes up at the end.', {
+    takes: takes('body/whistle-rising', 3),
+    gain: 0.15,
+    vary: 0.015,
+  }),
+  ...spoken('whistle_rising_mask', 'You whistle into your mask, and it goes up at the end.', {
+    takes: takes('body/whistle-rising-mask', 3),
+    gain: 0.17,
+    vary: 0.015,
+    wet: true,
+  }),
+  ...spoken('whistle_falling', 'You whistle long and low, and it goes down.', {
+    takes: takes('body/whistle-falling', 2),
+    gain: 0.12,
+    vary: 0.015,
+  }),
+  ...spoken('whistle_falling_mask', 'You whistle long and low into your mask, and it goes down.', {
+    takes: takes('body/whistle-falling-mask', 2),
+    gain: 0.14,
+    vary: 0.015,
+    wet: true,
+  }),
+  // The same recordings, and not quite the same mouth.
+  ...spoken('whistle_back', 'Somebody whistles back.', {
+    takes: takes('body/whistle-rising-mask', 3),
+    gain: 0.34,
+    speed: 0.86,
+    carry: 9,
+    wet: true,
+  }),
+  ...spoken('whistle_back_low', 'Somebody whistles back.', {
+    takes: takes('body/whistle-falling-mask', 2),
+    gain: 0.3,
+    speed: 0.86,
+    carry: 9,
+    wet: true,
+  }),
   ...spoken('swallow', 'You swallow.', { takes: takes('body/swallow', 3), gain: 0.16, wet: true }),
   // What gets out of them without a word. Behind the mask it stays in there with them.
   ...spoken('awe', 'It takes your breath away.', {

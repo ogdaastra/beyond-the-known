@@ -458,6 +458,8 @@ export class OpenLife implements GameSystem {
       one.update(sea, dt, this.hour);
       const off = apart(one.middle, cast.eye);
       if (one.startled && off < 45) cast.sing('thatch_close', one.middle, 45);
+      // One low voice, and not the whole herd.
+      if (one.answers) cast.sing('thatch_answer', one.each[0]?.rover.position ?? one.middle, 60);
       one.each.forEach(({ rover, size, raised, crops }, i) => {
         const { position: p, nose } = rover;
         const breath = 0.5 + 0.5 * sin(sea.time * 0.5 + i * 1.1);
@@ -487,6 +489,7 @@ export class OpenLife implements GameSystem {
       const { act, middle, caught, looker } = one;
       if (act === 'call' && apart(middle, cast.eye) < 55) cast.sing('drover_call', middle, 60);
       if (act === 'look' && looker) cast.sing('drover_call', looker, 60);
+      if (act === 'answer') cast.sing('drover_answer', one.each[0]?.rover.position ?? middle, 60);
       if (act === 'catch') {
         if (apart(caught, cast.eye) < 40) cast.sing('drover_take', caught, 40);
         one.prey?.lose(caught, 3);
@@ -530,6 +533,7 @@ export class OpenLife implements GameSystem {
     const herd = cast.herd('keeps_step');
     let shown = 0;
     let company = false;
+    const taken = tagalongs.some(({ mood }) => mood === 'coming' || mood === 'beside');
     for (const one of tagalongs) {
       const { rover } = one;
       const { position: p, nose } = rover;
@@ -538,9 +542,10 @@ export class OpenLife implements GameSystem {
       if (this.calls('keeps_step', rover)) continue;
       // One at a time is company. Two would be a crowd.
       if (company && one.mood === 'hovering' && apart(p, cast.eye) < 20) one.waits();
+      one.crowded = (company || taken) && !beside;
       one.update(sea, dt, cast.gaze);
       company ||= beside;
-      if (one.act === 'hello') cast.sing('tagalong_hello', p, 60);
+      if (one.act === 'hello' || one.act === 'call') cast.sing(`tagalong_${one.act}`, p, 60);
       if (one.act === 'ink') {
         cast.sing('tagalong_ink', p, 30);
         for (let i = 0; i < 12; i++) {

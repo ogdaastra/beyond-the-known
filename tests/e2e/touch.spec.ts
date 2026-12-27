@@ -99,6 +99,17 @@ test('a journey starts, moves, looks and stops with nothing but fingers', async 
   await expect(press(page, 'Use')).toBeVisible();
   expect(await page.evaluate(() => !!document.pointerLockElement)).toBe(false);
 
+  const whistled = page.evaluate(
+    () =>
+      new Promise((done) => {
+        (window as Host).__BTK__?.bus.on('player:whistled', ({ call }) => {
+          done(call);
+        });
+      }),
+  );
+  await press(page, 'Whistle').tap();
+  expect(await whistled).toBe('rising');
+
   await press(page, 'Pause').tap();
   await expect(press(page, 'Use')).toBeHidden();
   expect((await now(page)).paused).toBe(true);

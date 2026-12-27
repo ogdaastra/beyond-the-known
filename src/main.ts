@@ -169,6 +169,7 @@ import { SuppliesInHand } from './expedition/supplies-in-hand';
 import { Atlases } from './expedition/atlases';
 import { Breath } from './expedition/breath';
 import { HeldBreath } from './expedition/held-breath';
+import { LeftBreath } from './expedition/left-breath';
 import { Cabs } from './expedition/cabs';
 import { doorsBetween } from './expedition/doorways';
 import { enclosureAt, floorAt, homeward } from './expedition/footing';
@@ -182,6 +183,8 @@ import { Skimmer } from './expedition/skimmer';
 import { Snapper, subjectOf } from './expedition/snapper';
 import { SurvivalSystem, type Rescue } from './expedition/survival-system';
 import { WayBack } from './expedition/way-back';
+import { Whistling } from './expedition/whistle';
+import { WhistledBack } from './expedition/whistled-back';
 import { ChaseView } from './expedition/chase-view';
 import { craftClass } from './expedition/crafts';
 import { Striders } from './expedition/striders';
@@ -627,6 +630,7 @@ async function boot(): Promise<void> {
   const orbitOnly = params.has('debug') && params.has('orbit');
   /** Where on an animal their hand lies, and how it is taken away. */
   let stroked: () => Vec3 | null = () => null;
+  let followed: () => Vec3 | null = () => null;
   let unhand = () => {};
   const calm = new KeepStill(
     () => !!stroked(),
@@ -1673,7 +1677,22 @@ async function boot(): Promise<void> {
     menu.takeOut = () => builder?.takeOut() ?? null;
     menu.busy = trapped;
     menu.photos = album;
+    const left = new LeftBreath({
+      wears: () => kit.wornIn('body')?.id,
+      out: () => !vehicles?.piloted && !cabs?.aboard,
+      hand: (side, out) => hands?.hold(side, out) ?? false,
+      passing: () => {
+        const by = looming()
+          .filter(({ far }) => far < 30)
+          .map(({ at }) => ({ at, reach: 12, force: 0.5 }));
+        const hull = vehicles?.piloted && vehicles.hullAt;
+        return hull ? [...by, { at: hull, reach: 6, force: 0.8 }] : by;
+      },
+      still,
+    });
+    persistence.register(left.air.saveProvider());
     systems.push(
+      left,
       survival,
       trap,
       deposits,
@@ -1687,6 +1706,7 @@ async function boot(): Promise<void> {
         (out, effort) => {
           if (!aloud?.breathe(out)) own?.breathe(out, effort);
         },
+        left.air,
       )),
       (chest = new HeldBreath(
         {
@@ -1702,6 +1722,19 @@ async function boot(): Promise<void> {
           heaves(strength);
         },
       )),
+      new Whistling({
+        free: () =>
+          !chest?.holding &&
+          !vehicles?.piloted &&
+          !cabs?.driven &&
+          !trapped() &&
+          !waking?.down &&
+          !uiRoot.querySelector(MENU),
+        masked: () => !!hands?.masked,
+        // Inside a home or a hull it stays with them.
+        open: () => !habitats?.here() && !cabs?.sheltered,
+      }),
+      new WhistledBack(() => followed()),
       camp,
       habitats,
       vehicles,
@@ -2235,6 +2268,8 @@ async function boot(): Promise<void> {
       },
     });
     stroked = () => openLife.palm ?? vehicles?.palm ?? null;
+    const nights = new NightLife(senses, sea);
+    followed = nights.whereabouts;
     unhand = () => {
       openLife.letGo();
       vehicles?.letGo();
@@ -2257,7 +2292,7 @@ async function boot(): Promise<void> {
       tenants,
       giants,
       slopes,
-      new NightLife(senses, sea),
+      nights,
       new Dealings(senses, sea, openLife, giants, slopes, shore),
       ...(habitats
         ? [
@@ -2335,7 +2370,7 @@ async function boot(): Promise<void> {
           vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
         caller: () => deep?.great?.far ?? Infinity,
       });
-      fear = () => (player.movementMode === 'diving' ? dread.quiet : 0);
+      fear = () => (player.movementMode === 'diving' ? dread.uneasy : 0);
       nerves = () => ({ fear: Math.max(dread.fear, night?.fright ?? 0), struck: dread.since });
       systems.push(
         ...quiet,
@@ -2476,6 +2511,7 @@ async function startScene(
     const bellows = systems.find((system) => system instanceof Bellows);
     const snapper = systems.find((system) => system instanceof Snapper);
     const photoWall = systems.find((system) => system instanceof PhotoWall);
+    const leftBreath = systems.find((system) => system instanceof LeftBreath);
     const scenery = systems.find((system) => system instanceof Scenery);
     const reefs = systems.find((system) => system instanceof Reefs);
     const striders = systems.find((system) => system instanceof Striders);
@@ -2505,6 +2541,7 @@ async function startScene(
       ...(bellows && { bellows }),
       ...(snapper && { snapper }),
       ...(photoWall && { photoWall }),
+      ...(leftBreath && { leftBreath }),
       ...(scenery && { scenery }),
       ...(reefs && { reefs }),
       ...(striders && { striders }),

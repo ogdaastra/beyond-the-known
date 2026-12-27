@@ -270,6 +270,7 @@ const ACTS: readonly InputAction[] = [
   'hold_breath',
   'outside_view',
   'horn',
+  'whistle',
   'glance',
 ];
 /** Radians a second at which somebody looks round, and does not only stand there. */
@@ -1092,6 +1093,9 @@ export class FirstPersonKit implements GameSystem {
     });
     const { motion } = body;
     this.weigh(step, swims, still, around.fear, within ? null : (own?.feet ?? null));
+    // Nobody shifts from leg to leg who lies down or sits.
+    const abed = !!options.abed?.();
+    if (abed || away) motion.weight = 0;
     motion.struck = stroke !== null && style === 'swing' && stroke < this.struck - 0.5;
     this.struck = stroke ?? 0;
 
@@ -1169,7 +1173,7 @@ export class FirstPersonKit implements GameSystem {
         motion.stroke < 0.5,
       mode !== 'airborne' && motion.run < 0.6,
     );
-    this.feelRound(step, loose && !options.lowered?.() && !options.abed?.());
+    this.feelRound(step, loose && !options.lowered?.() && !abed);
     this.idly(
       step,
       around,
@@ -1180,7 +1184,7 @@ export class FirstPersonKit implements GameSystem {
         !this.rinse?.busy &&
         !this.feeler.palms.some(({ held }) => held) &&
         !options.lowered?.() &&
-        !options.abed?.() &&
+        !abed &&
         (swims
           ? !drive && !options.gliding?.() && motion.stroke < 0.05 && motion.speed < 0.7
           : mode === 'walking' && motion.pace < 0.05),
@@ -1504,7 +1508,6 @@ export class FirstPersonKit implements GameSystem {
         if (this.aimed) this.options.wears?.took(this.aim.toArray(), services.world);
       } else this.play(queued.name);
     }
-
     if (services.input.wasPressed('lamp')) this.play('temple');
   }
 
@@ -1783,7 +1786,11 @@ export class FirstPersonKit implements GameSystem {
       soon,
       aboard: false,
       free:
-        free && !wrist?.raise && mode !== 'airborne' && (!hands.job || hands.job.name === 'wipe'),
+        // What they do for no reason ends for it.
+        free &&
+        !wrist?.raise &&
+        mode !== 'airborne' &&
+        (!hands.job || hands.job.name === 'wipe' || hands.job.name === 'habit'),
       pressed: pressed || mode === 'climbing',
       called: !!wrist?.called,
       still: this.still,

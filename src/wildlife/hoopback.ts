@@ -52,6 +52,9 @@ export class Hoopback {
     at: [0, 0, 0] as Point,
     girth: [1.9, 2.4, 2.1, 1.3][i] ?? 2,
   }));
+  flare = 0;
+  /** Where it is, however far off. */
+  readonly whereabouts: Point = [Infinity, 0, 0];
   private room: Room | null = null;
   private heading = 0;
   private placed = false;
@@ -77,6 +80,7 @@ export class Hoopback {
     const s = this.start + (hour + pause(at, beat)) * PACE;
     round.heed(sea.walls, (this.room ??= walks(sea, 6, 7)), dt);
     round.sample(s, ahead);
+    for (const k of [0, 1, 2] as const) this.whereabouts[k] = ahead[k];
     if (hypot(ahead[0] - eye[0], ahead[2] - eye[2]) > FAR) {
       this.reset();
       return;

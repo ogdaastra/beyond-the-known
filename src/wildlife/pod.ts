@@ -6,6 +6,7 @@ import {
   type GameServices,
   type Vec3,
 } from '../contracts';
+import { Ear } from './ear';
 import type { Point } from './round';
 import { apart, ease, Rover, type Sea } from './sea';
 
@@ -18,6 +19,8 @@ const PIVOT = 0.9;
 /** Seconds somebody has to keep still before one of them comes to look. */
 export const PATIENCE = 3.5;
 const LEASH = 24;
+/** Metres from which they hear a whistle. */
+const HEARS = 42;
 
 export type DrifterMood = 'cruising' | 'visiting' | 'resting' | 'hushed' | 'watching';
 
@@ -63,6 +66,9 @@ export class Pod {
   calm = 0;
   /** Set for one frame, when they push off. */
   stroke = false;
+  /** Set for one frame, when one of them hums back at somebody. */
+  answers: Drifter | null = null;
+  private readonly ear = new Ear(0.6);
   /** 0 to 1: how far through the push they are. */
   push = 0;
   private restUntil = 0;
@@ -111,6 +117,7 @@ export class Pod {
     const { members, origin, goal } = this;
     const { visitor } = sea;
     this.stroke = false;
+    this.answers = null;
     if (Math.hypot(eye[0] - origin[0], eye[2] - origin[2]) > ASLEEP) {
       if (this.awake) this.sleep();
       return;
@@ -151,6 +158,7 @@ export class Pod {
       ? Math.min(20, this.calm + dt)
       : Math.max(0, this.calm - dt * (visitor.speed > 1.8 ? 4 : 1));
 
+    this.heed(sea, dt);
     this.invite(sea);
     for (const one of members) this.move(one, sea, dt, pace, passing);
     // Room for each other, so that no two are ever drawn through one another.
@@ -174,6 +182,39 @@ export class Pod {
     }
   }
 
+  /** Whoever is nearest to somebody who whistles hums back, and goes to see who that is. */
+  private heed({ visitor, around }: Sea, dt: number): void {
+    const call = this.ear.hear(
+      around.whistles,
+      dt,
+      this.members[0]?.rover.position ?? this.origin,
+      HEARS,
+    );
+    if (!call || !visitor.near) return;
+    if (call === 'falling') {
+      this.hush = 0;
+      return;
+    }
+    if (this.hush > 0) return;
+    let least = Infinity;
+    for (const one of this.members) {
+      const off = apart(one.rover.position, visitor.position);
+      if (off >= least) continue;
+      least = off;
+      this.answers = one;
+    }
+    const { answers } = this;
+    if (!answers || this.members.some(({ mood }) => mood === 'visiting')) return;
+    this.visit(answers, visitor.position);
+  }
+
+  private visit(one: Drifter, whom: Vec3): void {
+    const { position: p } = one.rover;
+    one.mood = 'visiting';
+    one.clock = one.sated = 0;
+    one.angle = Math.atan2(p[0] - whom[0], p[2] - whom[2]);
+  }
+
   /** Whoever is nearest goes to look, one at a time. */
   private invite(sea: Sea): void {
     if (this.calm < PATIENCE || this.hush > 0 || this.last < this.restUntil) return;
@@ -187,11 +228,7 @@ export class Pod {
       least = far;
       keen = one;
     }
-    if (!keen) return;
-    const { position: p } = keen.rover;
-    keen.mood = 'visiting';
-    keen.clock = 0;
-    keen.angle = Math.atan2(p[0] - visitor.position[0], p[2] - visitor.position[2]);
+    if (keen) this.visit(keen, visitor.position);
   }
 
   private move(one: Drifter, sea: Sea, dt: number, pace: number, passing: Vec3 | null): void {
