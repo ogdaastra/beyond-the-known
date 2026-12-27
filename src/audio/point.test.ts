@@ -171,3 +171,29 @@ it('lets both panners reach an ear at the same moment while one takes over', () 
     if (heard(i, 3))
       for (const hold of holds) expect(48000 * hold.slid(3, 0.001)).toBeCloseTo(48, 1);
 });
+
+it('brings what is far off forward for somebody who listens, most of all what they turn to', () => {
+  const { clock, context } = studio();
+  const head = headOf([0, 0, 0], [0, 0, -1], [0, 1, 0]);
+  const heard = (at: readonly [number, number, number], heed: number) => {
+    const point = new Point(context, 'HRTF', {} as AudioNode, { ...head, heed }, () => undefined);
+    point.refDistance = 10;
+    clock.currentTime += 1;
+    point.place(at);
+    return point.input.gain.value;
+  };
+  // Nothing at all changes while their eyes are open.
+  expect(heard([0, 0, -100], 0)).toBeCloseTo(0.1);
+  const [ahead, beside, behind] = [
+    heard([0, 0, -100], 1),
+    heard([100, 0, 0], 1),
+    heard([0, 0, 100], 1),
+  ];
+  expect(ahead).toBeGreaterThan(0.5);
+  expect(beside).toBeLessThan(0.65 * ahead);
+  expect(behind).toBeLessThan(beside);
+  expect(behind).toBeGreaterThan(0.2);
+  // Further off is still softer, and what is right here is not much louder than it was.
+  expect(heard([0, 0, -200], 1)).toBeLessThan(0.85 * ahead);
+  expect(heard([0, 0, -5], 1)).toBeLessThan(1.4);
+});

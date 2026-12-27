@@ -378,7 +378,7 @@ export function enliven(material: MeshStandardMaterial, coat: Hide, time: { valu
   const tint = { value: new Color(glow) };
   material.onBeforeCompile = (shader, renderer) => {
     base(shader, renderer);
-    Object.assign(shader.uniforms, uniforms, { skinTime: time, skinGlow: tint });
+    Object.assign(shader.uniforms, { skinTime: time, skinGlow: tint }, uniforms);
     shader.vertexShader =
       `attribute float glow;
       attribute vec2 limb;

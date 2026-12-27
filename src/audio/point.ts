@@ -6,6 +6,8 @@ export interface Head {
   readonly right: Vec3;
   readonly up: Vec3;
   readonly ahead: Vec3;
+  /** How well they listen for what is far off, from 0 to 1: with their eyes shut, that is. */
+  readonly heed?: number;
 }
 
 const cross = (a: Vec3, b: Vec3): Vec3 => [
@@ -47,6 +49,23 @@ const SETTLES = 0.034;
 const TAKES_OVER = 0.04;
 /** Seconds for a new distance to be heard. */
 const NEARS = 0.03;
+
+/**
+ * Of what a distance takes from a sound, somebody who listens for it hears a third of the decibels. What
+ * is right beside them is as loud as ever.
+ */
+const REACHES = 0.65;
+/** What they turn to comes forward, and what is behind them goes back, so that they know when they face it. */
+const [FACED, BEHIND] = [1.35, 0.55];
+/** How narrow that is. */
+const NARROW = 2.5;
+
+/** How loud something is for somebody who listens that well, by what is left of it over the distance. */
+export function heeded(level: number, cosine: number, heed: number): number {
+  if (!heed) return level;
+  const faced = BEHIND + (FACED - BEHIND) * ((1 + cosine) / 2) ** NARROW;
+  return level ** (1 - REACHES * heed) * (1 + (faced - 1) * heed);
+}
 
 type Both = readonly [left: number, right: number];
 
@@ -157,8 +176,8 @@ export class Point {
     const from: Vec3 = position
       ? [position[0] - head.at[0], position[1] - head.at[1], position[2] - head.at[2]]
       : this.direction;
-    if (position) this.carry(Math.hypot(...from), now);
     const seen = unit([dot(from, head.right), dot(from, head.up), -dot(from, head.ahead)]);
+    if (position) this.carry(Math.hypot(...from), -seen[2], now);
     // Right between the ears it has no direction, and ahead is as good as any.
     const way: Vec3 = dot(seen, seen) > 0.5 ? seen : [0, 0, -1];
     this.slide(way, now);
@@ -210,9 +229,10 @@ export class Point {
   }
 
   /** As a panner would by itself, but without a step in it. */
-  private carry(far: number, now: number): void {
-    const { refDistance: near, rolloffFactor, input } = this;
-    const level = near / (near + rolloffFactor * (Math.max(far, near) - near));
+  private carry(far: number, ahead: number, now: number): void {
+    const { refDistance: near, rolloffFactor, input, head } = this;
+    const left = near / (near + rolloffFactor * (Math.max(far, near) - near));
+    const level = heeded(left, ahead, head.heed ?? 0);
     if (!this.sides.length) input.gain.value = level;
     else if (Math.abs(level - this.level) < 0.003 * this.level) return;
     else input.gain.setTargetAtTime(level, now, NEARS);

@@ -43,11 +43,21 @@ export function gloomOf({ depth, dark, closed, walls }: Surrounds): number {
 /** As quiet as it gets beside something dangerous that has not seen anybody. */
 const CALM = 0.7;
 
+/** What is left of the hush round something that they know well, and the fright of a first meeting. */
+const KNOWN = 0.2;
+const FIRST = 0.85;
+/** How much of the fear of a place an old friend takes away. */
+const COMFORT = 0.6;
+
+const drawsBack = ({ strange = 1 }: Looming): number => KNOWN + (1 - KNOWN) * strange;
+
 /** How quiet one of the large ones makes the water, from 0 to 1. */
-export function hushOf({ far, hush: [from, to], mood, minds }: Looming): number {
+export function hushOf(one: Looming): number {
+  const { far, hush, mood, minds } = one;
+  const [from, to] = hush;
   if (mood === 'striking' || mood === 'spent') return 0;
   const near = 1 - ease(far, to, from);
-  if (!minds) return near;
+  if (!minds) return near * drawsBack(one);
   // One that has not seen anybody only makes the water uneasy. One that has makes it hold its breath.
   if (mood === 'calm') return CALM * near;
   return far < from * 1.4 ? max(mood === 'warning' ? 1 : 0.86, near) : near;
@@ -62,19 +72,25 @@ export function lullOf(one: Looming): number {
   if (mood === 'striking' || mood === 'spent') return 0;
   const [from, to] = hush;
   const near = 1 - ease(far, from - 0.3 * (from - to), 1.25 * from);
-  return max(near * (minds && mood === 'calm' ? CALM : 1), hushOf(one));
+  return max(near * (minds ? (mood === 'calm' ? CALM : 1) : drawsBack(one)), hushOf(one));
 }
 
 /**
  * How frightened they are of one of them, from 0 to 1, by how near it really is. Something harmless
- * only makes their heart heard. Something that minds them makes it run, up to the moment it strikes.
+ * only makes their heart heard, unless they have never seen the like of it. Something that minds them
+ * makes it run, up to the moment it strikes.
  */
-export function fearOf({ far, hush: [from, to], mood, minds }: Looming): number {
+export function fearOf({ far, hush: [from, to], mood, minds, strange }: Looming): number {
   if (mood === 'striking' || mood === 'spent') return 0;
   const near = clamp((from - far) / (from - 0.5 * to));
-  if (!minds) return 0.3 * near;
+  if (!minds) return (strange === undefined ? 0.3 : FIRST * strange) * near;
   if (mood === 'calm' || far > from * 1.4) return 0.62 * near;
   return mood === 'warning' ? 0.5 + 0.5 * near : 0.34 + 0.6 * near;
+}
+
+/** How good it is to have one of them there, from 0 to 1. Hardly any of them is known that well. */
+export function comfortOf({ far, hush: [from, to], strange = 1 }: Looming): number {
+  return ease(1 - strange, 0.4, 0.9) * (1 - ease(far, to, from));
 }
 
 export interface Situation {
@@ -192,7 +208,9 @@ export class Dread implements GameSystem {
     const { situation } = this;
     const at = render.camera.position.toArray();
     const around = situation.surrounds(at);
-    this.gloom = gloomOf(around);
+    const all = situation.looming();
+    const comfort = max(0, ...all.map(comfortOf));
+    this.gloom = gloomOf(around) * (1 - COMFORT * comfort);
     let [close, danger, fear, seen] = [0, false, 0, false];
     const lulls: (Lull & { readonly at: Vec3 })[] = [];
     // With their head out of the water they have a sky again.
@@ -200,14 +218,15 @@ export class Dread implements GameSystem {
     this.watched = false;
     this.hunted = 0;
     if (around.walls !== 'home')
-      for (const one of situation.looming()) {
+      for (const one of all) {
         if (one.minds && (one.mood === 'warning' || one.mood === 'striking')) danger = true;
         if (one.minds && one.hush[0] > LARGE && (danger || one.mood === 'wary')) {
           this.watched = true;
           if (one.mood === 'striking') this.hunted = 1;
           else if (one.mood === 'warning') this.hunted = max(this.hunted, 0.3);
         }
-        if (one.minds && one.mood !== 'calm') seen = true;
+        // Nobody gets used to something that they have never seen before.
+        if (one.minds ? one.mood !== 'calm' : one.strange === 1) seen = true;
         fear = max(fear, fearOf(one));
         close = max(close, hushOf(one) * under);
         const [dx, dy, dz] = [one.at[0] - at[0], one.at[1] - at[1], one.at[2] - at[2]];
@@ -228,7 +247,8 @@ export class Dread implements GameSystem {
     // After the roar there is no more waiting. It runs for as long as they do.
     if (this.roused) fear = danger ? 1 : 0;
     // Nothing has to be there. The sea goes on as ever, and only their heart knows better.
-    else if (around.walls !== 'home') fear = max(fear, situation.remembered?.(at) ?? 0);
+    else if (around.walls !== 'home')
+      fear = max(fear, (situation.remembered?.(at) ?? 0) * (1 - comfort));
     this.home = around.walls === 'home';
     const wet = around.depth > 0 ? (around.walls === 'hull' ? 0.6 : 1) : 0;
     this.afraid = fear * wet;

@@ -87,6 +87,8 @@ export const innerCues = both(
   ...['hold_in', 'hold_heave', 'hold_out', 'hold_gasp', 'awe', 'shaken', 'jump_hup', 'daze'],
   ...['whistle_rising', 'whistle_falling', 'stomach', 'stomach_smell', 'teeth', 'pulse'],
   ...['jump_hup_mask', 'awe_mask', 'shaken_mask', 'shaken_draw'],
+  // Under water nothing ever stays in their ears, but whoever listens leaves their own breath behind.
+  ...['dive_in', 'dive_in_hard', 'dive_out', 'dive_out_hard'],
 );
 
 /** Small voices. They know before anybody else does, and hold their breath. */
