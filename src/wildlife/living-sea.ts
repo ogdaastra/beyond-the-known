@@ -804,7 +804,7 @@ export class LivingSea implements GameSystem {
       const { position, velocity, nose } = one.rover;
       if (apart(position, eye) > 60) continue;
       if (one.ousts) this.oust(one);
-      attention.consider(this.keeper, one.stage, one.notice, one.eased);
+      attention.consider(this.keeper, one.stage, one.notice, one.eased, one.cold);
       if (one.act === 'rush')
         this.services?.bus.emit('wildlife:alarm', { position: [...position], metres: 18 });
       if (one.act === 'knock') {

@@ -21,6 +21,12 @@ export const songCues = [
   ...['song_over_1', 'song_over_2'],
 ] as const;
 
+/** What comes from the far side of the sea, at the one depth that lets it through. */
+export const farCues = [
+  ...['far_chain', 'far_bell', 'far_iron', 'far_pipes', 'far_stones', 'far_steel', 'far_breath'],
+  ...['far_boil', 'far_giant', 'far_hoop', 'far_over', 'far_trill'],
+] as const;
+
 /** Whatever has to be heard, however quiet everything else is. */
 export const loudCues: ReadonlySet<AudioCueId> = new Set([
   ...roarCues,
@@ -38,6 +44,7 @@ export const loudCues: ReadonlySet<AudioCueId> = new Set([
     audioCueId,
   ),
   ...beatCues,
+  ...farCues.map(audioCueId),
 ]);
 
 /** What makes somebody jump. It can be asked to come more gently. */
@@ -67,7 +74,16 @@ export const dangerCues: ReadonlySet<AudioCueId> = new Set([
 
 /** What leaves their own chest and throat. With water in their ears it booms in their head. */
 export const innerCues = both(
-  ...['pant_in', 'pant_out', 'sigh_out', 'swallow', 'breath_recovery', 'sounding_gasp', 'shiver'],
+  ...[
+    'pant_in',
+    'pant_out',
+    'sigh_out',
+    'swallow',
+    'ear_swallow',
+    'breath_recovery',
+    'sounding_gasp',
+    'shiver',
+  ],
   ...['hold_in', 'hold_heave', 'hold_out', 'hold_gasp', 'awe', 'shaken', 'jump_hup', 'daze'],
   ...['whistle_rising', 'whistle_falling', 'stomach', 'stomach_smell', 'teeth', 'pulse'],
   ...['jump_hup_mask', 'awe_mask', 'shaken_mask', 'shaken_draw'],

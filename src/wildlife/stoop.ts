@@ -165,6 +165,8 @@ export class Stoop {
       goal[0] = v[0] + sin(this.turn) * out;
       goal[1] = v[1] + 3 + 2.5 * rise;
       goal[2] = v[2] + cos(this.turn) * out;
+      // It goes by what it hears, and there is nothing to hear through a cold layer.
+      if (temper.cold) sea.around.keep?.(p, goal);
       [pace, grip] = [mood === 'warning' ? 5 + 3 * rise : 3.6, 1.3];
     }
     rover.swim(sea, dt, goal, pace, grip);

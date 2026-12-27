@@ -9,7 +9,7 @@ import {
 import type { Both } from './two-ears';
 import type { WebAudio } from './web-audio';
 
-const { abs, exp, hypot, log, max, min, sin } = Math;
+const { abs, exp, hypot, log, max, min } = Math;
 /** Asked anew each time, so that a test can say what comes. */
 const random = () => Math.random();
 const ramp = (n: number, from: number, to: number) => {
@@ -31,8 +31,9 @@ const HURTS = 0.52;
 const PRESSED = 0.55;
 /** On the way up it leaves by itself. */
 const VENTS = 0.22;
-/** Seconds from a swallow to the pop. */
-const POPS = 0.34;
+/** Seconds from a swallow until they begin to clear, and how quickly that goes. Nothing pops. */
+const CLEARS = 0.34;
+const EASES = 1.8;
 const LOOKS = 0.1;
 
 /** Seconds under water after which some of it stays in both ears. */
@@ -41,8 +42,8 @@ const LODGES = 6;
 const FIRST = [1.1, 3.2] as const;
 /** And until the other one follows. After a long dive that takes a while. */
 const SECOND = [0.4, 5.2] as const;
-/** Seconds into the sound of that at which the ear pops open. See `POPS` in tools/sound/ears.ts. */
-const OPENS = 1.5;
+/** Seconds that it takes to run out. The world comes back into that ear just as slowly. */
+const OPENS = 2.1;
 /** Seconds out of the water after which it is another dive. */
 const APART = 4;
 /** Radians that the head turns before the water in it goes to the other side, and seconds between two. */
@@ -131,12 +132,11 @@ export class Ears implements GameSystem {
   /** The pressure inside, which they were last used to. */
   private inside = 1;
   private press = 0;
-  private popIn = Infinity;
+  private clearIn = Infinity;
   private lookIn = 0;
   private depth = 0;
   private known = false;
   private readonly told = new Set<string>();
-  private now = 0;
   private services: GameServices | null = null;
   private readonly off: Unsubscribe[] = [];
 
@@ -174,7 +174,7 @@ export class Ears implements GameSystem {
       services.bus.on('save:loaded', () => {
         this.known = false;
         this.water = this.blow = this.press = this.stuns = this.dived = 0;
-        this.popIn = Infinity;
+        this.clearIn = Infinity;
         this.clear();
       }),
     );
@@ -249,10 +249,7 @@ export class Ears implements GameSystem {
       if (!this.plugged) this.say('Both ears are clear.');
       return;
     }
-    // While it crackles there, bits of the world get through already.
-    const gone = 1 - one.opens / OPENS;
-    const gaps = max(0, sin(this.now * 31 + i) * sin(this.now * 13.7 + 2 * i));
-    one.lodged = 1 - 0.34 * gone * gaps;
+    one.lodged = ramp(one.opens, 0, OPENS);
   }
 
   /** The water in there lags behind a head that turns, and knocks against the other side of it. */
@@ -319,7 +316,6 @@ export class Ears implements GameSystem {
   update(dt: number): void {
     const { services, sides } = this;
     if (!services || services.clock.paused || dt <= 0) return;
-    this.now += dt;
     this.lookIn -= dt;
     if (this.lookIn <= 0) {
       this.lookIn = LOOKS;
@@ -339,7 +335,7 @@ export class Ears implements GameSystem {
       this.swallowIn -= dt;
       if (this.swallowIn <= 0) {
         this.swallowIn = Infinity;
-        this.audio.play(audioCueId('swallow_on'), { volume: 1 });
+        this.audio.play(audioCueId('ear_swallow'), { volume: 1 });
       }
       for (const i of SIDES) this.drain(i, dt);
     }
@@ -347,19 +343,19 @@ export class Ears implements GameSystem {
     const now = pressure(this.depth);
     const weighs = log(now / this.inside);
     if (weighs < -VENTS) this.inside += (now - this.inside) * (1 - exp(-1.5 * dt));
-    if (weighs > HURTS && this.popIn === Infinity) {
-      this.popIn = POPS;
-      this.audio.play(audioCueId('swallow_on'), { volume: 0.8 });
+    if (weighs > HURTS && this.clearIn === Infinity) {
+      this.clearIn = CLEARS;
+      this.audio.play(audioCueId('ear_swallow'), { volume: 0.8 });
     }
-    this.popIn -= dt;
-    if (this.popIn <= 0) {
-      this.popIn = Infinity;
+    this.clearIn -= dt;
+    if (this.clearIn <= 0) {
+      this.clearIn = Infinity;
       this.inside = now;
       this.say('You swallow, and your ears clear.');
     }
     const presses = PRESSED * ramp(log(now / this.inside), FEELS, HURTS);
-    // It comes on slowly, and is gone all at once.
-    this.press += (presses - this.press) * (1 - exp(-(presses < this.press ? 14 : 3) * dt));
+    // It comes on slowly, and goes without a click.
+    this.press += (presses - this.press) * (1 - exp(-(presses < this.press ? EASES : 3) * dt));
 
     const open =
       (1 - this.water) * (1 - this.press) * (1 - this.blow) * (1 - this.daze) * (1 - this.drowsy);

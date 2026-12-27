@@ -1,5 +1,5 @@
 import type { AudioCueId } from '../../contracts';
-import { cue, spoken, takes, type Recorded } from './recording';
+import { cue, far, spoken, takes, type Recorded } from './recording';
 
 /** What goes on for as long as somebody is in a region. It is chosen by the region, not by a hand. */
 const bed = (take: string, gain: number, speed = 1): Recorded => ({
@@ -47,6 +47,16 @@ export const worldRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioC
     ...{ takes: takes('world/sea-burst', 1), gain: 0.46, vary: 0.05, speed: 0.78, wet: true },
     caption: 'A wave breaks over you.',
   }),
+
+  // Things that lie far away, heard from the one depth that lets them through (far-calls.ts).
+  cue('far_chain', { takes: takes('tools/anchor', 1), gain: 0.157, ...far }),
+  cue('far_bell', { takes: takes('tools/ship-bell', 1), gain: 0.148, speed: 0.7, ...far }),
+  cue('far_iron', { takes: takes('tools/girders', 3), gain: 0.216, speed: 0.75, ...far }),
+  cue('far_pipes', { takes: takes('world/pipes', 2), gain: 0.288, ...far }),
+  cue('far_stones', { takes: takes('world/toll', 4), gain: 0.47, speed: 0.7, ...far }),
+  cue('far_steel', { takes: takes('world/steel-sings', 1), gain: 0.19, ...far }),
+  cue('far_breath', { takes: takes('world/cave-breath', 3), gain: 0.4, ...far }),
+  cue('far_boil', { takes: takes('world/boil', 1), gain: 0.213, ...far }),
 
   // Heard now and then in each of the seas, with nobody behind it.
   ...spoken('sea_toll', 'Stone settles on stone, and rings.', {
