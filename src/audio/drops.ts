@@ -1,3 +1,4 @@
+import type { Vec3 } from '../contracts';
 import { stands } from './field';
 import type { Library } from './library';
 
@@ -18,6 +19,22 @@ export interface Sheet {
   readonly pace?: number;
 }
 
+/** One of them: metres from the ear to where it falls, and metres within which it is no louder. */
+export interface Fall {
+  readonly way: Vec3;
+  readonly near: number;
+  readonly pace?: number;
+}
+
+/** Anywhere on a sheet, as many on each piece of it as on any other. The nearest is right overhead. */
+const on =
+  ({ above, reach, pace = 1 }: Sheet) =>
+  (): Fall => {
+    const turn = 2 * Math.PI * Math.random();
+    const aside = reach * Math.sqrt(Math.random());
+    return { way: [Math.sin(turn) * aside, above, -Math.cos(turn) * aside], near: above, pace };
+  };
+
 /**
  * Single drops, each of them somewhere else. A recording of rain that plays from a few directions has
  * all of its drops in those directions, and somebody who turns round can point at them. Here every
@@ -30,8 +47,8 @@ export class Drops {
   constructor(
     private readonly context: BaseAudioContext,
     private readonly library: Library,
-    /** Several drops in one file, each at the start of `slot` seconds. */
-    private readonly name: string,
+    /** Several drops in one file, or in each of them, all at the start of `slot` seconds. */
+    private readonly names: string | readonly string[],
     output: AudioNode,
     private readonly slot: number,
   ) {
@@ -39,35 +56,34 @@ export class Drops {
     this.all.connect(output);
   }
 
-  /** Call a few times a second, for as long as it rains. `rate` is drops in a second. */
-  fall(rate: number, level: number, sheet: Sheet): void {
+  /**
+   * Call a few times a second, for as long as it rains. `rate` is drops in a second, and `where` is
+   * asked anew for each of them.
+   */
+  fall(rate: number, level: number, where: Sheet | (() => Fall)): void {
     if (!(rate > 0.05 && level > 0.0004)) return;
-    const buffer = this.library.get(this.name);
-    if (!buffer) return;
     const now = this.context.currentTime;
+    const next = typeof where === 'function' ? where : on(where);
     let at = Math.max(this.until, now + 0.02);
     // They do not wait for each other, so two may fall at once and then none for a while.
     for (;;) {
       at -= Math.log(1 - Math.random()) / rate;
       if (at > now + AHEAD) break;
-      this.one(buffer, at, level, sheet);
+      this.one(at, level, next());
     }
     // The gap that ran over is drawn again next time, which changes nothing about such gaps.
     this.until = now + AHEAD;
   }
 
-  private one(
-    buffer: AudioBuffer,
-    at: number,
-    level: number,
-    { above, reach, pace = 1 }: Sheet,
-  ): void {
-    const { context: ctx, all, slot } = this;
-    const turn = 2 * Math.PI * Math.random();
-    // As many on each piece of it as on any other.
-    const aside = reach * Math.sqrt(Math.random());
-    const far = Math.hypot(above, aside);
-    const way = [(Math.sin(turn) * aside) / far, above / far, (-Math.cos(turn) * aside) / far];
+  /** A single one, `at` a moment of the audio clock. */
+  one(at: number, level: number, { way: [x, y, z], near, pace = 1 }: Fall): void {
+    const { context: ctx, all, slot, names } = this;
+    const name =
+      typeof names === 'string' ? names : names[Math.floor(Math.random() * names.length)];
+    const buffer = name && this.library.get(name);
+    if (!buffer) return;
+    const far = Math.hypot(x, y, z) || 1;
+    const way = [x / far, y / far, z / far];
     const shares = stands.map(
       (stand) =>
         Math.max(
@@ -78,8 +94,8 @@ export class Drops {
     const most = Math.max(...shares);
     const kept = shares.map((share) => (share < FAINT * most ? 0 : share));
     const whole = Math.hypot(...kept) || 1;
-    // The nearest is right overhead, and no two of them are the same size.
-    const loud = level * (above / far) * (0.45 + 0.75 * Math.random());
+    // No two of them are the same size.
+    const loud = level * Math.min(1, near / far) * (0.45 + 0.75 * Math.random());
 
     const source = ctx.createBufferSource();
     source.buffer = buffer;

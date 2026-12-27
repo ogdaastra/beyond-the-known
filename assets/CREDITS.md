@@ -997,6 +997,9 @@ written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Cha
 | `audio/recorded/world/lift-1.ogg`          | https://archive.org/details/Red_Library_Water_2                                                   | USC School of Cinematic Arts   | CC0           |
 | `audio/recorded/world/rain-open-1.ogg`     | https://archive.org/details/aporee_48133_54753                                                    | Felix Blume                    | Public domain |
 | `audio/recorded/world/rain-tin-1.ogg`      | https://archive.org/details/aporee_45243_51390                                                    | Maciej Janasik                 | Public domain |
+| `audio/recorded/world/rain-hood-1.ogg`     | https://archive.org/details/aporee_42286_48219                                                    | Vinzenz Mell                   | Public domain |
+| `audio/recorded/world/rain-glass-1.ogg`    | https://archive.org/details/aporee_60048_68965                                                    | theo.albaric                   | Public domain |
+| `audio/recorded/world/rain-leaf-1.ogg`     | https://archive.org/details/aporee_66033_76341                                                    | Maciej Janasik                 | Public domain |
 | `audio/recorded/world/rain-below-1.ogg`    | https://archive.org/details/aporee_67649_78304                                                    | alas23/sala                    | Public domain |
 | `audio/recorded/world/rain-plink-1.ogg`    | https://archive.org/details/aporee_67649_78304                                                    | alas23/sala                    | Public domain |
 | `audio/recorded/world/rain-roof-1.ogg`     | https://archive.org/details/SSE_Library_RAIN                                                      | USC School of Cinematic Arts   | CC0           |
@@ -1054,6 +1057,15 @@ written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Cha
 | `audio/recorded/world/sea-reef-1.ogg`      | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data                             | NOAA and U.S. Navy, SanctSound | CC0           |
 | `audio/recorded/world/sea-deep-1.ogg`      | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data                             | NOAA and U.S. Navy, SanctSound | CC0           |
 | `audio/recorded/world/sea-swell-1.ogg`     | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data                             | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/sea-dusk-1.ogg`      | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data                             | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/sea-night-1.ogg`     | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data                             | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/sea-calls-1.ogg`     | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data                             | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/sea-calls-2.ogg`     | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data                             | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/sea-calls-3.ogg`     | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data                             | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/sea-calls-4.ogg`     | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data                             | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/sea-calls-5.ogg`     | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data                             | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/sea-calls-6.ogg`     | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data                             | NOAA and U.S. Navy, SanctSound | CC0           |
+| `audio/recorded/world/sea-chirps-1.ogg`    | https://catalog.data.gov/dataset/sanctsound-raw-passive-acoustic-data                             | NOAA and U.S. Navy, SanctSound | CC0           |
 | `audio/recorded/world/wind-dust-1.ogg`     | https://archive.org/details/aporee_44293_50371                                                    | andrea                         | Public domain |
 | `audio/recorded/world/leaves-part-1.ogg`   | https://archive.org/details/aporee_33709_38779                                                    | Chris Weaver                   | Public domain |
 | `audio/recorded/world/leaves-part-2.ogg`   | https://archive.org/details/aporee_33709_38779                                                    | Chris Weaver                   | Public domain |
