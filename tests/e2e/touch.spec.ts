@@ -188,3 +188,47 @@ test('a finger takes over from the mouse, and works a fabricator', async ({ page
   await page.mouse.move(500, 320, { steps: 4 });
   await expect(press(page, 'Use')).toBeHidden();
 });
+
+test('a Manta goes where a finger looks, with one thumb to drive it', async ({ page }) => {
+  await enter(page);
+  await outfit(page, {
+    fleet: [
+      {
+        ...{ id: 1, vehicle: 'veh_manta', position: [-90, -9, -150], heading: 0, hull: 1 },
+        ...{ charge: 90, cargo: [], bays: [], piloted: true },
+      },
+    ],
+  });
+  const helm = page.locator('.helm-prompt:not([hidden])');
+  await expect(helm).toContainText('throttle', { timeout: 60000 });
+  await page.touchscreen.tap(900, 300);
+  await expect(helm).toContainText('Left thumb\u00a0go');
+  await expect(press(page, 'Up')).toBeVisible();
+  for (const name of ['Faster', 'Slower', 'Left', 'Right'])
+    await expect(press(page, name)).toBeHidden();
+
+  const hand = await fingers(page);
+  const start = await now(page);
+  await hand.down(1, [200, 700]);
+  await hand.move(1, [200, 645]);
+  await expect
+    .poll(async () => {
+      const { x, z } = await now(page);
+      return Math.hypot(x - start.x, z - start.z);
+    })
+    .toBeGreaterThan(2);
+  const { yaw } = await now(page);
+  await hand.down(2, [900, 400]);
+  await hand.move(2, [700, 400]);
+  await expect.poll(async () => (await now(page)).yaw).toBeGreaterThan(yaw + 0.2);
+  await hand.up(2);
+  await hand.up(1);
+
+  // Whoever takes the keys has the whole plane, and a finger brings the easy way back.
+  const flies = () => page.evaluate(() => (window as Host).__BTK__?.input.flying);
+  expect(await flies()).toBe(false);
+  await page.keyboard.press('z');
+  await expect.poll(flies).toBe(true);
+  await page.touchscreen.tap(900, 300);
+  await expect.poll(flies).toBe(false);
+});

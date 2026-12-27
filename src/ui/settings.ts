@@ -39,6 +39,8 @@ const preferences = z.object({
   tuned: z.string().max(20).default(''),
   /** How the Manta is flown: by hand, by hand with the nose the other way round, or by the eyes. */
   flying: z.enum(['pull', 'push', 'look']).default('pull'),
+  /** On a touch screen it goes where they look all the same, whatever the choice for the rest is. */
+  easyTouch: z.boolean().default(true),
   /** Flown by hand, it comes level when the stick is let go. */
   levels: z.boolean().default(false),
   /** A line at the top of the view about each thing that is scanned or found out. */
@@ -119,6 +121,7 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     ears: 'usual',
     tuned: '',
     flying: 'pull',
+    easyTouch: true,
     levels: false,
     notices: true,
     controlHints: false,
@@ -199,6 +202,12 @@ export class Settings {
         return easy().toggleHold;
       },
     };
+  }
+
+  /** How the Manta is flown right now, with whatever is in their hands. */
+  get steering(): Preferences['flying'] {
+    const { easyTouch, flying } = this.values;
+    return easyTouch && this.input.device === 'touch' ? 'look' : flying;
   }
 
   resetBindings(): void {
