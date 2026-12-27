@@ -11,6 +11,7 @@ import {
 import { TypedEventBus } from '../../src/core';
 import { Expedition } from '../../src/expedition/expedition';
 import { inSight } from '../../src/expedition/homing';
+import { Reserve } from '../../src/expedition/reserve';
 import { WHOLE } from '../../src/expedition/stirring/life';
 import { Vehicles } from '../../src/expedition/vehicles';
 import type { Ground } from '../../src/world/terrain/ground';
@@ -184,4 +185,20 @@ it('stays where it is for anything else', () => {
   expect(stays(dive(SEA, 0), 'thrice')).toEqual([]);
   expect(stays(dive(SEA, 0, { grown: 0.3 }), 'rising', 'rising')).toEqual([]);
   expect(stays(dive(SEA, 0, { charge: 0 }), 'rising', 'rising')).toHaveLength(1);
+});
+
+it('is mended in a dock but not charged while the switch there is off', () => {
+  const { run, vessel } = dive(SEA, 0, { charge: 20, hull: 0.8 });
+  const power = new Reserve(100, 0, () => 0);
+  power.charge = 100;
+  let on = false;
+  const [x, y, z] = AWAY;
+  const at: Vec3 = [x, y, z];
+  vessel.berth = { key: 'dock', at, heading: 0, power, step: at, charges: () => on };
+  run(5);
+  expect(vessel.power.charge).toBeCloseTo(20);
+  expect(vessel.hull).toBeGreaterThan(0.8);
+  on = true;
+  run(5);
+  expect(vessel.power.charge).toBeCloseTo(26, 0);
 });

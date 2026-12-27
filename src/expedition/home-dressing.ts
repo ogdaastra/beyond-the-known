@@ -11,6 +11,7 @@ import {
 } from 'three';
 import type { ExperimentDefinition, ItemDefinition } from '../contracts';
 import { ChargerDisplay, chargerShapes, type Charging } from './charger-model';
+import { dockLamp, dockLever, SWITCHED } from './dock-switch';
 import { Forge } from './forge';
 import {
   blossom,
@@ -286,6 +287,22 @@ export class Dressing {
       light.setMatrixAt(0, this.work.multiplyMatrices(base, this.local));
       this.trials.push({ piece, mesh, light, tint: new Color(item.tint), base });
     }
+    const docks = of('dock');
+    for (const off of [false, true])
+      this.settle(
+        'habitat-dock-levers',
+        shapes.get(`dock-lever-${String(off)}`, () => dockLever(off)),
+        paints.inside,
+        docks.filter(({ uncharged = false }) => uncharged === off),
+        () => [0xffffff, 1],
+      );
+    this.settle(
+      'habitat-dock-lamps',
+      shapes.get('dock-lamp', dockLamp),
+      paints.lamp,
+      docks,
+      ({ uncharged }) => [uncharged ? SWITCHED.off : SWITCHED.on, 1],
+    );
     const chargers = of('charger');
     if (chargers.length) {
       const display = new ChargerDisplay(

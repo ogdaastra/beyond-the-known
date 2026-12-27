@@ -25,6 +25,7 @@ import {
   vitrine,
 } from './habitat-furniture';
 import { chime } from './habitat-chime';
+import { dockSwitch } from './dock-switch';
 import { bell, daylight, mast, pod, turbine } from './habitat-outposts';
 import { floorAt, HATCH, shapeOf, STOREY } from './habitat-shapes';
 import { showerFitting } from './shower';
@@ -1019,6 +1020,7 @@ function dock(): Parts {
         grain: 0,
       });
   }
+  dockSwitch(cabin);
   cabin.box(dark, [0.9, 0.01, 1.3], { at: [0.7, 0.006, 0], grain: 0 });
   glow.box(0xffe2b4, [1.4, 0.03, 0.3], { at: [-0.1, 2.36, 0], grain: 0 });
   return {

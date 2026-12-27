@@ -435,6 +435,14 @@ it('puts a dock where a vehicle can reach it, and keeps the way in to it clear',
   expect(habitats.roomAt(berth.step)).not.toBeNull();
   expect(habitats.roomAt(berth.at)).toBeNull();
 
+  // It charges until somebody switches that off, and a save remembers it.
+  expect(berth.charges?.()).toBe(true);
+  piece.uncharged = true;
+  expect(berth.charges?.()).toBe(false);
+  const again = make();
+  again.restore(habitats.capture().map((one) => homeSchema.parse(one)));
+  expect(again.berths()[0]?.charges?.()).toBe(false);
+
   expect(habitats.hold(home, piece, [0, 0, 0])).toBeNull();
   habitats.docked = (key) => key === berth.key;
   expect(habitats.hold(home, piece, [0, 0, 0])).toMatch(/Move the vehicle/);

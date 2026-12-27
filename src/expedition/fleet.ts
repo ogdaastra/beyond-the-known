@@ -119,6 +119,8 @@ export interface Berth {
   /** The vessel's own heading while it is held, towards the hatch. */
   readonly heading: number;
   readonly power: Reserve;
+  /** Whether it charges what it holds. Left out, it always does. */
+  readonly charges?: () => boolean;
   /** Just inside the hatch, at floor level. */
   readonly step: Vec3;
   /** The way out into open water, for a berth that is not left astern. */

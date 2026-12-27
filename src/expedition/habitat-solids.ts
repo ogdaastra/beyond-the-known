@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { chargerAt } from './charger-model';
+import { switchAt } from './dock-switch';
 import {
   DOOR_HALF,
   DOOR_HEIGHT,
@@ -26,6 +27,8 @@ export interface Solid {
   readonly target?: boolean;
   /** A switch that turns the lights of the whole home down, or up again. */
   readonly lights?: boolean;
+  /** The switch in a dock for charging what it holds. */
+  readonly charging?: boolean;
   /** A hand shower. */
   readonly shower?: boolean;
 }
@@ -213,6 +216,7 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
   dock: () => [
     ...passage(1.5),
     { ...box([1.42, 1.1, 0], [0.07, 1.1, 0.82]), target: true },
+    { ...box([...switchAt], [0.1, 0.15, 0.06]), charging: true },
     // The gantry over the berth, and the two arms that hold a hull by its skids.
     box([2.9, 2.78, 0], [1.6, 0.12, 0.2]),
     ...[-1, 1].map((side) => box([2.3, 0.18, side * 0.5], [0.9, 0.09, 0.1])),
