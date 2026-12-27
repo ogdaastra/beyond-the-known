@@ -1032,6 +1032,10 @@ export class FirstPersonKit implements GameSystem {
     const { onGlass } = this;
     if (onGlass) this.feeler.stay(onGlass, seconds);
   }
+  /** Leave the hands that lie on something for so many seconds more. */
+  leaveHands(seconds: number): void {
+    for (const palm of this.feeler.palms) this.feeler.stay(palm, seconds);
+  }
   /** Where their hands lie on something now. */
   get palms(): readonly { readonly at: Vector3; readonly normal: Vector3 }[] {
     return this.feeler.palms.filter(({ landed }) => landed);
