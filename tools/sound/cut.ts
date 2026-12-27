@@ -12,6 +12,7 @@ import { repoRoot } from '../validators/fs-utils';
 import { animals } from './animals';
 import { blended, faded, filtersOf } from './blend';
 import { body } from './body';
+import { byHand, mouthfuls } from './by-hand';
 import { pressedFlat } from './flat';
 import { smallVoices } from './small-voices';
 import { decode, encode, fetched, loudness, peak, RATE } from './pcm';
@@ -27,10 +28,15 @@ import { voices } from './voices';
 import { whistle } from './whistle';
 import { world } from './world';
 
-const groups: Readonly<Record<string, readonly Source[]>> = { body, animals, tools, world };
+const groups: Readonly<Record<string, readonly Source[]>> = {
+  body: [...body, ...byHand],
+  animals,
+  tools,
+  world,
+};
 const blends: Readonly<Record<string, readonly Blend[]>> = {
   animals: [...voices, ...smallVoices],
-  body: [...mask, ...plunge, ...swallow, ...held, ...whistle],
+  body: [...mask, ...plunge, ...swallow, ...held, ...mouthfuls, ...whistle],
   tools: [...machines, ...knocks],
   world: settles,
 };

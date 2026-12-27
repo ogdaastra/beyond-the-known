@@ -645,6 +645,8 @@ it('takes the mask off after a swim, with both hands on it, and shows none ashor
 
 it('shows another suit on all of them at once, and lets go of the old one', () => {
   const { state, run, part, at } = mount();
+  // With reduced motion nobody pulls it on.
+  state.reduced = true;
   run(0.5);
   const worn = ['left-arm', 'right-arm', 'suit', 'leg'].map((name) => {
     const mesh: unknown = part(name);
@@ -670,6 +672,29 @@ it('shows another suit on all of them at once, and lets go of the old one', () =
   run(FRAME);
   for (const [i, { geometry }] of worn.entries())
     expect(geometry.getAttribute('position').count).toBe(before[i]?.getAttribute('position').count);
+});
+
+it('pulls another suit on, one arm after the other', () => {
+  const { state, run, part, bus } = mount();
+  const cues: string[] = [];
+  bus.on('audio:cue', ({ cue }) => cues.push(cue));
+  run(0.5);
+  const worn = ['left-arm', 'right-arm', 'suit'].map((name) => {
+    const mesh: unknown = part(name);
+    if (!(mesh instanceof Mesh)) throw new Error('Not a mesh');
+    return mesh as Mesh;
+  });
+  const before = worn.map(({ geometry }) => geometry);
+  const released = vi.fn();
+  for (const one of before) one.addEventListener('dispose', released);
+  state.suit = 'itm_pressure_suit';
+  run(1);
+  expect(part('suit')).toHaveProperty('geometry', before[2]);
+  expect(released).not.toHaveBeenCalled();
+  run(2.4);
+  for (const [i, { geometry }] of worn.entries()) expect(geometry).not.toBe(before[i]);
+  expect(released).toHaveBeenCalledTimes(before.length);
+  expect(cues).toEqual(['suit_pull', 'suit_pull', 'suit_zip', 'suit_settle']);
 });
 
 it('releases shared resources once', () => {
