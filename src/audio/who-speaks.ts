@@ -12,7 +12,7 @@ export const beatCues: ReadonlySet<AudioCueId> = new Set(
 /** Mouths that open for the explorer alone. The world goes quiet before these, and stays quiet under them. */
 export const roarCues = both(
   ...['stoop_roar', 'cleft_roar', 'warden_roar', 'latelight_scream', 'cinder_roar'],
-  ...['hoop_roar', 'over_roar', 'giant_roar', 'under_groan', 'great_sigh'],
+  ...['hoop_roar', 'over_roar', 'giant_roar', 'giant_ward', 'under_groan', 'great_sigh'],
 );
 
 /** What the giants sing. While they do, everything else makes room. */

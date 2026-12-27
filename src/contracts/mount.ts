@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three';
 import type { DiscoveryId, EntityId } from './ids';
+import type { Vec3 } from './math';
 
 /**
  * A gentle animal that is large enough to carry somebody. It knows nothing about them. Its body at
@@ -22,6 +23,8 @@ export interface Mount {
   };
   /** How the names of its sounds begin. Whoever holds on to it feels them. */
   readonly voices: readonly string[];
+  /** Where air comes out of its body, at rest. Whoever holds on to it can breathe that. */
+  readonly air?: readonly Vec3[];
   /** Radians through its stroke. */
   readonly beat: number;
   /** Where a point of the body at rest is now, in the world. */
