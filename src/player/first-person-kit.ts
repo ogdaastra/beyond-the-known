@@ -483,7 +483,7 @@ export class FirstPersonKit implements GameSystem {
   /** They pull another suit on, or are about to, and the wrist has to go down for that. */
   private get changing(): boolean {
     const { change, options, clothes } = this;
-    if (options.senses?.picture?.()) return false;
+    if (options.senses?.picture?.() || options.clings?.()?.on) return false;
     return !!change || (this.placed && !this.still && suitLook(options.suit?.()) !== clothes);
   }
 
@@ -823,8 +823,10 @@ export class FirstPersonKit implements GameSystem {
       !using && !working && !snare && !climbing && !masked && !drive?.swapping && !reloading;
     // Whatever else they do with their hands comes first, and they have had the good of it.
     if (!idle && hands.job?.name === 'deed') hands.drop();
-    this.wear(step, !away, idle);
-    this.useUp(step, idle && door === null, false, !away);
+    const clings = options.clings?.() ?? null;
+    this.wear(step, !away, idle && !clings?.on);
+    // Whoever rides on something lets go of it with one hand, and never with both.
+    this.useUp(step, idle && door === null, !!clings?.on, !away);
     if (step > 0 && !still) this.errands(step, free && !climbing && !masked, swims);
 
     wrist?.update(
@@ -834,7 +836,6 @@ export class FirstPersonKit implements GameSystem {
       motion.landed,
       (!!this.mask?.work && hands.grips[0] > 0.5) || !!this.byHand?.both || this.changing,
     );
-    const clings = options.clings?.() ?? null;
     const loose = !still && !this.engaged && !within && !own?.motion.edge && !clings?.on;
     this.cover(
       step,
