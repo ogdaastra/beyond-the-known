@@ -1,0 +1,125 @@
+.pause-page .ear-steps {
+  grid-column: 1 / -1;
+  clear: both;
+  display: grid;
+  gap: 1.1em;
+  justify-items: start;
+  max-width: 32em;
+}
+.ear-steps [hidden] {
+  display: none;
+}
+.ear-steps > p {
+  margin: 0;
+  /* It is one line or two, and nothing under it may move. */
+  min-height: 2.9em;
+}
+/* Their head from above. What is behind them is at the bottom. */
+.ear-dial {
+  position: relative;
+  justify-self: center;
+  width: 11em;
+  aspect-ratio: 1;
+  margin: 1.2em 0 0.4em;
+  border-radius: 50%;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px rgb(196 232 250 / 32%);
+}
+.ear-dial > span {
+  position: absolute;
+  bottom: calc(100% + 0.25em);
+  width: 100%;
+  text-align: center;
+  color: var(--muted);
+  font-size: max(0.85em, 12px);
+}
+/* A head with a nose, so that there is a front to it. */
+.ear-dial > b {
+  position: absolute;
+  inset: 37%;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.ear-dial > b::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -16%;
+  width: 24%;
+  aspect-ratio: 1;
+  translate: -50%;
+  rotate: 45deg;
+  background: inherit;
+}
+.ear-dial > i {
+  position: absolute;
+  inset: calc(50% - 0.45em);
+  border-radius: 50%;
+  background: var(--gold);
+  transform: rotate(var(--turn, 0deg)) translateY(-4.6em) scale(calc(1 + 0.8 * var(--lift, 0)));
+}
+.ear-pair,
+.ear-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+}
+.ear-pair {
+  width: 100%;
+}
+.ear-pair button {
+  flex: 1 1 8em;
+  min-height: 3.4em;
+  font-size: 1.1em;
+}
+.ear-pair button[aria-pressed='true'] {
+  background: var(--chosen);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.ear-answers button {
+  min-height: 2.8em;
+  padding-inline: 1.1em;
+}
+#ui-root .ear-answers .ear-main {
+  background: var(--gold);
+  color: var(--ink);
+  text-shadow: none;
+}
+#ui-root .ear-answers .ear-main:is(:hover, :focus-visible) {
+  background: var(--gold-lit);
+}
+.ear-progress {
+  width: 100%;
+  height: 4px;
+  border-radius: var(--pill);
+  background: rgb(196 232 250 / 22%);
+  overflow: hidden;
+}
+.ear-progress > i {
+  display: block;
+  height: 100%;
+  width: var(--far, 0%);
+  background: var(--gold);
+  transition: width 0.25s ease-out;
+}
+[data-motion='reduced'] .ear-progress > i {
+  transition: none;
+}
+@media (forced-colors: active) {
+  .ear-dial,
+  .ear-pair button[aria-pressed='true'] {
+    outline: 2px solid;
+  }
+  .ear-dial > i,
+  .ear-dial > b,
+  .ear-progress > i {
+    background: CanvasText;
+  }
+}
+.setting-groups :is(label, button, p)[hidden] {
+  display: none;
+}
+/* The next setting has its line along the top. */
+.setting-groups .ear-tune {
+  margin-bottom: 0.75em;
+}

@@ -1339,6 +1339,26 @@ Gramophone records from 1915 to 1922, which are in the public domain, and so is 
 
 <!-- end of music -->
 
+## Ears
+
+`ears/*.bin` say how nine people hear a sound from each direction. They are the subjects H4, H7, H8, H10, H12,
+H14, H17, H19 and H20 of the [SADIE II database](https://zenodo.org/records/12092466) by Cal Armstrong,
+Lewis Thresh and Gavin Kearney. Copyright 2018, University of York, licensed under the Apache License,
+Version 2.0, which is in `ears/license.txt`. They were changed: `tools/sound/heads.py` takes out what is the
+same from every direction, and keeps 432 directions, 72 tones and the time between both ears.
+
+| Asset          | Source                              | Author             | Licence    |
+| -------------- | ----------------------------------- | ------------------ | ---------- |
+| `ears/h4.bin`  | https://zenodo.org/records/12092466 | University of York | Apache-2.0 |
+| `ears/h7.bin`  | https://zenodo.org/records/12092466 | University of York | Apache-2.0 |
+| `ears/h8.bin`  | https://zenodo.org/records/12092466 | University of York | Apache-2.0 |
+| `ears/h10.bin` | https://zenodo.org/records/12092466 | University of York | Apache-2.0 |
+| `ears/h12.bin` | https://zenodo.org/records/12092466 | University of York | Apache-2.0 |
+| `ears/h14.bin` | https://zenodo.org/records/12092466 | University of York | Apache-2.0 |
+| `ears/h17.bin` | https://zenodo.org/records/12092466 | University of York | Apache-2.0 |
+| `ears/h19.bin` | https://zenodo.org/records/12092466 | University of York | Apache-2.0 |
+| `ears/h20.bin` | https://zenodo.org/records/12092466 | University of York | Apache-2.0 |
+
 ## Swimming models
 
 | Asset                                | Source                          | Author           | Licence   |

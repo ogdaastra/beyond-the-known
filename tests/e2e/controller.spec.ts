@@ -658,3 +658,42 @@ test('a rewind takes a pilot and their Manta out of the ground', async ({ page }
   expect(Math.hypot(...[x, y, z].map((v, i) => v - (manta?.position[i] ?? 0)))).toBeLessThan(12);
   expect(pack[0]).toEqual({ item: 'itm_iron_slate', count: 6 });
 });
+
+test('the ears that suit somebody best are found with a controller, over the title', async ({
+  page,
+}) => {
+  await plugIn(page);
+  await page.goto('/?debug&title');
+  await page.locator('.title-screen').waitFor({ timeout: 60000 });
+  await page.getByRole('button', { name: 'Settings', exact: true }).focus();
+  await press(page, 'A');
+  const tune = page.getByRole('button', { name: 'Tune to my ears' });
+  await tune.focus();
+  await press(page, 'A');
+  const test = page.locator('.ear-test');
+  const first = test.getByRole('button', { name: 'First', exact: true });
+  const second = test.getByRole('button', { name: 'Second', exact: true });
+  await expect(first).toBeFocused({ timeout: 30000 });
+  // B takes them back to where they were, and only so far.
+  await press(page, 'B');
+  await expect(test).toBeHidden();
+  await expect(tune).toBeFocused();
+  await press(page, 'A');
+  await expect(first).toBeFocused();
+
+  await press(page, 'Right', 'A');
+  await expect(second).toHaveAttribute('aria-pressed', 'true');
+  await press(page, 'Down');
+  await expect(focused(page)).toHaveText(/is more real|no difference/);
+  // The place is kept from one pair to the next, so the same button does for all of them.
+  await test.getByRole('button', { name: 'is more real' }).focus();
+  for (let round = 0; round < 3; round++) {
+    await expect(focused(page)).toHaveText(/is more real/);
+    await press(page, 'A');
+    await expect(test.locator('[aria-busy]')).toHaveCount(0);
+  }
+  const far = await test.getByRole('progressbar').getAttribute('aria-valuenow');
+  expect(Number(far)).toBeGreaterThanOrEqual(15);
+  await press(page, 'B');
+  await expect(tune).toBeFocused();
+});

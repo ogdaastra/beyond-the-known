@@ -33,6 +33,10 @@ const preferences = z.object({
   softSounds: z.boolean().default(false),
   /** What the sound is made for: a place all round the head, or two sides of a room. */
   listening: z.enum(['inzone', 'headphones', 'speakers']).default('inzone'),
+  /** Whose ears are heard through, the usual ones or those that a test has found for them. */
+  ears: z.enum(['usual', 'tuned']).default('usual'),
+  /** The name of the latter. Nobody has any before the test. */
+  tuned: z.string().max(20).default(''),
   /** How the Manta is flown: by hand, by hand with the nose the other way round, or by the eyes. */
   flying: z.enum(['pull', 'push', 'look']).default('pull'),
   /** Flown by hand, it comes level when the stick is let go. */
@@ -112,6 +116,8 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     captions: diagnostics,
     softSounds: false,
     listening: 'inzone',
+    ears: 'usual',
+    tuned: '',
     flying: 'pull',
     levels: false,
     notices: true,
@@ -248,6 +254,8 @@ export class Settings {
     audio.setMasterVolume(volume / 100);
     audio.soften?.(this.values.softSounds);
     audio.listenOn?.(this.values.listening);
+    const { ears, tuned } = this.values;
+    audio.wear?.(ears === 'tuned' && tuned ? tuned : 'usual');
     this.musicLevel?.(this.values.music / 100);
     root.style.setProperty('--text-scale', String(textScale / 100));
     root.dataset['commentary'] = this.values.commentary ? 'on' : 'off';

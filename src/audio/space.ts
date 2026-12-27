@@ -17,6 +17,7 @@ import {
   sizeOf,
   type Place,
 } from './answers';
+import { dryness } from './closeness';
 import { Echoing, build, type Room } from './echoing';
 import type { Aim, Field } from './field';
 import type { Passage, SoundLayer } from './layer';
@@ -280,7 +281,9 @@ export class Space implements GameSystem, SoundLayer, Passage {
   /** How much of a sound from so far off this place gives back. */
   share(away: number, carry: number): number {
     const { place } = this;
-    return shareOf(away, carry, place === 'open' ? OPEN_FADES : echoes[place].fades);
+    return (
+      dryness(away) * shareOf(away, carry, place === 'open' ? OPEN_FADES : echoes[place].fades)
+    );
   }
 
   /** What goes on and on is answered too, by `share` of it, which whoever sends it has to follow. */

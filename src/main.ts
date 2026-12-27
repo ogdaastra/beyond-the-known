@@ -269,6 +269,7 @@ import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
+import { brushPast } from './brush-past';
 import { passingRock } from './passing-rock';
 import { wetWeather } from './wet-weather';
 import { beatAnswers } from './beat-answers';
@@ -2769,6 +2770,7 @@ async function boot(): Promise<void> {
               }),
             ]
           : []),
+        ...(sea ? [brushPast(audio, services, sea, hushed)] : []),
         wetWeather(audio, services, {
           walls: wallsAt,
           underRock: () => ears.underRock,

@@ -34,8 +34,20 @@ export const push: Passer = {
   bright: [160, 1300],
 };
 
+/** Something small that all but touches an ear. Only its last half metre is really heard. */
+export const flick: Passer = {
+  take: 'world/water-rush-1',
+  level: 0.62,
+  pace: 1.5,
+  run: 0,
+  seconds: 2.2,
+  bright: [900, 7500],
+};
+
 /** Metres from which it is at its loudest. */
 const NEAR = 5;
+/** The same for one that has a way of its own, past an ear. */
+const RIGHT_HERE = 0.3;
 
 /**
  * Air and water that move past somebody. Each comes from one side, is loudest where it is nearest,
@@ -64,10 +76,25 @@ export class Passers implements SoundLayer {
 
   /** `middle` is the nearest point of its way, and `heading` a unit vector along that way. */
   go(passer: Passer, middle: Vec3, heading: Vec3, volume = 1): boolean {
+    const { run } = passer;
+    return this.follow(passer, volume, NEAR, (on) => [
+      middle[0] + heading[0] * run * on,
+      middle[1] + heading[1] * run * on,
+      middle[2] + heading[2] * run * on,
+    ]);
+  }
+
+  /** It is wherever that says it is at any moment. */
+  past(passer: Passer, where: () => Vec3, volume = 1): boolean {
+    return this.follow(passer, volume, RIGHT_HERE, where);
+  }
+
+  /** `way` is asked with how far on it is, from -1 to 1. */
+  private follow(passer: Passer, volume: number, near: number, way: (on: number) => Vec3): boolean {
     const { context: ctx, library, field } = this;
     const buffer = library?.get(passer.take);
     if (!ctx || !field || !buffer || ctx.state !== 'running') return false;
-    const { level, pace, run, seconds, bright } = passer;
+    const { level, pace, seconds, bright } = passer;
     const now = ctx.currentTime;
     const [half, end] = [now + seconds / 2, now + seconds];
     const source = ctx.createBufferSource();
@@ -88,15 +115,8 @@ export class Passers implements SoundLayer {
     gain.gain.setValueAtTime(level * volume, now + 0.65 * seconds);
     gain.gain.linearRampToValueAtTime(0, end);
     const point = field.point();
-    point.refDistance = NEAR;
-    point.along((at) => {
-      const on = run * Math.max(-1, Math.min(1, (at - half) / (end - half)));
-      return [
-        middle[0] + heading[0] * on,
-        middle[1] + heading[1] * on,
-        middle[2] + heading[2] * on,
-      ];
-    });
+    point.refDistance = near;
+    point.along((at) => way(Math.max(-1, Math.min(1, (at - half) / (end - half)))));
     source.connect(air).connect(gain).connect(point.input);
     source.onended = () => {
       point.drop();

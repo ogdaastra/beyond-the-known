@@ -11,6 +11,7 @@ import { BESIDE, codeName, MENU, onPad, padKeys, shut } from '../core';
 import { createControlHints } from './control-hints';
 import { difficultyField, type Difficulty } from './difficulty';
 import { Layers } from './layers';
+import { earTest } from './ear-test';
 import { micField } from './mic-field';
 import { rewindPage } from './rewind-page';
 import type { Preferences, Settings } from './settings';
@@ -129,7 +130,7 @@ const once = { once: true, capture: true };
 const STEADY = 450;
 
 /** Settings that are one of a few things, and neither on and off nor a number. */
-type Choice = 'listening' | 'flying';
+type Choice = 'listening' | 'flying' | 'ears';
 
 export interface PauseMenu extends GameSystem {
   /** The settings by themselves, over the title. `done` is called once they are shut. */
@@ -246,7 +247,8 @@ export function createPauseMenu(
       ears?.update(dt);
     },
     init(services) {
-      const { input, bus, clock, persistence } = services;
+      const { input, bus, clock, persistence, audio } = services;
+      let trial: HTMLElement | undefined;
       const refresh = () => {
         settings.apply(services, root);
         for (const update of refreshers) update();
@@ -292,7 +294,7 @@ export function createPauseMenu(
         bus.emit('save:requested', { reason: 'auto' });
       };
       const field = (
-        key: Exclude<keyof Preferences, 'preset' | Choice>,
+        key: Exclude<keyof Preferences, 'preset' | 'tuned' | Choice>,
         label: string,
         min = 0,
         max = 1,
@@ -368,6 +370,7 @@ export function createPauseMenu(
         });
         row.append(name, control);
         currentGroup.append(row, detail);
+        return { row, detail };
       };
       function cancelCapture() {
         capture = undefined;
@@ -447,7 +450,7 @@ export function createPauseMenu(
           cancelCapture();
           return;
         }
-        if (layers.depth && !over) layers.back();
+        if (layers.depth > (over ? 1 : 0)) layers.back();
         else close();
       }
       const resume = button('Resume', close);
@@ -667,6 +670,43 @@ export function createPauseMenu(
             ? 'Sound comes from the left and the right.'
             : 'Sound comes from all round. Turn off any other surround or spatial sound.',
       );
+      if (audio.audition) {
+        const test = earTest(
+          audio,
+          (ears, tuned) => {
+            settings.values = {
+              ...settings.values,
+              ears: ears === tuned ? 'tuned' : 'usual',
+              tuned,
+            };
+            changed();
+          },
+          back,
+        );
+        const whose = choice(
+          'ears',
+          'Ears',
+          { usual: 'The usual ones', tuned: 'Tuned to you' },
+          (ears) =>
+            ears === 'tuned'
+              ? 'You hear through the measured ears that you chose in the test.'
+              : 'Everybody’s ears are different. A test finds the ones that make sound most real to you.',
+        );
+        const tune = button('Tune to my ears', () => {
+          layers.push(test.view, tune);
+          test.begin();
+        });
+        tune.classList.add('ear-tune');
+        currentGroup.append(tune);
+        page.append(test.view);
+        trial = test.view;
+        refreshers.push(() => {
+          const { listening, tuned } = settings.values;
+          // From speakers both ears hear everything, whoever they belong to.
+          tune.hidden = whose.detail.hidden = listening === 'speakers';
+          whose.row.hidden = listening === 'speakers' || !tuned;
+        });
+      }
       field('softSounds', 'Soften sudden loud sounds');
       field('volume', 'Master volume', 0, 100, 1, '%');
       if (story) {
@@ -738,13 +778,13 @@ export function createPauseMenu(
         keys.append(replay);
       }
       cancelCapture();
-      for (const view of [options, keys, stored, ...(past ? [past.view] : [])]) {
+      for (const view of [options, keys, stored, ...[past?.view, trial].filter((page) => !!page)]) {
         const close = button('Back', back);
         close.className = 'menu-back';
         view.prepend(close);
         view.querySelector('input, .binding button')?.setAttribute('data-focus', '');
         view.append(
-          view === stored || view === past?.view
+          view === stored || view === past?.view || view === trial
             ? padKeys(['A', 'Choose'], ['B', 'Back'])
             : padKeys(['LB RB', 'Next part'], ['A', 'Change'], ['B', 'Back']),
         );

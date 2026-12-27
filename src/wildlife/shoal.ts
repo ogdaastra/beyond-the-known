@@ -20,6 +20,14 @@ export interface Host {
   readonly wide: number;
 }
 
+/** Which of them it is, and where it is going. It is not afraid of anybody. */
+export interface Stray {
+  readonly which: number;
+  readonly to: Vec3;
+}
+/** Metres a second that it does. */
+const HURRY = 3.4;
+
 /** Seconds until another has joined them in the place of one that was eaten, and until it is seen. */
 const JOINS = 160;
 const GROWS = 4;
@@ -65,6 +73,8 @@ export class Shoal {
   readonly here: Float32Array;
   /** What the first few of them are busy with. Whoever keeps them at it says so in every frame. */
   host: Host | null = null;
+  /** One of them that has left the wheel, on its way somewhere. Whoever sent it says so in every frame. */
+  stray: Stray | null = null;
   /** 0 settled, 1 scattered. */
   fear = 0;
   /** 1 while something drives them into a ball. It has to say so again in every frame. */
@@ -354,7 +364,9 @@ export class Shoal {
       let vx = body[o + 3] ?? 0;
       let vy = body[o + 4] ?? 0;
       let vz = body[o + 5] ?? 0;
-      this.wheel(i, seat);
+      const goes = this.stray?.which === i ? this.stray.to : null;
+      if (goes) for (const k of [0, 1, 2] as const) seat[k] = goes[k];
+      else this.wheel(i, seat);
       if (blocks) {
         at[0] = x;
         at[1] = y;
@@ -366,13 +378,14 @@ export class Shoal {
       const ax = seat[0] - x;
       const ay = seat[1] - y;
       const az = seat[2] - z;
-      const pull = 2.3 / Math.max(1, Math.hypot(ax, ay, az) / 1.6);
+      const pull = (goes ? 14 : 2.3) / Math.max(1, Math.hypot(ax, ay, az) / 1.6);
       vx += ax * pull * dt;
       vy += ay * pull * dt;
       vz += az * pull * dt;
       let bolt = 0;
       for (let n = 0; n < frights.length; n++) {
         const { position: f, person } = frights[n] ?? NOTHING;
+        if (person && goes) continue;
         const reach = keeps[n] ?? 0;
         const dx = x - f[0];
         const dy = y - f[1];
@@ -392,7 +405,7 @@ export class Shoal {
       vy *= drag;
       vz *= drag;
       const speed = Math.hypot(vx, vy, vz);
-      const limit = bolt ? 6.5 : 2.6;
+      const limit = bolt ? 6.5 : goes ? HURRY : 2.6;
       if (speed > limit) {
         const k = limit / speed;
         vx *= k;
@@ -431,7 +444,7 @@ export class Shoal {
       if (bolt > 0.3 && sea.dark > 0.4 && (i + this.round) % 5 === 0)
         sea.stir('spark', [x, y, z], [vx * 0.1, 0, vz * 0.1], 0.035, 1.3);
     }
-    this.host = null;
+    this.host = this.stray = null;
     // Thunder goes through all of them at once.
     const alarm = Math.max(ease(scared / count, 0.04, 0.3), clap * shaken > 0.5 ? clap : 0);
     this.fear += (alarm - this.fear) * (1 - Math.exp(-(alarm > this.fear ? 6 : 0.42) * dt));

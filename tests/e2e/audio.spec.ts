@@ -155,7 +155,11 @@ test('basin dive cues sound once per phase and recover on a real swim', async ({
     return { messages, tones };
   });
   expect(warnings).toEqual({
-    messages: ['Breath low · falling tone.', 'Assisted ascent · rising tone.'],
+    messages: [
+      'Breath low · falling tone.',
+      'Assisted ascent · rising tone.',
+      'You breathe in, and nothing comes.',
+    ],
     tones: 2,
   });
   // Recovery can finish between two driver polls. Record the actual HUD insertions,

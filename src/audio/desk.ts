@@ -1,6 +1,7 @@
 import type { Listening, Vec3 } from '../contracts';
 import { Surround, type Field } from './field';
 import { TwoEars, type Both } from './two-ears';
+import type { WornEars } from './worn-ears';
 
 /** Which part of the mix something belongs to. */
 export type Bus =
@@ -107,6 +108,10 @@ export class Desk {
   private readonly others: Readonly<Record<'near' | 'bones' | 'music', TwoEars>>;
   private readonly drum: GainNode;
   private readonly surround: Surround;
+  /** For what is compared with something else. It has the last of the tuning and nothing before it. */
+  readonly trial: GainNode;
+  /** All of the rest, but the music, and the music. */
+  private readonly rest: readonly GainNode[];
   private readonly help: GainNode;
   private readonly fields = new Map<Bus, Field>();
   private readonly end: AudioNode;
@@ -157,6 +162,9 @@ export class Desk {
     const little = context.createGain();
     this.help = little;
     const all = gain(this.master);
+    const tunes = gain(this.master);
+    this.trial = gain(this.master, EVERYDAY);
+    this.rest = [all, tunes];
     all.connect(low);
     low.connect(fold);
     fold.connect(over);
@@ -166,7 +174,7 @@ export class Desk {
     const { near, music, bones, world } = LODGED;
     this.others = {
       near: new TwoEars(context, all, [{ type: 'highshelf', hertz: near.hertz }]),
-      music: new TwoEars(context, this.master, [{ type: 'highshelf', hertz: music.hertz }]),
+      music: new TwoEars(context, tunes, [{ type: 'highshelf', hertz: music.hertz }]),
       bones: new TwoEars(context, all, [
         { type: 'lowshelf', hertz: bones.low },
         { type: 'highshelf', hertz: bones.high },
@@ -195,6 +203,19 @@ export class Desk {
   listen(listening: Listening): void {
     this.surround.listen(listening);
     this.help.gain.value = HELP[listening === 'speakers' ? 'speakers' : 'headphones'];
+  }
+
+  /** Whose ears it is all heard through, or null for the usual ones. */
+  wear(ears: WornEars | null): void {
+    this.surround.blink(() => {
+      this.surround.wear(ears);
+    });
+  }
+
+  /** Everything makes way for the trial, or comes back. */
+  compare(on: boolean): void {
+    for (const { gain } of this.rest)
+      gain.setTargetAtTime(on ? 0 : 1, this.context.currentTime, on ? 0.08 : 0.3);
   }
 
   /** Where the head is now, and which way it is turned. */

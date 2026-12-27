@@ -34,12 +34,16 @@ import { Quaternion, Vector3 } from 'three';
 import { bearing, lays } from './field';
 import type { Point } from './point';
 import type { Both } from './two-ears';
+import { EarAudition, earsFor, USUAL } from './audition';
+import { WornEars } from './worn-ears';
 import {
   SYSTEM_ORDER,
   audioCueId,
   type AudioService,
   type AudioCueId,
   type AudioHandle,
+  type Audition,
+  type Ears,
   type GameEventMap,
   type GameSystem,
   type GameServices,
@@ -246,6 +250,9 @@ export class WebAudio implements AudioService, GameSystem {
   private heed = 0;
   private slept = 0;
   private listening: Listening = 'inzone';
+  private whose: Ears = USUAL;
+  /** Those of somebody else, once they were first wanted. */
+  private wearing: WornEars | null = null;
   private readonly events = new AbortController();
   private readonly subscriptions: Unsubscribe[] = [];
   private readonly voices = new Set<AudioHandle>();
@@ -613,6 +620,7 @@ export class WebAudio implements AudioService, GameSystem {
           desk.field(layer.bus ?? 'world'),
         );
     }
+    if (this.whose !== USUAL && !this.wearing) void this.putOn();
     await this.context.resume();
     if (this.desired && !this.bed) {
       this.setAmbience(this.desired);
@@ -869,6 +877,50 @@ export class WebAudio implements AudioService, GameSystem {
     this.listening = listening;
     this.desk?.listen(listening);
     this.beside?.listen(listening);
+  }
+
+  /** Until they are here, and if they never come, it is the usual ones. */
+  wear(ears: Ears): void {
+    if (ears === this.whose) return;
+    this.whose = ears;
+    void this.putOn();
+  }
+
+  private async putOn(): Promise<void> {
+    const { context, desk, whose: ears } = this;
+    if (!context || !desk) return;
+    if (ears === USUAL) {
+      desk.wear(null);
+      return;
+    }
+    try {
+      const heard = await earsFor(ears, context.sampleRate);
+      const worn = this.wearing ?? (await WornEars.make(context));
+      if (this.wearing && this.wearing !== worn) worn.dispose();
+      else this.wearing = worn;
+      // They may have chosen others by now.
+      if (ears !== this.whose || this.events.signal.aborted) return;
+      this.wearing.wear(heard);
+      desk.wear(this.wearing);
+    } catch {
+      desk.wear(null);
+    }
+  }
+
+  async audition(): Promise<Audition | null> {
+    if (!this.unlocked) await this.resume();
+    const { context, desk, library } = this;
+    if (!context || !desk || !library) return null;
+    desk.compare(true);
+    return new EarAudition(
+      context,
+      desk.trial,
+      this.listening,
+      (take) => library.load(take),
+      () => {
+        desk.compare(false);
+      },
+    );
   }
 
   setMasterVolume(value: number): void {
