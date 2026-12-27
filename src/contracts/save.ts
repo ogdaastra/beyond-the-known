@@ -27,6 +27,7 @@ export type SaveSectionKey =
   | 'bellows'
   | 'dreams'
   | 'bonds'
+  | 'familiars'
   | 'lost'
   | 'photos'
   | 'roof_air'

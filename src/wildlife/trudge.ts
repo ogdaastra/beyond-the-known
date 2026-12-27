@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import type { Room } from '../core/walls';
+import { Familiar } from './familiar';
 import { settle, veer, Walker, type Footing } from './land';
 import { walks, type Point, type Round } from './round';
 import { apart, clamp, type Sea } from './sea';
@@ -35,6 +36,8 @@ export class Trudge {
   nearest = 0;
   /** Set for one frame. */
   act: 'halt' | 'go' | null = null;
+  /** What they make of the explorer. Whoever looks after them may know better. */
+  familiar = new Familiar();
   private readonly along: number[] = Array.from({ length: FILE }, () => 0);
   private readonly spot: Point = [0, 0, 0];
   private readonly next: Point = [0, 0, 0];
@@ -136,7 +139,13 @@ export class Trudge {
       if (off < least) [least, first] = [off, i];
     });
     const pace = hypot(...visitor.velocity);
-    const minds = least < UNDERFOOT || (least < HALTS && (pace > 0.5 || visitor.noise > 0.3));
+    const { known } = this.familiar;
+    this.familiar.meets(least);
+    // For somebody who has often stood by, they do not stop unless they would walk into them.
+    const halts = HALTS * (1 - 0.7 * known);
+    const minds =
+      least < UNDERFOOT * (1 - 0.35 * known) ||
+      (least < halts && (pace > 0.5 + 1.5 * known || visitor.noise > 0.3));
     if (minds) {
       if (this.wait <= 0) {
         this.act = 'halt';

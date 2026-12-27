@@ -1,6 +1,7 @@
 import type { Vec3 } from '../contracts';
+import { Familiar } from './familiar';
 import { dread, felt, within } from './neighbours';
-import { apart, lit, type Sea } from './sea';
+import { apart, ease, lit, type Sea } from './sea';
 
 interface Rooted {
   readonly at: Vec3;
@@ -10,7 +11,14 @@ interface Rooted {
   /** Seconds before it draws in, or before it dares to come out. */
   wait: number;
   shy: number;
+  /** How far it bends over towards somebody, as the sine of that, east and south. */
+  readonly lean: [number, number];
 }
+
+/** How well they have to know somebody to bend towards them, how far they do, and from how far off. */
+const BENDS = 0.45;
+const BENT = 0.42;
+const SEES = 4.6;
 
 /**
  * Rooted animals that open in the dark. Lamplight, anything coming at them quickly, or the push of
@@ -21,6 +29,8 @@ export class Bed {
   readonly middle: Vec3;
   /** Set for one frame, when most of the bed draws in at once. */
   hush = false;
+  /** What they make of the explorer. Whoever looks after them may know better. */
+  familiar = new Familiar();
   private alarm = 0;
 
   constructor(
@@ -54,6 +64,7 @@ export class Bed {
         out: 0,
         wait: 0,
         shy: 0,
+        lean: [0, 0],
       });
       high += y;
     }
@@ -75,10 +86,19 @@ export class Bed {
     const passing = giant ?? within(this.middle, around.hunters, this.radius - 4);
     const push = giant ? giant.reach : 3;
     let started = 0;
+    const { known } = this.familiar;
+    const at = visitor.position;
+    // Somebody who has been here often, and has nothing to do. All of them would like a look.
+    const looks =
+      visitor.near && !visitor.craft && (visitor.rest ?? 0) > 2.5
+        ? BENT * ease(known, BENDS, 0.9)
+        : 0;
     for (const one of this.each) {
       const far = visitor.near ? apart(one.at, visitor.position) : Infinity;
-      const bright = dark > 0.25 && lit(lamps, one.at) > 0.12;
-      const rush = far < 1 + 0.9 * Math.min(4, visitor.speed) + 3 * visitor.noise;
+      this.familiar.meets(far);
+      const bright = dark > 0.25 && lit(lamps, one.at) > 0.12 + 0.6 * known;
+      const minds = 1 + 0.9 * Math.min(4, visitor.speed) + 3 * visitor.noise;
+      const rush = far < minds * (1 - 0.75 * known);
       const pushed =
         around.clap * shaken > 0.8 || (passing !== null && apart(one.at, passing.position) < push);
       if (bright || rush || pushed) {
@@ -87,7 +107,7 @@ export class Bed {
           one.wait = pushed && !rush ? (one.turn % 1) * 0.5 : Math.min(0.9, far * 0.06);
           started++;
         }
-        one.shy = 3.5 + (one.turn % 2);
+        one.shy = (3.5 + (one.turn % 2)) * (1 - 0.5 * known);
       }
       one.shy = Math.max(0, one.shy - dt);
       one.wait = Math.max(0, one.wait - dt);
@@ -96,6 +116,15 @@ export class Bed {
       const goal = one.shy > 0 && one.wait <= 0 ? 0.06 : one.shy > 0 ? one.out : want;
       const rate = goal < one.out ? 7 : 0.45;
       one.out += (goal - one.out) * (1 - Math.exp(-rate * dt));
+      // The nearest bend furthest, and each comes round in its own time.
+      const most = looks && one.shy <= 0 ? looks * (1 - ease(far, 1.2, SEES)) : 0;
+      const { lean } = one;
+      if (!most && !lean[0] && !lean[1]) continue;
+      const flat = Math.max(0.3, Math.hypot(at[0] - one.at[0], at[2] - one.at[2]));
+      const slow = 1 - Math.exp(-(0.5 + 0.35 * (one.turn % 1)) * dt);
+      lean[0] += ((most * (at[0] - one.at[0])) / flat - lean[0]) * slow;
+      lean[1] += ((most * (at[2] - one.at[2])) / flat - lean[1]) * slow;
+      if (Math.abs(lean[0]) + Math.abs(lean[1]) < 1e-4) lean.fill(0);
     }
     if (started > Math.max(2, this.each.length * 0.18) && this.alarm <= 0) {
       this.alarm = 12;

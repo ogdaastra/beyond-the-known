@@ -15,6 +15,7 @@ import { Cast, type Part } from './cast';
 import { Cinderback } from './cinderback';
 import { Comber } from './comber';
 import type { Deep } from './deep';
+import { Familiar } from './familiar';
 import { deepLooks, FINGERS, LAMP, NECK, type DeepHabit } from './deep-bodies';
 import { Drove } from './drove';
 import { CHAMBERS, greatLook, LINKS, SPACING } from './great-body';
@@ -115,7 +116,7 @@ export class DeepLife implements GameSystem {
   private readonly spot: Point = [0, 0, 0];
   private readonly frights: Fright[] = [];
   private readonly giants: Fright[] = [];
-  private readonly me: { position: Point; reach: number } = { position: [0, 0, 0], reach: 0 };
+  private readonly me = { position: [0, 0, 0] as Point, reach: 0, person: true as const };
   private call: Call | null = null;
   private readonly hail = new Hail(60, 24);
   private bar = -1;
@@ -169,10 +170,19 @@ export class DeepLife implements GameSystem {
     }
     let total = 0;
     grounds.forEach((ground, n) => {
-      if (habit === 'threads_current') this.skeins.push(new Skein(ground, n * 1.9 + 0.7));
+      const familiar = this.sea.familiars?.of(habit, ground.at) ?? new Familiar();
+      if (habit === 'threads_current') {
+        const skein = new Skein(ground, n * 1.9 + 0.7);
+        skein.familiar = familiar;
+        this.skeins.push(skein);
+      }
       if (habit === 'browses_roof') this.droves.push(new Drove(ground, n * 2.3 + 0.9));
       for (let i = 0; i < ground.count; i++, total++) {
-        if (habit === 'climbs_sand') this.combers.push(new Comber(ground, total));
+        if (habit === 'climbs_sand') {
+          const comber = new Comber(ground, total);
+          comber.familiar = familiar;
+          this.combers.push(comber);
+        }
         if (habit === 'lies_in_wait') this.latelights.push(new Latelight(ground, total));
         if (habit === 'guards_heat') this.cinderbacks.push(new Cinderback(ground, total));
         if (habit === 'stands_in_ooze') this.listeners.push(new Listener(ground, total));
@@ -388,6 +398,7 @@ export class DeepLife implements GameSystem {
     for (const one of skeins) {
       if (!herd || !this.near('threads_current', one.ground.at)) continue;
       const { body, ground, tie } = one;
+      one.familiar.meets(max(0, apart(ground.at, cast.eye) - ground.radius));
       one.update(deep, dt, seconds, frights, sea);
       if (tie < 0.15 && one.tie >= 0.15 && apart(ground.at, cast.eye) < 45)
         cast.sing('skein_tie', ground.at, 90);
