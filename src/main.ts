@@ -8,6 +8,7 @@ import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three';
 import {
   SYSTEM_ORDER,
   audioCueId,
+  itemId,
   discoveryId,
   entityId,
   regionId,
@@ -145,6 +146,7 @@ import { Horizons, type Shipyard } from './expedition/horizons';
 import { FurnishPage, RefitPage } from './expedition/refit-page';
 import { findLook } from './expedition/find-look';
 import { LivingSamples } from './expedition/samples';
+import { SuppliesInHand } from './expedition/supplies-in-hand';
 import { Atlases } from './expedition/atlases';
 import { Breath } from './expedition/breath';
 import { HeldBreath } from './expedition/held-breath';
@@ -1184,8 +1186,35 @@ async function boot(): Promise<void> {
         ? blade.recharge()
         : skimmer.recharge();
     };
+    // Whatever they breathe, eat, drink or put on a wound goes through their hands, and does them
+    // good a moment later. Returns why it would be wasted.
+    const consume = ({ id, use }: Pick<ItemDefinition, 'id' | 'use'>): string | null => {
+      if (!use) return null;
+      // One that they have only just begun on counts as had.
+      hands?.hurry();
+      if (!kit.pack.count(id)) return 'That was the last one.';
+      const refusal = use.breath
+        ? player.wantsAir
+          ? null
+          : 'Your air is already full.'
+        : kit.survival.wasted(use);
+      if (refusal) return refusal;
+      const land = () => {
+        if (kit.pack.count(id) && !(use.breath ? !breathe(use.breath) : kit.survival.take(use)))
+          kit.consume(id);
+      };
+      const { condition } = kit.survival;
+      const now = player.air < 0.12 || condition < 0.2;
+      if (hands)
+        hands.help(itemId(id), land, { now, danger: player.air < 0.4 || nerves().fear > 0.4 });
+      else land();
+      // The picture in the air makes way for whatever takes both hands.
+      if (hands?.wantsBoth) menu?.close();
+      return null;
+    };
     // Returns why it could not be used, and only takes one from the pack when it was.
     const use = ({ id, use }: Pick<ItemDefinition, 'id' | 'use'>): string | null => {
+      if (use && !use.lure && !use.line && !use.bellows && !use.charge) return consume({ id, use });
       const refusal = use?.lure
         ? (decoys?.drop(id, use.lure) ?? null)
         : use?.line
@@ -1194,13 +1223,7 @@ async function boot(): Promise<void> {
             ? (bellows?.stand() ?? null)
             : use?.charge
               ? power()
-              : use?.breath
-                ? breathe(use.breath)
-                  ? null
-                  : 'Your air is already full.'
-                : use
-                  ? kit.survival.take(use)
-                  : 'That cannot be used.';
+              : 'That cannot be used.';
       // A power cell stays theirs, with whatever is left in it.
       if (!refusal && !use?.charge) kit.consume(id);
       return refusal;
@@ -1583,6 +1606,22 @@ async function boot(): Promise<void> {
     /** Rooms and hulls keep the sea out of their ears, and most of what goes on in it. */
     const housed = () => !!habitats?.here() || !!cabs?.sheltered || !!vehicles?.piloted;
     const shaken = new Nerves(() => nerves().fear, housed);
+    // Each is drawn beside the game once they have one, so that it is there when they want it.
+    const supplies = new SuppliesInHand();
+    const expect = () => {
+      for (const slot of kit?.pack.contents() ?? []) if (slot) supplies.expect(slot.item);
+    };
+    bus.on('inventory:changed', ({ delta, item }) => {
+      if (delta > 0) supplies.expect(item);
+    });
+    bus.on('save:loaded', expect);
+    systems.push({
+      id: 'supplies-in-hand',
+      order: SYSTEM_ORDER.gameplay,
+      dispose() {
+        supplies.dispose();
+      },
+    });
     const kitInHand = new FirstPersonKit({
       movement: () => player.movementMode,
       reducedMotion: () => settings.values.reducedMotion,
@@ -1604,13 +1643,11 @@ async function boot(): Promise<void> {
         signal: () => receiver.reading,
         hour: () => (sky ? hourAt(sky.seconds) : null),
         lungs: () => diver?.lungs ?? null,
-        handling: (item) => {
-          const use = kit?.items.get(item)?.use;
-          return use ? (use.charge ? 'slot' : 'supply') : null;
-        },
+        handling: (item) => (kit?.items.get(item)?.use?.charge ? 'slot' : null),
         picture: () => menu?.picture ?? atWork?.picture ?? null,
         outside: () => elsewhere(),
       },
+      supplies,
       within: () => cabs?.within() ?? null,
       fins: () => (kit?.loadout.swimSpeed ?? 1) > 1,
       suit: () => kit?.wornIn('body')?.id ?? null,

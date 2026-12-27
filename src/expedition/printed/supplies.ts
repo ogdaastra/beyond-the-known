@@ -100,25 +100,29 @@ export const supplies: Models = {
         [1.4, 9.2],
         [1.4, 10],
       ]);
-      s.lathe(gloss(0x4fb6d8), [
-        [0, 0.3],
-        [2.3, 0.3],
-        [2.65, 0.6],
-        [2.65, 2.6],
-        [2.38, 3.1],
-        [2.38, 4.4],
-        [2.65, 4.9],
-        [2.65, 6.6],
-        [0, 6.75],
-      ]);
-      for (let i = 0; i < 7; i++)
-        s.ball(glass(0xffffff), s.chance(0.12, 0.26), [
-          s.chance(-1.6, 1.6),
-          s.chance(6.9, 7.6),
-          s.chance(-1.6, 1.6),
+      s.part('fill', () => {
+        s.lathe(gloss(0x4fb6d8), [
+          [0, 0.3],
+          [2.3, 0.3],
+          [2.65, 0.6],
+          [2.65, 2.6],
+          [2.38, 3.1],
+          [2.38, 4.4],
+          [2.65, 4.9],
+          [2.65, 6.6],
+          [0, 6.75],
         ]);
-      s.rod(orange, 1.75, 1.7, [0, 10.4, 0], undefined, 0.3);
-      s.round(18, () => s.box(orange, [0.26, 1.3, 0.2], [0, 10.35, 1.72], undefined, 0.07));
+        for (let i = 0; i < 7; i++)
+          s.ball(glass(0xffffff), s.chance(0.12, 0.26), [
+            s.chance(-1.6, 1.6),
+            s.chance(6.9, 7.6),
+            s.chance(-1.6, 1.6),
+          ]);
+      });
+      s.part('cap', () => {
+        s.rod(orange, 1.75, 1.7, [0, 10.4, 0], undefined, 0.3);
+        s.round(18, () => s.box(orange, [0.26, 1.3, 0.2], [0, 10.35, 1.72], undefined, 0.07));
+      });
       // The filter that it ran through, and a loop to carry it by.
       s.rod(stone(0xefe9da), 1.15, 0.9, [0, 9.1, 0]);
       s.hose(rubber(0x27445a), 0.24, [
@@ -167,21 +171,25 @@ export const supplies: Models = {
         s.ring(orange, 2.42, 0.1, [0, 0, 0], [HALF, 0, 0]);
         s.box(orange, [0.16, 1.1, 5.04], [2.42, 0, 0]);
       });
-      s.group([2.1, 0, 0.3], [0, -0.3, 0], 1, () => {
-        s.box(cloth(0xf0dcb4), [5.4, 0.9, 6.4], [0, 0.45, 0], undefined, 0.4);
-        s.box(fibre(0xd9a54e), [3.4, 0.5, 4], [0, 1, 0], undefined, 0.24);
-        for (const x of [-2.2, 2.2])
-          for (let i = 0; i < 9; i++)
-            s.box(paint(0xb98a4a), [0.5, 0.07, 0.12], [x, 0.93, -2.6 + i * 0.65]);
-        s.box(ivory, [2, 0.1, 0.9], [-0.9, 1.3, 1], undefined, 0.04);
+      s.part('pad', () => {
+        s.group([2.1, 0, 0.3], [0, -0.3, 0], 1, () => {
+          s.box(cloth(0xf0dcb4), [5.4, 0.9, 6.4], [0, 0.45, 0], undefined, 0.4);
+          s.box(fibre(0xd9a54e), [3.4, 0.5, 4], [0, 1, 0], undefined, 0.24);
+          for (const x of [-2.2, 2.2])
+            for (let i = 0; i < 9; i++)
+              s.box(paint(0xb98a4a), [0.5, 0.07, 0.12], [x, 0.93, -2.6 + i * 0.65]);
+          s.box(ivory, [2, 0.1, 0.9], [-0.9, 1.3, 1], undefined, 0.04);
+        });
       });
-      s.sheet(
-        cloth(0xf4ead2),
-        (u, v) => [-1 + u * 4.2, 0.35 + 0.3 * sin(u * 5), 3.4 + (v - 0.5) * 3 + u * 0.8],
-        20,
-        6,
-        0.14,
-      );
+      s.part('end', () => {
+        s.sheet(
+          cloth(0xf4ead2),
+          (u, v) => [-1 + u * 4.2, 0.35 + 0.3 * sin(u * 5), 3.4 + (v - 0.5) * 3 + u * 0.8],
+          20,
+          6,
+          0.14,
+        );
+      });
     },
   ],
   itm_heat_pack: [
@@ -213,7 +221,9 @@ export const supplies: Models = {
         s.box(ivory, [4.4, 0.75, 0.3], [0, -2.55, 1.16], [0.3, 0, 0], 0.08);
         s.box(ivory, [1.1, 1.9, 0.12], [2.9, 4.9, 0], [0, 0, -0.2], 0.05);
       });
-      s.box(dark, [5, 0.7, 2.6], [0, 0.35, 0.2], undefined, 0.3);
+      s.part('stand', () => {
+        s.box(dark, [5, 0.7, 2.6], [0, 0.35, 0.2], undefined, 0.3);
+      });
     },
   ],
   itm_air_flask: [
@@ -297,21 +307,23 @@ export const supplies: Models = {
       s.group([0, 1.3, 0], [0, 0.35, 0], 1, () => {
         s.box(paint(0xd8c79a, 0.7), [7.2, 2.4, 4.6], [1.4, 0, 0], undefined, 0.4);
         s.box(metal(0xd7dcd8, 0.35), [0.9, 2.55, 4.75], [-2.3, 0, 0], undefined, 0.3);
-        // What is in it, with a corner bitten off.
-        s.box(fibre(0x7f9040), [3.4, 1.9, 4], [-3.6, 0, 0], undefined, 0.3);
-        for (let i = 0; i < 26; i++)
-          s.ball(
-            fibre([0x94a64e, 0x6a7c34, 0xb7b06a, 0xe6dcae][i % 4] ?? 0),
-            [s.chance(0.24, 0.6), s.chance(0.1, 0.26), s.chance(0.2, 0.5)],
-            [s.chance(-5.2, -2.9), 0.9 + s.chance(-0.05, 0.08), s.chance(-1.8, 1.8)],
-            [0, s.chance(0, 3), 0],
-          );
-        for (let i = 0; i < 12; i++)
-          s.ball(
-            fibre(i % 2 ? 0x94a64e : 0x5f7030),
-            [0.14, s.chance(0.2, 0.5), s.chance(0.3, 0.6)],
-            [-5.3, s.chance(-0.6, 0.7), s.chance(-1.6, 1.6)],
-          );
+        s.part('bar', () => {
+          // What is in it, with a corner bitten off.
+          s.box(fibre(0x7f9040), [3.4, 1.9, 4], [-3.6, 0, 0], undefined, 0.3);
+          for (let i = 0; i < 26; i++)
+            s.ball(
+              fibre([0x94a64e, 0x6a7c34, 0xb7b06a, 0xe6dcae][i % 4] ?? 0),
+              [s.chance(0.24, 0.6), s.chance(0.1, 0.26), s.chance(0.2, 0.5)],
+              [s.chance(-5.2, -2.9), 0.9 + s.chance(-0.05, 0.08), s.chance(-1.8, 1.8)],
+              [0, s.chance(0, 3), 0],
+            );
+          for (let i = 0; i < 12; i++)
+            s.ball(
+              fibre(i % 2 ? 0x94a64e : 0x5f7030),
+              [0.14, s.chance(0.2, 0.5), s.chance(0.3, 0.6)],
+              [-5.3, s.chance(-0.6, 0.7), s.chance(-1.6, 1.6)],
+            );
+        });
         s.sheet(
           metal(0xe3e7e2, 0.3),
           (u, v) => [
@@ -368,27 +380,29 @@ export const supplies: Models = {
             );
           });
         });
-      disc(0xe58fb0, [0, 0.2, 0], [0, 0, 0], 0);
-      disc(0xf2a6c4, [0.4, 0.55, -0.2], [0, 1, 0], 0);
-      disc(0xffb9d5, [-0.2, 0.95, 0.1], [0, -0.5, 0], 4);
-      // The paper that comes off its back, and lacquer in a tube to set it with.
-      s.sheet(
-        paint(0xf3ecda, 0.6),
-        (u, v) => [1.1 + 3.4 * v, 1.2 + 3.4 * v * v, (u - 0.5) * 4.6 * (1 - 0.35 * v)],
-        8,
-        12,
-        0.08,
-      );
-      s.group([-1.2, 0.95, 4.6], [HALF, 0, 1.35], 0.95, () => {
-        s.lathe(metal(0xd6dcd9, 0.32), [
-          [0, -2.4],
-          [0.75, -2.4],
-          [0.8, 1],
-          [0.35, 1.5],
-          [0.35, 1.8],
-        ]);
-        s.rod(navy, 0.52, 0.8, [0, 2.1, 0]);
-        s.rod(paint(0x8fd6b0), 0.83, 1.5, [0, -0.6, 0]);
+      s.part('pile', () => {
+        disc(0xe58fb0, [0, 0.2, 0], [0, 0, 0], 0);
+        disc(0xf2a6c4, [0.4, 0.55, -0.2], [0, 1, 0], 0);
+        disc(0xffb9d5, [-0.2, 0.95, 0.1], [0, -0.5, 0], 4);
+        // The paper that comes off its back, and lacquer in a tube to set it with.
+        s.sheet(
+          paint(0xf3ecda, 0.6),
+          (u, v) => [1.1 + 3.4 * v, 1.2 + 3.4 * v * v, (u - 0.5) * 4.6 * (1 - 0.35 * v)],
+          8,
+          12,
+          0.08,
+        );
+        s.group([-1.2, 0.95, 4.6], [HALF, 0, 1.35], 0.95, () => {
+          s.lathe(metal(0xd6dcd9, 0.32), [
+            [0, -2.4],
+            [0.75, -2.4],
+            [0.8, 1],
+            [0.35, 1.5],
+            [0.35, 1.8],
+          ]);
+          s.rod(navy, 0.52, 0.8, [0, 2.1, 0]);
+          s.rod(paint(0x8fd6b0), 0.83, 1.5, [0, -0.6, 0]);
+        });
       });
     },
   ],
@@ -423,15 +437,17 @@ export const supplies: Models = {
         s.box(paint(0xf0dfb0, 0.55), [2, 1.5, 0.75], [0, 5.3, 0], undefined, 0.35);
         s.box(black, [1.2, 0.2, 0.3], [0, 6, 0]);
       });
-      rope(
-        s,
-        [0xe6cf96, 0xc9ad72],
-        0.24,
-        (t) => [0.6 + 3.9 * sin(t * PI) * 1, 7.6 - t * 6.6, 0.6 + 1.4 * sin(t * PI)],
-        16,
-        90,
-      );
-      s.ring(dark, 1.9, 0.4, [0, 0.35, 0]);
+      s.part('stand', () => {
+        rope(
+          s,
+          [0xe6cf96, 0xc9ad72],
+          0.24,
+          (t) => [0.6 + 3.9 * sin(t * PI) * 1, 7.6 - t * 6.6, 0.6 + 1.4 * sin(t * PI)],
+          16,
+          90,
+        );
+        s.ring(dark, 1.9, 0.4, [0, 0.35, 0]);
+      });
     },
   ],
   itm_squeezebox: [0.34, squeezebox],
@@ -575,25 +591,27 @@ export const supplies: Models = {
       ]);
       // Where two fingers went through it.
       s.coil(gloss(0xffcf62), [2.6, 0.5], 0.24, 0.35, 1.7, [0.1, 1.75, 0]);
-      s.group([3.1, 3.1, -2.2], [-1.05, 0, -0.5], 1, () => {
-        s.lathe(brushed(0xd9b464, 0.28), [
-          [0, 0.4],
-          [3.6, 0.4],
-          [3.95, 0.1],
-          [3.95, -0.9],
-          [3.7, -0.9],
-          [3.7, 0],
-          [0, 0.1],
-        ]);
-        s.ring(paint(0x7a4a22), 2.6, 0.09, [0, 0.42, 0]);
-        s.round(6, () => s.ball(paint(0x7a4a22), [0.34, 0.07, 0.8], [0, 0.42, 1.2]));
+      s.part('lid', () => {
+        s.group([3.1, 3.1, -2.2], [-1.05, 0, -0.5], 1, () => {
+          s.lathe(brushed(0xd9b464, 0.28), [
+            [0, 0.4],
+            [3.6, 0.4],
+            [3.95, 0.1],
+            [3.95, -0.9],
+            [3.7, -0.9],
+            [3.7, 0],
+            [0, 0.1],
+          ]);
+          s.ring(paint(0x7a4a22), 2.6, 0.09, [0, 0.42, 0]);
+          s.round(6, () => s.ball(paint(0x7a4a22), [0.34, 0.07, 0.8], [0, 0.42, 1.2]));
+        });
+        for (let i = 0; i < 9; i++)
+          s.ball(fibre(i % 2 ? 0x8aa06a : 0xa9bb84), s.chance(0.25, 0.5), [
+            -3.6 + s.chance(-0.9, 0.9),
+            0.3,
+            3 + s.chance(-0.7, 0.7),
+          ]);
       });
-      for (let i = 0; i < 9; i++)
-        s.ball(fibre(i % 2 ? 0x8aa06a : 0xa9bb84), s.chance(0.25, 0.5), [
-          -3.6 + s.chance(-0.9, 0.9),
-          0.3,
-          3 + s.chance(-0.7, 0.7),
-        ]);
     },
   ],
   itm_deep_flask: [
@@ -682,7 +700,9 @@ export const supplies: Models = {
       s.rod(brass, [1.5, 1], 1, [0, 7.4, 0]);
       s.rod(ivory, 0.75, 1.3, [0, 8.4, 0]);
       s.box(ivory, [1.9, 1.1, 0.9], [0, 9.4, 0], undefined, 0.4);
-      s.rod(dark, 2.4, 0.8, [0, 0.4, 0]);
+      s.part('stand', () => {
+        s.rod(dark, 2.4, 0.8, [0, 0.4, 0]);
+      });
     },
   ],
   itm_thumper: [
@@ -759,10 +779,12 @@ export const supplies: Models = {
         undefined,
         48,
       );
-      s.lathe(gloss(0xc9701a), [
-        [2.72, 4.9],
-        [0, 4.95],
-      ]);
+      s.part('fill', () => {
+        s.lathe(gloss(0xc9701a), [
+          [2.72, 4.9],
+          [0, 4.95],
+        ]);
+      });
       s.hose(paint(0xe7dec3, 0.28), 0.42, [
         [2.8, 4.8, 0],
         [4.3, 5, 0],
@@ -770,16 +792,20 @@ export const supplies: Models = {
         [4.5, 1.9, 0],
         [2.8, 1.5, 0],
       ]);
-      leaf(s, gloss(0x6f9a45), 3, 1.5, [-0.8, 5, -1.3], [0, 0.6, 0], 0.05);
-      leaf(s, gloss(0x8fb85a), 2, 1.1, [0.2, 5.02, -0.6], [0, 2.2, 0], 0.04);
-      s.ball(glass(0xffa52e, 0.05), [0.62, 0.4, 0.55], [1.2, 5.05, 1]);
-      s.lathe(fibre(0x9a7350), [
-        [0, -0.4],
-        [4.4, -0.4],
-        [4.5, -0.2],
-        [4.4, 0],
-        [0, 0],
-      ]);
+      s.part('fill', () => {
+        leaf(s, gloss(0x6f9a45), 3, 1.5, [-0.8, 5, -1.3], [0, 0.6, 0], 0.05);
+        leaf(s, gloss(0x8fb85a), 2, 1.1, [0.2, 5.02, -0.6], [0, 2.2, 0], 0.04);
+        s.ball(glass(0xffa52e, 0.05), [0.62, 0.4, 0.55], [1.2, 5.05, 1]);
+      });
+      s.part('saucer', () => {
+        s.lathe(fibre(0x9a7350), [
+          [0, -0.4],
+          [4.4, -0.4],
+          [4.5, -0.2],
+          [4.4, 0],
+          [0, 0],
+        ]);
+      });
     },
   ],
   itm_reef_broth: [
@@ -813,41 +839,45 @@ export const supplies: Models = {
         undefined,
         54,
       );
-      s.lathe(
-        gloss(0x7da24a),
-        [
-          [4.2, 2.75],
-          [0, 2.82],
-        ],
-        undefined,
-        undefined,
-        48,
-      );
-      for (let i = 0; i < 5; i++)
-        s.sheet(
-          gloss(i % 2 ? 0x3f7a4a : 0x5d9a52),
-          (u, v) => {
-            const a = i * 1.3 + v * 2.1;
-            const r = 1.4 + i * 0.42 + 0.3 * sin(v * 9);
-            return [
-              cos(a) * r,
-              2.85 + 0.24 * sin(v * 12 + i) ** 2 + (u - 0.5) * 0.3,
-              sin(a) * r + (u - 0.5) * 0.62,
-            ];
-          },
-          3,
-          30,
-          0.1,
+      s.part('fill', () => {
+        s.lathe(
+          gloss(0x7da24a),
+          [
+            [4.2, 2.75],
+            [0, 2.82],
+          ],
+          undefined,
+          undefined,
+          48,
         );
-      for (let i = 0; i < 12; i++)
-        s.ring(gloss(0xd9e6a0), s.chance(0.1, 0.26), 0.035, [
-          s.chance(-2.6, 2.6),
-          2.84,
-          s.chance(-2.6, 2.6),
-        ]);
-      s.group([1.2, 3.4, 0.4], [0, 0.5, 0.42], 1, () => {
-        s.box(steel, [6.4, 0.2, 0.6], [3, 0.4, 0], undefined, 0.09);
-        s.ball(steel, [1.1, 0.35, 0.8], [-0.6, 0.2, 0]);
+        for (let i = 0; i < 5; i++)
+          s.sheet(
+            gloss(i % 2 ? 0x3f7a4a : 0x5d9a52),
+            (u, v) => {
+              const a = i * 1.3 + v * 2.1;
+              const r = 1.4 + i * 0.42 + 0.3 * sin(v * 9);
+              return [
+                cos(a) * r,
+                2.85 + 0.24 * sin(v * 12 + i) ** 2 + (u - 0.5) * 0.3,
+                sin(a) * r + (u - 0.5) * 0.62,
+              ];
+            },
+            3,
+            30,
+            0.1,
+          );
+        for (let i = 0; i < 12; i++)
+          s.ring(gloss(0xd9e6a0), s.chance(0.1, 0.26), 0.035, [
+            s.chance(-2.6, 2.6),
+            2.84,
+            s.chance(-2.6, 2.6),
+          ]);
+      });
+      s.part('spoon', () => {
+        s.group([1.2, 3.4, 0.4], [0, 0.5, 0.42], 1, () => {
+          s.box(steel, [6.4, 0.2, 0.6], [3, 0.4, 0], undefined, 0.09);
+          s.ball(steel, [1.1, 0.35, 0.8], [-0.6, 0.2, 0]);
+        });
       });
     },
   ],
@@ -882,23 +912,27 @@ export const supplies: Models = {
         undefined,
         54,
       );
-      s.lathe(gloss(0xb5581c), [
-        [3.75, 3.4],
-        [2, 3.6],
-        [0, 3.66],
-      ]);
-      for (let i = 0; i < 24; i++) {
-        const [a, r] = [i * 2.4, 3.1 * Math.sqrt((i + 0.5) / 24)];
-        const at: Triple = [cos(a) * r, 3.65 + s.chance(-0.05, 0.15), sin(a) * r];
-        const turn: Triple = [s.chance(-0.6, 0.6), s.chance(0, 3), s.chance(-0.6, 0.6)];
-        if (i % 4 === 0) s.box(gloss(0xf08a2c), [1, 0.62, 0.85], at, turn, 0.18);
-        else if (i % 4 === 1) s.ball(gloss(0xe9d9a0), [0.62, 0.45, 0.5], at, turn);
-        else if (i % 4 === 2) leaf(s, gloss(0x5f9440), 1.3, 0.85, at, [0, turn[1], 0], 0.15);
-        else s.rod(gloss(0x86b84c), 0.36, 0.8, at, [HALF, turn[1], 0]);
-      }
+      s.part('fill', () => {
+        s.lathe(gloss(0xb5581c), [
+          [3.75, 3.4],
+          [2, 3.6],
+          [0, 3.66],
+        ]);
+        for (let i = 0; i < 24; i++) {
+          const [a, r] = [i * 2.4, 3.1 * Math.sqrt((i + 0.5) / 24)];
+          const at: Triple = [cos(a) * r, 3.65 + s.chance(-0.05, 0.15), sin(a) * r];
+          const turn: Triple = [s.chance(-0.6, 0.6), s.chance(0, 3), s.chance(-0.6, 0.6)];
+          if (i % 4 === 0) s.box(gloss(0xf08a2c), [1, 0.62, 0.85], at, turn, 0.18);
+          else if (i % 4 === 1) s.ball(gloss(0xe9d9a0), [0.62, 0.45, 0.5], at, turn);
+          else if (i % 4 === 2) leaf(s, gloss(0x5f9440), 1.3, 0.85, at, [0, turn[1], 0], 0.15);
+          else s.rod(gloss(0x86b84c), 0.36, 0.8, at, [HALF, turn[1], 0]);
+        }
+      });
       s.both(() => s.ring(stone(0x8f4c28), 0.8, 0.28, [4.3, 3, 0], [HALF, 0, 0]));
-      s.group([-1.2, 4.2, -0.6], [0, 2.4, 0.95], 1, () => {
-        s.box(fibre(0xa87a4c), [5.4, 0.42, 0.7], [2.6, 0.2, 0], undefined, 0.18);
+      s.part('spoon', () => {
+        s.group([-1.2, 4.2, -0.6], [0, 2.4, 0.95], 1, () => {
+          s.box(fibre(0xa87a4c), [5.4, 0.42, 0.7], [2.6, 0.2, 0], undefined, 0.18);
+        });
       });
     },
   ],
