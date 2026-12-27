@@ -18,6 +18,8 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import type { GameServices, Handles } from '../contracts';
+import { crustOn, crustUniforms, showCrust, type CrustUniforms } from './fouling/crust';
+import type { Growth } from './fouling/growth';
 import { HelmScreen, type Readings } from './helm-screen';
 import { HAND_COUNT, MantaDials } from './manta-dials';
 import { EyeShape, MantaEye, type EyeFrame } from './manta-eye';
@@ -107,6 +109,8 @@ export interface HullFrame {
   readonly stirring?: Stirring | null;
   /** What somebody has painted it with, and what they call it. */
   readonly livery?: Livery | null;
+  /** What grows on it. */
+  readonly growth?: Growth | null;
 }
 
 /** The light of the screen and the lamps in there, and how much of it is on somebody's back. */
@@ -262,6 +266,7 @@ const overHull = (at: string, up: string, paint: string, light: string) => `
           ${paint} *= solarTint(film);
           // Cells are dark by themselves, and shine a little on whatever is as dark as they are.
           ${paint} += coatHere * film.x * vec3(0.012, 0.024, 0.042) * (0.8 + 0.4 * film.y);
+          float crusted = crustOver(${at}, ${up}, film.x, ${paint});
           float coatPalm = coatHere > 0.0 ? coatHand(${at}) : 0.0;
           ${paint} = mix(${paint}, coatYard * 0.8, 0.62 * coatPalm);
           coatSigned(vCoat, ${at}, ${up}, ${paint});
@@ -273,13 +278,18 @@ const overHull = (at: string, up: string, paint: string, light: string) => `
  * The film that charges the cell, on top of the wings and a little smoother than they are, and
  * whatever has come through the skin.
  */
-function filmed<T extends Material>(material: T, skin: SkinUniforms, coat: CoatUniforms): T {
+function filmed<T extends Material>(
+  material: T,
+  skin: SkinUniforms,
+  coat: CoatUniforms,
+  crust: CrustUniforms,
+): T {
   const { grow } = material.userData as {
     grow?: (shader: WebGLProgramParametersWithUniforms) => void;
   };
   material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
     grow?.(shader);
-    Object.assign(shader.uniforms, skin, coat);
+    Object.assign(shader.uniforms, skin, coat, crust);
     shader.vertexShader =
       'attribute float coat;\nvarying vec4 vWing;\nvarying float vCoat;\n' +
       shader.vertexShader.replace(
@@ -289,7 +299,7 @@ function filmed<T extends Material>(material: T, skin: SkinUniforms, coat: CoatU
         vWing = vec4(position, normal.y);`,
       );
     shader.fragmentShader =
-      `varying vec4 vWing;\nvarying float vCoat;\n${solarFilm}${aliveSkin}${coatHull}` +
+      `varying vec4 vWing;\nvarying float vCoat;\n${solarFilm}${aliveSkin}${coatHull}${crustOn}` +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -305,7 +315,8 @@ function filmed<T extends Material>(material: T, skin: SkinUniforms, coat: CoatU
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
-          roughnessFactor -= 0.16 * film.x + coatGloss * (1.0 - 0.6 * coatPalm);`,
+          roughnessFactor -= 0.16 * film.x + coatGloss * (1.0 - 0.6 * coatPalm);
+          roughnessFactor = mix(roughnessFactor, 0.92, crusted);`,
         );
   };
   const key = `${material.customProgramCacheKey()}-film`;
@@ -374,6 +385,7 @@ export class MantaView {
   private readonly bend = bendUniforms();
   private readonly skin = skinUniforms();
   private readonly coat = new CoatOfPaint();
+  private readonly crust = crustUniforms();
   private readonly lamps = { value: new Color(0) };
   private readonly cabin = { value: new Color(0) };
   private readonly worn = { value: new Color(0) };
@@ -424,6 +436,7 @@ export class MantaView {
       lamplit(flexible(paint.hull.clone(), bend), this.lamps),
       this.skin,
       uniforms,
+      this.crust,
     );
     this.stiff = painted(lamplit(paint.hull.clone(), this.lamps), uniforms);
     this.inside = lamplit(paint.hull.clone(), this.cabin);
@@ -518,6 +531,7 @@ export class MantaView {
     }
 
     if (frame.livery) this.coat.show(dt, frame.livery, frame.still);
+    if (frame.growth) showCrust(this.crust, frame.growth);
 
     this.eye.update(dt, frame.lit, frame.eye ?? null);
     helm.steer(dt, frame, frame.still);
@@ -574,6 +588,8 @@ export interface CabinFrame {
   readonly gather: number;
   readonly stirring?: Stirring | null;
   readonly livery?: Livery | null;
+  /** What grows on it. */
+  readonly growth?: Growth | null;
 }
 
 /** Seconds that a cabin drips after the last of the water is out of it. */
@@ -669,6 +685,7 @@ export class MantaCabin {
   private readonly bend = bendUniforms();
   private readonly skin = skinUniforms();
   private readonly coat = new CoatOfPaint();
+  private readonly crust = crustUniforms();
   private readonly lamps = flexible(
     new MeshBasicMaterial({ vertexColors: true, fog: false }),
     this.bend,
@@ -724,14 +741,14 @@ export class MantaCabin {
       uniforms: {
         ...this.shared,
         ...(part && this.skin),
-        ...(wings && { ...this.bend, ...this.coat.uniforms }),
+        ...(wings && { ...this.bend, ...this.coat.uniforms, ...this.crust }),
         screen,
         place: { value: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]) },
         pivot: { value: new Vector3() },
       },
       vertexColors: true,
       vertexShader,
-      fragmentShader: `${LIGHT}${wings ? solarFilm : ''}${part ? aliveSkin : ''}${part === 'lining' ? LINING : ''}${wings ? `varying float vCoat;\n${coatHull}` : ''}
+      fragmentShader: `${LIGHT}${wings ? solarFilm : ''}${part ? aliveSkin : ''}${part === 'lining' ? LINING : ''}${wings ? `varying float vCoat;\n${coatHull}${crustOn}` : ''}
         void main() {
           vec3 tint = vTint;
           vec3 own = vec3(0.0);
@@ -910,6 +927,7 @@ export class MantaCabin {
     const dim = frame.powered ? 1 : 0.06;
     this.glowing.value.setRGB(0.2, 0.92, 0.86).multiplyScalar(dim * (1 + 0.5 * frame.gather));
     if (frame.livery) this.coat.show(dt, frame.livery, frame.still);
+    if (frame.growth) showCrust(this.crust, frame.growth);
     const { stirring } = frame;
     this.lamps.color.setScalar(dim * (1 + 0.8 * frame.gather));
     if (stirring) {

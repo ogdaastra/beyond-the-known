@@ -889,6 +889,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.press(dt);
     for (const { livery } of this.kit.fleet.vessels)
       if (livery?.dry(dt)) this.interactions.relabel();
+    const hour = sky?.seconds ?? clock.elapsed;
     for (const [vessel, entry] of this.parked) {
       const { stirring, view } = entry;
       if (!stirring) continue;
@@ -907,6 +908,8 @@ export class Vehicles implements GameSystem, AirPocket {
       feels.effort = feels.flown ? craft.load : 0;
       const far = Math.hypot(position[0] - x, position[1] - y, position[2] - z);
       feels.hand = far < 6 && !mine ? this.handOn(vessel, view) : null;
+      // A dock at home hangs in the sea like the home itself. The bay of a ship does not.
+      vessel.growth?.pass(hour, berth?.afloat ? null : feels.depth, feels.flown);
       if (broken) this.kit.fleet.lose(vessel);
       else {
         if (feels.hand) this.inherit(vessel);
@@ -2234,6 +2237,7 @@ export class Vehicles implements GameSystem, AirPocket {
     frame.eye = vessel.traits.scans ? (flown ? eye : this.watches(vessel, stirring)) : null;
     frame.stirring = stirring;
     frame.livery = vessel.livery;
+    frame.growth = vessel.growth;
     frame.lamps = (flown ? this.berth : vessel.berth)?.afloat?.lamps ?? null;
     return frame;
   }
@@ -2398,6 +2402,7 @@ export class Vehicles implements GameSystem, AirPocket {
           gather: phase === 'piloting' ? Math.max(0, this.beat, craft.carried) : 0,
           stirring: this.parked.get(vessel)?.stirring ?? null,
           livery: vessel.livery,
+          growth: vessel.growth,
         },
         this.readings(vessel, state, clock.elapsed),
       );

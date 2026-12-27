@@ -7,7 +7,7 @@ import { WHOLE } from './age';
  * Two colours for each depth: what covers a hull first, and what grows out of that. Weed takes the
  * light near the surface, crusts take over below it, and at the bottom there is mostly rust and silt.
  */
-const coats: readonly (readonly [down: number, first: number, then: number])[] = [
+export const coats: readonly (readonly [down: number, first: number, then: number])[] = [
   [9, 0x6f7a34, 0x9a8240],
   [26, 0x6c6a38, 0xa0665a],
   [70, 0x5c5a40, 0x8c4f5c],
