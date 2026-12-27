@@ -80,6 +80,10 @@ const LIFT = 1.2;
 /** Seconds after the key in which leaving the ground still counts as their own jump. */
 const LEAP = 0.25;
 
+/** How far round they have come in about a third of a second before the suit is heard, in radians. */
+const TURN = 1.5;
+const TURNING = 0.35;
+
 /** Fear that makes them swallow. */
 const DRY = 0.42;
 
@@ -154,6 +158,10 @@ export class OwnSounds implements GameSystem {
   /** Steps, holds, strokes and palms that have been heard. */
   private readonly heard = { steps: 0, holds: 0, pulls: 0, touches: 0 };
   private falling = 0;
+  /** Which way they look, how far they have just turned, and seconds until cloth is heard again. */
+  private facing: number | null = null;
+  private turned = 0;
+  private clothIn = 0;
   private leaping = 0;
   private wet = false;
   private dripIn = 0;
@@ -242,6 +250,7 @@ export class OwnSounds implements GameSystem {
       }),
       bus.on('save:loaded', () => {
         this.known = false;
+        this.facing = null;
         this.wet = this.short = this.dived = false;
         this.abroad = this.sighIn = 0;
         this.shaken = Infinity;
@@ -359,6 +368,24 @@ export class OwnSounds implements GameSystem {
         clamp(0.45 + speed.length() / 6) * (0.8 + 0.2 * Math.random()),
         this.sides(1, -0.15, 0.1),
       );
+  }
+
+  /** Somebody who whips round takes the whole suit round with them. Looking about does not move it. */
+  private turn({ render }: GameServices, dt: number, free: boolean): void {
+    render.camera.getWorldDirection(this.look);
+    const facing = Math.atan2(this.look.x, this.look.z);
+    const by = facing - (this.facing ?? facing);
+    this.facing = facing;
+    this.turned += Math.atan2(Math.sin(by), Math.cos(by));
+    this.turned *= Math.exp(-dt / TURNING);
+    this.clothIn -= dt;
+    // Straight up or down there is no way round.
+    if (!free || Math.hypot(this.look.x, this.look.z) < 0.3) this.turned = 0;
+    const far = Math.abs(this.turned);
+    if (far < TURN || this.clothIn > 0) return;
+    this.turned = 0;
+    this.clothIn = 8 + 12 * Math.random();
+    this.play('suit_shift', clamp(0.4 + 0.3 * far));
   }
 
   private changed(services: GameServices, mode: MovementMode): void {
@@ -564,6 +591,7 @@ export class OwnSounds implements GameSystem {
     this.travel(services, moved && !aboard);
     const free = moved && !aboard && !this.wet && mode !== 'climbing' && mode !== 'swimming';
     this.leap(services, dt, rose, free);
+    this.turn(services, dt, free);
     this.pant(dt);
     this.drip(dt);
     this.mumble(dt);

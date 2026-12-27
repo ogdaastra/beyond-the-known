@@ -9,6 +9,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
 import { repoRoot } from '../validators/fs-utils';
+import { aloud } from './aloud';
 import { animals } from './animals';
 import { blended, faded, filtersOf } from './blend';
 import { body } from './body';
@@ -29,7 +30,7 @@ import { world } from './world';
 const groups: Readonly<Record<string, readonly Source[]>> = { body, animals, tools, world };
 const blends: Readonly<Record<string, readonly Blend[]>> = {
   animals: [...voices, ...smallVoices],
-  body: [...mask, ...plunge, ...swallow, ...held],
+  body: [...mask, ...plunge, ...swallow, ...held, ...aloud],
   tools: [...machines, ...knocks],
   world: settles,
 };
