@@ -41,7 +41,7 @@ const MEANT = 0.05;
 const AGAIN = 0.45;
 /** The same for whoever makes one after the other, and presses quickly on purpose. */
 const QUICK = 0.12;
-/** Seconds after a press in which somebody who did not want to watch is still not shown anything. */
+/** Seconds after a press in which somebody who did not want to watch is not shown more of the same. */
 const HURRY = 3;
 /** Milliseconds that something stays pressed after a button of a controller was. */
 const PRESSED = 130;
@@ -71,7 +71,7 @@ const ways: Readonly<Record<string, readonly [x: number, y: number]>> = {
  * While something is made, all of this rolls up into a line at the top of the machine, because the
  * thing itself stands right behind it. It comes down again once that has been handed over. A press
  * anywhere on it is enough of that: the thing is done at once. From there on it stays down, and
- * each further press makes one more, until they pause.
+ * each further press makes one more of it, until they pause or make something else.
  */
 export class FabricatorMenu implements GameSystem {
   readonly id = 'fabricator-menu';
@@ -484,7 +484,7 @@ export class FabricatorMenu implements GameSystem {
     if (fresh !== null) this.flash(fresh);
   }
 
-  /** They have seen enough. It is done now, and whatever they make next is not shown to them. */
+  /** They have seen enough. It is done now, and more of the same is not shown to them. */
   private enough(): void {
     const { pressed, works, told } = this;
     if (pressed && pressed.since < pressed.rest) return;
@@ -779,12 +779,13 @@ export class FabricatorMenu implements GameSystem {
   private make(recipe: RecipeDefinition): void {
     const { works, bench, host } = this;
     if (!bench || !host) return;
-    const hurry = this.hurry > 0;
+    // They have only seen enough of that one thing. Anything else is shown to them.
+    const hurry = this.hurry > 0 && this.made?.result.item === recipe.result.item;
     if (works.job && !this.elsewhere) works.rush();
     if (!works.make(recipe, bench, host.plate, true)) return;
     this.made = recipe;
-    if (hurry) this.hurry = HURRY;
-    else this.part(works.shows(host.plate));
+    this.hurry = hurry ? HURRY : 0;
+    if (!hurry) this.part(works.shows(host.plate));
   }
 
   /** It is at work, but on something that lies on the plate of another machine. */
