@@ -629,7 +629,7 @@ export class OwnSounds implements GameSystem {
     this.hold(services);
     const lamp = this.explorer.lamp();
     if (lamp !== this.lamp) {
-      // It also lights by itself in dark water. Only a hand on the switch clicks.
+      // Boarding and leaving a craft change it as well. Only a hand on the switch clicks.
       if (!aboard && services.input.wasPressed('lamp')) this.play(lamp ? 'lamp_on' : 'lamp_off');
       this.lamp = lamp;
     }

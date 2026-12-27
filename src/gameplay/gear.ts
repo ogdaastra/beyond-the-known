@@ -61,6 +61,8 @@ const strains: Record<Strain, string> = {
 const ROOM = 2;
 /** What carries furthest under water. */
 const WATER_LAMP = 0xb4fff0;
+/** Reach of the survey lamp from the story, for whoever has no better one on the belt. */
+const SURVEY_METRES = 22;
 /** Metres short of the suit's limit at which the depth reading starts to show it. */
 const LIMIT_SHOWN = 6;
 
@@ -94,10 +96,8 @@ export class SurveyGear implements GameSystem {
   private burst = 0;
   reserve = false;
   light = false;
-  /** The fabricated lamp is switched by hand and works anywhere. */
+  /** Only the player's own hand changes this. Going under or coming up leaves it as it was. */
   private lit = false;
-  /** The one that comes on by itself under water has been put out by hand, until they are up again. */
-  private doused = false;
   private input: GameServices['input'] | undefined;
   private render: GameServices['render'] | undefined;
   private clock: GameServices['clock'] | undefined;
@@ -379,22 +379,16 @@ export class SurveyGear implements GameSystem {
     }
     lamp.angle = 0.48;
     lamp.color.setHex(WATER_LAMP);
-    const metres = this.fieldLamp();
-    const under = this.light && camera.position.y < -0.1;
-    if (!under) this.doused = false;
-    if (!this.clock?.paused && this.input?.wasPressed('lamp')) {
-      const on = (this.lit && metres > 0) || (under && !this.doused);
-      this.doused = on && under;
-      if (metres) this.lit = !on;
-    }
-    const field = this.lit && metres > 0;
-    this.burning = field || (under && !this.doused);
+    const field = this.fieldLamp();
+    const metres = field || (this.light ? SURVEY_METRES : 0);
+    if (metres && !this.clock?.paused && this.input?.wasPressed('lamp')) this.lit = !this.lit;
+    this.burning = this.lit && metres > 0;
     if (!this.burning) {
       lamp.intensity = 0;
       return;
     }
-    lamp.distance = field ? metres : 22;
-    lamp.intensity = field ? 150 : 95 * Math.min(1, -camera.position.y / 3);
+    lamp.distance = metres;
+    lamp.intensity = field ? 150 : 95;
     lamp.position.copy(camera.position);
     camera.getWorldDirection(lamp.target.position).add(lamp.position);
   }
