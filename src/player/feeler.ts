@@ -106,6 +106,8 @@ class Palm implements Rest {
   /** Seconds since it went out or came back, and how long it stays or keeps away. */
   time = 0;
   lasts = 0;
+  /** What it lies on is rock, and nothing that somebody built. */
+  rough = false;
   /** It has touched this wall, and leaves it at that. */
   done = false;
   clear = 0;
@@ -160,6 +162,7 @@ export class Feeler {
   private spin = 0;
   /** How far away the last look saw something, along that look. */
   private far = 0;
+  private rough = false;
 
   forget(): void {
     for (const palm of this.palms) {
@@ -223,6 +226,7 @@ export class Feeler {
     palm.at.copy(spot);
     palm.normal.copy(facing);
     palm.kind = kind;
+    palm.rough = this.rough;
     palm.held = true;
     palm.landed = false;
     palm.time = palm.adrift = 0;
@@ -318,6 +322,7 @@ export class Feeler {
     facing.fromArray(hit.normal);
     spot.fromArray(hit.point);
     this.far = hit.distance;
+    this.rough = hit.group === 'terrain';
     return Math.abs(ray.dot(facing)) * hit.distance;
   }
 

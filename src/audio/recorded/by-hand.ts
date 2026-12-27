@@ -66,5 +66,15 @@ export const byHandRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     vary: 0.03,
     caption: 'The suit zips shut.',
   }),
+  // Rinsing it under the hand shower of an airlock.
+  cue('rinse_take', { takes: takes('tools/latch', 4), gain: 0.16, vary: 0.06 }),
+  cue('rinse_on', {
+    takes: takes('body/rinse-on', 1),
+    gain: 0.1,
+    vary: 0.03,
+    caption: 'Fresh water sprays over the suit.',
+  }),
+  cue('rinse_spray', { takes: takes('body/rinse-spray', 4), gain: 0.1, vary: 0.02 }),
+  cue('rinse_off', { takes: takes('body/rinse-off', 1), gain: 0.1, vary: 0.03 }),
   cue('suit_settle', { takes: takes('body/suit-settle', 1), gain: 0.08, vary: 0.05 }),
 ]);

@@ -30,6 +30,7 @@ import type { KitPage } from './kit-parts';
 import type { Plate } from './printer';
 import { oldPlans } from './old-plans';
 import { Reserve } from './reserve';
+import { remnantSchema } from './stirring/life';
 import { Survival } from './survival';
 
 const NONE = 'No dry cell in your pack.';
@@ -63,6 +64,8 @@ const saveSchema = z.object({
   charger: cellsSchema.optional(),
   habitats: z.array(homeSchema).max(40).default([]),
   fleet: z.array(vesselSchema).max(20).default([]),
+  /** What got away from the last hull that was lost. */
+  remnant: remnantSchema.optional(),
   /** The home the suit is pointing to, by its number. 0 is the survey craft. */
   guide: z.number().int().min(0).optional(),
   /** Materials studied in a laboratory, and how thoroughly. */
@@ -1092,6 +1095,7 @@ export class Expedition {
         ...(this.charger.some((cell) => cell !== null) && { charger: [...this.charger] }),
         habitats: this.habitats.capture(),
         fleet: this.fleet.capture(),
+        ...(this.fleet.remnant && { remnant: { ...this.fleet.remnant } }),
         ...(this.guide !== null && { guide: this.guide }),
         ...(this.studied.size > 0 && { studied: Object.fromEntries(this.studied) }),
         ...(this.tested.size > 0 && { tested: [...this.tested] }),
@@ -1121,7 +1125,7 @@ export class Expedition {
         this.cells.set('hand', data.tool ?? 1);
         this.charger = data.charger ?? emptyBays;
         this.habitats.restore(data.habitats);
-        this.fleet.restore(data.fleet);
+        this.fleet.restore(data.fleet, data.remnant);
         this.craft.power.charge = data.charge;
         this.guide = data.guide ?? null;
         for (const [item, depth] of Object.entries(data.studied ?? {}))

@@ -2,11 +2,13 @@ import {
   Mesh,
   MeshLambertMaterial,
   Quaternion,
+  SkinnedMesh,
   Vector3,
   type BufferGeometry,
   type Object3D,
 } from 'three';
 import type { HeldLight } from '../contracts';
+import { marksOn } from './suit-cloth';
 
 const UP = new Vector3(0, 1, 0);
 
@@ -34,7 +36,9 @@ export class CabinLight {
     // It goes on glowing with the first one.
     twin.emissive = material.emissive;
     twin.fog = false;
+    const marks = marksOn(material);
     twin.onBeforeCompile = (shader) => {
+      marks?.(shader);
       Object.assign(shader.uniforms, {
         heldSky: { value: light.sky },
         heldGround: { value: light.ground },
@@ -54,7 +58,7 @@ export class CabinLight {
           .replace('#include <lights_fragment_maps>', '')
           .replace('#include <lights_fragment_end>', '');
     };
-    twin.customProgramCacheKey = () => 'held-in-the-world';
+    twin.customProgramCacheKey = () => `held-in-the-world${marks ? ' worn' : ''}`;
     this.made.set(material, twin);
     this.given.set(twin, material);
     return twin;
@@ -62,7 +66,10 @@ export class CabinLight {
 
   /** Never seen. It has what they are made of there ready before anybody first sits down. */
   sample(mesh: Mesh<BufferGeometry, MeshLambertMaterial>): Mesh {
-    const sample = new Mesh(mesh.geometry, this.twin(mesh.material));
+    const twin = this.twin(mesh.material);
+    const bones = mesh instanceof SkinnedMesh ? mesh : null;
+    const sample = bones ? new SkinnedMesh(mesh.geometry, twin) : new Mesh(mesh.geometry, twin);
+    if (bones && sample instanceof SkinnedMesh) sample.bind(bones.skeleton, bones.bindMatrix);
     sample.name = 'cabin-sample';
     sample.visible = false;
     return sample;

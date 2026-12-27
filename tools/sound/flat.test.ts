@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { animals } from './animals';
 import { body } from './body';
-import { byHand, mouthfuls } from './by-hand';
+import { byHand, mouthfuls, rinsing } from './by-hand';
 import { crushed, pressedFlat } from './flat';
 import { held } from './held';
 import { knocks, settles } from './knocks';
@@ -50,6 +50,7 @@ it('cuts nothing from a tape that is known to be crushed', () => {
     swallow,
     held,
     mouthfuls,
+    rinsing,
     machines,
     knocks,
     settles,
