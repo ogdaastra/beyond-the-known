@@ -15,6 +15,8 @@ export interface Nerves {
   /** They hold their breath, from 0 to 1, and how much that hurts by now, from 0 to 1. */
   readonly held?: number;
   readonly strain?: number;
+  /** Water in their ears, from 0 to 1, which leaves them alone with their own body. */
+  readonly plugged?: number;
 }
 
 const hearts = takes('body/heart', 8);
@@ -32,6 +34,9 @@ const CALM = 0.06;
 /** Seconds between two times that the same thing is said in words. */
 const AGAIN = 100;
 
+/** What somebody hears of either with water in their ears and nothing to be afraid of. */
+const PLUGGED = { heart: 0.3, blood: 0.2 } as const;
+
 const { max, min, random } = Math;
 const clamp = (value: number) => max(0, min(1, value));
 const ease = (value: number, from: number, to: number) => {
@@ -48,10 +53,11 @@ export function heldPace(fear: number, held = 0, strain = 0): number {
 }
 
 /** How much of the heart and of the blood is to be heard, each from 0 to 1. */
-export function bodyOf({ fear, struck, hurt, gentle, held = 0, strain = 0 }: Nerves): {
+export function bodyOf(nerves: Nerves): {
   heart: number;
   blood: number;
 } {
+  const { fear, struck, hurt, gentle, held = 0, strain = 0, plugged = 0 } = nerves;
   // The heart stops for the roar, and then runs on underneath whatever comes of it.
   const left = struck < 1.6 ? 0 : 0.5 * ease(struck, 1.6, 4) + 0.5 * ease(struck, 20, 45);
   const share = left * (gentle ? 0.6 : 1);
@@ -59,9 +65,16 @@ export function bodyOf({ fear, struck, hurt, gentle, held = 0, strain = 0 }: Ner
   const blood = share * ease(fear, 0.28, 1);
   // With nothing else left to hear it comes to the front, and further with every second.
   const alone = struck < 1.6 ? 0 : held * (gentle ? 0.6 : 1);
+  const inside = struck < 1.6 ? 0 : plugged * (1 - held) * (gentle ? 0.6 : 1);
   return {
-    heart: hurt ? 0 : heart + alone * (0.36 + 0.6 * strain) * (1 - 0.65 * heart),
-    blood: (blood + alone * (0.08 + 0.6 * strain) * (1 - 0.6 * blood)) * (hurt ? 0.6 : 1),
+    heart: hurt
+      ? 0
+      : heart +
+        (alone * (0.36 + 0.6 * strain) + PLUGGED.heart * inside * (1 - fear)) * (1 - 0.65 * heart),
+    blood:
+      (blood +
+        (alone * (0.08 + 0.6 * strain) + PLUGGED.blood * inside * (1 - fear)) * (1 - 0.6 * blood)) *
+      (hurt ? 0.6 : 1),
   };
 }
 
@@ -77,7 +90,7 @@ const words = [
  * stethoscope, and a storm at half its speed with all but the lowest taken away.
  */
 export class BodyVoice implements SoundLayer {
-  readonly bus = 'near';
+  readonly bus = 'bones';
   private context: AudioContext | null = null;
   private output: AudioNode | null = null;
   private library: Library | null = null;
@@ -186,9 +199,9 @@ export class BodyVoice implements SoundLayer {
     const { context: ctx } = this;
     if (!ctx) return;
     this.now += dt;
-    const { fear, struck, hurt, held = 0, strain = 0 } = nerves;
+    const { fear, struck, hurt, held = 0, strain = 0, plugged = 0 } = nerves;
     const { heart, blood } = bodyOf(nerves);
-    const calm = fear < CALM && held < 0.03;
+    const calm = fear < CALM && held < 0.03 && plugged < 0.03;
     if (calm) {
       this.raced = false;
       this.still += dt;

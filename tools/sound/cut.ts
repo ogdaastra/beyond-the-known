@@ -15,6 +15,7 @@ import { blended, faded, filtersOf } from './blend';
 import { body } from './body';
 import { byHand, mouthfuls, rinsing } from './by-hand';
 import { copies } from './copies';
+import { inEars } from './ears';
 import { pressedFlat } from './flat';
 import { smallVoices } from './small-voices';
 import { song } from './song';
@@ -43,7 +44,7 @@ const groups: Readonly<Record<string, readonly Source[]>> = {
 const blends: Readonly<Record<string, readonly Blend[]>> = {
   animals: [...voices, ...smallVoices, ...song, ...copies],
   body: [
-    ...[...mask, ...plunge, ...swallow, ...held],
+    ...[...mask, ...plunge, ...swallow, ...held, ...inEars],
     ...[...aloud, ...mouthfuls, ...rinsing, ...whistle, ...heft],
     ...trap,
   ],

@@ -3,6 +3,7 @@ import { quietToward, type Lull } from './lull';
 import {
   beatCues,
   dangerCues,
+  innerCues,
   looseCues,
   loudCues,
   roarCues,
@@ -25,6 +26,7 @@ import { Coast, windExposure } from './coast';
 import { Quaternion, Vector3 } from 'three';
 import { bearing, lays } from './field';
 import type { Point } from './point';
+import type { Both } from './two-ears';
 import {
   SYSTEM_ORDER,
   audioCueId,
@@ -291,9 +293,12 @@ export class WebAudio implements AudioService, GameSystem {
     this.desk?.hold(held);
   }
 
-  /** How far their ears are shut, from 0 to 1. What comes from inside them is as loud as ever. */
-  ears(shut: number) {
-    this.desk?.ears(shut);
+  /**
+   * How far each ear is shut, from 0 to 1, and how much water has stayed in it. What comes from inside
+   * them is as loud as ever, or louder.
+   */
+  ears(shut: Both, lodged: Both) {
+    this.desk?.ears(shut, lodged);
   }
 
   /** How soundly they sleep, from 0 to 1. The world and the music leave them alone. */
@@ -831,7 +836,15 @@ export class WebAudio implements AudioService, GameSystem {
       return take && (options.loop || real.late)
         ? this.startLater(take, cue, options, bed, attack)
         : null;
-    const bus: Bus = loudCues.has(cue) ? 'loud' : options.position ? 'world' : 'near';
+    const bus: Bus = loudCues.has(cue)
+      ? 'loud'
+      : options.position
+        ? 'world'
+        : options.ear
+          ? 'canal'
+          : innerCues.has(cue)
+            ? 'bones'
+            : 'near';
     const output = bed ?? desk.bus(bus);
     const envelope = ctx.createGain();
     const now = ctx.currentTime + (options.position ? this.delay(options.position) : 0);
@@ -869,20 +882,21 @@ export class WebAudio implements AudioService, GameSystem {
     } else source.connect(envelope);
     /** What has to be let go of when it is over. */
     const placed: Point[] = [];
-    const late: DelayNode[] = [];
+    const late: AudioNode[] = [];
     const found = bed ? undefined : (known ?? this.lead(cue, options));
     const long = options.loop || buffer.duration / pace > BRIEF;
     const led = found && (long || !found.plain) ? found : undefined;
     // The room answers a blow. It leaves beds, which have their own air, alone.
-    const heard = !bed
-      ? (this.passage?.pass(
-          envelope,
-          options.position,
-          carry,
-          bus === 'world' ? worldLevel(this.quiet) : 1,
-          led,
-        ) ?? envelope)
-      : envelope;
+    const heard =
+      !bed && !options.ear
+        ? (this.passage?.pass(
+            envelope,
+            options.position,
+            carry,
+            bus === 'world' ? worldLevel(this.quiet) : 1,
+            led,
+          ) ?? envelope)
+        : envelope;
     if (options.position) {
       // The camera may have gone somewhere else since the last frame.
       this.update();
@@ -904,6 +918,11 @@ export class WebAudio implements AudioService, GameSystem {
         late.push(behind);
         placed.push(point);
       }
+    } else if (options.ear) {
+      const side = ctx.createStereoPanner();
+      side.pan.value = options.ear;
+      heard.connect(side).connect(output);
+      late.push(side);
     } else heard.connect(output);
     // As much in all as it would be in the middle of the head.
     const share = bed

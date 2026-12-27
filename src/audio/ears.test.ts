@@ -1,20 +1,33 @@
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { GameServices } from '../contracts';
-import { Ears } from './ears';
+import { Ears, type Bobbing } from './ears';
+import type { Both } from './two-ears';
+
+afterEach(() => vi.restoreAllMocks());
 
 function diver() {
-  const state = { depth: 0, dry: false, shut: 0 };
+  const state = {
+    depth: 0,
+    dry: false,
+    shut: 0,
+    sides: [0, 0] as Both,
+    lodged: [0, 0] as Both,
+    head: null as Bobbing | null,
+  };
   const listeners = new Map<string, (event: never) => void>();
   const play = vi.fn();
   const ears = new Ears(
     {
-      ears: (shut: number) => {
-        state.shut = shut;
+      ears: (shut: Both, lodged: Both) => {
+        state.shut = Math.max(...shut);
+        state.sides = shut;
+        state.lodged = lodged;
       },
       play,
       remark: vi.fn(),
     },
     () => state.dry,
+    () => state.head,
   );
   ears.init({
     bus: {
@@ -110,4 +123,102 @@ it('is dull for a few seconds after a blow', () => {
   expect(state.shut).toBeGreaterThan(0.75);
   run(7);
   expect(state.shut).toBeLessThan(0.02);
+});
+
+const floating: Bobbing = { mode: 'swimming', crawl: 0, lean: 0, spin: 0, nod: 0 };
+const cues = (play: ReturnType<typeof diver>['play']) =>
+  play.mock.calls.map(([cue, how]) => [cue, (how as { ear?: number }).ear] as const);
+
+/** Seconds after a dive of so many until each ear is open again. */
+function comeUp(seconds: number, turning = 0) {
+  const { state, play, run, head } = diver();
+  state.head = { ...floating, spin: turning };
+  head('water');
+  run(seconds);
+  play.mockClear();
+  head('air');
+  const open: [number, number] = [0, 0];
+  run(20, (t) => {
+    for (const i of [0, 1] as const) if (state.lodged[i]) open[i] = t;
+  });
+  return { open: open.sort((a, b) => a - b), heard: cues(play) };
+}
+
+it('leaves no water in them after a moment under', () => {
+  const { open, heard } = comeUp(3);
+  expect(open).toEqual([0, 0]);
+  expect(heard.filter(([cue]) => /drain|slosh|swallow/.test(cue as string))).toEqual([]);
+});
+
+it('holds water in both after a long dive, and drains one well before the other', () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.5);
+  const { open, heard } = comeUp(70);
+  expect(open[0]).toBeGreaterThan(3.5);
+  expect(open[0]).toBeLessThan(5.5);
+  expect(open[1] - open[0]).toBeGreaterThan(4.5);
+  expect(open[1]).toBeLessThan(11);
+  const drains = heard.filter(([cue]) => (cue as string).startsWith('ear_drain'));
+  // Each is heard in the ear that it runs out of, and nowhere else.
+  expect(drains.map(([, side]) => side).sort()).toEqual([-1, 1]);
+  expect(heard.some(([cue]) => cue === 'swallow_on')).toBe(true);
+});
+
+it('opens both nearly together after a short dive, so that a late one is no riddle', () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.5);
+  const { open } = comeUp(10);
+  expect(open[0]).toBeLessThan(3.2);
+  expect(open[1] - open[0]).toBeLessThan(0.8);
+});
+
+it('sloshes when they shake their head, which helps it out', () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.5);
+  const calm = comeUp(70);
+  const shaken = comeUp(70, 3);
+  expect(shaken.heard.filter(([cue]) => /slosh/.test(cue as string)).length).toBeGreaterThan(2);
+  expect(shaken.open[1]).toBeLessThan(calm.open[1] - 1.2);
+});
+
+it('has nothing but sea in them once they dive again', () => {
+  const { state, run, head } = diver();
+  head('water');
+  run(30);
+  head('air');
+  run(0.5);
+  expect(state.lodged).toEqual([1, 1]);
+  head('water');
+  run(0.1);
+  expect(state.lodged).toEqual([0, 0]);
+});
+
+it('dips one ear and then the other in a front crawl, and leaves the upper one open', () => {
+  const { state, play, run } = diver();
+  const turns = 4;
+  let both = 0;
+  run(6, (t) => {
+    const lean = Math.cos((2 * Math.PI * turns * t) / 6);
+    state.head = { ...floating, crawl: 1, lean };
+    both = Math.max(both, Math.min(...state.sides));
+  });
+  const dips = cues(play).filter(([cue]) => cue === 'ear_dip');
+  expect(dips.length).toBeGreaterThanOrEqual(2 * turns - 1);
+  dips.forEach(([, side], i) => {
+    expect(side).toBe(i % 2 ? 1 : -1);
+  });
+  expect(state.lodged).toEqual([0, 0]);
+  expect(both).toBeLessThan(0.35);
+});
+
+it('lets small waves slap over an ear of somebody who floats, and of nobody else', () => {
+  const { state, play, run } = diver();
+  run(30);
+  expect(play).not.toHaveBeenCalled();
+  state.head = floating;
+  run(40);
+  const slaps = cues(play).filter(([cue]) => cue === 'ear_slap');
+  expect(slaps.length).toBeGreaterThan(2);
+  expect(slaps.length).toBeLessThan(10);
+  run(1);
+  state.head = { ...floating, mode: 'walking' };
+  run(1);
+  expect(state.shut).toBe(0);
 });

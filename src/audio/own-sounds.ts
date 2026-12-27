@@ -35,6 +35,8 @@ export interface Explorer {
     readonly steps: number;
     readonly holds: number;
     readonly pulls: number;
+    /** The arm that caught it last, if they swim with one after the other: -1 is the left one. */
+    readonly arm?: -1 | 0 | 1;
     readonly touches?: number;
     readonly touch?: number;
     /** Something heavy on their arms, the sea in their suit, and how much of it still runs off. */
@@ -64,6 +66,8 @@ export interface Explorer {
   };
   /** Sudden sounds are to come more gently. */
   gentle?(): boolean;
+  /** Water that has stayed in their ears, from 0 to 1. */
+  plugged?(): number;
   /** Where their eyes are in a room that is carrying them, as if it stood still, or null. */
   within?(): Vec3 | null;
 }
@@ -84,6 +88,8 @@ const WINDED = [0.36, 0.56] as const;
 
 /** Fear that makes them swallow. */
 const DRY = 0.42;
+/** How loud somebody breathes for themselves who has water in their ears. */
+const PLUGGED = 0.42;
 
 /** How bad the bends are before they can no longer speak straight. */
 const DAZED = 0.42;
@@ -336,7 +342,7 @@ export class OwnSounds implements GameSystem {
     const { mode, speed, heard, explorer } = this;
     const moves = explorer.moves();
     if (!moves) return;
-    const { steps, holds, pulls, touches = 0, touch = 0 } = moves;
+    const { steps, holds, pulls, touches = 0, touch = 0, arm = 0 } = moves;
     const touched = touches > heard.touches;
     const [stepped, held, pulled] = [steps > heard.steps, holds > heard.holds, pulls > heard.pulls];
     Object.assign(heard, { steps, holds, pulls, touches });
@@ -375,7 +381,8 @@ export class OwnSounds implements GameSystem {
       this.play(
         mode === 'swimming' ? 'stroke_surface' : 'stroke_under',
         clamp(0.45 + speed.length() / 6) * (0.8 + 0.2 * Math.random()),
-        this.sides(1, -0.15, 0.1),
+        // A hand that goes in ahead of them is on its own side.
+        arm ? [this.way(0.6 * arm, -0.35, 0.8)] : this.sides(1, -0.15, 0.1),
       );
   }
 
@@ -440,7 +447,8 @@ export class OwnSounds implements GameSystem {
     const { fear, struck } = this.explorer.nerves?.() ?? { fear: 0, struck: Infinity };
     const gentle = this.explorer.gentle?.() ?? false;
     const { holding = false, pulse: held = 0, strain = 0 } = this.explorer.chest?.() ?? {};
-    this.body?.set({ fear, struck, hurt: this.hurt, gentle, held, strain }, dt);
+    const plugged = this.explorer.plugged?.() ?? 0;
+    this.body?.set({ fear, struck, hurt: this.hurt, gentle, held, strain, plugged }, dt);
     this.exhaled += dt;
     this.gulped += dt;
     // Their mouth goes dry while they wait. Nobody swallows while they swim for their life.
@@ -486,8 +494,10 @@ export class OwnSounds implements GameSystem {
       this.drawing = true;
       return;
     }
-    const level = Math.max(this.effort > 0.32 ? this.effort : 0, this.cold ? 0.34 : 0);
-    if (!level) return;
+    const worn = Math.max(this.effort > 0.32 ? this.effort : 0, this.cold ? 0.34 : 0);
+    // With water in both ears even a quiet breath is all that there is to hear.
+    const level = Math.max(worn, PLUGGED * (this.explorer.plugged?.() ?? 0));
+    if (level < 0.1) return;
     this.breathIn -= dt;
     if (this.breathIn > 0) return;
     this.play(this.drawing ? 'pant_in' : 'pant_out', 0.2 + 0.8 * level);
