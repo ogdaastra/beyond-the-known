@@ -6,7 +6,7 @@ import type { Sea } from '../../src/wildlife/sea';
 import { Temper } from '../../src/wildlife/temper';
 import { carriedBack } from '../fragments/open-water';
 import { dens, inside, type Den } from './scatter/dens';
-import { unguarded } from './scatter/settled';
+import { isFree } from './scatter/settled';
 import { readLand } from './scatter/survey';
 
 const folder = join(import.meta.dirname, '../../content/deposits');
@@ -28,7 +28,7 @@ beforeAll(async () => {
   const land = await readLand();
   for (const { id, yields, sites } of deposits)
     for (const [i, [x, z, , below]] of sites.entries())
-      (i < (unguarded[id] ?? Infinity) ? free : kept).push({
+      (isFree(id, i) ? free : kept).push({
         id,
         at: [x, land.heightAt(x, z, below) ?? NaN, z],
         count: yields[0]?.count ?? 0,

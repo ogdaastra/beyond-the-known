@@ -192,5 +192,5 @@ test('a vent warms, then burns, and a suit has a depth it is made for', async ({
   await expect(gauge(page, 'dive')).toBeVisible();
   await expect(gauge(page, 'dive')).not.toContainText('/ 28 m');
   await page.keyboard.press('i');
-  await expect(menu(page)).toContainText('good to 50 m');
+  await expect(menu(page)).toContainText('good to 70 m');
 });

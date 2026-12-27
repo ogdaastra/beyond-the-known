@@ -56,12 +56,12 @@
         "id": "sea_blue",
         "name": "The blue",
         "from": 28,
-        "to": 50
+        "to": 70
       },
       {
         "id": "sea_drop",
         "name": "The drop",
-        "from": 50,
+        "from": 70,
         "to": 140
       },
       {

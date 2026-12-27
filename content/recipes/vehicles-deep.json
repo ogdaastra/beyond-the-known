@@ -9,7 +9,7 @@
     "ingredients": [
       {
         "item": "itm_shell_lacquer",
-        "count": 4
+        "count": 2
       },
       {
         "item": "itm_seal_paste",
@@ -17,7 +17,7 @@
       },
       {
         "item": "itm_tide_pearl",
-        "count": 2
+        "count": 5
       },
       {
         "item": "itm_fan_silk",
@@ -43,7 +43,7 @@
         "count": 1
       },
       {
-        "item": "itm_indigo_slate",
+        "item": "itm_trench_iron",
         "count": 4
       },
       {
@@ -101,16 +101,16 @@
         "count": 1
       },
       {
-        "item": "itm_timing_ring",
-        "count": 1
+        "item": "itm_ring_stone",
+        "count": 2
       },
       {
         "item": "itm_servo_joint",
         "count": 2
       },
       {
-        "item": "itm_solder",
-        "count": 1
+        "item": "itm_black_nodule",
+        "count": 3
       }
     ],
     "group": "vehicles",
@@ -128,15 +128,15 @@
     },
     "ingredients": [
       {
-        "item": "itm_dense_plate",
-        "count": 4
+        "item": "itm_trench_iron",
+        "count": 6
       },
       {
-        "item": "itm_solder",
+        "item": "itm_seal_paste",
         "count": 2
       },
       {
-        "item": "itm_rock_wool",
+        "item": "itm_weightstone",
         "count": 2
       }
     ],

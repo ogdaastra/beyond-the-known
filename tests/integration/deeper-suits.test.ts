@@ -5,7 +5,7 @@ import { parseContent, type ContentFile } from '../../src/core';
 import { SUIT_METRES } from '../../src/expedition/survival';
 import { levels } from '../../src/world/sounding/plan';
 import type { Ground } from '../../src/world/terrain/ground';
-import { unguarded } from '../../tools/terrain/scatter/settled';
+import { isFree } from '../../tools/terrain/scatter/settled';
 import { readLand } from '../../tools/terrain/scatter/survey';
 
 const content = join(import.meta.dirname, '../../content');
@@ -31,7 +31,7 @@ const reach = (suit: string | null) =>
 const within = (item: string, metres: number) =>
   deposits
     .flatMap(({ id, yields, sites: all }) => {
-      const sites = all.slice(0, unguarded[id]);
+      const sites = all.filter((_, i) => isFree(id, i));
       const each = yields.find((one) => one.item === item)?.count ?? 0;
       return sites.map(([x, z, , below]) => ({ each, y: ground.heightAt(x, z, below) ?? 0 }));
     })

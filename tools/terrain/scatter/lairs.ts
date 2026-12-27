@@ -21,7 +21,7 @@ import { survey } from '../reach';
 import { dens, inside, type Den } from './dens';
 import { seats, type Lie } from './lie';
 import { materials } from './materials';
-import { unguarded } from './settled';
+import { outside, unguarded } from './settled';
 import { readLand, roll, spotAt, type Spot } from './survey';
 
 type Site = [x: number, z: number, size: number, below?: number];
@@ -108,6 +108,9 @@ const everything = new Map(files.flatMap(({ deposits }) => deposits).map((d) => 
 const taken: (readonly [...Vec3, clear: number])[] = [];
 const floor = (x: number, z: number, below?: number) => land.heightAt(x, z, below) ?? 0;
 for (const { id, sites } of everything.values()) {
+  // What `hollows.ts` has laid since would lose its numbers.
+  if (id in unguarded && sites.length > (outside[id] ?? Infinity))
+    throw new Error(`Raise ${id} in settled.ts to ${sites.length} first`);
   sites.length = unguarded[id] ?? sites.length;
   for (const [x, z, , below] of sites) taken.push([x, floor(x, z, below), z, 2.2]);
 }

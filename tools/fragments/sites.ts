@@ -136,7 +136,7 @@ const shallows: readonly Site[] = [
   site('shallows_23', 'crate', [260, 380, 34], [10, 24], 'sun_film:a_3 strider:door_2'),
 ];
 
-/** What the pressure suit is for, down to 50 m, and the water round the city. */
+/** What the pressure suit is for, down to 70 m, and the water round the city. */
 const edge: readonly Site[] = [
   site('edge_1', 'rig', [-300, -262, 34], [28.5, 49], 'trench_suit:chest fine_cutter:case'),
   site('edge_2', 'rig', [-424, -268, 34], [28.5, 49], 'trench_suit:helmet wide_frame:case'),
@@ -191,6 +191,17 @@ const edge: readonly Site[] = [
   site('edge_15', 'crate', [-250, -250, 34], [28.5, 45], 'hull_scanner:a'),
   site('edge_16', 'trail', [-396, -300, 40], [28.5, 45], 'hull_scanner:b'),
   site('edge_17', 'crate', [-500, -540, 44], [28.5, 45], 'hull_scanner:a_2'),
+  // In the caves on the way down, where somebody looked for shelter.
+  site('edge_18', 'rig', [2, 44, 10], [38, 50], 'trench_suit:helmet_2 wide_frame:case_2', -34),
+  site('edge_19', 'crate', [13, 196, 10], [38, 50], 'timed_fans:b_2 race_fans:b_2', -34),
+  site('edge_20', 'crate', [20, 344, 9], [38, 50], 'hull_scanner:b_2 pressure_frame:b_2', -34),
+  site('edge_21', 'crate', [-340, -236, 18], [38, 50], 'fine_cutter:case_2 hull_armour:a_3', -36),
+  site('edge_22', 'crate', [-324, -294, 18], [56, 69], 'trench_frame:b_2 hull_armour:b_2', -57),
+  site('edge_23', 'crate', [544, -118, 17], [42, 58], 'storm_cell:b_2 lacquered_hull:b_2', -40),
+  // And on the open slope under them.
+  site('edge_24', 'trail', [-60, -270, 50], [46, 68], 'trench_frame:a_3 timed_fans:a_3'),
+  site('edge_25', 'crate', [200, -310, 50], [46, 68], 'storm_cell:a_3 trench_suit:legs_2'),
+  site('edge_26', 'trail', [-430, -330, 60], [46, 68], 'hull_armour:b_3 fine_cutter:part_3'),
 ];
 
 /** Over the edge, down to 140 m: the great machines, and what the trench wears out. */

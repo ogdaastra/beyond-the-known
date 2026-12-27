@@ -642,5 +642,335 @@
         "turn": [0.0811, 0.6077, 0.039, 0.7891]
       }
     ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_edge_18",
+    "pieces": [
+      {
+        "piece": "trench_suit_helmet_2",
+        "model": "trench_suit_helmet",
+        "blueprint": "rcp_trench_suit",
+        "at": [-3.36, -48.25, 49.52],
+        "turn": [-0.0015, 0.9462, 0.0003, 0.3236]
+      },
+      {
+        "piece": "wide_frame_case_2",
+        "model": "wide_frame_case",
+        "blueprint": "rcp_wide_frame",
+        "at": [-5.9, -47.91, 50.62],
+        "turn": [0.0103, 0.2532, -0.0893, 0.9632]
+      },
+      {
+        "piece": "rig",
+        "model": "prop_rig",
+        "at": [-2.97, -48.19, 49.8],
+        "turn": [-0.0004, -0.7379, 0.015, 0.6748]
+      },
+      {
+        "piece": "sinker",
+        "model": "prop_sinker",
+        "at": [-4.21, -47.85, 52.38],
+        "turn": [-0.0702, -0.3773, 0.0274, 0.923]
+      },
+      {
+        "piece": "straps",
+        "model": "prop_straps",
+        "at": [-6.18, -47.87, 48.03],
+        "turn": [-0.0312, -0.9938, -0.0309, -0.1023]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_edge_19",
+    "pieces": [
+      {
+        "piece": "timed_fans_b_2",
+        "model": "timed_fans_b",
+        "blueprint": "rcp_timed_fans",
+        "at": [7.58, -47.47, 201.88],
+        "turn": [0.0078, -0.9286, 0.0064, -0.371]
+      },
+      {
+        "piece": "race_fans_b_2",
+        "model": "race_fans_b",
+        "blueprint": "rcp_race_fans",
+        "at": [6.68, -47.39, 200.16],
+        "turn": [-0.0267, 0.8372, 0.0321, -0.5453]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [10.26, -47.1, 201.93],
+        "turn": [-0.0601, 0.7359, -0.0532, -0.6723]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [8.66, -47.32, 203.23],
+        "turn": [-0.0387, 0.9718, -0.0365, -0.2298]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [8.3, -47.24, 199.37],
+        "turn": [-0.0445, 0.4559, 0.0121, -0.8888]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_edge_20",
+    "pieces": [
+      {
+        "piece": "hull_scanner_b_2",
+        "model": "hull_scanner_b",
+        "blueprint": "rcp_hull_scanner",
+        "at": [17.86, -48.02, 343.86],
+        "turn": [0.0033, 0.9885, 0.0289, 0.1485]
+      },
+      {
+        "piece": "pressure_frame_b_2",
+        "model": "pressure_frame_b",
+        "blueprint": "rcp_pressure_frame",
+        "at": [16.29, -48.21, 342.85],
+        "turn": [0.0294, -0.709, -0.0117, 0.7045]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [19.41, -47.73, 342.15],
+        "turn": [0.0252, -0.5431, -0.008, 0.8393]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [19.49, -47.83, 344.14],
+        "turn": [0.0202, -0.9533, -0.0173, 0.301]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [16.87, -47.78, 341.54],
+        "turn": [0.027, 0.1397, 0.0166, 0.9897]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_edge_21",
+    "pieces": [
+      {
+        "piece": "fine_cutter_case_2",
+        "model": "fine_cutter_case",
+        "blueprint": "rcp_fine_cutter",
+        "at": [-335.57, -44.36, -242.64],
+        "turn": [-0.0233, 0.8919, 0.0319, -0.4505]
+      },
+      {
+        "piece": "hull_armour_a_3",
+        "model": "hull_armour_a",
+        "blueprint": "rcp_hull_armour",
+        "at": [-337.04, -44.65, -241.49],
+        "turn": [-0.0034, -0.1708, -0.0262, 0.9849]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-336.67, -44.14, -244.67],
+        "turn": [0.071, 0.0424, -0.0032, 0.9966]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-334.76, -44.2, -244.09],
+        "turn": [0.0565, -0.6027, -0.0108, 0.7959]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-338.08, -44.31, -242.48],
+        "turn": [0.062, 0.6848, -0.0432, 0.7248]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_edge_22",
+    "pieces": [
+      {
+        "piece": "trench_frame_b_2",
+        "model": "trench_frame_b",
+        "blueprint": "rcp_trench_frame",
+        "at": [-322.81, -68.07, -286.78],
+        "turn": [0.0307, 0.1806, 0.0501, -0.9818]
+      },
+      {
+        "piece": "hull_armour_b_2",
+        "model": "hull_armour_b",
+        "blueprint": "rcp_hull_armour",
+        "at": [-321.31, -68.03, -285.67],
+        "turn": [-0.0197, 0.6808, -0.0314, 0.7316]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-324.47, -67.5, -285.18],
+        "turn": [0.0374, 0.8199, -0.0446, 0.5695]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-324.42, -67.55, -287.17],
+        "turn": [0.0236, 0.2689, -0.0711, 0.9602]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-321.97, -67.72, -284.41],
+        "turn": [0.0165, 0.9915, -0.0716, -0.107]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_edge_23",
+    "pieces": [
+      {
+        "piece": "storm_cell_b_2",
+        "model": "storm_cell_b",
+        "blueprint": "rcp_storm_cell",
+        "at": [549.59, -50.52, -116.79],
+        "turn": [0.0327, 0.9212, -0.0007, 0.3878]
+      },
+      {
+        "piece": "lacquered_hull_b_2",
+        "model": "lacquered_hull_b",
+        "blueprint": "rcp_lacquered_hull",
+        "at": [548.69, -50.52, -118.43],
+        "turn": [-0.015, -0.861, -0.0246, 0.5078]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [551.77, -50.4, -117.55],
+        "turn": [0.0203, -0.7334, -0.0115, 0.6794]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [550.89, -50.48, -115.77],
+        "turn": [0.0089, -0.9983, -0.0098, 0.0565]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [549.83, -50.37, -119.3],
+        "turn": [0.0254, -0.1088, -0.0048, 0.9937]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_edge_24",
+    "pieces": [
+      {
+        "piece": "trench_frame_a_3",
+        "model": "trench_frame_a",
+        "blueprint": "rcp_trench_frame",
+        "at": [-31.72, -50.92, -249.13],
+        "turn": [0.0134, 0.9813, -0.1027, -0.1625]
+      },
+      {
+        "piece": "timed_fans_a_3",
+        "model": "timed_fans_a",
+        "blueprint": "rcp_timed_fans",
+        "at": [-31.15, -51.15, -251.2],
+        "turn": [0.0812, 0.5343, -0.0594, -0.8393]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-30.95, -50.21, -247.26],
+        "turn": [-0.0683, 0.7722, -0.0782, 0.6269]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-33.16, -51, -250.7],
+        "turn": [-0.0055, 0.9942, -0.1053, 0.0224]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_edge_25",
+    "pieces": [
+      {
+        "piece": "storm_cell_a_3",
+        "model": "storm_cell_a",
+        "blueprint": "rcp_storm_cell",
+        "at": [204.73, -65.71, -325.35],
+        "turn": [-0.0701, 0.9705, -0.0009, 0.2308]
+      },
+      {
+        "piece": "trench_suit_legs_2",
+        "model": "trench_suit_legs",
+        "blueprint": "rcp_trench_suit",
+        "at": [203.35, -65.87, -326.6],
+        "turn": [0.0468, -0.7644, 0.0511, 0.641]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [206.55, -65.34, -326.77],
+        "turn": [0.0749, -0.6098, 0.044, 0.7878]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [206.29, -65.39, -324.8],
+        "turn": [0.0611, -0.9733, 0.0306, 0.2192]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [204.15, -65.65, -327.79],
+        "turn": [0.0847, 0.0555, 0.0746, 0.9921]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_edge_26",
+    "pieces": [
+      {
+        "piece": "hull_armour_b_3",
+        "model": "hull_armour_b",
+        "blueprint": "rcp_hull_armour",
+        "at": [-392.15, -45.96, -293.1],
+        "turn": [0.0483, 0.9807, -0.175, 0.072]
+      },
+      {
+        "piece": "fine_cutter_part_3",
+        "model": "fine_cutter_part",
+        "blueprint": "rcp_fine_cutter",
+        "at": [-390.7, -46.65, -294.68],
+        "turn": [0.1907, 0.7029, -0.1069, -0.6768]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-392.32, -45.07, -291.08],
+        "turn": [-0.0881, 0.5983, -0.1368, 0.7845]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-392.71, -46.53, -295.15],
+        "turn": [0.0348, 0.9472, -0.1954, 0.2519]
+      }
+    ]
   }
 ]

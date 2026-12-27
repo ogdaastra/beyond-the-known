@@ -194,7 +194,7 @@
     "equipment": {
       "slot": "body",
       "effects": {
-        "ratedMetres": 22,
+        "ratedMetres": 42,
         "shielding": 0.5,
         "insulation": 1.2
       }
