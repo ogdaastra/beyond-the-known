@@ -47,6 +47,7 @@ import { StoryScore } from './audio/score';
 import {
   createNullAudio,
   BrookVoice,
+  holes,
   narrows,
   BodyVoice,
   DreamVoice,
@@ -84,6 +85,7 @@ import {
 import { IndexedDBStore } from './persistence/slot-store';
 import { Fingertrap } from './player/fingertrap';
 import { Hitch } from './player/hitch';
+import { RidersAir } from './riders-air';
 import { FirstPersonKit } from './player/first-person-kit';
 import { HeadMotion } from './player/head-motion';
 import { digits } from './player/arm-model';
@@ -684,6 +686,7 @@ async function boot(): Promise<void> {
   const trapped = () => (trap?.hold ?? 0) > 0.5;
   /** Something very large that they hold on to, or could. */
   let hitch: Hitch | undefined;
+  let ridersAir: RidersAir | undefined;
   const orbit = createDebugOrbitCameraSystem();
   /** They keep their eyes shut, to listen. */
   let eyes: ClosedEyes | undefined;
@@ -794,7 +797,8 @@ async function boot(): Promise<void> {
           onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
           ...(sail && { sail: sail.under }),
           risingCurrent: (feet) => !!localLight?.bank.solved && inReturnFlow(feet),
-          inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
+          inAirStream: (feet) =>
+            !!hitch?.carrier?.air || (shelfControl?.inAirStream(feet) ?? false),
         }
       : {},
   );
@@ -1248,6 +1252,24 @@ async function boot(): Promise<void> {
           if (lookIn > 0) return;
           lookIn = 0.15;
           running.update();
+        },
+      });
+    }
+    if (streamed) {
+      const back = new BrookVoice(() => {
+        if (!ridersAir || clock.paused || aboard()) return { level: 0, from: [0, 0, 0], rush: 0 };
+        return ridersAir.heard();
+      }, holes);
+      audio.attach(back);
+      let lookIn = 0;
+      systems.push({
+        id: 'riders-air-voice',
+        order: SYSTEM_ORDER.audio + 4,
+        update(dt) {
+          lookIn -= dt;
+          if (lookIn > 0) return;
+          lookIn = 0.15;
+          back.update();
         },
       });
     }
@@ -2299,6 +2321,7 @@ async function boot(): Promise<void> {
       struck: (craft, from, how) => {
         if (craft && cabs?.inside) cabs.shoved();
         else if (craft) vehicles?.shoved();
+        else if (sea.sea.visitor.guard) sea.sea.visitor.guard(from);
         else {
           survival?.shoved();
           suits?.hurt(from, how);
@@ -2332,6 +2355,7 @@ async function boot(): Promise<void> {
         gnawed: (id, share) => vehicles?.gnawed(id, share),
         haunts: () => haunts(),
         marvelled: () => marvelled(),
+        carrier: () => hitch?.carrier ?? null,
       },
       pod && {
         pod,
@@ -2414,8 +2438,10 @@ async function boot(): Promise<void> {
     const slopes = new SlopeLife(senses, sea);
     const depths = soundingLife(senses, sea.sea);
     let carriers: readonly Mount[] | undefined;
+    const mounts = () => (carriers ??= [...sea.mounts, ...giants.mounts, ...depths.mounts]);
+    ridersAir = new RidersAir(mounts, senses.still);
     hitch = new Hitch({
-      mounts: () => (carriers ??= [...sea.mounts, ...giants.mounts, ...depths.mounts]),
+      mounts,
       movement: () => player.movementMode,
       busy: () =>
         !!builder?.active ||
@@ -2486,6 +2512,7 @@ async function boot(): Promise<void> {
       depths,
       openLife,
       hitch,
+      ridersAir,
       tenants,
       giants,
       oneSong(sea, giants, depths),

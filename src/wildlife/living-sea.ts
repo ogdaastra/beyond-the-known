@@ -75,6 +75,8 @@ export interface Senses extends Signs {
   still(): boolean;
   /** Where the explorer has lived so far. Only asked for a save that does not know any better. */
   haunts?(): readonly Haunt[];
+  /** What they hold on to, and are carried by. */
+  carrier?(): Mount | null;
   /** One of the very large ones has been marvelled at. Only asked for a save that is as old as that. */
   marvelled?(): boolean;
   /** Something struck the explorer or their vehicle from there, and that is what it did it with. */
@@ -117,6 +119,8 @@ const DIMMED = 0.03;
 /** Its lights, as they are to a stranger and as they are to a friend. */
 const COLD = new Color(0xa9dcff);
 const HOMELY = new Color(0xffc48a);
+/** Seconds before it roars again for the one that it carries. */
+const HOARSE = 7;
 /** Metres that the hollows of a full storm come down. */
 const HOLLOWS = 1.9;
 
@@ -228,6 +232,8 @@ export class LivingSea implements GameSystem {
   /** How much of its light the one on its round shows, from 0 to 1. */
   private lit = 1;
   private readonly time = { value: 0 };
+  /** Seconds until it can stand up again for whoever it carries. */
+  private warded = 0;
   private readonly said = new Map<string, number>();
   private readonly shove: Point = [0, 0, 0];
   private readonly eye: Point = [0, 0, 0];
@@ -481,6 +487,8 @@ export class LivingSea implements GameSystem {
     sea.time = this.time.value;
     sea.rough = HOLLOWS * (services.world.waves?.height ?? 0);
     this.around.begin(services, dt);
+    const carrier = hull ? null : senses.carrier?.();
+    visitor.guard = carrier && this.mounts.includes(carrier) ? this.ward : null;
     if (this.familiars.unwritten) this.familiars.suppose(senses.haunts?.() ?? []);
     if (this.regular.unwritten) {
       const scan = this.found.get('roams');
@@ -494,6 +502,7 @@ export class LivingSea implements GameSystem {
     const { services, sea, motes } = this;
     if (!services || !motes || services.clock.paused) return;
     this.time.value = (this.time.value + dt) % 7200;
+    this.warded = Math.max(0, this.warded - dt);
     this.sense(services, dt);
     const { camera, quality } = services.render;
     const { eye } = this;
@@ -539,6 +548,20 @@ export class LivingSea implements GameSystem {
     if (this.regular.stranger) return 'stranger';
     return this.regular.strange < FRIEND && near < HAILS[0] ? 'friend' : null;
   }
+
+  /** Somebody is on its back, and something wants them from there. It has the last word. */
+  readonly ward = (from: Vec3): void => {
+    const [one] = this.giants;
+    const nose = one?.spine[0];
+    if (!one || !nose || this.warded > 0) return;
+    this.warded = HOARSE;
+    one.flare = 1;
+    this.sing('giant_ward', nose, 20);
+    this.services?.bus.emit('wildlife:alarm', {
+      position: [from[0], from[1], from[2]],
+      metres: 54,
+    });
+  };
 
   /** One of the largest says nothing while somebody comes closer, until it is time. */
   holds(one: Colossus): boolean {

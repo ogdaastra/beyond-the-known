@@ -329,16 +329,42 @@ export const trail = (spacing: number): Frame => ({
   `,
   tone: /* glsl */ `
     // Up close: folds round the body, old scratches, and pale growth in patches.
-    float skinNear = smoothstep(26.0, 5.0, length(vViewPosition));
+    float skinOff = length(vViewPosition);
+    float skinNear = smoothstep(26.0, 5.0, skinOff), skinClose = smoothstep(9.0, 2.0, skinOff);
+    // Nothing finer than the picture can show.
+    skinClose *= smoothstep(0.024, 0.007, length(fwidth(skinPoint)));
+    vec3 skinLie = skinGrown(skinPoint);
     float skinFold = skinNoise(vec3(skinPoint.x * 1.2, skinPoint.y * 1.2, skinPoint.z * 7.0));
-    float skinPore = skinNoise(skinPoint * 19.0);
-    float skinScratch = smoothstep(0.035, 0.0, abs(skinNoise(vec3(skinPoint.y * 2.4 + skinPoint.z, skinPoint.x, skinPoint.z * 0.45)) - 0.5))
-      * smoothstep(0.5, 0.7, skinNoise(skinPoint * 0.6 + 4.0));
-    float skinGrowth = smoothstep(0.58, 0.8, skinNoise(skinPoint * 0.8 + 11.0)) * smoothstep(0.38, 0.72, 0.6 * skinNoise(skinPoint * 9.0) + 0.4 * skinPore);
-    diffuseColor.rgb *= 1.0 + skinNear * (0.55 * (skinFold - 0.5) + 0.7 * (skinPore - 0.5));
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.53, 0.46), 0.42 * skinScratch * skinNear + 0.45 * skinGrowth);
+    float skinPore = skinNoise(skinLie * 23.0);
+    float skinPatch = skinNoise(skinLie * 4.7);
+    float skinLine = abs(skinNoise(vec3(skinPoint.y * 2.4 + skinPoint.z, skinPoint.x, skinPoint.z * 0.45)) - 0.5);
+    float skinScratch = smoothstep(0.012 + 0.012 * skinPore, 0.004, skinLine) * smoothstep(0.5, 0.7, skinNoise(skinPoint * 0.6 + 4.0));
+    // It creeps outwards in lobes, and has a clean edge.
+    float skinCrust = 0.56 * skinNoise(skinLie * 1.1 + 11.0) + 0.29 * skinPatch + 0.15 * skinPore;
+    float skinGrowth = smoothstep(0.605, 0.63, skinCrust);
+    float skinRim = smoothstep(0.575, 0.605, skinCrust) * (1.0 - skinGrowth);
+    diffuseColor.rgb *= 1.0 + skinNear * (0.5 * (skinFold - 0.5) + 0.45 * (skinPore - 0.5) - 0.35 * skinRim);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.53, 0.46) * (0.55 + 0.6 * skinPatch + 0.3 * skinPore), 0.42 * skinScratch * skinNear + 0.4 * skinGrowth);
+    if (skinClose > 0.0) {
+      // Within reach of a hand: wrinkles that cross, grain, and barnacles on what has grown there.
+      float skinWrinkle = 1.0 - abs(2.0 * skinNoise(skinLie * vec3(8.0, 8.0, 13.0) + 3.0) - 1.0);
+      skinWrinkle *= skinWrinkle * skinWrinkle;
+      float skinGrain = skinNoise(skinLie.zxy * 71.0);
+      vec3 skinPlot = skinPoint * 9.0, skinSeat = floor(skinPlot);
+      float skinOwn = skinHash(skinSeat + 5.0);
+      float skinShell = length(fract(skinPlot) - 0.5 - 0.2 * sin(skinOwn * vec3(40.0, 70.0, 90.0))) / (0.27 + 0.2 * fract(skinOwn * 7.0));
+      float skinSits = step(0.3, skinOwn) * smoothstep(0.56, 0.61, skinCrust);
+      float skinCone = skinSits * smoothstep(1.0, 0.45, skinShell);
+      float skinMouth = skinSits * smoothstep(0.42, 0.3, skinShell);
+      diffuseColor.rgb *= 1.0 + skinClose * (0.42 * (skinGrain - 0.5) - 0.34 * skinWrinkle * (1.0 - skinGrowth));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.61, 0.53) * (0.7 + 0.5 * skinGrain), 0.75 * skinCone * skinClose);
+      diffuseColor.rgb *= 1.0 - 0.8 * skinMouth * skinClose;
+      skinRise = skinClose * (0.006 * skinPore + 0.0016 * skinGrain - 0.012 * skinWrinkle * (1.0 - skinGrowth)
+        + 0.007 * skinGrowth + 0.022 * skinCone - 0.022 * skinMouth - 0.006 * skinScratch);
+    }
   `,
-  shared: 'varying float skinDark; uniform float skinWave;',
+  shared: 'varying float skinDark; uniform float skinWave; float skinRise = 0.0;',
+  relief: 'skinRise',
 });
 
 export interface Frame {
@@ -351,6 +377,8 @@ export interface Frame {
   readonly shine?: string;
   /** Fragment code for more colour in the skin. */
   readonly tone?: string;
+  /** How many metres the skin stands out there, as that code has found. The light falls on it so. */
+  readonly relief?: string;
 }
 
 export interface Hide {
@@ -363,6 +391,17 @@ export interface Hide {
   readonly glow: ColorRepresentation;
   readonly uniforms?: Record<string, IUniform>;
 }
+
+/** Turns the normal to where a skin that stands out by `rise` metres would face. */
+const standOut = (rise: string) => /* glsl */ `
+  {
+    vec3 skinAcross = dFdx(vViewPosition), skinUp = dFdy(vViewPosition);
+    vec3 skinToX = cross(skinUp, normal), skinToY = cross(normal, skinAcross);
+    float skinArea = dot(skinAcross, skinToX);
+    vec3 skinLean = sign(skinArea) * (dFdx(${rise}) * skinToX + dFdy(${rise}) * skinToY);
+    if (abs(skinArea) > 1e-12) normal = normalize(abs(skinArea) * normal - skinLean);
+  }
+`;
 
 export function hide(roughness = 0.62): MeshStandardMaterial {
   return new MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0 });
@@ -439,6 +478,11 @@ export function enliven(material: MeshStandardMaterial, coat: Hide, time: { valu
           // Some of a kind are paler or darker, and warmer or colder.
           diffuseColor.rgb *= 1.0 + 0.13 * skinSelf.x + 0.055 * skinSelf.y * vec3(1.0, 0.1, -1.1);
           ${frame.tone ?? ''}`,
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+          ${frame.relief ? standOut(frame.relief) : ''}`,
         )
         .replace(
           '#include <opaque_fragment>',
