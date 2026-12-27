@@ -14,3 +14,4 @@ export { SlopeLife } from './slope-life';
 export { Veils } from './veils';
 export { LivingLand, type LandSenses } from './living-land';
 export { drawable, likeness, type Likeness } from './likeness';
+export { Tenants, type Lodging } from './tenants';

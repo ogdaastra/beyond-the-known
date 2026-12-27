@@ -35,6 +35,8 @@ export class Picker {
   constructor(
     readonly ground: Ground,
     readonly index: number,
+    /** What it walks on, for one that does not live on the bed. */
+    readonly land?: Footing,
   ) {
     this.size = 0.7 + 0.6 * chance(index * 1.9);
     this.turn = index * 2.39996;

@@ -129,14 +129,22 @@ function poseOf({ at, out }: Seat, { stance }: Guest, roll: () => number): Matri
   return pose.makeRotationFromQuaternion(turn).setPosition(at);
 }
 
-/** Everything that will ever grow on one piece of a home. The same every time. */
-export function planOf(site: Site, guests: readonly Guest[]): Sprig[] {
+/**
+ * Everything that will ever grow on one piece of a home. The same every time. It stops for breath now
+ * and then, because all of it takes longer than there is in one frame.
+ */
+export function* planOf(
+  site: Site,
+  guests: readonly Guest[],
+): Generator<undefined, readonly Sprig[]> {
   const { seed, own, skin, zones, surface, most, budget, stands } = site;
   const roll = dice(seed);
-  const free = skin.seats.filter(({ at, out }) => {
-    point.copy(at).addScaledVector(out, 0.07);
-    return point.y < surface - 0.3 && !kept(zones, point, own);
-  });
+  const free: Seat[] = [];
+  for (const [i, seat] of skin.seats.entries()) {
+    if (i % 40 === 39) yield;
+    point.copy(seat.at).addScaledVector(seat.out, 0.07);
+    if (point.y < surface - 0.3 && !kept(zones, point, own)) free.push(seat);
+  }
   const area = free.length * skin.each;
   let left = area * budget;
   // It comes in patches, with bare hull between them.
@@ -189,6 +197,7 @@ export function planOf(site: Site, guests: readonly Guest[]): Sprig[] {
   const all = chance.reduce((sum, n) => sum + n, 0);
   const count = Math.round(area * stands * roll(0.85, 1.15));
   for (let n = 0; n < count && left > 0 && all > 0; n++) {
+    yield;
     let at = roll() * all;
     const i = chance.findIndex((odd) => (at -= odd) <= 0);
     const seat = free[i];

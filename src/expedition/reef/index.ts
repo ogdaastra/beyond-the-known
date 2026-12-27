@@ -7,13 +7,27 @@ import { OVER, type Habitats, type Home, type Piece } from '../habitats';
 import { ageOf } from './age';
 import { wiped } from './film';
 import { guestsOf, planOf, rowsAt, settle, type Guest, type Lodger, type Sprig } from './plan';
+import { roofOf, swimOf, walksOf, type Quarters } from './quarters';
 import { skinOf, type Seat, type Skin } from './seats';
 import { zonesOf, type Zones } from './zones';
 
 /** Seconds between two looks at how far everything has come. */
 const LOOK = 24;
+/** The same while the sea bed round one of them is not known. */
+const SOON = 1;
+/** Milliseconds of a frame to spend on working out what grows where. */
+const BUDGET = 1.2;
+/** How much older it has to be before it is drawn again. */
+const STEP = 0.001;
 /** Metres from which nobody can see what grows on a home. */
 const SEEN = 240;
+/** Just past every side of a room. */
+const CORNERS = [
+  [5, 5],
+  [5, -5],
+  [-5, 5],
+  [-5, -5],
+] as const;
 /** Metres that the feet of what grows round a home keep from the hull above them. */
 const GAP = 0.3;
 /** How wide that strip is. */
@@ -27,6 +41,12 @@ export interface Garden {
   graft(id: string, rows: ReadonlyMap<string, Float32Array> | null, at: Vec3): void;
 }
 
+/** The small animals of the sea, as far as this needs to know. */
+export interface Neighbours {
+  /** Who could live there from now on, or null for nobody. */
+  house(id: string, quarters: Quarters | null): void;
+}
+
 /** All that grows on one piece of a home and at its feet. */
 interface Growth {
   readonly id: string;
@@ -37,12 +57,19 @@ interface Growth {
   shown: number;
 }
 interface Reef {
-  readonly pieces: Home['pieces'];
+  pieces: Home['pieces'];
+  /** Those of them that things can grow on. */
+  readonly outside: readonly Piece[];
   readonly zones: Zones;
   readonly guests: readonly Guest[];
   readonly growths: Map<number, Growth>;
-  /** Not looked at yet. One is worked out in each frame. */
+  /** Not looked at yet, and the one that is being looked at. */
   readonly left: Piece[];
+  work: Generator<undefined, void> | null;
+  readonly roofs: Quarters['walks'][number][];
+  readonly feet: Quarters['walks'][number][];
+  /** Null until all of it is known. */
+  quarters: Quarters | null;
 }
 
 /**
@@ -62,6 +89,7 @@ export class Reefs implements GameSystem {
     private readonly habitats: Habitats,
     private readonly shop: ModelShop,
     private readonly garden: Garden,
+    private readonly neighbours: Neighbours | null = null,
   ) {}
 
   init(services: GameServices): void {
@@ -82,40 +110,84 @@ export class Reefs implements GameSystem {
     const { sky, clock, render } = services;
     this.hour = sky?.seconds ?? clock.elapsed;
     for (const [home, reef] of reefs)
-      if (!habitats.homes.includes(home) || reef.pieces !== home.pieces) this.fell(home, reef);
+      if (!habitats.homes.includes(home) || this.rebuilt(home, reef)) this.fell(home, reef);
     this.look -= dt;
     const due = this.look <= 0;
     if (due) this.look = LOOK;
     const { x, z } = render.camera.position;
     for (const home of habitats.homes) {
-      if (Math.hypot(home.origin[0] - x, home.origin[2] - z) > SEEN) continue;
-      const reef = reefs.get(home) ?? (due || home.settled ? this.start(home) : null);
-      if (!reef) continue;
-      const next = reef.left.pop();
-      if (next) this.plant(services, home, reef, next);
-      if (due) for (const growth of reef.growths.values()) this.draw(home, growth);
+      if (Math.hypot(home.origin[0] - x, home.origin[2] - z) > SEEN || !habitats.wet(home))
+        continue;
+      const reef = reefs.get(home) ?? (due ? this.start(services, home) : null);
+      if (!reef) {
+        if (due) this.look = SOON;
+        continue;
+      }
+      this.plan(services, home, reef);
+      if (!due) continue;
+      for (const growth of reef.growths.values()) this.draw(home, growth);
+      if (reef.quarters) reef.quarters.share = this.share(reef);
     }
   }
 
-  private start(home: Home): Reef | null {
+  /** Everything on a home that the sea can get at. */
+  private outside(home: Home): Piece[] {
+    return home.pieces.filter((piece) => {
+      const { inside, socket } = this.habitats.shape(piece);
+      return piece.depth > 0 && (inside ?? socket === 'yard');
+    });
+  }
+
+  /** Whether it looks different from outside. A chair makes no difference to a coral. */
+  private rebuilt(home: Home, reef: Reef): boolean {
+    if (reef.pieces === home.pieces) return false;
+    reef.pieces = home.pieces;
+    const now = this.outside(home);
+    return now.length !== reef.outside.length || now.some((piece, i) => piece !== reef.outside[i]);
+  }
+
+  /** Go on working out what grows where, for no longer than nobody notices. */
+  private plan(services: GameServices, home: Home, reef: Reef): void {
+    if (reef.quarters) return;
+    const until = performance.now() + BUDGET;
+    do {
+      if (!reef.work) {
+        const next = reef.left.pop();
+        if (!next) {
+          this.let(services, home, reef);
+          return;
+        }
+        reef.work = this.plant(services, home, reef, next);
+      }
+      if (reef.work.next().done) reef.work = null;
+    } while (performance.now() < until);
+  }
+
+  private start({ world }: GameServices, home: Home): Reef | null {
     const { habitats, garden, shop } = this;
-    if (!habitats.wet(home)) return null;
+    // Some of it stands on the ground, so that has to be there.
+    for (const { x, z } of home.pieces)
+      for (const [dx, dz] of CORNERS) {
+        const [wx, , wz] = home.toWorld(x + dx, 0, z + dz);
+        if (world.heightAt(wx, wz) === null) return null;
+      }
     if (!home.settled) {
       const about = garden.neighbours(home.origin);
       if (!about) return null;
       home.settled = settle(about, seedOf(home, 0));
     }
     const guests = guestsOf(home.settled, (name) => garden.lodger(name));
-    const outside = home.pieces.filter((piece) => {
-      const { inside, socket } = habitats.shape(piece);
-      return piece.depth > 0 && (inside ?? socket === 'yard');
-    });
+    const outside = this.outside(home);
     const zones = zonesOf(
       habitats,
       home,
       (piece) => shop.get(modelOf(habitats.module(piece.module))).glass,
     );
-    const reef = { pieces: home.pieces, zones, guests, growths: new Map(), left: outside };
+    const reef: Reef = {
+      ...{ pieces: home.pieces, outside, zones, guests, growths: new Map() },
+      ...{ left: [...outside], work: null },
+      ...{ roofs: [], feet: [], quarters: null },
+    };
     this.reefs.set(home, reef);
     return reef;
   }
@@ -124,8 +196,35 @@ export class Reefs implements GameSystem {
   private fell(home: Home, { growths }: Reef): void {
     this.reefs.delete(home);
     const stays = this.habitats.homes.includes(home);
+    // Whoever lives there stays until it is known where they could live now.
+    if (!stays) this.neighbours?.house(String(home.id), null);
     for (const { id, piece, at } of growths.values())
       if (!stays || !home.pieces.includes(piece)) this.garden.graft(id, null, at);
+    this.look = 0;
+  }
+
+  /** How much of a reef all of it is, from 0 to 1. A room that was just added counts for little. */
+  private share({ growths }: Reef): number {
+    const ages = [...growths.values()].map(({ piece }) => Math.min(1, ageOf(piece, this.hour)));
+    return ages.reduce((sum, age) => sum + age, 0) / Math.max(1, ages.length);
+  }
+
+  /** Find places for the animals, once it is known where everything grows. */
+  private let({ world }: GameServices, home: Home, reef: Reef): void {
+    const { zones, roofs, feet } = reef;
+    const seed = seedOf(home, 0) + 5;
+    const top = Math.max(0, ...home.pieces.map(({ y, depth }) => y + depth));
+    const swim = swimOf(zones, seed, (at) => {
+      const [x, , z] = home.toWorld(at.x, 0, at.z);
+      const bed = world.heightAt(x, z, home.origin[1] + at.y + OVER);
+      return at.y < top - 1.6 && bed !== null && bed < home.origin[1] + at.y - 1.3;
+    });
+    reef.quarters = {
+      swim: swim && home.toWorld(swim.x, swim.y, swim.z),
+      walks: walksOf(roofs, feet, seed + 1),
+      share: this.share(reef),
+    };
+    this.neighbours?.house(String(home.id), reef.quarters);
   }
 
   private skin(piece: Piece): Skin {
@@ -134,17 +233,25 @@ export class Reefs implements GameSystem {
     let skin = skins.get(name);
     if (!skin) {
       const { hull } = shop.get(name);
-      const seed = [...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 65521, 7);
+      let seed = 7;
+      for (let i = 0; i < name.length; i++) seed = (seed * 31 + name.charCodeAt(i)) % 65521;
       skin = hull ? skinOf(hull, seed, wiped(habitats.shape(piece))) : { seats: [], each: 1 };
       skins.set(name, skin);
     }
     return skin;
   }
 
-  private plant(services: GameServices, home: Home, reef: Reef, piece: Piece): void {
+  private *plant(
+    services: GameServices,
+    home: Home,
+    reef: Reef,
+    piece: Piece,
+  ): Generator<undefined, void> {
     const { habitats } = this;
     const { x, y, z, angle } = habitats.pose(home, piece);
-    const { seats, each } = this.skin(piece);
+    const skin = this.skin(piece);
+    const { seats, each } = skin;
+    yield;
     const pose = new Matrix4().makeRotationY(angle).setPosition(x, y, z);
     const { inside } = habitats.shape(piece);
     const own = {
@@ -157,17 +264,19 @@ export class Reefs implements GameSystem {
     const surface = y + piece.depth;
     const { zones, guests } = reef;
     const seed = seedOf(home, piece.id);
-    const hull = planOf(
+    const hull = yield* planOf(
       {
         ...{ seed, own: piece.id, skin: own, zones, surface },
         ...{ most: inside ? 3.4 : 0.4, budget: 1350, stands: 1.2 },
       },
       guests,
     );
-    const feet = inside
-      ? planOf(
+    yield;
+    const strip = inside ? this.feet(services, home, piece) : null;
+    const feet = strip
+      ? yield* planOf(
           {
-            ...{ seed: seed + 1, own: null, skin: this.feet(services, home, piece), zones, surface },
+            ...{ seed: seed + 1, own: null, skin: strip, zones, surface },
             ...{ most: 2.4, budget: 800, stands: 0.6 },
           },
           guests,
@@ -181,6 +290,10 @@ export class Reefs implements GameSystem {
       shown: -1,
     };
     reef.growths.set(piece.id, growth);
+    const roof = inside && roofOf(home, { x, y, z, angle }, skin);
+    if (roof) reef.roofs.push(roof);
+    const foot = strip?.seats[0]?.at;
+    if (foot) reef.feet.push({ at: home.toWorld(foot.x, foot.y, foot.z), radius: 3 });
     this.draw(home, growth);
   }
 
@@ -217,13 +330,15 @@ export class Reefs implements GameSystem {
     const { shown, sprigs, id, at } = growth;
     // Nothing changes any more on one that is all grown over.
     const done = sprigs.reduce((last, { born, life }) => Math.max(last, born + life), 0);
-    if (Math.min(age, done) === shown) return;
-    growth.shown = Math.min(age, done);
+    const now = Math.min(age, done);
+    if (now === shown || (now < done && now - shown < STEP && shown >= 0)) return;
+    growth.shown = now;
     const world = new Matrix4().makeRotationY(home.heading).setPosition(...home.origin);
     this.garden.graft(id, rowsAt(sprigs, age, world), at);
   }
 
   dispose(): void {
+    for (const home of this.reefs.keys()) this.neighbours?.house(String(home.id), null);
     for (const { growths } of this.reefs.values())
       for (const { id, at } of growths.values()) this.garden.graft(id, null, at);
     this.reefs.clear();
@@ -235,4 +350,3 @@ export class Reefs implements GameSystem {
 function seedOf({ id, origin: [x, , z] }: Home, piece: number): number {
   return Math.abs(Math.round(x * 7) * 31 + Math.round(z * 7) * 17 + id * 1009 + piece * 101) + 3;
 }
-

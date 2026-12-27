@@ -92,13 +92,11 @@ export function weathered(material: MeshStandardMaterial, hour: { value: number 
       );
     shader.fragmentShader =
       paint +
-      shader.fragmentShader
-        .replace('#include <color_fragment>', lay)
-        .replace(
-          '#include <roughnessmap_fragment>',
-          `#include <roughnessmap_fragment>
+      shader.fragmentShader.replace('#include <color_fragment>', lay).replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, 0.95, coated);`,
-        );
+      );
   };
   material.customProgramCacheKey = () => 'habitat-hull';
 }

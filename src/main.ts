@@ -162,6 +162,7 @@ import {
   Dealings,
   GiantLife,
   SlopeLife,
+  Tenants,
   OpenLife,
   FarLife,
   LivingLand,
@@ -503,6 +504,7 @@ async function boot(): Promise<void> {
   });
   persistence.register(discovery.saveProvider());
   let habitats: HabitatSystem | undefined;
+  let tenants: Tenants | undefined;
   let builder: Builder | undefined;
   let vehicles: Vehicles | undefined;
   let cabs: Cabs | undefined;
@@ -1813,6 +1815,7 @@ async function boot(): Promise<void> {
       },
       sea,
     );
+    tenants = new Tenants(sea, openLife);
     const giants = new GiantLife(senses, sea);
     const slopes = new SlopeLife(senses, sea);
     stroked = () => openLife.palm;
@@ -1833,6 +1836,7 @@ async function boot(): Promise<void> {
       new FarLife(senses, shore.land),
       soundingLife(senses, sea.sea),
       openLife,
+      tenants,
       giants,
       slopes,
       new Dealings(senses, sea, openLife, giants, slopes, shore),
@@ -1958,7 +1962,7 @@ async function boot(): Promise<void> {
       ],
     });
     plants = watched && new PlantScan(scenery, { watch: watched });
-    if (kit && habitats) systems.push(new Reefs(kit.habitats, habitats.shop, scenery));
+    if (kit && habitats) systems.push(new Reefs(kit.habitats, habitats.shop, scenery, tenants));
     systems.push(
       scenery,
       ...(plants ? [plants] : []),

@@ -1,13 +1,14 @@
-import { Matrix4, Vector3 } from 'three';
+import { ConeGeometry, Matrix4, Vector3 } from 'three';
 import { expect, it } from 'vitest';
-import { moduleDefinitionSchema } from '../../contracts';
+import { moduleDefinitionSchema, type GameServices } from '../../contracts';
 import { ModelShop, modelOf } from '../habitat-models';
-import { Habitats, homeSchema, type Home } from '../habitats';
-import { guestsOf, planOf, rowsAt, settle, type Lodger, type Site } from './plan';
+import { Habitats, homeSchema } from '../habitats';
+import { WHOLE } from './age';
+import { Reefs, type Garden } from './index';
+import { guestsOf, planOf, rowsAt, settle, type Lodger, type Sprig } from './plan';
 import { skinOf } from './seats';
 import { settlers } from './settlers';
 import { kept, zonesOf } from './zones';
-import { ConeGeometry } from 'three';
 
 const files = import.meta.glob<unknown[]>('../../../content/modules/*.json', {
   eager: true,
@@ -42,7 +43,8 @@ function stand() {
       ],
     }),
   ]);
-  const home = habitats.homes[0] as Home;
+  const [home] = habitats.homes;
+  if (!home) throw new Error('No home');
   const zones = zonesOf(
     habitats,
     home,
@@ -51,44 +53,148 @@ function stand() {
   return { habitats, home, zones };
 }
 
-it('times', () => {
+const FLOOR = -15.4;
+/** What is behind a wall has room on every side. */
+const THICK = [
+  [0.25, 0],
+  [-0.25, 0],
+  [0, 0.25],
+  [0, -0.25],
+] as const;
+const mixture = { polyps: 0.3, tables: 0.2, whip: 0.2, starlet: 0.1, 'deep-swag': 0.2 };
+/** Everything that ever grows on that home, with the piece that each holds on to. */
+function grow(settled: Record<string, number> = mixture) {
   const { habitats, home, zones } = stand();
-  const guests = guestsOf({ polyps: 0.4, tables: 0.3, whip: 0.2, starlet: 0.1 }, look);
-  for (const piece of home.pieces) {
-    const t = performance.now();
-    const { hull } = shop.get(modelOf(habitats.module(piece.module)));
-    const t1 = performance.now();
-    if (!hull) throw new Error();
-    const { x, y, z, angle } = habitats.pose(home, piece);
-    const m = new Matrix4().makeRotationY(angle).setPosition(x, y, z);
-    const s = skinOf(hull, 7);
-    const skin = {
-      each: s.each,
-      seats: s.seats.map(({ at, out }) => ({
-        at: at.clone().applyMatrix4(m),
-        out: out.clone().transformDirection(m),
-      })),
-    };
-    const t2 = performance.now();
-    const free = skin.seats.filter(
-      ({ at, out }) => !kept(zones, new Vector3().copy(at).addScaledVector(out, 0.07), piece.id),
-    );
-    const t3 = performance.now();
-    const site: Site = {
-      ...{ seed: 4 + piece.id, own: piece.id, skin, zones, surface: 14, most: 3.4 },
-      ...{ budget: 520, stands: 0.62 },
-    };
-    const sprigs = planOf(site, guests);
-    console.log(
-      piece.module,
-      hull.getAttribute('position').count / 3,
-      skin.seats.length,
-      free.length,
-      sprigs.length,
-      [t1 - t, t2 - t1, t3 - t2, performance.now() - t3].map(Math.round).join(),
-      zones.panes.length,
-      rowsAt(sprigs, 0.5, m).size,
-    );
+  home.settled = settled;
+  const grafts = new Map<string, ReadonlyMap<string, Float32Array>>();
+  const garden: Garden = {
+    neighbours: () => null,
+    lodger: look,
+    graft: (id, rows) => (rows ? grafts.set(id, rows) : grafts.delete(id)),
+  };
+  const sky = { seconds: 50 * WHOLE };
+  const reefs = new Reefs(habitats, shop, garden);
+  reefs.init({
+    ...{ sky, clock: { elapsed: 0 } },
+    render: { camera: { position: new Vector3() } },
+    world: {
+      heightAt: () => FLOOR,
+      groundAt: () => ({ y: FLOOR, up: 1, toward: [0, 0], kind: 'sand', damp: 1, open: 1 }),
+    },
+  } as unknown as GameServices);
+  const pass = (seconds: number) => {
+    sky.seconds += seconds;
+    for (let i = 0; i < 400; i++) reefs.update(1);
+  };
+  const count = () =>
+    [...grafts.values()]
+      .flatMap((rows) => [...rows.values()])
+      .reduce((n, r) => n + r.length / 16, 0);
+  return { habitats, home, zones, reefs, grafts, pass, count, sky };
+}
+
+it('leaves every door, window, dock and opening free, and stays outside', () => {
+  const { home, habitats, zones, reefs, pass } = grow();
+  habitats.date(0, 0);
+  pass(0);
+  const all = [...reefs.grown(home)];
+  expect(all.length).toBeGreaterThan(150);
+  const tip = new Vector3();
+  const points = form.getAttribute('position');
+  for (const { sprig } of all) {
+    const { pose, tall, girth } = sprig;
+    for (let i = 0; i < points.count; i += 3) {
+      tip.fromBufferAttribute(points, i).multiply(new Vector3(girth, tall, girth));
+      tip.applyMatrix4(pose);
+      const [x, y, z] = home.toWorld(tip.x, tip.y, tip.z);
+      const deep = THICK.every(([dx, dz]) => habitats.roomAt([x + dx, y, z + dz]));
+      expect(deep, sprig.kind).toBe(false);
+      expect(zones.ways.length).toBeGreaterThan(20);
+      // Whatever it grows on, it is in nobody's way.
+      expect(kept({ ...zones, hulls: new Map() }, tip, null)).toBe(false);
+      expect(y).toBeLessThan(0);
+    }
   }
-  expect(settle(new Map([['polyps', 3]]), 5)).toEqual({ polyps: 1 });
-}, 60_000);
+});
+
+it('grows on by itself, the same way every time, and never gets less', () => {
+  const [one, other] = [grow(), grow()];
+  for (const { home, sky } of [one, other])
+    for (const piece of home.pieces) piece.since = sky.seconds;
+  one.pass(0);
+  expect(one.count()).toBe(0);
+  let before = 0;
+  for (let i = 0; i < 5; i++) {
+    one.pass(WHOLE / 4);
+    expect(one.count()).toBeGreaterThanOrEqual(before);
+    before = one.count();
+  }
+  // Nobody was there for all that time.
+  other.pass((5 * WHOLE) / 4);
+  expect(other.count()).toBe(before);
+  expect(before).toBeGreaterThan(150);
+  expect(other.grafts).toEqual(one.grafts);
+});
+
+it('starts again on a room that is added, and leaves the old ones as they are', () => {
+  const { habitats, home, grafts, pass, reefs, sky } = grow();
+  habitats.date(0, 0);
+  pass(0);
+  const old = grafts.get('1:4');
+  const chair = home.pieces.find(({ id }) => id === 1);
+  if (!chair) throw new Error('No room');
+  home.pieces = [...home.pieces, { ...chair, id: 9, x: 4.5, z: 9, since: undefined }];
+  habitats.date(sky.seconds, sky.seconds);
+  pass(1);
+  expect(grafts.get('1:4')).toEqual(old);
+  expect(grafts.get('1:9')?.size).toBe(0);
+  pass(WHOLE);
+  expect(grafts.get('1:9')?.size).toBeGreaterThan(0);
+  habitats.homes.length = 0;
+  reefs.update(1);
+  expect(grafts.size).toBe(0);
+});
+
+it('takes on what lives around it, and a few strays where nothing does', () => {
+  const rich = settle(
+    new Map([
+      ['tables', 9],
+      ['whip', 4],
+      ['polyps', 0],
+      ['seagrass', 90],
+    ]),
+    5,
+  );
+  expect(Object.keys(rich)).toEqual(expect.arrayContaining(['tables', 'whip']));
+  expect(rich).not.toHaveProperty('seagrass');
+  const bare = settle(new Map(Object.keys(settlers).map((name) => [name, 0])), 5);
+  expect(Object.keys(bare)).toHaveLength(5);
+  expect(Object.values(bare).reduce((a, b) => a + b)).toBeCloseTo(1, 1);
+});
+
+it('puts the plants on the hull, and the first of them first', () => {
+  const { habitats, home, zones } = stand();
+  const [piece] = home.pieces;
+  const hull = piece && shop.get(modelOf(habitats.module(piece.module))).hull;
+  if (!hull) throw new Error('No hull');
+  const work = planOf(
+    {
+      ...{ seed: 5, own: piece.id, skin: skinOf(hull, 7), zones, surface: 14 },
+      ...{ most: 3.4, budget: 1350, stands: 1.2 },
+    },
+    guestsOf(mixture, look),
+  );
+  let plan: readonly Sprig[] | undefined;
+  for (let next = work.next(); !plan; next = work.next()) if (next.done) plan = next.value;
+  expect(plan.length).toBeGreaterThan(20);
+  expect(plan.map(({ born }) => born)).toEqual(plan.map(({ born }) => born).sort((a, b) => a - b));
+  // What only grows on a wall hangs on one.
+  for (const { kind, pose } of plan)
+    if (kind === 'deep-swag') expect(Math.abs(pose.elements[5])).toBeLessThan(0.75);
+  const young = rowsAt(plan, 0.3, new Matrix4());
+  const grown = rowsAt(plan, 2, new Matrix4());
+  const sum = (rows: Map<string, Float32Array>) =>
+    [...rows.values()].reduce((n, { length }) => n + length, 0) / 16;
+  expect(sum(young)).toBeLessThan(sum(grown));
+  expect(sum(grown)).toBe(plan.length);
+});

@@ -117,6 +117,12 @@ export function zonesOf(
   return { hulls, cabins, ways, panes };
 }
 
+/** Whether there is open water for `reach` metres all round a place. */
+export function open(zones: Zones, { x, y, z }: Vector3, reach: number): boolean {
+  for (const hull of zones.hulls.values()) if (inRoom(hull, x, y, z, reach)) return false;
+  return true;
+}
+
 /** The part of them that can matter within `reach` of a place. */
 export function zonesNear(zones: Zones, { x, y, z }: Vector3, reach: number): Zones {
   const near = ({ pose }: Room) => Math.hypot(pose.x - x, pose.z - z) < reach + 8;
