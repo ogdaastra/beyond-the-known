@@ -85,6 +85,36 @@ it('lets the ones that clear up walk about on a roof, and never lets them fall o
   expect(pickers).toHaveLength(count);
 });
 
+it('gets round the hatch in the middle of its roof, and is heard only now and then', async () => {
+  const { sea, spot, tenants, run } = await beside('clears_falls');
+  const top = spot[1] + 3;
+  sea.camera.position.set(spot[0], spot[1] + 1.6, spot[2]);
+  const land = {
+    floor: () => top,
+    clear: (x: number, z: number) => {
+      const off = Math.hypot(x - spot[0], z - spot[2]);
+      return off > 0.9 && off < 2.5;
+    },
+  };
+  const at: Vec3 = [spot[0], top, spot[2]];
+  const feet = [-5, 5].map((dx) => ({ at: [spot[0] + dx, spot[1], spot[2]] as Vec3, radius: 3 }));
+  const count = sea.open.pickers.length;
+  tenants.house('1', { swim: null, walks: [{ at, radius: 2.1, land }, ...feet], share: 1 });
+  run(1);
+  const walker = sea.open.pickers.slice(count).find((one) => one.land)?.walker;
+  if (!walker) throw new Error('Nobody came');
+  const sides = new Set<string>();
+  const seconds = 240;
+  for (let i = 0; i < seconds; i++) {
+    run(1);
+    const [x, , z] = walker.position;
+    sides.add(`${String(x > spot[0])} ${String(z > spot[2])}`);
+  }
+  expect(sides.size).toBeGreaterThan(2);
+  const steps = sea.heard.filter(({ name }) => name.startsWith('picker_patter'));
+  expect(steps.length).toBeLessThanOrEqual(seconds / 14 + 1);
+}, 20_000);
+
 it('leaves a place alone that is too far from anybody', async () => {
   const { sea, tenants, run } = await beside('shoals');
   const [shoals, pickers] = [sea.living.shoals.length, sea.open.pickers.length];

@@ -99,6 +99,8 @@ const parts = {
 const UNDERSEA = -236;
 /** Metres over the middle of its home that a school keeps to, where there is rock above it. */
 const ROOM = 14;
+/** Seconds between two times that small feet are heard. */
+const PATTER = 14;
 /** Seconds between two things that come down by themselves, where there is somebody to eat them. */
 const RAINS = 38;
 /** How much sooner it comes down at the height of a storm, which shakes everything loose. */
@@ -663,7 +665,8 @@ export class OpenLife implements GameSystem {
         for (let i = 0; i < 3; i++)
           sea.stir('silt', p, [0.2 * sin(i * 2.1), 0.14, 0.2 * cos(i * 2.1)], 0.3, 3.2);
       if (far < least) [least, near] = [far, one];
-      if (one.found && far < 14) cast.sing('picker_patter', p, 80);
+      // They all set out at once. One of them is enough to hear.
+      if (one.found && far < 14 && this.due('patter', PATTER)) cast.sing('picker_patter', p, 80);
       if (dug >= 1 || !this.seen(p)) continue;
       spot[0] = p[0];
       spot[1] = p[1] - (0.045 * tuck + 0.26 * dug) * size;

@@ -14,7 +14,23 @@ const HURRY = 0.85;
 const KNOWS = 0.4;
 const COMES = 8;
 
+/** Seconds on its feet without getting any further, after which it gives up. */
+const STUCK = 2.5;
+/** Seconds that it then wants nothing to do with what it could not get at. */
+const SULKS = 25;
+
 export type PickerMood = 'searching' | 'fetching' | 'carrying' | 'tucked' | 'buried';
+
+/** Whether nothing is in the way between two places on a roof. */
+function straight(land: Footing, from: Vec3, to: Vec3): boolean {
+  const steps = Math.ceil(flat(from, to) / 0.15);
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const [x, z] = [from[0] + (to[0] - from[0]) * t, from[2] + (to[2] - from[2]) * t];
+    if (!land.clear(x, z, from[1])) return false;
+  }
+  return true;
+}
 
 /**
  * Lives on whatever sinks. All of them within reach go to it at once, and each carries a piece off
@@ -42,6 +58,10 @@ export class Picker {
   private wait: number;
   private turn: number;
   private readonly goal: Point = [0, 0, 0];
+  /** Where it last got any further, and how long ago that was. */
+  private readonly mark: Point = [0, 0, 0];
+  private still = 0;
+  private sulks = 0;
 
   constructor(
     readonly ground: Ground,
@@ -57,13 +77,36 @@ export class Picker {
   reset(): void {
     this.mood = 'searching';
     this.load = null;
-    this.dug = 0;
+    this.dug = this.still = this.sulks = 0;
   }
 
   private aim(out: number): void {
     const { ground, goal, turn } = this;
     goal[0] = ground.at[0] + sin(turn) * out;
     goal[2] = ground.at[2] + cos(turn) * out;
+  }
+
+  /** Somewhere else to go. A roof has something in the middle, so there it has to lie in plain sight. */
+  private stroll(): void {
+    const { ground, goal, land, walker } = this;
+    for (let i = 0; i < 12; i++) {
+      this.turn += 2.39996;
+      this.aim(ground.radius * sqrt(chance(this.turn)));
+      if (!land || straight(land, walker.position, goal)) return;
+    }
+    for (const k of [0, 2] as const) goal[k] = walker.position[k];
+  }
+
+  /** Whether it has been walking on the spot for too long. */
+  private stuck(goes: boolean, dt: number): boolean {
+    const { mark, walker } = this;
+    const { position: p } = walker;
+    this.still += dt;
+    if (!goes || flat(p, mark) > 0.2) {
+      this.still = 0;
+      for (const k of [0, 1, 2] as const) mark[k] = p[k];
+    }
+    return this.still > STUCK;
   }
 
   private place(land: Footing): boolean {
@@ -100,6 +143,7 @@ export class Picker {
     const { walker, goal, ground, load } = this;
     const p = walker.position;
     this.wait -= dt;
+    this.sulks = max(0, this.sulks - dt);
     const haste = visitor.speed + 4 * visitor.noise;
     const { known } = this.familiar;
     const far = visitor.near ? apart(p, visitor.position) : Infinity;
@@ -134,7 +178,7 @@ export class Picker {
         if (this.wait <= 0) this.mood = 'searching';
         break;
       case 'searching': {
-        const scrap = falls.find(p, SMELLS);
+        const scrap = this.sulks > 0 ? null : falls.find(p, SMELLS, this.land);
         if (scrap) {
           this.mood = 'fetching';
           this.found = true;
@@ -142,11 +186,16 @@ export class Picker {
         }
         if (this.wait > 0) goes = flat(p, goal) > 0.3 && this.wait < 9;
         else {
-          this.turn += 2.39996;
-          this.aim(ground.radius * sqrt(chance(this.turn)));
+          this.stroll();
           this.wait = 14 + 8 * chance(this.turn);
           // Where somebody sits still for long there is always something in the sand that has come up.
-          if (known > KNOWS && !visitor.craft && (visitor.rest ?? 0) > 6 && far < COMES) {
+          if (
+            !this.land &&
+            known > KNOWS &&
+            !visitor.craft &&
+            (visitor.rest ?? 0) > 6 &&
+            far < COMES
+          ) {
             goal[0] = visitor.position[0] + 0.75 * sin(this.turn);
             goal[2] = visitor.position[2] + 0.75 * cos(this.turn);
           }
@@ -154,7 +203,7 @@ export class Picker {
         break;
       }
       case 'fetching': {
-        const scrap = falls.find(p, SMELLS + 4);
+        const scrap = falls.find(p, SMELLS + 4, this.land);
         if (!scrap) {
           this.mood = 'searching';
           this.wait = 0;
@@ -183,12 +232,16 @@ export class Picker {
         this.wait = 6;
         break;
     }
+    const steps = pace * (0.85 + 0.3 * chance(this.index));
+    const walks = goes && walker.walk(land, dt, goal, steps, 6);
     if (!goes) walker.halt(dt);
-    else if (!walker.walk(land, dt, goal, pace * (0.85 + 0.3 * chance(this.index)), 6)) {
-      this.turn += 1.3;
-      if (this.mood === 'fetching' || this.mood === 'carrying') this.drop();
+    if (this.stuck(goes, dt) || goes !== walks) {
+      if (this.mood === 'fetching' || this.mood === 'carrying') {
+        this.drop();
+        this.sulks = SULKS;
+      }
       this.mood = 'searching';
-      this.wait = 0;
+      this.wait = this.still = 0;
     }
     walker.lie(land, 0.13);
     const reaches = this.mood === 'carrying' || (this.mood === 'fetching' && !goes);
