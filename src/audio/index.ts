@@ -18,3 +18,5 @@ export { Music } from './music';
 export { MusicDirector } from './music-director';
 export { roarCues } from './who-speaks';
 export { Ears } from './ears';
+export { DreamVoice, type DreamSound } from './dream-voice';
+export { animalRecordings } from './recorded/animals';

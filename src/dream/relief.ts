@@ -36,6 +36,10 @@ export function plate(
   return out;
 }
 
+const add = (sums: Uint32Array | Float32Array, at: number, much: number): void => {
+  sums[at] = (sums[at] ?? 0) + much;
+};
+
 /** A picture taken apart so that somebody can move about in it. */
 export interface Relief {
   readonly width: number;
@@ -78,7 +82,7 @@ export function relief(
 ): Relief {
   const size = width * height;
   const count = new Uint32Array(256);
-  for (let i = 0; i < size; i++) count[far[i * 4] ?? 0]!++;
+  for (let i = 0; i < size; i++) add(count, far[i * 4] ?? 0, 1);
   const share = (part: number) => {
     let sum = 0;
     for (let i = 0; i < 256; i++) if ((sum += count[i] ?? 0) >= part * size) return i;
@@ -122,15 +126,15 @@ export function relief(
     const at = cell(i);
     // Nothing near may shine through from behind itself.
     const trust = max(0.0004, 1 - ((last[at] ?? 0) - d) / 26) ** 2;
-    for (let c = 0; c < 3; c++) back[at * 5 + c]! += trust * (look[i * 4 + c] ?? 0);
-    back[at * 5 + 3]! += trust * d;
-    back[at * 5 + 4]! += trust;
+    for (let c = 0; c < 3; c++) add(back, at * 5 + c, trust * (look[i * 4 + c] ?? 0));
+    add(back, at * 5 + 3, trust * d);
+    add(back, at * 5 + 4, trust);
   }
   // Let what is known run into the gaps.
   for (let pass = 0; pass < 12; pass++) {
     const next = back.map((n) => n * 0.44);
     each(w, h, (to, from) => {
-      for (let c = 0; c < 5; c++) next[to * 5 + c]! += 0.07 * (back[from * 5 + c] ?? 0);
+      for (let c = 0; c < 5; c++) add(next, to * 5 + c, 0.07 * (back[from * 5 + c] ?? 0));
     });
     back = next;
   }

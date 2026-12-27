@@ -124,6 +124,8 @@ export interface KitOptions {
   readonly share?: () => number;
   /** They have something to read right before them, and their hands go down out of the way. */
   readonly lowered?: () => boolean;
+  /** They lie in a bunk and have only just come round. Whatever they carry lies somewhere else. */
+  readonly abed?: () => boolean;
   /** Where on an animal their hand lies while they stroke it, or null. */
   readonly stroked?: () => Vec3 | null;
   /** Seconds until they are through the door of a vehicle that they climb into, or null. */
@@ -137,6 +139,9 @@ export interface KitOptions {
   /** They have looked into it for too long, and wince. */
   readonly winces?: () => void;
 }
+
+const rouses = (hands: { readonly job: { readonly name: string } | null } | null): boolean =>
+  hands?.job?.name === 'rouse';
 
 const verbs: Partial<Record<InteractionVerb, GestureName>> = {
   use: 'press',
@@ -304,6 +309,10 @@ export class FirstPersonKit implements GameSystem {
     const { hands, wrist } = this;
     if (!hands?.vacant(0) || this.owed || this.climbs || wrist?.raise || this.engaged) return false;
     return this.play('flinch');
+  }
+  /** Coming round: a hand comes up, is looked at, and rubs the sleep out of an eye. */
+  rouse(): boolean {
+    return this.play('rouse', true);
   }
   /** Their hands are on their mask, or not yet back on the drive: it must not pull them. */
   get masking(): boolean {
@@ -646,7 +655,7 @@ export class FirstPersonKit implements GameSystem {
       return;
     }
     this.show(!away);
-    hands.arms[1].root.visible = true;
+    hands.arms[1].root.visible = !options.abed?.();
 
     const {
       stroke,
@@ -707,7 +716,8 @@ export class FirstPersonKit implements GameSystem {
 
     wrist?.update(
       dt,
-      free && !climbing && !masked,
+      // Nobody is told about the weather before their eyes are open.
+      free && !climbing && !masked && !options.abed?.(),
       still,
       motion.landed,
       !!this.mask?.work && hands.grips[0] > 0.5,
@@ -728,10 +738,11 @@ export class FirstPersonKit implements GameSystem {
         !drive?.swapping &&
         !reloading &&
         !options.lowered?.() &&
+        !options.abed?.() &&
         motion.stroke < 0.5,
       mode !== 'airborne' && motion.run < 0.6,
     );
-    this.feelRound(step, loose && !options.lowered?.());
+    this.feelRound(step, loose && !options.lowered?.() && !options.abed?.());
     const { tremble = 0, clench = 0 } = options.nerves?.() ?? {};
     this.fast += (Number(!!snare) - this.fast) * (1 - Math.exp(-14 * step));
     this.ensnare(snare);
@@ -1012,7 +1023,7 @@ export class FirstPersonKit implements GameSystem {
     }
 
     // Somebody who reads something in front of them is not idle, and wants to see all of it.
-    const reads = !!this.options.lowered?.();
+    const reads = !!this.options.lowered?.() || !!this.options.abed?.();
     const standing = !swims && !reads && motion.mode === 'walking' && motion.pace < 0.05;
     this.idle =
       standing && free && !hands.job && !wrist?.raise && !this.shade.held ? this.idle + dt : 0;
@@ -1179,8 +1190,9 @@ export class FirstPersonKit implements GameSystem {
     kit.hands.rotation.set(y * amount + pitch, x * amount + yaw, x * 0.4 * amount);
     const { mask, hands, wrist, options } = this;
     // The mask does not go down with them, so nothing keeps them from it.
-    const needed = using || !!wrist?.raise || !!mask?.work || mask?.phase === 'wipe';
-    const away = !!options.lowered?.() && !needed;
+    const needed =
+      using || !!wrist?.raise || !!mask?.work || mask?.phase === 'wipe' || rouses(hands);
+    const away = (!!options.lowered?.() || !!options.abed?.()) && !needed;
     this.low += (Number(away) - this.low) * (still ? 1 : 1 - Math.exp(-7 * dt));
     const down = LOWERED * this.low * (1 - Math.max(...(hands?.grips ?? [0])));
     kit.hands.position.set(0, z * amount - down, 0);
@@ -1198,7 +1210,7 @@ export class FirstPersonKit implements GameSystem {
     if (!kit || !legs || !services) return;
     const { camera } = services.render;
     const { motion } = body;
-    kit.body.visible = camera.rotation.x < DOWN && this.seen;
+    kit.body.visible = camera.rotation.x < DOWN && this.seen && !this.options.abed?.();
     if (!kit.body.visible) return;
     legs.course.copy(body.course);
     legs.update({

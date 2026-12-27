@@ -74,7 +74,13 @@ export function createSights() {
     compile(renderer: WebGLRenderer) {
       renderer.compile(scene, flat);
     },
-    take(renderer: WebGLRenderer, drawn: WebGLRenderTarget, near: number, far: number, fov: number) {
+    take(
+      renderer: WebGLRenderer,
+      drawn: WebGLRenderTarget,
+      near: number,
+      far: number,
+      fov: number,
+    ) {
       const width = WIDE;
       const height = Math.max(2, Math.round((WIDE * drawn.height) / drawn.width));
       small ??= new WebGLRenderTarget(width, height, { depthBuffer: false });

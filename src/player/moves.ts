@@ -728,6 +728,67 @@ export const gestures = {
       ],
     },
   },
+  /** The first thing that anybody does with a hand in the morning. */
+  rouse: {
+    left: {
+      keys: [
+        from,
+        {
+          time: 0.5,
+          pose: pose([-0.16, -0.17, -0.4], [0.28, 0.72, -0.6], [0.45, 0.1, 0.9], loose, {
+            thumb: 0.4,
+            elbow: 0.4,
+          }),
+        },
+        {
+          time: 0.85,
+          pose: pose([-0.12, -0.11, -0.39], [0.2, 0.88, -0.4], [0.35, 0.2, 0.9], flat, {
+            thumb: 0,
+            spread: 0.1,
+            elbow: 0.45,
+          }),
+        },
+        {
+          time: 1.15,
+          pose: pose([-0.115, -0.115, -0.38], [0.24, 0.86, -0.42], [0.4, 0.2, 0.88], grasp, {
+            thumb: 0.8,
+            elbow: 0.45,
+          }),
+        },
+        {
+          time: 1.42,
+          pose: pose([-0.11, -0.1, -0.37], [0.22, 0.88, -0.38], [0.36, 0.2, 0.9], rest, {
+            thumb: 0.2,
+            elbow: 0.45,
+          }),
+        },
+        // The back of a finger against the eye, twice.
+        {
+          time: 1.8,
+          pose: pose([-0.085, -0.035, -0.17], [0.5, 0.82, 0.1], [0.1, 0.1, 1], loose, {
+            thumb: 0.7,
+            elbow: 0.8,
+          }),
+          hit: true,
+        },
+        {
+          time: 1.98,
+          pose: pose([-0.06, -0.028, -0.165], [0.55, 0.8, 0.12], [0.1, 0.1, 1], loose, {
+            thumb: 0.7,
+            elbow: 0.8,
+          }),
+        },
+        {
+          time: 2.14,
+          pose: pose([-0.088, -0.038, -0.168], [0.5, 0.82, 0.1], [0.1, 0.1, 1], loose, {
+            thumb: 0.7,
+            elbow: 0.8,
+          }),
+        },
+        back(2.75),
+      ],
+    },
+  },
 } as const satisfies Readonly<Record<string, Gesture>>;
 export type GestureName = keyof typeof gestures;
 

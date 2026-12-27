@@ -37,6 +37,17 @@ const waking: Moments = [
   [2.42, 0.3],
   [2.75, 1],
 ];
+/** The same for somebody whom a bad dream threw out of their sleep. */
+const starting: Moments = [
+  [0, 0],
+  [0.12, 0],
+  [0.24, 1],
+  [0.9, 1],
+  [0.98, 0.1],
+  [1.12, 0.9],
+  [1.3, 0.25],
+  [1.5, 1],
+];
 /** Seconds of a blink, and the part of it in which the lids come down. */
 const BLINK = 0.26;
 const DOWN = 0.34;
@@ -60,7 +71,8 @@ const SHADE = 260;
 const LOOKS = 0.2;
 
 /** How far open the eyes are, that long after they began to wake. */
-export const wakes = (time: number): number => along(waking, time);
+export const wakes = (time: number, startled = false): number =>
+  along(startled ? starting : waking, time);
 
 /** How far shut they are, that long after they winced. */
 export const winces = (time: number): number => along(wincing, time);
@@ -129,6 +141,8 @@ export class Eyelids implements GameSystem {
   private over = false;
   private fallen = 0;
   private woke = Infinity;
+  /** Set before they wake: something tears them out of it. */
+  startled = false;
   private blinked = Infinity;
   private blinks = 0;
   private winced = Infinity;
@@ -188,6 +202,7 @@ export class Eyelids implements GameSystem {
   sleep(): void {
     if (this.still()) return;
     this.asleep = true;
+    this.startled = false;
     this.woke = Infinity;
   }
 
@@ -247,7 +262,7 @@ export class Eyelids implements GameSystem {
     this.show(
       max(
         ramp(this.fallen, 0, 1),
-        1 - wakes(this.woke),
+        1 - wakes(this.woke, this.startled),
         blink * this.blinks,
         winces(this.winced),
         SQUINT * this.squint,
