@@ -49,6 +49,16 @@ export interface Explorer {
   fear?(): number;
   /** What their body makes of whatever is near, from 0 to 1, and seconds since it roared. */
   nerves?(): { readonly fear: number; readonly struck: number };
+  /**
+   * Their breath: whether it is held now, how silent that has made everything, how much of their heart
+   * they hear for it, and how much it hurts. The last three from 0 to 1.
+   */
+  chest?(): {
+    readonly holding: boolean;
+    readonly hush: number;
+    readonly pulse: number;
+    readonly strain: number;
+  };
   /** Sudden sounds are to come more gently. */
   gentle?(): boolean;
   /** Where their eyes are in a room that is carrying them, as if it stood still, or null. */
@@ -207,6 +217,10 @@ export class OwnSounds implements GameSystem {
         this.inside = inside;
         if (inside && (this.abroad > 120 || this.shaken < 90)) this.sighIn = 2.4;
         this.abroad = 0;
+      }),
+      bus.on('player:breath-held', ({ held, lost, used }) => {
+        // Out in the air, what it cost is heard for a while. Under water the bubbles tell of it.
+        if (!held) this.effort = Math.max(this.effort, lost ? 1 : 0.7 * used);
       }),
       bus.on('inventory:changed', ({ item, reason }) => {
         const cue = reason === 'used' && this.uses.get(item);
@@ -376,6 +390,7 @@ export class OwnSounds implements GameSystem {
    */
   private leap({ input }: GameServices, dt: number, was: number, free: boolean): void {
     // The key pressed again on the way up is not another jump.
+    if (this.explorer.chest?.().holding) return;
     if (free && was <= LIFT && input.wasPressed('jump')) this.leaping = LEAP;
     if (this.leaping <= 0) return;
     this.leaping -= dt;
@@ -388,11 +403,12 @@ export class OwnSounds implements GameSystem {
   private dread(dt: number): number {
     const { fear, struck } = this.explorer.nerves?.() ?? { fear: 0, struck: Infinity };
     const gentle = this.explorer.gentle?.() ?? false;
-    this.body?.set({ fear, struck, hurt: this.hurt, gentle }, dt);
+    const { holding = false, pulse: held = 0, strain = 0 } = this.explorer.chest?.() ?? {};
+    this.body?.set({ fear, struck, hurt: this.hurt, gentle, held, strain }, dt);
     this.exhaled += dt;
     this.gulped += dt;
     // Their mouth goes dry while they wait. Nobody swallows while they swim for their life.
-    if (fear < DRY || struck < 12) {
+    if (fear < DRY || struck < 12 || holding) {
       if (this.gulped > 60) this.swallowIn = 1.5;
       return fear;
     }
@@ -421,6 +437,7 @@ export class OwnSounds implements GameSystem {
 
   /** Out of breath, or cold enough to hear it. At rest and warm, nobody listens to themselves. */
   private pant(dt: number): void {
+    if (this.explorer.chest?.().holding) return;
     const running = this.mode === 'running' && Math.hypot(this.speed.x, this.speed.z) > 3.8;
     const working = running ? 1 / 16 : this.mode === 'climbing' ? 1 / 22 : -1 / 11;
     const before = this.effort;
@@ -464,7 +481,7 @@ export class OwnSounds implements GameSystem {
       return;
     }
     this.dazeIn -= dt;
-    if (this.dazeIn > 0) return;
+    if (this.dazeIn > 0 || this.explorer.chest?.().holding) return;
     this.play(this.dazed ? 'daze_on' : 'daze', 0.6 + 0.4 * bends);
     this.dazed = true;
     this.dazeIn = (6.5 - 3 * bends) * (0.85 + 0.3 * Math.random());
@@ -495,7 +512,7 @@ export class OwnSounds implements GameSystem {
     this.flowIn = 0.1;
     const pace = this.speed.length();
     // Even the water past their own suit draws back, and leaves them alone with it.
-    const still = 1 - 0.6 * fear;
+    const still = 1 - Math.max(0.6 * fear, 0.85 * (this.explorer.chest?.().hush ?? 0));
     if (this.explorer.aboard()) {
       this.flow.set(
         {
