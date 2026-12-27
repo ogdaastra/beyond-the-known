@@ -360,6 +360,13 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     gain: 0.226,
     caption: 'Paste sets over the damage.',
   }),
+  cue('paint_on', {
+    takes: takes('tools/brush', 1),
+    gain: 0.17,
+    caption: 'Paint goes on.',
+    speed: 0.88,
+    vary: 0.1,
+  }),
   cue('dock_call', {
     takes: takes('tools/ship-bell', 1),
     gain: 0.14,

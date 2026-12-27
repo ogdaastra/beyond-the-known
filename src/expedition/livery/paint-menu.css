@@ -1,0 +1,291 @@
+/*
+ * Tins and stencils beside the hull that they are for. The dialog is the whole window, clear, so
+ * that a drag anywhere next to the sheet turns the hull.
+ */
+.paint-menu {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--paper);
+  text-shadow: var(--shade);
+  font: calc(1rem * var(--text-scale, 1)) / 1.4 var(--face);
+  touch-action: none;
+  cursor: grab;
+}
+.paint-menu[data-held] {
+  cursor: grabbing;
+}
+.paint-menu::backdrop {
+  background: none;
+}
+.paint-sheet {
+  position: absolute;
+  top: 50%;
+  left: max(2.2vw, env(safe-area-inset-left));
+  translate: 0 -50%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8em;
+  width: min(25em, 44vw);
+  max-height: 92dvh;
+  padding: 1.1em 1.2em 1em;
+  border-radius: var(--corner);
+  background: var(--sheet);
+  box-shadow: var(--edge);
+  backdrop-filter: var(--frost);
+  cursor: default;
+  touch-action: pan-y;
+}
+.paint-sheet header,
+.paint-sheet footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+}
+.paint-sheet footer {
+  flex-wrap: wrap;
+  min-height: 2.2em;
+}
+.paint-sheet h2 {
+  margin: 0 0 0 0.2em;
+  font-size: 1.35em;
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+.paint-sheet button {
+  padding: 0.4em 0.95em;
+  border: 1px solid transparent;
+  border-radius: var(--pill);
+  background: var(--lift);
+  color: inherit;
+  font: inherit;
+  text-shadow: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.paint-sheet button:hover {
+  background: var(--lift-lit);
+}
+.paint-sheet button:disabled {
+  opacity: 0.45;
+}
+.paint-sheet :is(button, input):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.paint-tabs {
+  display: flex;
+  padding: 0.2em;
+  border-radius: var(--pill);
+  background: var(--well);
+}
+.paint-tabs button {
+  flex: 1;
+  padding-inline: 0.3em;
+  background: none;
+}
+.paint-tabs button[aria-selected='true'] {
+  background: var(--chosen);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+/* The rings around what has the focus need a little of the room as well. */
+.paint-page {
+  display: grid;
+  gap: 1em;
+  min-height: 0;
+  margin: -0.3em;
+  padding: 0.3em;
+  overflow-y: auto;
+}
+
+/* Ten lids, each with what is in the tin on it. */
+.paint-tins,
+.paint-wings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5em;
+}
+.paint-tins {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35em;
+}
+.paint-sheet :is(.paint-tins, .paint-wings) button {
+  display: grid;
+  justify-items: center;
+  gap: 0.35em;
+  padding: 0.6em 0.15em 0.45em;
+  border-radius: var(--round);
+  background: none;
+  align-content: start;
+  font-size: 0.84em;
+  line-height: 1.2;
+}
+.paint-sheet :is(.paint-tins, .paint-wings) button:hover {
+  background: var(--lift);
+}
+.paint-sheet :is(.paint-tins, .paint-wings) button[aria-pressed='true'] {
+  background: var(--chosen);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.paint-tins i {
+  width: 2.7em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* The rim of the lid, the groove that it is pressed into, and a dab that says what is inside. */
+  background:
+    radial-gradient(circle at 36% 30%, rgb(255 255 255 / 26%), transparent 46%),
+    radial-gradient(
+      circle,
+      var(--tin) 0 54%,
+      rgb(2 18 32 / 55%) 56% 60%,
+      #b9c3c8 63% 70%,
+      #7f8c94 74% 80%,
+      #c7d0d4 84% 92%,
+      #6d7a82 96%
+    );
+  box-shadow: 0 2px 4px rgb(2 18 32 / 45%);
+}
+.paint-small {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.15em;
+}
+.paint-sheet .paint-small button {
+  padding: 0.25em 0;
+}
+.paint-small i {
+  width: min(1.9em, 88%);
+}
+.paint-small span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* A tin with nothing to paint with it. */
+.paint-page[data-plain] .paint-small {
+  opacity: 0.45;
+}
+
+.wing-sign {
+  width: 4.1em;
+  max-width: 92%;
+  filter: drop-shadow(0 1px 2px rgb(2 18 32 / 50%));
+}
+.wing-skin {
+  fill: var(--skin);
+}
+.wing-ink {
+  fill: var(--ink-tin);
+}
+.wing-trim {
+  fill: none;
+  stroke: var(--trim);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.paint-page input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.45em 0.7em;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  background: var(--well);
+  color: inherit;
+  font: 1.25em / 1.3 var(--face);
+}
+.paint-page input::placeholder {
+  color: var(--muted);
+  opacity: 0.6;
+}
+/* Letters cut out of a card, with the bridges that hold their middles in. */
+.paint-letters {
+  display: grid;
+  grid-template-columns: repeat(var(--row, 8), minmax(0, 1fr));
+  gap: 0.35em;
+}
+.paint-sheet .paint-letters button {
+  padding: 0.3em 0;
+  border-radius: 0.35em;
+}
+.paint-sheet .paint-letters button:not(.paint-wide) {
+  font:
+    1.2em / 1.3 'Saira Stencil One',
+    var(--face);
+}
+.paint-sheet .paint-letters .paint-wide {
+  grid-column: span var(--long, 3);
+}
+.paint-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86em;
+}
+.paint-status:empty {
+  display: none;
+}
+[data-device='pad'] .paint-menu * {
+  pointer-events: none;
+}
+
+/* On its edge, or with little room, the sheet lies along the bottom and the hull stands over it. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .paint-sheet {
+    top: auto;
+    bottom: max(0.6em, env(safe-area-inset-bottom));
+    left: 2vw;
+    translate: none;
+    width: 96vw;
+    --row: 10;
+    --long: 4;
+    max-height: 56dvh;
+  }
+}
+@media (max-height: 560px) {
+  .paint-menu {
+    font-size: calc(0.86rem * var(--text-scale, 1));
+  }
+  .paint-sheet {
+    --row: 10;
+    --long: 4;
+    gap: 0.45em;
+    max-height: 98dvh;
+    padding: 0.7em 0.9em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] .paint-menu {
+    transition:
+      opacity 0.18s ease-out,
+      display 0.18s allow-discrete,
+      overlay 0.18s allow-discrete;
+    opacity: 0;
+    & .paint-sheet {
+      transition: transform 0.26s cubic-bezier(0.215, 0.61, 0.355, 1);
+      transform: translateX(-1.4em);
+    }
+  }
+  [data-motion='full'] .paint-menu[open] {
+    opacity: 1;
+    & .paint-sheet {
+      transform: none;
+    }
+    @starting-style {
+      opacity: 0;
+      & .paint-sheet {
+        transform: translateX(-1.4em);
+      }
+    }
+  }
+}

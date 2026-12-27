@@ -1,4 +1,12 @@
-import { BufferGeometry, Euler, Float32BufferAttribute, Quaternion, SphereGeometry } from 'three';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  Euler,
+  Float32BufferAttribute,
+  Quaternion,
+  SphereGeometry,
+} from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Forge, sectionPoint, type Paint, type Station } from './forge';
 import { fitOut } from './manta-fittings';
@@ -693,6 +701,25 @@ function mirror(source: BufferGeometry): BufferGeometry {
   return geometry;
 }
 
+/** What of it takes paint, by the colour that it left the yard in. 0 is left as it is. */
+const COATS = [ivory, pale, accent].map((tint) => new Color(tint));
+function primed(geometry: BufferGeometry): BufferGeometry {
+  const colours = geometry.getAttribute('color');
+  const coats = new Float32Array(colours.count);
+  for (let i = 0; i < coats.length; i++)
+    coats[i] =
+      1 +
+      COATS.findIndex(
+        ({ r, g, b }) =>
+          Math.abs(r - colours.getX(i)) +
+            Math.abs(g - colours.getY(i)) +
+            Math.abs(b - colours.getZ(i)) <
+          1e-3,
+      );
+  geometry.setAttribute('coat', new BufferAttribute(coats, 1));
+  return geometry;
+}
+
 const face = (geometry: BufferGeometry): BufferGeometry => {
   geometry.rotateY(Math.PI / 2);
   geometry.computeBoundingSphere();
@@ -719,8 +746,8 @@ let made: MantaParts | null = null;
 /** Built once, the first time a Manta is needed, and shared by every one of them. */
 export function mantaParts(): MantaParts {
   if (made) return made;
-  const bare = face(body().buildSmooth(0, 0.7));
-  const starboard = face(nacelle().buildSmooth(0, 0.7));
+  const bare = primed(face(body().buildSmooth(0, 0.7)));
+  const starboard = primed(face(nacelle().buildSmooth(0, 0.7)));
   const port = mirror(starboard);
   const [portAt, starboardAt] = DUCTS;
   const placed = [
@@ -739,7 +766,7 @@ export function mantaParts(): MantaParts {
     ...mantaCabin(),
     column: face(grip().buildSmooth(0, 0.8)),
     glass: face(canopy()),
-    rotor: face(rotor().buildSmooth()),
+    rotor: primed(face(rotor().buildSmooth())),
     screen: face(screen()),
   };
   return made;

@@ -36,6 +36,7 @@ import { crushing, FLOAT, LIGHTS, Manta, type Helm, type Waves } from './manta';
 import { DUCTS, LAMPS, mantaParts, releaseManta, SEAT } from './manta-model';
 import { EYE, LENS } from './manta-eye';
 import { MantaSplash } from './manta-splash';
+import { handAt } from './livery/livery';
 import { MantaCabin, MantaPaint, MantaView, type HullFrame, type Stirring } from './manta-view';
 import { nameplate } from './nameplate';
 import { FACE } from './pilot-figure';
@@ -553,7 +554,8 @@ export class Vehicles implements GameSystem, AirPocket {
   }
   private hullLabel(vessel: Vessel): PromptLabel {
     const name = nameplate(vessel);
-    if (vessel.hull > 0.995) return { text: this.condition(vessel), name };
+    if (vessel.hull > 0.995)
+      return { text: vessel.livery?.wet ? 'Wet paint' : this.condition(vessel), name };
     const paste = this.patch();
     return paste
       ? { text: `Patch the hull · 1 ${this.kit.name(paste)}`, name }
@@ -577,7 +579,8 @@ export class Vehicles implements GameSystem, AirPocket {
     if (vessel.hull > 0.995) {
       // There is nothing to mend, but it can be touched.
       const felt = this.layHand(vessel);
-      if (!felt || !vessel.life?.sign('feels')) this.notify(`${this.condition(vessel)}.`);
+      const wet = felt && !!vessel.livery?.wet;
+      if (!wet && (!felt || !vessel.life?.sign('feels'))) this.notify(`${this.condition(vessel)}.`);
       return;
     }
     const paste = this.patch();
@@ -656,7 +659,12 @@ export class Vehicles implements GameSystem, AirPocket {
   // ------------------------------------------------------------------------ Hands and wings
 
   private skin: HullSkin | null = null;
-  private stroke: { readonly vessel: Vessel; readonly at: Triple; time: number } | null = null;
+  private stroke: {
+    readonly vessel: Vessel;
+    readonly at: Triple;
+    readonly normal: Vec3;
+    time: number;
+  } | null = null;
   private readonly there = new Vector3();
   private readonly way = new Vector3();
   private readonly unlie = new Quaternion();
@@ -707,7 +715,7 @@ export class Vehicles implements GameSystem, AirPocket {
     const hit = this.meets(view, camera.position.toArray(), look.toArray(), ARM);
     // Only on what faces up, where a palm comes down on it.
     if (!hit || hit.normal[1] < 0.35) return false;
-    this.stroke = { vessel, at: [...hit.point], time: 0 };
+    this.stroke = { vessel, at: [...hit.point], normal: hit.normal, time: 0 };
     return true;
   }
   /** Where their hand is on a wing, for as long as they stroke it, or null. */
@@ -724,6 +732,10 @@ export class Vehicles implements GameSystem, AirPocket {
   }
   letGo(): void {
     this.stroke = null;
+  }
+  /** Where the hull of a vehicle lies as it is drawn, or null when it is not. */
+  lieOf(vessel: Vessel): Pick<MantaView['root'], 'position' | 'quaternion'> | null {
+    return this.parked.get(vessel)?.view.root ?? null;
   }
   /** Where a hand lies on it now, in its own frame. */
   private handOn(vessel: Vessel, view: MantaView): Vec3 | null {
@@ -770,6 +782,22 @@ export class Vehicles implements GameSystem, AirPocket {
     ...{ lamp: false, hand: null, looming: [], sun: null, day: 1, hull: 1 },
     ...{ turning: 0, lifting: 0, effort: 0 },
   };
+  /** The hand that is on a hull goes on. Paint that is wet keeps the shape of where it came down. */
+  private press(dt: number): void {
+    const { stroke, services } = this;
+    if (!stroke) return;
+    const { vessel, at, normal, time } = stroke;
+    stroke.time += dt;
+    const root = this.parked.get(vessel)?.view.root;
+    if (services && root && time <= PETTING.touch && stroke.time > PETTING.touch) {
+      const { position, quaternion } = root;
+      const who = this.there.copy(services.render.camera.position).sub(position);
+      who.applyQuaternion(this.unlie.copy(quaternion).invert());
+      if (vessel.livery?.press(handAt(at, normal, who.toArray())))
+        services.bus.emit('save:requested', { reason: 'checkpoint' });
+    }
+    if (stroke.time > PETTING.over) this.stroke = null;
+  }
   /** One frame in the life of everything that lives in a hull. */
   private stir({ clock, render, sky, world }: GameServices, dt: number): void {
     const { feels, company, lie, before, craft } = this;
@@ -785,7 +813,9 @@ export class Vehicles implements GameSystem, AirPocket {
     feels.looming = company.looming();
     feels.sun = sky?.sun ?? null;
     feels.day = sky?.daylight ?? 1;
-    if (this.stroke && (this.stroke.time += dt) > PETTING.over) this.stroke = null;
+    this.press(dt);
+    for (const { livery } of this.kit.fleet.vessels)
+      if (livery?.dry(dt)) this.interactions.relabel();
     for (const [vessel, entry] of this.parked) {
       const { stirring, view } = entry;
       if (!stirring) continue;
@@ -1736,6 +1766,7 @@ export class Vehicles implements GameSystem, AirPocket {
     const { eye } = this;
     frame.eye = vessel.traits.scans ? (flown ? eye : this.watches(vessel, stirring)) : null;
     frame.stirring = stirring;
+    frame.livery = vessel.livery;
     frame.lamps = (flown ? this.berth : vessel.berth)?.afloat?.lamps ?? null;
     return frame;
   }
@@ -1877,6 +1908,7 @@ export class Vehicles implements GameSystem, AirPocket {
           elapsed: clock.elapsed,
           gather: phase === 'piloting' ? Math.max(0, this.beat, craft.carried) : 0,
           stirring: this.parked.get(vessel)?.stirring ?? null,
+          livery: vessel.livery,
         },
         this.readings(vessel, state, clock.elapsed),
       );

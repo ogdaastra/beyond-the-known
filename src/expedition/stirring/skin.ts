@@ -35,7 +35,7 @@ export interface SkinUniforms {
 const CHANCES = 64;
 let chances: DataTexture | null = null;
 /** The same for every hull, and made with the first one. */
-function chance(): DataTexture {
+export function chance(): DataTexture {
   if (chances) return chances;
   const all = new Uint8Array(CHANCES * CHANCES * 4);
   let seed = 20_261;
@@ -75,19 +75,8 @@ export function showSkin(skin: SkinUniforms, life: Life, manner: Manner, dark: n
   }
 }
 
-/**
- * `aliveSkin(at, up)` takes a point of the hull at rest and how far its skin faces up. It gives what
- * the paint there is multiplied by, and the light that comes out of it.
- * `aliveWarp(at)` says how far the pattern of the film has been pulled out of line there.
- */
-export const aliveSkin = /* glsl */ `
-  uniform vec4 alive;
-  uniform vec3 aliveHue;
-  uniform vec4 alivePalm;
-  uniform float aliveRun;
-  uniform vec4 scrapes[${String(SCRAPES)}];
-  uniform vec2 scrapeAges[${String(SCRAPES)}];
-  uniform int scrapeCount;
+/** Chances for whatever is drawn on a hull. */
+export const chanceLots = /* glsl */ `
   uniform sampler2D aliveChance;
   // Four of them that belong to one square of a grid.
   vec4 aliveLots(vec2 id) {
@@ -98,6 +87,22 @@ export const aliveSkin = /* glsl */ `
     vec2 i = floor(p), f = p - i;
     return textureLod(aliveChance, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 64.0, 0.0);
   }
+`;
+
+/**
+ * `aliveSkin(at, up)` takes a point of the hull at rest and how far its skin faces up. It gives what
+ * the paint there is multiplied by, and the light that comes out of it.
+ * `aliveWarp(at)` says how far the pattern of the film has been pulled out of line there.
+ */
+export const aliveSkin = /* glsl */ `
+  ${chanceLots}
+  uniform vec4 alive;
+  uniform vec3 aliveHue;
+  uniform vec4 alivePalm;
+  uniform float aliveRun;
+  uniform vec4 scrapes[${String(SCRAPES)}];
+  uniform vec2 scrapeAges[${String(SCRAPES)}];
+  uniform int scrapeCount;
   vec3 aliveWarp(vec3 at) {
     if (alive.y <= 0.0) return vec3(0.0);
     vec4 drift = aliveDrifts(at.xz * 3.1 + alive.z * 17.0) - 0.5;

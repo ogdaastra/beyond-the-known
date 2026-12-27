@@ -230,4 +230,20 @@ describe('the view from outside', () => {
     s.press();
     expect(s.run(20).at.distanceTo(at)).toBeLessThan(1e-3);
   });
+
+  it('goes round something that is held up to be looked at, whatever the pilot likes', () => {
+    const pose = { round: Math.PI / 2, over: 0.4, right: 0.3, above: 0, bulk: 2.6 };
+    Object.assign(s.craft, { back: 5, up: 0.5, pose });
+    s.press();
+    const { at, way } = s.run(80);
+    expect(at.x).toBeCloseTo(5 * Math.cos(0.4), 1);
+    expect(at.z).toBeCloseTo(0, 1);
+    // It stands to the right of the middle, so the camera looks past it to the left.
+    const middle = new Vector3(0, 0.5, 0).sub(at).normalize();
+    expect(middle.angleTo(way)).toBeCloseTo(0.3, 1);
+    expect(middle.cross(way).y).toBeGreaterThan(0);
+    s.state.manned = false;
+    s.run(80);
+    expect(s.view.away).toBe(0);
+  });
 });

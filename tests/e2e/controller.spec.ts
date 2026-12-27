@@ -1,7 +1,19 @@
-import type { GameServices } from '../../src/contracts';
+import type { GameServices, Vec3 } from '../../src/contracts';
+import type { VesselSave } from '../../src/expedition/fleet';
 import type { OpenLife } from '../../src/wildlife';
 import { expect, test, type Locator, type Page } from './play';
-import { drawLess, enter, face, grounds, menu, outfit, prompt, wall, type Host } from './field';
+import {
+  drawLess,
+  enter,
+  face,
+  grounds,
+  menu,
+  outfit,
+  prompt,
+  save,
+  wall,
+  type Host,
+} from './field';
 
 type Pad = Window & {
   __PAD__?: { buttons: { pressed: boolean; value: number }[]; axes: number[]; shaken: number };
@@ -434,4 +446,63 @@ test('View opens the page that a pill speaks of, while it is up', async ({ page 
     'aria-selected',
     'true',
   );
+});
+
+test('a Manta is painted and named with nothing but a controller', async ({ page }) => {
+  await plugIn(page);
+  await enter(page);
+  const [x, y, z]: Vec3 = [-90, -9, -150];
+  await outfit(page, {
+    learned: ['veh_manta'],
+    fleet: [
+      {
+        ...{ id: 1, vehicle: 'veh_manta', position: [x, y, z], heading: 0 },
+        ...{ hull: 1, charge: 60, cargo: [], bays: [], piloted: false },
+      },
+    ],
+  });
+  await expect(async () => {
+    await face(page, [x, y - 1.7, z + 3.4], [x, y, z + 1.6]);
+    await expect(prompt(page)).toContainText('Open the hold', { timeout: 5000 });
+  }).toPass({ timeout: 40000 });
+  await press(page, 'X');
+  const button = menu(page).getByRole('button', { name: 'Paint and name' });
+  await button.focus();
+  await press(page, 'A');
+
+  const sheet = page.getByRole('dialog', { name: 'Manta' });
+  await expect(sheet.getByRole('button', { name: 'Magnolia' })).toBeFocused();
+  // The hull is looked at from outside meanwhile, and can be turned.
+  const away = () =>
+    page.evaluate(
+      () => (window as Window & { __BTK__?: { chase?: { away: number } } }).__BTK__?.chase?.away,
+    );
+  await expect.poll(away).toBeGreaterThan(3);
+  await press(page, 'Down', 'A');
+  await expect(sheet.getByRole('button', { name: 'Red lead' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await press(page, 'RB', 'RB');
+  await expect(sheet.getByRole('tab', { name: 'Wings' })).toBeFocused();
+  await press(page, 'Down', 'Right', 'A');
+  await expect(sheet.getByRole('button', { name: 'Band' })).toHaveAttribute('aria-pressed', 'true');
+  // A name without a keyboard comes off the stencils.
+  await press(page, 'RB', 'Down', 'A', 'Right', 'A');
+  await expect(page.getByRole('dialog', { name: 'Ab' })).toBeVisible();
+  await press(page, 'B');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect.poll(away).toBe(0);
+  await expect(prompt(page)).toContainText('Ab');
+
+  await save(page);
+  const kept = await page.evaluate(async () => {
+    const store = (window as Host).__BTK__?.persistence;
+    const slot = 'main_slot_1' as Parameters<NonNullable<GameServices['persistence']>['load']>[0];
+    const { sections } = JSON.parse((await store?.exportSlot(slot)) ?? '') as {
+      sections: { expedition: { data: { fleet: VesselSave[] } } };
+    };
+    return sections.expedition.data.fleet[0]?.livery;
+  });
+  expect(kept).toMatchObject({ title: 'Ab', skin: 'red_lead', pattern: 'band' });
 });
