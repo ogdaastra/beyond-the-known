@@ -29,6 +29,7 @@ import {
 import { bellHub, hub, rotor } from './habitat-outposts';
 import type { Habitats, Home, Piece } from './habitats';
 import { FLOWERS, lampColours } from './home-life';
+import { onShow } from './keepsakes';
 
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
@@ -230,12 +231,16 @@ export class Dressing {
       if (!item) continue;
       const mesh = this.many(
         'habitat-specimen',
-        shapes.get(`show-${item.category}`, () => specimen(item.category)),
+        item.category === 'keepsake'
+          ? shapes.get(`show-${item.icon}`, () => onShow(item.icon))
+          : shapes.get(`show-${item.category}`, () => specimen(item.category)),
         paints.inside,
         1,
       );
       if (!mesh) continue;
-      mesh.setColorAt(0, this.tint.set(item.tint).multiplyScalar(1.5));
+      // A keepsake has its own colours.
+      const tint = item.category === 'keepsake' ? 0xffffff : item.tint;
+      mesh.setColorAt(0, this.tint.set(tint).multiplyScalar(1.5));
       this.shown.push({ mesh, base: this.stand(piece) });
     }
     for (const piece of of('lab')) {

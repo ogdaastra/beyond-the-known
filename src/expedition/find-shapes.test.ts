@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three';
 import { expect, it } from 'vitest';
 import { depositModel, depositModelNames } from './deposit-models';
+import { keepsake, keepsakeNames, onShow } from './keepsakes';
 import { drawHeld, heldNames } from './printed/held';
 
 /** What a hole or a black patch in the game comes from. */
@@ -20,6 +21,11 @@ function faults(shape: BufferGeometry): string[] {
 it.each(depositModelNames)('makes a whole surface for every look of %s', (name) => {
   const { geometry, looks } = depositModel(name);
   for (const make of looks ?? [geometry]) expect(faults(make())).toEqual([]);
+});
+
+it.each(keepsakeNames)('makes a whole %s, small enough for two flippers', (name) => {
+  for (const shape of [keepsake(name), onShow(name)]) expect(faults(shape)).toEqual([]);
+  expect(keepsake(name).boundingSphere?.radius).toBeLessThan(0.1);
 });
 
 it.each(heldNames)('makes a whole %s, with its grip in the fist', (name) => {

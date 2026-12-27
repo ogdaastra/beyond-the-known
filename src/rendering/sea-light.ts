@@ -14,18 +14,24 @@ import { causticMap } from './caustics';
 import { createDiveLight, lamp } from './dive-light';
 import { createRooms, roomUniforms } from './deep-rooms';
 import { FAINT, seaLoss, seaOptics, seaWater } from './sea-optics';
+import type { Waves } from '../core';
+import { createWaveUniforms, seaWaves } from './sea-waves';
 
 // Bound the cost of the optional floor treatment. All rectangles still get a
 // surface, fog and immersion, even in a world with more than eight footprints.
 const LIMIT = 8;
 
 const seaFind = `
+  ${seaWaves}
   // The first rectangle is a high lake. Most dry land is lower than it, but higher than
   // every other surface. Keep that common case out of the loop, preserving overlap order.
   bool seaContains(vec4 rect, vec2 p) {
     return all(greaterThanEqual(p, rect.xy)) && all(lessThan(p, rect.zw));
   }
   float seaDepthAt(vec3 p) {
+    // Only what is close to the level of the open sea can come out of it, or go under. Further down
+    // it makes less and less of a difference.
+    if (seaRough > 0.0 && p.y < 2.8 && p.y > -5.0) p.y -= seaRise(p.xz) * smoothstep(-5.0, -2.0, p.y);
     if (p.y >= seaTop || seaCount == 0) return 0.0;
     if (p.y < seaLevel[0] && seaContains(seaBounds[0], p.xz)) return seaLevel[0] - p.y;
     if (p.y >= seaRestTop) return 0.0;
@@ -211,9 +217,11 @@ export function createSeaLight() {
   let web: Texture | undefined;
   const lamps = roomUniforms();
   const rooms = createRooms(lamps);
+  const waves = createWaveUniforms();
   const uniforms = {
     ...dive.uniforms,
     ...lamps,
+    ...waves.uniforms,
     seaBounds: { value: Array.from({ length: LIMIT }, () => new Vector4()) },
     seaLevel: { value: new Float32Array(LIMIT) },
     seaTop: { value: -1e6 },
@@ -251,6 +259,10 @@ export function createSeaLight() {
     uniforms,
     dive,
     rooms,
+    /** Take over where the waves have got to. */
+    follow: (next: Waves) => {
+      waves.follow(next);
+    },
     murk,
     weave,
     /** Turn the sun's rays as the surface does. A low sun still shines well down into the water. */
@@ -273,12 +285,15 @@ export function createSeaLight() {
       uniforms.seaShadeSize.value.set(half, spine ? depth : 0);
       spine?.forEach((point, i) => uniforms.seaShade.value[i]?.fromArray(point));
     },
-    /** How deep the eye is. Reports come in whole metres, so prefer the surface right above it. */
-    settle({ x, y, z }: Vector3, reported: number) {
+    /**
+     * How deep the eye is. Reports come in whole metres, so prefer the surface right above it, which
+     * waves have lifted by so much.
+     */
+    settle({ x, y, z }: Vector3, reported: number, lifted = 0) {
       let depth = reported;
       for (let i = 0; reported > 0 && i < uniforms.seaCount.value; i++) {
         const rect = uniforms.seaBounds.value[i];
-        const over = (uniforms.seaLevel.value[i] ?? 0) - y;
+        const over = (uniforms.seaLevel.value[i] ?? 0) + lifted - y;
         if (!rect || over <= 0 || x < rect.x || z < rect.y || x >= rect.z || z >= rect.w) continue;
         depth = Math.max(0.01, over);
         break;
@@ -344,6 +359,7 @@ export function createSeaLight() {
     },
     dispose() {
       web?.dispose();
+      waves.dispose();
       dive.dispose();
     },
   };

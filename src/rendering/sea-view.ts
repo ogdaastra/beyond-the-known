@@ -181,6 +181,8 @@ export function createSeaView() {
       camera: PerspectiveCamera,
       hide: Object3D,
       submerged: boolean,
+      /** Waves have broken it up, so there is nothing to be seen in it but the sky. */
+      broken: boolean,
       { width, height }: { readonly width: number; readonly height: number },
       reflect: (eye: PerspectiveCamera, height: number, draw: () => void) => void,
       take: (into: WebGLRenderTarget) => void,
@@ -208,7 +210,7 @@ export function createSeaView() {
       uniforms.seaLens.value.set(camera.near, camera.far);
       uniforms.seaPixels.value.set(1 / width, 1 / height);
       copy = take;
-      if (under || !seen) {
+      if (under || broken || !seen) {
         uniforms.seaPasses.value = 1;
         return;
       }

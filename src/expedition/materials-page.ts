@@ -19,6 +19,7 @@ const headings = [
   ['supply', 'Supplies'],
   ['equipment', 'Equipment'],
   ['module', 'Vehicle modules'],
+  ['keepsake', 'Keepsakes'],
 ] as const;
 
 /** Everything that was ever held or surveyed, and what makes it, where something does. */
