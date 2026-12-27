@@ -105,8 +105,4 @@ test('the controls keep their setting, and the last of them is kept as solved', 
   await page.reload();
   await expect(page.locator('.save-controls')).toContainText('Local save restored');
   expect(await page.evaluate(known)).toEqual(['basin_sealed_aperture']);
-  await page.keyboard.down('f');
-  await expect(page.locator('.field-bearing')).toBeVisible();
-  await page.keyboard.up('f');
-  await expect(page.locator('.field-bearing')).toBeHidden();
 });

@@ -53,7 +53,7 @@
     "region": "drowned_expanse",
     "type": "signal",
     "title": "Beat below a hundred metres",
-    "observation": "Past a hundred metres down, the receiver needs no tuning. The twelve-second beat fills the water from wall to wall with every overtone clear. Turn round, and the needle points along the floor of the deep and in under the land to the south.",
+    "observation": "Past a hundred metres down, the twelve-second beat fills the water from wall to wall with every overtone clear. It comes along the floor of the deep, from in under the land to the south.",
     "trigger": "listen",
     "location": {
       "position": [-66, -104, -340],
@@ -391,7 +391,7 @@
     "region": "drowned_expanse",
     "type": "signal",
     "title": "Clamp and crystal notes",
-    "observation": "Held against a clamp, the receiver gives one steady note. Held against the crystal inside the clamp, it gives another, a hair lower. The two together make a slow beat, and the time from one beat to the next is getting shorter.",
+    "observation": "Each clamp hums one steady note. The crystal inside it hums another, a hair lower. The two together make a slow beat, and the time from one beat to the next is getting shorter.",
     "trigger": "listen",
     "location": {
       "position": [-110, -310.5, -348.2],

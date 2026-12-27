@@ -1,6 +1,5 @@
 import {
   CanvasTexture,
-  CircleGeometry,
   LinearFilter,
   Mesh,
   MeshBasicMaterial,
@@ -213,66 +212,6 @@ export function scannerScreen() {
           );
         }
         if (hour) say(hour, wide - edge, high - 22, 36, DIM, true);
-      });
-    },
-    dispose() {
-      screen.dispose();
-    },
-  };
-}
-
-export interface ScopeView {
-  /** From 0 to 1, or null with nothing to hear. */
-  readonly strength: number | null;
-  readonly beat: number;
-}
-
-/** The round face of the receiver. The trace is taller and tighter the stronger the signal is. */
-export function receiverScope() {
-  const screen = new Screen('receiver-display', new CircleGeometry(0.0388, 36), 192, 192);
-  screen.mesh.position.set(0, 0.128, -0.0048);
-  return {
-    mesh: screen.mesh,
-    show({ strength, beat }: ScopeView) {
-      screen.show([strength?.toFixed(2), beat].join('|'), (pen, wide) => {
-        const c = wide / 2;
-        pen.strokeStyle = FAINT;
-        pen.lineWidth = 2;
-        for (const r of [34, 62, 88]) {
-          pen.beginPath();
-          pen.arc(c, c, r, 0, Math.PI * 2);
-          pen.stroke();
-        }
-        for (let i = 0; i < 24; i++) {
-          const turn = (i / 24) * Math.PI * 2;
-          const from = i % 6 ? 82 : 74;
-          pen.beginPath();
-          pen.moveTo(c + Math.cos(turn) * from, c + Math.sin(turn) * from);
-          pen.lineTo(c + Math.cos(turn) * 89, c + Math.sin(turn) * 89);
-          pen.stroke();
-        }
-        const loud = strength ?? 0;
-        pen.strokeStyle = strength === null ? DIM : LIT;
-        pen.lineWidth = 4;
-        pen.beginPath();
-        for (let x = 14; x <= wide - 14; x += 3) {
-          const u = (x - c) / 80;
-          const body = Math.max(0, 1 - u * u);
-          const wave = Math.sin(u * (7 + 11 * loud) + beat * 0.9) * Math.sin(u * 3.1 + beat * 0.31);
-          const y = c + body * wave * (4 + 46 * loud);
-          if (x === 14) pen.moveTo(x, y);
-          else pen.lineTo(x, y);
-        }
-        pen.stroke();
-        write(
-          pen,
-          strength === null ? '--' : String(Math.round(loud * 99)).padStart(2, '0'),
-          c,
-          wide - 28,
-          22,
-          DIM,
-          'center',
-        );
       });
     },
     dispose() {

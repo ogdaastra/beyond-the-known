@@ -61,14 +61,12 @@ function fixture(submerged = false, region = 'arrival_basin') {
     creatures: [],
     structures: [],
   };
-  const isDown = vi.fn(() => false);
   /** The scanner writes a find down by itself, and then says so. */
   const study = (target: EntityId) => {
     const id = discoveryId(target);
     bus.emit('scanner:scan-completed', { target, discovery: record(id) ? id : null });
   };
   sites.init({
-    input: { isDown },
     clock,
     bus,
     world: {
@@ -80,7 +78,6 @@ function fixture(submerged = false, region = 'arrival_basin') {
   });
   return {
     study,
-    isDown,
     sites,
     clock,
     camera,
@@ -139,45 +136,11 @@ it('records a physical solution before the mechanism owns its single checkpoint'
   expect(save).not.toHaveBeenCalled();
 });
 
-it('requires sustained receiver focus and never double-saves an overlapping action', () => {
-  const { sites, bus, isDown, clock, camera, save, record, cue, study } = fixture();
-  camera.position.z = 20;
-  isDown.mockReturnValue(true);
-  const target = entityId('test_listen');
-  const focus = () => {
-    bus.emit('interaction:focus-changed', { target, verb: 'scan' });
-  };
-  focus();
-  sites.update(0.6);
-  clock.paused = true;
-  sites.update(1);
-  clock.paused = false;
-  sites.update(0.6);
-  bus.emit('interaction:focus-changed', { target: null, verb: null });
-  sites.update(1);
-  focus();
-  sites.update(0.6);
-  expect(record).not.toHaveBeenCalled();
-  sites.update(0.4);
-  sites.update(1);
-  expect(record).toHaveBeenCalledOnce();
-  expect(save).toHaveBeenCalledOnce();
-  expect(cue).not.toHaveBeenCalled();
-  focus();
-  study(target);
-  sites.update(1);
-  expect(record).toHaveBeenCalledTimes(2);
-  expect(save).toHaveBeenCalledOnce();
-});
-
-it('changes the response at the eye boundary, including held listening', () => {
-  const { sites, bus, isDown, camera, cue, save, study } = fixture();
-  camera.position.z = 20;
+it('changes the response at the eye boundary', () => {
+  const { bus, cue, save, study } = fixture();
   const target = entityId('test_listen');
   bus.emit('player:medium-changed', { medium: 'water', depth: 1 });
-  bus.emit('interaction:focus-changed', { target, verb: 'scan' });
-  isDown.mockReturnValue(true);
-  sites.update(1);
+  study(target);
   expect(cue).toHaveBeenCalledExactlyOnceWith({ cue: 'water_current', position: [0, 0, 0] });
   bus.emit('player:medium-changed', { medium: 'air', depth: 0 });
   study(target);

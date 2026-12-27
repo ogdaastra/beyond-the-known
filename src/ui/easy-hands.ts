@@ -14,7 +14,7 @@ export interface Ease {
   readonly toggleRun: boolean;
   /** One press goes down, and the next one gets up. */
   readonly toggleCrouch: boolean;
-  /** One press for whatever else is held: a scan, a pick, the receiver, the wrist. */
+  /** One press for whatever else is held: a scan, a pick, a cutter, the wrist. */
   readonly toggleHold: boolean;
 }
 

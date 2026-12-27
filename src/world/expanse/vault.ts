@@ -36,7 +36,7 @@ const beds: readonly (readonly [at: Vec3, x: number, z: number])[] = [
   [[vx + 6.8, vy - 0.2, vz + 10.6], 0.08, 0.11],
   [[vx - 9.8, vy - 6, vz - 15.5], 0, -0.05],
 ];
-/** Where somebody stands to hold the receiver against one. */
+/** Where somebody stands to hear one up close. */
 export const rootFoot: Vec3 = [vx + 10, vy + 1.4, vz - 2.2];
 
 /** Rock that was still soft when it came down against them. */

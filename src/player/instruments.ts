@@ -13,10 +13,10 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { EntityId, Vec3 } from '../contracts';
+import type { EntityId } from '../contracts';
 import { scanBeam } from './scan-beam';
 import { RAIL, railLights, SCANNER, TRACK, trackLights, type Place } from './scanner-parts';
-import { receiverScope, scannerScreen } from './tool-screens';
+import { scannerScreen } from './tool-screens';
 
 export function tint(shape: BufferGeometry, colour: number): BufferGeometry {
   const geometry = shape.index ? shape.toNonIndexed() : shape;
@@ -92,10 +92,9 @@ export interface Readings {
   readonly hour: string | null;
   /** Metres to whatever is straight ahead. Only asked for when the display is due. */
   readonly range: () => number | null;
-  readonly signal: () => { readonly strength: number; readonly direction: Vec3 } | null;
 }
 
-/** The working parts of the scanner and the receiver. */
+/** The working parts of the scanner. */
 export class Instruments {
   private readonly lamps = lights(
     'scanner-lamps',
@@ -111,7 +110,6 @@ export class Instruments {
   private readonly levels = new Float32Array(LIGHTS).fill(-1);
   private sweep = 0;
   private readonly display = scannerScreen();
-  private readonly scope = receiverScope();
   private readonly beam = scanBeam();
   private result: { target: EntityId; kind: 'recorded' | 'known'; until: number } | null = null;
   private range: number | null = null;
@@ -122,11 +120,9 @@ export class Instruments {
 
   constructor(
     private readonly scanner: Mesh,
-    private readonly receiver: Mesh,
     hands: Object3D,
   ) {
     scanner.add(this.display.mesh, this.window, this.lamps);
-    receiver.add(this.scope.mesh);
     hands.add(this.beam.mesh);
   }
 
@@ -140,7 +136,7 @@ export class Instruments {
   /** `inHand` is the tool that can be seen, and `point` puts a point of it where it is drawn. */
   update(seen: Readings, inHand: Object3D | null, point: (at: Vector3) => Vector3): void {
     const { dt, now, still, progress, focus } = seen;
-    const { scanner, receiver } = this;
+    const { scanner } = this;
     const reading = inHand === scanner && progress > 0 && progress < 1;
     if (this.result && (now > this.result.until || (reading && focus !== this.result.target)))
       this.result = null;
@@ -148,7 +144,6 @@ export class Instruments {
     // The face of a tool arrives with the tool.
     const built = (part: Mesh) => 'position' in part.geometry.attributes;
     this.display.mesh.visible = this.lamps.visible = this.window.visible = built(scanner);
-    this.scope.mesh.visible = built(receiver);
 
     const lit = this.result ? LAMPS : reading ? Math.ceil(progress * LAMPS) : 0;
     if (lit !== this.lit) {
@@ -164,8 +159,7 @@ export class Instruments {
     this.beam.update(dt, reading, point(this.lens.set(0, SCANNER.axis, SCANNER.lens)), still);
 
     // Ten pictures a second while something moves, and four of the rest.
-    const quick = reading || inHand === receiver;
-    const due = this.polled + (quick ? 0.1 : 0.25);
+    const due = this.polled + (reading ? 0.1 : 0.25);
     if (now < due && this.polled <= now && this.polled >= 0) return;
     this.polled = now;
     if (!still) this.beat++;
@@ -182,8 +176,6 @@ export class Instruments {
         beat: reading ? this.beat : 0,
       });
     }
-    if (inHand === receiver)
-      this.scope.show({ strength: seen.signal()?.strength ?? null, beat: this.beat });
   }
 
   /** The lights in the arms: one that runs to and fro, all of them, or a few by the eye. */
@@ -219,7 +211,6 @@ export class Instruments {
       part.dispose();
     }
     this.display.dispose();
-    this.scope.dispose();
     this.beam.dispose();
   }
 }

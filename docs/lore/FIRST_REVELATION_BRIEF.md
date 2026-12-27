@@ -41,7 +41,7 @@ line of exposition or narration:
 | **2. Bench 1 ribs**   | `[0, -12, -176]` & `[18, -13, -184]`                         |   `−12 → −13 m` | Monumental canted ribs emerge out of teal fog (`1:2` / `2:3` intervals) framed by staggered buttresses. Open surface directly overhead for easy breath recovery.                                                                              | `ruins_submerged_ribs`, `ruins_acoustic_flutes`                                   |
 | **2b. Side passages** | `shelf-west [-32, -12, -178]` · `shelf-east [24, -19, -198]` |   `−12 → −19 m` | Rising-ceiling submerged through-caves offering sheltered flank routes with safe open-water exits into the northern coves and Bench 2 flanks.                                                                                                 | `shelfPassages`                                                                   |
 | **3. Alloy & pod**    | `[-16, -15, -192]` → `[0, -20, -206]`                        |   `−15 → −20 m` | Crisp matte alloy seam (`#B78962`) gleams free of silt beside encrusted basalt; a pod of three swimmers glides a calm figure-eight (`0.5 m/s`) pulsing pale citron.                                                                           | `ruins_submerged_alloy_seam`, `ruins_phase_drifters` (`ruins_phase_drifter`)      |
-| **4. Bench 2 floor**  | `[0, -26, -224]` & `[14, -24, -218]`                         |   `−24 → −26 m` | Receiver clarity peaks sharply over the lower seabed dish; the eastern alcove tablet (`radius: 5 m`) illustrates wide wave arcs in liquid vs narrow lines in air.                                                                             | `ruins_deep_signal_clarity`, `ruins_liquid_wave_glyphs`                           |
+| **4. Bench 2 floor**  | `[0, -26, -224]` & `[14, -24, -218]`                         |   `−24 → −26 m` | The beat peaks sharply over the lower seabed dish; the eastern alcove tablet (`radius: 5 m`) illustrates wide wave arcs in liquid vs narrow lines in air.                                                                                     | `ruins_deep_signal_clarity`, `ruins_liquid_wave_glyphs`                           |
 | **5. The Sluice**     | `[-18, -26, -224]` (valves east at `X = -17.54`)             |         `−26 m` | Flat `4 m` bench (`X ∈ [-20, -16]`, `Y = -26.00 m`) holding two toggle valves (`[1, 1]`, open to anyone) that retract the panel.                                                                                                              | `ruins_flooded_sluice_gate`, `puz_ruins_resonance_sluice` (`ins_built_for_water`) |
 | **6. The Overlook**   | `[-18, -26, -224]` looking due west to `[-30, -52.74, -224]` | `−26 → −52.7 m` | Sheer unobstructed drop (`X = -22: -32.0 m`, `X = -24: -44.7 m`, `X = -26: -52.2 m`, `X = -30: -52.74 m`) where plunging ribs descend into dark water; central transect `[0, -26, -224] → [0, -12, -176]` gives an unbroken upward look-back. | Journal connection earns `ins_rev1_downward_instrument` (5 annotations)           |
 
@@ -81,7 +81,7 @@ growth.
 
 A calm, spacious low sub-harmonic chord rises clearly through the underwater hush (`"Chamber flooded.
 Deep resonance coupled."`) and settles into a richer ambience on Bench 2, so the player can linger in
-silence and look down into the cut. The receiver is strongest at `[0, -26, -224]`, so using it on
+silence and look down into the cut. The beat is strongest at `[0, -26, -224]`, so hearing it on
 Bench 1 draws divers down.
 
 ### Journal
