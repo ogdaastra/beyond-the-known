@@ -59,6 +59,26 @@ const labels: Record<InputAction, string> = {
   debug_menu: 'Debug menu',
 };
 
+/** What flies the Manta by hand. */
+const aloft: readonly InputAction[] = [
+  'throttle_up',
+  'throttle_down',
+  'pitch_up',
+  'pitch_down',
+  'roll_left',
+  'roll_right',
+  'yaw_left',
+  'yaw_right',
+  'free_look',
+];
+/** What nobody does while they fly by hand. Sharing a key with that takes nothing from either. */
+const afoot: readonly InputAction[] = [
+  ...(['move_forward', 'move_back', 'move_left', 'move_right'] as const),
+  ...(['jump', 'crouch', 'hold_breath', 'whistle'] as const),
+];
+const apart = (a: InputAction, b: InputAction) =>
+  (aloft.includes(a) && afoot.includes(b)) || (afoot.includes(a) && aloft.includes(b));
+
 /** The actions as somebody looks for them, in two columns. What is not here comes at the end. */
 const families: readonly (readonly [name: string, actions: readonly InputAction[]])[][] = [
   [
@@ -79,20 +99,7 @@ const families: readonly (readonly [name: string, actions: readonly InputAction[
       ],
     ],
     ['Looking', ['look_up', 'look_down', 'look_left', 'look_right']],
-    [
-      'Flying the Manta',
-      [
-        'throttle_up',
-        'throttle_down',
-        'pitch_up',
-        'pitch_down',
-        'roll_left',
-        'roll_right',
-        'yaw_left',
-        'yaw_right',
-        'free_look',
-      ],
-    ],
+    ['Flying the Manta', aloft],
   ],
   [
     [
@@ -405,7 +412,8 @@ export function createPauseMenu(
           return;
         }
         const conflict = settings.actions.find(
-          (other) => other !== action && input.bindings()[other].includes(code),
+          (other) =>
+            other !== action && !apart(other, action) && input.bindings()[other].includes(code),
         );
         if (conflict && shared !== code) {
           shared = code;
