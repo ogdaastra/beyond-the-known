@@ -24,6 +24,8 @@ export class Overcast {
   readonly position: Point = [0, 0, 0];
   readonly nose: Point = [0, 0, 1];
   readonly top: Point = [0, 1, 0];
+  /** Where its voice comes out. */
+  readonly mouth: Point = [0, 0, 0];
   beat = 0;
   far = Infinity;
   /** 1 while it feeds. */
@@ -136,6 +138,7 @@ export class Overcast {
     across.forEach((spot, i) => {
       for (const k of [0, 1, 2] as const) spot[k] = p[k] + side[k] * (i - 1) * WING * 0.62;
     });
+    for (const k of [0, 1, 2] as const) this.mouth[k] = p[k] + nose[k] * 3;
     let least = Infinity;
     balls.forEach(({ at }, i) => {
       const out = [0, 0.32, -0.32, 0.62, -0.62][i] ?? 0;

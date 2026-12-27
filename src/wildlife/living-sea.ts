@@ -12,6 +12,7 @@ import {
   type GameServices,
   type GameSystem,
   type Shaker,
+  type LargeBody,
   type Looming,
   type Mount,
   type Speaker,
@@ -33,6 +34,7 @@ import { Herd, type Look } from './herd';
 import { hullLooks } from './hull-bodies';
 import type { LandHabit } from './land';
 import { Lancer } from './lancer';
+import { colossusBody, held } from './heard-parts';
 import { colossusMount } from './mounts';
 import { Motes } from './motes';
 import { STROKE as CYCLE, type Pod } from './pod';
@@ -223,6 +225,8 @@ export class LivingSea implements GameSystem {
   readonly giants: Colossus[] = [];
   /** Those that somebody can hold on to. */
   readonly mounts: Mount[] = [];
+  /** Those that are heard part by part. */
+  readonly bodies: LargeBody[] = [];
   readonly sidlers: Sidler[] = [];
   readonly rasps: Rasp[] = [];
   private giant: { mesh: Mesh<BufferGeometry, MeshStandardMaterial>; spine: Vector3[] } | null =
@@ -397,7 +401,9 @@ export class LivingSea implements GameSystem {
         this.time,
       );
       this.giant = { mesh, spine };
-      this.mounts.push(colossusMount(one, roamer, () => mesh.geometry));
+      const mount = colossusMount(one, roamer, () => mesh.geometry);
+      this.mounts.push(mount);
+      this.bodies.push(colossusBody(roamer, mount, () => this.stillness(roamer)));
     } else {
       if (!total) return;
       this.herds.set(habit, new Herd(render, skins[habit], total, this.time));
@@ -451,8 +457,11 @@ export class LivingSea implements GameSystem {
     return true;
   }
 
-  /** A call. Its caption comes back only after `again` seconds without one. */
-  private sing(name: string, position: Vec3, again = 60, voice?: Speaker): void {
+  /**
+   * A call. Its caption comes back only after `again` seconds without one. A `live` one goes on coming
+   * from wherever `position` is by then.
+   */
+  private sing(name: string, position: Vec3, again = 60, voice?: Speaker, live = false): void {
     const now = this.time.value;
     const last = this.said.get(name);
     const quiet = last !== undefined && now - last < again;
@@ -461,6 +470,7 @@ export class LivingSea implements GameSystem {
       cue: audioCueId(quiet ? `${name}_on` : name),
       position: [position[0], position[1], position[2]],
       ...(voice && { voice }),
+      ...(live && { along: () => position }),
     });
   }
 
@@ -569,12 +579,18 @@ export class LivingSea implements GameSystem {
     if (!one || !nose || this.warded > 0) return;
     this.warded = HOARSE;
     one.flare = 1;
-    this.sing('giant_ward', nose, 20);
+    this.sing('giant_ward', nose, 20, undefined, true);
     this.services?.bus.emit('wildlife:alarm', {
       position: [from[0], from[1], from[2]],
       metres: 54,
     });
   };
+
+  /** How far it holds itself still for somebody who comes closer and has not been hailed. */
+  private stillness(one: Colossus): number {
+    const hail = this.hails[this.giants.indexOf(one)];
+    return hail && !hail.over ? held(one.far, hail.near) : 0;
+  }
 
   /** One of the largest says nothing while somebody comes closer, until it is time. */
   holds(one: Colossus): boolean {
@@ -614,7 +630,7 @@ export class LivingSea implements GameSystem {
       if (nose && news && metres > 10)
         this.services?.bus.emit('wildlife:alarm', { position: [...nose], metres });
       if (nose && news === 'roars')
-        this.sing(strange > GREETS ? 'giant_roar' : 'giant_hello', nose, 60);
+        this.sing(strange > GREETS ? 'giant_roar' : 'giant_hello', nose, 60, undefined, true);
       // It goes dark for somebody it has never seen, until it has said what it thinks of them.
       const shy = stranger && one.far < DARKENS && !hail.over;
       this.lit += ((shy ? DIMMED : 1) - this.lit) * (1 - Math.exp(-(shy ? 0.9 : 2.2) * dt));
@@ -622,10 +638,10 @@ export class LivingSea implements GameSystem {
       this.night.value = night * this.lit + 1.1 * one.flare;
       this.tint.value.lerpColors(COLD, HOMELY, ease(1 - strange, 0.3, 0.92));
       if (one.call && nose && !this.holds(one) && !one.sings && !one.flare)
-        this.sing(`giant_${one.call}`, nose, one.call === 'far' ? 200 : 90);
+        this.sing(`giant_${one.call}`, nose, one.call === 'far' ? 200 : 90, undefined, true);
       if (one.blow && nose) {
         const back = one.spine[4] ?? nose;
-        this.sing('giant_blow', back, 30);
+        this.sing('giant_blow', back, 30, undefined, true);
         // A column of breath from one place, and water thrown up all round it.
         for (let i = 0; i < 120; i++) {
           const turn = i * 2.4;

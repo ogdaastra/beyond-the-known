@@ -21,6 +21,7 @@ import {
   type GameSystem,
   type Mount,
   type AudioCueId,
+  type LargeBody,
   type Looming,
   type ItemDefinition,
   type PuzzleId,
@@ -53,6 +54,7 @@ import {
   DreamVoice,
   animalRecordings,
   FlowVoice,
+  LargeBodies,
   MachineVoices,
   Music,
   MusicDirector,
@@ -202,6 +204,7 @@ import { SurvivalSystem, type Rescue } from './expedition/survival-system';
 import { SwumLight } from './expedition/swum-light';
 import { TripsPage } from './expedition/trips-page';
 import { WayBack } from './expedition/way-back';
+import { HeardVoice } from './audio/heard-voice';
 import { OpenMic } from './audio/open-mic';
 import { Whistling } from './expedition/whistle';
 import { WhistledBack } from './expedition/whistled-back';
@@ -998,12 +1001,21 @@ async function boot(): Promise<void> {
         })
       : undefined;
   let whistling: Whistling | undefined;
+  let ears: Space | undefined;
+  let masked = () => false;
   const mic =
     streamed && !orbitOnly
       ? new OpenMic(
           () => audio.speakers(),
           (call) => whistling?.blown(call),
           () => clock.paused,
+          new HeardVoice({
+            desk: (context) => audio.aside(context),
+            accompany: (echoing) => ears?.accompany(echoing),
+            masked: () => masked(),
+            wet: () => !!ears?.immersed,
+            worn: () => audio.worn,
+          }),
         )
       : undefined;
   const pauseMenu = createPauseMenu(
@@ -1173,6 +1185,8 @@ async function boot(): Promise<void> {
   let fear = () => 0;
   let nerves = () => ({ fear: 0, struck: Infinity });
   let looming: () => readonly Looming[] = () => [];
+  /** The giants, whose hearts and fins are heard one by one. */
+  let bodies: () => readonly LargeBody[] = () => [];
   let marvelled = () => false;
   /** Where something nearly had them. Their body does not forget. */
   const closeCalls = new CloseCalls(() => looming());
@@ -1203,7 +1217,6 @@ async function boot(): Promise<void> {
   /** Their chest pulls for air that it is not given. */
   let heaves: (strength: number) => void = () => undefined;
   let ringing: Ringing | undefined;
-  let ears: Space | undefined;
   let own: OwnSounds | undefined;
   let plugged = () => 0;
   let aloud: Aloud | undefined;
@@ -1220,8 +1233,14 @@ async function boot(): Promise<void> {
       veil: (source, ear) => strata.over(source, ear),
       bare: (position) => bareAt(kit, position),
     }));
+    masked = () => !!hands?.masked;
     const atWork = () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home));
     const machines = new MachineVoices(atWork, space);
+    const large = new LargeBodies(
+      () => bodies(),
+      space,
+      () => audio.spare,
+    );
     aloud = new Aloud({
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
       masked: () => !!hands?.masked,
@@ -1357,7 +1376,16 @@ async function boot(): Promise<void> {
       });
     }
     audio.attach(machines);
-    systems.push(space, machines, own, aloud, ...soundingVoice(audio, services, aboard));
+    audio.attach(large);
+    systems.push(
+      space,
+      space.feeler,
+      machines,
+      large,
+      own,
+      aloud,
+      ...soundingVoice(audio, services, aboard),
+    );
   }
   // Carrying and making things. Every part reads the one expedition record.
   let deposits: Deposits | undefined;
@@ -2522,8 +2550,10 @@ async function boot(): Promise<void> {
     const slopes = new SlopeLife(senses, sea);
     const depths = soundingLife(senses, sea.sea);
     let all: readonly Mount[] | undefined;
+    let parts: readonly LargeBody[] | undefined;
     const mounts = () => (all ??= [...sea.mounts, ...giants.mounts, ...depths.mounts]);
     carriers = mounts;
+    bodies = () => (parts ??= [...sea.bodies, ...giants.bodies, ...depths.bodies]);
     ridersAir = new RidersAir(mounts, senses.still);
     hitch = new Hitch({
       mounts,

@@ -14,6 +14,7 @@ import {
   elephant,
   gate,
   grouper,
+  heartbeat,
   horse,
   humpback,
   lion,
@@ -360,6 +361,33 @@ const large: readonly Blend[] = [
     water: { ...lake, wet: 0.35 },
     small: [150, 0.5],
     takes: [[spouts([8.8, 11.7], { speed: 0.55, below: 900, fade: [1.4, 2.2] })]],
+  },
+  {
+    // One heart, so slow that there is a wait between its two halves, and the thud of all that blood
+    // against a chest as wide as a house. The low half of it alone would have no direction.
+    name: 'giant-heart',
+    water: { seconds: 0.9, wet: 0.12, dull: 900, wall: 0.1 },
+    small: [110, 0.55, 1.5],
+    takes: (
+      [
+        [0.8, 1.38, 4.62],
+        [2.11, 2.72, 8.3],
+        [3.48, 4.1, 11.18],
+      ] as const
+    ).map(([from, to, thud]) => [
+      heartbeat([from, to], { speed: 0.42, fade: [0.03, 0.3] }),
+      dirt([thud, thud + 0.2], {
+        speed: 0.4,
+        above: 150,
+        below: 1200,
+        level: 0.42,
+        fade: [0.02, 0.4],
+      }),
+      dirt([thud, thud + 0.12], {
+        ...{ after: 0.66, speed: 0.44, above: 150, below: 1200, level: 0.24 },
+        fade: [0.02, 0.22],
+      }),
+    ]),
   },
   {
     // The far end of a whinny, so slow that it is a trill.

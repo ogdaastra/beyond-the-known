@@ -1,16 +1,21 @@
 import type { Vec3 } from '../contracts';
 import type { Field } from './field';
+import type { Point } from './point';
+import type { Side } from './shape';
 
 /** Metres from which a wall still gives something back. */
-const REACH = 42;
+export const REACH = 42;
 /** How loud a wall right beside them is, against what it answers. */
 const LEVEL = 0.3;
 /** Metres a second. Under water it is really faster, and then nobody could tell where a wall is. */
-const SPEED = { air: 343, water: 620 } as const;
+export const SPEED = { air: 343, water: 620 } as const;
 /** A wall that is suddenly this much nearer or further is another wall. */
 const OTHER = 3;
 
-const ways: readonly Vec3[] = [
+/** How much a wall gives back from so far off. */
+export const gives = (far: number): number => (far < REACH ? LEVEL * (1 - far / REACH) ** 1.5 : 0);
+
+export const ways: readonly Vec3[] = [
   [1, 0, 0],
   [0, 0, 1],
   [-1, 0, 0],
@@ -23,7 +28,12 @@ interface Wall {
   readonly delay: DelayNode;
   readonly dull: BiquadFilterNode;
   readonly gain: GainNode;
+  readonly point: Point;
   far: number;
+  /** Which of several walls in turn this is, in a place that is known by its shape. */
+  turn: number;
+  /** What all of them are turned up or down by. */
+  even: number;
 }
 
 /**
@@ -39,6 +49,8 @@ export class Walls {
   constructor(
     private readonly context: BaseAudioContext,
     field: Field,
+    /** Seconds that everything is late already, for a sound that has come in through a microphone. */
+    private readonly late = 0,
   ) {
     this.input = context.createGain();
     this.walls = ways.map((way) => {
@@ -51,7 +63,7 @@ export class Walls {
       const point = field.point();
       point.toward(way);
       this.input.connect(delay).connect(dull).connect(gain).connect(point.input);
-      return { delay, dull, gain, far: Infinity };
+      return { delay, dull, gain, point, far: Infinity, turn: -1, even: 1 };
     });
   }
 
@@ -61,20 +73,47 @@ export class Walls {
     this.next = (i + 1) % this.walls.length;
     const [wall, way] = [this.walls[i], ways[i]];
     if (!wall || !way) return;
+    if (wall.turn >= 0) {
+      // It was somewhere else until now.
+      wall.point.toward(way);
+      wall.turn = -1;
+      wall.far = Infinity;
+    }
     const far = reach(way, REACH) ?? Infinity;
+    this.set(wall, far, Math.abs(far - wall.far) > OTHER, 1, wet);
+  }
+
+  /** The walls of a closed place, from where each of them really faces the ear. */
+  face(sides: readonly Side[], even: number, wet: boolean): void {
+    for (const [i, { way, far, turn }] of sides.entries()) {
+      const wall = this.walls[i];
+      if (!wall) continue;
+      const other = turn !== wall.turn;
+      if (!other && far === wall.far && Math.abs(even - wall.even) < 0.02) continue;
+      wall.turn = turn;
+      wall.even = even;
+      if (far < Infinity) wall.point.toward(way);
+      this.set(wall, far, other, even, wet);
+    }
+  }
+
+  private set(wall: Wall, far: number, another: boolean, even: number, wet: boolean): void {
     const now = this.context.currentTime;
     const { delay, dull, gain } = wall;
     const before = wall.far;
     wall.far = far;
-    const other = Math.abs(far - before) > OTHER || far === Infinity || before === Infinity;
+    const other = another || far === Infinity || before === Infinity;
     if (other) gain.gain.setTargetAtTime(0, now, 0.05);
     if (far === Infinity) return;
-    const seconds = Math.min(0.5, (2 * far) / (wet ? SPEED.water : SPEED.air));
+    const seconds = Math.max(
+      0,
+      Math.min(0.5, (2 * far) / (wet ? SPEED.water : SPEED.air)) - this.late,
+    );
     // Sliding it a long way would be heard as a change of pitch. By then the old one is gone.
     if (other) delay.delayTime.setValueAtTime(seconds, now + 0.25);
     else delay.delayTime.setTargetAtTime(seconds, now, 0.3);
     dull.frequency.setTargetAtTime((wet ? 1600 : 5200) / (1 + far / 18), now, 0.2);
-    gain.gain.setTargetAtTime(LEVEL * (1 - far / REACH) ** 1.5, now + (other ? 0.26 : 0), 0.2);
+    gain.gain.setTargetAtTime(gives(far) * even, now + (other ? 0.26 : 0), 0.2);
   }
 
   /** In a room or a hull, whose own answer is all there is. */

@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { audioCueId, regionId, type RegionId, regionDefinitionSchema } from '../contracts';
 import regions from '../../content/_mock/regions/mock_regions.json';
 import { computed, takes } from './computed';
+import type { Led } from './corners';
 import { recorded } from './recorded';
 import { WebAudio, regionAmbience, diveCue } from './web-audio';
 
@@ -376,4 +377,73 @@ it('distinguishes breath transitions without repeating bands or camera cues', ()
   expect(diveCue('recovering', 'ready')).toBe('breath_full');
   expect(diveCue('ascending', 'ready')).toBeNull();
   expect(diveCue('ready', 'ready')).toBeNull();
+});
+
+it('lets a long call go along with the mouth that it comes out of, until it is over', async () => {
+  const param = () => ({
+    ...{ value: 0, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() },
+    ...{ setTargetAtTime: vi.fn(), cancelScheduledValues: vi.fn() },
+  });
+  const node = () => ({ connect: vi.fn((to: unknown) => to), disconnect: vi.fn(), gain: param() });
+  const players: { onended: (() => void) | null }[] = [];
+  vi.stubGlobal('fetch', () => Promise.resolve(new Response(new ArrayBuffer(8))));
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      state = 'running';
+      currentTime = 0;
+      sampleRate = 8000;
+      destination = node();
+      createDynamicsCompressor = desk().createDynamicsCompressor;
+      createWaveShaper = desk().createWaveShaper;
+      createChannelSplitter = desk().createChannelSplitter;
+      createChannelMerger = desk().createChannelMerger;
+      createDelay = desk().createDelay;
+      createPanner = desk().createPanner;
+      createBiquadFilter = () => ({ ...node(), frequency: param(), Q: param() });
+      createGain = node;
+      createBuffer = () => ({ copyToChannel: vi.fn() });
+      decodeAudioData = () => Promise.resolve({ duration: 3 });
+      createBufferSource = () => {
+        const player = {
+          ...{ ...node(), playbackRate: param(), start: vi.fn(), stop: vi.fn() },
+          onended: null,
+        };
+        players.push(player);
+        return player;
+      };
+      resume = () => Promise.resolve();
+      close = () => Promise.resolve();
+    },
+  );
+  const audio = new WebAudio();
+  const move = vi.fn();
+  const led = { plain: true, veil: 0, manner: { carry: 1 }, where: () => [0, 0, 0], move };
+  audio.attach(
+    { connect: () => undefined, placed: 3 },
+    {
+      pass: (source: AudioNode) => source,
+      lead: () => led as unknown as Led,
+    },
+  );
+  await audio.resume();
+  expect(audio.spare).toBe(25);
+  const mouth: [number, number, number] = [0, 0, 0];
+  await vi.waitFor(() => {
+    audio.play(audioCueId('giant_roar'), { position: [0, 0, 0], along: () => mouth });
+    expect(players).toHaveLength(1);
+  });
+  expect(audio.spare).toBe(24);
+  mouth[2] = 7;
+  audio.update(0.02);
+  expect(move).toHaveBeenLastCalledWith([0, 0, 7]);
+  // It has gone from the world, and its voice stays where it was.
+  mouth[0] = Infinity;
+  audio.update(0.02);
+  expect(move).toHaveBeenCalledTimes(1);
+  mouth[0] = 0;
+  players[0]?.onended?.();
+  audio.update(0.02);
+  expect(move).toHaveBeenCalledTimes(1);
+  expect(audio.spare).toBe(25);
 });

@@ -63,6 +63,11 @@ export class Stoop {
     return this.rover.push;
   }
 
+  /** Where its voice comes out. */
+  get mouth(): Vec3 {
+    return this.spine[0] ?? this.rover.position;
+  }
+
   get home(): Vec3 {
     return this.ground.at;
   }

@@ -17,6 +17,8 @@ export interface SoundLayer {
     library: Library,
     field: Field,
   ): void;
+  /** How many of its sounds have a place that each ear hears in its own way, where that counts. */
+  readonly placed?: number;
   /** Where what this engine sends out into the water goes, once this has joined the mix. */
   outside?(engine: string): AudioNode | null;
 }

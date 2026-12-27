@@ -6,7 +6,7 @@
   border-top: 1px solid var(--line);
 }
 .mic-meter[hidden],
-.setting-groups .mic-meter + label[hidden],
+.setting-groups .mic-meter ~ :is(label, p)[hidden],
 .mic-mark[hidden] {
   display: none;
 }

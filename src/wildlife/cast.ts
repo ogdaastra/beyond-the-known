@@ -117,21 +117,22 @@ export class Cast<Habit extends CreatureHabit> {
 
   /**
    * A call. Its caption comes back only after `again` seconds without one. `voice` is which of its
-   * kind that was, and how large.
+   * kind that was, and how large. A `live` one goes on coming from wherever `at` is by then.
    */
-  sing(name: string, at: Vec3, again = 60, voice?: Speaker): void {
+  sing(name: string, at: Vec3, again = 60, voice?: Speaker, live = false): void {
     const now = this.time.value;
     const last = this.said.get(name);
     const quiet = last !== undefined && now >= last && now - last < again;
     if (!quiet) this.said.set(name, now);
-    this.cue(quiet ? `${name}_on` : name, at, voice);
+    this.cue(quiet ? `${name}_on` : name, at, voice, live);
   }
 
-  cue(name: string, [x, y, z]: Vec3, voice?: Speaker): void {
+  cue(name: string, at: Vec3, voice?: Speaker, live = false): void {
     this.services.bus.emit('audio:cue', {
       cue: audioCueId(name),
-      position: [x, y, z],
+      position: [...at],
       ...(voice && { voice }),
+      ...(live && { along: () => at }),
     });
   }
 
