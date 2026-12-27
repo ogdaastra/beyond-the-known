@@ -63,6 +63,9 @@ const leaves: Speck = {
 const green: ReadonlySet<GroundSample['kind']> = new Set(['soil', 'moss']);
 const bare: ReadonlySet<GroundSample['kind']> = new Set(['rock', 'gravel']);
 
+/** So quiet, and none of it dares to go on. */
+const UNEASY = 0.3;
+
 export interface Listener {
   /** In a room that somebody has built, or in a craft. */
   readonly walls: (at: Vec3) => boolean;
@@ -73,7 +76,7 @@ export interface Listener {
 /**
  * What goes on round the explorer with no part in anything: gusts and pushes of water that go by,
  * leaves after a gust, drops in a cave, stones on a slope. It comes from every side, and it is the
- * first to stop when something large is near.
+ * first to stop when something large is near, on that side before any other.
  */
 export function allRound(
   audio: WebAudio,
@@ -90,10 +93,9 @@ export function allRound(
     const cue = cues[Math.floor(random() * cues.length)];
     if (!cue) return;
     const [turn, away] = [random() * 2 * PI, rest(far)];
-    audio.play(audioCueId(cue), {
-      position: [x + away * sin(turn), y + rest(lift), z + away * cos(turn)],
-      volume: rest(volume),
-    });
+    const position: Vec3 = [x + away * sin(turn), y + rest(lift), z + away * cos(turn)];
+    if (audio.quietAt(position) <= UNEASY)
+      audio.play(audioCueId(cue), { position, volume: rest(volume) });
   };
 
   /** Past one side of them, and under water also over or under them. */
@@ -102,6 +104,13 @@ export function allRound(
     const aside = (random() < 0.5 ? -1 : 1) * (2 + 5 * random());
     const above = wet ? 10 * random() - 5 : 1 + 4 * random();
     const middle: Vec3 = [x + aside * cos(along), y + above, z + aside * sin(along)];
+    // None of them comes from where it has gone quiet, or goes there.
+    const quiet = [-1, 0, 1].some((on) => {
+      const run = on * (wet ? push : gust).run;
+      const [mx, my, mz] = middle;
+      return audio.quietAt([mx + run * heading[0], my, mz + run * heading[2]]) > UNEASY;
+    });
+    if (quiet) return false;
     return passers.go(wet ? push : gust, middle, heading, loud);
   };
 
@@ -115,7 +124,7 @@ export function allRound(
       lookIn = 0.2;
       const at = render.camera.position.toArray();
       // The rooms of the deep have voices of their own, and one of them has none.
-      if (quiet() > 0.3 || walls(at) || inSounding([...at])) {
+      if (quiet() > UNEASY || walls(at) || inSounding([...at])) {
         passIn = max(passIn, 3);
         speckIn = max(speckIn, 2);
         return;
