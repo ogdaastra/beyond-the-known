@@ -1,4 +1,4 @@
-import { MENU, reach, type Box } from '../core';
+import { lying, MENU, reach, type Box } from '../core';
 import './pad-menu.css';
 
 /** Where each button goes. The left stick moves about like the four of the cross. */
@@ -194,12 +194,22 @@ export class PadMenus {
         return;
       }
     }
+    const best = lying(dialog, () => this.nearest(dialog, on, way));
+    // Of the tabs only the one that is open is a place to be.
+    const tab = !on?.matches('[role="tab"]') && best?.matches('[role="tab"]');
+    this.focus(
+      (tab && best?.closest('[role="tablist"]')?.querySelector<HTMLElement>(OPEN)) || best,
+    );
+  }
+
+  private nearest(
+    dialog: HTMLElement,
+    on: HTMLElement | null,
+    way: readonly [number, number],
+  ): HTMLElement | undefined {
     const from = on?.getBoundingClientRect() ?? this.last;
     const all = this.controls(dialog);
-    if (!from) {
-      this.focus(all[0]);
-      return;
-    }
+    if (!from) return all[0];
     let best: HTMLElement | undefined;
     let least = Infinity;
     for (const each of all) {
@@ -211,11 +221,7 @@ export class PadMenus {
       least = far;
       best = each;
     }
-    // Of the tabs only the one that is open is a place to be.
-    const tab = !on?.matches('[role="tab"]') && best?.matches('[role="tab"]');
-    this.focus(
-      (tab && best?.closest('[role="tablist"]')?.querySelector<HTMLElement>(OPEN)) || best,
-    );
+    return best;
   }
 
   private focus(next: HTMLElement | undefined): void {
@@ -224,7 +230,13 @@ export class PadMenus {
     // Not in every browser's types yet. Where it is not known the style sheet does the same.
     next.focus({ focusVisible: true });
     next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    this.last = next.getBoundingClientRect();
+    this.stay(next);
+  }
+
+  private stay(on: HTMLElement): void {
+    const box = () => on.getBoundingClientRect();
+    const dialog = on.closest<HTMLElement>(MENU);
+    this.last = dialog ? lying(dialog, box) : box();
   }
 
   /** Left and right move a slider and go through a list of choices. */
@@ -268,7 +280,7 @@ export class PadMenus {
       this.go(dialog, [0, 1]);
       return;
     }
-    this.last = on.getBoundingClientRect();
+    this.stay(on);
     // It goes in under a finger that is not there.
     on.dispatchEvent(new Event('pad:press', { bubbles: true }));
     on.setAttribute('data-pressed', '');
