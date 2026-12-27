@@ -2,6 +2,7 @@ import type { Color, Quaternion, Vector3 } from 'three';
 import { z } from 'zod';
 import type { ItemAmount, ItemDefinition, Vec3, VehicleDefinition } from '../contracts';
 import { craftClass } from './crafts';
+import { Growth, growthSchema } from './fouling/growth';
 import { Inventory, type Slot, type StackSize, slotSchema } from './inventory';
 import { Livery, liverySchema } from './livery/livery';
 import { FLOAT, type Traits } from './manta';
@@ -72,6 +73,8 @@ export const vesselSchema = z.object({
   life: lifeSchema.optional(),
   /** Its paint and its name. Left out, it is as the yard sent it. */
   livery: liverySchema.optional(),
+  /** What the sea has left on it. Left out, it is clean. */
+  growth: growthSchema.optional(),
 });
 export type VesselSave = z.infer<typeof vesselSchema>;
 
@@ -190,6 +193,8 @@ export class Vessel {
   readonly life: Life | null;
   /** Its paint and what it is called. Only that same hull takes any. */
   readonly livery: Livery | null;
+  /** What grows on it, out there. */
+  readonly growth: Growth | null;
 
   constructor(
     readonly id: number,
@@ -209,6 +214,7 @@ export class Vessel {
     const [x, , z] = position;
     this.life = definition.craft === 'manta' ? new Life(lot(id + x * 0.71 + z * 1.37)) : null;
     this.livery = definition.craft === 'manta' ? new Livery() : null;
+    this.growth = definition.craft === 'manta' ? new Growth() : null;
   }
 
   /** What somebody has called it, or else what it is. It goes after "the" in any sentence. */
@@ -523,6 +529,7 @@ export class Fleet {
         life: vessel.life.capture(),
       }),
       ...(vessel.livery && !vessel.livery.plain && { livery: vessel.livery.capture() }),
+      ...(vessel.growth?.age && { growth: vessel.growth.capture() }),
     }));
   }
 
@@ -555,6 +562,7 @@ export class Fleet {
       vessel.decor.push(...data.decor);
       if (data.life) vessel.life?.restore(data.life);
       if (data.livery) vessel.livery?.restore(data.livery);
+      if (data.growth) vessel.growth?.restore(data.growth);
       this.vessels.push(vessel);
     }
   }
