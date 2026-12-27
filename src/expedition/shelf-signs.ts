@@ -26,6 +26,7 @@ export const shelfSigns = {
   organic: 'M12 21V9M12 13Q6 13 5 6q7 0 7 7Zm0-3q0-6 7-7 0 7-7 7',
   rare: 'M7 4h10l4 6-9 11L3 10ZM3 10h18M9 10l3 11 3-11-3-6Z',
   equipment: 'M7 21V10a5 5 0 0 1 10 0v11ZM10 5V3h4v2M10 13h4v4h-4Z',
+  keepsake: 'M4 10h16v10H4ZM3 6h18v4H3ZM12 6v14M12 6Q6 5 8 3q3-1 4 3 1-4 4-3 2 2-4 3',
   arrival_basin: 'M2 9q5 0 6 5t4 5q3 0 4-5t6-5M9 9q3-2 6 0',
   submerged_ruins: 'M4 21h16M6 21V9m4 12V12m4 9V7m4 14v-6M4 5q4-3 8 0t8 0',
   silent_city: 'M3 21h18M5 21V11h4v10M10 21V4h4v17M15 21v-8h4v8M12 8v.1m0 3.900v.1',

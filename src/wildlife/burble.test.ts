@@ -11,7 +11,7 @@ const BED = -14;
 const GAZE: Vec3 = [0, 0, -1];
 
 /** Quiet water over a level bed, with somebody in it. */
-function meet({ index = 0, from = [0, BED + 3, 12] as Vec3 } = {}) {
+function meet({ index = 0, from = [0, BED + 3, 12] as Vec3, strokes = 0 } = {}) {
   const visitor = {
     ...{ position: [...from] as Point, velocity: [0, 0, 0] as Point, speed: 0 },
     ...{ near: true, under: true, craft: false, noise: 0, cover: 0, quiet: 1 },
@@ -31,6 +31,7 @@ function meet({ index = 0, from = [0, BED + 3, 12] as Vec3 } = {}) {
     ...{ floor: () => BED, stir: () => undefined, halo: () => undefined },
   } satisfies Sea;
   const one = new Burble({ at: [0, BED + 1.5, 0], radius: 6, count: 1 }, index);
+  one.bond.strokes = strokes;
   const said: BurbleCall[] = [];
   const moods: BurbleMood[] = [];
   const run = (seconds: number, each?: () => boolean | undefined) => {
@@ -236,6 +237,128 @@ describe('the one that asks to be stroked', () => {
     const { one } = meet();
     one.mood = 'asking';
     expect(one.offers(IN_REACH + 0.1)).toBe(false);
+  });
+});
+
+describe('one that knows somebody', () => {
+  const friend = (index = 0, from?: Vec3) => meet({ index, strokes: 12, ...(from && { from }) });
+  /** Up to where it asks. */
+  const greeted = (index = 0) => {
+    const it = friend(index);
+    it.run(40, () => it.one.mood === 'asking');
+    expect(it.one.mood).toBe('asking');
+    return it;
+  };
+
+  it('sees who it is from further off, and is with them sooner', () => {
+    const from: Vec3 = [0, BED + 3, 15];
+    const time = (strokes: number) => {
+      const ways = Array.from({ length: 12 }, (_, index) => meet({ index, from, strokes }))
+        .map((it) => {
+          let t = 0;
+          let left = 0;
+          it.run(40, () => {
+            t += STEP;
+            if (it.one.mood === 'home') left = t;
+            return it.one.mood === 'asking';
+          });
+          return it.moods.includes('peeking') ? null : { way: t - left, moods: it.moods };
+        })
+        .filter((one) => one !== null);
+      return { ways, mean: ways.reduce((sum, { way }) => sum + way, 0) / ways.length };
+    };
+    const [stranger, known] = [time(0), time(12)];
+    // It stops first to see who that is, and still wins.
+    for (const { moods } of known.ways) expect(moods).toContain('knowing');
+    for (const { moods } of stranger.ways) expect(moods).not.toContain('knowing');
+    expect(known.mean).toBeLessThan(stranger.mean);
+    expect(known.ways.length).toBeGreaterThan(stranger.ways.length);
+    const far = friend(0, [0, BED + 3, 22]);
+    far.run(20, () => far.one.mood === 'coming');
+    expect(far.one.mood).toBe('coming');
+  });
+
+  it('lies down beside somebody who stays, and sleeps until they move', () => {
+    const { one, run, far, visitor, said } = greeted();
+    run(120, () => one.mood === 'dozing' && one.mien[0] > 0.95);
+    expect(one.mood).toBe('dozing');
+    run(14);
+    expect(said).toContain('doze');
+    expect(far()).toBeLessThan(2);
+    // In front of them, and not under their feet.
+    expect(one.rover.position[2]).toBeLessThan(visitor.position[2] - 0.3);
+    visitor.position[2] += 4;
+    run(1);
+    expect(one.mood).not.toBe('dozing');
+    expect(one.mien[0]).toBeLessThan(0.3);
+  });
+
+  it('goes home from anybody when a storm is near, and leaves what it was bringing', () => {
+    for (const mood of ['asking', 'dozing', 'rooting'] as const) {
+      const { sea, one, run } = greeted();
+      if (mood === 'rooting') one.fetch(sea, [0, BED + 3, 12]);
+      run(120, () => one.mood === mood);
+      expect(one.mood).toBe(mood);
+      one.present = 'anything';
+      sea.around = { ...sea.around, omen: 1 };
+      run(STEP);
+      expect(one.mood).toBe('leaving');
+      expect(one.present).toBeNull();
+    }
+  });
+
+  it('looks after somebody who leaves, and then goes home', () => {
+    const { one, run, visitor, moods } = greeted();
+    run(40, () => {
+      visitor.position[2] += 3 * STEP;
+      return one.mood === 'parting';
+    });
+    expect(one.mood).toBe('parting');
+    run(2);
+    const [x, , z] = one.rover.nose;
+    const [px, , pz] = one.rover.position;
+    const off = Math.hypot(visitor.position[0] - px, visitor.position[2] - pz);
+    expect((x * (visitor.position[0] - px) + z * (visitor.position[2] - pz)) / off).toBeGreaterThan(
+      0.6,
+    );
+    visitor.position[2] = 200;
+    run(6);
+    expect(moods.at(-1)).toBe('leaving');
+  });
+
+  it('gets something out of the bed, and holds it out', () => {
+    const { one, sea, run, visitor, moods, far } = greeted();
+    expect(one.fetch(sea, visitor.position)).toBe(true);
+    let lowest = 0;
+    run(20, () => {
+      if (one.mood === 'rooting') lowest = Math.min(lowest, one.rover.position[1]);
+      if (one.mood === 'coming') one.present ??= 'shell';
+      return one.mood === 'asking';
+    });
+    expect(moods).toContain('rooting');
+    expect(lowest).toBeLessThan(BED + 0.9);
+    run(2);
+    expect([one.gives(far()), one.offers(far()), one.pet()]).toEqual([true, false, false]);
+    expect(one.mien[2]).toBeGreaterThan(0.8);
+    one.taken();
+    run(0.1);
+    expect([one.mood, one.present]).toEqual(['glad', null]);
+  });
+
+  it('puts it down for somebody who does not take it, and starts at a rush all the same', () => {
+    const it = greeted();
+    it.one.present = 'shell';
+    let dropped = 0;
+    it.run(70, () => {
+      dropped += Number(it.one.drops);
+      if (it.one.drops) it.one.present = null;
+      return false;
+    });
+    expect(dropped).toBe(1);
+    const other = greeted(1);
+    [other.visitor.velocity[2], other.visitor.speed] = [-6, 6];
+    other.run(0.1);
+    expect(other.one.mood).toBe('fled');
   });
 });
 

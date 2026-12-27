@@ -120,6 +120,7 @@ import { Deposits } from './expedition/deposits';
 import { Waysides } from './expedition/wayside';
 import { Fragments } from './expedition/fragments';
 import { ItemFeed } from './expedition/item-feed';
+import { Keepsakes } from './expedition/keepsakes';
 import { Outing } from './expedition/outing';
 import { HULL, type Vessel } from './expedition/fleet';
 import { OutingSystem } from './expedition/outing-system';
@@ -1851,9 +1852,12 @@ async function boot(): Promise<void> {
             offScan?.();
           };
         },
+        accept: (id, site) => interaction.register(id, 'use', site, () => ({ text: 'Take it' })),
+        ...(kit && { presents: new Keepsakes(kit, render) }),
       },
       sea,
     );
+    persistence.register(openLife.bonds.saveProvider());
     tenants = new Tenants(sea, openLife);
     const giants = new GiantLife(senses, sea);
     const slopes = new SlopeLife(senses, sea);
