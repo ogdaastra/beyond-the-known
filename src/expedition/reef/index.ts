@@ -267,7 +267,7 @@ export class Reefs implements GameSystem {
     const hull = yield* planOf(
       {
         ...{ seed, own: piece.id, skin: own, zones, surface },
-        ...{ most: inside ? 3.4 : 0.4, budget: 1350, stands: 1.2 },
+        ...{ most: inside ? 3.4 : 0.4, budget: 1080, stands: 1.2 },
       },
       guests,
     );
@@ -277,7 +277,7 @@ export class Reefs implements GameSystem {
       ? yield* planOf(
           {
             ...{ seed: seed + 1, own: null, skin: strip, zones, surface },
-            ...{ most: 2.4, budget: 800, stands: 0.6 },
+            ...{ most: 2.4, budget: 650, stands: 0.6 },
           },
           guests,
         )

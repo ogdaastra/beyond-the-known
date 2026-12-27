@@ -181,7 +181,7 @@ it('puts the plants on the hull, and the first of them first', () => {
   const work = planOf(
     {
       ...{ seed: 5, own: piece.id, skin: skinOf(hull, 7), zones, surface: 14 },
-      ...{ most: 3.4, budget: 1350, stands: 1.2 },
+      ...{ most: 3.4, budget: 1080, stands: 1.2 },
     },
     guestsOf(mixture, look),
   );
