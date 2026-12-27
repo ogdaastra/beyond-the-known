@@ -44,6 +44,7 @@ import {
   type SkyService,
   type SurvivalService,
   type Vec3,
+  type Vision,
   type WaterSurface,
 } from '../contracts';
 import type { Waves } from '../core';
@@ -69,6 +70,7 @@ import { createRoomWater } from './room-water';
 import { RealmLight } from './realm';
 import { createFrost } from './frost';
 import { createVisor } from './visor';
+import { createSights } from './sights';
 import { createSweep } from './sweep';
 
 import type { Weather } from './weather';
@@ -192,6 +194,8 @@ export function createThreeRenderService(
   const scanGlow = createScanGlow();
   const roomWater = createRoomWater();
   const sweep = createSweep();
+  const sights = createSights();
+  let vision: Vision | null = null;
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
   const delivery = createDelivery();
@@ -649,6 +653,12 @@ export function createThreeRenderService(
     readyScanLight(ways) {
       scanGlow.ready(ways);
     },
+    takeGlimpse() {
+      return frame && outside === null ? sights.want() : Promise.resolve(null);
+    },
+    setVision(next) {
+      vision = next;
+    },
     async warm() {
       // A software renderer draws the first view no slower for having waited, only later. It makes
       // the simpler shapes a few at a time, between its first frames.
@@ -656,6 +666,7 @@ export function createThreeRenderService(
       curtains.warm(renderer);
       scanGlow.warm(renderer);
       roomWater.compile(renderer);
+      sights.compile(renderer);
       await warmScene(renderer, scene, camera);
       // Simpler shapes for everything that is here already, while nobody is waiting on a frame.
       scene.traverse((object) => {
@@ -678,6 +689,10 @@ export function createThreeRenderService(
     },
     render() {
       if ((window.devicePixelRatio || 1) !== lastDpr) resize();
+      if (vision) {
+        vision.draw(renderer);
+        return;
+      }
       seaLight.dive.focus(camera.position.x, camera.position.z, camera.position.y);
       water.ride(camera.position);
       seaLight.settle(camera.position, immersion, water.lifted(camera.position));
@@ -693,6 +708,7 @@ export function createThreeRenderService(
       if (hold > 0 && immersion > 0) camera.zoom *= 1 + 0.16 * hold;
       const changed = originalZoom !== camera.zoom || originalFar !== camera.far;
       if (changed) camera.updateProjectionMatrix();
+      const { far } = camera;
       camera.updateMatrixWorld();
       sea.level = water.level;
       sea.depth = immersion > 0 ? seaLight.uniforms.seaEyeDepth.value : 0;
@@ -767,6 +783,10 @@ export function createThreeRenderService(
       }
       detail.advance();
       delivery.advance(renderer);
+      if (sights.wanted)
+        frame?.lend(renderer, (drawn) => {
+          sights.take(renderer, drawn, camera.near, far, camera.fov);
+        });
       // Only what is held is told apart from the world, so without it nothing is smeared.
       const mine = outside === null;
       const smear = mine && view.filled ? sweep.trail(camera) : null;
@@ -799,7 +819,8 @@ export function createThreeRenderService(
       else sweep.stop();
     },
     pace(seconds) {
-      if (frame && governor.feed(seconds)) fit();
+      // Whatever they dream says nothing about how long the world takes.
+      if (frame && !vision && governor.feed(seconds)) fit();
     },
     resize,
     dispose() {
@@ -820,6 +841,7 @@ export function createThreeRenderService(
       shutter.dispose();
       scanGlow.dispose();
       roomWater.dispose();
+      sights.dispose();
       curtains.dispose();
       openSky.dispose();
       relief.dispose();

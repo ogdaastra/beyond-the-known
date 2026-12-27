@@ -203,6 +203,7 @@ export class WebAudio implements AudioService, GameSystem {
   private level = 1;
   private gentle = false;
   private held = 0;
+  private slept = 0;
   private listening: Listening = 'inzone';
   private readonly events = new AbortController();
   private readonly subscriptions: Unsubscribe[] = [];
@@ -255,6 +256,12 @@ export class WebAudio implements AudioService, GameSystem {
   /** How far their ears are shut, from 0 to 1. What comes from inside them is as loud as ever. */
   ears(shut: number) {
     this.desk?.ears(shut);
+  }
+
+  /** How soundly they sleep, from 0 to 1. The world and the music leave them alone. */
+  sleep(slept: number) {
+    this.slept = slept;
+    this.desk?.sleep(slept);
   }
 
   /** Say in words what can only be heard, to somebody who has captions on. */
@@ -433,6 +440,7 @@ export class WebAudio implements AudioService, GameSystem {
       this.desk = desk;
       desk.hush(this.quiet);
       desk.hold(this.held);
+      desk.sleep(this.slept);
       this.score?.connect(ctx, desk.music, this.events.signal);
       const { round } = desk.field('world');
       this.ambience = ctx.createGain();
