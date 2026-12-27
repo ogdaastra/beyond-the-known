@@ -173,6 +173,7 @@ import type { Home } from './expedition/habitats';
 import { Breakers } from './expedition/breakers';
 import { Horizons, type Shipyard } from './expedition/horizons';
 import { Waking } from './expedition/waking';
+import { Arrival } from './expedition/arrival';
 import { Memories, Night, TIRED } from './dream';
 import { FurnishPage, RefitPage } from './expedition/refit-page';
 import { findLook } from './expedition/find-look';
@@ -606,10 +607,11 @@ async function boot(): Promise<void> {
   let painting: PaintMenu | undefined;
   let seat: Seat | undefined;
   let waking: Waking | undefined;
+  let arrival: Arrival | undefined;
   let memories: Memories | undefined;
   let night: Night | undefined;
   /** The picture is taken from somewhere else than their own eyes. */
-  const elsewhere = () => (!!chase && chase.away > 0) || !!seat?.away;
+  const elsewhere = () => (!!chase && chase.away > 0) || !!seat?.away || !!arrival?.on;
   const keptOpen = streamed
     ? keepOpen(content.bundle, [
         {
@@ -953,9 +955,11 @@ async function boot(): Promise<void> {
 
   let lids: Eyelids | undefined;
   const playOpening = () => {
-    // The last page gives way to eyes that open. Shown again from the menu, it gives way to that.
-    if (!clock.paused) lids?.sleep();
-    showOpening(uiRoot, services, settings.values.captions);
+    showOpening(uiRoot, services, settings.values.captions, {
+      ...(arrival?.ready && { scene: arrival }),
+      // The last page gives way to eyes that open. Shown again from the menu, it gives way to that.
+      sleep: () => lids?.sleep(),
+    });
   };
   const lesson =
     streamed && !orbitOnly
@@ -1422,6 +1426,18 @@ async function boot(): Promise<void> {
       else benchMenu.open(bench);
     };
     const camp = new SurveyCraft(interaction, kit, open, still, BEAT);
+    arrival = new Arrival({
+      landing: streamed?.spawnPoint() ?? craftOrigin,
+      beat: BEAT,
+      still,
+      taken: elsewhere,
+      flow: (dt) => {
+        render.advanceWeather(dt);
+      },
+      pen: (seconds) => {
+        camp.filmed = seconds;
+      },
+    });
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
     const house = habitats;
     const roars = (cue: AudioCueId) => roarCues.has(cue);
@@ -1890,6 +1906,8 @@ async function boot(): Promise<void> {
       seat.home,
       waking,
       waking.home,
+      arrival,
+      arrival.home,
       memories,
       night,
       builder,
