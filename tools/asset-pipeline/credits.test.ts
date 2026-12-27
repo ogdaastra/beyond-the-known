@@ -6,6 +6,9 @@ import { model } from './model';
 
 const generated = kit.map(({ name }) => 'models/modular/' + name + '.glb');
 
+/** What a source may be free under. The text of Apache-2.0 has to lie beside what is under it. */
+const FREE = new Set(['CC0', 'Public domain', 'Apache-2.0']);
+
 function checkCredits(markdown: string, files: string[]) {
   const remaining = new Set(files);
   const claimed = new Set<string>();
@@ -21,7 +24,7 @@ function checkCredits(markdown: string, files: string[]) {
     if (!line.endsWith('|') || cells.length !== 4 || !path || !source || !author)
       throw new Error('Incomplete credit ' + line);
     // Something made from several recordings names each of them, and what each is free under.
-    if (licence?.split(' + ').every((each) => each === 'CC0' || each === 'Public domain')) {
+    if (licence?.split(' + ').every((each) => FREE.has(each))) {
       if (source.split(' + ').some((page) => !/^https:\/\/\S+$/.test(page) || !URL.canParse(page)))
         throw new Error('Missing source page for ' + path);
     } else if (licence !== 'Self-made') throw new Error('Unsupported licence for ' + path);

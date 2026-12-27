@@ -1,4 +1,6 @@
 import type { Vec3 } from '../contracts';
+import { closeness, PARTS, REACH, WARMTH, warmth } from './closeness';
+import type { Seat, WornEars } from './worn-ears';
 
 /** Where somebody's ears are, and which way they face. */
 export interface Head {
@@ -69,6 +71,17 @@ export function heeded(level: number, cosine: number, heed: number): number {
 
 type Both = readonly [left: number, right: number];
 
+/** Metres at which something that was close is not any more. A little further off than where it began. */
+const LEAVES = 1.15 * REACH;
+/** Metres to something that has no distance. */
+const NOWHERE = 100;
+
+/** What closeness adds to one way of hearing a sound. Whatever is further off has none of these. */
+interface Near {
+  readonly warm: BiquadFilterNode;
+  readonly ears: readonly { readonly high: BiquadFilterNode; readonly level: GainNode }[];
+}
+
 /** One way of hearing a sound: a panner, and how much each ear's share of it is held up. */
 interface Side {
   /** Shut, nothing goes in, and a panner with nothing in it costs nothing. */
@@ -78,6 +91,7 @@ interface Side {
   readonly holds: readonly DelayNode[];
   readonly fade: GainNode;
   readonly nodes: readonly AudioNode[];
+  readonly near: Near | null;
   way: Vec3;
   /** Whole samples. Anything in between takes the edge off a sound. */
   late: Both;
@@ -112,6 +126,10 @@ export class Point {
   private aimed: Both = [0, 0];
   private slid: Both = [0, 0];
   private since = 0;
+  private begun = false;
+  /** Its place among what is heard through real ears, and where it was last said to be. */
+  private seat: Seat | null = null;
+  private said: readonly [way: Vec3, far: number] | null = null;
 
   constructor(
     private readonly context: BaseAudioContext,
@@ -120,6 +138,9 @@ export class Point {
     private readonly output: AudioNode,
     private head: Head,
     private readonly dropped: (point: Point) => void,
+    /** Somebody's ears in place of the browser's own, and where what they hear goes. */
+    private ears: WornEars | null = null,
+    private readonly bare: AudioNode = output,
   ) {
     this.input = context.createGain();
   }
@@ -150,10 +171,18 @@ export class Point {
     this.look();
   }
 
-  fit(model: PanningModelType): void {
+  fit(model: PanningModelType, ears: WornEars | null = null): void {
     if (!this.model) return;
+    const other = ears !== this.ears || (!!ears && model !== this.model);
     this.model = model;
     this.aimed = this.slid = [0, 0];
+    if (other) {
+      this.input.disconnect();
+      this.leave();
+      this.ears = ears;
+      for (const side of this.sides.splice(0)) this.undo(side);
+      this.live = this.busyUntil = 0;
+    }
     for (const side of this.sides) {
       side.panner.panningModel = model;
       side.late = this.late(side.way);
@@ -164,8 +193,36 @@ export class Point {
 
   drop(): void {
     this.input.disconnect();
-    for (const { nodes } of this.sides) for (const node of nodes) node.disconnect();
+    this.leave();
+    for (const side of this.sides) this.undo(side);
     this.dropped(this);
+  }
+
+  private undo({ nodes }: Side): void {
+    for (const node of nodes) node.disconnect();
+  }
+
+  private leave(): void {
+    this.seat?.leave();
+    this.seat = this.said = null;
+  }
+
+  /** Through somebody's ears, if they have any to spare. */
+  private sit(way: Vec3, far: number): boolean {
+    const { ears, model, said } = this;
+    if (!ears || model !== 'HRTF') return false;
+    if (!this.seat) {
+      // Whatever began without one goes on without one.
+      if (this.sides.length) return false;
+      this.seat = ears.seat(this.bare);
+      if (!this.seat) return false;
+      this.input.connect(this.seat.node, 0, this.seat.input);
+    }
+    const near = Math.min(far, LEAVES);
+    if (said && dot(said[0], way) > 0.99999 && Math.abs(said[1] - near) < 0.004) return true;
+    this.said = [way, near];
+    this.seat.aim(way, near);
+    return true;
   }
 
   private look(): void {
@@ -177,18 +234,31 @@ export class Point {
       ? [position[0] - head.at[0], position[1] - head.at[1], position[2] - head.at[2]]
       : this.direction;
     const seen = unit([dot(from, head.right), dot(from, head.up), -dot(from, head.ahead)]);
-    if (position) this.carry(Math.hypot(...from), -seen[2], now);
+    const far = position ? Math.hypot(...from) : NOWHERE;
+    if (position) this.carry(far, -seen[2], now);
+    this.begun = true;
     // Right between the ears it has no direction, and ahead is as good as any.
     const way: Vec3 = dot(seen, seen) > 0.5 ? seen : [0, 0, -1];
+    if (this.sit(way, far)) return;
     this.slide(way, now);
     const live = sides[this.live];
     if (!live) {
-      sides.push(this.side(way, 1));
+      sides.push(this.side(way, 1, this.model === 'HRTF' && far < REACH ? far : null));
       return;
     }
-    if (now < this.busyUntil || dot(live.way, way) > SAME) return;
+    const close = this.model === 'HRTF' && far < (live.near ? LEAVES : REACH);
+    for (const { near } of sides) if (near) this.approach(near, way, far, now);
+    if (now < this.busyUntil || (dot(live.way, way) > SAME && !!live.near === close)) return;
     const next = 1 - this.live;
-    const other = (sides[next] ??= this.side(way, 0));
+    let other = sides[next];
+    if (other && !!other.near !== close) {
+      // Nobody hears that one now, so it can be made anew.
+      this.input.disconnect(other.feed);
+      this.undo(other);
+      other = undefined;
+    }
+    other ??= this.side(way, 0, close ? far : null);
+    sides[next] = other;
     this.aim(other, way, now);
     const [begins, ends] = [now + SETTLES, now + SETTLES + TAKES_OVER];
     other.feed.gain.setValueAtTime(1, now);
@@ -233,7 +303,7 @@ export class Point {
     const { refDistance: near, rolloffFactor, input, head } = this;
     const left = near / (near + rolloffFactor * (Math.max(far, near) - near));
     const level = heeded(left, ahead, head.heed ?? 0);
-    if (!this.sides.length) input.gain.value = level;
+    if (!this.begun) input.gain.value = level;
     else if (Math.abs(level - this.level) < 0.003 * this.level) return;
     else input.gain.setTargetAtTime(level, now, NEARS);
     this.level = level;
@@ -257,7 +327,40 @@ export class Point {
     [positionX.value, positionY.value, positionZ.value] = way;
   }
 
-  private side(way: Vec3, open: 0 | 1): Side {
+  /** Follows something that is close. At arm's length there is nothing left of all this. */
+  private approach({ warm, ears }: Near, [x]: Vec3, far: number, now: number | null): void {
+    const to = (param: AudioParam, value: number) => {
+      if (now === null) param.value = value;
+      else param.setTargetAtTime(value, now, NEARS);
+    };
+    to(warm.gain, warmth(far));
+    for (const [i, { high, level }] of ears.entries()) {
+      const close = closeness(far, i ? x : -x);
+      to(high.gain, close.high - close.low);
+      to(level.gain, 10 ** (close.low / 20));
+    }
+  }
+
+  private near(way: Vec3, far: number): Near {
+    const { context } = this;
+    const shelf = (type: BiquadFilterType, hertz: number) => {
+      const filter = context.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = hertz;
+      return filter;
+    };
+    const ears = [0, 1].map(() => {
+      const [high, level] = [shelf('highshelf', PARTS), context.createGain()];
+      high.connect(level);
+      return { high, level };
+    });
+    const near = { warm: shelf('lowshelf', WARMTH), ears };
+    this.approach(near, way, far, null);
+    return near;
+  }
+
+  /** `far` is null for everything that is not close. */
+  private side(way: Vec3, open: 0 | 1, far: number | null): Side {
     const { context, input, output, model } = this;
     const [feed, fade] = [context.createGain(), context.createGain()];
     feed.gain.value = fade.gain.value = open;
@@ -266,9 +369,12 @@ export class Point {
     panner.rolloffFactor = 0;
     [panner.positionX.value, panner.positionY.value, panner.positionZ.value] = way;
     input.connect(feed);
-    feed.connect(panner);
+    const near = far === null ? null : this.near(way, far);
+    feed.connect(near?.warm ?? panner);
+    near?.warm.connect(panner);
     fade.connect(output);
     const nodes: AudioNode[] = [feed, panner, fade];
+    if (near) nodes.push(near.warm, ...near.ears.flatMap(({ high, level }) => [high, level]));
     const holds: DelayNode[] = [];
     if (model) {
       const [split, both] = [context.createChannelSplitter(2), context.createChannelMerger(2)];
@@ -279,11 +385,13 @@ export class Point {
         const delay = context.createDelay(2 * HELD);
         delay.delayTime.value = HELD;
         split.connect(delay, ear);
-        delay.connect(both, 0, ear);
+        const close = near?.ears[ear];
+        if (close) delay.connect(close.high);
+        (close?.level ?? delay).connect(both, 0, ear);
         holds.push(delay);
         nodes.push(delay);
       }
     } else panner.connect(fade);
-    return { feed, panner, holds, fade, nodes, way, late: this.late(way) };
+    return { feed, panner, holds, fade, nodes, near, way, late: this.late(way) };
   }
 }

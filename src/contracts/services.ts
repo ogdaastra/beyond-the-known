@@ -886,6 +886,26 @@ export interface AudioHandle {
 /** What somebody listens with. The first is Sony's INZONE H6 Air, which has a tuning of its own. */
 export type Listening = 'inzone' | 'headphones' | 'speakers';
 
+/** Somebody's ears, by name. The `usual` ones are those of the browser, for which the game was tuned. */
+export type Ears = string;
+
+/** One sound that runs round somebody's head, heard through one pair of ears or another. */
+export interface Audition {
+  readonly names: readonly Ears[];
+  /** How differently two of them hear, in decibels. */
+  unlike(one: Ears, other: Ears): number;
+  /** These can be listened to once it is done, and no others. */
+  ready(ears: readonly Ears[]): Promise<void>;
+  /** Null for none of them. */
+  listen(ears: Ears | null): void;
+  again(): void;
+  /** Degrees clockwise from straight ahead, and degrees up. */
+  where(): readonly [turn: number, lift: number];
+  /** Call it with every frame. */
+  update(): void;
+  stop(): void;
+}
+
 export interface AudioService {
   /** Browsers block audio until a user gesture; `resume` is called from the first input. */
   readonly unlocked: boolean;
@@ -898,6 +918,10 @@ export interface AudioService {
   soften?(on: boolean): void;
   /** What the sound is made for. All of it that has a direction is made anew. */
   listenOn?(listening: Listening): void;
+  /** Whose ears everything with a place is heard through. */
+  wear?(ears: Ears): void;
+  /** Everything else goes quiet until it is stopped. Null where nothing can be heard. */
+  audition?(): Promise<Audition | null>;
 }
 
 /** `lost` is one that was unplugged, and `refused` one that the browser or its user keeps shut. */

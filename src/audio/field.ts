@@ -1,5 +1,6 @@
 import type { Listening, Vec3 } from '../contracts';
 import { headOf, Point } from './point';
+import type { WornEars } from './worn-ears';
 
 /** A direction, by degrees clockwise from north and degrees above the horizon. */
 export function bearing(turn: number, lift: number): Vec3 {
@@ -174,6 +175,8 @@ export class Surround {
   private head = headOf([0, 0, 0], [0, 0, -1], [0, 1, 0]);
   private heed = 0;
   private model: PanningModelType = 'HRTF';
+  /** Real ears in place of those of the browser. */
+  private worn: WornEars | null = null;
 
   constructor(
     private readonly context: BaseAudioContext,
@@ -195,9 +198,29 @@ export class Surround {
     this.listening = listening;
     this.model = listening === 'speakers' ? 'equalpower' : 'HRTF';
     this.tuning.set(listening === 'inzone');
-    this.tuned.gain.value = listening === 'inzone' ? INZONE_LEVEL : 1;
-    for (const point of this.points) point.fit(this.model);
+    this.tuned.gain.value = this.level;
+    for (const point of this.points) point.fit(this.model, this.worn);
     for (const each of this.ears) this.fit(each);
+  }
+
+  /** Changes something about all of it at once, in a moment of silence. */
+  blink(change: () => void): void {
+    const { gain } = this.tuned;
+    gain.setTargetAtTime(0, this.context.currentTime, 0.012);
+    setTimeout(() => {
+      change();
+      gain.setTargetAtTime(this.level, this.context.currentTime, 0.04);
+    }, 60);
+  }
+
+  private get level(): number {
+    return this.listening === 'inzone' ? INZONE_LEVEL : 1;
+  }
+
+  /** Hears everything through somebody's ears from now on, or through the usual ones again. */
+  wear(ears: WornEars | null): void {
+    this.worn = ears;
+    for (const point of this.points) point.fit(this.model, ears);
   }
 
   /** Where the head is now, and which way it is turned. Call it with every frame. */
@@ -229,8 +252,10 @@ export class Surround {
       return ears.curve.input;
     };
     const anywhere = worn(output);
-    const point = (plain = false, to = plain ? output : anywhere) => {
-      const made = new Point(ctx, plain ? null : this.model, to, this.head, this.drop);
+    const point = (plain = false, to = plain ? output : anywhere, bare = output) => {
+      const ears = plain ? null : this.worn;
+      const model = plain ? null : this.model;
+      const made = new Point(ctx, model, to, this.head, this.drop, ears, bare);
       points.add(made);
       return made;
     };
@@ -262,7 +287,7 @@ export class Surround {
         both.connect(output);
         const around = worn(apart);
         for (const [i, way] of stands.entries()) {
-          const from = point(false, around);
+          const from = point(false, around, apart);
           from.toward(way);
           split.connect(from.input, i);
           // It has a direction and no distance, so nothing else ever changes how loud it is.

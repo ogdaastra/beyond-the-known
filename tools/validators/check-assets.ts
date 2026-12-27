@@ -10,6 +10,7 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   textures: ['.ktx2', '.png', '.jpg', '.webp'],
   shaders: ['.glsl', '.vert', '.frag'],
   film: ['.webm'],
+  ears: ['.bin'],
   audio: ['.ogg', '.mp3', '.m4a', '.wav'],
 };
 const ALWAYS_ALLOWED = ['.md', '.json', '.txt', '.gitkeep'];
