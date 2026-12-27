@@ -5,6 +5,7 @@ import { parseContent, type ContentFile } from '../../src/core';
 import { SUIT_METRES } from '../../src/expedition/survival';
 import { levels } from '../../src/world/sounding/plan';
 import type { Ground } from '../../src/world/terrain/ground';
+import { unguarded } from '../../tools/terrain/scatter/settled';
 import { readLand } from '../../tools/terrain/scatter/survey';
 
 const content = join(import.meta.dirname, '../../content');
@@ -26,10 +27,11 @@ beforeAll(async () => {
 
 const reach = (suit: string | null) =>
   SUIT_METRES + (items.find(({ id }) => id === suit)?.equipment?.effects.ratedMetres ?? 0);
-/** How much of a material lies between the surface and this many metres down. */
+/** How much of a material lies between the surface and this many metres down, where nothing guards it. */
 const within = (item: string, metres: number) =>
   deposits
-    .flatMap(({ yields, sites }) => {
+    .flatMap(({ id, yields, sites: all }) => {
+      const sites = all.slice(0, unguarded[id]);
       const each = yields.find((one) => one.item === item)?.count ?? 0;
       return sites.map(([x, z, , below]) => ({ each, y: ground.heightAt(x, z, below) ?? 0 }));
     })
