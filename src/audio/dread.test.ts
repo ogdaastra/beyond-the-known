@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import type { GameServices, Looming, Vec3 } from '../contracts';
 import { joined } from './chase';
 import { worldEdge, worldLevel } from './desk';
-import { Dread, fearOf, gloomOf, hushOf, lullOf, type Surrounds } from './dread';
+import { comfortOf, Dread, fearOf, gloomOf, hushOf, lullOf, type Surrounds } from './dread';
 import { facing, quietToward, type Lull } from './lull';
 
 const STEP = 1 / 20;
@@ -296,4 +296,30 @@ it('makes a heart faster where something was once, and leaves the sea as it is',
   state.place = { ...open, walls: 'home' };
   run(12);
   expect(dread.fear).toBeLessThan(0.05);
+});
+
+it('is most afraid of what it has never met, and at ease beside what it knows', () => {
+  const at = (far: number, strange?: number) =>
+    beast(far, strange === undefined ? {} : { strange });
+  expect(fearOf(at(18, 1))).toBeGreaterThan(2 * fearOf(at(18)));
+  expect(fearOf(at(18, 0.05))).toBeLessThan(0.06);
+  expect(hushOf(at(18, 1))).toBe(1);
+  expect(hushOf(at(18, 0.05))).toBeLessThan(0.3);
+  for (const strange of [0, 0.3, 1])
+    for (let far = 10; far < 80; far += 5)
+      expect(lullOf(at(far, strange))).toBeGreaterThanOrEqual(hushOf(at(far, strange)));
+  // An old friend makes a frightening place less so. Something they hardly know does not.
+  expect(comfortOf(at(15, 0.05))).toBeGreaterThan(0.9);
+  expect(comfortOf(at(15, 0.7))).toBe(0);
+  expect(comfortOf(at(15))).toBe(0);
+  const deep = { ...open, depth: 160 };
+  const [alone, together] = [sea(deep), sea(deep)];
+  together.state.all = [beast(15, { strange: 0.05, mood: 'spent' })];
+  for (const one of [alone, together]) one.run(1);
+  expect(together.dread.gloom).toBeLessThan(0.5 * alone.dread.gloom);
+  // Nobody gets used to a stranger while they wait for it.
+  const first = sea();
+  first.state.all = [beast(18, { strange: 1 })];
+  first.run(70);
+  expect(first.dread.fear).toBeGreaterThan(0.7);
 });

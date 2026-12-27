@@ -485,6 +485,7 @@ export class WebAudio implements AudioService, GameSystem {
             this.library,
             voices[engine],
             this.desk.field('near'),
+            this.layers.map((layer) => layer.outside?.(engine)).find(Boolean),
           );
           this.engines.set(engine, voice);
         }

@@ -259,6 +259,7 @@ import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
+import { passingRock } from './passing-rock';
 import { wetWeather } from './wet-weather';
 import { beatAnswers } from './beat-answers';
 import { handHearing, palmHum } from './hand-hearing';
@@ -1136,6 +1137,7 @@ async function boot(): Promise<void> {
   let fear = () => 0;
   let nerves = () => ({ fear: 0, struck: Infinity });
   let looming: () => readonly Looming[] = () => [];
+  let marvelled = () => false;
   /** Where something nearly had them. Their body does not forget. */
   const closeCalls = new CloseCalls(() => looming());
   let washed: (hard: number) => void = () => undefined;
@@ -2329,6 +2331,7 @@ async function boot(): Promise<void> {
         structures: () => [...(homeWalls?.all() ?? []), ...(cabs?.hulls() ?? [])],
         gnawed: (id, share) => vehicles?.gnawed(id, share),
         haunts: () => haunts(),
+        marvelled: () => marvelled(),
       },
       pod && {
         pod,
@@ -2381,6 +2384,7 @@ async function boot(): Promise<void> {
     );
     persistence.register(openLife.bonds.saveProvider());
     persistence.register(sea.familiars.saveProvider());
+    persistence.register(sea.regular.saveProvider());
     tenants = new Tenants(sea, openLife);
     const lost =
       kit &&
@@ -2619,6 +2623,14 @@ async function boot(): Promise<void> {
           walls: (at) => !!vehicles?.piloted || !!cabs?.aboard || !!enclosureAt(kit, at),
           quiet: hushed,
         }),
+        ...(vehicles
+          ? [
+              passingRock(audio, services, {
+                hull: () => (vehicles.piloted ? vehicles.outside() : null),
+                gentle: () => settings.values.softSounds,
+              }),
+            ]
+          : []),
         wetWeather(audio, services, {
           walls: wallsAt,
           underRock: () => ears.underRock,
@@ -2680,8 +2692,11 @@ async function boot(): Promise<void> {
           Math.min(
             deep?.great?.far ?? Infinity,
             large?.far ?? Infinity,
-            ...(sea?.giants ?? []).map(({ far }) => far),
+            // Something that frightens them half to death is no marvel yet.
+            ...(sea?.regular.stranger ? [] : (sea?.giants ?? [])).map(({ far }) => far),
           ),
+        stranger: () => sea?.meeting === 'stranger',
+        friend: () => sea?.meeting === 'friend',
         aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
         marvel: (strength, name) => {
           aloud?.marvel(strength, name);
@@ -2689,6 +2704,7 @@ async function boot(): Promise<void> {
       });
       audio.attach(music);
       persistence.register(director.saveProvider());
+      marvelled = () => director.knows('seen giant');
       systems.push(director);
     }
     if (pod) audio.followSwimmers(pod.members.map(({ voice }) => voice));

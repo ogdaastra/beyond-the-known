@@ -17,6 +17,8 @@ export interface SoundLayer {
     library: Library,
     field: Field,
   ): void;
+  /** Where what this engine sends out into the water goes, once this has joined the mix. */
+  outside?(engine: string): AudioNode | null;
 }
 
 /** What stands between a short sound and the ear: a wall, the water, the room it is heard in. */
