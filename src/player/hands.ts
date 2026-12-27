@@ -235,6 +235,13 @@ const SWAP = 0.17;
 const SETTLED = 0.8;
 /** Seconds for which a hand is limp that had to let go of something. */
 const SINKS = 0.9;
+/** Seconds in which hands go back that did something for no reason. */
+const EASES = 0.55;
+/** Seconds from one finger to the next while they drum, and from one roll of all four to the next. */
+const DRUM = [0.075, 0.46] as const;
+const ROLLS = 3;
+/** How far an arm goes out to keep somebody up for whom land sways. */
+const BALANCE = 0.3;
 /** How far somebody reaches from the shoulder without leaning after it, and with their whole back. */
 const EASY = 0.53;
 const FURTHEST = 0.9;
@@ -285,7 +292,7 @@ export class Hands {
 
   private playing: {
     readonly gesture: Gesture;
-    readonly name: GestureName | 'deed';
+    readonly name: GestureName | 'deed' | 'habit';
     readonly pace: number;
     time: number;
   } | null = null;
@@ -321,6 +328,10 @@ export class Hands {
   private tight = 0;
   /** The left hand is on its way down from something that it had to let go of. */
   private limp = 0;
+  /** Both hands leave what they did for no reason, and nothing hurries them. */
+  private eased = 0;
+  /** Seconds since the fingers of the left hand began to drum on what they hold. */
+  private drums = Infinity;
   /** How firmly each hand has hold of the mask, from 0 to 1. */
   readonly grips: [number, number] = [0, 0];
   /**
@@ -353,22 +364,42 @@ export class Hands {
 
   /** Start a small job. One that is `urgent` cuts short whatever the hands were doing. */
   play(name: GestureName, urgent = false): boolean {
-    if (this.playing && !urgent) return false;
-    this.playing = { name, gesture: gestures[name], pace: 1, time: 0 };
-    this.limp = 0;
+    if (this.playing && this.playing.name !== 'habit' && !urgent) return false;
+    this.begin({ name, gesture: gestures[name], pace: 1, time: 0 });
     return true;
+  }
+  /** Something that nobody asked for. Whatever else there is to be done takes its place. */
+  indulge(gesture: Gesture): boolean {
+    if (this.playing) return false;
+    this.begin({ name: 'habit', gesture, pace: 1, time: 0 });
+    return true;
+  }
+  /** Leave that, if that is what they are at. The hands go back by themselves. */
+  unwind(): void {
+    this.drums = Infinity;
+    if (this.playing?.name !== 'habit') return;
+    this.playing = null;
+    this.tight = 0;
+    this.eased = 1;
+  }
+  /** The fingers of the left hand on whatever they steer with, one after the other. */
+  drum(): void {
+    this.drums = 0;
+  }
+  private begin(playing: NonNullable<Hands['playing']>): void {
+    this.playing = playing;
+    this.limp = this.eased = 0;
   }
   /** Use something by hand, in the place of whatever they did, and so many times as fast. */
   perform(gesture: Gesture, pace: number): void {
-    this.playing = { name: 'deed', gesture, pace, time: 0 };
-    this.limp = 0;
+    this.begin({ name: 'deed', gesture, pace, time: 0 });
   }
   /** Whether they are at that very job. */
   does(gesture: Gesture): boolean {
     return this.playing?.gesture === gesture;
   }
   /** What they are doing now, and for how many seconds. */
-  get job(): { readonly name: GestureName | 'deed'; readonly time: number } | null {
+  get job(): { readonly name: GestureName | 'deed' | 'habit'; readonly time: number } | null {
     return this.playing;
   }
   /** Something small in the left hand for a while, and from when to when. */
@@ -394,6 +425,8 @@ export class Hands {
     for (const one of this.followers) one.forget();
     this.playing = null;
     this.changing = this.labour = this.propped = this.towed = this.ledge = this.limp = 0;
+    this.eased = 0;
+    this.drums = Infinity;
   }
 
   /** Whether that hand has nothing in it, and is not at something. */
@@ -455,6 +488,8 @@ export class Hands {
       if (playing.time >= spanOf(playing.gesture) || still) this.playing = null;
     }
     this.limp = Math.max(0, this.limp - dt / SINKS);
+    this.eased = Math.max(0, this.eased - dt / EASES);
+    this.drums += dt;
     const swims = mode === 'swimming' || mode === 'diving';
     this.labour = go(this.labour, Number(work !== null), work === null ? 7 : 14);
     const props = work !== null && style === 'steady';
@@ -493,7 +528,8 @@ export class Hands {
 
     // The right hand puts its tool away before it is needed, and leaves it there for a while. Even
     // one that they carry about would come into their face otherwise, with a hand on the mask.
-    const both = !!playing?.gesture.right || (!!scene.mask?.job && !using) || mode === 'piloting';
+    const takes = !!playing?.gesture.right && !playing.gesture.keeps;
+    const both = takes || (!!scene.mask?.job && !using) || mode === 'piloting';
     const wanted =
       both ||
       (body.stroke > 0.3 && !ready) ||
@@ -568,6 +604,9 @@ export class Hands {
       lay(out, step, this.air * (i ? 0.8 : 1));
     }
     if (still) return;
+    // The arm on the side that land goes down on is the one that goes out.
+    const tips = Math.max(0, body.sea.aside * SIDES[i]);
+    if (tips > 0.002) lay(out, flying, BALANCE * Math.min(1, tips));
     const calm = 1 - 0.8 * body.pace;
     const slow = now * 0.62 + i * 9;
     nudge(
@@ -949,6 +988,14 @@ export class Hands {
     for (let f = 0; f < 4; f++)
       out[CURL + f] = (out[CURL + f] ?? 0) + 0.012 * (drift(now * 0.55 + f * 0.5, 41 + i) - 1);
     out[THUMB] = (out[THUMB] ?? 0) + 0.03 * (drift(now * 0.4, 43 + i) - 1);
+    if (i || this.drums > ROLLS * DRUM[1]) return;
+    // The little finger comes first. The last roll is the softest.
+    const roll = Math.floor(this.drums / DRUM[1]);
+    for (let f = 0; f < 4; f++) {
+      const time = this.drums - roll * DRUM[1] - (3 - f) * DRUM[0];
+      const up = Math.sin(Math.PI * clamp((time + 0.05) / 0.17, 0, 1));
+      out[CURL + f] = (out[CURL + f] ?? 0) - (0.34 - 0.07 * roll) * up;
+    }
   }
 
   update(scene: Scene): void {
@@ -960,7 +1007,8 @@ export class Hands {
 
     this.spot.lerp(scene.thing ?? AHEAD, still ? 1 : ease(dt, 30));
     body.reach = 0;
-    const deed = playing?.name === 'deed' ? ramp(playing.time, 0, 0.3) : 0;
+    const deed =
+      playing?.name === 'deed' || playing?.name === 'habit' ? ramp(playing.time, 0, 0.3) : 0;
     const joined = Math.max(this.opened, this.propped, deed);
     for (const i of [0, 1] as const) {
       const goal = goals[i];
@@ -1037,7 +1085,8 @@ export class Hands {
       // Nor do hands on the drive, which would be left in front of them on its own.
       // One that lies on a wall stays there while they look about.
       const laid = rest?.amount ?? 0;
-      const slack = i ? 1 : 1 - 0.68 * smooth(this.limp);
+      const eased = i && (scene.using || scene.work !== null) ? 0 : this.eased;
+      const slack = 1 - 0.68 * smooth(Math.max(eased, i ? 0 : this.limp));
       const fast =
         900 * Math.max(this.grips[i], this.caught[i]) ** 2 +
         30 * ramp(this.towed, 0, IN_HAND) +

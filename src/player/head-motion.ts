@@ -3,6 +3,12 @@ import { SYSTEM_ORDER, type GameServices, type GameSystem } from '../contracts';
 import type { BodyMotion } from './body';
 import { clamp, drift, ease, hump, Spring } from './springs';
 
+/** Radians that the head leans at most while land sways for them, and metres that it goes with that. */
+export const LEANS = 0.0095;
+const [ASIDE, LIFTS] = [0.012, 0.007];
+/** The same for somebody who puts their weight on one leg. */
+const [HIP, HIP_DROPS, HIP_LEANS] = [0.016, 0.004, 0.004];
+
 /**
  * Carries the eyes with the body: steps, breath, strokes, turns and landings. It moves the camera after
  * everything has aimed along it and just before the picture is drawn, so nothing is ever harder to
@@ -111,7 +117,7 @@ export class HeadMotion implements GameSystem {
     const across = Math.sin(turn - 0.2) * (0.0125 * walk + 0.02 * bounce);
 
     const chest = body.fill - 0.5;
-    const { stroke, climb } = body;
+    const { stroke, climb, sea, weight } = body;
     const at = ((body.turn % 1) + 1) % 1;
     // The head comes up with the pull of the arms, and goes down into the glide.
     const lift = stroke * (hump(at, 0.32, 0.56, 0.78) - 0.55 * hump(at, 0.74, 0.96, 1.3));
@@ -119,14 +125,20 @@ export class HeadMotion implements GameSystem {
     const ahead = Math.max(0, body.way[2]);
     const hand = 2 * Math.PI * body.grip;
     offset.set(
-      across + 0.03 * climb * Math.cos(hand) - 0.012 * wet * lean.value * 20,
+      across +
+        0.03 * climb * Math.cos(hand) -
+        0.012 * wet * lean.value * 20 +
+        HIP * weight +
+        ASIDE * sea.aside,
       rise +
         chest * (0.007 + 0.013 * body.effort) +
         0.045 * lift * (0.35 + 0.65 * ahead) +
         this.float * 0.026 * drift(now * 1.2, 3) +
         wet * (1 - this.float) * 0.012 * drift(now * 0.55, 8) +
         clamp(knees.value, -0.22, 0.06) +
-        0.02 * jolt.value,
+        0.02 * jolt.value -
+        HIP_DROPS * Math.abs(weight) +
+        LIFTS * sea.up,
       -0.03 * body.pull - 0.045 * body.kick - 0.035 * reach.value,
     );
     tilt.set(
@@ -143,6 +155,9 @@ export class HeadMotion implements GameSystem {
       0.0024 * Math.sin(turn - 0.4) * step * (1 + 0.6 * run) + 0.004 * climb * Math.cos(hand),
       -0.0028 * Math.sin(turn - 0.2) * step * (1 + run) +
         lean.value -
+        // Never up, down or round: what is in the middle of the view stays there.
+        LEANS * sea.aside -
+        HIP_LEANS * weight -
         0.009 * climb * Math.cos(hand) +
         wet * 0.0085 * drift(now * 0.42, 17) +
         0.25 * jolt.value * Number(body.pace < 0.1),

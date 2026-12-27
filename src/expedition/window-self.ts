@@ -271,8 +271,9 @@ export class WindowSelf implements GameSystem {
     const step = dt / COMES;
     this.power += Math.max(-step, Math.min(step, goal - this.power));
     if (!this.power || !glazing || !sheet || !cabin) {
+      // Something else may be mirrored by now.
+      if (glass.visible) render.setReflection?.(null);
       glass.visible = false;
-      render.setReflection?.(null);
       return;
     }
 

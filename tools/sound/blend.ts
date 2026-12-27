@@ -1,6 +1,7 @@
 import { carried, drowned } from '../../src/audio/gullet';
 import { decode, fetched, loudness, RATE } from './pcm';
 import type { Blend, Cut, Layer } from './source';
+import { sung, swells } from './sung';
 
 /** What a cut asks ffmpeg to take away. */
 export const filtersOf = ({
@@ -38,10 +39,20 @@ const REACH = 32;
 export function paced(samples: Float32Array, speed: Layer['speed'] = 1): Float32Array {
   const [first, last] = typeof speed === 'number' ? [speed, speed] : speed;
   if (first === 1 && last === 1) return samples;
-  const out = new Float32Array(Math.floor((2 * samples.length) / (first + last)));
+  const length = Math.floor((2 * samples.length) / (first + last));
+  return wound(samples, length, (i) => first + ((last - first) * i) / length);
+}
+
+/** Winds a tape past the head at any pace, which may change with every sample that comes out. */
+export function wound(
+  samples: Float32Array,
+  length: number,
+  paceAt: (i: number, at: number) => number,
+): Float32Array {
+  const out = new Float32Array(length);
   let at = 0;
   for (let i = 0; i < out.length; i++) {
-    const pace = first + ((last - first) * i) / out.length;
+    const pace = paceAt(i, at);
     // Faster is higher, and what would end up too high for the file has to go. Folded back down it
     // sounds crushed, and so does a line or a curve drawn from one sample to the next.
     const top = 0.97 * Math.min(1, 1 / pace);
@@ -59,15 +70,20 @@ export function paced(samples: Float32Array, speed: Layer['speed'] = 1): Float32
 }
 
 function laid(layer: Layer): { samples: Float32Array; start: number } {
-  const { from, at, after = 0, speed, level = 1, fade = [0.01, 0.08] } = layer;
+  const { from, at, after = 0, speed, level = 1, fade = [0.01, 0.08], sung: tune } = layer;
   const path = fetched(from.file);
   const [raw = new Float32Array()] = decode(path, {
     ...{ from: at[0], to: at[1] },
     filters: filtersOf(layer),
   });
-  const samples = faded(paced(raw, speed), fade);
+  const sing = (rise: number) => (tune ? faded(sung(raw, tune, rise), fade) : null);
+  const early = swells(sing(0.3) ?? new Float32Array());
+  const samples = sing(early / RATE) ?? faded(paced(raw, speed), fade);
   const gain = level / Math.max(1e-6, loudness([samples]));
-  return { samples: samples.map((value) => value * gain), start: Math.round(after * RATE) };
+  return {
+    samples: samples.map((value) => value * gain),
+    start: Math.max(0, Math.round(after * RATE) - early),
+  };
 }
 
 /** Seconds over which a voice is turned down and up again. Any shorter would bend its lowest notes. */

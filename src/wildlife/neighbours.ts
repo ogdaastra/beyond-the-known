@@ -1,4 +1,4 @@
-import type { Vec3 } from '../contracts';
+import type { Vec3, Whistle } from '../contracts';
 import type { Point } from './round';
 import { ease } from './sea';
 
@@ -15,6 +15,12 @@ export interface Hull extends Presence {
   readonly speed: number;
   /** Motors, from 0 to 1. Nothing at all from one that is parked. */
   readonly noise: number;
+}
+
+/** Somebody has whistled, and from where. */
+export interface Whistled {
+  readonly call: Whistle;
+  readonly position: Vec3;
 }
 
 /** Something left in place to be noticed instead of whoever left it. */
@@ -34,6 +40,8 @@ export interface Around {
   readonly lures: readonly Lure[];
   /** Alarms that other animals gave a moment ago. */
   readonly alarms: readonly Presence[];
+  /** Whistles that were let out a moment ago. Each says so in one frame only (ear.ts). */
+  readonly whistles: readonly Whistled[];
   /** How rough it is up above, from 0 to 1. */
   readonly storm: number;
   /** 1 as thunder arrives, and nothing a second or two later. */
@@ -53,6 +61,7 @@ export const nobody: Around = {
   hulls: [],
   lures: [],
   alarms: [],
+  whistles: [],
   storm: 0,
   clap: 0,
   omen: 0,

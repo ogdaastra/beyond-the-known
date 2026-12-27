@@ -1,4 +1,4 @@
-import { CALL_NOTES } from '../../src/audio/call-notes';
+import { CALL_NOTES } from '../../src/core/call-notes';
 import type { Blend, Layer } from './source';
 import {
   alligator,

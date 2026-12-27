@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { Bristle } from './ear';
 import { diversion } from './neighbours';
 import { apart, clamp, lit, rams, type Sea } from './sea';
 import { showing, Sightline, withdrawing, type Stage } from './vigil';
@@ -21,6 +22,8 @@ export interface Nature {
   readonly rests: number;
 }
 
+/** Seconds of a warning that somebody takes back who knows how to talk to it. */
+const UNWINDS = 3;
 /** Seconds before it has another roar in it. */
 const HOARSE = 16;
 
@@ -46,6 +49,7 @@ export class Temper {
   /** Seconds since then. */
   roared = Infinity;
   private readonly sight = new Sightline();
+  private readonly bristle = new Bristle();
 
   constructor(readonly nature: Nature) {}
 
@@ -64,6 +68,7 @@ export class Temper {
     this.turn('calm');
     this.notice = 0;
     this.roared = Infinity;
+    this.bristle.reset();
   }
 
   /** Somebody who comes and goes at the edge of its ground hears it only now and then. */
@@ -95,6 +100,12 @@ export class Temper {
       ? (0.35 + 1.1 * (1 - far / range)) * (diversion(at, around.lures) ? 0.3 : 1)
       : -0.22;
     this.notice = clamp(this.notice + aware * dt);
+    // Whoever has made up its mind, or has had enough, is past listening.
+    const told = this.bristle.hear(around.whistles, dt, at, notices);
+    if (told && this.mood !== 'striking' && this.mood !== 'spent') {
+      this.notice = clamp(this.notice + told);
+      if (told < 0 && this.mood === 'warning') this.clock = Math.max(0, this.clock - UNWINDS);
+    }
 
     switch (this.mood) {
       case 'calm':

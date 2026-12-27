@@ -19,7 +19,7 @@ import type {
   VehicleId,
 } from './ids';
 import type { Vec2, Vec3 } from './math';
-import type { InteractionVerb, Medium, MovementMode } from './player';
+import type { InteractionVerb, Medium, MovementMode, Whistle } from './player';
 import type { QualityPreset } from './quality';
 import type { InputDevice, SkyPhase, Strain, WeatherKind } from './services';
 
@@ -125,6 +125,15 @@ export interface GameEventMap {
     readonly lost: boolean;
     /** How much of the air in their chest is gone, from 0 to 1. */
     readonly used: number;
+  };
+  /** They whistle. Whoever is out there hears it later, for as far off as they are. */
+  'player:whistled': {
+    readonly call: Whistle;
+    readonly position: Vec3;
+    /** It gets out, and is not kept in by the walls of a room. */
+    readonly open: boolean;
+    /** Into the water, through the mask. Otherwise it goes into the air. */
+    readonly under: boolean;
   };
   'interaction:focus-changed': {
     readonly target: EntityId | null;

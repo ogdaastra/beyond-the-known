@@ -642,6 +642,35 @@ export const body: readonly Source[] = [
       fade: [0.03, 0.2],
     },
   ]),
+  // Coming round in a bunk: the frame under somebody who turns over or sits up, and what they push off.
+  usc(
+    'ia601502.us.archive.org/0/items/Red_Library_Foley_Props_2',
+    'R21-40a-Bed or Chair Movement',
+    [
+      { name: 'bunk-turns', at: [[8.24, 10.42]], above: 70, fade: [0.15, 0.4] },
+      {
+        name: 'bunk-creaks',
+        at: [
+          [3.42, 5.32],
+          [5.36, 7.6],
+        ],
+        above: 70,
+        fade: [0.05, 0.4],
+      },
+    ],
+  ),
+  usc('ia601502.us.archive.org/0/items/Red_Library_Foley_Props_2', 'R21-42-Heavy Fabric Rustling', [
+    {
+      name: 'blanket',
+      at: [
+        [9.6, 11.4],
+        [12.0, 13.7],
+        [14.3, 16.3],
+      ],
+      above: 90,
+      fade: [0.3, 0.7],
+    },
+  ]),
   stomach('01', [0.55, 2.62]),
   stomach('02', [0.03, 1.98]),
   stomach('03', [0.08, 1.04]),

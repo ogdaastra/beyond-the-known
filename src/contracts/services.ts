@@ -16,6 +16,7 @@ import type {
   Texture,
   Vector2,
   Vector3,
+  WebGLRenderer,
 } from 'three';
 import type {
   ContentBundle,
@@ -177,6 +178,26 @@ export interface RoomWater {
   readonly bare?: boolean;
 }
 
+/** One look at the world, as it was. */
+export interface Glimpse {
+  readonly width: number;
+  readonly height: number;
+  /**
+   * Four bytes a pixel, from the bottom left. Three are the colour on the screen, and the last says how
+   * far off it is: 0 is `GLIMPSE_NEAR` metres, and 255 is `GLIMPSE_SPAN` times as far.
+   */
+  readonly pixels: Uint8Array;
+  /** Degrees from the bottom to the top of it. */
+  readonly fov: number;
+}
+export const GLIMPSE_NEAR = 0.3;
+export const GLIMPSE_SPAN = 1000;
+
+/** Drawn to the screen in place of the world. */
+export interface Vision {
+  draw(renderer: WebGLRenderer): void;
+}
+
 /** Something that is seen in a pane of glass. */
 export interface Reflection {
   /** All of it, where it seems to be. None of it is a part of the world. */
@@ -271,6 +292,13 @@ export interface RenderService {
   setScanLight?(light: ScanLight | null): void;
   /** Whatever moves like this can be lit up later on, so get the programs for it ready with the rest. */
   readyScanLight?(ways: readonly Sway[]): void;
+  /**
+   * What they see in the next frame, small, without their own hands. Resolves to null where no graphics
+   * card draws it. It costs one frame a little, so ask for it seldom.
+   */
+  takeGlimpse?(): Promise<Glimpse | null>;
+  /** Something else than the world is before their eyes, and draws itself. Null goes back to the world. */
+  setVision?(vision: Vision | null): void;
   /** Prepare everything now in the scene, so that seeing it for the first time costs nothing. */
   warm?(): Promise<void>;
   stats(): RenderStats;
@@ -583,6 +611,21 @@ export interface LocalWeather {
   readonly flow: Vec3;
 }
 
+/** The next world in towards the sun. Once in a long while it passes in front of it. */
+export interface Neighbour {
+  /** Unit vector towards it. */
+  readonly way: Vec3;
+  /** How far it is, with the sun at 1, and half of what it covers in the sky, in radians. */
+  readonly away: number;
+  readonly size: number;
+  /** How much of the sun it leaves uncovered. */
+  readonly left: number;
+  /** From -1 at the first bite out of the sun to 1 at the last, and beyond that on any other day. */
+  readonly along: number;
+  /** Unit XZ. The side from which it comes, and its shadow with it. */
+  readonly comes: Vec2;
+}
+
 export interface SkyService {
   /** Unit vector towards the sun. It points below the horizon at night. */
   readonly sun: Vec3;
@@ -594,6 +637,9 @@ export interface SkyService {
   readonly daylight: number;
   /** The same if there were no cloud: only the hour counts. */
   readonly clearlight?: number;
+  /** 0 on nearly every day. Up to 1 while another world hides the sun, and the light above has it in it. */
+  readonly eclipse?: number;
+  readonly neighbour?: Neighbour;
   /** The weather overhead now, by name. The levels below lead and trail it. */
   readonly weather: WeatherKind;
   readonly cloud: number;
@@ -712,6 +758,8 @@ export type InputAction =
   | 'quiet'
   /** Hold their breath, so that little can hear or find them. */
   | 'hold_breath'
+  /** Whistle: a tap goes up and calls, and holding it goes down and calms. */
+  | 'whistle'
   /** See the vehicle from outside, or from its seat again. */
   | 'outside_view'
   /** Sound the horn of a vessel that has one. */

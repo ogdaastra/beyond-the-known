@@ -2,6 +2,7 @@ import { Color, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import type { SkyService } from '../../src/contracts';
 import { SkyLook } from '../../src/rendering/daylight';
+import { FIRST, HALF } from '../../src/world/neighbour';
 import { DAY, Sky } from '../../src/world/sky';
 
 const at = (seconds: number, over: Partial<SkyService> = {}): SkyService => {
@@ -11,6 +12,7 @@ const at = (seconds: number, over: Partial<SkyService> = {}): SkyService => {
   return {
     ...{ sun, pole, turn, phase, daylight, weather, cloud, gloom, mist, rain, wind },
     ...{ drift: sky.drift, seconds, front: sky.front, flash: 0 },
+    ...{ eclipse: sky.eclipse, neighbour: sky.neighbour },
     outlook: () => sky.outlook(),
     ahead: () => 1,
     pass: () => undefined,
@@ -80,4 +82,29 @@ it('stays light enough to walk by at night and in a storm', () => {
   expect(storm.fillPower).toBeGreaterThan(0.6);
   expect(storm.disc).toBeLessThan(0.05);
   expect(storm.fog).toBeLessThan(3);
+});
+
+it('takes the whole light of a day away with the sun, evenly, and leaves enough to walk by', () => {
+  const look = new SkyLook().read(at(FIRST - HALF - 20));
+  const before = { key: look.keyPower, fill: look.fillPower, sea: look.sea };
+  let last = { horizon: bright(look.horizon), zenith: bright(look.zenith), ...before };
+  for (let s = FIRST - HALF - 20; s < FIRST + HALF; s += 0.5) {
+    look.read(at(s));
+    const now = {
+      ...{ horizon: bright(look.horizon), zenith: bright(look.zenith) },
+      ...{ key: look.keyPower, fill: look.fillPower, sea: look.sea },
+    };
+    for (const each of ['horizon', 'zenith', 'fill', 'sea'] as const)
+      expect(Math.abs(now[each] - last[each]), `${each} at ${String(s - FIRST)}`).toBeLessThan(
+        0.03,
+      );
+    expect(Math.abs(now.key - last.key), `key at ${String(s - FIRST)}`).toBeLessThan(0.12);
+    last = now;
+  }
+  look.read(at(FIRST));
+  expect(look.eclipse).toBe(1);
+  expect(look.beam).toBe(0);
+  expect(look.keyPower).toBeLessThan(before.key * 0.2);
+  expect(look.sea).toBeLessThan(before.sea * 0.4);
+  expect(look.fillPower).toBeGreaterThan(before.fill * 0.7);
 });

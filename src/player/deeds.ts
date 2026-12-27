@@ -401,12 +401,13 @@ const ALONG = new Vector3(0.85, 0.12, -0.5).normalize();
 const WRISTED: Vec3 = [0.14, -0.1, -0.42];
 /** From the middle of the palm to there, along the arm, and how thick the arm is there. */
 export const SPOT = 0.172;
-const THICK = 0.044;
+export const THICK = 0.044;
 const spot = new Vector3(...WRISTED).addScaledVector(ALONG, -SPOT);
 const top = new Vector3(0, 1, 0).addScaledVector(ALONG, -ALONG.y).normalize();
 const far = new Vector3().crossVectors(top, ALONG).normalize();
 if (far.z > 0) far.negate();
-const heave = (palm: Vec3, more: number, curl: Curl): Pose =>
+/** The left forearm there, with the palm that way. */
+export const heave = (palm: Vec3, more: number, curl: Curl): Pose =>
   pose([WRISTED[0], WRISTED[1] + more, WRISTED[2]], ALONG.toArray(), palm, curl, {
     thumb: 0.5,
     elbow: 0.55,
@@ -415,6 +416,20 @@ const heave = (palm: Vec3, more: number, curl: Curl): Pose =>
 
 /** The right hand is written as a left one, so whatever it goes by is seen in the mirror. */
 export const inMirror = ({ x, y, z }: Vector3): Vec3 => [-x, y, z];
+/** The other hand round that arm, so far up it from the middle of the palm, and so far off it. */
+export const hold = (along: number, off: number, curl: Curl): Pose => {
+  const place = new Vector3(...WRISTED)
+    .addScaledVector(ALONG, -along)
+    .addScaledVector(top, off + 0.016)
+    .addScaledVector(far, -0.012);
+  const inward = top.clone().negate();
+  const fingers = far.clone().addScaledVector(ALONG, 0.12);
+  return pose(inMirror(place), inMirror(fingers), inMirror(inward), curl, {
+    thumb: 0.75,
+    elbow: 0.25,
+  });
+};
+
 /** Where something round that arm is: so far round from the top of it, over the far side. */
 function around(turn: number, off: number, aside = 0): { at: Vector3; out: Vector3 } {
   const out = top.clone().multiplyScalar(Math.cos(turn)).addScaledVector(far, Math.sin(turn));
@@ -712,18 +727,6 @@ export const suiting = ((): {
     at(from + 0.68, heave([0.25, -1, 0.16], 0.003, easy)),
     at(from + 0.86, heave([0.25, -1, 0.06], 0.008, curls.flat)),
   ];
-  const hold = (along: number, off: number, curl: Curl): Pose => {
-    const place = new Vector3(...WRISTED)
-      .addScaledVector(ALONG, -along)
-      .addScaledVector(top, off + 0.016)
-      .addScaledVector(far, -0.012);
-    const inward = top.clone().negate();
-    const fingers = far.clone().addScaledVector(ALONG, 0.12);
-    return pose(inMirror(place), inMirror(fingers), inMirror(inward), curl, {
-      thumb: 0.75,
-      elbow: 0.25,
-    });
-  };
   const grips: Curl = [0.46, 0.5, 0.52, 0.55];
   const pulls = (from: number): Key[] => [
     at(from + 0.28, hold(-0.13, 0.04, loose)),

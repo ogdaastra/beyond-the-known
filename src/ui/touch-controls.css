@@ -77,6 +77,11 @@
   --x: 7.9;
   --y: 15.2;
 }
+.touch-near > [data-does='whistle'] {
+  --x: 6.4;
+  --y: 7;
+  font-size: 0.82em;
+}
 
 .touch-corner,
 .touch-more {
