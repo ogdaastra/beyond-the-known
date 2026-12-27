@@ -17,6 +17,8 @@ export const TWICE = 0.42;
 const LASTS: Readonly<Record<Whistle, number>> = { rising: 0.95, falling: 2.35 };
 /** Seconds of silence after which they have said all that they wanted to. */
 export const DONE = 0.75;
+/** Seconds after one in which a microphone may still pick that one up from the headphones. */
+const ECHO = 0.5;
 /** No row is longer than this. */
 const MOST = 3;
 
@@ -38,6 +40,8 @@ export interface Lips {
   masked(): boolean;
   /** Nothing is round them that would keep it in. */
   open(): boolean;
+  /** They are whistling into a real microphone just now. */
+  blowing?(): boolean;
 }
 
 /**
@@ -55,6 +59,7 @@ export class Whistling implements GameSystem {
   private readonly row: Whistle[] = [];
   private readonly next: Whistle[] = [];
   private silent = 0;
+  private echo = 0;
   private held = 0;
   /** The key has to come up before it counts again. */
   private stuck = false;
@@ -79,24 +84,47 @@ export class Whistling implements GameSystem {
         this.drowning = phase === 'ascending';
       }),
       bus.on('save:loaded', () => {
-        this.busy = this.held = this.again = 0;
+        this.busy = this.held = this.again = this.echo = 0;
         this.row.length = this.next.length = 0;
         this.drowning = false;
       }),
     );
   }
 
+  /**
+   * One that has just come from their own lips, through a microphone. It is over already, and they have
+   * heard it, so it isn't played.
+   */
+  blown(call: Whistle): void {
+    const { services, row, next } = this;
+    if (!services || services.clock.paused || this.drowning || !this.lips.free()) return;
+    if (this.echo > 0 || row.length + next.length >= MOST) return;
+    this.tell(call);
+  }
+
+  /** Whatever they let out now goes into the water. */
+  get under(): boolean {
+    return this.wet;
+  }
+
   private whistle(call: Whistle): void {
-    const { services, lips, told, wet: under } = this;
+    const { services, lips, told } = this;
     if (!services) return;
     this.busy = LASTS[call];
-    this.silent = 0;
-    this.row.push(call);
+    this.echo = this.busy + ECHO;
     const name = `whistle_${call}${lips.masked() ? '_mask' : ''}`;
     // In words the first time. After that it is known.
     const before = told.has(name);
     told.add(name);
     services.audio.play(audioCueId(before ? `${name}_on` : name));
+    this.tell(call);
+  }
+
+  private tell(call: Whistle): void {
+    const { services, lips, wet: under } = this;
+    if (!services) return;
+    this.silent = 0;
+    this.row.push(call);
     const { x, y, z } = services.render.camera.position;
     services.bus.emit('player:whistled', { call, position: [x, y, z], open: lips.open(), under });
   }
@@ -153,6 +181,7 @@ export class Whistling implements GameSystem {
   update(dt: number): void {
     const { services, row, next } = this;
     if (!services || services.clock.paused || dt <= 0) return;
+    this.echo = Math.max(0, this.echo - dt);
     const over = this.busy <= dt;
     this.busy = Math.max(0, this.busy - dt);
     const asked = this.asked(dt, services.input);
@@ -165,7 +194,7 @@ export class Whistling implements GameSystem {
       return;
     }
     // A key that is down may still become a part of it.
-    if (!row.length || this.held > 0 || this.again > 0) return;
+    if (!row.length || this.held > 0 || this.again > 0 || this.lips.blowing?.()) return;
     this.silent += dt;
     if (this.silent >= DONE) this.say();
   }

@@ -1,0 +1,70 @@
+.mic-meter {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.53em 0;
+  border-top: 1px solid var(--line);
+}
+.mic-meter[hidden],
+.setting-groups .mic-meter + label[hidden],
+.mic-mark[hidden] {
+  display: none;
+}
+.mic-meter > span:first-child {
+  flex: 1 1 7em;
+}
+.mic-meter > i {
+  width: min(11em, 36%);
+  height: 0.5em;
+  border-radius: var(--pill);
+  background: rgb(196 232 250 / 22%);
+  overflow: hidden;
+}
+.mic-meter > i::before {
+  content: '';
+  display: block;
+  height: 100%;
+  background: var(--muted);
+  transform-origin: left;
+  scale: var(--level, 0) 1;
+}
+.mic-meter > i[data-heard]::before {
+  background: var(--gold);
+}
+/* A dot in the corner, and a ring round it that is as wide as they are loud. */
+.mic-mark {
+  position: fixed;
+  left: 1.35rem;
+  bottom: 1.35rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--paper);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.mic-mark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid currentcolor;
+  color: var(--paper);
+  scale: calc(1 + 2.6 * var(--level, 0));
+}
+.mic-mark[data-heard] {
+  background: var(--gold);
+  opacity: 1;
+}
+.mic-mark[data-heard]::after {
+  color: var(--gold);
+}
+#ui-root:has(> dialog[open]:not([data-beside], .engine-debug)) > .mic-mark {
+  display: none;
+}
+@media (forced-colors: active) {
+  .mic-meter > i::before,
+  .mic-mark {
+    background: CanvasText;
+  }
+}

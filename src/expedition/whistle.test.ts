@@ -10,7 +10,7 @@ let bus: TypedEventBus;
 let played: { cue: string; position?: Vec3 | undefined }[] = [];
 let said: Call[] = [];
 let news: GameEventMap['player:whistled'][] = [];
-const about = { free: true, masked: false, open: true };
+const about = { free: true, masked: false, open: true, blowing: false };
 const hands = { down: false, quick: false, once: false };
 const sky = { daylight: 1 };
 const camera = new PerspectiveCamera();
@@ -40,7 +40,7 @@ beforeEach(() => {
   played = [];
   news = [];
   said = [];
-  Object.assign(about, { free: true, masked: false, open: true });
+  Object.assign(about, { free: true, masked: false, open: true, blowing: false });
   Object.assign(hands, { down: false, quick: false, once: false });
   camera.position.set(4, -12, 7);
   camera.lookAt(4, -12, -20);
@@ -61,8 +61,31 @@ describe('their whistle', () => {
       free: () => about.free,
       masked: () => about.masked,
       open: () => about.open,
+      blowing: () => about.blowing,
     });
     lips.init(services());
+  });
+
+  it('takes a real one from a microphone without playing it, and rows of them', () => {
+    lips.blown('rising');
+    expect(calls()).toEqual(['rising']);
+    expect(played).toEqual([]);
+    about.blowing = true;
+    wait(2);
+    expect(said).toEqual([]);
+    about.blowing = false;
+    lips.blown('rising');
+    wait(1);
+    expect(said).toEqual(['twice']);
+    // The one that the game plays comes out of the headphones as well.
+    wait(0.1, true);
+    wait(0.3);
+    lips.blown('falling');
+    wait(4);
+    expect(said).toEqual(['twice', 'rising']);
+    about.free = false;
+    lips.blown('rising');
+    expect(calls()).toHaveLength(3);
   });
 
   it('goes up for a tap and down for as long as the key is held', () => {

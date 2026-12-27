@@ -4,12 +4,14 @@ import {
   SYSTEM_ORDER,
   type GameSystem,
   type InputAction,
+  type Microphone,
   type Moment,
 } from '../contracts';
 import { BESIDE, codeName, MENU, onPad, padKeys, shut } from '../core';
 import { createControlHints } from './control-hints';
 import { difficultyField, type Difficulty } from './difficulty';
 import { Layers } from './layers';
+import { micField } from './mic-field';
 import { rewindPage } from './rewind-page';
 import type { Preferences, Settings } from './settings';
 import { icon, menuAction } from './menu-icons';
@@ -142,6 +144,8 @@ export function createPauseMenu(
   story?: {
     playOpening: () => void;
     difficulty?: Difficulty;
+    /** Their own microphone, which is off until they want it. */
+    mic?: Microphone;
     /** Saves, and goes back to the title. False if nothing could be saved. */
     quit?: () => Promise<boolean>;
     /** Takes somebody who cannot move on to an open place nearby. */
@@ -224,6 +228,7 @@ export function createPauseMenu(
   let relock = false;
   let saves: HTMLDetailsElement | null = null;
   const refreshers: (() => void)[] = [];
+  const ears = story?.mic && micField(story.mic);
   let finish = () => {};
   let tidy = () => {};
   let stopDevice = () => {};
@@ -237,6 +242,9 @@ export function createPauseMenu(
     },
     id: 'pause-menu',
     order: SYSTEM_ORDER.ui,
+    update(dt) {
+      ears?.update(dt);
+    },
     init(services) {
       const { input, bus, clock, persistence } = services;
       const refresh = () => {
@@ -669,8 +677,16 @@ export function createPauseMenu(
           }),
         );
       }
+      if (ears) {
+        currentGroup = group('Microphone');
+        currentGroup.append(...ears.parts);
+        refreshers.push(ears.refresh);
+        root.append(ears.mark);
+      }
       options.append(
         button('Reset settings', () => {
+          story?.mic?.turnOff();
+          story?.mic?.tune(50);
           settings.values = { ...settings.defaults };
           changed();
         }),
@@ -927,6 +943,7 @@ export function createPauseMenu(
       tidy();
       dialog.remove();
       opener.remove();
+      ears?.mark.remove();
     },
   };
 }

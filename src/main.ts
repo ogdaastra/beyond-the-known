@@ -201,6 +201,7 @@ import { SurvivalSystem, type Rescue } from './expedition/survival-system';
 import { SwumLight } from './expedition/swum-light';
 import { TripsPage } from './expedition/trips-page';
 import { WayBack } from './expedition/way-back';
+import { OpenMic } from './audio/open-mic';
 import { Whistling } from './expedition/whistle';
 import { WhistledBack } from './expedition/whistled-back';
 import { ChaseView } from './expedition/chase-view';
@@ -993,6 +994,15 @@ async function boot(): Promise<void> {
           },
         })
       : undefined;
+  let whistling: Whistling | undefined;
+  const mic =
+    streamed && !orbitOnly
+      ? new OpenMic(
+          () => audio.speakers(),
+          (call) => whistling?.blown(call),
+          () => clock.paused,
+        )
+      : undefined;
   const pauseMenu = createPauseMenu(
     uiRoot,
     settings,
@@ -1001,6 +1011,7 @@ async function boot(): Promise<void> {
       ? {
           playOpening,
           ...(unstuck && { unstuck: () => void unstuck.free() }),
+          ...(mic && { mic }),
           ...(difficulty && { difficulty }),
           ...(titled && { quit: () => saves.quit() }),
           rewind: { moments: () => saves.moments(), to: (moment) => saves.rewind(moment) },
@@ -1045,6 +1056,7 @@ async function boot(): Promise<void> {
     ),
     createPhysicsSystem(physics),
     settings.hands,
+    ...(mic ? [mic] : []),
     findings,
     ...(sky ? [sky] : []),
     {
@@ -1874,7 +1886,8 @@ async function boot(): Promise<void> {
           heaves(strength);
         },
       )),
-      new Whistling({
+      (whistling = new Whistling({
+        blowing: () => !!mic?.whistling,
         free: () =>
           !chest?.holding &&
           !vehicles?.piloted &&
@@ -1885,7 +1898,7 @@ async function boot(): Promise<void> {
         masked: () => !!hands?.masked,
         // Inside a home or a hull it stays with them.
         open: () => !habitats?.here() && !cabs?.sheltered,
-      }),
+      })),
       (eyes = new ClosedEyes({
         free: () =>
           !elsewhere() &&
@@ -2348,6 +2361,11 @@ async function boot(): Promise<void> {
       cover: (at) => veils.cover(at),
       quiet: () => (kit?.loadout.quiet ?? 1) * (player.crouched ? 0.6 : 1),
       breath: () => ({ held: chest?.holding ? chest.hush : 0, gasp: chest?.gasp ?? 0 }),
+      // What they say in a home stays there, and what they say on land is not for the sea.
+      voice: (under) =>
+        !habitats?.here() && !cabs?.sheltered && under === !!whistling?.under
+          ? (mic?.noise ?? 0)
+          : 0,
       struck: (craft, from, how) => {
         if (craft && cabs?.inside) cabs.shoved();
         else if (craft) vehicles?.shoved();

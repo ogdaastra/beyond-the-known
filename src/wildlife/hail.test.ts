@@ -171,3 +171,27 @@ it('loses somebody on the other side of a cold layer', () => {
   expect(showing(loud, true, 1)).toBeGreaterThan(showing(loud, false, 1));
   expect(showing(loud, true, 1)).toBeLessThan(0.25);
 });
+
+it('hears somebody behind a rock and deep in the weed who makes a noise, and forgets it again', () => {
+  const hides = (noise: (t: number) => number) => {
+    const temper = new Temper(nature);
+    const sea = water(12);
+    const visitor = { ...sea.visitor, speed: 0, held: 1, cover: 1, voice: 0 };
+    // As in surroundings.ts: no rock keeps a voice in.
+    const around = { ...nobody, sees: () => visitor.voice > 0.3 };
+    const moods = new Set<Temper['mood']>();
+    for (let t = 0; t < 30; t += STEP) {
+      visitor.voice = noise(t);
+      temper.update({ ...sea, visitor, around }, STEP, [0, -20, 0], [0, -20, 0]);
+      moods.add(temper.mood);
+    }
+    return { moods, last: temper.mood };
+  };
+  expect(hides(() => 0).moods).toEqual(new Set(['calm']));
+  // One word makes it look up, and no more than that.
+  const word = hides((t) => Math.max(0, 0.6 - t / 5));
+  expect(word.moods).toContain('wary');
+  expect(word.moods).not.toContain('striking');
+  expect(word.last).toBe('calm');
+  expect(hides(() => 0.9).moods).toContain('striking');
+});

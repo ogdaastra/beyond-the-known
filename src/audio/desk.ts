@@ -109,6 +109,8 @@ export class Desk {
   private readonly surround: Surround;
   private readonly help: GainNode;
   private readonly fields = new Map<Bus, Field>();
+  private readonly end: AudioNode;
+  private meter: AnalyserNode | null = null;
   private quiet = 0;
   private held = 0;
   private heed = 0;
@@ -137,6 +139,7 @@ export class Desk {
     limit.attack.value = 0.003;
     limit.release.value = 0.5;
     limit.connect(context.destination);
+    this.end = limit;
     this.master = context.createGain();
     this.master.gain.value = level;
     this.surround = new Surround(context, limit, listening);
@@ -212,6 +215,16 @@ export class Desk {
   /** All that reaches them from outside: not their own body, nor what they hold, nor the music. */
   get outside(): AudioNode {
     return this.drum;
+  }
+
+  /** All of it as it leaves the game, for whoever has to know it again when it comes back. */
+  get out(): AnalyserNode {
+    if (!this.meter) {
+      this.meter = this.context.createAnalyser();
+      this.meter.fftSize = 2048;
+      this.end.connect(this.meter);
+    }
+    return this.meter;
   }
 
   bus(name: Bus): GainNode {
@@ -320,5 +333,6 @@ export class Desk {
     for (const node of [near, bones, canal, world, loud, answer, music, master, murk, ear, drum])
       node.disconnect();
     for (const each of others) each.disconnect();
+    this.meter?.disconnect();
   }
 }
