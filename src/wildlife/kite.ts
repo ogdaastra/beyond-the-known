@@ -601,6 +601,9 @@ export class Flock {
     if (!best) return;
     const call = this.ear.hear(around.whistles, dt, best.position, HEARS);
     if (call === 'rising') best.cry = true;
+    // Asked who is there, all of them say so. Asked to come, the nearest goes by over their head.
+    if (call === 'twice') for (const one of this.each) if (one.mood === 'soaring') one.cry = true;
+    if (call === 'short-long') best.stoop(visitor.position[0] + 3, 3.6, visitor.position[2] + 1);
   }
 
   /** One of them drops out of the sky, over the water or over somebody smaller. */

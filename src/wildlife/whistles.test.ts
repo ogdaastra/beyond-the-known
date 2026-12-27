@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Walls } from '../core/walls';
-import type { Vec3, Whistle } from '../contracts';
+import type { Call, Vec3 } from '../contracts';
 import { Burble, type BurbleCall } from './burble';
 import { Chorus, type Great } from './chorus';
 import { Ear, IN_WATER } from './ear';
@@ -38,7 +38,7 @@ function water(from: Vec3, dark = 0, under = true) {
     halo: () => undefined,
   } satisfies Sea;
   /** `call` is let out in the first frame of these seconds. */
-  const run = (seconds: number, each: () => unknown, call?: Whistle) => {
+  const run = (seconds: number, each: () => unknown, call?: Call) => {
     if (call) {
       whistles.push({ call, position: [...sea.visitor.position] });
       sea.visitor.whistle = call === 'rising' ? 1 : 0.35;
@@ -83,7 +83,7 @@ describe('a burble', () => {
     const one = new Burble({ at: [0, BED + 1.5, 0], radius: 5, count: 1 }, index);
     one.bond.strokes = strokes;
     const said: BurbleCall[] = [];
-    const go = (seconds: number, call?: Whistle) => {
+    const go = (seconds: number, call?: Call) => {
       it.run(
         seconds,
         () => {
@@ -152,7 +152,7 @@ it('brings along one tagalong, and never a crowd', () => {
   const { sea, run, visitor } = water([0, BED + 3, 38]);
   const each = [0, 1].map((i) => new Tagalong({ at: [i * 6, BED + 2, 0], radius: 4, count: 1 }, i));
   let hellos = 0;
-  const go = (seconds: number, call?: Whistle) => {
+  const go = (seconds: number, call?: Call) => {
     run(
       seconds,
       () => {
@@ -179,7 +179,7 @@ it('has one of the pack come and look, and sends it home again', () => {
   const { sea, run, visitor } = water([0, -14, 44]);
   const pack = new Pack({ at: [0, -14, 0], radius: 8, count: 4 }, 0.7);
   const acts: string[] = [];
-  const go = (seconds: number, call?: Whistle) => {
+  const go = (seconds: number, call?: Call) => {
     run(
       seconds,
       () => {
@@ -208,7 +208,7 @@ it('is a light in the dark to a wick', () => {
   const { sea, run, visitor } = water([0, -14, 0], 1);
   const one = new Wick(2);
   let trills = 0;
-  const go = (seconds: number, call?: Whistle) => {
+  const go = (seconds: number, call?: Call) => {
     run(
       seconds,
       () => {
@@ -232,7 +232,7 @@ it('has one of the three hum back, and come without being waited for', () => {
   const pod = new Pod('test_pod', [0, BED + 5, 0], 8);
   let now = 1;
   let hums = 0;
-  const go = (seconds: number, call?: Whistle) => {
+  const go = (seconds: number, call?: Call) => {
     run(
       seconds,
       () => {
@@ -360,7 +360,7 @@ describe('the largest of them', () => {
       () => all,
       (who, at) => said.push({ who: all.indexOf(who), at: now, far: apart(at, [0, -40, 0]) }),
     );
-    const go = (seconds: number, call?: Whistle) => {
+    const go = (seconds: number, call?: Call) => {
       const list: Whistled[] = call ? [{ call, position: [0, -40, 0] }] : [];
       for (let t = 0; t < seconds; t += STEP, now += STEP) {
         chorus.update(list, STEP, [0, -40, 0]);
@@ -438,5 +438,105 @@ describe('on land', () => {
     expect(cries).toBe(0);
     run(2, update, 'rising');
     expect(cries).toBe(1);
+  });
+});
+
+describe('a row of whistles', () => {
+  it('has a tagalong answer in place, come and stay, go home, or flee', () => {
+    const after = (call: Call, first?: Call) => {
+      const { sea, run, visitor } = water([0, BED + 3, 24]);
+      const one = new Tagalong({ at: [0, BED + 2, 0], radius: 4, count: 1 }, 0);
+      const acts: string[] = [];
+      const update = () => {
+        one.update(sea, STEP, GAZE);
+        if (one.act) acts.push(one.act);
+      };
+      run(4, update);
+      if (first) run(14, update, first);
+      acts.length = 0;
+      run(1.5, update, call);
+      return {
+        acts,
+        mood: one.mood,
+        arms: one.arms,
+        off: apart(one.rover.position, visitor.position),
+      };
+    };
+    expect(after('twice')).toMatchObject({ acts: ['call'], mood: 'hovering' });
+    expect(after('twice').arms).toBeGreaterThan(0.5);
+    expect(after('short-long')).toMatchObject({ acts: ['call'], mood: 'coming' });
+    expect(after('long-short', 'rising')).toMatchObject({ acts: [], mood: 'leaving' });
+    expect(after('thrice', 'rising')).toMatchObject({ acts: ['ink'], mood: 'fled' });
+  });
+
+  it('has a burble do the same, and it blames nobody for a warning', () => {
+    const { sea, run, visitor } = water([0, BED + 3, 6]);
+    const one = new Burble({ at: [0, BED + 2, 0], radius: 4, count: 1 }, 1);
+    one.bond.strokes = 40;
+    const update = () => {
+      one.update(sea, STEP, visitor.position, GAZE);
+    };
+    run(12, update, 'short-long');
+    expect(['asking', 'coming', 'knowing']).toContain(one.mood);
+    const { shy } = one;
+    run(1.5, update, 'long-short');
+    expect(['parting', 'leaving']).toContain(one.mood);
+    run(1.5, update, 'thrice');
+    expect(one.mood).toBe('fled');
+    run(5, update);
+    expect(one.shy).toBe(shy);
+  });
+
+  it('closes up a herd, moves it on, or brings one of the young', () => {
+    const after = (call: Call) => {
+      const { sea, run } = water([0, BED + 1, 26]);
+      const herd = new Pasture({ at: [0, BED + 1, 0], radius: 10, count: 6 }, 0.4);
+      const update = () => {
+        herd.update(sea, STEP, 10);
+      };
+      run(4, update);
+      run(3, update, call);
+      return herd;
+    };
+    expect(after('thrice').mood).toBe('closing');
+    expect(after('long-short').mood).toBe('leaving');
+    expect(after('short-long').scout).toBeGreaterThanOrEqual(0);
+    expect(after('twice')).toMatchObject({ mood: 'grazing', scout: -1 });
+  });
+
+  it('has all of a pod come, or go again', () => {
+    const { sea, run, visitor } = water([0, BED + 6, 14]);
+    const pod = new Pod('test_pod', [0, BED + 5, 0], 8);
+    let now = 1;
+    const update = () => {
+      pod.update(sea, (now += STEP), visitor.position);
+    };
+    const visiting = () => pod.members.filter(({ mood }) => mood === 'visiting').length;
+    run(0.5, update);
+    run(2, update, 'twice');
+    expect(visiting()).toBe(0);
+    expect(pod.members.every(({ light }) => light > 1.3)).toBe(true);
+    run(2, update, 'short-long');
+    expect(visiting()).toBe(3);
+    run(2, update, 'long-short');
+    expect(visiting()).toBe(0);
+    run(2, update, 'thrice');
+    expect(pod.members.every(({ mood }) => mood === 'hushed')).toBe(true);
+  });
+
+  it('draws wicks in for longer, or sends them away from any light', () => {
+    const { sea, run, visitor } = water([0, -14, 0], 1);
+    const one = new Wick(2);
+    const update = () => {
+      one.update(sea, STEP);
+    };
+    run(8, update);
+    run(28, update, 'short-long');
+    expect(one.mood).toBe('drawn');
+    run(9, update, 'long-short');
+    expect(one.mood).toBe('roaming');
+    expect(apart(one.rover.position, visitor.position)).toBeGreaterThan(6);
+    run(1.5, update, 'thrice');
+    expect(one.mood).toBe('hushed');
   });
 });

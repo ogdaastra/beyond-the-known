@@ -19,7 +19,7 @@ import type {
   VehicleId,
 } from './ids';
 import type { Vec2, Vec3 } from './math';
-import type { InteractionVerb, Medium, MovementMode, Whistle } from './player';
+import type { Call, InteractionVerb, Medium, MovementMode, Whistle } from './player';
 import type { QualityPreset } from './quality';
 import type { InputDevice, SkyPhase, Speaker, Strain, WeatherKind } from './services';
 
@@ -133,13 +133,20 @@ export interface GameEventMap {
   };
   /** They shut their eyes to listen, or open them again, by themselves or because of something. */
   'player:eyes-changed': { readonly shut: boolean };
-  /** They whistle. Whoever is out there hears it later, for as far off as they are. */
+  /** One whistle, as it begins. What it is a part of is only known once `player:called` says so. */
   'player:whistled': {
     readonly call: Whistle;
     readonly position: Vec3;
     /** It gets out, and is not kept in by the walls of a room. */
     readonly open: boolean;
     /** Into the water, through the mask. Otherwise it goes into the air. */
+    readonly under: boolean;
+  };
+  /** All that they had to whistle. Whoever is out there hears it later, for as far off as they are. */
+  'player:called': {
+    readonly call: Call;
+    readonly position: Vec3;
+    readonly open: boolean;
     readonly under: boolean;
   };
   /** They have taken a picture, with a click that carries. */

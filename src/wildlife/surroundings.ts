@@ -35,6 +35,8 @@ export interface Signs {
 const GIRTH = 2.7;
 /** Seconds that somebody who has whistled can still be found by it. */
 const RINGS = 2.2;
+/** Metres from which three short ones frighten whatever is small, as any other alarm does. */
+const WARNS = 24;
 /** How plain the one is that goes down. */
 const LOW = 0.35;
 /** Animals do not look for anybody further off than this. */
@@ -83,9 +85,14 @@ export class Surroundings implements Around {
       bus.on('wildlife:alarm', ({ position, metres }) => {
         this.cries.hear(position, metres);
       }),
-      bus.on('player:whistled', ({ call, position, open, under }) => {
+      bus.on('player:called', ({ call, position, open, under }) => {
         if (!open || under !== this.wet) return;
         this.blown.push({ call, position });
+        if (call === 'thrice') this.cries.hear(position, WARNS);
+      }),
+      // How plain somebody is does not wait for what they meant.
+      bus.on('player:whistled', ({ call, open, under }) => {
+        if (!open || under !== this.wet) return;
         this.shrill = call === 'rising' ? 1 : LOW;
       }),
       bus.on('save:loaded', () => {

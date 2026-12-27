@@ -78,10 +78,13 @@ export class Chorus {
     this.time += dt;
     for (const one of this.all()) if (one.flare) one.flare = Math.max(0, one.flare - dt / FADES);
     for (const { call, position } of calls) {
-      if (call === 'rising') {
+      if (call === 'rising' || call === 'short-long') {
         if (!this.next) this.call(position, ear, HEARS, 0);
         continue;
       }
+      // Asked who is there, one of them says so, and it goes no further than that.
+      if (call === 'twice' && !this.next) this.call(position, ear, HEARS, MOST - 1);
+      if (call !== 'falling' && call !== 'twice') continue;
       for (const one of this.all())
         if (known(one.whereabouts) && apart(one.whereabouts, position) < NEAR) one.flare = 1;
     }

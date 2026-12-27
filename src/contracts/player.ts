@@ -3,6 +3,17 @@ import type { Vec3 } from './math';
 /** What they can say to whatever lives out there: one that goes up and calls, one that goes down and calms. */
 export type Whistle = 'rising' | 'falling';
 
+/** Whistles in a row that are one thing to say. Two or three short ones, or a short and a long one. */
+export const WHISTLES = {
+  rising: ['rising'],
+  falling: ['falling'],
+  twice: ['rising', 'rising'],
+  thrice: ['rising', 'rising', 'rising'],
+  'short-long': ['rising', 'falling'],
+  'long-short': ['falling', 'rising'],
+} as const satisfies Readonly<Record<string, readonly Whistle[]>>;
+export type Call = keyof typeof WHISTLES;
+
 export type MovementMode =
   | 'walking'
   | 'running'

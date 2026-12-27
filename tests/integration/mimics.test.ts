@@ -30,6 +30,7 @@ async function near(off: number, hour: number) {
   const whistle = (call: 'rising' | 'falling') => {
     const position: Vec3 = [...eye];
     bus.emit('player:whistled', { call, position, open: true, under: true });
+    bus.emit('player:called', { call, position, open: true, under: true });
   };
   return { here, one, eye, bus, sky, copies, go, whistle };
 }

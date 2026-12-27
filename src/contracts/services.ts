@@ -776,7 +776,7 @@ export type InputAction =
   | 'quiet'
   /** Hold their breath, so that little can hear or find them. */
   | 'hold_breath'
-  /** Whistle: a tap goes up and calls, and holding it goes down and calms. */
+  /** Whistle: a tap goes up, holding it goes down, and a few in a row are something else again. */
   | 'whistle'
   /** Shut their eyes and listen, for as long as it is held. */
   | 'close_eyes'

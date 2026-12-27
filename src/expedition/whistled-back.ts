@@ -1,12 +1,13 @@
 import { Vector3 } from 'three';
 import {
   SYSTEM_ORDER,
+  WHISTLES,
   audioCueId,
   type GameServices,
   type GameSystem,
   type Unsubscribe,
   type Vec3,
-  type Whistle,
+  type Call,
 } from '../contracts';
 
 /** So many whistles, in so many seconds, before anything thinks of answering in kind. */
@@ -45,8 +46,14 @@ export class WhistledBack implements GameSystem {
   private time = 0;
   private silent = FIRST;
   /** What it will say, when, and whether that is the last of it. */
-  private due: { readonly call: Whistle; readonly at: number; readonly last: boolean } | null =
-    null;
+  private due: {
+    readonly call: Call;
+    readonly at: number;
+    readonly last: boolean;
+    /** How many of a row it has whistled already, and from where. */
+    readonly done?: number;
+    readonly place?: Vec3;
+  } | null = null;
   /** Until when somebody can try it again. */
   private open = 0;
   private services: GameServices | null = null;
@@ -64,7 +71,7 @@ export class WhistledBack implements GameSystem {
     this.services = services;
     const { bus } = services;
     this.off.push(
-      bus.on('player:whistled', ({ call, open, under, position }) => {
+      bus.on('player:called', ({ call, open, under, position }) => {
         if (open && under) this.listen(call, position[1]);
       }),
       bus.on('save:loaded', () => {
@@ -76,7 +83,7 @@ export class WhistledBack implements GameSystem {
     );
   }
 
-  private listen(call: Whistle, height: number): void {
+  private listen(call: Call, height: number): void {
     const { time, services } = this;
     if (this.due) return;
     if (time < this.open) {
@@ -114,10 +121,14 @@ export class WhistledBack implements GameSystem {
     this.time += dt;
     if (!due || this.time < due.at) return;
     this.due = null;
-    const { call, last } = due;
-    const at = this.from() ?? this.behind(services, last ? NEARER : FAR);
+    const { call, last, done = 0 } = due;
+    const at = due.place ?? this.from() ?? this.behind(services, last ? NEARER : FAR);
     if (!at) return;
-    const name = call === 'rising' ? 'whistle_back' : 'whistle_back_low';
+    const row = WHISTLES[call];
+    const rises = row[done] === 'rising';
+    if (done + 1 < row.length)
+      this.due = { call, last, at: this.time + (rises ? 1.3 : 2.9), done: done + 1, place: at };
+    const name = rises ? 'whistle_back' : 'whistle_back_low';
     const before = this.told.has(name);
     this.told.add(name);
     services.audio.play(audioCueId(before ? `${name}_on` : name), { position: at, dull: DULL });

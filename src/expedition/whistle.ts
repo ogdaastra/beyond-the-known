@@ -1,6 +1,8 @@
 import {
   SYSTEM_ORDER,
+  WHISTLES,
   audioCueId,
+  type Call,
   type GameServices,
   type GameSystem,
   type Unsubscribe,
@@ -11,8 +13,22 @@ import {
 export const LONG = 0.28;
 /** Whoever cannot hold a key presses it twice instead, and has this many seconds for that. */
 export const TWICE = 0.42;
-/** Seconds that each of them takes, with a breath in after it. Nobody whistles over themselves. */
-const LASTS: Readonly<Record<Whistle, number>> = { rising: 1.15, falling: 2.5 };
+/** Seconds that each of them can be heard for. The next one begins no sooner. */
+const LASTS: Readonly<Record<Whistle, number>> = { rising: 0.95, falling: 2.35 };
+/** Seconds of silence after which they have said all that they wanted to. */
+export const DONE = 0.75;
+/** No row is longer than this. */
+const MOST = 3;
+
+/** What a row of them amounts to. One that means nothing is only as good as its last. */
+const read = (row: readonly Whistle[]): Call => {
+  const said = row.join();
+  const known = (Object.keys(WHISTLES) as Call[]).find((call) => WHISTLES[call].join() === said);
+  return known ?? row.at(-1) ?? 'rising';
+};
+/** Nothing that could follow would make anything else of it. */
+const whole = (row: readonly Whistle[]) =>
+  row.length >= MOST || (row.length > 1 && row.includes('falling'));
 
 /** What only the composition root can say about the explorer. */
 export interface Lips {
@@ -26,14 +42,19 @@ export interface Lips {
 
 /**
  * Whistling. There are only two: a short one that goes up at the end, and a long one that goes down.
- * What either of them means is up to whoever hears it, and nothing here says who that was.
+ * Up to three of them in a row are one call. Keys may be quicker than a mouth is: whatever is pressed
+ * during one whistle comes after it. What any of them means is up to whoever hears it, and nothing here says who that was.
  */
 export class Whistling implements GameSystem {
   readonly id = 'whistling';
   /** Before the breath that goes on without them (breath.ts), and after the one that they hold. */
   readonly order = SYSTEM_ORDER.gameplay + 5;
-  /** Seconds that they still need their mouth for the last one. */
+  /** Seconds that the last one still takes. */
   busy = 0;
+  /** What has been whistled of this row, and what is still to come. */
+  private readonly row: Whistle[] = [];
+  private readonly next: Whistle[] = [];
+  private silent = 0;
   private held = 0;
   /** The key has to come up before it counts again. */
   private stuck = false;
@@ -59,6 +80,7 @@ export class Whistling implements GameSystem {
       }),
       bus.on('save:loaded', () => {
         this.busy = this.held = this.again = 0;
+        this.row.length = this.next.length = 0;
         this.drowning = false;
       }),
     );
@@ -68,7 +90,8 @@ export class Whistling implements GameSystem {
     const { services, lips, told, wet: under } = this;
     if (!services) return;
     this.busy = LASTS[call];
-    this.again = 0;
+    this.silent = 0;
+    this.row.push(call);
     const name = `whistle_${call}${lips.masked() ? '_mask' : ''}`;
     // In words the first time. After that it is known.
     const before = told.has(name);
@@ -78,48 +101,73 @@ export class Whistling implements GameSystem {
     services.bus.emit('player:whistled', { call, position: [x, y, z], open: lips.open(), under });
   }
 
-  update(dt: number): void {
-    const { services, lips } = this;
-    if (!services || services.clock.paused || dt <= 0) return;
-    this.busy = Math.max(0, this.busy - dt);
-    const { input } = services;
+  /** That was all of it, and now it can be answered. */
+  private say(): void {
+    const { services, lips, row, wet: under } = this;
+    const call = read(row);
+    row.length = 0;
+    if (!services) return;
+    const { x, y, z } = services.render.camera.position;
+    services.bus.emit('player:called', { call, position: [x, y, z], open: lips.open(), under });
+  }
+
+  /** What the key has just asked for, if it is clear by now. */
+  private asked(dt: number, input: GameServices['input']): Whistle | null {
     // The quickest tap has come and gone between two frames.
     const down = input.isDown('whistle') || input.wasPressed('whistle');
-    const able = !this.drowning && lips.free();
-    if (!able || this.busy > 0) {
-      // Whatever was begun is over, and a key that is still down begins nothing by itself. Only one
-      // that went down anew during the last whistle counts, from the end of it.
-      this.held = this.again = 0;
-      this.stuck = down && (this.stuck || !able);
-      return;
+    if (this.drowning || !this.lips.free()) {
+      // Whatever was begun is over, and a key that is still down begins nothing by itself.
+      this.held = this.again = this.next.length = 0;
+      this.stuck = down;
+      return null;
     }
     if (this.again > 0) {
       this.again -= dt;
       if (down) {
-        this.whistle('falling');
+        this.again = 0;
         this.stuck = true;
-        return;
+        return 'falling';
       }
-      if (this.again <= 0) this.whistle('rising');
-      return;
+      return this.again <= 0 ? 'rising' : null;
     }
     if (this.stuck) {
       this.stuck = down;
-      return;
+      return null;
     }
     if (down) {
       this.held += dt;
-      if (this.held < LONG) return;
+      if (this.held < LONG) return null;
       this.held = 0;
       this.stuck = true;
-      this.whistle('falling');
-    } else if (this.held > 0) {
-      this.held = 0;
-      // On a controller the other stick has gone in as well, and that is for their eyes.
-      if (input.wasPressed('close_eyes')) return;
-      if (input.once) this.again = TWICE;
-      else this.whistle('rising');
+      return 'falling';
     }
+    if (this.held <= 0) return null;
+    this.held = 0;
+    // On a controller the other stick has gone in as well, and that is for their eyes.
+    if (input.wasPressed('close_eyes')) return null;
+    if (!input.once) return 'rising';
+    this.again = TWICE;
+    return null;
+  }
+
+  update(dt: number): void {
+    const { services, row, next } = this;
+    if (!services || services.clock.paused || dt <= 0) return;
+    const over = this.busy <= dt;
+    this.busy = Math.max(0, this.busy - dt);
+    const asked = this.asked(dt, services.input);
+    if (asked && row.length + next.length < MOST) next.push(asked);
+    if (!over) return;
+    if (whole(row)) this.say();
+    const now = next.shift();
+    if (now) {
+      this.whistle(now);
+      return;
+    }
+    // A key that is down may still become a part of it.
+    if (!row.length || this.held > 0 || this.again > 0) return;
+    this.silent += dt;
+    if (this.silent >= DONE) this.say();
   }
 
   dispose(): void {

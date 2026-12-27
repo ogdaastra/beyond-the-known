@@ -1,6 +1,6 @@
 import { PerspectiveCamera } from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { GameEventMap, GameServices, Vec3, Whistle } from '../contracts';
+import type { Call, GameEventMap, GameServices, Vec3 } from '../contracts';
 import { TypedEventBus } from '../core';
 import { LONG, TWICE, Whistling } from './whistle';
 import { WhistledBack } from './whistled-back';
@@ -8,6 +8,7 @@ import { WhistledBack } from './whistled-back';
 const STEP = 1 / 30;
 let bus: TypedEventBus;
 let played: { cue: string; position?: Vec3 | undefined }[] = [];
+let said: Call[] = [];
 let news: GameEventMap['player:whistled'][] = [];
 const about = { free: true, masked: false, open: true };
 const hands = { down: false, quick: false, once: false };
@@ -38,11 +39,13 @@ beforeEach(() => {
   bus = new TypedEventBus<GameEventMap>();
   played = [];
   news = [];
+  said = [];
   Object.assign(about, { free: true, masked: false, open: true });
   Object.assign(hands, { down: false, quick: false, once: false });
   camera.position.set(4, -12, 7);
   camera.lookAt(4, -12, -20);
   bus.on('player:whistled', (each) => news.push(each));
+  bus.on('player:called', ({ call }) => said.push(call));
 });
 
 describe('their whistle', () => {
@@ -108,18 +111,63 @@ describe('their whistle', () => {
   it('has one mouth, which may be busy', () => {
     wait(0.1, true);
     wait(0.1);
-    // Again before the first one is over.
+    // Again before the first one is over. It comes after it.
     wait(0.1, true);
-    wait(3);
     expect(calls()).toEqual(['rising']);
+    wait(3);
+    expect(calls()).toEqual(['rising', 'rising']);
     about.free = false;
     wait(0.1, true);
     wait(0.5);
-    expect(calls()).toEqual(['rising']);
     wait(0.2, true);
     about.free = true;
     wait(LONG + 0.5, true);
-    expect(calls()).toEqual(['rising']);
+    expect(calls()).toHaveLength(2);
+  });
+
+  const SHORT = 0.1;
+  const HELD = 0.45;
+  const rows: [Call, readonly number[]][] = [
+    ['rising', [SHORT]],
+    ['falling', [HELD]],
+    ['twice', [SHORT, SHORT]],
+    ['thrice', [SHORT, SHORT, SHORT]],
+    ['short-long', [SHORT, HELD]],
+    ['long-short', [HELD, SHORT]],
+  ];
+  it.each(rows)('makes %s of a row, pressed fast or slowly', (call, presses) => {
+    for (const gap of [0.08, 0.3, 1]) {
+      said = [];
+      for (const press of presses) {
+        wait(press, true);
+        wait(gap);
+      }
+      wait(9);
+      expect(said).toEqual([call]);
+    }
+  });
+
+  it('makes the same rows where nothing has to be held', () => {
+    hands.once = true;
+    const tap = (gap: number) => {
+      wait(0.1, true);
+      wait(gap);
+    };
+    tap(0.6);
+    tap(9);
+    // Short, and then two quick ones for the long one.
+    tap(0.6);
+    tap(0.15);
+    tap(9);
+    expect(said).toEqual(['twice', 'short-long']);
+  });
+
+  it('is two calls when they take their time', () => {
+    for (let i = 0; i < 2; i++) {
+      wait(0.1, true);
+      wait(2.5);
+    }
+    expect(said).toEqual(['rising', 'rising']);
   });
 
   it('sounds like their mask in it, and has words only once', () => {
@@ -140,8 +188,8 @@ describe('something that whistles back', () => {
   const wait = (seconds: number) => {
     for (let t = 0; t < seconds; t += 0.1) there.update(0.1);
   };
-  const whistle = (call: Whistle = 'rising') => {
-    bus.emit('player:whistled', { call, position: [4, -12, 7], open: true, under: true });
+  const whistle = (call: Call = 'rising') => {
+    bus.emit('player:called', { call, position: [4, -12, 7], open: true, under: true });
   };
   const often = () => {
     for (let i = 0; i < 3; i++) {
@@ -179,6 +227,16 @@ describe('something that whistles back', () => {
     often();
     wait(30);
     expect(played).toHaveLength(2);
+  });
+
+  it('gives a whole row back', () => {
+    for (let i = 0; i < 3; i++) {
+      whistle('short-long');
+      wait(3);
+    }
+    wait(12);
+    expect(played.map(({ cue }) => cue)).toEqual(['whistle_back', 'whistle_back_low']);
+    expect(played[1]?.position).toEqual(played[0]?.position);
   });
 
   it('leaves whoever is in the light alone, and most of the others', () => {

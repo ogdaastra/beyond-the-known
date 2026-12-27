@@ -102,6 +102,9 @@ export class Hearing {
   private readonly ear = new Ear(0.12);
   /** Seconds for which they come to a low whistle, from much further off. */
   private lured = 0;
+  /** Seconds for which they keep to themselves, and for which every light among them blinks. */
+  private sent = 0;
+  private blinks = 0;
   private readonly home: Point;
   private readonly fright = { position: [0, 0, 0] as Point, reach: 0, person: true as const };
   private readonly heard: Fright[] = [];
@@ -131,17 +134,29 @@ export class Hearing {
     const alarmed = around.alarms.some(({ position, reach }) => apart(position, home) < reach + 10);
     this.hushed = false;
     this.lured = max(0, this.lured - dt);
+    this.sent = max(0, this.sent - dt);
+    this.blinks = max(0, this.blinks - dt);
     const call = this.ear.hear(around.whistles, dt, shoal.middle, SHRILL);
     if (call === 'falling') {
       this.lured = 16;
       this.quiet = max(this.quiet, 2.4);
     }
-    const shout = (far < 9 + 20 * loud && loud > 0.35) || alarmed || call === 'rising';
+    if (call === 'short-long') {
+      this.lured = 34;
+      this.sent = 0;
+      this.quiet = max(this.quiet, 3.2);
+    } else if (call === 'long-short') {
+      this.sent = 25;
+      this.lured = 0;
+    } else if (call === 'twice') this.blinks = 3;
+    const shout =
+      (far < 9 + 20 * loud && loud > 0.35) || alarmed || call === 'rising' || call === 'thrice';
     if (shout) {
       this.hushed = this.quiet > -2;
       this.quiet = -7;
     } else this.quiet = min(8, this.quiet + dt);
     const comes =
+      !this.sent &&
       far < (this.lured ? SHRILL : 20 + 8 * known) &&
       this.quiet > 3 - 2 * known &&
       hypot(p[0] - ground.at[0], p[2] - ground.at[2]) < 34;
@@ -158,7 +173,9 @@ export class Hearing {
       heard.push(fright);
     }
     shoal.update(sea, dt, heard);
-    const light = this.quiet < 0 ? 0 : 0.55 + 0.75 * this.gathered;
-    this.light += (light - this.light) * (1 - exp(-(this.quiet < 0 ? 14 : 1.2) * dt));
+    const on = this.blinks > 0 && this.blinks % 0.75 > 0.35 ? 1.3 : 0.55 + 0.75 * this.gathered;
+    const light = this.quiet < 0 || (this.blinks > 0 && on < 1.3) ? 0 : on;
+    this.light +=
+      (light - this.light) * (1 - exp(-(this.quiet < 0 || this.blinks ? 14 : 1.2) * dt));
   }
 }

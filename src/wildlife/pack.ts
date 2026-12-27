@@ -310,7 +310,7 @@ export class Pack {
     this.called = max(0, this.called - dt);
     const call = this.ear.hear(around.whistles, dt, this.middle, HEARS);
     if (!call || !visitor.near) return;
-    if (call === 'falling') {
+    if (call !== 'rising' && call !== 'twice' && call !== 'short-long') {
       this.called = 0;
       if (this.ring > 0 || this.scout >= 0) this.seen = 110;
       this.ring = 0;
@@ -320,8 +320,8 @@ export class Pack {
     // In the middle of a hunt they have no ear for it.
     if (this.mood === 'driving' || this.ring > 0) return;
     this.act ??= 'answer';
-    if (this.scout >= 0) return;
-    this.called = SEEKS;
+    if (this.scout >= 0 || call === 'twice') return;
+    this.called = call === 'short-long' ? 2 * SEEKS : SEEKS;
     this.seen = 0;
   }
 

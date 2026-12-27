@@ -40,7 +40,7 @@ const labels: Record<InputAction, string> = {
   bare_hands: 'Put away or take out what you hold',
   quiet: 'Quiet motors',
   hold_breath: 'Hold your breath',
-  whistle: 'Whistle: tap, or hold for a lower one',
+  whistle: 'Whistle: tap, hold, or a few in a row',
   close_eyes: 'Close your eyes and listen',
   outside_view: 'See your vehicle from outside',
   horn: 'Sound the horn',
