@@ -13,6 +13,8 @@ const smooth = (t: number) => {
 export interface Lungs {
   readonly phase: number;
   readonly effort: number;
+  /** They hold it, in the water or out of it. */
+  readonly held?: boolean;
 }
 
 /** One breath after another, quicker for a while after hard work. */

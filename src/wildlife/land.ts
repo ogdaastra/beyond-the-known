@@ -34,6 +34,8 @@ export interface Land {
   readonly morning: number;
   /** How bad it is to be in the air, from 0 to 1. A front counts before it arrives. */
   readonly gale: number;
+  /** From 0 to 1 through the lull before a storm, and 1 until the storm is over. */
+  readonly omen: number;
   /** Which way the air is going, in metres a second. */
   readonly wind: Point;
   /** Seconds, for anything that sways. */

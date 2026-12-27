@@ -144,6 +144,7 @@ import { findLook } from './expedition/find-look';
 import { LivingSamples } from './expedition/samples';
 import { Atlases } from './expedition/atlases';
 import { Breath } from './expedition/breath';
+import { HeldBreath } from './expedition/held-breath';
 import { Cabs } from './expedition/cabs';
 import { doorsBetween } from './expedition/doorways';
 import { enclosureAt, floorAt, homeward } from './expedition/footing';
@@ -588,15 +589,18 @@ async function boot(): Promise<void> {
   const interaction = new InteractionSystem(
     undefined,
     () =>
-      builder?.active || !!stroked() || calm.amount > 0.5 || trapped() || vehicles?.active
+      builder?.active || !!stroked() || calm.amount > 0.5 || trapped()
         ? true
-        : // Nothing is scanned from a vehicle, and so not from a chair aboard one either.
-          seat?.taken
-          ? !!cabs?.hands || 'scan'
-          : // There is a lot to be seen from the back of something, and nothing to be reached.
-            hitch?.on
-            ? hitch.telling || 'scan'
-            : (cabs?.hands ?? false),
+        : // Nothing is scanned from a vehicle without a scanner of its own, and so not from a chair
+          // aboard one either.
+          vehicles?.active
+          ? !vehicles.scans || 'scan'
+          : seat?.taken
+            ? !!cabs?.hands || 'scan'
+            : // There is a lot to be seen from the back of something, and nothing to be reached.
+              hitch?.on
+              ? hitch.telling || 'scan'
+              : (cabs?.hands ?? false),
     () => seat?.aim() ?? cabs?.aim() ?? null,
   );
   const shelfControl =
@@ -1019,6 +1023,8 @@ async function boot(): Promise<void> {
   let nerves = () => ({ fear: 0, struck: Infinity });
   let looming: () => readonly Looming[] = () => [];
   let heartbeat: BodyVoice | undefined;
+  /** Their chest pulls for air that it is not given. */
+  let heaves: (strength: number) => void = () => undefined;
   let ringing: Ringing | undefined;
   let ears: Space | undefined;
   let own: OwnSounds | undefined;
@@ -1052,6 +1058,7 @@ async function boot(): Promise<void> {
         fear: () => fear(),
         nerves: () => nerves(),
         gentle: () => settings.values.softSounds,
+        chest: () => chest ?? { holding: false, hush: 0, pulse: 0, strain: 0 },
       },
       flow,
       body,
@@ -1144,6 +1151,7 @@ async function boot(): Promise<void> {
   let bellows: Bellows | undefined;
   let salvage: Salvage | undefined;
   let diver: Breath | undefined;
+  let chest: HeldBreath | undefined;
   let samples: LivingSamples | undefined;
   let tools: HandTools | undefined;
   let alive: ReturnType<typeof sampledHerds> = {};
@@ -1238,6 +1246,7 @@ async function boot(): Promise<void> {
         open(vessel, 'pack');
       },
       away,
+      () => ({ progress: scanning(), spot: interaction.spot }),
     );
     habitats.harbour = vehicles;
     deposits = new Deposits(interaction, kit, still);
@@ -1450,6 +1459,20 @@ async function boot(): Promise<void> {
           own?.breathe(out, effort);
         },
       )),
+      (chest = new HeldBreath(
+        {
+          free: () =>
+            !vehicles?.piloted && !cabs?.driven && !trapped() && !uiRoot.querySelector(MENU),
+          pace: () => diver?.speeds ?? 0,
+          fear: () => nerves().fear,
+        },
+        (hush) => {
+          audio.hold(hush);
+        },
+        (strength) => {
+          heaves(strength);
+        },
+      )),
       camp,
       habitats,
       vehicles,
@@ -1629,6 +1652,10 @@ async function boot(): Promise<void> {
       heartbeat.beats = (wait, rate, loud) => {
         feeling.beat(wait, rate, loud);
       };
+    heaves = (strength) => {
+      feeling.heave(strength);
+      head.startle(0.26 * strength);
+    };
     // Whatever goes through them goes through all of them at once.
     let flinched = -Infinity;
     let shut = 0;
@@ -1637,6 +1664,7 @@ async function boot(): Promise<void> {
       if (what === 'blow') calm.end();
       if (what === 'blow') hitch?.release();
       if (what === 'blow') hearing.struck(strength);
+      if (what === 'blow') chest?.lose();
       // Whoever has a hand in a clam does nothing but look at it.
       if (what === 'hull' || strength < 0.3 || trapped()) return;
       head.startle(strength);
@@ -1678,6 +1706,7 @@ async function boot(): Promise<void> {
         still,
         () => settings.values.headMotion / 100,
         () => trap?.red ?? 0,
+        () => chest?.dim ?? 0,
       ),
       {
         // Going up or down too fast is in their ears and in their balance as well.
@@ -1768,6 +1797,7 @@ async function boot(): Promise<void> {
       lures: () => decoys?.lures ?? [],
       cover: (at) => veils.cover(at),
       quiet: () => (kit?.loadout.quiet ?? 1) * (player.crouched ? 0.6 : 1),
+      breath: () => ({ held: chest?.holding ? chest.hush : 0, gasp: chest?.gasp ?? 0 }),
       struck: (craft) => {
         if (craft && cabs?.inside) cabs.shoved();
         else if (craft) vehicles?.shoved();
@@ -1943,7 +1973,7 @@ async function boot(): Promise<void> {
         ...quiet,
         allRound(audio, services, {
           walls: (at) => !!vehicles?.piloted || !!cabs?.aboard || !!enclosureAt(kit, at),
-          quiet: () => dread.quiet,
+          quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
         }),
       );
       const director = new MusicDirector(music, {
@@ -1954,7 +1984,7 @@ async function boot(): Promise<void> {
           dread.roused ? Math.max(sea?.menace ?? 0, deep?.menace ?? 0, large?.menace ?? 0) : 0,
         watched: () => dread.watched,
         hunted: () => dread.hunted,
-        quiet: () => dread.quiet,
+        quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
         giant: () =>
           Math.min(
             deep?.great?.far ?? Infinity,

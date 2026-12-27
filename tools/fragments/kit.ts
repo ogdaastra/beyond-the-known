@@ -1,6 +1,7 @@
 /** What was sent down in boxes: everything small enough to be carried or bolted on, as it was made. */
 import { Mesh, type BufferGeometry } from 'three';
 import { Forge } from '../../src/expedition/forge';
+import { eyeParts } from '../../src/expedition/manta-eye';
 import { drawHeld, type HeldName } from '../../src/expedition/printed/held';
 import { skimmerModel } from '../../src/expedition/skimmer-model';
 import {
@@ -594,6 +595,12 @@ export const kit = {
   leaning_vanes: () => vanes(0x9fc4d4, 1.05, 7),
   pearl_cell: () => pearls(1, 0xd6e0fa, 0xf0c8c2, 0.3),
   pearl_bank: () => pearls(3, 0x8d8468, 0xf0aea6, 0.22),
+  /** Upside down, on the collar that it hung from. */
+  hull_scanner: () =>
+    forged((f) => {
+      for (const part of Object.values(eyeParts))
+        f.graft(part(), ([x, y, z]) => [-z * 1.6, (0.23 - y) * 1.6, -x * 1.6]);
+    }),
 } as const satisfies Record<string, () => BufferGeometry>;
 export type KitName = keyof typeof kit;
 

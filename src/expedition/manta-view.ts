@@ -20,6 +20,7 @@ import {
 import type { GameServices, Handles } from '../contracts';
 import { HelmScreen, type Readings } from './helm-screen';
 import { HAND_COUNT, MantaDials } from './manta-dials';
+import { EyeShape, MantaEye, type EyeFrame } from './manta-eye';
 import { MantaHelm } from './manta-helm';
 import { cabinHalf, DUCTS, mantaParts, type MantaParts } from './manta-model';
 import { Pilot } from './pilot';
@@ -46,6 +47,7 @@ export class MantaPaint {
   });
   /** Whoever sits at the controls. */
   readonly pilot: PilotShape;
+  readonly eye = new EyeShape();
   constructor(wears?: () => string | undefined) {
     this.pilot = new PilotShape(wears);
   }
@@ -53,6 +55,7 @@ export class MantaPaint {
     this.hull.dispose();
     this.glass.dispose();
     this.pilot.dispose();
+    this.eye.dispose();
   }
 }
 
@@ -81,6 +84,8 @@ export interface HullFrame {
   readonly still: boolean;
   /** Light of the lamps over the place that it hangs in, or null out in the open. */
   readonly lamps: Color | null;
+  /** The scanner under its nose, if it has one. */
+  readonly eye?: EyeFrame | null;
 }
 
 /** The light of the screen and the lamps in there, and how much of it is on somebody's back. */
@@ -253,6 +258,7 @@ export class MantaView {
     [];
   private readonly helm: MantaHelm;
   private readonly pilot: Pilot;
+  private readonly eye: MantaEye;
   private readonly bend = { stroke: { value: new Vector4() }, flaps: { value: new Vector2() } };
   private readonly lamps = { value: new Color(0) };
   private readonly cabin = { value: new Color(0) };
@@ -323,6 +329,7 @@ export class MantaView {
     }
     this.helm = new MantaHelm(root, () => new Mesh(parts.column, this.inside));
     this.pilot = new Pilot(root, this.cloth, paint.pilot);
+    this.eye = new MantaEye(root, this.stiff, paint.eye);
     render.add(root, 'world');
   }
 
@@ -380,6 +387,7 @@ export class MantaView {
       flaps.value.set(nose + bank, nose - bank);
     }
 
+    this.eye.update(dt, frame.lit, frame.eye ?? null);
     helm.steer(dt, frame, frame.still);
     if (!frame.pilot) pilot.leave();
     else if (frame.still) pilot.sit(dt, helm.handles, 0, 0, frame.gaze);
@@ -389,6 +397,7 @@ export class MantaView {
   dispose(): void {
     this.render.remove(this.root);
     this.pilot.dispose();
+    this.eye.dispose();
     this.root.clear();
     for (const material of [
       this.hull,

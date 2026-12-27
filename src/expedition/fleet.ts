@@ -75,6 +75,8 @@ export interface VesselTraits extends Traits {
   readonly lightMetres: number;
   /** 0 without a sounder. */
   readonly sonarMetres: number;
+  /** Its pilot can scan from the seat. */
+  readonly scans: boolean;
   /** How well wheels hold, and what the film on the roof makes of daylight. 1 is as built. */
   readonly grip: number;
   readonly film: number;
@@ -96,6 +98,7 @@ const stock = (definition: VehicleDefinition): Writable<VesselTraits> => {
     noise: 1,
     wear: 1,
     sonarMetres: 0,
+    scans: false,
     grip: 1,
     film: craftClass(definition.craft).film,
     cutting: 1,
@@ -396,6 +399,7 @@ export class Fleet {
       total.cutting *= effects.cutting ?? 1;
       total.thrust *= effects.thrust ?? 1;
       total.sonarMetres = Math.max(total.sonarMetres, effects.sonarMetres ?? 0);
+      total.scans ||= !!effects.scans;
     }
     if (!vessel.cargo.resize(total.spaces) && !regardless) return false;
     vessel.traits = total;

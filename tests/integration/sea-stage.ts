@@ -96,7 +96,14 @@ export async function stage(
   const soars = creatures.find(({ habit }) => habit === 'soars');
   const flock = new Flock(soars?.grounds ?? [], []);
   const air = {
-    ...{ visitor: living.sea.visitor, around: living.sea.around, lamps: [], dark: 0, gale: 0 },
+    ...{
+      visitor: living.sea.visitor,
+      around: living.sea.around,
+      lamps: [],
+      dark: 0,
+      gale: 0,
+      omen: 0,
+    },
     ...{ wind: [1, 0, 0], time: 0, still: false },
     floor: (x: number, z: number) => ground.heightAt(x, z),
   } as unknown as Land;

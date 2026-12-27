@@ -12,6 +12,8 @@ export interface Signs {
   cover(at: Vec3): number;
   /** How much of the explorer can be heard and seen. 1 is an ordinary suit, walking. */
   quiet(): number;
+  /** Their breath: how far it is held, and how loud a gasp still is, each from 0 to 1. */
+  breath?(): { readonly held: number; readonly gasp: number };
 }
 
 /** Half the length of a vehicle, and a little water round it. */
@@ -92,6 +94,9 @@ export class Surroundings implements Around {
     const rustle = 1 - 0.6 * clamp((visitor.speed - 1.6) / 2.4);
     visitor.cover = visitor.craft ? 0 : signs.cover(visitor.position) * rustle;
     visitor.quiet = visitor.craft ? 1 : signs.quiet();
+    const breath = visitor.craft ? undefined : signs.breath?.();
+    visitor.held = breath?.held ?? 0;
+    visitor.gasp = breath?.gasp ?? 0;
   }
 
   /** Reused from frame to frame, so that nothing is thrown away. */

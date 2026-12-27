@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { bodyOf, paceOf, type Nerves } from './body-voice';
+import { bodyOf, heldPace, paceOf, type Nerves } from './body-voice';
 
 const calm: Nerves = { fear: 0, struck: Infinity, hurt: false, gentle: false };
 
@@ -31,4 +31,21 @@ it('leaves a roar alone, and stays under what comes after it', () => {
 it('gives way to the heart of somebody who is badly hurt, and is softer when asked to be', () => {
   expect(bodyOf({ ...calm, fear: 1, hurt: true }).heart).toBe(0);
   expect(bodyOf({ ...calm, fear: 1, gentle: true }).heart).toBeCloseTo(0.6);
+});
+
+it('comes to the front once they hold their breath, slowly at first', () => {
+  const alone = (fear: number, strain: number) => bodyOf({ ...calm, fear, held: 1, strain });
+  expect(alone(0, 0).heart).toBeGreaterThan(0.3);
+  for (const fear of [0, 0.4, 1]) {
+    const before = bodyOf({ ...calm, fear });
+    expect(alone(fear, 0).heart).toBeGreaterThan(before.heart);
+    expect(alone(fear, 1).heart).toBeGreaterThan(alone(fear, 0).heart);
+    expect(alone(fear, 1).blood).toBeGreaterThan(alone(fear, 0).blood);
+    expect(alone(fear, 1).heart).toBeLessThan(1.4);
+    expect(heldPace(fear, 1, 0)).toBeLessThan(paceOf(fear));
+    expect(heldPace(fear, 1, 1)).toBeGreaterThanOrEqual(paceOf(fear));
+    // Without it nothing is any different from before.
+    expect(heldPace(fear)).toBe(paceOf(fear));
+  }
+  expect(bodyOf({ ...calm, held: 1, strain: 1, struck: 0.5 })).toEqual({ heart: 0, blood: 0 });
 });

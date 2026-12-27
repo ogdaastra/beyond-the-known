@@ -17,6 +17,7 @@ import { smallVoices } from './small-voices';
 import { decode, encode, fetched, loudness, peak, RATE } from './pcm';
 import { ringRound, toneOf } from './tone';
 import type { Blend, Cut, Source } from './source';
+import { held } from './held';
 import { knocks, settles } from './knocks';
 import { mask } from './mask';
 import { plunge } from './plunge';
@@ -28,7 +29,7 @@ import { world } from './world';
 const groups: Readonly<Record<string, readonly Source[]>> = { body, animals, tools, world };
 const blends: Readonly<Record<string, readonly Blend[]>> = {
   animals: [...voices, ...smallVoices],
-  body: [...mask, ...plunge, ...swallow],
+  body: [...mask, ...plunge, ...swallow, ...held],
   tools: [...machines, ...knocks],
   world: settles,
 };

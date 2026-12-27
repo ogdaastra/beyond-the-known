@@ -10,7 +10,7 @@ import {
   type Unsubscribe,
   type VehicleDefinition,
 } from '../contracts';
-import { BESIDE, keyName, MENU, padKeys, reach, shut } from '../core';
+import { BESIDE, keyName, lying, MENU, padKeys, reach, shut } from '../core';
 import { craftClass } from './crafts';
 import { el } from './el';
 import { percent } from './charger';
@@ -333,42 +333,44 @@ export class KitMenu implements GameSystem {
     const down = event.key === 'ArrowDown';
     const from = document.activeElement;
     if (!(from instanceof HTMLElement)) return;
-    const buttons = (within: Element) => [...within.querySelectorAll('button')];
-    const list = from.closest('.kit-grid, .kit-list');
-    let next: HTMLElement | undefined;
-    if (!list) {
-      // From the slider the way down is into the page.
-      if (down && from.closest('.kit-tabs')) next = buttons(this.body)[0];
-    } else {
-      // Move by whole rows, whatever number of columns fits this window.
-      const box = from.getBoundingClientRect();
-      const sign = down ? 1 : -1;
-      const far = (cell: HTMLElement) => {
-        const { top, left } = cell.getBoundingClientRect();
-        return Math.abs(top - box.top) * 20 + Math.abs(left - box.left);
-      };
-      const lists = [...this.body.querySelectorAll('.kit-grid, .kit-list')];
-      next = lists
-        .filter((each) => each.closest('.kit-main') === list.closest('.kit-main'))
-        .flatMap(buttons)
-        .filter((cell) => (cell.getBoundingClientRect().top - box.top) * sign > 4)
-        .sort((a, b) => far(a) - far(b))[0];
-      if (!next && !down) next = this.tabs.get(this.tab);
-    }
+    const next = lying(this.dialog, () => this.above(from, down));
     if (!next) return;
     event.preventDefault();
     next.focus();
+  }
+
+  /** What is over something on the page, or under it. */
+  private above(from: HTMLElement, down: boolean): HTMLElement | undefined {
+    const buttons = (within: Element) => [...within.querySelectorAll('button')];
+    const list = from.closest('.kit-grid, .kit-list');
+    // From the slider the way down is into the page.
+    if (!list) return down && from.closest('.kit-tabs') ? buttons(this.body)[0] : undefined;
+    // Move by whole rows, whatever number of columns fits this window.
+    const box = from.getBoundingClientRect();
+    const sign = down ? 1 : -1;
+    const far = (cell: HTMLElement) => {
+      const { top, left } = cell.getBoundingClientRect();
+      return Math.abs(top - box.top) * 20 + Math.abs(left - box.left);
+    };
+    const next = [...this.body.querySelectorAll('.kit-grid, .kit-list')]
+      .filter((each) => each.closest('.kit-main') === list.closest('.kit-main'))
+      .flatMap(buttons)
+      .filter((cell) => (cell.getBoundingClientRect().top - box.top) * sign > 4)
+      .sort((a, b) => far(a) - far(b))[0];
+    return next ?? (down ? undefined : this.tabs.get(this.tab));
   }
 
   /** Beside an open locker the arrows go from space to space, or there is no way across to it. */
   private sideways(target: EventTarget | null, step: number): boolean {
     if (!this.bench?.storage.capacity || !(target instanceof HTMLElement)) return false;
     if (!target.matches('.kit-cell')) return false;
-    const from = target.getBoundingClientRect();
-    const next = [...this.body.querySelectorAll<HTMLElement>('.kit-cell')]
-      .map((cell) => ({ cell, far: reach(from, cell.getBoundingClientRect(), [step, 0]) }))
-      .filter((one): one is { cell: HTMLElement; far: number } => one.far !== null)
-      .sort((a, b) => a.far - b.far)[0];
+    const next = lying(this.dialog, () => {
+      const from = target.getBoundingClientRect();
+      return [...this.body.querySelectorAll<HTMLElement>('.kit-cell')]
+        .map((cell) => ({ cell, far: reach(from, cell.getBoundingClientRect(), [step, 0]) }))
+        .filter((one): one is { cell: HTMLElement; far: number } => one.far !== null)
+        .sort((a, b) => a.far - b.far)[0];
+    });
     next?.cell.focus();
     return true;
   }

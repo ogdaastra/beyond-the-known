@@ -263,6 +263,8 @@ export class Deposits implements GameSystem {
   private pinged: readonly Node[] = [];
   private pingLeft = 0;
   private focus: Node | null = null;
+  /** It is only looked at through a scanner, from a seat, with nobody's hands on it. */
+  private afar = false;
   /** Told when a wary shell shuts on a hand. True for somebody who takes it from there. */
   onBite: ((clam: WaryClam) => boolean) | null = null;
   private readonly clams = new Map<Node, WaryClam>();
@@ -425,8 +427,9 @@ export class Deposits implements GameSystem {
     this.pings = pings;
     render.add(pings, 'effects');
     this.cleanup.push(
-      bus.on('interaction:focus-changed', ({ target }) => {
+      bus.on('interaction:focus-changed', ({ target, verb }) => {
         const next = (target && this.nodes.get(target)) ?? null;
+        this.afar = verb === 'scan';
         if (next === this.focus) return;
         this.focus = next;
         this.worked = this.struck = this.surveying = 0;
@@ -1251,7 +1254,7 @@ export class Deposits implements GameSystem {
     const node = this.focus;
     if (node && !node.spent) {
       if (this.worked === 0) this.survey(services, node, dt);
-      if (this.surveying === 0) this.work(services, node, dt);
+      if (this.surveying === 0 && !this.afar) this.work(services, node, dt);
     } else this.worked = this.surveying = 0;
     const eye = services.render.camera.position;
     this.animate(services.clock.elapsed, eye);

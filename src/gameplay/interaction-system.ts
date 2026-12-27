@@ -75,7 +75,7 @@ interface Target {
 // Solid scenery must occlude targets. The player's capsule and trigger volumes must not.
 const solids: readonly CollisionGroup[] = ['terrain', 'static', 'dynamic', 'creature'];
 
-/** From a chair, which can stand in a room that is a dynamic body round the camera. */
+/** From a seat, which can stand in a room or a hull that is a dynamic body round the camera. */
 const scenery: readonly CollisionGroup[] = ['terrain', 'static', 'creature'];
 
 /** Shapes that nobody can touch, round things to scan that are not solid. See `hitbox`. */
@@ -92,7 +92,11 @@ export class InteractionSystem implements GameSystem {
   private siteStruck = false;
   /** How far away the shape of anything near here can be scanned. */
   private farthest = 0;
-  private scans = 0;
+  /** Metres along the look to what it is on. */
+  private far = 0;
+  /** They sit, and can do nothing but scan. */
+  private seated = false;
+  private scanned = 0;
   private focused: Target | null = null;
   /** The words that are up now. */
   private said = '';
@@ -107,7 +111,8 @@ export class InteractionSystem implements GameSystem {
     private readonly reach = 3,
     /**
      * The player's hands are busy with something that uses the same key. `scan` still lets them
-     * scan from a chair. `use` is for a room of a vehicle, from inside which nothing is scanned.
+     * scan from a chair, or from a vehicle with a scanner of its own. `use` is for a room of a
+     * vehicle, from inside which nothing is scanned.
      */
     private readonly suspended: () => boolean | 'scan' | 'use' = () => false,
     /** In a room that moves, the look is turned into one at the room as it stands still. */
@@ -134,12 +139,12 @@ export class InteractionSystem implements GameSystem {
     const target: Target = { id, verb, ...(site && { site }), ...(label && { label }) };
     if (site) this.sites.push(target);
     this.targets.set(id, target);
-    if (verb === 'scan') this.scans++;
+    if (verb === 'scan') this.scanned++;
     return () => {
       if (this.targets.get(id) !== target) return;
       this.targets.delete(id);
       if (site) this.sites.splice(this.sites.indexOf(target), 1);
-      if (verb === 'scan') this.scans--;
+      if (verb === 'scan') this.scanned--;
       if (this.focused === target) this.focus(null);
     };
   }
@@ -148,9 +153,14 @@ export class InteractionSystem implements GameSystem {
     return verb === 'scan' && this.known(id);
   }
 
+  /** There is something about it for the scanner, which may be all that anybody can do from here. */
+  private scans({ verb, label }: Target): boolean {
+    return verb === 'scan' || (this.seated && !!label?.()?.scan);
+  }
+
   /** How far off the shape of this target can be. */
   private range({ verb, site }: Target): number {
-    if (verb !== 'scan') return this.reach;
+    if (verb !== 'scan' && !this.seated) return this.reach;
     return Math.max(SCAN_REACH, this.reach, site?.radius ?? 0, site?.sight ?? 0);
   }
 
@@ -173,6 +183,14 @@ export class InteractionSystem implements GameSystem {
     return this.focused?.verb === 'scan' && !this.focused.site?.common;
   }
 
+  /** The point that the look is on, for as long as there is something there. */
+  get spot(): Vec3 | null {
+    if (!this.focused) return null;
+    const [x, y, z] = this.origin;
+    const [dx, dy, dz] = this.direction;
+    return [x + dx * this.far, y + dy * this.far, z + dz * this.far];
+  }
+
   /** What the look is on: something to use, only a find to scan, or nothing. A plant is nothing. */
   get kind(): 'use' | 'scan' | null {
     if (!this.focused || this.focused.site?.common) return null;
@@ -189,6 +207,15 @@ export class InteractionSystem implements GameSystem {
     const target = this.focused;
     const label = target?.label?.();
     this.said = wordsOf(label);
+    if (target && target.verb !== 'scan' && this.seated) {
+      const words = label?.scan;
+      const event = { target: target.id, verb: words ? ('scan' as const) : null };
+      this.services?.bus.emit('interaction:focus-changed', {
+        ...event,
+        ...(words && { label: words }),
+      });
+      return;
+    }
     this.services?.bus.emit('interaction:focus-changed', {
       target: target?.id ?? null,
       verb: label === null ? null : (target?.verb ?? null),
@@ -218,7 +245,7 @@ export class InteractionSystem implements GameSystem {
     let best: Target | null = null;
     let nearest = Infinity;
     this.siteStruck = false;
-    this.farthest = this.scans ? Math.max(SCAN_REACH, this.reach) : 0;
+    this.farthest = this.scanned || this.seated ? Math.max(SCAN_REACH, this.reach) : 0;
     for (let i = 0; i < this.sites.length; i++) {
       const target = this.sites[i];
       const site = target?.site;
@@ -230,7 +257,8 @@ export class InteractionSystem implements GameSystem {
       const lengthSq = x * x + y * y + z * z;
       const range = this.range(target);
       if (range > this.farthest && lengthSq <= range * range) this.farthest = range;
-      if (lengthSq > (site.radius + girth) ** 2 || this.read(target)) continue;
+      const near = target.verb !== 'scan' && this.seated ? range : site.radius;
+      if (lengthSq > (near + girth) ** 2 || this.read(target)) continue;
       const along = x * dx + y * dy + z * dz;
       const offSq = lengthSq - along * along;
       if (target !== held) {
@@ -239,6 +267,8 @@ export class InteractionSystem implements GameSystem {
         if (along >= nearest && rank === least) continue;
       }
       if (along <= 0 || offSq > Math.max(girth * girth, Math.min(1.21, lengthSq * 0.2))) continue;
+      // Last, because it has to ask for the words of what has any.
+      if (!this.scans(target) && this.seated) continue;
       best = target;
       nearest = along;
       this.siteStruck = offSq <= Math.max(girth, DEAD_ON) ** 2;
@@ -254,7 +284,9 @@ export class InteractionSystem implements GameSystem {
   ): Target | null {
     const focused = this.focused;
     const held =
-      focused?.verb === 'scan' && input.isDown('scan') && !this.read(focused) ? focused : null;
+      focused && this.scans(focused) && input.isDown('scan') && !this.read(focused)
+        ? focused
+        : null;
     let site = this.aimedSite(held);
     const range = Math.max(this.reach, this.farthest, site ? this.siteDistance : 0);
     const hit = physics.raycast(this.origin, this.direction, range, groups);
@@ -263,7 +295,7 @@ export class InteractionSystem implements GameSystem {
 
     const at = (id: string | null | undefined, distance: number) => {
       const target = id ? this.targets.get(id) : undefined;
-      if (!target || this.read(target)) return null;
+      if (!target || this.read(target) || (this.seated && !this.scans(target))) return null;
       return target === held || distance <= this.range(target) ? target : null;
     };
     const solid = at(hit?.userData, clear);
@@ -271,6 +303,12 @@ export class InteractionSystem implements GameSystem {
       ? physics.raycast(this.origin, this.direction, Math.min(clear, this.farthest), volumes)
       : null;
     const volume = at(seen?.userData, seen?.distance ?? Infinity);
+    const met = (target: Target | null) => {
+      if (target === solid) this.far = clear;
+      else if (target === volume) this.far = seen?.distance ?? 0;
+      else this.far = this.siteDistance;
+      return target;
+    };
 
     // An animal that swims past does not stop a scan, and nor does a rail in front of a find.
     // A place that is only near the look does stop, for a find that the look is right on.
@@ -280,18 +318,19 @@ export class InteractionSystem implements GameSystem {
         held === volume ||
         (held === site && (this.siteStruck || held.site?.yields || !(volume ?? solid))))
     )
-      return held;
+      return met(held);
     // A lever within reach is to be pulled, even where it is part of something to scan.
-    if (solid && solid.verb !== 'scan') return solid;
+    if (solid && solid.verb !== 'scan') return met(solid);
     // From inside a shape there is always more of it. Anything else that is looked at comes first.
     const inside = !!volume && (seen?.distance ?? 0) < 0.01;
     const find = inside && solid ? solid : (volume ?? solid);
-    if (find && site?.site?.common) return find;
+    if (find && site?.site?.common) return met(find);
     const depth = inside || !volume ? clear : (seen?.distance ?? 0);
-    return site &&
-      (!find || (this.siteStruck && this.siteDistance - (site.site?.girth ?? 0) < depth))
-      ? site
-      : find;
+    return met(
+      site && (!find || (this.siteStruck && this.siteDistance - (site.site?.girth ?? 0) < depth))
+        ? site
+        : find,
+    );
   }
 
   update(): void {
@@ -304,16 +343,19 @@ export class InteractionSystem implements GameSystem {
       return;
     }
 
+    const seated = suspended === 'scan';
+    // The same thing has other words for somebody who sits.
+    if (seated !== this.seated) this.focus(null);
+    this.seated = seated;
     // Use this frame's interpolated camera, including parent transforms.
     render.camera.getWorldPosition(this.vector).toArray(this.origin);
     render.camera.getWorldDirection(this.vector).toArray(this.direction);
     this.within()?.(this.origin, this.direction);
-    const aimed = this.aimed(services, suspended === 'scan' ? scenery : solids);
-    const barred = suspended && (aimed?.verb === 'scan') !== (suspended === 'scan');
-    const target = barred ? null : aimed;
+    const aimed = this.aimed(services, seated ? scenery : solids);
+    const target = suspended === 'use' && aimed?.verb === 'scan' ? null : aimed;
     this.focus(target);
     this.refresh(clock.frame);
-    if (target && target.verb !== 'scan') this.perform(services, target);
+    if (target && target.verb !== 'scan' && !seated) this.perform(services, target);
   }
 
   private perform({ clock, input, bus }: InteractionServices, target: Target): void {

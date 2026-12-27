@@ -168,6 +168,14 @@ export const eagle = speaker(
   tape('SSE_Library_BIRDS', 'BIRD OF PREY/BIRDPrey_Eagle squawks & calls_CS_USC'),
   { above: 500 },
 );
+/** One raven that has had enough of somebody, for most of a minute. */
+export const raven = speaker(tape('SSE_Library_BIRDS', 'MISC/BIRDMisc_Raven scolding_CS_USC'), {
+  above: 350,
+});
+export const cockatoo = speaker(
+  tape('SSE_Library_BIRDS', 'TROPICAL/BIRDTrop_Cockatoo screeches_CS_USC'),
+  { above: 400 },
+);
 export const oldDoor = speaker(creak('17-09-Wood Creak and Buzz'), { above: 150 });
 export const bigDoor = speaker(creak('26-05-Very Large Door Creaks'), { above: 120 });
 export const crickets = speaker(tape('Red_Library_Animals_Misc', 'R01-49-Crisp Crickets'), {

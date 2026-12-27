@@ -27,7 +27,7 @@ import {
 import type { Models } from './models';
 import { HALF, TAU, type Pair, type Smith, type Triple } from './smith';
 
-const { abs, cos, sin, PI } = Math;
+const { abs, cos, min, sin, PI } = Math;
 
 /** A lamp with a bowl behind its glass, looking along +Z. */
 function lampHead(
@@ -897,6 +897,73 @@ const manta: Models = {
         [3.6, 0.8, -2.6],
         [4.6, 0.4, -1.4],
       ]);
+    },
+  ],
+  itm_hull_scanner: [
+    0.4,
+    (s) => {
+      // The collar that is bolted to the hull stands on the bed, so it is printed upside down.
+      s.rod(navy, [4.6, 4.2], 1.9, [0, 0.95, 0], undefined, 0.35);
+      s.ring(orange, 4.25, 0.24, [0, 1.95, 0]);
+      s.round(8, () => s.screw(steel, 0.32, [0, 0.95, 4.42]));
+      s.rod(slate, [3.3, 3.6], 1, [0, 2.4, 0], undefined, 0.3);
+      s.rod(steel, 1.1, 1.6, [0, 3.2, 0]);
+      s.group([0, 5.2, 0], [0, 0.45, 0], 1, () => {
+        // Two arms with a light inside each, as on the scanner that is held in a hand.
+        const bow = (t: number): Pair => {
+          const [r, arm] = [4, 3.1];
+          const run = t * (PI * r + 2 * arm);
+          if (run < arm) return [-r, arm - run];
+          if (run > PI * r + arm) return [r, run - PI * r - arm];
+          const a = (run - arm) / r;
+          return [-r * cos(a), -r * sin(a)];
+        };
+        const line = (from: number, to: number, r: number): Triple[] =>
+          Array.from({ length: 15 }, (_, i) => {
+            const [x, z] = bow(from + ((to - from) * i) / 14);
+            const away = Math.hypot(x, min(z, 0));
+            return [(x * (away - r)) / away, 0, z < 0 ? (z * (away - r)) / away : z];
+          });
+        s.group([0, 0, 0], [0, 0, 0], [1, 1.45, 1], () => {
+          s.hose(ivory, 0.86, line(0, 1, 0), undefined, undefined, false, 4);
+        });
+        for (const [from, to] of [
+          [0.02, 0.17],
+          [0.83, 0.98],
+        ] as const)
+          s.hose(light(0x7dffe4, 1.1), 0.22, line(from, to, 0.82));
+        s.both(() => {
+          s.ball(orange, [1.02, 1.42, 1.3], [4, 0, 3.2]);
+          s.rod(steel, 0.5, 1.8, [2.9, 0, 0], [0, 0, HALF]);
+          s.screw(chrome, 0.5, [4.82, 0, 0], [0, HALF, 0]);
+        });
+        s.group([0, 0, 0], [-0.12, 0, 0], 1, () => {
+          s.ball(gloss(0x17222d), 2.5);
+          s.group([0, 0, 0], [HALF, 0, 0], 1, () => {
+            s.lathe(slate, [
+              [1.9, 1.5],
+              [2.1, 1.7],
+              [1.72, 3.2],
+              [1.5, 3.3],
+              [1.45, 2.6],
+            ]);
+            s.ring(chrome, 1.62, 0.2, [0, 3.25, 0]);
+            s.lathe(ivory, [
+              [0, -2.75],
+              [1.5, -2.6],
+              [2.3, -1.6],
+              [2.55, -0.9],
+              [2.35, -0.8],
+            ]);
+            s.ball(light(0x7dffe4, 0.9), [1.1, 0.5, 1.1], [0, 2.6, 0]);
+            s.lathe(glass(0x9ffbe9, 0.04), [
+              [1.45, 3.1],
+              [0.9, 3.45],
+              [0, 3.6],
+            ]);
+          });
+        });
+      });
     },
   ],
   itm_timed_fans: [

@@ -154,6 +154,11 @@ export class Feeling implements GameSystem {
     this.rumble.tap({ low: 0.06 + 0.17 * loud, long: 0.08, wait: lub + DUB / rate });
   }
 
+  /** Their chest pulls against a breath that they hold. */
+  heave(strength: number): void {
+    this.rumble.tap({ low: 0.12 + 0.3 * strength, long: 0.3, swells: true });
+  }
+
   shock(what: Shock, strength: number): void {
     const { rumble } = this;
     if (what === 'roar') {

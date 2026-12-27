@@ -179,6 +179,10 @@ const seas: Readonly<Record<WeatherKind, number>> = {
   storm: 1,
 };
 
+/** Seconds before a storm at which whatever flies knows of it, and at which its first gust comes. */
+const KNOWN = 48;
+const GUST = 20;
+
 interface Spell {
   readonly weather: WeatherKind;
   readonly before: WeatherKind;
@@ -216,6 +220,8 @@ export interface Conditions extends Levels {
   readonly aloft: number;
   /** How rough the sea is. It gets up slowly, and is the last to lie down again. */
   readonly sea: number;
+  /** What the lull before a storm tells the animals: 1 from the first gust until it is over. */
+  readonly omen: number;
 }
 /** What the breeze of a fair day adds to the wind. */
 const fresh = (weather: WeatherKind, seconds: number) =>
@@ -267,6 +273,12 @@ export function weatherAt(seconds: number): Conditions {
       seas[weather] > seas[before]
         ? mix(seas[before], seas[weather], smooth(since, 5, 80))
         : mix(seas[before], seas[weather], smooth(since, 20, 190)),
+    omen:
+      weather === 'storm'
+        ? 1
+        : next === 'storm'
+          ? Math.max(0, Math.min(1, (KNOWN - left) / (KNOWN - GUST)))
+          : 0,
   };
 }
 
@@ -428,6 +440,9 @@ export class Sky implements GameSystem, SkyService {
     if (this.sheltered) return 0;
     const { swell, gale } = this.local;
     return Math.max(this.now.sea, 0.4 * swell, 0.84 * gale);
+  }
+  get omen(): number {
+    return this.now.omen;
   }
   get over(): number {
     return this.now.over;
