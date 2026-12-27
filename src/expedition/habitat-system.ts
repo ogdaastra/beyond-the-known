@@ -25,6 +25,7 @@ import {
 import { keyName } from '../core';
 import type { Pane } from '../core/panes';
 import { afterMenu } from './after-menu';
+import type { Swinging } from './chime-swing';
 import { lieOf, type Bed, type Bunk, type Nights } from './waking';
 import { Airlock } from './airlock';
 import type { Expedition } from './expedition';
@@ -138,6 +139,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
   harbour: Harbour | null = null;
   /** What a night is, beyond the hours that go by. */
   nights: Nights | null = null;
+  /** What hangs outside and rings, once there is something to move it. */
+  chimes: { swing(piece: Piece): Swinging | null; brush(piece: Piece): void } | null = null;
   /** How somebody sits down. */
   seat: { take(chair: Chair): boolean } | null = null;
   /** How somebody rinses their suit with the hand shower in an airlock. */
@@ -340,6 +343,20 @@ export class HabitatSystem implements GameSystem, AirPocket {
   felt(from: Vec3, way: Vec3, metres: number): OnGlass | null {
     const { root, glass } = (this.inside && this.standing.get(this.inside))?.view.glazing ?? {};
     return root && glass ? feltGlass(root, glass.geometry, from, way, metres) : null;
+  }
+
+  /** The nearest wall, floor or ceiling that way from a point in the home that they are in. */
+  wall(from: Vec3, way: Vec3, metres: number): OnGlass | null {
+    const { root, cabin } = (this.inside && this.standing.get(this.inside))?.view.glazing ?? {};
+    return root && cabin ? feltGlass(root, cabin.geometry, from, way, metres) : null;
+  }
+
+  /** The whole of the home that they are in has been shaken. What lives in there minds. */
+  shaken(): { readonly panes: readonly Pane[]; readonly light: Color } | null {
+    const entry = this.inside && this.standing.get(this.inside);
+    if (!entry || !this.dry) return null;
+    entry.view.startle();
+    return { panes: panesOf(this.kit.habitats, entry.home, 'any'), light: entry.view.room.color };
   }
 
   /** Is the player standing in a room with no power left at all? */
@@ -795,6 +812,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       };
     if (shape === 'bunk') return { text: REST[this.services?.sky?.outlook().until ?? 'rested'] };
     if (shape === 'dock' && this.harbour) return this.harbour.dockLabel(berthKey(home, piece));
+    if (shape === 'chime') return { text: `Run a hand along the ${name.toLowerCase()}` };
     // Its menu opens by itself, unless it stands in water.
     if (shape === 'fabricator')
       return this.soaked(entry, piece) ? { text: 'Pump the water out first', blocked: true } : null;
@@ -895,6 +913,9 @@ export class HabitatSystem implements GameSystem, AirPocket {
         return;
       case 'dock':
         this.harbour?.useDock(berthKey(home, piece));
+        return;
+      case 'chime':
+        this.chimes?.brush(piece);
         return;
       case 'charger':
         this.tend(services, piece, at);
@@ -1115,6 +1136,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
           filling,
           bathing: this.bath && this.bath.at === this.basin?.washing ? this.bath.piece : null,
           growth: (piece) => this.growth(entry.home, piece),
+          swing: (piece) => this.chimes?.swing(piece) ?? null,
           charging: ({ cells = emptyBays }) => ({
             cells,
             fed: !entry.home.rationed && feeds(entry.home.power),
