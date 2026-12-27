@@ -162,6 +162,8 @@ export interface KitOptions {
   readonly share?: () => number;
   /** They have something to read right before them, and their hands go down out of the way. */
   readonly lowered?: () => boolean;
+  /** They lie in a bunk and have only just come round. Whatever they carry lies somewhere else. */
+  readonly abed?: () => boolean;
   /** Where on an animal their hand lies while they stroke it, or null. */
   readonly stroked?: () => Vec3 | null;
   /** Seconds until they are through the door of a vehicle that they climb into, or null. */
@@ -210,6 +212,9 @@ const NOWHERE: Surroundings = {
   dusk: null,
   carries: () => false,
 };
+
+const rouses = (hands: { readonly job: { readonly name: string } | null } | null): boolean =>
+  hands?.job?.name === 'rouse';
 
 const verbs: Partial<Record<InteractionVerb, GestureName>> = {
   use: 'press',
@@ -450,6 +455,10 @@ export class FirstPersonKit implements GameSystem {
     hands?.unwind();
     if (!hands?.vacant(0) || this.owed || this.climbs || wrist?.raise || this.engaged) return false;
     return this.play('flinch');
+  }
+  /** Coming round: a hand comes up, is looked at, and rubs the sleep out of an eye. */
+  rouse(): boolean {
+    return this.play('rouse', true);
   }
   /**
    * Use up something of theirs by hand. `land` takes it and does them good, which is never later
@@ -1006,7 +1015,7 @@ export class FirstPersonKit implements GameSystem {
       return;
     }
     this.show(!away);
-    hands.arms[1].root.visible = true;
+    hands.arms[1].root.visible = !options.abed?.();
 
     const {
       stroke,
@@ -1038,6 +1047,9 @@ export class FirstPersonKit implements GameSystem {
       lungs: this.wet || lungs?.held ? lungs : null,
     });
     const { motion } = body;
+    // Nobody shifts from leg to leg who lies down or sits.
+    const abed = !!options.abed?.();
+    if (abed || away) motion.weight = 0;
     motion.struck = stroke !== null && style === 'swing' && stroke < this.struck - 0.5;
     this.struck = stroke ?? 0;
 
@@ -1085,7 +1097,8 @@ export class FirstPersonKit implements GameSystem {
 
     wrist?.update(
       dt,
-      free && !climbing && !masked,
+      // Nobody is told about the weather before their eyes are open.
+      free && !climbing && !masked && !options.abed?.(),
       still,
       motion.landed,
       (!!this.mask?.work && hands.grips[0] > 0.5) ||
@@ -1109,10 +1122,11 @@ export class FirstPersonKit implements GameSystem {
         !drive?.swapping &&
         !reloading &&
         !options.lowered?.() &&
+        !options.abed?.() &&
         motion.stroke < 0.5,
       mode !== 'airborne' && motion.run < 0.6,
     );
-    this.feelRound(step, loose && !options.lowered?.());
+    this.feelRound(step, loose && !options.lowered?.() && !abed);
     this.idly(
       step,
       around,
@@ -1123,6 +1137,7 @@ export class FirstPersonKit implements GameSystem {
         !this.rinse?.busy &&
         !this.feeler.palms.some(({ held }) => held) &&
         !options.lowered?.() &&
+        !abed &&
         (swims
           ? !drive && !options.gliding?.() && motion.stroke < 0.05 && motion.speed < 0.7
           : mode === 'walking' && motion.pace < 0.05),
@@ -1665,7 +1680,11 @@ export class FirstPersonKit implements GameSystem {
       soon,
       aboard: false,
       free:
-        free && !wrist?.raise && mode !== 'airborne' && (!hands.job || hands.job.name === 'wipe'),
+        // What they do for no reason ends for it.
+        free &&
+        !wrist?.raise &&
+        mode !== 'airborne' &&
+        (!hands.job || hands.job.name === 'wipe' || hands.job.name === 'habit'),
       pressed: pressed || mode === 'climbing',
       called: !!wrist?.called,
       still: this.still,
@@ -1712,8 +1731,9 @@ export class FirstPersonKit implements GameSystem {
     kit.hands.rotation.set(y * amount + pitch, x * amount + yaw, x * 0.4 * amount);
     const { mask, hands, wrist, options } = this;
     // The mask does not go down with them, so nothing keeps them from it.
-    const needed = using || !!wrist?.raise || !!mask?.work || mask?.phase === 'wipe';
-    const away = !!options.lowered?.() && !needed;
+    const needed =
+      using || !!wrist?.raise || !!mask?.work || mask?.phase === 'wipe' || rouses(hands);
+    const away = (!!options.lowered?.() || !!options.abed?.()) && !needed;
     this.low += (Number(away) - this.low) * (still ? 1 : 1 - Math.exp(-7 * dt));
     const down = LOWERED * this.low * (1 - Math.max(...(hands?.grips ?? [0])));
     kit.hands.position.set(0, z * amount - down, 0);
@@ -1731,7 +1751,7 @@ export class FirstPersonKit implements GameSystem {
     if (!kit || !legs || !services) return;
     const { camera } = services.render;
     const { motion } = body;
-    kit.body.visible = camera.rotation.x < DOWN && this.seen;
+    kit.body.visible = camera.rotation.x < DOWN && this.seen && !this.options.abed?.();
     if (!kit.body.visible) return;
     legs.course.copy(body.course);
     legs.update({

@@ -338,6 +338,22 @@ export function createFrame() {
       renderer.setRenderTarget(target);
       target.samples = samples;
     },
+    /** Hand on what has been drawn so far, with its distances, and go on drawing in the first. */
+    lend(renderer: WebGLRenderer, use: (drawn: WebGLRenderTarget) => void) {
+      if (!target) return;
+      const { width, height } = target;
+      whole ??= picture(true);
+      if (whole.width !== width || whole.height !== height) {
+        whole.setSize(width, height);
+        soft.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
+      }
+      this.copy(renderer, whole);
+      use(whole);
+      const { samples } = target;
+      target.samples = SAMPLES;
+      renderer.setRenderTarget(target);
+      target.samples = samples;
+    },
     /**
      * Lay one more picture over what is finished. `prepare` gets all of that as it was, sharp and
      * soft, with the distances of whatever was drawn last.
