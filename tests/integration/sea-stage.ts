@@ -22,7 +22,8 @@ const tiles = join(import.meta.dirname, '../../public/streamed');
 const ground = new Ground();
 const laid = new Set<string>();
 
-async function lay([x, , z]: Vec3, reach: number): Promise<void> {
+/** The real bed round there, once. */
+export async function lay([x, , z]: Vec3, reach: number): Promise<void> {
   const [w, e] = [chunkIndex(x - reach), chunkIndex(x + reach)];
   const [n, s] = [chunkIndex(z - reach), chunkIndex(z + reach)];
   for (let i = w; i <= e; i++)

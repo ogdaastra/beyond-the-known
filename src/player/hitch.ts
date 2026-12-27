@@ -45,6 +45,8 @@ const SLIDE = 3.4;
 /** Seconds for which it says how to let go, and until the view is quite their own again. */
 const TELLS = 6;
 const LOOSENS = 0.8;
+/** Metres before their suit has had enough, from which it says so again. */
+const DEEP = 8;
 /** Steps without a word from whatever moves them, before it lets go of them. */
 const LOST = 6;
 /** Of a stick, how far it has to be pushed to count. */
@@ -60,6 +62,8 @@ export interface HitchOptions {
   /** A hand is needed for something else, the left one first. */
   readonly needed: () => readonly [boolean, boolean];
   readonly still: () => boolean;
+  /** Metres below the surface that their suit is made for. */
+  readonly rated?: () => number;
   /** How much the view may move by itself, from 0 to 1. */
   readonly share: () => number;
   /** Offer it to whoever looks at it. `position` is written to in every frame. */
@@ -671,7 +675,9 @@ export class Hitch implements GameSystem {
   private speak(dt: number): void {
     if (this.phase !== 'rides') return;
     this.tells -= dt;
-    this.tell(this.tells > 0 || this.short);
+    // It may dive deeper than they can, or stay down for longer.
+    const { depth } = this.services?.world.sampleWater(this.eye.toArray()) ?? { depth: 0 };
+    this.tell(this.tells > 0 || this.short || depth > (this.options.rated?.() ?? Infinity) - DEEP);
   }
   private tell(go: boolean): void {
     this.since = go ? this.since + 1 : 0;

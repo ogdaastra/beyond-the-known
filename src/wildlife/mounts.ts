@@ -103,7 +103,7 @@ const known = ({ id, scanDiscovery }: Kin) => ({
 
 /*
  * Each of these does in numbers what the graphics card does with the skin of that animal, so that a
- * hand on it stays there. `mounts.test.ts` holds the two against each other. Change them together.
+ * hand on it stays there. `tests/e2e/mounts.spec.ts` holds the two against each other. Change them together.
  */
 
 export function colossusMount(kin: Kin, one: Colossus, skin: Skin): Mount {

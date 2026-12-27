@@ -1848,6 +1848,7 @@ async function boot(): Promise<void> {
         input.isDown('scan') || input.isDown('use_equipment') || !!hands?.atWork,
       ],
       still: senses.still,
+      rated: () => kit?.survival.rated ?? Infinity,
       share: () => settings.values.headMotion / 100,
       offer: (id, find, position) =>
         offered('cling', 'Hold on', id, find, {
