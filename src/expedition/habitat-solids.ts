@@ -23,6 +23,8 @@ export interface Solid {
   readonly climb?: boolean;
   /** Aiming at this one offers the module's own action. */
   readonly target?: boolean;
+  /** A switch that turns the lights of the whole home down, or up again. */
+  readonly lights?: boolean;
 }
 
 const quarters = [0, 1, 2, 3].map((n) => (n * Math.PI) / 2);
@@ -70,6 +72,12 @@ function drum(
     }),
     box([0, top + 0.1, 0], [inner - 0.1, 0.14, side]),
     box([0, top + 0.1, 0], [side, 0.14, inner - 0.1]),
+    // The plate beside every doorway.
+    ...floors.flatMap((floor) =>
+      around([inner - 0.015, floor + 1.32, DOOR_HALF + 0.21], [0.025, 0.14, 0.085]).map(
+        (plate): Solid => ({ ...plate, lights: true }),
+      ),
+    ),
   ];
 }
 

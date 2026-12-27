@@ -13,6 +13,7 @@ import {
 } from '../contracts';
 import { Bloom } from './bloom';
 import { Burble, IN_REACH } from './burble';
+import type { Caller, Visit } from './caller';
 import { AT_ONCE, footing } from '../core/walls';
 import { Cast, type Part } from './cast';
 import { Falls, SCRAPS } from './falls';
@@ -109,6 +110,8 @@ export class OpenLife implements GameSystem {
   readonly hearing: Hearing[] = [];
   readonly falls = new Falls();
   bloom: Bloom | null = null;
+  /** One of these that is at the window of a home. The others of its kind stay away meanwhile. */
+  caller: Visit | null = null;
   /** The planet's own count of seconds. */
   private hour = 0;
   /** Those that somebody is near enough to see. The others live by the hour alone. */
@@ -181,7 +184,9 @@ export class OpenLife implements GameSystem {
       }
     });
     if (habit !== 'blooms') {
-      const herd = cast.draw(habit, openLooks[habit], total);
+      // One more for a window.
+      const calls = habit === 'asks_for_touch' || habit === 'keeps_step' ? 1 : 0;
+      const herd = cast.draw(habit, openLooks[habit], total + calls);
       if (habit === 'asks_for_touch') this.befriend(one, herd);
     }
     cast.offer(habit, one);
@@ -449,6 +454,13 @@ export class OpenLife implements GameSystem {
     }
   }
 
+  /** Whoever of this kind is at a window, if that is near `one`, or anywhere if it is left out. */
+  private calls(habit: OpenHabit, one?: { readonly position: Vec3 }): Caller | null {
+    const { caller } = this;
+    if (caller?.caller.habit !== habit) return null;
+    return !one || caller.near(one.position) ? caller.caller : null;
+  }
+
   private follow(cast: Cast<OpenHabit>, dt: number): void {
     const { tagalongs, sea } = this;
     const herd = cast.herd('keeps_step');
@@ -459,6 +471,7 @@ export class OpenLife implements GameSystem {
       const { position: p, nose } = rover;
       const beside = one.mood === 'coming' || one.mood === 'beside';
       if (!beside && !this.near('keeps_step', one.ground.at)) continue;
+      if (this.calls('keeps_step', rover)) continue;
       // One at a time is company. Two would be a crowd.
       if (company && one.mood === 'hovering' && apart(p, cast.eye) < 20) one.waits();
       one.update(sea, dt, cast.gaze);
@@ -476,6 +489,12 @@ export class OpenLife implements GameSystem {
       herd?.put(shown++, rover, one.light, one.arms, size);
       cast.trace('keeps_step', p, nose, parts.tagalong, size);
     }
+    const guest = this.calls('keeps_step');
+    if (guest) {
+      const { rover, light, spread, ways } = guest;
+      herd?.put(shown++, rover, light, spread, ways.size);
+      cast.trace('keeps_step', rover.position, rover.nose, parts.tagalong, ways.size);
+    }
     herd?.show(shown);
   }
 
@@ -490,6 +509,7 @@ export class OpenLife implements GameSystem {
       const { rover, mien, face } = one;
       const { position: p, nose } = rover;
       if (!this.near('asks_for_touch', one.seated ? p : one.ground.at)) continue;
+      if (this.calls('asks_for_touch', rover)) continue;
       one.update(sea, dt, eye, gaze);
       if (one.mood === 'petted') this.petted = one;
       // It says little, and what it says is meant for whoever is next to it.
@@ -508,6 +528,14 @@ export class OpenLife implements GameSystem {
       // Nobody reads one that they have a hand on, and nothing should light its face up meanwhile.
       if (one.mood !== 'petted' && one.mood !== 'glad')
         cast.trace('asks_for_touch', p, nose, parts.burble);
+    }
+    const guest = this.calls('asks_for_touch');
+    if (guest) {
+      const { rover, mien, face, light } = guest;
+      manner?.mien.setXYZ(shown, ...mien);
+      manner?.face.setXYZ(shown, ...face);
+      herd?.put(shown++, rover, light);
+      cast.trace('asks_for_touch', rover.position, rover.nose, parts.burble);
     }
     herd?.show(shown);
   }

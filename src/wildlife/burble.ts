@@ -1,11 +1,12 @@
 import { PETTING, stroking, type Vec3 } from '../contracts';
 import { BACK, CROWN } from './burble-body';
+import { Countenance } from './countenance';
 import { chance, settle, type Ground } from './land';
 import { within } from './neighbours';
 import type { Point } from './round';
-import { apart, clamp, ease, lit, Rover, veer, type Sea } from './sea';
+import { apart, clamp, ease, lit, Rover, type Sea } from './sea';
 
-const { asin, atan2, cos, hypot, max, min, PI, sin } = Math;
+const { cos, hypot, max, min, PI, sin } = Math;
 const TURN = PI * 2;
 const AXES = [0, 1, 2] as const;
 
@@ -48,9 +49,10 @@ export class Burble {
   /** Something that it says, set for one frame. */
   act: BurbleCall | null = null;
   private says: BurbleCall | null = null;
+  private readonly looks = new Countenance();
   /** See `burble-body`: how it holds its eyes, plumes and flippers, and which way its head is. */
-  readonly mien: Point = [0, 0.2, 0];
-  readonly face: Point = [0, 0, 0];
+  readonly mien = this.looks.mien;
+  readonly face = this.looks.face;
   light = 0.25;
   /** Light runs along its back. */
   wave = 0;
@@ -68,8 +70,6 @@ export class Burble {
   /** How many times in a row it was as it is now. */
   private same = 0;
   private drawn = false;
-  private blink = 2;
-  private lids = 0;
   /** Where it means to ask, and which way they looked when it chose that. */
   private readonly spot: Point = [0, 0, 0];
   private readonly toward: Point = [0, 0, 1];
@@ -402,7 +402,8 @@ export class Burble {
       rover.roll = TURN * ease(this.since, 0, 1.25) * (index % 2 ? 1 : -1);
     rover.stroke(dt, 2.6, 3.2);
 
-    this.pose(sea, dt, eye, { plumes, paws, shut, tilt, watches });
+    const fond = this.mood === 'asking';
+    this.looks.hold(sea, dt, rover, eye, { plumes, paws, shut, tilt, watches, fond });
     this.light = settle(this.light, glow + 0.25 * ease(lit(sea.lamps, p), 0.02, 0.4), 4, dt);
     this.wave = settle(this.wave, wave, 5, dt);
   }
@@ -445,41 +446,5 @@ export class Burble {
       toward[2] = (spot[2] - eye[2]) / long;
     }
     return apart(rover.position, spot);
-  }
-
-  /** All that its face does. */
-  private pose(
-    sea: Sea,
-    dt: number,
-    eye: Vec3,
-    want: {
-      readonly plumes: number;
-      readonly paws: number;
-      readonly shut: number;
-      readonly tilt: number;
-      readonly watches: boolean;
-    },
-  ): void {
-    const { mien, face, rover } = this;
-    const { position: p, nose } = rover;
-    // Now and then it blinks, slowly at somebody that it likes.
-    this.blink -= dt;
-    if (this.blink < 0) this.blink = 2.2 + 4 * chance(sea.time);
-    const long = this.mood === 'asking' ? 0.55 : 0.2;
-    const wink = this.blink < long ? sin((this.blink / long) * PI) : 0;
-    this.lids = settle(this.lids, want.shut, 9, dt);
-    mien[0] = clamp(max(this.lids, wink));
-    mien[1] = settle(mien[1], want.plumes, 5, dt);
-    mien[2] = settle(mien[2], want.paws, 6, dt);
-
-    let [yaw, pitch] = [0, 0];
-    if (want.watches) {
-      const [dx, dy, dz] = [eye[0] - p[0], eye[1] - p[1] - 0.05, eye[2] - p[2]];
-      yaw = clamp(veer(atan2(nose[0], nose[2]), atan2(dx, dz)), -0.95, 0.95);
-      pitch = clamp(atan2(dy, hypot(dx, dz)) - asin(clamp(nose[1], -1, 1)), -0.85, 0.7);
-    }
-    face[0] = settle(face[0], yaw, 6, dt);
-    face[1] = settle(face[1], pitch, 6, dt);
-    face[2] = settle(face[2], want.tilt, 4, dt);
   }
 }

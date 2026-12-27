@@ -115,6 +115,8 @@ export const homeSchema = z.object({
   sleeps: z.boolean().optional(),
   /** What grew round it when it was first looked at. That is what grows on it. */
   settled: z.record(z.string(), z.number()).optional(),
+  /** Its lights are turned down. */
+  dim: z.boolean().optional(),
 });
 export type HomeSave = z.infer<typeof homeSchema>;
 
@@ -125,6 +127,8 @@ export class Home {
   sleeps = false;
   /** Null until the sea bed round it is known. */
   settled: Settled | null = null;
+  /** Its lights are turned down, at a switch by a door. */
+  dim = false;
   /** Turned down for now. Only ever while nobody is near. */
   asleep = false;
   readonly storage: Inventory;
@@ -1069,7 +1073,7 @@ export class Habitats {
 
   capture(): HomeSave[] {
     return this.homes.map((home) => {
-      const { id, origin, heading, power, storage, pieces, title, sleeps, settled } = home;
+      const { id, origin, heading, power, storage, pieces, title, sleeps, dim, settled } = home;
       return {
         id,
         origin: [...origin],
@@ -1079,6 +1083,7 @@ export class Habitats {
         pieces: pieces.map((piece) => ({ ...piece })),
         ...(title && { title }),
         ...(sleeps && { sleeps }),
+        ...(dim && { dim }),
         ...(settled && { settled }),
       };
     });
@@ -1095,6 +1100,7 @@ export class Habitats {
       home.title = data.title ?? '';
       home.sleeps = data.sleeps ?? false;
       home.settled = data.settled ?? null;
+      home.dim = data.dim ?? false;
       this.measure(home);
       home.storage.restore(data.storage);
       home.power.charge = data.charge;

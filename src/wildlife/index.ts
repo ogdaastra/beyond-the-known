@@ -12,6 +12,7 @@ export type { Lamp, Sea } from './sea';
 export { sampledHerds } from './sampled-herds';
 export { SlopeLife } from './slope-life';
 export { Veils } from './veils';
+export { WindowLife, type WindowSenses } from './window-life';
 export { LivingLand, type LandSenses } from './living-land';
 export { drawable, likeness, type Likeness } from './likeness';
 export { Tenants, type Lodging } from './tenants';
