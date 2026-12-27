@@ -1,6 +1,7 @@
 import {
   SYSTEM_ORDER,
   audioCueId,
+  type AudioHandle,
   type GameServices,
   type GameSystem,
   type Unsubscribe,
@@ -23,6 +24,11 @@ export interface Speaker {
   cooking(): readonly Vec3[];
   /** Their stomach has just been heard. */
   growled?(): void;
+  /** They are eating, drinking or binding a wound. */
+  supplying?(): boolean;
+  /** What music there is now, and which phrase of it was played at home last. */
+  music?(): string | null;
+  tune?(): number | null;
 }
 
 /** Seconds of saying nothing after anything they let out. */
@@ -55,9 +61,26 @@ const PECKISH = 0.62;
 const SMELL = 3;
 const NOTICED = 4;
 
+/** How little warmth makes teeth chatter, how much stops them, and what is as cold as it gets. */
+const COLD = 0.32;
+const WARM = 0.4;
+const FROZEN = 0.12;
+/** Seconds between two fits of it, when cold and when freezing. */
+const FITS = [70, 34] as const;
+
+/** Seconds from the last note of the music at home to the same tune under their breath. */
+const RECALLED = 14;
+/** Seconds of peace at home before they hum by themselves, and between two times. */
+const CONTENT = 150;
+const HUMMED = 600;
+/** Seconds since a tape was put on in which nobody hums over it. */
+const TAPE = 60;
+/** The verses of the song that they know. */
+const VERSES = 3;
+
 /**
- * What gets out of the explorer without a word: awe, a breath that shakes once a fright is over, and an
- * empty stomach. Each has one cause, and never two at once, so that they stay rare.
+ * What gets out of the explorer without a word: awe, a breath that shakes once a fright is over, an empty
+ * stomach, teeth in the cold, and a song at home when all is well. Each has one cause, and never two at once, so that they stay rare.
  */
 export class Aloud implements GameSystem {
   readonly id = 'aloud';
@@ -86,6 +109,19 @@ export class Aloud implements GameSystem {
   private growlIn = 0;
   private smelled = 0;
   private answered = false;
+  // The cold
+  private chatterIn = 0;
+  // Home, and nothing wrong anywhere
+  private powered = false;
+  private content = 0;
+  private hummed = false;
+  private sinceHum = Infinity;
+  private sinceTape = Infinity;
+  private verse = 0;
+  /** Seconds since there was any music, and whether it was that of this home. */
+  private silent = Infinity;
+  private cosy = false;
+  private song: AudioHandle | null = null;
 
   constructor(private readonly speaker: Speaker) {}
 
@@ -95,23 +131,44 @@ export class Aloud implements GameSystem {
     this.off.push(
       bus.on('player:medium-changed', ({ medium, around }) => {
         this.wet = medium === 'water' && around === undefined;
+        this.hush();
         this.awe = 0;
         this.catching = null;
       }),
-      bus.on('shelter:changed', ({ inside }) => {
+      bus.on('shelter:changed', ({ inside, powered }) => {
+        this.powered = powered;
+        // The lights going out is not coming home again.
+        if (inside && this.indoors < Infinity) return;
         this.indoors = inside ? 0 : Infinity;
-        this.answered = false;
+        this.answered = this.hummed = false;
+        this.cosy = false;
+        this.content = 0;
       }),
       bus.on('player:breath-held', () => {
+        this.hush();
         this.awe = this.taken = 0;
         this.catching = null;
       }),
       // One mouth, and it has just been used.
       bus.on('player:whistled', () => {
+        this.hush();
         this.awe = this.taken = 0;
         this.catching = null;
       }),
+      bus.on('audio:cue', ({ cue }) => {
+        if (!cue.startsWith('tape_')) return;
+        this.sinceTape = 0;
+        this.hush();
+      }),
+      bus.on('engine:paused', ({ paused }) => {
+        if (paused) this.hush();
+      }),
       bus.on('save:loaded', () => {
+        this.hush();
+        this.indoors = this.sinceHum = Infinity;
+        this.hummed = this.powered = false;
+        this.cosy = false;
+        this.content = this.chatterIn = 0;
         this.marvelled.clear();
         this.frightened = this.answered = this.wet = false;
         this.awe = this.taken = this.calm = this.growlIn = this.smelled = 0;
@@ -122,11 +179,11 @@ export class Aloud implements GameSystem {
   }
 
   /** In words the first time, and never again after that. */
-  private say(what: string, name = what, volume = 1): void {
+  private say(what: string, name = what, volume = 1): AudioHandle | null {
     const cue = this.told.has(what) ? `${name}_on` : name;
     this.told.add(what);
     this.rest = REST;
-    this.services?.audio.play(audioCueId(cue), { volume });
+    return this.services?.audio.play(audioCueId(cue), { volume }) ?? null;
   }
 
   /**
@@ -208,6 +265,62 @@ export class Aloud implements GameSystem {
     this.growlIn = GROWLS[food < EMPTY ? 1 : 0] * (0.8 + 0.4 * Math.random());
   }
 
+  /** The jaw does as it likes, in fits. */
+  private chatter({ survival }: GameServices, dt: number): void {
+    const warmth = survival?.warmth ?? 1;
+    if (warmth > WARM) this.chatterIn = 0;
+    this.chatterIn = Math.max(0, this.chatterIn - dt);
+    if (warmth > COLD || this.chatterIn || this.rest > 0 || this.speaker.holding()) return;
+    this.say('teeth');
+    this.chatterIn = FITS[warmth < FROZEN ? 1 : 0] * (0.75 + 0.5 * Math.random());
+  }
+
+  /** They break off, as anybody does. */
+  private hush(): void {
+    this.song?.stop(0.35);
+    this.song = null;
+  }
+
+  /** Nobody hums who is cold, hungry, hurt or on their guard. */
+  private well({ survival }: GameServices): boolean {
+    const { speaker } = this;
+    if (this.indoors === Infinity || !this.powered || this.wet) return false;
+    if (speaker.aboard() || speaker.masked() || speaker.holding()) return false;
+    if (speaker.nerves().fear > 0.1 || speaker.supplying?.()) return false;
+    const { warmth = 1, condition = 1, food = 1, water = 1, bends } = survival ?? {};
+    return (
+      Math.min(food, water) > 0.35 && warmth > 0.5 && condition > 0.6 && (bends?.level ?? 0) < 0.05
+    );
+  }
+
+  /**
+   * At home, with nothing wrong anywhere, they hum. If there was music it is the tune of that. Otherwise
+   * it is an old song from Earth, and each time it goes on where they left it.
+   */
+  private hum(services: GameServices, dt: number): void {
+    const { speaker } = this;
+    const well = this.well(services);
+    this.content = well ? this.content + dt : 0;
+    this.sinceHum += dt;
+    this.sinceTape += dt;
+    const playing = speaker.music?.() ?? null;
+    this.silent = playing ? 0 : this.silent + dt;
+    if (playing) this.cosy = playing === 'rest';
+    if (!well || playing) this.hush();
+    if (!well || playing || this.hummed || this.rest > 0 || this.sinceTape < TAPE) return;
+    if (this.silent < RECALLED) return;
+    const tune = speaker.tune?.() ?? null;
+    if (this.cosy && tune !== null) {
+      this.song = this.say('hum_tune', `hum_tune_${String(tune + 1)}`);
+    } else {
+      if (this.content < CONTENT || this.sinceHum < HUMMED) return;
+      this.song = this.say('hum_song', `hum_song_${String(this.verse + 1)}`);
+      this.verse = (this.verse + 1) % VERSES;
+    }
+    this.hummed = true;
+    this.sinceHum = 0;
+  }
+
   update(dt: number): void {
     const { services } = this;
     if (!services || services.clock.paused || dt <= 0) return;
@@ -219,12 +332,15 @@ export class Aloud implements GameSystem {
     this.shake(dt);
     this.lookIn -= dt;
     if (this.lookIn > 0) return;
-    this.lookIn = 0.25;
+    this.lookIn = Math.max(0, this.lookIn + 0.25);
+    this.chatter(services, 0.25);
     this.growl(services, 0.25);
+    this.hum(services, 0.25);
   }
 
   dispose(): void {
     for (const stop of this.off.splice(0)) stop();
+    this.hush();
     this.services = null;
   }
 }
