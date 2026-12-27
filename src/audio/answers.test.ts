@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Vec3 } from '../contracts';
-import { distanceOf, echoes, freePath, shareOf, sizeOf, sized } from './answers';
+import { EMPTIEST, distanceOf, echoes, emptied, freePath, shareOf, sizeOf, sized } from './answers';
 
 /** Feels the walls of a box from somewhere in it. */
 const box = (size: Vec3, at: Vec3) => (way: Vec3) => {
@@ -58,4 +58,12 @@ it('makes more of a sound answer the further off it is, and less right beside th
 it('leaves what is near in the open alone', () => {
   expect(distanceOf(9, 5, 0.75)).toBe(0);
   expect(distanceOf(30, 5, 0.75)).toBeGreaterThan(0);
+});
+
+it('lets a bare room ring, and the first rug take more of that than the last chair', () => {
+  const steps = Array.from({ length: EMPTIEST + 1 }, (_, step) => emptied(room, step).seconds);
+  expect(emptied(room, 0)).toBe(room);
+  const lost = steps.slice(1).map((seconds, i) => seconds - (steps[i] ?? 0));
+  expect(Math.min(...lost)).toBeGreaterThan(0);
+  expect(lost).toEqual([...lost].sort((a, b) => a - b));
 });

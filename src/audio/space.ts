@@ -7,11 +7,13 @@ import {
 } from '../contracts';
 import { Corners, type Led, type Manner } from './corners';
 import {
+  EMPTIEST,
   FEELS,
   answer,
   distanceOf,
   distances,
   echoes,
+  emptied,
   freePath,
   shareOf,
   sizeOf,
@@ -76,6 +78,8 @@ export interface Enclosures {
   doors?(from: Vec3, to: Vec3): readonly Vec3[];
   /** How much of a cold layer lies over the ear and under a sound, from 0 to 1. */
   veil?(source: Vec3, ear: Vec3): number;
+  /** How bare the room around a point is, from 0 for a furnished one to 1. */
+  bare?(position: Vec3): number;
 }
 
 /**
@@ -106,6 +110,10 @@ export class Space implements GameSystem, SoundLayer, Passage {
   private wallIn = 0;
   /** How many steps larger this place is than others of its kind. */
   size = 0;
+  /** How empty this room is, in steps. */
+  private empty = 0;
+  private told = false;
+  private caption: (text: string) => void = () => undefined;
   private services: Pick<GameServices, 'world' | 'physics' | 'render' | 'clock'> | null = null;
   private readonly ear: [number, number, number] = [0, 0, 0];
   private sampleIn = 0;
@@ -157,16 +165,17 @@ export class Space implements GameSystem, SoundLayer, Passage {
     context: AudioContext,
     _output: AudioNode,
     signal: AbortSignal,
-    _caption: (text: string) => void,
+    caption: (text: string) => void,
     _library: Library,
     field: Field,
   ): void {
     this.context = context;
+    this.caption = caption;
     this.walls = new Walls(context, field);
     this.output = allRound(context, field);
     this.yonder = field.aim();
     this.send = context.createGain();
-    this.show(this.place, this.size);
+    this.show(this.place, this.size, this.empty);
     signal.addEventListener(
       'abort',
       () => {
@@ -193,10 +202,18 @@ export class Space implements GameSystem, SoundLayer, Passage {
     return { echo, gain, level: manner.level, leaves: Infinity };
   }
 
-  private roomFor(context: AudioContext, place: Exclude<Place, 'open'>, size: number): Room {
-    const key = `${place} ${String(size)}`;
+  private roomFor(
+    context: AudioContext,
+    place: Exclude<Place, 'open'>,
+    size: number,
+    empty: number,
+  ): Room {
+    const key = `${place} ${String(size)} ${String(empty)}`;
     let room = this.rooms.get(key);
-    if (!room) this.rooms.set(key, (room = this.build(context, sized(echoes[place], size))));
+    if (!room) {
+      room = this.build(context, sized(emptied(echoes[place], empty), size));
+      this.rooms.set(key, room);
+    }
     return room;
   }
 
@@ -215,19 +232,23 @@ export class Space implements GameSystem, SoundLayer, Passage {
   private makeAhead(context: AudioContext): void {
     this.aheadIn = AHEAD;
     for (const place of ['water', 'stone', 'room', 'cabin', 'cavern'] as const)
-      if (!this.rooms.has(`${place} 0`)) return void this.roomFor(context, place, 0);
+      if (!this.rooms.has(`${place} 0 0`)) return void this.roomFor(context, place, 0, 0);
     for (const kind of ['sea', 'land'] as const)
       if (!this.beyond.has(kind)) return void this.beyondFor(context, kind);
+    for (let empty = EMPTIEST; empty > 0; empty--)
+      if (!this.rooms.has(`room 0 ${String(empty)}`))
+        return void this.roomFor(context, 'room', 0, empty);
   }
 
   /** Cross over to another room. The old one is still dying away as the new one opens. */
-  private show(place: Place, size: number): void {
+  private show(place: Place, size: number, empty: number): void {
     this.place = place;
     this.size = size;
+    this.empty = empty;
     const { context: ctx, send, output, live } = this;
     if (!ctx || !send || !output) return;
     const now = ctx.currentTime;
-    const next = place === 'open' ? null : this.roomFor(ctx, place, size);
+    const next = place === 'open' ? null : this.roomFor(ctx, place, size, empty);
     if (next === live) return;
     if (live) {
       live.gain.gain.setTargetAtTime(0, now, 0.16);
@@ -437,7 +458,14 @@ export class Space implements GameSystem, SoundLayer, Passage {
     if (this.context) this.leaveRooms(this.context.currentTime);
     if (!sure) return;
     const size = this.measure(services, place);
-    if (place !== this.place || size !== this.size) this.show(place, size);
+    const bare = place === 'room' ? (this.enclosures.bare?.(this.ear) ?? 0) : 0;
+    const empty = Math.round(bare * EMPTIEST);
+    if (empty === EMPTIEST && !this.told) {
+      this.told = true;
+      this.caption('The empty room echoes.');
+    }
+    if (place !== this.place || size !== this.size || empty !== this.empty)
+      this.show(place, size, empty);
   }
 
   dispose(): void {

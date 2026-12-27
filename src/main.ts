@@ -187,6 +187,7 @@ import { LeftBreath } from './expedition/left-breath';
 import { Cabs } from './expedition/cabs';
 import { doorsBetween } from './expedition/doorways';
 import { enclosureAt, floorAt, homeward } from './expedition/footing';
+import { bareAt } from './expedition/furnishing';
 import { machinesOf } from './expedition/habitat-machines';
 import { Salvage } from './expedition/salvage';
 import { Seeps } from './expedition/seeps';
@@ -1166,6 +1167,7 @@ async function boot(): Promise<void> {
       vast: (position) => inHollow([...position]) || inSounding([...position]),
       doors: (from, to) => doorsBetween(kit, from, to),
       veil: (source, ear) => strata.over(source, ear),
+      bare: (position) => bareAt(kit, position),
     }));
     const atWork = () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home));
     const machines = new MachineVoices(atWork, space);

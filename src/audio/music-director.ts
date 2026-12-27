@@ -89,12 +89,13 @@ const great: ReadonlySet<string> = new Set([
 const gentle: ReadonlySet<string> = new Set([
   ...['giant_roar', 'great_sigh', 'hoop_roar', 'over_roar'],
 ]);
-/** Seconds at home before it has any music, and since a tape was put on. */
+/** Seconds at home before it has any music. */
 const SETTLED = 50;
 /** Seconds beside an old friend before the music of home is heard there, and between two times. */
 const TOGETHER = 20;
 const SHARED = 1200;
-const TAPE = 125;
+/** Seconds since a tape was put on after which it is over, whichever it was. */
+export const TAPE = 125;
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
