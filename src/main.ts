@@ -2078,7 +2078,7 @@ async function boot(): Promise<void> {
     const hearing = new Ears(audio, housed, () =>
       player.movementMode === 'piloting' ? null : kitInHand.motion,
     );
-    plugged = () => hearing.plugged;
+    plugged = () => hearing.alone;
     const eyelids = (lids = new Eyelids(
       still,
       () => housed() || elsewhere(),

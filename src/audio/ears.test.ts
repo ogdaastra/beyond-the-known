@@ -132,7 +132,8 @@ const cues = (play: ReturnType<typeof diver>['play']) =>
 /** Seconds after a dive of so many until each ear is open again. */
 function comeUp(seconds: number, turning = 0) {
   const { state, play, run, head } = diver();
-  state.head = { ...floating, spin: turning };
+  // Out on a rock, where no wave slaps over them.
+  state.head = { ...floating, mode: 'walking', spin: turning };
   head('water');
   run(seconds);
   play.mockClear();
@@ -146,7 +147,7 @@ function comeUp(seconds: number, turning = 0) {
 
 it('leaves no water in them after a moment under', () => {
   const { open, heard } = comeUp(3);
-  expect(open).toEqual([0, 0]);
+  expect(open[1]).toBeLessThan(1.6);
   expect(heard.filter(([cue]) => /drain|slosh|swallow/.test(cue as string))).toEqual([]);
 });
 
@@ -179,32 +180,76 @@ it('sloshes when they shake their head, which helps it out', () => {
 });
 
 it('has nothing but sea in them once they dive again', () => {
-  const { state, run, head } = diver();
+  const { state, play, run, head } = diver();
   head('water');
   run(30);
   head('air');
   run(0.5);
   expect(state.lodged).toEqual([1, 1]);
+  play.mockClear();
   head('water');
   run(0.1);
+  // They are as deaf as before, but not for good, and nothing runs out of either ear.
+  expect(Math.min(...state.lodged)).toBeGreaterThan(0.95);
+  run(12);
+  expect(state.lodged).toEqual([0, 0]);
+  expect(cues(play).filter(([cue]) => /drain|slosh/.test(cue as string))).toEqual([]);
+});
+
+it('is deaf on the way under, and gets used to it', () => {
+  const { ears, state, run, head } = diver();
+  head('water');
+  run(1.5);
+  expect(Math.min(...state.lodged)).toBeGreaterThan(0.95);
+  expect(ears.alone).toBeGreaterThan(0.95);
+  run(4);
+  expect(state.lodged[0]).toBeGreaterThan(0.2);
+  expect(state.lodged[0]).toBeLessThan(0.8);
+  run(4);
+  expect(state.lodged).toEqual([0, 0]);
+  expect(ears.alone).toBe(0);
+});
+
+it('is over at once for somebody who comes up again right away', () => {
+  const { state, run, head } = diver();
+  head('water');
+  run(2);
+  head('air');
+  run(1.5);
   expect(state.lodged).toEqual([0, 0]);
 });
 
+it('takes only a little from somebody whom the swell washes over', () => {
+  const { state, run, head } = diver();
+  run(5);
+  head('water');
+  run(0.3);
+  head('air');
+  run(0.3);
+  head('water');
+  run(0.1);
+  expect(state.lodged[0]).toBeLessThan(0.5);
+});
+
 it('dips one ear and then the other in a front crawl, and leaves the upper one open', () => {
-  const { state, play, run } = diver();
+  const { ears, state, play, run } = diver();
   const turns = 4;
   let both = 0;
+  let most = 0;
   run(6, (t) => {
     const lean = Math.cos((2 * Math.PI * turns * t) / 6);
     state.head = { ...floating, crawl: 1, lean };
-    both = Math.max(both, Math.min(...state.sides));
+    both = Math.max(both, Math.min(...state.sides), Math.min(...state.lodged));
+    most = Math.max(most, state.lodged[0]);
   });
   const dips = cues(play).filter(([cue]) => cue === 'ear_dip');
   expect(dips.length).toBeGreaterThanOrEqual(2 * turns - 1);
   dips.forEach(([, side], i) => {
     expect(side).toBe(i % 2 ? 1 : -1);
   });
-  expect(state.lodged).toEqual([0, 0]);
+  // The ear that is down is as deaf as after a dive, and they hear themselves in it.
+  expect(most).toBeGreaterThan(0.9);
+  expect(ears.alone).toBeGreaterThan(0.9);
   expect(both).toBeLessThan(0.35);
 });
 
