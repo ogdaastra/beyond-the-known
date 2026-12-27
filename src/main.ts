@@ -787,6 +787,7 @@ async function boot(): Promise<void> {
       ? {
           prepareGround: streamed.prepareGround.bind(streamed),
           hasReserve: () => gear.reserve,
+          holdsBreath: () => !!chest?.holding,
           ...(suit && { suit: () => suit }),
           gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
           toss: (at, depth, out) => stormSea?.toss(at, depth, out) ?? null,

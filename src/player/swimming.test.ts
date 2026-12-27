@@ -22,6 +22,7 @@ function pool(
   room?: () => { stale: boolean } | null,
   still = () => 0,
   laden = () => false,
+  holdsBreath = () => false,
 ) {
   const feet: [number, number, number] = [x, y, 0];
   const held = new Set<InputAction>();
@@ -51,6 +52,7 @@ function pool(
     inAirStream,
     still,
     laden,
+    holdsBreath,
     ...(drive && { drive }),
   });
   player.init({
@@ -593,6 +595,24 @@ it('breathes what is in the hand before what is in the lungs, and wastes none', 
   expect(player.refillAir(2.5)).toBe(false);
   for (let i = 0; i < 80 && last === 1; i++) advance(60);
   expect(last).toBeLessThan(1);
+});
+
+it('spends no air while the breath is held', () => {
+  let holding = false;
+  const none = undefined;
+  const { advance, player } = pool(
+    ...([210, -8, null, -10, none, none, none, none, none, none, none, none] as const),
+    () => holding,
+  );
+  advance(60);
+  const before = player.air;
+  expect(before).toBeLessThan(1);
+  holding = true;
+  advance(600);
+  expect(player.air).toBe(before);
+  holding = false;
+  advance(60);
+  expect(player.air).toBeLessThan(before);
 });
 
 it('cannot hold against a current that goes down faster than anybody swims', () => {

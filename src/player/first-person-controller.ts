@@ -37,6 +37,8 @@ export interface ControllerOptions {
   readonly toggleCrouch?: boolean;
   readonly risingCurrent?: (feet: Vec3) => boolean;
   readonly hasReserve?: () => boolean;
+  /** They hold their breath, which spends no air until they breathe again. */
+  readonly holdsBreath?: () => boolean;
   readonly inAirStream?: (feet: Vec3) => boolean;
   /** The part of their pace on foot that is left under something heavy. 1 is all of it. */
   readonly burden?: () => number;
@@ -687,9 +689,10 @@ export class FirstPersonController implements GameSystem {
       const ascent = (depth / RISE_SPEED + 2) * rate;
       this.under = ascent > 1 || this.roofed(services);
       if (!this.under) warning = Math.max(warning, ascent);
-      const drawn = Math.min(this.spare, dt * rate);
+      const spent = this.options.holdsBreath?.() ? 0 : dt * rate;
+      const drawn = Math.min(this.spare, spent);
       this.spare -= drawn;
-      this.breath = Math.max(0, this.breath + drawn - dt * rate);
+      this.breath = Math.max(0, this.breath + drawn - spent);
       if (this.breath === 0) this.forcedRise = true;
     } else {
       this.breath = Math.min(1, this.breath + dt / (stale ? 40 : 4));

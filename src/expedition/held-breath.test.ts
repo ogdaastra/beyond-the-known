@@ -99,6 +99,17 @@ it('gives nobody a second breath before they have had time for one', () => {
   expect(wait(60, true)).toBeLessThan(LONGEST * 0.4);
 });
 
+it('leaves them breathing for a good part of the time, however short each one is', () => {
+  // Air is only spent in between, so this is what keeps anybody from staying down for ever.
+  let breathing = 0;
+  for (let t = 0; t < 200; t += STEP) {
+    about.down = !chest.holding;
+    chest.update(STEP);
+    if (!chest.holding) breathing += STEP;
+  }
+  expect(breathing / 200).toBeGreaterThan(0.2);
+});
+
 it('ends with a blow, without air in the tank, and with anything that takes them away', () => {
   wait(2, true);
   chest.lose();
