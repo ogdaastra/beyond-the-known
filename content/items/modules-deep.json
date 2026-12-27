@@ -56,7 +56,7 @@
     "id": "itm_timed_fans",
     "name": "Timed fans",
     "category": "equipment",
-    "description": "A timing ring keeps the fans in step, so they are quicker, quieter and use less.",
+    "description": "A timing ring that keeps the fans turning in step.",
     "stack": 1,
     "icon": "fan",
     "tint": "#b9a5ea",

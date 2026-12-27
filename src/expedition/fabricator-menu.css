@@ -444,9 +444,36 @@
     box-shadow: inset 0 0 0 1px rgb(222 243 253 / 85%);
   }
 }
-.fab-page:is([data-choosing], [data-tight]) .fab-words,
+.fab-page:is([data-choosing], [data-bare]) .fab-words,
 .fab-page[data-choosing] .fab-does {
   display: none;
+}
+
+/* What it takes and does has to be all there, even for something with three ways to make it. */
+.fab-page[data-tight]:not([data-choosing]) {
+  & .fab-about {
+    gap: 0.3em;
+  }
+  & .fab-needs {
+    padding: 0.05em 0;
+  }
+  & .fab-needs > li {
+    min-height: 1.36em;
+    & > .item-icon {
+      width: 1.3em;
+      height: 1.3em;
+    }
+  }
+  & .fab-ways > .fab-needs {
+    padding: 0;
+    & > li {
+      min-height: 1.15em;
+      & > .item-icon {
+        width: 1.15em;
+        height: 1.15em;
+      }
+    }
+  }
 }
 
 /* ------------------------------------------------------------------------------- Its foot */

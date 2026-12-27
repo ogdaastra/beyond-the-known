@@ -146,7 +146,7 @@ export class Workshop {
       ? [
           {
             ...first,
-            hint: 'Handling new materials, scanning broken equipment under water, and experiments at home add recipes.',
+            hint: 'For more recipes, pick up new materials, scan broken equipment under water and do experiments at home.',
           },
           ...rest,
         ]
@@ -312,7 +312,7 @@ export class Workshop {
     this.say(
       done
         ? `${kit.name(recipe.result.item)} made${worn ? ' and put on' : ''}.${next}`
-        : 'The job could not finish.',
+        : "That didn't work. Nothing was used.",
       done ? 'fabricate_done' : 'denied',
     );
     if (done) services.bus.emit('save:requested', { reason: 'checkpoint' });
