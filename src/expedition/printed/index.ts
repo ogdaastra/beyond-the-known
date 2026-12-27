@@ -17,11 +17,12 @@ export const printed: Models = {
   ...modules,
 };
 
-export function make(item: string): Piece | null {
+/** One that is made. What it stands on while it is shown can be left out. */
+export function make(item: string, stand = true): Piece | null {
   const model = printed[item] ?? sheets[item];
   if (!model) return null;
   const [size, build] = model;
-  const smith = new Smith();
+  const smith = new Smith(null, stand ? null : 'stand');
   build(smith);
   return smith.finish(size);
 }

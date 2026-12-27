@@ -28,6 +28,7 @@ export type SaveSectionKey =
   | 'dreams'
   | 'bonds'
   | 'familiars'
+  | 'lost'
   | 'photos'
   | 'roof_air'
   | 'suits';
