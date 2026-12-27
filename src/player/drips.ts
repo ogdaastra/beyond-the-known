@@ -1,6 +1,7 @@
 import {
   BufferAttribute,
   Color,
+  DoubleSide,
   DynamicDrawUsage,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
@@ -79,7 +80,7 @@ export class Drips {
       geometry,
       new ShaderMaterial({
         name: 'drips',
-        ...{ transparent: true, depthWrite: false, toneMapped: false },
+        ...{ transparent: true, depthWrite: false, toneMapped: false, side: DoubleSide },
         uniforms: { light: this.light },
         vertexShader: /* glsl */ `
           attribute vec4 place;
@@ -157,7 +158,7 @@ export class Drips {
     down.set(0, -1, 0).transformDirection(back);
     if (light) this.light.value.copy(light).multiplyScalar(0.95);
     // Strings of it at first, then a drop here and there.
-    this.due += wants ? dt * (1.2 + 34 * runs ** 3) : 0;
+    this.due += wants ? dt * (1.2 + 44 * runs ** 3) : 0;
     let shown = 0;
     for (const drop of drops) {
       if (!drop.alive) {
@@ -167,7 +168,7 @@ export class Drips {
         drop.arm = Math.random() < 0.5 ? 0 : 1;
         drop.end = Math.floor(Math.random() * (ENDS.length + EDGES.length));
         drop.long = drop.hangs = (0.12 + 0.7 * Math.random()) * (1.25 - runs);
-        drop.size = 0.0011 + 0.0011 * Math.random();
+        drop.size = 0.0014 + 0.0014 * Math.random();
         drop.speed.set(0, 0, 0);
       }
       if (drop.hangs > 0) {

@@ -604,7 +604,10 @@ export class FirstPersonKit implements GameSystem {
     }
     hands.add(this.drips.mesh);
     if (services.physics)
-      this.prints = new WetPrints({ physics: services.physics, render: services.render });
+      this.prints = new WetPrints({
+        ...{ physics: services.physics, render: services.render },
+        ...(services.world && { world: services.world }),
+      });
     const trunk = (this.trunk = new Mesh(torso(this.clothes), cut(material, 'trunk')));
     this.trunk.name = 'suit';
     body.add(trunk);

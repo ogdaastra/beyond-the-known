@@ -218,7 +218,7 @@ function hullPanel(): BufferGeometry {
     const square = max(abs(c), abs(d)) ** side;
     return at(0.64 + (0.13 * c) / square, 0.4 + (0.17 * d) / square, 0.22)[0];
   });
-  s.hose(dark, 0.05, hatch, undefined, undefined, false, 2);
+  s.hose(dark, 0.028, hatch, undefined, undefined, false, 2);
   for (const v of [0.2, 0.5, 0.8])
     for (let i = 0; i < 12; i++) s.box(steel, [0.98, 0.8, 0.34], ...at((i + 0.5) / 12, v, -0.6), 0.06); // prettier-ignore
   const shape = s.asDrawn().solid;
