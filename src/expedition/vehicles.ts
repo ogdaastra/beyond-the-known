@@ -147,6 +147,8 @@ const DOCKING = 3.6;
 const CASTING = 2.2;
 /** How close the hull has to come before a dock can take it. */
 const CALL = 9;
+/** The same for the dock it has just left, which lets go of it further out than this. */
+const RECALL = 3.5;
 /** Metres that it has to be below the clamps of a bay before that takes it in. */
 const BENEATH = 2.6;
 /** Water runs out of the cabin through its floor. */
@@ -1132,12 +1134,19 @@ export class Vehicles implements GameSystem, AirPocket {
     if (!vessel) return null;
     let best: Berth | null = null;
     let closest = CALL;
+    let beside = false;
     for (const berth of this.kit.fleet.berths()) {
       // A dock takes in nothing that is broken. A bay does, and mends it.
       if (vessel.broken && !berth.afloat) continue;
       const [x, y, z] = berth.at;
       const gap = Math.hypot(x - lie[0], y - lie[1], z - lie[2]);
-      if (gap >= closest || !this.kit.fleet.free(berth, vessel)) continue;
+      const left = berth.key === this.castOff;
+      if (left && gap < CALL) beside = true;
+      if (
+        gap >= (left ? Math.min(closest, RECALL) : closest) ||
+        !this.kit.fleet.free(berth, vessel)
+      )
+        continue;
       // Only from the open side. The glide in would otherwise go through the wall.
       const [ox, oy, oz] = this.wayOut(berth);
       const along = (lie[0] - x) * ox + (lie[1] - y) * oy + (lie[2] - z) * oz;
@@ -1145,6 +1154,8 @@ export class Vehicles implements GameSystem, AirPocket {
       closest = gap;
       best = berth;
     }
+    // Once well away from it, they can come back to it like to any other.
+    if (!beside) this.castOff = null;
     return best;
   }
 
@@ -1547,7 +1558,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.age = 0;
     this.helpFor = this.taught() ? 0 : HELP;
     this.tell(vessel, 'boarded');
-    this.castOff = !!this.berth;
+    this.castOff = this.berth?.key ?? null;
     if (this.berth) {
       this.phase = 'casting';
       this.start = [...this.lie];
@@ -1562,8 +1573,8 @@ export class Vehicles implements GameSystem, AirPocket {
     const { fleet } = this.kit;
     return !!fleet.remnant || fleet.of(CRAFT).some(({ life }) => (life?.company ?? 0) > TAUGHT);
   }
-  /** They have just left a dock, and are still beside it. Nobody has to be told that it is there. */
-  private castOff = false;
+  /** The dock they have just left and are still beside. They mean to get out here, not go back in. */
+  private castOff: string | null = null;
 
   private live(vessel: Vessel): boolean {
     return vessel.power.charge > 0 && !vessel.broken && !(vessel === this.vessel && this.spent);
@@ -2645,9 +2656,7 @@ export class Vehicles implements GameSystem, AirPocket {
 
   private prompt(vessel: Vessel, dt: number): void {
     this.helpFor = Math.max(0, this.helpFor - (this.phase === 'piloting' ? dt : 0));
-    const near = this.phase === 'piloting' ? this.nearest() : null;
-    if (this.phase === 'piloting' && !near) this.castOff = false;
-    const berth = this.castOff && this.helpFor <= 0 ? null : near;
+    const berth = this.phase === 'piloting' ? this.nearest() : null;
     const kind = berth ? 'dock' : vessel.leak && this.paste(vessel) ? 'seal' : 'leave';
     const line = berth
       ? berth.afloat
