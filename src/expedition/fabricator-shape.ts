@@ -13,15 +13,21 @@ const lit = 0x8df1ff;
 const out = [0, 0, 1.571] as const;
 const across = [1.571, 0, 0] as const;
 
-/** Where the plate is on which things are made, and the middle of its top. */
-const plateAt = [-0.02, 0.52, 0] as const;
-export const bedAt = [plateAt[0], plateAt[1] + 0.038, plateAt[2]] as const;
-/** The height of the rails that the head runs on, and where along them it waits in its dock. */
-export const railAt = 1.262;
-export const dockAt = 0.54;
 /**
- * The middle of its hologram, which stands upright over the chamber and looks straight out, and how
- * wide and high it is. The whole top of the machine is there to hold it.
+ * The middle of the plate on which things are made. It lies at the foot of the hologram and a
+ * little behind it, so that whoever looks at the one has the other before their eyes.
+ */
+export const bedAt = [-0.1, 1.434, 0] as const;
+/** How far the plate goes round that. */
+export const bedWide = 0.25;
+/** The height of the rails that the head runs on, and where along them it waits in its dock. */
+export const railAt = 2.084;
+export const dockAt = 0.56;
+/** How high a thing may be to pass under the head, and how far from its middle to turn round there. */
+export const bedRoom = { high: 0.5, round: 0.25 } as const;
+/**
+ * The middle of its hologram, which stands upright before the plate and looks straight out, and how
+ * wide and high it is. The whole top of the machine is there to hold both.
  */
 export const sheetAt: Vec3 = [-0.02, 1.775, 0];
 export const sheetSize = [1.36, 0.68] as const;
@@ -61,52 +67,48 @@ function board(
 }
 
 /**
- * The machine that makes things. Below, a cabinet with its canisters. Over that an open chamber
- * with a round plate, and on top a deep frame with a slot of light at its foot, in which its
- * hologram stands. It has a floor at 0 and its back to -X. `glow` is what shines by itself. The
- * head that prints is not in it (`Printer`). It waits in its dock, unseen.
+ * The machine that makes things. Below, a cabinet, and on that the three tanks with what it makes
+ * them from. On top a deep stage with a round plate, where things are made at the height of the
+ * eyes. Its hologram stands in the mouth of that, over a slot of light. It has a floor at 0 and its
+ * back to -X. `glow` is what shines by itself. The head that prints is not in it (`Printer`). It
+ * waits in its dock, unseen.
  */
 export function fabricatorShape<Body extends Forge>(
   body: Body,
 ): { readonly body: Body; readonly glow: Forge } {
   const glow = new Forge(0);
   cabinet(body);
-  chamber(body, glow);
+  store(body, glow);
+  stage(body, glow);
   frame(body, glow);
   return { body, glow };
 }
 
-/** What it stands on, with what it makes things from behind a bar. */
+/** What it stands on. */
 function cabinet(f: Forge): void {
   f.panel(dark, [0.62, 0.07, 1.36], { at: [-0.1, 0.035, 0], grain: 0 });
   f.panel(0x8f9793, [0.7, 0.42, 1.38], { at: [-0.09, 0.27, 0], tip: 0xa9afa6, grain: 0 }, 0.03);
-  // One hatch, held by four quarter-turn screws, with slots for the warm air under a pull bar.
-  f.panel(light, [0.03, 0.33, 0.8], { at: [0.262, 0.27, 0.22], tip: cream, grain: 0 }, 0.012);
-  for (const y of [0.14, 0.4])
-    for (const z of [-0.13, 0.57]) {
-      f.tube(steel, 0.016, 0.016, 0.012, 14, { at: [0.279, y, z], turn: out, grain: 0 });
-      f.box(dark, [0.004, 0.005, 0.021], { at: [0.286, y, z], turn: [0.8, 0, 0], grain: 0 });
-    }
+  // Two hatches, held by quarter-turn screws, with slots for the warm air under a pull bar.
+  for (const [z, wide] of [
+    [0.22, 0.8],
+    [-0.44, 0.44],
+  ] as const) {
+    f.panel(light, [0.03, 0.33, wide], { at: [0.262, 0.27, z], tip: cream, grain: 0 }, 0.012);
+    for (const y of [0.14, 0.4])
+      for (const side of [-1, 1]) {
+        const at = z + side * (wide / 2 - 0.05);
+        f.tube(steel, 0.016, 0.016, 0.012, 14, { at: [0.279, y, at], turn: out, grain: 0 });
+        f.box(dark, [0.004, 0.005, 0.021], { at: [0.286, y, at], turn: [0.8, 0, 0], grain: 0 });
+      }
+  }
   for (let i = 0; i < 4; i++)
     f.panel(dark, [0.012, 0.014, 0.44], { at: [0.277, 0.25 - i * 0.034, 0.22], grain: 0 }, 0.004);
   f.panel(orange, [0.026, 0.026, 0.34], { at: [0.305, 0.36, 0.22], grain: 0 }, 0.01);
   for (const z of [0.08, 0.36]) f.box(dark, [0.036, 0.018, 0.018], { at: [0.287, 0.36, z] });
-  // The bay on the right, with a bar over the three canisters.
-  f.panel(dark, [0.02, 0.35, 0.46], { at: [0.255, 0.27, -0.44], grain: 0 }, 0.008);
-  for (const [i, tint] of feeds.entries()) {
-    const z = -0.31 - i * 0.13;
-    f.tube(tint, 0.05, 0.05, 0.2, 20, { at: [0.255, 0.22, z], grain: 0 });
-    f.tube(cream, 0.052, 0.052, 0.06, 20, { at: [0.255, 0.2, z], grain: 0 });
-    f.tube(steel, 0.028, 0.05, 0.035, 20, { at: [0.255, 0.337, z], grain: 0 });
-    f.tube(dark, 0.017, 0.017, 0.06, 12, { at: [0.255, 0.38, z], grain: 0 });
-    // Its hose goes up the back of the chamber.
-    f.tube(tint, 0.011, 0.011, 0.8, 8, { at: [-0.345, 0.9, -0.44 - i * 0.06], grain: 0 });
-  }
-  f.panel(steel, [0.024, 0.028, 0.44], { at: [0.312, 0.27, -0.44], grain: 0 }, 0.01);
 }
 
-/** The worktop with its plate, and the two rods that the head runs on. */
-function chamber(f: Forge, g: Forge): void {
+/** The worktop with its three tanks behind a bar. Their pipes go up to the head. */
+function store(f: Forge, g: Forge): void {
   board(
     f,
     0x4a5c66,
@@ -139,54 +141,63 @@ function chamber(f: Forge, g: Forge): void {
       tip: 0x182830,
       grain: 0,
     });
-  for (const side of [-1, 1]) {
-    f.tube(steel, 0.016, 0.016, 0.78, 10, { at: [-0.24, 0.9, side * 0.635], grain: 0 });
-    f.tube(0xb9c4c8, 0.014, 0.014, 1.36, 10, {
-      at: [-0.02 + side * 0.13, railAt, 0],
+  for (const [i, tint] of feeds.entries()) {
+    const z = (1 - i) * 0.42;
+    const x = -0.06;
+    const ring = (y: number, high: number, wide = 0.152) =>
+      f.tube(steel, wide, wide, high, 32, { at: [x, y, z], grain: 0 });
+    f.tube(dark, 0.17, 0.18, 0.04, 32, { at: [x, 0.535, z], grain: 0 });
+    f.tube(tint, 0.14, 0.14, 0.5, 32, { at: [x, 0.8, z], grain: 0 });
+    ring(0.575, 0.045);
+    f.tube(cream, 0.143, 0.143, 0.1, 32, { at: [x, 0.7, z], grain: 0 });
+    ring(1.05, 0.03);
+    // A shoulder, a neck, and the pipe from there up into the brow.
+    f.tube(light, 0.06, 0.146, 0.07, 32, { at: [x, 1.1, z], tip: cream, grain: 0 });
+    f.tube(dark, 0.04, 0.04, 0.05, 20, { at: [x, 1.155, z], grain: 0 });
+    f.tube(tint, 0.022, 0.022, 0.16, 14, { at: [x, 1.24, z], grain: 0 });
+    // How much there is in it.
+    f.panel(dark, [0.012, 0.26, 0.032], { at: [x + 0.142, 0.89, z], grain: 0 }, 0.005);
+    const full = [0.21, 0.15, 0.18][i] ?? 0.2;
+    g.panel(tint, [0.008, full, 0.014], { at: [x + 0.147, 0.775 + full / 2, z], grain: 0 }, 0.003);
+  }
+  for (const y of [0.62, 1.0])
+    f.tube(steel, 0.013, 0.013, 1.37, 12, { at: [0.2, y, 0], turn: across, grain: 0 });
+}
+
+/** The plate, and over it the two rods that the head runs on, with its dock at one end. */
+function stage(f: Forge, g: Forge): void {
+  const [x, y, z] = bedAt;
+  for (const side of [-1, 1])
+    f.tube(0xb9c4c8, 0.012, 0.012, 1.36, 12, {
+      at: [x + side * 0.13, railAt, 0],
       turn: across,
       grain: 0,
     });
-  }
-  // The dock at one end of the rods, with a brush at its mouth.
+  // With a brush at its mouth.
   f.panel(
     light,
-    [0.46, 0.17, 0.2],
-    { at: [-0.02, railAt - 0.045, dockAt + 0.02], tip: cream, grain: 0 },
+    [0.4, 0.17, 0.22],
+    { at: [x, railAt - 0.052, dockAt + 0.02], tip: cream, grain: 0 },
     0.022,
   );
-  f.panel(
-    dark,
-    [0.4, 0.13, 0.012],
-    { at: [-0.02, railAt - 0.05, dockAt - 0.082], grain: 0 },
-    0.004,
-  );
+  f.panel(dark, [0.35, 0.13, 0.012], { at: [x, railAt - 0.057, dockAt - 0.092], grain: 0 }, 0.004);
+  const face = x + 0.2;
   f.panel(
     orange,
     [0.008, 0.018, 0.12],
-    { at: [0.212, railAt - 0.02, dockAt + 0.02], grain: 0 },
+    { at: [face, railAt - 0.03, dockAt + 0.02], grain: 0 },
     0.003,
   );
-  g.box(lit, [0.004, 0.01, 0.05], { at: [0.213, railAt - 0.075, dockAt + 0.02], grain: 0 });
-  const [px, py, pz] = plateAt;
-  f.tube(0x56656d, 0.33, 0.35, 0.05, 40, { at: [px, py, pz], grain: 0 });
-  f.tube(0x74858d, 0.27, 0.27, 0.012, 40, { at: [px, py + 0.027, pz], grain: 0 });
-  f.tube(0x56656d, 0.1, 0.1, 0.006, 28, { at: [px, py + 0.035, pz], grain: 0 });
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const long = i % 6 === 0 ? 0.05 : 0.022;
-    f.box(i % 6 === 0 ? orange : cream, [long, 0.004, 0.006], {
-      at: [px + Math.cos(a) * 0.235, py + 0.034, pz - Math.sin(a) * 0.235],
-      turn: [0, a, 0],
-      grain: 0,
-    });
-  }
-  g.hoop(0x9ff3ff, 0.318, 0.009, 48, { at: [px, py + 0.028, pz], turn: across, grain: 0 });
+  g.box(lit, [0.004, 0.01, 0.05], { at: [face + 0.001, railAt - 0.085, dockAt + 0.02], grain: 0 });
+  f.tube(0x56656d, bedWide + 0.02, bedWide + 0.035, 0.026, 56, { at: [x, y - 0.017, z], grain: 0 });
+  f.tube(0x74858d, bedWide, bedWide, 0.01, 56, { at: [x, y - 0.005, z], grain: 0 });
+  g.hoop(0x9ff3ff, bedWide + 0.01, 0.005, 64, { at: [x, y - 0.004, z], turn: across, grain: 0 });
 }
 
-/** The brow over the chamber, and the frame round the place where the hologram stands. */
+/** The brow over the tanks, and the frame round the stage where the hologram stands. */
 function frame(f: Forge, g: Forge): void {
   const [deep] = sheetAt;
-  const back = deep - 0.1;
+  const back = -0.365;
   // Both sides are one board each, from the floor to the top. They step back beside the hologram.
   for (const side of [-1, 1])
     board(
@@ -205,7 +216,7 @@ function frame(f: Forge, g: Forge): void {
       0.065,
       0xbdbfb0,
     );
-  // The brow. What the head runs on is behind it, and its top slopes up to the slot of light.
+  // The brow. Its top slopes up to the slot of light, and goes on behind that as a floor.
   board(
     f,
     light,
@@ -261,17 +272,24 @@ function frame(f: Forge, g: Forge): void {
     for (const x of [0.08, 0.225])
       f.tube(steel, 0.009, 0.009, 0.004, 12, { at: on(x, side * 0.667), turn: tilt, grain: 0 });
   }
-  // The slot, let into a dark tray.
-  f.panel(dark, [0.075, 0.014, 1.368], { at: [deep, 1.416, 0], grain: 0 }, 0.005);
-  g.panel(0xb8fbff, [0.014, 0.008, 1.33], { at: [deep, 1.423, 0], grain: 0 }, 0.002);
-  // A dark plate behind the hologram, full of small points that carry it.
-  f.quad(
-    [back, 1.41, 0.69],
-    [back, 1.41, -0.69],
-    [back, 2.13, -0.69],
-    [back, 2.13, 0.69],
-    [0x2a4652, 0x2a4652, 0x101b22, 0x101b22],
-  );
+  // The slot, let into a dark tray on both sides of the plate.
+  const inner = bedWide + 0.045;
+  for (const side of [-1, 1]) {
+    const [long, z] = [0.684 - inner, (side * (0.684 + inner)) / 2];
+    f.panel(dark, [0.075, 0.014, long], { at: [deep, 1.416, z], grain: 0 }, 0.005);
+    g.panel(0xb8fbff, [0.014, 0.008, long - 0.03], { at: [deep, 1.423, z], grain: 0 }, 0.002);
+  }
+  // A dark wall behind the stage, full of small points. In pieces, as light is kept by corner.
+  for (let i = 0; i < 6; i++) {
+    const [left, right] = [0.69 - i * 0.23, 0.46 - i * 0.23];
+    f.quad(
+      [back, 1.41, left],
+      [back, 1.41, right],
+      [back, 2.13, right],
+      [back, 2.13, left],
+      [0x2a4652, 0x2a4652, 0x101b22, 0x101b22],
+    );
+  }
   for (let i = 0; i < 27; i++)
     for (let j = 0; j < 14; j++) {
       const [y, z] = [1.455 + j * 0.05, (i - 13) * 0.05];
