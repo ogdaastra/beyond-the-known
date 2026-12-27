@@ -142,6 +142,7 @@ import { HandTools } from './expedition/hand-tools';
 import { ToolCell } from './expedition/tool-cell';
 import { LabPage } from './expedition/home-benches';
 import type { Home } from './expedition/habitats';
+import { Breakers } from './expedition/breakers';
 import { Horizons, type Shipyard } from './expedition/horizons';
 import { FurnishPage, RefitPage } from './expedition/refit-page';
 import { findLook } from './expedition/find-look';
@@ -213,6 +214,7 @@ import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
 import { OpenAir } from './open-air';
+import { StormSea } from './storm-sea';
 import { Feeling } from './feeling';
 import { Nerves } from './nerves';
 import { quietSea } from './quiet-sea';
@@ -677,7 +679,7 @@ async function boot(): Promise<void> {
       kit.survival.oneLife = oneLife;
     },
   };
-  let openAir: OpenAir | undefined;
+  let stormSea: StormSea | undefined;
   const player: FirstPersonController = new FirstPersonController(
     streamed
       ? {
@@ -685,7 +687,8 @@ async function boot(): Promise<void> {
           hasReserve: () => gear.reserve,
           ...(suit && { suit: () => suit }),
           gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
-          toss: (at, depth, out) => openAir?.toss(at, depth, out) ?? false,
+          toss: (at, depth, out) => stormSea?.toss(at, depth, out) ?? null,
+          borne: (feet, out) => vehicles?.borne(feet, out) ?? false,
           shove: () => land?.shove ?? townsfolk?.shove ?? null,
           // It does not pull while their hands are on their mask, or on a tool.
           ...(skimmer && {
@@ -1031,6 +1034,7 @@ async function boot(): Promise<void> {
   let fear = () => 0;
   let nerves = () => ({ fear: 0, struck: Infinity });
   let looming: () => readonly Looming[] = () => [];
+  let washed: (hard: number) => void = () => undefined;
   let heartbeat: BodyVoice | undefined;
   /** Their chest pulls for air that it is not given. */
   let heaves: (strength: number) => void = () => undefined;
@@ -1657,6 +1661,9 @@ async function boot(): Promise<void> {
       looming: () => looming(),
       indoors: () => !!habitats?.here(),
     });
+    washed = (hard) => {
+      feeling.washed(hard);
+    };
     if (heartbeat)
       heartbeat.beats = (wait, rate, loud) => {
         feeling.beat(wait, rate, loud);
@@ -1993,8 +2000,21 @@ async function boot(): Promise<void> {
           !!(kit && enclosureAt(kit, at)),
         still: () => settings.values.reducedMotion,
       };
-      openAir = new OpenAir(sky, audio, services, around);
-      systems.push(localWeather(sky, audio, services, around), openAir);
+      const breakers = new Breakers(around.still);
+      stormSea = new StormSea(sky, {
+        still: around.still,
+        lee: () => vessels?.lee ?? null,
+        struck: (hard, at) => {
+          washed(hard);
+          breakers.struck(hard, at);
+        },
+      });
+      systems.push(
+        localWeather(sky, audio, services, around),
+        new OpenAir(sky, audio, services, around),
+        stormSea,
+        breakers,
+      );
     }
     if (music && kit && ears) {
       const sea = systems.find((system) => system instanceof LivingSea);

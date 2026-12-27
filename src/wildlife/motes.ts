@@ -116,6 +116,9 @@ export class Motes {
           vec2 at = gl_PointCoord * 2.0 - 1.0;
           float r = length(at);
           if (r > 1.0) discard;
+          // A wave has gone on and left it in the air.
+          bool lamp = kind < 0.5 || kind > 2.5;
+          if (seaRough > 0.0 && lamp && abs(place.y) < 3.2 && seaDepthAt(place) <= 0.0) discard;
           float clear = 1.0;
           #ifdef FOG_EXP2
             float path = away * mix(1.0, 0.32, tint);

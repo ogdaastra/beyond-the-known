@@ -95,6 +95,8 @@ const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) + 1) %
 export const NEAR = 80;
 /** Metres down at which the floor of the deepest trench is overhead. */
 const UNDER = 335;
+/** Metres that the hollows of a full storm come down. */
+const HOLLOWS = 1.9;
 
 type SeaHabit = Exclude<
   CreatureHabit,
@@ -417,6 +419,7 @@ export class LivingSea implements GameSystem {
     sea.dark = ease(1 - daylight, 0.45, 0.86);
     sea.night = ease(1 - (services.sky?.clearlight ?? daylight), 0.45, 0.86);
     sea.time = this.time.value;
+    sea.rough = HOLLOWS * (services.world.waves?.height ?? 0);
     this.around.begin(services, dt);
   }
 
