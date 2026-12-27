@@ -637,6 +637,20 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     carry: 34,
     late: true,
   }),
+  // The lull before a storm. It has to carry to somebody who is looking the other way.
+  ...spoken('kite_panic', 'Hoarse screams overhead, one over the other.', {
+    takes: takes('animals/kite-panic', 6),
+    gain: 0.5,
+    carry: 34,
+    vary: 0.08,
+  }),
+  ...spoken('flock_panic', 'A whole flock shrieks, and does not stop.', {
+    takes: takes('animals/flock-panic', 3),
+    gain: 0.7,
+    carry: 42,
+    vary: 0.05,
+    late: true,
+  }),
   ...spoken('stilt_call', 'Three low hollow notes, from the edge of the water.', {
     takes: takes('animals/stilt-call', 1),
     gain: 0.26,

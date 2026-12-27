@@ -281,6 +281,21 @@ export class Workshop {
     if (done) this.front?.made(recipe.result.item);
   }
 
+  /** Whether what is being made here, or was just now, can still be seen on its plate. */
+  shows(plate: Plate): boolean {
+    return this.prints?.shows(plate) ?? false;
+  }
+
+  /** They do not want to watch. Whatever it is at is done at once, and handed over. */
+  rush(): void {
+    const { job } = this;
+    if (job) {
+      job.ran = job.recipe.seconds;
+      this.run(0);
+    }
+    this.prints?.hand();
+  }
+
   /** Stopped by hand. */
   stop(): void {
     if (!this.job) return;

@@ -7,9 +7,19 @@ import { clamp, lit } from './sea';
 /**
  * `soaring` rides one column of rising air, or crosses to the next. `stooping` drops from there to
  * skim the water or the ground. `plunging` goes through the surface after a fish. `beside` keeps a
- * boat company. `homing` is on its way to a roost.
+ * boat company. `homing` is on its way to a roost. Before a storm it is `panicking` over its own
+ * column, then `leaving` with the wind, and `gone` until the storm is over.
  */
-export type KiteMood = 'soaring' | 'stooping' | 'plunging' | 'beside' | 'homing' | 'roosting';
+export type KiteMood =
+  | 'soaring'
+  | 'stooping'
+  | 'plunging'
+  | 'beside'
+  | 'homing'
+  | 'roosting'
+  | 'panicking'
+  | 'leaving'
+  | 'gone';
 
 /** Metres from which a fast craft on the surface is worth following. */
 const FOLLOW = 90;
@@ -21,6 +31,10 @@ const CRUISE = 8;
 /** Metres a second into the water, and seconds that one can stay under. */
 const PLUNGE = 18;
 const BREATH = 1.3;
+/** Metres from anybody at which one can come and go unseen. It is drawn a little less far than this. */
+export const UNSEEN = 440;
+/** Metres a second out of the way of a storm. */
+const FLEES = 18;
 
 /** One wide-winged glider. */
 export class Kite {
@@ -41,6 +55,8 @@ export class Kite {
   cry = false;
   /** Set for one frame, when something puts it up off its roost. */
   fled = false;
+  /** Set for one frame, each time that it screams at a storm. */
+  shrieks = false;
   /** Over water, and low enough to touch it. */
   skims = false;
   /** Set for one frame, as it goes through the surface, and as it reaches what it went in for. */
@@ -50,6 +66,8 @@ export class Kite {
   private column = 0;
   private stay: number;
   private rest = 0;
+  /** Seconds until it screams again. */
+  private breath = 0;
   private turn: number;
   private readonly goal: Point = [0, 0, 0];
   private readonly want: Point = [0, 0, 0];
@@ -70,6 +88,12 @@ export class Kite {
 
   /** Where it belongs at this hour, with no journey there. */
   settle(flock: Flock, land: Land): void {
+    if (land.omen > 0.5) {
+      this.mood = 'gone';
+      const { at, high } = this.orbit(flock);
+      this.hide(land, [at[0], high, at[2]]);
+      return;
+    }
     const seat = flock.fit ? null : flock.seat(this.index, land);
     if (seat) {
       this.mood = 'roosting';
@@ -105,14 +129,55 @@ export class Kite {
     };
   }
 
+  /** Out of sight, on the side of whoever is there that it was on already. */
+  private hide({ visitor }: Land, [x, y, z]: Vec3): void {
+    const [vx, , vz] = visitor.position;
+    const off = Math.hypot(x - vx, z - vz);
+    const turn = Math.atan2(x - vx, z - vz);
+    const out = Math.max(off, UNSEEN);
+    this.position[0] = vx + Math.sin(turn) * out;
+    this.position[1] = y;
+    this.position[2] = vz + Math.cos(turn) * out;
+    this.velocity.fill(0);
+    this.fold = 0;
+  }
+
+  /** Each has nerves of its own, so they go up one after another, and leave one after another. */
+  private dread({ omen }: Land): void {
+    const { mood, index } = this;
+    if (omen <= 0) {
+      if (mood === 'panicking' || mood === 'leaving') this.mood = 'soaring';
+    } else if (mood === 'panicking') {
+      if (omen > 0.4 + 0.18 * chance(index + 4.4)) this.mood = 'leaving';
+    } else if (
+      mood !== 'leaving' &&
+      mood !== 'plunging' &&
+      omen > 0.02 + 0.16 * chance(index + 6.2)
+    ) {
+      this.fled = mood === 'roosting';
+      if (this.fled) this.velocity[1] = 4;
+      this.mood = 'panicking';
+      this.breath = 0.5 * chance(index + 3.1);
+    }
+  }
+
   update(flock: Flock, land: Land, dt: number): void {
     const { position: p, velocity: v, goal, want } = this;
+    this.shrieks = false;
     this.cry = false;
     this.fled = false;
     this.skims = this.grabs = false;
     this.breaks = null;
     this.rest = Math.max(0, this.rest - dt);
     const { visitor } = land;
+    if (this.mood === 'gone') {
+      if (land.omen > 0 || !flock.fit) return;
+      // It has a long way home, and nobody sees it start.
+      this.hide(land, p);
+      this.mood = 'soaring';
+      this.stay = 60;
+    }
+    this.dread(land);
     const far = visitor.near
       ? Math.hypot(
           visitor.position[0] - p[0],
@@ -151,7 +216,51 @@ export class Kite {
     if (this.mood === 'soaring' && flock.escorts(this, land)) this.mood = 'beside';
     if (this.mood === 'beside' && !flock.escorts(this, land)) this.mood = 'soaring';
 
-    if (this.mood === 'soaring') {
+    const wild = this.mood === 'panicking' || this.mood === 'leaving';
+    if (wild) {
+      this.breath -= dt;
+      if (this.breath <= 0) {
+        this.shrieks = true;
+        const pause = this.mood === 'leaving' ? 1.6 : 0.9;
+        this.breath = pause * (1 + chance(flock.time * 1.3 + this.index));
+      }
+    }
+
+    if (this.mood === 'panicking') {
+      // Tight, fast and ragged, every other one the wrong way round.
+      const { at, wide, high } = this.orbit(flock);
+      const dx = p[0] - at[0];
+      const dz = p[2] - at[2];
+      const out = Math.max(0.1, Math.hypot(dx, dz));
+      const round = this.index % 2 ? 1 : -1;
+      const ragged = 0.7 * Math.sin(flock.time * (2.1 + chance(this.index)) + this.index * 2.3);
+      const inward = clamp((wide * 0.75 - out) * 0.16 + ragged, -1.1, 1.1);
+      const speed = CRUISE * 1.7;
+      want[0] = ((round * dz) / out + (dx / out) * inward) * speed;
+      want[2] = ((-round * dx) / out + (dz / out) * inward) * speed;
+      want[1] =
+        clamp((high + 6 - p[1]) * 0.5, -2, 5) +
+        3 * Math.sin(flock.time * (1.7 + chance(this.index + 1.5)) + this.index);
+      grip = 2.4;
+      flap = 1;
+    } else if (this.mood === 'leaving') {
+      const [wx, , wz] = land.wind;
+      // Not in step, but all of them the way that the storm is going.
+      const turn =
+        Math.atan2(wx, wz) +
+        0.5 * (chance(this.index + 8.3) - 0.5) +
+        0.12 * Math.sin(flock.time * 1.1 + this.index * 2);
+      want[0] = Math.sin(turn) * FLEES;
+      want[1] = 1.2 + 1.2 * Math.sin(flock.time * 0.9 + this.index);
+      want[2] = Math.cos(turn) * FLEES;
+      grip = 1.3;
+      flap = 1;
+      if (flat(p, visitor.position) > UNSEEN) {
+        this.mood = 'gone';
+        v.fill(0);
+        return;
+      }
+    } else if (this.mood === 'soaring') {
       this.stay -= dt;
       if (this.stay <= 0) {
         this.stay = 45 + 70 * chance(flock.time + this.index);

@@ -1,5 +1,11 @@
-import { SYSTEM_ORDER, type GameEventMap, type GameSystem, type Unsubscribe } from '../contracts';
-import { mayMove } from '../core';
+import {
+  SYSTEM_ORDER,
+  type GameEventMap,
+  type GameServices,
+  type GameSystem,
+  type Unsubscribe,
+} from '../contracts';
+import { keyName, mayMove } from '../core';
 import './attention.css';
 
 type News = GameEventMap['wildlife:attention'];
@@ -11,19 +17,41 @@ const LINGERS = 2.2;
 const weight = ({ stage }: News): number =>
   stage === 'charging' ? 3 : stage === 'warning' ? 2 : stage === 'wary' ? 1 : 0;
 
+/** `held` while they hold their breath, and `key` while nobody has shown them yet that they can. */
+interface Breath {
+  readonly held?: boolean;
+  readonly fades?: boolean;
+  readonly key?: string;
+}
+
 /** What to say, and which shape goes with it. The shape and the words change with the colour. */
-export function reading(news: News): { look: string; head: string; line: string } | null {
+export function reading(
+  news: News,
+  { held = false, fades = false, key = '' }: Breath = {},
+): { look: string; head: string; line: string } | null {
   const { stage, name, eased, hidden, notice } = news;
   if (stage === 'charging')
     return { look: 'rush', head: name, line: 'It is coming at you. Get off its ground.' };
   if (stage === 'warning')
-    return eased
-      ? { look: 'eased', head: name, line: 'It is letting you go. Keep going.' }
-      : { look: 'warn', head: name, line: 'It is warning you. Back away.' };
+    return eased && held
+      ? { look: 'cover', head: name, line: 'It has lost you. Keep still, and hold it.' }
+      : eased
+        ? { look: 'eased', head: name, line: 'It is letting you go. Keep going.' }
+        : { look: 'warn', head: name, line: 'It is warning you. Back away.' };
+  if (stage === 'wary' && held)
+    return {
+      look: fades ? 'cover' : 'wary',
+      head: name,
+      line: fades ? 'It has lost you. Keep still, and hold it.' : 'It listens for you. Keep still.',
+    };
   if (stage === 'wary')
     return hidden && notice < 0.6
       ? { look: 'cover', head: name, line: 'It has lost sight of you. Stay low.' }
-      : { look: 'wary', head: name, line: 'It has noticed you.' };
+      : {
+          look: 'wary',
+          head: name,
+          line: key ? `It has noticed you. Hold your breath with ${key}.` : 'It has noticed you.',
+        };
   return hidden ? { look: 'cover', head: 'In cover', line: 'You are hard to see here.' } : null;
 }
 
@@ -59,12 +87,19 @@ export function attentionHud(root: HTMLElement): GameSystem {
   const latest = new Map<News['where'], News>();
   const off: Unsubscribe[] = [];
   let left = 0;
+  /** They hold their breath now, and have done it before. */
+  let held = false;
+  let knows = false;
+  /** The last of the news was that it is less sure of them than before. */
+  let fades = false;
+  let input: GameServices['input'] | null = null;
 
   const show = () => {
     let most: News | null = null;
     for (const news of latest.values())
       if (!most || weight(news) > weight(most) || (!weight(most) && news.hidden)) most = news;
-    const said = most && reading(most);
+    const key = input && !knows ? keyName(input, 'hold_breath') : '';
+    const said = most && reading(most, { held, fades, key });
     if (!said || !most) {
       left = Math.min(left, LINGERS);
       return;
@@ -73,7 +108,11 @@ export function attentionHud(root: HTMLElement): GameSystem {
     const already = !card.hidden;
     card.hidden = false;
     // Rewritten only when it differs, so that a screen reader says each thing once.
-    if (card.dataset['look'] !== said.look || head.textContent !== said.head) {
+    if (
+      card.dataset['look'] !== said.look ||
+      head.textContent !== said.head ||
+      line.textContent !== said.line
+    ) {
       card.dataset['look'] = said.look;
       head.textContent = said.head;
       line.textContent = said.line;
@@ -90,14 +129,22 @@ export function attentionHud(root: HTMLElement): GameSystem {
   return {
     id: 'attention-hud',
     order: SYSTEM_ORDER.ui,
-    init({ bus }) {
+    init({ bus, input: hands }) {
+      input = hands;
       root.append(card);
       off.push(
         bus.on('wildlife:attention', (news) => {
+          fades = news.notice < (latest.get(news.where)?.notice ?? 0);
           latest.set(news.where, news);
           show();
         }),
+        bus.on('player:breath-held', (breath) => {
+          held = breath.held;
+          knows ||= held;
+          show();
+        }),
         bus.on('save:loaded', () => {
+          held = false;
           latest.clear();
           left = 0;
           card.hidden = true;

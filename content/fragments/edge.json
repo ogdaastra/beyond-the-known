@@ -555,5 +555,92 @@
         "turn": [0.1215, 0.2722, 0.0097, 0.9545]
       }
     ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_edge_15",
+    "pieces": [
+      {
+        "piece": "hull_scanner_a",
+        "model": "hull_scanner_a",
+        "blueprint": "rcp_hull_scanner",
+        "at": [-279.97, -34.78, -239.43],
+        "turn": [0.0469, -0.4219, -0.02, -0.9052]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-279.64, -34.38, -237.02],
+        "turn": [-0.0266, 0.9985, -0.0388, 0.0272]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-281.57, -34.53, -238.07],
+        "turn": [-0.021, 0.8697, -0.0407, 0.4914]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-277.51, -34.47, -238.71],
+        "turn": [0.0298, 0.8627, -0.0449, -0.5028]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_edge_16",
+    "pieces": [
+      {
+        "piece": "hull_scanner_b",
+        "model": "hull_scanner_b",
+        "blueprint": "rcp_hull_scanner",
+        "at": [-400.35, -42.93, -287.13],
+        "turn": [0.0823, 0.9827, -0.1015, 0.1314]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-401.41, -42.18, -285.27],
+        "turn": [-0.0236, 0.5211, -0.132, 0.8429]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-400.7, -43.14, -289.41],
+        "turn": [0.0801, 0.9795, -0.1045, 0.1523]
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "frg_edge_17",
+    "pieces": [
+      {
+        "piece": "hull_scanner_a_2",
+        "model": "hull_scanner_a",
+        "blueprint": "rcp_hull_scanner",
+        "at": [-509.66, -39.99, -542.61],
+        "turn": [-0.038, 0.8426, 0.0602, -0.5338]
+      },
+      {
+        "piece": "crate",
+        "model": "prop_crate",
+        "at": [-510.59, -39.38, -544.86],
+        "turn": [0.1012, 0.1006, -0.0132, 0.9897]
+      },
+      {
+        "piece": "crate_side",
+        "model": "prop_crate_side",
+        "at": [-508.46, -39.54, -544.33],
+        "turn": [0.0743, -0.3751, -0.0249, 0.9237]
+      },
+      {
+        "piece": "panel",
+        "model": "prop_panel",
+        "at": [-512.23, -39.78, -542.67],
+        "turn": [0.0811, 0.6077, 0.039, 0.7891]
+      }
+    ]
   }
 ]

@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { animals } from './animals';
 import { body } from './body';
 import { crushed, pressedFlat } from './flat';
+import { held } from './held';
 import { knocks, settles } from './knocks';
 import { mask } from './mask';
 import { plunge } from './plunge';
@@ -40,7 +41,7 @@ it('knows a tape that was recorded too loud', () => {
 
 it('cuts nothing from a tape that is known to be crushed', () => {
   const cuts = [...animals, ...body, ...tools, ...world].map(({ file }) => file);
-  const blends = [voices, smallVoices, mask, plunge, swallow, machines, knocks, settles]
+  const blends = [voices, smallVoices, mask, plunge, swallow, held, machines, knocks, settles]
     .flat()
     .flatMap(({ takes }) => takes.flat().map(({ from }) => from.file));
   for (const file of new Set([...cuts, ...blends].map(decodeURIComponent)))

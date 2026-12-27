@@ -470,8 +470,64 @@
     color: var(--muted);
   }
 }
+.fab-foot > .fab-status {
+  flex: 1;
+}
+.fab-foot > .fab-skip {
+  display: none;
+}
+/* The way out of a job. It is as high as the whole line, so that it can be hit. */
+.fabricator-menu .fab-stop {
+  align-self: stretch;
+  padding: 0 0.9em;
+  font-size: 0.86em;
+  font-weight: 550;
+  background: rgb(196 232 250 / 16%);
+  border-radius: 0.6em;
+  &[hidden] {
+    display: none;
+  }
+  &[data-lit] {
+    color: #fff;
+    background: rgb(196 232 250 / 34%);
+  }
+}
 .fabricator-menu > :is(.holo-band, .holo-echo) {
   display: none;
+}
+
+/* ------------------------------------------------------------- Out of the way of what is made */
+/* All of it draws up towards the middle of the upper edge. */
+.fab-rail {
+  transform-origin: 21em 0;
+}
+.fab-drawer {
+  transform-origin: 11.1em 0;
+}
+.fab-pane {
+  transform-origin: -6.6em 0;
+}
+.fabricator-menu[data-away] {
+  cursor: default;
+  & > :is(.fab-rail, .fab-drawer, .fab-pane) {
+    opacity: 0;
+    translate: 0 -1.6em;
+    scale: 0.3;
+    pointer-events: none;
+  }
+  /* Its foot stays in view as a line on the front of the cap, and fills while the machine runs. */
+  & > .fab-foot {
+    translate: 0 -20.9em;
+    background:
+      linear-gradient(var(--gold) 0 0) 0 100% / calc(100% * var(--done, 0)) 0.22em no-repeat,
+      rgb(11 50 84 / 92%);
+    & > .fab-skip {
+      display: block;
+    }
+    & > .fab-charge {
+      display: none;
+    }
+  }
 }
 
 /* The middle of the view, for a controller, for as long as there is something to be pressed. */
@@ -520,6 +576,17 @@
   [data-motion='full'] .fab-aim {
     transition: opacity 0.15s;
   }
+  /* Down again it is quick to be there, and up it goes all in one. */
+  [data-motion='full'] .fabricator-menu > :is(.fab-rail, .fab-drawer, .fab-pane, .fab-foot) {
+    transition:
+      translate 0.28s cubic-bezier(0.2, 0.85, 0.3, 1),
+      scale 0.28s cubic-bezier(0.2, 0.85, 0.3, 1),
+      opacity 0.16s ease-out;
+  }
+  [data-motion='full'] .fabricator-menu[data-away] > * {
+    transition-duration: 0.26s, 0.26s, 0.2s;
+    transition-timing-function: cubic-bezier(0.6, 0, 0.2, 1);
+  }
 }
 @keyframes fab-strike {
   0% {
@@ -537,7 +604,7 @@
   }
   100% {
     opacity: 1;
-    clip-path: inset(0);
+    clip-path: inset(-3em 0 0);
   }
 }
 @keyframes fab-fall {

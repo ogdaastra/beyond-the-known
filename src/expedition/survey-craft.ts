@@ -243,9 +243,9 @@ function recorder(f: Forge): void {
 const lamps: readonly Lamp[] = [
   { at: [-2.1, 2.3, 0], colour: 0xffc98a, power: 1.15, reach: 0.95 },
   { at: [-0.4, 2.3, 0], colour: 0xffc07a, power: 1.25, reach: 0.95 },
-  // Its fabricator has one in the chamber, and a slot of light under the hologram.
-  { at: [0.7, 1.44, 0], colour: 0x9aeaff, power: 1.7, reach: 0.42 },
-  { at: [0.78, 1.72, 0], colour: 0x7fe9ff, power: 0.5, reach: 0.3 },
+  // Its fabricator has one over the tanks, and one over the plate.
+  { at: [0.6, 1.44, 0], colour: 0x9aeaff, power: 1.5, reach: 0.42 },
+  { at: [0.84, 2.2, 0], colour: 0x9aeaff, power: 0.9, reach: 0.4 },
   { at: [0.1, 2.2, 0], colour: 0xffd9a8, power: 0.9, reach: 0.7 },
   { at: [-1.5, 1.62, -1.05], colour: 0xffb45c, power: 0.65, reach: 0.4 },
   // Daylight spills in from the open end.
