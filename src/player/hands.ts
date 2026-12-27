@@ -153,7 +153,6 @@ const mounts: Readonly<Record<string, Mount>> = {
     at: [-0.038, FIST[1], FIST[2] + 0.062],
     hold: { curl: [0.42, 0.6, 0.6, 0.57], thumb: 0.35 },
   },
-  'held-receiver': upright(0, -0.062),
   'survey-pick': upright(0, -0.02),
   'arc-cutter': { ...upright(-0.02, -0.012), under: UNDER },
   'habitat-builder': upright(-0.02, 0.02),

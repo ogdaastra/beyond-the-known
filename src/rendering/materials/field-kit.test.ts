@@ -37,16 +37,13 @@ it('never installs a late model after shutdown', async () => {
 });
 
 it('keeps a tool in the hand that holds it while the shared model loads', async () => {
-  const { kit, scene } = fixture();
-  const tool = new Mesh();
-  tool.name = 'held-receiver';
-  scene.add(tool);
+  const { kit, tool } = fixture();
   const hand = new Group();
-  hand.add(kit.receiver);
-  kit.receiver.visible = true;
+  hand.add(kit.scanner);
+  kit.scanner.visible = true;
   await Promise.resolve();
-  expect(kit.receiver.geometry).toBe(tool.geometry);
-  expect(kit.receiver.parent).toBe(hand);
-  expect(kit.receiver.visible).toBe(true);
+  expect(kit.scanner.geometry).toBe(tool.geometry);
+  expect(kit.scanner.parent).toBe(hand);
+  expect(kit.scanner.visible).toBe(true);
   kit.dispose();
 });

@@ -153,7 +153,7 @@
     "region": "submerged_ruins",
     "type": "signal",
     "title": "Beat over the lower dish",
-    "observation": "Over the dish at twenty-six metres the receiver finds the twelve-second beat at once. It is much stronger through this much water than it was in air, and all of its overtones are there.",
+    "observation": "Over the dish at twenty-six metres you hear the twelve-second beat at once. It is much stronger through this much water than it was in air, and all of its overtones are there.",
     "trigger": "listen",
     "location": {
       "position": [0, -26, -224],
@@ -163,7 +163,7 @@
       "kind": "listen",
       "motif": [0, 2, 4],
       "heading": "Loud enough to feel",
-      "body": "The needle goes to the middle and stays there. Every twelve seconds the beat comes up through the water loudly enough to feel in the mask.",
+      "body": "The beat is right underneath now. Every twelve seconds it comes up through the water loudly enough to feel in the mask.",
       "caption": "The beat, very loud."
     },
     "relatedDiscoveries": [
@@ -215,7 +215,7 @@
     "region": "submerged_ruins",
     "type": "structure",
     "title": "Shutter over the drop",
-    "observation": "A shutter of stone and metal closes the western edge of the bench at twenty-six metres, with a valve ring on each side. It faces the drop. Held against the closed wall, the receiver gets the beat only as a faint rattle.",
+    "observation": "A shutter of stone and metal closes the western edge of the bench at twenty-six metres, with a valve ring on each side. It faces the drop. Through the closed wall the beat is only a faint rattle.",
     "trigger": "interact",
     "location": {
       "position": [-18, -26, -224],

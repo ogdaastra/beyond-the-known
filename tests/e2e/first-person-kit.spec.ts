@@ -6,7 +6,7 @@ type Host = Window & {
   __BTK__?: GameServices & { render: { view: { scene: Scene; camera: Camera } } };
 };
 
-test('default hands draw, raise each tool and reveal the suit when looking down', async ({
+test('default hands draw, raise the scanner and reveal the suit when looking down', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 640, height: 360 });
@@ -27,15 +27,12 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
       const at = game && hand?.getWorldPosition(game.render.camera.position.clone());
       return {
         scanner: shown('held-scanner'),
-        receiver: shown('held-receiver'),
         tucked: (at?.z ?? -1) > -0.575,
         raised: (at?.y ?? -1) > -0.25,
         suit: game?.render.scene.getObjectByName('suit')?.parent?.visible,
       };
     });
-  await expect
-    .poll(pose)
-    .toEqual({ scanner: true, receiver: false, raised: false, tucked: false, suit: false });
+  await expect.poll(pose).toEqual({ scanner: true, raised: false, tucked: false, suit: false });
   // Measure the actual fitted geometry in the camera that draws the tool.
   // Keep its highest point in the bottom 30% of the picture at rest.
   const top = () =>
@@ -119,9 +116,6 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
   await page.keyboard.down('q');
   await expect.poll(pose).toMatchObject({ raised: true, scanner: true });
   await page.keyboard.up('q');
-  await page.keyboard.down('f');
-  await expect.poll(pose).toMatchObject({ raised: true, receiver: true, scanner: false });
-  await page.keyboard.up('f');
   await page.locator('#game-canvas').click();
   await page.waitForFunction(() => document.pointerLockElement !== null);
   await page.evaluate(async () => {
@@ -129,5 +123,5 @@ test('default hands draw, raise each tool and reveal the suit when looking down'
       await new Promise<number>((resolve) => requestAnimationFrame(resolve));
     document.dispatchEvent(new MouseEvent('mousemove', { movementY: 770 }));
   });
-  await expect.poll(pose).toMatchObject({ suit: true, receiver: false });
+  await expect.poll(pose).toMatchObject({ suit: true });
 });

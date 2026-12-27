@@ -105,7 +105,7 @@
     "region": "the_fracture",
     "type": "signal",
     "title": "Hum that cancels itself",
-    "observation": "Along the edge of the cleft the receiver finds two notes instead of one, a little apart. They swell and run together, and every twelve seconds they cancel. For about a second there is no sound in the headphones at all.",
+    "observation": "Along the edge of the cleft there are two notes instead of one, a little apart. They swell and run together, and every twelve seconds they cancel. For about a second there is no sound at all.",
     "trigger": "listen",
     "location": {
       "position": [42, 46.7, 456],
@@ -115,7 +115,7 @@
       "kind": "listen",
       "motif": [3, 4, 1],
       "heading": "Not even hiss",
-      "body": "Both notes climb, and then the headphones go completely dead, without even a hiss. It lasts about a second. The first time, it feels like going deaf.",
+      "body": "Both notes climb, and then everything goes completely dead, without even a hiss. It lasts about a second. The first time, it feels like going deaf.",
       "caption": "Two hums, then nothing."
     },
     "relatedDiscoveries": ["fracture_ridge_steward_alcove", "fracture_split_booster_coils"],

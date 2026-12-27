@@ -4,7 +4,7 @@ import type { GameServices } from '../../src/contracts';
 
 type Host = Window & { __BTK__?: GameServices & { render: { view: { scene: Scene } } } };
 
-test('the playable basin draws both gloves and switches the fitted tools', async ({ page }) => {
+test('the playable basin draws both gloves and the scanner', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const file = page.waitForResponse(
     (r) => r.url().includes('/field-kit-') && r.url().endsWith('.glb'),
@@ -20,8 +20,7 @@ test('the playable basin draws both gloves and switches the fitted tools', async
       // Count the submitted parts themselves. Other streamed models can finish
       // decoding between frames, so a change in scene totals is inconclusive.
       render?.view.scene.traverse((child) => {
-        if (!['left-arm', 'right-arm', 'held-scanner', 'held-receiver'].includes(child.name))
-          return;
+        if (!['left-arm', 'right-arm', 'held-scanner'].includes(child.name)) return;
         const original = child.onAfterRender.bind(child);
         child.onAfterRender = (...args) => {
           original(...args);
@@ -58,10 +57,6 @@ test('the playable basin draws both gloves and switches the fitted tools', async
   await expect
     .poll(parts, { timeout: 60000 })
     .toEqual(['held-scanner', 'left-arm', 'readout', 'right-arm']);
-  await page.keyboard.down('f');
-  await expect.poll(parts).toEqual(['held-receiver', 'left-arm', 'right-arm']);
-  await page.keyboard.up('f');
-  await expect.poll(parts).toEqual(['held-scanner', 'left-arm', 'readout', 'right-arm']);
 });
 
 test('looking down draws a single fitted suit and both legs', async ({ page }) => {

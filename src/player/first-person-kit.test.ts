@@ -100,7 +100,6 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     ...(picture && {
       senses: {
         scan: () => 0,
-        signal: () => null,
         hour: () => null,
         lungs: () => null,
         handling: () => null,
@@ -390,7 +389,7 @@ it('takes hold of an edge with both hands', () => {
 it('raises the tool that is asked for, and holds it steady at a run', () => {
   const { state, held, camera, at, run, shown } = mount();
   run(0.5);
-  expect([shown('held-scanner'), shown('held-receiver')]).toEqual([true, false]);
+  expect(shown('held-scanner')).toBe(true);
   const low = at('right-hand').y;
   state.focused = true;
   run(0.6);
@@ -404,10 +403,6 @@ it('raises the tool that is asked for, and holds it steady at a run', () => {
     camera.position.z -= 5 * FRAME;
     expect(at('right-hand').distanceTo(up)).toBeLessThan(0.006);
   });
-  held.clear();
-  held.add('use_equipment');
-  run(0.8);
-  expect([shown('held-scanner'), shown('held-receiver')]).toEqual([false, true]);
   held.clear();
   state.focused = false;
   run(1);

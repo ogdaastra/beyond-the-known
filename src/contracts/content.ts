@@ -415,7 +415,7 @@ export const depthBandSchema = z
   .strict();
 export type DepthBandDefinition = z.infer<typeof depthBandSchema>;
 
-export const equipmentCapabilitySchema = z.enum(['signal_range', 'dive_depth', 'dive_light']);
+export const equipmentCapabilitySchema = z.enum(['dive_depth', 'dive_light']);
 export type EquipmentCapability = z.infer<typeof equipmentCapabilitySchema>;
 
 export const equipmentGrantSchema = z

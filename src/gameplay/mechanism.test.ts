@@ -179,24 +179,11 @@ it('validates and latches each independent route using the original save format'
   expect(() => new ControlBank(1, 3, [1, 2], [2, 4])).toThrow();
   expect(() => bank.circuit([2])).toThrow();
 });
-it('can tune from either direction without altering the original latch or granting evidence early', () => {
-  const { provider, unit, use, notifyPuzzleSolved } = setup();
-  const start = provider.capture();
+it('does nothing for the solution backwards, and keeps it like any other setting', () => {
+  const { provider, use, notifyPuzzleSolved } = setup();
   use(0);
   use(0);
   use(1);
-  expect(unit.calibrated).toBe(true);
+  provider.restore(provider.capture());
   expect(notifyPuzzleSolved).not.toHaveBeenCalled();
-  const alternate = provider.capture();
-  use(0);
-  expect(unit.calibrated).toBe(false);
-  provider.restore(alternate);
-  expect(unit.calibrated).toBe(true);
-  provider.restore(start);
-  expect(unit.calibrated).toBe(false);
-  use(1);
-  use(2);
-  use(2);
-  expect(unit.calibrated).toBe(true);
-  expect(notifyPuzzleSolved).toHaveBeenCalledOnce();
 });

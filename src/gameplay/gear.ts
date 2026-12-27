@@ -46,7 +46,6 @@ const headings = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const readouts: Record<EquipmentCapability, string> = {
   dive_light: 'Lamp · 22 m',
   dive_depth: 'Air ×2',
-  signal_range: 'RX · 60 m',
 };
 
 const strains: Record<Strain, string> = {
@@ -94,7 +93,6 @@ export class SurveyGear implements GameSystem {
   /** What is left of a flash, from 1 down to 0. */
   private burst = 0;
   reserve = false;
-  receiver = false;
   light = false;
   /** The fabricated lamp is switched by hand and works anywhere. */
   private lit = false;
@@ -174,7 +172,6 @@ export class SurveyGear implements GameSystem {
           .map((grant) => grant.capability),
       );
       this.light = equipped.has('dive_light');
-      this.receiver = equipped.has('signal_range');
       this.reserve = equipped.has('dive_depth');
       kit.textContent = [...equipped].map((capability) => readouts[capability]).join('   /   ');
       compact.textContent = [...equipped]
@@ -184,7 +181,6 @@ export class SurveyGear implements GameSystem {
       settle();
       bus.emit('equipment:changed', {
         reserve: this.reserve,
-        receiver: this.receiver,
         light: this.light,
         restored,
       });
