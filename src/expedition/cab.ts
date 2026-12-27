@@ -755,7 +755,7 @@ export abstract class Cab<M extends Machine = Machine> {
     probe[0] = x;
     probe[1] = y;
     probe[2] = z;
-    const water = this.services?.world.sampleWater(probe);
+    const water = this.services?.world.sampleWater(probe, true);
     return water ? (water.around ?? (water.submerged ? water.depth : 0)) : 0;
   }
 }

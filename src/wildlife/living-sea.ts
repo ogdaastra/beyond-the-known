@@ -11,6 +11,7 @@ import {
   type GameServices,
   type GameSystem,
   type Looming,
+  type Mount,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -28,6 +29,7 @@ import { Herd, type Look } from './herd';
 import { hullLooks } from './hull-bodies';
 import type { LandHabit } from './land';
 import { Lancer } from './lancer';
+import { colossusMount } from './mounts';
 import { Motes } from './motes';
 import { STROKE as CYCLE, type Pod } from './pod';
 import { PodView, type Shell } from './pod-view';
@@ -43,6 +45,7 @@ import { Surroundings, type Signs } from './surroundings';
 import { Attention } from './vigil';
 import { GROUND, Warden } from './warden';
 import { Hail } from './hail';
+import type { Trace } from './traces';
 import { Wick } from './wick';
 
 export interface Site {
@@ -93,10 +96,20 @@ const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) + 1) %
 export const NEAR = 80;
 /** Metres down at which the floor of the deepest trench is overhead. */
 const UNDER = 335;
+/** Metres that the hollows of a full storm come down. */
+const HOLLOWS = 1.9;
 
 type SeaHabit = Exclude<
   CreatureHabit,
-  LandHabit | CityHabit | FarHabit | DeepHabit | OpenHabit | GiantHabit | SlopeHabit | 'veils'
+  | LandHabit
+  | CityHabit
+  | FarHabit
+  | DeepHabit
+  | OpenHabit
+  | GiantHabit
+  | SlopeHabit
+  | 'veils'
+  | 'keeps_behind'
 >;
 
 export const skins: Readonly<Record<SeaHabit, Look>> = {
@@ -177,6 +190,8 @@ export class LivingSea implements GameSystem {
   readonly wardens: Warden[] = [];
   readonly beds: Bed[] = [];
   readonly giants: Colossus[] = [];
+  /** Those that somebody can hold on to. */
+  readonly mounts: Mount[] = [];
   readonly sidlers: Sidler[] = [];
   readonly rasps: Rasp[] = [];
   private giant: { mesh: Mesh<BufferGeometry, MeshStandardMaterial>; spine: Vector3[] } | null =
@@ -203,6 +218,8 @@ export class LivingSea implements GameSystem {
   readonly frights: Fright[] = [];
   /** Large or fast animals that are looked after somewhere else. They say so in every frame. */
   readonly others: Neighbour[] = [];
+  /** Where something large has lain on the bed, for whoever draws what is left there. */
+  readonly hollows: Trace[] = [];
   private readonly hails: Hail[] = [];
   private cries: { readonly position: Vec3; readonly reach: number; readonly until: number }[] = [];
   /** Reused from frame to frame: one for every animal that small ones keep clear of. */
@@ -304,7 +321,8 @@ export class LivingSea implements GameSystem {
     const total = grounds.reduce((sum, { count }) => sum + count, 0);
     if (habit === 'roams') {
       if (!round) return;
-      this.giants.push(new Colossus(new Round(round), 0));
+      const roamer = new Colossus(new Round(round), 0);
+      this.giants.push(roamer);
       const { body, hide: coat } = skins.roams;
       const mesh = new Mesh(body(), hide(0.78));
       mesh.name = 'sea-colossus';
@@ -326,6 +344,7 @@ export class LivingSea implements GameSystem {
         this.time,
       );
       this.giant = { mesh, spine };
+      this.mounts.push(colossusMount(one, roamer, () => mesh.geometry));
     } else {
       if (!total) return;
       this.herds.set(habit, new Herd(render, skins[habit], total, this.time));
@@ -411,6 +430,7 @@ export class LivingSea implements GameSystem {
     sea.dark = ease(1 - daylight, 0.45, 0.86);
     sea.night = ease(1 - (services.sky?.clearlight ?? daylight), 0.45, 0.86);
     sea.time = this.time.value;
+    sea.rough = HOLLOWS * (services.world.waves?.height ?? 0);
     this.around.begin(services, dt);
   }
 

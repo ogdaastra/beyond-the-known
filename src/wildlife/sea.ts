@@ -50,6 +50,8 @@ export interface Sea {
   /** Seconds, for anything that sways. */
   readonly time: number;
   readonly still: boolean;
+  /** Metres that the hollows between the waves of a storm come down. Nobody swims that high then. */
+  readonly rough?: number;
   /** Homes, and vehicles with rooms in them. Nobody swims through any of it. */
   readonly walls: Walls;
   /** Height of the bed, or null where nothing is loaded. */
@@ -150,6 +152,8 @@ export class Rover {
   /** The walls that it swam past in this frame, and how low it can go there. */
   private beside: Walls | null = null;
   private bed = -Infinity;
+  /** As high as it goes. In a storm that is lower, wherever there is water enough. */
+  private roof: number;
   /** It has only just been put here, and nobody knew what stands there. */
   private fresh = false;
 
@@ -157,7 +161,9 @@ export class Rover {
     private readonly clear: number,
     private readonly top = 0.9,
     private readonly build: Build = { girth: 0.5, fore: 0.5, aft: 0.5 },
-  ) {}
+  ) {
+    this.roof = -top;
+  }
 
   get speed(): number {
     const [x, y, z] = this.velocity;
@@ -170,6 +176,7 @@ export class Rover {
       this.velocity[k] = 0;
     }
     this.yaw.speed = this.pitch.speed = this.bend = this.rise = 0;
+    this.roof = -this.top;
     this.fresh = true;
     // No two of them are in the same stroke of it.
     this.wind = at[0] * 1.31 + at[2] * 0.77;
@@ -197,10 +204,10 @@ export class Rover {
 
   /** Hold all of it out of the walls beside it, from nose to tail. */
   private fend(dt: number): void {
-    const { beside: walls, position: p, velocity: v, nose, tip, bed, top } = this;
+    const { beside: walls, position: p, velocity: v, nose, tip, bed, roof } = this;
     if (!walls) return;
     const { girth, fore, aft } = this.build;
-    const keeping = { bed, roof: -top };
+    const keeping = { bed, roof };
     walls.keep(p, v, girth, dt, keeping);
     for (const by of [fore, -aft]) {
       for (const k of [0, 1, 2] as const) tip[k] = p[k] + nose[k] * by;
@@ -212,14 +219,22 @@ export class Rover {
 
   /**
    * Swim for `goal` at up to `pace`, easing off on arrival. `grip` is how fast it can change its
-   * mind, per second. `look` turns it to face something else once it is slow.
+   * mind, per second. `look` turns it to face something else once it is slower than `under`.
    */
-  swim(sea: Sea, dt: number, goal: Vec3, pace: number, grip: number, look?: Vec3): void {
+  swim(
+    sea: Sea,
+    dt: number,
+    goal: Vec3,
+    pace: number,
+    grip: number,
+    look?: Vec3,
+    under = 0.7,
+  ): void {
     const { position: p, velocity: v, face, aim } = this;
     const { girth } = this.build;
     const { walls } = sea;
     // By way of a corner, if there is something in between.
-    const way = walls.detour(p, goal, girth, -this.top, aim);
+    const way = walls.detour(p, goal, girth, this.roof, aim);
     const dx = aim[0] - p[0];
     const dy = aim[1] - p[1];
     const dz = aim[2] - p[2];
@@ -237,12 +252,13 @@ export class Rover {
     this.beside?.cushion(p, v, girth);
     for (const k of [0, 1, 2] as const) p[k] += v[k] * dt;
     this.bed = here === null ? -Infinity : here + this.clear * 0.6;
-    p[1] = Math.min(Math.max(p[1], this.bed), -this.top);
+    this.roof = Math.max(-this.top - (sea.rough ?? 0), Math.min(-this.top, this.bed));
+    p[1] = Math.min(Math.max(p[1], this.bed), this.roof);
     this.fend(this.fresh ? AT_ONCE : dt);
     this.fresh = false;
     const speed = this.speed;
     this.work(speed, dt, grip);
-    const watching = look && speed < 0.7;
+    const watching = look && speed < under;
     face[0] = watching ? look[0] - p[0] : v[0];
     face[1] = watching ? (look[1] - p[1]) * 0.6 : v[1] * 0.8;
     face[2] = watching ? look[2] - p[2] : v[2];

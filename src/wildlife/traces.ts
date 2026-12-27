@@ -274,6 +274,7 @@ export class Traces {
     light: number,
     walkers: readonly Hoopback[],
     herds: readonly Pasture[],
+    beds: readonly Trace[] = [],
   ): void {
     const { mesh, found, place, look, age } = this;
     this.time.value += dt;
@@ -283,6 +284,7 @@ export class Traces {
     this.wait = LOOKS;
     this.time.value = 0;
     found.length = 0;
+    for (const bed of beds) if (hypot(bed.x - eye[0], bed.z - eye[2]) < SEEN) found.push(bed);
     trail(walkers, hour, eye, found);
     cropped(herds, hour, eye, found);
     let shown = 0;

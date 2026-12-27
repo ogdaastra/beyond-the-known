@@ -180,6 +180,8 @@ const unshaded = { update: () => undefined, hide: () => undefined, dispose: () =
 const UNIT = new Vector3(1, 1, 1);
 /** Metres from her middle to her stem. */
 const PROW = -18.5;
+/** Metres down to which she keeps the waves off the water round her, and from which that is seen. */
+const [SHELTERS, SEEN] = [7, 700];
 /** Her crown light, which is seen from far off. */
 const CROWN: Vec3 = [0, TOP - 0.5, 3.4];
 /** Over the rail beside the gangway, and other places along her where there may be room. */
@@ -403,6 +405,20 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     this.changed();
     this.cue('kit_move');
     this.checkpoint();
+  }
+  /** Where the sea is calmer round her while she is at the surface, or null. */
+  get lee(): { readonly at: Vec3; readonly long: number } | null {
+    const eye = this.services?.render.camera.position;
+    if (!eye) return null;
+    let nearest: Horizon | null = null;
+    for (const { motion } of this.machines.values())
+      if (motion.position.y > -SHELTERS && motion.position.distanceTo(eye) < SEEN)
+        if (!nearest || motion.position.distanceTo(eye) < nearest.position.distanceTo(eye))
+          nearest = motion;
+    if (!nearest) return null;
+    // The deeper she is the smaller it gets, until there is nothing of it left.
+    const share = Math.min(1, 1.25 * (1 + nearest.position.y / SHELTERS));
+    return { at: nearest.position.toArray(), long: -PROW * share };
   }
   /** Nothing under her is pressed flat by wheels. */
   override readonly under = (): null => null;

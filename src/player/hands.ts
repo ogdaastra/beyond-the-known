@@ -278,8 +278,12 @@ export class Hands {
   private readonly arm = new Vector3();
   private readonly spot = new Vector3().copy(AHEAD);
 
-  private playing: { readonly gesture: Gesture; readonly name: GestureName; time: number } | null =
-    null;
+  private playing: {
+    readonly gesture: Gesture;
+    readonly name: GestureName | 'deed';
+    readonly pace: number;
+    time: number;
+  } | null = null;
   /** The tool in the hand, which is not yet the one that is asked for. */
   private tool: Object3D | null = null;
   private changing = 0;
@@ -343,12 +347,21 @@ export class Hands {
   /** Start a small job. One that is `urgent` cuts short whatever the hands were doing. */
   play(name: GestureName, urgent = false): boolean {
     if (this.playing && !urgent) return false;
-    this.playing = { name, gesture: gestures[name], time: 0 };
+    this.playing = { name, gesture: gestures[name], pace: 1, time: 0 };
     this.limp = 0;
     return true;
   }
+  /** Use something by hand, in the place of whatever they did, and so many times as fast. */
+  perform(gesture: Gesture, pace: number): void {
+    this.playing = { name: 'deed', gesture, pace, time: 0 };
+    this.limp = 0;
+  }
+  /** Whether they are at that very job. */
+  does(gesture: Gesture): boolean {
+    return this.playing?.gesture === gesture;
+  }
   /** What they are doing now, and for how many seconds. */
-  get job(): { readonly name: GestureName; readonly time: number } | null {
+  get job(): { readonly name: GestureName | 'deed'; readonly time: number } | null {
     return this.playing;
   }
   /** Something small in the left hand for a while, and from when to when. */
@@ -423,7 +436,7 @@ export class Hands {
       from + (to - from) * (still ? 1 : ease(dt, rate));
     const { playing } = this;
     if (playing) {
-      playing.time += dt;
+      playing.time += dt * playing.pace;
       if (playing.time >= spanOf(playing.gesture) || still) this.playing = null;
     }
     this.limp = Math.max(0, this.limp - dt / SINKS);
@@ -438,8 +451,15 @@ export class Hands {
     // Their mask comes first: the drive waits until both hands are done with it.
     const shown = !!drive?.swapping;
     const { snare } = scene;
+    const mends = playing?.name === 'deed' && !!playing.gesture.right && !!playing.gesture.left;
     const holding =
-      !!drive && (swims || shown) && !using && work === null && !scene.mask?.job && !snare;
+      !!drive &&
+      (swims || shown) &&
+      !using &&
+      work === null &&
+      !scene.mask?.job &&
+      !snare &&
+      !mends;
     this.opened = go(this.opened, Number(!!scene.reloading), 8);
     this.closer = go(this.closer, Number(shown && holding), 8);
     this.towed = go(this.towed, Number(holding), 7);
@@ -467,9 +487,11 @@ export class Hands {
     const bare = !!scene.bare;
     // Whoever takes a hand off the drive, or has nothing in either, pulls with the other one empty.
     const pulls = work !== null && style === 'pull' && (bare || !!drive);
+    const rides = !!scene.rests?.[1].firm && scene.rests[1].held;
     const empty =
       !using &&
-      ((pulls && !scene.kept) ||
+      (rides ||
+        (pulls && !scene.kept) ||
         (work === null &&
           (both || (!scene.kept && (bare || this.busy > 0 || scene.level * scene.look > 0.4)))));
     const pace = (scene.ledge ? 2.6 : both ? 1.9 : 1) / STOW;
@@ -890,7 +912,8 @@ export class Hands {
 
     this.spot.lerp(scene.thing ?? AHEAD, still ? 1 : ease(dt, 30));
     body.reach = 0;
-    const joined = Math.max(this.opened, this.propped);
+    const deed = playing?.name === 'deed' ? ramp(playing.time, 0, 0.3) : 0;
+    const joined = Math.max(this.opened, this.propped, deed);
     for (const i of [0, 1] as const) {
       const goal = goals[i];
       if (this.seated[i]) {
@@ -957,13 +980,15 @@ export class Hands {
       const lifted = playing && (i ? playing.gesture.right : playing.gesture.left);
       const reads = !i && scene.look > 0;
       const free = !lifted && !reads && !scene.snare;
-      const holds = this.seated[i] || (this.towed > IN_HAND && free);
+      const rest = scene.rests?.[i];
+      const clings = !!rest?.firm && rest.held && rest.amount > 0.5;
+      const holds = this.seated[i] || ((this.towed > IN_HAND || clings) && free);
       this.clasps[i] = holds ? this.clasps[i] + dt : 0;
       const pass = still || (i === 1 && this.tight > 0.5) ? 1 : 0;
       // A hand that has hold of the mask goes with it, and does not trail behind it.
       // Nor do hands on the drive, which would be left in front of them on its own.
       // One that lies on a wall stays there while they look about.
-      const laid = scene.rests?.[i].amount ?? 0;
+      const laid = rest?.amount ?? 0;
       const slack = i ? 1 : 1 - 0.68 * smooth(this.limp);
       const fast =
         900 * Math.max(this.grips[i], this.caught[i]) ** 2 +

@@ -21,7 +21,10 @@ function explorer() {
     input: { shake },
     render: { camera: { position: { x: 0, y: 0, z: 0 } } },
   } as unknown as GameServices;
-  const state = { fear: 0, far: Infinity, x: 0 };
+  const state = {
+    ...{ fear: 0, far: Infinity, x: 0 },
+    carrier: null as { voices: string[]; beat: number } | null,
+  };
   const nerves = new Nerves(
     () => state.fear,
     () => false,
@@ -32,6 +35,7 @@ function explorer() {
     cutting: () => false,
     scan: () => 0,
     strokes: () => false,
+    carrier: () => state.carrier,
     looming: () => [
       { at: [state.x, 0, 0], far: state.far, hush: [60, 20], mood: 'calm', minds: false },
     ],
@@ -117,4 +121,18 @@ it('feels the water that something large pushes past them, and not one that stay
   run(1);
   expect(run(1)).toBe(0);
   expect(run(3, () => (state.x += 8 / 60))).toBeGreaterThan(0.12);
+});
+
+it('feels in both hands what the one that carries them says, and nobody else', () => {
+  const { state, run, say } = explorer();
+  const call = (cue: string, x: number) => {
+    say('audio:cue', { cue, position: [x, 0, 0] });
+    return run(1);
+  };
+  expect(call('giant_call', 6)).toBe(0);
+  state.carrier = { voices: ['giant_'], beat: 0 };
+  expect(call('giant_call', 6)).toBeGreaterThan(0.2);
+  run(3);
+  expect(call('giant_call', 90)).toBeLessThan(0.05);
+  expect(call('reef_call', 6)).toBeLessThan(0.05);
 });

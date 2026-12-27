@@ -46,16 +46,24 @@ export interface ControllerOptions {
   /** Wind that leans on anybody walking in the open, in metres a second on XZ, or null. */
   readonly gust?: () => Vec2 | null;
   /**
-   * Storm waves that throw a swimmer about, in metres a second. Fills in `out`, or returns false where
-   * the water is calm. Nobody can hold still against them, and `depth` is the water over the eye.
+   * Storm waves that throw a swimmer about, in metres a second. Fills in `out`, and returns how hard
+   * a crest breaks over them, from 0 to 1, or null where the water is calm. Nobody can hold still
+   * against them, and `depth` is the water over the eye.
    */
-  readonly toss?: (at: Vec3, depth: number, out: [number, number, number]) => boolean;
+  readonly toss?: (at: Vec3, depth: number, out: [number, number, number]) => number | null;
   /** Something heavy moving them aside, in metres a second on XZ, or null. Nobody stands firm. */
   readonly shove?: () => Vec2 | null;
+  /**
+   * Something that floats, and takes whoever stands on it along or washes off whoever it rolls
+   * against. Fills in the metres of this step, or returns false.
+   */
+  readonly borne?: (feet: Vec3, out: [number, number, number]) => boolean;
   /** How still they hold for something that they have a hand on, from 0 to 1. */
   readonly still?: () => number;
   /** Something in the water has hold of them, and moves them to where their eyes should be next. */
   readonly drawn?: (now: Held) => Held | null;
+  /** They hold on to something that goes its own way, in the water and out of it. */
+  readonly clings?: (now: Held) => Held | null;
   /** Handheld propulsion fitted now, or null. */
   readonly drive?: () => HandDrive | null;
   /** The vehicle carrying the player, or null on foot and in the water. */
@@ -109,11 +117,18 @@ const SWIM_SPEED = 2.4;
 const RISE_SPEED = 2.6;
 /** Nobody can tread water in a current that goes up or down faster than this. */
 const HOLD_SPEED = 2;
-/** Radians that the head leans over for each metre a second that a wave carries it sideways. */
+/** Radians that the head leans over for each metre a second that a wave carries it sideways, */
 const ROCKING = 0.045;
+/** as a wave breaks over it, and at most. */
+const TUMBLE = 0.2;
+const MOST_ROCK = 0.34;
+/** Metres of water over the eye from which nobody floats up by themselves among waves. */
+const BUOYED = 0.6;
 /** How quickly somebody crouches or gets up, and how quickly they lie down in the water. */
 const STOOP = 15;
 const LIE = 5.5;
+/** Of the breath of a swimmer, what somebody needs who only holds on. */
+const IDLE = 0.35;
 const CLIMB_SOLIDS = ['terrain', 'static', 'dynamic'] as const;
 const UP: Vec3 = [0, 1, 0];
 const DOWN: Vec3 = [0, -1, 0];
@@ -706,9 +721,16 @@ export class FirstPersonController implements GameSystem {
     return top !== null && top > y + 0.3;
   }
 
+  /** How much breath is left in them, from 0 to 1. */
+  get air(): number {
+    return this.breath;
+  }
+  get wantsAir(): boolean {
+    return this.lastPhase !== 'ready' && this.breath <= 0.95 && this.spare <= 0;
+  }
   /** Air from a flask. Refused when there is nothing to refill, so none is wasted. */
   refillAir(fraction: number): boolean {
-    if (this.lastPhase === 'ready' || this.breath > 0.95 || this.spare > 0) return false;
+    if (!this.wantsAir) return false;
     this.spare = Math.max(0, this.breath + fraction - 1);
     this.breath = Math.min(1, this.breath + fraction);
     if (this.breath >= 0.5) this.forcedRise = false;
@@ -727,6 +749,7 @@ export class FirstPersonController implements GameSystem {
     }
     this.previousRoll = this.roll;
     this.roll = this.swung.yaw = this.swung.pitch = 0;
+    if (this.cling(services, body, dt)) return;
     this.previousRock = this.rocked;
     this.rocked += (this.rock - this.rocked) * ease(dt, 3);
     this.rock = 0;
@@ -878,11 +901,17 @@ export class FirstPersonController implements GameSystem {
         if (!this.lifted) this.delta[1] += (flow - held) * dt;
         this.delta[2] += water.current[2] * dt;
       }
-      const { tossed } = this;
       const over = Math.max(0, water.depth - this.eye);
-      if (!refuge && !this.lifted && this.options.toss?.(body.position, over, tossed)) {
+      const broken = refuge || this.lifted ? null : this.meetWaves(body.position, over);
+      if (broken !== null) {
+        const { tossed } = this;
         for (const i of [0, 1, 2] as const) this.delta[i] += tossed[i] * dt;
-        this.rock = ROCKING * (tossed[0] * cos - tossed[2] * sin);
+        const aside = tossed[0] * cos - tossed[2] * sin;
+        const lean = ROCKING * aside + TUMBLE * broken * (aside < 0 ? -1 : 1);
+        this.rock = Math.max(-MOST_ROCK, Math.min(MOST_ROCK, lean));
+        // Whoever has their head out, or nearly, comes up again by themselves after every wave.
+        if (throttle && over > 0.5) this.dunked = false;
+        else if (over < BUOYED && inputY >= 0) this.dunked = true;
       }
       for (const i of [0, 1, 2] as const) this.delta[i] *= loose;
       this.beDrawn(body);
@@ -923,6 +952,8 @@ export class FirstPersonController implements GameSystem {
       else this.soaring = 0;
       this.delta[1] = this.verticalSpeed * dt;
     }
+    if (this.options.borne?.(body.position, this.tossed))
+      for (const i of [0, 1, 2] as const) this.delta[i] += this.tossed[i];
     // Some physics implementations update the same feet tuple in place.
     const [x, y, z] = body.position;
     this.previous[0] = x;
@@ -982,6 +1013,70 @@ export class FirstPersonController implements GameSystem {
                 ? 'running'
                 : 'walking';
     this.become(services, mode);
+  }
+
+  /** What the waves do to somebody whose eye is under so much water. The answer is in `tossed`. */
+  private meetWaves([x, y, z]: Vec3, over: number): number | null {
+    const { probe } = this;
+    probe[0] = x;
+    probe[1] = y + this.eye;
+    probe[2] = z;
+    return this.options.toss?.(probe, over, this.tossed) ?? null;
+  }
+
+  /** Turn the head by so many radians, for something that turns all of them. */
+  turn(yaw: number, pitch = 0): void {
+    this.yaw = (this.yaw + yaw) % (2 * Math.PI);
+    this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, this.pitch + pitch));
+  }
+
+  /** They have let go of something, and go on at this speed until the water has stopped them. */
+  fling([x, y, z]: Vec3): void {
+    const { velocity } = this.own;
+    velocity[0] = x;
+    velocity[2] = z;
+    this.verticalSpeed = y;
+  }
+
+  /**
+   * Hands on something that goes its own way. It takes them there, through water and air alike, and
+   * only what is solid keeps them back. None of it is their own swimming, so it costs little breath
+   * and no bends come of it.
+   */
+  private cling(services: PlayerServices, body: CharacterBody, dt: number): boolean {
+    const [x, y, z] = body.position;
+    const eye = y + this.eye;
+    const { yaw, pitch } = this;
+    const to = this.options.clings?.({ eye: [x, eye, z], yaw, pitch, roll: 0 });
+    if (!to) return false;
+    if (!this.low && this.reshape(body, LOW_HEIGHT, LIFT)) this.low = true;
+    body.setAfloat?.(true);
+    this.crouch = this.wantsCrouch = this.cramped = this.plunge = this.reaching = false;
+    this.dunked = this.releaseDive = false;
+    this.jumpBuffer = this.verticalSpeed = this.soaring = this.climb = 0;
+    this.previousRock = this.rocked;
+    this.rock = this.rocked = 0;
+    this.tow.stop();
+    this.own.reset();
+    this.got = 1;
+    const { behind, delta } = this;
+    behind.before = behind.now;
+    behind.now = 0;
+    this.previous[0] = x;
+    this.previous[1] = body.position[1];
+    this.previous[2] = z;
+    this.previousEye = this.eye;
+    this.height.step(dt, LOW_EYE, this.settling);
+    const water = services.world.sampleWater([x, eye, z]);
+    const { submerged, depth, stale } = water;
+    this.breathe(services, submerged ? depth : 0, submerged ? dt * IDLE : dt, false, stale);
+    delta[0] = to.eye[0] - x;
+    delta[1] = to.eye[1] - eye;
+    delta[2] = to.eye[2] - z;
+    this.keepToMap(services, x, z, dt);
+    body.move(delta);
+    this.become(services, submerged ? 'diving' : 'swimming');
+    return true;
   }
 
   /** Whatever has hold of them takes them with it, and turns their head. */
