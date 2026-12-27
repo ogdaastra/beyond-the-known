@@ -1,7 +1,6 @@
-import { el } from './el';
+import { el, svg as shape } from './el';
 import './hologram.css';
 
-const SVG = 'http://www.w3.org/2000/svg';
 /** Milliseconds that a tear lasts, one entry for each shape that it has on the way. */
 const TEAR = [55, 70, 45] as const;
 /** The strips that slip, by their least and most height in shares of the picture. */
@@ -10,13 +9,6 @@ const STRIPS = [
   [0.012, 0.03],
   [0.006, 0.018],
 ] as const;
-
-function shape(name: string, attributes: Readonly<Record<string, string>>, ...inside: Element[]) {
-  const node = document.createElementNS(SVG, name);
-  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
-  node.append(...inside);
-  return node;
-}
 
 /**
  * What is wrong with a picture that stands in the air: a band of light that wanders down it, and

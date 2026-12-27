@@ -1009,9 +1009,24 @@ export class Habitats {
       if (home.pieces.some((piece) => this.module(piece.module).sunlit)) this.measure(home);
   }
 
+  /** The share of the sunlight over it that comes down to something that lives on it. */
+  reached({ depth }: Pick<Piece, 'depth'>): number {
+    return Math.exp(-depth / SUN_DEPTH);
+  }
+
   output(piece: Piece): number {
     const { power, sunlit } = this.module(piece.module);
-    return sunlit ? power * this.sunlight * Math.exp(-piece.depth / SUN_DEPTH) : power;
+    return sunlit ? power * this.sunlight * this.reached(piece) : power;
+  }
+
+  /** Charge that one piece uses each second, as its home runs now. */
+  load(home: Home, piece: Piece): number {
+    const { power, group, grows } = this.module(piece.module);
+    if (power >= 0) return 0;
+    // On rations only the air in the rooms is kept going.
+    if (home.rationed) return group === 'rooms' ? -power * RATION : 0;
+    // Plants keep their lamps, whatever else is turned down for the night.
+    return -power * (home.asleep && !grows ? ASLEEP : 1);
   }
 
   /** Charge made and used each second, for the instruments. */
@@ -1019,14 +1034,8 @@ export class Habitats {
     let made = 0;
     let used = 0;
     for (const piece of home.pieces) {
-      const rate = this.output(piece);
-      if (rate > 0) made += rate;
-      // On rations only the air in the rooms is kept going.
-      else if (home.rationed) {
-        if (this.module(piece.module).group === 'rooms') used -= rate * RATION;
-      }
-      // Plants keep their lamps, whatever else is turned down for the night.
-      else used -= rate * (home.asleep && !this.module(piece.module).grows ? ASLEEP : 1);
+      made += Math.max(0, this.output(piece));
+      used += this.load(home, piece);
     }
     return { made, used };
   }
@@ -1059,6 +1068,11 @@ export class Habitats {
     if (storing === this.storing) return;
     this.storing = storing;
     for (const home of this.homes) this.measure(home);
+  }
+
+  /** What one piece can hold. */
+  holds(piece: Piece): number {
+    return this.module(piece.module).cell * this.storing;
   }
 
   private measure(home: Home): void {
