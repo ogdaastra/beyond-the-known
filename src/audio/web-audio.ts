@@ -247,6 +247,15 @@ export class WebAudio implements AudioService, GameSystem {
     this.score?.hush(quiet, gloom);
   }
 
+  /** Have the recordings of these here before they are wanted, or let go of them again. */
+  ready(names: Iterable<AudioCueId>, here: boolean) {
+    for (const name of names)
+      for (const take of recorded.get(name)?.takes ?? []) {
+        if (here) void this.library?.load(take);
+        else this.library?.release(take);
+      }
+  }
+
   /** They hold their breath, from 0 to 1, and there is nothing left but their own body. */
   hold(held: number) {
     this.held = held;

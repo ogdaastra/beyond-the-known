@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import { z } from 'zod';
 import {
   SYSTEM_ORDER,
@@ -135,6 +136,7 @@ export class MusicDirector implements GameSystem {
   private tense = false;
   private since = 0;
   private hunted = 0;
+  private readonly gaze = new Vector3();
   private peril = 0;
   // Being alone, and being somewhere high
   private alone = 0;
@@ -332,6 +334,8 @@ export class MusicDirector implements GameSystem {
     }
     this.level = this.tense ? Math.max(0.3, level) : 0;
 
+    this.gape(sky?.eclipse ?? 0, water.around === undefined ? water.depth : Infinity, render);
+
     const far = situation.fromHome();
     if (far > 60) this.away += dt;
     if (situation.giant() < 42) this.see('giant', 'majesty');
@@ -362,6 +366,18 @@ export class MusicDirector implements GameSystem {
       this.alone = 0;
       this.want('isolation', 60);
     }
+  }
+
+  /** Nothing is played while the sun is gone. There is only one breath, of somebody who looks at it. */
+  private gape(gone: number, depth: number, { camera }: GameServices['render']): void {
+    const { music, services } = this;
+    if (gone < 0.5 || depth > 40) return;
+    if (music.playing && !this.tense) music.stop(8);
+    const { sky } = services ?? {};
+    if (gone < 0.99 || this.inside || depth > 8 || !sky) return;
+    const { x, y, z } = camera.getWorldDirection(this.gaze);
+    const [east, up, south] = sky.sun;
+    if (x * east + y * up + z * south > 0.72) this.situation.marvel?.(1, 'eclipse');
   }
 
   update(dt: number): void {

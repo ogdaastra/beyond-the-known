@@ -215,15 +215,15 @@ export function createDecks() {
       const days = sky.turn / (2 * Math.PI);
 
       // High cloud comes and goes by itself, and thickens a long way ahead of the rain.
-      const idle = clamp(
-        0.24 - 0.34 * Math.cos(seconds / 118) - 0.12 * Math.cos(seconds / 47),
-        0,
-        0.58,
-      );
+      const { eclipse } = look;
+      const idle =
+        clamp(0.24 - 0.34 * Math.cos(seconds / 118) - 0.12 * Math.cos(seconds / 47), 0, 0.58) *
+        // Without the sun on it there is little to hold it up.
+        (1 - smoothstep(eclipse, 0.05, 0.5));
       const ahead = wet(coming) ? 0.92 : weather === 'clear' ? idle : 0.3;
-      decks.x = toward(decks.x, ahead, wet(coming) ? 55 : 80, dt);
+      decks.x = toward(decks.x, ahead, eclipse > 0 ? 24 : wet(coming) ? 55 : 80, dt);
       // Heaps build over warm ground from the middle of the morning, and sink after dark.
-      const warmth = smoothstep(height, 0.24, 0.66);
+      const warmth = smoothstep(height, 0.24, 0.66) * (1 - 0.7 * eclipse);
       const build =
         weather === 'mist'
           ? 0

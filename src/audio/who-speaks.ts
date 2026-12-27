@@ -15,6 +15,12 @@ export const roarCues = both(
   ...['hoop_roar', 'over_roar', 'giant_roar', 'under_groan', 'great_sigh'],
 );
 
+/** What the giants sing. While they do, everything else makes room. */
+export const songCues = [
+  ...['song_deep', 'song_hill', 'song_bus', 'song_hoop_1', 'song_hoop_2', 'song_hoop_3'],
+  ...['song_over_1', 'song_over_2'],
+] as const;
+
 /** Whatever has to be heard, however quiet everything else is. */
 export const loudCues: ReadonlySet<AudioCueId> = new Set([
   ...roarCues,
@@ -25,6 +31,7 @@ export const loudCues: ReadonlySet<AudioCueId> = new Set([
     ...['cinder_warn', 'cinder_rush', 'cinder_strike', 'hunter_rush', 'shoal_rush'],
     ...['lampline_warn', 'lampline_sting'],
     ...['dark_moan', 'dark_warble', 'dark_groan', 'dark_swell', 'dark_knock'],
+    ...songCues,
   ),
   ...beatCues,
 ]);
@@ -63,6 +70,8 @@ export const smallCues = both(
   ...['cave_drop', 'stones_run', 'leaves_stir'],
   ...['burble_call', 'burble_shy', 'tagalong_call', 'drover_answer', 'wick_answer'],
   ...['water_answer', 'thatch_answer'],
+  ...['copy_rising', 'copy_falling', 'copy_manta', 'copy_skimmer', 'copy_shutter'],
+  ...['copy_cutter', 'copy_gulp'],
 );
 
 /** Voices without a body. They are given a place only so that they come from somewhere. */
@@ -70,4 +79,5 @@ export const looseCues = both(
   ...['dark_moan', 'dark_warble', 'dark_groan', 'dark_swell', 'dark_knock'],
   ...['sea_grunts', 'sea_toll', 'sea_pipes', 'sea_cracks', 'sea_drops'],
   ...['whistle_back', 'whistle_back_low'],
+  ...songCues,
 );

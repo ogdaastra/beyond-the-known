@@ -195,12 +195,14 @@ import {
   Dealings,
   GiantLife,
   SlopeLife,
+  Song,
   Tenants,
   WindowLife,
   OpenLife,
   FarLife,
   LivingLand,
   LivingSea,
+  Mimics,
   NightLife,
   Veils,
   drawable,
@@ -243,6 +245,7 @@ import { OpenAir } from './open-air';
 import { StormSea } from './storm-sea';
 import { Feeling } from './feeling';
 import { Nerves } from './nerves';
+import { oneSong, songbook } from './one-song';
 import { quietSea } from './quiet-sea';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
@@ -299,6 +302,7 @@ declare global {
       windowLife?: WindowLife;
       slopeLife?: SlopeLife;
       nightLife?: NightLife;
+      mimics?: Mimics;
       scenery?: Scenery;
       reefs?: Reefs;
     };
@@ -2226,6 +2230,8 @@ async function boot(): Promise<void> {
     stroked = () => openLife.palm ?? vehicles?.palm ?? null;
     const nights = new NightLife(senses, sea);
     followed = nights.whereabouts;
+    const mimics = new Mimics(senses, sea.sea);
+    persistence.register(mimics.repertoire.saveProvider());
     unhand = () => {
       openLife.letGo();
       vehicles?.letGo();
@@ -2247,8 +2253,10 @@ async function boot(): Promise<void> {
       hitch,
       tenants,
       giants,
+      oneSong(sea, giants, depths),
       slopes,
       nights,
+      mimics,
       new Dealings(senses, sea, openLife, giants, slopes, shore),
       ...(habitats
         ? [
@@ -2318,6 +2326,7 @@ async function boot(): Promise<void> {
       const deep = systems.find((system) => system instanceof DeepLife);
       const large = systems.find((system) => system instanceof GiantLife);
       const slopes = systems.find((system) => system instanceof SlopeLife);
+      const song = systems.find((system) => system instanceof Song);
       const stretches = [sea, deep, large, slopes];
       looming = () => stretches.flatMap((each) => each?.looming ?? []);
       const { dread, systems: quiet } = quietSea(audio, services, ears, {
@@ -2325,8 +2334,10 @@ async function boot(): Promise<void> {
         walls: (at) =>
           vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
         caller: () => deep?.great?.far ?? Infinity,
+        song: () => song?.heard ?? 0,
       });
-      fear = () => (player.movementMode === 'diving' ? dread.quiet : 0);
+      if (song) systems.push(songbook(audio, song));
+      fear = () => (player.movementMode === 'diving' ? dread.uneasy : 0);
       nerves = () => ({ fear: Math.max(dread.fear, night?.fright ?? 0), struck: dread.since });
       systems.push(
         ...quiet,
@@ -2462,6 +2473,7 @@ async function startScene(
     const windowLife = systems.find((system) => system instanceof WindowLife);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const nightLife = systems.find((system) => system instanceof NightLife);
+    const mimics = systems.find((system) => system instanceof Mimics);
     const hitch = systems.find((system) => system instanceof Hitch);
     const bellLines = systems.find((system) => system instanceof BellLines);
     const bellows = systems.find((system) => system instanceof Bellows);
@@ -2493,6 +2505,7 @@ async function startScene(
       ...(windowLife && { windowLife }),
       ...(slopeLife && { slopeLife }),
       ...(nightLife && { nightLife }),
+      ...(mimics && { mimics }),
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),
       ...(snapper && { snapper }),

@@ -224,7 +224,22 @@
     "species": "Nyctopterna pedisequa",
     "observation": "Seven metres long and fast asleep in a dent in the silt. It lives on fish that bolt from a light, and any light will do, so at night it goes along behind whoever has a lamp. The mirrors in its eyes shine back if the beam touches them. Turn round and it swims off backwards. It never comes closer than that.",
     "trigger": "scan",
-    "relatedDiscoveries": ["expanse_turncoats", "ruins_trudges"],
+    "relatedDiscoveries": ["expanse_turncoats", "ruins_trudges", "basin_tribute_acts"],
+    "reveals": ["pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_tribute_acts",
+    "region": "arrival_basin",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Tribute act",
+    "species": "Imitatrix vespertina",
+    "observation": "Flat on the silt by day, the colour of the silt, and very easy to kneel on. After dark it sits up, blows out its throat and spreads its fins. It makes all sorts of noises. None of them are its own.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["ruins_plus_ones"],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 1

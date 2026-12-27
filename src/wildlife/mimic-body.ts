@@ -34,10 +34,20 @@ const edges = (u: number) => ({
   half: 0.017 * (1 - 0.8 * u) + 0.002,
 });
 
+/** The ray between its eyes, from its root to the pearl. */
+const stalk = Array.from({ length: 9 }, (_, i): Triple => {
+  const t = i / 8;
+  return [0, 0.155 + 0.115 * sin(t * 1.35), 0.2 + 0.085 * (1 - cos(t * 1.6)) + 0.012 * t];
+});
+/** The middle of that, and of the light on its left fin. The other is opposite. */
+const LIGHTS: { readonly lure: Triple; readonly tip: Triple } = {
+  lure: stalk[8] ?? [0, 0, 0],
+  tip: [ROOT.x + SPAN * 0.975, ROOT.y, ROOT.z - 0.128],
+};
 /** The middle of the sac under its chin. */
 const SAG: Triple = [0, 0.05, 0.225];
 
-const SILT = 0x6d614e;
+const SILT = 0x786b56;
 const DUST = 0x978a70;
 const DARK = 0x2f2a24;
 
@@ -66,7 +76,7 @@ function mimic(): BufferGeometry {
   const flesh = new Flesh().loft(rings, 34, (x, y, z, around) => {
     const back = dye(SILT, DUST, soft(patch(x, z), 0.35, 0.85) * soft(z, -0.62, -0.4));
     const saddle = bump(z, 0.02, 0.06) + bump(z, -0.24, 0.05);
-    const top = dye(back, DARK, 0.45 * saddle * soft(around, 0, 0.7));
+    const top = dye(back, DARK, 0.3 * saddle * soft(around, 0, 0.7));
     const belly = dye(top, 0xc4b59a, soft(-around, 0.05, 0.75) * soft(z, -0.6, -0.35));
     // A wide mouth that turns down at both ends.
     const lip = bump(y, 0.082 - 0.9 * x * x, 0.0055) * soft(z, 0.17, 0.24);
@@ -97,7 +107,7 @@ function mimic(): BufferGeometry {
     // The light at the end of it, let into the edge.
     ball(
       flesh,
-      [side * (ROOT.x + SPAN * 0.975), ROOT.y, ROOT.z - 0.128],
+      [side * LIGHTS.tip[0], LIGHTS.tip[1], LIGHTS.tip[2]],
       [0.022, 0.0085, 0.03],
       () => [0xd9d2c0, 1],
       [1, limb],
@@ -202,10 +212,6 @@ function mimic(): BufferGeometry {
   );
   // One long ray between its eyes, with a pearl on it.
   flesh.grows(0.01);
-  const stalk = Array.from({ length: 9 }, (_, i): Triple => {
-    const t = i / 8;
-    return [0, 0.155 + 0.115 * sin(t * 1.35), 0.2 + 0.085 * (1 - cos(t * 1.6)) + 0.012 * t];
-  });
   flesh.tube(
     stalk,
     (t) => 0.0072 - 0.004 * t,
@@ -213,9 +219,8 @@ function mimic(): BufferGeometry {
     LURE,
     (t) => [dye(SILT, DARK, t), 0],
   );
-  const [, high = 0, on = 0] = stalk.at(-1) ?? [];
   flesh.grows(0);
-  ball(flesh, [0, high, on], [0.0165, 0.0165, 0.0165], () => [0xe9e6da, 1], [1, LURE], 12);
+  ball(flesh, LIGHTS.lure, [0.0165, 0.0165, 0.0165], () => [0xe9e6da, 1], [1, LURE], 12);
   return flesh.build();
 }
 
@@ -251,8 +256,6 @@ const f = (n: number) => n.toFixed(3);
  * at its fin tips, the light between its eyes, and how full its throat is.
  */
 const seated: Frame = {
-  // What shines can be made out a good deal further off than the rest of it.
-  fogScale: 0.62,
   head: /* glsl */ `
     attribute vec3 live, move, show;
     varying vec3 skinShow;
@@ -288,7 +291,7 @@ const seated: Frame = {
       vec3 p = vec3(skinSide * position.x - ${f(ROOT.x)}, position.y - ${f(ROOT.y)}, position.z - ${f(ROOT.z)});
       // Shut, they are drawn in, laid back along its flanks and spread on the ground like a skirt.
       p.x *= mix(0.66, 1.0, open);
-      float lift = mix(-0.3, 0.1, open) + open * move.z * 0.42 * sin(live.x - 1.5 * u) * (0.35 + 0.65 * u);
+      float lift = mix(-0.3, 0.26, open) + open * move.z * 0.34 * sin(live.x - 1.5 * u) * (0.35 + 0.65 * u);
       float bow = lift * (0.6 + 0.4 * u);
       vec3 q = vec3(p.x * cos(bow) - p.y * sin(bow), p.x * sin(bow) + p.y * cos(bow), p.z);
       // The trailing edge comes after the rest of it.
@@ -342,14 +345,14 @@ const seated: Frame = {
   shared: 'varying vec3 skinShow;',
   tone: /* glsl */ `
     // Silt that has come down on it, thicker on whatever faces up and lies still.
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.31, 0.28, 0.215),
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.325, 0.25),
       0.42 * smoothstep(0.35, 0.75, skinMark) * smoothstep(0.5, 0.0, skinShow.z));
   `,
   shine: /* glsl */ `
     float skinTip = step(0.4, abs(skinPoint.x));
     // One colour at each end, as on whatever it saw go by.
-    vec3 skinEnd = skinPoint.x < 0.0 ? vec3(0.2, 1.0, 0.63) : vec3(1.0, 0.25, 0.09);
-    gl_FragColor.rgb += skinGlowing * (skinTip * skinShow.x * 1.5 * skinEnd
+    vec3 skinEnd = skinPoint.x < 0.0 ? vec3(0.09, 0.85, 0.5) : vec3(1.0, 0.27, 0.09);
+    gl_FragColor.rgb += skinGlowing * (skinTip * skinShow.x * 1.15 * skinEnd
       + (1.0 - skinTip) * skinShow.y * vec3(0.8, 0.93, 1.0) * 3.0);
     skinShine = 0.0;
   `,

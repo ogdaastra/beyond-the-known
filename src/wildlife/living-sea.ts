@@ -111,6 +111,7 @@ type SeaHabit = Exclude<
   | SlopeHabit
   | 'veils'
   | 'keeps_behind'
+  | 'does_impressions'
 >;
 
 export const skins: Readonly<Record<SeaHabit, Look>> = {
@@ -271,7 +272,7 @@ export class LivingSea implements GameSystem {
       stir: (kind, at, push, size, life) => {
         if (!this.sea.walls.holds(at)) this.motes?.stir(kind, at, push, size, life);
       },
-      halo: (at, size, strength, pale) => this.motes?.halo(at, size, strength, pale),
+      halo: (at, size, strength, hue) => this.motes?.halo(at, size, strength, hue),
     };
   }
 
@@ -477,6 +478,11 @@ export class LivingSea implements GameSystem {
     return Math.exp(-(((t < CYCLE / 2 ? t : t - CYCLE) / 0.55) ** 2));
   }
 
+  /** One of the largest says nothing while somebody comes closer, until it is time. */
+  holds(one: Colossus): boolean {
+    return one.far < 64 && !this.hails[this.giants.indexOf(one)]?.spoken;
+  }
+
   private roam(services: GameServices, dt: number, eye: Vec3): void {
     const { giant, sea, shade } = this;
     const hour = services.sky?.seconds ?? services.clock.elapsed;
@@ -503,9 +509,7 @@ export class LivingSea implements GameSystem {
       if (nose && news)
         this.services?.bus.emit('wildlife:alarm', { position: [...nose], metres: 54 });
       if (nose && news === 'roars') this.sing('giant_roar', nose, 60);
-      // Nothing from it while somebody comes closer, until it is time.
-      const held = one.far < 64 && !hail.spoken;
-      if (one.call && nose && !held)
+      if (one.call && nose && !this.holds(one) && !one.sings && !one.flare)
         this.sing(`giant_${one.call}`, nose, one.call === 'far' ? 200 : 90);
       if (one.blow && nose) {
         const back = one.spine[4] ?? nose;
@@ -713,7 +717,7 @@ export class LivingSea implements GameSystem {
     const { lamp } = this;
     for (const k of [0, 1, 2] as const) lamp[k] = p[k] + nose[k] * ahead;
     lamp[1] += up;
-    this.motes?.halo(lamp, size, strength, pale);
+    this.motes?.halo(lamp, size, strength, pale ? 'pale' : 'warm');
   }
 
   /** Whatever here is large enough, or cross enough, for the ear to be warned of it. */

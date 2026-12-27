@@ -1,6 +1,6 @@
 import { audioCueId, type AudioCueId } from '../contracts';
 import { TAU, noise, ring, type FieldSound } from './field-sounds';
-import { CALL_NOTES } from './call-notes';
+import { CALL_NOTES } from '../core/call-notes';
 import { arch, valley, type Voice } from './wildlife-sounds';
 
 /** The low E that is called down there. Everything that answers it is a whole number of times as high. */

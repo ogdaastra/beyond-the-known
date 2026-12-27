@@ -76,7 +76,8 @@ export class CuttingArc {
 
   private roar(): void {
     this.burning = true;
-    const { audio, world } = this.services;
+    const { audio, bus, world } = this.services;
+    bus.emit('player:cutting', { burning: true });
     const { x, y, z } = this.glow.position;
     const position = [x, y, z] as const;
     const wet = world.sampleWater(position).submerged;
@@ -87,7 +88,9 @@ export class CuttingArc {
       (cue) => audio.play(cue, { ...place, loop: true }) ?? [],
     );
   }
+
   private quiet(): void {
+    if (this.burning) this.services.bus.emit('player:cutting', { burning: false });
     this.burning = false;
     for (const sound of this.sounds.splice(0)) sound.stop(DIES);
   }

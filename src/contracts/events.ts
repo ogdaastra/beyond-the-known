@@ -135,6 +135,10 @@ export interface GameEventMap {
     /** Into the water, through the mask. Otherwise it goes into the air. */
     readonly under: boolean;
   };
+  /** They have taken a picture, with a click that carries. */
+  'player:photographed': { readonly position: Vec3 };
+  /** Their cutter bites into something, or has let go of it. */
+  'player:cutting': { readonly burning: boolean };
   'interaction:focus-changed': {
     readonly target: EntityId | null;
     /** Null also for a target that needs no key. */

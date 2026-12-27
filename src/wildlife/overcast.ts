@@ -39,6 +39,8 @@ export class Overcast {
     girth: [2, 1.5, 1.5, 1, 1][i] ?? 1,
   }));
   flare = 0;
+  /** It has its part in something, and no other call to make. */
+  sings = false;
   private room: Room | null = null;
   /** In the middle of its turns, or on its way past them. */
   private turning = false;

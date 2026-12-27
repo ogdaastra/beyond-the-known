@@ -5,6 +5,7 @@ import {
   DataTexture,
   FogExp2,
   Material,
+  MathUtils,
   Matrix4,
   Mesh,
   ShaderMaterial,
@@ -26,6 +27,8 @@ import type { SkyLook } from './daylight';
 import { createHeavens } from './heavens';
 import { cloudField, createStars } from './night-sky';
 import { createMotes, type Weather } from './weather';
+
+const { smoothstep } = MathUtils;
 
 // The day study. Three converts the sRGB inputs to linear.
 const HORIZON = 0xdfe8dd;
@@ -119,7 +122,15 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
   const cover = { value: new Vector4() };
   const dark = { value: 0 };
   const disc = { value: 1 };
+  /** The same for what shines by it. Another world in front of the sun takes that away as well. */
+  const shine = { value: 1 };
+  /** What is left round it then, for the surface to show to somebody below. */
+  const crown = { value: 0 };
   const low = { value: 0 };
+  /** Which way whatever stands in front of the sun is, and the cosine of half its width. */
+  const bite = { value: new Vector4(0, 1, 0, 2) };
+  /** Where its shadow comes from, how far that has got from -1 to 1, and how dark it is here. */
+  const umbra = { value: new Vector4(1, 0, 0, 0) };
   /** The panorama has the sun of the landing in it. It only belongs near that hour. */
   const painted = { value: 1 };
   const flash = { value: 0 };
@@ -175,6 +186,9 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       low,
       painted,
       disc,
+      shine,
+      bite,
+      umbra,
       flash,
       cloudLit,
       cloudShade,
@@ -200,7 +214,8 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
     uniform bool underwater;
     uniform float seaEyeDepth, seaTime;
     uniform bool seaDetail;
-    uniform float dark, disc, flash, low, painted;
+    uniform float dark, disc, shine, flash, low, painted;
+    uniform vec4 bite, umbra;
     uniform vec3 cloudLit, cloudShade;
     uniform mat4 starFrame;
     ${cloudField}
@@ -233,6 +248,19 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
         * smoothstep(0.38, 0.62, textureLod(folds, way * 0.23 + 0.61, 2.0).b) * 0.34;
       return light * smoothstep(0.02, 0.36, ray.y);
     }
+    // In the shadow of another world there is evening on every side at once, because all round the
+    // edge of it the day goes on. The side that it comes from is the first to go, and the last to
+    // be dark is the side it leaves by.
+    vec3 inShadow(vec3 sky, vec3 ray) {
+      vec2 way = normalize(ray.xz + 1e-5);
+      float out_ = length(way + umbra.xy * umbra.z * 0.95);
+      float day = smoothstep(0.42, 1.06, out_);
+      float height = max(ray.y, 0.0);
+      float band = exp(-height * 7.5) * smoothstep(0.0, 0.028, ray.y);
+      vec3 glow = mix(vec3(0.95, 0.49, 0.26), vec3(0.55, 0.40, 0.46), smoothstep(0.02, 0.17, height));
+      sky = mix(sky, sky * (0.42 + 0.58 * day), umbra.w * exp(-height * 1.8));
+      return mix(sky, glow, umbra.w * umbra.w * day * band * 0.82);
+    }
     void main(){
       vec3 ray=normalize(direction);
       if (underwater) {
@@ -259,17 +287,28 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       }
       // Nothing of it comes through a full sheet of cloud.
       if (dark > 0.0 && cover.x < 0.9 && ray.y > 0.02) sky += deepNight(ray) * dark * (1.0 - smoothstep(0.7, 0.9, cover.x));
+      if (umbra.w > 0.0) sky = inShadow(sky, ray);
       float alignment=dot(ray,sunDirection);
       float edge=max(fwidth(alignment),0.000001);
       float body=smoothstep(0.9998-edge,0.9998+edge,alignment) * disc * smoothstep(-0.012, 0.004, ray.y);
       float glow=halo*0.35*exp(14.0*(alignment-1.0)) * (0.3 + 0.7 * disc);
+      vec3 lights = sunlight;
+      if (bite.w < 1.0) {
+        float into = dot(ray, bite.xyz);
+        float rim = max(fwidth(into), 0.000001);
+        body *= 1.0 - smoothstep(bite.w - rim, bite.w + rim, into);
+        float left = shine / max(disc, 0.001);
+        glow *= left;
+        // Nothing up there is lit any more either.
+        lights = mix(cloudLit, sunlight, left);
+      }
       // Below the horizon even the solar halo must converge to the same
       // colour as the sea and fog. The lowest sun centre is above 0.06.
       glow *= smoothstep(0.0, 0.06, ray.y);
       sky = mix(sky + sunlight * glow, sunlight * 1.4, body);
-      if (decks.x > 0.02 && ray.y > 0.0) sky = iceCloud(sky, ray, cloudLit, sunlight, alignment);
+      if (decks.x > 0.02 && ray.y > 0.0) sky = iceCloud(sky, ray, cloudLit, lights, alignment);
       if (decks.y > 0.02 && ray.y > 0.0 && ray.y < 0.4)
-        sky = heapedCloud(sky, ray, horizon, cloudLit, cloudShade, sunDirection, sunlight);
+        sky = heapedCloud(sky, ray, horizon, cloudLit, cloudShade, sunDirection, lights);
       if (ray.y > 0.0) sky = farWeather(sky, ray, horizon, zenith, cloudLit);
       if (cover.x > 0.1 && ray.y > 0.0) {
         vec2 sheet = cloudSheet(ray);
@@ -314,7 +353,8 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
     airFogScale,
     sunlight,
     sunDirection,
-    disc,
+    disc: shine,
+    crown,
     setMedium(medium: Medium) {
       underwater.value = medium === 'water';
       refresh();
@@ -347,9 +387,28 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       const [east, south] = sky.travel ?? [0, 0];
       cover.value.set(sky.cloud, sky.gloom, -east, -south);
       // No star comes through dust, however late it is.
-      const starry = look.dark * (1 - (sky.local?.dust ?? 0));
-      dark.value = starry;
+      const clear = 1 - (sky.local?.dust ?? 0);
+      const { eclipse } = look;
+      dark.value = look.dark * clear;
+      // By day only the brighter stars come out, and only at the very end.
+      const starry = Math.max(look.dark, 0.72 * smoothstep(eclipse, 0.72, 1)) * clear;
       disc.value = look.disc;
+      shine.value = look.disc * (1 - eclipse);
+      crown.value = look.disc * smoothstep(eclipse, 0.8, 1);
+      const { neighbour } = sky;
+      if (neighbour && eclipse > 0) {
+        bite.value.set(...neighbour.way, Math.cos(neighbour.size));
+        const [east, south] = neighbour.comes;
+        // The light goes at an uneven pace, and the edge of the shadow is here in the last of it.
+        umbra.value.set(east, south, neighbour.along * 2.6, smoothstep(eclipse, 0.5, 0.98));
+        // They run for a few seconds before the dark and after it, and never in the middle.
+        const splinter = smoothstep(eclipse, 0.76, 0.9) * (1 - smoothstep(eclipse, 0.955, 0.99));
+        const bands = reducedMotion ? 0 : 0.2 * splinter * look.disc;
+        sea.uniforms.seaBands.value.set(east, south, bands, sky.seconds % 600);
+      } else {
+        bite.value.w = 2;
+        umbra.value.w = sea.uniforms.seaBands.value.z = 0;
+      }
       low.value = look.low;
       painted.value = look.painted;
       flash.value = reducedMotion ? 0 : sky.flash;
@@ -363,7 +422,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       windX = x * (0.1 + 4.5 * gust ** 1.4);
       windZ = z * (0.1 + 4.5 * gust ** 1.4);
       amount = reducedMotion ? 0 : 0.5;
-      if (look.dark > 0 && !stars) {
+      if (starry > 0 && !stars) {
         stars = createStars(scene, heavens.uniforms);
         stars.setDetail(preset !== 'low');
       }
