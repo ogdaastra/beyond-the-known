@@ -130,6 +130,7 @@ import { Seat } from './expedition/seat';
 import { Printer } from './expedition/printer';
 import { FabricatorMenu } from './expedition/fabricator-menu';
 import { WallProjector } from './expedition/wall-projector';
+import { WindowSelf } from './expedition/window-self';
 import { Workshop } from './expedition/workshop';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
@@ -1662,6 +1663,13 @@ async function boot(): Promise<void> {
       hearing,
       head,
       eyelids,
+      new WindowSelf({
+        home: () => (elsewhere() && !seat?.taken ? null : (habitats?.outlook ?? null)),
+        wears: () => kit?.wornIn('body')?.id,
+        masked: () => kitInHand.masked,
+        sits: () => !!seat?.taken,
+        hand: (side, out) => !seat?.taken && kitInHand.hold(side, out),
+      }),
       new Sight(
         () => nerves().fear,
         () => kitInHand.raised,

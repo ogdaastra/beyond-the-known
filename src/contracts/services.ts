@@ -14,6 +14,7 @@ import type {
   PerspectiveCamera,
   Scene,
   Texture,
+  Vector2,
   Vector3,
 } from 'three';
 import type {
@@ -176,6 +177,15 @@ export interface RoomWater {
   readonly bare?: boolean;
 }
 
+/** Something that is seen in a pane of glass. */
+export interface Reflection {
+  /** All of it, where it seems to be. None of it is a part of the world. */
+  readonly root: Object3D;
+  /** The picture of it that the pane shows, and the size in pixels of what the pane is drawn into. */
+  readonly image: { value: Texture | null };
+  readonly size: Vector2;
+}
+
 export interface RenderService {
   /** Callers fall back to placeholders when absent. */
   readonly assets?: RenderAssets;
@@ -241,6 +251,8 @@ export interface RenderService {
    * sea, or 0 in the air. Whatever sits on their face or in their hands is left out. Null goes back.
    */
   setOutside?(depth: number | null): void;
+  /** What a window gives back of a lit room. Drawn before the world, for the pane to lay over it. */
+  setReflection?(reflection: Reflection | null): void;
   /** The camera is in a space with its own sea, air and light, or back under the sky with null. */
   setRealm?(realm: Realm | null): void;
   /** Light up what the scanner is on, and nothing round it. Null takes the light away. */

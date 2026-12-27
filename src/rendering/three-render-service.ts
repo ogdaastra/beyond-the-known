@@ -16,6 +16,7 @@ import { createCurtains } from './curtain';
 import { createEye } from './eye';
 import { sunGlare } from './eyelids';
 import { createFrame } from './frame';
+import { createLookingGlass } from './looking-glass';
 import { createRetina } from './retina';
 import { createResolutionGovernor } from './resolution';
 import { GROWS, createSceneDetail, type Sea } from './scene-detail';
@@ -226,6 +227,7 @@ export function createThreeRenderService(
   /** What the eye does to the light of the picture. */
   let gape = 1;
   const retina = createRetina();
+  const looking = createLookingGlass();
   /** What their body does to their eyes: how afraid they are, and how far they look at their hand. */
   let fright = 0;
   let near = 0;
@@ -624,6 +626,9 @@ export function createThreeRenderService(
     get dazed() {
       return outside === null ? eye.dazed : 0;
     },
+    setReflection(next) {
+      looking.set(frame ? next : null);
+    },
     setSeaShade(spine, half = 1, depth = 0.5) {
       seaLight.shade(spine, half, depth);
     },
@@ -684,6 +689,8 @@ export function createThreeRenderService(
       const flood = seaLight.uniforms.seaCount.value > 0 ? sea : null;
       if (immersion > 0 && seaLight.shafts())
         curtains.draw(renderer, camera, Math.round(canvas.width * resolution), tall());
+      if (outside === null)
+        looking.draw(renderer, camera, Math.round(canvas.width * resolution), tall());
       const target = frame?.open(renderer, resolution);
       const auto = scene.matrixWorldAutoUpdate;
       const surface = water.root.visible;
@@ -795,6 +802,7 @@ export function createThreeRenderService(
       delivery.dispose();
       frame?.dispose();
       retina.dispose();
+      looking.dispose();
       scanGlow.dispose();
       roomWater.dispose();
       curtains.dispose();
