@@ -115,6 +115,8 @@ export class Whistling implements GameSystem {
       this.whistle('falling');
     } else if (this.held > 0) {
       this.held = 0;
+      // On a controller the other stick has gone in as well, and that is for their eyes.
+      if (input.wasPressed('close_eyes')) return;
       if (input.once) this.again = TWICE;
       else this.whistle('rising');
     }

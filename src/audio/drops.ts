@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { stands } from './field';
+import { lasting } from './fine';
 import type { Library } from './library';
 
 /** Seconds that are laid out ahead. It is asked for more a few times in each of them. */
@@ -113,6 +114,8 @@ export class Drops {
       for (const gain of gains) gain.disconnect();
     };
     const which = Math.floor(Math.random() * Math.round(buffer.duration / slot));
-    source.start(at, which * slot, slot);
+    // It is stopped by the clock, because a slower one takes longer and the next drop is right behind.
+    source.start(at, which * slot, lasting(slot, speed));
+    source.stop(at + slot / speed);
   }
 }

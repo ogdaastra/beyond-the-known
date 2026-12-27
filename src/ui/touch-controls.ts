@@ -47,11 +47,11 @@ const near: readonly (readonly InputAction[])[] = [
 const flies = ['throttle_up', 'throttle_down', 'yaw_left', 'yaw_right'] as const;
 /** In the corner, once More has been pressed. */
 const more = {
-  foot: ['lamp', 'glance', 'quick_use', 'recharge', 'build', 'camera', 'bare_hands'],
-  helm: ['lamp', 'outside_view', 'quiet', 'horn', 'recharge'],
+  foot: ['lamp', 'glance', 'quick_use', 'recharge', 'build', 'camera', 'bare_hands', 'close_eyes'],
+  helm: ['lamp', 'outside_view', 'quiet', 'horn', 'recharge', 'close_eyes'],
 } as const;
 /** Held on a keyboard. Both thumbs are busy here, so one tap begins it and the next one ends it. */
-const STAYS: ReadonlySet<InputAction> = new Set(['glance', 'quiet', 'hold_breath']);
+const STAYS: ReadonlySet<InputAction> = new Set(['glance', 'quiet', 'hold_breath', 'close_eyes']);
 
 /** How far a thumb pushes the stick: right and forward from -1 to 1, and all of it from 0 up. */
 export function pushed(dx: number, dy: number): readonly [right: number, on: number, far: number] {
@@ -142,6 +142,9 @@ export class TouchControls implements GameSystem {
       }),
       bus.on('player:breath-held', ({ held }) => {
         if (!held) this.lift(this.buttons.get('hold_breath'));
+      }),
+      bus.on('player:eyes-changed', ({ shut }) => {
+        if (!shut) this.lift(this.buttons.get('close_eyes'));
       }),
       bus.on('player:movement-mode-changed', ({ mode, previous }) => {
         if ((mode === 'piloting') === (previous === 'piloting')) return;

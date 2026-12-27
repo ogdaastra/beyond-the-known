@@ -1,4 +1,4 @@
-import { Desk, HOLDS, worldLevel, type Bus } from './desk';
+import { Desk, shutOut, worldLevel, type Bus } from './desk';
 import { quietToward, quietUnder, type Lid, type Lull } from './lull';
 import {
   askingCues,
@@ -16,7 +16,7 @@ import {
 import { scorePhrases, type StoryScore } from './score';
 import { EngineVoice, roomVoice, voices } from './engine-voice';
 import { Rendering, type FieldSound } from './field-sounds';
-import { finer, refined } from './fine';
+import { finer, lasting, refined } from './fine';
 import { computed, takes } from './computed';
 import { Tape } from './tape';
 import { Library } from './library';
@@ -142,13 +142,6 @@ const SWELL = 0.18;
 /** From closer than this a sound is simply here. */
 const HERE = 2.5;
 
-/**
- * How many seconds of a recording to ask for. Chrome counts them as seconds that go by, if it has
- * more samples than the speakers: one that is played slower would lose its end. Asking for more than
- * there is does no harm.
- */
-const lasting = (seconds: number, pace: number): number => (1.1 * seconds) / Math.min(1, pace);
-
 /** So many sounds at once can have a place that each ear hears in its own way. More only have a side. */
 const PLACED = 28;
 /** Seconds of a sound in which a way can open or close. A shorter one is over before that. */
@@ -238,6 +231,7 @@ export class WebAudio implements AudioService, GameSystem {
   private level = 1;
   private gentle = false;
   private held = 0;
+  private heed = 0;
   private slept = 0;
   private listening: Listening = 'inzone';
   private readonly events = new AbortController();
@@ -301,7 +295,7 @@ export class WebAudio implements AudioService, GameSystem {
 
   private shade() {
     const { lulls, roof } = this;
-    const quiet = Math.max(this.quiet, HOLDS * this.held);
+    const quiet = Math.max(this.quiet, shutOut(this.held, this.heed));
     const all = worldLevel(quiet);
     this.desk
       ?.field('world')
@@ -331,6 +325,12 @@ export class WebAudio implements AudioService, GameSystem {
   hold(held: number) {
     this.held = held;
     this.desk?.hold(held);
+  }
+
+  /** They have shut their eyes to listen, that well from 0 to 1. What is far off comes forward. */
+  attend(heed: number) {
+    this.heed = heed;
+    this.desk?.attend(heed);
   }
 
   /**
@@ -485,6 +485,7 @@ export class WebAudio implements AudioService, GameSystem {
             this.library,
             voices[engine],
             this.desk.field('near'),
+            this.layers.map((layer) => layer.outside?.(engine)).find(Boolean),
           );
           this.engines.set(engine, voice);
         }
@@ -545,6 +546,7 @@ export class WebAudio implements AudioService, GameSystem {
       this.tape = new Tape(ctx, desk.outside);
       desk.hush(this.quiet);
       desk.hold(this.held);
+      desk.attend(this.heed);
       desk.sleep(this.slept);
       const library = new Library(ctx, this.events.signal);
       this.library = library;
@@ -580,8 +582,8 @@ export class WebAudio implements AudioService, GameSystem {
   }
 
   private readonly caption = (text: string) => {
-    // A held breath takes the music away, so there is none to read about.
-    if (this.held > 0.5 && text.startsWith('Music')) return;
+    // A held breath takes the music away, and so do shut eyes, so there is none to read about.
+    if (Math.max(this.held, this.heed) > 0.5 && text.startsWith('Music')) return;
     if (this.captionsEnabled()) this.services?.bus.emit('ui:notification', { kind: 'sound', text });
   };
 

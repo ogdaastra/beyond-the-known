@@ -131,6 +131,8 @@ export interface GameEventMap {
     /** How much of the air in their chest is gone, from 0 to 1. */
     readonly used: number;
   };
+  /** They shut their eyes to listen, or open them again, by themselves or because of something. */
+  'player:eyes-changed': { readonly shut: boolean };
   /** They whistle. Whoever is out there hears it later, for as far off as they are. */
   'player:whistled': {
     readonly call: Whistle;

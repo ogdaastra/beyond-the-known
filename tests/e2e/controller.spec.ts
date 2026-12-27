@@ -168,6 +168,24 @@ test('a journey starts, moves, looks and stops with nothing but a controller', a
   await hold(page, 'RS');
   await expect.poll(async () => (await whistles())?.slice(1)).toEqual(['falling']);
   await hold(page, 'RS', 0);
+  // Both sticks at once shut their eyes. The game goes on, and nobody whistles or runs.
+  await page.evaluate(() => {
+    for (const at of [10, 11])
+      (window as Pad).__PAD__?.buttons.splice(at, 1, { pressed: true, value: 1 });
+  });
+  const listening = page.locator('#ui-root[data-glancing]');
+  await expect(listening).toHaveCount(1);
+  expect((await view(page)).paused).toBe(false);
+  expect(
+    await page.evaluate(() => {
+      const input = (window as Host).__BTK__?.input;
+      return [input?.isDown('close_eyes'), input?.isDown('sprint'), input?.isDown('whistle')];
+    }),
+  ).toEqual([true, false, false]);
+  await hold(page, 'RS', 0);
+  await hold(page, 'LS', 0);
+  await expect(listening).toHaveCount(0);
+  expect(await whistles()).toHaveLength(2);
 
   await press(page, 'Menu');
   expect((await view(page)).paused).toBe(true);

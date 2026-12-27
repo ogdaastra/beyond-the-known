@@ -30,6 +30,10 @@ export interface Situation {
   giant(): number;
   /** At the controls of a vehicle. */
   aboard(): boolean;
+  /** What roars now has never been met before, and is no marvel to anybody yet. */
+  stranger?(): boolean;
+  /** Something large that they know well is right beside them. */
+  friend?(): boolean;
   /**
    * Told of something great the moment that it may be answered, whether or not there is music for it: how
    * strong it is, from 0 to 1, and what it was, unless it was only heard.
@@ -87,6 +91,9 @@ const gentle: ReadonlySet<string> = new Set([
 ]);
 /** Seconds at home before it has any music, and since a tape was put on. */
 const SETTLED = 50;
+/** Seconds beside an old friend before the music of home is heard there, and between two times. */
+const TOGETHER = 20;
+const SHARED = 1200;
 const TAPE = 125;
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
@@ -146,6 +153,8 @@ export class MusicDirector implements GameSystem {
   private powered = false;
   private settled = 0;
   private taped = Infinity;
+  private together = 0;
+  private shared = -Infinity;
 
   constructor(
     private readonly music: Music,
@@ -211,7 +220,7 @@ export class MusicDirector implements GameSystem {
       }),
       bus.on('audio:cue', ({ cue }) => {
         // It is answered once it has gone by, and the water has come back.
-        if (gentle.has(cue)) this.want('majesty', 45);
+        if (gentle.has(cue) && !this.situation.stranger?.()) this.want('majesty', 45);
         if (!cue.startsWith('tape_')) return;
         this.taped = 0;
         if (this.music.playing === 'rest') this.music.stop(2);
@@ -232,8 +241,14 @@ export class MusicDirector implements GameSystem {
         this.music.stop(0.5);
         this.wanted = null;
         this.alone = this.lofty = this.away = this.low = this.hull = this.settled = 0;
+        this.together = 0;
       }),
     );
+  }
+
+  /** Something has been heard that is only heard once in a journey. */
+  knows(name: string): boolean {
+    return this.heard.has(name);
   }
 
   private settle(): void {
@@ -281,7 +296,7 @@ export class MusicDirector implements GameSystem {
     if (this.tense && weight[mood] < weight.relief) return;
     // A place is not great while something in it is looking at them, or while they fight for air.
     if (mood === 'majesty' && (this.tense || this.situation.watched())) return;
-    if (mood === 'rest' && !this.inside) return;
+    if (mood === 'rest' && !this.inside && !this.together) return;
     const { playing } = music;
     if (playing && weight[playing] >= weight[mood]) return;
     if (!playing && this.quiet < rests[mood][0]) return;
@@ -292,7 +307,9 @@ export class MusicDirector implements GameSystem {
     const seed = this.heard.size * 13 + Math.floor(now / 7);
     if (!music.play(mood, seed, this.region, theme)) return;
     this.wanted = null;
-    this.last.set(mood, now);
+    // What is played out there takes nothing away from coming home.
+    if (mood === 'rest' && !this.inside) this.shared = now;
+    else this.last.set(mood, now);
     if (once !== undefined) this.heard.add(once);
   }
 
@@ -358,6 +375,9 @@ export class MusicDirector implements GameSystem {
     // Once in a visit, and only for somebody who stays.
     if (this.settled >= SETTLED && this.settled < SETTLED + dt && this.taped > TAPE)
       this.want('rest', 60);
+    this.together = situation.friend?.() && !this.inside && level < 0.2 ? this.together + dt : 0;
+    if (this.together >= TOGETHER && this.together < TOGETHER + dt)
+      if (this.now - this.shared > SHARED) this.want('rest', 60);
     const open = !this.inside && !situation.aboard() && deep === 0;
     const clear = (sky?.cloud ?? 0) < 0.45 && (sky?.mist ?? 0) < 0.4 && !sky?.rain;
     // High up, in clear air, and stopped long enough to look.
