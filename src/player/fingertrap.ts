@@ -20,11 +20,13 @@ const { abs, atan2, cos, exp, hypot, max, min, sin } = Math;
 
 /** Seconds for which it stays shut once it has had a hand in it. */
 const SULKS = 180;
-/** A part of their health for the bite, and for every time that they pull at it. */
+/** A part of their health for the bite, and for all that they pull at it. */
 const BITE = 0.14;
-const TUG = 0.025;
+const TUGS = 0.05;
 /** Seconds that the voice in `trap_scream` lasts. */
 const SCREAMS = 1.5;
+/** Seconds from one grunt or groan to the next. They hit it faster than a throat can follow. */
+const BREATHES = 0.36;
 /** Metres a second at which they come closer while they reach into one that knows them. */
 const CREEP = 1.1;
 /** Radians a second at which its mouth comes round to them, before and as it strikes. */
@@ -109,6 +111,8 @@ export class Fingertrap implements GameSystem {
   /** Seconds since it snapped shut, by the steps that move the player. */
   private time = 0;
   private lost = 0;
+  /** When they were last heard. */
+  private voiced = -1;
   private gasping = false;
   /** How firmly it has them, from 0 to 1. */
   private holds = 0;
@@ -166,7 +170,7 @@ export class Fingertrap implements GameSystem {
     if (options.still()) {
       // The same, without anything that moves them.
       clam.shut(SULKS);
-      this.hurt(clam, BITE + 2 * TUG);
+      this.hurt(clam, BITE + TUGS);
       return true;
     }
     const { what, tool } = options.striker();
@@ -180,6 +184,7 @@ export class Fingertrap implements GameSystem {
     const snared = new Snared(what);
     snared.time = this.time = -lunge;
     this.lost = 0;
+    this.voiced = -1;
     this.caught = { snared, clam, tool, gaping, lunge, from: null, phase: 'lunges' };
     this.holds = 1;
     return true;
@@ -194,6 +199,12 @@ export class Fingertrap implements GameSystem {
     this.pain = 1;
   }
 
+  /** With the one throat that they have. */
+  private groan(name: string): void {
+    if (this.time - this.voiced < BREATHES) return;
+    this.voiced = this.time;
+    this.cue(name);
+  }
   private cue(name: string, at?: WaryClam): void {
     const position: Vec3 | null = at ? this.strikes.setFromMatrixPosition(at.pose).toArray() : null;
     this.services?.bus.emit('audio:cue', { cue: audioCueId(name), position });
@@ -230,14 +241,14 @@ export class Fingertrap implements GameSystem {
       return;
     }
     const passes = (time: number) => before < time && now >= time;
-    if (tugs.some((tug) => passes(tug - 0.16))) this.cue('trap_strain');
+    if (tugs.some((tug) => passes(tug - 0.07))) this.groan('trap_strain');
     if (tugs.some(passes)) {
-      this.options.knock(TUG);
+      this.options.knock(TUGS / tugs.length);
       this.pain = max(this.pain, 0.8);
     }
     for (const { time, hard, with: what } of blows) {
       // One throat can't grunt and scream at once.
-      if (passes(time - 0.1) && hard > 0.45 && now > SCREAMS) this.cue('trap_grunt');
+      if (passes(time - 0.1) && hard > 0.45 && now > SCREAMS) this.groan('trap_grunt');
       if (!passes(time)) continue;
       if (what !== 'point') clam.strike(hard, services.render.camera.position);
       this.cue(what === 'tool' ? 'trap_blow' : what === 'fist' ? 'trap_slap' : 'trap_pry', clam);
