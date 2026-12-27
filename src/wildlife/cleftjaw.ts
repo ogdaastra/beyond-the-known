@@ -3,7 +3,7 @@ import { HEAD_UP } from './giant-bodies';
 import { chance, settle, veer, type Ground } from './land';
 import { felt } from './neighbours';
 import type { Point } from './round';
-import { apart, type Sea } from './sea';
+import { apart, Swing, type Sea } from './sea';
 import { Temper } from './temper';
 
 const { atan2, cos, max, min, PI, sin } = Math;
@@ -46,6 +46,7 @@ export class Cleftjaw {
   private snap = 0;
   private hunger: number;
   private heading: number;
+  private readonly swing = new Swing();
 
   constructor(
     readonly ground: Ground,
@@ -111,7 +112,7 @@ export class Cleftjaw {
       ? atan2(eyed[0] - p[0], eyed[2] - p[2])
       : this.index * 2.1 + 0.9 * sin(sea.time * 0.23 + this.index);
     const quick = mood === 'striking' || this.snap > 0 ? 9 : 2.4;
-    this.heading += veer(this.heading, want) * (1 - Math.exp(-quick * dt));
+    this.heading += this.swing.ease(veer(this.heading, want), quick, dt);
     nose[0] = sin(this.heading);
     nose[2] = cos(this.heading);
 

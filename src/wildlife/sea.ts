@@ -114,6 +114,11 @@ export class Swing {
     return off + (pull * dt - off) * fade;
   }
 
+  /** The same, and there about as soon as something that only closes a share of the gap each frame. */
+  ease(off: number, rate: number, dt: number): number {
+    return this.step(off, 1.6 * rate, dt);
+  }
+
   /** Nothing to turn to. */
   rest(rate: number, dt: number): void {
     this.speed *= Math.exp(-rate * dt);

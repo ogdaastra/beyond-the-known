@@ -323,7 +323,8 @@ export class SurveyGear implements GameSystem {
         if (!gained.length) return;
         refresh(false);
         for (const grant of gained)
-          bus.emit('ui:notification', { kind: 'system', text: grant.notification });
+          // Better gear with nothing said about it would go unnoticed, so it also shows in quiet play.
+          bus.emit('ui:notification', { kind: 'note', text: grant.notification });
       }),
       () => {
         panel.remove();

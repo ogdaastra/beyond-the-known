@@ -22,9 +22,10 @@ import { smallVoices } from './small-voices';
 import { song } from './song';
 import { decode, encode, fetched, loudness, peak, RATE } from './pcm';
 import { ringRound, toneOf } from './tone';
-import type { Blend, Cut, Source } from './source';
+import type { Blend, Cut, Layer, Source } from './source';
 import { heft } from './heft';
 import { held } from './held';
+import { hums } from './hums';
 import { knocks, settles } from './knocks';
 import { mask } from './mask';
 import { band } from './music';
@@ -55,7 +56,7 @@ const blends: Readonly<Record<string, readonly Blend[]>> = {
     ...trap,
     ...thuds,
   ],
-  tools: [...machines, ...knocks, ...chime, ...rings],
+  tools: [...machines, ...knocks, ...chime, ...rings, ...hums],
   world: [...settles, ...answers],
 };
 const PEAK = 0.9;
@@ -98,6 +99,11 @@ interface Take {
   /** All that it was made from. */
   readonly from: readonly Omit<Source, 'cuts'>[];
 }
+/** One take of a blend, and its end laid over its start if it goes on. */
+function woven(layers: readonly Layer[], blend: Blend): Float32Array {
+  const whole = blended(layers, blend);
+  return blend.round ? ringRound(whole, ...blend.round) : whole;
+}
 const made = new Map<string, Take[]>();
 for (const source of sources)
   for (const cut of source.cuts) {
@@ -138,7 +144,7 @@ for (const blend of blends[group] ?? []) {
       for (const { from, at } of layers) sound(blend.name, from.file, at);
     takes.push({
       from: [...new Map(layers.map(({ from }) => [from.page, from])).values()],
-      sides: !only || blend.name === only ? [blended(layers, blend)] : [],
+      sides: !only || blend.name === only ? [woven(layers, blend)] : [],
     });
   }
 }

@@ -13,3 +13,15 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 /** A nickname with the scientific name under it, the same wherever a living thing is told about. */
 export const named = (nickname: string, species: string | undefined): (Node | string)[] =>
   species ? [nickname, el('em', 'species', species)] : [nickname];
+
+/** A part of a drawing, its attributes and what goes in it. */
+export function svg<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attributes: Readonly<Record<string, string | number>>,
+  ...children: Node[]
+): SVGElementTagNameMap[K] {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+  node.append(...children);
+  return node;
+}

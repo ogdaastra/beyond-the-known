@@ -187,6 +187,8 @@ const ASHORE = 0.7;
 /** Seconds on a bank after which the sea is given some help. */
 const STUCK = 9;
 const HELP = 12;
+/** Seconds in a Manta after which nobody needs them any more. */
+const TAUGHT = 30;
 const VIEW = 400;
 /** Metres within which small company under the wings of a parked one can be seen. */
 const COMPANY = 48;
@@ -591,6 +593,10 @@ export class Vehicles implements GameSystem, AirPocket {
   private notify(text: string): void {
     this.services?.bus.emit('ui:notification', { kind: 'system', text });
   }
+  /** Why the key that they just pressed did nothing. It shows in quiet play as well. */
+  private refuse(text: string): void {
+    this.services?.bus.emit('ui:notification', { kind: 'answer', text });
+  }
   private tell(vessel: Vessel, change: GameEventMap['vehicle:changed']['change']): void {
     this.services?.bus.emit('vehicle:changed', {
       vehicle: vehicleId(vessel.definition.id),
@@ -671,7 +677,7 @@ export class Vehicles implements GameSystem, AirPocket {
     if (this.patch()) kit.spend([{ item: 'itm_seal_paste', count: 1 }]);
     else if (!vessel.cargo.remove([{ item: 'itm_seal_paste', count: 1 }])) {
       this.cue('denied');
-      this.notify('No seal paste aboard. Go up: the leak stops at the surface, and the pumps win.');
+      this.refuse('No seal paste aboard. Go up: the leak stops at the surface, and the pumps win.');
       return true;
     }
     vessel.leak = 0;
@@ -1109,7 +1115,7 @@ export class Vehicles implements GameSystem, AirPocket {
   }
   useDock(key: string): void {
     const vessel = this.held(key);
-    if (!vessel) this.notify('Bring a vehicle to the outside of this hatch and it will take hold.');
+    if (!vessel) this.refuse('Bring a vehicle to the outside of this hatch and it will take hold.');
     else if (vessel.broken) this.tend(vessel);
     else this.board(vessel);
   }
@@ -1536,8 +1542,9 @@ export class Vehicles implements GameSystem, AirPocket {
 
   private launch(vessel: Vessel): void {
     this.age = 0;
-    this.helpFor = HELP;
+    this.helpFor = this.taught() ? 0 : HELP;
     this.tell(vessel, 'boarded');
+    this.castOff = !!this.berth;
     if (this.berth) {
       this.phase = 'casting';
       this.start = [...this.lie];
@@ -1546,6 +1553,14 @@ export class Vehicles implements GameSystem, AirPocket {
       this.tell(vessel, 'released');
     } else this.phase = 'piloting';
   }
+
+  /** They have flown one before, and know its keys. */
+  private taught(): boolean {
+    const { fleet } = this.kit;
+    return !!fleet.remnant || fleet.of(CRAFT).some(({ life }) => (life?.company ?? 0) > TAUGHT);
+  }
+  /** They have just left a dock, and are still beside it. Nobody has to be told that it is there. */
+  private castOff = false;
 
   private live(vessel: Vessel): boolean {
     return vessel.power.charge > 0 && !vessel.broken && !(vessel === this.vessel && this.spent);
@@ -1576,8 +1591,8 @@ export class Vehicles implements GameSystem, AirPocket {
       throttle.step(dt, { ...push, boost: input.isDown('sprint') });
       this.pressing = push.up || push.down;
       const stick = this.stick(dt, down);
-      const forward = throttle.asked;
-      const boost = throttle.boosting;
+      const forward = Math.min(1, throttle.asked);
+      const boost = throttle.burn;
       this.asked = { forward, right: 0, rise, stick };
       this.drift(services, vessel, dt, { ...this.asked, stick, boost, quiet, yaw, pitch });
       return;
@@ -1586,7 +1601,7 @@ export class Vehicles implements GameSystem, AirPocket {
     const right = down('move_right') - down('move_left');
     this.pressing = forward !== 0;
     this.asked = { forward, right, rise, stick: null };
-    const boost = input.isDown('sprint');
+    const boost = Number(input.isDown('sprint'));
     this.drift(services, vessel, dt, { forward, right, rise, boost, quiet, yaw, pitch });
   }
   /** They are driving it on in this step, and have not only left the throttle open. */
@@ -1730,7 +1745,7 @@ export class Vehicles implements GameSystem, AirPocket {
     const { traits } = vessel;
     const used = craft.step(
       dt,
-      thrift && helm ? { ...helm, boost: false } : helm,
+      thrift && helm ? { ...helm, boost: 0 } : helm,
       thrift
         ? { ...traits, speed: traits.speed * THRIFT.speed, drain: traits.drain * THRIFT.drain }
         : traits,
@@ -2573,9 +2588,8 @@ export class Vehicles implements GameSystem, AirPocket {
       rated: vessel.traits.depth,
       charge: vessel.charge,
       hull: vessel.hull,
-      speed: craft.speed,
-      throttle: this.strapped ? this.throttle.value : null,
-      boost: this.throttle.boosting,
+      speed: craft.astern ? -craft.speed : craft.speed,
+      throttle: this.strapped ? this.throttle.asked : null,
       yaw: lie[3],
       pitch: lie[4],
       roll: lie[5],
@@ -2619,7 +2633,9 @@ export class Vehicles implements GameSystem, AirPocket {
 
   private prompt(vessel: Vessel, dt: number): void {
     this.helpFor = Math.max(0, this.helpFor - (this.phase === 'piloting' ? dt : 0));
-    const berth = this.phase === 'piloting' ? this.nearest() : null;
+    const near = this.phase === 'piloting' ? this.nearest() : null;
+    if (this.phase === 'piloting' && !near) this.castOff = false;
+    const berth = this.castOff && this.helpFor <= 0 ? null : near;
     const kind = berth ? 'dock' : vessel.leak && this.paste(vessel) ? 'seal' : 'leave';
     const line = berth
       ? berth.afloat

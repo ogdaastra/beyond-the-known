@@ -23,6 +23,7 @@ import { HAND_COUNT, MantaDials } from './manta-dials';
 import { EyeShape, MantaEye, type EyeFrame } from './manta-eye';
 import type { Stick } from './manta';
 import { MantaHelm } from './manta-helm';
+import { MantaHud } from './manta-hud';
 import { cabinHalf, DUCTS, mantaParts, type MantaParts } from './manta-model';
 import { Pilot } from './pilot';
 import { PilotShape } from './pilot-figure';
@@ -682,6 +683,7 @@ export class MantaCabin {
   private drips = 0;
   private readonly screen = new HelmScreen();
   private readonly dials = new MantaDials();
+  private readonly hud = new MantaHud();
   private shown = false;
   private submerged = false;
 
@@ -711,7 +713,7 @@ export class MantaCabin {
     this.water.visible = false;
     const pane = new Mesh(parts.glass, glass);
     pane.renderOrder = 2;
-    root.add(this.water, pane);
+    root.add(this.water, pane, this.hud.mesh);
     for (const child of root.children) child.frustumCulled = false;
   }
 
@@ -878,8 +880,10 @@ export class MantaCabin {
     if (on === this.shown) return;
     this.shown = on;
     this.render.setCockpit?.(on);
-    if (on) this.render.add(this.root, 'viewmodel');
-    else this.render.remove(this.root);
+    if (on) {
+      this.hud.wake();
+      this.render.add(this.root, 'viewmodel');
+    } else this.render.remove(this.root);
   }
 
   private readonly inverse = new Quaternion();
@@ -941,6 +945,8 @@ export class MantaCabin {
     this.pane.depthWrite = frame.filled && this.drips > 0;
     if (frame.flood !== null && this.water.visible) level(this.water.geometry, frame.flood);
     this.screen.draw(dt, readings);
+    const day = frame.daylight * Math.exp(-deep * 0.03);
+    this.hud.update(dt, readings, frame.hull, frame.powered, day);
     const nervous = frame.still ? 0 : (stirring?.manner.uneasy ?? 0);
     this.dials.update(
       dt,
@@ -957,6 +963,7 @@ export class MantaCabin {
     this.water.geometry.dispose();
     this.screen.dispose();
     this.dials.dispose();
+    this.hud.dispose();
     this.coat.dispose();
     for (const material of this.materials) material.dispose();
   }
