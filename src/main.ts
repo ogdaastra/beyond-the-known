@@ -190,6 +190,7 @@ import {
   FarLife,
   LivingLand,
   LivingSea,
+  NightLife,
   Veils,
   drawable,
   drifters,
@@ -282,6 +283,7 @@ declare global {
       dealings?: Dealings;
       windowLife?: WindowLife;
       slopeLife?: SlopeLife;
+      nightLife?: NightLife;
       scenery?: Scenery;
       reefs?: Reefs;
     };
@@ -2095,6 +2097,7 @@ async function boot(): Promise<void> {
       tenants,
       giants,
       slopes,
+      new NightLife(senses, sea),
       new Dealings(senses, sea, openLife, giants, slopes, shore),
       ...(habitats
         ? [
@@ -2307,6 +2310,7 @@ async function startScene(
     const dealings = systems.find((system) => system instanceof Dealings);
     const windowLife = systems.find((system) => system instanceof WindowLife);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
+    const nightLife = systems.find((system) => system instanceof NightLife);
     const hitch = systems.find((system) => system instanceof Hitch);
     const bellLines = systems.find((system) => system instanceof BellLines);
     const bellows = systems.find((system) => system instanceof Bellows);
@@ -2331,6 +2335,7 @@ async function startScene(
       ...(dealings && { dealings }),
       ...(windowLife && { windowLife }),
       ...(slopeLife && { slopeLife }),
+      ...(nightLife && { nightLife }),
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),
       ...(snapper && { snapper }),
