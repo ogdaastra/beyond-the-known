@@ -1,7 +1,8 @@
 import type { Vec3 } from '../contracts';
 import { chance, settle, type Ground } from './land';
+import { felt } from './neighbours';
 import type { Point } from './round';
-import { apart, clamp, Rover, type Sea } from './sea';
+import { apart, clamp, lit, Rover, type Sea } from './sea';
 import type { Shoal } from './shoal';
 
 const { cos, hypot, max, min, PI, sin } = Math;
@@ -21,6 +22,12 @@ const EVERY = 175;
 /** How far into that they begin to drive, and for how long. */
 const DRIVES = 100;
 const DRIVEN = GATHERS + TURNS * NEXT;
+/** In the murk of a storm all of them come, this close, for as many seconds, and not a sound first. */
+const RING = 4.4;
+const RINGS = 10;
+/** Metres from which they do, and the light in their eyes that is enough to send them off. */
+const CREEPS = 26;
+const GLARE = 0.4;
 /** Seconds from one tug at something dead to the next. */
 const TUGS = 6;
 
@@ -39,7 +46,7 @@ export type PackMood = 'resting' | 'travelling' | 'driving';
 /**
  * Four that hunt by day, and only together. They go round a shoal with their fins open until it is
  * a ball, and then they go through it one after the other. People are not food. One of them comes
- * to make sure, and goes back.
+ * to make sure, and goes back. While a storm hides them they all come, and look for longer.
  */
 export class Pack {
   readonly each: readonly Driver[];
@@ -61,6 +68,8 @@ export class Pack {
   private went = 0;
   private scout = -1;
   private seen = 0;
+  /** Seconds that they still go round somebody. */
+  ring = 0;
   private readonly goal: Point;
   private readonly spot: Point = [0, 0, 0];
 
@@ -84,6 +93,7 @@ export class Pack {
     this.mood = 'resting';
     this.prey = null;
     this.wait = 10;
+    this.ring = 0;
     for (const one of this.each) one.dash = 0;
   }
 
@@ -149,7 +159,10 @@ export class Pack {
     this.act = null;
     const { barred, table } = this;
     this.barred = false;
-    this.wait -= dt;
+    const { around } = sea;
+    const shaken = felt(middle[1]);
+    // With so much stirred up, they are hungry again much sooner.
+    this.wait -= dt * (1 + 1.5 * around.stirred * shaken);
     this.clock += dt;
     const loud = visitor.near && apart(middle, visitor.position) < 9 + 14 * visitor.noise;
     if (this.mood === 'resting') {
@@ -188,6 +201,7 @@ export class Pack {
     for (const k of [0, 1, 2] as const) middle[k] += ((goal[k] - middle[k]) / far) * step;
 
     this.watch(sea, dt);
+    this.creep(sea, dt, around.storm * shaken * around.omen);
     if (driving && this.prey) this.prey.driven = 1;
     const due = driving && !barred && this.clock > GATHERS + this.went * NEXT;
     // Until somebody can go in, nobody's turn has gone by.
@@ -217,6 +231,14 @@ export class Pack {
           for (const k of [0, 1, 2] as const) this.caught[k] = p[k];
         }
         if (apart(p, aim) < 1.2) one.dash = 0;
+      } else if (this.ring > 0) {
+        // Side on, with everything spread, and closer than they would come on any other day.
+        const v = visitor.position;
+        const a = seed + (i / each.length) * PI * 2 + time * 0.42;
+        spot[0] = v[0] + sin(a) * RING;
+        spot[1] = v[1] + 0.7 * sin(time * 0.6 + i * 1.9);
+        spot[2] = v[2] + cos(a) * RING;
+        rover.swim(sea, dt, spot, 3.4 + visitor.speed, 2);
       } else if (i === this.scout) {
         // Once round whoever it is, side on, and then away.
         const v = visitor.position;
@@ -242,7 +264,8 @@ export class Pack {
         rover.swim(sea, dt, spot, this.mood === 'travelling' ? 3.6 : 1.7, 1.4);
       }
       if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 3.2 : 1.8);
-      const wide = one.dash > 0 ? 0.05 : driving ? 1 : i === this.scout ? 0.7 : 0.25;
+      const wide =
+        one.dash > 0 ? 0.05 : driving || this.ring > 0 ? 1 : i === this.scout ? 0.7 : 0.25;
       one.spread = settle(one.spread, wide, 4, dt);
       rover.stroke(dt, 1.2, 2.6);
     });
@@ -269,20 +292,45 @@ export class Pack {
     return around.alarms.some(({ position, reach }) => apart(position, this.middle) < reach);
   }
 
+  /** `murk` is how much of a storm there is between them and somebody. */
+  private creep(sea: Sea, dt: number, murk: number): void {
+    const { visitor, lamps } = sea;
+    const { each, middle } = this;
+    if (this.ring > 0) {
+      this.ring -= dt;
+      const lost = !visitor.near || apart(middle, visitor.position) > CREEPS + 14;
+      const caught = each.some(({ rover }) => lit(lamps, rover.position) > GLARE);
+      if (lost || caught || visitor.noise > 0.7) this.ring = 0;
+      if (this.ring <= 0) {
+        this.ring = 0;
+        this.seen = 110;
+      }
+      return;
+    }
+    if (murk < 0.6 || this.mood !== 'resting' || !visitor.near || this.seen > 0) return;
+    // Not even motors are heard from far off in this.
+    if (visitor.noise > 0.6 || apart(middle, visitor.position) > CREEPS) return;
+    this.scout = -1;
+    this.ring = RINGS;
+  }
+
   /** One of them goes to see who it is, but not twice in a row. */
-  private watch({ visitor }: Sea, dt: number): void {
+  private watch({ visitor, around }: Sea, dt: number): void {
     const { each } = this;
+    if (this.ring > 0) return;
     this.seen -= dt;
     if (this.scout >= 0) {
       const { rover } = each[this.scout] ?? {};
       const gone = !visitor.near || !rover || apart(rover.position, visitor.position) > 24;
       if (this.seen <= 0 || gone) {
         this.scout = -1;
-        this.seen = 50;
+        this.seen = 110;
       }
       return;
     }
     if (this.seen > 0 || !visitor.near || visitor.noise > 0.4) return;
+    // With a storm about nobody goes alone.
+    if (around.omen > 0 && felt(this.middle[1]) > 0.6) return;
     let least = 15;
     each.forEach(({ rover, dash }, i) => {
       const far = apart(rover.position, visitor.position);

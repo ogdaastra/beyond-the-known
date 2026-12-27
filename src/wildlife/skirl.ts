@@ -5,10 +5,20 @@ import type { Point } from './round';
 
 /**
  * `watching` stands up to look. `flat` lies still under a shadow. `asking` is the boldest of them,
- * come to see who has sat down so quietly.
+ * come to see who has sat down so quietly. Before a storm some of them are `trekking` to a place
+ * with rock overhead, are `huddled` there until it is over, and then `returning`.
  */
 export type SkirlMood =
-  'below' | 'peeking' | 'feeding' | 'watching' | 'flat' | 'bolting' | 'asking';
+  | 'below'
+  | 'peeking'
+  | 'feeding'
+  | 'watching'
+  | 'flat'
+  | 'bolting'
+  | 'asking'
+  | 'trekking'
+  | 'huddled'
+  | 'returning';
 
 /** How close somebody walking gently can come before they all run. */
 export const SHY = 4.2;
@@ -16,6 +26,17 @@ export const SHY = 4.2;
 const PATIENCE = 4;
 export const POLITE = 1.7;
 const NOTICE = 17;
+/** How many of them would rather sit a storm out under rock, and seconds between one and the next. */
+const GOERS = 5;
+const FILE = 0.55;
+/** Metres a second there, and on the way home again, when there is no hurry. */
+const TREK = 2.7;
+const STROLL = 1.5;
+/** So many seconds in every so many, they stop to see who is coming along. */
+const HALTS = 1.1;
+const EVERY = 7;
+/** Longer than this without being looked at, and they are wherever the weather would have them. */
+const UNSEEN = 20;
 
 export interface Mouth {
   readonly at: Vec3;
@@ -35,6 +56,8 @@ export class Skirl {
   private readonly goal: Point = [0, 0, 0];
   private roll: number;
   private stuck = 0;
+  /** The corner that it makes for on its way to shelter, or back. */
+  private leg = 0;
 
   constructor(mouth: Mouth, seed: number) {
     this.mouth = mouth;
@@ -61,8 +84,66 @@ export class Skirl {
     this.walker.place(this.mouth.at, this.mouth.turn);
   }
 
+  /** It has left home because of a storm. */
+  get away(): boolean {
+    return this.mood === 'trekking' || this.mood === 'huddled' || this.mood === 'returning';
+  }
+
+  /** Off to shelter, `after` so many seconds. */
+  trek(after: number): void {
+    this.mood = 'trekking';
+    this.wait = after;
+    this.leg = 1;
+    this.stuck = 0;
+  }
+
+  /** It has been there for a while. */
+  shelter(at: Vec3, turn: number): void {
+    this.mood = 'huddled';
+    this.out = 1;
+    this.wait = 0;
+    this.walker.place(at, turn);
+  }
+
+  /** Home again, `after` so many seconds. */
+  goHome(way: readonly Vec3[], after: number): void {
+    // It turns back at the corner it has just passed, or sets out from the far end.
+    this.leg = this.mood === 'trekking' ? this.leg - 1 : way.length - 2;
+    this.mood = 'returning';
+    this.wait = after;
+    this.stuck = 0;
+  }
+
+  /** One frame of the way. True once it has arrived. */
+  private follow(land: Land, dt: number, way: readonly Vec3[], seat: Vec3, pace: number): boolean {
+    const { walker, goal } = this;
+    const { position: p } = walker;
+    const back = this.mood === 'returning';
+    const last = back ? this.leg <= 0 : this.leg >= way.length - 1;
+    const to = last && !back ? seat : way[this.leg];
+    if (!to) return true;
+    for (const k of [0, 1, 2] as const) goal[k] = to[k];
+    const far = flat(p, goal);
+    if (far < (last ? (back ? 3 : 0.25) : 0.8)) {
+      this.stuck = 0;
+      if (last) return true;
+      this.leg += back ? -1 : 1;
+      this.wait = 0;
+      return false;
+    }
+    this.stuck = walker.walk(land, dt, goal, pace, 14) && walker.speed > 0.3 ? 0 : this.stuck + dt;
+    // The others may be sitting where it cannot get past. Next to them will do.
+    if (last && far < 2 && this.wait < -7) return true;
+    // Something new is in the way. The next corner may be reached round the other side of it.
+    if (this.stuck > 5 && !last) {
+      this.stuck = 0;
+      this.leg += back ? -1 : 1;
+    }
+    return this.stuck > 8;
+  }
+
   bolt(mouths: readonly Mouth[], after = 0): void {
-    if (this.mood === 'bolting' || this.mood === 'below') return;
+    if (this.mood === 'bolting' || this.mood === 'below' || this.away) return;
     if (this.mood === 'peeking') {
       this.hide(7);
       return;
@@ -80,7 +161,16 @@ export class Skirl {
     this.stuck = 0;
   }
 
-  update(land: Land, dt: number, middle: Vec3, radius: number, up: boolean): void {
+  /** `way` leads to shelter, and `seat` is its own place there. */
+  update(
+    land: Land,
+    dt: number,
+    middle: Vec3,
+    radius: number,
+    up: boolean,
+    way: readonly Vec3[] = [],
+    seat: Vec3 = middle,
+  ): void {
     const { walker, goal } = this;
     const { position: p } = walker;
     this.wait -= dt;
@@ -161,6 +251,41 @@ export class Skirl {
           this.wait = 4;
         }
         break;
+      case 'trekking': {
+        const beat = (((this.roll + land.time) % EVERY) + EVERY) % EVERY;
+        const { visitor } = land;
+        const near = visitor.near && flat(p, visitor.position) < 5;
+        if (this.wait > 0) {
+          rise = 1;
+          walker.halt(dt);
+        } else if (beat < HALTS && !near && land.omen < 1) {
+          // Up on its hind legs. Is everybody coming?
+          rise = 1;
+          walker.halt(dt);
+          if (visitor.near) walker.face(visitor.position, dt);
+        } else {
+          rise = 0.15;
+          if (this.follow(land, dt, way, seat, near ? TREK + 0.8 : TREK)) this.mood = 'huddled';
+        }
+        break;
+      }
+      case 'huddled': {
+        const { visitor, around } = land;
+        const off = visitor.near ? flat(p, visitor.position) : Infinity;
+        // There is nowhere to run to, so it makes itself small.
+        const small = around.clap > 0.15 || (off < 4 && visitor.speed > 2.5);
+        const looks = Math.sin(land.time * 0.5 + this.roll) > 0.75;
+        walker.halt(dt);
+        if (off < 7) walker.face(visitor.position, dt, 2);
+        rise = small ? 0 : looks ? 0.7 : 0.1 + 0.05 * Math.sin(land.time * 23 + this.roll);
+        break;
+      }
+      case 'returning':
+        if (this.wait > 0) {
+          rise = 0.9;
+          walker.halt(dt);
+        } else if (this.follow(land, dt, way, seat, STROLL)) this.wander(land, middle, radius);
+        break;
     }
     this.rise = settle(this.rise, rise, rise > this.rise ? 7 : 11, dt);
     this.out = settle(this.out, out, out < this.out ? 12 : 4, dt);
@@ -189,7 +314,9 @@ export class Skirl {
 
 /**
  * Small runners that feed together round their burrows by day. Haste, noise or a shadow sends all
- * of them off at once, and so does thunder, somebody else's alarm, or a large animal's feet. Somebody who sits still for long enough is worth a closer look.
+ * of them off at once, and so does thunder, somebody else's alarm, or a large animal's feet. Somebody
+ * who sits still for long enough is worth a closer look. They do not mind rain. Before a storm some
+ * go down their burrows, and some run in a line to the nearest rock that keeps it off.
  */
 export class Colony {
   readonly each: readonly Skirl[];
@@ -200,8 +327,18 @@ export class Colony {
   private quiet = 0;
   private asked = 0;
   private alarm = 0;
+  /** Where each of those that leave sits out a storm. */
+  private readonly seats: Vec3[] = [];
+  /** They have been told of the storm. */
+  private warned = false;
+  private last = -Infinity;
 
-  constructor({ at: [x, high, z], radius, count }: Ground, seed: number, land: Land) {
+  constructor(
+    { at: [x, high, z], radius, count }: Ground,
+    seed: number,
+    land: Land,
+    private readonly way: readonly Vec3[] = [],
+  ) {
     this.radius = radius;
     this.middle = [x, land.floor(x, z, high + OVERHEAD) ?? 0, z];
     const mouths: Mouth[] = [];
@@ -230,18 +367,79 @@ export class Colony {
 
   private readonly radius: number;
 
+  /** The shelter that they go to, or null if they have none. */
+  get haven(): Vec3 | null {
+    return this.way.at(-1) ?? null;
+  }
+
+  /** Side by side, with room for one more. */
+  private seat(land: Land, i: number): Vec3 {
+    const known = this.seats[i];
+    if (known) return known;
+    const { haven, middle } = this;
+    if (!haven) return middle;
+    const [a, far] = [i * 2.39996, 0.42 * Math.sqrt(i)];
+    const [x, z] = [haven[0] + Math.sin(a) * far, haven[2] + Math.cos(a) * far];
+    const y = land.floor(x, z, haven[1] + OVERHEAD);
+    if (y === null) return haven;
+    const seat: Vec3 = standable(land, x, z, haven[1], Math.max(0.3, far)) ? [x, y, z] : haven;
+    this.seats[i] = seat;
+    return seat;
+  }
+
+  /** What a storm has them do, from the lull before it until it is over. */
+  private weather(land: Land, up: boolean): void {
+    const { each, way } = this;
+    const unseen = Math.abs(land.time - this.last) > UNSEEN;
+    this.last = land.time;
+    const goers = way.length ? each.slice(0, GOERS) : [];
+    const storm = land.omen > 0.04;
+    if (unseen) {
+      // Nobody saw them go, or come back.
+      for (const one of each) if (one.away) one.reset();
+      this.warned = false;
+      if (land.omen > 0.9 && land.dark < 0.55) {
+        this.warned = true;
+        each.forEach((one, i) => {
+          if (i < goers.length) one.shelter(this.seat(land, i), i * 1.9);
+          else one.reset();
+        });
+      }
+    }
+    if (storm && !this.warned) {
+      this.warned = true;
+      // The first thunder has sent most of them down by now. By day they come up again for this.
+      if (land.dark < 0.55)
+        goers.forEach((one, i) => {
+          one.trek(1.5 + FILE * i);
+        });
+      if (up && goers.length) {
+        this.cry = 'alarm';
+        this.alarm = 10;
+      }
+    } else if (!storm && this.warned) {
+      this.warned = false;
+      goers.forEach((one, i) => {
+        if (one.away) one.goHome(way, 4 + FILE * i + 5 * one.next());
+      });
+    }
+  }
+
   /** Forget what they were doing. The hour and the weather say what comes next. */
   reset(): void {
     for (const one of this.each) one.reset();
     this.quiet = 0;
     this.alarm = 0;
+    this.last = -Infinity;
   }
 
   update(land: Land, dt: number): void {
     const { visitor } = land;
     this.cry = null;
     this.alarm = Math.max(0, this.alarm - dt);
-    const up = land.dark < 0.55 && land.wet < 0.1 && land.gale < 0.8;
+    // Ordinary rain is nothing to them.
+    const up = land.dark < 0.55 && land.wet < 0.75 && land.gale < 0.85 && land.omen < 0.25;
+    this.weather(land, up);
     const far = visitor.near ? flat(visitor.position, this.middle) : Infinity;
     const calm = visitor.speed < 0.4 && visitor.noise < 0.1 && !visitor.craft;
     this.quiet = calm && far < this.radius + 9 ? this.quiet + dt : 0;
@@ -257,7 +455,7 @@ export class Colony {
     let least = NOTICE;
     if (visitor.near)
       for (const one of this.each) {
-        if (one.mood === 'below' || one.mood === 'bolting') continue;
+        if (one.mood === 'below' || one.mood === 'bolting' || one.away) continue;
         const off = flat(visitor.position, one.walker.position);
         // The bold one keeps its nerve until somebody moves.
         if (off < (one.mood === 'asking' ? 0.9 + (calm ? 0 : 3) : shy)) scared = true;
@@ -273,7 +471,7 @@ export class Colony {
     if (scared) {
       let ran = 0;
       for (const one of this.each) {
-        const awake = one.mood !== 'below' && one.mood !== 'bolting';
+        const awake = one.mood !== 'below' && one.mood !== 'bolting' && !one.away;
         if (!awake) continue;
         ran++;
         // The word goes round: whoever is nearest runs first.
@@ -309,6 +507,9 @@ export class Colony {
         }
       }
     }
-    for (const one of this.each) one.update(land, dt, this.middle, this.radius, up && !scared);
+    this.each.forEach((one, i) => {
+      const seat = one.mood === 'trekking' ? this.seat(land, i) : this.middle;
+      one.update(land, dt, this.middle, this.radius, up && !scared, this.way, seat);
+    });
   }
 }

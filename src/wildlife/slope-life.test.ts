@@ -30,6 +30,7 @@ const water = () => ({
   around: { ...nobody, hunters: [] as Presence[] },
   lamps: [] as Sea['lamps'],
   dark: 0,
+  night: 0,
   time: 0,
   still: false,
   walls: new Walls(),

@@ -1,5 +1,5 @@
 import type { Vec3 } from '../contracts';
-import { within } from './neighbours';
+import { dread, felt, within } from './neighbours';
 import { apart, lit, type Sea } from './sea';
 
 interface Rooted {
@@ -65,8 +65,12 @@ export class Bed {
     const { visitor, lamps, dark, around } = sea;
     this.hush = false;
     this.alarm = Math.max(0, this.alarm - dt);
-    // Half shut by day, and by any light in rough weather.
-    const want = (0.55 + 0.45 * dark) * (1 - 0.35 * around.storm);
+    const [, deep] = this.middle;
+    const shaken = felt(deep);
+    // Half shut by day, and by any light in rough weather. Whatever a storm has left is worth
+    // opening for at any hour.
+    const usual = (0.55 + 0.45 * dark) * (1 - 0.35 * around.storm * shaken);
+    const fed = usual + (1 - usual) * around.stirred * shaken;
     const giant = within(this.middle, around.giants, this.radius);
     const passing = giant ?? within(this.middle, around.hunters, this.radius - 4);
     const push = giant ? giant.reach : 3;
@@ -76,7 +80,7 @@ export class Bed {
       const bright = dark > 0.25 && lit(lamps, one.at) > 0.12;
       const rush = far < 1 + 0.9 * Math.min(4, visitor.speed) + 3 * visitor.noise;
       const pushed =
-        around.clap > 0.8 || (passing !== null && apart(one.at, passing.position) < push);
+        around.clap * shaken > 0.8 || (passing !== null && apart(one.at, passing.position) < push);
       if (bright || rush || pushed) {
         if (one.shy <= 0 && one.out > 0.3) {
           // A little later for each step away, so that it runs through them as a wave.
@@ -87,6 +91,8 @@ export class Bed {
       }
       one.shy = Math.max(0, one.shy - dt);
       one.wait = Math.max(0, one.wait - dt);
+      // They draw in one after another as a storm comes, and stay in until it has gone.
+      const want = fed * (1 - 0.92 * dread(around, deep, (one.turn * 0.618) % 1));
       const goal = one.shy > 0 && one.wait <= 0 ? 0.06 : one.shy > 0 ? one.out : want;
       const rate = goal < one.out ? 7 : 0.45;
       one.out += (goal - one.out) * (1 - Math.exp(-rate * dt));

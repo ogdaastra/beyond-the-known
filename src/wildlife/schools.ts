@@ -58,11 +58,11 @@ export class Rising {
     this.settled = false;
   }
 
-  /** How deep they want to be, for this much darkness. */
+  /** How deep they want to be, at this hour. They live too far down for weather. */
   private want(sea: Sea): number {
     const [x, y, z] = this.ground.at;
     const bed = sea.floor(x, z) ?? -Infinity;
-    return max(y - DOWN * (1 - ease(sea.dark, 0.1, 0.9)), min(y, bed + 14));
+    return max(y - DOWN * (1 - ease(sea.night, 0.1, 0.9)), min(y, bed + 14));
   }
 
   update(sea: Sea, dt: number, frights: readonly Fright[], eye: Vec3): void {
