@@ -217,7 +217,7 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
     ...passage(1.5),
     { ...box([1.42, 1.1, 0], [0.07, 1.1, 0.82]), target: true },
     { ...box([...switchAt], [0.1, 0.15, 0.06]), charging: true },
-    // The gantry over the berth, and the two arms that hold a hull by its skids.
+    // The gantry over the berth, and the two arms that hold a hull under its belly.
     box([2.9, 2.78, 0], [1.6, 0.12, 0.2]),
     ...[-1, 1].map((side) => box([2.3, 0.18, side * 0.5], [0.9, 0.09, 0.1])),
   ],

@@ -11,7 +11,7 @@ import { Forge } from './forge';
 
 type Triple = readonly [number, number, number];
 
-/** Where the eye turns, in the hull's own frame: on the chin, clear of the sand under the skids. */
+/** Where the eye turns, in the hull's own frame: on the chin. */
 export const EYE: Triple = [0, -0.6, -1.56];
 /** Metres from there to its lens, straight ahead. */
 export const LENS = 0.15;

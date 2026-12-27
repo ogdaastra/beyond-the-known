@@ -11,7 +11,7 @@ import {
   Vector3,
 } from 'three';
 import { afterAll, expect, it } from 'vitest';
-import { mantaParts, releaseManta } from '../../src/expedition/manta-model';
+import { LAMPS, mantaParts, releaseManta } from '../../src/expedition/manta-model';
 import { MantaPaint, MantaView, type HullFrame } from '../../src/expedition/manta-view';
 import { FILM_ROWS, filmRow } from '../../src/expedition/solar-film';
 import { applyHeightFog } from '../../src/rendering/atmosphere';
@@ -82,6 +82,24 @@ it('has no hole in its nose or round the foot of its boom', () => {
     const [hit] = ray.intersectObject(shell);
     expect(-(hit?.point.z ?? 0) * way, `${String(x)}, ${String(y)}`).toBeGreaterThan(2.1);
   }
+});
+
+it('keeps the glass of its lamps clear of the wings', () => {
+  const [body, glow] = [mantaParts().body, mantaParts().glow].map(
+    (part) => new Mesh(part, new MeshBasicMaterial()),
+  );
+  if (!body || !glow) throw new Error('No lamps');
+  const ray = new Raycaster();
+  for (const [x, y] of LAMPS)
+    for (const radius of [0, 0.05, 0.1])
+      for (let turn = 0; turn < Math.PI * 2; turn += 0.5) {
+        const from = new Vector3(x + Math.cos(turn) * radius, y + Math.sin(turn) * radius, -4);
+        ray.set(from, new Vector3(0, 0, 1));
+        const [lens] = ray.intersectObject(glow);
+        const [skin] = ray.intersectObject(body);
+        expect(lens, `${String(x)}, ${String(radius)}, ${String(turn)}`).toBeDefined();
+        expect(lens?.distance).toBeLessThan(skin?.distance ?? Infinity);
+      }
 });
 
 it('keeps the film on its wings off the hatch, the motors and the stripe', () => {
