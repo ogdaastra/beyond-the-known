@@ -431,7 +431,7 @@
   justify-self: end;
   margin: 0;
 }
-.pause-page :is(.bindings, .setting-groups, #keys-title ~ p, .save-controls) {
+.pause-page :is(.bindings, .setting-groups, #keys-title ~ p, .save-controls, .rewind-steps) {
   grid-column: 1 / -1;
 }
 .pause-page :is(.bindings, .setting-groups) {
@@ -490,10 +490,10 @@
 .pause-page .save-controls summary {
   display: none;
 }
-#ui-root .pause-page > section:has(#saves-title) > .pad-keys {
+#ui-root .pause-page > section:has(#saves-title, #rewind-title) > .pad-keys {
   grid-row: 4;
 }
-.pause-page .save-controls {
+.pause-page :is(.save-controls, .rewind-steps) {
   grid-row: 2;
 }
 /* The page has its own line of buttons then. */
@@ -501,11 +501,11 @@
   display: none;
 }
 /* What there is, and under it what can be done with it, one line each. */
-.pause-page .save-controls p {
+.pause-page :is(.save-controls, .rewind-steps) p {
   max-width: 32em;
   font-size: 1em;
 }
-.pause-page .save-controls button {
+.pause-page :is(.save-controls, .rewind-steps) button {
   display: block;
   box-sizing: border-box;
   width: min(100%, 20em);

@@ -1,4 +1,10 @@
-import { SYSTEM_ORDER, type GameSystem, type SaveSlotId, type SaveReason } from '../contracts';
+import {
+  SYSTEM_ORDER,
+  type GameSystem,
+  type Moment,
+  type SaveSlotId,
+  type SaveReason,
+} from '../contracts';
 import { showTitle, type StartMenu } from './title';
 import { playTime, preferredSlot, savedAt, slotName } from './slots';
 import { showLastPage } from './last-page';
@@ -18,6 +24,35 @@ function download(json: string, slot: SaveSlotId, suffix = ''): void {
 export interface SaveSystem extends GameSystem {
   /** Writes what there is and goes back to the title. It stays, and says so, if that fails. */
   quit(): Promise<boolean>;
+  /** What the game can go back to, the latest first. */
+  moments(): Promise<readonly Moment[]>;
+  /**
+   * Goes back to a moment by loading the whole game again, so that nothing of a bug is left. False
+   * if that failed, and then nothing has changed.
+   */
+  rewind(to: Moment): Promise<boolean>;
+}
+
+/** Seconds of play from one moment that is kept to the next. */
+const MOMENT_EVERY = 15;
+
+/** Told to the title of the game that comes up after a rewind. */
+const REWOUND = 'btk.rewound';
+function rewound(): string | null {
+  try {
+    const said = sessionStorage.getItem(REWOUND);
+    sessionStorage.removeItem(REWOUND);
+    return said;
+  } catch {
+    return null;
+  }
+}
+
+/** How long ago a moment was, as somebody would say it. */
+export function longAgo(seconds: number): string {
+  if (seconds < 55) return `${String(Math.max(1, Math.round(seconds)))} seconds`;
+  const minutes = Math.max(1, Math.floor(seconds / 60));
+  return minutes === 1 ? '1 minute' : `${String(minutes)} minutes`;
 }
 
 /** What lies beside a save, and has to go into a file with it. */
@@ -68,9 +103,13 @@ export function createSaveSystem(
   const stop = new AbortController();
   let dispose = () => {};
   let quit = () => Promise.resolve(false);
+  let moments: SaveSystem['moments'] = () => Promise.resolve([]);
+  let rewind: SaveSystem['rewind'] = () => Promise.resolve(false);
 
   return {
     quit: () => quit(),
+    moments: () => moments(),
+    rewind: (to) => rewind(to),
     id: 'saves',
     order: SYSTEM_ORDER.ui,
     async init(services) {
@@ -137,6 +176,7 @@ export function createSaveSystem(
             (id) => {
               slot = id;
             },
+            rewound(),
           );
           stop.signal.addEventListener('abort', close);
         } else await play(false);
@@ -172,6 +212,40 @@ export function createSaveSystem(
         location.reload();
         return true;
       };
+      moments = () => (enabled ? persistence.moments(slot) : Promise.resolve([]));
+      rewind = async (to) => {
+        if (!enabled || importing) return false;
+        // From here on nothing may write over the moment that takes the place of the save.
+        enabled = false;
+        try {
+          const reached = await persistence.rewind(slot, to);
+          const ago = longAgo(clock.elapsed - reached);
+          try {
+            sessionStorage.setItem(REWOUND, to.undo ? 'Rewind undone' : `Rewound ${ago}`);
+          } catch {
+            // Only the words on the title are lost.
+          }
+        } catch {
+          enabled = true;
+          return false;
+        }
+        location.reload();
+        return true;
+      };
+      let remembered = -Infinity;
+      const remember = () => {
+        // A save that is loaded can lie before the last of them.
+        if (!enabled || importing || clock.paused) return;
+        if (Math.abs(clock.elapsed - remembered) < MOMENT_EVERY) return;
+        remembered = clock.elapsed;
+        // Somebody whose storage is full hears about it from the save.
+        persistence.remember(slot).catch(() => undefined);
+      };
+      const memory = window.setInterval(() => {
+        // Between two pictures, and not in the middle of one.
+        if ('requestIdleCallback' in window) requestIdleCallback(remember, { timeout: 2000 });
+        else remember();
+      }, 1000);
       const off = bus.on('save:requested', ({ reason }) => {
         request(reason);
       });
@@ -202,6 +276,7 @@ export function createSaveSystem(
         off();
         over();
         window.clearInterval(timer);
+        window.clearInterval(memory);
         stop.abort();
       };
 

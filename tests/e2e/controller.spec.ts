@@ -1,4 +1,5 @@
 import type { GameServices, Vec3 } from '../../src/contracts';
+import type { SimulationClock } from '../../src/core';
 import type { VesselSave } from '../../src/expedition/fleet';
 import type { OpenLife } from '../../src/wildlife';
 import { expect, test, type Locator, type Page } from './play';
@@ -14,6 +15,7 @@ import {
   wall,
   type Host,
 } from './field';
+import { enterGame } from '../enter-game';
 
 type Pad = Window & {
   __PAD__?: { buttons: { pressed: boolean; value: number }[]; axes: number[]; shaken: number };
@@ -520,4 +522,69 @@ test('a Manta is painted and named with nothing but a controller', async ({ page
     return sections.expedition.data.fleet[0]?.livery;
   });
   expect(kept).toMatchObject({ title: 'Ab', skin: 'red_lead', pattern: 'band' });
+});
+
+test('a rewind takes a pilot and their Manta out of the ground', async ({ page }) => {
+  await plugIn(page);
+  await page.goto('/?debug&title');
+  await enterGame(page);
+  const [x, y, z]: Vec3 = [-90, -9, -150];
+  await outfit(page, {
+    pack: [{ item: 'itm_iron_slate', count: 6 }],
+    fleet: [
+      {
+        ...{ id: 1, vehicle: 'veh_manta', position: [x, y, z], heading: 0 },
+        ...{ hull: 1, charge: 60, cargo: [], bays: [], piloted: true },
+      },
+    ],
+  });
+  const slot = 'main_slot_1' as Parameters<GameServices['persistence']['load']>[0];
+  const offered = () =>
+    page.evaluate(
+      async (slot) => (await (window as Host).__BTK__?.persistence.moments(slot))?.length,
+      slot,
+    );
+  const lies = async () => {
+    await save(page);
+    return page.evaluate(async (slot) => {
+      const { sections } = JSON.parse(
+        (await (window as Host).__BTK__?.persistence.exportSlot(slot)) ?? '',
+      ) as { sections: { expedition: { data: { fleet: VesselSave[]; pack: object[] } } } };
+      const { fleet, pack } = sections.expedition.data;
+      return { manta: fleet[0], pack };
+    }, slot);
+  };
+  const wait = (seconds: number) =>
+    page.evaluate((seconds) => {
+      const { clock } = (window as Host).__BTK__ ?? {};
+      (clock as SimulationClock | undefined)?.restoreElapsed((clock?.elapsed ?? 0) + seconds);
+    }, seconds);
+  await wait(15);
+  await expect.poll(offered, { timeout: 60000 }).toBe(1);
+
+  // Far into the rock, for more than a minute, and by then the save has it too.
+  await page.evaluate(
+    (position) => {
+      (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position });
+    },
+    [x + 60, -120, z] as Vec3,
+  );
+  await wait(65);
+  await expect.poll(async () => (await view(page)).x, { timeout: 30000 }).toBeGreaterThan(x + 50);
+  await save(page);
+
+  await press(page, 'Menu', 'Down', 'Down', 'Down', 'Down', 'Down');
+  await expect(page.getByRole('button', { name: 'Rewind', exact: true })).toBeFocused();
+  await press(page, 'A');
+  await expect(focused(page)).toHaveText('1 minute ago');
+  // The page is loaded again before the button comes up.
+  await hold(page, 'A').catch(() => undefined);
+  await expect(page.locator('.title-screen')).toContainText('Rewound 1 minute', { timeout: 60000 });
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeFocused();
+  await press(page, 'A');
+  await page.locator('.title-screen').waitFor({ state: 'detached', timeout: 60000 });
+  const { manta, pack } = await lies();
+  expect(manta).toMatchObject({ piloted: true, hull: 1 });
+  expect(Math.hypot(...[x, y, z].map((v, i) => v - (manta?.position[i] ?? 0)))).toBeLessThan(12);
+  expect(pack[0]).toEqual({ item: 'itm_iron_slate', count: 6 });
 });

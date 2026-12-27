@@ -960,6 +960,7 @@ async function boot(): Promise<void> {
           ...(unstuck && { unstuck: () => void unstuck.free() }),
           ...(difficulty && { difficulty }),
           ...(titled && { quit: () => saves.quit() }),
+          rewind: { moments: () => saves.moments(), to: (moment) => saves.rewind(moment) },
         }
       : undefined,
   );

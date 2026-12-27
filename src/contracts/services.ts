@@ -46,7 +46,7 @@ import type {
 } from './ids';
 import type { Vec2, Vec3 } from './math';
 import type { QualityPreset, QualitySettings } from './quality';
-import type { SaveEnvelope, SaveSectionProvider, SaveSlotSummary } from './save';
+import type { Moment, SaveEnvelope, SaveSectionProvider, SaveSlotSummary } from './save';
 
 // ---------------------------------------------------------------------------------------------
 // Clock
@@ -902,6 +902,16 @@ export interface PersistenceService {
   /** Serialised envelope suitable for a downloadable file. */
   exportSlot(slot: SaveSlotId): Promise<string>;
   importSave(json: string): Promise<SaveEnvelope>;
+  /** Keeps the game as it is now for a few minutes, beside the save and not in it. */
+  remember(slot: SaveSlotId): Promise<void>;
+  /** The moments that this game can go back to, the latest first. */
+  moments(slot: SaveSlotId): Promise<readonly Moment[]>;
+  /**
+   * Puts a moment in the place of the save. The game that is running stays as it is and has to be
+   * loaded again. Gives back the play time that was reached: a moment that cannot be read is
+   * passed over for the one before it.
+   */
+  rewind(slot: SaveSlotId, to: Moment): Promise<number>;
 }
 
 // ---------------------------------------------------------------------------------------------
