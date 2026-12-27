@@ -1,4 +1,4 @@
-import { checkFieldNotes, listenForNotes } from '../field-notes';
+import { checkFieldNotes, listenForNotes, waitForGlasses } from '../field-notes';
 import { test, expect } from './play';
 import type { GameServices, DiscoveryId, EntityId } from '../../src/contracts';
 
@@ -12,6 +12,7 @@ test('a recorded moment pages and replays without interrupting mouse look', asyn
   await page.keyboard.press('F3');
   await page.locator('#game-canvas').click();
   await page.waitForFunction(() => !!document.pointerLockElement);
+  await waitForGlasses(page);
   const id = await page.evaluate(() => {
     const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
     const record = game?.content.bundle.discoveries.find(

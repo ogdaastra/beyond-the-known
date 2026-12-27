@@ -162,6 +162,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     readonly metres: number;
     readonly size: number;
     readonly reach: number;
+    readonly lived: true;
   }[] = [];
   private relabelIn = 0;
   private inside: Home | null = null;
@@ -190,6 +191,9 @@ export class HabitatSystem implements GameSystem, AirPocket {
     this.life = new HomeLife(kit, {
       notify: (text) => {
         this.notify(text);
+      },
+      refuse: (text) => {
+        this.refuse(text);
       },
       cue: (name, position) => {
         this.cue(name, position);
@@ -471,6 +475,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
           metres: this.lit(home) ? half + (home.dim ? 3 : 9) : 0,
           size: half,
           reach: half + 1.4,
+          lived: true,
         });
       }
       const [x, , z] = home.origin;
@@ -844,6 +849,10 @@ export class HabitatSystem implements GameSystem, AirPocket {
   private notify(text: string): void {
     this.services?.bus.emit('ui:notification', { kind: 'system', text });
   }
+  /** Why the key that they just pressed did nothing. It shows in quiet play as well. */
+  private refuse(text: string): void {
+    this.services?.bus.emit('ui:notification', { kind: 'answer', text });
+  }
 
   private makerSite(home: Home, piece: Piece): Site {
     const pose = this.kit.habitats.pose(home, piece);
@@ -890,7 +899,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       return;
     }
     if (this.soaked(entry, piece)) {
-      this.notify('Pump the water out first.');
+      this.refuse('Pump the water out first.');
       this.cue('denied');
       return;
     }
@@ -924,7 +933,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
         this.tend(services, piece, at);
         return;
       case 'cradle':
-        this.notify(
+        this.refuse(
           kit.loadout.driveSpeed
             ? kit.drive >= 1
               ? 'Your skimmer is fully charged.'
@@ -957,7 +966,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   private tend(services: GameServices, piece: Piece, at: Vec3): void {
     const done = this.kit.tend(piece.cells ?? emptyBays);
     if (typeof done === 'string') {
-      this.notify(done);
+      this.refuse(done);
       this.cue('denied');
       return;
     }

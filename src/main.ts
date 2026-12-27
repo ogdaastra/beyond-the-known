@@ -187,6 +187,7 @@ import { LeftBreath } from './expedition/left-breath';
 import { Cabs } from './expedition/cabs';
 import { doorsBetween } from './expedition/doorways';
 import { enclosureAt, floorAt, homeward } from './expedition/footing';
+import { bareAt } from './expedition/furnishing';
 import { machinesOf } from './expedition/habitat-machines';
 import { Salvage } from './expedition/salvage';
 import { Seeps } from './expedition/seeps';
@@ -1166,6 +1167,7 @@ async function boot(): Promise<void> {
       vast: (position) => inHollow([...position]) || inSounding([...position]),
       doors: (from, to) => doorsBetween(kit, from, to),
       veil: (source, ear) => strata.over(source, ear),
+      bare: (position) => bareAt(kit, position),
     }));
     const atWork = () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home));
     const machines = new MachineVoices(atWork, space);
@@ -1916,8 +1918,8 @@ async function boot(): Promise<void> {
           if (trapped()) return;
           const carried = (effect: keyof NonNullable<ItemDefinition['use']>) =>
             [...kit.items.values()].find(({ id, use }) => use?.[effect] && kit.pack.count(id) > 0);
-          const say = (text: string) => {
-            bus.emit('ui:notification', { kind: 'system', text });
+          const say = (text: string, kind: 'answer' | 'system' = 'answer') => {
+            bus.emit('ui:notification', { kind, text });
           };
           if (input.wasPressed('recharge') && !vehicles?.seal()) {
             const refusal = power();
@@ -1939,7 +1941,7 @@ async function boot(): Promise<void> {
             const needs = kit.survival.needs();
             const help = needs.map(carried).find((item) => item);
             const refusal = help ? use(help) : null;
-            if (help) say(refusal ?? `${help.name} used.`);
+            if (help) say(refusal ?? `${help.name} used.`, refusal ? 'answer' : 'system');
             else
               say(
                 needs.length
@@ -2356,6 +2358,7 @@ async function boot(): Promise<void> {
         haunts: () => haunts(),
         marvelled: () => marvelled(),
         carrier: () => hitch?.carrier ?? null,
+        rated: () => kit?.survival.rated ?? 0,
       },
       pod && {
         pod,

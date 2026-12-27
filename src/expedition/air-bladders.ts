@@ -151,7 +151,7 @@ export class AirBladders implements GameSystem {
     if (until > clock.elapsed) return;
     if (!this.options.breathe(1)) {
       bus.emit('audio:cue', { cue: audioCueId('denied'), position: null });
-      bus.emit('ui:notification', { kind: 'system', text: 'Your lungs are full.' });
+      bus.emit('ui:notification', { kind: 'answer', text: 'Your lungs are full.' });
       return;
     }
     one.until = clock.elapsed + FILLS;

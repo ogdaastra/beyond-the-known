@@ -109,4 +109,6 @@ export interface Blend {
   readonly water?: Water;
   /** Hertz under which a small speaker plays nothing, and how much of what is there to keep. */
   readonly small?: readonly [hertz: number, keep: number, press?: number];
+  /** For a hum that goes on: seconds that its end runs into its start, and the hertz of its note. */
+  readonly round?: readonly [seconds: number, hertz: number];
 }

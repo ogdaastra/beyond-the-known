@@ -534,6 +534,10 @@ export abstract class Cab<M extends Machine = Machine> {
   protected notify(text: string): void {
     this.services?.bus.emit('ui:notification', { kind: 'system', text });
   }
+  /** Why the key that they just pressed did nothing. It shows in quiet play as well. */
+  protected refuse(text: string): void {
+    this.services?.bus.emit('ui:notification', { kind: 'answer', text });
+  }
   protected tell(vessel: Vessel, change: GameEventMap['vehicle:changed']['change']): void {
     this.services?.bus.emit('vehicle:changed', {
       vehicle: vehicleId(vessel.definition.id),
