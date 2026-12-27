@@ -2,6 +2,7 @@ import { MeshBasicMaterial, Quaternion, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import { Arm, SHOULDER } from './arm';
 import { FORE, FOREARM, HAND, PALM, UPPER, UPPER_ARM } from './arm-model';
+import { habits, sundown } from './habits';
 import { armed, gestures, idle, reading, running, swinging, walking } from './moves';
 import { unpack, type Pose } from './pose';
 
@@ -13,6 +14,14 @@ const poses: Pose[] = [
   ...[...walking, ...running, ...swinging].map(([, pose]) => pose),
   ...Object.values(gestures).flatMap((one) =>
     'left' in one ? one.left.keys.flatMap(({ pose }) => pose ?? []) : [],
+  ),
+  ...[
+    ...Object.values(habits),
+    sundown(new Vector3(0, 0.1, -1), new Vector3(0, -0.02, -1)),
+  ].flatMap((one) =>
+    [one?.gesture.left, one?.gesture.right].flatMap(
+      (track) => track?.keys.flatMap(({ pose }) => pose ?? []) ?? [],
+    ),
   ),
 ];
 

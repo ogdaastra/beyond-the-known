@@ -72,7 +72,7 @@ function sign(a: Pose, b: Pose): number {
  * way out. No wrist gets half a turn away from here, so whatever is mixed by way of it never takes
  * a turn that an arm could not, and never changes its mind about the way round.
  */
-const atEase = pose([0, 0, 0], [0, 0.15, -1], [0.7, -0.7, 0]);
+export const atEase = pose([0, 0, 0], [0, 0.15, -1], [0.7, -0.7, 0]);
 function straighten(out: Pose): void {
   let long = 0;
   for (let i = TURN; i < CURL; i++) long += (out[i] ?? 0) ** 2;
