@@ -51,6 +51,7 @@ export function createEye() {
   let used = 1;
   let gape = 1;
   let rods = 0;
+  let tuned = 0;
   let dazed = 0;
   let known = false;
   return {
@@ -67,6 +68,10 @@ export function createEye() {
     /** How much they see without colours, from 0 to 1. That is only so for whatever is dark. */
     get rods() {
       return rods;
+    },
+    /** How used to the dark they are, from 0 to 1. A cave is dark even under the sun. */
+    get tuned() {
+      return tuned;
     },
     /** The next light that they see is the one that they are used to. */
     forget() {
@@ -88,14 +93,16 @@ export function createEye() {
       // What there is to see by, with a floor for what the rooms down there give off.
       const light = lit ? 1 : Math.max(outside * (1 - 0.8 * closed), under);
       const dim = 1 - smoothstep(light, 0.03, 0.16);
+      const gloom = lit ? 0 : Math.max(dim, closed * (1 - under));
       if (!known) {
         known = true;
-        [used, gape, rods] = [here, wide, dim];
+        [used, gape, rods, tuned] = [here, wide, dim, gloom];
       }
       const dark = DARKENS / (1 + ALARM * clamp(fear, 0, 1));
       used += (here - used) * (1 - Math.exp(-dt / (here < used ? dark : BRIGHTENS)));
       gape += (wide - gape) * (1 - Math.exp(-dt * (wide > gape ? 1.5 / dark : 1.1)));
       rods += (dim - rods) * (1 - Math.exp(-dt / (dim > rods ? dark : 0.8)));
+      tuned += (gloom - tuned) * (1 - Math.exp(-dt / (gloom > tuned ? dark : 0.8)));
       const blind = still ? 0 : smoothstep(used - here, 0, 0.72);
       this.seen = 1 - (1 - (bright ? LEFT_BRIGHT : LEFT)) * blind;
       dazed = still ? 0 : smoothstep(here - used, 0.03, 0.5);

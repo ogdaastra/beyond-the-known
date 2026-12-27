@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { closedAt, createEye, type Feeling, type Surroundings } from './eye';
-import { FADES, lasts } from './retina';
+import { FADES, lasts, tender } from './retina';
 
 const calm: Feeling = { fear: 0, bright: false, still: false };
 const water: Surroundings = { day: 1, open: 1, depth: 6, under: 0, lit: false };
@@ -94,5 +94,25 @@ describe('what bright light leaves in the eye', () => {
     expect(lasts(0)).toBe(0);
     expect(lasts(1)).toBeGreaterThan(2 * lasts(0.1));
     expect(lasts(1)).toBeLessThan(4 * FADES);
+  });
+
+  it('needs an eye that is used to the dark', () => {
+    const eye = createEye();
+    wait(eye, 3, { ...water, depth: 0 });
+    expect(tender(eye.tuned)).toBe(0);
+    // Not on the way in, but soon.
+    wait(eye, 1, { ...cave, depth: 4 });
+    expect(tender(eye.tuned)).toBe(0);
+    wait(eye, 12, { ...cave, depth: 4 });
+    expect(tender(eye.tuned)).toBeGreaterThan(0.9);
+    wait(eye, 4, { ...cave, depth: 4, lit: true });
+    expect(tender(eye.tuned)).toBe(0);
+    for (const dark of [
+      { ...water, day: 0 },
+      { ...water, depth: 140 },
+    ]) {
+      wait(eye, 15, dark);
+      expect(tender(eye.tuned)).toBeGreaterThan(0.9);
+    }
   });
 });

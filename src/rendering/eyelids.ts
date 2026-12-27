@@ -80,7 +80,7 @@ export const wakes = (time: number, startled = false): number =>
 export const winces = (time: number): number => along(wincing, time);
 
 /** How much the sun stands in the air at all, whichever way anybody looks. */
-export const sunGlare = ({
+const sunGlare = ({
   sun,
   daylight,
   cloud,
