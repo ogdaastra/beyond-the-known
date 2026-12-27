@@ -187,5 +187,32 @@
     "power": 9,
     "unlock": "blueprint",
     "fragments": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "rcp_hull_scanner",
+    "result": {
+      "item": "itm_hull_scanner",
+      "count": 1
+    },
+    "ingredients": [
+      {
+        "item": "itm_spar_lens",
+        "count": 2
+      },
+      {
+        "item": "itm_signal_board",
+        "count": 1
+      },
+      {
+        "item": "itm_seal_paste",
+        "count": 1
+      }
+    ],
+    "group": "vehicles",
+    "seconds": 5,
+    "power": 6,
+    "unlock": "blueprint",
+    "fragments": 2
   }
 ]

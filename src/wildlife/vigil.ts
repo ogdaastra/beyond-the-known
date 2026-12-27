@@ -3,14 +3,22 @@ import { clamp, type Visitor } from './sea';
 
 export type Stage = GameEventMap['wildlife:attention']['stage'];
 
+/** How much less there is of somebody who does not breathe. */
+const HIDES = 0.6;
+const { max } = Math;
+
 /**
  * How plainly somebody shows, from 0 to 1. Slow, unlit and without motors is half of it. Cover
  * hides most of what is left, and quiet clothing takes the edge off all of it.
+ *
+ * Whoever breathes gives themselves away by that alone, so a breath that is held takes most of the
+ * first half. It does nothing about a lamp or a hurry. A gasp is as good as a motor.
  */
 export function showing(visitor: Visitor, bright: boolean): number {
-  const { speed, noise, craft, cover, quiet } = visitor;
+  const { speed, noise, craft, cover, quiet, held = 0, gasp = 0 } = visitor;
   const loud = clamp(noise * 1.2 + Math.max(0, speed - 1.3) * 0.35) * quiet;
-  const plain = clamp((craft ? 0.6 : 0.5) + 0.5 * loud + (bright ? 0.35 : 0));
+  const there = (craft ? 0.6 : 0.5) * (1 - HIDES * held);
+  const plain = clamp(there + 0.5 * max(loud, 0.8 * gasp) + (bright ? 0.35 : 0));
   return plain * (1 - 0.8 * cover) * (0.7 + 0.3 * quiet);
 }
 

@@ -30,6 +30,7 @@ const country = (floor: Land['floor'] = () => 1) => ({
   mist: 0,
   morning: 0,
   gale: 0,
+  omen: 0,
   wind: [0.3, 0, 0.2] as [number, number, number],
   time: 0,
   pulse: 0,

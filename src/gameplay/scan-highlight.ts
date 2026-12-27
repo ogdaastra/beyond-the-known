@@ -18,7 +18,6 @@ const READY = 0.5;
 /** Seconds that it takes to come and to go. */
 const COMES = 0.12;
 const GOES = 0.3;
-const FAR = 300;
 
 /** Shows on the thing itself what the scanner is pointed at, and how much of it has been read. */
 export class ScanHighlight implements GameSystem {
@@ -40,7 +39,7 @@ export class ScanHighlight implements GameSystem {
   private readonly off: Unsubscribe[] = [];
 
   constructor(
-    private readonly interaction: Pick<InteractionSystem, 'bodyOf' | 'isPlain'>,
+    private readonly interaction: Pick<InteractionSystem, 'bodyOf' | 'isPlain' | 'spot'>,
     /** How far a scan has got, from 0 to 1. */
     private readonly progress: () => number,
     /** What something looks like that has no shape for the scanner to find it by. */
@@ -70,13 +69,9 @@ export class ScanHighlight implements GameSystem {
   }
 
   /** Where on it the look falls. The light spreads from there. */
-  private aim({ physics, render: { camera } }: Services, fallback: Vec3 | undefined): Vec3 {
-    const e = camera.matrixWorld.elements;
-    const eye: Vec3 = [camera.position.x, camera.position.y, camera.position.z];
-    const hit = physics.raycast(eye, [-e[8], -e[9], -e[10]], FAR, [
-      ...(['terrain', 'static', 'creature', 'trigger'] as const),
-    ]);
-    return fallback ?? hit?.point ?? eye;
+  private aim({ render: { camera } }: Services, body: Vec3 | undefined): Vec3 {
+    const { x, y, z } = camera.position;
+    return body ?? this.interaction.spot ?? [x, y, z];
   }
 
   update(dt: number): void {

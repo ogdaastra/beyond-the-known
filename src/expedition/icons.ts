@@ -713,6 +713,12 @@ const shapes: Readonly<Record<string, readonly Shape[]>> = {
     ],
     ['b', 'M10 13h1.500v3H10Z'],
   ],
+  hull_scanner: [
+    ['c', 'M5 3h14v3H5Z'],
+    ['d', 'M10 6h4v3h-4Z'],
+    ['a', 'M12 8a7 7 0 0 0-7 7v6h3v-6a4 4 0 0 1 8 0v6h3v-6a7 7 0 0 0-7-7Z'],
+    ['b', 'M12 12.500a2.600 2.600 0 1 0 .100 0Z'],
+  ],
   fan: [
     ['c', 'M12 2a10 10 0 1 0 .100 0ZM12 4.500a7.500 7.500 0 1 1-.100 0Z'],
     [

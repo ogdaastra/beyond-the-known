@@ -30,11 +30,13 @@ import { Headlights } from './headlights';
 import type { Readings } from './helm-screen';
 import { crushing, FLOAT, LIGHTS, Manta, type Helm, type Waves } from './manta';
 import { DUCTS, LAMPS, mantaParts, releaseManta, SEAT } from './manta-model';
+import { EYE, LENS } from './manta-eye';
 import { MantaSplash } from './manta-splash';
 import { MantaCabin, MantaPaint, MantaView, type HullFrame } from './manta-view';
 import { nameplate } from './nameplate';
 import { FACE } from './pilot-figure';
 import { around, opens } from './resettle';
+import { ScanBeam } from './scan-beam';
 import { Sounder } from './sounder';
 import { SurfaceWake } from './surface-wake';
 import { swell, swellCount, swellSecond, wingbeat } from './swell';
@@ -65,6 +67,11 @@ interface PromptLabel {
 interface Registrar {
   register(id: EntityId, verb: 'use', site?: undefined, label?: () => PromptLabel): Unsubscribe;
   relabel(): void;
+}
+/** What a scan that is going on has to tell: how far it has got, and the point that it is on. */
+export interface Reading {
+  readonly progress: number;
+  readonly spot: Vec3 | null;
 }
 interface Parked {
   readonly view: MantaView;
@@ -104,6 +111,8 @@ const FILL = 62;
 const SEAL = 0.15;
 const FLOOR = -0.5;
 const UNIT = new Vector3(1, 1, 1);
+/** The scanner of a hull that nobody flies. */
+const IDLE = { look: null, reading: 0 } as const;
 /** Metres in front of the nose that are looked at before a swell may carry the hull there. */
 const AHEAD = 30;
 /** Metres from the middle of the hull at which that look is taken: the nose and both wings. */
@@ -179,6 +188,7 @@ export class Vehicles implements GameSystem, AirPocket {
   private spray: WheelDust | null = null;
   private splash: MantaSplash | null = null;
   private sounder: Sounder | null = null;
+  private scanBeam: ScanBeam | null = null;
   private ring: SwellRing | null = null;
   private beacons: Beacons | null = null;
   private readonly veil = new Veil();
@@ -232,6 +242,7 @@ export class Vehicles implements GameSystem, AirPocket {
     private readonly open: (vessel: Vessel) => void = () => undefined,
     /** Metres from the pilot's eyes to the camera, or 0 while they look out of the canopy. */
     private readonly away: () => number = () => 0,
+    private readonly reading: () => Reading = () => ({ progress: 0, spot: null }),
   ) {
     this.panel.className = 'helm-prompt';
     this.panel.setAttribute('role', 'status');
@@ -246,6 +257,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.root.append(this.veil.element, this.panel);
     this.wake = new Bubbles(render, 340, 'manta-wake');
     this.sounder = new Sounder(render, world);
+    this.scanBeam = new ScanBeam(render);
     this.beacons = new Beacons(render);
     this.ring = new SwellRing(render);
     const release = world.addAirPocket?.(this);
@@ -281,6 +293,11 @@ export class Vehicles implements GameSystem, AirPocket {
   /** In a seat, or on the way in or out of one. */
   get active(): boolean {
     return this.phase !== 'none';
+  }
+  /** Somebody at the controls has a scanner on the hull, and a cell to run it. */
+  get scans(): boolean {
+    const { vessel } = this;
+    return !!vessel?.traits.scans && this.phase === 'piloting' && this.live(vessel);
   }
   /** Where the hull being flown is, or null. */
   get hullAt(): Vec3 | null {
@@ -1354,6 +1371,7 @@ export class Vehicles implements GameSystem, AirPocket {
         this.sounded = true;
       },
     );
+    this.readOut(dt);
     this.beacons?.show(this.adrift(), clock.elapsed, this.still());
     for (const [other, { view }] of this.parked) {
       const mine = other === vessel && this.aboard;
@@ -1387,6 +1405,23 @@ export class Vehicles implements GameSystem, AirPocket {
     }
   }
 
+  /** The light of the scanner under the nose, for as long as it reads something. */
+  private readonly eye: { look: Quaternion | null; reading: number } = { look: null, reading: 0 };
+  private readonly lens = new Vector3();
+  private readOut(dt: number): void {
+    const { eye, lens, services } = this;
+    eye.look = services && this.phase === 'piloting' ? services.render.camera.quaternion : null;
+    const { progress, spot } = this.scans ? this.reading() : { progress: 0, spot: null };
+    eye.reading = progress < 1 ? progress : 0;
+    const to = eye.reading ? spot : null;
+    lens
+      .set(...EYE)
+      .applyQuaternion(this.pose)
+      .add(this.place);
+    if (eye.look) lens.addScaledVector(this.spot.set(0, 0, -1).applyQuaternion(eye.look), LENS);
+    this.scanBeam?.update(dt, lens, to, this.still());
+  }
+
   /** What one hull is doing, for whoever sees it from outside. */
   private motion(vessel: Vessel, flown: boolean): HullFrame {
     const { frame, lie, before, asked, craft } = this;
@@ -1407,6 +1442,8 @@ export class Vehicles implements GameSystem, AirPocket {
     // From inside their helmet nobody sees it.
     frame.pilot = flown && this.away() > FACE;
     if (frame.pilot && this.services) frame.gaze = this.services.render.camera.quaternion;
+    const { eye } = this;
+    frame.eye = vessel.traits.scans ? (flown ? eye : IDLE) : null;
     frame.lamps = (flown ? this.berth : vessel.berth)?.afloat?.lamps ?? null;
     return frame;
   }
@@ -1426,6 +1463,7 @@ export class Vehicles implements GameSystem, AirPocket {
     pilot: false,
     still: false,
     lamps: null,
+    eye: null,
   };
 
   /** Docks charge and mend whatever they hold. */
@@ -1748,6 +1786,7 @@ export class Vehicles implements GameSystem, AirPocket {
       pitch: lie[4],
       roll: lie[5],
       lights: vessel.lights,
+      scan: vessel.traits.scans ? this.eye.reading : null,
       second: swellSecond(elapsed),
       riding,
       state: text,
@@ -1790,6 +1829,7 @@ export class Vehicles implements GameSystem, AirPocket {
       [this.key('sprint'), 'faster'],
       [this.key('quiet'), 'quieter'],
       [this.key('lamp'), 'lights'],
+      ...(vessel.traits.scans ? [[this.key('scan'), 'scan']] : []),
       [this.key('outside_view'), this.away() > 0 ? 'inside' : 'outside'],
     ].map(([key = '', word = '']) => `${key}\u00a0${word}`);
     const help = this.helpFor > 0 && line ? keys.join(' · ') : '';
@@ -1823,9 +1863,11 @@ export class Vehicles implements GameSystem, AirPocket {
     this.spray?.dispose();
     this.splash?.dispose();
     this.sounder?.dispose();
+    this.scanBeam?.dispose();
     this.ring?.dispose();
     this.paint?.dispose();
     this.cabin = this.lamps = this.wake = this.sounder = this.ring = this.paint = null;
+    this.scanBeam = null;
     this.track = this.spray = this.splash = null;
     this.beacons?.dispose();
     this.beacons = null;

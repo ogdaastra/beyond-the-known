@@ -221,7 +221,7 @@ it('turns out its light for a hunter, and is somewhere else', () => {
 
 it('goes into the water after a fish once, and comes out flying', () => {
   const air = {
-    ...{ visitor: water().visitor, around: nobody, lamps: [], dark: 0, gale: 0, time: 0 },
+    ...{ visitor: water().visitor, around: nobody, lamps: [], dark: 0, gale: 0, omen: 0, time: 0 },
     ...{
       wind: [0, 0, 0],
       still: false,
