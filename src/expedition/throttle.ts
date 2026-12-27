@@ -1,75 +1,94 @@
+import { BOOST } from './manta';
+
 /** What is being pressed on this step. */
 export interface Push {
   readonly up: boolean;
   readonly down: boolean;
-  /** The key for more than the motors were made for: held for as long as it takes, or tapped. */
+  /** Everything that the motors have: held for as long as it takes, or tapped. */
   readonly boost: boolean;
 }
 
-/** Share of the whole way that it moves in a second, and what a short tap is always good for. */
-const [RATE, TAP] = [0.7, 0.1];
-/** Seconds up to which a press is a tap. */
-const SHORT = 0.3;
+/**
+ * How far it moves in a second at the first touch, and once it has been pushed for `builds` seconds.
+ * A touch is for a little more or less, and a long push goes the whole way in about three seconds.
+ */
+const PACE = { first: 0.35, most: 0.95, builds: 0.6 } as const;
+/** What the shortest tap is good for. */
+const TAP = 0.06;
+/** Let go of this close to nothing or to full ahead, it settles there. That far in a second. */
+const [NEAR, SETTLES] = [0.045, 0.2];
+/** Seconds up to which a press is a tap, and how soon the key for everything gets there and back. */
+const [SHORT, SHOVES] = [0.3, 5];
 
 /**
- * The lever that stays where it is left, from full astern at -1 to full ahead at 1. It stops at
- * nothing, and again at full ahead, until the button is let go and pressed again. One press more
- * than full is the notch where the motors run hotter than they should.
+ * The lever that stays where it is left. It goes from full astern at -1 through nothing and full
+ * ahead at 1 to all that the motors can give at `BOOST`, in one sweep that stops nowhere.
  */
 export class Throttle {
+  /** Where the pilot has left it. */
   value = 0;
-  private notch = false;
-  /** Which way it is being pushed, and whether it has come to a stop on this press. */
+  /** How far the key for everything has it pushed from there to the end, from 0 to 1. */
+  private shove = 0;
+  private latched = false;
+  /** Which way it is being pushed, for how long, and how far it still has to go for a tap. */
   private way = 0;
-  private stopped = false;
+  private pushed = 0;
   private owed = 0;
   private held = 0;
 
-  get boosting(): boolean {
-    return this.notch || this.held > SHORT;
-  }
-  /** What the motors are asked for, from -1 to 1. */
+  /** What the motors are asked for: share of cruise, from -1 to `BOOST`. */
   get asked(): number {
-    return this.boosting ? 1 : this.value;
+    return this.value + (BOOST - this.value) * this.shove;
+  }
+  /** How far past full ahead that is, from 0 to 1. */
+  get burn(): number {
+    return Math.max(0, (this.asked - 1) / (BOOST - 1));
   }
 
   /** Back to nothing, as it is found by whoever sits down. */
   rest(): void {
-    this.value = this.way = this.owed = this.held = 0;
-    this.notch = this.stopped = false;
+    this.value = this.shove = this.way = this.pushed = this.owed = this.held = 0;
+    this.latched = false;
   }
 
   step(dt: number, { up, down, boost }: Push): void {
     if (boost) this.held += dt;
     else {
-      if (this.held > 0 && this.held <= SHORT && (this.notch || this.value > 0))
-        this.notch = !this.notch;
+      if (this.held > 0 && this.held <= SHORT && (this.latched || this.value > 0))
+        this.latched = !this.latched;
       this.held = 0;
     }
     const way = Number(up) - Number(down);
-    if (way !== 0 && way !== this.way) this.press(way);
-    this.way = way;
-    if (this.stopped || (way === 0 && this.owed === 0)) return;
-    const by = way !== 0 ? way * RATE * dt : Math.sign(this.owed) * Math.min(RATE * dt, TAP);
-    const left = Math.abs(this.owed) - Math.abs(by);
-    this.owed = left > 1e-6 ? Math.sign(this.owed) * left : 0;
-    const before = this.value;
-    const next = Math.max(-1, Math.min(1, before + by));
-    // It comes to rest at nothing on its way through.
-    this.value = before * next < 0 || Math.abs(next) < 1e-6 ? 0 : next;
-    if ((this.value === 0 && before !== 0) || Math.abs(this.value) === 1) {
-      this.stopped = true;
-      this.owed = 0;
+    if (way !== 0 && way !== this.way) {
+      // It goes on from wherever it is by now.
+      this.value = this.asked;
+      this.shove = this.pushed = 0;
+      this.latched = false;
+      this.owed = TAP;
     }
+    if (way !== 0) this.way = way;
+    const to = this.latched || this.held > SHORT ? 1 : 0;
+    this.shove += Math.max(-SHOVES * dt, Math.min(SHOVES * dt, to - this.shove));
+
+    if (way === 0 && this.owed === 0) {
+      this.way = 0;
+      this.settle(dt);
+      return;
+    }
+    this.pushed += dt;
+    const { first, most, builds } = PACE;
+    const by = (first + (most - first) * Math.min(1, this.pushed / builds)) * dt;
+    const far = way === 0 ? Math.min(by, this.owed) : by;
+    this.owed = Math.max(0, this.owed - far);
+    this.value = Math.max(-1, Math.min(BOOST, this.value + this.way * far));
   }
 
-  private press(way: number): void {
-    this.owed = way * TAP;
-    this.stopped = false;
-    if (way > 0 && this.value === 1) this.notch = this.stopped = true;
-    if (way < 0 && this.notch) {
-      this.notch = false;
-      this.stopped = true;
+  private settle(dt: number): void {
+    for (const home of [0, 1]) {
+      const off = home - this.value;
+      if (Math.abs(off) > NEAR) continue;
+      const by = Math.min(Math.abs(off), SETTLES * dt);
+      this.value = by === Math.abs(off) ? home : this.value + Math.sign(off) * by;
     }
   }
 }
