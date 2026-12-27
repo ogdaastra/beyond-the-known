@@ -419,7 +419,8 @@ export class Vehicles implements GameSystem, AirPocket {
     this.floated = [];
     for (const i of [0, 1, 2] as const) vessel.position[i] = this.lie[i] = this.before[i] = at[i];
     this.craft.stop();
-    this.launchOn(vessel);
+    this.layOn(vessel);
+    this.before[1] = this.lie[1];
   }
 
   /** Take every vehicle out of the scene. The next save to load puts its own there. */
@@ -658,7 +659,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.age = 0;
     this.craft.stop(vessel.heading);
     this.lie.splice(0, 6, ...vessel.position, vessel.heading, 0, 0);
-    this.launchOn(vessel);
+    this.layOn(vessel);
     this.before.splice(0, 6, ...this.lie);
     this.berth = vessel.berth;
     // Whatever it had taken on is still in there.
@@ -768,13 +769,13 @@ export class Vehicles implements GameSystem, AirPocket {
   /** Metres that the waves have the hull over the height it would have on a flat sea. */
   private heave = 0;
   private readonly afloat: Lying = { rise: 0, nod: 0, list: 0 };
-  /** It lies on the sea as it did a moment ago, when nobody was in it. */
-  private launchOn(vessel: Vessel): void {
+  /** It lies on the sea as it does with nobody in it. Its own place is the one on a flat sea. */
+  private layOn(vessel: Vessel): void {
     const { afloat, craft, lie, services } = this;
     const waves = vessel.berth ? undefined : services?.world.waves;
     lieOn(waves, vessel.position, vessel.heading, this.still(), afloat);
     this.heave = afloat.rise;
-    lie[1] = this.before[1] = vessel.position[1] + afloat.rise;
+    lie[1] = vessel.position[1] + afloat.rise;
     lie[4] = craft.nod = afloat.nod;
     lie[5] = craft.list = afloat.list;
   }
@@ -827,6 +828,8 @@ export class Vehicles implements GameSystem, AirPocket {
           yaw = facing;
           pitch = 0;
         }
+        // The sea does not wait for them.
+        this.layOn(vessel);
         if (this.age >= BOARD) this.launch(vessel);
         break;
       case 'piloting':
@@ -860,8 +863,8 @@ export class Vehicles implements GameSystem, AirPocket {
     const up = rises ? 0.3 * smooth(Math.min(1, this.age / (LEAVE / 2))) : down;
     for (const i of [0, 1, 2] as const) vessel.position[i] = lie[i];
     // Kept, and left somewhere, as on a flat sea. The waves are not the same ones any more by then.
-    if (this.phase === 'piloting' || this.phase === 'leaving')
-      vessel.position[1] -= vessel.berth ? 0 : this.heave;
+    if (!vessel.berth && this.phase !== 'docking' && this.phase !== 'casting')
+      vessel.position[1] -= this.heave;
     vessel.heading = wrap(lie[3]);
     this.gaze = [yaw, pitch];
     const seat = this.seatPoint.set(...SEAT).applyQuaternion(this.lying(lie));
