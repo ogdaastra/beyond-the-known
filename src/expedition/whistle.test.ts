@@ -75,6 +75,15 @@ describe('their whistle', () => {
     expect(news[0]).toEqual({ call: 'rising', position: [4, -12, 7], open: true, under: false });
   });
 
+  it('takes a key that went down too early from the end of the last one', () => {
+    wait(0.1, true);
+    wait(0.5);
+    wait(2, true);
+    expect(calls()).toEqual(['rising', 'falling']);
+    wait(4, true);
+    expect(calls()).toHaveLength(2);
+  });
+
   it('hears the quickest of taps', () => {
     hands.quick = true;
     lips.update(STEP);

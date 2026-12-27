@@ -589,6 +589,7 @@ async function boot(): Promise<void> {
   const orbitOnly = params.has('debug') && params.has('orbit');
   /** Where on an animal their hand lies, and how it is taken away. */
   let stroked: () => Vec3 | null = () => null;
+  let followed: () => Vec3 | null = () => null;
   let unhand = () => {};
   const calm = new KeepStill(
     () => !!stroked(),
@@ -1535,7 +1536,7 @@ async function boot(): Promise<void> {
         // Inside a home or a hull it stays with them.
         open: () => !habitats?.here() && !cabs?.sheltered,
       }),
-      new WhistledBack(),
+      new WhistledBack(() => followed()),
       camp,
       habitats,
       vehicles,
@@ -1983,6 +1984,8 @@ async function boot(): Promise<void> {
       },
     });
     stroked = () => openLife.palm;
+    const nights = new NightLife(senses, sea);
+    followed = nights.whereabouts;
     unhand = () => {
       openLife.letGo();
     };
@@ -2004,7 +2007,7 @@ async function boot(): Promise<void> {
       tenants,
       giants,
       slopes,
-      new NightLife(senses, sea),
+      nights,
       new Dealings(senses, sea, openLife, giants, slopes, shore),
       ...(habitats
         ? [

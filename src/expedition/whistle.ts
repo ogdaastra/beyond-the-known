@@ -85,11 +85,12 @@ export class Whistling implements GameSystem {
     const { input } = services;
     // The quickest tap has come and gone between two frames.
     const down = input.isDown('whistle') || input.wasPressed('whistle');
-    const ready = !this.drowning && this.busy <= 0 && lips.free();
-    if (!ready) {
-      // Whatever was begun is over, and a key that is still down begins nothing by itself.
+    const able = !this.drowning && lips.free();
+    if (!able || this.busy > 0) {
+      // Whatever was begun is over, and a key that is still down begins nothing by itself. Only one
+      // that went down anew during the last whistle counts, from the end of it.
       this.held = this.again = 0;
-      this.stuck = down;
+      this.stuck = down && (this.stuck || !able);
       return;
     }
     if (this.again > 0) {

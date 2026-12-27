@@ -24,20 +24,12 @@ const BED = -30;
 const GAZE: Vec3 = [0, 0, -1];
 
 /** Quiet water over a level bed, with somebody in it who can whistle. */
-function water(from: Vec3, dark = 0) {
+function water(from: Vec3, dark = 0, under = true) {
   const whistles: Whistled[] = [];
   const sea = {
     visitor: {
       ...{ position: [...from] as Point, velocity: [0, 0, 0] as Point, speed: 0 },
-      ...{
-        near: true as boolean,
-        under: true as boolean,
-        craft: false,
-        noise: 0,
-        cover: 0,
-        quiet: 1,
-        whistle: 0,
-      },
+      ...{ near: true, under, craft: false, noise: 0, cover: 0, quiet: 1, whistle: 0 },
     },
     around: { ...nobody, whistles },
     ...{ lamps: [], dark, night: dark, time: 0, still: false, walls: new Walls() },
@@ -332,7 +324,9 @@ describe('something that keeps its ground', () => {
         const sings = every && t && t % every === 0;
         run(
           1,
-          () => temper.mood !== 'striking' && temper.update(sea, STEP, [0, -14, 0], [0, -14, 0]),
+          () => {
+            if (temper.mood !== 'striking') temper.update(sea, STEP, [0, -14, 0], [0, -14, 0]);
+          },
           sings ? 'falling' : undefined,
         );
         t++;
@@ -407,8 +401,7 @@ describe('the largest of them', () => {
 
 describe('on land', () => {
   const country = (from: Vec3) => {
-    const it = water(from);
-    it.visitor.under = false;
+    const it = water(from, 0, false);
     const land = {
       ...{ visitor: it.visitor, around: it.sea.around, lamps: [], dark: 0, wet: 0, mist: 0 },
       ...{ morning: 0, gale: 0, omen: 0, wind: [0.3, 0, 0.2] as Point, time: 0, pulse: 0 },
