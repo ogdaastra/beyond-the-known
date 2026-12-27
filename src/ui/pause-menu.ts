@@ -27,6 +27,8 @@ const labels: Record<InputAction, string> = {
   interact: 'Interact',
   scan: 'Scan',
   use_equipment: 'Use equipment',
+  camera: 'Camera in or out',
+  shutter: 'Take a picture',
   journal: 'Findings',
   inventory: 'Pack',
   lamp: 'Lamp',
@@ -72,7 +74,7 @@ const families: readonly (readonly [name: string, actions: readonly InputAction[
       'Hands and tools',
       [
         ...(['interact', 'scan', 'use_equipment', 'bare_hands'] as const),
-        ...(['lamp', 'quick_use', 'recharge', 'build'] as const),
+        ...(['lamp', 'quick_use', 'recharge', 'build', 'camera', 'shutter'] as const),
       ],
     ],
     ['Vehicles', ['quiet', 'outside_view', 'horn']],

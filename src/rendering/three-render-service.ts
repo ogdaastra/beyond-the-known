@@ -14,6 +14,7 @@ import {
 } from 'three';
 import { createCurtains } from './curtain';
 import { createFrame } from './frame';
+import { createShutter } from './shutter';
 import { createResolutionGovernor } from './resolution';
 import { GROWS, createSceneDetail, type Sea } from './scene-detail';
 import { createOpenSky, type AirChart } from './open-sky';
@@ -182,6 +183,7 @@ export function createThreeRenderService(
   const curtains = createCurtains(seaLight.uniforms);
   const deepHands = new Vector3();
   const frame = software ? undefined : createFrame();
+  const shutter = createShutter();
   const scanGlow = createScanGlow();
   const roomWater = createRoomWater();
   const sweep = createSweep();
@@ -599,6 +601,9 @@ export function createThreeRenderService(
     dazzle(next) {
       glare = next;
     },
+    photograph(share) {
+      return shutter.ask(share);
+    },
     setSeaShade(spine, half = 1, depth = 0.5) {
       seaLight.shade(spine, half, depth);
     },
@@ -710,6 +715,8 @@ export function createThreeRenderService(
               else draw();
             },
           );
+        if (shutter.wanted && more) shutter.take(renderer, frame, scene, camera);
+        else shutter.refuse();
       } finally {
         water.root.visible = surface;
         scene.matrixWorldAutoUpdate = auto;
@@ -758,6 +765,7 @@ export function createThreeRenderService(
       detail.dispose();
       delivery.dispose();
       frame?.dispose();
+      shutter.dispose();
       scanGlow.dispose();
       roomWater.dispose();
       curtains.dispose();

@@ -1,4 +1,13 @@
-import { DoubleSide, FrontSide, ShaderMaterial, Vector2, type Side } from 'three';
+import {
+  DoubleSide,
+  FrontSide,
+  ShaderMaterial,
+  Vector2,
+  Vector4,
+  type Side,
+  type Texture,
+} from 'three';
+import { CARD, DEVELOP, FRAME } from './photo';
 
 /** What the head has done so far. The same for the glass of a thing as for the rest. */
 export interface Laying {
@@ -12,6 +21,8 @@ export interface Laying {
   readonly heat: { value: number };
   /** 0 to 1 of what is there has come apart again. */
   readonly lost: { value: number };
+  /** What is on a photo. Null for everything else. */
+  readonly picture: { value: Texture | null };
 }
 
 export const laying = (): Laying => ({
@@ -20,6 +31,7 @@ export const laying = (): Laying => ({
   span: { value: new Vector2(-0.3, 0.3) },
   heat: { value: 0 },
   lost: { value: 0 },
+  picture: { value: null },
 });
 
 const vertexShader = /* glsl */ `
@@ -41,6 +53,11 @@ const fragmentShader = /* glsl */ `
   uniform vec2 span;
   varying vec3 at, way, toEye, tint;
   varying vec4 kind;
+  #ifdef PICTURED
+    uniform sampler2D picture;
+    uniform vec4 frame;
+    ${DEVELOP}
+  #endif
 
   float hash(vec3 p) {
     p = fract(p * 0.3183099 + vec3(0.1, 0.23, 0.37));
@@ -107,6 +124,15 @@ const fragmentShader = /* glsl */ `
 
     vec3 n = normalize(way) * (gl_FrontFacing ? 1.0 : -1.0);
     vec3 albedo = tint;
+    #ifdef PICTURED
+      /* A photo comes out of the machine with its colours still on their way. */
+      if (way.z > 0.7) {
+        vec2 on = vec2(at.x / ${CARD.wide.toFixed(4)} + 0.5, at.y / ${CARD.high.toFixed(4)});
+        albedo = texture2D(picture, on).rgb;
+        vec2 inner = step(frame.xy, on) * step(on, frame.zw);
+        if (inner.x * inner.y > 0.5) albedo = developed(albedo, 0.62 - 0.3 * heat);
+      }
+    #endif
     float metal = kind.x, rough = kind.y, glow = kind.z, weave = kind.w;
     /* Fine work, gone where it would be finer than the picture. */
     float px = length(fwidth(at));
@@ -171,7 +197,11 @@ export function printSkins(state: Laying): readonly [solid: ShaderMaterial, clea
       name: clear ? 'printed-glass' : 'printed',
       vertexShader,
       fragmentShader,
-      uniforms: { ...state, clear: { value: Number(clear) } },
+      uniforms: {
+        ...state,
+        clear: { value: Number(clear) },
+        frame: { value: new Vector4(...FRAME) },
+      },
       vertexColors: true,
       side,
       transparent: clear,

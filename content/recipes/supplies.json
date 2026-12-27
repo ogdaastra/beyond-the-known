@@ -1,6 +1,20 @@
 [
   {
     "schemaVersion": 1,
+    "id": "rcp_snapper",
+    "result": { "item": "itm_snapper", "count": 1 },
+    "ingredients": [
+      { "item": "itm_alloy_plate", "count": 1 },
+      { "item": "itm_fused_glass", "count": 1 },
+      { "item": "itm_amber_resin", "count": 2 }
+    ],
+    "group": "equipment",
+    "seconds": 3.4,
+    "power": 4,
+    "unlock": "materials"
+  },
+  {
+    "schemaVersion": 1,
     "id": "rcp_squeezebox",
     "result": { "item": "itm_squeezebox", "count": 1 },
     "ingredients": [

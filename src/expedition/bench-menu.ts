@@ -275,6 +275,7 @@ export class BenchMenu implements GameSystem {
     if (!plan) return panel;
     const { recipe, state, item, pieces } = plan;
     panel.append(...itemWords(kit, item));
+    panel.querySelector('.item-icon')?.replaceWith(works.picture(item));
     if (pieces) {
       const { found, needed } = pieces;
       panel.append(
@@ -311,15 +312,16 @@ export class BenchMenu implements GameSystem {
       make.toggleAttribute('data-working', mine);
       actions.append(make);
     }
-    actions.append(
-      button(
-        kit.tracked === recipe.id ? 'Stop tracking' : 'Track',
-        () => {
-          works.track(recipe);
-        },
-        'track',
-      ),
-    );
+    if (works.tracks(recipe))
+      actions.append(
+        button(
+          kit.tracked === recipe.id ? 'Stop tracking' : 'Track',
+          () => {
+            works.track(recipe);
+          },
+          'track',
+        ),
+      );
     panel.append(actions);
     if (state.blocked && !mine) panel.append(el('p', 'kit-blocked', reasons[state.blocked]));
     return panel;
