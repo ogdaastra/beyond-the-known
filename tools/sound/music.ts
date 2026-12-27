@@ -40,14 +40,18 @@ const sources: Readonly<Record<Name, (note: number, take: number) => From>> = {
   violas: (note) => strings(`Viola Section/susvib/ViolaEns_susvib_${called(note)}_v2_1.wav`),
   violins: (note) => strings(`Violin Section/susVib/VlnEns_susVib_${called(note)}_v1.wav`),
   fiddle: (note) => strings(`Solo Violin/Arco Vib/LLVln_ArcoVib_${called(note, 0)}_p.wav`),
-  flute: (note) => versilian('VSCO-2-CE', `Woodwinds/Flute/susNV/LDFlute_susNV_${called(note)}_v1_1.wav`),
+  flute: (note) =>
+    versilian('VSCO-2-CE', `Woodwinds/Flute/susNV/LDFlute_susNV_${called(note)}_v1_1.wav`),
   organ: (note) => versilian('VCSL', `${pipes}/NT5_Man3Quiet_${called(note)}_rr1.wav`),
   glass: (note) => {
     // Chimes are metal tubes. Under the lowest of them are bars with a soft mallet, and over the
     // highest are small bars with a hard one.
     if (note < 60) {
       const bar = note < 50 ? 57 : 60;
-      return versilian('VCSL', `${struck}/Vibraphone/Soft Mallets/Vibes_soft_${called(bar)}_v2_rr1_Main.wav`);
+      return versilian(
+        'VCSL',
+        `${struck}/Vibraphone/Soft Mallets/Vibes_soft_${called(bar)}_v2_rr1_Main.wav`,
+      );
     }
     if (note > 96) return versilian('VCSL', `${struck}/Glockenspiel/glock_medium_G6_01.wav`);
     return versilian('VCSL', `${struck}/Hand Chimes/sus_${called(note)}_r01_main.wav`);
@@ -129,7 +133,11 @@ function even(samples: Float32Array, from: number, to: number): Float32Array {
 
 /** A note that can go on for ever: the way in, a stretch that goes round, and a little of it again. */
 function held(note: Float32Array): Float32Array {
-  const [lead, lap, spare] = [LEAD * RATE, LAP * RATE, SPARE * RATE].map(round) as [number, number, number];
+  const [lead, lap, spare] = [LEAD * RATE, LAP * RATE, SPARE * RATE].map(round) as [
+    number,
+    number,
+    number,
+  ];
   // The last second is the bow leaving the string.
   const most = min(round(ROUND * RATE), note.length - lead - round(1.1 * RATE));
   if (most < 2.4 * RATE) throw new Error('Too short to hold');
@@ -164,7 +172,10 @@ function sung(note: number): { from: From; samples: Float32Array } {
   const [own, name] = goblets.reduce((best, one) =>
     abs(one[0] - note) < abs(best[0] - note) ? one : best,
   );
-  const from = versilian('VCSL', `Idiophones/Friction Idiophones/Wine Glasses/Sustains/Fast/${name}.wav`);
+  const from = versilian(
+    'VCSL',
+    `Idiophones/Friction Idiophones/Wine Glasses/Sustains/Fast/${name}.wav`,
+  );
   const all = tuned(from, hertzOf(own), hertzOf(note));
   const start = round((2.5 * RATE * hertzOf(own)) / hertzOf(note));
   const samples = all.slice(start, start + 6 * RATE);
@@ -184,7 +195,11 @@ const ownNote = (name: Name, note: number) => {
 };
 
 /** One recording as the game wants it. */
-function made(name: Name, note: number, take: number): { from: readonly From[]; samples: Float32Array } {
+function made(
+  name: Name,
+  note: number,
+  take: number,
+): { from: readonly From[]; samples: Float32Array } {
   const from = sources[name](note, take);
   const player: Player = players[name];
   if (beaten.includes(name)) {
@@ -206,7 +221,9 @@ function made(name: Name, note: number, take: number): { from: readonly From[]; 
 }
 
 /** Everything that the music is played on. With `only`, just one of the instruments is made. */
-export function band(only?: string): Map<string, { sides: Float32Array[]; from: readonly From[] }[]> {
+export function band(
+  only?: string,
+): Map<string, { sides: Float32Array[]; from: readonly From[] }[]> {
   const all = new Map<string, { sides: Float32Array[]; from: readonly From[] }[]>();
   for (const name of Object.keys(players) as Name[]) {
     const { notes, takes = 1 }: Player = players[name];

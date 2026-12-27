@@ -200,6 +200,8 @@ export class WebAudio implements AudioService, GameSystem {
   private placeIn = 0;
   private services?: Pick<GameServices, 'bus' | 'world' | 'clock' | 'physics' | 'sky'>;
   private bed: AudioHandle | null = null;
+  /** The old record that plays in a home. */
+  private tape: { readonly cue: AudioCueId; readonly handle: AudioHandle | null } | null = null;
   private desired: AudioCueId | null = null;
   private level = 1;
   private gentle = false;
@@ -370,9 +372,14 @@ export class WebAudio implements AudioService, GameSystem {
       }),
       bus.on('save:loaded', () => {
         this.score?.reset();
+        this.eject(0.5);
       }),
       bus.on('audio:cue', ({ cue, position }) => {
-        this.play(cue, position ? { position } : {});
+        const handle = this.play(cue, position ? { position } : {});
+        if (!cue.startsWith('tape_')) return;
+        // One at a time. The button that stops it is a cue like the rest.
+        this.eject(0.12);
+        this.tape = cue === 'tape_stop' ? null : { cue, handle };
       }),
       bus.on('discovery:recorded', () => {
         this.play(audioCueId('journal_entry'));
@@ -737,6 +744,15 @@ export class WebAudio implements AudioService, GameSystem {
     const led = this.lead(cue, options);
     if (text) this.describe(cue, text, led?.where(this.position) ?? options.position);
     return this.start(cue, options, undefined, undefined, undefined, led);
+  }
+
+  /** Two minutes of music take as much room as everything else that is here, so it is put away. */
+  private eject(seconds: number): void {
+    const { tape } = this;
+    this.tape = null;
+    if (!tape) return;
+    tape.handle?.stop(seconds);
+    for (const take of recorded.get(tape.cue)?.takes ?? []) this.library?.release(take);
   }
 
   /** Something with a place comes the way that is open to it. */

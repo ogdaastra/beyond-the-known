@@ -57,7 +57,9 @@ export function decode(
   const bytes = execFileSync(
     'ffmpeg',
     [
-      ...['-v', 'error', '-i', path, '-ac', String(channels), '-ar', String(RATE)],
+      // The rest of a long tape is not even read.
+      ...['-v', 'error', ...(to ? ['-t', String(to + 1)] : [])],
+      ...['-i', path, '-ac', String(channels), '-ar', String(RATE)],
       // Cut after the filters, so that they have settled by then.
       ...['-af', [...filters, `atrim=${String(from)}${to ? `:${String(to)}` : ''}`].join(',')],
       ...['-f', 'f32le', '-'],

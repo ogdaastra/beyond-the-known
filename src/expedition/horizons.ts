@@ -74,6 +74,7 @@ import type { Pose } from './strider';
 import type { Plate } from './printer';
 import { fabricatorSite, type Site } from './wall-projector';
 import type { Bed } from './waking';
+import { TapePlayer } from './tapes';
 
 /** Things aboard her that other parts of the game know how to run. */
 export type Bench = 'galley' | 'bench' | 'laboratory';
@@ -167,8 +168,6 @@ const STAGE = 25;
 const HORN = 2.4;
 /** Seconds for which an order to the engines is shown to somebody in the seat. */
 const SHOWN = 2.6;
-const TAPES = 3;
-const TAPE_SECONDS = 15;
 const WORDLESS = 16;
 const SHOVE = 0.015;
 
@@ -269,8 +268,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   private horn = 0;
   /** Seconds since anything stood in her way. */
   private free = 0;
-  private tape = 0;
-  private playing = 0;
+  private readonly tapes = new TapePlayer();
   private built = 0;
   private asked = false;
   /** What the things aboard answered to a look when it was last worked out. */
@@ -608,7 +606,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       chart: () => ({ text: this.waters(motion) }),
       board: () => this.boardLabel(vessel, ship),
       galley: powered('Cook something'),
-      music: () => ({ text: this.playing > this.now ? 'Tape player · playing' : 'Play a tape' }),
+      music: () => ({ text: this.tapes.label(this.now) }),
       bunk: () =>
         motion.speed > AT_REST && !this.course
           ? { text: 'Bring her to a stop before you lie down', blocked: true }
@@ -943,13 +941,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   }
 
   private play(): void {
-    if (this.playing > this.now) {
-      this.notify('Let it finish. It is a good one.');
-      return;
-    }
-    this.tape = (this.tape % TAPES) + 1;
-    this.playing = this.now + TAPE_SECONDS;
-    this.cue(`tape_${String(this.tape)}`);
+    this.cue(this.tapes.press(this.now));
   }
 
   /** The drive in the rack and the one that the player has change places. */
@@ -1854,6 +1846,8 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       services.bus.emit('engine:load', { engine: 'horizon', load: motion.load, noise: 1 });
     else this.sound(works.on.drive ? 0.06 + 0.94 * motion.load : 0, motion.noise);
     if (this.inside) this.enclose(!this.outdoors, works.on.house);
+    // It is heard all through her, and by nobody who has left.
+    else if (this.tapes.playing(this.now)) this.cue(this.tapes.stop());
     this.report(this.inside && this.wheel ? this.gauges(vessel, ship) : null);
     this.prompt(dt, 'Get up', [
       ['move_forward', 'ahead'],
@@ -1904,7 +1898,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       anchor && Math.round(anchor.chain),
       works.on.house,
       works.on.drive,
-      this.playing > this.now,
+      this.tapes.playing(this.now),
       Math.ceil(vessel.hull * 100),
       this.heldBy(vessel)?.charge.toFixed(2),
       vessel.cradle?.charge.toFixed(2),

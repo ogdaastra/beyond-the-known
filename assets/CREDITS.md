@@ -1085,6 +1085,22 @@ written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Cha
 
 <!-- end of world -->
 
+### Old records for the tape players
+
+Gramophone records from 1915 to 1922, which are in the public domain, and so is what they play.
+
+<!-- recordings: records -->
+
+| Asset                                    | Source                                                                                                    | Author                                | Licence       |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------- |
+| `audio/recorded/records/cello-1.ogg`     | https://archive.org/details/78_berceuse_herman-sandby-robert-gayler-godard_gbia0197122a                   | Herman Sandby and Robert Gayler, 1915 | Public domain |
+| `audio/recorded/records/rag-1.ogg`       | https://archive.org/details/78_12th-street-rag_rega-dance-orchestra-joe-green-euday-l-bowman_gbia0454222b | Rega Dance Orchestra, 1920            | Public domain |
+| `audio/recorded/records/piano-1.ogg`     | https://archive.org/details/78_a-peruvian-triste-b-pan-american-waltz_carlos-valderrama_gbia0001886a      | Carlos Valderrama, 1920               | Public domain |
+| `audio/recorded/records/accordion-1.ogg` | https://archive.org/details/78_danube-waves_boudini-brothers-ivanovici_gbia0395179b                       | Boudini Brothers, 1922                | Public domain |
+| `audio/recorded/records/trio-1.ogg`      | https://archive.org/details/78_serenade_the-fleming-trio-fr-schubert-liszt_gbia0192164a                   | The Fleming Trio, 1918                | Public domain |
+
+<!-- end of records -->
+
 ### The instruments that the music is played on
 
 <!-- recordings: music -->
@@ -1248,6 +1264,6 @@ They reuse the credited coastal sand map and add no downloaded artwork.
 
 The three-note field phrases and their light patterns are self-made in
 `content/discoveries/`, `src/audio/score.ts` and `src/rendering/site-light.ts`.
-They use synthesised tones and the existing lighting batch, with no new files to download.
+They are played on the glasses listed above, and use the existing lighting batch.
 
 The underwater bands in `src/rendering/site-light.ts` are self-made shader effects using the same light batch.
