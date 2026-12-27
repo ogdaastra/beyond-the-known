@@ -398,7 +398,8 @@ export class Burble {
         plumes = 0.75 + 0.25 * sin(time * 2.1);
         tilt = 0.32 * clamp(lean * 2.2, -1, 1);
         glow = 0.6 + 0.2 * sin(time * 2.1);
-        if (this.wait <= 0) {
+        if (far > 4.5) this.become('coming');
+        else if (this.wait <= 0) {
           if (this.asked >= ASKED + min(this.strokes, 3)) {
             this.drops = !!this.present;
             if (!this.settles(far, eye)) this.leave(70);
@@ -408,7 +409,6 @@ export class Burble {
             this.wait = 7.5 + 3 * chance(time);
           }
         }
-        if (this.mood === 'asking' && far > 4.5) this.become('coming');
         if (visitor.craft || !this.company(far, home)) this.part();
         break;
       }
