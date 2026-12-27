@@ -30,20 +30,39 @@ export const seaWaves = `
   uniform float seaRough;
   uniform sampler2D seaReach;
   uniform vec4 seaLee;
+  // What the chart has here: how much of their height is left, and how much they break.
+  vec2 seaHeld(vec2 p) {
+    vec2 held = texture2D(seaReach, (p - ${float(CHART.min)}) / ${float(CHART.pitch * CHART.size)}).rg;
+    if (seaLee.w > 0.0) held.r *= 0.2 + 0.8 * smoothstep(seaLee.z, seaLee.w, distance(p, seaLee.xy));
+    return held;
+  }
+  // Only how high it stands, for everything that is painted in the sea or close over it.
+  float seaRise(vec2 p) {
+    vec2 held = seaHeld(p);
+    float share = seaRough * held.r;
+    if (share < 0.002) return 0.0;
+    float lean = ${float(LEAN)} + ${float(SURF_LEAN)} * held.g;
+    float sum = 0.0;
+    for (int i = 0; i < ${TRAINS.length}; i++) {
+      float t = dot(seaTrains[i].xy, p) + seaTrains[i].z;
+      sum += seaTrains[i].w * (cos(t + lean * (1.0 - cos(t))) - ${float(LEAN_MEAN)});
+    }
+    float high = share * sum;
+    return high + ${float(SHARP)} * (high * high - share * share * ${float(SPREAD)});
+  }
   // How high the water stands, how it slopes, and how much a crest breaks. The short waves are left
   // out far off, where the surface has too few corners to show them.
   vec4 seaWave(vec2 p, float far) {
-    vec2 held = texture2D(seaReach, (p - ${float(CHART.min)}) / ${float(CHART.pitch * CHART.size)}).rg;
-    if (seaLee.w > 0.0) held.r *= 0.2 + 0.8 * smoothstep(seaLee.z, seaLee.w, distance(p, seaLee.xy));
+    vec2 held = seaHeld(p);
     // The last ring lies flat, and so does everything past it.
-    float share = seaRough * held.r * (1.0 - smoothstep(420.0, 690.0, far));
+    float share = seaRough * held.r * (1.0 - smoothstep(300.0, 500.0, far));
     if (share < 0.002) return vec4(0.0);
     float lean = ${float(LEAN)} + ${float(SURF_LEAN)} * held.g;
     float sum = 0.0;
     vec2 slope = vec2(0.0);
     for (int i = 0; i < ${TRAINS.length}; i++) {
       vec4 train = seaTrains[i];
-      float high = train.w * (1.0 - smoothstep(31.0, 63.0, far * length(train.xy)));
+      float high = train.w * (1.0 - smoothstep(23.0, 46.0, far * length(train.xy)));
       float t = dot(train.xy, p) + train.z;
       float q = t + lean * (1.0 - cos(t));
       sum += high * (cos(q) - ${float(LEAN_MEAN)});
@@ -101,12 +120,12 @@ export function createWaveUniforms() {
 export const SNAP = 4;
 /** Half the width of each square ring, and the size of its cells, in metres. */
 const rings = [
-  { half: 12, cell: 0.5 },
-  { half: 32, cell: 1 },
-  { half: 80, cell: 2 },
-  { half: 176, cell: 4 },
-  { half: 352, cell: 8 },
-  { half: 704, cell: 16 },
+  { half: 8, cell: 0.5 },
+  { half: 20, cell: 1 },
+  { half: 56, cell: 2 },
+  { half: 128, cell: 4 },
+  { half: 256, cell: 8 },
+  { half: 512, cell: 16 },
 ] as const;
 /** Everything past the last ring is flat, and lost in the haze. */
 const FAR = 6000;

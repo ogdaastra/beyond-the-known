@@ -14,6 +14,7 @@ import { causticMap } from './caustics';
 import { createDiveLight, lamp } from './dive-light';
 import { createRooms, roomUniforms } from './deep-rooms';
 import { FAINT, seaLoss, seaOptics, seaWater } from './sea-optics';
+import type { Waves } from '../core';
 import { createWaveUniforms, seaWaves } from './sea-waves';
 
 // Bound the cost of the optional floor treatment. All rectangles still get a
@@ -28,8 +29,9 @@ const seaFind = `
     return all(greaterThanEqual(p, rect.xy)) && all(lessThan(p, rect.zw));
   }
   float seaDepthAt(vec3 p) {
-    // Only what is close to the level of the open sea can come out of it, or go under.
-    if (seaRough > 0.0 && abs(p.y) < 3.2) p.y -= seaWave(p.xz, 0.0).x;
+    // Only what is close to the level of the open sea can come out of it, or go under. Further down
+    // it makes less and less of a difference.
+    if (seaRough > 0.0 && p.y < 2.8 && p.y > -5.0) p.y -= seaRise(p.xz) * smoothstep(-5.0, -2.0, p.y);
     if (p.y >= seaTop || seaCount == 0) return 0.0;
     if (p.y < seaLevel[0] && seaContains(seaBounds[0], p.xz)) return seaLevel[0] - p.y;
     if (p.y >= seaRestTop) return 0.0;
@@ -258,7 +260,9 @@ export function createSeaLight() {
     dive,
     rooms,
     /** Take over where the waves have got to. */
-    follow: waves.follow,
+    follow: (next: Waves) => {
+      waves.follow(next);
+    },
     murk,
     weave,
     /** Turn the sun's rays as the surface does. A low sun still shines well down into the water. */

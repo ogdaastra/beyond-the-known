@@ -504,7 +504,7 @@ describe('storm waves', () => {
     const [fx, , fz] = feet();
     go(6, undefined, SEAWARD[0] > 0 ? 'move_back' : 'move_forward');
     const [gx, , gz] = feet();
-    expect(Math.hypot((gx ?? 0) - (fx ?? 0), (gz ?? 0) - (fz ?? 0))).toBeGreaterThan(3);
+    expect(Math.hypot(gx - fx, gz - fz)).toBeGreaterThan(3);
   });
 
   it('are gentle for whoever asked for less motion, and gone in fair weather', async () => {

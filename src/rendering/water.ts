@@ -29,8 +29,8 @@ type WaterPicture =
 
 /** The level of the open sea. Waves only stand on that, and not on a lake. */
 const OPEN_SEA = 0;
-/** Over this share of a full storm the surface is too broken to show the land in it. */
-export const BROKEN = 0.14;
+/** Over this share of a full storm, as in any rain, the surface is too broken to show the land in it. */
+export const BROKEN = 0.06;
 
 /** Authored rectangles share one plane and one material. Opaque terrain masks the banks. */
 export function createWater(
@@ -189,7 +189,7 @@ export function createWater(
             vec4 clip = seaMirrorFrame * vec4(point + bounce * 26.0, 1.0);
             vec2 at = clip.xy / clip.w * 0.5 + 0.5;
             float held = smoothstep(0.0, 0.03, min(min(at.x, 1.0 - at.x), min(at.y, 1.0 - at.y)));
-            above = mix(above, texture2D(seaMirror, at).rgb, held * (1.0 - smoothstep(0.02, ${BROKEN.toFixed(2)}, seaRough)));
+            above = mix(above, texture2D(seaMirror, at).rgb, held * (1.0 - smoothstep(0.01, ${BROKEN.toFixed(2)}, seaRough)));
           }
           float hour = seaSun;
           vec3 body = seaOpenHue(6.0 + 5.0 * smoothstep(1.0, 40.0, path)) * 0.9 * hour;
@@ -336,7 +336,15 @@ export function createWater(
       submerged: boolean,
       ...picture: WaterPicture
     ) {
-      view.draw(renderer, scene, camera, root, submerged, (waves?.height ?? 0) > BROKEN, ...picture);
+      view.draw(
+        renderer,
+        scene,
+        camera,
+        root,
+        submerged,
+        (waves?.height ?? 0) > BROKEN,
+        ...picture,
+      );
     },
     setRippleMap(map: Texture) {
       rippleMap.value = map;

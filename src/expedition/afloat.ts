@@ -106,8 +106,15 @@ export class Moored {
     this.look(waves, position, heading, still);
     const { at, local, turn } = this;
     for (const part of this.parts) {
-      local.set(...part.at).applyQuaternion(turn).add(at);
-      physics.moveCollider(part.handle, [local.x, local.y, local.z], [turn.x, turn.y, turn.z, turn.w]);
+      local
+        .set(...part.at)
+        .applyQuaternion(turn)
+        .add(at);
+      physics.moveCollider(
+        part.handle,
+        [local.x, local.y, local.z],
+        [turn.x, turn.y, turn.z, turn.w],
+      );
     }
   }
 
@@ -130,9 +137,15 @@ export class Moored {
     was.turn.copy(turn);
     this.look(waves, position, heading, still);
     // Where they are on it as it lies now, and where that goes to.
-    local.set(...feet).sub(was.at).applyQuaternion(was.turn.clone().invert());
+    local
+      .set(...feet)
+      .sub(was.at)
+      .applyQuaternion(was.turn.clone().invert());
     let [met, stands] = [false, false];
-    for (const { at: [x, y, z], half } of this.parts) {
+    for (const {
+      at: [x, y, z],
+      half,
+    } of this.parts) {
       const [dx, dz] = [Math.abs(local.x - x) - half[0], Math.abs(local.z - z) - half[2]];
       const near = hypot(max(0, dx), max(0, dz)) < ROUND;
       const over = local.y - (y + half[1]);

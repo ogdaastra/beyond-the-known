@@ -12,10 +12,10 @@ const sea = (height = 1, reach = 255, surf = 0) => {
 };
 const out: [number, number, number] = [0, 0, 0];
 
-it('leaves the sea flat in fair weather, and nearly flat in a shower', () => {
+it('leaves the sea flat in fair weather and in rain', () => {
   expect(heightOf(0)).toBe(0);
-  expect(heightOf(0.1)).toBe(0);
-  expect(heightOf(0.25)).toBeLessThan(0.12);
+  expect(heightOf(0.25)).toBe(0);
+  expect(heightOf(0.5)).toBeGreaterThan(0.15);
   expect(heightOf(1)).toBe(1);
   expect(sea(0).at(3, 8)).toEqual({ rise: 0, rate: 0, slope: [0, 0], breaks: 0 });
   // Nobody knows yet where the land is.

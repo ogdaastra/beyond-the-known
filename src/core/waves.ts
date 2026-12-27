@@ -76,8 +76,11 @@ const FROTH = 1.1;
 const DRIFT = 0.1;
 const DRIFTS = 3;
 
-/** How high the sea stands for how rough it is: nothing in fair weather, and little in a shower. */
-export const heightOf = (rough: number): number => max(0, min(1, (rough - 0.1) / 0.9)) ** 1.35;
+/** How rough the sea has to be for any waves: more than in a shower. */
+const RISES = 0.26;
+/** How high the sea stands for how rough it is: nothing in fair weather, and nothing in rain. */
+export const heightOf = (rough: number): number =>
+  max(0, min(1, (rough - RISES) / (1 - RISES))) ** 1.35;
 
 /** Where waves get to: a chart of the whole sea, made by tools/terrain/open-sea.ts. */
 export interface OpenSea {

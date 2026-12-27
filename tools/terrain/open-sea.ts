@@ -39,7 +39,10 @@ export function openSea(depth: Depth): Uint8Array<ArrayBuffer> {
         [-1, 1],
         [1, 1],
       ] as const)
-        least = Math.min(least, depth(place(i) + u * (pitch / 2 - 0.1), place(j) + v * (pitch / 2 - 0.1)));
+        least = Math.min(
+          least,
+          depth(place(i) + u * (pitch / 2 - 0.1), place(j) + v * (pitch / 2 - 0.1)),
+        );
       depths[at(i, j)] = least;
     }
 
@@ -79,7 +82,7 @@ export function openSea(depth: Depth): Uint8Array<ArrayBuffer> {
       for (const aside of spread) {
         const [u, v] = [-Math.cos(bearing + aside), -Math.sin(bearing + aside)];
         let kept = 1;
-        for (let far = pitch; far < LEE[1] && kept > 0; far += 1.5 * pitch) {
+        for (let far: number = pitch; far < LEE[1] && kept > 0; far += 1.5 * pitch) {
           const [a, b] = [Math.round(i + (u * far) / pitch), Math.round(j + (v * far) / pitch)];
           if (a < 0 || b < 0 || a >= size || b >= size) break;
           const shut = 1 - smooth(depths[at(a, b)] ?? 0, 0.3, 3.5);
@@ -98,7 +101,8 @@ export function openSea(depth: Depth): Uint8Array<ArrayBuffer> {
       const n = at(i, j);
       // Evened out over the points beside it, so that no shadow has an edge.
       let open = 0;
-      for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) open += (reach[at(i + u, j + v)] ?? 0) / 9;
+      for (const u of [-1, 0, 1])
+        for (const v of [-1, 0, 1]) open += (reach[at(i + u, j + v)] ?? 0) / 9;
       const deep = depths[n] ?? 0;
       const near = smooth(off[n] ?? 0, ...KEEPS_OFF);
       points[2 * n] = Math.round(255 * open * near * smooth(deep, ...HOLDS));
