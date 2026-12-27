@@ -167,8 +167,7 @@ it('lets both panners reach an ear at the same moment while one takes over', () 
   }
   expect(both).toBeGreaterThan(40);
   // Whoever looks ahead again hears it as it is, without anything between two samples.
-  for (const i of [0, 1])
+  for (const [i, { holds }] of panners.entries())
     if (heard(i, 3))
-      for (const ear of [0, 1] as const)
-        expect(48000 * (panners[i]?.holds[ear].slid(3, 0.001) ?? NaN)).toBeCloseTo(48, 1);
+      for (const hold of holds) expect(48000 * hold.slid(3, 0.001)).toBeCloseTo(48, 1);
 });
