@@ -1,4 +1,5 @@
 import type { DreamSound } from '../contracts';
+import { lasting } from './fine';
 import type { SoundLayer } from './layer';
 import type { Library } from './library';
 import { animalRecordings } from './recorded/animals';
@@ -126,7 +127,8 @@ export class DreamVoice implements SoundLayer {
       own.gain.value = level;
       source.connect(own);
       for (const node of to) own.connect(node);
-      source.start(at);
+      if (loop) source.start(at);
+      else source.start(at, 0, lasting(buffer.duration, speed));
       sources.push(source);
     };
     play(WATER, { level: LOUD.water, to: [shut], loop: true });

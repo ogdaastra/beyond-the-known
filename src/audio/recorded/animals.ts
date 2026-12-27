@@ -1,5 +1,5 @@
 import type { AudioCueId } from '../../contracts';
-import { cue, spoken, takes, type Recorded } from './recording';
+import { cue, far, spoken, takes, type Recorded } from './recording';
 
 /**
  * Everything alive. No microphone has been near any of these, so each is put together from animals of
@@ -104,6 +104,11 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     wet: true,
     late: true,
   }),
+  // The very large, from the one depth that lets them through (far-calls.ts).
+  cue('far_giant', { takes: takes('animals/giant-far', 3), gain: 0.28, ...far }),
+  cue('far_hoop', { takes: takes('animals/hoop-call', 2), gain: 0.21, ...far }),
+  cue('far_over', { takes: takes('animals/over-call', 2), gain: 0.25, ...far }),
+  cue('far_trill', { takes: takes('animals/stoop-far', 2), gain: 0.25, ...far }),
   // The very large.
   ...spoken('giant_far', 'Far off, a long low call. It takes a while to end.', {
     takes: takes('animals/giant-far', 3),
