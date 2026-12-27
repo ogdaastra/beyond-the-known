@@ -472,6 +472,11 @@ export class FirstPersonKit implements GameSystem {
   get pane(): Mask['pane'] | null {
     return this.mask?.pane ?? null;
   }
+  /** They are eating, drinking or binding a wound. */
+  get supplying(): boolean {
+    return !!this.byHand?.busy;
+  }
+
   /** Their mask is over their face. */
   get masked(): boolean {
     return (this.mask?.worn ?? 0) > 0.5;

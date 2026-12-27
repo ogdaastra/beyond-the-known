@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_fare_dodger",
+  "name": "Fare dodger",
+  "regions": [
+    "arrival_basin",
+    "submerged_ruins",
+    "drowned_expanse",
+    "the_fracture",
+    "silent_city",
+    "the_hollow"
+  ],
+  "scanDiscovery": "basin_fare_dodgers",
+  "habit": "rides_along",
+  "spoilerTier": 0
+}

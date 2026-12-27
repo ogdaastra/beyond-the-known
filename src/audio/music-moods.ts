@@ -27,6 +27,8 @@ export interface Piece {
   /** The loudest it gets, so that small moments stay small. */
   readonly peak: number;
   readonly caption: string;
+  /** Which of the phrases it is made of, for somebody who may hum it afterwards. */
+  readonly tune?: number;
 }
 
 /** G A B D E, the five notes that the recorded piano uses. Any of them can be heard together. */
@@ -294,7 +296,10 @@ function rest(page: Page): Omit<Piece, 'notes'> {
     if (i !== 3)
       page.add('glass', 2.1 * span + i * 2.9, degree, 1, 4.8, 0.34 - 0.03 * i, 0.1 * i - 0.2);
   }
-  return { seconds: 4 * span + 4, peak: 0.26, caption: 'Music · a few warm notes.' };
+  return {
+    ...{ seconds: 4 * span + 4, peak: 0.26, caption: 'Music · a few warm notes.' },
+    tune: phrases.indexOf(line),
+  };
 }
 
 const pieces: Readonly<Record<Exclude<Mood, 'major'>, (page: Page) => Omit<Piece, 'notes'>>> = {

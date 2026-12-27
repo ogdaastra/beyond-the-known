@@ -70,6 +70,9 @@ export class Music implements SoundLayer {
     if (!this.level) this.stop(0.1);
   }
 
+  /** The phrase that was played to them last at home, or null. */
+  tune: number | null = null;
+
   /** What is being played, or is about to be. */
   get playing(): Mood | null {
     if (this.waiting) return this.waiting;
@@ -106,6 +109,7 @@ export class Music implements SoundLayer {
         };
         source.start();
         this.piece = playing;
+        this.tune = piece.tune ?? this.tune;
         this.roomUntil = playing.until;
         this.makeRoom(seconds, 0.12);
         this.caption(piece.caption);

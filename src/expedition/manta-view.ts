@@ -132,6 +132,13 @@ const flex = /* glsl */ `
       + fine * (0.6 * span + edge);
   }
 `;
+/** The same bend for whoever swims under one: a share of what the tip moves by, `x` to either side. */
+export function wingBend(x: number): number {
+  const span = Math.max(0, Math.min(1.1, (Math.abs(x) - 1.05) / 1.37));
+  return span * span * (1.6 - 0.6 * span);
+}
+/** Metres that the tips rise while they wait for a swell. */
+export const GATHERS = 0.42;
 interface Bend {
   readonly stroke: { readonly value: Vector4 };
   readonly flaps: { readonly value: Vector2 };
@@ -487,7 +494,7 @@ export class MantaView {
       const lift = Math.min(1, frame.speed / 8);
       stroke.value.x = (stroke.value.x + dt * (0.8 + 4.2 * effort)) % (Math.PI * 2);
       stroke.value.y = 0.025 + 0.2 * effort;
-      stroke.value.z = 0.1 * lift - 0.16 * rise + clamp(lifting * 0.2, 0.16) + 0.42 * frame.beat;
+      stroke.value.z = 0.1 * lift - 0.16 * rise + clamp(lifting * 0.2, 0.16) + GATHERS * frame.beat;
       stroke.value.w = clamp(turning * 0.15, 0.2);
       const nose = clamp(lifting * 0.16, 0.12) + 0.05 * rise;
       const bank = clamp(turning * 0.1, 0.13);

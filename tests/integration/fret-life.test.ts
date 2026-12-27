@@ -19,12 +19,8 @@ async function atGlass(at: Vec3, rooms: readonly string[], seed = 3) {
   const { panes, state, sea, camera } = house;
   const here = house;
   const cues: string[] = [];
-  const add = here.services.bus.emit.bind(here.services.bus);
-  Object.assign(here.services.bus, {
-    emit: (name, data) => {
-      if (name === 'audio:cue') cues.push((data as { cue: string }).cue);
-      add(name, data);
-    },
+  here.services.bus.on('audio:cue', ({ cue }) => {
+    cues.push(cue);
   });
   // A pane with open water before it, as somebody would choose to look out of.
   const pane = panes.find(

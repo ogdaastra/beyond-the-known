@@ -813,7 +813,12 @@
     "species": "Planiclinus comes",
     "observation": "Broad and flat. It comes in from the side and keeps level with a vehicle, with one eye turned to the glass, for minutes at a time if you go slowly. Speed or thunder sends it off. It likes to settle under a parked hull.",
     "trigger": "scan",
-    "relatedDiscoveries": ["basin_lamp_company", "basin_hooked_feeder", "way_slabs"],
+    "relatedDiscoveries": [
+      "basin_lamp_company",
+      "basin_hooked_feeder",
+      "way_slabs",
+      "basin_fare_dodgers"
+    ],
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 0
