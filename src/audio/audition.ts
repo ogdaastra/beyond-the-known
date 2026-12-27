@@ -17,9 +17,12 @@ const WAVE = 3;
 const LIFT = 40;
 /** Seconds to go over from one pair of ears to another. */
 const OVER = 0.02;
-/** Claws and a dry brush: every tone there is, and a hundred beginnings. */
-const takes = ['animals/picker-patter-1', 'tools/brush-1', 'animals/picker-patter-2'] as const;
-const LEVEL = 0.5;
+/** Small claws and nothing else: high tones enough to tell heads apart, and a hundred beginnings. */
+const takes = [1, 2, 3].map((take) => `animals/picker-patter-${String(take)}`);
+/** Seconds that each take dies away for. The next one begins in there, so that the feet never stop. */
+const FADES = 0.35;
+/** Sharp little steps: the loudest of them reach 0.9 before they have a direction. */
+const LEVEL = 1;
 
 /** Where it is, so many seconds after it began in front of them. */
 export function whereAt(seconds: number): readonly [turn: number, lift: number] {
@@ -132,15 +135,18 @@ export class EarAudition implements Audition {
     const parts = (await Promise.all(takes.map(this.load))).filter((take) => take !== null);
     const [first] = parts;
     if (!first) throw new Error('There is nothing to hear');
-    const whole = context.createBuffer(
-      1,
-      parts.reduce((sum, { length }) => sum + length, 0),
-      first.sampleRate,
-    );
+    const rate = first.sampleRate;
+    const lapse = Math.round(FADES * rate);
+    const length = parts.reduce((sum, part) => sum + part.length - lapse, 0);
+    const whole = context.createBuffer(1, length, rate);
+    const mix = whole.getChannelData(0);
     let at = 0;
     for (const part of parts) {
-      whole.copyToChannel(part.getChannelData(0), 0, at);
-      at += part.length;
+      for (const [i, value] of part.getChannelData(0).entries()) {
+        const to = (at + i) % length;
+        mix[to] = (mix[to] ?? 0) + value;
+      }
+      at += part.length - lapse;
     }
     source.buffer = whole;
     source.loop = true;
