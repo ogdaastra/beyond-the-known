@@ -10,7 +10,7 @@ import type { GameServices, Vec3 } from '../contracts';
 import { Carver, blend, curve, lumps, shade, smooth, type Triple } from './carve';
 import { whelk } from './early-finds';
 import type { Expedition } from './expedition';
-import { findSkin } from './find-skin';
+import { findSkin, type FindLook } from './find-skin';
 
 const { abs, cos, max, PI, sin, sqrt } = Math;
 
@@ -143,6 +143,9 @@ const kindOf = (icon: string): Keepsake => {
   return kind;
 };
 
+/** What it is painted with. */
+export const keepsakeLook = (icon: string): FindLook => kindOf(icon).glow ?? { chips: 0 };
+
 /** In metres, with its middle at its origin. */
 export function keepsake(icon: string): BufferGeometry {
   const { draw, size, turn = [0, 0, 0] } = kindOf(icon);
@@ -219,7 +222,7 @@ export class Keepsakes {
     let shape = this.shapes.get(icon);
     if (!shape) this.shapes.set(icon, (shape = keepsake(icon)));
     let skin = this.skins.get(icon);
-    if (!skin) this.skins.set(icon, (skin = findSkin(kindOf(icon).glow ?? { chips: 0 })));
+    if (!skin) this.skins.set(icon, (skin = findSkin(keepsakeLook(icon))));
     if (!this.mesh) {
       // One of a batch, like all other finds, so that it is painted by what is already there.
       this.mesh = new InstancedMesh(shape, skin, 1);

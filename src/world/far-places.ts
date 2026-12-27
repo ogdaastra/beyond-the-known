@@ -1,4 +1,5 @@
 import type { Vec2, Vec3 } from '../contracts';
+import { HOARD } from '../core/hoard';
 import { drowned, ledges, ribs, seat } from './basin/plan';
 import { standing } from './descent/plan';
 import { duct, pylons, splinters, vault } from './expanse/plan';
@@ -134,6 +135,8 @@ export const farPlaces: readonly Clear[] = [
   ...ways.flatMap((way) => way.map(([x, y, z, half]) => round([x, y, z], half))),
   ...rise.flatMap((pipe) => pipe.map(([x, y, z, r]) => round([x, y - r, z], r))),
   round(post.at, 7),
+  // What was lost and has been put in order.
+  round([HOARD.at[0], HOARD.y, HOARD.at[1]], HOARD.radius + 1.2),
   // The river under the land, with the hole that it goes in by, and what else leads on through the sea.
   ...streams.flatMap(({ line, under: covered }) =>
     covered
