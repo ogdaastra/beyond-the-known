@@ -540,6 +540,26 @@ export interface Looming {
   readonly strange?: number;
 }
 
+/** Writes where a part of something is now. */
+export type Whereabout = (out: [number, number, number]) => void;
+
+/**
+ * Something so large that its parts are heard one by one, just because it is there: a heart in one
+ * place, and the water that a tail or a fin moves in others.
+ */
+export interface LargeBody {
+  /** Metres to the nearest part of it, or Infinity while there is nobody to hear it. */
+  readonly far: number;
+  /** How far it holds itself still because it is about to open its mouth, from 0 to 1. */
+  readonly still: number;
+  /** Seconds from one beat of its heart to the next, and how fast each is played. Larger is slower. */
+  readonly beats: number;
+  readonly pace: number;
+  readonly chest: Whereabout;
+  /** What pushes water, and the one that says most about its length first. */
+  readonly limbs: readonly Whereabout[];
+}
+
 /** Something so heavy that rock carries it further than water does, to a hand on that rock. */
 export interface Shaker {
   readonly at: Vec3;
@@ -877,6 +897,8 @@ export interface PlayOptions {
   /** The water itself brings it here, over any distance. Rock on the way is nothing to it. */
   readonly direct?: boolean;
   readonly voice?: Speaker;
+  /** Where whoever made it is from then on. A long call moves along with the mouth that it leaves. */
+  readonly along?: () => Vec3;
 }
 
 export interface AudioHandle {

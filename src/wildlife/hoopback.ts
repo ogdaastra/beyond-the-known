@@ -31,6 +31,8 @@ export function pause(at: number, beat: number): number {
 export class Hoopback {
   readonly position: Point = [0, 0, 0];
   readonly nose: Point = [0, 0, 1];
+  /** Where its voice comes out. */
+  readonly mouth: Point = [0, 0, 0];
   readonly feet: readonly Foot[] = Array.from({ length: LEGS }, () => ({
     at: [0, 0, 0],
     from: [0, 0, 0],
@@ -125,6 +127,7 @@ export class Hoopback {
     nose[1] = up;
     nose[2] = cos(this.heading) * level;
 
+    for (const k of [0, 1, 2] as const) this.mouth[k] = p[k] + nose[k] * 6;
     let least = Infinity;
     this.balls.forEach(({ at: spot }, i) => {
       const along = [4.2, 1.6, -1, -3.4][i] ?? 0;

@@ -47,6 +47,12 @@ export const loudCues: ReadonlySet<AudioCueId> = new Set([
   ...farCues.map(audioCueId),
 ]);
 
+/**
+ * What a large body does by itself. The hush before a roar is when it is heard best, so it does not go
+ * quiet with the world, but it warns nobody of anything.
+ */
+export const bodyCues = both('giant_heart');
+
 /** What makes somebody jump. It can be asked to come more gently. */
 export const suddenCues: ReadonlySet<AudioCueId> = new Set([
   ...roarCues,

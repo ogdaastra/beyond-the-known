@@ -36,6 +36,7 @@ const TAPES = {
   SSE_Library_BIRDS: 'ia601600.us.archive.org/7',
   SSE_Library_CREATURES: 'ia601607.us.archive.org/15',
   SSE_Library_DIRT_SAND: 'ia601603.us.archive.org/26',
+  SSE_Library_HUMAN: 'ia601900.us.archive.org/5',
   SSE_Library_ROCKS: 'ia600806.us.archive.org/8',
   SSE_Library_WATER: 'ia601604.us.archive.org/4',
 } as const;

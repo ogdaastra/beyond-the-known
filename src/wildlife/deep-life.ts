@@ -6,6 +6,7 @@ import {
   type GameServices,
   type GameSystem,
   type Shaker,
+  type LargeBody,
   type Looming,
   type Mount,
   type Speaker,
@@ -28,6 +29,7 @@ import { chance, flat, type Footing, veer, type Walker } from './land';
 import { Latelight } from './latelight';
 import { Listener, type Call } from './listener';
 import type { Senses } from './living-sea';
+import { greatBody, held } from './heard-parts';
 import { greatMount } from './mounts';
 import type { Point } from './round';
 import { Saltskate } from './saltskate';
@@ -98,6 +100,8 @@ export class DeepLife implements GameSystem {
   great: GreatOne | null = null;
   /** Those that somebody can hold on to. */
   readonly mounts: Mount[] = [];
+  /** Those that are heard part by part. */
+  readonly bodies: LargeBody[] = [];
   private giant: Mesh<BufferGeometry, MeshStandardMaterial> | null = null;
   private readonly laid = {
     skinSpine: { value: Array.from({ length: LINKS }, () => new Vector3()) },
@@ -210,7 +214,10 @@ export class DeepLife implements GameSystem {
     render.add(mesh, 'world');
     enliven(mesh.material, { ...greatLook.hide, uniforms: laid }, cast.time);
     this.giant = mesh;
-    this.mounts.push(greatMount(one, this.great, () => mesh.geometry));
+    const mount = greatMount(one, this.great, () => mesh.geometry);
+    this.mounts.push(mount);
+    const { great, hail } = this;
+    this.bodies.push(greatBody(great, mount, () => (hail.over ? 0 : held(great.far, hail.near))));
   }
 
   /** The wake of the great one, and the shove from a blow. */
@@ -329,9 +336,9 @@ export class DeepLife implements GameSystem {
     const held = since < 5.5 || since > deep.beat - 4 || great.mood !== 'round';
     const news = this.hail.meet(far, cast.time.value, held);
     if (news === 'comes') this.alarm(throat, 60);
-    if (news === 'roars') this.roar('great_sigh', throat, 2.6);
+    if (news === 'roars') this.roar('great_sigh', throat, 2.6, undefined, true);
     if (far < 32 && this.hail.spoken && this.due('passes', 45))
-      cast.sing('great_passes', throat, 120);
+      cast.sing('great_passes', throat, 120, undefined, true);
     if (!giant.visible) return;
     spine.forEach((joint, i) => laid.skinSpine.value[i]?.fromArray(joint));
     sides.forEach((side, i) => laid.skinSides.value[i]?.fromArray(side));
@@ -555,10 +562,10 @@ export class DeepLife implements GameSystem {
   }
 
   /** Heard, and felt: everybody small leaves, and the water gives a push. */
-  private roar(name: string, at: Vec3, hard: number, voice?: Speaker): void {
+  private roar(name: string, at: Vec3, hard: number, voice?: Speaker, live = false): void {
     const { shove, sea, cast } = this;
     const { position } = sea.visitor;
-    cast?.sing(name, at, 30, voice);
+    cast?.sing(name, at, 30, voice, live);
     this.alarm(at, 30);
     const far = max(1, apart(at, position));
     for (const k of [0, 1, 2] as const)
