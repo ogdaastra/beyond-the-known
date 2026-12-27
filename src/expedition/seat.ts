@@ -1,13 +1,22 @@
-import { MathUtils, Quaternion, Vector3 } from 'three';
+import { MathUtils, Object3D, Quaternion, Vector3 } from 'three';
 import {
   SYSTEM_ORDER,
   type GameServices,
   type GameSystem,
+  type Handles,
   type InputAction,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
 import { keyName } from '../core';
+
+/** How somebody fits into a chair: metres to either side of their eyes, down from them and ahead. */
+export interface Lap {
+  readonly palms: Vec3;
+  /** The middle of each sole, or of each ankle where the legs are crossed. */
+  readonly soles: Vec3;
+  readonly folded?: boolean;
+}
 
 /** Somewhere to sit down, in the world. */
 export interface Chair {
@@ -17,6 +26,7 @@ export interface Chair {
   readonly angle: number;
   /** Metres from those eyes to the glass that it looks out of, and to either end of that glass. */
   readonly glass?: { readonly ahead: number; readonly aside: number };
+  readonly lap: Lap;
   /** Is it still there? */
   readonly stands: () => boolean;
   /** Each frame that somebody sits in it. */
@@ -66,6 +76,10 @@ export class Seat implements GameSystem {
   private readonly eye = new Vector3();
   private readonly gaze = new Quaternion();
   private readonly spot = new Vector3();
+  /** Goes along with the eyes, and faces the way that the chair does. Their body hangs on it. */
+  private readonly lap = new Object3D();
+  private readonly grips = [new Object3D(), new Object3D()] as const;
+  private readonly soles = [new Object3D(), new Object3D()] as const;
   private readonly off: Unsubscribe[] = [];
   private readonly panel = document.createElement('div');
   private readonly key = document.createElement('kbd');
@@ -85,6 +99,8 @@ export class Seat implements GameSystem {
     this.panel.setAttribute('role', 'status');
     this.panel.hidden = true;
     this.panel.append(this.key, words, this.help);
+    this.lap.name = 'lap';
+    this.lap.add(...this.grips, ...this.soles);
   }
 
   /** Puts the eyes back. It has to run as well, after the frame is drawn. */
@@ -109,10 +125,18 @@ export class Seat implements GameSystem {
     return !!this.chair;
   }
 
+  /** What their hands and feet rest on, until they are on their feet again. */
+  get handles(): Handles | null {
+    const { chair, lap, grips, soles } = this;
+    if (!chair) return null;
+    return { seat: lap, grips, soles, rests: chair.lap.folded ? 'folded' : 'chair' };
+  }
+
   init(services: GameServices): void {
     if (this.services) throw new Error('Seat already active');
     this.services = services;
     this.root.append(this.panel);
+    services.render.add(this.lap, 'world');
     this.off.push(
       services.bus.on('save:loaded', () => {
         this.leave();
@@ -134,7 +158,39 @@ export class Seat implements GameSystem {
     // Their body turns at once and the picture follows, so the mouse works from the first moment.
     sitter.setDown(feet, Math.atan2(-Math.cos(chair.angle), Math.sin(chair.angle)), 0);
     this.feet = [...(sitter.feet ?? feet)];
+    this.fit(chair, services.render.camera.position, 0);
     return true;
+  }
+
+  /** Put their body under the eyes, as far on the way from standing to sitting as those are. */
+  private fit(
+    { eye, angle, lap: { palms, soles, folded } }: Chair,
+    eyes: Vector3,
+    t: number,
+  ): void {
+    const { lap, feet } = this;
+    lap.position.copy(eyes);
+    lap.rotation.y = angle - Math.PI / 2;
+    for (const i of [0, 1] as const) {
+      const side = i ? 1 : -1;
+      this.grips[i].position.set(side * palms[0], -palms[1], -palms[2]);
+      const sole = this.soles[i];
+      if (folded) {
+        // Each foot lies on its outer edge under the other leg, and one is in front of the other.
+        sole.rotation.set(0, side * 1.25 * t, side * 1.1 * t, 'YXZ');
+        sole.position.set(0, -0.1, -0.044).applyEuler(sole.rotation);
+        sole.position.x -= side * soles[0];
+        sole.position.y -= soles[1];
+        sole.position.z -= soles[2] + (i ? 0 : 0.1);
+      } else {
+        sole.rotation.set(0, -side * 0.12, 0);
+        sole.position.set(side * soles[0], -soles[1], -soles[2]);
+      }
+      // They stay on the floor, whatever the eyes do over them.
+      const height = MathUtils.lerp(feet[1], eye[1] + sole.position.y, t);
+      sole.position.lerp(this.spot.set(side * 0.12, 0, 0.05), 1 - t).y = height - eyes.y;
+    }
+    lap.updateMatrixWorld(true);
   }
 
   /**
@@ -211,6 +267,7 @@ export class Seat implements GameSystem {
     this.moved = true;
     const t = smooth(this.gone);
     camera.position.lerp(spot.fromArray(chair.eye), t);
+    this.fit(chair, camera.position, t);
     if (!this.rising && this.gone < 1) camera.quaternion.slerpQuaternions(first, gaze, t);
     camera.updateMatrixWorld();
   }
@@ -238,6 +295,7 @@ export class Seat implements GameSystem {
     this.leave();
     for (const off of this.off.splice(0)) off();
     this.panel.remove();
+    this.services?.render.remove(this.lap);
     this.services = null;
   }
 }

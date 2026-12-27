@@ -54,7 +54,7 @@ import { Legs } from './legs';
 import type { PlayerMotion } from './momentum';
 import { Marks } from './marks';
 import type { GestureName } from './moves';
-import { blank, gripped, railIn } from './pose';
+import { blank, gripped, laid, railIn } from './pose';
 import { diving, Mask, type Shore } from './mask';
 import { WIPES } from './mask-moves';
 import type { Lungs } from './respiration';
@@ -159,6 +159,8 @@ export interface KitOptions {
   readonly within?: () => Vec3 | null;
   /** What they steer with, for as long as they do. */
   readonly handles?: () => Handles | null;
+  /** The chair that they sit in, for as long as the picture is on its way there or back. */
+  readonly chair?: () => Handles | null;
   /** They wear fins, which slide out for the water. */
   readonly fins?: () => boolean;
   /** What they wear on their body, by the name of the item, or null for the suit they came in. */
@@ -1100,10 +1102,12 @@ export class FirstPersonKit implements GameSystem {
     const door = options.door?.() ?? null;
     if (door === null) this.climbs = false;
     else if (!this.climbs && door < HAUL) this.climbs = this.play('board', true);
-    const away = !!options.senses?.outside?.();
-    if (mode === 'piloting' && door === null) {
+    const chair = options.chair?.() ?? null;
+    const away = !chair && !!options.senses?.outside?.();
+    if (chair || (mode === 'piloting' && door === null)) {
       this.wear(step, false, false);
-      this.steer(step, dt, spread, still, away, around);
+      const helm = chair ?? (away ? null : (options.handles?.() ?? null));
+      this.steer(step, dt, spread, still, away, around, helm);
       return;
     }
     this.show(!away);
@@ -1372,6 +1376,7 @@ export class FirstPersonKit implements GameSystem {
     still: boolean,
     away: boolean,
     around: Surroundings,
+    helm: Handles | null,
   ): void {
     const { kit, hands, wrist, body, services, options } = this;
     if (!kit || !hands || !services) return;
@@ -1388,7 +1393,6 @@ export class FirstPersonKit implements GameSystem {
     this.heft.update({ dt, still, lifts: 0, swims: false, out: 1, fear: 0, condition: 1 });
     this.drain(dt, null, 0);
     this.weather(dt, null);
-    const helm = away ? null : (options.handles?.() ?? null);
     if (helm && !still) {
       // Only what has rooms has a use for the other key.
       const presses =
@@ -1456,7 +1460,7 @@ export class FirstPersonKit implements GameSystem {
   }
 
   /** Their legs, on the pedals. */
-  private settle({ soles, stands }: Handles, dt: number, still: boolean): void {
+  private settle({ soles, stands, rests }: Handles, dt: number, still: boolean): void {
     const { kit, legs, bench, hull, rail, look, ankles } = this;
     if (!kit || !legs) return;
     const { body } = kit;
@@ -1476,11 +1480,11 @@ export class FirstPersonKit implements GameSystem {
       rail.decompose(ankles[i].at, ankles[i].turn, look);
     }
     const now = this.services?.clock.elapsed ?? 0;
-    legs.rest({ dt, now, still, soles: ankles, stands: !!stands });
+    legs.rest({ dt, now, still, soles: ankles, stands: !!stands, folded: rests === 'folded' });
   }
 
   /** Where the grips are from here, and which way it is from the eyes to the bench. */
-  private sit({ seat, grips, triggers }: Handles): Controls | null {
+  private sit({ seat, grips, triggers, rests }: Handles): Controls | null {
     const { services, bench, controls, hull, rail, look, level } = this;
     if (!services) return null;
     const { camera, scene } = services.render;
@@ -1499,6 +1503,8 @@ export class FirstPersonKit implements GameSystem {
       hull.multiply(camera.matrixWorld);
     }
     hull.decompose(bench.position, controls.turn, look);
+    // The eyes only go to a chair just before the picture is drawn.
+    if (rests) bench.position.set(0, 0, 0);
     bench.updateMatrixWorld();
     const lens = world ? LENS / Math.tan(rad(camera.fov) / 2) : 1;
     controls.there.makeRotationFromQuaternion(controls.turn).scale(look.set(1, 1, lens));
@@ -1506,7 +1512,8 @@ export class FirstPersonKit implements GameSystem {
     for (const i of [0, 1] as const) {
       const grip = grips[i];
       grip.updateWorldMatrix(true, false);
-      gripped(rail.multiplyMatrices(hull, grip.matrixWorld), i ? 1 : -1, controls.grips[i]);
+      const lay = rests ? laid : gripped;
+      lay(rail.multiplyMatrices(hull, grip.matrixWorld), i ? 1 : -1, controls.grips[i]);
       controls.triggers[i] = triggers?.[i] ?? null;
       if (this.holds[i] !== grip) this.hands?.regrip(i);
       this.holds[i] = grip;

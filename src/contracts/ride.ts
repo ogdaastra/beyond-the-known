@@ -42,6 +42,11 @@ export interface Handles {
   readonly soles: readonly [left: Object3D, right: Object3D];
   /** They are on their feet, as at the wheel of a ship. */
   readonly stands?: boolean;
+  /**
+   * It is only somewhere to sit. `seat` is then where the eyes are drawn from, and each grip is the
+   * middle of an open palm, with the fingers along -Z and the palm down. Folded legs are crossed.
+   */
+  readonly rests?: 'chair' | 'folded';
   /** How hard each of them pulls at a trigger, from 0 to 1. */
   readonly triggers?: readonly [left: number, right: number];
   /** The switches, for a hand that lets go for a moment. */

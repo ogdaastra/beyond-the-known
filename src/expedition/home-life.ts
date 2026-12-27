@@ -1,5 +1,6 @@
 import type { ItemAmount, Vec3 } from '../contracts';
 import type { Bench, Expedition } from './expedition';
+import type { Lap } from './seat';
 import type { Home, Piece } from './habitats';
 import { CasePage, LabPage } from './home-benches';
 import { FigurePage, shownBy, type Menagerie } from './home-figures';
@@ -29,11 +30,21 @@ export interface Spot {
   readonly eye: Vec3;
   /** Metres from there to the far side of the glass in front of it, and to either end. */
   readonly glass?: { readonly ahead: number; readonly aside: number };
+  /** How their body fits it. */
+  readonly lap: Lap;
 }
 /** Everything that somebody can sit down on. */
 const spots: Readonly<Record<string, Spot>> = {
-  armchair: { eye: [0, 1.14, 0] },
-  window: { eye: [0.44, 1.2, 0], glass: { ahead: 0.95, aside: 1.75 } },
+  armchair: {
+    eye: [0.16, 1.27, 0],
+    lap: { soles: [0.13, 1.27, 0.32], palms: [0.14, 0.7, 0.14] },
+  },
+  // There is no room for feet between the seat and the glass, so they are drawn up on the cushion.
+  window: {
+    eye: [0.62, 1.27, 0],
+    glass: { ahead: 0.77, aside: 1.75 },
+    lap: { folded: true, soles: [0.05, 0.8, 0.14], palms: [0.33, 0.66, 0.1] },
+  },
 };
 
 /** What the habitat system lends to the things inside. */

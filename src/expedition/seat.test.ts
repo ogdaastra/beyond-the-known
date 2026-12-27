@@ -42,7 +42,7 @@ function stage({ still = false, angle = 0 } = {}) {
   };
   const clock = { paused: false };
   const services = {
-    render: { camera },
+    render: { camera, add: vi.fn(), remove: vi.fn() },
     clock,
     input: {
       device: 'keyboard',
@@ -66,6 +66,7 @@ function stage({ still = false, angle = 0 } = {}) {
     eye: [2, 1.2, 0] as Vec3,
     angle,
     glass: { ahead: 1, aside: 1.75 },
+    lap: { soles: [0.13, 1.2, 0.32] as Vec3, palms: [0.14, 0.7, 0.14] as Vec3 },
     stands: () => state.stands,
     ease: vi.fn<Chair['ease']>(),
     linger: vi.fn<Chair['linger']>(),
@@ -105,6 +106,34 @@ it('takes the eyes to the chair and turns them to its front, while the feet stay
     expect(sitter.feet).toEqual([0, 0, 0]);
     expect(chair.ease).toHaveBeenCalled();
   }
+});
+
+it('takes their body along: feet on the floor from where they stood to the foot of the chair', () => {
+  const { seat, chair, down, run } = stage({ angle: 1 });
+  expect(seat.handles).toBeNull();
+  seat.take(chair);
+  const soles = () => {
+    const { handles } = seat;
+    if (!handles) throw new Error('No body');
+    return handles.soles.map((sole) => sole.getWorldPosition(new Vector3()));
+  };
+  for (let i = 0; i < 40; i++) {
+    run(STEP);
+    for (const { y } of soles()) expect(Math.abs(y)).toBeLessThan(1e-6);
+  }
+  expect(seat.handles?.seat.position.toArray()).toEqual(chair.eye);
+  const [left, right] = soles();
+  const ahead = new Vector3(Math.cos(1), 0, -Math.sin(1));
+  const middle = left
+    ?.clone()
+    .add(right ?? left)
+    .multiplyScalar(0.5);
+  expect(middle?.sub(new Vector3(2, 0, 0)).distanceTo(ahead.multiplyScalar(0.32))).toBeLessThan(
+    1e-6,
+  );
+  down.add('move_forward');
+  run(1);
+  expect(seat.handles).toBeNull();
 });
 
 it('gets up for a step, but not for a key that was held on the way down', () => {

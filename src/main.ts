@@ -735,7 +735,7 @@ async function boot(): Promise<void> {
     uiRoot,
     () => kit?.loadout.lampMetres ?? 0,
     () => vehicles?.beam() ?? cabs?.beam() ?? painting?.beam() ?? null,
-    () => elsewhere() && !!hands?.glancing,
+    () => elsewhere() && !seat?.away && !!hands?.glancing,
   );
   const skimmer: Skimmer | undefined =
     kit && !orbitOnly
@@ -2152,6 +2152,7 @@ async function boot(): Promise<void> {
       suit: () => kit?.wornIn('body')?.id ?? null,
       wears,
       shower: showerHead(),
+      chair: () => seat?.handles ?? null,
       handles: () => vehicles?.handles() ?? cabs?.handles() ?? null,
       find: (item) => {
         const found = kit?.items.get(item);
@@ -2302,7 +2303,7 @@ async function boot(): Promise<void> {
         order: SYSTEM_ORDER.ui,
         // What there is to press can wait until the bracelet is down again, or their eyes are open.
         update: () => {
-          const reads = kitInHand.glancing && !elsewhere();
+          const reads = kitInHand.glancing && (!elsewhere() || !!seat?.away);
           uiRoot.toggleAttribute('data-glancing', reads || !!eyes?.dark);
         },
       },

@@ -259,6 +259,8 @@ export interface SeatScene {
   readonly soles: readonly [Sole, Sole];
   /** On their feet, at the wheel of a ship. */
   readonly stands: boolean;
+  /** With crossed legs, and a knee out to either side. */
+  readonly folded?: boolean;
 }
 
 const UP = new Vector3(0, 1, 0);
@@ -354,7 +356,7 @@ export class Legs {
   }
 
   /** With both feet where a vehicle has a place for them. */
-  rest({ dt, now, still, soles, stands }: SeatScene): void {
+  rest({ dt, now, still, soles, stands, folded = false }: SeatScene): void {
     const { hip, pole, target } = this;
     for (const i of [0, 1] as const) {
       const side = i ? 1 : -1;
@@ -366,7 +368,8 @@ export class Legs {
       hip.copy(stands ? HIP : SITS);
       hip.x *= side;
       const idle = still ? 0 : 0.05 * drift(now * 0.35, 51 + i);
-      pole.set(side * (0.16 + idle), stands ? 0.05 : 1, stands ? -1 : -0.4);
+      if (folded) pole.set(side, 0.1, -0.35);
+      else pole.set(side * (0.16 + idle), stands ? 0.05 : 1, stands ? -1 : -0.4);
       this.bend(i);
       this.legs[i].bones[2].quaternion.copy(turn);
     }
