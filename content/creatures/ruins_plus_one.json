@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "id": "ruins_plus_one",
+  "name": "Plus one",
+  "regions": ["submerged_ruins", "drowned_expanse", "the_fracture", "arrival_basin"],
+  "scanDiscovery": "ruins_plus_ones",
+  "habit": "keeps_behind",
+  "grounds": [
+    {
+      "at": [-152, -62.7, -212],
+      "radius": 4,
+      "count": 1
+    },
+    {
+      "at": [-400, -35.4, -196],
+      "radius": 4,
+      "count": 1
+    },
+    {
+      "at": [664, -33.9, -92],
+      "radius": 4,
+      "count": 1
+    },
+    {
+      "at": [500, -33.7, 120],
+      "radius": 4,
+      "count": 1
+    },
+    {
+      "at": [-536, -81.8, -460],
+      "radius": 4,
+      "count": 1
+    },
+    {
+      "at": [-228, -87.8, -616],
+      "radius": 4,
+      "count": 1
+    },
+    {
+      "at": [356, -71.6, -592],
+      "radius": 4,
+      "count": 1
+    },
+    {
+      "at": [176, -77.1, 464],
+      "radius": 4,
+      "count": 1
+    },
+    {
+      "at": [-600, -34.6, 432],
+      "radius": 4,
+      "count": 1
+    },
+    {
+      "at": [340, -43.3, -360],
+      "radius": 4,
+      "count": 1
+    }
+  ],
+  "spoilerTier": 1
+}
