@@ -32,6 +32,8 @@ export interface Whereabouts {
   readonly stretches: readonly (Stretch | undefined)[];
   /** In a room that somebody has built, or in a craft. */
   walls(at: Vec3): Surrounds['walls'];
+  /** How much of a song they hear where they are, from 0 to 1. */
+  song?(): number;
   /** Metres to the one whose call is a story of its own. */
   caller(): number;
 }
@@ -54,6 +56,7 @@ export function quietSea(
   const eye = (): Vec3 => render.camera.position.toArray();
   const dread = new Dread(audio, {
     looming: () => about.stretches.flatMap((each) => each?.looming ?? []),
+    song: () => about.song?.() ?? 0,
     dens: () => about.stretches.flatMap((each) => each?.dens ?? []),
     surrounds(at) {
       const water = world.sampleWater(at);
@@ -106,7 +109,8 @@ export function quietSea(
           const at = eye();
           const chance = chances[world.regionAt(at) ?? ''];
           next = 6;
-          if (!chance || !world.sampleWater(at).submerged || inSounding([...at])) return;
+          if (!chance || about.song?.() || !world.sampleWater(at).submerged || inSounding([...at]))
+            return;
           const [cue, least, most] = chance;
           next = least + random() * (most - least);
           // Where nobody is looking, more often than not.

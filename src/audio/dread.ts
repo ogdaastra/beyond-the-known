@@ -66,6 +66,8 @@ export interface Situation {
   surrounds(at: Vec3): Surrounds;
   /** Where the large ones are to be found, near or not. What is heard in the dark comes from there. */
   dens(): readonly Vec3[];
+  /** How much of a song somebody is listening to, from 0 to 1. The rest of the sea lets them. */
+  song?(): number;
   /** Nothing is to be made up here. What there is to hear has been thought about already. */
   spoken(at: Vec3): boolean;
 }
@@ -73,6 +75,8 @@ export interface Situation {
 /** How long the water stays quiet under a roar, and how long until it is itself again. */
 const UNDER = 2.6;
 const AFTER = 9;
+/** How quiet it gets for a song. There is nothing to be afraid of. */
+const HARKS = 0.6;
 /** Metres. Whatever is minded from less than this is only a fright, and has no music. */
 const LARGE = 20;
 /** Seconds beside something that has not seen them until they are used to it. */
@@ -190,14 +194,15 @@ export class Dread implements GameSystem {
     this.afraid = fear * wet;
     const place = 0.42 * this.gloom;
     const roar = 1 - ease(this.since, UNDER, UNDER + (this.roused ? 1.5 : AFTER));
-    this.wanted = max(place, this.close, roar);
+    const song = situation.song?.() ?? 0;
+    this.wanted = max(place, this.close, roar, HARKS * song);
 
     if (this.close > 0.8 && this.now - this.told > 180) {
       this.told = this.now;
       this.audio.remark('Everything goes quiet.');
     }
     const may = this.gloom > 0.2 && this.close < 0.12 && !danger && this.since > 45;
-    if (!may || situation.spoken(at)) {
+    if (!may || song > 0 || situation.spoken(at)) {
       this.voiceIn = max(this.voiceIn, 9);
       return;
     }

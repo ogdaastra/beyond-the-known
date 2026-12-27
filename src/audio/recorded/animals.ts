@@ -742,6 +742,63 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     late: true,
   }),
   // The beat of the deep. It is said over and over, so only the answer and the echo have words.
+  // What the giants sing. All of it is mixed so that together, from the same way off, it is one song.
+  ...spoken('song_deep', 'Something calls, a very long way down.', {
+    takes: takes('animals/sounding-call', 1),
+    gain: 0.285,
+    carry: 60,
+    wet: true,
+    late: true,
+  }),
+  ...spoken('song_hill', 'A low hum, and then a lower one, out of the rock.', {
+    takes: takes('animals/song-hill', 2),
+    gain: 0.145,
+    carry: 60,
+    wet: true,
+    late: true,
+  }),
+  ...spoken('song_bus', 'Something very long calls, low and slow.', {
+    takes: takes('animals/song-bus', 2),
+    gain: 0.219,
+    carry: 60,
+    wet: true,
+    late: true,
+  }),
+  ...spoken('song_hoop_1', 'One hollow note, held for a long time, and then a lower one.', {
+    takes: takes('animals/song-hoop-1', 2),
+    gain: 0.28,
+    carry: 60,
+    wet: true,
+    late: true,
+  }),
+  ...spoken('song_hoop_2', 'One hollow note, held for a long time, and then a lower one.', {
+    takes: takes('animals/song-hoop-2', 2),
+    gain: 0.162,
+    carry: 60,
+    wet: true,
+    late: true,
+  }),
+  ...spoken('song_hoop_3', 'One hollow note, held for a long time, and then a lower one.', {
+    takes: takes('animals/song-hoop-3', 2),
+    gain: 0.208,
+    carry: 60,
+    wet: true,
+    late: true,
+  }),
+  ...spoken('song_over_1', 'A clean note climbs, and stays up there.', {
+    takes: takes('animals/song-over-1', 1),
+    gain: 0.182,
+    carry: 60,
+    wet: true,
+    late: true,
+  }),
+  ...spoken('song_over_2', 'A clean note climbs, and stays up there.', {
+    takes: takes('animals/song-over-2', 1),
+    gain: 0.168,
+    carry: 60,
+    wet: true,
+    late: true,
+  }),
   cue('sounding_call', {
     takes: takes('animals/sounding-call', 1),
     gain: 0.31,

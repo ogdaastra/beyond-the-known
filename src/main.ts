@@ -194,6 +194,7 @@ import {
   Dealings,
   GiantLife,
   SlopeLife,
+  Song,
   Tenants,
   WindowLife,
   OpenLife,
@@ -242,6 +243,7 @@ import { OpenAir } from './open-air';
 import { StormSea } from './storm-sea';
 import { Feeling } from './feeling';
 import { Nerves } from './nerves';
+import { oneSong, songbook } from './one-song';
 import { quietSea } from './quiet-sea';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
@@ -2230,6 +2232,7 @@ async function boot(): Promise<void> {
       hitch,
       tenants,
       giants,
+      oneSong(sea, giants, depths),
       slopes,
       nights,
       new Dealings(senses, sea, openLife, giants, slopes, shore),
@@ -2301,6 +2304,7 @@ async function boot(): Promise<void> {
       const deep = systems.find((system) => system instanceof DeepLife);
       const large = systems.find((system) => system instanceof GiantLife);
       const slopes = systems.find((system) => system instanceof SlopeLife);
+      const song = systems.find((system) => system instanceof Song);
       const stretches = [sea, deep, large, slopes];
       looming = () => stretches.flatMap((each) => each?.looming ?? []);
       const { dread, systems: quiet } = quietSea(audio, services, ears, {
@@ -2308,7 +2312,9 @@ async function boot(): Promise<void> {
         walls: (at) =>
           vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
         caller: () => deep?.great?.far ?? Infinity,
+        song: () => song?.heard ?? 0,
       });
+      if (song) systems.push(songbook(audio, song));
       fear = () => (player.movementMode === 'diving' ? dread.quiet : 0);
       nerves = () => ({ fear: Math.max(dread.fear, night?.fright ?? 0), struck: dread.since });
       systems.push(

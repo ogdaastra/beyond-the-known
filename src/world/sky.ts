@@ -78,6 +78,9 @@ export function dayAt(seconds: number): number {
   return 1 + Math.floor(0.5 + (START + skyTurn(seconds)) / (2 * Math.PI));
 }
 
+/** Seconds of a day at which the sun goes down. */
+export const SUNSET = ((Math.acos(-base / swing) - START) / (2 * Math.PI)) * DAY;
+
 /** The sine of the sun's height. */
 function heightAt(seconds: number): number {
   return base + swing * Math.cos(START + skyTurn(seconds));
