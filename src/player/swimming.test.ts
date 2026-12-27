@@ -1,7 +1,13 @@
 import { PerspectiveCamera } from 'three';
 import { expect, it, vi } from 'vitest';
-import { FIXED_TIMESTEP_SECONDS as dt, type InputAction, type Vec3 } from '../contracts';
+import {
+  FIXED_TIMESTEP_SECONDS as dt,
+  type GameServices,
+  type InputAction,
+  type Vec3,
+} from '../contracts';
 import { TypedEventBus } from '../core';
+import { HeldBreath } from '../expedition/held-breath';
 import { FirstPersonController } from './first-person-controller';
 import { CRAWL } from './momentum';
 import type { HandDrive } from './tow';
@@ -22,6 +28,7 @@ function pool(
   room?: () => { stale: boolean } | null,
   still = () => 0,
   laden = () => false,
+  holdsBreath = () => false,
 ) {
   const feet: [number, number, number] = [x, y, 0];
   const held = new Set<InputAction>();
@@ -51,6 +58,7 @@ function pool(
     inAirStream,
     still,
     laden,
+    holdsBreath,
     ...(drive && { drive }),
   });
   player.init({
@@ -593,6 +601,37 @@ it('breathes what is in the hand before what is in the lungs, and wastes none', 
   expect(player.refillAir(2.5)).toBe(false);
   for (let i = 0; i < 80 && last === 1; i++) advance(60);
   expect(last).toBeLessThan(1);
+});
+
+it('spends no air on a held breath, and still runs out however often it is held', () => {
+  const chest = new HeldBreath({ free: () => true, pace: () => 0, fear: () => 0 });
+  const none = undefined;
+  const { advance, player, bus, clock } = pool(
+    ...([210, -8, null, -10, none, none, none, none, none, none, none, none] as const),
+    () => chest.holding,
+  );
+  let down = false;
+  chest.init({
+    bus,
+    clock,
+    input: { isDown: () => down },
+    audio: { play: () => undefined },
+  } as unknown as GameServices);
+  const step = (key: boolean) => {
+    down = key;
+    chest.update(dt);
+    advance(1);
+  };
+  step(false);
+  const before = player.air;
+  for (let t = 0; t < 20; t += dt) step(true);
+  expect(chest.holding).toBe(true);
+  expect(player.air).toBe(before);
+  // As many short ones as their chest allows, with the shortest gap between them.
+  let lasted = 0;
+  for (; lasted < 200 && player.air > 0; lasted += dt) step(!chest.holding);
+  expect(player.air).toBe(0);
+  expect(lasted).toBeLessThan(90);
 });
 
 it('cannot hold against a current that goes down faster than anybody swims', () => {
