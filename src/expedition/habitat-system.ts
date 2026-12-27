@@ -257,6 +257,12 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return this.air;
   }
 
+  /** A home as it is drawn. Null while it is not. */
+  viewOf(home: Home): HomeView | null {
+    const view = this.standing.get(home)?.view;
+    return view?.root.visible ? view : null;
+  }
+
   /** Has it any power at all? */
   lit({ power }: Home): boolean {
     return power.charge > 0.01 || power.perSecond > 0;

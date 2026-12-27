@@ -176,6 +176,13 @@ export interface RoomWater {
   readonly bare?: boolean;
 }
 
+/** A picture of the world. Four bytes for each point, and the lowest row first. */
+export interface Photograph {
+  readonly width: number;
+  readonly height: number;
+  readonly pixels: Uint8Array;
+}
+
 export interface RenderService {
   /** Callers fall back to placeholders when absent. */
   readonly assets?: RenderAssets;
@@ -198,6 +205,11 @@ export interface RenderService {
    * screen. Only for `onBeforeRender` of that pane. Null where no graphics card can make it.
    */
   behindGlass?(): Texture | null;
+  /**
+   * Keep the next picture of the world as it is drawn, without anything that is held or worn: its
+   * middle, `share` of its height. Null where there is no picture to be had.
+   */
+  photograph?(share: number): Promise<Photograph | null>;
   /** They look into the sun, from 0 to 1. Their eyes close down for it, and take a while to open up. */
   dazzle?(glare: number): void;
   /**
@@ -662,6 +674,10 @@ export type InputAction =
   | 'interact'
   | 'scan'
   | 'use_equipment'
+  /** Take the camera out, or put it away. */
+  | 'camera'
+  /** Take the picture that stands in its finder. */
+  | 'shutter'
   | 'journal'
   | 'inventory'
   | 'lamp'
