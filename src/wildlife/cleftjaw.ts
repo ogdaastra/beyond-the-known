@@ -1,6 +1,7 @@
 import type { Vec3 } from '../contracts';
 import { HEAD_UP } from './giant-bodies';
 import { chance, settle, veer, type Ground } from './land';
+import { felt } from './neighbours';
 import type { Point } from './round';
 import { apart, type Sea } from './sea';
 import { Temper } from './temper';
@@ -93,7 +94,8 @@ export class Cleftjaw {
     const up: Vec3 = [p[0], p[1] + HEAD_UP * this.size, p[2]];
     temper.update(sea, dt, up, up);
     const { mood, rise, eased, clock } = temper;
-    this.hunger -= dt;
+    // Whatever a storm has stirred up brings the fish right past its door.
+    this.hunger -= dt * (1 + sea.around.stirred * felt(p[1]));
     const before = this.snap;
     this.snap = max(0, before - dt);
     this.shuts = before > SHUTS && this.snap <= SHUTS;

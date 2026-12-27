@@ -8,7 +8,7 @@ import { chunkIndex } from '../../src/world/chunk-grid';
 import { readTile } from '../../src/world/terrain/decode';
 import { Ground } from '../../src/world/terrain/ground';
 import { soundingLife } from '../../src/sounding-life';
-import { DAY } from '../../src/world/sky';
+import { DAY, daylightAt, weatherAt } from '../../src/world/sky';
 import { Dealings, GiantLife, LivingSea, OpenLife, SlopeLife } from '../../src/wildlife';
 import { Flock } from '../../src/wildlife/kite';
 import type { Land } from '../../src/wildlife/land';
@@ -39,12 +39,16 @@ async function lay([x, , z]: Vec3, reach: number): Promise<void> {
     }
 }
 
-/** Every animal of the open sea on the real bed, with nothing drawn and somebody at `eye`. */
+/**
+ * Every animal of the open sea on the real bed, with nothing drawn and somebody at `eye`. The sky is
+ * clear and calm all the time, unless `weather` is wanted as well.
+ */
 export async function stage(
   eye: Vec3,
   hour: number,
   reach = 230,
   structures: () => readonly Structure[] = () => [],
+  weather = false,
 ) {
   await lay(eye, reach);
   (globalThis as { window?: unknown }).window ??= { innerHeight: 720 };
@@ -123,6 +127,12 @@ export async function stage(
         Math.max(0, 0.5 + 1.4 * Math.sin((sky.seconds / DAY) * 2 * Math.PI)),
       );
       Object.assign(air, { dark: 1 - sky.daylight });
+      if (weather) {
+        const now = weatherAt(sky.seconds);
+        const clearlight = daylightAt(sky.seconds, { cloud: 0, gloom: 0 });
+        Object.assign(sky, now, { clearlight, daylight: daylightAt(sky.seconds, now) });
+        Object.assign(air, { dark: 1 - clearlight, omen: now.omen, gale: now.wind });
+      }
       living.update(dt);
       flock.update(air, dt, []);
       for (const one of systems.slice(1)) one.update(dt);

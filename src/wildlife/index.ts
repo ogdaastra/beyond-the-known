@@ -15,3 +15,4 @@ export { Veils } from './veils';
 export { WindowLife, type WindowSenses } from './window-life';
 export { LivingLand, type LandSenses } from './living-land';
 export { drawable, likeness, type Likeness } from './likeness';
+export { Tenants, type Lodging } from './tenants';

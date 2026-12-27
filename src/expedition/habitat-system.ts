@@ -128,6 +128,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
   seat: { take(chair: Chair): boolean } | null = null;
   readonly shop = new ModelShop();
   private readonly paint = new HabitatPaint();
+  /** The hour by which the hulls are grown over. */
+  private readonly weather = this.paint.hour;
   private readonly standing = new Map<Home, Standing>();
   private readonly off: Unsubscribe[] = [];
   private readonly feet: [number, number, number] = [0, 0, 0];
@@ -380,6 +382,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   private refreshAll(services: GameServices): void {
     const { homes } = this.kit.habitats;
     const { camera } = services.render;
+    this.date(services);
     for (const [home, entry] of this.standing) if (!homes.includes(home)) this.lift(entry);
     this.windows.length = 0;
     const dry: SeaRoom[] = [];
@@ -433,11 +436,18 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return entry;
   }
 
+  /** What is built without a date gets the present one, before anybody has to know how old it is. */
+  private date({ sky, clock }: GameServices): void {
+    const hour = (this.weather.value = sky?.seconds ?? clock.elapsed);
+    this.kit.habitats.date(hour, Math.max(hour, clock.elapsed));
+  }
+
   /** A habitat gained or lost a module. `without` is one that is still being assembled. */
   changed(home: Home, without: number | null = null): void {
     const { services } = this;
     if (!services) return;
     this.harbour?.moor();
+    this.date(services);
     if (!this.kit.habitats.homes.includes(home)) {
       const entry = this.standing.get(home);
       if (entry) this.lift(entry);

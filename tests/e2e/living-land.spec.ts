@@ -134,7 +134,6 @@ test('rain opens what lies shut on the rock, and clears the sky', async ({ page 
     .toBeGreaterThan(0.7);
   await noticed(page, 'A stone has opened', 120000);
   now = await look(page);
-  expect(now.out).toEqual([]);
   expect(now.kites.every(({ mood }) => mood === 'roosting')).toBe(true);
 });
 

@@ -48,7 +48,7 @@ export interface Tread {
 /**
  * Stands on three legs. It sleeps folded on the sea bed by day, and walks a round of the shallows
  * and the beach from dusk until dawn. Feet stay where they are put until the next step. It walks
- * out of a beam that is held on it, and folds down low for thunder.
+ * out of a beam that is held on it, folds down low for thunder, and hurries home before a storm.
  */
 export class Stilt {
   readonly position: Point = [0, 0, 0];
@@ -140,7 +140,7 @@ export class Stilt {
     if (!this.placed) {
       this.placed = true;
       // A night that is already under way finds it somewhere on its round.
-      if (land.dark > 0.6) {
+      if (land.dark > 0.6 && land.omen <= 0) {
         this.height = TALL.walking;
         this.along = this.den + round.length * (0.25 + 0.5 * chance(this.index + 3));
         this.mood = 'walking';
@@ -191,7 +191,9 @@ export class Stilt {
   private decide(land: Land, dt: number): void {
     const { visitor } = land;
     this.wait -= dt;
-    const out = land.dark > 0.4 || land.mist > 0.75;
+    // Long legs are no use in storm waves.
+    const storm = land.omen > 0.1 + 0.15 * this.index;
+    const out = !storm && (land.dark > 0.4 || land.mist > 0.75);
     if (this.mood === 'asleep') {
       if (!out) return;
       // One after another, so that they come up in a line.
@@ -219,6 +221,19 @@ export class Stilt {
       this.wait = 4.5;
       return;
     }
+    const { length } = this.round;
+    const left = (((this.den - this.along) % length) + length) % length;
+    if (storm && (this.wait <= 0 || this.mood !== 'hurrying')) {
+      // Home by the shorter way, and past anybody.
+      if (Math.min(left, length - left) < 0.9) {
+        this.mood = 'asleep';
+        this.wait = 4;
+      } else {
+        this.mood = 'hurrying';
+        this.way = left < length / 2 ? 1 : -1;
+      }
+      return;
+    }
     if (this.mood === 'hurrying') {
       if (this.wait > 0 || far < WARY) return;
       this.mood = 'walking';
@@ -239,8 +254,6 @@ export class Stilt {
       }
       return;
     }
-    const { length } = this.round;
-    const left = (((this.den - this.along) % length) + length) % length;
     if (!out && left < 0.6) {
       this.mood = 'asleep';
       this.wait = 4;

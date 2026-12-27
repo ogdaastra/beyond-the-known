@@ -113,7 +113,7 @@ export class Pasture {
     [middle[0], middle[2]] = this.meadow(n);
     this.wait = (n + 1) * MEAL - hour;
     this.shy = 0;
-    this.mood = sea.dark > 0.5 ? 'asleep' : 'grazing';
+    this.mood = sea.night > 0.5 ? 'asleep' : 'grazing';
     each.forEach((one, i) => {
       const turn = seed + n + i * 2.39996;
       const out = 1.6 + 1.3 * sqrt(i);
@@ -162,7 +162,7 @@ export class Pasture {
       }
     } else if (this.mood === 'leaving') {
       if (this.wait <= 0) this.mood = 'grazing';
-    } else if (sea.dark > (this.mood === 'asleep' ? 0.45 : 0.6)) {
+    } else if (sea.night > (this.mood === 'asleep' ? 0.45 : 0.6)) {
       this.mood = 'asleep';
     } else {
       this.mood = 'grazing';

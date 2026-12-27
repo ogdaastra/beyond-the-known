@@ -9,8 +9,8 @@ const { cos, max, min, PI, sin } = Math;
 const SINKS = 0.55;
 /** Seconds that one lies there before there is nothing left of it. */
 const LASTS = 150;
-/** There is never more to eat than this. */
-export const SCRAPS = 24;
+/** There is never more to eat than this. Only a storm leaves as much. */
+export const SCRAPS = 48;
 
 /** Something that was alive, on its way down or lying on the bed. */
 export interface Scrap extends Drawn {
