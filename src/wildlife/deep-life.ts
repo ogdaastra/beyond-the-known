@@ -559,7 +559,7 @@ export class DeepLife implements GameSystem {
   private mind(cast: Cast<DeepHabit>, habit: DeepHabit, temper: Temper, at: Vec3): void {
     this.attention.consider(
       this.names.get(habit) ?? '',
-      ...[temper.stage, temper.notice, temper.eased],
+      ...[temper.stage, temper.notice, temper.eased, temper.cold],
     );
     const voice = habit === 'lies_in_wait' ? 'latelight' : 'cinder';
     if (temper.roars)

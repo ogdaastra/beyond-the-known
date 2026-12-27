@@ -556,8 +556,8 @@ export class GiantLife implements GameSystem {
     temper: Temper,
     at: Vec3,
   ): void {
-    const { stage, notice, eased, act } = temper;
-    this.attention.consider(this.names.get(habit) ?? '', stage, notice, eased);
+    const { stage, notice, eased, cold, act } = temper;
+    this.attention.consider(this.names.get(habit) ?? '', stage, notice, eased, cold);
     const voice = habit === 'rears_up' ? 'cleft' : 'stoop';
     if (temper.roars) this.roar(cast, `${voice}_roar`, at, habit === 'rears_up' ? 2.2 : 4);
     else if (act === 'sign') cast.sing(`${voice}_warn`, at, 18);

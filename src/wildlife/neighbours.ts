@@ -52,6 +52,10 @@ export interface Around {
   readonly stirred: number;
   /** Is there nothing solid between here and the explorer? */
   sees(at: Vec3): boolean;
+  /** How much of a cold layer there is between here and the explorer, from 0 to 1. */
+  veil?(at: Vec3): number;
+  /** Moves a goal back to the side of a cold layer that somebody is on already. */
+  keep?(at: Vec3, goal: Point): void;
 }
 
 export const nobody: Around = {

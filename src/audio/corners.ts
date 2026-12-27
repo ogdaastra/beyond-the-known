@@ -13,6 +13,9 @@ const SOFT = 6.5;
 /** At most so many octaves and decibels go. What is dangerous or has no body has to be heard. */
 const KEPT = { octaves: 3, loss: 3.5 } as const;
 const OTHERS = { octaves: 6.5, loss: 17 } as const;
+/** What a cold layer takes on top of that. Of what is dangerous enough is left to know that it is there. */
+const COLD = { octaves: 4.5, loss: 30 } as const;
+const HEARD = { octaves: 2.5, loss: 11 } as const;
 
 /** Rays to find a way when a sound begins, and for all that begin in one frame. */
 const FIRST = 36;
@@ -50,6 +53,8 @@ export interface Manner {
   readonly loose?: boolean;
   /** Metres round it that belong to it. */
   readonly girth?: number;
+  /** So low and so large that it comes through a cold layer as if there were none. */
+  readonly deep?: boolean;
 }
 
 /** What stands between a sound and the ear besides rock. */
@@ -71,6 +76,8 @@ export interface Around {
   between(source: Vec3): Between;
   /** The doorways on the way through the rooms, open or shut. */
   readonly doors?: (ear: Vec3, source: Vec3) => readonly Vec3[];
+  /** How much of a cold layer lies over the ear and under the sound, from 0 to 1. */
+  veil?(source: Vec3, ear: Vec3): number;
 }
 
 /** What a way takes from a sound: octaves off its top, and decibels off all of it. */
@@ -102,6 +109,8 @@ export class Led {
   begun = false;
   wait = 0;
   between: Between = null;
+  /** How much of a cold layer it has to come down through, from 0 to 1. */
+  veil = 0;
   private heard: Point | null = null;
   private filter: BiquadFilterNode | null = null;
   private gain: GainNode | null = null;
@@ -164,11 +173,17 @@ export class Led {
   /** Comes closer to what it should be. The first time it is that at once. */
   follow(ways: Ways, ear: Vec3, dt: number): void {
     const { way, from, source, manner } = this;
-    const clear = way.state === 'clear' || this.walled;
+    const open = way.state === 'clear' || this.walled;
+    const clear = open && !this.veil;
     if (clear && this.plain && this.begun) return;
     const straight = distance(ear, source);
-    const heard = clear ? null : ways.hear(way, ear);
-    const cost = heard ? toll(heard, straight, manner) : { octaves: 0, loss: 0 };
+    const heard = open ? null : ways.hear(way, ear);
+    const cold = manner.danger ? HEARD : COLD;
+    const turned = heard ? toll(heard, straight, manner) : { octaves: 0, loss: 0 };
+    const cost = {
+      octaves: turned.octaves + cold.octaves * this.veil,
+      loss: turned.loss + cold.loss * this.veil,
+    };
     const long = straight || 1;
     const to: Vec3 = heard?.from ?? [
       (source[0] - ear[0]) / long,
@@ -188,7 +203,7 @@ export class Led {
       this.plain = false;
     }
     // Once it is in sight it must not lag behind for as long as they walk.
-    this.ease = clear ? max(0, this.ease - dt * CATCH) : EASE;
+    this.ease = open ? max(0, this.ease - dt * CATCH) : EASE;
     const share = this.ease ? 1 - exp(-dt / this.ease) : 1;
     const angle = acos(max(-1, min(1, from[0] * to[0] + from[1] * to[1] + from[2] * to[2])));
     swing(from, to, angle, min(angle * share, SWING * dt));
@@ -272,6 +287,7 @@ export class Corners {
 
   private tend(led: Led, ear: Vec3, rays: number, closed: boolean): number {
     const { way } = led;
+    led.veil = led.manner.deep ? 0 : (this.around.veil?.(way.source, ear) ?? 0);
     const between = this.around.between(way.source);
     if (between !== led.between) {
       led.between = between;

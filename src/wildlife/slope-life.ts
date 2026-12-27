@@ -240,7 +240,7 @@ export class SlopeLife implements GameSystem {
       const at = links[nearest] ?? cast.eye;
       attention.consider(
         this.names.get('strings_lights') ?? '',
-        ...([temper.stage, temper.notice, temper.eased] as const),
+        ...([temper.stage, temper.notice, temper.eased, temper.cold] as const),
       );
       if (temper.act === 'sign') cast.sing('lampline_warn', at, 18);
       if (temper.act === 'strike') {

@@ -144,3 +144,43 @@ it('comes through a wall only while every door is shut', () => {
   expect(led.walled).toBe(true);
   expect(led.plain).toBe(true);
 });
+
+it('takes nearly everything from what a cold layer lies under, but not its place', () => {
+  const [source, ear]: readonly [Vec3, Vec3] = [
+    [30, 40, 0],
+    [10, 2, 5],
+  ];
+  let cold = 0;
+  const around = { ...land, veil: () => cold };
+  const hears = (manner: object) => {
+    const { corners, led } = begin(source, ear, around, manner);
+    const { context, gain } = nodes();
+    led.connect(context);
+    let now = 0;
+    const listen = () => {
+      for (let n = 0; n < 90; n++) corners.update(1 / 60, (now += 1 / 60), ear, false);
+      return (gain.setTargetAtTime.mock.lastCall?.[0] as number | undefined) ?? 1;
+    };
+    return { led, listen };
+  };
+  for (const [manner, least, most] of [
+    [{}, 0.02, 0.05],
+    [{ danger: true }, 0.2, 0.4],
+    [{ deep: true }, 1, 1],
+  ] as const) {
+    cold = 0;
+    const { led, listen } = hears(manner);
+    expect(listen()).toBe(1);
+    cold = 1;
+    const left = listen();
+    expect(left).toBeGreaterThanOrEqual(least);
+    expect(left).toBeLessThanOrEqual(most);
+    expect(
+      angle(direction(led, ear), direction({ where: () => source } as unknown as Led, ear)),
+    ).toBeLessThan(0.02);
+    // Out of it again, and it is as if nothing had been there.
+    cold = 0;
+    expect(listen()).toBeCloseTo(1);
+    expect(led.plain).toBe(true);
+  }
+});

@@ -21,6 +21,12 @@ export const songCues = [
   ...['song_over_1', 'song_over_2'],
 ] as const;
 
+/** What comes from the far side of the sea, at the one depth that lets it through. */
+export const farCues = [
+  ...['far_chain', 'far_bell', 'far_iron', 'far_pipes', 'far_stones', 'far_steel', 'far_breath'],
+  ...['far_boil', 'far_giant', 'far_hoop', 'far_over', 'far_trill'],
+] as const;
+
 /** Whatever has to be heard, however quiet everything else is. */
 export const loudCues: ReadonlySet<AudioCueId> = new Set([
   ...roarCues,
@@ -34,6 +40,7 @@ export const loudCues: ReadonlySet<AudioCueId> = new Set([
     ...songCues,
   ),
   ...beatCues,
+  ...farCues.map(audioCueId),
 ]);
 
 /** What makes somebody jump. It can be asked to come more gently. */
