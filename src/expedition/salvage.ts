@@ -34,6 +34,7 @@ import { emptyWords } from './tool-cell';
 import { lookedAt, type Prize } from './prize';
 import { fallenCanopy, floatingCanopy } from './sled-model';
 import { wreckModel, type Fixing, type WreckModel } from './wreck-models';
+import type { Answerer } from './rock-rings';
 
 const VIEW = { low: 160, medium: 400, high: 700 } as const;
 const HEARD = 46;
@@ -524,6 +525,17 @@ export class Salvage implements GameSystem {
   }
   private readonly lean = new Quaternion();
   private readonly tilt = new Euler();
+
+  /** The wrecks that still hold something. Their plates clang after a beat. */
+  *answering(ear: Vec3, metres: number): Generator<Answerer> {
+    for (const { definition, model, fixtures, placed, root } of this.wrecks) {
+      const { x, y, z } = root.position;
+      if (!placed || model.silent) continue;
+      if (Math.hypot(x - ear[0], y - ear[1], z - ear[2]) > metres) continue;
+      if (fixtures.some(({ key, part }) => part.yields.length && !this.kit.opened.has(key)))
+        yield { key: definition.id, voice: 'metal', pitch: 0.9, at: [x, y + 1, z] };
+    }
+  }
 
   /** A faint repeating tone, so that a wreck out of sight can still be found by ear. */
   private ping(services: GameServices, dt: number): void {
