@@ -2332,7 +2332,7 @@ async function boot(): Promise<void> {
         song: () => song?.heard ?? 0,
       });
       if (song) systems.push(songbook(audio, song));
-      fear = () => (player.movementMode === 'diving' ? dread.quiet : 0);
+      fear = () => (player.movementMode === 'diving' ? dread.uneasy : 0);
       nerves = () => ({ fear: Math.max(dread.fear, night?.fright ?? 0), struck: dread.since });
       systems.push(
         ...quiet,

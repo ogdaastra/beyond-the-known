@@ -66,17 +66,15 @@ export interface Situation {
   surrounds(at: Vec3): Surrounds;
   /** Where the large ones are to be found, near or not. What is heard in the dark comes from there. */
   dens(): readonly Vec3[];
-  /** How much of a song somebody is listening to, from 0 to 1. The rest of the sea lets them. */
-  song?(): number;
   /** Nothing is to be made up here. What there is to hear has been thought about already. */
   spoken(at: Vec3): boolean;
+  /** How far everything alive has stopped to look up, from 0 to 1. */
+  awed?(at: Vec3): number;
 }
 
 /** How long the water stays quiet under a roar, and how long until it is itself again. */
 const UNDER = 2.6;
 const AFTER = 9;
-/** How quiet it gets for a song. There is nothing to be afraid of. */
-const HARKS = 0.6;
 /** Metres. Whatever is minded from less than this is only a fright, and has no music. */
 const LARGE = 20;
 /** Seconds beside something that has not seen them until they are used to it. */
@@ -113,6 +111,9 @@ export class Dread implements GameSystem {
   /** What their own body makes of it, from 0 to 1, and seconds since something roared. */
   fear = 0;
   since = Infinity;
+  /** The part of the quiet that means them. The rest of it is nothing to be afraid of. */
+  uneasy = 0;
+  private awed = 0;
   private afraid = 0;
   private worn = 0;
   private home = false;
@@ -141,7 +142,14 @@ export class Dread implements GameSystem {
         if (roarCues.has(cue)) this.roared();
       }),
       services.bus.on('save:loaded', () => {
-        this.quiet = this.wanted = this.close = this.gloom = this.calm = 0;
+        this.quiet =
+          this.uneasy =
+          this.awed =
+          this.wanted =
+          this.close =
+          this.gloom =
+          this.calm =
+            0;
         this.fear = this.afraid = this.worn = 0;
         this.since = Infinity;
         this.roused = false;
@@ -194,15 +202,15 @@ export class Dread implements GameSystem {
     this.afraid = fear * wet;
     const place = 0.42 * this.gloom;
     const roar = 1 - ease(this.since, UNDER, UNDER + (this.roused ? 1.5 : AFTER));
-    const song = situation.song?.() ?? 0;
-    this.wanted = max(place, this.close, roar, HARKS * song);
+    this.awed = this.home ? 0 : (situation.awed?.(at) ?? 0);
+    this.wanted = max(place, this.close, roar);
 
     if (this.close > 0.8 && this.now - this.told > 180) {
       this.told = this.now;
       this.audio.remark('Everything goes quiet.');
     }
     const may = this.gloom > 0.2 && this.close < 0.12 && !danger && this.since > 45;
-    if (!may || song > 0 || situation.spoken(at)) {
+    if (!may || this.awed > 0.05 || situation.spoken(at)) {
       this.voiceIn = max(this.voiceIn, 9);
       return;
     }
@@ -248,6 +256,13 @@ export class Dread implements GameSystem {
     });
   }
 
+  /** A roar silences everything at once. Otherwise it creeps up on them, and lets go more slowly. */
+  private draw(quiet: number, wanted: number, dt: number): number {
+    const rate = this.since < 0.4 ? 14 : wanted > quiet ? 0.55 : this.since < 20 ? 0.9 : 0.4;
+    const now = quiet + (wanted - quiet) * (1 - exp(-rate * dt));
+    return now < 0.004 && !wanted ? 0 : now;
+  }
+
   update(dt: number): void {
     const { services } = this;
     if (!services || services.clock.paused || dt <= 0) return;
@@ -258,11 +273,8 @@ export class Dread implements GameSystem {
       this.look(services, 0.2);
       this.lookIn = 0.2;
     }
-    // A roar silences everything at once. Otherwise it creeps up on them, and lets go more slowly.
-    const rate =
-      this.since < 0.4 ? 14 : this.wanted > this.quiet ? 0.55 : this.since < 20 ? 0.9 : 0.4;
-    this.quiet += (this.wanted - this.quiet) * (1 - exp(-rate * dt));
-    if (this.quiet < 0.004 && !this.wanted) this.quiet = 0;
+    this.uneasy = this.draw(this.uneasy, this.wanted, dt);
+    this.quiet = this.draw(this.quiet, max(this.wanted, this.awed), dt);
     this.audio.hush(this.quiet, this.gloom);
     // A heart is quick to start and takes its time to settle, but not behind a door.
     const beat = this.afraid > this.fear ? 0.9 : this.home ? 0.4 : 0.11;

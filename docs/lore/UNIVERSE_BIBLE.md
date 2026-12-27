@@ -94,6 +94,9 @@ the player's physical descent through the planet _is_ the structure of the myste
     slow, steady cycle. Crucially, the tide pulses **radially** upward and outward from vertical
     floor vents and deep trenches rather than sweeping east-to-west, driven by periodic breathing in
     the Anchor's standing wave.
+  - **Dark by day:** With no moon, only the next world in towards the sun ever crosses it. It passes
+    every sixteen days less half an hour, covers the sun for about a minute, and can be watched
+    closing in on it through the evenings before. Nobody in the game says so, and nothing marks it.
   - **Selective atomic persistence:** Near active Miren conduits, basaltic stone shows eons of water
     and salt wear while inlaid matte alloy joints show zero corrosion, pitting or mineral fatigue—
     because the standing wave reinforces atomic binding along phase-locked harmonic lines.
