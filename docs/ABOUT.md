@@ -55,7 +55,9 @@ found out. The game goes on while it is open, and you can still walk.
 Things are made at a bodger. Walk up to one, and a hologram comes up in its frame. The mouse is a pointer while
 that is up, and you can walk about as ever. Click one of the groups on the left to open it, point at a thing to see what
 it takes, and click it to make it. With a controller you look around as always: whatever is in the middle of the view
-lights up, and RT presses it. Push the pointer to an edge of the screen to look round. The hologram folds away when you
+lights up, and RT presses it. Push the pointer to an edge of the screen to look round. While something is made the hologram draws up to
+the top of the machine, so that you see it printed right behind. It turns round once when it is done. Press anywhere to
+skip that, and go on pressing to make more of the same. Stop, at the top, costs nothing. The hologram folds away when you
 leave, or with Esc, and comes back when you step away or look elsewhere for a moment and then look at it again.
 Without a mouse, Enter goes onto it and the arrow keys go about on it. How far the view follows the pointer is
 in the settings. Rooms and vehicles are put up with the brickie, which N takes in
