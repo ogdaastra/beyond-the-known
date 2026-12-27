@@ -123,6 +123,7 @@ import { SurveyGear } from './gameplay/gear';
 import { FocusSites } from './gameplay/focus-sites';
 import { Expedition, type Bench } from './expedition/expedition';
 import { BuildPage } from './expedition/build-page';
+import { CrawlSpray } from './expedition/crawl-spray';
 import { Builder } from './expedition/builder';
 import { habitatGround, keepOpen } from './expedition/habitat-ground';
 import { resettle, type Survey } from './expedition/resettle';
@@ -762,6 +763,7 @@ async function boot(): Promise<void> {
           }),
           still: () => Math.max(calm.amount, trap?.hold ?? 0),
           burden: () => hands?.burden ?? 1,
+          laden: () => !!hands && (hands.motion.load > 0.3 || hands.atWork || hands.masking),
           drawn: (now) => trap?.drawn(now) ?? null,
           clings: (now) => hitch?.drawn(now) ?? null,
           ride: () => vehicles?.ride() ?? cabs?.ride() ?? cityParts?.lifts.ride() ?? null,
@@ -1113,6 +1115,7 @@ async function boot(): Promise<void> {
   let ringing: Ringing | undefined;
   let ears: Space | undefined;
   let own: OwnSounds | undefined;
+  let plugged = () => 0;
   let aloud: Aloud | undefined;
   if (kit && !orbitOnly) {
     /** At the controls. Somebody on their feet in a cabin still hears their own steps. */
@@ -1153,6 +1156,7 @@ async function boot(): Promise<void> {
         masked: () => !!hands?.masked,
         within: () => cabs?.within() ?? null,
         moves: () => hands?.motion ?? null,
+        plugged: () => plugged(),
         wading: (feet) => stones?.fresh.wading(feet) ?? 0,
         lamp: () => !!gear.shining,
         scan: () => scanning(),
@@ -2007,7 +2011,10 @@ async function boot(): Promise<void> {
         (1 - Math.max(calm.amount, trap?.hold ?? 0, hitch?.given ?? 0)),
       regard.glance,
     );
-    const hearing = new Ears(audio, housed);
+    const hearing = new Ears(audio, housed, () =>
+      player.movementMode === 'piloting' ? null : kitInHand.motion,
+    );
+    plugged = () => hearing.plugged;
     const eyelids = (lids = new Eyelids(
       still,
       () => housed() || elsewhere(),
@@ -2094,6 +2101,11 @@ async function boot(): Promise<void> {
       shaken,
       hearing,
       head,
+      new CrawlSpray(
+        () => kitInHand.motion,
+        () => sky?.daylight ?? 1,
+        still,
+      ),
       eyelids,
       new WindowSelf({
         home: () => (elsewhere() && !seat?.taken ? null : (habitats?.mirror ?? null)),

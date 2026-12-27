@@ -1,10 +1,15 @@
 import type { Listening, Vec3 } from '../contracts';
 import { Surround, type Field } from './field';
+import { TwoEars, type Both } from './two-ears';
 
 /** Which part of the mix something belongs to. */
 export type Bus =
   /** The explorer, what they hold, and the menus. It is always there. */
   | 'near'
+  /** Their own voice, breath and blood, which reach them through their bones as well. */
+  | 'bones'
+  /** Water in an ear, right on the eardrum. Nothing can stand in the way of that. */
+  | 'canal'
   /** Everything else in the world. It goes quiet when the world does. */
   | 'world'
   /** The few that the quiet was for. */
@@ -31,6 +36,17 @@ const SHUT = 240;
 const DULL = 520;
 const TAKES = -30;
 const LEFT = 0.6;
+/**
+ * Water that stays in there takes more away: of the world, of what they hold in their hands, and of the
+ * music. In somebody whose ears were filled with it, 20 to 50 dB were gone. But their own voice has
+ * no way out any more, and booms.
+ */
+const LODGED = {
+  world: 0.45,
+  near: { hertz: 900, takes: -15, left: 0.75 },
+  music: { hertz: 700, takes: -20, left: 0.55 },
+  bones: { low: 420, booms: 9, high: 2000, takes: -14, left: 1.3 },
+} as const;
 
 /** How quiet a held breath makes the world, and how much of the music it takes away. */
 const HOLDS = 0.88;
@@ -64,6 +80,8 @@ function folded(): Float32Array<ArrayBuffer> {
  */
 export class Desk {
   readonly near: GainNode;
+  readonly bones: GainNode;
+  readonly canal: GainNode;
   readonly world: GainNode;
   readonly loud: GainNode;
   readonly answer: GainNode;
@@ -71,14 +89,17 @@ export class Desk {
   private readonly master: GainNode;
   private readonly murk: BiquadFilterNode;
   /** What stands in both ears. Whatever comes from inside the explorer goes round it. */
-  private readonly ear: BiquadFilterNode;
+  private readonly ear: TwoEars;
+  /** The same for the rest, which only water that stays in them does anything to. */
+  private readonly others: Readonly<Record<'near' | 'bones' | 'music', TwoEars>>;
   private readonly drum: GainNode;
   private readonly surround: Surround;
   private readonly help: GainNode;
   private readonly fields = new Map<Bus, Field>();
   private quiet = 0;
   private held = 0;
-  private shut = 0;
+  private shut: Both = [0, 0];
+  private lodged: Both = [0, 0];
   private slept = 0;
   /** When the world is as loud as ever again, by the clock of the sound. */
   private roused = 0;
@@ -125,22 +146,28 @@ export class Desk {
     over.connect(little);
     little.connect(this.master);
 
-    this.near = gain(all, EVERYDAY);
+    const { near, music, bones } = LODGED;
+    this.others = {
+      near: new TwoEars(context, all, [{ type: 'highshelf', hertz: near.hertz }]),
+      music: new TwoEars(context, this.master, [{ type: 'highshelf', hertz: music.hertz }]),
+      bones: new TwoEars(context, all, [
+        { type: 'lowshelf', hertz: bones.low },
+        { type: 'highshelf', hertz: bones.high },
+      ]),
+    };
+    this.near = gain(this.others.near.input, EVERYDAY);
+    this.bones = gain(this.others.bones.input, EVERYDAY);
+    this.canal = gain(all, EVERYDAY);
     this.drum = gain(all);
-    // With nothing in the way it changes nothing at all.
-    this.ear = context.createBiquadFilter();
-    this.ear.type = 'highshelf';
-    this.ear.frequency.value = DULL;
-    this.ear.gain.value = 0;
-    this.ear.connect(this.drum);
-    this.loud = gain(this.ear, ROAR);
-    this.answer = gain(this.ear, EVERYDAY);
-    this.music = gain(this.master, EVERYDAY);
+    this.ear = new TwoEars(context, this.drum, [{ type: 'highshelf', hertz: DULL }]);
+    this.loud = gain(this.ear.input, ROAR);
+    this.answer = gain(this.ear.input, EVERYDAY);
+    this.music = gain(this.others.music.input, EVERYDAY);
     this.murk = context.createBiquadFilter();
     this.murk.type = 'lowpass';
     this.murk.frequency.value = OPEN;
     this.murk.Q.value = 0.2;
-    this.murk.connect(this.ear);
+    this.murk.connect(this.ear.input);
     this.world = gain(this.murk, EVERYDAY);
     this.listen(listening);
   }
@@ -198,7 +225,7 @@ export class Desk {
     this.slept = slept;
     this.roused = this.context.currentTime + 3 * slide;
     this.score(slide);
-    this.drum.gain.setTargetAtTime(this.through, this.context.currentTime, slide);
+    this.drum.gain.setTargetAtTime(this.awake, this.context.currentTime, slide);
   }
 
   private score(slide: number): void {
@@ -208,10 +235,6 @@ export class Desk {
   private get awake(): number {
     return 1 - (1 - ASLEEP) * this.slept;
   }
-  /** What gets past both ears. */
-  private get through(): number {
-    return (1 - (1 - LEFT) * this.shut) * this.awake;
-  }
 
   private draw(slide: number): void {
     const quiet = Math.max(this.quiet, HOLDS * this.held);
@@ -220,19 +243,35 @@ export class Desk {
     this.murk.frequency.setTargetAtTime(worldEdge(quiet), now, slide);
   }
 
-  /** How far their ears are shut, from 0 to 1. Call it as often as is convenient. */
-  ears(shut: number): void {
-    if (shut === this.shut || (shut && Math.abs(shut - this.shut) < 0.006)) return;
-    this.shut = shut;
-    const now = this.context.currentTime;
-    this.ear.gain.setTargetAtTime(TAKES * shut, now, 0.03);
-    // Somebody who is only just coming to hears it come back slowly, whatever their ears do.
-    this.drum.gain.setTargetAtTime(this.through, now, now < this.roused ? COMES_TO : 0.03);
+  /**
+   * How far each ear is shut, from 0 to 1, and how much water has stayed in it. Call it as often as is
+   * convenient.
+   */
+  ears(shut: Both, lodged: Both): void {
+    const slide = this.context.currentTime < this.roused ? COMES_TO : 0.03;
+    for (const side of [0, 1] as const) {
+      const [dull, water] = [shut[side], lodged[side]];
+      const moved = Math.max(Math.abs(dull - this.shut[side]), Math.abs(water - this.lodged[side]));
+      if (!moved || ((dull || water) && moved < 0.006)) continue;
+      this.shut = side ? [this.shut[0], dull] : [dull, this.shut[1]];
+      this.lodged = side ? [this.lodged[0], water] : [water, this.lodged[1]];
+      const left = (share: number) => 1 - (1 - share) * water;
+      const all = 1 - (1 - dull) * (1 - water);
+      // Somebody who is only just coming to hears it come back slowly, whatever their ears do.
+      this.ear.set(side, [TAKES * all], (1 - (1 - LEFT) * all) * left(1 - LODGED.world), slide);
+      const { near, music, bones } = this.others;
+      const { takes, booms, left: loud } = LODGED.bones;
+      near.set(side, [LODGED.near.takes * water], left(LODGED.near.left), 0.03);
+      music.set(side, [LODGED.music.takes * water], left(LODGED.music.left), 0.03);
+      bones.set(side, [booms * water, takes * water], left(loud), 0.03);
+    }
   }
 
   dispose(): void {
-    const { near, world, loud, answer, music, master, murk, ear, drum } = this;
-    for (const node of [near, world, loud, answer, music, master, murk, ear, drum])
+    const { near, bones, canal, world, loud, answer, music, master, murk, ear, drum } = this;
+    const others = Object.values(this.others);
+    for (const node of [near, bones, canal, world, loud, answer, music, master, murk, ear, drum])
       node.disconnect();
+    for (const each of others) each.disconnect();
   }
 }
