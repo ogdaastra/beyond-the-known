@@ -520,6 +520,10 @@ export class ChaseView implements GameSystem {
     if (pose) {
       camera.quaternion.multiply(turn.setFromAxisAngle(spot.set(1, 0, 0), -pose.above));
       camera.quaternion.multiply(turn.setFromAxisAngle(spot.set(0, 1, 0), pose.right));
+      // That tips the horizon over, where there is one to be seen.
+      const lie = this.angles.setFromQuaternion(camera.quaternion, 'YXZ');
+      lie.z *= MathUtils.smoothstep(pose.over, 0.6, 1);
+      camera.quaternion.setFromEuler(lie);
     }
     if (t < 1) {
       at.copy(camera.position);

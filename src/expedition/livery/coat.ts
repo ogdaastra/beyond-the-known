@@ -22,7 +22,7 @@ export interface CoatUniforms {
   readonly coatHadInk: { readonly value: Color };
   /** The pattern on the wings, the one before it, and how wet it all is. */
   readonly coatKind: { readonly value: Vector3 };
-  readonly coatName: { readonly value: Texture };
+  readonly coatName: { value: Texture };
   /** Half the metres that the name is long, or 0. Then how light the letters are. */
   readonly coatNamed: { readonly value: Vector2 };
   readonly coatPrints: { readonly value: Vector4[] };
@@ -132,7 +132,8 @@ class NamePlate {
 
 /** The paint on one hull, as it is drawn. It follows what somebody has made of that hull. */
 export class CoatOfPaint {
-  private readonly plate = new NamePlate();
+  /** Most of them are never called anything. */
+  private plate: NamePlate | null = null;
   readonly uniforms: CoatUniforms = {
     aliveChance: { value: chance() },
     coatOn: { value: new Vector4(0, 0, 0, 1) },
@@ -144,7 +145,7 @@ export class CoatOfPaint {
     coatHadTrim: { value: new Color() },
     coatHadInk: { value: new Color() },
     coatKind: { value: new Vector3() },
-    coatName: { value: this.plate.texture },
+    coatName: { value: chance() },
     coatNamed: { value: new Vector2() },
     coatPrints: { value: Array.from({ length: PRINTS }, () => new Vector4()) },
     coatAlong: { value: Array.from({ length: PRINTS }, () => new Vector3()) },
@@ -156,7 +157,7 @@ export class CoatOfPaint {
   private rolled = 1;
 
   show(dt: number, livery: Livery, still: boolean): void {
-    const { uniforms: u, plate } = this;
+    const { uniforms: u } = this;
     const { worn, prints, title, wet } = livery;
     if (livery !== this.of || worn !== this.worn) {
       const over = livery === this.of && !still;
@@ -168,8 +169,12 @@ export class CoatOfPaint {
     if (this.rolled < 1) this.rolled = Math.min(1, this.rolled + dt / ROLLS);
     u.coatOn.value.w = this.rolled;
     u.coatKind.value.z = wet / DRIES;
-    plate.write(title);
-    u.coatNamed.value.x = plate.half;
+    if (title && !this.plate) {
+      this.plate = new NamePlate();
+      u.coatName.value = this.plate.texture;
+    }
+    this.plate?.write(title);
+    u.coatNamed.value.x = this.plate?.half ?? 0;
     u.coatPrinted.value = prints.length;
     for (const [i, { at, along, across, deep }] of prints.entries()) {
       u.coatPrints.value[i]?.set(...at, deep);
@@ -197,7 +202,7 @@ export class CoatOfPaint {
     u.coatNamed.value.y = 0.21 * skin.r + 0.72 * skin.g + 0.07 * skin.b < 0.2 ? 1 : 0;
   }
   dispose(): void {
-    this.plate.dispose();
+    this.plate?.dispose();
   }
 }
 
