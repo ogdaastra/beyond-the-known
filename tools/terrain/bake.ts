@@ -162,7 +162,7 @@ if (given) {
   if (!process.argv.includes('--rough')) {
     mkdirSync(out, { recursive: true });
     const wanted = new Set(land.tiles.map(fileOf));
-    const charts = new Set<string>(Object.values(CHARTS).map(({ file }) => file));
+    const charts = new Set<string>([...Object.values(CHARTS).map(({ file }) => file), 'waves.bin']);
     for (const file of readdirSync(out))
       if (file.endsWith('.bin') && !wanted.has(file) && !charts.has(file)) rmSync(join(out, file));
     const quick = process.argv.includes('--quick');

@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Vec3 } from '../contracts';
+import { CHART, Waves } from '../core';
+import { lieOn } from './afloat';
 import { crushing, FLOAT, Manta, type Helm, type Traits } from './manta';
 import { swell } from './swell';
 
@@ -239,4 +241,54 @@ it('has nothing to push with on a bank, and slides back off it', () => {
   };
   expect(push(1, 2)).toBeGreaterThan(1);
   expect(push(0, 2)).toBeGreaterThan(3);
+});
+
+it('rides the waves of a storm at its line, and lies on them without being thrown out', () => {
+  const waves = new Waves();
+  const points = Uint8Array.from({ length: 2 * CHART.size ** 2 }, (_, i) => (i % 2 ? 0 : 255));
+  waves.chart = { points, size: CHART.size };
+  /** How far it is off its line at most, how high it got, and how far it lay over. */
+  const sail = (helm: Helm, height: number) => {
+    const craft = new Manta();
+    waves.set(height, 0);
+    const at: [number, number, number] = [0, waves.rise(0, 0) - FLOAT, 0];
+    const out: [number, number, number] = [0, 0, 0];
+    const flow: [number, number, number] = [0, 0, 0];
+    let [off, high, low, over, aloft] = [0, -9, 9, 0, 0];
+    for (let t = 0; t < 60; t += dt) {
+      waves.set(height, t);
+      const depth = waves.rise(at[0], at[2]) - at[1];
+      waves.flow(at, depth, flow);
+      const lying = lieOn(waves, [at[0], -depth, at[2]], craft.yaw, false, {
+        rise: 0,
+        nod: 0,
+        list: 0,
+      });
+      const { rate, slope } = waves.at(at[0], at[2]);
+      const here = height ? { rate, slope, flow, lying } : null;
+      craft.step(dt, helm, traits, { depth, current: null, waves: here }, fine, out);
+      for (const i of [0, 1, 2] as const) at[i] += out[i];
+      waves.set(height, t + dt);
+      off = Math.max(off, Math.abs(waves.rise(at[0], at[2]) - at[1] - FLOAT));
+      high = Math.max(high, at[1]);
+      low = Math.min(low, at[1]);
+      over = Math.max(over, Math.abs(craft.nod), Math.abs(craft.list));
+      if (craft.aloft !== null) aloft += dt;
+    }
+    return { off, tall: high - low, over, aloft };
+  };
+  const drifting = sail(idle, 1);
+  expect(drifting.tall).toBeGreaterThan(2.4);
+  expect(drifting.off).toBeLessThan(0.45);
+  expect(drifting.over).toBeGreaterThan(0.12);
+  expect(drifting.over).toBeLessThan(0.45);
+  expect(drifting.aloft).toBe(0);
+  // Under way as well, however the pilot goes at them.
+  for (const yaw of [0, 1.6, 3]) {
+    const under = sail({ ...idle, forward: 1, yaw }, 1);
+    expect(under.off).toBeLessThan(1.2);
+    expect(under.aloft).toBe(0);
+  }
+  const calm = sail(idle, 0);
+  expect(calm).toEqual({ off: 0, tall: 0, over: 0, aloft: 0 });
 });

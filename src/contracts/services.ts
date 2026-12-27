@@ -352,6 +352,12 @@ export interface PhysicsService {
   createCharacter(desc: CharacterDesc): CharacterBody;
   addCollider(desc: ColliderDesc): ColliderHandle;
   removeCollider(handle: ColliderHandle): void;
+  /** Optional: puts something solid elsewhere, and lays it another way. */
+  moveCollider?(
+    handle: ColliderHandle,
+    position: Vec3,
+    rotation: NonNullable<ColliderDesc['rotation']>,
+  ): void;
   raycast(
     origin: Vec3,
     direction: Vec3,
@@ -369,6 +375,7 @@ export interface WaterSample {
   readonly submerged: boolean;
   /** Metres below the surface (0 when not submerged). */
   readonly depth: number;
+  /** With waves on the sea this is where it stands now, right over this point. */
   readonly surfaceY: number | null;
   /** Current velocity in m/s, if any. */
   readonly current: Vec3 | null;
@@ -376,6 +383,30 @@ export interface WaterSample {
   readonly around?: number;
   /** Air that nothing is renewing. It refills a suit only slowly. */
   readonly stale?: boolean;
+}
+
+/** The surface of the open sea at one point, while there are waves on it. */
+export interface WaveAt {
+  /** Metres over the level of the sea, or under it. */
+  readonly rise: number;
+  /** Metres a second at which it goes up here, and metres that it climbs for each along x and z. */
+  readonly rate: number;
+  readonly slope: Vec2;
+  /** How much a crest breaks here, from 0 to 1. */
+  readonly breaks: number;
+}
+
+/** Waves on the open sea. The same ones are drawn, sampled and felt. */
+export interface SeaWaves {
+  /** How high they are, as a share of a full storm. 0 is a flat sea. */
+  readonly height: number;
+  /** The answer is written over by the next call. */
+  at(x: number, z: number): WaveAt;
+  /**
+   * How they move the water at a point this far under the surface, in m/s. Returns how hard a crest
+   * is breaking there, from 0 to 1.
+   */
+  flow(at: Vec3, depth: number, out: [number, number, number]): number;
 }
 
 /** A space so large that it has a sea and a light of its own, shut off from the ones outside. */
@@ -472,11 +503,15 @@ export interface WorldService {
   groundAt?(x: number, z: number, below?: number): Readonly<GroundSample> | null;
   /** Whether all of the ground round here is solid yet. Until then a ray can go through some of it. */
   firmAt?(x: number, z: number): boolean;
-  sampleWater(position: Vec3): WaterSample;
+  /** `still` asks for the level that the sea keeps, whatever its waves do. For building, say. */
+  sampleWater(position: Vec3, still?: boolean): WaterSample;
   /** Holds back the sea inside a built or moving space. `sampleWater` answers for it. */
   addAirPocket?(pocket: AirPocket): Unsubscribe;
   /** Something large enough to move the sea around it. Added to the current of open water. */
   addWaterMover?(mover: WaterMover): Unsubscribe;
+  /** Puts waves on the open sea from now on. `sampleWater` answers for them. */
+  raiseSea?(waves: SeaWaves): void;
+  readonly waves?: SeaWaves | undefined;
   regionAt(position: Vec3): RegionId | null;
   /** Every place there is, by how much of it is around. The list is rewritten by the next call. */
   presenceAt?(position: Vec3): readonly Presence[];

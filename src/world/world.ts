@@ -8,11 +8,13 @@ import {
   type GameServices,
   type LandSkin,
   type RegionId,
+  type SeaWaves,
   type Vec3,
   type WaterMover,
   type WaterSample,
   type WorldService,
 } from '../contracts';
+import { pressing } from '../core';
 import { CHUNK_SIZE, chunkIndex, ringOf, type Chunk } from './chunk-grid';
 import { ChunkStream } from './chunk-stream';
 import { gapTo, regionOf } from './patches';
@@ -88,6 +90,9 @@ const PAST_THE_LINE = 5;
 const BACKWATER = 52;
 /** How hard it runs at the very edge, in metres a second. Nothing here can hold against it. */
 const BACKWASH = 9;
+/** Level of the open sea, and metres to either side of it between which waves are looked at. */
+const OPEN_SEA = 0;
+const [WAVES_UNDER, WAVES_OVER] = [14, 6];
 /** Feet sink this far into the ground without having gone through it. */
 const SUNK = 0.4;
 
@@ -165,6 +170,7 @@ export async function createWorld({
     surfaceY: 0,
     current: null,
   };
+  let waves: SeaWaves | undefined;
   const ground = new Ground();
   const heightAt = ground.heightAt.bind(ground);
   const groundAt = ground.groundAt.bind(ground);
@@ -428,8 +434,14 @@ export async function createWorld({
       movers.add(mover);
       return () => movers.delete(mover);
     },
-    sampleWater(position) {
-      const open = sampleSea(position);
+    raiseSea(next) {
+      waves = next;
+    },
+    get waves() {
+      return waves;
+    },
+    sampleWater(position, flat) {
+      const open = flat ? sampleSea(position) : heave(position, sampleSea(position));
       if (!open.submerged) return open;
       for (const pocket of pockets) {
         const air = pocket.sample(position);
@@ -454,6 +466,20 @@ export async function createWorld({
       return open;
     },
   };
+
+  /** Where the waves have the surface now. Far down, a crest overhead hardly counts as depth. */
+  function heave([x, y, z]: Vec3, still: WaterSample): WaterSample {
+    if (!waves?.height || still.surfaceY !== OPEN_SEA) return still;
+    const under = OPEN_SEA - y;
+    if (under > WAVES_UNDER || under < -WAVES_OVER) return still;
+    const { rise } = waves.at(x, z);
+    if (!rise) return still;
+    water.surfaceY = OPEN_SEA + rise;
+    water.depth = Math.max(0, under + rise * pressing(under));
+    water.submerged = water.depth > 0;
+    if (!water.submerged) water.current = null;
+    return water;
+  }
 
   /** Close to the end of the chart the sea carries everybody back. Fills in `flow`. */
   function homeward([x, y, z]: Vec3, current: Vec3 | null): boolean {

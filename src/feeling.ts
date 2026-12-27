@@ -168,6 +168,11 @@ export class Feeling implements GameSystem {
     } else rumble.tap({ low: strength, high: 0.8 * strength, pull: 0.3 * strength, long: 0.34 });
   }
 
+  /** A breaking wave goes over them, this hard from 0 to 1. */
+  washed(hard: number): void {
+    this.rumble.tap({ low: 0.35 + 0.45 * hard, high: 0.3 * hard, long: 0.7, swells: true });
+  }
+
   /** Their own weight and their own hands. */
   private body(motion: BodyMotion): void {
     const { rumble, counts, known } = this;

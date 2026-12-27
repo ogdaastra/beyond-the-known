@@ -104,7 +104,17 @@ it('copies the picture for water in view, and while the eye turns, but not for h
       take.mockClear();
       camera.rotateY(turn);
       camera.updateMatrixWorld();
-      view.draw(renderer, scene, camera, hide, false, { width: 8, height: 5 }, vi.fn(), take);
+      view.draw(
+        renderer,
+        scene,
+        camera,
+        hide,
+        false,
+        false,
+        { width: 8, height: 5 },
+        vi.fn(),
+        take,
+      );
       view.watch(renderer);
       view.reach();
       view.unwatch();

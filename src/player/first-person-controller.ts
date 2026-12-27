@@ -46,12 +46,18 @@ export interface ControllerOptions {
   /** Wind that leans on anybody walking in the open, in metres a second on XZ, or null. */
   readonly gust?: () => Vec2 | null;
   /**
-   * Storm waves that throw a swimmer about, in metres a second. Fills in `out`, or returns false where
-   * the water is calm. Nobody can hold still against them, and `depth` is the water over the eye.
+   * Storm waves that throw a swimmer about, in metres a second. Fills in `out`, and returns how hard
+   * a crest breaks over them, from 0 to 1, or null where the water is calm. Nobody can hold still
+   * against them, and `depth` is the water over the eye.
    */
-  readonly toss?: (at: Vec3, depth: number, out: [number, number, number]) => boolean;
+  readonly toss?: (at: Vec3, depth: number, out: [number, number, number]) => number | null;
   /** Something heavy moving them aside, in metres a second on XZ, or null. Nobody stands firm. */
   readonly shove?: () => Vec2 | null;
+  /**
+   * Something that floats, and takes whoever stands on it along or washes off whoever it rolls
+   * against. Fills in the metres of this step, or returns false.
+   */
+  readonly borne?: (feet: Vec3, out: [number, number, number]) => boolean;
   /** How still they hold for something that they have a hand on, from 0 to 1. */
   readonly still?: () => number;
   /** Something in the water has hold of them, and moves them to where their eyes should be next. */
@@ -111,8 +117,13 @@ const SWIM_SPEED = 2.4;
 const RISE_SPEED = 2.6;
 /** Nobody can tread water in a current that goes up or down faster than this. */
 const HOLD_SPEED = 2;
-/** Radians that the head leans over for each metre a second that a wave carries it sideways. */
+/** Radians that the head leans over for each metre a second that a wave carries it sideways, */
 const ROCKING = 0.045;
+/** as a wave breaks over it, and at most. */
+const TUMBLE = 0.2;
+const MOST_ROCK = 0.34;
+/** Metres of water over the eye from which nobody floats up by themselves among waves. */
+const BUOYED = 0.6;
 /** How quickly somebody crouches or gets up, and how quickly they lie down in the water. */
 const STOOP = 15;
 const LIE = 5.5;
@@ -883,11 +894,17 @@ export class FirstPersonController implements GameSystem {
         if (!this.lifted) this.delta[1] += (flow - held) * dt;
         this.delta[2] += water.current[2] * dt;
       }
-      const { tossed } = this;
       const over = Math.max(0, water.depth - this.eye);
-      if (!refuge && !this.lifted && this.options.toss?.(body.position, over, tossed)) {
+      const broken = refuge || this.lifted ? null : this.meetWaves(body.position, over);
+      if (broken !== null) {
+        const { tossed } = this;
         for (const i of [0, 1, 2] as const) this.delta[i] += tossed[i] * dt;
-        this.rock = ROCKING * (tossed[0] * cos - tossed[2] * sin);
+        const aside = tossed[0] * cos - tossed[2] * sin;
+        const lean = ROCKING * aside + TUMBLE * broken * (aside < 0 ? -1 : 1);
+        this.rock = Math.max(-MOST_ROCK, Math.min(MOST_ROCK, lean));
+        // Whoever has their head out, or nearly, comes up again by themselves after every wave.
+        if (throttle && over > 0.5) this.dunked = false;
+        else if (over < BUOYED && inputY >= 0) this.dunked = true;
       }
       for (const i of [0, 1, 2] as const) this.delta[i] *= loose;
       this.beDrawn(body);
@@ -928,6 +945,8 @@ export class FirstPersonController implements GameSystem {
       else this.soaring = 0;
       this.delta[1] = this.verticalSpeed * dt;
     }
+    if (this.options.borne?.(body.position, this.tossed))
+      for (const i of [0, 1, 2] as const) this.delta[i] += this.tossed[i];
     // Some physics implementations update the same feet tuple in place.
     const [x, y, z] = body.position;
     this.previous[0] = x;
@@ -987,6 +1006,15 @@ export class FirstPersonController implements GameSystem {
                 ? 'running'
                 : 'walking';
     this.become(services, mode);
+  }
+
+  /** What the waves do to somebody whose eye is under so much water. The answer is in `tossed`. */
+  private meetWaves([x, y, z]: Vec3, over: number): number | null {
+    const { probe } = this;
+    probe[0] = x;
+    probe[1] = y + this.eye;
+    probe[2] = z;
+    return this.options.toss?.(probe, over, this.tossed) ?? null;
   }
 
   /** Turn the head by so many radians, for something that turns all of them. */

@@ -1,4 +1,5 @@
-import type { Vec3 } from '../contracts';
+import type { Vec2, Vec3 } from '../contracts';
+import type { Lying } from './afloat';
 
 /** What the pilot is asking for on this step. */
 export interface Helm {
@@ -38,6 +39,18 @@ export interface Sea {
   readonly open?: boolean;
   /** The hull rests on a bank with too little water over it. The flat way back to deeper water. */
   readonly back?: Vec3 | null;
+  /** The waves of a storm, or null on a flat sea. */
+  readonly waves?: Waves | null;
+}
+
+/** What they do right here. Metres a second, and metres that the surface climbs along x and z. */
+export interface Waves {
+  readonly rate: number;
+  readonly slope: Vec2;
+  /** How they move the water that the hull is in, and what a breaking one pushes it with. */
+  readonly flow: Vec3;
+  /** How the hull would lie on them with nobody at the helm. */
+  readonly lying: Lying;
 }
 
 /** Charge used each second by the air, the instruments and the lights. */
@@ -85,6 +98,10 @@ const [AIR, SLAP] = [0.12, 0.22];
 const [TOUCH, DRY] = [0.08, 0.5];
 /** Over this it is not floating any more. It falls. */
 const LOOSE = 0.9;
+/** Metres down to which the hull goes up and down as the surface does, and where it no longer does. */
+const [FLOATS, UNDER] = [0.7, 2.4];
+/** How quickly it lies over with a wave. */
+const ROCKS = 5;
 /** How the bank slows the hull, and how the hull slides off it again. */
 const [DRAG, SLIDE] = [3.4, 8.5];
 
@@ -108,6 +125,9 @@ export class Manta {
   carried = 0;
   /** Seconds out of the water, or null while the hull is in it. */
   aloft: number | null = null;
+  /** Radians that a wave has its nose up and its right wing up, on top of what the pilot does. */
+  nod = 0;
+  list = 0;
   /** Metres per second at which it came down on the water in this step, or 0. */
   slapped = 0;
   /** It got out by itself, with its wings spread. Anything else only falls. */
@@ -125,6 +145,7 @@ export class Manta {
     this.velocity.fill(0);
     this.yaw = yaw;
     this.pitch = this.roll = this.trim = this.swing = this.load = this.noise = this.carried = 0;
+    this.nod = this.list = 0;
     this.aloft = null;
     this.slapped = 0;
     this.soaked = 9;
@@ -151,6 +172,7 @@ export class Manta {
   ): number {
     this.slapped = 0;
     const over = FLOAT - sea.depth;
+    this.rock(dt, sea);
     if (this.aloft !== null || over > LOOSE) {
       if (over > 0) return this.fly(dt, helm, over, sea, state.powered, out);
       this.land();
@@ -223,6 +245,15 @@ export class Manta {
     out[1] = (v[1] + this.trim) * dt;
     out[2] = v[2] * dt;
     if (sea.current) for (const i of [0, 1, 2] as const) out[i] += sea.current[i] * dt;
+    // What the surface does under it on this step, on the way that it goes.
+    let climbs = 0;
+    if (sea.waves) {
+      const { flow, rate, slope } = sea.waves;
+      for (const i of [0, 2] as const) out[i] += flow[i] * dt;
+      climbs = rate * dt + slope[0] * out[0] + slope[1] * out[2];
+      const floats = Math.max(0, Math.min(1, (UNDER - sea.depth) / (UNDER - FLOATS)));
+      out[1] += floats * climbs + (1 - floats) * flow[1] * dt;
+    }
     // Fast enough, and with nothing but sea ahead, it breaks out. Otherwise the surface holds it.
     const up = v[1] + this.trim;
     this.soaked += dt;
@@ -234,7 +265,7 @@ export class Manta {
         this.leapt = true;
         out[1] = v[1] * dt;
       }
-    } else out[1] = Math.min(out[1], -over * ease(6, dt));
+    } else out[1] = Math.min(out[1], climbs - over * ease(6, dt));
 
     // It leans into a turn like a wing, left side down when the nose swings left.
     const bank = this.swing * 0.34 * Math.min(1, Math.abs(along) / 4) - nextSide * 0.03;
@@ -250,6 +281,15 @@ export class Manta {
     if (!state.powered) return 0;
     const motors = work * (boost ? 2.6 : quiet ? 0.26 : 1);
     return (motors * traits.drain + Math.abs(rise) * 0.06 + IDLE) * dt;
+  }
+
+  /** The sea lays it over, and lets go of it as it leaves the water. */
+  private rock(dt: number, { waves }: Sea): void {
+    const held = waves && this.aloft === null ? waves.lying : null;
+    const share = ease(ROCKS, dt);
+    this.nod += ((held?.nod ?? 0) - this.nod) * share;
+    this.list += ((held?.list ?? 0) - this.list) * share;
+    if (!held && Math.abs(this.nod) + Math.abs(this.list) < 1e-4) this.nod = this.list = 0;
   }
 
   /** One step through the air. The nose follows the way it goes, and there is little to steer with. */
