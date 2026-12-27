@@ -20,11 +20,21 @@ export interface SaveSystem extends GameSystem {
   quit(): Promise<boolean>;
 }
 
+/** What lies beside a save, and has to go into a file with it. */
+export interface SaveFiles {
+  pack(json: string): Promise<string>;
+  unpack(data: object): Promise<object>;
+}
+
 /** One active slot per session. Restore before enabling any automatic writes. */
 export function createSaveSystem(
   root: HTMLElement,
   fallback: SaveSlotId,
   title?: StartMenu,
+  files: SaveFiles = {
+    pack: (json) => Promise.resolve(json),
+    unpack: (data) => Promise.resolve(data),
+  },
 ): SaveSystem {
   let slot = title ? preferredSlot(title, fallback) : fallback;
   const panel = document.createElement('details');
@@ -70,7 +80,10 @@ export function createSaveSystem(
       let importing = false;
       let backupFile: string | undefined;
       previous.onclick = () => {
-        if (backupFile) download(backupFile, slot, '-previous');
+        if (!backupFile) return;
+        void files.pack(backupFile).then((json) => {
+          download(json, slot, '-previous');
+        });
       };
       const describe = () => {
         if (!panel.open) return;
@@ -198,6 +211,7 @@ export function createSaveSystem(
       exportFile.onclick = () => {
         void persistence
           .exportSlot(slot)
+          .then((json) => files.pack(json))
           .then((json) => {
             download(json, slot);
           })
@@ -227,7 +241,7 @@ export function createSaveSystem(
             enabled && (await persistence.list()).some((entry) => entry.slot === slot)
               ? await persistence.exportSlot(slot)
               : undefined;
-          await persistence.importSave(JSON.stringify(data));
+          await persistence.importSave(JSON.stringify(await files.unpack(data)));
           const wasEnabled = enabled;
           enabled = false;
           try {

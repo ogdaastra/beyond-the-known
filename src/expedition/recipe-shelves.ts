@@ -34,7 +34,7 @@ function drawerOf({ category, equipment, use }: ItemDefinition): Drawer {
     return slot === 'body' ? 'suits' : 'gear';
   }
   // It is stood somewhere and picked up again, so it is a tool to whoever looks for it.
-  if (use?.bellows) return 'tools';
+  if (use?.bellows || use?.camera) return 'tools';
   if (category === 'supply') return 'supplies';
   return category === 'component' ? 'components' : 'machine';
 }
@@ -72,6 +72,8 @@ const moduleMeasures = [
 function rank({ equipment, fits, use }: ItemDefinition): readonly [number, number] {
   // The first thing that anybody is offered is the one that only works on this planet.
   if (use?.bellows) return [-1, 0];
+  // Next to the lamps, because it lights things up as well.
+  if (use?.camera) return [measures.indexOf('lampMetres') + 0.5, 0];
   const values: Readonly<Record<string, unknown>> = equipment?.effects ?? fits?.effects ?? {};
   const order: readonly string[] = fits ? moduleMeasures : measures;
   const kind = order.findLastIndex((name) => values[name] !== undefined);

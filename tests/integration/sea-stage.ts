@@ -9,9 +9,10 @@ import { readTile } from '../../src/world/terrain/decode';
 import { Ground } from '../../src/world/terrain/ground';
 import { soundingLife } from '../../src/sounding-life';
 import { DAY, daylightAt, weatherAt } from '../../src/world/sky';
-import { Dealings, GiantLife, LivingSea, OpenLife, SlopeLife } from '../../src/wildlife';
+import { Dealings, GiantLife, LivingSea, NightLife, OpenLife, SlopeLife } from '../../src/wildlife';
 import { Flock } from '../../src/wildlife/kite';
 import type { Land } from '../../src/wildlife/land';
+import type { Lamp } from '../../src/wildlife/sea';
 
 export const creatures = readdirSync('content/creatures')
   .filter((name) => name.endsWith('.json'))
@@ -88,8 +89,10 @@ export async function stage(
     },
     ...{ sky, clock },
   } as unknown as GameServices;
+  /** Whatever is lit. Nothing is, until somebody lights a lamp. */
+  const lamps: Lamp[] = [];
   const senses = {
-    ...{ craft: () => null, lamps: () => [], structures, still: () => false },
+    ...{ craft: () => null, lamps: () => lamps, structures, still: () => false },
     ...{ hulls: () => [], lures: () => [], cover: () => 0, quiet: () => 1 },
     ...{ struck: () => undefined, gnawed: () => undefined, watch: () => () => undefined },
   };
@@ -111,12 +114,14 @@ export async function stage(
     ...{ wind: [1, 0, 0], time: 0, still: false },
     floor: (x: number, z: number) => ground.heightAt(x, z),
   } as unknown as Land;
+  const night = new NightLife(senses, living);
   const dealings = new Dealings(senses, living, open, giants, slopes, { flock });
   const deep = soundingLife(senses, living.sea);
-  const systems = [living, open, giants, slopes, dealings, deep];
+  const systems = [living, open, giants, slopes, night, dealings, deep];
   for (const one of systems) one.init(services);
   return {
-    ...{ living, open, giants, slopes, dealings, deep, flock, heard, camera, drawn, services },
+    ...{ living, open, giants, slopes, night, dealings, deep, flock },
+    ...{ heard, camera, drawn, services, lamps },
     get hour() {
       return sky.seconds;
     },

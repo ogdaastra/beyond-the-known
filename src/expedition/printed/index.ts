@@ -1,5 +1,6 @@
 import { components } from './components';
 import type { Models } from './models';
+import { sheets } from './photo';
 import { supplies } from './supplies';
 import { lamps, tools } from './tools';
 import { wear } from './wear';
@@ -17,7 +18,7 @@ export const printed: Models = {
 };
 
 export function make(item: string): Piece | null {
-  const model = printed[item];
+  const model = printed[item] ?? sheets[item];
   if (!model) return null;
   const [size, build] = model;
   const smith = new Smith();

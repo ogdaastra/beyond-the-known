@@ -1,4 +1,12 @@
-import { usc, type Source } from './source';
+import { judy, usc, type Cut, type Source } from './source';
+
+/** An empty stomach, through a telephone held against it. */
+const stomach = (take: string, ...at: Cut['at']): Source =>
+  judy(
+    'ia600905.us.archive.org/6/items/Designers-Choice-Collection-Human',
+    `HUMAN/MISC/HMNMisc-Samsung Galaxy Smartphone, CU_Stomach Growling ${take}`,
+    [{ name: 'stomach', at, above: 60, below: 3000, fade: [0.06, 0.2] }],
+  );
 
 /** The explorer's own body, and the water round it. */
 export const body: readonly Source[] = [
@@ -632,6 +640,29 @@ export const body: readonly Source[] = [
       below: 1500,
       hiss: [7.95, 8.6],
       fade: [0.03, 0.2],
+    },
+  ]),
+  stomach('01', [0.55, 2.62]),
+  stomach('02', [0.03, 1.98]),
+  stomach('03', [0.08, 1.04]),
+  stomach('04', [4.28, 7.7]),
+  stomach('05', [5.0, 7.5]),
+  usc('ia601502.us.archive.org/0/items/Red_Library_Foley_Props_2', 'R21-42-Heavy Fabric Rustling', [
+    {
+      // The whole suit, when they turn round in it.
+      name: 'shift',
+      at: [
+        [9.9, 10.7],
+        [10.75, 11.6],
+        [11.65, 12.4],
+        [12.5, 13.35],
+        [13.4, 14.2],
+        [14.3, 15.15],
+        [15.2, 16.0],
+        [16.05, 16.9],
+      ],
+      above: 90,
+      fade: [0.14, 0.34],
     },
   ]),
 ];

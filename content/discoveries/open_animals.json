@@ -159,7 +159,12 @@
     "species": "Agminipes caudatenax",
     "observation": "Fourteen of them in single file, each with both arms round the tail in front and a lamp on its own. Come close and the line stops, bunches up and lights its lamps from one end to the other. Keep still, and the first one sets off again and pulls the rest along.",
     "trigger": "scan",
-    "relatedDiscoveries": ["ruins_thatchbacks", "expanse_lamplines", "expanse_same_prints"],
+    "relatedDiscoveries": [
+      "ruins_thatchbacks",
+      "expanse_lamplines",
+      "expanse_same_prints",
+      "ruins_plus_ones"
+    ],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 1
@@ -189,7 +194,7 @@
     "species": "Inversipallium lucidum",
     "observation": "It hangs in the dark under a red cloak, with two pale eyes showing. Get too close and it pulls the cloak up over its own head, and the inside is all rows of lights. A few seconds later there's a glowing cloud where it was, and it is a long way down the slope.",
     "trigger": "scan",
-    "relatedDiscoveries": ["expanse_lamplines", "expanse_hangfires"],
+    "relatedDiscoveries": ["expanse_lamplines", "expanse_hangfires", "ruins_plus_ones"],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 1
@@ -205,6 +210,21 @@
     "observation": "Threads that hang from the roof with drops of light on them, enough to look like a night sky. Swim under and they go out over your head, and stay out. Stop moving for a few seconds and they come back on from the far side until they are all round you.",
     "trigger": "scan",
     "relatedDiscoveries": ["expanse_turncoats", "hollow_hushlings"],
+    "reveals": ["pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ruins_plus_ones",
+    "region": "submerged_ruins",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Plus one",
+    "species": "Nyctopterna pedisequa",
+    "observation": "Seven metres long and fast asleep in a dent in the silt. It lives on fish that bolt from a light, and any light will do, so at night it goes along behind whoever has a lamp. The mirrors in its eyes shine back if the beam touches them. Turn round and it swims off backwards. It never comes closer than that.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["expanse_turncoats", "ruins_trudges"],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 1

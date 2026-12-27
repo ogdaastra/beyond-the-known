@@ -267,6 +267,7 @@ export class Dealings implements GameSystem {
       (0.12 + 0.88 * (1 - sea.dark)) * exp(-0.045 * deep),
       this.giants.hoopbacks,
       this.open.pastures,
+      this.living.hollows,
     );
     cast.end();
   }

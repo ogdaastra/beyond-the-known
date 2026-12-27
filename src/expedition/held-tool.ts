@@ -14,7 +14,7 @@ import { drawHeld, type DrawnName } from './printed/held';
  * Paint, rubber, metal and glass on one drawing, told apart by what comes with each point. The
  * light is that of wherever the hands are, and what is smooth shows the sky or the water above.
  */
-const finished: Material['onBeforeCompile'] = (shader) => {
+export const finished: Material['onBeforeCompile'] = (shader) => {
   shader.vertexShader =
     'attribute vec4 finish; varying vec4 toolKind; varying vec3 toolAt;\n' +
     shader.vertexShader.replace(
@@ -65,7 +65,7 @@ const finished: Material['onBeforeCompile'] = (shader) => {
       );
 };
 
-const skin = (clear: boolean): MeshLambertMaterial => {
+export const skin = (clear: boolean): MeshLambertMaterial => {
   const material = new MeshLambertMaterial({
     vertexColors: true,
     emissive: 0x111824,
@@ -76,7 +76,7 @@ const skin = (clear: boolean): MeshLambertMaterial => {
   return material;
 };
 
-function speck(): BufferGeometry {
+export function speck(): BufferGeometry {
   const shape = new BufferGeometry();
   for (const [name, each] of Object.entries({ position: 3, normal: 3, color: 3, finish: 4 }))
     shape.setAttribute(name, new Float32BufferAttribute(new Float32Array(each * 3), each));

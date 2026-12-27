@@ -115,6 +115,29 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('break_rock', { takes: takes('tools/pick', 4), gain: 0.24, vary: 0.06 }),
   cue('rock_fall', { takes: takes('tools/stone-fall', 3), gain: 0.3, vary: 0.05 }),
   cue('seam_free', { takes: takes('tools/seam-free', 1), gain: 0.2, vary: 0.04 }),
+  ...spoken('photo_snap', 'A shutter clicks.', {
+    takes: takes('tools/shutter-snap', 3),
+    gain: 0.45,
+    vary: 0.04,
+  }),
+  ...spoken('photo_flash', 'A flashbulb goes off.', {
+    takes: takes('tools/flashbulb', 3),
+    gain: 0.3,
+    vary: 0.04,
+  }),
+  // A small lever, so it goes by faster than the large ratchet that was recorded.
+  cue('photo_wind', { takes: takes('tools/film-wind', 3), gain: 0.2, speed: 1.75, vary: 0.05 }),
+  ...spoken('photo_paper', 'Paper slides.', {
+    takes: takes('tools/print-paper', 3),
+    gain: 0.13,
+    vary: 0.05,
+  }),
+  cue('photo_pin', {
+    takes: takes('tools/print-pin', 2),
+    gain: 0.4,
+    caption: 'A magnet snaps to the wall.',
+    vary: 0.04,
+  }),
   cue('held_metal', {
     takes: takes('tools/metal-held', 3),
     gain: 0.409,
@@ -226,27 +249,6 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   }),
   cue('scan_done', { takes: takes('tools/marker', 1), gain: 0.073, speed: 1.5, wet: true }),
   cue('scan_drop', { takes: takes('tools/click-double', 1), gain: 0.08, wet: true }),
-  cue('use_air', {
-    takes: takes('tools/oxygen', 1),
-    gain: 0.15,
-    caption: 'Air hisses into the suit.',
-  }),
-  cue('use_warmth', {
-    takes: takes('tools/crackle', 1),
-    gain: 0.11,
-    caption: 'A heat pack cracks and warms.',
-  }),
-  cue('use_mend', { takes: takes('tools/tape-rip', 1), gain: 0.14, caption: 'You bind it up.' }),
-  cue('use_food', {
-    takes: takes('tools/wrapper', 1),
-    gain: 0.16,
-    caption: 'A dry ration, eaten quickly.',
-  }),
-  cue('use_water', {
-    takes: takes('tools/gulp', 1),
-    gain: 0.13,
-    caption: 'Water, and a long swallow.',
-  }),
   cue('ears_in', { takes: takes('tools/recorder-on', 1), gain: 0.05, wet: true }),
   cue('ears_out', { takes: takes('tools/recorder-off', 1), gain: 0.05, wet: true }),
   // Homes and the rooms in them.
