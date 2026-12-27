@@ -599,7 +599,7 @@ export function buildPlants(services: CityServices) {
           bus.emit('audio:cue', { cue: audioCueId('city_reeds'), position: [300, 72.6, 91.6] });
       } else if (mean < 0.12) sounding = false;
       const high = sky?.sun[1] ?? 1;
-      const dark = 1 - smooth(high, -0.08, 0.1);
+      const dark = Math.max(1 - smooth(high, -0.08, 0.1), smooth(sky?.eclipse ?? 0, 0.4, 0.8));
       open.value +=
         (dark - open.value) * Math.min(1, dt * (Math.abs(dark - open.value) > 0.5 ? 0.4 : 0.8));
       const t = now % BEAT;
