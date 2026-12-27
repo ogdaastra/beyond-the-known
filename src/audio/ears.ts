@@ -52,7 +52,7 @@ const [SWINGS, SETTLES] = [0.85, 0.8];
 const SHAKES = 0.45;
 
 /** Seconds under water for which both ears are as deaf as if they were full, and until they are used to it. */
-const ADAPTS = [2, 9] as const;
+const ADAPTS = [1.2, 5] as const;
 /** Seconds of a front crawl until somebody hears mostly themselves, and until that has gone again. */
 const TURNS_IN = 1.2;
 
