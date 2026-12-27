@@ -74,6 +74,11 @@ export class ByHand {
     return !!item && isDeed(item) && needsBoth(item);
   }
 
+  /** Both hands are at it, or about to be. */
+  get both(): boolean {
+    return this.wantsBoth || !!this.doing?.deed.leaves;
+  }
+
   /**
    * Use one of those. `now` is for somebody who may not live to see it: it does them good at once,
    * and the hands come after.

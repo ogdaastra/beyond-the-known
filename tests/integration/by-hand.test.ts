@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { audioCueId, type ItemDefinition } from '../contracts';
-import { recorded } from '../audio/recorded';
-import { drawInHand, isSupply } from '../expedition/printed/in-hand';
-import { deedItems, deedOf, isDeed, suiting } from './deeds';
+import { audioCueId, type ItemDefinition } from '../../src/contracts';
+import { recorded } from '../../src/audio/recorded';
+import { drawInHand, isSupply } from '../../src/expedition/printed/in-hand';
+import { deedItems, deedOf, isDeed, suiting } from '../../src/player/deeds';
 
 const files = import.meta.glob<ItemDefinition[]>('../../content/items/*.json', {
   eager: true,

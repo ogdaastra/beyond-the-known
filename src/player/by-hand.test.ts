@@ -133,3 +133,16 @@ it('takes nothing once another save is loaded', () => {
   run(3);
   expect(land).not.toHaveBeenCalled();
 });
+
+it('has both hands to itself for a bandage, and for nothing that one hand can do', () => {
+  const { byHand, run } = mount();
+  byHand.use(dressing, vi.fn());
+  expect(byHand.both).toBe(true);
+  run(1);
+  expect(byHand.both).toBe(true);
+  run(3.5);
+  expect(byHand.both).toBe(false);
+  byHand.use(biscuit, vi.fn());
+  run(0.5);
+  expect(byHand.both).toBe(false);
+});

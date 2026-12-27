@@ -465,6 +465,13 @@ export class FirstPersonKit implements GameSystem {
     rest();
   }
 
+  /** They pull another suit on, or are about to, and the wrist has to go down for that. */
+  private get changing(): boolean {
+    const { change, options, clothes } = this;
+    if (options.senses?.picture?.()) return false;
+    return !!change || (this.placed && !this.still && suitLook(options.suit?.()) !== clothes);
+  }
+
   /** What they are using, and what is still on their arm from the last time. */
   private useUp(dt: number, free: boolean, steers: boolean, sees: boolean): void {
     const { byHand, marks, hands, wrist, level, services } = this;
@@ -810,7 +817,7 @@ export class FirstPersonKit implements GameSystem {
       free && !climbing && !masked,
       still,
       motion.landed,
-      !!this.mask?.work && hands.grips[0] > 0.5,
+      (!!this.mask?.work && hands.grips[0] > 0.5) || !!this.byHand?.both || this.changing,
     );
     const loose = !still && !this.engaged && !within && !own?.motion.edge;
     this.cover(
