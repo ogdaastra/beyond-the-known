@@ -165,6 +165,11 @@ export class Desk {
     return field;
   }
 
+  /** All that reaches them from outside: not their own body, nor what they hold, nor the music. */
+  get outside(): AudioNode {
+    return this.drum;
+  }
+
   bus(name: Bus): GainNode {
     return this[name];
   }

@@ -68,3 +68,22 @@ it('takes nothing out of a file that is no picture', async () => {
   const plain = saveOf('one');
   expect(await packPictures(store, plain)).toBe(plain);
 });
+
+it('takes what was heard with them along beside the pictures', async () => {
+  const [pictures, sounds] = [new MemoryPictures(), new MemoryPictures()];
+  await pictures.write('one', jpeg('sea'));
+  await sounds.write('one', new Blob(['surf'], { type: 'audio/ogg' }));
+  const whole = await packPictures(sounds, await packPictures(pictures, saveOf('one')), 'sounds');
+  const packed = JSON.parse(whole) as Record<string, Record<string, string>>;
+  expect(Object.keys(packed['pictures'] ?? {})).toEqual(Object.keys(packed['sounds'] ?? {}));
+
+  const there = new MemoryPictures();
+  const rest = await unpackPictures(there, packed, 'sounds');
+  expect(rest).not.toHaveProperty('sounds');
+  expect(rest).toHaveProperty('pictures');
+  expect(await (await there.read('one'))?.text()).toBe('surf');
+  // A picture is no sound.
+  const none = new MemoryPictures();
+  await unpackPictures(none, { ...packed, sounds: packed['pictures'] }, 'sounds');
+  expect(await none.names()).toEqual([]);
+});
