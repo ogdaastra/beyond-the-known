@@ -2271,12 +2271,13 @@ export class Vehicles implements GameSystem, AirPocket {
     stirring: null,
   };
 
-  /** Docks charge and mend whatever they hold. */
+  /** Docks mend whatever they hold, and charge it unless that is switched off. */
   private rest(dt: number): void {
     for (const vessel of this.kit.fleet.of(CRAFT)) {
       const { berth, power } = vessel;
       if (!berth || (vessel === this.vessel && this.active)) continue;
-      const wanted = Math.min(power.capacity - power.charge, DOCK_CHARGE * dt);
+      const charges = berth.charges?.() ?? true;
+      const wanted = charges ? Math.min(power.capacity - power.charge, DOCK_CHARGE * dt) : 0;
       if (wanted > 0 && berth.power.draw(wanted)) power.charge += wanted;
       if (vessel.hull >= 1 || !berth.power.draw(DOCK_MEND * 12 * dt)) continue;
       vessel.hull = Math.min(1, vessel.hull + DOCK_MEND * dt);
