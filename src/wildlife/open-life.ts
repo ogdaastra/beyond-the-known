@@ -630,8 +630,9 @@ export class OpenLife implements GameSystem {
       if (!this.near('clears_falls', one.ground.at)) continue;
       const stood = one.seated;
       const [, deep] = one.ground.at;
-      one.update(bed, falls, sea.visitor, dt, dread(sea.around, deep, chance(one.index * 4.7)));
-      sea.walls.shoo(one.walker.position, 0.25, stood ? dt : AT_ONCE);
+      const wary = dread(sea.around, deep, chance(one.index * 4.7));
+      one.update(one.land ?? bed, falls, sea.visitor, dt, wary);
+      if (!one.land) sea.walls.shoo(one.walker.position, 0.25, stood ? dt : AT_ONCE);
       if (!one.seated) continue;
       const { walker, arms, tuck, dug, size } = one;
       const { position: p, nose } = walker;

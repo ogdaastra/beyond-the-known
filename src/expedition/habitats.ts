@@ -75,7 +75,15 @@ export interface Piece {
   cells?: Cells | undefined;
   /** The animal over a hologram table. Left out, it is whatever was scanned last. */
   figure?: string | undefined;
+  /**
+   * The planet's hour when it was put into the sea, by which anything grows on it. Below 0 is before
+   * the player came, which is only ever a guess about an old save.
+   */
+  since?: number | undefined;
 }
+
+/** What has settled on a home, by the names of the plants, and how much there was of each. */
+export type Settled = Readonly<Record<string, number>>;
 
 const pieceSchema = z.object({
   id: z.number().int().min(1),
@@ -92,6 +100,7 @@ const pieceSchema = z.object({
   trial: z.string().optional(),
   figure: z.string().optional(),
   cells: cellsSchema.optional(),
+  since: z.number().optional(),
 });
 export const homeSchema = z.object({
   id: z.number().int().min(1),
@@ -104,6 +113,8 @@ export const homeSchema = z.object({
   title: z.string().max(TITLE).optional(),
   /** It turns itself down while nobody is near. */
   sleeps: z.boolean().optional(),
+  /** What grew round it when it was first looked at. That is what grows on it. */
+  settled: z.record(z.string(), z.number()).optional(),
   /** Its lights are turned down. */
   dim: z.boolean().optional(),
 });
@@ -114,6 +125,8 @@ export class Home {
   pieces: readonly Piece[] = [];
   title = '';
   sleeps = false;
+  /** Null until the sea bed round it is known. */
+  settled: Settled | null = null;
   /** Its lights are turned down, at a switch by a door. */
   dim = false;
   /** Turned down for now. Only ever while nobody is near. */
@@ -232,6 +245,8 @@ export class Habitats {
   /** How much more any home stores than its cells are rated for. */
   private storing = 1;
   readonly homes: Home[] = [];
+  /** Some of what was loaded is from before anybody wrote down when it was built. */
+  private undated = false;
   readonly modules: ReadonlyMap<string, ModuleDefinition>;
 
   constructor(
@@ -920,6 +935,27 @@ export class Habitats {
     return { home: target, piece: built };
   }
 
+  /**
+   * Writes down when everything was built that does not say so yet. What was just built, was built now.
+   * A save from before this was kept only knows the order, so that is spread over all the time that
+   * was played: the first home a while after the start, and the last not long ago.
+   */
+  date(hour: number, played: number): void {
+    const { undated, homes } = this;
+    this.undated = false;
+    const order = undated ? homes.map(({ id }) => id).sort((a, b) => a - b) : [];
+    for (const home of homes) {
+      const from = 0.12 + (0.6 * order.indexOf(home.id)) / Math.max(1, order.length);
+      const ids = home.pieces.map(({ id }) => id);
+      const last = Math.max(1, ...ids);
+      for (const piece of home.pieces)
+        piece.since ??= undated
+          ? // A home grows fast at first, and a room is added now and then after that.
+            Math.floor(hour - played * (1 - from) * (1 - 0.5 * ((piece.id - 1) / last) ** 2))
+          : Math.floor(hour);
+    }
+  }
+
   // ------------------------------------------------------------------------- Taking apart
 
   /** Why a module has to stay, or null when it can go. Rooms with people or things in do not. */
@@ -1036,8 +1072,9 @@ export class Habitats {
   // -------------------------------------------------------------------------------- Saves
 
   capture(): HomeSave[] {
-    return this.homes.map(
-      ({ id, origin, heading, power, storage, pieces, title, sleeps, dim }) => ({
+    return this.homes.map((home) => {
+      const { id, origin, heading, power, storage, pieces, title, sleeps, dim, settled } = home;
+      return {
         id,
         origin: [...origin],
         heading,
@@ -1047,12 +1084,14 @@ export class Habitats {
         ...(title && { title }),
         ...(sleeps && { sleeps }),
         ...(dim && { dim }),
-      }),
-    );
+        ...(settled && { settled }),
+      };
+    });
   }
 
   restore(saved: readonly HomeSave[]): void {
     this.homes.length = 0;
+    this.undated = saved.some(({ pieces }) => pieces.some(({ since }) => since === undefined));
     for (const data of saved) {
       const home = new Home(data.id, data.origin, data.heading, this.stackSize, this.now);
       // A module that no longer exists is left out rather than stopping the whole save.
@@ -1060,6 +1099,7 @@ export class Habitats {
       if (!home.pieces.length) continue;
       home.title = data.title ?? '';
       home.sleeps = data.sleeps ?? false;
+      home.settled = data.settled ?? null;
       home.dim = data.dim ?? false;
       this.measure(home);
       home.storage.restore(data.storage);

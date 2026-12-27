@@ -38,6 +38,8 @@ import { OVER, type Ground, type Habitats, type Home, type Piece } from './habit
 import { Dressing, DressingShapes } from './home-dressing';
 import { HomeFigures, type Menagerie } from './home-figures';
 import { YOUNG } from './home-life';
+import { WHOLE } from './reef/age';
+import { coatOf, weathered, wiped } from './reef/film';
 
 const Y = new Vector3(0, 1, 0);
 const leafSide = Math.PI;
@@ -140,10 +142,15 @@ export class HabitatPaint {
   readonly leaf = doorLeaf();
   readonly sprout = sprout();
   readonly fish = fish();
+  /** The planet's hour, by which the hulls are grown over. */
+  readonly hour = { value: 0 };
   readonly surface = new PlaneGeometry(2.6, 1.9).rotateX(-Math.PI / 2);
   readonly dressing = new DressingShapes();
   /** For hologram tables. Nobody has to have one. */
   menagerie: Menagerie | null = null;
+  constructor() {
+    weathered(this.hull, this.hour);
+  }
   dispose(): void {
     this.dressing.dispose();
     for (const part of [this.hull, this.glass, this.shade, this.beam, this.water]) part.dispose();
@@ -262,13 +269,25 @@ export class HomeView {
       glass: new Batch(4),
     };
     const turn = new Matrix3();
-    const add = (shape: string, matrix: Matrix4) => {
+    /** What each corner of the hull is grown over with, in the order in which they are added. */
+    const coats: number[] = [];
+    const coat = (hull: BufferGeometry | undefined, piece?: Piece, late = 0) => {
+      const points = hull?.getAttribute('position');
+      const [r = 0, g = 0, b = 0, since = 0] = piece ? coatOf(home, piece) : [];
+      const top = piece ? wiped(habitats.shape(piece)) : 0;
+      for (let i = 0; i < (points?.count ?? 0); i++)
+        if (points && points.getY(i) < top) coats.push(r, g, b, since + late);
+        else coats.push(0, 0, 0, 0);
+    };
+    const add = (shape: string, matrix: Matrix4, piece: Piece) => {
       const parts = shop.get(shape);
+      // A plate over an opening is the last to go.
+      coat(parts.hull, piece, shape === 'cover' ? WHOLE / 2 : 0);
       turn.getNormalMatrix(matrix);
       for (const layer of layers) batches[layer].add(parts[layer], matrix, turn);
     };
     for (const piece of pieces) {
-      add(modelOf(habitats.module(piece.module)), this.matrix(piece));
+      add(modelOf(habitats.module(piece.module)), this.matrix(piece), piece);
       for (const port of habitats.ports(piece))
         if (!habitats.beyond(home, port, piece.id))
           add(
@@ -276,11 +295,16 @@ export class HomeView {
             new Matrix4()
               .makeRotationY((port.side * Math.PI) / 2)
               .setPosition(port.x, port.y, port.z),
+            piece,
           );
     }
     const footing = this.footing(pieces, ground);
     turn.identity();
     batches.hull.add(footing, new Matrix4(), turn);
+    coat(
+      footing,
+      pieces.find((piece) => piece.depth > 0 && habitats.shape(piece).inside),
+    );
     footing.dispose();
     const materials: Record<Layer, Material> = {
       hull: paint.hull,
@@ -290,7 +314,9 @@ export class HomeView {
     };
     for (const layer of layers) {
       if (batches[layer].empty) continue;
-      const mesh = this.place(`habitat-${layer}`, batches[layer].build(), materials[layer]);
+      const geometry = batches[layer].build();
+      if (layer === 'hull') geometry.setAttribute('coat', new Float32BufferAttribute(coats, 4));
+      const mesh = this.place(`habitat-${layer}`, geometry, materials[layer]);
       if (layer === 'glass') mesh.renderOrder = 3;
     }
     this.place('habitat-shade', this.shadow(pieces, ground), paint.shade);
