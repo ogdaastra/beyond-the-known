@@ -90,6 +90,8 @@ export interface Bench {
   readonly verb?: string;
   /** Draws its own page in place of a list of recipes. */
   readonly page?: KitPage;
+  /** What stands beside its name, in place of the charge that is left for making things. */
+  readonly beside?: string;
   /** Where what is made is put down, at a bench that is no fabricator. */
   readonly serves?: Plate;
 }
@@ -1052,6 +1054,7 @@ export class Expedition {
     this.fleet.pass(seconds, light);
     this.habitats.shine(now);
     this.charge(seconds);
+    for (const { power } of [this.craft, ...this.habitats.homes]) power.calm();
     this.drive = 1;
   }
 
