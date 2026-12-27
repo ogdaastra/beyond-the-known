@@ -35,7 +35,7 @@ export interface Gesture {
   readonly left?: Track;
   readonly right?: Track;
   /** Something small carried in the left hand, and from when to when. */
-  readonly holds?: readonly ['cell' | 'find', from: number, to: number];
+  readonly holds?: readonly ['flask' | 'cell' | 'find', from: number, to: number];
 }
 
 /** Both hands do the same. */
@@ -305,6 +305,65 @@ export const gestures = {
           }),
         },
         back(1.28),
+      ],
+    },
+  },
+  /** A supply from the hip to the port at the chin of the mask, and tipped up. */
+  supply: {
+    holds: ['flask', 0.2, 1.72],
+    left: {
+      keys: [
+        from,
+        {
+          time: 0.2,
+          pose: pose([-0.27, -0.43, -0.24], [0.15, -0.7, -0.7], [0.85, -0.3, 0.2], grasp, {
+            thumb: 0.8,
+            elbow: 0.6,
+          }),
+        },
+        {
+          time: 0.5,
+          pose: pose([-0.13, -0.19, -0.36], [0.72, 0.2, -0.66], [0.55, 0, 0.84], grasp, {
+            thumb: 0.9,
+            elbow: 0.5,
+          }),
+        },
+        {
+          time: 0.72,
+          pose: pose([-0.075, -0.145, -0.235], [0.86, 0.36, -0.36], [0.35, 0.1, 0.93], grasp, {
+            thumb: 0.9,
+            elbow: 0.8,
+          }),
+        },
+        {
+          time: 1.02,
+          pose: pose([-0.07, -0.115, -0.225], [0.8, 0.56, -0.22], [0.2, 0.12, 0.97], grasp, {
+            thumb: 0.9,
+            elbow: 1.05,
+          }),
+        },
+        {
+          time: 1.28,
+          pose: pose([-0.075, -0.12, -0.23], [0.82, 0.5, -0.27], [0.24, 0.12, 0.96], grasp, {
+            thumb: 0.9,
+            elbow: 0.95,
+          }),
+        },
+        {
+          time: 1.5,
+          pose: pose([-0.17, -0.25, -0.33], [0.5, -0.1, -0.86], [0.7, -0.2, 0.68], grasp, {
+            thumb: 0.8,
+            elbow: 0.6,
+          }),
+        },
+        {
+          time: 1.72,
+          pose: pose([-0.28, -0.45, -0.22], [0.05, -0.8, -0.6], [0.9, -0.2, 0.2], grasp, {
+            thumb: 0.7,
+            elbow: 0.7,
+          }),
+        },
+        back(2.1),
       ],
     },
   },

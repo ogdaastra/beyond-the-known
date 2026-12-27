@@ -68,7 +68,7 @@ const both = (a: number, b: number, share: number): Hold =>
         ];
 
 /** Which bones carry the skin at that point. */
-export function carried(z: number): Hold {
+function carried(z: number): Hold {
   if (z < WRIST + 26) {
     const t = clamp((z - WRIST + 22) / 48, 0, 1);
     return both(HAND, CUFF, t * t * (3 - 2 * t));

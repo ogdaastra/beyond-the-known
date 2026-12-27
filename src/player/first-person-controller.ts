@@ -721,16 +721,9 @@ export class FirstPersonController implements GameSystem {
     return top !== null && top > y + 0.3;
   }
 
-  /** How much breath is left in them, from 0 to 1. */
-  get air(): number {
-    return this.breath;
-  }
-  get wantsAir(): boolean {
-    return this.lastPhase !== 'ready' && this.breath <= 0.95 && this.spare <= 0;
-  }
   /** Air from a flask. Refused when there is nothing to refill, so none is wasted. */
   refillAir(fraction: number): boolean {
-    if (!this.wantsAir) return false;
+    if (this.lastPhase === 'ready' || this.breath > 0.95 || this.spare > 0) return false;
     this.spare = Math.max(0, this.breath + fraction - 1);
     this.breath = Math.min(1, this.breath + fraction);
     if (this.breath >= 0.5) this.forcedRise = false;
