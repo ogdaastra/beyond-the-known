@@ -1,4 +1,5 @@
 import { SYSTEM_ORDER, type GameSystem, type Microphone, type MicState } from '../contracts';
+import type { HeardVoice } from './heard-voice';
 import { LOOK, MicEar, type Heard } from './mic-ear';
 
 /** Where this computer keeps the choice. It is in no save, or a save from elsewhere could turn it on. */
@@ -19,6 +20,9 @@ export interface Speakers {
   readonly out: AnalyserNode;
 }
 
+const decibels = (samples: Float32Array) =>
+  10 * Math.log10(samples.reduce((sum, one) => sum + one * one, 0) / samples.length + 1e-12);
+
 /** What a microphone could not be opened for. */
 const reason = (error: unknown): MicState => {
   const name = error instanceof DOMException ? error.name : '';
@@ -27,8 +31,9 @@ const reason = (error: unknown): MicState => {
 
 /**
  * The microphone of whoever plays, if they want the sea to hear them. It is only ever looked at, a
- * twentieth of a second at a time, and nothing of it is kept, played or sent: there is no way from it
- * to the speakers, to a save or to the tape of the game.
+ * twentieth of a second at a time, and nothing of it is kept or sent: there is no way from it to a save
+ * or to the tape of the game. Only if they ask for that as well do they hear what a place would give
+ * back of their voice (heard-voice.ts).
  */
 export class OpenMic implements GameSystem, Microphone {
   readonly id = 'open-mic';
@@ -57,6 +62,7 @@ export class OpenMic implements GameSystem, Microphone {
     /** They have whistled, for real. */
     whistled: (call: 'rising' | 'falling') => void,
     private readonly paused: () => boolean,
+    readonly echo?: HeardVoice,
   ) {
     this.ear = new MicEar((call) => {
       if (!this.paused()) whistled(call);
@@ -158,6 +164,7 @@ export class OpenMic implements GameSystem, Microphone {
       this.state = 'on';
       this.shade();
       this.keep();
+      this.echo?.use(stream);
     } catch (error) {
       for (const track of stream?.getTracks() ?? []) track.stop();
       if (attempt !== this.attempt) return;
@@ -179,6 +186,7 @@ export class OpenMic implements GameSystem, Microphone {
   }
 
   private close(): void {
+    this.echo?.use(null);
     this.source?.disconnect();
     for (const track of this.stream?.getTracks() ?? []) track.stop();
     this.source = this.mic = this.stream = this.speakers = null;
@@ -188,6 +196,7 @@ export class OpenMic implements GameSystem, Microphone {
 
   private shade(): void {
     for (const track of this.stream?.getTracks() ?? []) track.enabled = !document.hidden;
+    this.echo?.shade(document.hidden);
     this.ear.reset();
   }
 
@@ -205,7 +214,12 @@ export class OpenMic implements GameSystem, Microphone {
     speakers.out.getFloatTimeDomainData(this.heardGame);
     ear.lift = ((this.sensitivity - 50) / 50) * REACH;
     const key = (performance.now() - this.pressed) / 1000;
-    ear.hear(this.heardMic, this.heardGame, sampleRate, Math.min(0.25, passed), key);
+    const since = Math.min(0.25, passed);
+    ear.hear(this.heardMic, this.heardGame, sampleRate, since, key);
+    if (this.echo?.on) {
+      const { level, heard } = ear;
+      this.echo.hear({ decibels: decibels(this.heardMic), level, heard, key }, since, paused);
+    }
     // A whistle has a meaning of its own, which goes out once it is over.
     if (paused || !ear.heard || ear.heard === 'whistle') return;
     this.noise = Math.max(this.noise, LEAST + (1 - LEAST) * ear.loud);

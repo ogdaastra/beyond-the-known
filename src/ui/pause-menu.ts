@@ -687,6 +687,8 @@ export function createPauseMenu(
         button('Reset settings', () => {
           story?.mic?.turnOff();
           story?.mic?.tune(50);
+          story?.mic?.echo?.turn(false);
+          story?.mic?.echo?.tune(50);
           settings.values = { ...settings.defaults };
           changed();
         }),

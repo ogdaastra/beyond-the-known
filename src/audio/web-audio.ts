@@ -183,6 +183,8 @@ export class WebAudio implements AudioService, GameSystem {
   private context?: AudioContext;
   private desk?: Desk;
   private tape?: Tape;
+  /** The desk of whatever is heard beside the game, and is in no part of its mix. */
+  private beside: Desk | null = null;
   /** How far the world has drawn back, from 0 to 1. */
   private quiet = 0;
   /** The sides that have gone quiet before the rest of it. */
@@ -257,6 +259,21 @@ export class WebAudio implements AudioService, GameSystem {
     if (!this.unlocked) await this.resume();
     const { context, desk } = this;
     return context && desk ? { context, out: desk.out } : null;
+  }
+
+  /**
+   * Somebody's own voice comes back through the same ears and headphones as the game, but over a desk
+   * and a context of its own. Nothing of it gets into the mix, or into what the camera keeps.
+   */
+  aside(context: AudioContext | null): Desk | null {
+    this.beside?.dispose();
+    this.beside = context && new Desk(context, this.level, this.listening);
+    this.beside?.sleep(this.slept);
+    return this.beside;
+  }
+  /** They wear headphones, as far as they have said. */
+  get worn(): boolean {
+    return this.listening !== 'speakers';
   }
 
   /** Add a part of the mix before the first sound. A passage also stands in front of short ones. */
@@ -348,12 +365,14 @@ export class WebAudio implements AudioService, GameSystem {
    */
   ears(shut: Both, lodged: Both) {
     this.desk?.ears(shut, lodged);
+    this.beside?.ears(shut, lodged);
   }
 
   /** How soundly they sleep, from 0 to 1. The world and the music leave them alone. */
   sleep(slept: number) {
     this.slept = slept;
     this.desk?.sleep(slept);
+    this.beside?.sleep(slept);
   }
 
   /** Listen along, so that `overheard` has what was heard before it. Call it as often as is convenient. */
@@ -838,11 +857,13 @@ export class WebAudio implements AudioService, GameSystem {
     if (listening === this.listening) return;
     this.listening = listening;
     this.desk?.listen(listening);
+    this.beside?.listen(listening);
   }
 
   setMasterVolume(value: number): void {
     this.level = volume(value);
     this.desk?.volume(this.level);
+    this.beside?.volume(this.level);
   }
 
   setAmbience(cue: AudioCueId | null): void {
@@ -1161,6 +1182,7 @@ export class WebAudio implements AudioService, GameSystem {
   /** Where the head is. Everything with a direction is turned round it, and never the browser's own listener. */
   setListener(at: Vec3, ahead: Vec3, top: Vec3 = up): void {
     this.desk?.turn(at, ahead, top);
+    this.beside?.turn(at, ahead, top);
   }
 
   update(dt = 0): void {
@@ -1256,6 +1278,7 @@ export class WebAudio implements AudioService, GameSystem {
     this.voices.clear();
     this.tape?.dispose();
     this.desk?.dispose();
+    this.beside?.dispose();
     this.ambience?.disconnect();
     this.filter?.disconnect();
     void this.context?.close().catch(() => undefined);
