@@ -96,14 +96,6 @@ export class Reefs implements GameSystem {
     this.services = services;
   }
 
-  /** Everything on a home that has taken hold by now, for whoever lives among it. */
-  *grown(home: Home): Generator<{ readonly sprig: Sprig; readonly age: number }> {
-    for (const { piece, sprigs } of this.reefs.get(home)?.growths.values() ?? []) {
-      const age = ageOf(piece, this.hour);
-      for (const sprig of sprigs) if (sprig.born < age) yield { sprig, age };
-    }
-  }
-
   update(dt: number): void {
     const { services, habitats, reefs } = this;
     if (!services) return;

@@ -95,27 +95,28 @@ function grow(settled: Record<string, number> = mixture) {
 }
 
 it('leaves every door, window, dock and opening free, and stays outside', () => {
-  const { home, habitats, zones, reefs, pass } = grow();
+  const { home, habitats, zones, grafts, pass, count } = grow();
   habitats.date(0, 0);
   pass(0);
-  const all = [...reefs.grown(home)];
-  expect(all.length).toBeGreaterThan(150);
-  const tip = new Vector3();
+  expect(count()).toBeGreaterThan(150);
+  expect(zones.ways.length).toBeGreaterThan(20);
+  // Whatever each of them grows on, it is in nobody's way.
+  const free = { ...zones, hulls: new Map() };
   const points = form.getAttribute('position');
-  for (const { sprig } of all) {
-    const { pose, tall, girth } = sprig;
-    for (let i = 0; i < points.count; i += 3) {
-      tip.fromBufferAttribute(points, i).multiply(new Vector3(girth, tall, girth));
-      tip.applyMatrix4(pose);
-      const [x, y, z] = home.toWorld(tip.x, tip.y, tip.z);
-      const deep = THICK.every(([dx, dz]) => habitats.roomAt([x + dx, y, z + dz]));
-      expect(deep, sprig.kind).toBe(false);
-      expect(zones.ways.length).toBeGreaterThan(20);
-      // Whatever it grows on, it is in nobody's way.
-      expect(kept({ ...zones, hulls: new Map() }, tip, null)).toBe(false);
-      expect(y).toBeLessThan(0);
-    }
-  }
+  const tip = new Vector3();
+  const pose = new Matrix4();
+  for (const rows of grafts.values())
+    for (const [kind, all] of rows)
+      for (let at = 0; at < all.length; at += 16) {
+        pose.fromArray(all, at);
+        for (let i = 0; i < points.count; i += 3) {
+          const [x, y, z] = tip.fromBufferAttribute(points, i).applyMatrix4(pose).toArray();
+          const inside = THICK.every(([dx, dz]) => habitats.roomAt([x + dx, y, z + dz]));
+          expect(inside, kind).toBe(false);
+          expect(kept(free, tip.set(...home.toLocal([x, y, z])), null), kind).toBe(false);
+          expect(y).toBeLessThan(0);
+        }
+      }
 });
 
 it('grows on by itself, the same way every time, and never gets less', () => {
