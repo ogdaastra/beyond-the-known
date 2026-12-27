@@ -15,6 +15,7 @@ import type {
   Scene,
   Texture,
   Vector3,
+  WebGLRenderer,
 } from 'three';
 import type {
   ContentBundle,
@@ -176,6 +177,26 @@ export interface RoomWater {
   readonly bare?: boolean;
 }
 
+/** One look at the world, as it was. */
+export interface Sight {
+  readonly width: number;
+  readonly height: number;
+  /**
+   * Four bytes a pixel, from the bottom left. Three are the colour on the screen, and the last says how
+   * far off it is: 0 is `SIGHT_NEAR` metres, and 255 is `SIGHT_SPAN` times as far.
+   */
+  readonly pixels: Uint8Array;
+  /** Degrees from the bottom to the top of it. */
+  readonly fov: number;
+}
+export const SIGHT_NEAR = 0.3;
+export const SIGHT_SPAN = 1000;
+
+/** Drawn to the screen in place of the world. */
+export interface Vision {
+  draw(renderer: WebGLRenderer): void;
+}
+
 export interface RenderService {
   /** Callers fall back to placeholders when absent. */
   readonly assets?: RenderAssets;
@@ -240,6 +261,13 @@ export interface RenderService {
   setScanLight?(light: ScanLight | null): void;
   /** Whatever moves like this can be lit up later on, so get the programs for it ready with the rest. */
   readyScanLight?(ways: readonly Sway[]): void;
+  /**
+   * What they see in the next frame, small, without their own hands. Resolves to null where no graphics
+   * card draws it. It costs one frame a little, so ask for it seldom.
+   */
+  takeSight?(): Promise<Sight | null>;
+  /** Something else than the world is before their eyes, and draws itself. Null goes back to the world. */
+  setVision?(vision: Vision | null): void;
   /** Prepare everything now in the scene, so that seeing it for the first time costs nothing. */
   warm?(): Promise<void>;
   stats(): RenderStats;

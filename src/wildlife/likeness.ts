@@ -17,6 +17,8 @@ import {
   type IUniform,
   type MeshStandardMaterial,
   type Object3D,
+  type Texture,
+  type Vector2,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { CreatureDefinition } from '../contracts';
@@ -354,6 +356,45 @@ function illumine(material: MeshStandardMaterial, light: Light, depth: boolean):
   material.customProgramCacheKey = () => `holo-${depth ? 'depth-' : ''}${name}`;
 }
 
+/** What a dream leaves of a skin: how much of it is lost in the distance, and in what colours. */
+export interface Shade {
+  readonly shadeLost: { value: number };
+  readonly shadeBehind: { value: Texture | null };
+  /** One over the pixels that it is drawn into. */
+  readonly shadePixel: { value: Vector2 };
+}
+
+/** Turns a skin into a shape against whatever is behind it. Only what shines by itself still does. */
+function benight(material: MeshStandardMaterial, shade: Shade): void {
+  const base = material.onBeforeCompile.bind(material);
+  const name = material.customProgramCacheKey();
+  material.fog = false;
+  material.toneMapped = false;
+  material.onBeforeCompile = (shader, renderer) => {
+    base(shader, renderer);
+    Object.assign(shader.uniforms, shade);
+    shader.fragmentShader =
+      `uniform float shadeLost;
+      uniform sampler2D shadeBehind;
+      uniform vec2 shadePixel;
+      ` +
+      shader.fragmentShader
+        .replace(
+          '#include <tonemapping_fragment>',
+          `vec3 shadeFar = textureLod(shadeBehind, 1.0 - gl_FragCoord.xy * shadePixel, 3.0).rgb;
+          float shadeRim = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+          float shadeUp = 0.5 + 0.5 * normal.y;
+          vec3 shadeOwn = mix(vec3(0.012), diffuseColor.rgb, 0.3);
+          vec3 shadeBody = shadeFar * (0.07 + 0.2 * shadeUp * shadeUp) + shadeOwn * shadeFar * 0.5;
+          shadeBody += shadeFar * 0.3 * shadeRim * shadeRim * shadeRim;
+          gl_FragColor = vec4(mix(shadeBody, shadeFar * 0.82, shadeLost)
+            + skinGlow * min(skinShine, 1.4) * 0.5 * (1.0 - 0.7 * shadeLost), 1.0);`,
+        )
+        .replace('#include <colorspace_fragment>', '');
+  };
+  material.customProgramCacheKey = () => `shade-${name}`;
+}
+
 /** An animal in light, no larger than the table that it stands over. */
 export interface Likeness {
   readonly object: Object3D;
@@ -386,7 +427,11 @@ function diver(): BufferGeometry {
   return whole;
 }
 
-export function likeness({ habit = '' }: { readonly habit?: string | undefined }): Likeness | null {
+/** With a `shade` it is not made of light. It is only a shape, that turns no way by itself. */
+export function likeness(
+  { habit = '' }: { readonly habit?: string | undefined },
+  shade?: Shade,
+): Likeness | null {
   const look = allLooks[habit];
   if (!look) return null;
   const pose = poses[habit] ?? {};
@@ -412,10 +457,11 @@ export function likeness({ habit = '' }: { readonly habit?: string | undefined }
   const object = new Group();
   object.name = 'likeness';
   const materials: MeshStandardMaterial[] = [];
-  for (const depth of [true, false]) {
+  for (const depth of shade ? [true] : [true, false]) {
     const material = (look.material ?? hide)();
     enliven(material, laid ? { ...look.hide, uniforms: laid.uniforms } : look.hide, time);
-    illumine(material, light, depth);
+    if (shade) benight(material, shade);
+    else illumine(material, light, depth);
     materials.push(material);
     let mesh: Mesh;
     if (laid) mesh = new Mesh(geometry, material);
@@ -462,7 +508,7 @@ export function likeness({ habit = '' }: { readonly habit?: string | undefined }
   object.add(pivot);
 
   let beside: Mesh<BufferGeometry, MeshBasicMaterial> | null = null;
-  if (metres > LARGE) {
+  if (metres > LARGE && !shade) {
     beside = new Mesh(
       diver(),
       new MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.85, fog: false }),
@@ -482,7 +528,7 @@ export function likeness({ habit = '' }: { readonly habit?: string | undefined }
       light.holoShown.value = shown;
       object.getWorldPosition(foot);
       light.holoSpan.value = [foot.y + lift + room.low * size, tall * size];
-      pivot.rotation.y = seconds * 0.24;
+      if (!shade) pivot.rotation.y = seconds * 0.24;
       if (beside) beside.material.opacity = 0.85 * max(0, shown * 2 - 1);
       if (laid) {
         laid.step(seconds);
