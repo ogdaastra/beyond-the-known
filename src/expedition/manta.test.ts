@@ -11,7 +11,7 @@ const idle: Helm = {
   forward: 0,
   right: 0,
   rise: 0,
-  boost: false,
+  boost: 0,
   quiet: false,
   yaw: 0,
   pitch: 0,
@@ -70,7 +70,7 @@ it('holds a depth, sinks and rises on its tanks, and never leaves the water', ()
   expect(run(craft, idle, 5).at[1]).toBe(-20);
   expect(run(craft, { ...idle, rise: -1 }, 4).at[1]).toBeLessThan(-28);
   expect(run(craft, { ...idle, rise: 1 }, 20, 12).at[1]).toBeCloseTo(-FLOAT, 1);
-  const leap = run(craft, { ...idle, forward: 1, boost: true, pitch: 1 }, 6, 8);
+  const leap = run(craft, { ...idle, forward: 1, boost: 1, pitch: 1 }, 6, 8);
   expect(leap.at[1]).toBeLessThan(-FLOAT + 0.05);
 });
 
@@ -80,7 +80,7 @@ it('trades speed against charge and noise', () => {
   const boost = new Manta();
   const a = run(cruise, { ...idle, forward: 1 }, 10);
   const b = run(quiet, { ...idle, forward: 1, quiet: true }, 10);
-  const c = run(boost, { ...idle, forward: 1, boost: true }, 10);
+  const c = run(boost, { ...idle, forward: 1, boost: 1 }, 10);
   const range = ({ at, used }: typeof a) => -at[2] / used;
   expect(-b.at[2]).toBeLessThan(-a.at[2] * 0.5);
   expect(-c.at[2]).toBeGreaterThan(-a.at[2] * 1.4);
@@ -157,7 +157,7 @@ it('is carried by a swell, further, for less charge and with less noise', () => 
   expect(carried.used).toBeLessThan(calm.used * 0.85);
   expect(carried.loudest).toBeLessThan(0.15);
   expect(ride({ quiet: true }).fastest).toBeLessThan(carried.fastest - 3);
-  expect(ride({ boost: true }).fastest).toBeLessThan(16.1);
+  expect(ride({ boost: 1 }).fastest).toBeLessThan(16.1);
   // It takes a tired pilot home as well.
   const flat = { powered: false, sound: true };
   expect(ride({}, { state: flat }).gone).toBeGreaterThan(
@@ -202,20 +202,20 @@ function hop(craft: Manta, helm: Helm, open: boolean, seconds = 9) {
 
 it('leaps out of an open sea when it is fast enough, and its wings let go of it again', () => {
   const up = { ...idle, forward: 1, pitch: 0.5 };
-  const leap = hop(new Manta(), { ...up, boost: true }, true);
+  const leap = hop(new Manta(), { ...up, boost: 1 }, true);
   expect(leap.top).toBeGreaterThan(2);
   expect(leap.longest).toBeGreaterThan(1.5);
   expect(leap.longest).toBeLessThan(3);
   expect(leap.slap).toBeGreaterThan(3);
   // Not at cruise, and not with land ahead.
   expect(hop(new Manta(), up, true).top).toBeLessThan(0);
-  expect(hop(new Manta(), { ...up, boost: true }, false).top).toBeLessThan(0);
+  expect(hop(new Manta(), { ...up, boost: 1 }, false).top).toBeLessThan(0);
 });
 
 it('falls when there is no sea under it, whatever the pilot asks for', () => {
   const craft = new Manta();
   const out: [number, number, number] = [0, 0, 0];
-  const helm = { ...idle, forward: 1, rise: 1, boost: true, pitch: 0.9 };
+  const helm = { ...idle, forward: 1, rise: 1, boost: 1, pitch: 0.9 };
   let y = 30;
   let seconds = 0;
   for (; y > 0 && seconds < 9; seconds += dt) {
@@ -229,7 +229,7 @@ it('falls when there is no sea under it, whatever the pilot asks for', () => {
 it('has nothing to push with on a bank, and slides back off it', () => {
   const craft = new Manta();
   const out: [number, number, number] = [0, 0, 0];
-  const helm = { ...idle, forward: 1, boost: true };
+  const helm = { ...idle, forward: 1, boost: 1 };
   const push = (forward: number, seconds: number) => {
     let z = 0;
     for (let t = 0; t < seconds; t += dt) {

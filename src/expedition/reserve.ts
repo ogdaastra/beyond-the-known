@@ -1,9 +1,15 @@
+/** Seconds over which what is drawn now and then becomes a rate. */
+const MOMENT = 2;
+
 /** A finite charge that refills by itself, so a flat bench is never a dead end. */
 export class Reserve {
   private level: number;
   private at = 0;
   private limit: number;
   private rate: number;
+  /** What was drawn a moment ago, by the second, and when it was last looked at. */
+  private pulled = 0;
+  private pulledAt = 0;
   constructor(
     capacity: number,
     perSecond: number,
@@ -18,6 +24,14 @@ export class Reserve {
   /** Charge gained each second. Negative while more is used than made. */
   get perSecond(): number {
     return this.rate;
+  }
+  /** Charge drawn each second on top of that, by benches, chargers and docks. It lags by a moment. */
+  get drawing(): number {
+    return this.pulled * Math.exp(-Math.max(0, this.now() - this.pulledAt) / MOMENT);
+  }
+  /** Time was skipped, and what was drawn in all of it was not drawn in a moment. */
+  calm(): void {
+    this.pulled = 0;
   }
   get charge(): number {
     const elapsed = Math.max(0, this.now() - this.at);
@@ -37,10 +51,13 @@ export class Reserve {
   /** The playtime clock jumped to a loaded save. Keep the level, not the gap. */
   rebase(): void {
     this.at = this.now();
+    this.calm();
   }
   draw(amount: number): boolean {
     if (this.charge + 1e-6 < amount) return false;
     this.charge -= amount;
+    this.pulled = this.drawing + amount / MOMENT;
+    this.pulledAt = this.now();
     return true;
   }
 }

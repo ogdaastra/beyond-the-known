@@ -1,6 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { Familiar } from './familiar';
-import { chance, flat, settle, Walker, type Footing, type Ground } from './land';
+import { chance, flat, settle, veer, Walker, type Footing, type Ground } from './land';
 import type { Point } from './round';
 
 const { cos, max, min, PI, sin, sqrt } = Math;
@@ -88,6 +88,11 @@ export class Comber {
       goal[2] = ground.at[2] + cos(turn + 0.5 * sin(index + p[0] * 0.09)) * out;
       const { heading } = walker;
       const step = this.owed;
+      if (sliding) {
+        // The sand takes it round at once. It has no way of its own to gather.
+        const lee = Math.atan2(goal[0] - p[0], goal[2] - p[2]);
+        walker.keep(settle(heading, heading + veer(heading, lee), 3, step));
+      }
       const went = walker.walk(
         land,
         step,
@@ -96,7 +101,7 @@ export class Comber {
         3,
       );
       // Carried down, it still looks the way that it means to go.
-      if (sliding) walker.heading = heading;
+      if (sliding) walker.keep(heading);
       if (!went && !sliding) this.mood = 'sliding';
       walker.lie(land, 0.32);
       this.owed = 0;

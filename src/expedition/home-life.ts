@@ -39,6 +39,8 @@ const spots: Readonly<Record<string, Spot>> = {
 /** What the habitat system lends to the things inside. */
 export interface Household {
   notify(text: string): void;
+  /** Why what they tried did nothing. */
+  refuse(text: string): void;
   cue(name: string, position?: Vec3 | null): void;
   readonly open: OpenBench;
   now(): number;
@@ -243,11 +245,11 @@ export class HomeLife {
     const { house } = this;
     const grown = piece.style ?? 0;
     if (grown >= FLOWERS) {
-      house.notify('It is in flower. It smells a little of home.');
+      house.refuse('It is in flower. It smells a little of home.');
       return;
     }
     if (house.left(home, piece) > 0) {
-      house.notify('Its soil is still damp.');
+      house.refuse('Its soil is still damp.');
       return;
     }
     piece.style = grown + 1;

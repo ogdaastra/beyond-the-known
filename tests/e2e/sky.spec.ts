@@ -239,5 +239,12 @@ test('a night can be slept through, and a solar array works by day', async ({ pa
 
   await face(page, beside, [x - 7, y + 0.9, z]);
   await expect(prompt(page)).toContainText(/Solar array · making \d/, { timeout: 180000 });
+  // Its instruments say the same, and why it is no more than that.
+  await page.keyboard.press('e');
+  const array = page.getByRole('dialog', { name: 'Solar array' });
+  await expect(array).toContainText(/\d charge a minute\s*\d+% efficiency/);
+  await expect(array).toContainText(/Sunlight\s*\d+%/);
+  await array.getByRole('button', { name: 'Close' }).click();
+  await expect(array).toBeHidden();
   expect(errors).toEqual([]);
 });

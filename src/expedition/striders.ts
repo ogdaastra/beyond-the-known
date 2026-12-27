@@ -365,7 +365,7 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
     }
     if (!this.kit.swapDrive(cradle?.item ?? null, cradle?.charge)) {
       this.cue('denied');
-      this.notify('Clear some space in the pack first.');
+      this.refuse('Clear some space in the pack first.');
       return;
     }
     vessel.cradle = own ? { item: own.item, charge: own.charge } : null;

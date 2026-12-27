@@ -42,6 +42,7 @@ import { HomeLife, restMinutes, type Spot } from './home-life';
 import type { Chair } from './seat';
 import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
 import type { Maker, OpenBench } from './bench-menu';
+import { outlook, perMinute, SourcePage, StorePage } from './power-page';
 import { fabricatorSite, type Site } from './wall-projector';
 import { minutes } from './minutes';
 import { CELL_POWER, emptyBays, feeds } from './charger';
@@ -161,6 +162,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     readonly metres: number;
     readonly size: number;
     readonly reach: number;
+    readonly lived: true;
   }[] = [];
   private relabelIn = 0;
   private inside: Home | null = null;
@@ -189,6 +191,9 @@ export class HabitatSystem implements GameSystem, AirPocket {
     this.life = new HomeLife(kit, {
       notify: (text) => {
         this.notify(text);
+      },
+      refuse: (text) => {
+        this.refuse(text);
       },
       cue: (name, position) => {
         this.cue(name, position);
@@ -470,6 +475,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
           metres: this.lit(home) ? half + (home.dim ? 3 : 9) : 0,
           size: half,
           reach: half + 1.4,
+          lived: true,
         });
       }
       const [x, , z] = home.origin;
@@ -806,9 +812,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     if (module.sunlit && this.kit.habitats.light < 0.02) return { text: `${name} · no sun` };
     if (module.power > 0)
       return {
-        text: `${name} · making ${String(
-          Math.round(this.kit.habitats.output(piece) * 600) / 10,
-        )} a minute`,
+        text: `${name} · making ${perMinute(this.kit.habitats.output(piece))} a minute`,
       };
     if (shape === 'bunk') return { text: REST[this.services?.sky?.outlook().until ?? 'rested'] };
     if (shape === 'dock' && this.harbour) return this.harbour.dockLabel(berthKey(home, piece));
@@ -844,6 +848,10 @@ export class HabitatSystem implements GameSystem, AirPocket {
   }
   private notify(text: string): void {
     this.services?.bus.emit('ui:notification', { kind: 'system', text });
+  }
+  /** Why the key that they just pressed did nothing. It shows in quiet play as well. */
+  private refuse(text: string): void {
+    this.services?.bus.emit('ui:notification', { kind: 'answer', text });
   }
 
   private makerSite(home: Home, piece: Piece): Site {
@@ -891,11 +899,15 @@ export class HabitatSystem implements GameSystem, AirPocket {
       return;
     }
     if (this.soaked(entry, piece)) {
-      this.notify('Pump the water out first.');
+      this.refuse('Pump the water out first.');
       this.cue('denied');
       return;
     }
     if (this.life.work(home, piece, at)) return;
+    if (module.group === 'power') {
+      this.meter(home, piece);
+      return;
+    }
     switch (module.shape) {
       case 'locker':
         this.open(home, 'pack');
@@ -921,7 +933,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
         this.tend(services, piece, at);
         return;
       case 'cradle':
-        this.notify(
+        this.refuse(
           kit.loadout.driveSpeed
             ? kit.drive >= 1
               ? 'Your skimmer is fully charged.'
@@ -935,11 +947,26 @@ export class HabitatSystem implements GameSystem, AirPocket {
     }
   }
 
+  /** The instruments of whatever makes power for a home, or keeps it. */
+  private meter(home: Home, piece: Piece): void {
+    const { habitats } = this.kit;
+    const { name, power } = habitats.module(piece.module);
+    const now = () => this.services?.clock.elapsed ?? 0;
+    const sky = () => this.services?.sky ?? null;
+    const page =
+      power > 0
+        ? new SourcePage({ habitats, home, piece, sky }, now)
+        : new StorePage({ habitats, home }, now);
+    const { storage, power: reserve } = home;
+    // Only what holds the charge of the whole home says how much of it there is.
+    this.open({ name, storage, power: reserve, page, beside: power > 0 ? '' : home.name }, 'make');
+  }
+
   /** Put batteries into a charger, or take them out. */
   private tend(services: GameServices, piece: Piece, at: Vec3): void {
     const done = this.kit.tend(piece.cells ?? emptyBays);
     if (typeof done === 'string') {
-      this.notify(done);
+      this.refuse(done);
       this.cue('denied');
       return;
     }
@@ -953,19 +980,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   report(home: Home): string {
     const { made, used } = this.kit.habitats.flow(home);
     const { charge, capacity } = home.power;
-    const net = made - used;
-    const rate = (value: number) => String(Math.round(value * 600) / 10);
-    const outlook =
-      net > 0.001
-        ? charge >= capacity - 0.5
-          ? 'Fully charged.'
-          : `Full in about ${minutes((capacity - charge) / net)}.`
-        : net < -0.001
-          ? charge > 0.01
-            ? `Runs out in about ${minutes(charge / -net)}.`
-            : 'Nothing is left.'
-          : 'Holding steady.';
-    return `${home.rationed ? 'On rations. ' : ''}Charge ${this.status(home)}. Making ${rate(made)} and using ${rate(used)} a minute. ${outlook}`;
+    return `${home.rationed ? 'On rations. ' : ''}Charge ${this.status(home)}. Making ${perMinute(made)} and using ${perMinute(used)} a minute. ${outlook(charge, capacity, made - used)}`;
   }
 
   private pick(services: GameServices, home: Home, piece: Piece, at: Vec3): void {
