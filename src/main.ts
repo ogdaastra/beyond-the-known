@@ -48,6 +48,8 @@ import {
   BrookVoice,
   narrows,
   BodyVoice,
+  DreamVoice,
+  animalRecordings,
   FlowVoice,
   MachineVoices,
   Music,
@@ -157,6 +159,8 @@ import { LabPage } from './expedition/home-benches';
 import type { Home } from './expedition/habitats';
 import { Breakers } from './expedition/breakers';
 import { Horizons, type Shipyard } from './expedition/horizons';
+import { Waking } from './expedition/waking';
+import { Memories, Night, TIRED } from './dream';
 import { FurnishPage, RefitPage } from './expedition/refit-page';
 import { findLook } from './expedition/find-look';
 import { LivingSamples } from './expedition/samples';
@@ -279,6 +283,9 @@ declare global {
     /** Full service access for debugging; only with ?debug or in dev builds. */
     __BTK__?: GameServices & {
       livingSea?: LivingSea;
+      waking?: Waking;
+      memories?: Memories;
+      night?: Night;
       livingLand?: LivingLand;
       cityLife?: CityLife;
       farLife?: FarLife;
@@ -552,6 +559,9 @@ async function boot(): Promise<void> {
   let vessels: Horizons | undefined;
   let chase: ChaseView | undefined;
   let seat: Seat | undefined;
+  let waking: Waking | undefined;
+  let memories: Memories | undefined;
+  let night: Night | undefined;
   /** The picture is taken from somewhere else than their own eyes. */
   const elsewhere = () => (!!chase && chase.away > 0) || !!seat?.away;
   const keptOpen = streamed
@@ -594,6 +604,8 @@ async function boot(): Promise<void> {
   persistence.register(findings.saveProvider());
 
   const audio = new WebAudio(() => settings.values.captions, score);
+  const dreamVoice = new DreamVoice();
+  audio.attach(dreamVoice);
   const staging = bundle.story?.[0]?.revelation;
   const services: GameServices = {
     bus,
@@ -632,7 +644,7 @@ async function boot(): Promise<void> {
   const interaction = new InteractionSystem(
     undefined,
     () =>
-      builder?.active || !!stroked() || calm.amount > 0.5 || trapped()
+      builder?.active || !!stroked() || calm.amount > 0.5 || trapped() || waking?.down
         ? true
         : // Nothing is scanned from a vehicle without a scanner of its own, and so not from a chair
           // aboard one either.
@@ -1320,6 +1332,57 @@ async function boot(): Promise<void> {
     );
     seat = new Seat(uiRoot, player, still);
     habitats.seat = seat;
+    const bed = (waking = new Waking(player, {
+      still,
+      share: () => settings.values.headMotion / 100,
+      rouse: () => hands?.rouse(),
+    }));
+    const asks = content.bundle.creatures.find(({ habit }) => habit === 'asks_for_touch');
+    const past = (memories = new Memories({
+      free: () =>
+        !elsewhere() &&
+        !waking?.away &&
+        !vehicles?.active &&
+        !cabs?.aboard &&
+        !builder?.active &&
+        !maker?.near &&
+        !hands?.glancing &&
+        !hands?.masking &&
+        !trapped() &&
+        !uiRoot.querySelector('dialog[open]'),
+      housed: () => !!habitats?.here(),
+      looming: () => looming(),
+      strokes: () => !!stroked(),
+      voices: (cue) => animalRecordings.has(cue),
+      drawable,
+      ...(asks?.habit && { strokedHabit: asks.habit }),
+    }));
+    persistence.register(past.saveProvider());
+    const dreamer = (night = new Night(uiRoot, past, audio, dreamVoice, {
+      still,
+      gentle: () => settings.values.softSounds,
+      known: () =>
+        discovery
+          .recordedDiscoveries()
+          .flatMap(({ discovery: id }) => animals.get(id)?.habit ?? []),
+      draw: (habit, shade) => likeness({ habit }, shade),
+    }));
+    // Whoever only wants some time to go by gets up as they always did.
+    let long = false;
+    habitats.nights = {
+      fall: () => {
+        dreamer.fall();
+      },
+      dream: () => {
+        long = past.up >= TIRED;
+        return dreamer.dream();
+      },
+      rise: (bunk, bad) => {
+        dreamer.rise();
+        if (lids) lids.startled = bad;
+        return long && bunk ? bed.begin(bunk, bad) : Promise.resolve();
+      },
+    };
     habitats.menagerie = {
       known: () =>
         discovery.recordedDiscoveries().flatMap((record) => {
@@ -1368,8 +1431,8 @@ async function boot(): Promise<void> {
       grid: ([x, y, z]) =>
         habitats?.cable([x, y, z]) ??
         (Math.hypot(x - craftOrigin[0], z - craftOrigin[2]) < 14 ? kit.craft.power : null),
-      sleep: (warm, minutes) => {
-        habitats?.sleep(warm, minutes);
+      sleep: (warm, minutes, bunk) => {
+        habitats?.sleep(warm, minutes, bunk);
       },
       still,
       away,
@@ -1643,6 +1706,7 @@ async function boot(): Promise<void> {
           !vehicles?.piloted &&
           !cabs?.driven &&
           !trapped() &&
+          !waking?.down &&
           !uiRoot.querySelector(MENU),
         masked: () => !!hands?.masked,
         // Inside a home or a hull it stays with them.
@@ -1657,6 +1721,10 @@ async function boot(): Promise<void> {
       chase.home,
       seat,
       seat.home,
+      waking,
+      waking.home,
+      memories,
+      night,
       builder,
       new HomeWatch(uiRoot, kit, habitats),
       ...soundingDangers({
@@ -1780,6 +1848,7 @@ async function boot(): Promise<void> {
       reducedMotion: () => settings.values.reducedMotion,
       share: () => settings.values.headMotion / 100,
       lowered: () => !!maker?.up,
+      abed: () => !!waking?.down,
       createKit: () => makeFieldKit(render.assets, bus),
       own: () => player,
       bracing: () => player.bracing,
@@ -1930,6 +1999,7 @@ async function boot(): Promise<void> {
         () => settings.values.headMotion / 100,
         () => trap?.red ?? 0,
         () => chest?.dim ?? 0,
+        () => waking?.blurred ?? 0,
       ),
       {
         // Going up or down too fast is in their ears and in their balance as well.
@@ -1939,6 +2009,7 @@ async function boot(): Promise<void> {
           const { level, warnings } = kit?.survival.bends ?? { level: 0, warnings: 0 };
           const { split, swim } = sightOf(level);
           hearing.daze = 0.6 * swim;
+          hearing.drowsy = waking?.drowsy ?? 0;
           head.dizzy = swim;
           ringing?.set(clock.paused ? 0 : split * (settings.values.softSounds ? 0.5 : 1), dt);
           if (warnings > shut) eyelids.blink(0.8);
@@ -2239,7 +2310,7 @@ async function boot(): Promise<void> {
         caller: () => deep?.great?.far ?? Infinity,
       });
       fear = () => (player.movementMode === 'diving' ? dread.quiet : 0);
-      nerves = () => ({ fear: dread.fear, struck: dread.since });
+      nerves = () => ({ fear: Math.max(dread.fear, night?.fright ?? 0), struck: dread.since });
       systems.push(
         ...quiet,
         allRound(audio, services, {
@@ -2386,6 +2457,9 @@ async function startScene(
     const horizons = systems.find((system) => system instanceof Horizons);
     const vehicles = systems.find((system) => system instanceof Vehicles);
     const chase = systems.find((system) => system instanceof ChaseView);
+    const waking = systems.find((system) => system instanceof Waking);
+    const memories = systems.find((system) => system instanceof Memories);
+    const night = systems.find((system) => system instanceof Night);
     const suits = systems.find((system) => system instanceof FirstPersonKit)?.wears;
     window.__BTK__ = Object.assign(services, {
       ...(livingSea && { livingSea }),
@@ -2412,6 +2486,9 @@ async function startScene(
       ...(horizons && { horizons }),
       ...(vehicles && { vehicles }),
       ...(chase && { chase }),
+      ...(waking && { waking }),
+      ...(memories && { memories }),
+      ...(night && { night }),
     });
     console.info('[debug] services exposed as window.__BTK__');
   }

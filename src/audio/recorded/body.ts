@@ -26,6 +26,10 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   ...Object.entries(steps).map(([ground, [ways, gain]]) =>
     cue(`step_${ground}`, { takes: takes(`body/${ground}`, ways), gain, vary: 0.05 }),
   ),
+  // Coming round in a bunk.
+  cue('bunk_turns', { takes: takes('body/bunk-turns', 1), gain: 0.11, vary: 0.05 }),
+  cue('bunk_creaks', { takes: takes('body/bunk-creaks', 2), gain: 0.15, vary: 0.05 }),
+  cue('blanket', { takes: takes('body/blanket', 3), gain: 0.12, vary: 0.06 }),
   // The little effort of a jump. Behind the mask it stays in there with them.
   cue('jump_hup', { takes: takes('body/hup', 5), gain: 0.147, vary: 0.04 }),
   cue('jump_hup_mask', { takes: takes('body/hup-mask', 5), gain: 0.119, vary: 0.04 }),

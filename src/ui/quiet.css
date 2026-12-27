@@ -84,3 +84,23 @@
     border-bottom: 4px solid var(--paper);
   }
 }
+
+/* Somebody who dreams sees nothing of what they carry, and only once how to wake up. */
+#ui-root[data-dreaming] > :not(.rest-veil, .dream-help, dialog) {
+  visibility: hidden;
+}
+.dream-help {
+  position: fixed;
+  bottom: 7vh;
+  left: 50%;
+  translate: -50% 0;
+  color: rgb(226 236 240 / 62%);
+  font: 400 calc(1rem * var(--text-scale, 1))/1.3 var(--face);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 70%);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.9s ease-in;
+}
+.dream-help[data-gone] {
+  opacity: 0;
+}
