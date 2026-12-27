@@ -28,6 +28,7 @@ import { mask } from './mask';
 import { plunge } from './plunge';
 import { swallow } from './swallow';
 import { machines, tools } from './tools';
+import { trap } from './trap';
 import { voices } from './voices';
 import { whistle } from './whistle';
 import { world } from './world';
@@ -43,6 +44,7 @@ const blends: Readonly<Record<string, readonly Blend[]>> = {
   body: [
     ...[...mask, ...plunge, ...swallow, ...held],
     ...[...aloud, ...mouthfuls, ...rinsing, ...whistle, ...heft],
+    ...trap,
   ],
   tools: [...machines, ...knocks],
   world: settles,
