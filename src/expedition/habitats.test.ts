@@ -275,6 +275,34 @@ it('makes solar power only while there is sun, and keeps what was made before', 
   expect(habitats.output({ ...tap, depth: 0 })).toBe(noon);
 });
 
+it('runs a long cable to an array far from home, and one line to a whole row of them', () => {
+  const habitats = make();
+  const { home } = first(habitats);
+  const [x, , z] = home.origin;
+  const out = (id: string, metres: number) =>
+    habitats.propose(
+      habitats.module(id),
+      aim([x, 9.6, z + metres + 5], [x, 8, z + metres]),
+      flat(8, { sites: () => [[x, z + metres]] }),
+    );
+  expect(out('hab_solar', 260).problem).toMatch(/250 metres/);
+  // Only sunlight is worth going that far for.
+  expect(out('hab_thermal', 60).problem).toMatch(/18 metres/);
+  const idle = home.power.perSecond;
+  const [near, far, further] = [10, 200, 206].map((metres) => {
+    const plan = out('hab_solar', metres);
+    expect(plan.problem).toBeNull();
+    expect(plan.home).toBe(home);
+    return habitats.add(plan).piece;
+  });
+  expect(home.power.perSecond).toBeGreaterThan(idle);
+  if (!near || !far || !further) throw new Error('Not built');
+  const wiring = habitats.wiring(home);
+  expect(wiring.get(near)).toBe(home.pieces[0]);
+  expect(wiring.get(far)).toBe(home.pieces[0]);
+  expect(wiring.get(further)).toBe(far);
+});
+
 it('rewards a different place for each kind of power', () => {
   const habitats = make();
   const solar = { module: 'hab_solar', x: 0, y: 0, z: 0, turn: 0, host: null, bay: null, id: 1 };

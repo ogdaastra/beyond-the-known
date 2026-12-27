@@ -38,7 +38,7 @@ import {
 import type { Swinging } from './chime-swing';
 import { beneath, legsOf, type Leg } from './habitat-legs';
 import { CEILING, DOOR_HALF, floorAt, indoors, spin, type Rect } from './habitat-shapes';
-import { OVER, type Ground, type Habitats, type Home, type Piece } from './habitats';
+import { OVER, YARD, type Ground, type Habitats, type Home, type Piece } from './habitats';
 import { Dressing, DressingShapes } from './home-dressing';
 import { HomeFigures, type Menagerie } from './home-figures';
 import { YOUNG } from './home-life';
@@ -468,6 +468,7 @@ export class HomeView {
         grain: 0.03,
       });
     };
+    const wiring = habitats.wiring(home, pieces);
     for (const piece of pieces) {
       const shape = habitats.shape(piece);
       const pose = habitats.pose(home, piece);
@@ -525,31 +526,36 @@ export class HomeView {
         }
       }
       if (shape.socket === 'yard' && habitats.module(piece.module).shape !== 'chime') {
-        // A cable, lying on the ground, to the nearest room.
-        let nearest: Piece | null = null;
-        let closest = Infinity;
-        for (const room of habitats.rooms(home)) {
-          const distance = Math.hypot(room.x - pose.x, room.y - pose.y, room.z - pose.z);
-          if (distance >= closest) continue;
-          closest = distance;
-          nearest = room;
-        }
-        if (!nearest) continue;
-        const { x: toX, y: toY, z: toZ } = nearest;
-        const gap = Math.hypot(toX - pose.x, toZ - pose.z);
-        const steps = Math.max(2, Math.ceil(gap / 0.7));
-        const point = (i: number): readonly [number, number, number] => {
+        // A cable, lying on the ground, to whatever it is wired to.
+        const to = wiring.get(piece);
+        if (!to) continue;
+        const [along, across] = [to.x - pose.x, to.z - pose.z];
+        const gap = Math.hypot(along, across);
+        const steps = Math.max(2, Math.ceil(gap / (gap > YARD ? 1.1 : 0.7)));
+        // It never lies quite straight.
+        const bends = Math.max(3, Math.round(gap / 9));
+        const loose = Math.min(0.16 + gap * 0.012, 1.4) / Math.max(gap, 0.1);
+        // It follows the ground from one step to the next, so it finds its way up and down a shore.
+        let land = pose.y;
+        const points = [...Array(steps + 1).keys()].map((i): Spot => {
           const t = i / steps;
-          // It never lies quite straight.
-          const sway = Math.sin(t * Math.PI * 3 + pose.x) * 0.16 * Math.sin(t * Math.PI);
-          const x = pose.x + (toX - pose.x) * t - (sway * toZ) / 6;
-          const z = pose.z + (toZ - pose.z) * t + sway;
-          return [x, this.under(ground, x, z, pose.y) + 0.035, z];
-        };
-        for (let i = 0; i < steps; i++) beam(point(i), point(i + 1), [0.05, 0.06], 0x22303a);
+          const sway = Math.sin(t * Math.PI * bends + pose.x) * Math.sin(t * Math.PI) * loose;
+          const x = pose.x + along * t - across * sway;
+          const z = pose.z + across * t + along * sway;
+          // Where that turns into a cliff, it goes up the face and on over the top.
+          const [wx, , wz] = home.toWorld(x, 0, z);
+          const next = ground.heightAt(wx, wz, home.origin[1] + land + OVER);
+          land = (next ?? ground.heightAt(wx, wz) ?? home.origin[1] + land) - home.origin[1];
+          return [x, land + 0.035, z];
+        });
+        for (const [i, point] of points.entries()) {
+          const next = points[i + 1];
+          if (next) beam(point, next, [0.05, 0.06], 0x22303a);
+        }
+        const end = points.at(-1);
+        if (!end || !habitats.shape(to).inside) continue;
         // Where the room stands high, the last of it climbs to the floor.
-        const end = point(steps);
-        if (toY - end[1] > 0.6) beam(end, [end[0], toY - 0.2, end[2]], [0.05, 0.06], 0x22303a);
+        if (to.y - end[1] > 0.6) beam(end, [end[0], to.y - 0.2, end[2]], [0.05, 0.06], 0x22303a);
       }
     }
     if (!pieces.length) f.box(0, [0, 0, 0]);

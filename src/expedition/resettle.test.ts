@@ -90,6 +90,20 @@ it('moves a home out of the rock, onto its legs, with all that is in it', async 
   expect(y + (solar?.y ?? 0)).toBeCloseTo(height(x, z - 6.5), 5);
 });
 
+it('leaves an array far out on its cable where it stands when the home has to move', async () => {
+  const saved = house(1, [40, 6.3, 40]);
+  saved.pieces.push(piece(9, 'hab_solar', 0, { x: 100, y: 3, z: 50 }));
+  const kit = outfit([saved]);
+  await resettle(kit, nobody, survey());
+  const [home] = kit.habitats.homes;
+  const array = home?.pieces.find(({ id }) => id === 9);
+  if (!home || !array) throw new Error('Lost');
+  expect(Math.hypot(home.origin[0] - 40, home.origin[2] - 40)).toBeGreaterThan(14);
+  const [x, y, z] = home.toWorld(array.x, array.y, array.z);
+  expect([x, z]).toEqual([expect.closeTo(140, 5), expect.closeTo(90, 5)]);
+  expect(y).toBeCloseTo(height(x, z), 5);
+});
+
 it('keeps a sealed home in the sea with its dock, and what was held there', async () => {
   const kit = outfit([house(1, [0, -9, -60])], [[-8.52, -7.9, -60]]);
   expect(kit.fleet.vessels[0]?.berth).not.toBeNull();
