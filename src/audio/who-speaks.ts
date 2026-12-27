@@ -75,6 +75,10 @@ export const dangerCues: ReadonlySet<AudioCueId> = new Set([
 /** What leaves their own chest and throat. With water in their ears it booms in their head. */
 export const innerCues = both(
   ...[
+    'dive_in',
+    'dive_in_hard',
+    'dive_out',
+    'dive_out_hard',
     'pant_in',
     'pant_out',
     'sigh_out',
