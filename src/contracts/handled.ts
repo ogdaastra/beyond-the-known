@@ -1,4 +1,5 @@
-import type { Object3D, Vector3 } from 'three';
+import type { BufferGeometry, Object3D, Vector3 } from 'three';
+import type { Vec3 } from './math';
 import type { ItemId } from './ids';
 
 /** What can be seen of a supply while somebody uses it. */
@@ -29,4 +30,20 @@ export interface HandledSupplies {
   readonly sample: Object3D;
   /** Null for whatever nobody uses by hand. */
   get(item: ItemId): Handled | null;
+}
+
+/** The head of a hand shower, for whoever holds it. Its handle goes up along Y from the hose. */
+export interface ShowerHead {
+  readonly shape: BufferGeometry;
+  /** Where the water comes out, in metres, and which way it goes. */
+  readonly nozzle: Vec3;
+  readonly jet: Vec3;
+}
+/** One of them on a wall. */
+export interface Shower {
+  /** Where the head hangs, and where the hose comes out of the wall. */
+  readonly hook: Vec3;
+  readonly outlet: Vec3;
+  /** Is there any water in it, and is it still there? */
+  readonly works: () => boolean;
 }

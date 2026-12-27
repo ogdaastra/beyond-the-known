@@ -18,6 +18,7 @@ import {
   type GameServices,
   type GameSystem,
   type SeaRoom,
+  type Shower,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -42,6 +43,7 @@ import { fabricatorSite, type Site } from './wall-projector';
 import { minutes } from './minutes';
 import { CELL_POWER, emptyBays, feeds } from './charger';
 import type { Reserve } from './reserve';
+import { hasShower, showerHangs, showerPlace } from './shower';
 
 const VIEW = { low: 150, medium: 210, high: 280 } as const;
 /** Doors, fish and plants only move when they are close enough to be seen moving. */
@@ -127,6 +129,9 @@ export class HabitatSystem implements GameSystem, AirPocket {
   harbour: Harbour | null = null;
   /** How somebody sits down. */
   seat: { take(chair: Chair): boolean } | null = null;
+  /** How somebody rinses their suit with the hand shower in an airlock. */
+  basin: { wash(at: Shower): boolean; readonly washing: Shower | null } | null = null;
+  private bath: { readonly piece: Piece; readonly at: Shower } | null = null;
   readonly shop = new ModelShop();
   private readonly paint = new HabitatPaint();
   /** The hour by which the hulls are grown over. */
@@ -493,6 +498,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     for (const piece of home.pieces) {
       const shape = habitats.shape(piece);
       const target = entityId(`hab_${String(home.id)}_${String(piece.id)}`);
+      const shower = entityId(`${target}_shower`);
       let aimed = false;
       for (const solid of solidsOf(habitats.module(piece.module).shape)) {
         const id = solid.target
@@ -501,7 +507,9 @@ export class HabitatSystem implements GameSystem, AirPocket {
             ? lights
             : solid.climb
               ? entityId(LADDER)
-              : undefined;
+              : solid.shower
+                ? shower
+                : undefined;
         aimed ||= !!solid.target;
         switched ||= !!solid.lights;
         entry.solids.push(this.solid(services, home, piece, solid, id));
@@ -512,6 +520,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
           this.interactions.register(target, 'use', undefined, () => this.label(entry, piece)),
         );
       }
+      if (hasShower(habitats.module(piece.module).shape))
+        entry.off.push(this.plumb(services, entry, piece, shower));
       // Only legs tall enough to walk between get in anybody's way.
       for (const leg of legsOf(habitats, home, piece, services.world)) {
         if (!leg || leg.top - leg.base < 1) continue;
@@ -574,6 +584,40 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return () => {
       offer();
       work();
+    };
+  }
+
+  /** The hand shower in an airlock. There is nothing to rinse while they stand in the sea. */
+  private plumb(
+    { bus }: GameServices,
+    { home, locks }: Standing,
+    piece: Piece,
+    shower: EntityId,
+  ): Unsubscribe {
+    const works = () => {
+      const lock = locks.get(piece.id);
+      return !!lock && !lock.water && !lock.moving && home.pieces.includes(piece);
+    };
+    const offer = this.interactions.register(shower, 'use', undefined, () =>
+      works() && this.basin && !this.basin.washing ? { text: 'Rinse your suit' } : null,
+    );
+    const use = bus.on('interaction:performed', ({ target }) => {
+      if (target !== shower || !works()) return;
+      const pose = this.kit.habitats.pose(home, piece);
+      const place = showerPlace(this.kit.habitats.module(piece.module).shape, new Matrix4());
+      const from = (point: Vec3): Vec3 => {
+        const { x, y, z } = new Vector3(...point).applyMatrix4(place);
+        const [dx, dz] = spin(x, z, pose.angle);
+        return home.toWorld(pose.x + dx, pose.y + y, pose.z + dz);
+      };
+      const at = { hook: from(showerHangs.hook), outlet: from(showerHangs.outlet), works };
+      if (!this.basin?.wash(at)) return;
+      this.bath = { piece, at };
+      this.interactions.relabel();
+    });
+    return () => {
+      offer();
+      use();
     };
   }
 
@@ -994,6 +1038,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
           eye,
           lock: (piece) => entry.locks.get(piece.id),
           filling,
+          bathing: this.bath && this.bath.at === this.basin?.washing ? this.bath.piece : null,
           growth: (piece) => this.growth(entry.home, piece),
           charging: ({ cells = emptyBays }) => ({
             cells,
