@@ -446,7 +446,7 @@
     "schemaVersion": 1,
     "id": "hab_solar",
     "name": "Solar array",
-    "description": "Makes power from daylight. Water dims it, so it does best on land or in the shallows.",
+    "description": "Makes power from daylight. Water dims it, so it does best on land or in the shallows. Its cable is long enough to get there.",
     "group": "power",
     "shape": "solar",
     "icon": "solar",
@@ -467,7 +467,8 @@
     ],
     "unlock": "start",
     "power": 0.24,
-    "sunlit": true
+    "sunlit": true,
+    "cable": 250
   },
   {
     "schemaVersion": 1,

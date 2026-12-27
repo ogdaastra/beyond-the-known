@@ -3,7 +3,7 @@ import type { Vec3 } from '../contracts';
 import { craftClass } from './crafts';
 import { bedUnder, DRAUGHT, HULL, type Fleet } from './fleet';
 import { FLOOR_CLEARANCE, indoors, spin } from './habitat-shapes';
-import { heights, type Ground, type Habitats, type HomeSave } from './habitats';
+import { heights, YARD, type Ground, type Habitats, type HomeSave, type Piece } from './habitats';
 import { FLOAT } from './manta';
 import type { Pose as Stance } from './strider';
 import type { Bag } from './survival';
@@ -169,8 +169,39 @@ function seat(
   };
 }
 
+/** Moves a home with its yard. What stands far out on a cable stays where it is, on the ground there. */
 async function moveHome(habitats: Habitats, saved: HomeSave, survey: Survey): Promise<HomeSave> {
   if (survey.kept?.(saved.origin)) return saved;
+  const rooms = saved.pieces.filter((piece) => habitats.shape(piece).inside);
+  const far = new Set(
+    saved.pieces.filter(
+      (piece) =>
+        habitats.shape(piece).socket === 'yard' &&
+        rooms.every(({ x, z }) => Math.hypot(x - piece.x, z - piece.z) > YARD),
+    ),
+  );
+  if (!rooms.length || !far.size) return moveRooms(habitats, saved, survey);
+  const near = { ...saved, pieces: saved.pieces.filter((piece) => !far.has(piece)) };
+  const home = await moveRooms(habitats, near, survey);
+  const [ox, oy, oz] = home.origin;
+  const pieces: Piece[] = [];
+  for (const piece of saved.pieces) {
+    if (!far.has(piece)) {
+      pieces.push(home.pieces.find(({ id }) => id === piece.id) ?? piece);
+      continue;
+    }
+    const [dx, dz] = spin(piece.x, piece.z, saved.heading);
+    const [wx, wz] = [saved.origin[0] + dx, saved.origin[2] + dz];
+    const was = saved.origin[1] + piece.y;
+    await survey.load([wx, was, wz]);
+    const wy = survey.heightAt(wx, wz) ?? was;
+    const [x, z] = spin(wx - ox, wz - oz, -saved.heading);
+    pieces.push({ ...piece, x, y: wy - oy, z, depth: survey.depthAt([wx, wy + 0.2, wz]) });
+  }
+  return { ...home, pieces };
+}
+
+async function moveRooms(habitats: Habitats, saved: HomeSave, survey: Survey): Promise<HomeSave> {
   const wet = habitats.wet(saved);
   const deep = (home: HomeSave) => Math.max(...home.pieces.map(({ depth }) => depth));
   // Machines that live off something in the ground go where there is some of it.

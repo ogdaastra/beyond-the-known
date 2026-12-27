@@ -854,6 +854,8 @@ export const moduleDefinitionSchema = z
     power: z.number().min(-1).max(2).default(0),
     /** Makes less power the deeper it stands. */
     sunlit: z.boolean().default(false),
+    /** Metres from the nearest room that it can stand in the open. */
+    cable: z.number().min(18).max(300).default(18),
     /** Charge it can store. */
     cell: z.number().min(0).max(500).default(0),
     /** Storage spaces it adds to its habitat. */

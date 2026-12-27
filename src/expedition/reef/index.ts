@@ -3,7 +3,7 @@ import { SYSTEM_ORDER, type GameServices, type GameSystem, type Vec3 } from '../
 import { dice } from '../carve';
 import { modelOf, type ModelShop } from '../habitat-models';
 import { spin } from '../habitat-shapes';
-import { OVER, type Habitats, type Home, type Piece } from '../habitats';
+import { OVER, YARD, type Habitats, type Home, type Piece } from '../habitats';
 import { ageOf } from './age';
 import { wiped } from './film';
 import { guestsOf, planOf, rowsAt, settle, type Guest, type Lodger, type Sprig } from './plan';
@@ -209,6 +209,8 @@ export class Reefs implements GameSystem {
     const swim = swimOf(zones, seed, (at) => {
       const [x, , z] = home.toWorld(at.x, 0, at.z);
       const bed = world.heightAt(x, z, home.origin[1] + at.y + OVER);
+      // They live with whoever lives there, and not at the far end of a cable.
+      if (this.habitats.outlying(home, at.x, at.z) > YARD + 6) return false;
       return at.y < top - 1.6 && bed !== null && bed < home.origin[1] + at.y - 1.3;
     });
     reef.quarters = {

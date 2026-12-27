@@ -28,8 +28,8 @@ export const PIECE_LIMIT = 48;
 /** Chairs, lamps and the rest, for a whole habitat. */
 const FURNITURE_LIMIT = 40;
 export const HOME_LIMIT = 8;
-/** How far outside a habitat its cables reach. */
-export const CABLE = 18;
+/** What stands further than this from every room is out by itself, on a long cable. */
+export const YARD = 18;
 /** The player is standing where it would go. */
 export const TOO_CLOSE = 'Step back a little.';
 /** The longest legs a first room can stand on. */
@@ -291,6 +291,41 @@ export class Habitats {
     return home.pieces.filter((piece) => this.shape(piece).inside);
   }
 
+  /** Metres over the ground from a place in the frame of a home to the middle of its nearest room. */
+  outlying(home: Home, x: number, z: number): number {
+    return Math.min(...this.rooms(home).map((room) => Math.hypot(room.x - x, room.z - z)));
+  }
+
+  /**
+   * What each thing that stands in the open is wired to. In the yard that is the nearest room. Out on
+   * a long cable it may be another one out there, so that a whole row shares one line home.
+   */
+  wiring(home: Home, pieces: readonly Piece[] = home.pieces): Map<Piece, Piece> {
+    const wired = new Map<Piece, Piece>();
+    const rooms = pieces.filter((piece) => this.shape(piece).inside);
+    const apart = (a: Piece, b: Piece) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    const left = new Map<Piece, { to: Piece; metres: number }>();
+    for (const piece of pieces) {
+      if (this.shape(piece).socket !== 'yard') continue;
+      const [to] = rooms.toSorted((a, b) => apart(piece, a) - apart(piece, b));
+      if (!to) continue;
+      if (this.outlying(home, piece.x, piece.z) <= YARD) wired.set(piece, to);
+      else left.set(piece, { to, metres: apart(piece, to) });
+    }
+    while (left.size) {
+      const [next] = [...left].sort(([, a], [, b]) => a.metres - b.metres);
+      if (!next) break;
+      const [piece, { to }] = next;
+      left.delete(piece);
+      wired.set(piece, to);
+      for (const [other, way] of left) {
+        const metres = apart(other, piece);
+        if (metres < way.metres) left.set(other, { to: piece, metres });
+      }
+    }
+    return wired;
+  }
+
   ports(piece: Pick<Piece, 'module' | 'x' | 'y' | 'z' | 'turn'>): Port[] {
     return this.shape(piece).ports.map((port) => {
       const [x, z] = turnPoint(port.x, port.z, piece.turn);
@@ -497,7 +532,7 @@ export class Habitats {
     const foot = heights(x, zz, angle, shape.foot, ground, aim.eye[1] + OVER);
     const y = ground.heightAt(x, zz, aim.eye[1] + OVER) ?? aim.feet[1];
     let home: Home | null = null;
-    let closest = CABLE;
+    let closest = module.cable;
     for (const other of this.homes) {
       const [lx, , lz] = other.toLocal([x, y, zz]);
       for (const piece of this.rooms(other)) {
@@ -530,7 +565,7 @@ export class Habitats {
     };
     const source = module.beside;
     const problem = !home
-      ? `Its cable reaches ${String(CABLE)} metres. Build closer to a home.`
+      ? `Its cable reaches ${String(module.cable)} metres. Build closer to a home.`
       : foot && foot.high - foot.low > 1.1
         ? 'The ground is too steep here.'
         : source &&
