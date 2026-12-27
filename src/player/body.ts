@@ -3,7 +3,7 @@ import type { MovementMode, Vec2, Vec3 } from '../contracts';
 import { LAP, type PlayerMotion } from './momentum';
 import { Respiration, type Lungs } from './respiration';
 import { chance, clamp, ease, mix, Spring, turnTo } from './springs';
-import { kickOf, pullOf } from './strokes';
+import { ENTERS, haulOf, kickOf, leanOf, pullOf } from './strokes';
 
 /** Metres per second at which somebody comes down who gets out of something. */
 const STEP_DOWN = 3.2;
@@ -36,6 +36,13 @@ export interface BodyMotion {
   turn: number;
   pull: number;
   kick: number;
+  /**
+   * How much of that is a front crawl, how far they are rolled over in it, from 1 on the left ear to
+   * -1 on the right one, and the arm that went in last: -1 is the left one, and 0 is both at once.
+   */
+  crawl: number;
+  lean: number;
+  arm: -1 | 0 | 1;
   /** The way that they swim, as they see it: right, up and ahead. At most 1 long. */
   readonly way: [number, number, number];
   /** How fast they look round, in radians a second. */
@@ -113,6 +120,9 @@ export class Body {
     turn: 0.72,
     pull: 0,
     kick: 0,
+    crawl: 0,
+    lean: 0,
+    arm: 0,
     way: [0, 0, 0],
     spin: 0,
     nod: 0,
@@ -144,6 +154,7 @@ export class Body {
   private fall = 0;
   private stood = 0;
   private caught = 0;
+  private entered = 0;
   /** The leg that they have been on, for how much longer, and how many times they have changed. */
   private leg = 0;
   private bears = 0;
@@ -212,11 +223,20 @@ export class Body {
       (Number(hard > 0.02 && !still) - motion.stroke) *
       (still ? 1 : ease(dt, hard > 0.02 ? 7 : 3.2));
     motion.turn = own?.turn ?? motion.turn;
-    motion.pull = motion.stroke * pullOf(motion.turn);
-    motion.kick = motion.stroke * kickOf(motion.turn);
-    const caught = Math.floor(motion.turn - 0.4);
-    if (hard > 0.02 && caught > this.caught) motion.pulls++;
-    this.caught = caught;
+    const crawl = (motion.crawl = motion.stroke * (own?.crawl ?? 0));
+    motion.lean = crawl * leanOf(motion.turn);
+    motion.pull =
+      motion.stroke * mix(pullOf(motion.turn), 0.5 * haulOf(motion.turn), own?.crawl ?? 0);
+    motion.kick = (motion.stroke - crawl) * kickOf(motion.turn);
+    // Both arms catch the water once in a stroke. In a crawl each hand goes in by itself.
+    const [each, both] = [Math.floor(2 * (motion.turn - ENTERS)), Math.floor(motion.turn - 0.4)];
+    const crawls = crawl > 0.5;
+    if (hard > 0.02 && (crawls ? each > this.entered : both > this.caught)) {
+      motion.pulls++;
+      motion.arm = !crawls ? 0 : each % 2 ? 1 : -1;
+    }
+    this.entered = each;
+    this.caught = both;
     if (hard > 0.02) {
       const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
       const k = ease(dt, 6);
@@ -237,7 +257,7 @@ export class Body {
         : climbs
           ? 0.85
           : swims
-            ? 0.7 * hard
+            ? (0.7 + 0.3 * crawl) * hard
             : 0.55 * labour + (going ? 0.12 : 0);
     const weight = 0.6 * motion.load + 0.5 * motion.sodden;
     this.breathing.advance(dt, Math.min(1, work + weight), lungs);
@@ -269,6 +289,7 @@ export class Body {
     const { motion } = this;
     motion.mode = 'piloting';
     motion.speed = motion.rise = motion.landed = motion.stroke = motion.pull = motion.kick = 0;
+    motion.crawl = motion.lean = 0;
     motion.pace = motion.climb = motion.spin = motion.nod = motion.reach = motion.wet = 0;
     motion.aside = motion.weight = motion.load = motion.sodden = motion.dip = 0;
     this.weight.set(0);

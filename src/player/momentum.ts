@@ -1,10 +1,14 @@
 import type { Vec3 } from '../contracts';
 import { ease } from './springs';
-import { kickOf, pullOf } from './strokes';
+import { haulOf, kickOf, pullOf } from './strokes';
 
 /** Seconds for a whole stroke at the pace of the bare suit, and that pace. */
 const PERIOD = 1.42;
 const PACE = 2.4;
+/** The same for a front crawl, in which each arm has a stroke of its own. */
+const LAPS = 1.5;
+/** How much faster that is. */
+export const CRAWL = 1.3;
 /** Where in a stroke somebody starts who was hanging still: arms on their way out, legs kicking. */
 const START = 0.72;
 
@@ -17,6 +21,13 @@ const usual = (() => {
   return sum / 400;
 })();
 const SURGE = 0.62;
+/** A crawl hardly ever slows down. */
+const steady = (() => {
+  let sum = 0;
+  for (let i = 0; i < 400; i++) sum += haulOf(i / 400);
+  return sum / 400;
+})();
+const PULSE = 0.22;
 
 /** How a player moves themselves, for everything that shows it. Currents and vehicles are no part. */
 export interface PlayerMotion {
@@ -26,6 +37,8 @@ export interface PlayerMotion {
   readonly wish: Vec3;
   /** Strokes swum so far, with the part of the one that they are in. */
   readonly turn: number;
+  /** How much of that is a front crawl, from 0 to 1. */
+  readonly crawl?: number;
   /** An edge of rock that they are pulling themselves over. */
   readonly edge: Vec3 | null;
 }
@@ -40,12 +53,15 @@ export class Momentum {
   private turned = START;
   private before = START;
   private idle = 1;
+  /** How much of a front crawl they swim, from 0 to 1. */
+  crawl = 0;
 
   reset(): void {
     this.velocity.fill(0);
     this.wish.fill(0);
     this.turned = this.before = START;
     this.idle = 1;
+    this.crawl = 0;
   }
 
   /** Strokes swum, `alpha` of the way through the last step. */
@@ -55,16 +71,29 @@ export class Momentum {
 
   /** What the last push does to a speed that is meant to be 1 on average. */
   get surge(): number {
-    return 1 + SURGE * (push(this.turned) - usual);
+    const { crawl, turned } = this;
+    const even = PULSE * (haulOf(turned) - steady);
+    return 1 + (1 - crawl) * SURGE * (push(turned) - usual) + crawl * even;
   }
 
   /**
    * One step of swimming that way, which is no longer than 1. Up and down are the business of
    * whoever keeps the depth, but they count as a reason to swim. `got` is how much of the last
-   * step the water and the rock let them have.
+   * step the water and the rock let them have. `fast` is a front crawl.
    */
-  swim(dt: number, x: number, rise: number, z: number, speed: number, got: number): void {
+  swim(
+    dt: number,
+    x: number,
+    rise: number,
+    z: number,
+    pace: number,
+    got: number,
+    fast = false,
+  ): void {
     const { velocity, wish } = this;
+    this.crawl += (Number(fast) - this.crawl) * ease(dt, 3.4);
+    if (!fast && this.crawl < 0.01) this.crawl = 0;
+    const speed = pace * (1 + (CRAWL - 1) * this.crawl);
     const hard = Math.min(1, Math.hypot(x, rise, z));
     wish[0] = x;
     wish[1] = rise;
@@ -77,7 +106,8 @@ export class Momentum {
         this.turned = this.before = lap + START;
       }
       this.idle = 0;
-      const rate = (Math.sqrt(speed / PACE) * (0.55 + 0.45 * hard)) / PERIOD;
+      const lap = PERIOD + (LAPS * Math.sqrt(CRAWL) - PERIOD) * this.crawl;
+      const rate = (Math.sqrt(speed / PACE) * (0.55 + 0.45 * hard)) / lap;
       this.turned += dt * rate * (0.5 + 0.5 * got);
     } else this.idle += dt;
     const flat = Math.hypot(x, z);

@@ -55,8 +55,14 @@ export class Photos {
   private readonly watchers = new Set<() => void>();
   /** Pictures that are read already, or on their way. */
   private readonly read = new Map<string, Promise<Blob | null>>();
+  /** Sounds that there was no storage for. They last until the game is closed. */
+  private readonly unkept = new Map<string, Blob>();
 
-  constructor(private readonly store: PictureStore) {}
+  constructor(
+    private readonly store: PictureStore,
+    /** What was heard with each of them, by the same names. The older ones have none. */
+    private readonly sounds: PictureStore,
+  ) {}
 
   get all(): readonly Photo[] {
     return this.photos;
@@ -108,6 +114,19 @@ export class Photos {
     this.store.write(photo.picture, picture).catch(() => undefined);
     this.tell();
     return photo;
+  }
+  /** What it sounded like there. That is only known some seconds after the picture. */
+  async hear({ picture }: Pick<Photo, 'picture'>, sound: Promise<Blob | null>): Promise<void> {
+    const heard = await sound.catch(() => null);
+    if (!heard) return;
+    await this.sounds.write(picture, heard).catch(() => {
+      this.unkept.set(picture, heard);
+    });
+  }
+  /** Null when there is none, or it is not on this computer. */
+  async sound({ picture }: Pick<Photo, 'picture'>): Promise<Blob | null> {
+    const unkept = this.unkept.get(picture);
+    return unkept ?? (await this.sounds.read(picture).catch(() => undefined)) ?? null;
   }
   print(id: number): boolean {
     if (!this.room) return false;

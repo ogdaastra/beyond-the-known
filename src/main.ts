@@ -61,6 +61,7 @@ import {
   Space,
   UnderVoice,
   WebAudio,
+  PhotoVoice,
 } from './audio';
 import { DiscoveryEngine, Findings } from './discovery';
 import { NightFind } from './gameplay/night-find';
@@ -123,6 +124,7 @@ import { SurveyGear } from './gameplay/gear';
 import { FocusSites } from './gameplay/focus-sites';
 import { Expedition, type Bench } from './expedition/expedition';
 import { BuildPage } from './expedition/build-page';
+import { CrawlSpray } from './expedition/crawl-spray';
 import { Builder } from './expedition/builder';
 import { habitatGround, keepOpen } from './expedition/habitat-ground';
 import { resettle, type Survey } from './expedition/resettle';
@@ -251,6 +253,7 @@ import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
+import { beatAnswers } from './beat-answers';
 import { OpenAir } from './open-air';
 import { StormSea } from './storm-sea';
 import { Feeling } from './feeling';
@@ -576,7 +579,8 @@ async function boot(): Promise<void> {
   });
   persistence.register(discovery.saveProvider());
   const pictures = new IndexedPictures();
-  const photos = new Photos(pictures);
+  const photoSounds = new IndexedPictures('beyond-the-known-photo-sounds');
+  const photos = new Photos(pictures, photoSounds);
   let habitats: HabitatSystem | undefined;
   let tenants: Tenants | undefined;
   let builder: Builder | undefined;
@@ -633,6 +637,8 @@ async function boot(): Promise<void> {
   const audio = new WebAudio(() => settings.values.captions, score);
   const dreamVoice = new DreamVoice();
   audio.attach(dreamVoice);
+  const photoVoice = new PhotoVoice();
+  audio.attach(photoVoice);
   const staging = bundle.story?.[0]?.revelation;
   const services: GameServices = {
     bus,
@@ -767,6 +773,7 @@ async function boot(): Promise<void> {
           }),
           still: () => Math.max(calm.amount, trap?.hold ?? 0),
           burden: () => hands?.burden ?? 1,
+          laden: () => !!hands && (hands.motion.load > 0.3 || hands.atWork || hands.masking),
           drawn: (now) => trap?.drawn(now) ?? null,
           clings: (now) => hitch?.drawn(now) ?? null,
           ride: () => vehicles?.ride() ?? cabs?.ride() ?? cityParts?.lifts.ride() ?? null,
@@ -993,8 +1000,9 @@ async function boot(): Promise<void> {
         }
       : undefined,
     {
-      pack: (json) => packPictures(pictures, json),
-      unpack: (data) => unpackPictures(pictures, data),
+      pack: async (json) => packPictures(photoSounds, await packPictures(pictures, json), 'sounds'),
+      unpack: async (data) =>
+        unpackPictures(photoSounds, await unpackPictures(pictures, data), 'sounds'),
     },
   );
   // Init order controls registration and reverse teardown. The loop sorts by system order.
@@ -1125,6 +1133,7 @@ async function boot(): Promise<void> {
   let ringing: Ringing | undefined;
   let ears: Space | undefined;
   let own: OwnSounds | undefined;
+  let plugged = () => 0;
   let aloud: Aloud | undefined;
   if (kit && !orbitOnly) {
     /** At the controls. Somebody on their feet in a cabin still hears their own steps. */
@@ -1166,6 +1175,7 @@ async function boot(): Promise<void> {
         masked: () => !!hands?.masked,
         within: () => cabs?.within() ?? null,
         moves: () => hands?.motion ?? null,
+        plugged: () => plugged(),
         wading: (feet) => stones?.fresh.wading(feet) ?? 0,
         lamp: () => !!gear.shining,
         scan: () => scanning(),
@@ -1634,6 +1644,10 @@ async function boot(): Promise<void> {
         const since = clock.elapsed % BEAT;
         return from && { since, until: BEAT - since, from };
       },
+      listen: (on) => {
+        audio.listenAlong(on);
+      },
+      heard: () => audio.overheard(),
       still,
       part: (name) => {
         if (!tools) throw new Error('No tools to hold');
@@ -1647,6 +1661,9 @@ async function boot(): Promise<void> {
       movement: () => player.movementMode,
       barred: () => !!vehicles?.piloted || !!cabs?.driven || trapped() || !!maker?.up,
       still,
+      before: (photo) => {
+        photoVoice.near(photo);
+      },
     }));
     album = new PhotosPage(darkroom, {
       carry: (id) => {
@@ -1664,7 +1681,9 @@ async function boot(): Promise<void> {
         sweep = window.setTimeout(() => {
           void new IndexedDBStore()
             .all()
-            .then((all) => sweepPictures(pictures, all))
+            .then((all) =>
+              Promise.all([sweepPictures(pictures, all), sweepPictures(photoSounds, all)]),
+            )
             .catch(() => undefined);
         }, SWEEPS * 1000);
       },
@@ -2020,7 +2039,10 @@ async function boot(): Promise<void> {
         (1 - Math.max(calm.amount, trap?.hold ?? 0, hitch?.given ?? 0)),
       regard.glance,
     );
-    const hearing = new Ears(audio, housed);
+    const hearing = new Ears(audio, housed, () =>
+      player.movementMode === 'piloting' ? null : kitInHand.motion,
+    );
+    plugged = () => hearing.plugged;
     const eyelids = (lids = new Eyelids(
       still,
       () => housed() || elsewhere(),
@@ -2108,6 +2130,11 @@ async function boot(): Promise<void> {
       shaken,
       hearing,
       head,
+      new CrawlSpray(
+        () => kitInHand.motion,
+        () => sky?.daylight ?? 1,
+        still,
+      ),
       eyelids,
       new WindowSelf({
         home: () => (elsewhere() && !seat?.taken ? null : (habitats?.mirror ?? null)),
@@ -2536,6 +2563,17 @@ async function boot(): Promise<void> {
           walls: (at) => !!vehicles?.piloted || !!cabs?.aboard || !!enclosureAt(kit, at),
           quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
         }),
+        beatAnswers(
+          audio,
+          services,
+          [deposits, salvage, systems.find((system) => system instanceof Fragments)].flatMap(
+            (each) => (each ? [(ear: Vec3, metres: number) => each.answering(ear, metres)] : []),
+          ),
+          {
+            home: (at) => !!enclosureAt(kit, at),
+            quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
+          },
+        ),
       );
       const director = new MusicDirector(music, {
         scored: () => score.playing,

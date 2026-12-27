@@ -303,7 +303,12 @@ export interface GameEventMap {
   'save:loaded': { readonly slot: SaveSlotId };
 
   // Audio requests are fire-and-forget facts ("this cue should be heard").
-  'audio:cue': { readonly cue: AudioCueId; readonly position: Vec3 | null };
+  'audio:cue': {
+    readonly cue: AudioCueId;
+    readonly position: Vec3 | null;
+    /** How fast it is played, and so how high. 1 is as it was recorded. */
+    readonly pace?: number;
+  };
 
   // Developer tools
   'debug:teleport-requested': { readonly position: Vec3 };

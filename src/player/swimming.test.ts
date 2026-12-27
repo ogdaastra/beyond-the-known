@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { FIXED_TIMESTEP_SECONDS as dt, type InputAction, type Vec3 } from '../contracts';
 import { TypedEventBus } from '../core';
 import { FirstPersonController } from './first-person-controller';
+import { CRAWL } from './momentum';
 import type { HandDrive } from './tow';
 
 /** A swimmer's body is this much higher than the feet of somebody whose eyes are as high. */
@@ -20,6 +21,7 @@ function pool(
   drive?: () => HandDrive | null,
   room?: () => { stale: boolean } | null,
   still = () => 0,
+  laden = () => false,
 ) {
   const feet: [number, number, number] = [x, y, 0];
   const held = new Set<InputAction>();
@@ -48,6 +50,7 @@ function pool(
     risingCurrent,
     inAirStream,
     still,
+    laden,
     ...(drive && { drive }),
   });
   player.init({
@@ -135,14 +138,43 @@ it.each([1, 2])('falls into buoyant surface travel at %i steps per frame', (step
   });
   held.add('move_forward');
   held.add('move_right');
-  held.add('sprint');
-  advance(120, steps);
-  const from = [feet[0], feet[2]] as const;
+  const pace = () => {
+    advance(120, steps);
+    const from = [feet[0], feet[2]] as const;
+    advance(1020, steps);
+    return Math.hypot(feet[0] - from[0], feet[2] - from[1]) / 17;
+  };
   // Every stroke is a push and a glide, and twelve of them come to the pace of the suit.
-  advance(1020, steps);
-  const pace = Math.hypot(feet[0] - from[0], feet[2] - from[1]) / 17;
-  expect(pace).toBeGreaterThan(2.35);
-  expect(pace).toBeLessThan(2.45);
+  expect(pace()).toBeCloseTo(2.4, 1);
+  // Whoever is in a hurry swims a front crawl.
+  held.add('sprint');
+  expect(pace()).toBeCloseTo(2.4 * CRAWL, 1);
+});
+
+it('swims a front crawl only at the surface, ahead, and with both arms free', () => {
+  let laden = false;
+  const no = () => false;
+  const { held, advance, player } = pool(
+    ...([210, 0, null, -10, no, false, no, no, undefined, undefined, () => 0] as const),
+    () => laden,
+  );
+  const crawl = () => player.motion.crawl ?? 0;
+  advance(180);
+  held.add('sprint');
+  advance(120);
+  expect(crawl()).toBe(0);
+  held.add('move_forward');
+  advance(120);
+  expect(crawl()).toBeGreaterThan(0.95);
+  laden = true;
+  advance(180);
+  expect(crawl()).toBe(0);
+  laden = false;
+  held.add('swim_down');
+  advance(240);
+  held.delete('swim_down');
+  advance(60);
+  expect(crawl()).toBe(0);
 });
 
 it('pushes with every stroke, glides after it, and coasts to a stop', () => {
