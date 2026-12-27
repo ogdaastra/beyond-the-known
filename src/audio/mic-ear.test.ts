@@ -109,6 +109,16 @@ describe('a microphone', () => {
     for (const leak of [-40, -20])
       for (const game of [note(1200, 1500, 0.4), note(1500, 1300, 1.4), talk(2), knock()])
         expect(listen(silence, { game, leak })).toMatchObject({ kinds: [], calls: [] });
+    // Headphones let more of a high note out than of the sea that it learned the leak from.
+    const sea = (t: number) => 0.2 * sin(2 * PI * 170 * t);
+    for (const high of [note(1200, 1500, 0.4), note(1500, 1300, 1.4)]) {
+      const game: Sound = (t) => sea(t) + 0.4 * high(t);
+      const out: Sound = (t) => amp(-60) * sea(t) + amp(-40) * high(t);
+      expect(listen((t) => out(t - 0.1), { loud: 0, room: -80, game, leak: -200 })).toMatchObject({
+        kinds: [],
+        calls: [],
+      });
+    }
     expect(listen(talk(2), { game: breath(2.5), leak: -34 }).kinds).toContain('voice');
   });
 });

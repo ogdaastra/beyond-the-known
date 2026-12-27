@@ -51,7 +51,7 @@ test('a microphone is only opened when somebody asks for it, and then the sea he
   page,
 }) => {
   await page.addInitScript(() => {
-    const game = window as Window & { __asked__?: number };
+    const game = window as Window & { __asked__?: number; __cancels__?: unknown };
     game.__asked__ = 0;
     // Their voice has a context of its own, and nothing of it may be left once it is switched off.
     const Real = window.AudioContext;
@@ -67,6 +67,7 @@ test('a microphone is only opened when somebody asks for it, and then the sea he
     const open = mediaDevices.getUserMedia.bind(mediaDevices);
     mediaDevices.getUserMedia = (wants) => {
       game.__asked__ = (game.__asked__ ?? 0) + 1;
+      game.__cancels__ = (wants?.audio as MediaTrackConstraints).echoCancellation;
       return open(wants);
     };
   });
@@ -115,6 +116,19 @@ test('a microphone is only opened when somebody asks for it, and then the sea he
 
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  // Echo cancelling can dull all that a computer plays, so only speakers get it.
+  const cancels = () =>
+    page.evaluate(() => (window as Window & { __cancels__?: unknown }).__cancels__);
+  expect(await cancels()).toBe(false);
+  const listening = page.getByLabel('Listening with');
+  await listening.selectOption('speakers');
+  await expect.poll(cancels).toBe(true);
+  await expect(mic).toBeChecked();
+  await listening.selectOption('inzone');
+  await expect.poll(cancels).toBe(false);
+  await expect.poll(running).toBe(before + 1);
+  expect(await asked()).toBe(3);
+  await expect(page.locator('.mic-meter')).toContainText('Whistle', { timeout: 15_000 });
   await mic.uncheck();
   await expect(echo).toBeHidden();
   await expect.poll(running).toBe(before);
