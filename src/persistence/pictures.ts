@@ -114,29 +114,42 @@ const asText = (picture: Blob): Promise<string> =>
     };
     reader.readAsDataURL(picture);
   });
-/** Nothing larger than this is a picture of ours, and nothing else than an image is. */
+/** Nothing larger than this is a picture of ours, or a sound that was heard with one. */
 const MOST = 600_000;
-const image = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/;
+/** What goes along in a file, and what it has to be. */
+const kinds = {
+  pictures: /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/,
+  sounds: /^data:(audio\/ogg);base64,([A-Za-z0-9+/=]+)$/,
+} as const;
+type Kind = keyof typeof kinds;
 
-/** A save for a file, with its pictures in it. */
-export async function packPictures(store: PictureStore, json: string): Promise<string> {
+/** A save for a file, with its pictures in it, or what was heard with them. */
+export async function packPictures(
+  store: PictureStore,
+  json: string,
+  kind: Kind = 'pictures',
+): Promise<string> {
   const save = JSON.parse(json) as object;
   const pictures: Record<string, string> = {};
   for (const name of namesIn(save)) {
     const picture = await store.read(name).catch(() => undefined);
     if (picture) pictures[name] = await asText(picture);
   }
-  return Object.keys(pictures).length ? JSON.stringify({ ...save, pictures }) : json;
+  return Object.keys(pictures).length ? JSON.stringify({ ...save, [kind]: pictures }) : json;
 }
 
-/** Take the pictures out of a save from a file. Gives back the save without them. */
-export async function unpackPictures(store: PictureStore, data: object): Promise<object> {
-  if (!('pictures' in data)) return data;
-  const { pictures, ...save } = data;
+/** Take the pictures or the sounds out of a save from a file. Gives back the save without them. */
+export async function unpackPictures(
+  store: PictureStore,
+  data: object,
+  kind: Kind = 'pictures',
+): Promise<object> {
+  if (!(kind in data)) return data;
+  const { [kind]: pictures, ...save } = data as Record<string, unknown>;
   const wanted = new Set(namesIn(save));
   const given = z.record(z.string(), z.string().max(MOST)).safeParse(pictures);
   for (const [name, text] of Object.entries(given.success ? given.data : {})) {
-    const [, type, bytes] = image.exec(text) ?? [];
+    const [, type, bytes] = kinds[kind].exec(text) ?? [];
     if (!type || !bytes || !wanted.has(name)) continue;
     const raw = Uint8Array.from(atob(bytes), (letter) => letter.charCodeAt(0));
     await store.write(name, new Blob([raw], { type }));

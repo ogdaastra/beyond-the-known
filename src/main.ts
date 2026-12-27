@@ -61,6 +61,7 @@ import {
   Space,
   UnderVoice,
   WebAudio,
+  PhotoVoice,
 } from './audio';
 import { DiscoveryEngine, Findings } from './discovery';
 import { NightFind } from './gameplay/night-find';
@@ -573,7 +574,8 @@ async function boot(): Promise<void> {
   });
   persistence.register(discovery.saveProvider());
   const pictures = new IndexedPictures();
-  const photos = new Photos(pictures);
+  const photoSounds = new IndexedPictures('beyond-the-known-photo-sounds');
+  const photos = new Photos(pictures, photoSounds);
   let habitats: HabitatSystem | undefined;
   let tenants: Tenants | undefined;
   let builder: Builder | undefined;
@@ -630,6 +632,8 @@ async function boot(): Promise<void> {
   const audio = new WebAudio(() => settings.values.captions, score);
   const dreamVoice = new DreamVoice();
   audio.attach(dreamVoice);
+  const photoVoice = new PhotoVoice();
+  audio.attach(photoVoice);
   const staging = bundle.story?.[0]?.revelation;
   const services: GameServices = {
     bus,
@@ -987,8 +991,9 @@ async function boot(): Promise<void> {
         }
       : undefined,
     {
-      pack: (json) => packPictures(pictures, json),
-      unpack: (data) => unpackPictures(pictures, data),
+      pack: async (json) => packPictures(photoSounds, await packPictures(pictures, json), 'sounds'),
+      unpack: async (data) =>
+        unpackPictures(photoSounds, await unpackPictures(pictures, data), 'sounds'),
     },
   );
   // Init order controls registration and reverse teardown. The loop sorts by system order.
@@ -1625,6 +1630,10 @@ async function boot(): Promise<void> {
         const since = clock.elapsed % BEAT;
         return from && { since, until: BEAT - since, from };
       },
+      listen: (on) => {
+        audio.listenAlong(on);
+      },
+      heard: () => audio.overheard(),
       still,
       part: (name) => {
         if (!tools) throw new Error('No tools to hold');
@@ -1638,6 +1647,9 @@ async function boot(): Promise<void> {
       movement: () => player.movementMode,
       barred: () => !!vehicles?.piloted || !!cabs?.driven || trapped() || !!maker?.up,
       still,
+      before: (photo) => {
+        photoVoice.near(photo);
+      },
     }));
     album = new PhotosPage(darkroom, {
       carry: (id) => {
@@ -1655,7 +1667,9 @@ async function boot(): Promise<void> {
         sweep = window.setTimeout(() => {
           void new IndexedDBStore()
             .all()
-            .then((all) => sweepPictures(pictures, all))
+            .then((all) =>
+              Promise.all([sweepPictures(pictures, all), sweepPictures(photoSounds, all)]),
+            )
             .catch(() => undefined);
         }, SWEEPS * 1000);
       },

@@ -14,6 +14,7 @@ import { EngineVoice, roomVoice, voices } from './engine-voice';
 import { Rendering, type FieldSound } from './field-sounds';
 import { finer, refined } from './fine';
 import { computed, takes } from './computed';
+import { Tape } from './tape';
 import { Library } from './library';
 import { early, recorded } from './recorded';
 import type { MadeSound, SoundOrder } from './sound.worker';
@@ -164,6 +165,7 @@ export class WebAudio implements AudioService, GameSystem {
   readonly order = SYSTEM_ORDER.audio;
   private context?: AudioContext;
   private desk?: Desk;
+  private tape?: Tape;
   /** How far the world has drawn back, from 0 to 1. */
   private quiet = 0;
   /** The sides that have gone quiet before the rest of it. */
@@ -298,6 +300,16 @@ export class WebAudio implements AudioService, GameSystem {
   sleep(slept: number) {
     this.slept = slept;
     this.desk?.sleep(slept);
+  }
+
+  /** Listen along, so that `overheard` has what was heard before it. Call it as often as is convenient. */
+  listenAlong(on: boolean) {
+    this.tape?.run(on);
+  }
+
+  /** What the world sounds like round this moment. It is there some seconds later, or null. */
+  overheard(): Promise<Blob | null> {
+    return this.tape?.keep().catch(() => null) ?? Promise.resolve(null);
   }
 
   /** Say in words what can only be heard, and which way, to somebody who has captions on. */
@@ -476,6 +488,7 @@ export class WebAudio implements AudioService, GameSystem {
       const ctx = new AudioContext({ latencyHint: 0.03 });
       const desk = new Desk(ctx, this.level, this.listening);
       this.desk = desk;
+      this.tape = new Tape(ctx, desk.outside);
       desk.hush(this.quiet);
       desk.hold(this.held);
       desk.sleep(this.slept);
@@ -1072,6 +1085,7 @@ export class WebAudio implements AudioService, GameSystem {
     for (const off of this.subscriptions) off();
     for (const voice of this.voices) voice.stop();
     this.voices.clear();
+    this.tape?.dispose();
     this.desk?.dispose();
     this.ambience?.disconnect();
     this.filter?.disconnect();
