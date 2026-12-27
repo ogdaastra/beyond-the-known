@@ -203,6 +203,73 @@ it('plays the very take that it waited for', async () => {
   expect(asked.filter((url) => url.includes('giant-far'))).toHaveLength(1);
 });
 
+it('gives one animal the same voice each time, and another one its own', async () => {
+  const param = () => ({
+    ...{ value: 0, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() },
+    cancelScheduledValues: vi.fn(),
+  });
+  const node = () => ({ connect: vi.fn((to: unknown) => to), disconnect: vi.fn(), gain: param() });
+  const played: { url: unknown; pace: number }[] = [];
+  const filter = vi.fn(() => ({ ...node(), frequency: param(), Q: param(), type: '' }));
+  vi.stubGlobal('fetch', (url: string) =>
+    Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(url) }),
+  );
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      state = 'running';
+      currentTime = 0;
+      sampleRate = 8000;
+      destination = node();
+      createDynamicsCompressor = desk().createDynamicsCompressor;
+      createWaveShaper = desk().createWaveShaper;
+      createChannelSplitter = desk().createChannelSplitter;
+      createChannelMerger = desk().createChannelMerger;
+      createPanner = desk().createPanner;
+      createBiquadFilter = filter;
+      createGain = node;
+      createBuffer = () => ({ copyToChannel: vi.fn() });
+      decodeAudioData = (url: unknown) =>
+        Promise.resolve({
+          ...{ url, duration: 1, sampleRate: 8000 },
+          getChannelData: () => new Float32Array(8000).fill(0.5),
+        });
+      createBufferSource = () => {
+        const player = {
+          ...node(),
+          buffer: null as { url: unknown } | null,
+          playbackRate: param(),
+          start: () => played.push({ url: player.buffer?.url, pace: player.playbackRate.value }),
+          stop: vi.fn(),
+        };
+        return player;
+      };
+      resume = () => Promise.resolve();
+      close = () => Promise.resolve();
+    },
+  );
+  const audio = new WebAudio();
+  await audio.resume();
+  const say = (who?: number) => {
+    played.length = 0;
+    audio.play(audioCueId('burble_warble'), who === undefined ? {} : { voice: { who } });
+    return played.at(-1);
+  };
+  await vi.waitFor(() => {
+    for (const who of [0, 1, 2]) expect(say(who)).toBeDefined();
+  });
+  const [first, again, other] = [say(6), say(6), say(7)];
+  if (!first || !again || !other) throw new Error('Nobody said anything');
+  expect(again.url).toBe(first.url);
+  expect(Math.abs(again.pace / first.pace - 1)).toBeLessThan(0.025);
+  expect(Math.abs(other.pace / first.pace - 1)).toBeGreaterThan(0.05);
+  // Whoever has no name has no mouth of their own either.
+  filter.mockClear();
+  expect(say()).toBeDefined();
+  expect(filter).not.toHaveBeenCalled();
+  audio.dispose();
+});
+
 it('has every sound made by a worker, and carries on by itself if that fails', async () => {
   const voices = [...computed.values()].map(({ voice }) => voice);
   expect(new Set(takes.map(({ voice }) => voice))).toEqual(new Set(voices));

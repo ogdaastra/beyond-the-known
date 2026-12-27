@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { PerspectiveCamera, type Object3D } from 'three';
-import type { CreatureDefinition, GameServices, Vec3 } from '../../src/contracts';
+import type { CreatureDefinition, GameServices, Speaker, Vec3 } from '../../src/contracts';
 import type { Structure } from '../../src/core/walls';
 import { chunkIndex } from '../../src/world/chunk-grid';
 import { readTile } from '../../src/world/terrain/decode';
@@ -64,7 +64,7 @@ export async function stage(
   (globalThis as { window?: unknown }).window ??= { innerHeight: 720 };
   const camera = new PerspectiveCamera();
   camera.position.set(...eye);
-  const heard: { readonly name: string; readonly at: Vec3 }[] = [];
+  const heard: { readonly name: string; readonly at: Vec3; readonly voice?: Speaker }[] = [];
   const sky = { seconds: hour, daylight: 1, sun: [0, 1, 0], wind: 0.2, rain: 0, front: 0 };
   const clock = { elapsed: 0, paused: false };
   const listeners = new Map<string, ((news: never) => void)[]>();
@@ -90,8 +90,13 @@ export async function stage(
         return () => undefined;
       },
       emit: (name: string, news: never) => {
-        const { cue, position } = news as { cue?: string; position?: Vec3 };
-        if (name === 'audio:cue' && cue) heard.push({ name: cue, at: position ?? [0, 0, 0] });
+        const { cue, position, voice } = news as {
+          cue?: string;
+          position?: Vec3;
+          voice?: Speaker;
+        };
+        if (name === 'audio:cue' && cue)
+          heard.push({ name: cue, at: position ?? [0, 0, 0], ...(voice && { voice }) });
         for (const heed of listeners.get(name) ?? []) heed(news);
       },
     },
