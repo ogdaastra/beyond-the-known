@@ -1,5 +1,5 @@
 import { Desk, HOLDS, worldLevel, type Bus } from './desk';
-import { quietToward, type Lull } from './lull';
+import { quietToward, quietUnder, type Lid, type Lull } from './lull';
 import {
   askingCues,
   beatCues,
@@ -10,12 +10,13 @@ import {
   loudCues,
   roarCues,
   smallCues,
+  songCues,
   suddenCues,
 } from './who-speaks';
 import { scorePhrases, type StoryScore } from './score';
 import { EngineVoice, roomVoice, voices } from './engine-voice';
 import { Rendering, type FieldSound } from './field-sounds';
-import { finer, refined } from './fine';
+import { finer, lasting, refined } from './fine';
 import { computed, takes } from './computed';
 import { Tape } from './tape';
 import { Library } from './library';
@@ -110,6 +111,7 @@ export function regionAmbience(content: Pick<ContentService, 'region'>, id: Regi
 /** Under a floor of rock, where the hum of the open sea does not come. */
 const apart: ReadonlySet<string> = new Set(['the_sounding']);
 
+const songs: ReadonlySet<string> = new Set(songCues);
 const shores: ReadonlySet<string> = new Set([...beds.values()]);
 function coastal(cue: AudioCueId | null) {
   return cue !== null && shores.has(cue);
@@ -125,6 +127,8 @@ const engineWords = {
 
 /** Quiet enough that nothing small dares to say anything. */
 export const SPEECHLESS = 0.45;
+/** So much of a cold layer in between, and it is as good as silent. */
+const MUTED = 0.6;
 /** How far the music of a place draws back when one side of the world has. */
 const MAKES_ROOM = 0.6;
 
@@ -137,13 +141,6 @@ const GENTLE = 0.38;
 const SWELL = 0.18;
 /** From closer than this a sound is simply here. */
 const HERE = 2.5;
-
-/**
- * How many seconds of a recording to ask for. Chrome counts them as seconds that go by, if it has
- * more samples than the speakers: one that is played slower would lose its end. Asking for more than
- * there is does no harm.
- */
-const lasting = (seconds: number, pace: number): number => (1.1 * seconds) / Math.min(1, pace);
 
 /** So many sounds at once can have a place that each ear hears in its own way. More only have a side. */
 const PLACED = 28;
@@ -188,6 +185,8 @@ export class WebAudio implements AudioService, GameSystem {
   private quiet = 0;
   /** The sides that have gone quiet before the rest of it. */
   private lulls: readonly Lull[] = [];
+  /** A cold layer over their head. */
+  private roof: Lid = { y: Infinity, much: 0 };
   private ambience?: GainNode;
   private filter?: BiquadFilterNode;
   private library?: Library;
@@ -274,7 +273,7 @@ export class WebAudio implements AudioService, GameSystem {
     this.quiet = quiet;
     this.desk?.hush(quiet);
     // The music of a place is on no side at all, so it leaves early, or nobody would hear one go dead.
-    const side = MAKES_ROOM * Math.max(0, ...this.lulls.map(({ much }) => much));
+    const side = MAKES_ROOM * Math.max(this.roof.much, ...this.lulls.map(({ much }) => much));
     this.score?.hush(Math.max(quiet, side), gloom);
   }
 
@@ -284,18 +283,32 @@ export class WebAudio implements AudioService, GameSystem {
    */
   lull(lulls: readonly Lull[]) {
     this.lulls = lulls;
+    this.shade();
+  }
+
+  /** There is a cold layer at some height over them, and next to nothing of what is above it is heard. */
+  lid(roof: Lid) {
+    this.roof = roof;
+    this.shade();
+  }
+
+  private shade() {
+    const { lulls, roof } = this;
     const quiet = Math.max(this.quiet, HOLDS * this.held);
     const all = worldLevel(quiet);
-    this.desk?.field('world').shade((way) => worldLevel(quietToward(way, quiet, lulls)) / all);
+    this.desk
+      ?.field('world')
+      .shade((way) => worldLevel(quietToward(way, quietUnder(way, quiet, roof.much), lulls)) / all);
   }
 
   /** How quiet it is where something would be heard from, from 0 to 1. */
   quietAt([x, y, z]: Vec3): number {
-    if (!this.lulls.length || !this.camera) return this.quiet;
+    const quiet = y > this.roof.y ? Math.max(this.quiet, this.roof.much) : this.quiet;
+    if (!this.lulls.length || !this.camera) return quiet;
     const { x: ex, y: ey, z: ez } = this.camera.position;
     const [dx, dy, dz] = [x - ex, y - ey, z - ez];
     const far = Math.hypot(dx, dy, dz) || 1;
-    return quietToward([dx / far, dy / far, dz / far], this.quiet, this.lulls);
+    return quietToward([dx / far, dy / far, dz / far], quiet, this.lulls);
   }
 
   /** Have the recordings of these here before they are wanted, or let go of them again. */
@@ -844,7 +857,9 @@ export class WebAudio implements AudioService, GameSystem {
     }
     const text = cues.get(cue)?.caption ?? again(cue);
     const led = this.lead(cue, options);
-    if (text) this.describe(cue, text, led?.where(this.position) ?? options.position);
+    // Nobody is told of what doesn't come through.
+    const lost = !!led && led.veil > MUTED && !led.manner.danger;
+    if (text && !lost) this.describe(cue, text, led?.where(this.position) ?? options.position);
     return this.start(cue, options, undefined, undefined, undefined, led);
   }
 
@@ -858,12 +873,13 @@ export class WebAudio implements AudioService, GameSystem {
   }
 
   /** Something with a place comes the way that is open to it. */
-  private lead(cue: AudioCueId, { position }: PlayOptions): Led | undefined {
-    if (!position || !this.unlocked || beatCues.has(cue)) return undefined;
+  private lead(cue: AudioCueId, { position, direct }: PlayOptions): Led | undefined {
+    if (!position || direct || !this.unlocked || beatCues.has(cue)) return undefined;
     return this.passage?.lead?.(position, {
       carry: manner(cue)?.carry ?? 1,
       danger: loudCues.has(cue) || dangerCues.has(cue),
       loose: looseCues.has(cue),
+      deep: songs.has(cue),
     });
   }
 

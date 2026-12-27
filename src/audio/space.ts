@@ -74,6 +74,8 @@ export interface Enclosures {
   aboard(): boolean;
   /** The doorways on the way from one place to another through closed spaces, open or shut. */
   doors?(from: Vec3, to: Vec3): readonly Vec3[];
+  /** How much of a cold layer lies over the ear and under a sound, from 0 to 1. */
+  veil?(source: Vec3, ear: Vec3): number;
 }
 
 /**
@@ -135,6 +137,7 @@ export class Space implements GameSystem, SoundLayer, Passage {
         return this.room || this.enclosures.within(source) ? 'wall' : null;
       },
       doors: (from, to) => this.enclosures.doors?.(from, to) ?? [],
+      veil: (source, ear) => this.enclosures.veil?.(source, ear) ?? 0,
     });
     const soon = () => {
       this.sampleIn = 0;

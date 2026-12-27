@@ -103,7 +103,12 @@ export interface GameEventMap {
     readonly eased: boolean;
     /** The explorer is in cover. */
     readonly hidden: boolean;
+    /** A cold layer lies between them, and it can't hear the explorer any more. */
+    readonly cold?: boolean;
   };
+
+  /** Something is after the explorer, and there is a cold layer under them that would hide them. */
+  'water:cold-layer': { readonly metres: number };
 
   // Player and interaction
   'player:spawned': { readonly position: Vec3 };
