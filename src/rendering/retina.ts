@@ -23,11 +23,11 @@ const LINES = 270;
 /** Seconds between two looks at the picture. */
 const EVERY = 1 / 20;
 /** A mark goes by a part of itself in this many seconds, and by this much a second besides. */
-export const [FADES, WANES] = [5, 0.045] as const;
+export const [FADES, WANES] = [8, 0.03] as const;
 /** Seconds of staring into the sun that leave the strongest mark there is, and of a lamp in the dark. */
-const [SUN, LAMP] = [3.2, 9];
+const [SUN, LAMP] = [2.8, 4.5];
 /** Share of the strongest mark that a flash leaves in each second of it. */
-const FLASH = 1.5;
+const FLASH = 3;
 
 /** Seconds until nothing is left of a mark that strong. */
 export const lasts = (mark: number): number => FADES * Math.log(1 + mark / (FADES * WANES));
@@ -84,6 +84,10 @@ export function createRetina() {
       uniform vec4 adds;
       void main() {
         float mark = texture2D(before, at).r;
+        // It runs out a little into what is round it while it goes.
+        vec2 by = adds.zw * 1.5;
+        mark = mix(mark, 0.25 * (texture2D(before, at + by).r + texture2D(before, at - by).r
+          + texture2D(before, at + vec2(by.x, -by.y)).r + texture2D(before, at + vec2(-by.x, by.y)).r), 0.04);
         mark = max(0.0, mark - dt * (mark * ${(1 / FADES).toFixed(4)} + ${WANES.toFixed(4)}));
         vec3 here = 0.25 * (texture2D(image, at + adds.zw * vec2(0.5, 0.5)).rgb
           + texture2D(image, at + adds.zw * vec2(-0.5, 0.5)).rgb
@@ -96,7 +100,7 @@ export function createRetina() {
           gain += sun.z * smoothstep(0.86, 0.98, light) * exp(-dot(off, off) * 90.0);
         }
         // A flash lights whole clouds, and the brightest of them are what stays.
-        gain += adds.x * smoothstep(0.42, 0.85, light);
+        gain += adds.x * smoothstep(0.68, 0.94, light);
         gain += adds.y * smoothstep(0.9, 0.99, light);
         gl_FragColor = vec4(min(1.0, mark + dt * gain), 0.0, 0.0, 1.0);
       }`,

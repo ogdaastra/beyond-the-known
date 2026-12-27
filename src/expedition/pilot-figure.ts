@@ -49,14 +49,14 @@ const Y = new Vector3(0, 1, 0);
  * their head, so it is mostly brow, nose and cheeks, with the eyes in the shade.
  */
 function face(f: Forge, { pipe }: SuitLook): void {
-  const [skin, shade] = [0x9a7360, 0x4a332c];
+  const [skin, shade] = [0x8f7466, 0x4c3a34];
   const ball = (tint: number, r: number, at: Vec3, scale: Vec3) => {
     f.part(new SphereGeometry(r, 14, 10), tint, { at, scale, grain: 0 });
   };
   ball(pipe, 0.1, [0, 0.0, 0.0], [0.82, 1.06, 0.36]);
   ball(skin, 0.094, [0, -0.004, -0.004], [0.8, 1.04, 0.56]);
   for (const side of [-1, 1]) {
-    ball(shade, 0.017, [side * 0.03, 0.016, -0.046], [1.25, 0.75, 0.5]);
+    ball(shade, 0.0135, [side * 0.03, 0.014, -0.0475], [1.25, 0.62, 0.5]);
     ball(skin, 0.022, [side * 0.031, 0.036, -0.042], [1.3, 0.42, 0.7]);
     ball(skin, 0.024, [side * 0.036, -0.02, -0.036], [1, 0.8, 0.7]);
   }

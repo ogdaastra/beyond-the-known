@@ -56,6 +56,25 @@ export function panesOf(geometry: BufferGeometry): Pane[] {
 }
 
 const to = new Vector3();
+const across = new Vector3();
+/** Radians that a pane of a bay may be turned to whoever stands before it. */
+const BULGES = 0.2;
+/**
+ * The way that a pane faces for somebody whose eye is there, on their side of it. The glass is bent
+ * between its frames, so it turns to them a little. Otherwise they would stand behind a frame.
+ */
+export function facing({ middle, normal }: Pane, eye: Vector3, out: Vector3): Vector3 {
+  to.subVectors(eye, middle);
+  out.copy(normal);
+  if (out.dot(to) < 0) out.negate();
+  if (Math.abs(normal.y) < LEANS) to.y = 0;
+  const angle = out.angleTo(to.normalize());
+  if (angle < 1e-4) return out;
+  // Along the shortest way round, and no further than the glass is bent.
+  const turn = Math.min(angle, BULGES);
+  across.copy(to).addScaledVector(out, -to.dot(out)).normalize();
+  return out.multiplyScalar(Math.cos(turn)).addScaledVector(across, Math.sin(turn));
+}
 /** How well somebody sees themselves in a pane, or nothing when they do not. */
 function worth({ middle, normal }: Pane, eye: Vector3, look: Vector3): number {
   to.subVectors(middle, eye);

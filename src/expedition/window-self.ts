@@ -23,7 +23,7 @@ import {
 } from '../contracts';
 import { Pilot } from './pilot';
 import { PilotShape } from './pilot-figure';
-import { panesOf, windowBefore, type Pane } from './window-panes';
+import { facing, panesOf, windowBefore, type Pane } from './window-panes';
 
 /** What a home lends to its windows: the inside of its rooms, their lamps, and the glass. */
 export interface Glazing {
@@ -47,7 +47,9 @@ export interface Onlooker {
 }
 
 /** How bright the room stands in the glass, of what it is. A real pane gives back a tenth or less. */
-const SHOWS = 0.34;
+const SHOWS = 0.38;
+/** How bright the room is beside them. They stand near the glass, where the lamps reach them. */
+const ROOM = 0.6;
 /** Seconds in which it comes and goes. */
 const COMES = 0.4;
 
@@ -107,7 +109,7 @@ const figureMaterial = (pane: { value: Vector4 }, light: { value: Color }) =>
       void main() {
         beyond();
         vec3 up = normalize(out_);
-        vec3 lamp = light * vec3(1.0, 0.86, 0.68) * (1.2 + 1.2 * max(0.0, up.y) + 0.45 * (1.0 - abs(up.y)));
+        vec3 lamp = light * vec3(1.0, 0.86, 0.68) * (2.0 + 1.6 * max(0.0, up.y) + 0.7 * (1.0 - abs(up.y)));
         gl_FragColor = vec4(sqrt(tint * lamp), 1.0);
       }`,
   });
@@ -165,13 +167,14 @@ export class WindowSelf implements GameSystem {
   private readonly root = new Group();
   private readonly pane = { value: new Vector4() };
   private readonly light = { value: new Color() };
+  private readonly lit = { value: new Color() };
   private readonly look = {
     image: { value: null as Texture | null },
     size: { value: new Vector2(1, 1) },
     power: { value: 0 },
   };
   private readonly room = roomMaterial(this.pane, this.light);
-  private readonly cloth = figureMaterial(this.pane, this.light);
+  private readonly cloth = figureMaterial(this.pane, this.lit);
   private readonly sheen = glassMaterial(this.look);
   private readonly walls = new Mesh(new BufferGeometry(), this.room);
   private readonly shine = { value: new Color() };
@@ -258,10 +261,11 @@ export class WindowSelf implements GameSystem {
       const fresh = this.power < 0.01;
       // One pane of a bay to the next: they slide across, as from one side of a bent mirror.
       const k = fresh ? 1 : 1 - Math.exp(-dt / 0.18);
-      const side = normal.dot(wanted.normal) < 0 && !fresh ? -1 : 1;
       this.shown = wanted;
+      facing(wanted, spot, this.size);
+      if (normal.dot(this.size) < 0) normal.negate();
       middle.lerp(wanted.middle, k);
-      normal.lerp(this.size.copy(wanted.normal).multiplyScalar(side), k).normalize();
+      normal.lerp(this.size, k).normalize();
     }
     const goal = wanted && wanted === this.shown ? darkness : 0;
     const step = dt / COMES;
@@ -276,7 +280,8 @@ export class WindowSelf implements GameSystem {
     glass.geometry = sheet.geometry;
     glass.visible = true;
     this.look.power.value = SHOWS * this.power;
-    this.light.value.copy(glazing.light);
+    this.light.value.copy(glazing.light).multiplyScalar(ROOM);
+    this.lit.value.copy(glazing.light);
     this.shine.value.copy(glazing.lamp);
 
     // They stand in the world as they are, and all of it is turned over at once afterwards.
@@ -319,6 +324,10 @@ export class WindowSelf implements GameSystem {
       const [grip, sole] = [grips[i], soles[i]];
       if (!grip || !sole) continue;
       if (who.hand(i ? 1 : 0, part)) {
+        // Their own hands are seen through a wider lens than the rest. Here they hang closer to them.
+        const { elements } = part;
+        elements[12] *= 0.6;
+        elements[13] -= 0.12;
         part.premultiply(back).decompose(grip.position, grip.quaternion, size);
         grip.scale.set(1, 1, 1);
         // An arm is only so long. What would be past that is a trick of the lens.

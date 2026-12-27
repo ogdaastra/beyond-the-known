@@ -102,9 +102,9 @@ export function createFrame() {
       uniform float marked;
       // The colours of a mark in the eye, from one that has just been made to the last of it.
       vec3 markHue(float mark) {
-        vec3 hue = mix(vec3(0.16, 0.13, 0.42), vec3(0.62, 0.12, 0.44), smoothstep(0.08, 0.34, mark));
-        hue = mix(hue, vec3(0.86, 0.42, 0.24), smoothstep(0.34, 0.6, mark));
-        return mix(hue, vec3(0.62, 0.86, 0.42), smoothstep(0.6, 0.9, mark));
+        vec3 hue = mix(vec3(0.2, 0.16, 0.62), vec3(0.78, 0.12, 0.56), smoothstep(0.06, 0.3, mark));
+        hue = mix(hue, vec3(0.96, 0.42, 0.16), smoothstep(0.32, 0.56, mark));
+        return mix(hue, vec3(0.52, 0.92, 0.42), smoothstep(0.58, 0.86, mark));
       }
       void main() {
         vec3 here;
@@ -165,14 +165,17 @@ export function createFrame() {
           // What sees in the dark knows no colours, and hardly any red. A lamp brings them back.
           float light = dot(here, vec3(0.3, 0.59, 0.11));
           float dim = dot(here, vec3(0.1, 0.56, 0.34));
-          here = mix(here, dim * vec3(0.84, 0.98, 1.14), 0.82 * eye.x * (1.0 - smoothstep(0.07, 0.3, light)));
+          here = mix(here, dim * vec3(0.84, 0.98, 1.14), 0.86 * eye.x * (1.0 - smoothstep(0.14, 0.44, light)));
         }
         if (rim > 0.0) here *= 1.0 - 0.62 * rim;
         if (marked > 0.0) {
           float mark = texture2D(marks, at).r;
           // Darker than what is bright and brighter than what is dark, as the tired part of an eye is.
-          float shows = marked * smoothstep(0.0, 0.45, mark);
-          here = here * (1.0 - 0.6 * shows) + markHue(mark) * shows * 0.26;
+          float shows = marked * smoothstep(0.0, 0.36, mark);
+          // Whatever burns it in outshines it for as long as it is there.
+          shows *= 1.0 - smoothstep(0.86, 0.97, dot(here, vec3(0.36, 0.54, 0.1)));
+          vec3 hue = markHue(mark);
+          here = here * mix(vec3(1.0), 0.16 + 0.62 * hue, shows) + hue * shows * 0.2;
         }
         gl_FragColor = vec4(here, 1.0);
       }`,
