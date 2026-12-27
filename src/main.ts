@@ -111,6 +111,7 @@ import { Unstuck } from './expedition/unstuck';
 import { HabitatSystem } from './expedition/habitat-system';
 import { HomeWalls } from './expedition/home-walls';
 import { HomePage } from './expedition/home-page';
+import { Reefs } from './expedition/reef';
 import { HomeWatch } from './expedition/home-watch';
 import { Bellows } from './expedition/bellows';
 import { BellLines } from './expedition/bell-lines';
@@ -251,6 +252,7 @@ declare global {
       dealings?: Dealings;
       slopeLife?: SlopeLife;
       scenery?: Scenery;
+      reefs?: Reefs;
     };
   }
 }
@@ -1956,6 +1958,7 @@ async function boot(): Promise<void> {
       ],
     });
     plants = watched && new PlantScan(scenery, { watch: watched });
+    if (kit && habitats) systems.push(new Reefs(kit.habitats, habitats.shop, scenery));
     systems.push(
       scenery,
       ...(plants ? [plants] : []),
@@ -2017,6 +2020,7 @@ async function startScene(
     const bellLines = systems.find((system) => system instanceof BellLines);
     const bellows = systems.find((system) => system instanceof Bellows);
     const scenery = systems.find((system) => system instanceof Scenery);
+    const reefs = systems.find((system) => system instanceof Reefs);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
     const horizons = systems.find((system) => system instanceof Horizons);
@@ -2035,6 +2039,7 @@ async function startScene(
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),
       ...(scenery && { scenery }),
+      ...(reefs && { reefs }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),
       ...(horizons && { horizons }),
