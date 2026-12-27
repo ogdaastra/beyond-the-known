@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { Ear } from './ear';
 import { chance, settle, type Ground } from './land';
 import { felt } from './neighbours';
 import type { Point } from './round';
@@ -28,6 +29,9 @@ const RINGS = 10;
 /** Metres from which they do, and the light in their eyes that is enough to send them off. */
 const CREEPS = 26;
 const GLARE = 0.4;
+/** Metres from which they hear a whistle, and seconds that they go on looking for whoever that was. */
+const HEARS = 55;
+const SEEKS = 20;
 /** Seconds from one tug at something dead to the next. */
 const TUGS = 6;
 
@@ -53,8 +57,11 @@ export class Pack {
   readonly middle: Point;
   mood: PackMood = 'resting';
   prey: Shoal | null = null;
-  /** Set for one frame: they begin, one of them has caught something, or one has come to look. */
-  act: 'call' | 'catch' | 'look' | 'tear' | null = null;
+  /**
+   * Set for one frame: they begin, one of them has caught something, one has come to look, or they
+   * answer somebody.
+   */
+  act: 'call' | 'catch' | 'look' | 'tear' | 'answer' | null = null;
   /** Their shoal has got in among others that will not let them through. Said again in every frame. */
   barred = false;
   /** Something dead within reach of them, or null. */
@@ -68,6 +75,9 @@ export class Pack {
   private went = 0;
   private scout = -1;
   private seen = 0;
+  private readonly ear = new Ear(0.5);
+  /** Seconds for which they still wonder who has whistled. */
+  private called = 0;
   /** Seconds that they still go round somebody. */
   ring = 0;
   private readonly goal: Point;
@@ -93,7 +103,7 @@ export class Pack {
     this.mood = 'resting';
     this.prey = null;
     this.wait = 10;
-    this.ring = 0;
+    this.ring = this.called = 0;
     for (const one of this.each) one.dash = 0;
   }
 
@@ -200,6 +210,7 @@ export class Pack {
     const step = min(far, pace * dt);
     for (const k of [0, 1, 2] as const) middle[k] += ((goal[k] - middle[k]) / far) * step;
 
+    this.heed(sea, dt);
     this.watch(sea, dt);
     this.creep(sea, dt, around.storm * shaken * around.omen);
     if (driving && this.prey) this.prey.driven = 1;
@@ -246,7 +257,9 @@ export class Pack {
         spot[0] = v[0] + sin(a) * 4;
         spot[1] = v[1] + 0.5 * sin(time);
         spot[2] = v[2] + cos(a) * 4;
-        rover.swim(sea, dt, spot, 2.6, 1.8);
+        // Somebody who has asked for it is not kept waiting.
+        const haste = this.called ? min(3.4, 0.35 * max(0, apart(p, v) - 6)) : 0;
+        rover.swim(sea, dt, spot, 2.6 + haste, 1.8);
       } else if (driving) {
         const a = seed + (i / each.length) * PI * 2 + this.clock * 0.85;
         spot[0] = middle[0] + sin(a) * close;
@@ -292,6 +305,26 @@ export class Pack {
     return around.alarms.some(({ position, reach }) => apart(position, this.middle) < reach);
   }
 
+  /** A whistle that goes up is something to look into. One that goes down says that it was nothing. */
+  private heed({ visitor, around }: Sea, dt: number): void {
+    this.called = max(0, this.called - dt);
+    const call = this.ear.hear(around.whistles, dt, this.middle, HEARS);
+    if (!call || !visitor.near) return;
+    if (call === 'falling') {
+      this.called = 0;
+      if (this.ring > 0 || this.scout >= 0) this.seen = 110;
+      this.ring = 0;
+      this.scout = -1;
+      return;
+    }
+    // In the middle of a hunt they have no ear for it.
+    if (this.mood === 'driving' || this.ring > 0) return;
+    this.act ??= 'answer';
+    if (this.scout >= 0) return;
+    this.called = SEEKS;
+    this.seen = 0;
+  }
+
   /** `murk` is how much of a storm there is between them and somebody. */
   private creep(sea: Sea, dt: number, murk: number): void {
     const { visitor, lamps } = sea;
@@ -309,7 +342,8 @@ export class Pack {
     }
     if (murk < 0.6 || this.mood !== 'resting' || !visitor.near || this.seen > 0) return;
     // Not even motors are heard from far off in this.
-    if (visitor.noise > 0.6 || apart(middle, visitor.position) > CREEPS) return;
+    if (visitor.noise > 0.6 || apart(middle, visitor.position) > (this.called ? HEARS : CREEPS))
+      return;
     this.scout = -1;
     this.ring = RINGS;
   }
@@ -321,7 +355,10 @@ export class Pack {
     this.seen -= dt;
     if (this.scout >= 0) {
       const { rover } = each[this.scout] ?? {};
-      const gone = !visitor.near || !rover || apart(rover.position, visitor.position) > 24;
+      const gone =
+        !visitor.near ||
+        !rover ||
+        apart(rover.position, visitor.position) > (this.called ? HEARS + 10 : 24);
       if (this.seen <= 0 || gone) {
         this.scout = -1;
         this.seen = 110;
@@ -331,7 +368,7 @@ export class Pack {
     if (this.seen > 0 || !visitor.near || visitor.noise > 0.4) return;
     // With a storm about nobody goes alone.
     if (around.omen > 0 && felt(this.middle[1]) > 0.6) return;
-    let least = 15;
+    let least = this.called ? HEARS + 6 : 15;
     each.forEach(({ rover, dash }, i) => {
       const far = apart(rover.position, visitor.position);
       if (dash > 0 || far >= least) return;
@@ -339,7 +376,7 @@ export class Pack {
       this.scout = i;
     });
     if (this.scout < 0) return;
-    this.seen = 11;
+    this.seen = this.called ? SEEKS : 11;
     this.act ??= 'look';
   }
 

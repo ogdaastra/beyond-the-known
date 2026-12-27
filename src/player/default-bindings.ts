@@ -29,6 +29,8 @@ export const DEFAULT_BINDINGS: Readonly<Record<InputAction, readonly string[]>> 
   // Both of them are for not being heard, one in a vehicle and one out of it.
   quiet: ['KeyX', 'PadRB'],
   hold_breath: ['KeyX', 'PadRB'],
+  // There is nobody to whistle to from a seat, and nothing to see from outside without one.
+  whistle: ['KeyT', 'PadRS'],
   outside_view: ['KeyT', 'PadRS'],
   horn: ['KeyH', 'PadRight'],
   glance: ['KeyZ', 'PadLB'],

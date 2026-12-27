@@ -1,7 +1,8 @@
-import { PETTING, stroking, type Vec3 } from '../contracts';
+import { PETTING, stroking, type Vec3, type Whistle } from '../contracts';
 import { Bond } from './bonds';
 import { BACK, CROWN } from './burble-body';
 import { Countenance } from './countenance';
+import { Ear } from './ear';
 import { chance, settle, type Ground } from './land';
 import { dread, within } from './neighbours';
 import type { Point } from './round';
@@ -47,6 +48,13 @@ const LOOKS_AFTER = 5;
 const ROOTS = 1.7;
 /** Metres that it goes down for it, and no further. */
 const DIGS_DOWN = 9;
+/** Metres from which it hears somebody whistle, and how much further off it knows a friend by it. */
+const HEARS = 32;
+const KNOWS_IT = 24;
+/** Seconds for which it goes on looking for whoever that was. */
+const SEEKS = 26;
+/** What a low whistle is worth to a shy one, in seconds of sitting still. */
+const SOOTHES = 6;
 /** Where it holds what it has brought, in its own frame, between both flippers. */
 const HELD = { along: 0.075, up: -0.205 } as const;
 
@@ -98,6 +106,9 @@ export class Burble {
   /** How many times in a row it was as it is now. */
   private same = 0;
   private drawn = false;
+  private readonly ear = new Ear(0.35);
+  /** Seconds for which it is still on its way to somebody who has called it. */
+  private called = 0;
   /** Where it means to ask, and which way they looked when it chose that. */
   private readonly spot: Point = [0, 0, 0];
   private readonly toward: Point = [0, 0, 1];
@@ -115,7 +126,7 @@ export class Burble {
   reset(): void {
     this.become('home');
     this.seated = this.met = false;
-    this.strokes = this.asked = this.wait = 0;
+    this.strokes = this.asked = this.wait = this.called = 0;
     this.present = null;
     this.drops = false;
   }
@@ -244,7 +255,8 @@ export class Burble {
     const home = hypot(p[0] - ground.at[0], p[2] - ground.at[2]);
 
     this.away = far > PARTED ? FORGETS : far > NOTICES + LOOKS_OUT * fond + 6 ? this.away + dt : 0;
-    if (this.away >= FORGETS) this.met = false;
+    this.called = max(0, this.called - dt);
+    if (this.away >= FORGETS && !this.called) this.met = false;
 
     // Haste, motors and anything with teeth.
     const [vx, vy, vz] = visitor.velocity;
@@ -266,6 +278,9 @@ export class Burble {
       for (const k of AXES) goal[k] = p[k] + ((p[k] - shies.position[k]) / off) * 11;
       goal[1] = min(goal[1], p[1] - 0.6);
     }
+
+    const call = this.ear.hear(around.whistles, dt, p, HEARS + KNOWS_IT * fond);
+    if (call && visitor.near && dread(around, p[1], 0.3) < 0.2) this.whistled(call, far, eye, time);
 
     let pace = 0.4;
     let grip = 1.5;
@@ -593,6 +608,60 @@ export class Burble {
     if (!this.drops) this.present = null;
   }
 
+  /** Somebody has whistled, and this is what it makes of that. It is never told what they meant. */
+  private whistled(call: Whistle, far: number, eye: Vec3, time: number): void {
+    const { fond } = this.bond;
+    const { mood } = this;
+    if (call === 'falling') {
+      this.calm += SOOTHES;
+      if (mood === 'hiding') this.become('peeking');
+      else if (mood === 'fled' && this.since > 1.6) this.leave(3);
+      // Somebody that it trusts can sing it to sleep.
+      else if (mood === 'asking' && !this.present) this.settles(far, eye);
+      else if (mood === 'dozing') this.since = min(this.since, 5);
+      return;
+    }
+    switch (mood) {
+      case 'home': {
+        if (!this.met) this.meet(time);
+        this.act = this.shy ? 'peep' : 'warble';
+        if (this.shy) {
+          // It would like to know, but not as much as that.
+          if (far < WARY + 4) this.become('peeking');
+          this.wait = 3;
+        } else if (fond || this.wait <= 0) {
+          this.called = SEEKS;
+          this.comes();
+        } else this.wait -= 15;
+        break;
+      }
+      case 'leaving':
+      case 'parting':
+        this.act = 'warble';
+        if (this.shy && !fond) break;
+        this.called = SEEKS;
+        this.become('coming');
+        break;
+      case 'peeking':
+      case 'hiding':
+        this.act = 'peep';
+        if (far < 9) this.become('hiding');
+        break;
+      case 'dozing':
+        this.act = 'peep';
+        this.become('asking');
+        this.wait = 4;
+        this.asked = 1;
+        break;
+      case 'coming':
+      case 'asking':
+        this.act = 'warble';
+        this.wait = max(this.wait, 3);
+        break;
+      default:
+    }
+  }
+
   /** Off to them, straight away or as soon as it has seen who that is. */
   private comes(): void {
     const { fond } = this.bond;
@@ -628,8 +697,10 @@ export class Burble {
   /** Still worth it: neither of them has gone too far. */
   private company(far: number, home: number): boolean {
     const { fond } = this.bond;
+    const seeks = this.called ? HEARS : 0;
     return (
-      far < NOTICES + 8 + LOOKS_OUT * fond && home < this.ground.radius + LEASH + FOLLOWS * fond
+      far < NOTICES + 8 + LOOKS_OUT * fond + seeks &&
+      home < this.ground.radius + LEASH + FOLLOWS * fond
     );
   }
 

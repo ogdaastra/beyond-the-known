@@ -57,6 +57,7 @@ const touches: Partial<Record<InputAction, string>> = {
   bare_hands: 'Hands',
   quiet: 'Quiet',
   hold_breath: 'Breath',
+  whistle: 'Whistle',
   outside_view: 'View',
   horn: 'Horn',
   glance: 'Wrist',

@@ -35,6 +35,8 @@ export interface Visitor {
   held?: number;
   /** They have just gasped for air, from 0 to 1. */
   gasp?: number;
+  /** They have just whistled, from 0 to 1. The low one is not nearly as plain. */
+  whistle?: number;
 }
 
 /** What every animal knows about the sea this frame. */

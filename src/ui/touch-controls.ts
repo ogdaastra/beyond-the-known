@@ -37,6 +37,7 @@ const near: readonly (readonly InputAction[])[] = [
   ['jump', 'swim_up'],
   ['crouch', 'swim_down'],
   ['hold_breath'],
+  ['whistle'],
 ];
 /** In the corner, once More has been pressed. */
 const more = {
@@ -139,8 +140,9 @@ export class TouchControls implements GameSystem {
         if ((mode === 'piloting') === (previous === 'piloting')) return;
         for (const on of STAYS) this.lift(this.buttons.get(on));
         this.offer(mode === 'piloting' ? more.helm : more.foot);
-        // A vehicle has air of its own.
-        this.buttons.get('hold_breath')?.toggleAttribute('hidden', mode === 'piloting');
+        // A vehicle has air of its own, and nobody hears a whistle through its hull.
+        for (const own of ['hold_breath', 'whistle'] as const)
+          this.buttons.get(own)?.toggleAttribute('hidden', mode === 'piloting');
       }),
     );
   }

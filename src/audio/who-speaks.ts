@@ -67,4 +67,5 @@ export const smallCues = both(
 export const looseCues = both(
   ...['dark_moan', 'dark_warble', 'dark_groan', 'dark_swell', 'dark_knock'],
   ...['sea_grunts', 'sea_toll', 'sea_pipes', 'sea_cracks', 'sea_drops'],
+  ...['whistle_back', 'whistle_back_low'],
 );

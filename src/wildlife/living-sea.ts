@@ -476,7 +476,7 @@ export class LivingSea implements GameSystem {
         if (shown) one.spine.forEach((joint, i) => giant.spine[i]?.fromArray(joint));
       }
       this.beat.value = one.beat;
-      this.night.value = 0.12 + 0.88 * Math.max(sea.dark, ease(-eye[1], 8, 24));
+      this.night.value = 0.12 + 0.88 * Math.max(sea.dark, ease(-eye[1], 8, 24)) + 1.1 * one.flare;
       // Light runs from nose to tail, and starts again with the next pulse.
       this.wave.value = ((services.clock.elapsed % CYCLE) / CYCLE) * 62 - 8;
       const sighting = shown ? this.sightings.get('roams') : undefined;
@@ -894,6 +894,7 @@ export class LivingSea implements GameSystem {
     let passing: Vec3 | null = null;
     for (const { far, spine } of this.giants) if (far < NEAR) passing = spine[0] ?? null;
     pod.update(sea, elapsed, eye, passing);
+    if (pod.answers) this.sing('water_hum', pod.answers.rover.position);
     let nearest = Infinity;
     const base = company.charged() ? 3 : 2.6;
     // A long swell with a crest on the stroke. Anybody counting finds twelve seconds.

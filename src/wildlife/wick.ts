@@ -1,3 +1,4 @@
+import { Ear } from './ear';
 import { apart, clamp, Rover, type Lamp, type Sea } from './sea';
 import { away, within } from './neighbours';
 import type { Point } from './round';
@@ -6,6 +7,9 @@ export type WickMood = 'away' | 'roaming' | 'drawn' | 'startled' | 'hushed';
 
 /** Metres from which a light is worth a look. */
 const NOTICE = 26;
+/** Metres from which one of them hears a whistle, and seconds for which that is as good as a light. */
+const HEARS = 34;
+const LED = 14;
 /** Out of sight at any depth. */
 const UNSEEN = 30;
 
@@ -23,6 +27,11 @@ export class Wick {
   glow = 0;
   /** Set for one frame, when it has just been drawn or startled. */
   cry: 'trill' | 'flash' | null = null;
+  private readonly ear = new Ear(0.4);
+  /** Whoever has whistled is as good as a lamp to it, for so many seconds. */
+  private led = 0;
+  private readonly whom: Point = [0, 0, 0];
+  private readonly call: Lamp = { position: this.whom, metres: 1 };
   private startle = 0;
   private flash = 0;
   private bored = 0;
@@ -75,6 +84,14 @@ export class Wick {
       this.hush = 4;
       if (this.mood !== 'startled') this.mood = 'hushed';
     }
+    this.led = Math.max(0, this.led - dt);
+    const call = this.ear.hear(sea.around.whistles, dt, p, HEARS);
+    if (call === 'falling' && this.mood === 'startled') this.startle = 0;
+    if (call === 'rising' && (this.mood === 'roaming' || this.mood === 'drawn')) {
+      this.led = LED;
+      this.cry = 'trill';
+      this.mood = 'drawn';
+    }
     if (this.mood === 'hushed') {
       away(goal, p, this.from, 9);
       goal[1] = p[1] - 2.5;
@@ -88,7 +105,10 @@ export class Wick {
       if (this.startle <= 0) this.mood = 'roaming';
       rover.swim(sea, dt, goal, 5.2 * clamp(this.startle / 4, 0.2), 3.4);
     } else {
-      const lamp = up ? this.nearest(sea.lamps) : null;
+      for (const k of [0, 1, 2] as const) this.whom[k] = visitor.position[k];
+      const lamp = up
+        ? (this.nearest(sea.lamps) ?? (this.led && visitor.near ? this.call : null))
+        : null;
       if (lamp) {
         if (this.mood !== 'drawn') {
           this.mood = 'drawn';

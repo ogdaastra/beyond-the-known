@@ -84,6 +84,10 @@ export class Breath implements GameSystem {
       services.bus.on('player:breath-held', ({ held, lost, used }) => {
         this.hold(held, lost, used);
       }),
+      // It takes air to whistle, and that has to go somewhere.
+      services.bus.on('player:whistled', ({ under }) => {
+        if (under && this.wet && !this.aboard()) this.phase = 0;
+      }),
       // Waking up under water is not the same as falling into it.
       services.bus.on('save:loaded', () => {
         this.known = this.held = false;

@@ -159,6 +159,8 @@ import { Seeps } from './expedition/seeps';
 import { Skimmer } from './expedition/skimmer';
 import { SurvivalSystem, type Rescue } from './expedition/survival-system';
 import { WayBack } from './expedition/way-back';
+import { Whistling } from './expedition/whistle';
+import { WhistledBack } from './expedition/whistled-back';
 import { ChaseView } from './expedition/chase-view';
 import { craftClass } from './expedition/crafts';
 import { Striders } from './expedition/striders';
@@ -1507,6 +1509,18 @@ async function boot(): Promise<void> {
           heaves(strength);
         },
       )),
+      new Whistling({
+        free: () =>
+          !chest?.holding &&
+          !vehicles?.piloted &&
+          !cabs?.driven &&
+          !trapped() &&
+          !uiRoot.querySelector(MENU),
+        masked: () => !!hands?.masked,
+        // Inside a home or a hull it stays with them.
+        open: () => !habitats?.here() && !cabs?.sheltered,
+      }),
+      new WhistledBack(),
       camp,
       habitats,
       vehicles,
