@@ -49,6 +49,7 @@ const touches: Partial<Record<InputAction, string>> = {
   interact: 'Use',
   scan: 'Scan',
   use_equipment: 'Tool',
+  camera: 'Camera',
   inventory: 'Pack',
   lamp: 'Lamp',
   quick_use: 'Supply',

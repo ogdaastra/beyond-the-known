@@ -13,7 +13,12 @@ import {
   Vector3,
 } from 'three';
 import { createCurtains } from './curtain';
+import { createEye } from './eye';
+import { sunGlare } from './eyelids';
 import { createFrame } from './frame';
+import { createLookingGlass } from './looking-glass';
+import { createRetina } from './retina';
+import { createShutter } from './shutter';
 import { createResolutionGovernor } from './resolution';
 import { GROWS, createSceneDetail, type Sea } from './scene-detail';
 import { createOpenSky, type AirChart } from './open-sky';
@@ -38,6 +43,7 @@ import {
   type RenderStats,
   type SkyService,
   type SurvivalService,
+  type Vec3,
   type WaterSurface,
 } from '../contracts';
 import type { Waves } from '../core';
@@ -182,6 +188,7 @@ export function createThreeRenderService(
   const curtains = createCurtains(seaLight.uniforms);
   const deepHands = new Vector3();
   const frame = software ? undefined : createFrame();
+  const shutter = createShutter();
   const scanGlow = createScanGlow();
   const roomWater = createRoomWater();
   const sweep = createSweep();
@@ -221,8 +228,17 @@ export function createThreeRenderService(
   let lastDpr = 0;
   let unsubscribeDive: (() => void) | undefined;
   let airExposure: number | undefined;
-  /** How much wider the eye has opened than it would in daylight. */
+  const eye = createEye();
+  /** What the eye does to the light of the picture. */
   let gape = 1;
+  const retina = createRetina();
+  const looking = createLookingGlass();
+  /** What their body does to their eyes: how afraid they are, and how far they look at their hand. */
+  let fright = 0;
+  let near = 0;
+  const marking = { sun: [0, 1, 0] as Vec3, power: 0, flash: 0, dark: 0 };
+  let passed = 0;
+  const eyeWas = new Vector3();
   /** How much of the sun is in it, from 0 to 1. */
   let glare = 0;
   let immersion = 0;
@@ -337,6 +353,7 @@ export function createThreeRenderService(
       realmLight.hang(openSky.uniforms.keyFrom.value, next);
       // Whoever has just come in or gone out has eyes for this light already.
       lastSeconds = Number.NaN;
+      eye.forget();
     },
     connect(events) {
       disconnect();
@@ -402,16 +419,26 @@ export function createThreeRenderService(
       relief.wetFall.value = reducedMotion ? 0 : sky.rain;
       if (sky.rain > 0) relief.wetTime.value = (relief.wetTime.value + dt) % 600;
       const level = 0.7 * (look.keyPower / 3.7) + 0.3 * (look.fillPower / 1.34);
-      // Eyes open wider in a cave by day, over a few seconds, and are dazzled on the way out.
       const { x, y, z } = camera.position;
       const open = openSky.at(x, y, z);
-      const closed = 1 - MathUtils.smoothstep(open, 0.02, 0.4);
-      const wide = (1 + 1.3 * closed * Math.min(1, level) * (1 - under)) * (1 - 0.26 * glare);
-      const wider = jumped
-        ? wide
-        : gape + (wide - gape) * (1 - Math.exp(-dt * (wide > gape ? 0.7 : 1.6)));
+      if (jumped || eyeWas.distanceToSquared(camera.position) > 400) eye.forget();
+      eyeWas.copy(camera.position);
+      const depth = submerged ? seaLight.uniforms.seaEyeDepth.value : 0;
+      eye.look(
+        dt,
+        { day: level, open, depth, under, lit },
+        { fear: fright, bright, still: reducedMotion },
+      );
+      openSky.uniforms.skySeen.value = eye.seen;
+      const wider = eye.exposure(glare);
       renderer.toneMappingExposure *= wider / gape;
       gape = wider;
+      const own = outside === null && !reducedMotion;
+      marking.sun = sky.sun;
+      marking.power = own && !submerged ? sunGlare(sky) : 0;
+      marking.flash = own ? Math.max(flash, 0.7 * (sky.glow?.light ?? 0)) : 0;
+      marking.dark = own ? eye.rods : 0;
+      if (!own) retina.clear();
       view.setLight(
         Math.min(1.1, 0.16 + 0.84 * level * (0.2 + 0.8 * MathUtils.smoothstep(open, 0, 0.5))),
         look.dark,
@@ -476,6 +503,7 @@ export function createThreeRenderService(
       frost.update(dt, ice, chill, harm, reducedMotion, camera.aspect, frostLight);
     },
     advanceWeather(dt) {
+      passed += dt;
       // The water depth arrives in metre bands. Ease between them without polling the world.
       if (airExposure !== undefined && immersion !== target) {
         const delta = target - immersion;
@@ -599,6 +627,19 @@ export function createThreeRenderService(
     dazzle(next) {
       glare = next;
     },
+    feel(afraid, close) {
+      fright = afraid;
+      near = close;
+    },
+    get dazed() {
+      return outside === null ? eye.dazed : 0;
+    },
+    setReflection(next) {
+      looking.set(frame ? next : null);
+    },
+    photograph(share) {
+      return shutter.ask(share);
+    },
     setSeaShade(spine, half = 1, depth = 0.5) {
       seaLight.shade(spine, half, depth);
     },
@@ -660,6 +701,8 @@ export function createThreeRenderService(
       const flood = seaLight.uniforms.seaCount.value > 0 ? sea : null;
       if (immersion > 0 && seaLight.shafts())
         curtains.draw(renderer, camera, Math.round(canvas.width * resolution), tall());
+      if (outside === null)
+        looking.draw(renderer, camera, Math.round(canvas.width * resolution), tall());
       const target = frame?.open(renderer, resolution);
       const auto = scene.matrixWorldAutoUpdate;
       const surface = water.root.visible;
@@ -710,6 +753,8 @@ export function createThreeRenderService(
               else draw();
             },
           );
+        if (shutter.wanted && more) shutter.take(renderer, frame, scene, camera);
+        else shutter.refuse();
       } finally {
         water.root.visible = surface;
         scene.matrixWorldAutoUpdate = auto;
@@ -723,8 +768,10 @@ export function createThreeRenderService(
       detail.advance();
       delivery.advance(renderer);
       // Only what is held is told apart from the world, so without it nothing is smeared.
-      const smear = outside === null && view.filled ? sweep.trail(camera) : null;
-      if (smear) frame?.hold(renderer);
+      const mine = outside === null;
+      const smear = mine && view.filled ? sweep.trail(camera) : null;
+      const apart = !!smear || (mine && view.filled && near > 0);
+      if (apart) frame?.hold(renderer);
       const held = () => {
         view.draw(renderer, camera.fov);
       };
@@ -734,7 +781,17 @@ export function createThreeRenderService(
           roomWater.prepare(drawn, camera, view.camera);
         });
       } else if (outside === null) held();
-      frame?.show(renderer, smear);
+      if (!frame) return;
+      if (mine && frame.picture) retina.take(renderer, frame.picture, camera, passed, marking);
+      passed = 0;
+      frame.see({
+        rods: mine ? eye.rods : 0,
+        fear: mine ? fright : 0,
+        near: mine ? near : 0,
+        marks: mine ? retina.marks : null,
+        marked: retina.shows,
+      });
+      frame.show(renderer, smear, apart);
     },
     sweep(on, hull, dt) {
       // From outside, the craft stays where it is in the picture and only the land goes by.
@@ -758,6 +815,9 @@ export function createThreeRenderService(
       detail.dispose();
       delivery.dispose();
       frame?.dispose();
+      retina.dispose();
+      looking.dispose();
+      shutter.dispose();
       scanGlow.dispose();
       roomWater.dispose();
       curtains.dispose();

@@ -3,6 +3,8 @@ import {
   audioCueId,
   entityId,
   FIXED_TIMESTEP_SECONDS,
+  PETTING,
+  stroking,
   SYSTEM_ORDER,
   vehicleId,
   type AirPocket,
@@ -14,6 +16,8 @@ import {
   type Handles,
   type GameSystem,
   type InputAction,
+  type Looming,
+  type RaycastHit,
   type Ride,
   type Seat,
   type Unsubscribe,
@@ -32,7 +36,7 @@ import { crushing, FLOAT, LIGHTS, Manta, type Helm, type Waves } from './manta';
 import { DUCTS, LAMPS, mantaParts, releaseManta, SEAT } from './manta-model';
 import { EYE, LENS } from './manta-eye';
 import { MantaSplash } from './manta-splash';
-import { MantaCabin, MantaPaint, MantaView, type HullFrame } from './manta-view';
+import { MantaCabin, MantaPaint, MantaView, type HullFrame, type Stirring } from './manta-view';
 import { nameplate } from './nameplate';
 import { FACE } from './pilot-figure';
 import { around, opens } from './resettle';
@@ -43,6 +47,9 @@ import { swell, swellCount, swellSecond, wingbeat } from './swell';
 import { SwellRing } from './swell-ring';
 import { WheelDust } from './wheel-dust';
 import { SettleIn, smooth, stepIn } from './step-in';
+import { hueOf } from './stirring/life';
+import { Manner, type Feels, type Voice } from './stirring/manner';
+import { HULL_REACH, HullSkin } from './stirring/touch';
 import { Veil } from './veil';
 import './vehicles.css';
 
@@ -73,9 +80,28 @@ export interface Reading {
   readonly progress: number;
   readonly spot: Vec3 | null;
 }
+/** What a hull can know of the explorer, and of whatever else is about. */
+export interface Company {
+  looming(): readonly Looming[];
+  /** How full their chest is, and what is left of the air that they carry, from 0 to 1. */
+  chest(): number;
+  air(): number;
+  /** The lamp that they carry is lit. */
+  lamp(): boolean;
+  /** Where their hands lie on something. */
+  palms(): readonly { readonly at: Vector3; readonly normal: Vector3 }[];
+}
+const nobody: Company = {
+  looming: () => [],
+  chest: () => 0.5,
+  air: () => 1,
+  lamp: () => false,
+  palms: () => [],
+};
 interface Parked {
   readonly view: MantaView;
   readonly hull: Moored;
+  readonly stirring: { -readonly [K in keyof Stirring]: Stirring[K] } | null;
   readonly off: Unsubscribe[];
 }
 
@@ -111,8 +137,9 @@ const FILL = 62;
 const SEAL = 0.15;
 const FLOOR = -0.5;
 const UNIT = new Vector3(1, 1, 1);
+const UP = new Vector3(0, 1, 0);
 /** The scanner of a hull that nobody flies. */
-const IDLE = { look: null, reading: 0 } as const;
+const IDLE: { look: Quaternion | null; reading: number } = { look: null, reading: 0 };
 /** Metres in front of the nose that are looked at before a swell may carry the hull there. */
 const AHEAD = 30;
 /** Metres from the middle of the hull at which that look is taken: the nose and both wings. */
@@ -149,7 +176,37 @@ const steps: readonly Triple[] = [
   [0, 0.2, 3.3],
 ];
 
+const clampTo = (value: number, most: number) => Math.max(-most, Math.min(most, value));
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
+
+const voices: Readonly<Record<Voice, string>> = {
+  hums: 'manta_low',
+  starts: 'manta_start',
+  sighs: 'manta_breath',
+};
+/** Metres at which a hand can be laid on a wing, and that it moves there. */
+const [ARM, STROKE] = [1.5, 0.2];
+/** Metres at which somebody in the water is beside a hull, and at which the eye under it sees them. */
+const [BESIDE, SEES] = [14, 18];
+/** The ends of a hull, a little further out than its solid parts, and the way that they turn. */
+const ends: readonly (readonly [at: Triple, way: Triple])[] = [
+  [
+    [0, 0, -2.5],
+    [-1, 0, 0],
+  ],
+  [
+    [0, 0, 2.5],
+    [1, 0, 0],
+  ],
+  [
+    [2.6, 0.1, 0.5],
+    [0, 0, -1],
+  ],
+  [
+    [-2.6, 0.1, 0.5],
+    [0, 0, 1],
+  ],
+];
 
 /** The nearest place where a hull can float with room round it, and swim on from there. */
 function openWater({ world, physics }: GameServices, at: Vec3): Vec3 | null {
@@ -243,6 +300,7 @@ export class Vehicles implements GameSystem, AirPocket {
     /** Metres from the pilot's eyes to the camera, or 0 while they look out of the canopy. */
     private readonly away: () => number = () => 0,
     private readonly reading: () => Reading = () => ({ progress: 0, spot: null }),
+    private readonly company: Company = nobody,
   ) {
     this.panel.className = 'helm-prompt';
     this.panel.setAttribute('role', 'status');
@@ -367,7 +425,15 @@ export class Vehicles implements GameSystem, AirPocket {
   private raise(services: GameServices, vessel: Vessel): Parked {
     this.paint ??= new MantaPaint(() => this.kit.wornIn('body')?.id);
     const view = new MantaView(services.render, this.paint);
-    const entry = { view, hull: new Moored(), off: [] };
+    const { life } = vessel;
+    const stirring = life && {
+      life,
+      manner: new Manner(life, (voice, loud) => {
+        this.voiced(vessel, voice, loud);
+      }),
+      dark: 0,
+    };
+    const entry = { view, hull: new Moored(), off: [], stirring };
     this.parked.set(vessel, entry);
     return entry;
   }
@@ -509,7 +575,9 @@ export class Vehicles implements GameSystem, AirPocket {
   /** One pot of paste on whatever is worst. */
   private tend(vessel: Vessel): void {
     if (vessel.hull > 0.995) {
-      this.notify(`${this.condition(vessel)}.`);
+      // There is nothing to mend, but it can be touched.
+      const felt = this.layHand(vessel);
+      if (!felt || !vessel.life?.sign('feels')) this.notify(`${this.condition(vessel)}.`);
       return;
     }
     const paste = this.patch();
@@ -585,6 +653,191 @@ export class Vehicles implements GameSystem, AirPocket {
     return null;
   }
 
+  // ------------------------------------------------------------------------ Hands and wings
+
+  private skin: HullSkin | null = null;
+  private stroke: { readonly vessel: Vessel; readonly at: Triple; time: number } | null = null;
+  private readonly there = new Vector3();
+  private readonly way = new Vector3();
+  private readonly unlie = new Quaternion();
+
+  /** What a line meets of a hull as it is drawn, in that hull's own frame. */
+  private meets({ root }: MantaView, from: Vec3, way: Vec3, metres: number) {
+    const { there, unlie } = this;
+    unlie.copy(root.quaternion).invert();
+    there
+      .set(...from)
+      .sub(root.position)
+      .applyQuaternion(unlie);
+    if (there.length() > HULL_REACH + metres) return null;
+    this.way.set(...way).applyQuaternion(unlie);
+    this.skin ??= new HullSkin(mantaParts().body);
+    return this.skin.ray(there.toArray(), this.way.toArray(), metres);
+  }
+  /** The skin of any hull that a hand can be put on, along a line in the world. */
+  readonly felt = (from: Vec3, way: Vec3, metres: number): RaycastHit | null => {
+    let best: RaycastHit | null = null;
+    for (const [vessel, { view }] of this.parked) {
+      if ((this.active && vessel === this.vessel) || !view.root.visible) continue;
+      const hit = this.meets(view, from, way, Math.min(metres, best?.distance ?? metres));
+      if (!hit) continue;
+      const { position, quaternion } = view.root;
+      const point = this.there
+        .set(...hit.point)
+        .applyQuaternion(quaternion)
+        .add(position);
+      const normal = this.way.set(...hit.normal).applyQuaternion(quaternion);
+      best = {
+        point: point.toArray(),
+        normal: normal.toArray(),
+        distance: hit.distance,
+        group: 'static',
+        userData: this.name(vessel),
+      };
+    }
+    return best;
+  };
+
+  /** They lay a hand on the wing that they look at. False when there is none within reach. */
+  private layHand(vessel: Vessel): boolean {
+    const view = this.parked.get(vessel)?.view;
+    const { camera } = this.services?.render ?? {};
+    if (!view || !camera || this.active) return false;
+    const look = camera.getWorldDirection(new Vector3());
+    const hit = this.meets(view, camera.position.toArray(), look.toArray(), ARM);
+    // Only on what faces up, where a palm comes down on it.
+    if (!hit || hit.normal[1] < 0.35) return false;
+    this.stroke = { vessel, at: [...hit.point], time: 0 };
+    return true;
+  }
+  /** Where their hand is on a wing, for as long as they stroke it, or null. */
+  get palm(): Vec3 | null {
+    const on = this.stroke && this.parked.get(this.stroke.vessel);
+    if (!this.stroke || !on) return null;
+    const { at, time } = this.stroke;
+    const { position, quaternion } = on.view.root;
+    this.there
+      .set(at[0], at[1], at[2] + STROKE * (stroking(time).along - 0.5))
+      .applyQuaternion(quaternion)
+      .add(position);
+    return this.there.toArray();
+  }
+  letGo(): void {
+    this.stroke = null;
+  }
+  /** Where a hand lies on it now, in its own frame. */
+  private handOn(vessel: Vessel, view: MantaView): Vec3 | null {
+    const { stroke } = this;
+    if (stroke?.vessel === vessel) {
+      const { along } = stroking(stroke.time);
+      const [x, y, z] = stroke.at;
+      return stroke.time > PETTING.touch ? [x, y, z + STROKE * (along - 0.5)] : null;
+    }
+    for (const { at, normal } of this.company.palms()) {
+      const from = this.probe.copy(at).addScaledVector(normal, 0.12).toArray();
+      const hit = this.meets(view, from, [-normal.x, -normal.y, -normal.z], 0.3);
+      if (hit) return hit.point;
+    }
+    return null;
+  }
+
+  // --------------------------------------------------------------------- What it has become
+
+  private readonly spoke = new Set<Voice>();
+  private voiced(vessel: Vessel, voice: Voice, loud: number): void {
+    if (loud < 0.15) return;
+    const name = voices[voice];
+    const mine = this.active && vessel === this.vessel;
+    this.cue(this.spoke.has(voice) ? `${name}_on` : name, mine ? null : vessel.position);
+    this.spoke.add(voice);
+  }
+
+  /** The colour of what lived in the last hull, while it has no other, or null. */
+  get stowaway(): Vec3 | null {
+    const { remnant } = this.kit.fleet;
+    return remnant && hueOf(remnant.deep);
+  }
+
+  /** Whatever got away from the last hull goes into the one that they lay a hand on. */
+  private inherit(vessel: Vessel): void {
+    if (this.kit.fleet.settleIn(vessel))
+      this.parked.get(vessel)?.stirring?.manner.greet(this.services?.clock.elapsed ?? 0);
+  }
+
+  private readonly feels: { -readonly [K in keyof Feels]: Feels[K] } = {
+    ...{ dt: 0, now: 0, still: false, flown: false, free: false, depth: 0 },
+    ...{ at: [0, 0, 0], heading: 0, who: [0, 0, 0], swims: false, chest: 0.5, air: 1 },
+    ...{ lamp: false, hand: null, looming: [], sun: null, day: 1, hull: 1 },
+    ...{ turning: 0, lifting: 0, effort: 0 },
+  };
+  /** One frame in the life of everything that lives in a hull. */
+  private stir({ clock, render, sky, world }: GameServices, dt: number): void {
+    const { feels, company, lie, before, craft } = this;
+    const { x, y, z } = render.camera.position;
+    feels.dt = dt;
+    feels.now = clock.elapsed;
+    feels.still = this.still();
+    feels.who = [x, y, z];
+    feels.swims = !this.active && world.sampleWater([x, y, z]).submerged;
+    feels.chest = company.chest();
+    feels.air = company.air();
+    feels.lamp = company.lamp();
+    feels.looming = company.looming();
+    feels.sun = sky?.sun ?? null;
+    feels.day = sky?.daylight ?? 1;
+    if (this.stroke && (this.stroke.time += dt) > PETTING.over) this.stroke = null;
+    for (const [vessel, entry] of this.parked) {
+      const { stirring, view } = entry;
+      if (!stirring) continue;
+      const { life, manner } = stirring;
+      const mine = this.active && vessel === this.vessel;
+      const { position, berth, broken } = vessel;
+      feels.flown = mine && this.aboard;
+      feels.free = !berth && !(mine && !feels.flown) && !broken;
+      feels.at = feels.flown ? [lie[0], lie[1], lie[2]] : position;
+      feels.heading = vessel.heading;
+      feels.depth = feels.flown ? this.depth : -position[1];
+      feels.hull = vessel.hull;
+      feels.turning = feels.flown ? wrap(lie[3] - before[3]) / FIXED_TIMESTEP_SECONDS : 0;
+      feels.lifting = feels.flown ? (lie[4] - before[4]) / FIXED_TIMESTEP_SECONDS : 0;
+      feels.effort = feels.flown ? craft.load : 0;
+      const far = Math.hypot(position[0] - x, position[1] - y, position[2] - z);
+      feels.hand = far < 6 && !mine ? this.handOn(vessel, view) : null;
+      if (broken) this.kit.fleet.lose(vessel);
+      else {
+        if (feels.hand) this.inherit(vessel);
+        const flown = feels.flown && this.phase === 'piloting';
+        life.pass(dt, flown, feels.swims && far < BESIDE, berth ? null : feels.depth);
+        vessel.hull = Math.min(1, vessel.hull + life.heal(dt, vessel.hull, broken));
+      }
+      manner.update(feels);
+      const light = feels.day * Math.exp(-0.05 * Math.max(0, feels.depth));
+      stirring.dark = 1 - smooth(Math.min(1, light / 0.55));
+      if (!mine && !berth) this.turnRound(entry, vessel, dt);
+    }
+  }
+
+  /** It comes round to whoever it knows, for as long as nothing is in its way. */
+  private turnRound({ hull, stirring }: Parked, vessel: Vessel, dt: number): void {
+    const { services } = this;
+    const by = stirring?.manner.turnBy(dt, vessel.heading) ?? 0;
+    if (!by || !services || !hull.parts.length) return;
+    const { position, heading } = vessel;
+    const way = Math.sign(by);
+    for (const [at, [wx, , wz]] of ends) {
+      const from = this.point(position, heading, at);
+      const [tx, , tz] = this.point([0, 0, 0], heading, [wx * way, 0, wz * way]);
+      const bed = services.world.heightAt(from[0], from[2], from[1] + 1);
+      const free = bed !== null && bed < from[1] - 0.35;
+      if (free && !services.physics.raycast(from, [tx, 0, tz], 0.6, ['static', 'terrain']))
+        continue;
+      stirring?.manner.gives();
+      return;
+    }
+    vessel.heading = wrap(heading + by);
+    hull.stir();
+  }
+
   // -------------------------------------------------------------------------------- Docks
 
   moor(): void {
@@ -650,6 +903,9 @@ export class Vehicles implements GameSystem, AirPocket {
     this.phase = 'boarding';
     this.aboard = false;
     vessel.berth?.afloat?.hail(vessel);
+    this.letGo();
+    this.inherit(vessel);
+    this.parked.get(vessel)?.stirring?.manner.greet(services.clock.elapsed);
     this.changed();
     this.cue('canopy_open', vessel.position);
   }
@@ -1149,6 +1405,7 @@ export class Vehicles implements GameSystem, AirPocket {
     if (knock > 0 && !vessel.broken) {
       vessel.hull = Math.max(0, vessel.hull - knock);
       this.cue('hull_bump');
+      this.scrapes(vessel, asked[0] - applied[0], asked[2] - applied[2], knock);
       if (vessel.hull > 0) this.warn('bump', true, false, 'Hull hit. Ease off near the rock.');
       this.spring(vessel, knock);
     }
@@ -1164,6 +1421,29 @@ export class Vehicles implements GameSystem, AirPocket {
     this.strain(vessel, dt);
     this.catches(services);
   }
+
+  /** The mark that a knock leaves, on the side that it came from. */
+  private scrapes({ life }: Vessel, x: number, z: number, hard: number): void {
+    const now = this.services?.clock.elapsed ?? 0;
+    if (!life || now < this.marked) return;
+    this.marked = now + 1.2;
+    const [s, c] = [Math.sin(this.lie[3]), Math.cos(this.lie[3])];
+    const [right, back] = [x * c - z * s, x * s + z * c];
+    const far = Math.hypot(right, back);
+    // From straight above or below it is the belly, wherever that may be.
+    const [out, along] = far > 1e-4 ? [right / far, back / far] : [0.4, -0.5];
+    const loose = Math.random() - 0.5;
+    // On a wing it is near the leading edge, and in front it is beside the nose.
+    const at = clampTo(1.5 * out + 0.5 * loose, 1.75);
+    const side = Math.abs(at) < 0.95 ? Math.sign(at || loose) * (0.95 + 0.5 * Math.random()) : at;
+    life.scrape(
+      side,
+      clampTo(0.8 * along + 0.25 + 0.4 * loose, 0.75),
+      Math.PI / 2 + 0.7 * loose,
+      0.16 + Math.min(0.3, 1.6 * hard),
+    );
+  }
+  private marked = 0;
 
   /** Metres of clear water in front of the nose, counting the depth that the hull can stand. */
   private clearance({ physics }: GameServices, vessel: Vessel): number {
@@ -1210,6 +1490,7 @@ export class Vehicles implements GameSystem, AirPocket {
     if (this.craft.carried < TELL || count === this.rode) return;
     const first = this.rode < 0;
     this.rode = count;
+    this.vessel?.life?.rode();
     this.cue(first ? 'manta_swell' : 'manta_swell_on');
     if (!this.still() && this.depth > 2) this.ring?.start();
     if (first)
@@ -1375,8 +1656,9 @@ export class Vehicles implements GameSystem, AirPocket {
       },
     );
     this.readOut(dt);
+    this.stir(services, dt);
     this.beacons?.show(this.adrift(), clock.elapsed, this.still());
-    for (const [other, { view }] of this.parked) {
+    for (const [other, { view, stirring }] of this.parked) {
       const mine = other === vessel && this.aboard;
       const inside = mine && this.away() === 0;
       const { root } = view;
@@ -1401,10 +1683,16 @@ export class Vehicles implements GameSystem, AirPocket {
           this.still(),
           this.tossed,
         );
-        root.position.set(x, y + rise + swell * 0.045, z);
-        root.rotation.set(nod + swell * 0.012, other.heading, list + 0.02 * swell, 'YXZ');
+        const own = stirring?.manner;
+        root.position.set(x, y + rise + swell * 0.045 + (own?.rise ?? 0), z);
+        root.rotation.set(
+          nod + swell * 0.012 + (own?.nod ?? 0),
+          other.heading,
+          list + 0.02 * swell + (own?.list ?? 0),
+          'YXZ',
+        );
       }
-      view.update(dt, this.motion(other, mine));
+      view.update(dt, this.motion(other, mine, stirring));
     }
   }
 
@@ -1426,7 +1714,7 @@ export class Vehicles implements GameSystem, AirPocket {
   }
 
   /** What one hull is doing, for whoever sees it from outside. */
-  private motion(vessel: Vessel, flown: boolean): HullFrame {
+  private motion(vessel: Vessel, flown: boolean, stirring: Stirring | null): HullFrame {
     const { frame, lie, before, asked, craft } = this;
     frame.lit = vessel.power.charge > 0 && !vessel.broken;
     frame.still = this.still();
@@ -1446,10 +1734,34 @@ export class Vehicles implements GameSystem, AirPocket {
     frame.pilot = flown && this.away() > FACE;
     if (frame.pilot && this.services) frame.gaze = this.services.render.camera.quaternion;
     const { eye } = this;
-    frame.eye = vessel.traits.scans ? (flown ? eye : IDLE) : null;
+    frame.eye = vessel.traits.scans ? (flown ? eye : this.watches(vessel, stirring)) : null;
+    frame.stirring = stirring;
     frame.lamps = (flown ? this.berth : vessel.berth)?.afloat?.lamps ?? null;
     return frame;
   }
+  /** With nobody in it the eye hangs down. Later on it goes after whoever swims by. */
+  private watches(
+    { life, broken }: Vessel,
+    stirring: Stirring | null,
+  ): { look: Quaternion | null; reading: number } {
+    const { watch, services } = this;
+    const camera = services?.render.camera;
+    const { x, y, z } = camera?.position ?? this.spot;
+    const root = [...this.parked.values()].find((one) => one.stirring === stirring)?.view.root;
+    const near = !!root && Math.hypot(root.position.x - x, root.position.z - z) < SEES;
+    if (!life?.sign('turns') || broken || !near || (stirring?.manner.asleep ?? 1) > 0.3)
+      return IDLE;
+    this.lens
+      .set(...EYE)
+      .applyQuaternion(root.quaternion)
+      .add(root.position);
+    this.facing.lookAt(this.lens, this.spot.set(x, y, z), UP);
+    watch.look.setFromRotationMatrix(this.facing);
+    return watch;
+  }
+  private readonly watch = { look: new Quaternion(), reading: 0 };
+  private readonly facing = new Matrix4();
+
   private beat = 0;
   private readonly frame: { -readonly [K in keyof HullFrame]: HullFrame[K] } = {
     lit: false,
@@ -1467,6 +1779,7 @@ export class Vehicles implements GameSystem, AirPocket {
     still: false,
     lamps: null,
     eye: null,
+    stirring: null,
   };
 
   /** Docks charge and mend whatever they hold. */
@@ -1563,6 +1876,7 @@ export class Vehicles implements GameSystem, AirPocket {
           still: this.still(),
           elapsed: clock.elapsed,
           gather: phase === 'piloting' ? Math.max(0, this.beat, craft.carried) : 0,
+          stirring: this.parked.get(vessel)?.stirring ?? null,
         },
         this.readings(vessel, state, clock.elapsed),
       );

@@ -9,7 +9,8 @@ import type { Bench, Expedition, Ingredient, RecipeState } from './expedition';
 import { icon } from './icons';
 import { partsHeld, reasons } from './kit-menu';
 import type { Plate, Prints } from './printer';
-import { shelve, type Goods } from './recipe-shelves';
+import type { Darkroom } from './darkroom';
+import { DRAWER, shelve, type Goods } from './recipe-shelves';
 import { isSign } from './shelf-signs';
 import type { Shelf, Tile } from './shelves';
 
@@ -61,6 +62,8 @@ export class Workshop {
     private readonly kit: Expedition,
     /** Shows what is made while it is. */
     private readonly prints?: Prints,
+    /** What is on the film of the camera. */
+    private readonly darkroom?: Darkroom,
   ) {}
 
   init(services: GameServices): void {
@@ -137,6 +140,7 @@ export class Workshop {
             : [];
         }),
       });
+    if (!station) shelves.push(...this.film(bench));
     const [first, ...rest] = shelves;
     return first && all.length > known.length + partial.length
       ? [
@@ -147,6 +151,40 @@ export class Workshop {
           ...rest,
         ]
       : shelves;
+  }
+
+  /** What was photographed and is not printed yet. */
+  private film(bench: Bench | null): Shelf[] {
+    const { darkroom, kit, job } = this;
+    const waiting = darkroom?.waiting.slice(0, DRAWER) ?? [];
+    if (!darkroom || !waiting.length) return [];
+    return [
+      {
+        key: 'photos',
+        name: 'Photos',
+        sign: 'photos',
+        tiles: waiting.map((key) => {
+          const recipe = darkroom.recipe(key);
+          const ready = !!recipe && kit.describe(recipe, bench)?.blocked === null;
+          return {
+            key,
+            name: kit.name(key),
+            picture: darkroom.pictureOf(key) ?? icon('nodule', '#efe3c2'),
+            note: ready ? 'ready' : 'waiting',
+            ready,
+            working: job?.recipe.result.item === key,
+          };
+        }),
+      },
+    ];
+  }
+  /** What stands for a thing: its sign, or the photo itself. */
+  picture({ id, icon: name, tint }: ItemDefinition): Element {
+    return this.darkroom?.pictureOf(id) ?? icon(name, tint);
+  }
+  /** Whether finds can be told apart by whether they are for this. A photo is wanted only now. */
+  tracks({ id }: RecipeDefinition): boolean {
+    return this.kit.recipes.has(id);
   }
 
   /** What to begin on: the tracked job, or else the first that can start. */
@@ -180,7 +218,8 @@ export class Workshop {
     const goods = this.goods.get(key ?? '');
     const recipe = goods
       ? this.way(goods, bench)
-      : kit.recipes.get(key?.startsWith(PART) ? key.slice(PART.length) : '');
+      : (kit.recipes.get(key?.startsWith(PART) ? key.slice(PART.length) : '') ??
+        this.darkroom?.recipe(key ?? ''));
     const state = recipe && kit.describe(recipe, bench);
     if (key === null || !recipe || !state) return null;
     return {
@@ -230,7 +269,7 @@ export class Workshop {
   }
 
   /** What keeps it from being made, with what is missing by name. */
-  private why(blocked: keyof typeof reasons, ingredients: readonly Ingredient[]): string {
+  why(blocked: keyof typeof reasons, ingredients: readonly Ingredient[]): string {
     if (blocked !== 'materials') return reasons[blocked];
     const short = ingredients
       .filter(({ held, count }) => held < count)

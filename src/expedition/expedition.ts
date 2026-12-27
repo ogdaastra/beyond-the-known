@@ -22,6 +22,7 @@ import {
   type VehicleDefinition,
 } from '../contracts';
 import { cellsSchema, emptyBays, feeds, isFull, percent, topUp, type Cells } from './charger';
+import type { Darkroom } from './darkroom';
 import { Fleet, vesselSchema } from './fleet';
 import { Habitats, homeSchema, type KeepOut } from './habitats';
 import { Inventory, slotSchema, type Slot, type Stack } from './inventory';
@@ -29,6 +30,7 @@ import type { KitPage } from './kit-parts';
 import type { Plate } from './printer';
 import { oldPlans } from './old-plans';
 import { Reserve } from './reserve';
+import { remnantSchema } from './stirring/life';
 import { Survival } from './survival';
 
 const NONE = 'No dry cell in your pack.';
@@ -62,6 +64,8 @@ const saveSchema = z.object({
   charger: cellsSchema.optional(),
   habitats: z.array(homeSchema).max(40).default([]),
   fleet: z.array(vesselSchema).max(20).default([]),
+  /** What got away from the last hull that was lost. */
+  remnant: remnantSchema.optional(),
   /** The home the suit is pointing to, by its number. 0 is the survey craft. */
   guide: z.number().int().min(0).optional(),
   /** Materials studied in a laboratory, and how thoroughly. */
@@ -159,6 +163,8 @@ export class Expedition {
   readonly worn = new Map<EquipmentSlot, string>();
   /** What they wear for their hands, but do not have in them now: it is on the belt. */
   private readonly away = new Set<'hand' | 'drive'>();
+  /** In both hands in place of all that: the camera, or a print on its way to a wall. */
+  private both: 'snapper' | 'print' | null = null;
   /** What was away already when they emptied their hands. */
   private before: readonly ('hand' | 'drive')[] = [];
   readonly handled = new Set<string>();
@@ -388,8 +394,10 @@ export class Expedition {
 
   readonly stackSize = (item: string): number => this.items.get(item)?.stack ?? 1;
 
+  /** Prints photos. They are made like items, but take up no room in the pack. */
+  darkroom: Pick<Darkroom, 'item' | 'print' | 'room'> | null = null;
   name(item: string): string {
-    return this.items.get(item)?.name ?? 'Unknown item';
+    return (this.items.get(item) ?? this.darkroom?.item(item))?.name ?? 'Unknown item';
   }
 
   /** What a site or a bed gives somebody who has studied the material. */
@@ -571,7 +579,8 @@ export class Expedition {
   }
 
   describe(recipe: RecipeDefinition, bench: Bench | null): RecipeState | null {
-    const result = this.items.get(recipe.result.item);
+    const result =
+      this.items.get(recipe.result.item) ?? this.darkroom?.item(recipe.result.item) ?? null;
     if (!result) return null;
     const ingredients = recipe.ingredients.map(({ item, count }) => ({
       item,
@@ -594,6 +603,7 @@ export class Expedition {
     if (!this.make(recipe, bench, false)) return false;
     bench.power.draw(recipe.power);
     const { item, count } = recipe.result;
+    if (this.darkroom?.item(item)) return this.darkroom.print(item);
     this.changed(item, count, 'crafted');
     this.bus.emit('item:crafted', {
       recipe: recipeId(recipe.id),
@@ -624,7 +634,11 @@ export class Expedition {
     // What goes straight on needs no space anywhere.
     const { equipment } = this.items.get(recipe.result.item) ?? {};
     const worn = !!equipment && this.goesOn(recipe.result.item);
-    const done = worn || this.pack.add([recipe.result]) || storage.add([recipe.result]);
+    const done =
+      worn ||
+      (this.darkroom?.item(recipe.result.item)
+        ? this.darkroom.room
+        : this.pack.add([recipe.result]) || storage.add([recipe.result]));
     if (!done || trial) undo();
     else if (worn) {
       this.worn.set(equipment.slot, recipe.result.item);
@@ -888,12 +902,23 @@ export class Expedition {
   }
   /** Metres that the habitat builder in the hand reaches. 0 with anything else in it. */
   get buildReach(): number {
-    return this.away.has('hand') ? 0 : this.loadout.buildMetres;
+    return this.away.has('hand') || this.both ? 0 : this.loadout.buildMetres;
+  }
+
+  get inBoth(): 'snapper' | 'print' | null {
+    return this.both;
+  }
+  /** Take something in both hands, or put it away. What they had before comes back then. */
+  holdBoth(what: 'snapper' | 'print' | null): void {
+    if (what === this.both) return;
+    this.both = what;
+    this.bus.emit('loadout:changed', { restored: false });
   }
 
   /** Take the habitat builder in hand, out of the pack if it is in there. */
   takeUpBuilder(): boolean {
     if (!this.loadout.buildMetres && !this.equip(this.builderAt())) return false;
+    this.holdBoth(null);
     this.takeUp('hand');
     return true;
   }
@@ -907,7 +932,7 @@ export class Expedition {
 
   /** Whether the handheld drive is what they hold in the water. The habitat builder needs both hands. */
   get driveInHand(): boolean {
-    return !!this.loadout.driveSpeed && !this.away.has('drive') && !this.buildReach;
+    return !!this.loadout.driveSpeed && !this.away.has('drive') && !this.buildReach && !this.both;
   }
   /** They want nothing in their hands. A tool only comes out for as long as they use it. */
   get bareHanded(): boolean {
@@ -915,6 +940,10 @@ export class Expedition {
   }
   /** Put away whatever is in their hands, or take the same things up again. */
   toggleHands(): void {
+    if (this.both) {
+      this.holdBoth(null);
+      if (this.bareHanded) return;
+    }
     const kept = this.bareHanded ? this.before : (['hand', 'drive'] as const);
     if (!this.bareHanded) this.before = [...this.away];
     this.away.clear();
@@ -938,6 +967,7 @@ export class Expedition {
     if (!slot || !this.equip(index)) return false;
     // There is no room in two hands for a drive and the habitat builder.
     if (slot === 'drive' && this.loadout.buildMetres) this.putAwayBuilder();
+    if (slot === 'drive' || slot === 'hand') this.holdBoth(null);
     this.takeUp(slot);
     return true;
   }
@@ -1065,6 +1095,7 @@ export class Expedition {
         ...(this.charger.some((cell) => cell !== null) && { charger: [...this.charger] }),
         habitats: this.habitats.capture(),
         fleet: this.fleet.capture(),
+        ...(this.fleet.remnant && { remnant: { ...this.fleet.remnant } }),
         ...(this.guide !== null && { guide: this.guide }),
         ...(this.studied.size > 0 && { studied: Object.fromEntries(this.studied) }),
         ...(this.tested.size > 0 && { tested: [...this.tested] }),
@@ -1094,7 +1125,7 @@ export class Expedition {
         this.cells.set('hand', data.tool ?? 1);
         this.charger = data.charger ?? emptyBays;
         this.habitats.restore(data.habitats);
-        this.fleet.restore(data.fleet);
+        this.fleet.restore(data.fleet, data.remnant);
         this.craft.power.charge = data.charge;
         this.guide = data.guide ?? null;
         for (const [item, depth] of Object.entries(data.studied ?? {}))

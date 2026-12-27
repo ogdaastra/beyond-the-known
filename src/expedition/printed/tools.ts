@@ -25,6 +25,7 @@ import {
   type Finish,
 } from './finishes';
 import { arcCutter, habitatBuilder, sampler, surveyPick, tongs } from './held';
+import { wholeSnapper } from './snapper';
 import type { Models } from './models';
 import { HALF, TAU, type Pair, type Smith, type Triple } from './smith';
 
@@ -123,6 +124,8 @@ export const tools: Models = {
   itm_survey_pick: [0.36, laid(surveyPick)],
   itm_arc_cutter: [0.38, laid(arcCutter)],
   itm_assembler: [0.38, laid(habitatBuilder)],
+  // Its glass looks at whoever waits for it.
+  itm_snapper: [0.4, laid(wholeSnapper, [0, Math.PI, 0])],
   itm_sample_kit: [
     0.42,
     (s) => {

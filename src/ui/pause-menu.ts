@@ -27,6 +27,8 @@ const labels: Record<InputAction, string> = {
   interact: 'Interact',
   scan: 'Scan',
   use_equipment: 'Use equipment',
+  camera: 'Camera in or out',
+  shutter: 'Take a picture',
   journal: 'Findings',
   inventory: 'Pack',
   lamp: 'Lamp',
@@ -74,7 +76,7 @@ const families: readonly (readonly [name: string, actions: readonly InputAction[
       'Hands and tools',
       [
         ...(['interact', 'scan', 'use_equipment', 'bare_hands'] as const),
-        ...(['lamp', 'quick_use', 'recharge', 'build'] as const),
+        ...(['lamp', 'quick_use', 'recharge', 'build', 'camera', 'shutter'] as const),
       ],
     ],
     ['Vehicles', ['quiet', 'outside_view', 'horn']],
@@ -526,6 +528,7 @@ export function createPauseMenu(
       currentGroup = group('Reading and motion');
       field('reducedMotion', 'Reduce motion');
       field('motionBlur', 'Motion blur');
+      if (offerHints) field('focus', 'Soft background behind your wrist');
       if (offerHints) {
         field('headMotion', 'Head movement', 0, 100, 10, '%');
         field('pointerDrift', 'View follows the pointer', 0, 200, 25, '%');

@@ -64,6 +64,19 @@ export class Receiver implements GameSystem {
   get reading() {
     return this.current;
   }
+  /** Where the strongest beat comes from for somebody there, whether they listen for it or not. */
+  strongest([x, y, z]: Vec3): Vec3 | null {
+    let best: Source | null = null;
+    let least = Infinity;
+    for (const source of this.active) {
+      const [a, b, c] = source.position;
+      const far = Math.hypot(a - x, b - y, c - z) / (source.gain ?? 1);
+      if (far >= least) continue;
+      least = far;
+      best = source;
+    }
+    return best?.position ?? null;
+  }
   init(services: Services) {
     this.services = services;
     if (this.display) {
