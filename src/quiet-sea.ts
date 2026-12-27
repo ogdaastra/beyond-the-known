@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import {
   chances,
   Dread,
+  seaHours,
   SPEECHLESS,
   underWaves,
   Waters,
@@ -20,6 +21,7 @@ import {
 import { shares } from './sounding-voice';
 import { within as inHollow } from './world/hollow';
 import { within as inSounding } from './world/sounding';
+import { hourAt } from './world/sky';
 
 const { atan2, cos, max, min, PI, random, sin } = Math;
 
@@ -98,8 +100,12 @@ export function quietSea(
     if (clock.paused || !submerged || inSounding([...at])) return none;
     const level = underWaves(depth) * (about.walls(at) === 'none' ? 1 : THROUGH);
     const { swell = 0, heave = 0, silt = 0 } = sky?.local ?? {};
-    const { rain = 0 } = sky ?? {};
-    return { level, depth, places: world.presenceAt?.(at) ?? [], swell, heave, silt, rain };
+    const { rain = 0, omen = 0 } = sky ?? {};
+    const places = world.presenceAt?.(at) ?? [];
+    // Nobody sings on the way into a storm. Far down they hardly notice one.
+    const calm = 1 - 0.75 * omen * max(0, 1 - depth / 42);
+    const hours = sky && seaHours(sky.sun[1], hourAt(sky.seconds) < 12);
+    return { level, depth, places, swell, heave, silt, rain, calm, ...(hours && { hours }) };
   });
   audio.attach(waters);
 

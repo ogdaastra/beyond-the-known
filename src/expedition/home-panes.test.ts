@@ -3,7 +3,7 @@ import { moduleDefinitionSchema, type Vec3 } from '../contracts';
 import { through } from '../core/panes';
 import { Walls } from '../core/walls';
 import { Habitats, homeSchema } from './habitats';
-import { panesOf } from './home-panes';
+import { panesOf, roofsOf } from './home-panes';
 import { HomeWalls } from './home-walls';
 
 const files = import.meta.glob<unknown[]>('../../content/modules/*.json', {
@@ -71,10 +71,26 @@ it.each([
 it('has none on land, and keeps its lights turned down in a save', () => {
   const dry = house('hab_room', 0);
   expect(panesOf(dry.habitats, dry.home)).toEqual([]);
+  expect(panesOf(dry.habitats, dry.home, 'weather')).toHaveLength(6);
   const { habitats, home } = house('hab_room');
   expect(habitats.capture()[0]).not.toHaveProperty('dim');
   home.dim = true;
   const saved = homeSchema.array().parse(JSON.parse(JSON.stringify(habitats.capture())));
   habitats.restore(saved);
   expect(habitats.homes[0]?.dim).toBe(true);
+});
+
+it('has a roof that drips on dry land only, just past its walls', () => {
+  const { habitats, home } = house('hab_room', 0);
+  const [roof] = roofsOf(habitats, home.origin);
+  if (!roof) throw new Error('No roof');
+  const [x, y, z] = home.toLocal(roof.under(1, 0));
+  expect([x, z].map(Math.abs).sort((a, b) => a - b)).toEqual([
+    expect.closeTo(0, 1),
+    expect.closeTo(3.15, 1),
+  ]);
+  expect(y).toBeCloseTo(0);
+  expect(roofsOf(habitats, [400, 0, 0])).toEqual([]);
+  const sunk = house('hab_room');
+  expect(roofsOf(sunk.habitats, sunk.home.origin)).toEqual([]);
 });

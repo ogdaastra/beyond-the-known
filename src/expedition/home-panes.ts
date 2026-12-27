@@ -44,15 +44,20 @@ const own: Readonly<Record<string, readonly Glass[]>> = {
   ],
 };
 
-/** Every window of a home that has the sea behind it, or with `dry` every window there is. */
-export function panesOf(habitats: Habitats, home: Home, dry = false): Pane[] {
+/** Every window of a home that has the sea behind it, or the weather, or `any` of the two. */
+export function panesOf(
+  habitats: Habitats,
+  home: Home,
+  behind: 'sea' | 'weather' | 'any' = 'sea',
+): Pane[] {
   const panes: Pane[] = [];
   const add = (x: number, y: number, z: number, turn: number, rest: Omit<Pane, 'at' | 'out'>) => {
     const way = home.heading + turn;
     panes.push({ at: home.toWorld(x, y, z), out: [cos(way), -sin(way)], ...rest });
   };
   for (const piece of home.pieces) {
-    if (!habitats.shape(piece).inside || (piece.depth <= 0 && !dry)) continue;
+    if (!habitats.shape(piece).inside) continue;
+    if (behind !== 'any' && piece.depth > 0 !== (behind === 'sea')) continue;
     const pose = habitats.pose(home, piece);
     for (const { at, turn, half, high } of own[habitats.module(piece.module).shape] ?? []) {
       const [x, z] = spin(at[0], at[2], pose.angle);
@@ -68,4 +73,26 @@ export function panesOf(habitats: Habitats, home: Home, dry = false): Pane[] {
     }
   }
   return panes;
+}
+
+/** Metres that a roof reaches past its walls. */
+const EAVES = 0.15;
+/** The edges of every roof that rain falls on, near a place. */
+export function roofsOf(habitats: Habitats, [x, , z]: Vec3) {
+  return habitats.homes
+    .filter(({ origin }) => Math.hypot(origin[0] - x, origin[2] - z) < 60)
+    .flatMap((home) =>
+      home.pieces.flatMap((piece) => {
+        const { inside, foot } = habitats.shape(piece);
+        if (!inside || piece.depth > 0) return [];
+        const pose = habitats.pose(home, piece);
+        const under = (a: number, b: number): Vec3 => {
+          const along = (t: number, from: number, to: number) =>
+            (from + to) / 2 + t * ((to - from) / 2 + EAVES);
+          const [dx, dz] = spin(along(a, foot.x0, foot.x1), along(b, foot.z0, foot.z1), pose.angle);
+          return home.toWorld(pose.x + dx, pose.y, pose.z + dz);
+        };
+        return [{ at: home.toWorld(pose.x, pose.y, pose.z), under }];
+      }),
+    );
 }
