@@ -85,6 +85,34 @@ describe('an animal on foot', () => {
     expect(one.gait).toBeLessThan(0.01);
     expect(Math.abs(one.beat - beat)).toBeLessThan(0.001);
   });
+
+  it('gathers way into a turn, gets there, and comes out of one that it breaks off', () => {
+    const one = new Walker(-Infinity);
+    const beside: Vec3 = [50, 0, 0];
+    one.face(beside, STEP, 9);
+    expect(one.heading).toBeGreaterThan(0);
+    expect(one.heading).toBeLessThan(0.05);
+    let most = 0;
+    for (let t = 0; t < 1; t += STEP) {
+      one.face(beside, STEP, 9);
+      most = Math.max(most, one.heading);
+    }
+    expect(one.heading).toBeCloseTo(Math.PI / 2, 2);
+    expect(most).toBeLessThan(Math.PI / 2 + 0.01);
+
+    one.place([0, 0, 0], 0);
+    for (let i = 0; i < 6; i++) {
+      one.face(beside, STEP, 9);
+      one.step(STEP, 0.25, 2.4);
+    }
+    const before = one.heading;
+    one.halt(STEP);
+    expect(one.heading).toBeGreaterThan(before);
+    for (let i = 0; i < 60; i++) one.halt(STEP);
+    const still = one.heading;
+    one.halt(STEP);
+    expect(one.heading - still).toBeLessThan(1e-5);
+  });
 });
 
 describe('an animal that swims', () => {

@@ -1,5 +1,6 @@
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { afterAll, expect, it } from 'vitest';
+import { ACROSS, FOOT, headingOf, hudShape, TOP } from '../../src/expedition/manta-hud';
 import { cabinHalf, mantaParts, releaseManta, SEAT } from '../../src/expedition/manta-model';
 
 afterAll(releaseManta);
@@ -34,4 +35,38 @@ it('keeps everything in the cabin under its glass', () => {
 
 it('stays light enough to be drawn as a crowd of small things', () => {
   expect(mantaParts().tub.getAttribute('position').count / 3).toBeLessThan(24_000);
+});
+
+it('throws the light on the glass where nothing in the cabin stands in front of it', () => {
+  const shape = hudShape();
+  const cabin = new Mesh(mantaParts().tub, new MeshBasicMaterial({ side: DoubleSide }));
+  const [position, degrees] = [shape.getAttribute('position'), shape.getAttribute('degrees')];
+  const eye = new Vector3(...SEAT);
+  const ray = new Raycaster();
+  const at = new Vector3();
+  for (let i = 0; i < position.count; i++) {
+    at.fromBufferAttribute(position, i);
+    // Under the glass, and close to it.
+    const room = cabinHalf(-at.z, at.y) - Math.abs(at.x);
+    expect(room).toBeGreaterThan(0);
+    at.sub(eye);
+    const far = at.length();
+    expect(far).toBeGreaterThan(0.6);
+    const [x, y] = [degrees.getX(i), degrees.getY(i)];
+    expect((Math.atan2(at.x, -at.z) * 180) / Math.PI).toBeCloseTo(x, 1);
+    if (Math.abs(x) === ACROSS || y === FOOT || y === TOP) continue;
+    ray.set(eye, at.normalize());
+    ray.far = far;
+    expect(ray.intersectObject(cabin)).toHaveLength(0);
+  }
+  shape.dispose();
+});
+
+it('names the way that the nose points', () => {
+  expect([0, -Math.PI / 2, Math.PI / 4, 0.001].map(headingOf)).toEqual([
+    'N 000',
+    'E 090',
+    'NW 315',
+    'N 000',
+  ]);
 });

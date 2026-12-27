@@ -67,6 +67,26 @@ export function sized(echo: Echo, size: number): Echo {
   };
 }
 
+/** What a room with nothing in it answers like, and in how many steps it gets from there to furnished. */
+const BARE = { seconds: 1.3, dull: 0.28, level: 0.85 } as const;
+export const EMPTIEST = 3;
+
+/**
+ * The same place with less in it. Every soft thing takes its share of the sound each time that it comes
+ * by, so the first rug does more than the last chair.
+ */
+export function emptied(echo: Echo, step: number): Echo {
+  if (!step) return echo;
+  const furnished = 1 - step / EMPTIEST;
+  const slide = (bare: number, full: number) => bare + (full - bare) * furnished;
+  return {
+    ...echo,
+    seconds: 1 / slide(1 / BARE.seconds, 1 / echo.seconds),
+    dull: slide(BARE.dull, echo.dull),
+    level: slide(BARE.level, echo.level),
+  };
+}
+
 /** Eight ways along the ground, each followed by the one at its back, and then up and down. */
 export const feelers: readonly Vec3[] = [
   ...[0, 45, 90, 135].flatMap((turn): Vec3[] => {

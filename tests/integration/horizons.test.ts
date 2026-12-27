@@ -506,6 +506,19 @@ it('leaves a Manta on its back for as long as they like, and lets them out the r
   expect(game.vessel(2)).toMatchObject({ piloted: false, hull: 1 });
 }, 30_000);
 
+it('tells the keys of a Manta to whoever has never flown one, and to nobody else', () => {
+  const told = [0, 60].map((company) => {
+    const life = { company, deep: 5, deepest: 9, own: 0.5 };
+    const game = alone([-50, -14, -300], 0, { piloted: false, life }, true);
+    const vessel = game.expedition.fleet.of('manta')[0];
+    if (vessel) game.mantas.board(vessel);
+    game.run(4);
+    expect(game.vessel(2).piloted).toBe(true);
+    return Number(Reflect.get(game.mantas, 'helpFor')) > 0;
+  });
+  expect(told).toEqual([true, false]);
+}, 30_000);
+
 it('runs aground with the throttle left open, and is back in the water before long', () => {
   const game = alone([30, -1, -60], -WEST, {}, true);
   game.run(1.6, ['throttle_up']);

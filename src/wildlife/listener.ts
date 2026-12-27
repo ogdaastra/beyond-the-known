@@ -2,9 +2,9 @@ import type { Vec3 } from '../contracts';
 import { NECK } from './deep-bodies';
 import { chance, flat, settle, veer, type Ground } from './land';
 import type { Point } from './round';
-import { apart, clamp } from './sea';
+import { apart, clamp, Swing } from './sea';
 
-const { atan2, cos, exp, PI, sin, sqrt } = Math;
+const { atan2, cos, PI, sin, sqrt } = Math;
 /** Metres a second at which a call reaches a group of them, and at which it then goes through it. */
 const CARRIES = 120;
 const PASSES = 7;
@@ -35,6 +35,7 @@ export class Listener {
   light = 0.2;
   seated = false;
   private heading: number;
+  private readonly swing = new Swing();
 
   constructor(
     readonly ground: Ground,
@@ -64,7 +65,7 @@ export class Listener {
   update(dt: number, seconds: number, eye: Vec3, source: Vec3, call: Call | null): void {
     const { position: p, nose, size } = this;
     const want = atan2(source[0] - p[0], source[2] - p[2]);
-    this.heading += veer(this.heading, want) * (1 - exp(-0.5 * dt));
+    this.heading += this.swing.ease(veer(this.heading, want), 0.5, dt);
     nose[0] = sin(this.heading);
     nose[2] = cos(this.heading);
     const rise = source[1] - p[1] - NECK * size;
