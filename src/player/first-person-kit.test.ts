@@ -802,6 +802,25 @@ it('has both hands on the mask beside a machine that they read, and lowers them 
   expect(at('left-hand').y).toBeLessThan(-0.5);
 });
 
+it('has no mask on any more once they were carried from the water to somewhere dry', () => {
+  const { state, bus, camera, run, shown } = mount();
+  const cues: string[] = [];
+  bus.on('audio:cue', ({ cue }) => cues.push(cue));
+  Object.assign(state, { mode: 'diving', water: 3 });
+  bus.emit('player:medium-changed', { medium: 'water', depth: 3 });
+  run(3);
+  expect(shown('mask-shell')).toBe(true);
+  cues.length = 0;
+  Object.assign(state, { mode: 'walking', water: 0 });
+  camera.position.x += 80;
+  bus.emit('player:medium-changed', { medium: 'air', depth: 0 });
+  run(FRAME);
+  run(8, () => {
+    expect(shown('mask-shell')).toBe(false);
+  });
+  expect(cues.filter((cue) => cue.startsWith('mask_'))).toEqual([]);
+});
+
 it('puts away what they carry before that hand comes to the mask', () => {
   const { state, bus, at, run, shown } = mount();
   const cues: string[] = [];
