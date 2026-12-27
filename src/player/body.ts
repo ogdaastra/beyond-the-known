@@ -66,6 +66,13 @@ export interface BodyMotion {
   weight: number;
   /** How far land sways for somebody fresh from the sea, aside and up. About 1 at the most. */
   readonly sea: { aside: number; up: number };
+  /** Something heavy on their arms, and the sea in their suit once they are out of it, from 0 to 1. */
+  load: number;
+  sodden: number;
+  /** How much of that still drips off them, which goes on for longer than they feel it. */
+  runs: number;
+  /** How far their knees give while they lift, from 0 to 1. */
+  dip: number;
 }
 
 /** Metres from one foot to the next at this many metres a second. */
@@ -123,6 +130,10 @@ export class Body {
     touch: 0,
     weight: 0,
     sea: { aside: 0, up: 0 },
+    load: 0,
+    sodden: 0,
+    runs: 0,
+    dip: 0,
   };
   private readonly breathing = new Respiration();
   private readonly last: [number, number, number] = [0, 0, 0];
@@ -228,7 +239,8 @@ export class Body {
           : swims
             ? 0.7 * hard
             : 0.55 * labour + (going ? 0.12 : 0);
-    this.breathing.advance(dt, work, lungs);
+    const weight = 0.6 * motion.load + 0.5 * motion.sodden;
+    this.breathing.advance(dt, Math.min(1, work + weight), lungs);
     motion.fill = this.breathing.fill;
     motion.out = this.breathing.out;
     motion.effort = this.breathing.effort;
@@ -258,7 +270,7 @@ export class Body {
     motion.mode = 'piloting';
     motion.speed = motion.rise = motion.landed = motion.stroke = motion.pull = motion.kick = 0;
     motion.pace = motion.climb = motion.spin = motion.nod = motion.reach = motion.wet = 0;
-    motion.aside = motion.weight = 0;
+    motion.aside = motion.weight = motion.load = motion.sodden = motion.dip = 0;
     this.weight.set(0);
     motion.struck = false;
     motion.wipe = null;

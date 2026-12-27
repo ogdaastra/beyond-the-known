@@ -591,7 +591,7 @@ export class Hands {
     lay(out, tucked, this.tuck);
     if (body.pace > 0.002) {
       readCycle(walking, gait, step);
-      lay(out, step, body.pace * (1 - 0.55 * this.tuck));
+      lay(out, step, body.pace * (1 - 0.55 * this.tuck) * (1 - 0.35 * body.sodden));
       if (body.run > 0.002) {
         readCycle(running, gait, step);
         lay(out, step, body.pace * smooth(body.run));
@@ -604,6 +604,9 @@ export class Hands {
       lay(out, step, this.air * (i ? 0.8 : 1));
     }
     if (still) return;
+    // Wet sleeves hang straight down, and whatever is in the pack pulls at the shoulders.
+    const { sodden } = body;
+    if (sodden > 0.01) nudge(out, 0.012 * sodden, -0.035 * sodden, 0.012 * sodden);
     // The arm on the side that land goes down on is the one that goes out.
     const tips = Math.max(0, body.sea.aside * SIDES[i]);
     if (tips > 0.002) lay(out, flying, BALANCE * Math.min(1, tips));
@@ -1066,7 +1069,7 @@ export class Hands {
         (goal[0] ?? 0) * mix(spread, 1, Math.max(held, joined, laid, this.towed, this.caught[i]));
     }
     // Water holds an arm back, and lets the hand trail after it.
-    const wet = body.wet * (1 - 0.6 * this.raised.value);
+    const wet = Math.max(body.wet, 0.7 * body.sodden) * (1 - 0.6 * this.raised.value);
     const rate = mix(mix(27, 17, wet), 46, this.tight);
     const wrist = mix(mix(22, 11.5, wet), 38, this.tight);
     const fingers = mix(mix(20, 10, wet), 34, this.tight);

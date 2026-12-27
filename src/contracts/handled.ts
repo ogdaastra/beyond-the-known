@@ -47,3 +47,21 @@ export interface Shower {
   /** Is there any water in it, and is it still there? */
   readonly works: () => boolean;
 }
+
+/** Something that takes both hands. It lies across them, with X from the left palm to the right. */
+export interface Heavy {
+  /** Its origin is the middle of it. */
+  readonly root: Object3D;
+  /** Metres from there to where either palm lies against it, and how far below the middle that is. */
+  readonly half: number;
+  readonly low: number;
+  /** It is drawn, and can be seen. */
+  readonly ready: boolean;
+}
+/** Where the hands get those from. */
+export interface HeavyThings {
+  /** Never drawn. What they are made of gets ready with it. */
+  readonly sample: Object3D;
+  /** Null for whatever one hand is enough for. */
+  get(item: ItemId): Heavy | null;
+}

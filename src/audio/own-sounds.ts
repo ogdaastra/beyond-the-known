@@ -37,6 +37,10 @@ export interface Explorer {
     readonly pulls: number;
     readonly touches?: number;
     readonly touch?: number;
+    /** Something heavy on their arms, the sea in their suit, and how much of it still runs off. */
+    readonly load?: number;
+    readonly sodden?: number;
+    readonly runs?: number;
   } | null;
   /** The lamp in use is burning. */
   lamp(): boolean;
@@ -73,6 +77,10 @@ const LEAP = 0.25;
 /** How far round they have come in about a third of a second before the suit is heard, in radians. */
 const TURN = 1.25;
 const TURNING = 0.35;
+
+/** How much of the sea they carry when it is heard to pour off them, and how short of breath it leaves them. */
+const POURS = 0.45;
+const WINDED = [0.36, 0.56] as const;
 
 /** Fear that makes them swallow. */
 const DRY = 0.42;
@@ -151,6 +159,8 @@ export class OwnSounds implements GameSystem {
   /** Which way they look, how far they have just turned, and seconds until cloth is heard again. */
   private facing: number | null = null;
   private turned = 0;
+  /** They have come out of the sea, and it has been heard. */
+  private poured = false;
   private clothIn = 0;
   private leaping = 0;
   private wet = false;
@@ -234,6 +244,7 @@ export class OwnSounds implements GameSystem {
         this.facing = null;
         this.wet = this.short = this.dived = false;
         this.abroad = this.sighIn = 0;
+        this.poured = false;
         this.shaken = Infinity;
         this.effort = this.dripping = this.falling = this.leaping = 0;
         this.endScan();
@@ -329,10 +340,27 @@ export class OwnSounds implements GameSystem {
     const touched = touches > heard.touches;
     const [stepped, held, pulled] = [steps > heard.steps, holds > heard.holds, pulls > heard.pulls];
     Object.assign(heard, { steps, holds, pulls, touches });
+    const { load = 0, sodden = 0, runs = 0 } = moves;
+    if (sodden < 0.05) this.poured = false;
     if (!audible) return;
+    if (sodden > POURS && !this.poured) {
+      this.poured = true;
+      this.play('suit_pour', 0.5 + 0.5 * sodden, this.sides(0.6, -1, 0.2));
+      // Nobody climbs out of the sea and is not out of breath. It passes by itself.
+      const [least, most] = WINDED;
+      this.effort = Math.max(this.effort, least + (most - least) * sodden);
+      this.dripping = 1;
+    }
     if (stepped) {
       const level = Math.hypot(speed.x, speed.z);
-      this.step(services, mode === 'crouching' ? 0.3 : clamp(0.36 + level / 9.5));
+      const force = mode === 'crouching' ? 0.3 : clamp(0.36 + level / 9.5);
+      this.step(services, force);
+      const under: readonly Vec3[] = [
+        this.way(heard.steps % 2 ? STEP[0] : -STEP[0], STEP[1], STEP[2]),
+      ];
+      const weight = Math.max(load, 0.8 * sodden);
+      if (weight > 0.1) this.play('step_heavy', weight * (0.5 + 0.5 * force), under);
+      if (runs > 0.08) this.play('step_squelch', clamp(1.3 * runs) * (0.45 + 0.55 * force), under);
       if (mode === 'running' && Math.random() < 0.5) this.play('suit_rustle', 0.7);
     }
     if (held) {

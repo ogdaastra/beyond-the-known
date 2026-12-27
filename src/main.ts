@@ -166,6 +166,7 @@ import { Memories, Night, TIRED } from './dream';
 import { FurnishPage, RefitPage } from './expedition/refit-page';
 import { findLook } from './expedition/find-look';
 import { LivingSamples } from './expedition/samples';
+import { HeavyInHand } from './expedition/heavy-in-hand';
 import { SuppliesInHand } from './expedition/supplies-in-hand';
 import { Atlases } from './expedition/atlases';
 import { Breath } from './expedition/breath';
@@ -749,6 +750,7 @@ async function boot(): Promise<void> {
             drive: () => (hands?.masking || hands?.atWork || hitch?.on ? null : skimmer.hand()),
           }),
           still: () => Math.max(calm.amount, trap?.hold ?? 0),
+          burden: () => hands?.burden ?? 1,
           drawn: (now) => trap?.drawn(now) ?? null,
           clings: (now) => hitch?.drawn(now) ?? null,
           ride: () => vehicles?.ride() ?? cabs?.ride() ?? cityParts?.lifts.ride() ?? null,
@@ -1853,6 +1855,16 @@ async function boot(): Promise<void> {
       if (delta > 0) supplies.expect(item);
     });
     bus.on('save:loaded', expect);
+    const heavy = new HeavyInHand();
+    // What the first wrecks give, before anybody has found one.
+    heavy.expect('itm_hull_panel');
+    systems.push({
+      id: 'heavy-in-hand',
+      order: SYSTEM_ORDER.gameplay,
+      dispose() {
+        heavy.dispose();
+      },
+    });
     systems.push({
       id: 'supplies-in-hand',
       order: SYSTEM_ORDER.gameplay,
@@ -1899,6 +1911,7 @@ async function boot(): Promise<void> {
         outside: () => elsewhere(),
       },
       supplies,
+      heavy,
       within: () => cabs?.within() ?? null,
       fins: () => (kit?.loadout.swimSpeed ?? 1) > 1,
       suit: () => kit?.wornIn('body')?.id ?? null,
