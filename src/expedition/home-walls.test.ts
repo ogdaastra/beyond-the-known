@@ -81,3 +81,21 @@ it.each(modules.filter(({ shape }) => shapeOf(shape).inside).map(({ id }) => id)
     expect(walls.holds([at[0] + reach + 0.1, at[1], at[2]])).toBe(false);
   },
 );
+
+it('takes an array far out on its cable for a thing of its own', () => {
+  const habitats = new Habitats(
+    modules,
+    () => 10,
+    () => 0,
+  );
+  const place = (id: string, look: Aim) =>
+    habitats.add(habitats.propose(habitats.module(id), look, ground));
+  const { home } = place('hab_room', aim([0, FLOOR + 1.6, 0], [6, FLOOR, 0]));
+  const [x, , z] = home.origin;
+  for (const out of [10, 150, 156])
+    place('hab_solar', aim([x, FLOOR + 1.6, z + out + 5], [x, FLOOR, z + out]));
+  expect(home.pieces).toHaveLength(4);
+  const all = [...new HomeWalls(habitats).all()];
+  expect(all).toHaveLength(2);
+  for (const { reach } of all) expect(reach).toBeLessThan(12);
+});

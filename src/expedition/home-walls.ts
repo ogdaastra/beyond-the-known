@@ -3,7 +3,7 @@ import { Structure, upright, type Block } from '../core/walls';
 import type { Fixture, Frame } from './moving-room';
 import { spin } from './habitat-shapes';
 import { solidsOf } from './habitat-solids';
-import type { Habitats, Home, Piece } from './habitats';
+import { YARD, type Habitats, type Home, type Piece } from './habitats';
 
 /** Metres that a room reaches down below its floor. */
 const KEEL = 0.3;
@@ -36,11 +36,36 @@ function* blocksOf(habitats: Habitats, home: Home, piece: Piece): Generator<Bloc
       if (!inside || at[0] > foot.x1) yield block(at, half, turn, lean);
 }
 
+/**
+ * The home itself with its yard, and then whatever stands far out, by what stands together. An animal
+ * is only led round what is there, and not round all the open water up to the end of a cable.
+ */
+function groupsOf(habitats: Habitats, home: Home): Piece[][] {
+  const near: Piece[] = [];
+  const groups: Piece[][] = [near];
+  for (const piece of home.pieces) {
+    if (
+      habitats.shape(piece).socket !== 'yard' ||
+      habitats.outlying(home, piece.x, piece.z) <= YARD
+    ) {
+      near.push(piece);
+      continue;
+    }
+    const joined = groups.filter(
+      (group) =>
+        group !== near && group.some(({ x, z }) => Math.hypot(x - piece.x, z - piece.z) <= YARD),
+    );
+    for (const group of joined) groups.splice(groups.indexOf(group), 1);
+    groups.push([...joined.flat(), piece]);
+  }
+  return groups;
+}
+
 /** Every home, as whatever swims there has to go round it. Each is worked out again once it changes. */
 export class HomeWalls {
   private readonly known = new Map<
     Home,
-    { readonly pieces: Home['pieces']; readonly walls: Structure | null }
+    { readonly pieces: Home['pieces']; readonly walls: readonly Structure[] }
   >();
 
   constructor(private readonly habitats: Habitats) {}
@@ -54,11 +79,14 @@ export class HomeWalls {
       let one = known.get(home);
       if (one?.pieces !== home.pieces) {
         const { pieces } = home;
-        const blocks = pieces.flatMap((piece) => [...blocksOf(habitats, home, piece)]);
-        one = { pieces, walls: blocks.length ? new Structure(blocks) : null };
+        const walls = groupsOf(habitats, home)
+          .map((group) => group.flatMap((piece) => [...blocksOf(habitats, home, piece)]))
+          .filter((blocks) => blocks.length)
+          .map((blocks) => new Structure(blocks));
+        one = { pieces, walls };
         known.set(home, one);
       }
-      if (one.walls) yield one.walls;
+      yield* one.walls;
     }
   }
 }
