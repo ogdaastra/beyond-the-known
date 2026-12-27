@@ -1,14 +1,17 @@
 import {
   AdditiveBlending,
+  BackSide,
   BufferGeometry,
   Color,
   DoubleSide,
   Group,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   Object3D,
   Quaternion,
   ShaderMaterial,
+  SphereGeometry,
   Vector2,
   Vector3,
   Vector4,
@@ -81,7 +84,10 @@ const roomMaterial = (pane: { value: Vector4 }, light: { value: Color }) =>
       varying vec3 tint;
       void main() { beyond(); gl_FragColor = vec4(sqrt(tint * light), 1.0); }`,
   });
-/** The lamps are over their head, and the walls give back some of it from the side. */
+/**
+ * The lamps are over their head and to one side, and the room is behind them. So one half of a face
+ * is in the shade, as in any window at night, and their outline is what stands out.
+ */
 const figureMaterial = (pane: { value: Vector4 }, light: { value: Color }) =>
   new ShaderMaterial({
     uniforms: { pane, light },
@@ -108,8 +114,11 @@ const figureMaterial = (pane: { value: Vector4 }, light: { value: Color }) =>
       varying vec3 tint, out_;
       void main() {
         beyond();
-        vec3 up = normalize(out_);
-        vec3 lamp = light * vec3(1.0, 0.86, 0.68) * (2.0 + 1.6 * max(0.0, up.y) + 0.7 * (1.0 - abs(up.y)));
+        vec3 n = normalize(out_);
+        vec3 from = normalize(vec3(0.0, 1.0, 0.0) + 0.75 * cross(pane.xyz, vec3(0.0, 1.0, 0.0)) + 0.5 * pane.xyz);
+        float key = max(0.0, 0.25 + 0.75 * dot(n, from));
+        float rim = pow(1.0 - abs(dot(n, pane.xyz)), 3.0) * (0.5 + 0.5 * n.y);
+        vec3 lamp = light * vec3(1.0, 0.86, 0.68) * (0.4 + 2.6 * key * key + 1.3 * rim);
         gl_FragColor = vec4(sqrt(tint * lamp), 1.0);
       }`,
   });
@@ -177,6 +186,16 @@ export class WindowSelf implements GameSystem {
   private readonly cloth = figureMaterial(this.pane, this.lit);
   private readonly sheen = glassMaterial(this.look);
   private readonly walls = new Mesh(new BufferGeometry(), this.room);
+  /** The night in the windows behind them, which would be holes round their head if it was black. */
+  private readonly night = new Mesh(
+    new SphereGeometry(30, 12, 8),
+    new MeshBasicMaterial({
+      color: new Color().setRGB(0.2, 0.29, 0.29),
+      side: BackSide,
+      toneMapped: false,
+      fog: false,
+    }),
+  );
   private readonly shine = { value: new Color() };
   private readonly lamps = new Mesh(new BufferGeometry(), roomMaterial(this.pane, this.shine));
   private readonly shapes: readonly [masked: PilotShape, bare: PilotShape];
@@ -211,7 +230,8 @@ export class WindowSelf implements GameSystem {
     root.name = 'window-self';
     root.matrixAutoUpdate = false;
     this.shapes = [new PilotShape(wears), new PilotShape(wears, true)];
-    root.add(this.walls, this.lamps, stand.seat, ...stand.grips, ...stand.soles);
+    this.night.frustumCulled = false;
+    root.add(this.night, this.walls, this.lamps, stand.seat, ...stand.grips, ...stand.soles);
     this.people = [
       new Pilot(root, this.cloth, this.shapes[0]),
       new Pilot(root, this.cloth, this.shapes[1]),
@@ -319,6 +339,7 @@ export class WindowSelf implements GameSystem {
     way.set(0, 0, -1).applyQuaternion(gaze);
     if (Math.hypot(way.x, way.z) > 0.05) turn.setFromAxisAngle(UP, Math.atan2(-way.x, -way.z));
     seat.position.copy(eye);
+    this.night.position.copy(eye);
     seat.quaternion.slerp(turn, 1 - Math.exp(-dt / 0.12));
     back.compose(eye, gaze, size.set(1, 1, 1));
     for (const [i, side] of ([-1, 1] as const).entries()) {
@@ -339,7 +360,7 @@ export class WindowSelf implements GameSystem {
         grip.position.sub(spot).clampLength(0, 0.6).add(spot);
       } else {
         grip.position
-          .set(side * 0.27, -0.84, 0.04)
+          .set(side * 0.25, -0.91, 0.07)
           .applyQuaternion(seat.quaternion)
           .add(eye);
         grip.quaternion.copy(seat.quaternion).multiply(HANGS);
@@ -362,7 +383,14 @@ export class WindowSelf implements GameSystem {
     this.glass.removeFromParent();
     for (const one of this.people) one.dispose();
     for (const shape of this.shapes) shape.dispose();
-    for (const material of [this.room, this.lamps.material, this.cloth, this.sheen])
+    this.night.geometry.dispose();
+    for (const material of [
+      this.night.material,
+      this.room,
+      this.lamps.material,
+      this.cloth,
+      this.sheen,
+    ])
       material.dispose();
   }
 }
