@@ -87,7 +87,7 @@ const gentle: ReadonlySet<string> = new Set([
 ]);
 /** Seconds at home before it has any music, and since a tape was put on. */
 const SETTLED = 50;
-const TAPE = 125;
+export const TAPE = 125;
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
