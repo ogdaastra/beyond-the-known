@@ -277,6 +277,7 @@ const ACTS: readonly InputAction[] = [
   'outside_view',
   'horn',
   'whistle',
+  'close_eyes',
   'glance',
 ];
 /** Radians a second at which somebody looks round, and does not only stand there. */

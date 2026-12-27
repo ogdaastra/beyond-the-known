@@ -49,12 +49,24 @@ const LODGED = {
 } as const;
 
 /** How quiet a held breath makes the world, and how much of the music it takes away. */
-export const HOLDS = 0.88;
+const HOLDS = 0.88;
 const MUSIC_STOPS = 0.94;
+/**
+ * What is left for somebody who has shut their eyes to listen: of their own breath and heart, of what
+ * they hold in their hands, of the music, of the sea that lies all round, and of what the walls give
+ * back. The rest is up to each sound that has a place (point.ts).
+ */
+const HEEDS = { bones: 0.2, near: 0.5, music: 0.04, round: 0.35, answer: 0.6 } as const;
+/** How much more of the edge of a quiet world they make out. Directions are heard by that. */
+const EDGE = 0.5;
+/** Seconds for most of that. How well they listen has a slope of its own. */
+const TURNS_TO = 0.08;
 /** What somebody who sleeps still hears of it, and seconds for most of it to go and to come back. */
 const ASLEEP = 0.015;
 const [DROPS_OFF, COMES_TO] = [0.4, 0.75];
 
+/** How quiet that makes it. Whoever holds their breath to listen shuts nothing out by it. */
+export const shutOut = (held: number, heed: number): number => HOLDS * held * (1 - heed);
 /** How loud the world is at so much quiet, from 0 to 1. */
 export const worldLevel = (quiet: number): number => FLOOR + (1 - FLOOR) * (1 - quiet) ** 1.7;
 /** Hertz above which the world can't be heard at so much quiet. The edge of every sound goes first. */
@@ -98,6 +110,7 @@ export class Desk {
   private readonly fields = new Map<Bus, Field>();
   private quiet = 0;
   private held = 0;
+  private heed = 0;
   private shut: Both = [0, 0];
   private lodged: Both = [0, 0];
   private slept = 0;
@@ -223,6 +236,26 @@ export class Desk {
     this.score(0.06);
   }
 
+  /**
+   * How well they listen with their eyes shut, from 0 to 1. What is close gets out of the way, and what
+   * is far comes forward. A breath that is held for it takes nothing from the world. Call it as often as
+   * is convenient.
+   */
+  attend(heed: number): void {
+    if (heed === this.heed || (heed && heed < 1 && Math.abs(heed - this.heed) < 0.004)) return;
+    this.heed = heed;
+    const now = this.context.currentTime;
+    for (const name of ['bones', 'near', 'answer'] as const)
+      this[name].gain.setTargetAtTime(EVERYDAY * this.left(HEEDS[name]), now, TURNS_TO);
+    this.surround.attend(heed);
+    this.field('world').recede(this.left(HEEDS.round));
+    this.draw(TURNS_TO);
+    this.score(TURNS_TO);
+  }
+  private left(share: number): number {
+    return 1 - (1 - share) * this.heed;
+  }
+
   /** How soundly they sleep, from 0 to 1. Nothing comes through to them but what is in their head. */
   sleep(slept: number): void {
     if (slept === this.slept) return;
@@ -234,7 +267,7 @@ export class Desk {
   }
 
   private score(slide: number): void {
-    const left = (1 - MUSIC_STOPS * this.held) * this.awake;
+    const left = (1 - MUSIC_STOPS * this.held) * this.left(HEEDS.music) * this.awake;
     this.music.gain.setTargetAtTime(EVERYDAY * left, this.context.currentTime, slide);
   }
   private get awake(): number {
@@ -242,10 +275,10 @@ export class Desk {
   }
 
   private draw(slide: number): void {
-    const quiet = Math.max(this.quiet, HOLDS * this.held);
+    const quiet = Math.max(this.quiet, shutOut(this.held, this.heed));
     const now = this.context.currentTime;
     this.world.gain.setTargetAtTime(EVERYDAY * worldLevel(quiet), now, slide);
-    this.murk.frequency.setTargetAtTime(worldEdge(quiet), now, slide);
+    this.murk.frequency.setTargetAtTime(worldEdge(quiet * (1 - EDGE * this.heed)), now, slide);
   }
 
   /**

@@ -93,3 +93,29 @@ it('is as loud as a panner would make it, and leaves a head that is still alone'
   expect(point.input.gain.value).toBeCloseTo(0.5, 2);
   expect(panners).toHaveLength(1);
 });
+
+it('brings what is far off forward for somebody who listens, most of all what they turn to', () => {
+  const { clock, context } = studio();
+  const head = headOf([0, 0, 0], [0, 0, -1], [0, 1, 0]);
+  const heard = (at: readonly [number, number, number], heed: number) => {
+    const point = new Point(context, 'HRTF', {} as AudioNode, { ...head, heed }, () => undefined);
+    point.refDistance = 10;
+    clock.currentTime += 1;
+    point.place(at);
+    return point.input.gain.value;
+  };
+  // Nothing at all changes while their eyes are open.
+  expect(heard([0, 0, -100], 0)).toBeCloseTo(0.1);
+  const [ahead, beside, behind] = [
+    heard([0, 0, -100], 1),
+    heard([100, 0, 0], 1),
+    heard([0, 0, 100], 1),
+  ];
+  expect(ahead).toBeGreaterThan(0.5);
+  expect(beside).toBeLessThan(0.65 * ahead);
+  expect(behind).toBeLessThan(beside);
+  expect(behind).toBeGreaterThan(0.2);
+  // Further off is still softer, and what is right here is not much louder than it was.
+  expect(heard([0, 0, -200], 1)).toBeLessThan(0.85 * ahead);
+  expect(heard([0, 0, -5], 1)).toBeLessThan(1.4);
+});
