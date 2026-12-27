@@ -38,6 +38,7 @@ export class Overcast {
     at: [0, 0, 0] as Point,
     girth: [2, 1.5, 1.5, 1, 1][i] ?? 1,
   }));
+  flare = 0;
   private room: Room | null = null;
   /** In the middle of its turns, or on its way past them. */
   private turning = false;
@@ -61,6 +62,11 @@ export class Overcast {
       }
       return least < 45 ? [best] : [];
     });
+  }
+
+  /** Where it is, however far off. */
+  get whereabouts(): Vec3 {
+    return this.position;
   }
 
   /** How far through its turns it is at `s`: 0 before them, 1 after, and null anywhere else. */

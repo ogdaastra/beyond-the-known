@@ -22,7 +22,7 @@ function sea(floor = -40): Sea & { visitor: { position: Point; velocity: Point; 
       ...{ craft: false, noise: 0, cover: 0, quiet: 1 },
     },
     around: {
-      ...{ hunters: [], giants: [], guards: [], hulls: [], lures: [], alarms: [] },
+      ...{ hunters: [], giants: [], guards: [], hulls: [], lures: [], alarms: [], whistles: [] },
       ...{ storm: 0, clap: 0, omen: 0, stirred: 0 },
       sees: () => true,
     },
