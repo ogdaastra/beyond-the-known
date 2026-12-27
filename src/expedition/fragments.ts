@@ -31,6 +31,7 @@ import shapesUrl from '../../assets/models/fragments.glb?url';
 import { hitfaces } from '../core/hitbox';
 import { Crumble } from './crumble';
 import type { Expedition } from './expedition';
+import type { Answerer } from './rock-rings';
 
 /** Metres from the middle of a site: the shapes are fetched, drawn, and made solid. */
 const FETCHED = 260;
@@ -182,6 +183,18 @@ export class Fragments implements GameSystem {
     if (top) highest(top, lamp.position);
     this.sample.removeFromParent();
     this.crumbled.mesh.removeFromParent();
+  }
+
+  /** One broken piece of each site that somebody could still learn from. It clangs after a beat. */
+  *answering(ear: Vec3, metres: number): Generator<Answerer> {
+    for (const { definition } of this.sites) {
+      const away = ({ at: [x, y, z] }: { readonly at: Vec3 }) =>
+        Math.hypot(x - ear[0], y - ear[1], z - ear[2]);
+      const [piece] = definition.pieces
+        .filter((each) => away(each) < metres && this.kit.unread(definition, each) !== null)
+        .sort((a, b) => away(a) - away(b));
+      if (piece) yield { key: definition.id, voice: 'metal', pitch: 1.35, at: piece.at, soft: 0.6 };
+    }
   }
 
   private refresh(services: GameServices): void {

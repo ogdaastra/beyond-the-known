@@ -218,7 +218,7 @@ it(
         const kit = { ...save, worn: { hand: tool } };
         const game = play(kit, { site });
         game.run(site.seconds / 2, ['interact']);
-        const heard = game.cues.filter((cue) => /^(gather|break|harvest|cut)_/.test(cue));
+        const heard = game.cues.filter((cue) => /^(gather|rock|harvest|cut)_/.test(cue));
         expect(heard, `${tool} on ${site.id}`).not.toHaveLength(0);
         const soft = heard.includes('gather_plant') || heard.includes('harvest_snip');
         expect(heard.includes('cut_flame'), `${tool} on ${site.id}`).toBe(tier > 1 && !soft);
