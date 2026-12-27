@@ -8,6 +8,7 @@ import {
   type DiscoveryId,
   type GameServices,
   type GameSystem,
+  type Speaker,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -315,7 +316,7 @@ export class FarLife implements GameSystem {
     );
   }
 
-  private sing(name: string, [x, y, z]: Vec3, again = 60): void {
+  private sing(name: string, [x, y, z]: Vec3, again = 60, voice?: Speaker): void {
     const now = this.time.value;
     const last = this.said.get(name);
     const quiet = last !== undefined && now >= last && now - last < again;
@@ -323,6 +324,7 @@ export class FarLife implements GameSystem {
     this.services?.bus.emit('audio:cue', {
       cue: audioCueId(quiet ? `${name}_on` : name),
       position: [x, y, z],
+      ...(voice && { voice }),
     });
   }
 
@@ -377,9 +379,11 @@ export class FarLife implements GameSystem {
     for (const one of lofters) {
       if (flat(one.ground.at, eye) > far.lofts) continue;
       one.update(land, dt, eye);
-      if (one.startled) this.sing('lofter_puff', one.position, 40);
+      const size = 0.85 + 0.5 * chance(one.index * 1.7);
+      if (one.startled)
+        this.sing('lofter_puff', one.position, 40, { who: one.index, size: size / 1.1 });
       const light = 0.25 + 0.75 * land.dark + 0.5 * land.pulse;
-      herd?.put(shown++, one, light, one.puff, 0.85 + 0.5 * chance(one.index * 1.7));
+      herd?.put(shown++, one, light, one.puff, size);
       this.sightings.get('lofts')?.consider(one.position, 1.2, 0.3);
       this.sightings.get('lofts')?.consider(one.position, 0.6, -1.7);
     }

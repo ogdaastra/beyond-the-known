@@ -21,7 +21,7 @@ import type {
 import type { Vec2, Vec3 } from './math';
 import type { InteractionVerb, Medium, MovementMode, Whistle } from './player';
 import type { QualityPreset } from './quality';
-import type { InputDevice, SkyPhase, Strain, WeatherKind } from './services';
+import type { InputDevice, SkyPhase, Speaker, Strain, WeatherKind } from './services';
 
 export type ChunkLod = 'full' | 'low';
 export type SaveReason = 'manual' | 'auto' | 'checkpoint';
@@ -298,7 +298,12 @@ export interface GameEventMap {
   'save:loaded': { readonly slot: SaveSlotId };
 
   // Audio requests are fire-and-forget facts ("this cue should be heard").
-  'audio:cue': { readonly cue: AudioCueId; readonly position: Vec3 | null };
+  'audio:cue': {
+    readonly cue: AudioCueId;
+    readonly position: Vec3 | null;
+    /** Which animal that was, where there are several with voices of their own. */
+    readonly voice?: Speaker;
+  };
 
   // Developer tools
   'debug:teleport-requested': { readonly position: Vec3 };
