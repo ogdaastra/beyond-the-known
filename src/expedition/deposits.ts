@@ -45,6 +45,7 @@ import { FindShapes } from './find-shapes';
 import { findSkin } from './find-skin';
 import { standing } from './opening';
 import { lookedAt, type Prize } from './prize';
+import { crack, cracksAt, parts, rockRing, strike, type Answerer, type Blow } from './rock-rings';
 import { alike, MOST as MAX_PINGS } from './surveys';
 import { VentPlumes } from './vent-plume';
 
@@ -222,7 +223,6 @@ const strikes: Record<DepositModel['material'], AudioCueId> = {
 };
 /** Some ways of working have a sound of their own, whatever the material. */
 const blows: Partial<Record<GatherMethod, AudioCueId>> = {
-  break: audioCueId('break_rock'),
   harvest: audioCueId('harvest_snip'),
   // Only without an arc. With one it burns.
   cut: audioCueId('harvest_snip'),
@@ -1012,8 +1012,12 @@ export class Deposits implements GameSystem {
     }
   }
 
-  private cue(cue: AudioCueId, node: Node): void {
-    this.services?.bus.emit('audio:cue', { cue, position: [node.x, node.y + 0.4, node.z] });
+  private cue(cue: AudioCueId, node: Node, pace?: number): void {
+    const position: Vec3 = [node.x, node.y + 0.4, node.z];
+    this.services?.bus.emit('audio:cue', { cue, position, ...(pace && { pace }) });
+  }
+  private hear(blow: Blow | null, node: Node): void {
+    if (blow) this.cue(blow.cue, node, blow.pace);
   }
 
   /** Whether a shell that has missed somebody before has them now. */
@@ -1070,7 +1074,11 @@ export class Deposits implements GameSystem {
       this.kit.gather(yields);
       return;
     }
+    const before = this.worked;
     this.worked += (dt * this.kit.pace) / definition.seconds;
+    const ring = rockRing(definition.model);
+    const cracks = cracksAt(definition.seconds / this.kit.pace);
+    if (ring && before < cracks && this.worked >= cracks) this.hear(crack(ring), node);
     if (!needs) this.kit.wear(toolTier, dt);
     const wet = node.y < 0;
     const top = this.topOf(node, this.worked, this.spot);
@@ -1083,7 +1091,9 @@ export class Deposits implements GameSystem {
       this.struck = stroke;
       if (cutting) this.arc?.spit(top, wet);
       if (!cutting) {
-        this.cue(blows[method] ?? strikes[model.material], node);
+        const blow = method !== 'cut' && ring && strike(ring, this.worked, node.size);
+        if (blow) this.hear(blow, node);
+        else this.cue(blows[method] ?? strikes[model.material], node);
         this.chips?.burst(crumbs, model.chips, 6, wet, model.material !== 'stone');
         this.jolt(node, services.render.camera.position);
       }
@@ -1093,7 +1103,9 @@ export class Deposits implements GameSystem {
     if (!this.kit.gather(yields)) return;
     this.chips?.burst(crumbs, model.chips, 16, wet, model.material !== 'stone');
     bus.emit('audio:cue', { cue: audioCueId('item_gained'), position: null });
-    if (pieces) this.cue(audioCueId(model.seam ? 'seam_free' : 'rock_fall'), node);
+    if (model.seam) this.cue(audioCueId('seam_free'), node);
+    else if (ring && (pieces || ring.cracks === 'spar')) this.hear(parts(ring), node);
+    else if (pieces) this.cue(audioCueId('rock_fall'), node);
     this.spend(node);
   }
 
@@ -1145,6 +1157,17 @@ export class Deposits implements GameSystem {
     if (isShell(node.kind)) [node.lets, node.wary] = [CLOSES, false];
     else this.withdraw(node);
     this.refreshIn = 0;
+  }
+
+  /** What there is to be had round here that rings by itself after a beat. */
+  *answering(ear: Vec3, metres: number): Generator<Answerer> {
+    for (const { present, definition } of this.kinds) {
+      const { answers: voice, pitch = 1 } = rockRing(definition.model) ?? {};
+      if (!voice) continue;
+      for (const { key, x, y, z, spent, ready } of present)
+        if (!spent && ready && Math.hypot(x - ear[0], y - ear[1], z - ear[2]) < metres)
+          yield { key, voice, pitch, at: [x, y + 0.4, z] };
+    }
   }
 
   /** What a machine's arms could take from a site that somebody looks at, or null. */

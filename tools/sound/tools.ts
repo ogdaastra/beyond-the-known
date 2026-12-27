@@ -494,18 +494,6 @@ export const tools: readonly Source[] = [
       },
     ],
   ),
-  from('Red_Library_Tools', 'R29-01-Dig Tunnel with Pick and Shovel', [
-    {
-      name: 'pick',
-      at: [
-        [1.23, 1.75],
-        [3.35, 4.15],
-        [5.88, 6.62],
-        [7.79, 8.3],
-      ],
-      fade: [0.003, 0.08],
-    },
-  ]),
   from('Red_Library_Water_1', 'R13-57-Heavy Water Gurgles', [
     { name: 'vent-rumble', at: [[2.7, 4.5]], fade: [0.5, 0.4] },
     { name: 'thermal', at: [[0.4, 11]], loop: 1 },
