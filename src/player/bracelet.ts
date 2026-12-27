@@ -27,12 +27,22 @@ export interface Dial {
   readonly low: boolean;
 }
 
+/** Where something of theirs is. */
+export interface Way {
+  readonly name: string;
+  readonly metres: number;
+  /** Clockwise from straight ahead, in sixteenths of a turn, or that it is right over or under them. */
+  readonly turn: number | 'above' | 'below';
+}
+
 export interface BraceletView {
   readonly dials: readonly [Dial, Dial];
   /** Three small readings under the rings, from left to right. */
   readonly foot: readonly [string, string, string];
   /** A few words over the rings. */
   readonly alert: string | null;
+  /** Shown in the place of the few words, while there are none. */
+  readonly way?: Way | null;
   /** Something is running low. The bracelet itself then says so, and not only its face. */
   readonly low: boolean;
 }
@@ -110,6 +120,41 @@ const GOLD = '#ffc27a';
 const ALARM = '#ff7d55';
 const [ON, LOW] = [new Color(LIT), new Color(ALARM)];
 
+/** An arrow, what it points at and how far that is, across the top of the glass. */
+function point(pen: CanvasRenderingContext2D, { name, metres, turn }: Way, wide: number): void {
+  const far = `${String(metres)} m`;
+  write(pen, far, wide - 24, 48, 44, INK, 'right');
+  const room = wide - 24 - pen.measureText(far).width - 20 - 82;
+  pen.save();
+  pen.translate(46, 33);
+  pen.rotate(turn === 'above' ? 0 : turn === 'below' ? Math.PI : (turn * Math.PI) / 8);
+  pen.fillStyle = INK;
+  pen.beginPath();
+  if (typeof turn === 'number') {
+    pen.moveTo(0, -27);
+    pen.lineTo(20, 22);
+    pen.lineTo(0, 11);
+    pen.lineTo(-20, 22);
+  } else {
+    // Flat over a bar: this one is not a direction to turn to.
+    pen.moveTo(0, -24);
+    pen.lineTo(22, 6);
+    pen.lineTo(-22, 6);
+    pen.rect(-22, 13, 44, 7);
+  }
+  pen.fill();
+  pen.restore();
+  const label = name.toUpperCase();
+  write(pen, label, 82, 47, 40, LIT);
+  const size = Math.min(40, (40 * room) / pen.measureText(label).width);
+  if (size === 40) return;
+  // A long name is written smaller, and never over how far it is.
+  pen.fillStyle = GLASS;
+  pen.fillRect(80, 0, wide - 80, 62);
+  write(pen, far, wide - 24, 48, 44, INK, 'right');
+  write(pen, label, 82, 46, size, LIT);
+}
+
 function face() {
   const screen = new Screen('wrist-display', new PlaneGeometry(0.064, 0.046), 512, 368);
   return {
@@ -126,20 +171,21 @@ function face() {
         pen.fillRect(0, 0, wide, high);
       });
     },
-    show({ dials, foot, alert, low: failing }: BraceletView) {
+    show({ dials, foot, alert, way = null, low: failing }: BraceletView) {
       const key = [
         ...dials.flatMap(({ name, level, low }) => [name, Math.ceil(level * 100), low]),
         ...foot,
         alert,
         failing,
+        ...(way ? [way.name, way.metres, way.turn] : []),
       ].join('|');
       screen.show(key, (pen, wide, high) => {
-        const [y, r] = alert ? [176, 78] : [150, 93];
+        const [y, r] = alert || way ? [176, 78] : [150, 93];
         if (alert) {
           pen.fillStyle = failing ? ALARM : LIT;
           pen.fillRect(0, 0, wide, 62);
           write(pen, alert, wide / 2, 46, 44, GLASS, 'center');
-        }
+        } else if (way) point(pen, way, wide);
         for (const [i, { name, level, low }] of dials.entries()) {
           const x = wide * (i ? 0.74 : 0.26);
           const colour = low ? ALARM : i ? GOLD : LIT;

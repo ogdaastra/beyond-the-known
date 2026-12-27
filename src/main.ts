@@ -2136,6 +2136,10 @@ async function boot(): Promise<void> {
         scan: () => scanning(),
         hour: () => (sky ? hourAt(sky.seconds) : null),
         lungs: () => diver?.lungs ?? null,
+        left: () => {
+          const { x, y, z } = render.camera.position;
+          return vehicles?.waiting([x, y, z]) ?? null;
+        },
         handling: (item) => (kit?.items.get(item)?.use?.charge ? 'slot' : null),
         picture: () => menu?.picture ?? atWork?.picture ?? null,
         outside: () => elsewhere(),
