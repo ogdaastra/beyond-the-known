@@ -145,20 +145,19 @@ function store(f: Forge, g: Forge): void {
     const z = (1 - i) * 0.42;
     const x = -0.06;
     const ring = (y: number, high: number, wide = 0.152) =>
-      f.tube(steel, wide, wide, high, 32, { at: [x, y, z], grain: 0 });
-    f.tube(dark, 0.17, 0.18, 0.04, 32, { at: [x, 0.535, z], grain: 0 });
-    f.tube(tint, 0.14, 0.14, 0.5, 32, { at: [x, 0.8, z], grain: 0 });
-    ring(0.575, 0.045);
-    f.tube(cream, 0.143, 0.143, 0.1, 32, { at: [x, 0.7, z], grain: 0 });
+      f.tube(steel, wide, wide, high, 24, { at: [x, y, z], grain: 0 });
+    f.tube(tint, 0.14, 0.14, 0.5, 24, { at: [x, 0.8, z], grain: 0 });
+    ring(0.555, 0.085);
+    f.tube(cream, 0.143, 0.143, 0.1, 24, { at: [x, 0.7, z], grain: 0 });
     ring(1.05, 0.03);
     // A shoulder, a neck, and the pipe from there up into the brow.
-    f.tube(light, 0.06, 0.146, 0.07, 32, { at: [x, 1.1, z], tip: cream, grain: 0 });
-    f.tube(dark, 0.04, 0.04, 0.05, 20, { at: [x, 1.155, z], grain: 0 });
-    f.tube(tint, 0.022, 0.022, 0.16, 14, { at: [x, 1.24, z], grain: 0 });
+    f.tube(light, 0.06, 0.146, 0.07, 24, { at: [x, 1.1, z], tip: cream, grain: 0 });
+    f.tube(dark, 0.04, 0.04, 0.05, 16, { at: [x, 1.155, z], grain: 0 });
+    f.tube(tint, 0.022, 0.022, 0.16, 10, { at: [x, 1.24, z], grain: 0 });
     // How much there is in it.
     f.panel(dark, [0.012, 0.26, 0.032], { at: [x + 0.142, 0.89, z], grain: 0 }, 0.005);
     const full = [0.21, 0.15, 0.18][i] ?? 0.2;
-    g.panel(tint, [0.008, full, 0.014], { at: [x + 0.147, 0.775 + full / 2, z], grain: 0 }, 0.003);
+    g.box(tint, [0.008, full, 0.014], { at: [x + 0.147, 0.775 + full / 2, z], grain: 0 });
   }
   for (const y of [0.62, 1.0])
     f.tube(steel, 0.013, 0.013, 1.37, 12, { at: [0.2, y, 0], turn: across, grain: 0 });
@@ -189,9 +188,9 @@ function stage(f: Forge, g: Forge): void {
     0.003,
   );
   g.box(lit, [0.004, 0.01, 0.05], { at: [face + 0.001, railAt - 0.085, dockAt + 0.02], grain: 0 });
-  f.tube(0x56656d, bedWide + 0.02, bedWide + 0.035, 0.026, 56, { at: [x, y - 0.017, z], grain: 0 });
-  f.tube(0x74858d, bedWide, bedWide, 0.01, 56, { at: [x, y - 0.005, z], grain: 0 });
-  g.hoop(0x9ff3ff, bedWide + 0.01, 0.005, 64, { at: [x, y - 0.004, z], turn: across, grain: 0 });
+  f.tube(0x56656d, bedWide + 0.02, bedWide + 0.035, 0.026, 40, { at: [x, y - 0.017, z], grain: 0 });
+  f.tube(0x74858d, bedWide, bedWide, 0.01, 40, { at: [x, y - 0.005, z], grain: 0 });
+  g.hoop(0x9ff3ff, bedWide + 0.01, 0.005, 40, { at: [x, y - 0.004, z], turn: across, grain: 0 });
 }
 
 /** The brow over the tanks, and the frame round the stage where the hologram stands. */
