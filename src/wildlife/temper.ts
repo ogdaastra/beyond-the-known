@@ -135,6 +135,11 @@ export class Temper {
         if (home > ground + 1.5 || !visitor.near || this.notice < 0.3) {
           this.turn('wary');
           this.notice = Math.min(this.notice, 0.6);
+        } else if (this.clock >= warns && visitor.guard) {
+          // It was about to, and thinks better of it.
+          visitor.guard(at);
+          this.turn('spent');
+          this.notice = 0;
         } else if (this.clock >= warns) {
           this.turn('striking');
           this.act = 'rush';

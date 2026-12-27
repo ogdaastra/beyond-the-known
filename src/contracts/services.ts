@@ -540,6 +540,19 @@ export interface Looming {
   readonly strange?: number;
 }
 
+/** Something so heavy that rock carries it further than water does, to a hand on that rock. */
+export interface Shaker {
+  readonly at: Vec3;
+  /** Metres to the nearest part of it. */
+  readonly far: number;
+  /** Metres after which nothing is left of it in the rock. */
+  readonly carries: number;
+  /** How hard it shoves itself along at this moment, from 0 to 1. */
+  readonly moves: number;
+  /** Feet that came down in this frame, or null while it is too far off to count them. Only for one that has any. */
+  readonly feet?: readonly Vec3[] | null;
+}
+
 /** Teeth, claws, a blunt blow, or something that leaves no mark on anybody. */
 export type Blow = 'bite' | 'rake' | 'knock' | 'numb';
 
