@@ -181,6 +181,8 @@ import { Skimmer } from './expedition/skimmer';
 import { Snapper, subjectOf } from './expedition/snapper';
 import { SurvivalSystem, type Rescue } from './expedition/survival-system';
 import { WayBack } from './expedition/way-back';
+import { Whistling } from './expedition/whistle';
+import { WhistledBack } from './expedition/whistled-back';
 import { ChaseView } from './expedition/chase-view';
 import { craftClass } from './expedition/crafts';
 import { Striders } from './expedition/striders';
@@ -624,6 +626,7 @@ async function boot(): Promise<void> {
   const orbitOnly = params.has('debug') && params.has('orbit');
   /** Where on an animal their hand lies, and how it is taken away. */
   let stroked: () => Vec3 | null = () => null;
+  let followed: () => Vec3 | null = () => null;
   let unhand = () => {};
   const calm = new KeepStill(
     () => !!stroked(),
@@ -1697,6 +1700,19 @@ async function boot(): Promise<void> {
           heaves(strength);
         },
       )),
+      new Whistling({
+        free: () =>
+          !chest?.holding &&
+          !vehicles?.piloted &&
+          !cabs?.driven &&
+          !trapped() &&
+          !waking?.down &&
+          !uiRoot.querySelector(MENU),
+        masked: () => !!hands?.masked,
+        // Inside a home or a hull it stays with them.
+        open: () => !habitats?.here() && !cabs?.sheltered,
+      }),
+      new WhistledBack(() => followed()),
       camp,
       habitats,
       vehicles,
@@ -2191,6 +2207,8 @@ async function boot(): Promise<void> {
       },
     });
     stroked = () => openLife.palm ?? vehicles?.palm ?? null;
+    const nights = new NightLife(senses, sea);
+    followed = nights.whereabouts;
     unhand = () => {
       openLife.letGo();
       vehicles?.letGo();
@@ -2213,7 +2231,7 @@ async function boot(): Promise<void> {
       tenants,
       giants,
       slopes,
-      new NightLife(senses, sea),
+      nights,
       new Dealings(senses, sea, openLife, giants, slopes, shore),
       ...(habitats
         ? [

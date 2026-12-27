@@ -1,3 +1,4 @@
+import { Ear } from './ear';
 import type { Vec3 } from '../contracts';
 import type { Ground } from './land';
 import type { Point } from './round';
@@ -82,6 +83,9 @@ export class Rising {
   }
 }
 
+/** Metres from which they hear a whistle. */
+const SHRILL = 40;
+
 /**
  * Has no eyes, and hears everything. They come to a sound that is slow and small, and go round it.
  * At a loud one every light among them is out before anybody has turned to look.
@@ -95,6 +99,9 @@ export class Hearing {
   /** Round somebody. */
   gathered = 0;
   private quiet = 0;
+  private readonly ear = new Ear(0.12);
+  /** Seconds for which they come to a low whistle, from much further off. */
+  private lured = 0;
   private readonly home: Point;
   private readonly fright: { position: Point; reach: number } = { position: [0, 0, 0], reach: 0 };
   private readonly heard: Fright[] = [];
@@ -118,13 +125,21 @@ export class Hearing {
     const far = visitor.near ? apart(shoal.middle, p) : Infinity;
     const alarmed = around.alarms.some(({ position, reach }) => apart(position, home) < reach + 10);
     this.hushed = false;
-    const shout = (far < 9 + 20 * loud && loud > 0.35) || alarmed;
+    this.lured = max(0, this.lured - dt);
+    const call = this.ear.hear(around.whistles, dt, shoal.middle, SHRILL);
+    if (call === 'falling') {
+      this.lured = 16;
+      this.quiet = max(this.quiet, 2.4);
+    }
+    const shout = (far < 9 + 20 * loud && loud > 0.35) || alarmed || call === 'rising';
     if (shout) {
       this.hushed = this.quiet > -2;
       this.quiet = -7;
     } else this.quiet = min(8, this.quiet + dt);
     const comes =
-      far < 20 && this.quiet > 3 && hypot(p[0] - ground.at[0], p[2] - ground.at[2]) < 34;
+      far < (this.lured ? SHRILL : 20) &&
+      this.quiet > 3 &&
+      hypot(p[0] - ground.at[0], p[2] - ground.at[2]) < 34;
     this.gathered = clamp(this.gathered + (comes ? dt / 5 : -dt / 2.5));
     const pull = 1 - exp(-0.6 * dt);
     const to = comes ? p : ground.at;

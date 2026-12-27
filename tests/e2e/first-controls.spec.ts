@@ -26,7 +26,7 @@ test('a new game shows the controls once, on land and in the sea, and never agai
   await expect(line('Dive')).toHaveText('ControlDive');
   await expect(card).toHaveCount(1);
   await expect(line('Move')).toHaveCount(0);
-  for (const key of ['Control', 'Space', 'l']) {
+  for (const key of ['Control', 'Space', 't', 'l']) {
     await page.keyboard.down(key);
     await page.waitForTimeout(150);
     await page.keyboard.up(key);

@@ -138,7 +138,7 @@ export class LivingLand implements GameSystem {
   private readonly push: [number, number] = [0, 0];
 
   constructor(private readonly senses: LandSenses) {
-    this.around = new Surroundings(senses, this.visitor);
+    this.around = new Surroundings(senses, this.visitor, false);
     this.land = {
       visitor: this.visitor,
       around: this.around,
