@@ -5,6 +5,7 @@ import {
   type CreatureDefinition,
   type GameServices,
   type GameSystem,
+  type Shaker,
   type Looming,
   type Mount,
   type Speaker,
@@ -229,6 +230,25 @@ export class DeepLife implements GameSystem {
       if (level > most && apart(home, this.sea.visitor.position) < THREAT) most = level;
     }
     return most;
+  }
+
+  /** Whatever shakes the ground here as it moves, for a hand that lies on rock. */
+  get shakers(): readonly Shaker[] {
+    const { position } = this.sea.visitor;
+    const { great } = this;
+    const all: Shaker[] = [];
+    if (great && great.far < Infinity)
+      all.push({
+        ...{ at: great.throat, far: great.far, carries: 240 },
+        moves: 0.65 + 0.35 * sin(great.beat),
+      });
+    for (const { walker, seated } of this.cinderbacks)
+      if (seated)
+        all.push({
+          ...{ at: walker.position, far: apart(walker.position, position), carries: 70 },
+          moves: walker.speed / 1.5,
+        });
+    return all;
   }
 
   /** All of them that are near enough to be felt, for the ear. */

@@ -43,6 +43,14 @@ export const narrows: Course = {
   words: (rush) => (rush > 0.6 ? 'Water rushes past.' : 'Gas boils up through the water.'),
 };
 
+/** Under water: the breath of something very large. */
+export const holes: Course = {
+  gentle: 'world/gas-boil-1',
+  rushing: 'world/water-rush-1',
+  loud: [0.26, 0],
+  words: () => 'Air bubbles out of its back.',
+};
+
 /** Running water, near or far. It is one of the ways to find water without seeing it. */
 export class BrookVoice implements SoundLayer {
   private context: AudioContext | null = null;
