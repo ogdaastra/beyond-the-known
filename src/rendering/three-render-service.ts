@@ -41,6 +41,7 @@ import {
   type SurvivalService,
   type WaterSurface,
 } from '../contracts';
+import type { Waves } from '../core';
 
 import { createRelief } from './coast-relief';
 import { createSeaLight } from './sea-light';
@@ -118,6 +119,8 @@ export interface ThreeRenderService extends RenderService {
   /** Light the open world, and keep the daylight out of its caves. */
   enableLand(air: AirChart, under?: AirChart): void;
   setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
+  /** Draws these waves on the open sea from now on. */
+  raiseSea(waves: Waves): void;
   connect(bus: EventBus): void;
   setWeather(weather: Weather): void;
   /** Light the open world from a sky that keeps hours. Call every frame, before `advanceWeather`. */
@@ -556,6 +559,9 @@ export function createThreeRenderService(
     setCockpit(on) {
       view.setCockpit(on);
     },
+    raiseSea(waves) {
+      water.raise(waves);
+    },
     setSeaLamp(lamp) {
       drift.setLamp(lamp);
     },
@@ -637,7 +643,8 @@ export function createThreeRenderService(
     render() {
       if ((window.devicePixelRatio || 1) !== lastDpr) resize();
       seaLight.dive.focus(camera.position.x, camera.position.z, camera.position.y);
-      seaLight.settle(camera.position, immersion);
+      water.ride(camera.position);
+      seaLight.settle(camera.position, immersion, water.lifted(camera.position));
       // Tighten the world view for one beat. Never write the player's
       // orientation or leave a changed projection for aiming or the kit.
       const hold = seaLight.dive.uniforms.stageLight.value.y;
@@ -802,7 +809,8 @@ export function createRenderSystem(
     const land = services?.world.heightAt(x, z, y < -2 ? y : undefined) ?? null;
     if (land === null) return null;
     eye[0] = x;
-    eye[1] = land;
+    // Close under the surface, where waves still count.
+    eye[1] = Math.max(land, -1);
     eye[2] = z;
     return services?.world.sampleWater(eye).surfaceY ?? land;
   };

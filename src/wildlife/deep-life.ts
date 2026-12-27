@@ -5,6 +5,7 @@ import {
   type GameServices,
   type GameSystem,
   type Looming,
+  type Mount,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -23,6 +24,7 @@ import { chance, flat, type Footing, veer, type Walker } from './land';
 import { Latelight } from './latelight';
 import { Listener, type Call } from './listener';
 import type { Senses } from './living-sea';
+import { greatMount } from './mounts';
 import type { Point } from './round';
 import { Saltskate } from './saltskate';
 import { apart, clamp, pose, type Sea } from './sea';
@@ -90,6 +92,8 @@ export class DeepLife implements GameSystem {
   readonly saltskates: Saltskate[] = [];
   readonly listeners: Listener[] = [];
   great: GreatOne | null = null;
+  /** Those that somebody can hold on to. */
+  readonly mounts: Mount[] = [];
   private giant: Mesh<BufferGeometry, MeshStandardMaterial> | null = null;
   private readonly laid = {
     skinSpine: { value: Array.from({ length: LINKS }, () => new Vector3()) },
@@ -158,7 +162,7 @@ export class DeepLife implements GameSystem {
     if (!cast || !services) return;
     this.names.set(habit, one.name);
     if (habit === 'calls_round') {
-      if (round) this.hatch(services, round);
+      if (round) this.hatch(one, services, round);
       cast.offer(habit, one);
       return;
     }
@@ -182,7 +186,7 @@ export class DeepLife implements GameSystem {
     cast.offer(habit, one);
   }
 
-  private hatch({ render }: GameServices, round: readonly Vec3[]): void {
+  private hatch(one: Grown, { render }: GameServices, round: readonly Vec3[]): void {
     const { deep, laid, cast } = this;
     if (!cast) return;
     this.great = new GreatOne({ ...deep, round });
@@ -193,6 +197,7 @@ export class DeepLife implements GameSystem {
     render.add(mesh, 'world');
     enliven(mesh.material, { ...greatLook.hide, uniforms: laid }, cast.time);
     this.giant = mesh;
+    this.mounts.push(greatMount(one, this.great, () => mesh.geometry));
   }
 
   /** The wake of the great one, and the shove from a blow. */

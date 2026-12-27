@@ -164,7 +164,7 @@ export class Pod {
         this.sleep();
         return;
       }
-      p[1] = Math.max(floor + 1, Math.min(-1.4, p[1]));
+      p[1] = Math.max(floor + 1, Math.min(-1.4 - (sea.rough ?? 0), p[1]));
       one.position[0] = p[0];
       one.position[1] = p[1] - PIVOT;
       one.position[2] = p[2];

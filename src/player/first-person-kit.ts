@@ -31,7 +31,7 @@ import { Body, type BodyMotion } from './body';
 import type { Picture } from './bracelet';
 import { CabinLight } from './cabin-light';
 import { DriveScreen } from './drive-screen';
-import { Feeler } from './feeler';
+import { Feeler, type Rest } from './feeler';
 import { makeFieldKit } from './field-kit';
 import { findShape } from './finds';
 import { Hands, type Controls, type WorkStyle } from './hands';
@@ -100,6 +100,19 @@ export interface KitSenses {
   readonly glance?: () => readonly [yaw: number, pitch: number];
 }
 
+/** Hands that hold on to something, which goes where it likes. */
+export interface Clinging {
+  /** They have hold of it now. */
+  readonly on: boolean;
+  /** Hands that have come down on it since the start. */
+  readonly touches: number;
+  readonly rests: readonly [Rest, Rest] | null;
+  /** What belongs among the hands besides them, in the same view. */
+  readonly among: Object3D;
+  /** Lay them out for this frame. */
+  pose(dt: number, toView: (point: Vector3, out: Vector3) => Vector3): void;
+}
+
 export interface KitOptions {
   readonly movement: () => MovementMode;
   readonly reducedMotion: () => boolean;
@@ -135,6 +148,8 @@ export interface KitOptions {
   readonly nerves?: () => { readonly tremble: number; readonly clench: number };
   /** Something has shut on their hand, and does not let go of it. */
   readonly snare?: () => Snare | null;
+  /** Both hands on something that carries them off, or null. */
+  readonly clings?: () => Clinging | null;
   /** The way to the sun, and how much it would dazzle them with no hand before it, or null. */
   readonly sun?: () => { readonly way: Vec3; readonly glare: number } | null;
   /** They have looked into it for too long, and wince. */
@@ -720,7 +735,8 @@ export class FirstPersonKit implements GameSystem {
       motion.landed,
       !!this.mask?.work && hands.grips[0] > 0.5,
     );
-    const loose = !still && !this.engaged && !within && !own?.motion.edge;
+    const clings = options.clings?.() ?? null;
+    const loose = !still && !this.engaged && !within && !own?.motion.edge && !clings?.on;
     this.cover(
       step,
       // What the right hand does with a tool is no matter for this one.
@@ -740,6 +756,11 @@ export class FirstPersonKit implements GameSystem {
       mode !== 'airborne' && motion.run < 0.6,
     );
     this.feelRound(step, loose && !options.lowered?.());
+    if (clings && !clings.among.parent) this.veil.parent?.add(clings.among);
+    clings?.pose(step, (point, out) => this.toView(point, out));
+    const rests = clings?.rests ?? this.feeler.palms;
+    motion.touches += clings?.touches ?? 0;
+    if (clings?.on) motion.touch = 0.75;
     const { tremble = 0, clench = 0 } = options.nerves?.() ?? {};
     this.fast += (Number(!!snare) - this.fast) * (1 - Math.exp(-14 * step));
     this.ensnare(snare);
@@ -773,7 +794,7 @@ export class FirstPersonKit implements GameSystem {
       share: options.share?.() ?? 1,
       mask: this.mask?.work ?? null,
       snare: snare?.snared ?? null,
-      rests: this.feeler.palms,
+      rests,
       shade: this.shade,
       tremble,
       clench,
@@ -792,7 +813,7 @@ export class FirstPersonKit implements GameSystem {
       (1 - this.fast) *
         (1 - smooth(wrist?.raise ?? 0) * (0.4 + 0.05 * (wrist?.level ?? 0))) *
         (1 - Math.max(...hands.grips)) *
-        (1 - 0.85 * Math.max(...this.feeler.palms.map((palm) => palm.amount))) *
+        (1 - 0.85 * Math.max(...rests.map(({ amount }) => amount))) *
         (1 - 0.6 * this.shade.amount) *
         (1 - 0.75 * hands.sighted),
     );

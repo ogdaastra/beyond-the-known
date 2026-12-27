@@ -42,6 +42,8 @@ export class Bloom {
   private readonly light = { value: 0 };
   private readonly wave = { value: 0 };
   private readonly tall = { value: 720 };
+  /** The highest that any of it comes. */
+  private readonly top = { value: -0.15 };
   private readonly rooms = Array.from({ length: ROOMS }, () => new Matrix4());
   private readonly roomCount = { value: 0 };
   private readonly last: Point = [0, -1e4, 0];
@@ -74,13 +76,13 @@ export class Bloom {
       uniforms: {
         ...UniformsUtils.clone(UniformsLib.fog),
         ...{ centre: this.centre, wide: this.wide, time: this.time, light: this.light },
-        ...{ wave: this.wave, tall: this.tall, touched: { value: this.touched } },
+        ...{ wave: this.wave, tall: this.tall, top: this.top, touched: { value: this.touched } },
         ...{ rooms: { value: this.rooms }, roomCount: this.roomCount },
       },
       vertexShader: /* glsl */ `
         attribute vec4 seat;
         uniform vec3 centre, wide;
-        uniform float time, light, wave, tall;
+        uniform float time, light, wave, tall, top;
         uniform vec4 touched[${String(TRAIL)}];
         uniform mat4 rooms[${String(ROOMS)}]; // From the world to a box of half size one.
         uniform int roomCount;
@@ -110,7 +112,7 @@ export class Bloom {
           }
           vec4 view = viewMatrix * vec4(at, 1.0);
           away = -view.z;
-          glow *= light * smoothstep(0.3, 1.3, away) * step(at.y, -0.15);
+          glow *= light * smoothstep(0.3, 1.3, away) * step(at.y, top);
           float size = 0.035 + 0.04 * seat.w * seat.w + 0.035 * min(1.5, glow);
           gl_PointSize = clamp(size * projectionMatrix[1][1] * tall / max(0.1, away), 1.5, 16.0);
           gl_Position = glow > 0.004 ? projectionMatrix * view : vec4(2.0, 2.0, 2.0, 1.0);
@@ -197,6 +199,7 @@ export class Bloom {
     const { visitor } = sea;
     this.time.value = sea.time;
     this.tall.value = tall;
+    this.top.value = -0.15 - (sea.rough ?? 0);
     let best: Ground | null = null;
     let least = NEAR;
     for (const one of this.grounds) {

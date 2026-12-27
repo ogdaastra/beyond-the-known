@@ -5,8 +5,6 @@ import type { Sky } from './world/sky';
 interface Around {
   /** In a room, a cabin or a cave. */
   readonly walls: (at: Vec3) => boolean;
-  /** Somebody who asked for less movement. */
-  readonly still: () => boolean;
 }
 
 const { cos, exp, min, sin } = Math;
@@ -19,12 +17,10 @@ const looks = [
   { aside: -0.4, up: 0.02, counts: 0.25 },
 ] as const;
 const AGAIN = 0.09;
-/** Less of the sky than this can be seen from under a ledge or in a cave. */
-const COVERED = 0.3;
 
 /**
  * What the weather does to whoever is out in it: the wind in their ears, which any rock between them
- * and it keeps off, and storm waves, which only reach so far down.
+ * and it keeps off.
  */
 export class OpenAir implements GameSystem {
   readonly id = 'open-air';
@@ -47,12 +43,6 @@ export class OpenAir implements GameSystem {
     private readonly around: Around,
   ) {
     audio.attach(this.ears);
-  }
-
-  /** For the swimmer. Waves do not get into a cave. */
-  toss(at: Vec3, depth: number, out: [number, number, number]): boolean {
-    if (this.open < COVERED) return false;
-    return this.sky.tossAt(at, depth, this.around.still(), out);
   }
 
   update(dt: number): void {

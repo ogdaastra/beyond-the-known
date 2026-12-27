@@ -13,10 +13,12 @@ import {
   regionId,
   puzzleId,
   saveSlotId,
+  type DiscoveryId,
   type EntityId,
   type GameEventMap,
   type GameServices,
   type GameSystem,
+  type Mount,
   type Looming,
   type ItemDefinition,
   type PuzzleId,
@@ -74,6 +76,7 @@ import {
 } from './persistence';
 import { IndexedDBStore } from './persistence/slot-store';
 import { Fingertrap } from './player/fingertrap';
+import { Hitch } from './player/hitch';
 import { FirstPersonKit } from './player/first-person-kit';
 import { HeadMotion } from './player/head-motion';
 import { BrowserInput, FirstPersonController, KeepStill } from './player';
@@ -146,6 +149,7 @@ import { HandTools } from './expedition/hand-tools';
 import { ToolCell } from './expedition/tool-cell';
 import { LabPage } from './expedition/home-benches';
 import type { Home } from './expedition/habitats';
+import { Breakers } from './expedition/breakers';
 import { Horizons, type Shipyard } from './expedition/horizons';
 import { FurnishPage, RefitPage } from './expedition/refit-page';
 import { findLook } from './expedition/find-look';
@@ -221,6 +225,7 @@ import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
 import { OpenAir } from './open-air';
+import { StormSea } from './storm-sea';
 import { Feeling } from './feeling';
 import { Nerves } from './nerves';
 import { quietSea } from './quiet-sea';
@@ -268,6 +273,7 @@ declare global {
       cityLife?: CityLife;
       farLife?: FarLife;
       deepLife?: DeepLife;
+      hitch?: Hitch;
       openLife?: OpenLife;
       giantLife?: GiantLife;
       dealings?: Dealings;
@@ -606,6 +612,8 @@ async function boot(): Promise<void> {
   let trap: Fingertrap | undefined;
   /** Nothing else can be done with a hand in a clam. */
   const trapped = () => (trap?.hold ?? 0) > 0.5;
+  /** Something very large that they hold on to, or could. */
+  let hitch: Hitch | undefined;
   const orbit = createDebugOrbitCameraSystem();
   const interaction = new InteractionSystem(
     undefined,
@@ -618,7 +626,10 @@ async function boot(): Promise<void> {
           ? !vehicles.scans || 'scan'
           : seat?.taken
             ? !!cabs?.hands || 'scan'
-            : (cabs?.hands ?? false),
+            : // There is a lot to be seen from the back of something, and nothing to be reached.
+              hitch?.on
+              ? hitch.telling || 'scan'
+              : (cabs?.hands ?? false),
     () => seat?.aim() ?? cabs?.aim() ?? null,
   );
   const shelfControl =
@@ -686,7 +697,7 @@ async function boot(): Promise<void> {
       kit.survival.oneLife = oneLife;
     },
   };
-  let openAir: OpenAir | undefined;
+  let stormSea: StormSea | undefined;
   const player: FirstPersonController = new FirstPersonController(
     streamed
       ? {
@@ -694,14 +705,16 @@ async function boot(): Promise<void> {
           hasReserve: () => gear.reserve,
           ...(suit && { suit: () => suit }),
           gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
-          toss: (at, depth, out) => openAir?.toss(at, depth, out) ?? false,
+          toss: (at, depth, out) => stormSea?.toss(at, depth, out) ?? null,
+          borne: (feet, out) => vehicles?.borne(feet, out) ?? false,
           shove: () => land?.shove ?? townsfolk?.shove ?? null,
           // It does not pull while their hands are on their mask, or on a tool.
           ...(skimmer && {
-            drive: () => (hands?.masking || hands?.atWork ? null : skimmer.hand()),
+            drive: () => (hands?.masking || hands?.atWork || hitch?.on ? null : skimmer.hand()),
           }),
           still: () => Math.max(calm.amount, trap?.hold ?? 0),
           drawn: (now) => trap?.drawn(now) ?? null,
+          clings: (now) => hitch?.drawn(now) ?? null,
           ride: () => vehicles?.ride() ?? cabs?.ride() ?? cityParts?.lifts.ride() ?? null,
           // Air that rises under somebody sets them down as gently as a ladder would.
           onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
@@ -1043,6 +1056,7 @@ async function boot(): Promise<void> {
   let fear = () => 0;
   let nerves = () => ({ fear: 0, struck: Infinity });
   let looming: () => readonly Looming[] = () => [];
+  let washed: (hard: number) => void = () => undefined;
   let heartbeat: BodyVoice | undefined;
   /** Their chest pulls for air that it is not given. */
   let heaves: (strength: number) => void = () => undefined;
@@ -1678,7 +1692,9 @@ async function boot(): Promise<void> {
       scanInFocus: () => interaction.scanInFocus,
       work: () => {
         const work = tools?.view(clock.elapsed) ?? { stroke: null, tool: null };
-        return { ...work, drive: wall?.view ?? snapper?.view ?? skimmer?.view ?? null };
+        // What carries them goes on by itself, so they can let go of it for a picture.
+        const drive = snapper?.view ?? (hitch?.on ? null : (wall?.view ?? skimmer?.view)) ?? null;
+        return { ...work, drive };
       },
       bare: () => !!kit?.bareHanded,
       senses: {
@@ -1706,6 +1722,7 @@ async function boot(): Promise<void> {
       door: () => vehicles?.door() ?? cabs?.door() ?? null,
       nerves: () => shaken,
       snare: () => trap?.snare ?? null,
+      clings: () => hitch ?? null,
       sun: () => (sky ? { way: sky.sun, glare: lids?.dazzled ?? 0 } : null),
       winces: () => {
         lids?.wince();
@@ -1720,7 +1737,7 @@ async function boot(): Promise<void> {
       () =>
         (settings.values.headMotion / 100) *
         (1 - (maker?.near ?? 0)) *
-        (1 - Math.max(calm.amount, trap?.hold ?? 0)),
+        (1 - Math.max(calm.amount, trap?.hold ?? 0, hitch?.given ?? 0)),
       regard.glance,
     );
     const hearing = new Ears(audio, housed);
@@ -1737,9 +1754,13 @@ async function boot(): Promise<void> {
       },
       scan: () => scanning(),
       strokes: () => !!stroked(),
+      carrier: () => hitch?.carrier ?? null,
       looming: () => looming(),
       indoors: () => !!habitats?.here(),
     });
+    washed = (hard) => {
+      feeling.washed(hard);
+    };
     if (heartbeat)
       heartbeat.beats = (wait, rate, loud) => {
         feeling.beat(wait, rate, loud);
@@ -1754,6 +1775,7 @@ async function boot(): Promise<void> {
     shaken.onShock((what, strength) => {
       feeling.shock(what, strength);
       if (what === 'blow') calm.end();
+      if (what === 'blow') hitch?.release();
       if (what === 'blow') hearing.struck(strength);
       if (what === 'blow') chest?.lose();
       // Whoever has a hand in a clam does nothing but look at it.
@@ -1926,26 +1948,33 @@ async function boot(): Promise<void> {
       stones: [...fins, ...roofFins].map(([x, z, half]) => ({ at: [x, z], half })),
       cups: cupPlaces,
     });
+    /** An animal that something can be done with, and that can be scanned while they are at it. */
+    const offered = (
+      verb: 'pet' | 'cling',
+      text: string,
+      id: EntityId,
+      find: DiscoveryId | null | undefined,
+      site: Parameters<typeof interaction.register>[2],
+    ) => {
+      const offScan = find ? scanner.register(id, find) : undefined;
+      const offFocus = interaction.register(id, verb, site, () => ({
+        text,
+        name: find && discovery.isRecorded(find) ? content.discovery(find)?.title : undefined,
+        scan: find && !discovery.isRecorded(find) ? 'Scan' : undefined,
+      }));
+      const offRecord = bus.on('discovery:recorded', (fresh) => {
+        if (fresh.discovery === find) interaction.relabel();
+      });
+      return () => {
+        offRecord();
+        offFocus();
+        offScan?.();
+      };
+    };
     const openLife = new OpenLife(
       {
         ...senses,
-        stroke: (id, find, site) => {
-          const offScan = find ? scanner.register(id, find) : undefined;
-          const offFocus = interaction.register(id, 'pet', site, () => ({
-            text: 'Pet',
-            name: find && discovery.isRecorded(find) ? content.discovery(find)?.title : undefined,
-            // It holds still to be scanned as well.
-            scan: find && !discovery.isRecorded(find) ? 'Scan' : undefined,
-          }));
-          const offRecord = bus.on('discovery:recorded', (fresh) => {
-            if (fresh.discovery === find) interaction.relabel();
-          });
-          return () => {
-            offRecord();
-            offFocus();
-            offScan?.();
-          };
-        },
+        stroke: (id, find, site) => offered('pet', 'Pet', id, find, site),
         accept: (id, site) => interaction.register(id, 'use', site, () => ({ text: 'Take it' })),
         ...(kit && { presents: new Keepsakes(kit, render) }),
       },
@@ -1955,6 +1984,44 @@ async function boot(): Promise<void> {
     tenants = new Tenants(sea, openLife);
     const giants = new GiantLife(senses, sea);
     const slopes = new SlopeLife(senses, sea);
+    const depths = soundingLife(senses, sea.sea);
+    let carriers: readonly Mount[] | undefined;
+    hitch = new Hitch({
+      mounts: () => (carriers ??= [...sea.mounts, ...giants.mounts, ...depths.mounts]),
+      movement: () => player.movementMode,
+      busy: () =>
+        !!builder?.active ||
+        !!stroked() ||
+        trapped() ||
+        !!hands?.atWork ||
+        !!hands?.masking ||
+        !!vehicles?.active ||
+        !!cabs?.aboard ||
+        !!seat?.taken,
+      needed: () => {
+        const camera = !!snapper?.view;
+        return [
+          camera || !!hands?.glancing,
+          camera || input.isDown('scan') || input.isDown('use_equipment') || !!hands?.atWork,
+        ];
+      },
+      still: senses.still,
+      rated: () => kit?.survival.rated ?? Infinity,
+      share: () => settings.values.headMotion / 100,
+      offer: (id, find, position) =>
+        offered('cling', 'Hold on', id, find, {
+          position,
+          radius: 5,
+          aim: 0,
+          girth: 1,
+        }),
+      turn: (yaw, pitch) => {
+        player.turn(yaw, pitch);
+      },
+      fling: (velocity) => {
+        player.fling(velocity);
+      },
+    });
     stroked = () => openLife.palm;
     unhand = () => {
       openLife.letGo();
@@ -1971,8 +2038,9 @@ async function boot(): Promise<void> {
       shore,
       townsfolk,
       new FarLife(senses, shore.land),
-      soundingLife(senses, sea.sea),
+      depths,
       openLife,
+      hitch,
       tenants,
       giants,
       slopes,
@@ -2024,8 +2092,21 @@ async function boot(): Promise<void> {
           !!(kit && enclosureAt(kit, at)),
         still: () => settings.values.reducedMotion,
       };
-      openAir = new OpenAir(sky, audio, services, around);
-      systems.push(localWeather(sky, audio, services, around), openAir);
+      const breakers = new Breakers(around.still);
+      stormSea = new StormSea(sky, {
+        still: around.still,
+        lee: () => vessels?.lee ?? null,
+        struck: (hard, at) => {
+          washed(hard);
+          breakers.struck(hard, at);
+        },
+      });
+      systems.push(
+        localWeather(sky, audio, services, around),
+        new OpenAir(sky, audio, services, around),
+        stormSea,
+        breakers,
+      );
     }
     if (music && kit && ears) {
       const sea = systems.find((system) => system instanceof LivingSea);
@@ -2172,6 +2253,7 @@ async function startScene(
     const dealings = systems.find((system) => system instanceof Dealings);
     const windowLife = systems.find((system) => system instanceof WindowLife);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
+    const hitch = systems.find((system) => system instanceof Hitch);
     const bellLines = systems.find((system) => system instanceof BellLines);
     const bellows = systems.find((system) => system instanceof Bellows);
     const snapper = systems.find((system) => system instanceof Snapper);
@@ -2191,6 +2273,7 @@ async function startScene(
       ...(deepLife && { deepLife }),
       ...(openLife && { openLife }),
       ...(giantLife && { giantLife }),
+      ...(hitch && { hitch }),
       ...(dealings && { dealings }),
       ...(windowLife && { windowLife }),
       ...(slopeLife && { slopeLife }),

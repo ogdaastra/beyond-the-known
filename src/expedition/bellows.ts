@@ -159,7 +159,7 @@ export class Bellows implements GameSystem {
 
   /** Metres of water over a place on the bed. */
   private over({ world }: GameServices, [x, y, z]: Vec3): number {
-    const { surfaceY, submerged } = world.sampleWater([x, y + 0.3, z]);
+    const { surfaceY, submerged } = world.sampleWater([x, y + 0.3, z], true);
     return submerged && surfaceY !== null ? surfaceY - y : 0;
   }
 

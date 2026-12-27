@@ -228,6 +228,7 @@ export class Snapper implements GameSystem {
   /** The key of the habitat builder, once it is sure that it was not meant for this. */
   builds = false;
   private services: Services | null = null;
+  private off: () => void = () => undefined;
   private model: Model | null = null;
   private lift = 0;
   /** Seconds since the last picture, and since a press that could not be answered yet. */
@@ -252,6 +253,10 @@ export class Snapper implements GameSystem {
 
   init(services: Services): void {
     this.services = services;
+    // It takes both hands to get hold of anything alive. Once they have it, the camera can come out.
+    this.off = services.bus.on('interaction:performed', ({ verb }) => {
+      if (verb === 'cling' && this.out) this.kit.holdBoth(null);
+    });
   }
 
   get carried(): boolean {
@@ -433,6 +438,7 @@ export class Snapper implements GameSystem {
   dispose(): void {
     this.model?.dispose();
     this.model = null;
+    this.off();
     this.services = null;
   }
 }

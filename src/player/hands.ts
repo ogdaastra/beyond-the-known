@@ -490,9 +490,11 @@ export class Hands {
     const bare = !!scene.bare;
     // Whoever takes a hand off the drive, or has nothing in either, pulls with the other one empty.
     const pulls = work !== null && style === 'pull' && (bare || !!drive);
+    const rides = !!scene.rests?.[1].firm && scene.rests[1].held;
     const empty =
       !using &&
-      ((pulls && !scene.kept) ||
+      (rides ||
+        (pulls && !scene.kept) ||
         (work === null &&
           (both || (!scene.kept && (bare || this.busy > 0 || scene.level * scene.look > 0.4)))));
     const pace = (scene.ledge ? 2.6 : both ? 1.9 : 1) / STOW;
@@ -1010,13 +1012,15 @@ export class Hands {
       const lifted = playing && (i ? playing.gesture.right : playing.gesture.left);
       const reads = !i && scene.look > 0;
       const free = !lifted && !reads && !scene.snare;
-      const holds = this.seated[i] || (this.towed > IN_HAND && free);
+      const rest = scene.rests?.[i];
+      const clings = !!rest?.firm && rest.held && rest.amount > 0.5;
+      const holds = this.seated[i] || ((this.towed > IN_HAND || clings) && free);
       this.clasps[i] = holds ? this.clasps[i] + dt : 0;
       const pass = still || (i === 1 && this.tight > 0.5) ? 1 : 0;
       // A hand that has hold of the mask goes with it, and does not trail behind it.
       // Nor do hands on the drive, which would be left in front of them on its own.
       // One that lies on a wall stays there while they look about.
-      const laid = scene.rests?.[i].amount ?? 0;
+      const laid = rest?.amount ?? 0;
       const slack = i ? 1 : 1 - 0.68 * smooth(this.limp);
       const fast =
         900 * Math.max(this.grips[i], this.caught[i]) ** 2 +

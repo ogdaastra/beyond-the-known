@@ -1,0 +1,29 @@
+import type { BufferGeometry } from 'three';
+import type { DiscoveryId, EntityId } from './ids';
+
+/**
+ * A gentle animal that is large enough to carry somebody. It knows nothing about them. Its body at
+ * rest has its nose at the largest z and its back up, in metres.
+ */
+export interface Mount {
+  /** Its kind, as the content calls it. There may be several of a kind. */
+  readonly kind: EntityId;
+  /** What a scan of it tells, if anything. */
+  readonly find: DiscoveryId | null;
+  /** Metres from the explorer to the nearest part of it, or Infinity while nobody can get on. */
+  readonly far: number;
+  /** The skin at rest. The `limb` of a point is more than 0 on anything that moves by itself. */
+  skin(): BufferGeometry;
+  /** Where there is something to hold on to: from z, back to z, and so far to either side. */
+  readonly back: {
+    readonly fore: number;
+    readonly aft: number;
+    readonly wide: number;
+  };
+  /** How the names of its sounds begin. Whoever holds on to it feels them. */
+  readonly voices: readonly string[];
+  /** Radians through its stroke. */
+  readonly beat: number;
+  /** Where a point of the body at rest is now, in the world. */
+  place(x: number, y: number, z: number, out: [number, number, number]): void;
+}
