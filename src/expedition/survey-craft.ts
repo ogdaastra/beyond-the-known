@@ -594,7 +594,7 @@ export class SurveyCraft implements GameSystem {
     const { kit } = this;
     const done = kit.tend(kit.charger);
     const refused = typeof done === 'string';
-    if (refused) bus.emit('ui:notification', { kind: 'system', text: done });
+    if (refused) bus.emit('ui:notification', { kind: 'answer', text: done });
     else kit.charger = done.cells;
     const [x, y, z] = [0, 1, 2].map((i) => (craftOrigin[i] ?? 0) + (chargerPlace[i] ?? 0));
     bus.emit('audio:cue', {

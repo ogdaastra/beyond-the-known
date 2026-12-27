@@ -330,11 +330,11 @@ export class Row {
       const goal = this.slot(i);
       const off = flat(one.position, goal);
       if (this.waiting) {
-        one.heading += veer(one.heading, lee) * (1 - Math.exp(-0.7 * dt));
+        one.steer(lee, dt, 0.7);
         one.halt(dt);
       } else if (off > 0.35) one.walk(land, dt, goal, Math.min(0.75, 0.2 + off * 0.35), 1.3);
       else {
-        one.heading += veer(one.heading, this.course) * (1 - Math.exp(-0.6 * dt));
+        one.steer(this.course, dt, 0.6);
         one.halt(dt);
       }
       one.step(dt, 0.15, 0.4, 0.68);

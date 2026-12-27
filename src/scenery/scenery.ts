@@ -95,6 +95,10 @@ const ABOUT = 72;
 const AHEAD = 130;
 /** Nothing hangs lower than this over a floor, so that nobody has to walk through it. */
 const HEADROOM = 2.2;
+/** Metres over the ground that a room can reach. What grows higher than that has space over it. */
+const ROOF = 6;
+/** The shares of its height for which it is known how far to its sides a shape reaches. */
+const BANDS = 12;
 /** A floor this far under another is a level of its own. */
 const LEVEL = 2.4;
 /** How much of it each preset grows, how far off it is drawn, and how far the full shapes last. */
@@ -205,6 +209,8 @@ interface Bed {
   readonly span: number;
   /** The same to its sides only, which is less for whatever is long and thin. */
   readonly across: number;
+  /** The same for as much of it as stands under each share of its height, from the ground up. */
+  readonly girths: readonly number[];
   /** Whether it hangs straight down, so that it never reaches further to a side than that. */
   readonly hangs: boolean;
   /** Metres past the corner of a square that one standing in it can reach. */
@@ -247,6 +253,8 @@ interface Round {
 export interface Built {
   readonly position: Vec3;
   readonly size: number;
+  /** People live in it, so not even a leaf may reach in through a wall. */
+  readonly lived?: true;
 }
 
 /** A place under the land, or under the bed of the sea. There can be several, one below the other. */
@@ -531,8 +539,13 @@ export class Scenery implements GameSystem {
     const { center, radius } = form.boundingSphere ?? new Sphere();
     const points = form.getAttribute('position');
     let across = 0;
-    for (let i = 0; i < points.count; i++)
-      across = Math.max(across, Math.hypot(points.getX(i), points.getZ(i)));
+    const girths = new Array<number>(BANDS).fill(0);
+    for (let i = 0; i < points.count; i++) {
+      const out = Math.hypot(points.getX(i), points.getZ(i));
+      across = Math.max(across, out);
+      const band = Math.min(BANDS - 1, Math.max(0, Math.floor(points.getY(i) * BANDS)));
+      for (let b = band; b < BANDS; b++) girths[b] = Math.max(girths[b] ?? 0, out);
+    }
     const bed: Bed = {
       ...own,
       material,
@@ -540,6 +553,7 @@ export class Scenery implements GameSystem {
       plain,
       span: 1.15 * (center.length() + radius),
       across,
+      girths,
       hangs: widest > 0,
       lean: Math.max(LEAN, across * widest),
       close: new Float32Array(0),
@@ -1106,12 +1120,11 @@ export class Scenery implements GameSystem {
     const { built } = this;
     const beside = built.filter((room) => isBeside(plot, room));
     const all = plot.grown ?? [];
-    const inside = (x: number, z: number, wide: number) =>
-      beside.some(
-        ({ position, size }) =>
-          Math.hypot(position[0] - x, position[2] - z) <
-          size * 1.32 + 0.4 + Math.min(1, wide * 0.4),
-      );
+    const inside = (x: number, z: number, wide: number, leaves = 0) =>
+      beside.some(({ position, size, lived }) => {
+        const spare = Math.max(Math.min(1, wide * 0.4), lived ? leaves : 0);
+        return Math.hypot(position[0] - x, position[2] - z) < size * 1.32 + 0.4 + spare;
+      });
     plot.firm = kinds.map(() => 0);
     for (const solid of plot.solids) {
       const { elements } = solid.pose;
@@ -1124,13 +1137,18 @@ export class Scenery implements GameSystem {
       plot.shown = all;
       return;
     }
-    plot.shown = all.map((rows) => {
+    plot.shown = all.map((rows, k) => {
       if (!rows) return null;
+      const { stance } = kinds[k] ?? {};
+      const girths = !stance || stance === 'up' ? this.beds[k]?.girths : undefined;
       const kept: number[] = [];
       for (let i = 0; i < rows.length; i += 16) {
         const [x, z] = [rows[i + 12] ?? 0, rows[i + 14] ?? 0];
         const wide = Math.hypot(rows[i] ?? 0, rows[i + 1] ?? 0, rows[i + 2] ?? 0);
-        if (!inside(x, z, wide)) kept.push(...rows.subarray(i, i + 16));
+        const tall = Math.hypot(rows[i + 4] ?? 0, rows[i + 5] ?? 0, rows[i + 6] ?? 0);
+        const band = Math.min(BANDS - 1, Math.floor((ROOF / tall) * BANDS));
+        const leaves = wide * (girths?.[band] ?? 0);
+        if (!inside(x, z, wide, leaves)) kept.push(...rows.subarray(i, i + 16));
       }
       return kept.length ? new Float32Array(kept) : null;
     });
@@ -1187,7 +1205,7 @@ export class Scenery implements GameSystem {
     if (built.length === this.rooms.size && built.every((room) => this.rooms.has(keyOf(room))))
       return;
     const before = this.rooms;
-    this.built = built.map(({ position, size }) => ({ position: [...position], size }));
+    this.built = built.map((room) => ({ ...room, position: [...room.position] }));
     this.rooms = new Map(this.built.map((room) => [keyOf(room), room]));
     // Only the squares beside one that came or went.
     const changed = [

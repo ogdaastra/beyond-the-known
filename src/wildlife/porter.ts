@@ -245,8 +245,8 @@ export class Porter {
         if (goes && Math.hypot(x - one.position[0], z - one.position[2]) > 0.05)
           one.walk(land, dt, [x, p[1], z], pace * 1.5, 7);
         else {
+          one.steer(first.heading, dt, 3);
           one.halt(dt);
-          one.heading += veer(one.heading, first.heading) * (1 - Math.exp(-3 * dt));
         }
         one.lie(land, 0.13);
       }
