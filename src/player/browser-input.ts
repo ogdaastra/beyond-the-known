@@ -1,6 +1,7 @@
 import type { GameClock, InputAction, InputDevice, InputService, Vec2 } from '../contracts';
-import { BESIDE, MENU, onPad } from '../core';
+import { BESIDE, HELD_DOWN, MENU, onPad } from '../core';
 import { DEFAULT_BINDINGS } from './default-bindings';
+import { FLIGHT, inFlight } from './flight-bindings';
 import { Gamepads, type PadMenu } from './gamepad';
 
 const actions = Object.keys(DEFAULT_BINDINGS) as InputAction[];
@@ -24,6 +25,13 @@ const ways: Partial<Record<InputAction, readonly [axis: 0 | 1, sign: 1 | -1]>> =
   move_forward: [1, 1],
   move_back: [1, -1],
 };
+/** And for whoever flies by hand: pulled back, the nose comes up. */
+const flight: typeof ways = {
+  roll_right: [0, 1],
+  roll_left: [0, -1],
+  pitch_down: [1, 1],
+  pitch_up: [1, -1],
+};
 /** A stick counts as a key that is held from here on. */
 const HELD = 0.4;
 /** A hand on the desk moves the mouse a little. More pixels than this at once are meant. */
@@ -31,6 +39,8 @@ const NUDGE = 3;
 /** Nor does a worn stick on a pad that lies on the desk count, short of these. */
 const PUSH = 0.4;
 const SWEEP = 160;
+/** Seconds up to which a button that can also be held down is only clicked. */
+const CLICK = 0.22;
 
 /** Milliseconds after a finger has left the screen in which a mouse that moves is only its echo. */
 const ECHO = 800;
@@ -57,6 +67,10 @@ export interface PadOptions {
 /** Events between ticks belong to the next frame. Every reader sees the same edges and look. */
 export class BrowserInput implements InputService {
   private readonly layout = { ...DEFAULT_BINDINGS };
+  /** What the keys do for as long as somebody flies by hand. */
+  private flown: Readonly<Record<InputAction, readonly string[]>> | null = null;
+  /** A button that is either clicked or held down, and for how long it has been down so far. */
+  private waiting: { code: string; for: number } | null = null;
   private readonly held = new Set<string>();
   private readonly pressed = new Map<InputAction, number>();
   private readonly delta: [number, number] = [0, 0];
@@ -182,7 +196,8 @@ export class BrowserInput implements InputService {
         if (event.code === 'Tab' && !this.pointerLocked) return;
         // An open dialog closes with Escape, wherever in it the focus is.
         if (event.code === 'Escape' && doc.querySelector('dialog[open]')) return;
-        if (!actions.some((action) => this.layout[action].includes(event.code))) return;
+        const keys = this.inUse();
+        if (!actions.some((action) => keys[action].includes(event.code))) return;
         // Engine tools listen on window and ignore already-cancelled key events.
         if (!this.layout.debug_menu.includes(event.code)) event.preventDefault();
         if (!event.repeat) this.press(event.code);
@@ -249,7 +264,7 @@ export class BrowserInput implements InputService {
     },
     press: (actions, down) => {
       const codes = actions.flatMap((action) => {
-        const all = this.layout[action];
+        const all = this.inUse()[action];
         return all.find((code) => !onPad(code)) ?? all[0] ?? [];
       });
       for (const code of new Set(codes)) this.send(down ? 'keydown' : 'keyup', code);
@@ -287,10 +302,22 @@ export class BrowserInput implements InputService {
             this.held.delete(code);
             return;
           }
-          send('keydown', code);
+          if (this.flown && this.does(code + HELD_DOWN)) this.waiting = { code, for: 0 };
+          else send('keydown', code);
         },
         up: (code) => {
-          if (this.layout.sprint.includes(code) && this.held.has(code) && this.onTheirWay())
+          if (this.waiting?.code === code) {
+            const short = this.waiting.for < CLICK;
+            this.waiting = null;
+            if (short) send('keydown', code);
+            else send('keyup', code + HELD_DOWN);
+          }
+          if (
+            !this.flown &&
+            this.layout.sprint.includes(code) &&
+            this.held.has(code) &&
+            this.onTheirWay()
+          )
             this.running = code;
           else send('keyup', code);
         },
@@ -300,6 +327,12 @@ export class BrowserInput implements InputService {
             !!this.pads?.move.some((far) => Math.abs(far) > PUSH);
           if (meant) this.take('pad');
           else if (this.hands !== 'pad') return;
+          const { waiting } = this;
+          if (waiting) {
+            const before = waiting.for;
+            waiting.for += dt;
+            if (before < CLICK && waiting.for >= CLICK) send('keydown', waiting.code + HELD_DOWN);
+          }
           if (this.running && !this.onTheirWay()) {
             this.held.delete(this.running);
             this.running = null;
@@ -343,7 +376,7 @@ export class BrowserInput implements InputService {
 
   /** How far the left stick, or the one on the screen, is pushed the way of an action. A dialog may have the use of it. */
   private push(action: InputAction): number {
-    const way = ways[action];
+    const way = (this.flown ? flight : ways)[action];
     if (!way || this.hands === 'keys') return 0;
     const stick = this.hands === 'pad' ? this.pads?.move : this.thumb;
     const far = (stick?.[way[0]] ?? 0) * way[1];
@@ -361,14 +394,24 @@ export class BrowserInput implements InputService {
       // One that hangs beside them takes nothing from them but the mouse.
       (target.closest(BESIDE)
         ? code === 'Space' || !controls.test(code)
-        : !controls.test(code) && legs.some((action) => this.layout[action].includes(code)))
+        : !controls.test(code) && this.walked(code))
     );
+  }
+
+  /** Whether a key moves them, or whatever they fly. */
+  private walked(code: string): boolean {
+    const keys = this.inUse();
+    return [...legs, ...(this.flown ? FLIGHT : [])].some((action) => keys[action].includes(code));
+  }
+  /** Whether a key does anything right now. */
+  private does(code: string): boolean {
+    return Object.values(this.inUse()).some((codes) => codes.includes(code));
   }
 
   /** The pointer is gone. Whoever is on their way stays on it when their legs are still theirs. */
   private release(): void {
     const kept = this.canvas.ownerDocument.querySelector('[data-walk]')
-      ? [...this.held].filter((code) => legs.some((action) => this.layout[action].includes(code)))
+      ? [...this.held].filter((code) => this.walked(code))
       : [];
     this.reset();
     for (const code of kept) this.held.add(code);
@@ -390,21 +433,29 @@ export class BrowserInput implements InputService {
   }
 
   private press(code: string): void {
+    const keys = this.inUse();
     for (const action of actions) {
-      if (this.layout[action].includes(code) && !this.isDown(action))
+      if (keys[action].includes(code) && !this.isDown(action))
         this.pressed.set(action, this.clock.frame);
     }
     this.held.add(code);
   }
 
   isDown(action: InputAction): boolean {
-    for (const code of this.layout[action]) if (this.held.has(code)) return true;
+    for (const code of this.inUse()[action]) if (this.held.has(code)) return true;
     return this.push(action) > HELD;
   }
 
   amount(action: InputAction): number {
-    for (const code of this.layout[action]) if (this.held.has(code)) return 1;
-    return this.push(action);
+    // A trigger that is squeezed a little turns the hull a little.
+    const soft = this.flown && this.hands === 'pad' && FLIGHT.includes(action);
+    let most = 0;
+    for (const code of this.inUse()[action]) {
+      const pulled = soft ? this.pads?.pulled(code) : undefined;
+      if (pulled !== undefined) most = Math.max(most, pulled);
+      else if (this.held.has(code)) return 1;
+    }
+    return Math.max(most, this.push(action));
   }
 
   shake(low: number, high: number, pull?: number): void {
@@ -434,14 +485,27 @@ export class BrowserInput implements InputService {
 
   rebind(action: InputAction, codes: readonly string[]): void {
     this.layout[action] = [...new Set(codes)];
+    if (this.flown) this.flown = inFlight(this.layout);
     this.pressed.delete(action);
+  }
+
+  arrange(flying: boolean): void {
+    if (flying === !!this.flown) return;
+    // What a button of the pad did a moment ago is not what it does from now on.
+    for (const code of [...this.held]) if (onPad(code) || code === 'Mouse2') this.held.delete(code);
+    this.running = this.waiting = null;
+    this.flown = flying ? inFlight(this.layout) : null;
+  }
+
+  inUse(): Readonly<Record<InputAction, readonly string[]>> {
+    return this.flown ?? this.layout;
   }
 
   private reset(): void {
     this.held.clear();
     this.pressed.clear();
     this.motionFrame = this.turnedFrame = -1;
-    this.running = null;
+    this.running = this.waiting = null;
     this.firstMotion = true;
   }
 

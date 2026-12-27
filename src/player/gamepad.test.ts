@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { PAD_BUTTONS } from '../core';
+import { keyName, PAD_BUTTONS } from '../core';
 import { BrowserInput } from './browser-input';
 import { shape, square } from './gamepad';
 
@@ -205,4 +205,59 @@ it('turns the motors of the pad in their hands, and of nothing on the table', as
   input.shake(0, 0);
   expect(reset).toHaveBeenCalledOnce();
   await Promise.resolve();
+});
+
+it('gives the bumpers, triggers and the left stick to whoever flies, and takes them back', () => {
+  const { input, axes, hold, draw } = setup();
+  draw();
+  input.arrange(true);
+  for (const code of ['PadRB', 'PadLB', 'PadLT', 'PadRT']) hold(code);
+  axes[0] = 1;
+  axes[1] = 1;
+  draw();
+  for (const action of ['throttle_up', 'throttle_down', 'yaw_left', 'yaw_right'] as const)
+    expect(input.amount(action)).toBe(1);
+  expect([input.amount('roll_right'), input.amount('pitch_up')]).toEqual([1, 1]);
+  for (const action of ['quiet', 'glance', 'scan', 'use_equipment', 'move_back'] as const)
+    expect(input.isDown(action)).toBe(false);
+  // A trigger counts for as much as it is squeezed.
+  hold('PadLT', 0.3);
+  draw();
+  expect(input.amount('yaw_left')).toBeGreaterThan(0.15);
+  expect(input.amount('yaw_left')).toBeLessThan(0.35);
+  // Out of the seat, a trigger that is still held is not a tool.
+  input.arrange(false);
+  draw();
+  for (const action of ['use_equipment', 'quiet', 'glance'] as const)
+    expect(input.isDown(action)).toBe(false);
+  expect(input.amount('move_back')).toBe(1);
+  expect(input.amount('roll_right')).toBe(0);
+});
+
+it('looks from outside on a click of the right stick, and scans while it is held in', () => {
+  const { input, hold, draw } = setup();
+  draw();
+  input.arrange(true);
+  hold('PadRS');
+  for (let i = 0; i < 4; i++) draw();
+  expect(input.isDown('outside_view')).toBe(false);
+  hold('PadRS', 0);
+  draw();
+  expect(input.wasPressed('outside_view')).toBe(true);
+  expect(input.isDown('scan')).toBe(false);
+  draw();
+  hold('PadRS');
+  for (let i = 0; i < 20; i++) draw();
+  expect(input.isDown('scan')).toBe(true);
+  hold('PadRS', 0);
+  draw();
+  expect(input.isDown('scan')).toBe(false);
+  expect(input.isDown('outside_view')).toBe(false);
+  expect(input.wasPressed('outside_view')).toBe(false);
+  // What it says on the screen follows, and what is kept in the settings does not.
+  expect(keyName(input, 'scan')).toBe('RS');
+  expect(keyName(input, 'glance')).toBe('D-pad →');
+  expect(input.bindings().scan).toContain('PadLT');
+  input.arrange(false);
+  expect(keyName(input, 'scan')).toBe('LT');
 });

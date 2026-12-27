@@ -41,6 +41,15 @@ const labels: Record<InputAction, string> = {
   whistle: 'Whistle: tap, or hold for a lower one',
   outside_view: 'See your vehicle from outside',
   horn: 'Sound the horn',
+  throttle_up: 'Throttle up',
+  throttle_down: 'Throttle down',
+  yaw_left: 'Yaw left',
+  yaw_right: 'Yaw right',
+  pitch_up: 'Nose up',
+  pitch_down: 'Nose down',
+  roll_left: 'Roll left',
+  roll_right: 'Roll right',
+  free_look: 'Look round with the mouse',
   glance: 'Check your wrist',
   look_up: 'Look up',
   look_down: 'Look down',
@@ -70,6 +79,20 @@ const families: readonly (readonly [name: string, actions: readonly InputAction[
       ],
     ],
     ['Looking', ['look_up', 'look_down', 'look_left', 'look_right']],
+    [
+      'Flying the Manta',
+      [
+        'throttle_up',
+        'throttle_down',
+        'pitch_up',
+        'pitch_down',
+        'roll_left',
+        'roll_right',
+        'yaw_left',
+        'yaw_right',
+        'free_look',
+      ],
+    ],
   ],
   [
     [
@@ -92,6 +115,9 @@ const once = { once: true, capture: true };
 
 /** A second click on the way to a key is only an unsteady finger. Milliseconds. */
 const STEADY = 450;
+
+/** Settings that are one of a few things, and neither on and off nor a number. */
+type Choice = 'listening' | 'flying';
 
 export interface PauseMenu extends GameSystem {
   /** The settings by themselves, over the title. `done` is called once they are shut. */
@@ -242,7 +268,7 @@ export function createPauseMenu(
         bus.emit('save:requested', { reason: 'auto' });
       };
       const field = (
-        key: Exclude<keyof Preferences, 'preset' | 'listening'>,
+        key: Exclude<keyof Preferences, 'preset' | Choice>,
         label: string,
         min = 0,
         max = 1,
@@ -287,6 +313,37 @@ export function createPauseMenu(
         if (numeric) row.append(reading);
         currentGroup.append(row);
         return control;
+      };
+      /** One of a few ways to have something, and a line on what the chosen one does. */
+      const choice = <K extends Choice>(
+        key: K,
+        label: string,
+        kinds: Readonly<Record<Preferences[K], string>>,
+        about: (chosen: Preferences[K]) => string,
+      ) => {
+        const row = document.createElement('label');
+        const name = document.createElement('span');
+        name.textContent = label;
+        const control = document.createElement('select');
+        control.name = key;
+        const ways = Object.entries(kinds) as [Preferences[K], string][];
+        for (const [value, text] of ways) control.add(new Option(text, value));
+        const detail = document.createElement('p');
+        detail.className = 'graphics-detail';
+        detail.id = `${key}-detail`;
+        control.setAttribute('aria-describedby', detail.id);
+        control.onchange = () => {
+          const chosen = ways.find(([value]) => value === control.value);
+          if (!chosen) return;
+          settings.values = { ...settings.values, [key]: chosen[0] };
+          changed();
+        };
+        refreshers.push(() => {
+          control.value = settings.values[key];
+          detail.textContent = about(settings.values[key]);
+        });
+        row.append(name, control);
+        currentGroup.append(row, detail);
       };
       function cancelCapture() {
         capture = undefined;
@@ -457,6 +514,15 @@ export function createPauseMenu(
       field('sensitivity', 'Mouse and touch sensitivity', 0.1, 3, 0.1, '×');
       field('stickSpeed', 'Controller and keyboard look speed', 0.1, 3, 0.1, '×');
       field('invertY', 'Invert vertical look');
+      choice(
+        'flying',
+        'Flying the Manta',
+        { pull: 'By hand', push: 'By hand, push to climb', look: 'It follows your eyes' },
+        (flying) =>
+          flying === 'look'
+            ? 'It goes wherever you look.'
+            : `Like a plane, with a throttle. ${flying === 'pull' ? 'Pull' : 'Push'} the stick to climb. Let go and the wings level out.`,
+      );
       currentGroup = group('Graphics');
       const graphics = document.createElement('label');
       const label = document.createElement('span');
@@ -553,36 +619,15 @@ export function createPauseMenu(
       }
       currentGroup = group('Audio');
       field('captions', 'Captions for sounds');
-      const wearing = document.createElement('label');
-      const worn = document.createElement('span');
-      worn.textContent = 'Listening with';
-      const listening = document.createElement('select');
-      listening.name = 'listening';
-      const kinds = {
-        inzone: 'INZONE H6 Air',
-        headphones: 'Other headphones',
-        speakers: 'Speakers',
-      } as const;
-      for (const [key, name] of Object.entries(kinds)) listening.add(new Option(name, key));
-      const about = document.createElement('p');
-      about.className = 'graphics-detail';
-      about.id = 'listening-detail';
-      listening.setAttribute('aria-describedby', about.id);
-      listening.onchange = () => {
-        const next = listening.value;
-        if (next !== 'inzone' && next !== 'headphones' && next !== 'speakers') return;
-        settings.values.listening = next;
-        changed();
-      };
-      refreshers.push(() => {
-        listening.value = settings.values.listening;
-        about.textContent =
-          settings.values.listening === 'speakers'
+      choice(
+        'listening',
+        'Listening with',
+        { inzone: 'INZONE H6 Air', headphones: 'Other headphones', speakers: 'Speakers' },
+        (listening) =>
+          listening === 'speakers'
             ? 'Sound comes from the left and the right.'
-            : 'Sound comes from all round. Turn off any other surround or spatial sound.';
-      });
-      wearing.append(worn, listening);
-      currentGroup.append(wearing, about);
+            : 'Sound comes from all round. Turn off any other surround or spatial sound.',
+      );
       field('softSounds', 'Soften sudden loud sounds');
       field('volume', 'Master volume', 0, 100, 1, '%');
       if (story) {

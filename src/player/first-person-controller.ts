@@ -1,3 +1,4 @@
+import { Euler, Quaternion } from 'three';
 import {
   PITCH_LIMIT,
   SYSTEM_ORDER,
@@ -181,6 +182,11 @@ export class FirstPersonController implements GameSystem {
   private previousRoll = 0;
   /** How far the vehicle turned the pilot's head on the last step. It is shown bit by bit. */
   private readonly swung = { yaw: 0, pitch: 0 };
+  /** How the seat lies that they look out from, after the last step and the one before it. */
+  private readonly mount = new Quaternion();
+  private readonly mounted = new Quaternion();
+  private strapped = false;
+  private readonly angles = new Euler(0, 0, 0, 'YXZ');
   private verticalSpeed = 0;
   private breath = 1;
   private plunge = false;
@@ -553,9 +559,11 @@ export class FirstPersonController implements GameSystem {
     }
     const [dx, dy] = input.lookDelta();
     const sensitivity = (this.options.sensitivity ?? 0.002) * this.loose;
-    this.yaw = (this.yaw - dx * sensitivity) % (2 * Math.PI);
-    const pitch = this.pitch + dy * sensitivity * (this.options.invertY ? 1 : -1);
-    this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, pitch));
+    if (!this.options.ride?.()?.steer?.(dx * sensitivity, dy * sensitivity)) {
+      this.yaw = (this.yaw - dx * sensitivity) % (2 * Math.PI);
+      const pitch = this.pitch + dy * sensitivity * (this.options.invertY ? 1 : -1);
+      this.pitch = Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, pitch));
+    }
     if (input.wasPressed('jump')) this.jumpBuffer = 0.1;
     this.wantsCrouch = this.options.toggleCrouch
       ? this.wantsCrouch !== input.wasPressed('crouch')
@@ -749,6 +757,7 @@ export class FirstPersonController implements GameSystem {
       this.carry(services, body, ride, dt);
       return;
     }
+    this.unstrap();
     this.previousRoll = this.roll;
     this.roll = this.swung.yaw = this.swung.pitch = 0;
     if (this.cling(services, body, dt)) return;
@@ -1201,12 +1210,36 @@ export class FirstPersonController implements GameSystem {
     this.swung.pitch = pitch - this.pitch;
     this.yaw = seat.yaw;
     this.pitch = pitch;
+    if (seat.mount) {
+      this.mounted.copy(this.strapped ? this.mount : seat.mount);
+      this.mount.copy(seat.mount);
+    }
+    if (this.strapped === !seat.mount) this.swung.yaw = this.swung.pitch = 0;
+    this.strapped = !!seat.mount;
     // The short way round, for a hull that goes right over.
     const over = seat.roll - this.previousRoll;
     this.roll = this.previousRoll + Math.atan2(Math.sin(over), Math.cos(over));
     const [ex, ey, ez] = seat.eye;
     body.teleport([ex, ey - STANDING_EYE, ez]);
     this.become(services, seat.mode ?? 'piloting');
+  }
+
+  private readonly lies = new Quaternion();
+  /** Which way they look over the ground, whatever they sit in. */
+  private outlook(): { yaw: number; pitch: number } {
+    if (!this.strapped) return { yaw: this.yaw, pitch: this.pitch };
+    const { angles, lies, mount } = this;
+    lies.setFromEuler(angles.set(this.pitch, this.yaw, 0)).premultiply(mount);
+    angles.setFromQuaternion(lies);
+    return { yaw: angles.y, pitch: Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, angles.x)) };
+  }
+  /** Out of a seat, still looking the way that they did in it. */
+  private unstrap(): void {
+    if (!this.strapped) return;
+    const { yaw, pitch } = this.outlook();
+    this.yaw = yaw;
+    this.pitch = pitch;
+    this.strapped = false;
   }
 
   /** Step out of a vehicle, or in through a hatch, standing or swimming with the feet here. */
@@ -1310,6 +1343,8 @@ export class FirstPersonController implements GameSystem {
       roll + rock,
       'YXZ',
     );
+    if (this.strapped)
+      camera.quaternion.premultiply(this.lies.slerpQuaternions(this.mounted, this.mount, alpha));
     services.world.setFocus(body.position);
     // Fog and audio follow the interpolated camera, not simulated feet.
     camera.position.toArray(this.viewPosition);
@@ -1340,8 +1375,7 @@ export class FirstPersonController implements GameSystem {
         if (!this.body) throw new Error('Player is not active');
         return {
           position: [...this.body.position],
-          yaw: this.yaw,
-          pitch: this.pitch,
+          ...this.outlook(),
           mode: this.mode,
           crouched: this.crouch,
           ...(this.low && { low: true }),
@@ -1396,6 +1430,7 @@ export class FirstPersonController implements GameSystem {
     this.previous[0] = x;
     this.previous[1] = y + lift;
     this.previous[2] = z;
+    this.strapped = false;
     this.yaw = saved.yaw;
     this.pitch = saved.pitch;
     this.mode = saved.mode;

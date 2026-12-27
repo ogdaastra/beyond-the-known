@@ -33,6 +33,8 @@ const preferences = z.object({
   softSounds: z.boolean().default(false),
   /** What the sound is made for: a place all round the head, or two sides of a room. */
   listening: z.enum(['inzone', 'headphones', 'speakers']).default('inzone'),
+  /** How the Manta is flown: by hand, by hand with the nose the other way round, or by the eyes. */
+  flying: z.enum(['pull', 'push', 'look']).default('pull'),
   /** A line at the top of the view about each thing that is scanned or found out. */
   notices: z.boolean().default(true),
   controlHints: z.boolean().default(false),
@@ -108,6 +110,7 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     captions: diagnostics,
     softSounds: false,
     listening: 'inzone',
+    flying: 'pull',
     notices: true,
     controlHints: false,
     noticeTime: 100,
@@ -157,6 +160,10 @@ export class Settings {
         input.requestPointerLock();
       },
       bindings: () => input.bindings(),
+      inUse: () => input.inUse?.() ?? input.bindings(),
+      arrange: (flying) => {
+        input.arrange?.(flying);
+      },
       rebind: (action, codes) => {
         input.rebind(action, codes);
       },

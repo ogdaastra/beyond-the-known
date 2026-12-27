@@ -1,4 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
+import { QUIET } from './manta';
 
 /** Everything the console shows. */
 export interface Readings {
@@ -10,6 +11,9 @@ export interface Readings {
   readonly hull: number;
   /** Metres per second. */
   readonly speed: number;
+  /** Where the throttle stands, from -1 to 1, or null without one, and whether it is past full. */
+  readonly throttle?: number | null;
+  readonly boost?: boolean;
   /** Radians. */
   readonly yaw: number;
   readonly pitch: number;
@@ -58,6 +62,8 @@ export class HelmScreen {
       now.charge.toFixed(2),
       now.hull.toFixed(2),
       now.speed.toFixed(1),
+      now.throttle?.toFixed(2),
+      now.boost,
       now.yaw.toFixed(2),
       now.pitch.toFixed(2),
       now.roll.toFixed(2),
@@ -121,6 +127,20 @@ export class HelmScreen {
     c.fillRect(121, 65, 10, 144 * share);
     text(now.speed.toFixed(1), 16, 192, 26);
     text('m/s', 72, 192, 17, faint);
+    if (typeof now.throttle === 'number') {
+      // Left of the notch it goes astern, and under the first mark right of it the motors are quiet.
+      const [from, none, full] = [16, 36, 108];
+      const to = none + now.throttle * (now.throttle < 0 ? none - from : full - none);
+      c.fillStyle = '#123238';
+      c.fillRect(from, 202, full - from, 10);
+      c.fillStyle = now.boost ? warn : ink;
+      c.fillRect(Math.min(none, to), 202, Math.abs(to - none), 10);
+      if (now.boost) c.fillRect(from, 202, full - from, 10);
+      c.fillStyle = faint;
+      c.fillRect(none + QUIET * (full - none) - 1, 200, 2, 14);
+      c.fillStyle = ink;
+      c.fillRect(none - 1.5, 198, 3, 18);
+    }
 
     // Attitude: a line for level that tilts and slides against a fixed pair of wings.
     c.save();

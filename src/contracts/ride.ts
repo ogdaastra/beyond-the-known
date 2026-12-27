@@ -1,4 +1,4 @@
-import type { Object3D } from 'three';
+import type { Object3D, Quaternion } from 'three';
 import type { Vec3 } from './math';
 import type { MovementMode } from './player';
 
@@ -13,6 +13,11 @@ export interface Seat {
   readonly pitch: number;
   /** How far the head leans with the hull. */
   readonly roll: number;
+  /**
+   * How the seat itself lies, for a hull that can lie any way up. `yaw` and `pitch` are then from
+   * straight ahead in that seat, both here and in the next step.
+   */
+  readonly mount?: Quaternion | undefined;
   /** The air aboard is not being cleaned. */
   readonly stale: boolean;
   /** Metres of water over the pilot's eyes, when the cabin has flooded. */
@@ -56,4 +61,6 @@ export interface Stride {
 /** A vehicle, as the player's controls see it. It moves the player instead of their legs. */
 export interface Ride {
   step(dt: number, yaw: number, pitch: number, stride: Stride): Seat;
+  /** The mouse in this frame, in radians of the view. True if it flew the vehicle instead. */
+  steer?(right: number, down: number): boolean;
 }

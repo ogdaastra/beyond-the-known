@@ -33,7 +33,8 @@ import type { Expedition } from './expedition';
 import { HULL, type Berth, type Vessel } from './fleet';
 import { Headlights } from './headlights';
 import type { Readings } from './helm-screen';
-import { crushing, FLOAT, LIGHTS, Manta, type Helm, type Waves } from './manta';
+import type { Asked } from './manta-helm';
+import { crushing, FLOAT, LIGHTS, Manta, QUIET, type Helm, type Stick, type Waves } from './manta';
 import { DUCTS, hullOver, LAMPS, mantaParts, releaseManta, SEAT } from './manta-model';
 import { EYE, LENS } from './manta-eye';
 import { MantaSplash } from './manta-splash';
@@ -57,6 +58,7 @@ import { swell, swellCount, swellSecond, wingbeat } from './swell';
 import { SwellRing } from './swell-ring';
 import { WheelDust } from './wheel-dust';
 import { SettleIn, smooth, stepIn } from './step-in';
+import { Throttle } from './throttle';
 import { hueOf } from './stirring/life';
 import { Manner, type Feels, type Voice } from './stirring/manner';
 import { HULL_REACH, HullSkin } from './stirring/touch';
@@ -101,6 +103,21 @@ export interface Company {
   /** Where their hands lie on something. */
   palms(): readonly { readonly at: Vector3; readonly normal: Vector3 }[];
 }
+/** How somebody wants to fly. */
+export interface Flying {
+  /** By hand, with a throttle, and not by where they look. */
+  readonly hand: boolean;
+  /** Pushed ahead, the stick brings the nose up. */
+  readonly push: boolean;
+  /** They have the mouse upside down for looking, which is no way to fly. */
+  readonly upended: boolean;
+}
+const BY_EYE: Flying = { hand: false, push: false, upended: false };
+/** Keys that let them look round. The mouse does not fly for as long as one of them is held. */
+const looks = ['free_look', 'scan', 'look_up', 'look_down', 'look_left', 'look_right'] as const;
+/** Radians of the view that a mouse has to go for the whole stick, and how soon that comes back. */
+const [SWEEP, RETURNS] = [0.55, 3.2];
+
 const nobody: Company = {
   looming: () => [],
   chest: () => 0.5,
@@ -271,6 +288,7 @@ export class Vehicles implements GameSystem, AirPocket {
   private vessel: Vessel | null = null;
   private body: CharacterBody | null = null;
   private readonly craft = new Manta();
+  private readonly throttle = new Throttle();
   private readonly lie: Lie = [0, 0, 0, 0, 0, 0];
   private readonly before: Lie = [0, 0, 0, 0, 0, 0];
   private age = 0;
@@ -290,7 +308,7 @@ export class Vehicles implements GameSystem, AirPocket {
   /** Height of the surface over it, or under it. */
   private level = 0;
   private quiet = false;
-  private asked = { forward: 0, right: 0, rise: 0 };
+  private asked: Asked = { forward: 0, right: 0, rise: 0, stick: null };
   private helpFor = 0;
   private spill = 0;
   private told = '';
@@ -315,6 +333,7 @@ export class Vehicles implements GameSystem, AirPocket {
     private readonly away: () => number = () => 0,
     private readonly reading: () => Reading = () => ({ progress: 0, spot: null }),
     private readonly company: Company = nobody,
+    private readonly flying: () => Flying = () => BY_EYE,
   ) {
     this.panel.className = 'helm-prompt';
     this.panel.setAttribute('role', 'status');
@@ -499,6 +518,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.floated = [];
     for (const i of [0, 1, 2] as const) vessel.position[i] = this.lie[i] = this.before[i] = at[i];
     this.craft.stop();
+    this.lever();
     this.layOn(vessel);
     this.before[1] = this.lie[1];
   }
@@ -968,6 +988,8 @@ export class Vehicles implements GameSystem, AirPocket {
     this.sounded = this.aired = this.resting = false;
     this.floated = [];
     this.lain = 0;
+    this.lever();
+    this.strapped = false;
     this.cabin ??= new MantaCabin(services.render, mantaParts());
     this.lamps ??= new Headlights(services.render, LAMPS);
     this.body?.dispose();
@@ -979,6 +1001,9 @@ export class Vehicles implements GameSystem, AirPocket {
   private leaveSeat(): void {
     this.phase = 'none';
     this.aboard = false;
+    this.strapped = false;
+    this.lever();
+    this.arrange();
     this.body?.dispose();
     this.body = null;
     this.cabin?.show(false);
@@ -1062,7 +1087,79 @@ export class Vehicles implements GameSystem, AirPocket {
   readonly ride = (): Ride | null => (this.phase === 'none' ? null : this.carrier);
   private readonly carrier = {
     step: (dt: number, yaw: number, pitch: number) => this.step(dt, yaw, pitch),
+    steer: (right: number, down: number) => this.steer(right, down),
   };
+
+  // The seat of a hull that is flown by hand turns every way that the hull does, and the pilot
+  // looks round from straight ahead in it. Otherwise their look is over the ground, as on foot.
+  private strapped = false;
+  private readonly mount = new Quaternion();
+  private readonly look = new Quaternion();
+  /** Seconds since they last looked round by themselves. */
+  private rested = 0;
+  /** How far the mouse has pushed the stick, right and down. It comes back by itself. */
+  private readonly mouse: [number, number] = [0, 0];
+  private get byHand(): boolean {
+    return this.phase === 'piloting' && this.strapped;
+  }
+
+  /** The throttle at nothing, and nobody's hand on the stick. */
+  private lever(): void {
+    this.throttle.rest();
+    this.mouse.fill(0);
+  }
+  private arranged = false;
+  /** The keys fly the hull for as long as there is something to fly. */
+  private arrange(): void {
+    const { byHand, services } = this;
+    if (byHand === this.arranged) return;
+    this.arranged = byHand;
+    services?.input.arrange?.(byHand);
+  }
+
+  /** The mouse is the stick, unless they hold down what lets them look round with it. */
+  private steer(right: number, down: number): boolean {
+    const { mouse, services } = this;
+    const input = services?.input;
+    if (!this.byHand || !input || input.device !== 'keys') return false;
+    if (looks.some((action) => input.isDown(action))) return false;
+    const flip = this.flying().upended ? -1 : 1;
+    mouse[0] = clampTo(mouse[0] + right / SWEEP, 1);
+    mouse[1] = clampTo(mouse[1] + (flip * down) / SWEEP, 1);
+    return true;
+  }
+
+  /** How the seat lies. Whoever asked for less motion has a level horizon in front of them. */
+  private lies(): Quaternion {
+    const { craft, euler, lie, mount } = this;
+    const still = this.still();
+    const nod = still ? craft.nod : 0.6 * craft.nod;
+    euler.set(lie[4] - nod, lie[3], still ? 0 : lie[5] - 0.6 * craft.list, 'YXZ');
+    return mount.setFromEuler(euler);
+  }
+  /** Turns a look over the ground into one from the seat, or the other way round. */
+  private turned(yaw: number, pitch: number, into: boolean): [yaw: number, pitch: number] {
+    const { euler, look } = this;
+    look.setFromEuler(euler.set(pitch, yaw, 0, 'YXZ'));
+    look.premultiply(into ? this.lies().conjugate() : this.lies());
+    euler.setFromQuaternion(look, 'YXZ');
+    return [euler.y, euler.x];
+  }
+
+  /** Their eyes come back to where the nose points, once they have seen what they wanted to. */
+  private glances(dt: number, yaw: number, pitch: number): [yaw: number, pitch: number] {
+    const { craft, gazed, services } = this;
+    const input = services?.input;
+    if (!input) return [yaw, pitch];
+    const holds = looks.some((action) => input.isDown(action));
+    const moves = Math.abs(yaw - gazed[0]) + Math.abs(pitch - gazed[1]) > 1e-4;
+    this.rested = holds || moves ? 0 : this.rested + dt;
+    const wait = input.device === 'keys' ? 0.15 : 0.9;
+    const goes = this.phase !== 'piloting' || craft.speed > 1 || craft.aloft !== null;
+    const back = goes && this.rested > wait ? Math.exp(-2.4 * dt) : 1;
+    return [clampTo(yaw * back, 2.6), clampTo(pitch * back, 1.35)];
+  }
+  private readonly gazed: [number, number] = [0, 0];
 
   private readonly settling = new SettleIn();
   /** Metres that the waves have the hull over the height it would have on a flat sea. */
@@ -1118,8 +1215,20 @@ export class Vehicles implements GameSystem, AirPocket {
     for (const i of [0, 1, 2, 3, 4, 5] as const) before[i] = lie[i];
     this.age += dt;
     const facing = lie[3];
-    this.asked.forward = this.asked.right = this.asked.rise = 0;
+    this.asked = { forward: 0, right: 0, rise: 0, stick: null };
     this.quiet = false;
+    if (this.phase === 'piloting' || this.phase === 'casting') {
+      const { hand } = this.flying();
+      if (hand !== this.strapped) {
+        [yaw, pitch] = this.turned(yaw, pitch, hand);
+        this.strapped = hand;
+        this.gazed[0] = yaw;
+        this.gazed[1] = pitch;
+        this.lever();
+      }
+    }
+    if (this.strapped) [yaw, pitch] = this.glances(dt, yaw, pitch);
+    this.arrange();
     switch (this.phase) {
       case 'boarding':
         if (!this.aboard && this.age >= BOARD / 2) {
@@ -1145,7 +1254,7 @@ export class Vehicles implements GameSystem, AirPocket {
         break;
       case 'none':
     }
-    if (this.phase === 'docking' || this.phase === 'casting') {
+    if (!this.strapped && (this.phase === 'docking' || this.phase === 'casting')) {
       yaw += wrap(lie[3] - facing);
       // With nothing to steer, the pilot's eyes drift to where the hull is going.
       const ease = 1 - Math.exp(-0.9 * dt);
@@ -1165,7 +1274,9 @@ export class Vehicles implements GameSystem, AirPocket {
     if (!vessel.berth && this.phase !== 'docking' && this.phase !== 'casting')
       vessel.position[1] -= this.heave;
     vessel.heading = wrap(lie[3]);
-    this.gaze = [yaw, pitch];
+    this.gaze = this.strapped ? this.turned(yaw, pitch, false) : [yaw, pitch];
+    this.gazed[0] = yaw;
+    this.gazed[1] = pitch;
     const seat = this.seatPoint.set(...SEAT).applyQuaternion(this.lying(lie));
     const eye: Triple = [lie[0] + seat.x, lie[1] + seat.y + up, lie[2] + seat.z];
     if (!this.aboard) {
@@ -1176,7 +1287,8 @@ export class Vehicles implements GameSystem, AirPocket {
       eye,
       yaw,
       pitch,
-      roll: this.still() ? 0 : lie[5] * 0.4,
+      roll: this.still() || this.strapped ? 0 : lie[5] * 0.4,
+      mount: this.strapped ? this.lies() : undefined,
       stale: !this.live(vessel),
       under: Math.max(0, this.flood - SEAT[1]),
     };
@@ -1261,18 +1373,44 @@ export class Vehicles implements GameSystem, AirPocket {
   private fly(services: GameServices, vessel: Vessel, dt: number, yaw: number, pitch: number) {
     const { input } = services;
     const down = (action: InputAction) => input.amount(action);
-    const helm: Helm = {
-      forward: down('move_forward') - down('move_back'),
-      right: down('move_right') - down('move_left'),
-      rise: down('swim_up') - down('swim_down'),
-      boost: input.isDown('sprint'),
-      quiet: input.isDown('quiet'),
-      yaw,
-      pitch,
+    const rise = down('swim_up') - down('swim_down');
+    const quiet = input.isDown('quiet');
+    this.quiet = quiet;
+    if (this.strapped) {
+      const { throttle } = this;
+      const push = { up: input.isDown('throttle_up'), down: input.isDown('throttle_down') };
+      throttle.step(dt, { ...push, boost: input.isDown('sprint') });
+      this.pressing = push.up || push.down;
+      const stick = this.stick(dt, down);
+      const forward = throttle.asked;
+      const boost = throttle.boosting;
+      this.asked = { forward, right: 0, rise, stick };
+      this.drift(services, vessel, dt, { ...this.asked, stick, boost, quiet, yaw, pitch });
+      return;
+    }
+    const forward = down('move_forward') - down('move_back');
+    const right = down('move_right') - down('move_left');
+    this.pressing = forward !== 0;
+    this.asked = { forward, right, rise, stick: null };
+    const boost = input.isDown('sprint');
+    this.drift(services, vessel, dt, { forward, right, rise, boost, quiet, yaw, pitch });
+  }
+  /** They are driving it on in this step, and have not only left the throttle open. */
+  private pressing = false;
+
+  /** What the stick, the mouse and the pedals ask of the hull. Pulled back, the nose comes up. */
+  private stick(dt: number, down: (action: InputAction) => number): Stick {
+    const { mouse } = this;
+    const back = down('pitch_up') - down('pitch_down') + mouse[1];
+    const over = down('roll_right') - down('roll_left') + mouse[0];
+    const left = Math.exp(-RETURNS * dt);
+    for (const i of [0, 1] as const) mouse[i] = Math.abs(mouse[i]) < 0.02 ? 0 : mouse[i] * left;
+    return {
+      pitch: clampTo(this.flying().push ? -back : back, 1),
+      roll: clampTo(over, 1),
+      yaw: down('yaw_right') - down('yaw_left'),
+      calm: this.still(),
     };
-    this.asked = { forward: helm.forward, right: helm.right, rise: helm.rise };
-    this.quiet = helm.quiet;
-    this.drift(services, vessel, dt, helm);
   }
 
   /** Places where it last floated freely, the newest first. */
@@ -1281,7 +1419,7 @@ export class Vehicles implements GameSystem, AirPocket {
   /** Seconds that it has lain on a bank with nobody driving it on. */
   private lain = 0;
   /** Out of the water, with nothing under it. */
-  private get flying(): boolean {
+  private get airborne(): boolean {
     return this.craft.aloft !== null && !this.resting;
   }
 
@@ -1376,7 +1514,7 @@ export class Vehicles implements GameSystem, AirPocket {
     const pushed = helm && helm.forward > 0 ? swell(services.clock.elapsed) : 0;
     const water = this.sea(services);
     const back = this.back(services, vessel, water.depth);
-    this.lain = back && !helm?.forward ? this.lain + dt : 0;
+    this.lain = back && !(helm && this.pressing) ? this.lain + dt : 0;
     // It may just have been put somewhere else.
     if (lie[0] !== x || lie[2] !== z) return;
     const quick = craft.aloft === null && water.depth < 3 && craft.speed > 8 && craft.pitch > 0.1;
@@ -1507,7 +1645,7 @@ export class Vehicles implements GameSystem, AirPocket {
   private aired = false;
   private breaks(slapped: number): void {
     const { craft } = this;
-    if (this.flying && !this.aired && craft.velocity[1] > 1) {
+    if (this.airborne && !this.aired && craft.velocity[1] > 1) {
       this.aired = true;
       this.ring?.stop();
       this.cue('manta_leap');
@@ -1536,10 +1674,11 @@ export class Vehicles implements GameSystem, AirPocket {
     this.vessel?.life?.rode();
     this.cue(first ? 'manta_swell' : 'manta_swell_on');
     if (!this.still() && this.depth > 2) this.ring?.start();
-    if (first)
-      this.notify(
-        `A swell caught the wings. Hold ${this.key('move_forward')} when the next one comes, and it carries you for free.`,
-      );
+    if (!first) return;
+    const how = this.strapped ? 'Keep the throttle up' : `Hold ${this.key('move_forward')}`;
+    this.notify(
+      `A swell caught the wings. ${how} when the next one comes, and it carries you for free.`,
+    );
   }
 
   /** Pressure works on the hull, and the hull says so well before it gives. */
@@ -1597,6 +1736,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.berth = null;
     this.phase = 'piloting';
     this.age = 0;
+    this.lever();
     this.craft.stop(lie[3]);
   }
 
@@ -1655,15 +1795,15 @@ export class Vehicles implements GameSystem, AirPocket {
   /** For the view from outside, as long as somebody is at the controls. */
   readonly outside = (): Outside | null =>
     this.aboard && this.phase !== 'leaving' ? this.hull : null;
-  private readonly hull: Outside = {
+  private readonly hull: Outside & { flown: boolean } = {
     position: this.place,
     turn: this.pose,
     back: 6.7,
     up: 2.1,
     look: 0.6,
     aims: true,
+    flown: false,
   };
-  private readonly seen: Lie = [0, 0, 0, 0, 0, 0];
   private readonly tossed: Lying = { rise: 0, nod: 0, list: 0 };
 
   update(dt: number, alpha: number): void {
@@ -1674,13 +1814,13 @@ export class Vehicles implements GameSystem, AirPocket {
     this.rest(dt);
     // Its bubbles end where the sea does, and none of them follow it into the air.
     this.wake?.update(dt, this.level);
-    const { vessel, seen, lie, before } = this;
+    const { vessel, lie, before } = this;
     this.beat = wingbeat(clock.elapsed);
     if (vessel && this.active) {
-      for (const i of [0, 1, 2, 3, 4, 5] as const)
-        seen[i] = before[i] + (i === 3 ? wrap(lie[i] - before[i]) : lie[i] - before[i]) * alpha;
-      this.place.set(seen[0], seen[1], seen[2]);
-      this.pose.copy(this.lying(seen));
+      this.place.set(before[0], before[1], before[2]);
+      this.place.lerp(this.spot.set(lie[0], lie[1], lie[2]), alpha);
+      this.pose.copy(this.lying(before)).slerp(this.lying(lie), alpha);
+      this.hull.flown = this.strapped;
       this.pilot(services, vessel, dt);
       this.ring?.update(dt, this.place, this.pose);
     } else {
@@ -1810,8 +1950,13 @@ export class Vehicles implements GameSystem, AirPocket {
     frame.forward = flown ? asked.forward : 0;
     frame.right = flown ? asked.right : 0;
     frame.rise = flown ? asked.rise : 0;
-    frame.turning = flown ? wrap(lie[3] - before[3]) / FIXED_TIMESTEP_SECONDS : 0;
-    frame.lifting = flown ? (lie[4] - before[4]) / FIXED_TIMESTEP_SECONDS : 0;
+    // Right over on its back, a compass and a plumb line say nothing about how it turns.
+    const hand = flown && this.byHand;
+    const [lifting, turning, rolling] = craft.rates;
+    frame.stick = (hand && asked.stick) || null;
+    frame.rolling = hand ? rolling : 0;
+    frame.turning = hand ? turning : flown ? wrap(lie[3] - before[3]) / FIXED_TIMESTEP_SECONDS : 0;
+    frame.lifting = hand ? lifting : flown ? (lie[4] - before[4]) / FIXED_TIMESTEP_SECONDS : 0;
     frame.speed = flown ? craft.speed : 0;
     // One that nobody flies stirs a little as well, unless something has hold of it.
     const free = !vessel.berth && vessel.position[1] < -0.6;
@@ -1858,8 +2003,10 @@ export class Vehicles implements GameSystem, AirPocket {
     forward: 0,
     right: 0,
     rise: 0,
+    stick: null,
     turning: 0,
     lifting: 0,
+    rolling: 0,
     speed: 0,
     beat: 0,
     carried: 0,
@@ -1990,16 +2137,19 @@ export class Vehicles implements GameSystem, AirPocket {
       this.start = [...this.lie];
       this.start[3] = wrap(this.start[3]);
       this.phase = 'docking';
+      this.lever();
       this.body?.dispose();
       this.body = null;
       this.cue('dock_call');
       berth.afloat?.hail(vessel);
     } else {
       // Nobody climbs out up there.
-      if (this.flying) return;
+      if (this.airborne) return;
       this.phase = 'leaving';
+      this.lever();
       this.cue('canopy_open');
     }
+    this.arrange();
     this.age = 0;
   }
 
@@ -2016,7 +2166,9 @@ export class Vehicles implements GameSystem, AirPocket {
     const seen = this.away() > 0;
     const jets = craft.load * (seen ? 120 : 42);
     const tanks = Math.max(0, this.asked.rise) * (seen ? 60 : 26);
-    const pull = Math.abs(wrap(lie[3] - before[3])) / FIXED_TIMESTEP_SECONDS;
+    const pull = this.byHand
+      ? Math.hypot(...craft.rates)
+      : Math.abs(wrap(lie[3] - before[3])) / FIXED_TIMESTEP_SECONDS;
     const tips = seen ? Math.max(0, craft.speed - 3) * (4 + 14 * Math.min(1.4, pull)) : 0;
     // Water that a swell drives along is full of fine air, and the hull runs through it.
     const swept = craft.carried * 80;
@@ -2063,7 +2215,7 @@ export class Vehicles implements GameSystem, AirPocket {
     const daylight = sky?.daylight ?? 1;
     this.spray?.update(dt, daylight);
     this.splash?.update(dt, daylight);
-    if (this.splash && this.flying && craft.aloft !== null) {
+    if (this.splash && this.airborne && craft.aloft !== null) {
       const { place, pose } = this;
       this.splash.shed(dt, place, pose, craft.velocity, this.level, craft.aloft);
     }
@@ -2119,7 +2271,7 @@ export class Vehicles implements GameSystem, AirPocket {
       'flat',
       this.spent,
       charge > 0.05,
-      `The cell is flat. Hold ${space} to go up, and ${this.key('move_forward')} to pedal. The wings charge at the surface.`,
+      `The cell is flat. Hold ${space} to go up, and ${this.key(this.strapped ? 'throttle_up' : 'move_forward')} to pedal. The wings charge at the surface.`,
     );
     this.warn(
       'depth',
@@ -2133,6 +2285,12 @@ export class Vehicles implements GameSystem, AirPocket {
     this.cue('helm_alarm');
   }
 
+  /** The throttle is set so low that the motors run quietly by themselves. */
+  private get slow(): boolean {
+    const { asked } = this.throttle;
+    return this.byHand && asked !== 0 && Math.abs(asked) <= QUIET;
+  }
+
   private state(vessel: Vessel): Instruments['state'] {
     const over = this.depth - vessel.traits.depth;
     return vessel.broken
@@ -2143,7 +2301,7 @@ export class Vehicles implements GameSystem, AirPocket {
           ? 'docked'
           : over > -MARGIN
             ? 'pressure'
-            : this.quiet
+            : this.quiet || this.slow
               ? 'quiet'
               : this.depth < FLOAT + 0.4 && vessel.charge < 1
                 ? 'charging'
@@ -2156,12 +2314,12 @@ export class Vehicles implements GameSystem, AirPocket {
     const riding = craft.carried > TELL;
     const words: Record<typeof state, string> = {
       disabled: 'Hull breached · rising',
-      flat: `Cell flat · ${this.key('move_forward')} pedals`,
+      flat: `Cell flat · ${this.key(this.strapped ? 'throttle_up' : 'move_forward')} pedals`,
       docked: 'Docking',
       pressure: deep ? 'Too deep · go up' : 'Near depth limit',
       quiet: riding ? 'On the swell' : 'Running quiet',
-      charging: this.flying ? 'Out of the water' : 'Afloat · charging',
-      ready: this.flying
+      charging: this.airborne ? 'Out of the water' : 'Afloat · charging',
+      ready: this.airborne
         ? 'Out of the water'
         : riding
           ? 'On the swell'
@@ -2188,6 +2346,8 @@ export class Vehicles implements GameSystem, AirPocket {
       charge: vessel.charge,
       hull: vessel.hull,
       speed: craft.speed,
+      throttle: this.strapped ? this.throttle.value : null,
+      boost: this.throttle.boosting,
       yaw: lie[3],
       pitch: lie[4],
       roll: lie[5],
@@ -2216,6 +2376,19 @@ export class Vehicles implements GameSystem, AirPocket {
     bus.emit('vehicle:instruments', now);
   }
 
+  /** What flies it, for whoever has only just sat down. */
+  private lesson(): [key: string, word: string][] {
+    const device = this.services?.input.device;
+    const both = (a: InputAction, b: InputAction) => [this.key(a), this.key(b)].join('\u00a0');
+    return [
+      [both('throttle_up', 'throttle_down'), 'throttle'],
+      [device === 'keys' ? 'Mouse' : this.key('roll_left'), 'roll and climb'],
+      [both('yaw_left', 'yaw_right'), 'yaw'],
+      [both('swim_up', 'swim_down'), 'rise and sink'],
+      ...(device === 'keys' ? [[this.key('free_look'), 'look'] as [string, string]] : []),
+    ];
+  }
+
   private prompt(vessel: Vessel, dt: number): void {
     this.helpFor = Math.max(0, this.helpFor - (this.phase === 'piloting' ? dt : 0));
     const berth = this.phase === 'piloting' ? this.nearest() : null;
@@ -2230,10 +2403,14 @@ export class Vehicles implements GameSystem, AirPocket {
           ? `Leave the ${vessel.name}`
           : '';
     const keys = [
-      [this.key('swim_up'), 'rise'],
-      [this.key('swim_down'), 'sink'],
-      [this.key('sprint'), 'faster'],
-      [this.key('quiet'), 'quieter'],
+      ...(this.strapped
+        ? this.lesson()
+        : [
+            [this.key('swim_up'), 'rise'],
+            [this.key('swim_down'), 'sink'],
+            [this.key('sprint'), 'faster'],
+            [this.key('quiet'), 'quieter'],
+          ]),
       [this.key('lamp'), 'lights'],
       ...(vessel.traits.scans ? [[this.key('scan'), 'scan']] : []),
       [this.key('outside_view'), this.away() > 0 ? 'inside' : 'outside'],

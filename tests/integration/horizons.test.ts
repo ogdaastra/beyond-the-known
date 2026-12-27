@@ -71,7 +71,7 @@ beforeEach(() => {
 });
 
 /** As much of the game as she has to do with, and a Manta, with somebody who holds keys down. */
-function play(kit?: unknown) {
+function play(kit?: unknown, hand = false) {
   const bus = new TypedEventBus();
   const notes: string[] = [];
   bus.on('ui:notification', ({ text }) => notes.push(text));
@@ -80,6 +80,8 @@ function play(kit?: unknown) {
   camera.rotation.order = 'YXZ';
   const held = new Set<InputAction>();
   const pressed = new Set<InputAction>();
+  /** Each time that the keys began to fly something, or stopped. */
+  const arranged: boolean[] = [];
   const services = {
     ...{ bus, clock, physics, survival: { rated: 28 } },
     content: { bundle },
@@ -88,6 +90,7 @@ function play(kit?: unknown) {
       amount: (action: InputAction) => Number(held.has(action)),
       wasPressed: (action: InputAction) => pressed.has(action),
       bindings: () => page,
+      arrange: (flying: boolean) => arranged.push(flying),
     },
     render: {
       ...{ camera, quality: { preset: 'low' } },
@@ -118,7 +121,11 @@ function play(kit?: unknown) {
   };
   const feet = new Vector3();
   const player = { setDown: (at: Vec3) => void feet.set(...at) };
-  const mantas = new Vehicles(page as HTMLElement, targets, expedition, player);
+  const mantas = new Vehicles(
+    ...([page as HTMLElement, targets, expedition, player] as const),
+    ...([undefined, undefined, undefined, undefined, undefined] as const),
+    () => ({ hand, push: false, upended: false }),
+  );
   /** Which pages she has asked for. */
   const opened: string[] = [];
   const ships = new Horizons(page as HTMLElement, targets, expedition, {
@@ -158,6 +165,7 @@ function play(kit?: unknown) {
         [yaw, pitch] = [seat.yaw, seat.pitch];
       }
       camera.rotation.set(pitch, yaw, 0);
+      if (seat?.mount) camera.quaternion.premultiply(seat.mount);
       camera.updateMatrixWorld();
       mantas.fixedUpdate();
       ships.fixedUpdate(DT);
@@ -202,7 +210,20 @@ function play(kit?: unknown) {
     return false;
   };
   return {
-    ...{ camera, expedition, feet, mantas, notes, offered, opened, pace, press, run, ships },
+    ...{
+      arranged,
+      camera,
+      expedition,
+      feet,
+      mantas,
+      notes,
+      offered,
+      opened,
+      pace,
+      press,
+      run,
+      ships,
+    },
     ...{ steerFor, use, vessel },
     /** As the mouse does it: so far round from where they looked. */
     turn: (by: number) => {
@@ -370,11 +391,12 @@ it('lets a Manta be carried by the swell, and tells its pilot so once', () => {
 }, 60_000);
 
 /** A game with nothing in it but a Manta, wherever it was left. */
-function alone(position: Vec3, heading: number, more: object = {}) {
+function alone(position: Vec3, heading: number, more: object = {}, hand = false) {
   const { fleet, ...rest } = play().save();
   expect(fleet).toEqual([]);
   const manta = { id: 2, vehicle: 'veh_manta', charge: 60, hull: 1, cargo: [], bays: [] };
-  const game = play({ ...rest, fleet: [{ ...manta, piloted: true, position, heading, ...more }] });
+  const fleetOf = [{ ...manta, piloted: true, position, heading, ...more }];
+  const game = play({ ...rest, fleet: fleetOf }, hand);
   game.turn(heading);
   return game;
 }
@@ -421,6 +443,77 @@ it('bursts out of the water where the sea is open, and always comes down again',
   expect(aloft).toBeGreaterThan(1.2);
   expect(aloft).toBeLessThan(3.2);
   game.run(3);
+  expect(floats(game.vessel(2).position)).toBe(true);
+  expect(game.vessel(2).hull).toBe(1);
+}, 30_000);
+
+/** Which way is up for the pilot, and where they look. */
+const upOf = ({ camera }: { camera: PerspectiveCamera }) =>
+  new Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+const aheadOf = ({ camera }: { camera: PerspectiveCamera }) =>
+  camera.getWorldDirection(new Vector3());
+
+it('flies a Manta by hand: the pilot rolls over with it, and steps out of it the right way up', () => {
+  const game = alone([-50, -14, -300], 0, {}, true);
+  game.run(3, ['throttle_up']);
+  expect(game.arranged).toEqual([true]);
+  const from = new Vector3(...game.vessel(2).position);
+  // The throttle stays where it was left, and the nose where it points.
+  game.run(2);
+  expect(from.distanceTo(new Vector3(...game.vessel(2).position))).toBeGreaterThan(10);
+  expect(game.run(4, ['roll_right'], () => upOf(game).y < -0.95)).toBeLessThan(2.5);
+  game.run(3);
+  expect(upOf(game).y).toBeGreaterThan(0.98);
+  // They look the way that the hull goes, whatever way that is.
+  const before = game.vessel(2).heading;
+  game.run(1.4, ['yaw_left']);
+  game.run(1.5);
+  const { heading } = game.vessel(2);
+  expect(heading - before).toBeGreaterThan(0.6);
+  expect(aheadOf(game).x).toBeCloseTo(-Math.sin(heading), 1);
+  // Looking round does not steer it, and their eyes come back by themselves.
+  game.turn(0.8);
+  game.run(0.5);
+  expect(aheadOf(game).x).toBeLessThan(-Math.sin(heading) - 0.3);
+  expect(game.vessel(2).heading).toBeCloseTo(heading, 1);
+  game.run(4);
+  expect(aheadOf(game).x).toBeCloseTo(-Math.sin(game.vessel(2).heading), 1);
+  // Out through the hatch with it on its side.
+  game.run(0.7, ['roll_left']);
+  game.press('interact');
+  game.run(2);
+  expect(game.mantas.ride()).toBeNull();
+  expect(game.arranged).toEqual([true, false]);
+}, 30_000);
+
+it('runs aground with the throttle left open, and is back in the water before long', () => {
+  const game = alone([30, -1, -60], -WEST, {}, true);
+  game.run(1.6, ['throttle_up']);
+  game.run(DT);
+  game.run(0.2, ['throttle_up']);
+  game.run(8);
+  game.run(14, ['throttle_down']);
+  game.run(6);
+  expect(floats(game.vessel(2).position), String(game.vessel(2).position)).toBe(true);
+}, 30_000);
+
+it('rolls in the air when somebody asks for that, and lands on its belly', () => {
+  const game = alone([-90, -9, -150], 0, {}, true);
+  game.run(1.6, ['throttle_up']);
+  game.run(DT);
+  game.run(0.1, ['throttle_up']);
+  game.run(0.5);
+  game.run(0.45, ['pitch_up']);
+  game.run(4, [], () => game.vessel(2).position[1] > 0.3);
+  expect(game.vessel(2).position[1]).toBeGreaterThan(0.3);
+  let least = 1;
+  for (let i = 0; i < 16; i++) {
+    game.run(0.1, ['roll_right']);
+    least = Math.min(least, upOf(game).y);
+  }
+  expect(least).toBeLessThan(-0.8);
+  game.run(3);
+  expect(upOf(game).y).toBeGreaterThan(0.85);
   expect(floats(game.vessel(2).position)).toBe(true);
   expect(game.vessel(2).hull).toBe(1);
 }, 30_000);
