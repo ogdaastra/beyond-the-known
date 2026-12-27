@@ -179,6 +179,7 @@ import { HeavyInHand } from './expedition/heavy-in-hand';
 import { SuppliesInHand } from './expedition/supplies-in-hand';
 import { Atlases } from './expedition/atlases';
 import { Breath } from './expedition/breath';
+import { ClosedEyes } from './expedition/closed-eyes';
 import { HeldBreath } from './expedition/held-breath';
 import { LeftBreath } from './expedition/left-breath';
 import { Cabs } from './expedition/cabs';
@@ -268,7 +269,8 @@ import { oneSong, songbook } from './one-song';
 import { quietSea } from './quiet-sea';
 import { CloseCalls } from './close-calls';
 import { ColdLayer } from './cold-layer';
-import { caller, FarCalls } from './far-calls';
+import { ByEar } from './by-ear';
+import { caller, FarCalls, stillCallers } from './far-calls';
 import { buildColdFilm } from './world/cold-film';
 import { Strata } from './world/strata';
 import { soundingVoice } from './sounding-voice';
@@ -680,10 +682,12 @@ async function boot(): Promise<void> {
   /** Something very large that they hold on to, or could. */
   let hitch: Hitch | undefined;
   const orbit = createDebugOrbitCameraSystem();
+  /** They keep their eyes shut, to listen. */
+  let eyes: ClosedEyes | undefined;
   const interaction = new InteractionSystem(
     undefined,
     () =>
-      builder?.active || !!stroked() || calm.amount > 0.5 || trapped() || waking?.down
+      builder?.active || !!stroked() || calm.amount > 0.5 || trapped() || waking?.down || eyes?.dark
         ? true
         : // Nothing is scanned from a vehicle without a scanner of its own, and so not from a chair
           // aboard one either.
@@ -1816,6 +1820,19 @@ async function boot(): Promise<void> {
         // Inside a home or a hull it stays with them.
         open: () => !habitats?.here() && !cabs?.sheltered,
       }),
+      (eyes = new ClosedEyes({
+        free: () =>
+          !elsewhere() &&
+          !trapped() &&
+          !waking?.down &&
+          !snapper?.view &&
+          !maker?.up &&
+          !builder?.active &&
+          !uiRoot.querySelector(MENU),
+        heeds: (much) => {
+          audio.attend(much);
+        },
+      })),
       new WhistledBack(() => followed()),
       camp,
       chimes,
@@ -2064,6 +2081,7 @@ async function boot(): Promise<void> {
       still,
       () => housed() || elsewhere(),
       () => kitInHand.shaded,
+      () => eyes?.shut ?? 0,
     ));
     const feeling = new Feeling({
       motion: () => (player.movementMode === 'piloting' ? null : kitInHand.motion),
@@ -2098,6 +2116,7 @@ async function boot(): Promise<void> {
       if (what === 'blow') hitch?.release();
       if (what === 'blow') hearing.struck(strength);
       if (what === 'blow') chest?.lose();
+      if (what !== 'roar') eyes?.startle();
       // Whoever has a hand in a clam does nothing but look at it.
       if (what === 'hull' || strength < 0.3 || trapped()) return;
       head.startle(strength);
@@ -2139,9 +2158,10 @@ async function boot(): Promise<void> {
       {
         id: 'wrist-in-view',
         order: SYSTEM_ORDER.ui,
-        // What there is to press can wait until the bracelet is down again.
+        // What there is to press can wait until the bracelet is down again, or their eyes are open.
         update: () => {
-          uiRoot.toggleAttribute('data-glancing', kitInHand.glancing && !elsewhere());
+          const reads = kitInHand.glancing && !elsewhere();
+          uiRoot.toggleAttribute('data-glancing', reads || !!eyes?.dark);
         },
       },
       shaken,
@@ -2550,17 +2570,26 @@ async function boot(): Promise<void> {
       const stretches = [sea, deep, large, slopes];
       looming = () => stretches.flatMap((each) => each?.looming ?? []);
       const out = (at: Vec3) => !enclosureAt(kit, at) && !inHollow([...at]) && !inSounding([...at]);
-      const farCalls = new FarCalls(audio, strata, {
-        moving: () => [
-          ...(sea?.giants ?? []).map((one) => caller('giant', () => one.whereabouts)),
-          ...(large?.hoopbacks ?? []).map((one) => caller('hoop', () => one.whereabouts)),
-          ...(large?.overcasts ?? []).map((one) => caller('over', () => one.whereabouts)),
-          ...(large?.stoops ?? []).map((one) => caller('stoop', () => one.home)),
-        ],
-        out,
-        busy: () => looming().some(({ minds, mood }) => minds && mood !== 'calm'),
-      });
-      systems.push(new ColdLayer(audio, strata, { looming, out }), farCalls);
+      const moving = () => [
+        ...(sea?.giants ?? []).map((one) => caller('giant', () => one.whereabouts)),
+        ...(large?.hoopbacks ?? []).map((one) => caller('hoop', () => one.whereabouts)),
+        ...(large?.overcasts ?? []).map((one) => caller('over', () => one.whereabouts)),
+        ...(large?.stoops ?? []).map((one) => caller('stoop', () => one.home)),
+      ];
+      const busy = () => looming().some(({ minds, mood }) => minds && mood !== 'calm');
+      const farCalls = new FarCalls(audio, strata, { moving, out, busy });
+      systems.push(
+        new ColdLayer(audio, strata, { looming, out }),
+        farCalls,
+        new ByEar(audio, {
+          callers: () => [...stillCallers(services), ...moving()],
+          heed: () => eyes?.heed ?? 0,
+          since: () => eyes?.since ?? 0,
+          out,
+          busy: () => busy() || farCalls.open > 0.1,
+          veil: (source, ear) => strata.over(source, ear),
+        }),
+      );
       const wallsAt = (at: Vec3) =>
         vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none';
       const { dread, systems: quiet } = quietSea(audio, services, ears, {
@@ -2570,6 +2599,8 @@ async function boot(): Promise<void> {
         song: () => Math.max(song?.heard ?? 0, farCalls.open),
         remembered: (at) => closeCalls.fear(at),
       });
+      // A breath that is held to listen with shut eyes keeps nothing small from talking.
+      const hushed = () => Math.max(dread.quiet, (chest?.hush ?? 0) * (1 - (eyes?.heed ?? 0)));
       persistence.register(closeCalls.saveProvider());
       systems.push(closeCalls);
       if (song) systems.push(songbook(audio, song));
@@ -2579,7 +2610,7 @@ async function boot(): Promise<void> {
         ...quiet,
         allRound(audio, services, {
           walls: (at) => !!vehicles?.piloted || !!cabs?.aboard || !!enclosureAt(kit, at),
-          quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
+          quiet: hushed,
         }),
         wetWeather(audio, services, {
           walls: wallsAt,
@@ -2595,7 +2626,7 @@ async function boot(): Promise<void> {
           ),
           {
             home: (at) => !!enclosureAt(kit, at),
-            quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
+            quiet: hushed,
           },
         ),
       );
