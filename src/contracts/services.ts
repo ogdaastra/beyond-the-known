@@ -533,6 +533,11 @@ export interface Looming {
   readonly mood: 'calm' | 'wary' | 'warning' | 'striking' | 'spent';
   /** It minds somebody being there. */
   readonly minds: boolean;
+  /**
+   * For one that means no harm and is met again and again: 1 is the very first time, and 0 an old
+   * friend. Left out by those that are always the same.
+   */
+  readonly strange?: number;
 }
 
 /** Teeth, claws, a blunt blow, or something that leaves no mark on anybody. */
