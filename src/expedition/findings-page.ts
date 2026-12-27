@@ -16,7 +16,7 @@ const categories: readonly (readonly [FindingCategory, string])[] = [
 const titles = new Map(categories);
 
 /** What the list down the side can be on. The last three are not about one kind of thing. */
-type Kind = 'all' | FindingCategory | 'depths' | 'homes' | 'expedition';
+type Kind = 'all' | FindingCategory | 'depths' | 'homes' | 'trips';
 
 /** For so long "New" stands where the place of a find belongs. Then the place takes over. */
 const NEW_MS = 3000;
@@ -32,7 +32,7 @@ export class FindingsPage implements KitPage {
 
   constructor(
     private readonly findings: FindingsService,
-    private readonly others: { readonly homes?: KitPage; readonly expedition?: KitPage },
+    private readonly others: { readonly homes?: KitPage; readonly trips?: KitPage },
   ) {}
 
   /** Open it here the next time that it is drawn. */
@@ -68,7 +68,7 @@ export class FindingsPage implements KitPage {
   }
 
   nodes(host: PageHost): Node[] {
-    const { homes, expedition } = this.others;
+    const { homes, trips } = this.others;
     const entries = this.newest();
     // Read before the list is drawn, so that it is not marked as new beside its own words.
     const listed =
@@ -112,13 +112,13 @@ export class FindingsPage implements KitPage {
     nav.append(el('hr'));
     add('depths', 'Depths');
     if (homes) add('homes', 'Homes');
-    if (expedition) add('expedition', 'Expedition');
+    if (trips) add('trips', 'Trips');
 
     const page =
       this.kind === 'homes'
         ? homes?.nodes(host)
-        : this.kind === 'expedition'
-          ? expedition?.nodes(host)
+        : this.kind === 'trips'
+          ? trips?.nodes(host)
           : this.kind === 'depths'
             ? this.depths()
             : [this.list(host, listed, entry), this.about(entry)];

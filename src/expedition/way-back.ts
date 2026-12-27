@@ -10,6 +10,7 @@ import { afterMenu } from './after-menu';
 import type { Expedition } from './expedition';
 import type { Home } from './habitats';
 import { craftFloor, floorOf, type Floor } from './home-floors';
+import { inCabin } from './survey-craft';
 import type { Rescue } from './survival-system';
 
 const VEIL_MS = 1100;
@@ -29,8 +30,8 @@ export function roughly(seconds: number): string {
 }
 
 /**
- * The way back from anywhere. The suit always knows where home is and walks there by itself. It
- * costs the time it would have taken, and nothing else.
+ * The way from one home to another. The suit knows it and walks there by itself, for the time that
+ * it takes. It only sets off from under a roof: the way back from out there is the player's own.
  */
 export class WayBack implements GameSystem {
   readonly id = 'way-back';
@@ -86,7 +87,10 @@ export class WayBack implements GameSystem {
     if (!floor) return 'There is no room there to arrive in yet.';
     const [x, y, z] = this.here;
     const [fx, fy, fz] = floor.feet;
-    return Math.hypot(fx - x, fy - y, fz - z) < HERE ? 'You are already there.' : null;
+    if (Math.hypot(fx - x, fy - y, fz - z) < HERE) return 'You are already there.';
+    return inCabin(this.here) || this.kit.habitats.roomAt(this.here)
+      ? null
+      : 'You can only set off from the survey craft or from one of your homes.';
   }
 
   async go(home: Home | null): Promise<void> {

@@ -27,7 +27,7 @@ const comfortWords = (comfort: number): string =>
 const plural = (count: number, one: string, many = `${one}s`) =>
   `${String(count)} ${count === 1 ? one : many}`;
 
-/** Every home there is, how each one stands, and the way back to it. */
+/** Every home there is, how each one stands, and the way there. */
 export class HomePage implements KitPage {
   /** By number. 0 is the survey craft. */
   private picked = 0;
@@ -182,7 +182,7 @@ export class HomePage implements KitPage {
     const id = home?.id ?? 0;
     const refusal = way.refusal(home);
     const go = button(
-      'Go back there',
+      'Go there',
       () => {
         const why = way.refusal(home);
         if (why) host.say(why, 'denied');

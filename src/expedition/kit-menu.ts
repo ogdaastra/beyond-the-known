@@ -189,8 +189,7 @@ export class KitMenu implements GameSystem {
     /** What the habitat builder can put up. It has the sheet to itself. */
     private readonly building?: KitPage,
     private readonly homes?: KitPage,
-    /** The expedition under way: its page, drawn again by `redraw` when a choice is made. */
-    private readonly plan?: (redraw: () => void) => Node[],
+    private readonly trips?: KitPage,
     /** What the player sits in. Its hold opens beside the pack. */
     private readonly beside: () => Bench | null | undefined = () => null,
   ) {}
@@ -200,7 +199,7 @@ export class KitMenu implements GameSystem {
 
   init(services: GameServices): void {
     this.services = services;
-    const { dialog, heading, kit, homes, plan } = this;
+    const { dialog, heading, kit, homes, trips } = this;
     this.materials = new MaterialsPage(
       kit,
       new MaterialGuide(kit, services.content.bundle),
@@ -209,14 +208,7 @@ export class KitMenu implements GameSystem {
     if (services.findings)
       this.findings = new FindingsPage(services.findings, {
         ...(homes && { homes }),
-        ...(plan && {
-          expedition: {
-            nodes: (host: PageHost) =>
-              plan(() => {
-                host.redraw();
-              }),
-          },
-        }),
+        ...(trips && { trips }),
       });
     heading.id = 'kit-title';
     dialog.setAttribute('aria-labelledby', heading.id);
