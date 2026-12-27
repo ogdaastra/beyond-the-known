@@ -19,6 +19,7 @@ import { finer, refined } from './fine';
 import { computed, takes } from './computed';
 import { Tape } from './tape';
 import { Library } from './library';
+import { everyNote } from './orchestra';
 import { early, recorded } from './recorded';
 import type { MadeSound, SoundOrder } from './sound.worker';
 import { EDGE, greeting, listenTo, saying, throatOf, type Heard, type Throat } from './throat';
@@ -225,6 +226,8 @@ export class WebAudio implements AudioService, GameSystem {
   private placeIn = 0;
   private services?: Pick<GameServices, 'bus' | 'world' | 'clock' | 'physics' | 'sky'>;
   private bed: AudioHandle | null = null;
+  /** The old record that plays in a home. */
+  private record: { readonly cue: AudioCueId; readonly handle: AudioHandle | null } | null = null;
   private desired: AudioCueId | null = null;
   private level = 1;
   private gentle = false;
@@ -432,13 +435,18 @@ export class WebAudio implements AudioService, GameSystem {
       }),
       bus.on('save:loaded', () => {
         this.score?.reset();
+        this.eject(0.5);
       }),
       bus.on('audio:cue', ({ cue, position, pace, voice }) => {
-        this.play(cue, {
+        const handle = this.play(cue, {
           ...(position && { position }),
           ...(pace && { pace }),
           ...(voice && { voice }),
         });
+        if (!cue.startsWith('tape_')) return;
+        // One at a time. The button that stops it is a cue like the rest.
+        this.eject(0.12);
+        this.record = cue === 'tape_stop' ? null : { cue, handle };
       }),
       bus.on('discovery:recorded', () => {
         this.play(audioCueId('journal_entry'));
@@ -518,7 +526,11 @@ export class WebAudio implements AudioService, GameSystem {
       desk.hush(this.quiet);
       desk.hold(this.held);
       desk.sleep(this.slept);
-      this.score?.connect(ctx, desk.music, this.events.signal);
+      const library = new Library(ctx, this.events.signal);
+      this.library = library;
+      library.prepare(early);
+      this.score?.connect(ctx, desk.music, this.events.signal, library);
+      library.stock(everyNote());
       const { round } = desk.field('world');
       this.ambience = ctx.createGain();
       this.filter = ctx.createBiquadFilter();
@@ -527,9 +539,6 @@ export class WebAudio implements AudioService, GameSystem {
       this.ambience.connect(this.filter);
       this.filter.connect(round);
       this.context = ctx;
-      const library = new Library(ctx, this.events.signal);
-      this.library = library;
-      library.prepare(early);
       this.makeAhead(ctx);
       for (const layer of this.layers)
         layer.connect(
@@ -836,6 +845,15 @@ export class WebAudio implements AudioService, GameSystem {
     const led = this.lead(cue, options);
     if (text) this.describe(cue, text, led?.where(this.position) ?? options.position);
     return this.start(cue, options, undefined, undefined, undefined, led);
+  }
+
+  /** Two minutes of music take as much room as everything else that is here, so it is put away. */
+  private eject(seconds: number): void {
+    const { record } = this;
+    this.record = null;
+    if (!record) return;
+    record.handle?.stop(seconds);
+    for (const take of recorded.get(record.cue)?.takes ?? []) this.library?.release(take);
   }
 
   /** Something with a place comes the way that is open to it. */

@@ -1,9 +1,13 @@
 import type { AudioHandle, FieldMotif, Presence } from '../contracts';
 import { decodeFine } from './fine';
+import type { Library } from './library';
+import { nearest, orchestraOf, sound, type Stand } from './orchestra';
 import { PlaceMusic, type Stem } from './place-music';
 
 // G, A, B, D, E. Keep the glass tones in the register of the piano.
 const pitches = [196, 220, 246.94, 293.66, 329.63] as const;
+/** How loud each of them is. */
+const GLASS = 0.17;
 
 type Phrase = readonly [
   stem: Stem,
@@ -54,17 +58,21 @@ export class StoryScore {
   private readonly stems = new Map<Stem, Promise<AudioBuffer | null>>();
   private readonly ready = new Map<Stem, AudioBuffer>();
   private places?: PlaceMusic;
+  /** The three glasses that answer the player, always at hand. */
+  private glasses?: Stand;
   constructor(private readonly files: Record<Stem, string>) {}
 
   get playing(): boolean {
     return !!this.active && !!this.mix && this.mix.context.currentTime < this.until;
   }
 
-  connect(ctx: AudioContext, master: GainNode, signal: AbortSignal) {
+  connect(ctx: AudioContext, master: GainNode, signal: AbortSignal, library: Library) {
+    const orchestra = orchestraOf(library);
+    this.glasses = orchestra.stand(pitches.map((pitch) => nearest('glass', pitch).file));
     this.mix = ctx.createGain();
     this.mix.gain.value = this.level;
     this.mix.connect(master);
-    this.places = new PlaceMusic(ctx, this.mix, (key) => this.ready.get(key));
+    this.places = new PlaceMusic(ctx, this.mix, (key) => this.ready.get(key), orchestra);
     for (const key of ['keys', 'air'] as const) {
       const buffer = fetch(this.files[key], { signal })
         .then(async (response) => {
@@ -81,6 +89,7 @@ export class StoryScore {
       () => {
         this.reset();
         this.places?.stop();
+        this.glasses?.leave();
         this.mix?.disconnect();
         this.stems.clear();
         this.ready.clear();
@@ -155,21 +164,19 @@ export class StoryScore {
     };
     this.active = handle;
     this.places?.duck(Math.max(...parts.map(([, , delay, duration]) => delay + duration)));
-    // The short answer is independent of download and decode latency. Use the
-    // same fades and cancellation as the stems when a new observation arrives.
-    if (motif) {
-      motif.forEach((degree, i) => {
-        const pitch = pitches[degree];
-        if (!pitch) return;
+    // The short answer does not wait for the piano to be downloaded. It fades and stops like the
+    // rest when something else is found.
+    const answer = motif?.flatMap((degree) => {
+      const pitch = pitches[degree];
+      return (pitch && this.glasses?.note('glass', pitch)) || [];
+    });
+    if (answer?.length) {
+      answer.forEach((tone, i) => {
         const at = start + 0.24 + i * 0.37;
-        const note = ctx.createOscillator();
-        note.frequency.value = pitch;
+        const note = sound(ctx, tone, at, at + 1.6);
         const gain = route(note);
-        gain.setValueAtTime(0, at);
-        gain.linearRampToValueAtTime(0.075, at + 0.045);
-        gain.exponentialRampToValueAtTime(0.0001, at + 1.15);
-        note.start(at);
-        note.stop(at + 1.2);
+        gain.setValueAtTime(GLASS, at);
+        gain.setTargetAtTime(0, at + 0.5, 0.25);
       });
       announced = true;
       announce('Music · three soft, ringing notes.');

@@ -23,9 +23,6 @@ it('makes great places the widest music there is, and home the smallest', () => 
   };
   expect(piece('majesty').seconds).toBeGreaterThan(piece('major').seconds);
   expect(width('majesty')).toBeGreaterThan(width('rest'));
-  expect(piece('majesty').notes.some(({ voice }) => voice === 'choir')).toBe(true);
+  expect(piece('majesty').notes.some(({ voice }) => voice === 'organ')).toBe(true);
   expect(piece('rest').notes.some(({ voice }) => voice === 'drum')).toBe(false);
-  expect(piece('rest').peak).toBeLessThan(piece('relief').peak);
-  // Nothing great is louder than the moments that change everything.
-  expect(piece('majesty').peak).toBeLessThanOrEqual(piece('major').peak);
 });

@@ -50,6 +50,25 @@ it('downloads a few at a time, and what is wanted now before what was only prepa
   expect(library.get('f')).toBeNull();
 });
 
+it('stocks up when there is nothing else to do, and unpacks only what is wanted', async () => {
+  const { library, asked, answer } = shelf(['a', 'b', 'c']);
+  library.prepare(['a']);
+  library.stock(['b', 'c']);
+  expect(asked).toEqual(['a']);
+  answer('a');
+  await vi.waitFor(() => {
+    expect(asked).toEqual(['a', 'b']);
+  });
+  answer('b');
+  await vi.waitFor(() => {
+    expect(asked).toEqual(['a', 'b', 'c']);
+  });
+  expect(await library.load('b')).toEqual({ from: 'b' });
+  library.release('b');
+  expect(await library.load('b')).toEqual({ from: 'b' });
+  expect(asked).toHaveLength(3);
+});
+
 it('is silent about what it cannot have', async () => {
   const { library, answer, abort } = shelf(['a', 'b', 'c', 'd', 'e']);
   expect(await library.load('nothing')).toBeNull();

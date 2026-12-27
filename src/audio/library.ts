@@ -28,6 +28,9 @@ export class Library {
   private readonly ready = new Map<string, AudioBuffer>();
   private readonly coming = new Map<string, Promise<AudioBuffer | null>>();
   private readonly orders: Order[] = [];
+  /** Downloaded, and not unpacked until somebody wants to hear it. That takes a hundredth of the room. */
+  private readonly stocked = new Map<string, ArrayBuffer>();
+  private readonly toStock: string[] = [];
   private busy = 0;
 
   constructor(
@@ -63,6 +66,12 @@ export class Library {
     for (const name of names) void this.order(name, false);
   }
 
+  /** Download these when there is nothing else to do, for whoever wants them in a hurry later on. */
+  stock(names: Iterable<string>): void {
+    this.toStock.push(...names);
+    this.next();
+  }
+
   /** Let go of a long one that nobody is listening to. It is downloaded again when next asked for. */
   release(name: string): void {
     if (this.ready.delete(name)) this.coming.delete(name);
@@ -82,7 +91,20 @@ export class Library {
   private next(): void {
     while (this.busy < AT_ONCE) {
       const order = this.orders.shift();
-      if (!order) return;
+      if (!order) {
+        // One at a time, so that there is always room for something that is wanted now.
+        const name = this.busy ? undefined : this.toStock.shift();
+        if (name === undefined) return;
+        this.busy++;
+        void this.bytes(name)
+          .catch(() => null)
+          .then((bytes) => {
+            if (bytes) this.stocked.set(name, bytes);
+            this.busy--;
+            this.next();
+          });
+        return;
+      }
       this.busy++;
       void this.fetch(order.name)
         // Without a recording there is only silence. The game never waits for one.
@@ -95,16 +117,20 @@ export class Library {
     }
   }
 
-  private async fetch(name: string): Promise<AudioBuffer | null> {
+  private async bytes(name: string): Promise<ArrayBuffer | null> {
+    const stocked = this.stocked.get(name);
+    // Unpacking uses up what it is given.
+    if (stocked) return stocked.slice(0);
     const url = this.urls.get(name);
     if (!url || this.signal.aborted) return null;
     const response = await fetch(url, { signal: this.signal });
-    if (!response.ok) return null;
-    const buffer = await decodeFine(
-      this.context,
-      await response.arrayBuffer(),
-      name.startsWith('world/'),
-    );
+    return response.ok ? response.arrayBuffer() : null;
+  }
+
+  private async fetch(name: string): Promise<AudioBuffer | null> {
+    const bytes = await this.bytes(name);
+    if (!bytes) return null;
+    const buffer = await decodeFine(this.context, bytes, name.startsWith('world/'));
     this.ready.set(name, buffer);
     return buffer;
   }
