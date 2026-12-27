@@ -60,3 +60,22 @@ export const unguarded: Readonly<Record<string, number>> = {
   dep_rust_clay: 22,
   dep_lamp_tallow: 172,
 };
+/**
+ * The same before `hollows.ts` laid some in the caves between the shelf and the deep, and at their
+ * mouths. What comes after them belongs to that tool, and nothing guards it.
+ */
+export const outside: Readonly<Record<string, number>> = {
+  dep_abyss_floss: 179,
+  dep_sponge_glass: 83,
+  dep_weightstone: 124,
+  dep_black_nodule: 134,
+  dep_ring_stone: 6,
+  dep_tide_pearl: 98,
+  dep_lamp_tallow: 190,
+  dep_trench_iron: 146,
+  dep_citron_spar: 133,
+  dep_fire_ice: 109,
+};
+/** Whether the site with this number is one that no animal minds. */
+export const isFree = (id: string, site: number): boolean =>
+  site < (unguarded[id] ?? Infinity) || site >= (outside[id] ?? Infinity);

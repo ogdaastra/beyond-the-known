@@ -1,4 +1,5 @@
 import type { Favour } from './scenery/scenery';
+import { atMouth } from './world/deep/mouths';
 import { sharesAt, toTrail, type Shallow } from './world/shallows/plan';
 
 /** What a place has more or less of than the rest of the sea, and how much taller it gets there. */
@@ -87,6 +88,14 @@ const inCaves: Mix = {
   feathers: 1.4,
   pearls: 0.5,
 };
+/** Round the mouths of the deeper caves: more of what shines, and larger than anywhere else. */
+const atMouths: Mix = {
+  starlet: [3, 1.6],
+  harp: [2, 1.5],
+  pearls: [2.4, 1.5],
+  anemone: [2, 1.4],
+  feathers: [1.8, 1.4],
+};
 /** Metres from the middle of a cave to where nothing of it is left, which is past its widest room. */
 const CAVE = 17;
 
@@ -99,9 +108,19 @@ export function favourAt(kind: string, x: number, z: number, open: number): Favo
     const own = inCaves[kind];
     if (own !== undefined || OWN.has(kind)) return favourOf(own ?? 0);
   }
+  const rare = OWN.has(kind);
+  const usual = placeFavour(kind, x, z, rare);
+  const lit = atMouths[kind];
+  const near = lit === undefined ? 0 : atMouth(x, z);
+  if (lit === undefined || !near) return usual;
+  const own = favourOf(lit);
+  const { chance, tall } = usual ?? { chance: rare ? 0 : 1, tall: 1 };
+  return { chance: chance + near * own.chance, tall: Math.max(tall, 1 + near * (own.tall - 1)) };
+}
+/** The same by the places near the shore alone. */
+function placeFavour(kind: string, x: number, z: number, rare: boolean): Favour | undefined {
   const all = sharesAt(x, z, 9);
   if (!all.length) return undefined;
-  const rare = OWN.has(kind);
   let left = 1;
   let [chance, tall] = [0, 0];
   for (const [id, share] of all) {

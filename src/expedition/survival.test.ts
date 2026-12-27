@@ -127,8 +127,8 @@ describe('deep water', () => {
     expect(slow).toBeGreaterThan(40);
     expect(fast).toBeGreaterThan(12);
     expect(fast).toBeLessThan(slow / 2);
-    const plated = make('expedition', { ratedMetres: 22, shielding: 0.5 });
-    plated.step(1, { ...land, depth: 48 });
+    const plated = make('expedition', { ratedMetres: 42, shielding: 0.5 });
+    plated.step(1, { ...land, depth: 68 });
     expect(plated.strain).toBeNull();
   });
 

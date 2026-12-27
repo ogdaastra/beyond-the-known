@@ -1,4 +1,5 @@
 import type { Vec3 } from '../../contracts';
+import { seeps } from '../deep/mouths';
 
 /**
  * What ties the regions together under water. Three streams run round the outside of the land, one old
@@ -151,6 +152,8 @@ export const plumes: readonly Plume[] = [
   { at: [266, -242, 528], r: 5, lift: 4.4 },
   { at: [218, -81.2, 486], r: 2.2, lift: 0 },
   { at: [196, -80.2, 452], r: 1.7, lift: 0 },
+  // A thread of it out of the mouth of every cave that has some under its roof.
+  ...seeps.map((at): Plume => ({ at, r: 0.6, lift: 0 })),
 ];
 /** Metres under the surface at which a column has come apart. */
 export const SPENT = 1.4;

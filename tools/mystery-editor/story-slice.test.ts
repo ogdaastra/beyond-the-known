@@ -42,7 +42,7 @@ describe('Chain 1 story slice', () => {
     const slice = bundle.story?.[0];
     expect(slice?.opening.beats.length).toBeGreaterThanOrEqual(3);
     // Bare suit, pressure suit, trench suit, fathom suit, and one more for each way further down.
-    expect(slice?.depths.map(({ to }) => to)).toEqual([28, 50, 140, 330, 560, 690, 820]);
+    expect(slice?.depths.map(({ to }) => to)).toEqual([28, 70, 140, 330, 560, 690, 820]);
     // Nothing has to be found before anything else can be.
     expect(bundle.discoveries.filter((d) => d.prerequisites.length)).toEqual([]);
     // The sea alone tells the story: whatever can be worked out rests on finds that lie under water,
