@@ -87,6 +87,8 @@ const WIDEST = 24;
 /** Metres to walk before asking again which squares are the nearest. */
 const STRIDE = 8;
 const HOLLOW_REACH = 44;
+/** What grows on something built stays small, so its full shape is not needed from as far off. */
+const SMALLER = 0.55;
 /** Metres round something built from which plants can find their way to it. */
 const ABOUT = 72;
 /** This near to a way into a place under the land, it is planted already. */
@@ -140,6 +142,8 @@ interface Plot {
   readonly z: number;
   /** What it lies in, if that is under the land. */
   readonly place: Hollow | null;
+  /** It stands on something that was built, where a lot of small ones are close together. */
+  readonly built?: true;
   readonly middle: Vector3;
   radius: number;
   /** Matrices of every kind that took here, in random order. Null until the ground is known. */
@@ -1207,7 +1211,7 @@ export class Scenery implements GameSystem {
       const middle = new Vector3(...at);
       const place = this.placeOf(at);
       this.grafts.set(id, {
-        ...{ x: at[0], z: at[2], place, middle, radius: SQUARE, grown: shown, shown, firm: [] },
+        ...{ built: true, x: at[0], z: at[2], place, middle, radius: SQUARE, grown: shown, shown, firm: [] },
         ...{ hollows: null, halos: null, lights: null, solids: [], taken: [] },
         ...{ low: at[1], high: at[1] },
       });
@@ -1460,7 +1464,7 @@ export class Scenery implements GameSystem {
   private arrange(bed: Bed, { from, seen }: Round): void {
     const [, further] = PRESETS[this.preset];
     const { plain, span, across, lean, hangs } = bed;
-    const near = Math.max(RIM, bed.near * further);
+    const usual = Math.max(RIM, bed.near * further);
     const ends = bed.reach * further;
     const corner = SQUARE * 0.71;
     bed.stale = false;
@@ -1472,6 +1476,7 @@ export class Scenery implements GameSystem {
       if (!rows) continue;
       const tones = bed.tones?.(plot) ?? null;
       const count = this.countOf(bed, plot, rows);
+      const near = plot.built ? Math.max(RIM, usual * SMALLER) : usual;
       if (metres >= near + corner && metres <= ends * seenFor(0) - corner) {
         const { x, z } = plot.middle;
         const reach = corner + lean + SLACK;

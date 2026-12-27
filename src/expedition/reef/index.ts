@@ -4,18 +4,20 @@ import { dice } from '../carve';
 import { modelOf, type ModelShop } from '../habitat-models';
 import { spin } from '../habitat-shapes';
 import { OVER, type Habitats, type Home, type Piece } from '../habitats';
+import { ageOf } from './age';
+import { wiped } from './film';
 import { guestsOf, planOf, rowsAt, settle, type Guest, type Lodger, type Sprig } from './plan';
 import { skinOf, type Seat, type Skin } from './seats';
 import { zonesOf, type Zones } from './zones';
 
-/** Seconds until a hull that is new carries all that it ever will: twelve days there. */
-export const WHOLE = 12 * 28 * 60;
 /** Seconds between two looks at how far everything has come. */
 const LOOK = 24;
 /** Metres from which nobody can see what grows on a home. */
 const SEEN = 240;
-/** Shade and cold: this far down nothing is left of the light that some of it lives on. */
-const KEEL = 0.3;
+/** Metres that the feet of what grows round a home keep from the hull above them. */
+const GAP = 0.3;
+/** How wide that strip is. */
+const STRIP = 1.3;
 
 /** The plants of the sea bed, as far as this needs to know. */
 export interface Garden {
@@ -43,10 +45,6 @@ interface Reef {
   readonly left: Piece[];
 }
 
-/** From 0 for new to 1 for as grown over as it gets. */
-export const ageOf = ({ since }: Pick<Piece, 'since'>, hour: number): number =>
-  since === undefined ? 0 : Math.max(0, (hour - since) / WHOLE);
-
 /**
  * Whatever stands in the sea for long is grown over by what lives around it. All of it follows from
  * the hour at which each piece was built, so it goes on while nobody is there.
@@ -58,7 +56,6 @@ export class Reefs implements GameSystem {
   private readonly reefs = new Map<Home, Reef>();
   private readonly skins = new Map<string, Skin>();
   private look = 0;
-  /** Seconds that were played. The sky of an old save may know of fewer. */
   private hour = 0;
 
   constructor(
@@ -84,7 +81,6 @@ export class Reefs implements GameSystem {
     if (!services) return;
     const { sky, clock, render } = services;
     this.hour = sky?.seconds ?? clock.elapsed;
-    habitats.date(this.hour, Math.max(this.hour, clock.elapsed));
     for (const [home, reef] of reefs)
       if (!habitats.homes.includes(home) || reef.pieces !== home.pieces) this.fell(home, reef);
     this.look -= dt;
@@ -138,10 +134,8 @@ export class Reefs implements GameSystem {
     let skin = skins.get(name);
     if (!skin) {
       const { hull } = shop.get(name);
-      const { socket, top } = habitats.shape(piece);
-      // The working parts of a machine are kept clean. Its foot is not.
-      const low = socket === 'yard' ? Math.min(0.9, top * 0.4) : Infinity;
-      skin = hull ? skinOf(hull, 7 + skins.size, low) : { seats: [], each: 1 };
+      const seed = [...name].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 65521, 7);
+      skin = hull ? skinOf(hull, seed, wiped(habitats.shape(piece))) : { seats: [], each: 1 };
       skins.set(name, skin);
     }
     return skin;
@@ -166,7 +160,7 @@ export class Reefs implements GameSystem {
     const hull = planOf(
       {
         ...{ seed, own: piece.id, skin: own, zones, surface },
-        ...{ most: inside ? 3.4 : 0.4, budget: 520, stands: 0.62 },
+        ...{ most: inside ? 3.4 : 0.4, budget: 1350, stands: 1.2 },
       },
       guests,
     );
@@ -174,7 +168,7 @@ export class Reefs implements GameSystem {
       ? planOf(
           {
             ...{ seed: seed + 1, own: null, skin: this.feet(services, home, piece), zones, surface },
-            ...{ most: 2.4, budget: 420, stands: 0.4 },
+            ...{ most: 2.4, budget: 800, stands: 0.6 },
           },
           guests,
         )
@@ -196,16 +190,15 @@ export class Reefs implements GameSystem {
     const { foot, cut = Infinity } = habitats.shape(piece);
     const { x, y, z, angle } = habitats.pose(home, piece);
     const roll = dice(seedOf(home, piece.id) + 2);
-    const wide = 1.7;
-    const [w, d] = [foot.x1 - foot.x0 + 2 * wide, foot.z1 - foot.z0 + 2 * wide];
+    const [w, d] = [foot.x1 - foot.x0 + 2 * STRIP, foot.z1 - foot.z0 + 2 * STRIP];
     const seats: Seat[] = [];
     const dense = 3;
     const floor = home.origin[1] + y;
     for (let n = 0; n < w * d * dense; n++) {
-      const [lx, lz] = [foot.x0 - wide + w * roll(), foot.z0 - wide + d * roll()];
+      const [lx, lz] = [foot.x0 - STRIP + w * roll(), foot.z0 - STRIP + d * roll()];
       const under =
-        lx > foot.x0 - KEEL && lx < foot.x1 + KEEL && lz > foot.z0 - KEEL && lz < foot.z1 + KEEL;
-      if (under && Math.abs(lx) + Math.abs(lz) < cut + KEEL) continue;
+        lx > foot.x0 - GAP && lx < foot.x1 + GAP && lz > foot.z0 - GAP && lz < foot.z1 + GAP;
+      if (under && Math.abs(lx) + Math.abs(lz) < cut + GAP) continue;
       const [dx, dz] = spin(lx, lz, angle);
       const [wx, , wz] = home.toWorld(x + dx, 0, z + dz);
       const ground = world.groundAt?.(wx, wz, floor + OVER);

@@ -53,6 +53,8 @@ export interface Site {
 
 const UP = new Vector3(0, 1, 0);
 const TESTED = 36;
+/** What gets no taller than this grows in the shelter of the others, and in larger numbers. */
+const SMALL = 1;
 
 /** The kinds that settled here, and what they look like. Those that the game no longer has are left out. */
 export function guestsOf(settled: Settled, look: (name: string) => Lodger | null): Guest[] {
@@ -141,7 +143,7 @@ export function planOf(site: Site, guests: readonly Guest[]): Sprig[] {
   const drift = roll(0, 50);
   const chance = free.map(({ at, out }) => {
     const patch = 0.5 + 1.7 * lumps(at.x * 0.55 + drift, at.y * 0.55, at.z * 0.55 - drift);
-    return Math.max(0, patch) * (out.y > 0.7 ? 1 : 0.6);
+    return Math.max(0, patch) * (out.y > 0.7 ? 1 : 0.42);
   });
   const sprigs: (Sprig & { readonly at: Vector3; readonly room: number })[] = [];
 
@@ -154,7 +156,7 @@ export function planOf(site: Site, guests: readonly Guest[]): Sprig[] {
     for (let tries = 0; tries < 4 && tall >= size[0] * 0.8; tries++, tall *= 0.74) {
       const thick = tall * broad;
       const room = thick * wide;
-      if (sprigs.some((s) => s.at.distanceTo(seat.at) < 0.62 * (s.room + room))) continue;
+      if (sprigs.some((s) => s.at.distanceTo(seat.at) < 0.5 * (s.room + room))) continue;
       const clear = points.every((p) => {
         point.set(p.x * thick, p.y * tall, p.z * thick).applyMatrix4(pose);
         return point.y < surface - 0.2 && !kept(near, point, own);
@@ -176,10 +178,10 @@ export function planOf(site: Site, guests: readonly Guest[]): Sprig[] {
       ({ on, after, size }) =>
         (on === 'both' || (on === 'top') === top) &&
         after <= when + 0.02 &&
-        (!small || size[1] <= 0.8),
+        (!small || size[1] <= SMALL),
     );
     // Rich shapes are fewer, or a home would cost as much to draw as the sea bed round it.
-    const odds = fit.map(({ share, weight }) => share * Math.min(1, 900 / weight) ** 0.6);
+    const odds = fit.map(({ share, weight }) => share * Math.min(1, 900 / weight));
     let at = roll() * odds.reduce((sum, n) => sum + n, 0);
     return fit.find((_, i) => (at -= odds[i] ?? 0) <= 0) ?? null;
   };
@@ -196,17 +198,17 @@ export function planOf(site: Site, guests: readonly Guest[]): Sprig[] {
     const guest = pick(top, when, false);
     if (!guest) continue;
     const born = 0.03 + 0.7 * when ** 1.3;
-    if (!tryAt(seat, guest, roll() ** 1.3, born)) continue;
+    if (!tryAt(seat, guest, 0.4 + 0.6 * roll(), born)) continue;
     // Its own young around it, and something small that likes the shelter.
-    const spread = 0.35 + 0.9 * guest.size[1] * 0.5;
+    const spread = 0.4 + 0.5 * guest.size[1];
     const beside = free.filter((one) => one.at.distanceTo(seat.at) < spread);
-    const young = Math.floor(roll() * (guest.size[1] <= 0.8 ? 6 : 3.4));
+    const young = Math.floor(roll() * (guest.size[1] <= SMALL ? 8 : 5));
     for (let k = 0; k < young && beside.length && left > 0; k++) {
       const next = beside[Math.floor(roll() * beside.length)];
       if (!next) continue;
       const other = roll() < 0.72 ? guest : pick(next.out.y > 0.7, when, true);
       if (other && (other.on === 'both' || (other.on === 'top') === next.out.y > 0.7))
-        tryAt(next, other, 0.55 * roll() ** 1.6, Math.min(0.8, born + 0.03 + 0.12 * roll()));
+        tryAt(next, other, 0.7 * roll() ** 1.3, Math.min(0.8, born + 0.03 + 0.12 * roll()));
     }
   }
   // The oldest come first, so that a slower machine leaves out the last ones.
