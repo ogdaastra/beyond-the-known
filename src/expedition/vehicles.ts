@@ -1605,7 +1605,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.strain(vessel, dt);
     this.catches(services);
     const asks = !!helm && (helm.forward !== 0 || helm.right !== 0 || helm.rise !== 0);
-    const out = this.footing.step(physics, body, asks && powered, dt);
+    const out = this.footing.step(physics, body, asks, dt);
     if (out) this.unearth(services, vessel, out);
   }
 
