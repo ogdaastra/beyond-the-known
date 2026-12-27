@@ -82,6 +82,20 @@ export class Smith {
    * smaller units says so, or its small parts are made far finer than anybody can see.
    */
   unit = 1;
+  /** The part that is being drawn now, by the name that `part` gave it. */
+  private drawing = '';
+
+  /** Draws the whole thing, or only one part of it. '' is everything that no part is made of. */
+  constructor(private readonly only: string | null = null) {}
+
+  /** What comes off, runs out or is eaten, so that a hand can have the thing without it. */
+  part(name: string, make: () => void): this {
+    const { drawing } = this;
+    this.drawing = name;
+    make();
+    this.drawing = drawing;
+    return this;
+  }
 
   /** The same on every run. */
   chance(from = 0, to = 1): number {
@@ -116,6 +130,10 @@ export class Smith {
   }
 
   add(shape: BufferGeometry, finish: Finish, at: Triple = NONE, turn = NONE): this {
+    if (this.only !== null && this.only !== this.drawing) {
+      shape.dispose();
+      return this;
+    }
     const matrix = this.frame.clone().multiply(placed(at, turn, 1));
     const flipped = matrix.determinant() < 0;
     const normals = new Matrix3().getNormalMatrix(matrix);
@@ -343,11 +361,12 @@ export class Smith {
     });
   }
 
-  /** As it was drawn, where it was drawn. */
-  asDrawn(): Pick<Piece, 'solid' | 'clear'> {
-    const solid = this.solid.build(1, new Vector3());
-    hollows(solid);
-    return { solid, clear: this.clear.faces.length ? this.clear.build(1, new Vector3()) : null };
+  /** As it was drawn, where it was drawn, or that many times as large. */
+  asDrawn(scale = 1): Pick<Piece, 'solid' | 'clear'> {
+    const solid = this.solid.build(scale, new Vector3());
+    if (this.solid.faces.length) hollows(solid);
+    const { clear } = this;
+    return { solid, clear: clear.faces.length ? clear.build(scale, new Vector3()) : null };
   }
 
   /** Brings the whole to `size`, which is its longest side in metres, and stands it on the plate. */
