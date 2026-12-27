@@ -21,6 +21,7 @@ const desk = () => {
     createWaveShaper: () => ({ ...node(), curve: null }),
     createChannelSplitter: node,
     createChannelMerger: node,
+    createDelay: () => ({ ...node(), delayTime: param() }),
     createPanner: () => ({
       ...node(),
       ...{ positionX: param(), positionY: param(), positionZ: param() },
@@ -57,6 +58,7 @@ it('defers ambience, routes it separately and fades it only once', async () => {
       createWaveShaper = desk().createWaveShaper;
       createChannelSplitter = desk().createChannelSplitter;
       createChannelMerger = desk().createChannelMerger;
+      createDelay = desk().createDelay;
       createPanner = desk().createPanner;
       createBiquadFilter = () => {
         const filter = biquad();
@@ -131,6 +133,7 @@ it('never plays the same recording twice running', async () => {
       createWaveShaper = desk().createWaveShaper;
       createChannelSplitter = desk().createChannelSplitter;
       createChannelMerger = desk().createChannelMerger;
+      createDelay = desk().createDelay;
       createPanner = desk().createPanner;
       createBiquadFilter = () => ({ ...node(), frequency: param, Q: param, gain: param });
       createGain = node;
@@ -179,6 +182,7 @@ it('plays the very take that it waited for', async () => {
       createWaveShaper = desk().createWaveShaper;
       createChannelSplitter = desk().createChannelSplitter;
       createChannelMerger = desk().createChannelMerger;
+      createDelay = desk().createDelay;
       createPanner = desk().createPanner;
       createBiquadFilter = () => ({ ...node(), frequency: param, Q: param, gain: param });
       createGain = node;
@@ -225,6 +229,7 @@ it('gives one animal the same voice each time, and another one its own', async (
       createWaveShaper = desk().createWaveShaper;
       createChannelSplitter = desk().createChannelSplitter;
       createChannelMerger = desk().createChannelMerger;
+      createDelay = desk().createDelay;
       createPanner = desk().createPanner;
       createBiquadFilter = filter;
       createGain = node;
@@ -287,6 +292,7 @@ it('has every sound made by a worker, and carries on by itself if that fails', a
       createWaveShaper = desk().createWaveShaper;
       createChannelSplitter = desk().createChannelSplitter;
       createChannelMerger = desk().createChannelMerger;
+      createDelay = desk().createDelay;
       createPanner = desk().createPanner;
       createBiquadFilter = () => ({
         ...node(),
