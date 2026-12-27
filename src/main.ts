@@ -198,6 +198,7 @@ import { Skimmer } from './expedition/skimmer';
 import { Snapper, subjectOf } from './expedition/snapper';
 import { SurvivalSystem, type Rescue } from './expedition/survival-system';
 import { SwumLight } from './expedition/swum-light';
+import { TripsPage } from './expedition/trips-page';
 import { WayBack } from './expedition/way-back';
 import { Whistling } from './expedition/whistle';
 import { WhistledBack } from './expedition/whistled-back';
@@ -635,7 +636,7 @@ async function boot(): Promise<void> {
     persistence.register(kit.survival.saveProvider());
     persistence.register(photos.saveProvider());
   }
-  const outing = kit && new Outing(() => kit.settled);
+  const outing = kit && new Outing();
   if (outing) persistence.register(outing.saveProvider());
   const sky = streamed ? new Sky() : undefined;
   if (sky) persistence.register(sky.saveProvider());
@@ -1640,7 +1641,7 @@ async function boot(): Promise<void> {
       const pushed = input.device === 'touch' ? ([0, 0] as const) : edges.amount();
       return pushed[0] || pushed[1] ? pushed : fabricator.pull();
     };
-    const watch = new OutingSystem(uiRoot, kit, outing, {
+    const watch = new OutingSystem(kit, outing, {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
     });
     decoys = new Decoys(
@@ -1791,7 +1792,15 @@ async function boot(): Promise<void> {
     const wayBack = new WayBack(uiRoot, kit, rescue);
     const homes = new HomePage(kit, habitats, wayBack);
     const building = new BuildPage(kit, builder);
-    menu = new KitMenu(uiRoot, kit, use, building, homes, watch.page, () => cabs?.driven);
+    menu = new KitMenu(
+      uiRoot,
+      kit,
+      use,
+      building,
+      homes,
+      new TripsPage(outing),
+      () => cabs?.driven,
+    );
     menu.takeOut = () => builder?.takeOut() ?? null;
     menu.busy = trapped;
     menu.paint = (vessel, relock) => {

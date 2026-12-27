@@ -13,8 +13,7 @@
       .home-guide,
       .story-reader,
       .attention,
-      .control-hints,
-      .outing-strip
+      .control-hints
     ) {
     --from: 0 0.4em;
     --size: 0.95;
@@ -38,14 +37,14 @@
     }
   }
   /* These come from the edge that they lie on, and are larger, so they take longer. */
-  [data-motion='full'] > :is(.story-reader, .outing-strip, .attention, .home-guide) {
+  [data-motion='full'] > :is(.story-reader, .attention, .home-guide) {
     --size: 1;
     transition-duration: 0.26s, 0.34s, 0.34s, 0.24s, 0.2s, 0.2s;
     &[hidden] {
       transition-duration: 0.2s;
     }
   }
-  [data-motion='full'] > :is(.story-reader, .outing-strip) {
+  [data-motion='full'] > .story-reader {
     --from: -1.4em 0;
   }
   [data-motion='full'] > :is(.attention, .home-guide) {

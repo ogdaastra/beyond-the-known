@@ -22,8 +22,7 @@ const kinds = {
   place: 'M12 21q-7-7-7-11a7 7 0 0 1 14 0q0 4-7 11ZM12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z',
   depths: 'M12 3v15m-5-5 5 5 5-5M4 21h16',
   homes: 'M3 19a9 9 0 0 1 18 0ZM10 19v-4h4v4M12 10V5m0 0h4',
-  expedition:
-    'M5 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm2-2h6a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7m0-3 3 3-3 3',
+  trips: 'M5 19a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm2-2h6a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7m0-3 3 3-3 3',
 } as const;
 
 export const tabIcon = (name: keyof typeof paths) => sign(paths[name]);
