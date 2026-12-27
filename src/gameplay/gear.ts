@@ -98,6 +98,8 @@ export class SurveyGear implements GameSystem {
   light = false;
   /** The fabricated lamp is switched by hand and works anywhere. */
   private lit = false;
+  /** The one that comes on by itself under water has been put out by hand, until they are up again. */
+  private doused = false;
   private input: GameServices['input'] | undefined;
   private render: GameServices['render'] | undefined;
   private clock: GameServices['clock'] | undefined;
@@ -381,9 +383,15 @@ export class SurveyGear implements GameSystem {
     lamp.angle = 0.48;
     lamp.color.setHex(WATER_LAMP);
     const metres = this.fieldLamp();
-    if (metres && !this.clock?.paused && this.input?.wasPressed('lamp')) this.lit = !this.lit;
+    const under = this.light && camera.position.y < -0.1;
+    if (!under) this.doused = false;
+    if (!this.clock?.paused && this.input?.wasPressed('lamp')) {
+      const on = (this.lit && metres > 0) || (under && !this.doused);
+      this.doused = on && under;
+      if (metres) this.lit = !on;
+    }
     const field = this.lit && metres > 0;
-    this.burning = field || (this.light && camera.position.y < -0.1);
+    this.burning = field || (under && !this.doused);
     if (!this.burning) {
       lamp.intensity = 0;
       return;

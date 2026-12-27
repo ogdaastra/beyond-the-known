@@ -31,7 +31,8 @@ export type SaveSectionKey =
   | 'lost'
   | 'photos'
   | 'roof_air'
-  | 'suits';
+  | 'suits'
+  | 'swum';
 
 export interface SaveSection {
   readonly version: number;

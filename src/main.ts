@@ -183,6 +183,7 @@ import { PhotosPage } from './expedition/photos-page';
 import { Skimmer } from './expedition/skimmer';
 import { Snapper, subjectOf } from './expedition/snapper';
 import { SurvivalSystem, type Rescue } from './expedition/survival-system';
+import { SwumLight } from './expedition/swum-light';
 import { WayBack } from './expedition/way-back';
 import { Whistling } from './expedition/whistle';
 import { WhistledBack } from './expedition/whistled-back';
@@ -2007,7 +2008,19 @@ async function boot(): Promise<void> {
       eyelids.blink(0.6 + 0.4 * strength);
       kitInHand.flinch();
     });
+    const swum = new SwumLight({
+      out: () =>
+        ['swimming', 'diving'].includes(player.movementMode) &&
+        !elsewhere() &&
+        !vehicles?.active &&
+        !cabs?.aboard &&
+        !habitats?.here(),
+      lamp: () => !!gear.shining,
+      still,
+    });
+    persistence.register(swum.swum.saveProvider());
     systems.push(
+      swum,
       new Seeps(() => settings.values.reducedMotion),
       ...(localLight
         ? [
@@ -2554,6 +2567,7 @@ async function startScene(
     const leftBreath = systems.find((system) => system instanceof LeftBreath);
     const scenery = systems.find((system) => system instanceof Scenery);
     const reefs = systems.find((system) => system instanceof Reefs);
+    const swum = systems.find((system) => system instanceof SwumLight);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
     const horizons = systems.find((system) => system instanceof Horizons);
@@ -2585,6 +2599,7 @@ async function startScene(
       ...(leftBreath && { leftBreath }),
       ...(scenery && { scenery }),
       ...(reefs && { reefs }),
+      ...(swum && { swum }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),
       ...(horizons && { horizons }),
