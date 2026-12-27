@@ -59,6 +59,9 @@ const lampLight: Record<Glow, Color> = {
   out: new Color(0.5, 0.06, 0.04),
 };
 
+/** The same rooms with the lights turned down, for looking out. */
+const dimmed = { cabin: new Color(0.34, 0.28, 0.27), lamp: new Color(0.5, 0.34, 0.22) } as const;
+
 /**
  * Unlit, baked colour with its own fog, because the sea outside does not fill the room.
  *
@@ -634,6 +637,7 @@ export class HomeView {
     elapsed: number,
     state: {
       readonly glow: Glow;
+      readonly dim: boolean;
       readonly inside: boolean;
       readonly still: boolean;
       readonly eye: Vec3;
@@ -646,14 +650,15 @@ export class HomeView {
   ): void {
     this.clearance.value = state.inside ? INDOORS : OUTDOORS;
     const blend = 1 - Math.exp(-dt * 5);
-    this.light.lerp(cabinLight[state.glow], blend);
-    this.lamp.lerp(lampLight[state.glow], blend);
+    const dim = state.dim && state.glow === 'steady';
+    this.light.lerp(dim ? dimmed.cabin : cabinLight[state.glow], blend);
+    this.lamp.lerp(dim ? dimmed.lamp : lampLight[state.glow], blend);
     this.cabin.color
       .copy(this.light)
       .multiplyScalar(this.sunk && !state.inside && state.glow === 'steady' ? 1.55 : 1);
     const pulse = state.glow === 'out' && !state.still ? 0.7 + 0.3 * Math.sin(elapsed * 2.2) : 1;
     this.lamps.color.copy(this.lamp).multiplyScalar(pulse);
-    if (this.beams) this.beams.visible = state.glow === 'steady';
+    if (this.beams) this.beams.visible = state.glow === 'steady' && !dim;
 
     this.dressing.update(dt, { ...state, now: elapsed });
     this.figures.update(dt, elapsed, {
