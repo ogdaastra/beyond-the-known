@@ -29,6 +29,7 @@ import { hums } from './hums';
 import { knocks, settles } from './knocks';
 import { mask } from './mask';
 import { band } from './music';
+import { thuds, underPalm } from './palm';
 import { plunge } from './plunge';
 import { records } from './records';
 import { answers, rings } from './rings';
@@ -40,7 +41,7 @@ import { whistle } from './whistle';
 import { world } from './world';
 
 const groups: Readonly<Record<string, readonly Source[]>> = {
-  body: [...body, ...byHand],
+  body: [...body, ...byHand, ...underPalm],
   animals,
   tools,
   world,
@@ -53,6 +54,7 @@ const blends: Readonly<Record<string, readonly Blend[]>> = {
     ...[...mask, ...plunge, ...swallow, ...held, ...inEars],
     ...[...aloud, ...mouthfuls, ...rinsing, ...whistle, ...heft],
     ...trap,
+    ...thuds,
   ],
   tools: [...machines, ...knocks, ...chime, ...rings, ...hums],
   world: [...settles, ...answers],

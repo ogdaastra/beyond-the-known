@@ -47,6 +47,7 @@ import { StoryScore } from './audio/score';
 import {
   createNullAudio,
   BrookVoice,
+  holes,
   narrows,
   BodyVoice,
   DreamVoice,
@@ -84,6 +85,7 @@ import {
 import { IndexedDBStore } from './persistence/slot-store';
 import { Fingertrap } from './player/fingertrap';
 import { Hitch } from './player/hitch';
+import { RidersAir } from './riders-air';
 import { FirstPersonKit } from './player/first-person-kit';
 import { HeadMotion } from './player/head-motion';
 import { digits } from './player/arm-model';
@@ -263,6 +265,8 @@ import { allRound } from './all-round';
 import { passingRock } from './passing-rock';
 import { wetWeather } from './wet-weather';
 import { beatAnswers } from './beat-answers';
+import { handHearing, palmHum } from './hand-hearing';
+import { HandVoice } from './audio/hand-voice';
 import { OpenAir } from './open-air';
 import { StormSea } from './storm-sea';
 import { Feeling } from './feeling';
@@ -683,6 +687,7 @@ async function boot(): Promise<void> {
   const trapped = () => (trap?.hold ?? 0) > 0.5;
   /** Something very large that they hold on to, or could. */
   let hitch: Hitch | undefined;
+  let ridersAir: RidersAir | undefined;
   const orbit = createDebugOrbitCameraSystem();
   /** They keep their eyes shut, to listen. */
   let eyes: ClosedEyes | undefined;
@@ -793,7 +798,8 @@ async function boot(): Promise<void> {
           onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
           ...(sail && { sail: sail.under }),
           risingCurrent: (feet) => !!localLight?.bank.solved && inReturnFlow(feet),
-          inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
+          inAirStream: (feet) =>
+            !!hitch?.carrier?.air || (shelfControl?.inAirStream(feet) ?? false),
         }
       : {},
   );
@@ -1140,6 +1146,8 @@ async function boot(): Promise<void> {
   /** Where something nearly had them. Their body does not forget. */
   const closeCalls = new CloseCalls(() => looming());
   let washed: (hard: number) => void = () => undefined;
+  /** What rock hands on to a palm that lies on it. */
+  let throughPalm: Feeling['through'] = () => undefined;
   let heartbeat: BodyVoice | undefined;
   /** Their chest pulls for air that it is not given. */
   let heaves: (strength: number) => void = () => undefined;
@@ -1246,6 +1254,24 @@ async function boot(): Promise<void> {
           if (lookIn > 0) return;
           lookIn = 0.15;
           running.update();
+        },
+      });
+    }
+    if (streamed) {
+      const back = new BrookVoice(() => {
+        if (!ridersAir || clock.paused || aboard()) return { level: 0, from: [0, 0, 0], rush: 0 };
+        return ridersAir.heard();
+      }, holes);
+      audio.attach(back);
+      let lookIn = 0;
+      systems.push({
+        id: 'riders-air-voice',
+        order: SYSTEM_ORDER.audio + 4,
+        update(dt) {
+          lookIn -= dt;
+          if (lookIn > 0) return;
+          lookIn = 0.15;
+          back.update();
         },
       });
     }
@@ -2102,6 +2128,9 @@ async function boot(): Promise<void> {
     washed = (hard) => {
       feeling.washed(hard);
     };
+    throughPalm = (what, loud) => {
+      feeling.through(what, loud);
+    };
     if (heartbeat)
       heartbeat.beats = (wait, rate, loud) => {
         feeling.beat(wait, rate, loud);
@@ -2294,6 +2323,7 @@ async function boot(): Promise<void> {
       struck: (craft, from, how) => {
         if (craft && cabs?.inside) cabs.shoved();
         else if (craft) vehicles?.shoved();
+        else if (sea.sea.visitor.guard) sea.sea.visitor.guard(from);
         else {
           survival?.shoved();
           suits?.hurt(from, how);
@@ -2327,6 +2357,7 @@ async function boot(): Promise<void> {
         gnawed: (id, share) => vehicles?.gnawed(id, share),
         haunts: () => haunts(),
         marvelled: () => marvelled(),
+        carrier: () => hitch?.carrier ?? null,
       },
       pod && {
         pod,
@@ -2409,8 +2440,10 @@ async function boot(): Promise<void> {
     const slopes = new SlopeLife(senses, sea);
     const depths = soundingLife(senses, sea.sea);
     let carriers: readonly Mount[] | undefined;
+    const mounts = () => (carriers ??= [...sea.mounts, ...giants.mounts, ...depths.mounts]);
+    ridersAir = new RidersAir(mounts, senses.still);
     hitch = new Hitch({
-      mounts: () => (carriers ??= [...sea.mounts, ...giants.mounts, ...depths.mounts]),
+      mounts,
       movement: () => player.movementMode,
       busy: () =>
         !!builder?.active ||
@@ -2481,6 +2514,7 @@ async function boot(): Promise<void> {
       depths,
       openLife,
       hitch,
+      ridersAir,
       tenants,
       giants,
       oneSong(sea, giants, depths),
@@ -2643,6 +2677,36 @@ async function boot(): Promise<void> {
             quiet: hushed,
           },
         ),
+      );
+      const palmVoice = new HandVoice();
+      audio.attach(palmVoice);
+      systems.push(
+        handHearing(palmVoice, services, {
+          palms: () => hands?.feels ?? [],
+          under: ({ at, normal }) => {
+            const off = (metres: number) => at.clone().addScaledVector(normal, metres).toArray();
+            const into = normal.clone().negate().toArray();
+            // A hull hangs in the water, and nothing gets into it from the ground.
+            if (cabs?.aboard || vehicles?.felt(off(0.2), into, 0.4)) return 'none';
+            return enclosureAt(kit, off(0.4)) || enclosureAt(kit, off(-0.4)) ? 'room' : 'rock';
+          },
+          beat: (eye) => beatFrom(eye),
+          shakers: () => [sea, deep, large].flatMap((each) => each?.shakers ?? []),
+          hum: (at) => {
+            if (habitats?.dark) return 0;
+            const all = machinesOf(kit.habitats, (home) => !!habitats?.lit(home));
+            return palmHum(at, all);
+          },
+          stay: (seconds) => {
+            hands?.leaveHands(seconds);
+          },
+          shakes: (what, loud) => {
+            throughPalm(what, loud);
+          },
+          remark: (text) => {
+            audio.remark(text);
+          },
+        }),
       );
       const director = new MusicDirector(music, {
         scored: () => score.playing,

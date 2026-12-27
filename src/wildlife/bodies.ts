@@ -1,4 +1,5 @@
 import type { BufferGeometry } from 'three';
+import type { Vec3 } from '../contracts';
 import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
 
 const ring = (z: number, half: number, low: number, high: number, square = 2): Ring => ({
@@ -357,9 +358,9 @@ export function fan(): BufferGeometry {
 
 export const LENGTH = 36;
 
-/** The largest animal in these waters. Its nose is at z = 0 and its body lies behind it. */
-export function colossus(): BufferGeometry {
-  const rings: Ring[] = [
+/** Its trunk. The nose is at z = 0 and the rest of it lies behind that. */
+const trunk: readonly Ring[] = flowing(
+  [
     ring(0, 0.35, -0.5, 0.05),
     ring(-0.5, 1.05, -0.95, 0.42),
     ring(-1.4, 1.65, -1.4, 0.82),
@@ -379,8 +380,46 @@ export function colossus(): BufferGeometry {
     ring(-30.6, 0.41, -0.32, 0.42),
     ring(-32.4, 0.29, -0.22, 0.3),
     ring(-34, 0.18, -0.14, 0.18),
-  ];
-  const flesh = new Flesh().loft(rings, 24, (_x, y, z, around) => {
+  ],
+  0.42,
+);
+/** How wide and how high it is, that far back. */
+const back = (z: number): [half: number, high: number] => {
+  for (let i = 1; i < trunk.length; i++) {
+    const a = trunk[i - 1];
+    const b = trunk[i];
+    if (!a || !b || z < b.z) continue;
+    const t = (a.z - z) / (a.z - b.z);
+    return [a.half + (b.half - a.half) * t, a.high + (b.high - a.high) * t];
+  }
+  return [0.2, 0.2];
+};
+/** Where a point of its back is that lies `lean` of the way out to its side. */
+const over = (lean: number, z: number): [number, number, number] => {
+  const [half, high] = back(z);
+  return [lean * half, high * Math.sqrt(Math.max(0, 1 - lean * lean)), z];
+};
+
+/** The holes along its back that it lets air out of, in two rows, and how wide each is. */
+const holes = Array.from({ length: 12 }, (_, i) => {
+  const side = i % 2 ? 1 : -1;
+  return {
+    lean: side * (0.4 + 0.05 * Math.sin(i * 2.7)),
+    z: -3.5 - 2.05 * Math.floor(i / 2) - (i % 2) * 0.8 - 0.25 * Math.sin(i * 4.1),
+    wide: 0.12 + 0.05 * Math.abs(Math.sin(i * 1.9)),
+  };
+});
+/** Metres that the rim of one stands up. */
+const RIM = 0.17;
+/** The middle of each of their mouths, on its body at rest. */
+export const vents: readonly Vec3[] = holes.map(({ lean, z }) => {
+  const [x, y] = over(lean, z);
+  return [x + 0.4 * lean * RIM, y + RIM, z];
+});
+
+/** The largest animal in these waters. Its nose is at z = 0 and its body lies behind it. */
+export function colossus(): BufferGeometry {
+  const flesh = new Flesh().loft(trunk, 48, (_x, y, z, around) => {
     if (around < -0.3) {
       // Pleats run back from the chin.
       const pleat = z > -15 && Math.round((Math.asin(Math.max(-1, around)) * 24) / 6.283) % 2 === 0;
@@ -391,16 +430,6 @@ export function colossus(): BufferGeometry {
     const crust = Math.sin(z * 1.9) + Math.sin(z * 0.7 + y * 3) + Math.sin(around * 11 + z);
     return [crust > 0.9 ? 0x7c8468 : crust > 0.1 ? 0x46565a : 0x2f3e45];
   });
-  const back = (z: number): [half: number, high: number] => {
-    for (let i = 1; i < rings.length; i++) {
-      const a = rings[i - 1];
-      const b = rings[i];
-      if (!a || !b || z < b.z) continue;
-      const t = (a.z - z) / (a.z - b.z);
-      return [a.half + (b.half - a.half) * t, a.high + (b.high - a.high) * t];
-    }
-    return [0.2, 0.2];
-  };
   // Growth on the back. When it lies at the surface, this is all there is to see.
   for (let i = 0; i < 64; i++) {
     const z = -2.4 - 21 * ((i * 0.618034) % 1);
@@ -409,14 +438,71 @@ export function colossus(): BufferGeometry {
     const x = lean * half;
     const y = high * Math.sqrt(Math.max(0, 1 - lean * lean)) - 0.05;
     const size = 0.16 + 0.34 * Math.abs(Math.sin(i * 3.7)) ** 3;
-    flesh.knob(
-      [x, y, z],
-      [size * 1.4, size * 0.7, size * 1.7],
-      0x3f4b48,
-      [0x7f8b70, 0x9a9a83, 0x5e7467, 0x8c7a62][i % 4] ?? 0x7f8b70,
-      ...[0, 9, 0.17],
+    // None of it over a hole.
+    if (vents.some((at) => Math.hypot(at[0] - x, at[2] - z) < 0.3 + 1.7 * size)) continue;
+    const crown = [0x7f8b70, 0x9a9a83, 0x5e7467, 0x8c7a62][i % 4] ?? 0x7f8b70;
+    // A low mound in lobes, thinnest at its edge, with knuckles all over it.
+    flesh.patch(
+      6,
+      20,
+      (u, v) => {
+        const turn = v * Math.PI * 2;
+        const wide =
+          1 +
+          0.17 * Math.sin(2 * turn + i) +
+          0.1 * Math.sin(3 * turn - i) +
+          0.07 * Math.sin(7 * turn + i * 2);
+        const far = Math.cos(u * Math.PI * 0.5) * wide;
+        const [dx, dz] = [Math.cos(turn) * far * 1.4 * size, Math.sin(turn) * far * 1.7 * size];
+        const knuckle = 1 + 0.14 * Math.sin(dx * 13 + i) * Math.sin(dz * 11 + i * 3);
+        return [
+          x + dx,
+          y +
+            (0.72 * Math.sin(u * Math.PI * 0.5) * knuckle - 0.12) * size -
+            0.42 * lean * dx -
+            0.12 * dx * dx,
+          z + dz,
+        ];
+      },
+      (u) => [dye(0x34413f, crown, u * 2.2)],
+      { closed: true },
     );
   }
+  // Rims like limpets, worn pale round the mouth.
+  holes.forEach(({ lean, wide }, i) => {
+    const [x, y, z] = vents[i] ?? [0, 0, 0];
+    // How far out from the mouth, and how far up or down, on the way from its foot over the rim and in.
+    const profile = [
+      ...[
+        [2.9, -1.45],
+        [2.35, -0.95],
+        [1.85, -0.5],
+        [1.5, -0.12],
+        [1.25, 0.03],
+      ],
+      ...[
+        [1, 0],
+        [0.82, -0.2],
+        [0.66, -0.7],
+        [0, -0.95],
+      ],
+    ] as const;
+    flesh.patch(
+      profile.length - 1,
+      24,
+      (u, v) => {
+        const [out, up] = profile[Math.round(u * (profile.length - 1))] ?? [0, 0];
+        const turn = v * Math.PI * 2;
+        const far =
+          out * wide * (1 + 0.09 * Math.sin(turn * 3 + i) + 0.05 * Math.sin(turn * 7 + i));
+        const [dx, dz] = [Math.cos(turn) * far, Math.sin(turn) * far * 1.15];
+        // It stands square to the skin, which falls away to the side.
+        return [x + dx + 0.4 * lean * up * RIM, y + up * RIM - 0.45 * lean * dx, z + dz];
+      },
+      (u) => [u < 0.3 ? 0x4c5a55 : u < 0.45 ? 0x8d9080 : u < 0.7 ? 0xb9b6a0 : 0x0f1716],
+      { closed: true },
+    );
+  });
   // Five pairs of flippers, each a beat behind the one in front.
   for (let i = 0; i < 5; i++) {
     const z = -5.2 - i * 3.9;

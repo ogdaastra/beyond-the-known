@@ -89,6 +89,17 @@ it('walks on, but stands with all six feet down on the beat', () => {
   expect(PACE * 60).toBeCloseTo(72);
 });
 
+it('goes on walking where nobody can see it, for whoever has a hand on the rock', () => {
+  const one = new Hoopback(circle(120, -36), 0);
+  const nobody: Vec3 = [900, -20, 0];
+  const about = sea();
+  one.update(about, STEP, 6, 6, BEAT, nobody);
+  expect([one.far, one.treads.length]).toEqual([Infinity, 0]);
+  expect(one.speed).toBeGreaterThan(PACE);
+  one.update(about, STEP, 12, 0, BEAT, nobody);
+  expect(one.speed).toBe(0);
+});
+
 it('flies its round, turns over in a bloom, and never comes out of the water', () => {
   const round = circle(150, -14);
   const one = new Overcast(round, 0, [[150, -30, 0]]);

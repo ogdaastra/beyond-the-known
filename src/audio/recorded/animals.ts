@@ -125,6 +125,12 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     late: true,
   }),
   // The same mouth, for somebody it has met often enough.
+  ...spoken('giant_ward', 'It roars at whatever was coming, and that turns away.', {
+    takes: takes('animals/giant-roar', 1),
+    gain: 0.7,
+    carry: 27,
+    wet: true,
+  }),
   ...spoken('giant_hello', 'One low note from beside you, softer than a call.', {
     takes: takes('animals/giant-near', 2),
     gain: 0.25,
