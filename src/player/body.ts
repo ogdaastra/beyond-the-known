@@ -54,6 +54,8 @@ export interface BodyMotion {
   wipe: readonly [Vec2, Vec2] | null;
   /** How far the head is bowed out of the mask, from 0 to 1. */
   bow: number;
+  /** How far the head goes back for a mouthful, in radians. */
+  tip: number;
   /** Palms that have come down on a wall since the start, and how hard the last one did. */
   touches: number;
   touch: number;
@@ -109,6 +111,7 @@ export class Body {
     reach: 0,
     wipe: null,
     bow: 0,
+    tip: 0,
     touches: 0,
     touch: 0,
   };
