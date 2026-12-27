@@ -12,6 +12,7 @@ import {
   type GameSystem,
   type Looming,
   type Mount,
+  type Speaker,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -153,7 +154,7 @@ export class GiantLife implements GameSystem {
   /** What those that mean no harm have to say to somebody who whistles. */
   private readonly chorus = new Chorus(
     () => this.great,
-    (who, at, metres) => this.cast?.sing(this.call(who, metres), at, 120),
+    (who, at, metres) => this.cast?.sing(this.call(who, metres), at, 120, this.voice(who)),
   );
   private readonly great: Great[] = [];
   private readonly shade: [Point, Point, Point] = [
@@ -245,6 +246,13 @@ export class GiantLife implements GameSystem {
     if (who instanceof Hoopback) return 'hoop_call';
     if (who instanceof Overcast) return 'over_call';
     return metres > 34 ? 'giant_far' : 'giant_near';
+  }
+
+  /** Which of its kind it is. There is only one of each of the others. */
+  private voice(who: Great): Speaker | undefined {
+    if (who instanceof Hoopback) return { who: this.hoopbacks.indexOf(who) };
+    if (who instanceof Overcast) return { who: this.overcasts.indexOf(who) };
+    return undefined;
   }
 
   /** How much the nearest one that minds somebody being there means it, from 0 to 1. */
@@ -355,13 +363,20 @@ export class GiantLife implements GameSystem {
   }
 
   /** Everything small is gone before one of these is there, and it speaks only from close by. */
-  private greet(cast: Cast<GiantHabit>, one: object, roar: string, near: number, at: Vec3): void {
+  private greet(
+    cast: Cast<GiantHabit>,
+    one: object,
+    roar: string,
+    near: number,
+    at: Vec3,
+    voice?: Speaker,
+  ): void {
     const { far } = one as { far: number };
     let hail = this.hails.get(one);
     if (!hail) this.hails.set(one, (hail = new Hail(48, near)));
     const news = hail.meet(far, cast.time.value);
     if (news === 'comes') this.alarm(at, 52);
-    if (news === 'roars') this.roar(cast, roar, at, 2.4);
+    if (news === 'roars') this.roar(cast, roar, at, 2.4, voice);
   }
 
   private alarm([x, y, z]: Vec3, metres: number): void {
@@ -369,10 +384,16 @@ export class GiantLife implements GameSystem {
   }
 
   /** It can be felt as well: a push in the chest, and whatever lies on the bed gets up. */
-  private roar(cast: Cast<GiantHabit>, name: string, at: Vec3, hard: number): void {
+  private roar(
+    cast: Cast<GiantHabit>,
+    name: string,
+    at: Vec3,
+    hard: number,
+    voice?: Speaker,
+  ): void {
     const { shove, sea } = this;
     const { visitor } = sea;
-    cast.sing(name, at, 30);
+    cast.sing(name, at, 30, voice);
     this.alarm(at, CLEARED);
     const far = max(1, apart(at, visitor.position));
     if (far < CLEARED)
@@ -414,10 +435,10 @@ export class GiantLife implements GameSystem {
         cast.sing('hoop_step', foot, 90);
         if (far < 60) this.puff(foot, 7, 0.75, 0.9);
       }
-      this.greet(cast, one, 'hoop_roar', 15, p);
+      this.greet(cast, one, 'hoop_roar', 15, p, { who: i });
       // Close by, there is nothing but its feet.
       if (far > CALLS && !one.sings && !one.flare && this.due(`hoop ${String(i)}`, 58))
-        cast.sing('hoop_call', p, 100);
+        cast.sing('hoop_call', p, 100, { who: i });
       if (far < 70) this.tell(balls, false);
       if (!mesh.visible) return;
       pose(mesh.matrix.elements, 0, p, 0, nose[0], nose[1], nose[2], 1);
@@ -463,9 +484,9 @@ export class GiantLife implements GameSystem {
       one.update(sea, dt, hour, cast.eye);
       const { far, position: p } = one;
       if (far === Infinity || !herd) return;
-      this.greet(cast, one, 'over_roar', 15, p);
+      this.greet(cast, one, 'over_roar', 15, p, { who: i });
       if (far > CALLS && !one.sings && !one.flare && this.due(`over ${String(i)}`, 74))
-        cast.sing('over_call', p, 120);
+        cast.sing('over_call', p, 120, { who: i });
       if (far < 80) this.tell(one.balls, false);
       if (!over || far < over.far) over = one;
       if (far > SEEN) return;
@@ -555,17 +576,18 @@ export class GiantLife implements GameSystem {
     habit: 'haunts_walls' | 'rears_up',
     temper: Temper,
     at: Vec3,
+    who: Speaker,
   ): void {
     const { stage, notice, eased, act } = temper;
     this.attention.consider(this.names.get(habit) ?? '', stage, notice, eased);
     const voice = habit === 'rears_up' ? 'cleft' : 'stoop';
-    if (temper.roars) this.roar(cast, `${voice}_roar`, at, habit === 'rears_up' ? 2.2 : 4);
-    else if (act === 'sign') cast.sing(`${voice}_warn`, at, 18);
+    if (temper.roars) this.roar(cast, `${voice}_roar`, at, habit === 'rears_up' ? 2.2 : 4, who);
+    else if (act === 'sign') cast.sing(`${voice}_warn`, at, 18, who);
     if (act === 'rush') {
-      cast.sing(`${voice}_rush`, at, 8);
+      cast.sing(`${voice}_rush`, at, 8, who);
       this.services?.bus.emit('wildlife:alarm', { position: [at[0], at[1], at[2]], metres: 20 });
     }
-    if (act === 'strike') cast.sing(`${voice}_strike`, at, 5);
+    if (act === 'strike') cast.sing(`${voice}_strike`, at, 5, who);
   }
 
   private hunt(cast: Cast<GiantHabit>, dt: number): void {
@@ -583,9 +605,10 @@ export class GiantLife implements GameSystem {
       one.update(sea, dt, cast.eye);
       const { rover, temper, balls } = one;
       const { position: p } = rover;
-      this.mind(cast, 'haunts_walls', temper, p);
+      const who = { who: one.index };
+      this.mind(cast, 'haunts_walls', temper, p, who);
       if (mood === 'calm' && temper.mood === 'wary') {
-        cast.sing('stoop_far', p, 60);
+        cast.sing('stoop_far', p, 60, who);
         this.alarm(p, 45);
       }
       if (temper.act === 'strike') this.strike(p, 10);
@@ -649,10 +672,11 @@ export class GiantLife implements GameSystem {
       one.update(sea, dt, this.fish(one));
       if (!one.seated) continue;
       const { position: p, temper, head, nose, out, gape, index, size } = one;
-      this.mind(cast, 'rears_up', temper, head);
+      const who = { who: index, size: size / 1.5 };
+      this.mind(cast, 'rears_up', temper, head, who);
       if (temper.act === 'rush') this.puff(p, 8, 0.6, 1.1);
       if (temper.act === 'strike') this.strike(p, 7.5);
-      if (one.snaps) cast.sing('cleft_snap', head, 60);
+      if (one.snaps) cast.sing('cleft_snap', head, 60, who);
       if (one.shuts) {
         // As often as not there is nothing in there.
         const fed =

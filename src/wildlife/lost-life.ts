@@ -292,7 +292,8 @@ export class LostLife implements GameSystem {
       const [first] = porter.walkers;
       if (first) sea.walls.shoo(first.position, 0.25, dt);
       if (porter.digs) this.silt(porter);
-      if (porter.lifts && apart(porter.load, eye) < 14) cast.sing('picker_patter', porter.load, 80);
+      if (porter.lifts && apart(porter.load, eye) < 14)
+        cast.sing('picker_patter', porter.load, 80, { who: porter.index, size: porter.size });
       if (there) {
         things.bring(one);
         porters.delete(one);

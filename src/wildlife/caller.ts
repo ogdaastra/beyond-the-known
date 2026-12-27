@@ -139,6 +139,8 @@ export class Caller {
   act: 'hello' | 'dart' | null = null;
   /** What it makes of whoever lives there. */
   familiar = new Familiar();
+  /** Which of those that live round here it is. It sounds like that one. */
+  who = 0;
   /** It has gone, and can be forgotten. */
   gone = false;
   /** It would like another window. Whoever sent it here gives it one. */

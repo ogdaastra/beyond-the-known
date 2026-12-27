@@ -8,6 +8,7 @@ import {
   type DiscoveryId,
   type GameServices,
   type GameSystem,
+  type Speaker,
   type Unsubscribe,
   type Vec2,
   type Vec3,
@@ -599,7 +600,7 @@ export class CityLife implements GameSystem {
     if (hit) floors.set(key, open ? hit.point[1] : NaN);
     return open ? hit.point[1] : null;
   }
-  private sing(name: string, [x, y, z]: Vec3, again = 60): void {
+  private sing(name: string, [x, y, z]: Vec3, again = 60, voice?: Speaker): void {
     const now = this.time.value;
     const last = this.said.get(name);
     const quiet = last !== undefined && now >= last && now - last < again;
@@ -607,6 +608,7 @@ export class CityLife implements GameSystem {
     this.services?.bus.emit('audio:cue', {
       cue: audioCueId(quiet ? `${name}_on` : name),
       position: [x, y, z],
+      ...(voice && { voice }),
     });
   }
 
@@ -639,13 +641,13 @@ export class CityLife implements GameSystem {
       if (one.settle(paving)) striders.push(...waiting.splice(i, 1));
     }
     let shown = 0;
-    for (const one of striders) {
+    for (const [who, one] of striders.entries()) {
       const { walker } = one;
       const off = flat(walker.position, eye);
       if (off > far.crosses_courts) continue;
       this.level = one.home[1];
       one.update(paving, dt, air, seconds);
-      if (one.startled && off < 25) this.sing('strider_start', walker.position, 40);
+      if (one.startled && off < 25) this.sing('strider_start', walker.position, 40, { who });
       const size = 0.9 + 0.2 * chance(shown * 1.7);
       herd?.put(shown++, walker.stood(), walker.gait, one.bow, size);
       this.sightings.get('crosses_courts')?.consider(walker.position, 0.4, 0.4);
