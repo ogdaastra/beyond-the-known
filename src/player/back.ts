@@ -9,8 +9,11 @@ type Point = [number, number, number];
 const ROW = 0.5;
 /** Skin that leans further over than this is its side, and nobody lies on that. */
 const STEEP = 0.42;
-/** Metres to either side of a point that its slope is felt over. */
+/** Metres to either side of a point that its slope is felt over, and behind and ahead of it. */
 const FEEL = 0.09;
+const HEEL = 0.13;
+const TOES = 0.035;
+const TIPS = 0.12;
 
 /** The upper side of an animal at rest: how high its skin is over any place on it. */
 export class Back {
@@ -69,6 +72,18 @@ export class Back {
     return best;
   }
 
+  /**
+   * How it slopes under a palm that lies there, and how far ahead of it that was felt: only as far as
+   * the palm goes where it falls away in front of it, and up to the fingertips where it rises.
+   */
+  slope(x: number, z: number): readonly [slope: number, ahead: number] {
+    const y = this.height(x, z) ?? 0;
+    const heel = this.height(x, z - HEEL) ?? y;
+    const [toes, tips] = [this.height(x, z + TOES) ?? y, this.height(x, z + TIPS) ?? y];
+    const [near, far] = [(toes - heel) / (TOES + HEEL), (tips - heel) / (TIPS + HEEL)];
+    return far > near ? [far, TIPS] : [near, TOES];
+  }
+
   /** Whether somebody could lie there: on top of it, and not down its side. */
   flat(x: number, z: number): boolean {
     const y = [this.height(x - 0.2, z), this.height(x + 0.2, z), this.height(x, z)] as const;
@@ -98,7 +113,7 @@ export function find(mount: Mount, back: Back, x: number, z: number, into: Spot)
     return to.fromArray(out);
   };
   put(FEEL, 0, side).sub(put(-FEEL, 0, far));
-  put(0, FEEL, into.fore).sub(put(0, -FEEL, far));
+  put(0, back.slope(x, z)[1], into.fore).sub(put(0, -HEEL, far));
   into.off.crossVectors(into.fore, side).normalize();
   into.fore.normalize();
   put(0, 0, into.at);

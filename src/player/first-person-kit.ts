@@ -104,6 +104,8 @@ export interface Clinging {
   /** Hands that have come down on it since the start. */
   readonly touches: number;
   readonly rests: readonly [Rest, Rest] | null;
+  /** What belongs among the hands besides them, in the same view. */
+  readonly among: Object3D;
   /** Lay them out for this frame. */
   pose(dt: number, toView: (point: Vector3, out: Vector3) => Vector3): void;
 }
@@ -745,6 +747,7 @@ export class FirstPersonKit implements GameSystem {
       mode !== 'airborne' && motion.run < 0.6,
     );
     this.feelRound(step, loose && !options.lowered?.());
+    if (clings && !clings.among.parent) this.veil.parent?.add(clings.among);
     clings?.pose(step, (point, out) => this.toView(point, out));
     const rests = clings?.rests ?? this.feeler.palms;
     motion.touches += clings?.touches ?? 0;

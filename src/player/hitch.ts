@@ -15,12 +15,13 @@ import { Back, bearing, find, nearest, spot, type Spot } from './back';
 import type { Held } from './first-person-controller';
 import { Grasp } from './grasp';
 import type { Rest } from './feeler';
+import { Patch } from './patch';
 import { clamp, drift, ease, Glide, mix, ramp, smooth, turnTo } from './springs';
 
 const { abs, atan2, cos, hypot, max, min, sin } = Math;
 
 /** Metres to its skin from which somebody can throw themselves at it. Its own water holds them off. */
-const REACH = 3.6;
+const REACH = 4.4;
 /** Metres to any part of it below which its skin is looked at at all. */
 const CLOSE = 24;
 /** Metres that their eyes are behind their hands, and off its skin. */
@@ -114,6 +115,10 @@ export class Hitch implements GameSystem {
   readonly grasps: readonly [Grasp, Grasp] = [new Grasp(-1), new Grasp(1)];
   /** Hands that have come down on one since the start. */
   touches = 0;
+  private readonly patch = new Patch();
+  /** What is drawn among the hands besides them. */
+  readonly among = this.patch.root;
+  private readonly presses = [0, 1].map(() => ({ at: new Vector3(), near: 0 }));
   private services: HitchServices | null = null;
   private readonly off: Unsubscribe[] = [];
   private readonly offers = new Map<EntityId, [number, number, number]>();
@@ -412,9 +417,10 @@ export class Hitch implements GameSystem {
       for (const dz of [-0.09, 0, 0.09]) {
         const y = back.height(x + dx, z + dz);
         const ahead = back.height(x + dx, z + dz + 0.13);
-        if (y === null || ahead === null) continue;
-        // Fingers go over the far side of it.
-        const good = y - ahead - 0.4 * hypot(dx, dz);
+        const heel = back.height(x + dx, z + dz - 0.1);
+        if (y === null || ahead === null || heel === null) continue;
+        // A palm that lies flat, and fingers that go over the far side of it.
+        const good = min(0.05, y - ahead) - 0.6 * abs(y - heel) - 0.4 * hypot(dx, dz);
         if (good <= best) continue;
         best = good;
         [bx, bz] = [x + dx, z + dz];
@@ -425,12 +431,12 @@ export class Hitch implements GameSystem {
     one.z = bz;
     one.t = now ? 1 : 0;
     const y = back.height(bx, bz) ?? 0;
-    const slope = ((back.height(bx, bz + 0.06) ?? y) - (back.height(bx, bz - 0.06) ?? y)) / 0.12;
+    const [slope] = back.slope(bx, bz);
     for (const [f, [long, wide]] of tips.entries()) {
       // How far the skin falls away under each fingertip.
       const under = back.height(bx + SIDES[i] * wide, bz + long);
       const deep = under === null ? 0.05 : y + slope * long - under;
-      one.bends[f] = clamp(atan2(deep, 0.08) / 1.9, -0.1, 0.3);
+      one.bends[f] = clamp(atan2(deep, 0.08) / 1.9, -0.22, 0.3);
     }
   }
 
@@ -628,7 +634,7 @@ export class Hitch implements GameSystem {
 
   /** The two hands as they are seen, for whoever draws them. */
   pose(dt: number, toView: (point: Vector3, out: Vector3) => Vector3): void {
-    const { services, grasps, grips } = this;
+    const { services, grasps, grips, patch, presses, mount, back } = this;
     if (!services || dt <= 0) return;
     const who = {
       ...{ dt, now: services.clock.elapsed, toView },
@@ -636,8 +642,16 @@ export class Hitch implements GameSystem {
     };
     for (const i of [0, 1] as const) {
       const { on, t, bends } = grips[i];
-      if (grasps[i].update(who, on, t < 1 ? sin(Math.PI * smooth(t)) : 0, bends)) this.touches++;
+      const lifts = t < 1 ? sin(Math.PI * smooth(t)) : 0;
+      if (grasps[i].update(who, on, lifts, bends)) this.touches++;
+      const press = presses[i];
+      if (!press) continue;
+      press.at.copy(on.at).addScaledVector(on.fore, 0.035);
+      press.near = this.on ? ramp(grasps[i].amount, 0.6, 1) * (1 - 0.7 * lifts) : 0;
     }
+    // Before they are near it, its skin has nothing to hide.
+    if (!mount || !back || presses.every(({ near }) => near <= 0)) patch.hide();
+    else patch.lay(mount, back, [this.x, this.z], presses, toView);
   }
 
   /** They have let go. What is left of its movement goes out of their view. */
@@ -677,6 +691,7 @@ export class Hitch implements GameSystem {
 
   dispose(): void {
     for (const off of this.off.splice(0)) off();
+    this.patch.dispose();
     this.phase = 'free';
     this.mount = this.services = null;
   }
