@@ -111,7 +111,7 @@ export async function stage(
   const systems = [living, open, giants, slopes, dealings, deep];
   for (const one of systems) one.init(services);
   return {
-    ...{ living, open, giants, slopes, dealings, deep, flock, heard, camera, drawn },
+    ...{ living, open, giants, slopes, dealings, deep, flock, heard, camera, drawn, services },
     get hour() {
       return sky.seconds;
     },
