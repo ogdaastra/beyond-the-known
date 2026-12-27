@@ -113,6 +113,22 @@ export class HelmScreen {
     c.fillStyle = warn;
     c.fillRect(WIDE / 2 - 1.5, 38, 3, 8);
 
+    if (typeof now.throttle === 'number') {
+      // Right under the compass, where it is seen without looking down. Left of the notch it goes
+      // astern, and under the first mark right of it the motors are quiet.
+      const [from, none, full] = [16, 96, WIDE - 16];
+      const to = none + now.throttle * (now.throttle < 0 ? none - from : full - none);
+      c.fillStyle = '#123238';
+      c.fillRect(from, 47, full - from, 8);
+      c.fillStyle = now.boost ? warn : ink;
+      if (now.boost) c.fillRect(none, 47, full - none, 8);
+      else c.fillRect(Math.min(none, to), 47, Math.abs(to - none), 8);
+      c.fillStyle = faint;
+      c.fillRect(none + QUIET * (full - none) - 1, 44, 2, 14);
+      c.fillStyle = ink;
+      c.fillRect(none - 1.5, 43, 3, 16);
+    }
+
     // Depth, with a column that fills towards the limit.
     const over = now.depth > now.rated - 5;
     const tint = over ? warn : ink;
@@ -127,20 +143,6 @@ export class HelmScreen {
     c.fillRect(121, 65, 10, 144 * share);
     text(now.speed.toFixed(1), 16, 192, 26);
     text('m/s', 72, 192, 17, faint);
-    if (typeof now.throttle === 'number') {
-      // Left of the notch it goes astern, and under the first mark right of it the motors are quiet.
-      const [from, none, full] = [16, 36, 108];
-      const to = none + now.throttle * (now.throttle < 0 ? none - from : full - none);
-      c.fillStyle = '#123238';
-      c.fillRect(from, 202, full - from, 10);
-      c.fillStyle = now.boost ? warn : ink;
-      c.fillRect(Math.min(none, to), 202, Math.abs(to - none), 10);
-      if (now.boost) c.fillRect(from, 202, full - from, 10);
-      c.fillStyle = faint;
-      c.fillRect(none + QUIET * (full - none) - 1, 200, 2, 14);
-      c.fillStyle = ink;
-      c.fillRect(none - 1.5, 198, 3, 18);
-    }
 
     // Attitude: a line for level that tilts and slides against a fixed pair of wings.
     c.save();

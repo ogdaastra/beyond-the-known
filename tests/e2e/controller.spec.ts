@@ -61,6 +61,16 @@ const hold = (page: Page, name: string, value = 1) =>
     },
     [BUTTONS.indexOf(name), value] as const,
   );
+/** Down and up at once. Three slow frames are long enough to count as holding it. */
+const click = (page: Page, name: string) =>
+  page.evaluate(async (at) => {
+    const pad = (window as Pad).__PAD__;
+    if (!pad) throw new Error('No pad');
+    pad.buttons[at] = { pressed: true, value: 1 };
+    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+    pad.buttons[at] = { pressed: false, value: 0 };
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+  }, BUTTONS.indexOf(name));
 const press = async (page: Page, ...names: string[]) => {
   for (const name of names) {
     await hold(page, name);
@@ -556,6 +566,6 @@ test('a Manta is painted and named with nothing but a controller', async ({ page
   await hold(page, 'RS', 0);
   expect(await flown()).toMatchObject({ scans: false });
   await expect.poll(away).toBe(0);
-  await press(page, 'RS');
+  await click(page, 'RS');
   await expect.poll(away).toBeGreaterThan(3);
 });
