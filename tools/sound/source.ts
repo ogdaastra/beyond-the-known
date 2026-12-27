@@ -53,6 +53,18 @@ export const usc = (folder: string, name: string, cuts: readonly Cut[]): Source 
   cuts,
 });
 
+/**
+ * From the library that Nicholas A. Judy recorded and gave away under the name The Designer's Choice.
+ * `folder` is the server and the folder, as above, and `name` goes without the author at its end.
+ */
+export const judy = (folder: string, name: string, cuts: readonly Cut[]): Source => ({
+  page: `https://archive.org/details/${folder.split('/').pop() ?? ''}`,
+  file: `https://${folder}/${`${name}_Nicholas Judy_TDC`.split('/').map(encodeURIComponent).join('/')}.wav`,
+  author: 'Nicholas A. Judy',
+  licence: 'CC0',
+  cuts,
+});
+
 /** One recording among the several that make up a voice. */
 export interface Layer extends Pick<Cut, 'above' | 'below' | 'hiss' | 'fade'> {
   readonly from: Omit<Source, 'cuts'>;
