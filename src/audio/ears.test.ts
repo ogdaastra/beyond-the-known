@@ -206,14 +206,15 @@ it('has nothing but sea in them once they dive again', () => {
 it('is deaf on the way under, and gets used to it', () => {
   const { ears, state, run, head } = diver();
   head('water');
-  run(1.5);
+  // It holds them for more than half of that time.
+  run(2.8);
   expect(Math.min(...state.lodged)).toBeGreaterThan(0.95);
   expect(ears.alone).toBeGreaterThan(0.95);
-  run(1.6);
+  run(1.1);
   expect(state.lodged[0]).toBeGreaterThan(0.2);
   expect(state.lodged[0]).toBeLessThan(0.8);
   // Five seconds in all, and no longer.
-  run(1.95);
+  run(1.15);
   expect(state.lodged).toEqual([0, 0]);
   expect(ears.alone).toBe(0);
 });

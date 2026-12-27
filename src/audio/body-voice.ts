@@ -36,7 +36,7 @@ const CALM = 0.06;
 const AGAIN = 100;
 
 /** What somebody hears of either with water in their ears and nothing to be afraid of. */
-const PLUGGED = { heart: 0.3, blood: 0.2 } as const;
+const PLUGGED = { heart: 0.42, blood: 0.42 } as const;
 
 const { max, min, random } = Math;
 const clamp = (value: number) => max(0, min(1, value));
