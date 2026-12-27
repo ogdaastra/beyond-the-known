@@ -20,47 +20,48 @@ concurrency:
 permissions:
   contents: read
 
-# Three jobs side by side, because one after the other they take longer than two minutes.
+# Several jobs side by side, because one after the other they take far longer than two minutes.
+# Lint and the unit tests are the slow ones, so each is also split over three machines.
 jobs:
   style:
-    name: Types, lint and formatting
+    name: ${{ matrix.part.name }}
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - name: Types and formatting
+            run: |
+              failed=0
+              npm run typecheck || failed=1
+              npm run format:check || failed=1
+              exit $failed
+          - name: Lint the game
+            run: npx eslint src --max-warnings 0 --concurrency 4
+          # Everything but src, so a new folder is linted without being named here.
+          - name: Lint the tools and tests
+            run: npx eslint . --ignore-pattern 'src/**' --max-warnings 0 --concurrency 4
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the next step compares with the base branch
       - uses: ./.github/actions/setup
         id: setup
-      # All at once, on the four cores of the runner. Lint is the longest and takes two of them.
-      - name: Types, lint and formatting
+      - name: ${{ matrix.part.name }}
         if: steps.setup.outputs.code == 'true'
-        run: |
-          failed=0
-          names=(typecheck lint format:check)
-          pids=()
-          for name in "${names[@]}"; do
-            args=()
-            if [ "$name" = lint ]; then args=(-- --concurrency 2); fi
-            npm run "$name" "${args[@]}" > "$RUNNER_TEMP/${name/:/-}.log" 2>&1 &
-            pids+=($!)
-          done
-          for i in "${!names[@]}"; do
-            name="${names[$i]}"
-            if wait "${pids[$i]}"; then result=passed; else result=FAILED; failed=1; fi
-            echo "::group::$name $result"
-            cat "$RUNNER_TEMP/${name/:/-}.log"
-            echo "::endgroup::"
-            if [ "$result" = FAILED ]; then echo "::error::$name failed. Its output is in the group above."; fi
-          done
-          exit $failed
+        run: ${{ matrix.part.run }}
 
   units:
-    name: Unit tests and content
+    name: Unit tests and content (${{ matrix.shard }}/3)
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -68,8 +69,9 @@ jobs:
       - uses: ./.github/actions/setup
         id: setup
       - run: npm run validate
-        if: steps.setup.outputs.code == 'true'
-      - run: npm run test
+        if: matrix.shard == 1 && steps.setup.outputs.code == 'true'
+      # Vitest deals the test files over the shards, so every file runs on exactly one of them.
+      - run: npm run test -- --shard=${{ matrix.shard }}/3
         if: steps.setup.outputs.code == 'true' && !cancelled()
 
   game:
