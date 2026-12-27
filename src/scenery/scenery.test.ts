@@ -135,6 +135,50 @@ it('takes the solid part of a stone away with it when a room stands there, and b
   scenery.dispose();
 });
 
+it('lets no leaf of the kelp reach into a room that somebody lives in', () => {
+  const { scenery, drawn, built, camera } = mount('high');
+  const matrix = new Matrix4();
+  const spot = new Vector3();
+  const stems = () => {
+    const at: Matrix4[] = [];
+    for (const mesh of drawn) {
+      if (!(mesh instanceof InstancedMesh) || !/^scenery-kelp(-far)?$/.test(mesh.name)) continue;
+      for (let i = 0; i < mesh.count; i++) at.push((mesh.getMatrixAt(i, matrix), matrix.clone()));
+    }
+    return at;
+  };
+  const form = kinds
+    .find(({ name }) => name === 'kelp')
+    ?.form(false)
+    .getAttribute('position');
+  if (!form) throw new Error('No kelp');
+  /** Leaves in a room four metres wide, at any height that it can stand at. */
+  const within = ([x, , z]: Vec3) => {
+    let count = 0;
+    for (const stem of stems())
+      for (let i = 0; i < form.count; i++) {
+        spot.fromBufferAttribute(form, i).applyMatrix4(stem);
+        const low = spot.y - stem.elements[13] < 6;
+        if (low && Math.max(Math.abs(spot.x - x), Math.abs(spot.z - z)) < 2) count++;
+      }
+    return count;
+  };
+  scenery.update(0);
+  const near = stems().sort(
+    (a, b) =>
+      Math.hypot(a.elements[12] - camera.position.x, a.elements[14] - camera.position.z) -
+      Math.hypot(b.elements[12] - camera.position.x, b.elements[14] - camera.position.z),
+  )[0];
+  if (!near) throw new Error('No kelp here');
+  const at: Vec3 = [near.elements[12], -14, near.elements[14]];
+  expect(within(at)).toBeGreaterThan(0);
+  built.push({ position: at, size: 2, lived: true });
+  scenery.update(0);
+  expect(stems().length).toBeGreaterThan(0);
+  expect(within(at)).toBe(0);
+  scenery.dispose();
+});
+
 it('plants what is far off between two frames, and in the frame only if there was no time for that', () => {
   let moment: ((deadline: { timeRemaining(): number }) => void) | undefined;
   const cancel = vi.fn();

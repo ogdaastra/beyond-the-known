@@ -565,6 +565,10 @@ export class Vehicles implements GameSystem, AirPocket {
   private notify(text: string): void {
     this.services?.bus.emit('ui:notification', { kind: 'system', text });
   }
+  /** Why the key that they just pressed did nothing. It shows in quiet play as well. */
+  private refuse(text: string): void {
+    this.services?.bus.emit('ui:notification', { kind: 'answer', text });
+  }
   private tell(vessel: Vessel, change: GameEventMap['vehicle:changed']['change']): void {
     this.services?.bus.emit('vehicle:changed', {
       vehicle: vehicleId(vessel.definition.id),
@@ -645,7 +649,7 @@ export class Vehicles implements GameSystem, AirPocket {
     if (this.patch()) kit.spend([{ item: 'itm_seal_paste', count: 1 }]);
     else if (!vessel.cargo.remove([{ item: 'itm_seal_paste', count: 1 }])) {
       this.cue('denied');
-      this.notify('No seal paste aboard. Go up: the leak stops at the surface, and the pumps win.');
+      this.refuse('No seal paste aboard. Go up: the leak stops at the surface, and the pumps win.');
       return true;
     }
     vessel.leak = 0;
@@ -923,7 +927,7 @@ export class Vehicles implements GameSystem, AirPocket {
   }
   useDock(key: string): void {
     const vessel = this.held(key);
-    if (!vessel) this.notify('Bring a vehicle to the outside of this hatch and it will take hold.');
+    if (!vessel) this.refuse('Bring a vehicle to the outside of this hatch and it will take hold.');
     else if (vessel.broken) this.tend(vessel);
     else this.board(vessel);
   }

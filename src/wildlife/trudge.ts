@@ -1,7 +1,7 @@
 import type { Vec3 } from '../contracts';
 import type { Room } from '../core/walls';
 import { Familiar } from './familiar';
-import { settle, veer, Walker, type Footing } from './land';
+import { settle, Walker, type Footing } from './land';
 import { walks, type Point, type Round } from './round';
 import { apart, clamp, type Sea } from './sea';
 
@@ -113,7 +113,7 @@ export class Trudge {
         const y = bed.floor(spot[0], spot[2], spot[1] + 5) ?? spot[1];
         one.place([spot[0], y, spot[2]], heading);
       }
-      one.heading += veer(one.heading, heading) * (1 - Math.exp(-5 * dt));
+      one.steer(heading, dt, 5);
       one.position[0] = spot[0];
       one.position[2] = spot[2];
       one.speed = speed;

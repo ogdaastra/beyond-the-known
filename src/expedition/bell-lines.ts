@@ -183,7 +183,7 @@ export class BellLines implements GameSystem {
 
   private windIn(services: GameServices, line: Line): void {
     if (!this.kit.reclaim([{ item: line.item, count: 1 }])) {
-      services.bus.emit('ui:notification', { kind: 'system', text: 'There is no room for it.' });
+      services.bus.emit('ui:notification', { kind: 'answer', text: 'There is no room for it.' });
       return;
     }
     services.bus.emit('audio:cue', { cue: audioCueId('line_reel'), position: null });

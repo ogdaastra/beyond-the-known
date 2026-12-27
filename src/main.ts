@@ -1889,8 +1889,8 @@ async function boot(): Promise<void> {
           if (trapped()) return;
           const carried = (effect: keyof NonNullable<ItemDefinition['use']>) =>
             [...kit.items.values()].find(({ id, use }) => use?.[effect] && kit.pack.count(id) > 0);
-          const say = (text: string) => {
-            bus.emit('ui:notification', { kind: 'system', text });
+          const say = (text: string, kind: 'answer' | 'system' = 'answer') => {
+            bus.emit('ui:notification', { kind, text });
           };
           if (input.wasPressed('recharge') && !vehicles?.seal()) {
             const refusal = power();
@@ -1912,7 +1912,7 @@ async function boot(): Promise<void> {
             const needs = kit.survival.needs();
             const help = needs.map(carried).find((item) => item);
             const refusal = help ? use(help) : null;
-            if (help) say(refusal ?? `${help.name} used.`);
+            if (help) say(refusal ?? `${help.name} used.`, refusal ? 'answer' : 'system');
             else
               say(
                 needs.length

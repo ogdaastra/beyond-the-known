@@ -101,7 +101,7 @@ export class Unstuck implements GameSystem {
     const first = vessel ? LEAST_ABOARD : LEAST;
     const least = again ? Math.min(FURTHEST, last.least * FURTHER) : first;
     const say = (text: string) => {
-      services.bus.emit('ui:notification', { kind: 'system', text });
+      services.bus.emit('ui:notification', { kind: 'answer', text });
     };
     try {
       const to = this.wayBack(here, vessel, least) ?? (await this.search(here, vessel, least));

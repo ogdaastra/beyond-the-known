@@ -200,6 +200,21 @@ describe('the view from outside', () => {
     expect(s.view.away).toBeGreaterThan(7);
   });
 
+  it('lets go of a camera on the craft as soon as nobody is at the controls', () => {
+    const s = stage();
+    const mast = { name: 'Mast', at: [0, 9, 0], yaw: 0, pitch: 0 } as const;
+    Object.assign(s.craft, { cameras: [mast] });
+    s.press();
+    s.run(30);
+    s.press();
+    expect(s.run(30).at.y).toBeCloseTo(9);
+    expect(s.view.watching).toBe('Mast');
+    s.state.manned = false;
+    expect(s.run(2).at.distanceTo(seat)).toBeLessThan(1e-6);
+    expect(s.view.watching).toBeNull();
+    expect(s.view.away).toBe(0);
+  });
+
   it('goes round with the look, over it as the look goes down, and round with the craft', () => {
     s.press();
     s.look(Math.PI / 2);

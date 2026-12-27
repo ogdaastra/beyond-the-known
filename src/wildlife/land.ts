@@ -3,7 +3,7 @@ import type { Drawn } from './herd';
 import type { Mote } from './motes';
 import type { Around } from './neighbours';
 import type { Point } from './round';
-import { clamp, veer, type Lamp, type Visitor } from './sea';
+import { clamp, Swing, veer, type Lamp, type Visitor } from './sea';
 
 export { veer };
 
@@ -106,6 +106,8 @@ export class Walker {
   bend = 0;
   /** How far it tips up as it sets off, and down as it pulls up. */
   rise = 0;
+  private readonly swing = new Swing();
+  private turned = false;
   private side = 1;
   private last = 0;
   private before = 0;
@@ -116,6 +118,7 @@ export class Walker {
   place(at: Vec3, heading = this.heading): void {
     for (const k of [0, 1, 2] as const) this.position[k] = at[k];
     this.heading = this.last = heading;
+    this.swing.speed = 0;
     this.speed = this.before = this.gait = this.bend = this.rise = 0;
   }
 
@@ -126,6 +129,7 @@ export class Walker {
    */
   step(dt: number, reach: number, full: number, ground = 0.6): void {
     if (dt <= 0) return;
+    this.turned = false;
     const round = veer(this.last, this.heading) / dt;
     this.last = this.heading;
     const going = Math.max(this.speed, Math.min(0.5 * full, Math.abs(round) * reach));
@@ -139,10 +143,22 @@ export class Walker {
     this.rise = settle(this.rise, clamp(0.05 * gain, -0.22, 0.22), 9, dt);
   }
 
+  /** Turn towards a heading, by gathering way. */
+  steer(want: number, dt: number, rate: number): void {
+    this.heading += this.swing.ease(veer(this.heading, want), rate, dt);
+    this.turned = true;
+  }
+
+  /** Look that way and no other, whatever turn it was in. */
+  keep(heading: number): void {
+    this.heading = heading;
+    this.swing.speed = 0;
+  }
+
   /** Turn on the spot to look at something. */
   face(at: Vec3, dt: number, rate = 5): void {
     const want = Math.atan2(at[0] - this.position[0], at[2] - this.position[2]);
-    this.heading += veer(this.heading, want) * (1 - Math.exp(-rate * dt));
+    this.steer(want, dt, rate);
   }
 
   /** Go towards `goal`. False when there is no way on from here. */
@@ -166,7 +182,7 @@ export class Walker {
       return false;
     }
     const off = veer(this.heading, way);
-    this.heading += off * (1 - Math.exp(-turn * dt));
+    this.steer(way, dt, turn);
     // It slows down to turn, and to arrive.
     const goes = Math.min(pace, far * 6) * clamp(1.25 - Math.abs(off), 0.15);
     this.speed = settle(this.speed, goes, 14, dt);
@@ -188,6 +204,10 @@ export class Walker {
 
   halt(dt: number): void {
     this.speed = settle(this.speed, 0, 18, dt);
+    // With nothing more to turn to, it comes out of the turn that it was in.
+    if (this.turned) return;
+    this.heading += this.swing.speed * dt;
+    this.swing.rest(12, dt);
   }
 
   /** Sit on the ground, pitched and leaning as it is. `rear` lifts the nose, in radians. */

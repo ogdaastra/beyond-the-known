@@ -2,7 +2,7 @@ import type { Vec3 } from '../contracts';
 import { chance, flat, settle, veer, type Land } from './land';
 import { within } from './neighbours';
 import type { Point, Round } from './round';
-import { lit } from './sea';
+import { lit, Swing } from './sea';
 
 /** Which way the first of three legs points, in radians from its nose. */
 export const HIP = 0.35;
@@ -75,6 +75,7 @@ export class Stilt {
   glow = 0;
   private along: number;
   private heading = 0;
+  private readonly swing = new Swing();
   private height = TALL.asleep;
   private pace = 0;
   private way = 1;
@@ -163,7 +164,7 @@ export class Stilt {
     if (moving > 0.05) {
       this.course(this.along + 0.5 * Math.sign(this.pace), this.ahead);
       const want = Math.atan2(this.ahead[0] - p[0], this.ahead[2] - p[2]);
-      this.heading += veer(this.heading, want) * (1 - Math.exp(-0.9 * dt));
+      this.heading += this.swing.ease(veer(this.heading, want), 0.9, dt);
     }
     this.course(this.along, here);
     // Before a foot can leave the ground, its weight has to be over the other two.

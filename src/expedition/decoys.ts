@@ -237,7 +237,7 @@ export class Decoys implements GameSystem {
 
   private recover(services: GameServices, one: Decoy): void {
     if (one.left > FRESH && !this.kit.reclaim([{ item: one.item, count: 1 }])) {
-      services.bus.emit('ui:notification', { kind: 'system', text: 'There is no room for it.' });
+      services.bus.emit('ui:notification', { kind: 'answer', text: 'There is no room for it.' });
       return;
     }
     if (one.left <= FRESH) this.spent?.(one.item, one.position, true);
