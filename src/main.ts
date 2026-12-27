@@ -162,6 +162,7 @@ import {
   Dealings,
   GiantLife,
   SlopeLife,
+  WindowLife,
   OpenLife,
   FarLife,
   LivingLand,
@@ -250,6 +251,7 @@ declare global {
       openLife?: OpenLife;
       giantLife?: GiantLife;
       dealings?: Dealings;
+      windowLife?: WindowLife;
       slopeLife?: SlopeLife;
       scenery?: Scenery;
     };
@@ -1864,6 +1866,19 @@ async function boot(): Promise<void> {
       giants,
       slopes,
       new Dealings(senses, sea, openLife, giants, slopes, shore),
+      ...(habitats
+        ? [
+            new WindowLife(
+              {
+                watch,
+                outlook: () => habitats.outlook,
+                seat: () => seat?.eyes ?? null,
+                torch: () => !!gear.shining,
+              },
+              ...([sea, openLife, giants, slopes] as const),
+            ),
+          ]
+        : []),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
     );
@@ -2043,6 +2058,7 @@ async function startScene(
     const openLife = systems.find((system) => system instanceof OpenLife);
     const giantLife = systems.find((system) => system instanceof GiantLife);
     const dealings = systems.find((system) => system instanceof Dealings);
+    const windowLife = systems.find((system) => system instanceof WindowLife);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const bellLines = systems.find((system) => system instanceof BellLines);
     const bellows = systems.find((system) => system instanceof Bellows);
@@ -2061,6 +2077,7 @@ async function startScene(
       ...(openLife && { openLife }),
       ...(giantLife && { giantLife }),
       ...(dealings && { dealings }),
+      ...(windowLife && { windowLife }),
       ...(slopeLife && { slopeLife }),
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),
