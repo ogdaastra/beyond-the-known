@@ -51,6 +51,11 @@ const [SWINGS, SETTLES] = [0.85, 0.8];
 /** Seconds by which each of those helps it out. */
 const SHAKES = 0.45;
 
+/** Seconds under water for which both ears are as deaf as if they were full, and until they are used to it. */
+const ADAPTS = [2, 9] as const;
+/** Seconds of a front crawl until somebody hears mostly themselves, and until that has gone again. */
+const TURNS_IN = 1.2;
+
 /** How far an ear shuts that a wave goes over, or that is down in the water while they swim. */
 const DIPPED = 0.92;
 /** Seconds between two small waves over an ear in a calm sea, and how long one stays there. */
@@ -117,6 +122,10 @@ export class Ears implements GameSystem {
   private shared = false;
   private water = 0;
   private stays = 0;
+  /** How deaf the sea made them when it closed over them, from 0 to 1. They get used to it. */
+  private flood = 0;
+  /** How much they hear of themselves because one ear or the other is down in a front crawl. */
+  private soaked = 0;
   /** Seconds since their head last went through the surface. */
   private since = Infinity;
   /** Seconds that their head has been under in this dive. */
@@ -157,7 +166,9 @@ export class Ears implements GameSystem {
         const shared = this.shared || (wet && around !== undefined);
         this.shared = wet && around !== undefined;
         if (wet === this.wet) return;
+        const { deaf } = this;
         this.wet = wet;
+        this.flood = wet ? 0 : deaf;
         // Nothing runs into anybody's ears before they have been anywhere.
         if (!this.known || (this.dry() && !shared)) return;
         // Somebody whose head bobs in the swell has water in both ears already.
@@ -165,6 +176,7 @@ export class Ears implements GameSystem {
         // A wave over somebody whose ears are full already fills them again, but not for as long.
         if (wet && this.plugged) this.dived *= 0.5;
         else if (wet && this.since > APART) this.dived = 0;
+        if (wet) this.flood = max(fresh, this.plugged);
         this.since = 0;
         this.water = max(this.water, (wet ? UNDER : OUT) * fresh);
         this.stays = wet ? 0 : STAYS;
@@ -174,6 +186,7 @@ export class Ears implements GameSystem {
       services.bus.on('save:loaded', () => {
         this.known = false;
         this.water = this.blow = this.press = this.stuns = this.dived = 0;
+        this.flood = this.soaked = 0;
         this.clearIn = Infinity;
         this.clear();
       }),
@@ -190,6 +203,16 @@ export class Ears implements GameSystem {
   get plugged(): number {
     const [left, right] = this.sides;
     return max(left.lodged, right.lodged);
+  }
+
+  /** What the sea that closed over them still takes away. */
+  private get deaf(): number {
+    return this.wet ? this.flood * (1 - ramp(this.since, ...ADAPTS)) : this.flood;
+  }
+
+  /** How far they are alone with their own breath and heart, from 0 to 1, whatever the reason. */
+  get alone(): number {
+    return max(this.plugged, this.deaf, this.soaked);
   }
 
   /** There is only sea in them now, or nothing. */
@@ -288,15 +311,17 @@ export class Ears implements GameSystem {
     for (const i of SIDES) {
       const one = sides[i];
       one.under -= dt;
-      const down = afloat ? crawl * ramp((i ? -1 : 1) * head.lean, 0.3, 0.72) : 0;
+      const down = afloat ? crawl * ramp((i ? -1 : 1) * head.lean, 0.1, 0.5) : 0;
       const to = max(down, afloat && one.under > 0 ? 1 : 0);
       const before = one.dip;
-      // It is in there at once, and takes a moment to run out.
-      one.dip += (to - one.dip) * (1 - exp(-dt * (to > one.dip ? 34 : 11)));
+      // It is in there quickly, and takes a moment to run out.
+      one.dip += (to - one.dip) * (1 - exp(-dt * (to > one.dip ? 18 : 8)));
       if (down > 0.4 && before < 0.4 && one.dip >= 0.4 && !one.lodged)
         this.within(i, 'ear_dip', 0.7 + 0.3 * random());
       if (one.dip < 0.004) one.dip = 0;
     }
+    this.soaked += (crawl - this.soaked) * (1 - exp(-dt / TURNS_IN));
+    if (!crawl && this.soaked < 0.01) this.soaked = 0;
   }
 
   /** How rough the sea is where they are, from 0 to 1. */
@@ -325,6 +350,9 @@ export class Ears implements GameSystem {
     if (this.wet) this.dived += dt;
     if (this.stays > 0) this.stays -= dt;
     else this.water *= exp(-dt / (this.wet ? 0.42 : 0.3));
+    // Out of it again, or in something that keeps it off, there is nothing to get used to.
+    if (!this.wet || (this.dry() && !this.shared)) this.flood *= exp(-dt / 0.3);
+    if (this.flood < 0.01) this.flood = 0;
     if (this.stuns > 0) this.stuns -= dt;
     else this.blow *= exp(-dt / 1.1);
 
@@ -363,8 +391,11 @@ export class Ears implements GameSystem {
       const all = 1 - open * (1 - DIPPED * dip);
       return all < 0.01 ? 0 : all;
     }) as [number, number];
-    const lodged: Both = [sides[0].lodged, sides[1].lodged];
-    this.shut = max(...shut, this.plugged);
+    // Water is water: an ear that is down in it is as deaf as one that is full of it.
+    const { deaf } = this;
+    const [left, right] = sides.map((one) => max(one.lodged, one.dip, deaf)) as [number, number];
+    const lodged: Both = [left, right];
+    this.shut = max(...shut, ...lodged);
     this.audio.ears(shut, lodged);
   }
 
