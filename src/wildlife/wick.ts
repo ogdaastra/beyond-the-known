@@ -26,7 +26,7 @@ export class Wick {
   /** Brightness of its own lights, 0 to 1. */
   glow = 0;
   /** Set for one frame, when it has just been drawn or startled. */
-  cry: 'trill' | 'flash' | null = null;
+  cry: 'trill' | 'answer' | 'flash' | null = null;
   private readonly ear = new Ear(0.4);
   /** Whoever has whistled is as good as a lamp to it, for so many seconds. */
   private led = 0;
@@ -89,7 +89,7 @@ export class Wick {
     if (call === 'falling' && this.mood === 'startled') this.startle = 0;
     if (call === 'rising' && (this.mood === 'roaming' || this.mood === 'drawn')) {
       this.led = LED;
-      this.cry = 'trill';
+      this.cry = 'answer';
       this.mood = 'drawn';
     }
     if (this.mood === 'hushed') {

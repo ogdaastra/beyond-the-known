@@ -66,7 +66,9 @@ export type BurbleMood =
   | ('fetching' | 'rooting');
 /** All that it stops doing when a storm is near. */
 const BUSY = new Set<BurbleMood>(['coming', 'asking', 'knowing', 'fetching', 'rooting', 'dozing']);
-export type BurbleCall = 'warble' | 'ask' | 'purr' | 'glad' | 'start' | 'peep' | 'doze';
+/** What it calls back to somebody who whistles, however far off they are. A shy one says less. */
+type Answer = 'call' | 'shy';
+export type BurbleCall = 'warble' | 'ask' | 'purr' | 'glad' | 'start' | 'peep' | 'doze' | Answer;
 
 /**
  * Soft, alone, and never of the same mind twice. One day it hides its eyes behind its flippers, and
@@ -624,7 +626,7 @@ export class Burble {
     switch (mood) {
       case 'home': {
         if (!this.met) this.meet(time);
-        this.act = this.shy ? 'peep' : 'warble';
+        this.act = this.shy ? 'shy' : 'call';
         if (this.shy) {
           // It would like to know, but not as much as that.
           if (far < WARY + 4) this.become('peeking');
@@ -637,14 +639,14 @@ export class Burble {
       }
       case 'leaving':
       case 'parting':
-        this.act = 'warble';
+        this.act = 'call';
         if (this.shy && !fond) break;
         this.called = SEEKS;
         this.become('coming');
         break;
       case 'peeking':
       case 'hiding':
-        this.act = 'peep';
+        this.act = 'shy';
         if (far < 9) this.become('hiding');
         break;
       case 'dozing':
@@ -655,7 +657,7 @@ export class Burble {
         break;
       case 'coming':
       case 'asking':
-        this.act = 'warble';
+        this.act = 'call';
         this.wait = max(this.wait, 3);
         break;
       default:

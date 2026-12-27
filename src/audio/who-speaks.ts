@@ -61,6 +61,8 @@ export const smallCues = both(
   ...['burble_warble', 'burble_ask', 'burble_glad', 'burble_peep'],
   ...['trudge_go', 'trudge_steps', 'hangfire_back'],
   ...['cave_drop', 'stones_run', 'leaves_stir'],
+  ...['burble_call', 'burble_shy', 'tagalong_call', 'drover_answer', 'wick_answer'],
+  ...['water_answer', 'thatch_answer'],
 );
 
 /** Voices without a body. They are given a place only so that they come from somewhere. */

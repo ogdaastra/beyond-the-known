@@ -29,7 +29,15 @@ function water(from: Vec3, dark = 0) {
   const sea = {
     visitor: {
       ...{ position: [...from] as Point, velocity: [0, 0, 0] as Point, speed: 0 },
-      ...{ near: true, under: true, craft: false, noise: 0, cover: 0, quiet: 1, whistle: 0 },
+      ...{
+        near: true as boolean,
+        under: true as boolean,
+        craft: false,
+        noise: 0,
+        cover: 0,
+        quiet: 1,
+        whistle: 0,
+      },
     },
     around: { ...nobody, whistles },
     ...{ lamps: [], dark, night: dark, time: 0, still: false, walls: new Walls() },
@@ -161,7 +169,7 @@ it('brings along one tagalong, and never a crowd', () => {
           const beside = one.mood === 'coming' || one.mood === 'beside';
           one.crowded = taken && !beside;
           one.update(sea, STEP, GAZE);
-          if (one.act === 'hello') hellos++;
+          if (one.act === 'call') hellos++;
         }
       },
       call,
@@ -213,7 +221,7 @@ it('is a light in the dark to a wick', () => {
       seconds,
       () => {
         one.update(sea, STEP);
-        if (one.cry === 'trill') trills++;
+        if (one.cry === 'answer') trills++;
       },
       call,
     );
@@ -403,10 +411,10 @@ describe('on land', () => {
     it.visitor.under = false;
     const land = {
       ...{ visitor: it.visitor, around: it.sea.around, lamps: [], dark: 0, wet: 0, mist: 0 },
-      ...{ morning: 0, gale: 0, omen: 0, wind: [0.3, 0, 0.2] as Vec3, time: 0, pulse: 0 },
+      ...{ morning: 0, gale: 0, omen: 0, wind: [0.3, 0, 0.2] as Point, time: 0, pulse: 0 },
       ...{ still: false, overhead: [], floor: () => 1, clear: () => true, stir: () => undefined },
     };
-    return { ...it, land: land as Land & { time: number } };
+    return { ...it, land: land satisfies Land };
   };
 
   it('has small ones stand up and ask', () => {

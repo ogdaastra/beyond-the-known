@@ -29,7 +29,7 @@ export class Tagalong {
   arms = 0;
   light = 0.2;
   /** Set for one frame. */
-  act: 'hello' | 'ink' | null = null;
+  act: 'hello' | 'call' | 'ink' | null = null;
   seated = false;
   /** There is company already, and two would be a crowd. */
   crowded = false;
@@ -70,7 +70,7 @@ export class Tagalong {
       return;
     }
     if (this.mood === 'fled') return;
-    this.act = 'hello';
+    this.act = 'call';
     if (this.mood === 'coming' || this.mood === 'beside' || this.crowded) return;
     this.mood = 'coming';
     this.called = this.wait = 20;

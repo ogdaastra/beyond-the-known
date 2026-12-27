@@ -679,6 +679,7 @@ export class LivingSea implements GameSystem {
       if (one.mood === 'away') continue;
       const { position } = one.rover;
       if (one.cry === 'trill') this.sing('wick_trill', position, 40);
+      if (one.cry === 'answer') this.sing('wick_answer', position, 60);
       if (one.cry === 'flash') this.sing('wick_flash', position, 40);
       const glow = one.glow * (0.8 + 0.7 * this.pulse());
       herd?.put(shown++, one.rover, 1.6 * glow, 0, 0.86 + 0.28 * chance(i * 2.9));
@@ -894,7 +895,7 @@ export class LivingSea implements GameSystem {
     let passing: Vec3 | null = null;
     for (const { far, spine } of this.giants) if (far < NEAR) passing = spine[0] ?? null;
     pod.update(sea, elapsed, eye, passing);
-    if (pod.answers) this.sing('water_hum', pod.answers.rover.position);
+    if (pod.answers) this.sing('water_answer', pod.answers.rover.position);
     let nearest = Infinity;
     const base = company.charged() ? 3 : 2.6;
     // A long swell with a crest on the stroke. Anybody counting finds twelve seconds.
