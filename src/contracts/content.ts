@@ -354,6 +354,18 @@ export const creatureDefinitionSchema = z
       .optional(),
     /** A closed course that it follows for ever, in metres. */
     round: z.array(vec3Schema).min(4).optional(),
+    /** What it does instead for somebody whose suit goes that deep, and where it takes its time. */
+    deeper: z
+      .array(
+        z
+          .object({
+            rated: z.number().positive(),
+            round: z.array(vec3Schema).min(4),
+            stops: z.array(vec3Schema).min(1),
+          })
+          .strict(),
+      )
+      .optional(),
     /** The same for a kind that has more than one, each with some of them on it. */
     rounds: z.array(z.array(vec3Schema).min(4)).min(1).optional(),
     /** Where it spends the hours that do not suit it, when that is not on its grounds. */

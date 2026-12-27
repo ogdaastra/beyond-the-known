@@ -11,6 +11,7 @@ import {
   type EntityId,
   type GameServices,
   type GameSystem,
+  type Shaker,
   type Looming,
   type Mount,
   type Speaker,
@@ -37,7 +38,8 @@ import { Motes } from './motes';
 import { STROKE as CYCLE, type Pod } from './pod';
 import { PodView, type Shell } from './pod-view';
 import { Rasp, WEAR } from './rasp';
-import { Round, type Point } from './round';
+import { Itinerary } from './itinerary';
+import type { Point } from './round';
 import { apart, clamp, ease, pose, type Lamp, type Rover, type Sea, type Visitor } from './sea';
 import { Shoal, type Fright } from './shoal';
 import { Sidler } from './sidler';
@@ -74,6 +76,10 @@ export interface Senses extends Signs {
   still(): boolean;
   /** Where the explorer has lived so far. Only asked for a save that does not know any better. */
   haunts?(): readonly Haunt[];
+  /** Metres below the surface that their suit is made for. */
+  rated?(): number;
+  /** What they hold on to, and are carried by. */
+  carrier?(): Mount | null;
   /** One of the very large ones has been marvelled at. Only asked for a save that is as old as that. */
   marvelled?(): boolean;
   /** Something struck the explorer or their vehicle from there, and that is what it did it with. */
@@ -116,6 +122,8 @@ const DIMMED = 0.03;
 /** Its lights, as they are to a stranger and as they are to a friend. */
 const COLD = new Color(0xa9dcff);
 const HOMELY = new Color(0xffc48a);
+/** Seconds before it roars again for the one that it carries. */
+const HOARSE = 7;
 /** Metres that the hollows of a full storm come down. */
 const HOLLOWS = 1.9;
 
@@ -227,6 +235,8 @@ export class LivingSea implements GameSystem {
   /** How much of its light the one on its round shows, from 0 to 1. */
   private lit = 1;
   private readonly time = { value: 0 };
+  /** Seconds until it can stand up again for whoever it carries. */
+  private warded = 0;
   private readonly said = new Map<string, number>();
   private readonly shove: Point = [0, 0, 0];
   private readonly eye: Point = [0, 0, 0];
@@ -270,6 +280,8 @@ export class LivingSea implements GameSystem {
   };
   /** Who has got used to them, and where. */
   readonly familiars = new Familiars();
+  /** The rounds that the largest one can take, the deepest first. */
+  private ways: readonly { readonly rated: number; readonly way: Itinerary }[] = [];
   /** How well they know the one on its round. */
   readonly regular = new Acquaintance();
   readonly around: Surroundings;
@@ -340,6 +352,7 @@ export class LivingSea implements GameSystem {
         this.fresh = true;
         this.noise = 0;
         this.shove.fill(0);
+        for (const one of this.giants) one.reset();
         for (const animal of [...this.wicks, ...this.lancers]) animal.mood = 'away';
         for (const animal of [...this.sidlers, ...this.rasps]) animal.reset();
         company?.pod.sleep();
@@ -353,7 +366,14 @@ export class LivingSea implements GameSystem {
     const total = grounds.reduce((sum, { count }) => sum + count, 0);
     if (habit === 'roams') {
       if (!round) return;
-      const roamer = new Colossus(new Round(round), 0);
+      this.ways = [
+        { rated: 0, way: new Itinerary(round) },
+        ...(one.deeper ?? []).map((deep) => ({
+          rated: deep.rated,
+          way: new Itinerary(deep.round, [...round.slice(0, 9), ...round.slice(24), ...deep.stops]),
+        })),
+      ].sort((a, b) => b.rated - a.rated);
+      const roamer = new Colossus(this.ways.at(-1)?.way ?? new Itinerary(round), 0);
       this.giants.push(roamer);
       const { body, hide: coat } = skins.roams;
       const mesh = new Mesh(body(), hide(0.78));
@@ -480,6 +500,8 @@ export class LivingSea implements GameSystem {
     sea.time = this.time.value;
     sea.rough = HOLLOWS * (services.world.waves?.height ?? 0);
     this.around.begin(services, dt);
+    const carrier = hull ? null : senses.carrier?.();
+    visitor.guard = carrier && this.mounts.includes(carrier) ? this.ward : null;
     if (this.familiars.unwritten) this.familiars.suppose(senses.haunts?.() ?? []);
     if (this.regular.unwritten) {
       const scan = this.found.get('roams');
@@ -493,6 +515,7 @@ export class LivingSea implements GameSystem {
     const { services, sea, motes } = this;
     if (!services || !motes || services.clock.paused) return;
     this.time.value = (this.time.value + dt) % 7200;
+    this.warded = Math.max(0, this.warded - dt);
     this.sense(services, dt);
     const { camera, quality } = services.render;
     const { eye } = this;
@@ -539,6 +562,20 @@ export class LivingSea implements GameSystem {
     return this.regular.strange < FRIEND && near < HAILS[0] ? 'friend' : null;
   }
 
+  /** Somebody is on its back, and something wants them from there. It has the last word. */
+  readonly ward = (from: Vec3): void => {
+    const [one] = this.giants;
+    const nose = one?.spine[0];
+    if (!one || !nose || this.warded > 0) return;
+    this.warded = HOARSE;
+    one.flare = 1;
+    this.sing('giant_ward', nose, 20);
+    this.services?.bus.emit('wildlife:alarm', {
+      position: [from[0], from[1], from[2]],
+      metres: 54,
+    });
+  };
+
   /** One of the largest says nothing while somebody comes closer, until it is time. */
   holds(one: Colossus): boolean {
     return one.far < 64 && !this.hails[this.giants.indexOf(one)]?.spoken;
@@ -547,7 +584,11 @@ export class LivingSea implements GameSystem {
   private roam(services: GameServices, dt: number, eye: Vec3): void {
     const { giant, sea, shade, regular } = this;
     const hour = services.sky?.seconds ?? services.clock.elapsed;
+    // As deep as whoever may ride it can go, and no deeper.
+    const rated = this.senses.rated?.() ?? 0;
+    const way = this.ways.find((one) => one.rated <= rated)?.way;
     for (const one of this.giants) {
+      if (way) one.takes(way);
       one.update(sea, dt, hour);
       const shown = one.far < 130;
       if (giant) {
@@ -795,6 +836,23 @@ export class LivingSea implements GameSystem {
     for (const k of [0, 1, 2] as const) lamp[k] = p[k] + nose[k] * ahead;
     lamp[1] += up;
     this.motes?.halo(lamp, size, strength, pale ? 'pale' : 'warm');
+  }
+
+  /** Whatever shakes the ground here as it moves, for a hand that lies on rock. */
+  get shakers(): readonly Shaker[] {
+    const { position } = this.visitor;
+    const all: Shaker[] = [];
+    for (const { far, whereabouts, beat } of this.giants)
+      if (far < Infinity)
+        // It is loudest while its tail goes down.
+        all.push({ at: whereabouts, far, carries: 180, moves: 0.65 + 0.35 * Math.sin(beat) });
+    for (const { rover, seated } of this.wardens)
+      if (seated)
+        all.push({
+          ...{ at: rover.position, far: apart(rover.position, position), carries: 70 },
+          moves: rover.speed / 2,
+        });
+    return all;
   }
 
   /** Whatever here is large enough, or cross enough, for the ear to be warned of it. */

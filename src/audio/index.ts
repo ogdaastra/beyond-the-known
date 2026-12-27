@@ -1,7 +1,7 @@
 export * from './null-audio';
 export * from './web-audio';
 export { Aloud } from './aloud';
-export { BrookVoice, narrows } from './brook-voice';
+export { BrookVoice, holes, narrows } from './brook-voice';
 export { gust, Passers, push } from './passers';
 export { RockVoice, type Close, type Four } from './rock-voice';
 export { Ringing } from './ringing';
