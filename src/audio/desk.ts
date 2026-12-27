@@ -38,14 +38,15 @@ const TAKES = -30;
 const LEFT = 0.6;
 /**
  * Water that stays in there takes more away: of the world, of what they hold in their hands, and of the
- * music. In somebody whose ears were filled with it, 20 to 50 dB were gone. But their own voice has
- * no way out any more, and booms.
+ * music. In somebody whose ears were filled with it, 20 to 50 dB were gone. But their own breath and
+ * heart have no way out any more: in an ear that is shut their low notes were measured 20 to 40 dB
+ * louder than in an open one. So the world is a thing far away, and their head is a small full room.
  */
 const LODGED = {
-  world: 0.45,
-  near: { hertz: 900, takes: -15, left: 0.75 },
-  music: { hertz: 700, takes: -20, left: 0.55 },
-  bones: { low: 420, booms: 9, high: 2000, takes: -14, left: 1.3 },
+  world: { hertz: 180, takes: -6, left: 0.45 },
+  near: { hertz: 600, takes: -24, left: 0.6 },
+  music: { hertz: 500, takes: -26, left: 0.45 },
+  bones: { low: 480, booms: 13, high: 1600, takes: -17, left: 1.4 },
 } as const;
 
 /** How quiet a held breath makes the world, and how much of the music it takes away. */
@@ -159,7 +160,7 @@ export class Desk {
     over.connect(little);
     little.connect(this.master);
 
-    const { near, music, bones } = LODGED;
+    const { near, music, bones, world } = LODGED;
     this.others = {
       near: new TwoEars(context, all, [{ type: 'highshelf', hertz: near.hertz }]),
       music: new TwoEars(context, this.master, [{ type: 'highshelf', hertz: music.hertz }]),
@@ -172,7 +173,10 @@ export class Desk {
     this.bones = gain(this.others.bones.input, EVERYDAY);
     this.canal = gain(all, EVERYDAY);
     this.drum = gain(all);
-    this.ear = new TwoEars(context, this.drum, [{ type: 'highshelf', hertz: DULL }]);
+    this.ear = new TwoEars(context, this.drum, [
+      { type: 'highshelf', hertz: DULL },
+      { type: 'highshelf', hertz: world.hertz },
+    ]);
     this.loud = gain(this.ear.input, ROAR);
     this.answer = gain(this.ear.input, EVERYDAY);
     this.music = gain(this.others.music.input, EVERYDAY);
@@ -296,7 +300,12 @@ export class Desk {
       const left = (share: number) => 1 - (1 - share) * water;
       const all = 1 - (1 - dull) * (1 - water);
       // Somebody who is only just coming to hears it come back slowly, whatever their ears do.
-      this.ear.set(side, [TAKES * all], (1 - (1 - LEFT) * all) * left(1 - LODGED.world), slide);
+      this.ear.set(
+        side,
+        [TAKES * all, LODGED.world.takes * water],
+        (1 - (1 - LEFT) * all) * left(LODGED.world.left),
+        slide,
+      );
       const { near, music, bones } = this.others;
       const { takes, booms, left: loud } = LODGED.bones;
       near.set(side, [LODGED.near.takes * water], left(LODGED.near.left), 0.03);

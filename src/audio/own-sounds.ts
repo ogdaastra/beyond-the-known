@@ -89,7 +89,7 @@ const WINDED = [0.36, 0.56] as const;
 /** Fear that makes them swallow. */
 const DRY = 0.42;
 /** How loud somebody breathes for themselves who has water in their ears. */
-const PLUGGED = 0.42;
+const PLUGGED = 0.6;
 
 /** How bad the bends are before they can no longer speak straight. */
 const DAZED = 0.42;
