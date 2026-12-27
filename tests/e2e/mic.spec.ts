@@ -53,6 +53,16 @@ test('a microphone is only opened when somebody asks for it, and then the sea he
   await page.addInitScript(() => {
     const game = window as Window & { __asked__?: number };
     game.__asked__ = 0;
+    // Their voice has a context of its own, and nothing of it may be left once it is switched off.
+    const Real = window.AudioContext;
+    const all = ((window as Window & { __contexts__?: AudioContext[] }).__contexts__ =
+      [] as AudioContext[]);
+    window.AudioContext = class extends Real {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        all.push(this);
+      }
+    };
     const { mediaDevices } = navigator;
     const open = mediaDevices.getUserMedia.bind(mediaDevices);
     mediaDevices.getUserMedia = (wants) => {
@@ -79,6 +89,21 @@ test('a microphone is only opened when somebody asks for it, and then the sea he
   expect(await asked()).toBe(0);
 
   await mic.check();
+  const running = () =>
+    page.evaluate(
+      () =>
+        (window as Window & { __contexts__?: AudioContext[] }).__contexts__?.filter(
+          ({ state }) => state === 'running',
+        ).length,
+    );
+  const echo = page.getByLabel('Hear your own voice in the world');
+  await expect(echo).toBeVisible();
+  await expect(echo).not.toBeChecked();
+  await expect(page.getByLabel('Loudness of your echo')).toBeHidden();
+  const before = (await running()) ?? 0;
+  await echo.check();
+  await expect(page.getByLabel('Loudness of your echo')).toBeVisible();
+  await expect.poll(running).toBe(before + 1);
   await expect(page.locator('.mic-meter')).toContainText('Whistle', { timeout: 15_000 });
   expect(await asked()).toBe(1);
   await page.keyboard.press('Escape');
@@ -91,6 +116,8 @@ test('a microphone is only opened when somebody asks for it, and then the sea he
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await mic.uncheck();
+  await expect(echo).toBeHidden();
+  await expect.poll(running).toBe(before);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await expect(mark).toBeHidden();

@@ -933,9 +933,24 @@ export interface Microphone {
   readonly heard: 'voice' | 'whistle' | 'knock' | null;
   /** In percent. The middle is right for most. */
   readonly sensitivity: number;
+  /** Their voice, as it would sound where the explorer is. */
+  readonly echo?: VoiceEcho | undefined;
   turnOn(): Promise<void>;
   turnOff(): void;
   tune(sensitivity: number): void;
+}
+
+/** What the place gives back of the voice of whoever plays. It is off until they turn it on. */
+export interface VoiceEcho {
+  readonly on: boolean;
+  /** In percent. */
+  readonly loud: number;
+  /** Seconds from their mouth to their ears, while there is one. */
+  readonly late: number | null;
+  /** They listen through headphones. Without them it stays silent. */
+  readonly worn: boolean;
+  turn(on: boolean): void;
+  tune(loud: number): void;
 }
 
 // ---------------------------------------------------------------------------------------------

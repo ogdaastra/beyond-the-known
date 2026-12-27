@@ -9,23 +9,20 @@ import { Corners, type Led, type Manner } from './corners';
 import {
   EMPTIEST,
   FEELS,
-  answer,
   distanceOf,
   distances,
   echoes,
-  emptied,
   freePath,
   shareOf,
   sizeOf,
-  sized,
-  type Echo,
   type Place,
 } from './answers';
+import { Echoing, build, type Room } from './echoing';
 import type { Aim, Field } from './field';
 import type { Passage, SoundLayer } from './layer';
 import type { Library } from './library';
 import type { Point } from './point';
-import { allRound, Walls } from './walls';
+import { Shape, type Feel } from './shape';
 
 /** Metres looked for rock overhead, and to each side. */
 const ROOF = 15;
@@ -56,16 +53,6 @@ const OPEN_FADES = 1;
 const WIDE = 0.55;
 /** Frames of a menu between two rooms that are made ahead. */
 const AHEAD = 12;
-/** Seconds after which nothing is left of a room that they went out of. */
-const LEAVES = 1.6;
-
-interface Room {
-  readonly echo: ConvolverNode;
-  readonly gain: GainNode;
-  readonly level: number;
-  /** When it has died away, once they are out of it. Infinity while they are in it, and when it is not joined up. */
-  leaves: number;
-}
 
 export interface Enclosures {
   /** A name for the closed space this point is in, or null in the open. */
@@ -97,16 +84,15 @@ export class Space implements GameSystem, SoundLayer, Passage {
   private room: string | null = null;
   private wet = false;
   private context: AudioContext | null = null;
-  private send: GainNode | null = null;
-  /** One for each place that they have been in, by name and size. Only what is heard is joined up. */
-  private readonly rooms = new Map<string, Room>();
-  private live: Room | null = null;
-  private output: AudioNode | null = null;
+  private echoing: Echoing | null = null;
+  private companion: Echoing | null = null;
+  /** The walls and the ways out of a closed place. Elsewhere it is not looked at. */
+  private readonly shape = new Shape();
+  private shaped = false;
   /** What is far off in the open, and where that is heard from. */
   private readonly beyond = new Map<keyof typeof distances, Room>();
   private yonder: Aim | null = null;
   private aheadIn = AHEAD;
-  private walls: Walls | null = null;
   private wallIn = 0;
   /** How many steps larger this place is than others of its kind. */
   size = 0;
@@ -171,56 +157,28 @@ export class Space implements GameSystem, SoundLayer, Passage {
   ): void {
     this.context = context;
     this.caption = caption;
-    this.walls = new Walls(context, field);
-    this.output = allRound(context, field);
+    this.echoing = new Echoing(context, field);
     this.yonder = field.aim();
-    this.send = context.createGain();
     this.show(this.place, this.size, this.empty);
     signal.addEventListener(
       'abort',
       () => {
-        this.send?.disconnect();
-        for (const { echo, gain } of [...this.rooms.values(), ...this.beyond.values()]) {
+        this.echoing?.dispose();
+        for (const { echo, gain } of this.beyond.values()) {
           echo.disconnect();
           gain.disconnect();
         }
-        this.rooms.clear();
         this.beyond.clear();
-        this.send = this.context = this.walls = this.live = this.output = this.yonder = null;
+        this.echoing = this.context = this.yonder = null;
       },
       { once: true },
     );
   }
 
-  /** Costs some milliseconds, so each is made once and kept. */
-  private build(context: AudioContext, manner: Echo): Room {
-    const echo = context.createConvolver();
-    echo.buffer = answer(context, manner);
-    const gain = context.createGain();
-    gain.gain.value = 0;
-    echo.connect(gain);
-    return { echo, gain, level: manner.level, leaves: Infinity };
-  }
-
-  private roomFor(
-    context: AudioContext,
-    place: Exclude<Place, 'open'>,
-    size: number,
-    empty: number,
-  ): Room {
-    const key = `${place} ${String(size)} ${String(empty)}`;
-    let room = this.rooms.get(key);
-    if (!room) {
-      room = this.build(context, sized(emptied(echoes[place], empty), size));
-      this.rooms.set(key, room);
-    }
-    return room;
-  }
-
   private beyondFor(context: AudioContext, kind: keyof typeof distances): Room {
     let room = this.beyond.get(kind);
     if (!room) {
-      room = this.build(context, distances[kind]);
+      room = build(context, distances[kind]);
       room.gain.gain.value = room.level;
       if (this.yonder) room.gain.connect(this.yonder.input);
       this.beyond.set(kind, room);
@@ -231,47 +189,17 @@ export class Space implements GameSystem, SoundLayer, Passage {
   /** While nothing moves, nobody sees a frame that is late. So the usual places are made then. */
   private makeAhead(context: AudioContext): void {
     this.aheadIn = AHEAD;
-    for (const place of ['water', 'stone', 'room', 'cabin', 'cavern'] as const)
-      if (!this.rooms.has(`${place} 0 0`)) return void this.roomFor(context, place, 0, 0);
+    if (this.echoing?.makeAhead() || this.companion?.makeAhead()) return;
     for (const kind of ['sea', 'land'] as const)
       if (!this.beyond.has(kind)) return void this.beyondFor(context, kind);
-    for (let empty = EMPTIEST; empty > 0; empty--)
-      if (!this.rooms.has(`room 0 ${String(empty)}`))
-        return void this.roomFor(context, 'room', 0, empty);
   }
 
-  /** Cross over to another room. The old one is still dying away as the new one opens. */
   private show(place: Place, size: number, empty: number): void {
     this.place = place;
     this.size = size;
     this.empty = empty;
-    const { context: ctx, send, output, live } = this;
-    if (!ctx || !send || !output) return;
-    const now = ctx.currentTime;
-    const next = place === 'open' ? null : this.roomFor(ctx, place, size, empty);
-    if (next === live) return;
-    if (live) {
-      live.gain.gain.setTargetAtTime(0, now, 0.16);
-      live.leaves = now + LEAVES;
-    }
-    this.live = next;
-    if (!next) return;
-    if (next.leaves === Infinity) {
-      send.connect(next.echo);
-      next.gain.connect(output);
-    }
-    next.leaves = Infinity;
-    next.gain.gain.setTargetAtTime(next.level, now, 0.1);
-  }
-
-  /** What has died away costs nothing any more. */
-  private leaveRooms(now: number): void {
-    for (const room of this.rooms.values()) {
-      if (room === this.live || now < room.leaves) continue;
-      room.leaves = Infinity;
-      this.send?.disconnect(room.echo);
-      room.gain.disconnect();
-    }
+    this.echoing?.show(place, size, empty);
+    this.companion?.show(place, size, empty);
   }
 
   /** How far up a sound from there is still heard, in hertz, or null when nothing is between. */
@@ -315,8 +243,9 @@ export class Space implements GameSystem, SoundLayer, Passage {
   }
 
   pass(source: AudioNode, position?: Vec3, carry = 1, answer = 1, led?: Led): AudioNode {
-    const { context: ctx, send, ear } = this;
-    if (!ctx || !send) return source;
+    const { context: ctx, echoing, ear } = this;
+    if (!ctx || !echoing) return source;
+    const { send, walls } = echoing;
     let heard = source;
     const cutoff = position ? this.dulled(position, led) : null;
     if (cutoff !== null) {
@@ -326,9 +255,9 @@ export class Space implements GameSystem, SoundLayer, Passage {
       source.connect(wall);
       heard = wall;
     }
-    const { place, walls } = this;
+    const { place } = this;
     if (!position) {
-      if (walls) heard.connect(walls.input);
+      heard.connect(walls.input);
       if (place !== 'open') heard.connect(send);
       return heard;
     }
@@ -342,7 +271,7 @@ export class Space implements GameSystem, SoundLayer, Passage {
       heard = dull;
     }
     heard.connect(share);
-    if (walls) share.connect(walls.input);
+    share.connect(walls.input);
     if (place !== 'open') share.connect(send);
     this.reachOut(ctx, heard, position, away, carry, answer);
     return soft ?? heard;
@@ -356,13 +285,14 @@ export class Space implements GameSystem, SoundLayer, Passage {
 
   /** What goes on and on is answered too, by `share` of it, which whoever sends it has to follow. */
   reply(source: AudioNode): GainNode | null {
-    const { context: ctx, send, walls } = this;
-    if (!ctx || !send) return null;
+    const { context: ctx, echoing } = this;
+    if (!ctx || !echoing) return null;
+    const { send, walls } = echoing;
     const share = ctx.createGain();
     share.gain.value = 0;
     source.connect(share);
     share.connect(send);
-    if (walls) share.connect(walls.input);
+    share.connect(walls.input);
     return share;
   }
 
@@ -386,6 +316,11 @@ export class Space implements GameSystem, SoundLayer, Passage {
     const way = (i: 0 | 1 | 2) => (position[i] - ear[i]) / away;
     // It comes from over there, but from all of over there.
     yonder.point([way(0), way(1), way(2)], WIDE);
+  }
+
+  /** In the water itself, and in no room or hull. */
+  get immersed(): boolean {
+    return this.wet && !this.room;
   }
 
   /** Rock over them, or all round. */
@@ -427,6 +362,44 @@ export class Space implements GameSystem, SoundLayer, Passage {
     return sizeOf(free, usual, place === this.place ? this.size : null);
   }
 
+  /**
+   * Feels the shape of a closed place. It belongs right after the physics: once something solid has
+   * moved in a frame, the first ray after it has to wait until everything has settled again.
+   */
+  readonly feeler: GameSystem = {
+    id: 'space-shape',
+    order: SYSTEM_ORDER.physics + 1,
+    fixedUpdate: (dt) => {
+      if (this.shaped && this.services) this.shape.update(dt, this.ear, this.feel);
+    },
+  };
+  private readonly feel: Feel = (from, way, most) =>
+    this.services?.physics.raycast(from, way, most, solid) ?? null;
+
+  /** Where the walls are that answer first. A closed place is known by its shape. */
+  private hearWalls(dt: number): void {
+    const { shape, wet, place } = this;
+    const shaped = !this.room && (place === 'stone' || place === 'flooded' || place === 'cavern');
+    if (this.shaped && !shaped) shape.clear();
+    this.shaped = shaped;
+    const all = this.companion ? [this.echoing, this.companion] : [this.echoing];
+    this.wallIn -= dt;
+    const look = this.wallIn <= 0;
+    if (look) this.wallIn = LOOK;
+    for (const echoing of all) {
+      if (shaped) echoing?.fit(shape, wet);
+      else if (look) echoing?.around(this.room ? null : this.reach, wet);
+    }
+  }
+  private readonly reach = (way: Vec3, most: number) =>
+    this.services?.physics.raycast(this.ear, way, most, solid)?.distance ?? null;
+
+  /** Somebody else whose sound is answered by the same place, or nobody any more. */
+  accompany(companion: Echoing | null): void {
+    this.companion = companion;
+    companion?.show(this.place, this.size, this.empty);
+  }
+
   update(dt: number): void {
     const { services } = this;
     if (!services) return;
@@ -437,16 +410,7 @@ export class Space implements GameSystem, SoundLayer, Passage {
     }
     services.render.camera.position.toArray(this.ear);
     this.corners?.update(dt, this.context?.currentTime ?? 0, this.ear, this.under);
-    this.wallIn -= dt;
-    if (this.walls && this.wallIn <= 0) {
-      this.wallIn = LOOK;
-      if (this.room) this.walls.forget();
-      else
-        this.walls.look(
-          (way, most) => services.physics.raycast(this.ear, way, most, solid)?.distance ?? null,
-          this.wet,
-        );
-    }
+    this.hearWalls(dt);
     this.sampleIn -= dt;
     if (this.sampleIn > 0) return;
     this.sampleIn = 0.3;
@@ -455,7 +419,8 @@ export class Space implements GameSystem, SoundLayer, Passage {
     const sure = this.crossed || place === this.seen;
     this.crossed = false;
     this.seen = place;
-    if (this.context) this.leaveRooms(this.context.currentTime);
+    this.echoing?.leaveRooms();
+    this.companion?.leaveRooms();
     if (!sure) return;
     const size = this.measure(services, place);
     const bare = place === 'room' ? (this.enclosures.bare?.(this.ear) ?? 0) : 0;

@@ -204,6 +204,7 @@ import { SurvivalSystem, type Rescue } from './expedition/survival-system';
 import { SwumLight } from './expedition/swum-light';
 import { TripsPage } from './expedition/trips-page';
 import { WayBack } from './expedition/way-back';
+import { HeardVoice } from './audio/heard-voice';
 import { OpenMic } from './audio/open-mic';
 import { Whistling } from './expedition/whistle';
 import { WhistledBack } from './expedition/whistled-back';
@@ -999,12 +1000,21 @@ async function boot(): Promise<void> {
         })
       : undefined;
   let whistling: Whistling | undefined;
+  let ears: Space | undefined;
+  let masked = () => false;
   const mic =
     streamed && !orbitOnly
       ? new OpenMic(
           () => audio.speakers(),
           (call) => whistling?.blown(call),
           () => clock.paused,
+          new HeardVoice({
+            desk: (context) => audio.aside(context),
+            accompany: (echoing) => ears?.accompany(echoing),
+            masked: () => masked(),
+            wet: () => !!ears?.immersed,
+            worn: () => audio.worn,
+          }),
         )
       : undefined;
   const pauseMenu = createPauseMenu(
@@ -1206,7 +1216,6 @@ async function boot(): Promise<void> {
   /** Their chest pulls for air that it is not given. */
   let heaves: (strength: number) => void = () => undefined;
   let ringing: Ringing | undefined;
-  let ears: Space | undefined;
   let own: OwnSounds | undefined;
   let plugged = () => 0;
   let aloud: Aloud | undefined;
@@ -1223,6 +1232,7 @@ async function boot(): Promise<void> {
       veil: (source, ear) => strata.over(source, ear),
       bare: (position) => bareAt(kit, position),
     }));
+    masked = () => !!hands?.masked;
     const atWork = () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home));
     const machines = new MachineVoices(atWork, space);
     const large = new LargeBodies(
@@ -1366,7 +1376,15 @@ async function boot(): Promise<void> {
     }
     audio.attach(machines);
     audio.attach(large);
-    systems.push(space, machines, large, own, aloud, ...soundingVoice(audio, services, aboard));
+    systems.push(
+      space,
+      space.feeler,
+      machines,
+      large,
+      own,
+      aloud,
+      ...soundingVoice(audio, services, aboard),
+    );
   }
   // Carrying and making things. Every part reads the one expedition record.
   let deposits: Deposits | undefined;
