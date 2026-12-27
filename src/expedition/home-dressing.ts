@@ -26,6 +26,9 @@ import {
   trialAt,
   weave,
 } from './habitat-furniture';
+import type { Swinging } from './chime-swing';
+import { HOOP, pipes } from './chime-swing';
+import { chimeDisc, chimePipe } from './habitat-chime';
 import { bellHub, hub, rotor } from './habitat-outposts';
 import type { Habitats, Home, Piece } from './habitats';
 import { FLOWERS, lampColours } from './home-life';
@@ -33,6 +36,7 @@ import { onShow } from './keepsakes';
 
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
+const DOWN = new Vector3(0, -1, 0);
 const gold = new Color(0xffc27a);
 /** From where the blades of a turbine turn to the top of a bell, where the same ones lie flat. */
 const upright = new Matrix4()
@@ -103,6 +107,9 @@ export class Dressing {
   private rotors: InstancedMesh | null = null;
   private turbines: readonly Matrix4[] = [];
   private turned = 0;
+  private chimes: readonly { readonly piece: Piece; readonly base: Matrix4 }[] = [];
+  private pipes: readonly (InstancedMesh | null)[] = [];
+  private discs: InstancedMesh | null = null;
   private beds: readonly { readonly piece: Piece; readonly base: Matrix4 }[] = [];
   private salad: InstancedMesh | null = null;
   private pools: InstancedMesh | null = null;
@@ -133,7 +140,8 @@ export class Dressing {
     }
     this.chargers?.display.dispose();
     this.chargers = null;
-    this.rotors = this.salad = this.pools = this.lenses = null;
+    this.rotors = this.salad = this.pools = this.lenses = this.discs = null;
+    this.pipes = [];
     this.shown.length = this.trials.length = 0;
   }
 
@@ -175,6 +183,22 @@ export class Dressing {
     this.spin(0);
 
     const { shapes, paints } = this;
+    this.chimes = of('chime').map((piece) => ({ piece, base: this.stand(piece) }));
+    this.pipes = pipes.map((_, i) =>
+      this.many(
+        'habitat-chime-pipe',
+        shapes.get(`pipe-${String(i)}`, () => chimePipe(i)),
+        paints.outside,
+        this.chimes.length,
+      ),
+    );
+    this.discs = this.many(
+      'habitat-chime-disc',
+      shapes.get('chime-disc', chimeDisc),
+      paints.outside,
+      this.chimes.length,
+    );
+    this.hang(() => null);
     this.beds = of('garden').map((piece) => ({ piece, base: this.stand(piece) }));
     this.salad = this.many(
       'habitat-salad',
@@ -321,6 +345,38 @@ export class Dressing {
     rotors.instanceMatrix.needsUpdate = true;
   }
 
+  private readonly down = new Vector3();
+  /** Everything on a cord hangs where the water has swung it. */
+  private hang(swing: (piece: Piece) => Swinging | null): void {
+    const { discs } = this;
+    if (!discs) return;
+    const [hx, hy, hz] = HOOP.at;
+    this.size.set(1, 1, 1);
+    for (const [n, { piece, base }] of this.chimes.entries()) {
+      const now = swing(piece);
+      const place = (
+        mesh: InstancedMesh | null,
+        x: number,
+        z: number,
+        lean?: { x: number; z: number },
+      ) => {
+        this.down.set(lean?.x ?? 0, -1, lean?.z ?? 0).normalize();
+        this.face.setFromUnitVectors(DOWN, this.down);
+        this.local.compose(this.spot.set(hx + x, hy, hz + z), this.face, this.size);
+        mesh?.setMatrixAt(n, this.work.multiplyMatrices(base, this.local));
+      };
+      place(discs, 0, 0, now?.disc);
+      for (const [i, { turn }] of pipes.entries())
+        place(
+          this.pipes[i] ?? null,
+          Math.cos(turn) * HOOP.out,
+          Math.sin(turn) * HOOP.out,
+          now?.hung[i],
+        );
+    }
+    for (const mesh of [discs, ...this.pipes]) if (mesh) mesh.instanceMatrix.needsUpdate = true;
+  }
+
   private showing = 0;
   /** Whatever is under glass turns slowly, so that it can be seen from every side. */
   private present(dt: number): void {
@@ -390,6 +446,7 @@ export class Dressing {
       readonly now: number;
       growth(piece: Piece): number;
       charging(piece: Piece): Charging;
+      swing(piece: Piece): Swinging | null;
     },
   ): void {
     const { chargers } = this;
@@ -403,6 +460,7 @@ export class Dressing {
     this.brew(state.still ? 0 : dt, state.glow === 'steady', (piece) => state.growth(piece));
     if (state.still) return;
     this.spin(dt);
+    this.hang((piece) => state.swing(piece));
     this.present(dt);
   }
 }

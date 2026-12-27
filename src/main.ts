@@ -20,6 +20,7 @@ import {
   type GameServices,
   type GameSystem,
   type Mount,
+  type AudioCueId,
   type Looming,
   type ItemDefinition,
   type PuzzleId,
@@ -61,6 +62,7 @@ import {
   Space,
   UnderVoice,
   WebAudio,
+  roarCues,
   PhotoVoice,
 } from './audio';
 import { DiscoveryEngine, Findings } from './discovery';
@@ -129,7 +131,9 @@ import { Builder } from './expedition/builder';
 import { habitatGround, keepOpen } from './expedition/habitat-ground';
 import { resettle, type Survey } from './expedition/resettle';
 import { Unstuck } from './expedition/unstuck';
+import { Chimes } from './expedition/chimes';
 import { HabitatSystem } from './expedition/habitat-system';
+import { Shudder } from './expedition/shudder';
 import { HomeWalls } from './expedition/home-walls';
 import { roofsOf } from './expedition/home-panes';
 import { HomePage } from './expedition/home-page';
@@ -1369,6 +1373,15 @@ async function boot(): Promise<void> {
     };
     const camp = new SurveyCraft(interaction, kit, open, still, BEAT);
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
+    const house = habitats;
+    const roars = (cue: AudioCueId) => roarCues.has(cue);
+    const chimes = new Chimes(kit.habitats, {
+      raised: (home) => house.raised(home),
+      looming: () => looming(),
+      hull: () => (vehicles?.piloted ? vehicles.hullAt : null),
+      roars,
+    });
+    habitats.chimes = chimes;
     const animals = new Map(
       content.bundle.creatures
         .filter((one) => !one.deprecated && drawable(one))
@@ -1796,7 +1809,9 @@ async function boot(): Promise<void> {
       }),
       new WhistledBack(() => followed()),
       camp,
+      chimes,
       habitats,
+      new Shudder(house, roars, still),
       vehicles,
       ...kinds,
       chase,

@@ -87,7 +87,7 @@ const gentle: ReadonlySet<string> = new Set([
 ]);
 /** Seconds at home before it has any music, and since a tape was put on. */
 const SETTLED = 50;
-const TAPE = 60;
+const TAPE = 125;
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
@@ -180,7 +180,11 @@ export class MusicDirector implements GameSystem {
         const arrived = inside && !this.inside;
         this.inside = inside;
         this.powered = powered;
-        if (!inside) this.settled = 0;
+        if (!inside) {
+          this.settled = 0;
+          // Out here the tape is hardly heard.
+          if (this.taped < TAPE) this.music.makeRoom(0, 0);
+        }
         // A cabin is not home. Coming in from a long way off, or out of the weather, is.
         if (!arrived || !powered || this.situation.aboard()) return;
         const { sky, survival } = services;
@@ -211,6 +215,8 @@ export class MusicDirector implements GameSystem {
         if (!cue.startsWith('tape_')) return;
         this.taped = 0;
         if (this.music.playing === 'rest') this.music.stop(2);
+        // The place has a music of its own, in another key.
+        this.music.makeRoom(cue === 'tape_stop' ? 0 : TAPE, 0);
       }),
       bus.on('weather:thunder', ({ distance }) => {
         if (distance < 0.4 && !this.inside && !this.situation.aboard() && this.dry())

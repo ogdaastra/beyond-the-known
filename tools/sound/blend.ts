@@ -10,8 +10,10 @@ export const filtersOf = ({
   hiss,
   side,
   hits,
-}: Pick<Cut, 'above' | 'below' | 'hiss' | 'side' | 'hits'>) => [
+  ticks,
+}: Pick<Cut, 'above' | 'below' | 'hiss' | 'side' | 'hits' | 'ticks'>) => [
   ...(side === undefined ? [] : [`pan=mono|c0=c${String(side)}`]),
+  ...(ticks ? ['aformat=sample_rates=48000:channel_layouts=mono', 'adeclick=w=55:o=75:t=2'] : []),
   ...(hiss
     ? [
         `asendcmd=c='${String(hiss[0])} afftdn sn start; ${String(hiss[1])} afftdn sn stop'`,

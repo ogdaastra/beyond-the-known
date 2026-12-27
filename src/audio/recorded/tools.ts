@@ -9,6 +9,15 @@ const stops = [
   ['fourth', 1.18],
 ] as const;
 
+/** One of the pipes of a clanger. Together they are G, A, B, D and E, which suits the low E below. */
+const pipe = (each: string): Recorded => ({
+  takes: takes(`tools/pipe-${each}`, 2),
+  gain: 0.1,
+  carry: 4,
+  vary: 0.004,
+  wet: true,
+});
+
 /** The low E that is called down there, and the note of the bar that was struck for the recording. */
 const [CALL, STRUCK] = [82.41, 502];
 const bars = [
@@ -716,4 +725,29 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
       wet: true,
     }),
   ),
+  // Pipes outside a home, knocked together by the water, and all of them at once for something large.
+  cue('clanger', { ...pipe('a'), caption: 'Pipes clank softly in the current.' }),
+  ...['a', 'b', 'c', 'd', 'e'].map((each, i) => cue(`clanger_${String(i + 1)}`, pipe(each))),
+  cue('clanger_wild', {
+    takes: takes('tools/pipes-mad', 2),
+    gain: 0.33,
+    carry: 18,
+    caption: 'The clanger goes mad.',
+    wet: true,
+  }),
+  // What a roar does to a home.
+  ...spoken('pane_buzz', 'The windows buzz in their frames.', {
+    takes: takes('tools/pane-buzz', 3),
+    gain: 0.3,
+    carry: 2.5,
+    vary: 0.06,
+    wet: true,
+  }),
+  ...spoken('ceiling_sand', 'Sand trickles from the ceiling.', {
+    takes: takes('world/sand-trickle', 3),
+    gain: 0.26,
+    carry: 2,
+    vary: 0.05,
+    wet: true,
+  }),
 ]);
