@@ -61,16 +61,29 @@ const touches: Partial<Record<InputAction, string>> = {
   whistle: 'Whistle',
   outside_view: 'View',
   horn: 'Horn',
+  throttle_up: 'Faster',
+  throttle_down: 'Slower',
+  yaw_left: 'Left',
+  yaw_right: 'Right',
+  pitch_up: 'Left thumb',
+  pitch_down: 'Left thumb',
+  roll_left: 'Left thumb',
+  roll_right: 'Left thumb',
   glance: 'Wrist',
   pause: 'Pause',
 };
 
+/** After the code of a button: the same one, held down, where a click on it is something else. */
+export const HELD_DOWN = ':held';
+const button = (code: string) =>
+  code.endsWith(HELD_DOWN) ? code.slice(0, -HELD_DOWN.length) : code;
+
 /** Whether a code in the bindings is a button of a controller, and not a key. */
-export const onPad = (code: string): boolean => pads.has(code);
+export const onPad = (code: string): boolean => pads.has(button(code));
 
 /** What is written on a key or a button. */
 export const codeName = (code: string): string =>
-  names.get(code) ??
+  names.get(button(code)) ??
   code
     .replace(/^(?:Key|Digit)(?=[A-Z0-9]$)/, '')
     .replace(/^Numpad(?=.)/, 'Num ')
@@ -81,12 +94,12 @@ export const codeName = (code: string): string =>
  * it does this.
  */
 export function keyName(
-  input: Pick<InputService, 'bindings' | 'device'>,
+  input: Pick<InputService, 'bindings' | 'device' | 'inUse'>,
   action: InputAction,
 ): string {
   if (input.device === 'touch') return touches[action] ?? '';
   const pad = input.device === 'pad';
-  if (pad && action.startsWith('move_')) return 'Left stick';
-  const code = input.bindings()[action].find((each) => onPad(each) === pad);
+  if (pad && /^(move|pitch|roll)_/.test(action)) return 'Left stick';
+  const code = (input.inUse?.() ?? input.bindings())[action].find((each) => onPad(each) === pad);
   return code ? codeName(code) : '';
 }

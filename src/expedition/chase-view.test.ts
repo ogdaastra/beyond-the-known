@@ -7,7 +7,7 @@ const STEP = 1 / 60;
 const seat = new Vector3(0, 1, 0);
 
 /** A craft on an empty plain, with nothing around it but what a test puts there. */
-function stage({ aims = false, still = false } = {}) {
+function stage({ aims = false, still = false, flown = false } = {}) {
   const camera = new PerspectiveCamera(70, 16 / 9, 0.1, 500);
   const craft = {
     position: new Vector3(),
@@ -16,6 +16,7 @@ function stage({ aims = false, still = false } = {}) {
     up: 2.5,
     look: 0.5,
     aims,
+    flown,
   } satisfies Outside;
   const outside: (number | null)[] = [];
   const state = {
@@ -54,6 +55,7 @@ function stage({ aims = false, still = false } = {}) {
   const view = new ChaseView([() => null, () => (state.manned ? craft : null)], () => still);
   view.init(services);
   let [yaw, pitch] = [0, 0];
+  const up = new Vector3();
   /** Where the picture was drawn from, one entry for each frame. */
   const drawn: { at: Vector3; way: Vector3; fov: number }[] = [];
   const run = (frames: number, move?: (frame: number) => void) => {
@@ -61,9 +63,11 @@ function stage({ aims = false, still = false } = {}) {
       move?.(i);
       camera.position.copy(seat).applyQuaternion(craft.turn).add(craft.position);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
+      if (flown) camera.quaternion.premultiply(craft.turn);
       const eye = camera.position.clone();
       const gaze = camera.quaternion.clone();
       view.update(STEP);
+      up.set(0, 1, 0).applyQuaternion(camera.quaternion);
       drawn.push({
         at: camera.position.clone(),
         way: camera.getWorldDirection(new Vector3()),
@@ -82,6 +86,7 @@ function stage({ aims = false, still = false } = {}) {
   return {
     camera,
     craft,
+    up,
     state,
     view,
     outside,
@@ -94,6 +99,53 @@ function stage({ aims = false, still = false } = {}) {
     press: () => (state.pressed = true),
   };
 }
+
+describe('the view from outside of something that is flown by hand', () => {
+  const nose = new Vector3();
+  const X = new Vector3(1, 0, 0);
+  const Z = new Vector3(0, 0, 1);
+
+  it('keeps the horizon while it rolls right over', () => {
+    const s = stage({ flown: true });
+    s.press();
+    s.run(60);
+    for (let i = 0; i < 150; i++) {
+      s.craft.turn.setFromAxisAngle(Z, (-i / 150) * Math.PI * 2);
+      const { at } = s.run(1);
+      expect(s.up.y).toBeGreaterThan(0.95);
+      expect(at.z).toBeGreaterThan(6);
+    }
+  });
+
+  it('goes over the top behind it in a loop, without a jump, and is level after it', () => {
+    const s = stage({ flown: true });
+    s.press();
+    s.run(60);
+    let least = 1;
+    const was = s.up.clone();
+    for (let i = 0; i <= 330; i++) {
+      s.craft.turn.setFromAxisAngle(X, (i / 330) * Math.PI * 2);
+      const { way } = s.run(1);
+      expect(way.dot(nose.set(0, 0, -1).applyQuaternion(s.craft.turn))).toBeGreaterThan(0.75);
+      expect(s.up.angleTo(was)).toBeLessThan(0.08);
+      was.copy(s.up);
+      least = Math.min(least, s.up.y);
+    }
+    expect(least).toBeLessThan(-0.8);
+    s.run(120);
+    expect(s.up.y).toBeGreaterThan(0.95);
+  });
+
+  it('goes round it with the look from the seat', () => {
+    const s = stage({ flown: true });
+    s.craft.turn.setFromAxisAngle(new Vector3(0, 1, 0), 1);
+    s.press();
+    s.run(60);
+    s.look(Math.PI / 2);
+    const { way } = s.run(60);
+    expect(Math.atan2(-way.x, -way.z)).toBeCloseTo(1 + Math.PI / 2, 1);
+  });
+});
 
 describe('the view from outside', () => {
   let s = stage();

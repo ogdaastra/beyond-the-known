@@ -23,7 +23,6 @@ export interface VoyageTraits {
   /** Charge used each second at that speed. */
   readonly drain: number;
   readonly noise: number;
-  readonly wear: number;
 }
 
 /** The water she is in. Every ray is a unit vector. */
@@ -103,9 +102,6 @@ const LIFTS = [-15, -8, 0, 8, 15] as const;
 const SWING = 0.085;
 /** What it takes to turn her, over her weight, in metres squared: round, end over end, and over. */
 const [ROUND, OVER, LEAN] = [92, 90, 30];
-/** Speed lost in one blow that her fenders take without harm, and the most one blow can cost her. */
-const FENDERS = 2.2;
-const WORST = 0.25;
 /** Metres of chain at most, and how deep the bottom may be. */
 const DEEPEST = 60;
 /** Water under her keel is not measured past this. */
@@ -244,12 +240,8 @@ export class Horizon {
   /** Engine load from 0 to 1, and how far it carries. */
   load = 0;
   noise = 0;
-  /** Share of her hull that this step cost her. */
-  harm = 0;
   /** Speed lost so far in a blow that is still going on, in metres per second, or 0. */
   knock = 0;
-  /** Where that struck, in her own frame. */
-  readonly struck = new Vector3();
   /** Turns a second, port and starboard. Astern is negative. */
   readonly screws: [number, number] = [0, 0];
   /** Bow and stern thrusters. 1 pushes that end to starboard. */
@@ -297,7 +289,6 @@ export class Horizon {
   private blow = 0;
   /** The fastest that anything closed on her in this blow. It cannot cost her more speed than that. */
   private brunt = 0;
-  private paid = 0;
   private since = 0;
   /** Speed that a gap too narrow for her took from her on this step. */
   private pinched = 0;
@@ -364,12 +355,10 @@ export class Horizon {
     this.thrust.fill(0);
     this.rooms.fill(Infinity);
     this.turning = this.tilting = this.rolling = this.way = this.flow = 0;
-    this.load = this.noise = this.harm = this.knock = this.blow = this.brunt = this.since = 0;
+    this.load = this.noise = this.knock = this.blow = this.brunt = this.since = 0;
     this.rudder = this.planes = this.throttle = this.venting = this.blowing = 0;
     this.quiet = this.count = this.hauling = 0;
     this.clearance = SOUNDING;
-    // Whatever she was put down against has not struck her.
-    this.paid = WORST;
     this.halt = null;
     this.asleep = this.surfacing = false;
     const under = this.position.y < AWASH;
@@ -506,7 +495,7 @@ export class Horizon {
    * to her anchor. Returns the charge that her engines, thrusters and pumps took.
    */
   step(dt: number, helm: Helm | null, traits: VoyageTraits, works: Works): number {
-    this.harm = this.knock = 0;
+    this.knock = 0;
     const orders = helm ?? AT_REST;
     const asked = orders.forward !== 0 || orders.right !== 0 || orders.rise !== 0;
     if (this.asleep) {
@@ -524,7 +513,7 @@ export class Horizon {
     used += 0.15 * Math.max(Math.abs(this.thrust[0]), Math.abs(this.thrust[1])) * dt;
     this.moor(dt);
     this.feel();
-    this.meet(dt, traits.wear);
+    this.meet(dt);
     this.fence(dt);
     this.halted(orders);
 
@@ -789,7 +778,7 @@ export class Horizon {
   }
 
   /** Eases her off what is close, and stops her at what is hard. */
-  private meet(dt: number, wear: number): void {
+  private meet(dt: number): void {
     const { lines, touching, position, turn } = this;
     touching.length = 0;
     this.pinched = 0;
@@ -863,20 +852,15 @@ export class Horizon {
       this.relent(dt);
       return;
     }
-    // One blow is spread over several steps, and she may strike twice. It is paid for once.
+    // One blow is spread over several steps, and she may strike twice. It is one knock.
     this.since = 0;
     this.brunt = Math.max(struck.closing, pinched && pace, this.brunt - 5 * dt);
     this.blow = Math.min(this.blow + worst + pinched, this.brunt);
     this.knock = this.blow;
-    this.struck.copy(struck.skin);
-    const cost = Math.min(WORST, Math.max(0, this.blow - FENDERS) * 0.03 * wear);
-    this.harm = Math.max(0, cost - this.paid);
-    this.paid += this.harm;
   }
   private relent(dt: number): void {
     this.since += dt;
     if (this.since > 0.4) this.blow = this.brunt = 0;
-    if (this.since > 2.5) this.paid = 0;
   }
   /**
    * Pressed from both sides she is too wide to go on, or down, and can only go back. Returns the

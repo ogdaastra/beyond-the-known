@@ -273,7 +273,6 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   private playing = 0;
   private built = 0;
   private asked = false;
-  private weak = 0;
   /** What the things aboard answered to a look when it was last worked out. */
   private worded = '';
   private welcomed = false;
@@ -1335,7 +1334,6 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     traits.drain = vessel.traits.drain * (thrift ? THRIFT.drain : 1);
     traits.depth = this.rated(vessel);
     traits.noise = vessel.traits.noise;
-    traits.wear = vessel.traits.wear;
     able.drive = works.on.drive;
     able.pumps = works.on.pumps || (vessel.stage === 2 && works.on.drive);
     able.sound = !vessel.broken;
@@ -1387,17 +1385,10 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   }
   private tanks = 0;
 
-  /** Blows, pressure, seams that open, and what comes in through them. */
+  /** Pressure, seams that open, and what comes in through them. */
   private hurt(vessel: Vessel, ship: Ship, dt: number): void {
     const { motion, works } = ship;
     const before = vessel.hull;
-    if (motion.harm > 0 && !vessel.broken) {
-      vessel.hull = Math.max(0, vessel.hull - motion.harm);
-      this.weak += motion.harm;
-      if (works.struck(motion.struck.toArray(), this.weak) !== null) this.springs(vessel);
-      this.warn('knock', true, false, 'That hurt her hull. Give the rocks more room.');
-    } else if (motion.knock <= 0) this.weak = 0;
-
     const depth = motion.depth;
     const over = depth - this.rated(vessel);
     this.creak -= dt;

@@ -105,7 +105,7 @@ it('comes up with a flat cell or a broken hull', () => {
   expect(broken.at[1]).toBeCloseTo(-FLOAT, 1);
 });
 
-it('takes damage from a hard knock, not from a scrape, and stops against what it hit', () => {
+it('tells a hard knock from a scrape, and stops against what it hit', () => {
   const craft = new Manta();
   run(craft, { ...idle, forward: 1 }, 6);
   const step: Vec3 = [0, 0, craft.velocity[2] * dt];

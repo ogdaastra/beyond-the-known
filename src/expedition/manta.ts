@@ -1,5 +1,18 @@
+import { Euler, Quaternion } from 'three';
 import type { Vec2, Vec3 } from '../contracts';
 import type { Lying } from './afloat';
+
+/** What the pilot does with the hull itself, when they fly it by hand. Each from -1 to 1. */
+export interface Stick {
+  /** Nose up. */
+  readonly pitch: number;
+  /** Right wing down. */
+  readonly roll: number;
+  /** Nose to the right. */
+  readonly yaw: number;
+  /** They want less motion: no loops, no rolls, and the roll stick turns the hull instead. */
+  readonly calm?: boolean;
+}
 
 /** What the pilot is asking for on this step. */
 export interface Helm {
@@ -12,6 +25,8 @@ export interface Helm {
   /** Where the pilot is looking, in radians. */
   readonly yaw: number;
   readonly pitch: number;
+  /** The hull goes by this, and not by where they look. */
+  readonly stick?: Stick;
 }
 
 /** What this hull can do once its modules are counted. */
@@ -59,7 +74,8 @@ export const LIGHTS = 0.03;
 /** Depth of the middle of the hull while it floats, with the pilot's eyes above the water. */
 export const FLOAT = 0.2;
 const BOOST = 1.55;
-const QUIET = 0.42;
+/** Share of cruise at which hardly anything hears the motors. */
+export const QUIET = 0.42;
 const ASTERN = 0.42;
 const SIDEWAYS = 0.4;
 /** Share of cruise that a pair of legs can keep up on the pedals. */
@@ -69,7 +85,7 @@ const TURN = 1.45;
 /** How far the pilot can look round before the hull has to follow. */
 const NECK = 1.15;
 export const PITCH = 0.95;
-/** Speed lost in one knock that the hull shrugs off, in metres per second. */
+/** Speed lost in a touch that is too light to be heard, in metres per second. */
 const BUMPER = 2.4;
 
 /**
@@ -105,12 +121,29 @@ const ROCKS = 5;
 /** How the bank slows the hull, and how the hull slides off it again. */
 const [DRAG, SLIDE] = [3.4, 8.5];
 
+/** Radians a second that a hull flown by hand turns at: hardly moving, at cruise, and in the air. */
+const RATES = {
+  pitch: [0.8, 1.15, 0.5],
+  yaw: [1.3, 0.75, 0.35],
+  roll: [1.5, 2.5, 3.7],
+} as const;
+/** How soon the hull does what the stick says, and how soon it slides no more after a turn. */
+const [ANSWERS, GRIPS] = [7, 3.2];
+/** With the stick let go the wings come level: how eagerly, at most how fast, and how soon. */
+const LEVEL = { pull: 2.2, most: 1.6, air: 3, after: 3 } as const;
+/** A wing that hangs turns the hull with it, in radians a second. */
+const HANGS = 0.55;
+/** With less motion it leans this far, and its nose goes no higher or lower than `PITCH`. */
+const CALM = 0.3;
+
+const clamp = (n: number, low = -1, high = 1) => Math.max(low, Math.min(high, n));
+const mix = (a: number, b: number, share: number) => a + (b - a) * share;
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /**
- * The Manta's motion. The hull swings round after the pilot's eyes, leans into the turn and
- * glides on when the motors stop. Knows nothing about scenery, input or saves.
+ * The Manta's motion. The hull turns by the pilot's hand like a plane, or swings round after their
+ * eyes and leans into the turn. It glides on when the motors stop. Knows nothing about scenery, input or saves.
  */
 export class Manta {
   /** Through the water, in world axes. Ballast is separate, so letting go holds a depth. */
@@ -136,6 +169,16 @@ export class Manta {
   private soaked = 9;
   private trim = 0;
   private swing = 0;
+  /**
+   * Radians a second that it turns by the pilot's hand: nose up, nose left, and left wing down.
+   * In its own axes, so that they mean the same thing whichever way up it is.
+   */
+  readonly rates: [pitch: number, yaw: number, roll: number] = [0, 0, 0];
+  /** How far the stick has been let go of, from 0 to 1. */
+  private free = 0;
+  private readonly turn = new Quaternion();
+  private readonly by = new Quaternion();
+  private readonly euler = new Euler(0, 0, 0, 'YXZ');
 
   get speed(): number {
     return Math.hypot(this.velocity[0], this.velocity[1] + this.trim, this.velocity[2]);
@@ -145,7 +188,8 @@ export class Manta {
     this.velocity.fill(0);
     this.yaw = yaw;
     this.pitch = this.roll = this.trim = this.swing = this.load = this.noise = this.carried = 0;
-    this.nod = this.list = 0;
+    this.nod = this.list = this.free = 0;
+    this.rates.fill(0);
     this.aloft = null;
     this.slapped = 0;
     this.soaked = 9;
@@ -189,19 +233,20 @@ export class Manta {
     const pace = pedals ? PEDALS : boost ? BOOST : quiet ? QUIET : 1;
     const { velocity: v } = this;
 
-    // The hull follows the eyes while it is under way. At rest it only follows a long look round.
-    const away = helm ? wrap(helm.yaw - this.yaw) : 0;
+    const stick = helm?.stick;
     const steering = forward !== 0 || right !== 0;
-    const past = Math.abs(away) - NECK;
-    const error =
-      !(live || pedals) || !helm ? 0 : steering ? away : past > 0 ? Math.sign(away) * past : 0;
-    const limit = TURN * (pedals ? 0.5 : quiet ? 0.75 : 1) * (1 - 0.8 * dry);
-    const swing = Math.max(-limit, Math.min(limit, error * 3));
-    this.swing += (swing - this.swing) * ease(5, dt);
-    this.yaw = wrap(this.yaw + this.swing * dt);
-    const level = helm && steering ? Math.max(-PITCH, Math.min(PITCH, helm.pitch)) : 0;
-    const lean = live || pedals ? level : 0;
-    this.pitch += Math.max(-dt, Math.min(dt, (lean - this.pitch) * ease(2.4, dt)));
+    if (helm && stick) {
+      const grip = live ? 1 : pedals ? 0.5 : 0;
+      const rests = forward === 0 ? clamp(1 - this.speed / 2.5, 0) : 0;
+      this.bend(dt, stick, {
+        grip: grip * (1 - 0.8 * dry),
+        pace: clamp(this.speed / 7, 0),
+        level: Math.max(dry, 1 - Math.ceil(grip)),
+        nose: 0,
+        eager: Math.max(dry, grip ? rests : 1),
+        held: this.stays(sea, live) ? clamp((1.2 - sea.depth) / 0.8, 0) : 0,
+      });
+    } else this.follow(dt, helm, steering, { live, pedals, quiet, dry });
 
     const sin = Math.sin(this.yaw);
     const cos = Math.cos(this.yaw);
@@ -221,7 +266,7 @@ export class Manta {
     // Quick off the mark, long to run down. The wings hold it far better than they hold a slip.
     const nextAlong = along + (wanted - along) * ease(pull, dt);
     const nextSide = side + (slide - side) * ease(right ? 1.6 : 2.4, dt);
-    const slip = ease(2.4, dt);
+    const slip = ease(stick ? GRIPS : 2.4, dt);
     const across: Vec3 = [cos, 0, -sin];
     for (const i of [0, 1, 2] as const) {
       const rest = v[i] - along * nose[i] - side * across[i];
@@ -268,19 +313,113 @@ export class Manta {
     } else out[1] = Math.min(out[1], climbs - over * ease(6, dt));
 
     // It leans into a turn like a wing, left side down when the nose swings left.
-    const bank = this.swing * 0.34 * Math.min(1, Math.abs(along) / 4) - nextSide * 0.03;
-    this.roll += (bank - this.roll) * ease(3, dt);
+    if (!stick) {
+      const bank = this.swing * 0.34 * Math.min(1, Math.abs(along) / 4) - nextSide * 0.03;
+      this.roll += (bank - this.roll) * ease(helm ? 3 : 6, dt);
+    }
 
     const free = 1 - 0.92 * swell;
     const work = Math.max(
       Math.abs(forward) * (forward < 0 ? 0.6 : free),
       Math.abs(right) * 0.6 * free,
     );
-    this.load = work * (pedals ? 0.08 : boost ? 1 : quiet ? 0.22 : 0.62);
+    // With a throttle the motors are quiet by themselves for as long as it is set low.
+    const heat = stick ? clamp((work - QUIET) / (1 - QUIET), 0) : 1;
+    this.load = work * (pedals ? 0.08 : boost ? 1 : quiet ? 0.22 : mix(0.52, 0.62, heat));
     this.noise = Math.min(1, this.load * traits.noise);
     if (!state.powered) return 0;
-    const motors = work * (boost ? 2.6 : quiet ? 0.26 : 1);
+    const motors = work * (boost ? 2.6 : quiet ? 0.26 : mix(0.62, 1, heat));
     return (motors * traits.drain + Math.abs(rise) * 0.06 + IDLE) * dt;
+  }
+
+  /** The hull goes where the pilot looks, at its own pace. */
+  private follow(
+    dt: number,
+    helm: Helm | null,
+    steering: boolean,
+    by: { live: boolean; pedals: boolean; quiet: boolean; dry: number },
+  ): void {
+    const { live, pedals, quiet, dry } = by;
+    // It follows the eyes while it is under way. At rest it only follows a long look round.
+    const away = helm ? wrap(helm.yaw - this.yaw) : 0;
+    const past = Math.abs(away) - NECK;
+    const error =
+      !(live || pedals) || !helm ? 0 : steering ? away : past > 0 ? Math.sign(away) * past : 0;
+    const limit = TURN * (pedals ? 0.5 : quiet ? 0.75 : 1) * (1 - 0.8 * dry);
+    const swing = clamp(error * 3, -limit, limit);
+    this.swing += (swing - this.swing) * ease(5, dt);
+    this.yaw = wrap(this.yaw + this.swing * dt);
+    const level = helm && steering ? clamp(helm.pitch, -PITCH, PITCH) : 0;
+    const lean = live || pedals ? level : 0;
+    // Nobody is left on the ceiling for long when they want to get out.
+    const most = helm ? dt : 3 * dt;
+    this.pitch += clamp((lean - this.pitch) * ease(helm ? 2.4 : 5, dt), -most, most);
+    this.rates.fill(0);
+  }
+
+  /** The surface keeps it in, because it is too slow for a leap or has no room for one. */
+  private stays(sea: Sea, live: boolean): boolean {
+    return !(sea.open && live && this.soaked > LEAP.again && this.speed > LEAP.speed);
+  }
+
+  /** The hull turns by the pilot's hand, round its own axes, and comes level when they let go. */
+  private bend(
+    dt: number,
+    { pitch, roll, yaw, calm }: Stick,
+    how: {
+      /** How much of the stick gets through, from 0 to 1. */
+      grip: number;
+      /** How fast it goes, from 0 to 1 at cruise, or null in the air. */
+      pace: number | null;
+      /** How far it comes level whatever the stick says. */
+      level: number;
+      /** Where the nose settles, and how eagerly it does. */
+      nose: number;
+      eager: number;
+      /** How far the surface holds the nose down. */
+      held: number;
+    },
+  ): void {
+    const { grip, pace, nose, eager, held } = how;
+    const { rates } = this;
+    const at = (of: keyof typeof RATES) =>
+      grip * (pace === null ? RATES[of][2] : mix(RATES[of][0], RATES[of][1], pace));
+    const turn = clamp(calm ? yaw + roll : yaw);
+    const loose = Math.abs(pitch) < 0.05 && Math.abs(roll) < 0.05;
+    this.free = loose || calm ? Math.min(1, this.free + LEVEL.after * dt) : 0;
+    const upright = Math.cos(this.roll);
+    const most = pace === null ? LEVEL.air : LEVEL.most;
+
+    const lean = -turn * CALM * grip * (pace ?? 0);
+    const levels = Math.max(this.free, how.level) * Math.cos(this.pitch);
+    const rolls = clamp(wrap(lean - this.roll) * LEVEL.pull, -most, most) * levels;
+    let climbs = pitch * at('pitch');
+    if (Math.abs(pitch) < 0.05 || how.level > 0)
+      climbs += clamp((nose - this.pitch) * 1.6, -1.2, 1.2) * eager * upright;
+    if (held > 0) climbs -= clamp((this.pitch - 0.2) * 4, 0, 1.6) * held * upright;
+    if (calm) climbs = clamp(climbs, (-PITCH - this.pitch) * 4, (PITCH - this.pitch) * 4);
+    const want = [climbs, -turn * at('yaw'), (calm ? 0 : -roll * at('roll')) + rolls] as const;
+    const share = ease(ANSWERS, dt);
+    for (const i of [0, 1, 2] as const) rates[i] += (want[i] - rates[i]) * share;
+
+    const [x, , z] = rates;
+    // On a level keel it goes round the way a compass does, so that nothing tips it over.
+    const y = calm ? 0 : rates[1];
+    const fast = Math.hypot(x, y, z);
+    if (fast > 1e-6) {
+      const half = (fast * dt) / 2;
+      const along = Math.sin(half) / fast;
+      this.by.set(x * along, y * along, z * along, Math.cos(half));
+      this.turn.setFromEuler(this.euler.set(this.pitch, this.yaw, this.roll)).multiply(this.by);
+      this.euler.setFromQuaternion(this.turn);
+      this.pitch = this.euler.x;
+      this.yaw = this.euler.y;
+      this.roll = this.euler.z;
+    }
+    // A wing that hangs pulls the hull round with it, whichever way the nose points.
+    const hangs = HANGS * Math.sin(this.roll) * Math.cos(this.pitch) * grip * (pace ?? 0);
+    this.yaw = wrap(this.yaw + (hangs + (calm ? rates[1] : 0)) * dt);
+    this.swing = 0;
   }
 
   /** The sea lays it over, and lets go of it as it leaves the water. */
@@ -311,12 +450,18 @@ export class Manta {
     v[1] -= GRAVITY * (1 - hold) * dt;
     const kept = Math.exp(-(sea.back ? DRAG : AIR) * dt);
     for (const i of [0, 2] as const) v[i] = v[i] * kept + (sea.back?.[i] ?? 0) * SLIDE * dt;
-    const away = helm ? wrap(helm.yaw - this.yaw) : 0;
-    this.swing += (Math.max(-0.35, Math.min(0.35, away)) - this.swing) * ease(2, dt);
-    this.yaw = wrap(this.yaw + this.swing * dt);
-    const nose = flat > 1 ? Math.max(-0.6, Math.min(PITCH, Math.atan2(v[1], flat) * 0.8)) : 0;
-    this.pitch += (nose - this.pitch) * ease(2.2, dt);
-    this.roll += (this.swing * 0.5 - this.roll) * ease(2, dt);
+    const nose = flat > 1 ? clamp(Math.atan2(v[1], flat) * 0.8, -0.6, PITCH) : 0;
+    if (helm?.stick) {
+      const grip = powered ? 1 : 0.5;
+      this.bend(dt, helm.stick, { grip, pace: null, level: 0, nose, eager: 1, held: 0 });
+    } else {
+      const away = helm ? wrap(helm.yaw - this.yaw) : 0;
+      this.swing += (clamp(away, -0.35, 0.35) - this.swing) * ease(2, dt);
+      this.yaw = wrap(this.yaw + this.swing * dt);
+      this.pitch += (nose - this.pitch) * ease(2.2, dt);
+      this.roll += (this.swing * 0.5 - this.roll) * ease(helm ? 2 : 6, dt);
+      this.rates.fill(0);
+    }
     for (const i of [0, 1, 2] as const) out[i] = v[i] * dt;
     // It comes down on the water, and never through it in one go.
     out[1] = Math.max(out[1], -over - 0.02);
@@ -335,7 +480,7 @@ export class Manta {
     v[2] *= 1 - SLAP;
   }
 
-  /** Something solid was in the way. Returns the share of the hull that the knock costs. */
+  /** Something solid was in the way. Returns how hard the knock was, where 1 is as hard as can be. */
   meet(asked: Vec3, applied: Vec3): number {
     let lost = 0;
     for (const i of [0, 1, 2] as const) {

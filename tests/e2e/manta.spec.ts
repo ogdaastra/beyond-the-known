@@ -19,6 +19,10 @@ interface Craft {
   piloted: boolean;
 }
 
+interface Flown {
+  throttle: { asked: number };
+}
+
 interface Saved {
   pack: Craft['cargo'];
   fleet: Craft[];
@@ -51,20 +55,12 @@ const below = (page: Page, y: number) =>
   page.waitForFunction((y) => ((window as Host).__BTK__?.render.camera.position.y ?? 0) < y, y, {
     timeout: 180000,
   });
-/** Turn to look at a point without moving from the seat. */
-const look = (page: Page, target: Vec3) =>
-  page.evaluate(([x, y, z]) => {
-    const camera = (window as Host).__BTK__?.render.camera;
-    if (!camera) throw new Error('No camera');
-    const { position: p, rotation: r } = camera;
-    const turn = r.y - Math.atan2(p.x - x, p.z - z);
-    document.dispatchEvent(
-      new MouseEvent('mousemove', {
-        movementX: Math.round(Math.atan2(Math.sin(turn), Math.cos(turn)) / 0.002),
-        movementY: Math.round((r.x - Math.atan2(y - p.y, Math.hypot(x - p.x, z - p.z))) / 0.002),
-      }),
-    );
-  }, target);
+/** The lever as it stands, from -1 to 1. */
+const throttle = (page: Page) =>
+  page.evaluate(() => {
+    const game = (window as Window & { __BTK__?: { vehicles?: Flown } }).__BTK__;
+    return game?.vehicles?.throttle.asked;
+  });
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
@@ -136,15 +132,22 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   // Dry air for as long as it takes.
   await expect(page.locator('.dive-reserve')).toBeHidden();
 
-  // Tanks sink it from the surface. Then it flies where the pilot looks.
+  // Tanks sink it from the surface. Then it flies like a plane, on a throttle that stays put.
   await page.keyboard.down('c');
   await below(page, -3);
   await page.keyboard.up('c');
-  await look(page, [-46, -18, -92]);
   await page.keyboard.down('w');
-  await below(page, -7);
+  await expect.poll(() => throttle(page)).toBeGreaterThan(0.4);
   await page.keyboard.up('w');
-  expect(Math.hypot((await eye(page))[0] - lies.position[0], 0)).toBeGreaterThan(1);
+  await page.keyboard.down('ArrowUp');
+  await below(page, -5);
+  await page.keyboard.up('ArrowUp');
+  expect(await throttle(page)).toBeGreaterThan(0.4);
+  const [x, , z] = await eye(page);
+  expect(Math.hypot(x - lies.position[0], z - lies.position[2])).toBeGreaterThan(1);
+  await page.keyboard.down('s');
+  await expect.poll(() => throttle(page)).toBe(0);
+  await page.keyboard.up('s');
 
   // Continuing puts the pilot back in the seat, where the craft was.
   const before = await craft(page);

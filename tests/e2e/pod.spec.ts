@@ -6,6 +6,9 @@ import { drawLess, enter, face, outfit } from './field';
 type Host = Window & { __BTK__?: GameServices & { livingSea?: LivingSea } };
 
 /** What the three of them are doing. Nothing here tells them what to do. */
+interface Flown {
+  throttle: { asked: number };
+}
 const look = (page: Page) =>
   page.evaluate(() => {
     const game = (window as Host).__BTK__;
@@ -64,6 +67,13 @@ test('one comes to look at somebody still, and a motor shuts all three until it 
     .toEqual(['hushed', 'hushed', 'hushed']);
   await page.keyboard.up('w');
   await page.keyboard.up('Shift');
+  // The throttle stays where it was left. Pulled back it stops at nothing by itself.
+  await page.keyboard.down('s');
+  await page.waitForFunction(() => {
+    const { vehicles } = (window as Window & { __BTK__?: { vehicles?: Flown } }).__BTK__ ?? {};
+    return vehicles?.throttle.asked === 0;
+  });
+  await page.keyboard.up('s');
   const lights = async () => (await look(page)).each.map(({ light }) => light);
   await expect
     .poll(async () => Math.max(...(await lights())), { timeout: 60000, intervals: [100] })

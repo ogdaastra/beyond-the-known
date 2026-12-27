@@ -166,7 +166,7 @@ export const seaOptics = `
     // Short rays hold little water, so little light.
     return light * (1.0 - exp(-0.13 * reach));
   }
-  uniform float seaShaftPower, seaGlarePower;
+  uniform float seaShaftPower, seaGlarePower, seaLampNear;
   vec3 seaShafts(vec3 ray, float path, float depth) {
     float strength = seaShaftPower;
     float overhead = smoothstep(-0.55, 0.66, ray.y);

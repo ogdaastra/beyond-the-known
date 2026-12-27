@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { seams, place } from '../../src/expedition/horizon-plan';
 import {
   BRIM,
   CIRCUITS,
@@ -79,19 +78,6 @@ describe('her circuits', () => {
 });
 
 describe('her hull', () => {
-  it('opens the seam nearest to a hard blow, and no seam at all for a light one', () => {
-    expect(works.struck([0, 0, 0], 0.01)).toBeNull();
-    for (const [i, { at }] of seams.entries()) {
-      const fresh = new HorizonWorks({ ...ship, leaks: [] });
-      const [x, y, z] = place(at);
-      expect(fresh.struck([x * 1.3, y, z + 0.4], 0.1)).toBe(i);
-      expect(fresh.leaking).toBe(true);
-    }
-    // One that is nearly gone gives way at a touch.
-    ship.hull = 0.3;
-    expect(works.struck([0, 0, 0], 0.01)).not.toBeNull();
-  });
-
   it('floods through an open seam, faster the deeper she lies, and not at all once it is shut', () => {
     works.flip('pumps');
     works.open(1, 1);
