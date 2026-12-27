@@ -38,6 +38,8 @@ export interface Visitor {
   gasp?: number;
   /** They have just whistled, from 0 to 1. The low one is not nearly as plain. */
   whistle?: number;
+  /** They have made a noise of their own, out loud and for real, from 0 to 1. */
+  voice?: number;
   /** Seconds that they have kept still for. */
   rest?: number;
   /** Something very large has them on its back, and lets nothing that comes from there get at them. */

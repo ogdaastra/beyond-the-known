@@ -22,6 +22,7 @@ import { Tape } from './tape';
 import { Library } from './library';
 import { everyNote } from './orchestra';
 import { early, recorded } from './recorded';
+import type { Speakers } from './open-mic';
 import type { MadeSound, SoundOrder } from './sound.worker';
 import { EDGE, greeting, listenTo, saying, throatOf, type Heard, type Throat } from './throat';
 import type { Led } from './corners';
@@ -249,6 +250,13 @@ export class WebAudio implements AudioService, GameSystem {
   private readonly layers: SoundLayer[] = [];
   private passage: Passage | undefined;
   private swimmers: readonly { readonly position: Vec3 }[] = [];
+
+  /** What the game itself sounds like, for a microphone that must not take it for somebody. */
+  async speakers(): Promise<Speakers | null> {
+    if (!this.unlocked) await this.resume();
+    const { context, desk } = this;
+    return context && desk ? { context, out: desk.out } : null;
+  }
 
   /** Add a part of the mix before the first sound. A passage also stands in front of short ones. */
   attach(layer: SoundLayer, passage?: Passage) {

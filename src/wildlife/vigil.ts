@@ -7,6 +7,8 @@ export type Stage = GameEventMap['wildlife:attention']['stage'];
 const HIDES = 0.6;
 /** So much of a cold layer in between, and an animal has lost whoever it was after. */
 export const LOST = 0.5;
+/** How plain somebody is by a scream alone. */
+const CARRIES = 0.95;
 const { max } = Math;
 
 /**
@@ -19,14 +21,16 @@ const { max } = Math;
  *
  * `veil` is how much of a cold layer lies in between. Hardly a sound gets through one of those, and
  * no stir of the water either. A lamp is still a lamp, but it has nothing to go with it.
+ *
+ * Weed hides what can be seen. It does nothing about a voice.
  */
 export function showing(visitor: Visitor, bright: boolean, veil = 0): number {
-  const { speed, noise, craft, cover, quiet, held = 0, gasp = 0, whistle = 0 } = visitor;
+  const { speed, noise, craft, cover, quiet, held = 0, gasp = 0, whistle = 0, voice = 0 } = visitor;
   const loud = clamp(noise * 1.2 + Math.max(0, speed - 1.3) * 0.35) * quiet;
   const there = (craft ? 0.6 : 0.5) * (1 - HIDES * held) * (1 - 0.9 * veil);
   const heard = 0.5 * max(loud, 0.8 * gasp, 0.9 * whistle) * (1 - veil);
   const plain = clamp(there + heard + (bright ? 0.35 * (1 - 0.65 * veil) : 0));
-  return plain * (1 - 0.8 * cover) * (0.7 + 0.3 * quiet);
+  return max(plain * (1 - 0.8 * cover) * (0.7 + 0.3 * quiet), CARRIES * voice * (1 - veil));
 }
 
 /** Going away from `post`, and not only drifting. An animal that sees this stops counting. */

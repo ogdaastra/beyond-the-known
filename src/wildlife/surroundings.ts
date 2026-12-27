@@ -22,6 +22,8 @@ export interface Signs {
   quiet(): number;
   /** Their breath: how far it is held, and how loud a gasp still is, each from 0 to 1. */
   breath?(): { readonly held: number; readonly gasp: number };
+  /** How much of a noise they make for real, in the water or in the air, from 0 to 1. */
+  voice?(under: boolean): number;
   /** Cold layers in the water. */
   readonly strata?: {
     /** How much of one lies between two places, from 0 to 1. */
@@ -39,6 +41,8 @@ const RINGS = 2.2;
 const WARNS = 24;
 /** How plain the one is that goes down. */
 const LOW = 0.35;
+/** Metres from which a scream gives away where somebody is, rock or no rock. */
+const CARRIES = 40;
 /** Animals do not look for anybody further off than this. */
 const SIGHT = 45;
 
@@ -143,6 +147,7 @@ export class Surroundings implements Around {
     visitor.held = breath?.held ?? 0;
     visitor.gasp = breath?.gasp ?? 0;
     visitor.whistle = visitor.craft ? 0 : this.shrill;
+    visitor.voice = visitor.craft ? 0 : (signs.voice?.(this.wet) ?? 0);
   }
 
   /** Reused from frame to frame, so that nothing is thrown away. */
@@ -173,6 +178,8 @@ export class Surroundings implements Around {
     const gap = far - (visitor.craft ? 3 : 0.9);
     if (gap < 0.6) return true;
     if (far > SIGHT) return false;
+    // Nobody has to see whoever can be heard. A voice goes round a rock.
+    if (far < CARRIES * (visitor.voice ?? 0)) return true;
     const to: Vec3 = [way[0] / far, way[1] / far, way[2] / far];
     return services.physics.raycast(from, to, gap, ['terrain', 'static']) === null;
   }

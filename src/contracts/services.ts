@@ -900,6 +900,22 @@ export interface AudioService {
   listenOn?(listening: Listening): void;
 }
 
+/** `lost` is one that was unplugged, and `refused` one that the browser or its user keeps shut. */
+export type MicState = 'off' | 'asking' | 'on' | 'refused' | 'missing' | 'lost';
+
+/** The real microphone of whoever plays. It is off until they turn it on. */
+export interface Microphone {
+  readonly state: MicState;
+  /** How loud it is there now, from 0 to 1, and what that is taken for. */
+  readonly level: number;
+  readonly heard: 'voice' | 'whistle' | 'knock' | null;
+  /** In percent. The middle is right for most. */
+  readonly sensitivity: number;
+  turnOn(): Promise<void>;
+  turnOff(): void;
+  tune(sensitivity: number): void;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Content database
 
