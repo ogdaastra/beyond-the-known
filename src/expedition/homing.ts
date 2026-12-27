@@ -300,7 +300,7 @@ export class Homing {
       forward: this.forward,
       right: 0,
       rise: this.rise,
-      boost: left > 26 && turned > 0.8,
+      boost: turned > 0.8 ? clamp((left - 20) / 12, 0, 1) : 0,
       quiet: false,
       yaw: arrived ? craft.yaw : yaw,
       pitch: arrived || flat < 0.5 ? 0 : clamp(atan2(dy, flat), -0.9, 0.9),
