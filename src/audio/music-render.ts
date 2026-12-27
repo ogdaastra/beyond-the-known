@@ -1,6 +1,6 @@
 import { noise } from './field-sounds';
-import { hush } from './layer';
 import type { Note, Piece } from './music-moods';
+import { nearest, sound, stroke, type Orchestra, type Part, type Tone } from './orchestra';
 
 /** As fine as what it is played on. With fewer samples the browser adds a grit of its own. */
 export const RATE = 48000;
@@ -29,15 +29,6 @@ export function hall(context: BaseAudioContext): AudioBuffer {
   return buffer;
 }
 
-/** Even noise, as strong in each part of it as at the rate that it was tuned at. */
-export function breath(context: BaseAudioContext, seed: number, seconds?: number): AudioBuffer {
-  const buffer = hush(context, seed, seconds);
-  const samples = buffer.getChannelData(0);
-  const level = Math.sqrt(context.sampleRate / TUNED);
-  for (let i = 0; i < samples.length; i++) samples[i] = (samples[i] ?? 0) * level;
-  return buffer;
-}
-
 /** Up, along and down again, all scheduled at once. */
 function shape(gain: AudioParam, at: number, seconds: number, attack: number, release: number) {
   const rise = Math.min(attack, seconds * 0.45);
@@ -48,216 +39,139 @@ function shape(gain: AudioParam, at: number, seconds: number, attack: number, re
   gain.linearRampToValueAtTime(0, at + seconds);
 }
 
-type Play = (context: OfflineAudioContext, note: Note, out: GainNode, air: AudioBuffer) => void;
+type Voice = Note['voice'];
 
-const tone = (
-  ctx: OfflineAudioContext,
-  { at, seconds }: Note,
-  hertz: number,
-  type: OscillatorType,
-  to: AudioNode,
-  level: number,
-): OscillatorNode => {
-  const oscillator = ctx.createOscillator();
-  oscillator.type = type;
-  oscillator.frequency.value = hertz;
-  const gain = ctx.createGain();
-  gain.gain.value = level;
-  oscillator.connect(gain).connect(to);
-  oscillator.start(at);
-  oscillator.stop(at + seconds + 0.05);
-  return oscillator;
-};
-
-const instruments: Record<Note['voice'], Play> = {
-  /** A struck bowl. Its upper parts are not in tune with it, and are gone first. */
-  glass: (ctx, note, out) => {
-    const { at, seconds, hertz } = note;
-    out.gain.value = 1;
-    for (const [ratio, level, life] of [
-      [1, 0.8, 1],
-      [1.002, 0.35, 0.9],
-      [2.756, 0.2, 0.34],
-      [5.404, 0.07, 0.14],
-    ] as const) {
-      if (hertz * ratio > RATE * 0.45) continue;
-      const body = ctx.createGain();
-      body.gain.setValueAtTime(0, at);
-      body.gain.linearRampToValueAtTime(1, at + 0.006);
-      body.gain.exponentialRampToValueAtTime(0.0004, at + seconds * life);
-      body.gain.linearRampToValueAtTime(0, at + seconds * life + 0.03);
-      body.connect(out);
-      tone(ctx, note, hertz * ratio, 'sine', body, level);
-    }
-  },
+/** How a part comes in and goes out, how much of it goes to the hall, and how loud it is beside the others. */
+interface Seat {
+  readonly part: Part;
+  readonly rise: number;
+  readonly fall: number;
+  readonly wet: number;
+  readonly level: number;
+}
+const seats: Readonly<Record<Exclude<Voice, 'glass' | 'drum'>, Seat>> = {
   /** Many quiet strings at once, opening as they swell. */
-  pad: (ctx, note, out) => {
-    const { at, seconds, hertz } = note;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.Q.value = 0.4;
-    filter.frequency.setValueAtTime(hertz * 1.6, at);
-    filter.frequency.linearRampToValueAtTime(Math.min(3200, hertz * 5), at + seconds * 0.45);
-    filter.frequency.linearRampToValueAtTime(hertz * 1.8, at + seconds);
-    filter.connect(out);
-    shape(out.gain, at, seconds, 2.6, 3.6);
-    for (const cents of [-6, 5]) {
-      const string = tone(ctx, note, hertz, 'sawtooth', filter, 0.24);
-      string.detune.value = cents;
-    }
-    tone(ctx, note, hertz, 'triangle', filter, 0.4);
-  },
-  /** One player, alone. The vibrato only comes once the note has settled. */
-  bow: (ctx, note, out) => {
-    const { at, seconds, hertz } = note;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.Q.value = 0.9;
-    filter.frequency.setValueAtTime(hertz * 1.8, at);
-    filter.frequency.linearRampToValueAtTime(Math.min(3600, hertz * 4.2), at + seconds * 0.4);
-    filter.frequency.linearRampToValueAtTime(hertz * 1.7, at + seconds);
-    filter.connect(out);
-    shape(out.gain, at, seconds, 0.8, 1.6);
-    const string = tone(ctx, note, hertz, 'sawtooth', filter, 0.42);
-    const sway = ctx.createOscillator();
-    sway.frequency.value = 4.7;
-    const depth = ctx.createGain();
-    depth.gain.setValueAtTime(0, at);
-    depth.gain.linearRampToValueAtTime(9, at + Math.min(2.4, seconds * 0.7));
-    sway.connect(depth).connect(string.detune);
-    sway.start(at);
-    sway.stop(at + seconds + 0.05);
-    tone(ctx, note, hertz, 'sine', out, 0.3);
-  },
+  strings: { part: 'strings', rise: 2.6, fall: 3.6, wet: 0.4, level: 1.25 },
+  /** One player, alone. */
+  fiddle: { part: 'fiddle', rise: 0.16, fall: 0.9, wet: 0.55, level: 1.6 },
   /** Breath across the mouth of something hollow. */
-  air: (ctx, { at, seconds, hertz }, out, air) => {
-    shape(out.gain, at, seconds, 3, 3.4);
-    const source = ctx.createBufferSource();
-    source.buffer = air;
-    source.loop = true;
-    for (const [ratio, level] of [
-      [1, 9],
-      [2, 3.4],
-    ] as const) {
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.value = hertz * ratio;
-      filter.Q.value = 46;
-      const gain = ctx.createGain();
-      gain.gain.value = level;
-      source.connect(filter).connect(gain).connect(out);
-    }
-    source.start(at, (hertz * 0.013) % 3);
-    source.stop(at + seconds + 0.05);
-  },
-  /** Many low voices with their mouths almost closed, which open as they swell. */
-  choir: (ctx, note, out) => {
-    const { at, seconds, hertz } = note;
-    shape(out.gain, at, seconds, 2.8, 3.8);
-    const throat = ctx.createGain();
-    throat.gain.value = 1;
-    for (const [shut, open, level, narrow] of [
-      [330, 560, 1, 3.5],
-      [780, 980, 0.42, 6],
-      [2350, 2450, 0.05, 9],
-    ] as const) {
-      const mouth = ctx.createBiquadFilter();
-      mouth.type = 'bandpass';
-      mouth.Q.value = narrow;
-      mouth.frequency.setValueAtTime(shut, at);
-      mouth.frequency.linearRampToValueAtTime(open, at + seconds * 0.55);
-      mouth.frequency.linearRampToValueAtTime(shut, at + seconds);
-      const gain = ctx.createGain();
-      gain.gain.value = level;
-      throat.connect(mouth).connect(gain).connect(out);
-    }
-    for (const [i, cents] of [-10, 1, 9].entries()) {
-      const singer = tone(ctx, note, hertz, 'sawtooth', throat, 0.6);
-      singer.detune.value = cents;
-      // No two of them hold a note equally still.
-      const sway = ctx.createOscillator();
-      sway.frequency.value = 4.3 + 0.37 * i;
-      const depth = ctx.createGain();
-      depth.gain.value = 7 + 1.5 * i;
-      sway.connect(depth).connect(singer.detune);
-      sway.start(at);
-      sway.stop(at + seconds + 0.05);
-    }
-  },
-  /** The floor of the piece. Small speakers only get the octave above it. */
-  low: (ctx, note, out) => {
-    shape(out.gain, note.at, note.seconds, 1.6, 3);
-    tone(ctx, note, note.hertz, 'sine', out, 0.75);
-    tone(ctx, note, note.hertz * 2, 'triangle', out, 0.16);
-  },
-  /** A large soft drum with nobody near it. */
-  drum: (ctx, note, out, air) => {
-    const { at, seconds } = note;
-    out.gain.setValueAtTime(0, at);
-    out.gain.linearRampToValueAtTime(1, at + 0.008);
-    out.gain.exponentialRampToValueAtTime(0.0005, at + seconds);
-    const skin = tone(ctx, note, 78, 'sine', out, 1);
-    skin.frequency.setValueAtTime(82, at);
-    skin.frequency.exponentialRampToValueAtTime(43, at + 0.22);
-    const source = ctx.createBufferSource();
-    source.buffer = air;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 240;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.5, at);
-    gain.gain.exponentialRampToValueAtTime(0.001, at + 0.12);
-    source.connect(filter).connect(gain).connect(out);
-    source.start(at, 1);
-    source.stop(at + 0.2);
-  },
+  flute: { part: 'flute', rise: 2, fall: 3, wet: 0.6, level: 0.56 },
+  /** Soft pipes, with the doors of their box opening and closing in front of them. */
+  organ: { part: 'organ', rise: 2.8, fall: 3.8, wet: 0.8, level: 0.95 },
+  /** The floor of the piece. */
+  low: { part: 'basses', rise: 1.6, fall: 3, wet: 0.12, level: 1.6 },
 };
+const GLASS = { wet: 0.5, level: 1.7 } as const;
+const DRUM = { wet: 0.35, level: 1.9 } as const;
 
-/** How much of each instrument goes to the hall. */
-const wet: Record<Note['voice'], number> = {
-  glass: 0.5,
-  pad: 0.4,
-  bow: 0.55,
-  air: 0.6,
-  low: 0.12,
-  choir: 0.8,
-  drum: 0.35,
-};
+/** Two players of the same note are never quite together, nor on quite the same note. */
+const desk = [
+  [-0.32, -4, 0],
+  [0.32, 4, 1],
+] as const;
+
+const { min } = Math;
+/** The lowest note of a fiddle. A tune that goes lower is taken over by the cellos. */
+const OPEN_G = 185;
+const partOf = ({ voice, hertz }: Note): Part =>
+  voice === 'glass' || voice === 'drum'
+    ? voice
+    : voice === 'fiddle' && hertz < OPEN_G
+      ? 'cellos'
+      : seats[voice].part;
+const hardness = (level: number) => (level < 0.35 ? 0 : level < 0.7 ? 1 : 2);
+
+/** Every recording that a piece is played on. */
+export const needs = ({ notes }: Pick<Piece, 'notes'>): string[] => [
+  ...new Set(
+    notes.map((note) =>
+      note.voice === 'drum'
+        ? stroke('drum', hardness(note.level)).file
+        : nearest(partOf(note), note.hertz).file,
+    ),
+  ),
+];
+
+function strike(ctx: BaseAudioContext, note: Note, tone: Tone, out: GainNode): void {
+  const { at, seconds, voice } = note;
+  out.gain.value = 1;
+  if (voice === 'glass') {
+    // Somebody lays a finger on it, long after it was struck.
+    out.gain.setValueAtTime(1, at + seconds * 0.6);
+    out.gain.linearRampToValueAtTime(0, at + seconds);
+  }
+  sound(ctx, tone, at, at + (voice === 'glass' ? seconds : 4)).connect(out);
+}
+
+function hold(ctx: BaseAudioContext, note: Note, tone: Tone, out: GainNode, seat: Seat): void {
+  const { at, seconds, hertz } = note;
+  const end = at + seconds + 0.05;
+  shape(out.gain, at, seconds, seat.rise, seat.fall);
+  let to: AudioNode = out;
+  if (note.voice === 'strings' || note.voice === 'fiddle') {
+    // Close to the string they play softly and dark, and brighter as they lean into it.
+    const lean = ctx.createBiquadFilter();
+    lean.type = 'lowpass';
+    lean.Q.value = 0.4;
+    lean.frequency.setValueAtTime(min(2400, 300 + hertz * 1.8), at);
+    lean.frequency.linearRampToValueAtTime(min(5000, 900 + hertz * 4), at + seconds * 0.45);
+    lean.frequency.linearRampToValueAtTime(min(2800, 300 + hertz * 2.2), at + seconds);
+    lean.connect(out);
+    to = lean;
+  }
+  if (note.voice !== 'strings' && note.voice !== 'low') {
+    // Every note of a tune is a stroke of the bow of its own.
+    sound(ctx, tone, at, end).connect(to);
+    return;
+  }
+  for (const [side, cents, inside] of desk) {
+    const player = sound(ctx, tone, at, end, inside);
+    player.detune.value = note.voice === 'low' ? cents / 2 : cents;
+    const chair = ctx.createStereoPanner();
+    chair.pan.value = note.voice === 'low' ? 0 : side;
+    const share = ctx.createGain();
+    share.gain.value = 0.7;
+    player.connect(share).connect(chair).connect(to);
+  }
+}
 
 /**
- * Play a whole piece into memory, on the browser's own audio thread. The game never waits for a
+ * Have a whole piece played into memory, on the browser's own audio thread. The game never waits for a
  * note, and a quiet moment can still have a full hall round it.
  */
-export async function renderPiece({ seconds, notes, peak }: Piece): Promise<AudioBuffer> {
+export async function renderPiece(piece: Piece, orchestra: Orchestra): Promise<AudioBuffer> {
+  const { seconds, notes, level: loud } = piece;
+  const stand = await orchestra.stand(needs(piece)).ready();
   const ctx = new OfflineAudioContext(2, Math.ceil((seconds + TAIL) * RATE), RATE);
+  const all = ctx.createGain();
+  all.gain.value = loud;
+  all.connect(ctx.destination);
   const room = ctx.createConvolver();
   room.buffer = hall(ctx);
   const back = ctx.createGain();
   back.gain.value = 0.9;
-  room.connect(back).connect(ctx.destination);
-  const air = breath(ctx, 1427);
+  room.connect(back).connect(all);
   for (const note of notes) {
+    const tone =
+      note.voice === 'drum'
+        ? stand.beat('drum', hardness(note.level))
+        : stand.note(partOf(note), note.hertz);
+    if (!tone) continue;
+    const seat = note.voice === 'glass' ? GLASS : note.voice === 'drum' ? DRUM : seats[note.voice];
     const out = ctx.createGain();
     out.gain.value = 0;
     const level = ctx.createGain();
-    level.gain.value = note.level;
+    level.gain.value = note.level * seat.level;
     const place = ctx.createStereoPanner();
     place.pan.value = note.pan * 0.7;
     const send = ctx.createGain();
-    send.gain.value = wet[note.voice];
+    send.gain.value = seat.wet;
     out.connect(level).connect(place);
-    place.connect(ctx.destination);
+    place.connect(all);
     place.connect(send).connect(room);
-    instruments[note.voice](ctx, note, out, air);
+    if ('part' in seat) hold(ctx, note, tone, out, seat);
+    else strike(ctx, note, tone, out);
   }
-  const buffer = await ctx.startRendering();
-  let most = 0;
-  for (const side of [0, 1])
-    for (const value of buffer.getChannelData(side)) most = Math.max(most, Math.abs(value));
-  if (most > 0)
-    for (const side of [0, 1]) {
-      const samples = buffer.getChannelData(side);
-      for (let i = 0; i < samples.length; i++) samples[i] = ((samples[i] ?? 0) / most) * peak;
-    }
-  return buffer;
+  stand.leave();
+  return ctx.startRendering();
 }

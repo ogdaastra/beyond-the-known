@@ -14,6 +14,7 @@ import { Rendering, type FieldSound } from './field-sounds';
 import { finer, refined } from './fine';
 import { computed, takes } from './computed';
 import { Library } from './library';
+import { everyNote } from './orchestra';
 import { early, recorded } from './recorded';
 import type { MadeSound, SoundOrder } from './sound.worker';
 import type { Led } from './corners';
@@ -450,7 +451,11 @@ export class WebAudio implements AudioService, GameSystem {
       desk.hush(this.quiet);
       desk.hold(this.held);
       desk.sleep(this.slept);
-      this.score?.connect(ctx, desk.music, this.events.signal);
+      const library = new Library(ctx, this.events.signal);
+      this.library = library;
+      library.prepare(early);
+      this.score?.connect(ctx, desk.music, this.events.signal, library);
+      library.stock(everyNote());
       const { round } = desk.field('world');
       this.ambience = ctx.createGain();
       this.filter = ctx.createBiquadFilter();
@@ -459,9 +464,6 @@ export class WebAudio implements AudioService, GameSystem {
       this.ambience.connect(this.filter);
       this.filter.connect(round);
       this.context = ctx;
-      const library = new Library(ctx, this.events.signal);
-      this.library = library;
-      library.prepare(early);
       this.makeAhead(ctx);
       for (const layer of this.layers)
         layer.connect(
