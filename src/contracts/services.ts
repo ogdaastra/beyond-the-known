@@ -838,6 +838,8 @@ export interface PlayOptions {
    */
   readonly toward?: readonly Vec3[];
   readonly apart?: number;
+  /** Inside one ear, and not to be heard with the other: the left one is -1, and the right one 1. */
+  readonly ear?: -1 | 1;
   readonly volume?: number;
   /** How fast it is played, and so how high. 1 is as it was recorded. */
   readonly pace?: number;

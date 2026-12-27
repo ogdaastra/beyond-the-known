@@ -18,7 +18,7 @@ it('names the buttons of a controller, and has something to press on every line'
     'LB',
     'Menu',
   ]);
-  expect(keys('water', 'pad')).toEqual(['B', 'A', 'RB', 'RS', 'Y']);
+  expect(keys('water', 'pad')).toEqual(['B', 'A', 'LS', 'RB', 'RS', 'Y']);
   for (const device of ['keys', 'touch'] as const)
     expect([...keys('land', device), ...keys('water', device)]).not.toContain('');
   expect(keys('land', 'touch').slice(0, 5)).toEqual([

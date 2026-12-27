@@ -22,7 +22,7 @@ const labels: Record<InputAction, string> = {
   move_left: 'Move left',
   move_right: 'Move right',
   jump: 'Jump and climb',
-  sprint: 'Sprint / drive throttle',
+  sprint: 'Sprint, front crawl, drive throttle',
   crouch: 'Crouch',
   swim_up: 'Swim up',
   swim_down: 'Swim down',
