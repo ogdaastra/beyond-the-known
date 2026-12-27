@@ -32,6 +32,7 @@ const water = (bed = BED) => ({
   around: { ...nobody, hunters: [] as Presence[] },
   lamps: [],
   dark: 0,
+  night: 0,
   time: 0,
   still: false,
   walls: new Walls(),
@@ -100,7 +101,7 @@ describe('those that crop the beds', () => {
 
   it('leave the bed at night, and hang nose up', () => {
     const [sea, one] = [water(), herd()];
-    sea.dark = 1;
+    sea.dark = sea.night = 1;
     run(sea, 60, () => {
       one.update(sea, STEP);
     });
@@ -193,7 +194,7 @@ describe('those that hunt together', () => {
 
   it('do not hunt at night', () => {
     const sea = water();
-    sea.dark = 1;
+    sea.dark = sea.night = 1;
     expect(hunt(sea, 40).acts).toEqual([]);
   });
 
@@ -210,6 +211,36 @@ describe('those that hunt together', () => {
     });
     expect(looked).toBe(1);
     expect(least).toBeGreaterThan(1.5);
+  });
+
+  it('come close all together in the murk of a storm, touch nobody, and go from a light', () => {
+    for (const lit of [false, true]) {
+      const sea = water();
+      const pack = new Pack(ground(4, BED + 7), 0);
+      run(sea, 5, () => {
+        pack.update(sea, STEP, []);
+      });
+      Object.assign(sea.around, { omen: 1, storm: 1 });
+      stand(sea, [0, BED + 7, 21]);
+      let [together, least, rounds, was] = [0, Infinity, 0, 0];
+      run(sea, 60, () => {
+        const [first] = pack.each;
+        if (lit && pack.ring > 0 && first)
+          Object.assign(sea, {
+            lamps: [{ position: first.rover.position, metres: 20 }],
+          });
+        pack.update(sea, STEP, []);
+        if (pack.ring > 0 && was <= 0) rounds++;
+        was = pack.ring;
+        const gaps = pack.each.map(({ rover }) => gap(sea, rover.position));
+        if (gaps.every((one) => one < 6.5)) together += STEP;
+        least = Math.min(least, ...gaps);
+      });
+      expect(rounds).toBe(1);
+      expect(least).toBeGreaterThan(1.5);
+      if (lit) expect(together).toBeLessThan(1);
+      else expect(together).toBeGreaterThan(3);
+    }
   });
 });
 
@@ -278,7 +309,7 @@ describe('those that school', () => {
     one.update(sea, STEP, [], eye);
     const deep = one.shoal.home[1];
     expect(deep).toBeLessThan(-75);
-    sea.dark = 1;
+    sea.dark = sea.night = 1;
     run(sea, 20, () => {
       one.update(sea, STEP, [], eye);
     });

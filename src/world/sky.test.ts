@@ -172,3 +172,14 @@ it('warns whatever flies in the lull, before the first gust and only of a storm'
   // The first shower comes in the first afternoon, and nobody screams at it.
   for (let t = 0; t < 15 * 60; t += 5) expect(weatherAt(t).omen).toBe(0);
 });
+
+it('leaves food in the water for some minutes after a storm, and after nothing else', () => {
+  const over = 42.5 * 60;
+  const stirred = (after: number) => weatherAt(over + after).stirred;
+  expect(stirred(-1)).toBe(0);
+  expect(stirred(20)).toBe(0);
+  expect(stirred(180)).toBe(1);
+  // It is gone before the next weather.
+  expect(stirred(420)).toBe(0);
+  for (let t = 0; t < 37 * 60; t += 5) expect(weatherAt(t).stirred).toBe(0);
+});

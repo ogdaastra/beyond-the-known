@@ -438,7 +438,7 @@ export class Stir implements GameSystem {
     if (eye.y <= this.sea - 0.5) return;
     const calm = outside && rain < 0.5 && !this.fright.panic;
     this.fly(step, eye, dark, calm, wind);
-    this.run(step, eye, world, outside);
+    this.run(step, eye, world, outside, under === null ? (sky?.omen ?? 0) : 0);
     this.tumble(step, eye, world, wind);
     this.soar(eye, day);
     if (step > 0) {
@@ -607,7 +607,13 @@ export class Stir implements GameSystem {
     Stir.sent(bodies);
   }
 
-  private run(step: number, eye: Vector3, world: GameServices['world'], outside: boolean): void {
+  private run(
+    step: number,
+    eye: Vector3,
+    world: GameServices['world'],
+    outside: boolean,
+    omen: number,
+  ): void {
     const mesh = this.meshes[2];
     if (!mesh) return;
     const { roll, scuttlers, turn, lift, matrix, spot } = this;
@@ -623,7 +629,7 @@ export class Stir implements GameSystem {
     scuttlers.forEach((one, i) => {
       if (one.here <= 0 && one.hiding) {
         one.wait -= step;
-        if (one.wait > 0 || !outside) {
+        if (one.wait > 0 || !outside || omen > 0) {
           Stir.hide(matrix, mesh, i, 1);
           return;
         }
@@ -639,7 +645,13 @@ export class Stir implements GameSystem {
       const [dx, dz] = [one.x - eye.x, one.z - eye.z];
       const near = Math.hypot(dx, dz);
       one.wait -= step;
-      if (near < 3.6 && one.pace < 2) {
+      // Into the ground before a storm, one after another.
+      if (omen > 0.1 + (0.8 * i) / scuttlers.length && !one.hiding) {
+        one.hiding = true;
+        one.pace = 0;
+        one.wait = 3 + 9 * roll();
+      }
+      if (!one.hiding && near < 3.6 && one.pace < 2) {
         // Straight away from whoever it is, and under as soon as there is room to dig.
         one.heading = Math.atan2(-dz, dx) + 1.1 * (roll() - 0.5);
         one.pace = 2.6 + 1.2 * roll();
