@@ -35,3 +35,28 @@ export const settled: Readonly<Record<string, number>> = {
   dep_dusk_oil: 16,
   dep_rain_nectar: 15,
 };
+/**
+ * The same before `lairs.ts` laid some in the ground of dangerous animals, for the kinds that it uses.
+ * Whatever comes after them belongs to that tool, and `index.ts` keeps it.
+ */
+export const unguarded: Readonly<Record<string, number>> = {
+  dep_charge_spar: 60,
+  dep_tide_pearl: 65,
+  dep_sponge_glass: 52,
+  dep_black_nodule: 88,
+  dep_weightstone: 72,
+  dep_abyss_floss: 121,
+  dep_fire_ice: 94,
+  dep_trench_iron: 90,
+  dep_citron_spar: 81,
+  dep_fathom_stone: 125,
+  dep_shed_bell: 23,
+  dep_bladder_skin: 19,
+  dep_hangwood: 15,
+  dep_brine_rose: 14,
+  dep_peacock_ore: 17,
+  dep_amber_resin: 31,
+  dep_rain_nectar: 27,
+  dep_rust_clay: 22,
+  dep_lamp_tallow: 172,
+};

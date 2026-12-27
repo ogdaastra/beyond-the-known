@@ -14,7 +14,7 @@ import { pylons } from '../../../src/world/expanse/plan';
 import { land as shape } from '../land';
 import { animals, roaming, STRAINED, straining, wading } from './animals';
 import { materials, type Rule, type Zone } from './materials';
-import { settled } from './settled';
+import { settled, unguarded } from './settled';
 import { readLand, roll, spotAt, type Spot } from './survey';
 
 type Site = [x: number, z: number, size: number, below?: number];
@@ -112,9 +112,12 @@ const files = [...list('deposits').filter((file) => !last.includes(file)), ...la
   deposits: read(`deposits/${file}`) as Deposit[],
 }));
 const everything = files.flatMap(({ deposits }) => deposits);
-/** What `stretches.ts` has laid since. It stays, and it stays last. */
+/** What `stretches.ts` and `lairs.ts` have laid since. It stays, and it stays last. */
 const later = new Map(
-  everything.map(({ id, sites }) => [id, sites.splice(settled[id] ?? sites.length)]),
+  everything.map(({ id, sites }) => [
+    id,
+    sites.splice(settled[id] ?? unguarded[id] ?? sites.length),
+  ]),
 );
 const wanted = new Map(
   everything.map(({ id, sites }) => [id, materials[id]?.city ?? sites.length]),
