@@ -1,4 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
+import { QUIET } from './manta';
 
 /** Everything the console shows. */
 export interface Readings {
@@ -10,6 +11,9 @@ export interface Readings {
   readonly hull: number;
   /** Metres per second. */
   readonly speed: number;
+  /** Where the throttle stands, from -1 to 1, or null without one, and whether it is past full. */
+  readonly throttle?: number | null;
+  readonly boost?: boolean;
   /** Radians. */
   readonly yaw: number;
   readonly pitch: number;
@@ -58,6 +62,8 @@ export class HelmScreen {
       now.charge.toFixed(2),
       now.hull.toFixed(2),
       now.speed.toFixed(1),
+      now.throttle?.toFixed(2),
+      now.boost,
       now.yaw.toFixed(2),
       now.pitch.toFixed(2),
       now.roll.toFixed(2),
@@ -106,6 +112,22 @@ export class HelmScreen {
     c.restore();
     c.fillStyle = warn;
     c.fillRect(WIDE / 2 - 1.5, 38, 3, 8);
+
+    if (typeof now.throttle === 'number') {
+      // Right under the compass, where it is seen without looking down. Left of the notch it goes
+      // astern, and under the first mark right of it the motors are quiet.
+      const [from, none, full] = [16, 96, WIDE - 16];
+      const to = none + now.throttle * (now.throttle < 0 ? none - from : full - none);
+      c.fillStyle = '#123238';
+      c.fillRect(from, 47, full - from, 8);
+      c.fillStyle = now.boost ? warn : ink;
+      if (now.boost) c.fillRect(none, 47, full - none, 8);
+      else c.fillRect(Math.min(none, to), 47, Math.abs(to - none), 8);
+      c.fillStyle = faint;
+      c.fillRect(none + QUIET * (full - none) - 1, 44, 2, 14);
+      c.fillStyle = ink;
+      c.fillRect(none - 1.5, 43, 3, 16);
+    }
 
     // Depth, with a column that fills towards the limit.
     const over = now.depth > now.rated - 5;

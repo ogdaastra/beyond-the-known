@@ -762,6 +762,21 @@ export type InputAction =
   | 'whistle'
   /** See the vehicle from outside, or from its seat again. */
   | 'outside_view'
+  /**
+   * Fly a vehicle by hand: a throttle that stays where it is left, and the hull round its three
+   * axes. They mean something only in the seat, and there they come before whatever else is on
+   * the same key (`InputService.arrange`).
+   */
+  | 'throttle_up'
+  | 'throttle_down'
+  | 'yaw_left'
+  | 'yaw_right'
+  | 'pitch_up'
+  | 'pitch_down'
+  | 'roll_left'
+  | 'roll_right'
+  /** Look round with the mouse for as long as it is held, instead of flying with it. */
+  | 'free_look'
   /** Sound the horn of a vessel that has one. */
   | 'horn'
   /** Turn the bracelet to the face, for as long as it is held. */
@@ -804,6 +819,11 @@ export interface InputService {
    */
   bindings(): Readonly<Record<InputAction, readonly string[]>>;
   rebind(action: InputAction, codes: readonly string[]): void;
+  /** Somebody starts to fly a vehicle by hand, or stops. Some keys do something else for as long. */
+  arrange?(flying: boolean): void;
+  readonly flying?: boolean;
+  /** What each key does right now. The same as `bindings` for whoever isn't flying. */
+  inUse?(): Readonly<Record<InputAction, readonly string[]>>;
 }
 
 // ---------------------------------------------------------------------------------------------

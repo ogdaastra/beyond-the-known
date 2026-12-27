@@ -17,7 +17,7 @@ export type WristServices = {
   render: Pick<GameServices['render'], 'camera'>;
   clock: Pick<GameServices['clock'], 'paused' | 'elapsed'>;
   input: Pick<GameServices['input'], 'isDown'> &
-    Partial<Pick<GameServices['input'], 'bindings' | 'device' | 'once'>>;
+    Partial<Pick<GameServices['input'], 'bindings' | 'device' | 'inUse' | 'once'>>;
 } & Partial<Pick<GameServices, 'bus' | 'survival'>>;
 
 const strains: Record<Strain, string> = {
@@ -236,7 +236,7 @@ export class Wrist {
   private get lesson(): string | null {
     const { input } = this.services;
     const { device = 'keys', once } = input;
-    const bound = this.practised ? undefined : input.bindings?.();
+    const bound = this.practised ? undefined : (input.inUse?.() ?? input.bindings?.());
     const key = bound && keyName({ bindings: () => bound, device }, 'glance');
     return key ? `${once ? 'PRESS' : 'HOLD'} ${key.toUpperCase()} TO LOOK` : null;
   }

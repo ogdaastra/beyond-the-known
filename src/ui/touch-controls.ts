@@ -38,7 +38,13 @@ const near: readonly (readonly InputAction[])[] = [
   ['crouch', 'swim_down'],
   ['hold_breath'],
   ['whistle'],
+  ['throttle_up'],
+  ['throttle_down'],
+  ['yaw_left'],
+  ['yaw_right'],
 ];
+/** There only for somebody who flies by hand, with the stick under their left thumb. */
+const flies = ['throttle_up', 'throttle_down', 'yaw_left', 'yaw_right'] as const;
 /** In the corner, once More has been pressed. */
 const more = {
   foot: ['lamp', 'glance', 'quick_use', 'recharge', 'build', 'camera', 'bare_hands'],
@@ -123,6 +129,7 @@ export class TouchControls implements GameSystem {
     const all = new Set<InputAction>([...more.helm, ...more.foot]);
     tray.append(...[...all].map((action) => this.button(input, [action])));
     this.offer(more.foot);
+    this.fly(false);
     panel.append(stick, thumb, corner, tray);
     root.append(panel);
     this.listen();
@@ -145,6 +152,13 @@ export class TouchControls implements GameSystem {
           this.buttons.get(own)?.toggleAttribute('hidden', mode === 'piloting');
       }),
     );
+  }
+
+  private flying = false;
+  private fly(on: boolean): void {
+    this.flying = on;
+    if (on) this.run(false);
+    for (const own of flies) this.buttons.get(own)?.toggleAttribute('hidden', !on);
   }
 
   private offer(actions: readonly InputAction[]): void {
@@ -272,7 +286,8 @@ export class TouchControls implements GameSystem {
     this.hands.move(right, on);
     const back = Math.min(1, 1 / far);
     this.knob.style.translate = `${String(dx * back)}px ${String(dy * back)}px`;
-    this.run(far > (this.running ? STILL_RUNS : RUN));
+    // Up there a full push is only a full push.
+    this.run(!this.flying && far > (this.running ? STILL_RUNS : RUN));
   }
 
   private run(on: boolean): void {
@@ -305,7 +320,9 @@ export class TouchControls implements GameSystem {
   }
 
   update(): void {
-    const { panel, playing } = this;
+    const { panel, playing, services } = this;
+    const flying = !!services?.input.flying;
+    if (flying !== this.flying) this.fly(flying);
     if (panel.hidden !== playing) return;
     if (!playing) this.drop();
     panel.hidden = !playing;

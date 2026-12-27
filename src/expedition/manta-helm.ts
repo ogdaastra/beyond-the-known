@@ -1,6 +1,7 @@
 import { Quaternion, Vector3, type Mesh, type Object3D } from 'three';
 import type { Handles } from '../contracts';
 import { fixture, footholds, handhold } from './handholds';
+import type { Stick } from './manta';
 import { GRIP, SEAT } from './manta-model';
 
 /** The middle of the handle on a column, from its pivot, and the switches beside the screen. */
@@ -15,6 +16,8 @@ export interface Asked {
   readonly forward: number;
   readonly right: number;
   readonly rise: number;
+  /** What they do with the columns and the pedals, for whoever flies it by hand. */
+  readonly stick?: Stick | null;
 }
 
 /** The two columns of a Manta and its pedals. They move alike in the cabin and seen from outside. */
@@ -42,17 +45,21 @@ export class MantaHelm {
 
   private readonly axis = new Vector3();
   private readonly turned = new Quaternion();
-  steer(dt: number, { forward, right, rise }: Asked, still: boolean): void {
+  steer(dt: number, { forward, right, rise, stick }: Asked, still: boolean): void {
     const { axis, turned } = this;
+    // Pushed ahead they go by the look, and pulled back the nose comes up.
+    const [ahead, over, feet] = stick
+      ? [-stick.pitch, stick.roll, stick.yaw]
+      : [forward, right, right];
     for (const [i, mesh] of this.columns.entries()) {
       const side = i ? -1 : 1;
-      axis.set(-0.24 * forward + side * 0.05 * right, 0, -0.2 * right - side * 0.12 * rise);
+      axis.set(-0.24 * ahead + side * 0.05 * feet, 0, -0.2 * over - side * 0.12 * rise);
       const angle = axis.length();
       turned.setFromAxisAngle(angle ? axis.divideScalar(angle) : axis, angle);
       mesh.quaternion.slerp(turned, still ? 1 : 1 - Math.exp(-9 * dt));
       // The feet turn the tail.
       const sole = this.handles.soles[side > 0 ? 1 : 0];
-      const down = REST + 0.22 * side * right;
+      const down = REST + 0.22 * side * feet;
       sole.rotation.x += (down - sole.rotation.x) * (still ? 1 : 1 - Math.exp(-7 * dt));
     }
   }
