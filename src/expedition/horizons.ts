@@ -73,6 +73,7 @@ import { SeaRelief } from './sea-relief';
 import type { Pose } from './strider';
 import type { Plate } from './printer';
 import { fabricatorSite, type Site } from './wall-projector';
+import type { Bed } from './waking';
 
 /** Things aboard her that other parts of the game know how to run. */
 export type Bench = 'galley' | 'bench' | 'laboratory';
@@ -122,6 +123,13 @@ interface Ship extends Machine {
   unseen: number;
 }
 
+/** Where somebody lies and sits up in it, on the plan of the room, and the ways to its foot and out. */
+const BED: Bed = {
+  lying: place([-1.95, 0.02, -3.2]),
+  sitting: place([-1.55, 0.56, -3.08]),
+  foot: place([1, 0, 0]),
+  room: place([0, 0, 1]),
+};
 /** Seconds to climb aboard, half of it before they are there, and the same for getting off. */
 const ENTER = 1.2;
 const LEAVE = 0.9;
@@ -776,7 +784,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
         break;
       case 'bunk':
         if (motion.speed > AT_REST && !this.course) this.cue('denied');
-        else this.yard.sleep(() => works.on.house, BUNK_MINUTES);
+        else this.yard.sleep(() => works.on.house, BUNK_MINUTES, this.berth(BED));
         break;
       case 'desk':
         this.yard.journal();

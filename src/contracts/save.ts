@@ -25,9 +25,11 @@ export type SaveSectionKey =
   | 'first_controls'
   | 'lines'
   | 'bellows'
+  | 'dreams'
   | 'bonds'
   | 'lost'
-  | 'photos';
+  | 'photos'
+  | 'suits';
 
 export interface SaveSection {
   readonly version: number;

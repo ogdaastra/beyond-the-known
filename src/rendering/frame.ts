@@ -23,6 +23,24 @@ const SAMPLES = 4;
 /** Places along the way of each point that are looked at for motion blur. */
 const TAPS = 8;
 
+/** Places round each point that are looked at where the eye is not sharp. */
+const SOFT = 12;
+/** How far apart those are at most, on a picture of 1080 lines: behind what is in the hand, and in fear. */
+const [BEHIND, RIM] = [5, 6] as const;
+
+/** What the eyes that look at the picture do to it. Each from 0 to 1. */
+export interface Seeing {
+  /** How much they see without colours, wherever it is dark. */
+  readonly rods: number;
+  /** How far fear has narrowed what they see. */
+  readonly fear: number;
+  /** How far they are set on something in their hand, with the world behind it out of focus. */
+  readonly near: number;
+  /** What bright light has left in them, and how much of it shows. */
+  readonly marks: Texture | null;
+  readonly marked: number;
+}
+
 /** The parts of three's own record of a target that say which framebuffers belong to it. */
 interface Held {
   __webglFramebuffer?: WebGLFramebuffer;
@@ -73,8 +91,18 @@ export function createFrame() {
   /** Where everything was as the picture began, and whether that is far enough away to show. */
   const trail = { value: new Matrix3() };
   const trails = { value: false };
+  const eye = { value: new Vector3() };
+  const eyes = new Vector3();
+  const marks = { value: null as Texture | null };
+  const marked = { value: 0 };
+  let kept: Texture | null = null;
+  let shown = 0;
+  /** What is held can be told from the world by its alpha. */
+  const held = { value: false };
+  /** Lines of the picture for each one of 1080. */
+  const grain = { value: 1 };
   const material = new ShaderMaterial({
-    uniforms: { image, texel, crisp, reel, trail, trails },
+    uniforms: { image, texel, crisp, reel, trail, trails, eye, marks, marked, held, grain },
     depthTest: false,
     depthWrite: false,
     toneMapped: false,
@@ -93,9 +121,25 @@ export function createFrame() {
       uniform vec2 texel;
       uniform float crisp;
       uniform vec3 reel;
+      uniform vec3 eye; // Without colours in the dark, narrowed by fear, and set on the hand.
+      uniform bool held;
+      uniform float grain;
+      uniform sampler2D marks;
+      uniform float marked;
+      // The colours of a mark in the eye, from one that has just been made to the last of it.
+      vec3 markHue(float mark) {
+        vec3 hue = mix(vec3(0.2, 0.16, 0.62), vec3(0.78, 0.12, 0.56), smoothstep(0.06, 0.3, mark));
+        hue = mix(hue, vec3(0.96, 0.42, 0.16), smoothstep(0.32, 0.56, mark));
+        return mix(hue, vec3(0.52, 0.92, 0.42), smoothstep(0.58, 0.86, mark));
+      }
       void main() {
         vec3 here;
         float still = 1.0;
+        vec2 rimAt = (at - 0.5) * vec2(1.85, 1.7);
+        // Wide open in the middle, and further out than wide.
+        float rim = eye.y > 0.0 ? eye.y * smoothstep(0.42, 1.15, length(rimAt)) : 0.0;
+        float own = held ? texture2D(image, at).a : 0.0;
+        float soft = grain * max(${BEHIND.toFixed(1)} * eye.z * (1.0 - own), ${RIM.toFixed(1)} * rim);
         if (reel.x > 0.0) {
           vec2 off = at - 0.5;
           float t = reel.z;
@@ -107,6 +151,18 @@ export function createFrame() {
           vec4 far = vec4(texture2D(image, p + apart).r, texture2D(image, p + apart * 0.5).rg, 0.0);
           vec4 near = vec4(texture2D(image, p - apart * 0.5).gb, texture2D(image, p - apart).b, 0.0);
           here = vec3(mix(far.x, far.y, 0.4), mix(far.z, near.x, 0.5), mix(near.z, near.y, 0.4));
+        } else if (soft > 0.6) {
+          // Round spots, as an eye makes them. What is held does not run out into what is behind it.
+          vec4 sum = vec4(texture2D(image, at).rgb, 1.0);
+          for (int i = 0; i < ${SOFT}; i++) {
+            float turn = float(i) * 2.399963;
+            float far = sqrt((float(i) + 0.5) / ${SOFT.toFixed(1)});
+            vec4 one = texture2D(image, at + soft * far * vec2(cos(turn), sin(turn)) * texel);
+            float part = held ? max(1.0 - abs(one.a - own), 0.001) : 1.0;
+            sum += vec4(one.rgb, 1.0) * part;
+          }
+          here = sum.rgb / sum.a;
+          still = 1.0 - min(1.0, soft / 1.5);
         } else if (trails) {
           // What is held in front of the world has left its cover in the alpha. It keeps its edges,
           // and does not rub off on what is behind it.
@@ -120,7 +176,8 @@ export function createFrame() {
           here = mix(sum.rgb / max(sum.a, 0.001), own.rgb, sum.a > 0.01 ? own.a : 1.0);
           still = max(own.a, 1.0 - min(1.0, length(way / texel) / 3.0));
         } else here = texture2D(image, at).rgb;
-        float sharp = crisp * still * (1.0 - min(1.0, reel.x * 5.0));
+        // Fear sharpens what they stare at.
+        float sharp = (crisp + 0.3 * max(0.0, eye.y - 2.0 * rim)) * still * (1.0 - min(1.0, reel.x * 5.0));
         if (sharp > 0.0) {
           vec3 n = texture2D(image, at + vec2(0.0, texel.y)).rgb;
           vec3 s = texture2D(image, at - vec2(0.0, texel.y)).rgb;
@@ -129,6 +186,22 @@ export function createFrame() {
           vec3 low = min(here, min(min(n, s), min(e, w)));
           vec3 high = max(here, max(max(n, s), max(e, w)));
           here = clamp(here + sharp * (4.0 * here - n - s - e - w), low, high);
+        }
+        if (eye.x > 0.0) {
+          // What sees in the dark knows no colours, and hardly any red. A lamp brings them back.
+          float light = dot(here, vec3(0.3, 0.59, 0.11));
+          float dim = dot(here, vec3(0.1, 0.56, 0.34));
+          here = mix(here, dim * vec3(0.84, 0.98, 1.14), 0.86 * eye.x * (1.0 - smoothstep(0.14, 0.44, light)));
+        }
+        if (rim > 0.0) here *= 1.0 - 0.62 * rim;
+        if (marked > 0.0) {
+          float mark = texture2D(marks, at).r;
+          // Darker than what is bright and brighter than what is dark, as the tired part of an eye is.
+          float shows = marked * smoothstep(0.0, 0.36, mark);
+          // Whatever burns it in outshines it for as long as it is there.
+          shows *= 1.0 - smoothstep(0.86, 0.97, dot(here, vec3(0.36, 0.54, 0.1)));
+          vec3 hue = markHue(mark);
+          here = here * mix(vec3(1.0), 0.16 + 0.62 * hue, shows) + hue * shows * 0.2;
         }
         gl_FragColor = vec4(here, 1.0);
       }`,
@@ -265,6 +338,22 @@ export function createFrame() {
       renderer.setRenderTarget(target);
       target.samples = samples;
     },
+    /** Hand on what has been drawn so far, with its distances, and go on drawing in the first. */
+    lend(renderer: WebGLRenderer, use: (drawn: WebGLRenderTarget) => void) {
+      if (!target) return;
+      const { width, height } = target;
+      whole ??= picture(true);
+      if (whole.width !== width || whole.height !== height) {
+        whole.setSize(width, height);
+        soft.setSize(Math.ceil(width / 2), Math.ceil(height / 2));
+      }
+      this.copy(renderer, whole);
+      use(whole);
+      const { samples } = target;
+      target.samples = SAMPLES;
+      renderer.setRenderTarget(target);
+      target.samples = samples;
+    },
     /**
      * Lay one more picture over what is finished. `prepare` gets all of that as it was, sharp and
      * soft, with the distances of whatever was drawn last.
@@ -301,12 +390,28 @@ export function createFrame() {
     reel(split: number, swim: number, seconds: number) {
       reels.set(split < 0.004 ? 0 : split, swim, seconds);
     },
-    /** Put the finished picture on the screen. With `smear` the world is blurred along that way. */
-    show(renderer: WebGLRenderer, smear: Matrix3 | null = null) {
+    /** What the eyes make of it. Like `reel`, only for the finished picture. */
+    see({ rods, fear, near, marks: next, marked: much }: Seeing) {
+      const least = (value: number) => (value < 0.004 ? 0 : value);
+      eyes.set(least(rods), least(fear), least(near));
+      kept = next;
+      shown = next ? much : 0;
+    },
+    /** The finished picture as it was drawn, before any eye has seen it. */
+    get picture(): Texture | null {
+      return target?.texture ?? null;
+    },
+    /** Put the finished picture on the screen. With `smear` the world is blurred along that way. `apart` says that `hold` was called. */
+    show(renderer: WebGLRenderer, smear: Matrix3 | null = null, apart = !!smear) {
       if (!target) return;
       trails.value = !!smear;
       if (smear) trail.value.copy(smear);
       reel.value.copy(reels);
+      eye.value.copy(eyes);
+      marks.value = kept;
+      marked.value = shown;
+      held.value = apart;
+      grain.value = target.height / 1080;
       image.value = target.texture;
       renderer.setRenderTarget(null);
       const reset = renderer.info.autoReset;
@@ -314,7 +419,9 @@ export function createFrame() {
       renderer.render(scene, camera);
       renderer.info.autoReset = reset;
       reel.value.x = 0;
-      trails.value = false;
+      eye.value.set(0, 0, 0);
+      marked.value = 0;
+      held.value = trails.value = false;
     },
     dispose() {
       target?.dispose();

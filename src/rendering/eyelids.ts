@@ -37,6 +37,17 @@ const waking: Moments = [
   [2.42, 0.3],
   [2.75, 1],
 ];
+/** The same for somebody whom a bad dream threw out of their sleep. */
+const starting: Moments = [
+  [0, 0],
+  [0.12, 0],
+  [0.24, 1],
+  [0.9, 1],
+  [0.98, 0.1],
+  [1.12, 0.9],
+  [1.3, 0.25],
+  [1.5, 1],
+];
 /** Seconds of a blink, and the part of it in which the lids come down. */
 const BLINK = 0.26;
 const DOWN = 0.34;
@@ -55,28 +66,32 @@ const FALLS = 0.45;
 const SQUINT = 0.3;
 /** The part of the glare that a hand before the sun takes away. Some light comes in past it. */
 const COVERED = 0.88;
+/** How much of a squint it is to come out of the dark. */
+const DAZED = 0.7;
 /** Metres in which something can stand before the sun, and seconds between two looks. */
 const SHADE = 260;
 const LOOKS = 0.2;
 
 /** How far open the eyes are, that long after they began to wake. */
-export const wakes = (time: number): number => along(waking, time);
+export const wakes = (time: number, startled = false): number =>
+  along(startled ? starting : waking, time);
 
 /** How far shut they are, that long after they winced. */
 export const winces = (time: number): number => along(wincing, time);
 
+/** How much the sun stands in the air at all, whichever way anybody looks. */
+export const sunGlare = ({
+  sun,
+  daylight,
+  cloud,
+}: Pick<SkyService, 'sun' | 'daylight' | 'cloud'>): number =>
+  ramp(sun[1], 0.02, 0.16) * ramp(daylight, 0.25, 0.8) * (1 - ramp(cloud, 0.45, 0.85));
+
 /** How much the sun dazzles somebody who looks that way, from 0 to 1, with nothing in between. */
-export function glareOf(
-  look: Vec3,
-  { sun, daylight, cloud }: Pick<SkyService, 'sun' | 'daylight' | 'cloud'>,
-): number {
+export function glareOf(look: Vec3, sky: Pick<SkyService, 'sun' | 'daylight' | 'cloud'>): number {
+  const { sun } = sky;
   const towards = look[0] * sun[0] + look[1] * sun[1] + look[2] * sun[2];
-  return (
-    ramp(towards, 0.86, 0.99) *
-    ramp(sun[1], 0.02, 0.16) *
-    ramp(daylight, 0.25, 0.8) *
-    (1 - ramp(cloud, 0.45, 0.85))
-  );
+  return ramp(towards, 0.86, 0.99) * sunGlare(sky);
 }
 
 const lids = {
@@ -129,6 +144,8 @@ export class Eyelids implements GameSystem {
   private over = false;
   private fallen = 0;
   private woke = Infinity;
+  /** Set before they wake: something tears them out of it. */
+  startled = false;
   private blinked = Infinity;
   private blinks = 0;
   private winced = Infinity;
@@ -188,6 +205,7 @@ export class Eyelids implements GameSystem {
   sleep(): void {
     if (this.still()) return;
     this.asleep = true;
+    this.startled = false;
     this.woke = Infinity;
   }
 
@@ -237,7 +255,9 @@ export class Eyelids implements GameSystem {
         this.dazzled = this.glare(services);
       }
       // Lids are quick to come down against the sun, and slow to trust it.
-      const dazzled = this.dazzled * (1 - COVERED * this.covered());
+      // Coming out of a cave into the day does the same to them.
+      const dazed = this.shaded() ? 0 : DAZED * (render.dazed ?? 0);
+      const dazzled = Math.max(dazed, this.dazzled * (1 - COVERED * this.covered()));
       const rate = dazzled > this.squint ? 7 : 2.2;
       this.squint += (dazzled - this.squint) * (1 - exp(-rate * dt));
       render.dazzle?.(this.squint < 0.01 ? 0 : this.squint);
@@ -247,7 +267,7 @@ export class Eyelids implements GameSystem {
     this.show(
       max(
         ramp(this.fallen, 0, 1),
-        1 - wakes(this.woke),
+        1 - wakes(this.woke, this.startled),
         blink * this.blinks,
         winces(this.winced),
         SQUINT * this.squint,

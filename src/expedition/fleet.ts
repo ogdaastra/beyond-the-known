@@ -5,6 +5,7 @@ import { craftClass } from './crafts';
 import { Inventory, type StackSize, slotSchema } from './inventory';
 import { FLOAT, type Traits } from './manta';
 import { Reserve } from './reserve';
+import { Life, lifeSchema, type Remnant } from './stirring/life';
 
 export const FLEET_LIMIT = 6;
 /** Charge from the film on the wings each second, while it floats. */
@@ -66,6 +67,8 @@ export const vesselSchema = z.object({
   /** Its engines as they were left, from -1 to 1, and the depth it keeps along with its course. */
   lever: z.number().min(-1).max(1).default(0),
   keeps: z.number().min(0).default(0),
+  /** What has settled in it by now. Left out, it is as it was built. */
+  life: lifeSchema.optional(),
 });
 export type VesselSave = z.infer<typeof vesselSchema>;
 
@@ -135,6 +138,12 @@ export interface Berth {
   };
 }
 
+/** The same number from 0 to 1 for the same place. */
+const lot = (n: number) => {
+  const wide = Math.sin(n * 12.9898) * 43758.5453;
+  return wide - Math.floor(wide);
+};
+
 /** One vehicle: where it is, what state it is in and what is aboard. */
 export class Vessel {
   readonly position: [number, number, number];
@@ -172,6 +181,8 @@ export class Vessel {
   keeps = 0;
   /** What its claw holds on the way to the hold. There is always room kept for it. */
   claw: readonly ItemAmount[] = [];
+  /** What is becoming of it. Only a hull that is out in the sea by itself has any. */
+  readonly life: Life | null;
 
   constructor(
     readonly id: number,
@@ -188,6 +199,8 @@ export class Vessel {
     // One module to a bay, whatever pile it came from.
     this.bays = new Inventory(definition.bays, () => 1);
     this.traits = stock(definition);
+    const [x, , z] = position;
+    this.life = definition.craft === 'manta' ? new Life(lot(id + x * 0.71 + z * 1.37)) : null;
   }
 
   get name(): string {
@@ -266,6 +279,8 @@ export function bedUnder(
 /** Every vehicle the player has built, and the rules for fitting them out. No scene state. */
 export class Fleet {
   readonly vessels: Vessel[] = [];
+  /** What got away from a hull that was lost, for as long as it has no other. */
+  remnant: Remnant | null = null;
   /** Set by whoever knows where the docks are. */
   berths: () => readonly Berth[] = () => [];
 
@@ -343,7 +358,20 @@ export class Fleet {
                   ? 'Take its modules out first.'
                   : null;
   }
+  /** Whatever lived in a hull leaves it, and stays with whoever flew it. */
+  lose({ life }: Vessel): void {
+    const left = life?.flee();
+    if (left && left.company >= (this.remnant?.company ?? 0)) this.remnant = left;
+  }
+  /** It goes over into the next one that they lay a hand on. Returns whether there was any. */
+  settleIn({ life, broken }: Vessel): boolean {
+    if (!life || broken || !this.remnant) return false;
+    life.take(this.remnant);
+    this.remnant = null;
+    return true;
+  }
   remove(vessel: Vessel): void {
+    this.lose(vessel);
     this.vessels.splice(this.vessels.indexOf(vessel), 1);
   }
 
@@ -478,11 +506,15 @@ export class Fleet {
       held: vessel.held,
       lever: vessel.lever,
       keeps: vessel.keeps,
+      ...((vessel.life?.company || vessel.life?.scrapes.length) && {
+        life: vessel.life.capture(),
+      }),
     }));
   }
 
-  restore(saved: readonly VesselSave[]): void {
+  restore(saved: readonly VesselSave[], remnant: Remnant | null = null): void {
     this.vessels.length = 0;
+    this.remnant = remnant;
     for (const data of saved) {
       const definition = this.definitions.get(data.vehicle);
       if (!definition) continue;
@@ -507,6 +539,7 @@ export class Fleet {
       Object.assign(vessel.circuits, data.circuits);
       vessel.leaks.push(...data.leaks);
       vessel.decor.push(...data.decor);
+      if (data.life) vessel.life?.restore(data.life);
       this.vessels.push(vessel);
     }
   }

@@ -8,6 +8,7 @@ import {
   Vector3,
   type BufferGeometry,
   type MeshLambertMaterial,
+  type SkinnedMesh,
 } from 'three';
 import {
   audioCueId,
@@ -22,6 +23,9 @@ import {
   type InteractionVerb,
   type ItemId,
   type MovementMode,
+  type PhysicsService,
+  type Shower,
+  type ShowerHead,
   type Unsubscribe,
   type Vec2,
   type Vec3,
@@ -43,12 +47,17 @@ import { Legs } from './legs';
 import type { PlayerMotion } from './momentum';
 import { Marks } from './marks';
 import type { GestureName } from './moves';
-import { blank, gripped } from './pose';
+import { blank, gripped, railIn } from './pose';
 import { diving, Mask, type Shore } from './mask';
 import { WIPES } from './mask-moves';
 import type { Lungs } from './respiration';
 import { lensed } from './snared';
+import { Rinse } from './rinse';
 import { clamp, smooth, Spring } from './springs';
+import { Stowaway } from './stowaway';
+import { SuitCloth } from './suit-cloth';
+import type { Limb } from './suit-marks';
+import type { SuitWear } from './suit-wear';
 import { backlit, covers, SunShade } from './sun-shade';
 import { torso } from './torso';
 import { Wrist, type WristServices } from './wrist';
@@ -59,7 +68,7 @@ type KitServices = Omit<WristServices, 'render' | 'input'> & {
   input: Pick<GameServices['input'], 'isDown' | 'wasPressed'> &
     Partial<Pick<GameServices['input'], 'bindings' | 'once'>>;
 } & Partial<Pick<GameServices, 'physics'>> & {
-    world?: Pick<GameServices['world'], 'sampleWater' | 'heightAt'>;
+    world?: Pick<GameServices['world'], 'sampleWater' | 'heightAt' | 'groundAt'>;
   };
 
 /** Hand work in progress. `stroke` runs 0 to 1 for each swing or pull. */
@@ -142,10 +151,16 @@ export interface KitOptions {
   readonly fins?: () => boolean;
   /** What they wear on their body, by the name of the item, or null for the suit they came in. */
   readonly suit?: () => string | null;
+  /** What their suits go through, and what those show of it. */
+  readonly wears?: SuitWear;
+  /** The hand shower that they rinse them with, as it looks in a hand. */
+  readonly shower?: ShowerHead;
   /** How much the view may move by itself, from 0 to 1. An arm that holds a picture up does the same. */
   readonly share?: () => number;
   /** They have something to read right before them, and their hands go down out of the way. */
   readonly lowered?: () => boolean;
+  /** They lie in a bunk and have only just come round. Whatever they carry lies somewhere else. */
+  readonly abed?: () => boolean;
   /** Where on an animal their hand lies while they stroke it, or null. */
   readonly stroked?: () => Vec3 | null;
   /** Seconds until they are through the door of a vehicle that they climb into, or null. */
@@ -160,7 +175,14 @@ export interface KitOptions {
   readonly sun?: () => { readonly way: Vec3; readonly glare: number } | null;
   /** They have looked into it for too long, and wince. */
   readonly winces?: () => void;
+  /** What a line meets of the hulls lying about, whose real shape no collider has, or null. */
+  readonly hulls?: PhysicsService['raycast'];
+  /** The colour of what has come along on the back of their glove, or null. */
+  readonly stowaway?: () => Vec3 | null;
 }
+
+const rouses = (hands: { readonly job: { readonly name: string } | null } | null): boolean =>
+  hands?.job?.name === 'rouse';
 
 const verbs: Partial<Record<InteractionVerb, GestureName>> = {
   use: 'press',
@@ -232,6 +254,13 @@ export class FirstPersonKit implements GameSystem {
   private wrist: Wrist | null = null;
   private instruments: Instruments | null = null;
   private sleeve: MeshLambertMaterial | null = null;
+  /** What the suit is made of, and how much of what it went through there is to see. */
+  private cloth: SuitCloth | null = null;
+  private readonly cut: MeshLambertMaterial[] = [];
+  private fresh: readonly [MeshLambertMaterial, MeshLambertMaterial] | null = null;
+  private dons = -1;
+  private shows = 1;
+  private air = 1;
   private props: Readonly<
     Record<'cell', Mesh> & { find: Mesh<BufferGeometry, MeshLambertMaterial> }
   > | null = null;
@@ -240,6 +269,8 @@ export class FirstPersonKit implements GameSystem {
   private readonly finds = new Map<Find['shape'], BufferGeometry>();
   private readonly body = new Body();
   private readonly feeler = new Feeler();
+  private strokes = false;
+  private readonly stowaway = new Stowaway();
   private readonly shade = new SunShade();
   /** The way to the sun, in the space of the hands. */
   private readonly sun = new Vector3();
@@ -296,6 +327,8 @@ export class FirstPersonKit implements GameSystem {
   /** What they eat, drink, breathe or put on a wound. */
   private byHand: ByHand | null = null;
   private marks: Marks | null = null;
+  /** A hand shower, on whatever they have on. */
+  private rinse: Rinse | null = null;
   /** At work on something that they hold the key for. */
   private toiling = false;
   /** They hold a tool to some work, so there is nothing else in their hands. */
@@ -330,6 +363,10 @@ export class FirstPersonKit implements GameSystem {
   get motion(): BodyMotion {
     return this.body.motion;
   }
+  /** What their suits have been through. */
+  get wears(): SuitWear | undefined {
+    return this.options.wears;
+  }
   /** The window of their mask, for whatever is on the glass. */
   get pane(): Mask['pane'] | null {
     return this.mask?.pane ?? null;
@@ -345,6 +382,10 @@ export class FirstPersonKit implements GameSystem {
     if (!hands?.vacant(0) || this.owed || this.climbs || wrist?.raise || this.engaged) return false;
     return this.play('flinch');
   }
+  /** Coming round: a hand comes up, is looked at, and rubs the sleep out of an eye. */
+  rouse(): boolean {
+    return this.play('rouse', true);
+  }
   /**
    * Use up something of theirs by hand. `land` takes it and does them good, which is never later
    * than a moment from now. `now` is for somebody who cannot wait even for that, and `danger` for
@@ -353,6 +394,21 @@ export class FirstPersonKit implements GameSystem {
   help(item: ItemId, land: () => void, haste?: { now?: boolean; danger?: boolean }): void {
     if (this.byHand) this.byHand.use(item, land, haste);
     else land();
+  }
+  /** Take that shower off its hook and rinse their suit. Says whether they do. */
+  wash(at: Shower): boolean {
+    const { rinse, hands, engaged } = this;
+    if (!rinse || !hands || engaged || this.change) return false;
+    const job = hands.job?.name;
+    const free = (!job || BRIEF.has(job)) && !this.byHand?.busy;
+    if (!rinse.take(at, this.still, free)) return false;
+    this.aim.fromArray(at.hook);
+    this.aimed = true;
+    return true;
+  }
+  /** The shower that they have off its hook. */
+  get washing(): Shower | null {
+    return this.rinse?.off ?? null;
   }
   /** Whatever their hands have begun does them good at once, and they are free again. */
   hurry(): void {
@@ -378,6 +434,23 @@ export class FirstPersonKit implements GameSystem {
     return (this.wrist?.raise ?? 0) > 0;
   }
 
+  /** How far the bracelet is up before their eyes, from 0 to 1. */
+  get raised(): number {
+    return this.wrist?.raise ?? 0;
+  }
+
+  /** Where the middle of a rail in that hand would be, as their eyes see it. Only if it is seen. */
+  hold(side: 0 | 1, out: Matrix4): boolean {
+    const { hands } = this;
+    const eyes = this.kit?.hands.parent;
+    if (!hands || !eyes || !this.seen) return false;
+    const { palm } = hands.arms[side].model;
+    palm.updateWorldMatrix(true, false);
+    out.copy(eyes.matrixWorld).invert().multiply(palm.matrixWorld);
+    railIn(out, side ? 1 : -1);
+    return true;
+  }
+
   private get still(): boolean {
     return this.options.reducedMotion();
   }
@@ -393,9 +466,17 @@ export class FirstPersonKit implements GameSystem {
     // The light of the bracelet falls on the arm that wears it.
     const sleeve = (this.sleeve = material.clone());
     backlit(sleeve, this.dark, this.sun);
-    this.hands = new Hands(material, sleeve);
+    const cloth = (this.cloth = new SuitCloth());
+    const cut = (from: MeshLambertMaterial, limb: Limb, fresh = false) => {
+      const made = cloth.cut(from, limb, fresh);
+      this.cut.push(made);
+      return made;
+    };
+    this.hands = new Hands(cut(material, 'right-arm'), cut(sleeve, 'left-arm'));
+    this.fresh = [cut(sleeve, 'left-arm', true), cut(material, 'right-arm', true)];
     const [left, right] = this.hands.arms;
     hands.add(left.root, right.root);
+    left.model.palm.add(this.stowaway.mesh);
     this.marks = new Marks(left, sleeve);
     const { supplies } = this.options;
     const say = (cue: string) => {
@@ -405,10 +486,15 @@ export class FirstPersonKit implements GameSystem {
       this.byHand = new ByHand(this.hands, supplies, this.marks, say);
       services.render.add(supplies.sample, 'viewmodel');
     }
-    this.trunk = new Mesh(torso(this.clothes), material);
+    const trunk = (this.trunk = new Mesh(torso(this.clothes), cut(material, 'trunk')));
     this.trunk.name = 'suit';
-    body.add(this.trunk);
-    this.legs = new Legs(body, material);
+    body.add(trunk);
+    this.legs = new Legs(body, [cut(material, 'left-leg'), cut(material, 'right-leg')]);
+    const { wears, shower } = this.options;
+    if (wears && shower) {
+      this.rinse = new Rinse(this.hands, wears, shower, material, say);
+      hands.add(this.rinse.among);
+    }
     const { heldLight } = services.render;
     if (heldLight) this.cabin = new CabinLight(heldLight);
     const { senses } = this.options;
@@ -428,7 +514,12 @@ export class FirstPersonKit implements GameSystem {
       find: new Mesh<BufferGeometry, MeshLambertMaterial>(this.shapeOf('stone'), material.clone()),
     };
     this.props.find.name = 'held-find';
-    if (this.cabin) root.add(this.cabin.sample(this.props.find));
+    const made = [
+      this.props.find,
+      trunk,
+      right.model.mesh as SkinnedMesh<BufferGeometry, MeshLambertMaterial>,
+    ];
+    for (const one of this.cabin ? made : []) root.add(this.cabin?.sample(one) ?? one);
     for (const prop of Object.values(this.props)) {
       prop.position.set(0.036, 0.002, -0.03);
       prop.visible = false;
@@ -462,9 +553,11 @@ export class FirstPersonKit implements GameSystem {
     const look = suitLook(this.options.suit?.());
     if (look === this.clothes) {
       if (change && !change.update()) this.change = null;
+      if (!this.change) this.display(dt);
       return;
     }
-    if (!hands || !this.trunk) return;
+    const { fresh } = this;
+    if (!hands || !this.trunk || !fresh) return;
     change?.finish();
     this.change = null;
     const slow = this.placed && sees && !this.still;
@@ -478,13 +571,41 @@ export class FirstPersonKit implements GameSystem {
       this.trunk.geometry = torso(look);
     };
     if (slow) {
-      this.change = new Change(hands, look, rest, (cue) => {
+      this.change = new Change(hands, look, fresh, rest, (cue) => {
         this.services?.bus?.emit('audio:cue', { cue: audioCueId(cue), position: null });
       });
       return;
     }
     hands.dress(look);
     rest();
+  }
+
+  /** What the suit that they have on has been through. On another one it comes up as they look. */
+  private display(dt: number): void {
+    const { cloth, options } = this;
+    const { wears } = options;
+    if (!cloth || !wears) return;
+    wears.don(options.suit?.() ?? null);
+    if (wears.dons !== this.dons) {
+      this.dons = wears.dons;
+      this.shows = this.placed ? 0 : 1;
+    }
+    this.shows = Math.min(1, this.shows + dt / 1.6);
+    this.air += (Number(!this.wet) - this.air) * (1 - Math.exp(-6 * dt));
+    cloth.update(wears.marks, smooth(this.shows), this.air);
+  }
+  /** Whatever they do now leaves its mark on it. */
+  private weather(dt: number, feet: Vec3 | null): void {
+    const { options, services, body, feeler } = this;
+    if (!options.wears || !services) return;
+    const { position, rotation } = services.render.camera;
+    options.wears.update(
+      {
+        ...{ dt, feet, motion: body.motion, eye: position, yaw: rotation.y },
+        ...{ course: body.course, under: this.wet, palms: feeler.palms },
+      },
+      services,
+    );
   }
 
   /** They pull another suit on, or are about to, and the wrist has to go down for that. */
@@ -513,6 +634,18 @@ export class FirstPersonKit implements GameSystem {
     });
     this.body.motion.tip = byHand.tilt;
   }
+  /** Fresh water over it, for as long as they stand there and nothing else needs a hand. */
+  private bathe(dt: number, free: boolean): void {
+    const { rinse, services, level, body } = this;
+    if (!rinse || !services || dt <= 0) return;
+    const { camera, heldLight } = services.render;
+    rinse.update({
+      ...{ dt, free, still: this.still, eye: camera.position, light: heldLight?.sky },
+      up: this.look.set(0, 1, 0).applyQuaternion(level.copy(camera.quaternion).invert()),
+      toView: (point, out) => this.toView(point, out),
+    });
+    body.motion.tip += rinse.tilt;
+  }
 
   private listen({ bus, clock }: KitServices): void {
     if (!bus) return;
@@ -528,6 +661,7 @@ export class FirstPersonKit implements GameSystem {
       }),
       // The hand and the sound of something that does not give belong together.
       bus.on('audio:cue', ({ cue }) => {
+        if (cue === 'trap_bite') this.options.wears?.shutOn();
         if (!cue.startsWith('held_') || this.hands?.job?.name === 'tug') return;
         if (this.play('tug', true)) this.point();
       }),
@@ -563,6 +697,7 @@ export class FirstPersonKit implements GameSystem {
       }),
       bus.on('save:loaded', () => {
         this.byHand?.forget();
+        this.rinse?.forget();
         this.body.forget();
         this.hands?.forget();
         this.instruments?.forget();
@@ -706,10 +841,24 @@ export class FirstPersonKit implements GameSystem {
         stroke: motion.stroke,
         toView: (point, out) => this.toView(point, out),
       },
-      services.physics,
+      this.solids,
     );
     motion.touches = feeler.touches;
     motion.touch = feeler.force;
+  }
+
+  /** What a hand can find: whatever is solid, and the skin of a hull where its own shape is. */
+  private readonly solids: Pick<PhysicsService, 'raycast'> = {
+    raycast: (from, way, metres, groups) => {
+      const hit = this.services?.physics?.raycast(from, way, metres, groups) ?? null;
+      // Nobody braces against what only looks solid.
+      if (groups?.includes('static')) return hit;
+      return this.options.hulls?.(from, way, hit?.distance ?? metres, groups) ?? hit;
+    },
+  };
+  /** Where their hands lie on something now. */
+  get palms(): readonly { readonly at: Vector3; readonly normal: Vector3 }[] {
+    return this.feeler.palms.filter(({ landed }) => landed);
   }
 
   /** Whoever looks into the sun for long holds a hand before it. `may` is whether they have one. */
@@ -769,7 +918,7 @@ export class FirstPersonKit implements GameSystem {
       return;
     }
     this.show(!away);
-    hands.arms[1].root.visible = true;
+    hands.arms[1].root.visible = !options.abed?.();
 
     const {
       stroke,
@@ -823,6 +972,14 @@ export class FirstPersonKit implements GameSystem {
     this.atWork = this.toiling || used;
     // Nobody presses something and pulls at it with the same hand.
     if (working && hands.job?.name === 'press') hands.drop();
+    this.stowaway.update(
+      ...([dt, clock.elapsed, still, options.stowaway?.() ?? null] as const),
+      hands.arms[0].model.mesh.geometry,
+    );
+    // A hand can be laid on something that never asked for it.
+    const strokes = !!options.stroked?.();
+    if (strokes && !this.strokes && hands.job?.name !== 'pet') this.reach('pet', true);
+    this.strokes = strokes;
     // Nor strokes an animal that has gone.
     if (hands.job?.name === 'pet' && options.stroked && !options.stroked()) hands.release();
     const masked = this.dress(step, swims, free && !climbing && !scans, using || working);
@@ -835,14 +992,19 @@ export class FirstPersonKit implements GameSystem {
     this.wear(step, !away, idle && !clings?.on);
     // Whoever rides on something lets go of it with one hand, and never with both.
     this.useUp(step, idle && door === null, !!clings?.on, !away);
+    const bathes = idle && door === null && !clings?.on;
     if (step > 0 && !still) this.errands(step, free && !climbing && !masked, swims);
 
     wrist?.update(
       dt,
-      free && !climbing && !masked,
+      // Nobody is told about the weather before their eyes are open.
+      free && !climbing && !masked && !options.abed?.(),
       still,
       motion.landed,
-      (!!this.mask?.work && hands.grips[0] > 0.5) || !!this.byHand?.both || this.changing,
+      (!!this.mask?.work && hands.grips[0] > 0.5) ||
+        !!this.byHand?.both ||
+        !!this.rinse?.busy ||
+        this.changing,
     );
     const loose = !still && !this.engaged && !within && !own?.motion.edge && !clings?.on;
     this.cover(
@@ -860,10 +1022,11 @@ export class FirstPersonKit implements GameSystem {
         !drive?.swapping &&
         !reloading &&
         !options.lowered?.() &&
+        !options.abed?.() &&
         motion.stroke < 0.5,
       mode !== 'airborne' && motion.run < 0.6,
     );
-    this.feelRound(step, loose && !options.lowered?.());
+    this.feelRound(step, loose && !options.lowered?.() && !options.abed?.());
     if (clings && !clings.among.parent) this.veil.parent?.add(clings.among);
     clings?.pose(step, (point, out) => this.toView(point, out));
     const rests = clings?.rests ?? this.feeler.palms;
@@ -908,6 +1071,8 @@ export class FirstPersonKit implements GameSystem {
       clench,
     });
     this.attach();
+    // The water comes from where the hands are in this very frame.
+    this.bathe(step, bathes);
     // Once their mask is done with, the pull starts when their hands are back on the grips.
     this.owed = !!this.mask?.work || (this.owed && !!drive && !using && hands.full < 0.9);
     this.pull(drive?.model ?? null, hands.full);
@@ -926,6 +1091,7 @@ export class FirstPersonKit implements GameSystem {
         (1 - 0.75 * hands.sighted),
     );
     this.block();
+    this.weather(step, within ? null : (own?.feet ?? null));
     this.read(step, ready);
     this.stand(step, own?.feet ?? null, within !== null);
   }
@@ -999,6 +1165,7 @@ export class FirstPersonKit implements GameSystem {
     this.path.known = false;
     this.shade.forget();
     this.block();
+    this.weather(dt, null);
     const helm = away ? null : (options.handles?.() ?? null);
     if (helm && !still) {
       const presses = input.wasPressed('lamp') || input.wasPressed('use_equipment');
@@ -1147,11 +1314,12 @@ export class FirstPersonKit implements GameSystem {
       if (queued.name === 'stow') {
         this.takeUp();
         this.reach('stow');
+        if (this.aimed) this.options.wears?.took(this.aim.toArray(), services.world);
       } else this.play(queued.name);
     }
 
     // Somebody who reads something in front of them is not idle, and wants to see all of it.
-    const reads = !!this.options.lowered?.();
+    const reads = !!this.options.lowered?.() || !!this.options.abed?.();
     const standing = !swims && !reads && motion.mode === 'walking' && motion.pace < 0.05;
     this.idle =
       standing && free && !hands.job && !wrist?.raise && !this.shade.held ? this.idle + dt : 0;
@@ -1318,8 +1486,9 @@ export class FirstPersonKit implements GameSystem {
     kit.hands.rotation.set(y * amount + pitch, x * amount + yaw, x * 0.4 * amount);
     const { mask, hands, wrist, options } = this;
     // The mask does not go down with them, so nothing keeps them from it.
-    const needed = using || !!wrist?.raise || !!mask?.work || mask?.phase === 'wipe';
-    const away = !!options.lowered?.() && !needed;
+    const needed =
+      using || !!wrist?.raise || !!mask?.work || mask?.phase === 'wipe' || rouses(hands);
+    const away = (!!options.lowered?.() || !!options.abed?.()) && !needed;
     this.low += (Number(away) - this.low) * (still ? 1 : 1 - Math.exp(-7 * dt));
     const down = LOWERED * this.low * (1 - Math.max(...(hands?.grips ?? [0])));
     kit.hands.position.set(0, z * amount - down, 0);
@@ -1337,7 +1506,7 @@ export class FirstPersonKit implements GameSystem {
     if (!kit || !legs || !services) return;
     const { camera } = services.render;
     const { motion } = body;
-    kit.body.visible = camera.rotation.x < DOWN && this.seen;
+    kit.body.visible = camera.rotation.x < DOWN && this.seen && !this.options.abed?.();
     if (!kit.body.visible) return;
     legs.course.copy(body.course);
     legs.update({
@@ -1364,9 +1533,12 @@ export class FirstPersonKit implements GameSystem {
     this.instruments?.dispose();
     this.change?.finish();
     this.byHand?.forget();
+    this.rinse?.dispose();
+    this.rinse = null;
     this.marks?.dispose();
     if (this.options.supplies) this.services?.render.remove(this.options.supplies.sample);
     this.wrist?.dispose();
+    this.stowaway.dispose();
     this.hands?.dispose();
     this.legs?.dispose();
     this.trunk?.removeFromParent();
@@ -1378,6 +1550,9 @@ export class FirstPersonKit implements GameSystem {
     this.props?.find.material.dispose();
     for (const shape of this.finds.values()) shape.dispose();
     this.finds.clear();
+    for (const made of this.cut.splice(0)) made.dispose();
+    this.cloth?.dispose();
+    this.cloth = this.fresh = null;
     this.sleeve?.dispose();
     this.veil.removeFromParent();
     this.veil.material.dispose();

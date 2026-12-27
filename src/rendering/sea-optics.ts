@@ -212,10 +212,12 @@ export const seaOptics = `
     return vec3(0.13, 0.24, 0.23) * seaGlarePower * light;
   }
   ${roomOptics}
+  // The part of the light on the way that an eye makes out. Less in a cave, for one fresh from the day.
+  float seaFound = 1.0;
   // Anything seen from under the water, through \`path\` metres of it.
   vec3 seaSee(vec3 seen, vec3 ray, float path, float depth) {
     vec3 left = exp(-seaEyeLoss * path);
-    vec3 all = seen * left + seaVeil(ray, path, depth) * (1.0 - left) + seaShafts(ray, path, depth)
+    vec3 all = seen * left + seaFound * seaVeil(ray, path, depth) * (1.0 - left) + seaShafts(ray, path, depth)
       + seaGlare(ray, path);
     return seaGlowCount > 0 ? all + seaHalo(ray, path) : all;
   }

@@ -27,10 +27,13 @@ import {
   Batch,
   beamFrom,
   doorLeaf,
+  fill,
+  type Layer,
   layers,
   modelOf,
-  type Layer,
   type ModelShop,
+  passageLamps,
+  passageRoom,
 } from './habitat-models';
 import { beneath, legsOf, type Leg } from './habitat-legs';
 import { CEILING, DOOR_HALF, floorAt, indoors, spin, type Rect } from './habitat-shapes';
@@ -38,9 +41,11 @@ import { OVER, type Ground, type Habitats, type Home, type Piece } from './habit
 import { Dressing, DressingShapes } from './home-dressing';
 import { HomeFigures, type Menagerie } from './home-figures';
 import { YOUNG } from './home-life';
+import type { Glazing } from './window-self';
 import { WHOLE } from './reef/age';
 import { coatOf, weathered, wiped } from './reef/film';
 import type { Panel } from './wall-shape';
+import { hasShower, showerLoose, showerPlace } from './shower';
 
 const Y = new Vector3(0, 1, 0);
 const leafSide = Math.PI;
@@ -141,6 +146,7 @@ export class HabitatPaint {
     fog: false,
   });
   readonly leaf = doorLeaf();
+  readonly shower = showerLoose().bakeRoom(passageLamps(1.4), fill, passageRoom);
   readonly sprout = sprout();
   readonly fish = fish();
   /** The planet's hour, by which the hulls are grown over. */
@@ -155,7 +161,8 @@ export class HabitatPaint {
   dispose(): void {
     this.dressing.dispose();
     for (const part of [this.hull, this.glass, this.shade, this.beam, this.water]) part.dispose();
-    for (const shape of [this.leaf, this.sprout, this.fish, this.surface]) shape.dispose();
+    for (const shape of [this.leaf, this.shower, this.sprout, this.fish, this.surface])
+      shape.dispose();
   }
 }
 
@@ -190,11 +197,15 @@ export class HomeView {
   private readonly lamps = interiorMaterial(this.clearance);
   private readonly meshes: Mesh[] = [];
   private doors: InstancedMesh | null = null;
+  private showers: InstancedMesh | null = null;
   private plants: InstancedMesh | null = null;
   private shoal: InstancedMesh | null = null;
   private beams: Mesh | null = null;
   private readonly pools = new Map<number, Mesh>();
   private locks: readonly Piece[] = [];
+  private baths: readonly Piece[] = [];
+  /** The one whose shower is in somebody's hand. */
+  private bathing: Piece | null = null;
   private beds: readonly Piece[] = [];
   private tanks: readonly Piece[] = [];
   private readonly light = new Color(1, 1, 1);
@@ -226,6 +237,19 @@ export class HomeView {
       home,
     );
     this.figures = new HomeFigures(render, habitats, home, () => paint.menagerie);
+  }
+
+  /** For whoever sees themselves in one of its windows. */
+  get glazing(): Glazing {
+    const mesh = (name: string) => this.meshes.find((each) => each.name === name) ?? null;
+    return {
+      root: this.root,
+      cabin: mesh('habitat-cabin'),
+      lamps: mesh('habitat-glow'),
+      glass: mesh('habitat-glass'),
+      light: this.light,
+      lamp: this.lamp,
+    };
   }
 
   /** What its walls are painted with: the light in there, and how far the air is clear. */
@@ -261,8 +285,8 @@ export class HomeView {
     this.render.remove(this.root);
     this.dressing.clear();
     for (const mesh of this.meshes.splice(0)) mesh.geometry.dispose();
-    for (const batch of [this.doors, this.plants, this.shoal]) batch?.dispose();
-    this.doors = this.plants = this.shoal = null;
+    for (const batch of [this.doors, this.showers, this.plants, this.shoal]) batch?.dispose();
+    this.doors = this.showers = this.plants = this.shoal = null;
     this.beams = null;
     this.pools.clear();
     this.root.clear();
@@ -341,6 +365,7 @@ export class HomeView {
     this.place('habitat-shade', this.shadow(pieces, ground), paint.shade);
 
     this.locks = pieces.filter((piece) => habitats.shape(piece).door);
+    this.baths = pieces.filter((piece) => hasShower(habitats.module(piece.module).shape));
     this.beds = pieces.filter((piece) => habitats.module(piece.module).shape === 'planter');
     this.tanks = pieces.filter((piece) => habitats.module(piece.module).shape === 'tank');
     const many = (
@@ -358,6 +383,9 @@ export class HomeView {
       return mesh;
     };
     this.doors = many('habitat-doors', paint.leaf, this.locks.length * 4, this.sliding);
+    this.showers = many('habitat-showers', paint.shower, this.baths.length);
+    this.bathing = null;
+    this.hangUp();
     this.plants = many('habitat-plants', paint.sprout, this.beds.length * sprouts.length);
     this.shoal = many('habitat-shoal', paint.fish, this.tanks.length * SHOAL);
     for (let n = 0; n < this.tanks.length * SHOAL; n++)
@@ -388,6 +416,18 @@ export class HomeView {
     this.figures.rebuild(pieces);
     this.dressing.rebuild(pieces);
     this.render.add(this.root, 'world');
+  }
+
+  /** Every hand shower on its hook, except for one that is in use. */
+  private hangUp(): void {
+    const { showers, habitats, local, work } = this;
+    if (!showers) return;
+    for (const [n, piece] of this.baths.entries()) {
+      showerPlace(habitats.module(piece.module).shape, local);
+      if (piece === this.bathing) local.scale(this.size.setScalar(0));
+      showers.setMatrixAt(n, work.multiplyMatrices(this.matrix(piece), local));
+    }
+    showers.instanceMatrix.needsUpdate = true;
   }
 
   /** Something inside was changed by hand. The walls are as they were. */
@@ -691,6 +731,8 @@ export class HomeView {
       readonly filling?: Piece | undefined;
       growth(piece: Piece): number;
       charging(piece: Piece): Charging;
+      /** Whose shower is off its hook. */
+      readonly bathing?: Piece | null;
     },
   ): void {
     this.clearance.value = state.inside ? INDOORS : OUTDOORS;
@@ -712,6 +754,11 @@ export class HomeView {
       eye: state.eye,
     });
     const { doors, plants, shoal } = this;
+    const { bathing = null } = state;
+    if (bathing !== this.bathing) {
+      this.bathing = bathing;
+      this.hangUp();
+    }
     if (doors) {
       for (const [n, piece] of this.locks.entries()) {
         const lock = state.lock(piece);
