@@ -72,9 +72,10 @@ export class Herd {
     return own;
   }
 
-  /** `count` of them were written this frame. */
-  show(count: number): void {
-    const { mesh, live, move } = this;
+  /** `written` of them were written this frame. Those that there was no room for are not drawn. */
+  show(written: number): void {
+    const { mesh, live, move, most } = this;
+    const count = Math.min(written, most);
     mesh.count = count;
     mesh.visible = count > 0;
     if (!count) return;

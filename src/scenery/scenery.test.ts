@@ -1,4 +1,11 @@
-import { InstancedMesh, Matrix4, PerspectiveCamera, type Material, type Object3D } from 'three';
+import {
+  InstancedMesh,
+  Matrix4,
+  PerspectiveCamera,
+  Vector3,
+  type Material,
+  type Object3D,
+} from 'three';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ColliderDesc, GameServices, Vec3 } from '../contracts';
 import { kinds } from './kinds';
@@ -180,5 +187,48 @@ it('draws what is nearest first, so that it hides the rest before that is painte
     }
   }
   expect(compared).toBeGreaterThan(50);
+  scenery.dispose();
+});
+
+it('grows on something that was built, with what lives about it, and lets go of it again', () => {
+  const { scenery, drawn, camera } = mount('high');
+  const at: Vec3 = [camera.position.x, -12, camera.position.z - 6];
+  expect(scenery.neighbours(at)).toBeNull();
+  // It is in no hurry to draw what changes this slowly.
+  const settle = () => {
+    for (let i = 0; i < 100; i++) scenery.update(0);
+  };
+  settle();
+  const about = scenery.neighbours(at);
+  const [name, count = 0] = [...(about ?? [])].sort((a, b) => b[1] - a[1])[0] ?? [];
+  if (!name) throw new Error('Nothing grows there');
+  expect(count).toBeGreaterThan(0);
+  const lodger = scenery.lodger(name);
+  expect(lodger?.weight).toBeGreaterThan(0);
+  expect(scenery.lodger('nothing of the kind')).toBeNull();
+
+  // How many of them there are at that very height, which none on the ground is.
+  const rows = new Float32Array(
+    [0, 1, 2].flatMap((i) => [...new Matrix4().makeTranslation(at[0] + i, -11.5, at[2]).elements]),
+  );
+  const onIt = () => {
+    const matrix = new Matrix4();
+    return drawn.flatMap((mesh) => {
+      if (!(mesh instanceof InstancedMesh) || !mesh.name.startsWith(`scenery-${name}`)) return [];
+      return [...Array(mesh.count).keys()].filter((i) => {
+        mesh.getMatrixAt(i, matrix);
+        return matrix.elements[13] === -11.5;
+      });
+    }).length;
+  };
+  scenery.graft('1:1', new Map([[name, rows]]), at);
+  settle();
+  expect(onIt()).toBe(3);
+  expect(scenery.about(new Vector3(...at), 2).length).toBeGreaterThan(0);
+  // It does not count as one of its own neighbours.
+  expect(scenery.neighbours(at)).toEqual(about);
+  scenery.graft('1:1', null, at);
+  settle();
+  expect(onIt()).toBe(0);
   scenery.dispose();
 });
