@@ -19,9 +19,13 @@ concurrency:
 
 permissions:
   contents: read
+  # For the setup step, to see whether a push to main was already tested on its pull request.
+  pull-requests: read
+  checks: read
 
 # Several jobs side by side, because one after the other they take far longer than two minutes.
-# Lint and the unit tests are the slow ones, so each is also split over three machines.
+# Lint and the unit tests are the slow ones, so each is also split over several machines. The aim
+# is under two minutes from the push to the required check.
 jobs:
   style:
     name: ${{ matrix.part.name }}
@@ -34,19 +38,23 @@ jobs:
         part:
           - name: Types and formatting
             run: |
+              npm run typecheck & types=$!
               failed=0
-              npm run typecheck || failed=1
               npm run format:check || failed=1
+              wait $types || failed=1
               exit $failed
-          - name: Lint the game
-            run: npx eslint src --max-warnings 0 --concurrency 4
+          # The biggest folder by far has a machine of its own.
+          - name: Lint the expedition
+            run: npx eslint src/expedition --max-warnings 0 --concurrency 4
+          - name: Lint the rest of the game
+            run: npx eslint src --ignore-pattern 'src/expedition/**' --max-warnings 0 --concurrency 4
           # Everything but src, so a new folder is linted without being named here.
           - name: Lint the tools and tests
             run: npx eslint . --ignore-pattern 'src/**' --max-warnings 0 --concurrency 4
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # the next step compares with the base branch
+          fetch-depth: 2 # the next step compares with the commit before
       - uses: ./.github/actions/setup
         id: setup
       - name: ${{ matrix.part.name }}
@@ -54,24 +62,24 @@ jobs:
         run: ${{ matrix.part.run }}
 
   units:
-    name: Unit tests and content (${{ matrix.shard }}/3)
+    name: Unit tests and content (${{ matrix.shard }}/5)
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 4
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          fetch-depth: 2
       - uses: ./.github/actions/setup
         id: setup
       - run: npm run validate
         if: matrix.shard == 1 && steps.setup.outputs.code == 'true'
       # Vitest deals the test files over the shards, so every file runs on exactly one of them.
-      - run: npm run test -- --shard=${{ matrix.shard }}/3
+      - run: npm run test -- --shard=${{ matrix.shard }}/5
         if: steps.setup.outputs.code == 'true' && !cancelled()
 
   game:
@@ -82,7 +90,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          fetch-depth: 2
       - uses: ./.github/actions/setup
         id: setup
       - run: npm run build
