@@ -2,7 +2,9 @@ import { Matrix4, Object3D, PerspectiveCamera, Quaternion, Vector3 } from 'three
 import { CLAM, type Striker, type Vec3 } from '../contracts';
 import {
   curls,
+  lay,
   lengthOf,
+  nudge,
   pose,
   readTrack,
   shift,
@@ -11,7 +13,7 @@ import {
   type Pose,
   type Track,
 } from './pose';
-import { clamp, hump, mix, ramp } from './springs';
+import { chance, clamp, hump, mix, ramp, smooth } from './springs';
 
 /**
  * A clam has shut on their left hand. The right one gets it open again with whatever it holds. All
@@ -143,6 +145,8 @@ export interface Ordeal {
   readonly draws: number | null;
   /** When they pull at it with all they have. */
   readonly tugs: readonly number[];
+  /** When they wrench at it after that, between the blows and through them. */
+  readonly yanks: readonly number[];
   /** The clam gives way. */
   readonly opens: number;
   readonly long: number;
@@ -189,15 +193,37 @@ const from = (place: Vector3, x: number, y: number, z: number): Vec3 => [
   place.z + z,
 ];
 
+/** From -1 to 1. It looks like chance, and is the same every time. */
+const either = (n: number, seed: number): number => 2 * chance(n, seed) - 1;
+
+/** They never stop wrenching at it, from the first blow until it gives way. */
+function yanking(since: number, opens: number): number[] {
+  const times: number[] = [];
+  let time = since + 0.12;
+  for (let i = 0; time < opens - 0.08; i++) {
+    times.push(time);
+    time += 0.13 + 0.08 * chance(i, since);
+  }
+  return times;
+}
+
 /** Their left hand: in it goes, there it stays, and out it comes when the clam gives way. */
-function caught(opens: number, long: number, tugs: readonly number[]): Hold[] {
-  const inward: Vec3 = [0.1, 0.62, -0.78];
+function caught(
+  opens: number,
+  long: number,
+  tugs: readonly number[],
+  yanks: readonly number[],
+): Hold[] {
   const down: Vec3 = [0.12, -0.76, -0.62];
-  const stuck = (out: number, curl: Curl, thumb = 0.2) =>
-    pose(from(MOUTH, -0.004, -0.004 + 0.045 - out * 0.6, -0.05 + out), inward, down, curl, {
-      thumb,
-      elbow: 0.3,
-    });
+  /** `twist` is to which side they wrench it, from -1 to 1. */
+  const stuck = (out: number, curl: Curl, thumb = 0.2, twist = 0) =>
+    pose(
+      from(MOUTH, -0.004 + 0.02 * twist, -0.004 + 0.045 - out * 0.6, -0.05 + out),
+      [0.1 + 0.2 * twist, 0.62, -0.78],
+      [down[0] - 0.3 * twist, down[1], down[2]],
+      curl,
+      { thumb, elbow: 0.3 + 0.28 * twist },
+    );
   const keys: Hold[] = [
     { time: -LUNGE, pose: null },
     {
@@ -212,10 +238,21 @@ function caught(opens: number, long: number, tugs: readonly number[]): Hold[] {
   ];
   for (const tug of tugs)
     keys.push(
-      { time: tug - 0.2, pose: stuck(0.002, curls.rest), on: 'mouth' },
-      { time: tug, pose: stuck(0.02, curls.flat, 0.05), on: 'mouth' },
-      { time: tug + 0.18, pose: stuck(0.004, curls.loose), on: 'mouth' },
+      { time: tug - 0.07, pose: stuck(0, curls.rest), on: 'mouth' },
+      { time: tug, pose: stuck(0.022, curls.flat, 0.05), on: 'mouth', hit: true },
     );
+  for (const [i, yank] of yanks.entries()) {
+    const twist = (i % 2 ? -1 : 1) * (0.45 + 0.55 * chance(i, 3));
+    keys.push(
+      { time: yank - 0.055, pose: stuck(0, curls.rest, 0.2, -0.3 * twist), on: 'mouth' },
+      {
+        time: yank,
+        pose: stuck(0.018 + 0.014 * chance(i, 5), curls.flat, 0.05, twist),
+        on: 'mouth',
+        hit: true,
+      },
+    );
+  }
   keys.push(
     { time: opens, pose: stuck(0.004, curls.loose), on: 'mouth', rest: true },
     {
@@ -245,26 +282,98 @@ function caught(opens: number, long: number, tugs: readonly number[]): Hold[] {
   return keys;
 }
 
-/** The two ends of a swing, and the moment that it lands. */
-function swing(
-  time: number,
-  back: Pose,
-  hits: Pose,
-  { wind = 0.2, after = null as Pose | null, stays = 0.05 } = {},
-): Hold[] {
-  return [
-    { time: time - wind, pose: back, on: 'lid' },
-    { time, pose: hits, on: 'lid', hit: true },
-    { time: time + stays, pose: after ?? hits, on: 'lid' },
-  ];
+/** One pose on its way to another. */
+function towards(one: Pose, other: Pose, share: number): Pose {
+  const out = Float64Array.from(one);
+  lay(out, other, share);
+  return out;
 }
+
+/** Seconds that it takes to bounce off the shell. */
+const BOUNCE = 0.03;
+/**
+ * Blow upon blow, as fast as an arm can. No two are alike: each comes from somewhere else, and the
+ * less time there is before it, the shorter the swing.
+ */
+function flurry(
+  times: readonly number[],
+  back: Pose,
+  hits: (i: number) => Pose,
+  { on = 'lid', loose = 0.075 }: { readonly on?: On; readonly loose?: number } = {},
+): Hold[] {
+  let last: { readonly time: number; readonly pose: Pose } | null = null;
+  const keys: Hold[] = [];
+  for (const [i, time] of times.entries()) {
+    const gap = last ? time - last.time : 0.24;
+    const hit = hits(i);
+    const raised = towards(hit, back, clamp(0.65 + (gap - 0.12) / 0.2, 0.65, 1.15));
+    nudge(raised, loose * either(i, 1), 0.8 * loose * either(i, 2), 0.4 * loose * either(i, 3));
+    if (last) keys.push({ time: last.time + BOUNCE, pose: towards(last.pose, raised, 0.35), on });
+    keys.push(
+      { time: time - Math.max(0.055, 0.42 * gap), pose: raised, on },
+      { time, pose: hit, on, hit: true },
+    );
+    last = { time, pose: hit };
+  }
+  if (last) keys.push({ time: last.time + BOUNCE, pose: towards(last.pose, back, 0.25), on });
+  return keys;
+}
+/** A direction that is never quite the same. */
+const about = ([x, y, z]: Vec3, i: number, much = 0.13): Vec3 => [
+  x + much * either(i, 4),
+  y + much * either(i, 5),
+  z,
+];
+const spot = new Vector3();
+/** Somewhere on the lid about the place that they aim at, `x` to the right and `z` to its lip. */
+function shell(x: number, z: number, i: number): Vec3 {
+  const [right, out] = [x + 0.035 * either(i, 6), z + 0.03 * either(i, 7)];
+  // It falls away to its lip.
+  return spot
+    .set(right, -0.8 * (out - z), out)
+    .applyMatrix4(written.lid)
+    .toArray();
+}
+
+/** Wrenched up and let down again and again: how far it is by when, from 0 to 1. */
+type Pumps = readonly (readonly [time: number, share: number])[];
+const pumping = (since: number, opens: number): Pumps =>
+  (
+    [
+      [0, 0],
+      [0.17, 0.5],
+      [0.29, 0.12],
+      [0.44, 0.7],
+      [0.56, 0.28],
+      [0.71, 0.86],
+      [0.81, 0.45],
+      [1, 1],
+    ] as const
+  ).map(([part, share]) => [mix(since, opens, part), share]);
+const pumped = (pumps: Pumps, down: Pose, up: Pose): Hold[] =>
+  pumps.map(([time, share], i) => ({
+    time,
+    pose: towards(down, up, share),
+    on: 'mouth',
+    // Up it goes with a jerk.
+    hit: i % 2 === 1,
+  }));
+const prying =
+  (pumps: Pumps, most: number) =>
+  (time: number): number => {
+    const next = pumps.findIndex(([when]) => when > time);
+    if (next < 0) return most;
+    const [a, b] = [pumps[next - 1], pumps[next]];
+    if (!a || !b) return 0;
+    return most * mix(a[1], b[1], smooth((time - a[0]) / (b[0] - a[0])));
+  };
 
 /** Out of view at the belt, where one thing is changed for another. */
 const belt = holding([0.34, -0.56, -0.2], [-0.05, -0.8, -0.6], [0, 0.6, -0.8], curls.grasp, {
   elbow: 0.7,
 });
 /** Down to the belt with whatever they had, and up again with what they hit it with. */
-const drawn = (time: number, raised: Pose, up = 0.34): Hold[] => [
+const drawn = (time: number, raised: Pose, up = 0.26): Hold[] => [
   { time: 0.06, pose: null },
   { time, pose: belt, rest: true },
   { time: time + up, pose: raised, on: 'lid' },
@@ -274,52 +383,62 @@ const over = (opens: number, long: number, away: Pose): Hold[] => [
   { time: opens + 0.32, pose: away },
   { time: long, pose: null },
 ];
-const all = (times: readonly number[], hard: readonly number[], kind: Blow['with']): Blow[] =>
-  times.map((time, i) => ({ time, hard: hard[i] ?? 1, with: kind }));
+/** How hard each of them is. The last one has everything in it. */
+const all = (times: readonly number[], kind: Blow['with'], [least, most] = [0.55, 0.9]): Blow[] =>
+  times.map((time, i) => ({
+    time,
+    hard: i === times.length - 1 ? 1 : mix(least, most, chance(i, 8)),
+    with: kind,
+  }));
 
-/** The front of it comes down on the shell, over and over. */
-function battered(times: readonly number[], nose: Vec3): Hold[] {
-  const up = holding([0.29, 0.05, -0.4], [-0.16, 0.86, -0.48], [-0.1, 0.45, 0.88]);
-  return times.flatMap((time, i) =>
-    swing(
-      time,
-      up,
-      landing(
-        nose,
-        from(LID, 0.02 - 0.03 * (i % 2), -0.01, 0.01),
-        [-0.44, -0.24, -0.86],
-        [-0.12, 0.95, -0.28],
-      ),
-    ),
+/** The front of the scanner comes down on the shell, over and over. */
+const RAISED = holding([0.29, 0.05, -0.4], [-0.16, 0.86, -0.48], [-0.1, 0.45, 0.88]);
+const battered = (times: readonly number[]): Hold[] =>
+  flurry(times, RAISED, (i) =>
+    landing(NOSE, shell(0.01, 0, i), about([-0.44, -0.24, -0.86], i), [-0.12, 0.95, -0.28]),
   );
-}
 const NOSE: Vec3 = [-0.074, 0.066, -0.233];
 const lowered = holding([0.32, -0.21, -0.41], [0.24, 0.14, -0.96], [0, 1, 0.14]);
 
+/** The left hand, and when, are the same for all of them. */
+function ordeal(
+  tugs: readonly number[],
+  opens: number,
+  rest: Pick<Ordeal, 'right' | 'blows' | 'draws' | 'pry'> & {
+    readonly long: number;
+    /** Until when both hands pull as one. */
+    readonly both?: number;
+  },
+): Ordeal {
+  const { both = tugs.at(-1) ?? 0, ...more } = rest;
+  const yanks = yanking(both, opens);
+  return { ...more, tugs, opens, yanks, left: caught(opens, rest.long, tugs, yanks) };
+}
+
 const ordeals: Readonly<Record<Striker, Ordeal>> = {
   scanner: (() => {
-    const times = [1.28, 1.7, 2.1];
-    const [opens, long, tugs] = [2.1, 3.2, [0.45, 0.88]];
-    return {
-      left: caught(opens, long, tugs),
+    const times = [0.62, 0.8, 0.95, 1.12, 1.38, 1.53, 1.67, 1.84, 1.98, 2.26];
+    const [opens, long] = [2.26, 3.3];
+    return ordeal([0.22, 0.4], opens, {
       right: [
         { time: 0, pose: null },
-        { time: 0.2, pose: holding([0.31, -0.18, -0.44], [-0.2, 0.42, -0.88], [0, 0.9, 0.42]) },
-        { time: 0.75, pose: holding([0.29, -0.14, -0.43], [-0.26, 0.5, -0.83], [0, 0.85, 0.5]) },
-        ...battered(times, NOSE),
+        { time: 0.15, pose: holding([0.31, -0.18, -0.44], [-0.2, 0.42, -0.88], [0, 0.9, 0.42]) },
+        { time: 0.34, pose: holding([0.27, -0.1, -0.42], [-0.26, 0.6, -0.76], [0, 0.78, 0.6]) },
+        ...battered(times),
         ...over(opens, long, lowered),
       ],
-      blows: all(times, [0.7, 0.85, 1], 'tool'),
+      blows: all(times, 'tool'),
       draws: null,
-      ...{ tugs, opens, long },
-    };
+      long,
+    });
   })(),
 
-  /** Head first, twice, and then the point goes in under the lid and lifts it. */
+  /** Head first, again and again, and then the point goes in under the lid and tears at it. */
   pick: (() => {
     const point: Vec3 = [-0.031, 0.151, -0.287];
     const up = holding([0.24, 0.03, -0.36], [-0.1, 0.55, -0.83], [-0.1, 0.83, 0.55]);
-    const hits = landing(point, from(LID, 0.03, 0, 0), [-0.5, -0.34, -0.8], [-0.3, 0.9, -0.2]);
+    const times = [0.8, 1.02, 1.21, 1.39, 1.66, 1.84];
+    const jabs = [2.08, 2.24];
     const hook = landing(
       point,
       from(MOUTH, 0.13, 0.02, -0.03),
@@ -332,91 +451,92 @@ const ordeals: Readonly<Record<Striker, Ordeal>> = {
       [-0.55, 0.42, -0.72],
       [-0.4, 0.62, 0.67],
     );
-    const [opens, long, tugs] = [3.02, 4.1, [0.42, 0.84]];
-    return {
-      left: caught(opens, long, tugs),
+    const aims = holding([0.26, -0.06, -0.36], [-0.35, 0.1, -0.93], [0, 1, 0.1]);
+    const [opens, long] = [2.98, 4];
+    const pumps = pumping(2.32, opens);
+    return ordeal([0.2, 0.36], opens, {
       right: [
-        ...drawn(0.52, up, 0.5),
-        ...swing(1.42, up, hits, { wind: 0.22 }),
-        ...swing(1.98, up, hits, { wind: 0.24 }),
-        { time: 2.25, pose: holding([0.26, -0.06, -0.36], [-0.35, 0.1, -0.93], [0, 1, 0.1]) },
-        { time: 2.45, pose: hook, on: 'mouth', hit: true },
-        { time: 2.6, pose: hook, on: 'mouth' },
-        { time: opens, pose: heave, on: 'mouth' },
+        ...drawn(0.34, up),
+        ...flurry(times, up, (i) =>
+          landing(point, shell(0.03, 0, i), about([-0.5, -0.34, -0.8], i), [-0.3, 0.9, -0.2]),
+        ),
+        ...flurry(jabs, aims, () => hook, { on: 'mouth', loose: 0.02 }),
+        ...pumped(pumps, hook, heave),
         ...over(opens, long, lowered),
       ],
-      blows: [...all([1.42, 1.98], [0.9, 1], 'tool'), { time: 2.45, hard: 0.5, with: 'point' }],
-      pry: (time) => 0.09 * ramp(time, 2.6, opens),
-      draws: 0.52,
-      ...{ tugs, opens, long },
-    };
+      blows: [...all(times, 'tool', [0.65, 0.95]), ...all(jabs, 'point', [0.4, 0.5])],
+      pry: prying(pumps, 0.09),
+      draws: 0.34,
+      long,
+    });
   })(),
 
   /** Swung from the side like a bat, without its arc. */
   cutter: (() => {
     const side: Vec3 = [-0.06, 0.09, -0.29];
-    const times = [1.36, 1.74, 2.1, 2.5];
+    const times = [0.8, 0.98, 1.13, 1.3, 1.45, 1.71, 1.86, 2.01, 2.17, 2.46];
     const wide = holding([0.4, 0.02, -0.36], [0.72, 0.22, -0.66], [-0.3, 0.95, 0]);
-    const hits = landing(side, from(LID, 0.09, -0.02, 0.02), [-0.76, 0, -0.65], [-0.05, 1, -0.05]);
-    const [opens, long, tugs] = [2.5, 3.6, [0.42, 0.84]];
-    return {
-      left: caught(opens, long, tugs),
+    const [opens, long] = [2.46, 3.5];
+    return ordeal([0.2, 0.36], opens, {
       right: [
-        ...drawn(0.52, wide, 0.5),
-        ...times.flatMap((time) => swing(time, wide, hits, { wind: 0.2 })),
+        ...drawn(0.34, wide),
+        ...flurry(times, wide, (i) =>
+          landing(side, shell(0.09, 0.01, i), about([-0.76, 0, -0.65], i), [-0.05, 1, -0.05]),
+        ),
         ...over(opens, long, lowered),
       ],
-      blows: all(times, [0.6, 0.7, 0.8, 1], 'tool'),
-      draws: 0.52,
-      ...{ tugs, opens, long },
-    };
+      blows: all(times, 'tool'),
+      draws: 0.34,
+      long,
+    });
   })(),
 
-  /** Short and quick, at the gap beside their own wrist. */
+  /** Short and very quick, at the gap beside their own wrist. */
   probe: (() => {
     const tip: Vec3 = [-0.031, 0.119, -0.281];
-    const times = [1.2, 1.42, 1.63, 1.83, 2.02];
-    const last = 2.42;
-    const stab = (x: number, deep: number): Pose =>
-      landing(tip, from(MOUTH, x, 0.015, 0.05 - deep), [-0.42, -0.02, -0.9], [-0.1, 0.98, 0.1]);
-    const [opens, long, tugs] = [2.62, 3.7, [0.42, 0.8]];
-    return {
-      left: caught(opens, long, tugs),
+    const times = [0.76, 0.89, 1.01, 1.14, 1.32, 1.44, 1.55, 1.68, 1.8, 2.06];
+    const last = times.length - 1;
+    const stab = (x: number, deep: number, i = 0): Pose =>
+      landing(
+        tip,
+        from(MOUTH, x, 0.015, 0.05 - deep),
+        about([-0.42, -0.02, -0.9], i, 0.07),
+        [-0.1, 0.98, 0.1],
+      );
+    const inside = stab(0.12, 0.09, last);
+    const lifts = landing(
+      tip,
+      from(MOUTH, 0.12, 0.05, -0.04),
+      [-0.4, 0.12, -0.9],
+      [-0.55, 0.82, 0.2],
+    );
+    const [opens, long] = [2.72, 3.75];
+    const pumps = pumping(2.12, opens);
+    return ordeal([0.2, 0.36], opens, {
       right: [
-        ...drawn(0.5, stab(0.14, -0.16), 0.45),
-        ...times.flatMap((time, i): Hold[] => [
-          { time: time - 0.1, pose: stab(0.13, -0.09), on: 'mouth' },
-          { time, pose: stab(0.12 + 0.03 * (i % 3), 0.03), on: 'mouth', hit: true },
-        ]),
-        { time: last - 0.2, pose: stab(0.15, -0.16), on: 'mouth' },
-        { time: last, pose: stab(0.12, 0.09), on: 'mouth', hit: true },
-        {
-          time: opens,
-          pose: landing(
-            tip,
-            from(MOUTH, 0.12, 0.05, -0.04),
-            [-0.4, 0.12, -0.9],
-            [-0.55, 0.82, 0.2],
-          ),
-          on: 'mouth',
-        },
+        ...drawn(0.32, stab(0.14, -0.16)),
+        ...flurry(
+          times,
+          stab(0.14, -0.14),
+          (i) => (i === last ? inside : stab(0.11 + 0.07 * chance(i, 9), 0.03, i)),
+          { on: 'mouth', loose: 0.02 },
+        ),
+        ...pumped(pumps, inside, lifts),
         ...over(opens, long, lowered),
       ],
-      blows: [
-        ...all(times, [0.35, 0.35, 0.4, 0.4, 0.45], 'point'),
-        { time: last, hard: 0.8, with: 'point' },
-      ],
-      pry: (time) => 0.07 * ramp(time, last + 0.05, opens),
-      draws: 0.5,
-      ...{ tugs, opens, long },
-    };
+      blows: all(times, 'point', [0.35, 0.55]),
+      pry: prying(pumps, 0.07),
+      draws: 0.32,
+      long,
+    });
   })(),
 
-  /** Long and heavy: two blows with all of it, and then it is a crowbar. */
+  /** Long and heavy: blows with all of it, and then it is a crowbar. */
   tongs: (() => {
     const tips: Vec3 = [-0.064, 0.15, -0.42];
     const up = holding([0.3, -0.04, -0.33], [-0.3, 0.72, -0.62], [0, 0.65, 0.75]);
-    const hits = landing(tips, from(LID, -0.02, 0.05, -0.04), [-0.42, 0.2, -0.88], [0, 0.97, 0.22]);
+    const times = [0.86, 1.1, 1.3, 1.51, 1.8, 2];
+    const jabs = [2.26, 2.42];
     const inside = landing(
       tips,
       from(MOUTH, 0.11, 0.02, -0.08),
@@ -429,35 +549,38 @@ const ordeals: Readonly<Record<Striker, Ordeal>> = {
       [-0.36, 0.26, -0.9],
       [0, 0.96, 0.28],
     );
-    const [opens, long, tugs] = [3.1, 4.2, [0.42, 0.84]];
-    return {
-      left: caught(opens, long, tugs),
+    const aims = landing(tips, from(MOUTH, 0.17, 0, 0.1), [-0.4, -0.16, -0.9], [0, 0.98, -0.18]);
+    const [opens, long] = [3.16, 4.2];
+    const pumps = pumping(2.5, opens);
+    return ordeal([0.2, 0.36], opens, {
       right: [
-        ...drawn(0.54, up, 0.55),
-        ...swing(1.5, up, hits, { wind: 0.26 }),
-        ...swing(2.06, up, hits, { wind: 0.28 }),
-        {
-          time: 2.4,
-          pose: landing(tips, from(MOUTH, 0.17, 0, 0.1), [-0.4, -0.16, -0.9], [0, 0.98, -0.18]),
-          on: 'mouth',
-        },
-        { time: 2.58, pose: inside, on: 'mouth', hit: true },
-        { time: 2.7, pose: inside, on: 'mouth' },
-        { time: opens, pose: lever, on: 'mouth' },
+        ...drawn(0.36, up, 0.3),
+        ...flurry(times, up, (i) =>
+          landing(
+            tips,
+            // The lid is under them all the way, so they come down flat on it.
+            from(LID, -0.02 + 0.04 * either(i, 6), 0.05, -0.04),
+            about([-0.42, 0.2, -0.88], i, 0.07),
+            [0, 0.97, 0.22],
+          ),
+        ),
+        ...flurry(jabs, aims, () => inside, { on: 'mouth', loose: 0.02 }),
+        ...pumped(pumps, inside, lever),
         ...over(opens, long, holding([0.3, -0.2, -0.4], [0.5, 0.34, -0.8], [-0.1, 0.92, 0.36])),
       ],
-      blows: [...all([1.5, 2.06], [0.9, 1], 'tool'), { time: 2.58, hard: 0.5, with: 'point' }],
-      pry: (time) => 0.12 * ramp(time, 2.7, opens),
-      draws: 0.54,
-      ...{ tugs, opens, long },
-    };
+      blows: [...all(times, 'tool', [0.7, 0.95]), ...all(jabs, 'point', [0.4, 0.5])],
+      pry: prying(pumps, 0.12),
+      draws: 0.36,
+      long,
+    });
   })(),
 
   /** Rammed into it from the hip, and then heaved up under the lid. */
   builder: (() => {
     const front: Vec3 = [-0.04, 0.12, -0.293];
     const drawnBack = holding([0.27, -0.2, -0.3], [-0.3, 0.12, -0.94], [0, 1, 0.12]);
-    const rams = landing(front, from(LID, 0.06, -0.05, 0.02), [-0.36, 0.1, -0.92], [0, 1, 0.1]);
+    const times = [0.6, 0.8, 0.97, 1.15, 1.42, 1.59];
+    const jabs = [1.84, 2];
     const under = landing(front, from(MOUTH, 0.13, 0.01, -0.03), [-0.4, 0.12, -0.9], [0, 1, 0.12]);
     const heave = landing(
       front,
@@ -465,25 +588,35 @@ const ordeals: Readonly<Record<Striker, Ordeal>> = {
       [-0.36, 0.42, -0.83],
       [0, 0.88, 0.45],
     );
-    const [opens, long, tugs] = [2.72, 3.8, [0.45]];
-    return {
-      left: caught(opens, long, tugs),
+    const aims = holding([0.29, -0.26, -0.3], [-0.34, 0.1, -0.93], [0, 1, 0.1]);
+    const [opens, long] = [2.74, 3.8];
+    const pumps = pumping(2.08, opens);
+    return ordeal([0.22, 0.4], opens, {
       right: [
         { time: 0, pose: null },
-        { time: 0.24, pose: holding([0.32, -0.24, -0.4], [-0.2, 0.3, -0.93], [0, 0.95, 0.3]) },
-        ...swing(1.02, drawnBack, rams, { wind: 0.24 }),
-        ...swing(1.54, drawnBack, rams, { wind: 0.26 }),
-        { time: 1.86, pose: holding([0.29, -0.26, -0.3], [-0.34, 0.1, -0.93], [0, 1, 0.1]) },
-        { time: 2.1, pose: under, on: 'mouth', hit: true },
-        { time: 2.24, pose: under, on: 'mouth' },
-        { time: opens, pose: heave, on: 'mouth' },
+        { time: 0.18, pose: holding([0.32, -0.24, -0.4], [-0.2, 0.3, -0.93], [0, 0.95, 0.3]) },
+        { time: 0.42, pose: drawnBack, on: 'lid' },
+        ...flurry(
+          times,
+          drawnBack,
+          (i) =>
+            landing(
+              front,
+              from(LID, 0.06 + 0.035 * either(i, 6), -0.05, 0.02),
+              about([-0.36, 0.1, -0.92], i, 0.08),
+              [0, 1, 0.1],
+            ),
+          { loose: 0.03 },
+        ),
+        ...flurry(jabs, aims, () => under, { on: 'mouth', loose: 0.02 }),
+        ...pumped(pumps, under, heave),
         ...over(opens, long, lowered),
       ],
-      blows: [...all([1.02, 1.54], [0.85, 1], 'tool'), { time: 2.1, hard: 0.6, with: 'point' }],
-      pry: (time) => 0.12 * ramp(time, 2.24, opens),
+      blows: [...all(times, 'tool', [0.65, 0.95]), ...all(jabs, 'point', [0.45, 0.6])],
+      pry: prying(pumps, 0.12),
       draws: null,
-      ...{ tugs, opens, long },
-    };
+      long,
+    });
   })(),
 
   /** With nothing in it, the hand beats on the shell until it hurts. Then they think of the scanner. */
@@ -498,15 +631,6 @@ const ordeals: Readonly<Record<Striker, Ordeal>> = {
       open,
       flat,
     );
-    const slaps = (x: number) =>
-      landing(
-        heel,
-        from(LID, x, -0.02, 0.012),
-        [-0.24, 0.86, -0.44],
-        [-0.95, -0.2, 0.1],
-        open,
-        flat,
-      );
     const sore = (way: number) =>
       holding(
         [0.25 + 0.012 * way, -0.12 - 0.02 * way, -0.42],
@@ -515,33 +639,36 @@ const ordeals: Readonly<Record<Striker, Ordeal>> = {
         way > 0 ? curls.rest : curls.flat,
         { thumb: 0.1, elbow: 0.6 },
       );
-    const scanner = [3, 3.4];
-    const raised = holding([0.29, 0.05, -0.4], [-0.16, 0.86, -0.48], [-0.1, 0.45, 0.88]);
-    const [opens, long, tugs] = [3.4, 4.5, [0.42, 0.82]];
-    return {
-      left: caught(opens, long, tugs),
+    const slaps = [0.52, 0.68, 0.82, 0.96, 1.13, 1.26, 1.4, 1.6];
+    const scanner = [2.5, 2.67, 2.81, 2.97, 3.11, 3.38];
+    const [opens, long] = [3.38, 4.45];
+    return ordeal([0.2, 0.36], opens, {
       right: [
-        { time: 0.1, pose: null },
+        { time: 0.04, pose: null },
         {
-          time: 0.42,
+          time: 0.24,
           pose: holding([0.26, -0.08, -0.42], [-0.3, 0.5, -0.8], [0.1, 0.85, 0.5], curls.loose),
         },
-        ...swing(1.04, cocked, slaps(0.1), { wind: 0.2 }),
-        ...swing(1.36, cocked, slaps(0.06), { wind: 0.17 }),
-        ...swing(1.68, cocked, slaps(0.09), { wind: 0.17 }),
-        ...[-1, 1, -1].map((way, i): Hold => ({ time: 1.88 + i * 0.09, pose: sore(way) })),
-        { time: 2.36, pose: belt, rest: true },
-        { time: 2.7, pose: raised, on: 'lid' },
-        ...battered(scanner, NOSE),
+        ...flurry(slaps, cocked, (i) =>
+          landing(
+            heel,
+            from(LID, 0.08 + 0.03 * either(i, 6), -0.02, 0.012),
+            [-0.24, 0.86, -0.44],
+            [-0.95, -0.2, 0.1],
+            open,
+            flat,
+          ),
+        ),
+        ...[-1, 1, -1].map((way, i): Hold => ({ time: 1.74 + i * 0.07, pose: sore(way) })),
+        { time: 2.08, pose: belt, rest: true },
+        { time: 2.32, pose: RAISED, on: 'lid' },
+        ...battered(scanner),
         ...over(opens, long, lowered),
       ],
-      blows: [
-        ...all([1.04, 1.36, 1.68], [0.4, 0.5, 0.65], 'fist'),
-        ...all(scanner, [0.85, 1], 'tool'),
-      ],
-      draws: 2.36,
-      ...{ tugs, opens, long },
-    };
+      blows: [...all(slaps, 'fist', [0.4, 0.65]), ...all(scanner, 'tool', [0.65, 0.95])],
+      draws: 2.08,
+      long,
+    });
   })(),
 
   /** Their other hand was on the skimmer and is empty now. Both pull, and then the scanner comes out. */
@@ -556,28 +683,27 @@ const ordeals: Readonly<Record<Striker, Ordeal>> = {
         [0.62, 0.66, 0.7, 0.74],
         { thumb: 0.55, elbow: 0.7 },
       );
-    const scanner = [1.98, 2.38, 2.76];
-    const raised = holding([0.29, 0.05, -0.4], [-0.16, 0.86, -0.48], [-0.1, 0.45, 0.88]);
-    const [opens, long, tugs] = [2.76, 3.86, [0.62, 1.04]];
-    return {
-      left: caught(opens, long, tugs),
+    const tugs = [0.42, 0.6, 0.76, 0.96];
+    const scanner = [1.62, 1.79, 1.94, 2.1, 2.24, 2.4, 2.68];
+    const [opens, long] = [2.68, 3.75];
+    return ordeal(tugs, opens, {
       right: [
         { time: 0.02, pose: null },
-        { time: 0.34, pose: onWrist(0), on: 'mouth', hit: true },
-        { time: 0.42, pose: onWrist(0), on: 'mouth' },
-        { time: 0.62, pose: onWrist(0.015), on: 'mouth' },
-        { time: 0.82, pose: onWrist(0), on: 'mouth' },
-        { time: 1.04, pose: onWrist(0.015), on: 'mouth' },
-        { time: 1.12, pose: onWrist(0), on: 'mouth' },
-        { time: 1.42, pose: belt, rest: true },
-        { time: 1.72, pose: raised, on: 'lid' },
-        ...battered(scanner, NOSE),
+        { time: 0.26, pose: onWrist(0), on: 'mouth', hit: true },
+        ...tugs.flatMap((time): Hold[] => [
+          { time: time - 0.07, pose: onWrist(0), on: 'mouth' },
+          { time, pose: onWrist(0.017), on: 'mouth', hit: true },
+        ]),
+        { time: 1.2, pose: belt, rest: true },
+        { time: 1.44, pose: RAISED, on: 'lid' },
+        ...battered(scanner),
         ...over(opens, long, lowered),
       ],
-      blows: all(scanner, [0.7, 0.85, 1], 'tool'),
-      draws: 1.42,
-      ...{ tugs, opens, long },
-    };
+      blows: all(scanner, 'tool', [0.65, 0.95]),
+      both: 1,
+      draws: 1.2,
+      long,
+    });
   })(),
 };
 
@@ -637,35 +763,44 @@ export class Snared {
     }
     let more = 0.03 * hump(time, SNAP, SNAP + 0.04, SNAP + 0.16);
     for (const { time: hit, hard } of blows)
-      more += 0.05 * hard * hump(time, hit, hit + 0.045, hit + 0.26);
+      more += 0.05 * hard * hump(time, hit, hit + 0.03, hit + 0.15);
     return shut + (more + (pry?.(time) ?? 0)) / size;
   }
 
   /** How it throws them about. */
   heave(): Heave {
     const { time, swayed } = this;
-    const { blows, opens, tugs } = this.ordeal;
+    const { blows, opens, tugs, yanks } = this.ordeal;
     swayed.back = -0.03 * hump(time, 0, 0.06, 0.32);
     swayed.pitch = -0.035 * hump(time, 0, 0.05, 0.36);
     swayed.yaw = 0.02 * hump(time, 0, 0.05, 0.3);
     swayed.roll = 0.035 * hump(time, 0.01, 0.09, 0.4);
     for (const [i, tug] of tugs.entries()) {
-      const pull = hump(time, tug - 0.2, tug, tug + 0.22);
+      const pull = hump(time, tug - 0.09, tug, tug + 0.13);
       const way = i % 2 ? -1 : 1;
-      // Everything they have is in it, and it shakes.
-      const strain = pull * Math.sin(time * 71) * 0.0025;
-      swayed.back += 0.07 * pull + strain;
-      swayed.pitch += 0.04 * pull + strain;
-      swayed.roll += 0.04 * way * pull;
-      swayed.yaw += 0.025 * way * pull;
+      swayed.back += 0.075 * pull;
+      swayed.pitch += 0.045 * pull;
+      swayed.roll += 0.05 * way * pull;
+      swayed.yaw += 0.03 * way * pull;
+    }
+    // Everything they have is in it, and it shakes.
+    const strain = ramp(time, 0.1, 0.25) * (1 - ramp(time, opens - 0.05, opens));
+    swayed.back += 0.0025 * strain * Math.sin(time * 71);
+    swayed.pitch += 0.003 * strain * Math.sin(time * 83);
+    for (const [i, yank] of yanks.entries()) {
+      const pull = hump(time, yank - 0.06, yank, yank + 0.12);
+      const way = i % 2 ? -1 : 1;
+      swayed.back += 0.045 * pull;
+      swayed.roll += 0.045 * way * pull;
+      swayed.yaw += 0.03 * way * pull;
     }
     for (const [i, { time: hit, hard }] of blows.entries()) {
-      const kick = hard * hump(time, hit - 0.012, hit + 0.04, hit + 0.24);
-      const lift = hard * hump(time, hit - 0.24, hit - 0.09, hit);
-      swayed.back += 0.02 * lift - 0.02 * kick;
-      swayed.pitch += 0.014 * lift - 0.022 * kick;
-      swayed.yaw += (i % 2 ? 0.006 : -0.006) * kick;
-      swayed.roll += 0.014 * lift - 0.012 * kick;
+      const kick = hard * hump(time, hit - 0.012, hit + 0.025, hit + 0.15);
+      const lift = hard * hump(time, hit - 0.12, hit - 0.05, hit);
+      swayed.back += 0.025 * lift - 0.045 * kick;
+      swayed.pitch += 0.022 * lift - 0.05 * kick;
+      swayed.yaw += 0.035 * either(i, 11) * kick;
+      swayed.roll += 0.014 * lift + 0.055 * either(i, 12) * kick;
     }
     // All that they pulled with throws them back from it, and there they stay.
     const loose = hump(time, opens, opens + 0.2, opens + FREES);

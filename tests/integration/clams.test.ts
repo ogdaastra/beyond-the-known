@@ -273,7 +273,10 @@ it('keeps the hand of whoever tries it again, until they have beaten it open', (
 
   expect(game.trap.hold).toBe(1);
   game.run(8, [], () => !caught(game));
-  expect(game.cues.filter((cue) => cue === 'trap_blow')).toHaveLength(3);
+  // They beat on it like mad, and one throat does not keep up with that.
+  const blows = game.cues.filter((cue) => cue === 'trap_blow').length;
+  expect(blows).toBeGreaterThan(7);
+  expect(game.cues.filter((cue) => cue === 'trap_grunt').length).toBeLessThan(blows / 2);
   const { condition } = game.expedition.survival;
   expect(condition).toBeGreaterThan(0.7);
   expect(condition).toBeLessThan(0.88);
