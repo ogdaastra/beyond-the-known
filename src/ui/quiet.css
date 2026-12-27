@@ -11,8 +11,6 @@
   & .hud-notification[data-kind='system'],
   & > .item-feed > :not([data-kind='gain']),
   & > .attention,
-  & > .outing-card,
-  & > .outing-strip,
   & > .helm-prompt[data-kind='leave'],
   & > .helm-prompt[data-blocked],
   & > .build-prompt small,
