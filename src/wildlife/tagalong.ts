@@ -1,4 +1,4 @@
-import type { Vec3, Whistle } from '../contracts';
+import type { Call, Vec3 } from '../contracts';
 import { Ear } from './ear';
 import { Familiar } from './familiar';
 import { chance, settle, type Ground } from './land';
@@ -39,6 +39,8 @@ export class Tagalong {
   private readonly ear = new Ear(0.3);
   /** Seconds for which it is still looking for whoever has called it. */
   private called = 0;
+  /** Seconds for which it shows all that it has, because somebody asked who is there. */
+  private shows = 0;
   private wait = 0;
   private side = 1;
   private readonly goal: Point = [0, 0, 0];
@@ -54,7 +56,7 @@ export class Tagalong {
   reset(): void {
     this.mood = 'hovering';
     this.seated = false;
-    this.called = 0;
+    this.called = this.shows = 0;
   }
 
   /** Which side of them it will keep to. */
@@ -64,7 +66,7 @@ export class Tagalong {
   }
 
   /** Somebody whistles. It says hello from where it is, and comes unless somebody else has. */
-  private whistled(call: Whistle, sea: Sea, gaze: Vec3): void {
+  private whistled(call: Call, sea: Sea, gaze: Vec3): void {
     if (call === 'falling') {
       // Whatever that was just now, it is forgiven.
       if (this.mood === 'beside') this.wait += 30;
@@ -72,12 +74,41 @@ export class Tagalong {
       if (this.mood === 'hovering') this.wait = min(this.wait, 0.6);
       return;
     }
-    if (this.mood === 'fled') return;
+    if (call === 'thrice') {
+      this.flees(this.ear.from);
+      return;
+    }
+    const near = this.mood === 'coming' || this.mood === 'beside';
+    if (call === 'long-short') {
+      if (near) this.mood = 'leaving';
+      this.wait = 40;
+      return;
+    }
+    // Whoever is asked to come and stay does, whatever there was, and however many are there.
+    const asked = call === 'short-long';
+    if (this.mood === 'fled' && !asked) return;
     this.act = 'call';
-    if (this.mood === 'coming' || this.mood === 'beside' || this.crowded) return;
+    if (call === 'twice') {
+      this.shows = 3.5;
+      return;
+    }
+    if (this.mood === 'beside' && asked) this.wait += 60;
+    if (near || (this.crowded && !asked)) return;
     this.mood = 'coming';
-    this.called = this.wait = 20;
+    this.called = this.wait = asked ? 40 : 20;
     this.choose(sea, gaze);
+  }
+
+  /** Off, with a cloud where it was. */
+  private flees(from: Vec3): void {
+    const { goal } = this;
+    const p = this.rover.position;
+    this.mood = 'fled';
+    this.act = 'ink';
+    this.wait = 5;
+    const off = max(0.3, apart(p, from));
+    for (const k of [0, 1, 2] as const) goal[k] = p[k] + ((p[k] - from[k]) / off) * 16;
+    goal[1] = max(goal[1], p[1] - 2);
   }
 
   /** Somebody else is there already. */
@@ -107,12 +138,7 @@ export class Tagalong {
     const close = (haste ? 6 : 0.8) * (1 - 0.4 * known);
     const shies = hunter ?? (far < close ? visitor : null);
     if (shies && this.mood !== 'fled') {
-      this.mood = 'fled';
-      this.act = 'ink';
-      this.wait = 5;
-      const off = max(0.3, apart(p, shies.position));
-      for (const k of [0, 1, 2] as const) goal[k] = p[k] + ((p[k] - shies.position[k]) / off) * 16;
-      goal[1] = max(goal[1], p[1] - 2);
+      this.flees(shies.position);
     }
     // Good company, but not in a storm.
     const wary = dread(around, p[1], chance(index * 2.7));
@@ -121,6 +147,7 @@ export class Tagalong {
       this.wait = 30;
     }
     this.called = max(0, this.called - dt);
+    this.shows = max(0, this.shows - dt);
     const call = this.ear.hear(around.whistles, dt, p, HEARS);
     if (call && visitor.near && wary < 0.2) this.whistled(call, sea, gaze);
     let pace = 0.35;
@@ -203,9 +230,17 @@ export class Tagalong {
     if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 2.8 : 1.1);
     const near = this.mood === 'coming' || this.mood === 'beside';
     const asks = near && sin(time * 0.55 + index) > 0.8;
-    this.arms = settle(this.arms, this.mood === 'coming' ? 0.55 : asks ? 1 : 0.06, 3, dt);
+    this.arms = settle(
+      this.arms,
+      this.mood === 'coming' ? 0.55 : asks || this.shows ? 1 : 0.06,
+      3,
+      dt,
+    );
     const shown = ease(lit(sea.lamps, p), 0.02, 0.4);
-    const glow = this.mood === 'fled' ? 0 : 0.2 + (near ? 0.35 : 0) + 0.7 * shown;
+    const glow =
+      this.mood === 'fled'
+        ? 0
+        : 0.2 + (near ? 0.35 : 0) + 0.7 * max(shown, this.shows ? 0.5 + 0.5 * sin(time * 7) : 0);
     this.light = settle(this.light, glow, this.mood === 'fled' ? 9 : 2.5, dt);
     rover.stroke(dt, 3.2, 3.5);
   }

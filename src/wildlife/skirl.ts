@@ -450,6 +450,17 @@ export class Colony {
       this.trust = 9;
       return;
     }
+    // That one is an alarm like any other, and they have it already.
+    if (call === 'thrice') return;
+    if (call === 'long-short') {
+      for (const one of this.each) one.bolt(this.mouths, 1.6 * one.next());
+      return;
+    }
+    if (call === 'short-long' && far < this.radius + 9) {
+      // One of them comes to ask, as long as nobody moves.
+      this.trust = 9;
+      this.quiet = Math.max(this.quiet, PATIENCE + 0.1);
+    }
     let up = false;
     for (const one of this.each) {
       if (one.mood === 'below' && one.wait > 0.6) one.wait = 0.2 + 1.5 * one.next();

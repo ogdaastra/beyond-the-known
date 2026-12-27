@@ -36,6 +36,9 @@ export class Wick {
   private readonly ear = new Ear(0.4);
   /** Whoever has whistled is as good as a lamp to it, for so many seconds. */
   private led = 0;
+  /** Seconds for which it stays away from every light, and for which it shows its own. */
+  private sent = 0;
+  private shows = 0;
   private readonly whom: Point = [0, 0, 0];
   private readonly call: Lamp = { position: this.whom, metres: 1 };
   private startle = 0;
@@ -94,9 +97,26 @@ export class Wick {
     }
     this.led = Math.max(0, this.led - dt);
     const call = this.ear.hear(sea.around.whistles, dt, p, HEARS);
-    if (call === 'falling' && this.mood === 'startled') this.startle = 0;
-    if (call === 'rising' && (this.mood === 'roaming' || this.mood === 'drawn')) {
-      this.led = LED;
+    this.sent = Math.max(0, this.sent - dt);
+    this.shows = Math.max(0, this.shows - dt);
+    if ((call === 'falling' || call === 'short-long') && this.mood === 'startled') this.startle = 0;
+    if (call === 'thrice' && this.mood !== 'startled') {
+      for (const k of [0, 1, 2] as const) this.from[k] = visitor.position[k];
+      this.hush = 5;
+      this.mood = 'hushed';
+    }
+    if (call === 'long-short') {
+      this.sent = 20;
+      this.led = 0;
+    }
+    if (call === 'twice' && (this.mood === 'roaming' || this.mood === 'drawn')) {
+      this.shows = 2.4;
+      this.cry = 'answer';
+    }
+    const comes = call === 'rising' || call === 'short-long';
+    if (comes && (this.mood === 'roaming' || this.mood === 'drawn')) {
+      this.led = call === 'short-long' ? 2.5 * LED : LED;
+      this.sent = 0;
       this.cry = 'answer';
       this.mood = 'drawn';
     }
@@ -115,9 +135,10 @@ export class Wick {
     } else {
       for (const k of [0, 1, 2] as const) this.whom[k] = visitor.position[k];
       const friend = known > KNOWS && !visitor.craft && (visitor.rest ?? 0) > STILL;
-      const lamp = up
-        ? (this.nearest(sea.lamps) ?? (visitor.near && (this.led || friend) ? this.call : null))
-        : null;
+      const lamp =
+        up && !this.sent
+          ? (this.nearest(sea.lamps) ?? (visitor.near && (this.led || friend) ? this.call : null))
+          : null;
       if (lamp) {
         if (this.mood !== 'drawn') {
           this.mood = 'drawn';
@@ -147,7 +168,7 @@ export class Wick {
         this.mood = 'roaming';
         const angle = seed * 2.4 + sea.time * 0.07;
         const wide = 9 + (seed % 4) * 2 + Math.min(20, this.bored * 0.3);
-        const leave = up ? 0 : 40;
+        const leave = up ? (this.sent ? 9 : 0) : 40;
         goal[0] = visitor.position[0] + Math.sin(angle) * (wide + leave);
         goal[1] = visitor.position[1] - 1.5 - (seed % 3);
         goal[2] = visitor.position[2] + Math.cos(angle) * (wide + leave);
@@ -163,8 +184,10 @@ export class Wick {
           : 0.05
         : this.mood === 'hushed'
           ? 0.03
-          : calm;
-    this.glow += (want - this.glow) * (1 - Math.exp(-4 * dt));
+          : this.shows
+            ? 0.9 + 0.9 * Math.sin(this.shows * 8)
+            : calm;
+    this.glow += (want - this.glow) * (1 - Math.exp(-(this.shows ? 12 : 4) * dt));
     rover.stroke(dt, 2.8, 3.4);
   }
 

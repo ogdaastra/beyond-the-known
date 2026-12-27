@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { Vec3, Whistle } from '../../src/contracts';
+import type { Call, Vec3 } from '../../src/contracts';
 import { creatures, stage } from './sea-stage';
 
 const STEP = 1 / 20;
@@ -14,9 +14,9 @@ async function beside(habit: string, metres: number, n = 0) {
     for (let t = 0; t < seconds; t += STEP) sea.step(STEP);
   };
   const names = (from = 0) => sea.heard.slice(from).map(({ name }) => name.replace(/_on$/, ''));
-  const whistle = (call: Whistle, open = true) => {
+  const whistle = (call: Call, open = true) => {
     const from = sea.heard.length;
-    sea.services.bus.emit('player:whistled', { call, position: eye, open, under: true });
+    sea.services.bus.emit('player:called', { call, position: eye, open, under: true });
     return from;
   };
   run(3);
@@ -53,7 +53,7 @@ it('goes out over the whole sea, and somebody very large has heard it', async ()
   for (let i = 0; i < 20; i++) sea.step(STEP);
   const from = sea.heard.length;
   const call = { call: 'rising', open: true, under: true } as const;
-  sea.services.bus.emit('player:whistled', { ...call, position: [x + 240, y, z] });
+  sea.services.bus.emit('player:called', { ...call, position: [x + 240, y, z] });
   for (let i = 0; i < 90; i++) sea.step(STEP);
   const big = /^(giant_far|giant_near|hoop_call|over_call)/;
   expect(sea.heard.slice(from).some(({ name }) => big.test(name))).toBe(true);

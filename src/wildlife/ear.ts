@@ -1,4 +1,4 @@
-import type { Vec3, Whistle } from '../contracts';
+import type { Call, Vec3 } from '../contracts';
 import type { Whistled } from './neighbours';
 import { apart } from './sea';
 
@@ -16,7 +16,7 @@ const slower = (at: Vec3) => (((at[0] * 0.37 + at[2] * 0.73) % 1) + 1) % 1;
 export class Ear {
   /** Where the last one came from. */
   readonly from: [number, number, number] = [0, 0, 0];
-  private call: Whistle | null = null;
+  private call: Call | null = null;
   private due = 0;
 
   constructor(
@@ -36,7 +36,7 @@ export class Ear {
   }
 
   /** Call it in every frame. `reach` is how far off it can still make one out. */
-  hear(calls: readonly Whistled[], dt: number, at: Vec3, reach: number): Whistle | null {
+  hear(calls: readonly Whistled[], dt: number, at: Vec3, reach: number): Call | null {
     // Nobody answers the second one while they are still thinking about the first.
     if (!this.call)
       for (const { call, position } of calls) {
@@ -61,8 +61,8 @@ const HARDENS = 40;
 const TWICE = 2;
 
 /**
- * What a whistle is to something that keeps its ground. One that goes up tells it where somebody is. One
- * that goes down takes the edge off it, but not for ever: it is only so patient, and learns.
+ * What a whistle is to something that keeps its ground. Most of them tell it where somebody is, and three
+ * short ones leave no doubt. One that goes down, or starts so, takes the edge off it, but not for ever: it is only so patient, and learns.
  */
 export class Bristle {
   private readonly ear = new Ear(0.3);
@@ -78,8 +78,11 @@ export class Bristle {
     this.soothed = Math.max(0, this.soothed - dt / HARDENS);
     const reach = 2 * notices;
     const call = this.ear.hear(calls, dt, at, reach);
-    if (call === 'rising') return 0.45 + 0.5 * (1 - apart(this.ear.from, at) / reach);
-    if (call !== 'falling' || this.soothed > TWICE - 1) return 0;
+    if (!call) return 0;
+    if (call === 'thrice') return 1;
+    if (call !== 'falling' && call !== 'long-short')
+      return 0.45 + 0.5 * (1 - apart(this.ear.from, at) / reach);
+    if (this.soothed > TWICE - 1) return 0;
     this.soothed++;
     return -0.45;
   }

@@ -73,6 +73,8 @@ export class Pasture {
   private looking = 0;
   /** Seconds for which they mind somebody less, because they were told to. */
   private trust = 0;
+  /** Seconds for which one of the young may go and look, however little they know somebody. */
+  private asked = 0;
   /**
    * The one that is being picked clean, or -1. It holds still for it. Whoever sees to that says so
    * again in every frame.
@@ -142,7 +144,7 @@ export class Pasture {
     const n = floor(hour / MEAL);
     [middle[0], middle[2]] = this.meadow(n);
     this.wait = (n + 1) * MEAL - hour;
-    this.shy = this.looking = this.trust = this.visit = 0;
+    this.shy = this.looking = this.trust = this.asked = this.visit = 0;
     this.scout = -1;
     this.mood = sea.night > 0.5 ? 'asleep' : 'grazing';
     each.forEach((one, i) => {
@@ -163,28 +165,48 @@ export class Pasture {
     this.answers = false;
     this.looking = max(0, this.looking - dt);
     this.trust = max(0, this.trust - dt);
+    this.asked = max(0, this.asked - dt);
     const call = this.ear.hear(around.whistles, dt, lead, HEARS);
     if (!call || !visitor.near) return;
     if (call === 'falling') {
       this.trust = TRUSTS;
       this.shy = 0;
       if (this.mood === 'closing' || this.mood === 'leaving') this.wait = min(this.wait, 0.8);
+    } else if (call === 'thrice') {
+      // The young in the middle, and every back up.
+      this.startled = this.mood !== 'closing';
+      this.mood = 'closing';
+      this.wait = 7;
+      this.asked = 0;
+    } else if (call === 'long-short') {
+      this.asked = 0;
+      if (this.mood !== 'grazing') return;
+      this.mood = 'leaving';
+      this.move(this.ear.from);
+      this.wait = 9;
+      this.shy = SHY;
     } else if (this.mood !== 'closing') {
       this.answers = true;
-      this.looking = LOOKS;
+      // Asked who is there, they say so with their mouths full.
+      if (call !== 'twice') this.looking = LOOKS;
+      if (call !== 'short-long') return;
+      this.trust = TRUSTS;
+      this.visit = 0;
+      this.asked = VISITS;
     }
   }
 
   /** One of the young leaves the others for somebody that all of them know, if that one keeps still. */
   private wonder({ visitor }: Sea, dt: number): void {
     const { each, scout, familiar } = this;
+    const asked = this.asked > 0;
     if (this.visit < 0) this.visit = min(0, this.visit + dt);
     const welcome =
       this.mood === 'grazing' &&
-      familiar.known > CURIOUS &&
+      (asked || familiar.known > CURIOUS) &&
       visitor.near &&
       !visitor.craft &&
-      (visitor.rest ?? 0) > (scout < 0 ? 6 : 0) &&
+      (asked || (visitor.rest ?? 0) > (scout < 0 ? 6 : 0)) &&
       this.visit < VISITS * (0.6 + familiar.known);
     if (!welcome) {
       if (scout >= 0) this.visit = -HAS_SEEN;
@@ -197,7 +219,7 @@ export class Pasture {
       return;
     }
     if (this.visit < 0) return;
-    let least = DARES;
+    let least = asked ? HEARS : DARES;
     each.forEach(({ rover, young }, i) => {
       const far = apart(rover.position, visitor.position);
       if (young && i !== this.host && far < least) [least, this.scout] = [far, i];

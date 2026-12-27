@@ -1,4 +1,4 @@
-import type { Vec3, Whistle } from '../contracts';
+import type { Call, Vec3 } from '../contracts';
 import type { Point } from './round';
 import { ease } from './sea';
 
@@ -19,7 +19,7 @@ export interface Hull extends Presence {
 
 /** Somebody has whistled, and from where. */
 export interface Whistled {
-  readonly call: Whistle;
+  readonly call: Call;
   readonly position: Vec3;
 }
 

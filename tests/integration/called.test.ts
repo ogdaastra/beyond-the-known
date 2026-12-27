@@ -3,10 +3,10 @@ import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import {
   itemDefinitionSchema,
   vehicleDefinitionSchema,
+  type Call,
   type GameServices,
   type PhysicsService,
   type Vec3,
-  type Whistle,
 } from '../../src/contracts';
 import { TypedEventBus } from '../../src/core';
 import { Expedition } from '../../src/expedition/expedition';
@@ -110,10 +110,10 @@ function dive(at: Vec3, yaw: number, { grown = 1, lies = AWAY, charge = 90, hull
       each?.();
     }
   };
-  const whistle = (...calls: Whistle[]) => {
+  const whistle = (...calls: Call[]) => {
     for (const call of calls) {
       const position = camera.position.toArray();
-      bus.emit('player:whistled', { call, position, open: true, under: true });
+      bus.emit('player:called', { call, position, open: true, under: true });
       run(1.3);
     }
   };
@@ -126,7 +126,7 @@ it('comes to two short whistles from out of sight, and can be boarded there', ()
   for (const yaw of [0, 2, 4]) {
     physics = land.fresh();
     const game = dive(SEA, yaw);
-    game.whistle('rising', 'rising');
+    game.whistle('twice');
     let last: Vec3 = [...game.vessel.position];
     let jumps = 0;
     game.run(40, () => {
@@ -171,7 +171,7 @@ it('goes after somebody who swims on', () => {
 });
 
 it('stays where it is for anything else', () => {
-  const stays = (game: ReturnType<typeof dive>, ...calls: Whistle[]) => {
+  const stays = (game: ReturnType<typeof dive>, ...calls: Call[]) => {
     game.whistle(...calls);
     game.run(4);
     expect(game.vessel.position).toEqual(AWAY);
@@ -181,6 +181,7 @@ it('stays where it is for anything else', () => {
   expect(stays(dive(SEA, 0), 'rising')).toEqual([]);
   expect(stays(dive(SEA, 0), 'falling', 'falling')).toEqual([]);
   // Nothing says what it might do some day.
+  expect(stays(dive(SEA, 0), 'thrice')).toEqual([]);
   expect(stays(dive(SEA, 0, { grown: 0.3 }), 'rising', 'rising')).toEqual([]);
   expect(stays(dive(SEA, 0, { charge: 0 }), 'rising', 'rising')).toHaveLength(1);
 });

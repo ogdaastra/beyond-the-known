@@ -382,9 +382,10 @@ export class Vehicles implements GameSystem, AirPocket {
         if (!this.vessel || this.phase === 'none') return;
         this.move(this.vessel, [x, y + 1.3, z]);
       }),
-      bus.on('player:whistled', ({ call, open, position }) => {
+      bus.on('player:called', ({ call, open, position }) => {
         const now = services.clock.elapsed;
-        if (this.hail.heard(call, now) && open && !this.active && !this.coming)
+        const hailed = call === 'twice' || this.hail.heard(call, now);
+        if (hailed && open && !this.active && !this.coming)
           this.called = { at: now + HEEDS, from: position };
       }),
       bus.on('interaction:performed', ({ target }) => {
@@ -939,7 +940,7 @@ export class Vehicles implements GameSystem, AirPocket {
 
   // ------------------------------------------------------------------------ Called to them
 
-  /** Two short whistles, one after the other. */
+  /** Two short whistles with so long between them that nobody else takes them for one call. */
   private readonly hail = new WhistlePattern(['rising', 'rising']);
   private called: { readonly at: number; readonly from: Vec3 } | null = null;
   private coming: {

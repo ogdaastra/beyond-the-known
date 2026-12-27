@@ -1,4 +1,4 @@
-import type { AudioHandle, Vec3 } from '../contracts';
+import { WHISTLES, type AudioHandle, type Vec3 } from '../contracts';
 import { Ear } from './ear';
 import { chance, settle } from './land';
 import { ROOT, SPAN } from './mimic-body';
@@ -277,7 +277,8 @@ export class Mimic {
     const { visitor, around, lamps } = sea;
     const off = apart(p, visitor.position);
     const call = visitor.near ? this.ear.hear(around.whistles, dt, p, APES) : null;
-    if (call) this.ape(call, 0.05);
+    // The end of it is what it remembers.
+    if (call) this.ape(WHISTLES[call].at(-1) ?? 'rising', 0.05);
     const loud = off < NOISE && visitor.noise > 0.25;
     const rushed = off < HASTE && visitor.speed > HURRY;
     const hunted = around.hunters.some(({ position }) => apart(position, p) < 14);

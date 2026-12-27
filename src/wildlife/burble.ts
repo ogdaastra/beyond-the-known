@@ -1,4 +1,4 @@
-import { PETTING, stroking, type Vec3, type Whistle } from '../contracts';
+import { PETTING, stroking, type Call, type Vec3 } from '../contracts';
 import { Bond } from './bonds';
 import { BACK, CROWN } from './burble-body';
 import { Countenance } from './countenance';
@@ -83,6 +83,8 @@ export class Burble {
   /** Something that it says, set for one frame. */
   act: BurbleCall | null = null;
   private says: BurbleCall | null = null;
+  /** It fled because somebody told it to, and holds that against nobody. */
+  private warned = false;
   private readonly looks = new Countenance();
   /** See `burble-body`: how it holds its eyes, plumes and flippers, and which way its head is. */
   readonly mien = this.looks.mien;
@@ -90,6 +92,8 @@ export class Burble {
   light = 0.25;
   /** Light runs along its back. */
   wave = 0;
+  /** Seconds for which it does that, because somebody asked who is there. */
+  private shows = 0;
   /** How often it was stroked since they met. */
   strokes = 0;
   seated = false;
@@ -253,6 +257,7 @@ export class Burble {
     }
     this.since += dt;
     this.wait -= dt;
+    this.shows = max(0, this.shows - dt);
     const far = visitor.near ? apart(p, eye) : Infinity;
     const home = hypot(p[0] - ground.at[0], p[2] - ground.at[2]);
 
@@ -273,12 +278,8 @@ export class Burble {
     const alarmed = rushed || crowded || (visitor.noise > 0.45 && far < 9);
     const shies = within(p, around.hunters, 2) ?? (alarmed ? visitor : null);
     if (shies && this.mood !== 'fled') {
-      this.become('fled');
-      this.act = 'start';
-      this.drops = !!this.present;
-      const off = max(0.3, apart(p, shies.position));
-      for (const k of AXES) goal[k] = p[k] + ((p[k] - shies.position[k]) / off) * 11;
-      goal[1] = min(goal[1], p[1] - 0.6);
+      this.warned = false;
+      this.flees(shies.position);
     }
 
     const call = this.ear.hear(around.whistles, dt, p, HEARS + KNOWS_IT * fond);
@@ -583,12 +584,13 @@ export class Burble {
         watches = this.since > 2.5;
         if (this.since > 5) {
           // Whoever it was, it will not go up to them again for now.
-          if (far < NOTICES) this.shy = true;
+          if (far < NOTICES && !this.warned) this.shy = true;
           this.leave(6);
         }
         break;
     }
 
+    if (this.shows && this.mood !== 'fled') [glow, wave, plumes] = [1, 1, 1];
     look[1] += upright * max(0.6, far);
     rover.swim(sea, dt, goal, pace, grip, look);
     if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 3 : 0.55);
@@ -602,6 +604,17 @@ export class Burble {
     this.wave = settle(this.wave, wave, 5, dt);
   }
 
+  private flees(from: Vec3): void {
+    const { goal } = this;
+    const p = this.rover.position;
+    this.become('fled');
+    this.act = 'start';
+    this.drops = !!this.present;
+    const off = max(0.3, apart(p, from));
+    for (const k of AXES) goal[k] = p[k] + ((p[k] - from[k]) / off) * 11;
+    goal[1] = min(goal[1], p[1] - 0.6);
+  }
+
   private leave(wait: number): void {
     this.become('leaving');
     this.wait = wait;
@@ -611,7 +624,7 @@ export class Burble {
   }
 
   /** Somebody has whistled, and this is what it makes of that. It is never told what they meant. */
-  private whistled(call: Whistle, far: number, eye: Vec3, time: number): void {
+  private whistled(call: Call, far: number, eye: Vec3, time: number): void {
     const { fond } = this.bond;
     const { mood } = this;
     if (call === 'falling') {
@@ -623,7 +636,35 @@ export class Burble {
       else if (mood === 'dozing') this.since = min(this.since, 5);
       return;
     }
-    switch (mood) {
+    if (call === 'thrice') {
+      if (mood === 'fled') return;
+      this.warned = true;
+      this.flees(this.ear.from);
+      return;
+    }
+    if (call === 'long-short') {
+      if (['coming', 'asking', 'knowing', 'dozing', 'peeking', 'hiding'].includes(mood)) {
+        this.act = 'peep';
+        this.leave(40);
+      } else if (mood === 'home') this.wait = max(this.wait, 30);
+      return;
+    }
+    if (call === 'twice') {
+      // It says where it is, and stays there.
+      if (mood === 'fled' || mood === 'hiding') return;
+      this.act = this.shy ? 'shy' : 'call';
+      this.shows = 3;
+      return;
+    }
+    if (call === 'short-long') {
+      // It takes longer to win over a shy one, but this is a good start.
+      this.calm += 2 * SOOTHES;
+      if (mood === 'fled') this.leave(0);
+      else if (mood === 'hiding') this.become('peeking');
+      if (mood === 'hiding' || mood === 'peeking') return;
+      this.wait = min(this.wait, 0);
+    }
+    switch (this.mood) {
       case 'home': {
         if (!this.met) this.meet(time);
         this.act = this.shy ? 'shy' : 'call';
@@ -632,7 +673,7 @@ export class Burble {
           if (far < WARY + 4) this.become('peeking');
           this.wait = 3;
         } else if (fond || this.wait <= 0) {
-          this.called = SEEKS;
+          this.called = call === 'short-long' ? 2 * SEEKS : SEEKS;
           this.comes();
         } else this.wait -= 15;
         break;

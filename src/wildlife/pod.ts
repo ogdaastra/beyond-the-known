@@ -73,6 +73,8 @@ export class Pod {
   push = 0;
   private restUntil = 0;
   private hush = 0;
+  /** Seconds for which all of them are as bright as they can be. */
+  private shows = 0;
   private last = 0;
   private readonly goal: Point = [0, 0, 0];
 
@@ -94,7 +96,7 @@ export class Pod {
 
   sleep(): void {
     this.awake = false;
-    this.calm = this.hush = this.restUntil = 0;
+    this.calm = this.hush = this.shows = this.restUntil = 0;
     for (const one of this.members) {
       one.mood = 'cruising';
       one.sated = one.clock = one.spin = one.squeeze = one.rover.roll = 0;
@@ -190,11 +192,25 @@ export class Pod {
       this.members[0]?.rover.position ?? this.origin,
       HEARS,
     );
+    this.shows = Math.max(0, this.shows - dt);
     if (!call || !visitor.near) return;
     if (call === 'falling') {
       this.hush = 0;
       return;
     }
+    if (call === 'thrice') {
+      this.hush = 6;
+      return;
+    }
+    if (call === 'long-short') {
+      this.calm = 0;
+      for (const one of this.members) {
+        if (one.mood === 'visiting') one.mood = 'cruising';
+        one.sated = Math.max(one.sated, 40);
+      }
+      return;
+    }
+    if (call === 'short-long') this.hush = 0;
     if (this.hush > 0) return;
     let least = Infinity;
     for (const one of this.members) {
@@ -204,6 +220,15 @@ export class Pod {
       this.answers = one;
     }
     const { answers } = this;
+    if (call === 'twice') {
+      this.shows = 3;
+      return;
+    }
+    if (call === 'short-long') {
+      for (const one of this.members)
+        if (one.mood !== 'visiting') this.visit(one, visitor.position);
+      return;
+    }
     if (!answers || this.members.some(({ mood }) => mood === 'visiting')) return;
     this.visit(answers, visitor.position);
   }
@@ -291,7 +316,8 @@ export class Pod {
     }
     if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 3.4 : 1.35);
 
-    const steady = 1 - Math.exp(-(this.hush > 0 ? 7 : 1.4) * dt);
+    if (this.shows && this.hush <= 0) open = 1.6;
+    const steady = 1 - Math.exp(-(this.hush > 0 || this.shows ? 7 : 1.4) * dt);
     one.light += (open - one.light) * steady;
     one.squeeze += (squeeze - one.squeeze) * (1 - Math.exp(-(squeeze > one.squeeze ? 9 : 3) * dt));
     one.spin =
