@@ -71,6 +71,20 @@
   color: var(--paper);
   text-decoration-line: none;
 }
+/* With the landing behind them the words need less of it. */
+.opening[data-scene]::backdrop {
+  background: linear-gradient(
+    78deg,
+    rgb(var(--night) / 86%) 0 12%,
+    rgb(var(--night) / 62%) 32%,
+    rgb(var(--night) / 14%) 58%,
+    rgb(var(--night) / 0%) 75%
+  );
+}
+/* Read again far from the landing there is only the dark, and it is even. */
+.opening[data-bare]::backdrop {
+  background: rgb(var(--night));
+}
 @media (prefers-reduced-motion: no-preference) {
   [data-motion='full'] .opening[data-step='0']::backdrop {
     animation: arrival-light 2.6s ease-out both;

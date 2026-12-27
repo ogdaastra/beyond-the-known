@@ -614,6 +614,8 @@ export class SurveyCraft implements GameSystem {
   private drum = new Mesh();
   private pen = new Mesh();
   private relabelIn = 0;
+  /** Set while its pen is filmed: the time that it writes at, whatever the game's clock says. */
+  filmed: number | null = null;
   private readonly amber = new Color(0xff8a4a);
   update(dt: number): void {
     const { services } = this;
@@ -631,9 +633,10 @@ export class SurveyCraft implements GameSystem {
       if (Math.hypot(x - craftOrigin[0], z - craftOrigin[2]) < 4) this.interactions.relabel();
     }
     // Nobody can make the pen recorder out from further away.
-    const near = services.render.camera.position.distanceTo(this.root.position) < 14;
+    const near =
+      this.filmed !== null || services.render.camera.position.distanceTo(this.root.position) < 14;
     this.drum.visible = this.pen.visible = near;
-    const beats = services.clock.elapsed / this.beat;
+    const beats = (this.filmed ?? services.clock.elapsed) / this.beat;
     this.drum.rotation.x = drumTurn(this.still() ? 0.5 : beats);
     this.pen.position.x = penPlace[0] + (this.still() ? 0 : kick(beats));
     // A slow masthead lamp. It says that someone still lives here.

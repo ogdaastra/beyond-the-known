@@ -15,13 +15,9 @@ export const troubles = [
 ] as const;
 export type TroubleKind = (typeof troubles)[number];
 
-export const aimIds = ['hand', 'hull', 'camp'] as const;
-export type AimId = (typeof aimIds)[number];
-
 const tripSchema = z.object({
   number: z.number().int().min(1),
-  aim: z.enum(aimIds),
-  /** Seconds of play since the explorer first left home on it. */
+  /** Seconds of play since the explorer left home. */
   seconds: z.number().min(0).default(0),
   metres: z.number().min(0).default(0),
   farthest: z.number().min(0).default(0),
@@ -46,73 +42,22 @@ const saveSchema = z.object({
 export type OutingSave = z.infer<typeof saveSchema>;
 export type Trip = z.infer<typeof tripSchema>;
 
-export type Stage =
-  'out' | 'find' | 'gather' | 'make' | 'build' | 'pilot' | 'discover' | 'trouble' | 'home';
-
-export const stageNames: Readonly<Record<Stage, string>> = {
-  out: 'Go out',
-  find: 'Find something',
-  gather: 'Gather',
-  make: 'Make',
-  build: 'Build',
-  pilot: 'Pilot',
-  discover: 'Discover',
-  trouble: 'Trouble, and out of it',
-  home: 'Come home',
-};
-
 /** Metres from every home before anybody counts as out. */
 export const AWAY = 40;
-const HAUL = 8;
-export const RIDE = 200;
-const LOG = 12;
+/** Seconds out before it is worth a line in the logbook. */
+export const WORTH = 120;
+const LOG = 30;
 
-const fresh = (number: number, aim: AimId): Trip => tripSchema.parse({ number, aim });
+const fresh = (number: number): Trip => tripSchema.parse({ number });
 
-/** One expedition from the first step out to the last step home, and the log of those before it. */
+/** The trip under way, from the first step out to the last step home, and those before it. */
 export class Outing {
-  trip: Trip = fresh(1, 'hand');
+  trip: Trip = fresh(1);
   /** Newest first. */
   log: Trip[] = [];
-  /** Out now, and for how long. Coming home starts it again. */
-  away = 0;
-
-  constructor(
-    /** Something the explorer built already stands somewhere. It need not be built again. */
-    private readonly settled: () => boolean = () => false,
-  ) {}
 
   get started(): boolean {
     return this.trip.farthest >= AWAY;
-  }
-
-  stages(trip = this.trip): Readonly<Record<Stage, boolean>> {
-    const closed = this.log.includes(trip);
-    // Later on there is less left to be first at. Looking around still counts.
-    const later = trip.number > 1;
-    return {
-      out: trip.farthest >= AWAY,
-      find: trip.found + trip.discovered > 0 || (later && trip.gathered >= HAUL),
-      gather: trip.gathered >= HAUL,
-      make: trip.made > 0,
-      build: trip.built > 0 || (!closed && this.settled()),
-      pilot: trip.piloted >= RIDE,
-      discover: trip.discovered > 0 || (later && trip.found >= 3),
-      trouble: trip.troubles.some(({ over }) => over),
-      home: closed,
-    };
-  }
-
-  /** What still has to happen before coming home closes it. Trouble finds people by itself. */
-  missing(): Stage[] {
-    const done = this.stages();
-    return (Object.keys(done) as Stage[]).filter(
-      (stage) => !done[stage] && stage !== 'trouble' && stage !== 'home',
-    );
-  }
-
-  follow(aim: AimId): void {
-    this.trip.aim = aim;
   }
 
   struck(kind: TroubleKind): boolean {
@@ -134,7 +79,6 @@ export class Outing {
 
   step(dt: number, metres: number, from: number, depth: number, riding: boolean): void {
     const { trip } = this;
-    if (from >= AWAY || this.away) this.away += dt;
     trip.farthest = Math.max(trip.farthest, from);
     if (!this.started) return;
     trip.seconds += dt;
@@ -144,26 +88,19 @@ export class Outing {
     for (const entry of trip.troubles) if (!entry.over) entry.seconds += dt;
   }
 
-  /**
-   * Through the door again. Returns the expedition that this closed, if it did. `finished` is whether
-   * the way they were following is done with: if not, the next expedition carries on with it.
-   */
-  arrive(finished: boolean): Trip | null {
-    this.away = 0;
-    if (!this.started || this.missing().length) return null;
+  /** Through the door again. Returns the trip that this ended, if it was one worth keeping. */
+  arrive(): Trip | null {
+    if (!this.started) return null;
     const { trip } = this;
-    this.log = [trip, ...this.log].slice(0, LOG);
-    // Offer a way out that has not been tried yet.
-    const tried = new Set(this.log.map(({ aim }) => aim));
-    const next = (finished && aimIds.find((aim) => !tried.has(aim))) || trip.aim;
-    this.trip = fresh(trip.number + 1, next);
-    return trip;
+    const kept = trip.seconds >= WORTH;
+    if (kept) this.log = [trip, ...this.log].slice(0, LOG);
+    this.trip = fresh(trip.number + (kept ? 1 : 0));
+    return kept ? trip : null;
   }
 
   reset(): void {
-    this.trip = fresh(1, 'hand');
+    this.trip = fresh(1);
     this.log = [];
-    this.away = 0;
   }
 
   saveProvider(): SaveSectionProvider<OutingSave> {
@@ -176,7 +113,6 @@ export class Outing {
       restore: ({ trip, log }) => {
         this.trip = structuredClone(trip);
         this.log = structuredClone(log);
-        this.away = 0;
         this.forget();
       },
       reset: () => {

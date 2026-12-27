@@ -33,6 +33,7 @@ import type { Outside } from './chase-view';
 import type { Expedition } from './expedition';
 import { HULL, type Berth, type Vessel } from './fleet';
 import { Headlights } from './headlights';
+import { approach, clearWay, Homing, inSight, STAND } from './homing';
 import type { Readings } from './helm-screen';
 import type { Asked } from './manta-helm';
 import { crushing, FLOAT, LIGHTS, Manta, QUIET, type Helm, type Stick, type Waves } from './manta';
@@ -58,6 +59,7 @@ import { SurfaceWake } from './surface-wake';
 import { swell, swellCount, swellSecond, wingbeat } from './swell';
 import { SwellRing } from './swell-ring';
 import { WheelDust } from './wheel-dust';
+import { WhistlePattern } from './whistle-pattern';
 import { SettleIn, smooth, stepIn } from './step-in';
 import { Throttle } from './throttle';
 import { hueOf } from './stirring/life';
@@ -202,6 +204,17 @@ const feelers: readonly (readonly [number, number, number, number])[] = [
 const SHOVE = 0.12;
 /** Share of what a breaking wave does to a swimmer that a hull does not feel. */
 const LADEN = 0.6;
+
+/** Seconds from the end of the call until it is on its way. */
+const HEEDS = 1.6;
+/** Metres from somebody within which one that nothing hides swims from where it is. */
+const ABOUT = 75;
+/** Metres that somebody on land may be from the water that it comes to. */
+const SHORE = 70;
+/** Metres over the rated depth at which one that comes by itself stays, and below that it is of no use. */
+const [SPARES, BELOW] = [3, 14];
+/** Seconds between two notes on its way. */
+const HUMS = 7;
 
 /** Where a pilot can climb out, in the hull's frame: the middle of their body. */
 const steps: readonly Triple[] = [
@@ -369,6 +382,11 @@ export class Vehicles implements GameSystem, AirPocket {
         if (!this.vessel || this.phase === 'none') return;
         this.move(this.vessel, [x, y + 1.3, z]);
       }),
+      bus.on('player:whistled', ({ call, open, position }) => {
+        const now = services.clock.elapsed;
+        if (this.hail.heard(call, now) && open && !this.active && !this.coming)
+          this.called = { at: now + HEEDS, from: position };
+      }),
       bus.on('interaction:performed', ({ target }) => {
         for (const vessel of this.parked.keys()) {
           const id = this.name(vessel);
@@ -449,11 +467,17 @@ export class Vehicles implements GameSystem, AirPocket {
     if (!services) return;
     const vessels = this.kit.fleet.of(CRAFT);
     for (const [vessel, entry] of this.parked)
-      if (!vessels.includes(vessel)) this.lift(services, vessel, entry);
+      if (!vessels.includes(vessel)) {
+        if (this.coming?.vessel === vessel) this.arrives();
+        this.lift(services, vessel, entry);
+      }
     for (const vessel of vessels) {
       const entry = this.parked.get(vessel) ?? this.raise(services, vessel);
       // What hangs in the clamps of something that sails is left to whoever sails it.
-      const held = (this.active && vessel === this.vessel) || !!vessel.berth?.afloat;
+      const held =
+        (this.active && vessel === this.vessel) ||
+        vessel === this.coming?.vessel ||
+        !!vessel.berth?.afloat;
       if (held === (entry.hull.parts.length === 0)) continue;
       if (held) this.loosen(services, entry);
       else this.fix(services, vessel, entry);
@@ -537,6 +561,8 @@ export class Vehicles implements GameSystem, AirPocket {
 
   /** Everything follows the save that was just read, and the pilot stays in their seat. */
   private resume(services: GameServices): void {
+    this.coming?.homing.dispose();
+    this.coming = this.called = null;
     this.clear();
     this.leaveSeat();
     this.veil.drop();
@@ -865,7 +891,8 @@ export class Vehicles implements GameSystem, AirPocket {
       const mine = this.active && vessel === this.vessel;
       const { position, berth, broken } = vessel;
       feels.flown = mine && this.aboard;
-      feels.free = !berth && !(mine && !feels.flown) && !broken;
+      const comes = vessel === this.coming?.vessel;
+      feels.free = !berth && !comes && !(mine && !feels.flown) && !broken;
       feels.at = feels.flown ? [lie[0], lie[1], lie[2]] : position;
       feels.heading = vessel.heading;
       feels.depth = feels.flown ? this.depth : -position[1];
@@ -908,6 +935,165 @@ export class Vehicles implements GameSystem, AirPocket {
     }
     vessel.heading = wrap(heading + by);
     hull.stir();
+  }
+
+  // ------------------------------------------------------------------------ Called to them
+
+  /** Two short whistles, one after the other. */
+  private readonly hail = new WhistlePattern(['rising', 'rising']);
+  private called: { readonly at: number; readonly from: Vec3 } | null = null;
+  private coming: {
+    readonly vessel: Vessel;
+    readonly homing: Homing;
+    /** Where it was asked to come, and the height that the land lets it have there. */
+    goal: Vec3;
+    /** The middle of them is what it goes to, for as long as they are in the sea. */
+    readonly follows: boolean;
+    hums: number;
+    /** How often it got no further while they could see it. */
+    stuck: number;
+  } | null = null;
+
+  /** Where a hull has to go for somebody who is here, or null when there is no sea near them. */
+  private meeting(services: GameServices, from: Vec3): { goal: Vec3; follows: boolean } | null {
+    const { world } = services;
+    const [x, y, z] = from;
+    const bed = world.heightAt(x, z, y + 0.4);
+    if (y < -2.5 || (y < 1.2 && bed !== null && bed < -2.8))
+      return { goal: [x, Math.min(y, -FLOAT), z], follows: true };
+    const goal = openWater(services, from);
+    return goal && Math.hypot(goal[0] - x, goal[2] - z) < SHORE ? { goal, follows: false } : null;
+  }
+
+  /** The call has got to it. One that has never grown used to them does not know what it means. */
+  private heed(services: GameServices): void {
+    const { called, kit, still } = this;
+    const { camera } = services.render;
+    if (!called || services.clock.elapsed < called.at) return;
+    this.called = null;
+    if (this.active || this.coming) return;
+    const far = ({ position }: Vessel) =>
+      Math.hypot(...position.map((value, i) => value - (called.from[i] ?? 0)));
+    const known = kit.fleet
+      .of(CRAFT)
+      .filter(({ life }) => life?.sign('comes'))
+      .sort((a, b) => far(a) - far(b));
+    if (!known.length) return;
+    const vessel = known.find((one) => !one.broken && one.charge > 0.02 && !one.berth?.afloat);
+    if (!vessel) {
+      const [one] = known;
+      if (one?.berth?.afloat) this.notify(`The ${one.name} can’t come. It is held in a bay.`);
+      else this.notify(`The ${one?.name ?? ''} can’t come. Its cell is flat.`);
+      return;
+    }
+    const { berth, name, position, traits } = vessel;
+    const entry = this.parked.get(vessel);
+    const deepest = traits.depth - SPARES;
+    if (-called.from[1] > deepest + BELOW) {
+      this.notify(`You are deeper than the ${name} can go.`);
+      return;
+    }
+    const { x, y, z } = camera.position;
+    const meets = this.meeting(services, [x, y, z]);
+    if (!meets) {
+      this.notify(`The ${name} can’t come. You are too far from open water.`);
+      return;
+    }
+    const goal: Vec3 = [meets.goal[0], Math.max(meets.goal[1], -deepest), meets.goal[2]];
+    if (!berth && Math.hypot(position[0] - x, position[1] - y, position[2] - z) < STAND + 5) {
+      // It is here already.
+      entry?.stirring?.manner.greet(services.clock.elapsed);
+      this.voiced(vessel, 'hums', 0.8);
+      return;
+    }
+    const waters = { physics: services.physics, heightAt: this.landAt };
+    const swims =
+      inSight(waters, camera, position) ||
+      (!berth && far(vessel) < ABOUT && clearWay(waters, position, goal, STAND));
+    const route = swims ? null : approach(waters, camera, goal, deepest);
+    if (!swims && !route) {
+      this.notify(`The ${name} can’t get to you here. Try again in more open water.`);
+      return;
+    }
+    const homing = new Homing(waters, position, vessel.heading, berth && this.wayOut(berth));
+    if (route) homing.start(route);
+    this.coming = { vessel, homing, goal, follows: meets.follows, hums: HUMS, stuck: 0 };
+    if (berth) {
+      vessel.berth = null;
+      this.cue('dock_release', position);
+      this.tell(vessel, 'released');
+    }
+    vessel.power.configure(traits.cell, 0);
+    this.changed();
+    this.interactions.relabel();
+    for (const i of [0, 1, 2] as const) vessel.position[i] = homing.lie[i];
+    vessel.heading = homing.lie[3];
+    if (!still()) entry?.stirring?.manner.greet(services.clock.elapsed);
+    this.voiced(vessel, 'hums', 1);
+  }
+  private readonly landAt = (x: number, z: number, below?: number) =>
+    this.services?.world.heightAt(x, z, below) ?? null;
+
+  /** One step of its way to them. */
+  private come(services: GameServices): void {
+    const { coming } = this;
+    if (!coming || services.clock.paused) return;
+    const { homing, vessel } = coming;
+    const { traits } = vessel;
+    const { camera } = services.render;
+    const { x, y, z } = camera.position;
+    if (coming.follows && y < 1) {
+      const water = services.world.sampleWater([x, y - 0.3, z]);
+      // Indoors they are out of its reach. It goes to where it last knew them to be.
+      if (water.submerged && water.around === undefined) {
+        const deepest = traits.depth - SPARES;
+        coming.goal = [x, Math.max(Math.min(y, -FLOAT), -deepest), z];
+      }
+    }
+    const dt = FIXED_TIMESTEP_SECONDS;
+    const stand = coming.follows ? STAND : 1;
+    const how = homing.step(dt, coming.goal, stand, traits);
+    vessel.power.charge = Math.max(0, vessel.power.charge - homing.used);
+    homing.used = 0;
+    for (const i of [0, 1, 2] as const) vessel.position[i] = homing.lie[i];
+    vessel.heading = wrap(homing.lie[3]);
+    coming.hums -= dt;
+    if (coming.hums <= 0) {
+      coming.hums = HUMS;
+      this.voiced(vessel, 'hums', 0.7);
+    }
+    if (how === 'there') {
+      // Its solid parts come back once nobody is in the middle of them.
+      if (this.within(vessel, [x, y, z])) return;
+      this.arrives();
+      this.voiced(vessel, 'sighs', 0.7);
+      this.parked.get(vessel)?.stirring?.manner.greet(services.clock.elapsed);
+      return;
+    }
+    if (how !== 'stuck') return;
+    const waters = { physics: services.physics, heightAt: this.landAt };
+    const route = inSight(waters, camera, homing.at)
+      ? null
+      : approach(waters, camera, coming.goal, traits.depth - SPARES);
+    if (route) homing.start(route);
+    else if (++coming.stuck > 3) this.arrives();
+  }
+  /** Is somebody's body where the solid parts of this hull would be? */
+  private within({ position, heading }: Vessel, [x, y, z]: Vec3): boolean {
+    const [s, c] = [Math.sin(heading), Math.cos(heading)];
+    const [dx, dy, dz] = [x - position[0], y - position[1], z - position[2]];
+    const [right, back] = [dx * c - dz * s, dx * s + dz * c];
+    return Math.abs(right) < 2.8 && Math.abs(back) < 2.8 && dy > -1.2 && dy < 2.6;
+  }
+  /** It is where it was going, or as far as it gets, and lies there like any that was left. */
+  private arrives(): void {
+    const { coming } = this;
+    if (!coming) return;
+    coming.homing.dispose();
+    this.coming = null;
+    this.kit.fleet.settle(coming.vessel);
+    this.changed();
+    this.interactions.relabel();
   }
 
   // -------------------------------------------------------------------------------- Docks
@@ -969,6 +1155,7 @@ export class Vehicles implements GameSystem, AirPocket {
       this.cue('denied');
       return;
     }
+    if (this.coming?.vessel === vessel) this.arrives();
     const { x, y, z } = services.render.camera.position;
     this.from = [x, y, z];
     this.take(services, vessel);
@@ -1781,6 +1968,8 @@ export class Vehicles implements GameSystem, AirPocket {
       this.stepOut(services, vessel);
     if (!services) return;
     this.ebb(services);
+    this.heed(services);
+    this.come(services);
     const { physics, world } = services;
     for (const [vessel, { hull }] of this.parked)
       if (!vessel.berth)
@@ -1826,6 +2015,7 @@ export class Vehicles implements GameSystem, AirPocket {
     direction: new Vector3(0, 0, -1),
   };
 
+  private readonly after = new Quaternion();
   private readonly place = new Vector3();
   private readonly pose = new Quaternion();
   /** For the view from outside, as long as somebody is at the controls. */
@@ -1911,6 +2101,13 @@ export class Vehicles implements GameSystem, AirPocket {
           list + 0.02 * swell + (own?.list ?? 0),
           'YXZ',
         );
+        if (other === this.coming?.vessel) {
+          const { before: was, lie: now } = this.coming.homing;
+          root.position.set(was[0], was[1], was[2]);
+          root.position.lerp(this.spot.set(now[0], now[1], now[2]), alpha);
+          root.position.y += rise;
+          root.quaternion.copy(this.lying(was)).slerp(this.after.copy(this.lying(now)), alpha);
+        }
       }
       view.update(dt, this.motion(other, mine, stirring));
     }
@@ -2002,6 +2199,15 @@ export class Vehicles implements GameSystem, AirPocket {
     // From inside their helmet nobody sees it.
     frame.pilot = flown && this.away() > FACE;
     if (frame.pilot && this.services) frame.gaze = this.services.render.camera.quaternion;
+    if (vessel === this.coming?.vessel) {
+      const { craft: own, before: was, forward, lie: now, rise } = this.coming.homing;
+      frame.load = own.load;
+      frame.forward = forward;
+      frame.rise = rise;
+      frame.turning = wrap(now[3] - was[3]) / FIXED_TIMESTEP_SECONDS;
+      frame.lifting = (now[4] - was[4]) / FIXED_TIMESTEP_SECONDS;
+      frame.speed = own.speed;
+    }
     const { eye } = this;
     frame.eye = vessel.traits.scans ? (flown ? eye : this.watches(vessel, stirring)) : null;
     frame.stirring = stirring;
@@ -2474,6 +2680,8 @@ export class Vehicles implements GameSystem, AirPocket {
   dispose(): void {
     const { services } = this;
     this.leaveSeat();
+    this.coming?.homing.dispose();
+    this.coming = null;
     if (services)
       for (const [vessel, entry] of [...this.parked]) this.lift(services, vessel, entry);
     for (const off of this.off.splice(0)) off();
