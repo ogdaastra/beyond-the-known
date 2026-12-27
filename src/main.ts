@@ -49,6 +49,7 @@ import {
   narrows,
   BodyVoice,
   DreamVoice,
+  animalRecordings,
   FlowVoice,
   MachineVoices,
   Music,
@@ -69,7 +70,15 @@ import { basinMechanism } from './gameplay/mechanism';
 import { EdgeLook } from './ui/edge-look';
 import { TouchControls } from './ui/touch-controls';
 import { createSaveSystem } from './ui/save-controls';
-import { migrateSection, Persistence } from './persistence';
+import {
+  IndexedPictures,
+  migrateSection,
+  packPictures,
+  Persistence,
+  sweepPictures,
+  unpackPictures,
+} from './persistence';
+import { IndexedDBStore } from './persistence/slot-store';
 import { Fingertrap } from './player/fingertrap';
 import { Hitch } from './player/hitch';
 import { FirstPersonKit } from './player/first-person-kit';
@@ -89,6 +98,7 @@ import {
 import { withRelief } from './rendering/coast-relief';
 import { Blackout, sightOf } from './rendering/blackout';
 import { Eyelids } from './rendering/eyelids';
+import { Sight } from './sight';
 import { VisorFilm } from './rendering/visor-film';
 import { createCoastFinishes } from './rendering/materials/coast';
 import { plantGeometry } from './rendering/materials/coastal';
@@ -121,6 +131,7 @@ import { Reefs } from './expedition/reef';
 import { HomeWatch } from './expedition/home-watch';
 import { Bellows } from './expedition/bellows';
 import { BellLines } from './expedition/bell-lines';
+import { Darkroom } from './expedition/darkroom';
 import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
 import { Waysides } from './expedition/wayside';
@@ -137,6 +148,7 @@ import { Seat } from './expedition/seat';
 import { Printer } from './expedition/printer';
 import { FabricatorMenu } from './expedition/fabricator-menu';
 import { WallProjector } from './expedition/wall-projector';
+import { WindowSelf } from './expedition/window-self';
 import { Workshop } from './expedition/workshop';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
@@ -160,7 +172,11 @@ import { enclosureAt, floorAt, homeward } from './expedition/footing';
 import { machinesOf } from './expedition/habitat-machines';
 import { Salvage } from './expedition/salvage';
 import { Seeps } from './expedition/seeps';
+import { PhotoWall } from './expedition/photo-wall';
+import { Photos } from './expedition/photos';
+import { PhotosPage } from './expedition/photos-page';
 import { Skimmer } from './expedition/skimmer';
+import { Snapper, subjectOf } from './expedition/snapper';
 import { SurvivalSystem, type Rescue } from './expedition/survival-system';
 import { WayBack } from './expedition/way-back';
 import { ChaseView } from './expedition/chase-view';
@@ -236,12 +252,16 @@ import { heart, holdRealm, SEA, TOP, within as inHollow } from './world/hollow';
 import { mountSoundingScene, within as inSounding } from './world/sounding';
 import { SailGear } from './gameplay/sail';
 import { gapTo, regionOf } from './world/patches';
-import { hourAt, Sky } from './world/sky';
+import { dayAt, hourAt, Sky } from './world/sky';
 
 /** Where the water goes far enough down for a lamp to matter. */
 const deepWater = new Set(['drowned_expanse', 'the_fracture', 'the_hollow', 'the_sounding']);
 /** How long the first screen takes to fade. index.html says the same. */
 const LOADED_MS = 600;
+/** Metres down at which a picture needs a flash by day. */
+const DIM = 42;
+/** Seconds into the game at which pictures that no save has any more are thrown away. */
+const SWEEPS = 40;
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
 interface BootStatus {
@@ -524,6 +544,8 @@ async function boot(): Promise<void> {
     },
   });
   persistence.register(discovery.saveProvider());
+  const pictures = new IndexedPictures();
+  const photos = new Photos(pictures);
   let habitats: HabitatSystem | undefined;
   let tenants: Tenants | undefined;
   let builder: Builder | undefined;
@@ -561,6 +583,7 @@ async function boot(): Promise<void> {
   if (kit) {
     persistence.register(kit.saveProvider());
     persistence.register(kit.survival.saveProvider());
+    persistence.register(photos.saveProvider());
   }
   const outing = kit && new Outing(() => kit.settled);
   if (outing) persistence.register(outing.saveProvider());
@@ -930,6 +953,10 @@ async function boot(): Promise<void> {
           ...(difficulty && { difficulty }),
         }
       : undefined,
+    {
+      pack: (json) => packPictures(pictures, json),
+      unpack: (data) => unpackPictures(pictures, data),
+    },
   );
   // Init order controls registration and reverse teardown. The loop sorts by system order.
   const systems: GameSystem[] = [
@@ -1188,6 +1215,12 @@ async function boot(): Promise<void> {
   let decoys: Decoys | undefined;
   let bellLines: BellLines | undefined;
   let bellows: Bellows | undefined;
+  let snapper: Snapper | undefined;
+  let wall: PhotoWall | undefined;
+  let album: PhotosPage | undefined;
+  /** A find that is in the journal already, by the body that it belongs to. */
+  let familiar: (body: string) => string | null = () => null;
+  let beatFrom: (eye: Vec3) => Vec3 | null = () => null;
   let salvage: Salvage | undefined;
   let diver: Breath | undefined;
   let chest: HeldBreath | undefined;
@@ -1240,23 +1273,32 @@ async function boot(): Promise<void> {
     };
     // Returns why it could not be used, and only takes one from the pack when it was.
     const use = ({ id, use }: Pick<ItemDefinition, 'id' | 'use'>): string | null => {
-      if (use && !use.lure && !use.line && !use.bellows && !use.charge) return consume({ id, use });
+      if (use && !use.lure && !use.line && !use.bellows && !use.camera && !use.charge)
+        return consume({ id, use });
       const refusal = use?.lure
         ? (decoys?.drop(id, use.lure) ?? null)
         : use?.line
           ? (bellLines?.start() ?? null)
           : use?.bellows
             ? (bellows?.stand() ?? null)
-            : use?.charge
-              ? power()
-              : 'That cannot be used.';
+            : use?.camera
+              ? (snapper?.toggle() ?? null)
+              : use?.charge
+                ? power()
+                : 'That cannot be used.';
       // A power cell stays theirs, with whatever is left in it.
-      if (!refusal && !use?.charge) kit.consume(id);
+      if (!refusal && !use?.charge && !use?.camera) kit.consume(id);
       return refusal;
     };
     const projector = new WallProjector(still);
-    const printer = new Printer(still);
-    const works = new Workshop(kit, printer);
+    const darkroom = new Darkroom(
+      photos,
+      (find) => content.discovery(discoveryId(find))?.title ?? null,
+      (photo) => wall?.fresh(photo),
+    );
+    kit.darkroom = darkroom;
+    const printer = new Printer(still, (item) => darkroom.loan(item));
+    const works = new Workshop(kit, printer, darkroom);
     works.init(services);
     const benchMenu: BenchMenu = (atWork = new BenchMenu(uiRoot, kit, works));
     const fabricator: FabricatorMenu = (maker = new FabricatorMenu(
@@ -1304,6 +1346,7 @@ async function boot(): Promise<void> {
       housed: () => !!habitats?.here(),
       looming: () => looming(),
       strokes: () => !!stroked(),
+      voices: (cue) => animalRecordings.has(cue),
       drawable,
       ...(asks?.habit && { strokedHabit: asks.habit }),
     }));
@@ -1315,6 +1358,7 @@ async function boot(): Promise<void> {
         discovery
           .recordedDiscoveries()
           .flatMap(({ discovery: id }) => animals.get(id)?.habit ?? []),
+      draw: (habit, shade) => likeness({ habit }, shade),
     }));
     // Whoever only wants some time to go by gets up as they always did.
     let long = false;
@@ -1452,6 +1496,7 @@ async function boot(): Promise<void> {
       },
       aboard: () => !!cabs?.aboard || !!vehicles?.piloted,
       focus: () => (vehicles?.active || seat?.taken ? 'use' : interaction.kind),
+      called: () => snapper?.builds ?? input.wasPressed('build'),
       list: () => menu?.openBuilding(),
       stand: (vehicle, aim) => cabs?.site(vehicle, aim) ?? null,
     });
@@ -1503,7 +1548,63 @@ async function boot(): Promise<void> {
       (name) => tools?.part(name),
     );
     persistence.register(bellows.saveProvider());
-    systems.push(decoys, bellLines, bellows);
+    snapper = new Snapper(uiRoot, kit, photos, {
+      movement: () => player.movementMode,
+      barred: () => !!vehicles?.piloted || !!cabs?.driven || trapped() || !!maker?.up,
+      sighted: () => hands?.sighted ?? 0,
+      when: () => ({ day: dayAt(sky?.seconds ?? 0), hour: hourAt(sky?.seconds ?? 0) }),
+      dark: () => {
+        if (habitats?.here()) return habitats.dark;
+        const { y } = render.camera.position;
+        return y < -DIM || (sky?.daylight ?? 1) < 0.25;
+      },
+      flash: (strength) => {
+        gear.flash(strength);
+      },
+      subject: (share) => subjectOf(render.camera, physics, share, familiar),
+      beat: (eye) => {
+        const from = beatFrom(eye);
+        const since = clock.elapsed % BEAT;
+        return from && { since, until: BEAT - since, from };
+      },
+      still,
+      part: (name) => {
+        if (!tools) throw new Error('No tools to hold');
+        return tools.part(name);
+      },
+    });
+    const wet = () => ['swimming', 'diving', 'piloting'].includes(player.movementMode);
+    const photoWall = (wall = new PhotoWall(uiRoot, kit, darkroom, interaction, {
+      here: () => habitats?.here() ?? null,
+      viewOf: (home) => habitats?.viewOf(home) ?? null,
+      movement: () => player.movementMode,
+      barred: () => !!vehicles?.piloted || !!cabs?.driven || trapped() || !!maker?.up,
+      still,
+    }));
+    album = new PhotosPage(darkroom, {
+      carry: (id) => {
+        photoWall.carry(id);
+      },
+      refusal: () => (wet() ? 'It stays in the sleeve while your hands are wet.' : null),
+      home: (id) => kit.habitats.homes.find((home) => home.id === id)?.name ?? null,
+    });
+    let sweep = 0;
+    systems.push(decoys, bellLines, bellows, snapper, photoWall, {
+      id: 'old-pictures',
+      order: SYSTEM_ORDER.ui,
+      init() {
+        // Without the saves nobody knows which of them are still wanted, and then all of them stay.
+        sweep = window.setTimeout(() => {
+          void new IndexedDBStore()
+            .all()
+            .then((all) => sweepPictures(pictures, all))
+            .catch(() => undefined);
+        }, SWEEPS * 1000);
+      },
+      dispose() {
+        window.clearTimeout(sweep);
+      },
+    });
     samples = new LivingSamples(interaction, kit, () => alive);
     tools = new HandTools(kit, {
       deposits,
@@ -1553,6 +1654,7 @@ async function boot(): Promise<void> {
     menu = new KitMenu(uiRoot, kit, use, building, homes, watch.page, () => cabs?.driven);
     menu.takeOut = () => builder?.takeOut() ?? null;
     menu.busy = trapped;
+    menu.photos = album;
     systems.push(
       survival,
       trap,
@@ -1685,6 +1787,7 @@ async function boot(): Promise<void> {
     /** Rooms and hulls keep the sea out of their ears, and most of what goes on in it. */
     const housed = () => !!habitats?.here() || !!cabs?.sheltered || !!vehicles?.piloted;
     const shaken = new Nerves(() => nerves().fear, housed);
+    beatFrom = (eye) => receiver.strongest(eye);
     // Each is drawn beside the game once they have one, so that it is there when they want it.
     const supplies = new SuppliesInHand();
     const expect = () => {
@@ -1714,7 +1817,9 @@ async function boot(): Promise<void> {
       scanInFocus: () => interaction.scanInFocus,
       work: () => {
         const work = tools?.view(clock.elapsed) ?? { stroke: null, tool: null };
-        return { ...work, drive: hitch?.on ? null : (skimmer?.view ?? null) };
+        // What carries them goes on by itself, so they can let go of it for a picture.
+        const drive = snapper?.view ?? (hitch?.on ? null : (wall?.view ?? skimmer?.view)) ?? null;
+        return { ...work, drive };
       },
       bare: () => !!kit?.bareHanded,
       senses: {
@@ -1833,6 +1938,18 @@ async function boot(): Promise<void> {
       hearing,
       head,
       eyelids,
+      new WindowSelf({
+        home: () => (elsewhere() && !seat?.taken ? null : (habitats?.mirror ?? null)),
+        wears: () => kit?.wornIn('body')?.id,
+        masked: () => kitInHand.masked,
+        sits: () => !!seat?.taken,
+        hand: (side, out) => !seat?.taken && kitInHand.hold(side, out),
+      }),
+      new Sight(
+        () => nerves().fear,
+        () => kitInHand.raised,
+        () => settings.values.focus,
+      ),
       new Blackout(
         still,
         () => settings.values.headMotion / 100,
@@ -1884,6 +2001,10 @@ async function boot(): Promise<void> {
     interaction.known = (id) => {
       const find = scanner.find(id);
       return !!find && discovery.isRecorded(find);
+    };
+    familiar = (body) => {
+      const find = scanner.find(entityId(body));
+      return find && discovery.isRecorded(find) ? find : null;
     };
     const shining: Lamp[] = [];
     const pod = drifters(content);
@@ -2014,10 +2135,13 @@ async function boot(): Promise<void> {
         !!vehicles?.active ||
         !!cabs?.aboard ||
         !!seat?.taken,
-      needed: () => [
-        !!hands?.glancing,
-        input.isDown('scan') || input.isDown('use_equipment') || !!hands?.atWork,
-      ],
+      needed: () => {
+        const camera = !!snapper?.view;
+        return [
+          camera || !!hands?.glancing,
+          camera || input.isDown('scan') || input.isDown('use_equipment') || !!hands?.atWork,
+        ];
+      },
       still: senses.still,
       rated: () => kit?.survival.rated ?? Infinity,
       share: () => settings.values.headMotion / 100,
@@ -2274,6 +2398,8 @@ async function startScene(
     const hitch = systems.find((system) => system instanceof Hitch);
     const bellLines = systems.find((system) => system instanceof BellLines);
     const bellows = systems.find((system) => system instanceof Bellows);
+    const snapper = systems.find((system) => system instanceof Snapper);
+    const photoWall = systems.find((system) => system instanceof PhotoWall);
     const scenery = systems.find((system) => system instanceof Scenery);
     const reefs = systems.find((system) => system instanceof Reefs);
     const striders = systems.find((system) => system instanceof Striders);
@@ -2299,6 +2425,8 @@ async function startScene(
       ...(nightLife && { nightLife }),
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),
+      ...(snapper && { snapper }),
+      ...(photoWall && { photoWall }),
       ...(scenery && { scenery }),
       ...(reefs && { reefs }),
       ...(striders && { striders }),

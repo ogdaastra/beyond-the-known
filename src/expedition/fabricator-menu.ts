@@ -796,7 +796,9 @@ export class FabricatorMenu implements GameSystem {
   /** It cannot be made now. What it needs is told about with every find, if that is what is short. */
   private lack({ recipe, state }: Pick<Plan, 'recipe' | 'state'>): void {
     const { works } = this;
-    if (state.blocked === 'materials') works.track(recipe);
+    if (state.blocked === 'materials' && !works.tracks(recipe))
+      works.say(works.why(state.blocked, state.ingredients), 'denied');
+    else if (state.blocked === 'materials') works.track(recipe);
     else if (state.blocked) works.say(reasons[state.blocked], 'denied');
   }
 
@@ -857,7 +859,7 @@ export class FabricatorMenu implements GameSystem {
       el(
         'div',
         'fab-title',
-        icon(item.icon, item.tint),
+        works.picture(item),
         el('h3', '', item.name),
         el('p', '', there.charAt(0).toUpperCase() + there.slice(1)),
       ),
@@ -922,6 +924,7 @@ export class FabricatorMenu implements GameSystem {
     if (ways.length > 1)
       return [says('Choose how', ready ? 'Ready to make' : 'Not enough yet'), on && ready > 0];
     if (state.blocked !== 'materials') return [state.blocked ? reasons[state.blocked] : ''];
+    if (!works.tracks(recipe)) return ['Not enough yet'];
     return [
       kit.tracked === recipe.id
         ? says('Stop tracking', 'Tracked')

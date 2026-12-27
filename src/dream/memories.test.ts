@@ -19,18 +19,19 @@ vi.mock('./keep', () => ({
 const sight = { width: 1, height: 1, fov: 70, pixels: new Uint8Array([120, 120, 120, 160]) };
 function mind(more: Partial<Mind> = {}) {
   const bus = new TypedEventBus();
-  const takeSight = vi.fn(() => Promise.resolve(sight));
+  const takeGlimpse = vi.fn(() => Promise.resolve(sight));
   const clock = { paused: false, elapsed: 0 };
   const services = {
     ...{ bus, clock },
     content: {
       bundle: { creatures: [{ name: 'Lancer', habit: 'hunts', scanDiscovery: 'scan_lancer' }] },
     },
-    render: { camera: new PerspectiveCamera(), takeSight },
+    render: { camera: new PerspectiveCamera(), takeGlimpse },
     world: { regionAt: () => 'arrival_basin' },
   } as unknown as GameServices;
   const memories = new Memories({
     ...{ free: () => true, housed: () => false, looming: () => [], strokes: () => false },
+    voices: (cue) => cue.startsWith('voice_'),
     ...{ drawable: () => true, ...more },
   });
   memories.init(services);
@@ -42,7 +43,7 @@ function mind(more: Partial<Mind> = {}) {
     }
     for (let i = 0; i < 4; i++) await Promise.resolve();
   };
-  return { bus, clock, memories, takeSight, live };
+  return { bus, clock, memories, takeGlimpse, live };
 }
 const charge = (bus: TypedEventBus) => {
   bus.emit('wildlife:attention', {
@@ -63,16 +64,16 @@ describe('what they remember', () => {
     expect(save.memories).toMatchObject([{ of: 'Lancer', feeling: 'fear', habit: 'hunts' }]);
   });
   it('is nothing at all while they look at something else than the world', async () => {
-    const { bus, takeSight, live } = mind({ free: () => false });
+    const { bus, takeGlimpse, live } = mind({ free: () => false });
     await live(10);
     charge(bus);
     await live(200);
-    expect(takeSight).not.toHaveBeenCalled();
+    expect(takeGlimpse).not.toHaveBeenCalled();
   });
   it('is only where they were when nothing happens, and that seldom', async () => {
-    const { memories, takeSight, live } = mind();
+    const { memories, takeGlimpse, live } = mind();
     await live(600);
-    expect(takeSight.mock.calls.length).toBeLessThan(6);
+    expect(takeGlimpse.mock.calls.length).toBeLessThan(6);
     expect(memories.size).toBe(1);
   });
   it('goes into a save and comes back out, and a night is counted once', async () => {

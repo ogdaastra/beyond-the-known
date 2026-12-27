@@ -1,14 +1,14 @@
-import type { DreamSound, DreamVoice, WebAudio } from '../audio';
 import {
   SYSTEM_ORDER,
   audioCueId,
+  type DreamSound,
   type GameServices,
   type GameSystem,
   type InputDevice,
 } from '../contracts';
 import { unpack } from './keep';
 import type { Memories } from './memories';
-import { DreamVision, spanOf } from './vision';
+import { DreamVision, spanOf, type DrawAnimal } from './vision';
 
 const { exp, max, min } = Math;
 
@@ -38,6 +38,14 @@ export interface Sleeper {
   readonly gentle: () => boolean;
   /** How the animals live that they have scanned, those that can be drawn. */
   readonly known: () => readonly string[];
+  readonly draw: DrawAnimal;
+}
+/** What is heard in a dream. */
+interface Voice {
+  ready(sound: DreamSound): Promise<void>;
+  begin(sound: DreamSound): void;
+  /** At once when they were woken, or slowly. */
+  end(cut: boolean): void;
 }
 
 /** Ends once somebody has dreamt it, or has had enough. Says whether it was a bad one to the end. */
@@ -65,8 +73,8 @@ export class Night implements GameSystem {
   constructor(
     private readonly root: HTMLElement,
     private readonly memories: Memories,
-    private readonly audio: Pick<WebAudio, 'sleep'>,
-    private readonly voice: Pick<DreamVoice, 'ready' | 'begin' | 'end'>,
+    private readonly audio: { sleep(amount: number): void },
+    private readonly voice: Voice,
     private readonly sleeper: Sleeper,
   ) {
     this.help.className = 'dream-help';
@@ -115,7 +123,7 @@ export class Night implements GameSystem {
     const vision = await Promise.race([
       Promise.all([Promise.all(scenes.map(unpack)), heard])
         .then(([sceneries]) =>
-          late ? null : new DreamVision(sceneries, visitor, bad, sleeper.still()),
+          late ? null : new DreamVision(sceneries, visitor, sleeper.draw, bad, sleeper.still()),
         )
         .catch(() => null),
       patience,

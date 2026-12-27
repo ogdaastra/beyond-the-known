@@ -1,4 +1,4 @@
-import type { Sight } from '../contracts';
+import type { Glimpse } from '../contracts';
 import type { Memory } from './plan';
 import { plate, relief } from './relief';
 import type { Scenery } from './vision';
@@ -44,7 +44,7 @@ const breath = () =>
   });
 
 /** Something that was seen, as two small pictures that fit into a save, made a little at a time. */
-export async function pack(sight: Sight): Promise<Pick<Memory, 'look' | 'far' | 'fov' | 'wide'>> {
+export async function pack(sight: Glimpse): Promise<Pick<Memory, 'look' | 'far' | 'fov' | 'wide'>> {
   const { width, height, fov } = sight;
   await breath();
   const [sheet, pen] = canvas(width, height);

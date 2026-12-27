@@ -14,6 +14,7 @@ import type {
   PerspectiveCamera,
   Scene,
   Texture,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
@@ -178,23 +179,39 @@ export interface RoomWater {
 }
 
 /** One look at the world, as it was. */
-export interface Sight {
+export interface Glimpse {
   readonly width: number;
   readonly height: number;
   /**
    * Four bytes a pixel, from the bottom left. Three are the colour on the screen, and the last says how
-   * far off it is: 0 is `SIGHT_NEAR` metres, and 255 is `SIGHT_SPAN` times as far.
+   * far off it is: 0 is `GLIMPSE_NEAR` metres, and 255 is `GLIMPSE_SPAN` times as far.
    */
   readonly pixels: Uint8Array;
   /** Degrees from the bottom to the top of it. */
   readonly fov: number;
 }
-export const SIGHT_NEAR = 0.3;
-export const SIGHT_SPAN = 1000;
+export const GLIMPSE_NEAR = 0.3;
+export const GLIMPSE_SPAN = 1000;
 
 /** Drawn to the screen in place of the world. */
 export interface Vision {
   draw(renderer: WebGLRenderer): void;
+}
+
+/** Something that is seen in a pane of glass. */
+export interface Reflection {
+  /** All of it, where it seems to be. None of it is a part of the world. */
+  readonly root: Object3D;
+  /** The picture of it that the pane shows, and the size in pixels of what the pane is drawn into. */
+  readonly image: { value: Texture | null };
+  readonly size: Vector2;
+}
+
+/** A picture of the world. Four bytes for each point, and the lowest row first. */
+export interface Photograph {
+  readonly width: number;
+  readonly height: number;
+  readonly pixels: Uint8Array;
 }
 
 export interface RenderService {
@@ -219,8 +236,20 @@ export interface RenderService {
    * screen. Only for `onBeforeRender` of that pane. Null where no graphics card can make it.
    */
   behindGlass?(): Texture | null;
+  /**
+   * Keep the next picture of the world as it is drawn, without anything that is held or worn: its
+   * middle, `share` of its height. Null where there is no picture to be had.
+   */
+  photograph?(share: number): Promise<Photograph | null>;
   /** They look into the sun, from 0 to 1. Their eyes close down for it, and take a while to open up. */
   dazzle?(glare: number): void;
+  /**
+   * How afraid they are, which narrows what they see, and how far they look at something in their hand
+   * and not at the world behind it. Both from 0 to 1.
+   */
+  feel?(fear: number, near: number): void;
+  /** How far they are dazzled by coming out of the dark, from 0 to 1. */
+  readonly dazed?: number;
   /**
    * Their eyes no longer agree. The colours come apart by `split` and the picture sways by `swim`, both
    * from 0 to 1, on everything that is seen, their own hands included.
@@ -255,6 +284,8 @@ export interface RenderService {
    * sea, or 0 in the air. Whatever sits on their face or in their hands is left out. Null goes back.
    */
   setOutside?(depth: number | null): void;
+  /** What a window gives back of a lit room. Drawn before the world, for the pane to lay over it. */
+  setReflection?(reflection: Reflection | null): void;
   /** The camera is in a space with its own sea, air and light, or back under the sky with null. */
   setRealm?(realm: Realm | null): void;
   /** Light up what the scanner is on, and nothing round it. Null takes the light away. */
@@ -265,7 +296,7 @@ export interface RenderService {
    * What they see in the next frame, small, without their own hands. Resolves to null where no graphics
    * card draws it. It costs one frame a little, so ask for it seldom.
    */
-  takeSight?(): Promise<Sight | null>;
+  takeGlimpse?(): Promise<Glimpse | null>;
   /** Something else than the world is before their eyes, and draws itself. Null goes back to the world. */
   setVision?(vision: Vision | null): void;
   /** Prepare everything now in the scene, so that seeing it for the first time costs nothing. */
@@ -690,6 +721,10 @@ export type InputAction =
   | 'interact'
   | 'scan'
   | 'use_equipment'
+  /** Take the camera out, or put it away. */
+  | 'camera'
+  /** Take the picture that stands in its finder. */
+  | 'shutter'
   | 'journal'
   | 'inventory'
   | 'lamp'

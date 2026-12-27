@@ -1,14 +1,14 @@
-import { SIGHT_NEAR, SIGHT_SPAN, type Sight } from '../contracts';
+import { GLIMPSE_NEAR, GLIMPSE_SPAN, type Glimpse } from '../contracts';
 
 const { abs, log, max, min, round } = Math;
 
 /** How far off something is, from 0 to 1 as it is kept, and in metres. */
 export const farOf = (metres: number): number =>
-  max(0, min(1, log(metres / SIGHT_NEAR) / log(SIGHT_SPAN)));
-export const metresOf = (far: number): number => SIGHT_NEAR * SIGHT_SPAN ** far;
+  max(0, min(1, log(metres / GLIMPSE_NEAR) / log(GLIMPSE_SPAN)));
+export const metresOf = (far: number): number => GLIMPSE_NEAR * GLIMPSE_SPAN ** far;
 
 /** Is it worth keeping? Nobody dreams of the dark, or of a wall right before their nose. */
-export function telling({ pixels }: Pick<Sight, 'pixels'>): boolean {
+export function telling({ pixels }: Pick<Glimpse, 'pixels'>): boolean {
   let [light, dark, wall, all] = [0, 0, 0, 0];
   for (let i = 0; i < pixels.length; i += 4 * 23) {
     const most = max(pixels[i] ?? 0, pixels[i + 1] ?? 0, pixels[i + 2] ?? 0);
@@ -22,7 +22,7 @@ export function telling({ pixels }: Pick<Sight, 'pixels'>): boolean {
 
 /** Four bytes a pixel for a picture with its top first, of the colours or of the distances. */
 export function plate(
-  { width, height, pixels }: Sight,
+  { width, height, pixels }: Glimpse,
   what: 'look' | 'far',
 ): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(width * height * 4);

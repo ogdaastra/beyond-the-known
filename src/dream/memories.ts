@@ -1,8 +1,8 @@
 import { Vector3 } from 'three';
 import { z } from 'zod';
-import { animalRecordings } from '../audio';
 import {
   SYSTEM_ORDER,
+  type AudioCueId,
   type CreatureDefinition,
   type GameServices,
   type GameSystem,
@@ -62,6 +62,8 @@ export interface Mind {
   /** An animal has its head in their hand, and how such a one lives. */
   readonly strokes: () => boolean;
   readonly strokedHabit?: string;
+  /** Is this sound the voice of an animal? */
+  readonly voices: (cue: AudioCueId) => boolean;
   /** Can this animal be drawn on its own? */
   readonly drawable: (creature: CreatureDefinition) => boolean;
 }
@@ -102,7 +104,7 @@ export class Memories implements GameSystem {
   init(services: GameServices): void {
     this.services = services;
     const { bus, content, clock, render } = services;
-    if (!render.takeSight) return;
+    if (!render.takeGlimpse) return;
     const { creatures } = content.bundle;
     const habitOf = (creature: CreatureDefinition | undefined) =>
       creature && this.mind.drawable(creature) ? creature.habit : undefined;
@@ -125,7 +127,7 @@ export class Memories implements GameSystem {
           this.want({ of: phase, feeling: 'place', wait: 8 });
       }),
       bus.on('audio:cue', ({ cue, position }) => {
-        if (!position || !animalRecordings.has(cue)) return;
+        if (!position || !this.mind.voices(cue)) return;
         const { x, y, z } = render.camera.position;
         if (hypot(position[0] - x, position[1] - y, position[2] - z) < HEARD)
           this.voice = { cue, at: clock.elapsed };
@@ -151,7 +153,7 @@ export class Memories implements GameSystem {
 
   update(dt: number): void {
     const { services, mind } = this;
-    if (!services?.render.takeSight || services.clock.paused || dt <= 0) return;
+    if (!services?.render.takeGlimpse || services.clock.paused || dt <= 0) return;
     this.awake += dt;
     this.last += dt;
     this.dull += dt;
@@ -208,7 +210,7 @@ export class Memories implements GameSystem {
     const heard = voice && clock.elapsed - voice.at < RINGS ? voice.cue : null;
     // A picture that can't be had is one that nobody dreams of, and that is all.
     try {
-      const sight = await render.takeSight?.();
+      const sight = await render.takeGlimpse?.();
       if (!sight || !telling(sight) || round !== this.round) return;
       const pictures = await pack(sight);
       if (round !== this.round) return;

@@ -17,10 +17,10 @@ import {
   Vector2,
   Vector4,
   WebGLRenderTarget,
+  type Object3D,
   type WebGLRenderer,
 } from 'three';
-import { SIGHT_NEAR, SIGHT_SPAN, type Vision } from '../contracts';
-import { likeness, type Likeness } from '../wildlife';
+import { GLIMPSE_NEAR, GLIMPSE_SPAN, type Vision } from '../contracts';
 import { BACK, type Relief } from './relief';
 
 const { atan, exp, max, min, PI, sin, tan } = Math;
@@ -78,7 +78,7 @@ const vertexShader = (far: string) => `
   varying vec2 at;
   varying float far;
   float metres(float kept) {
-    float z = ${SIGHT_NEAR.toFixed(2)} * pow(${SIGHT_SPAN.toFixed(1)}, kept) * unit;
+    float z = ${GLIMPSE_NEAR.toFixed(2)} * pow(${GLIMPSE_SPAN.toFixed(1)}, kept) * unit;
     // What was a kilometre away is only somewhere behind.
     return z < 12.0 ? z : 12.0 + 18.0 * (1.0 - exp((12.0 - z) / 18.0));
   }
@@ -165,6 +165,23 @@ const texture = (image: Texture, mips = false): Texture => {
   return image;
 };
 
+/** What a dream leaves of a skin: how much of it is lost in the distance, and in what colours. */
+export interface Shade {
+  readonly shadeLost: { value: number };
+  readonly shadeBehind: { value: Texture | null };
+  /** One over the pixels that it is drawn into. */
+  readonly shadePixel: { value: Vector2 };
+}
+/** An animal in a dream. */
+export interface Figure {
+  readonly object: Object3D;
+  /** Metres from end to end in life. */
+  readonly metres: number;
+  update(seconds: number, shown: number): void;
+  dispose(): void;
+}
+export type DrawAnimal = (habit: string, shade: Shade) => Figure | null;
+
 /**
  * What somebody sees who is asleep: places where they really were, from pictures that knew how far off
  * everything was. They drift about in them, and each turns into the next from its horizon inwards. It
@@ -192,10 +209,10 @@ export class DreamVision implements Vision {
   );
   private readonly back: Mesh<BufferGeometry, ShaderMaterial>;
   private readonly motes: Points<BufferGeometry, ShaderMaterial>;
-  private readonly visitor: Likeness | null;
-  private readonly shade = {
+  private readonly visitor: Figure | null;
+  private readonly shade: Shade = {
     shadeLost: { value: 0.5 },
-    shadeBehind: { value: null as Texture | null },
+    shadeBehind: { value: null },
     shadePixel: { value: new Vector2() },
   };
   private readonly flat = new OrthographicCamera();
@@ -210,6 +227,7 @@ export class DreamVision implements Vision {
   constructor(
     private readonly sceneries: readonly Scenery[],
     habit: string | null,
+    draw: DrawAnimal,
     private readonly bad: boolean,
     /** Nothing in it moves. The pictures only fade. */
     private readonly still: boolean,
@@ -285,7 +303,7 @@ export class DreamVision implements Vision {
     this.back.renderOrder = -1;
     this.scene.add(this.back);
 
-    this.visitor = !still && habit ? likeness({ habit }, this.shade) : null;
+    this.visitor = !still && habit ? draw(habit, this.shade) : null;
     if (this.visitor) this.scene.add(this.visitor.object);
 
     const seeds = new Float32Array(42 * 4);

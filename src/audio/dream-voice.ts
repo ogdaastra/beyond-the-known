@@ -1,3 +1,4 @@
+import type { DreamSound } from '../contracts';
 import type { SoundLayer } from './layer';
 import type { Library } from './library';
 import { animalRecordings } from './recorded/animals';
@@ -17,16 +18,6 @@ const SHUT = 620;
 const RINGS = 5.5;
 /** Seconds to come, and to go when it ends by itself and when it is cut off. */
 const [COMES, GOES, BREAKS] = [2.6, 1.5, 0.09];
-
-export interface DreamSound {
-  /** Seconds that it lasts. */
-  readonly span: number;
-  /** The cue of an animal that they heard, in the place that they dream of. */
-  readonly voice: string | null;
-  readonly bad: boolean;
-  /** They asked for sudden things to come more gently. */
-  readonly gentle: boolean;
-}
 
 /** An empty hall that is far too large. */
 function hall(ctx: BaseAudioContext): AudioBuffer {

@@ -10,7 +10,7 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
-import { SIGHT_NEAR, SIGHT_SPAN, type Sight } from '../contracts';
+import { GLIMPSE_NEAR, GLIMPSE_SPAN, type Glimpse } from '../contracts';
 
 /** Pixels from side to side of what is remembered. It only has to be good enough for a dream. */
 const WIDE = 640;
@@ -45,7 +45,7 @@ export function createSights() {
           sum += texture2D(image, at + step * (vec2(float(i & 1), float(i >> 1)) - 0.5)).rgb;
         float z = texture2D(distances, at).r;
         float metres = lens.x * lens.y / (lens.y - z * (lens.y - lens.x));
-        float far = log(metres / ${SIGHT_NEAR.toFixed(2)}) / log(${SIGHT_SPAN.toFixed(1)});
+        float far = log(metres / ${GLIMPSE_NEAR.toFixed(2)}) / log(${GLIMPSE_SPAN.toFixed(1)});
         gl_FragColor = vec4(sum * 0.25, clamp(far, 0.0, 1.0));
       }`,
   });
@@ -59,7 +59,7 @@ export function createSights() {
   scene.add(sheet);
   const flat = new OrthographicCamera();
   let small: WebGLRenderTarget | undefined;
-  let asked: ((sight: Sight | null) => void)[] = [];
+  let asked: ((sight: Glimpse | null) => void)[] = [];
   let coming = false;
   return {
     /** Somebody waits for one, and none is on its way. */
@@ -67,7 +67,7 @@ export function createSights() {
       return asked.length > 0 && !coming;
     },
     want: () =>
-      new Promise<Sight | null>((resolve) => {
+      new Promise<Glimpse | null>((resolve) => {
         asked.push(resolve);
       }),
     /** Build the program for it while nobody waits for a frame. */
@@ -100,7 +100,7 @@ export function createSights() {
       const tell = asked;
       asked = [];
       coming = true;
-      const answer = (sight: Sight | null) => {
+      const answer = (sight: Glimpse | null) => {
         coming = false;
         for (const one of tell) one(sight);
       };

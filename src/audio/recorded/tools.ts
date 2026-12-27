@@ -115,6 +115,29 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('break_rock', { takes: takes('tools/pick', 4), gain: 0.24, vary: 0.06 }),
   cue('rock_fall', { takes: takes('tools/stone-fall', 3), gain: 0.3, vary: 0.05 }),
   cue('seam_free', { takes: takes('tools/seam-free', 1), gain: 0.2, vary: 0.04 }),
+  ...spoken('photo_snap', 'A shutter clicks.', {
+    takes: takes('tools/shutter-snap', 3),
+    gain: 0.45,
+    vary: 0.04,
+  }),
+  ...spoken('photo_flash', 'A flashbulb goes off.', {
+    takes: takes('tools/flashbulb', 3),
+    gain: 0.3,
+    vary: 0.04,
+  }),
+  // A small lever, so it goes by faster than the large ratchet that was recorded.
+  cue('photo_wind', { takes: takes('tools/film-wind', 3), gain: 0.2, speed: 1.75, vary: 0.05 }),
+  ...spoken('photo_paper', 'Paper slides.', {
+    takes: takes('tools/print-paper', 3),
+    gain: 0.13,
+    vary: 0.05,
+  }),
+  cue('photo_pin', {
+    takes: takes('tools/print-pin', 2),
+    gain: 0.4,
+    caption: 'A magnet snaps to the wall.',
+    vary: 0.04,
+  }),
   cue('held_metal', {
     takes: takes('tools/metal-held', 3),
     gain: 0.409,

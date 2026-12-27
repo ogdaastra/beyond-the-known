@@ -32,6 +32,7 @@ import { ModelShop } from './habitat-models';
 import { LADDER, spin, turnPoint, type Shape } from './habitat-shapes';
 import { coverSolid, doorSolid, rampSolid, solidsOf, type Solid } from './habitat-solids';
 import { HabitatPaint, HomeView, type Glow } from './habitat-view';
+import type { Glazing } from './window-self';
 import type { Menagerie } from './home-figures';
 import { panesOf } from './home-panes';
 import { HomeLife, restMinutes, type Spot } from './home-life';
@@ -267,6 +268,12 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return this.air;
   }
 
+  /** A home as it is drawn. Null while it is not. */
+  viewOf(home: Home): HomeView | null {
+    const view = this.standing.get(home)?.view;
+    return view?.root.visible ? view : null;
+  }
+
   /** Has it any power at all? */
   lit({ power }: Home): boolean {
     return power.charge > 0.01 || power.perSecond > 0;
@@ -275,6 +282,16 @@ export class HabitatSystem implements GameSystem, AirPocket {
   /** Whoever knows every animal that was scanned. */
   set menagerie(menagerie: Menagerie | null) {
     this.paint.menagerie = menagerie;
+  }
+
+  /** The windows round whoever is indoors, and how far the lamps outshine what is behind them. */
+  get mirror(): { readonly glazing: Glazing; readonly shines: number } | null {
+    const entry = this.inside && this.standing.get(this.inside);
+    if (!entry || !this.services) return null;
+    const shines = { steady: 1, low: 0.5, out: 0 }[entry.glow];
+    const { sky, render } = this.services;
+    const day = (sky?.daylight ?? 1) * Math.exp(0.05 * Math.min(0, render.camera.position.y));
+    return { glazing: entry.view.glazing, shines: shines * Math.max(0, 1 - 2.2 * day) };
   }
 
   /** The habitat the player is in, if any. */
