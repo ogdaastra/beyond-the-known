@@ -8,6 +8,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import type { Lull } from './lull';
 import type { WebAudio } from './web-audio';
 import { roarCues } from './who-speaks';
 
@@ -39,14 +40,29 @@ export function gloomOf({ depth, dark, closed, walls }: Surrounds): number {
   return clamp(place) * (walls === 'hull' ? 0.6 : 1);
 }
 
+/** As quiet as it gets beside something dangerous that has not seen anybody. */
+const CALM = 0.7;
+
 /** How quiet one of the large ones makes the water, from 0 to 1. */
 export function hushOf({ far, hush: [from, to], mood, minds }: Looming): number {
   if (mood === 'striking' || mood === 'spent') return 0;
   const near = 1 - ease(far, to, from);
   if (!minds) return near;
   // One that has not seen anybody only makes the water uneasy. One that has makes it hold its breath.
-  if (mood === 'calm') return 0.7 * near;
+  if (mood === 'calm') return CALM * near;
   return far < from * 1.4 ? max(mood === 'warning' ? 1 : 0.86, near) : near;
+}
+
+/**
+ * How quiet it is on the side that one of them comes from. That side goes first, while there is still a
+ * sea to be heard on the other one, and it never gets any quieter than all of it will.
+ */
+export function lullOf(one: Looming): number {
+  const { far, hush, mood, minds } = one;
+  if (mood === 'striking' || mood === 'spent') return 0;
+  const [from, to] = hush;
+  const near = 1 - ease(far, from - 0.3 * (from - to), 1.25 * from);
+  return max(near * (minds && mood === 'calm' ? CALM : 1), hushOf(one));
 }
 
 /**
@@ -70,6 +86,8 @@ export interface Situation {
   spoken(at: Vec3): boolean;
   /** How far everything alive has stopped to look up, from 0 to 1. */
   awed?(at: Vec3): number;
+  /** What their body has not forgotten about this place, from 0 to 1, whatever is there now. */
+  remembered?(at: Vec3): number;
 }
 
 /** How long the water stays quiet under a roar, and how long until it is itself again. */
@@ -77,6 +95,9 @@ const UNDER = 2.6;
 const AFTER = 9;
 /** Metres. Whatever is minded from less than this is only a fright, and has no music. */
 const LARGE = 20;
+/** Seconds between two times that a quiet side is mentioned, and how quiet it has to be for that. */
+const MENTIONED = 180;
+const ONE_SIDE = 0.55;
 /** Seconds beside something that has not seen them until they are used to it. */
 const USED = 70;
 
@@ -126,11 +147,12 @@ export class Dread implements GameSystem {
   private readonly off: Unsubscribe[] = [];
   private services: GameServices | null = null;
   private told = -Infinity;
+  private toldSide = -Infinity;
   private now = 0;
   private last = '';
 
   constructor(
-    private readonly audio: Pick<WebAudio, 'hush' | 'remark'>,
+    private readonly audio: Pick<WebAudio, 'hush' | 'lull' | 'remark'>,
     private readonly situation: Situation,
     private readonly random: () => number = Math.random,
   ) {}
@@ -172,6 +194,9 @@ export class Dread implements GameSystem {
     const around = situation.surrounds(at);
     this.gloom = gloomOf(around);
     let [close, danger, fear, seen] = [0, false, 0, false];
+    const lulls: (Lull & { readonly at: Vec3 })[] = [];
+    // With their head out of the water they have a sky again.
+    const under = around.depth > 0 ? 1 : 0.45;
     this.watched = false;
     this.hunted = 0;
     if (around.walls !== 'home')
@@ -184,19 +209,26 @@ export class Dread implements GameSystem {
         }
         if (one.minds && one.mood !== 'calm') seen = true;
         fear = max(fear, fearOf(one));
-        // With their head out of the water they have a sky again.
-        close = max(close, hushOf(one) * (around.depth > 0 ? 1 : 0.45));
+        close = max(close, hushOf(one) * under);
+        const [dx, dy, dz] = [one.at[0] - at[0], one.at[1] - at[1], one.at[2] - at[2]];
+        const long = hypot(dx, dy, dz);
+        const much = lullOf(one) * under;
+        if (much > 0 && long > 0)
+          lulls.push({ at: one.at, way: [dx / long, dy / long, dz / long], much });
       }
     // Once it has roared the time for being quiet is over, for as long as it is still after somebody.
     this.calm = danger ? 0 : this.calm + dt;
     if (this.calm > 2.5 && this.since > UNDER) this.roused = false;
     if (!this.roused) this.hunted = 0;
     this.close = this.roused ? 0 : close;
+    this.audio.lull(this.roused ? [] : lulls);
     // What does nothing for long enough is less to be afraid of, until it turns round.
     this.worn = clamp(this.worn + (fear > 0.2 && !seen ? dt / USED : -dt / 120));
     if (!seen) fear *= 1 - 0.6 * this.worn;
     // After the roar there is no more waiting. It runs for as long as they do.
     if (this.roused) fear = danger ? 1 : 0;
+    // Nothing has to be there. The sea goes on as ever, and only their heart knows better.
+    else if (around.walls !== 'home') fear = max(fear, situation.remembered?.(at) ?? 0);
     this.home = around.walls === 'home';
     const wet = around.depth > 0 ? (around.walls === 'hull' ? 0.6 : 1) : 0;
     this.afraid = fear * wet;
@@ -205,7 +237,12 @@ export class Dread implements GameSystem {
     this.awed = this.home ? 0 : (situation.awed?.(at) ?? 0);
     this.wanted = max(place, this.close, roar);
 
-    if (this.close > 0.8 && this.now - this.told > 180) {
+    const side = lulls.find(({ much }) => much > ONE_SIDE);
+    if (side && !this.roused && this.quiet < 0.4 && this.now - this.toldSide > MENTIONED) {
+      this.toldSide = this.now;
+      this.audio.remark('The small sounds stop.', side.at);
+    }
+    if (this.close > 0.8 && this.now - this.told > MENTIONED) {
       this.told = this.now;
       this.audio.remark('Everything goes quiet.');
     }
