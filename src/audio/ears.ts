@@ -9,14 +9,14 @@ import {
 import type { Both } from './two-ears';
 import type { WebAudio } from './web-audio';
 
-const { abs, exp, hypot, log, max, min, random, sin } = Math;
+const { abs, exp, hypot, log, max, min, sin } = Math;
 const ramp = (n: number, from: number, to: number) => {
   const t = max(0, min(1, (n - from) / (to - from)));
   return t * t * (3 - 2 * t);
 };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** The same, a little more or less. */
-const about = (n: number) => n * (0.85 + 0.3 * random());
+const about = (n: number) => n * (0.85 + 0.3 * Math.random());
 
 /** How far water in both ears shuts them, on the way under and on the way out. */
 const UNDER = 0.9;
@@ -204,7 +204,7 @@ export class Ears implements GameSystem {
     const { dived, sides } = this;
     const first = about(mix(...FIRST, ramp(dived, LODGES, 40)));
     const later = about(mix(...SECOND, ramp(dived, 18, 60)));
-    const [one, other] = random() < 0.5 ? sides : [sides[1], sides[0]];
+    const [one, other] = Math.random() < 0.5 ? sides : [sides[1], sides[0]];
     one.lodged = other.lodged = 1;
     one.due = first;
     other.due = first + later;
@@ -260,13 +260,13 @@ export class Ears implements GameSystem {
     this.toSide += (spin - this.toSide) * (1 - exp(-6 * dt));
     if (this.swung < SWINGS || this.sloshIn > 0) return;
     this.swung = 0;
-    this.sloshIn = SETTLES * (0.8 + 0.6 * random());
+    this.sloshIn = SETTLES * (0.8 + 0.6 * Math.random());
     const cue = this.told.has('ear_slosh') ? 'ear_slosh_on' : 'ear_slosh';
     this.told.add('ear_slosh');
     const [left, right] = this.sides;
     // `spin` is to the left, and so the water stays behind on the right.
     const to = !left.lodged ? 1 : !right.lodged ? 0 : this.toSide > 0 ? 1 : 0;
-    this.within(to, cue, 0.75 + 0.25 * random());
+    this.within(to, cue, 0.75 + 0.25 * Math.random());
     if (left.lodged && right.lodged) this.within(to ? 0 : 1, 'ear_slosh_on', 0.35);
     for (const one of this.sides) one.due -= SHAKES;
   }
@@ -279,11 +279,11 @@ export class Ears implements GameSystem {
     if (afloat && crawl < 0.3) this.slapIn -= dt * (1 + 2.5 * this.chop);
     else this.slapIn = max(this.slapIn, 2);
     if (this.slapIn <= 0) {
-      this.slapIn = mix(...SLAPS, random());
-      const i = random() < 0.5 ? 0 : 1;
+      this.slapIn = mix(...SLAPS, Math.random());
+      const i = Math.random() < 0.5 ? 0 : 1;
       if (!sides[i].lodged) {
-        sides[i].under = mix(...LAPS, random());
-        this.within(i, 'ear_slap', 0.5 + 0.5 * max(random(), this.chop));
+        sides[i].under = mix(...LAPS, Math.random());
+        this.within(i, 'ear_slap', 0.5 + 0.5 * max(Math.random(), this.chop));
       }
     }
     for (const i of SIDES) {
@@ -295,7 +295,7 @@ export class Ears implements GameSystem {
       // It is in there at once, and takes a moment to run out.
       one.dip += (to - one.dip) * (1 - exp(-dt * (to > one.dip ? 34 : 11)));
       if (down > 0.4 && before < 0.4 && one.dip >= 0.4 && !one.lodged)
-        this.within(i, 'ear_dip', 0.7 + 0.3 * random());
+        this.within(i, 'ear_dip', 0.7 + 0.3 * Math.random());
       if (one.dip < 0.004) one.dip = 0;
     }
   }
