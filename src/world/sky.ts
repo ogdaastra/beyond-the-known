@@ -187,6 +187,9 @@ const seas: Readonly<Record<WeatherKind, number>> = {
 /** Seconds before a storm at which whatever flies knows of it, and at which its first gust comes. */
 const KNOWN = 48;
 const GUST = 20;
+/** Seconds after a storm in which the water fills with food, and in which it empties again. */
+const FILLS = [30, 100] as const;
+const EMPTIES = [290, 400] as const;
 
 interface Spell {
   readonly weather: WeatherKind;
@@ -227,6 +230,8 @@ export interface Conditions extends Levels {
   readonly sea: number;
   /** What the lull before a storm tells the animals: 1 from the first gust until it is over. */
   readonly omen: number;
+  /** How much of what a storm stirred up is still about, and feeds everybody. */
+  readonly stirred: number;
 }
 /** What the breeze of a fair day adds to the wind. */
 const fresh = (weather: WeatherKind, seconds: number) =>
@@ -284,14 +289,18 @@ export function weatherAt(seconds: number): Conditions {
         : next === 'storm'
           ? Math.max(0, Math.min(1, (KNOWN - left) / (KNOWN - GUST)))
           : 0,
+    stirred: before === 'storm' ? smooth(since, ...FILLS) * (1 - smooth(since, ...EMPTIES)) : 0,
   };
 }
+
+/** Sunlight as if there were never a cloud. */
+const clearlightAt = (seconds: number) => smooth(heightAt(seconds), -0.03, 0.28);
 
 export function daylightAt(
   seconds: number,
   { cloud, gloom }: Pick<Levels, 'cloud' | 'gloom'> = weatherAt(seconds),
 ): number {
-  return smooth(heightAt(seconds), -0.03, 0.28) * (1 - 0.18 * cloud) * (1 - 0.72 * gloom);
+  return clearlightAt(seconds) * (1 - 0.18 * cloud) * (1 - 0.72 * gloom);
 }
 
 // --------------------------------------------------------------------------------------- Words
@@ -406,6 +415,9 @@ export class Sky implements GameSystem, SkyService {
   get daylight(): number {
     return this.light;
   }
+  get clearlight(): number {
+    return clearlightAt(this.seconds);
+  }
   get weather(): WeatherKind {
     return this.now.weather;
   }
@@ -448,6 +460,9 @@ export class Sky implements GameSystem, SkyService {
   }
   get omen(): number {
     return this.now.omen;
+  }
+  get stirred(): number {
+    return this.now.stirred;
   }
   get over(): number {
     return this.now.over;

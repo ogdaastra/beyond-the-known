@@ -50,6 +50,7 @@ const order = [
   'crystal',
   'mineral',
   'organic',
+  'keepsake',
 ];
 export const reasons: Record<CraftBlock, string> = {
   materials: 'Materials missing',

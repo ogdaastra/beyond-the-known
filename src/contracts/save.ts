@@ -25,6 +25,7 @@ export type SaveSectionKey =
   | 'first_controls'
   | 'lines'
   | 'bellows'
+  | 'bonds'
   | 'photos';
 
 export interface SaveSection {

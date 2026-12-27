@@ -1,5 +1,5 @@
 import type { Vec3 } from '../contracts';
-import { away, within, type Hull } from './neighbours';
+import { away, felt, within, type Hull } from './neighbours';
 import type { Point } from './round';
 import { apart, clamp, Rover, type Lamp, type Sea } from './sea';
 
@@ -60,7 +60,7 @@ export class Sidler {
     // Rough water sends it down among the rocks.
     const bed = sea.floor(out[0], out[2]) ?? home[1] - 3;
     const high = home[1] + 0.8 * Math.sin(sea.time * 0.3 + seed);
-    out[1] = clamp(high - 5 * sea.around.storm, bed + 1.1, -1.6);
+    out[1] = clamp(high - 5 * sea.around.storm * felt(home[1]), bed + 1.1, -1.6);
     return out;
   }
 
@@ -99,7 +99,11 @@ export class Sidler {
       apart(p, visitor.position) < 4
     )
       this.bolt(visitor.position, 5);
-    else if (around.clap > 0.8 && this.mood !== 'startled' && this.mood !== 'sheltering')
+    else if (
+      around.clap * felt(p[1]) > 0.8 &&
+      this.mood !== 'startled' &&
+      this.mood !== 'sheltering'
+    )
       this.bolt([p[0] + Math.sin(seed), p[1] + 2, p[2] + Math.cos(seed)], 2.5);
 
     let glow = 0.35 + 0.35 * sea.dark;
@@ -110,7 +114,7 @@ export class Sidler {
       rover.swim(sea, dt, goal, 5.4 * clamp(this.startle / 3, 0.3), 3.2);
       glow = 0.05;
       spread = 0;
-    } else if (hull && (hunter ?? (around.storm > 0.55 ? hull : null))) {
+    } else if (hull && (hunter ?? (around.storm * felt(p[1]) > 0.55 ? hull : null))) {
       // Round to the far side of it, close in, and quiet.
       this.mood = 'sheltering';
       const threat = hunter?.position ?? [

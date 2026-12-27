@@ -498,6 +498,8 @@ export const itemCategorySchema = z.enum([
   'component',
   'supply',
   'equipment',
+  /** Good for nothing but to be kept. */
+  'keepsake',
 ]);
 export type ItemCategory = z.infer<typeof itemCategorySchema>;
 

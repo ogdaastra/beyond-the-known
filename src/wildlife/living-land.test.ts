@@ -198,6 +198,53 @@ describe('a colony', () => {
   });
 });
 
+describe('a colony in the weather', () => {
+  const home: Ground = { at: [0, 1, 0], radius: 7, count: 8 };
+  const way: Vec3[] = [home.at, [20, 1, 0], [30, 1, 8]];
+  const run = (land: Weather, colony: Colony, seconds: number) => {
+    live(land, seconds, (dt) => {
+      colony.update(land, dt);
+    });
+  };
+
+  it('goes on feeding in ordinary rain', () => {
+    const land = country();
+    const colony = new Colony(home, 0.4, land);
+    run(land, colony, 25);
+    Object.assign(land, { wet: 0.6, gale: 0.6 });
+    run(land, colony, 25);
+    expect(colony.each.filter(({ out }) => out > 0.9).length).toBeGreaterThan(4);
+  });
+
+  it('has some of them at the shelter when somebody comes by in the middle of a storm', () => {
+    const land = country();
+    const colony = new Colony(home, 0.4, land, way);
+    Object.assign(land, { omen: 1, gale: 1, wet: 1 });
+    run(land, colony, 1);
+    const dry = colony.each.filter(({ mood }) => mood === 'huddled');
+    expect(dry.length).toBeGreaterThan(2);
+    // Somebody comes in out of the rain as well, and nobody runs back out into it for that.
+    come(land, [30, 0, 10], 1);
+    run(land, colony, 10);
+    for (const { walker } of dry) expect(flat(walker.position, [30, 1, 8])).toBeLessThan(1.5);
+    // The storm ends while nobody looks.
+    Object.assign(land, { omen: 0, gale: 0, wet: 0 });
+    land.time += 300;
+    run(land, colony, 20);
+    expect(colony.each.some(({ away }) => away)).toBe(false);
+  });
+
+  it('stays down its burrows in a storm at night', () => {
+    const land = country();
+    Object.assign(land, { dark: 1 });
+    const colony = new Colony(home, 0.4, land, way);
+    run(land, colony, 5);
+    land.omen = 1;
+    run(land, colony, 20);
+    expect(colony.each.every(({ mood }) => mood === 'below')).toBe(true);
+  });
+});
+
 describe('an animal that walks the shore', () => {
   // Out of deep water, along a beach, and back.
   const beach = (x: number) => (x < 0 ? -5 : 0.5);
@@ -256,6 +303,26 @@ describe('an animal that walks the shore', () => {
     land.dark = 1;
     const one = new Stilt(round(), 0);
     one.update(land, STEP);
+    expect(one.mood).not.toBe('asleep');
+  });
+
+  it('is home and folded up before a storm gets there', () => {
+    const { land, one } = evening();
+    land.dark = 1;
+    live(land, 60, (dt) => {
+      one.update(land, dt);
+    });
+    expect(one.mood).not.toBe('asleep');
+    land.omen = 1;
+    live(land, 45, (dt) => {
+      one.update(land, dt);
+    });
+    expect(one.mood).toBe('asleep');
+    expect(one.position[1]).toBeLessThan(-4);
+    land.omen = 0;
+    live(land, 30, (dt) => {
+      one.update(land, dt);
+    });
     expect(one.mood).not.toBe('asleep');
   });
 

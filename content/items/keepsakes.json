@@ -1,0 +1,62 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "itm_keep_pebble",
+    "name": "Good pebble",
+    "category": "keepsake",
+    "description": "Grey and rubbed round, with one white stripe that goes all the way about. Sits well in a glove.",
+    "stack": 10,
+    "icon": "keep_pebble",
+    "tint": "#8b969e"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_keep_shell",
+    "name": "Thimble shell",
+    "category": "keepsake",
+    "description": "A small whelk with nobody in it. Fits over the end of a thumb.",
+    "stack": 10,
+    "icon": "keep_shell",
+    "tint": "#e0a68c"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_keep_glass",
+    "name": "Sea glass",
+    "category": "keepsake",
+    "description": "A chip of green window. The sand has taken off all of its edges.",
+    "stack": 10,
+    "icon": "keep_glass",
+    "tint": "#6fc4ab"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_keep_spoon",
+    "name": "Teaspoon",
+    "category": "keepsake",
+    "description": "Steel, bent, and scratched all over. It still has GALLEY stamped on the back of the handle.",
+    "stack": 10,
+    "icon": "keep_spoon",
+    "tint": "#b4bcbf"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_keep_seed",
+    "name": "Marble seed",
+    "category": "keepsake",
+    "description": "Round, hard, and lit from inside. Too old to grow. Good for finding your bunk in the dark.",
+    "stack": 10,
+    "icon": "keep_seed",
+    "tint": "#7fe6d2"
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_keep_plume",
+    "name": "Burble plume",
+    "category": "keepsake",
+    "description": "Moulted, and still soft. Dark at the root and pink along the edge.",
+    "stack": 10,
+    "icon": "keep_plume",
+    "tint": "#ec9c86"
+  }
+]
