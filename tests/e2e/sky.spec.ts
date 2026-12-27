@@ -208,6 +208,12 @@ test('a night can be slept through, and a solar array works by day', async ({ pa
   await enter(page);
   await outfit(page, { habitats: [home] }, 1100);
   const [x, y, z] = home.origin as [number, number, number];
+  // First the suit is rinsed in the airlock, and the shower is off its hook for as long as that is.
+  await face(page, [x + 0.1, y + 0.06, z - 4.16], [x + 0.93, y + 1.52, z - 4.16]);
+  await expect(prompt(page)).toContainText('Rinse your suit', { timeout: 60000 });
+  await page.keyboard.press('e');
+  await expect(prompt(page)).toBeHidden();
+
   const beside: Vec3 = [x - 7, y, z - 3];
   await face(page, beside, [x - 7, y + 0.9, z]);
   await expect(prompt(page)).toContainText('Solar array · no sun', { timeout: 60000 });

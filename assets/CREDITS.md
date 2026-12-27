@@ -357,6 +357,12 @@ written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Cha
 | `audio/recorded/body/hand-ahh-1.ogg`     | https://archive.org/details/Red_Library_Voices_Men_1                                                                                                             | USC Cinema sound archive | CC0     |
 | `audio/recorded/body/hand-ahh-2.ogg`     | https://archive.org/details/Red_Library_Voices_Men_1                                                                                                             | USC Cinema sound archive | CC0     |
 | `audio/recorded/body/hand-ahh-3.ogg`     | https://archive.org/details/Red_Library_Voices_Men_1                                                                                                             | USC Cinema sound archive | CC0     |
+| `audio/recorded/body/rinse-on-1.ogg`     | https://archive.org/details/Red_Library_Water_2                                                                                                                  | USC Cinema sound archive | CC0     |
+| `audio/recorded/body/rinse-spray-1.ogg`  | https://archive.org/details/Red_Library_Water_2 + https://archive.org/details/GOLD_TAPE_53_54_Water                                                              | USC Cinema sound archive | CC0     |
+| `audio/recorded/body/rinse-spray-2.ogg`  | https://archive.org/details/Red_Library_Water_2 + https://archive.org/details/GOLD_TAPE_53_54_Water                                                              | USC Cinema sound archive | CC0     |
+| `audio/recorded/body/rinse-spray-3.ogg`  | https://archive.org/details/Red_Library_Water_2 + https://archive.org/details/GOLD_TAPE_53_54_Water                                                              | USC Cinema sound archive | CC0     |
+| `audio/recorded/body/rinse-spray-4.ogg`  | https://archive.org/details/Red_Library_Water_2 + https://archive.org/details/GOLD_TAPE_53_54_Water                                                              | USC Cinema sound archive | CC0     |
+| `audio/recorded/body/rinse-off-1.ogg`    | https://archive.org/details/Red_Library_Water_2                                                                                                                  | USC Cinema sound archive | CC0     |
 
 <!-- end of body -->
 

@@ -60,7 +60,7 @@ const wrapped = (r: number): Curl => {
   return [0.6 - open, 0.62 - open, 0.6 - open, 0.56 - open];
 };
 /** Round something upright, as thick as `r` from its middle, and so far up from its foot. */
-const round = (r: number, up: number, mouth: Vec3, yaw = 0, flips = false): Grip =>
+export const round = (r: number, up: number, mouth: Vec3, yaw = 0, flips = false): Grip =>
   grip(
     { yaw },
     [0, up, 0],
@@ -154,7 +154,7 @@ const [ex, ey, ez] = [new Vector3(), new Vector3(), new Vector3()];
 const ONE = new Vector3(1, 1, 1);
 
 /** Where the hand is when the mouth of what it holds is there, with its top and front that way. */
-function lifted(
+export function lifted(
   grip: Grip,
   mouth: Vec3,
   top: Vec3,
@@ -217,8 +217,8 @@ export interface Deed {
 export type Mark = 'bandage' | 'patch' | 'salve';
 
 const plain: Used = { open: false, sealed: false, whole: true, bites: 0, left: 1, warm: 0 };
-const nothing = (time: number): Key => ({ time, pose: null });
-const at = (time: number, one: Pose, more: Partial<Key> = {}): Key => ({
+export const nothing = (time: number): Key => ({ time, pose: null });
+export const at = (time: number, one: Pose, more: Partial<Key> = {}): Key => ({
   time,
   pose: one,
   ...more,
@@ -414,7 +414,7 @@ const heave = (palm: Vec3, more: number, curl: Curl): Pose =>
   });
 
 /** The right hand is written as a left one, so whatever it goes by is seen in the mirror. */
-const inMirror = ({ x, y, z }: Vector3): Vec3 => [-x, y, z];
+export const inMirror = ({ x, y, z }: Vector3): Vec3 => [-x, y, z];
 /** Where something round that arm is: so far round from the top of it, over the far side. */
 function around(turn: number, off: number, aside = 0): { at: Vector3; out: Vector3 } {
   const out = top.clone().multiplyScalar(Math.cos(turn)).addScaledVector(far, Math.sin(turn));
