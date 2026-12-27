@@ -15,6 +15,8 @@ export interface PageHost {
 }
 export interface KitPage {
   nodes(host: PageHost): Node[];
+  /** Once a frame while it is open, for a page with something on it that changes by itself. */
+  tick?(): void;
 }
 
 /** `key` is how the keyboard finds its place again after the page is drawn anew. */
