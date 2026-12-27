@@ -44,7 +44,7 @@ import { Legs } from './legs';
 import type { PlayerMotion } from './momentum';
 import { Marks } from './marks';
 import type { GestureName } from './moves';
-import { blank, gripped } from './pose';
+import { blank, gripped, railIn } from './pose';
 import { diving, Mask, type Shore } from './mask';
 import { WIPES } from './mask-moves';
 import type { Lungs } from './respiration';
@@ -384,6 +384,23 @@ export class FirstPersonKit implements GameSystem {
   /** The bracelet is on its way up or down, or it is up. */
   get glancing(): boolean {
     return (this.wrist?.raise ?? 0) > 0;
+  }
+
+  /** How far the bracelet is up before their eyes, from 0 to 1. */
+  get raised(): number {
+    return this.wrist?.raise ?? 0;
+  }
+
+  /** Where the middle of a rail in that hand would be, as their eyes see it. Only if it is seen. */
+  hold(side: 0 | 1, out: Matrix4): boolean {
+    const { hands } = this;
+    const eyes = this.kit?.hands.parent;
+    if (!hands || !eyes || !this.seen) return false;
+    const { palm } = hands.arms[side].model;
+    palm.updateWorldMatrix(true, false);
+    out.copy(eyes.matrixWorld).invert().multiply(palm.matrixWorld);
+    railIn(out, side ? 1 : -1);
+    return true;
   }
 
   private get still(): boolean {

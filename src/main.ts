@@ -96,6 +96,7 @@ import {
 import { withRelief } from './rendering/coast-relief';
 import { Blackout, sightOf } from './rendering/blackout';
 import { Eyelids } from './rendering/eyelids';
+import { Sight } from './sight';
 import { VisorFilm } from './rendering/visor-film';
 import { createCoastFinishes } from './rendering/materials/coast';
 import { plantGeometry } from './rendering/materials/coastal';
@@ -145,6 +146,7 @@ import { Seat } from './expedition/seat';
 import { Printer } from './expedition/printer';
 import { FabricatorMenu } from './expedition/fabricator-menu';
 import { WallProjector } from './expedition/wall-projector';
+import { WindowSelf } from './expedition/window-self';
 import { Workshop } from './expedition/workshop';
 import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
@@ -1879,6 +1881,18 @@ async function boot(): Promise<void> {
       hearing,
       head,
       eyelids,
+      new WindowSelf({
+        home: () => (elsewhere() && !seat?.taken ? null : (habitats?.mirror ?? null)),
+        wears: () => kit?.wornIn('body')?.id,
+        masked: () => kitInHand.masked,
+        sits: () => !!seat?.taken,
+        hand: (side, out) => !seat?.taken && kitInHand.hold(side, out),
+      }),
+      new Sight(
+        () => nerves().fear,
+        () => kitInHand.raised,
+        () => settings.values.focus,
+      ),
       new Blackout(
         still,
         () => settings.values.headMotion / 100,
