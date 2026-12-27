@@ -99,8 +99,7 @@ export const crustOn = /* glsl */ `
     // They settle where others have, and never over a name.
     float share = 0.55 * crust.y * smoothstep(0.52, 0.8, broad.y) * (0.18 + 0.82 * slack) * bare * bare;
     if (abs(at.x) < 0.95 && abs(up) < 0.8 && at.z > -1.1 && at.z < 0.8) share *= under;
-    // Nor on what it stands on.
-    if (share < 0.004 || at.y < -0.65) return weed;
+    if (share < 0.004) return weed;
     vec2 one = crustShells(at, 0.052, share, blur);
     vec2 two = crustShells(at.zxy + 3.0, 0.031, share, blur);
     if (two.x > one.x) one = two;
