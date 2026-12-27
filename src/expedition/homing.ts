@@ -1,6 +1,5 @@
 import { Vector3, type PerspectiveCamera } from 'three';
 import type { CharacterBody, PhysicsService, Vec3 } from '../contracts';
-import { clearSight } from '../rendering/sea-optics';
 import { FLOAT, Manta, type Traits } from './manta';
 
 const { abs, asin, atan, atan2, cos, hypot, max, min, PI, sin, tan } = Math;
@@ -30,6 +29,8 @@ const [MURK, OFF] = [6, 40];
 /** Metres of a gap that is only wide enough for a swimmer, to where a hull can wait. */
 const mouths = [5, 9, 14] as const;
 const [ROUND, slopes, bends] = [20, [-0.5, -0.18, 0.1, 0.45], [-0.35, 0, 0.35]] as const;
+/** Metres of sea that nothing can be seen through, however clear it is there. */
+const MURKY = 220;
 /** Radians past the edge of the picture that still count as seen. */
 const EDGE = 0.25;
 
@@ -82,7 +83,7 @@ export function inSight({ physics }: Waters, camera: PerspectiveCamera, at: Vec3
   const from = eye.toArray();
   const far = apart(from, at);
   if (far < 4) return true;
-  if (from[1] < 0 && at[1] < 0 && far > clearSight(-from[1])) return false;
+  if (from[1] < 0 && at[1] < 0 && far > MURKY) return false;
   const half = atan(tan((camera.fov * PI) / 360) * hypot(1, camera.aspect));
   const to: Vec3 = [(at[0] - from[0]) / far, (at[1] - from[1]) / far, (at[2] - from[2]) / far];
   const off = Math.acos(clamp(to[0] * look.x + to[1] * look.y + to[2] * look.z, -1, 1));
