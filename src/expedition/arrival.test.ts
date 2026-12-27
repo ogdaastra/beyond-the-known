@@ -30,7 +30,7 @@ it('films the landing while the game stands still, and gives the eyes back', () 
     arrival.update(0.1);
     expect(camera.position.toArray()).not.toEqual([16, 9.7, 80]);
     expect(camera.fov).not.toBe(75);
-    arrival.home.update?.(0.1);
+    arrival.home.update?.(0.1, 0);
     expect(camera.position.toArray()).toEqual([16, 9.7, 80]);
     expect(camera.fov).toBe(75);
   }
