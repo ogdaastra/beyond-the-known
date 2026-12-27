@@ -158,6 +158,12 @@ export class Feeling implements GameSystem {
     this.rumble.tap({ low: 0.06 + 0.17 * loud, long: 0.08, wait: lub + DUB / rate });
   }
 
+  /** What the rock hands on to a palm that lies on it. */
+  through(what: 'beat' | 'step', loud: number): void {
+    if (what === 'beat') this.rumble.tap({ low: 0.2 * loud, long: 0.3, swells: true });
+    else this.rumble.tap({ low: 0.16 * loud, long: 0.09 });
+  }
+
   /** Their chest pulls against a breath that they hold. */
   heave(strength: number): void {
     this.rumble.tap({ low: 0.12 + 0.3 * strength, long: 0.3, swells: true });

@@ -11,6 +11,7 @@ import {
   type EntityId,
   type GameServices,
   type GameSystem,
+  type Shaker,
   type Looming,
   type Mount,
   type Speaker,
@@ -795,6 +796,23 @@ export class LivingSea implements GameSystem {
     for (const k of [0, 1, 2] as const) lamp[k] = p[k] + nose[k] * ahead;
     lamp[1] += up;
     this.motes?.halo(lamp, size, strength, pale ? 'pale' : 'warm');
+  }
+
+  /** Whatever shakes the ground here as it moves, for a hand that lies on rock. */
+  get shakers(): readonly Shaker[] {
+    const { position } = this.visitor;
+    const all: Shaker[] = [];
+    for (const { far, whereabouts, beat } of this.giants)
+      if (far < Infinity)
+        // It is loudest while its tail goes down.
+        all.push({ at: whereabouts, far, carries: 180, moves: 0.65 + 0.35 * Math.sin(beat) });
+    for (const { rover, seated } of this.wardens)
+      if (seated)
+        all.push({
+          ...{ at: rover.position, far: apart(rover.position, position), carries: 70 },
+          moves: rover.speed / 2,
+        });
+    return all;
   }
 
   /** Whatever here is large enough, or cross enough, for the ear to be warned of it. */
