@@ -44,6 +44,7 @@ import {
   LOCKER,
   BUNK,
   DOORWAY,
+  place,
   OUTSIDE,
   releaseStrider,
   solids,
@@ -54,6 +55,7 @@ import type { RoverReadings } from './strider-screen';
 import { StriderPaint, StriderView } from './strider-view';
 import { SurfaceWake } from './surface-wake';
 import { WheelDust } from './wheel-dust';
+import type { Bed } from './waking';
 
 /** One rover as it stands in the world. */
 interface Rover extends Machine {
@@ -83,6 +85,13 @@ const STOPPED = 0.4;
 const CRADLE_SECONDS = 20;
 const CRADLE_POWER = 10;
 const BUNK_MINUTES = 6;
+/** Where somebody lies and sits up in it, on the plan of the room, and the ways to its foot and out. */
+const BED: Bed = {
+  lying: place([-1.52, 1.31, 1.02]),
+  sitting: place([-1.2, 1.76, 0.94]),
+  foot: place([1, 0, 0]),
+  room: place([0, 0, -1]),
+};
 const VIEW = 420;
 const SHOVE = 0.05;
 /** How far ahead of the player a new one is put together. */
@@ -333,7 +342,7 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
         break;
       case 'bunk':
         if (this.rolling) this.cue('denied');
-        else this.yard.sleep(() => this.live(vessel), BUNK_MINUTES);
+        else this.yard.sleep(() => this.live(vessel), BUNK_MINUTES, this.berth(BED));
         break;
       case 'door':
         this.leave();

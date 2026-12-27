@@ -132,6 +132,11 @@ export class Decoys implements GameSystem {
   private readonly off: Unsubscribe[] = [];
   private services: GameServices | null = null;
   private made = 0;
+  /**
+   * Takes over what is left of one that has run down, if nobody would see it change or if they have
+   * `seen` to it themselves. Without that it goes down into the silt.
+   */
+  spent: ((item: string, at: Vec3, seen: boolean) => boolean) | null = null;
 
   constructor(
     private readonly kit: Expedition,
@@ -162,7 +167,8 @@ export class Decoys implements GameSystem {
     if (!services) return 'That cannot be used here.';
     const refusal = this.refuses();
     if (refusal) return refusal;
-    if (this.out.length >= MOST) return 'You have enough of them out already. Pick one up first.';
+    if (this.out.filter(({ left }) => left > 0).length >= MOST)
+      return 'You have enough of them out already. Pick one up first.';
     const spot = setDown(services);
     if (typeof spot === 'string') return spot;
     const { position, bed } = spot;
@@ -234,6 +240,7 @@ export class Decoys implements GameSystem {
       services.bus.emit('ui:notification', { kind: 'system', text: 'There is no room for it.' });
       return;
     }
+    if (one.left <= FRESH) this.spent?.(one.item, one.position, true);
     this.out.splice(this.out.indexOf(one), 1);
     this.lift(services, one);
     this.list();
@@ -282,13 +289,15 @@ export class Decoys implements GameSystem {
       this.colour.set(one.kind === 'light' ? 0xffd98a : 0xff9a5c);
       one.shine.material.color.copy(this.colour).multiplyScalar(0.12 + 1.3 * level);
       one.halo?.material.color.copy(this.colour).multiplyScalar(0.55 * level);
+      const { spent } = this;
+      const over = one.left < 0 && (spent ? spent(one.item, position, false) : one.left < -3);
       // Spent, it goes down into the silt, and there is nothing left to tidy up.
-      if (one.left < 0) place.position.y += one.left * 0.2;
-      if (one.left < -3) {
+      if (one.left < 0 && !spent) place.position.y += one.left * 0.2;
+      if (over) {
         this.out.splice(this.out.indexOf(one), 1);
         this.lift(services, one);
       }
-      if ((before >= 6 && one.left < 6) || one.left < -3) this.list();
+      if ((before >= 6 && one.left < 6) || over) this.list();
     }
   }
 

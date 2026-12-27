@@ -26,6 +26,10 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   ...Object.entries(steps).map(([ground, [ways, gain]]) =>
     cue(`step_${ground}`, { takes: takes(`body/${ground}`, ways), gain, vary: 0.05 }),
   ),
+  // Coming round in a bunk.
+  cue('bunk_turns', { takes: takes('body/bunk-turns', 1), gain: 0.11, vary: 0.05 }),
+  cue('bunk_creaks', { takes: takes('body/bunk-creaks', 2), gain: 0.15, vary: 0.05 }),
+  cue('blanket', { takes: takes('body/blanket', 3), gain: 0.12, vary: 0.06 }),
   // The little effort of a jump. Behind the mask it stays in there with them.
   cue('jump_hup', { takes: takes('body/hup', 5), gain: 0.147, vary: 0.04 }),
   cue('jump_hup_mask', { takes: takes('body/hup-mask', 5), gain: 0.119, vary: 0.04 }),
@@ -137,6 +141,44 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     takes: takes('body/hold-gasp', 3),
     gain: 0.3,
     vary: 0.03,
+    wet: true,
+  }),
+  // Behind the mask it is the same whistle with a hand over it.
+  ...spoken('whistle_rising', 'You whistle, and it goes up at the end.', {
+    takes: takes('body/whistle-rising', 3),
+    gain: 0.15,
+    vary: 0.015,
+  }),
+  ...spoken('whistle_rising_mask', 'You whistle into your mask, and it goes up at the end.', {
+    takes: takes('body/whistle-rising-mask', 3),
+    gain: 0.17,
+    vary: 0.015,
+    wet: true,
+  }),
+  ...spoken('whistle_falling', 'You whistle long and low, and it goes down.', {
+    takes: takes('body/whistle-falling', 2),
+    gain: 0.12,
+    vary: 0.015,
+  }),
+  ...spoken('whistle_falling_mask', 'You whistle long and low into your mask, and it goes down.', {
+    takes: takes('body/whistle-falling-mask', 2),
+    gain: 0.14,
+    vary: 0.015,
+    wet: true,
+  }),
+  // The same recordings, and not quite the same mouth.
+  ...spoken('whistle_back', 'Somebody whistles back.', {
+    takes: takes('body/whistle-rising-mask', 3),
+    gain: 0.34,
+    speed: 0.86,
+    carry: 9,
+    wet: true,
+  }),
+  ...spoken('whistle_back_low', 'Somebody whistles back.', {
+    takes: takes('body/whistle-falling-mask', 2),
+    gain: 0.3,
+    speed: 0.86,
+    carry: 9,
     wet: true,
   }),
   ...spoken('swallow', 'You swallow.', { takes: takes('body/swallow', 3), gain: 0.16, wet: true }),

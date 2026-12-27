@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { Bristle } from './ear';
 import { diversion, within } from './neighbours';
 import { apart, clamp, lit, rams, Rover, type Sea } from './sea';
 import type { Point } from './round';
@@ -36,6 +37,7 @@ export class Warden {
   /** It has seen somebody turn to go, and has stopped counting. */
   eased = false;
   private readonly sight = new Sightline();
+  private readonly bristle = new Bristle();
   private clock = 0;
   private spent = 0;
   private other = 0;
@@ -105,6 +107,11 @@ export class Warden {
     const aware = seen ? (0.35 + 1.1 * (1 - far / range)) * (lure ? 0.3 : 1) : -0.22;
     this.notice = clamp(this.notice + aware * dt);
     this.clock += dt;
+    const told = this.bristle.hear(around.whistles, dt, p, NOTICE);
+    if (told && this.mood !== 'charging' && this.mood !== 'leaving') {
+      this.notice = clamp(this.notice + told);
+      if (told < 0 && this.mood === 'warning') this.clock = Math.max(0, this.clock - 1.4);
+    }
     let crest = 0;
     if (within(p, around.giants, 8) && this.mood !== 'charging') {
       // Nothing it has would move that. It lies as flat as the rock until it has gone.

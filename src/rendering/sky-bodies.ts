@@ -7,10 +7,12 @@ import {
   ShaderMaterial,
   Vector2,
   Vector3,
+  Vector4,
   type IUniform,
   type Matrix4,
   type Scene,
 } from 'three';
+import type { Neighbour } from '../contracts';
 import { cloudDecks } from './cloud-decks';
 import { cloudField } from './night-sky';
 
@@ -19,12 +21,17 @@ import { cloudField } from './night-sky';
  * are small and a very long way off. Nothing here is a moon: there is none, and the tides say so.
  */
 interface World {
-  /** Distance from the sun, with ours at 1, where it is on the way round, and radians a day. */
-  readonly orbit: number;
-  readonly start: number;
-  readonly rate: number;
-  /** How far its path leans from the sun's own, in radians. */
-  readonly lean: number;
+  /**
+   * Distance from the sun, with ours at 1, where it is on the way round, and radians a day. Then how far
+   * its path leans from the sun's own, in radians. The nearer one is not here: the sky itself knows
+   * where that is, because the light of the day depends on it.
+   */
+  readonly path: {
+    readonly orbit: number;
+    readonly start: number;
+    readonly rate: number;
+    readonly lean: number;
+  } | null;
   /** Radians across half of it, seen from as far away as the sun. */
   readonly size: number;
   /** The slope of its axis on the sky, and how far the rings are open towards us. */
@@ -36,23 +43,17 @@ interface World {
 const worlds: readonly World[] = [
   // Follows the sun down on the first evening, large and slow, with its rings well open.
   {
-    orbit: 4.6,
-    start: 2.1,
-    rate: -0.055,
-    lean: 0.21,
+    path: { orbit: 4.6, start: 2.1, rate: -0.055, lean: 0.21 },
     size: 0.064,
     slope: 0.52,
     ring: 0.34,
     pale: 0xf0dcc0,
     deep: 0xb98a74,
   },
-  // Never far from the sun, so it belongs to dusk and dawn. It shows a phase.
+  // Never far from the sun, so it belongs to dusk and dawn. It shows a phase, and grows as it thins.
   {
-    orbit: 0.62,
-    start: 1.75,
-    rate: 0.42,
-    lean: -0.1,
-    size: 0.0047,
+    path: null,
+    size: 0,
     slope: 0.2,
     ring: 0,
     pale: 0xe9f3ff,
@@ -60,6 +61,8 @@ const worlds: readonly World[] = [
   },
 ];
 
+/** Half of the sun, in radians, as the sky paints it. */
+const SUN = 0.02;
 /** Radians from the pole to the wreath. The pole stands higher than this all night. */
 const OFF_POLE = 0.42;
 
@@ -185,9 +188,89 @@ const wreathFragment = `
     gl_FragColor = vec4((tint * (shell + inner) + seed * 0.7) * clear * (1.0 - smoothstep(0.8, 1.0, r)), 1.0);
   }`;
 
+const eclipseFragment = `
+  ${cardHead}
+  uniform vec2 sunAt; // The middle of the sun, seen from the middle of what hides it, whose half is 1.
+  uniform vec4 stage; // The half of the sun, how much of the ring shows, the last splinter, and seconds.
+  uniform float size, flicker;
+  float beat(float x) { return fract(sin(x * 91.73) * 437.51); }
+  void main() {
+    vec2 p = local / size;
+    float r = length(p);
+    float clear = seen(normalize(ray));
+    if (clear < 0.004) discard;
+    float soft = clamp(fwidth(r) * 1.2, 0.004, 0.5);
+    float beside = smoothstep(1.0 - soft, 1.0 + soft, r);
+    vec2 d = p - sunAt;
+    float far = length(d) / stage.x;
+    vec2 way = d / max(length(d), 0.001);
+    vec3 light = vec3(0.0);
+    if (stage.y > 0.0) {
+      // The sun's own air: pearl, combed out into long points along its waist and short ones over its
+      // poles, and never quite the same on both sides.
+      vec2 grain = way * 0.23 + 0.31;
+      float comb = textureLod(folds, grain + way * far * 0.006, 0.0).b * 0.55
+        + textureLod(folds, grain * 2.9 + way * far * 0.011, 0.0).b * 0.45;
+      float waist = way.x * way.x;
+      float reach = 0.72 + 1.15 * waist * smoothstep(0.30, 0.66, comb) + 0.35 * (comb - 0.4);
+      float out_ = max(0.0, far - 1.0);
+      float veil = 0.95 * exp(-out_ * 4.2) + 0.40 * exp(-out_ / (0.62 * reach)) * (0.45 + 1.1 * comb);
+      veil *= 0.72 + 0.56 * smoothstep(0.34, 0.62, comb);
+      light += vec3(0.86, 0.92, 1.0) * veil * beside * stage.y;
+      // Where the sun is close behind the edge its light comes round through the air there. It is every
+      // dawn and every dusk of that world at once.
+      float edge = r - 1.0;
+      float behind = distance(normalize(p + 1e-5), sunAt) - stage.x;
+      float bent = exp(-max(0.0, behind) * 7.0);
+      float line = exp(-pow((edge - 0.006) / max(0.011, soft), 2.0));
+      float over = exp(-max(0.0, edge) / 0.034) * step(0.0, edge);
+      light += (vec3(1.0, 0.52, 0.26) * line * 0.95 + vec3(0.30, 0.52, 0.62) * over * 0.22)
+        * (0.20 + 1.1 * bent) * stage.y;
+      // Three tongues of fire on the edge of the sun. They show only while that side of it is bare.
+      for (int i = 0; i < 3; i++) {
+        float turn = 0.7 + 2.35 * float(i) + 0.4 * beat(float(i) + 0.3);
+        vec2 root = vec2(cos(turn), sin(turn));
+        vec2 off = vec2(dot(way, vec2(-root.y, root.x)) * far, far - 1.0);
+        float tongue = exp(-pow(off.x / 0.035, 2.0)) * exp(-pow((off.y - 0.02) / 0.045, 2.0)) * step(0.0, dot(way, root));
+        light += vec3(1.0, 0.30, 0.36) * tongue * beside * 0.9 * stage.y;
+      }
+      // It is night over there, and in that night there is weather.
+      if (flicker > 0.0 && r < 0.96) {
+        for (int i = 0; i < 4; i++) {
+          float n = float(i);
+          float span = 3.1 + 1.7 * n;
+          float turn = floor(stage.w / span + 0.37 * n);
+          float age = fract(stage.w / span + 0.37 * n) * span;
+          float a = 6.2831853 * beat(n * 3.1 + 0.2);
+          vec2 storm = vec2(cos(a), sin(a)) * (0.25 + 0.5 * beat(n + 0.6));
+          storm += 0.07 * (vec2(beat(turn + n), beat(turn * 1.7 + n)) - 0.5);
+          float flash = smoothstep(0.0, 0.09, age) * exp(-age * 5.0) * step(0.35, beat(turn * 0.31 + n));
+          vec2 q = (p - storm) / (0.030 + 0.035 * beat(turn + 0.5));
+          light += vec3(0.62, 0.70, 1.0) * flash * exp(-dot(q, q)) * 0.42 * flicker * stage.y;
+        }
+      }
+    }
+    if (stage.z > 0.0) {
+      // The last of it to go, and the first to come back.
+      vec2 e = p - normalize(sunAt + 1e-5) * 1.005;
+      float near = dot(e, e);
+      float star = 0.030 / (near + 0.010) + 0.10 / (near * 2.2 + 0.24);
+      star *= 1.0 - smoothstep(1.6, 3.4, length(e));
+      light += vec3(1.0, 0.95, 0.86) * star * stage.z;
+    }
+    light *= 1.0 - smoothstep(3.6, 5.0, r);
+    gl_FragColor = vec4(light * clear, 1.0);
+  }`;
+/** How many times its own half that card reaches. */
+const RING = 5;
+
 export interface HeavenlyView {
   readonly sun: Vector3;
   readonly pole: Vector3;
+  readonly neighbour: Neighbour | undefined;
+  /** How far the light has gone behind it, from 0 to 1, and the seconds by which it flickers. */
+  readonly eclipse: number;
+  readonly seconds: number;
   /** Days since the landing. */
   readonly days: number;
   /** 0 by day, 1 with the stars out. */
@@ -244,6 +327,11 @@ export function createBodies(scene: Scene, shared: Readonly<Record<string, IUnif
       deep: { value: new Color(world.deep) },
     }),
   }));
+  const eclipsed = card('eclipse', eclipseFragment, {
+    sunAt: { value: new Vector2() },
+    stage: { value: new Vector4(0.7, 0, 0, 0) },
+    flicker: { value: 1 },
+  });
   const comet = card('comet', cometFragment);
   const wreath = card('wreath', wreathFragment);
 
@@ -260,27 +348,60 @@ export function createBodies(scene: Scene, shared: Readonly<Record<string, IUnif
     up.crossVectors(at, side);
   }
 
+  /** What there is to be seen round the edge of it, for a minute. */
+  function crown(
+    { sun, neighbour, eclipse, seconds }: HeavenlyView,
+    cloudless: number,
+    still: boolean,
+  ) {
+    const shows = ease(eclipse, 0.62, 0.97);
+    eclipsed.mesh.visible = !!neighbour && shows > 0.002 && cloudless > 0.02;
+    if (!eclipsed.mesh.visible || !neighbour) return;
+    const { uniforms } = eclipsed;
+    const { size, left } = neighbour;
+    const at = uniforms.at.value.set(...neighbour.way);
+    // The waist of the sun lies along the way that everything goes round it.
+    frameAt(at, trailing);
+    uniforms.along.value.copy(side);
+    uniforms.across.value.copy(up);
+    uniforms.size.value = size;
+    uniforms.reach.value.setScalar(size * RING);
+    uniforms.strength.value = cloudless;
+    const own = uniforms as unknown as {
+      sunAt: IUniform<Vector2>;
+      stage: IUniform<Vector4>;
+      flicker: IUniform<number>;
+    };
+    own.sunAt.value.set(sun.dot(side) / size, sun.dot(up) / size);
+    const splinter = left > 0 ? ease(left, 0, 0.0012) * (1 - ease(left, 0.004, 0.05)) : 0;
+    own.stage.value.set(SUN / size, shows * shows, splinter, seconds % 3600);
+    own.flicker.value = still ? 0 : 1;
+  }
+
   return {
-    set({ sun, pole, days, dark, frame }: HeavenlyView, cloudless: number) {
+    set(view: HeavenlyView, cloudless: number, still: boolean) {
+      const { sun, pole, days, dark, frame, neighbour, eclipse } = view;
       trailing.crossVectors(pole, sun).normalize();
       north.crossVectors(sun, trailing);
       // By day they are as pale as a scrap of cloud.
-      const glow = 0.26 + 0.74 * ease(-sun.y, -0.16, 0.1);
+      const glow = 0.26 + 0.74 * Math.max(ease(-sun.y, -0.16, 0.1), ease(eclipse, 0.5, 1));
+      crown(view, cloudless, still);
       for (const { world, mesh, uniforms } of planets) {
-        const angle = world.start + world.rate * days;
-        const [px, py] = [1 + world.orbit * Math.cos(angle), world.orbit * Math.sin(angle)];
-        const away = Math.hypot(px, py);
-        path
-          .copy(trailing)
-          .multiplyScalar(Math.cos(world.lean))
-          .addScaledVector(north, Math.sin(world.lean));
         const { value: at } = uniforms.at;
-        at.copy(sun)
-          .multiplyScalar(px / away)
-          .addScaledVector(path, py / away);
-        const size = world.size / away;
+        let [away, size] = [neighbour?.away ?? 1, neighbour?.size ?? 0];
+        if (world.path) {
+          const { orbit, start, rate, lean } = world.path;
+          const angle = start + rate * days;
+          const [px, py] = [1 + orbit * Math.cos(angle), orbit * Math.sin(angle)];
+          away = Math.hypot(px, py);
+          size = world.size / away;
+          path.copy(trailing).multiplyScalar(Math.cos(lean)).addScaledVector(north, Math.sin(lean));
+          at.copy(sun)
+            .multiplyScalar(px / away)
+            .addScaledVector(path, py / away);
+        } else if (neighbour) at.set(...neighbour.way);
         const strength = glow * cloudless;
-        mesh.visible = at.y > -0.05 && strength > 0.02;
+        mesh.visible = size > 0 && at.y > -0.05 && strength > 0.02;
         if (!mesh.visible) continue;
         frameAt(at, pole);
         const [cos, sin] = [Math.cos(world.slope), Math.sin(world.slope)];
@@ -342,10 +463,10 @@ export function createBodies(scene: Scene, shared: Readonly<Record<string, IUnif
       }
     },
     hide() {
-      for (const { mesh } of [...planets, comet, wreath]) mesh.visible = false;
+      for (const { mesh } of [...planets, eclipsed, comet, wreath]) mesh.visible = false;
     },
     dispose() {
-      for (const { mesh } of [...planets, comet, wreath]) {
+      for (const { mesh } of [...planets, eclipsed, comet, wreath]) {
         mesh.removeFromParent();
         mesh.material.dispose();
       }

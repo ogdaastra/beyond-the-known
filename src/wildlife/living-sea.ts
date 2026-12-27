@@ -4,6 +4,7 @@ import {
   audioCueId,
   discoveryId,
   entityId,
+  type Blow,
   type CreatureDefinition,
   type CreatureHabit,
   type DiscoveryId,
@@ -68,8 +69,8 @@ export interface Senses extends Signs {
   /** Homes, and vehicles with rooms in them, in the water or not. */
   structures(): readonly Structure[];
   still(): boolean;
-  /** Something struck the explorer or their vehicle. */
-  struck(craft: boolean): void;
+  /** Something struck the explorer or their vehicle from there, and that is what it did it with. */
+  struck(craft: boolean, from: Vec3, how: Blow): void;
   /** Something is wearing away the plating of this vehicle, by this share of it. */
   gnawed(hull: number, share: number): void;
   /** Offer an animal to the scanner. */
@@ -476,6 +477,11 @@ export class LivingSea implements GameSystem {
     return Math.exp(-(((t < CYCLE / 2 ? t : t - CYCLE) / 0.55) ** 2));
   }
 
+  /** One of the largest says nothing while somebody comes closer, until it is time. */
+  holds(one: Colossus): boolean {
+    return one.far < 64 && !this.hails[this.giants.indexOf(one)]?.spoken;
+  }
+
   private roam(services: GameServices, dt: number, eye: Vec3): void {
     const { giant, sea, shade } = this;
     const hour = services.sky?.seconds ?? services.clock.elapsed;
@@ -487,7 +493,7 @@ export class LivingSea implements GameSystem {
         if (shown) one.spine.forEach((joint, i) => giant.spine[i]?.fromArray(joint));
       }
       this.beat.value = one.beat;
-      this.night.value = 0.12 + 0.88 * Math.max(sea.dark, ease(-eye[1], 8, 24));
+      this.night.value = 0.12 + 0.88 * Math.max(sea.dark, ease(-eye[1], 8, 24)) + 1.1 * one.flare;
       // Light runs from nose to tail, and starts again with the next pulse.
       this.wave.value = ((services.clock.elapsed % CYCLE) / CYCLE) * 62 - 8;
       const sighting = shown ? this.sightings.get('roams') : undefined;
@@ -502,9 +508,7 @@ export class LivingSea implements GameSystem {
       if (nose && news)
         this.services?.bus.emit('wildlife:alarm', { position: [...nose], metres: 54 });
       if (nose && news === 'roars') this.sing('giant_roar', nose, 60);
-      // Nothing from it while somebody comes closer, until it is time.
-      const held = one.far < 64 && !hail.spoken;
-      if (one.call && nose && !held)
+      if (one.call && nose && !this.holds(one) && !one.sings && !one.flare)
         this.sing(`giant_${one.call}`, nose, one.call === 'far' ? 200 : 90);
       if (one.blow && nose) {
         const back = one.spine[4] ?? nose;
@@ -690,6 +694,7 @@ export class LivingSea implements GameSystem {
       if (one.mood === 'away') continue;
       const { position } = one.rover;
       if (one.cry === 'trill') this.sing('wick_trill', position, 40);
+      if (one.cry === 'answer') this.sing('wick_answer', position, 60);
       if (one.cry === 'flash') this.sing('wick_flash', position, 40);
       const glow = one.glow * (0.8 + 0.7 * this.pulse());
       herd?.put(shown++, one.rover, 1.6 * glow, 0, 0.86 + 0.28 * chance(i * 2.9));
@@ -797,7 +802,7 @@ export class LivingSea implements GameSystem {
         for (const k of [0, 1, 2] as const)
           shove[k] = (velocity[k] / speed) * (visitor.craft ? 6 : 8);
         shove[1] = Math.max(shove[1], 1.2);
-        this.senses.struck(visitor.craft);
+        this.senses.struck(visitor.craft, position, 'rake');
       }
       herd?.put(shown++, one.rover, 0.8 + 1.8 * one.notice, one.crest);
       // The crest lights the water round it, in time with the knocks.
@@ -905,6 +910,7 @@ export class LivingSea implements GameSystem {
     let passing: Vec3 | null = null;
     for (const { far, spine } of this.giants) if (far < NEAR) passing = spine[0] ?? null;
     pod.update(sea, elapsed, eye, passing);
+    if (pod.answers) this.sing('water_answer', pod.answers.rover.position);
     let nearest = Infinity;
     const base = company.charged() ? 3 : 2.6;
     // A long swell with a crest on the stroke. Anybody counting finds twelve seconds.

@@ -10,6 +10,7 @@ export const SPACING = LENGTH / (JOINTS - 1);
 export const PACE = 1.3;
 /** Out of sight and earshot. */
 const FAR = 170;
+const NOWHERE: Vec3 = [Infinity, 0, 0];
 
 /**
  * One animal, on one slow round between two regions. Where it is depends only on the hour, so it
@@ -28,6 +29,9 @@ export class Colossus {
   call: 'far' | 'near' | null = null;
   /** Set for one frame, when its back breaks the surface or goes under. */
   blow = false;
+  flare = 0;
+  /** It has its part in something, and no other call to make. */
+  sings = false;
   private room: Room | null = null;
   private quiet = 9;
   private silt = 0;
@@ -37,6 +41,11 @@ export class Colossus {
     private readonly round: Round,
     private readonly start: number,
   ) {}
+
+  /** Where its nose is, however far off. */
+  get whereabouts(): Vec3 {
+    return this.spine[0] ?? NOWHERE;
+  }
 
   /** `hour` is the planet's own count of seconds. */
   update(sea: Sea, dt: number, hour: number): void {

@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { Ear } from './ear';
 import { chance, settle, type Ground } from './land';
 import { within } from './neighbours';
 import type { Point } from './round';
@@ -13,6 +14,10 @@ const SLEEPS = 7;
 const LEAVE = 1.7;
 /** Seconds that they stay in one part of their meadow. */
 export const MEAL = 66;
+/** Metres from which they hear a whistle, seconds that they look round for it, and that they believe one. */
+const HEARS = 48;
+const LOOKS = 3.4;
+const TRUSTS = 45;
 /** Seconds that they keep away from where somebody drove them off. */
 const SHY = 60;
 
@@ -43,6 +48,12 @@ export class Pasture {
   mood: PastureMood = 'grazing';
   /** Set for one frame, as they close up. */
   startled = false;
+  /** Set for one frame, as one of them answers somebody. */
+  answers = false;
+  private readonly ear = new Ear(0.7);
+  private looking = 0;
+  /** Seconds for which they mind somebody less, because they were told to. */
+  private trust = 0;
   /**
    * The one that is being picked clean, or -1. It holds still for it. Whoever sees to that says so
    * again in every frame.
@@ -112,7 +123,7 @@ export class Pasture {
     const n = floor(hour / MEAL);
     [middle[0], middle[2]] = this.meadow(n);
     this.wait = (n + 1) * MEAL - hour;
-    this.shy = 0;
+    this.shy = this.looking = this.trust = 0;
     this.mood = sea.night > 0.5 ? 'asleep' : 'grazing';
     each.forEach((one, i) => {
       const turn = seed + n + i * 2.39996;
@@ -127,6 +138,23 @@ export class Pasture {
     });
   }
 
+  /** Every head comes up for a whistle that goes up. After one that goes down they are not so strict. */
+  private heed({ visitor, around }: Sea, dt: number, lead: Vec3): void {
+    this.answers = false;
+    this.looking = max(0, this.looking - dt);
+    this.trust = max(0, this.trust - dt);
+    const call = this.ear.hear(around.whistles, dt, lead, HEARS);
+    if (!call || !visitor.near) return;
+    if (call === 'falling') {
+      this.trust = TRUSTS;
+      this.shy = 0;
+      if (this.mood === 'closing' || this.mood === 'leaving') this.wait = min(this.wait, 0.8);
+    } else if (this.mood !== 'closing') {
+      this.answers = true;
+      this.looking = LOOKS;
+    }
+  }
+
   /** `hour` is the planet's own count of seconds. */
   update(sea: Sea, dt: number, hour = sea.time): void {
     const { middle, spot, look, seed, each } = this;
@@ -139,8 +167,10 @@ export class Pasture {
     if (visitor.near)
       for (const { rover } of each) nearest = min(nearest, apart(rover.position, visitor.position));
     const loud = clamp(visitor.noise + max(0, visitor.speed - 1.6) * 0.45) * visitor.quiet;
-    const crowded = nearest < LEAVE + (visitor.craft ? 1.5 : 0) + 8 * loud;
     const lead = each[0]?.rover.position ?? middle;
+    this.heed(sea, dt, lead);
+    const nerve = this.trust ? 0.6 : 1;
+    const crowded = nearest < (LEAVE + (visitor.craft ? 1.5 : 0) + 8 * loud) * nerve;
     const { threat } = this;
     this.threat = null;
     const hunter =
@@ -244,6 +274,14 @@ export class Pasture {
           one.crops = Math.floor(bite / (PI * 2)) !== Math.floor((bite - dt * 1.1) / (PI * 2));
         }
       }
+      if (this.looking && this.mood === 'grazing' && i !== host) {
+        for (const k of [0, 1, 2] as const) {
+          spot[k] = p[k];
+          look[k] = visitor.position[k];
+        }
+        spot[1] += 0.25;
+        one.crops = false;
+      }
       rover.swim(sea, dt, spot, pace, grip, look);
       // They make room for each other, and for somebody who only came to look.
       for (let n = 0; n < i; n++) {
@@ -258,8 +296,9 @@ export class Pasture {
       }
       if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 3 : 1.1 + 0.4 * one.size);
       const up = this.mood === 'closing' && !young ? 1 : this.mood === 'leaving' ? 0.35 : 0;
-      const open = i === host && this.mood === 'grazing' ? 0.55 : up;
-      one.raised = settle(one.raised, open, up ? 5 : 0.8, dt);
+      const heeds = this.looking && !young ? 0.4 : 0;
+      const open = i === host && this.mood === 'grazing' ? 0.55 : max(up, heeds);
+      one.raised = settle(one.raised, open, up || heeds ? 5 : 0.8, dt);
       rover.stroke(dt, 0.55, 2.1);
     });
   }

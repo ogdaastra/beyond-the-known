@@ -33,6 +33,8 @@ function place(along: number, out: number, high: number): Vec3 {
   ];
   return [x, bedAt(x, z) + high, z];
 }
+/** Between its jaws, where the wings open towards whoever is there. */
+export const throat: Vec3 = place(LONG / 2 + 0.9, 0, 1.2);
 /** The same small difference every time. */
 const own = (n: number) => abs(sin(n * 12.9898) * 43758.5453) % 1;
 

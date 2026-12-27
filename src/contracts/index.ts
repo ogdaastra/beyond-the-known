@@ -3,6 +3,7 @@
  */
 export * from './clam';
 export * from './content';
+export * from './dream';
 export * from './events';
 export * from './findings';
 export * from './handled';
