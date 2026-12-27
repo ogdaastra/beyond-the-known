@@ -53,6 +53,8 @@ export class OpenMic implements GameSystem, Microphone {
   private readonly heardGame = new Float32Array(LOOK);
   private last = 0;
   private pressed = -Infinity;
+  /** Whether it was opened for somebody who wears headphones. */
+  private bare = false;
   /** Which of several tries this is. Whoever has changed their mind meanwhile gets no microphone. */
   private attempt = 0;
   private readonly events = new AbortController();
@@ -62,6 +64,8 @@ export class OpenMic implements GameSystem, Microphone {
     /** They have whistled, for real. */
     whistled: (call: 'rising' | 'falling') => void,
     private readonly paused: () => boolean,
+    /** They wear headphones, as far as they have said. */
+    private readonly worn: () => boolean,
     readonly echo?: HeardVoice,
   ) {
     this.ear = new MicEar((call) => {
@@ -132,14 +136,17 @@ export class OpenMic implements GameSystem, Microphone {
     if (this.state === 'on' || this.state === 'asking') return;
     const attempt = ++this.attempt;
     this.state = 'asking';
+    const bare = this.worn();
     let stream: MediaStream | null = null;
     try {
       // Not every page and browser has these, whatever their types say.
       const devices = navigator.mediaDevices as MediaDevices | undefined;
       if (!devices) throw new DOMException('No microphones here', 'NotFoundError');
       stream = await devices.getUserMedia({
-        // The browser takes its own sound out. What it takes for noise may be a whistle, so that stays.
-        audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
+        // Out of speakers the browser has to take its own sound out again. That can put the whole
+        // computer into the mode for calls, which dulls all it plays. From headphones so little gets
+        // into a microphone that the ear sees to it. Noise stays, since it may be a whistle.
+        audio: { echoCancellation: !bare, noiseSuppression: false, autoGainControl: false },
       });
       const speakers = await this.open();
       if (!speakers) throw new DOMException('No sound here', 'NotFoundError');
@@ -153,6 +160,7 @@ export class OpenMic implements GameSystem, Microphone {
       this.source.connect(this.mic);
       this.speakers = speakers;
       this.stream = stream;
+      this.bare = bare;
       for (const track of stream.getAudioTracks())
         track.addEventListener('ended', () => {
           if (this.stream !== stream) return;
@@ -201,6 +209,12 @@ export class OpenMic implements GameSystem, Microphone {
   }
 
   update(dt: number): void {
+    if (this.state === 'on' && this.bare !== this.worn()) {
+      // From headphones to speakers, or back. The other way of listening needs it opened anew.
+      this.close();
+      this.state = 'off';
+      void this.turnOn();
+    }
     const { ear, mic, speakers } = this;
     const paused = this.paused();
     if (!paused) this.noise = Math.max(0, this.noise - dt / REMEMBERED);
