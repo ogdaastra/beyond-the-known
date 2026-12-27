@@ -65,7 +65,7 @@ const BANK = 0.32;
  * Behind one that is flown by hand: how fast it follows the nose round, how fast the horizon comes
  * level again after that, and the radians below and above the craft that it goes to at most.
  */
-const [TRAIL, RIGHTS, STEEP] = [4.6, 1.8, 1.5];
+const [TRAIL, RIGHTS, STEEP] = [4.6, 1.8, Math.PI / 2];
 /** Radians below and above the craft that the camera can be sent to with the mouse. */
 const [LOWEST, HIGHEST] = [-0.3, 1.3];
 /** Radians to go round and up by, nearest first, when there is hardly any room behind the craft. */
@@ -419,10 +419,12 @@ export class ChaseView implements GameSystem {
       trail.premultiply(turn.identity().slerp(spin, ease(TRAIL, dt)));
       // On its back it may be half way round a loop, so nothing is righted until it is not.
       const upright = MathUtils.clamp(2 * up.set(0, 1, 0).applyQuaternion(hull).y, 0, 1);
-      const over = up.set(0, 1, 0).applyQuaternion(trail).y;
-      const tilts = aside.set(1, 0, 0).applyQuaternion(trail).y;
-      const share = ease(RIGHTS * upright * Math.hypot(over, tilts), dt);
-      trail.multiply(turn.setFromAxisAngle(aside.set(0, 0, 1), -Math.atan2(tilts, over) * share));
+      // Straight up from its back, had it no lean, as the camera sees that.
+      const level = aside.copy(Y).addScaledVector(way, -way.y);
+      const steep = level.length();
+      level.applyQuaternion(turn.copy(trail).invert());
+      const share = ease(RIGHTS * upright * steep, dt);
+      trail.multiply(turn.setFromAxisAngle(up.set(0, 0, 1), -Math.atan2(level.x, level.y) * share));
     }
     // From there the pilot looks round, as far as they do in the seat.
     angles.setFromQuaternion(turn.copy(hull).invert().multiply(eyes), 'YXZ').z = 0;

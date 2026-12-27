@@ -821,6 +821,7 @@ export interface InputService {
   rebind(action: InputAction, codes: readonly string[]): void;
   /** Somebody starts to fly a vehicle by hand, or stops. Some keys do something else for as long. */
   arrange?(flying: boolean): void;
+  readonly flying?: boolean;
   /** What each key does right now. The same as `bindings` for whoever isn't flying. */
   inUse?(): Readonly<Record<InputAction, readonly string[]>>;
 }

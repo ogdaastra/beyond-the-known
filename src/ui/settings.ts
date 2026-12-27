@@ -164,6 +164,9 @@ export class Settings {
       arrange: (flying) => {
         input.arrange?.(flying);
       },
+      get flying() {
+        return !!input.flying;
+      },
       rebind: (action, codes) => {
         input.rebind(action, codes);
       },

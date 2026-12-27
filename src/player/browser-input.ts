@@ -497,6 +497,10 @@ export class BrowserInput implements InputService {
     this.flown = flying ? inFlight(this.layout) : null;
   }
 
+  get flying(): boolean {
+    return !!this.flown;
+  }
+
   inUse(): Readonly<Record<InputAction, readonly string[]>> {
     return this.flown ?? this.layout;
   }

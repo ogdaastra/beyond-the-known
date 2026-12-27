@@ -19,6 +19,12 @@ type Pad = Window & {
   __PAD__?: { buttons: { pressed: boolean; value: number }[]; axes: number[]; shaken: number };
   whistles?: string[];
 };
+type Flight = Window & {
+  __BTK__?: {
+    vehicles?: { lie: number[]; throttle: { asked: number } };
+    input: GameServices['input'];
+  };
+};
 type Life = Window & { __BTK__?: GameServices & { openLife?: OpenLife } };
 
 const BUTTONS = 'A B X Y LB RB LT RT View Menu LS RS Up Down Left Right'.split(' ');
@@ -520,4 +526,36 @@ test('a Manta is painted and named with nothing but a controller', async ({ page
     return sections.expedition.data.fleet[0]?.livery;
   });
   expect(kept).toMatchObject({ title: 'Ab', skin: 'red_lead', pattern: 'band' });
+
+  // And it is flown with it: the throttle on the bumpers, the hull on the left stick.
+  const flown = () =>
+    page.evaluate(() => {
+      const { vehicles, input } = (window as Flight).__BTK__ ?? {};
+      const [roll = 0] = vehicles?.lie.slice(5) ?? [];
+      return { throttle: vehicles?.throttle.asked, roll, scans: input?.isDown('scan') };
+    });
+  await expect(async () => {
+    await face(page, [x - 3.4, y - 1.6, z - 0.6], [x - 0.5, y + 0.2, z - 0.6]);
+    await expect(prompt(page)).toContainText('Board', { timeout: 5000 });
+  }).toPass({ timeout: 40000 });
+  await press(page, 'X');
+  await expect(page.locator('.helm-prompt:not([hidden])')).toContainText(
+    'RB\u00a0LB\u00a0throttle',
+  );
+  await hold(page, 'RB');
+  await expect.poll(async () => (await flown()).throttle).toBeGreaterThan(0.4);
+  await hold(page, 'RB', 0);
+  await stick(page, 'left', 1, 0);
+  await expect.poll(async () => (await flown()).roll).toBeLessThan(-0.5);
+  await stick(page, 'left', 0, 0);
+  await expect.poll(async () => Math.abs((await flown()).roll)).toBeLessThan(0.1);
+  expect((await flown()).throttle).toBeGreaterThan(0.4);
+  // Held in, the right stick scans. A click of it is the view from outside.
+  await hold(page, 'RS');
+  await expect.poll(async () => (await flown()).scans).toBe(true);
+  await hold(page, 'RS', 0);
+  expect(await flown()).toMatchObject({ scans: false });
+  await expect.poll(away).toBe(0);
+  await press(page, 'RS');
+  await expect.poll(away).toBeGreaterThan(3);
 });
