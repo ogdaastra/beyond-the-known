@@ -59,3 +59,14 @@ it('lets them hold it on purpose instead', () => {
   tell('player:breath-held', { held: false, lost: false, used: 0.4 });
   expect(breaths).toEqual(['out']);
 });
+
+it('gets no air in before a scream is out', () => {
+  const { breath, breaths, run } = diver();
+  run(3);
+  breaths.length = 0;
+  breath.shout(1.5);
+  run(1.45);
+  expect(breaths).toEqual([]);
+  run(1);
+  expect(breaths).toEqual(['in']);
+});

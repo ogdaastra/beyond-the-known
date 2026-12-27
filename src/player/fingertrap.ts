@@ -23,6 +23,8 @@ const SULKS = 180;
 /** A part of their health for the bite, and for every time that they pull at it. */
 const BITE = 0.14;
 const TUG = 0.025;
+/** Seconds that the voice in `trap_scream` lasts. */
+const SCREAMS = 1.5;
 /** Metres a second at which they come closer while they reach into one that knows them. */
 const CREEP = 1.1;
 /** Radians a second at which its mouth comes round to them, before and as it strikes. */
@@ -84,8 +86,8 @@ export interface TrapOptions {
   readonly share: () => number;
   readonly striker: () => { readonly what: Striker; readonly tool: Object3D | null };
   readonly knock: (harm: number) => void;
-  /** All of their breath comes out at once. */
-  readonly shout: () => void;
+  /** All of their breath comes out, for as many seconds as they scream. */
+  readonly shout: (seconds: number) => void;
 }
 
 type TrapServices = Pick<GameServices, 'bus' | 'clock'> & {
@@ -188,7 +190,7 @@ export class Fingertrap implements GameSystem {
     this.cue('trap_bite', clam);
     this.cue('trap_scream');
     this.options.knock(harm);
-    this.options.shout();
+    this.options.shout(SCREAMS);
     this.pain = 1;
   }
 
@@ -234,7 +236,8 @@ export class Fingertrap implements GameSystem {
       this.pain = max(this.pain, 0.8);
     }
     for (const { time, hard, with: what } of blows) {
-      if (passes(time - 0.1) && hard > 0.45) this.cue('trap_grunt');
+      // One throat can't grunt and scream at once.
+      if (passes(time - 0.1) && hard > 0.45 && now > SCREAMS) this.cue('trap_grunt');
       if (!passes(time)) continue;
       if (what !== 'point') clam.strike(hard, services.render.camera.position);
       this.cue(what === 'tool' ? 'trap_blow' : what === 'fist' ? 'trap_slap' : 'trap_pry', clam);
