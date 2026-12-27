@@ -11,6 +11,8 @@ export interface Cut {
   readonly below?: number;
   /** A stretch with nothing in it but the hiss of the tape, in seconds, to take that hiss away. */
   readonly hiss?: readonly [from: number, to: number];
+  /** It is an old record. Mends every tick of its needle, and does not touch what is under them. */
+  readonly ticks?: true;
   /** Seconds to come in and to go out. */
   readonly fade?: readonly [number, number];
   /** Seconds that the end runs into the start, for something that goes on. */
