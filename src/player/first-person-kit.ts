@@ -663,6 +663,7 @@ export class FirstPersonKit implements GameSystem {
     const own = options.own?.() ?? null;
     const within = options.within?.() ?? null;
     const at = within ?? camera.position.toArray(this.carried);
+    const lungs = options.senses?.lungs() ?? null;
     body.update({
       dt: step,
       still,
@@ -674,7 +675,7 @@ export class FirstPersonKit implements GameSystem {
       labour: hands.working,
       towed: hands.towing,
       own: own?.motion ?? null,
-      lungs: this.wet ? (options.senses?.lungs() ?? null) : null,
+      lungs: this.wet || lungs?.held ? lungs : null,
     });
     const { motion } = body;
     motion.struck = stroke !== null && style === 'swing' && stroke < this.struck - 0.5;

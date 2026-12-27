@@ -31,6 +31,10 @@ export interface Visitor {
   cover: number;
   /** How much of them can be heard and seen. 1 is an ordinary suit. */
   quiet: number;
+  /** They hold their breath, from 0 to 1. Nothing rises from them, and nothing ticks. */
+  held?: number;
+  /** They have just gasped for air, from 0 to 1. */
+  gasp?: number;
 }
 
 /** What every animal knows about the sea this frame. */

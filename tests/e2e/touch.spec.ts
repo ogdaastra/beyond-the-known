@@ -162,6 +162,8 @@ test('a finger takes over from the mouse, and works a fabricator', async ({ page
   await expect(wall(page)).toContainText('Tap · Make');
   await tile(/^Horn cord/).tap();
   await expect(wall(page).getByRole('status')).toContainText('made', { timeout: 60000 });
+  // Until that has been handed over, a line of it lies over the machine, where the next tap goes.
+  await expect(wall(page)).not.toHaveAttribute('data-away');
   // A tap beside it puts it away. Whoever steps away and comes back has it again.
   await page.touchscreen.tap(700, 60);
   await expect(wall(page)).toHaveCount(0);

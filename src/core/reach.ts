@@ -25,3 +25,19 @@ export function reach(from: Box, to: Box, [x, y]: readonly [number, number]): nu
   const off = x ? Math.abs(ty - fy) : Math.abs(tx - fx);
   return Math.max(0, gap) + aside * ASIDE + off * 0.12;
 }
+
+/**
+ * Measure what is on a menu as it lies flat. One that stands in the world is tilted in the window,
+ * and most of all while the arm still brings it up: what is right of something there may be under it
+ * or past the edge. Up, down, left and right are those of the sheet, however it is seen.
+ */
+export function lying<T>({ style }: HTMLElement, measure: () => T): T {
+  const { transform } = style;
+  if (!transform) return measure();
+  style.transform = 'none';
+  try {
+    return measure();
+  } finally {
+    style.transform = transform;
+  }
+}

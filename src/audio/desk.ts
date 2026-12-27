@@ -32,6 +32,10 @@ const DULL = 520;
 const TAKES = -30;
 const LEFT = 0.6;
 
+/** How quiet a held breath makes the world, and how much of the music it takes away. */
+const HOLDS = 0.88;
+const MUSIC_STOPS = 0.94;
+
 /** How loud the world is at so much quiet, from 0 to 1. */
 export const worldLevel = (quiet: number): number => FLOOR + (1 - FLOOR) * (1 - quiet) ** 1.7;
 /** Hertz above which the world can't be heard at so much quiet. The edge of every sound goes first. */
@@ -70,6 +74,7 @@ export class Desk {
   private readonly help: GainNode;
   private readonly fields = new Map<Bus, Field>();
   private quiet = 0;
+  private held = 0;
   private shut = 0;
 
   constructor(
@@ -166,9 +171,26 @@ export class Desk {
   hush(quiet: number): void {
     if (quiet === this.quiet || (quiet && Math.abs(quiet - this.quiet) < 0.004)) return;
     this.quiet = quiet;
+    this.draw(0.25);
+  }
+
+  /**
+   * How far they have shut everything out by holding their breath, from 0 to 1. Even the music stops
+   * for that. A roar does not. Call it as often as is convenient.
+   */
+  hold(held: number): void {
+    if (held === this.held || (held && Math.abs(held - this.held) < 0.004)) return;
+    this.held = held;
+    this.draw(0.06);
+    const left = 1 - MUSIC_STOPS * held;
+    this.music.gain.setTargetAtTime(EVERYDAY * left, this.context.currentTime, 0.06);
+  }
+
+  private draw(slide: number): void {
+    const quiet = Math.max(this.quiet, HOLDS * this.held);
     const now = this.context.currentTime;
-    this.world.gain.setTargetAtTime(EVERYDAY * worldLevel(quiet), now, 0.25);
-    this.murk.frequency.setTargetAtTime(worldEdge(quiet), now, 0.25);
+    this.world.gain.setTargetAtTime(EVERYDAY * worldLevel(quiet), now, slide);
+    this.murk.frequency.setTargetAtTime(worldEdge(quiet), now, slide);
   }
 
   /** How far their ears are shut, from 0 to 1. Call it as often as is convenient. */

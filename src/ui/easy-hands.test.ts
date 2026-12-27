@@ -131,3 +131,20 @@ it('turns the view by the same amount however the frames fall', () => {
   tap();
   expect(hands.turn[0]).toBe(0);
 });
+
+it('holds their breath from one press to the next, or until they gasp', () => {
+  const held = () => hands.keeps('hold_breath');
+  tap('hold_breath');
+  wait(2);
+  expect(held()).toBe(true);
+  tap('hold_breath');
+  expect(held()).toBe(false);
+  tap('hold_breath');
+  bus.emit('player:breath-held', { held: false, lost: true, used: 1 });
+  expect(held()).toBe(false);
+  // At the controls the same key is for the motors.
+  bus.emit('player:movement-mode-changed', { mode: 'piloting', previous: 'diving' });
+  tap('hold_breath', 'quiet');
+  expect(held()).toBe(false);
+  expect(hands.keeps('quiet')).toBe(true);
+});

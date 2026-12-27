@@ -637,6 +637,8 @@ export type InputAction =
   | 'bare_hands'
   /** Run a vehicle's motors slowly, so that little can hear it. */
   | 'quiet'
+  /** Hold their breath, so that little can hear or find them. */
+  | 'hold_breath'
   /** See the vehicle from outside, or from its seat again. */
   | 'outside_view'
   /** Sound the horn of a vessel that has one. */
