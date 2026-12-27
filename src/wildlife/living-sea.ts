@@ -45,6 +45,7 @@ import type { SlopeHabit } from './slope-bodies';
 import { Surroundings, type Signs } from './surroundings';
 import { Attention } from './vigil';
 import { GROUND, Warden } from './warden';
+import { Familiars, type Haunt } from './familiar';
 import { Hail } from './hail';
 import type { Trace } from './traces';
 import { Wick } from './wick';
@@ -69,6 +70,8 @@ export interface Senses extends Signs {
   /** Homes, and vehicles with rooms in them, in the water or not. */
   structures(): readonly Structure[];
   still(): boolean;
+  /** Where the explorer has lived so far. Only asked for a save that does not know any better. */
+  haunts?(): readonly Haunt[];
   /** Something struck the explorer or their vehicle from there, and that is what it did it with. */
   struck(craft: boolean, from: Vec3, how: Blow): void;
   /** Something is wearing away the plating of this vehicle, by this share of it. */
@@ -225,7 +228,7 @@ export class LivingSea implements GameSystem {
   private cries: { readonly position: Vec3; readonly reach: number; readonly until: number }[] = [];
   /** Reused from frame to frame: one for every animal that small ones keep clear of. */
   private readonly large: { position: Vec3; reach: number }[] = [];
-  private readonly me: { position: Point; reach: number } = { position: [0, 0, 0], reach: 0 };
+  private readonly me = { position: [0, 0, 0] as Point, reach: 0, person: true as const };
   private readonly shade: [Point, Point, Point] = [
     [0, 0, 0],
     [0, 0, 0],
@@ -241,7 +244,10 @@ export class LivingSea implements GameSystem {
     noise: 0,
     cover: 0,
     quiet: 1,
+    rest: 0,
   };
+  /** Who has got used to them, and where. */
+  readonly familiars = new Familiars();
   readonly around: Surroundings;
   private readonly attention = new Attention('sea', (news) => {
     this.services?.bus.emit('wildlife:attention', news);
@@ -267,6 +273,7 @@ export class LivingSea implements GameSystem {
       time: 0,
       still: false,
       walls: new Walls(),
+      familiars: this.familiars,
       floor: (x, z, below) => this.services?.world.heightAt(x, z, below) ?? null,
       stir: (kind, at, push, size, life) => {
         if (!this.sea.walls.holds(at)) this.motes?.stir(kind, at, push, size, life);
@@ -350,13 +357,21 @@ export class LivingSea implements GameSystem {
       if (!total) return;
       this.herds.set(habit, new Herd(render, skins[habit], total, this.time));
       grounds.forEach(({ at, radius, count }, i) => {
-        if (habit === 'shoals') this.shoals.push(new Shoal([...at], radius, count, i * 1.9 + 0.6));
+        const familiar = this.familiars.of(habit, at);
+        if (habit === 'shoals') {
+          const shoal = new Shoal([...at], radius, count, i * 1.9 + 0.6);
+          shoal.familiar = familiar;
+          this.shoals.push(shoal);
+        }
         if (habit === 'keeps_ground') this.wardens.push(new Warden(at, i + 1));
         if (habit === 'comes_to_light')
           for (let n = 0; n < count; n++) this.wicks.push(new Wick(this.wicks.length + 1));
         if (habit === 'visits_hulls')
-          for (let n = 0; n < count; n++)
-            this.sidlers.push(new Sidler(at, radius, this.sidlers.length + 1));
+          for (let n = 0; n < count; n++) {
+            const one = new Sidler(at, radius, this.sidlers.length + 1);
+            one.familiar = familiar;
+            this.sidlers.push(one);
+          }
         if (habit === 'gnaws_hulls')
           for (let n = 0; n < count; n++)
             this.rasps.push(new Rasp(at, radius, this.rasps.length + 1));
@@ -420,6 +435,12 @@ export class LivingSea implements GameSystem {
     this.fresh = false;
     visitor.speed = Math.hypot(...velocity);
     visitor.craft = hull !== null;
+    // Whoever is only rocked about by the water keeps still all the same.
+    const rest = visitor.rest ?? 0;
+    visitor.rest =
+      visitor.speed > 1.7 || jump > 6
+        ? 0
+        : Math.max(0, rest + (visitor.speed < 0.8 ? dt : -2 * dt));
     const water = services.world.sampleWater([x, y, z]);
     visitor.near = hull !== null || water.submerged;
     visitor.under = visitor.near || (water.around ?? 0) > 0;
@@ -433,6 +454,8 @@ export class LivingSea implements GameSystem {
     sea.time = this.time.value;
     sea.rough = HOLLOWS * (services.world.waves?.height ?? 0);
     this.around.begin(services, dt);
+    if (this.familiars.unwritten) this.familiars.suppose(senses.haunts?.() ?? []);
+    this.familiars.learn(visitor, dt);
   }
 
   update(dt: number): void {
@@ -686,7 +709,13 @@ export class LivingSea implements GameSystem {
   private gather(dt: number): void {
     const herd = this.herds.get('comes_to_light');
     let shown = 0;
+    // They have no home up here, so it is this part of the sea that they know somebody from.
+    const familiar =
+      this.sea.dark > 0.5
+        ? this.familiars.of('comes_to_light', this.visitor.position)
+        : this.wicks[0]?.familiar;
     for (const [i, one] of this.wicks.entries()) {
+      if (familiar) one.familiar = familiar;
       one.update(this.sea, dt);
       if (one.mood === 'away') continue;
       const { position } = one.rover;
@@ -882,15 +911,20 @@ export class LivingSea implements GameSystem {
         if (sea.floor(at[0] - radius, at[2]) === null || sea.floor(at[0], at[2] + radius) === null)
           return;
         bed = beds[i] = new Bed(at, radius, count, i * 2.3 + 1, (x, z) => sea.floor(x, z));
+        bed.familiar = this.familiars.of('furls', at);
       }
       bed.update(sea, dt);
       if (bed.hush) this.sing('fans_close', bed.middle, 45);
       const sighting = this.sightings.get('furls');
-      for (const { at: seat, turn, size, out } of bed.each) {
+      for (const { at: seat, turn, size, out, lean } of bed.each) {
         if (sea.walls.covers(seat, 0.8 * size, 0.1)) continue;
         sighting?.consider(seat, 0.3 * size, 0.4 * size);
         if (!herd) continue;
-        pose(herd.matrices, shown, seat, 0, Math.sin(turn), 0, Math.cos(turn), size);
+        const [s, c] = [Math.sin(turn), Math.cos(turn)];
+        // Over towards somebody, without turning on its stalk.
+        const [on, over] = [lean[0] * s + lean[1] * c, lean[0] * c - lean[1] * s];
+        const level = Math.sqrt(1 - on * on);
+        pose(herd.matrices, shown, seat, 0, s * level, -on, c * level, size, -Math.asin(over));
         const light = out * (0.2 + sea.dark * (0.9 + 1.4 * this.pulse(-turn * 0.02)));
         herd.live.setXYZ(shown++, turn, light, out);
       }

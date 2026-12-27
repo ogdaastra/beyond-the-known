@@ -103,7 +103,7 @@ export class Hearing {
   /** Seconds for which they come to a low whistle, from much further off. */
   private lured = 0;
   private readonly home: Point;
-  private readonly fright: { position: Point; reach: number } = { position: [0, 0, 0], reach: 0 };
+  private readonly fright = { position: [0, 0, 0] as Point, reach: 0, person: true as const };
   private readonly heard: Fright[] = [];
 
   constructor(
@@ -113,14 +113,19 @@ export class Hearing {
   ) {
     this.home = [...ground.at];
     this.shoal = new Shoal(this.home, ground.radius, ground.count, seed, { loose: 1.5, top });
+    // They have always had a way of their own to do that.
+    this.shoal.joins = false;
   }
 
   update(sea: Sea, dt: number, giants: readonly Fright[]): void {
     const { shoal, home, ground, fright, heard } = this;
     const { visitor, around } = sea;
     const p = visitor.position;
+    const { known } = shoal.familiar;
     const loud = visitor.near
-      ? clamp(max(0, visitor.speed - 1.5) * 0.5 + 1.6 * visitor.noise) * visitor.quiet
+      ? clamp(max(0, visitor.speed - 1.5) * 0.5 + 1.6 * visitor.noise) *
+        visitor.quiet *
+        (1 - 0.45 * known)
       : 0;
     const far = visitor.near ? apart(shoal.middle, p) : Infinity;
     const alarmed = around.alarms.some(({ position, reach }) => apart(position, home) < reach + 10);
@@ -137,8 +142,8 @@ export class Hearing {
       this.quiet = -7;
     } else this.quiet = min(8, this.quiet + dt);
     const comes =
-      far < (this.lured ? SHRILL : 20) &&
-      this.quiet > 3 &&
+      far < (this.lured ? SHRILL : 20 + 8 * known) &&
+      this.quiet > 3 - 2 * known &&
       hypot(p[0] - ground.at[0], p[2] - ground.at[2]) < 34;
     this.gathered = clamp(this.gathered + (comes ? dt / 5 : -dt / 2.5));
     const pull = 1 - exp(-0.6 * dt);
