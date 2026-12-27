@@ -1131,6 +1131,9 @@ async function boot(): Promise<void> {
         diver?.stop(seconds);
       },
       growled: () => hands?.growl(),
+      supplying: () => !!hands?.supplying,
+      music: () => (score?.playing ? 'score' : (music?.playing ?? null)),
+      tune: () => music?.tune ?? null,
       cooking: () =>
         atWork()
           .filter(({ kind, level }) => kind === 'galley' && level > 0)

@@ -188,6 +188,28 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     gain: 0.13,
     vary: 0.03,
   }),
+  // It is their own jaw, so water makes it no duller.
+  ...spoken('teeth', 'Your teeth chatter.', {
+    takes: takes('body/teeth', 5),
+    gain: 0.3,
+    vary: 0.04,
+    wet: true,
+  }),
+  // What is hummed at home. The verses go in their order, and the tunes by the music they are from.
+  ...[1, 2, 3].flatMap((verse) =>
+    spoken(`hum_song_${String(verse)}`, 'You hum an old song to yourself.', {
+      takes: [`body/hum-song-${String(verse)}`],
+      gain: 0.075,
+      late: true,
+    }),
+  ),
+  ...[1, 2, 3, 4].flatMap((tune) =>
+    spoken(`hum_tune_${String(tune)}`, 'You hum the tune that was just playing.', {
+      takes: [`body/hum-tune-${String(tune)}`],
+      gain: 0.075,
+      late: true,
+    }),
+  ),
   ...spoken('awe_mask', 'It takes your breath away.', {
     takes: takes('body/awe-mask', 5),
     gain: 0.15,

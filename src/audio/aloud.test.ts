@@ -7,8 +7,11 @@ const STEP = 0.1;
 function explorer() {
   const heard: string[] = [];
   const stops: number[] = [];
+  const cut: string[] = [];
   const state = {
     ...{ aboard: false, masked: false, holding: false, fear: 0, struck: Infinity, food: 1 },
+    ...{ water: 1, warmth: 1, condition: 1, bends: { level: 0 } },
+    ...{ supplying: false, music: null as string | null, tune: null as number | null },
     cooking: [] as Vec3[],
   };
   const listeners = new Map<string, (event: never) => void>();
@@ -19,6 +22,9 @@ function explorer() {
     nerves: () => state,
     stop: (seconds) => stops.push(seconds),
     cooking: () => state.cooking,
+    supplying: () => state.supplying,
+    music: () => state.music,
+    tune: () => state.tune,
   });
   aloud.init({
     bus: {
@@ -28,7 +34,7 @@ function explorer() {
       },
     },
     clock: { paused: false },
-    audio: { play: (cue: string) => (heard.push(cue), null) },
+    audio: { play: (cue: string) => (heard.push(cue), { stop: () => cut.push(cue) }) },
     render: { camera: { position: { toArray: () => [0, 0, 0] } } },
     survival: state,
   } as unknown as GameServices);
@@ -40,7 +46,10 @@ function explorer() {
     state.masked = true;
     tell('player:medium-changed', { medium: 'water' });
   };
-  return { aloud, state, heard, stops, run, tell, dive };
+  const home = (inside = true) => {
+    tell('shelter:changed', { inside, powered: true });
+  };
+  return { aloud, state, heard, stops, cut, run, tell, dive, home };
 }
 
 it('breathes out in awe once for each great thing, and seldom', () => {
@@ -164,4 +173,111 @@ it('answers the smell of food once in a visit', () => {
   tell('shelter:changed', { inside: true });
   run(10);
   expect(heard).toEqual(['stomach_smell', 'stomach_smell_on']);
+});
+
+it('has teeth that chatter in the cold, in fits that are far apart', () => {
+  const { state, heard, run } = explorer();
+  state.warmth = 0.36;
+  run(60);
+  expect(heard).toEqual([]);
+  state.warmth = 0.3;
+  run(1);
+  expect(heard).toEqual(['teeth']);
+  run(45);
+  expect(heard).toHaveLength(1);
+  run(300);
+  expect(heard.length).toBeGreaterThan(3);
+  expect(heard.length).toBeLessThan(8);
+  const before = heard.length;
+  state.holding = true;
+  run(200);
+  state.holding = false;
+  state.warmth = 0.7;
+  run(200);
+  expect(heard).toHaveLength(before);
+});
+
+it('hums the tune that was played at home, once it has been silent for a while', () => {
+  const { state, heard, run, home } = explorer();
+  home();
+  run(50);
+  Object.assign(state, { music: 'rest', tune: 2 });
+  run(34);
+  state.music = null;
+  run(10);
+  expect(heard).toEqual([]);
+  run(6);
+  expect(heard).toEqual(['hum_tune_3']);
+  run(1500);
+  expect(heard).toHaveLength(1);
+});
+
+it('hums an old song when there was no music, a verse to a visit', () => {
+  const { heard, run, home } = explorer();
+  home();
+  run(140);
+  expect(heard).toEqual([]);
+  run(1500);
+  expect(heard).toEqual(['hum_song_1']);
+  for (let i = 0; i < 3; i++) {
+    home(false);
+    run(500);
+    home();
+    run(200);
+  }
+  expect(heard).toEqual(['hum_song_1', 'hum_song_2_on', 'hum_song_3_on', 'hum_song_1_on']);
+});
+
+it('hums only when all is well', () => {
+  const wrong = [
+    ...[{ food: 0.2 }, { warmth: 0.4 }, { condition: 0.5 }, { fear: 0.3 }, { masked: true }],
+    ...[{ aboard: true }, { music: 'score' }],
+  ];
+  for (const what of wrong) {
+    const { state, heard, run, home } = explorer();
+    Object.assign(state, what);
+    home();
+    run(300);
+    expect(heard.filter((cue) => cue.startsWith('hum'))).toEqual([]);
+  }
+  const dark = explorer();
+  dark.tell('shelter:changed', { inside: true, powered: false });
+  dark.run(300);
+  expect(dark.heard).toEqual([]);
+});
+
+it('breaks off when something comes between', () => {
+  const ways: ((it: ReturnType<typeof explorer>) => void)[] = [
+    ({ home }) => {
+      home(false);
+    },
+    ({ state }) => (state.supplying = true),
+    ({ state }) => (state.fear = 0.5),
+    ({ tell }) => tell('audio:cue', { cue: 'tape_1' }),
+    ({ tell }) => tell('player:whistled', {}),
+    ({ tell }) => tell('engine:paused', { paused: true }),
+  ];
+  for (const way of ways) {
+    const it = explorer();
+    it.home();
+    it.run(151);
+    expect([it.heard, it.cut]).toEqual([['hum_song_1'], []]);
+    way(it);
+    it.run(0.5);
+    expect(it.cut).toEqual(['hum_song_1']);
+  }
+});
+
+it('has forgotten the tune once there was other music', () => {
+  const { state, heard, run, home } = explorer();
+  home();
+  Object.assign(state, { music: 'rest', tune: 2 });
+  run(34);
+  state.music = 'majesty';
+  run(10);
+  state.music = null;
+  run(20);
+  expect(heard).toEqual([]);
+  run(100);
+  expect(heard).toEqual(['hum_song_1']);
 });
