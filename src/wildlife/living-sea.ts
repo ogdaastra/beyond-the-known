@@ -11,6 +11,7 @@ import {
   type GameServices,
   type GameSystem,
   type Looming,
+  type Mount,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -28,6 +29,7 @@ import { Herd, type Look } from './herd';
 import { hullLooks } from './hull-bodies';
 import type { LandHabit } from './land';
 import { Lancer } from './lancer';
+import { colossusMount } from './mounts';
 import { Motes } from './motes';
 import { STROKE as CYCLE, type Pod } from './pod';
 import { PodView, type Shell } from './pod-view';
@@ -177,6 +179,8 @@ export class LivingSea implements GameSystem {
   readonly wardens: Warden[] = [];
   readonly beds: Bed[] = [];
   readonly giants: Colossus[] = [];
+  /** Those that somebody can hold on to. */
+  readonly mounts: Mount[] = [];
   readonly sidlers: Sidler[] = [];
   readonly rasps: Rasp[] = [];
   private giant: { mesh: Mesh<BufferGeometry, MeshStandardMaterial>; spine: Vector3[] } | null =
@@ -304,7 +308,8 @@ export class LivingSea implements GameSystem {
     const total = grounds.reduce((sum, { count }) => sum + count, 0);
     if (habit === 'roams') {
       if (!round) return;
-      this.giants.push(new Colossus(new Round(round), 0));
+      const roamer = new Colossus(new Round(round), 0);
+      this.giants.push(roamer);
       const { body, hide: coat } = skins.roams;
       const mesh = new Mesh(body(), hide(0.78));
       mesh.name = 'sea-colossus';
@@ -326,6 +331,7 @@ export class LivingSea implements GameSystem {
         this.time,
       );
       this.giant = { mesh, spine };
+      this.mounts.push(colossusMount(one, roamer, () => mesh.geometry));
     } else {
       if (!total) return;
       this.herds.set(habit, new Herd(render, skins[habit], total, this.time));
