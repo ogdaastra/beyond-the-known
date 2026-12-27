@@ -15,7 +15,7 @@ import type { LivingSea, Senses } from './living-sea';
 import type { OpenLife } from './open-life';
 import { Passer } from './passer';
 import type { Point } from './round';
-import { apart, type Sea } from './sea';
+import { apart, type Rover, type Sea } from './sea';
 import type { SlopeLife } from './slope-life';
 
 const { abs, cos, hypot, max, min, PI, sin } = Math;
@@ -215,15 +215,25 @@ export class WindowLife implements GameSystem {
     if (habit) this.send(habit, panes);
   }
 
+  /** All of a kind that could come to a window. */
+  private those(habit: CallerHabit): readonly { readonly rover: Rover }[] {
+    if (habit === 'turns_out') return this.slopes.turncoats;
+    return habit === 'keeps_step' ? this.open.tagalongs : this.open.burbles;
+  }
+
+  /** The one that is closest to a window, which is the one that has come to it. */
+  private nearest(habit: CallerHabit, at: Vec3): number {
+    let [who, least] = [0, Infinity];
+    this.those(habit).forEach(({ rover }, i) => {
+      const off = flat(rover.position, at);
+      if (off < least) [who, least] = [i, off];
+    });
+    return who;
+  }
+
   /** None of that kind is in sight, so that the one at the window can be any of them. */
   private absent(habit: CallerHabit, panes: readonly Pane[]): boolean {
-    const near =
-      habit === 'turns_out'
-        ? this.slopes.turncoats
-        : habit === 'keeps_step'
-          ? this.open.tagalongs
-          : this.open.burbles;
-    return near.every(
+    return this.those(habit).every(
       ({ rover: { position: p } }) => apart(p, this.eye) > 45 || !through(panes, this.eye, p),
     );
   }
@@ -236,6 +246,7 @@ export class WindowLife implements GameSystem {
     const caller = new Caller(habit, post, from, this.random);
     // One of them has a memory of its own, for whoever has stroked it.
     if (habit !== 'asks_for_touch') caller.familiar = this.familiars.of(habit, post.pane.at);
+    caller.who = this.nearest(habit, post.pane.at);
     this.caller = caller;
     this.clear = true;
     const around = { caller, near: (at: Vec3) => flat(at, post.pane.at) < OWN };
@@ -342,7 +353,7 @@ export class WindowLife implements GameSystem {
     if (one.act === 'dart') this.startle(cast, one);
     // A small sound, for somebody who has kept still for it.
     if (one.act === 'hello' && one.trusts === 1 && one.habit === 'asks_for_touch')
-      cast.sing('burble_peep', p, 60);
+      cast.sing('burble_peep', p, 60, { who: one.who });
     if (one.restless && host) {
       const post = one.darts > 2 ? null : this.post(one.habit, host.panes, one.post);
       if (post) one.move(post);
@@ -352,7 +363,7 @@ export class WindowLife implements GameSystem {
   }
 
   /** What it leaves behind in the water. */
-  private startle(cast: Cast<CallerHabit>, { habit, darts, rover }: Caller): void {
+  private startle(cast: Cast<CallerHabit>, { habit, darts, rover, who }: Caller): void {
     const { sea } = this;
     const { position: p } = rover;
     if (habit === 'keeps_step')
@@ -360,7 +371,7 @@ export class WindowLife implements GameSystem {
         sea.stir('silt', p, [0.3 * sin(i * 2.4), 0.3 * cos(i), 0.3 * cos(i * 2.4)], 0.35, 4);
     // Once it has been found out for good, everything it has goes into one cloud of light.
     if (habit === 'turns_out' && darts === 2) {
-      cast.sing('turncoat_gone', p, 30);
+      cast.sing('turncoat_gone', p, 30, { who });
       for (let i = 0; i < SPARKS; i++) {
         const up = 1 - (2 * (i + 0.5)) / SPARKS;
         const out = Math.sqrt(1 - up * up) * (0.5 + 0.4 * sin(i * 5.1));

@@ -97,3 +97,25 @@ export const looseCues = both(
   ...['whistle_back', 'whistle_back_low'],
   ...songCues,
 );
+
+/** What comes out of a mouth, and sounds of whoever it belongs to. Feet and fins have no throat. */
+export const throatCues: ReadonlySet<AudioCueId> = new Set([
+  ...roarCues,
+  ...both(
+    ...['burble_warble', 'burble_ask', 'burble_purr', 'burble_glad', 'burble_doze', 'burble_start'],
+    ...['burble_peep', 'burble_call', 'burble_shy', 'tagalong_hello', 'tagalong_call'],
+    ...['wick_trill', 'wick_answer', 'wick_flash', 'drover_call', 'drover_answer', 'sidler_ask'],
+    ...['hangback_low', 'hangback_huff', 'thatch_close', 'thatch_answer', 'trudge_go'],
+    ...['stoop_far', 'stoop_warn', 'cleft_warn', 'giant_far', 'giant_near', 'hoop_call'],
+    ...['over_call', 'bulwark_snort', 'bulwark_rush', 'skirl_ask', 'skirl_alarm', 'kite_call'],
+    ...['kite_panic', 'stilt_call', 'strider_start'],
+  ),
+]);
+
+/** What a small one says to somebody it would like to know. It has a way of its own to say it. */
+export const greetingCues = both(
+  ...['burble_warble', 'burble_call', 'burble_glad', 'tagalong_hello', 'tagalong_call'],
+  ...['sidler_ask', 'wick_trill', 'wick_answer'],
+);
+/** The same, for a question. Whatever is said last goes up. */
+export const askingCues = both('burble_ask');

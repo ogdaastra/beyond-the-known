@@ -37,6 +37,9 @@ it('is answered from the place of whoever answers', async () => {
         Math.hypot(b[0] - (answer?.at[0] ?? 0), b[2] - (answer?.at[2] ?? 0)),
     );
   expect(Math.hypot((one?.[0] ?? 0) - (answer?.at[0] ?? 0))).toBeLessThan(12);
+  // In its own voice, and not in that of any of them.
+  const who = sea.open.burbles.findIndex(({ rover }) => rover.position === one);
+  expect(answer?.voice).toEqual({ who });
 });
 
 it('goes out over the whole sea, and somebody very large has heard it', async () => {

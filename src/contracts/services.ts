@@ -829,6 +829,14 @@ export interface InputService {
 // ---------------------------------------------------------------------------------------------
 // Audio
 
+/** Whoever makes a sound. Each of its kind has a voice of its own, and a large one is deeper. */
+export interface Speaker {
+  /** Which of its kind. Always the same whole number for the same animal. */
+  readonly who: number;
+  /** How large it is, where 1 is usual for its kind. */
+  readonly size?: number;
+}
+
 export interface PlayOptions {
   readonly motif?: FieldMotif;
   readonly position?: Vec3;
@@ -848,6 +856,7 @@ export interface PlayOptions {
   readonly loop?: boolean;
   /** The water itself brings it here, over any distance. Rock on the way is nothing to it. */
   readonly direct?: boolean;
+  readonly voice?: Speaker;
 }
 
 export interface AudioHandle {

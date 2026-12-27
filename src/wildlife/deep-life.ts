@@ -7,6 +7,7 @@ import {
   type GameSystem,
   type Looming,
   type Mount,
+  type Speaker,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -458,12 +459,12 @@ export class DeepLife implements GameSystem {
         holding++;
         nearest = one;
       }
+      const size = 0.75 + 0.5 * chance(one.index * 1.9);
       if (one.hid) {
-        cast.sing('comber_dig', position, 45);
+        cast.sing('comber_dig', position, 45, { who: one.index, size });
         this.puff(position, 4, 0.5);
       } else if (one.mood === 'sliding' && far < 30 && chance(seconds * 9 + one.index) < dt * 3)
         this.puff(position, 1, 0.45);
-      const size = 0.75 + 0.5 * chance(one.index * 1.9);
       herd?.put(
         ...[shown++, this.stood(one.walker, 0.2 * one.dug * size)],
         ...[one.walker.gait, 1 - one.dug, size],
@@ -506,19 +507,19 @@ export class DeepLife implements GameSystem {
     const { droves, sea, giants, call } = this;
     const herd = cast.herd('browses_roof');
     let shown = 0;
-    for (const one of droves) {
+    for (const [herdOf, one] of droves.entries()) {
       if (!this.near('browses_roof', one.ground.at)) continue;
       one.update(sea, dt, giants);
       const off = apart(one.middle, cast.eye);
-      if (one.startled && off < 45) cast.sing('hangback_huff', one.middle, 40);
+      if (one.startled && off < 45) cast.sing('hangback_huff', one.middle, 40, { who: herdOf });
       // One of them says something of its own, once the call is over.
-      if (
-        call &&
-        off < 65 &&
-        seconds - call.at > 5.6 &&
-        this.due(`low ${String(droves.indexOf(one))}`, 11)
-      )
-        cast.sing('hangback_low', one.middle, 150);
+      if (call && off < 65 && seconds - call.at > 5.6 && this.due(`low ${String(herdOf)}`, 11)) {
+        const n = Math.floor(chance(seconds) * one.each.length);
+        const { rover, size = 1 } = one.each[n] ?? {};
+        cast.sing('hangback_low', rover?.position ?? one.middle, 150, {
+          ...{ who: 32 * herdOf + n, size },
+        });
+      }
       one.each.forEach(({ rover, size, reach: up }, i) => {
         // The light goes through the whole herd, from one to the next.
         const run = exp(-(((((seconds * 2.2 - i) % 13) + 13) % 13) ** 2) / 0.8);
@@ -534,10 +535,10 @@ export class DeepLife implements GameSystem {
   }
 
   /** Heard, and felt: everybody small leaves, and the water gives a push. */
-  private roar(name: string, at: Vec3, hard: number): void {
+  private roar(name: string, at: Vec3, hard: number, voice?: Speaker): void {
     const { shove, sea, cast } = this;
     const { position } = sea.visitor;
-    cast?.sing(name, at, 30);
+    cast?.sing(name, at, 30, voice);
     this.alarm(at, 30);
     const far = max(1, apart(at, position));
     for (const k of [0, 1, 2] as const)
@@ -556,20 +557,26 @@ export class DeepLife implements GameSystem {
   }
 
   /** What both of those that keep their ground have in common. */
-  private mind(cast: Cast<DeepHabit>, habit: DeepHabit, temper: Temper, at: Vec3): void {
+  private mind(
+    cast: Cast<DeepHabit>,
+    habit: DeepHabit,
+    temper: Temper,
+    at: Vec3,
+    who: Speaker,
+  ): void {
     this.attention.consider(
       this.names.get(habit) ?? '',
       ...[temper.stage, temper.notice, temper.eased, temper.cold],
     );
     const voice = habit === 'lies_in_wait' ? 'latelight' : 'cinder';
     if (temper.roars)
-      this.roar(habit === 'lies_in_wait' ? 'latelight_scream' : 'cinder_roar', at, 1.8);
-    if (temper.act === 'sign' && !temper.roars) cast.sing(`${voice}_warn`, at, 18);
+      this.roar(habit === 'lies_in_wait' ? 'latelight_scream' : 'cinder_roar', at, 1.8, who);
+    if (temper.act === 'sign' && !temper.roars) cast.sing(`${voice}_warn`, at, 18, who);
     if (temper.act === 'rush') {
-      cast.sing(`${voice}_rush`, at, 8);
+      cast.sing(`${voice}_rush`, at, 8, who);
       this.services?.bus.emit('wildlife:alarm', { position: [at[0], at[1], at[2]], metres: 18 });
     }
-    if (temper.act === 'strike') cast.sing(`${voice}_strike`, at, 5);
+    if (temper.act === 'strike') cast.sing(`${voice}_strike`, at, 5, who);
   }
 
   private lie(cast: Cast<DeepHabit>, dt: number, seconds: number): void {
@@ -581,7 +588,7 @@ export class DeepLife implements GameSystem {
       one.update(sea, dt, seconds);
       if (!one.seated) continue;
       const { position, lamp, temper, light, fingers } = one;
-      this.mind(cast, 'lies_in_wait', temper, position);
+      this.mind(cast, 'lies_in_wait', temper, position, { who: one.index });
       if (temper.act === 'rush') this.puff(position, 10, 1.3, 1.4);
       if (temper.act === 'strike') this.strike(position, 8.5, 'bite');
       herd?.put(shown++, one, light, fingers);
@@ -619,11 +626,12 @@ export class DeepLife implements GameSystem {
       if (!one.seated) continue;
       const { walker, temper, plates, sunk } = one;
       const { position } = walker;
-      this.mind(cast, 'guards_heat', temper, position);
+      this.mind(cast, 'guards_heat', temper, position, { who: one.index });
       if (temper.act === 'sign') this.puff(position, 5, 0.9);
       if (temper.act === 'rush') this.puff(position, 9, 1.2, 1.2);
       if (temper.act === 'strike') this.strike(position, 9, 'rake');
-      if (one.shuts && apart(position, cast.eye) < 45) cast.sing('cinder_shut', position, 40);
+      if (one.shuts && apart(position, cast.eye) < 45)
+        cast.sing('cinder_shut', position, 40, { who: one.index });
       herd?.put(shown++, this.stood(walker, 0.16 * sunk), walker.gait, plates);
       if (plates > 0.05) sea.halo(this.sunk(position, -1.1), 5.5, 0.4 * plates ** 1.5);
       cast.trace('guards_heat', position, walker.nose, parts.cinder);
@@ -662,7 +670,8 @@ export class DeepLife implements GameSystem {
       const { position, size, fold } = one;
       if (sea.walls.covers(position, 2.8 * size, 0.6)) continue;
       one.update(dt, seconds, cast.eye, great?.throat ?? position, call);
-      if (fold < 0.2 && one.fold >= 0.2) cast.sing('listener_fold', position, 60);
+      if (fold < 0.2 && one.fold >= 0.2)
+        cast.sing('listener_fold', position, 60, { who: one.index, size });
       mien?.setXYZ(shown, one.fold, one.pitch, 0);
       herd?.put(shown++, one, one.light, one.bow, size);
       // Its dish, the body behind that, and its legs all the way down.

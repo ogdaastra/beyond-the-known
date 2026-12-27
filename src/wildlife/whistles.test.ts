@@ -197,7 +197,7 @@ it('has one of the pack come and look, and sends it home again', () => {
   for (let i = 0; i < 15; i++) {
     go(1);
     const { looker } = pack;
-    if (looker) least = Math.min(least, apart(looker, visitor.position));
+    if (looker) least = Math.min(least, apart(looker.at, visitor.position));
   }
   expect(least).toBeLessThan(8);
   go(2, 'falling');
