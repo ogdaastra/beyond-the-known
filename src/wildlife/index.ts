@@ -6,6 +6,7 @@ export { FarLife } from './far-life';
 export { GiantLife } from './giant-life';
 export { LivingSea, type Senses } from './living-sea';
 export { Mimics } from './mimics';
+export { WingLife } from './wing-life';
 export { LostLife, type Goods } from './lost-life';
 export { NightLife } from './night-life';
 export { OpenLife } from './open-life';

@@ -167,14 +167,17 @@ export function cabinHalf(along: number, y: number): number {
   return share >= 1 ? 0 : wide * Math.cos(Math.asin(share ** (1 / 0.86)));
 }
 
-/** Where a wing starts to lift, and how much of its half span lies inside the stripe on its edge. */
-export const WING = { root: 0.75, stripe: 0.944 } as const;
+/**
+ * Where a wing starts to lift, by how much for each square metre out from there, and how much of its
+ * half span lies inside the stripe on its edge.
+ */
+export const WING = { root: 0.75, lift: 0.13, stripe: 0.944 } as const;
 /** How far it is swept back, for each square metre out from there. */
 export const wingSweep = 0.12;
 /** Wings lift towards their tips, as if caught in a slow stroke. */
 const lift = ([x, y, z]: Triple): Triple => {
   const out = Math.max(0, Math.abs(z) - WING.root);
-  return [x - out * out * wingSweep, y + out * out * 0.13, z];
+  return [x - out * out * wingSweep, y + out * out * WING.lift, z];
 };
 
 /** Sections of both wings in one, before they are lifted. */
@@ -197,6 +200,36 @@ export function wingHalf(x: number): number {
   const [fore, aft] = [wing[index - 1], wing[index]];
   if (!fore || !aft) return 0;
   return aft.half + ((fore.half - aft.half) * (x - aft.x)) / (fore.x - aft.x);
+}
+
+/**
+ * How low and how high the hull reaches at a place in its own frame, `x` to starboard and `z`
+ * astern, or null where there is only water. For whoever swims round it, so it is a little generous.
+ */
+export function hullOver(x: number, z: number): readonly [low: number, high: number] | null {
+  const across = Math.abs(x);
+  const out = Math.max(0, across - WING.root);
+  let [low, high] = [Infinity, -Infinity];
+  const add = (row: readonly Station[], x: number, up: number) => {
+    if (x > (row[0]?.x ?? 0) || x < (row.at(-1)?.x ?? 0)) return;
+    const section = sectionAt(row, x);
+    if (across >= section.half) return;
+    const middle = (section.low + section.high) / 2;
+    const thick = section.high - middle;
+    const half = thick * reach(across / section.half, section.square ?? 3);
+    low = Math.min(low, middle - half + up);
+    high = Math.max(high, middle + half + up);
+  };
+  add(wing, -z + out * out * wingSweep, out * out * WING.lift);
+  add(pod, -z, 0);
+  // The glass.
+  if (across < 0.72 && z > -1.3 && z < 1.62) high = Math.max(high, 1.12);
+  for (const [dx, dy, dz] of DUCTS)
+    if (Math.abs(x - dx) < 0.4 && Math.abs(z - dz) < 0.56) {
+      low = Math.min(low, dy - 0.4);
+      high = Math.max(high, dy + 0.4);
+    }
+  return low < high ? [low, high] : null;
 }
 
 function wings(): Forge {

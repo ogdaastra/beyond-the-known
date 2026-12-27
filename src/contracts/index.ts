@@ -4,6 +4,7 @@
 export * from './clam';
 export * from './content';
 export * from './dream';
+export * from './escorted';
 export * from './events';
 export * from './findings';
 export * from './handled';

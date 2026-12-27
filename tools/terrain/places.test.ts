@@ -210,6 +210,8 @@ it('gives every animal of the sea real water to live in', () => {
   for (const { id, habit = '', grounds = [], round = [], rounds = [], regions } of alive) {
     if ([...ON_LAND, ...OVER_LAND, ...ON_STONE, 'soars', 'wades', 'veils'].includes(habit))
       continue;
+    // They live wherever the hull is that they swim along with.
+    if (habit === 'rides_along') continue;
     const places = [...grounds.map(({ at }) => at), ...round, ...rounds.flat()];
     expect(places.length, `${id} lives somewhere`).toBeGreaterThan(0);
     for (const [x, y, z] of places) {

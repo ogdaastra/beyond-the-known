@@ -115,6 +115,7 @@ type SeaHabit = Exclude<
   | 'veils'
   | 'keeps_behind'
   | 'does_impressions'
+  | 'rides_along'
 >;
 
 export const skins: Readonly<Record<SeaHabit, Look>> = {
