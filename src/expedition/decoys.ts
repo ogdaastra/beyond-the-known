@@ -31,7 +31,7 @@ import { setDown, sink, type Spot } from './set-down';
 type Kind = NonNullable<NonNullable<ItemDefinition['use']>['lure']>;
 
 /** Seconds that one runs for, and how many can be out at once. */
-const RUNS = 300;
+export const RUNS = 300;
 const MOST = 4;
 /** It can still be picked up and used again while it has this many seconds left. */
 const FRESH = 200;
@@ -39,7 +39,7 @@ const DIMS = 25;
 /** Seconds between two rounds of a thumper. */
 const ROUND = 4.2;
 /** Metres from which an animal takes an interest. Sound goes further than light. */
-const REACH: Readonly<Record<Kind, number>> = { light: 12, hum: 26 };
+export const REACH: Readonly<Record<Kind, number>> = { light: 12, hum: 26 };
 
 const models: Readonly<Record<Kind, () => BufferGeometry>> = {
   // A caged bulb with a weight on a short cord. The bulb is drawn apart from it.

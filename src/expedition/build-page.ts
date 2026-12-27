@@ -114,7 +114,7 @@ export class BuildPage implements KitPage {
     const entry = vehicle ?? kit.habitats.modules.get(key);
     if (!entry) return;
     if (vehicle && !kit.knows(vehicle)) {
-      host.say('More of its broken pieces have to be scanned first.', 'denied');
+      host.say('Scan more broken pieces of it first.', 'denied');
       return;
     }
     if (kit.tally(entry.ingredients, stores).some(({ held, count }) => held < count)) {
