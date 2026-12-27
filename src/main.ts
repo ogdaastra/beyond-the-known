@@ -1326,6 +1326,8 @@ async function boot(): Promise<void> {
         likeness(content.bundle.creatures.find((one) => one.id === id) ?? { habit: undefined }),
     };
     const away = () => chase?.away ?? 0;
+    let airLeft = 1;
+    bus.on('player:dive-changed', ({ breath }) => (airLeft = breath));
     vehicles = new Vehicles(
       uiRoot,
       interaction,
@@ -1337,6 +1339,13 @@ async function boot(): Promise<void> {
       },
       away,
       () => ({ progress: scanning(), spot: interaction.spot }),
+      {
+        looming: () => looming(),
+        chest: () => hands?.motion.fill ?? 0.5,
+        air: () => airLeft,
+        lamp: () => !!gear.shining,
+        palms: () => hands?.palms ?? [],
+      },
     );
     habitats.harbour = vehicles;
     deposits = new Deposits(interaction, kit, still);
@@ -1779,6 +1788,8 @@ async function boot(): Promise<void> {
       snare: () => trap?.snare ?? null,
       clings: () => hitch ?? null,
       sun: () => (sky ? { way: sky.sun, glare: lids?.dazzled ?? 0 } : null),
+      stowaway: () => vehicles?.stowaway ?? null,
+      hulls: (from, way, metres) => vehicles?.felt(from, way, metres) ?? null,
       winces: () => {
         lids?.wince();
         head.startle(0.4);
@@ -2089,9 +2100,10 @@ async function boot(): Promise<void> {
         player.fling(velocity);
       },
     });
-    stroked = () => openLife.palm;
+    stroked = () => openLife.palm ?? vehicles?.palm ?? null;
     unhand = () => {
       openLife.letGo();
+      vehicles?.letGo();
     };
     systems.push(
       calm,
