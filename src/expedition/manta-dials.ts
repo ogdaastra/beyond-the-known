@@ -306,6 +306,8 @@ function printed(): BufferGeometry {
 /** The model has its nose along +X. In the game it is along -Z. */
 const FACING = new Matrix4().makeRotationY(Math.PI / 2);
 
+const aside = new Vector3(0.8, 0, 0.6);
+
 /** Dials that move by the same numbers as the screen, and a compass that stays level. */
 export class MantaDials {
   readonly geometry = printed();
@@ -317,11 +319,12 @@ export class MantaDials {
   private readonly now = { depth: 0, limit: 0, speed: 0, swell: 0, cell: 0 };
   private readonly spin = new Matrix4();
   private readonly level = new Quaternion();
+  private readonly sway = new Quaternion();
   private readonly middle = new Vector3(...COMPASS.at).applyMatrix4(FACING);
   private readonly size = new Vector3(1, 1, 1);
 
-  /** `hull` is how the craft lies in the world. */
-  update(dt: number, read: Readings, hull: Quaternion, still: boolean): void {
+  /** `hull` is how the craft lies in the world, and `shakes` what goes through it, from -1 to 1. */
+  update(dt: number, read: Readings, hull: Quaternion, still: boolean, shakes = 0): void {
     const { now } = this;
     const ease = (rate: number) => (still ? 1 : 1 - Math.exp(-rate * dt));
     now.depth += (round(down(read.depth)) - now.depth) * ease(5);
@@ -338,6 +341,7 @@ export class MantaDials {
         matrix.copy(place).multiply(this.spin.makeRotationZ(-now[hand] * Math.PI * 2));
     }
     this.level.copy(hull).invert();
+    if (shakes) this.level.multiply(this.sway.setFromAxisAngle(aside, 0.035 * shakes));
     this.turned[HANDS.indexOf('card')]?.compose(this.middle, this.level, this.size);
   }
 
