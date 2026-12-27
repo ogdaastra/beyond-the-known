@@ -248,6 +248,8 @@ export function createSeaLight() {
     seaEyeLoss: { value: seaLoss(0, 0, new Vector3()) },
     seaShaftPower: { value: 0 },
     seaGlarePower: { value: 0 },
+    /** How much of its light the lamp in use throws back from what is close by. 0 with none lit. */
+    seaLampNear: { value: 0 },
     /** 0 with the eye beside the lamp, and 1 from where the whole beam can be seen. */
     seaGlareAside: { value: 0 },
     seaDetail: { value: true },
@@ -337,6 +339,8 @@ export function createSeaLight() {
       const hour = seaSun.value + (1 - seaSun.value) * 0.6 * Math.min(1, depth / 40);
       uniforms.seaGlarePower.value =
         Math.min(1.6, seaLampPower.value) * (1 - 0.85 * hour * Math.exp(-0.07 * depth));
+      // A lamp for one swimmer is enough for all of it.
+      uniforms.seaLampNear.value = Math.min(1, 1.2 * seaLampPower.value);
       const lamp = seaLampAt.value;
       uniforms.seaGlareAside.value = smoothstep(
         Math.hypot(x - lamp.x, y - lamp.y, z - lamp.z),

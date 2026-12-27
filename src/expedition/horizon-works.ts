@@ -1,4 +1,3 @@
-import type { Vec3 } from '../contracts';
 import { place, seams } from './horizon-plan';
 
 export const CIRCUITS = ['drive', 'pumps', 'house', 'bay'] as const;
@@ -76,11 +75,6 @@ export const MENDS: Readonly<Record<string, number>> = {
   itm_seal_paste: 0.12,
   itm_hull_panel: 0.3,
 };
-
-/** Hull below which any knock at all opens a seam. */
-const WEAK = 0.45;
-/** Hull lost in one blow that opens a seam in a sound one. */
-const HARD = 0.05;
 
 const at = seams.map((seam) => place(seam.at));
 
@@ -173,24 +167,6 @@ export class HorizonWorks {
     return over > 0 ? (this.ship.leaks[i] ?? 0) * Math.min(1, 0.35 + over / 12) : 0;
   }
 
-  /**
-   * Her hull took a blow, or a weight of water, here in her own frame. Opens the nearest seam when
-   * it was hard enough, and says which.
-   */
-  struck([x, y, z]: Vec3, harm: number): number | null {
-    const { ship } = this;
-    if (!this.fit.closed || harm <= 0 || (harm < HARD && ship.hull > WEAK)) return null;
-    let best = 0;
-    let nearest = Infinity;
-    for (const [i, seam] of at.entries()) {
-      // One that is open already gives way less readily than one that is not.
-      const far = Math.hypot(seam[0] - x, seam[1] - y, seam[2] - z) + 6 * (ship.leaks[i] ?? 0);
-      if (far >= nearest) continue;
-      nearest = far;
-      best = i;
-    }
-    return this.open(best, 0.3 + 3 * harm);
-  }
   open(i: number, much: number): number {
     this.ship.leaks[i] = Math.min(1, (this.ship.leaks[i] ?? 0) + much);
     return i;

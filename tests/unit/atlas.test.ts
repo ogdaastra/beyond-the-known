@@ -4,7 +4,7 @@ import type { Vec3 } from '../../src/contracts';
 import { Atlas, FRAME, type Pilot, type WalkerTraits } from '../../src/expedition/atlas';
 import type { Strike, Terrain } from '../../src/expedition/strider';
 
-const traits: WalkerTraits = { depth: 340, speed: 3.4, drain: 0.32, noise: 1, wear: 1, grip: 1 };
+const traits: WalkerTraits = { depth: 340, speed: 3.4, drain: 0.32, noise: 1, grip: 1 };
 const on = { powered: true, sound: true };
 const flat = { powered: false, sound: true };
 const nobody: Pilot = {
@@ -78,7 +78,7 @@ interface Log {
   used: number;
   /** The most that any foot moved while it was planted, in metres. */
   slid: number;
-  harm: number;
+  knock: number;
   /** The fastest that it went up and down, and the furthest up it came. */
   up: number;
   down: number;
@@ -97,7 +97,7 @@ function run(
   const log: Log = {
     used: 0,
     slid: 0,
-    harm: 0,
+    knock: 0,
     up: 0,
     down: 0,
     high: -Infinity,
@@ -117,7 +117,7 @@ function run(
       const was = held[k];
       if (planted[k] && down && !fresh && was) log.slid = Math.max(log.slid, at.distanceTo(was));
     }
-    log.harm += suit.harm;
+    log.knock = Math.max(log.knock, suit.knock);
     log.up = Math.max(log.up, suit.velocity.y);
     log.down = Math.min(log.down, suit.velocity.y);
     log.high = Math.max(log.high, suit.position.y);
@@ -227,7 +227,7 @@ describe('the Atlas on a wall', () => {
     expect(climb.modes.has('haul')).toBe(true);
     expect(suit.position.z).toBeLessThan(-9);
     expect(suit.position.y).toBeCloseTo(12, 0);
-    expect(climb.harm).toBe(0);
+    expect(climb.knock).toBeLessThan(9);
     expect(climb.used).toBeGreaterThan(2);
   });
 
@@ -280,7 +280,7 @@ describe('the Atlas on a wall', () => {
 describe('the Atlas with nothing under it', () => {
   const deep = land([box(-300, 300, -80, -60, -300, 300)], 0);
 
-  it('sinks at a steady rate and lands unharmed', () => {
+  it('sinks at a steady rate and lands softly', () => {
     const suit = boarded(deep, [0, -5, 0]);
     run(suit, 4, pilot());
     expect(suit.mode).toBe('sink');
@@ -292,7 +292,7 @@ describe('the Atlas with nothing under it', () => {
     const landed = run(suit, 15, pilot());
     expect(suit.mode).toBe('stand');
     expect(suit.position.y).toBeCloseTo(-60, 0);
-    expect(landed.harm).toBe(0);
+    expect(landed.knock).toBeLessThan(9);
   });
 
   it('rises through water for as long as it is asked to', () => {
@@ -307,7 +307,7 @@ describe('the Atlas with nothing under it', () => {
     const suit = boarded(land([floor]), [0, 40, 0]);
     const soft = run(suit, 8, pilot());
     expect(soft.down).toBeLessThan(-12);
-    expect(soft.harm).toBe(0);
+    expect(soft.knock).toBeLessThan(9);
     expect(suit.position.y).toBeLessThan(0.3);
     expect(suit.bow).toBe(0);
 
@@ -318,8 +318,7 @@ describe('the Atlas with nothing under it', () => {
       return pilot({ drop: true });
     });
     expect(knelt).toBe(1);
-    expect(blow.harm).toBeGreaterThan(0.01);
-    expect(blow.harm).toBeLessThan(0.3);
+    expect(blow.knock).toBeGreaterThan(9);
     run(hard, 3, pilot());
     expect(hard.bow).toBe(0);
   });

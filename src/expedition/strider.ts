@@ -20,7 +20,6 @@ export interface RoverTraits {
   /** Charge used each second at that speed. */
   readonly drain: number;
   readonly noise: number;
-  readonly wear: number;
   /** 1 is the tread it was built with. */
   readonly grip: number;
 }
@@ -85,8 +84,8 @@ const LAME = 0.34;
 const LOCK = 0.52;
 /** Metres per second of sideways creep for each metre per second that a tread takes away. */
 const GIVE = 4;
-/** Speed lost in one knock that the frame takes without harm, in metres per second. */
-const BUMPER = 3;
+/** Speed lost in one knock from which on the whole frame rings, in metres per second. */
+export const BUMPER = 3;
 /** Charge used each second by the air, the instruments and the lights. */
 const IDLE = 0.01;
 export const LAMPS = 0.03;
@@ -228,8 +227,6 @@ export class Strider {
   noise = 0;
   steer = 0;
   halt: Halt = null;
-  /** Share of the hull that the knocks of the last step cost. */
-  harm = 0;
   /** Speed lost in the hardest knock of the last step, in metres per second. */
   knock = 0;
   /** It stands still with its brakes on, and nothing needs working out. */
@@ -308,7 +305,7 @@ export class Strider {
     this.spin.setScalar(0);
     this.asleep = false;
     this.still = this.hung = this.over = this.since = this.falls = 0;
-    this.load = this.noise = this.steer = this.harm = this.knock = 0;
+    this.load = this.noise = this.steer = this.knock = 0;
     this.halt = null;
     this.heave = null;
     this.trail.length = 0;
@@ -455,7 +452,7 @@ export class Strider {
     traits: RoverTraits,
     state: { readonly powered: boolean; readonly sound: boolean },
   ): number {
-    this.harm = this.knock = 0;
+    this.knock = 0;
     const idle = state.powered && wheel ? IDLE * dt : 0;
     if (this.heave) {
       this.lift(dt);
@@ -613,7 +610,6 @@ export class Strider {
         velocity.z - falling[2],
       );
       this.knock = Math.min(lost, before + 1);
-      if (this.knock > BUMPER) this.harm = (this.knock - BUMPER) * 0.032 * traits.wear;
     }
 
     // On.
