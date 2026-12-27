@@ -38,7 +38,8 @@ import { Motes } from './motes';
 import { STROKE as CYCLE, type Pod } from './pod';
 import { PodView, type Shell } from './pod-view';
 import { Rasp, WEAR } from './rasp';
-import { Round, type Point } from './round';
+import { Itinerary } from './itinerary';
+import type { Point } from './round';
 import { apart, clamp, ease, pose, type Lamp, type Rover, type Sea, type Visitor } from './sea';
 import { Shoal, type Fright } from './shoal';
 import { Sidler } from './sidler';
@@ -75,6 +76,8 @@ export interface Senses extends Signs {
   still(): boolean;
   /** Where the explorer has lived so far. Only asked for a save that does not know any better. */
   haunts?(): readonly Haunt[];
+  /** Metres below the surface that their suit is made for. */
+  rated?(): number;
   /** What they hold on to, and are carried by. */
   carrier?(): Mount | null;
   /** One of the very large ones has been marvelled at. Only asked for a save that is as old as that. */
@@ -277,6 +280,8 @@ export class LivingSea implements GameSystem {
   };
   /** Who has got used to them, and where. */
   readonly familiars = new Familiars();
+  /** The rounds that the largest one can take, the deepest first. */
+  private ways: readonly { readonly rated: number; readonly way: Itinerary }[] = [];
   /** How well they know the one on its round. */
   readonly regular = new Acquaintance();
   readonly around: Surroundings;
@@ -347,6 +352,7 @@ export class LivingSea implements GameSystem {
         this.fresh = true;
         this.noise = 0;
         this.shove.fill(0);
+        for (const one of this.giants) one.reset();
         for (const animal of [...this.wicks, ...this.lancers]) animal.mood = 'away';
         for (const animal of [...this.sidlers, ...this.rasps]) animal.reset();
         company?.pod.sleep();
@@ -360,7 +366,14 @@ export class LivingSea implements GameSystem {
     const total = grounds.reduce((sum, { count }) => sum + count, 0);
     if (habit === 'roams') {
       if (!round) return;
-      const roamer = new Colossus(new Round(round), 0);
+      this.ways = [
+        { rated: 0, way: new Itinerary(round) },
+        ...(one.deeper ?? []).map((deep) => ({
+          rated: deep.rated,
+          way: new Itinerary(deep.round, [...round.slice(0, 9), ...round.slice(24), ...deep.stops]),
+        })),
+      ].sort((a, b) => b.rated - a.rated);
+      const roamer = new Colossus(this.ways.at(-1)?.way ?? new Itinerary(round), 0);
       this.giants.push(roamer);
       const { body, hide: coat } = skins.roams;
       const mesh = new Mesh(body(), hide(0.78));
@@ -571,7 +584,11 @@ export class LivingSea implements GameSystem {
   private roam(services: GameServices, dt: number, eye: Vec3): void {
     const { giant, sea, shade, regular } = this;
     const hour = services.sky?.seconds ?? services.clock.elapsed;
+    // As deep as whoever may ride it can go, and no deeper.
+    const rated = this.senses.rated?.() ?? 0;
+    const way = this.ways.find((one) => one.rated <= rated)?.way;
     for (const one of this.giants) {
+      if (way) one.takes(way);
       one.update(sea, dt, hour);
       const shown = one.far < 130;
       if (giant) {
