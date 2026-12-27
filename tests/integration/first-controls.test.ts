@@ -13,7 +13,6 @@ it('names the buttons of a controller, and has something to press on every line'
     'A',
     'X',
     'LT',
-    'RT',
     'View',
     'LB',
     'Menu',

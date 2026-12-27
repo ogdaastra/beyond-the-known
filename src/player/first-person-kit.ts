@@ -107,7 +107,6 @@ export interface HandWork {
 export interface KitSenses {
   /** How far a recording has got, from 0 to 1. */
   readonly scan: () => number;
-  readonly signal: () => { readonly strength: number; readonly direction: Vec3 } | null;
   /** The local time in hours, from 0 to 24. */
   readonly hour: () => number | null;
   /** The breath that lets the bubbles go. Only read under water. */
@@ -583,7 +582,7 @@ export class FirstPersonKit implements GameSystem {
     if (this.kit) throw new Error('Kit already active');
     this.services = services;
     const kit = (this.kit = (this.options.createKit ?? makeFieldKit)());
-    const { root, hands, body, scanner, receiver, material } = kit;
+    const { root, hands, body, scanner, material } = kit;
     hands.name = 'first-person-hands';
     root.remove(hands);
     services.render.add(root, 'world');
@@ -635,7 +634,7 @@ export class FirstPersonKit implements GameSystem {
     if (heldLight) this.cabin = new CabinLight(heldLight);
     const { senses } = this.options;
     if (senses) {
-      this.instruments = new Instruments(scanner, receiver, hands);
+      this.instruments = new Instruments(scanner, hands);
       this.wrist = new Wrist(
         left.model.cuff,
         services,
@@ -1142,15 +1141,13 @@ export class FirstPersonKit implements GameSystem {
     this.struck = stroke ?? 0;
 
     const climbing = mode === 'climbing';
-    // The same key works what is up at their eyes.
-    const listening = !snare && !drive?.sight && input.isDown('use_equipment');
     const scans = !snare && input.isDown('scan');
     const ready = !climbing && !snare && !!options.scanInFocus?.();
     const used = keep === 'used';
     // It gives way to the scanner for as long as that has something to do.
     const kept = used || (keep === 'carried' && !scans && !ready);
-    const using = listening || used || scans;
-    const working = stroke !== null && !listening;
+    const using = used || scans;
+    const working = stroke !== null;
     const free = !using && !working && !snare && hands.full < 0.05;
     if (drive?.swapping && !this.swaps && !using && !working) this.play('swap', true);
     this.swaps = !!drive?.swapping;
@@ -1254,7 +1251,7 @@ export class FirstPersonKit implements GameSystem {
       body: motion,
       using,
       ready,
-      tool: listening ? kit.receiver : (shell ?? (tool && (kept || working) ? tool : kit.scanner)),
+      tool: shell ?? (tool && (kept || working) ? tool : kit.scanner),
       kept: kept && !!tool,
       bare: options.bare?.() ?? false,
       work: working ? stroke : null,
@@ -1348,7 +1345,6 @@ export class FirstPersonKit implements GameSystem {
         temperature: survival ? Math.round(survival.temperature) : null,
         hour: this.clockFace(),
         range: () => this.range(),
-        signal: () => options.senses?.signal() ?? null,
       },
       hands.inHand,
       (point) => hands.toolPoint(point),
@@ -1388,7 +1384,9 @@ export class FirstPersonKit implements GameSystem {
     this.weather(dt, null);
     const helm = away ? null : (options.handles?.() ?? null);
     if (helm && !still) {
-      const presses = input.wasPressed('lamp') || input.wasPressed('use_equipment');
+      // Only what has rooms has a use for the other key.
+      const presses =
+        input.wasPressed('lamp') || (!!options.within?.() && input.wasPressed('use_equipment'));
       if (presses && helm.panel && this.play('press')) {
         this.aimed = true;
         helm.panel.getWorldPosition(this.aim);

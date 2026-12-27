@@ -40,7 +40,7 @@
         {
           "id": "opening_04_begin",
           "heading": "What still works",
-          "text": "The scanner works, and so does the receiver. The bay in front of the landing is clear and gets deep quickly. Start wherever you like.",
+          "text": "The scanner works. The bay in front of the landing is clear and gets deep quickly. Start wherever you like.",
           "durationSeconds": 4.5
         }
       ]
@@ -90,19 +90,6 @@
       }
     ],
     "equipmentGrants": [
-      {
-        "id": "equip_harmonic_receiver",
-        "name": "Tuned receiver",
-        "capability": "signal_range",
-        "description": "Set to the twelve-second beat. It picks up a bearing from much further away.",
-        "notification": "New: tuned receiver. It hears further.",
-        "spoilerTier": 0,
-        "discoveries": [
-          "basin_subterranean_hum",
-          "basin_submerged_vent_flute",
-          "ruins_acoustic_flutes"
-        ]
-      },
       {
         "id": "equip_pressure_rebreather",
         "name": "Deep-shelf lung",
@@ -186,7 +173,7 @@
           {
             "id": "held_04",
             "heading": "Transmission",
-            "text": "Your receiver finds a second signal under the first, thin and new. It might be a list of names. It goes on for a long time, and near the end there is something very like your call sign.",
+            "text": "There is a second signal under the first now, thin and new. It might be a list of names. It goes on for a long time, and near the end there is something very like your call sign.",
             "caption": "A list of soft tones.",
             "durationSeconds": 11
           },
@@ -227,7 +214,7 @@
           {
             "id": "freed_04",
             "heading": "Transmission",
-            "text": "Your receiver is quiet for the first time since you came. A little later there are a few soft tones, close together, and then it is quiet again.",
+            "text": "The beat is quiet for the first time since you came. A little later there are a few soft tones, close together, and then it is quiet again.",
             "caption": "A few soft tones.",
             "durationSeconds": 10
           },

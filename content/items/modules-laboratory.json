@@ -4,7 +4,7 @@
     "id": "itm_pearl_cell",
     "name": "Pearl cell",
     "category": "equipment",
-    "description": "Petals of brine rose round slow pearls. Holds a whole night of charge.",
+    "description": "Petals of brine rose round slow pearls. The biggest battery there is for the Manta.",
     "stack": 1,
     "icon": "battery",
     "tint": "#d6e0fa",

@@ -202,10 +202,11 @@ it('is deaf on the way under, and gets used to it', () => {
   run(1.5);
   expect(Math.min(...state.lodged)).toBeGreaterThan(0.95);
   expect(ears.alone).toBeGreaterThan(0.95);
-  run(4);
+  run(1.6);
   expect(state.lodged[0]).toBeGreaterThan(0.2);
   expect(state.lodged[0]).toBeLessThan(0.8);
-  run(4);
+  // Five seconds in all, and no longer.
+  run(1.95);
   expect(state.lodged).toEqual([0, 0]);
   expect(ears.alone).toBe(0);
 });

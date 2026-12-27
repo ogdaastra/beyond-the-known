@@ -39,7 +39,7 @@ a fixed depth order (**A → B → D → C**), where each layer recontextualises
 the player's physical descent through the planet _is_ the structure of the mystery:
 
 1. `[CANON]` **Layer 1 — The impossible planet (A, opening hook — surface, Arrival Basin):**
-   Measurable on foot from the first hour with the scanner, signal receiver and direct observation:
+   Measurable on foot from the first hour with the scanner and direct observation:
    ~1g surface gravity above a thin hollow crust, moonless tides pulsing radially upward from floor
    vents, zero-erosion alloy joints set in weathered stone, a tight horizon curve, and a faint
    beat-frequency wobble in the subterranean hum. _(Foreshadows C so the ending feels inevitable
@@ -86,7 +86,7 @@ the player's physical descent through the planet _is_ the structure of the myste
      the **Anchor**.
 - `[CANON]` **Ground-level first-hour anomalies (no orbit):** The player begins on foot with no
   orbital view. Every core anomaly of Layer A is directly measurable from the ground in the first
-  hour using the scanner, signal receiver and direct observation:
+  hour using the scanner and direct observation:
   - **Hollow-mass contradiction:** Downward acoustic and seismic scanner returns in Arrival Basin
     bounce cleanly off a vast void only kilometres beneath the crust, yet surface gravity holds
     steady at ~1g (`9.8 m/s²`)—a mass-to-volume contradiction under ordinary gravitation.
@@ -100,10 +100,9 @@ the player's physical descent through the planet _is_ the structure of the myste
   - **Selective atomic persistence:** Near active Miren conduits, basaltic stone shows eons of water
     and salt wear while inlaid matte alloy joints show zero corrosion, pitting or mineral fatigue—
     because the standing wave reinforces atomic binding along phase-locked harmonic lines.
-  - **Beat-frequency hum:** A pure low subterranean tone is audible and measurable on the signal
-    receiver from the first minute, carrying a slow, repeating **beat frequency** (amplitude wobble)
+  - **Beat-frequency hum:** A pure low subterranean tone is audible from the first minute, carrying a slow, repeating **beat frequency** (amplitude wobble)
     caused by accumulated phase drift between the outer surface arrays and the Chorus below.
-    `[PROVISIONAL]` Default audio/receiver beat period is ~12 seconds (0.083 Hz modulation over a
+    `[PROVISIONAL]` Default audio beat period is ~12 seconds (0.083 Hz modulation over a
     low fundamental).
 - `[CANON]` **Physical scale and horizon:** Orelis is far smaller in radius than a natural rocky
   world capable of producing ~1g gravity; from high ridges, the tight horizon curvature and
@@ -270,8 +269,8 @@ the player's physical descent through the planet _is_ the structure of the myste
     motionless along crisp horizontal nodal planes where local gravitational gradient cancels to
     zero, providing walkable stone stepping planes when tuned.
   - `[CANON]` **Temporal phase echoes:** Acoustic and faint refractive impressions from the Miren's
-    final orderly descent replay on a slow harmonic loop along phase nodes—audible with the signal
-    receiver and captionable in text.
+    final orderly descent replay on a slow harmonic loop along phase nodes—audible
+    and captionable in text.
   - `[PROVISIONAL]` **Sightline refraction:** Distant cleft walls shift subtly in apparent optical
     depth across the 12-second beat cycle, strictly respecting the accessibility `reducedMotion`
     setting (collapsing to a steady static shimmer when reduced motion is enabled).

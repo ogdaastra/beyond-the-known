@@ -49,11 +49,6 @@ export class BasinMechanism implements GameSystem {
   readonly id = 'basin-mechanism';
   readonly order = SYSTEM_ORDER.gameplay + 3;
   private readonly bank = new ControlBank(1, 4, [1, 2, 3]);
-  // Independent reversible calibration. The authored latch remains exact.
-  private readonly tuning = this.bank.circuit([1, 2, 3], [3, 2, 1]);
-  get calibrated() {
-    return this.tuning() >= 0;
-  }
   private readonly cleanup: Unsubscribe[] = [];
   /** Says where everything should be. `now` puts it there without the way. */
   private paint: ((now: boolean) => void) | null = null;
@@ -128,7 +123,7 @@ export class BasinMechanism implements GameSystem {
         emissiveIntensity: 1.6,
       });
       const line = new Mesh(box, tuned);
-      line.name = 'calibration-line';
+      line.name = 'engaged-line';
       line.position.set(0, 1.025, 0.265);
       line.scale.set(2.7, 0.052, 0.035);
       root.add(line);
@@ -151,7 +146,7 @@ export class BasinMechanism implements GameSystem {
         panel.position.y = y;
       });
       // Light runs out from the middle to both ends.
-      const [calibration, engaged] = [line, strip].map((mesh) =>
+      const [edge, engaged] = [line, strip].map((mesh) =>
         moving(2.4, 0.25, (lit) => {
           mesh.visible = lit > 0;
           mesh.scale.x = 2.7 * Math.max(lit, 0.001);
@@ -162,8 +157,7 @@ export class BasinMechanism implements GameSystem {
         sliders.forEach((slider, i) => {
           slider.goal = 0.13 + 0.19 * this.bank.at(i);
         });
-        calibration.goal = Number(this.calibrated);
-        engaged.goal = Number(solved);
+        edge.goal = engaged.goal = Number(solved);
         plate.goal = solved ? -0.09 : 0.04;
         if (!now) return;
         for (const each of this.parts) each.show((each.at = each.goal));
@@ -176,8 +170,6 @@ export class BasinMechanism implements GameSystem {
           if (verb !== 'use' || !this.bank.advance(index)) return;
           this.paint?.(false);
           const solved = this.bank.solved;
-          if (this.calibrated && !solved)
-            s.bus.emit('ui:notification', { kind: 'system', text: 'Receiver calibrated.' });
           s.bus.emit('puzzle:state-changed', { puzzle: id, state: solved ? 'solved' : 'active' });
           s.bus.emit('audio:cue', {
             cue: audioCueId('range_pulse'),

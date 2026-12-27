@@ -94,6 +94,8 @@ export class TouchControls implements GameSystem {
     private readonly hands: Hands,
     /** A tap on the view, beside everything. */
     private readonly tapped: () => void = () => undefined,
+    /** Whether anything they hold or drive has a use for the tool's button. */
+    private readonly tooled: () => boolean = () => false,
   ) {}
 
   init({ bus, clock, input }: Pick<GameServices, 'bus' | 'clock' | 'input'>): void {
@@ -130,6 +132,7 @@ export class TouchControls implements GameSystem {
     tray.append(...[...all].map((action) => this.button(input, [action])));
     this.offer(more.foot);
     this.fly(false);
+    this.buttons.get('use_equipment')?.toggleAttribute('hidden', true);
     panel.append(stick, thumb, corner, tray);
     root.append(panel);
     this.listen();
@@ -326,6 +329,11 @@ export class TouchControls implements GameSystem {
     const { panel, playing, services } = this;
     const flying = !!services?.input.flying;
     if (flying !== this.flying) this.fly(flying);
+    const tool = this.buttons.get('use_equipment');
+    if (tool && tool.hidden === this.tooled()) {
+      if (!tool.hidden) this.lift(tool);
+      tool.hidden = !tool.hidden;
+    }
     if (panel.hidden !== playing) return;
     if (!playing) this.drop();
     panel.hidden = !playing;

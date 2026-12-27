@@ -18,7 +18,6 @@ import { scannable, type ScannerSystem } from './scanner-system';
 
 interface Services {
   world: Pick<GameServices['world'], 'sampleWater'>;
-  input: Pick<GameServices['input'], 'isDown'>;
   bus: GameServices['bus'];
   content: Pick<GameServices['content'], 'bundle'>;
   discovery: Pick<GameServices['discovery'], 'record' | 'isRecorded'>;
@@ -79,8 +78,6 @@ export class FocusSites implements GameSystem {
   private readonly nearby: DiscoveryDefinition[] = [];
   private wet = false;
   private elapsed = 0;
-  private listening: DiscoveryDefinition | null = null;
-  private held = 0;
   constructor(
     private readonly interactions: Pick<InteractionSystem, 'register'>,
     private readonly scanner: Pick<ScannerSystem, 'register' | 'find'>,
@@ -122,17 +119,10 @@ export class FocusSites implements GameSystem {
         s.bus.on('player:medium-changed', ({ medium }) => {
           this.wet = medium === 'water';
         }),
-        s.bus.on('interaction:focus-changed', ({ target }) => {
-          const site = target && this.told(target);
-          this.listening = site && site.trigger === 'listen' ? site : null;
-          this.held = 0;
-        }),
         s.bus.on('scanner:scan-completed', ({ target, discovery }) => {
           const def = this.told(target);
-          if (def) {
-            if (this.listening === def && s.input.isDown('use_equipment')) this.held = 1;
-            this.respond(s, def, discovery !== null);
-          } else if (discovery) s.bus.emit('save:requested', { reason: 'checkpoint' });
+          if (def) this.respond(s, def, discovery !== null);
+          else if (discovery) s.bus.emit('save:requested', { reason: 'checkpoint' });
         }),
         s.bus.on('puzzle:state-changed', ({ puzzle, state }) => {
           // The mechanism owns the checkpoint after this synchronous event.
@@ -142,7 +132,6 @@ export class FocusSites implements GameSystem {
             this.present(s, site, s.discovery.record(record));
         }),
         s.bus.on('save:loaded', () => {
-          this.held = 0;
           this.elapsed = 0;
         }),
       );
@@ -182,25 +171,7 @@ export class FocusSites implements GameSystem {
 
   update(dt: number) {
     const s = this.services;
-    if (!s || s.clock.paused) {
-      this.held = 0;
-      return;
-    }
-    // A sustained, focused receiver reading is an alternative to a scan of
-    // something that sounds. The receiver already supplies the sound.
-    if (!this.listening || !s.input.isDown('use_equipment')) this.held = 0;
-    else if (this.held < 1) {
-      this.held += dt;
-      if (this.held + 1e-9 >= 1) {
-        this.held = 1;
-        const fresh = s.discovery.record(discoveryId(this.listening.id));
-        if (this.wet) this.respond(s, this.listening, fresh);
-        else {
-          this.present(s, this.listening, fresh);
-          if (fresh) s.bus.emit('save:requested', { reason: 'checkpoint' });
-        }
-      }
-    }
+    if (!s || s.clock.paused) return;
     this.elapsed += dt;
     if (this.elapsed < 0.2) return;
     this.elapsed = 0;
@@ -218,8 +189,6 @@ export class FocusSites implements GameSystem {
   dispose() {
     for (const off of this.cleanup.reverse()) off();
     this.nearby.length = this.cleanup.length = 0;
-    this.listening = null;
-    this.held = 0;
     this.sites.clear();
     this.bodies.clear();
     this.wet = false;

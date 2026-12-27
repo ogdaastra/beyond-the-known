@@ -102,6 +102,15 @@ test('the fabricator holds its hologram out to whoever walks up, who can go on w
   await pass(page, 0.5);
   await expect.poll(() => loose(page)).toBeLessThan(12);
   await expect(prompt(page)).toBeHidden();
+  // Behind their back it is out of sight, whatever it is still doing to come up.
+  expect(
+    await sheet.evaluate((node) => {
+      node.toggleAttribute('data-astray', true);
+      const { opacity } = getComputedStyle(node);
+      node.toggleAttribute('data-astray', false);
+      return opacity;
+    }),
+  ).toBe('0');
 
   // A group opens sideways, and shuts when it is pressed once more.
   const parts = sheet.getByRole('button', { name: /^Components/ });

@@ -24,9 +24,7 @@ export function makeFieldKit(assets: RenderAssets | undefined, bus?: GameService
     body = new Group();
   root.name = 'first-person-kit';
   root.add(hands, body);
-  const scanner = joint('held-scanner'),
-    receiver = joint('held-receiver');
-  receiver.visible = false;
+  const scanner = joint('held-scanner');
   body.visible = false;
 
   let closed = false;
@@ -52,15 +50,12 @@ export function makeFieldKit(assets: RenderAssets | undefined, bus?: GameService
   if (bus && assets) {
     const fittings: Mesh[] = [];
     const lamp = joint('lamp-housing', fittings);
-    const winding = joint('receiver-winding', fittings);
     const cell = joint('reserve-cell', fittings);
     scanner.add(lamp, cell);
-    receiver.add(winding);
     let requested = false;
-    lamp.visible = winding.visible = cell.visible = false;
+    lamp.visible = cell.visible = false;
     const refresh = (state: GameEventMap['equipment:changed']) => {
       lamp.visible = state.light;
-      winding.visible = state.receiver;
       cell.visible = state.reserve;
       if (requested || !fittings.some((part) => part.visible)) return;
       requested = true;
@@ -77,7 +72,6 @@ export function makeFieldKit(assets: RenderAssets | undefined, bus?: GameService
     body,
     material,
     scanner,
-    receiver,
     dispose() {
       if (closed) return;
       closed = true;

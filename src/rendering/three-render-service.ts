@@ -238,7 +238,7 @@ export function createThreeRenderService(
   /** What their body does to their eyes: how afraid they are, and how far they look at their hand. */
   let fright = 0;
   let near = 0;
-  const marking = { flash: 0, dark: 0 };
+  const marking = { flash: 0, dark: 0, sun: 0, way: new Vector3() };
   let passed = 0;
   const eyeWas = new Vector3();
   /** How much of the sun is in it, from 0 to 1. */
@@ -438,6 +438,9 @@ export function createThreeRenderService(
       const own = outside === null && !reducedMotion;
       marking.flash = own ? Math.max(flash, 0.7 * (sky.glow?.light ?? 0)) : 0;
       marking.dark = own ? eye.tuned : 0;
+      // The lids already know whether anything stands before it, a hand or a cloud.
+      marking.sun = own && !submerged ? glare : 0;
+      marking.way.fromArray(sky.sun);
       if (!own) retina.clear();
       view.setLight(
         Math.min(1.1, 0.16 + 0.84 * level * (0.2 + 0.8 * MathUtils.smoothstep(open, 0, 0.5))),
@@ -798,7 +801,7 @@ export function createThreeRenderService(
         });
       } else if (outside === null) held();
       if (!frame) return;
-      if (mine && frame.picture) retina.take(renderer, frame.picture, passed, marking);
+      if (mine && frame.picture) retina.take(renderer, frame.picture, passed, marking, camera);
       passed = 0;
       frame.see({
         rods: mine ? eye.rods : 0,

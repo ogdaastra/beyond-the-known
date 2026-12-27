@@ -37,9 +37,7 @@ export const lists: Readonly<Record<Place, (input: Hands, points?: boolean) => r
   land: (input, points) => {
     const { device } = input;
     const free = device !== 'keys';
-    const [scan, listen, gauges] = input.once
-      ? ['Scan', 'Listen', 'Gauges']
-      : ['Hold to scan', 'Hold to listen', 'Hold for gauges'];
+    const [scan, gauges] = input.once ? ['Scan', 'Gauges'] : ['Hold to scan', 'Hold for gauges'];
     return [
       [moveKeys(input), 'Move', 'move_forward', 'move_back', 'move_left', 'move_right'],
       [
@@ -55,7 +53,6 @@ export const lists: Readonly<Record<Place, (input: Hands, points?: boolean) => r
       [keyName(input, 'jump'), 'Jump or climb', 'jump'],
       [keyName(input, 'interact'), 'Use or take', 'interact'],
       [keyName(input, 'scan'), scan, 'scan'],
-      [keyName(input, 'use_equipment'), listen, 'use_equipment'],
       [keyName(input, 'inventory'), 'Pack and findings', 'inventory'],
       device === 'touch'
         ? ['More', 'Lamp, wrist and the rest', 'lamp', 'glance', 'build', 'quick_use', 'recharge']

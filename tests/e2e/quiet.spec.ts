@@ -5,8 +5,7 @@ import { enter, face, feed, type Host } from './field';
 
 // The suit's own instruments, the menu buttons, and the controls that a new game shows once.
 // Everything else would be commentary.
-const kept =
-  '.survey-gear, .field-bearing, .pause-open, .save-controls, .hud-debug, .first-controls, dialog';
+const kept = '.survey-gear, .pause-open, .save-controls, .hud-debug, .first-controls, dialog';
 
 /** Every word over the view, for as long as the page is open. */
 async function listen(page: Page) {
@@ -44,7 +43,7 @@ test('nothing but the controls is written over the view in the first minute of a
   await page.locator('#game-canvas').click();
   await page.waitForFunction(() => !!document.pointerLockElement);
   const heard = await listen(page);
-  // The receiver sounds, the lamp comes on, and somebody looks about and walks.
+  // Every key that a hand might try: the lamp comes on, and somebody looks about and walks.
   for (const key of ['f', 'w', 'q', 'l', 'r']) {
     await page.keyboard.down(key);
     await page.waitForTimeout(1200);

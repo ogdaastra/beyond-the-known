@@ -15,7 +15,7 @@
     "id": "itm_iron_slate",
     "name": "Flakeiron",
     "category": "mineral",
-    "description": "Heavy dark stone that comes off in sheets. The bench draws the metal out and rolls it into plate.",
+    "description": "Heavy dark stone that comes off in sheets. A bodger can turn it into metal plate.",
     "source": "Splits away from steep faces and lies in stacks at their feet.",
     "stack": 20,
     "icon": "slab",
