@@ -289,7 +289,7 @@ export class OpenLife implements GameSystem {
     one.present = null;
     // It has given it, whether or not they come for it.
     bonds.last = this.hour;
-    if (apart(p, cast.eye) < 30) cast.cue('burble_peep_on', p);
+    if (apart(p, cast.eye) < 30) cast.cue('burble_peep_on', p, { who: index });
   }
 
   /** Where the hand that strokes one of them lies on it, or null while nobody does. */
@@ -470,15 +470,20 @@ export class OpenLife implements GameSystem {
     const { pastures, sea, spot } = this;
     const herd = cast.herd('mows_beds');
     let shown = 0;
-    for (const one of pastures) {
+    for (const [n, one] of pastures.entries()) {
       const now = this.returns('mows_beds', one, one.ground.at);
       if (now === 'gone') continue;
       if (now === 'back') one.settle(sea, this.hour);
       one.update(sea, dt, this.hour);
       const off = apart(one.middle, cast.eye);
-      if (one.startled && off < 45) cast.sing('thatch_close', one.middle, 45);
+      if (one.startled && off < 45) cast.sing('thatch_close', one.middle, 45, { who: n });
       // One low voice, and not the whole herd.
-      if (one.answers) cast.sing('thatch_answer', one.each[0]?.rover.position ?? one.middle, 60);
+      if (one.answers) {
+        const { rover, size } = one.each[0] ?? {};
+        cast.sing('thatch_answer', rover?.position ?? one.middle, 60, {
+          ...{ who: 32 * n, ...(size && { size }) },
+        });
+      }
       one.each.forEach(({ rover, size, raised, crops }, i) => {
         const { position: p, nose } = rover;
         const breath = 0.5 + 0.5 * sin(sea.time * 0.5 + i * 1.1);
@@ -487,7 +492,8 @@ export class OpenLife implements GameSystem {
           cast.trace('mows_beds', p, nose, parts.thatch, size);
         }
         if (!crops || apart(p, cast.eye) > 26) return;
-        if (i % 2 === 0 && this.due('crop', 5)) cast.sing('thatch_crop', p, 150);
+        if (i % 2 === 0 && this.due('crop', 5))
+          cast.sing('thatch_crop', p, 150, { who: 32 * n + i, size });
         for (const k of [0, 1, 2] as const) spot[k] = p[k] + nose[k] * 1.2 * size;
         for (let n = 0; n < 3; n++)
           sea.stir('silt', spot, [0.3 * sin(n * 2.1), 0.16, 0.3 * cos(n * 2.1)], 0.4 * size, 3.5);
@@ -500,15 +506,21 @@ export class OpenLife implements GameSystem {
     const { packs, sea, falls, living } = this;
     const herd = cast.herd('drives_shoals');
     let shown = 0;
-    for (const one of packs) {
+    for (const [n, one] of packs.entries()) {
       const now = this.returns('drives_shoals', one, one.ground.at);
       if (now === 'gone') continue;
       if (now === 'back' && one.settle(sea, this.hour, living.schools)) this.leavings(one.middle);
       one.update(sea, dt, living.schools);
       const { act, middle, caught, looker } = one;
-      if (act === 'call' && apart(middle, cast.eye) < 55) cast.sing('drover_call', middle, 60);
-      if (act === 'look' && looker) cast.sing('drover_call', looker, 60);
-      if (act === 'answer') cast.sing('drover_answer', one.each[0]?.rover.position ?? middle, 60);
+      /** They take turns, and each of them can be told from the next. */
+      const speaks = (i: number) => ({ who: 8 * n + i, size: 0.92 + 0.16 * chance(i * 2.3) });
+      if (act === 'call' && apart(middle, cast.eye) < 55) {
+        const i = Math.floor(chance(sea.time) * one.each.length);
+        cast.sing('drover_call', one.each[i]?.rover.position ?? middle, 60, speaks(i));
+      }
+      if (act === 'look' && looker) cast.sing('drover_call', looker.at, 60, speaks(looker.index));
+      if (act === 'answer')
+        cast.sing('drover_answer', one.each[0]?.rover.position ?? middle, 60, speaks(0));
       if (act === 'catch') {
         if (apart(caught, cast.eye) < 40) cast.sing('drover_take', caught, 40);
         one.prey?.lose(caught, 3);
@@ -564,16 +576,17 @@ export class OpenLife implements GameSystem {
       one.crowded = (company || taken) && !beside;
       one.update(sea, dt, cast.gaze);
       company ||= beside;
-      if (one.act === 'hello' || one.act === 'call') cast.sing(`tagalong_${one.act}`, p, 60);
+      const size = 0.85 + 0.25 * chance(one.index * 3.1);
+      const voice = { who: one.index, size: size / 0.975 };
+      if (one.act === 'hello' || one.act === 'call') cast.sing(`tagalong_${one.act}`, p, 60, voice);
       if (one.act === 'ink') {
-        cast.sing('tagalong_ink', p, 30);
+        cast.sing('tagalong_ink', p, 30, voice);
         for (let i = 0; i < 12; i++) {
           const a = i * 2.4;
           const out = 0.25 + 0.5 * chance(i);
           sea.stir('silt', p, [out * sin(a), 0.5 * cos(i), out * cos(a)], 0.55, 5.5);
         }
       }
-      const size = 0.85 + 0.25 * chance(one.index * 3.1);
       herd?.put(shown++, rover, one.light, one.arms, size);
       cast.trace('keeps_step', p, nose, parts.tagalong, size);
     }
@@ -608,7 +621,8 @@ export class OpenLife implements GameSystem {
       this.fetch(one, before, cast);
       if (one.mood === 'petted') this.petted = one;
       // It says little, and what it says is meant for whoever is next to it.
-      if (one.act) cast.sing(`burble_${one.act}`, p, one.act === 'ask' ? 90 : 60);
+      if (one.act)
+        cast.sing(`burble_${one.act}`, p, one.act === 'ask' ? 90 : 60, { who: one.index });
       if (one.act === 'start')
         for (let i = 0; i < 5; i++)
           sea.stir('silt', p, [0.3 * sin(i * 2.4), 0.12, 0.3 * cos(i * 2.4)], 0.35, 3.5);
@@ -666,7 +680,8 @@ export class OpenLife implements GameSystem {
           sea.stir('silt', p, [0.2 * sin(i * 2.1), 0.14, 0.2 * cos(i * 2.1)], 0.3, 3.2);
       if (far < least) [least, near] = [far, one];
       // They all set out at once. One of them is enough to hear.
-      if (one.found && far < 14 && this.due('patter', PATTER)) cast.sing('picker_patter', p, 80);
+      if (one.found && far < 14 && this.due('patter', PATTER))
+        cast.sing('picker_patter', p, 80, { who: one.index, size });
       if (dug >= 1 || !this.seen(p)) continue;
       spot[0] = p[0];
       spot[1] = p[1] - (0.045 * tuck + 0.26 * dug) * size;

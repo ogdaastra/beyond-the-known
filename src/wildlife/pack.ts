@@ -381,7 +381,8 @@ export class Pack {
   }
 
   /** Where the one that looks is, for whoever wants to hear it. */
-  get looker(): Vec3 | null {
-    return this.each[this.scout]?.rover.position ?? null;
+  get looker(): { readonly at: Vec3; readonly index: number } | null {
+    const at = this.each[this.scout]?.rover.position;
+    return at ? { at, index: this.scout } : null;
   }
 }

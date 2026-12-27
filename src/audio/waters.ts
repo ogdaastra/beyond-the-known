@@ -3,6 +3,7 @@ import { lays, type Field, type Lay } from './field';
 import type { SoundLayer } from './layer';
 import type { Library } from './library';
 import { Drops } from './drops';
+import { crowdOf, livesAt, SeaHoursVoice, type SeaHours } from './sea-hours';
 import { Strand } from './strand';
 
 /** What the open water of one place sounds like: a recording made under water somewhere on Earth. */
@@ -66,7 +67,12 @@ export interface Swimming {
   readonly silt?: number;
   /** Rain on the surface. Close under it every drop is heard, and far down only that it rains. */
   readonly rain?: number;
+  /** What the hour is to those who live there, and how many of them have not gone into hiding. */
+  readonly hours?: SeaHours;
+  readonly calm?: number;
 }
+
+const DAY: SeaHours = { dusk: 0, night: 0, dawn: 0 };
 
 /**
  * The open sea of each region. Every place has a recording of its own, and going from one to the
@@ -123,6 +129,7 @@ export class Waters implements SoundLayer {
       grit: strand('sea-grit', out),
       rain: strand('rain-below', out, lays.overhead),
       plinks: new Drops(ctx, library, 'world/rain-plink-1', out, 0.15),
+      hours: new SeaHoursVoice(ctx, library, top),
     };
   }
 
@@ -137,13 +144,25 @@ export class Waters implements SoundLayer {
   update(): void {
     const { context: ctx, nodes } = this;
     if (!ctx || !nodes) return;
-    const { level, depth, places, swell = 0, heave = 0, silt = 0, rain = 0 } = this.swimming();
+    const swimming = this.swimming();
+    const { level, depth, places, swell = 0, heave = 0, silt = 0, rain = 0 } = swimming;
+    const { hours = DAY, calm = 1 } = swimming;
+    let all = 0;
+    let crowd = 0;
+    for (const { region, weight } of places) {
+      if (!waters[region]) continue;
+      all += weight;
+      crowd += weight * crowdOf(region);
+    }
+    // They live in the upper sea, and the water above them is where the hour comes from.
+    const alive = all > 0 ? (crowd / all) * livesAt(depth) * calm : 0;
     if (level > 0) {
+      this.tell('Croaks and grunts rise on every side.', alive * hours.dusk);
+      this.tell('Purrs and knocks, near and far.', alive * hours.night * (1 - hours.dusk));
+      this.tell('Quick chirps, more and more of them.', alive * hours.dawn);
       this.tell('The sea heaves, slow and heavy.', swell);
       this.tell('Fine grit ticks through the water.', silt);
     }
-    let all = 0;
-    for (const { region, weight } of places) if (waters[region]) all += weight;
     const here = all > 0 ? level : 0;
     const now = ctx.currentTime;
     const down = Math.exp(-depth / 34);
@@ -159,6 +178,7 @@ export class Waters implements SoundLayer {
     nodes.deep.set(on * DEEP * (0.25 + 0.75 * (1 - down)), 1.5);
     nodes.swell.set(on * SWELL * wave, 1.5);
     nodes.grit.set(on * GRIT * silt, 1.5);
+    nodes.hours.set(hours, on * alive);
     // Rain is loudest right under the surface, so it does not make way for the waves.
     const wet = (on * rain * Math.exp(-depth / 14)) / underWaves(depth);
     nodes.rain.set(RAIN * wet, 1.5);

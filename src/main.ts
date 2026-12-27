@@ -20,6 +20,7 @@ import {
   type GameServices,
   type GameSystem,
   type Mount,
+  type AudioCueId,
   type Looming,
   type ItemDefinition,
   type PuzzleId,
@@ -61,6 +62,7 @@ import {
   Space,
   UnderVoice,
   WebAudio,
+  roarCues,
   PhotoVoice,
 } from './audio';
 import { DiscoveryEngine, Findings } from './discovery';
@@ -129,8 +131,11 @@ import { Builder } from './expedition/builder';
 import { habitatGround, keepOpen } from './expedition/habitat-ground';
 import { resettle, type Survey } from './expedition/resettle';
 import { Unstuck } from './expedition/unstuck';
+import { Chimes } from './expedition/chimes';
 import { HabitatSystem } from './expedition/habitat-system';
+import { Shudder } from './expedition/shudder';
 import { HomeWalls } from './expedition/home-walls';
+import { roofsOf } from './expedition/home-panes';
 import { HomePage } from './expedition/home-page';
 import { Reefs } from './expedition/reef';
 import { HomeWatch } from './expedition/home-watch';
@@ -158,7 +163,7 @@ import { FabricatorMenu } from './expedition/fabricator-menu';
 import { WallProjector } from './expedition/wall-projector';
 import { WindowSelf } from './expedition/window-self';
 import { Workshop } from './expedition/workshop';
-import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
+import { SurveyCraft, clearHull, craftOrigin, craftRoof } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
 import { ToolCell } from './expedition/tool-cell';
 import { LabPage } from './expedition/home-benches';
@@ -253,6 +258,7 @@ import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
+import { wetWeather } from './wet-weather';
 import { beatAnswers } from './beat-answers';
 import { OpenAir } from './open-air';
 import { StormSea } from './storm-sea';
@@ -1366,6 +1372,15 @@ async function boot(): Promise<void> {
     };
     const camp = new SurveyCraft(interaction, kit, open, still, BEAT);
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
+    const house = habitats;
+    const roars = (cue: AudioCueId) => roarCues.has(cue);
+    const chimes = new Chimes(kit.habitats, {
+      raised: (home) => house.raised(home),
+      looming: () => looming(),
+      hull: () => (vehicles?.piloted ? vehicles.hullAt : null),
+      roars,
+    });
+    habitats.chimes = chimes;
     const animals = new Map(
       content.bundle.creatures
         .filter((one) => !one.deprecated && drawable(one))
@@ -1793,7 +1808,9 @@ async function boot(): Promise<void> {
       }),
       new WhistledBack(() => followed()),
       camp,
+      chimes,
       habitats,
+      new Shudder(house, roars, still),
       vehicles,
       ...kinds,
       chase,
@@ -2521,10 +2538,11 @@ async function boot(): Promise<void> {
       const song = systems.find((system) => system instanceof Song);
       const stretches = [sea, deep, large, slopes];
       looming = () => stretches.flatMap((each) => each?.looming ?? []);
+      const wallsAt = (at: Vec3) =>
+        vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none';
       const { dread, systems: quiet } = quietSea(audio, services, ears, {
         stretches,
-        walls: (at) =>
-          vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
+        walls: wallsAt,
         caller: () => deep?.great?.far ?? Infinity,
         song: () => song?.heard ?? 0,
         remembered: (at) => closeCalls.fear(at),
@@ -2539,6 +2557,12 @@ async function boot(): Promise<void> {
         allRound(audio, services, {
           walls: (at) => !!vehicles?.piloted || !!cabs?.aboard || !!enclosureAt(kit, at),
           quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
+        }),
+        wetWeather(audio, services, {
+          walls: wallsAt,
+          underRock: () => ears.underRock,
+          panes: () => habitats?.weathered ?? [],
+          roofs: () => [craftRoof, ...roofsOf(kit.habitats, render.camera.position.toArray())],
         }),
         beatAnswers(
           audio,

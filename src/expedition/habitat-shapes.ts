@@ -263,6 +263,7 @@ const shapes: Readonly<Record<string, Shape>> = {
   mast: yard(0.6, 5.9),
   turbine: yard(1, 3.4),
   daylight: yard(0.7, 2.5),
+  chime: yard(0.45, 2.6),
   garden: fitting,
   galley: fitting,
   lab: fitting,

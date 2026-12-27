@@ -492,7 +492,9 @@ export class Dealings implements GameSystem {
         if (stoop.gap < 26 && coat.temper.mood === 'calm') coat.foe = p;
         if (stoop.gap < 26 && !one.took) {
           one.took = true;
-          cast.sing('turncoat_turn', coat.rover.position, 40);
+          cast.sing('turncoat_turn', coat.rover.position, 40, {
+            who: this.slopes.turncoats.indexOf(coat),
+          });
         }
         // All it finds behind the light is water.
         if (coat.bursts) stoop.sheer();

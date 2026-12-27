@@ -24,6 +24,7 @@ import {
   tapePlayer,
   vitrine,
 } from './habitat-furniture';
+import { chime } from './habitat-chime';
 import { bell, daylight, mast, pod, turbine } from './habitat-outposts';
 import { floorAt, HATCH, shapeOf, STOREY } from './habitat-shapes';
 import { showerFitting } from './shower';
@@ -1470,6 +1471,7 @@ const makers: Readonly<Record<string, () => Parts>> = {
   mast: () => mast(),
   turbine: () => turbine(),
   daylight: () => daylight(),
+  chime: () => chime(),
   garden,
   galley,
   lab,
