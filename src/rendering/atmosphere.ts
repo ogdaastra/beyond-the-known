@@ -124,6 +124,8 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
   const disc = { value: 1 };
   /** The same for what shines by it. Another world in front of the sun takes that away as well. */
   const shine = { value: 1 };
+  /** What is left round it then, for the surface to show to somebody below. */
+  const crown = { value: 0 };
   const low = { value: 0 };
   /** Which way whatever stands in front of the sun is, and the cosine of half its width. */
   const bite = { value: new Vector4(0, 1, 0, 2) };
@@ -352,6 +354,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
     sunlight,
     sunDirection,
     disc: shine,
+    crown,
     setMedium(medium: Medium) {
       underwater.value = medium === 'water';
       refresh();
@@ -391,6 +394,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
       const starry = Math.max(look.dark, 0.72 * smoothstep(eclipse, 0.72, 1)) * clear;
       disc.value = look.disc;
       shine.value = look.disc * (1 - eclipse);
+      crown.value = look.disc * smoothstep(eclipse, 0.8, 1);
       const { neighbour } = sky;
       if (neighbour && eclipse > 0) {
         bite.value.set(...neighbour.way, Math.cos(neighbour.size));

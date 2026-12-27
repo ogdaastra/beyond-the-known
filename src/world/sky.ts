@@ -715,7 +715,7 @@ export class Sky implements GameSystem, SkyService {
       return { seconds: left + TURN.clear, until: 'calm' };
     // Nobody sleeps on while it gets dark by day. They wake before there is much to be seen of it.
     const middle = passageAt(seconds) - seconds;
-    const wakes = [middle - 0.72 * HALF, middle - 0.15 * HALF].find((ahead) => ahead > 0);
+    const wakes = [middle - 0.72 * HALF, middle - 0.15 * HALF].find((ahead) => ahead > 15);
     return { seconds: Math.min(NAP, wakes ?? NAP), until: 'rested' };
   }
 

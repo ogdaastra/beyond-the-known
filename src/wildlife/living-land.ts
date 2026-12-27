@@ -320,6 +320,10 @@ export class LivingLand implements GameSystem {
     land.mist = sky?.mist ?? 0;
     land.morning =
       sky?.phase === 'dawn' || (sky?.seconds ?? 999) < 240 ? 1 - ease(high, 0.2, 0.4) : 0;
+    // It comes back as it does at the start of a day, and nobody down here knows that it is not one.
+    const along = sky?.neighbour?.along ?? 1;
+    if (along > 0 && along < 1)
+      land.morning = Math.max(land.morning, ease(along, 0, 0.12) * (1 - ease(along, 0.7, 1)));
     const wind = sky?.wind ?? 0.2;
     land.gale = Math.max(ease(wind, 0.42, 0.85), 0.85 * land.wet, 0.8 * (sky?.front ?? 0));
     land.omen = sky?.omen ?? 0;
