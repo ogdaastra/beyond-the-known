@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { closedAt, createEye, type Feeling, type Surroundings } from './eye';
-import { FADES, lasts, tender } from './retina';
+import { FADES, lasts, sears, tender } from './retina';
 
 const calm: Feeling = { fear: 0, bright: false, still: false };
 const water: Surroundings = { day: 1, open: 1, depth: 6, under: 0, lit: false };
@@ -94,6 +94,12 @@ describe('what bright light leaves in the eye', () => {
     expect(lasts(0)).toBe(0);
     expect(lasts(1)).toBeGreaterThan(2 * lasts(0.1));
     expect(lasts(1)).toBeLessThan(4 * FADES);
+  });
+
+  it('comes from the sun by day too, but not from a glance at it', () => {
+    expect(sears(0.3)).toBe(0);
+    expect(sears(0.9)).toBeGreaterThan(0.3);
+    expect(sears(2)).toBe(1);
   });
 
   it('needs an eye that is used to the dark', () => {

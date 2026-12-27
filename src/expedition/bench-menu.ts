@@ -253,8 +253,7 @@ export class BenchMenu implements GameSystem {
       detail: (key) => this.detail(works.plan(key, bench)),
       act: (key) => {
         const plan = works.plan(key, bench);
-        if (!plan || plan.pieces)
-          works.say('More of its broken pieces have to be scanned first.', 'denied');
+        if (!plan || plan.pieces) works.say('Scan more broken pieces of it first.', 'denied');
         else this.make(plan.recipe);
       },
       moved: () => {

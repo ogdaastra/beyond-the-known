@@ -14,7 +14,7 @@
     "id": "itm_fused_glass",
     "name": "Pane glass",
     "category": "component",
-    "description": "A thick clear pane, poured flat and cooled slowly.",
+    "description": "A thick clear pane for windows, flasks and lamps.",
     "stack": 20,
     "icon": "pane",
     "tint": "#bfeaf2"
@@ -44,7 +44,7 @@
     "id": "itm_alloy_plate",
     "name": "Flakeiron plate",
     "category": "component",
-    "description": "A rolled sheet with drilled edges, light for how strong it is.",
+    "description": "A strong, light sheet of metal. Rooms, tools and vehicle parts are made from it.",
     "stack": 20,
     "icon": "plate",
     "tint": "#aab7c4"
@@ -54,7 +54,7 @@
     "id": "itm_spar_lens",
     "name": "Spar lens",
     "category": "component",
-    "description": "Ground from a single windspar, with no bubbles or colour in it.",
+    "description": "A clear lens ground from windspar. For lamps, cutters and scanners.",
     "stack": 20,
     "icon": "lens",
     "tint": "#e4f8ff"

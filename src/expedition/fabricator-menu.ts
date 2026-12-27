@@ -13,7 +13,7 @@ import { el } from './el';
 import type { Bench, Expedition } from './expedition';
 import { hologram } from './hologram';
 import { icon } from './icons';
-import { describeEffects, describeModule } from './item-words';
+import { itemDoes } from './item-words';
 import { reasons } from './kit-menu';
 import { button } from './kit-parts';
 import { shelfSign } from './shelf-signs';
@@ -759,7 +759,7 @@ export class FabricatorMenu implements GameSystem {
     const { recipe } = plan;
     // One more of the same, made the same way. If there is not enough for it, it says so.
     const more = this.hurry > 0 && this.made?.result.item === key ? this.made : null;
-    if (plan.pieces) works.say('More of its broken pieces have to be scanned first.', 'denied');
+    if (plan.pieces) works.say('Scan more broken pieces of it first.', 'denied');
     else if (more) this.make(more);
     else if (this.elsewhere) this.make(recipe);
     else {
@@ -770,7 +770,8 @@ export class FabricatorMenu implements GameSystem {
         // There is something to choose. Pressed once more, it shuts.
         this.choosing = !opened;
         works.play('kit_move');
-        if (!opened) works.say(only ? 'Press one of the ways to make it.' : 'Nothing for it yet.');
+        if (!opened)
+          works.say(only ? 'Choose which materials to use.' : "You don't have the materials yet.");
       } else this.lack(plan);
     }
     this.draw();
@@ -828,9 +829,10 @@ export class FabricatorMenu implements GameSystem {
     const page = plan && this.page(plan);
     pane.replaceChildren(...(page ? [page] : []));
     this.next();
-    // Something that takes a lot has no room left for a description.
+    // Something that takes a lot is set closer, and goes without a description if that is not enough.
     const about = pane.querySelector('.fab-about');
-    if (about) page?.toggleAttribute('data-tight', about.scrollHeight > about.clientHeight);
+    for (const step of ['data-tight', 'data-bare'])
+      if (about) page?.toggleAttribute(step, about.scrollHeight > about.clientHeight);
     if (page && other && mayMove(pane))
       about?.animate(
         { opacity: [0.3, 1], translate: ['0.35em 0', '0'] },
@@ -841,13 +843,8 @@ export class FabricatorMenu implements GameSystem {
   private page(plan: Plan): HTMLElement {
     const { kit, works, bench } = this;
     const { item, recipe, state, pieces, key } = plan;
-    const { equipment, fits } = item;
     const held = kit.pack.count(item.id) + (bench?.storage.count(item.id) ?? 0);
-    const does = equipment
-      ? describeEffects(equipment.effects)
-      : fits
-        ? describeModule(fits.effects)
-        : [];
+    const does = itemDoes(kit, item);
     const mine = works.job?.recipe.result.item === key;
     const { count } = recipe.result;
     const several = plan.ways.length > 1 && !mine;

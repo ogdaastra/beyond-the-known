@@ -29,7 +29,7 @@ const COVERED = 1;
 /** What is left of a breath at the deepest place where it still works. */
 const LEAST = 0.25;
 /** The part of all their air that one breath from it is. Not quite what the wait for it costs. */
-const BREATH = 0.45;
+export const BREATH = 0.45;
 /** Metres round the horn, and over and under it, in which somebody gets the air. */
 const [ROUND, OVER, UNDER] = [1.7, 4, 0.9];
 /** Seconds in which the lid comes down, and the bag has filled again. */

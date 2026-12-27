@@ -10,8 +10,10 @@ import {
   Scene,
   ShaderMaterial,
   Vector2,
+  Vector3,
   Vector4,
   WebGLRenderTarget,
+  type PerspectiveCamera,
   type Texture,
   type WebGLRenderer,
 } from 'three';
@@ -26,6 +28,12 @@ export const [FADES, WANES] = [8, 0.03] as const;
 const LAMP = 6;
 /** Light covers its own mark. This much of it at most, and it takes this many seconds to come out. */
 const [COVERS, EMERGES] = [0.65, 0.9];
+/** The same for the sun, which is far stronger and needs no eye that is used to the dark. */
+const SUN = 3;
+/** How far from the middle of the sun it burns, in radians. White clouds and sand beside it do not. */
+const DISC = 0.075;
+/** Seconds into the sun that do nothing, and after which it burns as fast as it can. */
+const GLANCE = [0.4, 1.4] as const;
 /** Share of the strongest mark that a flash leaves in each second of it. */
 const FLASH = 5;
 
@@ -37,17 +45,25 @@ export interface Glare {
   readonly flash: number;
   /** How used to the dark they are. */
   readonly dark: number;
+  /** How much the sun dazzles them. */
+  readonly sun: number;
+  /** Which way the sun is. */
+  readonly way: Vector3;
 }
 
 /** How easily light burns itself in. By day, and in a lit room, it does not at all. */
 export const tender = (dark: number): number => MathUtils.smoothstep(dark, 0.3, 0.8);
+
+/** How fast the sun burns itself in after that many seconds of it. A glance does nothing. */
+export const sears = (stared: number): number => MathUtils.smoothstep(stared, ...GLANCE);
 
 /**
  * What bright light leaves behind in an eye that is used to the dark, in its own shape and where it
  * fell. It stays put when the head turns, because it is in the eye and not in the world. The picture
  * itself says what was bright, so a branch before a lamp is in the mark as well, and behind closed lids
  * or a hand there is nothing to add. It never springs up: it grows for as long as they look, and comes
- * out from under the light as they look away. By day none of this is drawn.
+ * out from under the light as they look away. By day only the sun is strong enough, for whoever keeps
+ * looking into it, and otherwise none of this is drawn.
  */
 export function createRetina() {
   const make = () =>
@@ -65,6 +81,10 @@ export function createRetina() {
     dt: { value: 0 },
     /** What a flash adds, what a lamp adds, and one texel. */
     adds: { value: new Vector4() },
+    /** Where the sun is in the picture, how much it adds, and one part of its reach there. */
+    sun: { value: new Vector4() },
+    /** How much of any other light covers a mark. By day there is too much of it. */
+    veils: { value: 1 },
   };
   const material = new ShaderMaterial({
     uniforms,
@@ -78,7 +98,8 @@ export function createRetina() {
       varying vec2 at;
       uniform sampler2D image, before;
       uniform float dt;
-      uniform vec4 adds;
+      uniform vec4 adds, sun;
+      uniform float veils;
       void main() {
         // The mark, and how much of it is still covered.
         vec2 was = texture2D(before, at).rg;
@@ -95,8 +116,11 @@ export function createRetina() {
         float light = dot(here, vec3(0.36, 0.54, 0.1));
         // A flash lights whole clouds, and the brightest of them are what stays.
         float flash = adds.x * smoothstep(0.68, 0.94, light);
-        float gain = flash + adds.y * smoothstep(0.78, 0.97, light);
-        float cover = max(was.g * exp(-dt / ${EMERGES.toFixed(2)}), ${COVERS.toFixed(2)} * smoothstep(0.78, 0.97, light));
+        float bright = smoothstep(0.78, 0.97, light);
+        vec2 off = (at - sun.xy) * vec2(adds.w / adds.z, 1.0) * sun.w;
+        float disc = sun.z > 0.0 ? bright * (1.0 - smoothstep(0.5, 1.0, length(off))) : 0.0;
+        float gain = flash + max(adds.y * bright, sun.z * disc);
+        float cover = max(was.g * exp(-dt / ${EMERGES.toFixed(2)}), ${COVERS.toFixed(2)} * max(disc, veils * bright));
         // It is too short to see anything grow, so all of its mark comes afterwards.
         cover = max(cover, min(1.0, flash * 2.0));
         gl_FragColor = vec4(min(1.0, mark + dt * gain), cover, 0.0, 1.0);
@@ -116,6 +140,9 @@ export function createRetina() {
   let left = 0;
   let since = 0;
   let flashed = 0;
+  /** Seconds that they have looked into the sun. It is forgotten as fast as it adds up. */
+  let stared = 0;
+  const spot = new Vector3();
 
   return {
     /** The marks, or null while there are none. */
@@ -123,15 +150,23 @@ export function createRetina() {
       return left > 0 && targets ? targets[0].texture : null;
     },
     clear() {
-      left = 0;
+      left = stared = 0;
     },
     /** Take in the picture that has just been finished. */
-    take(renderer: WebGLRenderer, image: Texture, dt: number, { flash, dark }: Glare): void {
+    take(
+      renderer: WebGLRenderer,
+      image: Texture,
+      dt: number,
+      { flash, dark, sun, way }: Glare,
+      camera: PerspectiveCamera,
+    ): void {
       const burns = tender(dark);
+      stared = MathUtils.clamp(stared + (sun > 0.5 ? dt : -dt), 0, GLANCE[1]);
+      const sunny = sun * sears(stared);
       flashed = Math.max(flashed, flash * burns);
       left -= dt;
       since += dt;
-      const adds = burns > 0;
+      const adds = burns > 0 || sunny > 0;
       if (since < EVERY || (!adds && left <= 0)) return;
       const step = Math.min(since, 0.1);
       since = 0;
@@ -156,6 +191,11 @@ export function createRetina() {
       uniforms.dt.value = step;
       uniforms.adds.value.set(flashed * FLASH, burns / LAMP, 1 / width, 1 / LINES);
       flashed = 0;
+      spot.copy(camera.position).add(way).project(camera);
+      // Half of the picture's height is the tangent of half of its angle.
+      const reach = DISC / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2));
+      uniforms.sun.value.set(0.5 + 0.5 * spot.x, 0.5 + 0.5 * spot.y, sunny / SUN, 1 / reach);
+      uniforms.veils.value = burns;
       renderer.setRenderTarget(next);
       renderer.render(scene, flat);
       renderer.setRenderTarget(target);
