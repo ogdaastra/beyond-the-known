@@ -135,6 +135,7 @@ export function earTest(
   async function judge(verdict: Verdict): Promise<void> {
     if (busy || !match) return;
     busy = true;
+    answers.setAttribute('aria-busy', 'true');
     match.judge(two[0], two[1], verdict);
     try {
       await ask();
@@ -142,6 +143,7 @@ export function earTest(
       fail();
     }
     busy = false;
+    answers.removeAttribute('aria-busy');
   }
 
   async function finish(best: Ears): Promise<void> {

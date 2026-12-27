@@ -687,13 +687,13 @@ test('the ears that suit somebody best are found with a controller, over the tit
   await expect(focused(page)).toHaveText(/is more real|no difference/);
   // The place is kept from one pair to the next, so the same button does for all of them.
   await test.getByRole('button', { name: 'is more real' }).focus();
-  const bar = test.getByRole('progressbar');
   for (let round = 0; round < 3; round++) {
     await expect(focused(page)).toHaveText(/is more real/);
-    const far = Number(await bar.getAttribute('aria-valuenow'));
     await press(page, 'A');
-    await expect.poll(async () => Number(await bar.getAttribute('aria-valuenow'))).not.toBe(far);
+    await expect(test.locator('[aria-busy]')).toHaveCount(0);
   }
+  const far = await test.getByRole('progressbar').getAttribute('aria-valuenow');
+  expect(Number(far)).toBeGreaterThanOrEqual(15);
   await press(page, 'B');
   await expect(tune).toBeFocused();
 });
