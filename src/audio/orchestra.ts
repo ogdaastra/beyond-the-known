@@ -181,7 +181,10 @@ export function sound(
     source.loopStart = LEAD;
     source.loopEnd = buffer.duration - SPARE;
   }
-  source.start(at, inside === undefined || !holds ? 0 : LEAD + inside * APART);
+  if (holds) source.start(at, inside === undefined ? 0 : LEAD + inside * APART);
+  // Chrome ends a fine recording that is slowed down after its own length, before it is over. It is
+  // over when there is no more of it, however long it is asked for.
+  else source.start(at, 0, (2 * buffer.duration) / rate);
   if (until !== undefined) source.stop(until);
   return source;
 }

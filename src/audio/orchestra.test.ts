@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { recordings } from './library';
 import { compose, type Mood } from './music-moods';
 import { needs } from './music-render';
-import { everyNote, nearest, Orchestra, type Part } from './orchestra';
+import { everyNote, nearest, Orchestra, sound, type Part } from './orchestra';
 import { hertzOf } from './recorded/music';
 
 it('has a recording of every note, and no recording that nobody plays', () => {
@@ -36,6 +36,18 @@ it('knows what a piece is played on before it begins', () => {
     expect(files.length).toBeLessThan(40);
     for (const file of files) expect(recordings.has(file), file).toBe(true);
   }
+});
+
+it('lets a note that is slowed down ring to its end', () => {
+  const started: number[][] = [];
+  const source = { playbackRate: { value: 1 }, start: (...when: number[]) => started.push(when) };
+  const ctx = { createBufferSource: () => source } as unknown as BaseAudioContext;
+  const buffer = { duration: 6 } as AudioBuffer;
+  sound(ctx, { buffer, rate: 0.8, holds: false }, 1);
+  sound(ctx, { buffer, rate: 0.8, holds: true }, 1, undefined, 0);
+  expect(started[0]?.[2]).toBeGreaterThan(6 / 0.8);
+  // One that goes round is never told when to end.
+  expect(started[1]).toHaveLength(2);
 });
 
 it('keeps a recording for as long as anybody plays from it', async () => {
