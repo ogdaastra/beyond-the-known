@@ -36,6 +36,7 @@ const near: readonly (readonly InputAction[])[] = [
   ['use_equipment'],
   ['jump', 'swim_up'],
   ['crouch', 'swim_down'],
+  ['hold_breath'],
 ];
 /** In the corner, once More has been pressed. */
 const more = {
@@ -43,7 +44,7 @@ const more = {
   helm: ['lamp', 'outside_view', 'quiet', 'horn', 'recharge'],
 } as const;
 /** Held on a keyboard. Both thumbs are busy here, so one tap begins it and the next one ends it. */
-const STAYS: ReadonlySet<InputAction> = new Set(['glance', 'quiet']);
+const STAYS: ReadonlySet<InputAction> = new Set(['glance', 'quiet', 'hold_breath']);
 
 /** How far a thumb pushes the stick: right and forward from -1 to 1, and all of it from 0 up. */
 export function pushed(dx: number, dy: number): readonly [right: number, on: number, far: number] {
@@ -131,10 +132,15 @@ export class TouchControls implements GameSystem {
         const use = !!verb && verb !== 'scan' && !blocked;
         this.buttons.get('interact')?.toggleAttribute('data-ready', use);
       }),
+      bus.on('player:breath-held', ({ held }) => {
+        if (!held) this.lift(this.buttons.get('hold_breath'));
+      }),
       bus.on('player:movement-mode-changed', ({ mode, previous }) => {
         if ((mode === 'piloting') === (previous === 'piloting')) return;
         for (const on of STAYS) this.lift(this.buttons.get(on));
         this.offer(mode === 'piloting' ? more.helm : more.foot);
+        // A vehicle has air of its own.
+        this.buttons.get('hold_breath')?.toggleAttribute('hidden', mode === 'piloting');
       }),
     );
   }

@@ -119,6 +119,13 @@ export interface GameEventMap {
     readonly breath: number;
     readonly phase: 'submerged' | 'low' | 'ascending' | 'recovering' | 'ready';
   };
+  /** They hold their breath, or breathe again: `lost` when it was more than they could do. */
+  'player:breath-held': {
+    readonly held: boolean;
+    readonly lost: boolean;
+    /** How much of the air in their chest is gone, from 0 to 1. */
+    readonly used: number;
+  };
   'interaction:focus-changed': {
     readonly target: EntityId | null;
     /** Null also for a target that needs no key. */

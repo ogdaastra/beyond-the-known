@@ -73,6 +73,10 @@
   --x: 0;
   --y: 0;
 }
+.touch-near > [data-does='hold_breath'] {
+  --x: 5.2;
+  --y: 1.8;
+}
 
 .touch-corner,
 .touch-more {
