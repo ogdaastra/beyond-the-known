@@ -19,8 +19,8 @@ export const FLIGHT: readonly InputAction[] = [
 /**
  * The same keys for somebody who flies by hand. Whatever flies the hull does nothing else for as
  * long. Of what lost its button on a controller, the scanner goes to the one for the outside view,
- * which is then held down instead of clicked, and the bracelet and the listening horn go where
- * nothing else works from a seat.
+ * which is then held down instead of clicked, and the bracelet goes where nothing else works
+ * from a seat.
  */
 export function inFlight(layout: Layout): Layout {
   const taken = new Set(FLIGHT.flatMap((action) => layout[action]));
@@ -28,11 +28,8 @@ export function inFlight(layout: Layout): Layout {
   const more: Partial<Record<InputAction, string>> = {};
   const view = layout.outside_view.find((code) => pad(code) && !taken.has(code));
   if (view && lost('scan')) more.scan = view + HELD_DOWN;
-  const spare = (from: InputAction) => layout[from].find((code) => pad(code) && !taken.has(code));
-  const wrist = spare('bare_hands');
+  const wrist = layout.bare_hands.find((code) => pad(code) && !taken.has(code));
   if (wrist && lost('glance')) more.glance = wrist;
-  const tool = spare('build');
-  if (tool && lost('use_equipment')) more.use_equipment = tool;
   const moved = new Set(Object.values(more));
   return Object.fromEntries(
     Object.entries(layout).map(([name, codes]) => {

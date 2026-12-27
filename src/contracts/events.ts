@@ -194,7 +194,6 @@ export interface GameEventMap {
   'equipment:changed': {
     readonly reserve: boolean;
     readonly light: boolean;
-    readonly receiver: boolean;
     readonly restored: boolean;
   };
   /** Items moved in or out of the player's own pack. `total` is what the pack now holds. */

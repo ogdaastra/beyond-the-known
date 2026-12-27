@@ -18,7 +18,7 @@ test('the upgraded tools draw only their own modules and revert on an older save
       const drawn = new Set<string>();
       const release: (() => void)[] = [];
       g.render.view.scene.traverse((mesh) => {
-        if (!['reserve-cell', 'lamp-housing', 'receiver-winding'].includes(mesh.name)) return;
+        if (!['reserve-cell', 'lamp-housing'].includes(mesh.name)) return;
         const original = mesh.onAfterRender.bind(mesh);
         mesh.onAfterRender = (...args) => {
           original(...args);
@@ -53,11 +53,7 @@ test('the upgraded tools draw only their own modules and revert on an older save
   await earn('dive_light');
   await expect.poll(draw, { timeout: 60000 }).toEqual(['lamp-housing']);
   await earn('dive_depth');
-  await earn('signal_range');
   await expect.poll(draw).toEqual(['lamp-housing', 'reserve-cell']);
-  await page.keyboard.down('f');
-  await expect.poll(draw).toEqual(['receiver-winding']);
-  await page.keyboard.up('f');
   await page.evaluate(() =>
     (window as Host).__BTK__?.persistence.load('main_slot_2' as SaveSlotId),
   );

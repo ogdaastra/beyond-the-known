@@ -63,7 +63,7 @@ region has to reach.
 | Trigger     | In the game (`29`) | Share of all | Count in all | What it is for                                                                      |
 | ----------- | -----------------: | -----------: | -----------: | ----------------------------------------------------------------------------------- |
 | `scan`      |                 17 |         ~52% |           94 | Primary field-kit observation on structures, geology, artifacts and wildlife        |
-| `listen`    |                  5 |         ~17% |           30 | Receiver audio telemetry (subterranean hum, echoes, flutes, chorus filaments)       |
+| `listen`    |                  5 |         ~17% |           30 | Things that are heard (subterranean hum, echoes, flutes, chorus filaments)          |
 | `read`      |                  2 |         ~13% |           24 | Wordless ratio markings, structural diagrams, celestial tables and inscriptions     |
 | `proximity` |                  3 |         ~10% |           18 | Vista reveals, horizon curvature, plaza emptiness, radial swells and cavity arrival |
 | `interact`  |                  2 |          ~8% |           14 | Direct physical mechanism observation (10 puzzles + 4 auxiliary world instruments)  |

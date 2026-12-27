@@ -28,7 +28,7 @@ const labels: Record<InputAction, string> = {
   swim_down: 'Swim down',
   interact: 'Interact',
   scan: 'Scan',
-  use_equipment: 'Use equipment',
+  use_equipment: 'Vehicle tool or course',
   camera: 'Camera in or out',
   shutter: 'Take a picture',
   journal: 'Findings',
@@ -644,7 +644,7 @@ export function createPauseMenu(
         const what = document.createElement('p');
         what.className = 'graphics-detail';
         what.id = 'hold-guide';
-        what.textContent = 'To scan, gather, listen, take apart or look at your wrist.';
+        what.textContent = 'To scan, gather, take apart or look at your wrist.';
         once.setAttribute('aria-describedby', what.id);
         currentGroup.append(what);
       }

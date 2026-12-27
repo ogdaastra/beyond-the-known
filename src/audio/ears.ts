@@ -9,7 +9,7 @@ import {
 import type { Both } from './two-ears';
 import type { WebAudio } from './web-audio';
 
-const { abs, exp, hypot, log, max, min } = Math;
+const { abs, cos, exp, hypot, log, max, min, sin } = Math;
 /** Asked anew each time, so that a test can say what comes. */
 const random = () => Math.random();
 const ramp = (n: number, from: number, to: number) => {
@@ -52,15 +52,14 @@ const [SWINGS, SETTLES] = [0.85, 0.8];
 const SHAKES = 0.45;
 
 /** Seconds under water for which both ears are as deaf as if they were full, and until they are used to it. */
-const ADAPTS = [2, 9] as const;
+const ADAPTS = [1.2, 5] as const;
 /** Seconds of a front crawl until somebody hears mostly themselves, and until that has gone again. */
 const TURNS_IN = 1.2;
 
 /** How far an ear shuts that a wave goes over, or that is down in the water while they swim. */
 const DIPPED = 0.92;
-/** Seconds between two small waves over an ear in a calm sea, and how long one stays there. */
-const SLAPS = [5, 12] as const;
-const LAPS = [0.16, 0.42] as const;
+/** Metres from the eye to either ear: out to its side, and down. */
+const [ASIDE, LOWER] = [0.1, 0.05];
 
 const SIDES = [0, 1] as const;
 const sideOf = (i: 0 | 1) => (i ? 1 : -1);
@@ -86,9 +85,8 @@ interface Ear {
   due: number;
   opens: number;
   draining: { stop(fade?: number): void } | null;
-  /** Down in the water now, from 0 to 1, and for how many seconds more a wave stands over it. */
+  /** Down in the water now, from 0 to 1. */
   dip: number;
-  under: number;
 }
 const ear = (): Ear => ({
   lodged: 0,
@@ -96,7 +94,6 @@ const ear = (): Ear => ({
   opens: Infinity,
   draining: null,
   dip: 0,
-  under: 0,
 });
 
 /**
@@ -135,7 +132,6 @@ export class Ears implements GameSystem {
   private swung = 0;
   private toSide = 0;
   private sloshIn = 0;
-  private slapIn: number = SLAPS[0];
   private blow = 0;
   private stuns = 0;
   /** The pressure inside, which they were last used to. */
@@ -293,40 +289,45 @@ export class Ears implements GameSystem {
     for (const one of this.sides) one.due -= SHAKES;
   }
 
-  /** At the surface with their face out: one ear goes down with each stroke, and waves find both. */
+  /**
+   * At the surface with their face out: one ear goes down with each stroke, and a wave that they see
+   * coming may reach both. Nothing ever shuts an ear by chance.
+   */
   private bob(dt: number, head: Bobbing | null): void {
     const { sides } = this;
     const afloat = !this.wet && head?.mode === 'swimming';
     const crawl = afloat ? head.crawl : 0;
-    if (afloat && crawl < 0.3) this.slapIn -= dt * (1 + 2.5 * this.chop);
-    else this.slapIn = max(this.slapIn, 2);
-    if (this.slapIn <= 0) {
-      this.slapIn = mix(...SLAPS, random());
-      const i = random() < 0.5 ? 0 : 1;
-      if (!sides[i].lodged) {
-        sides[i].under = mix(...LAPS, random());
-        this.within(i, 'ear_slap', 0.5 + 0.5 * max(random(), this.chop));
-      }
-    }
     for (const i of SIDES) {
       const one = sides[i];
-      one.under -= dt;
       const down = afloat ? crawl * ramp((i ? -1 : 1) * head.lean, 0.1, 0.5) : 0;
-      const to = max(down, afloat && one.under > 0 ? 1 : 0);
+      const wave = afloat ? this.washed(sideOf(i)) : 0;
+      const to = max(down, wave);
       const before = one.dip;
       // It is in there quickly, and takes a moment to run out.
       one.dip += (to - one.dip) * (1 - exp(-dt * (to > one.dip ? 18 : 8)));
-      if (down > 0.4 && before < 0.4 && one.dip >= 0.4 && !one.lodged)
-        this.within(i, 'ear_dip', 0.7 + 0.3 * random());
+      if (before < 0.4 && one.dip >= 0.4 && !one.lodged)
+        this.within(i, down > wave ? 'ear_dip' : 'ear_slap', 0.7 + 0.3 * random());
       if (one.dip < 0.004) one.dip = 0;
     }
     this.soaked += (crawl - this.soaked) * (1 - exp(-dt / TURNS_IN));
     if (!crawl && this.soaked < 0.01) this.soaked = 0;
   }
 
-  /** How rough the sea is where they are, from 0 to 1. */
-  private get chop(): number {
-    return min(1, this.services?.world.waves?.height ?? 0);
+  /** How far a wave stands over that ear, from 0 to 1. On a flat sea none ever does. */
+  private washed(side: -1 | 1): number {
+    const { services } = this;
+    if (!services?.world.waves?.height) return 0;
+    const { position, rotation } = services.render.camera;
+    const out = side * ASIDE;
+    return ramp(
+      services.world.sampleWater([
+        position.x + out * cos(rotation.y),
+        position.y - LOWER + out * sin(rotation.z),
+        position.z - out * sin(rotation.y),
+      ]).depth,
+      0,
+      0.05,
+    );
   }
 
   private look({ render, world }: GameServices): void {

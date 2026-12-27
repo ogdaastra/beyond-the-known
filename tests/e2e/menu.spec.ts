@@ -176,12 +176,8 @@ test('mouse look clears the corners but keeps captions and pause controls access
   await page.waitForFunction(() => document.pointerLockElement !== null);
   await expect(pause).toBeHidden();
   await expect(saves).toBeHidden();
-  await page.keyboard.down('f');
-  try {
-    await expect(page.locator('.hud-notifications')).toContainText('A pulse sounds.');
-  } finally {
-    await page.keyboard.up('f');
-  }
+  await page.keyboard.press('t');
+  await expect(page.locator('.hud-notifications')).toContainText('You whistle');
   await page.evaluate(() => {
     document.exitPointerLock();
   });
