@@ -223,7 +223,6 @@ const strikes: Record<DepositModel['material'], AudioCueId> = {
 };
 /** Some ways of working have a sound of their own, whatever the material. */
 const blows: Partial<Record<GatherMethod, AudioCueId>> = {
-  break: audioCueId('break_rock'),
   harvest: audioCueId('harvest_snip'),
   // Only without an arc. With one it burns.
   cut: audioCueId('harvest_snip'),

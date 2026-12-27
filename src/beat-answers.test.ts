@@ -24,7 +24,7 @@ function play(things: () => readonly Answerer[]) {
     {
       play: (cue, { volume = 1, pace = 1 } = {}) => {
         heard.push({ cue, at: clock.elapsed, loud: volume, pace });
-        return null;
+        return { stop: () => undefined };
       },
     },
     { clock, render: { camera } } as unknown as GameServices,

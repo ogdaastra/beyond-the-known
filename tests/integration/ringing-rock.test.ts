@@ -121,7 +121,6 @@ it('rings lower with every blow, cracks once, and only then comes apart', () => 
   const early = (fell ?? NaN) - (cracked ?? NaN);
   expect(early).toBeGreaterThan(0.35);
   expect(early).toBeLessThan(0.8);
-  expect(names).not.toContain('break_rock');
 });
 
 it('does not crack for somebody who lets go before', () => {

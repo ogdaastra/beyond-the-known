@@ -112,7 +112,6 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('gather_plant', { takes: takes('tools/plant', 3), gain: 0.35, vary: 0.08 }),
   cue('gather_grain', { takes: takes('tools/grain', 3), gain: 0.43, vary: 0.07 }),
   cue('item_gained', { takes: takes('tools/stow', 3), gain: 0.16, vary: 0.05, wet: true }),
-  cue('break_rock', { takes: takes('tools/pick', 4), gain: 0.24, vary: 0.06 }),
   // One ring for each sort of rock. Each kind plays it at a pace of its own: see `rock-rings.ts`.
   cue('rock_column', { takes: takes('tools/rock-column', 3), gain: 0.25, vary: 0.04 }),
   cue('rock_slate', { takes: takes('tools/rock-slate', 3), gain: 0.2, vary: 0.05 }),

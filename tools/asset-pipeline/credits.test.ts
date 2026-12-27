@@ -20,8 +20,8 @@ function checkCredits(markdown: string, files: string[]) {
     const path = asset?.match(/^`([^`]+)`$/)?.[1];
     if (!line.endsWith('|') || cells.length !== 4 || !path || !source || !author)
       throw new Error('Incomplete credit ' + line);
-    if (licence === 'CC0' || licence === 'Public domain') {
-      // Something made from several recordings names each of them.
+    // Something made from several recordings names each of them, and what each is free under.
+    if (licence?.split(' + ').every((each) => each === 'CC0' || each === 'Public domain')) {
       if (source.split(' + ').some((page) => !/^https:\/\/\S+$/.test(page) || !URL.canParse(page)))
         throw new Error('Missing source page for ' + path);
     } else if (licence !== 'Self-made') throw new Error('Unsupported licence for ' + path);

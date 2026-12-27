@@ -166,8 +166,7 @@ export function beatAnswers(
         if (since < after) rest.push(each);
         else if (quiet() < HUSH && loud > 0.02) {
           const cue = audioCueId(told.has(voice) ? `beat_${voice}_on` : `beat_${voice}`);
-          audio.play(cue, { position: at, volume: loud, pace });
-          told.add(voice);
+          if (audio.play(cue, { position: at, volume: loud, pace })) told.add(voice);
         }
       }
       due = rest;
