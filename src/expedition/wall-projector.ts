@@ -49,7 +49,7 @@ const [WIDE, HIGH] = sheetSize;
 const DENSITY = 0.78;
 /** Seconds for the light to come up out of its slot, and to sink back into it. */
 const [RISE, SINK] = [0.3, 0.2];
-/** A corner that is not this far before the eye, in metres, has no place in the view. */
+/** A corner that is not this far before the eye, in metres, has no place on the window. */
 const BEFORE = 0.12;
 /** How much of the view the sheet may fill before some of it counts as out of view. */
 const ROOM = 0.96;
@@ -236,19 +236,21 @@ export class WallProjector implements GameSystem {
     clip.multiplyMatrices(camera.projectionMatrix, back).multiply(root.matrixWorld).multiply(pose);
     const { elements: e } = clip;
     let [left, right, low, high] = [Infinity, -Infinity, Infinity, -Infinity];
-    let seen = true;
+    // Beside the machine some of it is behind them. The rest still hangs where it is.
+    let [some, all] = [false, true];
     for (const x of [0, WIDE])
       for (const y of [0, HIGH]) {
         const w = e[3] * x + e[7] * y + e[15];
-        seen &&= w > BEFORE;
+        some ||= w > BEFORE;
+        all &&= w > BEFORE;
         const across = (e[0] * x + e[4] * y + e[12]) / w;
         const up = (e[1] * x + e[5] * y + e[13]) / w;
         [left, right] = [Math.min(left, across), Math.max(right, across)];
         [low, high] = [Math.min(low, up), Math.max(high, up)];
       }
-    beyond[0] = seen ? lean(left, right) : 0;
-    beyond[1] = seen ? -lean(low, high) : 0;
-    canvas(seen ? { width: WIDE, height: HIGH, clip: e } : null, DENSITY);
+    beyond[0] = all ? lean(left, right) : 0;
+    beyond[1] = all ? -lean(low, high) : 0;
+    canvas(some ? { width: WIDE, height: HIGH, clip: e } : null, DENSITY);
   }
 
   dispose(): void {

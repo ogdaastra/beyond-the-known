@@ -36,8 +36,10 @@
   grid-template: minmax(0, 1fr) 1.6em / 9.6em 17.4em minmax(0, 1fr);
   gap: 0.35em 0.3em;
 }
+/* Its place is not known. Above the animation it comes up with, which holds on to its opacity. */
 .fabricator-menu:is([data-waiting], [data-astray]) {
-  opacity: 0;
+  opacity: 0 !important;
+  pointer-events: none;
 }
 [data-device='pad'] .fabricator-menu {
   cursor: none;
