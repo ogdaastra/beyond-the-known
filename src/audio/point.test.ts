@@ -1,13 +1,14 @@
 import { expect, it } from 'vitest';
-import { headOf, Point } from './point';
+import { headOf, lateness, Point } from './point';
 
 /** Just enough of a browser to see when a panner is turned, and what can be heard through it then. */
 function studio() {
   type Param = ReturnType<typeof param>;
-  const clock = { currentTime: 0 };
+  const clock = { currentTime: 0, sampleRate: 48000 };
   const param = () => {
     let level = 1;
     const plans: (readonly [at: number, value: number, ramp: boolean])[] = [];
+    const slides: (readonly [at: number, value: number, seconds: number])[] = [];
     return {
       get value() {
         return level;
@@ -15,9 +16,25 @@ function studio() {
       set value(next) {
         level = next;
       },
-      setValueAtTime: (value: number, at: number) => plans.push([at, value, false]),
+      setValueAtTime: (value: number, at: number) => {
+        plans.push([at, value, false]);
+        slides.push([at, value, 0]);
+      },
       linearRampToValueAtTime: (value: number, at: number) => plans.push([at, value, true]),
-      setTargetAtTime: (value: number) => (level = value),
+      setTargetAtTime: (value: number, at: number, seconds: number) => {
+        level = value;
+        slides.push([at, value, seconds]);
+      },
+      /** Where it has slid to. */
+      slid(time: number, first: number) {
+        let now = first;
+        for (const [i, [at, value, seconds]] of slides.entries()) {
+          if (at > time) break;
+          const until = Math.min(time, slides[i + 1]?.[0] ?? time);
+          now = seconds ? value + (now - value) * Math.exp((at - until) / seconds) : value;
+        }
+        return now;
+      },
       at(time: number) {
         let [now, since] = [level, 0];
         for (const [at, value, ramp] of plans) {
@@ -28,7 +45,7 @@ function studio() {
       },
     };
   };
-  const panners: { fade: Param | null; turned: number[] }[] = [];
+  const panners: { fade: Param | null; turned: number[]; ways: number[][]; holds: Param[] }[] = [];
   const node = () => ({
     gain: param(),
     to: null as unknown,
@@ -37,18 +54,42 @@ function studio() {
     },
     disconnect: () => undefined,
   });
+  /** The panner that is being wired up. */
+  const last = () => panners.at(-1);
   const context = Object.assign(clock, {
     createGain: node,
+    createChannelSplitter: node,
+    createChannelMerger: () => ({
+      ...node(),
+      connect(to: ReturnType<typeof node>) {
+        const made = last();
+        if (made) made.fade = to.gain;
+      },
+    }),
+    createDelay: () => {
+      const delayTime = param();
+      last()?.holds.push(delayTime);
+      return { ...node(), delayTime };
+    },
     createPanner: () => {
-      const made = { fade: null as Param | null, turned: [] as number[] };
+      const made = {
+        ...{ fade: null as Param | null, turned: [] as number[], holds: [] as Param[] },
+        ways: [[], [], []] as number[][],
+      };
       panners.push(made);
-      const axis = () => ({
-        set value(_: number) {
+      const axis = (i: number) => ({
+        set value(way: number) {
           made.turned.push(clock.currentTime);
+          made.ways[i]?.push(way);
         },
       });
       return {
-        ...{ positionX: axis(), positionY: axis(), positionZ: axis(), disconnect: () => undefined },
+        ...{
+          positionX: axis(0),
+          positionY: axis(1),
+          positionZ: axis(2),
+          disconnect: () => undefined,
+        },
         connect: (to: ReturnType<typeof node>) => (made.fade = to.gain),
       };
     },
@@ -92,4 +133,42 @@ it('is as loud as a panner would make it, and leaves a head that is still alone'
   point.place([0.1, 0, -4]);
   expect(point.input.gain.value).toBeCloseTo(0.5, 2);
   expect(panners).toHaveLength(1);
+});
+
+it('lets both panners reach an ear at the same moment while one takes over', () => {
+  const { clock, panners, context } = studio();
+  const facing = (turn: number) =>
+    headOf([0, 0, 0], [Math.sin(turn), 0, -Math.cos(turn)], [0, 1, 0]);
+  const point = new Point(context, 'HRTF', {} as AudioNode, facing(0), () => undefined);
+  point.toward([0, 0, -1]);
+  const samples = (i: number, ear: 0 | 1, time: number) => {
+    const { ways = [], holds = [] } = panners[i] ?? {};
+    const [x = 0, y = 0, z = 0] = ways.map((axis) => axis.at(-1));
+    return 48000 * (lateness([x, y, z])[ear] + (holds[ear]?.slid(time, 0.001) ?? NaN));
+  };
+  const heard = (i: number, time: number) => (panners[i]?.fade?.at(time) ?? 0) > 0.02;
+  let [both, before] = [0, 48];
+  // A quick look over the shoulder and back, at 60 frames a second.
+  for (let frame = 1; frame < 150; frame++) {
+    const now = (clock.currentTime = frame / 60);
+    point.turn(facing(2.4 * Math.sin(Math.min(1, frame / 120) * Math.PI)));
+    for (const ear of [0, 1] as const) {
+      const [one, other] = [samples(0, ear, now), panners[1] ? samples(1, ear, now) : NaN];
+      if (heard(0, now) && heard(1, now)) {
+        both++;
+        expect(Math.abs(one - other)).toBeLessThan(1.1);
+      }
+      if (ear) continue;
+      // It slides there, and never jumps.
+      const at = heard(0, now) ? one : other;
+      expect(Math.abs(at - before)).toBeLessThan(3);
+      before = at;
+    }
+  }
+  expect(both).toBeGreaterThan(40);
+  // Whoever looks ahead again hears it as it is, without anything between two samples.
+  for (const i of [0, 1])
+    if (heard(i, 3))
+      for (const ear of [0, 1] as const)
+        expect(48000 * (panners[i]?.holds[ear].slid(3, 0.001) ?? NaN)).toBeCloseTo(48, 1);
 });
