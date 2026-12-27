@@ -12,6 +12,7 @@ export type { Lure } from './neighbours';
 export type { Lamp, Sea } from './sea';
 export { sampledHerds } from './sampled-herds';
 export { SlopeLife } from './slope-life';
+export { Song, type Singing } from './song';
 export { Veils } from './veils';
 export { WindowLife, type WindowSenses } from './window-life';
 export { LivingLand, type LandSenses } from './living-land';
