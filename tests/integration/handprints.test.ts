@@ -1,12 +1,12 @@
 import { Vector3 } from 'three';
 import { beforeEach, expect, it } from 'vitest';
-import type { GameServices, GroundSample, RaycastHit, Vec3 } from '../../contracts';
-import { digits } from '../../player/arm-model';
-import { seam } from '../hollow/plan';
-import { HandPrints } from '.';
-import { keeps, old } from './plan';
-import { MOST, pack, Prints, unpack, type Print } from './prints';
-import { oldPads, ownPads, press, TILE } from './shape';
+import type { GameServices, GroundSample, RaycastHit, Vec3 } from '../../src/contracts';
+import { digits } from '../../src/player/arm-model';
+import { seam } from '../../src/world/hollow/plan';
+import { HandPrints } from '../../src/world/handprints';
+import { keeps, old } from '../../src/world/handprints/plan';
+import { MOST, pack, Prints, unpack, type Print } from '../../src/world/handprints/prints';
+import { oldPads, ownPads, press, TILE } from '../../src/world/handprints/shape';
 
 const inside: Vec3 = [seam.foot[0], seam.foot[1] + 1.5, seam.foot[2]];
 const print = (at: Vec3): Print => ({
