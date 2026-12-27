@@ -132,7 +132,8 @@ describe('a palm on rock', () => {
     game.run(11.6);
     expect(game.heard).toHaveLength(steps);
     game.about.shakers = [shaker(40, { feet: [[40, 0, 0]] })];
-    game.run(11.62);
+    game.run(11.66);
+    expect(game.heard.length).toBeGreaterThan(steps);
     expect(game.heard.at(-1)?.loud).toBeGreaterThan(game.heard[0]?.loud ?? 1);
   });
 
