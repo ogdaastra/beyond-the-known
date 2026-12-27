@@ -847,6 +847,10 @@ export class FirstPersonKit implements GameSystem {
       return this.options.hulls?.(from, way, hit?.distance ?? metres, groups) ?? hit;
     },
   };
+  /** Both of their hands as they feel for what is beside them, the left one first. */
+  get feels() {
+    return this.feeler.palms;
+  }
   /** Where their hands lie on something now. */
   get palms(): readonly { readonly at: Vector3; readonly normal: Vector3 }[] {
     return this.feeler.palms.filter(({ landed }) => landed);
