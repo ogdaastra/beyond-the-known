@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { glowAt } from '../expedition/beacons';
-import { wayTo } from './wrist';
+import { glowAt } from '../../src/expedition/beacons';
+import { wayTo } from '../../src/player/wrist';
 
 const eye = { x: 10, y: -5, z: 20 };
 const to = (x: number, y: number, z: number, yaw = 0) =>
