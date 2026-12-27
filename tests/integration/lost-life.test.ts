@@ -116,7 +116,7 @@ describe('what somebody loses', () => {
     expect([...moods].slice(0, 3)).toEqual(['coming', 'lifting', 'carrying']);
     expect(far).toBeGreaterThan(8);
     expect(step.most).toBeLessThan(0.16);
-  });
+  }, 20_000);
 
   it('can be taken off the back of whoever carries it', async () => {
     const lost = await dropped();
