@@ -370,8 +370,8 @@ export class WebAudio implements AudioService, GameSystem {
       bus.on('save:loaded', () => {
         this.score?.reset();
       }),
-      bus.on('audio:cue', ({ cue, position }) => {
-        this.play(cue, position ? { position } : {});
+      bus.on('audio:cue', ({ cue, position, pace }) => {
+        this.play(cue, { ...(position && { position }), ...(pace && { pace }) });
       }),
       bus.on('discovery:recorded', () => {
         this.play(audioCueId('journal_entry'));
@@ -795,7 +795,8 @@ export class WebAudio implements AudioService, GameSystem {
     const { vary = 0, carry = 1, loops } = manner(cue) ?? {};
     // Water carries the same blow as a duller, slower one.
     const medium = (real ? !real.wet : vary) && this.underwater ? 0.7 : 1;
-    const pace = (real?.speed ?? 1) * medium * (1 + vary * (2 * Math.random() - 1));
+    const asked = (real?.speed ?? 1) * (options.pace ?? 1);
+    const pace = asked * medium * (1 + vary * (2 * Math.random() - 1));
     const make = (speed: number) => {
       const source = ctx.createBufferSource();
       source.buffer = buffer;

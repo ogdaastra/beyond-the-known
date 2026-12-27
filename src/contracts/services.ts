@@ -839,6 +839,8 @@ export interface PlayOptions {
   readonly toward?: readonly Vec3[];
   readonly apart?: number;
   readonly volume?: number;
+  /** How fast it is played, and so how high. 1 is as it was recorded. */
+  readonly pace?: number;
   /** Hertz above which a wall lets none of it through. */
   readonly dull?: number;
   readonly loop?: boolean;
