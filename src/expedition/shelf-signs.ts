@@ -8,6 +8,7 @@ export const shelfSigns = {
   supplies: 'M9 3h6v3H9ZM10 6v3l-3 3v9h10v-9l-3-3V6M7 15h10',
   components: 'M7 7h10v10H7ZM10 10h4v4h-4ZM9 7V3m6 4V3M9 21v-4m6 4v-4M3 9h4m-4 6h4m10-6h4m-4 6h4',
   machine: 'M4 5h16v14H4ZM4 9h16M8 5v4m8-4v4M8 13h8M8 16h5',
+  photos: 'M3 6h18v13H3ZM3 16l5-5 4 4 3-3 6 5M16.500 8.500a1 1 0 1 0 .1 0Z',
   fragments: 'M4 5h7l-2 5 3 3-3 6H4ZM14 5h6v14h-7l3-6-3-3Z',
   manta: 'M12 6q3 3 10 5-6 1-8 4l-2 5-2-5q-2-3-8-4 7-2 10-5ZM10.500 11h3',
   strider: 'M3 14V9h10l4 3h4v2ZM7 15a3 3 0 1 0 .1 0ZM17 15a3 3 0 1 0 .1 0ZM6 9V6h5v3',

@@ -25,8 +25,6 @@ const photoSchema = z.object({
   depth: z.number().min(0),
   /** The find that is in it, for its name. */
   find: z.string().optional(),
-  /** Where in the picture the beat came from, and how much of it is there. */
-  beat: triple.optional(),
   /** Printed. Until then it is on the film. */
   printed: z.boolean(),
   /** Without it, a print is in the sleeve. */

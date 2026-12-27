@@ -66,7 +66,13 @@ function body(s: Smith): void {
   // Ribs in the hide, where thumbs would slip, and the clip that shuts the back.
   for (const side of [-1, 1])
     for (let i = 0; i < 5; i++)
-      s.box(black, [0.0022, 0.03, 0.0024], [side * (0.03 + i * 0.0058), -0.002, 0.0266], undefined, 0.001);
+      s.box(
+        black,
+        [0.0022, 0.03, 0.0024],
+        [side * (0.03 + i * 0.0058), -0.002, 0.0266],
+        undefined,
+        0.001,
+      );
   s.box(brushed(0xb4bfc2), [0.03, 0.011, 0.0044], [0, -0.004, 0.0285], undefined, 0.0018);
   s.rod(chrome, 0.0026, 0.026, [0, 0.0035, 0.0292], [0, 0, HALF]);
 }
@@ -92,7 +98,13 @@ function lens(s: Smith): void {
     // Knurls all round it, for fingers in gloves.
     for (let i = 0; i < 28; i++) {
       const a = (i / 28) * TAU;
-      s.box(black, [0.0028, 0.0024, 0.013], [cos(a) * 0.0268, sin(a) * 0.0268, -0.041], [0, 0, a + HALF], 0.001);
+      s.box(
+        black,
+        [0.0028, 0.0024, 0.013],
+        [cos(a) * 0.0268, sin(a) * 0.0268, -0.041],
+        [0, 0, a + HALF],
+        0.001,
+      );
     }
     barrel(s, orange, [
       [0.0215, 0.0505],
@@ -115,7 +127,15 @@ function lens(s: Smith): void {
     s.ball(glass(0x9fd6e6, 0.03), [0.0214, 0.0214, 0.0105], [0, 0, -0.0545]);
     // A knob on either side: how far, and how much light.
     for (const side of [-1, 1]) {
-      s.rod(navy, [0.0074, 0.0066], 0.0095, [side * 0.0345, 0, -0.041], [0, 0, side * -HALF], 0.0014, 24);
+      s.rod(
+        navy,
+        [0.0074, 0.0066],
+        0.0095,
+        [side * 0.0345, 0, -0.041],
+        [0, 0, side * -HALF],
+        0.0014,
+        24,
+      );
       s.rod(brass, 0.0032, 0.0022, [side * 0.0398, 0, -0.041], [0, 0, side * -HALF], 0.0006);
     }
   });
@@ -142,7 +162,10 @@ function tray(s: Smith): void {
       const line: Pair[] = [[0, -0.0465]];
       // A hollow for each finger.
       for (let i = 0; i <= 32; i++)
-        line.push([t + 0.0011 * cos((i / 32) * 4 * TAU) - (i % 32 ? 0 : 0.0022), -0.0465 + (i / 32) * 0.093]);
+        line.push([
+          t + 0.0011 * cos((i / 32) * 4 * TAU) - (i % 32 ? 0 : 0.0022),
+          -0.0465 + (i / 32) * 0.093,
+        ]);
       s.lathe(dark, [...line, [0, 0.0465]], undefined, undefined, 36);
       s.rod(orange, t + 0.0022, 0.0052, [0, 0.0482, 0], undefined, 0.0014, 36);
       s.rod(ivory, [t + 0.0012, t - 0.0042], 0.009, [0, 0.055, 0], undefined, 0.0034, 36);
@@ -272,8 +295,7 @@ export function snapperLever(s: Smith): void {
 export function snapperVial(s: Smith): void {
   s.unit = 0.02;
   s.rod(glass(0xc8f07a, 0.05), 0.0046, 0.036, undefined, [0, 0, HALF], 0.0014, 24);
-  for (const side of [-1, 1])
-    s.ring(black, 0.00475, 0.00032, [side * 0.0062, 0, 0], [0, 0, HALF]);
+  for (const side of [-1, 1]) s.ring(black, 0.00475, 0.00032, [side * 0.0062, 0, 0], [0, 0, HALF]);
 }
 
 /** The whole of it, for the bodger to print. */

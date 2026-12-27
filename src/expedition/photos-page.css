@@ -1,0 +1,55 @@
+/* A picture on its card, wherever a menu shows one. */
+.item-icon.photo-icon {
+  display: block;
+  aspect-ratio: 4 / 3;
+  width: 4.1em;
+  height: auto;
+  object-fit: cover;
+  background: rgb(3 34 62 / 40%);
+  border: 0.16em solid #f2ede0;
+  border-radius: 1px;
+  box-shadow: 0 0.1em 0.35em rgb(2 20 36 / 45%);
+}
+.fab-tile > .item-icon.photo-icon,
+[data-full] .fab-tile > .item-icon.photo-icon {
+  width: 4em;
+  height: auto;
+}
+[data-full] .fab-tile > .item-icon.photo-icon {
+  width: 3em;
+}
+.fab-title > .item-icon.photo-icon,
+.bench-menu .kit-title > .item-icon.photo-icon {
+  box-sizing: border-box;
+  width: 3.1em;
+  height: auto;
+}
+
+/* The page of the jotter. */
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.6em, 1fr));
+  gap: 0.4em;
+}
+.kit-menu .photo-cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: auto;
+  padding: 0.4em;
+}
+.photo-cell > .item-icon.photo-icon {
+  width: 100%;
+}
+.kit-menu .kit-detail .photo-title {
+  display: block;
+  & > .item-icon.photo-icon {
+    box-sizing: border-box;
+    width: 100%;
+    max-height: none;
+    margin-bottom: 0.5em;
+    border-width: 0.4em 0.4em 1.1em;
+  }
+  & > small {
+    display: block;
+  }
+}

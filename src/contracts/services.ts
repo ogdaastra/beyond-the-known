@@ -635,6 +635,10 @@ export type InputAction =
   | 'interact'
   | 'scan'
   | 'use_equipment'
+  /** Take the camera out, or put it away. */
+  | 'camera'
+  /** Take the picture that stands in its finder. */
+  | 'shutter'
   | 'journal'
   | 'inventory'
   | 'lamp'

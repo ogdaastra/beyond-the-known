@@ -111,6 +111,8 @@ interface Slipway {
   changed(): void;
   /** The player is in one of them, where there is nothing to build on. */
   aboard?(): boolean;
+  /** Its key was pressed. Asked for where a button is shared, and nothing answers it for a moment. */
+  called?(): boolean;
   /** What the key is for where they look: something else to use, only a find to scan, or nothing. */
   focus?(): 'use' | 'scan' | null;
   /** Show what can be built. */
@@ -323,7 +325,7 @@ export class Builder implements GameSystem {
     const { input } = services;
     const { kit, slipway } = this;
     const menu = !!this.root.querySelector(MENU);
-    if (!menu && input.wasPressed('build')) {
+    if (!menu && (slipway.called?.() ?? input.wasPressed('build'))) {
       if (kit.buildReach) kit.putAwayBuilder();
       else {
         const refusal = this.takeOut();

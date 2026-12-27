@@ -42,6 +42,7 @@ const BUSY: readonly InputAction[] = [
   'inventory',
   'journal',
   'build',
+  'camera',
 ];
 /** What says that a job is over, or that it cannot be done. */
 const ENDS: ReadonlySet<string> = new Set(['denied', 'sample_done']);

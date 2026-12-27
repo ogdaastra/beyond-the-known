@@ -97,9 +97,7 @@ const rollSchema = z.object({
 /** The pictures that a save speaks of. */
 function namesIn(save: unknown): string[] {
   const found = rollSchema.safeParse(save);
-  return found.success
-    ? found.data.sections.photos.data.photos.map(({ picture }) => picture)
-    : [];
+  return found.success ? found.data.sections.photos.data.photos.map(({ picture }) => picture) : [];
 }
 
 /** A picture may be in no save for this long: it was only just taken, or is on its way there. */

@@ -30,7 +30,7 @@ import { tabIcon } from './tab-icons';
 import { vitals, type Vital } from './vitals';
 import './kit-menu.css';
 
-type Page = 'pack' | 'materials' | 'findings' | 'build';
+type Page = 'pack' | 'materials' | 'findings' | 'photos' | 'build';
 /** What it can be opened on. The list of homes is one of the findings. */
 export type KitTab = Page | 'homes';
 type Place = 'pack' | 'locker' | 'worn' | 'bay';
@@ -130,6 +130,7 @@ const tabNames: Record<Page, string> = {
   pack: 'Pack',
   materials: 'Materials',
   findings: 'Findings',
+  photos: 'Photos',
   build: 'Build',
 };
 /** What the slider has on it when nothing else was asked for. */
@@ -318,7 +319,7 @@ export class KitMenu implements GameSystem {
         else this.close();
       } else {
         if (called === 'findings') this.findings?.catchUp();
-        this.turn(OWN, called);
+        this.turn(this.own, called);
       }
       return;
     }
@@ -414,6 +415,12 @@ export class KitMenu implements GameSystem {
     this.strip.style.setProperty('--count', String(pages.length));
   }
 
+  /** Everything that was photographed. It has no page before there is something on it. */
+  photos: (KitPage & { readonly any: boolean }) | null = null;
+  private get own(): readonly Page[] {
+    return this.photos?.any ? [...OWN, 'photos'] : OWN;
+  }
+
   /** Something has hold of their hands, and nothing opens now. */
   busy: () => boolean = () => false;
   /** Takes the habitat builder in hand, or says why not. main.ts says how. */
@@ -453,7 +460,7 @@ export class KitMenu implements GameSystem {
     // The modal must exist before the pointer is released, or the pause menu takes over.
     dialog.showModal();
     this.sheet.wait();
-    this.arrange(tab === 'build' ? ['build'] : OWN);
+    this.arrange(tab === 'build' ? ['build'] : this.own);
     if (document.pointerLockElement) {
       // The browser reports this a moment later. Closing before then would look like lost
       // focus, and the pause menu would come up.
@@ -988,6 +995,11 @@ export class KitMenu implements GameSystem {
             'Use',
             () => {
               const refusal = this.useItem(item);
+              // It is in their hands now, which this is in the way of.
+              if (!refusal && item.use?.camera) {
+                this.close();
+                return;
+              }
               this.say(refusal ?? `${item.name} used.`, refusal ? 'denied' : undefined);
               this.draw();
             },
@@ -1052,8 +1064,8 @@ export class KitMenu implements GameSystem {
   private lent(): Node[] {
     const { tab, building } = this;
     const host = this.lend();
-    const page =
-      tab === 'materials' ? this.materials : tab === 'findings' ? this.findings : building;
+    const pages = { materials: this.materials, findings: this.findings, photos: this.photos };
+    const page = tab === 'pack' || tab === 'build' ? building : pages[tab];
     return (host && page?.nodes(host)) ?? [];
   }
 

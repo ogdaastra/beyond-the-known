@@ -14,12 +14,15 @@ import {
   Quaternion,
   ShaderMaterial,
   Vector3,
+  type Texture,
 } from 'three';
 import { SYSTEM_ORDER, type GameServices, type GameSystem, type Vec3 } from '../contracts';
 import { bedAt, bedRoom, bedWide, dockAt, railAt } from './fabricator-shape';
 import { Forge } from './forge';
 import type { Frame } from './moving-room';
 import { unpack } from './packed';
+import type { Loan } from './darkroom';
+import { PHOTO } from './printed/photo';
 import { laying, printSkins } from './printed/print-skin';
 import type { PrintReply, PrintRequest } from './printed/printing.worker';
 
@@ -94,6 +97,8 @@ function blank(): BufferGeometry {
 class Print {
   readonly root = new Group();
   readonly laid = laying();
+  /** Gives back the picture that is on it. */
+  give: (() => void) | null = null;
   height = 0.3;
   half: readonly [number, number] = [0.15, 0.1];
   passes = 8;
@@ -130,8 +135,24 @@ class Print {
     this.root.rotation.y = Math.PI / 2 + turned;
   }
 
+  /** What is on a photo. It may come a little after the card. */
+  show(picture: Texture | null): void {
+    this.laid.picture.value = picture;
+    const { defines, material } = {
+      material: this.solid.material,
+      defines: this.solid.material.defines,
+    };
+    if ('PICTURED' in defines === !!picture) return;
+    if (picture) defines['PICTURED'] = 1;
+    else delete defines['PICTURED'];
+    material.needsUpdate = true;
+  }
+
   empty(passes: number, item: string): void {
     this.to('laid');
+    this.give?.();
+    this.give = null;
+    this.show(null);
     this.ready = false;
     this.passes = passes;
     const { root, laid } = this;
@@ -167,6 +188,7 @@ class Print {
   }
   dispose(): void {
     this.clean();
+    this.give?.();
     this.solid.material.dispose();
     this.clear.material.dispose();
   }
@@ -331,7 +353,11 @@ export class Printer implements GameSystem, Prints {
   private readonly spot = new Vector3();
   private readonly turn = new Quaternion();
 
-  constructor(private readonly still: () => boolean) {}
+  constructor(
+    private readonly still: () => boolean,
+    /** What is on a card, by the name that a bench has for it. Null if it is no photo. */
+    private readonly photo: (item: string) => Loan | null = () => null,
+  ) {}
 
   init(services: GameServices): void {
     this.services = services;
@@ -390,7 +416,14 @@ export class Printer implements GameSystem, Prints {
     if (!plate) return;
     this.now.empty(passesIn(seconds), item);
     this.job = { seconds, done: 0 };
-    this.fetch()?.postMessage({ id: ++this.asked, item } satisfies PrintRequest);
+    const { now } = this;
+    const loan = this.photo(item);
+    const id = ++this.asked;
+    now.give = loan?.give ?? null;
+    void loan?.texture.then((texture) => {
+      if (id === this.asked && this.now === now) now.show(texture);
+    });
+    this.fetch()?.postMessage({ id, item: loan ? PHOTO : item } satisfies PrintRequest);
   }
 
   reach(done: number): void {

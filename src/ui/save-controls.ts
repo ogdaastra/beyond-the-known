@@ -31,7 +31,10 @@ export function createSaveSystem(
   root: HTMLElement,
   fallback: SaveSlotId,
   title?: StartMenu,
-  files: SaveFiles = { pack: (json) => Promise.resolve(json), unpack: (data) => Promise.resolve(data) },
+  files: SaveFiles = {
+    pack: (json) => Promise.resolve(json),
+    unpack: (data) => Promise.resolve(data),
+  },
 ): SaveSystem {
   let slot = title ? preferredSlot(title, fallback) : fallback;
   const panel = document.createElement('details');

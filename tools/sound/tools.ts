@@ -15,8 +15,7 @@ const shelves = {
   Red_Library_Air_Industry: 'https://ia601600.us.archive.org/6/items/Red_Library_Air_Industry',
   Red_Library_Bells_Horns_Whistles:
     'https://ia600404.us.archive.org/6/items/Red_Library_Bells_Horns_Whistles',
-  Red_Library_Communications:
-    'https://ia600905.us.archive.org/3/items/Red_Library_Communications',
+  Red_Library_Communications: 'https://ia600905.us.archive.org/3/items/Red_Library_Communications',
   Red_Library_Creaks: 'https://ia601609.us.archive.org/22/items/Red_Library_Creaks',
   Red_Library_Fire: 'https://ia601609.us.archive.org/8/items/Red_Library_Fire',
   Red_Library_Foley_Props_1: 'https://ia601603.us.archive.org/32/items/Red_Library_Foley_Props_1',
