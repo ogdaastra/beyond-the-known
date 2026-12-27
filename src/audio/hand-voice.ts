@@ -49,8 +49,11 @@ interface Arm {
  * that it is lifted there is nothing any more, not even the rest of a thud that has begun.
  */
 export class HandVoice implements SoundLayer {
-  /** It reaches the ear from the inside, and water in there makes it louder. */
-  readonly bus = 'bones';
+  /**
+   * It reaches the ear from the inside, and nothing stands in its way. Their own breath and blood step
+   * back when they shut their eyes to listen (`bones`), but this is what they are listening for.
+   */
+  readonly bus = 'canal';
   private context: AudioContext | null = null;
   private library: Library | null = null;
   private arm: Arm | null = null;
