@@ -38,6 +38,15 @@ it('honours the OS preference and applies sensitivity and inversion to mouse loo
   stick.fill(0);
 });
 
+it('flies by hand in a game from before there was a choice, and keeps the choice after it', () => {
+  const settings = setup();
+  const provider = settings.provider(() => {});
+  const { flying, ...older } = provider.capture();
+  expect(flying).toBe('pull');
+  expect(provider.parse(older).flying).toBe('pull');
+  expect(provider.parse({ ...older, flying: 'look' }).flying).toBe('look');
+});
+
 it('gives the buttons of a controller to the keys of an older save', () => {
   const settings = setup();
   const provider = settings.provider(() => {});

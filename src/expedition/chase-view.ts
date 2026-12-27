@@ -24,6 +24,11 @@ export interface Outside {
   readonly round?: number;
   /** It is steered by looking, so the camera stays behind the look and not behind the craft. */
   readonly aims?: boolean;
+  /**
+   * It is flown by hand and can lie any way up. The camera goes behind it wherever its nose points,
+   * right over the top as well, and the look counts from straight ahead in the seat.
+   */
+  readonly flown?: boolean;
   /** The cameras on it, in the order in which the pilot goes through them. */
   readonly cameras?: readonly Lookout[];
   /** It is held up to be looked at, whether or not anybody is at its controls. */
@@ -56,6 +61,11 @@ const SWING = 3.6;
 /** Degrees that the view widens by at speed, and the share of the craft's lean that it takes on. */
 const WIDEN = 9;
 const BANK = 0.32;
+/**
+ * Behind one that is flown by hand: how fast it follows the nose round, how fast the horizon comes
+ * level again after that, and the radians below and above the craft that it goes to at most.
+ */
+const [TRAIL, RIGHTS, STEEP] = [4.6, 1.8, Math.PI / 2];
 /** Radians below and above the craft that the camera can be sent to with the mouse. */
 const [LOWEST, HIGHEST] = [-0.3, 1.3];
 /** Radians to go round and up by, nearest first, when there is hardly any room behind the craft. */
@@ -164,6 +174,11 @@ export class ChaseView implements GameSystem {
   private readonly aside = new Vector3();
   private readonly spot = new Vector3();
   private readonly turn = new Quaternion();
+  /** How the camera lies behind a craft that is flown by hand, before the pilot looks round. */
+  private readonly trail = new Quaternion();
+  private readonly spin = new Quaternion();
+  private readonly up = new Vector3(0, 1, 0);
+  private flown = false;
   private readonly angles = new Euler(0, 0, 0, 'YXZ');
   private readonly from: Triple = [0, 0, 0];
   private readonly along: Triple = [0, 0, 0];
@@ -335,19 +350,27 @@ export class ChaseView implements GameSystem {
     }
     was.copy(position);
     focus.copy(position).add(lag);
-    focus.y += craft.look;
 
     // The pilot's look goes round the craft, from wherever its own heading has brought the camera.
-    angles.setFromQuaternion(this.services?.render.camera.quaternion ?? turn, 'YXZ');
     const { pose } = craft;
+    const eyes = this.services?.render.camera.quaternion ?? turn;
+    const base = Math.atan2(craft.up - craft.look, back);
+    const flown = !!craft.flown && !pose;
+    if (flown) this.astern(turn, eyes, base, still || fresh || !this.flown ? null : dt);
+    else {
+      this.up.copy(Y);
+      angles.setFromQuaternion(eyes, 'YXZ');
+    }
+    this.flown = flown;
+    focus.addScaledVector(this.up, craft.look);
     this.bulk = pose?.bulk ?? 0;
     const yaw = pose
       ? this.heading + pose.round
-      : craft.aims
+      : craft.aims || flown
         ? angles.y
         : this.heading + (craft.round ?? 0) + wrap(angles.y - heading);
     const reach = Math.hypot(back, craft.up - craft.look);
-    const slope = pose?.over ?? Math.atan2(craft.up - craft.look, back) - angles.x;
+    const slope = pose?.over ?? base - angles.x;
     const [aside, above] = this.choose(physics, yaw, slope, reach);
     if (fresh) {
       this.dodge = aside;
@@ -378,6 +401,37 @@ export class ChaseView implements GameSystem {
     this.clear += (free - this.clear) * (fresh ? 1 : ease(rate, dt));
     this.clear = Math.min(this.clear, straight);
     this.reach(round, rise, reach * this.clear);
+  }
+
+  /**
+   * Behind a craft that is flown by hand, wherever its nose points. The horizon stays level while
+   * it rolls, and goes over the top with it in a loop. Leaves the way round in `angles`, as a look
+   * over the ground would, and which way is up in `up`. Without a time it is there at once.
+   */
+  private astern(hull: Quaternion, eyes: Quaternion, base: number, dt: number | null): void {
+    const { angles, aside, spin, trail, turn, up, way } = this;
+    if (dt === null) {
+      angles.setFromQuaternion(hull, 'YXZ').z = 0;
+      trail.setFromEuler(angles);
+    } else {
+      way.set(0, 0, -1).applyQuaternion(hull);
+      spin.setFromUnitVectors(aside.set(0, 0, -1).applyQuaternion(trail), way);
+      trail.premultiply(turn.identity().slerp(spin, ease(TRAIL, dt)));
+      // On its back it may be half way round a loop, so nothing is righted until it is not.
+      const upright = MathUtils.clamp(2 * up.set(0, 1, 0).applyQuaternion(hull).y, 0, 1);
+      // Straight up from its back, had it no lean, as the camera sees that.
+      const level = aside.copy(Y).addScaledVector(way, -way.y);
+      const steep = level.length();
+      level.applyQuaternion(turn.copy(trail).invert());
+      const share = ease(RIGHTS * upright * steep, dt);
+      trail.multiply(turn.setFromAxisAngle(up.set(0, 0, 1), -Math.atan2(level.x, level.y) * share));
+    }
+    // From there the pilot looks round, as far as they do in the seat.
+    angles.setFromQuaternion(turn.copy(hull).invert().multiply(eyes), 'YXZ').z = 0;
+    spin.setFromEuler(angles).premultiply(trail);
+    up.set(0, 1, 0).applyQuaternion(spin);
+    way.set(0, Math.sin(base), Math.cos(base)).applyQuaternion(spin);
+    angles.set(base - Math.asin(MathUtils.clamp(way.y, -1, 1)), Math.atan2(way.x, way.z), 0);
   }
 
   /** Up close the craft would hide all that lies ahead, so the camera looks past its shoulder. */
@@ -442,7 +496,8 @@ export class ChaseView implements GameSystem {
 
   /** From the craft to where the camera would be, into `at` and `way`. */
   private reach(yaw: number, slope: number, metres: number): void {
-    const rise = MathUtils.clamp(slope, LOWEST, HIGHEST);
+    const [low, high] = this.flown ? [-STEEP, STEEP] : [LOWEST, HIGHEST];
+    const rise = MathUtils.clamp(slope, low, high);
     this.way.set(Math.sin(yaw) * Math.cos(rise), Math.sin(rise), Math.cos(yaw) * Math.cos(rise));
     this.at.copy(this.focus).addScaledVector(this.way, metres);
   }
@@ -511,10 +566,11 @@ export class ChaseView implements GameSystem {
     this.leave(camera);
     const t = smooth(this.gone);
     camera.position.copy(at);
-    camera.up.copy(Y);
+    camera.up.copy(this.up);
     // From close by, looking down at the craft after every such step would throw the view about.
     const nod = pose ? 0 : (at.y - level) * (1 - MathUtils.smoothstep(this.clear, 0.25, 0.7));
     camera.lookAt(spot.copy(focus).setY(focus.y + nod));
+    camera.up.copy(Y);
     turn.setFromAxisAngle(spot.set(0, 0, 1), this.bank);
     camera.quaternion.multiply(turn);
     if (pose) {

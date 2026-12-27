@@ -1443,6 +1443,10 @@ async function boot(): Promise<void> {
         lamp: () => !!gear.shining,
         palms: () => hands?.palms ?? [],
       },
+      () => {
+        const { flying, invertY } = settings.values;
+        return { hand: flying !== 'look', push: flying === 'push', upended: invertY };
+      },
     );
     habitats.harbour = vehicles;
     deposits = new Deposits(interaction, kit, still);

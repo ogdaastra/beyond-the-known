@@ -21,6 +21,7 @@ import type { GameServices, Handles } from '../contracts';
 import { HelmScreen, type Readings } from './helm-screen';
 import { HAND_COUNT, MantaDials } from './manta-dials';
 import { EyeShape, MantaEye, type EyeFrame } from './manta-eye';
+import type { Stick } from './manta';
 import { MantaHelm } from './manta-helm';
 import { cabinHalf, DUCTS, mantaParts, type MantaParts } from './manta-model';
 import { Pilot } from './pilot';
@@ -85,6 +86,10 @@ export interface HullFrame {
   /** Radians a second that the nose swings to port, and that it comes up. */
   readonly turning: number;
   readonly lifting: number;
+  /** And that its left wing goes down. */
+  readonly rolling?: number;
+  /** What the pilot does with the columns, when they fly it by hand. */
+  readonly stick?: Stick | null;
   /** Metres a second. */
   readonly speed: number;
   /** Where the wings are in waiting for a swell, from 1 up to -0.7 down, and how much of one they ride. */
@@ -401,6 +406,7 @@ export class MantaView {
   private effort = 0;
   private turning = 0;
   private lifting = 0;
+  private rolling = 0;
   private rise = 0;
   private aside = 0;
 
@@ -468,9 +474,10 @@ export class MantaView {
     this.effort += (frame.load - this.effort) * ease(1.3);
     this.turning += (frame.turning - this.turning) * ease(4);
     this.lifting += (frame.lifting - this.lifting) * ease(4);
+    this.rolling += ((frame.rolling ?? 0) - this.rolling) * ease(6);
     this.rise += (frame.rise - this.rise) * ease(3);
     this.aside += (frame.right - this.aside) * ease(3);
-    const { spin, effort, turning, lifting, rise, aside } = this;
+    const { spin, effort, turning, lifting, rolling, rise, aside } = this;
 
     // Fast enough to blur, and never so fast that the blades seem to stand still.
     this.angle = (this.angle + dt * (frame.load > 0.01 ? 2.5 : 0) + dt * 26 * spin) % (Math.PI * 2);
@@ -482,7 +489,10 @@ export class MantaView {
       wash.visible = !frame.still && !frame.dry && power > 0.04;
       // Whatever has to move the tail one way is blown out the other way.
       const side = i ? 1 : -1;
-      root.rotation.x = clamp(TILT * rise - lifting * 0.35 - side * turning * 0.12, TILT);
+      root.rotation.x = clamp(
+        TILT * rise - lifting * 0.35 - side * (turning * 0.12 - rolling * 0.14),
+        TILT,
+      );
       root.rotation.y = clamp(-turning * 0.2 - aside * 0.28, VEER);
     }
 
@@ -495,9 +505,10 @@ export class MantaView {
       stroke.value.x = (stroke.value.x + dt * (0.8 + 4.2 * effort)) % (Math.PI * 2);
       stroke.value.y = 0.025 + 0.2 * effort;
       stroke.value.z = 0.1 * lift - 0.16 * rise + clamp(lifting * 0.2, 0.16) + GATHERS * frame.beat;
-      stroke.value.w = clamp(turning * 0.15, 0.2);
+      // The tips are the last to go along when it rolls, and the trailing edges are what rolls it.
+      stroke.value.w = clamp(turning * 0.15 - rolling * 0.07, 0.2);
       const nose = clamp(lifting * 0.16, 0.12) + 0.05 * rise;
-      const bank = clamp(turning * 0.1, 0.13);
+      const bank = clamp(turning * 0.1 + rolling * 0.07, 0.18);
       flaps.value.set(nose + bank, nose - bank);
     }
     if (stirring) {
@@ -545,6 +556,7 @@ export interface CabinFrame {
   readonly forward: number;
   readonly right: number;
   readonly rise: number;
+  readonly stick?: Stick | null;
   /** Metres of sea over the canopy. Negative in the open air. */
   readonly depth: number;
   /** Light of the hour, from 0 to 1. */

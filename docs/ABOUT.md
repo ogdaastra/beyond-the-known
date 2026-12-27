@@ -23,8 +23,9 @@ These were all taken in the game, close to where you land.
 5. **Go deeper.** The deeper you can go, the more there is to find. Each suit for deep water is made from
    what lies within reach of the one before it. Vehicles take you further, and down with you:
    - The **Skimmer** pulls a swimmer along, faster than anybody can swim.
-   - The **Manta** flies under water, dry inside, with room for a load. Its wings catch the swell that comes
-     every twelve seconds, which throws it forward for free.
+   - The **Manta** flies under water like a plane, dry inside, with room for a load. It has a throttle that stays
+     where it is left, it loops and rolls, and it leaps out of the sea. Its wings catch the swell that comes every
+     twelve seconds, which throws it forward for free.
    - The **Strider** drives over open ground with a cabin to live in.
    - The **Navvy** walks, on land and along the sea floor, and straight up walls. It bears great depths, and
      cuts and lifts what nobody can by hand.

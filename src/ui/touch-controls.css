@@ -82,6 +82,26 @@
   --y: 7;
   font-size: 0.82em;
 }
+/* Two rows further in, for the thumb that flies: the pedals below, and the throttle over them. */
+.touch-near > [data-does='yaw_right'] {
+  --x: 5.2;
+  --y: 0;
+}
+.touch-near > [data-does='yaw_left'] {
+  --x: 9.8;
+  --y: 0;
+}
+.touch-near > [data-does='throttle_down'] {
+  --x: 11;
+  --y: 5;
+}
+.touch-near > [data-does='throttle_up'] {
+  --x: 11;
+  --y: 9.8;
+}
+.touch-near > :is([data-does^='throttle_'], [data-does^='yaw_']) {
+  font-size: 0.82em;
+}
 
 .touch-corner,
 .touch-more {

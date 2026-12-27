@@ -4,6 +4,8 @@ import { PAD_BUTTONS } from '../core';
 /** Triggers count as pressed from here on. Between the two they stay as they were. */
 const PRESS = 0.4;
 const LET_GO = 0.25;
+/** Of a trigger that counts for as much as it is squeezed, this much is only a finger on it. */
+const SLACK = 0.08;
 /** A stick at rest is never quite in the middle, and never quite reaches the rim. */
 const REST = 0.17;
 const RIM = 0.94;
@@ -74,6 +76,10 @@ export class Gamepads {
   /** The left stick, right and forward. */
   move: Vec2 = [0, 0];
   private readonly held = new Map<string, number>();
+  private readonly triggers = new Map([
+    ['PadLT', 0],
+    ['PadRT', 0],
+  ]);
   private frame = 0;
   private last = 0;
   private way: string | null = null;
@@ -96,6 +102,12 @@ export class Gamepads {
       this.frame = 0;
     });
     if (this.pads().length) this.start();
+  }
+
+  /** How far a trigger is squeezed, from 0 to 1. Undefined for a button, which is down or not. */
+  pulled(code: string): number | undefined {
+    const value = this.triggers.get(code);
+    return value === undefined ? undefined : Math.max(0, (value - SLACK) / (1 - SLACK));
   }
 
   private pads(): Gamepad[] {
@@ -163,6 +175,7 @@ export class Gamepads {
   /** Everything is let go of. */
   private drop(): void {
     this.move = [0, 0];
+    for (const code of this.triggers.keys()) this.triggers.set(code, 0);
     this.way = null;
     for (const code of [...this.held.keys()]) this.release(code);
   }
@@ -195,6 +208,7 @@ export class Gamepads {
           return button ? Math.max(button.value, button.pressed && i !== 6 && i !== 7 ? 1 : 0) : 0;
         }),
       );
+      if (this.triggers.has(code)) this.triggers.set(code, value);
       const time = this.held.get(code);
       if (time === undefined) {
         if (value < PRESS) return;
