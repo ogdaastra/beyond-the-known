@@ -280,6 +280,10 @@ export class KitMenu implements GameSystem {
       services.bus.on('vehicle:instruments', (now) => {
         this.vessel = now;
       }),
+      // What they eat or put on in front of the open pack is only gone from it once they have.
+      services.bus.on('inventory:changed', ({ reason }) => {
+        if (reason === 'used' && dialog.open) this.draw();
+      }),
       // The game goes on, and so it can take them away from what they were looking at.
       services.bus.on('survival:collapsed', () => {
         this.close();

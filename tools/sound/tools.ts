@@ -520,7 +520,6 @@ export const tools: readonly Source[] = [
       ],
       fade: [0.01, 0.08],
     },
-    { name: 'gulp', at: [[16.28, 17.5]], fade: [0.01, 0.1] },
   ]),
   from('Red_Library_Water_2', 'R23-30-Water Bubbling', [
     {

@@ -283,8 +283,12 @@ export class Hands {
   private readonly arm = new Vector3();
   private readonly spot = new Vector3().copy(AHEAD);
 
-  private playing: { readonly gesture: Gesture; readonly name: GestureName; time: number } | null =
-    null;
+  private playing: {
+    readonly gesture: Gesture;
+    readonly name: GestureName | 'deed';
+    readonly pace: number;
+    time: number;
+  } | null = null;
   /** The tool in the hand, which is not yet the one that is asked for. */
   private tool: Object3D | null = null;
   private changing = 0;
@@ -350,12 +354,21 @@ export class Hands {
   /** Start a small job. One that is `urgent` cuts short whatever the hands were doing. */
   play(name: GestureName, urgent = false): boolean {
     if (this.playing && !urgent) return false;
-    this.playing = { name, gesture: gestures[name], time: 0 };
+    this.playing = { name, gesture: gestures[name], pace: 1, time: 0 };
     this.limp = 0;
     return true;
   }
+  /** Use something by hand, in the place of whatever they did, and so many times as fast. */
+  perform(gesture: Gesture, pace: number): void {
+    this.playing = { name: 'deed', gesture, pace, time: 0 };
+    this.limp = 0;
+  }
+  /** Whether they are at that very job. */
+  does(gesture: Gesture): boolean {
+    return this.playing?.gesture === gesture;
+  }
   /** What they are doing now, and for how many seconds. */
-  get job(): { readonly name: GestureName; readonly time: number } | null {
+  get job(): { readonly name: GestureName | 'deed'; readonly time: number } | null {
     return this.playing;
   }
   /** Something small in the left hand for a while, and from when to when. */
@@ -438,7 +451,7 @@ export class Hands {
       from + (to - from) * (still ? 1 : ease(dt, rate));
     const { playing } = this;
     if (playing) {
-      playing.time += dt;
+      playing.time += dt * playing.pace;
       if (playing.time >= spanOf(playing.gesture) || still) this.playing = null;
     }
     this.limp = Math.max(0, this.limp - dt / SINKS);
@@ -455,6 +468,7 @@ export class Hands {
     const { snare } = scene;
     // Two things that take both hands go down and come up one after the other.
     const other = !!drive && !!this.led && this.led !== drive.model && this.towed > 0.02;
+    const mends = playing?.name === 'deed' && !!playing.gesture.right && !!playing.gesture.left;
     const holding =
       !!drive &&
       (swims || shown || !!drive.sight) &&
@@ -462,7 +476,8 @@ export class Hands {
       !using &&
       work === null &&
       !scene.mask?.job &&
-      !snare;
+      !snare &&
+      !mends;
     this.opened = go(this.opened, Number(!!scene.reloading), 8);
     this.closer = go(this.closer, Number(shown && holding), 8);
     this.towed = go(this.towed, Number(holding), 7);
@@ -945,7 +960,8 @@ export class Hands {
 
     this.spot.lerp(scene.thing ?? AHEAD, still ? 1 : ease(dt, 30));
     body.reach = 0;
-    const joined = Math.max(this.opened, this.propped);
+    const deed = playing?.name === 'deed' ? ramp(playing.time, 0, 0.3) : 0;
+    const joined = Math.max(this.opened, this.propped, deed);
     for (const i of [0, 1] as const) {
       const goal = goals[i];
       if (this.seated[i]) {
