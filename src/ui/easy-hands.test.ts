@@ -142,6 +142,12 @@ it('holds their breath from one press to the next, or until they gasp', () => {
   tap('hold_breath');
   bus.emit('player:breath-held', { held: false, lost: true, used: 1 });
   expect(held()).toBe(false);
+  // Something has opened their eyes, and they do not shut again by themselves.
+  tap('close_eyes');
+  wait(2);
+  expect(hands.keeps('close_eyes')).toBe(true);
+  bus.emit('player:eyes-changed', { shut: false });
+  expect(hands.keeps('close_eyes')).toBe(false);
   // At the controls the same key is for the motors.
   bus.emit('player:movement-mode-changed', { mode: 'piloting', previous: 'diving' });
   tap('hold_breath', 'quiet');

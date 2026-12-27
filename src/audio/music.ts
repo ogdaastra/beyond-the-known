@@ -1,4 +1,5 @@
 import { Chase } from './chase';
+import { lasting } from './fine';
 import type { SoundLayer } from './layer';
 import type { Library } from './library';
 import { renderPiece } from './music-render';
@@ -126,7 +127,7 @@ export class Music implements SoundLayer {
           gain.disconnect();
           if (this.piece === playing) this.piece = null;
         };
-        source.start();
+        source.start(0, 0, lasting(buffer.duration, rate));
         this.piece = playing;
         this.tune = piece.tune ?? this.tune;
         this.roomUntil = playing.until;

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { finer } from './fine';
+import { finer, lasting } from './fine';
 
 it('puts samples between others without adding anything to the tone', () => {
   const tone = (hertz: number, rate: number, length: number) =>
@@ -11,4 +11,9 @@ it('puts samples between others without adding anything to the tone', () => {
   for (let i = 100; i < 4700; i++)
     most = Math.max(most, Math.abs((made[i] ?? 0) - (right[i] ?? 0)));
   expect(most).toBeLessThan(0.002);
+});
+
+it('asks for all of a sound that is slowed down, and for no less of a quick one', () => {
+  expect(lasting(2, 0.5)).toBeGreaterThan(4);
+  expect(lasting(2, 1.3)).toBeGreaterThan(2);
 });

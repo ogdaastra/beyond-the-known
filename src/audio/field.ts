@@ -57,6 +57,8 @@ export interface Field {
   readonly round: AudioNode;
   /** How much is left of each side of what lies all round, from 0 to 1. Everything slides there. */
   shade(left: (way: Vec3) => number): void;
+  /** What lies all round makes room, down to so much of itself. */
+  recede(left: number): void;
   /** A single point. A `plain` one is only to the left or the right, which costs next to nothing. */
   point(plain?: boolean): Point;
   /** Something wide, in one direction at a time. */
@@ -170,6 +172,7 @@ export class Surround {
   private readonly points = new Set<Point>();
   private readonly drop = (point: Point) => this.points.delete(point);
   private head = headOf([0, 0, 0], [0, 0, -1], [0, 1, 0]);
+  private heed = 0;
   private model: PanningModelType = 'HRTF';
 
   constructor(
@@ -199,8 +202,13 @@ export class Surround {
 
   /** Where the head is now, and which way it is turned. Call it with every frame. */
   turn(at: Vec3, ahead: Vec3, up: Vec3): void {
-    this.head = headOf(at, ahead, up);
+    this.head = { ...headOf(at, ahead, up), heed: this.heed };
     for (const point of this.points) point.turn(this.head);
+  }
+
+  /** How well they listen for what has a place, from 0 to 1. It counts from the next turn on. */
+  attend(heed: number): void {
+    this.heed = heed;
   }
 
   private fit({ curve, level }: { readonly curve: Curve; readonly level: GainNode }): void {
@@ -227,7 +235,8 @@ export class Surround {
       return made;
     };
     const right = () => this.head.right;
-    let round: AudioNode | null = null;
+    let round: GainNode | null = null;
+    let back = 1;
     const sides: { readonly way: Vec3; readonly gain: AudioParam; left: number }[] = [];
     /** What lies all round, in the left ear and in the right one. */
     const each = [-1, 1].map((side) => ({ side, gain: ctx.createGain(), left: 1 }));
@@ -242,7 +251,7 @@ export class Surround {
       get round() {
         if (round) return round;
         const all = ctx.createGain();
-        all.gain.value = AROUND;
+        all.gain.value = AROUND * back;
         const split = ctx.createChannelSplitter(stands.length);
         all.connect(split);
         const [apart, both] = [ctx.createChannelSplitter(2), ctx.createChannelMerger(2)];
@@ -260,6 +269,10 @@ export class Surround {
           sides.push({ way, gain: from.input.gain, left: 1 });
         }
         return (round = all);
+      },
+      recede(left) {
+        back = left;
+        round?.gain.setTargetAtTime(AROUND * left, ctx.currentTime, 0.08);
       },
       shade(share) {
         for (const one of sides) {

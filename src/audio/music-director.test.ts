@@ -9,13 +9,18 @@ function journey() {
   const played: string[] = [];
   const marvels: (string | undefined)[] = [];
   const listeners = new Map<string, (event: never) => void>();
-  const state = { quiet: 0, giant: Infinity, watched: false, hunted: 0, place: 'arrival_basin' };
+  const state = {
+    ...{ quiet: 0, giant: Infinity, watched: false, hunted: 0, place: 'arrival_basin' },
+    ...{ stranger: false, friend: false },
+  };
   const situation: Situation = {
     ...{ scored: () => false, fromHome: () => 0, threat: () => state.hunted, aboard: () => false },
     watched: () => state.watched,
     hunted: () => state.hunted,
     quiet: () => state.quiet,
     giant: () => state.giant,
+    stranger: () => state.stranger,
+    friend: () => state.friend,
     marvel: (_strength, name) => marvels.push(name),
   };
   const music = {
@@ -116,4 +121,24 @@ it('tells of something great as it answers it, and even when there is no music',
   run(2);
   expect(played).toEqual([]);
   expect(marvels[0]).toBe('seen place silent_city');
+});
+
+it('has no music for a fright, and that of home beside an old friend', () => {
+  const { state, played, run, tell } = journey();
+  run(60);
+  state.stranger = true;
+  tell('audio:cue', { cue: 'giant_roar' });
+  run(60);
+  expect(played).toEqual([]);
+  Object.assign(state, { stranger: false, friend: true });
+  run(15);
+  expect(played).toEqual([]);
+  run(120);
+  expect(played).toEqual(['rest']);
+  // It takes nothing away from coming home.
+  state.friend = false;
+  run(100);
+  tell('shelter:changed', { inside: true, powered: true });
+  run(120);
+  expect(played).toEqual(['rest', 'rest']);
 });
