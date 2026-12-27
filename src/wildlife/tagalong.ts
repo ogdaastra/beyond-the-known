@@ -1,6 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { chance, settle, type Ground } from './land';
-import { within } from './neighbours';
+import { dread, within } from './neighbours';
 import type { Point } from './round';
 import { apart, ease, lit, Rover, type Sea } from './sea';
 
@@ -76,18 +76,26 @@ export class Tagalong {
       for (const k of [0, 1, 2] as const) goal[k] = p[k] + ((p[k] - shies.position[k]) / off) * 16;
       goal[1] = max(goal[1], p[1] - 2);
     }
+    // Good company, but not in a storm.
+    const wary = dread(around, p[1], chance(index * 2.7));
+    if (wary > 0.4 && (this.mood === 'coming' || this.mood === 'beside')) {
+      this.mood = 'leaving';
+      this.wait = 30;
+    }
     let pace = 0.35;
     let grip = 1.4;
     switch (this.mood) {
       case 'hovering': {
         const a = time * 0.06 + index * 2.4;
-        goal[0] = ground.at[0] + ground.radius * 0.6 * sin(a);
-        goal[2] = ground.at[2] + ground.radius * 0.6 * cos(a * 1.3);
-        goal[1] = (sea.floor(goal[0], goal[2], p[1] + 2) ?? ground.at[1] - 1.5) + 1.6;
+        const strays = 0.6 * (1 - 0.8 * wary) * ground.radius;
+        goal[0] = ground.at[0] + strays * sin(a);
+        goal[2] = ground.at[2] + strays * cos(a * 1.3);
+        // Right down on the bed, where the water is quiet.
+        goal[1] = (sea.floor(goal[0], goal[2], p[1] + 2) ?? ground.at[1] - 1.5) + 1.6 - 1.1 * wary;
         for (const k of [0, 1, 2] as const) look[k] = p[k] + rover.nose[k];
         look[1] = p[1];
         const calm = visitor.speed < 2.6 && visitor.noise < 0.25;
-        if (this.wait <= 0 && far < COMES && calm && around.sees(p)) {
+        if (this.wait <= 0 && far < COMES && calm && wary < 0.2 && around.sees(p)) {
           this.mood = 'coming';
           this.act = 'hello';
           this.wait = 12;
@@ -126,7 +134,7 @@ export class Tagalong {
           goal[k] = ground.at[k];
           look[k] = ground.at[k];
         }
-        pace = 1.3;
+        pace = 1.3 + 1.4 * wary;
         if (home < ground.radius || this.wait <= 0) {
           this.mood = 'hovering';
           this.wait = 25;

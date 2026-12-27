@@ -25,6 +25,7 @@ function scene(still = false) {
     around: nobody,
     lamps: [],
     dark: 0,
+    night: 0,
     time: 0,
     still,
     walls: new Walls(),
