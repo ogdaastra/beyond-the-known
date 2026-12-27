@@ -546,11 +546,12 @@ const LINING = `
     float come = smoothstep(0.45, 1.0, alive.y);
     if (come <= 0.0 || abs(at.x) < 0.5) return;
     vec2 root = vec2(0.5 - at.z, at.y + 0.06);
-    float wander = aliveDrift(root * 5.0 + at.x * 3.0 + alive.z * 13.0);
+    float blur = max(fwidth(root.x) + fwidth(root.y), 1e-4);
+    float wander = aliveDrifts(root * 5.0 + at.x * 3.0 + alive.z * 13.0).x;
     float far = length(root);
     float turn = atan(root.y, root.x) / 6.2832 + 0.06 * wander + 0.5;
-    float vein = max(aliveVein(turn, far, 15.0, 0.1, 0.006, 1.9 * come),
-      0.6 * aliveVein(turn + 0.02 * wander, far, 37.0, 0.4, 0.004, 1.9 * come));
+    float vein = max(aliveVein(turn, far, 15.0, 0.1, 0.006, 1.9 * come, blur),
+      0.6 * aliveVein(turn + 0.02 * wander, far, 37.0, 0.4, 0.004, 1.9 * come, blur));
     vein *= smoothstep(0.5, 0.62, abs(at.x));
     paint *= mix(vec3(1.0), vec3(1.3) + 0.8 * aliveHue, 0.5 * vein);
     light += aliveHue * vein * 0.16 * alive.w;

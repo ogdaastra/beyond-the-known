@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Vec3 } from '../../contracts';
+import type { Looming, Vec3 } from '../../contracts';
 import { mantaParts } from '../manta-model';
 import { lifeSchema, Life, WHOLE } from './life';
 import { Manner, type Feels, type Voice } from './manner';
@@ -21,6 +21,9 @@ const beside: Feels = {
   ...{ heading: 0, who: [6, 0, -3], swims: true, chest: 0.5, air: 1, lamp: false, hand: null },
   ...{ looming: [], sun: [0.4, 0.8, 0.2], day: 1, hull: 1, turning: 0, lifting: 0, effort: 0 },
 };
+const terror = (x: number): Looming => ({
+  ...{ at: [x, 0, 0], mood: 'striking', far: 30, hush: [60, 20], minds: true },
+});
 /** One of them, and time that goes by for it. */
 const one = (share: number) => {
   const said: Voice[] = [];
@@ -109,7 +112,7 @@ describe('what it does', () => {
   it('does nothing at all as long as it is a machine', () => {
     const { manner, said, live } = one(0);
     manner.greet(0);
-    const looming = [{ at: [8, 0, 0] as Vec3, mood: 'striking' as const }];
+    const looming = [terror(8)];
     live(30, { looming, hand: [1.2, 0.1, 0], hull: 0.1, air: 0.1 }, () => {
       const { stroke, lean, rise, nod, list, tips, glow, pressed, wants } = manner;
       expect([stroke, lean, rise, nod, list, tips, glow, pressed, wants]).toEqual([
@@ -123,7 +126,7 @@ describe('what it does', () => {
 
   it('never lies any other way while somebody flies it', () => {
     const { manner, live } = one(1);
-    const looming = [{ at: [8, 0, 0] as Vec3, mood: 'striking' as const }];
+    const looming = [terror(8)];
     live(60, { flown: true, who: [0, 0, 0], looming, hull: 0.2 }, () => {
       expect([manner.rise, manner.nod, manner.list, manner.turnBy(DT, 0)]).toEqual([0, 0, 0, 0]);
     });
@@ -134,7 +137,7 @@ describe('what it does', () => {
 
   it('starts at something large once, and not again for a while', () => {
     const { said, live } = one(0.8);
-    live(30, { looming: [{ at: [12, 0, 0], mood: 'striking' }] });
+    live(30, { looming: [terror(12)] });
     expect(said.filter((voice) => voice === 'starts')).toHaveLength(1);
   });
 
