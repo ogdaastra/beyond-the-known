@@ -20,7 +20,7 @@ export class Hail {
   constructor(
     /** Metres at which the small ones leave, and at which it opens its mouth. */
     readonly comes: number,
-    readonly near: number,
+    public near: number,
   ) {}
 
   /** There is nothing to hold a breath for: it has spoken, or it is only going by. */
