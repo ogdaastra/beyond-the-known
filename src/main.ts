@@ -2358,6 +2358,7 @@ async function boot(): Promise<void> {
         haunts: () => haunts(),
         marvelled: () => marvelled(),
         carrier: () => hitch?.carrier ?? null,
+        rated: () => kit?.survival.rated ?? 0,
       },
       pod && {
         pod,

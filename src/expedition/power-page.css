@@ -1,0 +1,411 @@
+/*
+ * What makes power at home and what keeps it, each with a picture of itself that is its gauge: cells
+ * light up with the sunlight that gets to them, heat stands in a drum, and a rack fills up. The
+ * pictures lie on the same glass as every page, and only what they show has a colour of its own.
+ */
+.power-page {
+  --cream: #ece4cf;
+  --orange: #e8703a;
+  --steel: #8fa3ae;
+  --deep: rgb(3 30 54 / 72%);
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: safe center;
+  gap: 0.6em 2.4em;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 0.7em;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.power-picture {
+  display: grid;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+}
+.power-art {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+.kit-menu .power-now {
+  margin: 0;
+  font-size: 1.15em;
+  line-height: 1.2;
+  color: var(--muted);
+  & > b {
+    margin-right: 0.12em;
+    /* It is large enough as it is, and larger words need the room. */
+    font-size: calc(2.5em / var(--text-scale, 1));
+    font-weight: 560;
+    color: var(--paper);
+  }
+}
+.kit-menu .power-reading {
+  min-width: 0;
+  & > .kit-source {
+    margin: 0.5em 0 0;
+  }
+}
+.kit-menu .power-note {
+  margin: 0.9em 0 0;
+}
+.kit-menu .power-note:empty {
+  display: none;
+}
+/* What takes some of the light, in the order that it meets it. */
+.power-light {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin: 1em 0 0;
+  & > * {
+    margin: 0;
+    padding: 0.32em 0;
+    border-top: 1px solid var(--hair);
+  }
+  & > dd {
+    font-weight: 560;
+    text-align: right;
+  }
+}
+
+/* The parts that the pictures have in common. */
+.power-art {
+  & .ground {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  & .post,
+  & .cap {
+    fill: var(--steel);
+  }
+  & .box,
+  & .tip {
+    fill: var(--orange);
+  }
+  & .shell {
+    fill: #4d656e;
+  }
+  & .hollow {
+    fill: var(--deep);
+  }
+  & .frame {
+    fill: var(--steel);
+  }
+  & .cell {
+    fill: color-mix(in oklab, #1c3f63, #7cc4f0 calc(var(--on, 0) * 100%));
+  }
+  & .mark {
+    stroke: color-mix(in oklab, rgb(196 232 250 / 22%), var(--met) calc(var(--on, 0) * 100%));
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+}
+
+/* Sunlight. */
+.power-art {
+  & .arc {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1.5;
+    stroke-dasharray: 2 7;
+    stroke-linecap: round;
+  }
+  & .sun > :first-child {
+    fill: rgb(255 220 151 / 34%);
+  }
+  & .sun > :last-child {
+    fill: #ffe9b0;
+  }
+  & .ray {
+    stroke: #ffe3a0;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+  }
+  & .sea {
+    fill: rgb(6 52 92 / 48%);
+  }
+  & .swell {
+    fill: none;
+    stroke: var(--lit);
+    stroke-width: 1.5;
+  }
+  & .cloud {
+    fill: #b9ccd8;
+  }
+}
+
+/* Wind and water. */
+.power-art {
+  & .blade {
+    fill: var(--cream);
+  }
+  & .shine {
+    fill: #fff9ea;
+  }
+  & .nose {
+    fill: #c9bfa6;
+  }
+  & .stream {
+    fill: none;
+    stroke: rgb(196 232 250 / 34%);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 60 190;
+  }
+}
+
+/* Heat. */
+.power-art {
+  & .rock {
+    fill: #33404a;
+  }
+  & .crust {
+    fill: none;
+    stroke: var(--tint);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  & .fin {
+    fill: var(--steel);
+  }
+  & .rib {
+    fill: none;
+    stroke: #8a5a41;
+    stroke-width: 7;
+  }
+  & .heat {
+    fill: #e87a35;
+  }
+  & .bubble {
+    fill: #ffd98a;
+  }
+  & .wave {
+    fill: none;
+    stroke: #ffb273;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 26 48;
+  }
+}
+[data-shape='thermal'] .shell {
+  fill: var(--cream);
+}
+
+/* Light that is kept. */
+.power-art {
+  & .leaf {
+    fill: #c8a24c;
+    stroke: rgb(3 34 62 / 45%);
+    stroke-width: 1.5;
+  }
+  & .drop {
+    fill: var(--tint);
+  }
+  & .spark {
+    fill: #fff3cf;
+  }
+  & .beam {
+    stroke: #ffe3a0;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+}
+
+/* The rack, with what comes in on the left of it and what goes out on the right. */
+.power-page[data-shape='battery'] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: stretch;
+  column-gap: 1.6em;
+}
+.power-store {
+  display: grid;
+  grid-template-rows: auto auto minmax(calc(12em / var(--text-scale, 1)), 1fr) auto auto;
+  min-height: 0;
+  text-align: center;
+  & > .power-now > b {
+    margin: 0;
+    font-size: calc(3em / var(--text-scale, 1));
+  }
+  & > .kit-source {
+    margin: 0.2em 0 0;
+  }
+}
+.kit-menu .power-store > :is(.power-held, .power-note) {
+  margin: 0.1em 0 0;
+}
+.power-side {
+  min-width: 0;
+  padding-top: 1.2em;
+}
+.power-rows {
+  margin: 0.7em 0 0;
+  padding: 0;
+  list-style: none;
+  & > li {
+    display: grid;
+    grid-template-columns: 1.7em minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.6em;
+    min-height: 2.1em;
+    border-top: 1px solid var(--hair);
+  }
+  & > li:not(:has(> b)) {
+    display: block;
+    padding-top: 0.4em;
+    color: var(--muted);
+  }
+  & .item-icon {
+    width: 1.7em;
+    height: 1.7em;
+  }
+  & b {
+    font-weight: 560;
+  }
+}
+.power-art {
+  & .grip {
+    fill: none;
+    stroke: var(--orange);
+    stroke-width: 5;
+    stroke-linejoin: round;
+  }
+  & .fill {
+    fill: #7fe0c0;
+  }
+  & .step {
+    stroke: rgb(3 34 62 / 75%);
+    stroke-width: 3;
+  }
+  & .lead {
+    fill: none;
+    stroke: rgb(196 232 250 / 20%);
+    stroke-width: 7;
+    stroke-linecap: round;
+  }
+  & .lead[data-runs] {
+    stroke: var(--met);
+    stroke-dasharray: 1 17;
+  }
+  & .lead.out[data-runs] {
+    stroke: var(--gold);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] .power-art {
+    & .rotor {
+      /* As quickly as the real ones turn (`HomeDressing.spin`). */
+      animation: power-turn 3.93s linear infinite;
+    }
+    & .stream {
+      animation: power-stream 4s var(--late) linear infinite;
+    }
+    & .wave {
+      animation: power-wave 3.4s var(--late) linear infinite;
+    }
+    & .bubble {
+      animation: power-rise 5.2s var(--late) ease-in infinite;
+    }
+    & .lead[data-runs] {
+      animation: power-lead var(--pace, 1s) linear infinite;
+    }
+    & :is(.cell, .ray, .cloud, .sun) {
+      transition:
+        fill 0.5s,
+        opacity 0.5s;
+    }
+  }
+}
+@keyframes power-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes power-stream {
+  from {
+    stroke-dashoffset: 250;
+  }
+}
+@keyframes power-wave {
+  from {
+    stroke-dashoffset: -74;
+  }
+  to {
+    stroke-dashoffset: 74;
+  }
+}
+@keyframes power-rise {
+  from {
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-132px);
+  }
+}
+@keyframes power-lead {
+  from {
+    stroke-dashoffset: 18;
+  }
+}
+
+@media (max-width: 860px), (max-height: 560px) {
+  .power-page {
+    column-gap: 1.2em;
+    padding: 0 0.3em;
+  }
+  .kit-menu .power-now > b {
+    font-size: calc(1.8em / var(--text-scale, 1));
+  }
+  .power-page[data-shape='battery'] {
+    column-gap: 0.9em;
+  }
+  .power-store {
+    grid-template-rows: auto auto minmax(calc(8em / var(--text-scale, 1)), 1fr) auto auto;
+  }
+  .power-side {
+    padding-top: 0;
+  }
+  .power-rows > li {
+    grid-template-columns: calc(1.7em / var(--text-scale, 1)) minmax(0, 1fr) auto;
+    gap: 0.4em;
+    min-height: 1.7em;
+    & > i {
+      display: none;
+    }
+    & > i + span {
+      grid-column: span 2;
+    }
+  }
+}
+/* Upright, the picture is over what is said about it. */
+@media (max-width: 560px) {
+  .power-page,
+  .power-page[data-shape='battery'] {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1em;
+    overflow: visible;
+  }
+  .power-picture {
+    height: auto;
+  }
+  .power-store {
+    order: -1;
+  }
+}

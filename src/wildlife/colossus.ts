@@ -1,20 +1,21 @@
 import type { Vec3 } from '../contracts';
 import type { Room } from '../core/walls';
 import { apart, clamp, ease, type Sea } from './sea';
+import { Itinerary, PACE } from './itinerary';
 import { lift, swims, type Point, type Round } from './round';
 import { LENGTH } from './bodies';
 import { JOINTS } from './skin';
 
 export const SPACING = LENGTH / (JOINTS - 1);
-/** Metres a second. About seven minutes for the whole round. */
-export const PACE = 1.3;
+export { PACE } from './itinerary';
 /** Out of sight and earshot. */
 const FAR = 170;
 const NOWHERE: Vec3 = [Infinity, 0, 0];
 
 /**
- * One animal, on one slow round between two regions. Where it is depends only on the hour, so it
- * goes on whether or not anybody is there, and a save needs no word of it. It means no harm, and
+ * One animal, on one slow round between two regions. For somebody who can go deeper it has longer
+ * ones. Where it is depends only on the hour and on which of them it is on, so it goes on whether or
+ * not anybody is there, and a save needs no word of it. It means no harm, and
  * takes no notice of anybody. Its size does the rest.
  */
 export class Colossus {
@@ -37,10 +38,43 @@ export class Colossus {
   private silt = 0;
   private up = false;
 
+  /** The way that it goes now, and the one that it is to take as soon as nobody can see it change over. */
+  private way: Itinerary;
+  private next: Itinerary | null = null;
+  private fresh = true;
+
   constructor(
-    private readonly round: Round,
+    way: Round | Itinerary,
     private readonly start: number,
-  ) {}
+  ) {
+    this.way = way instanceof Itinerary ? way : new Itinerary(way);
+  }
+
+  /** Metres a second. */
+  pace = PACE;
+
+  /** Go that way from now on. Anybody who is near it, or would be, never sees it leave one for the other. */
+  takes(way: Itinerary): void {
+    this.next = way === this.way ? null : way;
+  }
+
+  /** Another save: whatever it was seen to do before does not count. */
+  reset(): void {
+    this.fresh = true;
+  }
+
+  private change(visitor: Vec3, hour: number): void {
+    const { next, way, start } = this;
+    if (!next) return;
+    const at: Point = [0, 0, 0];
+    const clear = [way, next].every((one) => {
+      const s = start + one.along(hour);
+      return [0, LENGTH].every((back) => apart(one.round.sample(s - back, at), visitor) > FAR);
+    });
+    if (!clear && !this.fresh) return;
+    this.way = next;
+    this.next = this.room = null;
+  }
 
   /** Where its nose is, however far off. */
   get whereabouts(): Vec3 {
@@ -49,11 +83,14 @@ export class Colossus {
 
   /** `hour` is the planet's own count of seconds. */
   update(sea: Sea, dt: number, hour: number): void {
-    const { spine, round, heading } = this;
+    const { spine, heading } = this;
     const { visitor } = sea;
+    this.change(visitor.position, hour);
+    this.fresh = false;
+    const { round } = this.way;
     this.call = null;
     this.blow = false;
-    const s = this.start + hour * PACE;
+    const s = this.start + this.way.along(hour);
     const nose = spine[0] ?? [0, 0, 0];
     round.heed(sea.walls, (this.room ??= swims(sea, 6.4, -2.6, 2.6)), dt);
     round.sample(s, nose);
@@ -71,7 +108,8 @@ export class Colossus {
     const neck = spine[1] ?? nose;
     const length = Math.max(0.01, apart(nose, neck));
     for (const k of [0, 1, 2] as const) heading[k] = (nose[k] - neck[k]) / length;
-    if (!sea.still) this.beat += dt * 1.05;
+    this.pace = this.way.pace(hour);
+    if (!sea.still) this.beat += dt * 1.05 * Math.sqrt(this.pace / PACE);
 
     // Heard long before it is seen: a long call every minute or so, answered by nothing.
     this.quiet -= dt;
