@@ -40,13 +40,6 @@ const cream = 0xe7dec3;
 const orange = 0xf47736;
 const cyan = 0x5fd0ff;
 
-export const flask = () =>
-  weld([
-    tint(new CylinderGeometry(0.021, 0.021, 0.082, 14), cream),
-    tint(new CylinderGeometry(0.0216, 0.0216, 0.012, 14).translate(0, 0.012, 0), orange),
-    tint(new CylinderGeometry(0.012, 0.018, 0.012, 14).translate(0, 0.047, 0), dark),
-    tint(new CylinderGeometry(0.008, 0.008, 0.016, 10).translate(0, 0.06, 0), 0x9fb1b8),
-  ]);
 export const cell = () =>
   weld([
     tint(new RoundedBoxGeometry(0.034, 0.078, 0.034, 2, 0.006), dark),

@@ -6,7 +6,6 @@ import {
   type GameServices,
   type GameSystem,
   type GroundSample,
-  type ItemDefinition,
   type MovementMode,
   type Unsubscribe,
   type Vec3,
@@ -64,15 +63,6 @@ export interface Explorer {
   /** Where their eyes are in a room that is carrying them, as if it stood still, or null. */
   within?(): Vec3 | null;
 }
-
-type Use = keyof NonNullable<ItemDefinition['use']>;
-const supplies: readonly (readonly [Use, string])[] = [
-  ['breath', 'use_air'],
-  ['warmth', 'use_warmth'],
-  ['mend', 'use_mend'],
-  ['food', 'use_food'],
-  ['water', 'use_water'],
-];
 
 /** Metres a second upwards that only a jump gives. */
 const LIFT = 1.2;
@@ -189,7 +179,6 @@ export class OwnSounds implements GameSystem {
   private flowIn = 0;
   private dived = false;
   private inside = false;
-  private readonly uses = new Map<string, string>();
 
   constructor(
     private readonly explorer: Explorer,
@@ -200,10 +189,6 @@ export class OwnSounds implements GameSystem {
   init(services: GameServices): void {
     this.services = services;
     const { bus } = services;
-    for (const { id, use } of services.content.bundle.items ?? []) {
-      const found = use && supplies.find(([key]) => use[key] !== undefined);
-      if (found) this.uses.set(id, found[1]);
-    }
     this.off.push(
       bus.on('player:medium-changed', (change) => {
         this.crossed(change);
@@ -229,10 +214,6 @@ export class OwnSounds implements GameSystem {
       bus.on('player:breath-held', ({ held, lost, used }) => {
         // Out in the air, what it cost is heard for a while. Under water the bubbles tell of it.
         if (!held) this.effort = Math.max(this.effort, lost ? 1 : 0.7 * used);
-      }),
-      bus.on('inventory:changed', ({ item, reason }) => {
-        const cue = reason === 'used' && this.uses.get(item);
-        if (cue) this.play(cue);
       }),
       bus.on('scanner:scan-completed', () => {
         this.scanned = true;
