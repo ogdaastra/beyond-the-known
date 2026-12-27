@@ -44,15 +44,15 @@ const own: Readonly<Record<string, readonly Glass[]>> = {
   ],
 };
 
-/** Every window of a home that has the sea behind it. */
-export function panesOf(habitats: Habitats, home: Home): Pane[] {
+/** Every window of a home that has the sea behind it, or with `dry` every window there is. */
+export function panesOf(habitats: Habitats, home: Home, dry = false): Pane[] {
   const panes: Pane[] = [];
   const add = (x: number, y: number, z: number, turn: number, rest: Omit<Pane, 'at' | 'out'>) => {
     const way = home.heading + turn;
     panes.push({ at: home.toWorld(x, y, z), out: [cos(way), -sin(way)], ...rest });
   };
   for (const piece of home.pieces) {
-    if (!habitats.shape(piece).inside || piece.depth <= 0) continue;
+    if (!habitats.shape(piece).inside || (piece.depth <= 0 && !dry)) continue;
     const pose = habitats.pose(home, piece);
     for (const { at, turn, half, high } of own[habitats.module(piece.module).shape] ?? []) {
       const [x, z] = spin(at[0], at[2], pose.angle);
