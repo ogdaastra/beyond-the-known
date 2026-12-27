@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import type { GameServices } from '../contracts';
+import type { GameServices, Vec3 } from '../contracts';
 import { Ears, type Bobbing } from './ears';
 import type { Both } from './two-ears';
 
@@ -13,6 +13,8 @@ function diver() {
     sides: [0, 0] as Both,
     lodged: [0, 0] as Both,
     head: null as Bobbing | null,
+    waves: null as { height: number } | null,
+    crest: null as ((at: Vec3) => number) | null,
   };
   const listeners = new Map<string, (event: never) => void>();
   const play = vi.fn();
@@ -37,8 +39,13 @@ function diver() {
       },
     },
     clock: { paused: false },
-    render: { camera: { position: { x: 0, y: 0, z: 0 } } },
-    world: { sampleWater: () => ({ depth: state.depth }) },
+    render: { camera: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 } } },
+    world: {
+      get waves() {
+        return state.waves;
+      },
+      sampleWater: (at: Vec3) => ({ depth: state.crest?.(at) ?? state.depth }),
+    },
   } as unknown as GameServices);
   const run = (seconds: number, each: (t: number) => void = () => undefined) => {
     for (let t = 0; t < seconds; t += 1 / 60) {
@@ -254,19 +261,30 @@ it('dips one ear and then the other in a front crawl, and leaves the upper one o
   expect(both).toBeLessThan(0.35);
 });
 
-it('lets small waves slap over an ear of somebody who floats, and of nobody else', () => {
+it('never shuts an ear of somebody who floats on a flat sea', () => {
   const { state, play, run } = diver();
-  run(30);
-  expect(play).not.toHaveBeenCalled();
   state.head = floating;
-  run(40);
-  const slaps = cues(play).filter(([cue]) => cue === 'ear_slap');
-  expect(slaps.length).toBeGreaterThan(2);
-  expect(slaps.length).toBeLessThan(10);
-  run(1);
-  state.head = { ...floating, mode: 'walking' };
-  run(1);
-  expect(state.shut).toBe(0);
+  let most = 0;
+  run(90, () => (most = Math.max(most, ...state.sides, ...state.lodged)));
+  expect(most).toBe(0);
+  expect(play).not.toHaveBeenCalled();
+});
+
+it('shuts an ear in the waves only while one really stands over it', () => {
+  const { state, play, run } = diver();
+  state.head = floating;
+  state.waves = { height: 0.8 };
+  run(20);
+  expect(play).not.toHaveBeenCalled();
+  // It comes up on the right.
+  state.crest = ([x]) => (x > 0 ? 0.1 : 0);
+  run(0.3);
+  expect(state.lodged[1]).toBeGreaterThan(0.9);
+  expect(state.lodged[0]).toBe(0);
+  expect(cues(play)).toEqual([['ear_slap', 1]]);
+  state.crest = null;
+  run(1.2);
+  expect(state.lodged).toEqual([0, 0]);
 });
 
 it('lets the world back into an ear little by little, and never all at once', () => {
