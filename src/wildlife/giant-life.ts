@@ -11,6 +11,7 @@ import {
   type GameServices,
   type GameSystem,
   type Shaker,
+  type LargeBody,
   type Looming,
   type Mount,
   type Speaker,
@@ -24,6 +25,7 @@ import { BITE, Cleftjaw } from './cleftjaw';
 import { burrowLook, giantLooks, HEAD_UP, LEGS, TALL, type GiantHabit } from './giant-bodies';
 import type { Herd, Look } from './herd';
 import { Hail } from './hail';
+import { held, hoopbackBody, overcastBody, stoopBody, underhillBody } from './heard-parts';
 import { Hoopback } from './hoopback';
 import { chance, flat } from './land';
 import type { LivingSea, Senses } from './living-sea';
@@ -138,6 +140,8 @@ export class GiantLife implements GameSystem {
   underhill: Underhill | null = null;
   /** Those that somebody can hold on to. */
   readonly mounts: Mount[] = [];
+  /** Those that are heard part by part. */
+  readonly bodies: LargeBody[] = [];
   private readonly walking: Body<ReturnType<typeof feet>>[] = [];
   /** One that has come to look in at the window of a home. */
   passer: Passer | null = null;
@@ -213,23 +217,34 @@ export class GiantLife implements GameSystem {
           const body = new Body(render, giantLooks.walks_shelf, feet(), time);
           this.hoopbacks.push(walker);
           this.walking.push(body);
-          this.mounts.push(hoopbackMount(one, walker, () => body.mesh.geometry));
+          const mount = hoopbackMount(one, walker, () => body.mesh.geometry);
+          this.mounts.push(mount);
+          this.bodies.push(hoopbackBody(walker, mount, () => this.stillness(walker)));
         }
       if (habit === 'soars_under') {
         for (let i = 0; i < FLIERS; i++)
           this.overcasts.push(new Overcast(round, (i * round.length) / FLIERS, blooms));
         const { mesh } = cast.draw(habit, giantLooks.soars_under, FLIERS);
-        for (const flier of this.overcasts)
-          this.mounts.push(overcastMount(one, flier, () => mesh.geometry));
+        for (const flier of this.overcasts) {
+          const mount = overcastMount(one, flier, () => mesh.geometry);
+          this.mounts.push(mount);
+          this.bodies.push(overcastBody(flier, mount, () => this.stillness(flier)));
+        }
       }
       if (habit === 'breathes_slowly') {
         const body = new Body(render, giantLooks.breathes_slowly, sleeper(), time);
-        this.underhill = new Underhill(round);
+        const hill = (this.underhill = new Underhill(round));
         this.sleeping = body;
-        this.mounts.push(underhillMount(one, this.underhill, () => body.mesh.geometry));
+        const mount = underhillMount(one, hill, () => body.mesh.geometry);
+        this.mounts.push(mount);
+        this.bodies.push(underhillBody(hill, mount, () => this.stillness(hill)));
       }
     } else if (habit === 'haunts_walls') {
-      grounds.forEach((ground, i) => this.stoops.push(new Stoop(ground, i)));
+      grounds.forEach((ground, i) => {
+        const one = new Stoop(ground, i);
+        this.stoops.push(one);
+        this.bodies.push(stoopBody(one));
+      });
       this.hunting = new Body(render, giantLooks.haunts_walls, hunter(), time);
     } else if (habit === 'rears_up') {
       grounds.forEach((ground, i) => this.cleftjaws.push(new Cleftjaw(ground, i)));
@@ -242,6 +257,12 @@ export class GiantLife implements GameSystem {
   /** Somebody comes closer, and it has not opened its mouth yet. Until then it says nothing. */
   holds(one: { readonly far: number }): boolean {
     return one.far < CALLS && !this.hails.get(one)?.over;
+  }
+
+  /** How far one of them holds itself still for somebody whom it has not hailed yet. */
+  private stillness(one: { readonly far: number }): number {
+    const hail = this.hails.get(one);
+    return hail && !hail.over ? held(one.far, hail.near) : 0;
   }
 
   /** Each has a voice of its own. */
@@ -422,7 +443,7 @@ export class GiantLife implements GameSystem {
   ): void {
     const { shove, sea } = this;
     const { visitor } = sea;
-    cast.sing(name, at, 30, voice);
+    cast.sing(name, at, 30, voice, true);
     this.alarm(at, CLEARED);
     const far = max(1, apart(at, visitor.position));
     if (far < CLEARED)
@@ -464,10 +485,10 @@ export class GiantLife implements GameSystem {
         cast.sing('hoop_step', foot, 90);
         if (far < 60) this.puff(foot, 7, 0.75, 0.9);
       }
-      this.greet(cast, one, 'hoop_roar', 15, p, { who: i });
+      this.greet(cast, one, 'hoop_roar', 15, one.mouth, { who: i });
       // Close by, there is nothing but its feet.
       if (far > CALLS && !one.sings && !one.flare && this.due(`hoop ${String(i)}`, 58))
-        cast.sing('hoop_call', p, 100, { who: i });
+        cast.sing('hoop_call', one.mouth, 100, { who: i }, true);
       if (far < 70) this.tell(balls, false);
       if (!mesh.visible) return;
       pose(mesh.matrix.elements, 0, p, 0, nose[0], nose[1], nose[2], 1);
@@ -513,9 +534,9 @@ export class GiantLife implements GameSystem {
       one.update(sea, dt, hour, cast.eye);
       const { far, position: p } = one;
       if (far === Infinity || !herd) return;
-      this.greet(cast, one, 'over_roar', 15, p, { who: i });
+      this.greet(cast, one, 'over_roar', 15, one.mouth, { who: i });
       if (far > CALLS && !one.sings && !one.flare && this.due(`over ${String(i)}`, 74))
-        cast.sing('over_call', p, 120, { who: i });
+        cast.sing('over_call', one.mouth, 120, { who: i }, true);
       if (far < 80) this.tell(one.balls, false);
       if (!over || far < over.far) over = one;
       if (far > SEEN) return;
@@ -534,7 +555,7 @@ export class GiantLife implements GameSystem {
     const shades = !!near && near.far < 70 && sea.dark < 0.95;
     if (near && shades) {
       if (near.shades(cast.eye) > 0.5 && this.due('shade', 14))
-        cast.sing('over_shade', near.position, 90);
+        cast.sing('over_shade', near.position, 90, undefined, true);
       const sun = sky?.sun ?? [0, 1, 0];
       const fall = min(14, max(0, near.position[1] - cast.eye[1]) + 4);
       const slant = (fall * 0.55) / max(0.6, sun[1]);
@@ -563,7 +584,7 @@ export class GiantLife implements GameSystem {
     const { nose } = one;
     this.greet(cast, one, 'under_groan', 13, nose);
     if (act === 'out') {
-      cast.sing('under_breath', nose, 100);
+      cast.sing('under_breath', nose, 100, undefined, true);
       if (far < 50) {
         this.puff([nose[0], nose[1] - 0.6, nose[2]], 6, 0.8, 0.7);
         for (let i = 0; i < 10; i++) {
@@ -611,9 +632,9 @@ export class GiantLife implements GameSystem {
     this.attention.consider(this.names.get(habit) ?? '', stage, notice, eased, cold);
     const voice = habit === 'rears_up' ? 'cleft' : 'stoop';
     if (temper.roars) this.roar(cast, `${voice}_roar`, at, habit === 'rears_up' ? 2.2 : 4, who);
-    else if (act === 'sign') cast.sing(`${voice}_warn`, at, 18, who);
+    else if (act === 'sign') cast.sing(`${voice}_warn`, at, 18, who, true);
     if (act === 'rush') {
-      cast.sing(`${voice}_rush`, at, 8, who);
+      cast.sing(`${voice}_rush`, at, 8, who, true);
       this.services?.bus.emit('wildlife:alarm', { position: [at[0], at[1], at[2]], metres: 20 });
     }
     if (act === 'strike') cast.sing(`${voice}_strike`, at, 5, who);
@@ -635,9 +656,9 @@ export class GiantLife implements GameSystem {
       const { rover, temper, balls } = one;
       const { position: p } = rover;
       const who = { who: one.index };
-      this.mind(cast, 'haunts_walls', temper, p, who);
+      this.mind(cast, 'haunts_walls', temper, one.mouth, who);
       if (mood === 'calm' && temper.mood === 'wary') {
-        cast.sing('stoop_far', p, 60, who);
+        cast.sing('stoop_far', one.mouth, 60, who, true);
         this.alarm(p, 45);
       }
       if (temper.act === 'strike') this.strike(p, 10);

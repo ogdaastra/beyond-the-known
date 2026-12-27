@@ -154,6 +154,18 @@ function offFlipper(beat: number, x: number, y: number, z: number, room: number,
   return false;
 }
 
+/** The end of one of its flippers, on its body at rest: `pair` from its head back, and 1 or -1 for the side. */
+export function flipperTip(beat: number, pair: number, side: 1 | -1, out: Point): void {
+  const one = flippers[pair];
+  if (!one) return;
+  const row = beat - 0.6 * one.beat + 0.1 * one.z;
+  const lean = 0.2 * down(row) - 0.08;
+  const middle = lean + 0.5 * (0.68 * down(row - 0.9) - 0.2 - lean);
+  out[0] = side * (2.05 - 0.8 * soften(12, 22, -one.z) + one.long * cos(middle));
+  out[1] = -0.7 + one.long * sin(middle);
+  out[2] = one.z - (0.75 * back(row) - 0.3 - 0.35 * down(row));
+}
+
 export function colossusMount(kin: Kin, one: Colossus, skin: Skin): Mount {
   const line = new Line(one.spine, COLOSSUS_LINK);
   /** From the middle of its body at `z` to a point, along its side, its back and its nose. */

@@ -318,6 +318,8 @@ export interface GameEventMap {
     readonly voice?: Speaker;
     /** How fast it is played, and so how high. 1 is as it was recorded. */
     readonly pace?: number;
+    /** Where its mouth is from then on, if that is on its way somewhere. */
+    readonly along?: () => Vec3;
   };
 
   // Developer tools

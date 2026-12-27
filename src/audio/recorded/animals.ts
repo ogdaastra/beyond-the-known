@@ -144,6 +144,13 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     carry: 18,
     late: true,
   }),
+  // One blow of the heart in a chest as wide as a house. How often it comes says how large that is.
+  ...spoken('giant_heart', 'Something beats, slowly. It is the heart of something enormous.', {
+    takes: takes('animals/giant-heart', 3),
+    gain: 0.22,
+    carry: 7,
+    wet: true,
+  }),
   ...spoken('hoop_step', 'Something very heavy takes one step.', {
     takes: takes('animals/hoop-step', 3),
     gain: 0.231,
