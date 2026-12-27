@@ -8,8 +8,17 @@ import {
   UniformsUtils,
 } from 'three';
 import type { GameServices } from '../contracts';
+import { airIn, type Climber, type RoofAir } from './roof-air';
 
 const LIFE = 1.3;
+/** Metres up to a roof that a bubble is still followed to. */
+const FOLLOW = 7;
+/** Metres up to the highest roof that any of the air gets to. */
+const HIGH = 45;
+/** Only so many of those that go too far to be seen are asked where they end up. They stand for the rest. */
+const ASKED = 4;
+/** Metres that a bubble climbs in a second. */
+const CLIMB = 0.42;
 
 /** How a bubble looks, for anything that draws them as points. Air shows the sea its own light. */
 export const bubbleGlass = /* glsl */ `
@@ -34,11 +43,8 @@ export const bubbleGlass = /* glsl */ `
     gl_FragColor = vec4(colour, bubble.x * bubble.w * edge * min(1.0, body));
   }`;
 
-interface Bubble {
-  readonly at: Vector3;
-  readonly velocity: Vector3;
-  readonly size: number;
-  readonly life: number;
+interface Bubble extends Climber {
+  life: number;
   readonly own: number;
   age: number;
 }
@@ -55,6 +61,8 @@ export class Bubbles {
     private readonly render: Pick<GameServices['render'], 'add' | 'remove'>,
     private readonly count: number,
     name: string,
+    /** What becomes of those that come up under rock. Without it they go out on their way. */
+    private readonly roof: RoofAir | null = null,
   ) {
     const geometry = new BufferGeometry();
     this.place = new BufferAttribute(new Float32Array(count * 3), 3);
@@ -100,20 +108,45 @@ export class Bubbles {
 
   /** Both vectors are copied. The oldest bubble makes room. `size` is a radius in metres. */
   add(at: Vector3, velocity: Vector3, size: number, life = LIFE): void {
-    if (this.live.length >= this.count) this.live.shift();
+    const { roof } = this;
+    if (this.live.length >= this.count) {
+      const oldest = this.live.shift();
+      if (roof && oldest && oldest.under !== null) this.leave(roof, oldest, oldest.under);
+    }
+    let under = roof?.above(at, FOLLOW) ?? null;
+    if (roof && under === null && Math.random() * ASKED < 1) {
+      const high = roof.above(at, HIGH);
+      if (high !== null)
+        roof.arrive(at.clone().setY(high), ASKED * airIn(size), (high - at.y) / CLIMB);
+    }
+    // Rock that starts right over the mouth.
+    if (under !== null && under < at.y) under = at.y;
     this.live.push({
       at: at.clone(),
       velocity: velocity.clone(),
       size,
-      life,
+      life: under === null ? life : Infinity,
       own: Math.random() * 6.28,
       age: 0,
+      under,
+      ran: -1,
+      since: 0,
+      lie: { y: 0, nx: 0, ny: -1, nz: 0 },
     });
+  }
+  /** One that nobody watches any longer is up there all the same. */
+  private leave(roof: RoofAir, { at, size }: Bubble, under: number): void {
+    roof.arrive(at.setY(under - size), airIn(size));
+  }
+
+  /** The rock has come to an end over it, so it goes the way of all the others. */
+  private open(bubble: Bubble): void {
+    if (bubble.under === null) bubble.life = bubble.age + LIFE;
   }
 
   /** Bubbles end at `surface`. */
   update(dt: number, surface = Infinity): void {
-    const { live, points, place, look } = this;
+    const { live, points, place, look, roof } = this;
     for (let i = live.length - 1; i >= 0; i--) {
       const bubble = live[i];
       if (!bubble) continue;
@@ -123,6 +156,11 @@ export class Bubbles {
         live.splice(i, 1);
         continue;
       }
+      if (roof && bubble.ran >= 0) {
+        if (!roof.creep(bubble, dt)) live.splice(i, 1);
+        else if (bubble.ran < 0) this.open(bubble);
+        continue;
+      }
       velocity.multiplyScalar(Math.exp(-2.6 * dt));
       // A large bubble climbs faster than a small one, and neither goes straight up.
       velocity.y += (0.75 + Math.min(1.2, bubble.size * 34)) * dt;
@@ -130,13 +168,22 @@ export class Bubbles {
       velocity.x += Math.sin(bubble.age * 7.3 + own) * sway;
       velocity.z += Math.cos(bubble.age * 6.1 + own * 2) * sway;
       at.addScaledVector(velocity, dt);
+      if (roof && bubble.under !== null && at.y > bubble.under - bubble.size) {
+        // It has drifted since the rock over it was looked for.
+        at.y = bubble.under - bubble.size;
+        const now = roof.above(at.setY(at.y - 0.3), FOLLOW);
+        at.y += 0.3;
+        bubble.under = now;
+        if (now === null) this.open(bubble);
+        else if (now < at.y + 0.08 && !roof.creep(bubble, dt)) live.splice(i, 1);
+      }
     }
     points.visible = live.length > 0;
     points.geometry.setDrawRange(0, live.length);
     if (!live.length) return;
     live.forEach(({ at, size, age, life, own }, i) => {
       place.setXYZ(i, at.x, at.y, at.z);
-      const grow = Math.min(1, age * 9 + 0.3) * (1 + 0.12 * age);
+      const grow = Math.min(1, age * 9 + 0.3) * (1 + 0.12 * Math.min(age, 4));
       look.setXYZW(i, size * grow, Math.min(1, (life - age) * 3), own, age);
     });
     place.needsUpdate = look.needsUpdate = true;
