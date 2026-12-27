@@ -48,6 +48,24 @@ const drag = (at: Span, after: number, speed: number): Layer => ({
   ...{ above: 110, below: 4200, fade: [0.03, 0.06] },
 });
 
+/** The same throat with a little voice in it, behind lips that stay shut. */
+const stifled = (at: Span, after: number, speed: number): Layer => ({
+  ...{ from: choking, at, after, speed, level: 0.8 },
+  ...{ above: 90, below: 620, fade: [0.02, 0.09] },
+});
+/** The valve opens and nothing comes, and the throat pulls at it all the same. */
+const empty = (at: Span, from: Span, speed: number, ends: number): readonly Layer[] => [
+  { ...drag(from, 0.03, speed), above: 280, below: 3600, fade: [0.05, 0.03] },
+  { ...valve(at, 0, 0.8, 0.5), above: 200 },
+  { ...shut(ends), level: 0.4 },
+];
+/** As much air as fits in, through a throat that opens on the way, and it takes all of a second. */
+const flood = (from: Span, then: Span, at: Span, speed: number): readonly Layer[] => [
+  { ...drag(from, 0, 0.5), level: 1.2 },
+  { ...drag(then, 0.24, 0.46), level: 0.9 },
+  { ...mouth(at, 0.3, speed, 1.1, 0.16), fade: [0.16, 0.16] },
+];
+
 /**
  * A breath that is held: drawn in on purpose, fought for, and let go of or lost. All of it comes from
  * people who breathe, and from one who has just had his head under water.
@@ -103,6 +121,32 @@ export const held: readonly Blend[] = [
         ...[drag([12.28, 12.5], 0.31, 0.58), mouth([8.36, 9.38], 0.34, 1.42, 0.75)],
         valve([17.1, 17.95], 0.33, 1.2, 0.26),
       ],
+    ],
+  },
+  // And one that is not there any more: the last pull at an empty tank, a body that fights for it, and
+  // the first air after that.
+  {
+    name: 'air-empty',
+    takes: [
+      empty([3.72, 4.12], [12.28, 12.5], 0.5, 0.5),
+      empty([9.11, 9.5], [11.53, 11.76], 0.52, 0.49),
+    ],
+  },
+  {
+    name: 'air-fight',
+    takes: [
+      [...heave([4.74, 5.12], 0.66), stifled([6.71, 6.97], 0.1, 0.86)],
+      [...heave([9.21, 9.52], 0.6), stifled([8.51, 8.62], 0.08, 0.7)],
+      [...heave([12.56, 12.84], 0.62), stifled([7.83, 8.12], 0.12, 0.8)],
+      [...heave([15.25, 15.6], 0.7), stifled([10.25, 10.5], 0.09, 0.74)],
+      [...heave([13.02, 13.34], 0.58), stifled([6.76, 6.97], 0.14, 0.74)],
+    ],
+  },
+  {
+    name: 'air-gasp',
+    takes: [
+      flood([12.28, 12.5], [11.53, 11.76], [5.08, 6.0], 0.92),
+      flood([11.53, 11.76], [12.28, 12.5], [8.33, 9.38], 1),
     ],
   },
 ];

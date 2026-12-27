@@ -58,6 +58,8 @@ export class RoofGas implements GameSystem {
   constructor(
     private readonly domes: readonly GasDome[],
     private readonly still: () => boolean,
+    /** They had no air at all until now, and gasp for it anyway. */
+    private readonly gasping: () => boolean = () => false,
   ) {
     const disc = new CircleGeometry(1, 40).rotateX(-Math.PI / 2);
     this.skins = new InstancedMesh(disc, mirror(this.time), domes.length);
@@ -92,7 +94,7 @@ export class RoofGas implements GameSystem {
     // The first breath in one of them is worth hearing.
     const air = gasAt(this.domes, [x, y, z]);
     const breathing = !!air && y > air.level;
-    if (breathing && !this.breathing)
+    if (breathing && !this.breathing && !this.gasping())
       services.bus.emit('audio:cue', { cue: audioCueId('sounding_gasp'), position: null });
     this.breathing = breathing;
   }

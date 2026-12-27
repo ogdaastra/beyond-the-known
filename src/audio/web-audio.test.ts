@@ -372,6 +372,7 @@ it('distinguishes breath transitions without repeating bands or camera cues', ()
   expect(diveCue('low', 'low')).toBeNull();
   expect(diveCue('low', 'ascending')).toBe('breath_ascent');
   expect(diveCue('ascending', 'recovering')).toBe('breath_recovery');
+  expect(diveCue('ascending', 'recovering', 0)).toBeNull();
   expect(diveCue('recovering', 'ready')).toBe('breath_full');
   expect(diveCue('ascending', 'ready')).toBeNull();
   expect(diveCue('ready', 'ready')).toBeNull();
