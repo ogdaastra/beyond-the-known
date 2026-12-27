@@ -24,7 +24,7 @@ const veil = {
   // Blood before the eyes, thickest at the rim, and over it the places where they see nothing at
   // all. Those are soft, because no part of an eye can look straight at them.
   fragmentShader: `
-    uniform float red, dark, seconds, aspect;
+    uniform float red, dark, shut, seconds, aspect;
     varying vec2 at;
     float hash(vec2 p) {
       vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -62,6 +62,11 @@ const veil = {
         }
         black = max((1.0 - clear) * smoothstep(0.0, 0.2, dark), smoothstep(0.86, 1.0, dark));
       }
+      if (shut > 0.0) {
+        // Too little air: it gets dark from the rim inwards, softly, and never in the middle.
+        float far = length(at * vec2(0.8, 1.0));
+        black = max(black, 0.92 * smoothstep(1.12 - 0.72 * shut, 1.5 - 0.42 * shut, far) * smoothstep(0.0, 0.25, shut));
+      }
       float a = black + blood * (1.0 - black);
       if (a < 0.004) discard;
       gl_FragColor = vec4(mix(vec3(0.0), vec3(0.3, 0.004, 0.006), blood * (1.0 - black) / a), a);
@@ -80,6 +85,7 @@ export class Blackout implements GameSystem {
   private readonly uniforms = {
     red: { value: 0 },
     dark: { value: 0 },
+    shut: { value: 0 },
     seconds: { value: 0 },
     aspect: { value: 16 / 9 },
   };
@@ -106,6 +112,8 @@ export class Blackout implements GameSystem {
     private readonly share: () => number,
     /** How red a sharp pain makes the view, from 0 to 1. */
     private readonly pain: () => number = () => 0,
+    /** How far the view closes in on somebody who holds their breath, from 0 to 1. */
+    private readonly airless: () => number = () => 0,
   ) {
     this.geometry.setAttribute(
       'position',
@@ -140,9 +148,10 @@ export class Blackout implements GameSystem {
     const blood = max(red * beats, this.pain());
     uniforms.red.value = blood;
     uniforms.dark.value = this.dark < 0.004 ? 0 : this.dark;
+    const shut = (uniforms.shut.value = this.airless());
     uniforms.aspect.value = render.camera.aspect;
     if (this.warm > 0) this.warm--;
-    mesh.visible = blood > 0.002 || this.dark > 0.004 || this.warm > 0;
+    mesh.visible = blood > 0.002 || this.dark > 0.004 || shut > 0.004 || this.warm > 0;
   }
 
   dispose(): void {

@@ -12,6 +12,9 @@ export interface Nerves {
   readonly hurt: boolean;
   /** They asked for sudden things to come more gently. */
   readonly gentle: boolean;
+  /** They hold their breath, from 0 to 1, and how much that hurts by now, from 0 to 1. */
+  readonly held?: number;
+  readonly strain?: number;
 }
 
 const hearts = takes('body/heart', 8);
@@ -39,14 +42,26 @@ const ease = (value: number, from: number, to: number) => {
 /** Beats in a minute. */
 export const paceOf = (fear: number): number => 52 + 104 * clamp(fear) ** 1.15;
 
+/** The same for somebody who holds their breath: it slows down at first, and then it pounds. */
+export function heldPace(fear: number, held = 0, strain = 0): number {
+  return paceOf(max(fear, 0.44 * held * strain)) * (1 - 0.17 * held * (1 - strain));
+}
+
 /** How much of the heart and of the blood is to be heard, each from 0 to 1. */
-export function bodyOf({ fear, struck, hurt, gentle }: Nerves): { heart: number; blood: number } {
+export function bodyOf({ fear, struck, hurt, gentle, held = 0, strain = 0 }: Nerves): {
+  heart: number;
+  blood: number;
+} {
   // The heart stops for the roar, and then runs on underneath whatever comes of it.
   const left = struck < 1.6 ? 0 : 0.5 * ease(struck, 1.6, 4) + 0.5 * ease(struck, 20, 45);
   const share = left * (gentle ? 0.6 : 1);
+  const heart = share * ease(fear, 0.04, 0.2) * (0.3 + 0.7 * fear);
+  const blood = share * ease(fear, 0.28, 1);
+  // With nothing else left to hear it comes to the front, and further with every second.
+  const alone = struck < 1.6 ? 0 : held * (gentle ? 0.6 : 1);
   return {
-    heart: hurt ? 0 : share * ease(fear, 0.04, 0.2) * (0.3 + 0.7 * fear),
-    blood: share * ease(fear, 0.28, 1) * (hurt ? 0.6 : 1),
+    heart: hurt ? 0 : heart + alone * (0.36 + 0.6 * strain) * (1 - 0.65 * heart),
+    blood: (blood + alone * (0.08 + 0.6 * strain) * (1 - 0.6 * blood)) * (hurt ? 0.6 : 1),
   };
 }
 
@@ -123,13 +138,12 @@ export class BodyVoice implements SoundLayer {
     return { sources, filters, swell, gain };
   }
 
-  private beat(at: number, fear: number, loud: number): void {
+  private beat(at: number, fear: number, loud: number, long: number): void {
     const { context: ctx, output, rush } = this;
     if (!ctx || !output) return;
     if (rush) {
       // It goes past just behind the beat, and never quite stops in between. What makes it a whoosh is
       // that it opens as it comes and closes as it goes.
-      const long = 60 / paceOf(fear);
       const [comes, goes] = [at + 0.03, at + 0.03 + 0.36 * long];
       rush.swell.gain.setTargetAtTime(1, comes, 0.13 * long);
       rush.swell.gain.setTargetAtTime(0.24, goes, 0.2 * long);
@@ -172,9 +186,10 @@ export class BodyVoice implements SoundLayer {
     const { context: ctx } = this;
     if (!ctx) return;
     this.now += dt;
-    const { fear, struck, hurt } = nerves;
+    const { fear, struck, hurt, held = 0, strain = 0 } = nerves;
     const { heart, blood } = bodyOf(nerves);
-    if (fear < CALM) {
+    const calm = fear < CALM && held < 0.03;
+    if (calm) {
       this.raced = false;
       this.still += dt;
       if (this.still > 4) this.stop();
@@ -191,11 +206,12 @@ export class BodyVoice implements SoundLayer {
       for (const { playbackRate } of sources)
         playbackRate.setTargetAtTime(0.42 + 0.12 * fear, now, 0.4);
     }
-    if (fear < CALM) return;
+    if (calm) return;
+    const long = 60 / heldPace(fear, held, strain);
     if (this.next < now) this.next = now + 0.04;
     while (this.next < now + AHEAD) {
-      this.beat(this.next, fear, heart);
-      this.next += (60 / paceOf(fear)) * (0.985 + 0.03 * random());
+      this.beat(this.next, fear, heart, long);
+      this.next += long * (0.985 + 0.03 * random());
     }
   }
 

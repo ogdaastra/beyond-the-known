@@ -7,9 +7,12 @@ type Host = Window & {
   clips?: string[];
   notices?: string[];
   decoded?: string[];
+  holding?: boolean;
 };
 
-test('the default swim plays a plunge, a splash and one recovery breath', async ({ page }) => {
+test('the default swim plays a plunge, a held breath, a splash and one recovery breath', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 480, height: 270 });
   await page.addInitScript(() => {
     const host = window as Host;
@@ -108,6 +111,33 @@ test('the default swim plays a plunge, a splash and one recovery breath', async 
     .poll(() => page.evaluate(() => (window as Host).notices?.join('\n')))
     .toContain('Catching breath · inhale.');
   await expect(gauge).toBeHidden({ timeout: 60000 });
+  // While they hold their breath nothing leaves the mask. Letting go of it brings the bubbles back.
+  await page.evaluate(() => {
+    const host = window as Host;
+    host.__BTK__?.bus.on('player:breath-held', ({ held }) => {
+      if (held && host.clips) host.clips.length = 0;
+      host.holding = held;
+    });
+  });
+  await page.waitForFunction(() => {
+    const count = (name: string) => (window as Host).decoded?.filter((it) => it === name).length;
+    return count('heart') === 8 && count('hold-out') === 3;
+  });
+  await page.evaluate(() => {
+    (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position: [-46, -3, -14] });
+  });
+  await expect(gauge).toBeVisible();
+  await page.keyboard.down('x');
+  await page.waitForFunction(() => {
+    const { holding, clips } = window as Host;
+    return holding === true && (clips?.filter((name) => name === 'heart').length ?? 0) > 1;
+  });
+  const silent = await page.evaluate(() => (window as Host).clips ?? []);
+  expect(silent.filter((name) => /^(bubbles|draw)/.test(name))).toEqual([]);
+  await page.keyboard.up('x');
+  await page.waitForFunction(() =>
+    ['hold-out', 'bubbles'].every((name) => (window as Host).clips?.includes(name)),
+  );
 });
 
 test('a splash that cannot be had is silent, and still has its words', async ({ page }) => {
