@@ -1,4 +1,5 @@
-import { Desk, worldLevel, type Bus } from './desk';
+import { Desk, HOLDS, worldLevel, type Bus } from './desk';
+import { quietToward, type Lull } from './lull';
 import {
   beatCues,
   dangerCues,
@@ -13,6 +14,7 @@ import { EngineVoice, roomVoice, voices } from './engine-voice';
 import { Rendering, type FieldSound } from './field-sounds';
 import { finer, refined } from './fine';
 import { computed, takes } from './computed';
+import { Tape } from './tape';
 import { Library } from './library';
 import { early, recorded } from './recorded';
 import type { MadeSound, SoundOrder } from './sound.worker';
@@ -115,7 +117,9 @@ const engineWords = {
 } as const;
 
 /** Quiet enough that nothing small dares to say anything. */
-const SPEECHLESS = 0.45;
+export const SPEECHLESS = 0.45;
+/** How far the music of a place draws back when one side of the world has. */
+const MAKES_ROOM = 0.6;
 
 /** What is left of a sudden sound for somebody who asked for that, and the seconds it takes to come. */
 const GENTLE = 0.38;
@@ -161,8 +165,11 @@ export class WebAudio implements AudioService, GameSystem {
   readonly order = SYSTEM_ORDER.audio;
   private context?: AudioContext;
   private desk?: Desk;
+  private tape?: Tape;
   /** How far the world has drawn back, from 0 to 1. */
   private quiet = 0;
+  /** The sides that have gone quiet before the rest of it. */
+  private lulls: readonly Lull[] = [];
   private ambience?: GainNode;
   private filter?: BiquadFilterNode;
   private library?: Library;
@@ -244,7 +251,29 @@ export class WebAudio implements AudioService, GameSystem {
   hush(quiet: number, gloom: number) {
     this.quiet = quiet;
     this.desk?.hush(quiet);
-    this.score?.hush(quiet, gloom);
+    // The music of a place is on no side at all, so it leaves early, or nobody would hear one go dead.
+    const side = MAKES_ROOM * Math.max(0, ...this.lulls.map(({ much }) => much));
+    this.score?.hush(Math.max(quiet, side), gloom);
+  }
+
+  /**
+   * The sides that something large comes from. What lies all round stops there first, and so do the
+   * small voices, while the other side still sounds as it did.
+   */
+  lull(lulls: readonly Lull[]) {
+    this.lulls = lulls;
+    const quiet = Math.max(this.quiet, HOLDS * this.held);
+    const all = worldLevel(quiet);
+    this.desk?.field('world').shade((way) => worldLevel(quietToward(way, quiet, lulls)) / all);
+  }
+
+  /** How quiet it is where something would be heard from, from 0 to 1. */
+  quietAt([x, y, z]: Vec3): number {
+    if (!this.lulls.length || !this.camera) return this.quiet;
+    const { x: ex, y: ey, z: ez } = this.camera.position;
+    const [dx, dy, dz] = [x - ex, y - ey, z - ez];
+    const far = Math.hypot(dx, dy, dz) || 1;
+    return quietToward([dx / far, dy / far, dz / far], this.quiet, this.lulls);
   }
 
   /** Have the recordings of these here before they are wanted, or let go of them again. */
@@ -273,9 +302,21 @@ export class WebAudio implements AudioService, GameSystem {
     this.desk?.sleep(slept);
   }
 
-  /** Say in words what can only be heard, to somebody who has captions on. */
-  remark(text: string) {
-    this.caption(text);
+  /** Listen along, so that `overheard` has what was heard before it. Call it as often as is convenient. */
+  listenAlong(on: boolean) {
+    this.tape?.run(on);
+  }
+
+  /** What the world sounds like round this moment. It is there some seconds later, or null. */
+  overheard(): Promise<Blob | null> {
+    return this.tape?.keep().catch(() => null) ?? Promise.resolve(null);
+  }
+
+  /** Say in words what can only be heard, and which way, to somebody who has captions on. */
+  remark(text: string, at?: Vec3) {
+    const from = at && this.whence(at);
+    if (!this.captionsEnabled()) return;
+    this.services?.bus.emit('ui:notification', { kind: 'sound', text, ...(from && { from }) });
   }
 
   followSwimmers(members: readonly { readonly position: Vec3 }[]) {
@@ -447,6 +488,7 @@ export class WebAudio implements AudioService, GameSystem {
       const ctx = new AudioContext({ latencyHint: 0.03 });
       const desk = new Desk(ctx, this.level, this.listening);
       this.desk = desk;
+      this.tape = new Tape(ctx, desk.outside);
       desk.hush(this.quiet);
       desk.hold(this.held);
       desk.sleep(this.slept);
@@ -730,7 +772,10 @@ export class WebAudio implements AudioService, GameSystem {
 
   play(cue: AudioCueId, options: PlayOptions = {}): AudioHandle | null {
     if (this.score && scorePhrases(cue)) return this.score.play(cue, this.caption, options.motif);
-    if (this.quiet > SPEECHLESS && smallCues.has(cue)) return null;
+    if (smallCues.has(cue)) {
+      const { position } = options;
+      if ((position ? this.quietAt(position) : this.quiet) > SPEECHLESS) return null;
+    }
     const text = cues.get(cue)?.caption ?? again(cue);
     const led = this.lead(cue, options);
     if (text) this.describe(cue, text, led?.where(this.position) ?? options.position);
@@ -1039,6 +1084,7 @@ export class WebAudio implements AudioService, GameSystem {
     for (const off of this.subscriptions) off();
     for (const voice of this.voices) voice.stop();
     this.voices.clear();
+    this.tape?.dispose();
     this.desk?.dispose();
     this.ambience?.disconnect();
     this.filter?.disconnect();

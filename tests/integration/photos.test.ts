@@ -15,7 +15,7 @@ const moment = { day: 2, hour: 9.55, depth: 12.4 };
 const shot = () => new Blob(['sea'], { type: 'image/webp' });
 const roll = (much = 0) => {
   const store = new MemoryPictures();
-  const photos = new Photos(store);
+  const photos = new Photos(store, new MemoryPictures());
   for (let i = 0; i < much; i++) photos.add(moment, shot());
   return { store, photos };
 };
@@ -51,6 +51,22 @@ it('hangs only prints, and only as many as a home has walls for', () => {
   expect(photos.print(film?.id ?? 0)).toBe(false);
 });
 
+it('has what was heard with a photo once it is known, and nothing for those from before', async () => {
+  const sounds = new MemoryPictures();
+  const photos = new Photos(new MemoryPictures(), sounds);
+  const [old, one] = [photos.add(moment, shot()), photos.add(moment, shot())];
+  if (!old || !one) throw new Error('No photo');
+  await photos.hear(old, Promise.resolve(null));
+  await photos.hear(one, Promise.resolve(new Blob(['surf'], { type: 'audio/ogg' })));
+  expect(await photos.sound(old)).toBeNull();
+  expect(await (await photos.sound(one))?.text()).toBe('surf');
+  expect(await sounds.names()).toEqual([one.picture]);
+  // Without room for it, it is there until the game is closed.
+  sounds.write = () => Promise.reject(new Error('Full'));
+  await photos.hear(old, Promise.resolve(new Blob(['wind'])));
+  expect(await (await photos.sound(old))?.text()).toBe('wind');
+});
+
 it('is the same after a save, with every picture still where it was', async () => {
   const { photos, store } = roll(3);
   const [a, b] = photos.all;
@@ -61,7 +77,7 @@ it('is the same after a save, with every picture still where it was', async () =
   expect(await store.names()).toHaveLength(3);
   const saved: unknown = JSON.parse(JSON.stringify(photos.saveProvider().capture()));
 
-  const next = new Photos(store);
+  const next = new Photos(store, new MemoryPictures());
   const provider = next.saveProvider();
   provider.restore(provider.parse(saved));
   expect(next.all).toEqual(photos.all);
