@@ -49,7 +49,7 @@ const LODGED = {
 } as const;
 
 /** How quiet a held breath makes the world, and how much of the music it takes away. */
-const HOLDS = 0.88;
+export const HOLDS = 0.88;
 const MUSIC_STOPS = 0.94;
 /** What somebody who sleeps still hears of it, and seconds for most of it to go and to come back. */
 const ASLEEP = 0.015;

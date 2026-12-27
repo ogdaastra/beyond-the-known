@@ -258,6 +258,7 @@ import { Feeling } from './feeling';
 import { Nerves } from './nerves';
 import { oneSong, songbook } from './one-song';
 import { quietSea } from './quiet-sea';
+import { CloseCalls } from './close-calls';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
@@ -1108,6 +1109,8 @@ async function boot(): Promise<void> {
   let fear = () => 0;
   let nerves = () => ({ fear: 0, struck: Infinity });
   let looming: () => readonly Looming[] = () => [];
+  /** Where something nearly had them. Their body does not forget. */
+  const closeCalls = new CloseCalls(() => looming());
   let washed: (hard: number) => void = () => undefined;
   let heartbeat: BodyVoice | undefined;
   /** Their chest pulls for air that it is not given. */
@@ -2048,6 +2051,7 @@ async function boot(): Promise<void> {
     let shut = 0;
     shaken.onShock((what, strength) => {
       feeling.shock(what, strength);
+      closeCalls.shock(what);
       if (what === 'blow') calm.end();
       if (what === 'blow') hitch?.release();
       if (what === 'blow') hearing.struck(strength);
@@ -2508,7 +2512,10 @@ async function boot(): Promise<void> {
           vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
         caller: () => deep?.great?.far ?? Infinity,
         song: () => song?.heard ?? 0,
+        remembered: (at) => closeCalls.fear(at),
       });
+      persistence.register(closeCalls.saveProvider());
+      systems.push(closeCalls);
       if (song) systems.push(songbook(audio, song));
       fear = () => (player.movementMode === 'diving' ? dread.uneasy : 0);
       nerves = () => ({ fear: Math.max(dread.fear, night?.fright ?? 0), struck: dread.since });

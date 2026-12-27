@@ -2,7 +2,8 @@ import { expect, it, vi } from 'vitest';
 import type { GameServices, Looming, Vec3 } from '../contracts';
 import { joined } from './chase';
 import { worldEdge, worldLevel } from './desk';
-import { Dread, fearOf, gloomOf, hushOf, type Surrounds } from './dread';
+import { Dread, fearOf, gloomOf, hushOf, lullOf, type Surrounds } from './dread';
+import { facing, quietToward, type Lull } from './lull';
 
 const STEP = 1 / 20;
 const open: Surrounds = { depth: 10, dark: 0, closed: false, walls: 'none' };
@@ -15,11 +16,20 @@ function sea(place: Surrounds = open) {
   const heard: { cue: string; position: Vec3 | null }[] = [];
   const said: string[] = [];
   const levels: number[] = [];
+  const sides: (readonly Lull[])[] = [];
   const listeners = new Map<string, (event: never) => void>();
-  const state = { all: [] as Looming[], place, dens: [] as Vec3[], spoken: false, awed: 0 };
+  const state = {
+    all: [] as Looming[],
+    place,
+    dens: [] as Vec3[],
+    spoken: false,
+    awed: 0,
+    remembered: 0,
+  };
   const dread = new Dread(
     {
       hush: (quiet: number) => levels.push(quiet),
+      lull: (lulls: readonly Lull[]) => sides.push(lulls),
       remark: (text: string) => said.push(text),
     },
     {
@@ -28,6 +38,7 @@ function sea(place: Surrounds = open) {
       dens: () => state.dens,
       spoken: () => state.spoken,
       awed: () => state.awed,
+      remembered: () => state.remembered,
     },
     () => 0.5,
   );
@@ -54,7 +65,7 @@ function sea(place: Surrounds = open) {
       dread.update(STEP);
     }
   };
-  return { dread, state, heard, said, levels, cue, run };
+  return { dread, state, heard, said, levels, sides, cue, run };
 }
 
 it('finds deep, dark and closed places frightening, and a home never', () => {
@@ -91,7 +102,7 @@ it('goes quiet slowly, says so once, and gives the sea back some time after the 
   expect(dread.quiet).toBeLessThan(0.6);
   run(8);
   expect(dread.quiet).toBeGreaterThan(0.95);
-  expect(said).toEqual(['Everything goes quiet.']);
+  expect(said).toEqual(['The small sounds stop.', 'Everything goes quiet.']);
   cue('hoop_roar');
   state.all = [beast(12, { mood: 'spent' })];
   run(1.5);
@@ -233,4 +244,56 @@ it('falls silent for something to look at, without being afraid of it', () => {
   state.awed = 0;
   run(30);
   expect(dread.quiet).toBeCloseTo(dread.uneasy, 1);
+});
+
+it('goes quiet on the side of something large before it does on the other', () => {
+  const { dread, state, sides, run } = sea();
+  const left: Vec3 = [-1, 0, 0];
+  const right: Vec3 = [1, 0, 0];
+  const at = (way: Vec3) => quietToward(way, dread.quiet, sides.at(-1) ?? []);
+  const from = (far: number, more: Partial<Looming> = {}) => [
+    beast(far, { at: [-far, -10, 0], ...more }),
+  ];
+  state.all = from(48);
+  run(1);
+  expect(at(left)).toBeGreaterThan(0.9);
+  expect(at(right)).toBeLessThan(0.15);
+  expect(at([0, 0, -1])).toBeLessThan(0.15);
+  // Then it is as quiet everywhere, and that side is no quieter than the rest.
+  state.all = from(15);
+  run(20);
+  expect(at(right)).toBeGreaterThan(0.95);
+  expect(at(left)).toBeLessThanOrEqual(1);
+  state.all = from(12, { mood: 'spent' });
+  run(1);
+  expect(sides.at(-1)).toEqual([]);
+});
+
+it('never makes one side quieter than it was going to be', () => {
+  for (const mood of ['calm', 'wary', 'warning'] as const)
+    for (const minds of [true, false]) {
+      const nearest = hushOf(beast(1, { minds, mood }));
+      let before = 0;
+      for (let far = 90; far > 0; far--) {
+        const one = beast(far, { minds, mood });
+        const now = lullOf(one);
+        expect(now).toBeGreaterThanOrEqual(before);
+        expect(now).toBeGreaterThanOrEqual(hushOf(one));
+        expect(now).toBeLessThanOrEqual(nearest);
+        before = now;
+      }
+    }
+  expect(facing([0, 1, 0], [0, 1, 0])).toBe(1);
+  expect(facing([0, -1, 0], [0, 1, 0])).toBe(0);
+});
+
+it('makes a heart faster where something was once, and leaves the sea as it is', () => {
+  const { dread, state, levels, run } = sea({ ...open, depth: 6 });
+  state.remembered = 0.4;
+  run(6);
+  expect(dread.fear).toBeGreaterThan(0.3);
+  expect(Math.max(...levels)).toBe(0);
+  state.place = { ...open, walls: 'home' };
+  run(12);
+  expect(dread.fear).toBeLessThan(0.05);
 });
