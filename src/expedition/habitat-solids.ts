@@ -241,6 +241,11 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
     { ...box([0, 1.1, 0], [0.14, 1.1, 0.14]), target: true },
     { ...box([-0.1, 2.35, 0], [0.6, 0.22, 0.22]), target: true },
   ],
+  // The post is in the way. What hangs from it only has to be reached.
+  chime: () => [
+    { ...box([-0.14, 1.2, 0], [0.06, 1.2, 0.06]), target: true },
+    { ...box([0.22, 1.55, 0], [0.16, 0.5, 0.16]), target: true },
+  ],
   daylight: () => [{ ...box([0, 1.15, 0], [0.42, 1.15, 0.42]), target: true }],
   fabricator: () => fitting(2.1),
   locker: () => fitting(2.1),

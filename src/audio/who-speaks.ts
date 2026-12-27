@@ -33,6 +33,10 @@ export const loudCues: ReadonlySet<AudioCueId> = new Set([
     ...['dark_moan', 'dark_warble', 'dark_groan', 'dark_swell', 'dark_knock'],
     ...songCues,
   ),
+  // The chime goes mad for something large, and a home shakes under the roar that hushed all the rest.
+  ...['clanger_wild', 'pane_buzz', 'pane_buzz_on', 'ceiling_sand', 'ceiling_sand_on'].map(
+    audioCueId,
+  ),
   ...beatCues,
 ]);
 
@@ -58,6 +62,7 @@ export const dangerCues: ReadonlySet<AudioCueId> = new Set([
     'cinder_warn',
     'lampline_warn',
   ),
+  audioCueId('clanger_wild'),
 ]);
 
 /** What leaves their own chest and throat. With water in their ears it booms in their head. */

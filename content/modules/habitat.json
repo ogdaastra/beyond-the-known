@@ -1170,6 +1170,32 @@
   },
   {
     "schemaVersion": 1,
+    "id": "hab_clanger",
+    "name": "Clanger",
+    "description": "Lengths of pipe hung on a hoop outside. The current plays them, and anything big swimming past sets off the lot.",
+    "group": "outside",
+    "shape": "chime",
+    "icon": "chime",
+    "tint": "#b98a3e",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 1
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "comfort": 2
+  },
+  {
+    "schemaVersion": 1,
     "id": "hab_mast",
     "name": "Signal mast",
     "description": "A home with a mast can call you from any distance when its power fails or something is ready. It has a small cell of its own.",

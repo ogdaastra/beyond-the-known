@@ -14,6 +14,7 @@ import { animals } from './animals';
 import { blended, faded, filtersOf } from './blend';
 import { body } from './body';
 import { byHand, mouthfuls, rinsing } from './by-hand';
+import { chime } from './chime';
 import { copies } from './copies';
 import { inEars } from './ears';
 import { pressedFlat } from './flat';
@@ -52,7 +53,7 @@ const blends: Readonly<Record<string, readonly Blend[]>> = {
     ...[...aloud, ...mouthfuls, ...rinsing, ...whistle, ...heft],
     ...trap,
   ],
-  tools: [...machines, ...knocks, ...rings],
+  tools: [...machines, ...knocks, ...chime, ...rings],
   world: [...settles, ...answers],
 };
 const PEAK = 0.9;

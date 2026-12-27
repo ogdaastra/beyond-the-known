@@ -706,6 +706,18 @@ export const world: readonly Source[] = [
         fade: [0.12, 0.9],
         above: 200,
       },
+      // The finest of it, and thin enough to run out of a crack in a ceiling.
+      {
+        name: 'sand-trickle',
+        at: [
+          [29.4, 33],
+          [35, 38.4],
+          [39.6, 43.4],
+        ],
+        fade: [0.25, 2],
+        above: 900,
+        below: 5200,
+      },
     ],
   ),
   film(
