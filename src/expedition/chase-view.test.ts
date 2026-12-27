@@ -136,6 +136,21 @@ describe('the view from outside of something that is flown by hand', () => {
     expect(s.up.y).toBeGreaterThan(0.95);
   });
 
+  it('rights itself behind a craft that goes on upside down after half a loop', () => {
+    const s = stage({ flown: true });
+    s.press();
+    s.run(60);
+    for (let i = 0; i <= 165; i++) {
+      s.craft.turn.setFromAxisAngle(X, (i / 330) * Math.PI * 2);
+      s.run(1);
+    }
+    expect(s.up.y).toBeLessThan(-0.8);
+    s.run(30);
+    expect(s.up.y).toBeLessThan(-0.8);
+    s.run(300);
+    expect(s.up.y).toBeGreaterThan(0.95);
+  });
+
   it('goes round it with the look from the seat', () => {
     const s = stage({ flown: true });
     s.craft.turn.setFromAxisAngle(new Vector3(0, 1, 0), 1);

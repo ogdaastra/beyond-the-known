@@ -112,8 +112,10 @@ export interface Flying {
   readonly push: boolean;
   /** They have the mouse upside down for looking, which is no way to fly. */
   readonly upended: boolean;
+  /** The hull comes level when they let go of the stick. */
+  readonly levels: boolean;
 }
-const BY_EYE: Flying = { hand: false, push: false, upended: false };
+const BY_EYE: Flying = { hand: false, push: false, upended: false, levels: false };
 /** Keys that let them look round. The mouse does not fly for as long as one of them is held. */
 const looks = ['free_look', 'scan', 'look_up', 'look_down', 'look_left', 'look_right'] as const;
 /** Radians of the view that a mouse has to go for the whole stick, and how soon that comes back. */
@@ -1406,15 +1408,17 @@ export class Vehicles implements GameSystem, AirPocket {
   /** What the stick, the mouse and the pedals ask of the hull. Pulled back, the nose comes up. */
   private stick(dt: number, down: (action: InputAction) => number): Stick {
     const { mouse } = this;
+    const { levels, push } = this.flying();
     const back = down('pitch_up') - down('pitch_down') + mouse[1];
     const over = down('roll_right') - down('roll_left') + mouse[0];
     const left = Math.exp(-RETURNS * dt);
     for (const i of [0, 1] as const) mouse[i] = Math.abs(mouse[i]) < 0.02 ? 0 : mouse[i] * left;
     return {
-      pitch: clampTo(this.flying().push ? -back : back, 1),
+      pitch: clampTo(push ? -back : back, 1),
       roll: clampTo(over, 1),
       yaw: down('yaw_right') - down('yaw_left'),
       calm: this.still(),
+      levels,
     };
   }
 
@@ -1784,7 +1788,8 @@ export class Vehicles implements GameSystem, AirPocket {
     // The view is drawn up to one step behind the hull. Allow for the fastest of them.
     if (Math.abs(at.x) > 1 || at.y < -0.7 || at.y > 1.4 || at.z < -1.6 || at.z > 0.9) return null;
     this.air.stale = !this.live(vessel);
-    this.air.level = lie[1] + this.flood;
+    // What has leaked in lies on the floor of the cabin, also for somebody who hangs over it.
+    this.air.level = y - at.y + this.flood;
     return this.air;
   }
 

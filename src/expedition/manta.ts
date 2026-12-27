@@ -12,6 +12,8 @@ export interface Stick {
   readonly yaw: number;
   /** They want less motion: no loops, no rolls, and the roll stick turns the hull instead. */
   readonly calm?: boolean;
+  /** Let go of, it brings the hull level. Otherwise that stays the way that it was left. */
+  readonly levels?: boolean;
 }
 
 /** What the pilot is asking for on this step. */
@@ -129,7 +131,7 @@ const RATES = {
 } as const;
 /** How soon the hull does what the stick says, and how soon it slides no more after a turn. */
 const [ANSWERS, GRIPS] = [7, 3.2];
-/** With the stick let go the wings come level: how eagerly, at most how fast, and how soon. */
+/** The wings come level, when that is wanted: how eagerly, at most how fast, and how soon. */
 const LEVEL = { pull: 2.2, most: 1.6, air: 3, after: 3 } as const;
 /** A wing that hangs turns the hull with it, in radians a second. */
 const HANGS = 0.55;
@@ -142,8 +144,8 @@ const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /**
- * The Manta's motion. The hull turns by the pilot's hand like a plane, or swings round after their
- * eyes and leans into the turn. It glides on when the motors stop. Knows nothing about scenery, input or saves.
+ * The Manta's motion. The hull turns by the pilot's hand like a plane and stays the way that it was
+ * left, or swings round after their eyes and leans into the turn. It glides on when the motors stop. Knows nothing about scenery, input or saves.
  */
 export class Manta {
   /** Through the water, in world axes. Ballast is separate, so letting go holds a depth. */
@@ -174,7 +176,7 @@ export class Manta {
    * In its own axes, so that they mean the same thing whichever way up it is.
    */
   readonly rates: [pitch: number, yaw: number, roll: number] = [0, 0, 0];
-  /** How far the stick has been let go of, from 0 to 1. */
+  /** How far the stick has been let go of, from 0 to 1, for a hull that then comes level. */
   private free = 0;
   private readonly turn = new Quaternion();
   private readonly by = new Quaternion();
@@ -237,7 +239,8 @@ export class Manta {
     const steering = forward !== 0 || right !== 0;
     if (helm && stick) {
       const grip = live ? 1 : pedals ? 0.5 : 0;
-      const rests = forward === 0 ? clamp(1 - this.speed / 2.5, 0) : 0;
+      const levels = stick.levels || stick.calm;
+      const rests = levels && forward === 0 ? clamp(1 - this.speed / 2.5, 0) : 0;
       this.bend(dt, stick, {
         grip: grip * (1 - 0.8 * dry),
         pace: clamp(this.speed / 7, 0),
@@ -362,10 +365,10 @@ export class Manta {
     return !(sea.open && live && this.soaked > LEAP.again && this.speed > LEAP.speed);
   }
 
-  /** The hull turns by the pilot's hand, round its own axes, and comes level when they let go. */
+  /** The hull turns by the pilot's hand, round its own axes. It only comes level if they want that. */
   private bend(
     dt: number,
-    { pitch, roll, yaw, calm }: Stick,
+    { pitch, roll, yaw, calm, levels: keel }: Stick,
     how: {
       /** How much of the stick gets through, from 0 to 1. */
       grip: number;
@@ -386,7 +389,7 @@ export class Manta {
       grip * (pace === null ? RATES[of][2] : mix(RATES[of][0], RATES[of][1], pace));
     const turn = clamp(calm ? yaw + roll : yaw);
     const loose = Math.abs(pitch) < 0.05 && Math.abs(roll) < 0.05;
-    this.free = loose || calm ? Math.min(1, this.free + LEVEL.after * dt) : 0;
+    this.free = calm || (keel && loose) ? Math.min(1, this.free + LEVEL.after * dt) : 0;
     const upright = Math.cos(this.roll);
     const most = pace === null ? LEVEL.air : LEVEL.most;
 

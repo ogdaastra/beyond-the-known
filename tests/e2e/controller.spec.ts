@@ -560,7 +560,11 @@ test('a Manta is painted and named with nothing but a controller', async ({ page
   await stick(page, 'left', 1, 0);
   await expect.poll(async () => (await flown()).roll).toBeLessThan(-0.5);
   await stick(page, 'left', 0, 0);
-  await expect.poll(async () => Math.abs((await flown()).roll)).toBeLessThan(0.1);
+  // Let go, it stays the way it is.
+  await page.waitForTimeout(400);
+  const { roll } = await flown();
+  await page.waitForTimeout(600);
+  expect(Math.cos((await flown()).roll - roll)).toBeGreaterThan(0.98);
   expect((await flown()).throttle).toBeGreaterThan(0.4);
   // Held in, the right stick scans. A click of it is the view from outside.
   await hold(page, 'RS');

@@ -22,7 +22,7 @@ function sail({ grown = 1, bed = -40, y = -10 } = {}) {
     ...{ flown: true, rushed: false, beat: 0, grown, over: hullOver },
   };
   const escorts = new Escorts();
-  const at = { yaw: 0, pitch: 0, speed: 0 };
+  const at = { yaw: 0, pitch: 0, roll: 0, speed: 0 };
   const eye = (): Vec3 => hull.position.toArray();
   let rushes = 0;
   /** Metres that any of them has come into the hull by, at the worst. */
@@ -33,7 +33,7 @@ function sail({ grown = 1, bed = -40, y = -10 } = {}) {
     for (let t = 0; t < seconds; t += dt) {
       each(t);
       sea.time += dt;
-      hull.turn.setFromEuler(new Euler(at.pitch, at.yaw, 0, 'YXZ'));
+      hull.turn.setFromEuler(new Euler(at.pitch, at.yaw, at.roll, 'YXZ'));
       hull.position.addScaledVector(
         new Vector3(0, 0, -1).applyQuaternion(hull.turn),
         at.speed * dt,
@@ -93,6 +93,31 @@ describe('small company under the wings', () => {
     expect(one.rushes).toBe(0);
     expect(Math.max(...one.off())).toBeLessThan(5);
     expect(one.worst).toBeLessThan(0.12);
+  });
+
+  it('goes round to what is under a hull that stays on its back, but not for a mere roll', () => {
+    const one = sail({ y: -60, bed: -120 });
+    one.at.speed = 7;
+    one.go(70);
+    const under = () =>
+      one.escorts.each.filter(
+        ({ mood, position }) => mood === 'with' && position[1] < one.hull.position.y,
+      ).length;
+    expect(under()).toBeGreaterThan(MOST - 4);
+    // Right over in two and a half seconds.
+    one.go(2.5, () => (one.at.roll += 2.5 * STEP));
+    one.at.roll = 0;
+    one.go(1);
+    expect(under()).toBeGreaterThan(MOST - 5);
+    one.go(1.3, () => (one.at.roll += 2.5 * STEP));
+    one.at.roll = Math.PI;
+    one.go(9);
+    expect(under()).toBeGreaterThan(MOST - 5);
+    expect(one.escorts.along).toBe(MOST);
+    one.at.roll = 0;
+    one.go(6);
+    expect(under()).toBeGreaterThan(MOST - 5);
+    expect(one.rushes).toBe(0);
   });
 
   it('scatters at full speed, and comes back once it is calm', () => {
