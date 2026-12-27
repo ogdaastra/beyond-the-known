@@ -15,7 +15,7 @@ export type PickerMood = 'searching' | 'fetching' | 'carrying' | 'tucked' | 'bur
 /**
  * Lives on whatever sinks. All of them within reach go to it at once, and each carries a piece off
  * to where it lives. They lie flat while somebody hurries by, and take no notice of anybody slow.
- * A storm finds nobody at home: they have all dug themselves in.
+ * A storm finds nobody at home: they have all dug themselves in. On a roof they can only lie flat.
  */
 export class Picker {
   readonly walker = new Walker(-Infinity);
@@ -40,6 +40,8 @@ export class Picker {
   constructor(
     readonly ground: Ground,
     readonly index: number,
+    /** What it walks on, for one that does not live on the bed. */
+    readonly land?: Footing,
   ) {
     this.size = 0.7 + 0.6 * chance(index * 1.9);
     this.turn = index * 2.39996;
@@ -60,9 +62,14 @@ export class Picker {
 
   private place(land: Footing): boolean {
     const { ground, goal } = this;
-    this.aim(ground.radius * 0.8 * sqrt(chance(this.index * 3.3)));
+    const built = this.land !== undefined;
+    this.aim(ground.radius * 0.8 * sqrt(chance(built ? this.turn : this.index * 3.3)));
     const y = land.floor(goal[0], goal[2], ground.at[1] + 6);
     if (y === null) return false;
+    if (built && !land.clear(goal[0], goal[2], y)) {
+      this.turn += 2.39996;
+      return false;
+    }
     this.walker.place([goal[0], y, goal[2]], this.turn);
     return true;
   }
@@ -80,7 +87,7 @@ export class Picker {
       this.seated = this.place(land);
       if (wary > 0.5) {
         this.mood = 'buried';
-        this.dug = 1;
+        this.dug = this.land ? 0 : 1;
       }
       return;
     }
@@ -90,7 +97,7 @@ export class Picker {
     const haste = visitor.speed + 4 * visitor.noise;
     if (wary > 0.5 && this.mood !== 'buried') {
       this.mood = 'buried';
-      this.digs = true;
+      this.digs = !this.land;
       this.drop();
     } else if (
       this.mood !== 'buried' &&
@@ -111,7 +118,7 @@ export class Picker {
         if (wary > 0) this.wait = 4 + 16 * chance(this.index * 2.9);
         else if (this.wait <= 0) {
           this.mood = 'searching';
-          this.digs = true;
+          this.digs = !this.land;
         }
         break;
       case 'tucked':
@@ -177,7 +184,7 @@ export class Picker {
     this.arms = settle(this.arms, arms, 6, dt);
     const low = this.mood === 'tucked' || this.mood === 'buried';
     this.tuck = settle(this.tuck, low ? 1 : 0, 7, dt);
-    this.dug = clamp(this.dug + (this.mood === 'buried' ? dt / 3.5 : -dt / 2.5));
+    this.dug = clamp(this.dug + (this.mood === 'buried' && !this.land ? dt / 3.5 : -dt / 2.5));
     walker.step(dt, 0.055 * this.size, 0.5, 0.56);
     if (this.load) this.hold(this.load, p, dt);
   }

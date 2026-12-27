@@ -133,6 +133,11 @@ export class Shoal {
     return true;
   }
 
+  /** Whether that one was eaten, and nobody has taken its place yet. */
+  misses(i: number): boolean {
+    return (this.due[i] ?? 0) > 0;
+  }
+
   private mend(dt: number): void {
     const { due, here, count } = this;
     this.lost = 0;

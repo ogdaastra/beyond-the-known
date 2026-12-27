@@ -155,6 +155,19 @@ describe('those that clear up', () => {
     expect(falls.scraps[0]?.taken).toBe(false);
   });
 
+  it('dig themselves in before a storm, but not into a roof', () => {
+    const [sea, falls] = [water(), new Falls()];
+    const [below, above] = [
+      new Picker(ground(1, BED), 0),
+      new Picker(ground(1, BED), 0, { ...land, clear: () => true }),
+    ];
+    run(sea, 6, () => {
+      for (const one of [below, above]) one.update(one.land ?? land, falls, sea.visitor, STEP, 1);
+    });
+    expect([below.dug, above.dug]).toEqual([1, 0]);
+    expect(above.tuck).toBeGreaterThan(0.9);
+  });
+
   it('never have more to do than can be drawn', () => {
     const falls = new Falls();
     for (let i = 0; i < SCRAPS + 9; i++) falls.drop([i, 0, 0]);

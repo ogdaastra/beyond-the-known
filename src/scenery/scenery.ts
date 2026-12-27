@@ -87,6 +87,10 @@ const WIDEST = 24;
 /** Metres to walk before asking again which squares are the nearest. */
 const STRIDE = 8;
 const HOLLOW_REACH = 44;
+/** What grows on something built stays small, so its full shape is not needed from as far off. */
+const SMALLER = 0.4;
+/** Metres round something built from which plants can find their way to it. */
+const ABOUT = 72;
 /** This near to a way into a place under the land, it is planted already. */
 const AHEAD = 130;
 /** Nothing hangs lower than this over a floor, so that nobody has to walk through it. */
@@ -138,6 +142,8 @@ interface Plot {
   readonly z: number;
   /** What it lies in, if that is under the land. */
   readonly place: Hollow | null;
+  /** It stands on something that was built, where a lot of small ones are close together. */
+  readonly built?: true;
   readonly middle: Vector3;
   radius: number;
   /** Matrices of every kind that took here, in random order. Null until the ground is known. */
@@ -282,6 +288,17 @@ export interface Hollow {
 
 /** The same for all that lies in the open. */
 const OPEN: Pick<Hollow, 'sea' | 'top' | 'foot' | 'brine' | 'free'> = { sea: 0, top: Infinity };
+
+/** What a kind is like, for whoever wants to grow it on something that was built. */
+export interface Lodger {
+  readonly stance: Kind['stance'];
+  /** Width as a share of height, from the narrowest to the widest. */
+  readonly girth: readonly [number, number];
+  /** Its plain shape, one high. */
+  readonly form: BufferGeometry;
+  /** Triangles of the full one. */
+  readonly weight: number;
+}
 
 const isBeside = ({ middle }: Plot, { position: [x, , z], size }: Built) =>
   Math.hypot(x - middle.x, z - middle.z) < size * 1.5 + SQUARE;
@@ -1180,6 +1197,83 @@ export class Scenery implements GameSystem {
     this.stale = true;
   }
 
+  /** What grows on whatever was built, as if each part of that were a square of its own. */
+  private readonly grafts = new Map<string, Plot>();
+
+  /**
+   * What grows on something that was built, a kind at a time, and the first of each to stay the
+   * longest where there is less of everything. Null takes it away again.
+   */
+  graft(id: string, rows: ReadonlyMap<string, Float32Array> | null, at: Vec3): void {
+    const before = this.grafts.get(id);
+    const shown = kinds.map(({ name }) => rows?.get(name) ?? null);
+    if (rows?.size) {
+      const middle = new Vector3(...at);
+      const place = this.placeOf(at);
+      this.grafts.set(id, {
+        ...{
+          built: true,
+          x: at[0],
+          z: at[2],
+          place,
+          middle,
+          radius: SQUARE,
+          grown: shown,
+          shown,
+          firm: [],
+        },
+        ...{ hollows: null, halos: null, lights: null, solids: [], taken: [] },
+        ...{ low: at[1], high: at[1] },
+      });
+    } else this.grafts.delete(id);
+    shown.forEach((next, k) => {
+      const bed = this.beds[k];
+      if (!bed || !(next ?? before?.shown[k])) return;
+      bed.stale = true;
+      this.patience = Math.min(this.patience, PATIENCE_FAR);
+    });
+  }
+
+  private placeOf(at: Vec3): Hollow | null {
+    return this.options.hollows?.find((one) => one.within(at)) ?? null;
+  }
+
+  lodger(name: string): Lodger | null {
+    const k = kinds.findIndex((kind) => kind.name === name);
+    const [kind, bed] = [kinds[k], this.beds[k]];
+    if (!kind || !bed) return null;
+    const { stance, girth = [1, 1] } = kind;
+    const { index, attributes } = bed.full.geometry;
+    const weight = ((index ?? attributes['position'])?.count ?? 0) / 3;
+    return { stance, girth, form: bed.plain.geometry, weight };
+  }
+
+  /**
+   * How much of every kind grows about a place on the sea bed, by name, and 0 for one that is at home
+   * in that water and only happens not to grow there. Null for as long as it is not all planted.
+   */
+  neighbours([x, y, z]: Vec3): Map<string, number> | null {
+    const place = this.placeOf([x, y + 1, z]);
+    const near = this.plots
+      .filter((plot) => plot.place === place)
+      .map((plot) => ({ plot, metres: Math.hypot(plot.middle.x - x, plot.middle.z - z) }))
+      .filter(({ metres }) => metres < ABOUT);
+    const waiting = new Set([...this.large.plots, ...this.rest.plots, this.growing?.plot]);
+    if (near.some(({ plot, metres }) => metres < 0.6 * ABOUT && waiting.has(plot))) return null;
+    const home = place?.id ?? this.options.regionAt?.(x, z);
+    const found = new Map<string, number>();
+    kinds.forEach((kind, k) => {
+      if (!kind.sea || kind.stone) return;
+      let count = 0;
+      // What is next to it counts for more than what is a swim away.
+      for (const { plot, metres } of near)
+        count += (plot.grown?.[k]?.length ?? 0) / 16 / (1 + (metres / 24) ** 2);
+      const might = kind.home ? kind.home.includes(home ?? '') : !place && !kind.area;
+      if (count || might) found.set(kind.name, count);
+    });
+    return found;
+  }
+
   /** The tops of all that stand near a place, of the kinds that are asked for. */
   tops(names: readonly string[], [x, z]: readonly [number, number], metres: number): Vec3[] {
     const found: Vec3[] = [];
@@ -1318,10 +1412,15 @@ export class Scenery implements GameSystem {
     return true;
   }
 
+  private *growth(): Generator<Plot> {
+    yield* this.plots;
+    yield* this.grafts.values();
+  }
+
   /** Every square with something on it, the nearest first. */
   private squares(from: Vector3): Round['seen'] {
     const seen: { plot: Plot; metres: number }[] = [];
-    for (const plot of this.plots) {
+    for (const plot of this.growth()) {
       if (!plot.grown || plot.place !== this.inside) continue;
       const metres = Math.hypot(plot.middle.x - from.x, plot.middle.z - from.z);
       if (metres < 460) seen.push({ plot, metres });
@@ -1341,7 +1440,7 @@ export class Scenery implements GameSystem {
    */
   about({ x, z }: Vector3, metres: number): Stand[] {
     const found: Stand[] = [];
-    for (const plot of this.plots) {
+    for (const plot of this.growth()) {
       if (!plot.grown || plot.place !== this.inside) continue;
       const off = Math.hypot(
         Math.max(0, Math.abs(plot.middle.x - x) - SQUARE / 2),
@@ -1375,7 +1474,7 @@ export class Scenery implements GameSystem {
   private arrange(bed: Bed, { from, seen }: Round): void {
     const [, further] = PRESETS[this.preset];
     const { plain, span, across, lean, hangs } = bed;
-    const near = Math.max(RIM, bed.near * further);
+    const usual = Math.max(RIM, bed.near * further);
     const ends = bed.reach * further;
     const corner = SQUARE * 0.71;
     bed.stale = false;
@@ -1387,6 +1486,7 @@ export class Scenery implements GameSystem {
       if (!rows) continue;
       const tones = bed.tones?.(plot) ?? null;
       const count = this.countOf(bed, plot, rows);
+      const near = plot.built ? Math.max(RIM, usual * SMALLER) : usual;
       if (metres >= near + corner && metres <= ends * seenFor(0) - corner) {
         const { x, z } = plot.middle;
         const reach = corner + lean + SLACK;
