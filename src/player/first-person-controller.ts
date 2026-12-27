@@ -709,7 +709,8 @@ export class FirstPersonController implements GameSystem {
           : this.breath <= warning
             ? 'low'
             : 'submerged';
-    const band = Math.floor(depth) * 11 + Math.floor(this.breath * 10);
+    // The last of it is a step of its own, or nobody would be told that there is none left.
+    const band = Math.floor(depth) * 11 + Math.ceil(this.breath * 10);
     if (phase === this.lastPhase && band === this.lastBand) return;
     if (phase !== this.lastPhase && (phase === 'low' || phase === 'ascending')) {
       services.bus.emit('ui:notification', {

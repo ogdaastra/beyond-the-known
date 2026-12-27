@@ -89,6 +89,7 @@ export const innerCues = both(
     'shiver',
   ],
   ...['hold_in', 'hold_heave', 'hold_out', 'hold_gasp', 'awe', 'shaken', 'jump_hup', 'daze'],
+  ...['air_empty', 'air_fight', 'air_gasp'],
   ...['whistle_rising', 'whistle_falling', 'stomach', 'stomach_smell', 'teeth', 'pulse'],
   ...['jump_hup_mask', 'awe_mask', 'shaken_mask', 'shaken_draw'],
   // Under water nothing ever stays in their ears, but whoever listens leaves their own breath behind.

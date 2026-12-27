@@ -184,6 +184,7 @@ import { Atlases } from './expedition/atlases';
 import { Breath } from './expedition/breath';
 import { ClosedEyes } from './expedition/closed-eyes';
 import { HeldBreath } from './expedition/held-breath';
+import { LastAir } from './expedition/last-air';
 import { LeftBreath } from './expedition/left-breath';
 import { Cabs } from './expedition/cabs';
 import { doorsBetween } from './expedition/doorways';
@@ -1178,6 +1179,26 @@ async function boot(): Promise<void> {
   /** What rock hands on to a palm that lies on it. */
   let throughPalm: Feeling['through'] = () => undefined;
   let heartbeat: BodyVoice | undefined;
+  let chest: HeldBreath | undefined;
+  let lastAir: LastAir | undefined;
+  /** No breath goes in or out, because they hold it or because there is none. */
+  const breathless = {
+    get holding() {
+      return !!chest?.holding || !!lastAir?.out;
+    },
+    get hush() {
+      return Math.max(chest?.hush ?? 0, lastAir?.hush ?? 0);
+    },
+    get pulse() {
+      return Math.max(chest?.pulse ?? 0, lastAir?.pulse ?? 0);
+    },
+    get strain() {
+      return Math.max(chest?.strain ?? 0, lastAir?.pulse ? lastAir.strain : 0);
+    },
+    get gone() {
+      return lastAir?.out ? lastAir.gone : null;
+    },
+  };
   /** Their chest pulls for air that it is not given. */
   let heaves: (strength: number) => void = () => undefined;
   let ringing: Ringing | undefined;
@@ -1203,7 +1224,7 @@ async function boot(): Promise<void> {
     aloud = new Aloud({
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
       masked: () => !!hands?.masked,
-      holding: () => !!chest?.holding,
+      holding: () => breathless.holding,
       nerves: () => nerves(),
       stop: (seconds) => {
         diver?.stop(seconds);
@@ -1233,7 +1254,7 @@ async function boot(): Promise<void> {
         fear: () => fear(),
         nerves: () => nerves(),
         gentle: () => settings.values.softSounds,
-        chest: () => chest ?? { holding: false, hush: 0, pulse: 0, strain: 0 },
+        chest: () => breathless,
       },
       flow,
       body,
@@ -1350,7 +1371,6 @@ async function boot(): Promise<void> {
   const beatFrom = beatSource(services.content);
   let salvage: Salvage | undefined;
   let diver: Breath | undefined;
-  let chest: HeldBreath | undefined;
   let samples: LivingSamples | undefined;
   let tools: HandTools | undefined;
   let alive: ReturnType<typeof sampledHerds> = {};
@@ -1873,6 +1893,18 @@ async function boot(): Promise<void> {
         },
         left.air,
       )),
+      (lastAir = new LastAir({
+        emptied: (out) => {
+          diver?.choke(out);
+        },
+        heaved: (strength) => {
+          heaves(strength);
+        },
+        winded: (strength) => {
+          own?.winded(strength);
+        },
+        gentle: () => settings.values.softSounds,
+      })),
       (chest = new HeldBreath(
         {
           free: () =>
@@ -1880,8 +1912,8 @@ async function boot(): Promise<void> {
           pace: () => diver?.speeds ?? 0,
           fear: () => nerves().fear,
         },
-        (hush) => {
-          audio.hold(hush);
+        () => {
+          audio.hold(breathless.hush);
         },
         (strength) => {
           heaves(strength);
@@ -1939,6 +1971,7 @@ async function boot(): Promise<void> {
         piloting: () => !!vehicles?.piloted || !!cabs?.driven,
         still,
         breathe,
+        gasping: () => !!lastAir?.fresh,
       }),
       wayBack,
       menu,
@@ -2264,7 +2297,7 @@ async function boot(): Promise<void> {
         still,
         () => settings.values.headMotion / 100,
         () => trap?.red ?? 0,
-        () => chest?.dim ?? 0,
+        () => Math.max(chest?.dim ?? 0, lastAir?.dim ?? 0),
         () => waking?.blurred ?? 0,
       ),
       {
@@ -2686,7 +2719,7 @@ async function boot(): Promise<void> {
         remembered: (at) => closeCalls.fear(at),
       });
       // A breath that is held to listen with shut eyes keeps nothing small from talking.
-      const hushed = () => Math.max(dread.quiet, (chest?.hush ?? 0) * (1 - (eyes?.heed ?? 0)));
+      const hushed = () => Math.max(dread.quiet, breathless.hush * (1 - (eyes?.heed ?? 0)));
       persistence.register(closeCalls.saveProvider());
       systems.push(closeCalls);
       if (song) systems.push(songbook(audio, song));
@@ -2762,7 +2795,7 @@ async function boot(): Promise<void> {
           dread.roused ? Math.max(sea?.menace ?? 0, deep?.menace ?? 0, large?.menace ?? 0) : 0,
         watched: () => dread.watched,
         hunted: () => dread.hunted,
-        quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
+        quiet: () => Math.max(dread.quiet, breathless.hush),
         giant: () =>
           Math.min(
             deep?.great?.far ?? Infinity,

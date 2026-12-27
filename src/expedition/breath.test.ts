@@ -70,3 +70,18 @@ it('gets no air in before a scream is out', () => {
   run(1);
   expect(breaths).toEqual(['in']);
 });
+
+it('neither breathes nor lets anything go once there is no air left', () => {
+  const { breath, breaths, run } = diver();
+  breath.choke(true);
+  breaths.length = 0;
+  breath.stop(1);
+  breath.shout(2);
+  run(20);
+  expect(breaths).toEqual([]);
+  expect(breath.lungs.held).toBe(true);
+  breath.choke(false);
+  run(3);
+  // The gasp was the breath in.
+  expect(breaths[0]).toBe('out');
+});

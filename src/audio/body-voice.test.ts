@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { bodyOf, heldPace, paceOf, type Nerves } from './body-voice';
+import { bodyOf, heldPace, paceOf, type Nerves, gonePace } from './body-voice';
 
 const calm: Nerves = { fear: 0, struck: Infinity, hurt: false, gentle: false };
 
@@ -48,4 +48,9 @@ it('comes to the front once they hold their breath, slowly at first', () => {
     expect(heldPace(fear)).toBe(paceOf(fear));
   }
   expect(bodyOf({ ...calm, held: 1, strain: 1, struck: 0.5 })).toEqual({ heart: 0, blood: 0 });
+});
+
+it('makes a heart without air race, and then slow down', () => {
+  expect(gonePace(0, 0.5)).toBeGreaterThan(gonePace(0, 0) + 30);
+  expect(gonePace(1, 1)).toBeCloseTo(38);
 });

@@ -143,6 +143,25 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     vary: 0.03,
     wet: true,
   }),
+  // And one that is not there any more.
+  ...spoken('air_empty', 'You breathe in, and nothing comes.', {
+    takes: takes('body/air-empty', 2),
+    gain: 0.2,
+    vary: 0.03,
+    wet: true,
+  }),
+  ...spoken('air_fight', 'Your throat shuts. Your body fights for air.', {
+    takes: takes('body/air-fight', 5),
+    gain: 0.2,
+    vary: 0.05,
+    wet: true,
+  }),
+  ...spoken('air_gasp', 'Air. You drag it in, and everything comes back.', {
+    takes: takes('body/air-gasp', 2),
+    gain: 0.28,
+    vary: 0.03,
+    wet: true,
+  }),
   // Behind the mask it is the same whistle with a hand over it.
   ...spoken('whistle_rising', 'You whistle, and it goes up at the end.', {
     takes: takes('body/whistle-rising', 3),

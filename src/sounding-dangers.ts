@@ -35,6 +35,8 @@ export interface Explorer {
   still(): boolean;
   /** Fills the lungs by this share. False when they are full already. */
   breathe(share: number): boolean;
+  /** They had no air at all until now. */
+  gasping(): boolean;
 }
 
 const [fall, wood, kilns] = levels;
@@ -94,7 +96,7 @@ export function soundingDangers(explorer: Explorer): GameSystem[] {
         still,
       },
     ),
-    new RoofGas([...domes, ...pockets, ...breaths], still),
+    new RoofGas([...domes, ...pockets, ...breaths], still, () => explorer.gasping()),
     new AirBladders(bladders, wood.roof - 40, interaction, {
       breathe: (share) => explorer.breathe(share),
       still,

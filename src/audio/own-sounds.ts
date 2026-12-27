@@ -63,6 +63,8 @@ export interface Explorer {
     readonly hush: number;
     readonly pulse: number;
     readonly strain: number;
+    /** How far gone they are without any air, from 0 to 1, or null. */
+    readonly gone?: number | null;
   };
   /** Sudden sounds are to come more gently. */
   gentle?(): boolean;
@@ -446,9 +448,12 @@ export class OwnSounds implements GameSystem {
   private dread(dt: number): number {
     const { fear, struck } = this.explorer.nerves?.() ?? { fear: 0, struck: Infinity };
     const gentle = this.explorer.gentle?.() ?? false;
-    const { holding = false, pulse: held = 0, strain = 0 } = this.explorer.chest?.() ?? {};
+    const chest = this.explorer.chest?.();
+    const { holding = false, pulse: held = 0, strain = 0, gone = null } = chest ?? {};
+    // Whoever has no air hears their own heart, however badly hurt they are.
+    const hurt = this.hurt && gone === null;
     const plugged = this.explorer.plugged?.() ?? 0;
-    this.body?.set({ fear, struck, hurt: this.hurt, gentle, held, strain, plugged }, dt);
+    this.body?.set({ fear, struck, hurt, gentle, held, strain, plugged, gone }, dt);
     this.exhaled += dt;
     this.gulped += dt;
     // Their mouth goes dry while they wait. Nobody swallows while they swim for their life.
@@ -477,6 +482,13 @@ export class OwnSounds implements GameSystem {
     if (this.sighIn > 0 || !this.inside || aboard || this.hurt) return;
     this.play('sigh_out', 0.8);
     this.shaken = Infinity;
+  }
+
+  /** They have air again. The gasp comes first, and then they pant for as long as it takes. */
+  winded(strength: number): void {
+    this.effort = Math.max(this.effort, strength);
+    this.breathIn = 1.35;
+    this.drawing = false;
   }
 
   /** Out of breath, or cold enough to hear it. At rest and warm, nobody listens to themselves. */

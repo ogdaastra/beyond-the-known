@@ -18,6 +18,8 @@ export interface Nerves {
   readonly strain?: number;
   /** Water in their ears, from 0 to 1, which leaves them alone with their own body. */
   readonly plugged?: number;
+  /** How far gone somebody is who has no air left, from 0 to 1, or null. */
+  readonly gone?: number | null;
 }
 
 const hearts = takes('body/heart', 8);
@@ -52,6 +54,12 @@ export const paceOf = (fear: number): number => 52 + 104 * clamp(fear) ** 1.15;
 export function heldPace(fear: number, held = 0, strain = 0): number {
   return paceOf(max(fear, 0.44 * held * strain)) * (1 - 0.17 * held * (1 - strain));
 }
+
+/** The same for somebody without any air. It runs away with them, and then it gives up. */
+export const gonePace = (fear: number, gone: number): number => {
+  const races = max(92 + 48 * ease(gone, 0, 0.5), paceOf(fear));
+  return races + (38 - races) * ease(gone, 0.62, 1);
+};
 
 /** How much of the heart and of the blood is to be heard, each from 0 to 1. */
 export function bodyOf(nerves: Nerves): {
@@ -201,7 +209,7 @@ export class BodyVoice implements SoundLayer {
     const { context: ctx } = this;
     if (!ctx) return;
     this.now += dt;
-    const { fear, struck, hurt, held = 0, strain = 0, plugged = 0 } = nerves;
+    const { fear, struck, hurt, held = 0, strain = 0, plugged = 0, gone = null } = nerves;
     const { heart, blood } = bodyOf(nerves);
     const calm = fear < CALM && held < 0.03 && plugged < 0.03;
     if (calm) {
@@ -222,7 +230,7 @@ export class BodyVoice implements SoundLayer {
         playbackRate.setTargetAtTime(0.42 + 0.12 * fear, now, 0.4);
     }
     if (calm) return;
-    const long = 60 / heldPace(fear, held, strain);
+    const long = 60 / (gone === null ? heldPace(fear, held, strain) : gonePace(fear, gone));
     if (this.next < now) this.next = now + 0.04;
     while (this.next < now + AHEAD) {
       this.beat(this.next, fear, heart, long);

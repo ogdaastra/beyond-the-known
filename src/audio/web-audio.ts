@@ -66,7 +66,7 @@ type Phase = GameEventMap['player:dive-changed']['phase'];
 
 // Entry and exit already follow the interpolated camera. Breath updates can repeat
 // within one phase, and a fresh spawn or restore can report ready directly.
-export function diveCue(previous: Phase, phase: Phase): AudioCueId | null {
+export function diveCue(previous: Phase, phase: Phase, left = 1): AudioCueId | null {
   if (previous === phase) return null;
   switch (phase) {
     case 'low':
@@ -74,7 +74,8 @@ export function diveCue(previous: Phase, phase: Phase): AudioCueId | null {
     case 'ascending':
       return audioCueId('breath_ascent');
     case 'recovering':
-      return audioCueId('breath_recovery');
+      // Whoever had none left gasps for it, which is louder (last-air.ts).
+      return previous === 'ascending' && left <= 0.02 ? null : audioCueId('breath_recovery');
     case 'ready':
       return previous === 'recovering' ? audioCueId('breath_full') : null;
     case 'submerged':
@@ -436,10 +437,12 @@ export class WebAudio implements AudioService, GameSystem {
     );
     this.setAmbience(regionAmbience(content, world.regionAt(world.spawnPoint())));
     let previous: Phase = 'ready';
+    let left = 1;
     this.subscriptions.push(
-      bus.on('player:dive-changed', ({ phase }) => {
-        const cue = diveCue(previous, phase);
+      bus.on('player:dive-changed', ({ phase, breath }) => {
+        const cue = diveCue(previous, phase, left);
         previous = phase;
+        left = breath;
         if (cue) this.play(cue);
       }),
       bus.on('world:region-entered', ({ region }) => {
