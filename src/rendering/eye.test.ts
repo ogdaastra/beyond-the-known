@@ -25,6 +25,16 @@ describe('eyes that get used to the light', () => {
     expect(eye.seen).toBeGreaterThan(0.9);
   });
 
+  it('find it as dark from the blue of 25 m as from the shallows, but not at night', () => {
+    const [deep, late] = [createEye(), createEye()];
+    wait(deep, 1, { ...water, day: 0.62, depth: 25 });
+    wait(deep, 0.5, { ...cave, day: 0.62, depth: 25 });
+    expect(deep.seen).toBeLessThan(0.2);
+    wait(late, 1, { ...water, day: 0.03 });
+    wait(late, 0.5, { ...cave, day: 0.03 });
+    expect(late.seen).toBeGreaterThan(0.95);
+  });
+
   it('are quicker about it when something is after them', () => {
     const [calmly, afraid] = [createEye(), createEye()];
     for (const eye of [calmly, afraid]) wait(eye, 1, water);

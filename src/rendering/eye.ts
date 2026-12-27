@@ -35,7 +35,7 @@ const LEFT_BRIGHT = 0.5;
 /** How much more light an eye lets in that is used to a cave. */
 const WIDE = 1.3;
 /** How much too bright everything is on the way out, at worst. */
-const BLINDING = 1.7;
+const BLINDING = 2.6;
 
 /** How closed in a place is. Under a tree is not a cave. */
 export const closedAt = (open: number): number => 1 - smoothstep(open, 0.02, 0.4);
@@ -81,11 +81,13 @@ export function createEye() {
       const closed = closedAt(open);
       // The deeper, the less of the day there is to be used to.
       const outside = full * Math.exp(-0.022 * depth) * (1 - under);
-      const here = outside * (1 - closed);
+      // An eye goes by shares, not by amounts: the blue of 30 m is nearly as much to it as the beach,
+      // and only at night is there nothing to lose.
+      const here = outside ** 0.3 * smoothstep(outside, 0, 0.15) * (1 - closed);
       const wide = 1 + WIDE * closed * full * (1 - under);
       // What there is to see by, with a floor for what the rooms down there give off.
-      const light = lit ? 1 : Math.max(full * Math.exp(-0.05 * depth) * (1 - 0.8 * closed), under);
-      const dim = 1 - smoothstep(light, 0.1, 0.42);
+      const light = lit ? 1 : Math.max(outside * (1 - 0.8 * closed), under);
+      const dim = 1 - smoothstep(light, 0.03, 0.16);
       if (!known) {
         known = true;
         [used, gape, rods] = [here, wide, dim];
