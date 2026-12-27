@@ -466,6 +466,8 @@ export class WebAudio implements AudioService, GameSystem {
   }
 
   private readonly caption = (text: string) => {
+    // A held breath takes the music away, so there is none to read about.
+    if (this.held > 0.5 && text.startsWith('Music')) return;
     if (this.captionsEnabled()) this.services?.bus.emit('ui:notification', { kind: 'sound', text });
   };
 
