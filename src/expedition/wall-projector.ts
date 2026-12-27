@@ -111,6 +111,9 @@ export class WallProjector implements GameSystem {
   private site: Site | null = null;
   private canvas: Canvas | null = null;
   private wanted = false;
+  /** Whether its light is down, so that what stands behind it can be seen, and how far that is. */
+  dim = false;
+  private dimmed = 0;
   /** How far the light has come up, from 0 to 1. */
   private rise = 0;
   private seconds = 0;
@@ -145,6 +148,7 @@ export class WallProjector implements GameSystem {
     this.site = site;
     this.canvas = canvas;
     this.wanted = true;
+    this.dimmed = Number(this.dim);
     this.beyond[0] = this.beyond[1] = 0;
   }
 
@@ -218,7 +222,8 @@ export class WallProjector implements GameSystem {
     root.quaternion.copy(this.turn);
     root.updateMatrixWorld(true);
     this.seconds += dt;
-    light.uniforms.power.value = Math.min(1, this.rise * 2);
+    this.dimmed += (Number(this.dim) - this.dimmed) * (still ? 1 : 1 - Math.exp(-14 * dt));
+    light.uniforms.power.value = Math.min(1, this.rise * 2) * (1 - this.dimmed);
     light.uniforms.rise.value = this.rise * 1.12;
     light.uniforms.seconds.value = still ? 0 : this.seconds;
     this.draw(services.render);
