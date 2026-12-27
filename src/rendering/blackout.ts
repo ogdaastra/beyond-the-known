@@ -114,6 +114,8 @@ export class Blackout implements GameSystem {
     private readonly pain: () => number = () => 0,
     /** How far the view closes in on somebody who holds their breath, from 0 to 1. */
     private readonly airless: () => number = () => 0,
+    /** How far their eyes still are from agreeing on what they see, from 0 to 1, after sleep. */
+    private readonly drowsy: () => number = () => 0,
   ) {
     this.geometry.setAttribute(
       'position',
@@ -142,7 +144,12 @@ export class Blackout implements GameSystem {
     if (!clock.paused && !still) uniforms.seconds.value = (uniforms.seconds.value + dt) % 3600;
     const { red, split, swim } = sightOf(this.level);
     const seconds = uniforms.seconds.value;
-    render.reel?.(split, still ? 0 : swim * this.share(), seconds);
+    const drowsy = still ? 0 : this.drowsy() * this.share();
+    render.reel?.(
+      max(split, 0.62 * drowsy),
+      max(still ? 0 : swim * this.share(), 0.3 * drowsy),
+      seconds,
+    );
     // It comes and goes with a slow heart.
     const beats = still ? 0.92 : 0.9 + 0.1 * sin(seconds * 2 * PI * 0.9);
     const blood = max(red * beats, this.pain());

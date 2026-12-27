@@ -29,6 +29,7 @@ import type { Reserve } from './reserve';
 import { stepIn } from './step-in';
 import type { Pose, Terrain } from './strider';
 import { Veil } from './veil';
+import { lieOf, type Bed, type Bunk } from './waking';
 import './vehicles.css';
 
 export type Triple = [number, number, number];
@@ -70,7 +71,7 @@ export interface Yard {
   /** Power for a parked vehicle that stands near enough to somebody's home, or null. */
   grid(position: Vec3): Power | null;
   /** Lie down until there is something to get up for. A night in here is felt for some minutes. */
-  sleep(warm: () => boolean, minutes: number): void;
+  sleep(warm: () => boolean, minutes: number, bunk: Bunk | null): void;
   still(): boolean;
   /** Metres from the driver's eyes to the camera, or 0 while they look out of the windows. */
   away?(): number;
@@ -292,6 +293,24 @@ export abstract class Cab<M extends Machine = Machine> {
   /** How the one that the player is in lies, as it is drawn. */
   readonly hull = (): Quaternion | null =>
     this.inside ? (this.held?.view.root.quaternion ?? null) : null;
+  /** The bunk in the one that the player is in, from a bed in its own frame. */
+  protected berth(bed: Bed): Bunk {
+    const at = this.spot;
+    return {
+      lie: () => {
+        const frame = this.held?.motion;
+        if (!frame || !this.room) return null;
+        return lieOf(
+          (point) => at.fromArray(point).applyQuaternion(frame.turn).add(frame.position).toArray(),
+          bed,
+        );
+      },
+      turn: () => {
+        const [x, , z] = bed.room;
+        this.room?.stand(this.room.feet, Math.atan2(-x, -z));
+      },
+    };
+  }
   /** Turns a look into the world into a look at the room. */
   readonly aim = (): ((origin: Triple, direction: Triple) => void) | null => {
     const { room } = this;
