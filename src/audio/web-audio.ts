@@ -16,7 +16,7 @@ import {
 import { scorePhrases, type StoryScore } from './score';
 import { EngineVoice, roomVoice, voices } from './engine-voice';
 import { Rendering, type FieldSound } from './field-sounds';
-import { finer, refined } from './fine';
+import { finer, lasting, refined } from './fine';
 import { computed, takes } from './computed';
 import { Tape } from './tape';
 import { Library } from './library';
@@ -141,13 +141,6 @@ const GENTLE = 0.38;
 const SWELL = 0.18;
 /** From closer than this a sound is simply here. */
 const HERE = 2.5;
-
-/**
- * How many seconds of a recording to ask for. Chrome counts them as seconds that go by, if it has
- * more samples than the speakers: one that is played slower would lose its end. Asking for more than
- * there is does no harm.
- */
-const lasting = (seconds: number, pace: number): number => (1.1 * seconds) / Math.min(1, pace);
 
 /** So many sounds at once can have a place that each ear hears in its own way. More only have a side. */
 const PLACED = 28;

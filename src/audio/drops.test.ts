@@ -7,6 +7,8 @@ import type { Library } from './library';
 function minute(rate: number, level = 0.3) {
   const loud = stands.map(() => 0);
   const from: number[] = [];
+  /** Seconds of the recording that each of them gets through, and whether it asks for enough. */
+  const heard: { of: number; asked: boolean }[] = [];
   const context = {
     currentTime: 0,
     createChannelMerger: () => ({ connect: vi.fn() }),
@@ -17,11 +19,22 @@ function minute(rate: number, level = 0.3) {
       };
       return { gain, connect, disconnect: vi.fn() };
     },
-    createBufferSource: () => ({
-      playbackRate: { value: 1 },
-      connect: vi.fn(),
-      start: (_: number, at: number) => from.push(at),
-    }),
+    createBufferSource: () => {
+      const playbackRate = { value: 1 };
+      const asked = { at: 0, long: 0 };
+      return {
+        playbackRate,
+        connect: vi.fn(),
+        start: (at: number, inside: number, long: number) => {
+          from.push(inside);
+          Object.assign(asked, { at, long });
+        },
+        stop: (end: number) => {
+          const goes = end - asked.at;
+          heard.push({ of: goes * playbackRate.value, asked: asked.long > goes });
+        },
+      };
+    },
   };
   const drops = new Drops(
     context as unknown as BaseAudioContext,
@@ -32,7 +45,7 @@ function minute(rate: number, level = 0.3) {
   );
   for (; context.currentTime < 60; context.currentTime += 0.2)
     drops.fall(rate, level, { above: 1.3, reach: 3 });
-  return { loud, from };
+  return { loud, from, heard };
 }
 
 it('comes from all round alike, however somebody turns', () => {
@@ -46,6 +59,16 @@ it('comes from all round alike, however somebody turns', () => {
   });
   expect(sides).toHaveLength(4);
   expect(Math.max(...sides) / Math.min(...sides)).toBeLessThan(1.6);
+});
+
+it('lets every drop end, however slowly it is played, and none run into the next', () => {
+  const { heard } = minute(20);
+  expect(heard.length).toBeGreaterThan(500);
+  for (const { of, asked } of heard) {
+    expect(of).toBeCloseTo(0.25, 6);
+    // Chrome counts what it is asked for as seconds that go by.
+    expect(asked).toBe(true);
+  }
 });
 
 it('is silent when it is dry', () => {

@@ -24,7 +24,7 @@ function heard(amount: number, cover: Cover, above?: number) {
       const merger = { ...node(), connect: (to: unknown) => mergers.set(merger, to) };
       return merger;
     },
-    createBufferSource: () => ({ ...node(), playbackRate: param(), start: vi.fn() }),
+    createBufferSource: () => ({ ...node(), playbackRate: param(), start: vi.fn(), stop: vi.fn() }),
   };
   const mergers = new Map<unknown, unknown>();
   const [outside, inside] = [node(), node()];

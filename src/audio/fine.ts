@@ -23,6 +23,14 @@ export function decodeFine(
   return decoder.decodeAudioData(bytes);
 }
 
+/**
+ * How many seconds of a sound to ask for when it is started. Chrome counts them as seconds that go by,
+ * if the sound has more samples than the speakers: one that is played slower would lose its end.
+ * Asking for more than there is does no harm.
+ */
+export const lasting = (seconds: number, pace: number): number =>
+  (1.1 * seconds) / Math.min(1, pace);
+
 /** Samples a second in a computed sound, when it is played. */
 export const refined = (rate: number): number => rate * Math.max(1, Math.round(48000 / rate));
 
