@@ -81,7 +81,7 @@ const LIFT = 1.2;
 const LEAP = 0.25;
 
 /** How far round they have come in about a third of a second before the suit is heard, in radians. */
-const TURN = 1.5;
+const TURN = 1.25;
 const TURNING = 0.35;
 
 /** Fear that makes them swallow. */
