@@ -104,7 +104,8 @@ export function createDiveLight() {
   };
 }
 
-// Apply the near-field return after the ambient fog. A separate two-way
+// What the lamp throws back from close by. With the lamp out there is none of it, and only the
+// accent of a lit site is left. Apply it after the ambient fog. A separate two-way
 // attenuation curve reaches zero at 16 m, leaving distant fog untouched.
 export const lamp = `
   if(deepZone > 0.0 && seaEyeDepth > 10.0 && path < 16.0 && seaPosition.y < seaTop){
@@ -113,7 +114,7 @@ export const lamp = `
     float cutoff = 1.0 - smoothstep(7.0, 16.0, path);
     float power = deepZone * smoothstep(10.0, 17.0, seaEyeDepth) * cutoff * (1.0 - seaBright);
     vec3 pigment = sqrt(clamp(diffuseColor.rgb, 0.0, 1.0));
-    gl_FragColor.rgb += (pigment + 0.06) * vec3(0.49, 0.72, 0.66) * power * cone;
+    gl_FragColor.rgb += (pigment + 0.06) * vec3(0.49, 0.72, 0.66) * power * seaLampNear * cone;
     #ifdef STANDARD
       float accent = localLight.w * (1.0 - smoothstep(2.0, 9.0, distance(seaPosition, localLight.xyz)));
       gl_FragColor.rgb += vec3(0.36,0.36,0.16) * power * accent * smoothstep(0.14,0.44,diffuseColor.r);
