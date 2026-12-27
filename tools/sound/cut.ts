@@ -24,12 +24,13 @@ import { plunge } from './plunge';
 import { swallow } from './swallow';
 import { machines, tools } from './tools';
 import { voices } from './voices';
+import { whistle } from './whistle';
 import { world } from './world';
 
 const groups: Readonly<Record<string, readonly Source[]>> = { body, animals, tools, world };
 const blends: Readonly<Record<string, readonly Blend[]>> = {
   animals: [...voices, ...smallVoices],
-  body: [...mask, ...plunge, ...swallow, ...held],
+  body: [...mask, ...plunge, ...swallow, ...held, ...whistle],
   tools: [...machines, ...knocks],
   world: settles,
 };
