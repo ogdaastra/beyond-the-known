@@ -38,7 +38,6 @@ export interface Seeing {
   readonly near: number;
   /** What bright light has left in them, and how much of it shows. */
   readonly marks: Texture | null;
-  readonly marked: number;
 }
 
 /** The parts of three's own record of a target that say which framebuffers belong to it. */
@@ -94,9 +93,8 @@ export function createFrame() {
   const eye = { value: new Vector3() };
   const eyes = new Vector3();
   const marks = { value: null as Texture | null };
-  const marked = { value: 0 };
+  const marked = { value: false };
   let kept: Texture | null = null;
-  let shown = 0;
   /** What is held can be told from the world by its alpha. */
   const held = { value: false };
   /** Lines of the picture for each one of 1080. */
@@ -125,7 +123,7 @@ export function createFrame() {
       uniform bool held;
       uniform float grain;
       uniform sampler2D marks;
-      uniform float marked;
+      uniform bool marked;
       // The colours of a mark in the eye, from one that has just been made to the last of it.
       vec3 markHue(float mark) {
         vec3 hue = mix(vec3(0.2, 0.16, 0.62), vec3(0.78, 0.12, 0.56), smoothstep(0.06, 0.3, mark));
@@ -194,12 +192,11 @@ export function createFrame() {
           here = mix(here, dim * vec3(0.84, 0.98, 1.14), 0.86 * eye.x * (1.0 - smoothstep(0.14, 0.44, light)));
         }
         if (rim > 0.0) here *= 1.0 - 0.62 * rim;
-        if (marked > 0.0) {
-          float mark = texture2D(marks, at).r;
+        if (marked) {
+          vec2 found = texture2D(marks, at).rg;
+          float mark = found.r;
           // Darker than what is bright and brighter than what is dark, as the tired part of an eye is.
-          float shows = marked * smoothstep(0.0, 0.36, mark);
-          // Whatever burns it in outshines it for as long as it is there.
-          shows *= 1.0 - smoothstep(0.86, 0.97, dot(here, vec3(0.36, 0.54, 0.1)));
+          float shows = smoothstep(0.0, 0.36, mark) * (1.0 - found.g);
           vec3 hue = markHue(mark);
           here = here * mix(vec3(1.0), 0.16 + 0.62 * hue, shows) + hue * shows * 0.2;
         }
@@ -391,11 +388,10 @@ export function createFrame() {
       reels.set(split < 0.004 ? 0 : split, swim, seconds);
     },
     /** What the eyes make of it. Like `reel`, only for the finished picture. */
-    see({ rods, fear, near, marks: next, marked: much }: Seeing) {
+    see({ rods, fear, near, marks: next }: Seeing) {
       const least = (value: number) => (value < 0.004 ? 0 : value);
       eyes.set(least(rods), least(fear), least(near));
       kept = next;
-      shown = next ? much : 0;
     },
     /** The finished picture as it was drawn, before any eye has seen it. */
     get picture(): Texture | null {
@@ -409,7 +405,7 @@ export function createFrame() {
       reel.value.copy(reels);
       eye.value.copy(eyes);
       marks.value = kept;
-      marked.value = shown;
+      marked.value = !!kept;
       held.value = apart;
       grain.value = target.height / 1080;
       image.value = target.texture;
@@ -420,7 +416,7 @@ export function createFrame() {
       renderer.info.autoReset = reset;
       reel.value.x = 0;
       eye.value.set(0, 0, 0);
-      marked.value = 0;
+      marked.value = false;
       held.value = trails.value = false;
     },
     dispose() {

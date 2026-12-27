@@ -14,7 +14,6 @@ import {
 } from 'three';
 import { createCurtains } from './curtain';
 import { createEye } from './eye';
-import { sunGlare } from './eyelids';
 import { createFrame } from './frame';
 import { createLookingGlass } from './looking-glass';
 import { createRetina } from './retina';
@@ -43,7 +42,6 @@ import {
   type RenderStats,
   type SkyService,
   type SurvivalService,
-  type Vec3,
   type Vision,
   type WaterSurface,
 } from '../contracts';
@@ -240,7 +238,7 @@ export function createThreeRenderService(
   /** What their body does to their eyes: how afraid they are, and how far they look at their hand. */
   let fright = 0;
   let near = 0;
-  const marking = { sun: [0, 1, 0] as Vec3, power: 0, flash: 0, dark: 0 };
+  const marking = { flash: 0, dark: 0 };
   let passed = 0;
   const eyeWas = new Vector3();
   /** How much of the sun is in it, from 0 to 1. */
@@ -438,10 +436,8 @@ export function createThreeRenderService(
       renderer.toneMappingExposure *= wider / gape;
       gape = wider;
       const own = outside === null && !reducedMotion;
-      marking.sun = sky.sun;
-      marking.power = own && !submerged ? sunGlare(sky) : 0;
       marking.flash = own ? Math.max(flash, 0.7 * (sky.glow?.light ?? 0)) : 0;
-      marking.dark = own ? eye.rods : 0;
+      marking.dark = own ? eye.tuned : 0;
       if (!own) retina.clear();
       view.setLight(
         Math.min(1.1, 0.16 + 0.84 * level * (0.2 + 0.8 * MathUtils.smoothstep(open, 0, 0.5))),
@@ -802,14 +798,13 @@ export function createThreeRenderService(
         });
       } else if (outside === null) held();
       if (!frame) return;
-      if (mine && frame.picture) retina.take(renderer, frame.picture, camera, passed, marking);
+      if (mine && frame.picture) retina.take(renderer, frame.picture, passed, marking);
       passed = 0;
       frame.see({
         rods: mine ? eye.rods : 0,
         fear: mine ? fright : 0,
         near: mine ? near : 0,
         marks: mine ? retina.marks : null,
-        marked: retina.shows,
       });
       frame.show(renderer, smear, apart);
     },

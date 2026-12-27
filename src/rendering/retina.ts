@@ -3,20 +3,18 @@ import {
   Float32BufferAttribute,
   HalfFloatType,
   LinearFilter,
+  MathUtils,
   Mesh,
   OrthographicCamera,
-  RedFormat,
+  RGFormat,
   Scene,
   ShaderMaterial,
   Vector2,
-  Vector3,
   Vector4,
   WebGLRenderTarget,
-  type PerspectiveCamera,
   type Texture,
   type WebGLRenderer,
 } from 'three';
-import type { Vec3 } from '../contracts';
 
 /** Lines of the picture that the eye keeps. A mark has no sharper edge than this. */
 const LINES = 270;
@@ -24,34 +22,37 @@ const LINES = 270;
 const EVERY = 1 / 20;
 /** A mark goes by a part of itself in this many seconds, and by this much a second besides. */
 export const [FADES, WANES] = [8, 0.03] as const;
-/** Seconds of staring into the sun that leave the strongest mark there is, and of a lamp in the dark. */
-const [SUN, LAMP] = [2.8, 4.5];
+/** Seconds of looking at a lamp that would leave the strongest mark there is, if none of it went. */
+const LAMP = 6;
+/** Light covers its own mark. This much of it at most, and it takes this many seconds to come out. */
+const [COVERS, EMERGES] = [0.65, 0.9];
 /** Share of the strongest mark that a flash leaves in each second of it. */
-const FLASH = 3;
+const FLASH = 5;
 
 /** Seconds until nothing is left of a mark that strong. */
 export const lasts = (mark: number): number => FADES * Math.log(1 + mark / (FADES * WANES));
 
 /** What may leave a mark now. Each from 0 to 1. */
 export interface Glare {
-  /** The way to the sun, and how much of it comes through the air. */
-  readonly sun: Vec3;
-  readonly power: number;
   readonly flash: number;
-  /** How used to the dark they are: only then does a lamp burn itself in. */
+  /** How used to the dark they are. */
   readonly dark: number;
 }
 
+/** How easily light burns itself in. By day, and in a lit room, it does not at all. */
+export const tender = (dark: number): number => MathUtils.smoothstep(dark, 0.3, 0.8);
+
 /**
- * What very bright light leaves behind in the eye, in its own shape and where it fell. It stays put
- * when the head turns, because it is in the eye and not in the world. The picture itself says what was
- * bright, so a branch before the sun is in the mark as well, and behind closed lids or a hand there is
- * nothing to add. While nothing is bright and no mark is left, none of this is drawn.
+ * What bright light leaves behind in an eye that is used to the dark, in its own shape and where it
+ * fell. It stays put when the head turns, because it is in the eye and not in the world. The picture
+ * itself says what was bright, so a branch before a lamp is in the mark as well, and behind closed lids
+ * or a hand there is nothing to add. It never springs up: it grows for as long as they look, and comes
+ * out from under the light as they look away. By day none of this is drawn.
  */
 export function createRetina() {
   const make = () =>
     new WebGLRenderTarget(1, 1, {
-      format: RedFormat,
+      format: RGFormat,
       type: HalfFloatType,
       minFilter: LinearFilter,
       magFilter: LinearFilter,
@@ -62,9 +63,6 @@ export function createRetina() {
     image: { value: null as Texture | null },
     before: { value: null as Texture | null },
     dt: { value: 0 },
-    aspect: { value: 1 },
-    /** Where the sun is in the picture, from 0 to 1 each way, and how much of it goes in. */
-    sun: { value: new Vector3() },
     /** What a flash adds, what a lamp adds, and one texel. */
     adds: { value: new Vector4() },
   };
@@ -79,11 +77,12 @@ export function createRetina() {
     fragmentShader: `
       varying vec2 at;
       uniform sampler2D image, before;
-      uniform float dt, aspect;
-      uniform vec3 sun;
+      uniform float dt;
       uniform vec4 adds;
       void main() {
-        float mark = texture2D(before, at).r;
+        // The mark, and how much of it is still covered.
+        vec2 was = texture2D(before, at).rg;
+        float mark = was.r;
         // It runs out a little into what is round it while it goes.
         vec2 by = adds.zw * 1.5;
         mark = mix(mark, 0.25 * (texture2D(before, at + by).r + texture2D(before, at - by).r
@@ -94,15 +93,13 @@ export function createRetina() {
           + texture2D(image, at + adds.zw * vec2(0.5, -0.5)).rgb
           + texture2D(image, at - adds.zw * vec2(0.5, 0.5)).rgb);
         float light = dot(here, vec3(0.36, 0.54, 0.1));
-        float gain = 0.0;
-        if (sun.z > 0.0) {
-          vec2 off = (at - sun.xy) * vec2(aspect, 1.0);
-          gain += sun.z * smoothstep(0.86, 0.98, light) * exp(-dot(off, off) * 90.0);
-        }
         // A flash lights whole clouds, and the brightest of them are what stays.
-        gain += adds.x * smoothstep(0.68, 0.94, light);
-        gain += adds.y * smoothstep(0.9, 0.99, light);
-        gl_FragColor = vec4(min(1.0, mark + dt * gain), 0.0, 0.0, 1.0);
+        float flash = adds.x * smoothstep(0.68, 0.94, light);
+        float gain = flash + adds.y * smoothstep(0.78, 0.97, light);
+        float cover = max(was.g * exp(-dt / ${EMERGES.toFixed(2)}), ${COVERS.toFixed(2)} * smoothstep(0.78, 0.97, light));
+        // It is too short to see anything grow, so all of its mark comes afterwards.
+        cover = max(cover, min(1.0, flash * 2.0));
+        gl_FragColor = vec4(min(1.0, mark + dt * gain), cover, 0.0, 1.0);
       }`,
   });
   const triangle = new BufferGeometry().setAttribute(
@@ -114,13 +111,10 @@ export function createRetina() {
   const scene = new Scene();
   scene.add(sheet);
   const flat = new OrthographicCamera();
-  const spot = new Vector3();
   const size = new Vector2();
   /** Seconds for which a mark may still be there. */
   let left = 0;
   let since = 0;
-  /** How much of what they look at now hides its own mark. */
-  let staring = 0;
   let flashed = 0;
 
   return {
@@ -128,33 +122,16 @@ export function createRetina() {
     get marks(): Texture | null {
       return left > 0 && targets ? targets[0].texture : null;
     },
-    /** A mark does not show on what makes it. It comes out as they look away. */
-    get shows(): number {
-      return 1 - 0.85 * staring;
-    },
     clear() {
       left = 0;
     },
     /** Take in the picture that has just been finished. */
-    take(
-      renderer: WebGLRenderer,
-      image: Texture,
-      camera: PerspectiveCamera,
-      dt: number,
-      { sun, power, flash, dark }: Glare,
-    ): void {
-      spot
-        .set(...sun)
-        .multiplyScalar(100)
-        .add(camera.position)
-        .project(camera);
-      const before = spot.z < 1 && Math.abs(spot.x) < 1.15 && Math.abs(spot.y) < 1.15;
-      const shines = before ? power : 0;
-      staring += (Math.min(1, shines) - staring) * (1 - Math.exp(-dt / 0.35));
-      flashed = Math.max(flashed, flash);
+    take(renderer: WebGLRenderer, image: Texture, dt: number, { flash, dark }: Glare): void {
+      const burns = tender(dark);
+      flashed = Math.max(flashed, flash * burns);
       left -= dt;
       since += dt;
-      const adds = shines > 0.02 || flashed > 0.12 || dark > 0.3;
+      const adds = burns > 0;
       if (since < EVERY || (!adds && left <= 0)) return;
       const step = Math.min(since, 0.1);
       since = 0;
@@ -177,9 +154,7 @@ export function createRetina() {
       uniforms.image.value = image;
       uniforms.before.value = last.texture;
       uniforms.dt.value = step;
-      uniforms.aspect.value = size.x / Math.max(1, size.y);
-      uniforms.sun.value.set(0.5 + 0.5 * spot.x, 0.5 + 0.5 * spot.y, shines / SUN);
-      uniforms.adds.value.set(flashed * FLASH, dark / LAMP, 1 / width, 1 / LINES);
+      uniforms.adds.value.set(flashed * FLASH, burns / LAMP, 1 / width, 1 / LINES);
       flashed = 0;
       renderer.setRenderTarget(next);
       renderer.render(scene, flat);
