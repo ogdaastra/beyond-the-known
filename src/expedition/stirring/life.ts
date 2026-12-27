@@ -66,6 +66,7 @@ const signs = {
   shakes: [0.3, 0.5],
   sleeps: [0.3, 0.5],
   voice: [0.3, 0.6],
+  comes: [0.35, 0.36],
   answers: [0.42, 0.55],
   calls: [0.48, 0.65],
   dreams: [0.5, 0.7],
