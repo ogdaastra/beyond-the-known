@@ -576,6 +576,15 @@ test('a rewind takes a pilot and their Manta out of the ground', async ({ page }
   await plugIn(page);
   await page.goto('/?debug&title');
   await enterGame(page);
+  const slot = 'main_slot_1' as Parameters<GameServices['persistence']['load']>[0];
+  const offered = () =>
+    page.evaluate(
+      async (slot) => (await (window as Host).__BTK__?.persistence.moments(slot))?.length,
+      slot,
+    );
+  // The game keeps them by itself.
+  await expect.poll(offered, { timeout: 60000 }).toBe(1);
+
   const [x, y, z]: Vec3 = [-90, -9, -150];
   await outfit(page, {
     pack: [{ item: 'itm_iron_slate', count: 6 }],
@@ -586,12 +595,6 @@ test('a rewind takes a pilot and their Manta out of the ground', async ({ page }
       },
     ],
   });
-  const slot = 'main_slot_1' as Parameters<GameServices['persistence']['load']>[0];
-  const offered = () =>
-    page.evaluate(
-      async (slot) => (await (window as Host).__BTK__?.persistence.moments(slot))?.length,
-      slot,
-    );
   const lies = async () => {
     await save(page);
     return page.evaluate(async (slot) => {
@@ -602,22 +605,19 @@ test('a rewind takes a pilot and their Manta out of the ground', async ({ page }
       return { manta: fleet[0], pack };
     }, slot);
   };
-  const wait = (seconds: number) =>
-    page.evaluate((seconds) => {
-      const { clock } = (window as Host).__BTK__ ?? {};
-      (clock as SimulationClock | undefined)?.restoreElapsed((clock?.elapsed ?? 0) + seconds);
-    }, seconds);
-  await wait(15);
-  await expect.poll(offered, { timeout: 60000 }).toBe(1);
 
   // Far into the rock, for more than a minute, and by then the save has it too.
   await page.evaluate(
-    (position) => {
-      (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position });
+    async ([slot, position]) => {
+      const game = (window as Host).__BTK__;
+      if (!game) throw new Error('No game');
+      await game.persistence.remember(slot);
+      game.bus.emit('debug:teleport-requested', { position });
+      const clock = game.clock as GameServices['clock'] & Pick<SimulationClock, 'restoreElapsed'>;
+      clock.restoreElapsed(clock.elapsed + 65);
     },
-    [x + 60, -120, z] as Vec3,
+    [slot, [x + 60, -120, z] as Vec3] as const,
   );
-  await wait(65);
   await expect.poll(async () => (await view(page)).x, { timeout: 30000 }).toBeGreaterThan(x + 50);
   await save(page);
 
