@@ -84,7 +84,7 @@
     "species": "Mollivellus solitarium",
     "observation": "Seventy centimetres of soft felt, always alone, on shallow beds where nothing hunts. Some days it hides its eyes behind its flippers until you have kept still for a while. Other days it swims straight up and warbles. Stroke it from the brow backwards and it shuts its eyes and purrs.",
     "trigger": "scan",
-    "relatedDiscoveries": ["city_tagalongs"],
+    "relatedDiscoveries": ["city_tagalongs", "basin_nervous_wrecks"],
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 1
@@ -258,5 +258,20 @@
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_nervous_wrecks",
+    "region": "arrival_basin",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Nervous wreck",
+    "species": "Manupinna trepida",
+    "observation": "The length of a forearm, most of it eyes. Its front fins end in seven rays each and spread like hands. It comes in from open water, hangs back, has second thoughts, then comes in again. Lift one finger and it leaves in a hurry.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["basin_burbles"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 1
   }
 ]

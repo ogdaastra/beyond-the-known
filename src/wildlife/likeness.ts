@@ -30,6 +30,7 @@ import { giantLooks, HIP, LEGS, LINK, REACH, SPLAY, TALL } from './giant-bodies'
 import { greatLook, LINKS, SPACING } from './great-body';
 import { heelerLook } from './heeler-body';
 import { escortLook } from './escort-body';
+import { fretLook } from './fret-body';
 import { mimicLook } from './mimic-body';
 import type { Look } from './herd';
 import { looks } from './land-bodies';
@@ -83,6 +84,7 @@ const allLooks: Readonly<Record<string, Look>> = {
   keeps_behind: heelerLook,
   does_impressions: mimicLook,
   rides_along: escortLook,
+  touches_glass: fretLook,
   veils: veilLook,
 };
 
@@ -202,6 +204,8 @@ const poses: Readonly<Record<string, Pose>> = {
     }),
     room: { out: 0.95, low: 0, high: 0.6 },
   },
+  // It never quite settles, and every so often its sail goes up.
+  touches_glass: { manner: (t) => ({ live: [t * 6, 0.5, now(t, 0.7)], move: [0, 0, 0.3] }) },
   soars_under: { manner: (t) => ({ live: [t * 1.1, 0.8, 0] }) },
   rears_up: {
     manner: (t) => ({ live: [t * 1.1, 1, 0.1 + 0.8 * now(t, 0.6)] }),

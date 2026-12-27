@@ -327,6 +327,8 @@ export const creatureHabitSchema = z.enum([
   'does_impressions',
   /** A few small ones that keep under the wings of anything that has wings, and swim along with it. */
   'rides_along',
+  /** Small and nervous. Comes to a hand on a window, lays a fin there, and bolts. */
+  'touches_glass',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 

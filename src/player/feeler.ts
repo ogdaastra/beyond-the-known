@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
-import type { PhysicsService, Vec3 } from '../contracts';
+import type { PhysicsService, RaycastHit, Vec3 } from '../contracts';
 import { SHOULDER } from './arm';
 import { blank, CURL, pose, type Pose } from './pose';
 import { chance, clamp, drift, ease, Glide, mix, ramp, smooth, turnTo } from './springs';
@@ -86,7 +86,7 @@ export interface Rest {
 /** Laid down and left there, drawn along a wall in passing, or put out to stop them. */
 type Kind = 'lies' | 'trails' | 'stops';
 
-class Palm implements Rest {
+export class Palm implements Rest {
   readonly pose = blank();
   /** The way there and back, as an arm goes: slow, fast and slow again. */
   readonly way = new Glide();
@@ -110,6 +110,8 @@ class Palm implements Rest {
   lasts = 0;
   /** What it lies on is rock, and nothing that somebody built. */
   rough = false;
+  /** What it lies on is a window. */
+  glass = false;
   /** It has touched this wall, and leaves it at that. */
   done = false;
   clear = 0;
@@ -143,7 +145,11 @@ const [seen, facing, fingers, across, ray, spot, from] = Array.from(
 ) as [Vector3, Vector3, Vector3, Vector3, Vector3, Vector3, Vector3];
 const back = new Quaternion();
 const up = new Vector3(0, 1, 0);
-type Looks = Pick<PhysicsService, 'raycast'>;
+/** What is before a hand, and whether that is a window. */
+export type Found = RaycastHit & { readonly glass?: boolean };
+export interface Looks {
+  raycast(...way: Parameters<PhysicsService['raycast']>): Found | null;
+}
 
 /**
  * Hands that know what is beside them. Somebody who stands at a rock lays one on it and leaves it
@@ -165,6 +171,12 @@ export class Feeler {
   /** How far away the last look saw something, along that look. */
   private far = 0;
   private rough = false;
+  private glass = false;
+
+  /** Somebody comes to that hand. Whoever sees that leaves it where it is for a while longer. */
+  stay(palm: Palm, seconds: number): void {
+    if (palm.held && palm.kind === 'lies') palm.lasts = Math.max(palm.lasts, palm.time + seconds);
+  }
 
   forget(): void {
     for (const palm of this.palms) {
@@ -229,6 +241,7 @@ export class Feeler {
     palm.normal.copy(facing);
     palm.kind = kind;
     palm.rough = this.rough;
+    palm.glass = this.glass;
     palm.held = true;
     palm.landed = false;
     palm.time = palm.adrift = 0;
@@ -275,6 +288,7 @@ export class Feeler {
         // Round a corner there is nothing under the fingers any more.
         palm.over = near === null || Math.abs(gap - palm.gap) > 0.17 || facing.dot(normal) < 0.5;
         if (!palm.over) {
+          palm.glass = this.glass;
           // It rides on what stands out, and does not dip into every hollow.
           palm.gap = mix(palm.gap, gap, gap < palm.gap ? 0.7 : 0.25);
           normal.lerp(facing, 0.3).normalize();
@@ -325,6 +339,7 @@ export class Feeler {
     spot.fromArray(hit.point);
     this.far = hit.distance;
     this.rough = hit.group === 'terrain';
+    this.glass = !!hit.glass;
     return Math.abs(ray.dot(facing)) * hit.distance;
   }
 
