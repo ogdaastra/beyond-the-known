@@ -254,6 +254,7 @@ import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
+import { passingRock } from './passing-rock';
 import { wetWeather } from './wet-weather';
 import { beatAnswers } from './beat-answers';
 import { OpenAir } from './open-air';
@@ -2543,6 +2544,14 @@ async function boot(): Promise<void> {
           walls: (at) => !!vehicles?.piloted || !!cabs?.aboard || !!enclosureAt(kit, at),
           quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
         }),
+        ...(vehicles
+          ? [
+              passingRock(audio, services, {
+                hull: () => (vehicles.piloted ? vehicles.outside() : null),
+                gentle: () => settings.values.softSounds,
+              }),
+            ]
+          : []),
         wetWeather(audio, services, {
           walls: wallsAt,
           underRock: () => ears.underRock,
