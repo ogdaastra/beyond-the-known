@@ -70,6 +70,8 @@ const SERVED = 0.45;
 const [WITHIN, WAITS] = [3, 40];
 /** Seconds after which nobody is kept waiting by one that is out of their view, or on its way to them. */
 const [UNSEEN, GONE] = [1.2, 0.3];
+/** Seconds that a finished thing is waited for whose shape has not come yet, on a slow machine. */
+const LATE = 3;
 /** How far from the middle of the view it still is looked at, where 1 is the edge. */
 const SEEN = 0.9;
 /** What is printed is shown up to this much larger than it was drawn, as far as there is room. */
@@ -180,6 +182,8 @@ class Print {
     this.laid.rise.value = (piece.height * 1.002) / (this.passes - 1);
     this.laid.span.value.set(-wide, wide).multiplyScalar(still ? 1e4 : 1);
     this.ready = true;
+    // Only from now on is there anything to look at.
+    if (this.stage === 'stands') this.since = 0;
   }
 
   private clean(): void {
@@ -535,8 +539,10 @@ export class Printer implements GameSystem, Prints {
     const { eye } = this;
     const { root, laid } = print;
     if (print.stage === 'none' || !print.ready) {
-      if (print.stage !== 'laid') print.to('none');
       root.visible = false;
+      // Its shape is still on the way. Without this wait nobody would ever see it.
+      if (print.stage === 'stands' && print.since < LATE) print.since += dt;
+      else if (print.stage !== 'laid') print.to('none');
       return;
     }
     if (print.stage === 'laid') return;
