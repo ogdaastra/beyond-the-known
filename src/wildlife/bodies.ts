@@ -383,20 +383,29 @@ const trunk: readonly Ring[] = flowing(
   ],
   0.42,
 );
-/** How wide and how high it is, that far back. */
-const back = (z: number): [half: number, high: number] => {
+/** How wide it is that far back, and how far up and down it goes from its middle. */
+export const girth = (z: number): [half: number, high: number, low: number] => {
   for (let i = 1; i < trunk.length; i++) {
     const a = trunk[i - 1];
     const b = trunk[i];
     if (!a || !b || z < b.z) continue;
     const t = (a.z - z) / (a.z - b.z);
-    return [a.half + (b.half - a.half) * t, a.high + (b.high - a.high) * t];
+    return [
+      a.half + (b.half - a.half) * t,
+      a.high + (b.high - a.high) * t,
+      a.low + (b.low - a.low) * t,
+    ];
   }
-  return [0.2, 0.2];
+  return [0.2, 0.2, -0.2];
 };
+/** Its five pairs of flippers: where each begins, how far out it goes, and how late its beat is. */
+export const flippers = [3.6, 3.9, 3.5, 2.8, 2.0].map((long, i) => {
+  const z = -5.2 - i * 3.9;
+  return { z, long, half: girth(z)[0], beat: i * 0.85 };
+});
 /** Where a point of its back is that lies `lean` of the way out to its side. */
 const over = (lean: number, z: number): [number, number, number] => {
-  const [half, high] = back(z);
+  const [half, high] = girth(z);
   return [lean * half, high * Math.sqrt(Math.max(0, 1 - lean * lean)), z];
 };
 
@@ -433,7 +442,7 @@ export function colossus(): BufferGeometry {
   // Growth on the back. When it lies at the surface, this is all there is to see.
   for (let i = 0; i < 64; i++) {
     const z = -2.4 - 21 * ((i * 0.618034) % 1);
-    const [half, high] = back(z);
+    const [half, high] = girth(z);
     const lean = Math.sin(i * 7.13) * 0.62;
     const x = lean * half;
     const y = high * Math.sqrt(Math.max(0, 1 - lean * lean)) - 0.05;
@@ -504,10 +513,7 @@ export function colossus(): BufferGeometry {
     );
   });
   // Five pairs of flippers, each a beat behind the one in front.
-  for (let i = 0; i < 5; i++) {
-    const z = -5.2 - i * 3.9;
-    const [half] = back(z);
-    const long = [3.6, 3.9, 3.5, 2.8, 2.0][i] ?? 3;
+  for (const { z, long, half, beat } of flippers)
     flesh.pair({
       root: [
         [half * 0.8, -0.7, z + 1.5],
@@ -522,9 +528,8 @@ export function colossus(): BufferGeometry {
       bow: 0.5,
       tint: 0x41535a,
       edge: 0x8fa099,
-      beat: i * 0.85,
+      beat,
     });
-  }
   // The tail opens into two broad, level blades.
   flesh.pair({
     root: [

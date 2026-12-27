@@ -69,6 +69,8 @@ import { Veil } from './veil';
 import './vehicles.css';
 
 type Triple = [number, number, number];
+/** Metres from the middle of its hull to the skin of a large animal, at least. */
+const BEAM = 1.5;
 /** Where the hull is and how it lies: x, y, z, yaw, pitch, roll. */
 type Lie = [number, number, number, number, number, number];
 type Phase = 'none' | 'boarding' | 'piloting' | 'docking' | 'casting' | 'leaving';
@@ -1568,6 +1570,9 @@ export class Vehicles implements GameSystem, AirPocket {
   }
 
   private readonly current: Triple = [0, 0, 0];
+  private readonly aside: Triple = [0, 0, 0];
+  /** The shortest way out of an animal that something `room` metres thick has got into, or false. */
+  fends: ((at: Vec3, room: number, out: Triple) => boolean) | null = null;
   /** The water round the middle of the hull. Asked for a little lower, so that it can float. */
   private sea({ world }: GameServices): { depth: number; current: Vec3 | null } {
     const [x, y, z] = this.lie;
@@ -1791,6 +1796,11 @@ export class Vehicles implements GameSystem, AirPocket {
       want[0] -= probe.x * over;
       want[1] -= probe.y * over;
       want[2] -= probe.z * over;
+    }
+    const { aside } = this;
+    if (this.fends?.([x + want[0], y + want[1], z + want[2]], BEAM, aside)) {
+      const share = Math.min(1, 0.4 / Math.max(1e-6, Math.hypot(...aside)));
+      for (const i of [0, 1, 2] as const) want[i] += aside[i] * share;
     }
     const { applied, grounded } = body.move(want);
     this.resting = grounded;
