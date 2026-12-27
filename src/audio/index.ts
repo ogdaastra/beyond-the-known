@@ -8,6 +8,7 @@ export { Ringing } from './ringing';
 export { BodyVoice } from './body-voice';
 export { FlowVoice } from './flow-voice';
 export { MachineVoices } from './machine-voices';
+export { LargeBodies } from './large-bodies';
 export { OwnSounds } from './own-sounds';
 export { Space } from './space';
 export { RoomsVoice, type Rooms } from './rooms-voice';

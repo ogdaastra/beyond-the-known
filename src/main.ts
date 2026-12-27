@@ -21,6 +21,7 @@ import {
   type GameSystem,
   type Mount,
   type AudioCueId,
+  type LargeBody,
   type Looming,
   type ItemDefinition,
   type PuzzleId,
@@ -53,6 +54,7 @@ import {
   DreamVoice,
   animalRecordings,
   FlowVoice,
+  LargeBodies,
   MachineVoices,
   Music,
   MusicDirector,
@@ -1172,6 +1174,8 @@ async function boot(): Promise<void> {
   let fear = () => 0;
   let nerves = () => ({ fear: 0, struck: Infinity });
   let looming: () => readonly Looming[] = () => [];
+  /** The giants, whose hearts and fins are heard one by one. */
+  let bodies: () => readonly LargeBody[] = () => [];
   let marvelled = () => false;
   /** Where something nearly had them. Their body does not forget. */
   const closeCalls = new CloseCalls(() => looming());
@@ -1221,6 +1225,11 @@ async function boot(): Promise<void> {
     }));
     const atWork = () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home));
     const machines = new MachineVoices(atWork, space);
+    const large = new LargeBodies(
+      () => bodies(),
+      space,
+      () => audio.spare,
+    );
     aloud = new Aloud({
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
       masked: () => !!hands?.masked,
@@ -1356,7 +1365,8 @@ async function boot(): Promise<void> {
       });
     }
     audio.attach(machines);
-    systems.push(space, machines, own, aloud, ...soundingVoice(audio, services, aboard));
+    audio.attach(large);
+    systems.push(space, machines, large, own, aloud, ...soundingVoice(audio, services, aboard));
   }
   // Carrying and making things. Every part reads the one expedition record.
   let deposits: Deposits | undefined;
@@ -2521,8 +2531,10 @@ async function boot(): Promise<void> {
     const slopes = new SlopeLife(senses, sea);
     const depths = soundingLife(senses, sea.sea);
     let all: readonly Mount[] | undefined;
+    let parts: readonly LargeBody[] | undefined;
     const mounts = () => (all ??= [...sea.mounts, ...giants.mounts, ...depths.mounts]);
     carriers = mounts;
+    bodies = () => (parts ??= [...sea.bodies, ...giants.bodies, ...depths.bodies]);
     ridersAir = new RidersAir(mounts, senses.still);
     hitch = new Hitch({
       mounts,

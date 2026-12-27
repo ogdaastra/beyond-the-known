@@ -71,6 +71,12 @@ export const seal = speaker(
   { above: 120 },
 );
 
+/** Of a human being. Slowed down, it could be anybody's. */
+export const heartbeat = speaker(
+  tape('SSE_Library_HUMAN', 'HEARTBEAT/HMNHart_Human heartbeat_CS_USC'),
+  { above: 40 },
+);
+
 // Weight, and what gives way under it.
 export const dirt = speaker(fall('02-Body Fall on Dirt'), { above: 50 });
 export const splinters = speaker(creak('27-16-Wood Splinters and Creaks'), { above: 120 });

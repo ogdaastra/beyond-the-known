@@ -3,6 +3,7 @@ import { quietToward, quietUnder, type Lid, type Lull } from './lull';
 import {
   askingCues,
   beatCues,
+  bodyCues,
   dangerCues,
   innerCues,
   looseCues,
@@ -177,6 +178,13 @@ function volume(level: number): number {
   return Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0;
 }
 
+/** A sound, and where whoever makes it has got to. */
+interface Moving {
+  readonly along: () => Vec3;
+  readonly point: Point;
+  readonly led: Led | undefined;
+}
+
 export class WebAudio implements AudioService, GameSystem {
   readonly id = 'audio';
   readonly order = SYSTEM_ORDER.audio;
@@ -246,6 +254,8 @@ export class WebAudio implements AudioService, GameSystem {
   private readonly top: [number, number, number] = [0, 1, 0];
   private readonly turn = new Quaternion();
   private spatial = 0;
+  /** Sounds that are still under way while whoever makes them goes on. */
+  private readonly moving = new Set<Moving>();
   private exposed = false;
   private pulseCycle = -1;
   private readonly layers: SoundLayer[] = [];
@@ -468,11 +478,12 @@ export class WebAudio implements AudioService, GameSystem {
         this.score?.reset();
         this.eject(0.5);
       }),
-      bus.on('audio:cue', ({ cue, position, pace, voice }) => {
+      bus.on('audio:cue', ({ cue, position, pace, voice, along }) => {
         const handle = this.play(cue, {
           ...(position && { position }),
           ...(pace && { pace }),
           ...(voice && { voice }),
+          ...(along && { along }),
         });
         if (!cue.startsWith('tape_')) return;
         // One at a time. The button that stops it is a cue like the rest.
@@ -941,15 +952,16 @@ export class WebAudio implements AudioService, GameSystem {
       return take && (options.loop || real.late)
         ? this.startLater(take, cue, options, bed, attack)
         : null;
-    const bus: Bus = loudCues.has(cue)
-      ? 'loud'
-      : options.position
-        ? 'world'
-        : options.ear
-          ? 'canal'
-          : innerCues.has(cue)
-            ? 'bones'
-            : 'near';
+    const bus: Bus =
+      loudCues.has(cue) || bodyCues.has(cue)
+        ? 'loud'
+        : options.position
+          ? 'world'
+          : options.ear
+            ? 'canal'
+            : innerCues.has(cue)
+              ? 'bones'
+              : 'near';
     const output = bed ?? desk.bus(bus);
     const envelope = ctx.createGain();
     const now = ctx.currentTime + (options.position ? this.delay(options.position) : 0);
@@ -1030,6 +1042,7 @@ export class WebAudio implements AudioService, GameSystem {
     }
     /** What has to be let go of when it is over. */
     const placed: Point[] = [];
+    let moves: Moving | undefined;
     const late: AudioNode[] = [];
     const found = bed ? undefined : (known ?? this.lead(cue, options));
     const long = options.loop || buffer.duration / pace > BRIEF;
@@ -1048,13 +1061,14 @@ export class WebAudio implements AudioService, GameSystem {
     if (options.position) {
       // The camera may have gone somewhere else since the last frame.
       this.update();
-      const point = desk.field(bus).point(this.spatial >= PLACED);
+      const point = desk.field(bus).point(this.spare <= 0);
       point.refDistance = carry;
       if (led) this.passage?.follow?.(led, point);
       else point.place(options.position);
       heard.connect(point.input);
       placed.push(point);
       this.spatial++;
+      if (options.along && long) this.moving.add((moves = { along: options.along, point, led }));
     } else if (options.toward?.length) {
       const { apart = APART } = options;
       for (const [i, way] of options.toward.entries()) {
@@ -1111,6 +1125,7 @@ export class WebAudio implements AudioService, GameSystem {
       envelope.disconnect();
       if (heard !== envelope) heard.disconnect();
       if (led) this.passage?.leave?.(led);
+      if (moves) this.moving.delete(moves);
       // What was sent last is still on its way through them.
       const { apart = APART, toward: ways = [] } = options;
       const gone = () => {
@@ -1158,13 +1173,32 @@ export class WebAudio implements AudioService, GameSystem {
     }
   }
 
+  /** How many more sounds can have a place that each ear hears in its own way. */
+  get spare(): number {
+    return PLACED - this.layers.reduce((sum, { placed = 0 }) => sum + placed, this.spatial);
+  }
+
+  /** A long call goes along with the mouth that it comes out of. */
+  private carryOn(): void {
+    for (const { along, point, led } of this.moving) {
+      const [x, y, z] = along();
+      // It may have gone from the world before its call was over.
+      if (!Number.isFinite(x + y + z)) continue;
+      led?.move([x, y, z]);
+      if (led?.plain ?? true) point.place([x, y, z]);
+    }
+  }
+
   /** Where the head is. Everything with a direction is turned round it, and never the browser's own listener. */
   setListener(at: Vec3, ahead: Vec3, top: Vec3 = up): void {
     this.desk?.turn(at, ahead, top);
   }
 
   update(dt = 0): void {
-    if (dt > 0) this.prepare();
+    if (dt > 0) {
+      this.prepare();
+      this.carryOn();
+    }
     if (
       this.score &&
       this.services &&
