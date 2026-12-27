@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { ItemAmount, ItemDefinition, Vec3, VehicleDefinition } from '../contracts';
 import { craftClass } from './crafts';
 import { Inventory, type StackSize, slotSchema } from './inventory';
+import { Livery, liverySchema } from './livery/livery';
 import { FLOAT, type Traits } from './manta';
 import { Reserve } from './reserve';
 import { Life, lifeSchema, type Remnant } from './stirring/life';
@@ -69,6 +70,8 @@ export const vesselSchema = z.object({
   keeps: z.number().min(0).default(0),
   /** What has settled in it by now. Left out, it is as it was built. */
   life: lifeSchema.optional(),
+  /** Its paint and its name. Left out, it is as the yard sent it. */
+  livery: liverySchema.optional(),
 });
 export type VesselSave = z.infer<typeof vesselSchema>;
 
@@ -183,6 +186,8 @@ export class Vessel {
   claw: readonly ItemAmount[] = [];
   /** What is becoming of it. Only a hull that is out in the sea by itself has any. */
   readonly life: Life | null;
+  /** Its paint and what it is called. Only that same hull takes any. */
+  readonly livery: Livery | null;
 
   constructor(
     readonly id: number,
@@ -201,10 +206,12 @@ export class Vessel {
     this.traits = stock(definition);
     const [x, , z] = position;
     this.life = definition.craft === 'manta' ? new Life(lot(id + x * 0.71 + z * 1.37)) : null;
+    this.livery = definition.craft === 'manta' ? new Livery() : null;
   }
 
+  /** What somebody has called it, or else what it is. It goes after "the" in any sentence. */
   get name(): string {
-    return this.definition.name;
+    return this.livery?.title.replace(/^the (?=\S)/i, '') || this.definition.name;
   }
   get craft(): string {
     return this.definition.craft;
@@ -509,6 +516,7 @@ export class Fleet {
       ...((vessel.life?.company || vessel.life?.scrapes.length) && {
         life: vessel.life.capture(),
       }),
+      ...(vessel.livery && !vessel.livery.plain && { livery: vessel.livery.capture() }),
     }));
   }
 
@@ -540,6 +548,7 @@ export class Fleet {
       vessel.leaks.push(...data.leaks);
       vessel.decor.push(...data.decor);
       if (data.life) vessel.life?.restore(data.life);
+      if (data.livery) vessel.livery?.restore(data.livery);
       this.vessels.push(vessel);
     }
   }

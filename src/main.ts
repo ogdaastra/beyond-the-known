@@ -191,6 +191,7 @@ import { WayBack } from './expedition/way-back';
 import { Whistling } from './expedition/whistle';
 import { WhistledBack } from './expedition/whistled-back';
 import { ChaseView } from './expedition/chase-view';
+import { PaintMenu } from './expedition/livery/paint-menu';
 import { craftClass } from './expedition/crafts';
 import { Striders } from './expedition/striders';
 import { Vehicles } from './expedition/vehicles';
@@ -574,6 +575,7 @@ async function boot(): Promise<void> {
   let cabs: Cabs | undefined;
   let vessels: Horizons | undefined;
   let chase: ChaseView | undefined;
+  let painting: PaintMenu | undefined;
   let seat: Seat | undefined;
   let waking: Waking | undefined;
   let memories: Memories | undefined;
@@ -687,7 +689,7 @@ async function boot(): Promise<void> {
   const gear = new SurveyGear(
     uiRoot,
     () => kit?.loadout.lampMetres ?? 0,
-    () => vehicles?.beam() ?? cabs?.beam() ?? null,
+    () => vehicles?.beam() ?? cabs?.beam() ?? painting?.beam() ?? null,
     () => elsewhere() && !!hands?.glancing,
   );
   const skimmer: Skimmer | undefined =
@@ -1522,7 +1524,13 @@ async function boot(): Promise<void> {
     kit.fleet.berths = () => [...places.berths(), ...horizons.berths()];
     cabs = new Cabs(kinds);
     // Everything that can be flown or driven, for the view of it from outside.
-    chase = new ChaseView([vehicles.outside, ...kinds.map(({ outside }) => outside)], still);
+    painting = new PaintMenu(uiRoot, vehicles, breathe, still, () => {
+      interaction.relabel();
+    });
+    chase = new ChaseView(
+      [painting.subject, vehicles.outside, ...kinds.map(({ outside }) => outside)],
+      still,
+    );
     builder = new Builder(uiRoot, kit, habitats, still, {
       changed() {
         vehicles?.changed();
@@ -1688,6 +1696,9 @@ async function boot(): Promise<void> {
     menu = new KitMenu(uiRoot, kit, use, building, homes, watch.page, () => cabs?.driven);
     menu.takeOut = () => builder?.takeOut() ?? null;
     menu.busy = trapped;
+    menu.paint = (vessel, relock) => {
+      painting?.open(vessel, relock);
+    };
     menu.photos = album;
     const left = new LeftBreath({
       wears: () => kit.wornIn('body')?.id,
@@ -1771,6 +1782,7 @@ async function boot(): Promise<void> {
       }),
       wayBack,
       menu,
+      painting,
       regard,
       benchMenu,
       fabricator,

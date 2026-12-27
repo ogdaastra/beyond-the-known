@@ -319,3 +319,22 @@ it('lets part of it get away from a wreck, and into the next one', () => {
   expect(later.remnant).toBeNull();
   expect(later.settleIn(next)).toBe(false);
 });
+
+it('goes by the name on its hull, and keeps that and its paint with the save', () => {
+  const { fleet, vessel } = launched();
+  expect(vessel.name).toBe('Manta');
+  expect(fleet.capture()[0]).not.toHaveProperty('livery');
+  vessel.livery?.call('The Dotty');
+  vessel.livery?.paint({ skin: 'portaloo' });
+  // Every sentence says "the" before it already.
+  expect(vessel.name).toBe('Dotty');
+
+  const again = make();
+  again.restore(fleet.capture().map((one) => vesselSchema.parse(JSON.parse(JSON.stringify(one)))));
+  expect(again.vessels[0]?.name).toBe('Dotty');
+  expect(again.vessels[0]?.livery?.worn.skin).toBe('portaloo');
+  vessel.livery?.call('The');
+  expect(vessel.name).toBe('The');
+  vessel.livery?.call(' ');
+  expect(vessel.name).toBe('Manta');
+});

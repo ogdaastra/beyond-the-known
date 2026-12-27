@@ -428,6 +428,8 @@ export class KitMenu implements GameSystem {
 
   /** Something has hold of their hands, and nothing opens now. */
   busy: () => boolean = () => false;
+  /** Opens the tins that are kept in the hold of a craft. */
+  paint: (vessel: Vessel, relock: boolean) => void = () => {};
   /** Takes the habitat builder in hand, or says why not. main.ts says how. */
   takeOut: () => string | null = () => null;
 
@@ -781,7 +783,7 @@ export class KitMenu implements GameSystem {
         );
       }),
     );
-    const bar = (title: string, count: string, ...controls: Node[]) =>
+    const bar = (title: string, count: string, ...controls: (Node | undefined | null)[]) =>
       el('div', 'kit-bar', el('h3', '', title, el('span', '', count)), ...controls);
     const sort = this.button(
       'Sort',
@@ -815,7 +817,24 @@ export class KitMenu implements GameSystem {
       left.append(
         part(
           'bays',
-          bar('Modules', `${String(vessel.bays.used)} of ${String(vessel.bays.capacity)} bays`),
+          bar(
+            'Modules',
+            `${String(vessel.bays.used)} of ${String(vessel.bays.capacity)} bays`,
+            vessel.livery &&
+              this.button(
+                'Paint and name',
+                () => {
+                  // The pointer goes on to the tins, and back to the game from there.
+                  const { relock } = this;
+                  this.relock = false;
+                  this.after = () => {
+                    this.paint(vessel, relock);
+                  };
+                  this.close();
+                },
+                'paint',
+              ),
+          ),
           el(
             'div',
             'kit-grid',

@@ -26,12 +26,27 @@ export interface Outside {
   readonly aims?: boolean;
   /** The cameras on it, in the order in which the pilot goes through them. */
   readonly cameras?: readonly Lookout[];
+  /** It is held up to be looked at, whether or not anybody is at its controls. */
+  readonly pose?: Pose;
+}
+/** How something is looked at that nobody flies. */
+export interface Pose {
+  /** Radians round it from behind its tail, and how far over it. */
+  readonly round: number;
+  readonly over: number;
+  /** Radians to look past it by, so that it stands to the right of the middle, or above it. */
+  readonly right: number;
+  readonly above: number;
+  /** Metres around its middle that it takes up itself. */
+  readonly bulk: number;
 }
 
 type Triple = [number, number, number];
 
 /** Seconds to go out of the seat, or back into it. */
 const SWITCH = 0.35;
+/** And to go out to something that is only looked at. */
+const STEP_BACK = 0.8;
 /** The craft that all of these were tuned on kept its camera this many metres back. */
 const USUAL = 8;
 /** How fast the camera catches up with a craft that size, each second: along, and up and down. */
@@ -81,6 +96,8 @@ const [ELBOW, GROUND] = [0.45, 0.7];
 const SKIN = 0.45;
 /** Metres of sea over what it looks at before the camera goes under too, and comes up again. */
 const [UNDER, OVER] = [0.55, 0.15];
+/** And how much more for something that is only looked at, since its deck is what counts. */
+const AWASH = 0.9;
 /** Further than this in one frame is no journey. */
 const LEAP = 12;
 /** Radians that a camera on the craft turns after the pilot's look: round, and up and down. */
@@ -138,6 +155,7 @@ export class ChaseView implements GameSystem {
   /** The share of the way out that nothing stands in. */
   private clear = 1;
   private lift = 0;
+  private bulk = 0;
   private under = false;
 
   private readonly at = new Vector3();
@@ -208,14 +226,15 @@ export class ChaseView implements GameSystem {
     if (!craft) return;
     if (this.through && !craft.cameras?.includes(this.through)) this.through = null;
 
-    const out = !!manned && this.wanted;
-    const pace = still ? 1 : dt / SWITCH;
+    const { pose } = craft;
+    const out = !!manned && (this.wanted || !!pose);
+    const pace = still ? 1 : dt / (pose ? STEP_BACK : SWITCH);
     const first = this.gone === 0;
     this.gone = MathUtils.clamp(this.gone + (out ? pace : -pace), 0, 1);
     // A save was read, or something else took them far away from it.
     if (!manned && craft.position.distanceTo(render.camera.position) > craft.back) this.gone = 0;
     if (this.gone > 0) {
-      if (this.through) this.look(services, craft, this.through);
+      if (this.through && !pose) this.look(services, craft, this.through);
       else {
         this.follow(services, craft, dt, still, fresh || first);
         this.place(services, craft, dt);
@@ -226,8 +245,8 @@ export class ChaseView implements GameSystem {
     }
 
     // Read last, so that a craft has a frame to change what it shows before the camera leaves.
-    if (manned && !clock.paused && input.wasPressed('outside_view')) this.next(manned);
-    if (manned && this.wanted && this.far === 0) this.far = 1e-3;
+    if (manned && !pose && !clock.paused && input.wasPressed('outside_view')) this.next(manned);
+    if (out && this.far === 0) this.far = 1e-3;
   }
 
   /** From the seat to the view of the craft, through the cameras on it, and back to the seat. */
@@ -320,11 +339,15 @@ export class ChaseView implements GameSystem {
 
     // The pilot's look goes round the craft, from wherever its own heading has brought the camera.
     angles.setFromQuaternion(this.services?.render.camera.quaternion ?? turn, 'YXZ');
-    const yaw = craft.aims
-      ? angles.y
-      : this.heading + (craft.round ?? 0) + wrap(angles.y - heading);
+    const { pose } = craft;
+    this.bulk = pose?.bulk ?? 0;
+    const yaw = pose
+      ? this.heading + pose.round
+      : craft.aims
+        ? angles.y
+        : this.heading + (craft.round ?? 0) + wrap(angles.y - heading);
     const reach = Math.hypot(back, craft.up - craft.look);
-    const slope = Math.atan2(craft.up - craft.look, back) - angles.x;
+    const slope = pose?.over ?? Math.atan2(craft.up - craft.look, back) - angles.x;
     const [aside, above] = this.choose(physics, yaw, slope, reach);
     if (fresh) {
       this.dodge = aside;
@@ -339,7 +362,7 @@ export class ChaseView implements GameSystem {
     }
     const round = yaw + this.dodge;
     const rise = slope + this.hoist;
-    this.shoulder(physics, round, back, fresh ? 1 : ease(2.4, dt));
+    if (!pose) this.shoulder(physics, round, back, fresh ? 1 : ease(2.4, dt));
 
     // Nothing may ever stand between the two. What only comes close is kept off more gently.
     const straight = this.open(physics, round, rise, reach);
@@ -440,10 +463,12 @@ export class ChaseView implements GameSystem {
       at.y += up;
       way.subVectors(at, focus).normalize();
     }
-    focus.toArray(from);
+    // What is only looked at is still solid, so the way starts where it ends.
+    const { bulk } = this;
+    aside.copy(focus).addScaledVector(way, bulk).toArray(from);
     way.toArray(along);
-    const hit = physics.raycast(from, along, metres + ELBOW, solid);
-    return hit ? Math.max(0.12, (hit.distance - ELBOW) / metres) : 1;
+    const hit = physics.raycast(from, along, metres - bulk + ELBOW, solid);
+    return hit ? Math.max(0.12, (bulk + hit.distance - ELBOW) / metres) : 1;
   }
 
   /** The camera itself, for as long as it takes to draw one frame. */
@@ -467,7 +492,9 @@ export class ChaseView implements GameSystem {
     focus.toArray(from);
     const sunk = world.sampleWater(from);
     const over = sunk.around ?? (sunk.submerged ? sunk.depth : 0);
-    this.under = over > (this.under ? OVER : UNDER) * size;
+    // The deck of something that is only looked at can be seen from over the water as well.
+    const { pose } = craft;
+    this.under = over > (this.under ? OVER : UNDER) * size + (pose ? AWASH : 0);
     at.toArray(from);
     const { surfaceY } = world.sampleWater(from);
     if (surfaceY !== null) {
@@ -476,7 +503,7 @@ export class ChaseView implements GameSystem {
       if (this.under) at.y = surfaceY + Math.min(height, -skin);
       else if (height > -craft.back) {
         // It comes down to the water as the craft starts to go under.
-        const down = MathUtils.smoothstep(over, 0, UNDER * size);
+        const down = pose ? 0 : MathUtils.smoothstep(over, 0, UNDER * size);
         at.y = surfaceY + Math.max(skin, height + (skin - height) * down);
       }
     }
@@ -486,10 +513,18 @@ export class ChaseView implements GameSystem {
     camera.position.copy(at);
     camera.up.copy(Y);
     // From close by, looking down at the craft after every such step would throw the view about.
-    const nod = (at.y - level) * (1 - MathUtils.smoothstep(this.clear, 0.25, 0.7));
+    const nod = pose ? 0 : (at.y - level) * (1 - MathUtils.smoothstep(this.clear, 0.25, 0.7));
     camera.lookAt(spot.copy(focus).setY(focus.y + nod));
     turn.setFromAxisAngle(spot.set(0, 0, 1), this.bank);
     camera.quaternion.multiply(turn);
+    if (pose) {
+      camera.quaternion.multiply(turn.setFromAxisAngle(spot.set(1, 0, 0), -pose.above));
+      camera.quaternion.multiply(turn.setFromAxisAngle(spot.set(0, 1, 0), pose.right));
+      // That tips the horizon over, where there is one to be seen.
+      const lie = this.angles.setFromQuaternion(camera.quaternion, 'YXZ');
+      lie.z *= MathUtils.smoothstep(pose.over, 0.6, 1);
+      camera.quaternion.setFromEuler(lie);
+    }
     if (t < 1) {
       at.copy(camera.position);
       turn.copy(camera.quaternion);

@@ -141,6 +141,11 @@ export class PadMenus {
   scroll(x: number, y: number, dt: number): void {
     if (!dt) return;
     const { dialog } = this;
+    // Something that is looked at from all sides turns with it instead.
+    if (dialog?.hasAttribute('data-turns')) {
+      dialog.dispatchEvent(new CustomEvent('pad:turn', { detail: [x, y] }));
+      return;
+    }
     const on = dialog && (this.on(dialog) ?? dialog);
     const rolls = (box: Element) =>
       box.scrollHeight > box.clientHeight + 1 &&

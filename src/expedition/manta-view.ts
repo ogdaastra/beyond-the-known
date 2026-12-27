@@ -25,6 +25,8 @@ import { MantaHelm } from './manta-helm';
 import { cabinHalf, DUCTS, mantaParts, type MantaParts } from './manta-model';
 import { Pilot } from './pilot';
 import { PilotShape } from './pilot-figure';
+import { CoatOfPaint, coatHull, coatPart, type CoatUniforms } from './livery/coat';
+import type { Livery } from './livery/livery';
 import { solarFilm } from './solar-film';
 import type { Life } from './stirring/life';
 import type { Manner } from './stirring/manner';
@@ -97,6 +99,8 @@ export interface HullFrame {
   /** The scanner under its nose, if it has one. */
   readonly eye?: EyeFrame | null;
   readonly stirring?: Stirring | null;
+  /** What somebody has painted it with, and what they call it. */
+  readonly livery?: Livery | null;
 }
 
 /** The light of the screen and the lamps in there, and how much of it is on somebody's back. */
@@ -200,34 +204,85 @@ function lamplit<T extends Material>(material: T, lamps: { value: Color }): T {
   return material;
 }
 
-/**
- * The film that charges the cell, on top of the wings and a little smoother than they are, and
- * whatever has come through the skin.
- */
-function filmed<T extends Material>(material: T, skin: SkinUniforms): T {
+/** What somebody has painted it with, for whatever is bolted to the hull. */
+function painted<T extends Material>(material: T, coat: CoatUniforms): T {
   const { grow } = material.userData as {
     grow?: (shader: WebGLProgramParametersWithUniforms) => void;
   };
   material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
     grow?.(shader);
-    Object.assign(shader.uniforms, skin);
+    Object.assign(shader.uniforms, coat);
     shader.vertexShader =
-      'varying vec4 vWing;\n' +
+      'attribute float coat;\nvarying vec4 vCoatAt;\nvarying float vCoat;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-        vWing = vec4(position, normal.y);`,
+        vCoat = coat;
+        vCoatAt = vec4(position, normal.y);`,
       );
     shader.fragmentShader =
-      `varying vec4 vWing;\n${solarFilm}${aliveSkin}` +
+      `varying vec4 vCoatAt;\nvarying float vCoat;\n${coatPart}` +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-          vec2 film = solarFilm(vWing.xyz + aliveWarp(vWing.xyz), vWing.w);
-          diffuseColor.rgb *= solarTint(film);
+          float coatGloss = 0.0;
+          coatOver(vCoat, vCoatAt.xyz, vCoatAt.w, diffuseColor.rgb, coatGloss);`,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+          roughnessFactor -= coatGloss;`,
+        );
+  };
+  const key = `${material.customProgramCacheKey()}-coat`;
+  material.customProgramCacheKey = () => key;
+  return material;
+}
+
+/** What lies on the skin, from the paint outwards. `at` and `up` are how the shader calls them. */
+const overHull = (at: string, up: string, paint: string, light: string) => `
+          float coatGloss = 0.0;
+          vec3 coatYard = ${paint};
+          float coatHere = coatOver(vCoat, ${at}, ${up}, ${paint}, coatGloss);
+          vec2 film = solarFilm(${at} + aliveWarp(${at}), ${up});
+          ${paint} *= solarTint(film);
+          // Cells are dark by themselves, and shine a little on whatever is as dark as they are.
+          ${paint} += coatHere * film.x * vec3(0.012, 0.024, 0.042) * (0.8 + 0.4 * film.y);
+          float coatPalm = coatHere > 0.0 ? coatHand(${at}) : 0.0;
+          ${paint} = mix(${paint}, coatYard * 0.8, 0.62 * coatPalm);
+          coatSigned(vCoat, ${at}, ${up}, ${paint});
+          aliveOn(${at}, ${up}, ${paint}, ${light});
+          // It remembers who that was.
+          ${light} += aliveHue * coatPalm * 0.4 * alive.y * alive.w;`;
+
+/**
+ * The film that charges the cell, on top of the wings and a little smoother than they are, and
+ * whatever has come through the skin.
+ */
+function filmed<T extends Material>(material: T, skin: SkinUniforms, coat: CoatUniforms): T {
+  const { grow } = material.userData as {
+    grow?: (shader: WebGLProgramParametersWithUniforms) => void;
+  };
+  material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
+    grow?.(shader);
+    Object.assign(shader.uniforms, skin, coat);
+    shader.vertexShader =
+      'attribute float coat;\nvarying vec4 vWing;\nvarying float vCoat;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vCoat = coat;
+        vWing = vec4(position, normal.y);`,
+      );
+    shader.fragmentShader =
+      `varying vec4 vWing;\nvarying float vCoat;\n${solarFilm}${aliveSkin}${coatHull}` +
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
           vec3 aliveLight = vec3(0.0);
-          aliveOn(vWing.xyz, vWing.w, diffuseColor.rgb, aliveLight);`,
+          ${overHull('vWing.xyz', 'vWing.w', 'diffuseColor.rgb', 'aliveLight')}`,
         )
         .replace(
           '#include <emissivemap_fragment>',
@@ -237,7 +292,7 @@ function filmed<T extends Material>(material: T, skin: SkinUniforms): T {
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
-          roughnessFactor -= 0.16 * film.x;`,
+          roughnessFactor -= 0.16 * film.x + coatGloss * (1.0 - 0.6 * coatPalm);`,
         );
   };
   const key = `${material.customProgramCacheKey()}-film`;
@@ -305,6 +360,7 @@ export class MantaView {
   private readonly eye: MantaEye;
   private readonly bend = bendUniforms();
   private readonly skin = skinUniforms();
+  private readonly coat = new CoatOfPaint();
   private readonly lamps = { value: new Color(0) };
   private readonly cabin = { value: new Color(0) };
   private readonly worn = { value: new Color(0) };
@@ -349,8 +405,13 @@ export class MantaView {
     const { root, bend } = this;
     root.name = 'manta';
     root.rotation.order = 'YXZ';
-    this.hull = filmed(lamplit(flexible(paint.hull.clone(), bend), this.lamps), this.skin);
-    this.stiff = lamplit(paint.hull.clone(), this.lamps);
+    const { uniforms } = this.coat;
+    this.hull = filmed(
+      lamplit(flexible(paint.hull.clone(), bend), this.lamps),
+      this.skin,
+      uniforms,
+    );
+    this.stiff = painted(lamplit(paint.hull.clone(), this.lamps), uniforms);
     this.inside = lamplit(paint.hull.clone(), this.cabin);
     this.cloth = lamplit(paint.hull.clone(), this.worn);
     this.cloth.roughness = 0.8;
@@ -437,6 +498,8 @@ export class MantaView {
       showSkin(this.skin, stirring.life, stirring.manner, stirring.dark);
     }
 
+    if (frame.livery) this.coat.show(dt, frame.livery, frame.still);
+
     this.eye.update(dt, frame.lit, frame.eye ?? null);
     helm.steer(dt, frame, frame.still);
     if (!frame.pilot) pilot.leave();
@@ -448,6 +511,7 @@ export class MantaView {
     this.render.remove(this.root);
     this.pilot.dispose();
     this.eye.dispose();
+    this.coat.dispose();
     this.root.clear();
     for (const material of [
       this.hull,
@@ -489,6 +553,7 @@ export interface CabinFrame {
   /** How close a swell is, or how much of one the wings have, from 0 to 1. */
   readonly gather: number;
   readonly stirring?: Stirring | null;
+  readonly livery?: Livery | null;
 }
 
 /** Seconds that a cabin drips after the last of the water is out of it. */
@@ -525,7 +590,14 @@ const vertexShader = `
   varying vec3 vAt;
   uniform mat3 place;
   uniform vec3 pivot;
+  #ifdef WINGS
+    attribute float coat;
+    varying float vCoat;
+  #endif
   void main() {
+    #ifdef WINGS
+      vCoat = coat;
+    #endif
     #ifdef USE_COLOR
       vTint = color;
     #else
@@ -576,6 +648,7 @@ export class MantaCabin {
   /** Its wings hold still for whoever sits between them, but for what they do by themselves. */
   private readonly bend = bendUniforms();
   private readonly skin = skinUniforms();
+  private readonly coat = new CoatOfPaint();
   private readonly lamps = flexible(
     new MeshBasicMaterial({ vertexColors: true, fog: false }),
     this.bend,
@@ -625,24 +698,23 @@ export class MantaCabin {
 
   private paint(screen: { value: Color }, part?: 'wings' | 'lining'): ShaderMaterial {
     const wings = part === 'wings';
-    const film = 'solarFilm(vAt + aliveWarp(vAt), vOut.y)';
     const material = new ShaderMaterial({
       defines: wings ? { WINGS: '' } : {},
       uniforms: {
         ...this.shared,
         ...(part && this.skin),
-        ...(wings && this.bend),
+        ...(wings && { ...this.bend, ...this.coat.uniforms }),
         screen,
         place: { value: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]) },
         pivot: { value: new Vector3() },
       },
       vertexColors: true,
       vertexShader,
-      fragmentShader: `${LIGHT}${wings ? solarFilm : ''}${part ? aliveSkin : ''}${part === 'lining' ? LINING : ''}
+      fragmentShader: `${LIGHT}${wings ? solarFilm : ''}${part ? aliveSkin : ''}${part === 'lining' ? LINING : ''}${wings ? `varying float vCoat;\n${coatHull}` : ''}
         void main() {
-          vec3 tint = vTint${wings ? ` * solarTint(${film})` : ''};
+          vec3 tint = vTint;
           vec3 own = vec3(0.0);
-          ${wings ? 'aliveOn(vAt, vOut.y, tint, own);' : part ? 'aliveLining(vAt, tint, own);' : ''}
+          ${wings ? overHull('vAt', 'vOut.y', 'tint', 'own') : part ? 'aliveLining(vAt, tint, own);' : ''}
           gl_FragColor = vec4(tint * lit(normalize(vOut)) + own, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -814,6 +886,7 @@ export class MantaCabin {
     shared.time.value = frame.still ? 0 : frame.elapsed;
     const dim = frame.powered ? 1 : 0.06;
     this.glowing.value.setRGB(0.2, 0.92, 0.86).multiplyScalar(dim * (1 + 0.5 * frame.gather));
+    if (frame.livery) this.coat.show(dt, frame.livery, frame.still);
     const { stirring } = frame;
     this.lamps.color.setScalar(dim * (1 + 0.8 * frame.gather));
     if (stirring) {
@@ -865,6 +938,7 @@ export class MantaCabin {
     this.water.geometry.dispose();
     this.screen.dispose();
     this.dials.dispose();
+    this.coat.dispose();
     for (const material of this.materials) material.dispose();
   }
 }
