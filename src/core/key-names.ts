@@ -20,10 +20,13 @@ export const PAD_BUTTONS = [
   ['PadRight', 'D-pad →'],
 ] as const;
 
-const pads = new Map<string, string>(PAD_BUTTONS);
+/** Both sticks pushed in at once, which is a button of its own (src/player/sticks.ts). */
+export const BOTH_STICKS = 'PadSticks';
+
+const pads = new Map<string, string>([...PAD_BUTTONS, [BOTH_STICKS, 'LS + RS']]);
 /** The buttons of a mouse, in the browser's order. The last two are at the side of it. */
 const names = new Map<string, string>([
-  ...PAD_BUTTONS,
+  ...pads,
   ['Mouse0', 'Left click'],
   ['Mouse1', 'Middle click'],
   ['Mouse2', 'Right click'],
@@ -59,6 +62,7 @@ const touches: Partial<Record<InputAction, string>> = {
   quiet: 'Quiet',
   hold_breath: 'Breath',
   whistle: 'Whistle',
+  close_eyes: 'Eyes',
   outside_view: 'View',
   horn: 'Horn',
   throttle_up: 'Faster',

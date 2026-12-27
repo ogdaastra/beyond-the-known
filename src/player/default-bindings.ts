@@ -36,6 +36,8 @@ export const DEFAULT_BINDINGS: Readonly<Record<InputAction, readonly string[]>> 
   // There is nobody to whistle to from a seat, and nothing to see from outside without one.
   whistle: ['KeyT', 'PadRS'],
   outside_view: ['KeyT', 'PadRS'],
+  // Both sticks in at once. What each of them does by itself does not happen then (src/player/sticks.ts).
+  close_eyes: ['KeyY', 'PadSticks'],
   // These come first for whoever flies by hand (src/player/flight-bindings.ts). The left stick of a
   // pad, the one on the screen and the mouse all pitch and roll as well.
   throttle_up: ['KeyW', 'PadRB'],

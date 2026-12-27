@@ -760,6 +760,8 @@ export type InputAction =
   | 'hold_breath'
   /** Whistle: a tap goes up and calls, and holding it goes down and calms. */
   | 'whistle'
+  /** Shut their eyes and listen, for as long as it is held. */
+  | 'close_eyes'
   /** See the vehicle from outside, or from its seat again. */
   | 'outside_view'
   /**

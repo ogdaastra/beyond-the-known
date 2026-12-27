@@ -3,6 +3,7 @@ import { BESIDE, HELD_DOWN, MENU, onPad } from '../core';
 import { DEFAULT_BINDINGS } from './default-bindings';
 import { FLIGHT, inFlight } from './flight-bindings';
 import { Gamepads, type PadMenu } from './gamepad';
+import { Sticks } from './sticks';
 
 const actions = Object.keys(DEFAULT_BINDINGS) as InputAction[];
 const still: Vec2 = [0, 0];
@@ -288,40 +289,60 @@ export class BrowserInput implements InputService {
     const { pad } = this;
     const doc = this.canvas.ownerDocument;
     const send = this.send;
+    /** It is either clicked or held down, and which of them it was is only known later. */
+    const clicked = (code: string) => !!this.flown && this.does(code + HELD_DOWN);
+    const sticks = new Sticks({
+      down: (code, again) => {
+        const { menu } = pad;
+        const stick = !onPad(code);
+        if (stick && !menu?.wantsStick) return;
+        if (menu?.press(code, again) || stick || again) return;
+        if (this.running === code) {
+          this.running = null;
+          this.held.delete(code);
+          return;
+        }
+        if (clicked(code)) this.waiting = { code, for: 0 };
+        else send('keydown', code);
+      },
+      up: (code) => {
+        if (this.waiting?.code === code) {
+          const short = this.waiting.for < CLICK;
+          this.waiting = null;
+          if (short) send('keydown', code);
+          else send('keyup', code + HELD_DOWN);
+        }
+        if (
+          !this.flown &&
+          this.layout.sprint.includes(code) &&
+          this.held.has(code) &&
+          this.onTheirWay()
+        )
+          this.running = code;
+        else send('keyup', code);
+      },
+      forget: (code) => {
+        if (this.waiting?.code === code) this.waiting = null;
+        this.held.delete(code);
+        this.held.delete(code + HELD_DOWN);
+        const keys = this.inUse();
+        for (const action of actions) if (keys[action].includes(code)) this.pressed.delete(action);
+      },
+      slow: clicked,
+      going: () => this.onTheirWay(),
+    });
     return new Gamepads(
       view,
       {
         down: (code, again) => {
           this.take('pad');
-          const { menu } = pad;
-          const stick = !onPad(code);
-          if (stick && !menu?.wantsStick) return;
-          if (menu?.press(code, again) || stick || again) return;
-          if (this.running === code) {
-            this.running = null;
-            this.held.delete(code);
-            return;
-          }
-          if (this.flown && this.does(code + HELD_DOWN)) this.waiting = { code, for: 0 };
-          else send('keydown', code);
+          sticks.down(code, again);
         },
         up: (code) => {
-          if (this.waiting?.code === code) {
-            const short = this.waiting.for < CLICK;
-            this.waiting = null;
-            if (short) send('keydown', code);
-            else send('keyup', code + HELD_DOWN);
-          }
-          if (
-            !this.flown &&
-            this.layout.sprint.includes(code) &&
-            this.held.has(code) &&
-            this.onTheirWay()
-          )
-            this.running = code;
-          else send('keyup', code);
+          sticks.up(code);
         },
         look: (dx, dy, dt) => {
+          sticks.update(dt);
           const meant =
             Math.hypot(dx, dy) > SWEEP * dt ||
             !!this.pads?.move.some((far) => Math.abs(far) > PUSH);
