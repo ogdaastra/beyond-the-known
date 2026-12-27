@@ -84,7 +84,7 @@
     "species": "Mollivellus solitarium",
     "observation": "Seventy centimetres of soft felt, always alone, on shallow beds where nothing hunts. Some days it hides its eyes behind its flippers until you have kept still for a while. Other days it swims straight up and warbles. Stroke it from the brow backwards and it shuts its eyes and purrs.",
     "trigger": "scan",
-    "relatedDiscoveries": ["city_tagalongs"],
+    "relatedDiscoveries": ["city_tagalongs", "basin_nervous_wrecks"],
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 1
