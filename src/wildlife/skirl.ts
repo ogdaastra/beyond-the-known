@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { Ear, IN_AIR } from './ear';
 import { chance, flat, OVERHEAD, settle, standable, Walker, type Ground, type Land } from './land';
 import { within } from './neighbours';
 import type { Point } from './round';
@@ -26,6 +27,9 @@ export const SHY = 4.2;
 const PATIENCE = 4;
 export const POLITE = 1.7;
 const NOTICE = 17;
+/** Metres from which they hear a whistle, and seconds that a low one is worth to somebody who sits still. */
+const HEARS = 38;
+const SOOTHES = 2.5;
 /** How many of them would rather sit a storm out under rock, and seconds between one and the next. */
 const GOERS = 5;
 const FILE = 0.55;
@@ -324,6 +328,9 @@ export class Colony {
   readonly middle: Vec3;
   /** Set for one frame, when they give the alarm, or when one has come to look. */
   cry: 'alarm' | 'ask' | null = null;
+  private readonly ear = new Ear(0.35, IN_AIR);
+  /** Seconds for which they put up with somebody who walks as well. */
+  private trust = 0;
   private quiet = 0;
   private asked = 0;
   private alarm = 0;
@@ -433,6 +440,27 @@ export class Colony {
     this.last = -Infinity;
   }
 
+  /** Everybody who is up stands up and asks who that was. A low one is as good as sitting still. */
+  private heed({ visitor, around }: Land, dt: number, far: number): void {
+    this.trust = Math.max(0, this.trust - dt);
+    const call = this.ear.hear(around.whistles, dt, this.middle, HEARS);
+    if (!call || !visitor.near) return;
+    if (call === 'falling') {
+      if (far < this.radius + 9) this.quiet += SOOTHES;
+      this.trust = 9;
+      return;
+    }
+    let up = false;
+    for (const one of this.each) {
+      if (one.mood === 'below' && one.wait > 0.6) one.wait = 0.2 + 1.5 * one.next();
+      if (one.mood !== 'feeding' && one.mood !== 'watching' && one.mood !== 'peeking') continue;
+      if (one.mood !== 'peeking') one.mood = 'watching';
+      one.wait = 2.4 + 2 * one.next();
+      up = true;
+    }
+    if (up) this.cry = 'ask';
+  }
+
   update(land: Land, dt: number): void {
     const { visitor } = land;
     this.cry = null;
@@ -443,8 +471,11 @@ export class Colony {
     const far = visitor.near ? flat(visitor.position, this.middle) : Infinity;
     const calm = visitor.speed < 0.4 && visitor.noise < 0.1 && !visitor.craft;
     this.quiet = calm && far < this.radius + 9 ? this.quiet + dt : 0;
+    this.heed(land, dt, far);
     const shy =
-      (this.quiet > 1.5 ? 1.2 : SHY + 1.7 * Math.min(5, Math.max(0, visitor.speed - 0.6))) +
+      (this.quiet > 1.5 || this.trust
+        ? 1.2
+        : SHY + 1.7 * Math.min(5, Math.max(0, visitor.speed - 0.6))) +
       (visitor.craft ? 3 : 0) +
       14 * visitor.noise;
 

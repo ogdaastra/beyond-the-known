@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { Familiar } from './familiar';
 import { chance, settle } from './land';
 import type { Point } from './round';
 import { apart, clamp, Rover, type Sea } from './sea';
@@ -27,6 +28,8 @@ const BURSTS = 9;
 export class Turncoat {
   readonly temper = new Temper(nature);
   readonly rover = new Rover(3, 20, { girth: 0.6, fore: 0.6, aft: 1.3 });
+  /** What it makes of the explorer. Whoever looks after it may know better. */
+  familiar = new Familiar();
   /** 0 is a closed cloak, and 1 is all of it turned out. */
   turned = 0;
   light = 0.3;
@@ -73,6 +76,9 @@ export class Turncoat {
     this.foe = null;
     this.bursts = false;
     this.scared = max(0, this.scared - dt);
+    if (visitor.near) this.familiar.meets(apart(rover.position, visitor.position));
+    // It never touches anybody, so it may as well get used to them.
+    temper.known = this.familiar.known;
     temper.update(sea, dt, rover.position, rover.position);
     const { mood, act, rise, clock } = temper;
     const minds = mood === 'wary' || mood === 'warning';

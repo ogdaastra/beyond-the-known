@@ -24,6 +24,7 @@ import { TypedEventBus } from '../core/event-bus';
 import type { Picture, Sheet } from './bracelet';
 import { makeFieldKit } from './field-kit';
 import { FirstPersonKit, type HandWork } from './first-person-kit';
+import { habits } from './habits';
 import { blank, gripped } from './pose';
 
 const FRAME = 1 / 60;
@@ -62,6 +63,8 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     lowered: false,
     glare: 0,
     winces: 0,
+    afloat: 0,
+    heard: [] as string[],
   };
   const kit = new FirstPersonKit({
     movement: () => state.mode,
@@ -78,6 +81,11 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     lowered: () => state.lowered,
     sun: () => ({ way: [0, 0.1, -1], glare: state.glare }),
     winces: () => state.winces++,
+    sound: (cue) => state.heard.push(cue),
+    around: () => ({
+      ...{ afloat: state.afloat, wave: null, walled: false, rain: 0, fear: 0, dusk: null },
+      carries: () => true,
+    }),
     ...(createKit && { createKit }),
     ...(picture && {
       senses: {
@@ -866,4 +874,79 @@ it('keeps the drive until the mask is on, and never shows it without hands on it
   run(1, watch);
   expect(foreground.getObjectByName('drive')).toBeUndefined();
   expect(apart).toBeLessThan(0.45);
+});
+
+it('leaves what it does for no reason as soon as somebody looks round or presses anything', () => {
+  const { kit, held, state, camera, at, run } = mount();
+  run(1);
+  const rest = at('left-hand');
+  const ends = [
+    () => held.add('move_forward'),
+    () => (camera.rotation.y += 0.01),
+    () => (state.mode = 'crouching'),
+  ];
+  for (const end of ends) {
+    expect(kit.fidget(habits.rain)).toBe(true);
+    run(1.4);
+    expect(at('left-hand').distanceTo(rest)).toBeGreaterThan(0.12);
+    const heard = state.heard.length;
+    expect(heard).toBeGreaterThan(0);
+    run(0.7, end);
+    held.clear();
+    state.mode = 'walking';
+    run(0.6);
+    expect(at('left-hand').distanceTo(rest)).toBeLessThan(0.06);
+    // What it would have been heard doing later is not heard either.
+    run(3);
+    expect(state.heard).toHaveLength(heard);
+  }
+  // And it never keeps a hand from what somebody wants it for.
+  expect(kit.fidget(habits.rain)).toBe(true);
+  run(0.5);
+  expect(kit.flinch()).toBe(true);
+  state.reduced = true;
+  run(0.1);
+  expect(kit.fidget(habits.rain)).toBe(false);
+});
+
+it('throws what they found straight up, whichever way they look', () => {
+  const { kit, bus, camera, held, at, run, shown } = mount();
+  camera.rotation.x = -0.6;
+  run(0.5);
+  bus.emit('inventory:changed', {
+    ...{ item: itemId('itm_pebble'), delta: 1, total: 1, reason: 'gathered' },
+  });
+  // Not that they do something else first.
+  held.add('crouch');
+  run(3);
+  held.clear();
+  expect(kit.fidget(habits.toss)).toBe(true);
+  let high = 0;
+  const up = new Vector3(0, 1, 0).applyQuaternion(camera.quaternion.clone().invert());
+  run(1.3, () => {
+    if (!shown('held-find')) return;
+    const off = at('held-find').sub(at('left-hand'));
+    const along = off.dot(up);
+    if (along < 0.1) return;
+    high = Math.max(high, along);
+    expect(off.addScaledVector(up, -along).length()).toBeLessThan(0.06);
+  });
+  expect(high).toBeGreaterThan(0.15);
+});
+
+it('sways land for somebody who comes out of the sea, and not with reduced motion', () => {
+  const { kit, state, run } = mount();
+  let most = 0;
+  const watch = () => (most = Math.max(most, Math.abs(kit.motion.sea.aside)));
+  Object.assign(state, { mode: 'swimming', afloat: 1 });
+  // Nobody has the time to swim for that long here.
+  for (let i = 0; i < 500; i++) kit.update(1);
+  run(0.1, watch);
+  expect(most).toBe(0);
+  Object.assign(state, { mode: 'walking', afloat: 0 });
+  run(12, watch);
+  expect(most).toBeGreaterThan(0.2);
+  state.reduced = true;
+  run(0.1);
+  expect(Math.abs(kit.motion.sea.aside)).toBe(0);
 });

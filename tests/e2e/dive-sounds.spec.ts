@@ -138,6 +138,15 @@ test('the default swim plays a plunge, a held breath, a splash and one recovery 
   await page.waitForFunction(() =>
     ['hold-out', 'bubbles'].every((name) => (window as Host).clips?.includes(name)),
   );
+  // A whistle takes that mouth, too, and is heard through the mask if they have it on.
+  await page.waitForFunction(() =>
+    (window as Host).decoded?.some((name) => name.startsWith('whistle-falling')),
+  );
+  await page.keyboard.down('t');
+  await page.waitForFunction(() =>
+    (window as Host).clips?.some((name) => name.startsWith('whistle-falling')),
+  );
+  await page.keyboard.up('t');
 });
 
 test('a splash that cannot be had is silent, and still has its words', async ({ page }) => {

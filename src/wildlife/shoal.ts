@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { Familiar } from './familiar';
 import { apart, clamp, ease, type Sea } from './sea';
 import { dread, felt } from './neighbours';
 import type { Point } from './round';
@@ -8,6 +9,8 @@ export interface Fright {
   readonly position: Vec3;
   /** Metres it is feared from. */
   readonly reach: number;
+  /** It is the explorer, whom one can get used to. */
+  readonly person?: true;
 }
 
 /** An animal that some of a shoal pick clean, and how wide its back is. */
@@ -22,6 +25,8 @@ const JOINS = 160;
 const GROWS = 4;
 /** They are never fewer than this share of what they were. */
 const FEWEST = 0.7;
+/** The inside of the wheel, in metres, for the smallest kind. */
+const NEAREST = 0.7;
 /** Metres from its middle to a wall, and metres that one of them leaves between that and itself. */
 const ROOM = 1.6;
 const GIRTH = 0.3;
@@ -29,8 +34,21 @@ const GIRTH = 0.3;
 const LEE = -17;
 /** How close to the surface they come for what a storm has left. */
 const FEAST = -2.8;
+/** How much of what they keep between themselves and somebody is left for one they know well. */
+const CLOSER = 0.62;
+/** How well they have to know somebody to come over, and how long that one has to keep still. */
+const COMES = 0.4;
+const STILL = 5;
+/** Metres that they come for that, and what they add to it for one they know well. */
+const CALLS = 9;
+/** Seconds that they stay, and that they then go about their own business. */
+const STAYS = 24;
+const RESTS = 110;
+/** Metres round somebody that they leave free, so that there is something to see. */
+const ROUND = 1.5;
 /** Anybody further from their place than this looks for a way round. */
 const ASTRAY = 2;
+const NOTHING: Fright = { position: [0, 0, 0], reach: 0 };
 
 /**
  * Many small swimmers with one mind. Each keeps a place in a slow wheel that drifts round its home
@@ -53,6 +71,16 @@ export class Shoal {
   driven = 0;
   /** How closely they keep together down there because of a storm. */
   huddle = 0;
+  /** What they make of the explorer. Whoever looks after them may know better. */
+  familiar = new Familiar();
+  /** They come over to somebody that they know. Some have a way of their own to do that. */
+  joins = true;
+  /** How much of the wheel goes round somebody, from 0 to 1. */
+  company = 0;
+  private visit = 0;
+  private rests = 0;
+  /** How far off each fright counts in this frame. */
+  private readonly keeps: number[] = [];
   /** They have had the fright that goes with it. */
   private warned = false;
   /** How far they are up in the light, with their mouths open. */
@@ -96,7 +124,7 @@ export class Shoal {
       const spread = Math.sqrt((i + 0.5) / count);
       const wild = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453;
       const r = wild - Math.floor(wild);
-      this.seats.set([a, 0.7 + 1.9 * spread, (r - 0.5) * 1.9, 0.8 + 0.4 * r], i * 4);
+      this.seats.set([a, NEAREST + 1.9 * spread, (r - 0.5) * 1.9, 0.8 + 0.4 * r], i * 4);
       this.beat[i] = r * 6.28;
     }
   }
@@ -104,6 +132,7 @@ export class Shoal {
   /** Nobody saw where they were before, so they are wherever home is now. */
   forget(): void {
     this.settled = false;
+    this.company = this.visit = 0;
     for (const k of [0, 1, 2] as const) this.middle[k] = this.home[k];
   }
 
@@ -159,7 +188,7 @@ export class Shoal {
   }
 
   private wheel(i: number, out: Point): Point {
-    const { seats, middle, fear, turn, ball, host, huddle, feeds } = this;
+    const { seats, middle, fear, turn, ball, host, huddle, feeds, company } = this;
     if (host && i < host.count) {
       // In over its back for a mouthful, and out again.
       const { at, wide } = host;
@@ -172,7 +201,8 @@ export class Shoal {
       return out;
     }
     const loose = this.loose * (1 - 0.5 * Math.max(ball, huddle)) * (1 + 0.35 * feeds);
-    const [a = 0, r = 1, h = 0, pace = 1] = seats.subarray(i * 4, i * 4 + 4);
+    const [a = 0, seat = 1, h = 0, pace = 1] = seats.subarray(i * 4, i * 4 + 4);
+    const r = seat + company * Math.max(0, ROUND / loose - NEAREST);
     const angle = a + (turn * pace) / Math.sqrt(r);
     const wide = r * loose * (1 + 1.5 * fear);
     // A slow roll keeps it from reading as a flat ring.
@@ -225,11 +255,33 @@ export class Shoal {
     this.feeds += (feeds - this.feeds) * (settled ? 1 - Math.exp(-0.25 * dt) : 1);
   }
 
+  /** Somebody that they know has kept still for a while. They come over, and go round them. */
+  private join({ visitor }: Sea, dt: number): void {
+    const { familiar, middle, loose } = this;
+    const { known } = familiar;
+    const far = visitor.near ? apart(middle, visitor.position) : Infinity;
+    familiar.meets(Math.max(0, far - 2 * loose));
+    this.rests = Math.max(0, this.rests - dt);
+    const busy = !!this.host || this.driven > 0 || this.huddle > 0.1 || this.fear > 0.35;
+    const willing = this.joins && !busy && !visitor.craft && known > COMES && !this.rests;
+    const still = (visitor.rest ?? 0) > (this.visit ? 0 : STILL);
+    const comes = willing && still && far < CALLS * (1 + known) && this.visit < STAYS * (1 + known);
+    if (comes) this.visit += dt;
+    else if (this.visit) {
+      this.visit = 0;
+      this.rests = RESTS * (1.4 - known);
+    }
+    this.company = clamp(this.company + (comes ? dt / 6 : -dt / 3));
+  }
+
   update(sea: Sea, dt: number, frights: readonly Fright[]): void {
     const { body, bed, home, middle, seat, count } = this;
     const top = this.top - (sea.rough ?? 0);
     this.weather(sea, dt);
-    const { huddle } = this;
+    this.join(sea, dt);
+    const { huddle, keeps } = this;
+    const { known } = this.familiar;
+    const guest = ease(this.company, 0, 1);
     const range = this.range * (1 - 0.6 * huddle);
     this.ball += (this.driven - this.ball) * (1 - Math.exp(-0.9 * dt));
     this.driven = 0;
@@ -254,6 +306,13 @@ export class Shoal {
     goal[0] = gx;
     goal[1] = gy;
     goal[2] = gz;
+    if (guest) {
+      const [x, y, z] = sea.visitor.position;
+      const bed = this.under(sea, x, y, z) ?? -Infinity;
+      goal[0] += (x - gx) * guest;
+      goal[1] += (clamp(y, bed + 1.2, top - 1.2) - gy) * guest;
+      goal[2] += (z - gz) * guest;
+    }
     const roof = top - 0.4;
     // Round a home, or over it, with as much of the wheel as there is room for.
     const room = Math.min(ROOM * this.loose, 3);
@@ -263,16 +322,19 @@ export class Shoal {
     const blocks = walls.around(middle, 14 + 5 * this.loose) ?? undefined;
 
     let scared = 0;
-    for (const { position: f, reach } of frights) {
+    frights.forEach(({ position: f, reach: from, person }, n) => {
+      const reach = person ? from * (1 - CLOSER * known) : from;
+      keeps[n] = reach;
       const dx = middle[0] - f[0];
       const dy = middle[1] - f[1];
       const dz = middle[2] - f[2];
       const far = Math.hypot(dx, dy, dz);
-      if (far > reach + 3) continue;
-      const push = (dt * 2.4 * (1 - far / (reach + 3))) / Math.max(0.2, far);
+      if (far > reach + 3) return;
+      const gives = person ? 1 - guest : 1;
+      const push = (gives * dt * 2.4 * (1 - far / (reach + 3))) / Math.max(0.2, far);
       middle[0] += dx * push;
       middle[2] += dz * push;
-    }
+    });
     if (!this.settled) {
       if (blocks) walls.free(middle, room, roof - 1);
       for (let i = 0; i < count; i++) {
@@ -309,7 +371,9 @@ export class Shoal {
       vy += ay * pull * dt;
       vz += az * pull * dt;
       let bolt = 0;
-      for (const { position: f, reach } of frights) {
+      for (let n = 0; n < frights.length; n++) {
+        const { position: f, person } = frights[n] ?? NOTHING;
+        const reach = keeps[n] ?? 0;
         const dx = x - f[0];
         const dy = y - f[1];
         const dz = z - f[2];
@@ -317,7 +381,7 @@ export class Shoal {
         if (far >= reach * reach) continue;
         const d = Math.max(0.15, Math.sqrt(far));
         const near = 1 - d / reach;
-        const kick = (46 * near * dt) / d;
+        const kick = ((person ? 46 * (1 - 0.4 * known) : 46) * near * dt) / d;
         vx += dx * kick;
         vy += dy * kick * 0.6;
         vz += dz * kick;

@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { Bristle } from './ear';
 import { diversion } from './neighbours';
 import { apart, clamp, lit, rams, type Sea } from './sea';
 import { showing, Sightline, withdrawing, type Stage } from './vigil';
@@ -21,6 +22,8 @@ export interface Nature {
   readonly rests: number;
 }
 
+/** Seconds of a warning that somebody takes back who knows how to talk to it. */
+const UNWINDS = 3;
 /** Seconds before it has another roar in it. */
 const HOARSE = 16;
 
@@ -45,7 +48,10 @@ export class Temper {
   roars = false;
   /** Seconds since then. */
   roared = Infinity;
+  /** How used it is to the explorer, from 0 to 1. Whatever hunts or guards something stays at 0. */
+  known = 0;
   private readonly sight = new Sightline();
+  private readonly bristle = new Bristle();
 
   constructor(readonly nature: Nature) {}
 
@@ -64,6 +70,7 @@ export class Temper {
     this.turn('calm');
     this.notice = 0;
     this.roared = Infinity;
+    this.bristle.reset();
   }
 
   /** Somebody who comes and goes at the edge of its ground hears it only now and then. */
@@ -81,7 +88,9 @@ export class Temper {
   /** `at` is where it is, and `post` the middle of its ground. */
   update(sea: Sea, dt: number, at: Vec3, post: Vec3): void {
     const { visitor, around } = sea;
-    const { notices, ground, warns, signs, roars, tries, reach, rests } = this.nature;
+    const { warns, signs, roars, tries, reach, rests } = this.nature;
+    const notices = this.nature.notices * (1 - 0.45 * this.known);
+    const ground = this.nature.ground * (1 - 0.6 * this.known);
     this.act = null;
     this.eased = this.roars = false;
     this.clock += dt;
@@ -95,6 +104,12 @@ export class Temper {
       ? (0.35 + 1.1 * (1 - far / range)) * (diversion(at, around.lures) ? 0.3 : 1)
       : -0.22;
     this.notice = clamp(this.notice + aware * dt);
+    // Whoever has made up its mind, or has had enough, is past listening.
+    const told = this.bristle.hear(around.whistles, dt, at, notices);
+    if (told && this.mood !== 'striking' && this.mood !== 'spent') {
+      this.notice = clamp(this.notice + told);
+      if (told < 0 && this.mood === 'warning') this.clock = Math.max(0, this.clock - UNWINDS);
+    }
 
     switch (this.mood) {
       case 'calm':

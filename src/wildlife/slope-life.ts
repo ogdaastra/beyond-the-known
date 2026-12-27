@@ -10,6 +10,7 @@ import {
 import { footing } from '../core/walls';
 import type { Visit } from './caller';
 import { Cast, type Part } from './cast';
+import type { Familiars } from './familiar';
 import { Hangfire } from './hangfire';
 import { flat, type Footing } from './land';
 import { Lampline, LINKS } from './lampline';
@@ -66,6 +67,7 @@ export class SlopeLife implements GameSystem {
   private cast: Cast<SlopeHabit> | null = null;
   private readonly off: Unsubscribe[] = [];
   private readonly sea: Sea;
+  private readonly familiars: Familiars;
   private readonly bed: Footing;
   private readonly names = new Map<SlopeHabit, string>();
   private readonly shove: Point = [0, 0, 0];
@@ -77,9 +79,10 @@ export class SlopeLife implements GameSystem {
 
   constructor(
     private readonly senses: Pick<Senses, 'watch' | 'struck'>,
-    { sea }: LivingSea,
+    { sea, familiars }: LivingSea,
   ) {
     this.sea = sea;
+    this.familiars = familiars;
     this.bed = { floor: (x, z, below) => sea.floor(x, z, below), clear: footing(sea.walls) };
   }
 
@@ -118,8 +121,17 @@ export class SlopeLife implements GameSystem {
     });
     let most = habit === 'walks_in_line' ? LINES * FILE : LINES * LINKS;
     grounds.forEach(({ at, radius, count }, i) => {
-      if (habit === 'turns_out') this.turncoats.push(new Turncoat(at, radius, i * 2.3 + 0.6));
-      if (habit === 'hangs_lit') this.hangfires.push(new Hangfire(at, radius, count, i * 4.7 + 1));
+      const familiar = this.familiars.of(habit, at);
+      if (habit === 'turns_out') {
+        const one = new Turncoat(at, radius, i * 2.3 + 0.6);
+        one.familiar = familiar;
+        this.turncoats.push(one);
+      }
+      if (habit === 'hangs_lit') {
+        const one = new Hangfire(at, radius, count, i * 4.7 + 1);
+        one.familiar = familiar;
+        this.hangfires.push(one);
+      }
     });
     // One more for a window.
     if (habit === 'turns_out') most = grounds.length + 1;
@@ -193,6 +205,8 @@ export class SlopeLife implements GameSystem {
     const herd = cast.herd('walks_in_line');
     let shown = 0;
     for (const one of trudges) {
+      // Always on their way, so it goes by where they and somebody meet.
+      if (one.far < SEEN) one.familiar = this.familiars.of('walks_in_line', cast.eye);
       one.update(sea, bed, dt, hour, cast.eye);
       if (one.far > SEEN) continue;
       const near = one.walkers[one.nearest]?.position ?? cast.eye;

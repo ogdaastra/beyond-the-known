@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import type { Deep } from './deep';
+import { Familiar } from './familiar';
 import { settle, type Ground } from './land';
 import type { Point } from './round';
 import type { Sea } from './sea';
@@ -28,6 +29,8 @@ export class Skein {
   fear = 0;
   /** The stroke of the one in front. Every other follows the one before it. */
   beat = 0;
+  /** What they make of the explorer. Whoever looks after them may know better. */
+  familiar = new Familiar();
   /** The middle of it, which moves over for a home that was built there. */
   private readonly middle: Point;
   private berth: Vec3;
@@ -104,13 +107,15 @@ export class Skein {
     this.along = (this.along + (dt * PACE * (1 + 1.6 * this.fear)) / round) % 1;
     const slow = exp(-2.4 * dt);
     let scared = 0;
+    const { known } = this.familiar;
     for (let i = 0; i < count; i++) {
       const o = i * 6;
       const t = this.along - i / count;
       this.course(t, seat);
       this.course(t + 0.012, next);
       let push = 0;
-      for (const { position: f, reach } of frights) {
+      for (const { position: f, reach: from, person } of frights) {
+        const reach = person ? from * (1 - 0.6 * known) : from;
         const [dx, dy, dz] = [0, 1, 2].map((k) => (body[o + k] ?? 0) - (f[k] ?? 0)) as Point;
         const far = max(0.15, hypot(dx, dy, dz));
         if (far >= reach) continue;

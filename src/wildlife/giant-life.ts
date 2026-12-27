@@ -17,6 +17,7 @@ import {
 } from '../contracts';
 import { shoved, type Ball } from './bulk';
 import { Cast, type Part } from './cast';
+import { Chorus, type Great } from './chorus';
 import { BITE, Cleftjaw } from './cleftjaw';
 import { burrowLook, giantLooks, HEAD_UP, LEGS, TALL, type GiantHabit } from './giant-bodies';
 import type { Herd, Look } from './herd';
@@ -149,6 +150,12 @@ export class GiantLife implements GameSystem {
   private readonly last = new Map<string, number>();
   private readonly hails = new Map<object, Hail>();
   private shading = false;
+  /** What those that mean no harm have to say to somebody who whistles. */
+  private readonly chorus = new Chorus(
+    () => this.great,
+    (who, at, metres) => this.cast?.sing(this.call(who, metres), at, 120),
+  );
+  private readonly great: Great[] = [];
   private readonly shade: [Point, Point, Point] = [
     [0, 0, 0],
     [0, 0, 0],
@@ -176,10 +183,12 @@ export class GiantLife implements GameSystem {
     for (const one of content.bundle.creatures)
       if (one.habit && one.habit in habits && !one.deprecated)
         this.people(one as Grown, services, blooms);
+    this.great.push(...this.living.giants, ...this.hoopbacks, ...this.overcasts);
     this.off.push(
       bus.on('save:loaded', () => {
         for (const one of [...this.hoopbacks, ...this.stoops, ...this.cleftjaws]) one.reset();
         for (const hail of this.hails.values()) hail.reset();
+        this.chorus.reset();
         this.shove.fill(0);
       }),
     );
@@ -224,6 +233,18 @@ export class GiantLife implements GameSystem {
       this.burrows = cast.crowd(burrowLook, grounds.length);
     }
     cast.offer(habit, one);
+  }
+
+  /** Somebody comes closer, and it has not opened its mouth yet. Until then it says nothing. */
+  holds(one: { readonly far: number }): boolean {
+    return one.far < CALLS && !this.hails.get(one)?.over;
+  }
+
+  /** Each has a voice of its own. */
+  private call(who: Great, metres: number): string {
+    if (who instanceof Hoopback) return 'hoop_call';
+    if (who instanceof Overcast) return 'over_call';
+    return metres > 34 ? 'giant_far' : 'giant_near';
   }
 
   /** How much the nearest one that minds somebody being there means it, from 0 to 1. */
@@ -325,6 +346,7 @@ export class GiantLife implements GameSystem {
     this.walk(cast, dt, hour, at);
     this.soar(services, cast, dt, hour);
     this.sleep(cast, dt, hour, at);
+    this.chorus.update(this.sea.around.whistles, dt, this.sea.visitor.position);
     this.attention.begin();
     this.hunt(cast, dt);
     this.rear(cast, dt);
@@ -394,7 +416,8 @@ export class GiantLife implements GameSystem {
       }
       this.greet(cast, one, 'hoop_roar', 15, p);
       // Close by, there is nothing but its feet.
-      if (far > CALLS && this.due(`hoop ${String(i)}`, 58)) cast.sing('hoop_call', p, 100);
+      if (far > CALLS && !one.sings && !one.flare && this.due(`hoop ${String(i)}`, 58))
+        cast.sing('hoop_call', p, 100);
       if (far < 70) this.tell(balls, false);
       if (!mesh.visible) return;
       pose(mesh.matrix.elements, 0, p, 0, nose[0], nose[1], nose[2], 1);
@@ -413,7 +436,7 @@ export class GiantLife implements GameSystem {
         sighting?.consider(foot, 0.6, TALL * 0.4);
       });
       laid.skinBeat.value = one.beat;
-      laid.skinSeam.value = one.seam;
+      laid.skinSeam.value = one.seam + 0.9 * one.flare;
       laid.skinSweep.value = one.sweep;
       for (const { at: ball, girth } of balls) sighting?.consider(ball, girth);
       if (one.sweep > 0.5 && far < 40 && this.due(`comb ${String(i)}`, 0.5)) {
@@ -441,12 +464,13 @@ export class GiantLife implements GameSystem {
       const { far, position: p } = one;
       if (far === Infinity || !herd) return;
       this.greet(cast, one, 'over_roar', 15, p);
-      if (far > CALLS && this.due(`over ${String(i)}`, 74)) cast.sing('over_call', p, 120);
+      if (far > CALLS && !one.sings && !one.flare && this.due(`over ${String(i)}`, 74))
+        cast.sing('over_call', p, 120);
       if (far < 80) this.tell(one.balls, false);
       if (!over || far < over.far) over = one;
       if (far > SEEN) return;
       lay(herd.matrices, shown, p, one.nose, one.top);
-      herd.live.setXYZ(shown++, one.beat, 0.12 + 0.95 * sea.dark, one.feeds);
+      herd.live.setXYZ(shown++, one.beat, 0.12 + 0.95 * sea.dark + 1.1 * one.flare, one.feeds);
       for (const { at, girth } of one.balls) sighting?.consider(at, girth);
       if (one.feeds > 0.5 && far < 60 && this.due(`feed ${String(i)}`, 0.12)) {
         const a = hour * 7;

@@ -21,6 +21,8 @@ export interface Speaker {
   stop(seconds: number): void;
   /** Where food is on the fire now. */
   cooking(): readonly Vec3[];
+  /** Their stomach has just been heard. */
+  growled?(): void;
 }
 
 /** Seconds of saying nothing after anything they let out. */
@@ -101,6 +103,11 @@ export class Aloud implements GameSystem {
         this.answered = false;
       }),
       bus.on('player:breath-held', () => {
+        this.awe = this.taken = 0;
+        this.catching = null;
+      }),
+      // One mouth, and it has just been used.
+      bus.on('player:whistled', () => {
         this.awe = this.taken = 0;
         this.catching = null;
       }),
@@ -197,6 +204,7 @@ export class Aloud implements GameSystem {
       this.say('stomach_smell', 'stomach_smell', 0.8);
     } else if (food < HUNGRY && this.growlIn <= 0) this.say('stomach');
     else return;
+    this.speaker.growled?.();
     this.growlIn = GROWLS[food < EMPTY ? 1 : 0] * (0.8 + 0.4 * Math.random());
   }
 

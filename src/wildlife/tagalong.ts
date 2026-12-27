@@ -1,4 +1,6 @@
-import type { Vec3 } from '../contracts';
+import type { Vec3, Whistle } from '../contracts';
+import { Ear } from './ear';
+import { Familiar } from './familiar';
 import { chance, settle, type Ground } from './land';
 import { dread, within } from './neighbours';
 import type { Point } from './round';
@@ -8,6 +10,8 @@ const { cos, hypot, max, min, sin } = Math;
 /** Metres from which it comes to see who is there, and how far from home it will go with them. */
 const COMES = 17;
 const LEASH = 60;
+/** Metres from which it can be whistled for. */
+const HEARS = 46;
 /** Where it swims: ahead of somebody and beside them, in metres, so that both can see. */
 const AHEAD = 3.1;
 const BESIDE = 1.9;
@@ -26,8 +30,15 @@ export class Tagalong {
   arms = 0;
   light = 0.2;
   /** Set for one frame. */
-  act: 'hello' | 'ink' | null = null;
+  act: 'hello' | 'call' | 'ink' | null = null;
   seated = false;
+  /** There is company already, and two would be a crowd. */
+  crowded = false;
+  /** What it makes of the explorer. Whoever looks after it may know better. */
+  familiar = new Familiar();
+  private readonly ear = new Ear(0.3);
+  /** Seconds for which it is still looking for whoever has called it. */
+  private called = 0;
   private wait = 0;
   private side = 1;
   private readonly goal: Point = [0, 0, 0];
@@ -43,6 +54,30 @@ export class Tagalong {
   reset(): void {
     this.mood = 'hovering';
     this.seated = false;
+    this.called = 0;
+  }
+
+  /** Which side of them it will keep to. */
+  private choose({ visitor: { position: v } }: Sea, gaze: Vec3): void {
+    const p = this.rover.position;
+    this.side = gaze[0] * (p[2] - v[2]) > gaze[2] * (p[0] - v[0]) ? -1 : 1;
+  }
+
+  /** Somebody whistles. It says hello from where it is, and comes unless somebody else has. */
+  private whistled(call: Whistle, sea: Sea, gaze: Vec3): void {
+    if (call === 'falling') {
+      // Whatever that was just now, it is forgiven.
+      if (this.mood === 'beside') this.wait += 30;
+      else if (this.mood === 'fled' || this.mood === 'leaving') this.mood = 'hovering';
+      if (this.mood === 'hovering') this.wait = min(this.wait, 0.6);
+      return;
+    }
+    if (this.mood === 'fled') return;
+    this.act = 'call';
+    if (this.mood === 'coming' || this.mood === 'beside' || this.crowded) return;
+    this.mood = 'coming';
+    this.called = this.wait = 20;
+    this.choose(sea, gaze);
   }
 
   /** Somebody else is there already. */
@@ -66,8 +101,11 @@ export class Tagalong {
     const far = visitor.near ? apart(p, visitor.position) : Infinity;
     const home = hypot(p[0] - ground.at[0], p[2] - ground.at[2]);
     const hunter = within(p, around.hunters, -2);
-    const haste = visitor.speed > 3.4 || visitor.noise > 0.45;
-    const shies = hunter ?? (far < (haste ? 6 : 0.8) ? visitor : null);
+    const { known } = this.familiar;
+    this.familiar.meets(far);
+    const haste = visitor.speed > 3.4 + 1.4 * known || visitor.noise > 0.45 + 0.2 * known;
+    const close = (haste ? 6 : 0.8) * (1 - 0.4 * known);
+    const shies = hunter ?? (far < close ? visitor : null);
     if (shies && this.mood !== 'fled') {
       this.mood = 'fled';
       this.act = 'ink';
@@ -82,6 +120,9 @@ export class Tagalong {
       this.mood = 'leaving';
       this.wait = 30;
     }
+    this.called = max(0, this.called - dt);
+    const call = this.ear.hear(around.whistles, dt, p, HEARS);
+    if (call && visitor.near && wary < 0.2) this.whistled(call, sea, gaze);
     let pace = 0.35;
     let grip = 1.4;
     switch (this.mood) {
@@ -95,14 +136,19 @@ export class Tagalong {
         for (const k of [0, 1, 2] as const) look[k] = p[k] + rover.nose[k];
         look[1] = p[1];
         const calm = visitor.speed < 2.6 && visitor.noise < 0.25;
-        if (this.wait <= 0 && far < COMES && calm && wary < 0.2 && around.sees(p)) {
+        // It knows a friend from further off, and has not had enough of them for as long.
+        const waits = 14 * known;
+        if (
+          this.wait <= waits &&
+          far < COMES * (1 + 0.6 * known) &&
+          calm &&
+          wary < 0.2 &&
+          around.sees(p)
+        ) {
           this.mood = 'coming';
           this.act = 'hello';
           this.wait = 12;
-          this.side =
-            gaze[0] * (p[2] - visitor.position[2]) > gaze[2] * (p[0] - visitor.position[0])
-              ? -1
-              : 1;
+          this.choose(sea, gaze);
         }
         break;
       }
@@ -111,7 +157,7 @@ export class Tagalong {
         const level = max(0.2, hypot(gaze[0], gaze[2]));
         const v = visitor.position;
         const [fx, fz] = [gaze[0] / level, gaze[2] / level];
-        const s = this.side * BESIDE;
+        const s = this.side * BESIDE * (1 - 0.25 * known);
         goal[0] = v[0] + fx * AHEAD + fz * s;
         goal[1] = v[1] + gaze[1] * AHEAD * 0.7 - 0.25 + 0.14 * sin(time * 0.9);
         goal[2] = v[2] + fz * AHEAD - fx * s;
@@ -121,9 +167,13 @@ export class Tagalong {
         [pace, grip] = [min(3.6, 0.8 + 1.15 * visitor.speed + 0.5 * apart(p, goal)), 2.4];
         if (this.mood === 'coming' && apart(p, goal) < 1.2) {
           this.mood = 'beside';
-          this.wait = 80 + 60 * chance(index + time);
+          this.wait = (80 + 60 * chance(index + time)) * (1 + known);
         }
-        if (this.wait <= 0 || home > LEASH || far > COMES + 8) {
+        if (
+          this.wait <= 0 ||
+          home > LEASH * (1 + 0.4 * known) ||
+          far > COMES * (1 + 0.6 * known) + 8 + (this.called ? HEARS : 0)
+        ) {
           this.mood = 'leaving';
           this.wait = 20;
         }

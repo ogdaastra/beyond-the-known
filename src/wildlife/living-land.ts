@@ -138,7 +138,7 @@ export class LivingLand implements GameSystem {
   private readonly push: [number, number] = [0, 0];
 
   constructor(private readonly senses: LandSenses) {
-    this.around = new Surroundings(senses, this.visitor);
+    this.around = new Surroundings(senses, this.visitor, false);
     this.land = {
       visitor: this.visitor,
       around: this.around,
@@ -314,11 +314,16 @@ export class LivingLand implements GameSystem {
     land.still = senses.still();
     const high = sky?.sun[1] ?? 1;
     // Only the hour counts as dark. A storm at noon does not bring the night out.
-    land.dark = 1 - ease(high, -0.1, 0.12);
+    // Another world in front of the sun does.
+    land.dark = Math.max(1 - ease(high, -0.1, 0.12), ease(sky?.eclipse ?? 0, 0.4, 0.8));
     land.wet = sky?.rain ?? 0;
     land.mist = sky?.mist ?? 0;
     land.morning =
       sky?.phase === 'dawn' || (sky?.seconds ?? 999) < 240 ? 1 - ease(high, 0.2, 0.4) : 0;
+    // It comes back as it does at the start of a day, and nobody down here knows that it is not one.
+    const along = sky?.neighbour?.along ?? 1;
+    if (along > 0 && along < 1)
+      land.morning = Math.max(land.morning, ease(along, 0, 0.12) * (1 - ease(along, 0.7, 1)));
     const wind = sky?.wind ?? 0.2;
     land.gale = Math.max(ease(wind, 0.42, 0.85), 0.85 * land.wet, 0.8 * (sky?.front ?? 0));
     land.omen = sky?.omen ?? 0;

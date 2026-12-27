@@ -3,6 +3,7 @@ import { audioCueId, type ItemDefinition } from '../../src/contracts';
 import { recorded } from '../../src/audio/recorded';
 import { drawInHand, isSupply } from '../../src/expedition/printed/in-hand';
 import { deedItems, deedOf, isDeed, suiting } from '../../src/player/deeds';
+import { habits } from '../../src/player/habits';
 
 const files = import.meta.glob<ItemDefinition[]>('../../content/items/*.json', {
   eager: true,
@@ -39,6 +40,7 @@ it('has a recording of every sound that belongs to it', () => {
   const cues = [
     ...deedItems.flatMap((item) => [false, true].flatMap((wet) => deedOf(item, wet, false).cues)),
     ...suiting.cues,
+    ...Object.values(habits).flatMap(({ cues }) => cues),
   ].map(([, cue]) => cue);
   expect([...new Set(cues)].filter((cue) => !recorded.has(audioCueId(cue)))).toEqual([]);
 });

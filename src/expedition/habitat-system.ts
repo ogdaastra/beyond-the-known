@@ -25,6 +25,7 @@ import {
 import { keyName } from '../core';
 import type { Pane } from '../core/panes';
 import { afterMenu } from './after-menu';
+import { lieOf, type Bed, type Bunk, type Nights } from './waking';
 import { Airlock } from './airlock';
 import type { Expedition } from './expedition';
 import { legsOf } from './habitat-legs';
@@ -64,6 +65,13 @@ const REST = {
   rested: 'Rest a while',
 } as const;
 const VEIL_MS = 1100;
+/** The bunk of a home, from the foot of it: its pillow is at one end, and the room is beside it. */
+const BED: Bed = {
+  lying: [-0.05, 0.8, -0.56],
+  sitting: [0.06, 1.3, -0.3],
+  foot: [0, 0, 1],
+  room: [1, 0, 0],
+};
 const LOW = 0.2;
 /** Charge at which everything that was shut down comes back on. */
 const PLENTY = 0.4;
@@ -127,6 +135,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
   readonly order = SYSTEM_ORDER.gameplay + 1;
   private services: GameServices | null = null;
   harbour: Harbour | null = null;
+  /** What a night is, beyond the hours that go by. */
+  nights: Nights | null = null;
   /** How somebody sits down. */
   seat: { take(chair: Chair): boolean } | null = null;
   /** How somebody rinses their suit with the hand shower in an airlock. */
@@ -859,7 +869,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
         this.pick(services, home, piece, at);
         return;
       case 'bunk':
-        this.sleep(() => this.lit(home), restMinutes(kit.habitats.comfort(home)));
+        this.sleep(
+          () => this.lit(home),
+          restMinutes(kit.habitats.comfort(home)),
+          this.bunk(home, piece),
+        );
         return;
       case 'dock':
         this.harbour?.useDock(berthKey(home, piece));
@@ -938,7 +952,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
    * The lights go down, time passes for everything that grows or charges, and they come up. A bed
    * in a vehicle does as well as one at home. `minutes` is how long a good night is felt.
    */
-  sleep(warm: () => boolean, minutes: number, sitting = 0): void {
+  sleep(warm: () => boolean, minutes: number, bunk: Bunk | null, sitting = 0): void {
     const { services } = this;
     if (!services || this.resting || services.clock.paused) return;
     const { veil } = this;
@@ -949,9 +963,16 @@ export class HabitatSystem implements GameSystem, AirPocket {
     veil.dataset['still'] = String(this.still());
     requestAnimationFrame(() => veil.toggleAttribute('data-down', true));
     this.cue('rest_down');
+    if (!sitting) this.nights?.fall();
     this.resting = window.setTimeout(() => {
       const { sky } = services;
-      const seconds = sitting || (sky?.outlook().seconds ?? REST_SECONDS);
+      const ahead = sky?.outlook();
+      // Something in the sky may be worth looking up for sooner.
+      const seconds = !sitting
+        ? (ahead?.seconds ?? REST_SECONDS)
+        : ahead?.until === 'rested'
+          ? Math.min(sitting, ahead.seconds)
+          : sitting;
       this.kit.pass(seconds, sky?.ahead(seconds));
       sky?.pass(seconds);
       if (sky) this.kit.habitats.shine(sky.daylight);
@@ -961,14 +982,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       if (sitting) survival.sit(seconds, lit);
       else survival.rest(seconds, lit);
       if (good) survival.rested = Math.max(survival.rested, good * 60);
-      veil.toggleAttribute('data-down', false);
-      this.resting = window.setTimeout(() => {
-        this.resting = 0;
-        veil.hidden = true;
-        afterMenu(this.root, () => {
-          services.clock.setPaused(false);
-          services.bus.emit('engine:paused', { paused: false });
-        });
+      const tell = () => {
         if (sitting)
           this.notify(warm() ? 'A few minutes well spent.' : 'A few minutes, in the cold.');
         else if (good)
@@ -981,9 +995,58 @@ export class HabitatSystem implements GameSystem, AirPocket {
               ? 'Rested. Worked sites have had time to recover.'
               : 'Rested, in the cold. The power is still out.',
           );
+      };
+      const wake = (bad = false) => {
+        this.resting = 0;
+        veil.hidden = true;
+        afterMenu(this.root, () => {
+          const up = sitting ? undefined : this.nights?.rise(bunk, bad);
+          services.clock.setPaused(false);
+          services.bus.emit('engine:paused', { paused: false });
+          // Nobody reads anything before they are out of bed.
+          if (up) void up.then(tell);
+          else tell();
+        });
         services.bus.emit('save:requested', { reason: 'checkpoint' });
-      }, VEIL_MS / 2);
+      };
+      const lift = () => {
+        veil.toggleAttribute('data-down', false);
+      };
+      const ordinary = () => {
+        lift();
+        this.resting = window.setTimeout(wake, VEIL_MS / 2);
+      };
+      const { nights } = this;
+      if (sitting || !nights) {
+        ordinary();
+        return;
+      }
+      void nights.dream().then((dreaming) => {
+        if (!this.services) return;
+        if (!dreaming) {
+          ordinary();
+          return;
+        }
+        lift();
+        void dreaming().then((bad) => {
+          if (this.services) wake(bad);
+        });
+      });
     }, VEIL_MS + 700);
+  }
+
+  /** The bunk at home, as it lies in the world. */
+  private bunk(home: Home, piece: Piece): Bunk {
+    return {
+      lie: () => {
+        if (!this.standing.has(home) || !home.pieces.includes(piece)) return null;
+        const { x, y, z, angle } = this.kit.habitats.pose(home, piece);
+        return lieOf(([bx, by, bz]) => {
+          const [dx, dz] = spin(bx, bz, angle);
+          return home.toWorld(x + dx, y + by, z + dz);
+        }, BED);
+      },
+    };
   }
 
   // ------------------------------------------------------------------------------- Frames
@@ -1063,7 +1126,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
         this.kit.survival.settle(dt, warm());
       },
       linger: () => {
-        this.sleep(warm, 0, SIT_SECONDS);
+        this.sleep(warm, 0, null, SIT_SECONDS);
       },
     };
     if (this.seat?.take(chair)) this.cue('kit_move');

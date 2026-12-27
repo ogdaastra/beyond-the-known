@@ -81,6 +81,16 @@ const STARLIGHT = new Vector3(-0.42, 0.86, 0.3).normalize();
 /** Where the sun stands in the panorama. */
 const DAWN = new Vector3(0.48, 0.2075, -1).normalize();
 const SLATE = new Color(0.8, 0.94, 1.08);
+/** What is left of a day with something in front of the sun: the light of the sky a long way off. */
+const eclipsed = {
+  horizon: new Color(0x4a4358),
+  zenith: new Color(0x0d1330),
+  key: new Color(0xaeb9dc),
+  sky: new Color(0x66719f),
+  ground: new Color(0x4a3a42),
+};
+/** With only a splinter of the sun left everything has the colour of tin. */
+const TIN = new Color(0.93, 0.98, 1.05);
 const luma = ({ r, g, b }: Color) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 /** Both ends of the day pass through the same heights. The sky turns one way about its pole. */
@@ -112,6 +122,8 @@ export class SkyLook {
   low = 0;
   /** How much of the disc comes through the cloud. */
   disc = 1;
+  /** 0 with the sun where it belongs, and 1 with another world right in front of it. */
+  eclipse = 0;
   readonly cloudLit = new Color();
   readonly cloudShade = new Color();
   private readonly grey = new Color();
@@ -171,13 +183,39 @@ export class SkyLook {
       .copy(this.zenith)
       .lerp(this.horizon, 0.5)
       .multiplyScalar(0.86 - 0.34 * gloom);
+    this.eclipse = sky.eclipse ?? 0;
+    if (this.eclipse > 0) this.dim(this.eclipse);
     if (lift > 0) {
-      const dim = lift * Math.max(this.dark, 0.6 * gloom);
+      const dim = lift * Math.max(this.dark, 0.6 * gloom, 0.8 * this.eclipse);
       this.fillPower *= 1 + 1.1 * dim;
       for (const colour of [this.horizon, this.zenith]) colour.multiplyScalar(1 + 0.8 * dim);
     }
-    this.painted = smoothstep(this.sunDirection.dot(DAWN), 0.8, 0.985) * (1 - gloom);
+    this.painted =
+      smoothstep(this.sunDirection.dot(DAWN), 0.8, 0.985) * (1 - gloom) * (1 - this.eclipse);
     return this;
+  }
+
+  /** Take away the light of a sun that is `gone`, from 0 to 1. First the colour goes, then the rest. */
+  private dim(gone: number): void {
+    const left = 1 - gone;
+    const pale = smoothstep(gone, 0.12, 0.6);
+    // The last of it goes much faster than all before it.
+    const night = smoothstep(gone, 0.45, 1);
+    for (const colour of [this.horizon, this.zenith, this.key, this.sky, this.ground]) {
+      this.grey.copy(TIN).multiplyScalar(luma(colour));
+      colour.lerp(this.grey, 0.42 * pale);
+    }
+    this.horizon.multiplyScalar(1 - 0.35 * gone).lerp(eclipsed.horizon, night);
+    this.zenith.multiplyScalar(1 - 0.55 * gone).lerp(eclipsed.zenith, night);
+    this.key.lerp(eclipsed.key, night);
+    this.sky.lerp(eclipsed.sky, night);
+    this.ground.lerp(eclipsed.ground, night);
+    this.keyPower *= lerp(0.15, 1, left);
+    this.fillPower *= lerp(0.82, 1, left);
+    this.sea *= lerp(0.3, 1, left);
+    this.beam *= left;
+    this.cloudLit.lerp(eclipsed.horizon, night).multiplyScalar(1 - 0.3 * gone);
+    this.cloudShade.lerp(eclipsed.zenith, 0.8 * night).multiplyScalar(1 - 0.3 * gone);
   }
 }
 
