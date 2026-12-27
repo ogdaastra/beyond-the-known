@@ -73,6 +73,8 @@ export interface Piece {
   trial?: string | undefined;
   /** Batteries in a charger, bay by bay. Always replaced as a whole. */
   cells?: Cells | undefined;
+  /** A dock that charges nothing, because somebody has switched that off. */
+  uncharged?: boolean | undefined;
   /** The animal over a hologram table. Left out, it is whatever was scanned last. */
   figure?: string | undefined;
   /**
@@ -100,6 +102,7 @@ const pieceSchema = z.object({
   trial: z.string().optional(),
   figure: z.string().optional(),
   cells: cellsSchema.optional(),
+  uncharged: z.boolean().optional(),
   since: z.number().optional(),
 });
 export const homeSchema = z.object({
@@ -887,6 +890,7 @@ export class Habitats {
             at,
             heading,
             power: home.power,
+            charges: () => !piece.uncharged,
             step: home.toWorld(pose.x + sx, pose.y + 0.02, pose.z + sz),
           },
         ];

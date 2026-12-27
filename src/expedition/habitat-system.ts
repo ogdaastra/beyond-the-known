@@ -550,6 +550,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       const shape = habitats.shape(piece);
       const target = entityId(`hab_${String(home.id)}_${String(piece.id)}`);
       const shower = entityId(`${target}_shower`);
+      const charging = entityId(`${target}_charging`);
       let aimed = false;
       for (const solid of solidsOf(habitats.module(piece.module).shape)) {
         const id = solid.target
@@ -560,7 +561,9 @@ export class HabitatSystem implements GameSystem, AirPocket {
               ? entityId(LADDER)
               : solid.shower
                 ? shower
-                : undefined;
+                : solid.charging
+                  ? charging
+                  : undefined;
         aimed ||= !!solid.target;
         switched ||= !!solid.lights;
         entry.solids.push(this.solid(services, home, piece, solid, id));
@@ -573,6 +576,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       }
       if (hasShower(habitats.module(piece.module).shape))
         entry.off.push(this.plumb(services, entry, piece, shower));
+      if (shape.berth) entry.off.push(this.switchDock(services, entry, piece, charging));
       // Only legs tall enough to walk between get in anybody's way.
       for (const leg of legsOf(habitats, home, piece, services.world)) {
         if (!leg || leg.top - leg.base < 1) continue;
@@ -628,6 +632,30 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const work = bus.on('interaction:performed', ({ target }) => {
       if (target !== lights || !this.lit(home) || home.rationed) return;
       home.dim = !home.dim;
+      this.cue('lamp_click');
+      this.interactions.relabel();
+      bus.emit('save:requested', { reason: 'checkpoint' });
+    });
+    return () => {
+      offer();
+      work();
+    };
+  }
+
+  /** The switch in a dock. It works without power too, so that what is left can be saved. */
+  private switchDock(
+    { bus }: GameServices,
+    { view }: Standing,
+    piece: Piece,
+    charging: EntityId,
+  ): Unsubscribe {
+    const offer = this.interactions.register(charging, 'use', undefined, () => ({
+      text: `Turn vehicle charging ${piece.uncharged ? 'on' : 'off'}`,
+    }));
+    const work = bus.on('interaction:performed', ({ target }) => {
+      if (target !== charging) return;
+      piece.uncharged = !piece.uncharged;
+      view.dress();
       this.cue('lamp_click');
       this.interactions.relabel();
       bus.emit('save:requested', { reason: 'checkpoint' });
