@@ -324,6 +324,9 @@ const HAND = [0.03, -0.13] as const;
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 
+/** Metres a second that nobody reaches by themselves or on the back of anything. */
+const LEAP = 60;
+
 /**
  * The explorer as they see themselves: both arms, whatever is in their hands, and the rest of the
  * suit when they look down. It follows the eyes and the way that they move, and never moves them.
@@ -1803,10 +1806,12 @@ export class FirstPersonKit implements GameSystem {
     if (!mask || !services || !hands) return false;
     const { camera } = services.render;
     const { from, speed } = path;
+    let carried = false;
     if (dt > 0) {
       speed.subVectors(camera.position, from).divideScalar(dt);
       // Nobody goes this fast, except by being put down somewhere else.
-      if (!path.known || speed.length() > 60) speed.set(0, 0, 0);
+      carried = path.known && speed.length() > LEAP;
+      if (!path.known || carried) speed.set(0, 0, 0);
       from.copy(camera.position);
       path.known = true;
     }
@@ -1835,12 +1840,12 @@ export class FirstPersonKit implements GameSystem {
       called: !!wrist?.called,
       still: this.still,
     };
-    if (!this.placed && dt > 0) {
-      // Wherever they turn up, they have been there for a while.
+    const before = mask.phase;
+    if (carried || (!this.placed && dt > 0)) {
+      // Wherever they turn up, they have been there for a while. The mask is off if that is dry.
       this.placed = true;
       mask.wearing.settle(shore.under || swims);
     }
-    const before = mask.phase;
     mask.update(dt, shore, camera.aspect);
     const { phase } = mask;
     if (phase === 'wipe' && before !== 'wipe' && !this.play('wipe', true)) mask.wearing.skip();
