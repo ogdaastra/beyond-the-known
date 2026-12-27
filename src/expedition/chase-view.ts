@@ -245,6 +245,11 @@ export class ChaseView implements GameSystem {
 
     const { pose } = craft;
     const out = !!manned && (this.wanted || !!pose);
+    // Whoever gets up is back in their own eyes at once. So is whoever is at another craft by now.
+    if (this.through && (!out || fresh)) {
+      this.through = null;
+      this.gone = 0;
+    }
     const pace = still ? 1 : dt / (pose ? STEP_BACK : SWITCH);
     const first = this.gone === 0;
     this.gone = MathUtils.clamp(this.gone + (out ? pace : -pace), 0, 1);

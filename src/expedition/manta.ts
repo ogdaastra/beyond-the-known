@@ -22,7 +22,8 @@ export interface Helm {
   readonly forward: number;
   readonly right: number;
   readonly rise: number;
-  readonly boost: boolean;
+  /** How far the motors are driven past full ahead, from 0 to 1. */
+  readonly boost: number;
   readonly quiet: boolean;
   /** Where the pilot is looking, in radians. */
   readonly yaw: number;
@@ -75,7 +76,8 @@ const IDLE = 0.012;
 export const LIGHTS = 0.03;
 /** Depth of the middle of the hull while it floats, with the pilot's eyes above the water. */
 export const FLOAT = 0.2;
-const BOOST = 1.55;
+/** Share of cruise that the motors reach when they are given everything. */
+export const BOOST = 1.55;
 /** Share of cruise at which hardly anything hears the motors. */
 export const QUIET = 0.42;
 const ASTERN = 0.42;
@@ -186,6 +188,13 @@ export class Manta {
     return Math.hypot(this.velocity[0], this.velocity[1] + this.trim, this.velocity[2]);
   }
 
+  /** It goes backwards. */
+  get astern(): boolean {
+    const [x, y, z] = this.heading();
+    const [u, v, w] = this.velocity;
+    return u * x + v * y + w * z < -0.05;
+  }
+
   stop(yaw = this.yaw): void {
     this.velocity.fill(0);
     this.yaw = yaw;
@@ -231,8 +240,8 @@ export class Manta {
     const forward = live || pedals ? (helm?.forward ?? 0) * wet : 0;
     const right = live ? (helm?.right ?? 0) * wet : 0;
     const quiet = !!helm?.quiet;
-    const boost = live && !quiet && !!helm?.boost && forward > 0;
-    const pace = pedals ? PEDALS : boost ? BOOST : quiet ? QUIET : 1;
+    const boost = live && !quiet && forward > 0 ? (helm?.boost ?? 0) : 0;
+    const pace = pedals ? PEDALS : quiet ? QUIET : mix(1, BOOST, boost);
     const { velocity: v } = this;
 
     const stick = helm?.stick;
@@ -265,7 +274,7 @@ export class Manta {
     const slide = right * traits.speed * SIDEWAYS * Math.min(1, pace);
     const faster = wanted > along;
     const spills = !faster && room < 1 && along > traits.speed;
-    const pull = spills || (faster && swell > 0) ? 3 : forward ? (boost ? 1.5 : 1.25) : 0.55;
+    const pull = spills || (faster && swell > 0) ? 3 : forward ? mix(1.25, 1.5, boost) : 0.55;
     // Quick off the mark, long to run down. The wings hold it far better than they hold a slip.
     const nextAlong = along + (wanted - along) * ease(pull, dt);
     const nextSide = side + (slide - side) * ease(right ? 1.6 : 2.4, dt);
@@ -328,10 +337,10 @@ export class Manta {
     );
     // With a throttle the motors are quiet by themselves for as long as it is set low.
     const heat = stick ? clamp((work - QUIET) / (1 - QUIET), 0) : 1;
-    this.load = work * (pedals ? 0.08 : boost ? 1 : quiet ? 0.22 : mix(0.52, 0.62, heat));
+    this.load = work * (pedals ? 0.08 : quiet ? 0.22 : mix(mix(0.52, 0.62, heat), 1, boost));
     this.noise = Math.min(1, this.load * traits.noise);
     if (!state.powered) return 0;
-    const motors = work * (boost ? 2.6 : quiet ? 0.26 : mix(0.62, 1, heat));
+    const motors = work * (quiet ? 0.26 : mix(mix(0.62, 1, heat), 2.6, boost));
     return (motors * traits.drain + Math.abs(rise) * 0.06 + IDLE) * dt;
   }
 

@@ -1,5 +1,5 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
-import { QUIET } from './manta';
+import { BOOST, QUIET } from './manta';
 
 /** Everything the console shows. */
 export interface Readings {
@@ -9,11 +9,10 @@ export interface Readings {
   /** 0 to 1. */
   readonly charge: number;
   readonly hull: number;
-  /** Metres per second. */
+  /** Metres per second. Negative when it goes astern. */
   readonly speed: number;
-  /** Where the throttle stands, from -1 to 1, or null without one, and whether it is past full. */
+  /** What the throttle asks for, from -1 past 1 up to `BOOST`, or null without one. */
   readonly throttle?: number | null;
-  readonly boost?: boolean;
   /** Radians. */
   readonly yaw: number;
   readonly pitch: number;
@@ -63,7 +62,6 @@ export class HelmScreen {
       now.hull.toFixed(2),
       now.speed.toFixed(1),
       now.throttle?.toFixed(2),
-      now.boost,
       now.yaw.toFixed(2),
       now.pitch.toFixed(2),
       now.roll.toFixed(2),
@@ -114,17 +112,20 @@ export class HelmScreen {
     c.fillRect(WIDE / 2 - 1.5, 38, 3, 8);
 
     if (typeof now.throttle === 'number') {
-      // Right under the compass, where it is seen without looking down. Left of the notch it goes
-      // astern, and under the first mark right of it the motors are quiet.
-      const [from, none, full] = [16, 96, WIDE - 16];
-      const to = none + now.throttle * (now.throttle < 0 ? none - from : full - none);
+      // Right under the compass. Left of the notch it goes astern, under the first mark right of it
+      // the motors are quiet, and past the second they run hotter than they should.
+      const [from, none, end] = [16, 96, WIDE - 16];
+      const at = (asked: number) =>
+        none + (asked < 0 ? asked * (none - from) : (asked / BOOST) * (end - none));
+      const [to, full] = [at(now.throttle), at(1)];
       c.fillStyle = '#123238';
-      c.fillRect(from, 47, full - from, 8);
-      c.fillStyle = now.boost ? warn : ink;
-      if (now.boost) c.fillRect(none, 47, full - none, 8);
-      else c.fillRect(Math.min(none, to), 47, Math.abs(to - none), 8);
+      c.fillRect(from, 47, end - from, 8);
+      c.fillStyle = ink;
+      c.fillRect(Math.min(none, to), 47, Math.abs(Math.min(to, full) - none), 8);
+      c.fillStyle = warn;
+      if (to > full) c.fillRect(full, 47, to - full, 8);
       c.fillStyle = faint;
-      c.fillRect(none + QUIET * (full - none) - 1, 44, 2, 14);
+      for (const mark of [at(QUIET), full]) c.fillRect(mark - 1, 44, 2, 14);
       c.fillStyle = ink;
       c.fillRect(none - 1.5, 43, 3, 16);
     }
@@ -141,7 +142,7 @@ export class HelmScreen {
     c.fillStyle = tint;
     const share = Math.min(1, Math.max(0, now.depth / now.rated));
     c.fillRect(121, 65, 10, 144 * share);
-    text(now.speed.toFixed(1), 16, 192, 26);
+    text(Math.abs(now.speed).toFixed(1), 16, 192, 26);
     text('m/s', 72, 192, 17, faint);
 
     // Attitude: a line for level that tilts and slides against a fixed pair of wings.

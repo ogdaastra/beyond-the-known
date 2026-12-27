@@ -28,7 +28,7 @@ function hand(depth = 20, sea: Partial<Sea> = {}, state = fine, levels = false) 
           forward,
           right: 0,
           rise: 0,
-          boost: false,
+          boost: 0,
           quiet: false,
           yaw: 0,
           pitch: 0,
@@ -175,6 +175,22 @@ it('is quiet and thrifty at a low throttle by itself', () => {
   expect(low.moved[2] / low.used).toBeLessThan((1.25 * full.moved[2]) / full.used);
 });
 
+it('goes a little faster, and uses a little more, for every bit of throttle past full', () => {
+  const runs = [0, 0.02, 0.25, 0.5, 0.75, 1].map((boost) => {
+    const one = hand(40);
+    one.go(1, {}, 8, { boost });
+    const { used } = one.go(1, {}, 1, { boost });
+    return { speed: one.craft.speed, used, noise: one.craft.noise };
+  });
+  for (const key of ['speed', 'used', 'noise'] as const) {
+    const all = runs.map((run) => run[key]);
+    expect([...all].sort((a, b) => a - b)).toEqual(all);
+    const [none = 0, first = 0] = all;
+    expect((first - none) / ((all.at(-1) ?? 0) - none)).toBeLessThan(0.03);
+  }
+  expect(runs.at(-1)?.speed).toBeGreaterThan(1.5 * (runs[0]?.speed ?? 0));
+});
+
 it('answers to pedals at half the pace, and comes level by itself when nothing works', () => {
   const pedals = hand(20, {}, { powered: false, sound: true });
   const { used } = pedals.go(1, { yaw: 1 }, 2);
@@ -190,7 +206,7 @@ it('answers to pedals at half the pace, and comes level by itself when nothing w
     forward: 1,
     right: 0,
     rise: 0,
-    boost: false,
+    boost: 0,
     quiet: false,
     yaw: 0,
     pitch: 0,
@@ -214,8 +230,8 @@ it('comes down in time for somebody who climbs out with it on its back', () => {
 it('leaps with a whole roll in the air, and comes down the right way up', () => {
   const { craft, go } = hand(9, { open: true }, fine, true);
   go(1, {}, 3);
-  go(1, { pitch: 1 }, 0.55, { boost: true });
-  while (craft.aloft === null && craft.pitch > 0.1) go(1, {}, dt, { boost: true });
+  go(1, { pitch: 1 }, 0.55, { boost: 1 });
+  while (craft.aloft === null && craft.pitch > 0.1) go(1, {}, dt, { boost: 1 });
   expect(craft.aloft).not.toBeNull();
   const { track } = go(1, { roll: 1 }, 1.65);
   track.push(...go(1, {}, 1.4).track);
