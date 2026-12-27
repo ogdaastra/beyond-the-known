@@ -3,7 +3,7 @@ import { Bristle } from './ear';
 import { diversion, within } from './neighbours';
 import { apart, clamp, lit, rams, Rover, type Sea } from './sea';
 import type { Point } from './round';
-import { showing, Sightline, withdrawing, type Stage } from './vigil';
+import { LOST, showing, Sightline, withdrawing, type Stage } from './vigil';
 
 export type WardenMood = 'resting' | 'watching' | 'warning' | 'charging' | 'leaving';
 
@@ -36,6 +36,8 @@ export class Warden {
   act: 'knock' | 'rush' | 'strike' | null = null;
   /** It has seen somebody turn to go, and has stopped counting. */
   eased = false;
+  /** There is a cold layer between them. */
+  cold = false;
   private readonly sight = new Sightline();
   private readonly bristle = new Bristle();
   private clock = 0;
@@ -67,8 +69,8 @@ export class Warden {
   }
 
   /** Metres at which this visitor is noticed, for how they are behaving. */
-  static range(sea: Sea, at: Vec3): number {
-    return NOTICE * showing(sea.visitor, lit(sea.lamps, at) > 0.05);
+  static range(sea: Sea, at: Vec3, veil = 0): number {
+    return NOTICE * showing(sea.visitor, lit(sea.lamps, at) > 0.05, veil);
   }
 
   /** It has only just thrown somebody out, and has nothing more to say. */
@@ -99,7 +101,9 @@ export class Warden {
     const { position: p } = rover;
     const far = visitor.near ? apart(p, visitor.position) : Infinity;
     const home = visitor.near ? apart(post, visitor.position) : Infinity;
-    const range = Warden.range(sea, p);
+    const veil = visitor.near ? (around.veil?.(p) ?? 0) : 0;
+    this.cold = veil > LOST;
+    const range = Warden.range(sea, p, veil);
     this.spent = Math.max(0, this.spent - dt);
     // Whoever is right beside it is not hidden by anything.
     const seen = far < range && (far < 3 || this.sight.look(dt, () => around.sees(p)));
@@ -107,7 +111,7 @@ export class Warden {
     const aware = seen ? (0.35 + 1.1 * (1 - far / range)) * (lure ? 0.3 : 1) : -0.22;
     this.notice = clamp(this.notice + aware * dt);
     this.clock += dt;
-    const told = this.bristle.hear(around.whistles, dt, p, NOTICE);
+    const told = this.bristle.hear(this.cold ? [] : around.whistles, dt, p, NOTICE);
     if (told && this.mood !== 'charging' && this.mood !== 'leaving') {
       this.notice = clamp(this.notice + told);
       if (told < 0 && this.mood === 'warning') this.clock = Math.max(0, this.clock - 1.4);

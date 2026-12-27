@@ -48,6 +48,15 @@ import { fabricatorSite } from './wall-projector';
 
 /** Where the hull stands on the level landing. The bay opens to the west, towards the player. */
 export const craftOrigin: Vec3 = [29, 8, 85.2];
+/** Under the edge of its hull, from one end of the room to the other and on either side of it. */
+export const craftRoof = {
+  at: craftOrigin,
+  under: (a: number, b: number): Vec3 => [
+    craftOrigin[0] - 1 + 2.3 * a,
+    craftOrigin[1],
+    craftOrigin[2] + 2.3 * (b < 0 ? -1 : 1),
+  ],
+} as const;
 /** From the machine's own space to where it stands in here, looking out of the open end. */
 const inCraft = ([x, y, z]: Vec3): Vec3 => [0.8 - x, y + 0.28, -z];
 /** Where its fabricator stands, which looks out of the open end. */

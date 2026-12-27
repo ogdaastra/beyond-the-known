@@ -20,6 +20,7 @@ import {
   type GameServices,
   type GameSystem,
   type Mount,
+  type AudioCueId,
   type Looming,
   type ItemDefinition,
   type PuzzleId,
@@ -61,6 +62,7 @@ import {
   Space,
   UnderVoice,
   WebAudio,
+  roarCues,
   PhotoVoice,
 } from './audio';
 import { DiscoveryEngine, Findings } from './discovery';
@@ -129,8 +131,11 @@ import { Builder } from './expedition/builder';
 import { habitatGround, keepOpen } from './expedition/habitat-ground';
 import { resettle, type Survey } from './expedition/resettle';
 import { Unstuck } from './expedition/unstuck';
+import { Chimes } from './expedition/chimes';
 import { HabitatSystem } from './expedition/habitat-system';
+import { Shudder } from './expedition/shudder';
 import { HomeWalls } from './expedition/home-walls';
+import { roofsOf } from './expedition/home-panes';
 import { HomePage } from './expedition/home-page';
 import { Reefs } from './expedition/reef';
 import { HomeWatch } from './expedition/home-watch';
@@ -158,7 +163,7 @@ import { FabricatorMenu } from './expedition/fabricator-menu';
 import { WallProjector } from './expedition/wall-projector';
 import { WindowSelf } from './expedition/window-self';
 import { Workshop } from './expedition/workshop';
-import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
+import { SurveyCraft, clearHull, craftOrigin, craftRoof } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
 import { ToolCell } from './expedition/tool-cell';
 import { LabPage } from './expedition/home-benches';
@@ -253,6 +258,7 @@ import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
+import { wetWeather } from './wet-weather';
 import { beatAnswers } from './beat-answers';
 import { handHearing, palmHum } from './hand-hearing';
 import { HandVoice } from './audio/hand-voice';
@@ -263,6 +269,10 @@ import { Nerves } from './nerves';
 import { oneSong, songbook } from './one-song';
 import { quietSea } from './quiet-sea';
 import { CloseCalls } from './close-calls';
+import { ColdLayer } from './cold-layer';
+import { caller, FarCalls } from './far-calls';
+import { buildColdFilm } from './world/cold-film';
+import { Strata } from './world/strata';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
@@ -846,6 +856,9 @@ async function boot(): Promise<void> {
   const passages = streamed
     ? mountPassages({ physics, bus, render: cullTerrain(render), world })
     : undefined;
+  /** The layers that the open sea lies in, for the ears, the eyes and everything that swims. */
+  const strata = new Strata((x, z) => world.heightAt(x, z));
+  const coldFilm = streamed ? buildColdFilm(render, strata) : undefined;
   let ending: { puzzle: PuzzleId; wait: number } | null = null;
   const mechanisms =
     streamed && !orbitOnly
@@ -1049,6 +1062,7 @@ async function boot(): Promise<void> {
         wrecks?.update(clock.elapsed, settings.values.reducedMotion, eye);
         descent?.update(eye);
         passages?.update(clock.paused ? 0 : dt, settings.values.reducedMotion, eye);
+        coldFilm?.update(clock.paused ? 0 : dt, settings.values.reducedMotion, eye);
         if (far && realm) {
           const { held, freed } = far.under.state;
           // Held for good it is brighter and does not swell. Let go, it is dim and soft.
@@ -1066,6 +1080,7 @@ async function boot(): Promise<void> {
         deepest?.scene.dispose();
         far?.dispose();
         passages?.dispose();
+        coldFilm?.dispose();
         descent?.dispose();
         wrecks?.dispose();
         realm?.dispose();
@@ -1140,6 +1155,7 @@ async function boot(): Promise<void> {
       aboard: () => !!vehicles?.piloted || !!cabs?.sheltered,
       vast: (position) => inHollow([...position]) || inSounding([...position]),
       doors: (from, to) => doorsBetween(kit, from, to),
+      veil: (source, ear) => strata.over(source, ear),
     }));
     const atWork = () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home));
     const machines = new MachineVoices(atWork, space);
@@ -1370,6 +1386,15 @@ async function boot(): Promise<void> {
     };
     const camp = new SurveyCraft(interaction, kit, open, still, BEAT);
     habitats = new HabitatSystem(interaction, kit, uiRoot, open, still);
+    const house = habitats;
+    const roars = (cue: AudioCueId) => roarCues.has(cue);
+    const chimes = new Chimes(kit.habitats, {
+      raised: (home) => house.raised(home),
+      looming: () => looming(),
+      hull: () => (vehicles?.piloted ? vehicles.hullAt : null),
+      roars,
+    });
+    habitats.chimes = chimes;
     const animals = new Map(
       content.bundle.creatures
         .filter((one) => !one.deprecated && drawable(one))
@@ -1797,7 +1822,9 @@ async function boot(): Promise<void> {
       }),
       new WhistledBack(() => followed()),
       camp,
+      chimes,
       habitats,
+      new Shudder(house, roars, still),
       vehicles,
       ...kinds,
       chase,
@@ -2256,6 +2283,7 @@ async function boot(): Promise<void> {
         }
       },
       still: () => settings.values.reducedMotion,
+      strata,
       watch,
     };
     const homeWalls = kit && new HomeWalls(kit.habitats);
@@ -2528,12 +2556,25 @@ async function boot(): Promise<void> {
       const song = systems.find((system) => system instanceof Song);
       const stretches = [sea, deep, large, slopes];
       looming = () => stretches.flatMap((each) => each?.looming ?? []);
+      const out = (at: Vec3) => !enclosureAt(kit, at) && !inHollow([...at]) && !inSounding([...at]);
+      const farCalls = new FarCalls(audio, strata, {
+        moving: () => [
+          ...(sea?.giants ?? []).map((one) => caller('giant', () => one.whereabouts)),
+          ...(large?.hoopbacks ?? []).map((one) => caller('hoop', () => one.whereabouts)),
+          ...(large?.overcasts ?? []).map((one) => caller('over', () => one.whereabouts)),
+          ...(large?.stoops ?? []).map((one) => caller('stoop', () => one.home)),
+        ],
+        out,
+        busy: () => looming().some(({ minds, mood }) => minds && mood !== 'calm'),
+      });
+      systems.push(new ColdLayer(audio, strata, { looming, out }), farCalls);
+      const wallsAt = (at: Vec3) =>
+        vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none';
       const { dread, systems: quiet } = quietSea(audio, services, ears, {
         stretches,
-        walls: (at) =>
-          vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
+        walls: wallsAt,
         caller: () => deep?.great?.far ?? Infinity,
-        song: () => song?.heard ?? 0,
+        song: () => Math.max(song?.heard ?? 0, farCalls.open),
         remembered: (at) => closeCalls.fear(at),
       });
       persistence.register(closeCalls.saveProvider());
@@ -2546,6 +2587,12 @@ async function boot(): Promise<void> {
         allRound(audio, services, {
           walls: (at) => !!vehicles?.piloted || !!cabs?.aboard || !!enclosureAt(kit, at),
           quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
+        }),
+        wetWeather(audio, services, {
+          walls: wallsAt,
+          underRock: () => ears.underRock,
+          panes: () => habitats?.weathered ?? [],
+          roofs: () => [craftRoof, ...roofsOf(kit.habitats, render.camera.position.toArray())],
         }),
         beatAnswers(
           audio,

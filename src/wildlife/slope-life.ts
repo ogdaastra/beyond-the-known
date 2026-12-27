@@ -204,14 +204,14 @@ export class SlopeLife implements GameSystem {
     const { trudges, sea, bed } = this;
     const herd = cast.herd('walks_in_line');
     let shown = 0;
-    for (const one of trudges) {
+    for (const [line, one] of trudges.entries()) {
       // Always on their way, so it goes by where they and somebody meet.
       if (one.far < SEEN) one.familiar = this.familiars.of('walks_in_line', cast.eye);
       one.update(sea, bed, dt, hour, cast.eye);
       if (one.far > SEEN) continue;
       const near = one.walkers[one.nearest]?.position ?? cast.eye;
-      if (one.act === 'halt') cast.sing('trudge_halt', near, 60);
-      if (one.act === 'go') cast.sing('trudge_go', near, 60);
+      if (one.act === 'halt') cast.sing('trudge_halt', near, 60, { who: line });
+      if (one.act === 'go') cast.sing('trudge_go', near, 60, { who: 32 * line + one.nearest });
       if (!one.halted && one.far < 24 && this.due('trudge steps', 2.6))
         cast.sing('trudge_steps', near, 90);
       one.walkers.forEach((walker, i) => {
@@ -233,16 +233,16 @@ export class SlopeLife implements GameSystem {
     const herd = cast.herd('strings_lights');
     const sighting = cast.sighting('strings_lights');
     let shown = 0;
-    for (const one of lamplines) {
+    for (const [who, one] of lamplines.entries()) {
       one.update(sea, dt, hour, cast.eye);
       const { links, lights, temper, nearest, far, threads } = one;
       if (far === Infinity) continue;
       const at = links[nearest] ?? cast.eye;
       attention.consider(
         this.names.get('strings_lights') ?? '',
-        ...([temper.stage, temper.notice, temper.eased] as const),
+        ...([temper.stage, temper.notice, temper.eased, temper.cold] as const),
       );
-      if (temper.act === 'sign') cast.sing('lampline_warn', at, 18);
+      if (temper.act === 'sign') cast.sing('lampline_warn', at, 18, { who });
       if (temper.act === 'strike') {
         cast.sing('lampline_sting', at, 5);
         this.strike(at);
@@ -279,7 +279,7 @@ export class SlopeLife implements GameSystem {
     const { turncoats, sea } = this;
     const herd = cast.herd('turns_out');
     let shown = 0;
-    for (const one of turncoats) {
+    for (const [who, one] of turncoats.entries()) {
       if (flat(one.home, cast.eye) > 75 || Math.abs(one.home[1] - cast.eye[1]) > 60) {
         if (one.temper.mood !== 'calm') one.reset();
         continue;
@@ -288,9 +288,9 @@ export class SlopeLife implements GameSystem {
       one.update(sea, dt);
       const { rover, turned, light, temper } = one;
       const { position: p, nose } = rover;
-      if (temper.act === 'sign') cast.sing('turncoat_turn', p, 40);
+      if (temper.act === 'sign') cast.sing('turncoat_turn', p, 40, { who });
       if (one.bursts) {
-        cast.sing('turncoat_gone', p, 30);
+        cast.sing('turncoat_gone', p, 30, { who });
         for (let i = 0; i < 34; i++) {
           const a = i * 2.4;
           const up = 1 - (2 * (i + 0.5)) / 34;
@@ -317,7 +317,7 @@ export class SlopeLife implements GameSystem {
     const herd = cast.herd('hangs_lit');
     const sighting = cast.sighting('hangs_lit');
     let shown = 0;
-    for (const one of hangfires) {
+    for (const [who, one] of hangfires.entries()) {
       const off = apart(one.at, cast.eye);
       if (off > SEEN) continue;
       if (!one.seated) {
@@ -329,7 +329,7 @@ export class SlopeLife implements GameSystem {
         });
       }
       one.update(sea, dt, cast.eye);
-      if (one.act && one.far < 32) cast.sing(`hangfire_${one.act}`, one.at, 60);
+      if (one.act && one.far < 32) cast.sing(`hangfire_${one.act}`, one.at, 60, { who });
       for (const { at, turn, size, light } of one.clumps) {
         if (!herd || shown >= herd.most || !this.seen(at, 4)) continue;
         if (sea.walls.covers(at, -2.4 * size, 0.2)) continue;

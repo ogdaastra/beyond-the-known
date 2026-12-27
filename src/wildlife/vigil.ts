@@ -5,6 +5,8 @@ export type Stage = GameEventMap['wildlife:attention']['stage'];
 
 /** How much less there is of somebody who does not breathe. */
 const HIDES = 0.6;
+/** So much of a cold layer in between, and an animal has lost whoever it was after. */
+export const LOST = 0.5;
 const { max } = Math;
 
 /**
@@ -14,12 +16,16 @@ const { max } = Math;
  * Whoever breathes gives themselves away by that alone, so a breath that is held takes most of the
  * first half. It does nothing about a lamp or a hurry. A gasp is as good as a motor, and so is a
  * whistle.
+ *
+ * `veil` is how much of a cold layer lies in between. Hardly a sound gets through one of those, and
+ * no stir of the water either. A lamp is still a lamp, but it has nothing to go with it.
  */
-export function showing(visitor: Visitor, bright: boolean): number {
+export function showing(visitor: Visitor, bright: boolean, veil = 0): number {
   const { speed, noise, craft, cover, quiet, held = 0, gasp = 0, whistle = 0 } = visitor;
   const loud = clamp(noise * 1.2 + Math.max(0, speed - 1.3) * 0.35) * quiet;
-  const there = (craft ? 0.6 : 0.5) * (1 - HIDES * held);
-  const plain = clamp(there + 0.5 * max(loud, 0.8 * gasp, 0.9 * whistle) + (bright ? 0.35 : 0));
+  const there = (craft ? 0.6 : 0.5) * (1 - HIDES * held) * (1 - 0.9 * veil);
+  const heard = 0.5 * max(loud, 0.8 * gasp, 0.9 * whistle) * (1 - veil);
+  const plain = clamp(there + heard + (bright ? 0.35 * (1 - 0.65 * veil) : 0));
   return plain * (1 - 0.8 * cover) * (0.7 + 0.3 * quiet);
 }
 
@@ -55,6 +61,7 @@ export class Attention {
   private name = '';
   private notice = 0;
   private eased = false;
+  private cold = false;
   private told = '';
 
   constructor(
@@ -66,26 +73,30 @@ export class Attention {
     this.stage = 'none';
     this.name = '';
     this.notice = 0;
-    this.eased = false;
+    this.eased = this.cold = false;
   }
 
-  /** `eased` is an animal that has seen the explorer turn to go. */
-  consider(name: string, stage: Stage, notice: number, eased = false): void {
+  /**
+   * `eased` is an animal that has seen the explorer turn to go, and `cold` is one that has a cold
+   * layer between itself and them.
+   */
+  consider(name: string, stage: Stage, notice: number, eased = false, cold = false): void {
     const rank = order.indexOf(stage) - order.indexOf(this.stage);
     if (rank < 0 || stage === 'none' || (rank === 0 && notice <= this.notice)) return;
     this.stage = stage;
     this.name = name;
     this.notice = notice;
     this.eased = eased;
+    this.cold = cold;
   }
 
   end(hidden: boolean): void {
     // Tenths are all that anybody can read.
     const notice = Math.round(this.notice * 10) / 10;
-    const { where, stage, name, eased } = this;
-    const key = `${stage} ${name} ${String(notice)} ${String(eased)} ${String(hidden)}`;
+    const { where, stage, name, eased, cold } = this;
+    const key = `${stage} ${name} ${String(notice)} ${String(eased)} ${String(cold)} ${String(hidden)}`;
     if (key === this.told) return;
     this.told = key;
-    this.tell({ where, stage, name, notice, eased, hidden });
+    this.tell({ where, stage, name, notice, eased, hidden, ...(cold && { cold }) });
   }
 }

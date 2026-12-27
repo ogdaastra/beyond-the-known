@@ -21,6 +21,12 @@ export const songCues = [
   ...['song_over_1', 'song_over_2'],
 ] as const;
 
+/** What comes from the far side of the sea, at the one depth that lets it through. */
+export const farCues = [
+  ...['far_chain', 'far_bell', 'far_iron', 'far_pipes', 'far_stones', 'far_steel', 'far_breath'],
+  ...['far_boil', 'far_giant', 'far_hoop', 'far_over', 'far_trill'],
+] as const;
+
 /** Whatever has to be heard, however quiet everything else is. */
 export const loudCues: ReadonlySet<AudioCueId> = new Set([
   ...roarCues,
@@ -33,7 +39,12 @@ export const loudCues: ReadonlySet<AudioCueId> = new Set([
     ...['dark_moan', 'dark_warble', 'dark_groan', 'dark_swell', 'dark_knock'],
     ...songCues,
   ),
+  // The chime goes mad for something large, and a home shakes under the roar that hushed all the rest.
+  ...['clanger_wild', 'pane_buzz', 'pane_buzz_on', 'ceiling_sand', 'ceiling_sand_on'].map(
+    audioCueId,
+  ),
   ...beatCues,
+  ...farCues.map(audioCueId),
 ]);
 
 /** What makes somebody jump. It can be asked to come more gently. */
@@ -58,11 +69,21 @@ export const dangerCues: ReadonlySet<AudioCueId> = new Set([
     'cinder_warn',
     'lampline_warn',
   ),
+  audioCueId('clanger_wild'),
 ]);
 
 /** What leaves their own chest and throat. With water in their ears it booms in their head. */
 export const innerCues = both(
-  ...['pant_in', 'pant_out', 'sigh_out', 'swallow', 'breath_recovery', 'sounding_gasp', 'shiver'],
+  ...[
+    'pant_in',
+    'pant_out',
+    'sigh_out',
+    'swallow',
+    'ear_swallow',
+    'breath_recovery',
+    'sounding_gasp',
+    'shiver',
+  ],
   ...['hold_in', 'hold_heave', 'hold_out', 'hold_gasp', 'awe', 'shaken', 'jump_hup', 'daze'],
   ...['whistle_rising', 'whistle_falling', 'stomach', 'stomach_smell', 'teeth', 'pulse'],
   ...['jump_hup_mask', 'awe_mask', 'shaken_mask', 'shaken_draw'],
@@ -90,3 +111,25 @@ export const looseCues = both(
   ...['whistle_back', 'whistle_back_low'],
   ...songCues,
 );
+
+/** What comes out of a mouth, and sounds of whoever it belongs to. Feet and fins have no throat. */
+export const throatCues: ReadonlySet<AudioCueId> = new Set([
+  ...roarCues,
+  ...both(
+    ...['burble_warble', 'burble_ask', 'burble_purr', 'burble_glad', 'burble_doze', 'burble_start'],
+    ...['burble_peep', 'burble_call', 'burble_shy', 'tagalong_hello', 'tagalong_call'],
+    ...['wick_trill', 'wick_answer', 'wick_flash', 'drover_call', 'drover_answer', 'sidler_ask'],
+    ...['hangback_low', 'hangback_huff', 'thatch_close', 'thatch_answer', 'trudge_go'],
+    ...['stoop_far', 'stoop_warn', 'cleft_warn', 'giant_far', 'giant_near', 'hoop_call'],
+    ...['over_call', 'bulwark_snort', 'bulwark_rush', 'skirl_ask', 'skirl_alarm', 'kite_call'],
+    ...['kite_panic', 'stilt_call', 'strider_start'],
+  ),
+]);
+
+/** What a small one says to somebody it would like to know. It has a way of its own to say it. */
+export const greetingCues = both(
+  ...['burble_warble', 'burble_call', 'burble_glad', 'tagalong_hello', 'tagalong_call'],
+  ...['sidler_ask', 'wick_trill', 'wick_answer'],
+);
+/** The same, for a question. Whatever is said last goes up. */
+export const askingCues = both('burble_ask');

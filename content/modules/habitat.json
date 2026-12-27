@@ -1096,7 +1096,7 @@
     "schemaVersion": 1,
     "id": "hab_tape",
     "name": "Tape player",
-    "description": "Three tapes from the crew room, and the only machine for a long way that still plays them.",
+    "description": "Five tapes from the crew room, and the only machine for a long way that still plays them. Somebody made them from records that were very old even then.",
     "group": "fittings",
     "shape": "tape",
     "icon": "tape",
@@ -1167,6 +1167,32 @@
     "unlock": "materials",
     "power": -0.02,
     "depth": 900
+  },
+  {
+    "schemaVersion": 1,
+    "id": "hab_clanger",
+    "name": "Clanger",
+    "description": "Lengths of pipe hung on a hoop outside. The current plays them, and anything big swimming past sets off the lot.",
+    "group": "outside",
+    "shape": "chime",
+    "icon": "chime",
+    "tint": "#b98a3e",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 1
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 1
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 1
+      }
+    ],
+    "unlock": "materials",
+    "comfort": 2
   },
   {
     "schemaVersion": 1,

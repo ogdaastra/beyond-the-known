@@ -14,6 +14,7 @@ import {
   type Shaker,
   type Looming,
   type Mount,
+  type Speaker,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -411,7 +412,7 @@ export class LivingSea implements GameSystem {
   }
 
   /** A call. Its caption comes back only after `again` seconds without one. */
-  private sing(name: string, position: Vec3, again = 60): void {
+  private sing(name: string, position: Vec3, again = 60, voice?: Speaker): void {
     const now = this.time.value;
     const last = this.said.get(name);
     const quiet = last !== undefined && now - last < again;
@@ -419,6 +420,7 @@ export class LivingSea implements GameSystem {
     this.services?.bus.emit('audio:cue', {
       cue: audioCueId(quiet ? `${name}_on` : name),
       position: [position[0], position[1], position[2]],
+      ...(voice && { voice }),
     });
   }
 
@@ -726,11 +728,11 @@ export class LivingSea implements GameSystem {
       one.update(this.sea, dt);
       if (one.mood === 'away') continue;
       const { position } = one.rover;
-      if (one.cry === 'trill') this.sing('wick_trill', position, 40);
-      if (one.cry === 'answer') this.sing('wick_answer', position, 60);
-      if (one.cry === 'flash') this.sing('wick_flash', position, 40);
+      const size = 0.86 + 0.28 * chance(i * 2.9);
+      if (one.cry)
+        this.sing(`wick_${one.cry}`, position, one.cry === 'answer' ? 60 : 40, { who: i, size });
       const glow = one.glow * (0.8 + 0.7 * this.pulse());
-      herd?.put(shown++, one.rover, 1.6 * glow, 0, 0.86 + 0.28 * chance(i * 2.9));
+      herd?.put(shown++, one.rover, 1.6 * glow, 0, size);
       this.shine(one.rover, 0.3, 0, 2.2, glow);
       this.sightings.get('comes_to_light')?.consider(position, 0.35);
     }
@@ -813,18 +815,18 @@ export class LivingSea implements GameSystem {
     const herd = this.herds.get('keeps_ground');
     let shown = 0;
     attention.begin();
-    for (const one of this.wardens) {
+    for (const [who, one] of this.wardens.entries()) {
       if (apart(one.rover.position, eye) > 60 && one.mood === 'resting' && one.seated) continue;
       one.update(sea, dt);
       if (!one.seated) continue;
       const { position, velocity, nose } = one.rover;
       if (apart(position, eye) > 60) continue;
       if (one.ousts) this.oust(one);
-      attention.consider(this.keeper, one.stage, one.notice, one.eased);
+      attention.consider(this.keeper, one.stage, one.notice, one.eased, one.cold);
       if (one.act === 'rush')
         this.services?.bus.emit('wildlife:alarm', { position: [...position], metres: 18 });
       if (one.act === 'knock') {
-        this.sing('warden_knock', position, 20);
+        this.sing('warden_knock', position, 20, { who });
         for (let i = 0; i < 3; i++)
           sea.stir(
             'silt',
@@ -835,8 +837,8 @@ export class LivingSea implements GameSystem {
           );
       }
       if (one.act === 'rush') {
-        this.sing('warden_roar', position, 20);
-        this.sing('warden_rush', position, 10);
+        this.sing('warden_roar', position, 20, { who });
+        this.sing('warden_rush', position, 10, { who });
         for (let i = 0; i < 12; i++)
           sea.stir(
             'silt',
@@ -847,7 +849,7 @@ export class LivingSea implements GameSystem {
           );
       }
       if (one.act === 'strike') {
-        this.sing('warden_strike', position, 5);
+        this.sing('warden_strike', position, 5, { who });
         const speed = Math.max(0.5, Math.hypot(...velocity));
         for (const k of [0, 1, 2] as const)
           shove[k] = (velocity[k] / speed) * (visitor.craft ? 6 : 8);
@@ -886,21 +888,23 @@ export class LivingSea implements GameSystem {
       one.update(sea, dt);
       if (!one.seated) continue;
       const { position } = one.rover;
-      if (one.cry) this.sing(`sidler_${one.cry}`, position, one.cry === 'ask' ? 40 : 25);
+      const size = 0.85 + 0.3 * chance(i * 3.3);
+      if (one.cry)
+        this.sing(`sidler_${one.cry}`, position, one.cry === 'ask' ? 40 : 25, { who: i, size });
       const light = one.glow * (0.7 + 0.6 * this.pulse());
-      curious?.put(shown++, one.rover, light, one.spread, 0.85 + 0.3 * chance(i * 3.3));
+      curious?.put(shown++, one.rover, light, one.spread, size);
       this.sightings.get('visits_hulls')?.consider(position, 0.6);
     }
     curious?.show(shown);
 
     const hungry = this.herds.get('gnaws_hulls');
     shown = 0;
-    for (const one of this.rasps) {
+    for (const [who, one] of this.rasps.entries()) {
       if (one.seated && one.mood === 'lying' && apart(one.rover.position, eye) > NEAR) continue;
       one.update(sea, dt);
       if (!one.seated) continue;
       const { rover, act, victim, mood } = one;
-      if (act === 'tick') this.sing('rasp_tick', rover.position, 25);
+      if (act === 'tick') this.sing('rasp_tick', rover.position, 25, { who });
       if (act === 'let_go') this.sing('rasp_off', rover.position, 25);
       if (act === 'grate') {
         this.sing('rasp_grate', rover.position, 20);

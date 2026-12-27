@@ -7,6 +7,7 @@ import {
   type CreatureHabit,
   type DiscoveryId,
   type GameServices,
+  type Speaker,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -114,17 +115,24 @@ export class Cast<Habit extends CreatureHabit> {
       if (this.services.discovery.isRecorded(discovery)) this.sightings.get(habit)?.reset();
   }
 
-  /** A call. Its caption comes back only after `again` seconds without one. */
-  sing(name: string, at: Vec3, again = 60): void {
+  /**
+   * A call. Its caption comes back only after `again` seconds without one. `voice` is which of its
+   * kind that was, and how large.
+   */
+  sing(name: string, at: Vec3, again = 60, voice?: Speaker): void {
     const now = this.time.value;
     const last = this.said.get(name);
     const quiet = last !== undefined && now >= last && now - last < again;
     if (!quiet) this.said.set(name, now);
-    this.cue(quiet ? `${name}_on` : name, at);
+    this.cue(quiet ? `${name}_on` : name, at, voice);
   }
 
-  cue(name: string, [x, y, z]: Vec3): void {
-    this.services.bus.emit('audio:cue', { cue: audioCueId(name), position: [x, y, z] });
+  cue(name: string, [x, y, z]: Vec3, voice?: Speaker): void {
+    this.services.bus.emit('audio:cue', {
+      cue: audioCueId(name),
+      position: [x, y, z],
+      ...(voice && { voice }),
+    });
   }
 
   dispose(): void {

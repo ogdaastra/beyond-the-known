@@ -127,6 +127,131 @@ export const world: readonly Source[] = [
       ],
     },
   ]),
+  // Rain on an umbrella, which is what a hood does with it: every drop is a small dull tap on cloth.
+  field(
+    'dn801701.us.archive.org/0',
+    'aporee_42286_48219',
+    '170606165611regenaufschirmlang.mp3',
+    'Vinzenz Mell',
+    [
+      {
+        name: 'rain-hood',
+        slot: 0.1,
+        above: 250,
+        below: 6000,
+        fade: [0.001, 0.05],
+        at: [
+          [12.738, 12.813],
+          [68.524, 68.599],
+          [69.168, 69.243],
+          [73.714, 73.789],
+          [83.908, 83.983],
+          [84.25, 84.325],
+          [91.718, 91.793],
+          [92.176, 92.251],
+          [100.664, 100.739],
+          [102.14, 102.215],
+          [110.45, 110.525],
+          [111.118, 111.193],
+          [112.15, 112.225],
+          [113.218, 113.293],
+          [114.774, 114.849],
+          [117.77, 117.845],
+          [118.418, 118.493],
+          [120.406, 120.481],
+          [121.44, 121.515],
+          [122.306, 122.381],
+          [123.574, 123.649],
+          [128.754, 128.829],
+        ],
+      },
+    ],
+  ),
+  // A window in Toulon, from the room behind it.
+  field(
+    'dn601306.us.archive.org/0',
+    'aporee_60048_68965',
+    '230429PluieToulon.wav',
+    'theo.albaric',
+    [
+      {
+        name: 'rain-glass',
+        slot: 0.15,
+        above: 300,
+        below: 9000,
+        fade: [0.001, 0.07],
+        at: [
+          [7.192, 7.312],
+          [8.334, 8.454],
+          [9.886, 10.006],
+          [19.856, 19.976],
+          [23.216, 23.336],
+          [24.076, 24.196],
+          [25.268, 25.388],
+          [26.124, 26.244],
+          [26.936, 27.056],
+          [40.156, 40.276],
+          [42.248, 42.368],
+          [42.594, 42.714],
+          [49.852, 49.972],
+          [55.064, 55.184],
+        ],
+      },
+    ],
+  ),
+  // Under trees on a frosty morning in Poland, as the frost melts and drips on the leaves below.
+  field('ia601600.us.archive.org/8', 'aporee_66033_76341', 'frosty.mp3', 'Maciej Janasik', [
+    {
+      name: 'rain-leaf',
+      slot: 0.12,
+      above: 260,
+      below: 9000,
+      fade: [0.001, 0.05],
+      at: [
+        [9.206, 9.301],
+        [10.172, 10.267],
+        [13.356, 13.451],
+        [14.16, 14.255],
+        [15.412, 15.507],
+        [44.884, 44.979],
+        [48.518, 48.613],
+        [49.55, 49.645],
+        [52.606, 52.701],
+        [53.758, 53.853],
+        [54.79, 54.885],
+        [57.464, 57.559],
+        [71.936, 72.031],
+        [76.382, 76.477],
+        [77.734, 77.829],
+        [97.95, 98.045],
+        [100.852, 100.947],
+        [101.46, 101.555],
+        [112.09, 112.185],
+        [113.266, 113.361],
+        [115.454, 115.549],
+        [121.09, 121.185],
+        [122.264, 122.359],
+        [123.228, 123.323],
+        [124.846, 124.941],
+        [129.418, 129.513],
+        [141.704, 141.799],
+        [142.602, 142.697],
+        [152.94, 153.035],
+        [162.322, 162.417],
+        [167.346, 167.441],
+        [172.44, 172.535],
+        [178.082, 178.177],
+        [180.18, 180.275],
+        [191.546, 191.641],
+        [199.996, 200.091],
+        [202.558, 202.653],
+        [203.704, 203.799],
+        [216.272, 216.367],
+        [229.346, 229.441],
+        [236.18, 236.275],
+      ],
+    },
+  ]),
   // Rain begins over a pond, and a microphone in it hears each drop ring.
   field(
     'ia600704.us.archive.org/14',
@@ -451,6 +576,99 @@ export const world: readonly Source[] = [
     'fk02/sanctsound_fk02_05_sound_clips/data/SanctSound_FK02_05_hurricane_20200824T203426Z.wav',
     [{ name: 'sea-swell', at: [[0, 10]], loop: 2, above: 25, below: 2500 }],
   ),
+  // A reef by its hours. When the sun goes down a thousand small croakers begin at once, off Georgia.
+  sanctuary(
+    'gr01/sanctsound_gr01_01_sound_clips/data/SanctSound_GR01_01_soundscape_20190327T004230Z.wav',
+    [{ name: 'sea-dusk', at: [[4, 35]], loop: 3, above: 150, below: 2200, hits: 0.2 }],
+  ),
+  // Far on in the night they are further off, and even, like a purr.
+  sanctuary(
+    'gr02/sanctsound_gr02_02_sound_clips/data/SanctSound_GR02_02_soundscape_20190917T233223Z.wav',
+    [{ name: 'sea-night', at: [[0.05, 4.95]], loop: 1, above: 150, below: 2000 }],
+  ),
+  // One fish at a time, out of the same nights: groupers, toadfish, and some that nobody has named.
+  ...(
+    [
+      [
+        'fk01',
+        '04',
+        '20200411T021250Z',
+        [
+          [0.45, 0.98],
+          [2.02, 2.52],
+          [3.32, 3.58],
+          [3.7, 4.2],
+        ],
+      ],
+      [
+        'fk01',
+        '04',
+        '20200411T022449Z',
+        [
+          [2.32, 2.9],
+          [3.98, 4.5],
+        ],
+      ],
+      [
+        'fk01',
+        '04',
+        '20200523T010654Z',
+        [
+          [0.62, 1.5],
+          [2, 3.05],
+          [3.12, 4.05],
+        ],
+      ],
+      [
+        'fk02',
+        '05',
+        '20200812T030348Z',
+        [
+          [0.78, 1.78],
+          [1.8, 2.75],
+        ],
+      ],
+      ['fk02', '05', '20200821T031123Z', [[2.62, 3.16]]],
+    ] as const
+  ).map(([site, visit, when, at]) =>
+    sanctuary(
+      `${site}/sanctsound_${site}_${visit}_sound_clips/data/SanctSound_${site.toUpperCase()}_${visit}_soundscape_${when}.wav`,
+      [{ name: 'sea-calls', slot: 1.2, above: 120, below: 1600, fade: [0.02, 0.09], at }],
+    ),
+  ),
+  sanctuary(
+    'gr01/sanctsound_gr01_01_sound_clips/data/SanctSound_GR01_01_toadfish_20190327T080530Z.wav',
+    [
+      {
+        name: 'sea-calls',
+        slot: 1.2,
+        above: 90,
+        below: 900,
+        fade: [0.05, 0.2],
+        at: [
+          [1.36, 2.2],
+          [3.78, 4.6],
+        ],
+      },
+    ],
+  ),
+  // Damselfish, who are the first to be up.
+  sanctuary(
+    'pm05/sanctsound_pm05_01_sound_clips/data/SanctSound_PM05_01_damselfish_20191001T040002Z.wav',
+    [
+      {
+        ...{ name: 'sea-chirps', slot: 0.5, above: 250, below: 3000, fade: [0.015, 0.08] },
+        at: [
+          [0.08, 0.5],
+          [0.86, 1.22],
+          [1.38, 1.8],
+          [1.98, 2.36],
+          [3.44, 3.72],
+          [4.04, 4.44],
+        ],
+      },
+    ],
+  ),
   field('dn801700.us.archive.org/0', 'aporee_44293_50371', 'sandstorm.mp3', 'andrea', [
     { name: 'wind-dust', at: [[31, 55]], loop: 3, above: 350 },
   ]),
@@ -487,6 +705,18 @@ export const world: readonly Source[] = [
         ],
         fade: [0.12, 0.9],
         above: 200,
+      },
+      // The finest of it, and thin enough to run out of a crack in a ceiling.
+      {
+        name: 'sand-trickle',
+        at: [
+          [29.4, 33],
+          [35, 38.4],
+          [39.6, 43.4],
+        ],
+        fade: [0.25, 2],
+        above: 900,
+        below: 5200,
       },
     ],
   ),

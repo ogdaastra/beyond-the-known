@@ -21,7 +21,7 @@ import type {
 import type { Vec2, Vec3 } from './math';
 import type { InteractionVerb, Medium, MovementMode, Whistle } from './player';
 import type { QualityPreset } from './quality';
-import type { InputDevice, SkyPhase, Strain, WeatherKind } from './services';
+import type { InputDevice, SkyPhase, Speaker, Strain, WeatherKind } from './services';
 
 export type ChunkLod = 'full' | 'low';
 export type SaveReason = 'manual' | 'auto' | 'checkpoint';
@@ -103,7 +103,12 @@ export interface GameEventMap {
     readonly eased: boolean;
     /** The explorer is in cover. */
     readonly hidden: boolean;
+    /** A cold layer lies between them, and it can't hear the explorer any more. */
+    readonly cold?: boolean;
   };
+
+  /** Something is after the explorer, and there is a cold layer under them that would hide them. */
+  'water:cold-layer': { readonly metres: number };
 
   // Player and interaction
   'player:spawned': { readonly position: Vec3 };
@@ -301,6 +306,8 @@ export interface GameEventMap {
   'audio:cue': {
     readonly cue: AudioCueId;
     readonly position: Vec3 | null;
+    /** Which animal that was, where there are several with voices of their own. */
+    readonly voice?: Speaker;
     /** How fast it is played, and so how high. 1 is as it was recorded. */
     readonly pace?: number;
   };

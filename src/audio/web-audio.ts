@@ -1,13 +1,16 @@
 import { Desk, HOLDS, worldLevel, type Bus } from './desk';
-import { quietToward, type Lull } from './lull';
+import { quietToward, quietUnder, type Lid, type Lull } from './lull';
 import {
+  askingCues,
   beatCues,
   dangerCues,
   innerCues,
   looseCues,
+  greetingCues,
   loudCues,
   roarCues,
   smallCues,
+  songCues,
   suddenCues,
 } from './who-speaks';
 import { scorePhrases, type StoryScore } from './score';
@@ -17,8 +20,10 @@ import { finer, refined } from './fine';
 import { computed, takes } from './computed';
 import { Tape } from './tape';
 import { Library } from './library';
+import { everyNote } from './orchestra';
 import { early, recorded } from './recorded';
 import type { MadeSound, SoundOrder } from './sound.worker';
+import { EDGE, greeting, listenTo, saying, throatOf, type Heard, type Throat } from './throat';
 import type { Led } from './corners';
 import type { Passage, SoundLayer } from './layer';
 import { RainVoice, type Cover } from './rain-voice';
@@ -41,6 +46,7 @@ import {
   type RegionId,
   type ContentService,
   type PlayOptions,
+  type Speaker,
   type Presence,
   type Unsubscribe,
   type Vec3,
@@ -105,6 +111,7 @@ export function regionAmbience(content: Pick<ContentService, 'region'>, id: Regi
 /** Under a floor of rock, where the hum of the open sea does not come. */
 const apart: ReadonlySet<string> = new Set(['the_sounding']);
 
+const songs: ReadonlySet<string> = new Set(songCues);
 const shores: ReadonlySet<string> = new Set([...beds.values()]);
 function coastal(cue: AudioCueId | null) {
   return cue !== null && shores.has(cue);
@@ -120,14 +127,27 @@ const engineWords = {
 
 /** Quiet enough that nothing small dares to say anything. */
 export const SPEECHLESS = 0.45;
+/** So much of a cold layer in between, and it is as good as silent. */
+const MUTED = 0.6;
 /** How far the music of a place draws back when one side of the world has. */
 const MAKES_ROOM = 0.6;
+
+/** What is left of the usual spread of chance, for an animal that somebody could know by its voice. */
+const OWN = 0.25;
+const greets: ReadonlySet<AudioCueId> = new Set([...greetingCues, ...askingCues]);
 
 /** What is left of a sudden sound for somebody who asked for that, and the seconds it takes to come. */
 const GENTLE = 0.38;
 const SWELL = 0.18;
 /** From closer than this a sound is simply here. */
 const HERE = 2.5;
+
+/**
+ * How many seconds of a recording to ask for. Chrome counts them as seconds that go by, if it has
+ * more samples than the speakers: one that is played slower would lose its end. Asking for more than
+ * there is does no harm.
+ */
+const lasting = (seconds: number, pace: number): number => (1.1 * seconds) / Math.min(1, pace);
 
 /** So many sounds at once can have a place that each ear hears in its own way. More only have a side. */
 const PLACED = 28;
@@ -172,6 +192,8 @@ export class WebAudio implements AudioService, GameSystem {
   private quiet = 0;
   /** The sides that have gone quiet before the rest of it. */
   private lulls: readonly Lull[] = [];
+  /** A cold layer over their head. */
+  private roof: Lid = { y: Infinity, much: 0 };
   private ambience?: GainNode;
   private filter?: BiquadFilterNode;
   private library?: Library;
@@ -184,6 +206,8 @@ export class WebAudio implements AudioService, GameSystem {
   private ahead: readonly FieldSound[] = [];
   /** Which way each sound that has several was made last. */
   private readonly taken = new Map<AudioCueId, number>();
+  /** What a recording is like, for whoever has a voice of their own to put into it. */
+  private readonly heard = new WeakMap<AudioBuffer, Heard>();
   private coast: Coast | undefined;
   private current: AudioHandle | null = null;
   /** The region has a water of its own to be heard, and none of the open sea. */
@@ -208,6 +232,8 @@ export class WebAudio implements AudioService, GameSystem {
   private placeIn = 0;
   private services?: Pick<GameServices, 'bus' | 'world' | 'clock' | 'physics' | 'sky'>;
   private bed: AudioHandle | null = null;
+  /** The old record that plays in a home. */
+  private record: { readonly cue: AudioCueId; readonly handle: AudioHandle | null } | null = null;
   private desired: AudioCueId | null = null;
   private level = 1;
   private gentle = false;
@@ -254,7 +280,7 @@ export class WebAudio implements AudioService, GameSystem {
     this.quiet = quiet;
     this.desk?.hush(quiet);
     // The music of a place is on no side at all, so it leaves early, or nobody would hear one go dead.
-    const side = MAKES_ROOM * Math.max(0, ...this.lulls.map(({ much }) => much));
+    const side = MAKES_ROOM * Math.max(this.roof.much, ...this.lulls.map(({ much }) => much));
     this.score?.hush(Math.max(quiet, side), gloom);
   }
 
@@ -264,18 +290,32 @@ export class WebAudio implements AudioService, GameSystem {
    */
   lull(lulls: readonly Lull[]) {
     this.lulls = lulls;
+    this.shade();
+  }
+
+  /** There is a cold layer at some height over them, and next to nothing of what is above it is heard. */
+  lid(roof: Lid) {
+    this.roof = roof;
+    this.shade();
+  }
+
+  private shade() {
+    const { lulls, roof } = this;
     const quiet = Math.max(this.quiet, HOLDS * this.held);
     const all = worldLevel(quiet);
-    this.desk?.field('world').shade((way) => worldLevel(quietToward(way, quiet, lulls)) / all);
+    this.desk
+      ?.field('world')
+      .shade((way) => worldLevel(quietToward(way, quietUnder(way, quiet, roof.much), lulls)) / all);
   }
 
   /** How quiet it is where something would be heard from, from 0 to 1. */
   quietAt([x, y, z]: Vec3): number {
-    if (!this.lulls.length || !this.camera) return this.quiet;
+    const quiet = y > this.roof.y ? Math.max(this.quiet, this.roof.much) : this.quiet;
+    if (!this.lulls.length || !this.camera) return quiet;
     const { x: ex, y: ey, z: ez } = this.camera.position;
     const [dx, dy, dz] = [x - ex, y - ey, z - ez];
     const far = Math.hypot(dx, dy, dz) || 1;
-    return quietToward([dx / far, dy / far, dz / far], this.quiet, this.lulls);
+    return quietToward([dx / far, dy / far, dz / far], quiet, this.lulls);
   }
 
   /** Have the recordings of these here before they are wanted, or let go of them again. */
@@ -415,9 +455,18 @@ export class WebAudio implements AudioService, GameSystem {
       }),
       bus.on('save:loaded', () => {
         this.score?.reset();
+        this.eject(0.5);
       }),
-      bus.on('audio:cue', ({ cue, position, pace }) => {
-        this.play(cue, { ...(position && { position }), ...(pace && { pace }) });
+      bus.on('audio:cue', ({ cue, position, pace, voice }) => {
+        const handle = this.play(cue, {
+          ...(position && { position }),
+          ...(pace && { pace }),
+          ...(voice && { voice }),
+        });
+        if (!cue.startsWith('tape_')) return;
+        // One at a time. The button that stops it is a cue like the rest.
+        this.eject(0.12);
+        this.record = cue === 'tape_stop' ? null : { cue, handle };
       }),
       bus.on('discovery:recorded', () => {
         this.play(audioCueId('journal_entry'));
@@ -497,7 +546,11 @@ export class WebAudio implements AudioService, GameSystem {
       desk.hush(this.quiet);
       desk.hold(this.held);
       desk.sleep(this.slept);
-      this.score?.connect(ctx, desk.music, this.events.signal);
+      const library = new Library(ctx, this.events.signal);
+      this.library = library;
+      library.prepare(early);
+      this.score?.connect(ctx, desk.music, this.events.signal, library);
+      library.stock(everyNote());
       const { round } = desk.field('world');
       this.ambience = ctx.createGain();
       this.filter = ctx.createBiquadFilter();
@@ -506,9 +559,6 @@ export class WebAudio implements AudioService, GameSystem {
       this.ambience.connect(this.filter);
       this.filter.connect(round);
       this.context = ctx;
-      const library = new Library(ctx, this.events.signal);
-      this.library = library;
-      library.prepare(early);
       this.makeAhead(ctx);
       for (const layer of this.layers)
         layer.connect(
@@ -567,13 +617,43 @@ export class WebAudio implements AudioService, GameSystem {
     return right > 0 ? 'right' : 'left';
   }
 
-  /** One of so many recordings of a sound, and never the one before again. */
-  private pick(cue: AudioCueId, ways: number): number {
+  /** One of so many recordings of a sound, and never the one before again, unless it is a greeting. */
+  private pick(cue: AudioCueId, ways: number, voice?: Speaker): number {
     if (ways < 2) return 0;
+    const own = voice && greeting(cue, voice, ways);
+    if (typeof own === 'number') return own;
     const last = this.taken.get(cue) ?? 0;
     const next = (last + 1 + Math.floor(Math.random() * (ways - 1))) % ways;
     this.taken.set(cue, next);
     return next;
+  }
+
+  private listenTo(buffer: AudioBuffer): Heard {
+    let heard = this.heard.get(buffer);
+    if (!heard)
+      this.heard.set(buffer, (heard = listenTo(buffer.getChannelData(0), buffer.sampleRate)));
+    return heard;
+  }
+
+  /** The mouth of one animal, which lets some of its voice through better than the rest. */
+  private mouth(
+    ctx: AudioContext,
+    throat: Throat,
+    middle: number,
+    into: AudioNode,
+  ): BiquadFilterNode {
+    const [ring, dip] = [ctx.createBiquadFilter(), ctx.createBiquadFilter()];
+    for (const [filter, off, much] of [
+      [ring, throat.ring, throat.decibels],
+      [dip, throat.dip, -throat.decibels],
+    ] as const) {
+      filter.type = 'peaking';
+      filter.frequency.value = Math.min(OPEN, Math.max(60, middle * off));
+      filter.Q.value = 0.9;
+      filter.gain.value = much;
+    }
+    ring.connect(dip).connect(into);
+    return ring;
   }
 
   private fieldSound(ctx: AudioContext, cue: AudioCueId): AudioBuffer | undefined {
@@ -783,17 +863,29 @@ export class WebAudio implements AudioService, GameSystem {
     }
     const text = cues.get(cue)?.caption ?? again(cue);
     const led = this.lead(cue, options);
-    if (text) this.describe(cue, text, led?.where(this.position) ?? options.position);
+    // Nobody is told of what doesn't come through.
+    const lost = !!led && led.veil > MUTED && !led.manner.danger;
+    if (text && !lost) this.describe(cue, text, led?.where(this.position) ?? options.position);
     return this.start(cue, options, undefined, undefined, undefined, led);
   }
 
+  /** Two minutes of music take as much room as everything else that is here, so it is put away. */
+  private eject(seconds: number): void {
+    const { record } = this;
+    this.record = null;
+    if (!record) return;
+    record.handle?.stop(seconds);
+    for (const take of recorded.get(record.cue)?.takes ?? []) this.library?.release(take);
+  }
+
   /** Something with a place comes the way that is open to it. */
-  private lead(cue: AudioCueId, { position }: PlayOptions): Led | undefined {
-    if (!position || !this.unlocked || beatCues.has(cue)) return undefined;
+  private lead(cue: AudioCueId, { position, direct }: PlayOptions): Led | undefined {
+    if (!position || direct || !this.unlocked || beatCues.has(cue)) return undefined;
     return this.passage?.lead?.(position, {
       carry: manner(cue)?.carry ?? 1,
       danger: loudCues.has(cue) || dangerCues.has(cue),
       loose: looseCues.has(cue),
+      deep: songs.has(cue),
     });
   }
 
@@ -830,7 +922,7 @@ export class WebAudio implements AudioService, GameSystem {
     const sound = cues.get(cue);
     if (!ctx || !desk || !sound || !this.unlocked) return null;
     const real = recorded.get(cue);
-    const take = arrived ?? real?.takes[this.pick(cue, real.takes.length)];
+    const take = arrived ?? real?.takes[this.pick(cue, real.takes.length, options.voice)];
     const caught = take ? this.library?.get(take) : null;
     if (real && !caught)
       return take && (options.loop || real.late)
@@ -853,8 +945,11 @@ export class WebAudio implements AudioService, GameSystem {
     const { vary = 0, carry = 1, loops } = manner(cue) ?? {};
     // Water carries the same blow as a duller, slower one.
     const medium = (real ? !real.wet : vary) && this.underwater ? 0.7 : 1;
-    const asked = (real?.speed ?? 1) * (options.pace ?? 1);
-    const pace = asked * medium * (1 + vary * (2 * Math.random() - 1));
+    // Somebody with a voice of their own keeps to it. Chance would make each of them sound like others.
+    const throat = caught && options.voice ? throatOf(cue, options.voice) : null;
+    const loose = throat ? OWN * vary : vary;
+    const asked = (real?.speed ?? 1) * (options.pace ?? 1) * (throat?.pace ?? 1);
+    const pace = asked * medium * (1 + loose * (2 * Math.random() - 1));
     const make = (speed: number) => {
       const source = ctx.createBufferSource();
       source.buffer = buffer;
@@ -863,6 +958,16 @@ export class WebAudio implements AudioService, GameSystem {
       return source;
     };
     const source = make(pace);
+    const heardAs = throat?.decibels ? this.listenTo(buffer) : null;
+    const said =
+      throat && heardAs && greets.has(cue)
+        ? saying(throat.habit, heardAs, buffer.duration, pace, askingCues.has(cue))
+        : [];
+    const wait = now + (real?.wait ?? 0);
+    /** When all of it begins, and what is said before or after that. */
+    let begins = wait;
+    const bits: AudioBufferSourceNode[] = [];
+    let ends = source;
     // The hum of a place is on every side of it: some copies, each from its own.
     const others: AudioBufferSourceNode[] = [];
     if (bed) {
@@ -874,12 +979,42 @@ export class WebAudio implements AudioService, GameSystem {
         copy.connect(all, 0, channel);
         if (i) others.push(copy);
       }
-    } else if (options.dull) {
-      const wall = ctx.createBiquadFilter();
-      wall.type = 'lowpass';
-      wall.frequency.value = options.dull;
-      source.connect(wall).connect(envelope);
-    } else source.connect(envelope);
+    } else {
+      let into: AudioNode = envelope;
+      if (options.dull) {
+        const wall = ctx.createBiquadFilter();
+        wall.type = 'lowpass';
+        wall.frequency.value = options.dull;
+        wall.connect(envelope);
+        into = wall;
+      }
+      if (throat && heardAs) into = this.mouth(ctx, throat, heardAs.middle * pace, into);
+      source.connect(into);
+      for (const { at, from, long, pace: speed, level } of said) {
+        if (level === 1) {
+          begins = wait + at;
+          continue;
+        }
+        const bit = make(speed);
+        const edge = ctx.createGain();
+        const [start, end] = [wait + at, wait + at + long / speed];
+        edge.gain.setValueAtTime(0, start);
+        edge.gain.linearRampToValueAtTime(level, start + EDGE);
+        edge.gain.setValueAtTime(level, end - EDGE);
+        edge.gain.linearRampToValueAtTime(0, end);
+        bit.connect(edge).connect(into);
+        bit.start(start, from, lasting(long, speed));
+        bits.push(bit);
+        if (at > 0 && end > begins + buffer.duration / pace) ends = bit;
+      }
+      if (throat && throat.bend !== 1 && !options.loop) {
+        source.playbackRate.setValueAtTime(pace, begins);
+        source.playbackRate.linearRampToValueAtTime(
+          pace * throat.bend,
+          begins + buffer.duration / pace,
+        );
+      }
+    }
     /** What has to be let go of when it is over. */
     const placed: Point[] = [];
     const late: AudioNode[] = [];
@@ -935,10 +1070,11 @@ export class WebAudio implements AudioService, GameSystem {
     gain.linearRampToValueAtTime(
       sound.gain *
         share *
+        (throat?.level ?? 1) *
         volume(options.volume ?? 1) *
         (gently ? GENTLE : 1) *
         // Nobody strikes twice with quite the same force.
-        (1 - vary * 2 * Math.random()),
+        (1 - loose * 2 * Math.random()),
       now + (options.loop ? (real?.rise ?? attack) : gently ? SWELL : 0.001),
     );
     let stopped = false;
@@ -952,13 +1088,13 @@ export class WebAudio implements AudioService, GameSystem {
         gain.cancelScheduledValues(at);
         gain.setValueAtTime(level, at);
         if (fade > 0) gain.linearRampToValueAtTime(0, at + fade);
-        for (const each of [source, ...others]) each.stop(at + fade);
+        for (const each of [source, ...others, ...bits]) each.stop(at + fade);
       },
     };
-    source.onended = () => {
+    ends.onended = () => {
       stopped = true;
       this.voices.delete(handle);
-      for (const each of [source, ...others]) each.disconnect();
+      for (const each of [source, ...others, ...bits]) each.disconnect();
       envelope.disconnect();
       if (heard !== envelope) heard.disconnect();
       if (led) this.passage?.leave?.(led);
@@ -973,7 +1109,8 @@ export class WebAudio implements AudioService, GameSystem {
       if (options.position) this.spatial--;
     };
     this.voices.add(handle);
-    source.start(now + (real?.wait ?? 0));
+    if (options.loop) source.start(begins);
+    else source.start(begins, 0, lasting(buffer.duration, pace));
     for (const [i, each] of others.entries())
       each.start(now, (buffer.duration * (0.382 * (i + 1))) % buffer.duration);
     // Of a hum without an end, one breath is enough.

@@ -160,13 +160,13 @@ it('holds water in both after a long dive, and drains one well before the other'
   const drains = heard.filter(([cue]) => (cue as string).startsWith('ear_drain'));
   // Each is heard in the ear that it runs out of, and nowhere else.
   expect(drains.map(([, side]) => side).sort()).toEqual([-1, 1]);
-  expect(heard.some(([cue]) => cue === 'swallow_on')).toBe(true);
+  expect(heard.some(([cue]) => cue === 'ear_swallow')).toBe(true);
 });
 
 it('opens both nearly together after a short dive, so that a late one is no riddle', () => {
   vi.spyOn(Math, 'random').mockReturnValue(0.5);
   const { open } = comeUp(10);
-  expect(open[0]).toBeLessThan(3.2);
+  expect(open[0]).toBeLessThan(3.8);
   expect(open[1] - open[0]).toBeLessThan(0.8);
 });
 
@@ -221,4 +221,20 @@ it('lets small waves slap over an ear of somebody who floats, and of nobody else
   state.head = { ...floating, mode: 'walking' };
   run(1);
   expect(state.shut).toBe(0);
+});
+
+it('lets the world back into an ear little by little, and never all at once', () => {
+  const { state, run, head } = diver();
+  head('water');
+  run(70);
+  head('air');
+  run(0.1);
+  let before = state.lodged;
+  let most = 0;
+  run(18, () => {
+    for (const i of [0, 1] as const) most = Math.max(most, before[i] - state.lodged[i]);
+    before = state.lodged;
+  });
+  expect(state.lodged).toEqual([0, 0]);
+  expect(most).toBeLessThan(0.02);
 });

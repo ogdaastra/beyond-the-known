@@ -74,7 +74,7 @@ const RECALLED = 14;
 const CONTENT = 150;
 const HUMMED = 600;
 /** Seconds since a tape was put on in which nobody hums over it. */
-const TAPE = 60;
+const TAPE = 125;
 /** The verses of the song that they know. */
 const VERSES = 3;
 

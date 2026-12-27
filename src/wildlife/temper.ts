@@ -2,7 +2,7 @@ import type { Vec3 } from '../contracts';
 import { Bristle } from './ear';
 import { diversion } from './neighbours';
 import { apart, clamp, lit, rams, type Sea } from './sea';
-import { showing, Sightline, withdrawing, type Stage } from './vigil';
+import { LOST, showing, Sightline, withdrawing, type Stage } from './vigil';
 
 /** How an animal that keeps its ground goes about it. Seconds and metres. */
 export interface Nature {
@@ -42,6 +42,8 @@ export class Temper {
   clock = 0;
   /** It has seen somebody turn to go. */
   eased = false;
+  /** There is a cold layer between them, and it has lost whoever it was after. */
+  cold = false;
   /** Set for one frame. */
   act: 'sign' | 'rush' | 'strike' | null = null;
   /** Set for one frame, the only one in which it opens its mouth. */
@@ -97,7 +99,9 @@ export class Temper {
     this.roared += dt;
     const far = visitor.near ? apart(at, visitor.position) : Infinity;
     const home = visitor.near ? apart(post, visitor.position) : Infinity;
-    const range = notices * showing(visitor, lit(sea.lamps, at) > 0.05);
+    const veil = visitor.near ? (around.veil?.(at) ?? 0) : 0;
+    this.cold = veil > LOST;
+    const range = notices * showing(visitor, lit(sea.lamps, at) > 0.05, veil);
     // Whoever is right beside it is not hidden by anything.
     const seen = far < range && (far < 3 || this.sight.look(dt, () => around.sees(at)));
     const aware = seen
@@ -105,7 +109,7 @@ export class Temper {
       : -0.22;
     this.notice = clamp(this.notice + aware * dt);
     // Whoever has made up its mind, or has had enough, is past listening.
-    const told = this.bristle.hear(around.whistles, dt, at, notices);
+    const told = this.bristle.hear(this.cold ? [] : around.whistles, dt, at, notices);
     if (told && this.mood !== 'striking' && this.mood !== 'spent') {
       this.notice = clamp(this.notice + told);
       if (told < 0 && this.mood === 'warning') this.clock = Math.max(0, this.clock - UNWINDS);
