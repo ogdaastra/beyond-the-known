@@ -40,7 +40,7 @@ const page: unknown = new Proxy(() => undefined, {
 const DT = 1 / 60;
 /** Open sea, with some twenty metres under it, and a place a long way from there. */
 const SEA: Vec3 = [-50, -9, -300];
-const AWAY: Vec3 = [60, -6, -420];
+const AWAY: Vec3 = [70, -6, -450];
 
 let land: StandingLand;
 let ground: Ground;

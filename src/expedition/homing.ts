@@ -29,8 +29,8 @@ const [MURK, OFF] = [6, 40];
 /** Metres of a gap that is only wide enough for a swimmer, to where a hull can wait. */
 const mouths = [5, 9, 14] as const;
 const [ROUND, slopes, bends] = [20, [-0.5, -0.18, 0.1, 0.45], [-0.35, 0, 0.35]] as const;
-/** Metres of sea that nothing can be seen through, however clear it is there. */
-const MURKY = 220;
+/** Metres of sea that a hull cannot be seen through. */
+const MURKY = 165;
 /** Radians past the edge of the picture that still count as seen. */
 const EDGE = 0.25;
 
