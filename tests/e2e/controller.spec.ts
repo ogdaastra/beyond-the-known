@@ -5,6 +5,7 @@ import { drawLess, enter, face, grounds, menu, outfit, prompt, wall, type Host }
 
 type Pad = Window & {
   __PAD__?: { buttons: { pressed: boolean; value: number }[]; axes: number[]; shaken: number };
+  whistles?: string[];
 };
 type Life = Window & { __BTK__?: GameServices & { openLife?: OpenLife } };
 
@@ -123,6 +124,20 @@ test('a journey starts, moves, looks and stops with nothing but a controller', a
   await stick(page, 'right', 1, 0);
   await expect.poll(async () => (await view(page)).yaw).not.toBeCloseTo(start.yaw, 1);
   await stick(page, 'right', 0, 0);
+
+  // A click of the right stick whistles, and one that is held whistles lower. Frames are so slow
+  // here that a click may count as held too.
+  await page.evaluate(() => {
+    const host = window as Pad;
+    host.whistles = [];
+    (window as Host).__BTK__?.bus.on('player:whistled', ({ call }) => host.whistles?.push(call));
+  });
+  const whistles = () => page.evaluate(() => (window as Pad).whistles);
+  await press(page, 'RS');
+  await expect.poll(whistles).toHaveLength(1);
+  await hold(page, 'RS');
+  await expect.poll(async () => (await whistles())?.slice(1)).toEqual(['falling']);
+  await hold(page, 'RS', 0);
 
   await press(page, 'Menu');
   expect((await view(page)).paused).toBe(true);

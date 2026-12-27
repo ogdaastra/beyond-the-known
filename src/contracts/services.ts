@@ -740,6 +740,8 @@ export type InputAction =
   | 'quiet'
   /** Hold their breath, so that little can hear or find them. */
   | 'hold_breath'
+  /** Whistle: a tap goes up and calls, and holding it goes down and calms. */
+  | 'whistle'
   /** See the vehicle from outside, or from its seat again. */
   | 'outside_view'
   /** Sound the horn of a vessel that has one. */
