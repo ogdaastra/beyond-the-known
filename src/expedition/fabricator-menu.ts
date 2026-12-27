@@ -39,6 +39,10 @@ const ELSEWHERE = 1;
 const MEANT = 0.05;
 /** Seconds after a press in which another on the same thing is only an unsteady finger. */
 const AGAIN = 0.45;
+/** The same for whoever makes one after the other, and presses quickly on purpose. */
+const QUICK = 0.12;
+/** Seconds after a press in which somebody who did not want to watch is still not shown anything. */
+const HURRY = 3;
 /** Milliseconds that something stays pressed after a button of a controller was. */
 const PRESSED = 130;
 /** Seconds in which the view turns by itself to have all of the hologram in it. */
@@ -63,6 +67,11 @@ const ways: Readonly<Record<string, readonly [x: number, y: number]>> = {
  * On the left are the groups. One that is pressed opens sideways into the things in it, and shuts
  * again when it is pressed once more. A press on a thing makes it. What cannot be made yet is
  * tracked instead, and what can be made in several ways opens into those.
+ *
+ * While something is made, all of this rolls up into a line at the top of the machine, because the
+ * thing itself stands right behind it. It comes down again once that has been handed over. A press
+ * anywhere on it is enough of that: the thing is done at once. From there on it stays down, and
+ * each further press makes one more, until they pause.
  */
 export class FabricatorMenu implements GameSystem {
   readonly id = 'fabricator-menu';
@@ -78,6 +87,11 @@ export class FabricatorMenu implements GameSystem {
   private readonly pane = el('aside', 'fab-pane');
   private readonly status = el('p', 'fab-status');
   private readonly charge = el('p', 'fab-charge');
+  /** What a press does while they watch, and the way out of a job that they did not mean. */
+  private readonly skip = el('p', 'fab-skip');
+  private readonly halt = button('Stop', () => {
+    this.works.stop();
+  });
   private bench: Bench | null = null;
   private shelves: readonly Shelf[] = [];
   /** The group that is open, and the one that was last, for the next time. */
@@ -95,9 +109,15 @@ export class FabricatorMenu implements GameSystem {
   private on = false;
   /** Where the pointer is. Null while the keys go about on it, or nobody has moved it. */
   private pointer: Vec2 | null = null;
-  /** What was pressed last, and the seconds since. */
-  private pressed: { readonly key: string; since: number } | null = null;
-
+  /** What was pressed last, the seconds since, and for how many another press does not count. */
+  private pressed: { readonly key: string; readonly rest: number; since: number } | null = null;
+  /** There is something to watch on the plate, and it is out of the way for that. */
+  private away = false;
+  /** Seconds for which they are still in a hurry, and what they make one after the other. */
+  private hurry = 0;
+  private made: RecipeDefinition | null = null;
+  /** What was made while it was out of the way. */
+  private fresh: string | null = null;
   private relock = false;
   /** Clears the sheet that went last, if it is still going from view. */
   private tidy = () => {};
@@ -130,13 +150,15 @@ export class FabricatorMenu implements GameSystem {
 
   init(services: GameServices): void {
     this.services = services;
-    const { dialog, rail, drawer, pane, status, charge } = this;
+    const { dialog, rail, drawer, pane, status, charge, skip, halt } = this;
     dialog.setAttribute('aria-label', 'Bodger');
     rail.setAttribute('aria-label', 'Groups');
     drawer.id = 'fabricator-drawer';
     drawer.setAttribute('role', 'group');
     status.setAttribute('role', 'status');
-    dialog.prepend(rail, drawer, pane, el('footer', 'fab-foot', status, charge));
+    halt.className = 'fab-stop';
+    halt.hidden = true;
+    dialog.prepend(rail, drawer, pane, el('footer', 'fab-foot', status, skip, halt, charge));
     const aim = el('div', 'fab-aim');
     aim.setAttribute('aria-hidden', 'true');
     this.root.append(dialog, aim);
@@ -158,9 +180,12 @@ export class FabricatorMenu implements GameSystem {
     dialog.addEventListener(
       'click',
       (event) => {
-        if (this.age > FRESH) return;
+        const early = this.age <= FRESH;
+        const watching = this.away && !this.halt.contains(event.target as Node);
+        if (!early && !watching) return;
         event.preventDefault();
         event.stopPropagation();
+        if (!early) this.enough();
       },
       early,
     );
@@ -356,7 +381,8 @@ export class FabricatorMenu implements GameSystem {
     this.host = site;
     this.dismissed = this.choosing = this.on = false;
     this.looked = this.age = this.checked = 0;
-    this.pointer = this.pressed = this.wish = null;
+    this.pointer = this.pressed = this.wish = this.fresh = null;
+    this.hurry = 0;
     this.relock = input.pointerLocked || this.wants;
     this.wants = false;
     // Not as a menu, which would take the keys and everything behind it. It has to be there before
@@ -377,19 +403,23 @@ export class FabricatorMenu implements GameSystem {
         this.stale = true;
       },
       made: (item) => {
-        this.flash(item);
+        if (this.away) this.fresh = item;
+        else this.flash(item);
       },
     };
     works.play('kit_open');
-    this.say(
-      works.job ? `Making ${this.kit.name(works.job.recipe.result.item).toLowerCase()}.` : '',
-    );
+    // Something may still be on the plate from before.
+    const [there, last] = [works.shows(site.plate), this.made?.result.item];
+    if (works.job) this.say(`Making ${this.kit.name(works.job.recipe.result.item).toLowerCase()}.`);
+    else this.say(there && last ? `${this.kit.name(last)} made.` : '');
+    if (!works.job) dialog.style.setProperty('--done', '1');
     this.shelves = works.shelves(bench);
     const start = works.start(this.shelves);
     const kept = this.shelves.find(({ key }) => key === this.last) ?? this.holding(start);
     this.open_ = (kept ?? this.shelves[0])?.key ?? null;
     this.told = this.first(start);
     this.draw();
+    this.part(there);
     glow.start();
   }
 
@@ -401,14 +431,15 @@ export class FabricatorMenu implements GameSystem {
     this.looked = 0;
     works.front = null;
     this.light(null);
-    this.on = false;
+    this.on = this.away = false;
     this.root.removeAttribute('data-aimed');
     this.glow.stop();
     projector.hide();
     works.play('kit_close');
     this.tidy = shut(dialog, () => {
       for (const part of [drawer, rail, pane]) part.replaceChildren();
-      for (const name of ['data-beside', 'data-walk', 'data-astray']) dialog.removeAttribute(name);
+      for (const name of ['data-beside', 'data-walk', 'data-astray', 'data-away'])
+        dialog.removeAttribute(name);
       this.sheet.lay();
     });
     this.bench = null;
@@ -440,6 +471,29 @@ export class FabricatorMenu implements GameSystem {
       ? this.projector.over()
       : [0, 0];
 
+  /** Out of the way of what is on the plate, or back. */
+  private part(away: boolean): void {
+    const { dialog, projector, services, fresh, skip } = this;
+    this.away = projector.dim = away;
+    dialog.toggleAttribute('data-away', away);
+    if (away) {
+      skip.textContent = services ? `${this.pressing(services)} · Skip` : '';
+      return;
+    }
+    this.fresh = null;
+    if (fresh !== null) this.flash(fresh);
+  }
+
+  /** They have seen enough. It is done now, and whatever they make next is not shown to them. */
+  private enough(): void {
+    const { pressed, works, told } = this;
+    if (pressed && pressed.since < pressed.rest) return;
+    this.pressed = { key: told ?? '', rest: AGAIN, since: 0 };
+    this.hurry = HURRY;
+    works.rush();
+    this.part(false);
+  }
+
   /* --------------------------------------------------------------------- Going about on it */
 
   /** A button of a controller. True if it was for this. All others do what they always do. */
@@ -447,14 +501,19 @@ export class FabricatorMenu implements GameSystem {
     const { services, lit, on } = this;
     if (!services || !this.host || !on || this.age < FRESH) return false;
     if (!services.input.bindings().use_equipment.includes(code)) return false;
-    if (!lit || again) return true;
+    if (again) return true;
+    if (this.away && lit !== this.halt) this.enough();
+    else if (lit) this.push(lit);
+    return true;
+  }
+
+  private push(lit: HTMLElement): void {
     lit.dispatchEvent(new Event('pad:press', { bubbles: true }));
     lit.setAttribute('data-pressed', '');
     window.setTimeout(() => {
       lit.removeAttribute('data-pressed');
     }, PRESSED);
     lit.click();
-    return true;
   }
 
   private key(event: KeyboardEvent): void {
@@ -463,6 +522,7 @@ export class FabricatorMenu implements GameSystem {
     if (!way || !(target instanceof HTMLElement)) return;
     event.preventDefault();
     event.stopPropagation();
+    if (this.away) return;
     const from = target.getBoundingClientRect();
     let [best, least]: [HTMLElement | null, number] = [null, Infinity];
     for (const each of this.dialog.querySelectorAll('button')) {
@@ -478,14 +538,18 @@ export class FabricatorMenu implements GameSystem {
     if (!services) return;
     const pad = services.input.device === 'pad';
     const at = pad ? ([innerWidth / 2, innerHeight / 2] as const) : pointer;
-    root.toggleAttribute('data-aimed', pad);
     if (!at) {
+      root.removeAttribute('data-aimed');
       if (!dialog.contains(document.activeElement)) this.light(null);
       return;
     }
     const under = document.elementFromPoint(...at);
     this.on = !!under && dialog.contains(under);
-    this.light(this.on ? (under?.closest('button') ?? null) : null);
+    // The line at the top is one long way out of a job for a stick, which is slow to aim.
+    const out = pad && this.away && this.works.job && under?.closest('.fab-foot');
+    this.light(this.on ? (under?.closest('button') ?? (out ? this.halt : null)) : null);
+    // Nothing has to be hit while they watch, except for the way out.
+    root.toggleAttribute('data-aimed', pad && (!this.away || !!this.lit));
   }
 
   private light(on: HTMLElement | null): void {
@@ -685,19 +749,19 @@ export class FabricatorMenu implements GameSystem {
       this.tell(key);
       return;
     }
-    const twice = pressed?.key === key && pressed.since < AGAIN;
-    this.pressed = { key, since: 0 };
-    if (twice) return;
+    if (pressed?.key === key && pressed.since < pressed.rest) return;
+    this.pressed = { key, rest: this.hurry > 0 ? QUICK : AGAIN, since: 0 };
     const opened = choosing && this.told === key;
     this.choosing = false;
     this.told = key;
     const plan = works.plan(key, bench);
     if (!plan) return;
     const { recipe } = plan;
-    if (works.job?.recipe.result.item === key) works.stop();
-    else if (plan.pieces)
-      works.say('More of its broken pieces have to be scanned first.', 'denied');
-    else if (works.job) this.make(recipe);
+    // One more of the same, made the same way. If there is not enough for it, it says so.
+    const more = this.hurry > 0 && this.made?.result.item === key ? this.made : null;
+    if (plan.pieces) works.say('More of its broken pieces have to be scanned first.', 'denied');
+    else if (more) this.make(more);
+    else if (this.elsewhere) this.make(recipe);
     else {
       const ready = plan.ways.filter((way) => this.kit.describe(way, bench)?.blocked === null);
       const [only] = ready;
@@ -714,7 +778,19 @@ export class FabricatorMenu implements GameSystem {
 
   private make(recipe: RecipeDefinition): void {
     const { works, bench, host } = this;
-    if (bench && host) works.make(recipe, bench, host.plate, true);
+    if (!bench || !host) return;
+    const hurry = this.hurry > 0;
+    if (works.job && !this.elsewhere) works.rush();
+    if (!works.make(recipe, bench, host.plate, true)) return;
+    this.made = recipe;
+    if (hurry) this.hurry = HURRY;
+    else this.part(works.shows(host.plate));
+  }
+
+  /** It is at work, but on something that lies on the plate of another machine. */
+  private get elsewhere(): boolean {
+    const { works, host } = this;
+    return !!works.job && !!host && !works.shows(host.plate);
   }
 
   /** It cannot be made now. What it needs is told about with every find, if that is what is short. */
@@ -830,12 +906,15 @@ export class FabricatorMenu implements GameSystem {
     const { works, kit, services, bench, lit } = this;
     if (pieces || !services) return [''];
     const { device } = services.input;
-    const press =
-      { pad: keyName(services.input, 'use_equipment'), touch: 'Tap', keys: '' }[device] || 'Click';
+    const press = this.pressing(services);
     const on = device === 'touch' || (!!lit?.matches('.fab-tile') && lit.dataset['key'] === key);
     const says = (does: string, stands: string) => (on ? `${press} · ${does}` : stands);
-    if (works.job?.recipe.result.item === key) return [says('Stop', 'Making it')];
-    if (works.job) return [`Busy with ${kit.name(works.job.recipe.result.item).toLowerCase()}`];
+    if (works.job && !this.elsewhere && works.job.recipe.result.item === key) {
+      const enough = state.blocked === null;
+      return [enough ? says('One more', 'Making it') : 'Making it', enough && on];
+    }
+    if (works.job && this.elsewhere)
+      return [`Busy with ${kit.name(works.job.recipe.result.item).toLowerCase()}`];
     if (this.choosing)
       return lit?.matches('.fab-way') ? [`${press} · Make`, true] : ['Choose a way to make it'];
     const ready = ways.filter((way) => kit.describe(way, bench)?.blocked === null).length;
@@ -848,6 +927,12 @@ export class FabricatorMenu implements GameSystem {
         ? says('Stop tracking', 'Tracked')
         : says('Track it', 'Not enough yet'),
     ];
+  }
+
+  /** What a press is called on whatever they play with. */
+  private pressing({ input }: GameServices): string {
+    const words = { pad: keyName(input, 'use_equipment'), touch: 'Tap', keys: '' };
+    return words[input.device] || 'Click';
   }
 
   private way(recipe: RecipeDefinition, { recipe: chosen }: Plan): HTMLElement {
@@ -901,6 +986,9 @@ export class FabricatorMenu implements GameSystem {
     if (!this.host) return;
     if (this.stale) this.draw();
     if (this.pressed) this.pressed.since += dt;
+    if (!works.job) this.hurry = Math.max(0, this.hurry - dt);
+    if (this.away && !works.shows(this.host.plate)) this.part(false);
+    this.halt.hidden = !works.job;
     this.aim();
     // Whatever they rest on is what the page is about.
     if (this.wish !== null && this.wish !== this.told && !this.choosing) {

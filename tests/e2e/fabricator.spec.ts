@@ -69,7 +69,7 @@ test('the fabricator holds its hologram out to whoever walks up, who can go on w
   page.on('pageerror', (error) => errors.push(error.message));
   await enter(page);
   await outfit(page, {
-    pack: [{ item: 'itm_horn_fibre', count: 4 }],
+    pack: [{ item: 'itm_horn_fibre', count: 12 }],
     handled: ['itm_horn_fibre'],
   });
   await page.mouse.move(640, 360);
@@ -113,14 +113,26 @@ test('the fabricator holds its hologram out to whoever walks up, who can go on w
   await (await thing(page, /^Horn cord/)).hover();
   await expect(sheet).toContainText('Hornhair');
   await expect(sheet).toContainText('Click · Make');
-  // That very thing is built on the plate meanwhile.
+  // That very thing is built behind it, so it gets out of the way, and comes back by itself.
   await Promise.all([
     page.waitForFunction(
       () =>
+        !!document.querySelector('.fabricator-menu[data-away]') &&
         (window as Host).__BTK__?.render.scene.getObjectByName('printed-itm_horn_cord')?.visible,
     ),
     make(page, 'Horn cord'),
   ]);
+  await expect(sheet).not.toHaveAttribute('data-away');
+
+  // Whoever does not want to watch presses again, wherever they are on it. It is done at once, and
+  // the next one is made without a show.
+  await cord.click();
+  await expect(sheet).toHaveAttribute('data-away', '');
+  await pass(page, 0.5);
+  const stage = (await sheet.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  await page.mouse.click(stage.x + stage.width / 2, stage.y + stage.height / 2);
+  await expect(sheet).not.toHaveAttribute('data-away');
+  await expect(sheet.getByRole('status')).toContainText('made');
 
   // Without a mouse, Enter goes onto it. No key uses the machine itself.
   await page.keyboard.press('e');
