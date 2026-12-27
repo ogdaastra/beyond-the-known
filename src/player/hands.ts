@@ -53,7 +53,7 @@ import {
 } from './pose';
 import type { Snared } from './snared';
 import { clamp, drift, ease, mix, ramp, smooth, Spring, SpringTurn } from './springs';
-import { arrow, brake, readStroke, readTread } from './strokes';
+import { arrow, brake, readCrawl, readStroke, readTread } from './strokes';
 
 /** How a tool is worked: swung, held steady against the work, or pulled at with a bare hand. */
 export type WorkStyle = 'swing' | 'steady' | 'pull';
@@ -325,6 +325,7 @@ export class Hands {
   private ledge = 0;
   private slowing = 0;
   private readonly edges = [blank(), blank()] as const;
+  private readonly reaching = blank();
   private tight = 0;
   /** The left hand is on its way down from something that it had to let go of. */
   private limp = 0;
@@ -643,6 +644,13 @@ export class Hands {
       // Straight ahead is where they swim, and not always where they look.
       const lift = clamp(-pitch * 0.42, -0.42, 0.5) * Math.min(1, Math.hypot(way[0], way[2]) * 1.4);
       carry(this.edges[i], tilt.setFromAxisAngle(X, lift), CHEST);
+      if (body.crawl > 0.002) {
+        // The water is level, wherever they look. Half a turn lies between one arm and the other.
+        readCrawl(body.turn + i * 0.5, this.reaching);
+        const level = clamp(-pitch * 0.8, -0.5, 0.75);
+        carry(this.reaching, tilt.setFromAxisAngle(X, level), CHEST);
+        lay(this.edges[i], this.reaching, smooth(body.crawl / Math.max(0.01, body.stroke)));
+      }
       // They bank into a turn, and the inner arm goes low.
       nudge(this.edges[i], 0, clamp(body.spin * 0.012, -0.035, 0.035) * side, 0);
       lay(step, this.edges[i], smooth(body.stroke));

@@ -385,6 +385,7 @@ export class Legs {
   readonly course = new Vector3();
   /** How far the feet are turned out against the water in a kick. */
   private flex = 0;
+  private readonly flutter = new Vector3();
 
   /** Where a foot is in the water: a frog's kick with each stroke, and a slow paddle without. */
   private swim(body: BodyMotion, now: number, side: number, still: boolean): void {
@@ -408,6 +409,16 @@ export class Legs {
         0.012 * drift(now, side + 3),
     );
     this.flex = swims * Math.max(drawn, out) + (1 - swims) * 0.35;
+    if (body.crawl < 0.002) return;
+    // In a crawl they beat up and down from the hips, three times for each arm.
+    const flick = Math.sin(6 * Math.PI * body.turn + (side > 0 ? Math.PI : 0));
+    this.flutter.set(
+      side * 0.1,
+      HIP.y - 0.735 + 0.02 * Math.abs(flick),
+      HIP.z + 0.05 - 0.12 * flick,
+    );
+    swum.lerp(this.flutter, smooth(body.crawl));
+    this.flex *= 1 - 0.8 * body.crawl;
   }
 
   /** The knee goes where the foot leaves room for it, and that is to the front. */

@@ -128,6 +128,29 @@ const treading: Cycle = [
   ],
   [0.88, pose([-0.225, -0.205, -0.44], [0.02, 0.1, -1], [0.28, -0.96, 0], rest, { elbow: 0.5 })],
 ];
+/**
+ * One arm of a front crawl: in ahead of the shoulder, long, down with the elbow high, back past the
+ * hip, and forward again through the air. The other arm is half a turn behind.
+ */
+const crawling: Cycle = [
+  [0, pose([-0.14, -0.17, -0.57], [0.1, -0.06, -1], [0.1, -1, 0], flat, { elbow: 0.75 })],
+  [0.13, pose([-0.12, -0.235, -0.6], [0.05, 0.04, -1], [0.05, -1, 0], flat, { elbow: 0.5 })],
+  [
+    0.28,
+    pose([-0.17, -0.26, -0.53], [0.08, -0.62, -0.78], [0.12, -0.75, 0.65], paddle, { elbow: 0.9 }),
+  ],
+  [
+    0.42,
+    pose([-0.16, -0.4, -0.33], [0.12, -0.86, -0.5], [0.15, -0.45, 0.88], paddle, { elbow: 0.95 }),
+  ],
+  [0.54, pose([-0.2, -0.48, -0.12], [0.02, -0.7, -0.7], [0.3, -0.65, 0.7], paddle, { elbow: 0.7 })],
+  [0.65, pose([-0.34, -0.4, -0.08], [-0.16, -0.55, -0.8], [0.9, -0.4, 0.2], loose, { elbow: 0.9 })],
+  [
+    0.78,
+    pose([-0.4, -0.14, -0.24], [-0.05, -0.5, -0.86], [0.75, -0.62, 0.2], loose, { elbow: 1.15 }),
+  ],
+  [0.9, pose([-0.27, -0.03, -0.45], [0.14, -0.34, -0.93], [0.35, -0.92, 0.1], rest, { elbow: 1 })],
+];
 
 /** Arms along the body, for the way straight down a shaft. */
 export const arrow = pose([-0.045, -0.1, -0.57], [0.06, 0.16, -1], [0.3, -0.95, 0], flat, {
@@ -175,6 +198,21 @@ export function readStroke(
 export function readTread(turn: number, out: Pose): void {
   readCycle(treading, turn, out);
 }
+
+/** The left arm of a crawl. The right one is half a turn on. */
+export function readCrawl(turn: number, out: Pose): void {
+  readCycle(crawling, turn, out);
+}
+/**
+ * How far they have rolled over at this point of a crawl, to have their mouth out of the water on one
+ * side: 1 is onto the left ear, under the arm that is stretched out, and -1 onto the right one.
+ */
+export const leanOf = (turn: number): number => Math.cos(2 * Math.PI * (turn - 0.19));
+/** The part of its turn after which a hand is in the water ahead of them. */
+export const ENTERS = 0.1;
+/** How hard either arm of a crawl is pushing. One of them always is, or nearly. */
+export const haulOf = (turn: number): number =>
+  Math.max(...[turn, turn + 0.5].map((at) => hump(((at % 1) + 1) % 1, 0.2, 0.44, 0.62)));
 
 /** How hard the arms are pushing the water back at this point of a stroke, from 0 to 1. */
 export const pullOf = (turn: number): number => hump(((turn % 1) + 1) % 1, 0.3, 0.52, 0.66);

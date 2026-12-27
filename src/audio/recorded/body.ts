@@ -181,6 +181,20 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     carry: 9,
     wet: true,
   }),
+  // Inside one ear, where water makes nothing any duller.
+  ...spoken('ear_slosh', 'Water gurgles in your ears.', {
+    takes: takes('body/ear-slosh', 6),
+    gain: 0.36,
+    vary: 0.06,
+    wet: true,
+  }),
+  ...spoken('ear_drain', 'Water crackles and runs out of one ear.', {
+    takes: takes('body/ear-drain', 3),
+    gain: 0.5,
+    wet: true,
+  }),
+  cue('ear_dip', { takes: takes('body/ear-dip', 6), gain: 0.24, vary: 0.06, wet: true }),
+  cue('ear_slap', { takes: takes('body/ear-slap', 6), gain: 0.2, vary: 0.06, wet: true }),
   ...spoken('swallow', 'You swallow.', { takes: takes('body/swallow', 3), gain: 0.16, wet: true }),
   // What gets out of them without a word. Behind the mask it stays in there with them.
   ...spoken('awe', 'It takes your breath away.', {

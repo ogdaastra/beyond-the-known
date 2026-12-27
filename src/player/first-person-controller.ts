@@ -40,6 +40,8 @@ export interface ControllerOptions {
   readonly inAirStream?: (feet: Vec3) => boolean;
   /** The part of their pace on foot that is left under something heavy. 1 is all of it. */
   readonly burden?: () => number;
+  /** Something heavy is on both of their arms. */
+  readonly laden?: () => boolean;
   /** Multipliers from worn equipment. 1 is the bare suit. */
   readonly suit?: () => {
     readonly airCapacity: number;
@@ -283,6 +285,9 @@ export class FirstPersonController implements GameSystem {
     wish: own.wish,
     get turn() {
       return own.turn(shown());
+    },
+    get crawl() {
+      return own.crawl;
     },
     get edge() {
       return hold.edge;
@@ -857,7 +862,7 @@ export class FirstPersonController implements GameSystem {
         const towed = (wayX * this.tow.velocity[0] + wayZ * this.tow.velocity[2]) / speed;
         const share = wading ? Math.max(0, Math.min(1, 1 - towed)) : 0;
         own.swim(dt, wayX * share, 0, wayZ * share, speed, this.got);
-      } else own.swim(dt, wayX, inputY, wayZ, speed, this.got);
+      } else own.swim(dt, wayX, inputY, wayZ, speed, this.got, this.crawls(water.depth, forward));
       const clearance = (deep - FLOAT_DEPTH) * 4;
       const pace = inputY && !this.plunge ? own.surge : 1;
       const lift = Math.min(assisted ? 4.4 : inputY > 0 ? RISE_SPEED * pace : 1.1, clearance);
@@ -1026,6 +1031,15 @@ export class FirstPersonController implements GameSystem {
                 ? 'running'
                 : 'walking';
     this.become(services, mode);
+  }
+
+  /**
+   * Whoever wants to go fast with their head out swims a front crawl. A wave over them does not make
+   * them stop, and with something heavy on their arms they can't.
+   */
+  private crawls(depth: number, forward: number): boolean {
+    if (!this.sprint || forward < 0.3 || this.lifted || this.verticalSpeed < -0.6) return false;
+    return depth - this.eye < (this.own.crawl > 0.5 ? 0.5 : 0.04) && !this.options.laden?.();
   }
 
   /** What the waves do to somebody whose eye is under so much water. The answer is in `tossed`. */
