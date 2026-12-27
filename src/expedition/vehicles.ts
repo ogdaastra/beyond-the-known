@@ -371,7 +371,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.wake = new Bubbles(render, 340, 'manta-wake');
     this.sounder = new Sounder(render, world);
     this.scanBeam = new ScanBeam(render);
-    this.beacons = new Beacons(render);
+    this.beacons = new Beacons(render, true);
     this.ring = new SwellRing(render);
     const release = world.addAirPocket?.(this);
     if (release) this.off.push(release);
@@ -2307,6 +2307,25 @@ export class Vehicles implements GameSystem, AirPocket {
       const over = root.visible ? root.position.y - vessel.position[1] : 0;
       yield this.point(vessel.position, vessel.heading, [0, 0.98 + over, 0.72]);
     }
+  }
+
+  /** What the nearest one that nobody is in is called, and where it is. */
+  waiting([x, y, z]: Vec3): { readonly name: string; readonly at: Vec3 } | null {
+    let found: { name: string; at: Vec3 } | null = null;
+    let least = Infinity;
+    for (const [vessel, { view }] of this.parked) {
+      if (this.active && vessel === this.vessel) continue;
+      // One that is held by something that sails goes where that goes.
+      const { afloat } = vessel.berth ?? {};
+      const at: Vec3 = afloat
+        ? [afloat.seen.x, afloat.seen.y, afloat.seen.z]
+        : vessel === this.coming?.vessel
+          ? [view.root.position.x, view.root.position.y, view.root.position.z]
+          : vessel.position;
+      const metres = Math.hypot(at[0] - x, at[1] - y, at[2] - z);
+      if (metres < least) [least, found] = [metres, { name: vessel.name, at }];
+    }
+    return found;
   }
 
   /** The cabin as a box, in the hull's own frame, and then where that is in the world. */

@@ -109,6 +109,8 @@ export interface KitSenses {
   readonly scan: () => number;
   /** The local time in hours, from 0 to 24. */
   readonly hour: () => number | null;
+  /** Something of theirs that they have left somewhere, for the bracelet to point at. */
+  readonly left?: () => { readonly name: string; readonly at: Vec3 } | null;
   /** The breath that lets the bubbles go. Only read under water. */
   readonly lungs: () => Lungs | null;
   /** How a hand goes with an item that is used up at once, or null. */
@@ -645,6 +647,7 @@ export class FirstPersonKit implements GameSystem {
         () => this.clockFace(),
         material,
         sleeve,
+        () => senses.left?.() ?? null,
       );
     }
     this.props = {

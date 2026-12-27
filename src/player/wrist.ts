@@ -6,9 +6,10 @@ import {
   type GameServices,
   type Strain,
   type Unsubscribe,
+  type Vec3,
 } from '../contracts';
 import { keyName } from '../core';
-import { Bracelet, Fall, type BraceletView, type Picture } from './bracelet';
+import { Bracelet, Fall, type BraceletView, type Picture, type Way } from './bracelet';
 import { housing } from './instruments';
 import { clamp } from './springs';
 import { degrees } from './tool-screens';
@@ -44,6 +45,26 @@ const points = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
 
 const compass = (x: number, z: number) =>
   points[Math.round((Math.atan2(x, -z) / (2 * Math.PI)) * 8 + 8) % 8] ?? 'N';
+
+/** Nearer than this they see it for themselves. */
+const HERE = 8;
+/** The way to something from where they are and how they face. `yaw` is that of the camera. */
+export function wayTo(
+  { name, at }: { readonly name: string; readonly at: Vec3 },
+  eye: { readonly x: number; readonly y: number; readonly z: number },
+  yaw: number,
+): Way | null {
+  const [x, y, z] = [at[0] - eye.x, at[1] - eye.y, at[2] - eye.z];
+  const level = Math.hypot(x, z);
+  const metres = Math.hypot(level, y);
+  if (metres < HERE) return null;
+  const turn = Math.round(((Math.atan2(x, -z) + yaw) * 8) / Math.PI);
+  return {
+    name,
+    metres: metres < 100 ? Math.round(metres) : Math.round(metres / 10) * 10,
+    turn: Math.abs(y) > 2 * level ? (y > 0 ? 'above' : 'below') : ((turn % 16) + 16) % 16,
+  };
+}
 
 /** Hurt, heat and air each have a sound of their own. The rest of it only buzzes. */
 const warnings = {
@@ -100,6 +121,8 @@ export class Wrist {
     /** What the unit is made of, and the arm that it is on. */
     private readonly material: MeshLambertMaterial,
     private readonly sleeve: MeshLambertMaterial,
+    /** What they have left somewhere and may want to go back to. */
+    private readonly left: () => { readonly name: string; readonly at: Vec3 } | null = () => null,
   ) {
     this.unit = new Bracelet(housing(), material);
     cuff.add(this.unit.root);
@@ -215,6 +238,8 @@ export class Wrist {
     }
     this.called = !!picture || held || this.looking > 0;
     const up = this.called && !full;
+    // What is only worked out for somebody who looks has to be there when they do.
+    if (up && this.raise === 0) this.polled = -1;
     const step = still ? 1 : real / TURN;
     // It goes down the way that it is, and not by way of the other pose.
     if (up) {
@@ -305,6 +330,11 @@ export class Wrist {
         low: strained || charge < 0.2 || !!failing,
       };
     }
+    const { position, rotation } = render.camera;
+    const thing = this.raise > 0 ? this.left() : null;
+    const way = thing && wayTo(thing, position, rotation.y);
+    // Who looks for themselves has been shown the news when it came.
+    const asked = way && this.services.input.isDown('glance');
     const deep = Math.max(0, Math.floor(this.depth));
     return {
       dials: [{ name: 'OXYGEN', level: this.air, low: this.gasping || strain === 'air' }, health],
@@ -317,7 +347,8 @@ export class Wrist {
         motor === null ? heading : `DRIVE ${percent(motor)}`,
         temperature === null ? '' : degrees(temperature),
       ],
-      alert: failing ?? news?.text ?? this.lesson,
+      alert: failing ?? (asked ? null : (news?.text ?? this.lesson)),
+      way,
       low: !!failing,
     };
   }
