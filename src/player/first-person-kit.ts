@@ -19,6 +19,8 @@ import {
   type GameServices,
   type GameSystem,
   type HandledSupplies,
+  type Heavy,
+  type HeavyThings,
   type InputAction,
   type Handles,
   type InteractionVerb,
@@ -39,11 +41,14 @@ import { ByHand } from './by-hand';
 import { CabinLight } from './cabin-light';
 import { Change } from './change';
 import { DriveScreen } from './drive-screen';
+import { Drips } from './drips';
 import { Feeler, type Rest } from './feeler';
 import { makeFieldKit } from './field-kit';
 import { findShape } from './finds';
 import { habits, Habits, sundown, tossed, type Habit } from './habits';
 import { Hands, type Controls, type WorkStyle } from './hands';
+import { Heave } from './heave';
+import { Heft } from './heft';
 import { cell, Instruments } from './instruments';
 import { Legs } from './legs';
 import type { PlayerMotion } from './momentum';
@@ -63,6 +68,7 @@ import type { Limb } from './suit-marks';
 import type { SuitWear } from './suit-wear';
 import { backlit, covers, SunShade } from './sun-shade';
 import { torso } from './torso';
+import { WetPrints } from './wet-prints';
 import { Wrist, type WristServices } from './wrist';
 
 type KitServices = Omit<WristServices, 'render' | 'input'> & {
@@ -144,6 +150,8 @@ export interface KitOptions {
   readonly senses?: KitSenses | null;
   /** What they eat, drink and mend themselves with, as it looks in a hand. */
   readonly supplies?: HandledSupplies;
+  /** What takes both hands, as it looks in them. */
+  readonly heavy?: HeavyThings;
   /** How an item looks in a hand that has just picked it up. */
   readonly find?: (item: ItemId) => Find | null;
   /** Where their eyes are in a room that is carrying them, as if it stood still, or null. */
@@ -203,6 +211,10 @@ export interface Surroundings {
   /** Whether that is still in their pack. */
   readonly carries: (item: ItemId) => boolean;
 }
+/** So frightened that nobody takes the time to lift anything as it should be lifted. */
+const HURRIED = 0.42;
+/** Seconds that something heavy waits for both hands. */
+const WAITS = 1.4;
 const NOWHERE: Surroundings = {
   afloat: 0,
   wave: null,
@@ -403,6 +415,13 @@ export class FirstPersonKit implements GameSystem {
   private marks: Marks | null = null;
   /** A hand shower, on whatever they have on. */
   private rinse: Rinse | null = null;
+  /** Something heavy in both hands, or next to go there, and all that weighs on them. */
+  private heave: Heave | null = null;
+  private lifts: Heavy | null = null;
+  private readonly heft = new Heft();
+  /** What runs off them, and where they have been with it. */
+  private readonly drips = new Drips();
+  private prints: WetPrints | null = null;
   /** At work on something that they hold the key for. */
   private toiling = false;
   /** They hold a tool to some work, so there is nothing else in their hands. */
@@ -485,8 +504,13 @@ export class FirstPersonKit implements GameSystem {
   get washing(): Shower | null {
     return this.rinse?.off ?? null;
   }
+  /** The part of their pace on foot that is left under all that weighs on them. */
+  get burden(): number {
+    return this.heft.pace;
+  }
   /** Whatever their hands have begun does them good at once, and they are free again. */
   hurry(): void {
+    this.heave?.let();
     const { byHand, hands } = this;
     if (!byHand?.busy) return;
     byHand.settle();
@@ -572,6 +596,18 @@ export class FirstPersonKit implements GameSystem {
       this.byHand = new ByHand(this.hands, supplies, this.marks, say);
       services.render.add(supplies.sample, 'viewmodel');
     }
+    const { heavy } = this.options;
+    if (heavy) {
+      this.heave = new Heave(this.hands, say);
+      hands.add(this.heave.among);
+      services.render.add(heavy.sample, 'viewmodel');
+    }
+    hands.add(this.drips.mesh);
+    if (services.physics)
+      this.prints = new WetPrints({
+        ...{ physics: services.physics, render: services.render },
+        ...(services.world && { world: services.world }),
+      });
     const trunk = (this.trunk = new Mesh(torso(this.clothes), cut(material, 'trunk')));
     this.trunk.name = 'suit';
     body.add(trunk);
@@ -712,7 +748,7 @@ export class FirstPersonKit implements GameSystem {
       dt,
       still: this.still || !sees,
       // It can come between small things, and not between those that something else waits for.
-      free: free && (!job || BRIEF.has(job)),
+      free: free && (!job || BRIEF.has(job) || !!this.heave?.on),
       reads: !!wrist?.raise,
       steers,
       masked: this.masked || this.wet,
@@ -765,6 +801,11 @@ export class FirstPersonKit implements GameSystem {
             this.find = this.options.find?.(item) ?? null;
             this.last = item;
           }
+          // And of those, the heavy one is what they notice.
+          const { heave, still, body } = this;
+          const heavy = this.options.heavy?.get(item) ?? null;
+          if (heavy && !still) this.lifts = heavy;
+          else if (heavy && heave && body.motion.mode !== 'piloting') heave.hear();
           if (!this.wet) this.habits.notice('dust');
           this.queue('stow');
         } else if (reason === 'used') {
@@ -790,6 +831,11 @@ export class FirstPersonKit implements GameSystem {
       bus.on('save:loaded', () => {
         this.byHand?.forget();
         this.rinse?.forget();
+        this.heave?.forget();
+        this.lifts = null;
+        this.heft.forget();
+        this.drips.forget();
+        this.prints?.forget();
         this.body.forget();
         this.hands?.forget();
         this.instruments?.forget();
@@ -811,7 +857,8 @@ export class FirstPersonKit implements GameSystem {
     return true;
   }
   private queue(name: GestureName): void {
-    this.queued = { name, until: (this.services?.clock.elapsed ?? 0) + 0.7 };
+    const waits = this.lifts ? WAITS : 0.7;
+    this.queued = { name, until: (this.services?.clock.elapsed ?? 0) + waits };
   }
 
   /** Put a hand on whatever is in the middle of the view. */
@@ -1052,6 +1099,7 @@ export class FirstPersonKit implements GameSystem {
       lungs: this.wet || lungs?.held ? lungs : null,
     });
     const { motion } = body;
+    this.weigh(step, swims, still, around.fear, within ? null : (own?.feet ?? null));
     // Nobody shifts from leg to leg who lies down or sits.
     const abed = !!options.abed?.();
     if (abed || away) motion.weight = 0;
@@ -1098,7 +1146,8 @@ export class FirstPersonKit implements GameSystem {
     // Whoever rides on something lets go of it with one hand, and never with both.
     this.useUp(step, idle && door === null, !!clings?.on, !away);
     const bathes = idle && door === null && !clings?.on;
-    if (step > 0 && !still) this.errands(free && !climbing && !masked);
+    if (wrist?.raise) this.heave?.let();
+    if (step > 0 && !still) this.errands(free && !climbing && !masked, around.fear);
 
     wrist?.update(
       dt,
@@ -1194,6 +1243,7 @@ export class FirstPersonKit implements GameSystem {
       clench,
     });
     this.attach();
+    this.heave?.update(step);
     // The water comes from where the hands are in this very frame.
     this.bathe(step, bathes);
     // Once their mask is done with, the pull starts when their hands are back on the grips.
@@ -1214,6 +1264,7 @@ export class FirstPersonKit implements GameSystem {
         (1 - 0.75 * hands.sighted),
     );
     this.block();
+    this.drain(step, within ? null : (own?.feet ?? null), around.rain);
     this.weather(step, within ? null : (own?.feet ?? null));
     this.read(step, ready);
     this.stand(step, own?.feet ?? null, within !== null);
@@ -1295,6 +1346,10 @@ export class FirstPersonKit implements GameSystem {
     this.path.known = false;
     this.shade.forget();
     this.block();
+    this.heave?.let();
+    this.heave?.update(dt);
+    this.heft.update({ dt, still, lifts: 0, swims: false, out: 1, fear: 0, condition: 1 });
+    this.drain(dt, null, 0);
     this.weather(dt, null);
     const helm = away ? null : (options.handles?.() ?? null);
     if (helm && !still) {
@@ -1447,19 +1502,72 @@ export class FirstPersonKit implements GameSystem {
   }
 
   /** Small jobs that nobody asked for: stowing, and what idle hands do. */
-  private errands(free: boolean): void {
+  private errands(free: boolean, fear: number): void {
     const { services, queued } = this;
     if (!services) return;
     const now = services.clock.elapsed;
-    if (queued && now > queued.until) this.queued = null;
+    if (queued && now > queued.until) this.queued = this.lifts = null;
     else if (queued && free) {
       if (queued.name === 'stow') {
+        if (this.lift(fear)) return;
         this.takeUp();
         this.reach('stow');
         if (this.aimed) this.options.wears?.took(this.aim.toArray(), services.world);
       } else this.play(queued.name);
     }
     if (services.input.wasPressed('lamp')) this.play('temple');
+  }
+
+  /** Take what is heavy with both hands. False when that is not what this is, or no time for it. */
+  private lift(fear: number): boolean {
+    const { lifts, heave, hands, wrist, services } = this;
+    if (!lifts || !heave || !hands) return false;
+    if (wrist?.raise || fear > HURRIED) {
+      this.lifts = null;
+      return false;
+    }
+    const job = hands.job?.name;
+    if (!lifts.ready || (job && !BRIEF.has(job)) || this.byHand?.busy) return true;
+    this.lifts = this.queued = null;
+    this.takeUp();
+    heave.take(lifts, this.masked || this.wet);
+    this.point();
+    if (this.aimed) this.options.wears?.took(this.aim.toArray(), services?.world);
+    return true;
+  }
+
+  /** What weighs on them: something in their hands, and the sea in their suit. */
+  private weigh(dt: number, swims: boolean, still: boolean, fear: number, feet: Vec3 | null): void {
+    const { heft, heave, services, body } = this;
+    const { motion } = body;
+    const deep = feet ? (services?.world?.sampleWater([...feet]).depth ?? 0) : 0;
+    heft.update({
+      ...{ dt, still, swims, fear },
+      lifts: (heave?.load ?? 0) * (1 - 0.5 * motion.wet),
+      out: 1 - clamp(deep / 1.4, 0, 1),
+      condition: services?.survival?.condition ?? 1,
+    });
+    motion.load = still ? 0 : heft.load;
+    motion.sodden = still ? 0 : heft.sodden;
+    motion.runs = swims ? 0 : heft.runs;
+    motion.dip = still ? 0 : (heave?.dip ?? 0);
+  }
+
+  /** What runs off them, and what it leaves on the ground. */
+  private drain(dt: number, feet: Vec3 | null, rain: number): void {
+    const { drips, prints, hands, services, body } = this;
+    if (!hands || !services) return;
+    const { motion } = body;
+    const { camera, heldLight } = services.render;
+    const runs = this.wet ? 0 : motion.runs;
+    camera.updateMatrixWorld();
+    drips.update(dt, this.still ? 0 : runs, hands.arms, camera.matrixWorld, heldLight?.sky);
+    const walks =
+      motion.mode === 'walking' || motion.mode === 'running' || motion.mode === 'crouching';
+    prints?.update({
+      ...{ dt, runs, rain, feet: walks ? feet : null, yaw: camera.rotation.y },
+      ...{ steps: motion.steps, gait: motion.gait, pace: motion.pace },
+    });
   }
 
   /** What the sea has left in their legs. */
@@ -1785,6 +1893,12 @@ export class FirstPersonKit implements GameSystem {
     this.byHand?.forget();
     this.rinse?.dispose();
     this.rinse = null;
+    this.heave?.dispose();
+    this.heave = this.lifts = null;
+    this.drips.dispose();
+    this.prints?.dispose();
+    this.prints = null;
+    if (this.options.heavy) this.services?.render.remove(this.options.heavy.sample);
     this.marks?.dispose();
     if (this.options.supplies) this.services?.render.remove(this.options.supplies.sample);
     this.wrist?.dispose();
