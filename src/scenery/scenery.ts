@@ -1211,7 +1211,17 @@ export class Scenery implements GameSystem {
       const middle = new Vector3(...at);
       const place = this.placeOf(at);
       this.grafts.set(id, {
-        ...{ built: true, x: at[0], z: at[2], place, middle, radius: SQUARE, grown: shown, shown, firm: [] },
+        ...{
+          built: true,
+          x: at[0],
+          z: at[2],
+          place,
+          middle,
+          radius: SQUARE,
+          grown: shown,
+          shown,
+          firm: [],
+        },
         ...{ hollows: null, halos: null, lights: null, solids: [], taken: [] },
         ...{ low: at[1], high: at[1] },
       });

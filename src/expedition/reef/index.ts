@@ -18,7 +18,7 @@ const SOON = 1;
 /** Milliseconds of a frame to spend on working out what grows where. */
 const BUDGET = 1.2;
 /** How much older it has to be before it is drawn again. */
-const STEP = 0.001;
+const STEP = 0.004;
 /** Metres from which nobody can see what grows on a home. */
 const SEEN = 240;
 /** Just past every side of a room. */
