@@ -583,12 +583,15 @@ async function boot(): Promise<void> {
   const interaction = new InteractionSystem(
     undefined,
     () =>
-      builder?.active || !!stroked() || calm.amount > 0.5 || trapped() || vehicles?.active
+      builder?.active || !!stroked() || calm.amount > 0.5 || trapped()
         ? true
-        : // Nothing is scanned from a vehicle, and so not from a chair aboard one either.
-          seat?.taken
-          ? !!cabs?.hands || 'scan'
-          : (cabs?.hands ?? false),
+        : // Nothing is scanned from a vehicle without a scanner of its own, and so not from a chair
+          // aboard one either.
+          vehicles?.active
+          ? !vehicles.scans || 'scan'
+          : seat?.taken
+            ? !!cabs?.hands || 'scan'
+            : (cabs?.hands ?? false),
     () => seat?.aim() ?? cabs?.aim() ?? null,
   );
   const shelfControl =
@@ -1233,6 +1236,7 @@ async function boot(): Promise<void> {
         open(vessel, 'pack');
       },
       away,
+      () => ({ progress: scanning(), spot: interaction.spot }),
     );
     habitats.harbour = vehicles;
     deposits = new Deposits(interaction, kit, still);

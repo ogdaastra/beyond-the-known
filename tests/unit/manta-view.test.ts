@@ -1,8 +1,10 @@
 import {
+  Euler,
   type Material,
   Mesh,
   MeshBasicMaterial,
   type Object3D,
+  Quaternion,
   Raycaster,
   ShaderLib,
   UniformsUtils,
@@ -88,4 +90,28 @@ it('keeps the film on its wings off the hatch, the motors and the stripe', () =>
   // Behind the hatch it starts further out than at the front.
   expect(rows.at(-1)?.[0]).toBeGreaterThan(rows[0]?.[0] ?? Infinity);
   expect(rows.reduce((sum, [from, to]) => sum + to - from, 0)).toBeGreaterThan(50);
+});
+
+it('turns the scanner under its nose to where the pilot looks, and only where there is one', () => {
+  const paint = new MantaPaint();
+  const view = new MantaView({ add: () => undefined, remove: () => undefined }, paint);
+  const eye = view.root.getObjectByName('manta-eye');
+  if (!eye) throw new Error('No scanner');
+  // She lies turned round, so the look has to be read in her own frame.
+  view.root.quaternion.setFromEuler(new Euler(0.2, 2, 0.1, 'YXZ'));
+  const look = new Quaternion().setFromEuler(new Euler(-0.5, 2.7, 0, 'YXZ'));
+  const run = (eye: NonNullable<HullFrame['eye']> | null) => {
+    for (let i = 0; i < 90; i++) view.update(1 / 60, { ...frame, eye });
+  };
+  run(null);
+  expect(eye.visible).toBe(false);
+  run({ look, reading: 0 });
+  expect(eye.visible).toBe(true);
+  view.root.updateMatrixWorld(true);
+  const ball = eye.children.find((part) => part.type === 'Group')?.children[0];
+  if (!ball) throw new Error('Nothing turns');
+  const way = new Vector3(0, 0, -1).transformDirection(ball.matrixWorld);
+  expect(way.angleTo(new Vector3(0, 0, -1).applyQuaternion(look))).toBeLessThan(0.02);
+  view.dispose();
+  paint.dispose();
 });

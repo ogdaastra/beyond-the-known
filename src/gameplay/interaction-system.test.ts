@@ -427,6 +427,47 @@ it('scans nothing from a vehicle, at its controls or in its rooms, but still use
   expect(focused()).toBeNull();
 });
 
+it('offers from a seat only what the scanner can do, as far off as it works, and uses nothing', () => {
+  let busy: false | 'scan' = 'scan';
+  const { system, emit, raycast, wasPressed } = setup(() => busy);
+  // Ore that can be broken off by hand or surveyed, and a door that is nothing to the scanner.
+  let ore = 'Survey ore';
+  system.register(a, 'take', undefined, () => ({ text: 'Take ore', scan: ore }));
+  system.register(b, 'use', undefined, () => ({ text: 'Open' }));
+  raycast.mockImplementation(world(hit(a, 9), null));
+  wasPressed.mockReturnValue(true);
+  system.update();
+  const events = () =>
+    emit.mock.calls.filter(([type]) => type === 'interaction:focus-changed').map(([, e]) => e);
+  expect(events()).toEqual([{ target: a, verb: 'scan', label: 'Survey ore' }]);
+  expect(emit.mock.calls.every(([type]) => type === 'interaction:focus-changed')).toBe(true);
+  expect(system.spot).toEqual([0, 0, -9]);
+
+  // Its words go on changing, and it goes out of range where a find would.
+  ore = 'Survey the rest';
+  system.relabel();
+  expect(events().at(-1)).toEqual({ target: a, verb: 'scan', label: 'Survey the rest' });
+  raycast.mockImplementation(world(hit(a, 11), null));
+  system.update();
+  expect(events().at(-1)).toEqual({ target: null, verb: null });
+  expect(system.spot).toBeNull();
+  const said = emit.mock.calls.length;
+  raycast.mockImplementation(world(hit(b, 2), null));
+  system.update();
+  expect(emit).toHaveBeenCalledTimes(said);
+
+  // Once they stand, the same ore is taken by hand, and only from close by.
+  raycast.mockImplementation(world(hit(a, 2), null));
+  system.update();
+  busy = false;
+  wasPressed.mockReturnValue(false);
+  system.update();
+  expect(events().at(-1)).toMatchObject({ target: a, verb: 'take', label: 'Take ore' });
+  raycast.mockImplementation(world(hit(a, 9), null));
+  system.update();
+  expect(events().at(-1)).toMatchObject({ target: null });
+});
+
 it('offers no key for something that does its work by itself', () => {
   const { system, emit, wasPressed } = setup();
   let works = true;

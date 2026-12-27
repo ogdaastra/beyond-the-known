@@ -15,6 +15,8 @@ export interface Readings {
   readonly pitch: number;
   readonly roll: number;
   readonly lights: boolean;
+  /** How far a scan has got, from 0 to 1, or null on a hull without a scanner. */
+  readonly scan: number | null;
   /** Whole seconds since the last swell, from 0 to 11, and whether the wings are riding one. */
   readonly second: number;
   readonly riding: boolean;
@@ -60,6 +62,7 @@ export class HelmScreen {
       now.pitch.toFixed(2),
       now.roll.toFixed(2),
       now.lights,
+      now.scan?.toFixed(1),
       now.second,
       now.riding,
       now.state,
@@ -157,7 +160,7 @@ export class HelmScreen {
         ['HULL', now.hull],
       ] as const
     ).entries()) {
-      const y = 74 + i * 72;
+      const y = 74 + i * 62;
       const low = value < 0.25;
       text(name, 292, y, 17, faint);
       text(`${String(Math.ceil(value * 100))}%`, 406, y + 2, 24, low ? warn : ink, 'right');
@@ -165,6 +168,11 @@ export class HelmScreen {
         c.fillStyle = cell < value * 10 ? (low ? warn : ink) : '#123238';
         c.fillRect(292 + cell * 11.6, y + 14, 9, 18);
       }
+    }
+    if (now.scan !== null) {
+      const busy = now.scan > 0;
+      const words = busy ? `SCAN ${String(Math.round(now.scan * 10) * 10)}%` : 'SCANNER';
+      text(words, 406, 190, 17, busy ? warn : ink, 'right');
     }
     text(now.lights ? 'LAMPS ON' : 'LAMPS OFF', 406, 212, 17, now.lights ? ink : faint, 'right');
 

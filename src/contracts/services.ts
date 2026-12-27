@@ -546,6 +546,8 @@ export interface SkyService {
   readonly front: number;
   /** How far the edge of the front has gone over the player, from 0 to 1. */
   readonly over?: number;
+  /** From 0 to 1 through the lull before a storm, when animals know of it, and 1 until it is over. */
+  readonly omen?: number;
   /** Light inside a front that is still coming: where along it, how wide and how strong. */
   readonly glow?: { readonly along: number; readonly wide: number; readonly light: number };
   /** The next weather, once there are signs of it in the sky. Fair weather is not announced. */

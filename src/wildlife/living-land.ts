@@ -142,6 +142,7 @@ export class LivingLand implements GameSystem {
       mist: 0,
       morning: 0,
       gale: 0,
+      omen: 0,
       wind: [0, 0, 0],
       time: 0,
       pulse: 0,
@@ -313,6 +314,7 @@ export class LivingLand implements GameSystem {
       sky?.phase === 'dawn' || (sky?.seconds ?? 999) < 240 ? 1 - ease(high, 0.2, 0.4) : 0;
     const wind = sky?.wind ?? 0.2;
     land.gale = Math.max(ease(wind, 0.42, 0.85), 0.85 * land.wet, 0.8 * (sky?.front ?? 0));
+    land.omen = sky?.omen ?? 0;
     const [wx, wz] = sky?.drift ?? [0.6, 0.8];
     land.wind = [wx * wind * 5, 0, wz * wind * 5];
     land.time = this.time.value;
@@ -537,11 +539,13 @@ export class LivingLand implements GameSystem {
     for (const one of flock.each) {
       const { position: p } = one;
       const off = flat(p, eye);
-      if (off > far.soars) continue;
+      if (off > far.soars || one.mood === 'gone') continue;
       const ground = land.floor(p[0], p[2]);
       const high = p[1] - Math.max(0, ground ?? 0);
       if (one.low && ground !== null && ground > 0 && high < 14) overhead.push(p);
       if (one.cry && off < 90) this.sing('kite_call', p, 70);
+      // Nothing of it reaches far down.
+      if (one.shrieks && off < 260 && eye[1] > -8) this.sing('kite_panic', p, 70);
       if (one.fled) this.alarm(p, 34);
       herd?.put(shown++, one, 0.1 + 0.55 * day, one.fold > 0.02 ? one.fold : -one.flap);
       this.sightings.get('soars')?.consider(p, 1.3);
