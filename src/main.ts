@@ -1009,6 +1009,7 @@ async function boot(): Promise<void> {
           () => audio.speakers(),
           (call) => whistling?.blown(call),
           () => clock.paused,
+          () => audio.worn,
           new HeardVoice({
             desk: (context) => audio.aside(context),
             accompany: (echoing) => ears?.accompany(echoing),
