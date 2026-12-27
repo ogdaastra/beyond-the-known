@@ -30,7 +30,7 @@ import { Headlights } from './headlights';
 import type { Fixture } from './moving-room';
 import { nameplate } from './nameplate';
 import { FACE } from './pilot-figure';
-import { BODY, LAMPS, RADIUS, Strider, type Pose, type Wheel } from './strider';
+import { BODY, BUMPER, LAMPS, RADIUS, Strider, type Pose, type Wheel } from './strider';
 import { Course, type Ending } from './strider-course';
 import {
   AISLE,
@@ -586,18 +586,7 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
     this.jolted -= dt;
     if (motion.knock > 2 && this.jolted <= 0) {
       this.jolted = 0.6;
-      this.cue(motion.harm > 0 ? 'hull_bump' : 'rover_jolt');
-    }
-    if (motion.harm > 0 && !vessel.broken) {
-      const left = vessel.hull - motion.harm;
-      vessel.hull = Math.max(0, left);
-      if (left <= 0) {
-        this.cue('hull_breach');
-        this.notify(
-          `The ${vessel.name}'s frame has given way. It will still limp home. Seal paste on its side mends it.`,
-        );
-        this.tell(vessel, 'disabled');
-      } else this.warn('knock', true, false, 'That hurt the frame. Slow down over rough ground.');
+      this.cue(motion.knock > BUMPER ? 'hull_bump' : 'rover_jolt');
     }
     if (motion.righting && !righting) {
       this.cue('rover_arms', manned ? null : vessel.position);

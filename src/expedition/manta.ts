@@ -69,7 +69,7 @@ const TURN = 1.45;
 /** How far the pilot can look round before the hull has to follow. */
 const NECK = 1.15;
 export const PITCH = 0.95;
-/** Speed lost in one knock that the hull shrugs off, in metres per second. */
+/** Speed lost in a touch that is too light to be heard, in metres per second. */
 const BUMPER = 2.4;
 
 /**
@@ -335,7 +335,7 @@ export class Manta {
     v[2] *= 1 - SLAP;
   }
 
-  /** Something solid was in the way. Returns the share of the hull that the knock costs. */
+  /** Something solid was in the way. Returns how hard the knock was, where 1 is as hard as can be. */
   meet(asked: Vec3, applied: Vec3): number {
     let lost = 0;
     for (const i of [0, 1, 2] as const) {

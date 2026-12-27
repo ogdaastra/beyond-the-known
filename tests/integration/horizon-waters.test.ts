@@ -19,7 +19,7 @@ const BAY: Vec3 = [-30, 0, -60];
 const BEAM = 2 * Math.max(...sections.map(({ half }) => half));
 
 const { west: WEST, north: NORTH, wide: WIDE, deep: DEEP } = CHARTED;
-const traits: VoyageTraits = { depth: 340, speed: 9, drain: 0.5, noise: 1, wear: 1 };
+const traits: VoyageTraits = { depth: 340, speed: 9, drain: 0.5, noise: 1 };
 const on = { drive: true, pumps: true, sound: true, aboard: true };
 const helm = (forward: number, right = 0, rise = 0): Helm => ({
   ...{ forward, right, rise, fast: false, quiet: false },
@@ -194,10 +194,13 @@ function passage(from: Vec3, to: Vec3): readonly (readonly [x: number, z: number
   return way;
 }
 
+/** Metres a second over what her fenders take in a touch that nobody would call a knock. */
+const blow = (ship: Horizon) => Math.max(0, ship.knock - 2.2);
+
 /**
  * Somebody at the wheel who looks a length ahead, slows down for a bend and turns on the spot for a
  * sharp one. Between rocks she goes at half speed while she is up in the waves. Where there is no room
- * to turn she is taken out stern first. Returns the harm.
+ * to turn she is taken out stern first. Returns how hard she struck.
  */
 function sail(ship: Horizon, way: readonly (readonly [number, number])[], depth = 0): number {
   let [harm, next, backing] = [0, 0, false];
@@ -225,17 +228,17 @@ function sail(ship: Horizon, way: readonly (readonly [number, number])[], depth 
     if (depth > 0) rise = Math.abs(deeper) > 1 ? clamp(-deeper / 8) : 0;
     const how = helm(forward, clamp(6 * ship.spin.y - 2.2 * error), rise);
     ship.step(1 / 60, how, traits, on);
-    harm += ship.harm;
+    harm += blow(ship);
   }
   const at = ship.position.toArray().map(Math.round).join(', ');
   throw new Error(`She lies at ${at}, ${off(last).toFixed(0)} m from where she was going`);
 }
-/** Nobody at the wheel for a while: she comes to a stand, or lies to her anchor. Returns the harm. */
+/** Nobody at the wheel for a while: she comes to a stand, or lies to her anchor. Returns how hard she struck. */
 function wait(ship: Horizon, seconds: number): number {
   let harm = 0;
   for (let i = 0; i < seconds * 60; i++) {
     ship.step(1 / 60, null, traits, on);
-    harm += ship.harm;
+    harm += blow(ship);
   }
   return harm;
 }
@@ -298,7 +301,7 @@ describe('where the Horizon can go', { timeout: 60_000 }, () => {
     let harm = wait(ship, 50);
     for (let i = 0; i < 300 * 60 && ship.clearance > 0.6; i++) {
       ship.step(1 / 60, helm(0, 0, -1), traits, on);
-      harm += ship.harm;
+      harm += blow(ship);
     }
     expect(harm).toBe(0);
     // A bump in the bed can hold up one end of her.
@@ -317,7 +320,7 @@ describe('where the Horizon can go', { timeout: 60_000 }, () => {
     let harm = 0;
     for (let i = 0; i < 60 * 60; i++) {
       ship.step(1 / 60, helm(1), traits, on);
-      harm += ship.harm;
+      harm += blow(ship);
     }
     // She begins metres deep in it. A scratch on the way out is none of the pilot's doing.
     expect(harm).toBeLessThan(0.01);

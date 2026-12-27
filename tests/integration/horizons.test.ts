@@ -425,6 +425,15 @@ it('bursts out of the water where the sea is open, and always comes down again',
   expect(game.vessel(2).hull).toBe(1);
 }, 30_000);
 
+it('takes no harm from running a Manta into the rock at full speed, again and again', () => {
+  const game = alone([30, -4, -60], -WEST, { hull: 0.4 });
+  for (let i = 0; i < 6; i++) {
+    game.run(4, ['move_forward', 'sprint']);
+    game.run(2, ['move_back']);
+  }
+  expect(game.vessel(2)).toMatchObject({ hull: 0.4, leak: 0 });
+}, 30_000);
+
 it('gives a Manta back to the sea that an older game left on land, with or without its pilot', () => {
   const [x, z] = [-128, -60];
   const land = ground.heightAt(x, z) ?? 0;
