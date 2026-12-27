@@ -111,14 +111,15 @@ function grip(s: Smith, tint: Finish, at: Triple): void {
   ]);
 }
 /** A stand for a tool whose nose would tip it over. */
-const cradle = (s: Smith, xs: readonly number[], high: number) => {
-  for (const x of xs) {
-    s.box(slate, [0.5, high, 0.5], [x, high / 2, 0], undefined, 0.14);
-    s.box(slate, [0.6, 0.5, 2.4], [x, high, 0], undefined, 0.2);
-  }
-  const [a, b] = [Math.min(...xs), Math.max(...xs)];
-  s.box(navy, [b - a + 2.4, 0.5, 3], [(a + b) / 2, 0.25, 0], undefined, 0.2);
-};
+const cradle = (s: Smith, xs: readonly number[], high: number) =>
+  s.part('stand', () => {
+    for (const x of xs) {
+      s.box(slate, [0.5, high, 0.5], [x, high / 2, 0], undefined, 0.14);
+      s.box(slate, [0.6, 0.5, 2.4], [x, high, 0], undefined, 0.2);
+    }
+    const [a, b] = [Math.min(...xs), Math.max(...xs)];
+    s.box(navy, [b - a + 2.4, 0.5, 3], [(a + b) / 2, 0.25, 0], undefined, 0.2);
+  });
 
 export const tools: Models = {
   itm_survey_pick: [0.36, laid(surveyPick)],
@@ -625,8 +626,10 @@ export const lamps: Models = {
         ]);
         s.ring(gold, 1.2, 0.12);
       });
-      s.box(navy, [6, 0.9, 3], [0, 0.45, -0.1], undefined, 0.35);
-      s.box(brass, [1.5, 1.4, 1.1], [0, 1.1, 0.1], undefined, 0.25);
+      s.part('stand', () => {
+        s.box(navy, [6, 0.9, 3], [0, 0.45, -0.1], undefined, 0.35);
+        s.box(brass, [1.5, 1.4, 1.1], [0, 1.1, 0.1], undefined, 0.25);
+      });
     },
   ],
 };

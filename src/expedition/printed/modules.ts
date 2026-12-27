@@ -513,7 +513,7 @@ const strider: Models = {
           s.ring(i % 2 ? rubber(0x1c262d) : gloss(0xffc46b), 1.6, 0.36);
         });
       s.rod(steel, 0.4, 5, [-5.7, 2.5, 2.6]);
-      s.box(dark, [12, 0.5, 6.4], [-0.6, 0.2, 0.6], undefined, 0.2);
+      s.part('stand', () => s.box(dark, [12, 0.5, 6.4], [-0.6, 0.2, 0.6], undefined, 0.2));
     },
   ],
 };
@@ -672,8 +672,10 @@ const manta: Models = {
           ]);
         }
       });
-      s.box(dark, [9, 0.9, 4], [0, 0.45, 0.4], undefined, 0.35);
-      s.both(() => s.rod(steel, 0.35, 5.4, [3.8, 2.8, -2.2], [0.1, 0, 0]));
+      s.part('stand', () => {
+        s.box(dark, [9, 0.9, 4], [0, 0.45, 0.4], undefined, 0.35);
+        s.both(() => s.rod(steel, 0.35, 5.4, [3.8, 2.8, -2.2], [0.1, 0, 0]));
+      });
     },
   ],
   itm_long_cell: [
@@ -1271,7 +1273,7 @@ const atlas: Models = {
         ]);
         s.rod(light(0x8fe6ff, 0.9), 0.9, 0.2, [2.7, 1.5, 0]);
       });
-      s.box(dark, [10, 0.7, 5.4], [0, 0.35, 0], undefined, 0.3);
+      s.part('stand', () => s.box(dark, [10, 0.7, 5.4], [0, 0.35, 0], undefined, 0.3));
     },
   ],
   itm_deep_frame: [
@@ -1628,8 +1630,10 @@ const horizon: Models = {
         );
       });
       s.rod(steel, 0.6, 4, [0, 5.4, -2.4], [HALF - 0.3, 0, 0]);
-      s.box(slate, [2.4, 6, 1.8], [0, 3.2, -3.4], [0.05, 0, 0], 0.4);
-      s.box(dark, [7, 0.8, 5.4], [0, 0.4, -2], undefined, 0.3);
+      s.part('stand', () => {
+        s.box(slate, [2.4, 6, 1.8], [0, 3.2, -3.4], [0.05, 0, 0], 0.4);
+        s.box(dark, [7, 0.8, 5.4], [0, 0.4, -2], undefined, 0.3);
+      });
     },
   ],
   itm_heavy_plating: [
@@ -1741,7 +1745,7 @@ const horizon: Models = {
         });
       });
       s.box(slate, [5, 1.4, 3.4], [0, 0.9, 0], undefined, 0.4);
-      s.box(dark, [9, 0.7, 5], [0, 0.35, 0], undefined, 0.3);
+      s.part('stand', () => s.box(dark, [9, 0.7, 5], [0, 0.35, 0], undefined, 0.3));
     },
   ],
   itm_pressure_ribs: [

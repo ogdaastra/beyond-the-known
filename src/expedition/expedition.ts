@@ -156,6 +156,8 @@ export class Expedition {
   readonly scanned = new Set<string>();
   private readonly credited = new Map<string, number>();
   readonly pack: Inventory;
+  /** Told of whatever they throw out, by whoever lets it lie somewhere. */
+  letGo: ((what: Stack) => void) | null = null;
   readonly craft: Bench;
   readonly worn = new Map<EquipmentSlot, string>();
   /** What they wear for their hands, but do not have in them now: it is on the belt. */
@@ -855,7 +857,17 @@ export class Expedition {
 
   discard(index: number): void {
     const dropped = this.pack.takeFrom(index);
-    if (dropped) this.changed(dropped.item, -dropped.count, 'discarded');
+    if (!dropped) return;
+    this.changed(dropped.item, -dropped.count, 'discarded');
+    this.letGo?.(dropped);
+  }
+
+  /** Something that lay about, with as many of it as there is room for. Says how many that were. */
+  pickUp(item: string, count: number, charge?: number): number {
+    const taken = this.pack.addUpTo(item, count, charge);
+    if (taken) this.changed(item, taken, 'gathered');
+    else this.bus.emit('inventory:full', { item: itemId(item) });
+    return taken;
   }
 
   stow(index: number, bench: Bench, count?: number): number {

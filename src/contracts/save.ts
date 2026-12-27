@@ -26,6 +26,7 @@ export type SaveSectionKey =
   | 'lines'
   | 'bellows'
   | 'bonds'
+  | 'lost'
   | 'photos';
 
 export interface SaveSection {

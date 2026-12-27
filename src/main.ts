@@ -135,6 +135,8 @@ import { Waysides } from './expedition/wayside';
 import { Fragments } from './expedition/fragments';
 import { ItemFeed } from './expedition/item-feed';
 import { Keepsakes } from './expedition/keepsakes';
+import { LettingGo } from './expedition/letting-go';
+import { LostGoods } from './expedition/lost-goods';
 import { Outing } from './expedition/outing';
 import { HULL, type Vessel } from './expedition/fleet';
 import { OutingSystem } from './expedition/outing-system';
@@ -190,6 +192,7 @@ import {
   FarLife,
   LivingLand,
   LivingSea,
+  LostLife,
   NightLife,
   Veils,
   drawable,
@@ -284,6 +287,7 @@ declare global {
       windowLife?: WindowLife;
       slopeLife?: SlopeLife;
       nightLife?: NightLife;
+      lostLife?: LostLife;
       scenery?: Scenery;
       reefs?: Reefs;
     };
@@ -2035,6 +2039,30 @@ async function boot(): Promise<void> {
     );
     persistence.register(openLife.bonds.saveProvider());
     tenants = new Tenants(sea, openLife);
+    const lost =
+      kit &&
+      new LostLife(
+        {
+          watch,
+          goods: new LostGoods(kit, render, content.bundle.deposits ?? []),
+          accept: (id, site, name) =>
+            interaction.register(id, 'use', site, () => ({ text: 'Take it', name: name() })),
+        },
+        sea,
+      );
+    if (kit && lost && decoys) {
+      persistence.register(lost.things.saveProvider());
+      openLife.present.left = (item, at) => {
+        lost.lose({ item, count: 1 }, at, at);
+      };
+      systems.push(
+        new LettingGo(kit, lost, decoys, () =>
+          habitats?.here() || vehicles?.piloted || cabs?.aboard
+            ? render.camera.position.toArray()
+            : null,
+        ),
+      );
+    }
     const giants = new GiantLife(senses, sea);
     const slopes = new SlopeLife(senses, sea);
     const depths = soundingLife(senses, sea.sea);
@@ -2098,6 +2126,7 @@ async function boot(): Promise<void> {
       giants,
       slopes,
       new NightLife(senses, sea),
+      ...(lost ? [lost] : []),
       new Dealings(senses, sea, openLife, giants, slopes, shore),
       ...(habitats
         ? [
@@ -2311,6 +2340,7 @@ async function startScene(
     const windowLife = systems.find((system) => system instanceof WindowLife);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const nightLife = systems.find((system) => system instanceof NightLife);
+    const lostLife = systems.find((system) => system instanceof LostLife);
     const hitch = systems.find((system) => system instanceof Hitch);
     const bellLines = systems.find((system) => system instanceof BellLines);
     const bellows = systems.find((system) => system instanceof Bellows);
@@ -2336,6 +2366,7 @@ async function startScene(
       ...(windowLife && { windowLife }),
       ...(slopeLife && { slopeLife }),
       ...(nightLife && { nightLife }),
+      ...(lostLife && { lostLife }),
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),
       ...(snapper && { snapper }),
