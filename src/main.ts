@@ -204,6 +204,7 @@ import {
   SlopeLife,
   Song,
   Tenants,
+  FretLife,
   WindowLife,
   OpenLife,
   FarLife,
@@ -312,6 +313,7 @@ declare global {
       giantLife?: GiantLife;
       dealings?: Dealings;
       windowLife?: WindowLife;
+      fretLife?: FretLife;
       slopeLife?: SlopeLife;
       nightLife?: NightLife;
       mimics?: Mimics;
@@ -1674,7 +1676,7 @@ async function boot(): Promise<void> {
       knock: (harm) => {
         kit.survival.knock(harm);
       },
-      shout: () => diver?.shout(),
+      shout: (seconds) => diver?.shout(seconds),
     });
     const rescue: Rescue = {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
@@ -1956,6 +1958,7 @@ async function boot(): Promise<void> {
       sun: () => (sky ? { way: sky.sun, glare: lids?.dazzled ?? 0 } : null),
       stowaway: () => vehicles?.stowaway ?? null,
       hulls: (from, way, metres) => vehicles?.felt(from, way, metres) ?? null,
+      glass: (from, way, metres) => habitats?.felt(from, way, metres) ?? null,
       winces: () => {
         lids?.wince();
         head.startle(0.4);
@@ -2366,6 +2369,17 @@ async function boot(): Promise<void> {
       openLife.letGo();
       vehicles?.letGo();
     };
+    const peepers =
+      habitats &&
+      new WindowLife(
+        {
+          watch,
+          outlook: () => habitats.outlook,
+          seat: () => seat?.eyes ?? null,
+          torch: () => !!gear.shining,
+        },
+        ...([sea, openLife, giants, slopes] as const),
+      );
     systems.push(
       calm,
       scanner,
@@ -2390,16 +2404,30 @@ async function boot(): Promise<void> {
       riders,
       ...(lost ? [lost] : []),
       new Dealings(senses, sea, openLife, giants, slopes, shore),
-      ...(habitats
+      ...(habitats && peepers
         ? [
-            new WindowLife(
+            peepers,
+            new FretLife(
               {
                 watch,
                 outlook: () => habitats.outlook,
-                seat: () => seat?.eyes ?? null,
-                torch: () => !!gear.shining,
+                hand: () => {
+                  const palm = hands?.onGlass;
+                  if (!palm) return null;
+                  const { at, normal, points, side } = palm;
+                  return {
+                    at: at.toArray(),
+                    out: [-normal.x, -normal.y, -normal.z],
+                    points: points.toArray(),
+                    which: side,
+                  };
+                },
+                stay: (seconds) => {
+                  hands?.leaveOnGlass(seconds);
+                },
+                taken: () => !!peepers.caller || !!peepers.passer,
               },
-              ...([sea, openLife, giants, slopes] as const),
+              sea,
             ),
           ]
         : []),
@@ -2603,6 +2631,7 @@ async function startScene(
     const giantLife = systems.find((system) => system instanceof GiantLife);
     const dealings = systems.find((system) => system instanceof Dealings);
     const windowLife = systems.find((system) => system instanceof WindowLife);
+    const fretLife = systems.find((system) => system instanceof FretLife);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const nightLife = systems.find((system) => system instanceof NightLife);
     const mimics = systems.find((system) => system instanceof Mimics);
@@ -2640,6 +2669,7 @@ async function startScene(
       ...(handPrints && { handPrints }),
       ...(dealings && { dealings }),
       ...(windowLife && { windowLife }),
+      ...(fretLife && { fretLife }),
       ...(slopeLife && { slopeLife }),
       ...(nightLife && { nightLife }),
       ...(mimics && { mimics }),

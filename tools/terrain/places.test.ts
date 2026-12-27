@@ -212,6 +212,8 @@ it('gives every animal of the sea real water to live in', () => {
       continue;
     // They live wherever the hull is that they swim along with.
     if (habit === 'rides_along') continue;
+    // It has no place of its own, and comes to whatever window has a hand on it.
+    if (habit === 'touches_glass') continue;
     const places = [...grounds.map(({ at }) => at), ...round, ...rounds.flat()];
     expect(places.length, `${id} lives somewhere`).toBeGreaterThan(0);
     for (const [x, y, z] of places) {

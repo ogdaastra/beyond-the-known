@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "basin_palmfin",
+  "name": "Nervous wreck",
+  "regions": ["arrival_basin", "submerged_ruins", "drowned_expanse", "the_fracture", "silent_city"],
+  "scanDiscovery": "basin_nervous_wrecks",
+  "habit": "touches_glass",
+  "spoilerTier": 1
+}
