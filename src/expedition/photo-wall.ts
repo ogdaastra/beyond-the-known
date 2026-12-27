@@ -1,5 +1,6 @@
 import {
   Group,
+  MathUtils,
   Mesh,
   Vector3,
   Matrix4,
@@ -16,12 +17,11 @@ import {
   type GameSystem,
   type InteractionVerb,
   type MovementMode,
+  type Sight,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
 import { MENU } from '../core';
-import type { Sight } from '../player/hands';
-import { clamp } from '../player/springs';
 import { BEAT } from './bellows';
 import type { Darkroom, Loan } from './darkroom';
 import type { Expedition } from './expedition';
@@ -333,7 +333,9 @@ export class PhotoWall implements GameSystem {
     if (this.shown) held.looks -= dt;
     // Before a wall it is the wall that they look at.
     const up = held.looks > 0 && !this.place;
-    this.lift = homes.still() ? Number(up) : clamp(this.lift + (up ? dt / 0.5 : -dt / 0.45), 0, 1);
+    this.lift = homes.still()
+      ? Number(up)
+      : MathUtils.clamp(this.lift + (up ? dt / 0.5 : -dt / 0.45), 0, 1);
   }
 
   // --------------------------------------------------------------------------- On the walls
@@ -555,7 +557,7 @@ export class PhotoWall implements GameSystem {
     if (!services || services.clock.paused) return;
     const now = services.clock.elapsed;
     for (const [id, { at, grown }] of this.born) {
-      grown.value = clamp(BEGUN + ((now - at) / GROWS) * (1 - BEGUN), 0, 1);
+      grown.value = MathUtils.clamp(BEGUN + ((now - at) / GROWS) * (1 - BEGUN), 0, 1);
       if (grown.value === 1) this.born.delete(id);
     }
     if (this.check !== Infinity) {

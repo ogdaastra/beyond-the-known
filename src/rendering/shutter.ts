@@ -21,8 +21,11 @@ export function framed(high: number, aspect: number): readonly [wide: number, hi
 export function createShutter() {
   const target = picture(false);
   target.setSize(...PHOTO);
-  let asked: { readonly share: number; done(result: Photograph | null): void }[] = [];
+  let asked: { readonly share: number; readonly done: (result: Photograph | null) => void }[] = [];
   let gone = false;
+  const refuse = () => {
+    for (const { done } of asked.splice(0)) done(null);
+  };
   return {
     get wanted() {
       return asked.length > 0;
@@ -65,12 +68,10 @@ export function createShutter() {
       }
     },
     /** There is nothing to keep a picture of. */
-    refuse(): void {
-      for (const { done } of asked.splice(0)) done(null);
-    },
+    refuse,
     dispose(): void {
       gone = true;
-      this.refuse();
+      refuse();
       target.dispose();
     },
   };

@@ -1,5 +1,5 @@
+import { MathUtils } from 'three';
 import type { Photograph, Vec3 } from '../contracts';
-import { clamp } from '../player/springs';
 
 /** Where a beat came from, seen by the camera: +X to the right, +Y up, and what it looks at is -Z. */
 export interface Rings {
@@ -24,7 +24,7 @@ export function ringsAt({ from: [x, y, z], tall }: Rings): readonly [x: number, 
   const [across, up] = [x / ahead / (2 * tall), y / ahead / (2 * tall)];
   const far = Math.hypot(across, up);
   const least = z > 0 ? 3 : 0;
-  const scale = far < 1e-6 ? 0 : clamp(far, least, 6) / far;
+  const scale = far < 1e-6 ? 0 : MathUtils.clamp(far, least, 6) / far;
   return [across * scale, up * scale];
 }
 

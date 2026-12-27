@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { SaveSectionProvider, Vec3 } from '../contracts';
-import { pictureName, type PictureStore } from '../persistence/pictures';
+import type { PictureStore, SaveSectionProvider, Vec3 } from '../contracts';
+import { pictureName } from '../core';
 
 /** Pictures on one roll. */
 export const ROLL = 24;

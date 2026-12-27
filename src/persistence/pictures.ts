@@ -1,15 +1,6 @@
 import { z } from 'zod';
-
-/**
- * Pictures that were taken, by their names. They lie beside the saves and not in them: every save is
- * read and checked as a whole, and a picture is as large as all the rest of it.
- */
-export interface PictureStore {
-  read(name: string): Promise<Blob | undefined>;
-  write(name: string, picture: Blob): Promise<void>;
-  names(): Promise<string[]>;
-  remove(names: readonly string[]): Promise<void>;
-}
+import type { PictureStore } from '../contracts';
+import { pictureTime } from '../core';
 
 /** For tests, and for a browser that gives no storage. They last until the page is closed. */
 export class MemoryPictures implements PictureStore {
@@ -81,14 +72,6 @@ export class IndexedPictures implements PictureStore {
   }
 }
 
-/** Letters and digits: when it was taken, and something that no other one has. */
-export const pictureName = (now = Date.now(), chance = Math.random()): string =>
-  `${now.toString(36)}-${Math.floor(chance * 36 ** 6)
-    .toString(36)
-    .padStart(6, '0')}`;
-/** When a picture was taken, by its name. */
-const takenAt = (name: string): number => parseInt(name.split('-')[0] ?? '', 36) || 0;
-
 const rollSchema = z.object({
   sections: z.object({
     photos: z.object({ data: z.object({ photos: z.array(z.object({ picture: z.string() })) }) }),
@@ -114,7 +97,7 @@ export async function sweepPictures(
 ): Promise<number> {
   const kept = new Set(saves.flatMap((json) => namesIn(JSON.parse(json))));
   const old = (await store.names()).filter(
-    (name) => !kept.has(name) && now - takenAt(name) > FRESH,
+    (name) => !kept.has(name) && now - pictureTime(name) > FRESH,
   );
   await store.remove(old);
   return old.length;

@@ -31,10 +31,10 @@
   grid-template-columns: repeat(auto-fill, minmax(5.6em, 1fr));
   gap: 0.4em;
 }
-.kit-menu .photo-cell {
+.kit-menu .kit-cell.photo-cell {
   display: grid;
   place-items: center;
-  aspect-ratio: auto;
+  height: auto;
   padding: 0.4em;
 }
 .photo-cell > .item-icon.photo-icon {
@@ -44,8 +44,7 @@
   display: block;
   & > .item-icon.photo-icon {
     box-sizing: border-box;
-    width: 100%;
-    max-height: none;
+    width: min(100%, 46vh);
     margin-bottom: 0.5em;
     border-width: 0.4em 0.4em 1.1em;
   }

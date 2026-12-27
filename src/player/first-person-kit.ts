@@ -24,6 +24,7 @@ import {
   type Unsubscribe,
   type Vec2,
   type Vec3,
+  type Sight,
 } from '../contracts';
 import type { Snare } from './fingertrap';
 import { Body, type BodyMotion } from './body';
@@ -33,7 +34,7 @@ import { DriveScreen } from './drive-screen';
 import { Feeler } from './feeler';
 import { makeFieldKit } from './field-kit';
 import { findShape } from './finds';
-import { Hands, type Controls, type Sight, type WorkStyle } from './hands';
+import { Hands, type Controls, type WorkStyle } from './hands';
 import { cell, flask, Instruments } from './instruments';
 import { Legs } from './legs';
 import type { PlayerMotion } from './momentum';

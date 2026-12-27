@@ -1,4 +1,5 @@
 import {
+  MathUtils,
   CanvasTexture,
   CircleGeometry,
   CylinderGeometry,
@@ -15,14 +16,13 @@ import {
   SYSTEM_ORDER,
   audioCueId,
   type GameServices,
+  type Sight,
   type GameSystem,
   type InputAction,
   type MovementMode,
   type Vec3,
 } from '../contracts';
 import { MENU, keyName } from '../core';
-import type { Sight } from '../player/hands';
-import { clamp, drift, smooth, Spring } from '../player/springs';
 import { develop, type Rings } from './develop';
 import type { Expedition } from './expedition';
 import { clock, ROLL, type Photo, type Photos } from './photos';
@@ -86,6 +86,20 @@ function dialFace(): CanvasTexture | null {
   return face;
 }
 
+/** Something on a spring of its own, which goes past where it should be before it comes to rest. */
+class Loose {
+  value = 0;
+  private speed = 0;
+  set(value: number): void {
+    this.value = value;
+    this.speed = 0;
+  }
+  step(dt: number, to: number, rate: number, damping: number): void {
+    this.speed += ((to - this.value) * rate * rate - 2 * damping * rate * this.speed) * dt;
+    this.value += this.speed * dt;
+  }
+}
+
 /** The camera as it is held, with what moves on it. */
 class Model {
   readonly root = new Group();
@@ -96,8 +110,8 @@ class Model {
     new MeshBasicMaterial({ color: 0xf4ffe0, transparent: true, opacity: 0.8 }),
   );
   private readonly face: CanvasTexture | null;
-  private readonly level = new Spring();
-  private readonly turned = new Spring();
+  private readonly level = new Loose();
+  private readonly turned = new Loose();
 
   constructor(part: (name: DrawnName) => Mesh) {
     this.root.name = 'snapper';
@@ -126,18 +140,19 @@ class Model {
 
   /** `tilt` is how far it is off level, or is swung round, from -1 to 1. */
   move(dt: number, still: boolean, wind: number, left: number, tilt: number, now: number): void {
-    this.lever.rotation.y = -0.6 - 1.9 * smooth(wind);
+    this.lever.rotation.y = -0.6 - 1.9 * MathUtils.smoothstep(wind, 0, 1);
     const to = (left / (ROLL + 1)) * 2 * Math.PI;
     if (still) {
       this.turned.set(to);
       this.level.set(0);
     } else {
       this.turned.step(dt, to, 14, 0.6);
-      this.level.step(dt, clamp(tilt, -1, 1), 9, 0.35);
+      this.level.step(dt, MathUtils.clamp(tilt, -1, 1), 9, 0.35);
     }
     this.dial.rotation.y = this.turned.value;
     this.bubble.position.x =
-      0.011 * clamp(this.level.value, -1, 1) + (still ? 0 : 0.0006 * drift(now * 0.9, 71));
+      0.011 * MathUtils.clamp(this.level.value, -1, 1) +
+      (still ? 0 : 0.0004 * (Math.sin(now * 0.9) + Math.sin(now * 1.46 + 2)));
   }
 
   dispose(): void {
@@ -257,7 +272,7 @@ export class Snapper implements GameSystem {
       sight: {
         ...{ lift: this.lift, finder: FINDER, far, grips: GRIPS, thick: GRIP.thick },
         press: this.since < 0.2 ? 1 : 0,
-        wind: clamp((this.since - from) / (to - from), 0, 1) % 1,
+        wind: MathUtils.clamp((this.since - from) / (to - from), 0, 1) % 1,
       },
     };
   }
@@ -350,7 +365,9 @@ export class Snapper implements GameSystem {
     const still = scenery.still();
     const runs = input.isDown('sprint') && input.amount('move_forward') > 0.2;
     const up = this.shown && !runs;
-    this.lift = still ? Number(up) : clamp(this.lift + (up ? dt / 0.42 : -dt / 0.34), 0, 1);
+    this.lift = still
+      ? Number(up)
+      : MathUtils.clamp(this.lift + (up ? dt / 0.42 : -dt / 0.34), 0, 1);
 
     const before = this.since;
     this.since += dt;
@@ -368,7 +385,7 @@ export class Snapper implements GameSystem {
     const { y } = render.camera.rotation;
     const spin = dt > 0 ? Math.atan2(Math.sin(y - this.yaw), Math.cos(y - this.yaw)) / dt : 0;
     this.yaw = y;
-    const wind = clamp((this.since - WINDS[0]) / (WINDS[1] - WINDS[0]), 0, 1) % 1;
+    const wind = MathUtils.clamp((this.since - WINDS[0]) / (WINDS[1] - WINDS[0]), 0, 1) % 1;
     this.model?.move(dt, still, wind, this.photos.left, -spin * 0.35, clock.elapsed);
   }
 

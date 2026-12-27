@@ -32,8 +32,10 @@ interface Held {
 /** Takes the middle out of a picture. Four looks at every point, because it gets smaller. */
 function cutter() {
   const image = { value: null as Texture | null };
+  const share = { value: new Vector2(1, 1) };
+  const texel = { value: new Vector2() };
   const material = new ShaderMaterial({
-    uniforms: { image, share: { value: new Vector2(1, 1) }, texel: { value: new Vector2() } },
+    uniforms: { image, share, texel },
     depthTest: false,
     depthWrite: false,
     toneMapped: false,
@@ -50,7 +52,7 @@ function cutter() {
         gl_FragColor = vec4(sum * 0.25, 1.0);
       }`,
   });
-  return { image, material };
+  return { image, share, texel, material };
 }
 
 /**
@@ -238,8 +240,8 @@ export function createFrame() {
       const softer = this.soften(renderer);
       if (!target || !whole || !softer) return false;
       cut ??= cutter();
-      cut.material.uniforms['share']?.value.set(...share);
-      cut.material.uniforms['texel']?.value.set(1 / into.width, 1 / into.height);
+      cut.share.value.set(...share);
+      cut.texel.value.set(1 / into.width, 1 / into.height);
       cut.image.value = whole.texture;
       const { info, autoClear } = renderer;
       const { autoReset } = info;
