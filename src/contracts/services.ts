@@ -854,6 +854,8 @@ export interface PlayOptions {
   /** Hertz above which a wall lets none of it through. */
   readonly dull?: number;
   readonly loop?: boolean;
+  /** The water itself brings it here, over any distance. Rock on the way is nothing to it. */
+  readonly direct?: boolean;
   readonly voice?: Speaker;
 }
 

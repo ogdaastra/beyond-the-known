@@ -4,7 +4,7 @@ import { CURL, EYES, LONG, NOSE } from './heeler-body';
 import { chance, flat, settle } from './land';
 import type { Point } from './round';
 import { apart, clamp, ease, Rover, veer, type Lamp, type Sea } from './sea';
-import { Sightline } from './vigil';
+import { LOST, Sightline } from './vigil';
 
 const { abs, atan2, cos, exp, floor, hypot, max, min, sin } = Math;
 const AXES = [0, 1, 2] as const;
@@ -506,6 +506,10 @@ export class Heeler {
     if (this.caught > GLIMPSE && (waits || this.mood === 'passing')) {
       this.looks++;
       this.turn('backing');
+      return;
+    }
+    if (waits && (sea.around.veil?.(p) ?? 0) > LOST) {
+      this.turn('hidden', 14 + 12 * chance(++this.turns + this.seed));
       return;
     }
     const dark = !beam && this.unlit > WONDERS && speed < 1.3 && !this.passed;

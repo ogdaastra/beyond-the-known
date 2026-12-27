@@ -39,3 +39,6 @@ export const spoken = (
   caption: string,
   sound: Recorded,
 ): [AudioCueId, Recorded][] => [cue(name, { ...sound, caption }), cue(`${name}_on`, sound)];
+
+/** Something from the far side of the sea. It is put near the ear, and is as loud as it says. */
+export const far = { carry: 60, wet: true, late: true } as const;
