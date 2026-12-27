@@ -1,6 +1,7 @@
 import { type Mesh, type BufferGeometry, type ShaderMaterial, Color, Scene, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import { createSeaLight } from './sea-light';
+import { lamp } from './dive-light';
 import { createAtmosphere } from './atmosphere';
 import { createWater } from './water';
 
@@ -186,5 +187,22 @@ it('shares depth, shaft and beam coefficients and clears them for a dry eye belo
   expect(loss.toArray()).toEqual([0.112, 0.033, 0.036]);
   expect(seaShaftPower.value).toBe(0);
   expect(seaGlarePower.value).toBe(0);
+  light.dispose();
+});
+
+it('lights what is close by only while a lamp is lit', () => {
+  const light = createSeaLight();
+  const { seaLampPower, seaLampNear } = light.uniforms;
+  light.replace([{ min: [-8, -8], max: [8, 8], surfaceY: 0 }]);
+  const near = (power: number) => {
+    seaLampPower.value = power;
+    light.settle(new Vector3(0, -40, 0), 40);
+    return seaLampNear.value;
+  };
+  expect(near(95 / 110)).toBe(1);
+  expect(near(9)).toBe(1);
+  expect(near(0)).toBe(0);
+  // The cone in front of the eye goes by it.
+  expect(lamp).toMatch(/seaLampNear \* cone;/);
   light.dispose();
 });
