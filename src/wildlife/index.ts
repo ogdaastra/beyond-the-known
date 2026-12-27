@@ -3,6 +3,7 @@ export { Dealings } from './dealings';
 export type { Deep } from './deep';
 export { DeepLife, type DeepSenses } from './deep-life';
 export { FarLife } from './far-life';
+export { FretLife, type FretSenses } from './fret-life';
 export { GiantLife } from './giant-life';
 export { LivingSea, type Senses } from './living-sea';
 export { Mimics } from './mimics';

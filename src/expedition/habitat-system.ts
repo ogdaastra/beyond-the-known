@@ -28,6 +28,7 @@ import { afterMenu } from './after-menu';
 import { lieOf, type Bed, type Bunk, type Nights } from './waking';
 import { Airlock } from './airlock';
 import type { Expedition } from './expedition';
+import { feltGlass, type OnGlass } from './felt-glass';
 import { legsOf } from './habitat-legs';
 import { ModelShop } from './habitat-models';
 import { LADDER, spin, turnPoint, type Shape } from './habitat-shapes';
@@ -322,6 +323,12 @@ export class HabitatSystem implements GameSystem, AirPocket {
     }
     view.dim = home.dim || home.rationed || !this.lit(home);
     return view;
+  }
+
+  /** The glass of the home that they are in, right behind whatever is solid about its windows. */
+  felt(from: Vec3, way: Vec3, metres: number): OnGlass | null {
+    const { root, glass } = (this.inside && this.standing.get(this.inside))?.view.glazing ?? {};
+    return root && glass ? feltGlass(root, glass.geometry, from, way, metres) : null;
   }
 
   /** Is the player standing in a room with no power left at all? */

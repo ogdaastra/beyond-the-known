@@ -42,7 +42,7 @@ import { CabinLight } from './cabin-light';
 import { Change } from './change';
 import { DriveScreen } from './drive-screen';
 import { Drips } from './drips';
-import { Feeler, type Rest } from './feeler';
+import { Feeler, type Found, type Looks, type Rest } from './feeler';
 import { makeFieldKit } from './field-kit';
 import { findShape } from './finds';
 import { habits, Habits, sundown, tossed, type Habit } from './habits';
@@ -192,6 +192,12 @@ export interface KitOptions {
   readonly around?: () => Surroundings;
   /** What a line meets of the hulls lying about, whose real shape no collider has, or null. */
   readonly hulls?: PhysicsService['raycast'];
+  /** Where a line meets the glass of a window, or null. */
+  readonly glass?: (
+    from: Vec3,
+    way: Vec3,
+    metres: number,
+  ) => Omit<Found, 'group' | 'userData'> | null;
   /** The colour of what has come along on the back of their glove, or null. */
   readonly stowaway?: () => Vec3 | null;
 }
@@ -281,6 +287,8 @@ const OUT_AT_SEA = 900;
 /** Things that a hand can be put on, and how far away they may be, in metres. */
 const SOLID = ['terrain', 'static', 'dynamic', 'creature'] as const;
 const FAR = 4;
+/** Metres from what is solid about a window to the glass in it, at the most. */
+const SET_BACK = 0.2;
 /** Half of the angle of the lens that the hands are seen through. */
 const LENS = Math.tan((29 * Math.PI) / 180);
 /**
@@ -994,9 +1002,14 @@ export class FirstPersonKit implements GameSystem {
   }
 
   /** What a hand can find: whatever is solid, and the skin of a hull where its own shape is. */
-  private readonly solids: Pick<PhysicsService, 'raycast'> = {
+  private readonly solids: Looks = {
     raycast: (from, way, metres, groups) => {
       const hit = this.services?.physics?.raycast(from, way, metres, groups) ?? null;
+      // What is solid about a window stands before the glass, and a hand lies on the glass itself.
+      if (hit && hit.group !== 'terrain') {
+        const pane = this.options.glass?.(from, way, Math.min(hit.distance + SET_BACK, metres));
+        if (pane) return { ...hit, ...pane, glass: true };
+      }
       // Nobody braces against what only looks solid.
       if (groups?.includes('static')) return hit;
       return this.options.hulls?.(from, way, hit?.distance ?? metres, groups) ?? hit;
@@ -1005,6 +1018,18 @@ export class FirstPersonKit implements GameSystem {
   /** Both of their hands as they feel for what is beside them, the left one first. */
   get feels() {
     return this.feeler.palms;
+  }
+  /** The hand that lies still on a window, if one does. */
+  get onGlass() {
+    return (
+      this.feeler.palms.find(({ landed, kind, glass }) => landed && glass && kind === 'lies') ??
+      null
+    );
+  }
+  /** Leave that hand there for so many seconds more. */
+  leaveOnGlass(seconds: number): void {
+    const { onGlass } = this;
+    if (onGlass) this.feeler.stay(onGlass, seconds);
   }
   /** Where their hands lie on something now. */
   get palms(): readonly { readonly at: Vector3; readonly normal: Vector3 }[] {
