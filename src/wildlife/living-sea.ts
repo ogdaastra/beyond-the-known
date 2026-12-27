@@ -4,6 +4,7 @@ import {
   audioCueId,
   discoveryId,
   entityId,
+  type Blow,
   type CreatureDefinition,
   type CreatureHabit,
   type DiscoveryId,
@@ -68,8 +69,8 @@ export interface Senses extends Signs {
   /** Homes, and vehicles with rooms in them, in the water or not. */
   structures(): readonly Structure[];
   still(): boolean;
-  /** Something struck the explorer or their vehicle. */
-  struck(craft: boolean): void;
+  /** Something struck the explorer or their vehicle from there, and that is what it did it with. */
+  struck(craft: boolean, from: Vec3, how: Blow): void;
   /** Something is wearing away the plating of this vehicle, by this share of it. */
   gnawed(hull: number, share: number): void;
   /** Offer an animal to the scanner. */
@@ -797,7 +798,7 @@ export class LivingSea implements GameSystem {
         for (const k of [0, 1, 2] as const)
           shove[k] = (velocity[k] / speed) * (visitor.craft ? 6 : 8);
         shove[1] = Math.max(shove[1], 1.2);
-        this.senses.struck(visitor.craft);
+        this.senses.struck(visitor.craft, position, 'rake');
       }
       herd?.put(shown++, one.rover, 0.8 + 1.8 * one.notice, one.crest);
       // The crest lights the water round it, in time with the knocks.

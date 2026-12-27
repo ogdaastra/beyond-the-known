@@ -83,6 +83,7 @@ import { Fingertrap } from './player/fingertrap';
 import { Hitch } from './player/hitch';
 import { FirstPersonKit } from './player/first-person-kit';
 import { HeadMotion } from './player/head-motion';
+import { SuitWear } from './player/suit-wear';
 import { BrowserInput, FirstPersonController, KeepStill } from './player';
 import { LAND } from './player/player-save';
 import { InteractionSystem, ScannerSystem } from './gameplay';
@@ -145,6 +146,7 @@ import { Regard } from './expedition/regard';
 import { BenchMenu, type Maker, type OpenBench } from './expedition/bench-menu';
 import { KitMenu } from './expedition/kit-menu';
 import { Seat } from './expedition/seat';
+import { showerHead } from './expedition/shower';
 import { Printer } from './expedition/printer';
 import { FabricatorMenu } from './expedition/fabricator-menu';
 import { WallProjector } from './expedition/wall-projector';
@@ -287,6 +289,7 @@ declare global {
       farLife?: FarLife;
       deepLife?: DeepLife;
       hitch?: Hitch;
+      suits?: SuitWear;
       openLife?: OpenLife;
       giantLife?: GiantLife;
       dealings?: Dealings;
@@ -629,6 +632,7 @@ async function boot(): Promise<void> {
     },
   );
   let trap: Fingertrap | undefined;
+  let suits: SuitWear | undefined;
   /** Nothing else can be done with a hand in a clam. */
   const trapped = () => (trap?.hold ?? 0) > 0.5;
   /** Something very large that they hold on to, or could. */
@@ -1813,6 +1817,16 @@ async function boot(): Promise<void> {
         supplies.dispose();
       },
     });
+    /** What the weather is like for somebody's sleeves. */
+    const wears = (suits = new SuitWear(() => {
+      const indoors = housed();
+      if (indoors || !sky) return { sun: 0.35, rain: 0, indoors };
+      const { x, y, z } = render.camera.position;
+      const open = world.groundAt?.(x, z, y)?.open ?? 1;
+      const rain = sky.sheltered ? 0 : sky.rain * Math.min(1, open / 0.6);
+      return { sun: sky.daylight * (1 - 0.6 * sky.cloud) * open, rain, indoors };
+    }));
+    persistence.register(wears.saveProvider());
     const kitInHand = new FirstPersonKit({
       movement: () => player.movementMode,
       reducedMotion: () => settings.values.reducedMotion,
@@ -1845,6 +1859,8 @@ async function boot(): Promise<void> {
       within: () => cabs?.within() ?? null,
       fins: () => (kit?.loadout.swimSpeed ?? 1) > 1,
       suit: () => kit?.wornIn('body')?.id ?? null,
+      wears,
+      shower: showerHead(),
       handles: () => vehicles?.handles() ?? cabs?.handles() ?? null,
       find: (item) => {
         const found = kit?.items.get(item);
@@ -1864,6 +1880,7 @@ async function boot(): Promise<void> {
       },
     });
     hands = kitInHand;
+    if (habitats) habitats.basin = kitInHand;
     const head = new HeadMotion(
       () => kitInHand.motion,
       still,
@@ -2063,10 +2080,13 @@ async function boot(): Promise<void> {
       cover: (at) => veils.cover(at),
       quiet: () => (kit?.loadout.quiet ?? 1) * (player.crouched ? 0.6 : 1),
       breath: () => ({ held: chest?.holding ? chest.hush : 0, gasp: chest?.gasp ?? 0 }),
-      struck: (craft) => {
+      struck: (craft, from, how) => {
         if (craft && cabs?.inside) cabs.shoved();
         else if (craft) vehicles?.shoved();
-        else survival?.shoved();
+        else {
+          survival?.shoved();
+          suits?.hurt(from, how);
+        }
       },
       still: () => settings.values.reducedMotion,
       watch,
@@ -2422,6 +2442,7 @@ async function startScene(
     const waking = systems.find((system) => system instanceof Waking);
     const memories = systems.find((system) => system instanceof Memories);
     const night = systems.find((system) => system instanceof Night);
+    const suits = systems.find((system) => system instanceof FirstPersonKit)?.wears;
     window.__BTK__ = Object.assign(services, {
       ...(livingSea && { livingSea }),
       ...(livingLand && { livingLand }),
@@ -2431,6 +2452,7 @@ async function startScene(
       ...(openLife && { openLife }),
       ...(giantLife && { giantLife }),
       ...(hitch && { hitch }),
+      ...(suits && { suits }),
       ...(dealings && { dealings }),
       ...(windowLife && { windowLife }),
       ...(slopeLife && { slopeLife }),

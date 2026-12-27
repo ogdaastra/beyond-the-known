@@ -9,7 +9,7 @@ const FINGERTIP = 0.127;
 const ASIDE = 0.029;
 
 /** A pose about the thing in front of them: how far short of it the palm is. */
-function near(
+export function near(
   short: Vec3,
   fingers: Vec3,
   palm: Vec3,

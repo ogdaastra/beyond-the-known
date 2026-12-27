@@ -12,6 +12,7 @@ import {
   type Parts,
 } from './habitat-models';
 import { POD } from './habitat-shapes';
+import { showerFitting } from './shower';
 
 /** What a small home far from anywhere is made of. */
 type Triple = readonly [number, number, number];
@@ -74,6 +75,7 @@ function chamber(): { hull: Forge; cabin: Forge; glow: Forge } {
   for (let i = 0; i < 6; i++)
     cabin.box(steel, [0.05, 0.02, 0.86], { at: [0.34 + i * 0.145, 0.014, 0], grain: 0 });
   glow.box(0xffe2b4, [2.4, 0.03, 0.3], { at: [-0.7, 2.36, 0], grain: 0 });
+  showerFitting(cabin, 'pod');
   return { hull, cabin, glow };
 }
 

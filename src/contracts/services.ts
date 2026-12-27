@@ -535,6 +535,9 @@ export interface Looming {
   readonly minds: boolean;
 }
 
+/** Teeth, claws, a blunt blow, or something that leaves no mark on anybody. */
+export type Blow = 'bite' | 'rake' | 'knock' | 'numb';
+
 /** The ground at one point. */
 export interface GroundSample {
   readonly y: number;
