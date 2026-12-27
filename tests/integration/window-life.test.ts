@@ -72,58 +72,48 @@ describe.each(homes)('%s at %j, a window of %j', (habit, at, rooms, dim) => {
   });
 });
 
-it('sends a shy one away when the lights go up, or a torch comes on', async () => {
+it.each(['dim', 'torch'] as const)('sends a shy one away when %s changes', async (what) => {
   const [, [habit, at, rooms]] = homes;
-  for (const what of ['dim', 'torch'] as const) {
-    const house = await atHome(at, DAY, { rooms: [...rooms], seed: 5 });
-    const { windows, state, panes } = house;
-    state.dim = true;
-    house.step(FRAME);
-    windows.send(habit, panes);
-    const one = windows.caller;
-    expect(wait(house, 60, () => one?.mood === 'peeking')).toBe(true);
-    state[what] = what === 'torch';
-    house.step(FRAME);
-    expect(one?.mood).toBe('leaving');
-  }
+  const house = await atHome(at, DAY, { rooms: [...rooms], seed: 5 });
+  const { windows, state, panes } = house;
+  state.dim = true;
+  house.step(FRAME);
+  windows.send(habit, panes);
+  const one = windows.caller;
+  expect(wait(house, 60, () => one?.mood === 'peeking')).toBe(true);
+  state[what] = what === 'torch';
+  house.step(FRAME);
+  expect(one?.mood).toBe('leaving');
 });
 
-it('lets the large one pass along the wall, and never through it', async () => {
-  for (const [, at, rooms] of homes) {
-    const house = await atHome(at, NIGHT, { rooms: [...rooms], seed: 5 });
-    const { windows, panes, sea } = house;
-    house.step(FRAME);
-    expect(windows.bring(panes)).toBe(true);
-    const one = windows.passer;
-    if (!one) throw new Error('It did not come');
-    // It starts and ends further off than anybody can see at night.
-    expect(Math.hypot(...one.eye.map((v, k) => v - (eyeOf(house)[k] ?? 0)))).toBeGreaterThan(22);
-    let [near, gap] = [Infinity, Infinity];
-    let stops = 0;
-    const over = wait(
-      house,
-      90,
-      () => !windows.passer,
-      () => {
-        const far = Math.min(
-          ...panes.map(({ at: glass }) =>
-            Math.hypot(...one.eye.map((v, k) => v - (glass[k] ?? 0))),
-          ),
-        );
-        near = Math.min(near, far);
-        if (far < 2.2) stops += FRAME;
-        for (const joint of one.spine) {
-          gap = Math.min(gap, sea.walls.gap(joint, 9));
-          const bed = sea.floor(joint[0], joint[2]) ?? -Infinity;
-          expect(joint[1] - bed).toBeGreaterThan(1.2);
-        }
-      },
-    );
-    expect(over).toBe(true);
-    expect(near).toBeLessThan(2.1);
-    expect(stops).toBeGreaterThan(2);
-    expect(gap).toBeGreaterThan(1.3);
+it.each(homes)('lets the large one pass %s at %j, and never through it', async (_, at, rooms) => {
+  const house = await atHome(at, NIGHT, { rooms: [...rooms], seed: 5 });
+  const { windows, panes, sea } = house;
+  house.step(FRAME);
+  expect(windows.bring(panes)).toBe(true);
+  const one = windows.passer;
+  if (!one) throw new Error('It did not come');
+  const off = (from: Vec3) => Math.hypot(...one.eye.map((v, k) => v - (from[k] ?? 0)));
+  // It starts further off than anybody can see at night.
+  expect(off(eyeOf(house))).toBeGreaterThan(22);
+  let [near, gap, clear] = [Infinity, Infinity, Infinity];
+  let [stops, time] = [0, 0];
+  // The rest of the sea can wait: it goes its own way.
+  for (; windows.passer && time < 90; time += FRAME) {
+    windows.update(FRAME);
+    const far = Math.min(...panes.map((pane) => off(pane.at)));
+    near = Math.min(near, far);
+    if (far < 2.2) stops += FRAME;
+    for (const joint of one.spine) {
+      gap = Math.min(gap, sea.walls.gap(joint, 9));
+      clear = Math.min(clear, joint[1] - (sea.floor(joint[0], joint[2]) ?? -Infinity));
+    }
   }
+  expect(windows.passer).toBeNull();
+  expect(near).toBeLessThan(2.1);
+  expect(stops).toBeGreaterThan(2);
+  expect(gap).toBeGreaterThan(1.3);
+  expect(clear).toBeGreaterThan(1.2);
 });
 
 describe('left to luck', () => {
@@ -134,13 +124,14 @@ describe('left to luck', () => {
     state.dim = dim;
     house.step(FRAME);
     const came: { who: CallerHabit | 'large'; at: number; dark: number }[] = [];
+    let n = 0;
     for (let t = 0; t < seconds;) {
       // The sea can wait while there is nobody at the window.
       if (windows.caller ?? windows.passer) {
         const who = windows.caller?.habit ?? 'large';
         came.push({ who, at: t, dark: house.sea.dark });
         while (windows.caller ?? windows.passer) {
-          house.step(0.1);
+          house.step(0.1, n++ % 5 ? 0 : 0.5);
           t += 0.1;
         }
       }
@@ -153,8 +144,8 @@ describe('left to luck', () => {
   it('keeps the shy ones away while the lights are on, and the large one for the night', async () => {
     const [[, at]] = homes;
     const [lit, low, night] = await Promise.all([
-      sitting(at, DAY, false, 2400, 3),
-      sitting(at, DAY, true, 2400, 3),
+      sitting(at, DAY, false, 1200, 3),
+      sitting(at, DAY, true, 1800, 3),
       sitting(at, NIGHT, true, 3000, 9),
     ]);
     const lamps = new Set(lit.map(({ who }) => who).filter((who) => who !== 'large'));

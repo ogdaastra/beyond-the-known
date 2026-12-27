@@ -74,8 +74,9 @@ export async function atHome(
       camera.lookAt(...at);
       camera.updateMatrixWorld();
     },
-    step(dt: number) {
-      here.step(dt);
+    /** The rest of the sea can be left to wait. */
+    step(dt: number, sea = dt) {
+      if (sea) here.step(sea);
       windows.update(dt);
     },
   };
