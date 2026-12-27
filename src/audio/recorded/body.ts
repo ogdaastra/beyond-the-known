@@ -114,6 +114,31 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     vary: 0.04,
     wet: true,
   }),
+  // A breath that they hold, until they let go of it or lose it.
+  ...spoken('hold_in', 'You hold your breath. There is only your heart.', {
+    takes: takes('body/hold-in', 3),
+    gain: 0.2,
+    vary: 0.03,
+    wet: true,
+  }),
+  ...spoken('hold_heave', 'Your chest pulls for air.', {
+    takes: takes('body/hold-heave', 5),
+    gain: 0.17,
+    vary: 0.06,
+    wet: true,
+  }),
+  ...spoken('hold_out', 'You let your breath go.', {
+    takes: takes('body/hold-out', 3),
+    gain: 0.13,
+    vary: 0.03,
+    wet: true,
+  }),
+  ...spoken('hold_gasp', 'You gasp for air. Anything near will have heard that.', {
+    takes: takes('body/hold-gasp', 3),
+    gain: 0.3,
+    vary: 0.03,
+    wet: true,
+  }),
   ...spoken('swallow', 'You swallow.', { takes: takes('body/swallow', 3), gain: 0.16, wet: true }),
   ...spoken('suit_creak', 'The suit creaks under the weight of water.', {
     takes: takes('body/creak', 6),

@@ -26,7 +26,14 @@ const ways: readonly InputAction[] = [
   'swim_up',
   'swim_down',
 ];
-const HOLDS: readonly InputAction[] = ['scan', 'interact', 'use_equipment', 'glance', 'quiet'];
+const HOLDS: readonly InputAction[] = [
+  'scan',
+  'interact',
+  'use_equipment',
+  'glance',
+  'quiet',
+  'hold_breath',
+];
 /** Whoever reaches for one of these has looked at their wrist for long enough. */
 const BUSY: readonly InputAction[] = [
   'interact',
@@ -107,6 +114,10 @@ export class EasyHands implements GameSystem {
       bus.on('scanner:scan-completed', () => {
         kept.delete('scan');
       }),
+      // Nobody goes on by themselves with what they could not keep up.
+      bus.on('player:breath-held', ({ held }) => {
+        if (!held) kept.delete('hold_breath');
+      }),
       bus.on('inventory:full', () => {
         kept.delete('interact');
       }),
@@ -144,6 +155,7 @@ export class EasyHands implements GameSystem {
   private useful(action: InputAction): boolean {
     if (action === 'scan') return this.offered.scan;
     if (action === 'interact') return this.offered.take || this.loosens();
+    if (action === 'hold_breath') return !this.piloting;
     return action !== 'quiet' || this.piloting;
   }
 

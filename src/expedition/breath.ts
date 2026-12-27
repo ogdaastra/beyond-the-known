@@ -8,6 +8,9 @@ const HARD = 2.5;
 const OUT = 0.34;
 /** Where the next breath in begins. */
 const IN = 0.52;
+/** Where the chest is full, and seconds that it takes to fill it on purpose. */
+const FULL = 0.86;
+const DRAWS = 0.85;
 
 /** The air a diver lets go of, and the cloud of it that they take under with them. */
 export class Breath implements GameSystem {
@@ -27,6 +30,8 @@ export class Breath implements GameSystem {
   private wet = false;
   private known = false;
   private effort = 0;
+  private pace = 0;
+  private held = false;
 
   constructor(
     /** Someone inside a vehicle breathes its air. */
@@ -36,9 +41,35 @@ export class Breath implements GameSystem {
     private readonly heard: (out: boolean, effort: number) => void = () => undefined,
   ) {}
 
-  /** How far through a breath they are, and how hard they are breathing. */
-  get lungs(): { readonly phase: number; readonly effort: number } {
-    return { phase: this.phase, effort: this.effort };
+  /** How far through a breath they are, how hard they are breathing, and whether they have stopped. */
+  get lungs(): { readonly phase: number; readonly effort: number; readonly held: boolean } {
+    return { phase: this.phase, effort: this.effort, held: this.held };
+  }
+
+  /** Metres a second, wherever they are. */
+  get speeds(): number {
+    return this.pace;
+  }
+
+  /** They shut their mouth on a full chest, or open it again. What was missing is made up for. */
+  private hold(held: boolean, lost: boolean, used: number): void {
+    if (held === this.held) return;
+    this.held = held;
+    if (held) {
+      // Somebody half way out turns round there, and breathes in from as much as they have left.
+      if (this.phase < OUT) this.phase = OUT + (FULL - OUT) * (1 - this.phase / OUT);
+      return;
+    }
+    if (lost) {
+      this.shout();
+      this.effort = 1;
+      // Out and in again are in the gasp already.
+      this.phase = IN + 0.01;
+    } else {
+      this.phase = 0;
+      this.effort = Math.max(this.effort, 0.75 * used);
+    }
+    if (this.wet && !this.aboard()) this.heard(true, this.effort);
   }
 
   init(services: GameServices): void {
@@ -50,9 +81,12 @@ export class Breath implements GameSystem {
         if (wet && !this.wet) this.plunge();
         this.wet = wet;
       }),
+      services.bus.on('player:breath-held', ({ held, lost, used }) => {
+        this.hold(held, lost, used);
+      }),
       // Waking up under water is not the same as falling into it.
       services.bus.on('save:loaded', () => {
-        this.known = false;
+        this.known = this.held = false;
       }),
     );
   }
@@ -120,8 +154,12 @@ export class Breath implements GameSystem {
     const { x, y, z } = camera.position;
     const surface = services.world.sampleWater([x, y, z]).surfaceY ?? Infinity;
     air.update(dt, surface);
+    const pace = (this.pace = speed.length());
+    if (this.held) {
+      this.phase = Math.min(FULL, this.phase + ((FULL - OUT) * dt) / DRAWS);
+      return;
+    }
     if (!this.wet || this.aboard()) return;
-    const pace = speed.length();
     this.effort += (Math.min(1, pace / 4.2) - this.effort) * (1 - Math.exp(-dt / 6));
     const before = this.phase;
     this.phase = (before + dt / (CALM + (HARD - CALM) * this.effort)) % 1;

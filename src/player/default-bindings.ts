@@ -26,7 +26,9 @@ export const DEFAULT_BINDINGS: Readonly<Record<InputAction, readonly string[]>> 
   build: ['KeyN', 'PadLeft'],
   // Only a vessel has a horn, and nobody at its wheel has anything in their hands.
   bare_hands: ['KeyH', 'PadRight'],
+  // Both of them are for not being heard, one in a vehicle and one out of it.
   quiet: ['KeyX', 'PadRB'],
+  hold_breath: ['KeyX', 'PadRB'],
   outside_view: ['KeyT', 'PadRS'],
   horn: ['KeyH', 'PadRight'],
   glance: ['KeyZ', 'PadLB'],

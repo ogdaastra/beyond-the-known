@@ -202,6 +202,7 @@ export class WebAudio implements AudioService, GameSystem {
   private desired: AudioCueId | null = null;
   private level = 1;
   private gentle = false;
+  private held = 0;
   private listening: Listening = 'inzone';
   private readonly events = new AbortController();
   private readonly subscriptions: Unsubscribe[] = [];
@@ -243,6 +244,12 @@ export class WebAudio implements AudioService, GameSystem {
     this.quiet = quiet;
     this.desk?.hush(quiet);
     this.score?.hush(quiet, gloom);
+  }
+
+  /** They hold their breath, from 0 to 1, and there is nothing left but their own body. */
+  hold(held: number) {
+    this.held = held;
+    this.desk?.hold(held);
   }
 
   /** How far their ears are shut, from 0 to 1. What comes from inside them is as loud as ever. */
@@ -425,6 +432,7 @@ export class WebAudio implements AudioService, GameSystem {
       const desk = new Desk(ctx, this.level, this.listening);
       this.desk = desk;
       desk.hush(this.quiet);
+      desk.hold(this.held);
       this.score?.connect(ctx, desk.music, this.events.signal);
       const { round } = desk.field('world');
       this.ambience = ctx.createGain();
@@ -458,6 +466,8 @@ export class WebAudio implements AudioService, GameSystem {
   }
 
   private readonly caption = (text: string) => {
+    // A held breath takes the music away, so there is none to read about.
+    if (this.held > 0.5 && text.startsWith('Music')) return;
     if (this.captionsEnabled()) this.services?.bus.emit('ui:notification', { kind: 'sound', text });
   };
 
