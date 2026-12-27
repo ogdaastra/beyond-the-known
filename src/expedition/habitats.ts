@@ -104,6 +104,8 @@ export const homeSchema = z.object({
   title: z.string().max(TITLE).optional(),
   /** It turns itself down while nobody is near. */
   sleeps: z.boolean().optional(),
+  /** Its lights are turned down. */
+  dim: z.boolean().optional(),
 });
 export type HomeSave = z.infer<typeof homeSchema>;
 
@@ -112,6 +114,8 @@ export class Home {
   pieces: readonly Piece[] = [];
   title = '';
   sleeps = false;
+  /** Its lights are turned down, at a switch by a door. */
+  dim = false;
   /** Turned down for now. Only ever while nobody is near. */
   asleep = false;
   readonly storage: Inventory;
@@ -1032,16 +1036,19 @@ export class Habitats {
   // -------------------------------------------------------------------------------- Saves
 
   capture(): HomeSave[] {
-    return this.homes.map(({ id, origin, heading, power, storage, pieces, title, sleeps }) => ({
-      id,
-      origin: [...origin],
-      heading,
-      charge: power.charge,
-      storage: storage.capture(),
-      pieces: pieces.map((piece) => ({ ...piece })),
-      ...(title && { title }),
-      ...(sleeps && { sleeps }),
-    }));
+    return this.homes.map(
+      ({ id, origin, heading, power, storage, pieces, title, sleeps, dim }) => ({
+        id,
+        origin: [...origin],
+        heading,
+        charge: power.charge,
+        storage: storage.capture(),
+        pieces: pieces.map((piece) => ({ ...piece })),
+        ...(title && { title }),
+        ...(sleeps && { sleeps }),
+        ...(dim && { dim }),
+      }),
+    );
   }
 
   restore(saved: readonly HomeSave[]): void {
@@ -1053,6 +1060,7 @@ export class Habitats {
       if (!home.pieces.length) continue;
       home.title = data.title ?? '';
       home.sleeps = data.sleeps ?? false;
+      home.dim = data.dim ?? false;
       this.measure(home);
       home.storage.restore(data.storage);
       home.power.charge = data.charge;
