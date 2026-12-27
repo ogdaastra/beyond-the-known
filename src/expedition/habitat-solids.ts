@@ -11,6 +11,7 @@ import {
   type Climb,
   type Shape,
 } from './habitat-shapes';
+import { showerSolid } from './shower';
 
 /** One box of collision, in the frame of the module it belongs to. */
 export interface Solid {
@@ -25,6 +26,8 @@ export interface Solid {
   readonly target?: boolean;
   /** A switch that turns the lights of the whole home down, or up again. */
   readonly lights?: boolean;
+  /** A hand shower. */
+  readonly shower?: boolean;
 }
 
 const quarters = [0, 1, 2, 3].map((n) => (n * Math.PI) / 2);
@@ -199,10 +202,11 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
   slope: () => climbing(shapeOf('slope')),
   stairs: () => climbing(shapeOf('stairs')),
   shaft,
-  airlock: () => passage(1.5),
-  pod,
+  airlock: () => [...passage(1.5), ...showerSolid('airlock')],
+  pod: () => [...pod(), ...showerSolid('pod')],
   bell: () => [
     ...pod(),
+    ...showerSolid('bell'),
     ...[-1, 1].map((side) => box([-0.6, 1.1, side * 1.35], [1.85, 1.3, 0.18])),
     box([-0.6, 2.85, 0], [1.2, 0.25, 0.8]),
   ],

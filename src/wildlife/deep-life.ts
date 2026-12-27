@@ -1,6 +1,7 @@
 import { Mesh, Vector3, Vector4, type BufferGeometry, type MeshStandardMaterial } from 'three';
 import {
   SYSTEM_ORDER,
+  type Blow,
   type CreatureDefinition,
   type GameServices,
   type GameSystem,
@@ -533,14 +534,14 @@ export class DeepLife implements GameSystem {
   }
 
   /** Somebody has stayed too long. Once, and then they are let go. */
-  private strike(from: Vec3, hard: number): void {
+  private strike(from: Vec3, hard: number, how: Blow): void {
     const { shove, sea } = this;
     const { visitor } = sea;
     const far = max(0.3, apart(from, visitor.position));
     for (const k of [0, 1, 2] as const)
       shove[k] = ((visitor.position[k] - from[k]) / far) * hard * (visitor.craft ? 0.7 : 1);
     shove[1] = max(shove[1], 1.6);
-    this.senses.struck(visitor.craft);
+    this.senses.struck(visitor.craft, from, how);
   }
 
   /** What both of those that keep their ground have in common. */
@@ -571,7 +572,7 @@ export class DeepLife implements GameSystem {
       const { position, lamp, temper, light, fingers } = one;
       this.mind(cast, 'lies_in_wait', temper, position);
       if (temper.act === 'rush') this.puff(position, 10, 1.3, 1.4);
-      if (temper.act === 'strike') this.strike(position, 8.5);
+      if (temper.act === 'strike') this.strike(position, 8.5, 'bite');
       herd?.put(shown++, one, light, fingers);
       // Pale and soft for as long as it only wants to be found.
       const angry = temper.mood === 'warning' || temper.mood === 'striking';
@@ -610,7 +611,7 @@ export class DeepLife implements GameSystem {
       this.mind(cast, 'guards_heat', temper, position);
       if (temper.act === 'sign') this.puff(position, 5, 0.9);
       if (temper.act === 'rush') this.puff(position, 9, 1.2, 1.2);
-      if (temper.act === 'strike') this.strike(position, 9);
+      if (temper.act === 'strike') this.strike(position, 9, 'rake');
       if (one.shuts && apart(position, cast.eye) < 45) cast.sing('cinder_shut', position, 40);
       herd?.put(shown++, this.stood(walker, 0.16 * sunk), walker.gait, plates);
       if (plates > 0.05) sea.halo(this.sunk(position, -1.1), 5.5, 0.4 * plates ** 1.5);

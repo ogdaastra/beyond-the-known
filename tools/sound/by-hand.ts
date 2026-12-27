@@ -144,6 +144,49 @@ const slurped = (at: Span, after = 0): Layer => ({
   ...{ above: 900, below: 7000, fade: [0.05, 0.05] },
 });
 
+const squeaky = usc(
+  'ia600800.us.archive.org/16/items/Red_Library_Water_2',
+  'R23-37-Water and Squeaky Faucet',
+  [],
+);
+const running = usc(
+  'ia601604.us.archive.org/22/items/GOLD_TAPE_53_54_Water',
+  'G53-22-Faucet Running',
+  [],
+);
+/** Fine jets, and the same water where it runs off again. */
+const sprayed = (jets: Span, runs: Span): readonly Layer[] => [
+  { from: squeaky, at: jets, above: 260, fade: [0.45, 0.45] },
+  { from: running, at: runs, level: 0.7, above: 320, below: 7000, fade: [0.45, 0.45] },
+];
+
+/** A suit that is rinsed under a hand shower. */
+export const rinsing: readonly Blend[] = [
+  {
+    // The valve squeaks, and then the water comes.
+    name: 'rinse-on',
+    takes: [
+      [
+        { from: squeaky, at: [8.92, 9.36], level: 0.6, above: 300, fade: [0.02, 0.08] },
+        { from: squeaky, at: [10.1, 11.1], after: 0.34, above: 260, fade: [0.05, 0.45] },
+      ],
+    ],
+  },
+  {
+    name: 'rinse-spray',
+    takes: [
+      sprayed([10.7, 12.6], [10, 11.9]),
+      sprayed([12, 13.9], [20, 21.9]),
+      sprayed([13.4, 15.3], [30, 31.9]),
+      sprayed([0.5, 2.4], [40, 41.9]),
+    ],
+  },
+  {
+    name: 'rinse-off',
+    takes: [[{ from: squeaky, at: [15.1, 16.1], above: 260, fade: [0.3, 0.1] }]],
+  },
+];
+
 /** Eating and drinking, mostly heard through their own bones. */
 export const mouthfuls: readonly Blend[] = [
   {

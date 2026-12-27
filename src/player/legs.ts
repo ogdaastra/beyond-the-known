@@ -289,8 +289,8 @@ export class Legs {
   private readonly turn = new Quaternion();
 
   /** `root` is where the eyes are, and faces the way that the body does. */
-  constructor(root: Object3D, material: Material) {
-    this.legs = [legModel(-1, material), legModel(1, material)];
+  constructor(root: Object3D, [left, right]: readonly [Material, Material]) {
+    this.legs = [legModel(-1, left), legModel(1, right)];
     for (const { root: leg } of this.legs) root.add(leg);
   }
 
