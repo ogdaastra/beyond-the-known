@@ -24,7 +24,8 @@ export type SaveSectionKey =
   | 'outing'
   | 'first_controls'
   | 'lines'
-  | 'bellows';
+  | 'bellows'
+  | 'bonds';
 
 export interface SaveSection {
   readonly version: number;
