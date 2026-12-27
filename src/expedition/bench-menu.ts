@@ -212,7 +212,8 @@ export class BenchMenu implements GameSystem {
     const main = rolls();
     if (main) main.scrollTop = top;
     const { charge, capacity } = bench.power;
-    this.charge.textContent = `Charge ${String(Math.floor(charge))} / ${String(capacity)}`;
+    this.charge.textContent =
+      bench.beside ?? `Charge ${String(Math.floor(charge))} / ${String(capacity)}`;
     if (!key) return;
     const same = body.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
     (same ?? body.querySelector<HTMLElement>('button:not(:disabled)'))?.focus();
@@ -363,6 +364,7 @@ export class BenchMenu implements GameSystem {
     if (!dialog.open) return;
     if (works.job) body.style.setProperty('--done', works.working.toFixed(3));
     else body.style.removeProperty('--done');
+    this.bench?.page?.tick?.();
     // From outside a vehicle there is no arm to hold it, and nobody says where it is.
     this.sheet.settle();
   }
