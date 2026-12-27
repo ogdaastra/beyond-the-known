@@ -39,6 +39,12 @@ const ears = (after: number, speed: number): Layer => ({
   fade: [0.01, 0.05],
 });
 
+/** A throat that closes and sinks, and nothing that clicks: the ears clear softly after it. */
+const softly = (level: number, speed: readonly [number, number], after = 0.1): Layer => ({
+  ...sink(after, speed),
+  level,
+});
+
 /**
  * A dry mouth, swallowed. Nobody has given away a recording of just that, so it is put together
  * from the mouths and throats of two people, in the order in which a swallow happens.
@@ -53,6 +59,14 @@ export const swallow: readonly Blend[] = [
         ...[down(0.6, 0.54), ears(0.68, 0.8)],
       ],
       [tongue(0.03, 0.6), sink(0.07, [0.86, 0.62]), down(0.38, 0.64), ears(0.47, 0.9)],
+    ],
+  },
+  {
+    name: 'ear-swallow',
+    takes: [
+      [gather([14.28, 14.42], 0.8), softly(0.5, [0.8, 0.6])],
+      [gather([14.4, 14.57], 0.85), softly(0.5, [0.74, 0.56], 0.14)],
+      [gather([14.3, 14.46], 0.75), softly(0.5, [0.86, 0.62], 0.12)],
     ],
   },
 ];

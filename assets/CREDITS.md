@@ -307,6 +307,9 @@ written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Cha
 | `audio/recorded/body/swallow-1.ogg`              | https://archive.org/details/Red_Library_Sci-Fi + https://archive.org/details/Red_Library_Voices_Men_1                                                                                                                      | USC Cinema sound archive                    | CC0           |
 | `audio/recorded/body/swallow-2.ogg`              | https://archive.org/details/Red_Library_Sci-Fi + https://archive.org/details/Red_Library_Voices_Men_1                                                                                                                      | USC Cinema sound archive                    | CC0           |
 | `audio/recorded/body/swallow-3.ogg`              | https://archive.org/details/Red_Library_Sci-Fi + https://archive.org/details/Red_Library_Voices_Men_1                                                                                                                      | USC Cinema sound archive                    | CC0           |
+| `audio/recorded/body/ear-swallow-1.ogg`          | https://archive.org/details/Red_Library_Sci-Fi + https://archive.org/details/Red_Library_Voices_Men_1                                                                                                                      | USC Cinema sound archive                    | CC0           |
+| `audio/recorded/body/ear-swallow-2.ogg`          | https://archive.org/details/Red_Library_Sci-Fi + https://archive.org/details/Red_Library_Voices_Men_1                                                                                                                      | USC Cinema sound archive                    | CC0           |
+| `audio/recorded/body/ear-swallow-3.ogg`          | https://archive.org/details/Red_Library_Sci-Fi + https://archive.org/details/Red_Library_Voices_Men_1                                                                                                                      | USC Cinema sound archive                    | CC0           |
 | `audio/recorded/body/hold-in-1.ogg`              | https://archive.org/details/Red_Library_Voices_Men_1 + https://archive.org/details/GOLD_TAPE_39_Miscellaneous                                                                                                              | USC Cinema sound archive                    | CC0           |
 | `audio/recorded/body/hold-in-2.ogg`              | https://archive.org/details/Red_Library_Voices_Men_1 + https://archive.org/details/GOLD_TAPE_39_Miscellaneous                                                                                                              | USC Cinema sound archive                    | CC0           |
 | `audio/recorded/body/hold-in-3.ogg`              | https://archive.org/details/Red_Library_Voices_Men_1 + https://archive.org/details/GOLD_TAPE_39_Miscellaneous                                                                                                              | USC Cinema sound archive                    | CC0           |
@@ -327,9 +330,9 @@ written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Cha
 | `audio/recorded/body/ear-slosh-4.ogg`            | https://archive.org/details/Red_Library_Water_2                                                                                                                                                                            | USC Cinema sound archive                    | CC0           |
 | `audio/recorded/body/ear-slosh-5.ogg`            | https://archive.org/details/Red_Library_Water_2                                                                                                                                                                            | USC Cinema sound archive                    | CC0           |
 | `audio/recorded/body/ear-slosh-6.ogg`            | https://archive.org/details/Red_Library_Water_2                                                                                                                                                                            | USC Cinema sound archive                    | CC0           |
-| `audio/recorded/body/ear-drain-1.ogg`            | https://archive.org/details/Red_Library_Water_2 + https://archive.org/details/Red_Library_Water_1 + https://archive.org/details/Red_Library_Foley_Props_5                                                                  | USC Cinema sound archive                    | CC0           |
-| `audio/recorded/body/ear-drain-2.ogg`            | https://archive.org/details/Red_Library_Water_2 + https://archive.org/details/Red_Library_Water_1 + https://archive.org/details/Red_Library_Foley_Props_5                                                                  | USC Cinema sound archive                    | CC0           |
-| `audio/recorded/body/ear-drain-3.ogg`            | https://archive.org/details/Red_Library_Water_2 + https://archive.org/details/Red_Library_Water_1 + https://archive.org/details/Red_Library_Foley_Props_5                                                                  | USC Cinema sound archive                    | CC0           |
+| `audio/recorded/body/ear-drain-1.ogg`            | https://archive.org/details/Red_Library_Water_2 + https://archive.org/details/Red_Library_Water_1                                                                                                                          | USC Cinema sound archive                    | CC0           |
+| `audio/recorded/body/ear-drain-2.ogg`            | https://archive.org/details/Red_Library_Water_2 + https://archive.org/details/Red_Library_Water_1                                                                                                                          | USC Cinema sound archive                    | CC0           |
+| `audio/recorded/body/ear-drain-3.ogg`            | https://archive.org/details/Red_Library_Water_2 + https://archive.org/details/Red_Library_Water_1                                                                                                                          | USC Cinema sound archive                    | CC0           |
 | `audio/recorded/body/ear-dip-1.ogg`              | https://archive.org/details/GOLD_TAPE_53_54_Water + https://archive.org/details/Red_Library_Water_2                                                                                                                        | USC Cinema sound archive                    | CC0           |
 | `audio/recorded/body/ear-dip-2.ogg`              | https://archive.org/details/GOLD_TAPE_53_54_Water + https://archive.org/details/Red_Library_Water_2                                                                                                                        | USC Cinema sound archive                    | CC0           |
 | `audio/recorded/body/ear-dip-3.ogg`              | https://archive.org/details/GOLD_TAPE_53_54_Water + https://archive.org/details/Red_Library_Water_2                                                                                                                        | USC Cinema sound archive                    | CC0           |
@@ -1179,6 +1182,141 @@ written by `npx tsx tools/sound/cut.ts`, from the sources in `tools/sound/`. Cha
 
 <!-- end of world -->
 
+### Old records for the tape players
+
+Gramophone records from 1915 to 1922, which are in the public domain, and so is what they play.
+
+<!-- recordings: records -->
+
+| Asset                                    | Source                                                                                                    | Author                                | Licence       |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------- |
+| `audio/recorded/records/cello-1.ogg`     | https://archive.org/details/78_berceuse_herman-sandby-robert-gayler-godard_gbia0197122a                   | Herman Sandby and Robert Gayler, 1915 | Public domain |
+| `audio/recorded/records/rag-1.ogg`       | https://archive.org/details/78_12th-street-rag_rega-dance-orchestra-joe-green-euday-l-bowman_gbia0454222b | Rega Dance Orchestra, 1920            | Public domain |
+| `audio/recorded/records/piano-1.ogg`     | https://archive.org/details/78_a-peruvian-triste-b-pan-american-waltz_carlos-valderrama_gbia0001886a      | Carlos Valderrama, 1920               | Public domain |
+| `audio/recorded/records/accordion-1.ogg` | https://archive.org/details/78_danube-waves_boudini-brothers-ivanovici_gbia0395179b                       | Boudini Brothers, 1922                | Public domain |
+| `audio/recorded/records/trio-1.ogg`      | https://archive.org/details/78_serenade_the-fleming-trio-fr-schubert-liszt_gbia0192164a                   | The Fleming Trio, 1918                | Public domain |
+
+<!-- end of records -->
+
+### The instruments that the music is played on
+
+<!-- recordings: music -->
+
+| Asset                                  | Source                                | Author            | Licence |
+| -------------------------------------- | ------------------------------------- | ----------------- | ------- |
+| `audio/recorded/music/basses-1.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/basses-2.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/basses-3.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/basses-4.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/basses-5.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/basses-6.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellos-1.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellos-2.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellos-3.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellos-4.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellos-5.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellos-6.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellos-7.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellos-8.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/violas-1.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/violas-2.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/violas-3.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/violins-1.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/violins-2.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/violins-3.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/violins-4.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/violins-5.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/fiddle-1.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/fiddle-2.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/fiddle-3.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/fiddle-4.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/fiddle-5.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/fiddle-6.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/fiddle-7.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/fiddle-8.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/fiddle-9.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/fiddle-10.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/flute-1.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/flute-2.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/flute-3.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/flute-4.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/flute-5.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/flute-6.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/organ-1.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/organ-2.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/organ-3.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/organ-4.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/organ-5.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/organ-6.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/organ-7.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/organ-8.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/organ-9.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-1.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-2.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-3.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-4.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-5.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-6.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-7.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-8.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-9.ogg`     | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-10.ogg`    | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-11.ogg`    | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-12.ogg`    | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-13.ogg`    | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-14.ogg`    | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-15.ogg`    | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-16.ogg`    | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/glass-17.ogg`    | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/shaking-1.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/shaking-2.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/shaking-3.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/shaking-4.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/shaking-5.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/shaking-6.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/bassbow-1.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/bassbow-2.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/bassbow-3.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/bassbow-4.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/bassbow-5.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/bassbow-6.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/bassbow-7.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/bassbow-8.ogg`   | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellobow-1.ogg`  | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellobow-2.ogg`  | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellobow-3.ogg`  | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellobow-4.ogg`  | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellobow-5.ogg`  | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellobow-6.ogg`  | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellobow-7.ogg`  | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellobow-8.ogg`  | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellobow-9.ogg`  | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellobow-10.ogg` | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellobow-11.ogg` | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellobow-12.ogg` | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellobow-13.ogg` | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/cellobow-14.ogg` | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/tubas-1.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/tubas-2.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/tubas-3.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/trombones-1.ogg` | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/trombones-2.ogg` | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/trombones-3.ogg` | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/horns-1.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/horns-2.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/horns-3.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/horns-4.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/drum-1.ogg`      | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/drum-2.ogg`      | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/drum-3.ogg`      | https://github.com/sgossner/VCSL      | Versilian Studios | CC0     |
+| `audio/recorded/music/sticks-1.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/sticks-2.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/sticks-3.ogg`    | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/palms-1.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+| `audio/recorded/music/palms-2.ogg`     | https://github.com/sgossner/VSCO-2-CE | Versilian Studios | CC0     |
+
+<!-- end of music -->
+
 ## Swimming models
 
 | Asset                                | Source                          | Author           | Licence   |
@@ -1223,6 +1361,6 @@ They reuse the credited coastal sand map and add no downloaded artwork.
 
 The three-note field phrases and their light patterns are self-made in
 `content/discoveries/`, `src/audio/score.ts` and `src/rendering/site-light.ts`.
-They use synthesised tones and the existing lighting batch, with no new files to download.
+They are played on the glasses listed above, and use the existing lighting batch.
 
 The underwater bands in `src/rendering/site-light.ts` are self-made shader effects using the same light batch.

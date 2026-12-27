@@ -5,6 +5,7 @@ import { CasePage, LabPage } from './home-benches';
 import { FigurePage, shownBy, type Menagerie } from './home-figures';
 import type { OpenBench } from './bench-menu';
 import { minutes } from './minutes';
+import { TapePlayer } from './tapes';
 
 /** What the fish eat, and what is scraped off the glass while they do. */
 const FEED: readonly ItemAmount[] = [{ item: 'itm_ribbon_weed', count: 2 }];
@@ -15,8 +16,6 @@ export const YOUNG = 4;
 /** Times a plant can be watered before there is nothing more for it to grow into. */
 export const FLOWERS = 5;
 const WATERED_SECONDS = 300;
-const TAPES = 3;
-const TAPE_SECONDS = 15;
 /** The colours a floor lamp can shine in. The last of them is off. */
 export const lampColours = [0xffc47a, 0xfff0dc, 0x8fe8dc, 0xff9a94, 0x000000] as const;
 const lampNames = ['Warm light', 'Clear light', 'Sea light', 'Dusk light', 'Off'] as const;
@@ -57,8 +56,7 @@ export interface Household {
 
 /** Everything in a home that is there to be used, looked after or enjoyed. */
 export class HomeLife {
-  private tape = 0;
-  private playing = 0;
+  private readonly tapes = new TapePlayer();
 
   constructor(
     private readonly kit: Expedition,
@@ -96,7 +94,7 @@ export class HomeLife {
       case 'hearth':
         return 'Warm your hands';
       case 'tape':
-        return this.playing > house.now() ? 'Tape player · playing' : 'Play a tape';
+        return this.tapes.label(house.now());
       case 'pot':
         if ((piece.style ?? 0) >= FLOWERS) return `${name} · in flower`;
         return house.left(home, piece) > 0 ? `${name} · growing` : 'Water the plant';
@@ -158,12 +156,7 @@ export class HomeLife {
         house.notify('Warm right through the gloves. Nothing in it is burning.');
         return true;
       case 'tape':
-        if (this.playing > house.now()) house.notify('Let it finish. It is a good one.');
-        else {
-          this.tape = (this.tape % TAPES) + 1;
-          this.playing = house.now() + TAPE_SECONDS;
-          house.cue(`tape_${String(this.tape)}`, at);
-        }
+        house.cue(this.tapes.press(house.now()), at);
         return true;
       case 'pot':
         this.water(home, piece, at);

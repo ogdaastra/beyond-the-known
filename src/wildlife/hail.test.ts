@@ -150,3 +150,24 @@ it('sees a lamp and a hurry whether or not they breathe', () => {
   expect(less(still, true)).toBeGreaterThan(0.6);
   expect(less({ ...still, speed: 4 }, false)).toBeGreaterThan(0.65);
 });
+
+it('loses somebody on the other side of a cold layer', () => {
+  let warned = false;
+  const sea = water(12);
+  const cold = { ...sea, around: { ...nobody, veil: () => Number(warned) } };
+  const temper = new Temper(nature);
+  const [at, moods] = [[0, -20, 0] as const, new Set<string>()];
+  for (let t = 0; t < 30; t += STEP) {
+    temper.update(cold, STEP, at, at);
+    warned ||= temper.mood === 'warning';
+    moods.add(temper.mood);
+  }
+  expect(warned).toBe(true);
+  expect(moods).not.toContain('striking');
+  expect(temper.mood).toBe('calm');
+  // A lamp still gives them away from close by, and nothing they do can be heard.
+  const loud = { ...sea.visitor, noise: 1, speed: 4 };
+  expect(showing(loud, false, 1)).toBeLessThan(0.1);
+  expect(showing(loud, true, 1)).toBeGreaterThan(showing(loud, false, 1));
+  expect(showing(loud, true, 1)).toBeLessThan(0.25);
+});

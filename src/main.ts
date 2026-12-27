@@ -267,6 +267,10 @@ import { Nerves } from './nerves';
 import { oneSong, songbook } from './one-song';
 import { quietSea } from './quiet-sea';
 import { CloseCalls } from './close-calls';
+import { ColdLayer } from './cold-layer';
+import { caller, FarCalls } from './far-calls';
+import { buildColdFilm } from './world/cold-film';
+import { Strata } from './world/strata';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
@@ -850,6 +854,9 @@ async function boot(): Promise<void> {
   const passages = streamed
     ? mountPassages({ physics, bus, render: cullTerrain(render), world })
     : undefined;
+  /** The layers that the open sea lies in, for the ears, the eyes and everything that swims. */
+  const strata = new Strata((x, z) => world.heightAt(x, z));
+  const coldFilm = streamed ? buildColdFilm(render, strata) : undefined;
   let ending: { puzzle: PuzzleId; wait: number } | null = null;
   const mechanisms =
     streamed && !orbitOnly
@@ -1053,6 +1060,7 @@ async function boot(): Promise<void> {
         wrecks?.update(clock.elapsed, settings.values.reducedMotion, eye);
         descent?.update(eye);
         passages?.update(clock.paused ? 0 : dt, settings.values.reducedMotion, eye);
+        coldFilm?.update(clock.paused ? 0 : dt, settings.values.reducedMotion, eye);
         if (far && realm) {
           const { held, freed } = far.under.state;
           // Held for good it is brighter and does not swell. Let go, it is dim and soft.
@@ -1070,6 +1078,7 @@ async function boot(): Promise<void> {
         deepest?.scene.dispose();
         far?.dispose();
         passages?.dispose();
+        coldFilm?.dispose();
         descent?.dispose();
         wrecks?.dispose();
         realm?.dispose();
@@ -1142,6 +1151,7 @@ async function boot(): Promise<void> {
       aboard: () => !!vehicles?.piloted || !!cabs?.sheltered,
       vast: (position) => inHollow([...position]) || inSounding([...position]),
       doors: (from, to) => doorsBetween(kit, from, to),
+      veil: (source, ear) => strata.over(source, ear),
     }));
     const atWork = () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home));
     const machines = new MachineVoices(atWork, space);
@@ -2266,6 +2276,7 @@ async function boot(): Promise<void> {
         }
       },
       still: () => settings.values.reducedMotion,
+      strata,
       watch,
     };
     const homeWalls = kit && new HomeWalls(kit.habitats);
@@ -2538,13 +2549,25 @@ async function boot(): Promise<void> {
       const song = systems.find((system) => system instanceof Song);
       const stretches = [sea, deep, large, slopes];
       looming = () => stretches.flatMap((each) => each?.looming ?? []);
+      const out = (at: Vec3) => !enclosureAt(kit, at) && !inHollow([...at]) && !inSounding([...at]);
+      const farCalls = new FarCalls(audio, strata, {
+        moving: () => [
+          ...(sea?.giants ?? []).map((one) => caller('giant', () => one.whereabouts)),
+          ...(large?.hoopbacks ?? []).map((one) => caller('hoop', () => one.whereabouts)),
+          ...(large?.overcasts ?? []).map((one) => caller('over', () => one.whereabouts)),
+          ...(large?.stoops ?? []).map((one) => caller('stoop', () => one.home)),
+        ],
+        out,
+        busy: () => looming().some(({ minds, mood }) => minds && mood !== 'calm'),
+      });
+      systems.push(new ColdLayer(audio, strata, { looming, out }), farCalls);
       const wallsAt = (at: Vec3) =>
         vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none';
       const { dread, systems: quiet } = quietSea(audio, services, ears, {
         stretches,
         walls: wallsAt,
         caller: () => deep?.great?.far ?? Infinity,
-        song: () => song?.heard ?? 0,
+        song: () => Math.max(song?.heard ?? 0, farCalls.open),
         remembered: (at) => closeCalls.fear(at),
       });
       persistence.register(closeCalls.saveProvider());

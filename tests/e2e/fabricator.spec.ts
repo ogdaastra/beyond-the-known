@@ -69,8 +69,11 @@ test('the fabricator holds its hologram out to whoever walks up, who can go on w
   page.on('pageerror', (error) => errors.push(error.message));
   await enter(page);
   await outfit(page, {
-    pack: [{ item: 'itm_horn_fibre', count: 12 }],
-    handled: ['itm_horn_fibre'],
+    pack: [
+      { item: 'itm_horn_fibre', count: 12 },
+      { item: 'itm_iron_slate', count: 12 },
+    ],
+    handled: ['itm_horn_fibre', 'itm_iron_slate'],
   });
   await page.mouse.move(640, 360);
   await face(page, [25.4, 8.3, 85.2], [...machine]);
@@ -133,6 +136,11 @@ test('the fabricator holds its hologram out to whoever walks up, who can go on w
   await page.mouse.click(stage.x + stage.width / 2, stage.y + stage.height / 2);
   await expect(sheet).not.toHaveAttribute('data-away');
   await expect(sheet.getByRole('status')).toContainText('made');
+
+  // That goes for more of the same. Something else has not been seen yet, so it gets its show.
+  await sheet.getByRole('button', { name: /^Flakeiron plate/ }).click();
+  await expect(sheet).toHaveAttribute('data-away', '');
+  await expect(sheet).not.toHaveAttribute('data-away');
 
   // Without a mouse, Enter goes onto it. No key uses the machine itself.
   await page.keyboard.press('e');

@@ -188,11 +188,12 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     vary: 0.06,
     wet: true,
   }),
-  ...spoken('ear_drain', 'Water crackles and runs out of one ear.', {
+  ...spoken('ear_drain', 'Water runs out of one ear.', {
     takes: takes('body/ear-drain', 3),
-    gain: 0.5,
+    gain: 0.2,
     wet: true,
   }),
+  cue('ear_swallow', { takes: takes('body/ear-swallow', 3), gain: 0.09, wet: true }),
   cue('ear_dip', { takes: takes('body/ear-dip', 6), gain: 0.24, vary: 0.06, wet: true }),
   cue('ear_slap', { takes: takes('body/ear-slap', 6), gain: 0.2, vary: 0.06, wet: true }),
   ...spoken('swallow', 'You swallow.', { takes: takes('body/swallow', 3), gain: 0.16, wet: true }),

@@ -7,6 +7,7 @@ import {
   type Presence,
   type Whistled,
 } from './neighbours';
+import type { Point } from './round';
 import { clamp, ease, type Visitor } from './sea';
 
 /** What the rest of the game knows that animals would notice. */
@@ -21,6 +22,13 @@ export interface Signs {
   quiet(): number;
   /** Their breath: how far it is held, and how loud a gasp still is, each from 0 to 1. */
   breath?(): { readonly held: number; readonly gasp: number };
+  /** Cold layers in the water. */
+  readonly strata?: {
+    /** How much of one lies between two places, from 0 to 1. */
+    between(a: Vec3, b: Vec3): number;
+    /** Moves a goal back to the side that somebody is on, and so many metres clear of it. */
+    keep(at: Vec3, goal: Point, clear: number): void;
+  };
 }
 
 /** Half the length of a vehicle, and a little water round it. */
@@ -136,6 +144,15 @@ export class Surroundings implements Around {
     one.position = position;
     one.reach = reach;
     list.push(one);
+  }
+
+  veil(at: Vec3): number {
+    return this.signs.strata?.between(at, this.visitor.position) ?? 0;
+  }
+
+  /** Metres that anything large leaves between itself and the cold. */
+  keep(at: Vec3, goal: Point): void {
+    this.signs.strata?.keep(at, goal, 4);
   }
 
   sees([x, y, z]: Vec3): boolean {

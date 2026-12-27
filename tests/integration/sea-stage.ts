@@ -7,6 +7,7 @@ import type { Structure } from '../../src/core/walls';
 import { chunkIndex } from '../../src/world/chunk-grid';
 import { readTile } from '../../src/world/terrain/decode';
 import { Ground } from '../../src/world/terrain/ground';
+import { Strata } from '../../src/world/strata';
 import { soundingLife } from '../../src/sounding-life';
 import { DAY, daylightAt, weatherAt } from '../../src/world/sky';
 import {
@@ -110,7 +111,9 @@ export async function stage(
   } as unknown as GameServices;
   /** Whatever is lit. Nothing is, until somebody lights a lamp. */
   const lamps: Lamp[] = [];
+  const strata = new Strata((x, z) => ground.heightAt(x, z));
   const senses = {
+    strata,
     ...{ craft: () => null, lamps: () => lamps, structures, still: () => false },
     ...{ hulls: () => [], lures: () => [], cover: () => 0, quiet: () => 1 },
     ...{ struck: () => undefined, gnawed: () => undefined, watch: () => () => undefined },
@@ -141,7 +144,7 @@ export async function stage(
   for (const one of systems) one.init(services);
   return {
     ...{ living, open, giants, slopes, night, mimics, dealings, deep, flock },
-    ...{ heard, camera, drawn, services, lamps },
+    ...{ heard, camera, drawn, services, lamps, strata },
     get hour() {
       return sky.seconds;
     },

@@ -29,9 +29,11 @@ export function reading(
   news: News,
   { held = false, fades = false, key = '' }: Breath = {},
 ): { look: string; head: string; line: string } | null {
-  const { stage, name, eased, hidden, notice } = news;
+  const { stage, name, eased, hidden, cold = false, notice } = news;
   if (stage === 'charging')
     return { look: 'rush', head: name, line: 'It is coming at you. Get off its ground.' };
+  if (cold && stage !== 'none')
+    return { look: 'cover', head: name, line: 'It has lost you. Stay on this side of the cold.' };
   if (stage === 'warning')
     return eased && held
       ? { look: 'cover', head: name, line: 'It has lost you. Keep still, and hold it.' }

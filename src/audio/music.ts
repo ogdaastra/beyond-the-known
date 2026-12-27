@@ -1,7 +1,18 @@
 import { Chase } from './chase';
+import { lasting } from './fine';
 import type { SoundLayer } from './layer';
+import type { Library } from './library';
 import { renderPiece } from './music-render';
 import { tuning } from './place-music';
+import {
+  nearest,
+  orchestraOf,
+  sound,
+  stroke,
+  type Orchestra,
+  type Part,
+  type Stand,
+} from './orchestra';
 import { compose, pitch, rootOf, type Mood, type Theme } from './music-moods';
 
 interface Playing {
@@ -10,6 +21,12 @@ interface Playing {
   readonly gain: GainNode;
   readonly until: number;
 }
+
+/** How loud each part of the strain is: the floor, the wrong note, the thin top and the pulse. */
+const DRONE = 0.46;
+const SOUR = 0.7;
+const THIN = 0.06;
+const PULSE = 1.25;
 
 /** How far the recorded score pushes everything else down while it plays. */
 const DUCKED = 0.3;
@@ -25,6 +42,7 @@ export class Music implements SoundLayer {
   private roomUntil = 0;
   private context: AudioContext | null = null;
   private mix: GainNode | null = null;
+  private orchestra: Orchestra | null = null;
   private level = 0.65;
   private caption: (text: string) => void = () => undefined;
   private piece: Playing | null = null;
@@ -42,8 +60,10 @@ export class Music implements SoundLayer {
     output: AudioNode,
     signal: AbortSignal,
     caption: (text: string) => void,
+    library: Library,
   ): void {
     this.context = context;
+    this.orchestra = orchestraOf(library);
     this.caption = caption;
     const mix = context.createGain();
     mix.gain.value = this.level;
@@ -57,7 +77,7 @@ export class Music implements SoundLayer {
         this.strain = null;
         this.chase.stop(context, 0);
         mix.disconnect();
-        this.context = this.mix = null;
+        this.context = this.mix = this.orchestra = null;
       },
       { once: true },
     );
@@ -82,12 +102,12 @@ export class Music implements SoundLayer {
 
   /** Write a piece and play it. False when nobody could hear it. */
   play(mood: Mood, seed: number, region: string | null, theme: Theme = 'way'): boolean {
-    const { context: ctx } = this;
-    if (!ctx || ctx.state !== 'running' || !this.mix || !this.level) return false;
+    const { context: ctx, orchestra } = this;
+    if (!ctx || ctx.state !== 'running' || !orchestra || !this.level) return false;
     const turn = ++this.asked;
     this.waiting = mood;
     const piece = compose(mood, seed, region, theme);
-    void renderPiece(piece)
+    void renderPiece(piece, orchestra)
       .then((buffer) => {
         if (turn !== this.asked) return;
         this.waiting = null;
@@ -107,7 +127,7 @@ export class Music implements SoundLayer {
           gain.disconnect();
           if (this.piece === playing) this.piece = null;
         };
-        source.start();
+        source.start(0, 0, lasting(buffer.duration, rate));
         this.piece = playing;
         this.tune = piece.tune ?? this.tune;
         this.roomUntil = playing.until;
@@ -139,7 +159,8 @@ export class Music implements SoundLayer {
 
   /** Something has seen them. Whatever comes of it, the music for it is written by then. */
   brace(region: string | null): void {
-    if (this.context && this.level) this.chase.ready(pitch(rootOf(region), -1) * tuning(region));
+    if (this.orchestra && this.level)
+      this.chase.ready(pitch(rootOf(region), -1) * tuning(region), this.orchestra);
   }
 
   /**
@@ -175,14 +196,14 @@ export class Music implements SoundLayer {
 
   /** The strain under a dangerous moment, from 0 to 1. Call every frame; it slides. */
   tension(level: number, dt: number, region: string | null, ducked: boolean): void {
-    const { context: ctx, mix } = this;
-    if (!ctx || !mix) return;
+    const { context: ctx, mix, orchestra } = this;
+    if (!ctx || !mix || !orchestra) return;
     const wanted = this.level ? level : 0;
     // It gathers slowly and lets go more slowly still.
     this.strained += (wanted - this.strained) * (1 - Math.exp(-dt / (wanted ? 1.4 : 2.2)));
     if (!this.strain) {
       if (wanted < 0.05) return;
-      this.strain = new Strain(ctx, mix, pitch(rootOf(region), -1) * tuning(region));
+      this.strain = new Strain(ctx, mix, orchestra, pitch(rootOf(region), -1) * tuning(region));
       this.strained = 0;
       this.caption('Music · a low pulse tightens.');
     }
@@ -198,18 +219,36 @@ export class Music implements SoundLayer {
   }
 }
 
+const semitone = 2 ** (1 / 12);
+/** Who holds the strain, how far over its root, and where in their note they join. */
+const drones: readonly (readonly [
+  part: Part,
+  ratio: number,
+  to: 'drone' | 'sour' | 'thin',
+  inside: number,
+])[] = [
+  ['basses', 1, 'drone', 0],
+  ['basses', 1.008, 'drone', 1],
+  ['cellos', 2 * semitone, 'sour', 0.4],
+  ['shaking', 16, 'thin', 0],
+  ['shaking', 16 * semitone, 'thin', 1],
+];
+
 /** A drone with a sour note in it, and a pulse that comes closer together as things get worse. */
 class Strain {
-  private readonly sources: OscillatorNode[] = [];
+  private readonly sources: AudioBufferSourceNode[] = [];
   private readonly out: GainNode;
   private readonly body: BiquadFilterNode;
   private readonly sour: GainNode;
   private readonly thin: GainNode;
+  private readonly stand: Stand;
+  private stopped = false;
   private next: number;
 
   constructor(
     private readonly context: AudioContext,
     output: AudioNode,
+    orchestra: Orchestra,
     root: number,
   ) {
     const out = context.createGain();
@@ -228,25 +267,28 @@ class Strain {
       gain.connect(to);
       return gain;
     };
-    const drone = branch(0.34, body);
-    this.sour = branch(0, body);
-    this.thin = branch(0, out);
-    const semitone = 2 ** (1 / 12);
-    for (const [hertz, type, to] of [
-      [root, 'sawtooth', drone],
-      [root * 1.008, 'sawtooth', drone],
-      [root * 2 * semitone, 'triangle', this.sour],
-      [root * 16, 'sine', this.thin],
-      [root * 16 * semitone, 'sine', this.thin],
-    ] as const) {
-      const oscillator = context.createOscillator();
-      oscillator.type = type;
-      oscillator.frequency.value = hertz;
-      oscillator.connect(to);
-      oscillator.start();
-      this.sources.push(oscillator);
-    }
+    const to = { drone: branch(DRONE, body), sour: branch(0, body), thin: branch(0, out) };
+    this.sour = to.sour;
+    this.thin = to.thin;
     this.next = context.currentTime + 0.6;
+    this.stand = orchestra.stand([
+      stroke('drum', 0).file,
+      ...drones.map(([part, ratio]) => nearest(part, root * ratio).file),
+    ]);
+    void this.stand.ready().then((stand) => {
+      if (this.stopped) return;
+      for (const [part, ratio, where, inside] of drones) {
+        const tone = stand.note(part, root * ratio);
+        if (!tone) continue;
+        // Each bow finds the string by itself.
+        const way = context.createGain();
+        way.gain.setValueAtTime(0, context.currentTime);
+        way.gain.linearRampToValueAtTime(1, context.currentTime + 0.8);
+        const source = sound(context, tone, context.currentTime, undefined, inside);
+        source.connect(way).connect(to[where]);
+        this.sources.push(source);
+      }
+    });
   }
 
   set(level: number, share: number): void {
@@ -254,8 +296,8 @@ class Strain {
     const now = ctx.currentTime;
     out.gain.setTargetAtTime(0.2 * Math.min(1, level * 1.2) * share, now, 0.3);
     body.frequency.setTargetAtTime(110 + 330 * level * level, now, 0.6);
-    sour.gain.setTargetAtTime(0.55 * Math.max(0, level - 0.35), now, 0.8);
-    thin.gain.setTargetAtTime(0.05 * Math.max(0, level - 0.62), now, 1.2);
+    sour.gain.setTargetAtTime(SOUR * Math.max(0, level - 0.35), now, 0.8);
+    thin.gain.setTargetAtTime(THIN * Math.max(0, level - 0.62), now, 1.2);
     // After a stall, carry on from here instead of catching up all at once.
     if (this.next < now) this.next = now + 0.05;
     while (this.next < now + 0.25) {
@@ -265,36 +307,37 @@ class Strain {
   }
 
   private beat(at: number, level: number): void {
-    const { context: ctx, out } = this;
+    const tone = this.stand.beat('drum', 0);
+    if (!tone) return;
     for (const [late, weight] of [
       [0, 1],
       [0.19, 0.5],
     ] as const) {
-      const skin = ctx.createOscillator();
-      const gain = ctx.createGain();
       const start = at + late;
-      skin.frequency.setValueAtTime(74, start);
-      skin.frequency.exponentialRampToValueAtTime(41, start + 0.14);
-      gain.gain.setValueAtTime(0, start);
-      gain.gain.linearRampToValueAtTime(weight * (0.5 + 0.9 * level), start + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.34);
-      skin.connect(gain).connect(out);
+      const gain = this.context.createGain();
+      gain.gain.setValueAtTime(PULSE * weight * (0.5 + 0.9 * level), start);
+      // A hand is laid on the skin, so that the next one is heard.
+      gain.gain.setTargetAtTime(0, start + 0.24, 0.05);
+      gain.connect(this.out);
+      const skin = sound(this.context, tone, start, start + 0.6);
+      skin.connect(gain);
       skin.onended = () => {
         gain.disconnect();
       };
-      skin.start(start);
-      skin.stop(start + 0.36);
     }
   }
 
   stop(seconds: number): void {
-    const at = this.context.currentTime + seconds;
-    this.out.gain.setTargetAtTime(0, this.context.currentTime, seconds / 4);
-    for (const source of this.sources) source.stop(at);
-    const [first] = this.sources;
+    const { context: ctx, out, stand, sources } = this;
+    this.stopped = true;
+    out.gain.setTargetAtTime(0, ctx.currentTime, seconds / 4);
+    stand.leave();
+    for (const source of sources) source.stop(ctx.currentTime + seconds);
+    const [first] = sources;
     if (first)
       first.onended = () => {
-        this.out.disconnect();
+        out.disconnect();
       };
+    else out.disconnect();
   }
 }

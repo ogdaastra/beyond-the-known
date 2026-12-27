@@ -34,6 +34,8 @@ const rushes = { up: 'ASCENDING TOO FAST', down: 'SINKING TOO FAST' } as const;
 /** Seconds that the wrist takes to come up, and that it stays up for by itself. */
 const TURN = 0.24;
 const LOOK = 2.4;
+/** Seconds that it says what is below them. */
+const COLD = 12;
 /** Metres short of the suit's limit at which the depth reading starts to show it. */
 const LIMIT_SHOWN = 6;
 const fronts = { overcast: 'CLOUD', rain: 'RAIN', storm: 'STORM', mist: 'MIST', clear: 'CLEAR' };
@@ -62,6 +64,8 @@ export class Wrist {
   private air = 1;
   private gasping = false;
   private news: { text: string; until: number } | null = null;
+  /** Until when it says that they could dive out of hearing. */
+  private cold = -Infinity;
   private strain: Strain | null = null;
   private hurried = 0;
   private vessel: GameEventMap['vehicle:instruments'] = null;
@@ -152,7 +156,12 @@ export class Wrist {
       bus.on('weather:local', ({ kind, from }) => {
         this.forecast(from ? `${own[kind]} ${compass(...from)}` : own[kind]);
       }),
+      bus.on('water:cold-layer', () => {
+        this.warn();
+        this.cold = clock.elapsed + COLD;
+      }),
       bus.on('save:loaded', () => {
+        this.cold = -Infinity;
         this.loaded = clock.elapsed;
         this.news = null;
         this.looking = this.raise = 0;
@@ -266,7 +275,9 @@ export class Wrist {
         ? strains[strain]
         : this.gasping
           ? 'LOW AIR'
-          : worst;
+          : this.cold > this.services.clock.elapsed
+            ? 'COLD LAYER BELOW'
+            : worst;
     const health = { name: 'HEALTH', level: condition, low: !!strain || condition <= 0.4 };
     if (vessel) {
       const { hull, charge, state, depth, speed } = vessel;

@@ -23,3 +23,18 @@ export function quietToward(way: Vec3, quiet: number, lulls: readonly Lull[]): n
   for (const lull of lulls) most = Math.max(most, lull.much * facing(way, lull.way));
   return most;
 }
+
+/** A cold layer over the head: how high it is, and how little comes through it, from 0 to 1. */
+export interface Lid {
+  readonly y: number;
+  readonly much: number;
+}
+
+/** Heights of a direction, as sines: below the first nothing is missing, and over the second all is. */
+const [BELOW, ABOVE] = [-0.45, 0.25];
+
+/** The same under a lid. It is on no side. What is level with the head has lost most of itself too. */
+export function quietUnder(way: Vec3, quiet: number, much: number): number {
+  const t = Math.max(0, Math.min(1, (way[1] - BELOW) / (ABOVE - BELOW)));
+  return Math.max(quiet, much * t * t * (3 - 2 * t));
+}
