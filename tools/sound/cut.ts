@@ -27,7 +27,9 @@ import { heft } from './heft';
 import { held } from './held';
 import { knocks, settles } from './knocks';
 import { mask } from './mask';
+import { band } from './music';
 import { plunge } from './plunge';
+import { records } from './records';
 import { answers, rings } from './rings';
 import { swallow } from './swallow';
 import { machines, tools } from './tools';
@@ -41,6 +43,8 @@ const groups: Readonly<Record<string, readonly Source[]>> = {
   animals,
   tools,
   world,
+  music: [],
+  records,
 };
 const blends: Readonly<Record<string, readonly Blend[]>> = {
   animals: [...voices, ...smallVoices, ...song, ...copies],
@@ -136,6 +140,7 @@ for (const blend of blends[group] ?? []) {
     });
   }
 }
+if (group === 'music') for (const [name, takes] of band(only)) made.set(name, takes);
 
 /** What it was made from may have come from several places. */
 const each = (from: Take['from'], what: 'page' | 'author' | 'licence') =>

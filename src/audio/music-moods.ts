@@ -7,7 +7,7 @@ export type Mood =
 /** What a great moment is about: a way opening, something that floats, or somewhere to live. */
 export type Theme = 'way' | 'vessel' | 'hearth';
 
-export type Instrument = 'glass' | 'pad' | 'bow' | 'air' | 'low' | 'drum' | 'choir';
+export type Instrument = 'glass' | 'strings' | 'fiddle' | 'flute' | 'low' | 'drum' | 'organ';
 
 export interface Note {
   readonly voice: Instrument;
@@ -24,8 +24,8 @@ export interface Note {
 export interface Piece {
   readonly seconds: number;
   readonly notes: readonly Note[];
-  /** The loudest it gets, so that small moments stay small. */
-  readonly peak: number;
+  /** Set by measuring, so that small moments stay small: rest, for one, comes out 1 dB below relief. */
+  readonly level: number;
   readonly caption: string;
   /** Which of the phrases it is made of, for somebody who may hum it afterwards. */
   readonly tune?: number;
@@ -119,7 +119,7 @@ class Page {
   chord(at: number, degrees: readonly number[], octave: number, seconds: number, level: number) {
     for (const [i, degree] of degrees.entries())
       this.add(
-        'pad',
+        'strings',
         at + i * 0.12,
         degree,
         octave,
@@ -140,7 +140,7 @@ function discovery(page: Page): Omit<Piece, 'notes'> {
   // The same three, a long way off.
   for (const [i, degree] of call.entries())
     page.add('glass', 2.6 + i * 0.5, degree, 3, 2.6, 0.17 - i * 0.03);
-  return { seconds: 8, peak: 0.2, caption: 'Music · three glass notes.' };
+  return { seconds: 8, level: 0.25, caption: 'Music · three glass notes.' };
 }
 
 function insight(page: Page): Omit<Piece, 'notes'> {
@@ -150,8 +150,8 @@ function insight(page: Page): Omit<Piece, 'notes'> {
   page.chord(6, [0, 3, 5], 0, 8, 0.55);
   for (const [i, degree] of line.entries())
     page.add('glass', 0.8 + i * 0.95, degree, 2, 4, 0.5 + 0.05 * i);
-  page.add('bow', 6.2, line[4] ?? 5, 1, 7, 0.34, 0.2);
-  return { seconds: 14.5, peak: 0.27, caption: 'Music · glass notes settle into a chord.' };
+  page.add('fiddle', 6.2, line[4] ?? 5, 1, 7, 0.34, 0.2);
+  return { seconds: 14.5, level: 0.26, caption: 'Music · glass notes settle into a chord.' };
 }
 
 function wonder(page: Page): Omit<Piece, 'notes'> {
@@ -170,13 +170,13 @@ function wonder(page: Page): Omit<Piece, 'notes'> {
     // Each chord stands a little wider than the last.
     page.add('low', at, move, -1, span + 2.5, 0.4 + 0.05 * i, 0);
     page.chord(at, [move, move + 2, move + 3, move + 5 + i], 0, span + 3.5, 0.4 + 0.09 * i);
-    if (i) page.add('air', at + 1.5, move + 3, 2, span, 0.2 + 0.06 * i);
+    if (i) page.add('flute', at + 1.5, move + 3, 2, span, 0.2 + 0.06 * i);
   }
   for (let at = 5; at < 4 * span - 3; at += 1.7 + 2.6 * page.chance())
     page.add('glass', at, page.pick([0, 2, 3, 5, 7], 0), 2, 4.5, 0.18 + 0.16 * page.chance());
   for (const [i, degree] of line.entries())
-    page.add('bow', 2 * span + i * 2.4, degree, 1, i === line.length - 1 ? 6 : 3.1, 0.4, -0.15);
-  return { seconds: 4 * span + 4, peak: 0.36, caption: 'Music · slow chords open out.' };
+    page.add('fiddle', 2 * span + i * 2.4, degree, 1, i === line.length - 1 ? 6 : 3.1, 0.4, -0.15);
+  return { seconds: 4 * span + 4, level: 0.35, caption: 'Music · slow chords open out.' };
 }
 
 function isolation(page: Page): Omit<Piece, 'notes'> {
@@ -187,13 +187,13 @@ function isolation(page: Page): Omit<Piece, 'notes'> {
   for (const [i, degree] of line.entries()) {
     // Nothing answers it.
     const seconds = 4.2 + 2.2 * page.chance();
-    page.add('bow', at, degree, 1, seconds, 0.42 - 0.03 * i, 0.35 - 0.16 * i);
+    page.add('fiddle', at, degree, 1, seconds, 0.42 - 0.03 * i, 0.35 - 0.16 * i);
     at += seconds + (i % 2 ? 3.4 : 0.9);
   }
-  page.add('air', 11, 3, 2, 9, 0.2, -0.6);
-  page.add('air', 26, 2, 2, 10, 0.17, 0.6);
+  page.add('flute', 11, 3, 2, 9, 0.2, -0.6);
+  page.add('flute', 26, 2, 2, 10, 0.17, 0.6);
   page.add('glass', 35, 0, 3, 5, 0.16, -0.4);
-  return { seconds: 41, peak: 0.22, caption: 'Music · one thin line, far away.' };
+  return { seconds: 41, level: 0.45, caption: 'Music · one thin line, far away.' };
 }
 
 function relief(page: Page): Omit<Piece, 'notes'> {
@@ -201,10 +201,10 @@ function relief(page: Page): Omit<Piece, 'notes'> {
   page.chord(0, [0, 3, 4], 0, 6, 0.5);
   page.add('low', 4.4, 0, -1, 10, 0.5, 0);
   page.chord(4.4, [0, 2, 3, 5], 0, 10, 0.62);
-  page.add('air', 5, 2, 2, 8, 0.2);
+  page.add('flute', 5, 2, 2, 8, 0.2);
   for (const [i, degree] of [7, 5, 3, 2, 0].entries())
     page.add('glass', 4.7 + i * 0.72, degree, 2, 3.8, 0.42 - 0.045 * i);
-  return { seconds: 15, peak: 0.28, caption: 'Music · the strain lets go.' };
+  return { seconds: 15, level: 0.34, caption: 'Music · the strain lets go.' };
 }
 
 function major(page: Page, theme: Theme): Omit<Piece, 'notes'> {
@@ -216,7 +216,7 @@ function major(page: Page, theme: Theme): Omit<Piece, 'notes'> {
     const swell = 0.42 + 0.17 * i;
     page.add('low', at, move, -1, span + 2, swell, 0);
     page.chord(at, [move, move + 2, move + 3, move + 5, move + 7], 0, span + 3, swell * 1.15);
-    if (i > 1) page.add('air', at, move + 5, 2, span + 1, 0.3);
+    if (i > 1) page.add('flute', at, move + 5, 2, span + 1, 0.3);
   }
   // A home is not something to march towards.
   if (theme !== 'hearth')
@@ -226,16 +226,16 @@ function major(page: Page, theme: Theme): Omit<Piece, 'notes'> {
   for (const [turn, start] of [span, 2 * span].entries())
     for (const [i, degree] of line.entries()) {
       const at = start + i * beat;
-      page.add('bow', at, degree, turn ? 2 : 1, beat * 1.5, 0.36 + 0.1 * turn, -0.2);
+      page.add('fiddle', at, degree, turn ? 2 : 1, beat * 1.5, 0.36 + 0.1 * turn, -0.2);
       page.add('glass', at, degree, turn ? 3 : 2, 3.6, 0.3 + 0.08 * turn, 0.3);
     }
   page.add('drum', 3 * span, 0, -1, 2.2, theme === 'hearth' ? 0.34 : 0.85, 0);
-  page.add('bow', 3 * span, 5, 1, 7, 0.45, 0);
+  page.add('fiddle', 3 * span, 5, 1, 7, 0.45, 0);
   for (const [i, degree] of [0, 3, 5, 7, 10].entries())
     page.add('glass', 3 * span + 0.2 + i * 0.3, degree, 2, 5, 0.34);
   return {
     seconds: 4 * span + 4.5,
-    peak: 0.44,
+    level: 0.31,
     caption:
       theme === 'hearth'
         ? 'Music · warm chords gather.'
@@ -262,8 +262,8 @@ function majesty(page: Page): Omit<Piece, 'notes'> {
     page.chord(at, i ? [move, move + 3, move + 5, move + 7] : [move, move + 3], 0, span + 4, swell);
     if (i) page.chord(at + 0.4, [move + 3, move + 5, move + 7], 1, span + 3, 0.8 * swell);
     if (i) {
-      page.add('choir', at + 0.6, move + 3, 1, span + 1.5, 0.6 * swell + 0.1, -0.45);
-      page.add('choir', at + 0.6, move + 5, 1, span + 1.5, 0.6 * swell + 0.1, 0.45);
+      page.add('organ', at + 0.6, move + 3, 1, span + 1.5, 0.6 * swell + 0.1, -0.45);
+      page.add('organ', at + 0.6, move + 5, 1, span + 1.5, 0.6 * swell + 0.1, 0.45);
       page.add('drum', at, 0, -1, 3, 0.18 + 0.1 * i, 0);
     }
   }
@@ -275,11 +275,11 @@ function majesty(page: Page): Omit<Piece, 'notes'> {
     for (const [i, degree] of line.entries()) {
       const at = start + i * beat;
       const long = i === line.length - 1 ? 2.2 * beat : 1.25 * beat;
-      page.add('bow', at, degree, 1, long, 0.34 + 0.14 * turn, -0.25);
-      if (turn) page.add('bow', at, degree, 0, long, 0.36, 0.25);
+      page.add('fiddle', at, degree, 1, long, 0.34 + 0.14 * turn, -0.25);
+      if (turn) page.add('fiddle', at, degree, 0, long, 0.36, 0.25);
       if (turn) page.add('glass', at, degree, 2, 4.5, 0.2, 0.35);
     }
-  return { seconds: 5 * span + 4.5, peak: 0.44, caption: 'Music · wide chords rise over a drum.' };
+  return { seconds: 5 * span + 4.5, level: 0.23, caption: 'Music · wide chords rise over a drum.' };
 }
 
 /** At home with nothing to do. Hardly louder than the room. */
@@ -297,7 +297,7 @@ function rest(page: Page): Omit<Piece, 'notes'> {
       page.add('glass', 2.1 * span + i * 2.9, degree, 1, 4.8, 0.34 - 0.03 * i, 0.1 * i - 0.2);
   }
   return {
-    ...{ seconds: 4 * span + 4, peak: 0.26, caption: 'Music · a few warm notes.' },
+    ...{ seconds: 4 * span + 4, level: 0.37, caption: 'Music · a few warm notes.' },
     tune: phrases.indexOf(line),
   };
 }

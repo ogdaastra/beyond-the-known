@@ -1,4 +1,5 @@
 import type { Presence } from '../contracts';
+import { nearest, sound, type Orchestra, type Part, type Stand, type Tone } from './orchestra';
 
 export type Stem = 'keys' | 'air';
 
@@ -243,6 +244,70 @@ const LONGER = 18;
 const STRETCH = 17;
 const OVERLAP = 6;
 
+/** Below this, in hertz, only a double bass goes. */
+const FLOOR = 65;
+const holder = (hertz: number): Part => (hertz < FLOOR ? 'basses' : 'strings');
+/** How loud a string is, and a struck note. */
+const STRING = 0.125;
+const GLASS = 0.2;
+/** Seconds that one player takes to hand a note on to the next. */
+const HAND = 1.6;
+
+/** Somebody who holds one note of the chord, and slides with it to the next. */
+class Player {
+  private source: AudioBufferSourceNode | null = null;
+  private way: GainNode | null = null;
+  private tone: Tone | null = null;
+  private hertz = 0;
+
+  constructor(
+    private readonly ctx: BaseAudioContext,
+    private readonly out: AudioNode,
+    /** Whatever bends all of the strings at once, in cents. */
+    private readonly leaning: readonly AudioNode[],
+    private readonly inside: number,
+  ) {}
+
+  /**
+   * Go to this note. What they play on now may be too far from it to sound like itself, and then
+   * another string takes over on the way there.
+   */
+  play(tone: Tone, hertz: number, at: number): void {
+    const { ctx, source, way, hertz: before } = this;
+    const glide = (bow: AudioBufferSourceNode, rate: number) =>
+      bow.playbackRate.setTargetAtTime(rate, at, 0.85);
+    const same = source && this.tone?.buffer === tone.buffer;
+    if (source && this.tone) glide(source, (this.tone.rate * hertz) / before);
+    if (!same) {
+      const next = sound(ctx, tone, at, undefined, this.inside);
+      if (source) {
+        next.playbackRate.setValueAtTime((tone.rate * before) / hertz, at);
+        glide(next, tone.rate);
+      }
+      for (const lean of this.leaning) lean.connect(next.detune);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.setTargetAtTime(1, at, HAND / 3);
+      next.connect(gain).connect(this.out);
+      next.onended = () => {
+        for (const lean of this.leaning) lean.disconnect(next.detune);
+        gain.disconnect();
+      };
+      way?.gain.setTargetAtTime(0, at, HAND / 3);
+      source?.stop(at + HAND * 2.5);
+      this.source = next;
+      this.way = gain;
+    }
+    this.tone = tone;
+    this.hertz = hertz;
+  }
+
+  stop(): void {
+    this.source?.stop();
+    this.source = null;
+  }
+}
+
 /** Everything one place has sounding. It is made on the way in and let go on the way out. */
 class PlaceVoice {
   private readonly out: GainNode;
@@ -253,8 +318,12 @@ class PlaceVoice {
   private nextStretch = 0;
   private nextKeys: number;
   private step: number;
-  private readonly strings: { readonly pitch: AudioParam; readonly note: number; drift: number }[] =
+  private readonly strings: { readonly player: Player; readonly note: number; drift: number }[] =
     [];
+  /** The glass, which is here for as long as they are, and the strings of one chord. */
+  private readonly glasses: Stand;
+  private bows: Stand | null = null;
+  private stopped = false;
   /** Everything held leans on these two: how far it has sagged, and how much it sways. */
   private readonly sag: ConstantSourceNode;
   private readonly sway: GainNode;
@@ -270,6 +339,7 @@ class PlaceVoice {
     dry: AudioNode,
     wet: AudioNode,
     private readonly stem: (key: Stem) => AudioBuffer | undefined,
+    private readonly orchestra: Orchestra,
     private readonly random: () => number,
   ) {
     const now = ctx.currentTime;
@@ -295,7 +365,7 @@ class PlaceVoice {
     slow.connect(this.sway);
     this.sources.add(this.sag);
     this.sources.add(slow);
-    voice.chord.forEach((semitones, i) => {
+    voice.chord.forEach((_, i) => {
       const gain = ctx.createGain();
       gain.gain.value = 0;
       gain.connect(this.tone);
@@ -310,28 +380,24 @@ class PlaceVoice {
       reach.gain.value = i % 2 ? 0.36 : -0.36;
       tide.connect(reach).connect(swell.gain);
       this.sources.add(tide);
-      const frequency = pitch(voice.root, semitones);
-      // Two strings a hair apart, one to each side, so the note drifts across instead of throbbing.
-      for (const [drift, level, side] of [
-        [-0.13, 0.5, -0.55],
-        [0.17, 0.42, 0.55],
+      // Two players a hair apart, one to each side, so the note drifts across instead of throbbing.
+      for (const [drift, level, side, inside] of [
+        [-0.13, 0.5, -0.55, 0],
+        [0.17, 0.42, 0.55, 1],
       ] as const) {
-        const string = ctx.createOscillator();
-        string.type = i < 2 ? 'triangle' : 'sawtooth';
-        string.frequency.value = frequency + drift;
-        // All of it is slow, and once every few milliseconds costs a third of once a sample.
-        string.detune.automationRate = string.frequency.automationRate = 'k-rate';
-        this.sag.connect(string.detune);
-        this.sway.connect(string.detune);
-        this.strings.push({ pitch: string.frequency, note: i, drift });
         const share = ctx.createGain();
-        share.gain.value = level * (i < 2 ? 0.06 : 0.055);
+        share.gain.value = level * STRING;
         const place = ctx.createStereoPanner();
         place.pan.value = i % 2 ? -side : side;
-        string.connect(share).connect(place).connect(swell);
-        this.sources.add(string);
+        share.connect(place).connect(swell);
+        const player = new Player(ctx, share, [this.sag, this.sway], inside);
+        this.strings.push({ player, note: i, drift });
       }
     });
+    this.glasses = orchestra.stand(
+      voice.notes.map((note) => nearest('glass', pitch(voice.root, note)).file),
+    );
+    this.take(voice.chord, 0);
     for (const source of this.sources) source.start();
     this.nextTurn = now + HOLD;
     this.nextPhrase = now + 5;
@@ -376,15 +442,34 @@ class PlaceVoice {
 
   /** On to the next chord. Every held note bends there by itself, the low ones first. */
   private slide(now: number): void {
-    const { voice, strings, random } = this;
+    const { voice, random } = this;
     this.nextTurn = now + HOLD + LONGER * random();
     if (!voice.turns) return;
     this.turn = (this.turn + 1) % (voice.turns.length + 1);
     const next = this.turn ? voice.turns[this.turn - 1] : voice.chord;
     if (!next) return;
-    this.now = next;
-    for (const { pitch: param, note, drift } of strings)
-      param.setTargetAtTime(pitch(voice.root, next[note] ?? 0) + drift, now + 0.7 * note, 0.85);
+    this.take(next, 0.7);
+  }
+
+  /** Everybody goes to these notes, once the strings for them are here, and each `apart` after the last. */
+  private take(chord: readonly number[], apart: number): void {
+    const { voice, orchestra, ctx } = this;
+    const hertz = chord.map((note) => pitch(voice.root, note));
+    const bows = orchestra.stand(hertz.map((note) => nearest(holder(note), note).file));
+    void bows.ready().then(() => {
+      if (this.stopped) {
+        bows.leave();
+        return;
+      }
+      this.bows?.leave();
+      this.bows = bows;
+      this.now = chord;
+      for (const { player, note, drift } of this.strings) {
+        const goal = (hertz[note] ?? voice.root) + drift;
+        const tone = bows.note(holder(goal - drift), goal);
+        if (tone) player.play(tone, goal, ctx.currentTime + apart * note);
+      }
+    });
   }
 
   private play(source: AudioScheduledSourceNode, gain: GainNode, to: AudioNode): void {
@@ -440,27 +525,18 @@ class PlaceVoice {
 
   private strike(at: number, semitones: number, force: number): void {
     const { ctx, voice } = this;
-    const frequency = pitch(voice.root, semitones);
+    const tone = this.glasses.note('glass', pitch(voice.root, semitones));
+    if (!tone) return;
     const place = ctx.createStereoPanner();
     place.pan.value = 1.1 * this.random() - 0.55;
     place.connect(this.out);
-    // Glass: a clear note, its octave, and a short bright edge that is not quite in tune.
-    for (const [ratio, level, length] of [
-      [1, 0.085, 1],
-      [2.002, 0.024, 0.55],
-      [4.17, 0.008, 0.16],
-    ] as const) {
-      const note = ctx.createOscillator();
-      note.frequency.value = frequency * ratio;
-      const gain = ctx.createGain();
-      const ring = voice.ring * length;
-      gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(level * force, at + 0.02 + 0.03 / ratio);
-      gain.gain.setTargetAtTime(0, at + 0.06, ring / 5);
-      this.play(note, gain, place);
-      note.start(at);
-      note.stop(at + ring * 1.3);
-    }
+    const source = sound(ctx, tone, at);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(GLASS * force, at);
+    // It rings by itself, and in a small place not for as long as it could.
+    gain.gain.setTargetAtTime(0, at + voice.ring * 0.25, voice.ring / 5);
+    this.play(source, gain, place);
+    source.stop(at + voice.ring * 1.3);
   }
 
   /** Now and then the piano itself, slowed into the key of the place. */
@@ -487,8 +563,12 @@ class PlaceVoice {
   }
 
   stop(): void {
+    this.stopped = true;
     for (const source of this.sources) source.stop();
     this.sources.clear();
+    for (const { player } of this.strings) player.stop();
+    this.bows?.leave();
+    this.glasses.leave();
     this.out.disconnect();
   }
 }
@@ -528,6 +608,7 @@ export class PlaceMusic {
     private readonly ctx: BaseAudioContext,
     output: AudioNode,
     private readonly stem: (key: Stem) => AudioBuffer | undefined,
+    private readonly orchestra: Orchestra,
     private readonly random: () => number = Math.random,
   ) {
     this.bus = ctx.createGain();
@@ -555,7 +636,8 @@ export class PlaceMusic {
       let playing = this.playing.get(region);
       if (!voice || (!playing && weight === 0)) continue;
       if (!playing) {
-        playing = new PlaceVoice(this.ctx, voice, this.bus, this.wet, this.stem, this.random);
+        const { ctx, bus, wet, stem, orchestra, random } = this;
+        playing = new PlaceVoice(ctx, voice, bus, wet, stem, orchestra, random);
         this.playing.set(region, playing);
       }
       playing.set(weight, this.quiet, this.gloom);
