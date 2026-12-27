@@ -27,7 +27,8 @@ export type SaveSectionKey =
   | 'bellows'
   | 'bonds'
   | 'photos'
-  | 'suits';
+  | 'suits'
+  | 'swum';
 
 export interface SaveSection {
   readonly version: number;
