@@ -16,6 +16,7 @@ export function findLook({ icon, tint, category }: ItemDefinition): Find {
     if (made.has(category) || icon === 'offcut') return 'part';
     if (soft.has(icon)) return 'soft';
     if (plain.has(icon)) return 'stone';
+    if (category === 'keepsake') return icon === 'keep_plume' ? 'soft' : 'stone';
     if (category === 'mineral') return icon === 'crystal' ? 'crystal' : 'stone';
     return category === 'organic' ? 'soft' : 'crystal';
   };

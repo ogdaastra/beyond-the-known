@@ -490,6 +490,13 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     vary: 0.05,
     wet: true,
   }),
+  ...spoken('burble_doze', 'It purrs in its sleep.', {
+    takes: takes('animals/burble-purr', 2),
+    gain: 0.26,
+    carry: 2.4,
+    vary: 0.03,
+    wet: true,
+  }),
   ...spoken('burble_start', 'A small squeak, and it is gone.', {
     takes: takes('animals/burble-start', 2),
     gain: 0.2,
