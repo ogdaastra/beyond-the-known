@@ -4,7 +4,7 @@
     "id": "itm_fired_tile",
     "name": "Fired tile",
     "category": "component",
-    "description": "Hard, pale and light. One side can glow while you hold the other.",
+    "description": "A light tile that keeps heat out. One side can glow while you hold the other.",
     "stack": 20,
     "icon": "heat_tile",
     "tint": "#e3a27f"
@@ -14,7 +14,7 @@
     "id": "itm_rock_wool",
     "name": "Rock wool",
     "category": "component",
-    "description": "Spun stone in a soft grey mat. Keeps heat on one side of a wall.",
+    "description": "Soft grey matting spun from stone. It stops heat getting through.",
     "stack": 20,
     "icon": "wool",
     "tint": "#aab0b4"
@@ -24,7 +24,7 @@
     "id": "itm_solder",
     "name": "Solder",
     "category": "component",
-    "description": "A reel of soft metal that runs at a touch and sets bright.",
+    "description": "Soft metal that melts easily and sets hard. Joins wires and metal parts.",
     "stack": 20,
     "icon": "solder",
     "tint": "#dfe5ea"
@@ -34,7 +34,7 @@
     "id": "itm_dense_plate",
     "name": "Knuckleplate",
     "category": "component",
-    "description": "As thin as flakeiron plate and three times the weight. For hulls that go deep.",
+    "description": "A thin metal plate, three times as heavy as flakeiron plate. For hulls that go deep.",
     "stack": 20,
     "icon": "plate",
     "tint": "#6f6a86"
@@ -44,7 +44,7 @@
     "id": "itm_storm_coil",
     "name": "Boltcoil",
     "category": "component",
-    "description": "Wire wound on boltstraw. It charges almost at once.",
+    "description": "Wire wound round boltstraw. It charges almost at once, so it goes into big batteries and lamps.",
     "stack": 20,
     "icon": "coil",
     "tint": "#7fe0d2"
@@ -54,7 +54,7 @@
     "id": "itm_timing_ring",
     "name": "Timing ring",
     "category": "component",
-    "description": "A slice of dingstone between two crystals. It keeps better time than the bracelet.",
+    "description": "A slice of dingstone between two crystals. It keeps moving parts in time.",
     "stack": 20,
     "icon": "ring",
     "tint": "#b9a5ea"
@@ -64,7 +64,7 @@
     "id": "itm_clear_membrane",
     "name": "One-way skin",
     "category": "component",
-    "description": "Soapbell film backed with wallpaper lichen. Air goes through it in one direction.",
+    "description": "Soapbell film backed with wallpaper lichen. Air can only go through it one way.",
     "stack": 20,
     "icon": "membrane",
     "tint": "#c9ecf2"
