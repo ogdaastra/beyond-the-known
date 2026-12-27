@@ -243,5 +243,20 @@
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_nervous_wrecks",
+    "region": "arrival_basin",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Nervous wreck",
+    "species": "Manupinna trepida",
+    "observation": "The length of a forearm, most of it eyes. Its front fins end in seven rays each and spread like hands. It comes in from open water, hangs back, has second thoughts, then comes in again. Lift one finger and it leaves in a hurry.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["basin_burbles"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 1
   }
 ]

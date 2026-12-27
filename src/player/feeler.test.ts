@@ -113,6 +113,20 @@ it('rests a hand on the rock beside somebody who stands there, and not for ever'
   expect(seen.shortest).toBeGreaterThan(7);
 });
 
+it('stays longer for somebody who has company, and knows whether it lies on a window', () => {
+  const { feeler, run } = beside(0.45);
+  const [left] = feeler.palms;
+  run(3);
+  expect(left.glass).toBe(false);
+  // As long as there is company it is told again and again.
+  run(22, () => {
+    feeler.stay(left, 4);
+  });
+  expect(left.held).toBe(true);
+  run(6);
+  expect(left.held).toBe(false);
+});
+
 it('takes its time on the way there and back, as an arm does', () => {
   const { feeler, seen, run } = beside(0.45);
   const way: number[] = [];
