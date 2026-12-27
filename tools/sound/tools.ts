@@ -15,6 +15,8 @@ const shelves = {
   Red_Library_Air_Industry: 'https://ia601600.us.archive.org/6/items/Red_Library_Air_Industry',
   Red_Library_Bells_Horns_Whistles:
     'https://ia600404.us.archive.org/6/items/Red_Library_Bells_Horns_Whistles',
+  Red_Library_Communications:
+    'https://ia600905.us.archive.org/3/items/Red_Library_Communications',
   Red_Library_Creaks: 'https://ia601609.us.archive.org/22/items/Red_Library_Creaks',
   Red_Library_Fire: 'https://ia601609.us.archive.org/8/items/Red_Library_Fire',
   Red_Library_Foley_Props_1: 'https://ia601603.us.archive.org/32/items/Red_Library_Foley_Props_1',
@@ -67,6 +69,61 @@ export const tools: readonly Source[] = [
     { name: 'denied', at: [[1.42, 1.86]], fade: [0.004, 0.05] },
     { name: 'buzz-twice', at: [[2.38, 4.02]], fade: [0.01, 0.05] },
     { name: 'buzz-low', at: [[2.38, 3.1]], fade: [0.01, 0.15] },
+  ]),
+  // The camera: its shutter, a bulb that burns out in a flash, the film wound on, and the prints.
+  from('SSE_Library_MECHANICAL', 'CLICK/MECHClik_Metal clicks; several takes_CS_USC', [
+    {
+      name: 'shutter-snap',
+      at: [
+        [6.47, 6.7],
+        [10.47, 10.68],
+        [19.48, 19.72],
+      ],
+      fade: [0.003, 0.06],
+    },
+    {
+      name: 'print-pin',
+      at: [
+        [8.16, 8.36],
+        [4.35, 4.58],
+      ],
+      fade: [0.003, 0.06],
+    },
+  ]),
+  from('GOLD_TAPE_39_Miscellaneous', 'G39-17-Flashbulb', [
+    {
+      name: 'flashbulb',
+      at: [
+        [6.99, 7.85],
+        [8.84, 9.68],
+        [12.77, 13.62],
+      ],
+      fade: [0.003, 0.25],
+    },
+  ]),
+  from('Red_Library_Tools', 'R18-01-Large Ratchet Turn and Spin', [
+    {
+      name: 'film-wind',
+      at: [
+        [0.12, 1.05],
+        [5.19, 6.1],
+        [5.98, 6.92],
+      ],
+      above: 300,
+      fade: [0.004, 0.06],
+    },
+  ]),
+  from('Red_Library_Communications', 'R17-47-Typewriter and Paper', [
+    {
+      name: 'print-paper',
+      at: [
+        [0.79, 1.6],
+        [9.2, 9.95],
+        [10.15, 10.98],
+      ],
+      above: 200,
+      fade: [0.02, 0.2],
+    },
   ]),
   // Hot, and hurt. Neither of them is like anything else that warns.
   from('GOLD_TAPE_39_Miscellaneous', 'G39-24-Steam Hiss', [

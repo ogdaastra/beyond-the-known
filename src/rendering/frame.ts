@@ -29,6 +29,30 @@ interface Held {
   __webglMultisampledFramebuffer?: WebGLFramebuffer;
 }
 
+/** Takes the middle out of a picture. Four looks at every point, because it gets smaller. */
+function cutter() {
+  const image = { value: null as Texture | null };
+  const material = new ShaderMaterial({
+    uniforms: { image, share: { value: new Vector2(1, 1) }, texel: { value: new Vector2() } },
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    vertexShader: `
+      varying vec2 at;
+      void main() { at = position.xy * 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: `
+      varying vec2 at;
+      uniform sampler2D image;
+      uniform vec2 share, texel;
+      vec3 look(vec2 off) { return texture2D(image, 0.5 + share * (at + off * texel * 0.25)).rgb; }
+      void main() {
+        vec3 sum = look(vec2(-1.0, -1.0)) + look(vec2(1.0, -1.0)) + look(vec2(-1.0, 1.0)) + look(vec2(1.0, 1.0));
+        gl_FragColor = vec4(sum * 0.25, 1.0);
+      }`,
+  });
+  return { image, material };
+}
+
 /**
  * The picture that the world is drawn into before it goes to the screen. It can be coarser than the
  * screen, and what has been drawn so far can be copied out of it halfway, so nothing has to be
@@ -118,6 +142,7 @@ export function createFrame() {
   const camera = new OrthographicCamera();
   /** The world without what is held in front of it, first as it is and then smaller. */
   let whole: WebGLRenderTarget | undefined;
+  let cut: ReturnType<typeof cutter> | undefined;
   const soft = picture(false);
   soft.texture.minFilter = LinearMipmapLinearFilter;
   soft.texture.generateMipmaps = true;
@@ -198,13 +223,45 @@ export function createFrame() {
       info.autoReset = autoReset;
       renderer.autoClear = autoClear;
       crisp.value = sharp;
-      // Halfway through an unfinished drawing it says that its edges are not smoothed, and three would
-      // go on in the finished picture, where nobody looks for it.
+      this.resume(renderer);
+      return soft.texture;
+    },
+    /**
+     * Make `into` a picture of the middle of what has been drawn so far, `share` of its width and
+     * height, and go on drawing in the first.
+     */
+    crop(
+      renderer: WebGLRenderer,
+      into: WebGLRenderTarget,
+      share: readonly [number, number],
+    ): boolean {
+      const softer = this.soften(renderer);
+      if (!target || !whole || !softer) return false;
+      cut ??= cutter();
+      cut.material.uniforms['share']?.value.set(...share);
+      cut.material.uniforms['texel']?.value.set(1 / into.width, 1 / into.height);
+      cut.image.value = whole.texture;
+      const { info, autoClear } = renderer;
+      const { autoReset } = info;
+      info.autoReset = renderer.autoClear = false;
+      sheet.material = cut.material;
+      renderer.setRenderTarget(into);
+      renderer.render(scene, camera);
+      sheet.material = material;
+      info.autoReset = autoReset;
+      renderer.autoClear = autoClear;
+      this.resume(renderer);
+      return true;
+    },
+    /** Back to the first picture, halfway through an unfinished drawing. */
+    resume(renderer: WebGLRenderer) {
+      if (!target) return;
+      // It says that its edges are not smoothed then, and three would go on in the finished picture,
+      // where nobody looks for it.
       const { samples } = target;
       target.samples = SAMPLES;
       renderer.setRenderTarget(target);
       target.samples = samples;
-      return soft.texture;
     },
     /**
      * Lay one more picture over what is finished. `prepare` gets all of that as it was, sharp and
@@ -259,6 +316,7 @@ export function createFrame() {
     },
     dispose() {
       target?.dispose();
+      cut?.material.dispose();
       whole?.depthTexture?.dispose();
       whole?.dispose();
       soft.dispose();

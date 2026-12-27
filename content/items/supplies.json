@@ -1,6 +1,19 @@
 [
   {
     "schemaVersion": 1,
+    "id": "itm_snapper",
+    "name": "Snapper",
+    "category": "equipment",
+    "description": "A camera in a rubber hide, with a wire to aim through. 24 to a roll. Any bodger prints them.",
+    "stack": 1,
+    "icon": "snapper",
+    "tint": "#efe3c2",
+    "use": {
+      "camera": true
+    }
+  },
+  {
+    "schemaVersion": 1,
     "id": "itm_squeezebox",
     "name": "Squeezebox",
     "category": "supply",

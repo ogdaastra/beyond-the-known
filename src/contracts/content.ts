@@ -623,6 +623,8 @@ export const itemDefinitionSchema = z
         line: z.literal(true),
         /** Stands on the sea bed, where every beat of the ground presses a breath of air out of it. */
         bellows: z.literal(true),
+        /** Held before the eyes in both hands. What it sees is kept, and is never used up. */
+        camera: z.literal(true),
       })
       .partial()
       .strict()
