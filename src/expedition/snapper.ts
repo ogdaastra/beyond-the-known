@@ -180,6 +180,9 @@ export interface Scenery {
   readonly subject: (share: number) => string | null;
   /** Seconds since the last beat and until the next one, and where it comes from. */
   readonly beat: (eye: Vec3) => { since: number; until: number; from: Vec3 } | null;
+  /** Listen along while it is in their hands, and what was heard round this moment. */
+  readonly listen: (on: boolean) => void;
+  readonly heard: () => Promise<Blob | null>;
   readonly still: () => boolean;
   readonly part: (name: DrawnName) => Mesh;
 }
@@ -367,6 +370,8 @@ export class Snapper implements GameSystem {
     // It may have gone into a locker, or be lost with the rest of a pack.
     if (this.out && !this.carried) kit.holdBoth(null);
 
+    scenery.listen(this.out);
+
     const still = scenery.still();
     const runs = input.isDown('sprint') && input.amount('move_forward') > 0.2;
     const up = this.shown && !runs;
@@ -418,11 +423,15 @@ export class Snapper implements GameSystem {
     const facts = { ...scenery.when(), depth };
     const find = scenery.subject(share);
     const rings = this.rings(camera, eye, share);
+    const heard = scenery.heard();
     void render.photograph(share).then(async (picture) => {
       const blob = picture && (await develop(picture, rings, dateOf(facts)));
       if (!blob) return;
       const photo = photos.add({ ...facts, ...(find && { find }) }, blob);
-      if (photo) this.taken(photo);
+      if (photo) {
+        void photos.hear(photo, heard);
+        this.taken(photo);
+      }
       if (photos.left === ROLL - 1)
         this.once('film', 'That is on the film now. Any bodger prints it.');
     });
