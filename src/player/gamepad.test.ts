@@ -261,3 +261,89 @@ it('looks from outside on a click of the right stick, and scans while it is held
   input.arrange(false);
   expect(keyName(input, 'scan')).toBe('LT');
 });
+
+const both = (hold: (code: string, value?: number) => void, value?: number) => {
+  hold('PadLS', value);
+  hold('PadRS', value);
+};
+
+it('takes both sticks pushed in for a button of its own, and for nothing that either of them does', () => {
+  const { input, axes, hold, draw } = setup();
+  const others = () =>
+    (['sprint', 'whistle', 'outside_view', 'scan'] as const).some(
+      (action) => input.isDown(action) || input.wasPressed(action),
+    );
+  const names = () => keyName(input, 'close_eyes');
+  axes[1] = -1;
+  draw();
+  expect(names()).toBe('LS + RS');
+  for (const flying of [false, true]) {
+    input.arrange(flying);
+    // Two thumbs are never quite together, and either of them may be the first one.
+    for (const [first, second] of [
+      ['PadLS', 'PadRS'],
+      ['PadRS', 'PadLS'],
+    ] as const) {
+      hold(first);
+      for (let n = 0; n < 4; n++) {
+        draw();
+        expect(others()).toBe(false);
+      }
+      hold(second);
+      for (let n = 0; n < 40; n++) {
+        draw();
+        expect(input.isDown('close_eyes')).toBe(true);
+        expect(others()).toBe(false);
+      }
+      hold(first, 0);
+      draw();
+      expect(input.isDown('close_eyes')).toBe(false);
+      hold(second, 0);
+      for (let n = 0; n < 20; n++) {
+        draw();
+        expect(others()).toBe(false);
+      }
+    }
+  }
+});
+
+it('lets a slow second thumb join, but not a whistle on the run', () => {
+  const { input, axes, hold, draw } = setup();
+  const wait = (frames: number) => {
+    for (let n = 0; n < frames; n++) draw();
+  };
+  draw();
+  hold('PadRS');
+  wait(12);
+  expect(input.isDown('whistle')).toBe(true);
+  hold('PadLS');
+  draw();
+  expect(input.isDown('whistle')).toBe(false);
+  expect(input.isDown('close_eyes')).toBe(true);
+  both(hold, 0);
+  wait(12);
+  axes[1] = -1;
+  hold('PadLS');
+  wait(50);
+  expect(input.isDown('sprint')).toBe(true);
+  hold('PadRS');
+  wait(10);
+  expect(input.isDown('close_eyes')).toBe(false);
+  expect(input.isDown('whistle')).toBe(true);
+  expect(input.isDown('sprint')).toBe(true);
+});
+
+it('still has the shortest click of one stick, for as long as it was', () => {
+  const { input, hold, draw } = setup();
+  draw();
+  hold('PadRS');
+  draw();
+  hold('PadRS', 0);
+  let seen = 0;
+  for (let n = 0; n < 20; n++) {
+    draw();
+    if (input.isDown('whistle')) seen++;
+  }
+  expect(seen).toBeGreaterThan(0);
+  expect(seen).toBeLessThan(4);
+});

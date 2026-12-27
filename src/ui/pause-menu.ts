@@ -41,6 +41,7 @@ const labels: Record<InputAction, string> = {
   quiet: 'Quiet motors',
   hold_breath: 'Hold your breath',
   whistle: 'Whistle: tap, or hold for a lower one',
+  close_eyes: 'Close your eyes and listen',
   outside_view: 'See your vehicle from outside',
   horn: 'Sound the horn',
   throttle_up: 'Throttle up',
@@ -100,7 +101,7 @@ const families: readonly (readonly [name: string, actions: readonly InputAction[
         'whistle',
       ],
     ],
-    ['Looking', ['look_up', 'look_down', 'look_left', 'look_right']],
+    ['Looking', ['look_up', 'look_down', 'look_left', 'look_right', 'close_eyes']],
     ['Flying the Manta', aloft],
   ],
   [
