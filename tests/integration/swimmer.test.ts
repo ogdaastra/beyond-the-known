@@ -1,18 +1,20 @@
+import { gzipSync } from 'node:zlib';
 import { PerspectiveCamera } from 'three';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   FIXED_TIMESTEP_SECONDS as dt,
   type ColliderDesc,
+  type GameServices,
   type InputAction,
   type MovementMode,
   type Vec3,
 } from '../../src/contracts';
-import { TypedEventBus } from '../../src/core';
+import { CHART, SEAWARD, TypedEventBus } from '../../src/core';
 import { createRapierPhysics, type RapierPhysics } from '../../src/physics';
 import { FirstPersonController } from '../../src/player';
-import type { ControllerOptions } from '../../src/player/first-person-controller';
-import { tossAt } from '../../src/world/wind';
 import type { HandDrive } from '../../src/player/tow';
+import { StormSea } from '../../src/storm-sea';
+import type { Sky } from '../../src/world/sky';
 
 /** Air to breathe under the sea: from one X to another, over a floor. */
 type Pocket = readonly [from: number, to: number];
@@ -51,7 +53,7 @@ async function sea(
   pocket: Pocket | null = null,
   drive?: () => HandDrive,
   current: Vec3 | null = null,
-  toss?: ControllerOptions['toss'],
+  storm?: StormSea,
 ) {
   const physics = await createRapierPhysics();
   open.push(physics);
@@ -64,35 +66,43 @@ async function sea(
   bus.on('player:movement-mode-changed', ({ mode }) => modes.push(mode));
   const player = new FirstPersonController({
     ...(drive && { drive }),
-    ...(toss && { toss }),
+    ...(storm && { toss: storm.toss }),
   });
-  player.init({
+  const services = {
     clock,
     bus,
     physics,
-    render: { camera },
+    render: { camera, raiseSea: () => undefined },
     world: {
       heightAt: () => -50,
       spawnPoint: () => start,
       setFocus: () => undefined,
-      sampleWater: ([x, y]) => {
+      sampleWater: ([x, y, z]: Vec3) => {
         const dry = pocket && x > pocket[0] && x < pocket[1];
-        const submerged = y < 0 && !dry;
+        const surfaceY = storm?.waves.rise(x, z) ?? 0;
+        const submerged = y < surfaceY && !dry;
         return {
           submerged,
-          depth: submerged ? -y : 0,
-          surfaceY: dry ? null : 0,
+          depth: submerged ? surfaceY - y : 0,
+          surfaceY: dry ? null : surfaceY,
           current,
         };
       },
     },
     input: {
-      isDown: (a) => held.has(a),
-      amount: (a) => Number(held.has(a)),
+      isDown: (a: InputAction) => held.has(a),
+      amount: (a: InputAction) => Number(held.has(a)),
       wasPressed: () => false,
-      lookDelta: () => [0, 0],
+      lookDelta: () => [0, 0] as const,
     },
-  });
+  };
+  player.init(services);
+  if (storm) {
+    storm.init(services as unknown as GameServices);
+    await vi.waitFor(() => {
+      expect(storm.waves.chart).not.toBeNull();
+    });
+  }
   const provider = player.saveProvider();
   const put = (position: Vec3, mode: MovementMode) => {
     const { pitch, land } = provider.capture();
@@ -113,7 +123,9 @@ async function sea(
     for (const key of keys) held.add(key);
     for (let i = 0; i < seconds / dt; i++) {
       const before = camera.position.y;
+      storm?.fixedUpdate(dt);
       player.fixedUpdate(dt);
+      storm?.update(dt, 1);
       player.update(dt, 1);
       physics.step(dt);
       clock.frame++;
@@ -384,39 +396,136 @@ describe('saves', () => {
 });
 
 describe('storm waves', () => {
-  /** Lying still in one, after swimming down for so many seconds. No longer than a breath lasts. */
-  const storm = async (down: number) => {
-    let seconds = 0;
-    const { advance, camera, player } = await sea(
-      [box([-60, -41, -60], [60, -40, 60])],
-      [0, -2.2, 0],
-      null,
-      undefined,
-      null,
-      (at, depth, out) => tossAt(1, (seconds += dt), at, [1, 0], depth, out),
+  const deep = [box([-90, -41, -90], [90, -40, 90])];
+  /** Open sea on every side, in the worst of a storm. */
+  const chart = gzipSync(
+    Uint8Array.from({ length: 2 * CHART.size ** 2 }, (_, i) => (i % 2 ? 0 : 255)),
+  ).toString('base64');
+  /** Somebody in it, with their head out. `down` is how many seconds they dive for first. */
+  const storm = async ({ down = 0, still = false, solids = deep, sea: rough = 1 } = {}) => {
+    const sky = { seconds: 2300, sea: rough, sheltered: false };
+    const struck = vi.fn();
+    const waves = new StormSea(
+      sky as unknown as Sky,
+      { still: () => still, lee: () => null, struck },
+      `data:application/octet-stream;base64,${chart}`,
     );
-    if (down) advance(down, 'swim_down');
-    advance(1);
-    let [far, own, lean] = [0, 0, 0];
-    const { x, y, z } = camera.position;
-    for (let i = 0; i < 24; i++) {
-      advance(0.5);
-      const { position, rotation } = camera;
-      far = Math.max(far, Math.hypot(position.x - x, position.y - y, position.z - z));
-      own = Math.max(own, Math.abs(player.climb));
-      lean = Math.max(lean, Math.abs(rotation.z));
-    }
-    return { far, own, lean, depth: -y };
+    const swimmer = await sea(solids, [0, -1.4, 0], null, undefined, null, waves);
+    const { advance, camera, player } = swimmer;
+    /** How far their eye is over the water, or under it. */
+    const over = () => {
+      const { x, y, z } = camera.position;
+      return y - waves.waves.rise(x, z);
+    };
+    const on = () => camera.position.x * SEAWARD[0] + camera.position.z * SEAWARD[1];
+    const go = (seconds: number, each?: () => void, ...keys: InputAction[]) => {
+      for (let i = 0; i < seconds / dt; i++) {
+        sky.seconds += dt;
+        advance(0.9 * dt, ...keys);
+        each?.();
+      }
+    };
+    go(4);
+    if (down) go(down, undefined, 'swim_down');
+    if (down) go(1);
+    return { ...swimmer, struck, over, on, go, own: () => Math.abs(player.climb) };
   };
 
-  it('throw somebody about at the surface, and leave them alone once they dive', async () => {
-    const [up, below] = [await storm(0), await storm(7)];
-    expect(up.far).toBeGreaterThan(0.8);
-    expect(up.far).toBeLessThan(6);
-    // Being thrown is not climbing, so it can't give anybody the bends.
-    expect(up.own).toBeLessThan(0.05);
-    expect(below.depth).toBeGreaterThan(14);
-    expect(below.far).toBeLessThan(0.25);
-    expect(below.lean).toBeLessThan(0.1 * up.lean);
+  it('lift whoever floats there with every crest, and keep their head out of the water', async () => {
+    const { camera, go, jerk, over, own } = await storm();
+    let [high, low, under, steps, most] = [-9, 9, 0, 0, 0];
+    go(60, () => {
+      high = Math.max(high, camera.position.y);
+      low = Math.min(low, camera.position.y);
+      most = Math.max(most, own());
+      steps++;
+      if (over() < 0) under++;
+    });
+    expect(high).toBeGreaterThan(1.3);
+    expect(low).toBeLessThan(-0.9);
+    // Under a breaker for a moment now and then, and not for long.
+    expect(under / steps).toBeLessThan(0.15);
+    expect(jerk()).toBeLessThan(0.16);
+    // Being lifted is not climbing, so it can't give anybody the bends. Floating up again is slow.
+    expect(high - low).toBeGreaterThan(2.6);
+    expect(most).toBeLessThan(1.1);
+  });
+
+  it('throw them on where one breaks, and they come up again by themselves', async () => {
+    const { go, on, over, struck } = await storm();
+    let [thrown, buried, longest] = [0, 0, 0];
+    let last = on();
+    go(90, () => {
+      thrown = Math.max(thrown, (on() - last) / dt);
+      last = on();
+      buried = over() < 0 ? buried + dt : 0;
+      longest = Math.max(longest, buried);
+    });
+    expect(struck.mock.calls.length).toBeGreaterThan(1);
+    expect(thrown).toBeGreaterThan(3.5);
+    expect(longest).toBeLessThan(3);
+  });
+
+  it('leave them alone once they dive', async () => {
+    const { camera, go, own, struck } = await storm({ down: 7 });
+    const { x, y, z } = camera.position;
+    expect(-y).toBeGreaterThan(14);
+    let [far, most] = [0, 0];
+    go(12, () => {
+      const now = camera.position;
+      far = Math.max(far, Math.hypot(now.x - x, now.y - y, now.z - z));
+      most = Math.max(most, own());
+    });
+    expect(far).toBeLessThan(0.3);
+    expect(most).toBeLessThan(0.05);
+    expect(struck).not.toHaveBeenCalled();
+  });
+
+  it('never throw anybody against a rock, or hold them there', async () => {
+    // A cliff right across the way that the waves go, four metres on.
+    const [x, z] = SEAWARD.map((v) => v * 24);
+    const cliff: ColliderDesc = {
+      group: 'terrain',
+      position: [x ?? 0, 0, z ?? 0],
+      turn: Math.atan2(SEAWARD[0], SEAWARD[1]),
+      shape: { kind: 'box', halfExtents: [80, 40, 20] },
+    };
+    const { feet, go, on } = await storm({ solids: [...deep, cliff] });
+    let [closest, fastest, last] = [9, 0, on()];
+    go(60, () => {
+      closest = Math.min(closest, 4 - on());
+      if (4 - on() < 1.2) fastest = Math.max(fastest, (on() - last) / dt);
+      last = on();
+    });
+    // As near as their own width.
+    expect(closest).toBeGreaterThan(0.29);
+    // No faster than somebody walks. Out in the open it is more than twice that.
+    expect(fastest).toBeLessThan(1.6);
+    const [fx, , fz] = feet();
+    go(6, undefined, SEAWARD[0] > 0 ? 'move_back' : 'move_forward');
+    const [gx, , gz] = feet();
+    expect(Math.hypot((gx ?? 0) - (fx ?? 0), (gz ?? 0) - (fz ?? 0))).toBeGreaterThan(3);
+  });
+
+  it('are gentle for whoever asked for less motion, and gone in fair weather', async () => {
+    const range = async (options: Parameters<typeof storm>[0]) => {
+      const { camera, go } = await storm(options);
+      let [high, low, lean] = [-9, 9, 0];
+      go(30, () => {
+        high = Math.max(high, camera.position.y);
+        low = Math.min(low, camera.position.y);
+        lean = Math.max(lean, Math.abs(camera.rotation.z));
+      });
+      return { tall: high - low, lean };
+    };
+    const [rough, gentle, fair] = await Promise.all([
+      range({}),
+      range({ still: true }),
+      range({ sea: 0 }),
+    ]);
+    expect(gentle.tall).toBeLessThan(0.45 * rough.tall);
+    expect(gentle.lean).toBeLessThan(0.45 * rough.lean);
+    expect(fair.tall).toBeLessThan(0.02);
+    expect(fair.lean).toBe(0);
   });
 });

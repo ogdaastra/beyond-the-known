@@ -80,7 +80,7 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
   const colliders = new Map<number, Collider>();
   const metadata = new Map<number, { group: CollisionGroup; userData: string | null }>();
   /** The shapes that belong to something with a name. */
-  const named = new Map<string, { readonly id: number; readonly desc: Desc }[]>();
+  const named = new Map<string, { readonly id: number; desc: Desc }[]>();
   const lists = new Map<string, readonly Desc[]>();
   const ray = new R.Ray(vector([0, 0, 0]), vector([0, 0, 0]));
   let nextId = 1;
@@ -173,6 +173,19 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
       }
       colliders.delete(id);
       remove(collider);
+    },
+    moveCollider({ id }, position, rotation) {
+      const collider = colliders.get(id);
+      if (!collider) return;
+      const [x, y, z, w] = rotation;
+      collider.setTranslation(vector(position));
+      collider.setRotation({ x, y, z, w });
+      dirty = true;
+      const name = metadata.get(collider.handle)?.userData;
+      const own = name ? named.get(name)?.find((one) => one.id === id) : undefined;
+      if (!name || !own) return;
+      own.desc = { ...own.desc, position, rotation };
+      lists.delete(name);
     },
     createCharacter(desc) {
       assertLive();

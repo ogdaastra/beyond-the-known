@@ -195,7 +195,8 @@ export class Shoal {
   }
 
   update(sea: Sea, dt: number, frights: readonly Fright[]): void {
-    const { body, bed, home, range, middle, seat, count, top } = this;
+    const { body, bed, home, range, middle, seat, count } = this;
+    const top = this.top - (sea.rough ?? 0);
     this.ball += (this.driven - this.ball) * (1 - Math.exp(-0.9 * dt));
     this.driven = 0;
     if (this.lost) this.mend(dt);
@@ -308,7 +309,7 @@ export class Shoal {
       z += vz * dt;
       if (i % 6 === this.round) bed[i] = this.under(sea, x, y, z) ?? -Infinity;
       const low = (bed[i] ?? -Infinity) + 0.35;
-      y = clamp(y, low, top - 0.35);
+      y = clamp(y, low, Math.max(top - 0.35, Math.min(this.top - 0.35, low)));
       if (blocks) {
         at[0] = x;
         at[1] = y;

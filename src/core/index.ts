@@ -9,3 +9,4 @@ export * from './menus';
 export * from './pad-keys';
 export * from './perf-monitor';
 export { reach, type Box } from './reach';
+export * from './waves';

@@ -13,17 +13,24 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { QualityPreset, WaterSurface } from '../contracts';
+import { SEAWARD, type Waves } from '../core';
 import { DROPS_ROUND, dropsBelow } from './drops-below';
 import { createSeaLight } from './sea-light';
 import { seaOptics } from './sea-optics';
 import { createSeaView } from './sea-view';
+import { seaGrid, seaWaves, SNAP } from './sea-waves';
 
 type Draw = ReturnType<typeof createSeaView>['draw'];
 /** The size of the picture, then how to draw a reflection and how to copy what is there so far. */
 type WaterPicture =
-  Parameters<Draw> extends [unknown, unknown, unknown, unknown, unknown, ...infer Rest]
+  Parameters<Draw> extends [unknown, unknown, unknown, unknown, unknown, unknown, ...infer Rest]
     ? Rest
     : never;
+
+/** The level of the open sea. Waves only stand on that, and not on a lake. */
+const OPEN_SEA = 0;
+/** Over this share of a full storm the surface is too broken to show the land in it. */
+export const BROKEN = 0.14;
 
 /** Authored rectangles share one plane and one material. Opaque terrain masks the banks. */
 export function createWater(
@@ -54,6 +61,9 @@ export function createWater(
   const dryFrame = { value: new Matrix4() };
   const dry = { value: 0 };
   const view = createSeaView();
+  let waves: Waves | undefined;
+  /** Takes the place of the flat surfaces for as long as there are waves. */
+  let rough: Mesh | undefined;
   light.weave();
   const material = new ShaderMaterial({
     transparent: true,
@@ -83,8 +93,16 @@ export function createWater(
     vertexShader: `
       varying vec3 point;
       varying float ahead;
+      varying vec4 wave; // How it slopes, how much it breaks, and how high it stands.
+      ${seaWaves}
       void main() {
         vec4 world = modelMatrix * vec4(position, 1.0);
+        wave = vec4(0.0);
+        if (seaRough > 0.0) {
+          vec4 here = seaWave(world.xz, distance(world.xz, cameraPosition.xz));
+          world.y += here.x;
+          wave = here.yzwx;
+        }
         point = world.xyz;
         vec4 seen = viewMatrix * world;
         ahead = -seen.z;
@@ -93,11 +111,12 @@ export function createWater(
     fragmentShader: `
       varying vec3 point;
       varying float ahead;
+      varying vec4 wave;
       uniform vec3 horizon, zenith;
       uniform bool detail, ripples;
       uniform sampler2D rippleMap, seaBehind, seaBehindDepth, seaMirror;
       uniform mat4 seaMirrorFrame, seaFrame;
-      uniform float time, airFogScale, seaEyeDepth, chop, pelt, dropClock, seaPasses, disc, dry;
+      uniform float time, airFogScale, seaEyeDepth, chop, pelt, dropClock, seaPasses, disc, dry, seaRough;
       uniform mat4 dryFrame;
       uniform vec2 seaLens, seaPixels;
       ${seaOptics}
@@ -151,7 +170,7 @@ export function createWater(
         vec3 offset = cameraPosition - point;
         float path = length(offset);
         vec3 view = offset / max(path, 0.001);
-        vec2 slope = slopeAt(point.xz, path);
+        vec2 slope = slopeAt(point.xz, path) - wave.xy;
         vec3 normal = normalize(vec3(slope.x, 1.0, slope.y));
         vec2 here = gl_FragCoord.xy * seaPixels;
         if (gl_FrontFacing) {
@@ -170,7 +189,7 @@ export function createWater(
             vec4 clip = seaMirrorFrame * vec4(point + bounce * 26.0, 1.0);
             vec2 at = clip.xy / clip.w * 0.5 + 0.5;
             float held = smoothstep(0.0, 0.03, min(min(at.x, 1.0 - at.x), min(at.y, 1.0 - at.y)));
-            above = mix(above, texture2D(seaMirror, at).rgb, held);
+            above = mix(above, texture2D(seaMirror, at).rgb, held * (1.0 - smoothstep(0.02, ${BROKEN.toFixed(2)}, seaRough)));
           }
           float hour = seaSun;
           vec3 body = seaOpenHue(6.0 + 5.0 * smoothstep(1.0, 40.0, path)) * 0.9 * hour;
@@ -212,6 +231,9 @@ export function createWater(
               }
             }
           }
+          // Light comes through the thin water at the top of a wave, and most of it through its front.
+          float thinned = smoothstep(0.35, 2.2, wave.w) * (0.35 + 0.65 * smoothstep(0.0, 0.5, dot(-wave.xy, view.xz)));
+          through += seaOpenHue(0.6) * hour * 0.55 * thinned;
           vec3 surface = mix(through, above, mirrored);
           float sun = clamp(dot(reflect(-view, normal), sunDirection), 0.0, 1.0);
           float glint = 0.20 * pow(sun, 96.0);
@@ -220,15 +242,39 @@ export function createWater(
           glint *= disc;
           surface += shown(sunlight * glint * (1.0 - haze)) * min(1.0, glint * 12.0);
           float foam = min(1.0, shore);
+          vec3 white = horizon * 1.12 + 0.02;
           if (chop > 0.05 && ripples) {
-            // Torn crests, strung out along the wind.
             vec2 blown = mat2(0.80, 0.60, -0.60, 0.80) * point.xz;
-            float crest = texture2D(rippleMap, blown * vec2(0.021, 0.075) + vec2(0.0, time * 0.02)).b;
             float torn = texture2D(rippleMap, blown * vec2(0.19, 0.43) + time * 0.011).b;
-            foam = max(foam, chop * smoothstep(0.60, 0.74, crest) * smoothstep(0.42, 0.66, torn)
-              * smoothstep(3.0, 9.0, path) * (1.0 - 0.7 * haze));
+            float rolls = smoothstep(0.08, 0.4, seaRough);
+            if (rolls < 1.0) {
+              // Torn crests, strung out along the wind.
+              float crest = texture2D(rippleMap, blown * vec2(0.021, 0.075) + vec2(0.0, time * 0.02)).b;
+              foam = max(foam, (1.0 - rolls) * chop * smoothstep(0.60, 0.74, crest) * smoothstep(0.42, 0.66, torn)
+                * smoothstep(3.0, 9.0, path) * (1.0 - 0.7 * haze));
+            }
+            if (rolls > 0.0) {
+              // Among waves it is drawn out in lanes with the wind, and the hollows between are bare.
+              float lumps = texture2D(rippleMap, point.xz * 0.11 - time * vec2(0.011, 0.014)).b;
+              vec4 froth = texture2D(rippleMap, point.xz * 0.29 + 0.18 * lumps - time * vec2(0.010, 0.013));
+              float lace = 0.75 * froth.a + 0.5 * smoothstep(0.35, 0.9, froth.b);
+              float backs = smoothstep(-0.9, 1.2, wave.w);
+              float lane = texture2D(rippleMap, blown * vec2(0.085, 0.013) + vec2(0.0, time * 0.004)).b;
+              lane = smoothstep(0.50, 0.78, lane + 0.16 * (backs - 0.5) + 0.12 * (torn - 0.5));
+              float spread = rolls * chop * lane * (0.25 + 0.75 * backs) * lace;
+              // White water where a crest tips over: all of it in front, and threads of it behind.
+              float tips = wave.z * (0.5 + 0.7 * lumps + 0.35 * torn);
+              float front = smoothstep(-0.30, 0.12, dot(-wave.xy, vec2(${SEAWARD.map((v) => v.toFixed(3)).join()})));
+              spread = max(spread, smoothstep(0.35, 0.85, tips * (0.6 + 0.4 * front)) * (0.72 + 0.4 * froth.b));
+              spread = max(spread, smoothstep(0.03, 0.45, tips) * lace);
+              foam = max(foam, min(1.0, spread) * (1.0 - 0.6 * haze));
+              // Less of the sky gets down into the hollows, and foam in a storm is no colour at all.
+              surface *= mix(1.0, 0.66 + 0.42 * smoothstep(-1.7, 1.3, wave.w), rolls);
+              vec3 bare = vec3(dot(white, vec3(0.2126, 0.7152, 0.0722))) * (1.45 + 0.5 * froth.b);
+              white = mix(white, bare, 0.7 * rolls);
+            }
           }
-          surface = mix(surface, shown(horizon * 1.12 + 0.02), 0.78 * foam);
+          surface = mix(surface, shown(white), mix(0.78, 0.84, smoothstep(0.08, 0.4, seaRough)) * foam);
           surface = mix(surface, shown(horizon), haze);
           // Stop transmitting the bottom before distant terrain ends.
           float cover = max(smoothstep(12.0, 55.0, path), max(mirrored, max(foam, min(1.0, glint))));
@@ -273,6 +319,10 @@ export function createWater(
         }
       }`,
   });
+  const open = (renderer: WebGLRenderer) => {
+    view.reach();
+    view.watch(renderer);
+  };
   return {
     light,
     root,
@@ -286,7 +336,7 @@ export function createWater(
       submerged: boolean,
       ...picture: WaterPicture
     ) {
-      view.draw(renderer, scene, camera, root, submerged, ...picture);
+      view.draw(renderer, scene, camera, root, submerged, (waves?.height ?? 0) > BROKEN, ...picture);
     },
     setRippleMap(map: Texture) {
       rippleMap.value = map;
@@ -311,18 +361,43 @@ export function createWater(
     setReducedMotion(value: boolean) {
       reducedMotion = value;
     },
+    /** From now on these stand on the open sea. */
+    raise(next: Waves) {
+      waves = next;
+    },
+    /** Take over where the waves are, before anything is drawn. The surface keeps to the camera. */
+    ride({ x, z }: Vector3) {
+      if (!waves) return;
+      light.follow(waves);
+      const on = waves.height > 0 && root.children.some((part) => part.position.y === OPEN_SEA);
+      material.depthWrite = on;
+      if (on && !rough) {
+        rough = new Mesh(seaGrid(), material);
+        rough.frustumCulled = false;
+        rough.onBeforeRender = open;
+        rough.onAfterRender = view.unwatch;
+        root.add(rough);
+      }
+      if (!rough) return;
+      rough.position.set(Math.round(x / SNAP) * SNAP, OPEN_SEA, Math.round(z / SNAP) * SNAP);
+      for (const part of root.children)
+        part.visible = part === rough ? on : !on || part.position.y !== OPEN_SEA;
+    },
+    /** Metres by which waves have lifted the surface here. */
+    lifted({ x, z }: Vector3): number {
+      return waves?.at(x, z).rise ?? 0;
+    },
     replace(surfaces: readonly WaterSurface[]) {
       light.replace(surfaces);
       view.replace(surfaces);
       root.clear();
+      rough?.geometry.dispose();
+      rough = undefined;
       for (const { min, max, surfaceY } of surfaces) {
         const plane = new Mesh(geometry, material);
         plane.scale.set(max[0] - min[0], 1, max[1] - min[1]);
         plane.position.set((max[0] + min[0]) / 2, surfaceY, (max[1] + min[1]) / 2);
-        plane.onBeforeRender = (renderer) => {
-          view.reach();
-          view.watch(renderer);
-        };
+        plane.onBeforeRender = open;
         plane.onAfterRender = view.unwatch;
         root.add(plane);
       }
@@ -336,6 +411,7 @@ export function createWater(
       root.removeFromParent();
       root.clear();
       geometry.dispose();
+      rough?.geometry.dispose();
       material.dispose();
       view.dispose();
     },

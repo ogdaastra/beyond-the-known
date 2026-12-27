@@ -122,7 +122,7 @@ export class Seeps implements GameSystem {
         const pz = (cz + j + (dz - 0.5) * 0.8) * CELL;
         const bed = world.heightAt(px, pz);
         if (bed === null) continue;
-        const surface = world.sampleWater([px, bed + 0.3, pz]).surfaceY;
+        const surface = world.sampleWater([px, bed + 0.3, pz], true).surfaceY;
         if (surface === null || surface - bed < 2.6) continue;
         found.push({ far: Math.hypot(px - x, pz - z), at: [px, bed, pz, surface - bed], own });
       }

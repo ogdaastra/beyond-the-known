@@ -24,7 +24,7 @@ import {
   siltAt,
   type LocalKind,
 } from './climate';
-import { breezeAt, CLOUD_AHEAD, gustAt, gustSlope, tossAt } from './wind';
+import { breezeAt, CLOUD_AHEAD, gustAt, gustSlope } from './wind';
 
 const RAD = Math.PI / 180;
 
@@ -352,6 +352,8 @@ export class Sky implements GameSystem, SkyService {
   seconds = 0;
   /** Asked once a frame. Without an answer there is only the weather that everybody has. */
   where: (() => Outlook) | undefined;
+  /** How storm waves move the water at a point. Fills in `out`. */
+  toss: ((at: Vec3, depth: number, out: [number, number, number]) => void) | undefined;
   private readonly stream: [number, number, number] = [0, 0, 0];
   readonly local: Local = { ...nothing, flow: this.stream };
   private readonly share: Record<LocalKind, number> = { dust: 0, swell: 0, breath: 0 };
@@ -495,14 +497,6 @@ export class Sky implements GameSystem, SkyService {
     for (const i of [0, 1] as const) run[i] = (run[i] + heading[i] * pace * seconds) % SHEET;
   }
 
-  /** How storm waves throw a swimmer at this place about. False where they do not. */
-  tossAt(at: Vec3, depth: number, still: boolean, out: [number, number, number]): boolean {
-    if (this.sheltered) return false;
-    const tossed = tossAt(this.now.sea ** 1.5, this.seconds, at, this.heading, depth, out);
-    if (still) for (const i of [0, 1, 2] as const) out[i] *= 0.15;
-    return tossed;
-  }
-
   /** What there is of each region's own weather, where the player is. */
   private look(): void {
     const { local, seconds, share, heading } = this;
@@ -525,8 +519,8 @@ export class Sky implements GameSystem, SkyService {
     if (depth <= 0) return;
     this.flowAt(at, depth, still, this.stream);
     // What drifts in the water goes the same way as whoever is in it.
-    if (this.tossAt(at, depth, still, this.tossed))
-      for (const i of [0, 1, 2] as const) this.stream[i] += this.tossed[i];
+    this.toss?.(at, depth, this.tossed);
+    for (const i of [0, 1, 2] as const) this.stream[i] += this.tossed[i];
   }
 
   /** Which way that weather moves the water at a point near the player. False where it does not. */

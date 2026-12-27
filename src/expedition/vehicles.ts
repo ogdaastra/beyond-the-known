@@ -8,7 +8,6 @@ import {
   type AirPocket,
   type AirSample,
   type CharacterBody,
-  type ColliderHandle,
   type EntityId,
   type GameEventMap,
   type GameServices,
@@ -21,6 +20,7 @@ import {
   type Vec3,
 } from '../contracts';
 import { keyName } from '../core';
+import { lieOn, Moored, rides, type Lying } from './afloat';
 import { Beacons } from './beacons';
 import { Bubbles } from './bubbles';
 import type { Outside } from './chase-view';
@@ -28,7 +28,7 @@ import type { Expedition } from './expedition';
 import { HULL, type Berth, type Vessel } from './fleet';
 import { Headlights } from './headlights';
 import type { Readings } from './helm-screen';
-import { crushing, FLOAT, LIGHTS, Manta, type Helm } from './manta';
+import { crushing, FLOAT, LIGHTS, Manta, type Helm, type Waves } from './manta';
 import { DUCTS, LAMPS, mantaParts, releaseManta, SEAT } from './manta-model';
 import { MantaSplash } from './manta-splash';
 import { MantaCabin, MantaPaint, MantaView, type HullFrame } from './manta-view';
@@ -68,7 +68,7 @@ interface Registrar {
 }
 interface Parked {
   readonly view: MantaView;
-  readonly solids: ColliderHandle[];
+  readonly hull: Moored;
   readonly off: Unsubscribe[];
 }
 
@@ -128,6 +128,8 @@ const feelers: readonly (readonly [number, number, number, number])[] = [
 ];
 /** Hull lost to an animal that has had enough of being crowded. */
 const SHOVE = 0.12;
+/** Share of what a breaking wave does to a swimmer that a hull does not feel. */
+const LADEN = 0.6;
 
 /** Where a pilot can climb out, in the hull's frame: the middle of their body. */
 const steps: readonly Triple[] = [
@@ -144,7 +146,7 @@ const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 function openWater({ world, physics }: GameServices, at: Vec3): Vec3 | null {
   const ground = {
     heightAt: (x: number, z: number) => world.heightAt(x, z),
-    depthAt: (point: Vec3) => world.sampleWater(point).depth,
+    depthAt: (point: Vec3) => world.sampleWater(point, true).depth,
   };
   const clear = [
     [0, 0],
@@ -339,7 +341,7 @@ export class Vehicles implements GameSystem, AirPocket {
       const entry = this.parked.get(vessel) ?? this.raise(services, vessel);
       // What hangs in the clamps of something that sails is left to whoever sails it.
       const held = (this.active && vessel === this.vessel) || !!vessel.berth?.afloat;
-      if (held === (entry.solids.length === 0)) continue;
+      if (held === (entry.hull.parts.length === 0)) continue;
       if (held) this.loosen(services, entry);
       else this.fix(services, vessel, entry);
     }
@@ -348,7 +350,7 @@ export class Vehicles implements GameSystem, AirPocket {
   private raise(services: GameServices, vessel: Vessel): Parked {
     this.paint ??= new MantaPaint(() => this.kit.wornIn('body')?.id);
     const view = new MantaView(services.render, this.paint);
-    const entry = { view, solids: [], off: [] };
+    const entry = { view, hull: new Moored(), off: [] };
     this.parked.set(vessel, entry);
     return entry;
   }
@@ -357,16 +359,16 @@ export class Vehicles implements GameSystem, AirPocket {
   private fix({ physics }: GameServices, vessel: Vessel, entry: Parked): void {
     const id = this.name(vessel);
     const { heading } = vessel;
-    const box = (userData: string, [x, y, z]: Vec3, halfExtents: Vec3) => {
-      entry.solids.push(
-        physics.addCollider({
-          group: 'static',
-          position: this.point(vessel.position, heading, [x, y, z]),
-          turn: heading,
-          shape: { kind: 'box', halfExtents },
-          userData,
-        }),
-      );
+    entry.hull.place(vessel.position, heading);
+    const box = (userData: string, at: Vec3, half: Vec3) => {
+      const handle = physics.addCollider({
+        group: 'static',
+        position: this.point(vessel.position, heading, at),
+        turn: heading,
+        shape: { kind: 'box', halfExtents: half },
+        userData,
+      });
+      entry.hull.parts.push({ handle, at, half });
     };
     box(id, [0, 0.15, -0.7], [0.86, 0.72, 1.55]);
     box(`${id}_hold`, [0, 0.05, 1.5], [0.5, 0.42, 0.75]);
@@ -382,7 +384,7 @@ export class Vehicles implements GameSystem, AirPocket {
   }
   private loosen({ physics }: GameServices, entry: Parked): void {
     for (const off of entry.off.splice(0)) off();
-    for (const solid of entry.solids.splice(0)) physics.removeCollider(solid);
+    for (const { handle } of entry.hull.parts.splice(0)) physics.removeCollider(handle);
   }
   private lift(services: GameServices, vessel: Vessel, entry: Parked): void {
     this.loosen(services, entry);
@@ -400,6 +402,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.floated = [];
     for (const i of [0, 1, 2] as const) vessel.position[i] = this.lie[i] = this.before[i] = at[i];
     this.craft.stop();
+    this.launchOn(vessel);
   }
 
   /** Take every vehicle out of the scene. The next save to load puts its own there. */
@@ -638,6 +641,7 @@ export class Vehicles implements GameSystem, AirPocket {
     this.age = 0;
     this.craft.stop(vessel.heading);
     this.lie.splice(0, 6, ...vessel.position, vessel.heading, 0, 0);
+    this.launchOn(vessel);
     this.before.splice(0, 6, ...this.lie);
     this.berth = vessel.berth;
     // Whatever it had taken on is still in there.
@@ -698,7 +702,11 @@ export class Vehicles implements GameSystem, AirPocket {
 
   /** Beside the canopy if there is room, or above, ahead or behind. Feet. */
   private clearSpot({ physics, world }: GameServices, vessel: Vessel): Vec3 {
-    const { position, heading } = vessel;
+    const { heading } = vessel;
+    const [mx, my, mz] = vessel.position;
+    const waves = vessel.berth ? undefined : world.waves;
+    const { rise } = lieOn(waves, vessel.position, heading, this.still(), this.afloat);
+    const position: Vec3 = [mx, my + rise, mz];
     let spare: Vec3 | null = null;
     for (const step of steps) {
       const at = this.point(position, heading, step);
@@ -740,6 +748,53 @@ export class Vehicles implements GameSystem, AirPocket {
   };
 
   private readonly settling = new SettleIn();
+  /** Metres that the waves have the hull over the height it would have on a flat sea. */
+  private heave = 0;
+  private readonly afloat: Lying = { rise: 0, nod: 0, list: 0 };
+  /** It lies on the sea as it did a moment ago, when nobody was in it. */
+  private launchOn(vessel: Vessel): void {
+    const { afloat, craft, lie, services } = this;
+    const waves = vessel.berth ? undefined : services?.world.waves;
+    lieOn(waves, vessel.position, vessel.heading, this.still(), afloat);
+    this.heave = afloat.rise;
+    lie[1] = this.before[1] = vessel.position[1] + afloat.rise;
+    lie[4] = craft.nod = afloat.nod;
+    lie[5] = craft.list = afloat.list;
+  }
+
+  private readonly shoves: Triple = [0, 0, 0];
+  /** What the waves of a storm do to the hull where it is now, or null on a flat sea. */
+  private swells({ world }: GameServices, depth: number): Waves | null {
+    const { afloat, lie, shoves } = this;
+    const { waves } = world;
+    const [x, y, z] = lie;
+    this.heave = 0;
+    if (!waves?.height) return null;
+    const thrown = waves.flow([x, y, z], depth, shoves);
+    // It is far heavier than a swimmer, and a crest that breaks over it only shoves it along.
+    for (const i of [0, 1, 2] as const) shoves[i] *= 1 - LADEN * thrown;
+    lieOn(waves, [x, -depth, z], lie[3], this.still(), afloat);
+    const { rate, rise, slope } = waves.at(x, z);
+    this.heave = rise * rides(depth);
+    return { rate, slope, flow: shoves, lying: afloat };
+  }
+
+  /**
+   * A hull that lies in a storm takes whoever stands on it along, and washes off whoever it rolls
+   * against. Fills in the metres of this step. False for anybody else.
+   */
+  readonly borne = (feet: Vec3, out: [number, number, number]): boolean => {
+    const waves = this.services?.world.waves;
+    if (!waves?.height) return false;
+    for (const [{ position, heading }, { hull }] of this.parked)
+      if (
+        Math.hypot(position[0] - feet[0], position[2] - feet[2]) < 4 &&
+        hull.carry(FIXED_TIMESTEP_SECONDS, waves, position, heading, this.still(), feet, out)
+      )
+        return true;
+    return false;
+  };
+
   private step(dt: number, yaw: number, pitch: number): Seat {
     const { services, vessel, lie, before } = this;
     if (!services || !vessel) throw new Error('No vehicle to ride');
@@ -787,6 +842,9 @@ export class Vehicles implements GameSystem, AirPocket {
     const rises = this.phase === 'leaving' && !this.still();
     const up = rises ? 0.3 * smooth(Math.min(1, this.age / (LEAVE / 2))) : down;
     for (const i of [0, 1, 2] as const) vessel.position[i] = lie[i];
+    // Kept, and left somewhere, as on a flat sea. The waves are not the same ones any more by then.
+    if (this.phase === 'piloting' || this.phase === 'leaving')
+      vessel.position[1] -= vessel.berth ? 0 : this.heave;
     vessel.heading = wrap(lie[3]);
     this.gaze = [yaw, pitch];
     const seat = this.seatPoint.set(...SEAT).applyQuaternion(this.lying(lie));
@@ -1010,6 +1068,7 @@ export class Vehicles implements GameSystem, AirPocket {
       // Half as hard for whoever asked for less motion.
       swell: pushed * (this.still() ? 0.5 : 1),
       room: pushed > 0 ? this.clearance(services, vessel) : AHEAD,
+      waves: this.swells(services, water.depth),
     };
     if (vessel.power.charge <= 0) this.spent = true;
     else if (vessel.charge > RESTART) this.spent = false;
@@ -1077,8 +1136,8 @@ export class Vehicles implements GameSystem, AirPocket {
     lie[1] = body.position[1] + 1.1;
     lie[2] = body.position[2];
     lie[3] = craft.yaw;
-    lie[4] = craft.pitch;
-    lie[5] = craft.roll;
+    lie[4] = craft.pitch + craft.nod;
+    lie[5] = craft.roll + craft.list;
     this.depth = sea.depth;
     this.level = y + sea.depth;
     this.breaks(craft.slapped);
@@ -1201,7 +1260,12 @@ export class Vehicles implements GameSystem, AirPocket {
     const { services, vessel } = this;
     if (services && vessel && this.phase === 'leaving' && this.age >= LEAVE / 2)
       this.stepOut(services, vessel);
-    if (services) this.ebb(services);
+    if (!services) return;
+    this.ebb(services);
+    const { physics, world } = services;
+    for (const [vessel, { hull }] of this.parked)
+      if (!vessel.berth)
+        hull.settle(physics, world.waves, vessel.position, vessel.heading, this.still());
   }
 
   // ---------------------------------------------------------------------------------- Air
@@ -1256,6 +1320,7 @@ export class Vehicles implements GameSystem, AirPocket {
     aims: true,
   };
   private readonly seen: Lie = [0, 0, 0, 0, 0, 0];
+  private readonly tossed: Lying = { rise: 0, nod: 0, list: 0 };
 
   update(dt: number, alpha: number): void {
     const { services } = this;
@@ -1307,8 +1372,16 @@ export class Vehicles implements GameSystem, AirPocket {
         // Afloat it rides the swell. Held by a dock or its own trim it does not stir.
         const afloat = !other.berth && y > -0.8 && !this.still();
         const swell = afloat ? Math.sin(clock.elapsed * 1.1 + other.id) : 0;
-        root.position.set(x, y + swell * 0.045, z);
-        root.rotation.set(swell * 0.012, other.heading, 0.02 * swell, 'YXZ');
+        const waves = other.berth ? undefined : services.world.waves;
+        const { rise, nod, list } = lieOn(
+          waves,
+          other.position,
+          other.heading,
+          this.still(),
+          this.tossed,
+        );
+        root.position.set(x, y + rise + swell * 0.045, z);
+        root.rotation.set(nod + swell * 0.012, other.heading, list + 0.02 * swell, 'YXZ');
       }
       view.update(dt, this.motion(other, mine));
     }
@@ -1373,9 +1446,12 @@ export class Vehicles implements GameSystem, AirPocket {
   }
 
   private *adrift(): Generator<Vec3> {
-    for (const vessel of this.parked.keys())
-      if (!vessel.berth && !(this.active && vessel === this.vessel))
-        yield this.point(vessel.position, vessel.heading, [0, 0.98, 0.72]);
+    for (const [vessel, { view }] of this.parked) {
+      if (vessel.berth || (this.active && vessel === this.vessel)) continue;
+      const { root } = view;
+      const over = root.visible ? root.position.y - vessel.position[1] : 0;
+      yield this.point(vessel.position, vessel.heading, [0, 0.98 + over, 0.72]);
+    }
   }
 
   /** The cabin as a box, in the hull's own frame, and then where that is in the world. */
