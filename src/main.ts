@@ -1670,7 +1670,7 @@ async function boot(): Promise<void> {
       knock: (harm) => {
         kit.survival.knock(harm);
       },
-      shout: () => diver?.shout(),
+      shout: (seconds) => diver?.shout(seconds),
     });
     const rescue: Rescue = {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,

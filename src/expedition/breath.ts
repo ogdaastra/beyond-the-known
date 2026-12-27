@@ -35,6 +35,8 @@ export class Breath implements GameSystem {
   private held = false;
   /** Seconds that they still forget to breathe for. */
   private stunned = 0;
+  /** Seconds that they go on screaming for. */
+  private screaming = 0;
 
   constructor(
     /** Someone inside a vehicle breathes its air. */
@@ -97,7 +99,7 @@ export class Breath implements GameSystem {
         const wet = medium === 'water' && around === undefined;
         if (wet && !this.wet) this.plunge();
         this.wet = wet;
-        this.stunned = 0;
+        this.stunned = this.screaming = 0;
       }),
       services.bus.on('player:breath-held', ({ held, lost, used }) => {
         this.hold(held, lost, used);
@@ -110,7 +112,7 @@ export class Breath implements GameSystem {
       // Waking up under water is not the same as falling into it.
       services.bus.on('save:loaded', () => {
         this.known = this.held = false;
-        this.stunned = 0;
+        this.stunned = this.screaming = 0;
       }),
     );
   }
@@ -139,8 +141,8 @@ export class Breath implements GameSystem {
     }
   }
 
-  /** All of it at once, out of both sides of the mask. */
-  shout(): void {
+  /** All of it at once, out of both sides of the mask, and more for as many seconds as it lasts. */
+  shout(seconds = 0): void {
     const { services, air, spot, push, right, ahead } = this;
     if (!services || !air || !this.wet || this.aboard()) return;
     const { camera } = services.render;
@@ -162,6 +164,7 @@ export class Breath implements GameSystem {
     }
     this.phase = OUT;
     this.effort = 1;
+    this.screaming = seconds;
   }
 
   update(dt: number): void {
@@ -188,17 +191,20 @@ export class Breath implements GameSystem {
     }
     if (!this.wet || this.aboard()) return;
     this.effort += (Math.min(1, pace / 4.2) - this.effort) * (1 - Math.exp(-dt / 6));
+    const screams = (this.screaming = Math.max(0, this.screaming - dt)) > 0;
     const before = this.phase;
-    this.phase = (before + dt / (CALM + (HARD - CALM) * this.effort)) % 1;
+    // Nobody breathes in before the scream is out.
+    if (screams) this.phase = OUT;
+    else this.phase = (before + dt / (CALM + (HARD - CALM) * this.effort)) % 1;
     if (this.phase < before) this.heard(true, this.effort);
     // The chest is still for a moment before it fills again.
     else if (before < IN && this.phase >= IN) this.heard(false, this.effort);
     camera.getWorldDirection(ahead);
     right.crossVectors(ahead, camera.up).normalize();
     const rate = this.still() ? 8 : 30;
-    if (this.phase < OUT) {
+    if (screams || this.phase < OUT) {
       // Most of it leaves at the start.
-      this.due += dt * rate * (1.5 - this.phase / OUT);
+      this.due += dt * rate * (screams ? 3 : 1.5 - this.phase / OUT);
       while (this.due >= 1) {
         this.due--;
         const side = Math.random() < 0.5 ? -1 : 1;
