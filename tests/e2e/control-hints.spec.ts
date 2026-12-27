@@ -18,7 +18,6 @@ test('opt-in control hints follow settings, bindings and keyboard dismissal', as
   await expect(hints.getByRole('listitem')).toHaveText([
     'W A S D Move',
     'Q Hold to scan',
-    'F Hold to listen',
     'Ctrl / C Dive',
     'Space Climb or rise',
     'Z Bracelet',

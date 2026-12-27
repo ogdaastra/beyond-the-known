@@ -15,7 +15,7 @@ These were all taken in the game, close to where you land.
 
 1. **Explore.** Walk, climb, swim and dive. Go towards whatever looks interesting: nothing on screen tells
    you where to go.
-2. **Study.** Scan what you find and listen with the receiver. Find enough,
+2. **Study.** Scan what you find. Find enough,
    in whatever order you come across it, and it starts to make sense. There are no chapters.
 3. **Gather and make.** Bring back materials, salvage wrecks and turn them into better equipment.
 4. **Build.** Put up homes on land and on the sea bed, power them, and come back to them when it gets dark,
@@ -42,7 +42,7 @@ There is no combat. You get through danger by watching, preparing and leaving in
 | Shift   | Run                        | L   | Lamp               |
 | E       | Use, get in and out        | G   | Use a supply       |
 | Q, held | Scan                       | B   | Swap a dry cell    |
-| F, held | Use the receiver or tool   | X   | Run motors quietly |
+| F       | Use a vehicle's tool       | X   | Run motors quietly |
 | Mouse   | Look                       | Esc | Pause and settings |
 | T       | See a vehicle from outside | H   | Sound the horn     |
 | Z, held | Check your bracelet        |     |                    |
@@ -84,7 +84,7 @@ and the words on the screen name its buttons. Touch the mouse and they name the 
 | Left stick | Move, click it to run        | Right stick | Look, click it for outside |
 | A          | Jump, pull up, swim up       | B           | Crouch, dive               |
 | X          | Use, get in and out          | Y           | Lamp                       |
-| LT, held   | Scan                         | RT, held    | Use the receiver or tool   |
+| LT, held   | Scan                         | RT          | Use a vehicle's tool       |
 | LB, held   | Check your bracelet          | RB, held    | Run motors quietly         |
 | D-pad up   | Use a supply                 | D-pad down  | Swap a dry cell            |
 | D-pad left | Build                        | D-pad right | Sound the horn             |
@@ -95,7 +95,7 @@ right stick scrolls. Pressing A again on something that is chosen goes on to wha
 
 On a tablet, touch the screen and the controls appear on it. The left thumb moves from wherever it lands, and pushed
 well past the rim of the stick it runs. The right thumb looks around, also from a button that it holds. Use, Scan,
-Tool, Up and Down lie under it, and Pack, Pause and More are in the corner. More has the lamp, the wrist, supplies,
+Up and Down lie under it, with Tool where there is one to use, and Pack, Pause and More are in the corner. More has the lamp, the wrist, supplies,
 dry cells and the brickie, or the switches of a vehicle while you drive one. At a bodger one tap shows
 what a thing takes and a second tap makes it. The controls go away once you use a mouse, a key or a controller.
 

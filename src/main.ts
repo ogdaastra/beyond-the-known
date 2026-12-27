@@ -94,7 +94,7 @@ import { HandPrints } from './world/handprints';
 import { BrowserInput, FirstPersonController, KeepStill } from './player';
 import { LAND } from './player/player-save';
 import { InteractionSystem, ScannerSystem } from './gameplay';
-import { Receiver } from './gameplay/receiver';
+import { beatSource } from './gameplay/beat-source';
 import { createInteractionPrompt } from './ui/interaction-prompt';
 import { createHeightFieldPhysicsStub, createPhysicsSystem, createRapierPhysics } from './physics';
 import {
@@ -411,7 +411,7 @@ function buildRange(
     if (event.target !== target) return;
     const recorded = discovery.record(discoveryId('mock_signal_a'));
     if (recorded) bus.emit('save:requested', { reason: 'checkpoint' });
-    else bus.emit('ui:notification', { kind: 'system', text: 'Receiver active.' });
+    else bus.emit('ui:notification', { kind: 'system', text: 'Already recorded.' });
   });
 
   return () => {
@@ -1123,10 +1123,16 @@ async function boot(): Promise<void> {
           },
         ]
       : [player, interaction, createInteractionPrompt(uiRoot)]),
-    new TouchControls(uiRoot, canvas, input.touch, () => {
-      // Beside the hologram there is nothing to press Escape on.
-      maker?.close();
-    }),
+    new TouchControls(
+      uiRoot,
+      canvas,
+      input.touch,
+      () => {
+        // Beside the hologram there is nothing to press Escape on.
+        maker?.close();
+      },
+      () => !!snapper?.view || !!cabs?.driven,
+    ),
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
     audio,
     ...mechanisms,
@@ -1318,7 +1324,7 @@ async function boot(): Promise<void> {
   let album: PhotosPage | undefined;
   /** A find that is in the journal already, by the body that it belongs to. */
   let familiar: (body: string) => string | null = () => null;
-  let beatFrom: (eye: Vec3) => Vec3 | null = () => null;
+  const beatFrom = beatSource(services.content);
   let salvage: Salvage | undefined;
   let diver: Breath | undefined;
   let chest: HeldBreath | undefined;
@@ -1689,9 +1695,8 @@ async function boot(): Promise<void> {
       },
       subject: (share) => subjectOf(render.camera, physics, share, familiar),
       beat: (eye) => {
-        const from = beatFrom(eye);
         const since = clock.elapsed % BEAT;
-        return from && { since, until: BEAT - since, from };
+        return { since, until: BEAT - since, from: beatFrom(eye) };
       },
       listen: (on) => {
         audio.listenAlong(on);
@@ -1960,17 +1965,9 @@ async function boot(): Promise<void> {
   }
   if (streamed && !orbitOnly) {
     const still = () => settings.values.reducedMotion;
-    const calibrated = () =>
-      gear.receiver || !!basinControl?.calibrated || physical.some(({ bank }) => bank.solved);
-    const receiver = new Receiver(false, undefined, {
-      extended: () => gear.receiver,
-      root: uiRoot,
-      calibrated,
-    });
     /** Rooms and hulls keep the sea out of their ears, and most of what goes on in it. */
     const housed = () => !!habitats?.here() || !!cabs?.sheltered || !!vehicles?.piloted;
     const shaken = new Nerves(() => nerves().fear, housed);
-    beatFrom = (eye) => receiver.strongest(eye);
     // Each is drawn beside the game once they have one, so that it is there when they want it.
     const supplies = new SuppliesInHand();
     const expect = () => {
@@ -2028,7 +2025,6 @@ async function boot(): Promise<void> {
       senses: {
         glance: regard.glance,
         scan: () => scanning(),
-        signal: () => receiver.reading,
         hour: () => (sky ? hourAt(sky.seconds) : null),
         lungs: () => diver?.lungs ?? null,
         handling: (item) => (kit?.items.get(item)?.use?.charge ? 'slot' : null),
@@ -2185,7 +2181,6 @@ async function boot(): Promise<void> {
       gear,
       ...(sail ? [sail] : []),
       ...(cityParts?.systems ?? []),
-      receiver,
       kitInHand,
       handPrints,
       {
@@ -2457,10 +2452,7 @@ async function boot(): Promise<void> {
         !!seat?.taken,
       needed: () => {
         const camera = !!snapper?.view;
-        return [
-          camera || !!hands?.glancing,
-          camera || input.isDown('scan') || input.isDown('use_equipment') || !!hands?.atWork,
-        ];
+        return [camera || !!hands?.glancing, camera || input.isDown('scan') || !!hands?.atWork];
       },
       still: senses.still,
       rated: () => kit?.survival.rated ?? Infinity,

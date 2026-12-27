@@ -146,7 +146,7 @@ export async function beside(page: Page, point: Vec3, lift = 0.9): Promise<Vec3>
   );
 }
 
-const KEYS = { scan: 'q', listen: 'f', read: 'q', interact: 'e', proximity: null } as const;
+const KEYS = { scan: 'q', listen: 'q', read: 'q', interact: 'e', proximity: null } as const;
 
 /** Look at whatever part of a find is in plain sight from here, unless the look is on it already. */
 export async function lookAtAny(page: Page, id: string) {

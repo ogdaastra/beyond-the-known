@@ -157,9 +157,9 @@ describe('Chain 1 story slice', () => {
     const liveDiscoveries = new Set(
       bundle.discoveries.filter((d) => !d.deprecated).map((d) => d.id),
     );
-    expect(slice.equipmentGrants.length).toBeGreaterThanOrEqual(3);
+    expect(slice.equipmentGrants.length).toBeGreaterThanOrEqual(2);
     expect(new Set(slice.equipmentGrants.map((g) => g.capability))).toEqual(
-      new Set(['signal_range', 'dive_depth', 'dive_light']),
+      new Set(['dive_depth', 'dive_light']),
     );
     for (const grant of slice.equipmentGrants) {
       for (const id of grant.discoveries)

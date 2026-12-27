@@ -6,7 +6,7 @@ it('rebuilds the tools with their pivots retained', async () => {
   const { glb, min, max } = await fieldKitModel();
   expect(glb.equals(readFileSync('assets/models/field-kit.glb'))).toBe(true);
   expect(min[1]).toBeCloseTo(-0.076, 4);
-  expect(max[1]).toBeCloseTo(0.269, 4);
+  expect(max[1]).toBeCloseTo(0.1514, 4);
   const document = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))) as {
     nodes: { name: string; mesh: number }[];
     meshes: { primitives: { attributes: { POSITION: number } }[] }[];
@@ -20,5 +20,5 @@ it('rebuilds the tools with their pivots retained', async () => {
   // The pane stays in front of the wrist, and its wide foot below the hand.
   expect(bounds?.max[2]).toBeLessThan(0);
   expect(bounds?.min[1]).toBeCloseTo(-0.076, 4);
-  expect(document.nodes.map((n) => n.name)).toEqual(['held-scanner', 'held-receiver']);
+  expect(document.nodes.map((n) => n.name)).toEqual(['held-scanner']);
 });

@@ -16,12 +16,11 @@ export function moveKeys(input: Pick<InputService, 'bindings' | 'device'>): stri
 }
 
 export function controlHints(input: Pick<InputService, 'bindings' | 'device' | 'once'>) {
-  const [scan, listen] = input.once ? ['Scan', 'Listen'] : ['Hold to scan', 'Hold to listen'];
+  const scan = input.once ? 'Scan' : 'Hold to scan';
   if (input.device !== 'keys')
     return [
       [moveKeys(input), 'Move'],
       [keyName(input, 'scan'), scan],
-      [keyName(input, 'use_equipment'), listen],
       [keyName(input, 'swim_down'), 'Dive'],
       [keyName(input, 'jump'), 'Climb or rise'],
       [keyName(input, 'glance'), 'Bracelet'],
@@ -32,7 +31,6 @@ export function controlHints(input: Pick<InputService, 'bindings' | 'device' | '
   return [
     [moveKeys(input), 'Move'],
     [first('scan'), scan],
-    [first('use_equipment'), listen],
     [
       bindings.swim_down
         .filter((code) => !onPad(code))

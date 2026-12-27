@@ -119,7 +119,7 @@
     "region": "arrival_basin",
     "type": "signal",
     "title": "Beat under the grating",
-    "observation": "A low tone comes up through a round grating in the floor of the shaft. On the receiver it swells and dips slowly, always at the same rate: once every twelve seconds.",
+    "observation": "A low tone comes up through a round grating in the floor of the shaft. It swells and dips slowly, always at the same rate: once every twelve seconds.",
     "trigger": "listen",
     "location": {
       "position": [-160, 12.1, -40],
@@ -379,7 +379,7 @@
     "region": "arrival_basin",
     "type": "signal",
     "title": "Pipes round the pit",
-    "observation": "Stone pipes round the rim of the pit in the bay give off one clear, steady note. The receiver picks up its overtones too, with hardly any noise behind them.",
+    "observation": "Stone pipes round the rim of the pit in the bay give off one clear, steady note. You can hear its overtones too, with hardly any noise behind them.",
     "trigger": "listen",
     "location": {
       "position": [-51.6, -17.6, -88],
@@ -401,7 +401,7 @@
     "region": "arrival_basin",
     "type": "artifact",
     "title": "Dish in the pit",
-    "observation": "A shallow dish of stone and metal, sunk into the sea bed at twenty metres, with pale-edged fronds swaying round it and its rim swept clean of silt. The receiver goes to full strength here on the twelve-second beat, which comes from underneath.",
+    "observation": "A shallow dish of stone and metal, sunk into the sea bed at twenty metres, with pale-edged fronds swaying round it and its rim swept clean of silt. The twelve-second beat is very strong here, and comes from underneath.",
     "trigger": "scan",
     "location": {
       "position": [-46, -20, -88],
@@ -411,7 +411,7 @@
       "kind": "listen",
       "motif": [0, 1, 3],
       "heading": "Louder here",
-      "body": "The dish is wide, and there is no crust on it at all. Over the rim the beat is far louder than it was on land. The receiver has a second, stronger bearing now, out to the north, where the water gets deeper.",
+      "body": "The dish is wide, and there is no crust on it at all. Over the rim the beat is far louder than it was on land. There is another one out to the north, stronger still, where the water gets deeper.",
       "caption": "The beat, close and very clear."
     },
     "relatedDiscoveries": [
@@ -524,7 +524,7 @@
     "region": "arrival_basin",
     "type": "signal",
     "title": "Humming crack",
-    "observation": "A hairline crack runs down between two of the tall fins in the west. Point the receiver into it and there is the beat again, faint, every twelve seconds.",
+    "observation": "A hairline crack runs down between two of the tall fins in the west. Put an ear to it and there is the beat again, faint, every twelve seconds.",
     "trigger": "listen",
     "location": {
       "position": [-300, 13, 132],
