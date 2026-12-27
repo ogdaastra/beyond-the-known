@@ -33,6 +33,7 @@ const itemKinds: readonly [ShelfSign, string, readonly Kind[]][] = [
   ['equipment', 'Gear', ['equipment']],
   ['supplies', 'Supplies', ['supply']],
   ['components', 'Parts', ['component', 'salvage']],
+  ['keepsake', 'Keepsakes', ['keepsake']],
 ];
 /** Things that lie about, each with its own kind. */
 const byKind = (items: readonly ItemDefinition[], tile: (item: ItemDefinition) => Tile): Shelf[] =>

@@ -157,3 +157,29 @@ it('keeps its place in a save, and starts older saves at the landing', () => {
   expect(other.seconds).toBe(0);
   expect(() => provider.parse({ seconds: -1 })).toThrow();
 });
+
+it('warns whatever flies in the lull, before the first gust and only of a storm', () => {
+  // Seconds before the storm breaks, half an hour and more into the journey.
+  const breaks = 37 * 60;
+  const omen = (before: number) => weatherAt(breaks - before).omen;
+  expect(omen(60)).toBe(0);
+  expect(omen(40)).toBeGreaterThan(0.2);
+  expect(omen(19)).toBe(1);
+  // It is said while the air holds its breath, not when the wind is already here.
+  expect(weatherAt(breaks - 40).wind).toBeLessThan(0.15);
+  expect(weatherAt(breaks + 60)).toMatchObject({ weather: 'storm', omen: 1 });
+  expect(omen(-6 * 60)).toBe(0);
+  // The first shower comes in the first afternoon, and nobody screams at it.
+  for (let t = 0; t < 15 * 60; t += 5) expect(weatherAt(t).omen).toBe(0);
+});
+
+it('leaves food in the water for some minutes after a storm, and after nothing else', () => {
+  const over = 42.5 * 60;
+  const stirred = (after: number) => weatherAt(over + after).stirred;
+  expect(stirred(-1)).toBe(0);
+  expect(stirred(20)).toBe(0);
+  expect(stirred(180)).toBe(1);
+  // It is gone before the next weather.
+  expect(stirred(420)).toBe(0);
+  for (let t = 0; t < 37 * 60; t += 5) expect(weatherAt(t).stirred).toBe(0);
+});

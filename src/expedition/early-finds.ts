@@ -686,6 +686,7 @@ export function whelk(
   s: number,
   [dark, light, inside]: readonly [Shade, Shade, Shade],
   placing: Placing,
+  sides = 11,
 ): void {
   const turns = 4.6;
   const line = Array.from({ length: 74 }, (_, i): Triple => {
@@ -702,7 +703,7 @@ export function whelk(
       ),
     line,
     (t) => s * 0.33 * Math.exp((t - 1) * 3),
-    11,
+    sides,
     placing,
   );
 }

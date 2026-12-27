@@ -16,6 +16,7 @@ import { Bell } from './bell';
 import { Bulwark } from './bulwark';
 import { ShedCase } from './case';
 import { Gleams, Swarm } from './gleam';
+import { havenFrom } from './havens';
 import { Herd } from './herd';
 import { Flock, type Kite } from './kite';
 import { chance, flat, OVERHEAD, type Ground, type Land, type LandHabit } from './land';
@@ -78,7 +79,12 @@ export class LivingLand implements GameSystem {
   readonly id = 'living-land';
   readonly order = SYSTEM_ORDER.gameplay - 4;
   /** Public, so that a test can find them. */
-  readonly colonies: { readonly ground: Ground; colony: Colony | null }[] = [];
+  readonly colonies: {
+    readonly ground: Ground;
+    /** The way to where they sit out a storm, or no way at all. */
+    readonly way: readonly Vec3[];
+    colony: Colony | null;
+  }[] = [];
   readonly stilts: Stilt[] = [];
   readonly patches: Patch[] = [];
   readonly swarms: Swarm[] = [];
@@ -142,6 +148,7 @@ export class LivingLand implements GameSystem {
       mist: 0,
       morning: 0,
       gale: 0,
+      omen: 0,
       wind: [0, 0, 0],
       time: 0,
       pulse: 0,
@@ -204,7 +211,8 @@ export class LivingLand implements GameSystem {
     if (habit !== 'swarms') this.herds.set(habit, new Herd(render, looks[habit], total, this.time));
     if (habit === 'burrows') {
       this.herds.set('mouth', new Herd(render, looks.mouth, total, this.time));
-      for (const ground of grounds) this.colonies.push({ ground, colony: null });
+      for (const ground of grounds)
+        this.colonies.push({ ground, way: havenFrom(ground.at), colony: null });
     }
     if (habit === 'wades') {
       if (!round) throw new Error(`${one.id} has nowhere to walk`);
@@ -313,6 +321,7 @@ export class LivingLand implements GameSystem {
       sky?.phase === 'dawn' || (sky?.seconds ?? 999) < 240 ? 1 - ease(high, 0.2, 0.4) : 0;
     const wind = sky?.wind ?? 0.2;
     land.gale = Math.max(ease(wind, 0.42, 0.85), 0.85 * land.wet, 0.8 * (sky?.front ?? 0));
+    land.omen = sky?.omen ?? 0;
     const [wx, wz] = sky?.drift ?? [0.6, 0.8];
     land.wind = [wx * wind * 5, 0, wz * wind * 5];
     land.time = this.time.value;
@@ -451,8 +460,10 @@ export class LivingLand implements GameSystem {
     prey.length = 0;
     let shown = 0;
     colonies.forEach((home, i) => {
-      const { ground } = home;
-      if (flat(ground.at, eye) > far.burrows) return;
+      const { ground, way } = home;
+      const haven = way.at(-1);
+      const off = Math.min(flat(ground.at, eye), haven ? flat(haven, eye) : Infinity);
+      if (off > far.burrows) return;
       if (!home.colony) {
         const { at, radius } = ground;
         const known = [0, 1, 2, 3].every(
@@ -463,7 +474,7 @@ export class LivingLand implements GameSystem {
             ) !== null,
         );
         if (!known) return;
-        home.colony = new Colony(ground, i * 1.7 + 0.4, land);
+        home.colony = new Colony(ground, i * 1.7 + 0.4, land, way);
         this.open(home.colony);
       }
       const { colony } = home;
@@ -515,7 +526,7 @@ export class LivingLand implements GameSystem {
 
   /** Whoever runs for home kicks some of it up. */
   private dust({ mood, walker: { speed, position: p, heading } }: Skirl, dt: number): void {
-    if (mood !== 'bolting' || speed < 2 || this.land.still) return;
+    if ((mood !== 'bolting' && mood !== 'trekking') || speed < 2 || this.land.still) return;
     if (chance(this.time.value * 7.7 + p[0]) > dt * 9) return;
     this.motes?.stir(
       'silt',
@@ -537,11 +548,13 @@ export class LivingLand implements GameSystem {
     for (const one of flock.each) {
       const { position: p } = one;
       const off = flat(p, eye);
-      if (off > far.soars) continue;
+      if (off > far.soars || one.mood === 'gone') continue;
       const ground = land.floor(p[0], p[2]);
       const high = p[1] - Math.max(0, ground ?? 0);
       if (one.low && ground !== null && ground > 0 && high < 14) overhead.push(p);
       if (one.cry && off < 90) this.sing('kite_call', p, 70);
+      // Nothing of it reaches far down.
+      if (one.shrieks && off < 260 && eye[1] > -8) this.sing('kite_panic', p, 70);
       if (one.fled) this.alarm(p, 34);
       herd?.put(shown++, one, 0.1 + 0.55 * day, one.fold > 0.02 ? one.fold : -one.flap);
       this.sightings.get('soars')?.consider(p, 1.3);

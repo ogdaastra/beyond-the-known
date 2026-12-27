@@ -29,7 +29,7 @@ const water = (bed = BED) => ({
     ...{ near: true, under: true, craft: false, noise: 0, cover: 0, quiet: 1 },
   },
   around: { ...nobody, hunters: [] as Presence[] },
-  ...{ lamps: [], dark: 0, time: 0, still: false, walls: new Walls() },
+  ...{ lamps: [], dark: 0, night: 0, time: 0, still: false, walls: new Walls() },
   floor: () => bed,
   stir: () => undefined,
   halo: () => undefined,
@@ -221,7 +221,7 @@ it('turns out its light for a hunter, and is somewhere else', () => {
 
 it('goes into the water after a fish once, and comes out flying', () => {
   const air = {
-    ...{ visitor: water().visitor, around: nobody, lamps: [], dark: 0, gale: 0, time: 0 },
+    ...{ visitor: water().visitor, around: nobody, lamps: [], dark: 0, gale: 0, omen: 0, time: 0 },
     ...{
       wind: [0, 0, 0],
       still: false,

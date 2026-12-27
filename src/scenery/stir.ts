@@ -31,6 +31,7 @@ import {
 } from '../contracts';
 import { SCAN_REACH } from '../core/scan-reach';
 import { Sighting } from '../core/sighting';
+import { Fright, GONE } from './fright';
 import { clamp, dice, mix, smooth } from './growth';
 import { belongs, lee, reaches } from './places';
 import { pinion, scuttler, thorax, tumbler, wing } from './stir-forms';
@@ -78,6 +79,8 @@ const LOWS: readonly (readonly [x: number, z: number, ground: number, from: numb
 ];
 /** Metres between the ground and the middle of a flock that has dropped. */
 const SKIM = 7.5;
+/** Daylight that the flocks need to fly in. */
+const SEEN = 0.06;
 /** The pages in the journal for those of them that somebody would stop to look at. */
 export const smallLife = {
   scuttlers: 'small_scuttlers',
@@ -187,6 +190,14 @@ export class Stir implements GameSystem {
   private brush = 0;
   private song = 4;
   private cry = 9;
+  private scream = 0;
+  /** They have been heard screaming at this storm already. */
+  private heard = false;
+  private readonly fright = new Fright();
+  /** How far the flocks are on their rounds, how far their wings are, and how far they stray. */
+  private lap = 0;
+  private stroke = 0;
+  private stray = 0;
   private readonly eye: [number, number, number] = [0, 0, 0];
   private readonly gaze: [number, number, number] = [0, 0, 1];
   /** Whichever of each kind the look is on, for as long as that kind has no page. */
@@ -414,15 +425,26 @@ export class Stir implements GameSystem {
     const outside = eye.y > this.sea + 0.1 && !options.indoors();
     const sheltered = under !== null || !floor || eye.y - floor.y > 30 ? 1 : floor.open;
     this.paintAir(outside ? smooth(sheltered, 0.25, 0.7) * (1 - 0.85 * rain) : 0, dark, day);
+    if (!clock.paused) {
+      const { fright } = this;
+      if (under === null) fright.update(Math.min(dt, 0.1), sky?.omen ?? 0, rain, sky?.drift ?? lee);
+      const { panic } = fright;
+      this.lap += step * 0.052 * (1 + 0.9 * panic);
+      this.stroke += step * (1 + 0.7 * panic);
+      this.stray += step * (1 + 4 * panic);
+    }
     // Whoever is under water sees none of the rest of it.
     for (const mesh of this.meshes) mesh.visible = eye.y > this.sea - 0.5;
     if (eye.y <= this.sea - 0.5) return;
-    const calm = outside && rain < 0.5;
+    const calm = outside && rain < 0.5 && !this.fright.panic;
     this.fly(step, eye, dark, calm, wind);
-    this.run(step, eye, world, outside);
+    this.run(step, eye, world, outside, under === null ? (sky?.omen ?? 0) : 0);
     this.tumble(step, eye, world, wind);
     this.soar(eye, day);
-    if (step > 0) this.speak(Math.min(dt, 0.1), eye, dark, calm);
+    if (step > 0) {
+      this.speak(Math.min(dt, 0.1), eye, dark, calm);
+      this.shriek(Math.min(dt, 0.1), eye, day);
+    }
   }
 
   private speak(step: number, eye: Vector3, dark: number, calm: boolean): void {
@@ -455,12 +477,32 @@ export class Stir implements GameSystem {
     this.cry -= step;
     if (this.cry <= 0) {
       this.cry = 16 + 26 * roll();
-      const near = this.flocks.reduce((a, b) =>
-        a.distanceToSquared(eye) < b.distanceToSquared(eye) ? a : b,
-      );
+      const near = this.nearest(eye);
       if (calm && dark < 0.6 && near.distanceTo(eye) < 170)
         audio.play(audioCueId('flock_far'), { position: near.toArray() });
     }
+  }
+
+  private nearest(eye: Vector3): Vector3 {
+    return this.flocks.reduce((a, b) =>
+      a.distanceToSquared(eye) < b.distanceToSquared(eye) ? a : b,
+    );
+  }
+
+  /** A storm is about to break, and every flock knows. One scream runs into the next. */
+  private shriek(step: number, eye: Vector3, day: number): void {
+    const { services, fright, roll } = this;
+    if (!fright.panic) this.heard = false;
+    if (!services || !fright.screams || day <= SEEN) return;
+    this.scream -= step;
+    if (this.scream > 0) return;
+    this.scream = 1.9 + 1.3 * roll();
+    const from = this.nearest(eye);
+    if (from.distanceTo(eye) > 320) return;
+    services.audio.play(audioCueId(this.heard ? 'flock_panic_on' : 'flock_panic'), {
+      position: from.toArray(),
+    });
+    this.heard = true;
   }
 
   private paintAir(strength: number, dark: number, day: number): void {
@@ -565,7 +607,13 @@ export class Stir implements GameSystem {
     Stir.sent(bodies);
   }
 
-  private run(step: number, eye: Vector3, world: GameServices['world'], outside: boolean): void {
+  private run(
+    step: number,
+    eye: Vector3,
+    world: GameServices['world'],
+    outside: boolean,
+    omen: number,
+  ): void {
     const mesh = this.meshes[2];
     if (!mesh) return;
     const { roll, scuttlers, turn, lift, matrix, spot } = this;
@@ -581,7 +629,7 @@ export class Stir implements GameSystem {
     scuttlers.forEach((one, i) => {
       if (one.here <= 0 && one.hiding) {
         one.wait -= step;
-        if (one.wait > 0 || !outside) {
+        if (one.wait > 0 || !outside || omen > 0) {
           Stir.hide(matrix, mesh, i, 1);
           return;
         }
@@ -597,7 +645,13 @@ export class Stir implements GameSystem {
       const [dx, dz] = [one.x - eye.x, one.z - eye.z];
       const near = Math.hypot(dx, dz);
       one.wait -= step;
-      if (near < 3.6 && one.pace < 2) {
+      // Into the ground before a storm, one after another.
+      if (omen > 0.1 + (0.8 * i) / scuttlers.length && !one.hiding) {
+        one.hiding = true;
+        one.pace = 0;
+        one.wait = 3 + 9 * roll();
+      }
+      if (!one.hiding && near < 3.6 && one.pace < 2) {
         // Straight away from whoever it is, and under as soon as there is room to dig.
         one.heading = Math.atan2(-dz, dx) + 1.1 * (roll() - 0.5);
         one.pace = 2.6 + 1.2 * roll();
@@ -685,40 +739,55 @@ export class Stir implements GameSystem {
     Stir.sent(mesh);
   }
 
-  /** The flocks keep to rounds of their own, so where they are depends on nothing but the time. */
+  /** The flocks keep to rounds of their own, until a storm drives them off and lets them come back. */
   private soar(eye: Vector3, day: number): void {
     const mesh = this.meshes[4];
     if (!mesh) return;
-    mesh.visible &&= day > 0.06;
+    mesh.visible &&= day > SEEN;
     if (!mesh.visible) return;
-    const { matrix, spot, turn, lift, time } = this;
+    const { matrix, spot, turn, lift, lap, stray, stroke } = this;
+    const { panic, away, way, pace } = this.fright;
+    const wide = 1 + 0.9 * panic;
     rounds.forEach(([cx, cz], f) => {
       const seen = Math.hypot(cx - eye.x, cz - eye.z) < 480;
-      const at = (t: number, out: Vector3) => flight(f, t, out);
+      // They do not all leave from the same place in the same second.
+      const late = 22 * (f % 3);
+      const at = (t: number, out: Vector3, off = away) => {
+        const gone = Math.max(0, off - late);
+        flight(f, t, out);
+        out.x += way[0] * gone;
+        out.y += Math.min(45, 0.16 * gone);
+        out.z += way[1] * gone;
+        return out;
+      };
       const middle = this.flocks[f];
-      if (middle) at(time * 0.052, middle);
+      if (middle) {
+        if (away < GONE) at(lap, middle);
+        else middle.set(0, 1e4, 0);
+      }
       for (let n = 0; n < FLOCK; n++) {
         const i = (f * FLOCK + n) * 2;
-        if (!seen) {
+        if (!seen || away >= GONE) {
           Stir.hide(matrix, mesh, i, 2);
           continue;
         }
         const own = n * 2.4;
-        const t = time * 0.052 - n * 0.011;
-        at(t + 0.01, spot);
+        const t = lap - n * 0.011;
+        // Where it will be in a moment, on its round and with whatever takes it from there.
+        at(t + 0.01, spot, away && away + (pace * 0.01) / 0.052);
         const [ax, ay, az] = spot.toArray();
         at(t, spot);
         const heading = Math.atan2(-(az - spot.z), ax - spot.x);
         const climb = Math.atan2(ay - spot.y, Math.hypot(ax - spot.x, az - spot.z));
-        spot.x += 5.5 * Math.sin(own + time * 0.23);
-        spot.y += 2.6 * Math.sin(own * 1.7 + time * 0.31);
-        spot.z += 5.5 * Math.cos(own * 1.3 + time * 0.19);
+        spot.x += 5.5 * wide * Math.sin(own + stray * 0.23);
+        spot.y += 2.6 * wide * Math.sin(own * 1.7 + stray * 0.31);
+        spot.z += 5.5 * wide * Math.cos(own * 1.3 + stray * 0.19);
         this.seen('flocks', spot, 0.7);
         turn.setFromAxisAngle(this.up, heading);
         turn.multiply(lift.setFromAxisAngle(this.aloft, climb));
         // A few strokes, and then a long glide.
-        const glide = smooth(Math.sin(time * 0.5 + own), -0.2, 0.5);
-        const flap = 0.12 + 0.62 * (1 - glide) * Math.sin(time * 7 + own);
+        const glide = smooth(Math.sin(stroke * 0.5 + own), -0.2, 0.5) * (1 - panic);
+        const flap = 0.12 + 0.62 * (1 - glide) * Math.sin(stroke * 7 + own);
         const size = 0.9 + 0.4 * Math.sin(own * 3);
         const pose = new Quaternion();
         for (const side of [1, -1]) {

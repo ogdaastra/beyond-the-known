@@ -4,6 +4,7 @@ import { Hail } from './hail';
 import { nobody } from './neighbours';
 import { Shoal } from './shoal';
 import { Temper } from './temper';
+import { showing } from './vigil';
 
 const STEP = 1 / 30;
 const nature = {
@@ -16,7 +17,7 @@ const water = (far: number) => ({
     velocity: [0, 0, 0] as [number, number, number],
     ...{ speed: 1.5, near: true, under: true, craft: false, noise: 0, cover: 0, quiet: 1 },
   },
-  ...{ around: nobody, lamps: [], dark: 0, time: 0, still: false, walls: new Walls() },
+  ...{ around: nobody, lamps: [], dark: 0, night: 0, time: 0, still: false, walls: new Walls() },
   floor: () => -60,
   stir: () => undefined,
   halo: () => undefined,
@@ -106,4 +107,46 @@ it('scatters a shoal within a moment of an alarm', () => {
   for (let t = 0; t < 1.1; t += STEP)
     shoal.update(sea, STEP, [{ position: [20, -10, 0], reach: 40 }]);
   expect(shoal.fear).toBeGreaterThan(0.8);
+});
+
+/** Seconds in front of something that minds them, and how it went. */
+const meet = (far: number, breath: (mood: Temper['mood']) => { held?: number; gasp?: number }) => {
+  const temper = new Temper(nature);
+  const sea = water(far);
+  const moods = new Set<Temper['mood']>();
+  for (let t = 0; t < 26; t += STEP) {
+    Object.assign(sea.visitor, { speed: 0.3, held: 0, gasp: 0 }, breath(temper.mood));
+    temper.update(sea, STEP, [0, -20, 0], [0, -20, 0]);
+    moods.add(temper.mood);
+  }
+  return { moods, temper };
+};
+
+it('loses somebody who holds their breath, and finds whoever gasps', () => {
+  // Twelve metres off, in the dark and quite still, it is their bubbles that give them away.
+  expect(meet(12, () => ({})).moods).toContain('striking');
+  let warned = false;
+  const hid = meet(12, (mood) => {
+    warned ||= mood === 'warning';
+    return { held: warned ? 1 : 0 };
+  });
+  expect(warned).toBe(true);
+  expect(hid.moods).not.toContain('striking');
+  expect(hid.temper.mood).toBe('calm');
+  // Too close for that to help.
+  expect(meet(5, () => ({ held: 1 })).moods).toContain('striking');
+  // Further away than it notices anybody who only breathes.
+  expect(meet(26, () => ({})).moods).toEqual(new Set(['calm']));
+  expect(meet(26, () => ({ gasp: 1 })).moods).toContain('warning');
+});
+
+it('sees a lamp and a hurry whether or not they breathe', () => {
+  const sea = water(20);
+  const { visitor } = sea;
+  const still = { ...visitor, speed: 0 };
+  const less = (one: typeof still, bright: boolean) =>
+    showing({ ...one, held: 1 }, bright) / showing(one, bright);
+  expect(less(still, false)).toBeCloseTo(0.4);
+  expect(less(still, true)).toBeGreaterThan(0.6);
+  expect(less({ ...still, speed: 4 }, false)).toBeGreaterThan(0.65);
 });

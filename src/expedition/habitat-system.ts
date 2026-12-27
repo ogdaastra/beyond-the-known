@@ -22,6 +22,7 @@ import {
   type Vec3,
 } from '../contracts';
 import { keyName } from '../core';
+import type { Pane } from '../core/panes';
 import { afterMenu } from './after-menu';
 import { Airlock } from './airlock';
 import type { Expedition } from './expedition';
@@ -32,6 +33,7 @@ import { coverSolid, doorSolid, rampSolid, solidsOf, type Solid } from './habita
 import { HabitatPaint, HomeView, type Glow } from './habitat-view';
 import type { Glazing } from './window-self';
 import type { Menagerie } from './home-figures';
+import { panesOf } from './home-panes';
 import { HomeLife, restMinutes, type Spot } from './home-life';
 import type { Chair } from './seat';
 import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
@@ -105,6 +107,13 @@ interface Standing {
   glow: Glow;
 }
 
+/** What somebody inside can see out of, and be seen through. */
+export interface Outlook {
+  readonly panes: readonly Pane[];
+  /** The lights are low, whether or not anybody chose that. */
+  dim: boolean;
+}
+
 export function growthKey(home: Home, piece: Piece): string {
   return `hab:${String(home.id)}:${String(piece.id)}`;
 }
@@ -120,6 +129,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
   seat: { take(chair: Chair): boolean } | null = null;
   readonly shop = new ModelShop();
   private readonly paint = new HabitatPaint();
+  /** The hour by which the hulls are grown over. */
+  private readonly weather = this.paint.hour;
   private readonly standing = new Map<Home, Standing>();
   private readonly off: Unsubscribe[] = [];
   private readonly feet: [number, number, number] = [0, 0, 0];
@@ -258,7 +269,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   }
 
   /** The windows round whoever is indoors, and how far the lamps outshine what is behind them. */
-  get outlook(): { readonly glazing: Glazing; readonly shines: number } | null {
+  get mirror(): { readonly glazing: Glazing; readonly shines: number } | null {
     const entry = this.inside && this.standing.get(this.inside);
     if (!entry || !this.services) return null;
     const shines = { steady: 1, low: 0.5, out: 0 }[entry.glow];
@@ -276,6 +287,20 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const [x, y, z] = this.feet;
     const { habitats } = this.kit;
     return habitats.roomAt([x, y + 0.2, z]) ?? habitats.roomAt([x, y + EYE, z]);
+  }
+
+  private readonly glass = new WeakMap<Home['pieces'], Outlook>();
+  /** The windows of the dry home that the player is in, or null anywhere else. */
+  get outlook(): Outlook | null {
+    const { inside: home } = this;
+    if (!home || !this.dry) return null;
+    let view = this.glass.get(home.pieces);
+    if (!view) {
+      view = { panes: panesOf(this.kit.habitats, home), dim: false };
+      this.glass.set(home.pieces, view);
+    }
+    view.dim = home.dim || home.rationed || !this.lit(home);
+    return view;
   }
 
   /** Is the player standing in a room with no power left at all? */
@@ -368,6 +393,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   private refreshAll(services: GameServices): void {
     const { homes } = this.kit.habitats;
     const { camera } = services.render;
+    this.date(services);
     for (const [home, entry] of this.standing) if (!homes.includes(home)) this.lift(entry);
     this.windows.length = 0;
     const dry: SeaRoom[] = [];
@@ -385,7 +411,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
           });
         this.windows.push({
           position: home.toWorld(room.x, room.y + top / 2, room.z),
-          metres: this.lit(home) ? half + 9 : 0,
+          metres: this.lit(home) ? half + (home.dim ? 3 : 9) : 0,
           size: half,
           reach: half + 1.4,
         });
@@ -421,11 +447,18 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return entry;
   }
 
+  /** What is built without a date gets the present one, before anybody has to know how old it is. */
+  private date({ sky, clock }: GameServices): void {
+    const hour = (this.weather.value = sky?.seconds ?? clock.elapsed);
+    this.kit.habitats.date(hour, Math.max(hour, clock.elapsed));
+  }
+
   /** A habitat gained or lost a module. `without` is one that is still being assembled. */
   changed(home: Home, without: number | null = null): void {
     const { services } = this;
     if (!services) return;
     this.harbour?.moor();
+    this.date(services);
     if (!this.kit.habitats.homes.includes(home)) {
       const entry = this.standing.get(home);
       if (entry) this.lift(entry);
@@ -449,13 +482,22 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const { home, locks } = entry;
     this.unload(services, entry);
     const stood = this.stood();
+    const lights = entityId(`hab_${String(home.id)}_lights`);
+    let switched = false;
     for (const piece of home.pieces) {
       const shape = habitats.shape(piece);
       const target = entityId(`hab_${String(home.id)}_${String(piece.id)}`);
       let aimed = false;
       for (const solid of solidsOf(habitats.module(piece.module).shape)) {
-        const id = solid.target ? target : solid.climb ? entityId(LADDER) : undefined;
+        const id = solid.target
+          ? target
+          : solid.lights
+            ? lights
+            : solid.climb
+              ? entityId(LADDER)
+              : undefined;
         aimed ||= !!solid.target;
+        switched ||= !!solid.lights;
         entry.solids.push(this.solid(services, home, piece, solid, id));
       }
       if (aimed) {
@@ -502,10 +544,31 @@ export class HabitatSystem implements GameSystem, AirPocket {
         );
       }
     }
+    if (switched) entry.off.push(this.wire(services, home, lights));
     for (const id of [...locks.keys()])
       if (!home.pieces.some((piece) => piece.id === id)) locks.delete(id);
     this.hang(services, entry);
     entry.view.rebuild(services.world, without);
+  }
+
+  /** Every switch in a home works all of its lights. */
+  private wire({ bus }: GameServices, home: Home, lights: EntityId): Unsubscribe {
+    const offer = this.interactions.register(lights, 'use', undefined, () =>
+      this.lit(home) && !home.rationed
+        ? { text: `Turn the lights ${home.dim ? 'up' : 'down'}` }
+        : null,
+    );
+    const work = bus.on('interaction:performed', ({ target }) => {
+      if (target !== lights || !this.lit(home) || home.rationed) return;
+      home.dim = !home.dim;
+      this.cue('lamp_click');
+      this.interactions.relabel();
+      bus.emit('save:requested', { reason: 'checkpoint' });
+    });
+    return () => {
+      offer();
+      work();
+    };
   }
 
   private solid(
@@ -913,6 +976,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       if (lively && entry.view.root.visible)
         entry.view.update(dt, services.clock.elapsed, {
           glow: entry.glow,
+          dim: entry.home.dim,
           inside: this.inside === entry.home,
           still: this.still(),
           eye,

@@ -5,6 +5,7 @@ import {
   type EntityId,
   type GameServices,
   type InteractionVerb,
+  type ItemDefinition,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -13,6 +14,8 @@ import { Forge } from './forge';
 import type { Bag } from './survival';
 
 const VIEW = 260;
+/** What stays with whoever wakes up again. */
+const keeps = new Set<ItemDefinition['category']>(['equipment', 'supply', 'keepsake']);
 /** More than this and the oldest is folded into the next, so nothing is ever lost. */
 const LIMIT = 6;
 const MAST = 2.3;
@@ -91,14 +94,14 @@ export class FieldBags {
     return entityId(`field_bag_${String(index)}`);
   }
 
-  /** Everything that is not worn or meant for an emergency. Returns how many things were left. */
+  /** Everything that is not worn, meant for an emergency or a present. Returns how many things were left. */
   drop(position: Vec3): number {
     const { kit } = this;
     const { bags } = kit.survival;
     const items = new Map<string, number>();
     for (const slot of kit.pack.contents()) {
       const category = kit.items.get(slot?.item ?? '')?.category;
-      if (!slot || !category || category === 'equipment' || category === 'supply') continue;
+      if (!slot || !category || keeps.has(category)) continue;
       items.set(slot.item, (items.get(slot.item) ?? 0) + slot.count);
     }
     if (!items.size) return 0;

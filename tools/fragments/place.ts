@@ -316,10 +316,20 @@ function downhill(x: number, z: number, below: number | undefined, seed: number)
 }
 
 let missing = 0;
+/** With names, only those sites are laid out, and the rest stay where the files have them. */
+const only = new Set(process.argv.slice(2).filter((word) => !word.startsWith('-')));
+const kept = new Map<string, { id: string; pieces: Laid[] }>();
+if (only.size)
+  for (const file of list('fragments'))
+    for (const site of read(`fragments/${file}`) as { id: string; pieces: Laid[] }[])
+      if (!only.has(site.id)) kept.set(site.id, site);
+for (const { pieces } of kept.values()) for (const { at } of pieces) settled.push([...at, 0]);
 const written: Record<string, object[]> = {};
 for (const [group, all] of Object.entries(sites)) {
   written[group] = all.map((site) => {
     const { id, layout, near, below, holds } = site;
+    const same = kept.get(id);
+    if (same) return same;
     const seed = Array.from(id).reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), 7) % 9973;
     const plans = layouts[layout];
     const plan = plans[Math.floor(roll(seed) * plans.length)] ?? plans[0];

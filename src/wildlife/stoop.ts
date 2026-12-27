@@ -56,6 +56,13 @@ export class Stoop {
     this.turn = index * 2.4;
   }
 
+  get beat(): number {
+    return this.rover.beat;
+  }
+  get push(): number {
+    return this.rover.push;
+  }
+
   get home(): Vec3 {
     return this.ground.at;
   }

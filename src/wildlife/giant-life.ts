@@ -11,6 +11,7 @@ import {
   type GameServices,
   type GameSystem,
   type Looming,
+  type Mount,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
@@ -23,12 +24,14 @@ import { Hail } from './hail';
 import { Hoopback } from './hoopback';
 import { chance, flat } from './land';
 import type { LivingSea, Senses } from './living-sea';
+import { hoopbackMount, overcastMount, underhillMount } from './mounts';
 import { lay, Overcast } from './overcast';
 import { STROKE as CYCLE } from './pod';
 import { Round, type Point } from './round';
 import { apart, pose, type Sea } from './sea';
 import { enliven, JOINTS } from './skin';
 import { Stoop } from './stoop';
+import type { Lying, Passer } from './passer';
 import type { Temper } from './temper';
 import { Underhill } from './underhill';
 import { Attention } from './vigil';
@@ -128,7 +131,11 @@ export class GiantLife implements GameSystem {
   readonly stoops: Stoop[] = [];
   readonly cleftjaws: Cleftjaw[] = [];
   underhill: Underhill | null = null;
+  /** Those that somebody can hold on to. */
+  readonly mounts: Mount[] = [];
   private readonly walking: Body<ReturnType<typeof feet>>[] = [];
+  /** One that has come to look in at the window of a home. */
+  passer: Passer | null = null;
   private hunting: Body<ReturnType<typeof hunter>> | null = null;
   private sleeping: Body<ReturnType<typeof sleeper>> | null = null;
   private burrows: Herd | null = null;
@@ -189,17 +196,24 @@ export class GiantLife implements GameSystem {
       const round = new Round(marks);
       if (habit === 'walks_shelf')
         for (let i = 0; i < WALKERS; i++) {
-          this.hoopbacks.push(new Hoopback(round, (i * round.length) / WALKERS));
-          this.walking.push(new Body(render, giantLooks.walks_shelf, feet(), time));
+          const walker = new Hoopback(round, (i * round.length) / WALKERS);
+          const body = new Body(render, giantLooks.walks_shelf, feet(), time);
+          this.hoopbacks.push(walker);
+          this.walking.push(body);
+          this.mounts.push(hoopbackMount(one, walker, () => body.mesh.geometry));
         }
       if (habit === 'soars_under') {
         for (let i = 0; i < FLIERS; i++)
           this.overcasts.push(new Overcast(round, (i * round.length) / FLIERS, blooms));
-        cast.draw(habit, giantLooks.soars_under, FLIERS);
+        const { mesh } = cast.draw(habit, giantLooks.soars_under, FLIERS);
+        for (const flier of this.overcasts)
+          this.mounts.push(overcastMount(one, flier, () => mesh.geometry));
       }
       if (habit === 'breathes_slowly') {
+        const body = new Body(render, giantLooks.breathes_slowly, sleeper(), time);
         this.underhill = new Underhill(round);
-        this.sleeping = new Body(render, giantLooks.breathes_slowly, sleeper(), time);
+        this.sleeping = body;
+        this.mounts.push(underhillMount(one, this.underhill, () => body.mesh.geometry));
       }
     } else if (habit === 'haunts_walls') {
       grounds.forEach((ground, i) => this.stoops.push(new Stoop(ground, i)));
@@ -533,8 +547,9 @@ export class GiantLife implements GameSystem {
   private hunt(cast: Cast<GiantHabit>, dt: number): void {
     const { stoops, hunting: body, sea } = this;
     if (!body) return;
-    const { mesh, laid } = body;
+    const { mesh } = body;
     mesh.visible = false;
+    let drawn = false;
     for (const one of stoops) {
       if (apart(one.home, cast.eye) > MINDS.haunts_walls) {
         one.far = Infinity;
@@ -542,7 +557,7 @@ export class GiantLife implements GameSystem {
       }
       const { mood } = one.temper;
       one.update(sea, dt, cast.eye);
-      const { rover, temper, spine: joints, balls } = one;
+      const { rover, temper, balls } = one;
       const { position: p } = rover;
       this.mind(cast, 'haunts_walls', temper, p);
       if (mood === 'calm' && temper.mood === 'wary') {
@@ -552,22 +567,36 @@ export class GiantLife implements GameSystem {
       if (temper.act === 'strike') this.strike(p, 10);
       this.tell(balls, true);
       if (one.far > SEEN) continue;
-      mesh.visible = true;
-      joints.forEach((joint, i) => laid.skinSpine.value[i]?.fromArray(joint));
-      laid.skinBeat.value = rover.beat;
-      laid.skinPush.value = rover.push;
-      laid.skinFold.value = one.fold;
-      laid.skinGape.value = one.gape;
-      laid.skinRun.value = one.run;
-      laid.skinAnger.value = one.anger;
-      const sighting = cast.sighting('haunts_walls');
-      for (const { at, girth } of balls) sighting?.consider(at, girth);
-      if (one.anger > 0.2)
-        for (const n of [2, 5, 8]) {
-          const joint = joints[n];
-          if (joint) sea.halo(joint, 3.4, 0.13 * min(1.3, one.anger));
-        }
+      this.lay(cast, body, one);
+      drawn = true;
     }
+    const { passer } = this;
+    if (!passer) return;
+    this.tell(passer.balls, true);
+    if (!drawn) this.lay(cast, body, passer);
+  }
+
+  /** Draw the one hunter that is here. */
+  private lay(
+    cast: Cast<GiantHabit>,
+    { mesh, laid }: Body<ReturnType<typeof hunter>>,
+    { spine: joints, beat, push, fold, gape, run, anger, balls }: Lying,
+  ): void {
+    mesh.visible = true;
+    joints.forEach((joint, i) => laid.skinSpine.value[i]?.fromArray(joint));
+    laid.skinBeat.value = beat;
+    laid.skinPush.value = push;
+    laid.skinFold.value = fold;
+    laid.skinGape.value = gape;
+    laid.skinRun.value = run;
+    laid.skinAnger.value = anger;
+    const sighting = cast.sighting('haunts_walls');
+    for (const { at, girth } of balls) sighting?.consider(at, girth);
+    if (anger > 0.2)
+      for (const n of [2, 5, 8]) {
+        const joint = joints[n];
+        if (joint) this.sea.halo(joint, 3.4, 0.13 * min(1.3, anger));
+      }
   }
 
   /** The fish nearest to its mouth, whichever school it belongs to. */

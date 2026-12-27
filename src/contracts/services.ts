@@ -542,6 +542,8 @@ export interface SkyService {
   readonly phase: SkyPhase;
   /** Sunlight on open ground, after cloud. */
   readonly daylight: number;
+  /** The same if there were no cloud: only the hour counts. */
+  readonly clearlight?: number;
   /** The weather overhead now, by name. The levels below lead and trail it. */
   readonly weather: WeatherKind;
   readonly cloud: number;
@@ -565,6 +567,10 @@ export interface SkyService {
   readonly front: number;
   /** How far the edge of the front has gone over the player, from 0 to 1. */
   readonly over?: number;
+  /** From 0 to 1 through the lull before a storm, when animals know of it, and 1 until it is over. */
+  readonly omen?: number;
+  /** Up to 1 and down again in the minutes after a storm, while what it stirred up is still about. */
+  readonly stirred?: number;
   /** Light inside a front that is still coming: where along it, how wide and how strong. */
   readonly glow?: { readonly along: number; readonly wide: number; readonly light: number };
   /** The next weather, once there are signs of it in the sky. Fair weather is not announced. */
@@ -650,6 +656,8 @@ export type InputAction =
   | 'bare_hands'
   /** Run a vehicle's motors slowly, so that little can hear it. */
   | 'quiet'
+  /** Hold their breath, so that little can hear or find them. */
+  | 'hold_breath'
   /** See the vehicle from outside, or from its seat again. */
   | 'outside_view'
   /** Sound the horn of a vessel that has one. */

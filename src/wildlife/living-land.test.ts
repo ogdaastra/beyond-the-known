@@ -37,6 +37,7 @@ function country(floor: Land['floor'] = () => 1): Weather {
     mist: 0,
     morning: 0,
     gale: 0,
+    omen: 0,
     wind: [0.3, 0, 0.2],
     time: 0,
     pulse: 0,
@@ -197,6 +198,53 @@ describe('a colony', () => {
   });
 });
 
+describe('a colony in the weather', () => {
+  const home: Ground = { at: [0, 1, 0], radius: 7, count: 8 };
+  const way: Vec3[] = [home.at, [20, 1, 0], [30, 1, 8]];
+  const run = (land: Weather, colony: Colony, seconds: number) => {
+    live(land, seconds, (dt) => {
+      colony.update(land, dt);
+    });
+  };
+
+  it('goes on feeding in ordinary rain', () => {
+    const land = country();
+    const colony = new Colony(home, 0.4, land);
+    run(land, colony, 25);
+    Object.assign(land, { wet: 0.6, gale: 0.6 });
+    run(land, colony, 25);
+    expect(colony.each.filter(({ out }) => out > 0.9).length).toBeGreaterThan(4);
+  });
+
+  it('has some of them at the shelter when somebody comes by in the middle of a storm', () => {
+    const land = country();
+    const colony = new Colony(home, 0.4, land, way);
+    Object.assign(land, { omen: 1, gale: 1, wet: 1 });
+    run(land, colony, 1);
+    const dry = colony.each.filter(({ mood }) => mood === 'huddled');
+    expect(dry.length).toBeGreaterThan(2);
+    // Somebody comes in out of the rain as well, and nobody runs back out into it for that.
+    come(land, [30, 0, 10], 1);
+    run(land, colony, 10);
+    for (const { walker } of dry) expect(flat(walker.position, [30, 1, 8])).toBeLessThan(1.5);
+    // The storm ends while nobody looks.
+    Object.assign(land, { omen: 0, gale: 0, wet: 0 });
+    land.time += 300;
+    run(land, colony, 20);
+    expect(colony.each.some(({ away }) => away)).toBe(false);
+  });
+
+  it('stays down its burrows in a storm at night', () => {
+    const land = country();
+    Object.assign(land, { dark: 1 });
+    const colony = new Colony(home, 0.4, land, way);
+    run(land, colony, 5);
+    land.omen = 1;
+    run(land, colony, 20);
+    expect(colony.each.every(({ mood }) => mood === 'below')).toBe(true);
+  });
+});
+
 describe('an animal that walks the shore', () => {
   // Out of deep water, along a beach, and back.
   const beach = (x: number) => (x < 0 ? -5 : 0.5);
@@ -255,6 +303,26 @@ describe('an animal that walks the shore', () => {
     land.dark = 1;
     const one = new Stilt(round(), 0);
     one.update(land, STEP);
+    expect(one.mood).not.toBe('asleep');
+  });
+
+  it('is home and folded up before a storm gets there', () => {
+    const { land, one } = evening();
+    land.dark = 1;
+    live(land, 60, (dt) => {
+      one.update(land, dt);
+    });
+    expect(one.mood).not.toBe('asleep');
+    land.omen = 1;
+    live(land, 45, (dt) => {
+      one.update(land, dt);
+    });
+    expect(one.mood).toBe('asleep');
+    expect(one.position[1]).toBeLessThan(-4);
+    land.omen = 0;
+    live(land, 30, (dt) => {
+      one.update(land, dt);
+    });
     expect(one.mood).not.toBe('asleep');
   });
 
@@ -375,6 +443,79 @@ describe('a flock', () => {
       expect(flat(flock.each[5]?.position ?? [0, 0, 0], roosts[0] ?? [0, 0, 0])).toBeLessThan(3);
       expect(flat(flock.each[0]?.position ?? [0, 0, 0], roosts[1] ?? [0, 0, 0])).toBeLessThan(3);
     }
+  });
+
+  /** The lull before a storm, and the storm, by the clock of the sky. */
+  const storm = (land: Weather, flock: Flock, each: (t: number) => void = () => undefined) => {
+    live(land, 48, (dt, t) => {
+      land.omen = Math.min(1, t / 28);
+      land.gale = t > 22 ? 0.9 : 0.36;
+      flock.update(land, dt, []);
+      each(t);
+    });
+  };
+
+  it('screams in the lull before a storm, and has gone with the wind when it hits', () => {
+    const land = country();
+    land.visitor.position[0] = 0;
+    const flock = aloft(land);
+    const screams = new Map<Kite, number>();
+    let above = 0;
+    storm(land, flock, (t) => {
+      for (const one of flock.each) {
+        if (one.shrieks) screams.set(one, (screams.get(one) ?? 0) + 1);
+        // They go wild over their own cliff first, and all of them leave later.
+        if (t < 8 && one.mood === 'panicking') above++;
+        expect(one.position[1]).toBeGreaterThan(5);
+      }
+    });
+    expect(above).toBeGreaterThan(100);
+    for (const one of flock.each) {
+      expect(screams.get(one)).toBeGreaterThan(6);
+      expect(one.mood).toBe('gone');
+      // Downwind, and too far to be seen going out.
+      expect(one.position[0]).toBeGreaterThan(200);
+      expect(flat(one.position, land.visitor.position)).toBeGreaterThan(420);
+    }
+  });
+
+  it('is put up off its roosts by a storm in the night', () => {
+    const land = country();
+    land.dark = 1;
+    land.visitor.position[0] = 0;
+    const flock = new Flock(grounds, roosts);
+    flock.update(land, STEP, []);
+    expect(flock.each.every(({ mood }) => mood === 'roosting')).toBe(true);
+    storm(land, flock);
+    expect(flock.each.every(({ mood }) => mood === 'gone')).toBe(true);
+  });
+
+  it('comes back after the storm from out of sight', () => {
+    const land = country();
+    land.visitor.position[0] = 0;
+    const flock = aloft(land);
+    storm(land, flock);
+    // Somebody went to where they had been.
+    land.visitor.position[0] = 400;
+    Object.assign(land, { omen: 0, gale: 0 });
+    flock.update(land, STEP, []);
+    for (const one of flock.each)
+      expect(flat(one.position, land.visitor.position)).toBeGreaterThan(420);
+    live(land, 120, (dt) => {
+      flock.update(land, dt, []);
+    });
+    expect(flock.each.every(wings)).toBe(true);
+    for (const [i, one] of flock.each.entries())
+      expect(flat(one.position, grounds[i < 3 ? 0 : 1]?.at ?? [0, 0, 0])).toBeLessThan(120);
+  });
+
+  it('is not there when somebody wakes in the middle of a storm', () => {
+    const land = country();
+    const flock = aloft(land);
+    Object.assign(land, { omen: 1, gale: 1 });
+    flock.reset();
+    flock.update(land, STEP, []);
+    expect(flock.each.every(({ mood }) => mood === 'gone')).toBe(true);
   });
 
   it('crosses to the next cliff, but not over the whole sea', () => {

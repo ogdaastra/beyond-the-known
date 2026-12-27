@@ -1,11 +1,13 @@
 import { PETTING, stroking, type Vec3 } from '../contracts';
+import { Bond } from './bonds';
 import { BACK, CROWN } from './burble-body';
+import { Countenance } from './countenance';
 import { chance, settle, type Ground } from './land';
-import { within } from './neighbours';
+import { dread, within } from './neighbours';
 import type { Point } from './round';
-import { apart, clamp, ease, lit, Rover, veer, type Sea } from './sea';
+import { apart, clamp, ease, lit, Rover, type Sea } from './sea';
 
-const { asin, atan2, cos, hypot, max, min, PI, sin } = Math;
+const { atan2, cos, hypot, max, min, PI, sin } = Math;
 const TURN = PI * 2;
 const AXES = [0, 1, 2] as const;
 
@@ -31,14 +33,37 @@ const ASKED = 3;
 /** Seconds that somebody has to be still before a shy one comes by itself. */
 const PATIENCE = 15;
 
+/** For somebody that it knows well it looks this much further, comes this much further and faster. */
+const LOOKS_OUT = 9;
+const FOLLOWS = 22;
+const HURRIES = 2.2;
+/** How fond it has to be to lie down beside somebody, and seconds that it sleeps there at most. */
+const AT_HOME = 0.6;
+const SLEEPS = 150;
+/** Seconds from seeing who it is to being on its way, and that it looks after them when they go. */
+const SURE = 1.1;
+const LOOKS_AFTER = 5;
+/** Seconds that it takes to root something out of the bed. */
+const ROOTS = 1.7;
+/** Metres that it goes down for it, and no further. */
+const DIGS_DOWN = 9;
+/** Where it holds what it has brought, in its own frame, between both flippers. */
+const HELD = { along: 0.075, up: -0.205 } as const;
+
 export type BurbleMood =
-  'home' | 'peeking' | 'hiding' | 'coming' | 'asking' | 'petted' | 'glad' | 'leaving' | 'fled';
-export type BurbleCall = 'warble' | 'ask' | 'purr' | 'glad' | 'start' | 'peep';
+  | ('home' | 'peeking' | 'hiding' | 'coming' | 'asking' | 'petted' | 'glad' | 'leaving' | 'fled')
+  /** Only with somebody that it knows: it sees who it is, sleeps next to them, watches them go. */
+  | ('knowing' | 'dozing' | 'parting')
+  /** It swims off for something, and roots about in the bed until it has it. */
+  | ('fetching' | 'rooting');
+/** All that it stops doing when a storm is near. */
+const BUSY = new Set<BurbleMood>(['coming', 'asking', 'knowing', 'fetching', 'rooting', 'dozing']);
+export type BurbleCall = 'warble' | 'ask' | 'purr' | 'glad' | 'start' | 'peep' | 'doze';
 
 /**
  * Soft, alone, and never of the same mind twice. One day it hides its eyes behind its flippers, and
  * the next it comes warbling, stops in front of somebody and holds up its head to be stroked. A shy
- * one can be won over by anybody who keeps still for long enough.
+ * one can be won over by anybody who keeps still for long enough. Each remembers who has stroked it.
  */
 export class Burble {
   readonly rover = new Rover(0.45, 0.55, { girth: 0.25, fore: 0.3, aft: 0.6 });
@@ -48,15 +73,20 @@ export class Burble {
   /** Something that it says, set for one frame. */
   act: BurbleCall | null = null;
   private says: BurbleCall | null = null;
+  private readonly looks = new Countenance();
   /** See `burble-body`: how it holds its eyes, plumes and flippers, and which way its head is. */
-  readonly mien: Point = [0, 0.2, 0];
-  readonly face: Point = [0, 0, 0];
+  readonly mien = this.looks.mien;
+  readonly face = this.looks.face;
   light = 0.25;
   /** Light runs along its back. */
   wave = 0;
   /** How often it was stroked since they met. */
   strokes = 0;
   seated = false;
+  /** What it has for somebody, held under its chin. Whoever runs all this says what, and when. */
+  present: string | null = null;
+  /** It has given up waiting for them to take that, and lets it go in this frame. */
+  drops = false;
   /** Seconds in this mood. */
   private since = 0;
   private wait = 0;
@@ -68,8 +98,6 @@ export class Burble {
   /** How many times in a row it was as it is now. */
   private same = 0;
   private drawn = false;
-  private blink = 2;
-  private lids = 0;
   /** Where it means to ask, and which way they looked when it chose that. */
   private readonly spot: Point = [0, 0, 0];
   private readonly toward: Point = [0, 0, 1];
@@ -79,6 +107,7 @@ export class Burble {
   constructor(
     readonly ground: Ground,
     readonly index: number,
+    readonly bond = new Bond(),
   ) {
     this.rover.beat = index * 2.3;
   }
@@ -87,16 +116,45 @@ export class Burble {
     this.become('home');
     this.seated = this.met = false;
     this.strokes = this.asked = this.wait = 0;
+    this.present = null;
+    this.drops = false;
   }
 
   /** It holds still for a hand, `far` metres from their eyes. */
   offers(far: number): boolean {
-    return this.mood === 'asking' && far < IN_REACH;
+    return this.mood === 'asking' && !this.present && far < IN_REACH;
+  }
+
+  /** It holds something out to them, for whoever puts out a hand. */
+  gives(far: number): boolean {
+    return this.mood === 'asking' && !!this.present && far < IN_REACH;
+  }
+
+  /** They have taken what it brought. */
+  taken(): void {
+    this.present = null;
+    this.asked = 0;
+    this.become('glad');
+    this.says = 'glad';
+  }
+
+  /** Go and look for something to give to them. It says so itself when it can be `present`. */
+  fetch(sea: Sea, eye: Vec3): boolean {
+    const { goal, rover, index } = this;
+    const { position: p } = rover;
+    // Off to one side, where they can see what it is up to.
+    const turn = atan2(this.toward[0], this.toward[2]) + (chance(sea.time + index) < 0.5 ? 1 : -1);
+    const [x, z] = [eye[0] + sin(turn) * 4.6, eye[2] + cos(turn) * 4.6];
+    const bed = sea.floor(x, z, p[1] + 2);
+    if (bed === null || p[1] - bed > DIGS_DOWN || bed > p[1] + 1) return false;
+    [goal[0], goal[1], goal[2]] = [x, bed + 0.5, z];
+    this.become('fetching');
+    return true;
   }
 
   /** Somebody puts out a hand. */
   pet(): boolean {
-    if (this.mood !== 'asking') return false;
+    if (this.mood !== 'asking' || this.present) return false;
     this.become('petted');
     this.strokes++;
     return true;
@@ -108,6 +166,7 @@ export class Burble {
     if (this.since > PETTING.touch + 0.3) {
       this.become('glad');
       this.says = 'glad';
+      this.bond.stroked();
     } else {
       this.strokes--;
       this.become('asking');
@@ -141,12 +200,23 @@ export class Burble {
     );
   }
 
-  /** Make up its mind about somebody. It is never the same three times running. */
+  /** Where what it holds is. */
+  held(out: Point): Point {
+    return this.at(out, HELD.along, HELD.up);
+  }
+
+  /**
+   * Make up its mind about somebody. It is never the same three times running, but seldom shy with
+   * somebody that it knows.
+   */
   private meet(time: number): void {
+    const { fond } = this.bond;
     this.met = true;
+    this.bond.meets();
     this.strokes = this.asked = 0;
-    const turn = chance(this.index * 3.71 + this.meetings++ * 1.93 + (time % 97)) < 0.45;
-    const shy = this.same >= 2 ? !this.drawn : turn;
+    const draw = chance(this.index * 3.71 + this.meetings++ * 1.93 + (time % 97));
+    const turn = draw < 0.45 * (1 - 0.85 * fond);
+    const shy = this.same >= 2 && (this.drawn || !fond) ? !this.drawn : turn;
     this.same = shy === this.drawn ? this.same + 1 : 1;
     this.shy = this.drawn = shy;
     this.wait = 0;
@@ -158,8 +228,10 @@ export class Burble {
     const { rover, ground, goal, look, index, spot, toward } = this;
     const { visitor, around, time } = sea;
     const p = rover.position;
+    const { fond } = this.bond;
     this.act = this.says;
     this.says = null;
+    this.drops = false;
     if (!this.seated) {
       const turn = index * 2.39996;
       const out = ground.radius * 0.6 * chance(index * 1.7);
@@ -171,7 +243,7 @@ export class Burble {
     const far = visitor.near ? apart(p, eye) : Infinity;
     const home = hypot(p[0] - ground.at[0], p[2] - ground.at[2]);
 
-    this.away = far > PARTED ? FORGETS : far > NOTICES + 6 ? this.away + dt : 0;
+    this.away = far > PARTED ? FORGETS : far > NOTICES + LOOKS_OUT * fond + 6 ? this.away + dt : 0;
     if (this.away >= FORGETS) this.met = false;
 
     // Haste, motors and anything with teeth.
@@ -180,14 +252,16 @@ export class Burble {
       far < 5
         ? ((p[0] - eye[0]) * vx + (p[1] - eye[1]) * vy + (p[2] - eye[2]) * vz) / max(0.3, far)
         : 0;
-    const crowded = this.shy && far < 1.7 && this.mood !== 'coming' && this.mood !== 'asking';
+    const crowded =
+      this.shy && far < 1.7 && this.mood !== 'coming' && this.mood !== 'asking' && !fond;
     // Under a hand it trusts them, and does not start at every small move.
-    const rushed = closing > 3.2 && this.mood !== 'petted';
+    const rushed = closing > 3.2 + 1.2 * fond && this.mood !== 'petted';
     const alarmed = rushed || crowded || (visitor.noise > 0.45 && far < 9);
     const shies = within(p, around.hunters, 2) ?? (alarmed ? visitor : null);
     if (shies && this.mood !== 'fled') {
       this.become('fled');
       this.act = 'start';
+      this.drops = !!this.present;
       const off = max(0.3, apart(p, shies.position));
       for (const k of AXES) goal[k] = p[k] + ((p[k] - shies.position[k]) / off) * 11;
       goal[1] = min(goal[1], p[1] - 0.6);
@@ -200,11 +274,15 @@ export class Burble {
     let shut = 0;
     /** How far its body is held upright to look at somebody, in metres above their eyes. */
     let upright = 0;
-    let watches = far < NOTICES;
+    const sees = NOTICES + LOOKS_OUT * fond;
+    let watches = far < sees;
     let tilt = 0;
     let glow = 0.3 + 0.35 * sea.dark;
     let wave = 0;
-    const gentle = visitor.speed < 3 && visitor.noise < 0.25;
+    const gentle = visitor.speed < 3 + fond && visitor.noise < 0.25;
+    /** It does not like storms, and has no time for anybody while there is one. */
+    const wary = dread(around, p[1], 0.3);
+    if (wary > 0.5 && BUSY.has(this.mood)) this.leave(25);
 
     switch (this.mood) {
       case 'home': {
@@ -214,19 +292,41 @@ export class Burble {
         goal[2] = ground.at[2] + ground.radius * 0.55 * cos(a * 1.4);
         goal[1] =
           (sea.floor(goal[0], goal[2], p[1] + 2) ?? ground.at[1] - 1.2) +
-          0.9 +
-          0.35 * sin(time * 0.4 + index);
+          0.9 -
+          0.55 * wary +
+          0.35 * (1 - wary) * sin(time * 0.4 + index);
+        // Flat on the bed, with both flippers over its eyes whenever it thunders.
+        paws = wary * (0.7 + 1.3 * ease(around.clap, 0.05, 0.4));
+        shut = wary * ease(around.clap, 0.05, 0.4);
+        plumes -= 1.1 * wary;
+        glow *= 1 - 0.8 * wary;
         for (const k of AXES) look[k] = p[k] + rover.nose[k];
-        watches = far < WARY && sin(time * 0.7 + index) > 0;
-        if (far > (this.shy ? WARY : NOTICES) || this.wait > 0 || !around.sees(p)) break;
+        watches = far < WARY + LOOKS_OUT * fond && sin(time * 0.7 + index) > 0;
+        if (far > (this.shy && !fond ? WARY : sees) || this.wait > 0 || wary > 0.2) break;
+        if (!around.sees(p)) break;
         if (!this.met) this.meet(time);
         if (this.shy || visitor.craft) {
           this.become('peeking');
           this.wait = 3;
-        } else if (gentle) {
-          this.become('coming');
-          this.act = 'warble';
+        } else if (gentle) this.comes();
+        break;
+      }
+
+      case 'knowing': {
+        // It stops where it is, puts its head on one side, and then every plume goes up at once.
+        const sure = ease(this.since, 0.45, 0.7);
+        for (const k of AXES) {
+          goal[k] = p[k];
+          look[k] = eye[k];
         }
+        [pace, grip] = [0.4, 4];
+        upright = 0.5 * sure;
+        tilt = 0.42 * (1 - sure);
+        plumes = -0.3 + 1.3 * sure;
+        glow = 0.3 + 0.9 * sure;
+        wave = sure;
+        if (this.since - dt < 0.55 && this.since >= 0.55) this.act = 'glad';
+        if (this.since > SURE) this.become('coming');
         break;
       }
 
@@ -262,11 +362,11 @@ export class Burble {
           this.act = 'peep';
           this.wait = 7 + 6 * chance(time);
         }
-        if (this.calm > PATIENCE + 6 * chance(index + this.meetings)) {
+        const slow = (PATIENCE + 6 * chance(index + this.meetings)) * (1 - 0.75 * fond);
+        if (this.calm > slow) {
           // Nothing bad has happened for a whole while. That settles it.
           this.shy = false;
-          this.become('coming');
-          this.act = 'warble';
+          this.comes();
         } else if (far > WARY + 6) this.leave(30);
         break;
       }
@@ -280,7 +380,9 @@ export class Burble {
         goal[1] = spot[1] + sway * 0.8 * cos(a * 0.8);
         goal[2] = spot[2] - toward[0] * sway * 1.5 * sin(a);
         for (const k of AXES) look[k] = eye[k];
-        [pace, grip] = [min(3.4, 0.7 + 0.55 * off + visitor.speed), 2.2];
+        const haste = 0.7 + (0.55 + 0.35 * fond) * off + visitor.speed;
+        [pace, grip] = [min(3.4 + HURRIES * fond, haste), 2.2 + 0.8 * fond];
+        if (this.present) paws = 1;
         plumes = 0.85;
         glow = 0.65;
         if (off > 4 && this.since > 5 && this.wait <= 0) {
@@ -290,7 +392,7 @@ export class Burble {
         if (off < 0.45) {
           this.become('asking');
           this.wait = 0.7;
-        } else if (!this.company(far, home) || visitor.craft || this.since > 25) this.leave(25);
+        } else if (!this.company(far, home) || visitor.craft || this.since > 25) this.part();
         break;
       }
 
@@ -308,16 +410,18 @@ export class Burble {
         plumes = 0.75 + 0.25 * sin(time * 2.1);
         tilt = 0.32 * clamp(lean * 2.2, -1, 1);
         glow = 0.6 + 0.2 * sin(time * 2.1);
-        if (this.wait <= 0) {
-          if (this.asked >= ASKED + min(this.strokes, 3)) this.leave(70);
-          else {
+        if (far > 4.5) this.become('coming');
+        else if (this.wait <= 0) {
+          if (this.asked >= ASKED + min(this.strokes, 3)) {
+            this.drops = !!this.present;
+            if (!this.settles(far, eye)) this.leave(70);
+          } else {
             this.act = 'ask';
             this.asked++;
             this.wait = 7.5 + 3 * chance(time);
           }
         }
-        if (far > 4.5) this.become('coming');
-        if (visitor.craft || !this.company(far, home)) this.leave(25);
+        if (visitor.craft || !this.company(far, home)) this.part();
         break;
       }
 
@@ -348,6 +452,7 @@ export class Burble {
           this.become('glad');
           this.act = 'glad';
           this.asked = 0;
+          this.bond.stroked();
         }
         break;
       }
@@ -368,8 +473,80 @@ export class Burble {
         if (this.since > 2.4) {
           this.become('asking');
           this.wait = 5;
-          if (this.strokes >= ENOUGH) this.leave(75);
+          if (this.strokes >= ENOUGH && !this.settles(far, eye)) this.leave(75);
         }
+        break;
+      }
+
+      case 'fetching':
+      case 'rooting': {
+        // `goal` was chosen when it set out, and does not change on the way.
+        const roots = this.mood === 'rooting';
+        for (const k of AXES) look[k] = goal[k];
+        [pace, grip] = roots ? [0.5, 4] : [2.8, 2.4];
+        watches = false;
+        plumes = roots ? 0.2 + 0.5 * sin(this.since * 11) : 0.5;
+        paws = roots ? 0.6 + 0.4 * sin(this.since * 13) : 0;
+        tilt = roots ? 0.2 * sin(this.since * 7) : 0;
+        glow = 0.6;
+        // Nose down in the sand.
+        if (roots) look[1] -= 1.6;
+        if (!roots && (apart(p, goal) < 0.6 || this.since > 7)) this.become('rooting');
+        else if (roots && this.since > ROOTS) {
+          this.become('coming');
+          this.act = 'glad';
+        }
+        if (visitor.craft || !this.company(far, home)) this.part();
+        break;
+      }
+
+      case 'dozing': {
+        // Beside them, for as long as they stay where they are.
+        goal[0] = spot[0];
+        goal[1] = spot[1] + 0.04 * sin(time * 0.8);
+        goal[2] = spot[2];
+        const deep = ease(this.since, 2, 5);
+        // Across their view, with its face half turned to them.
+        const side = index % 2 ? 1 : -1;
+        look[0] = p[0] + 2 * (toward[2] * side - 0.7 * toward[0]);
+        look[1] = p[1];
+        look[2] = p[2] - 2 * (toward[0] * side + 0.7 * toward[2]);
+        [pace, grip] = [1.2, 1.8];
+        watches = this.since < 2.5;
+        shut = deep;
+        plumes = 0.2 - 0.6 * deep;
+        paws = 1;
+        tilt = 0.24 * deep;
+        glow = 0.3 + 0.15 * sin(time * 0.8);
+        if (deep >= 1 && this.wait <= 0) {
+          this.act = 'doze';
+          this.wait = 9 + 5 * chance(time);
+        }
+        if (far > 3.4 || visitor.speed > 1.6 || visitor.craft) {
+          this.become('asking');
+          this.act = 'peep';
+          this.wait = 4;
+          this.asked = 1;
+        } else if (this.since > SLEEPS) this.leave(75);
+        break;
+      }
+
+      case 'parting': {
+        // It comes no further, and looks after them until they are out of sight.
+        const gone = ease(this.since, 0.6, LOOKS_AFTER - 1);
+        for (const k of AXES) {
+          goal[k] = spot[k];
+          look[k] = eye[k];
+        }
+        goal[1] += 0.06 * sin(time * 1.3);
+        [pace, grip] = [0.6, 2.4];
+        upright = 0.5;
+        plumes = 0.7 - 1.2 * gone;
+        paws = 0.9 * gone;
+        glow = 0.6 - 0.4 * gone;
+        if (this.since - dt < 1.4 && this.since >= 1.4) this.act = 'peep';
+        if (!visitor.craft && far < 9 && this.company(far, home)) this.become('coming');
+        else if (this.since > LOOKS_AFTER) this.leave(20);
         break;
       }
 
@@ -402,7 +579,8 @@ export class Burble {
       rover.roll = TURN * ease(this.since, 0, 1.25) * (index % 2 ? 1 : -1);
     rover.stroke(dt, 2.6, 3.2);
 
-    this.pose(sea, dt, eye, { plumes, paws, shut, tilt, watches });
+    const wants = this.mood === 'asking';
+    this.looks.hold(sea, dt, rover, eye, { plumes, paws, shut, tilt, watches, fond: wants });
     this.light = settle(this.light, glow + 0.25 * ease(lit(sea.lamps, p), 0.02, 0.4), 4, dt);
     this.wave = settle(this.wave, wave, 5, dt);
   }
@@ -411,11 +589,48 @@ export class Burble {
     this.become('leaving');
     this.wait = wait;
     this.asked = 0;
+    // What nobody was there to take goes back where it came from.
+    if (!this.drops) this.present = null;
+  }
+
+  /** Off to them, straight away or as soon as it has seen who that is. */
+  private comes(): void {
+    const { fond } = this.bond;
+    this.become(fond ? 'knowing' : 'coming');
+    if (!fond) this.act = 'warble';
+  }
+
+  /** They go where it does not. */
+  private part(): void {
+    if (!this.bond.fond) {
+      this.leave(25);
+      return;
+    }
+    this.present = null;
+    for (const k of AXES) this.spot[k] = this.rover.position[k];
+    this.become('parting');
+  }
+
+  /** Lie down beside somebody who stays where they are. */
+  private settles(far: number, eye: Vec3): boolean {
+    const { bond, spot, toward, rover } = this;
+    if (bond.fond < AT_HOME || far > 3) return false;
+    const side = this.index % 2 ? 1 : -1;
+    // To one side and a little lower, where it is still in the corner of their eye.
+    spot[0] = eye[0] + toward[0] * 1 - toward[2] * 0.75 * side;
+    spot[1] = min(eye[1] - 0.55, rover.position[1]);
+    spot[2] = eye[2] + toward[2] * 1 + toward[0] * 0.75 * side;
+    this.become('dozing');
+    this.asked = 0;
+    return true;
   }
 
   /** Still worth it: neither of them has gone too far. */
   private company(far: number, home: number): boolean {
-    return far < NOTICES + 8 && home < this.ground.radius + LEASH;
+    const { fond } = this.bond;
+    return (
+      far < NOTICES + 8 + LOOKS_OUT * fond && home < this.ground.radius + LEASH + FOLLOWS * fond
+    );
   }
 
   /**
@@ -445,41 +660,5 @@ export class Burble {
       toward[2] = (spot[2] - eye[2]) / long;
     }
     return apart(rover.position, spot);
-  }
-
-  /** All that its face does. */
-  private pose(
-    sea: Sea,
-    dt: number,
-    eye: Vec3,
-    want: {
-      readonly plumes: number;
-      readonly paws: number;
-      readonly shut: number;
-      readonly tilt: number;
-      readonly watches: boolean;
-    },
-  ): void {
-    const { mien, face, rover } = this;
-    const { position: p, nose } = rover;
-    // Now and then it blinks, slowly at somebody that it likes.
-    this.blink -= dt;
-    if (this.blink < 0) this.blink = 2.2 + 4 * chance(sea.time);
-    const long = this.mood === 'asking' ? 0.55 : 0.2;
-    const wink = this.blink < long ? sin((this.blink / long) * PI) : 0;
-    this.lids = settle(this.lids, want.shut, 9, dt);
-    mien[0] = clamp(max(this.lids, wink));
-    mien[1] = settle(mien[1], want.plumes, 5, dt);
-    mien[2] = settle(mien[2], want.paws, 6, dt);
-
-    let [yaw, pitch] = [0, 0];
-    if (want.watches) {
-      const [dx, dy, dz] = [eye[0] - p[0], eye[1] - p[1] - 0.05, eye[2] - p[2]];
-      yaw = clamp(veer(atan2(nose[0], nose[2]), atan2(dx, dz)), -0.95, 0.95);
-      pitch = clamp(atan2(dy, hypot(dx, dz)) - asin(clamp(nose[1], -1, 1)), -0.85, 0.7);
-    }
-    face[0] = settle(face[0], yaw, 6, dt);
-    face[1] = settle(face[1], pitch, 6, dt);
-    face[2] = settle(face[2], want.tilt, 4, dt);
   }
 }

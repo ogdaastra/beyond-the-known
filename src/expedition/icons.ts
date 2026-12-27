@@ -1,4 +1,5 @@
 import { materialShapes } from './material-icons';
+import { keepsakeShapes } from './keepsake-icons';
 import { soundingShapes } from './sounding-icons';
 
 /**
@@ -11,6 +12,7 @@ type Shape = readonly [Tone, string];
 const shapes: Readonly<Record<string, readonly Shape[]>> = {
   ...materialShapes,
   ...soundingShapes,
+  ...keepsakeShapes,
   assembler: [
     ['c', 'M3 9 15 6 17 11 5 14Z'],
     ['a', 'M3 9 15 6 15.800 8 4 11Z'],
@@ -712,6 +714,12 @@ const shapes: Readonly<Record<string, readonly Shape[]>> = {
       'M7 10.500a6.500 6.500 0 0 1 10 0M4.500 7.500a10 10 0 0 1 15 0M2.500 4.500a13.500 13.500 0 0 1 19 0',
     ],
     ['b', 'M10 13h1.500v3H10Z'],
+  ],
+  hull_scanner: [
+    ['c', 'M5 3h14v3H5Z'],
+    ['d', 'M10 6h4v3h-4Z'],
+    ['a', 'M12 8a7 7 0 0 0-7 7v6h3v-6a4 4 0 0 1 8 0v6h3v-6a7 7 0 0 0-7-7Z'],
+    ['b', 'M12 12.500a2.600 2.600 0 1 0 .100 0Z'],
   ],
   fan: [
     ['c', 'M12 2a10 10 0 1 0 .100 0ZM12 4.500a7.500 7.500 0 1 1-.100 0Z'],
