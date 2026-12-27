@@ -131,6 +131,7 @@ import { resettle, type Survey } from './expedition/resettle';
 import { Unstuck } from './expedition/unstuck';
 import { HabitatSystem } from './expedition/habitat-system';
 import { HomeWalls } from './expedition/home-walls';
+import { roofsOf } from './expedition/home-panes';
 import { HomePage } from './expedition/home-page';
 import { Reefs } from './expedition/reef';
 import { HomeWatch } from './expedition/home-watch';
@@ -158,7 +159,7 @@ import { FabricatorMenu } from './expedition/fabricator-menu';
 import { WallProjector } from './expedition/wall-projector';
 import { WindowSelf } from './expedition/window-self';
 import { Workshop } from './expedition/workshop';
-import { SurveyCraft, clearHull, craftOrigin } from './expedition/survey-craft';
+import { SurveyCraft, clearHull, craftOrigin, craftRoof } from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
 import { ToolCell } from './expedition/tool-cell';
 import { LabPage } from './expedition/home-benches';
@@ -253,6 +254,7 @@ import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
+import { wetWeather } from './wet-weather';
 import { beatAnswers } from './beat-answers';
 import { OpenAir } from './open-air';
 import { StormSea } from './storm-sea';
@@ -2544,10 +2546,11 @@ async function boot(): Promise<void> {
         busy: () => looming().some(({ minds, mood }) => minds && mood !== 'calm'),
       });
       systems.push(new ColdLayer(audio, strata, { looming, out }), farCalls);
+      const wallsAt = (at: Vec3) =>
+        vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none';
       const { dread, systems: quiet } = quietSea(audio, services, ears, {
         stretches,
-        walls: (at) =>
-          vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
+        walls: wallsAt,
         caller: () => deep?.great?.far ?? Infinity,
         song: () => Math.max(song?.heard ?? 0, farCalls.open),
         remembered: (at) => closeCalls.fear(at),
@@ -2562,6 +2565,12 @@ async function boot(): Promise<void> {
         allRound(audio, services, {
           walls: (at) => !!vehicles?.piloted || !!cabs?.aboard || !!enclosureAt(kit, at),
           quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
+        }),
+        wetWeather(audio, services, {
+          walls: wallsAt,
+          underRock: () => ears.underRock,
+          panes: () => habitats?.weathered ?? [],
+          roofs: () => [craftRoof, ...roofsOf(kit.habitats, render.camera.position.toArray())],
         }),
         beatAnswers(
           audio,

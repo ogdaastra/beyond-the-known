@@ -325,6 +325,17 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return view;
   }
 
+  private readonly rained = new WeakMap<Home['pieces'], readonly Pane[]>();
+  /** The windows of the home that the player is in, where those have the weather behind them. */
+  get weathered(): readonly Pane[] {
+    const { inside: home } = this;
+    if (!home) return [];
+    const known = this.rained.get(home.pieces);
+    const panes = known ?? panesOf(this.kit.habitats, home, 'weather');
+    if (!known) this.rained.set(home.pieces, panes);
+    return panes;
+  }
+
   /** The glass of the home that they are in, right behind whatever is solid about its windows. */
   felt(from: Vec3, way: Vec3, metres: number): OnGlass | null {
     const { root, glass } = (this.inside && this.standing.get(this.inside))?.view.glazing ?? {};
