@@ -35,6 +35,9 @@ const LEFT = 0.6;
 /** How quiet a held breath makes the world, and how much of the music it takes away. */
 const HOLDS = 0.88;
 const MUSIC_STOPS = 0.94;
+/** What somebody who sleeps still hears of it, and seconds for most of it to go and to come back. */
+const ASLEEP = 0.015;
+const [DROPS_OFF, COMES_TO] = [0.4, 0.75];
 
 /** How loud the world is at so much quiet, from 0 to 1. */
 export const worldLevel = (quiet: number): number => FLOOR + (1 - FLOOR) * (1 - quiet) ** 1.7;
@@ -76,6 +79,9 @@ export class Desk {
   private quiet = 0;
   private held = 0;
   private shut = 0;
+  private slept = 0;
+  /** When the world is as loud as ever again, by the clock of the sound. */
+  private roused = 0;
 
   constructor(
     private readonly context: BaseAudioContext,
@@ -182,8 +188,29 @@ export class Desk {
     if (held === this.held || (held && Math.abs(held - this.held) < 0.004)) return;
     this.held = held;
     this.draw(0.06);
-    const left = 1 - MUSIC_STOPS * held;
-    this.music.gain.setTargetAtTime(EVERYDAY * left, this.context.currentTime, 0.06);
+    this.score(0.06);
+  }
+
+  /** How soundly they sleep, from 0 to 1. Nothing comes through to them but what is in their head. */
+  sleep(slept: number): void {
+    if (slept === this.slept) return;
+    const slide = slept > this.slept ? DROPS_OFF : COMES_TO;
+    this.slept = slept;
+    this.roused = this.context.currentTime + 3 * slide;
+    this.score(slide);
+    this.drum.gain.setTargetAtTime(this.through, this.context.currentTime, slide);
+  }
+
+  private score(slide: number): void {
+    const left = (1 - MUSIC_STOPS * this.held) * this.awake;
+    this.music.gain.setTargetAtTime(EVERYDAY * left, this.context.currentTime, slide);
+  }
+  private get awake(): number {
+    return 1 - (1 - ASLEEP) * this.slept;
+  }
+  /** What gets past both ears. */
+  private get through(): number {
+    return (1 - (1 - LEFT) * this.shut) * this.awake;
   }
 
   private draw(slide: number): void {
@@ -199,7 +226,8 @@ export class Desk {
     this.shut = shut;
     const now = this.context.currentTime;
     this.ear.gain.setTargetAtTime(TAKES * shut, now, 0.03);
-    this.drum.gain.setTargetAtTime(1 - (1 - LEFT) * shut, now, 0.03);
+    // Somebody who is only just coming to hears it come back slowly, whatever their ears do.
+    this.drum.gain.setTargetAtTime(this.through, now, now < this.roused ? COMES_TO : 0.03);
   }
 
   dispose(): void {
