@@ -47,6 +47,7 @@ import { StoryScore } from './audio/score';
 import {
   createNullAudio,
   BrookVoice,
+  holes,
   narrows,
   BodyVoice,
   DreamVoice,
@@ -84,6 +85,7 @@ import {
 import { IndexedDBStore } from './persistence/slot-store';
 import { Fingertrap } from './player/fingertrap';
 import { Hitch } from './player/hitch';
+import { RidersAir } from './riders-air';
 import { FirstPersonKit } from './player/first-person-kit';
 import { HeadMotion } from './player/head-motion';
 import { digits } from './player/arm-model';
@@ -179,6 +181,7 @@ import { HeavyInHand } from './expedition/heavy-in-hand';
 import { SuppliesInHand } from './expedition/supplies-in-hand';
 import { Atlases } from './expedition/atlases';
 import { Breath } from './expedition/breath';
+import { ClosedEyes } from './expedition/closed-eyes';
 import { HeldBreath } from './expedition/held-breath';
 import { LeftBreath } from './expedition/left-breath';
 import { Cabs } from './expedition/cabs';
@@ -258,8 +261,11 @@ import { soundingGrowth, soundingOpen } from './sounding-growth';
 import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
+import { passingRock } from './passing-rock';
 import { wetWeather } from './wet-weather';
 import { beatAnswers } from './beat-answers';
+import { handHearing, palmHum } from './hand-hearing';
+import { HandVoice } from './audio/hand-voice';
 import { OpenAir } from './open-air';
 import { StormSea } from './storm-sea';
 import { Feeling } from './feeling';
@@ -268,7 +274,8 @@ import { oneSong, songbook } from './one-song';
 import { quietSea } from './quiet-sea';
 import { CloseCalls } from './close-calls';
 import { ColdLayer } from './cold-layer';
-import { caller, FarCalls } from './far-calls';
+import { ByEar } from './by-ear';
+import { caller, FarCalls, stillCallers } from './far-calls';
 import { buildColdFilm } from './world/cold-film';
 import { Strata } from './world/strata';
 import { soundingVoice } from './sounding-voice';
@@ -679,11 +686,14 @@ async function boot(): Promise<void> {
   const trapped = () => (trap?.hold ?? 0) > 0.5;
   /** Something very large that they hold on to, or could. */
   let hitch: Hitch | undefined;
+  let ridersAir: RidersAir | undefined;
   const orbit = createDebugOrbitCameraSystem();
+  /** They keep their eyes shut, to listen. */
+  let eyes: ClosedEyes | undefined;
   const interaction = new InteractionSystem(
     undefined,
     () =>
-      builder?.active || !!stroked() || calm.amount > 0.5 || trapped() || waking?.down
+      builder?.active || !!stroked() || calm.amount > 0.5 || trapped() || waking?.down || eyes?.dark
         ? true
         : // Nothing is scanned from a vehicle without a scanner of its own, and so not from a chair
           // aboard one either.
@@ -787,7 +797,8 @@ async function boot(): Promise<void> {
           onLadder: (feet) => (habitats?.onLadder(feet) ?? false) || (sail?.rise(feet) ?? 0) > 2,
           ...(sail && { sail: sail.under }),
           risingCurrent: (feet) => !!localLight?.bank.solved && inReturnFlow(feet),
-          inAirStream: (feet) => shelfControl?.inAirStream(feet) ?? false,
+          inAirStream: (feet) =>
+            !!hitch?.carrier?.air || (shelfControl?.inAirStream(feet) ?? false),
         }
       : {},
   );
@@ -1130,9 +1141,12 @@ async function boot(): Promise<void> {
   let fear = () => 0;
   let nerves = () => ({ fear: 0, struck: Infinity });
   let looming: () => readonly Looming[] = () => [];
+  let marvelled = () => false;
   /** Where something nearly had them. Their body does not forget. */
   const closeCalls = new CloseCalls(() => looming());
   let washed: (hard: number) => void = () => undefined;
+  /** What rock hands on to a palm that lies on it. */
+  let throughPalm: Feeling['through'] = () => undefined;
   let heartbeat: BodyVoice | undefined;
   /** Their chest pulls for air that it is not given. */
   let heaves: (strength: number) => void = () => undefined;
@@ -1238,6 +1252,24 @@ async function boot(): Promise<void> {
           if (lookIn > 0) return;
           lookIn = 0.15;
           running.update();
+        },
+      });
+    }
+    if (streamed) {
+      const back = new BrookVoice(() => {
+        if (!ridersAir || clock.paused || aboard()) return { level: 0, from: [0, 0, 0], rush: 0 };
+        return ridersAir.heard();
+      }, holes);
+      audio.attach(back);
+      let lookIn = 0;
+      systems.push({
+        id: 'riders-air-voice',
+        order: SYSTEM_ORDER.audio + 4,
+        update(dt) {
+          lookIn -= dt;
+          if (lookIn > 0) return;
+          lookIn = 0.15;
+          back.update();
         },
       });
     }
@@ -1816,6 +1848,19 @@ async function boot(): Promise<void> {
         // Inside a home or a hull it stays with them.
         open: () => !habitats?.here() && !cabs?.sheltered,
       }),
+      (eyes = new ClosedEyes({
+        free: () =>
+          !elsewhere() &&
+          !trapped() &&
+          !waking?.down &&
+          !snapper?.view &&
+          !maker?.up &&
+          !builder?.active &&
+          !uiRoot.querySelector(MENU),
+        heeds: (much) => {
+          audio.attend(much);
+        },
+      })),
       new WhistledBack(() => followed()),
       camp,
       chimes,
@@ -2059,11 +2104,12 @@ async function boot(): Promise<void> {
     const hearing = new Ears(audio, housed, () =>
       player.movementMode === 'piloting' ? null : kitInHand.motion,
     );
-    plugged = () => hearing.plugged;
+    plugged = () => hearing.alone;
     const eyelids = (lids = new Eyelids(
       still,
       () => housed() || elsewhere(),
       () => kitInHand.shaded,
+      () => eyes?.shut ?? 0,
     ));
     const feeling = new Feeling({
       motion: () => (player.movementMode === 'piloting' ? null : kitInHand.motion),
@@ -2079,6 +2125,9 @@ async function boot(): Promise<void> {
     });
     washed = (hard) => {
       feeling.washed(hard);
+    };
+    throughPalm = (what, loud) => {
+      feeling.through(what, loud);
     };
     if (heartbeat)
       heartbeat.beats = (wait, rate, loud) => {
@@ -2098,6 +2147,7 @@ async function boot(): Promise<void> {
       if (what === 'blow') hitch?.release();
       if (what === 'blow') hearing.struck(strength);
       if (what === 'blow') chest?.lose();
+      if (what !== 'roar') eyes?.startle();
       // Whoever has a hand in a clam does nothing but look at it.
       if (what === 'hull' || strength < 0.3 || trapped()) return;
       head.startle(strength);
@@ -2139,9 +2189,10 @@ async function boot(): Promise<void> {
       {
         id: 'wrist-in-view',
         order: SYSTEM_ORDER.ui,
-        // What there is to press can wait until the bracelet is down again.
+        // What there is to press can wait until the bracelet is down again, or their eyes are open.
         update: () => {
-          uiRoot.toggleAttribute('data-glancing', kitInHand.glancing && !elsewhere());
+          const reads = kitInHand.glancing && !elsewhere();
+          uiRoot.toggleAttribute('data-glancing', reads || !!eyes?.dark);
         },
       },
       shaken,
@@ -2270,6 +2321,7 @@ async function boot(): Promise<void> {
       struck: (craft, from, how) => {
         if (craft && cabs?.inside) cabs.shoved();
         else if (craft) vehicles?.shoved();
+        else if (sea.sea.visitor.guard) sea.sea.visitor.guard(from);
         else {
           survival?.shoved();
           suits?.hurt(from, how);
@@ -2302,6 +2354,8 @@ async function boot(): Promise<void> {
         structures: () => [...(homeWalls?.all() ?? []), ...(cabs?.hulls() ?? [])],
         gnawed: (id, share) => vehicles?.gnawed(id, share),
         haunts: () => haunts(),
+        marvelled: () => marvelled(),
+        carrier: () => hitch?.carrier ?? null,
       },
       pod && {
         pod,
@@ -2354,6 +2408,7 @@ async function boot(): Promise<void> {
     );
     persistence.register(openLife.bonds.saveProvider());
     persistence.register(sea.familiars.saveProvider());
+    persistence.register(sea.regular.saveProvider());
     tenants = new Tenants(sea, openLife);
     const lost =
       kit &&
@@ -2383,8 +2438,10 @@ async function boot(): Promise<void> {
     const slopes = new SlopeLife(senses, sea);
     const depths = soundingLife(senses, sea.sea);
     let carriers: readonly Mount[] | undefined;
+    const mounts = () => (carriers ??= [...sea.mounts, ...giants.mounts, ...depths.mounts]);
+    ridersAir = new RidersAir(mounts, senses.still);
     hitch = new Hitch({
-      mounts: () => (carriers ??= [...sea.mounts, ...giants.mounts, ...depths.mounts]),
+      mounts,
       movement: () => player.movementMode,
       busy: () =>
         !!builder?.active ||
@@ -2455,6 +2512,7 @@ async function boot(): Promise<void> {
       depths,
       openLife,
       hitch,
+      ridersAir,
       tenants,
       giants,
       oneSong(sea, giants, depths),
@@ -2550,17 +2608,26 @@ async function boot(): Promise<void> {
       const stretches = [sea, deep, large, slopes];
       looming = () => stretches.flatMap((each) => each?.looming ?? []);
       const out = (at: Vec3) => !enclosureAt(kit, at) && !inHollow([...at]) && !inSounding([...at]);
-      const farCalls = new FarCalls(audio, strata, {
-        moving: () => [
-          ...(sea?.giants ?? []).map((one) => caller('giant', () => one.whereabouts)),
-          ...(large?.hoopbacks ?? []).map((one) => caller('hoop', () => one.whereabouts)),
-          ...(large?.overcasts ?? []).map((one) => caller('over', () => one.whereabouts)),
-          ...(large?.stoops ?? []).map((one) => caller('stoop', () => one.home)),
-        ],
-        out,
-        busy: () => looming().some(({ minds, mood }) => minds && mood !== 'calm'),
-      });
-      systems.push(new ColdLayer(audio, strata, { looming, out }), farCalls);
+      const moving = () => [
+        ...(sea?.giants ?? []).map((one) => caller('giant', () => one.whereabouts)),
+        ...(large?.hoopbacks ?? []).map((one) => caller('hoop', () => one.whereabouts)),
+        ...(large?.overcasts ?? []).map((one) => caller('over', () => one.whereabouts)),
+        ...(large?.stoops ?? []).map((one) => caller('stoop', () => one.home)),
+      ];
+      const busy = () => looming().some(({ minds, mood }) => minds && mood !== 'calm');
+      const farCalls = new FarCalls(audio, strata, { moving, out, busy });
+      systems.push(
+        new ColdLayer(audio, strata, { looming, out }),
+        farCalls,
+        new ByEar(audio, {
+          callers: () => [...stillCallers(services), ...moving()],
+          heed: () => eyes?.heed ?? 0,
+          since: () => eyes?.since ?? 0,
+          out,
+          busy: () => busy() || farCalls.open > 0.1,
+          veil: (source, ear) => strata.over(source, ear),
+        }),
+      );
       const wallsAt = (at: Vec3) =>
         vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none';
       const { dread, systems: quiet } = quietSea(audio, services, ears, {
@@ -2570,6 +2637,8 @@ async function boot(): Promise<void> {
         song: () => Math.max(song?.heard ?? 0, farCalls.open),
         remembered: (at) => closeCalls.fear(at),
       });
+      // A breath that is held to listen with shut eyes keeps nothing small from talking.
+      const hushed = () => Math.max(dread.quiet, (chest?.hush ?? 0) * (1 - (eyes?.heed ?? 0)));
       persistence.register(closeCalls.saveProvider());
       systems.push(closeCalls);
       if (song) systems.push(songbook(audio, song));
@@ -2579,8 +2648,16 @@ async function boot(): Promise<void> {
         ...quiet,
         allRound(audio, services, {
           walls: (at) => !!vehicles?.piloted || !!cabs?.aboard || !!enclosureAt(kit, at),
-          quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
+          quiet: hushed,
         }),
+        ...(vehicles
+          ? [
+              passingRock(audio, services, {
+                hull: () => (vehicles.piloted ? vehicles.outside() : null),
+                gentle: () => settings.values.softSounds,
+              }),
+            ]
+          : []),
         wetWeather(audio, services, {
           walls: wallsAt,
           underRock: () => ears.underRock,
@@ -2595,9 +2672,39 @@ async function boot(): Promise<void> {
           ),
           {
             home: (at) => !!enclosureAt(kit, at),
-            quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
+            quiet: hushed,
           },
         ),
+      );
+      const palmVoice = new HandVoice();
+      audio.attach(palmVoice);
+      systems.push(
+        handHearing(palmVoice, services, {
+          palms: () => hands?.feels ?? [],
+          under: ({ at, normal }) => {
+            const off = (metres: number) => at.clone().addScaledVector(normal, metres).toArray();
+            const into = normal.clone().negate().toArray();
+            // A hull hangs in the water, and nothing gets into it from the ground.
+            if (cabs?.aboard || vehicles?.felt(off(0.2), into, 0.4)) return 'none';
+            return enclosureAt(kit, off(0.4)) || enclosureAt(kit, off(-0.4)) ? 'room' : 'rock';
+          },
+          beat: (eye) => beatFrom(eye),
+          shakers: () => [sea, deep, large].flatMap((each) => each?.shakers ?? []),
+          hum: (at) => {
+            if (habitats?.dark) return 0;
+            const all = machinesOf(kit.habitats, (home) => !!habitats?.lit(home));
+            return palmHum(at, all);
+          },
+          stay: (seconds) => {
+            hands?.leaveHands(seconds);
+          },
+          shakes: (what, loud) => {
+            throughPalm(what, loud);
+          },
+          remark: (text) => {
+            audio.remark(text);
+          },
+        }),
       );
       const director = new MusicDirector(music, {
         scored: () => score.playing,
@@ -2612,8 +2719,11 @@ async function boot(): Promise<void> {
           Math.min(
             deep?.great?.far ?? Infinity,
             large?.far ?? Infinity,
-            ...(sea?.giants ?? []).map(({ far }) => far),
+            // Something that frightens them half to death is no marvel yet.
+            ...(sea?.regular.stranger ? [] : (sea?.giants ?? [])).map(({ far }) => far),
           ),
+        stranger: () => sea?.meeting === 'stranger',
+        friend: () => sea?.meeting === 'friend',
         aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
         marvel: (strength, name) => {
           aloud?.marvel(strength, name);
@@ -2621,6 +2731,7 @@ async function boot(): Promise<void> {
       });
       audio.attach(music);
       persistence.register(director.saveProvider());
+      marvelled = () => director.knows('seen giant');
       systems.push(director);
     }
     if (pod) audio.followSwimmers(pod.members.map(({ voice }) => voice));

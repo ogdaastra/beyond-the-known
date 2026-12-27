@@ -40,6 +40,8 @@ export interface Visitor {
   whistle?: number;
   /** Seconds that they have kept still for. */
   rest?: number;
+  /** Something very large has them on its back, and lets nothing that comes from there get at them. */
+  guard?: ((from: Vec3) => void) | null;
 }
 
 /** What every animal knows about the sea this frame. */

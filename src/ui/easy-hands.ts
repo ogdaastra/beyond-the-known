@@ -33,6 +33,7 @@ const HOLDS: readonly InputAction[] = [
   'glance',
   'quiet',
   'hold_breath',
+  'close_eyes',
 ];
 /** Whoever reaches for one of these has looked at their wrist for long enough. */
 const BUSY: readonly InputAction[] = [
@@ -118,6 +119,9 @@ export class EasyHands implements GameSystem {
       // Nobody goes on by themselves with what they could not keep up.
       bus.on('player:breath-held', ({ held }) => {
         if (!held) kept.delete('hold_breath');
+      }),
+      bus.on('player:eyes-changed', ({ shut }) => {
+        if (!shut) kept.delete('close_eyes');
       }),
       bus.on('inventory:full', () => {
         kept.delete('interact');

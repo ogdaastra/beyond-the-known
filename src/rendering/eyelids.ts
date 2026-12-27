@@ -103,7 +103,7 @@ const lids = {
     }`,
   // Too close to the eye to be sharp. The upper lid does most of the way, and both are arcs.
   fragmentShader: `
-    uniform float shut;
+    uniform float shut, even;
     varying vec2 at;
     void main() {
       float x = at.x * at.x;
@@ -113,6 +113,7 @@ const lids = {
       float open = smoothstep(upper + soft * 0.35, upper - soft, at.y) *
         smoothstep(lower - soft * 0.35, lower + soft, at.y);
       float a = 1.0 - open * (1.0 - smoothstep(0.93, 1.0, shut));
+      a = mix(a, smoothstep(0.0, 1.0, shut), even);
       if (a < 0.004) discard;
       gl_FragColor = vec4(0.004, 0.0016, 0.0013, a);
       #include <colorspace_fragment>
@@ -121,14 +122,16 @@ const lids = {
 
 /**
  * The lids of their own eyes. They are only there when something moves them: waking up, a shock, or the
- * sun. Nothing is drawn while they are open. Off with reduced motion.
+ * sun, or because they want to listen. Nothing is drawn while they are open. With reduced motion only the
+ * last of these is left, and it gets dark without anything that moves.
  */
 export class Eyelids implements GameSystem {
   readonly id = 'eyelids';
   readonly order = SYSTEM_ORDER.render - 2;
   /** How far they are shut now, from 0 to 1. */
   shut = 0;
-  private readonly uniforms = { shut: { value: 0 } };
+  /** With `even` it only gets dark, and nothing moves. */
+  private readonly uniforms = { shut: { value: 0 }, even: { value: 0 } };
   private readonly geometry = new BufferGeometry();
   private readonly material = new ShaderMaterial({
     ...lids,
@@ -165,6 +168,8 @@ export class Eyelids implements GameSystem {
     private readonly shaded: () => boolean,
     /** How much of the sun they keep off with their own hand, from 0 to 1. */
     private readonly covered: () => number = () => 0,
+    /** How far they shut them by themselves, from 0 to 1. */
+    private readonly closed: () => number = () => 0,
   ) {
     this.geometry.setAttribute(
       'position',
@@ -235,12 +240,13 @@ export class Eyelids implements GameSystem {
     const { services } = this;
     if (!services) return;
     const { clock, render } = services;
+    this.uniforms.even.value = Number(this.still());
     if (this.still()) {
       this.asleep = false;
       this.woke = this.blinked = this.winced = Infinity;
       this.squint = this.dazzled = 0;
       render.dazzle?.(0);
-      this.show(0);
+      this.show(this.closed());
       return;
     }
     // They fall shut while everything else has stopped already.
@@ -271,6 +277,7 @@ export class Eyelids implements GameSystem {
         blink * this.blinks,
         winces(this.winced),
         SQUINT * this.squint,
+        ramp(this.closed(), 0, 1),
       ),
     );
   }

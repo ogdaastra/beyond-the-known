@@ -1,4 +1,4 @@
-import { Mesh, Vector3, type BufferGeometry, type MeshStandardMaterial } from 'three';
+import { Color, Mesh, Vector3, type BufferGeometry, type MeshStandardMaterial } from 'three';
 import {
   SYSTEM_ORDER,
   audioCueId,
@@ -11,6 +11,7 @@ import {
   type EntityId,
   type GameServices,
   type GameSystem,
+  type Shaker,
   type Looming,
   type Mount,
   type Speaker,
@@ -20,6 +21,7 @@ import {
 import { SCAN_REACH } from '../core/scan-reach';
 import { Walls, type Structure } from '../core/walls';
 import { Bed } from './beds';
+import { Acquaintance } from './acquaintance';
 import type { CityHabit } from './city-bodies';
 import { colossus, fan, glint, lancer, warden, wick } from './bodies';
 import { Colossus, SPACING } from './colossus';
@@ -73,6 +75,10 @@ export interface Senses extends Signs {
   still(): boolean;
   /** Where the explorer has lived so far. Only asked for a save that does not know any better. */
   haunts?(): readonly Haunt[];
+  /** What they hold on to, and are carried by. */
+  carrier?(): Mount | null;
+  /** One of the very large ones has been marvelled at. Only asked for a save that is as old as that. */
+  marvelled?(): boolean;
   /** Something struck the explorer or their vehicle from there, and that is what it did it with. */
   struck(craft: boolean, from: Vec3, how: Blow): void;
   /** Something is wearing away the plating of this vehicle, by this share of it. */
@@ -101,6 +107,20 @@ const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1) + 1) %
 export const NEAR = 80;
 /** Metres down at which the floor of the deepest trench is overhead. */
 const UNDER = 335;
+/** Metres from which the one on its round goes by an old friend, and by anybody else, before it speaks. */
+const HAILS = [30, 17] as const;
+/** How strange somebody may be to it and get a greeting instead of a roar. */
+const GREETS = 0.55;
+/** The same for whoever feels at home beside it. */
+const FRIEND = 0.35;
+/** Metres at which it puts out its lights before a stranger, and how little is left of them. */
+const DARKENS = 54;
+const DIMMED = 0.03;
+/** Its lights, as they are to a stranger and as they are to a friend. */
+const COLD = new Color(0xa9dcff);
+const HOMELY = new Color(0xffc48a);
+/** Seconds before it roars again for the one that it carries. */
+const HOARSE = 7;
 /** Metres that the hollows of a full storm come down. */
 const HOLLOWS = 1.9;
 
@@ -208,7 +228,12 @@ export class LivingSea implements GameSystem {
   private readonly beat = { value: 0 };
   private readonly night = { value: 0 };
   private readonly wave = { value: 0 };
+  private readonly tint = { value: COLD.clone() };
+  /** How much of its light the one on its round shows, from 0 to 1. */
+  private lit = 1;
   private readonly time = { value: 0 };
+  /** Seconds until it can stand up again for whoever it carries. */
+  private warded = 0;
   private readonly said = new Map<string, number>();
   private readonly shove: Point = [0, 0, 0];
   private readonly eye: Point = [0, 0, 0];
@@ -252,6 +277,8 @@ export class LivingSea implements GameSystem {
   };
   /** Who has got used to them, and where. */
   readonly familiars = new Familiars();
+  /** How well they know the one on its round. */
+  readonly regular = new Acquaintance();
   readonly around: Surroundings;
   private readonly attention = new Attention('sea', (news) => {
     this.services?.bus.emit('wildlife:attention', news);
@@ -351,6 +378,7 @@ export class LivingSea implements GameSystem {
             skinBeat: this.beat,
             skinNight: this.night,
             skinWave: this.wave,
+            skinGlow: this.tint,
           },
         },
         this.time,
@@ -459,7 +487,14 @@ export class LivingSea implements GameSystem {
     sea.time = this.time.value;
     sea.rough = HOLLOWS * (services.world.waves?.height ?? 0);
     this.around.begin(services, dt);
+    const carrier = hull ? null : senses.carrier?.();
+    visitor.guard = carrier && this.mounts.includes(carrier) ? this.ward : null;
     if (this.familiars.unwritten) this.familiars.suppose(senses.haunts?.() ?? []);
+    if (this.regular.unwritten) {
+      const scan = this.found.get('roams');
+      const seen = !!scan && services.discovery.isRecorded(scan);
+      this.regular.suppose(seen || !!senses.marvelled?.(), services.clock.elapsed);
+    }
     this.familiars.learn(visitor, dt);
   }
 
@@ -467,6 +502,7 @@ export class LivingSea implements GameSystem {
     const { services, sea, motes } = this;
     if (!services || !motes || services.clock.paused) return;
     this.time.value = (this.time.value + dt) % 7200;
+    this.warded = Math.max(0, this.warded - dt);
     this.sense(services, dt);
     const { camera, quality } = services.render;
     const { eye } = this;
@@ -505,13 +541,35 @@ export class LivingSea implements GameSystem {
     return Math.exp(-(((t < CYCLE / 2 ? t : t - CYCLE) / 0.55) ** 2));
   }
 
+  /** They have never met the one that is here, or it is right beside them and they know it well. */
+  get meeting(): 'stranger' | 'friend' | null {
+    const near = Math.min(...this.giants.map(({ far }) => far));
+    if (near > NEAR) return null;
+    if (this.regular.stranger) return 'stranger';
+    return this.regular.strange < FRIEND && near < HAILS[0] ? 'friend' : null;
+  }
+
+  /** Somebody is on its back, and something wants them from there. It has the last word. */
+  readonly ward = (from: Vec3): void => {
+    const [one] = this.giants;
+    const nose = one?.spine[0];
+    if (!one || !nose || this.warded > 0) return;
+    this.warded = HOARSE;
+    one.flare = 1;
+    this.sing('giant_ward', nose, 20);
+    this.services?.bus.emit('wildlife:alarm', {
+      position: [from[0], from[1], from[2]],
+      metres: 54,
+    });
+  };
+
   /** One of the largest says nothing while somebody comes closer, until it is time. */
   holds(one: Colossus): boolean {
     return one.far < 64 && !this.hails[this.giants.indexOf(one)]?.spoken;
   }
 
   private roam(services: GameServices, dt: number, eye: Vec3): void {
-    const { giant, sea, shade } = this;
+    const { giant, sea, shade, regular } = this;
     const hour = services.sky?.seconds ?? services.clock.elapsed;
     for (const one of this.giants) {
       one.update(sea, dt, hour);
@@ -521,7 +579,6 @@ export class LivingSea implements GameSystem {
         if (shown) one.spine.forEach((joint, i) => giant.spine[i]?.fromArray(joint));
       }
       this.beat.value = one.beat;
-      this.night.value = 0.12 + 0.88 * Math.max(sea.dark, ease(-eye[1], 8, 24)) + 1.1 * one.flare;
       // Light runs from nose to tail, and starts again with the next pulse.
       this.wave.value = ((services.clock.elapsed % CYCLE) / CYCLE) * 62 - 8;
       const sighting = shown ? this.sightings.get('roams') : undefined;
@@ -531,11 +588,22 @@ export class LivingSea implements GameSystem {
           if (joint) sighting.consider(joint, 3.4 * clamp(1.15 - i / one.spine.length, 0.2));
         }
       const nose = one.spine[0];
-      const hail = (this.hails[this.giants.indexOf(one)] ??= new Hail(52, 17));
+      const hail = (this.hails[this.giants.indexOf(one)] ??= new Hail(52, HAILS[1]));
+      regular.meets(one.far, sea.visitor.near, dt);
+      const { strange, stranger } = regular;
+      hail.near = HAILS[0] + (HAILS[1] - HAILS[0]) * strange;
       const news = nose ? hail.meet(one.far, sea.time) : null;
-      if (nose && news)
-        this.services?.bus.emit('wildlife:alarm', { position: [...nose], metres: 54 });
-      if (nose && news === 'roars') this.sing('giant_roar', nose, 60);
+      const metres = 54 * strange;
+      if (nose && news && metres > 10)
+        this.services?.bus.emit('wildlife:alarm', { position: [...nose], metres });
+      if (nose && news === 'roars')
+        this.sing(strange > GREETS ? 'giant_roar' : 'giant_hello', nose, 60);
+      // It goes dark for somebody it has never seen, until it has said what it thinks of them.
+      const shy = stranger && one.far < DARKENS && !hail.over;
+      this.lit += ((shy ? DIMMED : 1) - this.lit) * (1 - Math.exp(-(shy ? 0.9 : 2.2) * dt));
+      const night = 0.12 + 0.88 * Math.max(sea.dark, ease(-eye[1], 8, 24));
+      this.night.value = night * this.lit + 1.1 * one.flare;
+      this.tint.value.lerpColors(COLD, HOMELY, ease(1 - strange, 0.3, 0.92));
       if (one.call && nose && !this.holds(one) && !one.sings && !one.flare)
         this.sing(`giant_${one.call}`, nose, one.call === 'far' ? 200 : 90);
       if (one.blow && nose) {
@@ -753,14 +821,32 @@ export class LivingSea implements GameSystem {
     this.motes?.halo(lamp, size, strength, pale ? 'pale' : 'warm');
   }
 
+  /** Whatever shakes the ground here as it moves, for a hand that lies on rock. */
+  get shakers(): readonly Shaker[] {
+    const { position } = this.visitor;
+    const all: Shaker[] = [];
+    for (const { far, whereabouts, beat } of this.giants)
+      if (far < Infinity)
+        // It is loudest while its tail goes down.
+        all.push({ at: whereabouts, far, carries: 180, moves: 0.65 + 0.35 * Math.sin(beat) });
+    for (const { rover, seated } of this.wardens)
+      if (seated)
+        all.push({
+          ...{ at: rover.position, far: apart(rover.position, position), carries: 70 },
+          moves: rover.speed / 2,
+        });
+    return all;
+  }
+
   /** Whatever here is large enough, or cross enough, for the ear to be warned of it. */
   get looming(): readonly Looming[] {
     const { position } = this.visitor;
     const all: Looming[] = [];
+    const { strange } = this.regular;
     this.giants.forEach(({ far, spine }, i) => {
       if (far < 95)
         all.push({
-          ...{ at: spine[0] ?? position, far, hush: [64, 26], minds: false },
+          ...{ at: spine[0] ?? position, far, hush: [64, 26], minds: false, strange },
           mood: this.hails[i]?.over ? 'spent' : 'calm',
         });
     });

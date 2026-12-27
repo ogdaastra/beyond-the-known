@@ -5,6 +5,7 @@ import {
   type Mount,
   type Vec3,
 } from '../contracts';
+import { vents } from './bodies';
 import type { Colossus } from './colossus';
 import { SPACING as COLOSSUS_LINK } from './colossus';
 import { LINK, WING } from './giant-bodies';
@@ -111,6 +112,7 @@ export function colossusMount(kin: Kin, one: Colossus, skin: Skin): Mount {
   return {
     ...known(kin),
     ...{ voices: ['giant_'], skin, back: { fore: -2.6, aft: -15, wide: 1.7 } },
+    air: vents,
     get far() {
       return one.far;
     },

@@ -12,7 +12,7 @@ export const beatCues: ReadonlySet<AudioCueId> = new Set(
 /** Mouths that open for the explorer alone. The world goes quiet before these, and stays quiet under them. */
 export const roarCues = both(
   ...['stoop_roar', 'cleft_roar', 'warden_roar', 'latelight_scream', 'cinder_roar'],
-  ...['hoop_roar', 'over_roar', 'giant_roar', 'under_groan', 'great_sigh'],
+  ...['hoop_roar', 'over_roar', 'giant_roar', 'giant_ward', 'under_groan', 'great_sigh'],
 );
 
 /** What the giants sing. While they do, everything else makes room. */
@@ -75,6 +75,10 @@ export const dangerCues: ReadonlySet<AudioCueId> = new Set([
 /** What leaves their own chest and throat. With water in their ears it booms in their head. */
 export const innerCues = both(
   ...[
+    'dive_in',
+    'dive_in_hard',
+    'dive_out',
+    'dive_out_hard',
     'pant_in',
     'pant_out',
     'sigh_out',
@@ -87,6 +91,8 @@ export const innerCues = both(
   ...['hold_in', 'hold_heave', 'hold_out', 'hold_gasp', 'awe', 'shaken', 'jump_hup', 'daze'],
   ...['whistle_rising', 'whistle_falling', 'stomach', 'stomach_smell', 'teeth', 'pulse'],
   ...['jump_hup_mask', 'awe_mask', 'shaken_mask', 'shaken_draw'],
+  // Under water nothing ever stays in their ears, but whoever listens leaves their own breath behind.
+  ...['dive_in', 'dive_in_hard', 'dive_out', 'dive_out_hard'],
 );
 
 /** Small voices. They know before anybody else does, and hold their breath. */

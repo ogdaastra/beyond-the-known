@@ -533,6 +533,24 @@ export interface Looming {
   readonly mood: 'calm' | 'wary' | 'warning' | 'striking' | 'spent';
   /** It minds somebody being there. */
   readonly minds: boolean;
+  /**
+   * For one that means no harm and is met again and again: 1 is the very first time, and 0 an old
+   * friend. Left out by those that are always the same.
+   */
+  readonly strange?: number;
+}
+
+/** Something so heavy that rock carries it further than water does, to a hand on that rock. */
+export interface Shaker {
+  readonly at: Vec3;
+  /** Metres to the nearest part of it. */
+  readonly far: number;
+  /** Metres after which nothing is left of it in the rock. */
+  readonly carries: number;
+  /** How hard it shoves itself along at this moment, from 0 to 1. */
+  readonly moves: number;
+  /** Feet that came down in this frame, or null while it is too far off to count them. Only for one that has any. */
+  readonly feet?: readonly Vec3[] | null;
 }
 
 /** Teeth, claws, a blunt blow, or something that leaves no mark on anybody. */
@@ -760,6 +778,8 @@ export type InputAction =
   | 'hold_breath'
   /** Whistle: a tap goes up and calls, and holding it goes down and calms. */
   | 'whistle'
+  /** Shut their eyes and listen, for as long as it is held. */
+  | 'close_eyes'
   /** See the vehicle from outside, or from its seat again. */
   | 'outside_view'
   /**
