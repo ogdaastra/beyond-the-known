@@ -2695,6 +2695,7 @@ export class Vehicles implements GameSystem, AirPocket {
       ...(this.strapped
         ? this.lesson()
         : [
+            ...(this.services?.input.device === 'touch' ? [[this.key('move_forward'), 'go']] : []),
             [this.key('swim_up'), 'rise'],
             [this.key('swim_down'), 'sink'],
             [this.key('sprint'), 'faster'],

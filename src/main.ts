@@ -1608,7 +1608,8 @@ async function boot(): Promise<void> {
         palms: () => hands?.palms ?? [],
       },
       () => {
-        const { flying, invertY, levels } = settings.values;
+        const { steering: flying, values } = settings;
+        const { invertY, levels } = values;
         return { hand: flying !== 'look', push: flying === 'push', upended: invertY, levels };
       },
     );
