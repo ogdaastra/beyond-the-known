@@ -7,6 +7,7 @@ const STEP = 0.25;
 
 function journey() {
   const played: string[] = [];
+  const marvels: (string | undefined)[] = [];
   const listeners = new Map<string, (event: never) => void>();
   const state = { quiet: 0, giant: Infinity, watched: false, hunted: 0, place: 'arrival_basin' };
   const situation: Situation = {
@@ -15,6 +16,7 @@ function journey() {
     hunted: () => state.hunted,
     quiet: () => state.quiet,
     giant: () => state.giant,
+    marvel: (_strength, name) => marvels.push(name),
   };
   const music = {
     playing: null as string | null,
@@ -46,7 +48,7 @@ function journey() {
     for (let t = 0; t < seconds; t += STEP) director.update(STEP);
   };
   const tell = (name: string, event: object) => listeners.get(name)?.(event as never);
-  return { state, played, run, tell, music };
+  return { state, played, marvels, run, tell, music };
 }
 
 it('answers a giant only when the silence round it is over', () => {
@@ -100,4 +102,17 @@ it('plays at home for somebody who stays, once in a visit and not over a tape', 
   tell('audio:cue', { cue: 'tape_1' });
   run(200);
   expect(played).toEqual(['rest']);
+});
+
+it('tells of something great as it answers it, and even when there is no music', () => {
+  const { state, played, marvels, run, music } = journey();
+  run(60);
+  Object.assign(state, { place: 'silent_city', watched: true });
+  run(20);
+  expect(marvels).toEqual([]);
+  music.play = () => false;
+  state.watched = false;
+  run(2);
+  expect(played).toEqual([]);
+  expect(marvels[0]).toBe('seen place silent_city');
 });
