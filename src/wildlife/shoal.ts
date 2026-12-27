@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { apart, clamp, ease, type Sea } from './sea';
+import { dread, felt } from './neighbours';
 import type { Point } from './round';
 
 /** Something a shoal gets out of the way of. */
@@ -24,6 +25,10 @@ const FEWEST = 0.7;
 /** Metres from its middle to a wall, and metres that one of them leaves between that and itself. */
 const ROOM = 1.6;
 const GIRTH = 0.3;
+/** Metres down that they go to be out of storm waves, if there is that much water. */
+const LEE = -17;
+/** How close to the surface they come for what a storm has left. */
+const FEAST = -2.8;
 /** Anybody further from their place than this looks for a way round. */
 const ASTRAY = 2;
 
@@ -46,6 +51,12 @@ export class Shoal {
   fear = 0;
   /** 1 while something drives them into a ball. It has to say so again in every frame. */
   driven = 0;
+  /** How closely they keep together down there because of a storm. */
+  huddle = 0;
+  /** They have had the fright that goes with it. */
+  private warned = false;
+  /** How far they are up in the light, with their mouths open. */
+  private feeds = 0;
   private ball = 0;
   private readonly loose: number;
   private readonly top: number;
@@ -122,6 +133,11 @@ export class Shoal {
     return true;
   }
 
+  /** Whether that one was eaten, and nobody has taken its place yet. */
+  misses(i: number): boolean {
+    return (this.due[i] ?? 0) > 0;
+  }
+
   private mend(dt: number): void {
     const { due, here, count } = this;
     this.lost = 0;
@@ -143,7 +159,7 @@ export class Shoal {
   }
 
   private wheel(i: number, out: Point): Point {
-    const { seats, middle, fear, turn, ball, host } = this;
+    const { seats, middle, fear, turn, ball, host, huddle, feeds } = this;
     if (host && i < host.count) {
       // In over its back for a mouthful, and out again.
       const { at, wide } = host;
@@ -155,7 +171,7 @@ export class Shoal {
       out[2] = at[2] + Math.sin(way) * off;
       return out;
     }
-    const loose = this.loose * (1 - 0.5 * ball);
+    const loose = this.loose * (1 - 0.5 * Math.max(ball, huddle)) * (1 + 0.35 * feeds);
     const [a = 0, r = 1, h = 0, pace = 1] = seats.subarray(i * 4, i * 4 + 4);
     const angle = a + (turn * pace) / Math.sqrt(r);
     const wide = r * loose * (1 + 1.5 * fear);
@@ -194,14 +210,32 @@ export class Shoal {
     beat[i] = (at + dt * (6 + 9 * Math.min(4, speed)) * (0.4 + 0.8 * push)) % 6283.2;
   }
 
+  /** A storm sends them down, all at once and close together. What it leaves brings them up. */
+  private weather({ around }: Sea, dt: number): void {
+    const { home, seed, settled } = this;
+    const wary = dread(around, home[1], (seed * 0.618) % 1);
+    if (wary > 0.1 && !this.warned) {
+      this.warned = true;
+      if (settled) this.fear = Math.max(this.fear, 0.8 * felt(home[1]));
+    } else if (!wary) this.warned = false;
+    const feeds = around.stirred * felt(home[1]);
+    // Nobody saw how they were before.
+    const pull = settled ? 1 - Math.exp(-0.7 * dt) : 1;
+    this.huddle += (wary - this.huddle) * pull;
+    this.feeds += (feeds - this.feeds) * (settled ? 1 - Math.exp(-0.25 * dt) : 1);
+  }
+
   update(sea: Sea, dt: number, frights: readonly Fright[]): void {
-    const { body, bed, home, range, middle, seat, count } = this;
+    const { body, bed, home, middle, seat, count } = this;
     const top = this.top - (sea.rough ?? 0);
+    this.weather(sea, dt);
+    const { huddle } = this;
+    const range = this.range * (1 - 0.6 * huddle);
     this.ball += (this.driven - this.ball) * (1 - Math.exp(-0.9 * dt));
     this.driven = 0;
     if (this.lost) this.mend(dt);
     // Driven, they go nowhere, and faster round.
-    this.wander += (dt * 0.55 * (1 - 0.8 * this.ball)) / range;
+    this.wander += (dt * 0.55 * (1 - 0.8 * this.ball)) / this.range;
     this.turn += dt * (0.62 + 1.1 * this.fear + 1.5 * this.ball);
     const w = this.wander;
     const gx = home[0] + range * Math.sin(w) * (0.75 + 0.25 * Math.cos(w * 0.7));
@@ -209,8 +243,12 @@ export class Shoal {
     const ground = this.under(sea, gx, middle[1], gz);
     // By night they hang lower and closer to the bed, and in a storm lower still.
     const { storm, clap } = sea.around;
-    const drop = 1.2 * sea.dark + 2.4 * storm;
-    const gy = clamp(home[1] - drop, (ground ?? -Infinity) + 2.1, top - 1.9);
+    const shaken = felt(home[1]);
+    const drop = 1.2 * sea.dark + 2.4 * storm * shaken;
+    const hang = home[1] - drop;
+    const lift = (this.host ? 0 : 0.6 * this.feeds) * Math.max(0, FEAST - hang);
+    const sink = huddle * Math.max(0, hang - LEE);
+    const gy = clamp(hang + lift - sink, (ground ?? -Infinity) + 2.1, top - 1.9);
     const { walls } = sea;
     const { goal, at, go } = this;
     goal[0] = gx;
@@ -331,7 +369,7 @@ export class Shoal {
     }
     this.host = null;
     // Thunder goes through all of them at once.
-    const alarm = Math.max(ease(scared / count, 0.04, 0.3), clap > 0.5 ? clap : 0);
+    const alarm = Math.max(ease(scared / count, 0.04, 0.3), clap * shaken > 0.5 ? clap : 0);
     this.fear += (alarm - this.fear) * (1 - Math.exp(-(alarm > this.fear ? 6 : 0.42) * dt));
   }
 }

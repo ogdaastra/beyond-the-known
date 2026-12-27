@@ -447,3 +447,35 @@ it('puts a dock where a vehicle can reach it, and keeps the way in to it clear',
   );
   expect(over.problem).toMatch(/needs that space to dock/);
 });
+
+it('dates what is built, and guesses the age of what an old save holds', () => {
+  const habitats = make();
+  const { home } = first(habitats);
+  const eye: Vec3 = [home.origin[0] - 9, 9.6, 0];
+  build(habitats, 'hab_corridor', aim(eye, portToward(habitats, home, eye)));
+  habitats.date(500, 400);
+  expect(home.pieces.map(({ since }) => since)).toEqual([500, 500]);
+  const saved = habitats.capture().map((one) => homeSchema.parse(one));
+  expect(saved[0]?.pieces[1]?.since).toBe(500);
+
+  // The first home is the oldest, and in each the first room is.
+  const old = (more: number) =>
+    saved.map((one) => ({
+      ...{ ...one, id: one.id + more },
+      pieces: one.pieces.map((piece) => ({ ...piece, since: undefined })),
+    }));
+  const later = make();
+  later.restore([...old(0), ...old(1)]);
+  later.date(9000, 30000);
+  const [a = [], b = []] = later.homes.map(({ pieces }) => pieces.map(({ since = NaN }) => since));
+  expect(a[0]).toBeLessThan(a[1] ?? NaN);
+  expect(a[0]).toBeLessThan(b[0] ?? NaN);
+  // Played for longer than its sky knows of, so that some of it is from before the first hour.
+  expect(a[0]).toBeLessThan(0);
+  expect(Math.max(...a, ...b)).toBeLessThan(9000);
+  // What was guessed once stays.
+  const again = make();
+  again.restore(later.capture().map((one) => homeSchema.parse(one)));
+  again.date(20000, 50000);
+  expect(again.homes[0]?.pieces.map(({ since }) => since)).toEqual(a);
+});

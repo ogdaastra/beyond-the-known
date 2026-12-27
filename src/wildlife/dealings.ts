@@ -14,6 +14,7 @@ import type { LivingLand } from './living-land';
 import { NEAR, type LivingSea, type Senses } from './living-sea';
 import { openLooks } from './open-bodies';
 import type { OpenLife } from './open-life';
+import { felt } from './neighbours';
 import type { Pasture } from './pasture';
 import { bonesLook } from './remains-body';
 import { Remains } from './remains';
@@ -41,6 +42,10 @@ const STAYS = 42;
 /** How many of a shoal pick one back clean at a time, and for how long. */
 const PICKERS = 14;
 const SITS = 26;
+/** Metres that one goes for a deeper bed before a storm, how much deeper it is, and how fast. */
+const SHELTERS = [16, 28, 42] as const;
+const DEEPER = 3;
+const HURRIES = 3;
 /** A shoal goes after a walker that passes this close to its home, and this far along with it. */
 const PASSES = 42;
 /** Metres from which something with a mouth to fill goes after a school. */
@@ -72,6 +77,8 @@ export interface Band {
   leg: Leg;
   /** The hour until which it has had enough of going anywhere. */
   shy: number;
+  /** Where they are out of the waves in a storm. Null until somebody has looked. */
+  lee: Vec3 | null;
   refuge: Pasture | null;
   /** Seconds that it has been in there, and until it would try that again. */
   hidden: number;
@@ -143,7 +150,8 @@ export class Dealings implements GameSystem {
       );
       const leg: Leg = { stop: null, there: true };
       this.bands.push({
-        ...{ shoal, trip, wide: shoal.range, leg, shy: 0, refuge: null },
+        ...{ shoal, trip, wide: shoal.range, leg, shy: 0, lee: null },
+        refuge: null,
         ...{ hidden: 0, rests: 0, near: false },
       });
     });
@@ -263,6 +271,31 @@ export class Dealings implements GameSystem {
     cast.end();
   }
 
+  /** The nearest bed that is a good deal deeper than the one at home, or home if there is none. */
+  private lee(band: Band): Vec3 {
+    if (band.lee) return band.lee;
+    const { sea } = this;
+    const { home } = band.trip;
+    const floorAt = (x: number, z: number) => sea.floor(x, z);
+    const bed = floorAt(home[0], home[2]);
+    if (bed === null) return home;
+    let best = home;
+    let least = bed - DEEPER;
+    for (const out of SHELTERS) {
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const [x, z] = [home[0] + out * sin(a), home[2] + out * cos(a)];
+        const y = floorAt(x, z);
+        // Ask again once all of the bed is there.
+        if (y === null) return home;
+        if (y >= least || !passable(floorAt, home, [x, y, z])) continue;
+        [best, least] = [[x, max(y + 2.5, min(home[1], y + home[1] - bed)), z], y];
+      }
+      if (best !== home) break;
+    }
+    return (band.lee = best);
+  }
+
   /** Take one shoal to where it belongs now. */
   private lead(band: Band, dt: number, hour: number, eye: Vec3): void {
     const { shoal, trip } = band;
@@ -273,10 +306,16 @@ export class Dealings implements GameSystem {
     }
     const { home } = shoal;
     band.rests = max(0, band.rests - dt);
-    band.leg = trip.where(hour, sea.dark > 0.5, aim);
+    band.leg = trip.where(hour, sea.night > 0.5, aim);
     // Frightened off, they go home and stay there for a while.
     if (band.near && band.leg.stop && shoal.fear > 0.8 && !band.refuge) band.shy = hour + SPELL / 2;
-    if (hour < band.shy && band.shy - hour <= SPELL) {
+    const { omen } = sea.around;
+    const storm = omen > 0.3 && felt(trip.home[1]) > 0.3;
+    if (storm) {
+      band.leg = { stop: null, there: true };
+      const lee = this.lee(band);
+      for (const k of [0, 1, 2] as const) aim[k] = lee[k];
+    } else if (hour < band.shy && band.shy - hour <= SPELL) {
       band.leg = { stop: null, there: true };
       for (const k of [0, 1, 2] as const) aim[k] = trip.home[k];
     } else if (this.walker(band, aim)) band.leg = { stop: null, there: false };
@@ -290,7 +329,7 @@ export class Dealings implements GameSystem {
       shoal.forget();
       return;
     }
-    let pace = LEADS;
+    let pace = storm ? HURRIES : LEADS;
     if (band.refuge) {
       const [x, y, z] = band.refuge.middle;
       aim[0] = x;
@@ -308,7 +347,7 @@ export class Dealings implements GameSystem {
 
   /** One of the largest is going by, and stirs up more than a shoal could in a day. */
   private walker({ trip: { home } }: Band, out: Point): boolean {
-    if (this.sea.dark > 0.5) return false;
+    if (this.sea.night > 0.5) return false;
     for (const { position: p, nose, far } of this.giants.hoopbacks) {
       if (far === Infinity || flat(p, home) > PASSES) continue;
       const [x, z] = [p[0] - nose[0] * 10, p[2] - nose[2] * 10];
@@ -520,7 +559,9 @@ export class Dealings implements GameSystem {
     if (!flock) return;
     const { living, sea } = this;
     const { eye } = cast;
-    if (flock.fit && this.turn('plunge', 24 + 24 * chance(floor(sea.time / 60)))) {
+    // The best fishing there is comes after a storm.
+    const often = (24 + 24 * chance(floor(sea.time / 60))) * (1 - 0.55 * sea.around.stirred);
+    if (flock.fit && this.turn('plunge', often)) {
       const shoal = living.shoals.find(
         ({ middle: m }) =>
           m[1] > SHOWS &&

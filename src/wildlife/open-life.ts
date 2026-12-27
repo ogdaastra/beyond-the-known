@@ -13,6 +13,7 @@ import {
 } from '../contracts';
 import { Bloom } from './bloom';
 import { Burble, IN_REACH } from './burble';
+import type { Caller, Visit } from './caller';
 import { AT_ONCE, footing } from '../core/walls';
 import { Cast, type Part } from './cast';
 import { Falls, SCRAPS } from './falls';
@@ -20,6 +21,7 @@ import type { Herd } from './herd';
 import { chance, flat, type Footing } from './land';
 import type { LivingSea, Senses, Site } from './living-sea';
 import { STROKE as CYCLE } from './pod';
+import { dread, felt } from './neighbours';
 import { openLooks, scrapLook, type Bodied, type OpenHabit } from './open-bodies';
 import { Pack } from './pack';
 import { Pasture } from './pasture';
@@ -93,6 +95,8 @@ const ROOM = 14;
 const RAINS = 38;
 /** How much sooner it comes down at the height of a storm, which shakes everything loose. */
 const SHAKES = 0.6;
+/** Seconds between two when a storm has just gone, on the bed and anywhere round somebody. */
+const FEEDS = 6;
 
 /** Who lives in the open sea of the older regions, and how they get on with each other. */
 export class OpenLife implements GameSystem {
@@ -109,6 +113,8 @@ export class OpenLife implements GameSystem {
   readonly hearing: Hearing[] = [];
   readonly falls = new Falls();
   bloom: Bloom | null = null;
+  /** One of these that is at the window of a home. The others of its kind stay away meanwhile. */
+  caller: Visit | null = null;
   /** The planet's own count of seconds. */
   private hour = 0;
   /** Those that somebody is near enough to see. The others live by the hour alone. */
@@ -181,7 +187,9 @@ export class OpenLife implements GameSystem {
       }
     });
     if (habit !== 'blooms') {
-      const herd = cast.draw(habit, openLooks[habit], total);
+      // One more for a window.
+      const calls = habit === 'asks_for_touch' || habit === 'keeps_step' ? 1 : 0;
+      const herd = cast.draw(habit, openLooks[habit], total + calls);
       if (habit === 'asks_for_touch') this.befriend(one, herd);
     }
     cast.offer(habit, one);
@@ -449,6 +457,13 @@ export class OpenLife implements GameSystem {
     }
   }
 
+  /** Whoever of this kind is at a window, if that is near `one`, or anywhere if it is left out. */
+  private calls(habit: OpenHabit, one?: { readonly position: Vec3 }): Caller | null {
+    const { caller } = this;
+    if (caller?.caller.habit !== habit) return null;
+    return !one || caller.near(one.position) ? caller.caller : null;
+  }
+
   private follow(cast: Cast<OpenHabit>, dt: number): void {
     const { tagalongs, sea } = this;
     const herd = cast.herd('keeps_step');
@@ -459,6 +474,7 @@ export class OpenLife implements GameSystem {
       const { position: p, nose } = rover;
       const beside = one.mood === 'coming' || one.mood === 'beside';
       if (!beside && !this.near('keeps_step', one.ground.at)) continue;
+      if (this.calls('keeps_step', rover)) continue;
       // One at a time is company. Two would be a crowd.
       if (company && one.mood === 'hovering' && apart(p, cast.eye) < 20) one.waits();
       one.update(sea, dt, cast.gaze);
@@ -476,6 +492,12 @@ export class OpenLife implements GameSystem {
       herd?.put(shown++, rover, one.light, one.arms, size);
       cast.trace('keeps_step', p, nose, parts.tagalong, size);
     }
+    const guest = this.calls('keeps_step');
+    if (guest) {
+      const { rover, light, spread, ways } = guest;
+      herd?.put(shown++, rover, light, spread, ways.size);
+      cast.trace('keeps_step', rover.position, rover.nose, parts.tagalong, ways.size);
+    }
     herd?.show(shown);
   }
 
@@ -490,6 +512,7 @@ export class OpenLife implements GameSystem {
       const { rover, mien, face } = one;
       const { position: p, nose } = rover;
       if (!this.near('asks_for_touch', one.seated ? p : one.ground.at)) continue;
+      if (this.calls('asks_for_touch', rover)) continue;
       one.update(sea, dt, eye, gaze);
       if (one.mood === 'petted') this.petted = one;
       // It says little, and what it says is meant for whoever is next to it.
@@ -509,6 +532,14 @@ export class OpenLife implements GameSystem {
       if (one.mood !== 'petted' && one.mood !== 'glad')
         cast.trace('asks_for_touch', p, nose, parts.burble);
     }
+    const guest = this.calls('asks_for_touch');
+    if (guest) {
+      const { rover, mien, face, light } = guest;
+      manner?.mien.setXYZ(shown, ...mien);
+      manner?.face.setXYZ(shown, ...face);
+      herd?.put(shown++, rover, light);
+      cast.trace('asks_for_touch', rover.position, rover.nose, parts.burble);
+    }
     herd?.show(shown);
   }
 
@@ -521,33 +552,57 @@ export class OpenLife implements GameSystem {
     for (const one of pickers) {
       if (!this.near('clears_falls', one.ground.at)) continue;
       const stood = one.seated;
-      one.update(bed, falls, sea.visitor, dt);
-      sea.walls.shoo(one.walker.position, 0.25, stood ? dt : AT_ONCE);
+      const [, deep] = one.ground.at;
+      const wary = dread(sea.around, deep, chance(one.index * 4.7));
+      one.update(one.land ?? bed, falls, sea.visitor, dt, wary);
+      if (!one.land) sea.walls.shoo(one.walker.position, 0.25, stood ? dt : AT_ONCE);
       if (!one.seated) continue;
-      const { walker, arms, tuck, size } = one;
+      const { walker, arms, tuck, dug, size } = one;
       const { position: p, nose } = walker;
       const far = apart(p, cast.eye);
+      if (one.digs && far < 40)
+        for (let i = 0; i < 3; i++)
+          sea.stir('silt', p, [0.2 * sin(i * 2.1), 0.14, 0.2 * cos(i * 2.1)], 0.3, 3.2);
       if (far < least) [least, near] = [far, one];
       if (one.found && far < 14) cast.sing('picker_patter', p, 80);
-      if (!this.seen(p)) continue;
+      if (dug >= 1 || !this.seen(p)) continue;
       spot[0] = p[0];
-      spot[1] = p[1] - 0.045 * tuck * size;
+      spot[1] = p[1] - (0.045 * tuck + 0.26 * dug) * size;
       spot[2] = p[2];
       herd?.put(shown++, walker.stood(spot), walker.gait, arms, size);
-      cast.trace('clears_falls', p, nose, parts.picker, size);
+      if (dug < 0.4) cast.trace('clears_falls', p, nose, parts.picker, size);
     }
     herd?.show(shown);
     // Something is always on its way down, a little at a time.
-    if (near && this.due('rain', RAINS * (1 - SHAKES * sea.around.storm))) {
+    const { storm, stirred } = sea.around;
+    const shaken = near ? felt(near.ground.at[1]) : 0;
+    const usual = RAINS * (1 - SHAKES * storm * shaken);
+    if (near && this.due('rain', usual + (FEEDS - usual) * stirred * shaken)) {
       const { at, radius } = near.ground;
       const turn = sea.time * 1.7;
       const [x, z] = [at[0] + sin(turn) * radius * 0.5, at[2] + cos(turn) * radius * 0.5];
       const floor = sea.floor(x, z, at[1] + 6);
       if (floor !== null) falls.drop([x, min(floor + 7, floor < UNDERSEA ? UNDERSEA - 1 : -1), z]);
     }
+    this.sift(cast);
     falls.update(sea, dt);
     falls.scraps.forEach((one, i) => scraps?.put(i, one, 0.2, 0, max(0.02, falls.left(one))));
     scraps?.show(falls.scraps.length);
+  }
+
+  /** For a while after a storm there is something to eat in all of the water, and not only here. */
+  private sift({ eye }: Cast<OpenHabit>): void {
+    const { sea, falls } = this;
+    const much = sea.around.stirred * felt(eye[1]);
+    if (much < 0.2 || eye[1] > -1 || !this.due('sift', FEEDS / much)) return;
+    const turn = sea.time * 2.3;
+    const out = 3 + 9 * chance(sea.time);
+    const [x, z] = [eye[0] + sin(turn) * out, eye[2] + cos(turn) * out];
+    const floor = sea.floor(x, z, eye[1] + 6);
+    const high = min(eye[1] + 4, -0.6);
+    // Never out of the roof of a cave.
+    if (floor !== null && floor < high - 1 && (sea.floor(x, z) ?? 0) < high)
+      falls.drop([x, high, z]);
   }
 
   private glow({ render }: GameServices, cast: Cast<OpenHabit>, dt: number, at: number): void {

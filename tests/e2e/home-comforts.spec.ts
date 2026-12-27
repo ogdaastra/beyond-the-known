@@ -57,6 +57,20 @@ test('a home has something to find out, something to look at, and somewhere to s
   await face(page, at(0.6, 0.1, -0.4), at(-0.9, 0.5, 0.9));
   await expect(prompt(page)).toContainText('scan an animal first');
 
+  // Every switch by a door turns down the lights of the whole home.
+  const lights = () =>
+    page.evaluate(async () => {
+      const store = (window as Host).__BTK__?.persistence;
+      const slot = 'main_slot_1' as Parameters<NonNullable<GameServices['persistence']>['load']>[0];
+      return store ? (await store.exportSlot(slot)).includes('"dim":true') : false;
+    });
+  await face(page, at(1.5, 0.1, 0.8), at(2.7, 1.32, 1.01));
+  await expect(prompt(page)).toContainText('Turn the lights down');
+  await page.keyboard.press('e');
+  await expect(prompt(page)).toContainText('Turn the lights up');
+  await save(page);
+  expect(await lights()).toBe(true);
+
   // Down by the window, for as long as nobody wants to walk.
   const eye = () =>
     page.evaluate(() => (window as Host).__BTK__?.render.camera.position.toArray() as Vec3);
