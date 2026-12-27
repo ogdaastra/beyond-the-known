@@ -362,16 +362,26 @@ export class Space implements GameSystem, SoundLayer, Passage {
     return sizeOf(free, usual, place === this.place ? this.size : null);
   }
 
+  /**
+   * Feels the shape of a closed place. It belongs right after the physics: once something solid has
+   * moved in a frame, the first ray after it has to wait until everything has settled again.
+   */
+  readonly feeler: GameSystem = {
+    id: 'space-shape',
+    order: SYSTEM_ORDER.physics + 1,
+    fixedUpdate: (dt) => {
+      if (this.shaped && this.services) this.shape.update(dt, this.ear, this.feel);
+    },
+  };
+  private readonly feel: Feel = (from, way, most) =>
+    this.services?.physics.raycast(from, way, most, solid) ?? null;
+
   /** Where the walls are that answer first. A closed place is known by its shape. */
-  private feelWalls(dt: number, { physics }: Pick<GameServices, 'physics'>): void {
-    const { shape, ear, wet, place } = this;
+  private hearWalls(dt: number): void {
+    const { shape, wet, place } = this;
     const shaped = !this.room && (place === 'stone' || place === 'flooded' || place === 'cavern');
     if (this.shaped && !shaped) shape.clear();
     this.shaped = shaped;
-    if (shaped) {
-      const feel: Feel = (from, way, most) => physics.raycast(from, way, most, solid);
-      shape.update(dt, ear, feel);
-    }
     const all = this.companion ? [this.echoing, this.companion] : [this.echoing];
     this.wallIn -= dt;
     const look = this.wallIn <= 0;
@@ -400,7 +410,7 @@ export class Space implements GameSystem, SoundLayer, Passage {
     }
     services.render.camera.position.toArray(this.ear);
     this.corners?.update(dt, this.context?.currentTime ?? 0, this.ear, this.under);
-    this.feelWalls(dt, services);
+    this.hearWalls(dt);
     this.sampleIn -= dt;
     if (this.sampleIn > 0) return;
     this.sampleIn = 0.3;

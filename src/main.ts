@@ -1366,7 +1366,14 @@ async function boot(): Promise<void> {
       });
     }
     audio.attach(machines);
-    systems.push(space, machines, own, aloud, ...soundingVoice(audio, services, aboard));
+    systems.push(
+      space,
+      space.feeler,
+      machines,
+      own,
+      aloud,
+      ...soundingVoice(audio, services, aboard),
+    );
   }
   // Carrying and making things. Every part reads the one expedition record.
   let deposits: Deposits | undefined;
