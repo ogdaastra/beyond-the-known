@@ -100,6 +100,10 @@ export class Seat implements GameSystem {
   get taken(): boolean {
     return !!this.chair && !this.rising;
   }
+  /** Where the eyes of somebody who sits are. Everything but the picture finds them where they stood. */
+  get eyes(): Vec3 | null {
+    return this.taken ? (this.chair?.eye ?? null) : null;
+  }
   /** The picture is not from where they stand. */
   get away(): boolean {
     return !!this.chair;

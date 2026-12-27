@@ -114,6 +114,7 @@ import { Unstuck } from './expedition/unstuck';
 import { HabitatSystem } from './expedition/habitat-system';
 import { HomeWalls } from './expedition/home-walls';
 import { HomePage } from './expedition/home-page';
+import { Reefs } from './expedition/reef';
 import { HomeWatch } from './expedition/home-watch';
 import { Bellows } from './expedition/bellows';
 import { BellLines } from './expedition/bell-lines';
@@ -165,6 +166,8 @@ import {
   Dealings,
   GiantLife,
   SlopeLife,
+  Tenants,
+  WindowLife,
   OpenLife,
   FarLife,
   LivingLand,
@@ -254,8 +257,10 @@ declare global {
       openLife?: OpenLife;
       giantLife?: GiantLife;
       dealings?: Dealings;
+      windowLife?: WindowLife;
       slopeLife?: SlopeLife;
       scenery?: Scenery;
+      reefs?: Reefs;
     };
   }
 }
@@ -506,6 +511,7 @@ async function boot(): Promise<void> {
   });
   persistence.register(discovery.saveProvider());
   let habitats: HabitatSystem | undefined;
+  let tenants: Tenants | undefined;
   let builder: Builder | undefined;
   let vehicles: Vehicles | undefined;
   let cabs: Cabs | undefined;
@@ -1858,6 +1864,7 @@ async function boot(): Promise<void> {
       { ...senses, stroke: (id, find, site) => offered('pet', 'Pet', id, find, site) },
       sea,
     );
+    tenants = new Tenants(sea, openLife);
     const giants = new GiantLife(senses, sea);
     const slopes = new SlopeLife(senses, sea);
     const depths = soundingLife(senses, sea.sea);
@@ -1914,9 +1921,23 @@ async function boot(): Promise<void> {
       depths,
       openLife,
       hitch,
+      tenants,
       giants,
       slopes,
       new Dealings(senses, sea, openLife, giants, slopes, shore),
+      ...(habitats
+        ? [
+            new WindowLife(
+              {
+                watch,
+                outlook: () => habitats.outlook,
+                seat: () => seat?.eyes ?? null,
+                torch: () => !!gear.shining,
+              },
+              ...([sea, openLife, giants, slopes] as const),
+            ),
+          ]
+        : []),
       new NightFind('city_pool_stars', [196.8, 22.9, 81], 9, senses.watch),
       new FocusSites(interaction, scanner, pod),
     );
@@ -2039,6 +2060,7 @@ async function boot(): Promise<void> {
       ],
     });
     plants = watched && new PlantScan(scenery, { watch: watched });
+    if (kit && habitats) systems.push(new Reefs(kit.habitats, habitats.shop, scenery, tenants));
     systems.push(
       scenery,
       ...(plants ? [plants] : []),
@@ -2096,11 +2118,13 @@ async function startScene(
     const openLife = systems.find((system) => system instanceof OpenLife);
     const giantLife = systems.find((system) => system instanceof GiantLife);
     const dealings = systems.find((system) => system instanceof Dealings);
+    const windowLife = systems.find((system) => system instanceof WindowLife);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const hitch = systems.find((system) => system instanceof Hitch);
     const bellLines = systems.find((system) => system instanceof BellLines);
     const bellows = systems.find((system) => system instanceof Bellows);
     const scenery = systems.find((system) => system instanceof Scenery);
+    const reefs = systems.find((system) => system instanceof Reefs);
     const striders = systems.find((system) => system instanceof Striders);
     const atlases = systems.find((system) => system instanceof Atlases);
     const horizons = systems.find((system) => system instanceof Horizons);
@@ -2116,10 +2140,12 @@ async function startScene(
       ...(giantLife && { giantLife }),
       ...(hitch && { hitch }),
       ...(dealings && { dealings }),
+      ...(windowLife && { windowLife }),
       ...(slopeLife && { slopeLife }),
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),
       ...(scenery && { scenery }),
+      ...(reefs && { reefs }),
       ...(striders && { striders }),
       ...(atlases && { atlases }),
       ...(horizons && { horizons }),

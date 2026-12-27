@@ -15,7 +15,16 @@ const visitor: Sea['visitor'] = {
   ...{ near: false, under: true, craft: false },
 };
 const sea: Sea = {
-  ...{ visitor, around: nobody, lamps: [], dark: 0, time: 0, still: false, walls: new Walls() },
+  ...{
+    visitor,
+    around: nobody,
+    lamps: [],
+    dark: 0,
+    night: 0,
+    time: 0,
+    still: false,
+    walls: new Walls(),
+  },
   ...{ floor: () => -40, stir: () => undefined, halo: () => undefined },
 };
 

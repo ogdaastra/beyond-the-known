@@ -8,6 +8,7 @@ import {
   type Vec3,
 } from '../contracts';
 import { footing } from '../core/walls';
+import type { Visit } from './caller';
 import { Cast, type Part } from './cast';
 import { Hangfire } from './hangfire';
 import { flat, type Footing } from './land';
@@ -58,6 +59,8 @@ export class SlopeLife implements GameSystem {
   readonly trudges: Trudge[] = [];
   readonly lamplines: Lampline[] = [];
   readonly turncoats: Turncoat[] = [];
+  /** One more of those, at the window of a home. The others stay away from there meanwhile. */
+  caller: Visit | null = null;
   readonly hangfires: Hangfire[] = [];
   private services: GameServices | null = null;
   private cast: Cast<SlopeHabit> | null = null;
@@ -118,7 +121,8 @@ export class SlopeLife implements GameSystem {
       if (habit === 'turns_out') this.turncoats.push(new Turncoat(at, radius, i * 2.3 + 0.6));
       if (habit === 'hangs_lit') this.hangfires.push(new Hangfire(at, radius, count, i * 4.7 + 1));
     });
-    if (habit === 'turns_out') most = max(1, grounds.length);
+    // One more for a window.
+    if (habit === 'turns_out') most = grounds.length + 1;
     if (habit === 'hangs_lit') most = SKIES * max(1, ...grounds.map(({ count }) => count));
     cast.draw(habit, slopeLooks[habit], most);
     cast.offer(habit, one);
@@ -266,6 +270,7 @@ export class SlopeLife implements GameSystem {
         if (one.temper.mood !== 'calm') one.reset();
         continue;
       }
+      if (this.caller?.near(one.rover.position)) continue;
       one.update(sea, dt);
       const { rover, turned, light, temper } = one;
       const { position: p, nose } = rover;
@@ -284,6 +289,11 @@ export class SlopeLife implements GameSystem {
       herd.put(shown++, rover, light, turned, 1.15);
       cast.trace('turns_out', p, nose, parts.turncoat, 1.15);
       if (turned > 0.15) sea.halo(p, 1.9, 0.22 * turned * light);
+    }
+    if (this.caller) {
+      const { rover, light, spread, ways } = this.caller.caller;
+      herd?.put(shown++, rover, light, spread, ways.size);
+      cast.trace('turns_out', rover.position, rover.nose, parts.turncoat, ways.size);
     }
     herd?.show(shown);
   }

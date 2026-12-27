@@ -16,7 +16,7 @@ import {
   Vector3,
 } from 'three';
 import { SYSTEM_ORDER, type GameServices, type GameSystem, type Vec3 } from '../contracts';
-import { bedAt, dockAt, railAt } from './fabricator-shape';
+import { bedAt, bedRoom, bedWide, dockAt, railAt } from './fabricator-shape';
 import { Forge } from './forge';
 import type { Frame } from './moving-room';
 import { unpack } from './packed';
@@ -40,6 +40,10 @@ export interface Prints {
   /** How far it is, from 0 to 1. */
   reach(done: number): void;
   end(made: boolean): void;
+  /** Whether there is something to be seen on this plate, by whoever stands before it. */
+  shows(plate: Plate): boolean;
+  /** They have seen enough of it. What is done is handed over now. */
+  hand(): void;
 }
 
 /** Times that the head goes across, for a job of so many seconds. */
@@ -48,8 +52,10 @@ const passesIn = (seconds: number) => MathUtils.clamp(Math.round(2.4 + seconds *
 const COMING = { seconds: 0.4, part: 0.16 };
 /** Seconds for it to go back there. */
 const GOING = 0.5;
-/** Seconds in which the last layer goes cold, and that a thing is looked at before it is picked up. */
+/** Seconds in which the last layer goes cold, and that a dish is looked at before it is picked up. */
 const [COOLS, STANDS] = [0.8, 1.5];
+/** What was printed stands for so many seconds, turns round once in so many, and stands again. */
+const [BEFORE, TURNS, AFTER] = [0.12, 1.5, 0.12];
 /** Seconds for it to be picked up, and to fall apart when the job is stopped. */
 const [TAKEN, LOST] = [0.55, 0.4];
 /** Seconds for a dish to be there. */
@@ -59,10 +65,12 @@ const SERVED = 0.45;
  * the hologram over it, but not for ever.
  */
 const [WITHIN, WAITS] = [3, 40];
+/** Seconds after which nobody is kept waiting by one that is out of their view, or on its way to them. */
+const [UNSEEN, GONE] = [1.2, 0.3];
 /** How far from the middle of the view it still is looked at, where 1 is the edge. */
 const SEEN = 0.9;
-/** What is printed is shown this much larger than it was drawn, as large as the machine has room for. */
-const SIZE = 1.25;
+/** What is printed is shown up to this much larger than it was drawn, as far as there is room. */
+const SIZE = 1.7;
 /** How far the head runs on past both sides of the thing. */
 const PAST = 1.05;
 /** Seconds after the game began at which what draws all this is fetched. */
@@ -92,8 +100,11 @@ class Print {
   stage: 'none' | 'laid' | 'stands' | 'taken' | 'lost' = 'none';
   /** Seconds in that stage. */
   since = 0;
-  /** Seconds that it was looked at, once it was done. */
+  /** Seconds that it was looked at, once it was done, and since then. */
   seen = 0;
+  unseen = 0;
+  /** How much larger it is than it was drawn. */
+  size = SIZE;
   /** Its shape has come. */
   ready = false;
   private readonly solid: Mesh<BufferGeometry, ShaderMaterial>;
@@ -104,16 +115,19 @@ class Print {
     this.solid = new Mesh(blank(), solid);
     this.clear = new Mesh(blank(), clear);
     this.root.add(this.solid, this.clear);
-    // Its front looks along +Z, and that of the machine along +X.
-    this.root.rotation.y = Math.PI / 2;
+    this.face(0);
     this.root.visible = false;
     this.root.name = 'printed-item';
   }
 
   to(stage: Print['stage']): void {
     this.stage = stage;
-    this.since = 0;
-    this.seen = 0;
+    this.since = this.seen = this.unseen = 0;
+  }
+
+  /** Turned so far from looking straight out. Its front is +Z, and that of the machine +X. */
+  face(turned: number): void {
+    this.root.rotation.y = Math.PI / 2 + turned;
   }
 
   empty(passes: number, item: string): void {
@@ -124,7 +138,7 @@ class Print {
     root.name = `printed-${item}`;
     root.visible = false;
     root.position.set(0, 0, 0);
-    root.scale.setScalar(SIZE);
+    this.face(0);
     laid.heat.value = 1;
     laid.lost.value = laid.passes.value = 0;
   }
@@ -134,8 +148,11 @@ class Print {
     this.solid.geometry = unpack(piece.solid);
     this.clear.visible = !!piece.clear;
     if (piece.clear) this.clear.geometry = unpack(piece.clear);
-    this.height = piece.height * SIZE;
-    this.half = [piece.half[0] * SIZE, piece.half[1] * SIZE];
+    const round = Math.hypot(...piece.half) * 0.92;
+    this.size = Math.min(SIZE, bedRoom.high / piece.height, bedRoom.round / round);
+    this.root.scale.setScalar(this.size);
+    this.height = piece.height * this.size;
+    this.half = [piece.half[0] * this.size, piece.half[1] * this.size];
     if (still) this.passes = 240;
     const wide = piece.half[0] * PAST;
     // The head has gone over the top of it once by the end, so that no corner is left out.
@@ -211,6 +228,30 @@ function fan() {
   return { mesh, uniforms };
 }
 
+/** Marks round the edge of the plate. They come on while something is on it, and turn with it. */
+function marks() {
+  const f = new Forge(0);
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const main = i % 6 === 0;
+    f.box(main ? 0xffb27a : 0xbfeaf2, [main ? 0.042 : 0.018, 0.002, main ? 0.007 : 0.004], {
+      at: [Math.cos(a) * (bedWide - 0.03), 0.001, -Math.sin(a) * (bedWide - 0.03)],
+      turn: [0, a, 0],
+      grain: 0,
+    });
+  }
+  const material = new MeshBasicMaterial({
+    vertexColors: true,
+    toneMapped: false,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0,
+  });
+  const mesh = new Mesh(f.build(0.001), material);
+  mesh.name = 'print-marks';
+  return mesh;
+}
+
 /** What lies on the plate round the thing: its shadow, and the shine of whatever is still hot. */
 function pool() {
   const uniforms = {
@@ -283,6 +324,7 @@ export class Printer implements GameSystem, Prints {
   private readonly sled = new Group();
   private readonly light = fan();
   private readonly pool = pool();
+  private readonly marks = marks();
   private readonly paint = new MeshBasicMaterial({ vertexColors: true });
   private readonly glow = new MeshBasicMaterial({ color: 0xbffff4, toneMapped: false });
   private readonly eye = new Vector3();
@@ -316,7 +358,7 @@ export class Printer implements GameSystem, Prints {
         glow,
       ),
     );
-    root.add(this.pool.mesh, now.root, last.root, sled, light.mesh);
+    root.add(this.pool.mesh, this.marks, now.root, last.root, sled, light.mesh);
     services.render.add(root, 'world');
   }
 
@@ -362,6 +404,17 @@ export class Printer implements GameSystem, Prints {
     now.to(made ? 'stands' : 'lost');
   }
 
+  shows(plate: Plate): boolean {
+    const { stage, since, unseen } = this.now;
+    if (!this.plate || !alike(this.plate, plate)) return false;
+    if (stage === 'stands') return unseen < UNSEEN;
+    return stage === 'laid' || (stage === 'taken' && since < GONE);
+  }
+
+  hand(): void {
+    if (this.now.stage === 'stands') this.now.to('taken');
+  }
+
   update(dt: number): void {
     const { services, plate, root } = this;
     if (!services) return;
@@ -399,6 +452,13 @@ export class Printer implements GameSystem, Prints {
     hot.value = on ? now.laid.heat.value * Math.max(0.25, this.power) : 0;
     const [wide, deep] = now.half;
     pool.mesh.scale.set(deep * 1.25 + 0.05, 1, wide * 1.25 + 0.05);
+    const { marks } = this;
+    const lit = plate.head === 'rails' && (now.stage === 'laid' || now.stage === 'stands');
+    marks.material.opacity += (Number(lit) - marks.material.opacity) * (1 - Math.exp(-8 * dt));
+    marks.visible = marks.material.opacity > 0.01;
+    // The shadow keeps to the thing, and that to the plate.
+    const turned = now.root.rotation.y - Math.PI / 2;
+    marks.rotation.y = pool.mesh.rotation.y = turned;
     spot.value.set(0, this.along / pool.mesh.scale.z, 0.5);
   }
 
@@ -430,7 +490,7 @@ export class Printer implements GameSystem, Prints {
     sled.visible = head === 'rails' && this.out > 0;
     const home = dockAt - bedAt[2];
     sled.position.set(0, railAt - bedAt[1], MathUtils.lerp(home, this.along, smooth(this.out)));
-    const high = Math.min(now.height, SIZE * now.laid.rise.value * now.laid.passes.value);
+    const high = Math.min(now.height, now.size * now.laid.rise.value * now.laid.passes.value);
     light.mesh.visible = this.power > 0.02 && now.ready && !!services;
     light.uniforms.power.value = this.power;
     light.mesh.position.set(0, nozzle, this.along);
@@ -460,8 +520,14 @@ export class Printer implements GameSystem, Prints {
     const served = this.plate?.head === 'served';
     laid.passes.value = print.passes * (served ? Math.min(1, since / SERVED) : 1);
     if (print.stage === 'stands') {
-      if (this.looked(print)) print.seen += dt;
-      if (print.seen > STANDS || since > WAITS) print.to('taken');
+      if (this.looked(print)) {
+        print.seen += dt;
+        print.unseen = 0;
+      } else print.unseen += dt;
+      const turns = !served && !this.still();
+      if (turns) print.face(2 * Math.PI * smooth(part(print.seen, BEFORE, BEFORE + TURNS)));
+      const enough = turns ? BEFORE + TURNS + AFTER : STANDS;
+      if (print.seen > enough || since > WAITS) print.to('taken');
       return;
     }
     if (since >= TAKEN) {
@@ -477,7 +543,7 @@ export class Printer implements GameSystem, Prints {
     const t = since / TAKEN;
     const go = t * t * (0.4 + 0.6 * t);
     root.position.set(eye.x * go, (eye.y - 0.45) * go + 0.08 * Math.sin(Math.PI * t), eye.z * go);
-    root.scale.setScalar(SIZE * (1 - 0.75 * go));
+    root.scale.setScalar(print.size * (1 - 0.75 * go));
     if (Math.hypot(eye.x, eye.z) * (1 - go) < 0.45) print.to('none');
   }
 
@@ -498,7 +564,7 @@ export class Printer implements GameSystem, Prints {
     services?.render.remove(root);
     now.dispose();
     last.dispose();
-    for (const mesh of [light.mesh, pool.mesh]) {
+    for (const mesh of [light.mesh, pool.mesh, this.marks]) {
       mesh.geometry.dispose();
       mesh.material.dispose();
     }

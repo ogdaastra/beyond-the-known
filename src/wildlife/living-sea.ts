@@ -249,6 +249,7 @@ export class LivingSea implements GameSystem {
       around: this.around,
       lamps: [],
       dark: 0,
+      night: 0,
       time: 0,
       still: false,
       walls: new Walls(),
@@ -414,6 +415,7 @@ export class LivingSea implements GameSystem {
     sea.still = senses.still();
     const daylight = services.sky?.daylight ?? 1;
     sea.dark = ease(1 - daylight, 0.45, 0.86);
+    sea.night = ease(1 - (services.sky?.clearlight ?? daylight), 0.45, 0.86);
     sea.time = this.time.value;
     this.around.begin(services, dt);
   }
