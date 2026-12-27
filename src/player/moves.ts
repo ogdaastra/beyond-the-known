@@ -36,6 +36,8 @@ export interface Gesture {
   readonly right?: Track;
   /** Something small carried in the left hand, and from when to when. */
   readonly holds?: readonly ['cell' | 'find', from: number, to: number];
+  /** The right hand does it with its tool, and does not put that away first. */
+  readonly keeps?: boolean;
 }
 
 /** Both hands do the same. */

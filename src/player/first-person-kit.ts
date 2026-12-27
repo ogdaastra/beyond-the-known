@@ -18,6 +18,7 @@ import {
   type GameServices,
   type GameSystem,
   type HandledSupplies,
+  type InputAction,
   type Handles,
   type InteractionVerb,
   type ItemId,
@@ -37,6 +38,7 @@ import { DriveScreen } from './drive-screen';
 import { Feeler, type Rest } from './feeler';
 import { makeFieldKit } from './field-kit';
 import { findShape } from './finds';
+import { habits, Habits, sundown, tossed, type Habit } from './habits';
 import { Hands, type Controls, type WorkStyle } from './hands';
 import { cell, Instruments } from './instruments';
 import { Legs } from './legs';
@@ -47,6 +49,7 @@ import { blank, gripped, railIn } from './pose';
 import { diving, Mask, type Shore } from './mask';
 import { WIPES } from './mask-moves';
 import type { Lungs } from './respiration';
+import { SeaLegs } from './sea-legs';
 import { lensed } from './snared';
 import { clamp, smooth, Spring } from './springs';
 import { backlit, covers, SunShade } from './sun-shade';
@@ -160,7 +163,36 @@ export interface KitOptions {
   readonly sun?: () => { readonly way: Vec3; readonly glare: number } | null;
   /** They have looked into it for too long, and wince. */
   readonly winces?: () => void;
+  /** Something that their hands or their suit can be heard doing, that loud from 0 to 1. */
+  readonly sound?: (cue: string, volume: number) => void;
+  /** Where all of this happens. */
+  readonly around?: () => Surroundings;
 }
+
+/** What there is round somebody, for their balance and for what their hands do by themselves. */
+export interface Surroundings {
+  /** How much the sea has them, from 0 on firm ground to 1 in the water. */
+  readonly afloat: number;
+  /** The wave that they are on: metres over the level of the sea, and metres a second upwards. */
+  readonly wave: { readonly rise: number; readonly rate: number } | null;
+  readonly walled: boolean;
+  /** How hard it rains on them, and how frightened they are, from 0 to 1. */
+  readonly rain: number;
+  readonly fear: number;
+  /** The way to the sun, late in the day, while it is not behind clouds. */
+  readonly dusk: Vec3 | null;
+  /** Whether that is still in their pack. */
+  readonly carries: (item: ItemId) => boolean;
+}
+const NOWHERE: Surroundings = {
+  afloat: 0,
+  wave: null,
+  walled: false,
+  rain: 0,
+  fear: 0,
+  dusk: null,
+  carries: () => false,
+};
 
 const verbs: Partial<Record<InteractionVerb, GestureName>> = {
   use: 'press',
@@ -179,6 +211,37 @@ const BRIEF: ReadonlySet<string> = new Set<GestureName>([
   'stretch',
   'flinch',
 ]);
+/** Whoever presses any of these is up to something. */
+const ACTS: readonly InputAction[] = [
+  'move_forward',
+  'move_back',
+  'move_left',
+  'move_right',
+  'jump',
+  'crouch',
+  'swim_up',
+  'swim_down',
+  'interact',
+  'scan',
+  'use_equipment',
+  'camera',
+  'journal',
+  'inventory',
+  'lamp',
+  'quick_use',
+  'recharge',
+  'build',
+  'bare_hands',
+  'hold_breath',
+  'outside_view',
+  'horn',
+  'glance',
+];
+/** Radians a second at which somebody looks round, and does not only stand there. */
+const TURNS = 0.14;
+/** Metres at which the land between them and the setting sun is looked at, and where it is all sea. */
+const HORIZON = Array.from({ length: 23 }, (_, i) => 12 * 1.25 ** i);
+const OUT_AT_SEA = 900;
 /** Things that a hand can be put on, and how far away they may be, in metres. */
 const SOLID = ['terrain', 'static', 'dynamic', 'creature'] as const;
 const FAR = 4;
@@ -210,6 +273,8 @@ const ABOARD: Shore = {
   still: false,
 };
 
+/** Where something small lies in the palm of the left hand. */
+const IN_PALM: Vec3 = [0.036, 0.002, -0.03];
 /** From the heel of the hand to the fingertips, along the hand, in metres. */
 const HAND = [0.03, -0.13] as const;
 
@@ -271,13 +336,20 @@ export class FirstPersonKit implements GameSystem {
   private swaps = false;
   private reloads = false;
   private owed = false;
+  /** Which way they looked a frame ago, in a seat. */
+  private readonly looked: [number, number] = [0, 0];
   private queued: { readonly name: GestureName; readonly until: number } | null = null;
   private focus: EntityId | null = null;
   /** They have been somewhere for a frame, and what they wear there is settled. */
   private placed = false;
   private wet = false;
-  private idle = 0;
-  private fidgets = 0;
+  /** What they do for no reason, and how far that has got with its sounds. */
+  private readonly habits = new Habits(Math.random());
+  private habit: Habit | null = null;
+  private said = 0;
+  private readonly balance = new SeaLegs();
+  /** What the last thing was that went into their pack. */
+  private last: ItemId | null = null;
   private mask: Mask | null = null;
   private hissed = false;
   /** Where their eyes were a frame ago, and how fast they go. */
@@ -342,6 +414,7 @@ export class FirstPersonKit implements GameSystem {
   flinch(): boolean {
     const { hands, wrist } = this;
     this.hurry();
+    hands?.unwind();
     if (!hands?.vacant(0) || this.owed || this.climbs || wrist?.raise || this.engaged) return false;
     return this.play('flinch');
   }
@@ -364,6 +437,17 @@ export class FirstPersonKit implements GameSystem {
   /** Both hands are needed, and one of them holds a picture up. */
   get wantsBoth(): boolean {
     return !!this.byHand?.wantsBoth;
+  }
+  /** Their stomach has just said something. */
+  growl(): void {
+    this.habits.notice('belly');
+  }
+  /** Do one of the things now that they do for no reason. False while there is something else. */
+  fidget(habit: Habit): boolean {
+    if (this.still || !this.hands?.indulge(habit.gesture)) return false;
+    this.habit = habit;
+    this.said = 0;
+    return true;
   }
   /** Their hands are on their mask, or not yet back on the drive: it must not pull them. */
   get masking(): boolean {
@@ -447,7 +531,7 @@ export class FirstPersonKit implements GameSystem {
     this.props.find.name = 'held-find';
     if (this.cabin) root.add(this.cabin.sample(this.props.find));
     for (const prop of Object.values(this.props)) {
-      prop.position.set(0.036, 0.002, -0.03);
+      prop.position.fromArray(IN_PALM);
       prop.visible = false;
       left.model.palm.add(prop);
     }
@@ -558,7 +642,11 @@ export class FirstPersonKit implements GameSystem {
         if (hold) return;
         if (reason === 'gathered') {
           // Of several things at once, the first is what they came for.
-          if (this.queued?.name !== 'stow') this.find = this.options.find?.(item) ?? null;
+          if (this.queued?.name !== 'stow') {
+            this.find = this.options.find?.(item) ?? null;
+            this.last = item;
+          }
+          if (!this.wet) this.habits.notice('dust');
           this.queue('stow');
         } else if (reason === 'used') {
           const name = this.options.senses?.handling(item);
@@ -573,6 +661,8 @@ export class FirstPersonKit implements GameSystem {
         const { motion } = this.body;
         if (wet && !this.wet && motion.mode !== 'piloting' && motion.rise < -2.2)
           this.play('plunge', true);
+        // Whatever they came up into, their gloves run with it.
+        if (this.wet && !wet) this.habits.notice('shake');
         this.wet = wet;
       }),
       bus.on('vehicle:changed', ({ change }) => {
@@ -587,6 +677,9 @@ export class FirstPersonKit implements GameSystem {
         this.path.known = this.placed = false;
         this.feeler.forget();
         this.shade.forget();
+        this.habits.forget();
+        this.balance.forget();
+        this.last = this.habit = null;
       }),
     );
   }
@@ -595,7 +688,6 @@ export class FirstPersonKit implements GameSystem {
   private play(name: GestureName, urgent = false): boolean {
     if (this.still || this.options.snare?.() || !this.hands?.play(name, urgent)) return false;
     this.queued = null;
-    this.idle = 0;
     return true;
   }
   private queue(name: GestureName): void {
@@ -740,7 +832,9 @@ export class FirstPersonKit implements GameSystem {
     }
     const now = services.clock.elapsed;
     const free = may && lifts && hands.vacant(0);
-    if (shade.update({ dt, now, glare: may ? glare : 0, sun, free, stays: may }))
+    // Whoever measures the sun has chosen to look at it, and does not mind for a while.
+    const minds = may && this.habit === null;
+    if (shade.update({ dt, now, glare: minds ? glare : 0, sun, free, stays: may }))
       options.winces?.();
   }
 
@@ -774,6 +868,8 @@ export class FirstPersonKit implements GameSystem {
     const spread = Math.min(1, camera.aspect / 1.4);
     const swims = mode === 'swimming' || mode === 'diving';
     const step = clock.paused ? 0 : dt;
+    const around = options.around?.() ?? NOWHERE;
+    this.steady(step, mode, still, around);
 
     // A vehicle has the pilot's hands on its own controls, once they have climbed in.
     const door = options.door?.() ?? null;
@@ -782,7 +878,7 @@ export class FirstPersonKit implements GameSystem {
     const away = !!options.senses?.outside?.();
     if (mode === 'piloting' && door === null) {
       this.wear(step, false, false);
-      this.steer(step, dt, spread, still, away);
+      this.steer(step, dt, spread, still, away, around);
       return;
     }
     this.show(!away);
@@ -852,7 +948,7 @@ export class FirstPersonKit implements GameSystem {
     this.wear(step, !away, idle && !clings?.on);
     // Whoever rides on something lets go of it with one hand, and never with both.
     this.useUp(step, idle && door === null, !!clings?.on, !away);
-    if (step > 0 && !still) this.errands(step, free && !climbing && !masked, swims);
+    if (step > 0 && !still) this.errands(free && !climbing && !masked);
 
     wrist?.update(
       dt,
@@ -881,6 +977,22 @@ export class FirstPersonKit implements GameSystem {
       mode !== 'airborne' && motion.run < 0.6,
     );
     this.feelRound(step, loose && !options.lowered?.());
+    this.idly(
+      step,
+      around,
+      idle &&
+        !away &&
+        !clings?.on &&
+        !this.shade.held &&
+        !this.feeler.palms.some(({ held }) => held) &&
+        !options.lowered?.() &&
+        (swims
+          ? !drive && !options.gliding?.() && motion.stroke < 0.05 && motion.speed < 0.7
+          : mode === 'walking' && motion.pace < 0.05),
+      motion.spin,
+      motion.nod,
+      tool && kept ? 'tool' : hands.inHand === kit.scanner ? 'scanner' : null,
+    );
     if (clings && !clings.among.parent) this.veil.parent?.add(clings.among);
     clings?.pose(step, (point, out) => this.toView(point, out));
     const rests = clings?.rests ?? this.feeler.palms;
@@ -1005,7 +1117,14 @@ export class FirstPersonKit implements GameSystem {
   }
 
   /** At the controls. The hands are on them, unless one is needed for something else. */
-  private steer(dt: number, real: number, spread: number, still: boolean, away: boolean): void {
+  private steer(
+    dt: number,
+    real: number,
+    spread: number,
+    still: boolean,
+    away: boolean,
+    around: Surroundings,
+  ): void {
     const { kit, hands, wrist, body, services, options } = this;
     if (!kit || !hands || !services) return;
     const { clock, input, render } = services;
@@ -1026,6 +1145,19 @@ export class FirstPersonKit implements GameSystem {
     } else if (hands.job) hands.drop();
     this.useUp(dt, true, true, !!helm);
     const controls = helm && this.sit(helm);
+    const { rotation } = render.camera;
+    const seen = this.looked;
+    const moment = Math.max(dt, 1e-3);
+    this.idly(
+      dt,
+      around,
+      !!helm && !still && hands.seated[0] && !wrist?.raise && !this.byHand?.busy,
+      (rotation.y - seen[0]) / moment,
+      (rotation.x - seen[1]) / moment,
+      null,
+    );
+    seen[0] = rotation.y;
+    seen[1] = rotation.x;
     wrist?.update(real, true, still);
     // With nothing to hold, all there is to be seen of them is the arm that is looked at.
     const look = wrist?.raise ?? 0;
@@ -1154,10 +1286,9 @@ export class FirstPersonKit implements GameSystem {
   }
 
   /** Small jobs that nobody asked for: stowing, and what idle hands do. */
-  private errands(dt: number, free: boolean, swims: boolean): void {
-    const { services, queued, hands, wrist } = this;
-    if (!services || !hands) return;
-    const { motion } = this.body;
+  private errands(free: boolean): void {
+    const { services, queued } = this;
+    if (!services) return;
     const now = services.clock.elapsed;
     if (queued && now > queued.until) this.queued = null;
     else if (queued && free) {
@@ -1166,19 +1297,111 @@ export class FirstPersonKit implements GameSystem {
         this.reach('stow');
       } else this.play(queued.name);
     }
-
-    // Somebody who reads something in front of them is not idle, and wants to see all of it.
-    const reads = !!this.options.lowered?.();
-    const standing = !swims && !reads && motion.mode === 'walking' && motion.pace < 0.05;
-    this.idle =
-      standing && free && !hands.job && !wrist?.raise && !this.shade.held ? this.idle + dt : 0;
-    // Somebody with nothing to do stretches a hand, and then looks at the time.
-    if (this.idle > 19) {
-      if (this.fidgets++ % 2) wrist?.glance();
-      else this.play('stretch');
-      this.idle = 0;
-    }
     if (services.input.wasPressed('lamp')) this.play('temple');
+  }
+
+  /** What the sea has left in their legs. */
+  private steady(dt: number, mode: MovementMode, still: boolean, around: Surroundings): void {
+    const { balance, body, hands } = this;
+    const { sea, pace } = body.motion;
+    balance.update({
+      dt,
+      afloat: around.afloat,
+      wave: around.wave,
+      stands: !still && (mode === 'walking' || mode === 'running' || mode === 'crouching'),
+      pace,
+      walled: around.walled,
+      held: Math.max(...this.feeler.palms.map(({ amount }) => amount), hands?.full ?? 0),
+    });
+    sea.aside = still ? 0 : balance.sway.aside;
+    sea.up = still ? 0 : balance.sway.up;
+  }
+
+  /**
+   * What their hands do by themselves while nothing is going on. `may` is whether anything could.
+   * As soon as somebody looks round or presses anything, it is over.
+   */
+  private idly(
+    dt: number,
+    around: Surroundings,
+    may: boolean,
+    spin: number,
+    nod: number,
+    holds: 'scanner' | 'tool' | null,
+  ): void {
+    const { services, hands, habits: chooser, wrist, body, options } = this;
+    if (!services || !hands) return;
+    const { input, survival } = services;
+    const up = Math.hypot(spin, nod) > TURNS || ACTS.some((action) => input.isDown(action));
+    if (!may || up) hands.unwind();
+    this.sound();
+    const { motion } = body;
+    const { last, find } = this;
+    const steers = motion.mode === 'piloting';
+    const name = chooser.update({
+      dt,
+      calm: may && !up && !this.still && !hands.job && !this.queued && !wrist?.raise,
+      swims: motion.wet > 0.5,
+      steers,
+      masked: this.masked || this.wet,
+      warmth: survival?.warmth ?? 1,
+      fear: around.fear,
+      effort: motion.effort,
+      rain: around.rain,
+      found:
+        last && find && around.carries(last) ? (find.shape === 'stone' ? 'stone' : 'thing') : null,
+      bandaged: !!this.marks?.has('bandage'),
+      holds: options.bare?.() ? null : holds,
+      sinks: () => !!this.dusk(around.dusk),
+    });
+    if (!name) return;
+    if (name === 'glance') wrist?.glance();
+    else if (name === 'stretch') this.play('stretch');
+    else if (name === 'drum') hands.drum();
+    else {
+      const habit = name === 'sundown' ? this.dusk(around.dusk) : habits[name];
+      if (name === 'keepsake' || name === 'toss') this.takeUp();
+      if (habit) this.fidget(habit);
+    }
+  }
+
+  /** What there is to be heard of it. */
+  private sound(): void {
+    const { habit, hands, options } = this;
+    if (!habit) return;
+    if (!hands?.does(habit.gesture)) {
+      this.habit = null;
+      return;
+    }
+    const time = hands.job?.time ?? 0;
+    for (let next = habit.cues[this.said]; next && time >= next[0]; next = habit.cues[this.said]) {
+      const [, cue, volume = 1] = next;
+      options.sound?.(cue, volume);
+      this.said++;
+    }
+  }
+
+  /** How many fingers fit between the sun and the sea, if that is what is before them. */
+  private dusk(way: Vec3 | null): ReturnType<typeof sundown> {
+    const { services, look, thing } = this;
+    if (!way || way[1] <= 0.01 || !services?.world) return null;
+    const { position } = services.render.camera;
+    const flat = Math.hypot(way[0], way[2]);
+    if (flat < 0.5) return null;
+    const [dx, dz] = [way[0] / flat, way[2] / flat];
+    this.toView(look.fromArray(way).multiplyScalar(100).add(position), thing);
+    this.toView(look.set(dx * 100, 0, dz * 100).add(position), look);
+    const counted = sundown(thing, look);
+    if (!counted) return null;
+    // It has to be the sea that it goes down into, with nothing of the land before it.
+    const eye: Vec3 = [position.x, position.y, position.z];
+    if (services.physics?.raycast(eye, way, 90, SOLID)) return null;
+    for (const far of HORIZON) {
+      const ground = services.world.heightAt(position.x + dx * far, position.z + dz * far);
+      if (ground !== null && ground > position.y + 0.02 * far) return null;
+      if (far > OUT_AT_SEA && ground !== null && ground > 0) return null;
+    }
+    return counted;
   }
 
   /** With both hands on the drive nobody sees their wrist, so its screen says what that knows. */
@@ -1239,6 +1462,18 @@ export class FirstPersonKit implements GameSystem {
     for (const name of ['cell', 'find'] as const)
       props[name].visible =
         held === name && time > from && time < to && (name !== 'find' || !!this.find);
+    const up = hands.does(habits.toss.gesture) ? tossed(time) : 0;
+    const { position, rotation } = props.find;
+    position.fromArray(IN_PALM);
+    rotation.x = 0;
+    if (!up) return;
+    // Straight up in the world, whichever way they look and the hand is turned.
+    const { level, look, services } = this;
+    look.set(0, up, 0);
+    if (services) look.applyQuaternion(level.copy(services.render.camera.quaternion).invert());
+    hands.arms[0].model.palm.getWorldQuaternion(level).invert();
+    position.add(look.applyQuaternion(level));
+    rotation.x = 9 * up;
   }
 
   /** What the glove does to the glass, and what the eyes see of that. */
