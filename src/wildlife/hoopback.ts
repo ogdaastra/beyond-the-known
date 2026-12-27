@@ -83,12 +83,12 @@ export class Hoopback {
     round.heed(sea.walls, (this.room ??= walks(sea, 6, 7)), dt);
     round.sample(s, ahead);
     for (const k of [0, 1, 2] as const) this.whereabouts[k] = ahead[k];
+    const still = Math.min(at, beat - at) < HUSH;
+    this.speed = still ? 0 : (PACE * beat) / (beat - 2 * HUSH);
     if (hypot(ahead[0] - eye[0], ahead[2] - eye[2]) > FAR) {
       this.reset();
       return;
     }
-    const still = Math.min(at, beat - at) < HUSH;
-    this.speed = still ? 0 : (PACE * beat) / (beat - 2 * HUSH);
     const [x, z] = [ahead[0], ahead[2]];
     round.sample(s + 4, ahead);
     round.sample(s - 4, behind);

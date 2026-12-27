@@ -254,6 +254,8 @@ import { soundingLife } from './sounding-life';
 import { localWeather } from './local-weather';
 import { allRound } from './all-round';
 import { beatAnswers } from './beat-answers';
+import { handHearing, palmHum } from './hand-hearing';
+import { HandVoice } from './audio/hand-voice';
 import { OpenAir } from './open-air';
 import { StormSea } from './storm-sea';
 import { Feeling } from './feeling';
@@ -1118,6 +1120,8 @@ async function boot(): Promise<void> {
   /** Where something nearly had them. Their body does not forget. */
   const closeCalls = new CloseCalls(() => looming());
   let washed: (hard: number) => void = () => undefined;
+  /** What rock hands on to a palm that lies on it. */
+  let throughPalm: Feeling['through'] = () => undefined;
   let heartbeat: BodyVoice | undefined;
   /** Their chest pulls for air that it is not given. */
   let heaves: (strength: number) => void = () => undefined;
@@ -2053,6 +2057,9 @@ async function boot(): Promise<void> {
     washed = (hard) => {
       feeling.washed(hard);
     };
+    throughPalm = (what, loud) => {
+      feeling.through(what, loud);
+    };
     if (heartbeat)
       heartbeat.beats = (wait, rate, loud) => {
         feeling.beat(wait, rate, loud);
@@ -2551,6 +2558,36 @@ async function boot(): Promise<void> {
             quiet: () => Math.max(dread.quiet, chest?.hush ?? 0),
           },
         ),
+      );
+      const palmVoice = new HandVoice();
+      audio.attach(palmVoice);
+      systems.push(
+        handHearing(palmVoice, services, {
+          palms: () => hands?.feels ?? [],
+          under: ({ at, normal }) => {
+            const off = (metres: number) => at.clone().addScaledVector(normal, metres).toArray();
+            const into = normal.clone().negate().toArray();
+            // A hull hangs in the water, and nothing gets into it from the ground.
+            if (cabs?.aboard || vehicles?.felt(off(0.2), into, 0.4)) return 'none';
+            return enclosureAt(kit, off(0.4)) || enclosureAt(kit, off(-0.4)) ? 'room' : 'rock';
+          },
+          beat: (eye) => beatFrom(eye),
+          shakers: () => [sea, deep, large].flatMap((each) => each?.shakers ?? []),
+          hum: (at) => {
+            if (habitats?.dark) return 0;
+            const all = machinesOf(kit.habitats, (home) => !!habitats?.lit(home));
+            return palmHum(at, all);
+          },
+          stay: (seconds) => {
+            hands?.leaveHands(seconds);
+          },
+          shakes: (what, loud) => {
+            throughPalm(what, loud);
+          },
+          remark: (text) => {
+            audio.remark(text);
+          },
+        }),
       );
       const director = new MusicDirector(music, {
         scored: () => score.playing,

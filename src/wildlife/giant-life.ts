@@ -10,6 +10,7 @@ import {
   type CreatureDefinition,
   type GameServices,
   type GameSystem,
+  type Shaker,
   type Looming,
   type Mount,
   type Unsubscribe,
@@ -46,7 +47,7 @@ const habits: Readonly<Record<GiantHabit, true>> = {
   breathes_slowly: true,
 };
 
-const { cos, exp, hypot, max, min, sin } = Math;
+const { abs, cos, exp, hypot, max, min, sin } = Math;
 type Grown = CreatureDefinition & { readonly habit: GiantHabit };
 
 /** Closer than this a gentle one no longer calls to its own kind. */
@@ -57,6 +58,8 @@ const FLIERS = 2;
 /** Further off than this nothing of it is drawn. */
 const SEEN = 125;
 const MINDS = { haunts_walls: 130, rears_up: 60 } as const;
+/** Metres that rock carries them. */
+const CARRIES = { walks_shelf: 260, haunts_walls: 150, breathes_slowly: 130 } as const;
 /** Metres at which the water round each begins to go quiet, and at which it can't get any quieter. */
 const HUSH = {
   walks_shelf: [58, 24],
@@ -260,6 +263,32 @@ export class GiantLife implements GameSystem {
       if (level > most && apart(at, position) < THREAT[habit]) most = level;
     }
     return most;
+  }
+
+  /** Whatever shakes the ground here as it moves, for a hand that lies on rock. */
+  get shakers(): readonly Shaker[] {
+    const { position } = this.sea.visitor;
+    const { underhill } = this;
+    const all: Shaker[] = this.hoopbacks.map(({ far, whereabouts, speed, treads }) => ({
+      at: whereabouts,
+      far: far < Infinity ? far : apart(whereabouts, position),
+      carries: CARRIES.walks_shelf,
+      moves: speed > 0 ? 1 : 0,
+      feet: far < Infinity ? treads : null,
+    }));
+    for (const { rover, far } of this.stoops)
+      if (far < Infinity)
+        all.push({
+          ...{ at: rover.position, far, carries: CARRIES.haunts_walls },
+          moves: rover.speed / 3.2,
+        });
+    if (underhill && underhill.far < Infinity)
+      all.push({
+        ...{ at: underhill.nose, far: underhill.far, carries: CARRIES.breathes_slowly },
+        // Asleep it still breathes, and all of the hill with it.
+        moves: max(underhill.speed / 0.7, 0.6 * abs(underhill.breath)),
+      });
+    return all;
   }
 
   /** All of them that are near enough to be felt, for the ear. */
