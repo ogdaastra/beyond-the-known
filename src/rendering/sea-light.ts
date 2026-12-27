@@ -398,3 +398,14 @@ export function createSeaLight() {
     return vec4(colour, shows);
   }
 `;
+
+/**
+ * All of the water, for what has a shader of its own and stands in it with whoever looks at it. Its
+ * material sets `userData.inSea` and includes `<sea_optics>`. `seaSee` puts the water in front of a
+ * colour, and `seaVeil` is the water that way. Both speak in the colours of the screen.
+ */
+(ShaderChunk as Record<string, string>)['sea_optics'] = `
+  uniform float seaEyeDepth, seaTime;
+  uniform bool seaDetail;
+  ${seaOptics}
+`;

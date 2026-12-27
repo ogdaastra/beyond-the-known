@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { SYSTEM_ORDER, type GameServices, type GameSystem, type Unsubscribe } from '../contracts';
 import { Bubbles } from './bubbles';
+import type { RoofAir } from './roof-air';
 
 const CALM = 4.6;
 const HARD = 2.5;
@@ -39,6 +40,8 @@ export class Breath implements GameSystem {
     private readonly still: () => boolean,
     /** Told as each breath in or out begins, and how hard it is, from 0 to 1. */
     private readonly heard: (out: boolean, effort: number) => void = () => undefined,
+    /** Where it stays when there is rock overhead. */
+    private readonly roof: RoofAir | null = null,
   ) {}
 
   /** How far through a breath they are, how hard they are breathing, and whether they have stopped. */
@@ -74,7 +77,7 @@ export class Breath implements GameSystem {
 
   init(services: GameServices): void {
     this.services = services;
-    this.air = new Bubbles(services.render, 260, 'breath');
+    this.air = new Bubbles(services.render, 260, 'breath', this.roof);
     this.off.push(
       services.bus.on('player:medium-changed', ({ medium, around }) => {
         const wet = medium === 'water' && around === undefined;
