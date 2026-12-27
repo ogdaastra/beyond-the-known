@@ -39,8 +39,8 @@ export interface LandSenses
   extends Signs, Pick<SeaSenses, 'craft' | 'bow' | 'lamps' | 'still' | 'watch'> {
   /** The explorer is inside a dry room, out of sight. */
   indoors(): boolean;
-  /** Something struck the explorer. */
-  struck(craft: boolean): void;
+  /** Something struck the explorer from there, and that is how. */
+  struck: SeaSenses['struck'];
 }
 
 type Grown = CreatureDefinition & { readonly habit: LandHabit };
@@ -418,7 +418,7 @@ export class LivingLand implements GameSystem {
         const gap = Math.max(0.2, flat(p, visitor.position));
         push[0] = ((visitor.position[0] - p[0]) / gap) * 11;
         push[1] = ((visitor.position[2] - p[2]) / gap) * 11;
-        this.senses.struck(false);
+        this.senses.struck(false, p, 'knock');
       } else if (visitor.near && !visitor.craft && beside < 1.6) {
         // Nobody walks through one. It leans, and they give way.
         const gap = Math.max(0.2, beside);

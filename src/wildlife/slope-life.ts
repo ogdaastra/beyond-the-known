@@ -254,7 +254,7 @@ export class SlopeLife implements GameSystem {
     const far = max(0.3, apart(from, visitor.position));
     for (const k of [0, 1, 2] as const)
       shove[k] = ((visitor.position[k] - from[k]) / far) * (visitor.craft ? 2 : 4.5);
-    this.senses.struck(visitor.craft);
+    this.senses.struck(visitor.craft, from, 'numb');
     for (let i = 0; i < 12; i++) {
       const a = i * 2.4;
       sea.stir('spark', from, [0.9 * sin(a), 0.6 * cos(i * 1.7), 0.9 * cos(a)], 0.035, 1.6);

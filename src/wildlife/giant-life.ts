@@ -539,7 +539,7 @@ export class GiantLife implements GameSystem {
     for (const k of [0, 1, 2] as const)
       shove[k] = ((visitor.position[k] - from[k]) / far) * hard * (visitor.craft ? 0.7 : 1);
     shove[1] = max(shove[1], 1.2);
-    this.senses.struck(visitor.craft);
+    this.senses.struck(visitor.craft, from, 'bite');
   }
 
   /** What both of those that keep their ground have in common. */

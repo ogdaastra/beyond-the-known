@@ -54,9 +54,9 @@ class Sleeve {
   constructor(
     private readonly arm: Arm,
     look: SuitLook,
+    material: Material,
   ) {
     const { mesh } = arm.model;
-    const material = mesh.material as Material;
     this.old = sorted(mesh.geometry);
     const shape = armShape(arm.side, look);
     this.fresh = sorted(shape);
@@ -149,6 +149,8 @@ export class Change {
   constructor(
     private readonly hands: Hands,
     private readonly look: SuitLook,
+    /** What the new sleeves are made of, the left one first. */
+    private readonly cloth: readonly [Material, Material],
     /** Puts the rest of the suit on. */
     private readonly rest: () => void,
     private readonly sound: (cue: string) => void,
@@ -158,8 +160,10 @@ export class Change {
   }
 
   private sew(): void {
-    const arm = this.hands.arms[this.sleeves.length];
-    if (arm) this.sleeves.push(new Sleeve(arm, this.look));
+    const { hands, sleeves, cloth, look } = this;
+    const i = sleeves.length;
+    const [arm, material] = [hands.arms[i], cloth[i]];
+    if (arm && material) sleeves.push(new Sleeve(arm, look, material));
   }
 
   /** Returns whether they are still at it. Whatever comes between leaves them dressed. */

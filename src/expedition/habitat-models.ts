@@ -26,6 +26,7 @@ import {
 } from './habitat-furniture';
 import { bell, daylight, mast, pod, turbine } from './habitat-outposts';
 import { floorAt, HATCH, shapeOf, STOREY } from './habitat-shapes';
+import { showerFitting } from './shower';
 
 type Triple = readonly [number, number, number];
 
@@ -794,7 +795,7 @@ export const passageLamps = (reach: number): Lamp[] => [
   { at: [reach * 0.55, 2.1, 0], colour: 0xffc98a, power: 1.05, reach: 1.1 },
   { at: [0, 1.9, 0], colour: 0xa8dfe9, power: 0.5, reach: 1 },
 ];
-const passageRoom = { min: [-9, 0, -1], max: [9, 2.38, 1] } as const;
+export const passageRoom = { min: [-9, 0, -1], max: [9, 2.38, 1] } as const;
 
 function corridor(): Parts {
   const { hull, cabin, glass } = passage(2, 1.2);
@@ -935,6 +936,7 @@ function airlock(): Parts {
   for (let i = 0; i < 6; i++)
     cabin.box(steel, [0.05, 0.02, 0.86], { at: [-0.36 + i * 0.145, 0.014, 0], grain: 0 });
   glow.box(0xffe2b4, [1.4, 0.03, 0.3], { at: [0, 2.36, 0], grain: 0 });
+  showerFitting(cabin, 'airlock');
   return {
     hull: hull.buildSmooth(0),
     cabin: cabin.bakeRoom(passageLamps(1.4), fill, passageRoom),

@@ -13,7 +13,7 @@ import { aloud } from './aloud';
 import { animals } from './animals';
 import { blended, faded, filtersOf } from './blend';
 import { body } from './body';
-import { byHand, mouthfuls } from './by-hand';
+import { byHand, mouthfuls, rinsing } from './by-hand';
 import { pressedFlat } from './flat';
 import { smallVoices } from './small-voices';
 import { decode, encode, fetched, loudness, peak, RATE } from './pcm';
@@ -37,7 +37,10 @@ const groups: Readonly<Record<string, readonly Source[]>> = {
 };
 const blends: Readonly<Record<string, readonly Blend[]>> = {
   animals: [...voices, ...smallVoices],
-  body: [...mask, ...plunge, ...swallow, ...held, ...aloud, ...mouthfuls, ...whistle],
+  body: [
+    ...[...mask, ...plunge, ...swallow, ...held],
+    ...[...aloud, ...mouthfuls, ...rinsing, ...whistle],
+  ],
   tools: [...machines, ...knocks],
   world: settles,
 };
