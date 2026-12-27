@@ -436,7 +436,7 @@ export function hearth(): Parts {
     const turn = (i / 12) * Math.PI * 2;
     f.tube(dark, 0.009, 0.009, 0.36, 6, {
       at: [Math.cos(turn) * 0.32, 0.73, -Math.sin(turn) * 0.32],
-      turn: [Math.sin(turn) * -0.24, 0, Math.cos(turn) * 0.24],
+      turn: [Math.sin(turn) * 0.24, 0, Math.cos(turn) * 0.24],
       grain: 0,
     });
   }

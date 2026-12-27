@@ -370,7 +370,7 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
             : null;
     if (why) {
       this.cue('denied');
-      this.notify(why);
+      this.refuse(why);
       return;
     }
     this.phase = 'leaving';

@@ -21,6 +21,7 @@ interface Craft {
 
 interface Flown {
   throttle: { asked: number };
+  phase: string;
 }
 
 interface Saved {
@@ -60,6 +61,11 @@ const throttle = (page: Page) =>
   page.evaluate(() => {
     const game = (window as Window & { __BTK__?: { vehicles?: Flown } }).__BTK__;
     return game?.vehicles?.throttle.asked;
+  });
+const phase = (page: Page) =>
+  page.evaluate(() => {
+    const game = (window as Window & { __BTK__?: { vehicles?: Flown } }).__BTK__;
+    return game?.vehicles?.phase;
   });
 
 test.beforeEach(async ({ page }) => {
@@ -146,7 +152,8 @@ test('a Manta is launched, fitted out, flown below, left, and found again', asyn
   const [x, , z] = await eye(page);
   expect(Math.hypot(x - lies.position[0], z - lies.position[2])).toBeGreaterThan(1);
   await page.keyboard.down('s');
-  await expect.poll(() => throttle(page)).toBe(0);
+  // It goes on through nothing without a stop, and into astern.
+  await expect.poll(() => throttle(page)).toBeLessThan(-0.1);
   await page.keyboard.up('s');
 
   // Continuing puts the pilot back in the seat, where the craft was.
@@ -266,7 +273,8 @@ test(
     await expect(prompt(page)).toContainText('Board the Manta', { timeout: 60000 });
     await page.keyboard.press('e');
     await expect.poll(async () => (await craft(page)).piloted, { timeout: 120000 }).toBe(true);
-    await expect(helm(page)).toContainText(/Leave the Manta|Dock/, { timeout: 180000 });
+    // Whoever has flown it for a while is told nothing any more, so this asks the craft itself.
+    await expect.poll(() => phase(page), { timeout: 180000 }).toBe('piloting');
     await page.keyboard.down('s');
     await page.waitForFunction(
       ([x, , z]) => {

@@ -873,9 +873,14 @@ function climbing(name: 'slope' | 'stairs'): Parts {
   }
   laid.box(0x75828a, [0.03, 0.14, 1.9], { at: [to, rise - 0.075, 0], grain: 0 });
   cabin.graft(laid, ([x, y, z]) => [x, y - up(x), z]);
-  if (steps)
+  if (steps) {
     for (const side of [-1, 1])
       cabin.box(dark, [to - from, 0.42, 0.05], { at: [(from + to) / 2, 0.06, side * 0.94] });
+    // Where the lining starts again its corners are round, and the steps under them are square.
+    const low = around.filter((angle) => Math.sin(angle) < 0.01);
+    for (const x of [from, to])
+      cabin.collar({ ...tube(x), square: 40 }, tube(x), low, () => 0x75828a, x === to ? -1 : 1);
+  }
   // Bars across a slope, close enough together to hold a boot.
   else
     for (let x = from + 0.12; x < to; x += 0.24)

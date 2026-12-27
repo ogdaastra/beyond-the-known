@@ -541,8 +541,13 @@ function cabin(): Forge {
   f.box(deep, [0.05, 0.82, 1.94], { at: [1.56, 0.82, 0], grain: 0 });
   f.panel(slate, [0.1, 0.24, 1.94], { at: [1.53, 1.14, 0], turn: [0, 0, -0.35], grain: 0 }, 0.03);
   f.panel(seal, [0.2, 0.32, 0.5], { at: [1.64, 1.31, 0], turn: [0, 0, -0.3], grain: 0 }, 0.04);
-  f.box(accent, [0.02, 0.018, 1.94], { at: [1.505, 1.265, 0], turn: [0, 0, -0.35], grain: 0 });
   for (const side of [-1, 1]) {
+    // It stops at the hood, or it would run across the screen.
+    f.box(accent, [0.02, 0.018, 0.72], {
+      at: [1.505, 1.265, side * 0.61],
+      turn: [0, 0, -0.35],
+      grain: 0,
+    });
     f.panel(
       deep,
       [0.03, 0.16, 0.42],

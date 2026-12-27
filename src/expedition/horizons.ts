@@ -888,7 +888,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       this.sing('ship_anchor_weigh');
     } else if (motion.speed > 2) {
       this.cue('denied');
-      this.notify('She has too much way on for the anchor. Slow her down first.');
+      this.refuse('She has too much way on for the anchor. Slow her down first.');
     } else if (motion.drop()) {
       this.course = null;
       vessel.course = null;
@@ -896,7 +896,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
       this.sing('ship_anchor_drop');
     } else {
       this.cue('denied');
-      this.notify('The bottom is too deep for the anchor here.');
+      this.refuse('The bottom is too deep for the anchor here.');
     }
     this.interactions.relabel();
   }
@@ -950,7 +950,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     const own = this.kit.ownDrive();
     if ((!cradle && !own) || !this.kit.swapDrive(cradle?.item ?? null, cradle?.charge)) {
       this.cue('denied');
-      if (cradle) this.notify('Clear some space in the pack first.');
+      if (cradle) this.refuse('Clear some space in the pack first.');
       return;
     }
     vessel.cradle = own ? { item: own.item, charge: own.charge } : null;
@@ -1059,9 +1059,10 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     if (exit === 'pool' && (motion.speed > AT_REST || deep > rated)) {
       this.cue('denied');
       if (deep > rated)
-        this.notify(
+        this.refuse(
           `Too deep to go out. The suit you wear can bear ${String(Math.round(rated))} metres.`,
         );
+      else this.refuse('Bring her to a stop first.');
       return;
     }
     this.exit = exit;

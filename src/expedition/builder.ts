@@ -304,7 +304,7 @@ export class Builder implements GameSystem {
   private barred(): boolean {
     if (!this.slipway.aboard?.()) return false;
     this.cue('denied');
-    this.services?.bus.emit('ui:notification', { kind: 'system', text: 'Step out first.' });
+    this.services?.bus.emit('ui:notification', { kind: 'answer', text: 'Step out first.' });
     return true;
   }
   /** Take it in hand, or say why not. Nothing else happens until they use it. */
