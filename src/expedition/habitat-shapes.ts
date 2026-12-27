@@ -67,6 +67,10 @@ export interface Shape {
   };
   /** Open water that a docked vehicle fills. Its nose meets the +X end of the module. */
   readonly berth?: Rect;
+  /** Metres from the edge of `inside` to the face of its walls. Left out, they are as thick as a room's. */
+  readonly wall?: number;
+  /** A seat or a shelf that small things can stand on, against slanting glass at its +X side. */
+  readonly ledge?: Rect & { readonly y: number };
   /** It lies on the floor, so people and furniture can stand on it. */
   readonly flat?: boolean;
 }
@@ -194,6 +198,7 @@ const shapes: Readonly<Record<string, Shape>> = {
     top: 2.7,
     inside: { x0: -2, x1: 2, z0: -1, z1: 1 },
     ceiling: 2.42,
+    wall: 0.03,
     ports: [
       { x: -2, y: 0, z: 0, side: 2 },
       { x: 2, y: 0, z: 0, side: 0 },
@@ -244,6 +249,7 @@ const shapes: Readonly<Record<string, Shape>> = {
     top: 2.9,
     inside: { x0: -1.5, x1: 1.3, z0: -1, z1: 1 },
     ceiling: 2.42,
+    wall: 0.03,
     ports: [{ x: -1.5, y: 0, z: 0, side: 2 }],
     bays: [],
     berth: { x0: 1.6, x1: 7, z0: -2.6, z1: 2.6 },
@@ -254,6 +260,8 @@ const shapes: Readonly<Record<string, Shape>> = {
     top: 2.9,
     inside: { x0: -1, x1: 0.9, z0: -1.45, z1: 1.45 },
     ceiling: 2.44,
+    wall: 0.03,
+    ledge: { x0: 0.27, x1: 1.03, z0: -1.1, z1: 1.1, y: 0.42 },
     ports: [{ x: -1, y: 0, z: 0, side: 2 }],
     bays: [],
   },
