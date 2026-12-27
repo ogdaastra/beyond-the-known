@@ -2,11 +2,14 @@ import { Vector3 } from 'three';
 import type { MovementMode, Vec2, Vec3 } from '../contracts';
 import { LAP, type PlayerMotion } from './momentum';
 import { Respiration, type Lungs } from './respiration';
-import { clamp, ease, Spring, turnTo } from './springs';
+import { chance, clamp, ease, mix, Spring, turnTo } from './springs';
 import { kickOf, pullOf } from './strokes';
 
 /** Metres per second at which somebody comes down who gets out of something. */
 const STEP_DOWN = 3.2;
+/** Seconds of standing on both legs, and then on either one before it is the turn of the other. */
+const EVENLY = 5;
+const LEANS_FOR = [9, 26] as const;
 
 /** What the body is doing. The hands, the legs, the eyes, the glass and the sounds all follow it. */
 export interface BodyMotion {
@@ -59,6 +62,17 @@ export interface BodyMotion {
   /** Palms that have come down on a wall since the start, and how hard the last one did. */
   touches: number;
   touch: number;
+  /** Which leg somebody stands on who stands about: -1 is all on the left one, and 1 on the right. */
+  weight: number;
+  /** How far land sways for somebody fresh from the sea, aside and up. About 1 at the most. */
+  readonly sea: { aside: number; up: number };
+  /** Something heavy on their arms, and the sea in their suit once they are out of it, from 0 to 1. */
+  load: number;
+  sodden: number;
+  /** How much of that still drips off them, which goes on for longer than they feel it. */
+  runs: number;
+  /** How far their knees give while they lift, from 0 to 1. */
+  dip: number;
 }
 
 /** Metres from one foot to the next at this many metres a second. */
@@ -114,6 +128,12 @@ export class Body {
     tip: 0,
     touches: 0,
     touch: 0,
+    weight: 0,
+    sea: { aside: 0, up: 0 },
+    load: 0,
+    sodden: 0,
+    runs: 0,
+    dip: 0,
   };
   private readonly breathing = new Respiration();
   private readonly last: [number, number, number] = [0, 0, 0];
@@ -124,6 +144,11 @@ export class Body {
   private fall = 0;
   private stood = 0;
   private caught = 0;
+  /** The leg that they have been on, for how much longer, and how many times they have changed. */
+  private leg = 0;
+  private bears = 0;
+  private shifts = 0;
+  private readonly weight = new Spring();
   private readonly spin = new Spring();
   private readonly nod = new Spring();
   /** Metres covered since the last frame, unless they were put down somewhere else. */
@@ -177,6 +202,7 @@ export class Body {
       motion.gait += flat / (2 * stepAt(level));
       motion.steps += Math.floor(motion.gait * 2) - before;
     } else this.stood += dt;
+    this.settle(dt, mode === 'walking' && !still && !going);
 
     // Arms and legs in the water.
     const wish = own?.wish ?? ([0, 0, 0] as const);
@@ -213,7 +239,8 @@ export class Body {
           : swims
             ? 0.7 * hard
             : 0.55 * labour + (going ? 0.12 : 0);
-    this.breathing.advance(dt, work, lungs);
+    const weight = 0.6 * motion.load + 0.5 * motion.sodden;
+    this.breathing.advance(dt, Math.min(1, work + weight), lungs);
     motion.fill = this.breathing.fill;
     motion.out = this.breathing.out;
     motion.effort = this.breathing.effort;
@@ -226,13 +253,25 @@ export class Body {
     this.known = true;
   }
 
+  /** Nobody stands on both legs for long. They go from the one to the other every now and then. */
+  private settle(dt: number, stands: boolean): void {
+    if (!stands || this.stood < EVENLY) this.leg = this.bears = 0;
+    else if ((this.bears -= dt) <= 0) {
+      const next = chance(++this.shifts, 53);
+      this.leg = (this.leg > 0 || (!this.leg && next < 0.5) ? -1 : 1) * mix(0.6, 1, next);
+      this.bears = mix(...LEANS_FOR, chance(this.shifts, 59));
+    }
+    this.motion.weight = this.weight.step(dt, this.leg, stands ? 2.4 : 7);
+  }
+
   /** Sat in a vehicle, which does all the moving. */
   ride(): void {
     const { motion } = this;
     motion.mode = 'piloting';
     motion.speed = motion.rise = motion.landed = motion.stroke = motion.pull = motion.kick = 0;
     motion.pace = motion.climb = motion.spin = motion.nod = motion.reach = motion.wet = 0;
-    motion.aside = 0;
+    motion.aside = motion.weight = motion.load = motion.sodden = motion.dip = 0;
+    this.weight.set(0);
     motion.struck = false;
     motion.wipe = null;
     this.forget();

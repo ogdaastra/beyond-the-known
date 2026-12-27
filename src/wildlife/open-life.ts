@@ -17,6 +17,7 @@ import { Burble, IN_REACH } from './burble';
 import type { Caller, Visit } from './caller';
 import { AT_ONCE, footing } from '../core/walls';
 import { Cast, type Part } from './cast';
+import type { Familiar } from './familiar';
 import { Falls, SCRAPS } from './falls';
 import type { Herd } from './herd';
 import { chance, flat, type Footing } from './land';
@@ -183,21 +184,37 @@ export class OpenLife implements GameSystem {
     if (!cast || !services || !grounds.length) return;
     if (habit === 'blooms') this.bloom = new Bloom(services.render, grounds);
     let total = 0;
+    /** One that will know the explorer as well as all others of its kind around there do. */
+    const local = <T extends { familiar: Familiar }>(one: T, at: Vec3): T => {
+      one.familiar = this.living.familiars.of(habit, at);
+      return one;
+    };
     grounds.forEach((ground, n) => {
       const seed = n * 1.9 + 0.7;
-      if (habit === 'mows_beds') this.pastures.push(new Pasture(ground, seed));
+      const { at } = ground;
+      if (habit === 'mows_beds') this.pastures.push(local(new Pasture(ground, seed), at));
       if (habit === 'drives_shoals') this.packs.push(new Pack(ground, seed));
-      if (habit === 'stops_dead') this.folding.push(new Folding(ground, seed));
-      if (habit === 'rises_at_dusk') this.rising.push(new Rising(ground, seed));
+      if (habit === 'stops_dead') {
+        const one = new Folding(ground, seed);
+        local(one.shoal, at);
+        this.folding.push(one);
+      }
+      if (habit === 'rises_at_dusk') {
+        const one = new Rising(ground, seed);
+        local(one.shoal, at);
+        this.rising.push(one);
+      }
       if (habit === 'hears_all') {
-        const [, y] = ground.at;
-        this.hearing.push(new Hearing(ground, seed, y < UNDERSEA ? UNDERSEA : y + ROOM));
+        const [, y] = at;
+        const one = new Hearing(ground, seed, y < UNDERSEA ? UNDERSEA : y + ROOM);
+        local(one.shoal, at);
+        this.hearing.push(one);
       }
       for (let i = 0; i < ground.count; i++, total++) {
-        if (habit === 'clears_falls') this.pickers.push(new Picker(ground, total));
+        if (habit === 'clears_falls') this.pickers.push(local(new Picker(ground, total), at));
         if (habit === 'asks_for_touch')
           this.burbles.push(new Burble(ground, total, this.bonds.of(total)));
-        if (habit === 'keeps_step') this.tagalongs.push(new Tagalong(ground, total));
+        if (habit === 'keeps_step') this.tagalongs.push(local(new Tagalong(ground, total), at));
       }
     });
     if (habit !== 'blooms') {

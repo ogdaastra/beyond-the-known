@@ -28,9 +28,13 @@ export type SaveSectionKey =
   | 'dreams'
   | 'bonds'
   | 'repertoire'
+  | 'familiars'
+  | 'lost'
   | 'photos'
   | 'roof_air'
-  | 'suits';
+  | 'suits'
+  | 'handprints'
+  | 'swum';
 
 export interface SaveSection {
   readonly version: number;

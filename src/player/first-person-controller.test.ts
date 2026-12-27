@@ -687,3 +687,20 @@ it('goes where something that they hold on to takes them, looks round freely, an
   frame(30);
   expect(controller.movementMode).toBe('walking');
 });
+
+it('is slower on foot under something heavy, and jumps as far as ever', () => {
+  let burden = 1;
+  const { held, feet, frame } = setup({ burden: () => burden });
+  held.add('move_forward');
+  frame(60);
+  const far = () => {
+    const from = feet[2];
+    frame(60);
+    return Math.abs(feet[2] - from);
+  };
+  const free = far();
+  burden = 0.8;
+  frame(30);
+  const loaded = far();
+  expect(loaded / free).toBeCloseTo(0.8, 1);
+});

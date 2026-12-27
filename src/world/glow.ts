@@ -129,3 +129,17 @@ export function glowing({
   return Object.assign(material, { power });
 }
 export type Glowing = ReturnType<typeof glowing>;
+
+/** The same clock for whatever else goes by that wave of light. `glowWaved` says how far it is up. */
+export const waving = {
+  uniforms: { glowClock: clock, glowCalm: calm, glowSteady: steady, glowStrength: strength },
+  head: `
+    uniform float glowClock, glowCalm, glowSteady, glowStrength;
+    float glowWaved(vec3 at, float late) {
+      float t = fract((glowClock - late - distance(at, vec3(${heart
+        .map((v) => v.toFixed(1))
+        .join(', ')})) / 46.0) / ${SWELL.toFixed(1)});
+      float wave = smoothstep(0.0, 0.09, t) * exp(-3.4 * max(0.0, t - 0.09));
+      return mix(mix(wave, 0.3, glowCalm), 0.46, glowSteady);
+    }`,
+} as const;

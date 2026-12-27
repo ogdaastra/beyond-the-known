@@ -34,7 +34,7 @@ export const MIDDLE = 20;
 const JOINTS = 21;
 
 /** Where each finger starts from the middle of the palm, and the length of its three bones. */
-const digits = [
+export const digits = [
   { at: [-4.5, 31, -43], long: [45, 26, 23], stout: 1, fan: 0.15 },
   { at: [-6.5, 10.5, -46], long: [49, 30, 24], stout: 1.03, fan: 0.045 },
   { at: [-5.5, -9.5, -42], long: [46, 28, 24], stout: 0.97, fan: -0.07 },

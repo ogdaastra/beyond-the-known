@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { Familiar } from './familiar';
 import { chance, settle } from './land';
 import { apart, clamp, lit, type Sea } from './sea';
 
@@ -27,6 +28,8 @@ export class Hangfire {
   lit = 1;
   /** Set for one frame, when a good many of them have gone out or have come back. */
   act: 'out' | 'back' | null = null;
+  /** What they make of the explorer. Whoever looks after them may know better. */
+  familiar = new Familiar();
   private still = 0;
   private dark = false;
 
@@ -68,15 +71,18 @@ export class Hangfire {
     this.far = Infinity;
     const pace = hypot(...visitor.velocity);
     this.still = pace < 0.4 && visitor.noise < 0.2 ? this.still + dt : 0;
-    const reach = this.still > STILL ? 0 : pace > 1.7 || visitor.noise > 0.3 ? HASTE : CALM;
+    const { known } = this.familiar;
+    const minds = this.still > STILL ? 0 : pace > 1.7 || visitor.noise > 0.3 ? HASTE : CALM;
+    const reach = minds * (1 - 0.6 * known);
     let on = 0;
     for (const one of clumps) {
       const low: Vec3 = [one.at[0], one.at[1] - 1.4 * one.size, one.at[2]];
       const off = apart(low, eye);
       this.far = Math.min(this.far, off);
+      this.familiar.meets(off);
       const near = visitor.under ? apart(low, visitor.position) : Infinity;
       // A lamp held on it is as bad as somebody right underneath.
-      if (near < reach || (reach > 0 && lit(lamps, low) > 0.3))
+      if (near < reach || (reach > 0 && lit(lamps, low) > 0.3 + 0.5 * known))
         one.hush = 1.2 + max(0, HASTE - near) * 0.22;
       else one.hush = max(0, one.hush - dt);
       const dark = one.hush > 0;

@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { Familiar } from './familiar';
 import { away, felt, within, type Hull } from './neighbours';
 import type { Point } from './round';
 import { apart, clamp, Rover, type Lamp, type Sea } from './sea';
@@ -13,6 +14,9 @@ const PATIENCE = 75;
 const BORED = 35;
 /** Faster than this and it cannot keep up, and does not want to. */
 const FAST = 6.2;
+/** How well it has to know somebody to do all this for them without a hull, and from how far off. */
+const KNOWS = 0.35;
+const SPOTS = 16;
 
 /**
  * Comes to look at anything with a hull. It swims in beside it, keeps pace, and puts its three eyes
@@ -31,6 +35,12 @@ export class Sidler {
   partner: { readonly with: Sidler; readonly first: boolean } | null = null;
   /** The ground under its home has loaded. */
   seated = false;
+  /** What it makes of the explorer. Whoever looks after it may know better. */
+  familiar = new Familiar();
+  /** Somebody that it knows is as good as a hull. */
+  private readonly friend: { -readonly [K in keyof Hull]: Hull[K] } = {
+    ...{ id: -1, position: [0, 0, 0], velocity: [0, 0, 0], reach: 1, speed: 0, noise: 0 },
+  };
   private startle = 0;
   private interest = PATIENCE;
   /** How far round a hull it has got. */
@@ -83,19 +93,21 @@ export class Sidler {
       this.seated = true;
     }
     this.startle = Math.max(0, this.startle - dt);
-    const hull = this.nearest(around.hulls, p);
+    const { known } = this.familiar;
+    if (visitor.near) this.familiar.meets(apart(p, visitor.position));
+    const hull = this.nearest(around.hulls, p) ?? this.somebody(sea, p);
     const hunter = within(p, around.hunters, 2) ?? within(p, around.giants, 3);
 
     if (
       hull &&
-      (hull.noise > 0.75 || hull.speed > FAST) &&
+      (hull.noise > 0.75 + 0.2 * known || hull.speed > FAST) &&
       apart(p, hull.position) < hull.reach + 5
     )
       this.bolt(hull.position, 6 + (seed % 3));
     else if (
       visitor.near &&
       !visitor.craft &&
-      visitor.speed > 3.4 &&
+      visitor.speed > 3.4 + 1.4 * known &&
       apart(p, visitor.position) < 4
     )
       this.bolt(visitor.position, 5);
@@ -141,7 +153,7 @@ export class Sidler {
         this.mood = 'beside';
         this.cry = 'ask';
       } else if (!close) this.mood = 'coming';
-      if (close) this.interest -= dt;
+      if (close) this.interest -= dt * (1 - 0.5 * known);
       if (this.interest <= 0) this.interest = -BORED;
       // A slow walk round it, stopping at whatever it finds. Each keeps to its own side.
       const pause = Math.sin(sea.time * 0.23 + seed * 1.9) > 0.2 ? 0 : 1;
@@ -193,6 +205,18 @@ export class Sidler {
     this.glow += (glow - this.glow) * ease;
     this.spread += (spread - this.spread) * ease;
     rover.stroke(dt, 2.6, 3);
+  }
+
+  /** The explorer themselves, for one that knows them, or null. */
+  private somebody({ visitor }: Sea, p: Vec3): Hull | null {
+    if (!visitor.near || visitor.craft || this.familiar.known < KNOWS) return null;
+    if (visitor.speed > 3 || apart(p, visitor.position) > SPOTS) return null;
+    const { friend } = this;
+    friend.position = visitor.position;
+    friend.velocity = visitor.velocity;
+    friend.speed = visitor.speed;
+    friend.noise = visitor.noise;
+    return friend;
   }
 
   private nearest(hulls: readonly Hull[], p: Vec3): Hull | null {

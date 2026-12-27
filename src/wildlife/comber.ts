@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { Familiar } from './familiar';
 import { chance, flat, settle, Walker, type Footing, type Ground } from './land';
 import type { Point } from './round';
 
@@ -24,6 +25,8 @@ export class Comber {
   /** Set for one frame, when somebody sends it under. */
   hid = false;
   seated = false;
+  /** What it makes of the explorer. Whoever looks after it may know better. */
+  familiar = new Familiar();
   private wait = 0;
   private owed: number;
   private readonly goal: Point = [0, 0, 0];
@@ -58,7 +61,9 @@ export class Comber {
     const p = walker.position;
     this.wait -= dt;
     const near = max(flat(p, eye), Math.abs(p[1] - eye[1]) - 1.5);
-    if (near < 2.2 + 1.1 * min(4, haste) && haste > 1.1) {
+    const { known } = this.familiar;
+    this.familiar.meets(near);
+    if (near < (2.2 + 1.1 * min(4, haste)) * (1 - 0.6 * known) && haste > 1.1 + 1.3 * known) {
       if (this.mood !== 'hiding') this.hid = true;
       this.mood = 'hiding';
       this.wait = 4 + 3 * chance(index);

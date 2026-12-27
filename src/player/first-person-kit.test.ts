@@ -24,9 +24,13 @@ import { TypedEventBus } from '../core/event-bus';
 import type { Picture, Sheet } from './bracelet';
 import { makeFieldKit } from './field-kit';
 import { FirstPersonKit, type HandWork } from './first-person-kit';
+import { habits } from './habits';
 import { blank, gripped } from './pose';
 
 const FRAME = 1 / 60;
+/** Something for both hands. */
+const boulder = { root: new Object3D(), half: 0.16, low: 0.03, ready: true };
+boulder.root.name = 'boulder';
 
 function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
   const scene = new Scene(),
@@ -50,6 +54,7 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     },
     feet: [0, 0, 0] as [number, number, number],
     solid: null as Vec3 | null,
+    slope: [0, 0, 1] as Vec3,
     handles: null as Handles | null,
     door: null as number | null,
     /** Metres of water over their feet. */
@@ -62,6 +67,9 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     lowered: false,
     glare: 0,
     winces: 0,
+    afloat: 0,
+    fear: 0,
+    heard: [] as string[],
   };
   const kit = new FirstPersonKit({
     movement: () => state.mode,
@@ -72,12 +80,22 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     handles: () => state.handles,
     door: () => state.door,
     find: () => ({ shape: 'stone', tint: '#ff0000' }),
+    heavy: {
+      sample: new Object3D(),
+      get: (item) => (item === 'itm_boulder' ? boulder : null),
+    },
     suit: () => state.suit,
     stroked: () => state.stroked,
     bare: () => state.bare,
     lowered: () => state.lowered,
     sun: () => ({ way: [0, 0.1, -1], glare: state.glare }),
     winces: () => state.winces++,
+    sound: (cue) => state.heard.push(cue),
+    around: () => ({
+      ...{ afloat: state.afloat, wave: null, walled: false, rain: 0, dusk: null },
+      fear: state.fear,
+      carries: () => true,
+    }),
     ...(createKit && { createKit }),
     ...(picture && {
       senses: {
@@ -100,7 +118,7 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
       raycast: () =>
         state.solid && {
           point: state.solid,
-          normal: [0, 0, 1],
+          normal: state.slope,
           distance: 1,
           group: 'static',
           entity: null,
@@ -740,7 +758,7 @@ it('delegates cleanup to the injected kit after detaching it', () => {
     model.dispose();
   });
   const { kit, scene } = mount(() => ({ ...model, dispose }));
-  expect(scene.children).toEqual([model.root]);
+  expect(scene.children).toContain(model.root);
   kit.dispose();
   kit.dispose();
   expect(dispose).toHaveBeenCalledOnce();
@@ -866,4 +884,185 @@ it('keeps the drive until the mask is on, and never shows it without hands on it
   run(1, watch);
   expect(foreground.getObjectByName('drive')).toBeUndefined();
   expect(apart).toBeLessThan(0.45);
+});
+
+it('leaves what it does for no reason as soon as somebody looks round or presses anything', () => {
+  const { kit, held, state, camera, at, run } = mount();
+  run(1);
+  const rest = at('left-hand');
+  const ends = [
+    () => held.add('move_forward'),
+    () => (camera.rotation.y += 0.01),
+    () => (state.mode = 'crouching'),
+  ];
+  for (const end of ends) {
+    expect(kit.fidget(habits.rain)).toBe(true);
+    run(1.4);
+    expect(at('left-hand').distanceTo(rest)).toBeGreaterThan(0.12);
+    const heard = state.heard.length;
+    expect(heard).toBeGreaterThan(0);
+    run(0.7, end);
+    held.clear();
+    state.mode = 'walking';
+    run(0.6);
+    expect(at('left-hand').distanceTo(rest)).toBeLessThan(0.06);
+    // What it would have been heard doing later is not heard either.
+    run(3);
+    expect(state.heard).toHaveLength(heard);
+  }
+  // And it never keeps a hand from what somebody wants it for.
+  expect(kit.fidget(habits.rain)).toBe(true);
+  run(0.5);
+  expect(kit.flinch()).toBe(true);
+  state.reduced = true;
+  run(0.1);
+  expect(kit.fidget(habits.rain)).toBe(false);
+});
+
+it('throws what they found straight up, whichever way they look', () => {
+  const { kit, bus, camera, held, at, run, shown } = mount();
+  camera.rotation.x = -0.6;
+  run(0.5);
+  bus.emit('inventory:changed', {
+    ...{ item: itemId('itm_pebble'), delta: 1, total: 1, reason: 'gathered' },
+  });
+  // Not that they do something else first.
+  held.add('crouch');
+  run(3);
+  held.clear();
+  expect(kit.fidget(habits.toss)).toBe(true);
+  let high = 0;
+  const up = new Vector3(0, 1, 0).applyQuaternion(camera.quaternion.clone().invert());
+  run(1.3, () => {
+    if (!shown('held-find')) return;
+    const off = at('held-find').sub(at('left-hand'));
+    const along = off.dot(up);
+    if (along < 0.1) return;
+    high = Math.max(high, along);
+    expect(off.addScaledVector(up, -along).length()).toBeLessThan(0.06);
+  });
+  expect(high).toBeGreaterThan(0.15);
+});
+
+it('sways land for somebody who comes out of the sea, and not with reduced motion', () => {
+  const { kit, state, run } = mount();
+  let most = 0;
+  const watch = () => (most = Math.max(most, Math.abs(kit.motion.sea.aside)));
+  Object.assign(state, { mode: 'swimming', afloat: 1 });
+  // Nobody has the time to swim for that long here.
+  for (let i = 0; i < 500; i++) kit.update(1);
+  run(0.1, watch);
+  expect(most).toBe(0);
+  Object.assign(state, { mode: 'walking', afloat: 0 });
+  run(12, watch);
+  expect(most).toBeGreaterThan(0.2);
+  state.reduced = true;
+  run(0.1);
+  expect(Math.abs(kit.motion.sea.aside)).toBe(0);
+});
+
+const gathers = (bus: TypedEventBus, ...items: string[]) => {
+  for (const item of items)
+    bus.emit('inventory:changed', {
+      ...{ item: itemId(item), delta: 1, total: 1, reason: 'gathered' },
+    });
+};
+
+it('takes something heavy with both hands, and is slower for as long as that lasts', () => {
+  const { kit, bus, at, run, shown } = mount();
+  const cues: string[] = [];
+  bus.on('audio:cue', ({ cue }) => cues.push(cue));
+  run(0.5);
+  // Of several things at once, the heavy one is what they notice.
+  gathers(bus, 'itm_pebble', 'itm_boulder', 'itm_pebble');
+  let [seen, least, dip] = [0, 1, 0];
+  run(3.4, () => {
+    least = Math.min(least, kit.burden);
+    dip = Math.max(dip, kit.motion.dip);
+    if (!shown('boulder')) return;
+    seen++;
+    const [left, right, thing] = [at('left-hand'), at('right-hand'), at('boulder')];
+    expect(thing.distanceTo(left.add(right).multiplyScalar(0.5))).toBeLessThan(0.06);
+    expect(shown('held-find')).toBe(false);
+  });
+  expect(seen * FRAME).toBeGreaterThan(1.8);
+  expect(least).toBeLessThan(0.85);
+  expect(least).toBeGreaterThanOrEqual(0.74);
+  expect(dip).toBeGreaterThan(0.8);
+  expect(cues.filter((cue) => cue.startsWith('heft'))).toEqual(['heft_lift', 'heft_set']);
+  run(1.5);
+  expect(shown('boulder')).toBe(false);
+  expect(kit.burden).toBeGreaterThan(0.99);
+});
+
+it('lets the heavy thing go for whatever matters more', () => {
+  const { kit, bus, state, run, shown } = mount();
+  run(0.5);
+  gathers(bus, 'itm_boulder');
+  run(1.2);
+  expect(shown('boulder')).toBe(true);
+  expect(kit.flinch()).toBe(true);
+  run(0.4);
+  expect(shown('boulder')).toBe(false);
+  run(3);
+  // Nobody who is afraid for their life stops to lift anything.
+  state.fear = 0.8;
+  gathers(bus, 'itm_boulder');
+  let [heavy, small] = [0, 0];
+  run(1.6, () => {
+    heavy += Number(shown('boulder'));
+    small += Number(shown('held-find'));
+  });
+  expect(heavy).toBe(0);
+  expect(small).toBeGreaterThan(20);
+  expect(kit.burden).toBeGreaterThan(0.99);
+});
+
+it('only lets something heavy be heard with reduced motion', () => {
+  const { kit, bus, state, at, run, shown } = mount();
+  const cues: string[] = [];
+  bus.on('audio:cue', ({ cue }) => cues.push(cue));
+  state.reduced = true;
+  run(0.2);
+  const hand = at('left-hand');
+  gathers(bus, 'itm_boulder');
+  run(1.5, () => {
+    expect(shown('boulder')).toBe(false);
+    expect(kit.burden).toBe(1);
+  });
+  expect(at('left-hand').distanceTo(hand)).toBeLessThan(1e-6);
+  expect(cues).toEqual(['heft_set']);
+});
+
+it('is heavy out of the sea, drips, and leaves wet boots behind that dry', () => {
+  const { kit, state, camera, scene, run, shown } = mount();
+  const prints = scene.getObjectByName('wet-prints');
+  state.mode = 'swimming';
+  state.water = 1.5;
+  run(7);
+  expect(kit.motion.sodden).toBeLessThan(0.02);
+  expect(kit.burden).toBe(1);
+  expect(shown('drips')).toBe(false);
+  state.mode = 'walking';
+  state.water = 0;
+  state.solid = [0, 1, 0];
+  state.slope = [0, 1, 0];
+  let [heavy, drips] = [0, 0];
+  const walk = () => {
+    camera.position.z -= 2.8 * FRAME;
+    heavy = Math.max(heavy, kit.motion.sodden);
+    drips += Number(shown('drips'));
+  };
+  run(2.5, walk);
+  expect(heavy).toBeGreaterThan(0.5);
+  expect(kit.burden).toBeLessThan(0.95);
+  expect(kit.burden).toBeGreaterThan(0.8);
+  expect(drips).toBeGreaterThan(60);
+  expect(prints?.visible).toBe(true);
+  run(12, walk);
+  expect(kit.burden).toBeGreaterThan(0.98);
+  run(60);
+  expect(shown('drips')).toBe(false);
+  run(60);
+  expect(prints?.visible).toBe(false);
 });

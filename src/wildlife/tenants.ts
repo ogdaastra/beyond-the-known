@@ -126,6 +126,7 @@ export class Tenants implements GameSystem {
     const kin = this.kin(swim, schools);
     if (!kin) return null;
     const seed = 1000 + 7 * this.lots++;
+    const familiar = living.familiars.of(kin.habit, swim);
     const count = Math.min(SCHOOL, kin.ground.count);
     const ground: Ground = { at: swim, radius: 1.6, count };
     const join = <T>(list: T[], one: T, shoal: Shoal): School => {
@@ -138,13 +139,16 @@ export class Tenants implements GameSystem {
     };
     if (kin.habit === 'shoals') {
       const shoal = new Shoal([...swim], ground.radius, count, seed);
+      shoal.familiar = familiar;
       return join(living.shoals, shoal, shoal);
     }
     if (kin.habit === 'stops_dead') {
       const one = new Folding(ground, seed);
+      one.shoal.familiar = familiar;
       return join(open.folding, one, one.shoal);
     }
     const one = new Hearing(ground, seed, swim[1] + ROOM);
+    one.shoal.familiar = familiar;
     return join(open.hearing, one, one.shoal);
   }
 
@@ -181,6 +185,7 @@ export class Tenants implements GameSystem {
       }
       if (!fresh && apart(next.at, eye) < NOTICED) continue;
       const walker = new Picker({ ...next, count: 1 }, 1000 + this.lots++, next.land);
+      walker.familiar = this.living.familiars.of('clears_falls', next.at);
       walkers.push(walker);
       open.pickers.push(walker);
     }

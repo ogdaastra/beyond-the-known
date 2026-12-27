@@ -267,7 +267,7 @@ export const components: Models = {
         s.box(ivory, [1.7, 1, 0.06], [2, -2.2, 0.48]);
         s.box(orange, [1.7, 0.24, 0.08], [2, -1.85, 0.48]);
       });
-      s.box(dark, [9, 0.8, 3.2], [0, 0.4, 0.4], undefined, 0.3);
+      s.part('stand', () => s.box(dark, [9, 0.8, 3.2], [0, 0.4, 0.4], undefined, 0.3));
     },
   ],
   itm_seal_paste: [
@@ -334,10 +334,12 @@ export const components: Models = {
         s.round(48, () => s.box(brass, [0.16, 0.8, 0.14], [0, 0, 4], undefined, 0.04));
         s.round(3, () => s.box(dark, [0.7, 0.3, 0.8], [0, 0.85, 3.4], undefined, 0.1));
       });
-      s.rod(steel, 0.34, 1.4, [0, 1.2, 0]);
-      s.rod(navy, [2.6, 2.1], 0.7, [0, 0.4, 0], undefined, 0.2);
-      s.ring(orange, 2.2, 0.09, [0, 0.72, 0]);
-      s.screw(brass, 0.4, [0, 1.35, 0.5]);
+      s.part('stand', () => {
+        s.rod(steel, 0.34, 1.4, [0, 1.2, 0]);
+        s.rod(navy, [2.6, 2.1], 0.7, [0, 0.4, 0], undefined, 0.2);
+        s.ring(orange, 2.2, 0.09, [0, 0.72, 0]);
+        s.screw(brass, 0.4, [0, 1.35, 0.5]);
+      });
     },
   ],
   itm_signal_board: [
@@ -462,7 +464,7 @@ export const components: Models = {
             [s.chance(-2.5, 2.5), s.chance(-2.5, 2.5), -1.25],
           );
       });
-      s.box(dark, [5.4, 0.9, 3], [0, 0.45, 0], [0, 0.42, 0], 0.28);
+      s.part('stand', () => s.box(dark, [5.4, 0.9, 3], [0, 0.45, 0], [0, 0.42, 0], 0.28));
     },
   ],
   itm_rock_wool: [
@@ -548,9 +550,11 @@ export const components: Models = {
         [2.6, 1.1, 1.6],
         [3.6, 0.9, 1.4],
       ]);
-      s.box(ivory, [8.6, 1, 4], [0, 0.5, 0.2], undefined, 0.35);
-      s.both(() => s.rod(brass, 0.55, 0.7, [3.6, 1.1, 1.3]));
-      s.box(orange, [3, 0.3, 0.1], [0, 0.5, 2.2]);
+      s.part('stand', () => {
+        s.box(ivory, [8.6, 1, 4], [0, 0.5, 0.2], undefined, 0.35);
+        s.both(() => s.rod(brass, 0.55, 0.7, [3.6, 1.1, 1.3]));
+        s.box(orange, [3, 0.3, 0.1], [0, 0.5, 2.2]);
+      });
     },
   ],
   itm_timing_ring: [
@@ -609,8 +613,10 @@ export const components: Models = {
         });
         s.rod(brass, 1.35, 0.9, [4.6, 1, 0]);
       });
-      s.box(navy, [12, 1, 3.6], [0, 0.5, 0], undefined, 0.35);
-      s.box(light(0xc9b3ff, 1), [2.2, 0.24, 0.1], [0, 0.55, 1.82]);
+      s.part('stand', () => {
+        s.box(navy, [12, 1, 3.6], [0, 0.5, 0], undefined, 0.35);
+        s.box(light(0xc9b3ff, 1), [2.2, 0.24, 0.1], [0, 0.55, 1.82]);
+      });
     },
   ],
   itm_clear_membrane: [
@@ -642,7 +648,7 @@ export const components: Models = {
         s.box(brass, [1.3, 0.8, 0.9], [0, -0.2, -4.8]);
         s.screw(brass, 0.42, [0, -0.2, -5.6], [0, PI, 0]);
       });
-      s.box(dark, [5, 0.7, 2.8], [0, 0.35, 0.2], undefined, 0.25);
+      s.part('stand', () => s.box(dark, [5, 0.7, 2.8], [0, 0.35, 0.2], undefined, 0.25));
     },
   ],
   itm_iron_slate: [

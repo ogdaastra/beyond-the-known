@@ -93,6 +93,10 @@ export class Feeling implements GameSystem {
         else if (cue === 'trap_pry') rumble.tap({ low: 0.2, high: 0.4, long: 0.06 });
         else if (cue === 'trap_strain')
           rumble.tap({ low: 0.45, high: 0.12, long: 0.4, swells: true });
+        // It gets heavier the further it comes off the ground, and then it is on their back.
+        else if (cue.startsWith('heft_lift'))
+          rumble.tap({ low: 0.5, high: 0.1, long: 0.75, swells: true });
+        else if (cue === 'heft_set') rumble.tap({ low: 0.5, high: 0.2, long: 0.13, wait: 0.2 });
       }),
       services.bus.on('weather:thunder', ({ distance }) => {
         const close = max(0, 1 - 1.6 * distance);
@@ -179,9 +183,12 @@ export class Feeling implements GameSystem {
     const { steps, pulls, holds, touches } = motion;
     const now = { steps, pulls, holds, touches };
     if (known) {
-      const { run, wet } = motion;
+      const { run, wet, load, sodden } = motion;
       if (steps > counts.steps && wet < 0.5)
-        rumble.tap({ low: 0.13 + 0.14 * run, high: 0.09 + 0.09 * run, long: 0.08 });
+        rumble.tap({
+          ...{ low: 0.13 + 0.14 * run + 0.16 * Math.max(load, sodden), high: 0.09 + 0.09 * run },
+          long: 0.08 + 0.05 * Math.max(load, sodden),
+        });
       // The water leans on their palms for as long as the pull lasts.
       if (pulls > counts.pulls) rumble.tap({ low: 0.12, high: 0.05, long: 0.42, swells: true });
       if (holds > counts.holds) rumble.tap({ low: 0.1, high: 0.26, long: 0.06 });
