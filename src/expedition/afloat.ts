@@ -2,6 +2,7 @@ import { Euler, Quaternion, Vector3 } from 'three';
 
 import type { ColliderHandle, PhysicsService, SeaWaves, Vec3 } from '../contracts';
 import { STILL_WATER } from '../core';
+import { carried } from './bedrock';
 
 const { atan2, cos, exp, hypot, max, min, sin } = Math;
 const smooth = (value: number, from: number, to: number) => {
@@ -31,7 +32,8 @@ export const rides = (depth: number): number =>
 
 /**
  * What the waves do to a hull whose middle would be here in calm water. It is carried by the water
- * under its ends and wings, so a wave shorter than the hull does not throw it about.
+ * under its ends and wings, so a wave shorter than the hull does not throw it about. Where the bed
+ * or a roof is known, it goes no further than to that.
  */
 export function lieOn(
   waves: SeaWaves | undefined,
@@ -39,6 +41,7 @@ export function lieOn(
   heading: number,
   still: boolean,
   out: Lying,
+  physics?: PhysicsService,
 ): Lying {
   out.rise = out.nod = out.list = 0;
   const share = rides(-y);
@@ -47,6 +50,7 @@ export function lieOn(
   const over = (right: number, back: number) =>
     waves.at(x + right * c + back * s, z - right * s + back * c).rise;
   out.rise = share * waves.at(x, z).rise;
+  if (physics) out.rise = carried(physics, [x, y, z], out.rise);
   const tilt = share * GIVES * (still ? STEADY : 1);
   out.nod = tilt * atan2(over(0, -ENDS) - over(0, ENDS), 2 * ENDS);
   out.list = tilt * atan2(over(WINGS, 0) - over(-WINGS, 0), 2 * WINGS);
@@ -77,6 +81,7 @@ export class Moored {
   private readonly lying: Lying = { rise: 0, nod: 0, list: 0 };
   private readonly local = new Vector3();
   private stirred = false;
+  private physics: PhysicsService | undefined;
 
   /** Where its solid parts are from now on, without moving them. */
   place(position: Vec3, heading: number): void {
@@ -92,7 +97,7 @@ export class Moored {
 
   /** Where it lies with the sea as it is at this moment. */
   private look(waves: SeaWaves | undefined, position: Vec3, heading: number, still: boolean) {
-    const { rise, nod, list } = lieOn(waves, position, heading, still, this.lying);
+    const { rise, nod, list } = lieOn(waves, position, heading, still, this.lying, this.physics);
     this.at.set(position[0], position[1] + rise, position[2]);
     this.turn.setFromEuler(this.euler.set(nod, heading, list, 'YXZ'));
   }
@@ -108,6 +113,7 @@ export class Moored {
     const rough = !!waves?.height;
     if (!this.parts.length || !physics.moveCollider || (!rough && !this.stirred)) return;
     this.stirred = rough;
+    this.physics = physics;
     this.look(waves, position, heading, still);
     const { at, local, turn } = this;
     for (const part of this.parts) {

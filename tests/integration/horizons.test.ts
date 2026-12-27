@@ -12,6 +12,7 @@ import {
   type Vec3,
 } from '../../src/contracts';
 import { TypedEventBus } from '../../src/core';
+import { carried } from '../../src/expedition/bedrock';
 import { Expedition } from '../../src/expedition/expedition';
 import type { Vessel } from '../../src/expedition/fleet';
 import { DECK, GANGWAY, LADDER_FOOT, POOLSIDE } from '../../src/expedition/horizon-plan';
@@ -526,6 +527,40 @@ it('takes no harm from running a Manta into the rock at full speed, again and ag
   }
   expect(game.vessel(2)).toMatchObject({ hull: 0.4, leak: 0 });
 }, 30_000);
+
+it('gives back a Manta that lies inside the ground, wherever a save has put it', () => {
+  const apart = (a: Vec3, b: Vec3) => new Vector3(...a).distanceTo(new Vector3(...b));
+  for (const [x, z] of [
+    [30, -60],
+    [-60, -300],
+    [-20, -440],
+  ] as const)
+    for (const under of [0.1, 0.6, 2, 9]) {
+      physics = land.fresh();
+      const at: Vec3 = [x, (ground.heightAt(x, z) ?? 0) - under, z];
+      const game = alone(at, 0);
+      game.run(1.2);
+      const free = [...game.vessel(2).position] as const;
+      const label = `${String(x)}, ${String(z)}, ${String(under)} under`;
+      expect(free[1], label).toBeGreaterThan(ground.heightAt(free[0], free[2]) ?? 0);
+      expect(apart(free, at), label).toBeLessThan(20);
+      expect(game.notes.filter((note) => note.includes('stuck in the ground'))).toHaveLength(1);
+      // And it can go on from there.
+      game.run(2, ['move_forward', 'swim_up']);
+      expect(apart(game.vessel(2).position, free), label).toBeGreaterThan(3);
+    }
+}, 30_000);
+
+it('is not carried into the bed by the hollows of a storm, nor kept lower than it lay', () => {
+  const [x, z] = [30, -60];
+  const bed = ground.heightAt(x, z) ?? 0;
+  for (const rise of [-1.8, 1.8]) {
+    const at = carried(physics, [x, bed + 1.3, z], rise);
+    if (rise < 0) expect(at).toBeGreaterThan(-0.3);
+    else expect(at).toBeCloseTo(rise);
+  }
+  expect(carried(physics, [x, bed + 6, z], -1.8)).toBeCloseTo(-1.8);
+});
 
 it('gives a Manta back to the sea that an older game left on land, with or without its pilot', () => {
   const [x, z] = [-128, -60];
