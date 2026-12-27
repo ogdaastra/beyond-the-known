@@ -1,5 +1,12 @@
 import type { GameServices, Unsubscribe, Vec3 } from '../contracts';
-import { Alarms, type Around, type Hull, type Lure, type Presence } from './neighbours';
+import {
+  Alarms,
+  type Around,
+  type Hull,
+  type Lure,
+  type Presence,
+  type Whistled,
+} from './neighbours';
 import { clamp, ease, type Visitor } from './sea';
 
 /** What the rest of the game knows that animals would notice. */
@@ -18,6 +25,10 @@ export interface Signs {
 
 /** Half the length of a vehicle, and a little water round it. */
 const GIRTH = 2.7;
+/** Seconds that somebody who has whistled can still be found by it. */
+const RINGS = 2.2;
+/** How plain the one is that goes down. */
+const LOW = 0.35;
 /** Animals do not look for anybody further off than this. */
 const SIGHT = 45;
 
@@ -33,6 +44,10 @@ export class Surroundings implements Around {
   omen = 0;
   stirred = 0;
   private readonly cries = new Alarms();
+  /** Let out in the middle of a frame, and heard by everybody in the next one. */
+  readonly whistles: Whistled[] = [];
+  private readonly blown: Whistled[] = [];
+  private shrill = 0;
   private readonly pool: { position: Vec3; reach: number }[] = [];
   private used = 0;
   private services: GameServices | null = null;
@@ -40,6 +55,8 @@ export class Surroundings implements Around {
   constructor(
     private readonly signs: Signs,
     private readonly visitor: Visitor,
+    /** Whether these live in the water. What is whistled into the air is not for them. */
+    private readonly wet = true,
   ) {}
 
   get alarms(): readonly Presence[] {
@@ -58,9 +75,14 @@ export class Surroundings implements Around {
       bus.on('wildlife:alarm', ({ position, metres }) => {
         this.cries.hear(position, metres);
       }),
+      bus.on('player:whistled', ({ call, position, open, under }) => {
+        if (!open || under !== this.wet) return;
+        this.blown.push({ call, position });
+        this.shrill = call === 'rising' ? 1 : LOW;
+      }),
       bus.on('save:loaded', () => {
         this.cries.clear();
-        this.clap = 0;
+        this.clap = this.shrill = this.blown.length = 0;
       }),
       () => {
         this.services = null;
@@ -73,6 +95,10 @@ export class Surroundings implements Around {
     const { signs, visitor, hulls } = this;
     this.hunters.length = this.giants.length = this.guards.length = hulls.length = this.used = 0;
     this.cries.turn();
+    this.whistles.length = 0;
+    this.whistles.push(...this.blown);
+    this.blown.length = 0;
+    this.shrill = Math.max(0, this.shrill - dt / RINGS);
     this.clap = this.clap < 0.02 ? 0 : this.clap * Math.exp(-1.8 * dt);
     this.storm = Math.max(
       ease(sky?.wind ?? 0.2, 0.42, 0.85),
@@ -101,6 +127,7 @@ export class Surroundings implements Around {
     const breath = visitor.craft ? undefined : signs.breath?.();
     visitor.held = breath?.held ?? 0;
     visitor.gasp = breath?.gasp ?? 0;
+    visitor.whistle = visitor.craft ? 0 : this.shrill;
   }
 
   /** Reused from frame to frame, so that nothing is thrown away. */

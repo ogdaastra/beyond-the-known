@@ -67,6 +67,7 @@ export const lists: Readonly<Record<Place, (input: Hands, points?: boolean) => r
     [keyName(input, 'swim_down'), 'Dive', 'swim_down'],
     [keyName(input, 'swim_up'), 'Rise', 'swim_up'],
     [keyName(input, 'hold_breath'), 'Hold your breath', 'hold_breath'],
+    [keyName(input, 'whistle'), 'Whistle', 'whistle'],
     [keyName(input, 'lamp'), input.device === 'touch' ? 'Light, under More' : 'Lamp', 'lamp'],
   ],
 };

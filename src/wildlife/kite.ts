@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { Ear, IN_AIR } from './ear';
 import { chance, flat, settle, type Ground, type Land } from './land';
 import { within } from './neighbours';
 import type { Point } from './round';
@@ -33,6 +34,8 @@ const PLUNGE = 18;
 const BREATH = 1.3;
 /** Metres from anybody at which one can come and go unseen. It is drawn a little less far than this. */
 export const UNSEEN = 440;
+/** Metres from which one of them answers a whistle. */
+const HEARS = 85;
 /** Metres a second out of the way of a storm. */
 const FLEES = 18;
 
@@ -496,6 +499,7 @@ export class Flock {
   fit = true;
   time = 0;
   private wait = 12;
+  private readonly ear = new Ear(0.5, IN_AIR);
   /** Where each of them belongs. */
   private readonly homes: readonly Ground[];
   private placed = false;
@@ -575,8 +579,28 @@ export class Flock {
       for (const one of this.each) one.settle(this, land);
     }
     for (const one of this.each) one.update(this, land, dt);
+    this.heed(land, dt);
     this.wait -= dt;
     if (this.wait <= 0 && this.fit) this.send(land, prey);
+  }
+
+  /** Whoever is nearest to somebody who whistles cries back. */
+  private heed({ visitor, around }: Land, dt: number): void {
+    if (!around.whistles.length && !this.ear.busy) return;
+    let best: Kite | null = null;
+    let least = HEARS;
+    for (const one of this.each) {
+      if (one.mood !== 'soaring') continue;
+      const [x, y, z] = one.position;
+      const [vx, vy, vz] = visitor.position;
+      const off = Math.hypot(x - vx, y - vy, z - vz);
+      if (off >= least) continue;
+      least = off;
+      best = one;
+    }
+    if (!best) return;
+    const call = this.ear.hear(around.whistles, dt, best.position, HEARS);
+    if (call === 'rising') best.cry = true;
   }
 
   /** One of them drops out of the sky, over the water or over somebody smaller. */

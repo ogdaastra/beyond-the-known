@@ -1,5 +1,8 @@
 import type { Vec3 } from './math';
 
+/** What they can say to whatever lives out there: one that goes up and calls, one that goes down and calms. */
+export type Whistle = 'rising' | 'falling';
+
 export type MovementMode =
   | 'walking'
   | 'running'

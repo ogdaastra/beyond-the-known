@@ -104,6 +104,11 @@ export class Aloud implements GameSystem {
         this.awe = this.taken = 0;
         this.catching = null;
       }),
+      // One mouth, and it has just been used.
+      bus.on('player:whistled', () => {
+        this.awe = this.taken = 0;
+        this.catching = null;
+      }),
       bus.on('save:loaded', () => {
         this.marvelled.clear();
         this.frightened = this.answered = this.wet = false;
