@@ -65,6 +65,20 @@ export const judy = (folder: string, name: string, cuts: readonly Cut[]): Source
   cuts,
 });
 
+/** What an animal that holds a note has to be slowed down to, all the way through, to sing others. */
+export interface Tune {
+  /** Hertz of the note that it holds in the recording, more or less. */
+  readonly own: number;
+  /** Seconds from the first note, and hertz. It slides from each to the next. */
+  readonly notes: readonly (readonly [after: number, hertz: number])[];
+  /** How much of its own wavering is left, from 0 to 1. Without any it would be a machine. */
+  readonly sway?: number;
+  /** How far it is kept from growing faint as it runs out of breath, from 0 to 1. */
+  readonly even?: number;
+  /** Seconds that it sounds for at the most. The tape may be longer. */
+  readonly long?: number;
+}
+
 /** One recording among the several that make up a voice. */
 export interface Layer extends Pick<Cut, 'above' | 'below' | 'hiss' | 'fade'> {
   readonly from: Omit<Source, 'cuts'>;
@@ -74,6 +88,8 @@ export interface Layer extends Pick<Cut, 'above' | 'below' | 'hiss' | 'fade'> {
   readonly after?: number;
   /** How fast it goes: half is an octave lower and twice as long. Two of them are a slide. */
   readonly speed?: number | readonly [first: number, last: number];
+  /** In place of `speed`: notes to hold, each until the next, and `after` is when the first is there. */
+  readonly sung?: Tune;
   /** How loud it is beside the others. All of them are equally loud to begin with. */
   readonly level?: number;
 }

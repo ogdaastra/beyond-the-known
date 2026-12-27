@@ -1,4 +1,4 @@
-import { Matrix4, Vector3, type IUniform, type Scene } from 'three';
+import { MathUtils, Matrix4, Vector3, type IUniform, type Scene } from 'three';
 import type { QualityPreset, SkyService } from '../contracts';
 import { createDecks } from './cloud-decks';
 import type { SkyLook } from './daylight';
@@ -29,13 +29,20 @@ export function createHeavens(scene: Scene, field: Readonly<Record<string, IUnif
       }
       bodies ??= createBodies(scene, uniforms);
       phenomena ??= createPhenomena(scene, uniforms);
-      const { sunDirection: sun, dark, disc } = look;
+      const { sunDirection: sun, dark, eclipse } = look;
+      const disc = look.disc * (1 - eclipse);
       const { seconds, mist, cloud } = sky;
       const days = sky.turn / (2 * Math.PI);
       frame.makeRotationAxis(pole.set(...sky.pole), -sky.turn);
       bodies.set(
-        { sun, pole, days, dark, frame },
+        {
+          ...{ sun, pole, days, frame, eclipse, seconds },
+          // For a minute the comet is there by day, if it is anywhere near.
+          dark: Math.max(dark, 0.8 * MathUtils.smoothstep(eclipse, 0.8, 1)),
+          neighbour: sky.neighbour,
+        },
         (1 - Math.max(mist, sky.local?.dust ?? 0)) * (1 - sky.gloom),
+        still,
       );
       if (preset === 'low') phenomena.hide();
       else

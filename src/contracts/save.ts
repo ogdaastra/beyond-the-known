@@ -29,6 +29,7 @@ export type SaveSectionKey =
   | 'bonds'
   | 'familiars'
   | 'photos'
+  | 'roof_air'
   | 'suits';
 
 export interface SaveSection {

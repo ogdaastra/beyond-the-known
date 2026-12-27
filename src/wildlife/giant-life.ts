@@ -235,6 +235,11 @@ export class GiantLife implements GameSystem {
     cast.offer(habit, one);
   }
 
+  /** Somebody comes closer, and it has not opened its mouth yet. Until then it says nothing. */
+  holds(one: { readonly far: number }): boolean {
+    return one.far < CALLS && !this.hails.get(one)?.over;
+  }
+
   /** Each has a voice of its own. */
   private call(who: Great, metres: number): string {
     if (who instanceof Hoopback) return 'hoop_call';
@@ -411,7 +416,8 @@ export class GiantLife implements GameSystem {
       }
       this.greet(cast, one, 'hoop_roar', 15, p);
       // Close by, there is nothing but its feet.
-      if (far > CALLS && this.due(`hoop ${String(i)}`, 58)) cast.sing('hoop_call', p, 100);
+      if (far > CALLS && !one.sings && !one.flare && this.due(`hoop ${String(i)}`, 58))
+        cast.sing('hoop_call', p, 100);
       if (far < 70) this.tell(balls, false);
       if (!mesh.visible) return;
       pose(mesh.matrix.elements, 0, p, 0, nose[0], nose[1], nose[2], 1);
@@ -458,7 +464,8 @@ export class GiantLife implements GameSystem {
       const { far, position: p } = one;
       if (far === Infinity || !herd) return;
       this.greet(cast, one, 'over_roar', 15, p);
-      if (far > CALLS && this.due(`over ${String(i)}`, 74)) cast.sing('over_call', p, 120);
+      if (far > CALLS && !one.sings && !one.flare && this.due(`over ${String(i)}`, 74))
+        cast.sing('over_call', p, 120);
       if (far < 80) this.tell(one.balls, false);
       if (!over || far < over.far) over = one;
       if (far > SEEN) return;

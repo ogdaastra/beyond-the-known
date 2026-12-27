@@ -168,6 +168,7 @@ import { SuppliesInHand } from './expedition/supplies-in-hand';
 import { Atlases } from './expedition/atlases';
 import { Breath } from './expedition/breath';
 import { HeldBreath } from './expedition/held-breath';
+import { LeftBreath } from './expedition/left-breath';
 import { Cabs } from './expedition/cabs';
 import { doorsBetween } from './expedition/doorways';
 import { enclosureAt, floorAt, homeward } from './expedition/footing';
@@ -194,6 +195,7 @@ import {
   Dealings,
   GiantLife,
   SlopeLife,
+  Song,
   Tenants,
   WindowLife,
   OpenLife,
@@ -242,6 +244,7 @@ import { OpenAir } from './open-air';
 import { StormSea } from './storm-sea';
 import { Feeling } from './feeling';
 import { Nerves } from './nerves';
+import { oneSong, songbook } from './one-song';
 import { quietSea } from './quiet-sea';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
@@ -1671,7 +1674,22 @@ async function boot(): Promise<void> {
     menu.takeOut = () => builder?.takeOut() ?? null;
     menu.busy = trapped;
     menu.photos = album;
+    const left = new LeftBreath({
+      wears: () => kit.wornIn('body')?.id,
+      out: () => !vehicles?.piloted && !cabs?.aboard,
+      hand: (side, out) => hands?.hold(side, out) ?? false,
+      passing: () => {
+        const by = looming()
+          .filter(({ far }) => far < 30)
+          .map(({ at }) => ({ at, reach: 12, force: 0.5 }));
+        const hull = vehicles?.piloted && vehicles.hullAt;
+        return hull ? [...by, { at: hull, reach: 6, force: 0.8 }] : by;
+      },
+      still,
+    });
+    persistence.register(left.air.saveProvider());
     systems.push(
+      left,
       survival,
       trap,
       deposits,
@@ -1685,6 +1703,7 @@ async function boot(): Promise<void> {
         (out, effort) => {
           if (!aloud?.breathe(out)) own?.breathe(out, effort);
         },
+        left.air,
       )),
       (chest = new HeldBreath(
         {
@@ -2247,6 +2266,7 @@ async function boot(): Promise<void> {
       hitch,
       tenants,
       giants,
+      oneSong(sea, giants, depths),
       slopes,
       nights,
       new Dealings(senses, sea, openLife, giants, slopes, shore),
@@ -2318,6 +2338,7 @@ async function boot(): Promise<void> {
       const deep = systems.find((system) => system instanceof DeepLife);
       const large = systems.find((system) => system instanceof GiantLife);
       const slopes = systems.find((system) => system instanceof SlopeLife);
+      const song = systems.find((system) => system instanceof Song);
       const stretches = [sea, deep, large, slopes];
       looming = () => stretches.flatMap((each) => each?.looming ?? []);
       const { dread, systems: quiet } = quietSea(audio, services, ears, {
@@ -2325,8 +2346,10 @@ async function boot(): Promise<void> {
         walls: (at) =>
           vehicles?.piloted || cabs?.aboard ? 'hull' : enclosureAt(kit, at) ? 'home' : 'none',
         caller: () => deep?.great?.far ?? Infinity,
+        song: () => song?.heard ?? 0,
       });
-      fear = () => (player.movementMode === 'diving' ? dread.quiet : 0);
+      if (song) systems.push(songbook(audio, song));
+      fear = () => (player.movementMode === 'diving' ? dread.uneasy : 0);
       nerves = () => ({ fear: Math.max(dread.fear, night?.fright ?? 0), struck: dread.since });
       systems.push(
         ...quiet,
@@ -2467,6 +2490,7 @@ async function startScene(
     const bellows = systems.find((system) => system instanceof Bellows);
     const snapper = systems.find((system) => system instanceof Snapper);
     const photoWall = systems.find((system) => system instanceof PhotoWall);
+    const leftBreath = systems.find((system) => system instanceof LeftBreath);
     const scenery = systems.find((system) => system instanceof Scenery);
     const reefs = systems.find((system) => system instanceof Reefs);
     const striders = systems.find((system) => system instanceof Striders);
@@ -2496,6 +2520,7 @@ async function startScene(
       ...(bellows && { bellows }),
       ...(snapper && { snapper }),
       ...(photoWall && { photoWall }),
+      ...(leftBreath && { leftBreath }),
       ...(scenery && { scenery }),
       ...(reefs && { reefs }),
       ...(striders && { striders }),
