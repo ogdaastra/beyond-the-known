@@ -375,6 +375,24 @@ class Arm {
     this.lifted = 0.9;
   }
 
+  /** The middle of one of its cups on the glass, as a direction, and its width there. 0 for none. */
+  cup(out: Vector3): number {
+    const { bend, goes, lands, wraps } = this.uniforms;
+    const tip = this.reach * wraps.value * GLASS;
+    if (!this.group.visible || tip < 0.6) return 0;
+    const u = 0.25 + (tip - 0.4) * Math.random();
+    const r = 0.035 + 0.43 * (1 - exp(-(tip - u) * 0.42));
+    const a = u / GLASS;
+    const aside = bend.value * sin(a * 1.25) + ((Math.random() < 0.5 ? 1 : -1) * 0.52 * r) / GLASS;
+    out
+      .crossVectors(lands.value, goes.value)
+      .multiplyScalar(aside)
+      .addScaledVector(lands.value, cos(a))
+      .addScaledVector(goes.value, sin(a))
+      .normalize();
+    return (0.56 * r) / GLASS;
+  }
+
   /** True in the moment in which some of its suckers let go of the glass and take hold further on. */
   update(dt: number, on: boolean, hard: number, whole: boolean): boolean {
     const { uniforms } = this;
@@ -500,7 +518,7 @@ export class BrooderBody {
   ): number {
     const { arms, light, over, way } = this;
     light.dialsAt.value.copy(lit.dialsAt);
-    light.dials.value = lit.dials;
+    light.dials.value = 1.7 * lit.dials;
     light.lampAt.value.copy(lit.lampAt);
     light.lamp.value.copy(lit.lamp);
     light.nest.value.copy(lit.nest);
@@ -531,6 +549,12 @@ export class BrooderBody {
     for (const arm of [second, third]) if (arm.update(dt, holds, press, true)) steps++;
     this.stare(dt, mood === 'keeping', looks, lit);
     return steps;
+  }
+
+  /** One of the cups that are on the glass just now. */
+  cup(out: Vector3): number {
+    const on = this.arms.filter(({ group }) => group.visible);
+    return on[Math.floor(Math.random() * on.length)]?.cup(out) ?? 0;
   }
 
   /** She has a look at it, from as near as she can get. Then she shuts it again. */

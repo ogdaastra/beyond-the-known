@@ -749,5 +749,114 @@
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "flue_first_eggs",
+    "region": "drowned_expanse",
+    "type": "organism",
+    "title": "Hanging blue drops",
+    "observation": "Eight clear drops hang from the roof of this cleft, on threads as thick as a finger. Each is about a metre across and lit from inside. Something small is folded up in there, and it beats. The water going up past them keeps them rocking.",
+    "species": "Fotrix ingens",
+    "trigger": "scan",
+    "location": {
+      "position": [-588.1, -257.4, 207.8],
+      "radius": 4
+    },
+    "relatedDiscoveries": ["flue_ripe_eggs", "flue_ring_scars"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "flue_ring_scars",
+    "region": "drowned_expanse",
+    "type": "phenomenon",
+    "title": "Rings in the wall",
+    "observation": "Pairs of rings run down the rock in a line. The smallest are as wide as a steering wheel, and the largest would go round a car tyre with room to spare. Small notches go all the way round the inside of each one. Weed has not come back anywhere in the line.",
+    "trigger": "scan",
+    "location": {
+      "position": [-587.3, -387.4, 194.3],
+      "radius": 4
+    },
+    "storyMoment": {
+      "kind": "witness",
+      "motif": [3, 3, 1],
+      "heading": "Two abreast",
+      "body": "They get wider the further down they go, and they never cross. So this is one long thing that was held against the wall, and then let go of it again. The rock in the middle of the big ones has been sucked clean.",
+      "caption": "Water runs up past the rock."
+    },
+    "relatedDiscoveries": ["flue_first_eggs", "flue_lost_lamps"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "flue_lost_lamps",
+    "region": "drowned_expanse",
+    "type": "artifact",
+    "title": "Lost property",
+    "observation": "Six things hang in a row here on the same threads: two net floats, a brass lantern, a yellow torch, a mirror and a glass diving bell. None of them has any weed on it. The glass has been rubbed so often that it has gone cloudy.",
+    "trigger": "scan",
+    "location": {
+      "position": [-568.8, -502, 171],
+      "radius": 4
+    },
+    "storyMoment": {
+      "kind": "witness",
+      "motif": [4, 4, 1],
+      "heading": "The other bell",
+      "body": "It is the same make as this one, a size smaller. The hatch stands open and the seat is empty. There is no lead on the ring underneath, so whoever sat in it had let go of that, and gone up.",
+      "caption": "Glass turns on its thread."
+    },
+    "relatedDiscoveries": ["flue_ring_scars", "flue_ripe_eggs", "flue_row"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "flue_ripe_eggs",
+    "region": "drowned_expanse",
+    "type": "organism",
+    "title": "Nearly ready",
+    "observation": "Five of the drops, amber now, and each one taller than a door. What is inside has a round head and a good many arms. The eyes are open. They have flat pupils, and they turn to face whoever is looking. Put the lamp out and they carry on.",
+    "trace": "flue_first_eggs",
+    "trigger": "scan",
+    "location": {
+      "position": [-576.2, -767.6, 216.2],
+      "radius": 4
+    },
+    "relatedDiscoveries": ["flue_first_eggs", "flue_lost_lamps", "flue_row"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "flue_row",
+    "region": "drowned_expanse",
+    "type": "organism",
+    "title": "A gap in the row",
+    "observation": "Drops hang all along the underside of this ledge, each an arm's length from the next. There is one empty place. A loose thread hangs there, with a clean end on it. The gap is about as wide as the bell.",
+    "trace": "flue_first_eggs",
+    "trigger": "scan",
+    "location": {
+      "position": [-572.8, -952.6, 188],
+      "radius": 4
+    },
+    "storyMoment": {
+      "kind": "witness",
+      "motif": [2, 2, 2],
+      "heading": "One short",
+      "body": "The loose end has been mended over and over, new thread on top of old. Something down here can count, and it has been looking for that one for years. Anything round with a light in it is worth a try.",
+      "caption": "Water moves over the row."
+    },
+    "relatedDiscoveries": ["flue_ripe_eggs", "flue_lost_lamps"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 2
   }
 ]

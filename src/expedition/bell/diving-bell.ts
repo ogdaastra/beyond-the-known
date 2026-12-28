@@ -45,7 +45,7 @@ const HELP = 22;
 const GLANCES = 0.5;
 const TURNS = 3.2;
 /** Metres that the lamp shines, and how strong it is. */
-const [REACH, BRIGHT] = [48, 1.75];
+const [REACH, BRIGHT] = [48, 1.95];
 /** Metres from which the float is still drawn, and at which its bell is heard. */
 const DRAWN = 900;
 const TOLLS = 460;
@@ -191,14 +191,21 @@ export class DivingBell implements GameSystem, AirPocket {
     this.model.ball.add(this.body.group);
     this.lights = new Headlights(render, [[0, 0, 0]]);
     this.build(physics);
-    const release = world.addAirPocket?.(this);
-    if (release) this.off.push(release);
+    for (const release of [
+      world.addAirPocket?.(this),
+      world.addWaterMover?.((at, out) => this.flow(at, out)),
+    ])
+      if (release) this.off.push(release);
     this.off.push(
       this.interactions.register(entityId('bell_ball'), 'use', undefined, () =>
         this.phase === 'none' ? { text: 'Climb into the bell', name: 'Bell' } : null,
       ),
       bus.on('interaction:performed', ({ target }) => {
         if (target === 'bell_ball') this.board();
+      }),
+      // She feels a light on one of hers, wherever she is.
+      bus.on('discovery:recorded', ({ discovery }) => {
+        if (discovery.startsWith('flue_')) this.brooder.roused();
       }),
       bus.on('save:loaded', () => {
         this.empty();
@@ -352,7 +359,7 @@ export class DivingBell implements GameSystem, AirPocket {
     if (!this.inside || !this.model) return null;
     const { lamp } = this;
     lamp.on = this.glow > 0.01;
-    lamp.power = BRIGHT * this.glow;
+    lamp.power = (this.wet ? BRIGHT : 0.8) * this.glow;
     lamp.tint = this.wet ? SEA : AIR;
     return lamp;
   };
@@ -749,7 +756,7 @@ export class DivingBell implements GameSystem, AirPocket {
       draught:
         under > 60 ? this.draught + 0.08 * sin(clock.elapsed * 5.3) * min(1, this.draught) : 0,
       lever: hang.lever,
-      lamp: this.glow * (this.wet ? 1 : 0.4),
+      lamp: this.glow * (this.wet ? 1 : 0.22),
       day: this.day,
       mist: this.mist,
       beacon,
@@ -797,17 +804,15 @@ export class DivingBell implements GameSystem, AirPocket {
     lit.nest.set(0.62, 0.3, 0.13).multiplyScalar(0.5 * home);
     const tall = (services.render.camera.projectionMatrix.elements[5] ?? 1.4) * 540;
     const steps = body.update(dt, now, brooder, landed, toward, lit, tall);
-    if (steps) this.pops(toward);
+    if (steps) this.pops(body);
   }
   /** Suckers let go of the glass and take hold again, and leave their rings where they were. */
-  private pops(toward: Vector3): void {
-    const { eye, marks } = this;
-    const a = 2 * PI * Math.random();
-    const at = eye
-      .copy(toward)
-      .add(this.landed.set(cos(a), sin(a), sin(a * 1.7)).multiplyScalar(0.75))
-      .normalize();
-    marks.push([at.x, at.y, at.z, 0.06 + 0.07 * Math.random()]);
+  private pops(body: BrooderBody): void {
+    const { marks } = this;
+    const at = this.eye;
+    const wide = body.cup(at);
+    if (!wide) return;
+    marks.push([at.x, at.y, at.z, wide]);
     if (marks.length > 14) marks.shift();
     const [x, y, z] = at.multiplyScalar(1.4).applyQuaternion(this.lie).add(this.at).toArray();
     this.cue(
@@ -939,6 +944,10 @@ export class DivingBell implements GameSystem, AirPocket {
     this.brooder.met = saved?.met ?? 0;
     this.brooder.taken = saved?.taken ?? 0;
     this.wasInside = !!saved?.inside;
+  }
+  /** How much of its lamp there is, from 0 to 1. */
+  get shining(): number {
+    return this.inside ? this.glow : 0;
   }
   /** What the sound of it goes by. */
   get heard() {

@@ -307,6 +307,8 @@ function dialCases(): BufferGeometry {
 
 /** Pixels of the sheet with the three faces, and of the word of advice under them. */
 const FACE = 256;
+/** How tall the plate under the dials is for its width. */
+const PLATE = 0.42;
 function prints(): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 3 * FACE;
@@ -317,7 +319,7 @@ function prints(): CanvasTexture {
   const c = canvas.getContext('2d');
   if (!c) return texture;
   const faces = [
-    { title: 'metres', by: 200, end: ENDS.depth, say: (x: number) => String(x) },
+    { title: 'metres', by: 250, end: ENDS.depth, say: (x: number) => String(x) },
     { title: 'tonnes on the cable', by: 2, end: ENDS.pull, say: (x: number) => String(x) },
     { title: 'water going up', by: 2, end: ENDS.draught, say: (x: number) => String(x) },
   ];
@@ -358,6 +360,17 @@ function prints(): CanvasTexture {
   c.fillText('Diving bell. Seats one.', FACE, FACE + 126);
   c.fillText('The lever lowers it. So does everything else.', FACE, FACE + 170);
   c.fillText('Mind the glass.', FACE, FACE + 214);
+  // The plate under the dials, in the same paint as they are.
+  c.fillStyle = '#060a08';
+  c.fillRect(2 * FACE, FACE, FACE, FACE);
+  c.fillStyle = c.strokeStyle = '#ffffff';
+  c.lineWidth = 3;
+  c.strokeRect(2 * FACE + 7, FACE + 7, FACE - 14, PLATE * FACE - 14);
+  c.font = '700 25px Saira, sans-serif';
+  c.fillText('If the water stops', 2.5 * FACE, FACE + 34);
+  c.font = '600 22px Saira, sans-serif';
+  for (const [i, line] of ['Lamp out. Hold your', 'breath. Touch nothing.'].entries())
+    c.fillText(line, 2.5 * FACE, FACE + 64 + 25 * i);
   return texture;
 }
 function printed(
@@ -486,7 +499,7 @@ export class BellModel {
     this.lead = new Mesh(lead.buildSmooth(), wood);
     const sign = printed(this.texture, 0.8, 0.4, [0, 0.5, 2 / 3, 0.5]);
     sign.position.set(1.25, DECK.top + 1.42, STEP[2] - 0.167);
-    sign.rotation.set(-0.12, PI, 0);
+    sign.rotation.set(0.12, PI, 0);
     const again = sign.clone();
     again.position.z = STEP[2] - 0.133;
     again.rotation.set(0.12, 0, 0);
@@ -528,8 +541,12 @@ export class BellModel {
       this.faces.push(face);
       swivel.add(face);
     }
+    const plate = printed(this.texture, 0.2, 0.2 * PLATE, [2 / 3, 0.5, 1 / 3, 0.5 * PLATE]);
+    plate.position.set(0, -0.345, -0.575);
+    plate.lookAt(EYES);
+    this.faces.push(plate);
     this.needles.frustumCulled = false;
-    swivel.add(this.needles);
+    swivel.add(plate, this.needles);
     // The lever of the winch, with a ball on its end like that of a slot machine.
     const stick = new Forge();
     stick.tube(STEEL, 0.009, 0.012, LEVER.long, 8, { at: [0, LEVER.long / 2, 0] });

@@ -310,6 +310,8 @@ import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
 import { stances as waysideStances, waysides } from './world/wayside/plan';
 import { mountDescent } from './world/descent';
+import { mountFlue } from './world/flue';
+import { DECK as bellDeck, HUNG as bellHung } from './expedition/bell/places';
 import { mountPassages } from './world/passages';
 import { mountWrecks } from './world/wrecks';
 import { swellAt } from './world/glow';
@@ -668,6 +670,11 @@ async function boot(launch: Launch | null): Promise<void> {
           radius: 3,
           reason: 'Too close to the landing place.',
         },
+        {
+          at: [bellHung[0], bellHung[2]],
+          radius: bellDeck.half + 6,
+          reason: 'The float needs open water around it.',
+        },
         ...[...openGround, ...builtOver(), ...farPlaces].map((place) => ({
           ...place,
           reason: 'The old stone will not take a footing.',
@@ -929,6 +936,7 @@ async function boot(launch: Launch | null): Promise<void> {
   const passages = streamed
     ? mountPassages({ physics, bus, render: cullTerrain(render), world })
     : undefined;
+  const flue = streamed ? mountFlue({ render: cullTerrain(render), physics }) : undefined;
   /** The layers that the open sea lies in, for the ears, the eyes and everything that swims. */
   const strata = new Strata((x, z) => world.heightAt(x, z));
   const coldFilm = streamed ? buildColdFilm(render, strata) : undefined;
@@ -1156,6 +1164,7 @@ async function boot(launch: Launch | null): Promise<void> {
         wrecks?.update(clock.elapsed, settings.values.reducedMotion, eye);
         descent?.update(eye);
         passages?.update(clock.paused ? 0 : dt, settings.values.reducedMotion, eye);
+        flue?.update(eye, clock.elapsed, bell?.shining ?? 0, settings.values.reducedMotion);
         coldFilm?.update(clock.paused ? 0 : dt, settings.values.reducedMotion, eye);
         if (far && realm) {
           const { held, freed } = far.under.state;
@@ -1174,6 +1183,7 @@ async function boot(launch: Launch | null): Promise<void> {
         deepest?.scene.dispose();
         far?.dispose();
         passages?.dispose();
+        flue?.dispose();
         coldFilm?.dispose();
         descent?.dispose();
         wrecks?.dispose();
@@ -1983,14 +1993,8 @@ async function boot(launch: Launch | null): Promise<void> {
     const wayBack = new WayBack(uiRoot, kit, rescue);
     const homes = new HomePage(kit, habitats, wayBack);
     const building = new BuildPage(kit, builder);
-    menu = new KitMenu(
-      uiRoot,
-      kit,
-      use,
-      building,
-      homes,
-      new TripsPage(outing),
-      () => (bell?.inside ? null : cabs?.driven),
+    menu = new KitMenu(uiRoot, kit, use, building, homes, new TripsPage(outing), () =>
+      bell?.inside ? null : cabs?.driven,
     );
     menu.takeOut = () => builder?.takeOut() ?? null;
     menu.busy = trapped;

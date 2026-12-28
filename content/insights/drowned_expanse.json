@@ -147,5 +147,38 @@
       }
     ],
     "spoilerTier": 3
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ins_flue_one_of_hers",
+    "title": "One of hers",
+    "statement": "The drops are eggs, and something very large looks after them. It keeps the water moving over them. When it leaves them to go and look for the lost one, the water stops. Light, breath and noise are what it goes by.",
+    "supportedBy": [
+      "flue_first_eggs",
+      "flue_lost_lamps",
+      "flue_ring_scars",
+      "flue_ripe_eggs",
+      "flue_row"
+    ],
+    "earnedBy": [
+      {
+        "kind": "connection",
+        "discoveries": [
+          "flue_first_eggs",
+          "flue_lost_lamps",
+          "flue_ring_scars",
+          "flue_ripe_eggs",
+          "flue_row"
+        ],
+        "needs": 3
+      }
+    ],
+    "recontextualizes": [
+      {
+        "discovery": "flue_lost_lamps",
+        "annotation": "Everything on that ledge was round or shiny, and lit when it was taken."
+      }
+    ],
+    "spoilerTier": 2
   }
 ]

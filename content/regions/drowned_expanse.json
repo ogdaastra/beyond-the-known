@@ -4,7 +4,7 @@
   "name": "Drowned Expanse",
   "biome": "deep_shelf",
   "bounds": {
-    "min": [-768, -1040, -768],
+    "min": [-768, -1024, -768],
     "max": [768, 120, 768]
   },
   "patches": [

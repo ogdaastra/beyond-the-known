@@ -1,9 +1,9 @@
-import type { Vector3 } from 'three';
 import type { ColliderHandle, GameServices, SeaGlow, Vec3 } from '../../contracts';
 import { entityId } from '../../contracts';
-import { eggs, finds, rings, taken } from './brood';
+import { eggs, finds, taken } from './brood';
 import { buildBrood, eggShape } from './eggs';
 import { field } from './plan';
+import { rings } from './rings';
 
 type Services = {
   readonly render: Pick<GameServices['render'], 'add' | 'remove' | 'setSeaGlows'>;
@@ -31,7 +31,7 @@ export function mountFlue({ render, physics }: Services) {
     render.add(mesh);
   }
   const solids: ColliderHandle[] = [];
-  const shape = eggShape(9);
+  const shape = eggShape(9, 8);
   const points = shape.getAttribute('position');
   const faces = shape.getIndex()?.array ?? [];
   /** One shape for the scanner out of all that belongs to a find. */
@@ -71,10 +71,10 @@ export function mountFlue({ render, physics }: Services) {
   );
   solid(
     'flue_ring_scars',
-    rings.map(([x, y, z, r, nx, ny, nz]) => ({
+    rings.map(({ at, wide, out }) => ({
       // Flat things on a wall. The scanner finds them by a bump of the same width.
-      at: [x - nx * 0.8 * r, y - ny * 0.8 * r, z - nz * 0.8 * r] as Vec3,
-      size: r,
+      at: at.map((v, i) => v - 0.8 * wide * (out[i] ?? 0)) as unknown as Vec3,
+      size: wide,
     })),
   );
   shape.dispose();
@@ -82,8 +82,7 @@ export function mountFlue({ render, physics }: Services) {
   let lit = false;
   return {
     /** `lamp` is how much light falls on them, from 0 to 1. */
-    update(eye: Pick<Vector3, 'x' | 'y' | 'z'>, seconds: number, lamp: number, still: boolean) {
-      const { x, y, z } = eye;
+    update([x, y, z]: Vec3, seconds: number, lamp: number, still: boolean) {
       const near = x > field.minX && x < field.maxX && z > field.minZ && z < field.maxZ && y < -140;
       for (const mesh of brood.meshes) mesh.visible = near;
       if (near) brood.update(seconds, lamp, still);
