@@ -12,7 +12,7 @@ const rooms = halls.flatMap(({ rooms }): readonly Room[] => rooms);
 /**
  * Whether the rock there keeps a hand. What grows on it as a thin film makes its own light wherever
  * something warm has lain, and it only lives where other things do that need no sun: in the caves
- * between the places near the shore, in the halls under the slopes, in the hanging forest, and in
+ * between the places near the shore and in the slope below them, in the halls under the slopes, in the hanging forest, and in
  * the damp crack that leads down to the great hall.
  */
 export function keeps([x, y, z]: Vec3, world: Pick<WorldService, 'groundAt'>): boolean {
@@ -24,7 +24,7 @@ export function keeps([x, y, z]: Vec3, world: Pick<WorldService, 'groundAt'>): b
     )
   )
     return true;
-  if (y > -8 || y < -46 || toTrail(x, z) > 9) return false;
+  if (y > -8 || y < -66 || toTrail(x, z) > 9) return false;
   const ground = world.groundAt?.(x, z, y);
   return !!ground && ground.open < 0.4 && y - ground.y < 9;
 }

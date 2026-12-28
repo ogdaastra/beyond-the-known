@@ -1,4 +1,4 @@
-import { gapsAt, sharesAt, trails, type Shallow } from '../../../src/world/shallows/plan';
+import { burrowed, gapsAt, sharesAt, type Shallow } from '../../../src/world/shallows/plan';
 import type { Kind } from '../../../src/world/terrain/tile-file';
 import { clamp, mix, noise, roll, smooth } from '../noise';
 import { boulder, mesa, type Piece } from '../shapes';
@@ -358,7 +358,7 @@ export function burrows(height: (x: number, z: number) => number): Piece[] {
     list.push(
       hole([x, z], { from: floor, to: height(x, z) + 4, low: r, high: r * 1.7, k: 4, much: 0.3 }),
     );
-  for (const { rock, points } of Object.values(trails)) {
+  for (const { rock, points } of Object.values(burrowed)) {
     const grain = rock === 'sand' ? sandstone : beds;
     list.push(way(points, { grain, much: rock === 'sand' ? 0.8 : 0.6, k: 3 }));
   }

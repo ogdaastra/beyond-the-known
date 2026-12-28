@@ -8,7 +8,8 @@ import { rung } from './world/city/plan';
 import { halls } from './world/deep/halls';
 import { stranger } from './world/wrecks/plan';
 
-const OPEN: Vec3 = [-420, -60, 60];
+// Far from every cave, because those hum.
+const OPEN: Vec3 = [-420, -60, -620];
 const near = (key: string, away: number, more: Partial<Answerer> = {}): Answerer => ({
   ...{ key, voice: 'crystal', pitch: 1, at: [OPEN[0] + away, OPEN[1], OPEN[2]] },
   ...more,

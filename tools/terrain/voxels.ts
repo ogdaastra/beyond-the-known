@@ -78,9 +78,15 @@ export function carve(land: Land, tile: Tile): Voxels {
     const at = (z - oz + RIM) * WIDE + (x - ox + RIM);
     let d = (y - (height[at] ?? 0)) * (lean[at] ?? 1);
     const rock = bare[at] ?? 0;
-    if (rock > 0.02 && Math.abs(d) < 5) d += rock * face(x, y, z);
+    if (rock > 0.02 && Math.abs(d) < 5) {
+      const usual = () => face(x, y, z);
+      d += rock * (land.grain?.(x, y, z, usual) ?? usual());
+    }
     const give = worn[at] ?? 0;
-    if (give > 0.02 && Math.abs(d) < 9) d += give * hollowed(x, y, z);
+    if (give > 0.02 && Math.abs(d) < 9) {
+      const usual = hollowed(x, y, z);
+      d += give * (land.hollow?.(x, y, z, usual) ?? usual);
+    }
     for (const { add, k: soft, box, d: shape } of pieces) {
       const pad = soft + 5;
       if (

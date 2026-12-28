@@ -10,7 +10,7 @@ import { curve, type Grain } from './sounding-rock';
 const { abs, exp, hypot, max, min } = Math;
 
 /** Remembers what a column of ground is like, because the carver comes back for each metre up. */
-function remember<T>(of: (x: number, z: number) => T): (x: number, z: number) => T {
+export function remember<T>(of: (x: number, z: number) => T): (x: number, z: number) => T {
   const known = new Map<number, T>();
   return (x, z) => {
     if (!Number.isInteger(x) || !Number.isInteger(z)) return of(x, z);

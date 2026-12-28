@@ -202,6 +202,10 @@ const edge: readonly Site[] = [
   site('edge_24', 'trail', [-60, -270, 50], [46, 68], 'trench_frame:a_3 timed_fans:a_3'),
   site('edge_25', 'crate', [200, -310, 50], [46, 68], 'storm_cell:a_3 trench_suit:legs_2'),
   site('edge_26', 'trail', [-430, -330, 60], [46, 68], 'hull_armour:b_3 fine_cutter:part_3'),
+  // In the rooms under the ledges, where the current has carried them in.
+  site('edge_27', 'crate', [185, -246, 12], [55, 66], 'hull_armour:a_4 trench_frame:b_3', -53),
+  site('edge_28', 'crate', [-490, -148, 11], [44, 54], 'storm_cell:b_3 lacquered_hull:a_3', -41),
+  site('edge_29', 'crate', [343, -515, 13], [50, 62], 'trench_suit:chest_3 race_fans:a_3', -48),
 ];
 
 /** Over the edge, down to 140 m: the great machines, and what the trench wears out. */

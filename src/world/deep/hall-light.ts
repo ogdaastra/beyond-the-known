@@ -1,4 +1,5 @@
 import type { SeaGlow, Vec3 } from '../../contracts';
+import { links, type Link } from '../ledges/plan';
 import { halls, type Room } from './halls';
 
 const { hypot, max, min } = Math;
@@ -15,28 +16,30 @@ interface Lit {
 }
 
 const all: SeaGlow[] = [];
-const lit: readonly Lit[] = halls
-  .flatMap(({ rooms }): readonly Room[] => rooms)
-  .map((room, i) => {
-    const [x, z, r, floor, roof] = room;
-    // No two of them are lit from the same side, or as brightly as each other.
-    const turn = 2.4 * i;
-    const power = 2.2 + 1.0 * ((i * 0.618) % 1);
-    const make = (off: number, up: number, reach: number, full: Vec3) => {
-      const colour: [number, number, number] = [0, 0, 0];
-      const at: Vec3 = [
-        x + off * r * Math.cos(turn),
-        floor + up * (roof - floor),
-        z + off * r * Math.sin(turn),
-      ];
-      all.push({ at, colour, reach });
-      return { full: full.map((part) => part * power) as unknown as Vec3, colour };
-    };
-    return {
-      room,
-      glows: [make(0.2, 0.96, 0.7 * r, BEARDS), make(-1, 0.35, 0.7 * r, RIME)],
-    };
-  });
+const lit: readonly Lit[] = [
+  ...halls.flatMap(({ rooms }): readonly Room[] => rooms),
+  // The larger rooms in the slope over them have some of it as well.
+  ...Object.values<Link>(links).flatMap(({ rooms = [] }) => rooms),
+].map((room, i) => {
+  const [x, z, r, floor, roof] = room;
+  // No two of them are lit from the same side, or as brightly as each other.
+  const turn = 2.4 * i;
+  const power = 2.2 + 1.0 * ((i * 0.618) % 1);
+  const make = (off: number, up: number, reach: number, full: Vec3) => {
+    const colour: [number, number, number] = [0, 0, 0];
+    const at: Vec3 = [
+      x + off * r * Math.cos(turn),
+      floor + up * (roof - floor),
+      z + off * r * Math.sin(turn),
+    ];
+    all.push({ at, colour, reach });
+    return { full: full.map((part) => part * power) as unknown as Vec3, colour };
+  };
+  return {
+    room,
+    glows: [make(0.2, 0.96, 0.7 * r, BEARDS), make(-1, 0.35, 0.7 * r, RIME)],
+  };
+});
 const none: readonly SeaGlow[] = [];
 
 /** Metres from a room, and 0 in it. */
