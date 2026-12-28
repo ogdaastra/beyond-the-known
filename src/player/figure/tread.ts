@@ -47,6 +47,8 @@ class Foot {
   readonly from = new Vector3();
   fromYaw = 0;
   fromRaise = 0;
+  /** It left the ground to go somewhere, and swings through even if they stop on the way. */
+  swings = false;
   /** The part of a stride that was already over when it left the ground. */
   late = 0;
   readonly goal = new Vector3();
@@ -60,6 +62,7 @@ class Foot {
     this.way = 0;
     this.late = late;
     this.lasts = lasts;
+    this.swings = !lasts;
     this.high = high;
   }
   get down(): boolean {
@@ -138,7 +141,7 @@ export class Tread {
     const jog = smooth((pace - 1.8) / 1.2);
     // Whoever goes backwards comes down on their toes and leaves with the heel.
     const back = -speed.x * Math.sin(going.yaw) - speed.z * Math.cos(going.yaw) < -0.1;
-    const [lands, leaves] = back ? [0.4, -0.12] : [-mix(0.24, 0.08, jog), 0.7];
+    const [lands, leaves] = back ? [0.4, -0.12] : [-mix(0.24, 0.08, jog), mix(0.95, 1.1, jog)];
     if (air < 0.5) {
       if (goes) this.waits = 0;
       else this.settle(going);
@@ -179,7 +182,10 @@ export class Tread {
         }
       } else if (!foot.down) {
         if (!foot.lasts) foot.lasts = SHUFFLE;
-        foot.goalYaw = this.rest(i, going, this.faces, foot.goal);
+        // Whoever stops with a foot in the air takes it back from where it was going to.
+        const share = foot.swings ? ease(dt, 16) : 1;
+        foot.goalYaw += turnTo(foot.goalYaw, this.rest(i, going, this.faces, spot)) * share;
+        foot.goal.lerp(spot, share);
         foot.way = Math.min(1, foot.way + dt / foot.lasts);
         if (foot.way >= 1) {
           foot.at.copy(foot.goal);
@@ -194,12 +200,12 @@ export class Tread {
         // It comes down on the heel, and goes up on its toes again at the end.
         const gone = goes ? at / down : 0.4;
         const first = lands * (1 - smooth(gone / 0.2));
-        const wish = goes ? first + leaves * smooth((gone - 0.5) / 0.5) : 0;
-        foot.raise += (wish - foot.raise) * ease(dt, goes ? 45 : 14);
+        const wish = goes ? first + leaves * smooth((gone - mix(0.36, 0.2, jog)) / 0.5) : 0;
+        foot.raise += (wish - foot.raise) * ease(dt, goes ? 80 : 14);
       } else {
         const { way } = foot;
         const t = smooth(way);
-        const carried = !foot.lasts;
+        const carried = foot.swings;
         foot.at.lerpVectors(foot.from, foot.goal, carried ? mix(way, t, 0.72) : t);
         foot.at.y += foot.high * Math.sin(Math.PI * way ** 0.8);
         foot.yaw = foot.fromYaw + turnTo(foot.fromYaw, foot.goalYaw) * t;

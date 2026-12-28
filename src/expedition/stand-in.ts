@@ -124,7 +124,10 @@ export class StandIn {
       const wave = sin(kick * 0.5 + i) * 0.03;
       if (light && limp < 0.5) {
         grip.position.set(0.17, -0.3, -0.06).addScaledVector(way, 0.4);
-        grip.quaternion.setFromUnitVectors(UP, this.push.copy(way).addScaledVector(UP, 0.8).normalize());
+        grip.quaternion.setFromUnitVectors(
+          UP,
+          this.push.copy(way).addScaledVector(UP, 0.8).normalize(),
+        );
         lamp[0] = grip.position.x + way.x * 0.12;
         lamp[1] = grip.position.y + way.y * 0.12;
         lamp[2] = grip.position.z + way.z * 0.12;

@@ -59,7 +59,7 @@ const FRONT = Math.PI / 2;
 /** Millimetres from between the eyes, back to the middle of the body. */
 const BACK = 122;
 /** How finely their hands are drawn, in millimetres. Nobody comes closer than twice their arm. */
-const HAND = 6;
+const HAND = 7;
 
 /** Where every joint is while the skin is drawn. */
 export function restingBones(): { readonly bones: readonly Bone[]; readonly unbent: Matrix4[] } {
@@ -323,7 +323,7 @@ function legs(i: 0 | 1, look: SuitLook): Part {
 
 /** All of them in one skin. `head` is whatever they have there, drawn from between the eyes. */
 export function figureShape(look: SuitLook, head: BufferGeometry | null, bare: boolean) {
-  const skin = new Skin(-1);
+  const skin = new Skin(-1, 0.5);
   trunk(skin, look, bare);
   const body = skin.build();
   const [at, bones, shares] = (['position', 'skinIndex', 'skinWeight'] as const).map((name) =>

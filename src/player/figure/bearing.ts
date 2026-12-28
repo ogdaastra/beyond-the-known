@@ -79,6 +79,8 @@ export class Bearing {
   private readonly tip = new Spring();
   private readonly list = new Spring();
   private readonly shift = new Spring();
+  /** How far their arms are bent up and their fists closed, as in somebody who runs. */
+  private readonly jogs = new Spring();
   private readonly arms = [new Hanging(), new Hanging()] as const;
   private halts = false;
   private air = 0;
@@ -117,7 +119,7 @@ export class Bearing {
       push.set(0, 0, 0);
       this.yaw = looks;
       round.set(looks);
-      for (const one of [lean, tip, list, shift]) one.set(0);
+      for (const one of [lean, tip, list, shift, this.jogs]) one.set(0);
       this.tread.forget();
     } else if (dt > 0) {
       way.divideScalar(dt).setY(0);
@@ -150,6 +152,7 @@ export class Bearing {
     this.yaw = looks - clamp(turnTo(this.yaw, looks), -most, most);
 
     const jog = smooth((pace - 1.8) / 1.2);
+    this.jogs.step(dt, jog * go, 9);
     const { run } = body;
     const gait = body.gait * 2 * PI;
     // Ahead and to the side, as the hips see it.
@@ -311,11 +314,11 @@ export class Bearing {
             idle * 1.4 * drift(slow, 8),
           1.2 * carries + 0.06 * beat * go,
         ),
-        15,
+        11,
         0.8,
       );
       inward.step(dt, 0.3 - 0.06 * go * jog - 0.12 * carries + idle * drift(slow, 11), 8);
-      this.hang(i, hands[i], bow, jog * go, still ? 0 : now, carries, at);
+      this.hang(i, hands[i], bow, this.jogs.value, still ? 0 : now, carries, at);
       if (chair) this.palm(i, chair, sits, hands[i]);
       if (chair) this.onLap(at, sits);
       if (doing > 0) {

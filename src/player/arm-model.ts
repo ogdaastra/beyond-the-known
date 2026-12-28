@@ -276,10 +276,10 @@ const rays: readonly Ray[] = [
 
 /**
  * What an arm of that suit looks like, for the joints of an `armModel` on that side. `cell` is how
- * finely its hand is drawn, in millimetres.
+ * finely its hand is drawn, in millimetres, for one that is only seen from outside.
  */
 export function armShape(side: -1 | 1, look: SuitLook, cell?: number): BufferGeometry {
-  const skin = new Skin(side);
+  const skin = new Skin(side, cell ? 0.5 : 1);
   sleeve(skin, side < 0, look);
   hand(skin, look, cell);
   return skin.build();

@@ -60,7 +60,7 @@ function flesh(z: number, a: number): number {
  */
 export function legShape(side: -1 | 1, look: SuitLook, outside = false): BufferGeometry {
   const { rubber, neoprene, panel, print, pipe } = look;
-  const skin = new Skin(side);
+  const skin = new Skin(side, outside ? 0.5 : 1);
   const share = (z: number): Hold => {
     const k = clamp(0.5 + (KNEE - z) / 100, 0, 1);
     const low = clamp(0.5 + (HEEL + 6 - z) / 40, 0, 1);
