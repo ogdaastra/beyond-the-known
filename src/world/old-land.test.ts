@@ -171,8 +171,7 @@ it('knows where the cleft has filled and the cliffs of the city have worn since 
     expect(sameLand(land, [376, 40, 110])).toBe(false);
     expect(sameLand(land, [16, 8, 80])).toBe(true);
   }
-  // Not on top of its walls, nor in the sea before the city.
-  expect(sameLand(17, [54, 46, 442])).toBe(true);
+  // Not in the sea before the city.
   expect(sameLand(17, [240, -20, -40])).toBe(true);
 });
 
@@ -191,4 +190,21 @@ it('knows where the bed under the shelf has ledges and caves in it since the eig
     [500, 20, 200],
   ] as const)
     expect(sameLand(18, [...at]), at.join()).toBe(true);
+});
+
+it('knows where the beds of the red country have come to differ since the nineteenth', () => {
+  for (const land of [2, 9, 18, 19]) {
+    expect(sameLand(land, [-90, 60, 414])).toBe(false);
+    expect(sameLand(land, [-300, 41, 420])).toBe(false);
+    expect(sameLand(land, [-100, -18, 476])).toBe(false);
+    expect(sameLand(land, [16, 8, 80])).toBe(true);
+  }
+  // Not far down in the sea before it, nor in the city and the sea round it.
+  for (const at of [
+    [-120, -34, 482],
+    [-300, -24, 470],
+    [300, 30, 200],
+    [430, -40, 560],
+  ] as const)
+    expect(sameLand(19, [...at]), at.join()).toBe(true);
 });

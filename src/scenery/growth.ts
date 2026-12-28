@@ -38,6 +38,8 @@ interface Turned {
   readonly turn?: number;
   /** Leans the whole piece: how far x and z travel for every unit of height. */
   readonly lean?: readonly [number, number];
+  /** Bends it: how far x and z are out of line at this height, on top of the lean. */
+  readonly bend?: (y: number) => readonly [number, number];
 }
 
 /** Builds one plant or stone in a single geometry, with its foot at the origin and +Y up. */
@@ -137,17 +139,23 @@ export class Growth {
     return this;
   }
 
-  /** A round stem along a line of points. */
+  /** A round stem along a line of points. A `closed` one comes together in the last of them. */
   stem(
     spine: readonly Triple[],
     half: (along: number) => number,
     sides: number,
     skin: (along: number, around: number) => Paint,
+    closed = false,
   ): this {
     const last = spine.length - 1;
     let before = -1;
     spine.forEach((at, n) => {
       const t = n / last;
+      if (closed && n === last) {
+        const tip = this.point(at[0], at[1], at[2], skin(1, 0.5));
+        for (let i = 0; i < sides; i++) this.face(before + i, before + ((i + 1) % sides), tip);
+        return;
+      }
       const a = spine[Math.max(0, n - 1)] ?? at;
       const b = spine[Math.min(last, n + 1)] ?? at;
       const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -185,11 +193,12 @@ export class Growth {
     profile: readonly (readonly [y: number, half: number])[],
     sides: number,
     skin: (step: number, around: number) => Paint,
-    { at = [0, 0, 0], lobes = 0, depth = 0, turn = 0, lean = [0, 0] }: Turned = {},
+    { at = [0, 0, 0], lobes = 0, depth = 0, turn = 0, lean = [0, 0], bend }: Turned = {},
   ): this {
     let before = -1;
     profile.forEach(([y, half], n) => {
       const first = this.points.length / 3;
+      const [ox, oz] = bend?.(y) ?? [0, 0];
       for (let i = 0; i < sides; i++) {
         const angle = turn + (i / sides) * Math.PI * 2;
         const wide = Math.max(
@@ -197,9 +206,9 @@ export class Growth {
           half * (1 + depth * Math.cos(lobes * angle) + 0.4 * depth * Math.sin(2 * angle + 1)),
         );
         this.point(
-          at[0] + Math.cos(angle) * wide + lean[0] * y,
+          at[0] + Math.cos(angle) * wide + lean[0] * y + ox,
           at[1] + y,
-          at[2] + Math.sin(angle) * wide + lean[1] * y,
+          at[2] + Math.sin(angle) * wide + lean[1] * y + oz,
           skin(n / (profile.length - 1), i / sides),
         );
       }

@@ -17,7 +17,7 @@ import {
   blob,
   boulder,
   causeway,
-  face,
+  laterFace,
   mesa,
   passage,
   smax,
@@ -106,7 +106,8 @@ function hall(): Piece {
       const top = (y - r(x, z)) * 0.6,
         bed = (f(x, z) - y) * 0.85;
       let d = smax(smax(side, top, 12), bed, 1.6);
-      if (abs(d) < 6 && top > bed) d += 1.7 * rough(x / 11, y / 9, z / 11) + 0.9 * face(x, y, z);
+      if (abs(d) < 6 && top > bed)
+        d += 1.7 * rough(x / 11, y / 9, z / 11) + 0.9 * laterFace(x, y, z);
       return d;
     },
   };
@@ -129,7 +130,7 @@ function pillar(x0: number, z0: number, r: number, waist = 0): Piece {
       const at = r * (0.78 + min(1.9, ((y - middle) / 46) ** 2 * 1.2));
       const turn = noise((x - x0) / 7 + x0, 8, (z - z0) / 7);
       let d = (off - at * (1 + 0.2 * turn)) * 0.8;
-      if (abs(d) < 5) d += 1.1 * face(x, y, z) + 0.6 * rough(x / 5, y / 9, z / 5);
+      if (abs(d) < 5) d += 1.1 * laterFace(x, y, z) + 0.6 * rough(x / 5, y / 9, z / 5);
       return max(d, low - y, y - high);
     },
   };
@@ -155,7 +156,7 @@ function split(): Piece {
       const wide =
         open * (0.5 + 0.28 * noise(x / 26, y / 34, 131) + 0.1 * noise(x / 9, y / 11, 132));
       let d = smax(abs(off) - wide, past, 5);
-      if (abs(d) < 5) d += 0.9 * face(x, y, z) + 0.6 * rough(x / 6, y / 5, z / 6);
+      if (abs(d) < 5) d += 0.9 * laterFace(x, y, z) + 0.6 * rough(x / 6, y / 5, z / 6);
       return d;
     },
   };
