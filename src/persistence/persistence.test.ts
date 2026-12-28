@@ -2,6 +2,8 @@ import { expect, it } from 'vitest';
 import { saveSlotId, type GameEventMap, type SaveSectionProvider } from '../contracts';
 import { SimulationClock, TypedEventBus } from '../core';
 import { MemoryPersistence } from './memory-persistence';
+import { MemoryMoments } from './moments';
+import { Persistence } from './persistence';
 import { parseEnvelope, restoreEnvelope } from './save-envelope';
 
 const slot = saveSlotId('slot_1');
@@ -47,6 +49,28 @@ it('queues writes, restores playtime, lists summaries and removes the slot', asy
   expect(clock.elapsed).toBe(12);
   await service.remove(slot);
   await expect(service.exportSlot(slot)).rejects.toThrow();
+});
+
+it('still lists every other save when one of them cannot be read', async () => {
+  const { bus, clock, provider } = setup();
+  const good = saveSlotId('main_slot_1');
+  const slots = new Map([[saveSlotId('main_slot_2'), '{"torn":']]);
+  const service = new Persistence(
+    { bus, clock, gameVersion: 'test' },
+    {
+      read: (at) => Promise.resolve(slots.get(at)),
+      all: () => Promise.resolve([...slots.values()]),
+      remove: () => Promise.resolve(),
+      write: (at, json) => {
+        slots.set(at, json);
+        return Promise.resolve();
+      },
+    },
+    new MemoryMoments(),
+  );
+  service.register(provider);
+  await service.save(good, 'manual');
+  expect(await service.list()).toMatchObject([{ slot: good }]);
 });
 
 it('keeps the last good save through validation failures and resumes the queue', async () => {

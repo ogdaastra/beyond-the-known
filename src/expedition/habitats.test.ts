@@ -2,7 +2,15 @@ import { beforeEach, expect, it } from 'vitest';
 import { moduleDefinitionSchema, type Vec3 } from '../contracts';
 import { Airlock } from './airlock';
 import { legsOf } from './habitat-legs';
-import { Habitats, homeSchema, TOO_CLOSE, type Aim, type Ground, type Home } from './habitats';
+import {
+  Habitats,
+  homeSchema,
+  PIECE_LIMIT,
+  TOO_CLOSE,
+  type Aim,
+  type Ground,
+  type Home,
+} from './habitats';
 
 const files = import.meta.glob<unknown[]>('../../content/modules/*.json', {
   eager: true,
@@ -329,6 +337,44 @@ it('makes solar power only while there is sun, and keeps what was made before', 
   const noon = habitats.output({ ...tap, depth: 0 });
   habitats.shine(0);
   expect(habitats.output({ ...tap, depth: 0 })).toBe(noon);
+});
+
+it('can save a home with a locker in every corner that it is allowed to have', () => {
+  const habitats = make();
+  const { home } = first(habitats);
+  const [room] = home.pieces;
+  const [saved] = habitats.capture();
+  if (!room || !saved) throw new Error('Not built');
+  const most = Math.max(...modules.map(({ spaces }) => spaces));
+  const locker = modules.find(({ spaces }) => spaces === most)?.id ?? '';
+  const lockers = Array.from({ length: PIECE_LIMIT - 1 }, (_, i) => ({
+    ...room,
+    id: 100 + i,
+    module: locker,
+    host: room.id,
+    bay: i % 4,
+  }));
+  habitats.restore([{ ...saved, pieces: [room, ...lockers] }]);
+  for (const one of habitats.capture()) expect(homeSchema.safeParse(one).error).toBeUndefined();
+});
+
+it('leaves out a fitting for a corner that its room does not have, and keeps the home', () => {
+  const habitats = make();
+  const { home } = first(habitats);
+  const [room] = home.pieces;
+  if (!room) throw new Error('Not built');
+  const [saved] = habitats.capture();
+  if (!saved) throw new Error('Not saved');
+  const bunk = { ...room, module: 'hab_bunk', host: room.id };
+  const corners = [
+    { ...bunk, id: 90, bay: 1 },
+    { ...bunk, id: 91, bay: 40 },
+  ];
+  habitats.restore([{ ...saved, pieces: [...saved.pieces, ...corners] }]);
+  const [back] = habitats.homes;
+  expect(back?.pieces.map(({ id }) => id)).toEqual([room.id, 90]);
+  for (const piece of back?.pieces ?? [])
+    expect(() => back && habitats.pose(back, piece)).not.toThrow();
 });
 
 it('runs a long cable to an array far from home, and one line to a whole row of them', () => {

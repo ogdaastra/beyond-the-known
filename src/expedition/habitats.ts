@@ -11,6 +11,7 @@ import {
   shapeOf,
   spin,
   turnPoint,
+  type Bay,
   type Port,
   type Rect,
   type Shape,
@@ -125,7 +126,9 @@ export const homeSchema = z.object({
   origin: z.tuple([z.number(), z.number(), z.number()]),
   heading: z.number(),
   charge: z.number().min(0),
-  storage: z.array(slotSchema).max(400),
+  // Room for a locker in every corner of the largest home there can be. One space over the limit,
+  // and the whole game could no longer be saved.
+  storage: z.array(slotSchema).max(2000),
   pieces: z.array(pieceSchema).max(200),
   /** What the player calls it. */
   title: z.string().max(TITLE).optional(),
@@ -293,19 +296,28 @@ export class Habitats {
   pose(home: Pick<Home, 'pieces'>, piece: Omit<Piece, 'id'>): Pose {
     const host = piece.host === null ? undefined : home.pieces.find(({ id }) => id === piece.host);
     const { socket } = this.shape(piece);
-    // A fitting that is in no corner stands wherever it was put.
-    const free = !!host && (socket === 'floor' || (socket === 'bay' && piece.bay === null));
+    const free = !!host && this.free(piece);
     if (!host || free) {
       const loose = free || socket === 'yard' || socket === 'floor';
       const angle = loose ? piece.turn : (piece.turn * Math.PI) / 2;
       return { x: piece.x, y: piece.y, z: piece.z, angle };
     }
-    const { bays, walls = [] } = this.shape(host);
-    const bay = (socket === 'wall' ? walls : bays)[piece.bay ?? 0];
+    const bay = this.corner(host, piece);
     if (!bay) throw new Error('Missing bay');
     const angle = (host.turn * Math.PI) / 2;
     const [x, z] = spin(bay.x, bay.z, angle);
     return { x: host.x + x, y: host.y, z: host.z + z, angle: angle + bay.angle };
+  }
+
+  /** A fitting that is in no corner stands wherever it was put. */
+  private free(piece: Omit<Piece, 'id'>): boolean {
+    const { socket } = this.shape(piece);
+    return socket === 'floor' || (socket === 'bay' && piece.bay === null);
+  }
+  /** The corner or the stretch of wall of a room that something is fitted to, if it has that one. */
+  private corner(host: Piece, piece: Omit<Piece, 'id'>): Bay | undefined {
+    const { bays, walls = [] } = this.shape(host);
+    return (this.shape(piece).socket === 'wall' ? walls : bays)[piece.bay ?? 0];
   }
 
   /** Rooms, corridors and airlocks: everything a person can stand in. */
@@ -1262,7 +1274,12 @@ export class Habitats {
     for (const data of saved) {
       const home = new Home(data.id, data.origin, data.heading, this.stackSize, this.now);
       // A module that no longer exists is left out rather than stopping the whole save.
-      home.pieces = data.pieces.filter(({ module }) => this.modules.has(module));
+      const known = data.pieces.filter(({ module }) => this.modules.has(module));
+      // So is whatever is fitted to a corner that its room does not have.
+      home.pieces = known.filter((piece) => {
+        const host = known.find(({ id }) => id === piece.host);
+        return !host || this.free(piece) || !!this.corner(host, piece);
+      });
       if (!home.pieces.length) continue;
       home.title = data.title ?? '';
       home.sleeps = data.sleeps ?? false;
