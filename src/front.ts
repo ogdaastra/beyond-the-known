@@ -98,6 +98,7 @@ export async function openTitle(
   };
   slot = preferredSlot(menu, slot);
   let broken = false;
+  let chosen = false;
   const saved = await persistence.preview(slot).catch(() => {
     broken = true;
     return undefined;
@@ -108,6 +109,7 @@ export async function openTitle(
     drum,
     saved,
     (fresh) => {
+      chosen = true;
       const cover = coverUp(root, { volume: settings.values.volume / 100, fresh });
       fetchGame();
       const launch: Launch = {
@@ -153,6 +155,8 @@ export async function openTitle(
   document.getElementById('first')?.remove();
   // Everything after this is for later, and nobody should notice it.
   whenIdle(() => {
+    // Whoever was quicker than that has a cover already, and nobody would clear a second away.
+    if (chosen) return;
     prepareCover(root);
     if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) fetchGame();
   });

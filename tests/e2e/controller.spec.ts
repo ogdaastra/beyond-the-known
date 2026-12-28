@@ -656,7 +656,9 @@ test('a rewind takes a pilot and their Manta out of the ground', async ({ page }
   await loadingGame(page).getByRole('button', { name: 'Your save is ready' }).waitFor();
   const cover = page.frames().find((frame) => frame !== page.mainFrame());
   if (!cover) throw new Error('Nothing to load by');
-  await press(cover, 'Menu');
+  await hold(cover, 'Menu');
+  // Letting go goes in, and the page of that game is gone before it has drawn again.
+  await hold(cover, 'Menu', 0).catch(() => undefined);
   await expect(page.locator('.title-screen, .cover')).toHaveCount(0);
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   const { manta, pack } = await lies();
