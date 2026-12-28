@@ -1,10 +1,10 @@
 import { expect, it, vi } from 'vitest';
-import type { InputAction, InputService } from '../contracts';
+import type { InputAction, InputDevice, InputService } from '../contracts';
 import { Settings } from './settings';
 
 const stick: [number, number] = [0, 0];
 
-function setup() {
+function setup(device: () => InputDevice = () => 'keys') {
   const bindings = { move_forward: ['KeyW', 'ArrowUp'], pause: ['Escape', 'PadMenu'] } as Partial<
     Record<InputAction, readonly string[]>
   >;
@@ -18,7 +18,9 @@ function setup() {
     lookDelta: () => [4, -2],
     stickDelta: () => stick,
     amount: () => 0,
-    device: 'keys',
+    get device() {
+      return device();
+    },
     pointerLocked: false,
     requestPointerLock: vi.fn(),
   };
@@ -46,6 +48,23 @@ it('flies by hand in a game from before there was a choice, and keeps the choice
   expect(older.levels).toBe(false);
   expect(provider.parse(older).flying).toBe('pull');
   expect(provider.parse({ ...older, flying: 'look' }).flying).toBe('look');
+});
+
+it('has the Manta follow the eyes on a touch screen, unless they want to fly it there too', () => {
+  let device: InputDevice = 'keys';
+  const settings = setup(() => device);
+  const provider = settings.provider(() => {});
+  const { easyTouch, ...older } = provider.capture();
+  expect(easyTouch).toBe(true);
+  provider.restore(provider.parse(older));
+  expect(settings.steering).toBe('pull');
+  device = 'touch';
+  expect(settings.steering).toBe('look');
+  settings.values.easyTouch = false;
+  expect(settings.steering).toBe('pull');
+  settings.values.easyTouch = true;
+  device = 'pad';
+  expect(settings.steering).toBe('pull');
 });
 
 it('gives the buttons of a controller to the keys of an older save', () => {
