@@ -7,7 +7,6 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
-  Object3D,
   Quaternion,
   SkinnedMesh,
   Sphere,
@@ -15,6 +14,7 @@ import {
   Vector3,
   Vector4,
   type Camera,
+  type Object3D,
   type ShaderMaterial,
   type Texture,
 } from 'three';
@@ -22,12 +22,10 @@ import {
   SYSTEM_ORDER,
   type GameServices,
   type GameSystem,
-  type Handles,
+  type Likeness,
   type RenderService,
 } from '../contracts';
 import { HEAD, headMaterial, Lids, OwnFace, type OwnLook } from './own-face';
-import { Pilot } from './pilot';
-import { PilotShape } from './pilot-figure';
 import { Cells } from './window-cells';
 import {
   figureMaterial,
@@ -59,13 +57,8 @@ export interface Glazing {
 export interface Onlooker {
   /** The windows that are around them, and how far the light in there outshines the sea. */
   home(): { readonly glazing: Glazing; readonly shines: number } | null;
-  wears(): string | undefined;
+  /** Their mask is on, or a hand is still at it. */
   masked(): boolean;
-  sits(): boolean;
-  /** Steps in pairs, a right foot landing at every whole turn, and how much of them to show. */
-  walk(): { readonly gait: number; readonly pace: number };
-  /** Where the middle of a rail in that hand would be, as their eyes see it. */
-  hand(side: 0 | 1, out: Matrix4): boolean;
 }
 
 /** How bright the room stands in the glass, of what it is. A real pane gives back a tenth or less. */
@@ -132,13 +125,15 @@ class Mirror {
   readonly figure: SkinnedMesh<BufferGeometry, ShaderMaterial>;
   readonly head: SkinnedMesh<BufferGeometry, ShaderMaterial>;
   private readonly loose: InstancedMesh[] = [];
+  private readonly held: Mesh[] = [];
+  private readonly heldPaint: ShaderMaterial;
   private readonly paints = new Map<string, ShaderMaterial>();
   private readonly within: InPane;
 
   constructor(
     private readonly root: Group,
     mark: number,
-    figure: Pilot,
+    figure: Likeness,
     private readonly lights: Record<'room' | 'lamp' | 'figure', { value: Color }>,
     own: OwnLook,
   ) {
@@ -147,6 +142,7 @@ class Mirror {
     this.walls = new Mesh(undefined, [roomMaterial(within, lights.room)]);
     this.lamps = new Mesh(undefined, [roomMaterial(within, lights.lamp)]);
     this.figure = new SkinnedMesh(figure.mesh.geometry, figureMaterial(within, lights.figure));
+    this.heldPaint = figureMaterial(within, lights.figure);
     this.head = new SkinnedMesh(undefined, headMaterial(within, lights.figure, own));
     // Its bones stand in the world, and not in the pane.
     for (const mesh of [this.figure, this.head]) mesh.bind(figure.mesh.skeleton, new Matrix4());
@@ -160,6 +156,24 @@ class Mirror {
     mesh.frustumCulled = false;
     mesh.visible = false;
     this.root.add(mesh);
+  }
+
+  /** They are in this pane, with what they have in their hand, or not. */
+  person({ mesh, held }: Likeness, at: Matrix4 | null): void {
+    this.figure.visible = !!at;
+    this.figure.geometry = mesh.geometry;
+    if (at) this.figure.matrixWorld.copy(at);
+    for (const [n, one] of held.entries()) {
+      let copy = this.held[n];
+      if (!copy) {
+        this.held.push((copy = new Mesh(one.mesh.geometry, this.heldPaint)));
+        this.put(copy);
+      }
+      copy.geometry = one.mesh.geometry;
+      copy.visible = !!at;
+      if (at) copy.matrixWorld.multiplyMatrices(at, one.at);
+    }
+    for (const copy of this.held.slice(held.length)) copy.visible = false;
   }
 
   /** `n` counts what has been drawn of the furniture so far. */
@@ -194,13 +208,14 @@ class Mirror {
   }
 
   hide(): void {
-    for (const mesh of this.all) mesh.visible = false;
+    for (const mesh of [...this.all, ...this.held]) mesh.visible = false;
     this.clearFrom(0);
   }
 
   /** What the copies are made of belongs to the home. */
   dispose(): void {
     for (const { material } of this.all) for (const one of [material].flat()) one.dispose();
+    this.heldPaint.dispose();
     for (const material of this.paints.values()) material.dispose();
   }
 }
@@ -218,8 +233,6 @@ export class WindowSelf implements GameSystem {
   private render: RenderService | null = null;
   /** All that is behind the glass. Everything in it is put in its place here, and not by three. */
   private readonly root = new Group();
-  /** Where they stand in the room. It is never drawn itself. */
-  private readonly stage = new Group();
   private readonly lights = {
     room: { value: new Color() },
     lamp: { value: new Color() },
@@ -231,16 +244,9 @@ export class WindowSelf implements GameSystem {
     power: { value: 0 },
   };
   private readonly sheen = sheenMaterial(this.look);
-  private readonly shapes: readonly [masked: PilotShape, bare: PilotShape];
-  private readonly person: Pilot;
   private readonly own = new OwnFace();
   private readonly lids = new Lids();
   private readonly glass = new Mesh<BufferGeometry, ShaderMaterial>(undefined, this.sheen);
-  private readonly stand = {
-    seat: new Object3D(),
-    grips: [new Object3D(), new Object3D()],
-    soles: [new Object3D(), new Object3D()],
-  } satisfies Handles;
   private rooms: Rooms | null = null;
   private readonly mirrors: Mirror[] = [];
   private readonly reaches = new WeakMap<InstancedMesh, { around: Sphere; age: number }>();
@@ -249,7 +255,6 @@ export class WindowSelf implements GameSystem {
   private readonly gaze = new Quaternion();
   private readonly spot = new Vector3();
   private readonly way = new Vector3();
-  private readonly turn = new Quaternion();
   private readonly back = new Matrix4();
   private readonly part = new Matrix4();
   private readonly size = new Vector3();
@@ -257,24 +262,17 @@ export class WindowSelf implements GameSystem {
   private readonly over = new Matrix4();
   private readonly view = new Frustum();
   private readonly ball = new Sphere();
-  private readonly went = new Vector3();
   private readonly one = new Sphere();
   private readonly held = new Matrix4();
 
-  constructor(private readonly who: Onlooker) {
-    const { root, stand, stage } = this;
-    const wears = () => who.wears();
+  constructor(
+    private readonly who: Onlooker,
+    /** Themselves, as they are now. Everything that moves about them is up to that. */
+    private readonly person: Likeness,
+  ) {
+    const { root } = this;
     root.name = 'window-self';
     root.matrixWorldAutoUpdate = false;
-    this.shapes = [new PilotShape(wears), new PilotShape(wears, true)];
-    stage.add(stand.seat, ...stand.grips, ...stand.soles);
-    const [masked, bare] = this.shapes;
-    const bareheaded = () => this.bareheaded;
-    this.person = new Pilot(stage, this.sheen, {
-      get geometry() {
-        return (bareheaded() ? bare : masked).geometry;
-      },
-    });
     this.glass.name = 'window-sheen';
     this.glass.renderOrder = 3.5;
     this.glass.visible = false;
@@ -315,7 +313,7 @@ export class WindowSelf implements GameSystem {
     lights.room.value.copy(glazing.light).multiplyScalar(ROOM);
     lights.figure.value.copy(glazing.light);
     lights.lamp.value.copy(glazing.lamp);
-    this.pose(dt);
+    this.person.update(dt, this.bareheaded);
     this.reflect(glazing, rooms, render.camera);
     render.setReflection?.({ root, image: this.look.image, size: this.look.size.value });
   }
@@ -355,7 +353,6 @@ export class WindowSelf implements GameSystem {
       })
       .sort((a, b) => a.pane.middle.distanceToSquared(spot) - b.pane.middle.distanceToSquared(spot))
       .slice(0, PANES);
-    const { mesh: figure } = this.person;
     for (const [i, { pane, clear }] of near.entries()) {
       const mirror = (this.mirrors[i] ??= new Mirror(this.root, i + 1, this.person, this.lights, {
         map: this.own.map,
@@ -384,19 +381,19 @@ export class WindowSelf implements GameSystem {
           mirror.furnish(n++, loose, placed);
       mirror.clearFrom(n);
 
-      mirror.figure.visible = BODY.some(([down, wide]) => {
+      const there = BODY.some(([down, wide]) => {
         ball.center.set(eye.x, eye.y - down, eye.z).applyMatrix4(back);
         ball.radius = wide;
         return shows(pane, image, ball);
       });
-      mirror.figure.geometry = figure.geometry;
-      mirror.figure.matrixWorld.copy(placed).multiply(back);
+      const at = placed.multiply(back);
+      mirror.person(this.person, there ? at : null);
       const { head } = mirror;
       ball.radius = HEAD.radius;
       ball.center.copy(HEAD.center).applyQuaternion(this.gaze).add(eye).applyMatrix4(back);
       if (this.own.geometry) head.geometry = this.own.geometry;
       head.visible = this.bareheaded && shows(pane, image, ball);
-      head.matrixWorld.copy(mirror.figure.matrixWorld);
+      head.matrixWorld.copy(at);
     }
     for (const mirror of this.mirrors.slice(near.length)) mirror.hide();
   }
@@ -433,66 +430,6 @@ export class WindowSelf implements GameSystem {
     return around;
   }
 
-  /** Upright under their eyes, with their hands where they see them. */
-  private pose(dt: number): void {
-    const { stand, turn, way, spot, back, part, size, eye, gaze, who } = this;
-    const sits = who.sits();
-    const { seat, grips, soles } = stand;
-    way.set(0, 0, -1).applyQuaternion(gaze);
-    if (Math.hypot(way.x, way.z) > 0.05) turn.setFromAxisAngle(UP, Math.atan2(-way.x, -way.z));
-    // The way that they go, which is not always the way that they look.
-    way.subVectors(eye, seat.position).setY(0);
-    seat.position.copy(eye);
-    const gone = way.length();
-    if (gone > 0.002 && gone < 0.5)
-      this.went.lerp(way.divideScalar(gone), 1 - Math.exp(-dt / 0.08)).clampLength(0, 1);
-    seat.quaternion.slerp(turn, 1 - Math.exp(-dt / 0.12));
-    back.compose(eye, gaze, size.set(1, 1, 1));
-    for (const [i, side] of ([-1, 1] as const).entries()) {
-      const [grip, sole] = [grips[i], soles[i]];
-      if (!grip || !sole) continue;
-      if (who.hand(i ? 1 : 0, part)) {
-        // Their own hands are seen through a wider lens than the rest. Here they hang closer to them.
-        const { elements } = part;
-        elements[12] *= 0.6;
-        elements[13] -= 0.12;
-        part.premultiply(back).decompose(grip.position, grip.quaternion, size);
-        grip.scale.set(1, 1, 1);
-        // An arm is only so long. What would be past that is a trick of the lens.
-        spot
-          .set(side * 0.19, -0.3, 0.1)
-          .applyQuaternion(seat.quaternion)
-          .add(eye);
-        grip.position.sub(spot).clampLength(0, 0.6).add(spot);
-      } else {
-        grip.position
-          .set(side * 0.25, -0.91, 0.07)
-          .applyQuaternion(seat.quaternion)
-          .add(eye);
-        grip.quaternion.copy(seat.quaternion).multiply(HANGS);
-      }
-      sole.position
-        .set(side * 0.1, 0, sits ? -0.42 : 0.1)
-        .applyQuaternion(seat.quaternion)
-        .add(eye)
-        .setY(eye.y - (sits ? 1.12 : EYE));
-      if (!sits) {
-        // It lands ahead of them, stays where it is while they pass, and is lifted over again.
-        const { gait, pace } = who.walk();
-        const turn = (((gait + (i ? 0 : 0.5)) % 1) + 1) % 1;
-        const back = Math.min(1, turn / DOWN);
-        const over = Math.max(0, (turn - DOWN) / (1 - DOWN));
-        const ahead = pace * STRIDE * (0.5 - back + over);
-        sole.position.addScaledVector(this.went, ahead);
-        sole.position.y += pace * 0.09 * Math.sin(Math.PI * over);
-      }
-      sole.quaternion.copy(seat.quaternion);
-    }
-    this.stage.updateMatrixWorld(true);
-    this.person.sit(dt, stand, 0, 0, gaze);
-    this.stage.updateMatrixWorld(true);
-  }
-
   dispose(): void {
     this.render?.setReflection?.(null);
     this.glass.removeFromParent();
@@ -500,16 +437,6 @@ export class WindowSelf implements GameSystem {
     for (const mirror of this.mirrors) mirror.dispose();
     this.person.dispose();
     this.own.dispose();
-    for (const shape of this.shapes) shape.dispose();
     this.sheen.dispose();
   }
 }
-const UP = new Vector3(0, 1, 0);
-/** Metres from their eyes down to their soles. */
-const EYE = 1.72;
-/** Metres from one print of a foot to where it lands next, less what they have moved on. */
-const STRIDE = 0.62;
-/** The share of a step for which a foot is on the ground. */
-const DOWN = 0.6;
-/** A hand that hangs down, with the back of it outwards. */
-const HANGS = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);

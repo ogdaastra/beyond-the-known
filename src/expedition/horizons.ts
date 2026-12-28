@@ -451,7 +451,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   };
 
   protected raise(services: GameServices, vessel: Vessel): Ship {
-    this.paint ??= new HorizonPaint(() => this.kit.wornIn('body')?.id);
+    this.paint ??= new HorizonPaint(services.cast);
     // Drawing her up takes a second or two. While a save is being read nobody notices.
     horizonParts().prepare(vessel.stage + Math.ceil(vessel.rising));
     const motion = new Horizon(this.sea);

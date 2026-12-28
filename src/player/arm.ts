@@ -1,5 +1,6 @@
-import { Matrix4, Object3D, Quaternion, Vector3, type Material } from 'three';
+import { Matrix4, Object3D, Quaternion, Vector3, type Bone, type Material } from 'three';
 import {
+  armBones,
   armModel,
   armShape,
   CUFF,
@@ -48,12 +49,11 @@ export interface ArmStance {
 }
 
 /**
- * One arm of the suit, posed from where its hand is. The elbow and the shoulder follow from that,
+ * The joints of one arm, posed from where its hand is. The elbow and the shoulder follow from that,
  * as they do for anybody.
  */
-export class Arm {
-  readonly model: ArmModel;
-  /** The palm, the back of the cuff, and the arm itself, all in one piece to be put in a scene. */
+export class ArmJoints {
+  /** The joints, and whatever else belongs to the arm, all in one piece to be put in a scene. */
   readonly root = new Object3D();
   private readonly shoulder: Vector3;
   private readonly wrist = new Vector3();
@@ -67,36 +67,39 @@ export class Arm {
   private readonly fingerTurn = new Quaternion();
   private readonly thumbs: Quaternion;
   private twist = 0;
+  private readonly from = new Vector3();
 
   constructor(
     readonly side: -1 | 1,
-    material: Material,
+    readonly bones: readonly Bone[] = armBones(side),
   ) {
-    this.model = armModel(side, material);
     this.shoulder = SHOULDER.clone();
     this.shoulder.x *= -side;
     this.thumbs = mirrored(openThumb.clone(), side);
-    const { mesh, bones } = this.model;
-    for (const i of FREE) {
-      const bone = bones[i];
-      if (bone) this.root.add(bone);
-    }
-    this.root.add(mesh);
+    for (const i of FREE) this.root.add(this.bone(i));
   }
 
   private bone(i: number) {
-    const found = this.model.bones[i];
+    const found = this.bones[i];
     if (!found) throw new Error('No such joint');
     return found;
   }
 
   /** Put the hand there, and everything behind it. `lean` moves the shoulder. */
   pose(stance: ArmStance, lean?: Vector3): void {
+    const shoulder = this.from.copy(this.shoulder);
+    if (lean) shoulder.add(lean);
+    this.hang(stance, shoulder);
+  }
+
+  /**
+   * The same from a shoulder that is anywhere. The elbow goes out towards `pole`, or else it hangs
+   * as far out from the body as the stance says.
+   */
+  hang(stance: ArmStance, shoulder: Vector3, pole?: Vector3): void {
     const { wrist, elbow, along, out, down, hand, side } = this;
     const { at, turn } = stance;
-    const shoulder = this.down.copy(this.shoulder);
-    if (lean) shoulder.add(lean);
-    const [sx, sy, sz] = [shoulder.x, shoulder.y, shoulder.z];
+    const { x: sx, y: sy, z: sz } = shoulder;
     hand.set(0, 0, 1).applyQuaternion(turn);
     wrist.copy(at).addScaledVector(hand, PALM);
     along.set(sx, sy, sz).sub(wrist);
@@ -106,13 +109,16 @@ export class Arm {
     // The elbow is somewhere on a ring round the line from the wrist to the shoulder.
     const near = (far * far + FORE * FORE - UPPER * UPPER) / (2 * far);
     const ring = Math.sqrt(Math.max(0, FORE * FORE - near * near));
-    down.set(0, -1, 0).addScaledVector(along, along.y);
-    if (down.lengthSq() < 1e-4) down.set(0, 0, 1).addScaledVector(along, -along.z);
-    down.normalize();
-    out.crossVectors(along, down).normalize();
-    if (out.x * side < 0) out.negate();
-    const lift = 0.5 + stance.elbow;
-    down.multiplyScalar(Math.cos(lift)).addScaledVector(out, Math.sin(lift));
+    if (pole) down.copy(pole).addScaledVector(along, -pole.dot(along)).normalize();
+    else {
+      down.set(0, -1, 0).addScaledVector(along, along.y);
+      if (down.lengthSq() < 1e-4) down.set(0, 0, 1).addScaledVector(along, -along.z);
+      down.normalize();
+      out.crossVectors(along, down).normalize();
+      if (out.x * side < 0) out.negate();
+      const lift = 0.5 + stance.elbow;
+      down.multiplyScalar(Math.cos(lift)).addScaledVector(out, Math.sin(lift));
+    }
     elbow.copy(along).multiplyScalar(near).addScaledVector(down, ring).normalize();
     // The forearm follows the hand where the wrist would have to bend too far.
     const bend = elbow.angleTo(hand);
@@ -197,6 +203,18 @@ export class Arm {
       turn.setFromAxisAngle(Y, side * mix(part + more * across, 0.31, lock));
     this.bone(THUMB + 1).quaternion.copy(bent(0.12, 0.6));
     this.bone(THUMB + 2).quaternion.copy(bent(0.1, 0.75));
+  }
+}
+
+/** One arm of the suit, as whoever wears it sees it. */
+export class Arm extends ArmJoints {
+  readonly model: ArmModel;
+
+  constructor(side: -1 | 1, material: Material) {
+    const model = armModel(side, material);
+    super(side, model.bones);
+    this.model = model;
+    this.root.add(model.mesh);
   }
 
   /** Put on another suit. */
