@@ -3,7 +3,24 @@
   "id": "basin_chime_shell",
   "name": "Chime-shell",
   "regions": ["arrival_basin"],
-  "model": "models/creatures/chime-shell.glb",
   "scanDiscovery": "basin_chime_shell_echo",
+  "habit": "rings_rock",
+  "grounds": [
+    {
+      "at": [103, 0.7, -57.4],
+      "radius": 4,
+      "count": 1
+    },
+    {
+      "at": [105.6, 0.7, -54],
+      "radius": 4,
+      "count": 1
+    },
+    {
+      "at": [107.4, 0.7, -56.6],
+      "radius": 4,
+      "count": 1
+    }
+  ],
   "spoilerTier": 0
 }

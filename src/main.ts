@@ -223,7 +223,6 @@ import { PaintMenu } from './expedition/livery/paint-menu';
 import { craftClass } from './expedition/crafts';
 import { Striders } from './expedition/striders';
 import { Vehicles } from './expedition/vehicles';
-import { Wildlife } from './gameplay/wildlife';
 import {
   CityLife,
   DeepLife,
@@ -2692,7 +2691,6 @@ async function boot(): Promise<void> {
       calm,
       scanner,
       veils,
-      new Wildlife(interaction, scanner),
       ...(kit
         ? [new Fragments(interaction, scanner, kit, () => habitats?.windows ?? [], senses.still)]
         : []),

@@ -151,6 +151,13 @@ const poses: Readonly<Record<string, Pose>> = {
       extra: { more: [0.3, 0.25 + 0.75 * wave(t, 0.5), 0] },
     }),
   },
+  // It lets its shells down now and then, and they light up.
+  rings_rock: {
+    manner: (t) => ({
+      live: [t * 2, 0.15 + now(t, 0.5), now(t, 0.5)],
+      move: [0, 0, 1 - now(t, 0.5)],
+    }),
+  },
   crosses_courts: { manner: (t) => ({ live: [t * 4.6, 0.9, 0] }) },
   climbs_stone: { manner: (t) => ({ live: [t * 1.6, 0.8, wave(t, 1.6)] }) },
   grazes_in_line: { manner: (t) => ({ live: [t * 2, 0.8, 0.25 * wave(t, 0.3)] }) },

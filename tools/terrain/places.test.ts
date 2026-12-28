@@ -21,7 +21,7 @@ const { bundle } = parseContent(files, 'main');
 const regionAt = (x: number, y: number, z: number) => regionOf(bundle.regions, x, y, z)?.id;
 
 /** Ways of living that need air, and those of the animals that live on the stones of the city. */
-const ON_LAND = ['burrows', 'comes_with_rain', 'swarms', 'drifts', 'stands_ground'];
+const ON_LAND = ['burrows', 'comes_with_rain', 'swarms', 'drifts', 'stands_ground', 'rings_rock'];
 /** They keep to the air over their own ground, so what is steep under them does not matter. */
 const OVER_LAND = ['lofts', 'keeps_evening'];
 const ON_STONE = ['crosses_courts', 'climbs_stone', 'grazes_in_line', 'rides_warm_air'];

@@ -388,14 +388,25 @@ it('keeps to what each body may cost', () => {
     keeps_step: 3900,
     // Nobody ever sees two of these, and this one looks people in the eye.
     asks_for_touch: 7200,
-    stops_dead: 160,
+    stops_dead: 1400,
+    rises_at_dusk: 1200,
+    hears_all: 1200,
+  };
+  // There are hundreds of each of these, so what counts is what the rest of them are drawn with.
+  const mostFar: Partial<Record<string, number>> = {
+    stops_dead: 180,
     rises_at_dusk: 160,
-    hears_all: 260,
+    hears_all: 230,
   };
   for (const [habit, look] of Object.entries(openLooks)) {
-    const body = look.body();
-    const corners = body.index?.count ?? body.getAttribute('position').count;
-    expect(corners / 3, habit).toBeLessThan(most[habit as keyof typeof most]);
-    body.dispose();
+    for (const [body, limit] of [
+      [look.body(), most[habit as keyof typeof most]],
+      [look.far?.body(), mostFar[habit]],
+    ] as const) {
+      expect(!body, habit).toBe(limit === undefined);
+      const corners = body?.index?.count ?? body?.getAttribute('position').count ?? 0;
+      expect(corners / 3, habit).toBeLessThan(limit ?? 1);
+      body?.dispose();
+    }
   }
 });

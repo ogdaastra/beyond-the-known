@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { Walls } from '../core/walls';
 import type { Vec3 } from '../contracts';
 import { Bed } from './beds';
-import { colossus, fan, glint, lancer, warden, wick } from './bodies';
+import { colossus, fan, lancer, warden, wick } from './bodies';
+import { foldfin, glint, hushling, risen } from './school-bodies';
 import { Colossus, PACE } from './colossus';
 import { Flesh } from './flesh';
 import { Lancer } from './lancer';
@@ -368,7 +369,14 @@ describe('the largest animal', () => {
 });
 
 it('builds every body closed and finite', () => {
-  for (const [name, make] of Object.entries({ glint, wick, lancer, warden, fan, colossus })) {
+  // As they are up close, and as they are for all the rest.
+  const schools = Object.fromEntries(
+    Object.entries({ glint, foldfin, risen, hushling }).flatMap(([name, make]) => [
+      [name, () => make()],
+      [`${name} far off`, () => make(false)],
+    ]),
+  );
+  for (const [name, make] of Object.entries({ wick, lancer, warden, fan, colossus, ...schools })) {
     const body = make();
     const { position, normal } = body.attributes;
     if (!position || !normal || !body.index) throw new Error(name);
