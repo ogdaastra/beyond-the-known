@@ -86,8 +86,8 @@ export interface RenderStats {
   readonly textures: number;
   /** The share of its full width and height that the picture is drawn at, to keep its pace. */
   readonly sharpness: number;
-  /** Shorter shaders for what is in view that are not there yet. */
-  readonly building: number;
+  /** Short shaders that are there, of how many that were wanted, and the seconds of loading they took. */
+  readonly shorter?: { readonly count: number; readonly of: number; readonly seconds: number };
 }
 
 /**
@@ -347,6 +347,8 @@ export interface RenderService {
   setVision?(vision: Vision | null): void;
   /** Prepare everything now in the scene, so that seeing it for the first time costs nothing. */
   warm?(): Promise<void>;
+  /** The same for what has come since, once more before anybody plays. */
+  warmRest?(): Promise<void>;
   stats(): RenderStats;
   /** Find out what takes the time in this view. Takes about a quarter of a minute. */
   measure?(): Promise<string>;

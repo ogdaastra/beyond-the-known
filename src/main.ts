@@ -3229,6 +3229,7 @@ async function startScene(
     clock.setPaused(false);
     await frames(SEEN);
     clock.setPaused(true);
+    await services.render.warmRest?.();
     status.ready = true;
     bus.emit('engine:ready', { startedAt: performance.now() });
     await enter(beginning, loop);

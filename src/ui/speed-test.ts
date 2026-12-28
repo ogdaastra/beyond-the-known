@@ -21,7 +21,7 @@ export const SPOTS: readonly Spot[] = [
 /** Seconds for everything to load and grow, to stand still and to be on the way. */
 const [SETTLES, STANDS, GOES] = [8, 6, 16];
 /** How often to look, at most, whether all of it has grown. */
-const PATIENCE = 15;
+const PATIENCE = 8;
 /** How far the view goes to either side on the way, in radians, and seconds for there and back. */
 const [SWINGS, SWING] = [0.7, 8];
 /** What the player makes of a mouse that moves by one. */
@@ -202,8 +202,8 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
       await during(SETTLES);
       // On a slow computer there can still be more to come.
       for (let i = 0, before = 0; i < PATIENCE; i++) {
-        const { triangles, building } = render.stats();
-        if (triangles < 1.02 * before && !building) break;
+        const { triangles } = render.stats();
+        if (triangles < 1.02 * before) break;
         before = triangles;
         await during(2);
       }
@@ -231,6 +231,7 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
     show(rows);
     const cell = (text: string) => text.padStart(9);
     const { preset } = render.quality;
+    const { shorter } = render.stats();
     return [
       `Beyond the Known ${options.version}, speed test, quality ${preset}`,
       `${''.padEnd(24)}${['fps', 'p95 ms', 'worst', 'stutters', 'cpu ms', 'draws', 'tris k'].map(cell).join('')}`,
@@ -250,6 +251,11 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
         `${name}: ${systems.join(', ')}`,
         ...(causes.length ? [`  stutters by cause: ${causes.join(', ')}`] : []),
       ]),
+      ...(shorter
+        ? [
+            `short shaders: ${String(shorter.count)} of ${String(shorter.of)}, ${shorter.seconds.toFixed(1)} s of loading`,
+          ]
+        : []),
       ...parts,
     ].join('\n');
   }
