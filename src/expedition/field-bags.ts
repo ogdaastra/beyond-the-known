@@ -18,6 +18,8 @@ const VIEW = 260;
 const keeps = new Set<ItemDefinition['category']>(['equipment', 'supply', 'keepsake']);
 /** More than this and the oldest is folded into the next, so nothing is ever lost. */
 const LIMIT = 6;
+/** The most of one material that a bag can be saved with. */
+const HEAP = 999;
 const MAST = 2.3;
 
 interface Registrar {
@@ -109,9 +111,16 @@ export class FieldBags {
     kit.pack.remove(list);
     bags.push({ position: [...position], items: list });
     const oldest = bags.length > LIMIT ? bags.shift() : undefined;
-    if (oldest) bags[0]?.items.push(...oldest.items);
+    // One heap for each material, or a bag that nobody ever fetches grows past what can be saved.
+    if (oldest) for (const heap of oldest.items) this.heap(bags[0]?.items ?? [], heap);
     this.refresh();
     return list.length;
+  }
+
+  private heap(items: Bag['items'], { item, count }: Bag['items'][number]): void {
+    const same = items.find((other) => other.item === item && other.count + count <= HEAP);
+    if (same) same.count += count;
+    else items.push({ item, count });
   }
 
   /** Take what there is room for. The rest waits. */

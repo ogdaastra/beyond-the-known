@@ -77,6 +77,7 @@ import { basinMechanism } from './gameplay/mechanism';
 import { EdgeLook } from './ui/edge-look';
 import { TouchControls } from './ui/touch-controls';
 import { createSaveSystem } from './ui/save-controls';
+import { unaided } from './ui/difficulty';
 import {
   IndexedPictures,
   IndexedSongs,
@@ -325,6 +326,9 @@ const DIM = 42;
 const SWEEPS = 40;
 /** Metres above which somebody in the water, or in a hull, is moved by its waves. */
 const SWELL_ENDS = -6;
+/** What is left of a current for somebody who wants it weaker, and how much faster help brings them up. */
+const CALMED = 0.4;
+const BUOYANT = 1.5;
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
 interface BootStatus {
@@ -810,12 +814,16 @@ async function boot(): Promise<void> {
       kit.survival.oneLife = oneLife;
     },
   };
+  /** Whether the sea may be made any easier for them. */
+  const helped = () => !difficulty || !unaided(difficulty);
   let stormSea: StormSea | undefined;
   const player: FirstPersonController = new FirstPersonController(
     streamed
       ? {
           prepareGround: streamed.prepareGround.bind(streamed),
           hasReserve: () => gear.reserve,
+          calmed: () => (helped() && settings.values.calmCurrents ? CALMED : 1),
+          buoyant: () => (helped() && settings.values.easyAscent ? BUOYANT : 1),
           holdsBreath: () => !!speedTest || !!chest?.holding,
           ...(suit && { suit: () => suit }),
           gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,

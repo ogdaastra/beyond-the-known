@@ -177,3 +177,22 @@ it('keeps the captions of whoever had the commentary on, and what was chosen on 
   expect(settings.values.textScale).toBe(150);
   expect(settings.values).not.toBe(settings.early);
 });
+
+it('keeps the ears that a test found for them when everything else goes back', () => {
+  const settings = setup();
+  settings.values = {
+    ...settings.values,
+    fov: 90,
+    rawMouse: true,
+    ears: 'tuned',
+    tuned: 'h_40',
+    listening: 'headphones',
+  };
+  settings.reset();
+  expect(settings.values).toEqual({
+    ...settings.defaults,
+    ears: 'tuned',
+    tuned: 'h_40',
+    listening: 'headphones',
+  });
+});

@@ -9,6 +9,10 @@ export interface Difficulty {
   readonly begin: (oneLife: boolean) => void;
 }
 
+/** The hard ways to play. There the sea is as it is, and no setting makes it any easier. */
+export const unaided = ({ current, oneLife }: Pick<Difficulty, 'current' | 'oneLife'>): boolean =>
+  current() === 'survival' || oneLife();
+
 const modes: Readonly<Record<SurvivalMode, readonly [name: string, words: string]>> = {
   explorer: ['Explorer', 'Milder weather and more supplies from each find.'],
   expedition: ['Expedition', 'Watch for cold, deep water and storms.'],

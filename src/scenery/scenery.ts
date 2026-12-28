@@ -63,6 +63,9 @@ const SMALL = 110;
 const PLANTED_SMALL = 190;
 /** Metres within which what is hard is solid too, and how far off that ends again. */
 const [FIRM, SOFT] = [40, 56];
+/** Metres to the middle of a square whose stones cannot wait, and milliseconds in a frame for the rest. */
+const AT_ONCE = 24;
+const FIRM_MS = 0.4;
 /** Metres to go before looking again at what has to be solid. */
 const PACE = 4;
 /** New growth is taken into view this many frames after the last time, not at once. */
@@ -614,11 +617,16 @@ export class Scenery implements GameSystem {
     if (Math.hypot(this.sorted.x - from.x, this.sorted.z - from.z) > STRIDE) {
       this.sorted.copy(from);
       for (const queue of [large, rest]) {
-        const far = new Map(queue.plots.map((plot) => [plot, range(plot)]));
-        queue.plots.sort((a, b) => {
-          const [m, n] = [far.get(a) ?? 0, far.get(b) ?? 0];
-          return m === n ? 0 : n - m;
-        });
+        // Most of the world is too far off to have its turn before the next time, in whatever order.
+        const [later, soon]: [Plot[], { plot: Plot; far: number }[]] = [[], []];
+        for (const plot of queue.plots) {
+          const far = range(plot);
+          if (far > queue.within + 2 * STRIDE) later.push(plot);
+          else soon.push({ plot, far });
+        }
+        soon.sort((a, b) => b.far - a.far);
+        queue.plots = later;
+        for (const { plot } of soon) later.push(plot);
         queue.asked = 0;
       }
     }
@@ -712,6 +720,9 @@ export class Scenery implements GameSystem {
       this.resting = 0;
       const spare = Math.min(REST_MS, moment.timeRemaining() - 1);
       if (spare < 1 || this.round) return;
+      // Long before anybody comes near one, and one at a time.
+      const [bare] = this.unshelled;
+      if (bare !== undefined) return void this.shellFor(bare);
       this.plant(spare);
       this.rested = true;
     });
@@ -1014,6 +1025,7 @@ export class Scenery implements GameSystem {
           }
           if (hard) {
             firm.add(row);
+            if (!this.shells.has(k)) this.unshelled.add(k);
             const pose = new Matrix4().fromArray(row);
             plot.solids.push({ kind: k, girth, pose, stands: true, handles: [] });
           }
@@ -1192,31 +1204,62 @@ export class Scenery implements GameSystem {
   private readonly firmed = new Vector3(Infinity, 0, 0);
   /** Every kind that has hard parts, and what those are. */
   private readonly shells = new Map<number, Float32Array[]>();
+  /** Those that stand somewhere by now, and whose hard parts nobody has worked out yet. */
+  private readonly unshelled = new Set<number>();
+
+  /** The squares where any of it may be solid now. */
+  private readonly hard = new Set<Plot>();
+  /** What has to be solid next, the nearest last. */
+  private readonly due: Solid[] = [];
 
   /** What somebody could walk into soon is solid, and nothing further off costs any time. */
   private firm({ x, z }: Vector3): void {
-    const { firmed } = this;
-    if (Math.hypot(firmed.x - x, firmed.z - z) < PACE) return;
-    firmed.set(x, 0, z);
-    for (const plot of this.plots) {
-      if (!plot.solids.length) continue;
-      const off = Math.max(Math.abs(plot.middle.x - x), Math.abs(plot.middle.z - z));
-      if (off > SOFT) for (const solid of plot.solids) this.soften(solid);
-      else if (off < FIRM) for (const solid of plot.solids) this.harden(solid);
+    const { firmed, due, hard } = this;
+    if (Math.hypot(firmed.x - x, firmed.z - z) >= PACE) {
+      firmed.set(x, 0, z);
+      due.length = 0;
+      const soon: { plot: Plot; off: number }[] = [];
+      const offOf = ({ middle }: Plot) => Math.max(Math.abs(middle.x - x), Math.abs(middle.z - z));
+      for (const plot of hard)
+        if (offOf(plot) > SOFT) {
+          for (const solid of plot.solids) this.soften(solid);
+          hard.delete(plot);
+        }
+      for (const plot of this.plots) {
+        if (!plot.solids.length) continue;
+        const off = offOf(plot);
+        if (off >= FIRM) continue;
+        hard.add(plot);
+        if (off < AT_ONCE) for (const solid of plot.solids) this.harden(solid);
+        else soon.push({ plot, off });
+      }
+      // A square can have a hundred stones, and each takes a moment.
+      for (const { plot } of soon.sort((a, b) => b.off - a.off))
+        for (const solid of plot.solids) if (!solid.handles.length) due.push(solid);
     }
+    if (!due.length) return;
+    const until = performance.now() + FIRM_MS;
+    do {
+      const solid = due.pop();
+      if (!solid) return;
+      this.harden(solid);
+    } while (performance.now() < until);
+  }
+
+  private shellFor(k: number): Float32Array[] | undefined {
+    const { shells } = this;
+    const [shell, form] = [kinds[k]?.shell, this.beds[k]?.full.geometry];
+    this.unshelled.delete(k);
+    if (!shells.has(k) && shell && form) shells.set(k, shellOf(form, shell));
+    return shells.get(k);
   }
 
   private harden(solid: Solid): void {
-    const { services, shells } = this;
+    const { services } = this;
     const { kind: k, pose, stands, handles } = solid;
-    const shell = kinds[k]?.shell;
-    if (!services || !shell || !stands || handles.length) return;
-    let parts = shells.get(k);
-    if (!parts) {
-      const form = this.beds[k]?.full.geometry;
-      if (!form) return;
-      shells.set(k, (parts = shellOf(form, shell)));
-    }
+    if (!services || !stands || handles.length) return;
+    const parts = this.shellFor(k);
+    if (!parts) return;
     const { elements } = pose;
     for (const part of parts)
       handles.push(
@@ -1700,6 +1743,8 @@ export class Scenery implements GameSystem {
       off();
     });
     if (!services) return;
+    this.due.length = 0;
+    this.hard.clear();
     for (const plot of this.plots) for (const solid of plot.solids.splice(0)) this.soften(solid);
     for (const { full, plain, material } of this.beds.splice(0)) {
       for (const mesh of [full, plain]) {

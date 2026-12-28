@@ -54,6 +54,7 @@ async function sea(
   drive?: () => HandDrive,
   current: Vec3 | null = null,
   storm?: StormSea,
+  help: { readonly calmed?: number; readonly buoyant?: number; readonly homeward?: boolean } = {},
 ) {
   const physics = await createRapierPhysics();
   open.push(physics);
@@ -67,6 +68,8 @@ async function sea(
   const player = new FirstPersonController({
     ...(drive && { drive }),
     ...(storm && { toss: storm.toss }),
+    calmed: () => help.calmed ?? 1,
+    buoyant: () => help.buoyant ?? 1,
   });
   const services = {
     clock,
@@ -86,6 +89,7 @@ async function sea(
           depth: submerged ? surfaceY - y : 0,
           surfaceY: dry ? null : surfaceY,
           current,
+          homeward: !!help.homeward,
         };
       },
     },
@@ -231,6 +235,52 @@ describe('water that turns the fans of a skimmer', () => {
     const [flow, own] = await past(['move_forward', 'sprint'], { charge: 1 });
     expect(flow).toBeGreaterThan(4);
     expect(own).toBeLessThan(0.1);
+  });
+});
+
+describe('help for swimmers', () => {
+  const after = async (
+    keys: InputAction[],
+    current: Vec3 | null,
+    help: { calmed?: number; buoyant?: number; homeward?: boolean },
+    start = -8,
+  ) => {
+    const { advance, feet } = await sea(
+      [bed],
+      [0, start, 0],
+      null,
+      undefined,
+      current,
+      undefined,
+      help,
+    );
+    advance(2, ...keys);
+    return feet();
+  };
+
+  it('weakens a current against them, and never one that takes them along', async () => {
+    const help = { calmed: 0.4 };
+    const [usual] = await after(['move_forward'], [-3, 0, 0], {});
+    const [helped] = await after(['move_forward'], [-3, 0, 0], help);
+    expect(usual).toBeLessThan(0);
+    expect(helped).toBeGreaterThan(1);
+    const [along] = await after(['move_forward'], [3, 0, 0], {});
+    expect((await after(['move_forward'], [3, 0, 0], help))[0]).toBeCloseTo(along, 1);
+  });
+
+  it('lets nobody past the end of the chart', async () => {
+    const [usual] = await after(['move_forward'], [-9, 0, 0], {});
+    const [helped] = await after(['move_forward'], [-9, 0, 0], { calmed: 0.4, homeward: true });
+    expect(helped).toBeCloseTo(usual);
+  });
+
+  it('brings them up faster, and leaves the way down as it is', async () => {
+    const help = { buoyant: 1.5 };
+    // Far under the surface, where they would slow down again.
+    const rise = async (keys: InputAction[], how: object) =>
+      (await after(keys, null, how, -30))[1] + 30;
+    expect((await rise(['swim_up'], help)) / (await rise(['swim_up'], {}))).toBeGreaterThan(1.35);
+    expect(await rise(['swim_down'], help)).toBeCloseTo(await rise(['swim_down'], {}));
   });
 });
 

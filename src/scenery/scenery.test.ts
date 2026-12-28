@@ -135,6 +135,30 @@ it('takes the solid part of a stone away with it when a room stands there, and b
   scenery.dispose();
 });
 
+it('makes the stones at hand solid at once, and those further off a few at a time', () => {
+  const { scenery, solids, camera } = mount('high');
+  for (let i = 0; i < 5; i++) scenery.update(0);
+  const [x, z] = [camera.position.x, camera.position.z];
+  const far = (one: ColliderDesc) => Math.hypot(one.position[0] - x, one.position[2] - z);
+  const all = [...solids.values()];
+  // Away and back again, on a computer where each look at the clock is a millisecond later.
+  camera.position.set(x, -12, z + 400);
+  scenery.update(0);
+  expect(solids.size).toBe(0);
+  let now = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => now++);
+  camera.position.set(x, -12, z);
+  scenery.update(0);
+  const first = [...solids.values()];
+  expect(first.length).toBeLessThan(all.length);
+  expect(first.filter((one) => far(one) < 15)).toHaveLength(
+    all.filter((one) => far(one) < 15).length,
+  );
+  for (let i = 0; i < all.length; i++) scenery.update(0);
+  expect(solids.size).toBe(all.length);
+  scenery.dispose();
+});
+
 it('lets no leaf of the kelp reach into a room that somebody lives in', () => {
   const { scenery, drawn, built, camera } = mount('high');
   const matrix = new Matrix4();

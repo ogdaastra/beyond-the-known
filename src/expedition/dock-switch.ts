@@ -1,6 +1,8 @@
 import type { BufferGeometry } from 'three';
 import type { Vec3 } from '../contracts';
+import { paints } from './cabin-bits';
 import { Forge } from './forge';
+import { type Joiner, through } from './joinery';
 
 /** The middle of the switch in the frame of its dock, on the wall between the lead and the hatch. */
 export const switchAt: Vec3 = [1, 1.3, 0.95];
@@ -11,11 +13,33 @@ const [x, y, z] = switchAt;
 const PIVOT = y - 0.02;
 
 /** The box on the wall, with the cable that runs up to the charging lead. */
-export function dockSwitch(cabin: Forge): void {
-  cabin.panel(0x2b3a44, [0.15, 0.25, 0.06], { at: [x, y, z + 0.02], grain: 0 }, 0.012);
-  cabin.box(0x8d979b, [0.036, 0.13, 0.008], { at: [x, PIVOT, z - 0.013], grain: 0 });
-  cabin.box(0x2b3a44, [0.022, 0.2, 0.022], { at: [x, y + 0.22, z + 0.03], grain: 0 });
-  cabin.box(0x2b3a44, [0.27, 0.022, 0.022], { at: [x - 0.124, y + 0.32, z + 0.03], grain: 0 });
+export function dockSwitch(j: Joiner): void {
+  const { iron, steel, rubber, brass } = paints;
+  const face = z - 0.01;
+  j.block(iron, [0.15, 0.25, 0.06], { at: [x, y, z + 0.02], edge: 0.012, steps: 2, bare: '+z' });
+  j.block({ ...steel, dim: 0.9 }, [0.036, 0.13, 0.008], { at: [x, PIVOT, z - 0.013], edge: 0.002 });
+  for (const across of [-1, 1])
+    for (const up of [-1, 1])
+      j.screw(steel, 0.007, {
+        at: [x + across * 0.058, y + up * 0.108, face],
+        turn: [-Math.PI / 2, 0, 0],
+      });
+  j.tube(
+    rubber,
+    through(
+      [
+        [x, y + 0.11, z + 0.03],
+        [x, y + 0.27, z + 0.03],
+        [x - 0.05, y + 0.32, z + 0.03],
+        [x - 0.26, y + 0.32, z + 0.03],
+      ],
+      14,
+    ),
+    0.011,
+    { sides: 8 },
+  );
+  for (const up of [0.15, 0.24])
+    j.block(brass, [0.034, 0.012, 0.008], { at: [x, y + up, z + 0.02], edge: 0.003 });
 }
 
 /** What its lever turns about, and the tab on the end of that. Out of the wall is -Z. */

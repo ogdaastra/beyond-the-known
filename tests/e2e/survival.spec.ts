@@ -45,7 +45,10 @@ test('the difficulty is chosen before a game, kept by its save and open to chang
   await enterGame(page);
 
   await expect(await settings()).toHaveValue('survival');
+  const help = page.locator('dialog[open]').getByLabel('Weaker currents when you swim');
+  await expect(help).toBeDisabled();
   await page.locator('dialog[open]').getByLabel('Difficulty').selectOption('explorer');
+  await help.check();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Saves', exact: true }).click();
   await page.getByText('Save now').click();
@@ -54,6 +57,7 @@ test('the difficulty is chosen before a game, kept by its save and open to chang
   await page.reload();
   await enterGame(page, true);
   await expect(await settings()).toHaveValue('explorer');
+  await expect(help).toBeChecked();
 });
 
 test('permanent death is asked for twice, and erases the save of whoever dies', async ({

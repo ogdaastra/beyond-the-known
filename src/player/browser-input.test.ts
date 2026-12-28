@@ -174,3 +174,37 @@ it('takes the push of a thumb and the keys of a button, and never asks for the m
   expect(input.amount('move_forward')).toBe(0);
   vi.unstubAllGlobals();
 });
+
+it('asks before the page is closed under somebody who holds Ctrl to dive', () => {
+  const { input, view, doc, canvas, down, up } = setup();
+  const leaves = () => view.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  // Not at a menu, where Ctrl and W is what they mean.
+  down('ControlLeft');
+  expect(leaves()).toBe(true);
+  doc.pointerLockElement = canvas;
+  expect(leaves()).toBe(false);
+  // The game loads the page anew by itself, and never has to ask for that.
+  up('ControlLeft');
+  down('KeyW');
+  expect(leaves()).toBe(true);
+  input.rebind('swim_down', ['ControlRight']);
+  down('ControlRight');
+  expect(leaves()).toBe(false);
+  input.dispose();
+  expect(leaves()).toBe(true);
+});
+
+it('takes the mouse raw if they want that, and as usual where nobody can', async () => {
+  const { input, canvas } = setup();
+  input.requestPointerLock();
+  expect(canvas.requestPointerLock).toHaveBeenLastCalledWith();
+  input.rawMouse(true);
+  canvas.requestPointerLock.mockImplementation((how?: object) =>
+    how ? Promise.reject(new DOMException('No', 'NotSupportedError')) : Promise.resolve(),
+  );
+  input.requestPointerLock();
+  expect(canvas.requestPointerLock).toHaveBeenLastCalledWith({ unadjustedMovement: true });
+  await vi.waitFor(() => {
+    expect(canvas.requestPointerLock).toHaveBeenLastCalledWith();
+  });
+});
