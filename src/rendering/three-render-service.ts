@@ -217,6 +217,7 @@ export function createThreeRenderService(
   let warmed = false;
   /** What is left out of the picture for now, to see how long that took. */
   let spared: Change | null = null;
+  let sharp = false;
   const audit = createAudit(renderer, camera, (change) => {
     spared = change;
     frame?.spare(change?.smooth === false, change?.speck === true);
@@ -329,7 +330,7 @@ export function createThreeRenderService(
     const pixels = Math.max(1, canvas.width * canvas.height);
     resolution =
       Math.min(1, Math.sqrt(MOST_PIXELS[quality.preset] / pixels)) *
-      (spared ? (spared.scale ?? 1) : governor.scale);
+      (spared ? (spared.scale ?? 1) : sharp ? 1 : governor.scale);
   }
   const resize = (): void => {
     const width = canvas.clientWidth || window.innerWidth;
@@ -752,6 +753,10 @@ export function createThreeRenderService(
       };
     },
     measure: () => audit.start(),
+    keepSharp(on) {
+      sharp = on;
+      fit();
+    },
     audit,
     render() {
       if ((window.devicePixelRatio || 1) !== lastDpr) resize();
@@ -917,7 +922,7 @@ export function createThreeRenderService(
     pace(seconds) {
       // Whatever they dream says nothing about how long the world takes.
       if (audit.running) audit.feed(seconds);
-      else if (frame && !vision && governor.feed(seconds)) fit();
+      else if (frame && !vision && !sharp && governor.feed(seconds)) fit();
     },
     resize,
     dispose() {

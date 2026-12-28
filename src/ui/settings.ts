@@ -227,6 +227,13 @@ export class Settings {
     return { ...rest, bindings: next };
   };
 
+  /** Everything that changes the picture or the sound, as it was in another game. */
+  adopt(others: unknown): void {
+    const read = preferences.safeParse(others);
+    // The view is turned by the test, and has to turn as far for everybody.
+    if (read.success) this.values = { ...read.data, sensitivity: 1, invertY: false };
+  }
+
   provider(onRestore: () => void): SaveSectionProvider<SettingsSave> {
     return {
       key: 'settings',
