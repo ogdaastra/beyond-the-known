@@ -74,7 +74,8 @@ export interface HeldLight {
   readonly toward: Vector3;
 }
 
-export type RenderLayer = 'world' | 'effects' | 'debug' | 'viewmodel';
+/** `signs` are only there for the player. Nobody in the world sees them, so their eyes keep none. */
+export type RenderLayer = 'world' | 'effects' | 'debug' | 'signs' | 'viewmodel';
 
 export interface RenderStats {
   readonly drawCalls: number;
