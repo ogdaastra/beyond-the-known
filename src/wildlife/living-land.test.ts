@@ -8,6 +8,7 @@ import { flat, Walker, type Ground, type Land } from './land';
 import { looks } from './land-bodies';
 import { nobody } from './neighbours';
 import { rainbacks } from './rainback';
+import { Ringer } from './ringer';
 import { Round, type Point } from './round';
 import { Colony, POLITE, type Skirl } from './skirl';
 import { CROWDED, Stilt } from './stilt';
@@ -674,6 +675,93 @@ describe('an animal that drifts', () => {
   });
 });
 
+describe('an animal that rings', () => {
+  const home: Ground = { at: [0, 1, 0], radius: 3, count: 1 };
+  const lives = (land: Weather, one: Ringer, seconds: number) => {
+    let rang = 0;
+    live(land, seconds, (dt) => {
+      expect(one.update(land, dt)).toBe(true);
+      if (one.rings) rang++;
+    });
+    return rang;
+  };
+
+  it('grazes on its own ground, a few steps at a time', () => {
+    const land = country();
+    const one = new Ringer(home, 1);
+    let [gone, still] = [0, 0];
+    live(land, 120, (dt) => {
+      const [x, , z] = one.walker.position;
+      one.update(land, dt);
+      const step = Math.hypot(one.walker.position[0] - x, one.walker.position[2] - z);
+      gone += step;
+      if (step < 1e-4) still += dt;
+      expect(flat(one.walker.position, home.at)).toBeLessThan(home.radius + 0.1);
+    });
+    expect(gone).toBeGreaterThan(3);
+    expect(still).toBeGreaterThan(30);
+  });
+
+  it('shuts and rings once when somebody comes, and gets up for whoever keeps still', () => {
+    const land = country();
+    const one = new Ringer(home, 1);
+    lives(land, one, 1);
+    const [x, , z] = one.walker.position;
+    come(land, [x, 0, z + 2], 1);
+    expect(lives(land, one, 6)).toBe(1);
+    expect(one.down).toBe(1);
+    expect(one.walker.speed).toBeLessThan(0.01);
+    come(land, [x, 0, z + 2]);
+    expect(lives(land, one, 7)).toBe(0);
+    expect(one.down).toBe(0);
+    // It knows them now, until they move.
+    lives(land, one, 10);
+    expect(one.down).toBe(0);
+    land.visitor.speed = 1;
+    lives(land, one, 1);
+    expect(one.down).toBe(1);
+  });
+
+  it('minds a runner from further off than somebody who walks', () => {
+    for (const [speed, down] of [
+      [1.5, 0],
+      [5, 1],
+    ] as const) {
+      const land = country();
+      const one = new Ringer(home, 2);
+      lives(land, one, 0.1);
+      come(land, [one.walker.position[0], 0, one.walker.position[2] + 5], speed);
+      lives(land, one, 1);
+      expect(one.down).toBe(down);
+    }
+  });
+
+  it('answers a whistle with a note, and only shuts at an alarm', () => {
+    for (const [call, rings] of [
+      ['twice', 1],
+      ['thrice', 1],
+    ] as const) {
+      const land = country();
+      const one = new Ringer(home, 3);
+      lives(land, one, 0.5);
+      land.around = { ...nobody, whistles: [{ call, position: [4, 1, 4] }] };
+      one.update(land, STEP);
+      land.around = nobody;
+      expect(lives(land, one, 3)).toBe(rings);
+      expect(one.down).toBe(call === 'thrice' ? 1 : 0);
+    }
+  });
+
+  it('is not there without rock to stand on', () => {
+    expect(
+      new Ringer(home, 1).update(
+        country(() => null),
+        STEP,
+      ),
+    ).toBe(false);
+  });
+});
+
 it('builds every body finite, at the size that it should be', () => {
   const widest: Record<keyof typeof looks, readonly [number, number]> = {
     burrows: [0.25, 0.8],
@@ -683,12 +771,14 @@ it('builds every body finite, at the size that it should be', () => {
     soars: [2.2, 3.2],
     drifts: [0.6, 3],
     stands_ground: [2.4, 4.5],
+    rings_rock: [0.45, 0.75],
   };
   for (const [name, [least, most]] of Object.entries(widest)) {
     const geometry = looks[name as keyof typeof looks].body();
     const points = geometry.getAttribute('position');
     expect(points.count, name).toBeGreaterThan(20);
-    expect(points.count, name).toBeLessThan(4200);
+    // There are only ever three of the one that lives on the rock, and people sit down beside it.
+    expect(points.count, name).toBeLessThan(name === 'rings_rock' ? 4800 : 4200);
     expect(
       Array.from(points.array).every((value) => Number.isFinite(value)),
       name,

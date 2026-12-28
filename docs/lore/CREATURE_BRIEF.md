@@ -11,33 +11,27 @@ echo is the evidence in `basin_chime_shell_echo`.
 
 Peaceful: no combat, no health, no chasing, and it never blocks a narrow way.
 
-### Where it lives
+- **Where:** three of them, each on its own ground, on the floor of the breathing cave at the end of the long
+  strand, around `[105, 0.7, -56]`. They keep to dry rock, away from the water and from steep slopes.
+- **Grazing:** a few seconds of slow gliding (at most 0.34 m a second), then a longer pause in which it sweeps the
+  rock with its mouth.
+- **Shutting:** it lets its shells down on the rock when somebody comes within 3.5 m, or within 6 m in a hurry.
+  An alarm from another animal, a loud noise or a whistle that sounds like a warning does the same.
+- **Ringing:** the shells ring as they meet the rock, at most once every 8 seconds, and the edge of its foot
+  is lit for 5.5 seconds. It also rings by itself every minute or two, for any other whistle, and for
+  whoever has just scanned one.
+- **Getting up again:** when they are 4.5 m away, or after 5 seconds of keeping still. It rewards calm people.
 
-- **Arrival Basin cluster:** `3` individuals on the floor of the breathing cave at the end of the long
-  strand, around `[105, 1.3, −56]`.
-- **Ground:** Dry or damp rock above `Y = +0.4 m`. It turns gently back before water and before slopes
-  steeper than `30°`.
-
-### What it does
-
-| State           | Entry condition                                                       | Motion & posture                                                                                                                                     | Audio, visual & caption cue                                                                                                                                            |
-| --------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1. `graze`**  | Default idle / wander state                                           | Alternates `3–6 s` stationary grazing pauses with short, slow curved glides (`0.25–0.38 m/s`, turn rate `≤ 1.2 rad/s`) inside a `6–8 m` home radius. | Quiet mineral scrape only at close range (`≤ 4 m`, optional ambient detail); underside rim dimmed/tucked.                                                              |
-| **2. `tuck`**   | Player enters within `3.5 m` (or sprints/lands within `6.0 m`)        | Stops horizontal motion; lowers shell `0.05 m` flush to the rock over `0.35 s`.                                                                      | Emits one clear, pure harmonic chime (at most every `8 s`) and reveals pale-citron underside rim (`#DADC8D`) for `4 s`. Caption: _"[Clear mineral chime, long echo]"_. |
-| **3. `resume`** | Player moves beyond `4.5 m`, **or** crouches/stands quietly for `5 s` | Smoothly lifts `0.05 m` back to grazing height over `0.5 s` and resumes `graze`. _(Rewards calm, observant players!)_                                | Pale-citron rim eases back to resting shadow over `1.5 s`.                                                                                                             |
+The numbers are in `src/wildlife/ringer.ts`.
 
 ---
 
 ## 2. Look
 
-- **Form & silhouette (`0.45 m` L × `0.35 m` W × `0.22 m` H):**
-  - Three overlapping, gently asymmetric faceted mineral plates forming a low segmented carapace
-    over a recessed dark foot skirt.
-  - **No eyes, no face, no antennae, no articulated insect legs**. Reads in monochrome silhouette like a living
-    layered slate limpet.
-- **Colour:**
-  - _Upper shell plates:_ Arrival Basin built/slate stone (`#56616A`, roughness `0.80`, metalness
-    `0.0`) with salt-pale weathered ridge edges (`#B6B9AA`).
-  - _Recessed foot skirt:_ Deep joint shadow (`#233040`, roughness `0.65`).
-  - _Living resonant rim:_ Sheltered inner bevel in pale citron (`#DADC8D`), a steady soft
-    glow. The rim band and tucked silhouette read clearly even without movement or colour.
+- **Shape (`0.6 m` long, `0.25 m` high):** three ringed shells, one behind the other, each with a hole at the top.
+  Under them one broad soft foot with a ruffled frill, and in front a blunt head with a wide lip and an eye on
+  each of two stalks. When it is shut, only the shells are to be seen.
+- **Colour:** slate and brown rings, worn salt-pale at the top and along the ribs (`#C9CCB9`). A dark foot
+  (`#2B3A4C`). The frill and the inner lip of the shells are pale citron (`#DADC8D`), which is what glows.
+
+The body is made in `src/wildlife/ringer-body.ts`.
