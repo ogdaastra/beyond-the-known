@@ -113,6 +113,7 @@ import { Blackout, sightOf } from './rendering/blackout';
 import { Eyelids } from './rendering/eyelids';
 import { Sight } from './sight';
 import { VisorFilm } from './rendering/visor-film';
+import { MaskEyes } from './expedition/mask-eyes';
 import { createCoastFinishes } from './rendering/materials/coast';
 import { plantGeometry } from './rendering/materials/coastal';
 import { createLandSkin } from './rendering/materials/land';
@@ -2389,6 +2390,10 @@ async function boot(): Promise<void> {
         () => kitInHand.motion,
         () => kitInHand.pane,
         still,
+      ),
+      new MaskEyes(
+        () => kitInHand.pane,
+        () => nerves().fear,
       ),
     );
   }

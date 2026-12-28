@@ -16,6 +16,7 @@ import { createCurtains } from './curtain';
 import { createEye } from './eye';
 import { createFrame } from './frame';
 import { createLookingGlass } from './looking-glass';
+import { createFaceLight } from './face-light';
 import { createRetina, wakeful } from './retina';
 import { createSigns } from './signs';
 import { createShutter } from './shutter';
@@ -249,6 +250,7 @@ export function createThreeRenderService(
   const retina = createRetina();
   const signs = createSigns();
   const looking = createLookingGlass();
+  const faceLight = createFaceLight();
   /** What their body does to their eyes: how afraid they are, and how far they look at their hand. */
   let fright = 0;
   let near = 0;
@@ -671,6 +673,9 @@ export function createThreeRenderService(
     get dazed() {
       return outside === null ? eye.dazed : 0;
     },
+    setOwnEyes(next) {
+      faceLight.set(frame ? next : null);
+    },
     setReflection(next) {
       looking.set(frame ? next : null);
     },
@@ -750,8 +755,10 @@ export function createThreeRenderService(
       const flood = seaLight.uniforms.seaCount.value > 0 ? sea : null;
       if (immersion > 0 && seaLight.shafts())
         curtains.draw(renderer, camera, Math.round(canvas.width * resolution), tall());
-      if (outside === null)
+      if (outside === null) {
         looking.draw(renderer, camera, Math.round(canvas.width * resolution), tall());
+        faceLight.draw(renderer);
+      }
       const target = frame?.open(renderer, resolution);
       const auto = scene.matrixWorldAutoUpdate;
       const surface = water.root.visible;
@@ -862,6 +869,8 @@ export function createThreeRenderService(
       if (!frame) return;
       if (mine && frame.picture)
         retina.take(renderer, frame.picture, passed, marking, camera, signs.bare());
+      // What they hold before their eyes to read would be nearly all that counts.
+      faceLight.take(renderer, mine && near < 0.5 ? frame.picture : null, passed, camera);
       passed = 0;
       frame.see({
         rods: mine ? eye.rods : 0,
@@ -897,6 +906,7 @@ export function createThreeRenderService(
       retina.dispose();
       signs.dispose();
       looking.dispose();
+      faceLight.dispose();
       shutter.dispose();
       scanGlow.dispose();
       roomWater.dispose();
