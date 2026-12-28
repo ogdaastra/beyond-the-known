@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { diving, Mask, Wearing, type MaskCue, type MaskPhase, type Shore } from './mask';
 import { DOFF } from './mask-moves';
+import { GLASS, maskLens, RIM } from './mask-model';
 
 const FRAME = 1 / 60;
 const land: Shore = {
@@ -173,4 +174,37 @@ it('never jumps on its way, whichever movement cuts another short', () => {
   expect(mask.phase).toBe('off');
   expect(most).toBeLessThan(0.045);
   mask.dispose();
+});
+
+it('has glass behind all of its soft edge, so that no water on it ends before the view does', () => {
+  const lens = maskLens();
+  const [at, uv] = [lens.getAttribute('position'), lens.getAttribute('uv')];
+  const [wide, high] = GLASS.half;
+  // The way that the rim is worked out in its shader, in millimetres out from the window.
+  const out = (x: number, y: number) =>
+    ((Math.abs(x / wide) ** 4.4 + Math.abs(y / high) ** 4.4) ** (1 / 4.4) - 1) * RIM.size;
+  const seen = GLASS.away / 0.0788;
+  const index = lens.getIndex();
+  if (!index) throw new Error('no faces');
+  const uses = new Map<string, [number, number]>();
+  for (let i = 0; i < index.count; i += 3)
+    for (const [a, b] of [
+      [0, 1],
+      [1, 2],
+      [2, 0],
+    ] as const) {
+      const pair = [index.getX(i + a), index.getX(i + b)].sort((m, n) => m - n) as [number, number];
+      const key = pair.join();
+      if (uses.has(key)) uses.delete(key);
+      else uses.set(key, pair);
+    }
+  expect(uses.size).toBeGreaterThan(40);
+  for (const [a, b] of uses.values()) {
+    const x = ((at.getX(a) + at.getX(b)) / 2) * seen;
+    const y = ((at.getY(a) + at.getY(b)) / 2) * seen;
+    expect(out(x, y)).toBeGreaterThan(RIM.soft[1] - 0.1);
+  }
+  // It is a larger piece of the same glass, and not the old one drawn out.
+  expect(uv.getX(0) / at.getX(0)).toBeCloseTo(1 / (wide + 0.0016), 3);
+  lens.dispose();
 });

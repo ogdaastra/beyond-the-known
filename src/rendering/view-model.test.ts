@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { Group, PerspectiveCamera, Vector3, type WebGLRenderer } from 'three';
+import { Group, Mesh, PerspectiveCamera, Vector3, type WebGLRenderer } from 'three';
 import { createViewLayer } from './view-model';
 
 it('restores renderer state after failure and skips empty passes', () => {
@@ -54,4 +54,39 @@ it('retains camera-local poses without sharing a parent with the world', () => {
   layer.dispose();
   expect(hands.parent).toBeNull();
   expect(tool.parent).toBe(hands);
+});
+
+it('can draw the mask by itself, over water that has been laid over the hands', () => {
+  const layer = createViewLayer();
+  const [hand, tool, mask] = [new Mesh(), new Mesh(), new Mesh()];
+  mask.renderOrder = 40;
+  layer.add(hand);
+  layer.add(mask);
+  // Taken in hand later on.
+  hand.add(tool);
+  const names = { hand, tool, mask };
+  const { camera } = layer;
+  const drawn: string[] = [];
+  const renderer = {
+    info: {},
+    clearDepth: () => drawn.push('clear'),
+    render: () => {
+      for (const [name, { layers }] of Object.entries(names))
+        if (camera.layers.test(layers)) drawn.push(name);
+      // Every lamp is there each time, or all of it would need other shaders.
+      expect(
+        layer.scene.children.filter(
+          (child) => 'isLight' in child && camera.layers.test(child.layers),
+        ),
+      ).toHaveLength(2);
+    },
+  } as unknown as WebGLRenderer;
+  layer.draw(renderer, 58, 'hands');
+  expect(drawn.splice(0)).toEqual(['clear', 'hand', 'tool']);
+  // How far away the hands are still counts. They can be before the mask.
+  layer.draw(renderer, 58, 'glass');
+  expect(drawn.splice(0)).toEqual(['mask']);
+  layer.draw(renderer);
+  expect(drawn).toEqual(['clear', 'hand', 'tool', 'mask']);
+  layer.dispose();
 });

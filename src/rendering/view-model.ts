@@ -13,6 +13,9 @@ import {
 import type { HeldLight } from '../contracts';
 
 const FOREGROUND = 3;
+/** The mask and all that is nearer to the eyes than that. What is drawn this late belongs to it. */
+const GLASS = 4;
+const FIRST_GLASS = 38;
 const TOOL_FOV = 58;
 const hue = new Color();
 const FILL = new Color(0xfff4df);
@@ -20,8 +23,11 @@ const KEY = new Color(0xffe1b2);
 const NIGHT = new Color(0x93a6dc);
 const ROOM = new Color(0xffd9a6);
 function markForeground(child: Object3D) {
-  child.layers.set(FOREGROUND);
+  child.layers.set(child.renderOrder < FIRST_GLASS ? FOREGROUND : GLASS);
 }
+
+/** What is held, what is on the eyes, or both. */
+export type HeldPart = 'hands' | 'glass' | 'all';
 
 /** A camera-local scene. The world depth buffer is disposable once the world is complete. */
 export function createViewLayer() {
@@ -33,8 +39,11 @@ export function createViewLayer() {
   const key = new DirectionalLight(0xffe1b2, 2.3);
   key.position.set(-2, 4, 1);
   camera.layers.enable(FOREGROUND);
-  fill.layers.set(FOREGROUND);
-  key.layers.set(FOREGROUND);
+  camera.layers.enable(GLASS);
+  for (const lamp of [fill, key]) {
+    lamp.layers.set(FOREGROUND);
+    lamp.layers.enable(GLASS);
+  }
   scene.add(roots, fill, key);
   const light = {
     sky: new Color(),
@@ -104,7 +113,8 @@ export function createViewLayer() {
       }
       tell();
     },
-    draw(renderer: WebGLRenderer, worldFov = TOOL_FOV) {
+    /** Water in a small room goes between the hands and the glass. The glass comes last then. */
+    draw(renderer: WebGLRenderer, worldFov = TOOL_FOV, part: HeldPart = 'all') {
       if (roots.children.length === 0) return;
       if (cockpit && camera.fov !== worldFov) {
         camera.fov = worldFov;
@@ -112,14 +122,19 @@ export function createViewLayer() {
       }
       const clear = renderer.autoClear;
       const reset = renderer.info.autoReset;
+      const { mask } = camera.layers;
       try {
         renderer.autoClear = false;
         renderer.info.autoReset = false;
-        renderer.clearDepth();
+        // What a hand picks up later is on no layer of its own, and goes with the hands.
+        if (part === 'hands') camera.layers.disable(GLASS);
+        if (part === 'glass') camera.layers.set(GLASS);
+        else renderer.clearDepth();
         renderer.render(scene, camera);
       } finally {
         renderer.autoClear = clear;
         renderer.info.autoReset = reset;
+        camera.layers.mask = mask;
       }
     },
     dispose() {
