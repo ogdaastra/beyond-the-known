@@ -15,6 +15,8 @@ export interface Change {
   /** Everything is still handed over and worked out, but only one point of it is painted. */
   readonly speck?: boolean;
   readonly without?: readonly Kind[];
+  /** Everything with its whole shader, also the sums that come to nothing here. */
+  readonly whole?: boolean;
   /** No words, panes and menus over the picture. The browser lays those on by itself. */
   readonly bare?: boolean;
 }
@@ -31,6 +33,7 @@ const PARTS: readonly (readonly [string, Change])[] = [
   ['no other things', { without: ['rest'] }],
   ['nothing', { without: ['land', 'plants', 'sky', 'seeThrough', 'rest'] }],
   ['no panes over it', { bare: true }],
+  ['whole shaders', { whole: true }],
   ['everything again', {}],
 ];
 
