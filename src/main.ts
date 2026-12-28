@@ -293,6 +293,8 @@ import { beatAnswers } from './beat-answers';
 import { handHearing, palmHum } from './hand-hearing';
 import { HandVoice } from './audio/hand-voice';
 import { OpenAir } from './open-air';
+import { StandingSea } from './standing-sea';
+import { WellVoice } from './audio/well-voice';
 import { StormSea } from './storm-sea';
 import { Feeling } from './feeling';
 import { Nerves } from './nerves';
@@ -831,6 +833,7 @@ async function boot(launch: Launch | null): Promise<void> {
   /** Whether the sea may be made any easier for them. */
   const helped = () => !difficulty || !unaided(difficulty);
   let stormSea: StormSea | undefined;
+  let standingSea: StandingSea | undefined;
   const player: FirstPersonController = new FirstPersonController(
     streamed
       ? {
@@ -2294,6 +2297,7 @@ async function boot(launch: Launch | null): Promise<void> {
           rain: rain * Math.min(1, open / 0.6),
           fear: nerves().fear,
           dusk: evening ? sky.sun : null,
+          rapt: !!standingSea?.rapt,
           carries: (item) => !!kit?.pack.count(item),
         };
       },
@@ -2598,7 +2602,11 @@ async function boot(launch: Launch | null): Promise<void> {
     const sea = new LivingSea(
       {
         ...senses,
-        structures: () => [...(homeWalls?.all() ?? []), ...(cabs?.hulls() ?? [])],
+        structures: () => [
+          ...(homeWalls?.all() ?? []),
+          ...(cabs?.hulls() ?? []),
+          ...(standingSea?.structures() ?? []),
+        ],
         gnawed: (id, share) => vehicles?.gnawed(id, share),
         haunts: () => haunts(),
         marvelled: () => marvelled(),
@@ -2725,7 +2733,7 @@ async function boot(launch: Launch | null): Promise<void> {
         player.fling(velocity);
       },
     });
-    stroked = () => openLife.palm ?? vehicles?.palm ?? null;
+    stroked = () => openLife.palm ?? standingSea?.palm ?? vehicles?.palm ?? null;
     const nights = new NightLife(senses, sea);
     followed = nights.whereabouts;
     const searcher = new SearcherLife(
@@ -2737,6 +2745,7 @@ async function boot(launch: Launch | null): Promise<void> {
           (kit?.habitats.homes ?? []).some(
             ({ origin: [x, y, z] }) => Math.hypot(x - at[0], y - at[1], z - at[2]) < 90,
           ) ||
+          !!elder?.near ||
           giants.stoops.some(({ far, temper }) => far < 90 || temper.mood !== 'calm'),
         figure: (render) => new StandIn(render, services.cast),
       },
@@ -2749,6 +2758,8 @@ async function boot(launch: Launch | null): Promise<void> {
         rated: () => kit?.survival.rated ?? Infinity,
         parked: () => Array.from(vessels?.lying() ?? [], ({ position }) => position),
         busy: (at) =>
+          !!(window as Window & { __NOTHING_RARE__?: boolean }).__NOTHING_RARE__ ||
+          !!standingSea?.quiet ||
           (!!kit && !!enclosureAt(kit, at)) ||
           inHollow([...at]) ||
           inSounding([...at]) ||
@@ -2860,12 +2871,65 @@ async function boot(launch: Launch | null): Promise<void> {
           !!vehicles?.piloted ||
           !!cabs?.sheltered ||
           !!ears?.underRock ||
+          !!standingSea?.inside ||
           !!(kit && enclosureAt(kit, at)),
         still: () => settings.values.reducedMotion,
       };
       const breakers = new Breakers(around.still);
+      const wellVoice = new WellVoice();
+      audio.attach(wellVoice);
+      const built = {
+        gap: (at: Vec3, most?: number) =>
+          Math.min(
+            most ?? 40,
+            ...[...(homeWalls?.all() ?? []), ...(cabs?.hulls() ?? [])].map(
+              (one) => Math.hypot(...one.at.map((v, i) => v - (at[i] ?? 0))) - one.reach,
+            ),
+          ),
+      };
+      // It would come to a browser test at a different moment every time.
+      const { __NOTHING_RARE__: tested } = window as Window & { __NOTHING_RARE__?: boolean };
+      standingSea = new StandingSea(
+        {
+          free: () =>
+            !tested &&
+            player.movementMode === 'diving' &&
+            !vehicles?.piloted &&
+            !cabs?.aboard &&
+            !hitch?.on &&
+            !trapped() &&
+            !waking?.down &&
+            !ears?.underRock &&
+            !(sky.eclipse > 0.01) &&
+            !(elder?.near && elder.one.far < 130) &&
+            !looming().some(({ minds, mood }) => minds && mood !== 'calm') &&
+            !inHollow(render.camera.position.toArray()) &&
+            !inSounding(render.camera.position.toArray()),
+          away: () => !!vehicles?.piloted || !!cabs?.aboard || !!waking?.down,
+          built: () => built,
+          listens: () => eyes?.since ?? 0,
+          still: around.still,
+          washed: (hard) => {
+            washed(hard);
+          },
+          beaten: (loud) => {
+            throughPalm('beat', loud);
+          },
+          marvels: (what) => {
+            aloud?.marvel(1, what);
+          },
+          touches: (at) => {
+            const id = entityId('pet_well_visitor');
+            const site = { position: at, radius: 2.2, aim: 0, girth: 0.3, yields: false };
+            return { id, stop: interaction.register(id, 'pet', site, () => ({ text: 'Touch' })) };
+          },
+        },
+        wellVoice,
+      );
+      persistence.register(standingSea.saveProvider());
       stormSea = new StormSea(sky, {
         still: around.still,
+        hushed: () => standingSea?.calm ?? 0,
         lee: () => vessels?.lee ?? null,
         struck: (hard, at) => {
           washed(hard);
@@ -2876,6 +2940,7 @@ async function boot(launch: Launch | null): Promise<void> {
         localWeather(sky, audio, services, around),
         new OpenAir(sky, audio, services, around),
         stormSea,
+        standingSea,
         breakers,
       );
     }
@@ -2916,6 +2981,7 @@ async function boot(launch: Launch | null): Promise<void> {
         walls: wallsAt,
         caller: () => deep?.great?.far ?? Infinity,
         song: () => Math.max(song?.heard ?? 0, farCalls.open, elder?.heard ?? 0),
+        stands: () => standingSea?.quiet ?? 0,
         remembered: (at) => closeCalls.fear(at),
       });
       // A breath that is held to listen with shut eyes keeps nothing small from talking.
@@ -3203,6 +3269,7 @@ async function startScene(
     const waking = systems.find((system) => system instanceof Waking);
     const memories = systems.find((system) => system instanceof Memories);
     const night = systems.find((system) => system instanceof Night);
+    const parted = systems.find((system) => system instanceof StandingSea);
     const suits = systems.find((system) => system instanceof FirstPersonKit)?.wears;
     const handPrints = systems.find((system) => system instanceof HandPrints);
     window.__BTK__ = Object.assign(services, {
@@ -3243,6 +3310,7 @@ async function startScene(
       ...(waking && { waking }),
       ...(memories && { memories }),
       ...(night && { night }),
+      ...(parted && { standingSea: parted }),
     });
     console.info('[debug] services exposed as window.__BTK__');
   }
@@ -3257,6 +3325,7 @@ async function startScene(
     clock.setPaused(false);
     await frames(SEEN);
     clock.setPaused(true);
+    await services.render.warmRest?.();
     status.ready = true;
     bus.emit('engine:ready', { startedAt: performance.now() });
     await enter(beginning, loop);

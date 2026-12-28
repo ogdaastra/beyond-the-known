@@ -86,8 +86,8 @@ export interface RenderStats {
   readonly textures: number;
   /** The share of its full width and height that the picture is drawn at, to keep its pace. */
   readonly sharpness: number;
-  /** Shorter shaders for what is in view that are not there yet. */
-  readonly building: number;
+  /** Short shaders that are there, of how many that were wanted, and the seconds of loading they took. */
+  readonly shorter?: { readonly count: number; readonly of: number; readonly seconds: number };
 }
 
 /**
@@ -347,6 +347,8 @@ export interface RenderService {
   setVision?(vision: Vision | null): void;
   /** Prepare everything now in the scene, so that seeing it for the first time costs nothing. */
   warm?(): Promise<void>;
+  /** The same for what has come since, once more before anybody plays. */
+  warmRest?(): Promise<void>;
   stats(): RenderStats;
   /** Find out what takes the time in this view. Takes about a quarter of a minute. */
   measure?(): Promise<string>;
@@ -507,6 +509,13 @@ export interface WaveAt {
   readonly breaks: number;
 }
 
+/** A hollow in the open sea with air in it. */
+export interface SeaWell {
+  readonly open: boolean;
+  /** Where the surface stands over this point, seen from its usual level. */
+  level(x: number, z: number): number;
+}
+
 /** Waves on the open sea. The same ones are drawn, sampled and felt. */
 export interface SeaWaves {
   /** How high they are, as a share of a full storm. 0 is a flat sea. */
@@ -664,6 +673,8 @@ export interface WorldService {
   /** Puts waves on the open sea from now on. `sampleWater` answers for them. */
   raiseSea?(waves: SeaWaves): void;
   readonly waves?: SeaWaves | undefined;
+  /** The one place where the open sea may be lower than it is. `sampleWater` answers for it. */
+  partSea?(well: SeaWell): void;
   regionAt(position: Vec3): RegionId | null;
   /** Every place there is, by how much of it is around. The list is rewritten by the next call. */
   presenceAt?(position: Vec3): readonly Presence[];

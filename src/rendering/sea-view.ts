@@ -155,6 +155,8 @@ export function createSeaView() {
   }
   return {
     uniforms,
+    /** There is water on every side of the eye, and not only at one level. */
+    enclosed: false,
     get level() {
       return level;
     },
@@ -196,8 +198,8 @@ export function createSeaView() {
       const steady = still(camera);
       frame.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       frustum.setFromProjectionMatrix(frame);
-      if (!slab.some((each) => frustum.intersectsBox(each))) return;
-      const under = submerged || camera.matrixWorld.elements[13] <= level;
+      if (!this.enclosed && !slab.some((each) => frustum.intersectsBox(each))) return;
+      const under = this.enclosed || submerged || camera.matrixWorld.elements[13] <= level;
       // The sea lies under all of the land, so it is nearly always somewhere in view, and nearly
       // always behind something.
       const seen = under || glimpse.seen(renderer);

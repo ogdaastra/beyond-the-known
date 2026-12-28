@@ -38,7 +38,8 @@ export type SaveSectionKey =
   | 'suits'
   | 'handprints'
   | 'swum'
-  | 'close_calls';
+  | 'close_calls'
+  | 'standing_sea';
 
 export interface SaveSection {
   readonly version: number;

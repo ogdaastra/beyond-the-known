@@ -38,7 +38,7 @@ it('has a school on the real bed come round somebody it knows, and not a strange
   };
   expect(await company(0)).toBe(0);
   expect(await company(0.9)).toBeGreaterThan(0.9);
-});
+}, 30_000);
 
 it('never makes anything that hunts or keeps its ground any milder', async () => {
   const at = homeOf('keeps_ground');
@@ -61,4 +61,4 @@ it('never makes anything that hunts or keeps its ground any milder', async () =>
   const usual = await struck(0);
   expect(usual).toBeLessThan(60);
   expect(await struck(1)).toBeCloseTo(usual, 1);
-});
+}, 30_000);

@@ -50,14 +50,15 @@ import {
   type Vision,
   type WaterSurface,
 } from '../contracts';
-import type { Waves } from '../core';
+import type { Waves, Well } from '../core';
+import type { WellLook } from './well-wall';
 
 import { createRelief } from './coast-relief';
 import { createSeaLight } from './sea-light';
 import { createWater } from './water';
 import { createScanGlow } from './scan-glow';
 import { createSeaDrift } from './sea-drift';
-import { createArrivals, createDelivery, prepare, warmScene } from './warm';
+import { createArrivals, createDelivery, prepare, showAll, warmScene } from './warm';
 import { createFurther } from './further';
 import { roomHands, roomShare } from './deep-rooms';
 import { clearSight } from './sea-optics';
@@ -98,6 +99,8 @@ const MOST_PIXELS: Readonly<Record<QualityPreset, number>> = {
   high: 2560 * 1600,
 };
 
+/** What water full of sand off the bed takes out of light in each metre. */
+const STIRRED = new Vector3(0.12, 0.13, 0.16);
 const plain = new Color(1, 1, 1);
 const ring = (z: number) => (z < 6 ? 0 : z < 16 ? 1 : z < 40 ? 2 : z < 100 ? 3 : 4);
 /** In rings around the eye, and by material inside each, so that few have to be switched. */
@@ -135,6 +138,8 @@ export interface ThreeRenderService extends RenderService {
   setWaterSurfaces(surfaces: readonly WaterSurface[]): void;
   /** Draws these waves on the open sea from now on. */
   raiseSea(waves: Waves): void;
+  /** The one place where the sea may stand open, and how its walls do. */
+  partSea(well: Well, look: WellLook): void;
   connect(bus: EventBus): void;
   setWeather(weather: Weather): void;
   /** Light the open world from a sky that keeps hours. Call every frame, before `advanceWeather`. */
@@ -218,12 +223,15 @@ export function createThreeRenderService(
   let vision: Vision | null = null;
   /** Whether lists of settings go to the graphics card only when they have changed. */
   let thrifty = false;
-  // Each one that is built during play stops the picture for a moment on some graphics cards, so for
-  // now only whoever asks for them has them.
-  const standIns =
-    software || !new URLSearchParams(location.search).has('shorter')
-      ? undefined
-      : createStandIns(renderer);
+  const standIns = software ? undefined : createStandIns(renderer);
+  /** Shorter shaders for all that is there, each of them used once. */
+  async function shorten() {
+    if (!(await standIns?.prepare())) return;
+    standIns?.rehearse(() => {
+      showAll(renderer, scene, camera);
+      showAll(renderer, view.scene, view.camera);
+    });
+  }
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
   /** What is left out of the picture for now, to see how long that took. */
@@ -269,6 +277,7 @@ export function createThreeRenderService(
   const frostLight = new Color();
   let wet = 0;
   let lastSeconds = Number.NaN;
+  let wellLook: WellLook | null = null;
   let submerged = false;
   const gale: [number, number] = [0, 0];
   let unsubscribeMedium: (() => void) | undefined;
@@ -480,6 +489,7 @@ export function createThreeRenderService(
         weatherWater(local, open, seaTint.value, seaStain.value, seaLight.murk);
       } else seaLight.murk.set(0, 0, 0);
       if (submerged) seaLight.murk.addScaledVector(place.murk, 1 - under);
+      if (wellLook?.silt) seaLight.murk.addScaledVector(STIRRED, wellLook.silt);
       const pixel = (camera.fov * Math.PI) / 180 / tall();
       atmosphere.follow(look, sky, reducedMotion, pixel);
       daylight?.apply(look, flash);
@@ -709,6 +719,10 @@ export function createThreeRenderService(
     raiseSea(waves) {
       water.raise(waves);
     },
+    partSea(well, look) {
+      wellLook = look;
+      water.part(well, look);
+    },
     setSeaLamp(lamp) {
       drift.setLamp(lamp);
     },
@@ -804,17 +818,19 @@ export function createThreeRenderService(
       delivery.stock(renderer, scene, detail.made());
       await warmScene(renderer, view.scene, view.camera);
       delivery.stock(renderer, view.scene);
+      await shorten();
       warmed = true;
     },
+    warmRest: shorten,
     stats(): RenderStats {
       const { render, memory } = renderer.info;
       return {
         drawCalls: render.calls,
+        ...(standIns && { shorter: standIns.made }),
         triangles: render.triangles,
         geometries: memory.geometries,
         textures: memory.textures,
         sharpness: resolution,
-        building: standIns?.pending ?? 0,
       };
     },
     measure: () => audit.start(),
@@ -852,7 +868,9 @@ export function createThreeRenderService(
       sea.window = camera.position.y < sea.level ? water.window(sea.depth) : 0;
       seaLight.uniforms.seaWindow.value = sea.window;
       sea.haze = 255 / atmosphere.airFogScale.value;
-      const flood = seaLight.uniforms.seaCount.value > 0 ? sea : null;
+      // From inside a well there is water on every side, and no surface to leave things out behind.
+      const parted = water.inWell(camera.position);
+      const flood = seaLight.uniforms.seaCount.value > 0 && !parted ? sea : null;
       if (immersion > 0 && seaLight.shafts())
         curtains.draw(renderer, camera, Math.round(canvas.width * resolution), tall());
       if (outside === null) {
@@ -864,7 +882,8 @@ export function createThreeRenderService(
       const surface = water.root.visible;
       try {
         // Drawing it would also stop the graphics card halfway, for a copy of the picture so far.
-        if (flood && !surfaceShows(camera, sea.depth, sea.sight)) water.root.visible = false;
+        if (flood && !water.standing && !surfaceShows(camera, sea.depth, sea.sight))
+          water.root.visible = false;
         settle(scene);
         arrivals.advance(renderer, scene, camera);
         scene.matrixWorldAutoUpdate = false;
