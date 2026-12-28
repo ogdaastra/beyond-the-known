@@ -23,6 +23,8 @@ const INDOORS = 19;
 /** Out of the weather the suit is warmer than what is round it, but a heated room is far better. */
 const SHELTERED = COMFORT + 2.6;
 const MINUTE = 60;
+/** Minutes that the best night there is does somebody good. */
+export const BEST_NIGHT = 30;
 
 interface Rules {
   readonly chill: number;
@@ -139,6 +141,8 @@ const saveSchema = z
     oneLife: z.boolean().optional(),
     /** Seconds left of having slept well. */
     rested: z.number().min(0).max(7200).optional(),
+    /** How good that sleep was. */
+    slept: level.optional(),
     bags: z
       .array(
         z.object({
@@ -170,6 +174,8 @@ export class Survival implements SurvivalService {
   water = 1;
   /** Seconds left of having slept well. The cold bites less, and the body mends sooner. */
   rested = 0;
+  /** How good that sleep was, from 0 to 1. */
+  private slept = 0;
   temperature = 14;
   strain: Strain | null = null;
   /** Deeper than the suit can bear, whether or not something else is hurting more. */
@@ -190,6 +196,9 @@ export class Survival implements SurvivalService {
   get rated(): number {
     return SUIT_METRES + this.loadout().ratedMetres;
   }
+  get fresh(): number {
+    return this.rested > 0 ? this.slept : 0;
+  }
   /** Cold hands and a bad fall both slow a body down. */
   get pace(): number {
     return (this.warmth < 0.2 ? 0.88 : 1) * (this.condition < 0.25 ? 0.85 : 1);
@@ -199,13 +208,13 @@ export class Survival implements SurvivalService {
     const { rules } = this;
     const { insulation, shielding } = this.loadout();
     this.rested = Math.max(0, this.rested - dt);
-    const fresh = this.rested > 0;
+    const rested = this.rested > 0;
     const { bath } = this;
     this.temperature = feelsLike(at, bath);
     const short = COMFORT - this.temperature;
     if (short > 0) {
       const rate =
-        CHILL * short * (at.depth > 0 ? WATER_CHILL : 1) * rules.chill * (fresh ? 0.65 : 1);
+        CHILL * short * (at.depth > 0 ? WATER_CHILL : 1) * rules.chill * (rested ? 0.65 : 1);
       // Never lift warmth to the floor: only stop it from falling below.
       const floor = Math.min(this.warmth, rules.floor);
       this.warmth = clamp(this.warmth - (rate / insulation) * dt, floor);
@@ -251,7 +260,7 @@ export class Survival implements SurvivalService {
     if (harm > 0) this.condition = clamp(this.condition - harm * rules.harm * dt);
     else if (at.inside || this.warmth > 0.2)
       this.condition = clamp(
-        this.condition + (rules.heal * (fresh ? 1.6 : 1) * dt) / (at.inside ? 60 : 240),
+        this.condition + (rules.heal * (rested ? 1.6 : 1) * dt) / (at.inside ? 60 : 240),
       );
   }
 
@@ -335,6 +344,13 @@ export class Survival implements SurvivalService {
     this.condition = 1;
     this.spend(seconds * 0.5);
   }
+  /** They slept well, and feel it for that many minutes. A nap that would be over sooner changes nothing. */
+  refresh(minutes: number): void {
+    const seconds = minutes * MINUTE;
+    if (seconds <= this.rested) return;
+    this.rested = seconds;
+    this.slept = clamp(minutes / BEST_NIGHT);
+  }
   /** A while in a chair. */
   sit(seconds: number, warm: boolean): void {
     if (warm) this.warmth = clamp(this.warmth + 0.5);
@@ -379,7 +395,7 @@ export class Survival implements SurvivalService {
     this.mode = 'expedition';
     this.oneLife = false;
     this.warmth = this.condition = this.food = this.water = 1;
-    this.rested = 0;
+    this.rested = this.slept = 0;
     this.strain = null;
     this.bends.clear();
     this.bags = [];
@@ -399,7 +415,7 @@ export class Survival implements SurvivalService {
         water: this.water,
         bags: structuredClone(this.bags),
         ...(this.oneLife && { oneLife: true }),
-        ...(this.rested > 0 && { rested: this.rested }),
+        ...(this.rested > 0 && { rested: this.rested, slept: this.slept }),
       }),
       restore: ({ bags, ...levels }) => {
         this.reset();
