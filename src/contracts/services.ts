@@ -507,6 +507,13 @@ export interface WaveAt {
   readonly breaks: number;
 }
 
+/** A hollow in the open sea with air in it. */
+export interface SeaWell {
+  readonly open: boolean;
+  /** Where the surface stands over this point, seen from its usual level. */
+  level(x: number, z: number): number;
+}
+
 /** Waves on the open sea. The same ones are drawn, sampled and felt. */
 export interface SeaWaves {
   /** How high they are, as a share of a full storm. 0 is a flat sea. */
@@ -664,6 +671,8 @@ export interface WorldService {
   /** Puts waves on the open sea from now on. `sampleWater` answers for them. */
   raiseSea?(waves: SeaWaves): void;
   readonly waves?: SeaWaves | undefined;
+  /** The one place where the open sea may be lower than it is. `sampleWater` answers for it. */
+  partSea?(well: SeaWell): void;
   regionAt(position: Vec3): RegionId | null;
   /** Every place there is, by how much of it is around. The list is rewritten by the next call. */
   presenceAt?(position: Vec3): readonly Presence[];

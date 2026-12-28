@@ -30,6 +30,8 @@ interface Around {
   readonly still: () => boolean;
   /** Something so large at the surface that the sea is calmer round it, or null. */
   readonly lee: () => { readonly at: Vec3; readonly long: number } | null;
+  /** How far something has told all of it to stand still, from 0 to 1. */
+  readonly hushed?: () => number;
   /** A wave has broken over them, this hard from 0 to 1, going this way. */
   readonly struck: (hard: number, at: Vec3, way: Vec3) => void;
 }
@@ -91,7 +93,7 @@ export class StormSea implements GameSystem {
     const due = sky.seconds + dt;
     const jumped = Math.abs(due - dt - this.now) > JUMPED;
     this.now = due;
-    const wanted = sky.sheltered ? 0 : heightOf(sky.sea) * (around.still() ? CALMER : 1);
+    const wanted = sky.sheltered ? 0 : heightOf(sky.sea) * (around.still() ? CALMER : 1) * (1 - (around.hushed?.() ?? 0));
     this.height = jumped ? wanted : this.height + (wanted - this.height) * (1 - exp(-dt / SETTLES));
     if (wanted === 0 && this.height < 0.005) this.height = 0;
     const calm = this.height > 0 ? around.lee() : null;

@@ -47,6 +47,7 @@ const pose = `
   uniform float growTime, growReach, growDark, growSea;
   #ifdef GROW_GIVES
     uniform float growDrifts;
+    uniform vec4 seaWell; // Where the sea stands open: see \`Well\`.
   #endif
   #ifdef GROW_KEEPS
     uniform vec2 growKeeps; // Share of its light that comes with the wave, and whether it folds then.
@@ -128,6 +129,14 @@ const move = `
       push += off / max(gap, 0.05) * beside * 0.75;
       float give = living.x * min(tall, 5.0);
       vec3 bend = vec3(push.x, -0.42 * dot(push, push), push.y) * give;
+      if (seaWell.z > 0.0 && foot.y < growSea) {
+        // Without water round it nothing holds it up any longer. What bends lies down, each its own way.
+        vec2 middle = foot.xz - seaWell.xy;
+        float dry = clamp(0.4 * (seaWell.w + foot.y - growSea - dot(middle, middle) / seaWell.z) - 0.8 * lot, 0.0, 1.0);
+        float fall = 6.2831 * lot + 0.5 * living.x;
+        float limp = dry * (0.8 + 0.2 * lot) * tall * living.x;
+        bend = mix(bend, vec3(cos(fall) * 0.58 * limp, -(0.34 + 0.46 * living.x) * limp, sin(fall) * 0.58 * limp), dry);
+      }
       transformed += bend * mat3(instanceMatrix) / max(tall2, 1e-5);
     #endif
     // Whatever is driven over lies flat for as long as it has a hull on top of it.

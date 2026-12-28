@@ -9,6 +9,7 @@ import {
   type LandSkin,
   type RegionId,
   type SeaWaves,
+  type SeaWell,
   type Vec3,
   type WaterMover,
   type WaterSample,
@@ -171,6 +172,7 @@ export async function createWorld({
     current: null,
   };
   let waves: SeaWaves | undefined;
+  let well: SeaWell | undefined;
   const ground = new Ground();
   const heightAt = ground.heightAt.bind(ground);
   const groundAt = ground.groundAt.bind(ground);
@@ -440,11 +442,19 @@ export async function createWorld({
     raiseSea(next) {
       waves = next;
     },
+    partSea(next) {
+      well = next;
+    },
     get waves() {
       return waves;
     },
     sampleWater(position, flat) {
-      const open = flat ? sampleSea(position) : heave(position, sampleSea(position));
+      const still = sampleSea(position);
+      const open = well?.open
+        ? sunken(position, still)
+        : flat
+          ? still
+          : heave(position, still);
       if (!open.submerged) return open;
       for (const pocket of pockets) {
         const air = pocket.sample(position);
@@ -459,17 +469,29 @@ export async function createWorld({
         return inside;
       }
       water.homeward = homeward(position, open.current);
-      let still = !water.homeward;
+      let calm = !water.homeward;
       for (const mover of movers) {
         if (!mover(position, push)) continue;
         for (const i of [0, 1, 2] as const)
-          flow[i] = (still ? (open.current?.[i] ?? 0) : flow[i]) + push[i];
-        still = false;
+          flow[i] = (calm ? (open.current?.[i] ?? 0) : flow[i]) + push[i];
+        calm = false;
       }
-      if (!still) water.current = flow;
+      if (!calm) water.current = flow;
       return open;
     },
   };
+
+  /** Where the sea stands open there is no water over this point, or less of it. */
+  function sunken([x, y, z]: Vec3, still: WaterSample): WaterSample {
+    if (!well || still.surfaceY !== OPEN_SEA) return still;
+    const level = OPEN_SEA + well.level(x, z);
+    if (level === OPEN_SEA) return still;
+    water.surfaceY = level;
+    water.depth = Math.max(0, level - y);
+    water.submerged = water.depth > 0;
+    if (!water.submerged) water.current = null;
+    return water;
+  }
 
   /** Where the waves have the surface now. Far down, a crest overhead hardly counts as depth. */
   function heave([x, y, z]: Vec3, still: WaterSample): WaterSample {

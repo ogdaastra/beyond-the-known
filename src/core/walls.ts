@@ -13,6 +13,8 @@ export interface Block {
   readonly cut?: number | undefined;
   /** It belongs to something that drives about, so whoever is in its way has to be quick. */
   readonly moves?: boolean;
+  /** Nothing but air. Nobody can swim there, but what grows or walks on the bed is still there. */
+  readonly air?: boolean;
 }
 
 /** The axes of a box that is turned about the vertical, and then has its own +X raised by `lean`. */
@@ -200,6 +202,8 @@ export class Walls {
   private readonly out: Point = [0, 0, 0];
   private readonly end: Point = [0, 0, 0];
   private readonly turn: Point = [0, 0, 0];
+  /** Whoever asks has feet or roots, and does not mind air. */
+  private footed = false;
   /** What was nearest the last time that anybody asked. */
   private moves = false;
 
@@ -236,6 +240,7 @@ export class Walls {
     const { out } = this;
     const look = (list: readonly Block[]) => {
       for (const block of list) {
+        if (this.footed && block.air) continue;
         const far = probe(block, p[0], p[1], p[2]);
         if (far >= least) continue;
         least = far;
@@ -256,6 +261,14 @@ export class Walls {
 
   holds(p: Vec3, margin = 0): boolean {
     return this.near(p, margin) < margin;
+  }
+
+  /** The same for whoever stands on the ground, or grows there. Air is in nobody's way. */
+  bars(p: Vec3, margin = 0): boolean {
+    this.footed = true;
+    const held = this.holds(p, margin);
+    this.footed = false;
+    return held;
   }
 
   /** The nearest open water to a point that is inside, sideways or over the top. */
@@ -445,13 +458,16 @@ export class Walls {
 
   /** Out of the way of a wall, for somebody who only walks. */
   shoo(p: Point, girth: number, dt: number): void {
-    if (this.structures.length) this.keep(p, null, girth, dt, { roof: -Infinity });
+    if (!this.structures.length) return;
+    this.footed = true;
+    this.keep(p, null, girth, dt, { roof: -Infinity });
+    this.footed = false;
   }
 
   /** Whether any part of something `tall` that is rooted at `p` is inside. */
   covers([x, y, z]: Vec3, tall: number, girth: number): boolean {
     if (!this.structures.length) return false;
-    return [0, 0.5, 1].some((up) => this.holds([x, y + tall * up, z], girth));
+    return [0, 0.5, 1].some((up) => this.bars([x, y + tall * up, z], girth));
   }
 
   /** The top of whatever stands within `metres` of here, for somebody who goes by overhead. */
@@ -593,7 +609,7 @@ export function footing(walls: Walls, girth = 0.35) {
     // `below` is over its head.
     at[1] = below - 1.6;
     at[2] = z;
-    return !walls.holds(at, girth);
+    return !walls.bars(at, girth);
   };
 }
 

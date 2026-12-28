@@ -37,6 +37,8 @@ export interface Whereabouts {
   walls(at: Vec3): Surrounds['walls'];
   /** How much of a song they hear where they are, from 0 to 1. */
   song?(): number;
+  /** How far the whole sea has stopped, from 0 to 1. */
+  stands?(): number;
   /** What their body remembers of where they are, from 0 to 1. */
   remembered?(at: Vec3): number;
   /** Metres to the one whose call is a story of its own. */
@@ -77,7 +79,7 @@ export function quietSea(
       };
     },
     awed(at) {
-      const song = HARKS * (about.song?.() ?? 0);
+      const song = max(HARKS * (about.song?.() ?? 0), about.stands?.() ?? 0);
       const gone = sky?.eclipse ?? 0;
       if (gone < DUSK[0] || inHollow([...at])) return song;
       // Less and less of it, the further down. Below that nobody has ever known an hour.
