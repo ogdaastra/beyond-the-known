@@ -348,6 +348,8 @@ export interface RenderService {
   stats(): RenderStats;
   /** Find out what takes the time in this view. Takes about a quarter of a minute. */
   measure?(): Promise<string>;
+  /** Draw every point of the picture, however long it takes, so that two tests can be compared. */
+  keepSharp?(on: boolean): void;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -484,6 +486,8 @@ export interface WaterSample {
   readonly surfaceY: number | null;
   /** Current velocity in m/s, if any. */
   readonly current: Vec3 | null;
+  /** That one sets back to the land from the end of the chart, and nobody may get past it. */
+  readonly homeward?: boolean;
   /** Metres of sea above a dry point inside an air pocket. The view outside is still underwater. */
   readonly around?: number;
   /** Air that nothing is renewing. It refills a suit only slowly. */
@@ -901,6 +905,8 @@ export interface InputService {
   readonly once?: boolean;
   readonly pointerLocked: boolean;
   requestPointerLock(): void;
+  /** Take the mouse as it moves, without what the system adds to a fast one. For the next lock. */
+  rawMouse?(on: boolean): void;
   /**
    * Keyboard `KeyboardEvent.code` values bound to each action (rebindable for accessibility), and
    * the buttons of a controller, which are codes such as `PadA`. The left stick always moves.

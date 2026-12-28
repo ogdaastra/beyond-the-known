@@ -184,6 +184,11 @@ test('mouse look clears the corners but keeps captions and pause controls access
   const menu = page.getByRole('dialog', { name: 'Paused' });
   await expect(menu.getByRole('button', { name: 'Resume' })).toBeFocused();
   await expect(menu.locator('.pause-context')).not.toContainText('Click the view');
+  const whole = () => page.evaluate(() => !!document.fullscreenElement);
+  await menu.getByRole('button', { name: 'Full screen' }).click();
+  await expect.poll(whole).toBe(true);
+  await menu.getByRole('button', { name: 'Leave full screen' }).click();
+  await expect.poll(whole).toBe(false);
   // From the pause menu they are a page of it.
   await menu.getByRole('button', { name: 'Saves', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Saves' }).getByText('Save now')).toBeVisible();
@@ -231,7 +236,12 @@ test('graphics presets explain and resize the scene, then persist on Continue', 
   await settings();
   await expect(preset).toHaveValue('low');
   await expect(canvas).toHaveAttribute('width', '600');
+  // It asks first, and whoever thinks better of it has lost nothing.
   await page.getByRole('button', { name: 'Reset settings' }).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(preset).toHaveValue('low');
+  await page.getByRole('button', { name: 'Reset settings' }).click();
+  await page.getByRole('button', { name: 'Reset them all' }).click();
   await expect(preset).toHaveValue('medium');
   await expect(canvas).toHaveAttribute('width', '800');
 });

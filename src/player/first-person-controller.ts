@@ -36,6 +36,13 @@ export interface ControllerOptions {
   readonly toggleSprint?: boolean;
   readonly toggleCrouch?: boolean;
   readonly risingCurrent?: (feet: Vec3) => boolean;
+  /**
+   * What is left of a current that works against them, and of storm waves, from 0 to 1. One that goes
+   * their way still carries them as fast as ever.
+   */
+  readonly calmed?: () => number;
+  /** How many times faster than usual they come up. */
+  readonly buoyant?: () => number;
   readonly hasReserve?: () => boolean;
   /** They hold their breath, which spends no air until they breathe again. */
   readonly holdsBreath?: () => boolean;
@@ -142,6 +149,8 @@ const SWIM_SPEED = 2.4;
 const RISE_SPEED = 2.6;
 /** Nobody can tread water in a current that goes up or down faster than this. */
 const HOLD_SPEED = 2;
+/** How soon a calmed current is weaker once they turn against it. */
+const CALMS = 4;
 /** Radians that the head leans over for each metre a second that a wave carries it sideways, */
 const ROCKING = 0.045;
 /** as a wave breaks over it, and at most. */
@@ -287,6 +296,8 @@ export class FirstPersonController implements GameSystem {
   private readonly facing: [number, number, number] = [0, 0, 0];
   private readonly previous: [number, number, number] = [0, 0, 0];
   private readonly delta: [number, number, number] = [0, 0, 0];
+  /** How much of a current they feel, along and up. */
+  private readonly felt: [number, number] = [1, 1];
   /** What this step asks for without the current. */
   private readonly through: [number, number, number] = [0, 0, 0];
 
@@ -698,7 +709,8 @@ export class FirstPersonController implements GameSystem {
       const rate = cost / capacity;
       // At depth the last quarter may not cover a normal ascent. Allow two
       // seconds to react and budget for the slower, unassisted route.
-      const ascent = (depth / RISE_SPEED + 2) * rate;
+      const rises = RISE_SPEED * (this.options.buoyant?.() ?? 1);
+      const ascent = (depth / rises + 2) * rate;
       this.under = ascent > 1 || this.roofed(services);
       if (!this.under) warning = Math.max(warning, ascent);
       const spent = this.options.holdsBreath?.() ? 0 : dt * rate;
@@ -888,13 +900,17 @@ export class FirstPersonController implements GameSystem {
       } else own.swim(dt, wayX, inputY, wayZ, speed, this.got, this.crawls(water.depth, forward));
       const clearance = (deep - FLOAT_DEPTH) * 4;
       const pace = inputY && !this.plunge ? own.surge : 1;
-      const lift = Math.min(assisted ? 4.4 : inputY > 0 ? RISE_SPEED * pace : 1.1, clearance);
+      const buoyant = inputY > 0 ? (this.options.buoyant?.() ?? 1) : 1;
+      // The help is no strain on them, but motors are.
+      lifted ||= buoyant > 1 && !throttle;
+      const rises = assisted ? 4.4 : inputY > 0 ? RISE_SPEED * buoyant * pace : 1.1;
+      const lift = Math.min(rises, clearance);
       const targetY = inputY < 0 ? (this.plunge ? -4.4 : -2.2 * pace) : lift;
       // The sea stops a fall quickly, but not at once.
       const fastest = this.plunge ? -4.4 : -3;
       if (this.verticalSpeed < fastest)
         this.verticalSpeed += (fastest - this.verticalSpeed) * ease(dt, 7);
-      const damped = Math.min(assisted ? 4.4 : 3.2, this.verticalSpeed);
+      const damped = Math.min(assisted ? 4.4 : 3.2 * buoyant, this.verticalSpeed);
       if (throttle) {
         // Not at once, or it would hold them down on a bank that they are pushed up.
         const sinks = Math.max(-1.1, Math.min(0, clearance));
@@ -932,19 +948,27 @@ export class FirstPersonController implements GameSystem {
         }
       }
       for (const i of [0, 1, 2] as const) this.through[i] = this.delta[i];
+      const { felt, through } = this;
+      // Nothing is any weaker where the sea carries everybody back to the land.
+      const calmed = water.homeward ? 1 : (this.options.calmed?.() ?? 1);
       if (water.current && !refuge) {
-        this.delta[0] += water.current[0] * dt;
-        const flow = water.current[1];
+        const [x, y, z] = water.current;
+        const along = through[0] * x + through[2] * z > 1e-6 ? 1 : calmed;
+        const up = inputY * y > 0 || (y > 0 && !inputY) ? 1 : calmed;
+        felt[0] += (along - felt[0]) * ease(dt, CALMS);
+        felt[1] += (up - felt[1]) * ease(dt, CALMS);
+        this.delta[0] += x * felt[0] * dt;
+        const flow = y * felt[1];
         // Treading water holds against a slow one, and against that much of a fast one.
         const held = hovering ? Math.max(-HOLD_SPEED, Math.min(HOLD_SPEED, flow)) : 0;
         if (!this.lifted) this.delta[1] += (flow - held) * dt;
-        this.delta[2] += water.current[2] * dt;
-      }
+        this.delta[2] += z * felt[0] * dt;
+      } else felt.fill(calmed);
       const over = Math.max(0, water.depth - this.eye);
       const broken = refuge || this.lifted ? null : this.meetWaves(body.position, over);
       if (broken !== null) {
         const { tossed } = this;
-        for (const i of [0, 1, 2] as const) this.delta[i] += tossed[i] * dt;
+        for (const i of [0, 1, 2] as const) this.delta[i] += (tossed[i] *= calmed) * dt;
         const aside = tossed[0] * cos - tossed[2] * sin;
         const lean = ROCKING * aside + TUMBLE * broken * (aside < 0 ? -1 : 1);
         this.rock = Math.max(-MOST_ROCK, Math.min(MOST_ROCK, lean));
@@ -1454,7 +1478,9 @@ export class FirstPersonController implements GameSystem {
         return {
           position: [...this.body.position],
           ...this.outlook(),
-          mode: this.mode,
+          // In a cabin it is the vehicle that lets them duck, and their own body stands. Whoever
+          // loads this is stood there again, and ducks if there is no room for that.
+          mode: this.mode === 'crouching' && !this.crouch ? 'walking' : this.mode,
           crouched: this.crouch,
           ...(this.low && { low: true }),
           land: this.land,

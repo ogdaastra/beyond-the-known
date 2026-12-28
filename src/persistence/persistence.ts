@@ -172,9 +172,16 @@ export class Persistence implements PersistenceService {
     });
   }
 
+  /** Every save that can be read. One that cannot is no reason to keep quiet about the others. */
   list(): Promise<readonly SaveSlotSummary[]> {
     return this.queue(async () =>
-      (await this.store.all()).map((json) => summarise(parseEnvelope(JSON.parse(json)))),
+      (await this.store.all()).flatMap((json) => {
+        try {
+          return [summarise(parseEnvelope(JSON.parse(json)))];
+        } catch {
+          return [];
+        }
+      }),
     );
   }
 

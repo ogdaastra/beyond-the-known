@@ -9,9 +9,10 @@ import {
 } from '../contracts';
 import { BESIDE, codeName, MENU, onPad, padKeys, shut } from '../core';
 import { createControlHints } from './control-hints';
-import { difficultyField, type Difficulty } from './difficulty';
+import { difficultyField, unaided, type Difficulty } from './difficulty';
 import { Layers } from './layers';
 import { earTest } from './ear-test';
+import { fullScreenButton } from './full-screen';
 import { micField } from './mic-field';
 import { rewindPage } from './rewind-page';
 import type { Preferences, Settings } from './settings';
@@ -151,6 +152,8 @@ export function createPauseMenu(
     quit?: () => Promise<boolean>;
     /** Takes somebody who cannot move on to an open place nearby. */
     unstuck?: () => void;
+    /** Saves, and loads the game again to test how fast it runs. False if nothing could be saved. */
+    speedTest?: () => Promise<boolean>;
     /** Goes back a minute or more, for when something has gone wrong. */
     rewind?: {
       moments(): Promise<readonly Moment[]>;
@@ -505,6 +508,21 @@ export function createPauseMenu(
         menuAction(rewind);
         home.append(rewind);
       }
+      const whole = button('', () => undefined);
+      menuAction(whole);
+      fullScreenButton(whole, signal);
+      home.append(whole);
+      const race = story?.speedTest;
+      if (race) {
+        const test = button('Speed test', () => {
+          void race().then((left) => {
+            if (!left) files.click();
+          });
+        });
+        test.title = 'Goes to two places by itself and says how fast the game runs. Saves first.';
+        menuAction(test);
+        home.append(test);
+      }
       const leave = story?.quit;
       if (leave) {
         const quit = button('Save and quit', () => {
@@ -552,6 +570,14 @@ export function createPauseMenu(
       field('sensitivity', 'Mouse and touch sensitivity', 0.1, 3, 0.1, '×');
       field('stickSpeed', 'Controller and keyboard look speed', 0.1, 3, 0.1, '×');
       field('invertY', 'Invert vertical look');
+      const raw = field('rawMouse', 'Raw mouse');
+      const steady = document.createElement('p');
+      steady.className = 'graphics-detail';
+      steady.id = 'raw-mouse';
+      steady.textContent =
+        'The same move of your hand always turns you as far. Not every browser can do it.';
+      raw.setAttribute('aria-describedby', steady.id);
+      currentGroup.append(steady);
       choice(
         'flying',
         'Flying the Manta',
@@ -633,6 +659,22 @@ export function createPauseMenu(
           last.hidden = !oneLife();
         });
         currentGroup.append(last);
+        const help = document.createElement('p');
+        help.className = 'graphics-detail';
+        help.id = 'swimming-help';
+        help.textContent = 'Survival difficulty and permanent death come without this help.';
+        for (const [key, label] of [
+          ['calmCurrents', 'Weaker currents when you swim'],
+          ['easyAscent', 'Swim up faster'],
+        ] as const) {
+          const box = field(key, label);
+          box.setAttribute('aria-describedby', help.id);
+          refreshers.push(() => {
+            box.disabled = unaided({ current, oneLife });
+            box.checked = !box.disabled && settings.values[key];
+          });
+        }
+        currentGroup.append(help);
       }
       currentGroup = group('Reading and motion');
       field('reducedMotion', 'Reduce motion');
@@ -724,16 +766,42 @@ export function createPauseMenu(
         refreshers.push(ears.refresh);
         root.append(ears.mark);
       }
-      options.append(
-        button('Reset settings', () => {
-          story?.mic?.turnOff();
-          story?.mic?.tune(50);
-          story?.mic?.echo?.turn(false);
-          story?.mic?.echo?.tune(50);
-          settings.values = { ...settings.defaults };
-          changed();
-        }),
-      );
+      const sure = document.createElement('div');
+      sure.className = 'reset-settings';
+      sure.hidden = true;
+      const asks = document.createElement('p');
+      asks.id = 'reset-question';
+      asks.textContent =
+        'Put every setting back to how it was at first? Your tuned ears and your keybinds stay.';
+      const reset = button('Reset settings', () => {
+        reset.hidden = true;
+        sure.hidden = false;
+        keep.focus();
+      });
+      const settled = () => {
+        const inside = sure.contains(document.activeElement);
+        sure.hidden = true;
+        reset.hidden = false;
+        if (inside) reset.focus();
+      };
+      const keep = button('Cancel', settled);
+      const wipe = button('Reset them all', () => {
+        story?.mic?.turnOff();
+        story?.mic?.tune(50);
+        story?.mic?.echo?.turn(false);
+        story?.mic?.echo?.tune(50);
+        settings.reset();
+        changed();
+        settled();
+      });
+      wipe.classList.add('danger');
+      wipe.setAttribute('aria-describedby', asks.id);
+      sure.append(asks, keep, wipe);
+      refreshers.push(() => {
+        sure.hidden = true;
+        reset.hidden = false;
+      });
+      options.append(reset, sure);
       rows.className = 'bindings';
       keys.append(instructions, rows);
       const left = new Set(settings.actions);

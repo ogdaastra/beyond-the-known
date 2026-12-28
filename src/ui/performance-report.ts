@@ -25,6 +25,25 @@ export function performanceReport(readout: string): string {
     .join('\n');
 }
 
+/** Copies a report, or lays it out to be copied by hand where the browser does not let a page do that. */
+export async function copyReport(
+  readout: string,
+  status: HTMLElement,
+  manual: HTMLTextAreaElement,
+): Promise<void> {
+  const report = performanceReport(readout);
+  manual.hidden = true;
+  try {
+    await navigator.clipboard.writeText(report);
+    status.textContent = 'Copied';
+  } catch {
+    status.textContent = 'Select and copy below';
+    manual.value = report;
+    manual.hidden = false;
+    manual.select();
+  }
+}
+
 export function createReportControls(readout: HTMLElement) {
   const copy = document.createElement('button');
   copy.textContent = 'Copy performance report';
@@ -35,18 +54,6 @@ export function createReportControls(readout: HTMLElement) {
   manual.readOnly = true;
   manual.hidden = true;
   manual.setAttribute('aria-label', 'Performance report');
-  copy.onclick = async () => {
-    const report = performanceReport(readout.textContent);
-    manual.hidden = true;
-    try {
-      await navigator.clipboard.writeText(report);
-      status.textContent = 'Copied';
-    } catch {
-      status.textContent = 'Select and copy below';
-      manual.value = report;
-      manual.hidden = false;
-      manual.select();
-    }
-  };
+  copy.onclick = () => copyReport(readout.textContent, status, manual);
   return { copy, status, manual };
 }

@@ -471,6 +471,23 @@
   justify-self: start;
   margin-top: 0.8em;
 }
+.reset-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 0.8em;
+}
+.reset-settings[hidden] {
+  display: none;
+}
+.reset-settings p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.setting-groups label:has(:disabled) {
+  opacity: 0.55;
+}
 #keys-title ~ p {
   margin: 0 0 1em;
 }

@@ -340,6 +340,25 @@ it('goes where a vehicle takes it, looks along with the hull, and steps out stan
   expect(modes()).toEqual(['piloting', 'walking']);
 });
 
+it('can be saved by somebody who ducks in a vehicle that they walk about in', () => {
+  const { controller, frame } = setup({
+    ride: () => ({
+      step: (_dt, yaw, pitch) => ({
+        eye: [40, 1, -20] as Vec3,
+        yaw,
+        pitch,
+        roll: 0,
+        stale: false,
+        mode: 'crouching' as const,
+      }),
+    }),
+  });
+  frame(1);
+  expect(controller.movementMode).toBe('crouching');
+  const provider = controller.saveProvider();
+  expect(() => provider.parse(provider.capture())).not.toThrow();
+});
+
 it('drops jump velocity and buffered taps on load and guards inactive providers', () => {
   const { controller, frame, pressed, feet } = setup();
   const provider = controller.saveProvider();

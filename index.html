@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
     <title>Beyond the Known</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/src/ui/tab-icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/ui/burble/loading.css" />
     <style>
       html,
       body {
@@ -111,7 +112,19 @@
   <body>
     <noscript>Beyond the Known needs JavaScript and WebGL 2.</noscript>
     <div id="loading" role="status">
-      <strong>Beyond the Known</strong>
+      <strong>
+        Beyond the Known
+        <i class="burble">
+          <i class="burble-self">
+            <i class="burble-plumes"></i>
+            <i class="burble-plumes"></i>
+            <i class="burble-head"></i>
+            <i class="burble-eyes"></i>
+          </i>
+        </i>
+        <i class="burble-flipper"></i>
+        <i class="burble-flipper"></i>
+      </strong>
       <progress value="1" max="5" aria-label="Loading progress"></progress>
       <span>Loading game…</span>
     </div>
