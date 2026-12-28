@@ -4,7 +4,7 @@ import { shapeOf } from './shape';
 
 const faces = (...list: number[]) => new Uint16Array(list);
 const tile = {
-  positions: new Float32Array(12),
+  positions: new Float32Array([0, 1, 0, 0, -3, 0, 0, 0, 0, 0, 2, 0]),
   normals: new Int8Array(16),
   colours: new Uint16Array(16),
   floors: new Uint8Array(16),
@@ -24,10 +24,11 @@ it('makes one shape of a tile, and says where each square of it is at every leve
     {
       center: [1, 0, 0],
       radius: 2,
+      tall: 3,
       finest: { start: 0, count: 6 },
       simpler: [{ start: 9, count: 3, error: 0.3 }],
     },
-    { center: [9, 0, 0], radius: 1, finest: { start: 6, count: 3 }, simpler: [] },
+    { center: [9, 0, 0], radius: 1, tall: 3, finest: { start: 6, count: 3 }, simpler: [] },
   ]);
   // Whoever knows nothing of parts draws all of the finest, and nothing twice.
   expect(shape.drawRange).toEqual({ start: 0, count: 9 });

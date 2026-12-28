@@ -1,6 +1,25 @@
-import { Object3D, PerspectiveCamera, Scene, Vector3, Vector4, type WebGLRenderer } from 'three';
+import {
+  Group,
+  Mesh,
+  Object3D,
+  PerspectiveCamera,
+  Scene,
+  SphereGeometry,
+  Vector3,
+  Vector4,
+  type RenderItem,
+  type WebGLRenderer,
+} from 'three';
 import { expect, it, vi } from 'vitest';
-import { createSeaView, drawsInSoftware, mirrorCamera, mirrorRows, surfaceShows } from './sea-view';
+import {
+  ALOFT,
+  createSeaView,
+  drawsInSoftware,
+  mirrorCamera,
+  mirrorRows,
+  surfaceShows,
+  transparentOrder,
+} from './sea-view';
 
 const setup = () => {
   const camera = new PerspectiveCamera(70, 1.6, 0.1, 2000);
@@ -172,4 +191,27 @@ it('knows from which depth, and looking which way, the surface can still be made
           if (ray.y > 0) expect(depth / ray.y).toBeGreaterThan(120);
         }
     }
+});
+
+it('draws what is in the air before the surface that hides it from an eye under water', () => {
+  const surface = new Group();
+  const plane = new Mesh();
+  surface.add(plane);
+  const ball = (y: number) => {
+    return new Mesh(new SphereGeometry(2).translate(0, y, 0));
+  };
+  // Everything lies at the same place, and only its shape says how high it is.
+  const [mist, falls, weed] = [ball(0), ball(9), ball(-9)];
+  mist.userData[ALOFT] = true;
+  mist.renderOrder = 3;
+  const items = [weed, falls, plane, mist].map((object, id) => ({
+    id,
+    object,
+    groupOrder: 0,
+    renderOrder: 0,
+    z: 1,
+  })) as unknown as RenderItem[];
+  const order = items.sort(transparentOrder(0, true, surface)).map(({ object }) => object);
+  expect(order.slice(0, 2)).toEqual(expect.arrayContaining([mist, falls]));
+  expect(order.slice(2)).toEqual([plane, weed]);
 });

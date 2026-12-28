@@ -14,7 +14,7 @@ import {
 } from 'three';
 import type { QualityPreset, WaterSurface } from '../contracts';
 import { SEAWARD, type Waves } from '../core';
-import { DROPS_ROUND, dropsBelow } from './drops-below';
+import { DROPS_ROUND, DROPS_SEEN, dropsBelow } from './drops-below';
 import { createSeaLight } from './sea-light';
 import { seaOptics } from './sea-optics';
 import { createSeaView } from './sea-view';
@@ -31,6 +31,18 @@ type WaterPicture =
 const OPEN_SEA = 0;
 /** Over this share of a full storm, as in any rain, the surface is too broken to show the land in it. */
 export const BROKEN = 0.06;
+
+/** How steeply up a line of sight under still water has to go to get out of it, in radians. */
+const WAY_OUT = Math.acos(1 / 1.333);
+
+/** The steepest that one sheet of ripples gets anywhere. */
+function steepest({ image }: Texture): number {
+  const { data } = image as { data?: Uint8Array | Uint8ClampedArray };
+  let most = data ? 0 : Math.SQRT1_2;
+  for (let i = 0; data && i < data.length; i += 4)
+    most = Math.max(most, Math.hypot((data[i] ?? 0) / 255 - 0.5, (data[i + 1] ?? 0) / 255 - 0.5));
+  return most;
+}
 
 /** Authored rectangles share one plane and one material. Opaque terrain masks the banks. */
 export function createWater(
@@ -54,6 +66,8 @@ export function createWater(
   const { seaDetail: detail, seaTime: time } = light.uniforms;
   const rippleMap = { value: null as Texture | null };
   const ripples = { value: false };
+  /** The steepest place in the map of ripples. */
+  let ripple = 0;
   /** How much rougher than a calm morning, and how hard it rains on it. */
   const chop = { value: 0 };
   const pelt = { value: 0 };
@@ -357,6 +371,7 @@ export function createWater(
     },
     setRippleMap(map: Texture) {
       rippleMap.value = map;
+      ripple = steepest(map);
       ripples.value = true;
     },
     /** Keep the surface out of a cabin. Null when nobody is in one. */
@@ -399,6 +414,19 @@ export function createWater(
       rough.position.set(Math.round(x / SNAP) * SNAP, OPEN_SEA, Math.round(z / SNAP) * SNAP);
       for (const part of root.children)
         part.visible = part === rough ? on : !on || part.position.y !== OPEN_SEA;
+    },
+    /**
+     * How steeply up an eye this deep has to look, as a tangent, before anything over the surface
+     * shows through it. Less steep than that the shader below makes a mirror of it, whatever the
+     * ripples in `slopeAt` do. 0 if anything might show.
+     */
+    window(depth: number): number {
+      if (depth < 1 || dry.value > 0 || (waves?.height ?? 0) > 0) return 0;
+      const slope = 0.21 * (1 + 1.9 * chop.value) * (0.72 + 0.92 + 0.74 + 0.55) * ripple;
+      let least = WAY_OUT - Math.atan(slope);
+      // The rings of raindrops are steeper, but only show from close by.
+      if (pelt.value > 0) least = Math.min(least, Math.asin(Math.min(1, depth / DROPS_SEEN)));
+      return 0.9 * Math.tan(Math.max(0, least));
     },
     /** Metres by which waves have lifted the surface here. */
     lifted({ x, z }: Vector3): number {

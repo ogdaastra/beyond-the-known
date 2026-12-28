@@ -52,6 +52,7 @@ const declarations = `
   uniform float seaLevel[${LIMIT}];
   uniform int seaCount;
   uniform float seaTop, seaRestTop, seaTime, seaEyeDepth;
+  uniform float seaWindow; // How steeply up an eye under water has to look to see out of it. 0 if unknown.
   uniform bool seaDetail;
   uniform vec3 seaShade[3];
   uniform vec4 seaBands; // Which way the ripples of light run, how strong, and seconds. Hardly ever on.
@@ -213,6 +214,11 @@ const seen = `
       // A lamp only falls on as much of this as there is.
       gl_FragColor.rgb = mix(unlit, gl_FragColor.rgb, gl_FragColor.a);
     #endif
+    #ifdef SEA_THROUGH
+      // A stream may run from the land into the sea. The surface has been drawn before it, and is a
+      // mirror in front of the part of it that is still up in the air.
+      if (over > 0.3 && over + seaEyeDepth < seaWindow * length(waterOffset.xz)) gl_FragColor = vec4(0.0);
+    #endif
   } else {
     if (seaOver > 0.0) {
       // Looking down through the surface, only the part of the way that is under it.
@@ -245,6 +251,7 @@ export function createSeaLight() {
     seaCount: { value: 0 },
     seaTime: { value: 0 },
     seaEyeDepth: { value: 0 },
+    seaWindow: { value: 0 },
     seaEyeLoss: { value: seaLoss(0, 0, new Vector3()) },
     seaShaftPower: { value: 0 },
     seaGlarePower: { value: 0 },
@@ -374,6 +381,7 @@ export function createSeaLight() {
         declarations +
         // Light that is added to the picture is dimmed by the water, but brings no haze of its own.
         (material?.blending === AdditiveBlending ? '#define SEA_ADDED\n' : '') +
+        (material?.transparent ? '#define SEA_THROUGH\n' : '') +
         shader.fragmentShader
           .replace('#include <opaque_fragment>', light)
           .replace('#include <fog_fragment>', seen);
