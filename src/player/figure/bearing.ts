@@ -41,6 +41,8 @@ const [SHIFTS, DROPS] = [0.05, 0.1];
 /** How stiff the arms hang from the shoulders, and how soon they stop swinging. */
 const [HANGS, SWINGS] = [12.5, 0.5];
 
+/** Metres that whoever sits is lower in the hips, and that their palms lie higher on their thighs. */
+const [SLUMP, LIES] = [0.035, 0.03];
 /** Metres that the hips go down at most for a foot that comes down ahead of them. */
 const SINKS = 0.07;
 
@@ -223,7 +225,7 @@ export class Bearing {
 
     const { middle, hips, feet, hands, shrugs } = posture;
     this.joints.upright(posture, middle);
-    const upright = this.spot.set(shift.value * (1 - sits), 0, -0.03 * go * jog);
+    const upright = this.spot.set(shift.value * (1 - sits), -SLUMP * sits, -0.03 * go * jog);
     middle.add(upright.applyAxisAngle(UP, this.yaw));
     // The hip of the leg that goes ahead goes along with it.
     const reach = go * (0.1 + 0.05 * jog + 0.03 * run) * forth;
@@ -315,6 +317,7 @@ export class Bearing {
       inward.step(dt, 0.3 - 0.06 * go * jog - 0.12 * carries + idle * drift(slow, 11), 8);
       this.hang(i, hands[i], bow, jog * go, still ? 0 : now, carries, at);
       if (chair) this.palm(i, chair, sits, hands[i]);
+      if (chair) this.onLap(at, sits);
       if (doing > 0) {
         this.elbow(i, at);
         this.blend(hands[i], at, smooth(doing));
@@ -463,6 +466,14 @@ export class Bearing {
     unpack(pose, side, lap);
     chair.seat.getWorldQuaternion(turn);
     lap.pole.set(side * 0.8, -0.7, 0.4).applyQuaternion(turn);
+    if (chair.rests === 'chair') lap.at.y += LIES * sits;
     this.blend(hand, lap, sits);
+  }
+  /** Their legs are fuller than those that they see themselves, so a hand on them lies higher. */
+  private onLap(hand: HandAt, sits: number): void {
+    const { lap } = this;
+    const off = Math.hypot(hand.at.x - lap.at.x, hand.at.z - lap.at.z);
+    const y = lap.at.y - sits * 0.004;
+    if (hand.at.y < y) hand.at.y = mix(hand.at.y, y, smooth(1.6 - off / 0.12));
   }
 }

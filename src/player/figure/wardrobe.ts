@@ -3,7 +3,7 @@ import { suitLook, type SuitLook } from '../../contracts';
 import { figureShape } from './shape';
 
 /** What they have on their head, drawn from between the eyes. */
-export type Headgear = (look: SuitLook, bare: boolean) => BufferGeometry;
+export type Headgear = (look: SuitLook) => BufferGeometry;
 
 /**
  * The explorer in whatever they wear, drawn once for all the places that they are seen in. Only the
@@ -17,16 +17,16 @@ export class Wardrobe {
     private readonly wears: () => string | undefined,
   ) {}
 
-  /** In a `plain` suit, or in theirs, and with a mask before their face or without one. */
+  /** In a `plain` suit, or in theirs, and with a mask on or with no head at all. */
   shape(bare = false, plain = false): BufferGeometry {
     const look = suitLook(plain ? null : this.wears());
     const key = `${String(bare)}${String(plain)}`;
     const known = this.made.get(key);
     if (known?.look === look) return known.shape;
     known?.shape.dispose();
-    const head = this.headgear(look, bare);
+    const head = bare ? null : this.headgear(look);
     const shape = figureShape(look, head, bare);
-    head.dispose();
+    head?.dispose();
     this.made.set(key, { look, shape });
     return shape;
   }

@@ -1,6 +1,5 @@
 import { SphereGeometry, type BufferGeometry } from 'three';
 import type { SuitLook } from '../contracts';
-import { bareFace } from './bare-face';
 import { Forge } from './forge';
 
 const glass = 0x0b3a46;
@@ -10,11 +9,10 @@ const light = 0x67ffde;
 export const FACE = 0.75;
 
 /**
- * What the explorer has on their head when somebody sees them from outside: a hood, and before their
- * face a mask with one wide window, if they wear it. Drawn from between the eyes, in metres.
+ * What the explorer has on their head when somebody sees them from outside: a hood, and a mask
+ * over the whole face with one wide window. Drawn from between the eyes, in metres.
  */
-export function headgear({ rubber, neoprene, pipe }: SuitLook, bare: boolean): BufferGeometry {
-  if (bare) return bareFace(neoprene);
+export function headgear({ rubber, neoprene, pipe }: SuitLook): BufferGeometry {
   const f = new Forge();
   f.part(new SphereGeometry(0.118, 18, 14), neoprene, {
     ...{ at: [0, 0.01, 0.075], grain: 0, scale: [0.88, 1.12, 1.04] },

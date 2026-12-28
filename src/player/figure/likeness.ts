@@ -19,8 +19,6 @@ export interface Self {
   camera(): Camera;
   now(): number;
   still(): boolean;
-  /** Whether they have nothing before their face. */
-  bare(): boolean;
   body(): BodyMotion;
   /** How high the ground is that they stand on. */
   ground(): number;
@@ -52,12 +50,12 @@ export class SelfLikeness implements Likeness {
     private readonly self: Self,
     private readonly wardrobe: Wardrobe,
   ) {
-    this.mesh = this.joints.skin(wardrobe.shape(self.bare()), this.material);
+    this.mesh = this.joints.skin(wardrobe.shape(), this.material);
   }
 
-  update(dt: number): void {
+  update(dt: number, bare: boolean): void {
     const { self, eyes, gaze, given, joints } = this;
-    this.mesh.geometry = this.wardrobe.shape(self.bare());
+    this.mesh.geometry = this.wardrobe.shape(bare);
     self.camera().matrixWorld.decompose(eyes, gaze, this.size);
     for (const i of [0, 1] as const) {
       given[i].doing = given[i].carries = 0;

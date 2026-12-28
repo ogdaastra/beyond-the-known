@@ -2355,13 +2355,15 @@ async function boot(): Promise<void> {
       ),
       eyelids,
       new WindowSelf(
-        { home: () => (elsewhere() && !seat?.taken ? null : (habitats?.mirror ?? null)) },
+        {
+          home: () => (elsewhere() && !seat?.taken ? null : (habitats?.mirror ?? null)),
+          masked: () => kitInHand.masked,
+        },
         new SelfLikeness(
           {
             camera: () => render.camera,
             now: () => clock.elapsed,
             still,
-            bare: () => !kitInHand.masked,
             body: () => kitInHand.motion,
             ground: () => player.feet?.[1] ?? render.camera.position.y - 1.62,
             chair: () => seat?.handles ?? null,

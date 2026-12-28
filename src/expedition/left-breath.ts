@@ -223,7 +223,7 @@ export class LeftBreath implements GameSystem {
         grip.quaternion.copy(seat.quaternion).multiply(HANGS);
       }
       sole.position
-        .set(side * 0.13, -1.62 + 0.05 * Math.abs(beat), 0.2 + side * beat)
+        .set(side * 0.13, -1.57 + 0.05 * Math.abs(beat), 0.2 + side * beat)
         .applyQuaternion(seat.quaternion)
         .add(eye);
       sole.quaternion.copy(seat.quaternion).multiply(TOES);

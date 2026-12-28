@@ -13,6 +13,7 @@ import type { Cast, GameServices, Rider, Vec3 } from '../contracts';
 import { Bubbles } from './bubbles';
 
 const { cos, PI, sin } = Math;
+const UP = new Vector3(0, 1, 0);
 
 /** How somebody hangs in the water. */
 export interface Posture {
@@ -123,7 +124,7 @@ export class StandIn {
       const wave = sin(kick * 0.5 + i) * 0.03;
       if (light && limp < 0.5) {
         grip.position.set(0.17, -0.3, -0.06).addScaledVector(way, 0.4);
-        grip.quaternion.setFromUnitVectors(this.push.set(0, 1, 0), way);
+        grip.quaternion.setFromUnitVectors(UP, this.push.copy(way).addScaledVector(UP, 0.8).normalize());
         lamp[0] = grip.position.x + way.x * 0.12;
         lamp[1] = grip.position.y + way.y * 0.12;
         lamp[2] = grip.position.z + way.z * 0.12;
@@ -139,10 +140,10 @@ export class StandIn {
       const beat = kick + (how.stiff ? 0 : i * PI);
       const swing = kicking * sin(beat);
       const late = kicking * cos(beat);
-      const back = 0.46 - 0.3 * limp;
+      const back = 0.36 - 0.2 * limp;
       sole.position.set(
         side * (0.12 + 0.03 * limp),
-        -1.76 + 0.05 * Math.abs(swing),
+        -1.56 + 0.05 * Math.abs(swing),
         back + 0.24 * swing + 0.03 * i,
       );
       // Toes down, and the blade follows a little late.

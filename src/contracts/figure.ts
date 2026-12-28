@@ -53,8 +53,11 @@ export interface Likeness {
   readonly mesh: SkinnedMesh;
   /** What they have in their hand, and where that is in the world. */
   readonly held: readonly { readonly mesh: Mesh; readonly at: Matrix4 }[];
-  /** Every joint stands in the world after that, with their eyes where the camera is. */
-  update(dt: number): void;
+  /**
+   * Every joint stands in the world after that, with their eyes where the camera is. A `bare` head
+   * is left to whoever asks for it: then the skin ends in an open collar round the neck.
+   */
+  update(dt: number, bare: boolean): void;
   /** They have not been looked at for a while, and stand wherever they are now. */
   forget(): void;
   dispose(): void;
