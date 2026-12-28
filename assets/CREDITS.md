@@ -4,18 +4,16 @@ Everything in this folder is self-made, CC0 or in the public domain. The origina
 uses hand-authored profiles and vertex colours. It contains no imported meshes,
 images or textures.
 
-| Asset                                    | Source                                                       | Author                                 | Licence   |
-| ---------------------------------------- | ------------------------------------------------------------ | -------------------------------------- | --------- |
-| `models/modular/*.glb`                   | tools/asset-pipeline/kit.ts                                  | Beyond the Known                       | Self-made |
-| `models/placeholder/chime-shell.glb`     | tools/asset-pipeline/wildlife.ts                             | Beyond the Known                       | Self-made |
-| `models/placeholder/chime-shell-far.glb` | tools/asset-pipeline/wildlife.ts                             | Beyond the Known                       | Self-made |
-| `models/placeholder/basin.glb`           | tools/asset-pipeline/basin.ts                                | Beyond the Known                       | Self-made |
-| `textures/coast-grain.ktx2`              | https://polyhaven.com/a/coast_sand_01                        | Rob Tuytel                             | CC0       |
-| `textures/coast-rock.ktx2`               | https://polyhaven.com/a/rock_boulder_dry                     | Dimitrios Savva and Rico Cilliers      | CC0       |
-| `textures/coast-vane.ktx2`               | https://polyhaven.com/a/cheiridopsis_succulent               | James Ray Cock and Jenelle van Heerden | CC0       |
-| `textures/basin-sky.ktx2`                | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Greg Zaal and Jarod Guest              | CC0       |
-| `textures/title-arches.webp`             | Picture taken in the game itself, 2560 × 1440                | Beyond the Known                       | Self-made |
-| `film/title-beat.webm`                   | Filmed in the game itself, twelve seconds, 1920 × 1080       | Beyond the Known                       | Self-made |
+| Asset                          | Source                                                       | Author                                 | Licence   |
+| ------------------------------ | ------------------------------------------------------------ | -------------------------------------- | --------- |
+| `models/modular/*.glb`         | tools/asset-pipeline/kit.ts                                  | Beyond the Known                       | Self-made |
+| `models/placeholder/basin.glb` | tools/asset-pipeline/basin.ts                                | Beyond the Known                       | Self-made |
+| `textures/coast-grain.ktx2`    | https://polyhaven.com/a/coast_sand_01                        | Rob Tuytel                             | CC0       |
+| `textures/coast-rock.ktx2`     | https://polyhaven.com/a/rock_boulder_dry                     | Dimitrios Savva and Rico Cilliers      | CC0       |
+| `textures/coast-vane.ktx2`     | https://polyhaven.com/a/cheiridopsis_succulent               | James Ray Cock and Jenelle van Heerden | CC0       |
+| `textures/basin-sky.ktx2`      | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Greg Zaal and Jarod Guest              | CC0       |
+| `textures/title-arches.webp`   | Picture taken in the game itself, 2560 × 1440                | Beyond the Known                       | Self-made |
+| `film/title-beat.webm`         | Filmed in the game itself, twelve seconds, 1920 × 1080       | Beyond the Known                       | Self-made |
 
 ## The explorer's head
 

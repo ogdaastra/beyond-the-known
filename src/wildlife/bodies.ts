@@ -10,39 +10,6 @@ const ring = (z: number, half: number, low: number, high: number, square = 2): R
   square,
 });
 
-/** One of a shoal: a hollow spindle with three long vanes set evenly round it, 43 cm in all. */
-export function glint(): BufferGeometry {
-  const flesh = new Flesh().loft(
-    [
-      ring(0.19, 0.014, -0.014, 0.014),
-      ring(0.165, 0.03, -0.03, 0.03),
-      ring(0.08, 0.042, -0.042, 0.042),
-      ring(-0.02, 0.033, -0.033, 0.033),
-      ring(-0.12, 0.014, -0.014, 0.014),
-      ring(-0.21, 0.003, -0.003, 0.003),
-    ],
-    9,
-    (_x, _y, z, around) => {
-      const flank = dye(0xc9d2ae, 0x3d6b67, soft(around, -0.35, 0.45));
-      return [dye(flank, 0x14201f, soft(z, 0.06, 0.15)), z > 0 && around < 0.5 ? 0.35 : 0.1];
-    },
-  );
-  for (const turn of [90, 210, 330]) {
-    const a = (turn * Math.PI) / 180;
-    const at = (r: number, z: number) => [Math.cos(a) * r, Math.sin(a) * r, z] as const;
-    flesh.fin({
-      root: [at(0.03, 0.12), at(0.012, -0.13)],
-      tip: [at(0.112, -0.035), at(0.082, -0.24)],
-      thick: 0.012,
-      steps: 3,
-      tint: turn === 90 ? 0x2c5a60 : 0x4d8a83,
-      edge: 0xf2b565,
-      glow: 0.55,
-    });
-  }
-  return flesh.build();
-}
-
 /** Comes to lights: a soft spindle in a collar, trailing four long ribbons. 1.2 m over all. */
 export function wick(): BufferGeometry {
   const flesh = new Flesh().loft(

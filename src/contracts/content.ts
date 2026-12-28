@@ -251,6 +251,8 @@ export const creatureHabitSchema = z.enum([
   'gnaws_hulls',
   /** Large, and grazes. Warns, then bluffs, then shoves anybody who still will not go. */
   'stands_ground',
+  /** Slow, on bare rock. Lets its shells down when somebody comes, and they ring. */
+  'rings_rock',
   /** Rooted, tall and close together. Whoever is in it is hard to see. */
   'veils',
   /** Runs across open courts on three long legs, and stands out of the wind for each gust. */

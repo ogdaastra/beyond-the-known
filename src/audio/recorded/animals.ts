@@ -734,6 +734,11 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     carry: 4,
     vary: 0.08,
   }),
+  ...spoken('ringer_note', 'A shell rings on the rock. The note goes on and on.', {
+    takes: takes('tools/pulse-near', 1),
+    gain: 0.19,
+    wet: true,
+  }),
   ...spoken('bell_touch', 'A clear, soft note.', {
     takes: takes('animals/bell-touch', 3),
     gain: 0.22,
