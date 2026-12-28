@@ -67,7 +67,7 @@ function board(
 }
 
 /**
- * The machine that makes things. Below, a cabinet, and on that the three tanks with what it makes
+ * The machine that makes things, as a vehicle has it: the one in a home is in cabin-machines.ts. Below, a cabinet, and on that the three tanks with what it makes
  * them from. On top a deep stage with a round plate, where things are made at the height of the
  * eyes. Its hologram stands in the mouth of that, over a slot of light. It has a floor at 0 and its
  * back to -X. `glow` is what shines by itself. The head that prints is not in it (`Printer`). It

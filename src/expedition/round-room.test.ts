@@ -1,11 +1,15 @@
-import { Vector3, type BufferGeometry } from 'three';
+import { Triangle, Vector3, type BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
+import { holoTable, lab } from './cabin-benches';
 import * as fittings from './cabin-fittings';
+import { galley, garden, greens } from './cabin-kitchen';
+import { charger, fabricator } from './cabin-machines';
 import * as pieces from './cabin-pieces';
 import { doorLeaf } from './cabin-door';
 import { ModelShop } from './habitat-models';
 import { shapeOf } from './habitat-shapes';
 import { solidsOf } from './habitat-solids';
+import { holdOf } from './home-grasps';
 import { pane, roomCabin, roomCover } from './round-room';
 
 const [a, b, c, facing] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
@@ -25,10 +29,11 @@ const { bunk, locker, shelf, planter, battery, cradle, tank, vitrine } = fitting
 const { armchair, chartTable, floorLamp, hearth, pot, rug, tapePlayer } = pieces;
 const furniture = {
   ...{ bunk, locker, shelf, planter, battery, cradle, tank, vitrine },
+  ...{ galley, garden, lab, holo: holoTable, fabricator, charger },
   ...{ armchair, chart: chartTable, lamp: floorLamp, hearth, pot, rug, tape: tapePlayer },
 };
 const { lampShade, houseplant, blossom, weave } = pieces;
-const loose = { lampShade, houseplant, blossom, weave, sprout: fittings.sprout };
+const loose = { lampShade, houseplant, blossom, weave, greens, sprout: fittings.sprout };
 /** Every other room, with the most triangles that its inside may have. */
 const rooms = {
   ...{ corridor: 12000, slope: 14500, stairs: 15500, airlock: 11000, dock: 15500, pod: 23500 },
@@ -126,7 +131,7 @@ describe('the rooms of a home and what stands in them', () => {
       (shape?.getAttribute('position').count ?? 0) / 3;
     expect(count(roomCabin())).toBeLessThan(21000);
     expect(count(roomCover())).toBeLessThan(4000);
-    for (const make of Object.values(furniture)) expect(count(make().cabin)).toBeLessThan(11500);
+    for (const make of Object.values(furniture)) expect(count(make().cabin)).toBeLessThan(14000);
     for (const [name, most] of Object.entries(rooms))
       expect(count(shop.get(name).cabin), name).toBeLessThan(most);
   });
@@ -142,6 +147,27 @@ describe('the rooms of a home and what stands in them', () => {
       expect(max.x, name).toBeLessThan(foot.x1 + 0.08);
       expect(min.z, name).toBeGreaterThan(foot.z0 - 0.08);
       expect(max.z, name).toBeLessThan(foot.z1 + 0.08);
+    }
+  });
+
+  it('keeps what a hand takes hold of where the hand goes', () => {
+    for (const [name, eye] of [
+      ['galley', [1.2, 1.6, 0.4]],
+      ['lab', [1.2, 1.6, 0.5]],
+      ['lab', [1.2, 1.6, -0.5]],
+      ['holo', [0.9, 1.6, 0.5]],
+      ['locker', [1.2, 1.6, 0]],
+    ] as const) {
+      const hold = holdOf(name, [0, 1, 0], eye, false);
+      if (!hold) throw new Error('Nothing to hold');
+      const to = new Vector3(...hold.to);
+      let gap = Infinity;
+      for (const { corners } of triangles(furniture[name]().cabin))
+        gap = Math.min(
+          gap,
+          new Triangle(...corners).closestPointToPoint(to, facing).distanceTo(to),
+        );
+      expect(gap, name).toBeLessThan(0.02);
     }
   });
 });

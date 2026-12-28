@@ -21,15 +21,18 @@ const steel = 0x7d8a92;
 const orange = 0xe8703a;
 const paper = 0xefe8d6;
 
-const PITCH = 0.09;
+export const PITCH = 0.09;
 /** The first one is on the left of whoever faces it. */
-const across = (bay: number) => ((BAYS - 1) / 2 - bay) * PITCH;
+export const across = (bay: number) => ((BAYS - 1) / 2 - bay) * PITCH;
 /** The foot of a battery that stands in its bay. */
-const FOOT = 0.018;
+export const FOOT = 0.018;
 const STEPS = 5;
 const step = (i: number): Vec3 => [0.0735, -0.158 + i * 0.026, 0];
 
-/** The housing. It hangs with its back at x = 0 and faces +X, over a floor at 0. */
+/**
+ * The housing as a vehicle has it: the one in a home is in cabin-machines.ts. It hangs with its back
+ * at x = 0 and faces +X, over a floor at 0.
+ */
 export function chargerShape(): { readonly body: Forge; readonly glow: Forge } {
   const { up, wide, high, deep } = chargerAt;
   const f = new Forge(0);

@@ -75,5 +75,20 @@
     "prerequisites": [],
     "spoilerTier": 1,
     "deprecated": true
+  },
+  {
+    "schemaVersion": 1,
+    "id": "grubscrew",
+    "region": "arrival_basin",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Grubscrew",
+    "species": "Terebricola tenax",
+    "observation": "Beetles as long as a thumb, ringed like a screw, that live in the cracks over a lode. The noise of a drill brings them up, and they chew the dust into gum and pack it round the bit. Let the drill run free and some of it shakes off. The rest you pull off by hand, from outside, and at 100% it jams.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["buried_lode"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
   }
 ]

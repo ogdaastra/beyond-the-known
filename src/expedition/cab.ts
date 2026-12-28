@@ -78,6 +78,8 @@ export interface Yard {
   /** Lie down until there is something to get up for. A night in here is felt for some minutes. */
   sleep(warm: () => boolean, minutes: number, bunk: Bunk | null): void;
   still(): boolean;
+  /** Something sticky has come off on their hands. */
+  gum?(): void;
   /** Metres from the driver's eyes to the camera, or 0 while they look out of the windows. */
   away?(): number;
 }

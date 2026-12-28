@@ -393,10 +393,10 @@ export class HomeView {
     const turn = new Matrix3();
     /** What each corner of the hull is grown over with, in the order in which they are added. */
     const coats: number[] = [];
-    const coat = (hull: BufferGeometry | undefined, piece?: Piece, late = 0) => {
+    const coat = (hull: BufferGeometry | undefined, piece: Piece, late = 0) => {
       const points = hull?.getAttribute('position');
-      const [r = 0, g = 0, b = 0, since = 0] = piece ? coatOf(home, piece) : [];
-      const top = piece ? wiped(habitats.shape(piece)) : 0;
+      const [r = 0, g = 0, b = 0, since = 0] = coatOf(home, piece);
+      const top = wiped(habitats.shape(piece));
       for (let i = 0; i < (points?.count ?? 0); i++)
         if (points && points.getY(i) < top) coats.push(r, g, b, since + late);
         else coats.push(0, 0, 0, 0);
@@ -421,13 +421,15 @@ export class HomeView {
             piece,
           );
     }
-    const footing = this.footing(pieces, ground);
+    const { footing, ends } = this.footing(pieces, ground);
     turn.identity();
     batches.hull.add(footing, new Matrix4(), turn);
-    coat(
-      footing,
-      pieces.find((piece) => piece.depth > 0 && habitats.shape(piece).inside),
-    );
+    // Whatever holds something up is as old as that is.
+    const before = coats.length / 4;
+    for (const [i, piece] of pieces.entries()) {
+      const mark = coatOf(home, piece);
+      while (coats.length / 4 < before + (ends[i] ?? 0)) coats.push(...mark);
+    }
     footing.dispose();
     if (!rooms.empty) this.place('habitat-cabin', this.inSight(rooms, spaces), this.fine);
     for (const layer of merged) {
@@ -534,10 +536,14 @@ export class HomeView {
     );
   }
 
-  /** Legs, ramps and cables. All of them are cut to the ground they stand on. */
-  private footing(pieces: readonly Piece[], ground: LitGround): BufferGeometry {
+  /**
+   * Legs, ramps and cables. All of them are cut to the ground they stand on. `ends` has the number
+   * of corners there are once each piece has got its own.
+   */
+  private footing(pieces: readonly Piece[], ground: LitGround) {
     const { habitats, home } = this;
     const f = new Forge();
+    const ends: number[] = [];
     const beam = (a: Spot, b: Spot, size: readonly [number, number], tint: number, tip = tint) => {
       const from = new Vector3(...a);
       const along = new Vector3(...b).sub(from);
@@ -558,7 +564,8 @@ export class HomeView {
       });
     };
     const wiring = habitats.wiring(home, pieces);
-    for (const piece of pieces) {
+    for (const [n, piece] of pieces.entries()) {
+      if (n) ends.push(f.corners);
       const shape = habitats.shape(piece);
       const pose = habitats.pose(home, piece);
       const at = (x: number, z: number): readonly [number, number] => {
@@ -661,8 +668,8 @@ export class HomeView {
         if (to.y - end[1] > 0.6) beam(end, [end[0], to.y - 0.2, end[2]], [0.05, 0.06], 0x22303a);
       }
     }
-    if (!pieces.length) f.box(0, [0, 0, 0]);
-    return f.build(0.001);
+    ends.push(f.corners);
+    return { footing: f.build(0.001), ends };
   }
 
   /** Soft darkness on the ground below, laid over whatever shape the ground has. */

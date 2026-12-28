@@ -75,6 +75,8 @@ export const vesselSchema = z.object({
   livery: liverySchema.optional(),
   /** What the sea has left on it. Left out, it is clean. */
   growth: growthSchema.optional(),
+  /** What is stuck to its drill. At 1 that does not turn any more. */
+  gunk: z.number().min(0).max(1).default(0),
 });
 export type VesselSave = z.infer<typeof vesselSchema>;
 
@@ -187,6 +189,8 @@ export class Vessel {
   lever = 0;
   /** Metres of water over its deck that it keeps along with its course. */
   keeps = 0;
+  /** What is stuck to its drill, 0 to 1. */
+  gunk = 0;
   /** What its claw holds on the way to the hold. There is always room kept for it. */
   claw: readonly ItemAmount[] = [];
   /** What is becoming of it. Only a hull that is out in the sea by itself has any. */
@@ -525,6 +529,7 @@ export class Fleet {
       held: vessel.held,
       lever: vessel.lever,
       keeps: vessel.keeps,
+      gunk: vessel.gunk,
       ...((vessel.life?.company || vessel.life?.scrapes.length) && {
         life: vessel.life.capture(),
       }),
@@ -555,8 +560,8 @@ export class Fleet {
       vessel.course = data.course;
       vessel.cradle = data.cradle;
       vessel.lit = data.lit;
-      const { stage, rising, stopped, anchor, bilge, held, lever, keeps } = data;
-      Object.assign(vessel, { stage, rising, stopped, anchor, bilge, held, lever, keeps });
+      const { stage, rising, stopped, anchor, bilge, held, lever, keeps, gunk } = data;
+      Object.assign(vessel, { stage, rising, stopped, anchor, bilge, held, lever, keeps, gunk });
       Object.assign(vessel.circuits, data.circuits);
       vessel.leaks.push(...data.leaks);
       vessel.decor.push(...data.decor);

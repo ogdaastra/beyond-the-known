@@ -1,4 +1,4 @@
-import type { Blend, Cut, Source } from './source';
+import type { Blend, Cut, Layer, Source } from './source';
 import { usc } from './source';
 
 /** Where archive.org keeps each of these boxes of tape. */
@@ -698,6 +698,12 @@ export const tools: readonly Source[] = [
       },
     ],
   ),
+  from(
+    'SSE_Library_MACHINES',
+    'APPLIANCE/MACHAppl_Garbage disposal grinding hard objects_CS_USC',
+    // The waste of a kitchen, with something hard in it: as near as anything comes to rock in a screw.
+    [{ name: 'motor-drill', at: [[14.4, 23]], above: 55, below: 6500, loop: 1, hits: 0.6 }],
+  ),
   from('SSE_Library_TOOLS', 'POWER/TOOLPowr_Dentist drill or Dremel tool_CS_USC', [
     {
       name: 'dremel',
@@ -751,6 +757,12 @@ const { cuts: _submerged, ...submerged } = from(
   [],
 );
 
+const { cuts: _grinding, ...grinding } = from(
+  'SSE_Library_MACHINES',
+  'APPLIANCE/MACHAppl_Garbage disposal grinding hard objects_CS_USC',
+  [],
+);
+
 /** What a machine nobody has built yet sounds like, out of ones that somebody has. */
 const gurgles = usc(
   'ia601600.us.archive.org/12/items/Red_Library_Water_1',
@@ -762,8 +774,65 @@ const bathtub = usc(
   'R23-23-Water in Bathtub',
   [],
 );
+const mud = usc(
+  'ia601608.us.archive.org/13/items/Red_Library_Footsteps_4',
+  'R25-21-Muddy Footsteps with Bridle Rattles',
+  [],
+);
+const boots = usc(
+  'ia601602.us.archive.org/1/items/Red_Library_Footsteps_1',
+  'R10-09-Heavy Boots on Wooden Floor',
+  [],
+);
+const struggle = usc(
+  'ia601603.us.archive.org/32/items/Red_Library_Foley_Props_1',
+  'R09-55-Struggle in Dirt',
+  [],
+);
+
+/** A handful of mud and dead insects comes off a cold bit. */
+const pulled = (
+  suck: readonly [number, number],
+  crumbs: readonly [number, number],
+  speed: number,
+): readonly Layer[] => [
+  { from: mud, at: suck, speed, above: 120, below: 5200, fade: [0.03, 0.12] },
+  {
+    ...{ from: struggle, at: crumbs, after: 0.18, level: 0.4 },
+    ...{ above: 900, below: 7000, fade: [0.05, 0.3] },
+  },
+];
 
 export const machines: readonly Blend[] = [
+  {
+    // The rock has hold of the bit. The motor is dragged down to nothing and something knocks.
+    name: 'drill-bind',
+    takes: [
+      [
+        { from: grinding, at: [16, 17.1], speed: [1, 0.45], above: 55, fade: [0.02, 0.3] },
+        { from: boots, at: [2.72, 3.04], after: 0.55, below: 1400, fade: [0.004, 0.12] },
+      ],
+    ],
+  },
+  {
+    // It has choked: slower and slower through something wet, and then not at all.
+    name: 'drill-jam',
+    takes: [
+      [
+        { from: grinding, at: [18, 20], speed: [0.9, 0.3], above: 50, fade: [0.03, 0.7] },
+        { from: mud, at: [16.812, 17.4], speed: 0.6, after: 0.9, above: 90, fade: [0.05, 0.3] },
+        { from: boots, at: [7.29, 7.7], after: 1.9, below: 1100, fade: [0.004, 0.16] },
+      ],
+    ],
+  },
+  {
+    name: 'drill-scrape',
+    takes: [
+      pulled([16.78, 17.2], [2.89, 3.4], 0.82),
+      pulled([21.6, 22], [3.22, 3.7], 0.9),
+      pulled([23.68, 24.15], [4.46, 4.95], 0.78),
+    ],
+  },
   {
     // A small room empties through its floor. It slops about, the note climbs as less is left, and
     // the last of it is sucked down with air in it.
