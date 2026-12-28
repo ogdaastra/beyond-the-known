@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Drill, type Drilled } from '../../src/expedition/drill';
-import { hardness, LOADS } from '../../src/expedition/lode-plan';
+import { hardness, haul, LOADS, lodes } from '../../src/expedition/lode-plan';
+import ofLand from '../../content/items/materials-land.json';
+import ofSea from '../../content/items/materials.json';
 
 const DT = 1 / 60;
 
@@ -82,5 +84,20 @@ describe('the drill of a Strider', () => {
     const next = new Drill();
     next.restore(drill.gunk);
     expect(next.jammed).toBe(true);
+  });
+});
+
+describe('the lodes it is for', () => {
+  it('fill most of a hold of sixteen spaces with materials that exist, and never all of it', () => {
+    const stacks = new Map([...ofLand, ...ofSea].map(({ id, stack }) => [id, stack]));
+    for (const lode of lodes) {
+      const got = new Map<string, number>();
+      for (let load = 0; load < LOADS; load++)
+        for (const { item, count } of haul(lode, load)) got.set(item, (got.get(item) ?? 0) + count);
+      let spaces = 0;
+      for (const [item, count] of got) spaces += Math.ceil(count / (stacks.get(item) ?? 0));
+      expect(spaces).toBeGreaterThan(8);
+      expect(spaces).toBeLessThan(16);
+    }
   });
 });

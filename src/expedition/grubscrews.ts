@@ -102,6 +102,9 @@ export interface Bait {
   readonly still: boolean;
 }
 
+/** It went back into its crack in this very step. */
+const gone = ({ out }: { readonly out: boolean }) => !out;
+
 /** Small beetles that come up out of the cracks to a drill that runs, and crawl and fly at it. */
 export class Grubscrews {
   private readonly root = new Group();
@@ -193,7 +196,7 @@ export class Grubscrews {
       if (kind === 'crawl') this.crawl(one, dt);
       else if (kind === 'fly') this.fly(one, dt, bait);
       else this.walk(one, dt, bait);
-      if (!one.out) continue;
+      if (gone(one)) continue;
       mesh.setMatrixAt(kind === 'fly' ? flown++ : crawled++, this.m);
     }
     this.crawling.count = crawled;
@@ -275,9 +278,9 @@ export class Grubscrews {
         2.36 - 0.8 * min(1, t * 0.9) - 0.03 * sin(t * 21 + one.turn),
         (one.lot - 0.35) * 3.4 * 0.42 + 0.12 * sin(t * 9 + one.turn) + 0.3 * cos(one.turn),
       ] as const;
-    const at = place(onSkin([...spot(one.way)], -0.004) as [number, number, number]);
-    const over = place(onSkin([...spot(one.way)], -0.104) as [number, number, number]);
-    const next = place(onSkin([...spot(one.way + 0.01)], -0.004) as [number, number, number]);
+    const at = place(onSkin([...spot(one.way)], -0.004));
+    const over = place(onSkin([...spot(one.way)], -0.104));
+    const next = place(onSkin([...spot(one.way + 0.01)], -0.004));
     p.fromArray(at);
     n.fromArray(over).sub(p).normalize();
     s.fromArray(next).sub(p);

@@ -29,8 +29,8 @@ interface Place {
   readonly lode: Lode;
   readonly id: EntityId;
   y: number | null;
-  dirt: Mesh<BufferGeometry> | null;
-  plates: Mesh<BufferGeometry> | null;
+  dirt: Mesh | null;
+  plates: Mesh | null;
   shape: Dirt | null;
   solid: ColliderHandle | null;
   hole: { readonly x: number; readonly z: number } | null;
@@ -215,7 +215,7 @@ export class Lodes implements GameSystem, Digs {
           this.root.add(mesh);
         }
       }
-      const lie = (mesh: Mesh<BufferGeometry> | null, shape: BufferGeometry) => {
+      const lie = (mesh: Mesh | null, shape: BufferGeometry) => {
         if (!mesh) return;
         mesh.geometry.dispose();
         mesh.geometry = shape;
