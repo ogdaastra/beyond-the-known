@@ -61,15 +61,16 @@ export class StandingSheet {
     if (++this.adrift > 3) this.lay();
   }
 
-  /** Its edges in the view when it lies across that, in shares of it from -1 to 1. */
+  /** Its left, right and top edges in the view, and where light comes in at its foot, from -1 to 1. */
   across(): readonly [number, number, number, number] | null {
     if (!this.small) return null;
     this.adrift = 0;
     this.lay();
-    const { left, right, bottom } = this.dialog.getBoundingClientRect();
+    const { left, right, top, bottom } = this.dialog.getBoundingClientRect();
     // It reaches down over the wrist.
     const foot = Math.max(-0.55, 1 - (bottom / innerHeight) * 2);
-    return [(left / innerWidth) * 2 - 1, (right / innerWidth) * 2 - 1, foot, foot];
+    const high = 1 - (top / innerHeight) * 2;
+    return [(left / innerWidth) * 2 - 1, (right / innerWidth) * 2 - 1, high, foot];
   }
 
   /** `density` is the pixels on it for each metre, in heights of the window. */
