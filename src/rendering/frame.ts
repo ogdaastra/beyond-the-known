@@ -79,6 +79,8 @@ function cutter() {
  */
 export function createFrame() {
   let target: WebGLRenderTarget | undefined;
+  let smooth: number = SAMPLES;
+  let speck = false;
   const size = new Vector2();
   const texel = { value: new Vector2() };
   const image = { value: null as Texture | null };
@@ -226,10 +228,12 @@ export function createFrame() {
       const height = Math.max(1, Math.round(size.y * scale));
       if (!target) {
         target = picture(false);
-        target.samples = SAMPLES;
+        target.samples = smooth;
         target.resolveDepthBuffer = false;
       }
       if (target.width !== width || target.height !== height) target.setSize(width, height);
+      target.scissorTest = speck;
+      if (speck) target.scissor.set(width >> 1, height >> 1, 1, 1);
       renderer.setRenderTarget(target);
       crisp.value = scale < 0.98 ? 0.22 : 0;
       texel.value.set(1 / width, 1 / height);
@@ -251,6 +255,15 @@ export function createFrame() {
       } finally {
         target.samples = samples;
       }
+    },
+    /** Only to find out what they cost: draw without smooth edges, or paint no more than one point. */
+    spare(edges: boolean, point: boolean) {
+      const samples = edges ? 0 : SAMPLES;
+      speck = point;
+      if (samples === smooth) return;
+      smooth = samples;
+      target?.dispose();
+      if (target) target.samples = smooth;
     },
     /** Copy the colours and distances drawn so far, or the distances alone, into another picture of the same size. */
     copy(renderer: WebGLRenderer, into: WebGLRenderTarget, onlyDepth = false) {
@@ -331,7 +344,7 @@ export function createFrame() {
       // It says that its edges are not smoothed then, and three would go on in the finished picture,
       // where nobody looks for it.
       const { samples } = target;
-      target.samples = SAMPLES;
+      target.samples = smooth;
       renderer.setRenderTarget(target);
       target.samples = samples;
     },
@@ -347,7 +360,7 @@ export function createFrame() {
       this.copy(renderer, whole);
       use(whole);
       const { samples } = target;
-      target.samples = SAMPLES;
+      target.samples = smooth;
       renderer.setRenderTarget(target);
       target.samples = samples;
     },
