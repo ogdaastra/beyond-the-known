@@ -201,6 +201,11 @@ export class Forge {
     return this;
   }
 
+  face(a: Triple, b: Triple, c: Triple, tint: number): this {
+    this.triangle([a, b, c], [tint, tint, tint]);
+    return this;
+  }
+
   /** Skins rounded sections in order. `inward` turns the surface to face the inside of a room. */
   loft(
     stations: readonly Station[],

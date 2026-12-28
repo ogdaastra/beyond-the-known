@@ -1,14 +1,19 @@
 import {
   Color,
   DoubleSide,
+  DynamicDrawUsage,
   Group,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  Quaternion,
+  ShaderMaterial,
+  Sphere,
   Vector3,
   type BufferGeometry,
   type Material,
-  type Quaternion,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import {
@@ -31,7 +36,6 @@ import {
   CRADLE,
   DRAWER,
   EYE,
-  FLOOR,
   HINGE,
   LANTERN,
   LEVER,
@@ -39,10 +43,12 @@ import {
   MAST_TALL,
   pivots,
   place,
-  PODS,
   ROCKER,
-  striderParts,
-} from './strider-model';
+} from './strider-plan';
+import { PEDAL, switchOn } from './strider-dash';
+import { HAND_COUNT, StriderDials } from './strider-dials';
+import { SPRUNG, TOP } from './strider-hull';
+import { striderParts } from './strider-model';
 import { StriderScreen, type RoverReadings } from './strider-screen';
 
 type Render = Pick<GameServices['render'], 'add' | 'remove'>;
@@ -84,16 +90,19 @@ export class StriderPaint {
 
 /** The middle of the handle on a column, from its pivot. */
 const GRASP = [0, 0.142, 0.005] as const;
-/** Out of a pod beside the screen, towards the driver. */
-const SLOPE = [0, Math.cos(0.6), Math.sin(0.6)] as const;
 /** Metres that the drawer slides, and radians that the light switch tips. */
 const SLIDES = 0.16;
 const TIPS = 0.2;
 /** Seconds that the drawer stays open. */
 const OPEN = 1.1;
-/** Where the driver's feet are, from their eyes. */
-const PEDAL = [0.16, FLOOR + 0.02 - EYE[1], -0.42] as const;
+/** How far the driver's toes are up while they press nothing. */
 const REST = 0.35;
+/** From the plan, with the nose along +X, to the rover's own frame. */
+const FACING = new Matrix4().makeRotationY(Math.PI / 2);
+const UP = new Vector3(0, 1, 0);
+const RIGHT = new Vector3(1, 0, 0);
+/** Everything that a wheel reaches, from the middle of the rover. */
+const REACH = new Sphere(new Vector3(0, 0.1, 0), 3.2);
 
 /** Bends the mast like a fishing rod, and lets the pennant on it flutter. */
 function supple(material: MeshStandardMaterial, own: Record<string, { value: unknown }>) {
@@ -119,12 +128,41 @@ function supple(material: MeshStandardMaterial, own: Record<string, { value: unk
   return material;
 }
 
+/** What is printed in the cabin. It takes the light of the room, and turns the hands of the dials. */
+function printed({ sheet, turned }: StriderDials, tone: Color): ShaderMaterial {
+  return new ShaderMaterial({
+    uniforms: { sheet: { value: sheet }, turned: { value: turned }, tone: { value: tone } },
+    defines: { HANDS: HAND_COUNT },
+    transparent: true,
+    vertexShader: `
+      attribute float hand;
+      uniform mat4 turned[HANDS];
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * turned[int(hand + 0.5)] * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform sampler2D sheet;
+      uniform vec3 tone;
+      varying vec2 vUv;
+      void main() {
+        vec4 ink = texture2D(sheet, vUv);
+        if (ink.a < 0.02) discard;
+        gl_FragColor = vec4(ink.rgb * (0.1 + 0.72 * tone), ink.a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
 /** What the outside shows of its modules. */
 const extras = {
   itm_roof_rack: ['rack'],
   itm_wading_pipe: ['snorkel'],
   itm_light_bar: ['bar', 'barGlow'],
   itm_sun_film: ['film'],
+  itm_cell_rack: ['cells'],
 } as const;
 
 /** What one rover looks like at the moment. */
@@ -173,9 +211,11 @@ export class StriderView {
   readonly root = new Group();
   private readonly room = new Group();
   private readonly cabin: MeshBasicMaterial;
-  private readonly wheels: Mesh[] = [];
-  private readonly arms: Mesh[] = [];
-  private readonly doors: readonly [outside: Mesh, inside: Mesh];
+  /** All six of each in one draw, as each of them stands somewhere else in every frame. */
+  private readonly wheels: InstancedMesh;
+  private readonly arms: InstancedMesh;
+  private readonly struts: InstancedMesh;
+  private readonly doors: readonly [outside: Mesh, inside: Mesh, glass: Mesh];
   private readonly lamps: Mesh;
   private readonly glow: Mesh;
   private readonly bulb: Mesh;
@@ -185,6 +225,10 @@ export class StriderView {
   readonly handles: Handles;
   private readonly lever: Mesh;
   private readonly screen: Mesh;
+  /** What only somebody aboard sees: print, dials and pedals. */
+  private readonly near: Mesh[] = [];
+  private readonly dials = new StriderDials();
+  private readonly ink: ShaderMaterial;
   private readonly fitted = new Map<string, Mesh[]>();
   private craft: { readonly item: string; readonly model: ReturnType<typeof skimmerModel> } | null =
     null;
@@ -203,6 +247,12 @@ export class StriderView {
   private readonly flick = new Vector3();
   private readonly swing = new Vector3();
   private readonly drift = new Vector3();
+  private readonly place_ = new Matrix4();
+  private readonly spot = new Vector3();
+  private readonly way = new Vector3();
+  private readonly size = new Vector3(1, 1, 1);
+  private readonly turn = new Quaternion();
+  private readonly spin = new Quaternion();
 
   constructor(
     private readonly render: Render,
@@ -233,16 +283,19 @@ export class StriderView {
     this.doors = [
       mesh(parts.door, paint.hull, HINGE),
       mesh(parts.doorInside, this.cabin, HINGE, room),
+      mesh(parts.doorGlass, paint.glass, HINGE),
     ];
-    for (const [i, at] of pivots.entries()) {
-      const arm = mesh(parts.arm, paint.hull, at);
-      arm.rotation.order = 'YXZ';
-      if (i < 2) arm.rotation.y = Math.PI;
-      this.arms.push(arm);
-      const wheel = mesh(parts.wheel, paint.hull);
-      wheel.rotation.order = 'YXZ';
-      this.wheels.push(wheel);
-    }
+    this.doors[2].renderOrder = 2;
+    const six = (shape: BufferGeometry) => {
+      const made = new InstancedMesh(shape, paint.hull, pivots.length);
+      made.instanceMatrix.setUsage(DynamicDrawUsage);
+      made.boundingSphere = REACH.clone();
+      root.add(made);
+      return made;
+    };
+    this.wheels = six(parts.wheel);
+    this.arms = six(parts.arm);
+    this.struts = six(parts.strut);
     for (const [item, names] of Object.entries(extras))
       this.fitted.set(
         item,
@@ -265,12 +318,9 @@ export class StriderView {
       this.columns.push(mesh(parts.column, this.cabin, at, room));
     }
     const [right, left] = this.columns;
-    const pod = (side: 1 | -1) => {
-      const [x, y, z] = place([PODS[0], PODS[1], PODS[2] * side]);
-      const on = facing([x, y + 0.01, z], SLOPE);
-      return new Stalk(room, on, new Mesh(this.stalk, this.cabin));
-    };
-    this.toggles = [pod(-1), pod(1)];
+    const real = (side: 1 | -1) =>
+      new Stalk(room, FACING.clone().multiply(switchOn(side)), new Mesh(this.stalk, this.cabin));
+    this.toggles = [real(-1), real(1)];
     this.drawer = mesh(parts.drawer, this.cabin, place(DRAWER), room);
     this.rocker = mesh(parts.rocker, this.cabin, place(ROCKER), room);
     this.grasps = {
@@ -291,13 +341,25 @@ export class StriderView {
     this.handles = {
       seat: fixture(room, EYE),
       grips: [handhold(left ?? room, -1, GRASP), handhold(right ?? room, 1, GRASP)],
-      soles: footholds(room, [PEDAL[0], EYE[1] + PEDAL[1], EYE[2] + PEDAL[2]], REST),
+      soles: footholds(room, place([PEDAL[0], PEDAL[1], PEDAL[2]]), REST),
       switches: [
         ['lamp', this.toggles[0].grasp],
         ['use_equipment', this.toggles[1].grasp],
       ],
     };
     this.screen = mesh(parts.screen, paint.blank, undefined, room);
+    this.ink = printed(this.dials, this.cabin.color);
+    const print = mesh(this.dials.geometry, this.ink, undefined, room);
+    // Its words stand all over the room.
+    print.frustumCulled = false;
+    this.near.push(
+      print,
+      ...this.handles.soles.map((sole) => {
+        const made = new Mesh(parts.pedal, this.cabin);
+        sole.add(made);
+        return made;
+      }),
+    );
     root.add(room);
     render.add(root, 'world');
   }
@@ -312,8 +374,8 @@ export class StriderView {
     const parts = striderParts();
     for (const [item, meshes] of this.fitted)
       for (const mesh of meshes) mesh.visible = modules.count(item) > 0;
-    const tread = modules.count('itm_deep_treads') ? parts.treads : parts.wheel;
-    for (const wheel of this.wheels) wheel.geometry = tread;
+    this.wheels.geometry = modules.count('itm_deep_treads') ? parts.treads : parts.wheel;
+    this.struts.geometry = modules.count('itm_sprung_arms') ? parts.sprung : parts.strut;
     if ((this.craft?.item ?? null) === cradle) return;
     this.craft?.model.dispose();
     this.craft = null;
@@ -336,15 +398,10 @@ export class StriderView {
   update(dt: number, frame: RoverFrame): void {
     const { paint, room } = this;
     const { live, hubs, still } = frame;
-    for (const [i, hub] of hubs.entries()) {
-      const wheel = this.wheels[i];
-      const arm = this.arms[i];
-      if (!wheel || !arm) continue;
-      // The arm swings from the frame, and the wheel is wherever the end of it is.
-      wheel.position.set(Math.sign(hub.x) * TRACK, hub.lift, hub.z);
-      wheel.rotation.set(-hub.roll, -hub.steer, 0);
-      arm.rotation.x = Math.asin(Math.max(-0.9, Math.min(0.9, hub.lift / ARM))) * -1;
-    }
+    // From inside, with the door shut, nobody sees them.
+    const hidden = !!frame.readings && !frame.pilot && frame.door === 0;
+    for (const six of [this.wheels, this.arms, this.struts]) six.visible = !hidden;
+    if (!hidden) this.stand(hubs);
     const lights = live && frame.lights;
     this.lamps.material = lights ? paint.lit : paint.dark;
     const bar = this.fitted.get('itm_light_bar')?.[1];
@@ -407,6 +464,39 @@ export class StriderView {
     const { readings } = frame;
     this.screen.material = readings && live ? paint.dash : paint.blank;
     if (readings && live) paint.screen.draw(dt, readings);
+    for (const thing of this.near) thing.visible = !!readings;
+    if (readings) this.dials.update(dt, readings, SLIDES * this.slid, still);
+  }
+
+  /** Six wheels, each on its arm, with a spring between that and the frame. */
+  private stand(hubs: readonly Hub[]): void {
+    const { place_, spot, way, size, turn, spin } = this;
+    for (const [i, hub] of hubs.entries()) {
+      const pivot = pivots[i];
+      if (!pivot) continue;
+      const side = Math.sign(hub.x);
+      spot.set(side * TRACK, hub.lift, hub.z);
+      turn.setFromAxisAngle(UP, -hub.steer).multiply(spin.setFromAxisAngle(RIGHT, -hub.roll));
+      // Its face looks out on either side.
+      if (side < 0) turn.multiply(spin.setFromAxisAngle(UP, Math.PI));
+      size.set(1, 1, 1);
+      this.wheels.setMatrixAt(i, place_.compose(spot, turn, size));
+      // The arm swings from the frame, and the wheel is wherever the end of it is.
+      const ahead = i < 2;
+      turn.setFromAxisAngle(UP, ahead ? Math.PI : 0);
+      const swing = Math.asin(Math.max(-0.9, Math.min(0.9, hub.lift / ARM)));
+      turn.multiply(spin.setFromAxisAngle(RIGHT, -swing));
+      this.arms.setMatrixAt(i, place_.compose(spot.set(...pivot), turn, size));
+      const back = ahead ? -1 : 1;
+      const [, y, z] = pivot;
+      const x = side * SPRUNG;
+      spot.set(x, y + 0.09 + hub.lift * 0.6, z + back * ARM * 0.6);
+      way.set(x, y + TOP, z + back * 0.16).sub(spot);
+      size.y = way.length();
+      turn.setFromUnitVectors(UP, way.normalize());
+      this.struts.setMatrixAt(i, place_.compose(spot, turn, size));
+    }
+    for (const six of [this.wheels, this.arms, this.struts]) six.instanceMatrix.needsUpdate = true;
   }
 
   /** The mast is slower than whatever shakes it, and goes on nodding when that has stopped. */
@@ -439,6 +529,9 @@ export class StriderView {
     this.body.dispose();
     this.pilot?.dispose();
     this.stalk.dispose();
+    this.dials.dispose();
+    this.ink.dispose();
+    for (const six of [this.wheels, this.arms, this.struts]) six.dispose();
     this.render.remove(this.root);
     this.root.clear();
     this.cabin.dispose();
