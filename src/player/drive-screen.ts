@@ -14,6 +14,15 @@ const HEALED = 0.05;
 const SCARCE = 0.2;
 /** Metres back above the suit's limit at which too deep is solved, so that a swell does not undo it. */
 const CLEAR = 1;
+/** Metres per second of swimming that put it on the screen, and that keep it there. */
+const PADDLE = { on: 0.3, off: 0.12 } as const;
+/** Seconds without a stroke before it goes, so that a glide does not blink. */
+const GLIDE = 0.7;
+/** Pixels a second that the wave runs at an easy pace, and between two swells of it. */
+const RUN = 74;
+const SWELL = 176;
+/** Where the wave leaves the fan, and where it goes up into the battery. */
+const WIRE = { from: 440, to: 51, y: 69 } as const;
 const ALARM = '#ff7d55';
 const [WIDE, HIGH] = [480, 270];
 const EDGE = 26;
@@ -51,6 +60,8 @@ export interface DriveReading {
   readonly charge: number | null;
   readonly air: { readonly level: number; readonly low: boolean };
   readonly health: number;
+  /** Metres per second of their own swimming that charge it now. */
+  readonly legwork?: number;
   /** The way that they are going faster than their blood can bear. */
   readonly rush?: 'up' | 'down' | null;
   /** Metres that the suit is made for, and whether the sea is getting the better of it. */
@@ -162,6 +173,89 @@ export class Warnings {
   }
 }
 
+/** Charging by swimming: a small fan, and a wave that runs from it into the battery. */
+export class Legwork {
+  /** From 0 to 1, how much of it can be seen. */
+  light = 0;
+  /** Pixels that the wave has run. */
+  run = 0;
+  private pace = 0;
+  private rest = Infinity;
+
+  /** `hidden` while something is wrong, which matters more. */
+  update(dt: number, still: boolean, swum: number, hidden: boolean): void {
+    if (swum > (this.rest < GLIDE ? PADDLE.off : PADDLE.on)) this.rest = 0;
+    else this.rest += dt;
+    const on = this.rest < GLIDE && !hidden;
+    if (still) this.light = Number(on);
+    else this.light = Math.max(0, Math.min(1, this.light + (on ? dt / 0.5 : -dt / 0.35)));
+    // The faster they swim the faster it runs, but never so fast that it catches the eye.
+    const wanted = Math.min(1.5, Math.max(0.45, swum / 2.2));
+    this.pace += (wanted - this.pace) * (1 - Math.exp(-dt * 3));
+    if (!still && this.light) this.run = (this.run + dt * RUN * this.pace) % (SWELL * 60);
+  }
+
+  /** From 0 to 1, how much of a swell is at this distance from the fan. */
+  private swell(far: number): number {
+    const off = (((far - this.run) % SWELL) + SWELL) % SWELL;
+    return Math.max(0, 1 - Math.min(off, SWELL - off) / 44) ** 1.5;
+  }
+
+  draw(pen: CanvasRenderingContext2D, charge: number, still: boolean): void {
+    if (!this.light) return;
+    const eased = 1 - (1 - this.light) ** 3;
+    const { from, to, y } = WIRE;
+    const length = from - to;
+    pen.save();
+    pen.globalAlpha = eased;
+    pen.fillStyle = pen.strokeStyle = LIT;
+    pen.font = '500 36px Saira, sans-serif';
+    pen.textAlign = 'right';
+    pen.fillText('Legwork', from - 26, 52);
+
+    pen.translate(from, 39);
+    pen.rotate((this.run / SWELL) * Math.PI * 2);
+    for (let blade = 0; blade < 3; blade++) {
+      pen.rotate((Math.PI * 2) / 3);
+      pen.beginPath();
+      pen.moveTo(0, 0);
+      pen.bezierCurveTo(-9, -5, -8, -16, 1, -17);
+      pen.bezierCurveTo(7, -14, 4, -6, 0, 0);
+      pen.fill();
+    }
+    pen.restore();
+
+    // It comes out of the fan and reaches the battery as it lights up.
+    pen.save();
+    pen.strokeStyle = LIT;
+    pen.lineWidth = 3;
+    // Round ends would lie over each other, and show as dots.
+    pen.lineCap = 'butt';
+    const height = (far: number) =>
+      still ? y : y - Math.sin(((far - this.run) / SWELL) * Math.PI * 8) * 5 * this.swell(far);
+    for (let far = 0; far < length * eased; far += 4) {
+      pen.globalAlpha = eased * (still ? 0.5 : 0.22 + 0.78 * this.swell(far));
+      pen.beginPath();
+      pen.moveTo(from - far, height(far));
+      pen.lineTo(from - Math.min(far + 4, length), height(far + 4));
+      pen.stroke();
+    }
+    if (eased > 0.98) {
+      const arrived = still ? 0.5 : this.swell(length);
+      pen.globalAlpha = 0.22 + 0.78 * arrived;
+      pen.beginPath();
+      pen.moveTo(to, height(length));
+      pen.lineTo(to, 56);
+      pen.stroke();
+      // What it brings shows for a moment on top of the charge.
+      pen.globalAlpha = arrived * 0.7;
+      pen.fillStyle = LIT;
+      pen.fillRect(EDGE + 6 + 38 * charge, 30, Math.min(7, 38 * (1 - charge)), 16);
+    }
+    pen.restore();
+  }
+}
+
 function heart(pen: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   pen.beginPath();
   pen.moveTo(x, y + r * 0.95);
@@ -216,6 +310,7 @@ export class DriveScreen {
   /** Made for the first drive that has a place for it. */
   private screen: Screen | null = null;
   readonly warnings = new Warnings();
+  private readonly legwork = new Legwork();
   private on: Object3D | null = null;
   private last = -1;
   private drawn = -1;
@@ -235,6 +330,8 @@ export class DriveScreen {
     // Nobody has seen a warning yet that came while the drive was put away.
     const seen = !!model?.visible && charge !== null;
     this.warnings.update(seen ? dt : 0, still, view);
+    const wrong = this.warnings.list.length > 0;
+    this.legwork.update(dt, still, seen ? (view.legwork ?? 0) : 0, wrong);
     if (!seen || (now - this.drawn < 1 / RATE && now >= this.drawn)) return;
     this.drawn = now;
     this.draw(view, charge);
@@ -250,6 +347,7 @@ export class DriveScreen {
     const beat = large && !still ? Math.round(now * RATE) : 0;
     const key = [
       ...[heading, metres, percent, beat, Math.round(suit.rated)],
+      ...[this.legwork.light.toFixed(2), this.legwork.light ? Math.round(this.legwork.run) : 0],
       ...list.flatMap(({ kind, level, light, box }) => [
         ...[kind, Math.ceil(level * 100), light.toFixed(2)],
         ...(box ?? []).map(Math.round),
@@ -278,6 +376,7 @@ export class DriveScreen {
       pen.fillRect(EDGE + 54, 32, 5, 12);
       pen.fillRect(EDGE + 6, 30, 38 * charge, 16);
       say(percent ? `${String(percent)}%` : 'Empty', EDGE + 70, 52, 40, tone);
+      this.legwork.draw(pen, charge, still);
 
       say(metres, EDGE - 4, 170, 118, LIT);
       say('m', EDGE + pen.measureText(metres).width + 6, 170, 46, DIM);

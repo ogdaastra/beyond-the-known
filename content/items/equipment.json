@@ -135,7 +135,7 @@
     "id": "itm_skimmer",
     "name": "Skimmer",
     "category": "equipment",
-    "description": "Hold sprint in the water and it pulls you wherever you look. Let go and swim, and its fans slowly charge it again.",
+    "description": "Hold sprint in the water and it pulls you wherever you look. Let go and swim to charge it: its screen says Legwork.",
     "stack": 1,
     "icon": "skimmer",
     "tint": "#f47736",
