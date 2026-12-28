@@ -1,9 +1,27 @@
 import { expect, it } from 'vitest';
-import type { Song, SongEnd, SongSpeaker } from '../contracts';
-import { MemorySongs } from '../persistence';
+import type { Song, SongEnd, SongSpeaker, SongStore } from '../contracts';
 import { OwnSongs, titleOf } from './own-songs';
 import { length, told } from './tape-page';
 import { TAPE_NAMES, TAPES } from './tapes';
+
+/** Keeps them for as long as the test goes on. */
+class MemorySongs implements SongStore {
+  private readonly held = new Map<string, readonly [Song, Blob]>();
+  list(): Promise<Song[]> {
+    return Promise.resolve([...this.held.values()].map(([song]) => song));
+  }
+  sound(id: string): Promise<Blob | undefined> {
+    return Promise.resolve(this.held.get(id)?.[1]);
+  }
+  add(song: Song, sound: Blob): Promise<void> {
+    this.held.set(song.id, [song, sound]);
+    return Promise.resolve();
+  }
+  remove(id: string): Promise<void> {
+    this.held.delete(id);
+    return Promise.resolve();
+  }
+}
 
 /** A machine that plays nothing, and can be told how a song came to its end. */
 function machine() {

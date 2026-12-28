@@ -1,24 +1,5 @@
 import type { Song, SongStore } from '../contracts';
 
-/** For tests. They last until the page is closed. */
-export class MemorySongs implements SongStore {
-  private readonly held = new Map<string, readonly [Song, Blob]>();
-  list(): Promise<Song[]> {
-    return Promise.resolve([...this.held.values()].map(([song]) => song));
-  }
-  sound(id: string): Promise<Blob | undefined> {
-    return Promise.resolve(this.held.get(id)?.[1]);
-  }
-  add(song: Song, sound: Blob): Promise<void> {
-    this.held.set(song.id, [song, sound]);
-    return Promise.resolve();
-  }
-  remove(id: string): Promise<void> {
-    this.held.delete(id);
-    return Promise.resolve();
-  }
-}
-
 interface Entry {
   readonly song: Song;
   readonly added: number;
