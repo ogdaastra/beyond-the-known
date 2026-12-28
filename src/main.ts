@@ -2322,6 +2322,7 @@ async function boot(): Promise<void> {
         wears: () => kit?.wornIn('body')?.id,
         masked: () => kitInHand.masked,
         sits: () => !!seat?.taken,
+        walk: () => kitInHand.motion,
         hand: (side, out) => !seat?.taken && kitInHand.hold(side, out),
       }),
       new Sight(

@@ -104,14 +104,25 @@ function sheet(
       );
 }
 
-/** Panes carry their own opacity: clear in the middle, with a soft diagonal sheen. */
+/**
+ * Panes carry their own opacity: clear in the middle, with a soft diagonal sheen. Their corners go
+ * round so that they face the room, because a window is a mirror on that side only.
+ */
 class Pane {
   private readonly positions: number[] = [];
   private readonly colours: number[] = [];
-  add(a: Triple, b: Triple, c: Triple, d: Triple, alpha = 0.1): this {
+  add(
+    a: Triple,
+    b: Triple,
+    c: Triple,
+    d: Triple,
+    alpha = 0.1,
+    /** The sheen at each corner. Panes without a frame between them have to agree on it. */
+    [at, bt, ct, dt]: readonly [number, number, number, number] = [0.7, 1.9, 0.7, 1.9],
+  ): this {
     for (const [p, q, r, shades] of [
-      [a, b, c, [0.7, 1.9, 0.7]],
-      [a, c, d, [0.7, 0.7, 1.9]],
+      [a, b, c, [at, bt, ct]],
+      [a, c, d, [at, ct, dt]],
     ] as const)
       for (const [i, point] of [p, q, r].entries()) {
         this.positions.push(...point);
@@ -397,7 +408,7 @@ function drum(half: number, glazed: boolean): Parts {
           cornerAt(over, i + 1),
           cornerAt(over, i),
         ];
-        if (row > 0 || i % 2) glass.add(p, q, r, s);
+        if (row > 0 || i % 2) glass.add(q, p, s, r);
         const lift = (point: Triple, by: number): Triple => [
           point[0] * by,
           point[1] + (by - 1) * 1.6,
@@ -767,11 +778,17 @@ export function passage(reach: number, light: number, bends: readonly number[] =
         const p = 2 / 6;
         return [x, 1.19 + 1.3 * Math.abs(s) ** p, 1.08 * Math.sign(c) * Math.abs(c) ** p];
       };
+      // More of it to the sides, where the glass is seen at a slant.
+      const [low, high] = [from, to].map((angle) => 0.9 + 0.8 * Math.abs(Math.cos(angle))) as [
+        number,
+        number,
+      ];
+      const sheen = [low, high, high, low] as const;
       for (const [x0, x1] of [
         [-light, 0],
         [0, light],
       ] as const)
-        glass.add(at(x0, from), at(x0, to), at(x1, to), at(x1, from));
+        glass.add(at(x0, from), at(x0, to), at(x1, to), at(x1, from), 0.1, sheen);
     }
     for (const x of [-light, 0, light])
       for (let i = 0; i + 1 < span.length; i++) {
@@ -983,7 +1000,7 @@ function dock(): Parts {
         grain: 0,
       });
   }
-  glass.add([1.44, 0.98, 0.66], [1.44, 0.98, -0.66], [1.44, 1.92, -0.66], [1.44, 1.92, 0.66]);
+  glass.add([1.44, 0.98, -0.66], [1.44, 0.98, 0.66], [1.44, 1.92, 0.66], [1.44, 1.92, -0.66]);
   cabin.hoop(steel, 0.13, 0.022, 16, { at: [1.35, 0.62, 0], turn: [0, Math.PI / 2, 0], grain: 0 });
   cabin.box(dark, [0.03, 0.05, 0.24], { at: [1.36, 0.62, 0], grain: 0 });
   // The gantry, braced back to the roof, with a lamp bar under it.
