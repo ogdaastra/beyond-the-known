@@ -755,7 +755,8 @@ export function createThreeRenderService(
       sea.level = water.level;
       sea.depth = immersion > 0 ? seaLight.uniforms.seaEyeDepth.value : 0;
       sea.sight = clearSight(sea.depth);
-      sea.window = water.window(sea.depth);
+      sea.window = camera.position.y < sea.level ? water.window(sea.depth) : 0;
+      seaLight.uniforms.seaWindow.value = sea.window;
       sea.haze = 255 / atmosphere.airFogScale.value;
       const flood = seaLight.uniforms.seaCount.value > 0 ? sea : null;
       if (immersion > 0 && seaLight.shafts())
