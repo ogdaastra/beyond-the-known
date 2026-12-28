@@ -2864,9 +2864,12 @@ async function boot(launch: Launch | null): Promise<void> {
             ),
           ),
       };
+      // It would come to a browser test at a different moment every time.
+      const { __NOTHING_RARE__: tested } = window as Window & { __NOTHING_RARE__?: boolean };
       standingSea = new StandingSea(
         {
           free: () =>
+            !tested &&
             player.movementMode === 'diving' &&
             !vehicles?.piloted &&
             !cabs?.aboard &&
