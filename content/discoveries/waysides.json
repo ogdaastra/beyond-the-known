@@ -97,5 +97,18 @@
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 0
+  },
+  {
+    "schemaVersion": 1,
+    "id": "buried_lode",
+    "region": "arrival_basin",
+    "type": "phenomenon",
+    "title": "Split ground",
+    "observation": "The ground bulges and has cracked into plates, with a coloured stain along the cracks. Whatever pushed it up is too deep for a pick. The Strider has a drill on its nose for this. One lode fills more than half of its hold, and a few hours later there is more.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["grubscrew"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 0
   }
 ]

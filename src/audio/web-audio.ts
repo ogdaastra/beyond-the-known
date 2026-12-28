@@ -130,6 +130,7 @@ const engineWords = {
   strider: 'Six wheels hum over the ground.',
   atlas: 'Heavy hydraulics drone.',
   horizon: 'Great engines throb below.',
+  drill: 'A drill grinds into rock.',
 } as const;
 
 /** Quiet enough that nothing small dares to say anything. */

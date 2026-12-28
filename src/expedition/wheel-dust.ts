@@ -5,7 +5,7 @@ import {
   Mesh,
   PlaneGeometry,
   ShaderMaterial,
-  type Vector3,
+  Vector3,
 } from 'three';
 import type { GameServices } from '../contracts';
 import type { GroundKind } from './strider';
@@ -40,6 +40,8 @@ export class WheelDust {
   private readonly colour = new Color();
   private next = 0;
   private owed = 0;
+  private chips = 0;
+  private readonly way = new Vector3();
   private until = 0;
 
   constructor(private readonly render: Pick<GameServices['render'], 'add' | 'remove'>) {
@@ -168,6 +170,26 @@ export class WheelDust {
       this.tints.setXYZW(i, this.colour.r, this.colour.g, this.colour.b, wet ? -0.34 : 0.55);
       for (const list of [this.born, this.moving, this.tints]) list.needsUpdate = true;
       this.until = Math.max(this.until, this.uniforms.now.value + seconds);
+    }
+  }
+
+  /** A drill at work here: dust all round it, and `tint` out of the hole. `hard` is from 0 to 1. */
+  bore(dt: number, at: Vector3, hard: number, kind: GroundKind, damp: number, tint: number): void {
+    const a = Math.random() * Math.PI * 2;
+    this.way.set(Math.cos(a), 0, Math.sin(a));
+    this.kick(dt, at, this.way, 0, 0.75 + 0.5 * hard, kind, damp, false);
+    this.chips += dt * (9 + 14 * hard);
+    for (; this.chips >= 1; this.chips--) {
+      const b = Math.random() * Math.PI * 2;
+      this.throw(at, this.way.set(Math.cos(b), 0, Math.sin(b)), 1.2, 0.1, tint, false);
+    }
+  }
+
+  /** What crumbles off a handful that somebody pulls away. */
+  crumble(at: Vector3, tint: number): void {
+    for (let i = 0; i < 9; i++) {
+      const a = Math.random() * Math.PI * 2;
+      this.throw(at, this.way.set(Math.cos(a), 0, Math.sin(a)), 0.3, -0.2, tint, false);
     }
   }
 

@@ -96,6 +96,9 @@ export class Feeling implements GameSystem {
         // It gets heavier the further it comes off the ground, and then it is on their back.
         else if (cue.startsWith('heft_lift'))
           rumble.tap({ low: 0.5, high: 0.1, long: 0.75, swells: true });
+        else if (cue === 'drill_bind') rumble.tap({ low: 0.6, high: 0.4, long: 0.3 });
+        else if (cue === 'drill_jam') rumble.tap({ low: 0.7, high: 0.35, long: 0.8, swells: true });
+        else if (cue === 'drill_scrape') rumble.tap({ low: 0.15, high: 0.35, long: 0.09 });
         else if (cue === 'heft_set') rumble.tap({ low: 0.5, high: 0.2, long: 0.13, wait: 0.2 });
       }),
       services.bus.on('weather:thunder', ({ distance }) => {

@@ -48,6 +48,8 @@ const works: Readonly<Record<BodyWork, { readonly tint: number; readonly sticks:
   smash: { tint: 0xd9dad4, sticks: 0.55 },
   stomp: { tint: 0x8c4630, sticks: 0.75 },
 };
+/** What grubscrews make of rock dust. */
+const GUM = 0x8f8752;
 /** Metres from between the eyes of somebody who stands to the ground, and from there to the hip. */
 const STANDS = 1.62;
 const SOLE = -charts['left-leg'].from - 0.01;
@@ -396,6 +398,14 @@ export class SuitWear {
       0.8,
     );
     this.soil(ground, 'left-arm', 0.5, -0.13, 0.05, 0.12, 0.5);
+  }
+
+  /** They have pulled something sticky off with their right hand. */
+  gummed(): void {
+    this.marks.stain(GUM, 0.35);
+    const hand = this.marks.sheets['right-arm'];
+    hand.smear({ turn: this.between(0.3, 0.7), along: -0.12 }, 0.07, 0.4, 0.75);
+    hand.smear({ turn: this.between(-0.1, 0.2), along: -0.14 }, 0.05, 0.3, 0.6);
   }
 
   /** They work the ground with nothing but themselves, and some of it stays where it got them. */
