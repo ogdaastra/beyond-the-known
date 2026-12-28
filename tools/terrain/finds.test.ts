@@ -21,7 +21,7 @@ import { readLand } from './scatter/survey';
 const shapes = new Map<string, { low: number[]; high: number[] }[]>();
 /** What has its shape from elsewhere, because it is alive, moves, or is not part of a building. */
 const elsewhere = new Set([
-  // Animals: src/gameplay/wildlife.ts and src/wildlife/pod.ts.
+  // Animals: src/wildlife/ringer.ts and src/wildlife/pod.ts.
   'basin_chime_shell_echo',
   'ruins_phase_drifters',
   // src/wildlife/living-land.ts, case.ts, src/expedition/survey-craft.ts and src/gameplay/night-find.ts.

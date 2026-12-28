@@ -9,7 +9,14 @@ export { veer };
 
 /** The ways of living that belong on land or in the air. */
 export type LandHabit =
-  'burrows' | 'wades' | 'comes_with_rain' | 'soars' | 'swarms' | 'drifts' | 'stands_ground';
+  | 'burrows'
+  | 'wades'
+  | 'comes_with_rain'
+  | 'soars'
+  | 'swarms'
+  | 'drifts'
+  | 'stands_ground'
+  | 'rings_rock';
 
 /** A place in the content where some of one kind live. */
 export interface Ground {

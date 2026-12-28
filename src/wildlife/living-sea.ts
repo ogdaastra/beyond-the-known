@@ -24,9 +24,9 @@ import { Walls, type Structure } from '../core/walls';
 import { Bed } from './beds';
 import { Acquaintance } from './acquaintance';
 import type { CityHabit } from './city-bodies';
-import { colossus, fan, glint, lancer, warden, wick } from './bodies';
+import { colossus, fan, lancer, warden, wick } from './bodies';
 import { Colossus, SPACING } from './colossus';
-import type { DeepHabit } from './deep-bodies';
+import { thin, type DeepHabit } from './deep-bodies';
 import type { GiantHabit } from './giant-bodies';
 import type { OpenHabit } from './open-bodies';
 import type { FarHabit } from './far-bodies';
@@ -37,6 +37,7 @@ import { Lancer } from './lancer';
 import { colossusBody, held } from './heard-parts';
 import { colossusMount } from './mounts';
 import { Motes } from './motes';
+import { glint } from './school-bodies';
 import { STROKE as CYCLE, type Pod } from './pod';
 import { PodView, type Shell } from './pod-view';
 import { Rasp, WEAR } from './rasp';
@@ -150,6 +151,8 @@ export const skins: Readonly<Record<SeaHabit, Look>> = {
   shoals: {
     name: 'sea-glint',
     body: glint,
+    far: { body: () => glint(false), from: 7 },
+    material: thin,
     hide: {
       name: 'glint',
       frame: swim(0.19, 0.42, 0.045, 3.4),
@@ -778,7 +781,7 @@ export class LivingSea implements GameSystem {
         herd.move.setXYZ(slot++, move[m] ?? 0, move[m + 1] ?? 0, move[m + 2] ?? 0);
       }
     }
-    herd?.show(slot);
+    herd?.show(slot, eye);
 
     const hunters = this.herds.get('hunts');
     let shown = 0;

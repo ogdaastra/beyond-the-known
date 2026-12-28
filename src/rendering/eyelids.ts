@@ -1,12 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Mesh, ShaderMaterial, Vector3 } from 'three';
-import {
-  SYSTEM_ORDER,
-  type GameServices,
-  type GameSystem,
-  type SkyService,
-  type Unsubscribe,
-  type Vec3,
-} from '../contracts';
+import { SYSTEM_ORDER, type GameServices, type GameSystem, type Unsubscribe } from '../contracts';
+import { glareOf } from '../core/glare';
 
 const { exp, max, min } = Math;
 const ramp = (n: number, from: number, to: number) => {
@@ -78,21 +72,6 @@ export const wakes = (time: number, startled = false): number =>
 
 /** How far shut they are, that long after they winced. */
 export const winces = (time: number): number => along(wincing, time);
-
-/** How much the sun stands in the air at all, whichever way anybody looks. */
-const sunGlare = ({
-  sun,
-  daylight,
-  cloud,
-}: Pick<SkyService, 'sun' | 'daylight' | 'cloud'>): number =>
-  ramp(sun[1], 0.02, 0.16) * ramp(daylight, 0.25, 0.8) * (1 - ramp(cloud, 0.45, 0.85));
-
-/** How much the sun dazzles somebody who looks that way, from 0 to 1, with nothing in between. */
-export function glareOf(look: Vec3, sky: Pick<SkyService, 'sun' | 'daylight' | 'cloud'>): number {
-  const { sun } = sky;
-  const towards = look[0] * sun[0] + look[1] * sun[1] + look[2] * sun[2];
-  return ramp(towards, 0.86, 0.99) * sunGlare(sky);
-}
 
 const lids = {
   vertexShader: `

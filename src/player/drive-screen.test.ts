@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { LARGE, Warnings, type DriveReading } from './drive-screen';
+import { LARGE, Legwork, Warnings, type DriveReading } from './drive-screen';
 
 const fine = { level: 1, low: false };
 const gasping = { level: 0.2, low: true };
@@ -97,4 +97,23 @@ it('says before anything else that they go up or down too fast', () => {
   see(0.2, gasping);
   expect(warnings.list[0]).toMatchObject({ kind: 'fast', solved: true, level: 1 });
   expect(see(1, gasping)).toEqual([['air', 'large']]);
+});
+
+it('says legwork while they swim, not between two strokes, and never over a warning', () => {
+  const legwork = new Legwork();
+  const swim = (seconds: number, speed: number, hidden = false, still = false) => {
+    for (let t = 0; t < seconds; t += 1 / 60) legwork.update(1 / 60, still, speed, hidden);
+    return legwork.light;
+  };
+  expect(swim(2, 0)).toBe(0);
+  expect(swim(1, 2)).toBe(1);
+  // A short glide does not make it blink.
+  expect(swim(0.5, 0)).toBe(1);
+  expect(swim(1.5, 0)).toBe(0);
+  swim(1, 2);
+  expect(swim(1, 2, true)).toBe(0);
+  // With less motion it is there at once, and nothing on it runs.
+  const { run } = legwork;
+  expect(swim(1, 2, false, true)).toBe(1);
+  expect(legwork.run).toBe(run);
 });
