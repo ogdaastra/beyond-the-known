@@ -42,7 +42,10 @@ it('draws every module in its own space', () => {
       expect(box.min.z, label).toBeGreaterThan(foot.z0 - slack);
       expect(box.max.z, label).toBeLessThan(foot.z1 + slack);
       expect(box.max.y, label).toBeLessThan(top + 0.7);
-      expect([...geometry.getAttribute('position').array].every(Number.isFinite), label).toBe(true);
+      expect(
+        geometry.getAttribute('position').array.every((n) => Number.isFinite(n)),
+        label,
+      ).toBe(true);
     }
     expect(triangles, name).toBeGreaterThan(60);
   }
