@@ -175,7 +175,7 @@ async function open(best: number): Promise<void> {
     const dt = Math.min(LONGEST, Math.max(0, (now - before) / 1000));
     before = now;
     pads();
-    idle += dt;
+    idle = held.size ? 0 : idle + dt;
     // A new game begins with words that wait. A save goes on at once, maybe in deep water, so that
     // waits here until somebody is there. The mouse can only be caught after a press, too.
     if (ready && fresh && (!played || idle > WAITING)) go();
