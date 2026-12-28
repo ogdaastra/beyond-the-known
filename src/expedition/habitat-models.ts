@@ -275,14 +275,9 @@ function doorways(hull: Forge, cabin: Forge, from: number, to: number): void {
     line([from, HEAD, -OPEN], [to, HEAD, -OPEN], [to, HEAD, OPEN], [from, HEAD, OPEN], cove);
     line([from, 0, -OPEN], [to, 0, -OPEN], [to, HEAD, -OPEN], [from, HEAD, -OPEN], orange);
     line([to, 0, OPEN], [from, 0, OPEN], [from, HEAD, OPEN], [to, HEAD, OPEN], orange);
-    // A switch plate beside every opening.
+    // The plate of a switch beside every opening. What is pressed on it is drawn by itself.
     cabin.box(dark, [0.02, 0.24, 0.13], {
       at: place(from - 0.012, 1.32, OPEN + 0.21),
-      turn: [0, turn, 0],
-      grain: 0,
-    });
-    cabin.box(0x7fe0d2, [0.012, 0.05, 0.07], {
-      at: place(from - 0.024, 1.38, OPEN + 0.21),
       turn: [0, turn, 0],
       grain: 0,
     });

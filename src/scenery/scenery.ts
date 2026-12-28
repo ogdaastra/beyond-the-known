@@ -82,6 +82,8 @@ const PACE_MS = 0.8;
 const RIM = 9;
 /** Metres past the corner of a square that something standing in it can reach. */
 const LEAN = 2;
+/** Metres by which any of it moves up or down. */
+const SWAY = 0.4;
 /** Nothing reaches further than this out of its own square, in metres. */
 const WIDEST = 24;
 /** Metres to walk before asking again which squares are the nearest. */
@@ -127,6 +129,33 @@ const BARE: Readonly<Partial<Record<CreatureHabit, number>>> = {
 /** The square of how long one row of three is. */
 const squared = (rows: Float32Array, at: number) =>
   (rows[at] ?? 0) ** 2 + (rows[at + 1] ?? 0) ** 2 + (rows[at + 2] ?? 0) ** 2;
+
+/** The length of the longest row of three. */
+const sizeOf = (rows: Float32Array, at: number) =>
+  Math.sqrt(Math.max(squared(rows, at), squared(rows, at + 4), squared(rows, at + 8)));
+
+interface Heights {
+  readonly count: number;
+  readonly low: number;
+  readonly high: number;
+  readonly size: number;
+}
+const heights = new WeakMap<Float32Array, Heights>();
+/** Between which heights the first so many of these stand, and the size of the largest. */
+function heightsOf(rows: Float32Array, count: number): Heights {
+  const known = heights.get(rows);
+  if (known?.count === count) return known;
+  let [low, high, size] = [Infinity, -Infinity, 0];
+  for (let at = 0; at < count * 16; at += 16) {
+    const y = rows[at + 13] ?? 0;
+    low = Math.min(low, y);
+    high = Math.max(high, y);
+    size = Math.max(size, sizeOf(rows, at));
+  }
+  const found = { count, low, high, size };
+  heights.set(rows, found);
+  return found;
+}
 
 /** Whether a kind can wait until somebody is near. What is solid cannot: small things avoid it. */
 const isSmall = (kind: Kind | undefined) => !kind?.solid && (kind?.reach ?? 0) <= SMALL;
@@ -209,6 +238,8 @@ interface Bed {
   readonly span: number;
   /** The same to its sides only, which is less for whatever is long and thin. */
   readonly across: number;
+  /** How far it may reach below its foot, as a share of its size. */
+  readonly falls: number;
   /** The same for as much of it as stands under each share of its height, from the ground up. */
   readonly girths: readonly number[];
   /** Whether it hangs straight down, so that it never reaches further to a side than that. */
@@ -538,11 +569,12 @@ export class Scenery implements GameSystem {
     form.computeBoundingSphere();
     const { center, radius } = form.boundingSphere ?? new Sphere();
     const points = form.getAttribute('position');
-    let across = 0;
+    let [across, drop] = [0, 0];
     const girths = new Array<number>(BANDS).fill(0);
     for (let i = 0; i < points.count; i++) {
       const out = Math.hypot(points.getX(i), points.getZ(i));
       across = Math.max(across, out);
+      drop = Math.max(drop, -points.getY(i));
       const band = Math.min(BANDS - 1, Math.max(0, Math.floor(points.getY(i) * BANDS)));
       for (let b = band; b < BANDS; b++) girths[b] = Math.max(girths[b] ?? 0, out);
     }
@@ -553,6 +585,8 @@ export class Scenery implements GameSystem {
       plain,
       span: 1.15 * (center.length() + radius),
       across,
+      // Standing on a slope it reaches down as far as it is wide.
+      falls: widest > 0 ? 1.15 * (center.length() + radius) + across : across + drop,
       girths,
       hangs: widest > 0,
       lean: Math.max(LEAN, across * widest),
@@ -1499,7 +1533,7 @@ export class Scenery implements GameSystem {
     const corner = SQUARE * 0.71;
     bed.stale = false;
     bed.held = 0;
-    plain.begin();
+    plain.begin(from.x, from.z);
     for (const { plot, metres } of seen) {
       if (metres > ends + corner) break;
       const rows = bed.rows(plot);
@@ -1511,7 +1545,12 @@ export class Scenery implements GameSystem {
         const { x, z } = plot.middle;
         const reach = corner + lean + SLACK;
         const wide = reach < metres ? Math.asin(reach / metres) : Math.PI;
-        plain.take(rows, tones, 0, count, bearing(x - from.x, z - from.z), wide);
+        const { low, high, size } = heightsOf(rows, count);
+        plain.take(rows, tones, 0, count, bearing(x - from.x, z - from.z), wide, [
+          low - bed.falls * size - SWAY,
+          high + span * size + SWAY,
+          metres - corner - lean,
+        ]);
         continue;
       }
       // The edge between the two shapes runs through this square, or the end of all of it.
@@ -1534,7 +1573,13 @@ export class Scenery implements GameSystem {
             ? LEAN + across * Math.sqrt(squared(rows, at))
             : span * Math.sqrt(Math.max(squared(rows, at), squared(rows, at + 4)))) + SLACK;
         const wide = reach < off ? Math.asin(reach / off) : Math.PI;
-        plain.take(rows, tones, i, 1, bearing(dx, dz), wide);
+        const y = rows[at + 13] ?? 0;
+        const size = sizeOf(rows, at);
+        plain.take(rows, tones, i, 1, bearing(dx, dz), wide, [
+          y - bed.falls * size - SWAY,
+          y + span * size + SWAY,
+          off + SLACK - reach,
+        ]);
       }
     }
     plain.settle();

@@ -219,18 +219,26 @@ it('leaves out what the water hides, and nothing that can be seen through it', (
     detail.end();
     return result;
   };
-  const diving = { level: 10, depth: 10, sight: 150, haze: 255 };
+  const diving = { level: 10, depth: 10, sight: 150, haze: 255, window: 0 };
   expect(shown(diving, 0, -100)).toBe(true);
   expect(shown(diving, 0, -200)).toBe(false);
   expect(shown(diving, 40, -200)).toBe(true);
   // Up on land, with nearly all of the way there under water.
-  const deep = { level: 300, depth: 300, sight: 90, haze: 255 };
+  const deep = { level: 300, depth: 300, sight: 90, haze: 255, window: 0 };
   expect(shown(deep, 330, -320)).toBe(false);
-  const walking = { level: -5, depth: 0, sight: 150, haze: 255 };
+  const walking = { level: -5, depth: 0, sight: 150, haze: 255, window: 0 };
   expect(shown(walking, -12, -30)).toBe(true);
   expect(shown(walking, -60, -240)).toBe(false);
   expect(shown(walking, 0, -240)).toBe(true);
   expect(shown(walking, -12, -30, true)).toBe(false);
+  // The surface is a mirror for whoever does not look up steeply enough through it.
+  const mirror = { ...diving, window: 0.5 };
+  expect(shown(mirror, 14, -40)).toBe(false);
+  expect(shown(mirror, 11, -40)).toBe(true);
+  expect(shown(mirror, 25, -40)).toBe(true);
+  expect(shown(mirror, 14, -40, true)).toBe(true);
+  // In a lake that lies higher, where that surface is under the eye.
+  expect(shown({ ...mirror, level: -5 }, -2, -40)).toBe(true);
 });
 
 it('draws only the parts of a shape that are in view, each as simply as its distance allows', () => {

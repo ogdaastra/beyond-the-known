@@ -18,9 +18,11 @@ import {
   type ContentService,
   type GameServices,
   type GameSystem,
+  type Grasp,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { facing, riding } from '../core/grasps';
 import { ventPlumes } from './vent';
 import { ControlBank } from './control-bank';
 import { haul } from '../core';
@@ -163,7 +165,16 @@ export class ShelfControl implements GameSystem {
         this.cleanup.push(() => {
           s.physics.removeCollider(handle);
         });
-        this.cleanup.push(this.interactions.register(target, 'use'));
+        // By one end of the bar, which takes the hand round with it.
+        const hold: Grasp = {
+          ...{ way: 'grip', thick: 0.036, holds: 0.55 },
+          at: riding(bar, facing([0, 0.16, 0], [1, 0, 0])),
+        };
+        this.cleanup.push(
+          this.interactions.register(target, 'use', undefined, undefined, (_spot, [ex]) =>
+            ex > x ? hold : undefined,
+          ),
+        );
         return bar;
       });
       const lintel = s.physics.addCollider({

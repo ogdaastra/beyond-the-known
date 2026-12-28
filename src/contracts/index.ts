@@ -8,6 +8,7 @@ export * from './escorted';
 export * from './events';
 export * from './figure';
 export * from './findings';
+export * from './grasp';
 export * from './groundwork';
 export * from './handled';
 export * from './ids';

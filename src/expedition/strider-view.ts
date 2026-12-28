@@ -11,15 +11,25 @@ import {
   type Quaternion,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import type { Cast, GameServices, Handles, Rider } from '../contracts';
+import {
+  HAND_COMES,
+  type Cast,
+  type GameServices,
+  type Grasp,
+  type Handles,
+  type Rider,
+} from '../contracts';
+import { facing, riding, tipOf } from '../core/grasps';
 import { interiorMaterial } from './habitat-view';
 import { fixture, footholds, handhold } from './handholds';
 import { skimmerModel } from './skimmer-model';
+import { Stalk, toggle } from './stalk';
 import { TRACK, type Hub } from './strider';
 import {
   ARM,
   COLUMN,
   CRADLE,
+  DRAWER,
   EYE,
   FLOOR,
   HINGE,
@@ -29,6 +39,8 @@ import {
   MAST_TALL,
   pivots,
   place,
+  PODS,
+  ROCKER,
   striderParts,
 } from './strider-model';
 import { StriderScreen, type RoverReadings } from './strider-screen';
@@ -70,9 +82,15 @@ export class StriderPaint {
   }
 }
 
-/** The middle of the handle on a column, from its pivot, and the switches under the windscreen. */
+/** The middle of the handle on a column, from its pivot. */
 const GRASP = [0, 0.142, 0.005] as const;
-const PANEL = place([1.66, 1.42, 0.42]);
+/** Out of a pod beside the screen, towards the driver. */
+const SLOPE = [0, Math.cos(0.6), Math.sin(0.6)] as const;
+/** Metres that the drawer slides, and radians that the light switch tips. */
+const SLIDES = 0.16;
+const TIPS = 0.2;
+/** Seconds that the drawer stays open. */
+const OPEN = 1.1;
 /** Where the driver's feet are, from their eyes. */
 const PEDAL = [0.16, FLOOR + 0.02 - EYE[1], -0.42] as const;
 const REST = 0.35;
@@ -157,7 +175,7 @@ export class StriderView {
   private readonly cabin: MeshBasicMaterial;
   private readonly wheels: Mesh[] = [];
   private readonly arms: Mesh[] = [];
-  private readonly doors: Mesh[];
+  private readonly doors: readonly [outside: Mesh, inside: Mesh];
   private readonly lamps: Mesh;
   private readonly glow: Mesh;
   private readonly bulb: Mesh;
@@ -173,6 +191,14 @@ export class StriderView {
   private readonly body: MeshStandardMaterial;
   private readonly brakes: Mesh;
   private readonly pilot: Rider | null;
+  private readonly toggles: readonly [lamps: Stalk, course: Stalk];
+  private readonly stalk = toggle();
+  private readonly drawer: Mesh;
+  private readonly rocker: Mesh;
+  private readonly grasps: Readonly<Record<string, Grasp>>;
+  /** Seconds until the drawer is shut again, and how far it is open. */
+  private opened = 0;
+  private slid = 0;
   private readonly whip = { value: new Vector3() };
   private readonly flick = new Vector3();
   private readonly swing = new Vector3();
@@ -239,15 +265,46 @@ export class StriderView {
       this.columns.push(mesh(parts.column, this.cabin, at, room));
     }
     const [right, left] = this.columns;
+    const pod = (side: 1 | -1) => {
+      const [x, y, z] = place([PODS[0], PODS[1], PODS[2] * side]);
+      const on = facing([x, y + 0.01, z], SLOPE);
+      return new Stalk(room, on, new Mesh(this.stalk, this.cabin));
+    };
+    this.toggles = [pod(-1), pod(1)];
+    this.drawer = mesh(parts.drawer, this.cabin, place(DRAWER), room);
+    this.rocker = mesh(parts.rocker, this.cabin, place(ROCKER), room);
+    this.grasps = {
+      lever: {
+        ...{ way: 'grip', thick: 0.022, holds: 0.45 },
+        at: tipOf(this.lever, new Vector3(0, 0.25, 0), facing([0, 0, 0], [0, 1, 0.3], [1, 0, 0])),
+      },
+      locker: {
+        ...{ way: 'grip', thick: 0.013, holds: 0.5 },
+        at: riding(this.drawer, facing([0.012, 0.05, 0], [1, 0, 0], [0, 0, 1])),
+      },
+      switch: { way: 'press', at: riding(this.rocker, facing([0, 0, -0.016], [0, 0, -1])) },
+      door: {
+        ...{ way: 'grip', thick: 0.025, holds: 0.5 },
+        at: riding(this.doors[1], facing([0.74, 1.36, -0.08], [0, 0, -1], [1, 0, 0])),
+      },
+    };
     this.handles = {
       seat: fixture(room, EYE),
       grips: [handhold(left ?? room, -1, GRASP), handhold(right ?? room, 1, GRASP)],
       soles: footholds(room, [PEDAL[0], EYE[1] + PEDAL[1], EYE[2] + PEDAL[2]], REST),
-      panel: fixture(room, PANEL),
+      switches: [
+        ['lamp', this.toggles[0].grasp],
+        ['use_equipment', this.toggles[1].grasp],
+      ],
     };
     this.screen = mesh(parts.screen, paint.blank, undefined, room);
     root.add(room);
     render.add(root, 'world');
+  }
+
+  grasp(part: string): Grasp | null {
+    if (part === 'locker') this.opened = OPEN;
+    return this.grasps[part] ?? null;
   }
 
   /** Modules on the outside, and whatever is in the cradle. */
@@ -319,6 +376,15 @@ export class StriderView {
     const lean = frame.kept ? -0.42 : 0.3;
     this.lever.rotation.x += (lean - this.lever.rotation.x) * Math.min(1, dt * 8);
 
+    this.toggles[0].update(frame.lights, dt, still);
+    this.toggles[1].update(frame.kept, dt, still);
+    this.rocker.rotation.x = frame.lit ? TIPS : -TIPS;
+    this.opened = Math.max(0, this.opened - dt);
+    // The hand gets there first.
+    const out = this.opened > 0 && this.opened < OPEN - HAND_COMES ? 1 : 0;
+    this.slid += (out - this.slid) * (still ? 1 : 1 - Math.exp(-11 * dt));
+    this.drawer.position.x = place(DRAWER)[0] + SLIDES * this.slid;
+
     // It hangs where its weight takes it, a moment behind everything that the rover does.
     const { swing, drift } = this;
     const [px, pz] = still
@@ -372,6 +438,7 @@ export class StriderView {
     this.craft?.model.dispose();
     this.body.dispose();
     this.pilot?.dispose();
+    this.stalk.dispose();
     this.render.remove(this.root);
     this.root.clear();
     this.cabin.dispose();

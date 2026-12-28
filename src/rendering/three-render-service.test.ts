@@ -21,6 +21,7 @@ vi.mock('three', async (importOriginal) => {
     WebGLRenderer: class {
       toneMappingExposure = 1;
       shadowMap = { enabled: false };
+      info = { programs: [] };
       setDrawingBufferSize = resizeBuffer;
       render = vi.fn();
       setOpaqueSort = vi.fn();

@@ -8,10 +8,12 @@ import {
   PerspectiveCamera,
   Plane,
   SRGBColorSpace,
+  StaticDrawUsage,
   Vector2,
   Vector3,
   Vector4,
   WebGLRenderTarget,
+  type Mesh,
   type Object3D,
   type RenderItem,
   type Scene,
@@ -266,18 +268,47 @@ export function createSeaView() {
   };
 }
 
+/** Set in `userData` of what is only ever in the air, though its own place does not say so. */
+export const ALOFT = 'aloft';
+
+const box = new Box3();
+/** Whether all of it is above the surface, and the ripples on a pool or a stream with it. */
+function aloft(object: Object3D & Partial<Pick<Mesh, 'geometry'>>, level: number): boolean {
+  const { frustumCulled, matrixWorld, userData } = object;
+  if (matrixWorld.elements[13] > level + 0.01 || userData[ALOFT] === true) return true;
+  const { geometry } = object;
+  if (!frustumCulled || !geometry || 'isInstancedMesh' in object) return false;
+  // Whatever moves about has a ball at most, because that is needed for other things too.
+  const shape = geometry.attributes['position'];
+  if (!shape || !('usage' in shape) || shape.usage !== StaticDrawUsage) return false;
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  return (
+    !!geometry.boundingBox &&
+    box.copy(geometry.boundingBox).applyMatrix4(matrixWorld).min.y > level + 0.3
+  );
+}
+
 /**
  * Whatever stands on the far side of the surface has to be drawn before it, to be seen through it.
  * Everything transparent on this side comes after. Otherwise from the back to the front, as usual.
  */
 export function transparentOrder(level: number, submerged: boolean, surface: Object3D) {
-  const beyond = ({ object }: RenderItem) => {
+  const known = new Map<Object3D, number>();
+  const find = (object: RenderItem['object']) => {
     if (object.parent === surface) return 1;
-    const y = object.matrixWorld.elements[13];
-    return (submerged ? y > level + 0.01 : y < level - 0.01) ? 0 : 2;
+    const far = submerged ? aloft(object, level) : object.matrixWorld.elements[13] < level - 0.01;
+    return far ? 0 : 2;
   };
+  const beyond = ({ object }: RenderItem) => {
+    let order = known.get(object);
+    if (order === undefined) known.set(object, (order = find(object)));
+    return order;
+  };
+  // Some of what is in the air goes over everything else there, but never over the sea.
+  const wet = ({ object }: RenderItem) => (submerged && object.userData[ALOFT] === true ? 0 : 1);
   return (a: RenderItem, b: RenderItem) =>
     a.groupOrder - b.groupOrder ||
+    wet(a) - wet(b) ||
     a.renderOrder - b.renderOrder ||
     beyond(a) - beyond(b) ||
     b.z - a.z ||
