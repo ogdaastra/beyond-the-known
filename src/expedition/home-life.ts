@@ -4,6 +4,7 @@ import { turnPoint } from './habitat-shapes';
 import type { Home, Piece } from './habitats';
 import { CasePage, LabPage } from './home-benches';
 import { FigurePage, shownBy, type Menagerie } from './home-figures';
+import type { Lap } from './seat';
 import type { OpenBench } from './bench-menu';
 import { minutes } from './minutes';
 import { TapePlayer } from './tapes';
@@ -30,12 +31,25 @@ export interface Spot {
   readonly eye: Vec3;
   /** Metres from there to the far side of the glass in front of it, and to either end. */
   readonly glass?: { readonly ahead: number; readonly aside: number };
+  /** How their body fits it. */
+  readonly lap: Lap;
 }
 /** Everything that somebody can sit down on. */
 const spots: Readonly<Record<string, Spot>> = {
-  armchair: { eye: [0, 1.14, 0] },
-  window: { eye: [0.44, 1.2, 0], glass: { ahead: 0.95, aside: 1.75 } },
+  armchair: {
+    eye: [0.16, 1.27, 0],
+    lap: { soles: [0.13, 1.27, 0.32], palms: [0.14, 0.7, 0.14] },
+  },
+  // There is no room for feet between the seat and the glass, so they are drawn up on the cushion.
+  window: {
+    eye: [0.62, 1.27, 0],
+    glass: { ahead: 0.77, aside: 1.75 },
+    lap: { folded: true, soles: [0.05, 0.8, 0.14], palms: [0.33, 0.66, 0.1] },
+  },
 };
+
+/** Metres that somebody with crossed legs takes up to either side, and the least they put up with. */
+const [KNEES, SQUEEZED] = [0.45, 0.3];
 
 /** What the habitat system lends to the things inside. */
 export interface Household {
@@ -107,7 +121,7 @@ export class HomeLife {
   }
 
   /** A window seat that somebody has put things on: next to them, on the side with more room. */
-  private beside(home: Home, piece: Piece, spot: Spot): Spot {
+  private beside(home: Home, piece: Piece, spot: Spot, room = KNEES): Spot {
     const { habitats } = this.kit;
     const [x, y, z] = spot.eye;
     let [low, high] = [-0.75, 0.75];
@@ -117,10 +131,11 @@ export class HomeLife {
       const { foot } = habitats.shape(other);
       const turn = other.turn - (piece.turn * Math.PI) / 2;
       const half = foot.x1 * Math.abs(Math.sin(turn)) + foot.z1 * Math.abs(Math.cos(turn));
-      if (at > 0) high = Math.min(high, at - half - 0.3);
-      else low = Math.max(low, at + half + 0.3);
+      if (at > 0) high = Math.min(high, at - half - room);
+      else low = Math.max(low, at + half + room);
     }
-    return low > high ? spot : { ...spot, eye: [x, y, z + Math.max(low, Math.min(high, 0))] };
+    if (low > high) return room > SQUEEZED ? this.beside(home, piece, spot, SQUEEZED) : spot;
+    return { ...spot, eye: [x, y, z + Math.max(low, Math.min(high, 0))] };
   }
 
   /** Use it. False when it is none of these. */
