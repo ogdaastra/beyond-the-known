@@ -19,7 +19,7 @@ import {
   type ArmModel,
 } from './arm-model';
 import type { SuitLook } from '../contracts';
-import { clamp, turnTo } from './springs';
+import { clamp, mix, turnTo } from './springs';
 
 /** Where the arms hang from, seen from between the eyes. Written for the left. */
 export const SHOULDER = new Vector3(-0.19, -0.27, 0.1);
@@ -188,11 +188,15 @@ export class Arm {
     }
     // Folded, the thumb comes down across the palm.
     const across = clamp(thumb, 0, 1.2);
+    // From there on it goes over the fingers, and locks them into a fist that can hit something.
+    const lock = clamp(thumb - 1.2, 0, 1);
     const root = this.bone(THUMB);
-    turn.setFromAxisAngle(Y, side * 0.75 * across);
-    root.quaternion.copy(this.thumbs).multiply(turn);
-    this.bone(THUMB + 1).quaternion.setFromAxisAngle(Y, side * (0.12 + 0.6 * across));
-    this.bone(THUMB + 2).quaternion.setFromAxisAngle(Y, side * (0.1 + 0.75 * across));
+    root.quaternion.copy(this.thumbs).multiply(turn.setFromAxisAngle(X, -0.42 * lock));
+    root.quaternion.multiply(turn.setFromAxisAngle(Y, side * mix(0.75 * across, 0.525, lock)));
+    const bent = (part: number, more: number) =>
+      turn.setFromAxisAngle(Y, side * mix(part + more * across, 0.31, lock));
+    this.bone(THUMB + 1).quaternion.copy(bent(0.12, 0.6));
+    this.bone(THUMB + 2).quaternion.copy(bent(0.1, 0.75));
   }
 
   /** Put on another suit. */

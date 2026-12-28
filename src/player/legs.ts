@@ -245,6 +245,13 @@ export interface LegScene {
   readonly yaw: number;
   /** Whether there are fins to slide out for the water. */
   readonly fins: boolean;
+  /**
+   * Something that they do with a boot of their own accord. It is given where the ankle would be,
+   * fills in where it is instead, and returns how much of it is that, from 0 to 1.
+   */
+  readonly boot?: ((i: 0 | 1, rests: Vector3, out: Vector3) => number) | null;
+  /** Radians that they bend over from the hips, which the feet on the ground do not. */
+  readonly bends?: number;
 }
 
 /** The middle of a sole, with the toes along -Z. */
@@ -273,6 +280,9 @@ export class Legs {
   yaw = 0;
   private turning = 0;
   private stepping = 0;
+  /** How far they are at something with their boots, and how much of each of these is that. */
+  private stamps = 0;
+  private readonly planted = [0, 0];
   private air = 0;
   private readonly heading = new Vector3(0, 0, -1);
   private readonly feet = [new Vector3(), new Vector3()] as const;
@@ -296,8 +306,8 @@ export class Legs {
     for (const { root: leg } of this.legs) root.add(leg);
   }
 
-  update({ dt, now, still, body, height, yaw, fins }: LegScene): void {
-    const moving = body.pace > 0.15 || body.wet > 0.3;
+  update({ dt, now, still, body, height, yaw, fins, boot, bends = 0 }: LegScene): void {
+    const moving = body.pace > 0.15 || body.wet > 0.3 || !!boot;
     if (!this.known || still) this.yaw = yaw;
     this.known = true;
     this.rested = false;
@@ -315,7 +325,9 @@ export class Legs {
       way.copy(this.course).applyAxisAngle(UP, -this.yaw);
       this.heading.lerp(way.normalize(), ease(dt, 10)).normalize();
     }
-    this.blade(Number(fins) * smooth(body.wet));
+    // Nobody stamps with fins on.
+    this.stamps += (Number(!!boot) - this.stamps) * ease(dt, 14);
+    this.blade(Number(fins) * smooth(body.wet) * (1 - this.stamps));
     const ground = -height;
     for (const i of [0, 1] as const) {
       const side = i ? 1 : -1;
@@ -347,9 +359,17 @@ export class Legs {
         target.lerp(this.swum, smooth(body.wet));
         toes = mix(toes, -1.1 + 1.0 * this.flex, smooth(body.wet));
       }
+      const own = boot?.(i, target, this.swum) ?? 0;
+      if (own > 0) {
+        target.lerp(this.swum, own);
+        // The heel comes down with the toes, however fast it is.
+        toes = mix(toes, 0, own);
+      }
+      toes += bends;
+      this.planted[i] = own;
       const foot = feet[i];
       if (foot.lengthSq() === 0 || still) foot.copy(target);
-      else foot.lerp(target, ease(dt, 55));
+      else foot.lerp(target, ease(dt, 55 + 90 * own));
       tilt[i] = mix(tilt[i] ?? 0, toes, still ? 1 : ease(dt, 20));
       this.pose(i, side, body);
     }
@@ -431,7 +451,7 @@ export class Legs {
     hip.set(side * HIP.x, HIP.y, HIP.z);
     pole.set(side * (0.12 + 0.75 * body.wet * this.flex), 0.05, -1);
     this.bend(i);
-    const flat = 1 - smooth(Math.max(body.wet, this.air));
+    const flat = Math.max(1 - smooth(Math.max(body.wet, this.air)), this.planted[i] ?? 0);
     boot.quaternion.copy(shin.quaternion).slerp(turn.identity(), flat);
     boot.quaternion.multiply(turn.setFromAxisAngle(RIGHT, this.tilt[i] ?? 0));
   }

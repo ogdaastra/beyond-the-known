@@ -954,7 +954,7 @@ export function bell(c: Carver, seed: number, sides = 20): void {
 }
 
 export const materialModels: Readonly<Record<string, DepositModel>> = {
-  clay_pan: { geometry: clayPan, material: 'grain', chips: 0xc26446, aim: 0.14 },
+  clay_pan: { geometry: clayPan, material: 'grain', chips: 0xc26446, aim: 0.14, by: 'stomp' },
   basalt_outcrop: {
     geometry: () => basaltOutcrop(0),
     looks: pieces(3, basaltOutcrop),
