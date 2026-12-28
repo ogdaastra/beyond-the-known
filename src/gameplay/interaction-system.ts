@@ -16,6 +16,9 @@ const THICK = 0.5;
 
 export { SCAN_REACH };
 
+/** What comes before the thing that it is on may lie this far behind the shape of that. */
+const BEHIND = 0.3;
+
 /** This close to the middle of a body, the look is on the body and not just beside it. */
 const DEAD_ON = 0.05;
 
@@ -42,12 +45,15 @@ interface Site {
   readonly yields?: boolean;
   /** One of many that stand all over the place. Anything else near the look comes before it. */
   readonly common?: boolean;
+  /** It is on something else that can be used, such as a door, and comes before that. */
+  readonly first?: boolean;
   /** Lit up only while it is scanned, because one of its kind is nearly always in the look. */
   readonly plain?: boolean;
 }
 
 /** Of two places near the look, the one of the lower rank is meant. */
-const rankOf = (site: Site | undefined) => (site?.common ? 2 : site?.yields ? 1 : 0);
+const rankOf = (site: Site | undefined) =>
+  site?.common ? 2 : site?.yields ? 1 : site?.first ? -1 : 0;
 
 /** Replaces the bare verb in the prompt. A blocked label names what is missing. */
 export interface PromptLabel {
@@ -319,6 +325,8 @@ export class InteractionSystem implements GameSystem {
         (held === site && (this.siteStruck || held.site?.yields || !(volume ?? solid))))
     )
       return met(held);
+    if (site?.site?.first && this.siteStruck && this.siteDistance - BEHIND <= clear)
+      return met(site);
     // A lever within reach is to be pulled, even where it is part of something to scan.
     if (solid && solid.verb !== 'scan') return met(solid);
     // From inside a shape there is always more of it. Anything else that is looked at comes first.

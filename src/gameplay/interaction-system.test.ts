@@ -484,3 +484,23 @@ it('offers no key for something that does its work by itself', () => {
     blocked: true,
   });
 });
+
+it('uses what hangs on a locker before the locker, and the locker anywhere beside it', () => {
+  const { system, raycast, emit } = setup();
+  raycast.mockReturnValue(hit(a, 1.85));
+  system.register(a, 'use');
+  const position: [number, number, number] = [0, 0, -2];
+  system.register(b, 'use', { position, radius: 3, aim: 0, girth: 0.2, first: true });
+  const target = () => {
+    system.update();
+    return emit.mock.lastCall?.[1];
+  };
+  expect(target()).toMatchObject({ target: b });
+  position[0] = 0.3;
+  expect(target()).toMatchObject({ target: a });
+  position[0] = 0;
+  expect(target()).toMatchObject({ target: b });
+  // Something that stands well in front of it hides it.
+  raycast.mockReturnValue(hit(a, 1.5));
+  expect(target()).toMatchObject({ target: a });
+});
