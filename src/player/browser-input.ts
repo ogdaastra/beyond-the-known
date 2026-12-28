@@ -124,6 +124,16 @@ export class BrowserInput implements InputService {
       },
       options,
     );
+    // Ctrl is for going down and W for going on, and together they close the tab. No page can keep
+    // that from happening, but it can have the browser ask first.
+    doc.defaultView?.addEventListener(
+      'beforeunload',
+      (event) => {
+        const dives = this.held.has('ControlLeft') || this.held.has('ControlRight');
+        if (this.pointerLocked && dives) event.preventDefault();
+      },
+      options,
+    );
     doc.addEventListener(
       'visibilitychange',
       () => {

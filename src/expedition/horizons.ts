@@ -1279,7 +1279,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
   private settle({ world }: GameServices, vessel: Vessel, ship: Ship, dt: number): boolean {
     if (ship.placed) return true;
     const { motion } = ship;
-    const { x, y, z } = motion.position;
+    const { x, z } = motion.position;
     ship.looked += dt;
     if (world.heightAt(x, z) === null && ship.looked < 20) return false;
     ship.placed = true;
@@ -1288,9 +1288,10 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     for (let along = -16; along <= 16; along += 4) {
       const wide = beamAt(-along, -1) * 0.75;
       for (const side of [-wide, 0, wide]) {
-        const [px, , pz] = this.world(motion, [side, 0, along]);
-        const bed = world.heightAt(px, pz, y + 1);
-        stuck ||= bed !== null && bed > y + (Math.abs(along) > 11 ? 0.55 : 0.85) * KEEL;
+        // She may have been on her way up or down a slope, with one end far over the other.
+        const [px, py, pz] = this.world(motion, [side, 0, along]);
+        const bed = world.heightAt(px, pz, py + 1);
+        stuck ||= bed !== null && bed > py + (Math.abs(along) > 11 ? 0.55 : 0.85) * KEEL;
       }
     }
     if (!stuck) return true;

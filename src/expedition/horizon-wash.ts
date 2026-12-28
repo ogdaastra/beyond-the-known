@@ -309,6 +309,8 @@ class Puffs {
 
 /** Places along her where the width of her waterline is taken, from her stern to her stem. */
 const PLACES = 24;
+/** How soon her lamps are at full strength. A tenth of a second takes them most of the way. */
+const WARM_UP = 13;
 const [AFT, FORE] = [-20.7, 17.3];
 /** Metres of water round her that are drawn: ahead, astern and to each side. */
 const [ROUND_FORE, ROUND_AFT, ROUND_SIDE] = [30, -84, 30];
@@ -1040,7 +1042,7 @@ export class HorizonWash {
     this.wakes(dt, frame, afloat);
     const seen = frame.far < NEAR && stages > 0;
     sea.visible = seen;
-    this.lamps(frame, stages, seen);
+    this.lamps(dt, frame, stages, seen);
     this.falls.visible = this.behind.visible = false;
     if (!seen) return;
 
@@ -1118,10 +1120,10 @@ export class HorizonWash {
     }
   }
 
-  private lamps(frame: HorizonFrame, stages: number, seen: boolean): void {
+  private lamps(dt: number, frame: HorizonFrame, stages: number, seen: boolean): void {
     const { shaft, power, thick } = this;
     const on = frame.lights && !frame.flat && frame.stopped < 0.5 && stages > 2 && seen;
-    power.value += ((on ? 1 : 0) - power.value) * 0.2;
+    power.value += ((on ? 1 : 0) - power.value) * (1 - Math.exp(-WARM_UP * dt));
     if (!on && power.value < 0.01) power.value = 0;
     if (shaft) shaft.visible = power.value > 0;
     // Clean air shows next to nothing of a beam, and by day the sea does not either.
