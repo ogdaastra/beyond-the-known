@@ -651,25 +651,27 @@ function burrow(): BufferGeometry {
     return (
       heap(a) * slope +
       lumps * soft(slope, 0.05, 0.5) -
-      0.05 -
-      0.2 * soft(r, 0.42, 0.3) -
+      0.05 +
+      // The bed goes on through the hole, so the dark in there lies just over it.
+      0.09 * soft(off, -0.1, -0.24) -
       0.3 * soft(r, 0.98, 1.24)
     );
   };
   const flesh = new Flesh().patch(
-    18,
+    24,
     56,
     (u, v) => {
       const a = v * TURN;
-      const r = 0.3 + 0.92 * u;
+      const r = 0.02 + 1.2 * u;
       return [sin(a) * r, high(r, a), cos(a) * r];
     },
     (u, v) => {
       const a = v * TURN;
-      const r = 0.3 + 0.92 * u;
+      const r = 0.02 + 1.2 * u;
       const wet = soft(r, bank(a) + 0.02, bank(a) - 0.16);
       const grit = 0.5 + 0.5 * sin(r * 47 + 2 * sin(a * 9)) * sin(a * 31);
-      return [dye(dye(0x7b7263, 0x9a8f7a, grit * 0.6), 0x2e2a28, 0.85 * wet)];
+      const deep = soft(r, bank(a) - 0.1, bank(a) - 0.24);
+      return [dye(dye(dye(0x7b7263, 0x9a8f7a, grit * 0.6), 0x2e2a28, 0.85 * wet), 0x050506, deep)];
     },
     { closed: true },
   );

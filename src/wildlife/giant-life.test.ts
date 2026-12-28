@@ -218,3 +218,14 @@ it('pushes whoever comes too close out of the way, and only them', () => {
   expect(out[0]).toBeGreaterThan(3);
   expect(shoved([30, 0, 0], ball, [0, 0, 1], 1, out)).toBe(false);
 });
+
+it('heaps its bank up on the bed as that slopes, and not under it', () => {
+  // Half a metre up for each one along x, and a fifth down for each along z.
+  const bed = (x: number, z: number) => -21 + 0.5 * x - 0.2 * z;
+  const one = new Cleftjaw({ at: [2, -19.5, 1], radius: 1.5, count: 1 }, 3);
+  one.update({ ...sea(), floor: bed }, STEP, null);
+  const { rim, lies } = one;
+  expect(rim[1]).toBeCloseTo(bed(2, 1));
+  expect(Math.hypot(...lies)).toBeCloseTo(1);
+  expect(rim[1] + lies[1]).toBeCloseTo(bed(rim[0] + lies[0], rim[2] + lies[2]));
+});

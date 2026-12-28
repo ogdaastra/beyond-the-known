@@ -261,7 +261,9 @@ describe('the ring that turns under water', () => {
       each.forEach((one, i) => (full[i] = Math.max(full[i] ?? 0, one.bright)));
     };
     run(3, watch, 'twice');
-    full.forEach((most, i) => { expect(most).toBeGreaterThan((dim[i] ?? 0) + 0.3); });
+    full.forEach((most, i) => {
+      expect(most).toBeGreaterThan((dim[i] ?? 0) + 0.3);
+    });
   });
 });
 
