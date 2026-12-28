@@ -85,25 +85,54 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
   const ray = new R.Ray(vector([0, 0, 0]), vector([0, 0, 0]));
   let nextId = 1;
   let dirty = false;
+  /** Whoever has moved since the last step, and the group they are in. */
+  const strayed = new Map<Collider, number>();
   let disposed = false;
 
   function assertLive(): void {
     if (disposed) throw new Error('Physics world disposed');
   }
 
+  /**
+   * What `world.step` does, without its search through every collider for some that were made or
+   * removed behind its back, which took longer than the step. All of them come and go through here.
+   */
+  function settle(): void {
+    world.physicsPipeline.step(
+      world.gravity,
+      world.integrationParameters,
+      world.islands,
+      world.broadPhase,
+      world.narrowPhase,
+      world.bodies,
+      world.colliders,
+      world.softBodies,
+      world.impulseJoints,
+      world.multibodyJoints,
+      world.ccdSolver,
+    );
+    dirty = false;
+    strayed.clear();
+  }
+
   // Rapier refreshes its query BVH on step. Batch static edits until the first
   // query, including queries made by the player before the first fixed update.
   // This world contains only standalone colliders, so no dynamics advance here.
-  function syncQueries(): void {
+  // Whoever walks moves in every step, and most queries never meet them: those can do without.
+  function syncQueries(meets = 0xffff, mover?: Collider): void {
     assertLive();
-    if (dirty) {
-      world.step();
-      dirty = false;
-    }
+    if (dirty) settle();
+    else
+      for (const [who, group] of strayed)
+        if (who !== mover && group & meets) {
+          settle();
+          return;
+        }
   }
 
   function remove(collider: Collider): void {
     metadata.delete(collider.handle);
+    strayed.delete(collider);
     world.removeCollider(collider, false);
     dirty = true;
   }
@@ -111,9 +140,8 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
   return {
     step(dt) {
       assertLive();
+      // Nothing here moves by itself, so there is nothing to work out until somebody asks.
       world.timestep = dt;
-      world.step();
-      dirty = false;
     },
     addCollider(desc) {
       assertLive();
@@ -225,7 +253,7 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
       const upright = R.RotationOps.identity();
       /** How far the end of the capsule at this height can go before it meets something. */
       function clear(y: number, way: Vector, far: number): number {
-        syncQueries();
+        syncQueries(0xffff, capsule);
         probe.x = feet[0];
         probe.y = y;
         probe.z = feet[2];
@@ -252,7 +280,7 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
         center.y = (feet[1] = y) + half;
         center.z = feet[2] = z;
         capsule.setTranslation(center);
-        dirty = true;
+        strayed.set(capsule, bits[group]);
       }
       return {
         position: feet,
@@ -261,7 +289,7 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
         },
         move(delta) {
           if (removed) throw new Error('Character disposed');
-          syncQueries();
+          syncQueries(solid ?? 0xffff, capsule);
           movement.x = delta[0];
           movement.y = delta[1];
           movement.z = delta[2];
@@ -326,7 +354,7 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
       let mask = groups ? 0 : 0xffff;
       if (groups) for (const group of groups) mask |= rays[group];
       if (!mask) return null;
-      syncQueries();
+      syncQueries(mask);
       ray.origin.x = origin[0];
       ray.origin.y = origin[1];
       ray.origin.z = origin[2];

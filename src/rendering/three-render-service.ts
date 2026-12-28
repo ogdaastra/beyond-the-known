@@ -20,6 +20,7 @@ import { createRetina, wakeful } from './retina';
 import { createSigns } from './signs';
 import { createShutter } from './shutter';
 import { createResolutionGovernor } from './resolution';
+import { sendOnce } from './sent-once';
 import { GROWS, createSceneDetail, type Sea } from './scene-detail';
 import { createOpenSky, type AirChart } from './open-sky';
 import { bindBasinSky } from './basin-sky';
@@ -207,6 +208,8 @@ export function createThreeRenderService(
   const sweep = createSweep();
   const sights = createSights();
   let vision: Vision | null = null;
+  /** Whether lists of settings go to the graphics card only when they have changed. */
+  let thrifty = false;
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
   const delivery = createDelivery();
@@ -215,7 +218,13 @@ export function createThreeRenderService(
   let still = false;
   const water = createWater(scene, atmosphere, seaLight);
   const drift = createSeaDrift(scene, seaLight);
-  const sea: { -readonly [Key in keyof Sea]: Sea[Key] } = { level: 0, depth: 0, sight: 0, haze: 0 };
+  const sea: { -readonly [Key in keyof Sea]: Sea[Key] } = {
+    level: 0,
+    depth: 0,
+    sight: 0,
+    haze: 0,
+    window: 0,
+  };
   let resolution = 1;
   /** The height in pixels of what the world is drawn into. */
   const tall = () => Math.max(1, Math.round(canvas.height * resolution));
@@ -746,6 +755,7 @@ export function createThreeRenderService(
       sea.level = water.level;
       sea.depth = immersion > 0 ? seaLight.uniforms.seaEyeDepth.value : 0;
       sea.sight = clearSight(sea.depth);
+      sea.window = water.window(sea.depth);
       sea.haze = 255 / atmosphere.airFogScale.value;
       const flood = seaLight.uniforms.seaCount.value > 0 ? sea : null;
       if (immersion > 0 && seaLight.shafts())
@@ -841,6 +851,7 @@ export function createThreeRenderService(
       }
       detail.advance();
       delivery.advance(renderer);
+      thrifty ||= sendOnce(renderer);
       if (sights.wanted)
         frame?.lend(renderer, (drawn) => {
           sights.take(renderer, drawn, camera.near, far, camera.fov);

@@ -105,6 +105,22 @@ describe('Rapier fixed world', () => {
     physics.removeCollider(handle);
     expect(physics.raycast(from, down, 7)?.group).toBe('creature');
   });
+  it('finds a character where it is now, whether or not a step has passed', () => {
+    const body = physics.createCharacter({ ...desc, position: [0, 5, 0] });
+    const across = (y: number) => physics.raycast([-6, y, 0], [1, 0, 0], 12)?.distance;
+    const start = across(6);
+    expect(start).toBeDefined();
+    body.teleport([3, 5, 0]);
+    expect(across(6)).toBeCloseTo((start ?? 0) + 3, 3);
+    body.teleport([3, 20, 0]);
+    physics.step(1 / 60);
+    expect(across(6)).toBeUndefined();
+    // Whoever only asks for the ground is told the same as ever.
+    box([0, -1, 0], [4, 1, 4]);
+    body.teleport([0, 5, 0]);
+    expect(physics.raycast([0, 9, 0], down, 20, ['static'])?.point[1]).toBeCloseTo(0);
+    expect(physics.raycast([0, 9, 0], down, 20)?.group).not.toBe('static');
+  });
   it('uses column-major terrain cells and rejects malformed samples before WASM', () => {
     const shape = {
       kind: 'heightfield' as const,

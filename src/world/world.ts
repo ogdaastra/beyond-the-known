@@ -284,6 +284,8 @@ export async function createWorld({
     const shape = shapeOf(tile);
     const mesh = new Mesh(shape, material);
     mesh.name = 'land-squares';
+    // From far off only the upper of two is there, and it hides nothing that lies under it.
+    if (level || !sources.get(id)?.under) shape.userData['lows'] = tile.lows;
     root.add(mesh);
     const colliders: ColliderHandle[] = [];
     let undress: (() => void) | undefined;

@@ -26,6 +26,23 @@ export interface TerrainTile {
   /** The faces that somebody could stand on, by which of `BINS` squared columns they lie in. */
   readonly starts: Uint32Array<ArrayBuffer>;
   readonly faces: Uint32Array<ArrayBuffer>;
+  readonly lows: Lows;
+}
+
+/**
+ * Where a tile is rock all the way across a column, whatever caves there are. It has a rim of columns
+ * for the faces that reach into the next tile.
+ */
+export interface Lows {
+  /**
+   * Four heights for each column, in rows from the north-west. All is rock under the first, and from
+   * the second up to the third. No face of the tile is higher than the last.
+   */
+  readonly metres: Float32Array<ArrayBuffer>;
+  /** Columns along each side of the tile, those past each edge of it, and metres across one. */
+  readonly columns: number;
+  readonly rim: number;
+  readonly size: number;
 }
 
 /** Consecutive indices of a shape. */
@@ -41,6 +58,8 @@ export interface Run {
 export interface Part {
   readonly center: Vec3;
   readonly radius: number;
+  /** How far it reaches above and below its centre, which is less than the radius for a flat one. */
+  readonly tall?: number;
   readonly finest: Run;
   /** From fine to coarse, and how far each strays from the real shape. */
   readonly simpler: readonly (Run & { readonly error: number })[];

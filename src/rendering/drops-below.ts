@@ -3,7 +3,7 @@ const BEAT = 0.85;
 /** The clock starts over after so many seconds, before the shader runs out of fine steps. */
 export const DROPS_ROUND = BEAT * 2400;
 /** Metres along the line of sight past which a ring is smaller than a pixel or lost in the water. */
-const FAR = 24;
+export const DROPS_SEEN = 24;
 
 /**
  * Raindrops landing on the surface, for an eye under it. The surface is cut into patches, and each
@@ -52,11 +52,11 @@ export const dropsBelow = `
     return made;
   }
   vec3 rainSeen(vec2 p, float path, float steep, float clock, float amount, bool fine) {
-    if (path > ${FAR.toFixed(1)}) return vec3(0.0);
+    if (path > ${DROPS_SEEN.toFixed(1)}) return vec3(0.0);
     float blur = path * 0.0011 / max(steep, 0.25);
     // Harder rain is both more drops and larger ones.
     vec3 sum = dropOn(p, 0.95, amount * 0.8, clock, blur);
     sum += 0.85 * dropOn(mat2(0.80, 0.60, -0.60, 0.80) * p + 17.3, 0.62, 0.15 + 0.75 * amount, clock, blur);
     if (fine) sum += 0.7 * dropOn(mat2(0.28, 0.96, -0.96, 0.28) * p - 41.9, 0.37, 0.15 + 0.65 * amount, clock, blur);
-    return sum * smoothstep(0.0, 0.15, amount) * (1.0 - smoothstep(9.0, ${FAR.toFixed(1)}, path));
+    return sum * smoothstep(0.0, 0.15, amount) * (1.0 - smoothstep(9.0, ${DROPS_SEEN.toFixed(1)}, path));
   }`;

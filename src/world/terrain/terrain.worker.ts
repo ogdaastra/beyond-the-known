@@ -20,6 +20,7 @@ self.onmessage = async ({ data: { id, url, coarse } }: MessageEvent<TileRequest>
         spheres.buffer,
         starts.buffer,
         faces.buffer,
+        tile.lows.metres.buffer,
         ...levels.flatMap(({ squares }) => squares.map((list) => list.buffer)),
         ...(solid ? [solid.buffer] : []),
       ],
