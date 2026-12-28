@@ -1,0 +1,39 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { askForSpeedTest, readingOf, speedTestAsked } from './speed-test';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it('counts a frame as a stutter only where somebody would see it', () => {
+  const frames = Array.from({ length: 100 }, () => 11);
+  const read = (late: number[]) =>
+    readingOf({ frameMs: [...frames, ...late], cpuMs: [4, 6] }).stutters;
+  expect(read([])).toBe(0);
+  // Twice as long as the others, but still gone in a moment.
+  expect(read([22])).toBe(0);
+  expect(read([33, 60])).toBe(2);
+  // On a slow computer all of them are long, and none stands out.
+  expect(readingOf({ frameMs: frames.map(() => 40), cpuMs: [] }).stutters).toBe(0);
+});
+
+it('reads the speed from all of the time and not from the usual frame', () => {
+  const { fps, p95, worst, cpu } = readingOf({ frameMs: [10, 10, 10, 70], cpuMs: [4, 6] });
+  expect(fps).toBeCloseTo(40);
+  expect([worst, cpu]).toEqual([70, 5]);
+  expect(p95).toBe(10);
+  expect(readingOf({ frameMs: [], cpuMs: [] }).fps).toBe(0);
+});
+
+it('is asked for once, and the next time the game is back', () => {
+  const kept = new Map<string, string>();
+  vi.stubGlobal('sessionStorage', {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => kept.set(key, value),
+    removeItem: (key: string) => kept.delete(key),
+  });
+  expect(speedTestAsked()).toBeNull();
+  askForSpeedTest({ preset: 'low' });
+  expect(speedTestAsked()).toEqual({ preset: 'low' });
+  expect(speedTestAsked()).toBeNull();
+});

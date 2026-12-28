@@ -348,6 +348,8 @@ export interface RenderService {
   stats(): RenderStats;
   /** Find out what takes the time in this view. Takes about a quarter of a minute. */
   measure?(): Promise<string>;
+  /** Draw every point of the picture, however long it takes, so that two tests can be compared. */
+  keepSharp?(on: boolean): void;
 }
 
 // ---------------------------------------------------------------------------------------------

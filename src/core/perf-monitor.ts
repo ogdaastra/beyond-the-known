@@ -18,6 +18,13 @@ export interface Late {
   /** How many there were for each cause: a system's id, or `ELSEWHERE`. */
   readonly causes: Readonly<Record<string, number>>;
 }
+/** Every frame of a stretch of time, for whoever wants more than the last two seconds. */
+export interface Tape {
+  readonly frameMs: number[];
+  readonly cpuMs: number[];
+  /** All that each system took. */
+  readonly systems: Map<string, number>;
+}
 /** Not in the game's own code, but in the browser or on the graphics card. */
 export const ELSEWHERE = 'outside the game';
 /** How late a frame has to be, next to the usual one, and in milliseconds at least. */
@@ -40,6 +47,7 @@ export class PerfMonitor {
   private readonly causes = new Map<string, number>();
   private watched = 0;
   private worst = 0;
+  private tape: Tape | null = null;
 
   constructor(private readonly windowSize = 120) {
     this.frameMs = new Float64Array(windowSize);
@@ -49,6 +57,8 @@ export class PerfMonitor {
   recordFrame(frameMs: number, cpuMs: number): void {
     // How long a frame stood on the screen depends on what was done in the one before.
     this.watched += frameMs;
+    this.tape?.frameMs.push(frameMs);
+    this.tape?.cpuMs.push(cpuMs);
     if (this.usual && frameMs > Math.max(LEAST, LATE * this.usual)) {
       const cause = this.before.cpu > 0.6 * frameMs ? this.before.most : ELSEWHERE;
       this.causes.set(cause, (this.causes.get(cause) ?? 0) + 1);
@@ -81,12 +91,23 @@ export class PerfMonitor {
   recordSystem(id: string, ms: number): void {
     this.systemTotals.set(id, (this.systemTotals.get(id) ?? 0) + ms);
     this.current.set(id, (this.current.get(id) ?? 0) + ms);
+    this.tape?.systems.set(id, (this.tape.systems.get(id) ?? 0) + ms);
   }
 
   /** Count late frames from now on. */
   watch(): void {
     this.causes.clear();
     this.watched = this.worst = 0;
+  }
+
+  /** Write down every frame from now on. */
+  record(): Tape {
+    this.watch();
+    return (this.tape = { frameMs: [], cpuMs: [], systems: new Map() });
+  }
+
+  stop(): void {
+    this.tape = null;
   }
 
   snapshot(): PerfSnapshot {
