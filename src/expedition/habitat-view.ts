@@ -15,11 +15,12 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
   Quaternion,
+  Sphere,
   Vector3,
   type Material,
   type Object3D,
 } from 'three';
-import type { Grasp, Vec3 } from '../contracts';
+import type { Grasp, Part, Vec3 } from '../contracts';
 import type { Airlock } from './airlock';
 import type { Charging } from './charger-model';
 import { sprout } from './cabin-fittings';
@@ -29,11 +30,8 @@ import { fish, sprouts, tankWater } from './habitat-fittings';
 import {
   Batch,
   beamFrom,
-  coverOf,
-  doorLeaf,
   fill,
   type Layer,
-  layers,
   modelOf,
   type ModelShop,
   passageLamps,
@@ -45,11 +43,14 @@ import { CEILING, DOOR_HALF, floorAt, indoors, spin, type Rect } from './habitat
 import { OVER, YARD, type Ground, type Habitats, type Home, type Piece } from './habitats';
 import { Dressing, DressingShapes } from './home-dressing';
 import { HomeFigures, type Menagerie } from './home-figures';
+import { HomeSpaces } from './home-spaces';
+import { RoomBatch } from './room-batch';
 import { YOUNG } from './home-life';
 import type { Glazing, Loose } from './window-self';
 import { WHOLE } from './reef/age';
 import { coatOf, weathered, wiped } from './reef/film';
 import type { Panel } from './wall-shape';
+import { doorLeaf } from './cabin-door';
 import { hasShower, showerLoose, showerPlace } from './shower';
 
 const Y = new Vector3(0, 1, 0);
@@ -115,8 +116,7 @@ export function interiorMaterial(
         #endif`,
       );
   };
-  material.customProgramCacheKey = () =>
-    slide ? 'habitat-door' : fine ? 'habitat-fine' : 'habitat-interior';
+  material.customProgramCacheKey = () => [slide ? 'habitat-door' : 'habitat-interior', fine].join();
   return material;
 }
 
@@ -214,15 +214,17 @@ const isBatch = (one: Object3D): one is InstancedMesh => one instanceof Instance
 
 /** Metres past which only what is large in a room is drawn. */
 const AFAR = 30;
+/** The layers that are always drawn whole. */
+const merged = ['hull', 'glow', 'glass'] as const;
 
-/** Everything drawn for one habitat. Modules are merged, so its size hardly changes its cost. */
+/** Everything drawn for one habitat. Modules are merged, and rooms that nobody sees are left out. */
 export class HomeView {
   readonly root = new Group();
   private readonly clearance = { value: OUTDOORS };
   private readonly cabin = interiorMaterial(this.clearance);
   /** The same light, for shapes that say what they are made of. */
   private readonly fine = interiorMaterial(this.clearance, false, true);
-  private readonly sliding = interiorMaterial(this.clearance, true);
+  private readonly sliding = interiorMaterial(this.clearance, true, true);
   private readonly lamps = interiorMaterial(this.clearance);
   private readonly meshes: Mesh[] = [];
   private doors: InstancedMesh | null = null;
@@ -328,8 +330,6 @@ export class HomeView {
   from(metres: number): void {
     for (const { name, geometry } of this.meshes) {
       if (name === 'habitat-contact') geometry.setDrawRange(0, metres > AFAR ? 0 : Infinity);
-      const large: unknown = geometry.userData['large'];
-      if (typeof large === 'number') geometry.setDrawRange(0, metres > AFAR ? large : Infinity);
     }
   }
 
@@ -363,14 +363,30 @@ export class HomeView {
     return mesh;
   }
 
+  /** All of its rooms, of which only those are drawn that somebody can see from where they are. */
+  private inSight(rooms: RoomBatch<number>, spaces: HomeSpaces): BufferGeometry {
+    const { geometry, owners } = rooms.build();
+    const parts = geometry.userData['parts'] as readonly Part[];
+    const balls = parts.map(({ center, radius }) => new Sphere(new Vector3(...center), radius));
+    geometry.userData['sight'] = spaces.over(owners, balls);
+    return geometry;
+  }
+
   /** `without` is still being put together, and is drawn by the builder until it is done. */
   rebuild(ground: LitGround, without: number | null = null): void {
     this.clear();
     const { home, habitats, shop, paint } = this;
     const pieces = home.pieces.filter(({ id }) => id !== without);
-    const batches: Record<Layer, Batch> = {
+    const spaces = new HomeSpaces(
+      habitats,
+      home,
+      pieces,
+      (piece) => shop.get(piece ? modelOf(habitats.module(piece.module)) : 'cover').glass,
+      (piece) => this.matrix(piece),
+    );
+    const rooms = new RoomBatch<number>();
+    const batches: Record<Exclude<Layer, 'cabin'>, Batch> = {
       hull: new Batch(),
-      cabin: new Batch(),
       glow: new Batch(),
       glass: new Batch(4),
     };
@@ -390,15 +406,15 @@ export class HomeView {
       // A plate over an opening is the last to go.
       coat(parts.hull, piece, shape.startsWith('cover') ? WHOLE / 2 : 0);
       turn.getNormalMatrix(matrix);
-      for (const layer of layers) batches[layer].add(parts[layer], matrix, turn);
+      rooms.add(parts.cabin, matrix, spaces.of(piece));
+      for (const layer of merged) batches[layer].add(parts[layer], matrix, turn);
     };
     for (const piece of pieces) {
       add(modelOf(habitats.module(piece.module)), this.matrix(piece), piece);
-      const cover = coverOf(habitats.module(piece.module));
       for (const port of habitats.ports(piece))
         if (!habitats.beyond(home, port, piece.id))
           add(
-            cover,
+            'cover',
             new Matrix4()
               .makeRotationY((port.side * Math.PI) / 2)
               .setPosition(port.x, port.y, port.z),
@@ -413,13 +429,13 @@ export class HomeView {
       pieces.find((piece) => piece.depth > 0 && habitats.shape(piece).inside),
     );
     footing.dispose();
-    for (const layer of layers) {
+    if (!rooms.empty) this.place('habitat-cabin', this.inSight(rooms, spaces), this.fine);
+    for (const layer of merged) {
       if (batches[layer].empty) continue;
       const geometry = batches[layer].build();
       if (layer === 'hull') geometry.setAttribute('coat', new Float32BufferAttribute(coats, 4));
       const material = {
         hull: paint.hull,
-        cabin: this.inside(geometry),
         glow: this.lamps,
         glass: paint.glass,
       }[layer];

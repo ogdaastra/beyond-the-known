@@ -2,7 +2,7 @@ import {
   BufferGeometry,
   Color,
   Euler,
-  Float32BufferAttribute,
+  BufferAttribute,
   Matrix4,
   Quaternion,
   ShapeUtils,
@@ -17,7 +17,7 @@ import type { Lamp } from './forge';
  * `cabin-skin.ts` to draw the weave, the grain and the shine.
  */
 type Triple = readonly [number, number, number];
-type Pair = readonly [number, number];
+export type Pair = readonly [number, number];
 
 /** What a thing is made of. The numbers are those that the shader knows. */
 export const made = {
@@ -185,6 +185,27 @@ function meets({ low, high }: Box, from: Triple, way: Triple): number {
   }
   return far > 0 ? near : Infinity;
 }
+
+/** How many points are looked at together. */
+const TOGETHER = 32;
+/** The box round some of a list of points, and as far out of them as light is felt for. */
+function around(places: readonly number[], from: number, to: number): Box {
+  const low: [number, number, number] = [Infinity, Infinity, Infinity];
+  const high: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  for (let i = from; i < to; i += 3)
+    for (const k of [0, 1, 2] as const) {
+      low[k] = min(low[k], (places[i + k] ?? 0) - 0.013);
+      high[k] = max(high[k], (places[i + k] ?? 0) + 0.013);
+    }
+  return { low, high };
+}
+const touches = (one: Box, other: Box, by: number): boolean =>
+  one.low[0] - by <= other.high[0] &&
+  one.high[0] + by >= other.low[0] &&
+  one.low[1] - by <= other.high[1] &&
+  one.high[1] + by >= other.low[1] &&
+  one.low[2] - by <= other.high[2] &&
+  one.high[2] + by >= other.low[2];
 
 export class Joiner {
   private readonly places: number[] = [];
@@ -667,10 +688,10 @@ export class Joiner {
         look,
         [
           [size, 0],
-          [size * 0.8, size * 0.42],
+          [size * 0.76, size * 0.46],
           [0, size * 0.5],
         ],
-        { sides: 7 },
+        { sides: 6 },
       );
       this.sheet(
         slot,
@@ -692,14 +713,29 @@ export class Joiner {
     const lights = lamps.map((lamp) => ({ ...lamp, tint: new Color(lamp.colour) }));
     const lit = new Float32Array(places.length);
     const walls = air.shut ?? [];
+    // Points that follow on each other lie close together, so what can matter to them is found once.
+    let beside: readonly Box[] = [];
+    let between: readonly (readonly Box[])[] = [];
     for (let i = 0; i < places.length; i += 3) {
+      if (i % (TOGETHER * 3) === 0) {
+        const all = around(places, i, min(places.length, i + TOGETHER * 3));
+        beside = bulk.filter((box) => touches(box, all, near));
+        between = lamps.map(({ at: [x, y, z] }) => {
+          const { low, high } = all;
+          const way: Box = {
+            low: [min(low[0], x), min(low[1], y), min(low[2], z)],
+            high: [max(high[0], x), max(high[1], y), max(high[2], z)],
+          };
+          return bulk.filter((box) => touches(box, way, 0));
+        });
+      }
       const n: Triple = [ways[i] ?? 0, ways[i + 1] ?? 0, ways[i + 2] ?? 0];
       const at: Triple = [
         (places[i] ?? 0) + n[0] * 0.012,
         (places[i + 1] ?? 0) + n[1] * 0.012,
         (places[i + 2] ?? 0) + n[2] * 0.012,
       ];
-      const close = bulk.filter(
+      const close = beside.filter(
         ({ low, high }) =>
           low[0] - near < at[0] &&
           high[0] + near > at[0] &&
@@ -717,7 +753,9 @@ export class Joiner {
         const side = unit(abs(n[1]) < 0.9 ? cross([0, 1, 0], n) : cross([1, 0, 0], n));
         const up = cross(n, side);
         for (const feel of FEELS) {
-          const [x, y, z] = feel;
+          const x = feel[0];
+          const y = feel[1];
+          const z = feel[2];
           const way: Triple = [
             side[0] * x + up[0] * y + n[0] * z,
             side[1] * x + up[1] * y + n[1] * z,
@@ -738,15 +776,20 @@ export class Joiner {
       let r = (over.r * sky + under.r * (1 - sky)) * open;
       let g = (over.g * sky + under.g * (1 - sky)) * open;
       let b = (over.b * sky + under.b * (1 - sky)) * open;
-      for (const { at: from, tint, power, reach } of lights) {
-        const [x, y, z] = [from[0] - at[0], from[1] - at[1], from[2] - at[2]];
+      for (let which = 0; which < lights.length; which++) {
+        const lamp = lights[which];
+        if (!lamp) continue;
+        const { at: from, tint, power, reach } = lamp;
+        const x = from[0] - at[0];
+        const y = from[1] - at[1];
+        const z = from[2] - at[2];
         const far = sqrt(x * x + y * y + z * z) || 1e-4;
         // Small rooms are full of light that has been round a corner.
         const facing = 0.5 + (0.5 * (x * n[0] + y * n[1] + z * n[2])) / far;
         let amount = (power * facing * facing) / (1 + (far / reach) ** 2);
         if (amount < 0.004) continue;
         const way: Triple = [x / far, y / far, z / far];
-        if (bulk.some((box) => meets(box, at, way) < far - 0.05)) amount *= 0.3;
+        if (between[which]?.some((box) => meets(box, at, way) < far - 0.05)) amount *= 0.3;
         amount *= 0.35 + 0.65 * open;
         r += tint.r * amount;
         g += tint.g * amount;
@@ -764,9 +807,10 @@ export class Joiner {
       ['skin', skins, 4],
     ] as const) {
       const all = new Float32Array(faces.length * each);
-      for (const [i, corner] of faces.entries())
-        for (let k = 0; k < each; k++) all[i * each + k] = from[corner * each + k] ?? 0;
-      geometry.setAttribute(name, new Float32BufferAttribute(all, each));
+      let to = 0;
+      for (const corner of faces)
+        for (let k = corner * each; k < (corner + 1) * each; k++) all[to++] = from[k] ?? 0;
+      geometry.setAttribute(name, new BufferAttribute(all, each));
     }
     geometry.computeBoundingSphere();
     return geometry;

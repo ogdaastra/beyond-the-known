@@ -1,16 +1,7 @@
 import { Matrix3, Matrix4, type BufferGeometry } from 'three';
+import { podInside, type Inside } from './cabin-passages';
 import { Forge } from './forge';
-import {
-  around,
-  Batch,
-  casing,
-  cover,
-  fill,
-  passage,
-  passageLamps,
-  strut,
-  type Parts,
-} from './habitat-models';
+import { around, Batch, casing, cover, passage, strut, type Parts } from './habitat-models';
 import { POD } from './habitat-shapes';
 import { showerFitting } from './shower';
 
@@ -26,8 +17,6 @@ const orange = 0xe8703a;
 
 /** The middle of the chamber. Its door is where every other airlock has one. */
 const middle = (POD.x0 + POD.x1) / 2;
-const shift = ([x, y, z]: Triple): Triple => [x + middle, y, z];
-
 /** Two finished parts as one, with the second set down somewhere else. */
 function join(
   a: BufferGeometry | undefined,
@@ -55,50 +44,27 @@ export const pumpLever = (): BufferGeometry =>
     .buildSmooth(0);
 
 /** One chamber that is airlock, shelter and store, and all that is fixed to its inside. */
-function chamber(): { hull: Forge; cabin: Forge; glow: Forge } {
-  const tube = passage((POD.x1 - POD.x0) / 2, 0);
-  const hull = new Forge().graft(tube.hull, shift);
-  const cabin = new Forge().graft(tube.cabin, shift);
-  const glow = new Forge(0);
-  for (const side of [-1, 1]) {
-    glow.box(0xffe2b4, [2.9, 0.03, 0.05], { at: [-0.7, 1.36, side * 0.985], grain: 0 });
-    cabin.tube(0x7a868c, 0.05, 0.05, 3.5, 8, {
-      at: [-0.6, 2.16, side * 0.8],
-      turn: [0, 0, Math.PI / 2],
-      grain: 0,
-    });
-  }
-  // The panel that works the pump, a net of rope and tools, and a drain under the door.
-  cabin.panel(0x52646e, [0.5, 0.62, 0.08], { at: [0.75, 1.32, 0.95], grain: 0 });
-  glow.box(0x8df1ff, [0.2, 0.12, 0.02], { at: [0.84, 1.45, 0.9], grain: 0 });
-  for (const [i, tint] of [0x86f3c8, 0xffdc97, 0xff8a5a].entries())
-    glow.box(tint, [0.04, 0.04, 0.02], { at: [0.78 + i * 0.07, 1.22, 0.9], grain: 0 });
-  for (let i = 0; i < 4; i++)
-    cabin.hoop([orange, 0x3f6076, 0xb98a3e, orange][i] ?? orange, 0.15 - i * 0.012, 0.022, 14, {
-      at: [-0.5 + i * 0.03, 1.5 - i * 0.02, -0.93 + i * 0.02],
-      grain: 0,
-    });
-  cabin.panel(0x3f6076, [0.46, 0.3, 0.16], { at: [-1.1, 1.52, -0.9], tip: 0x5a8098 });
-  cabin.box(dark, [0.9, 0.01, 0.9], { at: [0.7, 0.006, 0], grain: 0 });
-  for (let i = 0; i < 6; i++)
-    cabin.box(steel, [0.05, 0.02, 0.86], { at: [0.34 + i * 0.145, 0.014, 0], grain: 0 });
-  glow.box(0xffe2b4, [2.4, 0.03, 0.3], { at: [-0.7, 2.36, 0], grain: 0 });
-  showerFitting(cabin, 'pod');
-  return { hull, cabin, glow };
+interface Room {
+  readonly hull: Forge;
+  readonly inside: Inside;
+}
+function chamber(): Room {
+  const reach = (POD.x1 - POD.x0) / 2;
+  return {
+    hull: new Forge().graft(passage(reach, 0).hull, ([x, y, z]) => [x + middle, y, z]),
+    inside: podInside(reach, middle, (j) => {
+      showerFitting(j, 'pod');
+    }),
+  };
 }
 
 /** The same, finished. The far end is a wall with a window in it. */
-function closed({ hull, cabin, glow }: ReturnType<typeof chamber>): Parts {
+function closed({ hull, inside: { cabin, glow } }: Room): Parts {
   const end = cover();
   const back = new Matrix4().makeRotationY(Math.PI).setPosition(POD.x0, 0, 0);
-  const baked = cabin.bakeRoom(
-    passageLamps(1.9).map((lamp) => ({ ...lamp, at: shift(lamp.at) })),
-    fill,
-    { min: [-9, 0, -1], max: [9, 2.38, 1] },
-  );
   return {
     hull: join(hull.buildSmooth(0), end.hull, back),
-    cabin: join(baked, end.cabin, back),
+    cabin: join(cabin, end.cabin, back),
     glow: join(glow.build(0.001), end.glow, back),
     ...(end.glass && { glass: join(undefined, end.glass, back, 4) }),
   };
@@ -107,7 +73,8 @@ function closed({ hull, cabin, glow }: ReturnType<typeof chamber>): Parts {
 /** Light enough to be dropped anywhere that a pod can stand. */
 export function pod(): Parts {
   const room = chamber();
-  const { hull, glow } = room;
+  const { hull } = room;
+  const { glow } = room.inside;
   for (const x of [-2.2, -1.1, 0, 1])
     hull.loft(
       [
@@ -162,7 +129,8 @@ export const bellHub = [middle, 3.36, 0] as const;
 /** Cast in one piece round the same chamber, thick enough to be left at the bottom of everything. */
 export function bell(): Parts {
   const room = chamber();
-  const { hull, glow } = room;
+  const { hull } = room;
+  const { glow } = room.inside;
   const sides = 40;
   const point = (row: number, turn: number, grow = 0): Triple => {
     const [y, long, wide] = bellCurve[row] ?? bellCurve[0];

@@ -87,6 +87,12 @@ export const SLOPE = 1;
 export const STAIRS = 2;
 /** Enough for one room to stand clear of the roof of another. */
 export const STOREY = 4;
+/**
+ * The light switch to the right of a door, from inside a room whose wall is `wall` metres from its
+ * middle. Where the wall ends beside the door, it is on the frame.
+ */
+export const switchAt = (wall: number, on: 'wall' | 'frame'): readonly [number, number, number] =>
+  on === 'wall' ? [wall - 0.015, 1.32, DOOR_HALF + 0.21] : [wall - 0.055, 1.32, DOOR_HALF + 0.047];
 /** The hatch in the upper floor of a shaft. Its ladder stands along the +X edge. */
 export const HATCH = { x0: -0.74, x1: 0.28, half: 0.58 } as const;
 /** Colliders with a name like this can be climbed. */
