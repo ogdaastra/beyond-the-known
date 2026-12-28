@@ -9,9 +9,8 @@ test('the playable basin draws both gloves and the scanner', async ({ page }) =>
   const file = page.waitForResponse(
     (r) => r.url().includes('/field-kit-') && r.url().endsWith('.glb'),
   );
-  await page.goto('/');
-  expect((await file).ok()).toBe(true);
   await page.goto('/?debug');
+  expect((await file).ok()).toBe(true);
   const parts = () =>
     page.evaluate(async () => {
       const render = (window as Host).__BTK__?.render;

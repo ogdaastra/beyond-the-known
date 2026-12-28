@@ -1,29 +1,8 @@
 import { SYSTEM_ORDER, type GameServices, type GameSystem, type InputAction } from '../contracts';
 import type { PerfMonitor, Tape } from '../core';
 import { copyReport } from './performance-report';
+import { askForSpeedTest } from './speed-flag';
 import './speed-test.css';
-
-const ASKED = 'beyond-the-known-speed-test';
-
-/** Ask for a speed test in place of the title, the next time that this tab loads the game. */
-export function askForSpeedTest(preferences: object): void {
-  sessionStorage.setItem(ASKED, JSON.stringify(preferences));
-}
-
-export function forgetSpeedTest(): void {
-  sessionStorage.removeItem(ASKED);
-}
-
-/** The settings to test with, if somebody asked for one. Only once: after that the game is back. */
-export function speedTestAsked(): unknown {
-  try {
-    const asked = sessionStorage.getItem(ASKED);
-    forgetSpeedTest();
-    return asked === null ? null : (JSON.parse(asked) as unknown);
-  } catch {
-    return null;
-  }
-}
 
 interface Spot {
   readonly name: string;
@@ -42,7 +21,7 @@ export const SPOTS: readonly Spot[] = [
 /** Seconds for everything to load and grow, to stand still and to be on the way. */
 const [SETTLES, STANDS, GOES] = [8, 6, 16];
 /** How often to look, at most, whether all of it has grown. */
-const PATIENCE = 8;
+const PATIENCE = 15;
 /** How far the view goes to either side on the way, in radians, and seconds for there and back. */
 const [SWINGS, SWING] = [0.7, 8];
 /** What the player makes of a mouse that moves by one. */
@@ -223,8 +202,8 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
       await during(SETTLES);
       // On a slow computer there can still be more to come.
       for (let i = 0, before = 0; i < PATIENCE; i++) {
-        const { triangles } = render.stats();
-        if (triangles < 1.02 * before) break;
+        const { triangles, building } = render.stats();
+        if (triangles < 1.02 * before && !building) break;
         before = triangles;
         await during(2);
       }

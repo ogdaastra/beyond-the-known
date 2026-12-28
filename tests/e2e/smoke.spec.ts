@@ -1,4 +1,5 @@
 import { expect, test } from './play';
+import { enterGame } from '../enter-game';
 
 interface BootStatus {
   ready: boolean;
@@ -19,6 +20,7 @@ test('the production build boots, renders frames and logs no errors', async ({ p
   page.on('pageerror', (error) => errors.push(error.message));
 
   await page.goto('/');
+  await enterGame(page);
   await expect(page.locator('#game-canvas')).toBeVisible();
 
   await page.waitForFunction(() => {
@@ -63,7 +65,7 @@ test('loading is visible before the bundle and clears after the first draw', asy
     await gate;
     await route.continue();
   });
-  await page.goto('/', { waitUntil: 'commit' });
+  await page.goto('/?debug', { waitUntil: 'commit' });
   const progress = page.getByRole('progressbar', { name: 'Loading progress' });
   try {
     await expect(progress).toBeVisible();
@@ -85,7 +87,6 @@ test('loading is visible before the bundle and clears after the first draw', asy
   }
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 60000 });
   await expect(page.locator('html')).toHaveAttribute('data-loading-at-draw', 'true');
-  await expect(page.getByRole('button', { name: 'New game' })).toBeFocused();
 });
 
 test('a failed entry download offers a recovery message', async ({ page }) => {
@@ -93,4 +94,15 @@ test('a failed entry download offers a recovery message', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#loading')).toHaveCount(0);
   await expect(page.getByRole('alert')).toContainText('reload');
+});
+
+test('without the game the title still opens, and says that it could not download', async ({
+  page,
+}) => {
+  await page.route('**/assets/main-*.js', (route) => route.abort());
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(page.getByRole('alert')).toContainText('could not download');
+  await page.getByRole('button', { name: 'Back to the title' }).click();
+  await expect(page.getByRole('button', { name: 'New game' })).toBeFocused();
 });

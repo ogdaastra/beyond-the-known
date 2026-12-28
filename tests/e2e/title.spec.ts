@@ -1,5 +1,5 @@
 import { expect, test } from './play';
-import { enableOverlay, enterGame } from '../enter-game';
+import { enableOverlay, enterGame, enterLoaded } from '../enter-game';
 
 test('the title offers a protected restart and a playable checkpoint', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
@@ -12,7 +12,7 @@ test('the title offers a protected restart and a playable checkpoint', async ({ 
   await expect(landscape).toBeVisible();
   await landscape.evaluate(async (image: HTMLImageElement) => image.decode());
   expect(await landscape.boundingBox()).toMatchObject({ x: 0, y: 0, width: 640, height: 360 });
-  // Once the game is there, the beat runs through the same view.
+  // The film comes after the picture, and the beat runs through the same view.
   const film = page.locator('.title-film');
   await expect(film).toHaveAttribute('data-shown');
   expect(await film.boundingBox()).toMatchObject({ x: 0, y: 0, width: 640, height: 360 });
@@ -35,7 +35,7 @@ test('the title offers a protected restart and a playable checkpoint', async ({ 
   await page.reload();
   await start.click();
   await page.getByRole('button', { name: 'Replace save' }).click();
-  await page.getByRole('button', { name: 'Skip opening' }).click();
+  await enterLoaded(page);
   // The settings carry over, and the mouse looks about at once.
   await page.waitForFunction(() => !!document.pointerLockElement);
   await expect(page.locator('.control-hints')).toBeVisible();

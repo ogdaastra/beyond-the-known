@@ -93,15 +93,26 @@ export class Persistence implements PersistenceService {
   preview(slot: SaveSlotId, applySettings = true): Promise<SaveSlotSummary | undefined> {
     return this.queue(async () => {
       const json = await this.store.read(slot);
+      // Even one that cannot be read may be replaced, or taken away as a file.
+      this.revisions.set(slot, json);
       const saved = json === undefined ? undefined : parseEnvelope(JSON.parse(json));
       if (saved) {
         if (saved.slot !== slot) throw new Error('Wrong save slot');
         const settings = this.providers.get('settings');
         if (settings && applySettings) prepareRestore(saved, [settings])();
       }
-      this.revisions.set(slot, json);
       return saved && summarise(saved);
     });
+  }
+
+  /** The version of a save that a preview showed, for `pin` in the game that is loaded after it. */
+  seen(slot: SaveSlotId): string | undefined {
+    return this.revisions.get(slot);
+  }
+
+  /** Takes over what the title has shown. A new game replaces that version, and no newer one. */
+  pin(slot: SaveSlotId, seen: string | undefined): void {
+    this.revisions.set(slot, seen);
   }
 
   /** Called at the title before loading the previous world. Never delete then write. */

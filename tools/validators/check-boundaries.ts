@@ -5,7 +5,7 @@
  *  - src/core imports only contracts.
  *  - Feature modules (rendering, physics, world, ...) import contracts, core and themselves.
  *    They talk to each other through service interfaces and events, never directly.
- *  - src/main.ts (the composition root) may import anything.
+ *  - Files right in src/ (main.ts and front.ts, which put it all together) may import anything.
  *  - Rapier is confined to src/physics. Node built-ins are forbidden everywhere in src/.
  *  - Outside src/, modules may import from assets/ (e.g. `?raw` shaders); only main.ts reads content/
  *    (unit tests may load content/_mock/ fixtures).

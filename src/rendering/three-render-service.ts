@@ -22,6 +22,7 @@ import { createSigns } from './signs';
 import { createShutter } from './shutter';
 import { createResolutionGovernor } from './resolution';
 import { sendOnce } from './sent-once';
+import { createStandIns } from './stand-ins';
 import { GROWS, createSceneDetail, type Sea } from './scene-detail';
 import { createOpenSky, type AirChart } from './open-sky';
 import { bindBasinSky } from './basin-sky';
@@ -213,6 +214,12 @@ export function createThreeRenderService(
   let vision: Vision | null = null;
   /** Whether lists of settings go to the graphics card only when they have changed. */
   let thrifty = false;
+  // Each one that is built during play stops the picture for a moment on some graphics cards, so for
+  // now only whoever asks for them has them.
+  const standIns =
+    software || !new URLSearchParams(location.search).has('shorter')
+      ? undefined
+      : createStandIns(renderer);
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
   /** What is left out of the picture for now, to see how long that took. */
@@ -221,6 +228,7 @@ export function createThreeRenderService(
   const audit = createAudit(renderer, camera, (change) => {
     spared = change;
     frame?.spare(change?.smooth === false, change?.speck === true);
+    standIns?.use(!change?.whole);
     document.getElementById('ui-root')?.toggleAttribute('hidden', change?.bare === true);
     fit();
   });
@@ -750,6 +758,7 @@ export function createThreeRenderService(
         geometries: memory.geometries,
         textures: memory.textures,
         sharpness: resolution,
+        building: standIns?.pending ?? 0,
       };
     },
     measure: () => audit.start(),
@@ -884,6 +893,7 @@ export function createThreeRenderService(
       detail.advance();
       delivery.advance(renderer);
       thrifty ||= sendOnce(renderer);
+      standIns?.advance();
       if (sights.wanted)
         frame?.lend(renderer, (drawn) => {
           sights.take(renderer, drawn, camera.near, far, camera.fov);
@@ -957,6 +967,7 @@ export function createThreeRenderService(
       seaLight.dispose();
       water.dispose();
       drift.dispose();
+      standIns?.dispose();
       further.clear();
       atmosphere.dispose();
       resources.dispose();

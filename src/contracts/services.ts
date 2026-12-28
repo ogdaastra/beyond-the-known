@@ -86,6 +86,8 @@ export interface RenderStats {
   readonly textures: number;
   /** The share of its full width and height that the picture is drawn at, to keep its pace. */
   readonly sharpness: number;
+  /** Shorter shaders for what is in view that are not there yet. */
+  readonly building: number;
 }
 
 /**

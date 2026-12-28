@@ -1,3 +1,4 @@
+import { enterGame } from '../enter-game';
 import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 
@@ -96,5 +97,6 @@ test('orbit is explicitly debug-only', async ({ page }) => {
   await expect.poll(async () => (await camera()).x).not.toBe(x);
   await expect(page.locator('.interaction-prompt')).toHaveCount(0);
   await page.goto('/?orbit');
+  await enterGame(page);
   await expect(page.locator('.interaction-prompt')).toHaveCount(1);
 });

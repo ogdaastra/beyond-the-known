@@ -175,26 +175,31 @@ it('restarts with fresh sections and refuses to overwrite a newer checkpoint', a
   await service.startNew(slot);
   const saved = parseEnvelope(JSON.parse(await service.exportSlot(slot)));
   expect(saved.sections).toEqual({ player: { version: 1, data: 5 } });
-  const store = new Map([[slot, old]]);
+  const store = new Map<string, string>([[slot, old]]);
   const { Persistence } = await import('./persistence');
   const { checkRevision } = await import('./slot-store');
   const { bus, clock } = setup();
-  const tab = new Persistence(
-    { bus, clock, gameVersion: 'test' },
-    {
-      read: (key) => Promise.resolve(store.get(key)),
-      all: () => Promise.resolve([...store.values()]),
-      remove: () => Promise.resolve(),
-      write: (key, json, expected) => {
-        checkRevision(store.get(key), expected);
-        store.set(key, json);
-        return Promise.resolve();
-      },
+  const shared = {
+    read: (key: string) => Promise.resolve(store.get(key)),
+    all: () => Promise.resolve([...store.values()]),
+    remove: () => Promise.resolve(),
+    write: (key: string, json: string, expected?: string) => {
+      checkRevision(store.get(key), expected);
+      store.set(key, json);
+      return Promise.resolve();
     },
-  );
+  };
+  const tab = new Persistence({ bus, clock, gameVersion: 'test' }, shared);
   await tab.preview(slot);
   store.set(slot, JSON.stringify(saved));
   await expect(tab.startNew(slot)).rejects.toThrow(/another tab/);
+  // The game that is loaded after the title knows of the same version as the title did.
+  const game = new Persistence({ bus, clock, gameVersion: 'test' }, shared);
+  game.pin(slot, tab.seen(slot));
+  await expect(game.startNew(slot)).rejects.toThrow(/another tab/);
+  await tab.preview(slot);
+  game.pin(slot, tab.seen(slot));
+  await game.startNew(slot);
 });
 
 it('copies the selected snapshot once, protects occupied destinations and deletes independently', async () => {

@@ -2,7 +2,7 @@ import type { GameServices, Vec3 } from '../../src/contracts';
 import type { SimulationClock } from '../../src/core';
 import type { VesselSave } from '../../src/expedition/fleet';
 import type { OpenLife } from '../../src/wildlife';
-import { expect, test, type Locator, type Page } from './play';
+import { expect, test, type Frame, type Locator, type Page } from './play';
 import {
   drawLess,
   enter,
@@ -15,7 +15,7 @@ import {
   wall,
   type Host,
 } from './field';
-import { enterGame } from '../enter-game';
+import { enterGame, loadingGame } from '../enter-game';
 
 type Pad = Window & {
   __PAD__?: { buttons: { pressed: boolean; value: number }[]; axes: number[]; shaken: number };
@@ -52,7 +52,7 @@ const plugIn = (page: Page) =>
     (window as Pad).__PAD__ = pad;
     Object.defineProperty(navigator, 'getGamepads', { value: () => [pad] });
   });
-const hold = (page: Page, name: string, value = 1) =>
+const hold = (page: Page | Frame, name: string, value = 1) =>
   page.evaluate(
     async ([at, value]) => {
       const pad = (window as Pad).__PAD__;
@@ -73,7 +73,7 @@ const click = (page: Page, name: string) =>
     pad.buttons[at] = { pressed: false, value: 0 };
     for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
   }, BUTTONS.indexOf(name));
-const press = async (page: Page, ...names: string[]) => {
+const press = async (page: Page | Frame, ...names: string[]) => {
   for (const name of names) {
     await hold(page, name);
     await hold(page, name, 0);
@@ -652,7 +652,15 @@ test('a rewind takes a pilot and their Manta out of the ground', async ({ page }
   await expect(page.locator('.title-screen')).toContainText('Rewound 1 minute', { timeout: 60000 });
   await expect(page.getByRole('button', { name: 'Continue' })).toBeFocused();
   await press(page, 'A');
-  await page.locator('.title-screen').waitFor({ state: 'detached', timeout: 60000 });
+  // The game on the loading screen has a page of its own. What leads out of it opens nothing here.
+  await loadingGame(page).getByRole('button', { name: 'Your save is ready' }).waitFor();
+  const cover = page.frames().find((frame) => frame !== page.mainFrame());
+  if (!cover) throw new Error('Nothing to load by');
+  await hold(cover, 'Menu');
+  // Letting go goes in, and the page of that game is gone before it has drawn again.
+  await hold(cover, 'Menu', 0).catch(() => undefined);
+  await expect(page.locator('.title-screen, .cover')).toHaveCount(0);
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
   const { manta, pack } = await lies();
   expect(manta).toMatchObject({ piloted: true, hull: 1 });
   expect(Math.hypot(...[x, y, z].map((v, i) => v - (manta?.position[i] ?? 0)))).toBeLessThan(12);

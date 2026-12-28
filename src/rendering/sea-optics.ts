@@ -99,7 +99,7 @@ ${HUES.slice(1)
   }
   ${roomWater}
   vec3 seaHue(float depth) {
-    return depth < ${float(ROOM_HUES[0]?.[0] ?? 0)} ? seaOpenHue(depth) : seaHueInRoom(depth) * seaTint;
+    return !seaRooms || depth < ${float(ROOM_HUES[0]?.[0] ?? 0)} ? seaOpenHue(depth) : seaHueInRoom(depth) * seaTint;
   }
   const vec3 seaClear = ${vec3(CLEAR)};
   uniform vec3 seaEyeLoss;
@@ -114,7 +114,7 @@ ${HUES.slice(1)
     float glow = pow(toward, 5.0) * seaDirect * exp(-0.045 * depth);
     vec3 veil = seaHue(at) * seaHour(at) * (0.88 + 0.34 * max(ray.y, 0.0) + 0.5 * glow);
     // The waves go by out there in the water as well.
-    if (depth > 436.0 && depth < 570.0)
+    if (seaRooms && depth > 436.0 && depth < 570.0)
       for (float far = 16.0; far < 50.0; far += 32.0)
         veil += 0.17 * seaWaves(cameraPosition + ray * min(path, far), depth);
     return veil;
