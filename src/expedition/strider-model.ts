@@ -31,6 +31,9 @@ export interface StriderParts {
   /** Either of the two columns that it is steered with, standing on its pivot. */
   readonly column: BufferGeometry;
   readonly lever: BufferGeometry;
+  /** What moves under a hand: the drawer that is opened, and the light switch by the door. */
+  readonly drawer: BufferGeometry;
+  readonly rocker: BufferGeometry;
   /** Hangs from its own origin, and swings. */
   readonly lantern: BufferGeometry;
   readonly lanternGlow: BufferGeometry;
@@ -69,6 +72,11 @@ export const place = ([x, y, z]: Triple): Triple => [z, y, -x];
 /** The driver's eyes, and the places that hands reach for. */
 export const EYE = place([1.02, 1.8, 0]);
 export const COLUMN: Triple = [1.47, 1.26, 0.33];
+/** The drawer that opens when somebody looks into the hold, on the plan. */
+export const DRAWER: Triple = [-1.16 + 0.46, 1.32, -0.985];
+/** The switch of the lamps in the cabin, and the two pods beside the hood of the screen, on the plan. */
+export const ROCKER: Triple = [-2.36, 1.62, -0.6];
+export const PODS: Triple = [1.6, 1.39, 0.46];
 export const LEVER = place([0.42, 1.06, 0.98]);
 export const BUNK = place([-0.86, 1.08, 1.02]);
 export const LOCKER = place([-0.56, 1.2, -0.98]);
@@ -561,6 +569,22 @@ function cabin(): Forge {
         grain: 0,
       });
   }
+  // Beside the hood, a pod on either side with a switch on it that is really used.
+  for (const side of [-1, 1]) {
+    const [x, y, z] = PODS;
+    f.panel(slate, [0.1, 0.2, 0.15], { at: [x + 0.03, y - 0.1, z * side], grain: 0 }, 0.02);
+    f.panel(
+      seal,
+      [0.1, 0.02, 0.13],
+      { at: [x, y - 0.006, z * side], turn: [0, 0, 0.6], grain: 0 },
+      0.008,
+    );
+    f.tube(steel, 0.013, 0.016, 0.012, 12, {
+      at: [x, y + 0.006, z * side],
+      turn: [0, 0, 0.6],
+      grain: 0,
+    });
+  }
   // Things that live on a dashboard: a folded chart, and three stones somebody liked.
   f.box(0xe6dcc0, [0.26, 0.012, 0.36], { at: [1.86, 1.252, 0.72], turn: [0, 0.3, -0.1], grain: 0 });
   f.box(0x6fa0a6, [0.16, 0.014, 0.2], { at: [1.86, 1.254, 0.72], turn: [0, 0.3, -0.1], grain: 0 });
@@ -602,13 +626,9 @@ function cabin(): Forge {
     const x = -1.16 + i * 0.46;
     f.panel(0xa9a894, [0.43, 0.48, 0.24], { at: [x, 1.24, -1.09], tip: 0xc3c0aa, grain: 0 });
     for (const y of [1.08, 1.32]) {
-      f.panel(cream, [0.37, 0.2, 0.02], { at: [x, y, -0.985], tip: 0xd9d4be, grain: 0 });
-      f.box(seal, [0.12, 0.02, 0.025], { at: [x, y + 0.05, -0.975], grain: 0 });
+      // The one that opens is drawn by itself.
+      if (i !== 1 || y !== DRAWER[1]) front(f, [x, y, -0.985], i, y > 1.2);
     }
-    f.box([accent, 0x3f6076, 0x86a86a][i] ?? accent, [0.1, 0.04, 0.01], {
-      at: [x - 0.1, 1.27, -0.973],
-      grain: 0,
-    });
   }
   f.panel(0x3f6076, [0.42, 0.18, 0.22], { at: [0.06, 1.08, -1.08], tip: 0x5a8098 }, 0.03);
   f.box(seal, [0.03, 0.19, 0.23], { at: [0.06, 1.08, -1.08], grain: 0 });
@@ -628,7 +648,6 @@ function cabin(): Forge {
   f.hoop(seal, 0.2, 0.025, 20, { at: [-2.385, 1.42, -0.86], turn: [0, 1.571, 0], grain: 0 });
   // Switches by the door, a coat hook, and a notice nobody reads any more.
   f.panel(seal, [0.03, 0.26, 0.16], { at: [-2.385, 1.62, -0.6], grain: 0 }, 0.01);
-  f.box(cream, [0.025, 0.12, 0.05], { at: [-2.36, 1.62, -0.6], grain: 0 });
   f.box(0xe6dcc0, [0.008, 0.2, 0.15], { at: [-2.384, 1.98, 0.74], grain: 0 });
   for (let i = 0; i < 4; i++)
     f.box(0x6b7168, [0.01, 0.008, 0.1], { at: [-2.378, 2.04 - i * 0.03, 0.74], grain: 0 });
@@ -732,6 +751,26 @@ function arm(): Forge {
   f.tube(steel, 0.08, 0.08, 0.52, 12, { at: [-ARM, 0, 0], turn: [1.571, 0, 0], grain: 0 });
   bar(f, accent, [-ARM * 0.7, 0.05, 0.02], [-0.18, 0.4, 0.02], 0.07);
   return f;
+}
+
+/** The front of a drawer, with a bar to pull it by and a tab that says what is in it. */
+function front(f: Forge, [x, y, z]: Triple, i: number, tab: boolean): Forge {
+  f.panel(cream, [0.37, 0.2, 0.02], { at: [x, y, z], tip: 0xd9d4be, grain: 0 });
+  f.box(seal, [0.12, 0.02, 0.025], { at: [x, y + 0.05, z + 0.01], grain: 0 });
+  if (tab)
+    f.box([accent, 0x3f6076, 0x86a86a][i] ?? accent, [0.1, 0.04, 0.01], {
+      at: [x - 0.1, y - 0.05, z + 0.012],
+      grain: 0,
+    });
+  return f;
+}
+function drawer(): Forge {
+  const f = front(new Forge(), [0, 0, 0], 1, true);
+  f.box(0xa9a894, [0.34, 0.16, 0.2], { at: [0, 0, -0.105], grain: 0 });
+  return f;
+}
+function rocker(): Forge {
+  return new Forge().box(cream, [0.03, 0.12, 0.05], { grain: 0 });
 }
 
 function lever(): Forge {
@@ -912,6 +951,8 @@ function build(): StriderParts {
       })(),
     ),
     lever: face(hung(lever(), LEVER)),
+    drawer: face(hung(drawer(), DRAWER)),
+    rocker: face(hung(rocker(), ROCKER)),
     lantern: face(hung(lantern(), LANTERN)),
     lanternGlow: face(
       new Forge(0)

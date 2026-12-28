@@ -7,7 +7,19 @@ import {
 } from 'three';
 import type { Vec3 } from '../contracts';
 import { Forge } from './forge';
-import { COMPASS, DIALS, KEYS, mount, onShelf, SHELF } from './manta-mounts';
+import {
+  COMPASS,
+  DIALS,
+  HOOD,
+  KEY,
+  KEYS,
+  mount,
+  onShelf,
+  plateOf,
+  PRESSED,
+  SHELF,
+  TOGGLES,
+} from './manta-mounts';
 
 /** The room that there is, as the model of the hull makes it. */
 export interface CabinShape {
@@ -161,6 +173,16 @@ const corners = (g: Forge, wide: number, tall: number, z: number, radius = 0.006
   for (const x of sides) for (const y of sides) bolt(g, x * wide, y * tall, z, radius);
 };
 
+function keycap(p: Forge, i: number, at: Vec3): void {
+  block(p, i === 6 ? accent : i === 3 ? steel : cream, [0.044, 0.024, 0.014], at, 0.004);
+}
+/** One of the keys that go down, on its own pivot. */
+export const keyOf = (action: keyof typeof PRESSED): Forge => {
+  const f = new Forge(0);
+  keycap(f, PRESSED[action], [0, 0, 0]);
+  return f;
+};
+
 /**
  * Everything in the cabin that is not its lining, its console or its seat. `f` is what is lit and
  * `g` what shines. All of it goes into the batches of the cabin, so it adds nothing to draw.
@@ -194,19 +216,14 @@ function dash(f: Forge): void {
   });
   fixed(f, KEYS, (p) => {
     block(p, seal, [0.46, 0.058, 0.04], [0, 0, -0.012], 0.0096);
-    for (const [i, x] of between(-0.186, 0.186, 7).entries())
-      block(
-        p,
-        i === 6 ? accent : i === 3 ? steel : cream,
-        [0.044, 0.024, 0.014],
-        [x, -0.007, 0.012],
-        0.004,
-      );
+    // Those that a pilot presses are drawn apart.
+    for (let i = 0; i < 7; i++)
+      if (i !== PRESSED.scan && i !== PRESSED.quiet)
+        keycap(p, i, [KEY.first + i * KEY.every, KEY.y, KEY.z]);
   });
 
   // The hood blows warm air at the glass, or that would mist over.
-  const hood = mount([0.92, 0.337, 0], [0.2, 0.98, 0], [1, 0, 0]);
-  fixed(f, hood, (p) => {
+  fixed(f, HOOD, (p) => {
     for (const x of sides) {
       block(p, deep, [0.25, 0.09, 0.008], [x * 0.2, 0.115, 0.002], 0.0024);
       for (const y of between(0.082, 0.148, 5))
@@ -220,7 +237,18 @@ function dash(f: Forge): void {
       for (const u of sides)
         for (const v of sides) bolt(p, x * 0.225 + u * 0.082, -0.05 + v * 0.052, 0.008);
     }
+    // A switch on each lid, between two guards.
+    for (const [x, y] of Object.values(TOGGLES)) {
+      block(p, seal, [0.066, 0.056, 0.01], [x, y, 0.008], 0.003);
+      p.tube(steel, 0.0105, 0.0125, 0.01, 10, { at: [x, y, 0.016], turn: [1.571, 0, 0], grain: 0 });
+      for (const u of sides)
+        p.box(steel, [0.004, 0.046, 0.026], { at: [x + u * 0.026, y, 0.02], grain: 0 });
+    }
   });
+  for (const at of Object.values(TOGGLES))
+    fixed(f, plateOf(at), (p) => {
+      block(p, seal, [0.06, 0.017, 0.016], [0, 0, 0.0025], 0.003);
+    });
   // The bowl of the compass. Its card is in there by itself, because that stays level.
   const [x, y] = COMPASS.at;
   f.tube(seal, 0.034, 0.046, 0.016, 16, { at: [x, y - 0.03, 0], grain: 0 });

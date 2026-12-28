@@ -8,6 +8,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { facing, level, still } from '../core/grasps';
 import { ControlBank } from './control-bank';
 import type { InteractionSystem } from './interaction-system';
 import type { PuzzleBinding } from './puzzle-save';
@@ -78,7 +79,14 @@ export class StruckBars implements GameSystem {
         () => {
           physics.removeCollider(handle);
         },
-        this.interactions.register(target, 'use', undefined, () => ({ text: `Strike ${name}` })),
+        this.interactions.register(
+          target,
+          'use',
+          undefined,
+          () => ({ text: `Strike ${name}` }),
+          // The flat of the hand, and off it again at once.
+          (spot, eye) => ({ way: 'lay', holds: 0.04, at: still(facing(spot, level(spot, eye))) }),
+        ),
       );
     });
     this.cleanup.push(

@@ -1725,6 +1725,7 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
     frame.flat = !this.live(vessel);
     // One that is left alone keeps a light on, as long as it has something to burn.
     frame.lights = vessel.lights && mine && this.inside;
+    frame.keeps = mine && !!this.course;
     frame.screws = motion.screws;
     frame.thrust = motion.thrust;
     frame.rudder = motion.rudder;
@@ -1817,19 +1818,27 @@ export class Horizons extends Cab<Ship> implements GameSystem, AirPocket {
         this.asked = false;
       }
       if (this.wheel) {
-        if (input.wasPressed('lamp')) {
-          vessel.lights = !vessel.lights;
-          this.cue('helm_switch');
-        }
-        if (input.wasPressed('use_equipment')) this.keep(!this.course);
-        if (input.wasPressed('horn')) {
-          this.horn = HORN;
-          this.sing('ship_horn');
-        }
+        const still = this.yard.still() || this.wheel === 'deck';
+        if (input.wasPressed('lamp'))
+          this.atHand.send(() => {
+            vessel.lights = !vessel.lights;
+            this.cue('helm_switch');
+          }, still);
+        if (input.wasPressed('use_equipment'))
+          this.atHand.send(() => {
+            this.keep(!this.course);
+          }, still);
+        if (input.wasPressed('horn'))
+          this.atHand.send(() => {
+            ship.view.toot();
+            this.horn = HORN;
+            this.sing('ship_horn');
+          }, still);
+        this.atHand.step(dt);
         const way = Number(input.isDown('move_forward')) - Number(input.isDown('move_back'));
         if (this.telegraph.step(dt, way)) this.cue('helm_switch');
         if (way) this.moved = SHOWN;
-      }
+      } else this.atHand.drop();
       this.caution(vessel, ship, dt);
       this.reword(vessel, ship);
     }

@@ -178,6 +178,11 @@ export class MovingRoom {
     return [this.base[0] + x, this.base[1] + y, this.base[2] + z];
   }
 
+  /** A point of the room that stands still, in the frame of the vehicle that this is the inside of. */
+  within([x, y, z]: Vec3): Vec3 {
+    return [x - this.base[0], y - this.base[1], z - this.base[2]];
+  }
+
   /** Turns a look into the world into one at the room that stands still, for whatever it meets. */
   aim(frame: Frame, origin: Triple, direction: Triple): void {
     const { out } = this;

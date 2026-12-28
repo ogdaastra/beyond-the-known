@@ -87,3 +87,32 @@ it('draws nothing where there is nothing', () => {
   around.aim({ middle: Math.PI, half: 0.8 });
   expect(around.count).toBe(0);
 });
+
+it('leaves out from either end only what is lost, and puts it back', () => {
+  const around = new Around(new BoxGeometry(), new MeshBasicMaterial(), 4);
+  const high = ({ x }: Vector3) => (x > 0 ? 20 : -20);
+  around.begin(0, 0);
+  spots.forEach((at, i) => {
+    const far = Math.hypot(at.x, at.z);
+    if (far < 9) return;
+    const wide = Math.asin(1 / far);
+    around.take(rows, null, i, 1, bearing(at.x, at.z), wide, [high(at) - 1, high(at) + 1, far - 1]);
+  });
+  around.settle();
+  for (let middle = 0; middle < 7; middle += 0.5) {
+    around.aim({ middle, half: 0.9 });
+    const before = drawn(around);
+    const back = around.trim(0, 3, (foot, _head, near) => foot > 0 && near > 2);
+    const kept = new Set(drawn(around));
+    const gone = before.filter((one) => !kept.has(one));
+    // Three metres to the side, some of it may be nearer than it was.
+    for (const spot of spots)
+      if (gone.includes(key(spot))) {
+        expect(spot.x).toBeGreaterThan(0);
+        expect(Math.hypot(spot.x, spot.z)).toBeGreaterThan(6);
+      }
+    if (Math.abs(middle - 1.5) < 0.1) expect(gone.length).toBeGreaterThan(before.length / 2);
+    back?.();
+    expect(drawn(around)).toEqual(before);
+  }
+});

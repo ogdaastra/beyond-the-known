@@ -2239,6 +2239,7 @@ async function boot(): Promise<void> {
         };
       },
     });
+    interaction.hand = (grasp) => kitInHand.use(grasp);
     hands = kitInHand;
     const handPrints = new HandPrints({ palms: () => kitInHand.feels, digits });
     persistence.register(handPrints.prints.saveProvider());

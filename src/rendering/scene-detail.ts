@@ -1,4 +1,5 @@
 import {
+  Box3,
   DynamicDrawUsage,
   InstancedBufferAttribute,
   InstancedMesh,
@@ -14,7 +15,8 @@ import {
   type Object3D,
   type PerspectiveCamera,
 } from 'three';
-import type { Part, QualityPreset } from '../contracts';
+import type { Lows, Part, QualityPreset } from '../contracts';
+import { createBehindLand } from './behind-land';
 import { drawInParts, type PartRun } from './parts';
 import { drawStrewn, levelsIn } from './strewn';
 import {
@@ -50,6 +52,20 @@ export interface Sea {
   readonly sight: number;
   /** Metres in the air at which haze has closed over the surface. */
   readonly haze: number;
+  /**
+   * How steeply up an eye under water has to look to see anything through the surface, as a tangent.
+   * Anywhere less steep it is a mirror. 0 if it cannot be told.
+   */
+  readonly window: number;
+}
+
+/** Many things that lie all the way round, and can leave out those that nobody sees. */
+interface Ring {
+  trim(
+    x: number,
+    z: number,
+    lost: (foot: number, head: number, near: number) => boolean,
+  ): (() => void) | null;
 }
 
 interface Shapes {
@@ -66,6 +82,8 @@ export const SPECK = 'speck';
 /** How many times further than others its simpler shapes may stray, for what is rough or grown. */
 export const LOOSE = 'loose';
 const FEW = 4;
+/** Metres that something may lean out of the box it stands in, in a current or the wind. */
+const SWAY = 0.3;
 /** Strewn batches to put in order for one drawing. The others wait their turn. */
 const STREWN_AT_ONCE = 3;
 /** Simplifying is done between frames during play, for no longer than this. */
@@ -101,15 +119,23 @@ export function createSceneDetail(preset: QualityPreset) {
   /** Shapes that somebody keeps changing. */
   const restless = new WeakMap<BufferGeometry, number>();
   const made = new Set<BufferGeometry>();
+  const boxes = new WeakMap<
+    object,
+    { readonly box: Box3 | null; readonly version: number; readonly changes: number }
+  >();
   const hooks = new WeakMap<Object3D, () => void>();
   const ours = new WeakSet<Object3D>();
   const swapped: { mesh: Mesh; geometry: BufferGeometry }[] = [];
   const parted: { whole(): void }[] = [];
+  const rings = new Set<Ring>();
+  const trimmed: (() => void)[] = [];
   let spare = 0;
   const sphere = new Sphere();
+  const box = new Box3();
   const matrix = new Matrix4();
   const point = new Vector3();
   const at = new Vector3();
+  const land = createBehindLand();
 
   function build(geometry: BufferGeometry) {
     waiting.delete(geometry);
@@ -155,11 +181,29 @@ export function createSceneDetail(preset: QualityPreset) {
     return shapes.get(geometry)?.levels ?? [];
   }
 
-  /** Whether the sea hides a ball of this size completely. */
-  function drowned(x: number, y: number, z: number, radius: number, far: number) {
+  /**
+   * Whether an eye under water has the mirror of the surface in front of what stands over it, which
+   * lies between two heights and no nearer than this.
+   */
+  function mirrored(foot: number, head: number, near: number) {
+    // An eye in a lake above it has another surface over it.
+    if (!sea?.window || mirror || near <= 0 || ey >= sea.level) return false;
+    return foot > sea.level + 0.1 && head - ey < sea.window * near;
+  }
+
+  /** Whether the sea hides a ball of this size completely. `tall` is as in `land.hides`. */
+  function drowned(
+    x: number,
+    y: number,
+    z: number,
+    radius: number,
+    far: number,
+    tall = radius,
+  ): boolean {
     if (!sea) return false;
     const over = sea.level - (y + radius);
     if (mirror) return over > 0;
+    if (mirrored(y - tall, y + tall, Math.hypot(x - ex, z - ez) - radius)) return true;
     if (far < 40) return false;
     if (sea.depth > 0) {
       // Of the way to whatever stands out of the water, only the part below the surface counts.
@@ -183,10 +227,52 @@ export function createSceneDetail(preset: QualityPreset) {
     return chosen;
   }
 
+  /** Whether it shows even with something in front of it, as the glow round a find does. */
+  const through = ({ material }: Mesh) =>
+    Array.isArray(material) ? material.some((one) => !one.depthTest) : !material.depthTest;
+
   const still = (mesh: Mesh) =>
     mesh.onBeforeRender === Mesh.prototype.onBeforeRender &&
     !Array.isArray(mesh.material) &&
     !(mesh.material instanceof ShaderMaterial);
+
+  /** The box round a mesh, or round all that it stands for. Null for what keeps changing. */
+  function boxOf(mesh: Mesh): Box3 | null {
+    const { geometry } = mesh;
+    const many = mesh instanceof InstancedMesh ? (mesh as InstancedMesh) : null;
+    const list = many ? many.instanceMatrix : geometry.attributes['position'];
+    if (!list || !('version' in list) || !still(mesh)) return null;
+    const holder = many ?? geometry;
+    const known = boxes.get(holder);
+    if (known && (!known.box || known.version === list.version)) return known.box;
+    // What is moved about says so with every change, and is not worth this each time.
+    const changes = known ? known.changes + 1 : 0;
+    let made: Box3 | null = null;
+    if (changes < 4) {
+      holder.computeBoundingBox();
+      made = holder.boundingBox?.clone() ?? null;
+    }
+    boxes.set(holder, { box: made, version: list.version, changes });
+    return made;
+  }
+
+  /** Whether land hides the mesh whose ball is in `sphere`. Most things are less tall than that. */
+  function behind(mesh: Mesh, radius: number) {
+    const { x, y, z } = sphere.center;
+    if (land.hides(x, y, z, radius)) return true;
+    // Without anything in the way of its foot there is no need to look closer.
+    if (!land.hides(x, y, z, radius, -radius)) return false;
+    const own = boxOf(mesh);
+    if (!own) return false;
+    const { min, max } = box.copy(own).applyMatrix4(mesh.matrixWorld);
+    const [mx, my, mz] = [(min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + max.z) / 2];
+    const wide = Math.hypot(max.x - min.x, max.z - min.z) / 2,
+      tall = (max.y - min.y) / 2;
+    // A ball that is larger than it has to be leaves room for something. So does this.
+    const room =
+      SWAY + Math.max(0, radius + Math.hypot(mx - x, my - y, mz - z) - Math.hypot(wide, tall));
+    return land.hides(mx, my, mz, wide + room, tall + room);
+  }
 
   function swap(mesh: Mesh, geometry: BufferGeometry) {
     swapped.push({ mesh, geometry: mesh.geometry });
@@ -211,6 +297,7 @@ export function createSceneDetail(preset: QualityPreset) {
       // An animal's skin says for itself how well it shows through the water.
       if (!('limb' in geometry.attributes) && drowned(center.x, center.y, center.z, radius, far))
         return false;
+      if (behind(mesh, radius) && !through(mesh)) return false;
       const distance = far - radius;
       if (distance > 0 && still(mesh)) {
         const levels = levelsOf(geometry);
@@ -240,13 +327,14 @@ export function createSceneDetail(preset: QualityPreset) {
       const { center } = sphere;
       const scale = sphere.radius / whole.radius;
       let shown = 0;
-      parts.forEach(({ center: middle, radius, finest, simpler }, n) => {
+      parts.forEach(({ center: middle, radius, tall = radius, finest, simpler }, n) => {
         center.set(middle[0], middle[1], middle[2]).applyMatrix4(mesh.matrixWorld);
         sphere.radius = radius * scale;
         if (!frustum.intersectsSphere(sphere)) return;
         const far = Math.hypot(center.x - ex, center.y - ey, center.z - ez);
         if (far > sphere.radius && sphere.radius * pixels < now.speck * far) return;
-        if (drowned(center.x, center.y, center.z, sphere.radius, far)) return;
+        if (drowned(center.x, center.y, center.z, sphere.radius, far, tall * scale)) return;
+        if (land.hides(center.x, center.y, center.z, sphere.radius, tall * scale)) return;
         const run = runs[shown++];
         if (!run) return;
         const near = far - sphere.radius;
@@ -397,6 +485,8 @@ export function createSceneDetail(preset: QualityPreset) {
       const { center, radius } = sphere;
       const far = Math.hypot(center.x - ex, center.y - ey, center.z - ez);
       if (drowned(center.x, center.y, center.z, radius, far)) return false;
+      const seen = through(mesh);
+      if (!seen && behind(mesh, radius)) return false;
       const near = Math.max(0.01, far - radius);
       const speck = now.speck * ((mesh.userData[SPECK] as number | undefined) ?? 1);
       if (strewn) {
@@ -419,6 +509,7 @@ export function createSceneDetail(preset: QualityPreset) {
         if (!frustum.intersectsSphere(sphere)) continue;
         const reach = Math.hypot(x - ex, y - ey, z - ez);
         if (size * pixels < speck * reach || drowned(x, y, z, size, reach)) continue;
+        if (!seen && land.hides(x, y, z, size)) continue;
         const level = pick(levels, size / ball.radius, loose * Math.max(0.01, reach - size));
         const batch = batchFor(level + (mirror ? 16 : 0), levels[level - 1]?.geometry ?? geometry);
         put(batch, i);
@@ -448,13 +539,40 @@ export function createSceneDetail(preset: QualityPreset) {
     hooks.set(mesh, release);
   }
 
+  /** Find out what the land hides from here, as wide as the view is. */
+  function lookRound({ matrixWorld: { elements: e }, projectionMatrix }: PerspectiveCamera) {
+    const wide = 1 / projectionMatrix.elements[0],
+      high = 1 / projectionMatrix.elements[5];
+    const heading = Math.atan2(-e[10], -e[8]);
+    // With straight up or straight down in view there is some of every direction in it.
+    const pole = Math.abs(e[9]);
+    let half = Math.abs(e[1]) <= wide * pole && Math.abs(e[5]) <= high * pole ? Math.PI : 0;
+    // Otherwise it goes furthest round in one of its corners.
+    for (const right of [-wide, wide])
+      for (const up of [-high, high]) {
+        const turn =
+          Math.atan2(right * e[2] + up * e[6] - e[10], right * e[0] + up * e[4] - e[8]) - heading;
+        half = Math.max(half, Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))));
+      }
+    land.look(ex, ey, ez, heading, half, 1 / pixels);
+  }
+
   return {
     register(object: Object3D) {
       if (!(object instanceof Mesh) || object instanceof SkinnedMesh) return;
+      if ('trim' in object) rings.add(object as unknown as Ring);
       if (ours.has(object) || hooks.has(object) || !object.frustumCulled) return;
       const parts = (object as Mesh).geometry.userData['parts'] as readonly Part[] | undefined;
-      if (parts) registerParts(object as Mesh, parts);
-      else if (object instanceof InstancedMesh) {
+      if (parts) {
+        registerParts(object as Mesh, parts);
+        const lows = (object as Mesh).geometry.userData['lows'] as Promise<Lows> | undefined;
+        void lows?.then((known) => {
+          if (!hooks.has(object)) return;
+          object.updateWorldMatrix(true, false);
+          const { elements } = object.matrixWorld;
+          land.add(object, elements[12], elements[14], known);
+        });
+      } else if (object instanceof InstancedMesh) {
         const { geometry, instanceMatrix } = object as InstancedMesh;
         if (instanceMatrix.count >= FEW && triangles(geometry) * instanceMatrix.count >= WORTHWHILE)
           registerInstances(object as InstancedMesh);
@@ -463,6 +581,8 @@ export function createSceneDetail(preset: QualityPreset) {
     remove(object: Object3D) {
       hooks.get(object)?.();
       hooks.delete(object);
+      land.remove(object);
+      rings.delete(object as unknown as Ring);
     },
     setQuality(next: QualityPreset) {
       limits = LIMITS[next];
@@ -480,13 +600,27 @@ export function createSceneDetail(preset: QualityPreset) {
       pixels = (height / 2) * camera.projectionMatrix.elements[5];
       at.set(ex, ey, ez);
       spare = STREWN_AT_ONCE;
+      if (reflection) land.rest();
+      else lookRound(camera);
+      if (reflection || !sea) return;
+      const { depth, level, sight } = sea;
+      if (depth > 0)
+        for (const ring of rings) {
+          const back = ring.trim(
+            ex,
+            ez,
+            (foot, head, near) => mirrored(foot, head, near) || (head < level && near > sight),
+          );
+          if (back) trimmed.push(back);
+        }
     },
     /** Give back every shape and count that was changed for the drawing. */
     end() {
       eye = undefined;
       for (const { mesh, geometry } of swapped) mesh.geometry = geometry;
       for (const drawing of parted) drawing.whole();
-      swapped.length = parted.length = 0;
+      for (const back of trimmed) back();
+      swapped.length = parted.length = trimmed.length = 0;
     },
     /** Make some of the simpler shapes that the last drawings asked for. */
     advance(budget = BUDGET_MS) {

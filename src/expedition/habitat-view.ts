@@ -19,7 +19,7 @@ import {
   type Material,
   type Object3D,
 } from 'three';
-import type { Vec3 } from '../contracts';
+import type { Grasp, Vec3 } from '../contracts';
 import type { Airlock } from './airlock';
 import type { Charging } from './charger-model';
 import { sprout } from './cabin-fittings';
@@ -472,6 +472,14 @@ export class HomeView {
     showers.instanceMatrix.needsUpdate = true;
   }
 
+  /** What a hand goes to there: the switch closest to a place in the world, or a lever on a wall. */
+  switchBy([x, y, z]: Vec3): Grasp | null {
+    return this.dressing.switchBy(this.root.worldToLocal(new Vector3(x, y, z)));
+  }
+  lever(piece: Piece, kind: 'dock' | 'pump'): Grasp {
+    return this.dressing.lever(piece, kind);
+  }
+
   /** Something inside was changed by hand. The walls are as they were. */
   dress(): void {
     this.dressing.rebuild(this.pieces);
@@ -810,7 +818,11 @@ export class HomeView {
     this.lamps.color.copy(this.lamp).multiplyScalar(pulse);
     if (this.beams) this.beams.visible = state.glow === 'steady' && !dim;
 
-    this.dressing.update(dt, { ...state, now: elapsed });
+    this.dressing.update(dt, {
+      ...state,
+      now: elapsed,
+      wet: (piece) => state.lock(piece)?.shutting === 'inner',
+    });
     this.figures.update(dt, elapsed, {
       lit: state.glow === 'steady',
       still: state.still,

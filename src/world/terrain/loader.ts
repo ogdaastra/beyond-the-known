@@ -1,4 +1,5 @@
 import type { Chunk } from '../chunk-grid';
+import type { Lows } from '../../contracts';
 import type { TerrainTile } from './tile-file';
 
 export interface TileRequest {
@@ -6,8 +7,13 @@ export interface TileRequest {
   readonly url: string;
   readonly coarse: boolean;
 }
+/** Land that has gone again, so nobody asks any more what it hides. */
+export interface TileGone {
+  readonly gone: number;
+}
 export type TileReply =
   | { readonly id: number; readonly tile: TerrainTile }
+  | { readonly id: number; readonly lows: Lows }
   | { readonly id: number; readonly error: string };
 
 interface Pending {
@@ -21,16 +27,28 @@ export class TileLoader {
     type: 'module',
   });
   private readonly pending = new Map<number, Pending>();
+  /** Land that is there already. What it hides is told later. */
+  private readonly untold = new Map<number, (lows: Lows) => void>();
+  private readonly ids = new WeakMap<TerrainTile, number>();
   private next = 0;
   private closed: Error | null = null;
 
   /** Everything to be loaded for a square: the land, and any that lies under it. */
   constructor(private readonly tileUrls: (chunk: Chunk) => readonly string[]) {
     this.worker.onmessage = ({ data }: MessageEvent<TileReply>) => {
+      if ('lows' in data) {
+        this.untold.get(data.id)?.(data.lows);
+        this.untold.delete(data.id);
+        return;
+      }
       const waiting = this.pending.get(data.id);
       this.pending.delete(data.id);
-      if ('tile' in data) waiting?.resolve(data.tile);
-      else waiting?.reject(new Error(data.error));
+      if ('tile' in data) {
+        const lows = new Promise<Lows>((tell) => this.untold.set(data.id, tell));
+        const tile = { ...data.tile, lows };
+        this.ids.set(tile, data.id);
+        waiting?.resolve(tile);
+      } else waiting?.reject(new Error(data.error));
     };
     this.worker.onerror = (event) => {
       this.close(new Error(event.message));
@@ -60,6 +78,13 @@ export class TileLoader {
     });
   }
 
+  /** Call this once the land has been taken away. */
+  forget(tile: TerrainTile): void {
+    const gone = this.ids.get(tile);
+    if (gone !== undefined && this.untold.delete(gone))
+      this.worker.postMessage({ gone } satisfies TileGone);
+  }
+
   dispose(): void {
     this.close(new Error('Terrain loader closed'));
   }
@@ -69,5 +94,6 @@ export class TileLoader {
     this.worker.terminate();
     for (const { reject } of this.pending.values()) reject(this.closed);
     this.pending.clear();
+    this.untold.clear();
   }
 }
