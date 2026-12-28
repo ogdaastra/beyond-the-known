@@ -16,16 +16,8 @@ import { thrown } from './at-hand';
 import { dockLamp, dockLever, leverAt, leverTab, leverTurn, SWITCHED } from './dock-switch';
 import { Forge } from './forge';
 import { blossom, houseplant, lampShade, weave } from './cabin-pieces';
-import {
-  dishAt,
-  greens,
-  greensAt,
-  holoLight,
-  lampPool,
-  shaft,
-  showAt,
-  trialAt,
-} from './habitat-furniture';
+import { dishAt, greensAt, holoLight, lampPool, shaft, showAt, trialAt } from './habitat-furniture';
+import { greens } from './cabin-kitchen';
 import type { Swinging } from './chime-swing';
 import { HOOP, pipes } from './chime-swing';
 import { chimeDisc, chimePipe } from './habitat-chime';

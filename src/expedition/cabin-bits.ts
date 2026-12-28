@@ -1,10 +1,11 @@
 import type { BufferGeometry } from 'three';
-import type { Lamp } from './forge';
+import type { Forge, Lamp } from './forge';
 import {
   dice,
   type Joiner,
   made,
   rounded,
+  TAU,
   through,
   type Air,
   type Look,
@@ -81,6 +82,23 @@ export const onFloor = (j: Joiner, ...lamps: Lamp[]): BufferGeometry =>
 /** For what is lit elsewhere, or shines by itself: its colours as they are. */
 export const unlit = (j: Joiner): BufferGeometry =>
   j.bake([], { over: 0xffffff, under: 0xffffff, near: 0.001 });
+
+/** A flat ring of light that looks up. */
+export function halo(
+  g: Forge,
+  tint: number,
+  [from, to]: Pair,
+  [x, y, z]: Triple,
+  sides = 40,
+): void {
+  const at = (i: number, r: number): Triple => [
+    x + cos((i / sides) * TAU) * r,
+    y,
+    z - sin((i / sides) * TAU) * r,
+  ];
+  for (let i = 0; i < sides; i++)
+    g.quad(at(i, from), at(i, to), at(i + 1, to), at(i + 1, from), [tint]);
+}
 
 /** A handle that stands off a door on two feet, `long` from end to end along Y, towards +X. */
 export function grip(
