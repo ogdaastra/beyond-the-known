@@ -9,8 +9,10 @@ import type { Launch } from './ui/launch';
 /** The files of the game did not arrive, or are no longer there because a newer build is. */
 const LOST = 'The game could not download. Check your connection and try again.';
 
+// The build of the title. The game puts its own state here once it is started.
 window.__BTK_STATUS__ = {
-  ...{ ready: false, error: null, version: '', contentSet: null, frames: 0 },
+  ...{ ready: false, error: null, contentSet: null, frames: 0 },
+  version: `${__APP_VERSION__}+${__APP_COMMIT__}`,
 };
 
 function fail(words: string): void {
