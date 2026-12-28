@@ -1,6 +1,5 @@
 import {
   AddEquation,
-  Color,
   CustomBlending,
   DoubleSide,
   MathUtils,
@@ -9,6 +8,7 @@ import {
   OneMinusDstColorFactor,
   PerspectiveCamera,
   PlaneGeometry,
+  Quaternion,
   Scene,
   ShaderMaterial,
   Vector3,
@@ -22,7 +22,9 @@ import {
   type GameSystem,
   type OwnEyes,
   type RenderService,
+  type Vec3,
 } from '../contracts';
+import { glareOf } from '../rendering/eyelids';
 import { faceCorner, faceLight, Lids, OwnFace } from './own-face';
 
 /** Metres from their eyes to the glass, and to where their eyes seem to be behind it. */
@@ -39,6 +41,21 @@ const [COMES, GOES] = [0.07, 0.45];
 /** How far somebody closes their eyes against a light. */
 const SQUINT = 0.2;
 
+/** Seconds between two looks at whether anything stands before the light, and how far those go. */
+const LOOKS = 0.12;
+const SHADE = 260;
+/** Metres of sea after which a third of the sun is left. */
+const MURK = 6;
+/** How much of a lamp the day takes away. */
+const PALE = 0.8;
+
+/** Which way the sun is. From under water it stands higher than it does. */
+function sunFrom([x, y, z]: Vec3, wet: boolean): Vec3 {
+  if (!wet) return [x, y, z];
+  const [a, b] = [x / 1.33, z / 1.33];
+  return [a, Math.sign(y) * Math.sqrt(1 - a * a - b * b), b];
+}
+
 /** The pane of the mask, as far as it matters here. */
 export interface WornPane {
   readonly mesh: Mesh;
@@ -47,7 +64,8 @@ export interface WornPane {
 
 /**
  * Their own eyes, on the inside of the glass of their mask. They are always there, and only show when
- * something bright shines into their face and it is dark behind the glass.
+ * a light shines straight into them: a lamp that points at them, or the sun when they look into it.
+ * Darkness alone, their own lamp and whatever only glows do nothing.
  */
 export class MaskEyes implements GameSystem {
   readonly id = 'mask-eyes';
@@ -55,16 +73,21 @@ export class MaskEyes implements GameSystem {
   private readonly face = new OwnFace();
   private readonly lids = new Lids();
   private render: RenderService | null = null;
-  private clock: GameServices['clock'] | null = null;
+  private services: GameServices | null = null;
+  /** Where the light comes from, in the world, and whether nothing stands before it. */
+  private readonly towards = new Vector3();
+  private clear = false;
+  private lookIn = 0;
+  /** Metres of sea over their eyes. */
+  private deep = 0;
   private strength = 0;
   private readonly uniforms = {
     image: { value: null as Texture | null },
     strength: { value: 0 },
   };
   private readonly way = { value: new Vector3(0, 0, -1) };
-  private readonly colour = { value: new Color() };
   private readonly look = new ShaderMaterial({
-    uniforms: { way: this.way, colour: this.colour, shut: this.lids.shut, map: this.face.map },
+    uniforms: { way: this.way, shut: this.lids.shut, map: this.face.map },
     side: DoubleSide,
     toneMapped: false,
     vertexShader: `
@@ -76,7 +99,7 @@ export class MaskEyes implements GameSystem {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.0);
       }`,
     fragmentShader: `
-      uniform vec3 way, colour;
+      uniform vec3 way;
       varying vec3 at, out_;
       ${faceLight}
       void main() {
@@ -85,7 +108,7 @@ export class MaskEyes implements GameSystem {
         vec3 paint = painted();
         vec3 n = normalize(out_) * (gl_FrontFacing ? 1.0 : -1.0);
         vec3 eye = normalize(cameraPosition - at);
-        gl_FragColor = vec4(sqrt((0.05 * paint + 2.4 * under(paint, n, eye, way)) * colour), 1.0);
+        gl_FragColor = vec4(sqrt((0.05 * paint + 2.4 * under(paint, n, eye, way)) * vec3(1.0, 0.95, 0.88)), 1.0);
       }`,
   });
   private readonly film = new ShaderMaterial({
@@ -153,7 +176,7 @@ export class MaskEyes implements GameSystem {
       0.5,
     ),
     image: this.uniforms.image,
-    light: { level: 0, way: new Vector3(0, 0, -1), colour: new Color() },
+    light: { level: 0, from: new Vector3() },
     shown: false as boolean,
   } satisfies OwnEyes;
   private built: BufferGeometry | null = null;
@@ -170,9 +193,9 @@ export class MaskEyes implements GameSystem {
     this.sheet.visible = this.sheet.frustumCulled = false;
   }
 
-  init({ render, clock }: GameServices): void {
-    this.render = render;
-    this.clock = clock;
+  init(services: GameServices): void {
+    this.services = services;
+    this.render = services.render;
     const lens = this.pane()?.mesh;
     if (!lens) return;
     // It lies on the glass and goes where that goes, under whatever is wet on it.
@@ -182,7 +205,7 @@ export class MaskEyes implements GameSystem {
   }
 
   update(dt: number): void {
-    const { render, face, eyes, sheet, uniforms } = this;
+    const { render, services, face, eyes, sheet, uniforms } = this;
     if (!render?.setOwnEyes) return;
     const worn = this.pane()?.worn ?? 0;
     if (worn > 0.5) face.ask(render.assets);
@@ -193,23 +216,66 @@ export class MaskEyes implements GameSystem {
       this.root.add(head);
     }
     render.setOwnEyes(this.built && worn > 0.5 ? eyes : null);
-    if (this.clock?.paused) return;
-    const { level, way, colour } = eyes.light;
+    if (!services || services.clock.paused) return;
     const fear = MathUtils.clamp(this.fear(), 0, 1);
     this.lids.update(dt, fear);
+    const level = worn > 0.5 ? this.lit(dt, services) * MathUtils.smoothstep(worn, 0.5, 1) : 0;
     const { shut } = this.lids;
     shut.value += SQUINT * level * (1 - fear) * (1 - Math.max(0, shut.value));
-    const wants = level * MathUtils.smoothstep(worn, 0.5, 1);
-    const quick = 1 - Math.exp(-dt / (wants > this.strength ? COMES : GOES));
-    this.strength += (wants - this.strength) * quick;
     if (level > 0) {
-      const first = this.strength < 0.02 ? 1 : 1 - Math.exp(-dt / 0.12);
+      const { quaternion } = services.render.camera;
+      AIM.copy(this.towards).applyQuaternion(TURN.copy(quaternion).invert());
       // From the side more than it is, because all of what they see is in front of them.
-      this.way.value.lerp(AIM.set(1.7 * way.x, 1.7 * way.y + 0.12, way.z), first).normalize();
-      this.colour.value.lerp(colour, first);
+      AIM.set(1.7 * AIM.x, 1.7 * AIM.y + 0.12, AIM.z);
+      const first = this.strength < 0.02 ? 1 : 1 - Math.exp(-dt / 0.12);
+      this.way.value.lerp(AIM, first).normalize();
     }
+    const quick = 1 - Math.exp(-dt / (level > this.strength ? COMES : GOES));
+    this.strength += (level - this.strength) * quick;
     eyes.shown = sheet.visible = this.strength > 0.01 && !!this.built;
     uniforms.strength.value = FAINT * this.strength;
+  }
+
+  /** How much light gets straight into their eyes, from 0 to 1. `towards` is where it comes from. */
+  private lit(dt: number, { render, physics, world, sky }: GameServices): number {
+    const { towards } = this;
+    const { light } = this.eyes;
+    const { x, y, z } = render.camera.position;
+    const eye: Vec3 = [x, y, z];
+    const daylight = sky?.daylight ?? 1;
+    let level = light.level * (1 - PALE * daylight);
+    light.level = 0;
+    this.lookIn -= dt;
+    const looks = this.lookIn <= 0;
+    if (looks) this.deep = world.sampleWater(eye).depth;
+    let far = SHADE;
+    if (level > 0) {
+      towards.copy(light.from).sub(render.camera.position);
+      // The lamp is a part of something solid, whose shape for this is a good deal rounder than it is.
+      far = Math.max(0.1, towards.length() - 1.4);
+      towards.normalize();
+    }
+    if (sky) {
+      const sun = sunFrom(sky.sun, this.deep > 0);
+      const look = render.camera.getWorldDirection(AIM).toArray();
+      const { cloud } = sky;
+      const glare = glareOf(look, { sun, daylight, cloud }) * Math.exp(-this.deep / MURK);
+      if (glare > level) {
+        level = glare;
+        far = SHADE;
+        towards.fromArray(sun);
+      }
+    }
+    if (level < 0.01) {
+      // The next light is looked at the moment it comes.
+      this.lookIn = 0;
+      return 0;
+    }
+    if (looks) {
+      this.lookIn = LOOKS;
+      this.clear = !physics.raycast(eye, towards.toArray(), far, ['terrain', 'static', 'built']);
+    }
+    return this.clear ? level : 0;
   }
 
   dispose(): void {
@@ -219,7 +285,8 @@ export class MaskEyes implements GameSystem {
     this.film.dispose();
     this.look.dispose();
     this.face.dispose();
-    this.render = null;
+    this.render = this.services = null;
   }
 }
 const AIM = new Vector3();
+const TURN = new Quaternion();
