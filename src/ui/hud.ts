@@ -34,8 +34,21 @@ export function createHudSystem(options: HudOptions): GameSystem {
 
   let services: GameServices | null = null;
   let sinceRefresh = DEBUG_REFRESH_SECONDS;
+  /** What the last look at the whole view found, and where it is. */
+  let measured = 'F8: stand still for 15 s to find what is slow';
+
+  const measure = async () => {
+    const report = services?.render.measure?.();
+    if (!report) return;
+    measured = 'Measuring. Stand still…';
+    measured = await report;
+  };
 
   const onKey = (event: KeyboardEvent): void => {
+    if (event.code === 'F8' && !debug.hidden && !event.repeat) {
+      event.preventDefault();
+      void measure();
+    }
     if (event.code === 'F3') {
       event.preventDefault();
       if (event.repeat) return;
@@ -44,6 +57,7 @@ export function createHudSystem(options: HudOptions): GameSystem {
         return;
       }
       debug.hidden = !debug.hidden;
+      if (!debug.hidden) options.perf.watch();
       manual.hidden = true;
       status.textContent = '';
       sinceRefresh = DEBUG_REFRESH_SECONDS;
@@ -72,12 +86,19 @@ export function createHudSystem(options: HudOptions): GameSystem {
         .slice(0, 6)
         .map(([id, ms]) => `  ${id.padEnd(20)} ${ms.toFixed(2)} ms`)
         .join('\n');
+      const causes = Object.entries(perf.late.causes)
+        .slice(0, 5)
+        .map(([id, times]) => `${id} ${times}`)
+        .join(', ');
       readout.textContent = [
         `Beyond the Known ${options.version}`,
         `fps ${perf.fps.toFixed(0)}  frame ${perf.frameMsAvg.toFixed(1)} ms  p95 ${perf.frameMsP95.toFixed(1)} ms`,
         `cpu ${perf.cpuMsAvg.toFixed(2)} ms  draws ${render.drawCalls}  tris ${render.triangles}`,
-        `quality ${services.render.quality.preset}`,
+        `quality ${services.render.quality.preset}  picture ${(100 * render.sharpness).toFixed(0)} %`,
         systems,
+        `late frames in ${perf.late.seconds.toFixed(0)} s: ${causes || 'none'}`,
+        ...(causes ? [`  the longest took ${perf.late.worst.toFixed(0)} ms`] : []),
+        measured,
       ].join('\n');
     },
     dispose() {

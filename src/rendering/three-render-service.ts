@@ -62,6 +62,7 @@ import { roomHands, roomShare } from './deep-rooms';
 import { clearSight } from './sea-optics';
 import { settle } from './settle';
 import { drawsInSoftware, surfaceShows, transparentOrder } from './sea-view';
+import { createAudit, type Change } from './audit';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 import { createDaylight, SkyLook } from './daylight';
 import { PlaceLight } from './place-light';
@@ -148,6 +149,7 @@ export interface ThreeRenderService extends RenderService {
    * little as the view turns. `hull` is how a cabin around the player lies, which turns with them.
    */
   sweep(on: boolean, hull: Quaternion | null, dt: number): void;
+  readonly audit: ReturnType<typeof createAudit>;
   /** Report how long the last frame took, so that the resolution can follow. */
   pace(seconds: number): void;
   render(): void;
@@ -213,6 +215,14 @@ export function createThreeRenderService(
   let thrifty = false;
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
+  /** What is left out of the picture for now, to see how long that took. */
+  let spared: Change | null = null;
+  const audit = createAudit(renderer, camera, (change) => {
+    spared = change;
+    frame?.spare(change?.smooth === false, change?.speck === true);
+    document.getElementById('ui-root')?.toggleAttribute('hidden', change?.bare === true);
+    fit();
+  });
   const delivery = createDelivery();
   const arrivals = createArrivals();
   const openSky = createOpenSky();
@@ -317,7 +327,9 @@ export function createThreeRenderService(
   function fit() {
     if (!frame) return;
     const pixels = Math.max(1, canvas.width * canvas.height);
-    resolution = Math.min(1, Math.sqrt(MOST_PIXELS[quality.preset] / pixels)) * governor.scale;
+    resolution =
+      Math.min(1, Math.sqrt(MOST_PIXELS[quality.preset] / pixels)) *
+      (spared ? (spared.scale ?? 1) : governor.scale);
   }
   const resize = (): void => {
     const width = canvas.clientWidth || window.innerWidth;
@@ -736,8 +748,11 @@ export function createThreeRenderService(
         triangles: render.triangles,
         geometries: memory.geometries,
         textures: memory.textures,
+        sharpness: resolution,
       };
     },
+    measure: () => audit.start(),
+    audit,
     render() {
       if ((window.devicePixelRatio || 1) !== lastDpr) resize();
       if (vision) {
@@ -901,7 +916,8 @@ export function createThreeRenderService(
     },
     pace(seconds) {
       // Whatever they dream says nothing about how long the world takes.
-      if (frame && !vision && governor.feed(seconds)) fit();
+      if (audit.running) audit.feed(seconds);
+      else if (frame && !vision && governor.feed(seconds)) fit();
     },
     resize,
     dispose() {
@@ -1026,7 +1042,9 @@ export function createRenderSystem(
       service.pace(dt);
       if (!clock?.paused) service.advanceWeather(dt);
       service.sweep(blur() && !reducedMotion, hull(), dt);
+      service.audit.before();
       service.render();
+      service.audit.after();
     },
     dispose: () => {
       offShelter?.();

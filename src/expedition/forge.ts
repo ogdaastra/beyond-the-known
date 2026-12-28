@@ -187,9 +187,11 @@ export class Forge {
 
   private triangle(points: readonly Triple[], tints: readonly number[]): void {
     const colour = new Color();
+    let last = -1;
     for (const [i, point] of points.entries()) {
       this.positions.push(...point);
-      colour.set(tints[i] ?? 0xffffff);
+      const tint = tints[i] ?? 0xffffff;
+      if (tint !== last) colour.set((last = tint));
       this.colours.push(colour.r, colour.g, colour.b);
     }
   }
@@ -198,6 +200,11 @@ export class Forge {
     const [ta = 0, tb = ta, tc = ta, td = ta] = tints;
     this.triangle([a, b, c], [ta, tb, tc]);
     this.triangle([a, c, d], [ta, tc, td]);
+    return this;
+  }
+
+  face(a: Triple, b: Triple, c: Triple, tint: number): this {
+    this.triangle([a, b, c], [tint, tint, tint]);
     return this;
   }
 

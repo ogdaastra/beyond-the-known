@@ -32,6 +32,7 @@ import { nameplate } from './nameplate';
 import { FACE } from './headgear';
 import { BODY, BUMPER, LAMPS, RADIUS, Strider, type Pose, type Wheel } from './strider';
 import { Course, type Ending } from './strider-course';
+import { releaseStrider } from './strider-model';
 import {
   AISLE,
   BESIDE,
@@ -46,11 +47,10 @@ import {
   DOORWAY,
   place,
   OUTSIDE,
-  releaseStrider,
   solids,
   SWITCH,
   THRESHOLD,
-} from './strider-model';
+} from './strider-plan';
 import type { RoverReadings } from './strider-screen';
 import { StriderPaint, StriderView } from './strider-view';
 import { SurfaceWake } from './surface-wake';
