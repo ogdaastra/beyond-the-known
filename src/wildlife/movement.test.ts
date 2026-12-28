@@ -175,7 +175,10 @@ describe('an animal that swims', () => {
 });
 
 describe('what flies and drifts', () => {
-  const land = { floor: () => null, clear: () => true, visitor, time: 0, dark: 1 };
+  const land = {
+    ...{ floor: () => null, clear: () => true, visitor, around: nobody, lamps: [] },
+    ...{ time: 0, dark: 1 },
+  };
 
   it('leans in towards the middle of a turn', () => {
     for (const way of [1, -1]) {

@@ -17,6 +17,8 @@ export interface Change {
   readonly without?: readonly Kind[];
   /** Everything with its whole shader, also the sums that come to nothing here. */
   readonly whole?: boolean;
+  /** The picture as it was drawn, without the light that is spread over it at the end. */
+  readonly raw?: boolean;
   /** No words, panes and menus over the picture. The browser lays those on by itself. */
   readonly bare?: boolean;
 }
@@ -34,6 +36,7 @@ const PARTS: readonly (readonly [string, Change])[] = [
   ['nothing', { without: ['land', 'plants', 'sky', 'seeThrough', 'rest'] }],
   ['no panes over it', { bare: true }],
   ['whole shaders', { whole: true }],
+  ['no soft light', { raw: true }],
   ['everything again', {}],
 ];
 

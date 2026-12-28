@@ -3,7 +3,6 @@
   "id": "ruins_phase_drifter",
   "name": "Bobbin",
   "regions": ["submerged_ruins"],
-  "model": "models/creatures/phase-drifter.glb",
   "scanDiscovery": "ruins_phase_drifters",
   "spoilerTier": 1
 }

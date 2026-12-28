@@ -9,12 +9,15 @@ import {
   ShaderMaterial,
   Vector2,
   Vector3,
+  Vector4,
   type Camera,
   type Texture,
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
+import type { Mood } from './mood';
 import type { Drawn } from './room-water';
+import { createSoftLight, type Rays } from './soft-light';
 import { picture } from './sea-view';
 
 /** How many looks at every pixel smooth its edges. */
@@ -101,28 +104,61 @@ export function createFrame() {
   const held = { value: false };
   /** Lines of the picture for each one of 1080. */
   const grain = { value: 1 };
-  const material = new ShaderMaterial({
-    uniforms: { image, texel, crisp, reel, trail, trails, eye, marks, marked, held, grain },
-    depthTest: false,
-    depthWrite: false,
-    toneMapped: false,
-    vertexShader: `
+  /** What bright things give to what is next to them, and how bright it is round every point. */
+  const spread = { value: null as Texture | null };
+  const lit = { value: false };
+  /** Relief, glow, colour and depth: see `mood.ts`. */
+  const mood = { value: new Vector4() };
+  const light = createSoftLight();
+  let wanted: { readonly mood: Mood; readonly rays: Rays } | null = null;
+  /**
+   * With `whole` it knows everything that eyes can do to a picture. That takes many times the sums,
+   * and a graphics card makes room for all of them even while none is asked for. So most of the time
+   * the short one is used.
+   */
+  const pass = (whole: boolean) =>
+    new ShaderMaterial({
+      defines: whole ? { WHOLE: '' } : {},
+      uniforms: {
+        image,
+        texel,
+        crisp,
+        reel,
+        trail,
+        trails,
+        eye,
+        marks,
+        marked,
+        held,
+        grain,
+        spread,
+        lit,
+        mood,
+      },
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+      vertexShader: `
       uniform mat3 trail;
       varying vec2 at;
       varying vec3 was;
       void main() { at = position.xy * 0.5 + 0.5; was = trail * vec3(at, 1.0); gl_Position = vec4(position.xy, 0.0, 1.0); }`,
-    // Gives edges back the contrast that enlarging takes from them, without going past the
-    // brightest and darkest of what is already there.
-    fragmentShader: `
+      // Gives edges back the contrast that enlarging takes from them, without going past the
+      // brightest and darkest of what is already there.
+      fragmentShader: `
       varying vec2 at;
       varying vec3 was;
-      uniform bool trails;
-      uniform sampler2D image;
+      uniform sampler2D image, spread;
       uniform vec2 texel;
       uniform float crisp;
+      uniform bool lit, held;
+      uniform vec4 mood;
+      #ifdef WHOLE
+      uniform bool trails;
       uniform vec3 reel;
+      #endif
       uniform vec3 eye; // Without colours in the dark, narrowed by fear, and set on the hand.
-      uniform bool held;
+      #ifdef WHOLE
       uniform float grain;
       uniform sampler2D marks;
       uniform bool marked;
@@ -132,8 +168,13 @@ export function createFrame() {
         hue = mix(hue, vec3(0.96, 0.42, 0.16), smoothstep(0.32, 0.56, mark));
         return mix(hue, vec3(0.52, 0.92, 0.42), smoothstep(0.58, 0.86, mark));
       }
+      #endif
       void main() {
         vec3 here;
+        float sharp = crisp;
+        // A number of its own for every point of the screen, without any clumps.
+        float speck = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        #ifdef WHOLE
         float still = 1.0;
         vec2 rimAt = (at - 0.5) * vec2(1.85, 1.7);
         // Wide open in the middle, and further out than wide.
@@ -177,7 +218,20 @@ export function createFrame() {
           still = max(own.a, 1.0 - min(1.0, length(way / texel) / 3.0));
         } else here = texture2D(image, at).rgb;
         // Fear sharpens what they stare at.
-        float sharp = (crisp + 0.3 * max(0.0, eye.y - 2.0 * rim)) * still * (1.0 - min(1.0, reel.x * 5.0));
+        sharp = (crisp + 0.3 * max(0.0, eye.y - 2.0 * rim)) * still * (1.0 - min(1.0, reel.x * 5.0));
+        #else
+        vec4 drawn = texture2D(image, at);
+        float own = held ? drawn.a : 0.0;
+        here = drawn.rgb;
+        #endif
+        if (lit) {
+          // Dark water has fewer shades on a screen than it needs, and shows them as rings. Where two
+          // places on either side are the same but for one shade, it is such a ring and no edge.
+          vec2 by = texel * (3.0 + 13.0 * speck) * vec2(cos(speck * 43.0), sin(speck * 43.0));
+          vec3 beside = 0.5 * (texture2D(image, at + by).rgb + texture2D(image, at - by).rgb);
+          vec3 off = abs(beside - here);
+          if (max(off.r, max(off.g, off.b)) < 0.0047) here = beside;
+        }
         if (sharp > 0.0) {
           vec3 n = texture2D(image, at + vec2(0.0, texel.y)).rgb;
           vec3 s = texture2D(image, at - vec2(0.0, texel.y)).rgb;
@@ -187,12 +241,25 @@ export function createFrame() {
           vec3 high = max(here, max(max(n, s), max(e, w)));
           here = clamp(here + sharp * (4.0 * here - n - s - e - w), low, high);
         }
+        if (lit) {
+          vec4 round = texture2D(spread, at);
+          float bright = dot(here, vec3(0.3, 0.59, 0.11));
+          here *= 1.0 + mood.x * clamp(bright - round.a, -0.26, 0.12);
+          // There is next to no air before what is held, so nothing can shine in front of it.
+          round.rgb *= 1.0 - 0.75 * own;
+          // What is bright already gets hardly any more, so that foam and cloud keep their shapes.
+          here = sqrt(here * here + round.rgb * mood.y * (1.0 - bright) * (1.0 - 0.4 * bright));
+          here = mix(vec3(dot(here, vec3(0.3, 0.59, 0.11))), here, mood.z);
+          here = clamp(here, 0.0, 1.0);
+          here = mix(here, here * here * (3.0 - 2.0 * here), mood.w);
+        }
         if (eye.x > 0.0) {
           // What sees in the dark knows no colours, and hardly any red. A lamp brings them back.
           float light = dot(here, vec3(0.3, 0.59, 0.11));
           float dim = dot(here, vec3(0.1, 0.56, 0.34));
           here = mix(here, dim * vec3(0.84, 0.98, 1.14), 0.86 * eye.x * (1.0 - smoothstep(0.14, 0.44, light)));
         }
+        #ifdef WHOLE
         if (rim > 0.0) here *= 1.0 - 0.62 * rim;
         if (marked) {
           vec2 found = texture2D(marks, at).rg;
@@ -202,14 +269,17 @@ export function createFrame() {
           vec3 hue = markHue(mark);
           here = here * mix(vec3(1.0), 0.16 + 0.62 * hue, shows) + hue * shows * 0.2;
         }
+        #endif
+        if (lit) here += (speck - 0.5) / 255.0;
         gl_FragColor = vec4(here, 1.0);
       }`,
-  });
+    });
   const triangle = new BufferGeometry().setAttribute(
     'position',
     new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3),
   );
-  const sheet = new Mesh(triangle, material);
+  const [full, short] = [pass(true), pass(false)];
+  const sheet = new Mesh(triangle, short);
   sheet.frustumCulled = false;
   const scene = new Scene();
   scene.add(sheet);
@@ -332,7 +402,7 @@ export function createFrame() {
       sheet.material = cut.material;
       renderer.setRenderTarget(into);
       renderer.render(scene, camera);
-      sheet.material = material;
+      sheet.material = short;
       info.autoReset = autoReset;
       renderer.autoClear = autoClear;
       this.resume(renderer);
@@ -365,8 +435,8 @@ export function createFrame() {
       target.samples = samples;
     },
     /**
-     * Lay one more picture over what is finished. `prepare` gets all of that as it was, sharp and
-     * soft, with the distances of whatever was drawn last.
+     * Lay one more picture over what has been drawn. `prepare` gets all of that as it was, sharp and
+     * soft, with the distances of whatever was drawn last. Those stay for what is drawn next.
      */
     overlay(
       renderer: WebGLRenderer,
@@ -406,6 +476,30 @@ export function createFrame() {
       eyes.set(least(rods), least(fear), least(near));
       kept = next;
     },
+    /** What the light does here, or null to leave the picture as it was drawn. */
+    light(next: Mood | null, rays: Rays = { x: 0, y: 0, power: 0 }) {
+      wanted = next && next.relief + next.glow > 0.004 ? { mood: next, rays } : null;
+    },
+    /** Have everything that `show` may need built, while nobody is waiting for a frame. */
+    warm(renderer: WebGLRenderer) {
+      const blank = picture(false);
+      renderer.initRenderTarget(blank);
+      const before = renderer.getRenderTarget();
+      light.spread(renderer, blank.texture, 1.6, 1, 0, false, { x: 0, y: 0, power: 0 });
+      const into = picture(false);
+      image.value = blank.texture;
+      const reset = renderer.info.autoReset;
+      renderer.info.autoReset = false;
+      for (const material of [full, short]) {
+        sheet.material = material;
+        renderer.setRenderTarget(into);
+        renderer.render(scene, camera);
+      }
+      renderer.info.autoReset = reset;
+      renderer.setRenderTarget(before);
+      blank.dispose();
+      into.dispose();
+    },
     /** The finished picture as it was drawn, before any eye has seen it. */
     get picture(): Texture | null {
       return target?.texture ?? null;
@@ -421,7 +515,24 @@ export function createFrame() {
       marked.value = !!kept;
       held.value = apart;
       grain.value = target.height / 1080;
+      lit.value = !!wanted;
+      if (wanted) {
+        const { relief, glow, from, far, colour, depth } = wanted.mood;
+        mood.value.set(relief, glow, colour, depth);
+        const { width, height } = target;
+        spread.value = light.spread(
+          renderer,
+          target.texture,
+          width / height,
+          from,
+          far,
+          apart,
+          wanted.rays,
+        );
+      }
       image.value = target.texture;
+      const strange = !!smear || marked.value || reels.x > 0 || eyes.y > 0 || eyes.z > 0;
+      sheet.material = strange ? full : short;
       renderer.setRenderTarget(null);
       const reset = renderer.info.autoReset;
       renderer.info.autoReset = false;
@@ -430,7 +541,8 @@ export function createFrame() {
       reel.value.x = 0;
       eye.value.set(0, 0, 0);
       marked.value = false;
-      held.value = trails.value = false;
+      held.value = trails.value = lit.value = false;
+      sheet.material = short;
     },
     dispose() {
       target?.dispose();
@@ -439,7 +551,9 @@ export function createFrame() {
       whole?.dispose();
       soft.dispose();
       triangle.dispose();
-      material.dispose();
+      full.dispose();
+      short.dispose();
+      light.dispose();
     },
   };
 }

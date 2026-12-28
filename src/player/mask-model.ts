@@ -18,6 +18,11 @@ import { bump } from './skin';
 
 /** Metres from the eyes to the glass, and half of the width and the height of its window. */
 export const GLASS = { away: 0.078, half: [0.0752, 0.0424] } as const;
+/**
+ * Close to the eyes the rim has no sharp edge. It comes in from the first of these to the second,
+ * counted in millimetres out from the window, which is `size` of them from its middle.
+ */
+export const RIM = { soft: [-1.9, 5.4], size: 46 } as const;
 /** Where the hose goes in, on the right cheek, and the way that it comes out of there. */
 export const PORT = {
   at: [0.084, -0.044, -0.082],
@@ -357,7 +362,13 @@ export function maskHose(): BufferGeometry {
   return pile.build();
 }
 
-/** The glass. `uv` goes from -1 to 1 over the window, whatever its shape is. */
+/** How far the glass goes on behind the soft edge of the rim, for as long as anything shows through it. */
+const REACH = 1.02 * (1 + RIM.soft[1] / RIM.size);
+
+/**
+ * The glass. `uv` goes from -1 to 1 over the window, whatever its shape is, and a little further
+ * behind the rim, so that what is on the glass never ends before the view does.
+ */
 export function maskLens(): BufferGeometry {
   const [across, down] = [20, 12];
   const at: number[] = [];
@@ -371,8 +382,9 @@ export function maskLens(): BufferGeometry {
       const most = Math.max(Math.abs(x), Math.abs(y), 1e-6);
       const long = (Math.abs(x / most) ** 4.4 + Math.abs(y / most) ** 4.4) ** (1 / 4.4) || 1;
       const [px, py] = [x / long, y / long];
-      at.push(px * a, py * b, -GLASS.away - 0.0008);
-      uv.push(px, py);
+      const [gx, gy] = [px * GLASS.half[0] * REACH, py * GLASS.half[1] * REACH];
+      at.push(gx, gy, -GLASS.away - 0.0008);
+      uv.push(gx / a, gy / b);
       if (i < across && j < down) {
         const n = j * (across + 1) + i;
         index.push(n, n + 1, n + across + 1, n + 1, n + across + 2, n + across + 1);

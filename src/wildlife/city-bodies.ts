@@ -1,7 +1,9 @@
 import { DoubleSide, type BufferGeometry, type MeshStandardMaterial } from 'three';
 import type { CreatureHabit } from '../contracts';
+import { thin } from './deep-bodies';
 import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
 import type { Look } from './herd';
+import { lamp } from './lamp-body';
 import { hide, paces, wings, type Frame } from './skin';
 
 /** The ways of living that belong to one built place. */
@@ -10,11 +12,9 @@ export type CityHabit = Extract<
   'crosses_courts' | 'climbs_stone' | 'grazes_in_line' | 'rides_warm_air' | 'circles_at_night'
 >;
 
-type Triple = readonly [number, number, number];
 const ring = (z: number, half: number, low: number, high: number, square = 2): Ring => ({
   ...{ z, half, low, high, square },
 });
-const TURN = Math.PI * 2;
 /** In `limb.y`: a neck and head that can be let down. */
 const NECK = 10;
 
@@ -389,46 +389,67 @@ const soar: Frame = {
 
 function glider(): BufferGeometry {
   const flesh = new Flesh().loft(
-    [
-      ring(0.3, 0.008, -0.008, 0.008),
-      ring(0.22, 0.03, -0.022, 0.024),
-      ring(0.06, 0.036, -0.026, 0.03),
-      ring(-0.14, 0.02, -0.014, 0.018),
-      ring(-0.3, 0.006, -0.004, 0.006),
-    ],
-    10,
-    (_x, _y, _z, around) => [around > 0 ? 0xa58a92 : 0xe9dcd8],
+    flowing(
+      [
+        ring(0.345, 0.002, -0.004, 0.001),
+        ring(0.336, 0.017, -0.017, 0.01),
+        ring(0.305, 0.031, -0.026, 0.025),
+        ring(0.262, 0.028, -0.022, 0.026),
+        ring(0.215, 0.026, -0.022, 0.024),
+        ring(0.1, 0.041, -0.03, 0.034),
+        ring(-0.04, 0.035, -0.026, 0.03),
+        ring(-0.18, 0.018, -0.014, 0.017),
+        ring(-0.3, 0.007, -0.005, 0.007),
+      ],
+      0.02,
+    ),
+    16,
+    (x, y, z, around) => {
+      const back = dye(0xe9dcd8, 0x8d6f7c, soft(around, -0.25, 0.55));
+      // A dark cap, and a small mouth that turns up.
+      const cap = soft(z, 0.235, 0.275) * soft(around, 0.2, 0.75);
+      const mouth = bump(y, -0.006 + 6 * x * x, 0.003) * soft(z, 0.31, 0.325);
+      const bar =
+        0.4 * soft(Math.sin(z * 58), 0.3, 0.9) * soft(around, 0.1, 0.7) * soft(z, 0.2, 0.12);
+      return [dye(dye(back, 0x4d3a4a, Math.max(cap, bar)), 0x3a2630, 0.85 * mouth)];
+    },
   );
-  const rows = 16;
+  flesh.eye([0.025, 0.004, 0.297], 0.0105, 0xa58a92, 0xf0b070, 0.2, { round: 12 });
+  const rows = 26;
   for (const side of [-1, 1])
     flesh.sheet(
       Array.from({ length: rows + 1 }, (_, n) => {
-        const t = n / rows;
+        // The rows lie closer together at the tip, where the outline comes round.
+        const t = Math.sin((n / rows) * Math.PI * 0.5);
         // Nearly round from above, like the key of a tree.
         const deep = Math.sqrt(Math.max(0, 1 - t ** 2.4));
         return {
           lead: [side * (0.02 + 0.8 * t), 0.004, 0.02 + 0.24 * deep - 0.1 * t] as const,
-          trail: [side * (0.02 + 0.8 * t), 0, -0.02 - 0.36 * deep - 0.1 * t] as const,
+          trail: [side * (0.02 + 0.8 * t), 0, 0.02 - 0.4 * deep - 0.1 * t] as const,
           along: Math.max(0.03, t),
         };
       }),
-      5,
+      10,
       (along, chord) => {
-        const edge = chord < 0.08 || chord > 0.92 || along > 0.95;
-        return [edge ? 0xe7a88a : 0xeadfdc, edge ? 0.7 : 0.42];
+        const edge = Math.max(soft(Math.abs(chord - 0.5), 0.36, 0.48), soft(along, 0.93, 0.985));
+        return [dye(0xeadfdc, 0xe7a88a, edge), 0.42 + 0.28 * edge];
       },
     );
-  flesh.fin({
-    root: [
-      [0.012, 0, -0.26],
-      [-0.012, 0, -0.26],
-    ],
-    tip: [
-      [0.03, 0, -0.78],
-      [-0.03, 0, -0.78],
-    ],
-    ...{ thick: 0.006, steps: 7, tint: 0xe7a88a, edge: 0xfff0e2, glow: 0.4, beat: 6 },
-  });
+  // A long tail that is thin as a thread, with a small leaf to steer by at the end of it.
+  flesh.patch(
+    34,
+    8,
+    (u, v) => {
+      const a = v * Math.PI * 2;
+      const wide =
+        0.007 * (1 - u) ** 0.8 +
+        0.0016 +
+        0.034 * bump(u, 0.9, 0.07) * Math.sqrt(1 - soft(u, 0.86, 1));
+      return [Math.cos(a) * wide, Math.sin(a) * (0.0055 * (1 - u) + 0.0012), -0.26 - 0.56 * u];
+    },
+    (u) => [dye(0xc08a80, 0xfff0e2, u), 0.4 * soft(u, 0.6, 0.95)],
+    { closed: true, limb: (u) => [Math.max(0.001, u), 6] },
+  );
   return flesh.build();
 }
 
@@ -464,50 +485,6 @@ const pulse: Frame = {
   `,
 };
 
-function lamp(): BufferGeometry {
-  // The dome goes first, along +Z. The ring of lights is round the widest part.
-  const flesh = new Flesh().loft(
-    [
-      ring(0.33, 0.05, -0.05, 0.05),
-      ring(0.29, 0.17, -0.17, 0.17),
-      ring(0.2, 0.28, -0.28, 0.28),
-      ring(0.08, 0.345, -0.345, 0.345),
-      ring(0.02, 0.36, -0.36, 0.36),
-      ring(-0.02, 0.36, -0.36, 0.36),
-      ring(-0.08, 0.35, -0.35, 0.35),
-      ring(-0.2, 0.3, -0.3, 0.3),
-      ring(-0.26, 0.27, -0.27, 0.27),
-      ring(-0.2, 0.2, -0.2, 0.2),
-      ring(-0.05, 0.12, -0.12, 0.12),
-    ],
-    40,
-    (x, y, z) => {
-      const turn = Math.atan2(y, x) / TURN;
-      const band = Math.abs(z) < 0.03;
-      const bead = band && Math.cos(turn * TURN * 20) > 0.1;
-      const rib = Math.abs(Math.cos(turn * TURN * 5)) > 0.96;
-      return [
-        band ? 0xfff3d8 : rib ? 0x8f7fa6 : z > 0.15 ? 0x6b6188 : 0x4d4a70,
-        bead ? 2.6 : band ? 1 : rib ? 0.28 : 0.1,
-      ];
-    },
-  );
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * TURN;
-    const at = (r: number, z: number, by: number): Triple => [
-      Math.cos(a + by) * r,
-      Math.sin(a + by) * r,
-      z,
-    ];
-    flesh.fin({
-      root: [at(0.16, -0.14, 0.2), at(0.16, -0.14, -0.2)],
-      tip: [at(0.1, -0.95 - 0.16 * (i % 2), 0.06), at(0.1, -0.95 - 0.16 * (i % 2), -0.06)],
-      ...{ thick: 0.02, steps: 8, tint: 0x8a7ba4, edge: 0xffd9a8, glow: 0.8, beat: 1 + i },
-    });
-  }
-  return flesh.build();
-}
-
 export const cityLooks: Readonly<Record<CityHabit, Look>> = {
   crosses_courts: {
     name: 'city-strider',
@@ -532,7 +509,9 @@ export const cityLooks: Readonly<Record<CityHabit, Look>> = {
   },
   circles_at_night: {
     name: 'city-lamp',
-    body: lamp,
+    body: () => lamp(),
+    far: { body: () => lamp(false), from: 14 },
+    material: thin,
     hide: { name: 'lamp', frame: pulse, marks: 9, depth: 0.2, glow: 0xffd49a },
   },
 };

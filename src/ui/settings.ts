@@ -21,6 +21,8 @@ const preferences = z.object({
   reducedMotion: z.boolean(),
   /** The world smears a little while the view turns fast. */
   motionBlur: z.boolean().default(false),
+  /** Light that spreads, stands out and takes on the colours of a place. */
+  richLight: z.boolean().default(true),
   /** What is behind the bracelet goes soft while they look at it. */
   focus: z.boolean().default(true),
   brightNights: z.boolean().default(false),
@@ -115,6 +117,7 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     fov: 70,
     reducedMotion,
     motionBlur: false,
+    richLight: true,
     focus: true,
     brightNights: false,
     textScale: 100,

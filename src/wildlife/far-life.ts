@@ -14,10 +14,12 @@ import {
 } from '../contracts';
 import { SCAN_REACH } from '../core/scan-reach';
 import { farLooks, LOOM, type FarHabit } from './far-bodies';
+import { Familiar } from './familiar';
 import { Herd } from './herd';
 import { chance, flat, settle, type Ground, type Land } from './land';
 import type { Senses } from './living-sea';
-import { Round, type Point } from './round';
+import { Manners } from './manners';
+import { Round, swims, type Point } from './round';
 import { apart } from './sea';
 import { Sighting } from '../core/sighting';
 
@@ -49,6 +51,8 @@ export class Loom {
   /** Metres that its middle is off the line from end to end, across and up. */
   bend = 0;
   rise = 0;
+  /** It is afraid of nobody, and comes to nobody. A whistle only runs through its lights. */
+  readonly manners = new Manners(1.2, 110, true);
   private readonly ahead: Point = [0, 0, 0];
   private readonly behind: Point = [0, 0, 0];
 
@@ -81,6 +85,9 @@ export class Loom {
   }
 }
 
+/** Metres from the middle of a full bag to the outside of it. */
+const GIRTH = 1.9;
+
 /** A bag of warm gas with an animal under it. It lets itself down to feed, and blows up to leave. */
 export class Lofter {
   readonly position: Point = [0, 0, 0];
@@ -95,6 +102,7 @@ export class Lofter {
   mood: 'drifting' | 'feeding' | 'leaving' = 'drifting';
   /** Set for one frame, when somebody comes too close. */
   startled = false;
+  readonly manners = new Manners(0.9, 60);
   private readonly goal: Point = [0, 0, 0];
   private readonly speed: Point = [0, 0, 0];
   private wait = 0;
@@ -119,6 +127,7 @@ export class Lofter {
       const z = ground.at[2] + cos(this.turn) * out;
       const floor = land.floor(x, z);
       if (floor === null || Math.abs(floor - ground.at[1]) > 7) continue;
+      if (land.sea?.walls.holds([x, floor + 3, z], 4)) continue;
       const feeds = this.mood !== 'feeding' && chance(this.turn * 1.7) < 0.6;
       this.mood = feeds ? 'feeding' : 'drifting';
       goal[0] = x;
@@ -140,7 +149,12 @@ export class Lofter {
     }
     this.wait -= dt;
     const near = apart(p, eye);
-    if (near < 3.5 + 4 * land.visitor.quiet && this.mood !== 'leaving') {
+    const { manners } = this;
+    manners.meets(p, land.visitor);
+    const call = manners.hear(land.around.whistles, dt, p);
+    const sent = call === 'thrice' || call === 'long-short';
+    const minds = near < (3.5 + 4 * land.visitor.quiet) * manners.berth;
+    if ((minds || sent) && this.mood !== 'leaving') {
       this.mood = 'leaving';
       this.startled = true;
       this.wait = 9;
@@ -148,9 +162,19 @@ export class Lofter {
       goal[0] = p[0] + ((p[0] - eye[0]) / away) * 7;
       goal[1] = p[1] + 13;
       goal[2] = p[2] + ((p[2] - eye[2]) / away) * 7;
+    } else if (call === 'short-long' && this.mood !== 'leaving') {
+      // It lets itself be blown over, and hangs a little above whoever that was.
+      const off = max(0.2, flat(p, eye));
+      const stop = min(off, 5.5) / off;
+      this.mood = 'drifting';
+      this.wait = 18;
+      goal[0] = eye[0] + (p[0] - eye[0]) * stop;
+      goal[1] = eye[1] + 3.2;
+      goal[2] = eye[2] + (p[2] - eye[2]) * stop;
     } else if (this.wait <= 0) this.pick(land);
     const leaving = this.mood === 'leaving';
-    this.puff = settle(this.puff, leaving ? 1 : goal[1] > p[1] + 1 ? 0.55 : 0, 1.3, dt);
+    const full = leaving ? 1 : goal[1] > p[1] + 1 ? 0.55 : 0;
+    this.puff = settle(this.puff, max(full, 0.8 * manners.answer), 1.3, dt);
     const [gx, gy, gz] = [goal[0] - p[0], goal[1] - p[1], goal[2] - p[2]];
     const off = max(0.01, hypot(gx, gz));
     const pace = min(leaving ? 1.8 : 0.85, off * 0.35);
@@ -162,9 +186,11 @@ export class Lofter {
     this.rise = settle(this.rise, max(-0.8, min(1, pull * 0.8)), 3, dt);
     this.push = settle(this.push, min(1, hypot(gx, gy, gz) * 0.25), 1.5, dt);
     speed[2] = settle(speed[2], (gz / off) * pace + land.wind[2] * 0.07, 0.7, dt);
+    land.sea?.walls.cushion(p, speed, GIRTH);
     for (const k of [0, 1, 2] as const) p[k] += speed[k] * dt;
     const floor = land.floor(p[0], p[2]);
     if (floor !== null) p[1] = max(p[1], floor + 2.7);
+    land.sea?.walls.keep(p, speed, GIRTH, dt, { roof: Infinity, bed: (floor ?? p[1]) + 2.7 });
     this.beat = (this.beat + dt * (0.9 + 0.8 * hypot(...speed))) % (PI * 200);
     const flow = hypot(speed[0], speed[2]);
     this.bend = settle(this.bend, min(1, flow * 0.7), 1.2, dt);
@@ -184,6 +210,9 @@ export class Vesper {
   beat: number;
   /** Whether it is round somebody's head, and not round its own trees. */
   visiting = false;
+  readonly manners = new Manners(0.4, 45);
+  /** Seconds for which it keeps to its trees after an alarm. */
+  private shy = 0;
   private readonly speed: Point = [0, 0, 0];
   private readonly way: number;
   private floor = -Infinity;
@@ -201,7 +230,16 @@ export class Vesper {
   update(land: Land, dt: number, eye: Vec3, rise: number, calm: boolean): void {
     const { position: p, speed, nose, ground, index, way } = this;
     const n = (k: number) => chance(index * k + 0.3);
-    this.visiting = calm && index % 9 < 2 && flat(ground.at, eye) < ground.radius + 14;
+    const { manners } = this;
+    manners.meets(p, land.visitor);
+    const call = manners.hear(land.around.whistles, dt, p);
+    if (call === 'thrice' || call === 'long-short') this.shy = 12;
+    this.shy = max(0, this.shy - dt);
+    // Two in nine are curious. More of them are about somebody they know, or who has called them.
+    const curious = 2 + 2 * manners.familiar.known + (manners.comes > 0 ? 3 : 0);
+    const quiet = calm || manners.trust > 0;
+    this.visiting =
+      quiet && !this.shy && index % 9 < curious && flat(ground.at, eye) < ground.radius + 14;
     const t = land.time * way * (0.16 + 0.2 * n(1.9)) + index * 2.39996;
     let [x, y, z] = eye;
     if (this.visiting) {
@@ -237,6 +275,7 @@ export class Vesper {
       p[i] += speed[i] * dt;
     }
     p[1] = max(p[1], this.floor + 0.35);
+    land.sea?.walls.keep(p, speed, 0.3, dt, { roof: Infinity });
     this.beat = (this.beat + dt * (17 + 5 * max(0, speed[1]))) % (PI * 200);
     const flow = hypot(speed[0], speed[2]);
     const [ox, oz] = [nose[0], nose[2]];
@@ -271,6 +310,16 @@ export class FarLife implements GameSystem {
   private readonly said = new Map<string, number>();
   /** Seconds that somebody has stood still. */
   private calm = 0;
+  /** The way that the longest of them go, and the room that they need on it. */
+  private course: Round | null = null;
+  private readonly room = swims(
+    ...([
+      { floor: (x: number, z: number, below?: number) => this.land.floor(x, z, below) },
+      3.4,
+      -LOOM.deep,
+      1.5,
+    ] as const),
+  );
   private folded = false;
 
   constructor(
@@ -289,14 +338,22 @@ export class FarLife implements GameSystem {
   private people(one: Grown, render: GameServices['render']): void {
     const { habit, grounds = [], round } = one;
     if (habit === 'strains_water' && round) {
-      const course = new Round(round, 2);
+      const course = (this.course = new Round(round, 2));
       for (const share of [0, 0.5]) this.looms.push(new Loom(course, share));
     }
-    for (const ground of grounds)
+    for (const ground of grounds) {
+      const familiar = this.land.sea?.familiars?.of(habit, ground.at) ?? new Familiar();
       for (let i = 0; i < ground.count; i++) {
-        if (habit === 'lofts') this.lofters.push(new Lofter(ground, this.lofters.length));
-        if (habit === 'keeps_evening') this.vespers.push(new Vesper(ground, this.vespers.length));
+        const { lofters, vespers } = this;
+        const own =
+          habit === 'lofts'
+            ? new Lofter(ground, lofters.length)
+            : new Vesper(ground, vespers.length);
+        own.manners.familiar = familiar;
+        if (own instanceof Lofter) lofters.push(own);
+        else vespers.push(own);
       }
+    }
     const total = { strains_water: this.looms, lofts: this.lofters, keeps_evening: this.vespers };
     if (!total[habit].length) return;
     this.herds.set(habit, new Herd(render, farLooks[habit], total[habit].length, this.time));
@@ -339,15 +396,16 @@ export class FarLife implements GameSystem {
     for (const k of [0, 1, 2] as const) last[k] = eye[k];
     this.calm = pace < 0.35 ? this.calm + dt : 0;
     for (const sighting of this.sightings.values()) sighting.reset();
-    this.strain(services);
+    this.strain(services, dt);
     this.loft(dt);
     this.gather(services, dt);
     for (const [habit, discovery] of this.found)
       if (services.discovery.isRecorded(discovery)) this.sightings.get(habit)?.reset();
   }
 
-  private strain({ sky, clock }: GameServices): void {
-    const { looms, eye, spot } = this;
+  private strain({ sky, clock }: GameServices, dt: number): void {
+    const { looms, eye, spot, land } = this;
+    if (land.sea) this.course?.heed(land.sea.walls, this.room, dt);
     const herd = this.herds.get('strains_water');
     if (!herd) return;
     const hour = sky?.seconds ?? clock.elapsed;
@@ -356,9 +414,10 @@ export class FarLife implements GameSystem {
     for (const one of looms) {
       one.update(hour, clock.elapsed);
       const off = apart(one.position, eye);
+      if (land.sea) one.manners.hear(land.sea.around.whistles, dt, one.position);
       if (off > far.strains_water) continue;
       if (off < 90) nearest = one;
-      herd.put(shown++, one, 0.55 + 1.1 * one.fold, one.fold);
+      herd.put(shown++, one, 0.55 + 1.1 * one.fold + 0.9 * one.manners.answer, one.fold);
       for (let i = -2; i <= 2; i++) {
         for (const k of [0, 1, 2] as const)
           spot[k] = one.position[k] + (one.nose[k] * i * LOOM.long) / 5;
@@ -382,7 +441,7 @@ export class FarLife implements GameSystem {
       const size = 0.85 + 0.5 * chance(one.index * 1.7);
       if (one.startled)
         this.sing('lofter_puff', one.position, 40, { who: one.index, size: size / 1.1 });
-      const light = 0.25 + 0.75 * land.dark + 0.5 * land.pulse;
+      const light = 0.25 + 0.75 * land.dark + 0.5 * land.pulse + 0.8 * one.manners.answer;
       herd?.put(shown++, one, light, one.puff, size);
       this.sightings.get('lofts')?.consider(one.position, 1.2, 0.3);
       this.sightings.get('lofts')?.consider(one.position, 0.6, -1.7);
@@ -401,10 +460,16 @@ export class FarLife implements GameSystem {
         continue;
       one.update(land, dt, eye, rise, this.calm > 3.5);
       if (one.visiting && apart(one.position, eye) < 3) company = one;
-      herd?.put(shown++, one, 0.8 + 0.9 * rise, 1, 0.55 + 0.4 * chance(one.index * 2.3));
+      herd?.put(
+        shown++,
+        one,
+        0.8 + 0.9 * rise + 0.8 * one.manners.answer,
+        1,
+        0.55 + 0.4 * chance(one.index * 2.3),
+      );
       this.sightings.get('keeps_evening')?.consider(one.position, 0.14);
     }
-    herd?.show(shown);
+    herd?.show(shown, eye);
     if (company) this.sing('vesper_visit', company.position, 30);
   }
 

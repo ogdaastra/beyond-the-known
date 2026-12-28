@@ -10,6 +10,7 @@ import {
   type Ground,
   type Land,
 } from './land';
+import { Manners } from './manners';
 import { within } from './neighbours';
 import { lit } from './sea';
 
@@ -27,6 +28,7 @@ export class Rainback {
   /** Set for one frame, when it opens or snaps shut. */
   cry: 'open' | 'shut' | null = null;
   readonly size: number;
+  readonly manners = new Manners(0.5, 22);
   /** The line it wears into the rock: a closed curve, as points on the ground. */
   readonly line: readonly Vec3[];
   private along: number;
@@ -93,12 +95,19 @@ export class Rainback {
     // Everything is still soaked for a while after a storm.
     const rains = land.wet > 0.12 || land.around.stirred > 0.3;
     const far = visitor.near ? flat(visitor.position, walker.position) : Infinity;
+    const { manners } = this;
+    manners.meets(walker.position, visitor);
+    const call = manners.hear(land.around.whistles, dt, walker.position);
+    // Asked nicely, one that is about to come out does not think about it for so long.
+    if (call === 'falling' || call === 'short-long') this.wait = Math.min(this.wait, 1.2);
     // A heavy tread close by is enough to shut it for a while.
     const trodden =
-      (far < 0.7 + 0.45 * Math.min(4, visitor.speed) && visitor.speed > 1.2) ||
+      (far < (0.7 + 0.45 * Math.min(4, visitor.speed)) * manners.berth && visitor.speed > 1.2) ||
+      call === 'thrice' ||
+      call === 'long-short' ||
       within(walker.position, land.around.giants, -1) !== null ||
       land.around.clap > 0.7 ||
-      (land.dark > 0.3 && lit(land.lamps, walker.position) > 0.45);
+      (land.dark > 0.3 && lit(land.lamps, walker.position) > 0.45 + 0.4 * manners.familiar.known);
     if (this.open && (trodden || !rains)) {
       if (trodden) this.cry = 'shut';
       this.open = false;

@@ -777,8 +777,10 @@ it('builds every body finite, at the size that it should be', () => {
     const geometry = looks[name as keyof typeof looks].body();
     const points = geometry.getAttribute('position');
     expect(points.count, name).toBeGreaterThan(20);
-    // There are only ever three of the one that lives on the rock, and people sit down beside it.
-    expect(points.count, name).toBeLessThan(name === 'rings_rock' ? 4800 : 4200);
+    // There are only ever three of the one that lives on the rock, and people sit down beside it. Of
+    // those that wade there are three as well, each with rings of lamps under its shells.
+    const limits: Partial<Record<string, number>> = { rings_rock: 4800, wades: 9800 };
+    expect(points.count, name).toBeLessThan(limits[name] ?? 4200);
     expect(
       Array.from(points.array).every((value) => Number.isFinite(value)),
       name,
