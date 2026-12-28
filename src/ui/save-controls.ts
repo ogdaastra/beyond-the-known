@@ -7,6 +7,7 @@ import {
 } from '../contracts';
 import { showTitle, type StartMenu } from './title';
 import { playTime, preferredSlot, savedAt, slotName } from './slots';
+import { readSaveFile, whyRefused } from './save-file';
 import { showLastPage } from './last-page';
 import { menuAction } from './menu-icons';
 import './save-controls.css';
@@ -302,15 +303,15 @@ export function createSaveSystem(
         picker.value = '';
         if (
           !file ||
-          !window.confirm('Replace local progress with this file? Export first to keep a backup.')
+          !window.confirm(
+            `Replace ${title ? 'progress in ' + slotName(slot) : 'local progress'} with this file? Export first to keep a backup.`,
+          )
         )
           return;
         importing = true;
         save.disabled = importFile.disabled = exportFile.disabled = true;
         try {
-          const data: unknown = JSON.parse(await file.text());
-          if (!data || typeof data !== 'object' || !('slot' in data) || data.slot !== slot)
-            throw new Error('Wrong slot');
+          const data = readSaveFile(await file.text(), slot);
           // A provider can still throw during restore even after its parser succeeds.
           const backup =
             enabled && (await persistence.list()).some((entry) => entry.slot === slot)
@@ -331,9 +332,10 @@ export function createSaveSystem(
           backupFile = backup;
           previous.hidden = !backupFile;
           report('Save imported and restored.');
-        } catch {
+        } catch (error) {
+          console.error('Import failed', error);
           warn(
-            enabled ? 'Import failed. Local save unchanged.' : 'Cannot restore. Autosave is off.',
+            `Import failed. ${whyRefused(error)} ${enabled ? 'Local save unchanged.' : 'Autosave is off.'}`,
           );
         } finally {
           importing = false;

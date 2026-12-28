@@ -225,6 +225,7 @@ export function readCycle(cycle: Cycle, turn: number, out: Pose): void {
 }
 
 const rounded = new Quaternion();
+const small = new Quaternion();
 /** Turn a whole pose about a point, and move it. `turn` is written for the left like the rest. */
 export function carry(out: Pose, turn: Quaternion, about: Vector3): void {
   ex.set((out[0] ?? 0) - about.x, (out[1] ?? 0) - about.y, (out[2] ?? 0) - about.z);
@@ -293,6 +294,22 @@ export function gripped(rail: Matrix4, side: -1 | 1, out: Pose, thick = 0.0205):
   out[SPREAD] = out[REACH] = out[STRAIGHT] = 0;
   out[ELBOW] = 0.45;
 }
+/** An open hand that lies on something, with the middle of the palm at `there` and facing down. */
+export function laid(there: Matrix4, side: -1 | 1, out: Pose): void {
+  there.decompose(ex, rounded, ey);
+  rounded.multiply(small.setFromAxisAngle(ez.set(0, 0, 1), (side * Math.PI) / 2));
+  if (side > 0) {
+    ex.x *= -1;
+    rounded.set(rounded.x, -rounded.y, -rounded.z, rounded.w);
+  }
+  ex.toArray(out);
+  rounded.toArray(out, TURN);
+  for (let f = 0; f < 4; f++) out[CURL + f] = 0.2 + 0.03 * f;
+  out[THUMB] = 0.3;
+  out[SPREAD] = 0.08;
+  out[REACH] = out[STRAIGHT] = 0;
+  out[ELBOW] = 0.5;
+}
 /** The other way round: from the palm of a hand to the middle of the rail that it would close on. */
 export function railIn(palm: Matrix4, side: -1 | 1): Matrix4 {
   palm.decompose(ex, rounded, ey);
@@ -300,7 +317,6 @@ export function railIn(palm: Matrix4, side: -1 | 1): Matrix4 {
   ex.add(ez.set(-side * x, y, z).applyQuaternion(rounded));
   return palm.compose(ex, rounded, ey.set(1, 1, 1));
 }
-const small = new Quaternion();
 export function roll(out: Pose, x: number, y: number, z: number): void {
   small.set(x / 2, y / 2, z / 2, 1).normalize();
   rounded.fromArray(out, TURN).multiply(small).toArray(out, TURN);

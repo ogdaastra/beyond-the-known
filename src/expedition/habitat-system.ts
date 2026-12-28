@@ -1218,7 +1218,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   }
 
   /** Down into a chair. They stay in it for as long as they like. */
-  private sit(home: Home, piece: Piece, { eye, glass }: Spot): void {
+  private sit(home: Home, piece: Piece, { eye, glass, lap }: Spot): void {
     const pose = this.kit.habitats.pose(home, piece);
     const [x, z] = spin(eye[0], eye[2], pose.angle);
     const warm = () => this.lit(home);
@@ -1226,6 +1226,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       eye: home.toWorld(pose.x + x, pose.y + eye[1], pose.z + z),
       angle: home.heading + pose.angle,
       ...(glass && { glass }),
+      lap,
       stands: () => this.standing.has(home) && home.pieces.includes(piece),
       ease: (dt) => {
         this.kit.survival.settle(dt, warm());
