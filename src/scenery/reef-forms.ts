@@ -11,28 +11,30 @@ export const barrel: Form = (far) => {
     const tall = i ? 0.4 + 0.2 * roll() : 1;
     const at: Triple = i ? [i === 1 ? 0.42 : -0.3, 0, i === 1 ? 0.12 : 0.34] : [0, 0, 0];
     const r = 0.3 * tall ** 0.8;
+    // The foot goes well into the ground, so that none of it shows on a slope.
     const wall: readonly (readonly [number, number])[] = far
       ? [
           [0.6, 0.02],
-          [1, 0.9],
+          [1, 0.86],
           [0.55, 1.12],
-          [-0.04, 0.6],
+          [-0.32 / tall, 0.55],
         ]
       : [
           [0.42, 0.02],
-          [0.5, 0.6],
-          [0.8, 0.74],
-          [0.97, 0.8],
-          [1, 0.92],
-          [0.96, 1.0],
-          [0.76, 1.12],
-          [0.5, 1.14],
-          [0.22, 0.94],
-          [-0.04, 0.66],
+          [0.56, 0.6],
+          [0.86, 0.72],
+          [0.985, 0.78],
+          [1, 0.86],
+          [0.96, 0.95],
+          [0.74, 1.1],
+          [0.46, 1.13],
+          [0.16, 0.9],
+          [-0.32 / tall, 0.55],
         ];
+    const [lx, lz, wave] = [0.12 * (roll() - 0.5), 0.12 * (roll() - 0.5), roll() * TURN];
     g.turned(
       wall.map(([y, half]) => [y * tall, half * r] as const),
-      far ? 7 : 22,
+      far ? 8 : 22,
       (t, around) => {
         const inside = t < (far ? 0.3 : 0.38);
         const rib = 0.5 + 0.5 * Math.cos(around * TURN * 11);
@@ -44,7 +46,14 @@ export const barrel: Form = (far) => {
           inside ? 0.7 * (1 - t) : 0.15 * rib,
         ];
       },
-      { at, lobes: 11, depth: far ? 0 : 0.07, turn: i },
+      {
+        at,
+        lobes: 11,
+        depth: far ? 0 : 0.07,
+        turn: i,
+        lean: [lx, lz],
+        bend: (y) => [0.03 * Math.sin(y * 3.4 + wave), 0.03 * Math.cos(y * 2.9 + wave)],
+      },
     );
   }
   return g.build();
@@ -96,55 +105,99 @@ export const feathers: Form = folding((far, open) => {
   return g;
 });
 
-/** A quill standing in bare sand, with its barbs to the current. Local X is across it. */
+/**
+ * A fleshy quill standing in bare sand. Two pleated vanes cup into the current, and all of it winds
+ * a little as it rises. Local X is across it.
+ */
 export const quill: Form = (far) => {
   const g = new Growth();
-  const bend = (t: number): Triple => [0, t, 0.12 * Math.sin(t * 2.4)];
+  const roll = dice(313);
+  // It leans back and comes round again on the way up.
+  const line = (t: number): Triple => [
+    0.05 * Math.sin(t * 3.6) * t,
+    t,
+    0.17 * t * t - 0.06 * Math.sin(t * 5.2),
+  ];
+  const steps = far ? 3 : 6;
   g.stem(
-    Array.from({ length: far ? 4 : 9 }, (_, i) => {
-      const [x, y, z] = bend(i / (far ? 3 : 8));
-      return [x, y - 0.05, z] as const;
+    Array.from({ length: steps + 1 }, (_, i) => {
+      const [x, y, z] = line((0.94 * i) / steps);
+      return [x, y - 0.06 * (1 - y), z] as const;
     }),
-    (t) => 0.026 * (1 - 0.7 * t) + 0.016 * Math.exp(-(((t - 0.12) / 0.1) ** 2)),
-    far ? 3 : 6,
-    (t) => [blend(0xffe0b8, 0xff8a6a, t), 0.3 * t * t, 0.4],
+    (t) => 0.022 * (1 - 0.7 * t) + 0.022 * Math.exp(-(((t - 0.13) / 0.12) ** 2)),
+    far ? 3 : 5,
+    (t) => [blend(0xf6cfa4, 0xe8785c, t), 0.3 * t * t, 0.3],
+    true,
   );
-  const barbs = far ? 7 : 17;
-  for (let i = 0; i < barbs; i++) {
-    const t = 0.24 + 0.74 * (i / (barbs - 1));
-    const [, y, z] = bend(t);
-    const long = 0.24 * Math.sin(Math.PI * (0.12 + 0.86 * ((t - 0.24) / 0.76))) ** 0.7 + 0.02;
-    for (const side of [-1, 1])
-      g.strip(
-        [
-          [0, y - 0.05, z],
-          [side * long * 0.6, y + 0.02 + long * 0.25, z - 0.03],
-          [side * long, y + long * 0.62, z - 0.02],
-        ],
-        [0, 0.9, 0.42],
-        (s) => (far ? 0.1 : 0.05) * (1 - 0.45 * s),
-        (s) => [
-          blend(blend(0xff8a6a, 0xffd8c0, s), 0xffffff, smooth(s, 0.8, 1)),
-          0.3 * t * t + 0.05 * s,
-          0.35 + 0.65 * s,
-        ],
-      );
+  const [rows, across] = far ? [5, 1] : [20, 2];
+  for (const side of [-1, 1]) {
+    // The two of them never start at the same height, nor end at it.
+    const [low, high] = [0.17 + 0.06 * roll(), 0.95 + 0.05 * roll()];
+    const [wave, bite] = [roll() * TURN, 0.35 + 0.3 * roll()];
+    let before = -1;
+    for (let row = 0; row <= rows; row++) {
+      const up = row / rows;
+      const t = low + (high - low) * up;
+      const [x, y, z] = line(t);
+      const pleat = far ? 0 : row % 2 ? 1 : -1;
+      const nibbled = far ? 0 : 0.3 * Math.exp(-(((up - bite) / 0.05) ** 2));
+      const wide =
+        (0.02 + 0.2 * Math.sin(Math.PI * up ** 0.74) ** 0.75) *
+        (1 + 0.1 * Math.sin(up * 9 + wave)) *
+        (1 - nibbled);
+      const turn = 0.5 - up;
+      const [c, d] = [Math.cos(turn), Math.sin(turn)];
+      const first = g.point(x, y, z, [
+        blend(0xd9604e, 0xb8443e, pleat > 0 ? 0.5 : 0),
+        0.3 * t * t,
+        0.15,
+      ]);
+      for (let k = 1; k <= across; k++) {
+        const share = k / across;
+        // The edge lags behind the pleats, so it is a row of soft points.
+        const out = wide * share * (k === across ? 1 + 0.07 * pleat : 1);
+        const front = wide * (0.46 * share ** 1.6 + 0.09 * pleat * share);
+        g.point(
+          x + side * c * out - d * front,
+          y + wide * 0.62 * share ** 1.5,
+          z + side * d * out + c * front,
+          [
+            blend(blend(0xe07058, 0xffd2b4, share), 0xa8443c, pleat < 0 ? 0.34 : 0),
+            0.3 * t * t + 0.08 * share,
+            0.12 + 0.6 * share * share * (pleat < 0 ? 0.6 : 1),
+          ],
+        );
+      }
+      if (before >= 0)
+        for (let k = 0; k < across; k++) {
+          g.face(before + k, before + k + 1, first + k);
+          g.face(first + k, before + k + 1, first + k + 1);
+        }
+      before = first;
+    }
   }
   return g.build();
 };
 
-/** A thicket of blunt horns, wide and flat-topped. Fish hide in it. */
+/** A thicket of horns that fork and curve up to the light, pale and worn round at the tips. */
 export const antlers: Form = (far) => {
   const g = new Growth();
   const roll = dice(317);
   const horn = (from: Triple, way: Triple, long: number, depth: number): void => {
-    const to: Triple = [from[0] + way[0] * long, from[1] + way[1] * long, from[2] + way[2] * long];
     const last = depth >= (far ? 1 : 3);
     const half = 0.042 * 0.78 ** depth * (far ? 1.4 : 1);
+    // Every one of them bends upwards on its way out.
+    const rise = 0.16 * long * (1 - way[1]);
+    const at = (t: number): Triple => [
+      from[0] + way[0] * long * t,
+      from[1] + way[1] * long * t + rise * t * t,
+      from[2] + way[2] * long * t,
+    ];
+    const to = at(1);
     g.stem(
-      [from, to],
-      (t) => half * (last ? 1 - 0.72 * t * t : 1 - 0.16 * t),
-      far ? 3 : 5,
+      last && !far ? [from, at(0.72), to] : [from, to],
+      (t) => half * (last ? 1 - 0.5 * t : 1 - 0.2 * t),
+      far ? 3 : last ? 4 : 5,
       (t) => {
         const age = (depth + t) / 4;
         return [
@@ -153,28 +206,41 @@ export const antlers: Form = (far) => {
           last ? 0.7 * smooth(t, 0.3, 1) : 0,
         ];
       },
+      last,
     );
     if (last) return;
     const forks = depth === 0 ? 3 : 2;
+    const spin = roll() * TURN;
     for (let i = 0; i < forks; i++) {
-      const a = (i / forks) * TURN + roll() * 2.4;
+      const a = spin + (i / forks) * TURN + 0.9 * (roll() - 0.5);
       const next: Triple = [
         way[0] * 0.8 + Math.cos(a) * 0.62,
         Math.max(0.24, way[1] * 0.72 + 0.12),
         way[2] * 0.8 + Math.sin(a) * 0.62,
       ];
       const size = Math.hypot(...next);
-      horn(to, [next[0] / size, next[1] / size, next[2] / size], long * 0.86, depth + 1);
+      // Out of the last one, not from the end of it, so that no joint shows.
+      const root: Triple = [
+        to[0] - way[0] * half * 0.6,
+        to[1] - way[1] * half * 0.6,
+        to[2] - way[2] * half * 0.6,
+      ];
+      horn(
+        root,
+        [next[0] / size, next[1] / size, next[2] / size],
+        long * (0.74 + 0.24 * roll()),
+        depth + 1,
+      );
     }
   };
-  for (let i = 0; i < (far ? 5 : 6); i++) {
-    const a = i * GOLD;
-    const out = 0.7 + 0.5 * roll();
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.257 + 0.8 * roll();
+    const out = 0.6 + 0.6 * roll();
     const size = Math.hypot(out, 1);
     horn(
       [Math.cos(a) * 0.06, -0.05, Math.sin(a) * 0.06],
       [(Math.cos(a) * out) / size, 1 / size, (Math.sin(a) * out) / size],
-      0.34,
+      0.35,
       0,
     );
   }
@@ -219,39 +285,109 @@ export const streamers: Form = (far) => {
   return g.build();
 };
 
-/** Thin necks that stand in the sand and sway, all looking one way. Come near, and it is bare sand. */
+/**
+ * Thin necks that stand in the sand and sway, all looking one way, each with a blunt little head.
+ * Come near, and it is bare sand.
+ */
 export const necks: Form = folding((far, open) => {
   const g = new Growth();
   const roll = dice(337);
-  for (let i = 0; i < (far ? 6 : 13); i++) {
-    const a = i * GOLD;
-    const away = 0.95 * Math.sqrt((i + 0.3) / 13) * (far ? 1.3 : 1);
+  // Most of the rings are in the head and in the bend under it.
+  const rings = far ? [0, 0.6, 0.86, 1] : [0, 0.34, 0.58, 0.72, 0.82, 0.9, 0.96, 1];
+  const thick = far
+    ? [0.017, 0.017, 0.024, 0]
+    : [0.016, 0.017, 0.017, 0.017, 0.018, 0.023, 0.021, 0];
+  const last = rings.length - 1;
+  for (let i = 0; i < (far ? 6 : 10); i++) {
+    // They keep out of each other's reach, and that is all the order there is.
+    const a = i * GOLD + 1.1 * roll();
+    const away = 0.95 * Math.sqrt((i + 0.9 * roll()) / 10) * (far ? 1.25 : 1);
     const [x, z] = [Math.cos(a) * away, Math.sin(a) * away];
-    const high = (0.55 + 0.45 * roll()) * open;
-    const lean = 0.1 + 0.08 * roll();
-    const steps = far ? 3 : 6;
+    const high = (0.5 + 0.56 * roll()) * open;
+    const [lean, nod] = [0.08 + 0.22 * roll(), 1.1 + 0.4 * roll()];
+    const aside = 0.1 * (roll() - 0.5);
+    let [px, py] = [x, -0.05 - 0.1 * (1 - open)];
     g.stem(
-      Array.from({ length: steps + 1 }, (_, k): Triple => {
-        const t = k / steps;
-        const hook = smooth(t, 0.76, 1);
-        return [
-          x + (lean * t * t + 0.1 * hook) * open,
-          high * (t - 0.06 * hook) - 0.05 - 0.1 * (1 - open),
-          z,
-        ];
+      rings.map((t, k): Triple => {
+        // Upright, and then over into the current in one curve.
+        const from = rings[k - 1] ?? 0;
+        const way = lean + nod * smooth((t + from) / 2, 0.5, 0.92);
+        px += Math.sin(way) * (t - from) * high;
+        py += Math.cos(way) * (t - from) * high;
+        return [px, py, z + aside * Math.sin(t * 4) * open];
       }),
-      (t) => 0.017 + 0.007 * smooth(t, 0.82, 0.95) - 0.01 * smooth(t, 0.95, 1),
+      (t) => thick[Math.round(t * last)] ?? 0,
       far ? 3 : 4,
-      (t, around) => [
-        blend(
-          blend(0xe8d8b8, 0x5a4a5a, 0.5 + 0.5 * Math.sin(t * 46)),
-          0x2a2030,
-          t > 0.9 && Math.abs(around - 0.5) < 0.3 ? 0.8 : 0,
-        ),
-        0.5 * t * t,
-        0.1,
-      ],
+      (k) => {
+        const t = rings[Math.round(k * last)] ?? 1;
+        return [
+          blend(
+            blend(0xf0dfbc, 0x7a6660, 0.5 + 0.5 * Math.sin(t * 31 + i)),
+            0x2a2028,
+            // The eyes, and dark lips.
+            far ? 0 : t > 0.95 ? 0.75 : 0,
+          ),
+          0.5 * t * t,
+          0.1,
+        ];
+      },
+      true,
     );
   }
   return g;
 });
+
+/** Fat little cups side by side on one skin, each with its mouth open. It lies along the ground. */
+export const polyps: Form = (far) => {
+  const g = new Growth();
+  const roll = dice(233);
+  const lying: [x: number, z: number, r: number][] = [];
+  const count = far ? 10 : 28;
+  for (let n = 0; n < 400 && lying.length < count; n++) {
+    // The old ones in the middle are the largest, and nobody grows on top of a neighbour.
+    const away = Math.sqrt(roll());
+    const a = roll() * TURN;
+    const r = (far ? 0.19 : 0.125) * (1.1 - 0.5 * away) * (0.75 + 0.5 * roll());
+    const [x, z] = [Math.cos(a) * away * 0.92, Math.sin(a) * away * (0.7 + 0.2 * Math.sin(a * 2))];
+    if (lying.some(([px, pz, pr]) => Math.hypot(px - x, pz - z) < (pr + r) * 0.8)) continue;
+    lying.push([x, z, r]);
+    const high = r * (0.75 + 0.7 * roll());
+    const tone = roll();
+    const [lx, lz] = [0.5 * (roll() - 0.5) + 0.3 * x, 0.5 * (roll() - 0.5) + 0.3 * z];
+    const skin = (t: number) =>
+      [
+        blend(
+          blend(0xfff2cf, tone > 0.6 ? 0xf0a070 : 0xe07a6e, smooth(t, 0.1, 0.55)),
+          0x6a3a48,
+          smooth(t, 0.6, 1),
+        ),
+        0,
+        t < 0.4 ? 0.3 * (1 - t) : 0.05,
+      ] as const;
+    if (far) {
+      // From this far, a cup is a low mound in the colour of its side.
+      g.bead([x, 0, z], r, high * 0.85, 5, (t) => skin(0.3 + 0.7 * t), false);
+      continue;
+    }
+    const at: Triple = [x, 0, z];
+    const mouth = g.point(
+      x + lx * high * 0.7,
+      high * 0.72,
+      z + lz * high * 0.7,
+      [0x7a3048, 0, 0.5],
+    );
+    const sides = 8;
+    g.turned(
+      [
+        [high, r * 0.56],
+        [high * 0.72, r * 0.95],
+        [-0.12 * r, r * 0.86],
+      ],
+      sides,
+      (t) => skin(0.1 + 0.9 * t),
+      { at, turn: a, lean: [lx, lz] },
+    );
+    for (let i = 0; i < sides; i++) g.face(mouth, mouth + 1 + ((i + 1) % sides), mouth + 1 + i);
+  }
+  return g.build();
+};
