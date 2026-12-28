@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { blade, mug, onFloor, paints, pull, unlit, type Pair, type Triple } from './cabin-bits';
+import { blade, mug, onFloor, paints, pull, unlit, type Triple } from './cabin-bits';
 import { Forge } from './forge';
 import type { Parts } from './habitat-models';
 import { dice, ease, Joiner, made, rounded, TAU, through, type Look } from './joinery';
@@ -62,15 +62,15 @@ export function armchair(): Parts {
         [
           [-0.33, -0.022, 0.02],
           [0.12, -0.046, 0.15],
-          [0.36, -0.042, 0.04],
-          [0.375, 0.02, 0.055],
+          [0.36, -0.042, 0.027],
+          [0.375, 0.02, 0.031],
           [0.1, 0.035, 0.1],
           [-0.33, 0.02, 0.02],
         ],
         5,
       ),
       0.028,
-      { at: [0, 0.52, s * 0.365], turn: [-PI / 2, 0, 0], edge: 0.009 },
+      { at: [0, 0.52, s * 0.365], turn: [-PI / 2, 0, 0], edge: 0.006 },
     );
     j.block(oak, [0.6, 0.055, 0.024], {
       at: [-0.015, 0.215, s * 0.335],

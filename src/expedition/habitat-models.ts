@@ -1345,6 +1345,9 @@ const point = new Vector3();
 const normal = new Vector3();
 
 /** Gathers placed copies of shared shapes into one geometry, so a habitat costs a few draws. */
+/** Triangles smaller than this, in square metres, are gone from 30 metres away. */
+const SPECK = 4e-4;
+
 export class Batch {
   private readonly positions: number[] = [];
   private readonly normals: number[] = [];
@@ -1375,12 +1378,44 @@ export class Batch {
   get empty(): boolean {
     return !this.positions.length;
   }
+  /** Triangle by triangle, those that can be made out from afar first. How many of those there are. */
+  private sorted(): { order: number[]; large: number } {
+    const { positions } = this;
+    const [order, small]: [number[], number[]] = [[], []];
+    for (let i = 0; i < positions.length; i += 9) {
+      const at = (n: number) => positions[i + n] ?? 0;
+      const [ax, ay, az] = [at(3) - at(0), at(4) - at(1), at(5) - at(2)];
+      const [bx, by, bz] = [at(6) - at(0), at(7) - at(1), at(8) - at(2)];
+      const twice = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
+      (twice > SPECK * 2 ? order : small).push(i / 9);
+    }
+    const large = order.length;
+    for (const one of small) order.push(one);
+    return { order, large };
+  }
   build(): BufferGeometry {
+    const { positions, normals, colours, channels, skins } = this;
     const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
-    geometry.setAttribute('normal', new Float32BufferAttribute(this.normals, 3));
-    geometry.setAttribute('color', new Float32BufferAttribute(this.colours, this.channels));
-    if (this.skins) geometry.setAttribute('skin', new Float32BufferAttribute(this.skins, 4));
+    const lists: [string, number[], number][] = [
+      ['position', positions, 3],
+      ['normal', normals, 3],
+      ['color', colours, channels],
+    ];
+    if (skins) lists.push(['skin', skins, 4]);
+    // Only rooms with a fine finish are made of enough parts for this to be worth it.
+    const { order, large } = skins ? this.sorted() : { order: null, large: 0 };
+    for (const [name, list, each] of lists) {
+      let all: ArrayLike<number> = list;
+      if (order) {
+        const moved = new Float32Array(list.length);
+        const wide = each * 3;
+        for (const [to, from] of order.entries())
+          for (let k = 0; k < wide; k++) moved[to * wide + k] = list[from * wide + k] ?? 0;
+        all = moved;
+      }
+      geometry.setAttribute(name, new Float32BufferAttribute(all, each));
+    }
+    if (order) geometry.userData['large'] = large * 3;
     geometry.computeBoundingSphere();
     return geometry;
   }

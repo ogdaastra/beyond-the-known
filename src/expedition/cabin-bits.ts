@@ -94,10 +94,10 @@ export function grip(
   const h = long / 2;
   const line = rounded(
     [
-      [0, -h],
+      [-0.02, -h],
       [out, -h, out * 0.8],
       [out, h, out * 0.8],
-      [0, h],
+      [-0.02, h],
     ],
     3,
     false,
@@ -114,7 +114,7 @@ export function pull(j: Joiner, look: Look, wide: number, placing: Placing): voi
       const round = (1 - across ** 4) ** 0.5;
       const t = v * PI * 0.62;
       return [
-        0.001 + sin(t) * 0.026 * round,
+        0.001 + sin(t) * 0.033 * round,
         0.02 - (1 - cos(t)) * 0.022 * round,
         -across * wide * 0.5,
       ];

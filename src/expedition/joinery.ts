@@ -160,20 +160,30 @@ const FEELS: readonly Triple[] = Array.from({ length: 18 }, (_, i) => {
   return [r * cos(round), r * sin(round), sqrt(1 - r * r)];
 });
 
-/** Metres along a line to the box, or Infinity. */
+/** Metres along a line to the box, or Infinity. This runs millions of times. */
 function meets({ low, high }: Box, from: Triple, way: Triple): number {
-  let [near, far] = [0, Infinity];
-  for (const k of [0, 1, 2] as const) {
-    const w = way[k];
-    if (abs(w) < 1e-6) {
-      if (from[k] < low[k] || from[k] > high[k]) return Infinity;
+  let near = 0;
+  let far = Infinity;
+  for (let k: number = 0; k < 3; k++) {
+    const axis = k as 0 | 1 | 2;
+    const w = way[axis];
+    const start = from[axis];
+    if (w < 1e-6 && w > -1e-6) {
+      if (start < low[axis] || start > high[axis]) return Infinity;
       continue;
     }
-    const [a, b] = [(low[k] - from[k]) / w, (high[k] - from[k]) / w];
-    near = max(near, min(a, b));
-    far = min(far, max(a, b));
+    const a = (low[axis] - start) / w;
+    const b = (high[axis] - start) / w;
+    if (a < b) {
+      if (a > near) near = a;
+      if (b < far) far = b;
+    } else {
+      if (b > near) near = b;
+      if (a < far) far = a;
+    }
+    if (near >= far) return Infinity;
   }
-  return near < far && far > 0 ? near : Infinity;
+  return far > 0 ? near : Infinity;
 }
 
 export class Joiner {
@@ -681,6 +691,7 @@ export class Joiner {
     const [over, under] = [new Color(air.over), new Color(air.under)];
     const lights = lamps.map((lamp) => ({ ...lamp, tint: new Color(lamp.colour) }));
     const lit = new Float32Array(places.length);
+    const walls = air.shut ?? [];
     for (let i = 0; i < places.length; i += 3) {
       const n: Triple = [ways[i] ?? 0, ways[i + 1] ?? 0, ways[i + 2] ?? 0];
       const at: Triple = [
@@ -688,42 +699,53 @@ export class Joiner {
         (places[i + 1] ?? 0) + n[1] * 0.012,
         (places[i + 2] ?? 0) + n[2] * 0.012,
       ];
-      const close = bulk.filter(({ low, high }) =>
-        [0, 1, 2].every(
-          (k) => (low[k] ?? 0) - near < (at[k] ?? 0) && (high[k] ?? 0) + near > (at[k] ?? 0),
-        ),
+      const close = bulk.filter(
+        ({ low, high }) =>
+          low[0] - near < at[0] &&
+          high[0] + near > at[0] &&
+          low[1] - near < at[1] &&
+          high[1] + near > at[1] &&
+          low[2] - near < at[2] &&
+          high[2] + near > at[2],
       );
+      const shut = walls.filter(({ n: w, d }) => {
+        const gap = w[0] * at[0] + w[1] * at[1] + w[2] * at[2] - d;
+        return gap > 0 && gap < near;
+      });
       let open = 1;
-      const side = unit(abs(n[1]) < 0.9 ? cross([0, 1, 0], n) : cross([1, 0, 0], n));
-      const up = cross(n, side);
-      for (const [x, y, z] of FEELS) {
-        const way: Triple = [
-          side[0] * x + up[0] * y + n[0] * z,
-          side[1] * x + up[1] * y + n[1] * z,
-          side[2] * x + up[2] * y + n[2] * z,
-        ];
-        let far = near;
-        for (const box of close) far = min(far, meets(box, at, way));
-        for (const { n: wall, d } of air.shut ?? []) {
-          const toward = wall[0] * way[0] + wall[1] * way[1] + wall[2] * way[2];
-          const gap = wall[0] * at[0] + wall[1] * at[1] + wall[2] * at[2] - d;
-          // Whatever stands against a wall is no darker for the wall itself.
-          if (toward < -1e-3 && gap > 0) far = min(far, max(0.06, gap / -toward));
+      if (close.length || shut.length) {
+        const side = unit(abs(n[1]) < 0.9 ? cross([0, 1, 0], n) : cross([1, 0, 0], n));
+        const up = cross(n, side);
+        for (const feel of FEELS) {
+          const [x, y, z] = feel;
+          const way: Triple = [
+            side[0] * x + up[0] * y + n[0] * z,
+            side[1] * x + up[1] * y + n[1] * z,
+            side[2] * x + up[2] * y + n[2] * z,
+          ];
+          let far = near;
+          for (const box of close) far = min(far, meets(box, at, way));
+          for (const { n: w, d } of shut) {
+            const toward = w[0] * way[0] + w[1] * way[1] + w[2] * way[2];
+            // Whatever stands against a wall is no darker for the wall itself.
+            if (toward < -1e-3)
+              far = min(far, max(0.06, (w[0] * at[0] + w[1] * at[1] + w[2] * at[2] - d) / -toward));
+          }
+          if (far < near) open -= (0.92 * (1 - far / near) ** 1.2) / FEELS.length;
         }
-        open -= (0.92 * (1 - far / near) ** 1.2) / FEELS.length;
       }
       const sky = 0.5 + 0.5 * n[1];
       let r = (over.r * sky + under.r * (1 - sky)) * open;
       let g = (over.g * sky + under.g * (1 - sky)) * open;
       let b = (over.b * sky + under.b * (1 - sky)) * open;
       for (const { at: from, tint, power, reach } of lights) {
-        const to = minus(from, at);
-        const far = hypot(...to) || 1e-4;
-        const way = unit(to);
+        const [x, y, z] = [from[0] - at[0], from[1] - at[1], from[2] - at[2]];
+        const far = sqrt(x * x + y * y + z * z) || 1e-4;
         // Small rooms are full of light that has been round a corner.
-        const facing = 0.5 + 0.5 * (way[0] * n[0] + way[1] * n[1] + way[2] * n[2]);
+        const facing = 0.5 + (0.5 * (x * n[0] + y * n[1] + z * n[2])) / far;
         let amount = (power * facing * facing) / (1 + (far / reach) ** 2);
         if (amount < 0.004) continue;
+        const way: Triple = [x / far, y / far, z / far];
         if (bulk.some((box) => meets(box, at, way) < far - 0.05)) amount *= 0.3;
         amount *= 0.35 + 0.65 * open;
         r += tint.r * amount;

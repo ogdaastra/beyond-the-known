@@ -33,8 +33,8 @@ export function locker(): Fitting {
   const shell: Look = { ...grey, tint: 0x6f858d };
   const paint: Look = { ...grey, tint: 0x8fa5a9, gloss: 0.5 };
   j.block(rubber, [0.52, 0.08, 1.5], { at: [-0.14, 0.04, 0], edge: 0, bare: '-x-y+y' });
-  j.block(shell, [0.6, 1.98, 1.57], {
-    at: [-0.13, 1.07, 0],
+  j.block(shell, [0.61, 1.98, 1.57], {
+    at: [-0.125, 1.07, 0],
     edge: 0.028,
     steps: 2,
     cells: [2, 5, 3],
@@ -42,12 +42,12 @@ export function locker(): Fitting {
   });
   // What is seen between the doors.
   j.block({ tint: 0x181d20, dim: 0.5 }, [0.006, 1.9, 1.5], {
-    at: [0.171, 1.07, 0],
+    at: [0.182, 1.07, 0],
     edge: 0,
     bare: '-x',
   });
   const tabs = [0xe0662f, 0x3d6478, 0x7f9c5c];
-  for (let i = 0; i < 3; i++) {
+  const front = (i: number) => {
     const z = (i - 1) * 0.52;
     const door = (low: number, high: number) => {
       const [y, tall] = [(low + high) / 2, high - low];
@@ -81,7 +81,7 @@ export function locker(): Fitting {
       edge: 0.003,
       bare: '-x',
     });
-    grip(j, steel, 0.17, 0.024, 0.0085, { at: [0.204, 1.255, z + 0.15] });
+    grip(j, steel, 0.17, 0.024, 0.0105, { at: [0.204, 1.255, z + 0.15] });
     j.turned(
       brass,
       [
@@ -96,7 +96,7 @@ export function locker(): Fitting {
       edge: 0,
       bare: '-x',
     });
-    pull(j, steel, 0.13, { at: [0.203, 0.64, z] });
+    pull(j, steel, 0.15, { at: [0.203, 0.605, z] });
     // A card in a frame of brass, with a corner of colour.
     j.block(brass, [0.006, 0.074, 0.178], { at: [0.203, 1.82, z - 0.06], edge: 0.003, bare: '-x' });
     j.block({ tint: 0xf0e8d4 }, [0.002, 0.056, 0.16], {
@@ -144,7 +144,9 @@ export function locker(): Fitting {
         ],
         { at: [0.196, y, z - 0.247], sides: 8 },
       );
-  }
+  };
+  // The doors stand where they always did, so that whatever was hung on one still does.
+  j.group({ at: [0.012, 0, 0] }, () => [0, 1, 2].forEach(front));
   // Things put down on top and forgotten: a sleeping bag under two straps, and an enamel tin.
   const top = 2.06;
   j.cushion(sea, [0.27, 0.23, 0.5], {
@@ -299,12 +301,12 @@ export function bunk(): Fitting {
       { ...oak, tint: [0xb08860, 0xb88f66, 0xa67f58][i % 3] ?? 0xb08860 },
       [0.022, 0.64, 0.053],
       {
-        at: [-0.422, 0.83, (i - 12.5) * 0.0607],
+        at: [-0.41, 0.83, (i - 12.5) * 0.0607],
         edge: 0.009,
         bare: '-x-y+y',
       },
     );
-  j.block(oak, [0.05, 0.03, 1.62], { at: [-0.42, 1.158, 0], edge: 0.011, steps: 2, bare: '-x' });
+  j.block(oak, [0.06, 0.03, 1.62], { at: [-0.412, 1.158, 0], edge: 0.011, steps: 2, bare: '-x' });
   // The shelf over it, with a rail that keeps things on it.
   const board = 1.42;
   j.block(oak, [0.2, 0.028, 1.5], {
@@ -1005,10 +1007,10 @@ export function cradle(): Fitting {
     oak,
     rounded(
       [
-        [-0.4, -0.78, 0.01],
+        [-0.4, -0.78, 0.03],
         [0.34, -0.78, 0.05],
         [0.34, 0.78, 0.05],
-        [-0.4, 0.78, 0.01],
+        [-0.4, 0.78, 0.03],
       ],
       4,
     ),
@@ -1109,8 +1111,8 @@ export function tank(): Fitting {
   const j = new Joiner();
   const g = new Forge(0);
   j.block(rubber, [0.6, 0.07, 1.44], { at: [-0.08, 0.035, 0], edge: 0, bare: '-x-y+y' });
-  j.block(oak, [0.7, 0.66, 1.52], {
-    at: [-0.06, 0.4, 0],
+  j.block(oak, [0.684, 0.66, 1.52], {
+    at: [-0.068, 0.4, 0],
     edge: 0.014,
     steps: 2,
     cells: [1, 1, 3],
@@ -1118,12 +1120,12 @@ export function tank(): Fitting {
   });
   for (const z of [-0.5, 0, 0.5]) {
     j.block({ tint: 0x17120e, dim: 0.6 }, [0.004, 0.52, 0.47], {
-      at: [0.29, 0.39, z],
+      at: [0.2745, 0.39, z],
       edge: 0,
       bare: '-x',
     });
     j.block({ ...oak, tint: 0xb9916a }, [0.02, 0.51, 0.458], {
-      at: [0.296, 0.39, z],
+      at: [0.28, 0.39, z],
       edge: 0.006,
       steps: 2,
       bare: '-x',
@@ -1137,7 +1139,7 @@ export function tank(): Fitting {
         [0.016, 0.027],
         [0, 0.03],
       ],
-      { at: [0.305, 0.56, z + 0.16], turn: [0, 0, -PI / 2], sides: 16 },
+      { at: [0.289, 0.56, z + 0.16], turn: [0, 0, -PI / 2], sides: 16 },
     );
   }
   // Sand that lies in ripples, and the wall behind it, which is darker the deeper it goes.
@@ -1289,8 +1291,8 @@ export function vitrine(): Fitting {
   const j = new Joiner();
   const g = new Forge(0);
   j.block(rubber, [0.54, 0.07, 0.82], { at: [-0.04, 0.035, 0], edge: 0, bare: '-x-y+y' });
-  j.block(oak, [0.62, 0.79, 0.9], {
-    at: [-0.02, 0.465, 0],
+  j.block(oak, [0.604, 0.79, 0.9], {
+    at: [-0.028, 0.465, 0],
     edge: 0.014,
     steps: 2,
     cells: [1, 2, 2],
@@ -1298,12 +1300,12 @@ export function vitrine(): Fitting {
   });
   for (const z of [-0.215, 0.215]) {
     j.block({ tint: 0x17120e, dim: 0.6 }, [0.004, 0.66, 0.41], {
-      at: [0.29, 0.45, z],
+      at: [0.2745, 0.45, z],
       edge: 0,
       bare: '-x',
     });
     j.block({ ...oak, tint: 0xb9916a }, [0.02, 0.65, 0.4], {
-      at: [0.296, 0.45, z],
+      at: [0.28, 0.45, z],
       edge: 0.006,
       steps: 2,
       bare: '-x',
@@ -1317,7 +1319,7 @@ export function vitrine(): Fitting {
         [0.015, 0.026],
         [0, 0.029],
       ],
-      { at: [0.305, 0.6, z * 0.22], turn: [0, 0, -PI / 2], sides: 16 },
+      { at: [0.289, 0.6, z * 0.22], turn: [0, 0, -PI / 2], sides: 16 },
     );
   }
   j.board(

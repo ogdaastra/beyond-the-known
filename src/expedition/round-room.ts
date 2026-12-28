@@ -356,12 +356,12 @@ function doorway(
   ])
     j.screw(steel, 0.0095, { at: [face, y, z * (half + 0.048)], turn: [0, 0, PI / 2] });
   // The lining, with a seal let into it where the next room begins.
-  const [x0, x1] = [WALL + 0.018, 3];
+  const [x0, x1] = [WALL, 3];
   const wallOf =
     (side: number) =>
     (u: number, v: number): Triple => {
       const x = side > 0 ? x1 + (x0 - x1) * u : x0 + (x1 - x0) * u;
-      return [x, v * high, side * half];
+      return [x, v * high, side * (half + 0.0012)];
     };
   for (const side of [-1, 1]) {
     j.sheet(orange, wallOf(side), 2, [0, 0.06, 0.2, 0.5, 0.8, 1], { size: [0.3, 2.2] });
@@ -370,7 +370,7 @@ function doorway(
       edge: 0.003,
     });
   }
-  j.sheet(cream, (u, v) => [x0 + (x1 - x0) * v, high, half - 2 * half * u], 5, 2);
+  j.sheet(cream, (u, v) => [x0 + (x1 - x0) * v, high + 0.0012, half - 2 * half * u], 5, 2);
   j.turned(
     steel,
     [
@@ -490,7 +490,7 @@ function middle(j: Joiner): void {
         false,
       ),
     ),
-    { sides: 64 },
+    { sides: 56 },
   );
   const lit: Look = {
     ...pale,
@@ -539,7 +539,7 @@ function middle(j: Joiner): void {
       { sides: 40 },
     );
   j.turned(
-    { tint: 0x55534d, dim: 0.6 },
+    { tint: 0x8a857a, dim: 0.7 },
     down([
       [0.47, SUNK - 0.002],
       [0, SUNK - 0.002],
@@ -618,12 +618,9 @@ export function roomCover(): BufferGeometry {
   const half = DOOR_HALF;
   /** Seen from inside, -Z is to the left here, so along the plate is along +Z the other way. */
   const on = (s: number, y: number, deep: number): Triple => [face + deep, y, s];
-  j.sheet(
-    { ...rubber, dim: 0.5 },
-    (u, v) => [face + 0.02, v * DOOR_HEIGHT, -half + 2 * half * u],
-    1,
-    1,
-  );
+  // What is behind the gaps. Nothing may stand behind the window.
+  const shut: Look = { ...rubber, dim: 0.5 };
+  j.sheet(shut, (u, v) => [face + 0.02, v * 0.74, -half + 2 * half * u], 1, 1);
   padding(j, navy, [-half + 0.004, half - 0.004, 0.03, 0.655], on);
   j.block(orange, [0.02, 0.05, half * 2 - 0.008], {
     at: [face + 0.007, 0.692, 0],
@@ -658,6 +655,16 @@ export function roomCover(): BufferGeometry {
     ),
   ].sort((a, b) => a - b);
   turns.push((turns[0] ?? 0) + TAU);
+  j.sheet(
+    shut,
+    (turn, t) => {
+      const [z, y] = rim(turn, -0.006);
+      const [c, d] = [cos(turn) * (radius + 0.06), up + sin(turn) * (radius + 0.06)];
+      return [face + 0.021, y + (d - y) * t, z + (c - z) * t];
+    },
+    turns,
+    1,
+  );
   j.sheet(
     cream,
     (turn, t) => {

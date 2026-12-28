@@ -141,6 +141,15 @@ export class HabitatPaint {
     polygonOffset: true,
     polygonOffsetFactor: -2,
   });
+  /** The same under furniture, where there is no sea in between. */
+  readonly contact = new MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    fog: false,
+  });
   readonly beam = new MeshBasicMaterial({
     vertexColors: true,
     transparent: true,
@@ -172,7 +181,8 @@ export class HabitatPaint {
   }
   dispose(): void {
     this.dressing.dispose();
-    for (const part of [this.hull, this.glass, this.shade, this.beam, this.water]) part.dispose();
+    for (const part of [this.hull, this.glass, this.shade, this.contact, this.beam, this.water])
+      part.dispose();
     for (const shape of [this.leaf, this.shower, this.sprout, this.fish, this.surface])
       shape.dispose();
   }
@@ -201,6 +211,9 @@ const SHOAL = 5 + YOUNG;
 const scales = [0x7fe0ff, 0xffe27a, 0xd89aff, 0xff8aa0] as const;
 
 const isBatch = (one: Object3D): one is InstancedMesh => one instanceof InstancedMesh;
+
+/** Metres past which only what is large in a room is drawn. */
+const AFAR = 30;
 
 /** Everything drawn for one habitat. Modules are merged, so its size hardly changes its cost. */
 export class HomeView {
@@ -311,6 +324,15 @@ export class HomeView {
     return found;
   }
 
+  /** Seen from `metres` away. Buttons and stitches are not worth drawing from across a valley. */
+  from(metres: number): void {
+    for (const { name, geometry } of this.meshes) {
+      if (name === 'habitat-contact') geometry.setDrawRange(0, metres > AFAR ? 0 : Infinity);
+      const large: unknown = geometry.userData['large'];
+      if (typeof large === 'number') geometry.setDrawRange(0, metres > AFAR ? large : Infinity);
+    }
+  }
+
   /** Too far away for anything small to be seen. */
   rest(): void {
     this.figures.rest();
@@ -405,6 +427,8 @@ export class HomeView {
       if (layer === 'glass') mesh.renderOrder = 3;
     }
     this.place('habitat-shade', this.shadow(pieces, ground), paint.shade);
+    const contact = this.contact(pieces);
+    if (contact) this.place('habitat-contact', contact, paint.contact).renderOrder = 1;
 
     this.locks = pieces.filter((piece) => habitats.shape(piece).door);
     this.baths = pieces.filter((piece) => hasShower(habitats.module(piece.module).shape));
@@ -668,6 +692,53 @@ export class HomeView {
       if (beneath(habitats, home, [piece.x, piece.y, piece.z], pieces)) continue;
       cast(shape.foot, piece, shape.inside ? 1 : 0.5, shape.inside ? 0.62 : 0.42);
     }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new Float32BufferAttribute(colours, 4));
+    return geometry;
+  }
+
+  /** Soft and dark where a piece of furniture stands on the floor of a room. */
+  private contact(pieces: readonly Piece[]): BufferGeometry | null {
+    const { habitats, home } = this;
+    const positions: number[] = [];
+    const colours: number[] = [];
+    const stand = (piece: Piece, { x0, x1, z0, z1 }: Rect) => {
+      const pose = habitats.pose(home, piece);
+      const cells = 8;
+      const [margin, inset] = [0.17, 0.07];
+      const corner = (i: number, j: number) => {
+        const x = x0 - margin + ((x1 - x0 + margin * 2) * i) / cells;
+        const z = z0 - margin + ((z1 - z0 + margin * 2) * j) / cells;
+        const out = Math.hypot(
+          Math.max(0, x0 + inset - x, x - x1 + inset),
+          Math.max(0, z0 + inset - z, z - z1 + inset),
+        );
+        const fade = Math.max(0, 1 - out / (margin + inset)) ** 1.6;
+        const [dx, dz] = spin(x, z, pose.angle);
+        return { at: [pose.x + dx, pose.y + 0.007, pose.z + dz] as const, alpha: 0.5 * fade };
+      };
+      for (let i = 0; i < cells; i++)
+        for (let j = 0; j < cells; j++)
+          for (const [a, b] of [
+            [0, 0],
+            [0, 1],
+            [1, 1],
+            [0, 0],
+            [1, 1],
+            [1, 0],
+          ] as const) {
+            const { at, alpha } = corner(i + a, j + b);
+            positions.push(...at);
+            colours.push(0, 0, 0, alpha);
+          }
+    };
+    for (const piece of pieces) {
+      const { socket, foot } = habitats.shape(piece);
+      if ((socket === 'bay' || socket === 'floor') && habitats.module(piece.module).shape !== 'rug')
+        stand(piece, foot);
+    }
+    if (!positions.length) return null;
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(colours, 4));
