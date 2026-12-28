@@ -45,6 +45,15 @@ function join(
   return joined;
 }
 
+/** The lever of the pump, from what it turns about at its top: it hangs, and is pulled out. */
+export const pumpAt = [0.62, 1.41, 0.92] as const;
+export const pumpTurn = (wet: number): number => 0.3 + 0.55 * wet;
+export const pumpLever = (): BufferGeometry =>
+  new Forge(0)
+    .panel(orange, [0.05, 0.3, 0.045], { at: [0, -0.14, 0], grain: 0 }, 0.012)
+    .tube(steel, 0.022, 0.022, 0.12, 10, { turn: [0, 0, Math.PI / 2], grain: 0 })
+    .buildSmooth(0);
+
 /** One chamber that is airlock, shelter and store, and all that is fixed to its inside. */
 function chamber(): { hull: Forge; cabin: Forge; glow: Forge } {
   const tube = passage((POD.x1 - POD.x0) / 2, 0);
@@ -61,7 +70,6 @@ function chamber(): { hull: Forge; cabin: Forge; glow: Forge } {
   }
   // The panel that works the pump, a net of rope and tools, and a drain under the door.
   cabin.panel(0x52646e, [0.5, 0.62, 0.08], { at: [0.75, 1.32, 0.95], grain: 0 });
-  cabin.panel(orange, [0.09, 0.3, 0.09], { at: [0.62, 1.28, 0.89], turn: [0.5, 0, 0], grain: 0 });
   glow.box(0x8df1ff, [0.2, 0.12, 0.02], { at: [0.84, 1.45, 0.9], grain: 0 });
   for (const [i, tint] of [0x86f3c8, 0xffdc97, 0xff8a5a].entries())
     glow.box(tint, [0.04, 0.04, 0.02], { at: [0.78 + i * 0.07, 1.22, 0.9], grain: 0 });

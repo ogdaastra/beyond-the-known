@@ -39,9 +39,13 @@ export function shapeOf(tile: TerrainTile): BufferGeometry {
     const [x = 0, y = 0, z = 0, radius = 0] = spheres.subarray(4 * n, 4 * n + 4);
     const center: Vec3 = [x, y, z];
     around.union(new Sphere(new Vector3(x, y, z), radius));
+    let tall = 0;
+    for (const corner of levels[0]?.squares[n] ?? [])
+      tall = Math.max(tall, Math.abs((tile.positions[3 * corner + 1] ?? 0) - y));
     parts.push({
       center,
       radius,
+      tall,
       finest,
       simpler: levels.slice(1).flatMap(({ stray }, i) => {
         const run = runs[i + 1]?.[n];

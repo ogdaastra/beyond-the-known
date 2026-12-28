@@ -1,4 +1,13 @@
-import { type Mesh, type BufferGeometry, type ShaderMaterial, Color, Scene, Vector3 } from 'three';
+import {
+  type Mesh,
+  type BufferGeometry,
+  type ShaderMaterial,
+  Color,
+  DataTexture,
+  Matrix4,
+  Scene,
+  Vector3,
+} from 'three';
 import { expect, it } from 'vitest';
 import { createSeaLight } from './sea-light';
 import { lamp } from './dive-light';
@@ -205,4 +214,26 @@ it('lights what is close by only while a lamp is lit', () => {
   // The cone in front of the eye goes by it.
   expect(lamp).toMatch(/seaLampNear \* cone;/);
   light.dispose();
+});
+
+it('knows how steeply one has to look up through the surface to see past it', () => {
+  const water = setup();
+  const flat = Math.tan(Math.acos(1 / 1.333));
+  const map = new DataTexture(new Uint8Array([128, 128, 0, 0, 178, 128, 0, 0]), 2, 1);
+  water.setRippleMap(map);
+  const calm = water.window(9);
+  expect(calm).toBeGreaterThan(0.4);
+  expect(calm).toBeLessThan(flat);
+  // Ripples tilt it towards the eye, and so do the rings of rain close by.
+  water.setWeather(0.8, 0);
+  expect(water.window(9)).toBeLessThan(calm);
+  water.setWeather(0, 0.5);
+  expect(water.window(3)).toBeLessThan(0.13);
+  expect(water.window(30)).toBeCloseTo(calm);
+  water.setWeather(0, 0);
+  // Right under it, or in a cabin that stands in it, there is no telling.
+  expect(water.window(0.5)).toBe(0);
+  water.setDryRoom(new Matrix4());
+  expect(water.window(9)).toBe(0);
+  water.dispose();
 });

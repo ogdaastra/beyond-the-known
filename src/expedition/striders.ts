@@ -129,7 +129,7 @@ const endings: Record<Ending, string> = {
 /** Its walls, and what can be used in it, a hand's width out from what it is built into. */
 const cabin: readonly Fixture[] = [
   ...solids.map((part, i) => (i === solids.length - 1 ? { ...part, name: 'seat' } : part)),
-  { name: 'lever', at: [AISLE - 0.02, LEVER[1], LEVER[2]], half: [0.03, 0.24, 0.24] },
+  { name: 'lever', at: [AISLE - 0.02, LEVER[1] + 0.05, LEVER[2]], half: [0.03, 0.3, 0.24] },
   { name: 'bunk', at: [AISLE - 0.02, BUNK[1] + 0.05, BUNK[2]], half: [0.03, 0.45, 0.78] },
   { name: 'locker', at: [-AISLE + 0.02, LOCKER[1], LOCKER[2]], half: [0.03, 0.4, 0.72] },
   { name: 'cradle', at: [-AISLE + 0.02, CRADLE[1] + 0.05, CRADLE[2]], half: [0.03, 0.4, 0.34] },
@@ -820,21 +820,29 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
     const { input } = services;
     const { motion } = machine;
     if (this.phase === 'aboard') {
+      const still = this.yard.still();
       if (this.driving) {
         // The press that sat them down is not the one that gets them up.
         if (this.settled && input.wasPressed('interact')) {
           this.room?.rise(BESIDE);
           vessel.piloted = false;
           this.interactions.relabel();
-        } else if (input.wasPressed('use_equipment')) this.keep(!this.course);
+        } else if (input.wasPressed('use_equipment'))
+          this.atHand.send(() => {
+            this.keep(!this.course);
+          }, still);
         this.settled = true;
       }
-      if (this.driving ? input.wasPressed('lamp') : vessel.lights && input.wasPressed('lamp')) {
+      const lamps = () => {
         vessel.lights = !vessel.lights;
         this.cue('helm_switch');
-      }
+      };
+      if (this.driving ? input.wasPressed('lamp') : vessel.lights && input.wasPressed('lamp'))
+        this.atHand.send(lamps, still || !this.driving);
+      this.atHand.step(dt);
       this.caution(vessel, motion, dt);
     }
+    if (!this.driving) this.atHand.drop();
     this.curtain(ENTER, LEAVE);
     this.sound(motion.load, motion.noise);
     if (this.inside) this.enclose(true, this.live(vessel));

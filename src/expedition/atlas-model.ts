@@ -55,6 +55,7 @@ export const OPENING = 1.28;
 /** One flat stretch of the desk, with +X to the right along it and +Z out of it. */
 interface Facet {
   readonly wide: number;
+  readonly matrix: Matrix4;
   readonly move: Move;
 }
 /** The desk runs round under the sill in flat facets: degrees where one ends and the next begins. */
@@ -79,8 +80,22 @@ function facet(i: number): Facet {
   const matrix = new Matrix4()
     .makeBasis(right, up, right.clone().cross(up))
     .setPosition(head.lerp(foot, 0.5));
-  return { wide: p.distanceTo(q), move: (at) => new Vector3(...at).applyMatrix4(matrix).toArray() };
+  return {
+    wide: p.distanceTo(q),
+    matrix,
+    move: (at) => new Vector3(...at).applyMatrix4(matrix).toArray(),
+  };
 }
+/** The switches with a guard round them, on either side of the screen, are the ones that are used. */
+const [GUARDED, ROW] = [1, -0.055];
+const column = (i: number) => -0.075 + i * 0.05;
+/** Where they stand, in the suit's own frame: `side` is -1 for the lamps and 1 for the canopy. */
+export const toggleAt = (side: -1 | 1): Matrix4 =>
+  new Matrix4()
+    .makeRotationY(Math.PI / 2)
+    .multiply(facet(side < 0 ? 2 : 4).matrix)
+    .multiply(new Matrix4().makeTranslation(column(GUARDED), ROW, 0.006));
+
 /** The middle of the desk is a screen, this wide and this high. */
 const SCREEN = [0.335, 0.222] as const;
 /** What the three needles turn about, on facets to the left and right of the screen. */
@@ -3958,7 +3973,7 @@ function cockpit(): Forge {
   ] as const) {
     const at = facet(on).move;
     for (let i = 0; i < 4; i++) {
-      const x = -0.075 + i * 0.05;
+      const x = column(i);
       turned(
         f,
         [
@@ -3967,17 +3982,18 @@ function cockpit(): Forge {
           [0.005, 0.008, seal],
         ],
         8,
-        ([a, b, c]) => at([x + a, -0.055 - c, b]),
+        ([a, b, c]) => at([x + a, ROW - c, b]),
       );
-      rod(
-        f,
-        bright,
-        at([x, -0.055, 0.004]),
-        at([x, -0.055 + (i % 2 ? 0.014 : -0.012), 0.03]),
-        0.0042,
-        6,
-      );
-      if (i === 1)
+      if (i !== GUARDED)
+        rod(
+          f,
+          bright,
+          at([x, ROW, 0.004]),
+          at([x, ROW + (i % 2 ? 0.014 : -0.012), 0.03]),
+          0.0042,
+          6,
+        );
+      else
         rail(
           f,
           accent,

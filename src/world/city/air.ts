@@ -107,6 +107,7 @@ function warmth() {
   });
   const points = new Points(geometry, material);
   points.name = 'city-warm-air';
+  points.userData['aloft'] = true;
   points.frustumCulled = false;
   return points;
 }
@@ -170,6 +171,7 @@ function threads() {
   });
   const lines = new LineSegments(geometry, material);
   lines.name = 'city-wind';
+  lines.userData['aloft'] = true;
   lines.frustumCulled = false;
   return lines;
 }
@@ -242,6 +244,7 @@ function mist() {
   });
   const mesh = new Mesh(geometry, material);
   mesh.name = 'city-mist';
+  mesh.userData['aloft'] = true;
   mesh.renderOrder = 3;
   return mesh;
 }

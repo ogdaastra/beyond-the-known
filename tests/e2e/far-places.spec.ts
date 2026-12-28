@@ -120,10 +120,17 @@ test(
 );
 
 test(
-  'the rest of what is in the trench and the vault can be found, and all of it worked',
+  'the rest of what is in the trench and the vault can be found',
   { tag: '@long' },
   async ({ page }) => {
     await every(page, 'drowned_expanse', 'second');
+  },
+);
+
+test(
+  'all that can be worked in the trench and the vault can be',
+  { tag: '@long' },
+  async ({ page }) => {
     await set(page, 'puz_expanse_pressure_bell', valveStands, [2, 3]);
     await set(page, 'puz_expanse_abyssal_gate', gateStands, [1, 2, 3]);
   },

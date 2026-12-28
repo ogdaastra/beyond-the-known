@@ -6,12 +6,17 @@ import {
   type ContentService,
   type GameServices,
   type GameSystem,
+  type Grasp,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { facing, still } from '../core/grasps';
 import { ControlBank } from './control-bank';
 import type { InteractionSystem } from './interaction-system';
 import type { PuzzleBinding } from './puzzle-save';
+
+/** Metres from the first mark of a stand to its last. */
+const GROOVE = 0.54;
 
 /** What the stone does when a dial is moved. `now` leaves the movement out. */
 type Show = (values: readonly number[], solved: boolean, now: boolean) => void;
@@ -106,6 +111,29 @@ export class CityDials implements GameSystem {
     };
   }
 
+  /** Two fingers on the slider of a stand, which take it along to the next of its marks. */
+  private slides(i: number): Grasp | undefined {
+    const { bank, setting, stands } = this;
+    const stand = stands[i];
+    if (!stand) return undefined;
+    const { at, turn = 0 } = stand;
+    const [x, y, z] = at;
+    const latch = !!setting.latch && i === stands.length - 1;
+    const [first, end] = setting.range ?? [1, 4];
+    const last = latch ? first + 1 : end;
+    const along = (value: number) => ((value - first) / (last - first) - 0.5) * GROOVE;
+    const value = bank.at(i);
+    const from = along(value);
+    // While it will not go they only try.
+    const strokes = this.says(i).blocked ? 0 : along(value < last ? value + 1 : first) - from;
+    const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    const spot: Vec3 = [x + from * cos - 0.13 * sin, y + 1.215, z - from * sin - 0.13 * cos];
+    return {
+      ...{ way: 'pinch', strokes, holds: 0.16 + Math.abs(strokes) / 0.8 },
+      at: still(facing(spot, [0.5 * sin, 1, 0.5 * cos], [cos, 0, -sin])),
+    };
+  }
+
   init({ bus, physics, discovery }: Services) {
     if (this.cleanup.length) throw new Error('Dials already mounted');
     const { setting, bank, targets, stands } = this;
@@ -124,7 +152,13 @@ export class CityDials implements GameSystem {
         () => {
           physics.removeCollider(handle);
         },
-        this.interactions.register(target, 'use', undefined, () => this.says(i)),
+        this.interactions.register(
+          target,
+          'use',
+          undefined,
+          () => this.says(i),
+          () => this.slides(i),
+        ),
       );
     });
     this.repaint();

@@ -209,6 +209,7 @@ it('is boarded, cuts a great seam into its hold, lets nobody out too deep, and i
 
   game.run(1);
   game.press('interact');
+  game.run(0.4);
   expect(game.notes.at(-1)).toContain('can bear 28 metres');
   game.run(3);
   expect(game.vessel().piloted).toBe(true);

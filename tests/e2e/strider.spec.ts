@@ -161,7 +161,12 @@ test('a Strider is put together, boarded and driven, and its cabin rolls on by i
   // Away from the water. It keeps the course while nobody is at the wheel.
   await page.keyboard.down('d');
   await page.keyboard.down('w');
-  await expect.poll(async () => (await rover(page)).heading, { timeout: 60000 }).toBeLessThan(-1.2);
+  // Seen by the pilot in every frame: any further round and something stands in the way of it.
+  await page.waitForFunction(
+    () => ((window as Host).__BTK__?.render.camera.rotation.y ?? 0) < -1.2,
+    null,
+    { timeout: 60000 },
+  );
   await page.keyboard.up('d');
   await page.keyboard.up('w');
   await page.keyboard.press('f');
