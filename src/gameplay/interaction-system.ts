@@ -4,6 +4,7 @@ import {
   type CollisionGroup,
   type EntityId,
   type Grasp,
+  type Grasping,
   type Vec3,
   type GameServices,
   type GameSystem,
@@ -74,18 +75,12 @@ const wordsOf = (label?: PromptLabel | null) =>
 /** Null for something that does its work by itself. It is looked at like the rest, but has no key. */
 type Label = () => PromptLabel | null;
 
-/**
- * The part of it that a hand goes to, for whoever looks at that point of it. It is null for what no
- * hand is sent to, and undefined for a hand that is only laid where they look.
- */
-export type Handling = (spot: Vec3, eye: Vec3) => Grasp | null | undefined;
-
 interface Target {
   readonly id: EntityId;
   readonly verb: InteractionVerb;
   readonly site?: Site;
   readonly label?: Label;
-  readonly handling?: Handling;
+  readonly handling?: Grasping;
 }
 
 // Solid scenery must occlude targets. The player's capsule and trigger volumes must not.
@@ -163,7 +158,7 @@ export class InteractionSystem implements GameSystem {
     verb: InteractionVerb,
     site?: Site,
     label?: Label,
-    handling?: Handling,
+    handling?: Grasping,
   ): Unsubscribe {
     if (this.targets.has(id)) throw new Error(`Duplicate interactable: ${id}`);
     const target: Target = {

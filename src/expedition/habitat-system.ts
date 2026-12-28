@@ -17,6 +17,7 @@ import {
   type EntityId,
   type GameServices,
   type Grasp,
+  type Grasping,
   type GameSystem,
   type SeaRoom,
   type Shower,
@@ -25,7 +26,6 @@ import {
 } from '../contracts';
 import { keyName } from '../core';
 import type { Pane } from '../core/panes';
-import type { Handling } from '../gameplay/interaction-system';
 import { afterMenu } from './after-menu';
 import type { Swinging } from './chime-swing';
 import { lieOf, type Bed, type Bunk, type Nights } from './waking';
@@ -108,7 +108,7 @@ interface Registrar {
     verb: 'use',
     site?: undefined,
     label?: () => Label | null,
-    handling?: Handling,
+    handling?: Grasping,
   ): Unsubscribe;
   relabel(): void;
 }

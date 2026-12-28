@@ -8,6 +8,7 @@ import {
   type GameEventMap,
   type GameServices,
   type Grasp,
+  type Grasping,
   type Handles,
   type InputAction,
   type Ride,
@@ -19,7 +20,6 @@ import {
 import { keyName } from '../core';
 import { facing, riding } from '../core/grasps';
 import type { Structure } from '../core/walls';
-import type { Handling } from '../gameplay/interaction-system';
 import { AtHand } from './at-hand';
 import type { Outside } from './chase-view';
 import type { Expedition } from './expedition';
@@ -53,7 +53,7 @@ interface Registrar {
     verb: 'use',
     site?: undefined,
     label?: () => PromptLabel | null,
-    handling?: Handling,
+    handling?: Grasping,
   ): Unsubscribe;
   relabel(): void;
 }
@@ -747,7 +747,7 @@ export abstract class Cab<M extends Machine = Machine> {
     off: Unsubscribe[],
     id: string,
     text: () => PromptLabel | null,
-    handling?: Handling,
+    handling?: Grasping,
   ): void {
     off.push(this.interactions.register(entityId(id), 'use', undefined, text, handling));
   }

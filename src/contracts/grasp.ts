@@ -1,4 +1,5 @@
 import type { Matrix4 } from 'three';
+import type { Vec3 } from './math';
 
 /**
  * How a hand uses something: a fingertip on a button, two fingers on a knob or a stalk, a fist round
@@ -29,6 +30,12 @@ export interface Grasp {
   readonly pulls?: number;
   readonly strokes?: number;
 }
+
+/**
+ * The part of something that a hand goes to, for whoever looks at that point of it. It is null for what no
+ * hand is sent to, and undefined for a hand that is only laid where they look.
+ */
+export type Grasping = (spot: Vec3, eye: Vec3) => Grasp | null | undefined;
 
 /** Seconds from the key to the moment that the hand is there. What it does happens then. */
 export const HAND_COMES = 0.26;
