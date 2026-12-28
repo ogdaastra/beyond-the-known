@@ -1193,14 +1193,16 @@ export function rack(): Forge {
       grain: 0,
     });
   // Webbing over all of it, down to the rails on both sides.
-  const over = (x: number, heights: readonly Spot[]) => { strap(
+  const over = (x: number, heights: readonly Spot[]) => {
+    strap(
       f,
       0xc9853a,
       [[-0.97, 3.05] as Spot, ...heights, [0.97, 3.05] as Spot].map(([z, y]): Triple => [x, y, z]),
       0.045,
       [0, 1, 0.001],
       0.006,
-    ); };
+    );
+  };
   over(-1.62, [
     [-0.79, 3.2],
     [-0.4, 3.215],
