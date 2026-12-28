@@ -108,11 +108,19 @@ test('there is air under a roof, and in a bladder until it has been breathed', a
   // A slow machine has used some of that before it can press a key, so both happen in one go here.
   await page.evaluate(
     async (position) => {
-      (window as Host).__BTK__?.bus.emit('debug:teleport-requested', { position });
-      for (const type of ['', 'keydown', 'keyup']) {
-        if (type) document.dispatchEvent(new KeyboardEvent(type, { code: 'KeyE', key: 'e' }));
-        for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+      const bus = (window as Host).__BTK__?.bus;
+      const told = new Set<boolean>();
+      bus?.on('ui:notification', ({ text }) => {
+        told.add(text.startsWith('Your lungs'));
+      });
+      bus?.emit('debug:teleport-requested', { position });
+      // The first press that counts is the last one.
+      for (let i = 0; i < 12 && !told.has(true); i++) {
+        const type = i % 2 ? 'keyup' : 'keydown';
+        document.dispatchEvent(new KeyboardEvent(type, { code: 'KeyE', key: 'e' }));
+        await new Promise(requestAnimationFrame);
       }
+      document.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE', key: 'e' }));
     },
     [bx + 1.7, y - 1.8, bz + 1.4] as Vec3,
   );
