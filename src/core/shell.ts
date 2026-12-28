@@ -19,15 +19,22 @@ const WAYS: readonly Point[] = [-2, -1, 0, 1, 2]
   .flatMap((x) => [-2, -1, 0, 1, 2].flatMap((y) => [-2, -1, 0, 1, 2].map((z): Point => [x, y, z])))
   .filter((way) => Math.max(...way.map(Math.abs)) === 2);
 
+/** Twice as many of them, so that a hair below nothing is not the same as nothing. */
+function millimetres(v: number): number {
+  const all = Math.round(Math.abs(v) * 1000);
+  return v < 0 ? -2 * all - (all ? 0 : 1) : 2 * all;
+}
+
 /** The pieces that a form is made of. A stack of slabs is one shape, and every slab its own piece. */
 function piecesOf(geometry: BufferGeometry): [Point, Point, Point][][] {
   const at = geometry.getAttribute('position');
   const index = geometry.getIndex();
-  const known = new Map<string, number>();
+  const known = new Map<number, number>();
   const corners: Point[] = [];
   const place = Array.from({ length: at.count }, (_, i) => {
     const point: Point = [at.getX(i), at.getY(i), at.getZ(i)];
-    const key = point.map((v) => v.toFixed(3)).join();
+    // To the millimetre, as one number. Words for it would take most of the time.
+    const key = point.reduce((sum, v) => sum * 2 ** 17 + millimetres(v) + 2 ** 16, 0);
     const same = known.get(key);
     if (same !== undefined) return same;
     known.set(key, corners.length);
@@ -93,16 +100,21 @@ function slice(faces: readonly [Point, Point, Point][], low: number, high: numbe
 function outermost(points: readonly Point[]): Float32Array {
   const { low, wide } = boundsOf(points);
   const kept = new Set<Point>();
-  for (const way of WAYS) {
-    let [best, far] = [points[0], -Infinity];
-    for (const point of points) {
-      const out = way.reduce(
-        (sum, v, k) => sum + v * (((point[k] ?? 0) - (low[k] ?? 0)) / Math.max(wide[k] ?? 0, 1e-3)),
-        0,
-      );
-      if (out > far + 1e-6) [best, far] = [point, out];
+  // Every point is asked about a hundred times, so its share of the width is worked out once.
+  const share = new Float64Array(points.length * 3);
+  points.forEach((point, i) => {
+    for (let k = 0; k < 3; k++)
+      share[3 * i + k] = ((point[k] ?? 0) - (low[k] ?? 0)) / Math.max(wide[k] ?? 0, 1e-3);
+  });
+  for (const [x, y, z] of WAYS) {
+    let [best, far] = [0, -Infinity];
+    for (let i = 0; i < points.length; i++) {
+      const at = 3 * i;
+      const out = x * (share[at] ?? 0) + y * (share[at + 1] ?? 0) + z * (share[at + 2] ?? 0);
+      if (out > far + 1e-6) [best, far] = [i, out];
     }
-    if (best) kept.add(best);
+    const point = points[best];
+    if (point) kept.add(point);
   }
   return new Float32Array([...kept].flat());
 }
