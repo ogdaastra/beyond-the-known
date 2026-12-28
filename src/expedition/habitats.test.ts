@@ -1,6 +1,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import { moduleDefinitionSchema, type Vec3 } from '../contracts';
 import { Airlock } from './airlock';
+import { legsOf } from './habitat-legs';
 import { Habitats, homeSchema, TOO_CLOSE, type Aim, type Ground, type Home } from './habitats';
 
 const files = import.meta.glob<unknown[]>('../../content/modules/*.json', {
@@ -137,11 +138,11 @@ it('says why a module cannot go somewhere', () => {
   expect(why('hab_airlock', flat())).toMatch(/open side/);
   expect(why('hab_solar', flat())).toMatch(/closer to a home/);
   expect(why('hab_locker', flat())).toMatch(/inside one/);
-  expect(why('hab_room', flat(8, { heightAt: (x) => 8 + Math.max(0, x - 6) }))).toMatch(/steep/);
+  expect(why('hab_room', flat(8, { heightAt: (x) => (x > 6 ? -10 : 8) }))).toMatch(
+    /too far for its legs/,
+  );
   expect(why('hab_room', flat(8, { blocked: () => true }))).toMatch(/solid/);
   expect(why('hab_room', flat(8, { heightAt: () => null }))).toMatch(/not mapped/);
-  // Half in the sea and half out of it is neither sealed nor dry.
-  expect(why('hab_room', flat(-1.6), aim([0, 0, 0], [6, -1.6, 0]))).toMatch(/waterline/);
   expect(why('hab_room', flat(-120), aim([0, -118.4, 0], [6, -120, 0]))).toMatch(/pressure/);
 
   const guarded = make([{ at: [6, 0], radius: 3, reason: 'Not here.' }]);
@@ -155,6 +156,61 @@ it('says why a module cannot go somewhere', () => {
   );
   expect(near.problem).toBeNull();
   expect(near.origin[0]).toBeGreaterThan(4);
+});
+
+it('stands a room on long legs on a hillside, over the shallows, or wherever they look up to', () => {
+  const room = (ground: Ground, look: Aim) => {
+    const habitats = make();
+    return habitats.propose(habitats.module('hab_room'), look, ground);
+  };
+  const ahead = aim([0, 9.6, 0], [6, 8, 0]);
+  // Up a bank as steep as a stair, and far over the eyes of whoever builds it.
+  const bank = (x: number) => 8 + Math.max(0, x - 3);
+  const high = room(
+    flat(8, { heightAt: (x, _z, below = Infinity) => (bank(x) > below ? null : bank(x)) }),
+    ahead,
+  );
+  expect(high.problem).toBeNull();
+  expect(high.origin[1]).toBeGreaterThan(bank(high.origin[0] + 3));
+  // Half in the sea and half out of it is neither sealed nor dry, so it stands over it.
+  const over = room(flat(-1.6), aim([0, 0, 0], [6, -1.6, 0]));
+  expect(over.problem).toBeNull();
+  expect(over.origin[1]).toBeCloseTo(0.5);
+  expect(over.piece.depth).toBe(0);
+
+  const raised = room(flat(), aim([0, 9.6, 0], [6, 12.6, 0]));
+  expect(raised.problem).toBeNull();
+  expect(raised.origin[1]).toBeGreaterThan(10);
+  expect(room(flat(), aim([0, 9.6, 0], [6, 9.6, 0])).origin[1]).toBeCloseTo(8.3);
+  const most = room(flat(), aim([0, 9.6, 0], [1, 40, 0]));
+  expect(most.problem).toBeNull();
+  expect(most.origin[1]).toBeLessThan(20.1);
+});
+
+it('has plants and loose stones make way, but nothing else that is solid', () => {
+  const habitats = make();
+  const look = aim([0, 9.6, 0], [6, 8, 0]);
+  const asked: (boolean | undefined)[] = [];
+  const blocked: Ground['blocked'] = (_at, _half, _angle, clears) => {
+    asked.push(clears);
+    return !clears;
+  };
+  expect(
+    habitats.propose(habitats.module('hab_room'), look, flat(8, { blocked })).problem,
+  ).toBeNull();
+  expect(asked).toEqual([true]);
+});
+
+it('stands a machine in the yard on a slope, on the high side of it', () => {
+  const habitats = make();
+  const { home } = first(habitats);
+  const [x, , z] = home.origin;
+  const slope = flat(8, { heightAt: (_x, pz) => 8 + Math.max(0, pz - z - 4) });
+  const { piece } = build(habitats, 'hab_solar', aim([x, 13.6, z + 12], [x, 11, z + 7]), slope);
+  const [, y, at] = home.toWorld(piece.x, piece.y, piece.z);
+  expect(y).toBeGreaterThan(8 + (at - z - 4) + 0.5);
+  expect(legsOf(habitats, home, piece, slope).filter((leg) => leg)).toHaveLength(2);
+  expect(legsOf(habitats, home, piece, flat(y - 0.02)).filter((leg) => leg)).toHaveLength(0);
 });
 
 it('stands each module as deep as its own walls allow', () => {
@@ -514,4 +570,57 @@ it('dates what is built, and guesses the age of what an old save holds', () => {
   again.restore(later.capture().map((one) => homeSchema.parse(one)));
   again.date(20000, 50000);
   expect(again.homes[0]?.pieces.map(({ since }) => since)).toEqual(a);
+});
+
+/** A room with a passage on the side towards the player, and a window at the end of that. */
+function wing() {
+  const habitats = make();
+  const { home } = first(habitats);
+  const [x, , z] = home.origin;
+  const join = (id: string, from: number, at: number) =>
+    build(habitats, id, aim([x + from, 9.6, z], [x + at, 9.5, z])).piece;
+  const passage = join('hab_corridor', -11, -3);
+  const pane = join('hab_window', -14, -7);
+  const at = (px: number, y: number, pz: number): Vec3 => [x + px, home.origin[1] + y, z + pz];
+  const put = (id: string, from: Vec3, to: Vec3, turns = 0) =>
+    habitats.propose(habitats.module(id), aim(from, to, turns), flat());
+  return { habitats, home, passage, pane, at, put };
+}
+
+it('stands small things in a passage, against the wall, while there is a way past them', () => {
+  const { habitats, home, passage, at, put } = wing();
+  const tape = put('hab_tape', at(-3.6, 1.6, 0), at(-5, 0, 0.95));
+  expect(tape.problem).toBeNull();
+  expect(tape.piece.host).toBe(passage.id);
+  expect(Math.abs(tape.pose.z)).toBeCloseTo(0.72, 1);
+  habitats.add(tape);
+  // The same again across from it would leave a gap that is too narrow for anybody.
+  expect(put('hab_tape', at(-3.6, 1.6, 0), at(-5, 0, -0.95)).problem).toBeNull();
+  const wide = put('hab_armchair', at(-3.4, 1.6, 0), at(-5, 0, -0.95));
+  expect(wide.problem).toMatch(/get past/);
+  expect(home.pieces).toHaveLength(4);
+});
+
+it('stands a tape player up on a window seat, and nothing in a doorway', () => {
+  const { habitats, home, pane, at, put } = wing();
+  const tape = put('hab_tape', at(-7.4, 1.6, 0), at(-8.6, 0.42, 0.5));
+  expect(tape.problem).toBeNull();
+  expect(tape.piece.host).toBe(pane.id);
+  expect(tape.pose.y).toBeCloseTo(0.42);
+  habitats.add(tape);
+  const kept = homeSchema.parse(JSON.parse(JSON.stringify(habitats.capture()[0])));
+  expect(kept.pieces.at(-1)?.y).toBeCloseTo(0.42);
+  expect(put('hab_pot', at(-1, 1.6, 0), at(-2.5, 0, 0)).problem).toMatch(/get past/);
+  expect(put('hab_pot', at(-1, 1.6, 0), at(-2.4, 0, 1.3)).problem).toBeNull();
+  expect(home.pieces).toHaveLength(4);
+});
+
+it('stands a fitting anywhere on the floor, or in the corner that is aimed at', () => {
+  const { habitats, home, at, put } = wing();
+  const free = put('hab_locker', at(-1.6, 1.6, 0), at(0.6, 0, 0));
+  expect(free.problem).toBeNull();
+  expect(free.piece.bay).toBeNull();
+  const { piece } = habitats.add(free);
+  expect(habitats.pose(home, piece).x).toBeCloseTo(free.pose.x);
+  expect(put('hab_bunk', at(-1.6, 1.6, 0), at(1.77, 1, 1.77)).piece.bay).not.toBeNull();
 });

@@ -31,7 +31,7 @@ import type { HomeView } from './habitat-view';
 import { cardShape, HANGING, heldPaint, HOOK, hungPaint } from './photo-card';
 import { frameOf, HUNG, type Photo } from './photos';
 import { CARD } from './printed/photo';
-import { WallShape, type Panel, type Place } from './wall-shape';
+import { WallShape, type Fit, type Panel } from './wall-shape';
 
 /** Seconds until a print has all of its colours, and how far they are when it comes to the hand. */
 const [GROWS, BEGUN] = [16, 0.42];
@@ -39,6 +39,8 @@ const [GROWS, BEGUN] = [16, 0.42];
 const [ADMIRES, LOOKS] = [7, 3];
 /** Metres from which one is hung up or taken down. */
 const REACH = 2.9;
+/** Metres beside the look that one still goes to on a locker, past its handles. */
+const ASIDE = 0.42;
 /** Metres round the eyes for which the walls are kept, and that they move before that is renewed. */
 const [ROUND, MOVES] = [REACH + 0.7, 0.6];
 /** Metres from a home at which its photos are fetched, and at which they are let go. */
@@ -91,6 +93,7 @@ interface Registrar {
       readonly radius: number;
       readonly aim?: number;
       readonly girth?: number;
+      readonly first?: boolean;
     },
     label?: () => { readonly text: string; readonly blocked?: boolean; readonly name?: string },
   ): Unsubscribe;
@@ -105,7 +108,10 @@ class Offer {
     private readonly interactions: Registrar,
     private readonly id: EntityId,
     private readonly label: Parameters<Registrar['register']>[3],
+    /** Whether it comes before what it hangs on, such as a locker. */
+    private readonly first: () => boolean = () => true,
   ) {}
+  /** Where the look meets it. */
   show(at: Vec3 | null): void {
     if (!at) {
       this.release?.();
@@ -113,11 +119,16 @@ class Offer {
       return;
     }
     [this.position[0], this.position[1], this.position[2]] = at;
-    const { position } = this;
+    const { position, first } = this;
     this.release ??= this.interactions.register(
       this.id,
       'use',
-      { position, radius: REACH + 0.4, aim: 0, girth: HANGING.high / 2 },
+      {
+        ...{ position, radius: REACH + 0.4, aim: 0, girth: HANGING.high / 2 },
+        get first() {
+          return first();
+        },
+      },
       this.label,
     );
   }
@@ -151,7 +162,7 @@ export class PhotoWall implements GameSystem {
   private readonly shape = new WallShape();
   private panels: readonly Panel[] = [];
   private from: { home: Home; key: string; at: Vector3 } | null = null;
-  private place: Place | null = null;
+  private place: Fit | null = null;
   private ghost: Mesh<BufferGeometry, MeshBasicMaterial> | null = null;
   private seen: Photo | null = null;
   private heard: Photo | null = null;
@@ -171,6 +182,8 @@ export class PhotoWall implements GameSystem {
     private readonly homes: {
       readonly here: () => Home | null;
       readonly viewOf: (home: Home) => HomeView | null;
+      /** Whether this is a locker, by what its shape is known as. */
+      readonly locker: (target: string) => boolean;
       readonly movement: () => MovementMode;
       readonly barred: () => boolean;
       readonly still: () => boolean;
@@ -184,10 +197,14 @@ export class PhotoWall implements GameSystem {
     this.model.name = 'print-in-hand';
     this.model.add(this.sheet);
     this.offers = {
-      put: new Offer(interactions, PLACE, () =>
-        this.full
-          ? { text: 'There is no room left on these walls', blocked: true }
-          : { text: 'Hang it here' },
+      put: new Offer(
+        interactions,
+        PLACE,
+        () =>
+          this.full
+            ? { text: 'There is no room left on these walls', blocked: true }
+            : { text: 'Hang it here' },
+        () => !this.full,
       ),
       take: new Offer(interactions, HANGS, () => {
         const { seen } = this;
@@ -452,8 +469,8 @@ export class PhotoWall implements GameSystem {
     const { eye, way, offers } = this;
     const home = this.shown ? this.homes.here() : null;
     const view = home && this.homes.viewOf(home);
-    let place: Place | null = null;
-    let seen: Photo | null = null;
+    let place: Fit | null = null;
+    let seen: { photo: Photo; met: Vector3 } | null = null;
     if (home && view) {
       render.camera.getWorldPosition(eye);
       render.camera.getWorldDirection(way);
@@ -463,20 +480,20 @@ export class PhotoWall implements GameSystem {
       if (this.held) place = this.aim(physics, home, view, from, local);
       else seen = this.under(home, from, local);
     }
-    if (seen !== this.seen) {
-      this.seen = seen;
-      this.root.toggleAttribute('data-at-photo', !!seen);
+    const photo = seen?.photo ?? null;
+    if (photo !== this.seen) {
+      this.seen = photo;
+      this.root.toggleAttribute('data-at-photo', !!photo);
       offers.take.show(null);
     }
-    const hung = seen?.hung;
-    offers.take.show(home && hung ? home.toWorld(...hung.at) : null);
+    offers.take.show(home && seen ? home.toWorld(...seen.met.toArray()) : null);
     this.place = place;
-    offers.put.show(home && place ? home.toWorld(...place.at.toArray()) : null);
+    offers.put.show(home && place ? home.toWorld(...place.met.toArray()) : null);
     this.shine(home, view);
   }
 
-  /** The print that the look goes through. */
-  private under(home: Home, from: Vector3, way: Vector3): Photo | null {
+  /** The print that the look goes through, and where. */
+  private under(home: Home, from: Vector3, way: Vector3): { photo: Photo; met: Vector3 } | null {
     let [best, least]: [Photo | null, number] = [null, REACH];
     const { spot } = this;
     for (const photo of this.darkroom.photos.on(home.id)) {
@@ -495,7 +512,7 @@ export class PhotoWall implements GameSystem {
       if (Math.abs(across) > HANGING.wide / 2 || Math.abs(high) > HANGING.high / 2) continue;
       [best, least] = [photo, t];
     }
-    return best;
+    return best && { photo: best, met: from.clone().addScaledVector(way, least) };
   }
 
   /** The print that they stand before, for its sound. It need not be in the very middle of the look. */
@@ -545,7 +562,7 @@ export class PhotoWall implements GameSystem {
     view: HomeView,
     from: Vector3,
     way: Vector3,
-  ): Place | null {
+  ): Fit | null {
     const key = view.root.children.map(({ uuid }) => uuid).join('');
     const { from: last, eye } = this;
     if (last?.home !== home || last.key !== key) this.panels = view.panels();
@@ -553,11 +570,18 @@ export class PhotoWall implements GameSystem {
       this.shape.gather(this.panels, from, ROUND);
       this.from = { home, key, at: from.clone() };
     }
-    const place = this.shape.fit(from, way, REACH, [HANGING.wide, HANGING.high]);
+    const solid = physics.raycast(eye.toArray(), this.way.toArray(), REACH, ['static', 'dynamic']);
+    const locker = solid?.userData && this.homes.locker(solid.userData) ? solid : null;
+    const size = [HANGING.wide, HANGING.high] as const;
+    let place: Fit | null;
+    if (locker) {
+      const [x, y, z] = locker.normal;
+      const front = new Vector3(...home.toLocal([eye.x + x, eye.y + y, eye.z + z])).sub(from);
+      place = this.shape.fit(from, way, REACH, size, ASIDE, front.normalize());
+    } else place = this.shape.fit(from, way, REACH, size);
     if (!place) return null;
     // Nobody hangs one behind a table, or on top of another.
-    const far = place.at.distanceTo(from);
-    const solid = physics.raycast(eye.toArray(), this.way.toArray(), far, ['static', 'dynamic']);
+    const far = place.met.distanceTo(from);
     if (solid && solid.distance < far - 0.3) return null;
     const { right, up } = frameOf(place.out.toArray());
     for (const { hung } of this.darkroom.photos.on(home.id)) {

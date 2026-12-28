@@ -537,7 +537,7 @@ export class Builder implements GameSystem {
     this.say(
       problem ? name : `${this.key('interact')} · Build ${name.toLowerCase()}`,
       problem || '',
-      `${turns ? `${this.key('scan')} ${turn} · ` : ''}${this.key('build')} back`,
+      `${turns ? `${this.key('scan')} ${turn} · ` : ''}${candidate.lifts ? 'look up to raise it · ' : ''}${this.key('build')} back`,
       !!problem,
     );
     if (this.latch || !services.input.wasPressed('interact')) return;

@@ -1608,7 +1608,8 @@ async function boot(): Promise<void> {
         palms: () => hands?.palms ?? [],
       },
       () => {
-        const { flying, invertY, levels } = settings.values;
+        const { steering: flying, values } = settings;
+        const { invertY, levels } = values;
         return { hand: flying !== 'look', push: flying === 'push', upended: invertY, levels };
       },
     );
@@ -1798,6 +1799,7 @@ async function boot(): Promise<void> {
     const photoWall = (wall = new PhotoWall(uiRoot, kit, darkroom, interaction, {
       here: () => habitats?.here() ?? null,
       viewOf: (home) => habitats?.viewOf(home) ?? null,
+      locker: (target) => !!habitats?.isLocker(target),
       movement: () => player.movementMode,
       barred: () => !!vehicles?.piloted || !!cabs?.driven || trapped() || !!maker?.up,
       still,
@@ -2865,6 +2867,7 @@ async function boot(): Promise<void> {
       open: [...keptOpen, ...soundingOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
       built: () => [
         ...(habitats?.windows ?? []),
+        ...(habitats?.yard ?? []),
         // A hull has to be able to reach its clamps.
         ...(kit?.habitats.berths() ?? []).map(({ at }) => ({ position: at, size: HULL.wide })),
         ...(vessels?.lying() ?? []),

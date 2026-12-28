@@ -15,6 +15,7 @@ import {
   type Rect,
   type Shape,
 } from './habitat-shapes';
+import { passable, type Standing } from './habitat-ways';
 import { Inventory, type StackSize, slotSchema } from './inventory';
 import { Reserve } from './reserve';
 
@@ -25,6 +26,10 @@ const RATION = 0.4;
 /** Solar output falls to about a third at this depth. */
 const SUN_DEPTH = 9;
 export const PIECE_LIMIT = 48;
+/** Metres from the edge of a room to the face of its walls. */
+const WALL = 0.3;
+/** Whoever looks no further off than this means the corner, and not the floor before it. */
+const CORNER = 0.35;
 /** Chairs, lamps and the rest, for a whole habitat. */
 const FURNITURE_LIMIT = 40;
 export const HOME_LIMIT = 8;
@@ -33,16 +38,26 @@ export const YARD = 18;
 /** The player is standing where it would go. */
 export const TOO_CLOSE = 'Step back a little.';
 /** The longest legs a first room can stand on. */
-const LEGS = 6.5;
+const LEGS = 12;
 /** Rooms that join others lean on them, so their own legs may be longer. */
-const BRACED = 9;
-const UNEVEN = 2.4;
+const BRACED = 16;
+/** The most that the ground may fall away under a machine in the yard, which has short legs. */
+const YARD_LEGS = 3.5;
+/** How far a machine in the yard may sink into the high side of a slope. */
+const SUNK = 0.3;
+/** Whoever looks further up than this, as a gradient, raises a first room. */
+const LEVEL = 0.12;
+/** Metres that a floor over the sea is kept above it. */
+const FREEBOARD = 0.5;
 /** How far the underside of a room hangs below its floor. */
 const KEEL = 0.3;
 /** Room to walk about underneath a room on tall legs. */
 const STOOP = 2.3;
-/** The deepest that a ramp drops from an outer door. */
+/** The deepest that a short ramp drops from an outer door, and as far out as the space for it goes. */
 const RAMP_DROP = 2.6;
+const SHORT_RAMP = 4.3;
+/** The longest that a ramp can be. */
+const LONG_RAMP = 14;
 /** Room under an upper floor for somebody to work, in metres. */
 const HEADROOM = 2.2;
 /** Of its lights, pumps and heating, what a home that sleeps still uses. */
@@ -178,8 +193,11 @@ export interface Ground {
   heightAt(x: number, z: number, below?: number): number | null;
   /** Metres of open sea above a point, or 0. */
   depthAt(position: Vec3): number;
-  /** Something solid, other than the ground, stands inside this turned box. */
-  blocked(centre: Vec3, half: Vec3, angle: number): boolean;
+  /**
+   * Something solid, other than the ground, stands inside this turned box. With `clears`, plants and
+   * loose stones do not count, because they make way for what is built.
+   */
+  blocked(centre: Vec3, half: Vec3, angle: number, clears?: boolean): boolean;
   /** Gathering sites of one kind. */
   sites(deposit: string): readonly (readonly [number, number])[];
 }
@@ -221,6 +239,8 @@ export interface Candidate {
   readonly pose: Pose;
   /** Where it leads from here, when it changes level. */
   readonly way?: 'up' | 'down';
+  /** It stands higher when the player looks up. */
+  readonly lifts?: true;
   /** Why it cannot go here, in words for the player. */
   readonly problem: string | null;
 }
@@ -273,8 +293,10 @@ export class Habitats {
   pose(home: Pick<Home, 'pieces'>, piece: Omit<Piece, 'id'>): Pose {
     const host = piece.host === null ? undefined : home.pieces.find(({ id }) => id === piece.host);
     const { socket } = this.shape(piece);
-    if (!host || socket === 'floor') {
-      const loose = socket === 'yard' || socket === 'floor';
+    // A fitting that is in no corner stands wherever it was put.
+    const free = !!host && (socket === 'floor' || (socket === 'bay' && piece.bay === null));
+    if (!host || free) {
+      const loose = free || socket === 'yard' || socket === 'floor';
       const angle = loose ? piece.turn : (piece.turn * Math.PI) / 2;
       return { x: piece.x, y: piece.y, z: piece.z, angle };
     }
@@ -397,7 +419,14 @@ export class Habitats {
   /** The best place for a module where the player is looking, whether or not it fits there. */
   propose(module: ModuleDefinition, aim: Aim, ground: Ground): Candidate {
     const shape = shapeOf(module.shape);
-    if (shape.socket === 'bay' || shape.socket === 'wall') return this.inBay(module, aim, ground);
+    if (shape.socket === 'wall') return this.inBay(module, aim, ground).candidate;
+    if (shape.socket === 'bay') {
+      const { candidate, off } = this.inBay(module, aim, ground);
+      if (!candidate.problem && off < CORNER) return candidate;
+      // Away from the corners it goes on the floor, where there is space for it.
+      const free = this.onFloor(module, shape, aim, ground);
+      return free.problem ? candidate : free;
+    }
     if (shape.socket === 'yard') return this.inYard(module, shape, aim, ground);
     if (shape.socket === 'floor') return this.onFloor(module, shape, aim, ground);
     const joined = this.onPort(module, shape, aim, ground);
@@ -491,8 +520,8 @@ export class Habitats {
     const zz = aim.eye[2] + dz * distance;
     // An opening faces the player. Each turn after that is a twelfth of a circle.
     const heading = Math.atan2(-dz, dx) + (aim.turns * Math.PI) / 12;
-    const foot = heights(x, zz, heading, shape.foot, ground, aim.eye[1] + OVER);
-    const floor = (foot?.high ?? aim.feet[1]) + FLOOR_CLEARANCE;
+    const foot = heights(x, zz, heading, shape.foot, hillside(aim, ground), aim.eye[1] + OVER);
+    const floor = foot ? floorOver(x, zz, foot, shape, aim, distance, ground) : aim.feet[1];
     const origin: Vec3 = [x, floor, zz];
     const piece = {
       module: module.id,
@@ -517,10 +546,8 @@ export class Habitats {
         ? 'Aim at an open side of a room.'
         : this.homes.length >= HOME_LIMIT
           ? `You can only have ${String(HOME_LIMIT)} homes. Take one apart first.`
-          : foot && foot.high - foot.low > UNEVEN
-            ? 'The ground is too steep here.'
-            : this.obstacle(candidate, shape, aim, ground);
-    return { ...candidate, problem };
+          : this.obstacle(candidate, shape, aim, ground);
+    return { ...candidate, lifts: true, problem };
   }
 
   private inYard(module: ModuleDefinition, shape: Shape, aim: Aim, ground: Ground): Candidate {
@@ -529,8 +556,13 @@ export class Habitats {
     const x = aim.eye[0] + dx * distance;
     const zz = aim.eye[2] + dz * distance;
     const angle = Math.atan2(-dz, dx) + (aim.turns * Math.PI) / 12;
-    const foot = heights(x, zz, angle, shape.foot, ground, aim.eye[1] + OVER);
-    const y = ground.heightAt(x, zz, aim.eye[1] + OVER) ?? aim.feet[1];
+    const hill = hillside(aim, ground);
+    const foot = heights(x, zz, angle, shape.foot, hill, aim.eye[1] + OVER);
+    // On a steep slope it keeps to the high side, and has legs on the low one.
+    const y = Math.max(
+      hill.heightAt(x, zz, aim.eye[1] + OVER) ?? aim.feet[1],
+      (foot?.high ?? -Infinity) - SUNK,
+    );
     let home: Home | null = null;
     let closest = module.cable;
     for (const other of this.homes) {
@@ -566,7 +598,7 @@ export class Habitats {
     const source = module.beside;
     const problem = !home
       ? `Its cable reaches ${String(module.cable)} metres. Build closer to a home.`
-      : foot && foot.high - foot.low > 1.1
+      : foot && foot.high - foot.low > YARD_LEGS
         ? 'The ground is too steep here.'
         : source &&
             !ground
@@ -577,7 +609,12 @@ export class Habitats {
     return { ...candidate, problem };
   }
 
-  private inBay(module: ModuleDefinition, aim: Aim, ground: Ground): Candidate {
+  /** In a corner or on a wall, and how far off the line of sight that is. */
+  private inBay(
+    module: ModuleDefinition,
+    aim: Aim,
+    ground: Ground,
+  ): { readonly candidate: Candidate; readonly off: number } {
     const hangs = shapeOf(module.shape).socket === 'wall';
     let best: { home: Home; host: Piece; bay: number } | null = null;
     let lowest = Infinity;
@@ -618,7 +655,7 @@ export class Habitats {
         bay: null,
         depth: 0,
       };
-      return {
+      const candidate = {
         module,
         home: null,
         origin,
@@ -627,8 +664,9 @@ export class Habitats {
         pose: { x: 0, y: 0, z: 0, angle: 0 },
         problem: hangs
           ? 'It goes on the wall of a room. Stand inside one.'
-          : 'It goes in the corner of a room. Stand inside one.',
+          : 'It goes on the floor of a room. Stand inside one.',
       };
+      return { candidate, off: Infinity };
     }
     const { home, host, bay } = best;
     const piece = {
@@ -648,8 +686,17 @@ export class Habitats {
         (this.shape(other).socket === 'wall') === hangs,
     );
     const pose = this.pose(home, piece);
+    const { foot } = shapeOf(module.shape);
+    const box = boxOf(home, pose, foot, 0, 2);
+    const crowded =
+      !hangs &&
+      home.pieces.some((other) => {
+        const its = this.shape(other);
+        if (other.host !== host.id || other.bay !== null || its.flat) return false;
+        return overlaps(box, boxOf(home, this.pose(home, other), its.foot, 0, 2));
+      });
     const [fx, , fz] = home.toLocal(aim.feet);
-    return {
+    const candidate = {
       module,
       home,
       origin: home.origin,
@@ -660,10 +707,13 @@ export class Habitats {
         ? hangs
           ? 'Something hangs there already.'
           : 'That corner is taken.'
-        : Math.hypot(fx - pose.x, fz - pose.z) < (hangs ? 0.5 : 1.05)
-          ? TOO_CLOSE
-          : this.full(home),
+        : crowded
+          ? 'Something already stands there.'
+          : Math.hypot(fx - pose.x, fz - pose.z) < (hangs ? 0.5 : 1.05)
+            ? TOO_CLOSE
+            : this.full(home),
     };
+    return { candidate, off: lowest };
   }
 
   /** Modules that make it larger. Furniture has a limit of its own. */
@@ -678,7 +728,7 @@ export class Habitats {
   private onFloor(module: ModuleDefinition, shape: Shape, aim: Aim, ground: Ground): Candidate {
     const { eye, look, feet } = aim;
     const room = this.roomAt([feet[0], feet[1] + 0.2, feet[2]]);
-    const { foot, flat } = shape;
+    const { foot } = shape;
     const height = eye[1] - (room ? room.home.origin[1] + room.piece.y : feet[1]);
     const reach = look[1] < -0.05 ? (height / -look[1]) * Math.hypot(look[0], look[2]) : 9;
     const [dx, dz] = level(look);
@@ -710,45 +760,77 @@ export class Habitats {
       };
     const { home, piece: host } = room;
     const [lx, , lz] = home.toLocal([x, 0, zz]);
-    const angle = facing - home.heading;
-    const pose: Pose = { x: lx, y: host.y, z: lz, angle };
+    const pose = this.stood(host, foot, [lx, lz], facing - home.heading, aim.turns);
     const piece = {
       ...nowhere,
-      x: lx,
-      y: host.y,
-      z: lz,
-      turn: angle,
+      x: pose.x,
+      y: pose.y,
+      z: pose.z,
+      turn: pose.angle,
       host: host.id,
       depth: host.depth,
     };
     const candidate = { module, home, origin: home.origin, heading: home.heading, piece, pose };
-    return { ...candidate, problem: this.unfit(home, host, pose, foot, !!flat, feet) };
+    return { ...candidate, problem: this.unfit(home, host, pose, shape, feet) };
+  }
+
+  /** Where something ends up that is put down here: clear of the walls, or up on a window seat. */
+  private stood(
+    host: Piece,
+    foot: Rect,
+    [x, z]: readonly [number, number],
+    facing: number,
+    turns: number,
+  ): Pose {
+    const shape = this.shape(host);
+    const { inside = foot, wall, ledge } = shape;
+    const quarter = (host.turn * Math.PI) / 2;
+    let [ax, az] = turnPoint(x - host.x, z - host.z, -host.turn);
+    let angle = facing - quarter;
+    if (wall !== undefined) {
+      // Where it is narrow, it starts square to the walls, with its back to the nearest one.
+      const back = ledge ? Math.PI : az > 0 ? Math.PI / 2 : -Math.PI / 2;
+      angle = back + (turns * Math.PI) / 12;
+    }
+    const [c, s] = [Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle))];
+    const halfX = foot.x1 * c + foot.z1 * s;
+    const halfZ = foot.x1 * s + foot.z1 * c;
+    const put = (value: number, from: number, to: number) =>
+      from > to ? value : Math.max(from, Math.min(to, value));
+    let y = 0;
+    if (ledge && ax > ledge.x0 - 0.1 && ledge.x1 - ledge.x0 >= halfX * 2) {
+      ax = put(ax, ledge.x0 + halfX, ledge.x1 - halfX);
+      const most = Math.min(ledge.z1, paneAt(ax + halfX)) - halfZ;
+      az = put(az, -most, most);
+      y = ledge.y;
+    } else {
+      const thick = (wall ?? WALL) + 0.01;
+      ax = put(ax, inside.x0 + thick + halfX, (ledge?.x0 ?? inside.x1 - thick) - halfX);
+      az = put(az, inside.z0 + thick + halfZ, inside.z1 - thick - halfZ);
+    }
+    const [px, pz] = turnPoint(ax, az, host.turn);
+    return { x: host.x + px, y: host.y + y, z: host.z + pz, angle: angle + quarter };
   }
 
   /** Why furniture cannot stand here, or null. */
-  private unfit(
-    home: Home,
-    host: Piece,
-    pose: Pose,
-    foot: Rect,
-    flat: boolean,
-    feet: Vec3,
-  ): string | null {
-    const { inside, cut = Infinity } = this.shape(host);
+  private unfit(home: Home, host: Piece, pose: Pose, shape: Shape, feet: Vec3): string | null {
+    const { foot, flat, socket } = shape;
+    const { inside, cut = Infinity, wall = WALL, ledge } = this.shape(host);
     if (!inside) return 'It does not fit there.';
-    const wall = 0.3;
+    const raised = pose.y > host.y;
     for (const x of [foot.x0, foot.x1])
       for (const z of [foot.z0, foot.z1]) {
         const [cx, cz] = spin(x, z, pose.angle);
         const [ax, az] = turnPoint(pose.x + cx - host.x, pose.z + cz - host.z, -host.turn);
-        if (
-          ax < inside.x0 + wall ||
-          ax > inside.x1 - wall ||
-          az < inside.z0 + wall ||
-          az > inside.z1 - wall ||
-          Math.abs(ax) + Math.abs(az) > cut - 0.25
-        )
-          return 'It does not fit there.';
+        const out =
+          raised && ledge
+            ? ax < ledge.x0 - 0.01 || ax > ledge.x1 + 0.01 || Math.abs(az) > paneAt(ax) + 0.01
+            : ax < inside.x0 + wall ||
+              ax > (ledge?.x0 ?? inside.x1 - wall) + 0.001 ||
+              az < inside.z0 + wall ||
+              az > inside.z1 - wall ||
+              Math.abs(ax) + Math.abs(az) > cut - 0.25;
+        if (out) return 'It does not fit there.';
       }
     if (flat) {
       const crowded = home.pieces.some(
@@ -759,14 +841,6 @@ export class Habitats {
       );
       if (crowded) return 'One is enough here.';
     } else {
-      // Nobody has to climb over a chair to get out of a room.
-      const reach = Math.hypot(foot.x1, foot.z1);
-      for (const port of this.ports(host))
-        if (
-          this.beyond(home, port, host.id) &&
-          Math.hypot(port.x - pose.x, port.z - pose.z) < reach + 0.75
-        )
-          return 'That would block the way through.';
       const box = boxOf(home, pose, foot, 0, 2);
       for (const other of home.pieces) {
         if (other.host !== host.id) continue;
@@ -778,10 +852,39 @@ export class Habitats {
       const [fx, , fz] = home.toLocal(feet);
       const [bx, bz] = spin(fx - pose.x, fz - pose.z, -pose.angle);
       if (Math.abs(bx) < foot.x1 + 0.42 && Math.abs(bz) < foot.z1 + 0.42) return TOO_CLOSE;
+      if (!raised && this.shuts(home, host, pose, foot, feet))
+        return 'Nobody could get past it there.';
     }
+    if (socket !== 'floor') return this.full(home);
     return home.pieces.length - this.size(home) >= FURNITURE_LIMIT
       ? 'There is enough furniture here already.'
       : null;
+  }
+
+  /** Would this leave no way to walk between the doorways of a room, or from where somebody is? */
+  private shuts(home: Home, host: Piece, pose: Pose, foot: Rect, feet: Vec3): boolean {
+    const shape = this.shape(host);
+    const local = (at: Pose, rect: Rect): Standing => {
+      const [x, z] = turnPoint(at.x - host.x, at.z - host.z, -host.turn);
+      return { x, z, angle: at.angle - (host.turn * Math.PI) / 2, foot: rect };
+    };
+    const there = home.pieces.flatMap((other) => {
+      const its = this.shape(other);
+      if (other.host !== host.id || its.flat || its.socket === 'wall') return [];
+      const at = this.pose(home, other);
+      return at.y > host.y ? [] : [local(at, its.foot)];
+    });
+    const doors = shape.ports.filter((_, i) => {
+      const port = this.ports(host)[i];
+      return port && this.beyond(home, port, host.id);
+    });
+    const [fx, , fz] = home.toLocal(feet);
+    const from = turnPoint(fx - host.x, fz - host.z, -host.turn);
+    // What was shut in before this came is no fault of it.
+    return (
+      passable(shape, there, doors, from) &&
+      !passable(shape, [...there, local(pose, foot)], doors, from)
+    );
   }
 
   private obstacle(
@@ -806,7 +909,7 @@ export class Habitats {
     )
       return TOO_CLOSE;
 
-    const step = apron && boxOf(frame, pose, apron, piece.depth ? -KEEL : -RAMP_DROP, DOOR_HEIGHT);
+    const step = apron && this.porch(frame, pose, apron, piece.depth, ground);
     const slip = berth && boxOf(frame, pose, berth, HULL.low, HULL.high);
     for (const other of this.homes) {
       for (const built of other.pieces) {
@@ -815,8 +918,7 @@ export class Habitats {
         const there = this.pose(other, built);
         const body = boxOf(other, there, its.foot, -KEEL, its.top);
         if (overlaps(box, body)) return 'Another module is in the way.';
-        const front = built.depth ? -KEEL : -RAMP_DROP;
-        if (its.apron && overlaps(box, boxOf(other, there, its.apron, front, DOOR_HEIGHT)))
+        if (its.apron && overlaps(box, this.porch(other, there, its.apron, built.depth, ground)))
           return 'That would shut an airlock in.';
         if (step && overlaps(step, body)) return 'The outer door needs open space in front of it.';
         const taken = its.berth && boxOf(other, there, its.berth, HULL.low, HULL.high);
@@ -844,14 +946,16 @@ export class Habitats {
         ? 'Go closer. The ground there is not mapped yet.'
         : 'The ground is in the way.';
     if (shape.inside) {
-      if (land.high > base - 0.04) return 'The ground is in the way.';
+      if (land.high > base - 0.04)
+        return home && !shape.climb && !shape.storey
+          ? 'The ground is in the way. Stairs or a sloping passage can climb it.'
+          : 'The ground is in the way.';
       if (base - land.low > (home ? BRACED : LEGS))
         return 'The ground drops away too far for its legs.';
       const top = ground.depthAt([cx, base + shape.top + 0.3, cz]);
       const floor = ground.depthAt([cx, base, cz]);
-      const bed = ground.depthAt([cx, Math.max(land.bed + 0.05, base - BRACED), cz]);
       // A room is dry because it is sealed or because it is above the sea. Never half of each.
-      if (floor > 0 ? top === 0 : bed > 1.4) return 'Too close to the waterline.';
+      if (floor > 0 && top === 0) return 'Too close to the waterline.';
       if (home && floor > 0 !== this.wet(home)) return 'Too close to the waterline.';
       if (shape.door && floor === 0) {
         const ramp = this.ramp(frame, pose, ground);
@@ -867,7 +971,7 @@ export class Habitats {
       if (!ground.depthAt([at[0], base + 2.5, at[2]]))
         return 'A dock needs deep water in front of it.';
       const room: Vec3 = [(berth.x1 - berth.x0) / 2, 0.9, (berth.z1 - berth.z0) / 2];
-      if (ground.blocked([at[0], base + 1.3, at[2]], room, heading + pose.angle))
+      if (ground.blocked([at[0], base + 1.3, at[2]], room, heading + pose.angle, true))
         return 'A dock needs open water in front of it.';
     }
     const half: Vec3 = [
@@ -878,7 +982,8 @@ export class Habitats {
     const [ox, oz] = spin((foot.x0 + foot.x1) / 2, (foot.z0 + foot.z1) / 2, pose.angle);
     const [mx, , mz] = frame.toWorld(pose.x + ox, 0, pose.z + oz);
     const middle: Vec3 = [mx, base + shape.top / 2 + 0.1, mz];
-    if (ground.blocked(middle, half, heading + pose.angle)) return 'Something solid is in the way.';
+    if (ground.blocked(middle, half, heading + pose.angle, true))
+      return 'Something solid is in the way.';
     const { depth } = this.module(piece.module);
     return piece.depth > depth ? 'The pressure here would crush it.' : null;
   }
@@ -938,7 +1043,7 @@ export class Habitats {
   /** How far a ramp has to run from an outer door to meet the ground at a walkable angle. */
   ramp(home: Home, pose: Pose, ground: Pick<Ground, 'heightAt'>): Ramp | 'buried' | 'steep' {
     const y = home.origin[1] + pose.y;
-    for (let run = 1; run < 4.3; run += 0.3) {
+    for (let run = 1; run < LONG_RAMP; run += 0.3) {
       const heights = [-0.7, 0.7].map((across) => {
         const [x, z] = spin(1.5 + run, across, pose.angle);
         const [wx, , wz] = home.toWorld(pose.x + x, 0, pose.z + z);
@@ -951,6 +1056,15 @@ export class Habitats {
       if (drop <= run * 0.6) return { run, drop };
     }
     return 'steep';
+  }
+
+  /** The space in front of an outer door, with all of its ramp when that is a long one. */
+  private porch(home: Home, pose: Pose, apron: Rect, depth: number, ground: Ground): Box {
+    if (depth) return boxOf(home, pose, apron, -KEEL, DOOR_HEIGHT);
+    const ramp = this.ramp(home, pose, ground);
+    if (typeof ramp === 'string' || ramp.run <= SHORT_RAMP)
+      return boxOf(home, pose, apron, -RAMP_DROP, DOOR_HEIGHT);
+    return boxOf(home, pose, { ...apron, x1: apron.x0 + ramp.run }, -ramp.drop, DOOR_HEIGHT);
   }
 
   /** Is this habitat held dry against the sea? */
@@ -1175,14 +1289,64 @@ function level([x, , z]: Vec3): readonly [number, number] {
   return [x / length, z / length];
 }
 
+/**
+ * The ground as somebody in the open sees it, where a hillside may rise far over their eyes. For
+ * whoever has a roof over them, rock up there is still a roof.
+ */
+function hillside({ eye }: Aim, ground: Ground): Pick<Ground, 'heightAt'> {
+  const [x, y, z] = eye;
+  if (ground.heightAt(x, z) !== ground.heightAt(x, z, y + OVER)) return ground;
+  return {
+    heightAt(px, pz, below) {
+      const near = ground.heightAt(px, pz, below);
+      // Inside a hill there may be nothing at all, or only a cave far below.
+      if (near !== null && near > y - LEGS - OVER) return near;
+      const top = ground.heightAt(px, pz);
+      return top !== null && top < y + LEGS ? top : near;
+    },
+  };
+}
+
+/** How high the floor of a first room goes: clear of the ground, and of the sea or else well under it. */
+function floorOver(
+  x: number,
+  z: number,
+  { low, high }: { readonly low: number; readonly high: number },
+  { top }: Shape,
+  aim: Aim,
+  distance: number,
+  ground: Ground,
+): number {
+  const { look } = aim;
+  const least = high + FLOOR_CLEARANCE;
+  const most = Math.max(least, low + LEGS - 0.05);
+  let floor = least;
+  const up = look[1] / Math.max(0.2, Math.hypot(look[0], look[2])) - LEVEL;
+  // Looking up at a hillside is only looking at where it goes.
+  if (up > 0 && meets(aim, ground) === null)
+    floor = Math.min(most, least + Math.round(up * distance * 1.6 * 4) / 4);
+  const depth = ground.depthAt([x, low + 0.05, z]);
+  const surface = low + 0.05 + depth;
+  if (depth && floor < surface + FREEBOARD && floor + top + 0.3 >= surface)
+    return surface + FREEBOARD;
+  return floor;
+}
+
+/** Half the width between the slanting panes of a window, this far out along it. */
+const paneAt = (x: number): number => Math.min(1.42, 1.38 - 1.14 * (x - 0.4));
+
 /** Metres along the ground to where the player is looking. */
-function reachOf({ eye, look, reach }: Aim, ground: Ground): number {
+function reachOf(aim: Aim, ground: Ground): number {
+  return meets(aim, ground) ?? aim.reach * 0.75;
+}
+/** The same, or null when there is no ground there within reach. */
+function meets({ eye, look, reach }: Aim, ground: Ground): number | null {
   const flat = Math.hypot(look[0], look[2]);
   for (let t = 0.5; t < reach + 4; t += 0.4) {
     const height = ground.heightAt(eye[0] + look[0] * t, eye[2] + look[2] * t, eye[1] + OVER);
     if (height !== null && eye[1] + look[1] * t <= height) return t * flat;
   }
-  return reach * 0.75;
+  return null;
 }
 
 /**
@@ -1194,7 +1358,7 @@ export function heights(
   z: number,
   angle: number,
   foot: Rect,
-  ground: Ground,
+  ground: Pick<Ground, 'heightAt'>,
   below: number,
   shape: Pick<Shape, 'climb'> = {},
 ) {

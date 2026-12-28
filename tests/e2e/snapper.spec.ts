@@ -53,6 +53,7 @@ test('a photo goes from the camera through the bodger to a wall, and hangs there
           piece(1, 'hab_room', {}),
           piece(2, 'hab_airlock', { x: -4.5, turn: 2 }),
           piece(3, 'hab_fabricator', { host: 1, bay: 1 }),
+          piece(4, 'hab_locker', { host: 1, bay: 0 }),
         ],
       },
     ],
@@ -108,6 +109,22 @@ test('a photo goes from the camera through the bodger to a wall, and hangs there
   await expect(menu(page)).toContainText('In the sleeve');
   await menu(page).getByRole('button', { name: 'Hold', exact: true }).click();
   await expect.poll(() => held(page, 'photoWall')).toBe(true);
+  await menu(page).waitFor({ state: 'hidden' });
+
+  // With a print in hand a locker is a place for it, and opens as ever once the hands are free.
+  const locker = (y: number) => face(page, at(0.4, 0.1, -0.4), at(1.616, y, -1.616));
+  await locker(1.3);
+  await expect(prompt(page)).toContainText('Hang it here');
+  await page.keyboard.press('e');
+  await expect.poll(async () => (await photos(page))[0]?.hung?.home).toBe(1);
+  await expect.poll(() => held(page, 'photoWall')).toBe(false);
+  const y = (await photos(page))[0]?.hung?.at[1] ?? 0;
+  await locker(y);
+  await expect(prompt(page)).toContainText('Take down Day 1');
+  await locker(0.5);
+  await expect(prompt(page)).toContainText('Lockers');
+  await page.keyboard.press('e');
+  await expect(menu(page)).toBeVisible();
   expect(errors).toEqual([]);
 });
 

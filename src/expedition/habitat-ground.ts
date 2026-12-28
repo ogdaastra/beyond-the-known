@@ -23,7 +23,8 @@ export function habitatGround({
       const water = world.sampleWater(position, true);
       return water.around ?? water.depth;
     },
-    blocked([x, y, z], [hx, hy, hz], angle) {
+    blocked([x, y, z], [hx, hy, hz], angle, clears = false) {
+      const solid = clears ? 'built' : 'static';
       // The physics service answers rays, so the box is swept with a coarse net of them.
       // The lowest of them skims the floor, where a slope is allowed for on its own.
       const hit = (
@@ -31,7 +32,7 @@ export function habitatGround({
         along: readonly [number, number, number],
         length: number,
         low: boolean,
-      ) => physics.raycast(from, along, length, low ? ['static'] : ['static', 'terrain']) !== null;
+      ) => physics.raycast(from, along, length, low ? [solid] : [solid, 'terrain']) !== null;
       for (const [reach, side, turn] of [
         [hx, hz, 0],
         [hz, hx, Math.PI / 2],

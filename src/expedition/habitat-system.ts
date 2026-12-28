@@ -156,6 +156,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
   private readonly feet: [number, number, number] = [0, 0, 0];
   private beacons: InstancedMesh<IcosahedronGeometry, MeshBasicMaterial> | null = null;
   private refreshIn = 0;
+  /** Every machine outside, which plants make way for. */
+  readonly yard: { readonly position: Vec3; readonly size: number }[] = [];
   /** The rooms as anything outside finds them: solid, and shining while there is power. */
   readonly windows: {
     readonly position: Vec3;
@@ -456,7 +458,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const { camera } = services.render;
     this.date(services);
     for (const [home, entry] of this.standing) if (!homes.includes(home)) this.lift(entry);
-    this.windows.length = 0;
+    this.windows.length = this.yard.length = 0;
     const dry: SeaRoom[] = [];
     for (const home of homes) {
       for (const room of this.kit.habitats.rooms(home)) {
@@ -477,6 +479,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
           reach: half + 1.4,
           lived: true,
         });
+      }
+      for (const { module, ...piece } of home.pieces) {
+        const { socket, foot } = this.kit.habitats.shape({ module });
+        if (socket === 'yard')
+          this.yard.push({ position: home.toWorld(piece.x, piece.y, piece.z), size: foot.x1 });
       }
       const [x, , z] = home.origin;
       const entry = this.standing.get(home);
@@ -907,6 +914,15 @@ export class HabitatSystem implements GameSystem, AirPocket {
       return { bench: home, site: this.makerSite(home, piece) };
     }
     return null;
+  }
+
+  /** Whether this is what a locker's shape is known as. */
+  isLocker(target: string): boolean {
+    for (const { at } of this.standing.values()) {
+      const piece = at.get(entityId(target))?.piece;
+      if (piece) return this.kit.habitats.module(piece.module).shape === 'locker';
+    }
+    return false;
   }
 
   private work(
