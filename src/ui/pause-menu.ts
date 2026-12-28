@@ -634,6 +634,7 @@ export function createPauseMenu(
       currentGroup.append(graphics, detail);
       field('fov', 'Field of view', 50, 100, 1, '°');
       field('brightNights', 'Brighter nights and storms');
+      field('richLight', 'Richer light');
       if (story?.difficulty) {
         const { current, choose } = story.difficulty;
         currentGroup = group('Survival');
