@@ -114,6 +114,8 @@ const LARGE = 20;
 /** Seconds between two times that a quiet side is mentioned, and how quiet it has to be for that. */
 const MENTIONED = 180;
 const ONE_SIDE = 0.55;
+/** How many times faster a heart settles after the best of nights, on top of the once. */
+const SETTLED = 1;
 /** Seconds beside something that has not seen them until they are used to it. */
 const USED = 70;
 
@@ -154,6 +156,8 @@ export class Dread implements GameSystem {
   private afraid = 0;
   private worn = 0;
   private home = false;
+  /** Something has noticed them, and is near enough to matter. */
+  private stalked = false;
   private wanted = 0;
   private close = 0;
   private lookIn = 0;
@@ -215,7 +219,7 @@ export class Dread implements GameSystem {
     const lulls: (Lull & { readonly at: Vec3 })[] = [];
     // With their head out of the water they have a sky again.
     const under = around.depth > 0 ? 1 : 0.45;
-    this.watched = false;
+    this.watched = this.stalked = false;
     this.hunted = 0;
     if (around.walls !== 'home')
       for (const one of all) {
@@ -225,6 +229,8 @@ export class Dread implements GameSystem {
           if (one.mood === 'striking') this.hunted = 1;
           else if (one.mood === 'warning') this.hunted = max(this.hunted, 0.3);
         }
+        if (one.minds && one.mood !== 'calm' && one.mood !== 'spent')
+          this.stalked ||= one.far < one.hush[0] * 1.4;
         // Nobody gets used to something that they have never seen before.
         if (one.minds ? one.mood !== 'calm' : one.strange === 1) seen = true;
         fear = max(fear, fearOf(one));
@@ -334,7 +340,10 @@ export class Dread implements GameSystem {
     this.quiet = this.draw(this.quiet, max(this.wanted, this.awed), dt);
     this.audio.hush(this.quiet, this.gloom);
     // A heart is quick to start and takes its time to settle, but not behind a door.
-    const beat = this.afraid > this.fear ? 0.9 : this.home ? 0.4 : 0.11;
+    // Whoever has slept well is over it sooner, once it is over. Until then nothing is any easier.
+    const over = this.roused || this.stalked ? 0 : (services.survival?.fresh ?? 0);
+    const settles = this.home ? 0.4 : 0.11 * (1 + SETTLED * over);
+    const beat = this.afraid > this.fear ? 0.9 : settles;
     this.fear += (this.afraid - this.fear) * (1 - exp(-beat * dt));
     if (this.fear < 0.01 && !this.afraid) this.fear = 0;
   }

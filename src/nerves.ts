@@ -85,8 +85,10 @@ export class Nerves implements GameSystem {
     this.health = condition;
     if (lost > BLOW && condition > 0) this.shock('blow', min(1, 0.3 + 3.5 * lost));
 
-    this.after *= exp(-dt / SHAKES);
     const [fear, cold] = [this.fear(), 1 - ramp(warmth, 0.08, 0.36)];
+    // Good sleep makes for steadier hands, as soon as there is nothing left to be afraid of.
+    const steadies = 1 + (survival?.fresh ?? 0) * (1 - fear);
+    this.after *= exp((-dt * steadies) / SHAKES);
     const harm = 1 - ramp(condition, 0.05, 0.32);
     const shakes = max(cold, 0.7 * ramp(fear, 0.6, 1), 0.7 * harm, 0.8 * this.after, 0.9 * dizzy);
     this.tremble += (shakes - this.tremble) * (1 - exp(-3 * dt));

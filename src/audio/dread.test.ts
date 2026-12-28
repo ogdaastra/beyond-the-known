@@ -12,7 +12,7 @@ const beast = (far: number, more: Partial<Looming> = {}): Looming => ({
 });
 
 /** The sea, with somebody in it, and everything that is said out loud there. */
-function sea(place: Surrounds = open) {
+function sea(place: Surrounds = open, fresh = 0) {
   const heard: { cue: string; position: Vec3 | null }[] = [];
   const said: string[] = [];
   const levels: number[] = [];
@@ -56,6 +56,7 @@ function sea(place: Surrounds = open) {
       },
     },
     clock: { paused: false },
+    survival: { fresh },
     render: { camera: { position: { toArray: () => [0, -10, 0] } } },
     world: { regionAt: () => 'drowned_expanse' },
   } as unknown as GameServices);
@@ -114,6 +115,29 @@ it('goes quiet slowly, says so once, and gives the sea back some time after the 
   levels.forEach((level, i) => {
     expect(Math.abs(level - (levels[i - 1] ?? 0))).toBeLessThan(0.08);
   });
+});
+
+it('lets go of whoever has slept well sooner, and not before it is over', () => {
+  const scare = (fresh: number) => {
+    const { dread, state, run } = sea(open, fresh);
+    state.all = [beast(12, { minds: true, mood: 'warning' })];
+    run(6);
+    const worst = dread.fear;
+    // It loses interest for a moment, and is still there.
+    state.all = [beast(55, { minds: true, mood: 'wary' })];
+    run(4);
+    const near = dread.fear;
+    state.all = [];
+    let seconds = 0;
+    for (; dread.fear > 0.1; seconds += STEP) run(STEP);
+    return { worst, near, seconds };
+  };
+  const [tired, fair, best] = [scare(0), scare(0.3), scare(1)];
+  expect(best.worst).toBe(tired.worst);
+  expect(best.near).toBe(tired.near);
+  expect(fair.seconds).toBeLessThan(tired.seconds * 0.85);
+  expect(best.seconds).toBeLessThan(tired.seconds * 0.55);
+  expect(best.seconds).toBeGreaterThan(5);
 });
 
 it('has nothing to say of a hunt until the hunter has roared', () => {

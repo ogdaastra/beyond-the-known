@@ -22,5 +22,6 @@ export * from './ride';
 export * from './save';
 export * from './services';
 export * from './sight';
+export * from './songs';
 export * from './suits';
 export * from './system';
