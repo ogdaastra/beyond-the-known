@@ -123,3 +123,97 @@ test('what a home at the bottom of the sea finds out can be made there', async (
   await expect(await thing(page, 'Kitestring frame')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+/** So many seconds of a plain note, as a file. */
+function wave(seconds: number, hertz: number): Buffer {
+  const rate = 16000;
+  const count = seconds * rate;
+  const bytes = Buffer.alloc(44 + 2 * count);
+  bytes.write('RIFF', 0);
+  bytes.writeUInt32LE(36 + 2 * count, 4);
+  bytes.write('WAVEfmt ', 8);
+  bytes.writeUInt32LE(16, 16);
+  bytes.writeUInt16LE(1, 20);
+  bytes.writeUInt16LE(1, 22);
+  bytes.writeUInt32LE(rate, 24);
+  bytes.writeUInt32LE(2 * rate, 28);
+  bytes.writeUInt16LE(2, 32);
+  bytes.writeUInt16LE(16, 34);
+  bytes.write('data', 36);
+  bytes.writeUInt32LE(2 * count, 40);
+  for (let i = 0; i < count; i++)
+    bytes.writeInt16LE(Math.round(9000 * Math.sin((2 * Math.PI * hertz * i) / rate)), 44 + 2 * i);
+  return bytes;
+}
+
+test('the tape player plays the songs that somebody brings, and keeps them', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const row = (name: string) => menu(page).locator('.tape-list button', { hasText: name });
+  await enter(page);
+  await outfit(page, {
+    habitats: [
+      {
+        ...{ id: 1, origin, heading: 0, charge: 100, storage: [] },
+        pieces: [
+          piece(1, 'hab_room', {}),
+          piece(2, 'hab_airlock', { x: -4.5, turn: 2 }),
+          piece(3, 'hab_tape', { host: 1, x: -0.9, z: 0.9 }),
+        ],
+      },
+    ],
+  });
+  await face(page, at(0.6, 0.1, -0.4), at(-0.9, 0.4, 0.9));
+  await expect(prompt(page)).toContainText('Tape player');
+  await page.keyboard.press('e');
+
+  const window = page.waitForEvent('filechooser');
+  await menu(page).getByRole('button', { name: 'Add songs' }).click();
+  await (
+    await window
+  ).setFiles([
+    { name: '01 - Short.wav', mimeType: 'audio/wav', buffer: wave(1, 440) },
+    { name: 'Long one.wav', mimeType: 'audio/wav', buffer: wave(40, 550) },
+    { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('no song') },
+  ]);
+  await expect(menu(page)).toContainText("Added 2 songs. This browser can't play notes.txt.");
+  await expect(row('Long one')).toContainText('0:40');
+
+  // The next song follows by itself, and a tape takes its place.
+  await row('Short').click();
+  await expect(row('Long one')).toContainText('Playing');
+  await row('Dance band').click();
+  await expect(row('Dance band')).toContainText('Playing');
+  await expect(row('Long one')).toContainText('0:40');
+  await row('Long one').click();
+  await expect(row('Dance band')).toContainText('1:39');
+  await page.keyboard.press('Escape');
+  await expect(prompt(page)).toContainText('Tape player · Long one');
+
+  // They are on this computer, for the next time.
+  const kept = () =>
+    page.evaluate(
+      () =>
+        new Promise<number[]>((resolve, reject) => {
+          const open = indexedDB.open('beyond-the-known-songs');
+          open.onerror = () => {
+            reject(open.error ?? new Error('No songs'));
+          };
+          open.onsuccess = () => {
+            const all = open.result.transaction('sounds').objectStore('sounds').getAll();
+            all.onsuccess = () => {
+              open.result.close();
+              resolve((all.result as Blob[]).map(({ size }) => size));
+            };
+          };
+        }),
+    );
+  expect((await kept()).sort((a, b) => a - b)).toEqual([32044, 1280044]);
+  await page.keyboard.press('e');
+  await menu(page).getByRole('button', { name: 'Take off' }).click();
+  await expect(row('Long one')).toBeHidden();
+  await expect(row('Short')).toBeVisible();
+  expect(await kept()).toEqual([32044]);
+  expect(errors).toEqual([]);
+});

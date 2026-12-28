@@ -1,0 +1,27 @@
+/* Songs have longer names than anything else in a list. */
+.tape-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tape-list button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tape-list button > small {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.tape-list[data-over] {
+  border-radius: var(--round);
+  outline: 2px solid var(--gold);
+  outline-offset: 0.2em;
+}
+/* Two and two, so that no word of theirs is broken. */
+.kit-menu .tape-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.tape-actions button:first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+}

@@ -1097,7 +1097,7 @@
     "schemaVersion": 1,
     "id": "hab_tape",
     "name": "Tape player",
-    "description": "Five tapes from the crew room, and the only machine for a long way that still plays them. Somebody made them from records that were very old even then.",
+    "description": "Five tapes from the crew room, and the only machine for a long way that still plays them. Somebody made them from records that were very old even then. It plays your own music too.",
     "group": "fittings",
     "shape": "tape",
     "icon": "tape",

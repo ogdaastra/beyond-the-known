@@ -154,6 +154,8 @@ export class MusicDirector implements GameSystem {
   private powered = false;
   private settled = 0;
   private taped = Infinity;
+  /** The player's own songs are on, for as long as they like. */
+  private own = false;
   private together = 0;
   private shared = -Infinity;
 
@@ -190,6 +192,7 @@ export class MusicDirector implements GameSystem {
         const arrived = inside && !this.inside;
         this.inside = inside;
         this.powered = powered;
+        if (arrived && this.own) this.giveWay();
         if (!inside) {
           this.settled = 0;
           // Out here the tape is hardly heard.
@@ -223,10 +226,11 @@ export class MusicDirector implements GameSystem {
         // It is answered once it has gone by, and the water has come back.
         if (gentle.has(cue) && !this.situation.stranger?.()) this.want('majesty', 45);
         if (!cue.startsWith('tape_')) return;
-        this.taped = 0;
-        if (this.music.playing === 'rest') this.music.stop(2);
-        // The place has a music of its own, in another key.
-        this.music.makeRoom(cue === 'tape_stop' ? 0 : TAPE, 0);
+        this.giveWay(cue === 'tape_stop' ? 0 : TAPE);
+      }),
+      bus.on('music:own', ({ playing }) => {
+        this.own = playing;
+        this.giveWay(playing ? TAPE : 0);
       }),
       bus.on('weather:thunder', ({ distance }) => {
         if (distance < 0.4 && !this.inside && !this.situation.aboard() && this.dry())
@@ -250,6 +254,13 @@ export class MusicDirector implements GameSystem {
   /** Something has been heard that is only heard once in a journey. */
   knows(name: string): boolean {
     return this.heard.has(name);
+  }
+
+  /** A record is on for so many seconds. The place has a music of its own, in another key. */
+  private giveWay(seconds = TAPE): void {
+    this.taped = 0;
+    if (this.music.playing === 'rest') this.music.stop(2);
+    this.music.makeRoom(seconds, 0);
   }
 
   private settle(): void {
@@ -371,6 +382,7 @@ export class MusicDirector implements GameSystem {
     for (const { region, weight } of world.presenceAt?.([x, y, z]) ?? [])
       if (weight > 0.75 && great.has(region)) this.see(`place ${region}`, 'majesty');
     this.taped += dt;
+    if (this.own && this.inside && this.taped > TAPE - 5) this.giveWay();
     const still = this.inside && this.powered && !situation.aboard() && level < 0.2;
     this.settled = still ? this.settled + dt : 0;
     // Once in a visit, and only for somebody who stays.
