@@ -10,6 +10,7 @@ import { minutes } from './minutes';
 import type { OwnSongs } from './own-songs';
 import { TapePage } from './tape-page';
 import { TAPE_NAMES, TapePlayer } from './tapes';
+import { BEST_NIGHT } from './survival';
 
 /** What the fish eat, and what is scraped off the glass while they do. */
 const FEED: readonly ItemAmount[] = [{ item: 'itm_ribbon_weed', count: 2 }];
@@ -28,7 +29,7 @@ const lampNames = ['Warm light', 'Clear light', 'Sea light', 'Dusk light', 'Off'
 
 /** Whole minutes that a sleep in a home this comfortable does somebody good. */
 export const restMinutes = (comfort: number): number =>
-  comfort < 3 ? 0 : Math.min(30, 4 + comfort);
+  comfort < 3 ? 0 : Math.min(BEST_NIGHT, 4 + comfort);
 
 /** Where the eyes of somebody who sits are, from the foot of what they sit on. It faces +X. */
 export interface Spot {

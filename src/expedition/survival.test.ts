@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { feelsLike, SUIT_METRES, Survival, type Surroundings } from './survival';
+import { restMinutes } from './home-life';
 import { whereabouts } from './field-bags';
 import type { SurvivalMode } from '../contracts';
 
@@ -223,6 +224,40 @@ describe('supplies', () => {
     expect(survival.take({ mend: 0.5 })).toBeNull();
     expect(survival.condition).toBeCloseTo(0.8);
     expect(survival.needs()).toEqual(['warmth', 'water']);
+  });
+});
+
+describe('a good night', () => {
+  it('is worth more in a better home, until it wears off', () => {
+    const nights = [2, 3, 12, 26, 60].map((comfort) => {
+      const survival = make();
+      survival.refresh(restMinutes(comfort));
+      return survival.fresh;
+    });
+    expect(nights[0]).toBe(0);
+    expect(nights[1]).toBeGreaterThan(0.2);
+    expect(nights[2]).toBeGreaterThan(nights[1] ?? 1);
+    expect(nights.slice(3)).toEqual([1, 1]);
+    const survival = make();
+    survival.refresh(30);
+    // A nap somewhere worse does not spoil it.
+    survival.refresh(6);
+    expect(survival.fresh).toBe(1);
+    until(survival, land, () => survival.rested <= 0);
+    expect(survival.fresh).toBe(0);
+  });
+
+  it('is still felt after a reload, and an older save has none of it', () => {
+    const survival = make();
+    survival.refresh(15);
+    const provider = survival.saveProvider();
+    const { slept, ...older } = provider.parse(provider.capture());
+    expect(slept).toBe(0.5);
+    provider.restore({ ...older, slept });
+    expect(survival.fresh).toBe(0.5);
+    provider.restore(older);
+    expect(survival.fresh).toBe(0);
+    expect(survival.rested).toBe(900);
   });
 });
 
