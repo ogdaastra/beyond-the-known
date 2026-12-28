@@ -7,6 +7,7 @@ import { FigurePage, shownBy, type Menagerie } from './home-figures';
 import type { Lap } from './seat';
 import type { OpenBench } from './bench-menu';
 import { minutes } from './minutes';
+import { BEST_NIGHT } from './survival';
 import { TapePlayer } from './tapes';
 
 /** What the fish eat, and what is scraped off the glass while they do. */
@@ -24,7 +25,7 @@ const lampNames = ['Warm light', 'Clear light', 'Sea light', 'Dusk light', 'Off'
 
 /** Whole minutes that a sleep in a home this comfortable does somebody good. */
 export const restMinutes = (comfort: number): number =>
-  comfort < 3 ? 0 : Math.min(30, 4 + comfort);
+  comfort < 3 ? 0 : Math.min(BEST_NIGHT, 4 + comfort);
 
 /** Where the eyes of somebody who sits are, from the foot of what they sit on. It faces +X. */
 export interface Spot {
