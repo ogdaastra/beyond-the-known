@@ -394,6 +394,8 @@ export interface Showing {
   readonly beacon: number;
   readonly squeeze: number;
   readonly cracks: readonly (readonly [number, number, number, number])[];
+  /** Rings that something has left on the outside of the glass: where, and how wide. */
+  readonly marks: readonly (readonly [number, number, number, number])[];
 }
 
 export class BellModel {
@@ -424,6 +426,11 @@ export class BellModel {
   private readonly spots: Object3D[] = [];
   private readonly shown = { depth: 0, pull: 0.05, draught: 0 };
   readonly handles: Handles;
+  /** What lights up whatever is right outside, in the frame of the ball. */
+  readonly lit = {
+    ...{ dialsAt: new Vector3(), dials: 1, lampAt: new Vector3() },
+    ...{ lamp: new Vector3(), nest: new Vector3() },
+  };
   private pulls: [number, number] = [0, 0];
 
   constructor() {
@@ -610,6 +617,7 @@ export class BellModel {
     beacon,
     squeeze,
     cracks,
+    marks,
   }: Showing): void {
     const { around, cable, colour, deck, head, iron, lampAt, needles, place, shown, spin, swivel } =
       this;
@@ -650,6 +658,9 @@ export class BellModel {
     iron.at.value[0].set(-0.6 * s, -0.12, -0.6 * c);
     iron.tint.value[0].set(0.1, 0.42, 0.19).multiplyScalar(0.55);
     iron.at.value[1].copy(lampAt).multiplyScalar(1.25);
+    this.lit.dialsAt.copy(iron.at.value[0]);
+    this.lit.lampAt.copy(lampAt).multiplyScalar(1.12);
+    this.lit.lamp.copy(colour);
     iron.tint.value[1].copy(colour).multiplyScalar(0.62);
     around.at.value[0].set(0, -0.1, -0.52);
     around.tint.value[0].set(0.1, 0.42, 0.19).multiplyScalar(0.55);
@@ -670,6 +681,7 @@ export class BellModel {
       turned,
       mist,
       cracks,
+      marks,
     });
 
     // The cable from the ball up to the wheel, and as much on the drum as is not in the water.

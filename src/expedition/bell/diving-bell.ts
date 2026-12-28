@@ -23,6 +23,7 @@ import {
 import { keyName } from '../../core';
 import { CABLE, dark, gap, PLUMB, rises } from '../../world/flue/plan';
 import { Brooder, type Deed } from '../../wildlife/brooder';
+import { BrooderBody } from '../../wildlife/brooder-body';
 import type { Beam, PromptLabel, Triple } from '../cab';
 import { Vessel } from '../fleet';
 import { Headlights } from '../headlights';
@@ -109,6 +110,7 @@ export class DivingBell implements GameSystem, AirPocket {
   private services: GameServices | null = null;
   private model: BellModel | null = null;
   private lights: Headlights | null = null;
+  private body: BrooderBody | null = null;
   private readonly off: Unsubscribe[] = [];
   private readonly solids: ColliderHandle[] = [];
   private ball: ColliderHandle | null = null;
@@ -150,6 +152,8 @@ export class DivingBell implements GameSystem, AirPocket {
   private readonly jolt = new Vector3();
   private readonly jolts = new Vector3();
   private cracks: (readonly [number, number, number, number])[] = [];
+  /** Rings that suckers have left on the glass. They stay until somebody wipes them off up there. */
+  private marks: (readonly [number, number, number, number])[] = [];
   private mist = 0;
   private helpFor = 0;
   private told = '';
@@ -183,6 +187,8 @@ export class DivingBell implements GameSystem, AirPocket {
     this.root.append(this.veil.element, this.panel);
     this.model = new BellModel();
     for (const part of this.model.parts) render.add(part);
+    this.body = new BrooderBody();
+    this.model.ball.add(this.body.group);
     this.lights = new Headlights(render, [[0, 0, 0]]);
     this.build(physics);
     const release = world.addAirPocket?.(this);
@@ -213,11 +219,12 @@ export class DivingBell implements GameSystem, AirPocket {
     for (const solid of this.solids.splice(0)) services?.physics.removeCollider(solid);
     if (this.ball) services?.physics.removeCollider(this.ball);
     for (const part of this.model?.parts ?? []) services?.render.remove(part);
+    this.body?.dispose();
     this.model?.dispose();
     this.lights?.dispose();
     this.veil.element.remove();
     this.panel.remove();
-    this.model = this.lights = this.ball = this.services = null;
+    this.model = this.body = this.lights = this.ball = this.services = null;
   }
 
   // ---------------------------------------------------------------------------- What is solid
@@ -384,6 +391,7 @@ export class DivingBell implements GameSystem, AirPocket {
     this.brooder.reset();
     this.settle();
     this.cracks = [];
+    this.marks = [];
     this.lit = true;
     this.glow = 0;
     this.cue('hatch_open', HUNG);
@@ -747,7 +755,9 @@ export class DivingBell implements GameSystem, AirPocket {
       beacon,
       squeeze: this.sitter.scans() ? 1 : 0,
       cracks: this.cracks,
+      marks: this.marks,
     });
+    this.embrace(step, clock.elapsed, model);
     model.beam(this.lamp.position, this.lamp.direction);
     const { lights, lamp } = this;
     if (lights) {
@@ -768,6 +778,43 @@ export class DivingBell implements GameSystem, AirPocket {
       );
     this.curtain();
     this.prompt(step);
+  }
+
+  private readonly toward = new Vector3();
+  private readonly landed = new Vector3();
+  /** As much of her as there is to be seen, and what her suckers do on the glass. */
+  private embrace(dt: number, now: number, { ball, lit }: BellModel): void {
+    const { armAt, body, brooder, landed, looks, services, toward } = this;
+    if (!body || !services) return;
+    body.group.visible = brooder.about;
+    if (!brooder.about) return;
+    const back = this.tipped.copy(ball.quaternion).invert();
+    toward
+      .set(-sin(looks.yaw) * cos(looks.pitch), sin(looks.pitch), -cos(looks.yaw) * cos(looks.pitch))
+      .applyQuaternion(back);
+    landed.copy(armAt).applyQuaternion(back);
+    const home = brooder.holds ? clamp(1 - this.now.distanceTo(this.eye.fromArray(gap)) / 26) : 0;
+    lit.nest.set(0.62, 0.3, 0.13).multiplyScalar(0.5 * home);
+    const tall = (services.render.camera.projectionMatrix.elements[5] ?? 1.4) * 540;
+    const steps = body.update(dt, now, brooder, landed, toward, lit, tall);
+    if (steps) this.pops(toward);
+  }
+  /** Suckers let go of the glass and take hold again, and leave their rings where they were. */
+  private pops(toward: Vector3): void {
+    const { eye, marks } = this;
+    const a = 2 * PI * Math.random();
+    const at = eye
+      .copy(toward)
+      .add(this.landed.set(cos(a), sin(a), sin(a * 1.7)).multiplyScalar(0.75))
+      .normalize();
+    marks.push([at.x, at.y, at.z, 0.06 + 0.07 * Math.random()]);
+    if (marks.length > 14) marks.shift();
+    const [x, y, z] = at.multiplyScalar(1.4).applyQuaternion(this.lie).add(this.at).toArray();
+    this.cue(
+      this.brooder.press > 0.6 ? 'brooder_squeak' : 'brooder_sucker',
+      [x, y, z],
+      0.85 + 0.3 * Math.random(),
+    );
   }
 
   /** How bright the lamp on the mast is. It comes and goes slowly, and rests by day. */

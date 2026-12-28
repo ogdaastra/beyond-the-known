@@ -11,6 +11,8 @@ import { DIALS, EYE, GLASS } from './places';
 
 /** Cracks that it can have at once. */
 export const CRACKS = 4;
+/** Rings that it can have on it. The oldest goes when there is a new one. */
+export const MARKS = 14;
 
 /**
  * Two hands' breadth of glass with the whole sea on it. What shows of it is what it reflects: the
@@ -26,6 +28,7 @@ export class Glass {
     /** Which way the seat has turned, and the eye of whoever looks. */
     turned: { value: 0 },
     cracks: { value: Array.from({ length: CRACKS }, () => new Vector4()) },
+    marks: { value: Array.from({ length: MARKS }, () => new Vector4()) },
     /** Breath on the inside of it, and seconds. */
     mist: { value: 0 },
     now: { value: 0 },
@@ -50,6 +53,7 @@ export class Glass {
         uniform vec3 day;
         uniform float turned;
         uniform vec4 cracks[${String(CRACKS)}];
+        uniform vec4 marks[${String(MARKS)}];
         uniform float mist;
         uniform float now;
         varying vec3 vOn;
@@ -103,6 +107,15 @@ export class Glass {
           seen += day * (bends * 0.55 + smear * 0.02);
           float fog = mist * smoothstep(0.55, -0.35, p.y) * (0.6 + 0.4 * soft(p.xz * 6.0));
           seen += (falls * 0.8 + day * 0.12) * fog;
+          // Slime, in rings, where something held on.
+          float rings = 0.0;
+          for (int i = 0; i < ${String(MARKS)}; i++) {
+            float far = distance(p, marks[i].xyz) / max(0.001, marks[i].w);
+            if (marks[i].w < 0.001 || far > 1.25) continue;
+            float edge = smoothstep(0.62, 0.86, far) * smoothstep(1.14, 0.98, far);
+            rings += edge * (0.45 + 0.55 * soft(p.xy * 60.0 + p.z * 40.0)) + 0.18 * smoothstep(0.9, 0.2, far) * smear;
+          }
+          seen += min(rings, 1.4) * (falls * 0.9 + vec3(0.2, 0.62, 0.36) * dials * 0.045 + day * 0.16);
           float broken = 0.0;
           float wet = 0.0;
           for (int i = 0; i < ${String(CRACKS)}; i++) {
@@ -140,6 +153,7 @@ export class Glass {
       readonly turned: number;
       readonly mist: number;
       readonly cracks: readonly (readonly [x: number, y: number, z: number, size: number])[];
+      readonly marks: readonly (readonly [x: number, y: number, z: number, size: number])[];
     },
   ): void {
     const { uniforms, shown } = this;
@@ -150,6 +164,8 @@ export class Glass {
     uniforms.turned.value = lit.turned;
     uniforms.mist.value = lit.mist;
     uniforms.now.value = now % 100;
+    for (const [i, slot] of uniforms.marks.value.entries())
+      slot.set(...(lit.marks[i] ?? ([0, 1, 0, 0] as const)));
     for (const [i, slot] of uniforms.cracks.value.entries()) {
       const [x, y, z, size] = lit.cracks[i] ?? [0, 1, 0, 0];
       // They spring to their new length, and are gone at once when the glass is new.
