@@ -877,7 +877,8 @@ export function createThreeRenderService(
       const surface = water.root.visible;
       try {
         // Drawing it would also stop the graphics card halfway, for a copy of the picture so far.
-        if (flood && !water.standing && !surfaceShows(camera, sea.depth, sea.sight)) water.root.visible = false;
+        if (flood && !water.standing && !surfaceShows(camera, sea.depth, sea.sight))
+          water.root.visible = false;
         settle(scene);
         arrivals.advance(renderer, scene, camera);
         scene.matrixWorldAutoUpdate = false;

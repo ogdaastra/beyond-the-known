@@ -96,7 +96,7 @@ const vertexShader = /* glsl */ `
     float y = h - seaWell.w;
     vec3 at = vec3(seaWell.x + way.x * r, y, seaWell.y + way.y * r);
     wallIn = normalize(vec3(-2.0 * r * way.x, seaWell.z, -2.0 * r * way.y) + vec3(0.0, 1e-4, 0.0));
-    lift = wellSwell(turn, y, at) * smoothstep(0.0, 6.0, r) * smoothstep(0.0, 1.5, -y);
+    lift = wellSwell(turn, y, at) * smoothstep(0.0, mix(6.0, 24.0, wellBroken), r) * smoothstep(0.0, 1.5, -y);
     at += wallIn * lift;
     // The rim stands a little proud of the sea behind it.
     float rim = smoothstep(-1.6, 0.0, y);

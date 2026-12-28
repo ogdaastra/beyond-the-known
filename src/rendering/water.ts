@@ -435,7 +435,11 @@ export function createWater(
       wall.stand(well);
       if (!waves) return;
       light.follow(waves);
-      const on = waves.height > 0 && root.children.some((part) => !(part === wall.mesh || part === wall.drops) && part.position.y === OPEN_SEA);
+      const on =
+        waves.height > 0 &&
+        root.children.some(
+          (part) => !(part === wall.mesh || part === wall.drops) && part.position.y === OPEN_SEA,
+        );
       material.depthWrite = on;
       if (on && !rough) {
         rough = new Mesh(seaGrid(), material);

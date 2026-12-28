@@ -6,7 +6,7 @@ import { DEPTHS } from './parting';
 const { cos, hypot, max, min, PI, sin } = Math;
 
 /** Seconds in water where it could happen: until the first time, and until every other one. */
-export const [FIRST, AGAIN] = [70, 55 * 60];
+export const [FIRST, AGAIN] = [45, 55 * 60];
 /** Somebody who keeps still waits only so much of that. */
 const STILL = 2.2;
 /** Whoever knows it may ask for it: seconds with shut eyes, and seconds of water since the last one. */
@@ -51,7 +51,8 @@ export class PartingTime {
    */
   update(dt: number, eye: Vec3, fits: boolean, listens: number): boolean {
     const { last } = this;
-    const pace = last && dt > 0 ? hypot(eye[0] - last[0], eye[1] - last[1], eye[2] - last[2]) / dt : 0;
+    const pace =
+      last && dt > 0 ? hypot(eye[0] - last[0], eye[1] - last[1], eye[2] - last[2]) / dt : 0;
     this.last = [...eye];
     this.calm = pace < 0.4 ? min(6, this.calm + dt) : max(0, this.calm - 3 * dt);
     if (!fits) return false;

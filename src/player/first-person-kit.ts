@@ -1867,7 +1867,8 @@ export class FirstPersonKit implements GameSystem {
     const steers = motion.mode === 'piloting';
     const name = chooser.update({
       dt,
-      calm: may && !up && !around.rapt && !this.still && !hands.job && !this.queued && !wrist?.raise,
+      calm:
+        may && !up && !around.rapt && !this.still && !hands.job && !this.queued && !wrist?.raise,
       swims: motion.wet > 0.5,
       steers,
       masked: this.masked || this.wet,

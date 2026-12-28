@@ -53,7 +53,12 @@ export class HangingDrops {
     if (floor === null) return;
     // Most are small, a few are as wide as a head, and now and then there is one to walk round.
     const lot = random();
-    const full = lot < 0.72 ? 0.018 + 0.05 * random() : lot < 0.95 ? 0.08 + 0.13 * random() : 0.26 + 0.2 * random();
+    const full =
+      lot < 0.72
+        ? 0.018 + 0.05 * random()
+        : lot < 0.95
+          ? 0.08 + 0.13 * random()
+          : 0.26 + 0.2 * random();
     const y = floor + ABOVE + full + random() ** 1.5 * min(9, -floor * 0.55);
     if (!well.holds([x, y, z])) return;
     this.all.push({ at: [x, y, z], speed: [0, 0, 0], size: 0.002, full, own: random() * 100 });
@@ -61,7 +66,12 @@ export class HangingDrops {
 
   update(
     dt: number,
-    { well, wide, time, ring }: { readonly well: Well; readonly wide: number; readonly time: number; readonly ring: number },
+    {
+      well,
+      wide,
+      time,
+      ring,
+    }: { readonly well: Well; readonly wide: number; readonly time: number; readonly ring: number },
     eye: Vec3,
     bed: (x: number, z: number) => number | null,
     look: Pick<WellLook, 'drops'> & { hanging: number; quiver: number },
@@ -70,7 +80,8 @@ export class HangingDrops {
     if (!this.falls && wide > 7) {
       this.next -= dt;
       const wanted = min(DROPS, 0.24 * wide * wide);
-      for (let i = 0; i < 4 && this.next <= 0 && all.length < wanted; i++) this.hang(well, bed, wide);
+      for (let i = 0; i < 4 && this.next <= 0 && all.length < wanted; i++)
+        this.hang(well, bed, wide);
       if (this.next <= 0) this.next = 0.05;
     }
     for (let i = all.length - 1; i >= 0; i--) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { WellVoice } from './audio/well-voice';
+import { WellVoice } from './audio/well-voice';
 import { Well } from './core';
 import { footing, Structure, upright, Walls } from './core/walls';
 import { HangingDrops } from './hanging-drops';
@@ -11,7 +11,11 @@ import { HEADS, WellVisitor } from './wildlife/well-visitor';
 const flat = (deep: number) => () => -deep;
 
 /** Lets the sea open round somebody who keeps still, and says when each part of it began. */
-function run(deep: number, seconds: number, each: (parting: Parting, at: number) => void = () => 0) {
+function run(
+  deep: number,
+  seconds: number,
+  each: (parting: Parting, at: number) => void = () => 0,
+) {
   const parting = new Parting();
   const company: Company = { eye: [3, 1.6 - deep, 2], along: [0, 0], bed: flat(deep), over: false };
   const began: Partial<Record<Mood, number>> = {};
@@ -120,8 +124,8 @@ describe('PartingTime', () => {
   it('comes the first time after about a minute, and sooner for whoever keeps still', () => {
     expect(wait(new PartingTime(), 200)).toBeCloseTo(FIRST, 0);
     const still = wait(new PartingTime(), 200, true, 0, 0);
-    expect(still).toBeGreaterThan(25);
-    expect(still).toBeLessThan(40);
+    expect(still).toBeGreaterThan(15);
+    expect(still).toBeLessThan(28);
     expect(wait(new PartingTime(), 200, false)).toBe(Infinity);
   });
 
@@ -140,7 +144,9 @@ describe('HangingDrops', () => {
     const { parting } = run(16, 70);
     const drops = new HangingDrops();
     const around = { well: parting.well, wide: parting.wide, time: 0, ring: 0 };
-    const step = () => drops.update(0.05, around, [0, 90, 0], flat(16), parting.look);
+    const step = () => {
+      drops.update(0.05, around, [0, 90, 0], flat(16), parting.look);
+    };
     for (let i = 0; i < 200; i++) step();
     const { count } = drops;
     expect(count).toBeGreaterThan(20);
@@ -159,7 +165,7 @@ describe('Air in the sea', () => {
     walls.update([new Structure([block], false)]);
     expect(walls.holds([3, -8, 3])).toBe(true);
     expect(walls.covers([3, -15, 3], 1, 0.3)).toBe(false);
-    expect(footing(walls)(3, 3, -15, -13)).toBe(true);
+    expect(footing(walls)(3, 3, -10)).toBe(true);
     const solid = new Walls();
     solid.update([new Structure([{ ...block, air: false }], false)]);
     expect(solid.covers([3, -15, 3], 1, 0.3)).toBe(true);
@@ -195,11 +201,11 @@ describe('WellVisitor', () => {
 
 describe('StandingSea', () => {
   it('reads back what it saved, and starts afresh without it', () => {
-    const sea = new StandingSea({} as never, {} as WellVoice);
+    const sea = new StandingSea({} as never, new WellVoice());
     const saved = sea.saveProvider();
     saved.restore({ seen: 2, waited: 31, rings: [[4, 5]] });
     expect(saved.parse(structuredClone(saved.capture()))).toMatchObject({ seen: 2, waited: 31 });
-    saved.reset();
+    saved.reset?.();
     expect(sea.time).toMatchObject({ seen: 0, waited: 0 });
     expect(() => saved.parse({ seen: -1, waited: 0, rings: [] })).toThrow();
   });

@@ -93,7 +93,9 @@ export class StormSea implements GameSystem {
     const due = sky.seconds + dt;
     const jumped = Math.abs(due - dt - this.now) > JUMPED;
     this.now = due;
-    const wanted = sky.sheltered ? 0 : heightOf(sky.sea) * (around.still() ? CALMER : 1) * (1 - (around.hushed?.() ?? 0));
+    const wanted = sky.sheltered
+      ? 0
+      : heightOf(sky.sea) * (around.still() ? CALMER : 1) * (1 - (around.hushed?.() ?? 0));
     this.height = jumped ? wanted : this.height + (wanted - this.height) * (1 - exp(-dt / SETTLES));
     if (wanted === 0 && this.height < 0.005) this.height = 0;
     const calm = this.height > 0 ? around.lee() : null;

@@ -111,7 +111,15 @@ export class WellVisitor {
     this.soothed = 0;
     this.way = [];
     const y = this.height(floor);
-    for (let i = 0; i * STEP < KEEPS; i++) this.way.push(this.round(well, this.turn - (this.side * (KEEPS / STEP - i) * STEP) / 34, y, 34 + (KEEPS / STEP - i) * 0.12));
+    for (let i = 0; i * STEP < KEEPS; i++)
+      this.way.push(
+        this.round(
+          well,
+          this.turn - (this.side * (KEEPS / STEP - i) * STEP) / 34,
+          y,
+          34 + (KEEPS / STEP - i) * 0.12,
+        ),
+      );
     this.along = this.way.length - 1;
     this.course = this.turn + (this.side * PI) / 2;
     this.set('rounding');
@@ -138,9 +146,15 @@ export class WellVisitor {
   /** The middle of each part of its head. */
   heads(): Vec3[] {
     return HEADS.map(({ back }) => {
-      const [a, b] = [this.spine[Math.floor(back / SPACING)], this.spine[Math.ceil(back / SPACING)]];
+      const [a, b] = [
+        this.spine[Math.floor(back / SPACING)],
+        this.spine[Math.ceil(back / SPACING)],
+      ];
       if (!a || !b) return [0, -9999, 0];
-      return a.clone().lerp(b, (back / SPACING) % 1).toArray();
+      return a
+        .clone()
+        .lerp(b, (back / SPACING) % 1)
+        .toArray();
     });
   }
 
@@ -148,7 +162,10 @@ export class WellVisitor {
   nearest(eye: Vec3, out: [number, number, number]): void {
     let least = Infinity;
     for (let back = 2.7; back < 5; back += 0.25) {
-      const [a, b] = [this.spine[Math.floor(back / SPACING)], this.spine[Math.floor(back / SPACING) + 1]];
+      const [a, b] = [
+        this.spine[Math.floor(back / SPACING)],
+        this.spine[Math.floor(back / SPACING) + 1],
+      ];
       if (!a || !b) return;
       this.spot.copy(a).lerp(b, (back / SPACING) % 1);
       const { x, y, z } = this.spot;
@@ -157,7 +174,11 @@ export class WellVisitor {
       const flat = max(1e-3, hypot(dx, dz));
       const up = max(-0.5, min(0.8, dy / hypot(flat, dy)));
       const side = Math.sqrt(1 - up * up) * half;
-      const at: Point = [x + (dx / flat) * side, y + (up > 0 ? up * high : -up * low), z + (dz / flat) * side];
+      const at: Point = [
+        x + (dx / flat) * side,
+        y + (up > 0 ? up * high : -up * low),
+        z + (dz / flat) * side,
+      ];
       const far = hypot(eye[0] - at[0], eye[1] - at[1], eye[2] - at[2]);
       if (far >= least) continue;
       least = far;
@@ -287,7 +308,12 @@ export class WellVisitor {
     live.skinWave.value = (this.since * 5.5) % 62;
     const head: Point = [0, 0, 0];
     this.at(this.along, head);
-    const looks = this.mood === 'looking' ? ease(this.since, 0, 2.5) : this.mood === 'leaving' ? 1 - ease(this.since, 0, 2) : 0;
+    const looks =
+      this.mood === 'looking'
+        ? ease(this.since, 0, 2.5)
+        : this.mood === 'leaving'
+          ? 1 - ease(this.since, 0, 2)
+          : 0;
     spine.forEach((joint, i) => {
       const spot: Point = [0, 0, 0];
       this.at(this.along - (i * SPACING) / STEP, spot);
@@ -300,9 +326,17 @@ export class WellVisitor {
       const [dx, dy, dz] = [eye[0] - second.x, eye[1] + 1.1 - second.y, eye[2] - second.z];
       const off = max(0.1, hypot(dx, dy, dz));
       const [bx, by, bz] = [first.x - second.x, first.y - second.y, first.z - second.z];
-      const [wx, wy, wz] = [bx + (dx / off * SPACING - bx) * looks * 0.1, by + (dy / off * SPACING - by) * looks * 0.1 + breath * looks, bz + (dz / off * SPACING - bz) * looks * 0.1];
+      const [wx, wy, wz] = [
+        bx + ((dx / off) * SPACING - bx) * looks * 0.1,
+        by + ((dy / off) * SPACING - by) * looks * 0.1 + breath * looks,
+        bz + ((dz / off) * SPACING - bz) * looks * 0.1,
+      ];
       const long = max(0.1, hypot(wx, wy, wz));
-      first.set(second.x + (wx / long) * SPACING, second.y + (wy / long) * SPACING, second.z + (wz / long) * SPACING);
+      first.set(
+        second.x + (wx / long) * SPACING,
+        second.y + (wy / long) * SPACING,
+        second.z + (wz / long) * SPACING,
+      );
       nose[0] = first.x;
       nose[1] = first.y;
       nose[2] = first.z;
@@ -315,7 +349,10 @@ export class WellVisitor {
   /** The eye on the side where they are. It is wide open once it has stopped. */
   private gaze(dt: number, eye: Vec3): void {
     const { spine, ahead, out, theirs, spot } = this;
-    const [a, b] = [spine[Math.floor(EYE_BACK / SPACING)], spine[Math.floor(EYE_BACK / SPACING) + 1]];
+    const [a, b] = [
+      spine[Math.floor(EYE_BACK / SPACING)],
+      spine[Math.floor(EYE_BACK / SPACING) + 1],
+    ];
     this.eye.group.visible = this.inside;
     if (!a || !b || !this.inside) return;
     ahead.copy(a).sub(b).normalize();
@@ -339,9 +376,14 @@ export class WellVisitor {
     if (!last || this.left < 0.02) return;
     // The last point is the nose itself, and goes with it until it is far enough from the one before.
     const before = this.way[this.way.length - 2];
-    const next: Point = [last[0] + cos(way) * this.left, last[1] + (height - last[1]) * min(1, dips * this.left), last[2] + sin(way) * this.left];
+    const next: Point = [
+      last[0] + cos(way) * this.left,
+      last[1] + (height - last[1]) * min(1, dips * this.left),
+      last[2] + sin(way) * this.left,
+    ];
     this.left = 0;
-    if (before && hypot(next[0] - before[0], next[2] - before[2]) < STEP) this.way[this.way.length - 1] = next;
+    if (before && hypot(next[0] - before[0], next[2] - before[2]) < STEP)
+      this.way[this.way.length - 1] = next;
     else this.way.push(next);
     const spare = this.way.length - Math.ceil((KEEPS + 8) / STEP);
     if (spare > 0) this.way.splice(0, spare);

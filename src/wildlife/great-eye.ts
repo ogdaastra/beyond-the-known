@@ -113,7 +113,10 @@ export class GreatEye {
     lids.forEach((lid, i) => {
       const [open, closed] = LIDS[i] ?? [0, 0];
       // About the length of the head, so that one comes down and the other up.
-      turn.setFromAxisAngle(ahead, (open + (closed - open) * shut) * (out.dot(aside.crossVectors(UP, ahead)) > 0 ? -1 : 1));
+      turn.setFromAxisAngle(
+        ahead,
+        (open + (closed - open) * shut) * (out.dot(aside.crossVectors(UP, ahead)) > 0 ? -1 : 1),
+      );
       lid.quaternion.setFromUnitVectors(UP, tip.copy(out).applyQuaternion(turn));
     });
   }

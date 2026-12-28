@@ -277,8 +277,7 @@ export class StandingSea implements GameSystem {
     if (parting.busy) {
       const { well } = parting;
       const deep = -(this.bed(well.x, well.z) ?? 0);
-      this.over =
-        someone.away() || deep < 6 || deep > 52 || eye[1] > 0.6 || gap() < BARS;
+      this.over = someone.away() || deep < 6 || deep > 52 || eye[1] > 0.6 || gap() < BARS;
       return;
     }
     this.fits = someone.free() && gap() > CLEAR && hasRoom(eye, this.bed);
@@ -299,7 +298,7 @@ export class StandingSea implements GameSystem {
       someone.marvels('standing sea');
       voice.say('Water runs down on every side.');
     } else if (mood === 'closing') {
-      voice.beat(1.1);
+      voice.beat(0.62);
       voice.say('The beat is back.');
       someone.beaten(1);
       parting.sound(1.4, -parting.deep);
@@ -349,11 +348,11 @@ export class StandingSea implements GameSystem {
     visitor.update(dt, well, eye, this.bed, someone.still());
     if (visitor.news === 'through') {
       parting.sound(0.9, visitor.nose[1]);
-      this.voice.burst(toEar(visitor.nose, eye), 0.35, 0.6);
+      this.voice.burst(toEar(visitor.nose, eye), 0.2, 0.6);
       someone.marvels('visitor in the open sea');
     }
     if (visitor.news === 'speaks') this.speaks('giant_hello');
-    if (visitor.news === 'out') this.voice.burst(toEar(visitor.nose, eye), 0.25, 0.7);
+    if (visitor.news === 'out') this.voice.burst(toEar(visitor.nose, eye), 0.15, 0.7);
     look.hole = [...visitor.hole];
     const looking = visitor.mood === 'looking';
     if (this.petting > 0) {
@@ -445,7 +444,7 @@ export class StandingSea implements GameSystem {
         this.burstIn = 0.1 + 0.16 * random();
         const turn = random() * 2 * PI;
         const from: Vec3 = [well.x + wide * cos(turn), -deep + 3, well.z + wide * sin(turn)];
-        if (random() < 0.5) voice.burst(toEar(from, eye), 0.5, 0.45 + 0.4 * random());
+        if (random() < 0.5) voice.burst(toEar(from, eye), 0.2, 0.45 + 0.4 * random());
         // Sand jumps ahead of it.
         for (let i = calm ? 0 : 7; i > 0 && stuff; i--) {
           const round = turn + (random() - 0.5) * 1.5;
@@ -455,7 +454,11 @@ export class StandingSea implements GameSystem {
           stuff.puff(DUST, at, way, 1.7, [1.2, 5.2], random() < 0.85 ? FOAM : SILT, 0.75, -0.2);
           for (let k = 0; k < 4; k++) {
             at.y = -deep + 1 + 7 * random();
-            way.set(-cos(round) * (4 + 7 * random()), 2 + 5 * random(), -sin(round) * (4 + 7 * random()));
+            way.set(
+              -cos(round) * (4 + 7 * random()),
+              2 + 5 * random(),
+              -sin(round) * (4 + 7 * random()),
+            );
             const size = 0.03 + 0.14 * random() ** 3;
             stuff.puff(DROP, at, way, 1.3, [size, size], FOAM, 0.85, 9.8);
           }

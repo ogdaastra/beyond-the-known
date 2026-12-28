@@ -39,7 +39,7 @@ export interface Company {
   readonly eye: Vec3;
   readonly along: readonly [x: number, z: number];
   /** Where the bed is under a place, or null where there is none. */
-  bed(x: number, z: number): number | null;
+  readonly bed: (x: number, z: number) => number | null;
   /** They must not be in it for any longer. */
   readonly over: boolean;
 }
@@ -187,7 +187,9 @@ export class Parting {
     this.follow(dt, company, t < 1 ? 0.9 : 0.6);
     const from = 12;
     // Clear as glass on its way down, and white for a moment where it comes down on the bed.
-    look.broken = 0.05 + 0.2 * ease(since, takes - 0.6, takes + 0.4) * (1 - ease(since, takes + 1, takes + GROWS));
+    look.broken =
+      0.05 +
+      0.2 * ease(since, takes - 0.6, takes + 0.4) * (1 - ease(since, takes + 1, takes + GROWS));
     if (t < 1) {
       well.wide = from;
       well.foot = down * (0.5 - 0.5 * Math.cos(PI * t ** 1.15));
@@ -216,7 +218,12 @@ export class Parting {
   private closes(dt: number): void {
     const { since, well, look, from, deep } = this;
     look.calm = toward(look.calm, 0, 3, dt);
-    look.broken = toward(look.broken, since < SHUTS.holds ? 0.25 : 1, since < SHUTS.holds ? 2 : 1.3, dt);
+    look.broken = toward(
+      look.broken,
+      since < SHUTS.holds ? 0.25 : 1,
+      since < SHUTS.holds ? 2 : 1.3,
+      dt,
+    );
     const run = max(0, since - SHUTS.holds) / SHUTS.runs;
     if (run < 1) {
       // Slowly at first, and faster all the way.

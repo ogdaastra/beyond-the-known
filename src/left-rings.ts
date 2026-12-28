@@ -90,7 +90,12 @@ export class LeftRings {
 
   private lay(): void {
     const { mesh, bed, places } = this;
-    const [matrix, turn, size, at] = [new Matrix4(), new Quaternion(), new Vector3(), new Vector3()];
+    const [matrix, turn, size, at] = [
+      new Matrix4(),
+      new Quaternion(),
+      new Vector3(),
+      new Vector3(),
+    ];
     const [up, tint] = [new Vector3(), new Color()];
     let count = 0;
     for (const [x, z] of places) {

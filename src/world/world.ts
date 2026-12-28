@@ -450,11 +450,7 @@ export async function createWorld({
     },
     sampleWater(position, flat) {
       const still = sampleSea(position);
-      const open = well?.open
-        ? sunken(position, still)
-        : flat
-          ? still
-          : heave(position, still);
+      const open = well?.open ? sunken(position, still) : flat ? still : heave(position, still);
       if (!open.submerged) return open;
       for (const pocket of pockets) {
         const air = pocket.sample(position);
