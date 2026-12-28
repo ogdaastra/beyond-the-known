@@ -1046,7 +1046,6 @@ export class Expedition {
     this.habitats.shine(now);
     this.charge(seconds);
     for (const { power } of [this.craft, ...this.habitats.homes]) power.calm();
-    this.drive = 1;
   }
 
   reset(): void {

@@ -164,7 +164,7 @@ export async function createWorld({
     around: 0,
     stale: false,
   };
-  const water: { submerged: boolean; depth: number; surfaceY: number; current: Vec3 | null } = {
+  const water: { -readonly [K in keyof WaterSample]: WaterSample[K] } & { surfaceY: number } = {
     submerged: false,
     depth: 0,
     surfaceY: 0,
@@ -458,7 +458,8 @@ export async function createWorld({
         inside.surfaceY = Number.isFinite(level) ? level : null;
         return inside;
       }
-      let still = !homeward(position, open.current);
+      water.homeward = homeward(position, open.current);
+      let still = !water.homeward;
       for (const mover of movers) {
         if (!mover(position, push)) continue;
         for (const i of [0, 1, 2] as const)

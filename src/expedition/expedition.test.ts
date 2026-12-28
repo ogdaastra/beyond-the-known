@@ -276,6 +276,13 @@ test('a loaded frame stays on while its slots are in use', () => {
   expect(kit.pack.count('frame')).toBe(1);
 });
 
+test('sleep does not fill the skimmer', () => {
+  const { kit } = setup();
+  kit.drive = 0.3;
+  kit.pass(600, 1);
+  expect(kit.drive).toBe(0.3);
+});
+
 test('saves round-trip, reset completely and survive a clock that jumps backwards', () => {
   const { kit, set } = setup();
   set(5000);
