@@ -12,7 +12,7 @@ import type { Pod } from './pod';
 import { pose } from './sea';
 import { enliven, hollow } from './skin';
 
-/** The pod owns these buffers. A finished model replaces the fallback as soon as it loads. */
+/** The pod owns these buffers. */
 export interface Shell {
   readonly levels: readonly { readonly body: BufferGeometry; readonly band: BufferGeometry }[];
   readonly skin: MeshStandardMaterial;
@@ -53,7 +53,7 @@ export class PodView {
         group.add(mesh);
       }
       this.root.add(group);
-      return { source, group, body, band };
+      return { group, body, band };
     });
     render.add(this.root, 'world');
     // Add movement after the renderer has fitted the water and lighting.
@@ -80,12 +80,7 @@ export class PodView {
     // after that only toggles visibility, without disposing or uploading geometry.
     this.far = nearest > (this.far ? 20 : 22);
     for (const level of levels) {
-      const { body, band, source, group } = level;
-      if (body.geometry !== source.body) {
-        body.geometry = source.body.setAttribute('live', live);
-        band.geometry = source.band.setAttribute('live', live);
-      }
-      group.visible = level === levels[Number(this.far)];
+      level.group.visible = level === levels[Number(this.far)];
     }
     const first = pod.members[0];
     const level = levels[Number(this.far)];

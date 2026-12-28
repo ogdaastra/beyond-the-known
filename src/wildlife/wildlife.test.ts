@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { Walls } from '../core/walls';
 import type { Vec3 } from '../contracts';
 import { Bed } from './beds';
-import { colossus, fan, lancer, warden, wick } from './bodies';
+import { colossus, lancer, warden, wick } from './bodies';
 import { foldfin, glint, hushling, risen } from './school-bodies';
 import { Colossus, PACE } from './colossus';
+import { fan } from './fan-body';
 import { Flesh } from './flesh';
+import { lamp } from './lamp-body';
+import { rasp } from './rasp-body';
 import { Lancer } from './lancer';
 import { nobody } from './neighbours';
 import { Round, type Point } from './round';
@@ -371,12 +374,12 @@ describe('the largest animal', () => {
 it('builds every body closed and finite', () => {
   // As they are up close, and as they are for all the rest.
   const schools = Object.fromEntries(
-    Object.entries({ glint, foldfin, risen, hushling }).flatMap(([name, make]) => [
+    Object.entries({ glint, foldfin, risen, hushling, fan, lamp }).flatMap(([name, make]) => [
       [name, () => make()],
       [`${name} far off`, () => make(false)],
     ]),
   );
-  for (const [name, make] of Object.entries({ wick, lancer, warden, fan, colossus, ...schools })) {
+  for (const [name, make] of Object.entries({ wick, lancer, warden, rasp, colossus, ...schools })) {
     const body = make();
     const { position, normal } = body.attributes;
     if (!position || !normal || !body.index) throw new Error(name);

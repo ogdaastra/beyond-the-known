@@ -1,6 +1,6 @@
 import { DoubleSide, type BufferGeometry } from 'three';
 import type { CreatureHabit } from '../contracts';
-import { dye, Flesh, soft, type Ring } from './flesh';
+import { bump, dye, Flesh, flowing, smooth, soft, threaded, type Ring } from './flesh';
 import type { Look } from './herd';
 import { hide, wings, type Frame } from './skin';
 
@@ -168,8 +168,8 @@ function lofter(): BufferGeometry {
     [-0.38, 0.01],
   ];
   flesh.turned(
-    profile,
-    63,
+    smooth(profile, 0.085),
+    LOBES * 12,
     (x, y, z) => {
       const turn = Math.atan2(z, x);
       const rib = cos(LOBES * turn);
@@ -178,10 +178,10 @@ function lofter(): BufferGeometry {
       // Skin stretched thin between the seams, in blotches that no two of the lobes share.
       const blotch = sin(turn * 11 + y * 9) + sin(turn * 5 - y * 14) + sin(y * 23 + turn * 3);
       const shine = 0.34 * (1 - high) ** 2 * (0.6 + 0.4 * rib);
-      if (rib < -0.9) return [0x7c3426, 0.02];
-      if (high > 0.84) return [0x8c3a2c, 0.02];
-      if (blotch > 1.1) return [0xb4502f, shine * 0.5];
-      return [rib > 0.35 ? 0xf0a878 : 0xd98058, shine];
+      const spot = soft(blotch, 0.7, 1.5);
+      const seam = Math.max(soft(rib, -0.78, -0.95), soft(high, 0.78, 0.9));
+      const skin = dye(dye(0xd98058, 0xf0a878, soft(rib, -0.1, 0.8)), 0xb4502f, spot);
+      return [dye(skin, 0x84372a, seam), (shine * (1 - 0.5 * spot) + 0.02) * (1 - 0.9 * seam)];
     },
     { lobes: LOBES, depth: 0.15 },
   );
@@ -208,14 +208,19 @@ function lofter(): BufferGeometry {
     const r = main ? 0 : 0.17;
     const deep = main ? 2.3 : 0.7 + 0.5 * sin(i * 2.3) ** 2;
     flesh.tube(
-      Array.from({ length: 9 }, (_, n): Triple => {
-        const t = n / 8;
+      Array.from({ length: 25 }, (_, n): Triple => {
+        const t = n / 24;
         return [cos(a) * r * (1 + 0.7 * t), -0.3 - deep * t, sin(a) * r * (1 + 0.7 * t)];
       }),
-      (t) => (main ? 0.05 + (t > 0.9 ? 0.05 : 0) : 0.024) * (1 - 0.45 * t),
-      main ? 8 : 5,
+      // The long one ends in a soft round mouth, and the others run out to nothing.
+      (t) =>
+        main
+          ? 0.05 * (1 - 0.45 * t) + 0.036 * bump(t, 0.93, 0.045) - 0.032 * soft(t, 0.96, 1)
+          : 0.024 * (1 - t ** 2.5) + 0.001,
+      main ? 14 : 8,
       8 + i,
       (t) => [main ? 0xc86a4e : 0xe0a080, t > 0.86 ? 0.5 : 0.03],
+      { crowd: 1.5 },
     );
   }
   for (let i = 0; i < 3; i++) {
@@ -235,7 +240,7 @@ const whirr: Frame = {
     skinLight = live.y * (0.75 + 0.25 * sin(live.x * 0.21));
     vec3 skinOpen = position;
     float skinArm = sin(live.x);
-    if (limb.x > 0.0) {
+    if (limb.x > 0.0 && limb.y < 1.5) {
       // The tips clap over its back, and each wing is drawn through the air behind its own front edge.
       float skinRow = live.x - 0.8 * limb.y;
       float skinShut = 0.9 * (1.0 - live.z);
@@ -248,56 +253,117 @@ const whirr: Frame = {
   position: /* glsl */ `
     transformed = skinOpen;
     // What it weighs is all in its tail, and swings under the wings.
-    if (limb.x <= 0.0) transformed.y += position.z * 0.22 * skinArm * live.z;
+    if (limb.x <= 0.0 || limb.y > 1.5) transformed.y += position.z * 0.22 * skinArm * live.z;
     transformed.y -= 0.02 * skinArm * live.z;
   `,
 };
 
-function vesper(): BufferGeometry {
+/** One of an evening swarm, half a metre across: four round wings, and a lamp for a tail. */
+function vesper(fine = true): BufferGeometry {
   const flesh = new Flesh().loft(
-    [
-      ring(0.1, 0.008, -0.008, 0.01),
-      ring(0.075, 0.02, -0.02, 0.024),
-      ring(0.035, 0.024, -0.024, 0.03),
-      ring(0, 0.017, -0.017, 0.02),
-      ring(-0.05, 0.026, -0.03, 0.022),
-      ring(-0.11, 0.022, -0.028, 0.016),
-      ring(-0.16, 0.006, -0.008, 0.004),
-    ],
-    9,
-    (_x, _y, z) => (z < -0.015 ? [0xffe9a8, 2.2] : [0x8a6a34, 0.1]),
+    flowing(
+      [
+        ring(0.107, 0.002, -0.002, 0.004),
+        ring(0.102, 0.012, -0.01, 0.014),
+        ring(0.086, 0.0185, -0.017, 0.021),
+        ring(0.066, 0.013, -0.013, 0.017),
+        ring(0.036, 0.0245, -0.023, 0.031),
+        ring(0.008, 0.0195, -0.019, 0.024),
+        ring(-0.014, 0.0125, -0.014, 0.014),
+        ring(-0.06, 0.0245, -0.03, 0.021),
+        ring(-0.11, 0.0225, -0.029, 0.015),
+        ring(-0.15, 0.011, -0.015, 0.006),
+        ring(-0.166, 0.001, -0.006, -0.004),
+      ],
+      fine ? 0.0095 : 0.03,
+    ),
+    fine ? 12 : 6,
+    (_x, _y, z, around) => {
+      // The lamp shines through the skin between the rings of its tail.
+      const tail = soft(z, -0.012, -0.034);
+      const band = fine ? bump(sin((z + 0.02) * 118), -1, 0.55) : 0.2;
+      const fur = fine ? 0.5 + 0.5 * sin(z * 310 + around * 9) * sin(around * 23) : 0.5;
+      const front = dye(dye(0x6f4f26, 0xcda45a, fur * 0.7), 0xf0d9a0, bump(z, 0.066, 0.012));
+      return [dye(front, dye(0xffe9a8, 0xa8742c, band), tail), 0.1 + tail * (2.3 - 1.9 * band)];
+    },
   );
   for (const [k, [z, wide, chord]] of (
     [
       [0.05, 0.26, 0.09],
-      [0.005, 0.2, 0.075],
+      [0.005, 0.2, 0.08],
     ] as const
   ).entries())
-    for (const side of [-1, 1])
+    for (const side of [-1, 1]) {
+      const rows = fine ? 14 : 6;
       flesh.sheet(
-        Array.from({ length: 10 }, (_, i) => {
-          const t = i / 9;
-          // Narrow where it is hinged, widest two thirds of the way out, and round at the tip.
-          const half =
-            chord * (0.3 + 0.75 * t ** 0.7) * Math.sqrt(1 - Math.max(0, (t - 0.6) / 0.405) ** 2);
+        Array.from({ length: rows + 1 }, (_, i) => {
+          // Closer together where its outline turns.
+          const t = sin((i / rows) * PI * 0.5) ** 1.1;
+          // Narrow where it is hinged, widest two thirds of the way out, and round from there.
+          const full = Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.55) / 0.45) ** 2));
+          const half = chord * (0.26 + 0.78 * soft(t, -0.15, 0.75)) * full + 0.0006;
           const middle = z - 0.05 * k - 0.05 * t * t + (k ? -0.02 : 0.045) * t;
+          // Its hind edge is the rounder one.
           return {
-            lead: [side * (0.015 + wide * t), 0.02, middle + half] as Triple,
-            trail: [side * (0.015 + wide * t), 0.02, middle - half] as Triple,
+            lead: [side * (0.015 + wide * t), 0.02, middle + half * 0.94] as Triple,
+            trail: [side * (0.015 + wide * t), 0.02, middle - half * 1.06] as Triple,
             along: 0.05 + 0.95 * t,
           };
         }),
-        6,
-        (along, chordAt) => {
+        fine ? 12 : 4,
+        (along, at) => {
           // Veins run out from the hinge, and the dust between them is thickest near the body.
-          const vein = 0.5 + 0.5 * cos(chordAt * TURN * 3);
+          const vein = fine ? 0.5 + 0.5 * cos(at * TURN * 4) : 0.5;
           const dust = (1 - along) * (1 - 0.6 * vein);
-          return [
-            dye(0xfff0c4, 0xc9923e, 0.25 + 0.75 * dust - 0.3 * soft(chordAt, 0.7, 1)),
-            0.16 + 0.35 * along ** 3,
-          ];
+          const hem = Math.max(soft(along, 0.88, 0.97), soft(Math.abs(at - 0.5), 0.42, 0.49));
+          // A round spot on each of them, with a paler ring to it.
+          const spot = Math.hypot((along - 0.68) * 2.4, at - 0.56);
+          const wing = dye(0xfff0c4, 0xc9923e, 0.2 + 0.75 * dust - 0.25 * soft(at, 0.7, 1));
+          const marked = dye(
+            dye(wing, 0xfff8e0, bump(spot, 0.22, 0.05)),
+            0x8a5426,
+            bump(spot, 0, 0.15),
+          );
+          return [dye(marked, 0xa86a2c, 0.6 * hem), 0.14 + 0.3 * along ** 3 * (1 - hem)];
         },
       );
+    }
+  if (!fine) return flesh.build();
+  flesh.eye([0.0135, 0.006, 0.09], 0.0068, 0x8a6a34, 0x2c1608, 0, { round: 10 });
+  // Two feathered feelers.
+  flesh.grows(0.004);
+  for (const side of [-1, 1]) {
+    const line = threaded(
+      [
+        [side * 0.006, 0.012, 0.096],
+        [side * 0.02, 0.03, 0.118],
+        [side * 0.045, 0.038, 0.138],
+        [side * 0.072, 0.034, 0.146],
+      ],
+      4,
+    );
+    flesh.tube(
+      line,
+      (t) => 0.0022 * (1 - 0.7 * t),
+      5,
+      2,
+      () => [0x9a7436, 0.1],
+    );
+    for (const [n, [x, y, z]] of line.entries()) {
+      if (n < 3) continue;
+      const long = 0.011 * (1 - ((n - 7) / 7) ** 2 * 0.7);
+      flesh.patch(
+        1,
+        1,
+        (u, v) => [
+          x - side * 0.006 * u + (v - 0.5) * 0.002 * (1 - u),
+          y - 0.2 * long * u,
+          z + long * u,
+        ],
+        () => [0xe0bd74, 0.15],
+      );
+    }
+  }
   return flesh.build();
 }
 
@@ -322,7 +388,8 @@ export const farLooks: Readonly<Record<FarHabit, Look>> = {
   },
   keeps_evening: {
     name: 'far-vesper',
-    body: vesper,
+    body: () => vesper(),
+    far: { body: () => vesper(false), from: 6 },
     material: thin,
     hide: { name: 'vesper', frame: whirr, marks: 40, depth: 0.2, glow: 0xffdc8a },
   },

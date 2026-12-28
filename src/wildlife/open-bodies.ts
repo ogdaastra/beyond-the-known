@@ -2,7 +2,7 @@ import type { BufferGeometry } from 'three';
 import type { CreatureHabit } from '../contracts';
 import { burbleLook } from './burble-body';
 import { bent, HINGED, HORN, legs, limbed, thin, tread } from './deep-bodies';
-import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
+import { bump, dye, Flesh, flowing, rounded, soft, type Ring } from './flesh';
 import type { Look } from './herd';
 import { foldfin, hushling, risen } from './school-bodies';
 import { spine, swim, wings, type Frame } from './skin';
@@ -29,8 +29,6 @@ const TURN = PI * 2;
 const ring = (z: number, half: number, low: number, high: number, square = 2): Ring => ({
   ...{ z, half, low, high, square },
 });
-/** 1 along the limb, and round at the end of it. */
-const rounded = (u: number, from: number) => sqrt(max(0, 1 - max(0, (u - from) / (1 - from)) ** 2));
 
 // ------------------------------------------------------------------------------ The thatchback
 
@@ -192,8 +190,8 @@ function thatchback(): BufferGeometry {
 /** A hand's breadth of shell on six quick feet, that dresses itself in what it finds. */
 function picker(): BufferGeometry {
   const flesh = new Flesh().patch(
-    9,
-    22,
+    16,
+    56,
     (u, v) => {
       const a = v * TURN;
       const out = 0.115 * (1 + 0.12 * cos(a) + 0.05 * cos(3 * a)) * u ** 0.8;
@@ -207,7 +205,7 @@ function picker(): BufferGeometry {
   );
   flesh.patch(
     3,
-    22,
+    56,
     (u, v) => {
       const a = -v * TURN;
       const out = 0.112 * (1 + 0.12 * cos(a) + 0.05 * cos(3 * a)) * u;
@@ -242,10 +240,11 @@ function picker(): BufferGeometry {
   // Two long arms, folded under its front until there is something to pick up.
   for (const side of [-1, 1])
     flesh.tube(
-      bent([side * 0.05, 0.055, 0.08], [side * 0.13, 0.05, 0.2], [side * 0.03, 0.012, 0.21], 10),
-      (t) => 0.011 * (1 - 0.35 * t) + 0.007 * bump(t, 0.93, 0.06),
-      ...[7, HINGED + (side > 0 ? 1 : 0)],
+      bent([side * 0.05, 0.055, 0.08], [side * 0.13, 0.05, 0.2], [side * 0.03, 0.012, 0.21], 26),
+      (t) => (0.011 * (1 - 0.35 * t) + 0.007 * bump(t, 0.92, 0.07)) * rounded(t, 0.88) + 0.0004,
+      ...[12, HINGED + (side > 0 ? 1 : 0)],
       (t) => [dye(0xd77a4a, 0xf4e2c0, soft(t, 0.7, 1)), 0.25 * soft(t, 0.8, 1)],
+      { crowd: 1.8 },
     );
   return flesh.build();
 }
@@ -483,14 +482,21 @@ function tagalong(): BufferGeometry {
 export function scrap(): BufferGeometry {
   return new Flesh()
     .patch(
-      5,
-      12,
+      8,
+      54,
       (u, v) => {
         const a = v * TURN;
-        const r = 0.085 * u * (1 + 0.3 * sin(3 * a + 1) + 0.18 * sin(5 * a));
-        return [cos(a) * r, 0.035 + 0.03 * sin(2 * a + u * 3) * u + 0.02 * (1 - u), sin(a) * r];
+        // Torn, and then worn soft again all along the edge.
+        const torn = 0.07 * sin(9 * a + 2) + 0.05 * sin(14 * a) + 0.035 * sin(23 * a + 1);
+        const r = 0.085 * u * (1 + 0.3 * sin(3 * a + 1) + 0.18 * sin(5 * a) + torn * u ** 3);
+        const curl = 0.012 * u ** 4 * sin(7 * a + 1);
+        return [
+          cos(a) * r,
+          0.035 + 0.03 * sin(2 * a + u * 3) * u + 0.02 * (1 - u) + curl,
+          sin(a) * r,
+        ];
       },
-      (u, v) => [dye(0xf0c9b6, 0xb06a62, soft(u, 0.3, 1) * (0.6 + 0.4 * sin(v * 40))), 0.1],
+      (u, v) => [dye(0xf0c9b6, 0xb06a62, soft(u, 0.3, 1) * (0.6 + 0.4 * sin(v * TURN * 6))), 0.1],
       { closed: true },
     )
     .build();

@@ -4,6 +4,7 @@ import {
   audioCueId,
   discoveryId,
   entityId,
+  type Call,
   type CreatureDefinition,
   type DiscoveryId,
   type GameServices,
@@ -15,11 +16,13 @@ import {
 } from '../contracts';
 import { SCAN_REACH } from '../core/scan-reach';
 import { cityLooks, type CityHabit } from './city-bodies';
+import { Familiar } from './familiar';
 import { Herd } from './herd';
 import { chance, flat, settle, veer, Walker, type Ground, type Land } from './land';
 import type { Senses } from './living-sea';
-import type { Point } from './round';
-import { clamp, ease } from './sea';
+import { Manners } from './manners';
+import { Round, swims, type Point } from './round';
+import { clamp, ease, lit } from './sea';
 import { Sighting } from '../core/sighting';
 
 /** What the place itself tells the animals that live in it. */
@@ -59,11 +62,14 @@ export class Strider {
   bow = 0;
   /** Set for one frame, when a person comes too close. */
   startled = false;
+  readonly manners = new Manners(0.35, 40);
   private wait: number;
+  /** Seconds for which it stands with its head up, to find out who that was. */
+  private asks = 0;
   private readonly goal: Point = [0, 0, 0];
 
   constructor(
-    private readonly ground: Ground,
+    readonly ground: Ground,
     private readonly seed: number,
   ) {
     this.wait = 1 + 4 * chance(seed);
@@ -98,7 +104,13 @@ export class Strider {
     const { visitor } = land;
     const gap = visitor.near ? flat(p, visitor.position) : Infinity;
     const level = Math.abs(visitor.position[1] - p[1]) < 5;
-    if (gap < 4.5 * (0.5 + 0.5 * visitor.quiet) && level && this.mood !== 'fleeing') {
+    const { manners } = this;
+    if (level) manners.meets(p, visitor);
+    const call = manners.hear(land.around.whistles, dt, p);
+    this.asks = Math.max(0, this.asks - dt);
+    if (call && this.mood !== 'fleeing') this.heed(call, visitor.position);
+    const shy = 4.5 * (0.5 + 0.5 * visitor.quiet) * manners.berth;
+    if (((gap < shy && level) || call === 'thrice') && this.mood !== 'fleeing') {
       this.mood = 'fleeing';
       this.startled = true;
       this.wait = 1.6;
@@ -141,12 +153,42 @@ export class Strider {
     walker.step(dt, 0.25, 2.4, 0.36);
     // Heads go down in turn, a few pecks at a time.
     const peck = Math.sin(seconds * 2.1 + seed * 2) > -0.2 && Math.sin(seconds * 7 + seed) > -0.6;
-    const low = this.mood === 'picking' && walker.speed < 0.3 && peck && gap > 7;
+    const low =
+      this.mood === 'picking' &&
+      walker.speed < 0.3 &&
+      peck &&
+      !this.asks &&
+      gap > 7 * manners.berth;
     this.bow = settle(this.bow, low ? 1 : 0, low ? 9 : 13, dt);
     const { heading, nose } = walker;
     p[1] = land.floor(p[0], p[2]) ?? p[1];
     nose[0] = Math.sin(heading);
     nose[2] = Math.cos(heading);
+  }
+
+  /** Somebody has whistled. It finds out who, or comes a few steps, or goes home. */
+  private heed(call: Call, from: Vec3): void {
+    const { goal, ground, seed } = this;
+    const p = this.walker.position;
+    if (call === 'rising' || call === 'twice') {
+      this.asks = 2.2 + 1.6 * chance(seed * 1.9);
+      if (this.mood === 'crossing') this.mood = 'picking';
+      this.wait = Math.max(this.wait, this.asks);
+    } else if (call === 'short-long' && this.mood !== 'sheltering') {
+      const off = Math.max(0.1, flat(p, from));
+      // Near enough to be looked at, and each of them on a side of its own.
+      const turn = Math.atan2(p[0] - from[0], p[2] - from[2]) + chance(seed) - 0.5;
+      const stop = Math.min(off, 5.2);
+      goal[0] = from[0] + Math.sin(turn) * stop;
+      goal[2] = from[2] + Math.cos(turn) * stop;
+      this.mood = 'crossing';
+      this.wait = 5;
+    } else if (call === 'long-short' && this.mood !== 'sheltering') {
+      goal[0] = ground.at[0];
+      goal[2] = ground.at[2];
+      this.mood = 'crossing';
+      this.wait = 5;
+    }
   }
 
   private pick(seconds: number): void {
@@ -199,6 +241,8 @@ export class Stone {
   /** 1 as a step begins, and 0 once it is over. */
   step = 0;
   down = false;
+  /** They know nobody, and are afraid of nobody. A whistle only makes them glow. */
+  readonly manners = new Manners(0.8, 45);
   private beat = -1;
 
   constructor(
@@ -270,6 +314,7 @@ export class Row {
   /** 0 is head up, and 1 is cropping. */
   bow = 1;
   waiting = false;
+  readonly manners = new Manners(0.9, 60);
   private placed = false;
 
   constructor(
@@ -308,7 +353,14 @@ export class Row {
   update(land: Land, dt: number): void {
     const { ground, middle } = this;
     this.waiting = land.gale > (this.waiting ? 0.3 : 0.45);
-    if (!this.waiting) {
+    const { visitor } = land;
+    const { manners } = this;
+    const near = manners.meets(middle, visitor);
+    manners.hear(land.around.whistles, dt, middle);
+    // All heads come up for a whistle, and some of the way for a stranger who is right beside them.
+    const asks = manners.answer > 0.15;
+    const minds = near < 7 * manners.berth;
+    if (!this.waiting && !asks) {
       // A few steps, and then a while with their heads down.
       const goes = Math.sin(land.time * 0.19 + this.seed) > -0.35;
       const [sin, cos] = [Math.sin(this.course), Math.cos(this.course)];
@@ -324,7 +376,7 @@ export class Row {
         if (Math.abs(by) < 0.9 && goes) this.shift(sin, cos, 0.12 * dt);
       } else if (goes) this.shift(sin, cos, 0.24 * dt);
     }
-    this.bow = settle(this.bow, this.waiting ? 0 : 1, 1.4, dt);
+    this.bow = settle(this.bow, this.waiting || asks ? 0 : minds ? 0.55 : 1, asks ? 2.6 : 1.4, dt);
     const lee = Math.atan2(land.wind[0], land.wind[2]);
     this.each.forEach((one, i) => {
       const goal = this.slot(i);
@@ -332,12 +384,19 @@ export class Row {
       if (this.waiting) {
         one.steer(lee, dt, 0.7);
         one.halt(dt);
+      } else if (asks) {
+        const [x, , z] = one.position;
+        if (manners.comes > 0)
+          one.steer(Math.atan2(visitor.position[0] - x, visitor.position[2] - z), dt, 0.7);
+        one.halt(dt);
       } else if (off > 0.35) one.walk(land, dt, goal, Math.min(0.75, 0.2 + off * 0.35), 1.3);
       else {
         one.steer(this.course, dt, 0.6);
         one.halt(dt);
       }
       one.step(dt, 0.15, 0.4, 0.68);
+      // Something may have been built where they stood.
+      land.sea?.walls.shoo(one.position, 0.7, dt);
       one.lie(land, 0.6);
     });
   }
@@ -359,6 +418,7 @@ export class Glider {
   beat: number;
   private turn: number;
   private wide = 0;
+  readonly manners = new Manners(0.3, 70);
   private readonly way: number;
   private readonly pace: number;
   private give = 0;
@@ -393,7 +453,11 @@ export class Glider {
       visitor.position[1] - p[1],
       visitor.position[2] - p[2],
     );
-    this.give = settle(this.give, visitor.near && near < 7 ? 1 : 0, near < 7 ? 1.4 : 0.35, dt);
+    const { manners } = this;
+    manners.meets(p, visitor);
+    manners.hear(land.around.whistles, dt, p);
+    const shy = 7 * manners.berth;
+    this.give = settle(this.give, visitor.near && near < shy ? 1 : 0, near < shy ? 1.4 : 0.35, dt);
     this.wide = this.wide ? settle(this.wide, wide + 3.6 * this.give, 0.8, dt) : wide;
     this.turn += (way * this.pace * dt) / this.wide;
     this.beat = (this.beat + dt * 1.9) % (Math.PI * 200);
@@ -402,7 +466,10 @@ export class Glider {
     const z = z0 + cos * this.wide;
     const floor = land.floor(x, z);
     let y = (low + high) / 2 + (lift * (high - low)) / 2;
+    // Called, it comes down for a look, and goes round overhead.
+    if (manners.comes > 0) y += 0.8 * (clamp(visitor.position[1] + 3.4, low, high) - y);
     if (floor !== null) y = Math.max(y, floor + 2.6);
+    y = Math.max(y, (land.sea?.walls.over(x, z, 5) ?? -Infinity) + 2);
     const was = p[1] || y;
     p[0] = x;
     p[1] = settle(was, y, 1.2, dt);
@@ -414,7 +481,7 @@ export class Glider {
     // It leans in towards the middle of the column, and further in a tight turn.
     this.roll = -way * (0.34 + 1.1 / this.wide);
     this.bend = (0.35 * way * this.pace) / this.wide;
-    this.rise = settle(this.rise, clamp(nose[1] * 1.6, -0.3, 0.6), 1.5, dt);
+    this.rise = settle(this.rise, clamp(nose[1] * 1.6 + 0.5 * manners.answer, -0.3, 0.6), 1.5, dt);
   }
 }
 
@@ -428,16 +495,40 @@ export class DrownedLamp {
   up = 0;
   /** Wherever the hour puts it, with no journey there. */
   fresh = true;
+  /** What it adds to its own light, for a whistle or for a lamp that is held on it. */
+  bright = 0;
+  /** Set for one frame, when somebody has touched it. */
+  rings = false;
+  readonly manners: Manners;
   private readonly lag: number;
+  /** Metres that it has moved over for somebody, and how much of a fright is left in its stroke. */
+  private readonly aside: Point = [0, 0, 0];
+  private shut = 0;
+  private readonly led: [x: number, z: number] = [0, 0];
+  private readonly bow: [x: number, z: number] = [0, 0];
 
   constructor(
     readonly ground: Ground,
     readonly index: number,
     /** Where no day ever reaches, they never go down. */
     readonly always: boolean,
+    /** The ring that they go in, which gives way to whatever is built on it. */
+    private readonly ring = DrownedLamp.ring(ground, always),
   ) {
     this.beat = index * 0.9;
     this.lag = 0.02 * index;
+    // The answer goes round the ring from one to the next.
+    this.manners = new Manners(0.25 + 0.16 * index, 55, true);
+  }
+
+  static ring({ at, radius }: Ground, always: boolean): Round {
+    const wide = radius * (always ? 0.62 : 0.8);
+    return new Round(
+      Array.from({ length: 24 }, (_, i): Vec3 => {
+        const turn = (i / 24) * Math.PI * 2;
+        return [at[0] + Math.sin(turn) * wide, at[1], at[2] + Math.cos(turn) * wide];
+      }),
+    );
   }
 
   update(land: Land, dt: number): void {
@@ -447,7 +538,7 @@ export class DrownedLamp {
     else this.up += Math.max(-0.05 * dt, Math.min(0.05 * dt, goal - this.up));
     this.fresh = false;
     const speed = 0.62;
-    this.beat = (this.beat + dt * 1.55) % (Math.PI * 200);
+    this.beat = (this.beat + dt * (1.55 + 2.2 * this.shut)) % (Math.PI * 200);
     const wide = ground.radius * (always ? 0.62 : 0.8);
     const gap = Math.min(1.9 / wide, (Math.PI * 2) / Math.max(1, ground.count));
     // Each stroke of the bell shoots it on a little, and it loses that again while the bell fills.
@@ -455,17 +546,63 @@ export class DrownedLamp {
     const shot = -0.3 * (Math.cos(since) + 0.18 * Math.cos(2 * since));
     const turn = (land.time * speed + shot) / wide - index * gap;
     const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
-    const x = ground.at[0] + sin * wide;
-    const z = ground.at[2] + cos * wide;
+    // Led round whatever stands in the way, and a little out of the way of anybody who swims there.
+    const { ring, led, bow, aside } = this;
+    const along = (turn / (Math.PI * 2)) * ring.length;
+    ring.swerve(along, led);
+    ring.swerve(along + 1, bow);
+    this.meet(land, dt);
+    const x = ground.at[0] + sin * wide + led[0] + aside[0];
+    const z = ground.at[2] + cos * wide + led[1] + aside[2];
     const bed = land.floor(x, z);
-    let y = ground.at[1] + 0.45 * Math.sin(land.time * 0.22 + index * 0.6) - 15 * (1 - this.up);
+    let y =
+      aside[1] +
+      ground.at[1] +
+      0.45 * Math.sin(land.time * 0.22 + index * 0.6) -
+      15 * (1 - this.up);
     if (bed !== null && !always) y = Math.max(y, bed + 0.8 - 3 * (1 - this.up));
     p[0] = x;
     p[1] = Math.min(y, -1.2);
     p[2] = z;
-    nose[0] = cos;
+    const [nx, nz] = [cos + bow[0] - led[0], bow[1] - led[1] - sin];
+    const level = Math.max(0.01, Math.hypot(nx, nz));
+    nose[0] = nx / level;
     nose[1] = 0.12 * Math.cos(land.time * 0.22 + index * 0.6);
-    nose[2] = -sin;
+    nose[2] = nz / level;
+  }
+
+  /** Whoever swims in among them is let through. A touch makes one shut, and ring. */
+  private meet(land: Land, dt: number): void {
+    const { position: p, aside, manners } = this;
+    const visitor = land.sea?.visitor ?? land.visitor;
+    const far = manners.meets(p, visitor);
+    if (land.sea) manners.hear(land.sea.around.whistles, dt, p);
+    this.rings = false;
+    const [reach, gives] = [3.6 * manners.berth, clamp(1 - far / (3.6 * manners.berth))];
+    // Called, it leans out of the ring towards them, and stops short of them.
+    const comes = manners.comes > 0 && far < 16 && far > reach + 0.6;
+    // It gives way to the side that it is on already, or it would only hang back and then go through.
+    const { nose } = this;
+    const side: Vec3 = [nose[2], 0, -nose[0]];
+    const { position: q } = visitor;
+    const on = far < Infinity ? (p[0] - q[0]) * side[0] + (p[2] - q[2]) * side[2] : 0;
+    for (const k of [0, 1, 2] as const) {
+      const away = far < Infinity ? (p[k] - q[k]) / Math.max(0.2, far) : 0;
+      const past = (on < 0 ? -2.3 : 2.3) * side[k] + 0.9 * away;
+      const want = comes ? -2 * away : gives * past;
+      aside[k] = settle(aside[k], want, comes ? 0.6 : gives ? 1.9 : 0.5, dt);
+    }
+    this.shut = Math.max(0, this.shut - dt / 1.8);
+    if (far < 0.95 && !this.shut) {
+      this.shut = 1;
+      this.rings = true;
+    }
+    const want = Math.max(
+      1.1 * manners.answer,
+      0.8 * Math.min(1, lit(land.lamps, p)),
+      0.7 * this.shut,
+    );
+    this.bright = settle(this.bright, want, want > this.bright ? 5 : 1.1, dt);
   }
 }
 
@@ -481,6 +618,7 @@ export class CityLife implements GameSystem {
   readonly rows: Row[] = [];
   readonly gliders: Glider[] = [];
   readonly lamps: DrownedLamp[] = [];
+  private readonly rings: Round[] = [];
   private readonly waiting: Strider[] = [];
   private services: GameServices | null = null;
   private readonly herds = new Map<CityHabit, Herd>();
@@ -508,7 +646,9 @@ export class CityLife implements GameSystem {
     // The courts are laid stone, well above the ground under them.
     const about = Object.create(land) as { -readonly [K in keyof Land]: Land[K] };
     about.floor = (x, z) => this.laid(x, z);
-    about.clear = (x, z) => this.laid(x, z) !== null;
+    // What has been built since then is asked for anew each time.
+    about.clear = (x, z) =>
+      this.laid(x, z) !== null && !land.sea?.walls.holds([x, this.level + 1, z], 0.35);
     this.paving = about;
     const open = Object.create(land) as { -readonly [K in keyof Land]: Land[K] };
     open.clear = (x, z) =>
@@ -548,6 +688,10 @@ export class CityLife implements GameSystem {
     this.herds.set(habit, new Herd(render, cityLooks[habit], total, this.time));
     const seconds = this.services?.clock.elapsed ?? 0;
     grounds.forEach((ground, n) => {
+      const familiar = this.land.sea?.familiars?.of(habit, ground.at) ?? new Familiar();
+      const ring =
+        habit === 'circles_at_night' ? DrownedLamp.ring(ground, ground.at[1] < -15) : null;
+      if (ring) this.rings.push(ring);
       if (habit === 'climbs_stone') this.stones.push(new Stone(ground, n * 1.9 + 0.3, seconds));
       if (habit === 'grazes_in_line') this.rows.push(new Row(ground, n * 2.7 + 0.6));
       for (let i = 0; i < ground.count; i++) {
@@ -561,9 +705,12 @@ export class CityLife implements GameSystem {
           );
           if (column) this.gliders.push(new Glider(column, ground, i, n % 2 ? -1 : 1));
         }
-        if (habit === 'circles_at_night')
-          this.lamps.push(new DrownedLamp(ground, i, ground.at[1] < -15));
+        if (ring) this.lamps.push(new DrownedLamp(ground, i, ground.at[1] < -15, ring));
       }
+      for (const { ground: own, manners } of [
+        ...[...this.waiting, ...this.rows, ...this.gliders, ...this.lamps],
+      ])
+        if (own === ground) manners.familiar = familiar;
     });
     if (!one.scanDiscovery) return;
     const sighting = new Sighting({ eye: this.eye, gaze: this.gaze });
@@ -647,6 +794,7 @@ export class CityLife implements GameSystem {
       if (off > far.crosses_courts) continue;
       this.level = one.home[1];
       one.update(paving, dt, air, seconds);
+      this.land.sea?.walls.shoo(walker.position, 0.4, dt);
       if (one.startled && off < 25) this.sing('strider_start', walker.position, 40, { who });
       const size = 0.9 + 0.2 * chance(shown * 1.7);
       herd?.put(shown++, walker.stood(), walker.gait, one.bow, size);
@@ -663,6 +811,7 @@ export class CityLife implements GameSystem {
     let shown = 0;
     for (const stone of stones) {
       if (flat(stone.ground.at, eye) > far.climbs_stone) continue;
+      stone.manners.hear(land.around.whistles, dt, stone.ground.at);
       if (!stone.each.some(({ held }) => held)) {
         stone.hold(services.physics, true);
         continue;
@@ -681,7 +830,7 @@ export class CityLife implements GameSystem {
         herd.live.setXYZ(
           shown++,
           this.time.value + i,
-          0.05 + 0.5 * land.dark + 0.7 * beat,
+          0.05 + 0.5 * land.dark + 0.7 * beat + 0.8 * stone.manners.answer,
           Math.sin(Math.PI * Math.min(1, t)) * Number(step > 0),
         );
         // Seen on the back, and not through the stone that it lies against.
@@ -743,6 +892,13 @@ export class CityLife implements GameSystem {
     herd?.show(shown);
   }
 
+  /** Water that one of the ring fits in, and leaves some to swim in beside a wall. */
+  private readonly room = swims(
+    { floor: (x, z, below) => this.land.floor(x, z, below) },
+    2,
+    -1.2,
+    1.2,
+  );
   private readonly last = new Map<string, number>();
   /** True once in every so many seconds. */
   private due(what: string, every: number): boolean {
@@ -761,7 +917,13 @@ export class CityLife implements GameSystem {
     for (const one of gliders) {
       if (flat(one.ground.at, eye) > far.rides_warm_air) continue;
       one.update(land, dt);
-      herd?.put(shown++, one, 0.16 + 0.5 * day, 0, 0.9 + 0.5 * chance(one.index * 1.9));
+      herd?.put(
+        shown++,
+        one,
+        0.16 + 0.5 * day + 0.6 * one.manners.answer,
+        0,
+        0.9 + 0.5 * chance(one.index * 1.9),
+      );
       this.sightings.get('rides_warm_air')?.consider(one.position, 0.7);
     }
     herd?.show(shown);
@@ -769,17 +931,19 @@ export class CityLife implements GameSystem {
 
   private circle(dt: number): void {
     const { lamps, eye, land } = this;
+    if (land.sea) for (const ring of this.rings) ring.heed(land.sea.walls, this.room, dt);
     const herd = this.herds.get('circles_at_night');
     let shown = 0;
     let near: DrownedLamp | null = null;
     for (const one of lamps) {
       if (flat(one.ground.at, eye) > far.circles_at_night) continue;
       one.update(land, dt);
+      if (one.rings) this.sing('lamp_ring', one.position, 20);
       if (one.up < 0.02) continue;
       herd?.put(
         shown++,
         one,
-        one.up * (0.75 + 0.7 * land.pulse),
+        one.up * (0.75 + 0.7 * land.pulse + one.bright),
         0,
         0.85 + 0.3 * chance(one.index),
       );
@@ -791,7 +955,7 @@ export class CityLife implements GameSystem {
     }
     if (near && land.visitor.under && this.due('lamp', 11))
       this.sing('lamp_ring', near.position, 70);
-    herd?.show(shown);
+    herd?.show(shown, eye);
   }
 
   dispose(): void {
@@ -805,6 +969,7 @@ export class CityLife implements GameSystem {
     this.floors.clear();
     for (const list of [
       ...[this.striders, this.waiting, this.stones, this.rows, this.gliders, this.lamps],
+      this.rings,
     ])
       list.length = 0;
     this.services = null;

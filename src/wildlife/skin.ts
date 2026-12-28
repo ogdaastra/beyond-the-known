@@ -166,8 +166,11 @@ export const furl: Frame = {
   // The arms are thin enough for light from above to come through, so they are never lit as walls.
   normal: /* glsl */ `
     skinLight = live.y;
-    objectNormal = normalize(objectNormal * 0.5 + vec3(position.x * 0.8, 1.0, position.z * 0.8));
+    if (limb.x > 0.0)
+      objectNormal = normalize(objectNormal * 0.5 + vec3(position.x * 0.8, 1.0, position.z * 0.8));
   `,
+  // For the same reason both sides of them are lit alike.
+  tone: '\n#undef DOUBLE_SIDED\n',
   position: /* glsl */ `
     // Shut, its arms stand together in one bundle. That goes down into the stalk last and comes out
     // of it first, and the arms open from the root to the tip.

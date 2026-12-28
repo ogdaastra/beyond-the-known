@@ -3,7 +3,7 @@ import type { Drawn } from './herd';
 import type { Mote } from './motes';
 import type { Around } from './neighbours';
 import type { Point } from './round';
-import { clamp, Swing, veer, type Lamp, type Visitor } from './sea';
+import { clamp, Swing, veer, type Lamp, type Sea, type Visitor } from './sea';
 
 export { veer };
 
@@ -52,6 +52,8 @@ export interface Land {
   readonly still: boolean;
   /** Large fliers close enough to the ground to be afraid of. */
   readonly overhead: readonly Vec3[];
+  /** The water beside it, with what has been built there or here, and who is known to whom. */
+  readonly sea?: Pick<Sea, 'walls' | 'around' | 'visitor' | 'familiars'>;
   /**
    * Height of the ground, or null where nothing is loaded. In a cave there is more than one, so
    * whoever lives there asks for the highest that is not above `below`.

@@ -1462,12 +1462,6 @@ same from every direction, and keeps 432 directions, 72 tones and the time betwe
 | `ears/h19.bin` | https://zenodo.org/records/12092466 | University of York | Apache-2.0 |
 | `ears/h20.bin` | https://zenodo.org/records/12092466 | University of York | Apache-2.0 |
 
-## Swimming models
-
-| Asset                                | Source                          | Author           | Licence   |
-| ------------------------------------ | ------------------------------- | ---------------- | --------- |
-| `models/creatures/phase-drifter.glb` | tools/asset-pipeline/swimmer.ts | Beyond the Known | Self-made |
-
 ## Recording a new asset
 
 Use one row per file, with its exact path relative to this folder in backticks.

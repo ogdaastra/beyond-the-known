@@ -6,13 +6,15 @@ import type { Point } from './round';
 import { apart, Swing, type Sea } from './sea';
 import { Temper } from './temper';
 
-const { atan2, cos, max, min, PI, sin } = Math;
+const { atan2, cos, hypot, max, min, PI, sin } = Math;
 /** A fish this close to its hole is worth a try, and how long it waits between two. */
 export const BITE = 4.4;
 const HUNGER = 11;
 /** Seconds that a lunge takes, and how much of that is left as its jaws shut. */
 const LUNGE = 0.7;
 const SHUTS = 0.4;
+/** Metres from the middle of its hole to the top of the bank round it, for one of size 1. */
+const RIM = 0.62;
 /** Seconds for which a full one lets everything swim by. */
 const FULL = 55;
 
@@ -30,6 +32,9 @@ export class Cleftjaw {
     ...{ notices: 13, ground: 7.5, warns: 5, signs: [1.2, 2.3, 3.2, 3.9, 4.5], roars: 3.2 },
     ...{ tries: 0.9, reach: 3.6, rests: 40 },
   });
+  /** The middle of the bank round its hole, and which way that faces. */
+  readonly rim: Point = [0, 0, 0];
+  readonly lies: Point = [0, 0, 1];
   /** Where its head is. */
   readonly head: Point = [0, 0, 0];
   /** 0 is all the way in, and 1 is as far out as it stands. */
@@ -78,6 +83,32 @@ export class Cleftjaw {
     this.hunger = FULL + 40 * chance(this.beat);
   }
 
+  /** What it has thrown up round its hole lies on the bed as that slopes, and not level. */
+  private lay(sea: Sea, bed: number): void {
+    const { position: p, rim, lies, size, index } = this;
+    let [mean, east, south] = [0, 0, 0];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const [dx, dz] = [sin(a) * RIM * size, cos(a) * RIM * size];
+      const found = sea.floor(p[0] + dx, p[2] + dz, bed + 1.2) ?? bed;
+      // A wall beside it, or the edge of a drop, is not what it lies on.
+      const off = min(0.6, max(-0.6, found - bed));
+      mean += off / 8;
+      east += (off * sin(a)) / (4 * RIM * size);
+      south += (off * cos(a)) / (4 * RIM * size);
+    }
+    rim[0] = p[0];
+    rim[1] = bed + mean;
+    rim[2] = p[2];
+    // It faces up the slope. On level ground it faces anywhere.
+    const steep = hypot(east, south);
+    const [x, z] = steep > 0.02 ? [east / steep, south / steep] : [sin(index), cos(index)];
+    const flat = 1 / hypot(1, steep);
+    lies[0] = x * flat;
+    lies[1] = steep * flat;
+    lies[2] = z * flat;
+  }
+
   /** `fish` is whichever one is nearest, if there is any. */
   update(sea: Sea, dt: number, fish: Vec3 | null): void {
     const { position: p, nose, head, temper, ground } = this;
@@ -90,6 +121,7 @@ export class Cleftjaw {
       p[0] = x;
       p[1] = bed - 0.12;
       p[2] = z;
+      this.lay(sea, bed);
       this.seated = true;
     }
     const up: Vec3 = [p[0], p[1] + HEAD_UP * this.size, p[2]];

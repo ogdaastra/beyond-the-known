@@ -10,7 +10,7 @@ import {
   type Vec3,
 } from '../contracts';
 import { SCAN_REACH } from '../core/scan-reach';
-import { Flesh } from './flesh';
+import { bump, dye, Flesh, soft } from './flesh';
 import { Herd, type Look } from './herd';
 import { chance, type Ground } from './land';
 import type { Senses } from './living-sea';
@@ -39,29 +39,62 @@ const bend: Frame = {
   `,
 };
 
-/** One clump: seven broad blades from one foot, each with a seam that glows a little at night. */
-function clump(): BufferGeometry {
+/**
+ * One clump: seven broad blades from one foot, each with a seam that glows a little at night. They
+ * lean out and nod over at the top, with a slow turn and a ruffle down both of their edges.
+ */
+function clump(fine = true): BufferGeometry {
   const flesh = new Flesh();
   for (let i = 0; i < 7; i++) {
     const turn = i * 2.39996;
-    const lean = 0.12 + 0.36 * chance(i + 0.7);
+    const lean = 0.2 + 0.42 * chance(i + 0.7);
     const tall = TALL * (0.72 + 0.28 * chance(i * 3.1));
-    const wide = 0.085 + 0.04 * chance(i * 1.9);
-    const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
-    const at = (out: number, y: number, side: number) =>
-      [sin * out + cos * side, y, cos * out - sin * side] as const;
-    flesh.fin({
-      root: [at(0.05, -0.15, wide), at(0.05, -0.15, -wide)],
-      tip: [at(lean, tall, wide * 0.3), at(lean, tall, -wide * 0.3)],
-      ...{ thick: 0.035, steps: 6, tint: 0x3f6b4c, edge: 0x9fb866, glow: 0.7, beat: i },
-    });
+    const wide = 0.075 + 0.04 * chance(i * 1.9);
+    const twist = (chance(i * 5.3) - 0.5) * 1.8;
+    flesh.leaf(
+      fine ? 22 : 7,
+      (u) => {
+        const out = 0.05 + lean * u ** 1.7;
+        const face = turn + twist * u;
+        const [sin, cos] = [Math.sin(face), Math.cos(face)];
+        // Narrow at the foot, broadest a third of the way up, and drawn out to a tip.
+        const ruffle = fine ? 1 + 0.07 * Math.sin(u * 34 + i) * soft(u, 0.1, 0.4) : 1;
+        const half =
+          wide *
+            (0.55 + 0.6 * Math.sin(Math.min(1, u * 1.5 + 0.1) * Math.PI * 0.62)) *
+            (1 - u ** 2.6) *
+            ruffle +
+          0.002;
+        const thick = 0.014 * (1 - 0.8 * u);
+        return [
+          [
+            Math.sin(turn) * out,
+            -0.15 + (tall + 0.15) * u - 0.35 * lean * u ** 4,
+            Math.cos(turn) * out,
+          ],
+          [cos * half, 0, -sin * half],
+          [sin * thick, 0, cos * thick],
+        ];
+      },
+      (u, chord) => {
+        const edge = soft(Math.abs(chord), 0.55, 1);
+        const seam = bump(chord, 0, 0.16);
+        const blade = dye(dye(0x2f5a44, 0x55834f, u), 0x9fb866, 0.75 * edge);
+        return [dye(blade, 0xb9cf7c, 0.6 * seam), 0.7 * u * Math.max(0.6 * seam, edge)];
+      },
+      (u) => [u, i],
+      fine ? 10 : 6,
+    );
   }
-  return flesh.knob([0, 0.02, 0], [0.16, 0.09, 0.16], 0x2f3f33, 0x55664a, 0, 8).build();
+  return flesh
+    .knob([0, 0.02, 0], [0.16, 0.09, 0.16], 0x2f3f33, 0x55664a, 0, fine ? 14 : 8, 0.15)
+    .build();
 }
 
 export const veilLook: Look = {
   name: 'veil-weed',
-  body: clump,
+  body: () => clump(),
+  far: { body: () => clump(false), from: 12 },
   hide: { name: 'veil', frame: bend, marks: 9, depth: 0.35, glow: 0xbfe07a },
   material: () => hide(0.7),
 };
@@ -93,8 +126,9 @@ export class Veils implements GameSystem {
   private readonly gaze: Point = [0, 0, 1];
   private readonly facing = new Vector3();
   private count = 0;
-  private light = -1;
-  private give = -1;
+  /** Where each clump stands, and its turn in the wave. The herd deals these out anew every frame. */
+  private places = new Float32Array(0);
+  private readonly turns: number[] = [];
 
   constructor(private readonly senses: Pick<Senses, 'still' | 'watch'>) {}
 
@@ -139,6 +173,7 @@ export class Veils implements GameSystem {
     }
     const total = this.stands.reduce((sum, { ground }) => sum + ground.count, 0);
     if (total) this.herd = new Herd(render, veilLook, total, this.time);
+    this.places = new Float32Array(total * 16);
   }
 
   /** It takes root when the ground under all of it is there, and stays. */
@@ -166,8 +201,8 @@ export class Veils implements GameSystem {
       seat[1] = y;
       const spin = chance(i * 5.3) * Math.PI * 2;
       const size = 0.78 + 0.32 * chance(i * 2.7 + at[2]);
-      pose(herd.matrices, this.count, seat, 0, Math.sin(spin), 0, Math.cos(spin), size);
-      herd.live.setXYZ(this.count, seat[0] * 0.35 + seat[2] * 0.22, 0, 1);
+      pose(this.places, this.count, seat, 0, Math.sin(spin), 0, Math.cos(spin), size);
+      this.turns.push(seat[0] * 0.35 + seat[2] * 0.22);
       slots.push(this.count++);
       seats.push([...seat]);
     }
@@ -185,13 +220,12 @@ export class Veils implements GameSystem {
     camera.position.toArray(this.eye);
     camera.getWorldDirection(this.facing).toArray(this.gaze);
     sighting?.reset();
-    let grown = false;
     let near = false;
     for (const stand of this.stands) {
       const { at, radius } = stand.ground;
       const off = Math.hypot(at[0] - this.eye[0], at[2] - this.eye[2]);
       if (off > FAR) continue;
-      if (stand.bed === null) grown = this.root(stand, services) || grown;
+      if (stand.bed === null) this.root(stand, services);
       if (stand.bed === null) continue;
       near = true;
       if (off > radius + SCAN_REACH) continue;
@@ -201,17 +235,11 @@ export class Veils implements GameSystem {
     if (this.discovery && services.discovery.isRecorded(this.discovery)) sighting?.reset();
     const light = 0.05 + 0.4 * ease(1 - (services.sky?.daylight ?? 1), 0.4, 0.9);
     const give = this.senses.still() ? 0.25 : 1;
-    // Written again only when there is something to say.
-    if (grown || Math.abs(light - this.light) > 0.02 || give !== this.give) {
-      this.light = light;
-      this.give = give;
-      for (let i = 0; i < this.count; i++) {
-        herd.live.setY(i, light);
-        herd.live.setZ(i, give);
-      }
-      herd.show(this.count);
+    if (near) {
+      herd.matrices.set(this.places);
+      for (const [i, turn] of this.turns.entries()) herd.live.setXYZ(i, turn, light, give);
     }
-    herd.mesh.visible = near && this.count > 0;
+    herd.show(near ? this.count : 0, this.eye);
   }
 
   dispose(): void {
@@ -223,7 +251,7 @@ export class Veils implements GameSystem {
     this.sighting = null;
     this.discovery = null;
     this.stands.length = this.count = 0;
-    this.light = this.give = -1;
+    this.turns.length = 0;
     this.services = null;
   }
 }

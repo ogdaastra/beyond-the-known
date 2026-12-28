@@ -454,6 +454,14 @@ export class Walls {
     return [0, 0.5, 1].some((up) => this.holds([x, y + tall * up, z], girth));
   }
 
+  /** The top of whatever stands within `metres` of here, for somebody who goes by overhead. */
+  over(x: number, z: number, metres: number): number {
+    let top = -Infinity;
+    for (const one of this.structures)
+      if (hypot(x - one.at[0], z - one.at[2]) < one.reach + metres) top = max(top, one.top);
+    return top;
+  }
+
   /** The nearest place to `at` with `radius` metres of open water round it, and where it `fits`. */
   berth(at: Vec3, radius: number, fits: (at: Vec3) => boolean = () => true): Vec3 {
     if (!this.holds(at, radius)) return at;

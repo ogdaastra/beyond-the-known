@@ -24,9 +24,10 @@ import { Walls, type Structure } from '../core/walls';
 import { Bed } from './beds';
 import { Acquaintance } from './acquaintance';
 import type { CityHabit } from './city-bodies';
-import { colossus, fan, lancer, warden, wick } from './bodies';
+import { colossus, lancer, warden, wick } from './bodies';
 import { Colossus, SPACING } from './colossus';
 import { thin, type DeepHabit } from './deep-bodies';
+import { fan } from './fan-body';
 import type { GiantHabit } from './giant-bodies';
 import type { OpenHabit } from './open-bodies';
 import type { FarHabit } from './far-bodies';
@@ -195,7 +196,9 @@ export const skins: Readonly<Record<SeaHabit, Look>> = {
   },
   furls: {
     name: 'sea-fan',
-    body: fan,
+    body: () => fan(),
+    far: { body: () => fan(false), from: 5 },
+    material: thin,
     hide: { name: 'fan', frame: furl, marks: 18, depth: 0.25, glow: 0xff74b4 },
   },
   roams: {
@@ -1062,7 +1065,7 @@ export class LivingSea implements GameSystem {
         herd.live.setXYZ(shown++, turn, light, out);
       }
     });
-    herd?.show(shown);
+    herd?.show(shown, eye);
   }
 
   /** Three that swim together, push off together, and shine together. */

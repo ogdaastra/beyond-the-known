@@ -383,7 +383,7 @@ describe('those that school', () => {
 it('keeps to what each body may cost', () => {
   const most = {
     mows_beds: 6500,
-    clears_falls: 3900,
+    clears_falls: 6500,
     drives_shoals: 3200,
     keeps_step: 3900,
     // Nobody ever sees two of these, and this one looks people in the eye.

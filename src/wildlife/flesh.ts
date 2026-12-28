@@ -44,6 +44,10 @@ export const soft = (v: number, from: number, to: number) => {
 /** 1 at `at`, and nothing much further off than `wide`. */
 export const bump = (v: number, at: number, wide: number) => Math.exp(-(((v - at) / wide) ** 2));
 
+/** 1 along a limb up to `from`, and round at the end of it. */
+export const rounded = (t: number, from: number) =>
+  Math.sqrt(Math.max(0, 1 - Math.max(0, (t - from) / (1 - from)) ** 2));
+
 /** One colour running into another. */
 export function dye(from: number, to: number, t: number): number {
   const c = Math.min(1, Math.max(0, t));
@@ -86,6 +90,39 @@ export function flowing(rings: readonly Ring[], step: number): Ring[] {
     }
   }
   const last = at.at(-1);
+  if (last) line.push(last);
+  return line;
+}
+
+/** The outline of a body that is turned about an axis, without a corner in it: a point every `step`. */
+export const smooth = (
+  profile: readonly (readonly [along: number, half: number])[],
+  step: number,
+): (readonly [along: number, half: number])[] =>
+  flowing(
+    profile.map(([z, half]) => ({ z, half, low: 0, high: 0 })),
+    step,
+  ).map(({ z, half }) => [z, half]);
+
+/** One smooth line through all of these points, in `each` steps from one to the next. */
+export function threaded(points: readonly Triple[], each: number): Triple[] {
+  const line: Triple[] = [];
+  for (let i = 0; i + 1 < points.length; i++) {
+    const [b, c] = [points[i], points[i + 1]];
+    if (!b || !c) continue;
+    const [a, d] = [points[i - 1] ?? b, points[i + 2] ?? c];
+    for (let n = 0; n < each; n++) {
+      const t = n / each;
+      const at = (k: 0 | 1 | 2) =>
+        0.5 *
+        (2 * b[k] +
+          (c[k] - a[k]) * t +
+          (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t +
+          (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t);
+      line.push([at(0), at(1), at(2)]);
+    }
+  }
+  const last = points.at(-1);
   if (last) line.push(last);
   return line;
 }
@@ -275,20 +312,70 @@ export class Flesh {
     );
   }
 
-  /** A round limb along a line of points, from its root out to its tip. */
+  /**
+   * A leaf that may lie any way at all. `line` gives its middle, and half its width and half its
+   * thickness as two directions square to each other. `chord` goes from -1 to 1 across it.
+   */
+  leaf(
+    steps: number,
+    line: (along: number) => readonly [middle: Triple, wide: Triple, thick: Triple],
+    skin: (along: number, chord: number) => readonly [tint: number, glow?: number],
+    limb: (along: number) => readonly [along: number, beat: number] = () => [0, 0],
+    sides = 10,
+  ): this {
+    // Closer together towards the tip, so that it comes out round.
+    const row = (u: number) => 1 - (1 - u) ** 1.7;
+    const [[a, [wx, wy, wz], [tx, ty, tz]], [b]] = [line(0.4), line(0.6)];
+    // It is wound so that its outside is the side that is seen, whichever way it has been laid.
+    const way =
+      (wy * tz - wz * ty) * (b[0] - a[0]) +
+      (wz * tx - wx * tz) * (b[1] - a[1]) +
+      (wx * ty - wy * tx) * (b[2] - a[2]);
+    return this.patch(
+      steps,
+      sides,
+      (u, v) => {
+        const angle = Math.sign(way) * v * Math.PI * 2;
+        const [c, d] = [Math.cos(angle), Math.sin(angle)];
+        const [middle, wide, thick] = line(row(u));
+        const at = (k: 0 | 1 | 2) => middle[k] + wide[k] * c + thick[k] * d;
+        return [at(0), at(1), at(2)];
+      },
+      (u, v) => skin(row(u), Math.cos(v * Math.PI * 2)),
+      { closed: true, limb: (u) => limb(row(u)) },
+    );
+  }
+
+  /**
+   * A round limb along a line of points, from its root out to its tip. With `crowd` over 1 its rings
+   * lie closer together towards the tip, for one that ends in something small and round.
+   */
   tube(
     spine: readonly Triple[],
     half: (along: number) => number,
     sides: number,
     beat: number,
     skin: (along: number) => readonly [tint: number, glow?: number],
+    { crowd = 1 }: { readonly crowd?: number } = {},
   ): this {
     let last = -1;
     let across: Triple | null = null;
-    spine.forEach((at, n) => {
-      const t = n / (spine.length - 1);
-      const a = spine[Math.max(0, n - 1)] ?? at;
-      const b = spine[Math.min(spine.length - 1, n + 1)] ?? at;
+    const ends = spine.length - 1;
+    const place = (n: number) => 1 - (1 - n / ends) ** crowd;
+    const line = spine.map((at, n): Triple => {
+      if (crowd === 1) return at;
+      const far = place(n) * ends;
+      const [i, t] = [
+        Math.min(ends - 1, Math.floor(far)),
+        far - Math.min(ends - 1, Math.floor(far)),
+      ];
+      const [from, to] = [spine[i] ?? at, spine[i + 1] ?? at];
+      return [mix(from[0], to[0], t), mix(from[1], to[1], t), mix(from[2], to[2], t)];
+    });
+    line.forEach((at, n) => {
+      const t = place(n);
+      const a = line[Math.max(0, n - 1)] ?? at;
+      const b = line[Math.min(ends, n + 1)] ?? at;
       const way = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const;
       const long = Math.max(1e-6, Math.hypot(...way));
       // Any two lines square to it will do, as long as they do not turn from one ring to the next.
@@ -313,7 +400,7 @@ export class Flesh {
       if (last >= 0) this.band(first, last, sides);
       last = first;
     });
-    const end = spine.at(-1);
+    const end = line.at(-1);
     if (end && last >= 0) this.cap(last, sides, end, true);
     return this;
   }
@@ -444,6 +531,28 @@ export class Flesh {
       last = first;
     }
     return this;
+  }
+
+  /** A small round drop, with its poles above and below. It is for lamps and beads. */
+  bead(
+    [x, y, z]: Triple,
+    [wide, tall]: readonly [wide: number, tall: number],
+    skin: (u: number) => readonly [tint: number, glow?: number],
+    limb: readonly [along: number, beat: number] = [0, 0],
+    rows = 5,
+    round = 8,
+  ): this {
+    return this.patch(
+      rows,
+      round,
+      (u, v) => {
+        const [off, turn] = [u * Math.PI, -v * Math.PI * 2];
+        const out = wide * Math.sin(off);
+        return [x + Math.cos(turn) * out, y + tall * Math.cos(off), z + Math.sin(turn) * out];
+      },
+      skin,
+      { closed: true, limb: () => limb },
+    );
   }
 
   /** Both of a pair, mirrored across the middle. */

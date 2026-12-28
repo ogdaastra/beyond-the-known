@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { chance, OVERHEAD, settle, type Ground, type Land } from './land';
+import { Ear, IN_AIR } from './ear';
 import { within } from './neighbours';
 import type { Point } from './round';
 import { apart, clamp } from './sea';
@@ -8,6 +9,8 @@ export type BellMood = 'waiting' | 'swelling' | 'loose' | 'leaving';
 
 /** Close enough to be pushed aside by somebody walking past. */
 const TOUCH = 1.35;
+/** Metres from which a whistle sets it ringing, as a wet glass does. */
+const RINGS = 14;
 
 /**
  * Swells out of damp ground in mist or early light, lets go, and drifts with the air a little
@@ -34,6 +37,7 @@ export class Bell {
   private age = 0;
   private struck = 0;
   private born = 0;
+  private readonly ear = new Ear(0.12, IN_AIR);
 
   constructor(
     readonly ground: Ground,
@@ -133,10 +137,16 @@ export class Bell {
         this.struck = 1;
       }
     }
+    const call = this.ear.hear(land.around.whistles, dt, p, RINGS);
+    if (call && this.struck <= 0) {
+      this.chime = true;
+      this.struck = call === 'falling' ? 0.6 : 1;
+    }
     // A clap of thunder goes through it, and it lights up without a touch.
     if (land.around.clap > 0.6) this.struck = Math.max(this.struck, 0.6);
     for (const k of [0, 1, 2] as const) p[k] += v[k] * dt;
     p[1] = Math.max(p[1], floor + 0.55);
+    land.sea?.walls.keep(p, v, 0.45 * this.scale, dt, { roof: Infinity, bed: floor + 0.55 });
     if (!land.clear(p[0], p[2], p[1] + 1) && p[1] < floor + 2.4) v[1] += 1.4 * dt;
     this.trail[0] = settle(this.trail[0], clamp(-v[0] * 0.35, -0.7, 0.7), 1.2, dt);
     this.trail[1] = settle(this.trail[1], clamp(-v[2] * 0.35, -0.7, 0.7), 1.2, dt);

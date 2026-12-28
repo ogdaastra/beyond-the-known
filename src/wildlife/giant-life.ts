@@ -741,7 +741,8 @@ export class GiantLife implements GameSystem {
       if (temper.mood !== 'spent')
         living.others.push({ position: head, reach: one.lunges ? 3.4 : 1.2, hunts: true });
       herd?.put(shown, one, out, gape, size);
-      pose(burrows?.matrices ?? [], shown++, p, 0, sin(index), 0, cos(index), size);
+      const { rim, lies } = one;
+      pose(burrows?.matrices ?? [], shown++, rim, 0, lies[0], lies[1], lies[2], size);
       if (gape > 0.1) sea.halo(head, 1.6, 0.35 * gape);
       if (out > 0.2) cast.trace('rears_up', p, nose, jaw, size);
     }
