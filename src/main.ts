@@ -80,6 +80,7 @@ import { createSaveSystem } from './ui/save-controls';
 import {
   IndexedPictures,
   IndexedSongs,
+  MemoryPictures,
   migrateSection,
   packPictures,
   Persistence,
@@ -129,6 +130,7 @@ import { showEnding, showOpening } from './ui/opening';
 import { PadMenus } from './ui/pad-menu';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
+import { askForSpeedTest, createSpeedTest, forgetSpeedTest, speedTestAsked } from './ui/speed-test';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
 import { ScanHighlight } from './gameplay/scan-highlight';
@@ -510,6 +512,7 @@ async function boot(): Promise<void> {
     };
   }
   const render = createThreeRenderService(canvas);
+  const speedTest = set === 'main' ? speedTestAsked() : null;
   const settings = new Settings(
     input,
     matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -520,6 +523,7 @@ async function boot(): Promise<void> {
     render.quality.preset,
     params.has('debug'),
   );
+  if (speedTest) settings.adopt(speedTest);
   const content = createContentService(bundle);
   const coast = set === 'main' ? createCoastFinishes(render) : undefined;
   const finish = coast && withRelief(coast.finish);
@@ -564,7 +568,8 @@ async function boot(): Promise<void> {
       await land.settled();
     },
   });
-  const persistence = new Persistence({
+  // A test has a game of its own, and nothing of that reaches the disk.
+  const persistence = new (speedTest ? MemoryPersistence : Persistence)({
     bus,
     clock,
     gameVersion: VERSION,
@@ -611,8 +616,10 @@ async function boot(): Promise<void> {
     },
   });
   persistence.register(discovery.saveProvider());
-  const pictures = new IndexedPictures();
-  const photoSounds = new IndexedPictures('beyond-the-known-photo-sounds');
+  const pictures = speedTest ? new MemoryPictures() : new IndexedPictures();
+  const photoSounds = speedTest
+    ? new MemoryPictures()
+    : new IndexedPictures('beyond-the-known-photo-sounds');
   const photos = new Photos(pictures, photoSounds);
   let habitats: HabitatSystem | undefined;
   let tenants: Tenants | undefined;
@@ -806,7 +813,7 @@ async function boot(): Promise<void> {
       ? {
           prepareGround: streamed.prepareGround.bind(streamed),
           hasReserve: () => gear.reserve,
-          holdsBreath: () => !!chest?.holding,
+          holdsBreath: () => !!speedTest || !!chest?.holding,
           ...(suit && { suit: () => suit }),
           gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
           toss: (at, depth, out) => stormSea?.toss(at, depth, out) ?? null,
@@ -993,7 +1000,7 @@ async function boot(): Promise<void> {
       ? new FirstControls(uiRoot, () => settings.values.controlHints)
       : undefined;
   if (lesson) persistence.register(lesson.saveProvider());
-  const titled = streamed && (!params.has('debug') || params.has('title'));
+  const titled = streamed && !speedTest && (!params.has('debug') || params.has('title'));
   const unstuck =
     streamed && kit && !orbitOnly
       ? new Unstuck({
@@ -1044,7 +1051,15 @@ async function boot(): Promise<void> {
           ...(unstuck && { unstuck: () => void unstuck.free() }),
           ...(mic && { mic }),
           ...(difficulty && { difficulty }),
-          ...(titled && { quit: () => saves.quit() }),
+          ...(titled && {
+            quit: () => saves.quit(),
+            async speedTest() {
+              askForSpeedTest(settings.values);
+              const left = await saves.quit();
+              if (!left) forgetSpeedTest();
+              return left;
+            },
+          }),
           rewind: { moments: () => saves.moments(), to: (moment) => saves.rewind(moment) },
         }
       : undefined,
@@ -1187,6 +1202,29 @@ async function boot(): Promise<void> {
       () => !!snapper?.view || !!cabs?.driven,
     ),
     createHudSystem({ root: uiRoot, perf, version: VERSION, showDebug: params.has('debug') }),
+    ...(speedTest && streamed
+      ? [
+          createSpeedTest({
+            root: uiRoot,
+            perf,
+            version: VERSION,
+            script: input.script,
+            preferences: () => settings.values,
+            look: () => player.saveProvider().capture(),
+            async place([x, y, z], yaw, pitch) {
+              const ground = y ?? world.heightAt(x, z) ?? 0;
+              player.setRelocating(true);
+              try {
+                await streamed.prepareGround([x, ground, z]);
+                await streamed.settled();
+                player.setDown([x, y ?? world.heightAt(x, z) ?? ground, z], yaw, pitch);
+              } finally {
+                player.setRelocating(false);
+              }
+            },
+          }),
+        ]
+      : []),
     audio,
     ...mechanisms,
     saves,
@@ -1839,6 +1877,7 @@ async function boot(): Promise<void> {
       id: 'old-pictures',
       order: SYSTEM_ORDER.ui,
       init() {
+        if (speedTest) return;
         // Without the saves nobody knows which of them are still wanted, and then all of them stay.
         sweep = window.setTimeout(() => {
           void new IndexedDBStore()

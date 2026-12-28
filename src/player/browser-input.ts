@@ -282,6 +282,17 @@ export class BrowserInput implements InputService {
     },
   };
 
+  /** Keys and a mouse that nobody holds, for a test that plays by itself. */
+  readonly script = {
+    hold: (held: readonly InputAction[]) => {
+      this.held.clear();
+      for (const action of held) this.held.add(this.inUse()[action][0] ?? '');
+    },
+    turn: (dx: number, dy: number) => {
+      this.turn(dx, dy);
+    },
+  };
+
   private turn(dx: number, dy: number): void {
     if (this.motionFrame !== this.clock.frame) {
       this.delta[0] = this.delta[1] = 0;

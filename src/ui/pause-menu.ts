@@ -151,6 +151,8 @@ export function createPauseMenu(
     quit?: () => Promise<boolean>;
     /** Takes somebody who cannot move on to an open place nearby. */
     unstuck?: () => void;
+    /** Saves, and loads the game again to test how fast it runs. False if nothing could be saved. */
+    speedTest?: () => Promise<boolean>;
     /** Goes back a minute or more, for when something has gone wrong. */
     rewind?: {
       moments(): Promise<readonly Moment[]>;
@@ -504,6 +506,17 @@ export function createPauseMenu(
         });
         menuAction(rewind);
         home.append(rewind);
+      }
+      const race = story?.speedTest;
+      if (race) {
+        const test = button('Speed test', () => {
+          void race().then((left) => {
+            if (!left) files.click();
+          });
+        });
+        test.title = 'Goes to two places by itself and says how fast the game runs. Saves first.';
+        menuAction(test);
+        home.append(test);
       }
       const leave = story?.quit;
       if (leave) {
