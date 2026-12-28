@@ -62,6 +62,8 @@ export class Skimmer implements GameSystem {
   /** Metres per second of the water through its fans, and seconds since the swimmer said so. */
   private flow = 0;
   private quiet = 0;
+  /** Metres per second of their own swimming that charge it now. */
+  private legwork = 0;
   /** It ran down, and has not got enough back yet to start. */
   private spent = false;
   /** Seconds since they began to change its battery, or null. */
@@ -100,8 +102,9 @@ export class Skimmer implements GameSystem {
         this.quiet = 0;
         // Fans that the water turns make their motors into dynamos. Between two batteries there is
         // nothing to charge.
-        if (own > 0 && this.load === 0 && this.swap === null && kit.drive < 1)
-          kit.drive = Math.min(1, kit.drive + (own * dt) / DYNAMO_METRES);
+        const charging = this.load === 0 && this.swap === null && kit.drive < 1;
+        this.legwork = charging ? own : 0;
+        if (charging) kit.drive = Math.min(1, kit.drive + (own * dt) / DYNAMO_METRES);
       },
     };
   };
@@ -112,8 +115,10 @@ export class Skimmer implements GameSystem {
     // On foot it only comes out to have its battery changed.
     const out = this.kit.driveInHand && (mode === 'swimming' || mode === 'diving');
     if (!this.model || (!out && !swapping)) return null;
-    const { drive } = this.kit;
-    return { model: this.model.root, load: drive > 0 ? this.load : 0, charge: drive, swapping };
+    const { legwork, kit } = this;
+    const { drive } = kit;
+    const load = drive > 0 ? this.load : 0;
+    return { model: this.model.root, load, charge: drive, swapping, legwork };
   }
 
   init(services: GameServices): void {
@@ -121,7 +126,7 @@ export class Skimmer implements GameSystem {
     this.wake = new Bubbles(services.render, BUBBLES, 'drive-wake');
     this.off.push(
       services.bus.on('save:loaded', () => {
-        this.load = this.flow = 0;
+        this.load = this.flow = this.legwork = 0;
         this.swap = null;
         this.model?.battery(true);
         this.held = null;
@@ -267,7 +272,7 @@ export class Skimmer implements GameSystem {
         kind: 'system',
         text: spare
           ? `Skimmer flat. Press ${key} to change its dry cell.`
-          : 'Skimmer flat. Swim with it and the water turns its fans, which charges it slowly.',
+          : 'Skimmer flat. Legwork charges it slowly: swim with it, and the water turns its fans.',
       });
     }
   }
@@ -318,7 +323,7 @@ export class Skimmer implements GameSystem {
     const wet = (mode === 'swimming' || mode === 'diving') && kit.driveInHand;
     // The swimmer only speaks to it while their hands are free for it. A giant that they hold on
     // to, a ledge or their mask can take those at full throttle, so silence lets go of it too.
-    if (!wet || this.quiet > PUT_AWAY) this.load = this.flow = 0;
+    if (!wet || this.quiet > PUT_AWAY) this.load = this.flow = this.legwork = 0;
     this.quiet += dt;
     this.change(dt);
     this.report(services, this.charge(services, wet, dt));

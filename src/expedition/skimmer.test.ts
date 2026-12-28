@@ -168,3 +168,17 @@ it('runs at once on a new battery with very little in it', () => {
   run(0.1);
   expect(skimmer.hand()?.charge).toBe(0.03);
 });
+
+it('tells its screen of swimming only while that charges it', () => {
+  const { kit, run, skimmer } = held();
+  run(1, 0, 2);
+  // It started full, so there was nothing to charge.
+  expect(skimmer.view?.legwork).toBe(0);
+  kit.drive = 0.5;
+  run(1, 0, 2);
+  expect(skimmer.view?.legwork).toBe(2);
+  run(1, 0, 2, 0);
+  expect(skimmer.view?.legwork).toBe(0);
+  run(0.5, 0.7, 5, 1);
+  expect(skimmer.view?.legwork).toBe(0);
+});

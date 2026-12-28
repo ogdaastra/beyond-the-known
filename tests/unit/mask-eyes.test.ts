@@ -1,55 +1,72 @@
-import { Color, Group, Mesh, Vector3 } from 'three';
+import { Group, Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { expect, it } from 'vitest';
-import type { FaceLight, GameServices, OwnEyes } from '../../src/contracts';
+import type { GameServices, OwnEyes, Vec3 } from '../../src/contracts';
 import { MaskEyes } from '../../src/expedition/mask-eyes';
-import { readFace } from '../../src/rendering/face-light';
+import { dazzles } from '../../src/rendering/face-light';
 
-const [ACROSS, DOWN] = [16, 9];
-const blank = (): FaceLight => ({ level: 0, way: new Vector3(0, 0, -1), colour: new Color() });
-/** What they see: everything as bright as `dim`, and some cells that glare. */
-function sight(dim: number, glares: readonly (readonly [number, number])[] = []): Uint8Array {
-  const cells = new Uint8Array(ACROSS * DOWN * 4);
-  for (let i = 0; i < ACROSS * DOWN; i++) cells[4 * i + 3] = dim * 255;
-  for (const [column, row] of glares) cells.set([255, 230, 190, 255], 4 * (row * ACROSS + column));
-  return cells;
-}
-const read = (cells: Uint8Array) => {
-  const light = blank();
-  readFace(cells, 0.55, 16 / 9, light);
-  return light;
-};
+const eye = new Vector3(0, -8, 0);
+const ahead = new Vector3(0, 0, -1);
 
-it('lights their face from the side that the lamp is on, in its colour', () => {
-  const light = read(sight(0.1, [[2, 6]]));
-  expect(light.level).toBeGreaterThan(0.9);
-  expect(light.way.x).toBeLessThan(-0.3);
-  expect(light.way.y).toBeGreaterThan(0);
-  expect(light.colour.r).toBe(1);
-  expect(light.colour.b).toBeLessThan(0.8);
+it('has a lamp in their eyes only when it points at them, and is near', () => {
+  const lamp = (at: Vec3, way: Vec3) => dazzles(eye, ahead, at, way);
+  expect(lamp([0.3, -8, -3], [0, 0, 1])).toBeGreaterThan(0.9);
+  // From the side it lights up the sea and not their face.
+  expect(lamp([0.3, -8, -3], [1, 0, 0])).toBe(0);
+  expect(lamp([0.3, -8, -3], [0, 0, -1])).toBe(0);
+  expect(lamp([0, -8, -14], [0, 0, 1])).toBe(0);
+  // It shines on the back of their head.
+  expect(lamp([0, -8, 3], [0, 0, -1])).toBe(0);
 });
 
-it('shows nothing in the dark without a lamp, by day, or for the screens in their hands', () => {
-  expect(read(sight(0.08)).level).toBe(0);
-  expect(read(sight(0.5, [[2, 6]])).level).toBe(0);
-  expect(read(sight(0.1, [[2, 0]])).level).toBe(0);
-});
-
-it('draws nothing of them while no light falls into their face', () => {
+/** Somebody at `at` with their mask on, and how much of their eyes there is to be seen after a while. */
+function dive(at: Vec3, daylight: number, sun: Vec3, wall = false, up = 0) {
   const lens = new Mesh();
   new Group().add(lens);
-  let worn = 1;
-  let shown: OwnEyes | null = null;
+  const camera = new PerspectiveCamera();
+  camera.position.fromArray(at);
+  camera.rotation.x = up;
+  camera.updateMatrixWorld();
   const eyes = new MaskEyes(
-    () => ({ mesh: lens, worn }),
+    () => ({ mesh: lens, worn: 1 }),
     () => 0,
   );
-  const render = { setOwnEyes: (next: OwnEyes | null) => void (shown = next) };
-  eyes.init({ render, clock: { paused: false } } as unknown as GameServices);
-  eyes.update(0.1);
-  // Their face has not been loaded yet.
-  expect(shown).toBeNull();
-  expect(lens.parent?.getObjectByName('mask-eyes')?.visible).toBe(false);
-  worn = 0;
-  eyes.dispose();
-  expect(lens.parent?.getObjectByName('mask-eyes')).toBeUndefined();
+  eyes.init({
+    render: { camera, setOwnEyes: () => undefined },
+    clock: { paused: false },
+    sky: { daylight, sun, cloud: 0 },
+    world: { sampleWater: () => ({ depth: Math.max(0, -at[1]) }) },
+    physics: { raycast: () => (wall ? {} : null) },
+  } as unknown as GameServices);
+  const own = eyes as unknown as { strength: number; eyes: OwnEyes };
+  return (level: number, from: Vec3 = [0, at[1], -3]) => {
+    for (let i = 0; i < 20; i++) {
+      own.eyes.light.level = level;
+      own.eyes.light.from.fromArray(from);
+      eyes.update(0.05);
+    }
+    return own.strength;
+  };
+}
+const low: Vec3 = [0, 0.3, -0.954];
+
+it('shows nothing in the dark until a lamp shines into them', () => {
+  const night = dive([0, -8, 0], 0, [0, -1, 0]);
+  expect(night(0)).toBe(0);
+  expect(night(1)).toBeGreaterThan(0.9);
+  expect(night(0)).toBeLessThan(0.2);
+});
+
+it('shows nothing of a light behind a wall', () => {
+  expect(dive([0, -8, 0], 0, [0, -1, 0], true)(1)).toBe(0);
+});
+
+it('shows them when they look into the sun, less the deeper they are', () => {
+  const air = dive([0, 0, 0], 1, low, false, 0.3)(0);
+  // From under water it stands higher.
+  const [sea, deep] = [-1, -30].map((y) => dive([0, y, 0], 1, low, false, 0.75)(0));
+  expect(air).toBeGreaterThan(0.5);
+  expect(sea).toBeGreaterThan(0.5);
+  expect(sea).toBeLessThan(air);
+  expect(deep).toBeLessThan(0.02);
+  expect(dive([0, 0, 0], 1, [0, 0.3, 0.954])(0)).toBe(0);
 });

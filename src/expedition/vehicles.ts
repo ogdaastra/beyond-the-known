@@ -2137,8 +2137,26 @@ export class Vehicles implements GameSystem, AirPocket {
           root.quaternion.copy(this.lying(was)).slerp(this.after.copy(this.lying(now)), alpha);
         }
       }
-      view.update(dt, this.motion(other, mine, stirring));
+      const frame = this.motion(other, mine, stirring);
+      view.update(dt, frame);
+      if (frame.lit && !mine) this.shine(services, root);
     }
+  }
+
+  /** Its lamps in the eyes of whoever it points at. */
+  private shine({ render }: GameServices, root: MantaView['root']): void {
+    if (!render.shine || root.position.distanceTo(render.camera.position) > 14) return;
+    const way = this.spot.set(0, 0, -1).applyQuaternion(root.quaternion).toArray();
+    for (const lamp of LAMPS)
+      render.shine(
+        this.spot
+          .set(...lamp)
+          .applyQuaternion(root.quaternion)
+          .add(root.position)
+          .toArray(),
+        way,
+        1,
+      );
   }
 
   /** The light of the scanner under the nose, for as long as it reads something. */
