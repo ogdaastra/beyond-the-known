@@ -100,6 +100,18 @@ export function torso(look: SuitLook): BufferGeometry {
       swell: flesh,
     },
   );
+  // The neck is closed at the top, or whoever looks down between their shoulders sees the ground.
+  skin.loft(
+    upright,
+    rows([
+      [-188, 0.2, 0.2, rubber],
+      [-189, 24, 25, rubber],
+      [-192, 44, 46, rubber],
+      [-196, 55, 57, rubber],
+      [-201, 60.4, 62.4, rubber],
+    ]),
+    { sides: 40, square: 2.25 },
+  );
   const over = armour(skin, look);
   for (const side of [-1, 1]) {
     // Outside the straps of the harness, on the chest and on the ribs.
