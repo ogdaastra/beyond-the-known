@@ -1,6 +1,10 @@
-import { SYSTEM_ORDER, type GameServices, type GameSystem } from '../contracts';
+import {
+  SYSTEM_ORDER,
+  type GameServices,
+  type GameSystem,
+  type InputAction,
+} from '../contracts';
 import type { PerfMonitor, Tape } from '../core';
-import type { BrowserInput } from '../player';
 import { copyReport } from './performance-report';
 import './speed-test.css';
 
@@ -93,7 +97,11 @@ export interface SpeedTestOptions {
   readonly root: HTMLElement;
   readonly perf: PerfMonitor;
   readonly version: string;
-  readonly script: BrowserInput['script'];
+  /** Keys and a mouse that nobody holds. */
+  readonly script: {
+    hold(held: readonly InputAction[]): void;
+    turn(dx: number, dy: number): void;
+  };
   /** Puts the explorer there, once the ground is. */
   place(feet: Spot['feet'], yaw: number, pitch: number): Promise<void>;
   look(): { readonly yaw: number; readonly pitch: number };
