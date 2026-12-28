@@ -60,6 +60,8 @@ export interface BodyMotion {
   struck: boolean;
   /** How far a hand is stretched out to something, from 0 to 1. */
   reach: number;
+  /** Metres that they lean ahead, to get at something that they use. */
+  lunge: number;
   /** Where a glove lies on the glass, heel and fingertips, in screen units from -1 to 1. */
   wipe: readonly [Vec2, Vec2] | null;
   /** How far the head is bowed out of the mask, from 0 to 1. */
@@ -133,6 +135,7 @@ export class Body {
     landed: 0,
     struck: false,
     reach: 0,
+    lunge: 0,
     wipe: null,
     bow: 0,
     tip: 0,

@@ -4,6 +4,7 @@ import {
   Color,
   DoubleSide,
   Group,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -27,6 +28,7 @@ import type { Stick } from './manta';
 import { MantaHelm } from './manta-helm';
 import { MantaHud } from './manta-hud';
 import { cabinHalf, DUCTS, mantaParts, type MantaParts } from './manta-model';
+import { MantaSwitches } from './manta-switches';
 import { Pilot } from './pilot';
 import { PilotShape } from './pilot-figure';
 import { CoatOfPaint, coatHull, coatPart, type CoatUniforms } from './livery/coat';
@@ -578,6 +580,8 @@ export interface CabinFrame {
   readonly daylight: number;
   readonly powered: boolean;
   readonly lights: boolean;
+  /** They are on their way out, or into a dock. */
+  readonly leaves: boolean;
   /** Height of water inside, in the hull's frame, or null when it is dry. */
   readonly flood: number | null;
   /** That water is laid over the whole picture afterwards, and only has to know where the glass is. */
@@ -594,6 +598,9 @@ export interface CabinFrame {
 
 /** Seconds that a cabin drips after the last of the water is out of it. */
 const DRIPS = 5;
+
+/** Only the turn in a place, for what a light needs to know. */
+const turnOf = (m: readonly number[]) => [m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]];
 
 const LIGHT = `
   uniform vec3 above;
@@ -691,8 +698,10 @@ export class MantaCabin {
     this.bend,
   );
   private readonly helm: MantaHelm;
-  /** How each column stands by now, for the light on it. */
-  private readonly places: { value: unknown }[] = [];
+  /** What a pilot presses and throws in there. */
+  readonly switches: MantaSwitches;
+  /** Whatever moves in there, and how that stands by now for the light on it. */
+  private readonly places: { readonly mesh: Mesh; readonly place: { value: unknown } }[] = [];
   /** What the pilot has hold of. */
   readonly handles: Handles;
   private readonly water: Mesh<BufferGeometry, ShaderMaterial>;
@@ -715,13 +724,16 @@ export class MantaCabin {
     const glass = (this.pane = this.canopy());
     root.add(new Mesh(parts.hull, outside), new Mesh(parts.tub, inside));
     root.add(new Mesh(parts.glow, this.lamps));
-    this.helm = new MantaHelm(root, (pivot) => {
+    const moving = (geometry: BufferGeometry, pivot: Vector3): Mesh => {
       const material = this.paint(this.glowing);
       (material.uniforms['pivot'] ?? { value: null }).value = pivot;
-      this.places.push(material.uniforms['place'] ?? { value: null });
-      return new Mesh(parts.column, material);
-    });
-    this.handles = this.helm.handles;
+      const mesh = new Mesh(geometry, material);
+      this.places.push({ mesh, place: material.uniforms['place'] ?? { value: null } });
+      return mesh;
+    };
+    this.helm = new MantaHelm(root, (pivot) => moving(parts.column, pivot));
+    this.switches = new MantaSwitches(root, moving);
+    this.handles = { ...this.helm.handles, switches: this.switches.grasps };
     const dash = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
     this.materials.push(dash, this.lamps);
     root.add(new Mesh(parts.screen, dash), new Mesh(this.dials.geometry, this.print()));
@@ -731,7 +743,7 @@ export class MantaCabin {
     const pane = new Mesh(parts.glass, glass);
     pane.renderOrder = 2;
     root.add(this.water, pane, this.hud.mesh);
-    for (const child of root.children) child.frustumCulled = false;
+    root.traverse((child) => (child.frustumCulled = false));
   }
 
   private paint(screen: { value: Color }, part?: 'wings' | 'lining'): ShaderMaterial {
@@ -903,6 +915,7 @@ export class MantaCabin {
     } else this.render.remove(this.root);
   }
 
+  private readonly stands = new Matrix4();
   private readonly inverse = new Quaternion();
   update(dt: number, frame: CabinFrame, readings: Readings): void {
     if (!this.shown) return;
@@ -950,12 +963,12 @@ export class MantaCabin {
     shared.day.value = 0.12 + 0.88 * frame.daylight;
 
     this.helm.steer(dt, frame, frame.still);
-    for (const [i, place] of this.places.entries()) {
-      const mesh = this.helm.columns[i];
-      if (!mesh) continue;
+    this.switches.update(dt, frame);
+    for (const { mesh, place } of this.places) {
       mesh.updateMatrix();
-      const m = mesh.matrix.elements;
-      place.value = [m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]];
+      const m = this.stands.copy(mesh.matrix);
+      if (mesh.parent && mesh.parent !== root) m.premultiply(mesh.parent.matrix);
+      place.value = turnOf(m.elements);
     }
 
     this.water.visible = frame.flood !== null && !frame.filled;
@@ -979,6 +992,7 @@ export class MantaCabin {
     this.show(false);
     this.root.clear();
     this.water.geometry.dispose();
+    this.switches.dispose();
     this.screen.dispose();
     this.dials.dispose();
     this.hud.dispose();

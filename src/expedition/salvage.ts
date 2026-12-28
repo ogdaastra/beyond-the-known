@@ -47,6 +47,7 @@ interface Registrar {
     verb: InteractionVerb,
     site?: undefined,
     label?: () => { readonly text: string; readonly blocked?: boolean },
+    handling?: () => null,
   ): Unsubscribe;
   relabel(): void;
 }
@@ -405,8 +406,13 @@ export class Salvage implements GameSystem {
       for (const fixture of wreck.fixtures) {
         const offered = wreck.placed && distance < 8 && !this.kit.opened.has(fixture.key);
         if (offered && !fixture.release)
-          fixture.release = this.interactions.register(fixture.target, 'use', undefined, () =>
-            this.label(fixture),
+          fixture.release = this.interactions.register(
+            fixture.target,
+            'use',
+            undefined,
+            () => this.label(fixture),
+            // The work on it brings their hands to it.
+            () => null,
           );
         else if (!offered && fixture.release) this.withdraw(fixture);
       }

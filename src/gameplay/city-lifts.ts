@@ -4,10 +4,12 @@ import {
   entityId,
   type GameServices,
   type GameSystem,
+  type Grasp,
   type Unsubscribe,
   type Vec2,
   type Vec3,
 } from '../contracts';
+import { facing } from '../core/grasps';
 import type { InteractionSystem } from './interaction-system';
 
 const EYE = 1.62;
@@ -23,6 +25,8 @@ interface Route {
   /** Where the lever on the car is, from the middle of its floor. */
   readonly lever: Vec3;
   readonly calls: { readonly foot: Vec3; readonly head: Vec3 };
+  /** Which way the rings on those posts face, at the foot and at the head. */
+  readonly faces?: readonly [number, number];
   readonly speed: number;
   /** Where it waits before anybody has sent it anywhere. */
   readonly starts: 'foot' | 'head';
@@ -100,6 +104,21 @@ class Car {
   }
 }
 
+/**
+ * A fist round the top of a ring on a post, from the side that they stand on. `up` is where that is
+ * over the post, and `turn` the way that the ring faces.
+ */
+const ring = (post: () => Vec3, up: number, turn: number, eye: Vec3): Grasp => ({
+  ...{ way: 'grip', thick: 0.016, holds: 0.5 },
+  at: (out) => {
+    const [x, y, z] = post();
+    const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+    const side = (eye[0] - x) * sin + (eye[2] - z) * cos < 0 ? -1 : 1;
+    facing([x, y + up, z], [side * sin, 0, side * cos], [cos, 0, -sin], out);
+    return true;
+  },
+});
+
 /** Two cars: one down the well to the water, and one up the face of the crest. */
 export class CityLifts implements GameSystem {
   readonly id = 'city-lifts';
@@ -165,6 +184,7 @@ export class CityLifts implements GameSystem {
           'use',
           { position: car.handle, radius: 2.8, aim: 0 },
           label(null),
+          (_spot, eye) => ring(() => car.handle, 0.17, Math.PI / 2, eye),
         ),
         ...(
           [
@@ -178,7 +198,10 @@ export class CityLifts implements GameSystem {
             shape: { kind: 'box', halfExtents: [0.3, 0.75, 0.3] },
             userData: id,
           });
-          const off = this.interactions.register(id, 'use', undefined, label(end));
+          const turn = route.faces?.[end];
+          const off = this.interactions.register(id, 'use', undefined, label(end), (_spot, eye) =>
+            turn === undefined ? undefined : ring(() => position, 1.46, turn, eye),
+          );
           return () => {
             off();
             services.physics.removeCollider(post);

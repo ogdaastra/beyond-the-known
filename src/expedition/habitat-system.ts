@@ -16,6 +16,7 @@ import {
   type ColliderHandle,
   type EntityId,
   type GameServices,
+  type Grasp,
   type GameSystem,
   type SeaRoom,
   type Shower,
@@ -24,6 +25,7 @@ import {
 } from '../contracts';
 import { keyName } from '../core';
 import type { Pane } from '../core/panes';
+import type { Handling } from '../gameplay/interaction-system';
 import { afterMenu } from './after-menu';
 import type { Swinging } from './chime-swing';
 import { lieOf, type Bed, type Bunk, type Nights } from './waking';
@@ -38,6 +40,7 @@ import { HabitatPaint, HomeView, type Glow } from './habitat-view';
 import type { Glazing } from './window-self';
 import type { Menagerie } from './home-figures';
 import { panesOf } from './home-panes';
+import { doorHold, holdOf, placeOf, type Hold } from './home-grasps';
 import { HomeLife, restMinutes, type Spot } from './home-life';
 import type { Chair } from './seat';
 import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
@@ -98,7 +101,13 @@ export interface Harbour {
   moor(): void;
 }
 interface Registrar {
-  register(id: EntityId, verb: 'use', site?: undefined, label?: () => Label | null): Unsubscribe;
+  register(
+    id: EntityId,
+    verb: 'use',
+    site?: undefined,
+    label?: () => Label | null,
+    handling?: Handling,
+  ): Unsubscribe;
   relabel(): void;
 }
 
@@ -584,7 +593,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
       if (aimed) {
         entry.at.set(target, { piece });
         entry.off.push(
-          this.interactions.register(target, 'use', undefined, () => this.label(entry, piece)),
+          this.interactions.register(
+            target,
+            'use',
+            undefined,
+            () => this.label(entry, piece),
+            (spot, eye) => this.grasp(entry, piece, spot, eye),
+          ),
         );
       }
       if (hasShower(habitats.module(piece.module).shape))
@@ -624,11 +639,17 @@ export class HabitatSystem implements GameSystem, AirPocket {
         if (piece.depth <= 0) continue;
         entry.at.set(id, { piece, side });
         entry.off.push(
-          this.interactions.register(id, 'use', undefined, () => this.doorLabel(entry, piece)),
+          this.interactions.register(
+            id,
+            'use',
+            undefined,
+            () => this.doorLabel(entry, piece),
+            (spot, eye) => this.grasp(entry, piece, spot, eye, side),
+          ),
         );
       }
     }
-    if (switched) entry.off.push(this.wire(services, home, lights));
+    if (switched) entry.off.push(this.wire(services, entry, lights));
     for (const id of [...locks.keys()])
       if (!home.pieces.some((piece) => piece.id === id)) locks.delete(id);
     this.hang(services, entry);
@@ -636,11 +657,16 @@ export class HabitatSystem implements GameSystem, AirPocket {
   }
 
   /** Every switch in a home works all of its lights. */
-  private wire({ bus }: GameServices, home: Home, lights: EntityId): Unsubscribe {
-    const offer = this.interactions.register(lights, 'use', undefined, () =>
-      this.lit(home) && !home.rationed
-        ? { text: `Turn the lights ${home.dim ? 'up' : 'down'}` }
-        : null,
+  private wire({ bus }: GameServices, { home, view }: Standing, lights: EntityId): Unsubscribe {
+    const offer = this.interactions.register(
+      lights,
+      'use',
+      undefined,
+      () =>
+        this.lit(home) && !home.rationed
+          ? { text: `Turn the lights ${home.dim ? 'up' : 'down'}` }
+          : null,
+      (spot) => view.switchBy(spot),
     );
     const work = bus.on('interaction:performed', ({ target }) => {
       if (target !== lights || !this.lit(home) || home.rationed) return;
@@ -662,9 +688,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
     piece: Piece,
     charging: EntityId,
   ): Unsubscribe {
-    const offer = this.interactions.register(charging, 'use', undefined, () => ({
-      text: `Turn vehicle charging ${piece.uncharged ? 'on' : 'off'}`,
-    }));
+    const offer = this.interactions.register(
+      charging,
+      'use',
+      undefined,
+      () => ({ text: `Turn vehicle charging ${piece.uncharged ? 'on' : 'off'}` }),
+      () => view.lever(piece, 'dock'),
+    );
     const work = bus.on('interaction:performed', ({ target }) => {
       if (target !== charging) return;
       piece.uncharged = !piece.uncharged;
@@ -690,8 +720,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
       const lock = locks.get(piece.id);
       return !!lock && !lock.water && !lock.moving && home.pieces.includes(piece);
     };
-    const offer = this.interactions.register(shower, 'use', undefined, () =>
-      works() && this.basin && !this.basin.washing ? { text: 'Rinse your suit' } : null,
+    const offer = this.interactions.register(
+      shower,
+      'use',
+      undefined,
+      () => (works() && this.basin && !this.basin.washing ? { text: 'Rinse your suit' } : null),
+      // They take it off its hook as a part of all the rest.
+      () => null,
     );
     const use = bus.on('interaction:performed', ({ target }) => {
       if (target !== shower || !works()) return;
@@ -995,6 +1030,34 @@ export class HabitatSystem implements GameSystem, AirPocket {
         this.notify(this.report(home));
         this.cue('kit_move');
     }
+  }
+
+  /** Where a hand goes that uses it. */
+  private grasp(
+    { home, view, locks }: Standing,
+    piece: Piece,
+    spot: Vec3,
+    eye: Vec3,
+    side?: 'inner' | 'outer',
+  ): Grasp | null | undefined {
+    const { habitats } = this.kit;
+    const { x, y, z, angle } = habitats.pose(home, piece);
+    const place = new Matrix4()
+      .makeRotationY(home.heading + angle)
+      .setPosition(...home.toWorld(x, y, z));
+    const back = place.clone().invert();
+    const local = (point: Vec3): Vec3 => new Vector3(...point).applyMatrix4(back).toArray();
+    const [at, from] = [local(spot), local(eye)];
+    const { shape } = habitats.module(piece.module);
+    const lock = locks.get(piece.id);
+    const door = habitats.shape(piece).door;
+    if (side && lock && door) return this.held(place, () => doorHold(door[side], lock[side], from));
+    if (this.floods(piece)) return view.lever(piece, 'pump');
+    const hold = holdOf(shape, at, from, this.life.fed(home, piece));
+    return hold ? this.held(place, () => hold) : undefined;
+  }
+  private held(place: Matrix4, hold: () => Hold): Grasp {
+    return { ...hold(), at: (out) => (out.multiplyMatrices(place, placeOf(hold())), true) };
   }
 
   /** The instruments of whatever makes power for a home, or keeps it. */

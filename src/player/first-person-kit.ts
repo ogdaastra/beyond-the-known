@@ -18,6 +18,7 @@ import {
   type Find,
   type GameServices,
   type GameSystem,
+  type Grasp,
   type Groundwork,
   type HandledSupplies,
   type Heavy,
@@ -35,6 +36,7 @@ import {
   type Vec3,
   type Sight,
 } from '../contracts';
+import { facing, still as fixed } from '../core/grasps';
 import type { Snare } from './fingertrap';
 import { Body, type BodyMotion } from './body';
 import type { Picture } from './bracelet';
@@ -63,6 +65,7 @@ import { SeaLegs } from './sea-legs';
 import { lensed } from './snared';
 import { SandHeap } from './sand-heap';
 import { Toil } from './toil';
+import { Using } from './using';
 import { Rinse } from './rinse';
 import { clamp, smooth, Spring } from './springs';
 import { Stowaway } from './stowaway';
@@ -254,7 +257,6 @@ const rouses = (hands: { readonly job: { readonly name: string } | null } | null
   hands?.job?.name === 'rouse';
 
 const verbs: Partial<Record<InteractionVerb, GestureName>> = {
-  use: 'press',
   touch: 'touch',
   pet: 'pet',
   read: 'trace',
@@ -263,7 +265,6 @@ const verbs: Partial<Record<InteractionVerb, GestureName>> = {
 /** What they are at for a moment only, and leave for something to eat. */
 const BRIEF: ReadonlySet<string> = new Set<GestureName | 'habit'>([
   'habit',
-  'press',
   'touch',
   'trace',
   'temple',
@@ -833,6 +834,7 @@ export class FirstPersonKit implements GameSystem {
       bus.on('interaction:performed', ({ verb }) => {
         const name = verbs[verb];
         if (name) this.reach(name, verb === 'pet');
+        else if (verb === 'use' && !this.uses?.busy) this.lays = this.skin();
         // The work itself shows how they get it loose.
         else if (verb === 'take') this.point();
       }),
@@ -904,8 +906,85 @@ export class FirstPersonKit implements GameSystem {
         this.habits.forget();
         this.balance.forget();
         this.last = this.habit = null;
+        this.uses = this.lays = null;
       }),
     );
+  }
+
+  /** What one of their hands is on now, or on its way to. */
+  private uses: Using | null = null;
+  /** Something without a part that a hand would go to. An open one is laid on it. */
+  private lays: Grasp | null = null;
+  /** Put a hand on that. Says in how many seconds it is there, and 0 when none goes. */
+  use(grasp: Grasp | null = this.skin()): number {
+    const { hands, wrist, options, services, uses, rail, look } = this;
+    if (!hands || !services || this.still || !this.seen || !grasp?.at(rail)) return 0;
+    if (options.snare?.() || this.toil || this.change || this.climbs) return 0;
+    if (this.mask?.work || this.rinse?.busy || this.byHand?.busy) return 0;
+    const job = hands.job?.name;
+    if (job && !BRIEF.has(job)) return 0;
+    const steers = hands.controlled;
+    look.setFromMatrixPosition(rail);
+    const { camera } = services.render;
+    const far = look.distanceTo(camera.position);
+    if (steers) this.bench.worldToLocal(look);
+    else this.toView(look, look);
+    const can = (side: 0 | 1) =>
+      steers
+        ? hands.seated[side]
+        : side
+          ? !!options.bare?.() && hands.vacant(1)
+          : !wrist?.raise && (hands.vacant(0) || !!job || uses?.side === 0);
+    const [first, second] = look.x > (steers ? 0 : 0.06) ? ([1, 0] as const) : ([0, 1] as const);
+    const side = can(first) ? first : can(second) ? second : null;
+    if (side === null) return 0;
+    if (job) hands.drop();
+    this.lays = null;
+    this.uses = new Using(grasp, side, steers ? null : far, uses?.side === side);
+    return this.uses.wait;
+  }
+  /** Follow that, in the frame of the arm that does it. */
+  private handle(dt: number, steers: boolean): Using | null {
+    const { hands, services, body, lays } = this;
+    body.motion.lunge = 0;
+    if (!hands || !services) return null;
+    // What goes into the pack is taken, and not only touched.
+    if (lays && !this.queued) this.use(lays);
+    this.lays = null;
+    const { uses } = this;
+    if (!uses) return null;
+    const gone = this.still || !!this.toil || (steers && !hands.seated[uses.side]);
+    if (hands.job) uses.let();
+    if (!gone) uses.update(dt, this.fit, !steers);
+    if (gone || uses.over) return (this.uses = null);
+    if (!steers) body.motion.lunge = uses.lean * (this.options.share?.() ?? 1);
+    return uses;
+  }
+  /** Where something is that they use, seen from the arms that they do it with. */
+  private readonly fit = (grasp: Grasp): Matrix4 | null => {
+    const { services, hands, uses, bench, rail, level, look, aside } = this;
+    if (!services || !grasp.at(rail)) return null;
+    if (hands?.controlled) return rail.premultiply(this.back.copy(bench.matrixWorld).invert());
+    const { camera } = services.render;
+    look.setFromMatrixPosition(rail);
+    // They have leaned ahead by the time that it is drawn.
+    const lean = (uses?.lean ?? 0) * (this.options.share?.() ?? 1);
+    look.addScaledVector(camera.getWorldDirection(aside), -lean);
+    this.toView(look, look);
+    rail.extractRotation(rail);
+    rail.premultiply(this.back.makeRotationFromQuaternion(level.copy(camera.quaternion).invert()));
+    return rail.setPosition(look);
+  };
+  /** The skin of whatever is in the middle of the view. */
+  private skin(): Grasp | null {
+    const { services, look } = this;
+    if (!services) return null;
+    const { camera } = services.render;
+    camera.getWorldDirection(look);
+    const { x, y, z } = camera.position;
+    const hit = services.physics?.raycast([x, y, z], [look.x, look.y, look.z], FAR, SOLID);
+    if (!hit) return null;
+    return { way: 'lay', at: fixed(facing(hit.point, hit.normal, [look.x, 1, look.z])) };
   }
 
   /** Start a small job. One that is `urgent` cuts short whatever the hands were doing. */
@@ -1163,6 +1242,8 @@ export class FirstPersonKit implements GameSystem {
     };
     const snare = options.snare?.() ?? null;
     const toil = this.toilOn(step, snare);
+    if (stroke !== null || input.isDown('scan')) this.uses?.let();
+    const uses = this.handle(step, false);
     const own = options.own?.() ?? null;
     const within = options.within?.() ?? null;
     const at = within ?? camera.position.toArray(this.carried);
@@ -1192,7 +1273,7 @@ export class FirstPersonKit implements GameSystem {
 
     const climbing = mode === 'climbing';
     /** Something has their hands that lets them do nothing else. */
-    const seized = !!snare || !!toil?.busy;
+    const seized = !!snare || !!toil?.busy || !!uses?.busy;
     const scans = !seized && input.isDown('scan');
     const ready = !climbing && !seized && !!options.scanInFocus?.();
     const used = keep === 'used';
@@ -1207,8 +1288,6 @@ export class FirstPersonKit implements GameSystem {
     this.reloads = reloading;
     this.toiling = working || hands.working > 0.02;
     this.atWork = this.toiling || used;
-    // Nobody presses something and pulls at it with the same hand.
-    if (working && hands.job?.name === 'press') hands.drop();
     this.stowaway.update(
       ...([dt, clock.elapsed, still, options.stowaway?.() ?? null] as const),
       hands.arms[0].model.mesh.geometry,
@@ -1290,7 +1369,7 @@ export class FirstPersonKit implements GameSystem {
     motion.touches += clings?.touches ?? 0;
     if (clings?.on) motion.touch = 0.75;
     const { tremble = 0, clench = 0 } = options.nerves?.() ?? {};
-    this.fast += (Number(!!snare || !!toil) - this.fast) * (1 - Math.exp(-14 * step));
+    this.fast += (Number(!!snare || !!toil || !!uses) - this.fast) * (1 - Math.exp(-14 * step));
     this.ensnare(snare, toil);
     const shell = snare && (snare.snared.armed ? snare.tool : null);
     hands.update({
@@ -1323,6 +1402,7 @@ export class FirstPersonKit implements GameSystem {
       mask: this.mask?.work ?? null,
       snare: snare?.snared ?? null,
       toil,
+      uses,
       rests,
       shade: this.shade,
       tremble,
@@ -1503,16 +1583,12 @@ export class FirstPersonKit implements GameSystem {
     this.drain(dt, null, 0);
     this.weather(dt, null);
     if (helm && !still) {
-      // Only what has rooms has a use for the other key.
-      const presses =
-        input.wasPressed('lamp') || (!!options.within?.() && input.wasPressed('use_equipment'));
-      if (presses && helm.panel && this.play('press')) {
-        this.aimed = true;
-        helm.panel.getWorldPosition(this.aim);
-      }
+      for (const [action, grasp] of helm.switches ?? [])
+        if (input.wasPressed(action)) this.use(grasp);
     } else if (hands.job) hands.drop();
     this.useUp(dt, true, true, !!helm);
     const controls = helm && this.sit(helm);
+    const uses = this.handle(dt, true);
     const { rotation } = render.camera;
     const seen = this.looked;
     const moment = Math.max(dt, 1e-3);
@@ -1556,6 +1632,7 @@ export class FirstPersonKit implements GameSystem {
       ledge: null,
       thing: this.spot(),
       controls,
+      uses,
       look: smooth(look),
       level: smooth(wrist?.level ?? 0),
       share: options.share?.() ?? 1,

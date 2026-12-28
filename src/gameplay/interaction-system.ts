@@ -3,12 +3,14 @@ import {
   SYSTEM_ORDER,
   type CollisionGroup,
   type EntityId,
+  type Grasp,
   type Vec3,
   type GameServices,
   type GameSystem,
   type InteractionVerb,
   type Unsubscribe,
 } from '../contracts';
+import { facing } from '../core/grasps';
 import { SCAN_REACH } from '../core/scan-reach';
 
 /** Something solid that is looked at is met this far short of its middle. */
@@ -21,9 +23,10 @@ const BEHIND = 0.3;
 
 /** This close to the middle of a body, the look is on the body and not just beside it. */
 const DEAD_ON = 0.05;
+const UP: Vec3 = [0, 1, 0];
 
 interface InteractionServices {
-  clock: Pick<GameServices['clock'], 'paused' | 'frame'>;
+  clock: Pick<GameServices['clock'], 'paused' | 'frame' | 'elapsed'>;
   render: Pick<GameServices['render'], 'camera'>;
   physics: Pick<GameServices['physics'], 'raycast'>;
   input: Pick<GameServices['input'], 'wasPressed' | 'isDown'>;
@@ -71,11 +74,18 @@ const wordsOf = (label?: PromptLabel | null) =>
 /** Null for something that does its work by itself. It is looked at like the rest, but has no key. */
 type Label = () => PromptLabel | null;
 
+/**
+ * The part of it that a hand goes to, for whoever looks at that point of it. It is null for what no
+ * hand is sent to, and undefined for a hand that is only laid where they look.
+ */
+export type Handling = (spot: Vec3, eye: Vec3) => Grasp | null | undefined;
+
 interface Target {
   readonly id: EntityId;
   readonly verb: InteractionVerb;
   readonly site?: Site;
   readonly label?: Label;
+  readonly handling?: Handling;
 }
 
 // Solid scenery must occlude targets. The player's capsule and trigger volumes must not.
@@ -112,6 +122,13 @@ export class InteractionSystem implements GameSystem {
   private lastPerformedFrame = -1;
   /** What a scan of this would tell is in the journal already. It is then not offered at all. */
   known: (id: EntityId) => boolean = () => false;
+  /**
+   * Send a hand there, or to whatever is in the middle of the view. It says in how many seconds the
+   * hand arrives, and 0 if there is none to wait for.
+   */
+  hand: (grasp?: Grasp) => number = () => 0;
+  /** What happens as soon as the hand is there. */
+  private due: { readonly target: Target; readonly at: number } | null = null;
 
   constructor(
     private readonly reach = 3,
@@ -138,17 +155,30 @@ export class InteractionSystem implements GameSystem {
   /**
    * Match the userData of its colliders: solid ones, or a `hitbox`. Something to scan is then found
    * by looking at any part of it, from as far off as the scanner works. A site's position is only
-   * needed for what has no shape. Keep the returned cleanup with its owner.
+   * needed for what has no shape. With `handling` it is only used once a hand has got to that part of
+   * it. Keep the returned cleanup with its owner.
    */
-  register(id: EntityId, verb: InteractionVerb, site?: Site, label?: Label): Unsubscribe {
+  register(
+    id: EntityId,
+    verb: InteractionVerb,
+    site?: Site,
+    label?: Label,
+    handling?: Handling,
+  ): Unsubscribe {
     if (this.targets.has(id)) throw new Error(`Duplicate interactable: ${id}`);
-    const target: Target = { id, verb, ...(site && { site }), ...(label && { label }) };
+    const target: Target = {
+      ...{ id, verb },
+      ...(site && { site }),
+      ...(label && { label }),
+      ...(handling && { handling }),
+    };
     if (site) this.sites.push(target);
     this.targets.set(id, target);
     if (verb === 'scan') this.scanned++;
     return () => {
       if (this.targets.get(id) !== target) return;
       this.targets.delete(id);
+      if (this.due?.target === target) this.due = null;
       if (site) this.sites.splice(this.sites.indexOf(target), 1);
       if (verb === 'scan') this.scanned--;
       if (this.focused === target) this.focus(null);
@@ -346,6 +376,8 @@ export class InteractionSystem implements GameSystem {
     if (!services) return;
     const { clock, render } = services;
     const suspended = this.suspended();
+    if (suspended === true || suspended === 'scan') this.due = null;
+    if (!clock.paused) this.arrive(services, false);
     if (clock.paused || !this.targets.size || suspended === true) {
       this.focus(null);
       return;
@@ -366,7 +398,30 @@ export class InteractionSystem implements GameSystem {
     if (target && target.verb !== 'scan' && !seated) this.perform(services, target);
   }
 
-  private perform({ clock, input, bus }: InteractionServices, target: Target): void {
+  /** The hand is there. `now` is for somebody who cannot wait for it. */
+  private arrive({ clock, bus }: InteractionServices, now: boolean): void {
+    const { due } = this;
+    if (!due || (!now && clock.elapsed < due.at)) return;
+    this.due = null;
+    bus.emit('interaction:performed', { target: due.target.id, verb: due.target.verb });
+  }
+
+  /** What has a place but no shape of its own is small enough to take between two fingers. */
+  private picked({ site }: Target): Grasp | undefined {
+    if (!site) return undefined;
+    const [x, y, z] = this.origin;
+    return {
+      way: 'pinch',
+      at: (out) => {
+        const [px, py, pz] = site.position;
+        facing(site.position, [x - px, Math.max(0.2, y - py), z - pz], UP, out);
+        return true;
+      },
+    };
+  }
+
+  private perform(services: InteractionServices, target: Target): void {
+    const { clock, input, bus } = services;
     // Synchronous focus listeners can unload the target or pause play.
     if (
       this.focused !== target ||
@@ -377,12 +432,24 @@ export class InteractionSystem implements GameSystem {
     )
       return;
     this.lastPerformedFrame = clock.frame;
+    // Whoever is quicker than their own hand gets both.
+    this.arrive(services, true);
+    if (this.focused !== target) return;
+    const grasp = target.handling
+      ? target.handling(this.spot ?? this.origin, this.origin)
+      : this.picked(target);
+    const wait = target.verb === 'use' && grasp !== null ? this.hand(grasp) : 0;
+    if (wait > 0) {
+      this.due = { target, at: clock.elapsed + wait };
+      return;
+    }
     bus.emit('interaction:performed', { target: target.id, verb: target.verb });
   }
 
   dispose(): void {
     this.targets.clear();
     this.sites.length = 0;
+    this.due = null;
     this.focus(null);
     this.services = null;
   }

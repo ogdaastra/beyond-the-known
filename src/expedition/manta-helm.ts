@@ -4,9 +4,8 @@ import { fixture, footholds, handhold } from './handholds';
 import type { Stick } from './manta';
 import { GRIP, SEAT } from './manta-model';
 
-/** The middle of the handle on a column, from its pivot, and the switches beside the screen. */
+/** The middle of the handle on a column, from its pivot. */
 const GRASP = [0, 0.142, 0.005] as const;
-const PANEL = [-0.36, 0.36, -0.86] as const;
 /** Where the pilot's feet are, from their eyes, and how far the toes are up. */
 const PEDAL = [0.16, -1.02, -0.72] as const;
 const REST = 0.5;
@@ -39,7 +38,6 @@ export class MantaHelm {
       seat: fixture(root, SEAT),
       grips: [handhold(left, -1, GRASP), handhold(right, 1, GRASP)],
       soles: footholds(root, [PEDAL[0], SEAT[1] + PEDAL[1], SEAT[2] + PEDAL[2]], REST),
-      panel: fixture(root, PANEL),
     };
   }
 

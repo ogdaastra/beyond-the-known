@@ -4,10 +4,6 @@ import { wiping } from './mask-moves';
 
 const { flat, rest, loose, grasp, fist, point } = curls;
 
-/** From the middle of the palm to the tip of the index finger, and how far that is to the side. */
-const FINGERTIP = 0.127;
-const ASIDE = 0.029;
-
 /** A pose about the thing in front of them: how far short of it the palm is. */
 export function near(
   short: Vec3,
@@ -19,12 +15,6 @@ export function near(
   const at: Vec3 = [AHEAD.x + short[0], AHEAD.y + short[1], AHEAD.z + short[2]];
   return pose(at, fingers, palm, curl, { thumb, elbow, reach });
 }
-/** The palm behind a finger that has `gap` metres to go. */
-const behind = (gap: number, up = 0): Vec3 => [
-  -ASIDE - 0.25 * (FINGERTIP + gap),
-  -0.3 * (FINGERTIP + gap) + up,
-  0.92 * (FINGERTIP + gap),
-];
 const pointing: Vec3 = [0.25, 0.3, -0.92];
 const down: Vec3 = [0.3, -0.95, 0];
 
@@ -93,25 +83,6 @@ const foot = (short: number, curl: Curl, thumb: number): Pose =>
   );
 
 export const gestures = {
-  /** A finger on a control. */
-  press: {
-    left: {
-      keys: [
-        from,
-        { time: 0.15, pose: near(behind(0.055, -0.012), pointing, down, point, { thumb: 0.9 }) },
-        { time: 0.23, pose: near(behind(0), pointing, down, point, { thumb: 0.9 }), hit: true },
-        { time: 0.31, pose: near(behind(-0.007), pointing, down, point, { thumb: 0.9 }) },
-        {
-          time: 0.46,
-          pose: near([-0.13, -0.11, 0.2], [0.2, 0.25, -0.95], down, loose, {
-            thumb: 0.5,
-            reach: 0.6,
-          }),
-        },
-        back(0.78),
-      ],
-    },
-  },
   /** An open palm laid on something, and left there for a moment. */
   touch: {
     left: {

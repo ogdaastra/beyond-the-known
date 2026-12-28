@@ -330,26 +330,53 @@ it('keeps a hand on its hold while they climb past it', () => {
   expect(shown('held-scanner')).toBe(false);
 });
 
-it('puts a finger on the thing that they use, wherever that is in the view', () => {
-  for (const x of [-0.25, 0.25]) {
-    const { state, bus, at, run, kit } = mount();
-    run(0.5);
-    const rest = at('left-hand');
-    state.solid = [x, 1.62, -1.2];
-    bus.emit('interaction:performed', { target: entityId('a_thing'), verb: 'use' });
-    let nearest = 9;
-    let reached = 0;
-    run(0.5, () => {
-      const hand = at('left-hand');
-      reached = Math.max(reached, kit.motion.reach);
-      nearest = Math.min(nearest, Math.abs(hand.x - x * 0.4));
-    });
-    expect(reached).toBeGreaterThan(0.8);
-    expect(nearest).toBeLessThan(0.12);
-    run(0.8);
-    expect(at('left-hand').distanceTo(rest)).toBeLessThan(0.03);
-    kit.dispose();
-  }
+/** Where the hands see that, which are drawn with a longer lens than the world. */
+const seen = ({ x, y, z }: Vector3) => {
+  const lens = Math.tan((58 * Math.PI) / 360) / Math.tan((75 * Math.PI) / 360);
+  return new Vector3(x * lens, (y - 1.62) * lens, z);
+};
+
+it('puts a hand on the very part that they use, and stays with that while it moves', () => {
+  for (const way of ['press', 'pinch', 'grip', 'lay'] as const)
+    for (const x of [-0.2, 0.2]) {
+      const { at, run, kit } = mount();
+      run(0.5);
+      const rest = at('left-hand');
+      const part = new Vector3(x, 1.5, -0.6);
+      const near = () => at('left-hand').distanceTo(seen(part));
+      const waits = kit.use({
+        ...{ way, holds: 0.6 },
+        at: (out) => (out.makeTranslation(part.x, part.y, part.z), true),
+      });
+      expect(waits, way).toBeGreaterThan(0.1);
+      expect(waits, way).toBeLessThan(0.4);
+      run(waits + 0.1);
+      // No further from it than a hand is long.
+      const first = at('left-hand');
+      expect(near(), way).toBeLessThan(0.24);
+      run(0.3, () => (part.y += 0.12 * 2 * FRAME));
+      expect(at('left-hand').y - first.y, way).toBeGreaterThan(0.045);
+      expect(near(), way).toBeLessThan(0.24);
+      run(1.2);
+      expect(at('left-hand').distanceTo(rest), way).toBeLessThan(0.03);
+      kit.dispose();
+    }
+});
+
+it('lays a hand on what has no part to use, and leaves out what is nowhere', () => {
+  const { state, bus, at, run, kit } = mount();
+  run(0.5);
+  const rest = at('left-hand');
+  expect(kit.use()).toBe(0);
+  state.solid = [0, 1.62, -0.7];
+  bus.emit('interaction:performed', { target: entityId('a_thing'), verb: 'use' });
+  run(0.4);
+  expect(at('left-hand').distanceTo(seen(new Vector3(0, 1.62, -0.7)))).toBeLessThan(0.2);
+  run(1);
+  expect(at('left-hand').distanceTo(rest)).toBeLessThan(0.03);
+  state.reduced = true;
+  expect(kit.use()).toBe(0);
+  kit.dispose();
 });
 
 it('stops stroking an animal that has gone, and sinks back without a jerk', () => {
@@ -378,7 +405,7 @@ it('stops stroking an animal that has gone, and sinks back without a jerk', () =
   kit.dispose();
 });
 
-it('pulls twice at what is held fast, instead of pressing it once', () => {
+it('pulls at what is held fast, instead of only touching it', () => {
   const pulls = (cue?: string) => {
     const { state, bus, at, run, kit } = mount();
     run(0.5);
@@ -386,23 +413,23 @@ it('pulls twice at what is held fast, instead of pressing it once', () => {
     state.solid = [0, 1.62, -1.2];
     bus.emit('interaction:performed', { target: entityId('a_thing'), verb: 'use' });
     if (cue) bus.emit('audio:cue', { cue: audioCueId(cue), position: null });
-    // How often the hand draws back from what it reached for.
+    // How often the hand draws back from what it reached for, by a centimetre or more.
     let turns = 0;
-    let last = at('left-hand').z;
-    let out = false;
+    let [far, back] = [at('left-hand').z, false];
     run(0.7, () => {
       const { z } = at('left-hand');
-      if (z > last && out) turns++;
-      out = z < last;
-      last = z;
+      if (back ? z > far : z < far) far = z;
+      else if (Math.abs(z - far) > 0.01) {
+        [far, back] = [z, !back];
+        if (back) turns++;
+      }
     });
     run(0.6);
     expect(at('left-hand').distanceTo(rest)).toBeLessThan(0.03);
     kit.dispose();
     return turns;
   };
-  expect(pulls()).toBe(1);
-  expect(pulls('held_metal')).toBe(2);
+  expect(pulls('held_metal')).toBe(pulls() + 1);
 });
 
 it('takes hold of an edge with both hands', () => {

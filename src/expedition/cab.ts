@@ -7,6 +7,7 @@ import {
   type EntityId,
   type GameEventMap,
   type GameServices,
+  type Grasp,
   type Handles,
   type InputAction,
   type Ride,
@@ -16,7 +17,10 @@ import {
   type VehicleDefinition,
 } from '../contracts';
 import { keyName } from '../core';
+import { facing, riding } from '../core/grasps';
 import type { Structure } from '../core/walls';
+import type { Handling } from '../gameplay/interaction-system';
+import { AtHand } from './at-hand';
 import type { Outside } from './chase-view';
 import type { Expedition } from './expedition';
 import { craftClass } from './crafts';
@@ -49,6 +53,7 @@ interface Registrar {
     verb: 'use',
     site?: undefined,
     label?: () => PromptLabel | null,
+    handling?: Handling,
   ): Unsubscribe;
   relabel(): void;
 }
@@ -80,7 +85,13 @@ export interface Yard {
 /** One vehicle as it stands in the world: how it lies and how it looks. */
 export interface Machine {
   readonly motion: Frame & { asleep: boolean };
-  readonly view: { readonly root: Object3D; readonly handles: Handles | null; dispose(): void };
+  readonly view: {
+    readonly root: Object3D;
+    readonly handles: Handles | null;
+    /** What a hand goes to on that part of it. Null for what is only touched where they look. */
+    grasp?(part: string): Grasp | null;
+    dispose(): void;
+  };
   readonly shade: Pick<GroundShade, 'update' | 'hide' | 'dispose'>;
   /** Seconds until its shadow is looked at again. The sun hardly moves over one that is parked. */
   shaded: number;
@@ -111,6 +122,7 @@ const HOME_MEND = 0.012;
 const HOME_KEEPS = 0.3;
 /** Metres from which its shadow can still be made out. */
 const SHADED = 110;
+const SEATS: ReadonlySet<string> = new Set(['seat', 'helm', 'wheel']);
 const DOWN: Vec3 = [0, -1, 0];
 const UP: Vec3 = [0, 1, 0];
 const solid = ['terrain', 'static'] as const;
@@ -129,6 +141,8 @@ export abstract class Cab<M extends Machine = Machine> {
   protected abstract readonly bulk: readonly Fixture[];
   private readonly outlines = new WeakMap<M, HullWalls>();
   protected services: GameServices | null = null;
+  /** What a driver has asked for with a hand that is still on its way to the switch. */
+  protected readonly atHand = new AtHand();
   protected readonly off: Unsubscribe[] = [];
   protected readonly veil = new Veil();
   private readonly panel = document.createElement('div');
@@ -705,15 +719,37 @@ export abstract class Cab<M extends Machine = Machine> {
       services.physics,
       parts.map((part) => (part.name ? { ...part, name: `${id}_${part.name}` } : part)),
     );
-    for (const [name, text] of Object.entries(words)) this.label(this.fixed, `${id}_${name}`, text);
+    for (const [name, text] of Object.entries(words)) {
+      const part = parts.find((one) => one.name === name);
+      this.label(this.fixed, `${id}_${name}`, text, (spot) => {
+        const view = this.machines.get(vessel)?.view;
+        // They sit down with their hands on what they steer with.
+        if (!view || SEATS.has(name)) return null;
+        return view.grasp?.(name) ?? (part ? this.touch(view.root, part, spot) : null);
+      });
+    }
   }
   private strip(): void {
     for (const off of this.fixed.splice(0)) off();
     this.room?.dispose();
     this.room = null;
   }
-  protected label(off: Unsubscribe[], id: string, text: () => PromptLabel | null): void {
-    off.push(this.interactions.register(entityId(id), 'use', undefined, text));
+  /** An open hand on that side of something which they look at. */
+  private touch(root: Object3D, { at, half }: Fixture, spot: Vec3): Grasp | null {
+    if (!this.room) return null;
+    const there = this.room.within(spot);
+    const out = ([0, 1, 2] as const).map((i) => (there[i] - at[i]) / half[i]);
+    const most = Math.max(...out.map(Math.abs));
+    const [x = 0, y = 0, z = 0] = out.map((far) => (Math.abs(far) === most ? Math.sign(far) : 0));
+    return { way: 'lay', at: riding(root, facing(there, [x, y, z])) };
+  }
+  protected label(
+    off: Unsubscribe[],
+    id: string,
+    text: () => PromptLabel | null,
+    handling?: Handling,
+  ): void {
+    off.push(this.interactions.register(entityId(id), 'use', undefined, text, handling));
   }
   /** One solid part of a parked hull, given in the hull's own frame. */
   protected wall(

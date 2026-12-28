@@ -53,6 +53,7 @@ import {
 } from './pose';
 import type { Snared } from './snared';
 import type { Toil } from './toil';
+import type { Using } from './using';
 import { clamp, drift, ease, mix, ramp, smooth, Spring, SpringTurn } from './springs';
 import { arrow, brake, readCrawl, readStroke, readTread } from './strokes';
 
@@ -127,6 +128,8 @@ export interface Scene {
   readonly snare?: Snared | null;
   /** Work that is done with bare hands or boots, right down on the ground. */
   readonly toil?: Toil | null;
+  /** Something that one of them uses, right where that is. */
+  readonly uses?: Using | null;
   /** What each hand lies on, the left one first. */
   readonly rests?: readonly [Rest, Rest];
   /** The left hand, held up against the sun. */
@@ -585,6 +588,7 @@ export class Hands {
           !!scene.mask?.job ||
           !!snare ||
           !!toil ||
+          !!scene.uses ||
           (work !== null && style !== 'steady'),
       ),
       20,
@@ -1034,6 +1038,7 @@ export class Hands {
       const goal = goals[i];
       if (this.seated[i]) {
         this.steer(scene, i, goal);
+        this.caught[i] = this.use(scene, i, goal);
         if (!i) body.reach = 0;
         continue;
       }
@@ -1079,6 +1084,7 @@ export class Hands {
       const seized = scene.snare ?? scene.toil;
       this.caught[i] = seized?.read(i, goal, step) ?? 0;
       if (seized) goal.set(step);
+      else this.caught[i] = this.use(scene, i, goal);
       this.shiver(scene, i, goal);
       // Two hands on one tool stay as far apart as they are, however narrow the window is. So do
       // those on the drive, and one that lies on something.
@@ -1096,7 +1102,7 @@ export class Hands {
       const sure = !i && scene.look > 0.02 ? 1 : 0;
       const lifted = playing && (i ? playing.gesture.right : playing.gesture.left);
       const reads = !i && scene.look > 0;
-      const free = !lifted && !reads && !scene.snare && !scene.toil;
+      const free = !lifted && !reads && !scene.snare && !scene.toil && scene.uses?.side !== i;
       const rest = scene.rests?.[i];
       const clings = !!rest?.firm && rest.held && rest.amount > 0.5;
       const holds = this.seated[i] || ((this.towed > IN_HAND || clings) && free);
@@ -1122,6 +1128,14 @@ export class Hands {
       );
     }
     this.show(scene);
+  }
+
+  /** On something that they use, wherever that is. Returns how much the hand is about it. */
+  private use({ uses }: Scene, i: 0 | 1, goal: Pose): number {
+    if (uses?.side !== i) return 0;
+    const much = uses.read(goal, this.step);
+    goal.set(this.step);
+    return much;
   }
 
   /** At work on their mask, wherever that is. Returns how firmly the hand has hold of it. */
@@ -1162,7 +1176,7 @@ export class Hands {
   }
 
   /** Pulled by the hand, the arm goes straight, and then the shoulder comes after it. */
-  private stretch(i: 0 | 1): void {
+  private stretch(i: 0 | 1, uses: boolean): void {
     const much = this.caught[i];
     if (much < 0.002) return;
     const { arm: way, lean } = this;
@@ -1170,15 +1184,24 @@ export class Hands {
     way.x *= -SIDES[i];
     way.sub(lean);
     const far = way.length();
+    if (uses) {
+      // After something that they use it only comes forward, and so it stays out of view.
+      const aside = Math.hypot(way.x, way.y);
+      const ahead = Math.sqrt(Math.max(0, STRETCHED ** 2 - aside ** 2));
+      const more = much * Math.max(0, -way.z - ahead);
+      lean.z -= more;
+      lean.y -= 0.3 * more;
+      return;
+    }
     lean.addScaledVector(way, (much * Math.max(0, far - STRETCHED)) / far);
   }
 
-  private show({ body }: Scene): void {
+  private show({ body, uses }: Scene): void {
     for (const i of [0, 1] as const) {
       // The shoulders come forward for a swimmer.
       this.lean.copy(SWIMMING).multiplyScalar(body.wet);
       this.lean.y += this.breath(body);
-      this.stretch(i);
+      this.stretch(i, uses?.side === i);
       this.set(i);
     }
     this.socket.visible = this.stowed < 0.5;

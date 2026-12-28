@@ -775,6 +775,7 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
         lights: seated && other.lights,
         canopy: machine.canopy,
         driven: seated,
+        leaves: mine && this.phase === 'leaving',
         inside: seated && away === 0,
         gaze: render.camera.quaternion,
         daylight,
@@ -876,16 +877,22 @@ export class Atlases extends Cab<Walker> implements GameSystem, AirPocket {
     const { arms } = this;
     const live = this.live(vessel);
     if (this.phase === 'aboard') {
-      if (input.wasPressed('interact')) this.leave(motion);
-      if (input.wasPressed('lamp')) {
-        vessel.lights = !vessel.lights;
-        this.cue('helm_switch');
-      }
+      const still = this.yard.still();
+      if (input.wasPressed('interact'))
+        this.atHand.send(() => {
+          this.leave(motion);
+        }, still);
+      if (input.wasPressed('lamp'))
+        this.atHand.send(() => {
+          vessel.lights = !vessel.lights;
+          this.cue('helm_switch');
+        }, still);
+      this.atHand.step(dt);
       render.camera.getWorldDirection(this.look);
       arms?.look(render.camera.position, this.look, motion, this.open);
       if (input.wasPressed('use_equipment')) arms?.tap(vessel, live);
       this.caution(vessel, motion, dt);
-    }
+    } else this.atHand.drop();
     if (this.phase === 'leaving') {
       const knelt = motion.bow >= 1 || motion.light || this.age > KNEEL;
       if (this.down >= 0) this.down += dt;

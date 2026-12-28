@@ -115,7 +115,8 @@ export class HeadMotion implements GameSystem {
     const amount = this.amount * share;
     const reels = this.dizzy * share;
     const [yaw, pitch] = this.glance();
-    if (amount < 0.01 && reels < 0.01 && !yaw && !pitch) return;
+    const { lunge } = body;
+    if (amount < 0.01 && reels < 0.01 && !yaw && !pitch && !lunge) return;
 
     const { offset, tilt } = this;
     const turn = body.gait * 2 * Math.PI;
@@ -201,6 +202,12 @@ export class HeadMotion implements GameSystem {
     this.offset.y = 0;
     camera.position.add(this.offset.applyQuaternion(camera.quaternion));
     camera.position.y += up;
+    // Straight along the look, as the hands have it already.
+    if (lunge)
+      camera.position.addScaledVector(
+        this.offset.set(0, 0, -1).applyQuaternion(this.baseTurn),
+        lunge,
+      );
     camera.quaternion.multiply(this.turn.setFromEuler(this.tilt));
     this.moved.copy(camera.position);
     this.movedTurn.copy(camera.quaternion);

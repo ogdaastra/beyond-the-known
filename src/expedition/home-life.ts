@@ -84,6 +84,11 @@ export class HomeLife {
     return this.kit.tally(FEED).every(({ held, count }) => held >= count);
   }
 
+  /** Its fish have had their share, and only look at who is there. */
+  fed(home: Home, piece: Piece): boolean {
+    return this.house.left(home, piece) > 0;
+  }
+
   /** What it offers, or null when it is none of these. */
   label(home: Home, piece: Piece): string | null {
     const { house, kit } = this;
