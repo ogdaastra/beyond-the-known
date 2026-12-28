@@ -8,6 +8,7 @@ import { createBehindLand } from '../../src/rendering/behind-land';
 import { dice } from '../../src/scenery/growth';
 import { CHUNK_SIZE } from '../../src/world/chunk-grid';
 import { readTile } from '../../src/world/terrain/decode';
+import { rockOf } from '../../src/world/terrain/rock';
 
 const land = createBehindLand();
 let physics: PhysicsService;
@@ -21,11 +22,11 @@ beforeAll(async () => {
     const x = Number(name[2]) * (name[1] === 'w' ? -1 : 1);
     const z = Number(name[4]) * (name[3] === 'n' ? -1 : 1);
     if (Math.abs(x + 0.5) > 1 || Math.abs(z + 1) > 1) continue;
-    const { positions, solid, lows } = await readTile(
+    const { positions, solid, levels } = await readTile(
       gunzipSync(readFileSync(join(from, file))),
       false,
     );
-    land.add({}, x * CHUNK_SIZE, z * CHUNK_SIZE, lows);
+    land.add({}, x * CHUNK_SIZE, z * CHUNK_SIZE, rockOf(positions, levels[0]));
     if (solid)
       physics.addCollider({
         group: 'terrain',

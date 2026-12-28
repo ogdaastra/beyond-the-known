@@ -1,5 +1,4 @@
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { rockOf } from './rock';
 import {
   ALONG,
   BIN,
@@ -98,7 +97,6 @@ export async function readTile(bytes: Uint8Array, coarse: boolean): Promise<Terr
     spheres,
     solid,
     ...underfoot(positions, solid),
-    lows: rockOf(positions, levels[0]),
   };
 }
 

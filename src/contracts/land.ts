@@ -26,7 +26,8 @@ export interface TerrainTile {
   /** The faces that somebody could stand on, by which of `BINS` squared columns they lie in. */
   readonly starts: Uint32Array<ArrayBuffer>;
   readonly faces: Uint32Array<ArrayBuffer>;
-  readonly lows: Lows;
+  /** Worked out only once no more land is waited for. */
+  readonly lows?: Promise<Lows>;
 }
 
 /**

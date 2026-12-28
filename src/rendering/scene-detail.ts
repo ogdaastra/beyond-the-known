@@ -565,11 +565,13 @@ export function createSceneDetail(preset: QualityPreset) {
       const parts = (object as Mesh).geometry.userData['parts'] as readonly Part[] | undefined;
       if (parts) {
         registerParts(object as Mesh, parts);
-        const lows = (object as Mesh).geometry.userData['lows'] as Lows | undefined;
-        if (!lows) return;
-        object.updateWorldMatrix(true, false);
-        const { elements } = object.matrixWorld;
-        land.add(object, elements[12], elements[14], lows);
+        const lows = (object as Mesh).geometry.userData['lows'] as Promise<Lows> | undefined;
+        void lows?.then((known) => {
+          if (!hooks.has(object)) return;
+          object.updateWorldMatrix(true, false);
+          const { elements } = object.matrixWorld;
+          land.add(object, elements[12], elements[14], known);
+        });
       } else if (object instanceof InstancedMesh) {
         const { geometry, instanceMatrix } = object as InstancedMesh;
         if (instanceMatrix.count >= FEW && triangles(geometry) * instanceMatrix.count >= WORTHWHILE)
