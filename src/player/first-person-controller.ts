@@ -1454,7 +1454,9 @@ export class FirstPersonController implements GameSystem {
         return {
           position: [...this.body.position],
           ...this.outlook(),
-          mode: this.mode,
+          // In a cabin it is the vehicle that lets them duck, and their own body stands. Whoever
+          // loads this is stood there again, and ducks if there is no room for that.
+          mode: this.mode === 'crouching' && !this.crouch ? 'walking' : this.mode,
           crouched: this.crouch,
           ...(this.low && { low: true }),
           land: this.land,

@@ -622,6 +622,19 @@ it('goes on rising from where a save left her, round whoever is aboard', () => {
   expect(game.offered('Clamps')).toBeDefined();
 }, 60_000);
 
+it('is where a save left her, also on her way down a slope with her bow far under her stern', () => {
+  for (const [position, heading, tilt] of [
+    [[-20.6, -37.3, -278.8], 3.073, [0.404, -0.012]],
+    [[93.5, -16.8, -246.4], -2.353, [0.23, 0.058]],
+  ] as const) {
+    physics = land.fresh();
+    const game = play(lying({ position, heading, tilt, piloted: true }));
+    game.run(0.5);
+    const from = new Vector3(...position);
+    expect(from.distanceTo(new Vector3(...game.vessel().position))).toBeLessThan(3);
+  }
+}, 30_000);
+
 it('is somewhere to sleep as soon as she has walls, also while she holds a course', () => {
   const inside = { feet: LADDER_FOOT, yaw: 0 };
   expect(play(lying({ stage: 1 })).offered('Rest a while')).toBeUndefined();

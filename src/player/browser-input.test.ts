@@ -174,3 +174,22 @@ it('takes the push of a thumb and the keys of a button, and never asks for the m
   expect(input.amount('move_forward')).toBe(0);
   vi.unstubAllGlobals();
 });
+
+it('asks before the page is closed under somebody who holds Ctrl to dive', () => {
+  const { input, view, doc, canvas, down, up } = setup();
+  const leaves = () => view.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  // Not at a menu, where Ctrl and W is what they mean.
+  down('ControlLeft');
+  expect(leaves()).toBe(true);
+  doc.pointerLockElement = canvas;
+  expect(leaves()).toBe(false);
+  // The game loads the page anew by itself, and never has to ask for that.
+  up('ControlLeft');
+  down('KeyW');
+  expect(leaves()).toBe(true);
+  input.rebind('swim_down', ['ControlRight']);
+  down('ControlRight');
+  expect(leaves()).toBe(false);
+  input.dispose();
+  expect(leaves()).toBe(true);
+});
