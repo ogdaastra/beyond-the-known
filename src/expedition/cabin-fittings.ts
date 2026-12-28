@@ -146,7 +146,9 @@ export function locker(): Fitting {
       );
   };
   // The doors stand where they always did, so that whatever was hung on one still does.
-  j.group({ at: [0.012, 0, 0] }, () => [0, 1, 2].forEach(front));
+  j.group({ at: [0.012, 0, 0] }, () => {
+    for (let i = 0; i < 3; i++) front(i);
+  });
   // Things put down on top and forgotten: a sleeping bag under two straps, and an enamel tin.
   const top = 2.06;
   j.cushion(sea, [0.27, 0.23, 0.5], {

@@ -1346,7 +1346,7 @@ const normal = new Vector3();
 
 /** Gathers placed copies of shared shapes into one geometry, so a habitat costs a few draws. */
 /** Triangles smaller than this, in square metres, are gone from 30 metres away. */
-const SPECK = 4e-4;
+const SPECK = 2e-4;
 
 export class Batch {
   private readonly positions: number[] = [];
