@@ -9,7 +9,7 @@ import { lieOf, type Lie } from './land/sunk';
 import { share as shareOfSounding } from './land/sounding';
 import { hex, lerp, paintOf, type Rgb } from './land/sounding-paint';
 import { SEA } from '../../src/world/hollow/plan';
-import type { Paint } from './shapes';
+import { bedAt, hardness, redRock, type Paint } from './shapes';
 
 const colours = {
   sand: hex(0xd8c39c),
@@ -154,6 +154,13 @@ function paintOpen({ x, y, z, up, damp, open, paint, strength }: Spot): [Kind, R
   if (rust > 0) {
     let iron = lerp(red.face, red.bruise, smooth(series, 0.42, 0.78));
     iron = lerp(iron, red.vein, soft * 0.6 * smooth(series, 0.2, 0.6));
+    const dry = redRock(x, y, z);
+    if (dry > 0) {
+      // Out of the water its hard beds are the pale ones, and what lies between them is bruised.
+      const hard = hardness(bedAt(x, y, z)[0]);
+      const beds = lerp(red.face, red.bruise, 0.7 * (1 - smooth(hard, 0.2, 0.4)));
+      iron = lerp(iron, lerp(beds, red.vein, 0.45 * smooth(hard, 0.66, 0.8)), dry);
+    }
     iron = lerp(iron, red.growth, 0.3 * smooth(patch + 0.5 * fleck, 0.25, 0.9) * open);
     iron = lerp(iron, red.pale, 0.42 * smooth(up, 0.35, 0.8) * open);
     stone = lerp(stone, iron, rust);
