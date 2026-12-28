@@ -7,6 +7,7 @@ import type { Footing } from './land';
 import { nobody, type Presence } from './neighbours';
 import { Round } from './round';
 import { apart, type Sea } from './sea';
+import type { Look } from './herd';
 import { slopeLooks } from './slope-bodies';
 import { FILE, Trudge } from './trudge';
 import { Turncoat } from './turncoat';
@@ -199,10 +200,15 @@ describe('the lights of the roof', () => {
 });
 
 it('keeps their bodies light enough to be many', () => {
-  const most = { walks_in_line: 5000, strings_lights: 700, turns_out: 9000, hangs_lit: 1000 };
-  for (const [habit, { body }] of Object.entries(slopeLooks)) {
+  const most = { walks_in_line: 9500, strings_lights: 3000, turns_out: 15000, hangs_lit: 5200 };
+  for (const [habit, look] of Object.entries(slopeLooks)) {
+    const { body, far }: Look = look;
     const shape = body();
     const corners = shape.index?.count ?? shape.getAttribute('position').count;
     expect(corners / 3, habit).toBeLessThan(most[habit as keyof typeof most]);
+    // Nearly fifty hang under one roof, so most of them have to be a good deal plainer.
+    const rest = far?.body().index?.count ?? 0;
+    expect(rest / 3, habit).toBeLessThan(1500);
+    expect(rest > 0, habit).toBe(habit === 'hangs_lit');
   }
 });

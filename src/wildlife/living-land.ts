@@ -28,7 +28,7 @@ import { Lines, Marks } from './marks';
 import { Motes } from './motes';
 import { rainbacks, type Rainback } from './rainback';
 import { Ringer } from './ringer';
-import { Round, type Point } from './round';
+import { Round, walks, type Point } from './round';
 import { clamp, ease, pose, type Visitor } from './sea';
 import { Sighting } from '../core/sighting';
 import { Colony, type Skirl } from './skirl';
@@ -43,6 +43,8 @@ export interface LandSenses
   indoors(): boolean;
   /** Something struck the explorer from there, and that is how. */
   struck: SeaSenses['struck'];
+  /** The water beside the land, whose walls stand on both sides of the tide line. */
+  readonly sea?: Land['sea'];
 }
 
 type Grown = CreatureDefinition & { readonly habit: LandHabit };
@@ -117,6 +119,8 @@ export class LivingLand implements GameSystem {
   /** Whether something stands on each half metre of ground, and until when that is trusted. */
   private readonly cells = new Map<number, number>();
   private round: Round | null = null;
+  /** Ground that three long legs find room on. */
+  private readonly room = walks({ floor: (x, z, below) => this.land.floor(x, z, below) }, 1.3, 2.4);
   private noise = 0;
   private fresh = true;
   private printed = false;
@@ -143,6 +147,7 @@ export class LivingLand implements GameSystem {
 
   constructor(private readonly senses: LandSenses) {
     this.around = new Surroundings(senses, this.visitor, false);
+    if (senses.sea?.familiars) senses.sea.familiars.ashore = this.visitor;
     this.land = {
       visitor: this.visitor,
       around: this.around,
@@ -158,6 +163,7 @@ export class LivingLand implements GameSystem {
       pulse: 0,
       still: false,
       overhead: this.overhead,
+      ...(senses.sea && { sea: senses.sea }),
       floor: (x, z, below) => this.services?.world.heightAt(x, z, below) ?? null,
       clear: (x, z, below) => this.clear(x, z, below),
       stir: (kind, at, push, size, life) => this.motes?.stir(kind, at, push, size, life),
@@ -221,7 +227,12 @@ export class LivingLand implements GameSystem {
     if (habit === 'wades') {
       if (!round) throw new Error(`${one.id} has nowhere to walk`);
       this.round = new Round(round);
-      for (let i = 0; i < total; i++) this.stilts.push(new Stilt(this.round, i));
+      const familiar = this.senses.sea?.familiars?.of(habit, round[0] ?? [0, 0, 0]);
+      for (let i = 0; i < total; i++) {
+        const stilt = new Stilt(this.round, i);
+        if (familiar) stilt.manners.familiar = familiar;
+        this.stilts.push(stilt);
+      }
       for (let i = 0; i < LEGS; i++) this.herds.get(habit)?.extra(`foot${String(i)}`);
     }
     if (habit === 'comes_with_rain')
@@ -652,6 +663,7 @@ export class LivingLand implements GameSystem {
   private wade(dt: number): void {
     const { stilts, land, eye, marks, motes } = this;
     const herd = this.herds.get('wades');
+    if (land.sea) this.round?.heed(land.sea.walls, this.room, dt);
     let shown = 0;
     for (const [who, one] of stilts.entries()) {
       const off = flat(one.position, eye);
@@ -753,6 +765,8 @@ export class LivingLand implements GameSystem {
         )
           return;
         patch.each = rainbacks(ground, i * 2.1 + 0.5, land);
+        const familiar = land.sea?.familiars?.of('comes_with_rain', at);
+        if (familiar) for (const one of patch.each) one.manners.familiar = familiar;
         if (this.services && patch.each.length)
           patch.lines = new Lines(
             this.services.render,
@@ -770,6 +784,8 @@ export class LivingLand implements GameSystem {
       for (const [who, one] of patch.each.entries()) {
         one.update(land, dt);
         const { position, heading } = one.walker;
+        // Nobody can move a stone that somebody has built on.
+        if (land.sea?.walls.covers(position, 0.15, 0.05)) continue;
         if (one.cry && flat(position, eye) < 12)
           this.sing(`rainback_${one.cry}`, position, 45, { who, size: one.size / 1.05 });
         herd?.put(

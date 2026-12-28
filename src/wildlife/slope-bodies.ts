@@ -1,7 +1,7 @@
 import type { BufferGeometry } from 'three';
 import type { CreatureHabit } from '../contracts';
 import { bent, HORN, legs, limbed, thin, tread } from './deep-bodies';
-import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
+import { bump, dye, Flesh, flowing, rounded, soft, type Ring } from './flesh';
 import type { Look } from './herd';
 import type { Frame } from './skin';
 
@@ -12,7 +12,7 @@ export type SlopeHabit = Extract<
 >;
 
 type Triple = readonly [number, number, number];
-const { cos, exp, max, min, PI, sin, sqrt } = Math;
+const { abs, cos, exp, max, PI, sin, sqrt } = Math;
 const TURN = PI * 2;
 const ring = (z: number, half: number, low: number, high: number, square = 2): Ring => ({
   ...{ z, half, low, high, square },
@@ -38,9 +38,9 @@ function trudge(): BufferGeometry {
       ring(-0.52, 0.21, 0.23, 0.52),
       ring(-0.58, 0.06, 0.32, 0.42),
     ],
-    0.086,
+    0.046,
   );
-  const flesh = new Flesh().loft(rings, 20, (x, y, z, around) => {
+  const flesh = new Flesh().loft(rings, 32, (x, y, z, around) => {
     // Seven years of shell, each a band with a paler edge to it.
     const year = (z + 0.62 + 0.03 * sin(x * 9)) * 6.2;
     const edge = exp(-(((((year % 1) + 1) % 1) - 0.06) ** 2) / 0.012);
@@ -58,7 +58,7 @@ function trudge(): BufferGeometry {
     flesh.knob(
       [cos(a) * wide * 1.02, 0.48 + 0.33 * sin(a) * (1 - 0.7 * z * z), z],
       [size * 1.3, size, size * 1.3],
-      ...([0x8d8468, 0xe3d8b8, 0, 5, 0.2] as const),
+      ...([0x8d8468, 0xe3d8b8, 0, 12, 0.16] as const),
     );
   }
   // A small head that it carries low.
@@ -82,29 +82,36 @@ function trudge(): BufferGeometry {
   // Two arms that reach for the tail in front, and meet round it.
   for (const side of [-1, 1])
     flesh.tube(
-      bent([side * 0.1, 0.25, 0.7], [side * 0.26, 0.5, 0.92], [side * 0.03, 0.7, 1.02], 10),
-      (t) => 0.021 * (1 - 0.4 * t) + 0.012 * bump(t, 0.95, 0.06),
-      ...[6, HORN],
+      bent([side * 0.1, 0.25, 0.7], [side * 0.26, 0.5, 0.92], [side * 0.03, 0.7, 1.02], 30),
+      // Drawn thin, with a soft pad at the end.
+      (t) => (0.021 * (1 - 0.5 * t) + 0.013 * bump(t, 0.94, 0.05)) * rounded(t, 0.93) + 0.0005,
+      ...[10, HORN],
       (t) => [dye(0x9a705a, 0xe0c6a0, soft(t, 0.75, 1)), 0.1 * soft(t, 0.8, 1)],
+      { crowd: 1.8 },
     );
   // The tail stands up behind it, with the lamp hung from the end.
-  const tail = bent([0, 0.38, -0.5], [0, 0.98, -0.72], [0, TAIL.high + 0.08, -TAIL.back], 11);
+  const tail = bent([0, 0.38, -0.5], [0, 0.98, -0.72], [0, TAIL.high + 0.08, -TAIL.back], 24);
   flesh.tube(
     tail,
     (t) => 0.034 * (1 - 0.62 * t),
-    ...[6, HORN],
+    ...[10, HORN],
     (t) => [dye(0x6d5a4a, 0xd8b088, t), 0.25 * t ** 3],
   );
   flesh.grows(0);
   flesh.patch(
-    7,
-    10,
+    16,
+    30,
     (u, v) => {
       const a = -v * TURN;
-      const out = 0.088 * sin(PI * min(1, u * 0.97 + 0.02)) ** 0.7 * (1 + 0.06 * cos(5 * a));
-      return [cos(a) * out, TAIL.high + 0.085 - 0.19 * u, -TAIL.back + sin(a) * out];
+      // Five soft lobes, gathered at the stalk like the segments of a fruit.
+      const out = 0.092 * sin(PI * u) ** 0.85 * (1 + 0.07 * cos(5 * a));
+      const y = TAIL.high + 0.085 - 0.19 * (0.5 - 0.5 * cos(PI * u));
+      return [cos(a) * out, y, -TAIL.back + sin(a) * out];
     },
-    (u) => [dye(0xffe0a4, 0xffc070, u), 1],
+    (u, v) => {
+      const seam = soft(cos(5 * v * TURN), -0.4, -1);
+      return [dye(dye(0xffe0a4, 0xffc070, u), 0xb87a3c, 0.6 * seam), 1 - 0.35 * seam];
+    },
     { closed: true, limb: () => [0, HORN] },
   );
   flesh.grows(0.05);
@@ -127,8 +134,8 @@ function trudge(): BufferGeometry {
 /** One small bell of a chain: the light in it, the cord on to the next, and four long threads. */
 function link(): BufferGeometry {
   const flesh = new Flesh().patch(
-    8,
-    18,
+    14,
+    48,
     (u, v) => {
       const a = -v * TURN;
       const lip = 1 + 0.16 * cos(6 * a) * u ** 5;
@@ -143,26 +150,28 @@ function link(): BufferGeometry {
   );
   // The light itself hangs out of the mouth of it.
   flesh.patch(
-    6,
-    8,
+    12,
+    16,
     (u, v) => {
       const a = -v * TURN;
-      const out = 0.062 * sin(PI * min(1, 0.03 + u * 0.95)) ** 0.8;
-      return [cos(a) * out, -0.06 - 0.17 * u, sin(a) * out];
+      const out = 0.062 * sin(PI * u) ** 0.9 * (1 + 0.12 * cos(PI * u));
+      return [cos(a) * out, -0.06 - 0.17 * (0.5 - 0.5 * cos(PI * u)), sin(a) * out];
     },
     () => [0xfff1cf, 1.7],
     { closed: true },
   );
-  // One cord through all of them.
+  // One cord through all of them. It sags from bell to bell, and is knotted halfway.
   flesh.tube(
-    Array.from({ length: 5 }, (_, i): Triple => [
-      0,
-      0.1 + 0.03 * sin((i / 4) * PI),
-      0.45 - 0.225 * i,
-    ]),
-    () => 0.012,
-    ...[4, 0],
-    () => [0xcfe4e6, 0.35],
+    Array.from({ length: 41 }, (_, i): Triple => {
+      const z = 0.46 * (1 - i / 20);
+      return [0, 0.085 + 0.042 * cos((z / 0.45) * PI * 0.5) ** 2, z];
+    }),
+    (t) => {
+      const out = abs(2 * t - 1);
+      return (0.007 + 0.011 * bump(out, 0.965, 0.035)) * rounded(out, 0.95) + 0.0004;
+    },
+    ...[8, 0],
+    (t) => [0xcfe4e6, 0.35 + 0.5 * soft(abs(2 * t - 1), 0.92, 0.97)],
   );
   for (let n = 0; n < 4; n++) {
     const a = n * 1.62 + 0.4;
@@ -173,7 +182,7 @@ function link(): BufferGeometry {
         return [cos(a) * 0.09 * (1 + t), -0.06 - long * t, sin(a) * 0.09 * (1 + t)];
       }),
       (t) => 0.0085 * (1 - 0.6 * t),
-      ...[3, n + 1],
+      ...[5, n + 1],
       (t) => [dye(0xf2d8e2, 0xd97a96, t), 0.18 + 0.5 * (0.5 + 0.5 * sin(t * 46)) ** 3],
     );
   }
@@ -307,32 +316,11 @@ function turncoat(): BufferGeometry {
         const across = side * (0.028 + 0.01 * (i % 2));
         const [r, zz] = [out - cos(lean) * in_, z - sin(lean) * in_];
         const at: Triple = [cos(a) * r - sin(a) * across, sin(a) * r + cos(a) * across, zz];
-        bud(flesh, at, 0.0165 - 0.0007 * i, 0xbfeaff, 2.6, [s / long, a + 20]);
+        const size = 0.0165 - 0.0007 * i;
+        flesh.bead(at, [size, size * 1.25], () => [0xbfeaff, 2.6], [s / long, a + 20], 4, 7);
       }
   }
   return flesh.build();
-}
-
-/** The least that still looks round: four sides and two points. */
-function bud(
-  flesh: Flesh,
-  [x, y, z]: Triple,
-  r: number,
-  tint: number,
-  glow: number,
-  limb: readonly [number, number],
-): void {
-  flesh.patch(
-    2,
-    4,
-    (u, v) => {
-      const a = -v * TURN;
-      const out = r * sin(PI * u) + 1e-4;
-      return [x + cos(a) * out, y + r * 1.25 * cos(PI * u), z + sin(a) * out];
-    },
-    () => [tint, glow],
-    { closed: true, limb: () => limb },
-  );
 }
 
 /**
@@ -387,16 +375,25 @@ const cloak: Frame = {
 // --------------------------------------------------------------------------------- The hangfire
 
 /** Seven threads out of one soft foot on the roof, with drops of light all the way down. */
-function clump(): BufferGeometry {
+function clump(fine = true): BufferGeometry {
   const flesh = new Flesh().patch(
-    4,
-    9,
+    fine ? 12 : 4,
+    fine ? 42 : 14,
     (u, v) => {
       const a = v * TURN;
-      const out = 0.2 * sin(PI * 0.5 * u) * (1 + 0.16 * sin(3 * a + 1));
-      return [cos(a) * out, 0.05 - 0.13 * cos(PI * 0.5 * u), sin(a) * out];
+      // It spreads out over the roof in soft lobes, and has a swelling where each thread leaves it.
+      const spread = 1 + 0.13 * sin(3 * a + 1) + 0.07 * sin(5 * a) + 0.05 * u ** 4 * sin(11 * a);
+      const out = 0.21 * sin(PI * 0.5 * u) ** 0.9 * spread;
+      const lump = 0.012 * sin(PI * u) * sin(4 * a + 6 * u) * sin(9 * u);
+      return [cos(a) * out, 0.055 - 0.13 * cos(PI * 0.5 * u) ** 1.3 + lump, sin(a) * out];
     },
-    (u) => [dye(0x7a86a0, 0x39415a, u), 0.12 * (1 - u)],
+    (u, v) => {
+      const fleck = soft(sin(v * TURN * 9 + u * 7) * sin(u * 17), 0.35, 0.9);
+      return [
+        dye(dye(0x7a86a0, 0x39415a, u), 0x9fc4d8, 0.6 * fleck),
+        0.12 * (1 - u) + 0.25 * fleck,
+      ];
+    },
     { closed: true },
   );
   for (let n = 0; n < 7; n++) {
@@ -408,14 +405,22 @@ function clump(): BufferGeometry {
     flesh.tube(
       Array.from({ length: 9 }, (_, i): Triple => [x, -0.05 - (long * i) / 8, z]),
       () => 0.0035,
-      ...[3, phase],
+      ...[fine ? 5 : 3, phase],
       () => [0xa8c4d8, 0.12],
     );
     const drops = Math.round(long * 3.6);
     for (let i = 0; i < drops; i++) {
       const t = (i + 0.6 + 0.35 * own(n * 7 + i)) / (drops + 0.4);
       const size = 0.013 + 0.011 * own(n * 3 + i * 1.3) + 0.012 * bump(t, 1, 0.12);
-      bud(flesh, [x, -0.05 - long * t, z], size, 0xd6f6ff, 1.5, [t, phase]);
+      // Fuller below than above, the way a drop hangs.
+      const y = -0.05 - long * t;
+      flesh.bead(
+        [x, y, z],
+        [size, size * 1.3],
+        () => [0xd6f6ff, 1.5],
+        [t, phase],
+        ...(fine ? [6, 9] : [3, 5]),
+      );
     }
   }
   return flesh.build();
@@ -464,7 +469,8 @@ export const slopeLooks: Readonly<Record<SlopeHabit, Look>> = {
   },
   hangs_lit: {
     name: 'slope-hangfire',
-    body: clump,
+    body: () => clump(),
+    far: { body: () => clump(false), from: 8 },
     hide: { name: 'hangfire', frame: dangle, marks: 20, depth: 0.1, glow: 0xb4ecff },
   },
 };

@@ -338,7 +338,7 @@ export class SlopeLife implements GameSystem {
         sighting?.consider([at[0], at[1] - 0.8 * size, at[2]], 0.4, 0);
       }
     }
-    herd?.show(shown);
+    herd?.show(shown, cast.eye);
   }
 
   dispose(): void {

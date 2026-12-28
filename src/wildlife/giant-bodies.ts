@@ -641,18 +641,106 @@ function cleftjaw(): BufferGeometry {
 
 /** Stones round the mouth of its hole, and what is left of its meals. */
 function burrow(): BufferGeometry {
-  const flesh = new Flesh();
-  for (let i = 0; i < 22; i++) {
-    const a = i * 2.399;
-    const out = 0.42 + 0.62 * ((i * 0.618) % 1);
-    const size = 0.1 + 0.17 * abs(sin(i * 5.3));
-    const shell = i % 5 === 0;
-    flesh.knob(
-      [cos(a) * out, size * 0.15 - 0.03, sin(a) * out],
-      [size * (shell ? 0.8 : 1.2), size * (shell ? 0.5 : 0.9), size],
-      shell ? 0xb8a88c : 0x4b4640,
-      shell ? 0xe9dcc2 : 0x716a5e,
-      ...([0, 8] as const),
+  // A low bank, thrown up and slumped again, that goes on under the bed on both of its sides.
+  const bank = (a: number) => 0.62 + 0.05 * sin(2 * a + 0.8) + 0.035 * sin(5 * a);
+  const heap = (a: number) => 0.13 + 0.035 * sin(3 * a + 2) + 0.025 * sin(4 * a + 0.4);
+  const high = (r: number, a: number): number => {
+    const off = r - bank(a);
+    const slope = off < 0 ? exp(-((off / 0.13) ** 2)) : exp(-((off / 0.26) ** 2));
+    const lumps = 0.018 * sin(r * 21 + 3 * sin(a * 3)) * sin(a * 13 + r * 7);
+    return (
+      heap(a) * slope +
+      lumps * soft(slope, 0.05, 0.5) -
+      0.05 -
+      0.2 * soft(r, 0.42, 0.3) -
+      0.3 * soft(r, 0.98, 1.24)
+    );
+  };
+  const flesh = new Flesh().patch(
+    18,
+    56,
+    (u, v) => {
+      const a = v * TURN;
+      const r = 0.3 + 0.92 * u;
+      return [sin(a) * r, high(r, a), cos(a) * r];
+    },
+    (u, v) => {
+      const a = v * TURN;
+      const r = 0.3 + 0.92 * u;
+      const wet = soft(r, bank(a) + 0.02, bank(a) - 0.16);
+      const grit = 0.5 + 0.5 * sin(r * 47 + 2 * sin(a * 9)) * sin(a * 31);
+      return [dye(dye(0x7b7263, 0x9a8f7a, grit * 0.6), 0x2e2a28, 0.85 * wet)];
+    },
+    { closed: true },
+  );
+  flesh.grows(0.03);
+  /** A stone that the sea has rounded. The bank lies up against the foot of it. */
+  const stone = (a: number, r: number, size: number, own: number) => {
+    const [x, y, z] = [sin(a) * r, high(r, a) + size * 0.16, cos(a) * r];
+    const turn = own * 2.4;
+    const [c, s] = [cos(turn), sin(turn)];
+    flesh.patch(
+      9,
+      14,
+      (u, v) => {
+        const [off, round] = [u * PI, -v * TURN];
+        const lump =
+          1 +
+          0.1 * sin(2 * round + own) * sin(off) +
+          0.07 * sin(3 * round - own * 2) * sin(off) ** 2 +
+          0.08 * cos(2 * off + own);
+        const p = cos(round) * sin(off) * lump * size * 1.25;
+        const q = sin(round) * sin(off) * lump * size * 0.92;
+        return [x + p * c - q * s, y + cos(off) * lump * size * 0.68, z + p * s + q * c];
+      },
+      (u) => [
+        dye(
+          dye(0x57514a, [0x7d766a, 0x6c6a66, 0x857560][Math.round(own) % 3] ?? 0x7d766a, 1 - u),
+          0xa39b88,
+          0.4 * soft(u, 0.4, 0.05),
+        ),
+      ],
+      { closed: true },
+    );
+  };
+  for (let i = 0; i < 17; i++) {
+    // The big ones lie apart, and the small ones have gathered against them.
+    const big = i % 4 === 0;
+    const a = i * 1.507 + 0.22 * sin(i * 5.1);
+    const r = bank(a) + (big ? 0.03 : -0.02 + 0.3 * ((i * 0.618) % 1));
+    stone(a, r, big ? 0.115 + 0.035 * sin(i * 2.3) : 0.035 + 0.03 * abs(sin(i * 3.3)), i + 0.5);
+  }
+  // Half shells, dropped where they were emptied. Each is a shallow bowl with ribs.
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.399 + 0.9;
+    const r = bank(a) + 0.02 + 0.3 * ((i * 0.38) % 1);
+    const size = 0.05 + 0.026 * abs(sin(i * 4.3));
+    const [x, y, z] = [sin(a) * r, high(r, a), cos(a) * r];
+    const [tip, turn] = [0.5 * sin(i * 3.7), i * 1.9];
+    flesh.patch(
+      8,
+      22,
+      (u, v) => {
+        const round = -v * TURN;
+        // Over the outside from the top to the lip, and back in under it.
+        const out = u < 0.7 ? sin((u / 0.7) * PI * 0.5) : 1 - 0.55 * ((u - 0.7) / 0.3);
+        const up = u < 0.7 ? cos((u / 0.7) * PI * 0.5) ** 0.8 : 0.12 * ((u - 0.7) / 0.3);
+        const rib = 1 + 0.045 * cos(round * 11) * soft(out, 0.3, 1);
+        const p = cos(round) * out * rib * size;
+        const q = (sin(round) * out * rib * 0.82 - 0.24 * (1 - out)) * size;
+        const h = up * size * 0.5;
+        return [
+          x + p * cos(turn) - q * sin(turn),
+          y + h + tip * p * 0.6 + size * 0.05,
+          z + p * sin(turn) + q * cos(turn),
+        ];
+      },
+      (u, v) => {
+        const years = 0.5 + 0.5 * sin(u * 38);
+        const rib = 0.5 + 0.5 * cos(v * TURN * 11);
+        return [dye(dye(0xcdbd9f, 0xa58d78, 0.7 * years), 0xece2cc, 0.6 * rib)];
+      },
+      { closed: true },
     );
   }
   return flesh.build();

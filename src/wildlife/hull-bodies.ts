@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three';
-import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
+import { bump, dye, Flesh, flowing, rounded, soft, threaded, type Ring } from './flesh';
 import type { Look } from './herd';
+import { rasp } from './rasp-body';
 import { spine, wings, type Frame } from './skin';
 
 const ring = (z: number, half: number, low: number, high: number, square = 2): Ring => ({
@@ -51,6 +52,7 @@ function sidler(): BufferGeometry {
   const flesh = new Flesh().loft(
     flowing(
       [
+        ring(0.418, 0.002, 0.004, 0.012),
         ring(0.4, 0.05, -0.03, 0.05),
         ring(0.37, 0.12, -0.065, 0.1),
         ring(0.28, 0.17, -0.085, 0.15),
@@ -61,9 +63,9 @@ function sidler(): BufferGeometry {
         ring(-0.58, 0.022, -0.014, 0.026),
         ring(-0.7, 0.006, -0.004, 0.006),
       ],
-      0.07,
+      0.038,
     ),
-    22,
+    30,
     (_x, _y, z, around) => {
       // Two pale stripes from its eyes to its tail. They light up when something interests it.
       const stripe = bump(around, 0.88, 0.07) * soft(z, 0.26, 0.16) * soft(z, -0.62, -0.3);
@@ -106,15 +108,20 @@ function sidler(): BufferGeometry {
   // Two soft feelers, for whatever it cannot see into.
   for (const side of [-1, 1])
     flesh.tube(
-      [
-        [side * 0.05, -0.03, 0.36],
-        [side * 0.07, -0.07, 0.46],
-        [side * 0.09, -0.09, 0.56],
-        [side * 0.1, -0.09, 0.66],
-      ],
-      (t) => 0.012 * (1 - t) + 0.004 + (t > 0.9 ? 0.008 : 0),
-      ...[6, FEELER + side],
-      (t) => (t > 0.8 ? [0xffe2b0, 1.4] : [0x7fa39a, 0.1]),
+      threaded(
+        [
+          [side * 0.05, -0.03, 0.36],
+          [side * 0.07, -0.07, 0.46],
+          [side * 0.09, -0.09, 0.56],
+          [side * 0.1, -0.086, 0.66],
+        ],
+        9,
+      ),
+      // A soft round bead at the end of each.
+      (t) => (0.012 * (1 - t) + 0.004 + 0.0095 * bump(t, 0.93, 0.05)) * rounded(t, 0.93) + 0.0004,
+      ...[10, FEELER + side],
+      (t) => [dye(0x7fa39a, 0xffe2b0, soft(t, 0.78, 0.9)), 0.1 + 1.3 * soft(t, 0.8, 0.9)],
+      { crowd: 1.6 },
     );
   return flesh.build();
 }
@@ -148,59 +155,6 @@ const cling: Frame = {
     transformed = skinMid + skinTurned(transformed - vec3(0.0, 0.0, skinMid.z));
   `,
 };
-
-/** Grates at plating: a ridged iron-coloured shell 62 cm long, with a file underneath. */
-function rasp(): BufferGeometry {
-  const flesh = new Flesh().loft(
-    [
-      ring(0.27, 0.05, -0.02, 0.03),
-      ring(0.24, 0.12, -0.035, 0.07),
-      ring(0.16, 0.17, -0.045, 0.115),
-      ring(0.04, 0.185, -0.05, 0.135),
-      ring(-0.08, 0.16, -0.045, 0.115),
-      ring(-0.18, 0.1, -0.035, 0.075),
-      ring(-0.27, 0.045, -0.02, 0.04),
-      ring(-0.35, 0.01, -0.005, 0.012),
-    ],
-    16,
-    (_x, _y, z, around) => {
-      // The file: pale teeth in rows, across the underside.
-      if (around < -0.4) return [Math.sin(z * 120) > 0 ? 0xc9b69a : 0x4a3230, 0.05];
-      const seam = Math.abs(Math.sin(z * 26)) < 0.2;
-      if (seam) return [0x1c1418, 0.95];
-      return [dye(0x4b3a3a, 0x6b4a3e, soft(around, 0.3, 0.8))];
-    },
-  );
-  for (let i = 0; i < 7; i++) {
-    const z = 0.19 - i * 0.065;
-    const size = 0.028 * (1 - Math.abs(i - 2.5) / 6);
-    flesh.knob(
-      [0, 0.125 - 0.7 * (z - 0.04) ** 2 * 2, z],
-      [size, size * 1.4, size],
-      0x3a2a2a,
-      0xa68062,
-    );
-  }
-  let limb = 1;
-  for (const z of [0.16, 0.02, -0.12])
-    for (const side of [-1, 1])
-      flesh.tube(
-        [
-          [side * 0.13, -0.01, z],
-          [side * 0.23, 0.035, z + 0.02],
-          [side * 0.29, 0.0, z + 0.03],
-          [side * 0.3, -0.075, z + 0.02],
-          [side * 0.265, -0.1, z + 0.005],
-        ],
-        (t) => 0.021 * (1 - t) + 0.004,
-        ...[6, limb++],
-        (t) => (t > 0.7 ? [0xd9c3a0, 0.2] : [0x5d4540, 0.05]),
-      );
-  // It has no eyes to speak of. Two pits feel the hum of a motor instead.
-  for (const side of [-1, 1])
-    flesh.knob([side * 0.07, 0.035, 0.245], [0.026, 0.024, 0.02], 0x0c0708, 0x2a1618, 0.5, 8);
-  return flesh.build();
-}
 
 export const hullLooks: Readonly<Record<'visits_hulls' | 'gnaws_hulls', Look>> = {
   visits_hulls: {

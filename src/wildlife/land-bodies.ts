@@ -1,6 +1,6 @@
 import { DoubleSide, type BufferGeometry, type MeshStandardMaterial } from 'three';
 import { bulwark, lumber } from './bulwark-body';
-import { Flesh, type Ring } from './flesh';
+import { bump, dye, Flesh, flowing, rounded, smooth, soft, type Ring } from './flesh';
 import type { Look } from './herd';
 import type { LandHabit } from './land';
 import { ringerLook } from './ringer-body';
@@ -91,43 +91,110 @@ const curve = (a: Triple, bend: Triple, b: Triple, steps: number): Triple[] =>
 function skirl(): BufferGeometry {
   const sand = 0xb99463;
   const flesh = new Flesh().loft(
-    [
-      ring(0.204, 0.01, 0.112, 0.128),
-      ring(0.194, 0.024, 0.101, 0.14),
-      ring(0.172, 0.034, 0.093, 0.152),
-      ring(0.142, 0.036, 0.09, 0.157),
-      ring(0.11, 0.029, 0.09, 0.148),
-      ring(0.072, 0.033, 0.077, 0.143),
-      ring(0.022, 0.048, 0.06, 0.149),
-      ring(-0.035, 0.057, 0.05, 0.151),
-      ring(-0.085, 0.049, 0.058, 0.141),
-      ring(-0.13, 0.029, 0.077, 0.124),
-      ring(-0.165, 0.019, 0.087, 0.116),
-      ring(-0.2, 0.0145, 0.092, 0.113),
-      ring(-0.24, 0.0115, 0.096, 0.112),
-      ring(-0.3, 0.007, 0.1, 0.11),
-      ring(-0.36, 0.003, 0.103, 0.108),
-    ],
-    16,
-    (_x, _y, z, around) => {
-      // One dark band goes right round the front of its head, and it sees with all of that.
-      if (z > 0.16 && around > -0.05 && around < 0.84) return [0x0b0910];
-      if (around < -0.5) return [0xe6d6b0];
-      if (z < -0.15) return [z < -0.3 ? 0x2c2128 : Math.sin(z * 95) > 0 ? 0x5d4332 : 0xa27d54];
-      if (around < 0) return [0xcbb081];
-      return [z < 0.1 && z > -0.12 && around > 0.55 ? 0x7a563a : sand];
+    flowing(
+      [
+        ring(0.206, 0.001, 0.118, 0.12),
+        ring(0.203, 0.012, 0.109, 0.13),
+        ring(0.194, 0.024, 0.101, 0.14),
+        ring(0.172, 0.034, 0.093, 0.152),
+        ring(0.142, 0.036, 0.09, 0.157),
+        ring(0.11, 0.029, 0.09, 0.148),
+        ring(0.072, 0.033, 0.077, 0.143),
+        ring(0.022, 0.048, 0.06, 0.149),
+        ring(-0.035, 0.057, 0.05, 0.151),
+        ring(-0.085, 0.049, 0.058, 0.141),
+        ring(-0.13, 0.029, 0.077, 0.124),
+        ring(-0.165, 0.019, 0.087, 0.116),
+        ring(-0.2, 0.0145, 0.092, 0.113),
+        ring(-0.24, 0.0115, 0.096, 0.112),
+        ring(-0.3, 0.007, 0.1, 0.11),
+        ring(-0.36, 0.001, 0.105, 0.107),
+      ],
+      0.0125,
+    ),
+    22,
+    (x, y, z, around) => {
+      const belly = dye(sand, 0xe6d6b0, soft(-around, 0.1, 0.55));
+      const saddle = soft(z, -0.13, -0.08) * soft(z, 0.12, 0.06) * soft(around, 0.4, 0.75);
+      const back = dye(belly, 0x7a563a, 0.8 * saddle);
+      // Bars across its sides, that go on as rings round its tail.
+      const bars = soft(Math.sin(z * 95 + 3 * around), 0.1, 0.8);
+      const flank = 0.35 * bars * bump(around, 0.25, 0.4) * soft(z, 0.09, 0.03);
+      const tail = soft(z, -0.12, -0.18);
+      const ringed = dye(dye(back, 0x7a563a, flank), dye(0xa27d54, 0x5d4332, bars), tail);
+      const mouth = bump(y, 0.1105 + 9 * x * x, 0.0018) * soft(z, 0.176, 0.19);
+      return [dye(dye(ringed, 0x2c2128, soft(z, -0.28, -0.33)), 0x4a3024, 0.9 * mouth)];
+    },
+  );
+  // One dark band goes right round the front of its head, and it sees with all of that.
+  flesh.patch(
+    10,
+    34,
+    (u, v) => {
+      const [turn, off] = [(0.5 - v) * 4.1, u * Math.PI];
+      const end = Math.sqrt(Math.max(0, 1 - Math.abs(2 * v - 1) ** 5));
+      const out = 1 + 0.13 * Math.sin(off) * end - 0.09 * (1 - end) + 0.03 * u;
+      return [
+        -Math.sin(turn) * 0.0338 * out,
+        0.1255 + 0.0115 * Math.cos(off) * end + 0.004 * Math.cos(turn),
+        0.166 + Math.cos(turn) * 0.0365 * out * (1 - 0.1 * Math.abs(Math.cos(off))),
+      ];
+    },
+    (u, v) => {
+      const lid = Math.max(
+        soft(Math.abs(u - 0.5), 0.36, 0.48),
+        soft(Math.abs(v - 0.5), 0.45, 0.49),
+      );
+      // A row of facets, each with a little of the sky in it.
+      const facet = bump(u, 0.36, 0.09) * soft(Math.cos(v * Math.PI * 34), 0.2, 0.9);
+      return [dye(dye(0x0b0910, 0x51607a, 0.7 * facet), 0x5e3f2c, lid)];
     },
   );
   // Plates down its back, each one over the edge of the next.
   for (const [z, top, size] of [
-    [0.062, 0.143, 0.024],
-    [0.026, 0.149, 0.032],
-    [-0.012, 0.152, 0.037],
-    [-0.05, 0.149, 0.035],
-    [-0.086, 0.141, 0.027],
+    [-0.09, 0.14, 0.026],
+    [-0.053, 0.149, 0.035],
+    [-0.014, 0.1525, 0.038],
+    [0.026, 0.15, 0.033],
+    [0.062, 0.144, 0.025],
   ] as const)
-    flesh.knob([0, top - 0.004, z], [size, 0.012, 0.027], 0x5e3f2c, 0x9a7047, 0, 10);
-  const skin = (t: number): readonly [number] => [t > 0.8 ? 0x3a2a24 : t > 0.45 ? 0x8a6643 : sand];
+    flesh.patch(
+      6,
+      26,
+      (u, v) => {
+        const a = -v * TURN;
+        // Round in front, and drawn out to a blunt point behind.
+        const long = 0.0235 * (1 + 0.38 * Math.max(0, -Math.sin(a)) ** 3);
+        const [x, on] = [Math.cos(a) * size * u, Math.sin(a) * long * u];
+        const edge = u > 0.999 ? 0.006 : 0;
+        return [
+          x,
+          top +
+            0.0075 * (1 - u ** 3) +
+            0.004 * bump(x, 0, 0.006) * (1 - u) -
+            0.1 * on -
+            7.5 * x * x -
+            edge,
+          z + on,
+        ];
+      },
+      (u, v) => {
+        const years = 0.5 + 0.5 * Math.sin(u * 24);
+        const horn = dye(0x9a7047, 0x7c5637, 0.6 * years);
+        return [
+          dye(
+            dye(horn, 0xc9a06c, 0.7 * bump(Math.cos(v * TURN), 0, 0.2)),
+            0x4d3223,
+            soft(u, 0.8, 1),
+          ),
+        ];
+      },
+      { closed: true },
+    );
+  flesh.grows(0.008);
+  const skin = (t: number): readonly [number] => [
+    dye(dye(sand, 0x8a6643, soft(t, 0.3, 0.55)), 0x3a2a24, soft(t, 0.68, 0.85)),
+  ];
   for (const side of [-1, 1]) {
     // A heavy thigh, a shin that goes back, and a long foot.
     flesh.tube(
@@ -163,6 +230,7 @@ function skirl(): BufferGeometry {
     skin,
   );
   // The crest: seven thin blades that open like a hand.
+  flesh.grows(0);
   for (let i = -3; i <= 3; i++) {
     const lean = i * 0.27;
     const long = 0.112 - 0.006 * i * i;
@@ -270,43 +338,62 @@ function stilt(): BufferGeometry {
   const slate = 0x3a4c53;
   // Three shells, one under another, each with a ring of lamps under its lip.
   const flesh = new Flesh().turned(
-    [
-      [0.3, 0],
-      [0.292, 0.03],
-      [0.262, 0.056],
-      [0.235, 0.064],
-      [0.215, 0.1],
-      [0.18, 0.158],
-      [0.158, 0.172],
-      [0.142, 0.166],
-      [0.132, 0.14],
-      [0.115, 0.17],
-      [0.08, 0.235],
-      [0.058, 0.25],
-      [0.04, 0.243],
-      [0.03, 0.212],
-      [0.01, 0.25],
-      [-0.03, 0.315],
-      [-0.056, 0.328],
-      [-0.076, 0.318],
-      [-0.09, 0.27],
-      [-0.125, 0.17],
-      [-0.16, 0.08],
-      [-0.17, 0],
-    ],
-    36,
+    smooth(
+      [
+        [0.3, 0],
+        [0.292, 0.03],
+        [0.262, 0.056],
+        [0.235, 0.064],
+        [0.215, 0.1],
+        [0.18, 0.158],
+        [0.158, 0.172],
+        [0.142, 0.166],
+        [0.132, 0.14],
+        [0.115, 0.17],
+        [0.08, 0.235],
+        [0.058, 0.25],
+        [0.04, 0.243],
+        [0.03, 0.212],
+        [0.01, 0.25],
+        [-0.03, 0.315],
+        [-0.056, 0.328],
+        [-0.076, 0.318],
+        [-0.09, 0.27],
+        [-0.125, 0.17],
+        [-0.16, 0.08],
+        [-0.17, 0],
+      ],
+      0.011,
+    ),
+    72,
     (x, y, z, around) => {
-      if (y > 0.24) return [0xb9cfc6, 0.2];
-      if (y < -0.08) return [0xc9a98c];
-      const lip = [0.142, 0.04, -0.076].some((at) => Math.abs(y - at) < 0.007);
-      const lamp = lip && Math.cos(around * Math.PI * 18) > 0;
-      const tuck = [0.132, 0.03, -0.09].some((at) => Math.abs(y - at) < 0.005);
-      if (tuck) return [0x1a2226, 0.35];
-      const streak = Math.sin(around * Math.PI * 24 + Math.hypot(x, z) * 30);
-      return [lip ? 0xa8b8ac : streak > 0.55 ? 0x5f767a : slate, lamp ? 1.7 : 0];
+      // Rays run down from the top, and each lip is worn pale.
+      const lip = Math.max(...[0.15, 0.047, -0.07].map((at) => bump(y, at, 0.011)));
+      const tuck = Math.max(...[0.131, 0.03].map((at) => bump(y, at, 0.007)));
+      const streak = soft(Math.sin(around * Math.PI * 24 + Math.hypot(x, z) * 30), 0.2, 0.9);
+      const shell = dye(dye(slate, 0x6a8388, 0.8 * streak), 0xa8b8ac, 0.85 * lip);
+      const top = dye(shell, 0xb9cfc6, soft(y, 0.225, 0.25));
+      const under = soft(y, -0.08, -0.095);
+      return [
+        dye(dye(top, 0x1a2226, 0.8 * tuck * (1 - under)), 0xc9a98c, under),
+        0.2 * soft(y, 0.23, 0.26) + 0.3 * tuck * (1 - under),
+      ];
     },
     { lobes: 3, depth: 0.09 },
   );
+  // Under each lip hangs a ring of lamps.
+  for (const [y, half, many] of [
+    [0.142, 0.16, 15],
+    [0.036, 0.236, 21],
+    [-0.083, 0.309, 27],
+  ] as const)
+    for (let i = 0; i < many; i++) {
+      const a = (i / many) * TURN;
+      const out = half * (1 + 0.09 * Math.cos(3 * a));
+      const size = 0.0075 + 0.0025 * Math.cos(3 * a);
+      const at: Triple = [Math.cos(a) * out, y, Math.sin(a) * out];
+      flesh.bead(at, [size, size * 1.25], () => [0xffd9a0, 1.7], [0, 0], 4, 7);
+    }
   for (let i = 0; i < 3; i++)
     flesh.leg(
       i + 1,
@@ -379,56 +466,77 @@ const crawl: Frame = {
 };
 
 function rainback(): BufferGeometry {
-  const flesh = new Flesh().loft(
-    [
-      ring(0.192, 0.026, 0, 0.012),
-      ring(0.184, 0.062, -0.003, 0.024),
-      ring(0.162, 0.103, -0.005, 0.042),
-      ring(0.124, 0.137, -0.006, 0.064),
-      ring(0.07, 0.157, -0.006, 0.082),
-      ring(0.01, 0.163, -0.006, 0.091),
-      ring(-0.05, 0.155, -0.006, 0.087),
-      ring(-0.105, 0.129, -0.006, 0.068),
-      ring(-0.148, 0.091, -0.004, 0.043),
-      ring(-0.17, 0.05, -0.002, 0.022),
-      ring(-0.178, 0.022, 0, 0.012),
-    ],
-    26,
-    (x, y, z, around) => {
-      if (around < -0.1) return [0x3c3f40];
-      // Rings of growth, one for every wet season.
-      const r = Math.hypot(x, z * 0.88);
-      const line = Math.sin(r * 150 + Math.sin(z * 30) * 0.7);
-      return [line > 0.55 ? 0x59606a : y > 0.07 ? 0xa3a69e : 0x82878a, line > 0.8 ? 0.14 : 0];
+  // A shell like a limpet's. Its top lies towards the back, and ribs run down from there to the hem.
+  const hem = 14;
+  const rows = 18;
+  const flesh = new Flesh().patch(
+    rows,
+    72,
+    (u, v) => {
+      const a = v * TURN;
+      const n = u * rows;
+      const t = Math.min(1, n / hem);
+      // Under the hem it turns in, and shuts.
+      const out = n <= hem ? t ** 0.92 : 1 - 0.99 * ((n - hem) / (rows - hem));
+      const rib = Math.cos(a * 17 + 0.8 * Math.sin(a * 2)) + 0.4 * Math.cos(a * 29);
+      const step = Math.sin(t * 27 + 0.5 * Math.sin(a * 3));
+      const wide = out * (1 + (0.021 * rib + 0.012 * Math.sin(a * 3 + 1)) * t + 0.01 * step * t);
+      const [x, z] = [Math.sin(a) * 0.16 * wide, Math.cos(a) * 0.182 * wide];
+      const dome =
+        0.108 * (1 - t ** 1.75) ** 0.92 + 0.0022 * rib * t * (1 - t) * 4 + 0.0016 * step * t;
+      const y = n <= hem ? dome : -0.006 - 0.006 * Math.sin(((n - hem) / (rows - hem)) * Math.PI);
+      return [x, y, z + 0.007 - 0.04 * (1 - t) ** 1.5];
     },
+    (u, v) => {
+      const a = v * TURN;
+      const n = u * rows;
+      if (n > hem + 0.5) return [0x3c3f40];
+      const t = n / hem;
+      const rib = 0.5 + 0.5 * Math.cos(a * 17 + 0.8 * Math.sin(a * 2));
+      // Rings of growth, one for every wet season.
+      const wet = soft(Math.sin(t * 27 + 0.5 * Math.sin(a * 3)), -0.2, 0.8);
+      const slate = dye(dye(0x565d66, 0x868b8c, 0.65 * rib + 0.2), 0x474e58, 0.55 * (1 - wet));
+      // Worn pale at the top, and green where the damp stays longest.
+      const worn = soft(t, 0.42 + 0.08 * Math.sin(a * 5), 0.1);
+      const moss =
+        soft(Math.sin(a * 2 + 0.7) + Math.sin(a * 7) * 0.4, 0.3, 1) * soft(t, 0.45, 0.85);
+      const shell = dye(dye(slate, 0xc2c3b4, 0.85 * worn), 0x66754e, 0.6 * moss * (1 - rib * 0.6));
+      return [dye(shell, 0xd6d3bd, 0.6 * soft(t, 0.95, 1)), 0.13 * (1 - wet) * soft(t, 0.2, 0.4)];
+    },
+    { closed: true },
   );
-  for (const [x, z, size] of [
-    [0, 0.02, 0.024],
-    [0.05, -0.04, 0.017],
-    [-0.055, -0.03, 0.019],
-    [0.045, 0.075, 0.016],
-    [-0.04, 0.09, 0.014],
-  ] as const)
-    flesh.knob([x, 0.083 - 1.2 * (x * x + z * z), z], [size, 0.013, size], 0x6d7276, 0xb7b8ac);
   // The soft part, put away for most of its life.
+  flesh.grows(0);
   flesh.loft(
-    [
-      ring(0.33, 0.016, 0.008, 0.03),
-      ring(0.31, 0.044, 0.002, 0.05),
-      ring(0.25, 0.066, 0, 0.064),
-      ring(0.14, 0.082, 0, 0.062),
-      ring(0, 0.094, 0, 0.05),
-      ring(-0.14, 0.074, 0, 0.044),
-      ring(-0.24, 0.04, 0, 0.028),
-      ring(-0.31, 0.008, 0.002, 0.012),
-    ],
-    12,
-    (x, _y, z, around) => {
-      const spot = around > -0.2 && Math.sin(z * 70) > 0.5 && Math.abs(x) > 0.025;
-      return [around > 0.4 ? 0x3f8f95 : 0x7cc7bd, spot ? 0.75 : 0.06];
+    flowing(
+      [
+        ring(0.336, 0.001, 0.016, 0.018),
+        ring(0.33, 0.019, 0.007, 0.032),
+        ring(0.31, 0.043, 0.002, 0.05),
+        ring(0.25, 0.064, 0, 0.064),
+        ring(0.14, 0.082, 0, 0.062),
+        ring(0, 0.094, 0, 0.05),
+        ring(-0.14, 0.074, 0, 0.044),
+        ring(-0.24, 0.04, 0, 0.028),
+        ring(-0.31, 0.002, 0.002, 0.006),
+      ],
+      0.02,
+    ),
+    22,
+    (x, y, z, around) => {
+      const spot =
+        soft(Math.sin(z * 70) * Math.sin(Math.abs(x) * 95), 0.3, 0.8) * soft(around, -0.2, 0.1);
+      const skin = dye(0x7cc7bd, 0x3f8f95, soft(around, -0.1, 0.65));
+      const hem = bump(around, -0.35, 0.22);
+      const lip = bump(y, 0.014, 0.003) * soft(z, 0.312, 0.326);
+      return [
+        dye(dye(dye(skin, 0xbfeadb, 0.6 * hem), 0xd5f5e2, 0.7 * spot), 0x2b5c62, 0.8 * lip),
+        0.06 + 0.7 * spot,
+      ];
     },
     [0, 1],
   );
+  flesh.grows(0.008);
   // Three feelers, each with a bead of light at the end.
   for (const [across, long, beat] of [
     [0, 0.13, 2],
@@ -437,14 +545,20 @@ function rainback(): BufferGeometry {
   ] as const)
     flesh.tube(
       curve(
-        [across, 0.044, 0.31],
+        [across, 0.036, 0.304],
         [across * 1.6, 0.06 + long * 0.75, 0.315 + long * 0.15],
         [across * 2.6, 0.05 + long * 0.8, 0.32 + long],
-        8,
+        26,
       ),
-      (t) => 0.0062 - 0.0032 * t + (t > 0.86 ? 0.0062 : 0),
-      ...[6, beat],
-      (t) => (t > 0.8 ? [0xeafbe6, 2.4] : [0x7cc7bd, 0.2]),
+      // Thickest at the root, and a round bead on the end of it.
+      (t) =>
+        0.0068 * (1 - t) ** 0.7 * (1 - soft(t, 0.8, 0.9)) +
+        0.0022 +
+        0.0062 * Math.sqrt(Math.max(0, 1 - ((t - 0.925) / 0.08) ** 2)) * soft(t, 0.84, 0.86) -
+        0.0021 * soft(t, 0.98, 1),
+      ...[9, beat],
+      (t) => [dye(0x7cc7bd, 0xeafbe6, soft(t, 0.78, 0.88)), 0.2 + 2.2 * soft(t, 0.8, 0.88)],
+      { crowd: 1.5 },
     );
   return flesh.build();
 }
@@ -524,71 +638,95 @@ const glide: Frame = {
 
 function kite(): BufferGeometry {
   const flesh = new Flesh().loft(
-    [
-      ring(0.46, 0.008, -0.012, 0.004),
-      ring(0.4, 0.03, -0.034, 0.02),
-      ring(0.31, 0.05, -0.046, 0.044),
-      ring(0.18, 0.062, -0.056, 0.056),
-      ring(0.02, 0.07, -0.064, 0.056),
-      ring(-0.16, 0.05, -0.046, 0.042),
-      ring(-0.32, 0.022, -0.02, 0.022),
-      ring(-0.4, 0.008, -0.006, 0.01),
-    ],
-    12,
-    (_x, _y, z, around) => {
-      if (z > 0.33 && around > -0.1 && around < 0.6) return [0x10141a];
-      return [around > 0.1 ? 0x3a4250 : 0xd9d3c4];
+    flowing(
+      [
+        ring(0.47, 0.001, -0.006, -0.004),
+        ring(0.452, 0.011, -0.016, 0.004),
+        ring(0.4, 0.031, -0.034, 0.024),
+        ring(0.345, 0.044, -0.042, 0.043),
+        ring(0.28, 0.041, -0.04, 0.041),
+        ring(0.17, 0.062, -0.056, 0.055),
+        ring(0.02, 0.07, -0.064, 0.056),
+        ring(-0.16, 0.05, -0.046, 0.042),
+        ring(-0.32, 0.022, -0.02, 0.022),
+        ring(-0.4, 0.002, -0.001, 0.003),
+      ],
+      0.024,
+    ),
+    18,
+    (_x, y, z, around) => {
+      const back = dye(0xd9d3c4, 0x3a4250, soft(around, -0.12, 0.3));
+      // A dark stripe goes from its beak through the eye and on to the neck.
+      const stripe = bump(y, 0.01, 0.013) * soft(z, 0.24, 0.31);
+      const beak = soft(z, 0.415, 0.44);
+      return [dye(dye(back, 0x10141a, 0.9 * stripe), 0xc8683a, beak)];
     },
   );
+  flesh.eye([0.0405, 0.013, 0.352], 0.0125, 0x2a313c, 0xf0a24e, 0.15, { round: 14 });
   // A broad arm, then a hand that tapers and sweeps back.
-  const rows = 20;
+  const rows = 30;
   for (const side of [-1, 1])
     flesh.sheet(
       Array.from({ length: rows + 1 }, (_, n) => {
-        const t = n / rows;
+        const t = 1 - (1 - n / rows) ** 1.25;
         const x = side * (0.045 + (SPAN - 0.045) * t);
         const lead = 0.2 + 0.13 * Math.sin(Math.min(1, t * 1.9) * Math.PI * 0.5) - 0.74 * t ** 2.6;
-        // Scalloped between the ribs, and drawn to a point.
-        const back = -0.2 - 0.22 * t ** 1.5 - 0.04 * Math.abs(Math.sin(t * Math.PI * 5));
-        const trail = back + (lead - back) * Math.max(0, (t - 0.72) / 0.28) ** 1.7;
+        // Scalloped between the ribs. The hand comes round to a tip without a corner in it.
+        const back = -0.2 - 0.22 * t ** 1.5 - 0.034 * Math.sin(t * Math.PI * 5) ** 2;
+        const out = Math.max(0, (t - 0.62) / 0.38);
+        const deep = (lead - back) * (1 - soft(out, 0, 1.15)) * Math.sqrt(1 - out ** 6);
         return {
           lead: [x, 0.02, lead] as const,
-          trail: [x, 0.012, Math.min(trail, lead - 0.015)] as const,
+          trail: [x, 0.012, lead - deep - 0.0005] as const,
           along: Math.max(0.001, t),
         };
       }),
-      5,
+      8,
       (along, chord) => {
-        if (chord < 0.1) return [0x2f3743, 0];
-        const edge = chord > 0.9 || along > 0.93;
-        return [edge ? 0xe08a52 : along < 0.12 ? 0x6b6f74 : 0xb9a58c, edge ? 0.8 : 0.5];
+        const skin = dye(0x6b6f74, 0xb9a58c, soft(along, 0.04, 0.2));
+        const hem = Math.max(soft(chord, 0.78, 0.98), soft(along, 0.88, 0.97));
+        // The arm itself, which runs along the front of it.
+        const arm = soft(chord, 0.16, 0.05);
+        return [dye(dye(skin, 0xe08a52, hem), 0x2f3743, arm), (0.5 + 0.3 * hem) * (1 - arm)];
       },
     );
-  flesh.fin({
-    // A keel under the head. It is what touches the water.
-    root: [
-      [0, -0.03, 0.36],
-      [0, -0.05, 0.16],
+  // A keel under the head. It is what touches the water.
+  flesh.grows(0);
+  flesh.leaf(
+    12,
+    (u) => {
+      const round = rounded(u, 0.45);
+      const half = 0.092 * (1 - 0.35 * u) * round + 0.001;
+      return [
+        [0, -0.028 - 0.145 * u, 0.265 - 0.05 * u],
+        [0, 0, half],
+        [0.012 * (1 - 0.7 * u) * round + 0.0005, 0, 0],
+      ];
+    },
+    (u, chord) => [
+      dye(0x4a5358, dye(0xc8683a, 0xffa35c, soft(chord, 0.4, -0.8) * u), soft(u, 0.02, 0.3)),
     ],
-    tip: [
-      [0, -0.17, 0.25],
-      [0, -0.16, 0.19],
-    ],
-    ...{ thick: 0.014, steps: 2, tint: 0xc8683a, edge: 0xffa35c },
-  });
+    () => [0, 0],
+    16,
+  );
+  // Two streamers, thin as a thread, with a leaf at the end of each.
   for (const side of [-1, 1])
-    flesh.fin({
-      root: [
-        [side * 0.016, 0.012, -0.32],
-        [side * 0.05, 0.008, -0.33],
-      ],
-      tip: [
-        [side * 0.13, 0.01, -1.02],
-        [side * 0.15, 0.01, -1.04],
-      ],
-      ...{ thick: 0.008, steps: 8, tint: 0x59606e, edge: 0xe08a52, glow: 0.35 },
-      beat: PARTS + side,
-    });
+    flesh.blade(
+      26,
+      (t) => {
+        const leaf = Math.sqrt(Math.max(0, 1 - ((t - 0.83) / 0.171) ** 2));
+        const wide = 0.007 * (1 - 0.5 * t) * (1 - soft(t, 0.9, 1)) + 0.02 * leaf ** 1.5 + 0.0004;
+        const [x, z] = [side * (0.016 + 0.13 * t ** 1.2), -0.3 - 0.76 * t];
+        return [
+          [x - side * wide, 0.01, z + 0.1 * wide],
+          [x + side * wide, 0.01, z - 0.1 * wide],
+          0.003 * (1 - 0.8 * t),
+        ];
+      },
+      (t) => [dye(0x59606e, 0xe08a52, soft(t, 0.35, 0.8)), 0.35 * soft(t, 0.6, 0.9)],
+      (t) => [t, PARTS + side],
+      8,
+    );
   return flesh.build();
 }
 
@@ -645,42 +783,53 @@ const float: Frame = {
 function bell(): BufferGeometry {
   // Open at the top and at the bottom, narrow in the neck and wide in the lip.
   const flesh = new Flesh().turned(
-    [
-      [0.5, 0.13],
-      [0.47, 0.098],
-      [0.43, 0.092],
-      [0.38, 0.13],
-      [0.31, 0.215],
-      [0.22, 0.3],
-      [0.12, 0.35],
-      [0.02, 0.355],
-      [-0.07, 0.325],
-      [-0.14, 0.3],
-      [-0.19, 0.315],
-      [-0.225, 0.37],
-      [-0.235, 0.425],
-    ],
-    42,
+    smooth(
+      [
+        [0.5, 0.13],
+        [0.47, 0.098],
+        [0.43, 0.092],
+        [0.38, 0.13],
+        [0.31, 0.215],
+        [0.22, 0.3],
+        [0.12, 0.35],
+        [0.02, 0.355],
+        [-0.07, 0.325],
+        [-0.14, 0.3],
+        [-0.19, 0.315],
+        [-0.225, 0.37],
+        [-0.235, 0.425],
+      ],
+      0.026,
+    ),
+    72,
     (_x, y, _z, around) => {
-      const rim = y < -0.23 || y > 0.49;
-      const bead = rim && Math.cos(around * Math.PI * 18) > 0.4;
-      return [rim ? 0xffe0c0 : y > 0.25 ? 0xf3dfe9 : y > -0.05 ? 0xcfe2ea : 0xf2cdb2, bead ? 2 : 0];
+      const rim = Math.max(soft(y, -0.226, -0.234), soft(y, 0.486, 0.499));
+      const bead = soft(Math.cos(around * Math.PI * 18), 0.1, 0.8);
+      const skin = dye(
+        dye(0xf2cdb2, 0xcfe2ea, soft(y, -0.12, 0.02)),
+        0xf3dfe9,
+        soft(y, 0.16, 0.34),
+      );
+      return [dye(skin, 0xffe0c0, rim), 2 * rim * bead];
     },
     { lobes: 3, depth: 0.07 },
   );
   // A smaller one hangs inside it, upside down. Everything else can be seen through.
   flesh.turned(
-    [
-      [0.27, 0.07],
-      [0.2, 0.052],
-      [0.12, 0.075],
-      [0.04, 0.1],
-      [-0.03, 0.082],
-      [-0.08, 0.03],
-      [-0.1, 0.002],
-    ],
-    18,
-    (_x, y) => [0xe79a86, y > 0.1 ? 0.5 : 1.5],
+    smooth(
+      [
+        [0.27, 0.07],
+        [0.2, 0.052],
+        [0.12, 0.075],
+        [0.04, 0.1],
+        [-0.03, 0.082],
+        [-0.08, 0.03],
+        [-0.1, 0.002],
+      ],
+      0.024,
+    ),
+    24,
+    (_x, y) => [0xe79a86, 1.5 - soft(y, 0.04, 0.16)],
   );
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * TURN;

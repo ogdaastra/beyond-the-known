@@ -1,5 +1,6 @@
 import type { Vec3 } from '../contracts';
 import { chance, flat, settle, veer, type Land } from './land';
+import { Manners } from './manners';
 import { within } from './neighbours';
 import type { Point, Round } from './round';
 import { lit, Swing } from './sea';
@@ -73,6 +74,9 @@ export class Stilt {
   probe = 0;
   /** Brightness of the lamps round its rim. */
   glow = 0;
+  readonly manners = new Manners(0.8, 70);
+  /** Seconds for which it still wonders who has whistled. */
+  private asks = 0;
   private along: number;
   private heading = 0;
   private readonly swing = new Swing();
@@ -176,7 +180,8 @@ export class Stilt {
     this.height = settle(this.height, tall, down ? 5 : mood === 'asleep' ? 0.5 : 1.5, dt);
     this.probe = settle(this.probe, mood === 'probing' ? 1 : 0, 1.8, dt);
     const lamps = mood === 'asleep' ? 0.12 : mood === 'wary' ? 0.15 : 0.8;
-    this.glow = settle(this.glow, lamps * (0.25 + 0.75 * land.dark), 1.6, dt);
+    const shows = lamps * (0.25 + 0.75 * land.dark);
+    this.glow = settle(this.glow, Math.max(shows, 0.9 * this.manners.answer), 1.6, dt);
     this.tread(land, dt, moving);
 
     let ground = 0;
@@ -191,11 +196,16 @@ export class Stilt {
 
   private decide(land: Land, dt: number): void {
     const { visitor } = land;
+    const { manners } = this;
     this.wait -= dt;
+    this.asks -= dt;
+    manners.meets(this.position, visitor);
+    const heard = manners.hear(land.around.whistles, dt, this.position);
     // Long legs are no use in storm waves.
     const storm = land.omen > 0.1 + 0.15 * this.index;
     const out = !storm && (land.dark > 0.4 || land.mist > 0.75);
     if (this.mood === 'asleep') {
+      // Asleep it only stirs, and the lamps round its rim come on for a moment.
       if (!out) return;
       // One after another, so that they come up in a line.
       this.wait = Math.min(this.wait, 3 + 9 * this.index);
@@ -210,8 +220,28 @@ export class Stilt {
     const roar = visitor.noise > 0.45 && far < 26;
     this.glare =
       lit(land.lamps, this.position) > 0.22 ? this.glare + dt : Math.max(0, this.glare - dt);
-    const told = within(this.position, land.around.alarms) !== null;
-    if (this.mood !== 'hurrying' && (far < CROWDED || roar || this.glare > 2.5 || told)) {
+    const told = within(this.position, land.around.alarms) !== null || heard === 'long-short';
+    // It calls back, and stands up tall to see who that is.
+    if ((heard === 'rising' || heard === 'twice') && this.mood !== 'hurrying') {
+      this.call = true;
+      this.mood = 'wary';
+      this.wait = this.asks = 4;
+      return;
+    }
+    if (heard === 'short-long' && this.mood !== 'hurrying') {
+      // Along its round, whichever way brings it nearer.
+      const ahead = flat(this.course(this.along + 4, this.ahead), visitor.position);
+      const behind = flat(this.course(this.along - 4, this.ahead), visitor.position);
+      this.mood = 'walking';
+      this.way = ahead <= behind ? 1 : -1;
+      this.wait = 9;
+      return;
+    }
+    const wary = WARY * manners.berth;
+    if (
+      this.mood !== 'hurrying' &&
+      (far < CROWDED * manners.berth || roar || this.glare > 2.5 || told)
+    ) {
       this.glare = 0;
       this.fled = !told;
       // Whichever way along its round leads away from them.
@@ -236,20 +266,20 @@ export class Stilt {
       return;
     }
     if (this.mood === 'hurrying') {
-      if (this.wait > 0 || far < WARY) return;
+      if (this.wait > 0 || far < wary) return;
       this.mood = 'walking';
       this.way = 1;
       this.wait = 8;
       return;
     }
-    if (far < WARY && this.mood !== 'wary') {
+    if (far < wary && this.mood !== 'wary') {
       this.mood = 'wary';
       this.wait = 6;
       return;
     }
     if (this.mood === 'wary') {
       // Somebody who only stands there is part of the shore before long.
-      if (far > WARY + 2 || (this.wait <= 0 && visitor.speed < 0.6)) {
+      if ((far > wary + 2 && this.asks <= 0) || (this.wait <= 0 && visitor.speed < 0.6)) {
         this.mood = 'probing';
         this.wait = 5;
       }
@@ -263,6 +293,7 @@ export class Stilt {
     if (this.wait > 0) return;
     // It stops to feel about in the sand, unless the light is already coming.
     this.mood = this.mood === 'walking' && out ? 'probing' : 'walking';
+    if (this.mood === 'walking') this.way = 1;
     this.wait = this.mood === 'probing' ? 4 + 3 * chance(this.beat) : 9 + 8 * chance(this.beat);
   }
 

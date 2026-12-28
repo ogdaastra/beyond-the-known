@@ -91,6 +91,8 @@ export class Familiars {
   private saved: FamiliarSave['known'] = {};
   private before: FamiliarSave['before'] = [];
   private clock = 0;
+  /** The same person as those on land see them. In the water nobody asks what they do up there. */
+  ashore: Visitor | null = null;
   /** A save has just been loaded that says nothing about any of this. */
   unwritten = false;
 
@@ -152,7 +154,8 @@ export class Familiars {
   }
 
   /** Once in every frame, for whoever was met in the last one. */
-  learn(visitor: Visitor, dt: number): void {
+  learn(swimmer: Visitor, dt: number): void {
+    const visitor = !swimmer.near && this.ashore?.near ? this.ashore : swimmer;
     const { speed, noise, craft, near, under } = visitor;
     const hasty = near && speed > HASTY;
     const gentle = near ? (1 - ease(speed, 0.8, EASY)) * (1 - ease(noise, 0.1, LOUD)) : 1;

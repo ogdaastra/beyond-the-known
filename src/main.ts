@@ -2603,13 +2603,13 @@ async function boot(): Promise<void> {
       },
       pod && {
         pod,
-        shell: ({ assets }) => createMantle(assets),
+        shell: () => createMantle(),
         charged: () => !!localLight?.bank.solved,
       },
     );
     /** Behind a wall, or a hull that stands still. One that moves is an animal to them. */
     const indoors = () => !!habitats?.here() || (!!cabs?.sheltered && !cabs.hullAt);
-    const shore = new LivingLand({ ...senses, indoors });
+    const shore = new LivingLand({ ...senses, indoors, sea: sea.sea });
     land = shore;
     alive = sampledHerds(sea, shore);
     townsfolk = new CityLife(senses, shore.land, {

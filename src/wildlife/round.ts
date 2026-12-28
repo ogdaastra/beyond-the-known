@@ -84,6 +84,17 @@ export class Round {
     return Math.hypot(led[i * 2] ?? 0, led[i * 2 + 1] ?? 0);
   }
 
+  /** The same thing as a way to go: how far it is led along x and along z. */
+  swerve(s: number, out: [x: number, z: number]): [x: number, z: number] {
+    const { led, count, length } = this;
+    const n = ((((s % length) + length) % length) / length) * count;
+    const i = Math.floor(n) % count;
+    const [j, t] = [(i + 1) % count, n - Math.floor(n)];
+    for (const k of [0, 1] as const)
+      out[k] = led ? (led[i * 2 + k] ?? 0) * (1 - t) + (led[j * 2 + k] ?? 0) * t : 0;
+    return out;
+  }
+
   /** The point `s` metres along. Runs round for ever in both directions. */
   sample(s: number, out: Point): Point {
     const { at, count, length, led } = this;
@@ -104,13 +115,13 @@ export class Round {
 }
 
 /** Room for a swimmer, which can be anywhere that is not under the bed. */
-export const swims = (sea: Sea, girth: number, low: number, high: number): Room => ({
+export const swims = (sea: Pick<Sea, 'floor'>, girth: number, low: number, high: number): Room => ({
   ...{ girth, low, high },
   fits: (x, y, z) => (sea.floor(x, z, y + 12) ?? -Infinity) < y + low,
 });
 
 /** Room for a walker, for whom the bed must not rise or fall too much either. */
-export const walks = (sea: Sea, girth: number, high: number): Room => ({
+export const walks = (sea: Pick<Sea, 'floor'>, girth: number, high: number): Room => ({
   ...{ girth, high, low: 0 },
   fits: (x, y, z) => Math.abs((sea.floor(x, z, y + 5) ?? y) - y) < 2.5,
 });

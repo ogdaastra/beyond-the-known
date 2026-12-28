@@ -1,6 +1,6 @@
 import type { BufferGeometry } from 'three';
 import type { Vec3 } from '../contracts';
-import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
+import { bump, dye, Flesh, flowing, rounded, soft, type Ring } from './flesh';
 
 const ring = (z: number, half: number, low: number, high: number, square = 2): Ring => ({
   z,
@@ -15,7 +15,8 @@ export function wick(): BufferGeometry {
   const flesh = new Flesh().loft(
     flowing(
       [
-        ring(0.355, 0.012, -0.012, 0.014),
+        ring(0.357, 0.001, 0, 0.002),
+        ring(0.354, 0.016, -0.014, 0.018),
         ring(0.34, 0.045, -0.04, 0.045),
         ring(0.31, 0.085, -0.075, 0.08),
         ring(0.24, 0.125, -0.11, 0.12),
@@ -25,12 +26,12 @@ export function wick(): BufferGeometry {
         ring(-0.26, 0.036, -0.034, 0.038),
         ring(-0.36, 0.014, -0.014, 0.014),
       ],
-      0.06,
+      0.022,
     ),
-    16,
+    30,
     (_x, _y, z, around) => {
       // The front of it is a clear dome with the lamp behind. That fades into the flesh round it.
-      const dome = soft(z, 0.255, 0.325);
+      const dome = soft(z + 0.03 * around, 0.17, 0.35);
       const line = bump(around, 0, 0.4) * soft(z, 0.24, 0.12);
       return [
         dye(dye(0x9a7f9d, 0x4c3a5c, soft(around, -0.25, 0.7)), 0xf2e2c0, dome),
@@ -39,43 +40,66 @@ export function wick(): BufferGeometry {
     },
   );
   // The collar: eight soft lappets that open and close as it hangs in the water.
+  flesh.grows(0.03);
   for (let i = 0; i < 8; i++) {
     const a = ((i + 0.5) / 8) * Math.PI * 2;
-    const out = (r: number, z: number, turn = 0) =>
-      [Math.cos(a + turn) * r, Math.sin(a + turn) * r * 0.92, z] as const;
-    flesh.fin({
-      root: [out(0.11, 0.17, -0.2), out(0.11, 0.17, 0.2)],
-      tip: [out(0.225, 0.06, -0.09), out(0.225, 0.06, 0.09)],
-      thick: 0.018,
-      steps: 2,
-      tint: 0x7b5f86,
-      edge: 0xd7b6c4,
-      glow: 0.5,
-      beat: i * 0.4,
-    });
+    const [c, d] = [Math.cos(a), Math.sin(a)];
+    flesh.leaf(
+      10,
+      (t) => {
+        const out = 0.085 + 0.145 * t - 0.03 * t * t;
+        const wide = (0.034 + 0.022 * Math.sin(t * 2.2)) * rounded(t, 0.45) + 0.0006;
+        const thick = 0.011 * (1 - 0.6 * t) * rounded(t, 0.6) + 0.0004;
+        return [
+          [c * out, d * out * 0.92, 0.19 - 0.05 * t - 0.09 * t * t],
+          [-d * wide, c * wide, 0],
+          [c * thick * 0.6, d * thick * 0.6, thick * 0.8],
+        ];
+      },
+      (t, chord) => {
+        const hem = Math.max(soft(t, 0.72, 0.95), 0.8 * soft(Math.abs(chord), 0.72, 1));
+        return [dye(0x7b5f86, 0xe2c2cf, hem), 0.5 * hem * t];
+      },
+      (t) => [t, i * 0.4],
+      14,
+    );
   }
-  for (const [x, y] of [
-    [0.03, 0.02],
-    [-0.03, 0.02],
-    [0.018, -0.03],
-    [-0.018, -0.03],
-  ] as const)
-    flesh.fin({
-      root: [
-        [x, y + 0.016, -0.26],
-        [x, y - 0.016, -0.26],
-      ],
-      tip: [
-        [x * 3.4, y * 3 + 0.006, -0.86],
-        [x * 3.4, y * 3 - 0.006, -0.86],
-      ],
-      thick: 0.012,
-      steps: 6,
-      bow: y > 0 ? 0.07 : -0.05,
-      tint: 0xa58bb0,
-      edge: 0xe6c9d6,
-      glow: 0.7,
-    });
+  // Four ribbons that its tail runs out into, each with a turn in it.
+  flesh.grows(0.09);
+  for (const [n, [x, y]] of (
+    [
+      [0.03, 0.02],
+      [-0.03, 0.02],
+      [0.018, -0.03],
+      [-0.018, -0.03],
+    ] as const
+  ).entries())
+    flesh.leaf(
+      26,
+      (t) => {
+        const out = 0.3 + 0.7 * t + 2 * t * t;
+        const lift = (y > 0 ? 0.07 : -0.05) * Math.sin(t * Math.PI) * t;
+        const turn = 1.3 + 1.5 * t + n;
+        const wide =
+          (0.012 + 0.012 * Math.sin(Math.min(1, t * 1.6) * Math.PI * 0.5)) * (1 - t ** 3) + 0.0008;
+        const thick = 0.006 * (1 - 0.8 * t);
+        const [c, d] = [Math.cos(turn), Math.sin(turn)];
+        return [
+          [x * out, y * out + lift, -0.2 - 0.66 * t],
+          [c * wide, d * wide, 0],
+          [-d * thick, c * thick, 0],
+        ];
+      },
+      (t, chord) => {
+        const hem = soft(Math.abs(chord), 0.55, 1);
+        return [
+          dye(dye(0x8a7192, 0xb79cc0, t), 0xf0d6e0, 0.7 * hem * soft(t, 0.05, 0.3)),
+          0.7 * hem * t,
+        ];
+      },
+      () => [0, 0],
+    );
+  flesh.grows(0);
   // Two forward eyes, set wide.
   return flesh.eye([0.106, 0.045, 0.235], 0.026, 0x5d4869, 0xd9a868, 0.25, { round: 12 }).build();
 }
@@ -274,50 +298,6 @@ export function warden(): BufferGeometry {
       edge: 0xffb45e,
       glow: 1.6,
       beat: 10 + i,
-    });
-  }
-  return flesh.build();
-}
-
-/** A rooted fan: a stalk with fifteen fine arms, 70 cm across when it is out. */
-export function fan(): BufferGeometry {
-  const flesh = new Flesh();
-  // Lofts run along z, so build the stalk out of upright fins, which hold their shape as it bends.
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI;
-    const x = Math.cos(a) * 0.035;
-    const z = Math.sin(a) * 0.035;
-    flesh.fin({
-      root: [
-        [x * 1.5, -0.12, z * 1.5 + 0.004],
-        [-x * 1.5, -0.12, -z * 1.5 - 0.004],
-      ],
-      tip: [
-        [x, 0.36, z + 0.004],
-        [-x, 0.36, -z - 0.004],
-      ],
-      thick: 0.05,
-      steps: 2,
-      tint: 0x9c7a84,
-      edge: 0xc0a0a4,
-    });
-  }
-  for (let i = 0; i < 15; i++) {
-    const inner = i % 3 === 0;
-    const a = (i / 15) * Math.PI * 2;
-    const long = (inner ? 0.2 : 0.34) + 0.04 * Math.sin(i * 2.6);
-    const at = (r: number, y: number, turn: number) =>
-      [Math.cos(a + turn) * r, y, Math.sin(a + turn) * r] as const;
-    flesh.fin({
-      root: [at(0.045, 0.32, -0.36), at(0.045, 0.32, 0.36)],
-      tip: [at(long, inner ? 0.74 : 0.52, -0.045), at(long, inner ? 0.74 : 0.52, 0.045)],
-      thick: 0.022,
-      steps: 5,
-      bow: inner ? 0.05 : 0.16,
-      tint: 0xc78ba6,
-      edge: 0xffe9d6,
-      glow: 1.5,
-      beat: a,
     });
   }
   return flesh.build();
