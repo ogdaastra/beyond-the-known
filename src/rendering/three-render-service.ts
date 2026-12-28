@@ -214,7 +214,12 @@ export function createThreeRenderService(
   let vision: Vision | null = null;
   /** Whether lists of settings go to the graphics card only when they have changed. */
   let thrifty = false;
-  const standIns = software ? undefined : createStandIns(renderer);
+  // Each one that is built during play stops the picture for a moment on some graphics cards, so for
+  // now only whoever asks for them has them.
+  const standIns =
+    software || !new URLSearchParams(location.search).has('shorter')
+      ? undefined
+      : createStandIns(renderer);
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
   /** What is left out of the picture for now, to see how long that took. */
