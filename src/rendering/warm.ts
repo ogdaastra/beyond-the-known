@@ -31,7 +31,11 @@ export async function warmScene(
   });
   await Promise.race([renderer.compileAsync(scene, camera), late]);
   clearTimeout(timer);
+  showAll(renderer, scene, camera);
+}
 
+/** Draw everything in the scene once, where nobody sees it. The point is what that leaves behind. */
+export function showAll(renderer: WebGLRenderer, scene: Scene, camera: Camera): void {
   const undo: (() => void)[] = [];
   const reveal = (object: Object3D) => {
     const { visible, frustumCulled } = object;
@@ -57,7 +61,6 @@ export async function warmScene(
     });
   };
   scene.traverse(reveal);
-  // Nobody sees this one. The point is what it leaves behind.
   const scrap = picture(false);
   const target = renderer.getRenderTarget();
   try {
