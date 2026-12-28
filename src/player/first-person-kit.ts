@@ -105,6 +105,8 @@ export interface HandWork {
     readonly charge: number;
     /** Its battery is being changed. */
     readonly swapping?: boolean;
+    /** Metres per second of their own swimming that charge it now. */
+    readonly legwork?: number;
     /** It does not pull: they look through it. */
     readonly sight?: Sight;
   } | null;
@@ -1437,7 +1439,7 @@ export class FirstPersonKit implements GameSystem {
     // Once their mask is done with, the pull starts when their hands are back on the grips.
     this.owed = !!this.mask?.work || (this.owed && !!drive && !using && hands.full < 0.9);
     this.pull(drive?.model ?? null, hands.full);
-    this.tell(drive?.sight ? null : (drive?.charge ?? null));
+    this.tell(drive?.sight ? null : (drive?.charge ?? null), drive?.legwork);
     this.carry();
     this.wiping();
     this.sway(
@@ -1928,7 +1930,7 @@ export class FirstPersonKit implements GameSystem {
   }
 
   /** With both hands on the drive nobody sees their wrist, so its screen says what that knows. */
-  private tell(charge: number | null): void {
+  private tell(charge: number | null, legwork = 0): void {
     const { services, wrist, driveScreen } = this;
     if (!services || !wrist) return;
     const { clock, render, survival } = services;
@@ -1942,6 +1944,7 @@ export class FirstPersonKit implements GameSystem {
         charge,
         air: { level: air, low: gasping },
         health: survival?.condition ?? 1,
+        legwork,
         rush: survival?.bends.rush ?? null,
         suit: { rated: survival?.rated ?? Infinity, crushing: survival?.crushing ?? false },
       },
