@@ -1,9 +1,10 @@
 import type { ItemAmount, Vec3 } from '../contracts';
 import type { Bench, Expedition } from './expedition';
-import type { Lap } from './seat';
+import { turnPoint } from './habitat-shapes';
 import type { Home, Piece } from './habitats';
 import { CasePage, LabPage } from './home-benches';
 import { FigurePage, shownBy, type Menagerie } from './home-figures';
+import type { Lap } from './seat';
 import type { OpenBench } from './bench-menu';
 import { minutes } from './minutes';
 import { TapePlayer } from './tapes';
@@ -46,6 +47,9 @@ const spots: Readonly<Record<string, Spot>> = {
     lap: { folded: true, soles: [0.05, 0.8, 0.14], palms: [0.33, 0.66, 0.1] },
   },
 };
+
+/** Metres that somebody with crossed legs takes up to either side, and the least they put up with. */
+const [KNEES, SQUEEZED] = [0.45, 0.3];
 
 /** What the habitat system lends to the things inside. */
 export interface Household {
@@ -116,6 +120,24 @@ export class HomeLife {
     }
   }
 
+  /** A window seat that somebody has put things on: next to them, on the side with more room. */
+  private beside(home: Home, piece: Piece, spot: Spot, room = KNEES): Spot {
+    const { habitats } = this.kit;
+    const [x, y, z] = spot.eye;
+    let [low, high] = [-0.75, 0.75];
+    for (const other of home.pieces) {
+      if (other.host !== piece.id || other.y <= piece.y) continue;
+      const [, at] = turnPoint(other.x - piece.x, other.z - piece.z, -piece.turn);
+      const { foot } = habitats.shape(other);
+      const turn = other.turn - (piece.turn * Math.PI) / 2;
+      const half = foot.x1 * Math.abs(Math.sin(turn)) + foot.z1 * Math.abs(Math.cos(turn));
+      if (at > 0) high = Math.min(high, at - half - room);
+      else low = Math.max(low, at + half + room);
+    }
+    if (low > high) return room > SQUEEZED ? this.beside(home, piece, spot, SQUEEZED) : spot;
+    return { ...spot, eye: [x, y, z + Math.max(low, Math.min(high, 0))] };
+  }
+
   /** Use it. False when it is none of these. */
   work(home: Home, piece: Piece, at: Vec3): boolean {
     const { house, kit } = this;
@@ -149,7 +171,8 @@ export class HomeLife {
       case 'armchair':
       case 'window': {
         const spot = spots[shape];
-        if (spot) house.sit(home, piece, spot);
+        if (spot)
+          house.sit(home, piece, shape === 'window' ? this.beside(home, piece, spot) : spot);
         return !!spot;
       }
       case 'chart':
