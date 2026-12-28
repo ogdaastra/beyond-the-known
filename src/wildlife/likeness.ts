@@ -29,6 +29,8 @@ import { farLooks } from './far-bodies';
 import { giantLooks, HIP, LEGS, LINK, REACH, SPLAY, TALL } from './giant-bodies';
 import { greatLook, LINKS, SPACING } from './great-body';
 import { heelerLook } from './heeler-body';
+import { SPACING as JOINT, SPINE } from './searcher';
+import { searcherLaid, searcherLook } from './searcher-body';
 import { escortLook } from './escort-body';
 import { fretLook } from './fret-body';
 import { mimicLook } from './mimic-body';
@@ -86,6 +88,7 @@ const allLooks: Readonly<Record<string, Look>> = {
   rides_along: escortLook,
   touches_glass: fretLook,
   veils: veilLook,
+  goes_looking: searcherLook,
 };
 
 /** The spine of a long body, laid round in part of a circle so that all of it fits over a table. */
@@ -288,6 +291,28 @@ const poses: Readonly<Record<string, Pose>> = {
       };
     },
     room: long(JOINTS, LINK, 1, 1.5, 3.2),
+  },
+  // Its mouth opens, and its lamps run from its neck to its tail.
+  goes_looking: {
+    laid: () => {
+      const { spine } = curl(SPINE, JOINT, 4.6);
+      const uniforms = searcherLaid();
+      uniforms.skinSpine.value = spine;
+      const [neck, next] = spine;
+      if (neck && next) uniforms.seekNose.value.subVectors(neck, next).normalize();
+      if (neck) uniforms.seekLure.value.copy(neck).addScaledVector(uniforms.seekNose.value, 7);
+      uniforms.seekEye.value = 1;
+      return {
+        uniforms,
+        step: (t) => {
+          uniforms.seekBeat.value = t * 1.1;
+          uniforms.seekGape.value = now(t, 0.5);
+          uniforms.seekEmber.value = uniforms.seekGape.value;
+          uniforms.seekLit.value.forEach((_, i, all) => (all[i] = now(t * 2 - i * 0.2)));
+        },
+      };
+    },
+    room: long(SPINE, JOINT, 4.6, 4, 5),
   },
   calls_round: {
     laid: () => {

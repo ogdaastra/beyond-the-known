@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "expanse_search_party",
+  "name": "Search party",
+  "regions": ["drowned_expanse", "the_fracture", "submerged_ruins"],
+  "scanDiscovery": "expanse_search_parties",
+  "habit": "goes_looking",
+  "spoilerTier": 2
+}

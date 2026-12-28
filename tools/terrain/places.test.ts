@@ -214,6 +214,8 @@ it('gives every animal of the sea real water to live in', () => {
     if (habit === 'rides_along') continue;
     // It has no place of its own, and comes to whatever window has a hand on it.
     if (habit === 'touches_glass') continue;
+    // This one goes to where somebody is, wherever that is deep and open enough (searcher.test.ts).
+    if (habit === 'goes_looking') continue;
     const places = [...grounds.map(({ at }) => at), ...round, ...rounds.flat()];
     expect(places.length, `${id} lives somewhere`).toBeGreaterThan(0);
     for (const [x, y, z] of places) {

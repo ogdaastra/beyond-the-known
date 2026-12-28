@@ -188,6 +188,7 @@ import { ClosedEyes } from './expedition/closed-eyes';
 import { HeldBreath } from './expedition/held-breath';
 import { LastAir } from './expedition/last-air';
 import { LeftBreath } from './expedition/left-breath';
+import { StandIn } from './expedition/stand-in';
 import { Cabs } from './expedition/cabs';
 import { doorsBetween } from './expedition/doorways';
 import { enclosureAt, floorAt, homeward } from './expedition/footing';
@@ -231,6 +232,7 @@ import {
   Mimics,
   LostLife,
   NightLife,
+  SearcherLife,
   Veils,
   drawable,
   drifters,
@@ -346,6 +348,7 @@ declare global {
       fretLife?: FretLife;
       slopeLife?: SlopeLife;
       nightLife?: NightLife;
+      searcherLife?: SearcherLife;
       mimics?: Mimics;
       riders?: WingLife;
       lostLife?: LostLife;
@@ -2600,6 +2603,21 @@ async function boot(): Promise<void> {
     stroked = () => openLife.palm ?? vehicles?.palm ?? null;
     const nights = new NightLife(senses, sea);
     followed = nights.whereabouts;
+    const searcher = new SearcherLife(
+      {
+        ...{ watch, struck: senses.struck },
+        breathing: () => (diver?.lungs.phase ?? 1) < 0.34,
+        busy: (at) =>
+          (!!kit && !!enclosureAt(kit, at)) ||
+          (kit?.habitats.homes ?? []).some(
+            ({ origin: [x, y, z] }) => Math.hypot(x - at[0], y - at[1], z - at[2]) < 90,
+          ) ||
+          giants.stoops.some(({ far, temper }) => far < 90 || temper.mood !== 'calm'),
+        figure: (render) => new StandIn(render, () => kit?.wornIn('body')?.id),
+      },
+      sea,
+    );
+    persistence.register(searcher.lessons.saveProvider());
     const mimics = new Mimics(senses, sea.sea);
     persistence.register(mimics.repertoire.saveProvider());
     const riders = new WingLife({ watch, escorted: () => vehicles?.escorted() ?? null }, sea.sea);
@@ -2639,6 +2657,7 @@ async function boot(): Promise<void> {
       oneSong(sea, giants, depths),
       slopes,
       nights,
+      searcher,
       mimics,
       riders,
       ...(lost ? [lost] : []),
@@ -2726,7 +2745,8 @@ async function boot(): Promise<void> {
       const large = systems.find((system) => system instanceof GiantLife);
       const slopes = systems.find((system) => system instanceof SlopeLife);
       const song = systems.find((system) => system instanceof Song);
-      const stretches = [sea, deep, large, slopes];
+      const lone = systems.find((system) => system instanceof SearcherLife);
+      const stretches = [sea, deep, large, slopes, lone];
       looming = () => stretches.flatMap((each) => each?.looming ?? []);
       const out = (at: Vec3) => !enclosureAt(kit, at) && !inHollow([...at]) && !inSounding([...at]);
       const moving = () => [
@@ -2961,6 +2981,7 @@ async function startScene(
     const fretLife = systems.find((system) => system instanceof FretLife);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const nightLife = systems.find((system) => system instanceof NightLife);
+    const searcherLife = systems.find((system) => system instanceof SearcherLife);
     const mimics = systems.find((system) => system instanceof Mimics);
     const riders = systems.find((system) => system instanceof WingLife);
     const lostLife = systems.find((system) => system instanceof LostLife);
@@ -2999,6 +3020,7 @@ async function startScene(
       ...(fretLife && { fretLife }),
       ...(slopeLife && { slopeLife }),
       ...(nightLife && { nightLife }),
+      ...(searcherLife && { searcherLife }),
       ...(mimics && { mimics }),
       ...(riders && { riders }),
       ...(lostLife && { lostLife }),
