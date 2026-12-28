@@ -509,11 +509,14 @@ export class HabitatSystem implements GameSystem, AirPocket {
         const far = VIEW[services.render.quality.preset];
         const [cx, , cz] = home.toLocal([camera.position.x, 0, camera.position.z]);
         // An array can stand a long way out, and is there for whoever stands beside it.
-        shown.view.root.visible =
-          Math.hypot(cx, cz) < far ||
-          home.pieces.some(
-            (piece) => piece.host === null && Math.hypot(cx - piece.x, cz - piece.z) < far,
-          );
+        const near = Math.min(
+          Math.hypot(cx, cz),
+          ...home.pieces
+            .filter(({ host }) => host === null)
+            .map((piece) => Math.hypot(cx - piece.x, cz - piece.z)),
+        );
+        shown.view.root.visible = near < far;
+        shown.view.from(near);
       }
     }
     services.render.setSeaRooms?.(dry);

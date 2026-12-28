@@ -22,11 +22,14 @@ import {
 import type { Grasp, Vec3 } from '../contracts';
 import type { Airlock } from './airlock';
 import type { Charging } from './charger-model';
+import { sprout } from './cabin-fittings';
+import { finish } from './cabin-skin';
 import { Forge } from './forge';
-import { fish, sprout, sprouts, tankWater } from './habitat-fittings';
+import { fish, sprouts, tankWater } from './habitat-fittings';
 import {
   Batch,
   beamFrom,
+  coverOf,
   doorLeaf,
   fill,
   type Layer,
@@ -78,10 +81,16 @@ const dimmed = { cabin: new Color(0.34, 0.28, 0.27), lamp: new Color(0.5, 0.34, 
  * Doors `slide` into the wall: one that is scaled to a third along Z shows its last third, and the
  * rest of it is in the frame.
  */
-export function interiorMaterial(clearance: { value: number }, slide = false): MeshBasicMaterial {
+export function interiorMaterial(
+  clearance: { value: number },
+  slide = false,
+  /** Every shape that it paints says what it is made of (joinery.ts). */
+  fine = false,
+): MeshBasicMaterial {
   const material = new MeshBasicMaterial({ vertexColors: true });
   material.onBeforeCompile = (shader) => {
     shader.uniforms['clearance'] = clearance;
+    if (fine) finish(shader);
     if (slide)
       shader.vertexShader = shader.vertexShader.replace(
         '#include <begin_vertex>',
@@ -106,7 +115,8 @@ export function interiorMaterial(clearance: { value: number }, slide = false): M
         #endif`,
       );
   };
-  material.customProgramCacheKey = () => (slide ? 'habitat-door' : 'habitat-interior');
+  material.customProgramCacheKey = () =>
+    slide ? 'habitat-door' : fine ? 'habitat-fine' : 'habitat-interior';
   return material;
 }
 
@@ -130,6 +140,15 @@ export class HabitatPaint {
     depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -2,
+  });
+  /** The same under furniture, where there is no sea in between. */
+  readonly contact = new MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    fog: false,
   });
   readonly beam = new MeshBasicMaterial({
     vertexColors: true,
@@ -162,7 +181,8 @@ export class HabitatPaint {
   }
   dispose(): void {
     this.dressing.dispose();
-    for (const part of [this.hull, this.glass, this.shade, this.beam, this.water]) part.dispose();
+    for (const part of [this.hull, this.glass, this.shade, this.contact, this.beam, this.water])
+      part.dispose();
     for (const shape of [this.leaf, this.shower, this.sprout, this.fish, this.surface])
       shape.dispose();
   }
@@ -192,11 +212,16 @@ const scales = [0x7fe0ff, 0xffe27a, 0xd89aff, 0xff8aa0] as const;
 
 const isBatch = (one: Object3D): one is InstancedMesh => one instanceof InstancedMesh;
 
+/** Metres past which only what is large in a room is drawn. */
+const AFAR = 30;
+
 /** Everything drawn for one habitat. Modules are merged, so its size hardly changes its cost. */
 export class HomeView {
   readonly root = new Group();
   private readonly clearance = { value: OUTDOORS };
   private readonly cabin = interiorMaterial(this.clearance);
+  /** The same light, for shapes that say what they are made of. */
+  private readonly fine = interiorMaterial(this.clearance, false, true);
   private readonly sliding = interiorMaterial(this.clearance, true);
   private readonly lamps = interiorMaterial(this.clearance);
   private readonly meshes: Mesh[] = [];
@@ -230,13 +255,18 @@ export class HomeView {
     readonly home: Home,
   ) {
     this.root.name = `habitat-${String(home.id)}`;
-    this.sliding.color = this.cabin.color;
+    this.sliding.color = this.fine.color = this.cabin.color;
     this.root.position.set(...home.origin);
     this.root.rotation.y = home.heading;
     this.dressing = new Dressing(
       this.root,
       paint.dressing,
-      { outside: paint.hull, inside: this.cabin, lamp: this.lamps, shine: paint.beam },
+      {
+        outside: paint.hull,
+        inside: (shape) => this.inside(shape),
+        lamp: this.lamps,
+        shine: paint.beam,
+      },
       habitats,
       home,
     );
@@ -257,12 +287,18 @@ export class HomeView {
     };
   }
 
+  /** What a shape in its rooms is painted with. */
+  private inside(shape: BufferGeometry): Material {
+    return shape.hasAttribute('skin') ? this.fine : this.cabin;
+  }
+
   /** Whatever stands or moves in its rooms, and is painted as they are. */
   private loose(): Loose[] {
     const found: Loose[] = [];
     for (const mesh of this.root.children) {
       if (!isBatch(mesh)) continue;
-      if (mesh.material === this.cabin) found.push({ mesh, paint: 'room' });
+      if (mesh.material === this.cabin || mesh.material === this.fine)
+        found.push({ mesh, paint: 'room' });
       else if (mesh.material === this.sliding) found.push({ mesh, paint: 'door' });
       else if (mesh.material === this.lamps) found.push({ mesh, paint: 'lamp' });
     }
@@ -275,16 +311,26 @@ export class HomeView {
   }
   /** Everything in there that something can hang on, as it is drawn, in the frame of the home. */
   panels(): Panel[] {
-    const { root, cabin } = this;
+    const { root, cabin, fine } = this;
     root.updateWorldMatrix(true, true);
     const back = root.matrixWorld.clone().invert();
     const found: Panel[] = [];
     root.traverse((one) => {
-      if (!(one instanceof Mesh) || one instanceof InstancedMesh || one.material !== cabin) return;
+      if (!(one instanceof Mesh) || one instanceof InstancedMesh) return;
+      if (one.material !== cabin && one.material !== fine) return;
       const { geometry, matrixWorld } = one as Mesh;
       found.push({ geometry, matrix: back.clone().multiply(matrixWorld) });
     });
     return found;
+  }
+
+  /** Seen from `metres` away. Buttons and stitches are not worth drawing from across a valley. */
+  from(metres: number): void {
+    for (const { name, geometry } of this.meshes) {
+      if (name === 'habitat-contact') geometry.setDrawRange(0, metres > AFAR ? 0 : Infinity);
+      const large: unknown = geometry.userData['large'];
+      if (typeof large === 'number') geometry.setDrawRange(0, metres > AFAR ? large : Infinity);
+    }
   }
 
   /** Too far away for anything small to be seen. */
@@ -342,16 +388,17 @@ export class HomeView {
     const add = (shape: string, matrix: Matrix4, piece: Piece) => {
       const parts = shop.get(shape);
       // A plate over an opening is the last to go.
-      coat(parts.hull, piece, shape === 'cover' ? WHOLE / 2 : 0);
+      coat(parts.hull, piece, shape.startsWith('cover') ? WHOLE / 2 : 0);
       turn.getNormalMatrix(matrix);
       for (const layer of layers) batches[layer].add(parts[layer], matrix, turn);
     };
     for (const piece of pieces) {
       add(modelOf(habitats.module(piece.module)), this.matrix(piece), piece);
+      const cover = coverOf(habitats.module(piece.module));
       for (const port of habitats.ports(piece))
         if (!habitats.beyond(home, port, piece.id))
           add(
-            'cover',
+            cover,
             new Matrix4()
               .makeRotationY((port.side * Math.PI) / 2)
               .setPosition(port.x, port.y, port.z),
@@ -366,20 +413,22 @@ export class HomeView {
       pieces.find((piece) => piece.depth > 0 && habitats.shape(piece).inside),
     );
     footing.dispose();
-    const materials: Record<Layer, Material> = {
-      hull: paint.hull,
-      cabin: this.cabin,
-      glow: this.lamps,
-      glass: paint.glass,
-    };
     for (const layer of layers) {
       if (batches[layer].empty) continue;
       const geometry = batches[layer].build();
       if (layer === 'hull') geometry.setAttribute('coat', new Float32BufferAttribute(coats, 4));
-      const mesh = this.place(`habitat-${layer}`, geometry, materials[layer]);
+      const material = {
+        hull: paint.hull,
+        cabin: this.inside(geometry),
+        glow: this.lamps,
+        glass: paint.glass,
+      }[layer];
+      const mesh = this.place(`habitat-${layer}`, geometry, material);
       if (layer === 'glass') mesh.renderOrder = 3;
     }
     this.place('habitat-shade', this.shadow(pieces, ground), paint.shade);
+    const contact = this.contact(pieces);
+    if (contact) this.place('habitat-contact', contact, paint.contact).renderOrder = 1;
 
     this.locks = pieces.filter((piece) => habitats.shape(piece).door);
     this.baths = pieces.filter((piece) => hasShower(habitats.module(piece.module).shape));
@@ -389,7 +438,7 @@ export class HomeView {
       name: string,
       geometry: BufferGeometry,
       count: number,
-      material: Material = this.cabin,
+      material: Material = this.inside(geometry),
     ) => {
       if (!count) return null;
       const mesh = new InstancedMesh(geometry, material, count);
@@ -649,6 +698,53 @@ export class HomeView {
     return geometry;
   }
 
+  /** Soft and dark where a piece of furniture stands on the floor of a room. */
+  private contact(pieces: readonly Piece[]): BufferGeometry | null {
+    const { habitats, home } = this;
+    const positions: number[] = [];
+    const colours: number[] = [];
+    const stand = (piece: Piece, { x0, x1, z0, z1 }: Rect) => {
+      const pose = habitats.pose(home, piece);
+      const cells = 8;
+      const [margin, inset] = [0.17, 0.07];
+      const corner = (i: number, j: number) => {
+        const x = x0 - margin + ((x1 - x0 + margin * 2) * i) / cells;
+        const z = z0 - margin + ((z1 - z0 + margin * 2) * j) / cells;
+        const out = Math.hypot(
+          Math.max(0, x0 + inset - x, x - x1 + inset),
+          Math.max(0, z0 + inset - z, z - z1 + inset),
+        );
+        const fade = Math.max(0, 1 - out / (margin + inset)) ** 1.6;
+        const [dx, dz] = spin(x, z, pose.angle);
+        return { at: [pose.x + dx, pose.y + 0.007, pose.z + dz] as const, alpha: 0.5 * fade };
+      };
+      for (let i = 0; i < cells; i++)
+        for (let j = 0; j < cells; j++)
+          for (const [a, b] of [
+            [0, 0],
+            [0, 1],
+            [1, 1],
+            [0, 0],
+            [1, 1],
+            [1, 0],
+          ] as const) {
+            const { at, alpha } = corner(i + a, j + b);
+            positions.push(...at);
+            colours.push(0, 0, 0, alpha);
+          }
+    };
+    for (const piece of pieces) {
+      const { socket, foot } = habitats.shape(piece);
+      if ((socket === 'bay' || socket === 'floor') && habitats.module(piece.module).shape !== 'rug')
+        stand(piece, foot);
+    }
+    if (!positions.length) return null;
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new Float32BufferAttribute(colours, 4));
+    return geometry;
+  }
+
   /** A shaft of light from each lamp and the pool it makes. No live lights, whatever is built. */
   private throwLight(
     floods: readonly Piece[],
@@ -891,6 +987,7 @@ export class HomeView {
     this.rest();
     this.clear();
     this.cabin.dispose();
+    this.fine.dispose();
     this.sliding.dispose();
     this.lamps.dispose();
   }
