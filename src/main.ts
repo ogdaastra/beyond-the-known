@@ -131,7 +131,9 @@ import { showEnding, showOpening } from './ui/opening';
 import { PadMenus } from './ui/pad-menu';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
-import { askForSpeedTest, createSpeedTest, forgetSpeedTest, speedTestAsked } from './ui/speed-test';
+import type { Launch } from './ui/launch';
+import { createSpeedTest } from './ui/speed-test';
+import { askForSpeedTest, forgetSpeedTest, speedTestAsked } from './ui/speed-flag';
 import { DiveFeedback, diveReadout } from './gameplay/dive-feedback';
 import { ScanFeedback } from './gameplay/scan-feedback';
 import { ScanHighlight } from './gameplay/scan-highlight';
@@ -320,6 +322,10 @@ import { dayAt, hourAt, Sky } from './world/sky';
 const deepWater = new Set(['drowned_expanse', 'the_fracture', 'the_hollow', 'the_sounding']);
 /** How long the first screen takes to fade. index.html says the same. */
 const LOADED_MS = 600;
+/** Pictures that are drawn behind the cover before anybody may look at one. */
+const SEEN = 3;
+/** Milliseconds after which nothing more is drawn behind it. By then most plants have grown. */
+const RESTS = 2500;
 /** Metres down at which a picture needs a flash by day. */
 const DIM = 42;
 /** Seconds into the game at which pictures that no save has any more are thrown away. */
@@ -331,18 +337,8 @@ const CALMED = 0.4;
 const BUOYANT = 1.5;
 const VERSION = `${__APP_VERSION__}+${__APP_COMMIT__}`;
 
-interface BootStatus {
-  ready: boolean;
-  error: string | null;
-  version: string;
-  contentSet: ContentSet | null;
-  frames: number;
-}
-
 declare global {
   interface Window {
-    /** Read-only status for automated browser tests. */
-    __BTK_STATUS__?: BootStatus;
     /** Full service access for debugging; only with ?debug or in dev builds. */
     __BTK__?: GameServices & {
       livingSea?: LivingSea;
@@ -396,7 +392,13 @@ function loadContent(): { files: ContentFile[]; set: ContentSet } {
   return { files, set };
 }
 
-function loading(step: number, label: string): void {
+/** How much of the time has gone by when each of the steps of loading begins. */
+const STEPS = [0, 0, 0.05, 0.1, 0.25, 0.55] as const;
+/** What was chosen on the title, for as long as its cover lies over the page. */
+let launched: Launch | null = null;
+
+function loading(step: 1 | 2 | 3 | 4 | 5, label: string): void {
+  launched?.cover.progress(STEPS[step]);
   const progress = document.querySelector<HTMLProgressElement>('#loading progress');
   const message = document.querySelector('#loading span');
   if (progress && message) {
@@ -406,6 +408,10 @@ function loading(step: number, label: string): void {
 }
 
 function showBootError(message: string): void {
+  if (launched) {
+    launched.cover.fail(message);
+    return;
+  }
   document.getElementById('loading')?.remove();
   const element = document.getElementById('boot-error');
   if (element) {
@@ -451,7 +457,7 @@ function buildRange(
   };
 }
 
-async function boot(): Promise<void> {
+async function boot(launch: Launch | null): Promise<void> {
   const canvas = document.getElementById('game-canvas');
   const uiRoot = document.getElementById('ui-root');
   if (!(canvas instanceof HTMLCanvasElement) || !uiRoot)
@@ -529,6 +535,11 @@ async function boot(): Promise<void> {
     params.has('debug'),
   );
   if (speedTest) settings.adopt(speedTest);
+  if (launch) {
+    const keeper = settings.provider(() => undefined);
+    keeper.restore(keeper.parse(launch.settings));
+    settings.early = launch.early;
+  }
   const content = createContentService(bundle);
   const coast = set === 'main' ? createCoastFinishes(render) : undefined;
   const finish = coast && withRelief(coast.finish);
@@ -562,7 +573,7 @@ async function boot(): Promise<void> {
   const drift = streamed ? attachDrift(bus, render) : undefined;
   const lowerLight = streamed ? shelfLight() : undefined;
   // The range keeps its own saves. Mock IDs and flat-ground poses cannot enter the basin.
-  const slot = saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
+  const slot = launch?.slot ?? saveSlotId(streamed ? 'main_slot_1' : 'slot_1');
   const discovery = new DiscoveryEngine({ content, bus, clock });
   const survey = (land: StreamedWorld): Survey => ({
     ...habitatGround(services),
@@ -1011,7 +1022,6 @@ async function boot(): Promise<void> {
       ? new FirstControls(uiRoot, () => settings.values.controlHints)
       : undefined;
   if (lesson) persistence.register(lesson.saveProvider());
-  const titled = streamed && !speedTest && (!params.has('debug') || params.has('title'));
   const unstuck =
     streamed && kit && !orbitOnly
       ? new Unstuck({
@@ -1062,8 +1072,14 @@ async function boot(): Promise<void> {
           ...(unstuck && { unstuck: () => void unstuck.free() }),
           ...(mic && { mic }),
           ...(difficulty && { difficulty }),
-          ...(titled && {
-            quit: () => saves.quit(),
+          ...(launch && {
+            async quit() {
+              // The save has the computer to itself, so that it takes no longer than it must.
+              loop.stop();
+              const left = await saves.quit();
+              if (!left) loop.start();
+              return left;
+            },
             async speedTest() {
               askForSpeedTest(settings.values);
               const left = await saves.quit();
@@ -1078,23 +1094,7 @@ async function boot(): Promise<void> {
   const saves = createSaveSystem(
     uiRoot,
     slot,
-    titled
-      ? {
-          ids: [slot, saveSlotId('main_slot_2'), saveSlotId('main_slot_3')],
-          preview: (id, apply) => persistence.preview(id, apply),
-          restart: (id) => persistence.startNew(id),
-          copy: (from, to) => persistence.copyToEmpty(from, to),
-          remove: (id) => persistence.remove(id),
-          playOpening: () => {
-            playOpening();
-            lesson?.begin();
-          },
-          settings: (done) => {
-            pauseMenu.showSettings(done);
-          },
-          ...(difficulty && { difficulty }),
-        }
-      : undefined,
+    launch ? { slot, fresh: launch.fresh, restart: (id) => persistence.startNew(id) } : undefined,
     {
       pack: async (json) => packPictures(photoSounds, await packPictures(pictures, json), 'sounds'),
       unpack: async (data) =>
@@ -3052,7 +3052,57 @@ async function boot(): Promise<void> {
     );
   }
   const loop = new GameLoop({ systems, clock, perf });
-  await startScene(services, systems, loop, player);
+  await startScene(
+    services,
+    systems,
+    loop,
+    player,
+    launch && {
+      cover: launch.cover,
+      async begin() {
+        if (persistence instanceof Persistence) persistence.pin(slot, launch.seen);
+        if (launch.fresh && kit) {
+          kit.survival.choose(launch.mode);
+          kit.survival.oneLife = launch.oneLife;
+        }
+        try {
+          await saves.begin();
+        } catch (error) {
+          launch.cover.fail(
+            launch.fresh
+              ? 'The new game could not start, and nothing was replaced. Is this slot open in another tab?'
+              : 'This save could not be opened. Nothing in it has changed.',
+          );
+          throw error;
+        }
+        await streamed?.settled();
+      },
+      listen() {
+        services.audio.setMasterVolume(0);
+        // A denied gesture can be retried. Gameplay always works without sound.
+        services.audio.resume().catch(() => undefined);
+      },
+      enter() {
+        services.audio.setMasterVolume(settings.values.volume / 100);
+        canvas.focus({ preventScroll: true });
+        clock.setPaused(false);
+        bus.emit('engine:paused', { paused: false });
+        if (launch.fresh) {
+          playOpening();
+          lesson?.begin();
+        } else services.input.requestPointerLock();
+      },
+    },
+  );
+}
+
+/** How the game that was chosen on the title is begun, behind its cover, and how it is entered. */
+interface Beginning {
+  readonly cover: Launch['cover'];
+  begin(): Promise<void>;
+  /** Gets the sound ready, which nobody hears before they come in. */
+  listen(): void;
+  enter(): void;
 }
 
 async function startScene(
@@ -3060,8 +3110,11 @@ async function startScene(
   systems: readonly GameSystem[],
   loop: GameLoop,
   player?: FirstPersonController,
+  beginning?: Beginning | null,
 ): Promise<void> {
-  const { bus, persistence } = services;
+  const { bus, clock, persistence } = services;
+  // Nothing goes on in there before somebody can see it.
+  if (beginning) clock.setPaused(true);
   const dispose = () => {
     loop.stop();
     status.ready = false;
@@ -3073,10 +3126,13 @@ async function startScene(
   };
   try {
     loading(4, 'Setting up controls and saves…');
-    for (const system of systems) {
+    for (const [i, system] of systems.entries()) {
       await system.init?.(services);
       if (system === player) persistence.register(player.saveProvider());
+      beginning?.cover.progress(STEPS[4] + ((STEPS[5] - STEPS[4]) * i) / systems.length);
     }
+    // Before anything is made ready to be drawn, so that it is the place they wake up in.
+    await beginning?.begin();
   } catch (error) {
     dispose();
     throw error;
@@ -3166,6 +3222,18 @@ async function startScene(
   loading(5, 'Drawing the first view…');
   await services.render.warm?.();
   loop.start();
+  if (beginning) {
+    // Much of what there is comes to be drawn only while time goes by. A moment of it gets that
+    // ready, which can take seconds, and nobody has to watch it happen.
+    bus.emit('engine:paused', { paused: true });
+    clock.setPaused(false);
+    await frames(SEEN);
+    clock.setPaused(true);
+    status.ready = true;
+    bus.emit('engine:ready', { startedAt: performance.now() });
+    await enter(beginning, loop);
+    return;
+  }
   // The loop queues its first draw before this one-shot call.
   requestAnimationFrame(() => {
     const [cover, root] = ['loading', 'ui-root'].map((id) => document.getElementById(id));
@@ -3182,11 +3250,40 @@ async function startScene(
   bus.emit('engine:ready', { startedAt: performance.now() });
 }
 
-boot().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
-  status.error = message;
-  console.error('[boot] failed', error);
-  showBootError(
-    `Beyond the Known could not start: ${message}. A desktop browser with WebGL 2 enabled is required.`,
+/** Resolves after so many pictures. */
+async function frames(count: number): Promise<void> {
+  for (let i = 0; i < count; i++) await new Promise(requestAnimationFrame);
+}
+
+/** Waits behind the cover until somebody comes in, and draws nothing for longer than it has to. */
+async function enter(beginning: Beginning, loop: GameLoop): Promise<void> {
+  const { cover } = beginning;
+  beginning.listen();
+  const rest = window.setTimeout(() => {
+    loop.stop();
+  }, RESTS);
+  await cover.ready();
+  window.clearTimeout(rest);
+  loop.start();
+  beginning.enter();
+  await frames(2);
+  cover.leave();
+}
+
+/** Loads the game: the one that was chosen on the title, or else the one that the address asks for. */
+export function start(launch: Launch | null = null): void {
+  launched = launch;
+  boot(launch).then(
+    () => {
+      launched = null;
+    },
+    (error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      status.error = message;
+      console.error('[boot] failed', error);
+      showBootError(
+        `Beyond the Known could not start: ${message}. A desktop browser with WebGL 2 enabled is required.`,
+      );
+    },
   );
-});
+}

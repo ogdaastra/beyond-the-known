@@ -272,7 +272,7 @@ export class Settings {
   }
 
   apply({ render, audio }: Pick<GameServices, 'render' | 'audio'>, root: HTMLElement): void {
-    const { fov, volume, reducedMotion, textScale } = this.values;
+    const { fov, volume } = this.values;
     const { preset } = this.values;
     if (preset !== this.appliedPreset) {
       if (render.quality.preset !== preset) render.setQuality(preset);
@@ -289,6 +289,12 @@ export class Settings {
     const { ears, tuned } = this.values;
     audio.wear?.(ears === 'tuned' && tuned ? tuned : 'usual');
     this.musicLevel?.(this.values.music / 100);
+    this.dress(root);
+  }
+
+  /** What the settings change on the page, which is all there is of them while there is no game. */
+  dress(root: HTMLElement): void {
+    const { preset, reducedMotion, textScale } = this.values;
     root.style.setProperty('--text-scale', String(textScale / 100));
     root.dataset['commentary'] = this.values.commentary ? 'on' : 'off';
     root.dataset['captions'] = this.values.captions ? 'on' : 'off';

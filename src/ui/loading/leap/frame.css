@@ -1,0 +1,124 @@
+/* The page in the frame. It has no address of its own, so its font comes from the page round it. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  color-scheme: dark;
+  background: #0c2130;
+  color: #fdf2dc;
+  font:
+    600 clamp(1rem, 0.8rem + 0.7vw, 1.5rem) / 1.3 Saira,
+    system-ui,
+    sans-serif;
+}
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+p {
+  margin: 0;
+}
+.words {
+  position: fixed;
+  inset: auto 5vw max(3.5vh, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 0.7em;
+  text-align: center;
+  pointer-events: none;
+}
+/* Burble dives on the left of a wide screen, and well above the sand on a tall one. */
+@media (min-aspect-ratio: 1) {
+  .words {
+    justify-items: end;
+  }
+  .hint {
+    max-width: 48vw;
+  }
+}
+.bar {
+  display: grid;
+  gap: 0.35em;
+  width: min(16em, 60vw);
+  transition: opacity 0.2s;
+}
+.bar span {
+  height: 6px;
+  border: 2px solid #061c24;
+  border-radius: 6px;
+  overflow: clip;
+  background: #174d5c;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: #fdf2dc;
+  transform-origin: left;
+}
+.words p,
+.enter {
+  padding: 0.35em 0.9em;
+  border: 3px solid #061c24;
+  border-radius: 0.7em;
+  background: #fdf2dc;
+  color: #061c24;
+}
+.bar p {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fdf2dc;
+  -webkit-text-stroke: 5px #061c24;
+  paint-order: stroke fill;
+}
+/* Two lines of about the same length. */
+.hint {
+  text-wrap: balance;
+  font-size: 1.15em;
+}
+.enter {
+  font: inherit;
+  font-size: 1.25em;
+  background: #eda24a;
+  box-shadow: 0 4px 0 #061c24;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.enter small {
+  display: inline-block;
+  margin-left: 0.6em;
+  padding: 0 0.5em;
+  border: 2px solid #061c24;
+  border-radius: 0.4em;
+  font-size: 0.72em;
+}
+.enter:is(:hover, :focus-visible) {
+  background: #f6bd72;
+  outline: 0;
+}
+.enter:active {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 #061c24;
+}
+[hidden] {
+  display: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hint:not([hidden]),
+  .enter:not([hidden]) {
+    animation: come 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}

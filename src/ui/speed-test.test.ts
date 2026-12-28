@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { askForSpeedTest, readingOf, speedTestAsked } from './speed-test';
+import { askForSpeedTest, speedTestAsked } from './speed-flag';
+import { readingOf } from './speed-test';
 
 afterEach(() => {
   vi.unstubAllGlobals();

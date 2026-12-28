@@ -1,4 +1,3 @@
-import { audioCueId, type AudioHandle, type GameServices } from '../contracts';
 import { mayMove } from '../core';
 import film from '../../assets/film/title-beat.webm?url';
 
@@ -10,25 +9,31 @@ const STRUCK = 2;
 const EARLY = 0.35;
 /** Later than this it is no longer the sound of that beat, such as after a while in another tab. */
 const LATE = 0.3;
-/** Seconds the recording gets to arrive, once there may be sound. A beat before that is not heard. */
-const ARRIVING = 2;
-const beat = audioCueId('basin_beat_on');
+/** Milliseconds from the picture to the film, which is the largest file of the title. */
+const SOON = 400;
+
+/** What the beat is heard from. */
+export interface Drum {
+  /** The recording is there, and the browser lets it be heard. */
+  readonly ready: boolean;
+  /** Strikes it once. What comes back stops it. */
+  strike(): (() => void) | null;
+}
 
 /**
  * Sets the picture behind the title going: the beat under the sea goes through it every twelve
- * seconds, and is heard. The film is asked for only once the game has loaded, and until it is here
+ * seconds, and is heard. The film is asked for once the title stands, and until it is here
  * the picture stands still, as it goes on doing for somebody who asked for less motion.
  */
 export function beating(
   dialog: HTMLDialogElement,
   picture: HTMLImageElement,
-  { audio, bus }: Pick<GameServices, 'audio' | 'bus'>,
+  drum: Drum,
 ): () => void {
   let view: HTMLVideoElement | null = null;
-  let sound: AudioHandle | null = null;
+  let sound: (() => void) | null = null;
   let frame = 0;
   let before = 0;
-  let asked = 0;
   let missing = false;
   const fetch = () => {
     view = document.createElement('video');
@@ -58,25 +63,18 @@ export function beating(
     }
     const shown = !!view && !view.paused && view.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
     view?.toggleAttribute('data-shown', shown);
-    // A browser gives no sound before the first click or key. Then the recording is sent for: asked
-    // for only on the beat, it would come after it.
-    if (!asked && audio.unlocked) {
-      asked = now;
-      audio.play(beat)?.stop();
-    }
-    const heard = asked > 0 && now - asked > ARRIVING * 1000;
     const at = view && shown ? view.currentTime : (now / 1000) % ROUND;
     const due = STRUCK - EARLY;
-    if (heard && before < due && at >= due && at < due + LATE) sound = audio.play(beat);
+    if (drum.ready && before < due && at >= due && at < due + LATE) sound = drum.strike();
     before = at;
   };
-  const off = bus.on('engine:ready', () => {
+  const soon = window.setTimeout(() => {
     frame = requestAnimationFrame(look);
-  });
+  }, SOON);
   const hush = () => {
-    off();
+    window.clearTimeout(soon);
     cancelAnimationFrame(frame);
-    sound?.stop(0.6);
+    sound?.();
   };
   // The film goes on while the title fades.
   dialog.addEventListener('close', hush, { once: true });

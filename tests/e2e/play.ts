@@ -1,6 +1,6 @@
 import { expect as patient, test as base, type Page } from '@playwright/test';
 
-export type { Locator, Page } from '@playwright/test';
+export type { Frame, Locator, Page } from '@playwright/test';
 
 /** Playwright's own, but `expect.poll` goes on looking ten times a second, not once. */
 export const expect = new Proxy(patient, {
@@ -34,22 +34,28 @@ const HURRY = 3;
  * While a headless Chrome holds the real pointer it sends the page some 50,000 mouse moves a
  * second, all of them nowhere. That takes four frames out of every five. So the page is only told
  * that it holds the pointer. A test about the browser's own lock asks for `realPointer`.
+ *
+ * The game on the loading screen shares the processor with what loads behind it here. So it draws
+ * only a few pictures a second, except for a test that plays it, which asks for `leaps`.
  */
 export const test = base.extend<{
   picture: boolean | 'sometimes';
   hurry: number;
   realPointer: boolean;
+  leaps: boolean;
   quick: undefined;
 }>({
   picture: [false, { option: true }],
   hurry: [HURRY, { option: true }],
   realPointer: [false, { option: true }],
+  leaps: [false, { option: true }],
   quick: [
-    async ({ context, picture, hurry, realPointer }, use) => {
+    async ({ context, picture, hurry, realPointer, leaps }, use) => {
       if (!picture) await context.addInitScript(drawNothing);
       if (picture === 'sometimes') await context.addInitScript(drawOnRequest);
       if (hurry !== 1) await context.addInitScript(hurryUp, hurry);
       if (!realPointer) await context.addInitScript(pretendLock);
+      if (!leaps) await context.addInitScript(drawFramesSeldom);
       await use(undefined);
     },
     { auto: true },
@@ -100,6 +106,12 @@ function drawOnRequest() {
       if (!(window as Blind).__BLIND__) Reflect.apply(draw, this, args);
     };
   }
+}
+
+function drawFramesSeldom() {
+  if (window === window.top) return;
+  const request = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (callback) => window.setTimeout(() => request(callback), 200);
 }
 
 function hurryUp(times: number) {

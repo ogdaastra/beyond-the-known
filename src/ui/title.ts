@@ -1,38 +1,36 @@
-import type { GameServices, SaveSlotSummary, SaveSlotId } from '../contracts';
-import { shut } from '../core';
+import type { SaveSlotSummary, SaveSlotId } from '../contracts';
 import { manageSlots, checkpointTime, slotName, type SlotMenu } from './slots';
 import { difficultyField, type Difficulty } from './difficulty';
 import landscape from '../../assets/textures/title-arches.webp?url';
 import { fullScreenButton } from './full-screen';
 import { menuAction } from './menu-icons';
-import { beating } from './title-beat';
+import { beating, type Drum } from './title-beat';
 import './glass.css';
 import './menus.css';
 import './title.css';
+import './motion.css';
 
 export interface StartMenu extends SlotMenu {
-  restart(slot: SaveSlotId): Promise<void>;
-  playOpening: () => void;
   readonly difficulty?: Difficulty;
   /** The settings, over the title. `done` is called once they are shut again. */
   readonly settings?: (done: () => void) => void;
 }
 
-/** How long the title takes to give way to the world. src/ui/motion.css says the same. */
-const LEAVING_MS = 900;
-
-/** Keep the scene rendering, with input and automatic writes held until the choice is settled. */
+/** The first thing there is. Nothing of the game itself is loaded, or needed, for any of it. */
 export function showTitle(
   root: HTMLElement,
-  { audio, clock, bus, input }: GameServices,
+  drum: Drum,
   checkpoint: SaveSlotSummary | undefined,
-  play: (fresh: boolean) => Promise<void>,
+  /** Loads the game. It lies over the title from the start, which is taken away underneath. */
+  play: (fresh: boolean) => void,
   backup: () => void,
   menu: StartMenu,
   active: SaveSlotId,
   switchSlot: (slot: SaveSlotId) => void,
   /** What has just been done to this save, if anything. */
   news: string | null = null,
+  /** There is a save, and it cannot be read. */
+  broken = false,
 ): () => void {
   const dialog = document.createElement('dialog');
   dialog.className = 'title-screen';
@@ -55,7 +53,7 @@ export function showTitle(
   };
   view.src = landscape;
   dialog.prepend(view);
-  const rest = beating(dialog, view, { audio, bus });
+  const rest = beating(dialog, view, drum);
   /** Ends what the button for full screen listens to. */
   let screen = new AbortController();
   const tidy = () => {
@@ -109,42 +107,33 @@ export function showTitle(
   let confirming = false;
   /** Permanent death is off until somebody asks for it, and is asked about once more. */
   let oneLife = false;
-  const launch = async (fresh: boolean) => {
+  const launch = (fresh: boolean) => {
     if (busy) return;
     busy = true;
-    status.textContent = fresh ? 'Starting…' : 'Restoring checkpoint…';
     dialog
       .querySelectorAll<HTMLButtonElement | HTMLSelectElement | HTMLInputElement>(
         '.title-content :is(button, select, input)',
       )
       .forEach((item) => (item.disabled = true));
-    try {
-      if (fresh) menu.difficulty?.begin(oneLife);
-      await play(fresh);
-      shut(dialog, tidy, LEAVING_MS);
-      clock.setPaused(false);
-      bus.emit('engine:paused', { paused: false });
-      if (fresh) menu.playOpening();
-      else input.requestPointerLock();
-    } catch {
-      busy = false;
-      home();
-      status.textContent = 'Could not start. Check storage and reload before trying again.';
-    }
+    if (fresh) menu.difficulty?.begin(oneLife);
+    play(fresh);
   };
   const begin = () => {
     if (!oneLife) {
-      void launch(true);
+      launch(true);
       return;
     }
     confirming = true;
     dialog.setAttribute('data-confirm', '');
-    status.textContent = checkpoint
-      ? 'Replace progress in ' + slotName(active) + ' and play with permanent death?'
-      : 'Start with permanent death?';
+    status.textContent =
+      checkpoint || broken
+        ? 'Replace progress in ' + slotName(active) + ' and play with permanent death?'
+        : 'Start with permanent death?';
     actions.replaceChildren();
     button('Cancel', home).focus();
-    button('Start with one life', () => void launch(true)).classList.add('danger');
+    button('Start with one life', () => {
+      launch(true);
+    }).classList.add('danger');
     rules.replaceChildren();
     const words = document.createElement('p');
     words.className = 'difficulty-words';
@@ -172,13 +161,19 @@ export function showTitle(
     if (checkpoint) {
       status.textContent =
         (news ? news + ' · ' : '') + slotName(active) + ' · ' + checkpointTime(checkpoint);
-      button('Continue', () => void launch(false));
-    } else status.textContent = slotName(active) + ' · Autosaves on this device';
-    button('New game', checkpoint ? confirm : begin);
+      button('Continue', () => {
+        launch(false);
+      });
+    } else
+      status.textContent = broken
+        ? 'The save in ' + slotName(active) + ' cannot be read. Nothing in it has changed.'
+        : slotName(active) + ' · Autosaves on this device';
+    button('New game', checkpoint || broken ? confirm : begin);
     button('Manage saves', () => {
-      manageSlots(dialog, menu, active, (id, saved) => {
+      manageSlots(dialog, menu, active, (id, saved, unreadable) => {
         switchSlot(id);
         news = null;
+        broken = unreadable;
         active = id;
         checkpoint = saved;
         home();
@@ -196,7 +191,7 @@ export function showTitle(
     screen = new AbortController();
     const whole = button('', () => undefined);
     fullScreenButton(whole, screen.signal);
-    ask(!checkpoint);
+    ask(!checkpoint && !broken);
     actions.querySelector('button')?.focus();
   };
   dialog.oncancel = (event) => {
@@ -206,7 +201,6 @@ export function showTitle(
   dialog.onkeydown = (event) => {
     if (event.repeat && event.key === 'Enter') event.preventDefault();
   };
-  clock.setPaused(true);
   root.append(dialog);
   home();
   dialog.showModal();

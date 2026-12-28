@@ -6,7 +6,31 @@
     <meta name="color-scheme" content="dark" />
     <title>Beyond the Known</title>
     <link rel="icon" href="/src/ui/tab-icon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/assets/textures/title-arches.webp"
+      fetchpriority="high"
+    />
     <link rel="stylesheet" href="/src/ui/burble/loading.css" />
+    <script>
+      // The title is small and opens at once. These have none, and load the whole game first.
+      (() => {
+        const has = (name) => new URLSearchParams(location.search).has(name);
+        let test = false;
+        try {
+          test = sessionStorage.getItem('beyond-the-known-speed-test') !== null;
+        } catch {}
+        const straight =
+          test ||
+          (has('debug') && !has('title')) ||
+          has('range') ||
+          has('lookdev') ||
+          /[?&]content=mock\b/.test(location.search);
+        document.documentElement.toggleAttribute('data-straight', straight);
+      })();
+    </script>
     <style>
       html,
       body {
@@ -31,6 +55,16 @@
         touch-action: none;
         /* It holds the keyboard all the time, so a ring round it would say nothing. */
         outline: 0;
+      }
+      /* What the title begins with, for as long as its code is still on the way. */
+      #first {
+        position: fixed;
+        inset: 0;
+        background: #0c2c44 url('/assets/textures/title-arches.webp') 62% 50% / cover;
+      }
+      [data-straight] #first,
+      :root:not([data-straight]) #loading {
+        display: none;
       }
       #loading {
         position: fixed;
@@ -83,10 +117,6 @@
           transition: width 0.4s ease-out;
         }
       }
-      body:has(#loading:not([data-leaving])) .title-screen {
-        opacity: 0;
-        pointer-events: none;
-      }
       #boot-error {
         position: fixed;
         inset: auto 0 40% 0;
@@ -111,6 +141,7 @@
   </head>
   <body>
     <noscript>Beyond the Known needs JavaScript and WebGL 2.</noscript>
+    <div id="first"></div>
     <div id="loading" role="status">
       <strong>
         Beyond the Known
@@ -141,6 +172,6 @@
         message.hidden = false;
       });
     </script>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/start.ts"></script>
   </body>
 </html>
