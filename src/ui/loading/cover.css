@@ -59,6 +59,11 @@
     margin: 0;
     max-width: 34em;
   }
+  & button {
+    width: auto;
+    font: inherit;
+    font-weight: 600;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-motion='full'] > .cover {

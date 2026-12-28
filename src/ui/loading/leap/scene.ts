@@ -253,7 +253,7 @@ export class Scene {
     if (swim.dazed) this.stars();
     this.surface(left, right);
     for (const drop of this.drops) this.drop(drop);
-    this.speak(near / scale);
+    this.speak(near / scale, 1.1 * (near / scale) - water / scale);
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
 
@@ -836,7 +836,7 @@ export class Scene {
     g.restore();
   }
 
-  private speak(size: number): void {
+  private speak(size: number, top: number): void {
     const { g } = this;
     for (const { text, big, x, y, age } of this.words) {
       const come = Math.min(1, age / 0.14);
@@ -844,7 +844,7 @@ export class Scene {
       const grown = come * go * (1 + 0.18 * Math.sin(Math.PI * Math.min(1, age / 0.26)));
       if (grown <= 0) continue;
       g.save();
-      g.translate(x, y - 0.5 * age);
+      g.translate(x, Math.max(top, y - 0.5 * age));
       g.scale(grown * size, grown * size);
       this.write(text, 0, 0, big ? 0.95 : 0.78, 'center', 0.24);
       g.restore();

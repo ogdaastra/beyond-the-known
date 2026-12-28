@@ -1,6 +1,8 @@
 import type { SoundName } from './messages';
 import { HOP, type Happening } from './swim';
 
+/** All of it together. The recordings are as loud as a file can be, and this is only for waiting. */
+const LOUD = 0.65;
 /** The notes of a row of bubbles, upwards. The last two are the first ones an octave higher. */
 const ROW: readonly (readonly [SoundName, number])[] = [
   ['g', 1],
@@ -60,7 +62,7 @@ export class Sound {
     source.buffer = buffer;
     source.playbackRate.value = speed;
     const level = context.createGain();
-    level.gain.value = loud;
+    level.gain.value = LOUD * loud;
     source.connect(level).connect(out);
     source.start(context.currentTime + after);
   }
