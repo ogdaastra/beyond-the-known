@@ -53,8 +53,7 @@ it('leaves out what faces away from all of the room it is seen from', () => {
     ],
   });
   const drawn = partsOf(above).flatMap(({ finest }) => corners(above, finest));
-  // The tops of both, and none of the sides of the wide one or of what is below.
-  expect(drawn.length / 3).toBeGreaterThanOrEqual(34);
-  expect(drawn.every((i) => shape.getAttribute('position').getY(i) > 0.04)).toBe(false);
-  expect(drawn.length).toBeLessThan(shape.getAttribute('position').count / 2);
+  // The top of the wide one, and all of the narrow one but its foot.
+  expect(drawn).toHaveLength((32 + 10) * 3);
+  for (const i of drawn) expect(shape.getAttribute('position').getY(i)).toBeGreaterThan(0.04);
 });
