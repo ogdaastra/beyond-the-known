@@ -209,8 +209,17 @@ const fragmentShader = /* glsl */ `
         at = clamp(mix(here, at, inside.x * inside.y), 0.001, 0.999);
         float bentFar = farAt(at, path);
         if (bentFar > 0.0 && bentFar < path + 0.02) { at = here; bentFar = far; }
+        // Where something far away ends, the sky behind it shines into the picture of its edge.
+        if (bentFar - path > 12.0) {
+          vec2 step_ = 1.5 * seaPixels;
+          float least = min(
+            min(farAt(at + vec2(step_.x, 0.0), path), farAt(at - vec2(step_.x, 0.0), path)),
+            min(farAt(at + vec2(0.0, step_.y), path), farAt(at - vec2(0.0, step_.y), path))
+          );
+          if (least < 0.0) bentFar = -1.0;
+        }
         if (bentFar > 0.0 && bentFar - path < up + 4.0)
-          through = mix(texture2D(seaBehind, at).rgb, through, smoothstep(60.0, 110.0, bentFar - path));
+          through = mix(texture2D(seaBehind, at).rgb, through, smoothstep(45.0, 90.0, bentFar - path));
         else far = -1.0;
       }
       if (far < 0.0 && up < 90.0) {
@@ -243,7 +252,7 @@ const fragmentShader = /* glsl */ `
       // The sheet is made of flat pieces, and a glint would show every one of them.
       vec3 even = normalize(inward + across * slope.x * 1.3 + upward * slope.y * 1.3);
       float sun = clamp(dot(reflect(ray, even), sunDirection), 0.0, 1.0);
-      surface += shown(sunlight) * disc * hour * (0.05 * pow(sun, 24.0) + 0.8 * pow(sun, 260.0)) * smoothstep(60.0, 12.0, path);
+      surface += shown(sunlight) * disc * hour * (0.05 * pow(sun, 24.0) + 0.24 * pow(sun, 160.0)) * smoothstep(60.0, 12.0, path) * (1.0 - 0.8 * wellBroken);
       // White: a torn lip, threads of it running down, and a boil along the ground.
       vec4 froth = laid(vec2(0.46, 0.30), vec2(0.0, 0.31) * t, w);
       vec4 lumps = laid(vec2(0.10, 0.07), vec2(0.0, 0.10) * t, w);

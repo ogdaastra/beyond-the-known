@@ -36,8 +36,8 @@ const LOUD: Readonly<Record<Name, number>> = {
   falls: 0.022,
   runs: 0.06,
   holds: 0.028,
-  rolls: 0.2,
-  rushes: 0.34,
+  rolls: 0.115,
+  rushes: 0.185,
 };
 
 /** The sea round somebody who stands on its bed in the open air. All of it was recorded on a coast. */

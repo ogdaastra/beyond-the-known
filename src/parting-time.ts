@@ -23,7 +23,7 @@ type Bed = (x: number, z: number) => number | null;
 export function hasRoom([x, y, z]: Vec3, bed: Bed): boolean {
   const here = bed(x, z);
   if (here === null || y > -UNDER) return false;
-  if (-here < DEPTHS.from + 1.5 || -here > DEPTHS.to - 3 || y - here > OVER) return false;
+  if (-here < DEPTHS.from + 1.5 || -here > 33 || y - here > OVER) return false;
   // In a cave the ground over their head is taken for the bed.
   if (y < here - 0.3) return false;
   for (const far of LOOKS)
