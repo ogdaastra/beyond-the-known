@@ -8,8 +8,7 @@ import { onSkin, panes } from '../../src/expedition/strider-skin';
 import { Vector3 } from 'three';
 
 const parts = striderParts();
-const faces = (geometry: BufferGeometry) =>
-  (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
+const faces = (geometry: BufferGeometry) => geometry.getAttribute('position').count / 3;
 
 /** Triangles as a corner and two edges, all moved by `by`. */
 function solid(geometry: BufferGeometry, by: Vec3 = [0, 0, 0]): Float64Array {

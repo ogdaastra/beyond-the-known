@@ -109,7 +109,8 @@ function paint(x: number, round: number): number | null {
   return w < acrossTo(1.28) ? pale : ivory;
 }
 
-export function hull(): Forge {
+/** All of it. What somebody in it can see through its windows are the first `within` corners. */
+export function hull(): { readonly f: Forge; readonly within: number } {
   const f = new Forge(0);
   skin(f, {
     along: [...nose, ...waist, ...stern, ...SEAM.flatMap((x) => [x - GROOVE, x + GROOVE])],
@@ -121,14 +122,13 @@ export function hull(): Forge {
   reveals(f, seal, -0.014, WALL * 0.55);
   gaskets(f, seal, -0.002, { grow: 0.031, across: 0.031, along: 0.016 });
   front(f);
+  for (const side of sides) mudguard(f, side);
+  const within = f.corners;
   rear(f);
   chassis(f);
-  for (const side of sides) {
-    mudguard(f, side);
-    flank(f, side);
-  }
+  for (const side of sides) flank(f, side);
   roof(f);
-  return f;
+  return { f, within };
 }
 
 /** The head lamps sit in the corners of the nose and look a little to the side. */
@@ -502,13 +502,12 @@ function chassis(f: Forge): void {
   for (const side of sides) {
     const z = side * 1.0;
     const wall = (tint: number, y0: number, y1: number, out: number, y2 = y1, out2 = out) => {
-      const [a, b, c, d]: Triple[] = [
+      const [a, b, c, d]: [Triple, Triple, Triple, Triple] = [
         [fore, y0, z + side * out],
         [aft, y0, z + side * out],
         [aft, y2, z + side * out2],
         [fore, y1, z + side * out2],
-      ] as [Triple, Triple, Triple, Triple];
-      if (!a || !b || !c || !d) return;
+      ];
       if (side > 0) f.quad(a, d, c, b, [tint]);
       else f.quad(a, b, c, d, [tint]);
     };
@@ -1194,15 +1193,14 @@ export function rack(): Forge {
       grain: 0,
     });
   // Webbing over all of it, down to the rails on both sides.
-  const over = (x: number, heights: readonly Spot[]) =>
-    strap(
+  const over = (x: number, heights: readonly Spot[]) => { strap(
       f,
       0xc9853a,
       [[-0.97, 3.05] as Spot, ...heights, [0.97, 3.05] as Spot].map(([z, y]): Triple => [x, y, z]),
       0.045,
       [0, 1, 0.001],
       0.006,
-    );
+    ); };
   over(-1.62, [
     [-0.79, 3.2],
     [-0.4, 3.215],

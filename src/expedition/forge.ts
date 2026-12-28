@@ -187,9 +187,11 @@ export class Forge {
 
   private triangle(points: readonly Triple[], tints: readonly number[]): void {
     const colour = new Color();
+    let last = -1;
     for (const [i, point] of points.entries()) {
       this.positions.push(...point);
-      colour.set(tints[i] ?? 0xffffff);
+      const tint = tints[i] ?? 0xffffff;
+      if (tint !== last) colour.set((last = tint));
       this.colours.push(colour.r, colour.g, colour.b);
     }
   }

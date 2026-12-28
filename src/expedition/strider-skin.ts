@@ -276,7 +276,7 @@ export function skin(f: Forge, sheet: Sheet): void {
     pane,
     ...{ aft: pane.aft - rim, fore: pane.fore + rim, from: pane.from - rim, to: pane.to + rim },
   }));
-  const [first = 0, last = 0] = [Math.min(...sheet.along), Math.max(...sheet.along)];
+  const [first, last] = [Math.min(...sheet.along), Math.max(...sheet.along)];
   const xs = unique([
     ...sheet.along,
     ...patches.flatMap(({ aft, fore }) => [aft, fore]).filter((x) => x > first && x < last),

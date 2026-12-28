@@ -1,6 +1,8 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { Vec3 } from '../contracts';
 import { Forge, type Lamp } from './forge';
+import { inParts } from './in-parts';
 import { AXLES, TRACK } from './strider';
 import { column, PANE, PANE_SIZE, pedal } from './strider-dash';
 import {
@@ -48,6 +50,8 @@ import {
  */
 export interface StriderParts {
   readonly hull: BufferGeometry;
+  /** What can be seen of the hull from the room in it, while the door is shut. */
+  readonly within: BufferGeometry;
   readonly glass: BufferGeometry;
   /** Lamps, at the front and behind. */
   readonly lamps: BufferGeometry;
@@ -134,14 +138,29 @@ function screen(): BufferGeometry {
   return geometry;
 }
 
+/** Where the eyes of whoever is in it can be. */
+const EYES = [
+  [-1.1, FLOOR, -1.75],
+  [1.1, CEILING, 2.42],
+] as const satisfies readonly [Vec3, Vec3];
+/** A bolt is not missed from a few metres behind, nor a cup from further away. */
+const LEAVES = [
+  { size: 0.06, error: 0.002 },
+  { size: 0.12, error: 0.0036 },
+  { size: 0.2, error: 0.008 },
+] as const;
+
 function build(): StriderParts {
   const { room, lights } = cabin();
+  const { f, within } = hull();
+  const outside = face(f.buildSmooth(0, 0.62));
   return {
-    hull: face(hull().buildSmooth(0, 0.62)),
+    hull: outside,
+    within: inParts(outside, { corners: within, cuts: 2, from: EYES }),
     glass: face(glass()),
     lamps: face(lamps().build(0.0001)),
     brakes: face(brakes().build(0.0001)),
-    cabin: face(bake(room)),
+    cabin: inParts(face(bake(room)), { cuts: 3, leaves: LEAVES }),
     glow: face(lights.build(0.0001)),
     door: face(door().buildSmooth(0, 0.6)),
     doorInside: lit(doorInside(), planned(HINGE)),

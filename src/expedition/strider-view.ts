@@ -211,6 +211,9 @@ export class StriderView {
   readonly root = new Group();
   private readonly room = new Group();
   private readonly cabin: MeshBasicMaterial;
+  /** Its hull, and what is left of that for whoever is inside. */
+  private readonly hull: Mesh;
+  private readonly within: Mesh;
   /** All six of each in one draw, as each of them stands somewhere else in every frame. */
   private readonly wheels: InstancedMesh;
   private readonly arms: InstancedMesh;
@@ -274,7 +277,8 @@ export class StriderView {
       return made;
     };
     this.body = supple(paint.hull.clone(), { whip: this.whip });
-    mesh(parts.hull, this.body);
+    this.hull = mesh(parts.hull, this.body);
+    this.within = mesh(parts.within, this.body);
     this.lamps = mesh(parts.lamps, paint.dark);
     this.brakes = mesh(parts.brakes, paint.brake);
     this.brakes.visible = false;
@@ -401,6 +405,8 @@ export class StriderView {
     // From inside, with the door shut, nobody sees them.
     const hidden = !!frame.readings && !frame.pilot && frame.door === 0;
     for (const six of [this.wheels, this.arms, this.struts]) six.visible = !hidden;
+    this.hull.visible = !hidden;
+    this.within.visible = hidden;
     if (!hidden) this.stand(hubs);
     const lights = live && frame.lights;
     this.lamps.material = lights ? paint.lit : paint.dark;
