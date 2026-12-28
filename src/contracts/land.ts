@@ -1,4 +1,4 @@
-import type { Group, MeshLambertMaterial } from 'three';
+import type { Camera, Group, Matrix4, MeshLambertMaterial } from 'three';
 import type { Vec3 } from './math';
 import type { GroundSample } from './services';
 
@@ -65,6 +65,12 @@ export interface Part {
   /** From fine to coarse, and how far each strays from the real shape. */
   readonly simpler: readonly (Run & { readonly error: number })[];
 }
+
+/**
+ * Says which parts of a shape walls hide from an eye, where `userData.sight` of the geometry holds
+ * one. It is asked before each drawing, for the parts in their own order.
+ */
+export type InSight = (eye: Camera, matrixWorld: Matrix4) => (part: number) => boolean;
 
 /** One tile of land as it stands in the scene. */
 export interface LandTile {

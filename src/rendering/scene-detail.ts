@@ -15,7 +15,7 @@ import {
   type Object3D,
   type PerspectiveCamera,
 } from 'three';
-import type { Lows, Part, QualityPreset } from '../contracts';
+import type { Lows, Part, QualityPreset, InSight } from '../contracts';
 import { createBehindLand } from './behind-land';
 import { drawInParts, type PartRun } from './parts';
 import { drawStrewn, levelsIn } from './strewn';
@@ -318,6 +318,7 @@ export function createSceneDetail(preset: QualityPreset) {
   function registerParts(mesh: Mesh, parts: readonly Part[]) {
     const original = mesh.intersectsFrustum.bind(mesh);
     const drawing = drawInParts(mesh);
+    const sight = mesh.geometry.userData['sight'] as InSight | undefined;
     const runs = parts.map((): PartRun => ({ start: 0, count: 0, far: 0, part: 0 }));
     mesh.intersectsFrustum = (frustum: Frustum) => {
       const whole = mesh.geometry.boundingSphere;
@@ -327,6 +328,8 @@ export function createSceneDetail(preset: QualityPreset) {
       const { center } = sphere;
       const scale = sphere.radius / whole.radius;
       let shown = 0;
+      // A mirror in the water shows what is seen from somewhere else.
+      const sees = mirror ? undefined : sight?.(eye, mesh.matrixWorld);
       parts.forEach(({ center: middle, radius, tall = radius, finest, simpler }, n) => {
         center.set(middle[0], middle[1], middle[2]).applyMatrix4(mesh.matrixWorld);
         sphere.radius = radius * scale;
@@ -335,6 +338,7 @@ export function createSceneDetail(preset: QualityPreset) {
         if (far > sphere.radius && sphere.radius * pixels < now.speck * far) return;
         if (drowned(center.x, center.y, center.z, sphere.radius, far, tall * scale)) return;
         if (land.hides(center.x, center.y, center.z, sphere.radius, tall * scale)) return;
+        if (sees && !sees(n)) return;
         const run = runs[shown++];
         if (!run) return;
         const near = far - sphere.radius;

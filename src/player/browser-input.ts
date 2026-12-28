@@ -88,6 +88,9 @@ export class BrowserInput implements InputService {
   private running: string | null = null;
   private readonly listeners = new AbortController();
 
+  /** They want the mouse without the acceleration of their system. */
+  private raw = false;
+
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly clock: Pick<GameClock, 'frame'>,
@@ -463,12 +466,27 @@ export class BrowserInput implements InputService {
     return this.canvas.ownerDocument.pointerLockElement === this.canvas;
   }
 
+  rawMouse(on: boolean): void {
+    this.raw = on;
+  }
+
   requestPointerLock(): void {
     // A finger turns the view without it.
     if (this.pointerLocked || this.hands === 'touch' || this.listeners.signal.aborted) return;
     try {
       // Older browsers return void. A denied request can be retried on the next click.
-      void Promise.resolve(this.canvas.requestPointerLock()).catch(() => undefined);
+      const { canvas, raw } = this;
+      const usual = () =>
+        Promise.resolve(canvas.requestPointerLock()).catch(() => undefined) as Promise<unknown>;
+      if (!raw) {
+        void usual();
+        return;
+      }
+      void Promise.resolve(canvas.requestPointerLock({ unadjustedMovement: true })).catch(
+        // This system or this browser cannot do it. The mouse works as it always has.
+        (error: unknown) =>
+          error instanceof Error && error.name === 'NotSupportedError' ? usual() : undefined,
+      );
     } catch {
       // Unsupported or disallowed in this document.
     }

@@ -20,6 +20,7 @@ interface Voice {
 
 /** Under the floor, and through the seat. */
 const below: Vec3 = [0, -1, 0];
+const ahead: Vec3 = [0, -0.35, -1];
 
 export const voices = {
   /** Held at arm's length: a small motor under water, thin and close. */
@@ -61,6 +62,14 @@ export const voices = {
     gain: [0.04, 0.12],
     hushed: true,
     from: below,
+  },
+  /** A bit in rock, out in front of the glass. It goes slower and louder the harder it has it. */
+  drill: {
+    take: 'tools/motor-drill-1',
+    speed: [1.12, -0.24],
+    bright: [1300, 3400],
+    gain: [0.03, 0.15],
+    from: ahead,
   },
 } as const satisfies Record<string, Voice>;
 

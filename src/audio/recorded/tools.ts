@@ -421,6 +421,27 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     gain: 0.24,
     caption: 'A chime. The rover has stopped.',
   }),
+  // Its drill.
+  cue('drill_swing', { takes: takes('tools/crane-start', 1), gain: 0.13, vary: 0.03 }),
+  cue('drill_down', { takes: takes('tools/rock-earth', 3), gain: 0.26, vary: 0.05 }),
+  cue('drill_load', {
+    takes: takes('tools/stone-fall', 3),
+    gain: 0.24,
+    vary: 0.05,
+    caption: 'Rock drops into the hold.',
+  }),
+  cue('drill_bind', {
+    takes: takes('tools/drill-bind', 1),
+    gain: 0.24,
+    vary: 0.04,
+    caption: 'The drill grinds to a halt.',
+  }),
+  cue('drill_jam', {
+    takes: takes('tools/drill-jam', 1),
+    gain: 0.27,
+    caption: 'The drill chokes and stops dead.',
+  }),
+  cue('drill_scrape', { takes: takes('tools/drill-scrape', 3), gain: 0.26, vary: 0.06 }),
   cue('rover_jolt', { takes: takes('tools/thump', 3), gain: 0.107, vary: 0.06 }),
   cue('sonar_ping', { takes: takes('tools/sonar', 1), gain: 0.14, wet: true }),
   cue('sonar_ping_first', {

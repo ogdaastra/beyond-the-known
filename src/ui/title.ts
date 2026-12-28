@@ -2,6 +2,7 @@ import type { SaveSlotSummary, SaveSlotId } from '../contracts';
 import { manageSlots, checkpointTime, slotName, type SlotMenu } from './slots';
 import { difficultyField, type Difficulty } from './difficulty';
 import landscape from '../../assets/textures/title-arches.webp?url';
+import { fullScreenButton } from './full-screen';
 import { menuAction } from './menu-icons';
 import { beating, type Drum } from './title-beat';
 import './glass.css';
@@ -53,7 +54,10 @@ export function showTitle(
   view.src = landscape;
   dialog.prepend(view);
   const rest = beating(dialog, view, drum);
+  /** Ends what the button for full screen listens to. */
+  let screen = new AbortController();
   const tidy = () => {
+    screen.abort();
     rest();
     dialog.remove();
   };
@@ -183,6 +187,10 @@ export function showTitle(
         });
       });
     }
+    screen.abort();
+    screen = new AbortController();
+    const whole = button('', () => undefined);
+    fullScreenButton(whole, screen.signal);
     ask(!checkpoint && !broken);
     actions.querySelector('button')?.focus();
   };

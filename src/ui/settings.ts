@@ -14,6 +14,8 @@ const preferences = z.object({
   /** How fast the stick of a controller turns the view. */
   stickSpeed: z.number().min(0.1).max(3).default(1),
   invertY: z.boolean(),
+  /** The mouse without the acceleration of the system. */
+  rawMouse: z.boolean().default(false),
   preset: z.enum(['low', 'medium', 'high']).default('medium'),
   fov: z.number().int().min(50).max(100),
   reducedMotion: z.boolean(),
@@ -54,10 +56,13 @@ const preferences = z.object({
   rumble: z.number().int().min(0).max(100).default(100),
   /** How far the view goes along with the pointer while a hologram is up, in percent. */
   pointerDrift: z.number().int().min(0).max(200).default(100),
-  /** A fabricator holds its hologram up as soon as somebody stands before it. */
+  /** Pressed once instead of held, for each of the three. */
   toggleRun: z.boolean().default(false),
   toggleCrouch: z.boolean().default(false),
   toggleHold: z.boolean().default(false),
+  /** Help for swimmers. The hard ways to play have neither, whatever is chosen here. */
+  calmCurrents: z.boolean().default(false),
+  easyAscent: z.boolean().default(false),
 });
 export type Preferences = z.infer<typeof preferences>;
 const section = preferences.extend({
@@ -105,6 +110,7 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     sensitivity: 1,
     stickSpeed: 1,
     invertY: false,
+    rawMouse: false,
     preset: 'medium',
     fov: 70,
     reducedMotion,
@@ -132,6 +138,8 @@ export function defaultPreferences(reducedMotion: boolean, diagnostics = false):
     toggleRun: false,
     toggleCrouch: false,
     toggleHold: false,
+    calmCurrents: false,
+    easyAscent: false,
   };
 }
 
@@ -149,12 +157,13 @@ export class Settings {
   private appliedPreset?: Preferences['preset'];
 
   constructor(
-    input: InputService,
+    private readonly source: InputService,
     reducedMotion: boolean,
     private readonly musicLevel?: (value: number) => void,
     initialPreset: Preferences['preset'] = 'medium',
     diagnostics = false,
   ) {
+    const input = source;
     this.initial = structuredClone(input.bindings());
     this.actions = Object.keys(this.initial) as InputAction[];
     this.defaults = { ...defaultPreferences(reducedMotion, diagnostics), preset: initialPreset };
@@ -208,6 +217,12 @@ export class Settings {
   get steering(): Preferences['flying'] {
     const { easyTouch, flying } = this.values;
     return easyTouch && this.input.device === 'touch' ? 'look' : flying;
+  }
+
+  /** Everything as it was at first, except the ears that a test found for them and what they hear with. */
+  reset(): void {
+    const { ears, tuned, listening } = this.values;
+    this.values = { ...this.defaults, ears, tuned, listening };
   }
 
   resetBindings(): void {
@@ -267,6 +282,7 @@ export class Settings {
       render.camera.fov = fov;
       render.camera.updateProjectionMatrix();
     }
+    this.source.rawMouse?.(this.values.rawMouse);
     audio.setMasterVolume(volume / 100);
     audio.soften?.(this.values.softSounds);
     audio.listenOn?.(this.values.listening);

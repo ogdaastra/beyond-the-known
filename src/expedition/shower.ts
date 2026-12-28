@@ -1,7 +1,10 @@
-import { CubicBezierCurve3, Matrix4, Vector3 } from 'three';
+import type { Matrix4 } from 'three';
+import { CubicBezierCurve3, Vector3 } from 'three';
 import type { Shower, ShowerHead, Vec3 } from '../contracts';
+import { paints } from './cabin-bits';
 import { Forge } from './forge';
 import type { Solid } from './habitat-solids';
+import type { Joiner } from './joinery';
 
 const { cos, PI, sin } = Math;
 const HALF = PI / 2;
@@ -86,34 +89,61 @@ export function showerSolid(shape: string): Solid[] {
 }
 
 /** What stays on the wall: a pipe from the one under the roof, a valve, and a cradle. */
-export function showerFitting(f: Forge, shape: string): void {
-  const fixed = new Forge(0);
+export function showerFitting(j: Joiner, shape: string): void {
+  const { steel: chrome, brass, orange: paint, rubber: grip } = paints;
+  const [along, wall] = places[shape] ?? [AT[0], 1];
   const [x, y, z] = OUT;
-  fixed.tube(0x7a868c, 0.013, 0.013, 0.5, 8, { at: [x, y + 0.32, z], grain: 0 });
-  fixed.tube(0x7a868c, 0.013, 0.013, 0.15, 8, {
-    at: [x, 2.12, z - 0.062],
-    turn: [-1.2, 0, 0],
-    grain: 0,
+  j.group({ at: [along - wall * AT[0], 0, 0], turn: [0, wall > 0 ? 0 : PI, 0] }, () => {
+    j.tube(
+      chrome,
+      [
+        [x, y + 0.08, z],
+        [x, 2.07, z],
+        [x, 2.12, z - 0.02],
+        [x, 2.155, z - 0.1],
+      ],
+      0.0125,
+      { sides: 10 },
+    );
+    for (const up of [1.78, 2.03])
+      j.turned(
+        brass,
+        [
+          [0.0125, -0.009],
+          [0.018, -0.007],
+          [0.018, 0.007],
+          [0.0125, 0.009],
+        ],
+        { sides: 12, at: [x, up, z] },
+      );
+    j.block(brass, [0.062, 0.09, 0.05], { at: [x, y + 0.055, z], edge: 0.01, steps: 2 });
+    j.turned(
+      chrome,
+      [
+        [0.013, -0.015],
+        [0.013, 0.015],
+      ],
+      { sides: 10, at: [x, y, z] },
+    );
+    // The lever of the valve.
+    j.turned(
+      chrome,
+      [
+        [0.012, 0],
+        [0.012, 0.028],
+        [0, 0.03],
+      ],
+      { sides: 12, at: [x, y + 0.06, z - 0.024], turn: [-HALF, 0, 0] },
+    );
+    j.block(paint, [0.07, 0.014, 0.01], { at: [x + 0.02, y + 0.06, z - 0.052], edge: 0.003 });
+    j.block(grip, [0.075, 0.13, 0.016], { at: [AT[0], AT[1] + 0.09, 0.985], edge: 0.006 });
+    // Two fingers that the neck rests in.
+    for (const side of [-1, 1])
+      j.block(chrome, [0.008, 0.02, 0.1], {
+        at: [AT[0] + side * 0.021, AT[1] + 0.112, 0.94],
+        edge: 0.002,
+      });
   });
-  fixed.rock(0x7a868c, 0.018, { at: [x, 2.1, z], grain: 0 }, 1);
-  fixed.panel(steel, [0.062, 0.09, 0.05], { at: [x, y + 0.055, z], grain: 0 }, 0.01);
-  fixed.tube(steel, 0.012, 0.012, 0.03, 8, { at: [x, y, z], grain: 0 });
-  // The lever of the valve.
-  fixed.tube(steel, 0.011, 0.011, 0.03, 8, {
-    at: [x, y + 0.06, z - 0.036],
-    turn: [HALF, 0, 0],
-    grain: 0,
-  });
-  fixed.box(orange, [0.07, 0.014, 0.01], { at: [x + 0.02, y + 0.06, z - 0.052], grain: 0 });
-  fixed.panel(dark, [0.075, 0.13, 0.016], { at: [AT[0], AT[1] + 0.09, 0.985], grain: 0 }, 0.006);
-  // Two fingers that the neck rests in.
-  for (const side of [-1, 1])
-    fixed.box(steel, [0.008, 0.02, 0.1], {
-      at: [AT[0] + side * 0.021, AT[1] + 0.112, 0.94],
-      grain: 0,
-    });
-  const [place, spot] = [showerPlace(shape, new Matrix4()), new Vector3()];
-  f.graft(fixed, (point) => spot.fromArray(point).applyMatrix4(place).toArray());
 }
 
 /** What comes off the wall: the head, and the hose that it hangs in a loop from. */

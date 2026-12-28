@@ -9,6 +9,7 @@ import {
   shapeOf,
   spin,
   STOREY,
+  switchAt as plateAt,
   type Climb,
   type Shape,
 } from './habitat-shapes';
@@ -60,6 +61,9 @@ function drum(
   const cut = (half - 0.06 + edge) / Math.SQRT2;
   const across = (half - 0.06 - edge) / Math.SQRT2;
   const jamb = (side - DOOR_HALF) / 2;
+  // Beside the doors of a junction there is no wall to hang a switch on.
+  const narrow = side < 1;
+  const [x, y, z] = plateAt(inner, narrow ? 'frame' : 'wall');
   return [
     box([0, -0.15, 0], [half, 0.15, edge]),
     box([0, -0.15, 0], [edge, 0.15, half]),
@@ -80,7 +84,7 @@ function drum(
     box([0, top + 0.1, 0], [side, 0.14, inner - 0.1]),
     // The plate beside every doorway.
     ...floors.flatMap((floor) =>
-      around([inner - 0.015, floor + 1.32, DOOR_HALF + 0.21], [0.025, 0.14, 0.085]).map(
+      around([x, floor + y, z], narrow ? [0.03, 0.14, 0.045] : [0.025, 0.14, 0.085]).map(
         (plate): Solid => ({ ...plate, lights: true }),
       ),
     ),

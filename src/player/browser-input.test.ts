@@ -193,3 +193,18 @@ it('asks before the page is closed under somebody who holds Ctrl to dive', () =>
   input.dispose();
   expect(leaves()).toBe(true);
 });
+
+it('takes the mouse raw if they want that, and as usual where nobody can', async () => {
+  const { input, canvas } = setup();
+  input.requestPointerLock();
+  expect(canvas.requestPointerLock).toHaveBeenLastCalledWith();
+  input.rawMouse(true);
+  canvas.requestPointerLock.mockImplementation((how?: object) =>
+    how ? Promise.reject(new DOMException('No', 'NotSupportedError')) : Promise.resolve(),
+  );
+  input.requestPointerLock();
+  expect(canvas.requestPointerLock).toHaveBeenLastCalledWith({ unadjustedMovement: true });
+  await vi.waitFor(() => {
+    expect(canvas.requestPointerLock).toHaveBeenLastCalledWith();
+  });
+});

@@ -1,6 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import {
   SYSTEM_ORDER,
+  discoveryId,
   type AirPocket,
   type AirSample,
   type GameServices,
@@ -24,14 +25,19 @@ import {
   type Triple,
 } from './cab';
 import type { Outside } from './chase-view';
+import { Drill, type Drilled } from './drill';
 import { FLEET_LIMIT, SPARE, type Launch, type Vessel } from './fleet';
 import { GroundShade } from './ground-shade';
+import { Grubscrews } from './grubscrews';
 import { Headlights } from './headlights';
+import { LOADS } from './lode-plan';
+import type { Digs, Found } from './lodes';
 import type { Fixture } from './moving-room';
 import { nameplate } from './nameplate';
 import { FACE } from './headgear';
 import { BODY, BUMPER, LAMPS, RADIUS, Strider, type Pose, type Wheel } from './strider';
 import { Course, type Ending } from './strider-course';
+import { BITE, FEET, type DrillFrame } from './strider-drill';
 import { releaseStrider } from './strider-model';
 import {
   AISLE,
@@ -68,6 +74,10 @@ interface Rover extends Machine {
   readonly speed: Vector3;
   /** How far its door stands open. */
   door: number;
+  readonly drill: Drill;
+  /** Height of the ground under its bit and under each foot, in its own frame. */
+  ground: number;
+  readonly soles: number[];
 }
 
 const ENTER = 1.2;
@@ -92,6 +102,16 @@ const BED: Bed = {
   foot: place([1, 0, 0]),
   room: place([0, 0, -1]),
 };
+/** Metres from a lode at which the driver is told what to do about it. */
+const SPIES = 8;
+/** Slower than this it is about to stop. */
+const CRAWLS = 2;
+/** What is stuck to it: mud, and what died in it. */
+const GUNK = 0xa89c5a;
+/** Charge that the drill takes each second, at rest in the hole and all that it adds in hard rock. */
+const DRILLS = [0.12, 0.22] as const;
+/** The strain at which it is time to let go. */
+const HEAVY = 0.75;
 const VIEW = 420;
 const SHOVE = 0.05;
 /** How far ahead of the player a new one is put together. */
@@ -153,6 +173,15 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
   private dust: WheelDust | null = null;
   private wake: SurfaceWake | null = null;
   private beacons: Beacons | null = null;
+  private grubs: Grubscrews | null = null;
+  /** Where the lodes are. Nobody has one here until it is given. */
+  digs: Digs | null = null;
+  /** What lies near the bit of the rover that somebody drives. */
+  private found: Found | null = null;
+  /** How hard the driver leans on the drill, and whether they have done it since it came down. */
+  private lean = 0;
+  private leaned = false;
+  private grinds = -1;
 
   private course: Course | null = null;
   /** Seconds before a course is taken up again after a load, while the land comes in. */
@@ -250,6 +279,8 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
     motion.place(this.poseOf(vessel));
     motion.asleep = true;
     const view = new StriderView(services.render, this.paint);
+    const drill = new Drill();
+    drill.restore(vessel.gunk);
     return {
       ...idle(motion),
       motion,
@@ -266,6 +297,9 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
       sound: motion.capture(),
       speed: new Vector3(),
       door: 0,
+      drill,
+      ground: -RADIUS,
+      soles: FEET.map(() => -RADIUS),
     };
   }
 
@@ -286,6 +320,16 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
     });
     this.label(machine.off, `${id}_hull`, () => this.hullLabel(vessel));
     this.label(machine.off, `${id}_cradle`, () => this.cradleLabel(vessel));
+    const { drill, view } = machine;
+    if (!drill.stowed) box(`${id}_drill`, [BITE[0], 0.3, BITE[2] + 0.06], [0.17, 0.9, 0.24]);
+    else if (drill.gunk > 0) box(`${id}_drill`, [0, 0.2, -2.68], [0.72, 0.15, 0.13]);
+    else return;
+    this.label(
+      machine.off,
+      `${id}_drill`,
+      () => this.drillLabel(drill),
+      () => view.drill.grasp(),
+    );
   }
 
   /** Everything follows the save that was just read, with the player where they were in it. */
@@ -314,12 +358,21 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
       : { text: 'Cradle · holds a skimmer and charges it', blocked: true };
   }
 
+  private drillLabel({ gunk, jammed }: Drill): PromptLabel {
+    if (gunk <= 0) return { text: 'The drill is clean', blocked: true };
+    const much = `${String(Math.ceil(gunk * 100))}% clogged`;
+    return { text: `Pull the gunk off the drill · ${jammed ? 'jammed' : much}` };
+  }
+
   // ------------------------------------------------------------------------- What is used
 
   protected used(vessel: Vessel, what: string): void {
     switch (what) {
       case 'cradle':
         this.rack(vessel);
+        break;
+      case 'drill':
+        this.scrape(vessel);
         break;
       case 'seat':
         this.room?.sit(EYE);
@@ -372,6 +425,27 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
     this.cue('dock_clamp', own ? null : vessel.position);
     this.changed();
     this.checkpoint();
+  }
+
+  /** One handful of what is stuck to the drill, from outside. */
+  private scrape(vessel: Vessel): void {
+    const machine = this.machines.get(vessel);
+    if (!machine) return;
+    const { drill } = machine;
+    const jammed = drill.jammed;
+    machine.view.drill.lumpAt(this.spot);
+    if (!drill.clean()) {
+      this.cue('denied');
+      return;
+    }
+    vessel.gunk = drill.gunk;
+    this.cue('drill_scrape', vessel.position);
+    if (!this.yard.still()) this.dust?.crumble(this.spot, GUNK);
+    this.yard.gum?.();
+    if (jammed && !drill.jammed) this.refuse('The drill turns again. It is not clean yet.');
+    else if (!drill.gunk) this.refuse('The drill is clean.');
+    this.interactions.relabel();
+    if (!drill.gunk || (jammed && !drill.jammed)) this.checkpoint();
   }
 
   /** Take up a course along the way it points now, or let go of one. */
@@ -469,6 +543,7 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
 
   protected override empty(): void {
     this.course = null;
+    this.found = null;
     this.asked = null;
     this.wet = 0;
     super.empty();
@@ -509,7 +584,7 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
       this.tell(vessel, 'boarded');
       this.checkpoint();
     }
-    this.roll(vessel, held, dt, this.steer(services, vessel, held.motion, dt));
+    this.roll(vessel, held, dt, this.steer(services, vessel, held, dt));
     const { room } = this;
     if (!room) {
       const door = this.spot.set(...OUTSIDE).applyQuaternion(held.motion.turn);
@@ -523,8 +598,14 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
   }
 
   /** What whoever is at the wheel wants: the driver, or the course that it keeps by itself. */
-  private steer(services: GameServices, vessel: Vessel, motion: Strider, dt: number): Wheel | null {
+  private steer(
+    services: GameServices,
+    vessel: Vessel,
+    { motion, drill }: Rover,
+    dt: number,
+  ): Wheel | null {
     const { input } = services;
+    this.lean = 0;
     if (this.phase !== 'aboard') return (this.asked = null);
     let wheel: Wheel | null = null;
     if (this.driving) {
@@ -536,6 +617,11 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
         fast: input.isDown('sprint'),
         quiet: input.isDown('quiet'),
       };
+      if (!drill.stowed) {
+        // It stands on its feet. What would drive it forward leans on the drill instead.
+        this.lean = Math.max(0, wheel.forward);
+        return (this.asked = null);
+      }
       if (this.course && (wheel.forward || wheel.right || wheel.brake)) this.keep(false);
     }
     if (this.course) {
@@ -594,7 +680,169 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
     }
     this.rescue(machine);
     this.note(vessel, motion);
+    this.bore(vessel, machine, dt, manned);
     return motion.asleep;
+  }
+
+  // ------------------------------------------------------------------------------- The drill
+
+  private readonly bit = new Vector3();
+  /** A point in its own frame, where that is in the world. */
+  private placed(point: Vec3, { motion }: Rover, out: Vector3): Vector3 {
+    return out
+      .set(...point)
+      .applyQuaternion(motion.turn)
+      .add(motion.position);
+  }
+
+  /** Put its feet down with the bit over whatever is under it, or fold it away. */
+  private lower(machine: Rover, on: boolean): void {
+    const { drill, motion, soles } = machine;
+    drill.wanted = on;
+    this.leaned = false;
+    this.helpFor = on ? HELP : 0;
+    this.cue('drill_swing');
+    if (!on) return;
+    if (this.course) this.keep(false);
+    const down = this.way.set(0, -1, 0).applyQuaternion(motion.turn).toArray();
+    const under = ([x, , z]: Vec3) => {
+      const from = this.placed([x, 0.9, z], machine, this.spot).toArray();
+      return 0.9 - (this.land.ray(from, down, 2.4)?.distance ?? 0.9 + RADIUS);
+    };
+    machine.ground = under(BITE);
+    for (const [i, foot] of FEET.entries()) soles[i] = under(foot);
+    const { x, z } = this.placed(BITE, machine, this.bit);
+    this.found?.open(x, z);
+  }
+
+  private bore(vessel: Vessel, machine: Rover, dt: number, manned: boolean): void {
+    const { drill } = machine;
+    if (drill.stowed) return;
+    const found = manned && this.driving ? this.found : null;
+    const next = found?.under && found.left > 0 ? found.next : null;
+    const turns = !!next && this.live(vessel) && !vessel.broken && vessel.cargo.fits(next);
+    const push = manned ? this.lean : 0;
+    if (push > 0.2 && drill.ready) this.leaned = true;
+    const now = drill.step(dt, { push, turns, hard: found?.hard(drill.done) ?? 0 });
+    vessel.gunk = drill.gunk;
+    const used = drill.spin * (DRILLS[0] + DRILLS[1] * drill.strain) * dt;
+    vessel.power.charge = Math.max(0, vessel.power.charge - used);
+    machine.flow -= (used / dt) * Math.min(1, 2 * dt);
+    if (now) this.drilled(now, vessel, machine, found);
+    if (manned && drill.swarm > 0.3 && this.meet()) this.checkpoint();
+  }
+  /** The first time that they come to the drill, there is a page about them. */
+  private meet(): boolean {
+    return this.services?.discovery.record(discoveryId('grubscrew')) ?? false;
+  }
+
+  private drilled(now: Drilled, vessel: Vessel, machine: Rover, found: Found | null): void {
+    const manned = vessel === this.vessel;
+    switch (now) {
+      case 'down':
+        this.cue('drill_down');
+        break;
+      case 'up':
+        if (!manned) this.settle(vessel, machine);
+        break;
+      case 'bound':
+        this.cue('drill_bind');
+        this.refuse('The bit has stuck. Let go when the strain climbs.');
+        break;
+      case 'jammed':
+        this.cue('drill_jam');
+        this.meet();
+        this.refuse('The drill is jammed solid. Get out and pull the gunk off it.');
+        this.checkpoint();
+        break;
+      case 'load':
+        if (!found || !this.kit.gather(found.next, vessel.cargo)) break;
+        found.take();
+        this.cue('drill_load');
+        if (found.left > 1) break;
+        this.notify('That is all of it for now. It takes a few hours to settle again.');
+        this.lower(machine, false);
+        this.checkpoint();
+    }
+    this.interactions.relabel();
+  }
+  /** Its drill has moved while it stands there. What is solid about it follows. */
+  private settle(vessel: Vessel, machine: Rover): void {
+    const { services } = this;
+    if (!services || !machine.solids.length) return;
+    this.loosen(services, machine);
+    this.fix(services, vessel, machine);
+  }
+
+  /** What the driver is told in front of a lode, and while the drill is out. */
+  private drillJob(vessel: Vessel, { drill, motion }: Rover) {
+    const { found } = this;
+    const say = (text: string, action: InputAction | null = null) => ({
+      ...{ action: action ?? 'use_equipment', text, blocked: !action },
+    });
+    if (!drill.stowed) {
+      if (!drill.wanted) return say('The drill folds away');
+      if (!drill.ready) return say('The feet go down');
+      if (drill.jammed) return say('Jammed. Get out and clean the drill');
+      if (!this.live(vessel)) return say('The cell is flat');
+      if (found?.under && found.left > 0 && !vessel.cargo.fits(found.next))
+        return say('The hold is full · fold the drill away', 'use_equipment');
+      if (drill.strain > HEAVY || drill.bound > 0) return say('Let go! The bit is binding');
+      if (!this.leaned) return say('Hold to push the drill down', 'move_forward');
+      return say('Fold the drill away', 'use_equipment');
+    }
+    if (!found || motion.speed > CRAWLS || motion.righting) return null;
+    if (!found.left) return found.under ? say('Nothing left to drill here for now') : null;
+    if (!found.under) return say('Put the nose over the cracked ground to drill');
+    if (vessel.broken || this.spent) return null;
+    if (drill.jammed) return say('The drill is jammed. Get out and clean it');
+    return motion.speed < STOPPED ? say('Put the drill down', 'use_equipment') : null;
+  }
+
+  /** How hard it grinds, for the ears, the hands and whatever lives near by. */
+  private grind(drill: Drill | null): void {
+    const { spin = 0, strain = 0, bound = 0 } = drill ?? {};
+    const load = spin < 0.05 ? 0 : 0.2 * spin + 0.8 * Math.min(1, strain);
+    const now = Math.round((bound > 0 ? 0 : load) * 30) / 30;
+    if (now === this.grinds) return;
+    this.grinds = now;
+    this.services?.bus.emit('engine:load', { engine: 'drill', load: now, noise: now ? 1 : 0 });
+  }
+
+  /** Dust and splinters out of the hole, and what comes for the noise. */
+  private stir(services: GameServices, machine: Rover | null, dt: number, daylight: number): void {
+    if (!machine) {
+      this.grubs?.update(dt, null);
+      return;
+    }
+    const { drill } = machine;
+    const still = this.yard.still();
+    const at = this.placed([BITE[0], machine.ground, BITE[2]], machine, this.bit);
+    if (drill.biting && !drill.bound && !still) {
+      const { kind, damp } = services.world.groundAt?.(at.x, at.z, at.y + 0.6) ?? {
+        ...{ kind: 'soil' as const, damp: 0 },
+      };
+      this.dust?.bore(dt, at, drill.strain, kind, damp, this.found?.tint ?? 0x8a7a66);
+    }
+    if (drill.swarm > 0)
+      this.grubs ??= new Grubscrews(
+        services.render,
+        (x, y, z) => this.land.ray([x, y + 1, z], DOWN, 2.4)?.point[1] ?? y,
+      );
+    this.grubs?.update(dt, {
+      ...{ at, turn: machine.view.root.quaternion, body: machine.view.root.position },
+      ...{ swarm: drill.swarm, daylight, still },
+    });
+  }
+  private readonly frame = {
+    ...{ out: 0, spin: 0, deep: 0, gunk: 0, strain: 0, bound: false, ground: 0 },
+    soles: [] as readonly number[],
+  };
+  private drawn({ drill, ground, soles }: Rover): DrillFrame {
+    const { out, spin, deep, gunk, strain, bound } = drill;
+    return Object.assign(this.frame, {
+      ...{ out, spin, deep, gunk, strain, bound: bound > 0, ground, soles },
+    });
   }
 
   /** Nothing should ever fall through the land. If it does, it is put back on top of it. */
@@ -615,7 +863,11 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
       this.stepOut(services, vessel, held);
     // One that somebody has just left still has to come to rest.
     for (const [other, machine] of this.machines) {
-      if (other === this.vessel || machine.motion.asleep) continue;
+      if (other === this.vessel) continue;
+      if (machine.motion.asleep) {
+        this.bore(other, machine, dt, false);
+        continue;
+      }
       if (services.world.heightAt(other.position[0], other.position[2]) === null) continue;
       if (!this.roll(other, machine, dt, null)) continue;
       machine.sound = machine.motion.capture();
@@ -688,6 +940,16 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
         mine && ((this.phase === 'entering' && !this.room) || this.phase === 'leaving') ? 1 : 0;
       machine.door += (open - machine.door) * (still ? 1 : 1 - Math.exp(-7 * dt));
       if (mine) this.aboardFrame(services, other, machine, at, lie, dt, daylight);
+      // It is pinned to the ground, and shakes with whatever its drill does.
+      const { drill } = machine;
+      if (drill.biting && !still) {
+        const t = clock.elapsed;
+        const much = 0.0016 + 0.005 * drill.strain ** 2;
+        at.y += much * Math.sin(t * 97);
+        at.x += much * 0.6 * Math.sin(t * 83 + 1);
+        lie.multiply(this.unturn.set(much * 0.35 * Math.sin(t * 71), 0, much * 0.3 * Math.sin(t * 89), 1)); // prettier-ignore
+        lie.normalize();
+      }
       if (!view.root.visible) {
         machine.shade.hide();
         continue;
@@ -720,6 +982,7 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
         far,
         still,
         readings: mine && this.inside ? this.readings(other, machine) : null,
+        drill: this.drawn(machine),
       });
       if (!still && !motion.asleep && far < 120) this.kick(services, motion, at, lie, dt);
     }
@@ -727,6 +990,10 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
       this.lamps?.update(0, this.at, this.lie);
       this.wake?.update(dt, this.at, this.way.set(0, 0, -1), 0, null, daylight);
     }
+    // Whoever has stepped out can still see them go.
+    const busy = [...this.machines.values()].find(({ drill }) => drill.swarm > 0) ?? null;
+    this.stir(services, busy ?? (held?.drill.stowed ? null : held), dt, daylight);
+    this.grind(busy?.drill ?? held?.drill ?? null);
     this.dust?.update(dt, daylight);
     this.beacons?.show(this.parked(TOP), clock.elapsed, still);
   }
@@ -819,6 +1086,11 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
   private controls(services: GameServices, vessel: Vessel, machine: Rover, dt: number): void {
     const { input } = services;
     const { motion } = machine;
+    this.found = null;
+    if (this.driving && (motion.speed < CRAWLS || !machine.drill.stowed)) {
+      const { x, z } = this.placed(BITE, machine, this.bit);
+      this.found = this.digs?.find(x, z, SPIES) ?? null;
+    }
     if (this.phase === 'aboard') {
       const still = this.yard.still();
       if (this.driving) {
@@ -829,7 +1101,10 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
           this.interactions.relabel();
         } else if (input.wasPressed('use_equipment'))
           this.atHand.send(() => {
-            this.keep(!this.course);
+            const { drill } = machine;
+            if (!drill.stowed) this.lower(machine, !drill.wanted);
+            else if (this.drillJob(vessel, machine)?.blocked === false) this.lower(machine, true);
+            else this.keep(!this.course);
           }, still);
         this.settled = true;
       }
@@ -847,13 +1122,24 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
     this.sound(motion.load, motion.noise);
     if (this.inside) this.enclose(true, this.live(vessel));
     this.report(this.driving ? this.gauges(vessel, motion) : null);
-    this.prompt(dt, 'Get up', [
-      ['jump', 'brake'],
-      ['sprint', 'faster'],
-      ['quiet', 'quieter'],
-      ['lamp', 'lights'],
-      ['use_equipment', this.course ? 'drop the course' : 'keep this course'],
-    ]);
+    this.prompt(
+      dt,
+      'Get up',
+      machine.drill.stowed
+        ? [
+            ['jump', 'brake'],
+            ['sprint', 'faster'],
+            ['quiet', 'quieter'],
+            ['lamp', 'lights'],
+            ['use_equipment', this.course ? 'drop the course' : 'keep this course'],
+          ]
+        : [
+            ['move_forward', 'push down'],
+            ['use_equipment', 'fold it away'],
+            ['interact', 'get up'],
+          ],
+      this.drillJob(vessel, machine),
+    );
   }
 
   private caution(vessel: Vessel, motion: Strider, dt: number): void {
@@ -896,37 +1182,50 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
   private readings(vessel: Vessel, machine: Rover): RoverReadings {
     const { motion } = machine;
     const { traits, power } = vessel;
+    const { drill } = machine;
+    const out = !drill.stowed;
     const slipping = motion.hubs.filter(({ slip }) => slip > 0.5).length > 2;
     const alarm = vessel.broken || this.spent || motion.halt !== null || motion.righting;
+    const warned = out && (drill.jammed || drill.bound > 0 || drill.strain > HEAVY);
     const state = motion.righting
       ? 'Getting up'
-      : vessel.broken
-        ? 'Frame broken · limping'
-        : this.spent
-          ? 'Cell flat · creeping'
-          : motion.halt === 'water'
-            ? 'Too deep ahead'
-            : motion.halt === 'edge'
-              ? 'End of the chart'
-              : slipping
-                ? 'Wheels slipping'
-                : vessel.charge < LOW
-                  ? vessel.charge < RESERVE
-                    ? 'On the reserve'
-                    : 'Low charge'
-                  : vessel.hull < 0.3
-                    ? 'Frame damaged'
-                    : this.course
-                      ? 'Keeping course'
-                      : machine.fed && vessel.charge < 1
-                        ? 'Charging from home'
-                        : motion.asleep
-                          ? machine.flow > 0.03 && vessel.charge < 1
-                            ? 'Parked · sun on the film'
-                            : 'Parked'
-                          : this.asked?.quiet
-                            ? 'Running quiet'
-                            : 'Under way';
+      : out && !this.spent
+        ? drill.jammed
+          ? 'Drill jammed'
+          : drill.bound > 0
+            ? 'Bit stuck'
+            : drill.strain > HEAVY
+              ? 'Bit binding'
+              : drill.biting
+                ? 'Drilling'
+                : 'Drill out'
+        : vessel.broken
+          ? 'Frame broken · limping'
+          : this.spent
+            ? 'Cell flat · creeping'
+            : motion.halt === 'water'
+              ? 'Too deep ahead'
+              : motion.halt === 'edge'
+                ? 'End of the chart'
+                : slipping
+                  ? 'Wheels slipping'
+                  : vessel.charge < LOW
+                    ? vessel.charge < RESERVE
+                      ? 'On the reserve'
+                      : 'Low charge'
+                    : vessel.hull < 0.3
+                      ? 'Frame damaged'
+                      : this.course
+                        ? 'Keeping course'
+                        : machine.fed && vessel.charge < 1
+                          ? 'Charging from home'
+                          : motion.asleep
+                            ? machine.flow > 0.03 && vessel.charge < 1
+                              ? 'Parked · sun on the film'
+                              : 'Parked'
+                            : this.asked?.quiet
+                              ? 'Running quiet'
+                              : 'Under way';
     this.euler.setFromQuaternion(motion.turn, 'YXZ');
     return {
       speed: Math.abs(motion.pace),
@@ -941,7 +1240,13 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
       hubs: motion.hubs,
       lights: vessel.lights,
       state,
-      alarm: alarm || slipping || vessel.charge < LOW || vessel.hull < 0.3,
+      alarm: alarm || slipping || vessel.charge < LOW || vessel.hull < 0.3 || warned,
+      drill: out
+        ? {
+            ...{ strain: drill.strain, gunk: drill.gunk },
+            left: this.found?.under ? this.found.left / LOADS : null,
+          }
+        : null,
     };
   }
 
@@ -1036,8 +1341,9 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
     this.dust?.dispose();
     this.wake?.dispose();
     this.beacons?.dispose();
+    this.grubs?.dispose();
     this.paint?.dispose();
-    this.lamps = this.dust = this.wake = this.beacons = this.paint = null;
+    this.lamps = this.dust = this.wake = this.beacons = this.paint = this.grubs = null;
     releaseStrider();
     super.dispose();
   }
