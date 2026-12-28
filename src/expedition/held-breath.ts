@@ -26,6 +26,14 @@ const HEAVES = 0.5;
 /** Seconds that a gasp is heard for by whatever listens. */
 const RINGS = 2.2;
 
+/** How much more there is in the chest of somebody who has had the best of nights. */
+const DEEPER = 0.5;
+
+/** How many times as long somebody can keep it up who has slept that well, from 0 to 1. */
+const depthOf = (fresh: number): number => 1 + DEEPER * clamp(fresh);
+/** Whole seconds of it, for somebody calm who does not move. */
+export const breathSeconds = (fresh: number): number => Math.round(LONGEST * depthOf(fresh));
+
 /** What only the composition root can say about the explorer. */
 export interface Chest {
   /** It is their own breath, and nothing else has their mind or their keys. */
@@ -160,14 +168,19 @@ export class HeldBreath implements GameSystem {
     const free = chest.free() && (services.survival?.condition ?? 1) > 0;
     const wanted = services.input.isDown('hold_breath');
     if (!wanted) this.stuck = false;
+    // More air goes in, and takes as much longer to get back. So a tank lasts no longer for it.
+    const depth = depthOf(services.survival?.fresh ?? 0);
     if (this.holding) {
       this.since += dt;
-      this.used = min(1, this.used + (dt / LONGEST) * spending(chest.pace(), chest.fear()));
+      this.used = min(
+        1,
+        this.used + (dt / (LONGEST * depth)) * spending(chest.pace(), chest.fear()),
+      );
       if (this.used >= 1 || this.drowning) this.lose();
       else if (!free || (!wanted && this.since > LEAST)) this.letGo();
       else this.heave(dt);
     } else {
-      this.used = max(0, this.used - dt / REST);
+      this.used = max(0, this.used - dt / (REST * depth));
       if (wanted && free && !this.stuck && !this.drowning && this.used < READY) this.take();
     }
     const { holding, strain } = this;

@@ -23,7 +23,7 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import type { Grasp, Handles, Vec3 } from '../contracts';
-import { facing, tipOf } from '../core/grasps';
+import { facing, riding, tipOf } from '../core/grasps';
 import { Tapped, thrown } from './at-hand';
 import {
   CORE,
@@ -39,7 +39,7 @@ import { EYE, HAWSE, OPEN_EYE, THRUSTERS, built, place, type RoomName } from './
 import { HorizonScreen, type HorizonReadings } from './horizon-screen';
 import { HorizonWash, HorizonWet, noise, type Seen } from './horizon-wash';
 import { fixture, footholds, handhold } from './handholds';
-import { throttleKnobs, wing, WING_TIP, type AtWing } from './horizon-rooms';
+import { TAPE_KEY, throttleKnobs, wing, WING_TIP, type AtWing } from './horizon-rooms';
 import { Pilot } from './pilot';
 import { PilotShape } from './pilot-figure';
 import { LEANS } from './stalk';
@@ -946,6 +946,9 @@ export class HorizonView {
         };
       case 'stop':
         return { way: 'grip', thick: 0.033, holds: 0.5, at: on('stop', [0, 0, 0.11], [0, 0, 1]) };
+      // The red one of the keys under the reels.
+      case 'music':
+        return { way: 'press', at: riding(this.root, facing(TAPE_KEY, [-1, 0, 0])) };
       default:
         return null;
     }

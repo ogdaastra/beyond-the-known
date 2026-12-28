@@ -118,6 +118,8 @@ const holds: Readonly<Record<string, (spot: Vec3, eye: Vec3, busy: boolean) => H
       ],
     };
   },
+  // The lit bar over the reels.
+  tape: () => ({ way: 'press', to: [0.231, 0.485, 0], out: [0.9, 0.4, 0] }),
   // A battery by its cap.
   charger: ([, , z]) => ({
     ...{ way: 'pinch', holds: 0.35, pulls: 0.03, out: [0.85, 0.5, 0] },

@@ -2331,6 +2331,8 @@ function galley(f: Slipway): void {
     plant(f, [0, 0.09, 0], 0.17, 13, 0.35, 0x5f8f4c);
   });
 }
+/** The middle key of that machine, in her own frame. */
+export const TAPE_KEY = place([5.72, built.galley[3] + 0.036, 3.28]);
 /** A machine that plays reels of tape, in a wooden case with a glass over its needles. */
 function tapes(f: Slipway): void {
   const top = built.galley[3];

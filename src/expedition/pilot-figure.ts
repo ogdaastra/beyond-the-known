@@ -8,9 +8,7 @@ import {
   Vector3,
   type BufferGeometry,
 } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { suitLook, type SuitLook, type Vec3 } from '../contracts';
-import { bareFace } from './bare-face';
 import { Forge } from './forge';
 
 const glass = 0x0b3a46;
@@ -48,7 +46,8 @@ const Y = new Vector3(0, 1, 0);
 
 /**
  * Somebody in a seat, for a craft that is seen from outside. They are drawn in one go, and simply:
- * nobody comes closer to them than the glass that they sit behind. `Pilot` gives them a posture.
+ * nobody comes closer to them than the glass that they sit behind. `Pilot` gives them a posture. If they are
+ * `bare`, there is a collar for a head of its own (`OwnFace`), and nothing above that.
  */
 export function pilotFigure(look: SuitLook = suitLook(null), bare = false): BufferGeometry {
   const { rubber, neoprene, panel: side, pipe, metal: steel, armour, shell, edge } = look;
@@ -161,7 +160,32 @@ export function pilotFigure(look: SuitLook = suitLook(null), bare = false): Buff
     [-0.165, 0.08],
     [-0.05, 0.068],
   ] as const;
-  trunk(neoprene, shape);
+  trunk(neoprene, bare ? shape.slice(0, -2) : shape);
+  if (bare) {
+    // It ends in a collar that stands round their neck, higher behind, with its edge turned in.
+    const collar = [
+      [0.088, -0.12],
+      [0.085, -0.06],
+      [0.081, -0.016],
+      [0.0795, -0.004],
+      [0.077, 0],
+      [0.074, -0.002],
+      [0.072, -0.012],
+      [0.069, -0.05],
+    ] as const;
+    f.part(
+      new LatheGeometry(
+        collar.map(([r, y]) => new Vector2(r, y)),
+        28,
+      ),
+      neoprene,
+      {
+        at: [0, -0.145, 0.1],
+        turn: [-0.14, 0, 0],
+        grain: 0,
+      },
+    );
+  }
   // Panels down both sides, and a belt.
   for (const way of [-1, 1])
     trunk(
@@ -289,14 +313,7 @@ export function pilotFigure(look: SuitLook = suitLook(null), bare = false): Buff
     f.panel(rubber, [0.078, 0.07, 0.09], { at: [0, 0.095, 0.06], grain: 0 }, 0.032);
     hang(boneOf('foot', way));
   }
-  let geometry = f.buildSmooth(0, 0.7);
-  if (bare) {
-    const [body, face] = [geometry, bareFace(neoprene)];
-    geometry = mergeGeometries([body, face]);
-    body.dispose();
-    face.dispose();
-    while (skin.length < geometry.getAttribute('position').count) skin.push(boneOf('head'));
-  }
+  const geometry = f.buildSmooth(0, 0.7);
   const bones = new Uint16Array(skin.length * 4);
   const weights = new Float32Array(skin.length * 4);
   for (const [i, bone] of skin.entries()) {
@@ -344,7 +361,7 @@ export class PilotShape {
 
   constructor(
     private readonly wears: () => string | undefined = () => undefined,
-    /** Without their mask. */
+    /** Without a mask, a hood and a head. */
     private readonly bare = false,
   ) {}
 

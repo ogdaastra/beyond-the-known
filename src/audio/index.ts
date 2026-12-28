@@ -18,6 +18,7 @@ export { chances, underWaves, Waters } from './waters';
 export { blown, DustVoice } from './dust-voice';
 export { EarWind } from './ear-wind';
 export { UnderVoice } from './under-voice';
+export { HomeMusic } from './home-music';
 export { Music } from './music';
 export { MusicDirector } from './music-director';
 export { roarCues } from './who-speaks';

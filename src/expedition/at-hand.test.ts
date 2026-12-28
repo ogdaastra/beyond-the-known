@@ -54,7 +54,7 @@ it('keeps a hold on a part wherever that goes, and on the end of what leans', ()
 
 it('knows where a hand goes on the things at home', () => {
   const eye: Vec3 = [1, 1.6, 0.2];
-  for (const shape of 'locker lab galley holo chart lamp hearth tank pot planter garden bunk dock chime charger'.split(
+  for (const shape of 'locker lab galley holo chart lamp hearth tank pot planter garden bunk dock chime tape charger'.split(
     ' ',
   ))
     for (const fed of [true, false]) {
@@ -63,7 +63,7 @@ it('knows where a hand goes on the things at home', () => {
       expect(Math.abs(placeOf(hold).determinant() - 1), shape).toBeLessThan(1e-6);
       expect(Math.hypot(...hold.to), shape).toBeLessThan(2.2);
     }
-  expect(holdOf('tape', [0, 0, 0], eye, false)).toBeNull();
+  expect(holdOf('armchair', [0, 0, 0], eye, false)).toBeNull();
   // The bar goes along with the leaf, and is on the side that they stand on.
   const [shut, open] = [doorHold(1.4, 0, eye), doorHold(1.4, 1, eye)];
   expect(shut.to[0]).toBeLessThan(1.4);

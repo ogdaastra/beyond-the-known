@@ -9,6 +9,7 @@ import type { FindingsService } from './findings';
 import type {
   Matrix3,
   BufferGeometry,
+  Camera,
   Color,
   Matrix4,
   Object3D,
@@ -209,6 +210,26 @@ export interface Reflection {
   readonly size: Vector2;
 }
 
+/** What shines into their face: how bright from 0 to 1, from where as they see it, and its colour. */
+export interface FaceLight {
+  level: number;
+  readonly way: Vector3;
+  readonly colour: Color;
+}
+
+/** Their own eyes, as the glass of their mask gives them back. */
+export interface OwnEyes {
+  /** Their face, and from where it is looked at. */
+  readonly root: Object3D;
+  readonly camera: Camera;
+  /** The picture of it. */
+  readonly image: { value: Texture | null };
+  /** Read off what they see, a moment later. */
+  readonly light: FaceLight;
+  /** Whether anything of it shows now. Otherwise it is not drawn. */
+  readonly shown: boolean;
+}
+
 /** A picture of the world. Four bytes for each point, and the lowest row first. */
 export interface Photograph {
   readonly width: number;
@@ -300,6 +321,8 @@ export interface RenderService {
   setOutside?(depth: number | null): void;
   /** What a window gives back of a lit room. Drawn before the world, for the pane to lay over it. */
   setReflection?(reflection: Reflection | null): void;
+  /** Their own eyes in the glass of their mask, or null while they do not wear it. */
+  setOwnEyes?(eyes: OwnEyes | null): void;
   /** The camera is in a space with its own sea, air and light, or back under the sky with null. */
   setRealm?(realm: Realm | null): void;
   /** Light up what the scanner is on, and nothing round it. Null takes the light away. */
@@ -759,6 +782,8 @@ export interface SurvivalService {
   readonly water: number;
   /** What it feels like where the player is, in degrees Celsius. */
   readonly temperature: number;
+  /** How well they have slept, from 0 to 1 after the best of beds. It is 0 again once that wears off. */
+  readonly fresh?: number;
   /** Metres of water that the suit is made for. */
   readonly rated: number;
   /** The worst thing happening now, or null. */

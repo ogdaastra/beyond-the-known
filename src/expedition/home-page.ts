@@ -4,11 +4,13 @@ import { whereabouts } from './field-bags';
 import type { HabitatSystem } from './habitat-system';
 import { berthKey, TITLE, type Home } from './habitats';
 import { craftFloor } from './home-floors';
+import { breathSeconds, LONGEST } from './held-breath';
 import { restMinutes } from './home-life';
 import { calls, waiting, wordFrom, type Word } from './home-watch';
 import { icon } from './icons';
 import { el } from './el';
 import { button, type KitPage, type PageHost } from './kit-parts';
+import { BEST_NIGHT } from './survival';
 import { roughly, type WayBack } from './way-back';
 
 const words: Record<Word, string> = {
@@ -19,10 +21,12 @@ const words: Record<Word, string> = {
 };
 
 /** How well anybody sleeps there. */
-const comfortWords = (comfort: number): string =>
-  comfort < 3
-    ? 'Bare walls. Furniture and living things would make it a home.'
-    : `${comfort < 8 ? 'Comfortable' : comfort < 15 ? 'A real home' : 'The best place on this world'}. A sleep here does you good for ${String(restMinutes(comfort))} minutes.`;
+const comfortWords = (comfort: number): string => {
+  const minutes = restMinutes(comfort);
+  if (!minutes) return 'Bare walls. Furniture and living things would make it a home.';
+  const breath = breathSeconds(minutes / BEST_NIGHT);
+  return `${comfort < 8 ? 'Comfortable' : comfort < 15 ? 'A real home' : 'The best place on this world'}. A sleep here does you good for ${String(minutes)} minutes. You can hold your breath for ${String(breath)} seconds instead of ${String(LONGEST)}, and a scare wears off sooner.`;
+};
 
 const plural = (count: number, one: string, many = `${one}s`) =>
   `${String(count)} ${count === 1 ? one : many}`;

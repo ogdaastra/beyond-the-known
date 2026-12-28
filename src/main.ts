@@ -55,6 +55,7 @@ import {
   animalRecordings,
   FlowVoice,
   LargeBodies,
+  HomeMusic,
   MachineVoices,
   Music,
   MusicDirector,
@@ -78,6 +79,7 @@ import { TouchControls } from './ui/touch-controls';
 import { createSaveSystem } from './ui/save-controls';
 import {
   IndexedPictures,
+  IndexedSongs,
   migrateSection,
   packPictures,
   Persistence,
@@ -111,6 +113,7 @@ import { Blackout, sightOf } from './rendering/blackout';
 import { Eyelids } from './rendering/eyelids';
 import { Sight } from './sight';
 import { VisorFilm } from './rendering/visor-film';
+import { MaskEyes } from './expedition/mask-eyes';
 import { createCoastFinishes } from './rendering/materials/coast';
 import { plantGeometry } from './rendering/materials/coastal';
 import { createLandSkin } from './rendering/materials/land';
@@ -198,6 +201,7 @@ import { machinesOf } from './expedition/habitat-machines';
 import { Salvage } from './expedition/salvage';
 import { Seeps } from './expedition/seeps';
 import { PhotoWall } from './expedition/photo-wall';
+import { OwnSongs } from './expedition/own-songs';
 import { Photos } from './expedition/photos';
 import { PhotosPage } from './expedition/photos-page';
 import { Skimmer } from './expedition/skimmer';
@@ -1227,6 +1231,7 @@ async function boot(): Promise<void> {
   let own: OwnSounds | undefined;
   let plugged = () => 0;
   let aloud: Aloud | undefined;
+  let homeMusic: HomeMusic | undefined;
   if (kit && !orbitOnly) {
     /** At the controls. Somebody on their feet in a cabin still hears their own steps. */
     const aboard = () => !!vehicles?.piloted || !!cabs?.driven;
@@ -1243,6 +1248,7 @@ async function boot(): Promise<void> {
     masked = () => !!hands?.masked;
     const atWork = () => machinesOf(kit.habitats, (home) => !!habitats?.lit(home));
     const machines = new MachineVoices(atWork, space);
+    homeMusic = new HomeMusic(space);
     const large = new LargeBodies(
       () => bodies(),
       space,
@@ -1383,11 +1389,13 @@ async function boot(): Promise<void> {
       });
     }
     audio.attach(machines);
+    audio.attach(homeMusic);
     audio.attach(large);
     systems.push(
       space,
       space.feeler,
       machines,
+      homeMusic,
       large,
       own,
       aloud,
@@ -1522,6 +1530,7 @@ async function boot(): Promise<void> {
       roars,
     });
     habitats.chimes = chimes;
+    if (homeMusic) habitats.songs = new OwnSongs(new IndexedSongs(), homeMusic);
     const animals = new Map(
       content.bundle.creatures
         .filter((one) => !one.deprecated && drawable(one))
@@ -2382,6 +2391,10 @@ async function boot(): Promise<void> {
         () => kitInHand.motion,
         () => kitInHand.pane,
         still,
+      ),
+      new MaskEyes(
+        () => kitInHand.pane,
+        () => nerves().fear,
       ),
     );
   }

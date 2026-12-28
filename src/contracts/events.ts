@@ -321,6 +321,8 @@ export interface GameEventMap {
     /** Where its mouth is from then on, if that is on its way somewhere. */
     readonly along?: () => Vec3;
   };
+  /** The tape player at home has begun with the player's own songs, or has stopped. */
+  'music:own': { readonly playing: boolean };
 
   // Developer tools
   'debug:teleport-requested': { readonly position: Vec3 };

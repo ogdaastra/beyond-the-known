@@ -33,6 +33,9 @@ const membership = (group: CollisionGroup): number => (bits[group] << 16) | 0xff
 const vector = ([x, y, z]: Vec3): Vector => ({ x, y, z });
 /** Metres that a character keeps from everything solid. */
 const SKIN = 0.01;
+/** Shares of a step: with less than the first the feet may be caught, and with the second they were. */
+const CAUGHT = 0.5;
+const FREED = 0.6;
 const none: readonly Desc[] = [];
 
 function shapeFor(R: Rapier, shape: ColliderShape): ColliderDesc {
@@ -254,6 +257,44 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
         capsule.setTranslation(center);
         dirty = true;
       }
+      /** Go as far along `movement` as everything solid allows. */
+      function sweep(): void {
+        controller.computeColliderMovement(
+          capsule,
+          movement,
+          R.QueryFilterFlags.EXCLUDE_SENSORS,
+          solid,
+        );
+        controller.computedMovement(movement);
+        result.grounded = controller.computedGrounded();
+      }
+      /**
+       * Feet that have come right down on the ground can catch on the seam between two of its
+       * triangles, and stop dead on land as flat as a floor. From a hair higher they get over it.
+       * Whatever is really in the way is still there from up there.
+       */
+      function freeSeam(delta: Vec3): void {
+        const far = Math.hypot(delta[0], delta[2]);
+        if (!result.grounded || far < 1e-4) return;
+        const along = () => (movement.x * delta[0] + movement.z * delta[2]) / (far * far);
+        if (along() > CAUGHT) return;
+        const { x, y, z } = movement;
+        // So little that nothing too steep to walk up gives way to it, however often it is tried.
+        const lift = Math.min(SKIN, far / 3);
+        center.y += lift;
+        capsule.setTranslation(center);
+        movement.x = delta[0];
+        movement.y = delta[1] - lift;
+        movement.z = delta[2];
+        sweep();
+        if (along() > FREED) movement.y += lift;
+        else {
+          movement.x = x;
+          movement.y = y;
+          movement.z = z;
+          result.grounded = true;
+        }
+      }
       return {
         position: feet,
         get grounded() {
@@ -265,18 +306,12 @@ export async function createRapierPhysics(): Promise<RapierPhysics> {
           movement.x = delta[0];
           movement.y = delta[1];
           movement.z = delta[2];
-          controller.computeColliderMovement(
-            capsule,
-            movement,
-            R.QueryFilterFlags.EXCLUDE_SENSORS,
-            solid,
-          );
-          controller.computedMovement(movement);
+          sweep();
+          if (!afloat && !desc.vessel) freeSeam(delta);
           applied[0] = movement.x;
           applied[1] = movement.y;
           applied[2] = movement.z;
           place(feet[0] + movement.x, feet[1] + movement.y, feet[2] + movement.z);
-          result.grounded = controller.computedGrounded();
           return result;
         },
         trySetHeight(height, shift = 0) {
