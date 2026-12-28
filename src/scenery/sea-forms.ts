@@ -132,67 +132,95 @@ export const seagrass: Form = (far) => {
   return g.build();
 };
 
-/** Stacked plates on one stem, ragged at the rim, each one shading the next. */
+/** Broad plates on one stem, each wavy at the rim and lit through from above, shading the next. */
 export const tables: Form = (far) => {
   const g = new Growth();
   const roll = dice(107);
   const lean: readonly [number, number] = [0.16, 0.08];
   g.turned(
     [
-      [0.9, 0.05],
-      [0.5, 0.075],
-      [0.14, 0.13],
-      [-0.08, 0.24],
+      [0.95, 0.05],
+      [0.5, 0.07],
+      [0.12, 0.12],
+      [-0.28, 0.26],
     ],
     far ? 5 : 9,
-    (t) => [blend(0x8c6a7a, 0x3e3247, t)],
+    (t) => [blend(0xa07c88, 0x4a3b50, t)],
     { lobes: 3, depth: 0.12, lean },
   );
+  const sides = far ? 11 : 32;
+  // From the middle of the top, over the rim, and back along the underside.
+  const profile: readonly (readonly [share: number, thick: number])[] = far
+    ? [
+        [1, 0.012],
+        [0.1, -0.06],
+      ]
+    : [
+        [0.5, 0.008],
+        [0.86, 0.006],
+        [1, 0],
+        [0.955, -0.022],
+        [0.6, -0.034],
+        [0.09, -0.08],
+      ];
   for (let i = 0; i < 4; i++) {
-    const y = [1, 0.74, 0.52, 0.31][i] ?? 1;
-    const r = [0.66, 0.46, 0.55, 0.32][i] ?? 0.5;
-    const angle = i * 2.2 + 0.3;
-    const off = i === 0 ? 0.03 : r * 0.36;
-    const at: Triple = [
-      lean[0] * y + Math.cos(angle) * off,
-      y - 0.05,
-      lean[1] * y + Math.sin(angle) * off,
-    ];
-    const n = far ? 10 : 30;
-    const ragged = { at, lobes: 9, depth: 0.075, turn: i, lean: [0.3, 0.12] as const };
+    const y = [1, 0.74, 0.5, 0.3][i] ?? 1;
+    const r = [0.66, 0.46, 0.56, 0.3][i] ?? 0.5;
+    const angle = i * 2.2 + 0.9 * roll();
+    const off = i === 0 ? 0.05 : r * 0.42;
+    const [cx, cz] = [lean[0] * y + Math.cos(angle) * off, lean[1] * y + Math.sin(angle) * off];
+    const [p, q] = [roll() * TURN, roll() * TURN];
     const warm = roll() > 0.5;
-    g.turned(
-      far
-        ? [
-            [0.03, 0],
-            [0.06, r],
-            [0.02, r * 0.97],
-            [-0.03, 0.05],
-          ]
-        : [
-            [0.02, 0.01],
-            [0.03, r * 0.4],
-            [0.045, r * 0.72],
-            [0.075, r * 0.95],
-            [0.055, r],
-            [0.02, r * 0.95],
-            [-0.02, r * 0.5],
-            [-0.055, 0.06],
-          ],
-      n,
-      (t, around) => [
-        t < 0.5
-          ? blend(
-              warm ? 0xb0697b : 0x8b6fa6,
-              warm ? 0xffc3a6 : 0xd3c2f0,
-              smooth(t, 0.18, 0.5) + 0.16 * Math.sin(around * TURN * 15),
-            )
-          : blend(0xfff0d8, 0x47384f, smooth(t, 0.55, 0.85)),
-        0,
-        0.3 * smooth(t, 0.35, 0.5) * (1 - smooth(t, 0.55, 0.7)),
-      ],
-      ragged,
-    );
+    // It grows furthest away from the stem, and unevenly.
+    const reach = (a: number) =>
+      r *
+      (1 +
+        0.13 * Math.cos(a - angle) +
+        0.07 * Math.sin(2 * a + p) +
+        0.05 * Math.sin(3 * a + q) +
+        0.022 * Math.sin(7 * a + p + q));
+    const level = (a: number, share: number) =>
+      y -
+      0.045 +
+      share * share * (0.05 + 0.035 * Math.sin(2 * a + q) + 0.02 * Math.sin(5 * a + p)) +
+      0.14 * r * share * Math.cos(a - angle);
+    const top = g.point(cx, y - 0.035, cz, [warm ? 0xb0697b : 0x8b6fa6, 0, 0.05]);
+    let before = -1;
+    profile.forEach(([share, thick], row) => {
+      const first = top + 1 + row * sides;
+      const under = thick < 0;
+      for (let k = 0; k < sides; k++) {
+        const a = (k / sides) * TURN;
+        const out = reach(a) * share;
+        const rib = 0.5 + 0.5 * Math.sin(a * 8 + p);
+        const rim = smooth(share, 0.84, 1) * (far ? 0.4 : 1);
+        g.point(cx + Math.cos(a) * out, level(a, share) + thick, cz + Math.sin(a) * out, [
+          under
+            ? blend(blend(0x6d5566, 0xa98a94, rib * 0.6), 0xf0d4c0, rim * 0.8)
+            : blend(
+                blend(
+                  warm ? 0xb0697b : 0x8b6fa6,
+                  warm ? 0xe09a8c : 0xb49bd6,
+                  share * (0.6 + 0.4 * rib),
+                ),
+                0xffecd4,
+                rim,
+              ),
+          0,
+          // Thin enough at the rim for the light to come through.
+          under ? 0.06 + 0.16 * rim : 0.3 * rim,
+        ]);
+      }
+      for (let k = 0; k < sides; k++) {
+        const j = (k + 1) % sides;
+        if (before < 0) g.face(top, first + j, first + k);
+        else {
+          g.face(before + k, first + j, first + k);
+          g.face(before + k, before + j, first + j);
+        }
+      }
+      before = first;
+    });
   }
   return g.build();
 };
@@ -243,180 +271,254 @@ export const seaFan: Form = (far) => {
   return g.build();
 };
 
-/** Hollow chimneys of different heights, fused at the foot. */
+/** Soft chimneys of different heights, each bent its own way, fused at the foot. */
 export const chimneys: Form = (far) => {
   const g = new Growth();
   const roll = dice(113);
+  let angle = roll() * TURN;
   for (let i = 0; i < (far ? 5 : 8); i++) {
-    const high = i === 0 ? 1 : 0.34 + 0.56 * roll();
-    const r = 0.1 + 0.055 * roll();
-    const away = i ? 0.17 + 0.13 * roll() : 0;
-    const angle = i * GOLD;
+    const high = i === 0 ? 1 : 0.3 + 0.55 * roll() ** 1.2;
+    const r = 0.085 + 0.06 * roll();
+    const away = i ? 0.13 + 0.17 * roll() : 0;
+    angle += 0.55 + 0.7 * roll();
+    const [out, curl, phase] = [0.12 + 0.3 * roll(), 0.05 + 0.05 * roll(), roll() * TURN];
+    const [c, s] = [Math.cos(angle), Math.sin(angle)];
+    const swell = (t: number) => 1 + 0.1 * Math.sin(t * 9 + phase);
     g.turned(
       far
         ? [
-            [high * 0.86, r * 0.35],
-            [high, r * 0.85],
-            [high * 0.94, r * 1.1],
-            [high * 0.4, r * 0.85],
-            [-0.05, r * 0.8],
+            [high * 0.8, r * 0.3],
+            [high, r * 0.92],
+            [high * 0.45, r * swell(0.45)],
+            [-0.22, r * 1.15],
           ]
         : [
-            [high * 0.72, r * 0.3],
-            [high * 0.88, r * 0.62],
-            [high, r * 0.88],
-            [high * 0.985, r * 1.08],
-            [high * 0.92, r * 1.12],
-            [high * 0.7, r * 0.93],
-            [high * 0.45, r],
-            [high * 0.2, r * 0.8],
-            [-0.05, r * 0.9],
+            [high - 1.5 * r, r * 0.34],
+            [high - 0.5 * r, r * 0.68],
+            [high, r * 0.84],
+            [high + 0.02 * r, r * 0.98],
+            [high - 0.2 * r, r * 1.06],
+            [high * 0.72, r * swell(0.72)],
+            [high * 0.42, r * swell(0.42)],
+            [high * 0.14, r * swell(0.14)],
+            [-0.22, r * 1.25],
           ],
-      far ? 7 : 12,
+      far ? 8 : 12,
       (t, around) => [
         t < 0.26
           ? blend(0x2a2036, 0xf2c79a, t * 3)
           : blend(
               0xf0dcc0,
               0x84606a,
-              smooth(t, 0.3, 0.95) + 0.12 * Math.sin(around * TURN * 3 + t * 14),
+              smooth(t, 0.3, 0.95) + 0.1 * Math.sin(around * TURN * 2 + t * 9 + phase),
             ),
         0,
         t < 0.3 ? 0.55 : 0.08,
       ],
       {
-        at: [Math.cos(angle) * away, 0, Math.sin(angle) * away],
-        lobes: 5,
+        at: [c * away, 0, s * away],
+        lobes: 3,
         depth: 0.05,
         turn: i,
-        lean: [Math.cos(angle) * 0.3, Math.sin(angle) * 0.3],
+        // Out from the others first, and then up to the light.
+        bend: (y) => {
+          const t = clamp(y);
+          const over = out * (t - 0.42 * t * t);
+          const wave = curl * Math.sin(t * 5 + phase) * t;
+          return [c * over - s * wave, s * over + c * wave];
+        },
       },
     );
   }
   return g.build();
 };
 
-/** A soft column and a crown of arms that feel about in the current. */
+/** A soft column that spreads its foot over the rock, and a crown of arms that feel about. */
 export const anemone: Form = (far) => {
   const g = new Growth();
   const roll = dice(127);
   g.turned(
-    [
-      [0.4, 0.02],
-      [0.44, 0.24],
-      [0.38, 0.3],
-      [0.2, 0.24],
-      [-0.04, 0.3],
-    ],
-    far ? 7 : 14,
-    (t) => [blend(0xf0a8a0, 0x5a2f4e, smooth(t, 0.2, 1)), 0.1 * (1 - t)],
-    { lobes: 7, depth: 0.05 },
+    far
+      ? [
+          [0.42, 0.02],
+          [0.4, 0.28],
+          [0.14, 0.23],
+          [-0.12, 0.36],
+        ]
+      : [
+          [0.4, 0.02],
+          [0.445, 0.21],
+          [0.41, 0.285],
+          [0.31, 0.275],
+          [0.13, 0.225],
+          [0.02, 0.29],
+          [-0.12, 0.4],
+        ],
+    far ? 9 : 18,
+    (t) => [blend(0xf0a8a0, 0x6a3a58, smooth(t, 0.2, 1)), 0.1 * (1 - t)],
+    { lobes: 5, depth: 0.045 },
   );
-  const arms = far ? 11 : 30;
+  const arms = far ? 11 : 27;
   for (let i = 0; i < arms; i++) {
     const ring = i / arms;
-    const angle = i * GOLD;
-    const from = 0.08 + 0.17 * Math.sqrt(ring);
-    const reach = 0.06 + 0.34 * ring;
-    const high = 0.5 - 0.22 * ring + 0.12 * roll();
-    const [x, z] = [Math.cos(angle), Math.sin(angle)];
+    const angle = i * GOLD + 0.5 * (roll() - 0.5);
+    const from = 0.07 + 0.17 * Math.sqrt(ring);
+    const reach = 0.04 + 0.36 * ring * (0.8 + 0.4 * roll());
+    const high = 0.5 - 0.22 * ring + 0.14 * (roll() - 0.3);
+    const curl = 0.5 * (roll() - 0.5);
     const steps = far ? 2 : 4;
     g.stem(
       Array.from({ length: steps + 1 }, (_, k): Triple => {
-        const t = k / steps;
+        const t = 1 - (1 - k / steps) ** 1.5;
         const out = from + reach * t;
-        return [x * out, 0.41 + high * (t - 0.35 * t * t), z * out];
+        const a = angle + curl * t * t;
+        return [Math.cos(a) * out, 0.41 + high * (t - 0.4 * t * t), Math.sin(a) * out];
       }),
-      (t) => 0.021 * (1 - 0.55 * t) + (t > 0.9 ? 0.008 : 0),
+      // A little thicker just before the end, which is round.
+      (t) => 0.023 * (1 - 0.4 * t),
       far ? 3 : 4,
       (t) => [blend(0xa84f78, 0xfff0cf, t * t), 0.25 + 0.75 * t, smooth(t, 0.6, 1)],
+      true,
     );
   }
   return g.build();
 };
 
-/** Thin rods that wind as they rise. */
+/** Thin rods that swing round as they rise, no two by the same amount. */
 export const whip: Form = (far) => {
   const g = new Growth();
   const roll = dice(131);
   for (let i = 0; i < (far ? 4 : 8); i++) {
-    const angle = i * GOLD;
-    const high = 0.55 + 0.45 * roll();
-    const lean = 0.08 + 0.2 * roll();
-    const wind = 0.025 + 0.02 * roll();
+    const angle = i * GOLD + 0.9 * roll();
+    const high = 0.5 + 0.5 * roll();
+    const lean = 0.06 + 0.24 * roll();
+    const wind = 0.03 + 0.035 * roll();
+    // About half a turn to one and a half, slow enough for every step to follow the curve.
+    const [turns, from] = [(3.5 + 5 * roll()) * (roll() > 0.35 ? 1 : -1), roll() * TURN];
+    const foot = 0.01 + 0.03 * roll();
     const steps = far ? 5 : 15;
     g.stem(
       Array.from({ length: steps + 1 }, (_, k): Triple => {
         const t = k / steps;
+        const out = foot + lean * t * t;
+        const a = from + turns * t;
         return [
-          Math.cos(angle) * (0.02 + lean * t * t) + wind * t * Math.sin(t * 15 + i),
-          high * t - 0.02,
-          Math.sin(angle) * (0.02 + lean * t * t) + wind * t * Math.cos(t * 15 + i),
+          Math.cos(angle) * out + wind * t * (Math.sin(a) - Math.sin(from)),
+          high * t - 0.04 * (1 - t),
+          Math.sin(angle) * out + wind * t * (Math.cos(a) - Math.cos(from)),
         ];
       }),
-      (t) => 0.0085 * (1 - 0.4 * t),
+      (t) => 0.0095 * (1 - 0.62 * t) + 0.006 * Math.exp(-t * 22),
       far ? 3 : 4,
       (t) => [
         blend(0x5a2f3a, blend(0xe88a5c, 0xffe2a6, t), smooth(t, 0, 0.6)),
         t * t * 0.8,
         0.5 * t ** 3,
       ],
+      true,
     );
   }
   return g.build();
 };
 
-/** Bowed stalks with a light at the end of each, for where there is no other. */
+/** Bowed stalks, each with a drop of light hanging from it in a dark cap. */
 export const lantern: Form = (far) => {
   const g = new Growth();
   const roll = dice(139);
-  const { points, faces } = ball(far ? 0 : 1);
+  let angle = roll() * TURN;
   for (let i = 0; i < 7; i++) {
-    const angle = i * GOLD;
-    const high = 0.42 + 0.58 * roll();
-    const out = (0.1 + 0.24 * roll()) * (0.5 + 0.5 * high);
-    const steps = far ? 3 : 9;
-    const way = Array.from({ length: steps + 1 }, (_, k): Triple => {
-      const t = k / steps;
-      const lean = 0.02 + out * t * t;
-      return [Math.cos(angle) * lean, high * (t - 0.1 * t ** 6) - 0.02, Math.sin(angle) * lean];
-    });
+    angle += 0.5 + 0.8 * roll();
+    const high = 0.36 + 0.6 * roll();
+    const out = (0.08 + 0.26 * roll()) * (0.5 + 0.5 * high);
+    const foot = 0.01 + 0.035 * roll();
+    const r = 0.017 + 0.013 * roll();
+    const [c, s] = [Math.cos(angle), Math.sin(angle)];
+    const nod = 0.05 + 0.03 * roll();
+    // Up, over, and down again at the end under the weight of the light.
+    const way = (far ? [0, 0.5, 0.86, 1] : [0, 0.22, 0.45, 0.65, 0.8, 0.89, 0.95, 1]).map(
+      (t): Triple => {
+        const over = Math.max(0, (t - 0.76) / 0.24);
+        const at = foot + out * t * t + nod * over;
+        return [c * at, high * (1 - (1 - t) ** 1.5) - 0.03 * (1 - t) - 0.05 * over ** 2.4, s * at];
+      },
+    );
     g.stem(
       way,
-      (t) => 0.007 * (1 - 0.5 * t),
+      (t) => 0.0085 * (1 - 0.6 * t),
       far ? 3 : 4,
-      (t) => [blend(0x2c3550, 0x8fd8e0, t * t), t * t * 0.7, 0.06 + 0.4 * t ** 3],
+      (t) => [blend(0x2c3550, 0x7fbccb, t * t), t * t * 0.7, 0.05 + 0.2 * t ** 3],
     );
-    const [x, y, z] = way[steps] ?? [0, 0, 0];
-    const r = 0.017 + 0.014 * roll();
-    const from = points.map((p) =>
-      g.point(x + p.x * r, y + p.y * r * 1.35, z + p.z * r, [0xe8ffff, 0.7, 1]),
+    const [x, y, z] = way.at(-1) ?? [0, 0, 0];
+    g.turned(
+      far
+        ? [
+            [0.2, 0.2],
+            [-0.9, 1],
+            [-2.2, 0.1],
+          ].map(([up = 0, wide = 0]) => [up * r, wide * r] as const)
+        : [
+            [0.35, 0.22],
+            [-0.1, 0.62],
+            [-0.75, 0.98],
+            [-1.45, 0.86],
+            [-2.05, 0.42],
+            [-2.3, 0.04],
+          ].map(([up = 0, wide = 0]) => [up * r, wide * r] as const),
+      far ? 5 : 8,
+      (t) => {
+        // Brightest low in the belly of the drop, and shaded by the cap round its neck.
+        const lit = smooth(t, 0.08, 0.6);
+        return [blend(0x24506a, 0xdcfbff, lit), 0.7, 0.12 + 0.88 * lit - 0.25 * smooth(t, 0.8, 1)];
+      },
+      { at: [x, y, z] },
     );
-    for (const face of faces) {
-      const [a, b, c] = face.map((n) => from[n] ?? 0);
-      g.face(a ?? 0, b ?? 0, c ?? 0);
-    }
   }
   return g.build();
 };
 
-/** A dome with one long groove folded all over it. */
+/** A dome with one long groove folded all over it, and the ground hiding its foot. */
 export const labyrinth: Form = (far) => {
   const g = new Growth();
   const { points, faces } = ball(far ? 2 : 4);
+  const kept = points.map((p) => p.y > -0.62);
+  // Waves of one length from all sides add up to hills and hollows. The groove runs between them.
+  const roll = dice(151);
+  const waves = Array.from({ length: 6 }, () => {
+    const [up, turn] = [2 * roll() - 1, roll() * TURN];
+    const flat = 13 * Math.sqrt(1 - up * up);
+    return [Math.cos(turn) * flat, 13 * up, Math.sin(turn) * flat, roll() * TURN] as const;
+  });
   for (const p of points) {
-    const maze =
-      Math.sin(p.x * 11 + 2.2 * Math.sin(p.z * 7)) *
-      Math.sin(p.z * 10 + 2.4 * Math.sin(p.y * 8 + p.x * 5));
-    const ridge = smooth(Math.abs(maze), 0.05, 0.42);
-    const r = (0.94 + 0.06 * ridge) * (1 + 0.1 * Math.sin(p.x * 2.4 + 1) * Math.cos(p.z * 2.1));
+    let [sum, gx, gy, gz] = [0, 0, 0, 0];
+    for (const [x, y, z, from] of waves) {
+      const at = x * p.x + y * p.y + z * p.z + from;
+      const fall = -Math.sin(at);
+      sum += Math.cos(at);
+      gx += x * fall;
+      gy += y * fall;
+      gz += z * fall;
+    }
+    // A point close to the groove moves onto it, or the line would follow the corners of the mesh.
+    const out = gx * p.x + gy * p.y + gz * p.z;
+    [gx, gy, gz] = [gx - out * p.x, gy - out * p.y, gz - out * p.z];
+    const steep = Math.hypot(gx, gy, gz) + 1e-6;
+    if (!far && Math.abs(sum) / steep < 0.036) {
+      const step = sum / (steep * steep);
+      p.set(p.x - gx * step, p.y - gy * step, p.z - gz * step).normalize();
+      sum = 0;
+    }
+    const ridge = smooth(Math.abs(sum), 0, 1.3);
+    const r = (0.925 + 0.075 * ridge) * (1 + 0.1 * Math.sin(p.x * 2.4 + 1) * Math.cos(p.z * 2.1));
+    const sky = smooth(p.y, -0.5, 0.7);
     g.point(p.x * r * 0.9, p.y * r * 0.72 + 0.28, p.z * r * 0.82, [
-      blend(blend(0x34504e, 0x7a5a78, ridge * 0.5), 0xe6c99a, ridge * smooth(p.y, -0.5, 0.7)),
+      far
+        ? blend(0x4a5a50, 0xb89a80, sky)
+        : blend(blend(0x23403e, 0x4d5650, sky), blend(0x86647c, 0xe6c99a, sky), ridge),
       0,
-      0.22 * (1 - ridge),
+      0.2 * (1 - ridge),
     ]);
   }
-  for (const [a, b, c] of faces) g.face(a, b, c);
+  for (const [a, b, c] of faces) if (kept[a] || kept[b] || kept[c]) g.face(a, b, c);
   return g.build();
 };
 

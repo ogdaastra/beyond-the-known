@@ -11,12 +11,15 @@ import {
   seaTone,
   spires,
 } from './stone-forms';
-import { below, between, kept, rooting, shade, type Kind } from './kind';
+import { below, between, kept, rooting, shade, type Kind, type Spot } from './kind';
 import { character } from './character';
 import { farKinds } from './far-kinds';
 import { shallowKinds } from './shallow-kinds';
 import { slopeKinds } from './slope-kinds';
 import { soundingKinds } from './sounding-kinds';
+
+/** Nothing for something wide and tall that would stick out over the edge of a cliff. */
+const inland = ({ crest }: Pick<Spot, 'crest'>) => 1 - smooth(crest(), 0.5, 1.1);
 
 const onLand: readonly Kind[] = [
   {
@@ -400,7 +403,8 @@ const onLand: readonly Kind[] = [
       smooth(spot.y, 9, 14) *
       between(spot.up, 0.72, 0.985, 0.03) *
       smooth(spot.open, 0.6, 0.85) *
-      smooth(1 - spot.broad * 0.6 - spot.patch * 0.4, 0.54, 0.7),
+      smooth(1 - spot.broad * 0.6 - spot.patch * 0.4, 0.54, 0.7) *
+      inland(spot),
   },
   {
     name: 'ledges',
@@ -415,7 +419,7 @@ const onLand: readonly Kind[] = [
     clear: 2,
     solid: { half: [0.5, 0.42, 0.5], from: 0.8 },
     shade: 0.95,
-    shell: { from: 0.8, pieces: 6 },
+    shell: { from: 0.8, cuts: 4 },
     near: 34,
     reach: 170,
     most: 320,
@@ -795,12 +799,13 @@ const inSea: readonly Kind[] = [
     near: 34,
     reach: 80,
     most: 200,
-    chance: ({ y, up, ground, broad, patch }) =>
+    chance: (spot) =>
       0.6 *
-      (ground === 'rock' ? 1 : 0.04) *
-      between(-y, 8, 60, 1.5) *
-      smooth(up, 0.45, 0.7) *
-      smooth(1 - broad * 0.6 - patch * 0.4, 0.52, 0.68),
+      (spot.ground === 'rock' ? 1 : 0.04) *
+      between(-spot.y, 8, 60, 1.5) *
+      smooth(spot.up, 0.45, 0.7) *
+      smooth(1 - spot.broad * 0.6 - spot.patch * 0.4, 0.52, 0.68) *
+      inland(spot),
   },
   {
     name: 'sunken-ledges',
@@ -814,7 +819,7 @@ const inSea: readonly Kind[] = [
     clear: 2,
     solid: { half: [0.5, 0.42, 0.5], from: 0.9 },
     shade: 0.95,
-    shell: { from: 0.8, pieces: 6 },
+    shell: { from: 0.8, cuts: 4 },
     near: 28,
     reach: 66,
     most: 260,

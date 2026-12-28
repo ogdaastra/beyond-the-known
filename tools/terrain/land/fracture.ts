@@ -27,7 +27,7 @@ import {
 } from '../shapes';
 import { climber } from './climbs';
 import { fallen, stack, tor } from './parts';
-import { slopes, verges } from './slopes';
+import { reopened, slopes, verges } from './slopes';
 import { sandstone, way } from './sounding-rock';
 import { hangs, parted } from './parted';
 import { inYard } from './yard';
@@ -401,7 +401,7 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
   );
 
   // More of them, that begin beside a road.
-  list.push(...verges.flatMap(crumbled));
+  list.push(...verges.flatMap(crumbled), ...reopened.flatMap(crumbled));
 
   // ---- What the sea has left standing. ----
   for (const [x, z, r, top] of [
@@ -477,6 +477,12 @@ export function pieces(height: (x: number, z: number) => number): Piece[] {
     ],
   ] as const)
     chips(line, count, [0.8, 3.4], seed);
+  // A pocket behind a ledge, that somebody could drop into and not climb out of.
+  for (const at of [
+    [51, 28.6, 514],
+    [55.4, 28.6, 517],
+  ] as const)
+    list.push(blob(at, [3.2, 2.6, 2.6], { add: true, wild: 0.2, paint: 'rock' }));
   // Last of all, so that nothing cuts them.
   for (const piece of hanging) list.push(slab(piece));
   list.push(...parted());

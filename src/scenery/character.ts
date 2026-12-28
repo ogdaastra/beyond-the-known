@@ -737,7 +737,7 @@ const reefs: readonly Kind[] = [
     name: 'quill',
     form: reef.quill,
     size: [0.4, 1.9],
-    girth: [0.85, 1.2],
+    girth: [0.66, 1.3],
     tints: [0xffffff, 0xc0a0ff],
     glow: 0xffa06a,
     across: true,
@@ -823,7 +823,7 @@ const reefs: readonly Kind[] = [
     // The same low beads as on dry rock, but here each of them is an animal.
     name: 'polyps',
     page: null,
-    form: small.sedum,
+    form: reef.polyps,
     size: [0.3, 1],
     girth: [0.9, 1.3],
     tints: [0xc070e8, 0x60d0c8],

@@ -1,5 +1,6 @@
 import { blocks, clamp, cracks, mix, noise, roll, rough, smooth } from './noise';
 import { wornCliff } from './land/city-stone';
+import { reopened, slopes, verges } from './land/slopes';
 import { outline } from './outline';
 
 export { outline };
@@ -57,9 +58,50 @@ export function face(x: number, y: number, z: number): number {
   return old > 0 ? mix(newer, oldFace(x, y, z), old) : newer;
 }
 
-/** How much the rock of a place is that of the first region and the city, 0 to 1. */
+/** How much the rock of a place has the uneven beds that dry land has, 0 to 1. */
 export function oldRock(x: number, y: number, z: number): number {
-  if (x > 156) return wornCliff(x, y, z);
+  const first = x > 156 ? wornCliff(x, y, z) : firstRock(x, y, z);
+  const red = redRock(x, y, z);
+  return red > 0 ? max(red * offWays(x, y, z), first) : first;
+}
+/** South of this lies the red country, and no tile has a border inside it that the rest shares. */
+const RED = 386;
+/** The dry rock of the red country, 0 to 1. Its beds are as uneven as those of the first land. */
+export const redRock = (x: number, y: number, z: number): number =>
+  x > 180 ? 0 : smooth(y, -3.5, -0.5) * smooth(z, RED, RED + 14);
+
+/** Metres of a cell in which the crumbled ways are looked up. */
+const PATCH = 16;
+const crumbling = new Map<string, (typeof slopes)[number][]>();
+for (const way of [...slopes, ...verges, ...reopened]) {
+  const [[x0, , z0], [x1, , z1]] = way;
+  if (max(z0, z1) < RED - 8) continue;
+  const cell = (v: number) => Math.floor(v / PATCH);
+  for (let k = cell(min(z0, z1) - 8); k <= cell(max(z0, z1) + 8); k++)
+    for (let i = cell(min(x0, x1) - 8); i <= cell(max(x0, x1) + 8); i++) {
+      const key = `${i},${k}`;
+      crumbling.set(key, [...(crumbling.get(key) ?? []), way]);
+    }
+}
+/**
+ * How far a place in the red country is from every edge that has crumbled into a way up, 0 to 1. A
+ * ledge that stands out there would close the way again, so its rock stays as it was.
+ */
+function offWays(x: number, y: number, z: number): number {
+  let free = 1;
+  for (const [foot, head] of crumbling.get(`${Math.floor(x / PATCH)},${Math.floor(z / PATCH)}`) ??
+    []) {
+    const [dx, dz] = [head[0] - foot[0], head[2] - foot[2]];
+    const t = clamp(((x - foot[0]) * dx + (z - foot[2]) * dz) / (dx * dx + dz * dz || 1));
+    const beside = Math.hypot(x - foot[0] - t * dx, z - foot[2] - t * dz);
+    const over = y - mix(foot[1], head[1], t);
+    const off = max(beside - 4, over > 0 ? over - 4 : -over - 3);
+    if (off < 4) free = min(free, smooth(off, 0, 4));
+  }
+  return free;
+}
+
+function firstRock(x: number, y: number, z: number): number {
   // The rocks out in the bay belong to the sea, and a ship passes close by them.
   const north = x > -72 && x < 50 ? -32 : -118;
   if (y < -3.5 || x > 150 || z > 398 || x < -440 || z < north) return 0;
@@ -109,8 +151,8 @@ function oldFace(x: number, y: number, z: number): number {
   );
 }
 
-/** And those of everything that was found after it. */
-function laterFace(x: number, y: number, z: number): number {
+/** And those under the sea, and inside the land, where every bed is like the next. */
+export function laterFace(x: number, y: number, z: number): number {
   const level = y + 0.05 * x - 0.07 * z + 1.3 * noise(x / 37, 5, z / 37);
   const bed = level / 3.4;
   const part = bed - Math.floor(bed);

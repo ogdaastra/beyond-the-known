@@ -144,6 +144,11 @@ const ledged: typeof sank = [
   [666, -126, 742, -42],
   [670, 322, 758, 410],
 ];
+/** Where the beds of the red country have come to differ since the nineteenth, in all that stands dry. */
+const uneven: typeof sank = [[-460, 386, 180, 640]];
+/** And what lay against the foot of their cliffs under the sea, with how deep that goes. */
+const slumped: typeof sank = [[-160, 464, -56, 484]];
+const SLUMPED = -30;
 /** Under this it is the halls. */
 const HALLS = -150;
 /** Metres over the sea from where that does not matter. */
@@ -161,6 +166,8 @@ export function sameLand(land: number, [x, y, z]: Vec3): boolean {
       ([x0, z0, x1, z1]) => x > x0 - ROUND && x < x1 + ROUND && z > z0 - ROUND && z < z1 + ROUND,
     );
   const atLanding = x > landing[0] && x < landing[2] && z > landing[1] && z < landing[3];
+  if ((y > WET && touches(uneven)) || (y > SLUMPED && touches(slumped))) return false;
+  if (land === 19) return true;
   if (y < WET && y > HALLS && touches(ledged)) return false;
   if (land === 18) return true;
   if ((y < DRY && touches(silted)) || (y > WET && touches(bedded))) return false;

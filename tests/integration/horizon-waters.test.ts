@@ -159,7 +159,7 @@ function passage(from: Vec3, to: Vec3): readonly (readonly [x: number, z: number
     const [x, z] = middle(i);
     const brink = Math.min(x - WEST, WEST + WIDE - x, z - NORTH, NORTH + DEEP - z) - 60;
     if (shut || brink <= 0) return Infinity;
-    return STEP * (1 + (28 / Math.min(chart.room(x, z), brink)) ** 4);
+    return STEP * (1 + (44 / Math.min(chart.room(x, z), brink)) ** 4);
   });
   const around = function* (i: number) {
     for (const row of [-1, 0, 1])
