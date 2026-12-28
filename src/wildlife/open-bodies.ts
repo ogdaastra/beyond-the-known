@@ -4,6 +4,7 @@ import { burbleLook } from './burble-body';
 import { bent, HINGED, HORN, legs, limbed, thin, tread } from './deep-bodies';
 import { bump, dye, Flesh, flowing, soft, type Ring } from './flesh';
 import type { Look } from './herd';
+import { foldfin, hushling, risen } from './school-bodies';
 import { spine, swim, wings, type Frame } from './skin';
 
 /** The ways of living that belong to the open sea, all over the older regions. */
@@ -476,146 +477,7 @@ function tagalong(): BufferGeometry {
   return flesh.build();
 }
 
-// --------------------------------------------------------------------------- Those that school
-
-/** As flat as a leaf: 30 cm long, 24 cm high, and nothing at all from in front. */
-function foldfin(): BufferGeometry {
-  const flesh = new Flesh().loft(
-    flowing(
-      [
-        ring(0.15, 0.002, -0.008, 0.008),
-        ring(0.11, 0.009, -0.05, 0.05),
-        ring(0.04, 0.012, -0.105, 0.105),
-        ring(-0.03, 0.009, -0.085, 0.085),
-        ring(-0.08, 0.004, -0.025, 0.025),
-        ring(-0.1, 0.002, -0.02, 0.02),
-      ],
-      0.062,
-    ),
-    8,
-    (_x, _y, z, around) => {
-      const bar = soft(sin(z * 62 + 0.4), -0.3, 0.5);
-      return [dye(0xf2ede0, 0xb5442c, bar), 0.08 + 0.25 * (1 - bar) * (1 - abs(around))];
-    },
-  );
-  for (const up of [-1, 1])
-    flesh.fin({
-      root: [
-        [0, 0.09 * up, 0.05],
-        [0, 0.07 * up, -0.04],
-      ],
-      tip: [
-        [0, 0.2 * up, -0.09],
-        [0, 0.15 * up, -0.11],
-      ],
-      ...{ thick: 0.006, steps: 1, tint: 0xb5442c, edge: 0xffd9a8, glow: 0.5 },
-    });
-  return flesh
-    .fin({
-      root: [
-        [0, 0.02, -0.095],
-        [0, -0.02, -0.095],
-      ],
-      tip: [
-        [0, 0.075, -0.17],
-        [0, -0.075, -0.17],
-      ],
-      ...{ thick: 0.005, steps: 1, tint: 0xf2ede0, edge: 0xffd9a8, glow: 0.4 },
-    })
-    .build();
-}
-
-/** A finger of dark glass with a row of lamps under it, for looking up at. */
-function risen(): BufferGeometry {
-  const flesh = new Flesh().loft(
-    flowing(
-      [
-        ring(0.1, 0.008, -0.01, 0.01),
-        ring(0.085, 0.022, -0.026, 0.024),
-        ring(0.04, 0.026, -0.036, 0.03),
-        ring(-0.02, 0.018, -0.026, 0.022),
-        ring(-0.09, 0.006, -0.009, 0.009),
-        ring(-0.13, 0.002, -0.004, 0.004),
-      ],
-      0.052,
-    ),
-    7,
-    (_x, _y, z, around) => {
-      const lamp = soft(-around, 0.3, 0.8) * (0.35 + 0.65 * soft(sin(z * 95), -0.9, 0.9));
-      return [dye(0x1c2438, 0x8fb6d8, soft(-around, 0, 0.8)), 0.14 + 2.4 * lamp];
-    },
-  );
-  return flesh
-    .knob([0.02, 0.008, 0.07], [0.007, 0.009, 0.009], 0x0a0d16, 0x7fb4cc, 0.25, 5)
-    .knob([-0.02, 0.008, 0.07], [0.007, 0.009, 0.009], 0x0a0d16, 0x7fb4cc, 0.25, 5)
-    .fin({
-      root: [
-        [0, 0.012, -0.11],
-        [0, -0.012, -0.11],
-      ],
-      tip: [
-        [0, 0.045, -0.18],
-        [0, -0.045, -0.18],
-      ],
-      ...{ thick: 0.004, steps: 1, tint: 0x3a4a68, edge: 0xb8d8f0, glow: 0.7 },
-    })
-    .build();
-}
-
-/** Pale, blind and as long as a forearm. It hears with the long threads round its head. */
-function hushling(): BufferGeometry {
-  const flesh = new Flesh().loft(
-    flowing(
-      [
-        ring(0.2, 0.012, -0.016, 0.012),
-        ring(0.17, 0.036, -0.036, 0.034),
-        ring(0.09, 0.043, -0.045, 0.042),
-        ring(-0.02, 0.03, -0.033, 0.032),
-        ring(-0.13, 0.014, -0.018, 0.017),
-        ring(-0.22, 0.004, -0.007, 0.007),
-      ],
-      0.085,
-    ),
-    9,
-    (_x, _y, z, around) => {
-      const line = bump(around, 0, 0.22) * soft(z, -0.2, -0.1);
-      return [dye(0xf2e6e0, 0xd3a9ae, soft(around, 0.2, 1)), 0.12 + 0.8 * line];
-    },
-  );
-  for (const [turn, long] of [
-    [0.5, 0.34],
-    [2.64, 0.34],
-    [3.9, 0.25],
-    [5.52, 0.25],
-  ] as const) {
-    const [c, s] = [cos(turn), sin(turn)];
-    flesh.fin({
-      root: [
-        [c * 0.028, s * 0.028, 0.165],
-        [c * 0.028, s * 0.028, 0.14],
-      ],
-      tip: [
-        [c * long * 0.62, s * long * 0.5, 0.165 - long * 0.55],
-        [c * long * 0.62, s * long * 0.5, 0.147 - long * 0.55],
-      ],
-      ...{ thick: 0.011, steps: 3, bow: 0.05 * s, tint: 0xeed9d4, edge: 0xffffff, glow: 0.9 },
-      beat: turn,
-    });
-  }
-  return flesh
-    .fin({
-      root: [
-        [0, 0.015, -0.19],
-        [0, -0.015, -0.19],
-      ],
-      tip: [
-        [0, 0.07, -0.31],
-        [0, -0.07, -0.31],
-      ],
-      ...{ thick: 0.004, steps: 1, tint: 0xe9cfca, edge: 0xffffff, glow: 0.7 },
-    })
-    .build();
-}
+// --------------------------------------------------------------------------------------- Scraps
 
 /** What is left of something: a pale rag, a hand across. */
 export function scrap(): BufferGeometry {
@@ -686,6 +548,8 @@ export const openLooks: Readonly<Record<Bodied, Look>> = {
   stops_dead: {
     name: 'open-foldfin',
     body: foldfin,
+    far: { body: () => foldfin(false), from: 6.5 },
+    material: thin,
     hide: {
       name: 'foldfin',
       frame: swim(0.15, 0.32, 0.03, 2.4),
@@ -695,6 +559,8 @@ export const openLooks: Readonly<Record<Bodied, Look>> = {
   rises_at_dusk: {
     name: 'open-risen',
     body: risen,
+    far: { body: () => risen(false), from: 6.5 },
+    material: thin,
     hide: {
       name: 'risen',
       frame: { ...swim(0.1, 0.28, 0.03, 3.2), fogScale: 0.6 },
@@ -704,6 +570,8 @@ export const openLooks: Readonly<Record<Bodied, Look>> = {
   hears_all: {
     name: 'open-hushling',
     body: hushling,
+    far: { body: () => hushling(false), from: 7.5 },
+    material: thin,
     hide: {
       name: 'hushling',
       frame: { ...swim(0.2, 0.5, 0.05, 3, { flap: 0.03 }), fogScale: 0.7 },

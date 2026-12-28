@@ -47,10 +47,6 @@ Decided on 24 December 2026.
 None of this is in the game yet, apart from what the seventh region already has of it. The first two parts,
 wildlife and danger, matter most. The open sea of every region is alive now, with hunters and giants in it.
 
-## Wildlife
-
-- **A final model for the Chime-Shell Grazer.** It still loads from the folder of temporary models.
-
 ## Danger
 
 - **Hazards for the other regions.** The seventh has scalding water, brine that burns, currents that carry you

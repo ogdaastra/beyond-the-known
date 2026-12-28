@@ -427,7 +427,7 @@ export class OpenLife implements GameSystem {
           : undefined,
       );
     }
-    cast.herd('stops_dead')?.show(slot);
+    cast.herd('stops_dead')?.show(slot, eye);
 
     slot = 0;
     for (const one of rising) {
@@ -449,7 +449,7 @@ export class OpenLife implements GameSystem {
         1.5,
       );
     }
-    cast.herd('rises_at_dusk')?.show(slot);
+    cast.herd('rises_at_dusk')?.show(slot, eye);
 
     slot = 0;
     for (const one of hearing) {
@@ -463,7 +463,7 @@ export class OpenLife implements GameSystem {
         (i) => one.light * (0.75 + 0.35 * sin(sea.time * 0.9 - i * 0.3) + 0.7 * pulse),
       );
     }
-    cast.herd('hears_all')?.show(slot);
+    cast.herd('hears_all')?.show(slot, eye);
   }
 
   private graze(cast: Cast<OpenHabit>, dt: number): void {

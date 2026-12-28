@@ -27,6 +27,7 @@ import type { Senses as SeaSenses } from './living-sea';
 import { Lines, Marks } from './marks';
 import { Motes } from './motes';
 import { rainbacks, type Rainback } from './rainback';
+import { Ringer } from './ringer';
 import { Round, type Point } from './round';
 import { clamp, ease, pose, type Visitor } from './sea';
 import { Sighting } from '../core/sighting';
@@ -55,6 +56,7 @@ const far: Readonly<Record<LandHabit, number>> = {
   swarms: 110,
   drifts: 120,
   stands_ground: 200,
+  rings_rock: 45,
 };
 /** The beat that everything alive here keeps. */
 const CYCLE = 12;
@@ -91,6 +93,7 @@ export class LivingLand implements GameSystem {
   readonly swarms: Swarm[] = [];
   readonly bells: Bell[] = [];
   readonly bulwarks: Bulwark[] = [];
+  readonly ringers: Ringer[] = [];
   flock: Flock | null = null;
   readonly land: { -readonly [K in keyof Land]: Land[K] };
 
@@ -232,6 +235,17 @@ export class LivingLand implements GameSystem {
         for (let i = 0; i < count; i++)
           this.bulwarks.push(new Bulwark(at, radius, this.bulwarks.length + 1));
     }
+    if (habit === 'rings_rock') {
+      for (const ground of grounds)
+        for (let i = 0; i < ground.count; i++)
+          this.ringers.push(new Ringer(ground, this.ringers.length + 1));
+      // Whoever has just read about one gets to hear it.
+      this.off.push(
+        this.services?.bus.on('scanner:scan-completed', ({ target }) => {
+          if (target === entityId(one.id)) this.nearest?.ring();
+        }) ?? (() => undefined),
+      );
+    }
     if (habit === 'drifts') {
       this.herds.get(habit)?.extra('drag');
       for (const ground of grounds)
@@ -363,6 +377,7 @@ export class LivingLand implements GameSystem {
     for (const sighting of this.sightings.values()) sighting.reset();
 
     this.stand(dt);
+    this.graze(dt);
     this.dig(dt);
     this.fly(dt);
     this.wade(dt);
@@ -439,6 +454,40 @@ export class LivingLand implements GameSystem {
     }
     herd?.show(shown);
     attention.end(visitor.near && visitor.cover > 0.5);
+  }
+
+  /** The ringer that is nearest to somebody. */
+  private get nearest(): Ringer | undefined {
+    const far = ({ walker }: Ringer) => flat(walker.position, this.eye);
+    return this.ringers.reduce<Ringer | undefined>(
+      (best, one) => (best && far(best) <= far(one) ? best : one),
+      undefined,
+    );
+  }
+
+  /** Slow ones on bare rock, that ring when they shut. */
+  private graze(dt: number): void {
+    const { land, eye, ringers, marks } = this;
+    const herd = this.herds.get('rings_rock');
+    let shown = 0;
+    for (const [who, one] of ringers.entries()) {
+      if (flat(one.home, eye) > far.rings_rock || !one.update(land, dt)) continue;
+      const { walker, size, light, down } = one;
+      const { position: p, heading, gait } = walker;
+      if (one.rings) {
+        this.sing('ringer_note', p, 40, { who, size });
+        // Only what lay on the rock beside it.
+        for (let i = 0; i < 6; i++) {
+          const [x, z] = [Math.sin(i * 1.05), Math.cos(i * 1.05)];
+          const edge: Vec3 = [p[0] + 0.2 * size * x, p[1] + 0.02, p[2] + 0.2 * size * z];
+          land.stir('silt', edge, [0.3 * x, 0.06, 0.3 * z], 0.13, 0.9);
+        }
+      }
+      herd?.put(shown++, { ...walker.stood(), push: gait }, 0.12 + 1.5 * light, down, size);
+      marks?.shadow(land, p, heading, 0.27 * size, 0.18 * size, this.shade);
+      this.sightings.get('rings_rock')?.consider(p, 0.3, 0.1);
+    }
+    herd?.show(shown);
   }
 
   /** Earth thrown up by something heavy. */
@@ -790,6 +839,7 @@ export class LivingLand implements GameSystem {
       this.swarms,
       this.bells,
       this.bulwarks,
+      this.ringers,
     ])
       list.length = 0;
     this.services = null;

@@ -3,6 +3,7 @@ import { bulwark, lumber } from './bulwark-body';
 import { Flesh, type Ring } from './flesh';
 import type { Look } from './herd';
 import type { LandHabit } from './land';
+import { ringerLook } from './ringer-body';
 import { hide, paces, wings, type Frame } from './skin';
 import { HIP } from './stilt';
 
@@ -752,6 +753,7 @@ export const looks: Readonly<Record<Exclude<LandHabit, 'swarms'> | 'mouth', Look
     hide: { name: 'bell', frame: float, marks: 8, depth: 0.12, glow: 0xffc9a8 },
     material: clear,
   },
+  rings_rock: ringerLook,
   stands_ground: {
     name: 'land-bulwark',
     body: bulwark,

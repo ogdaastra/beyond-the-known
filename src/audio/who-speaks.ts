@@ -152,7 +152,7 @@ export const throatCues: ReadonlySet<AudioCueId> = new Set([
     ...['hangback_low', 'hangback_huff', 'thatch_close', 'thatch_answer', 'trudge_go'],
     ...['stoop_far', 'stoop_warn', 'cleft_warn', 'giant_far', 'giant_near', 'hoop_call'],
     ...['over_call', 'bulwark_snort', 'bulwark_rush', 'skirl_ask', 'skirl_alarm', 'kite_call'],
-    ...['kite_panic', 'stilt_call', 'strider_start'],
+    ...['kite_panic', 'stilt_call', 'strider_start', 'ringer_note'],
   ),
 ]);
 
