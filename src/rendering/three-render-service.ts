@@ -57,7 +57,7 @@ import { createSeaLight } from './sea-light';
 import { createWater } from './water';
 import { createScanGlow } from './scan-glow';
 import { createSeaDrift } from './sea-drift';
-import { createArrivals, createDelivery, prepare, warmScene } from './warm';
+import { createArrivals, createDelivery, prepare, showAll, warmScene } from './warm';
 import { createFurther } from './further';
 import { roomHands, roomShare } from './deep-rooms';
 import { clearSight } from './sea-optics';
@@ -218,12 +218,15 @@ export function createThreeRenderService(
   let vision: Vision | null = null;
   /** Whether lists of settings go to the graphics card only when they have changed. */
   let thrifty = false;
-  // Each one that is built during play stops the picture for a moment on some graphics cards, so for
-  // now only whoever asks for them has them.
-  const standIns =
-    software || !new URLSearchParams(location.search).has('shorter')
-      ? undefined
-      : createStandIns(renderer);
+  const standIns = software ? undefined : createStandIns(renderer);
+  /** Shorter shaders for all that is there, each of them used once. */
+  async function shorten() {
+    if (!(await standIns?.prepare())) return;
+    standIns?.rehearse(() => {
+      showAll(renderer, scene, camera);
+      showAll(renderer, view.scene, view.camera);
+    });
+  }
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
   /** What is left out of the picture for now, to see how long that took. */
@@ -809,17 +812,19 @@ export function createThreeRenderService(
       delivery.stock(renderer, scene, detail.made());
       await warmScene(renderer, view.scene, view.camera);
       delivery.stock(renderer, view.scene);
+      await shorten();
       warmed = true;
     },
+    warmRest: shorten,
     stats(): RenderStats {
       const { render, memory } = renderer.info;
       return {
         drawCalls: render.calls,
+        ...(standIns && { shorter: standIns.made }),
         triangles: render.triangles,
         geometries: memory.geometries,
         textures: memory.textures,
         sharpness: resolution,
-        building: standIns?.pending ?? 0,
       };
     },
     measure: () => audit.start(),

@@ -51,7 +51,7 @@ function stage() {
     deleted?: boolean;
   }
   const raws: Raw[] = [];
-  let done = true;
+  let [done, compiled] = [true, true];
   const gl = {
     VERTEX_SHADER: VERTEX,
     FRAGMENT_SHADER: FRAGMENT,
@@ -84,6 +84,7 @@ function stage() {
     ) {}
   }
   const general = {
+    isReady: () => compiled,
     program: {
       shaders: [
         { type: VERTEX, source: 'void main() {}' },
@@ -108,14 +109,12 @@ function stage() {
   const renderer = {
     getContext: () => gl,
     properties: { get: () => kept },
-    info: { render: { triangles: 0 } },
+    info: { programs: [general] },
     renderBufferDirect: () => {
       kept.uniformsList ??= [];
       drawn.push(kept.currentProgram.program?.shaders[1]?.source ?? 'gone');
     },
   } as unknown as WebGLRenderer;
-  let now = 0;
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
   const standIns = createStandIns(renderer);
   const camera = new PerspectiveCamera();
   const material = new MeshBasicMaterial();
@@ -127,10 +126,9 @@ function stage() {
     raws,
     standIns,
     camera,
-    /** Draw for so many frames of 100 ms, and return what the last was drawn with. */
+    /** Draw so many frames, and return what the last was drawn with. */
     run: (frames = 1): string => {
       for (let i = 0; i < frames; i++) {
-        now += 100;
         standIns.advance();
         renderer.renderBufferDirect(
           camera,
@@ -143,80 +141,83 @@ function stage() {
       }
       return drawn.at(-1) ?? '';
     },
-    finish: (next: boolean) => {
-      done = next;
+    set: (next: { done?: boolean; compiled?: boolean }) => {
+      done = next.done ?? done;
+      compiled = next.compiled ?? compiled;
     },
   };
 }
 
-it('leaves out what has been at rest for a while, once the driver has built that', () => {
-  const { run, finish, standIns, general, kept, gl } = stage();
-  finish(false);
+it('leaves out what is at rest, once somebody has waited for that', async () => {
+  const { run, standIns, general, kept, gl } = stage();
   expect(run()).toBe(SOURCE);
-  expect(standIns.pending).toBe(0);
-  expect(run(20)).toBe(SOURCE);
-  expect(standIns.pending).toBe(1);
-  finish(true);
-  const short = run(2);
-  expect(standIns.pending).toBe(0);
+  expect(await standIns.prepare()).toBe(true);
+  const short = run();
   expect(short).toContain('const float seaRough = 0.0; uniform float seaTime;');
   expect(short).toContain('const float wetness = 0.0;');
   expect(short).toContain('const bool seaRooms = false;');
+  expect(short).toContain('uniform float seaEyeDepth;');
   expect(kept.currentProgram).not.toBe(general);
   // Laid out alike, so what three has bound for its own fits this one.
   expect(kept.currentProgram.id).toBe(general.id);
   expect(gl.bindAttribLocation.mock.calls.map((all: unknown[]) => all.slice(1))).toEqual([
     [0, 'position'],
   ]);
+  expect(await standIns.prepare()).toBe(false);
 });
 
-it('has everything back in the very draw in which something begins', () => {
-  const { run, uniforms, camera } = stage();
-  run(20);
+it('builds nothing during play, whatever begins', async () => {
+  const { run, uniforms, camera, raws, standIns } = stage();
+  run(300);
+  expect(raws).toHaveLength(0);
+  await standIns.prepare();
   uniforms.wetness.value = 0.01;
-  expect(run()).toBe(SOURCE);
-  // Later there is one for these circumstances too, and for the old ones it is still there.
-  const wet = run(30);
-  expect(wet).toContain('uniform float wetness;');
-  expect(wet).toContain('const float seaRough');
+  expect(run(300)).toBe(SOURCE);
   uniforms.wetness.value = 0;
-  expect(run()).toContain('const float seaRough');
-  expect(run(30)).toContain('const float wetness');
-  uniforms.seaEyeDepth.value = 300;
-  expect(run()).toBe(SOURCE);
+  expect(run()).toContain('const float wetness');
+  uniforms.seaEyeDepth.value = 20;
+  expect(run()).toContain('const float wetness');
   uniforms.seaEyeDepth.value = 0;
-  expect(run()).toContain(' seaRooms = false');
-  // Dry, and still far below the sea.
+  // Dry, and far below the sea, where the rooms are.
   camera.position.y = -400;
   camera.updateMatrixWorld();
-  expect(run()).toContain(ROOMS);
-});
-
-it('builds nothing for what comes and goes', () => {
-  const { run, uniforms, raws } = stage();
-  for (let i = 0; i < 60; i++) {
-    uniforms.wetness.value = i % 5 ? 0.2 : 0;
-    run();
-  }
+  expect(run()).toBe(SOURCE);
   expect(raws).toHaveLength(1);
-  expect(raws[0]?.shaders[1]?.source).toContain('uniform float wetness;');
 });
 
-it('lets three have its own program back, and cleans up after it', () => {
+it('does not wait for ever, and leaves alone what three has not got yet', async () => {
+  vi.useFakeTimers();
+  const { run, standIns, set, raws } = stage();
+  set({ compiled: false });
+  expect(await standIns.prepare()).toBe(false);
+  expect(raws).toHaveLength(0);
+  set({ compiled: true, done: false });
+  const waiting = standIns.prepare();
+  await vi.advanceTimersByTimeAsync(20_000);
+  await waiting;
+  expect(run()).toBe(SOURCE);
+  vi.useRealTimers();
+});
+
+it('uses every one of them once where nobody sees it', async () => {
+  const { run, standIns, uniforms } = stage();
+  await standIns.prepare();
+  uniforms.wetness.value = 1;
+  standIns.rehearse(() => {
+    expect(run()).toContain('const float wetness');
+  });
+  expect(run()).toBe(SOURCE);
+});
+
+it('lets three have its own program back, and cleans up after it', async () => {
   const { run, kept, general, standIns, raws } = stage();
-  run(20);
+  await standIns.prepare();
+  expect(run()).not.toBe(SOURCE);
   standIns.use(false);
   expect(run()).toBe(SOURCE);
   expect(kept.currentProgram).toBe(general);
   standIns.use(true);
-  expect(run(3)).not.toBe(SOURCE);
-  // Three goes back to it in every frame.
-  let short = 0;
-  for (let i = 0; i < 100; i++) {
-    kept.currentProgram = general;
-    if (run() !== SOURCE) short++;
-  }
-  expect(short).toBeLessThan(10);
+  expect(run()).not.toBe(SOURCE);
   general.program = undefined;
   run(130);
   expect(raws.every(({ deleted }) => deleted)).toBe(true);
