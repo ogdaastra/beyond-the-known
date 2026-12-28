@@ -76,6 +76,8 @@ import { RealmLight } from './realm';
 import { createFrost } from './frost';
 import { createVisor } from './visor';
 import { createSights } from './sights';
+import { moodOf, PLAIN, raysOf, towards, type Mood } from './mood';
+import { closedAt } from './eye';
 import { createSweep } from './sweep';
 
 import type { Weather } from './weather';
@@ -156,6 +158,8 @@ export interface ThreeRenderService extends RenderService {
    */
   sweep(on: boolean, hull: Quaternion | null, dt: number): void;
   readonly audit: ReturnType<typeof createAudit>;
+  /** Whether light spreads and takes on the colours of a place. */
+  enrich(on: boolean): void;
   /** Report how long the last frame took, so that the resolution can follow. */
   pace(seconds: number): void;
   render(): void;
@@ -288,6 +292,25 @@ export function createThreeRenderService(
   /** What their body does to their eyes: how afraid they are, and how far they look at their hand. */
   let fright = 0;
   let near = 0;
+  /** Light that spreads and stands out, as it suits the place, and the rays of the sun in it. */
+  let rich = true;
+  let mood: Mood | null = null;
+  const rays = { x: 0, y: 0, power: 0 };
+  const beams = { sun: new Vector3(), power: 0 };
+  const ahead = new Vector3();
+  /** Where the sun is in the picture, or its light in the water, which comes down more steeply. */
+  function aimRays() {
+    const { seaBeam } = seaLight.uniforms;
+    if (submerged) ahead.copy(seaBeam.value).negate();
+    else ahead.copy(beams.sun);
+    const [x, y, z] = ahead.toArray();
+    const e = camera.matrixWorld.elements;
+    const facing = -(x * e[8] + y * e[9] + z * e[10]);
+    ahead.add(camera.position).project(camera);
+    rays.x = 0.5 + 0.5 * ahead.x;
+    rays.y = 0.5 + 0.5 * ahead.y;
+    rays.power = raysOf(ahead.x, ahead.y, facing, beams.power);
+  }
   const marking = {
     flash: 0,
     dark: 0,
@@ -508,6 +531,38 @@ export function createThreeRenderService(
         under,
         roomHands(seaLight.uniforms.seaEyeDepth.value, seaLight.rooms.past(), deepHands),
       );
+      const closed = closedAt(open);
+      if (rich) {
+        view.surround({
+          sky: look.sky,
+          ground: look.ground,
+          key: look.key,
+          sun: look.keyDirection,
+          beam: look.beam * (1 - closed),
+          depth,
+          eyes: camera.quaternion,
+          share: lit ? 0 : (1 - under) * (1 - 0.5 * closed),
+        });
+        const next = moodOf({
+          night: look.dark,
+          low: look.low,
+          mist: sky.mist,
+          rain: sky.rain,
+          gloom: sky.gloom,
+          closed,
+          lit,
+          wet: submerged,
+          depth,
+          under,
+          dazed: outside === null ? eye.dazed : 0,
+        });
+        mood = towards(jumped ? next : (mood ?? PLAIN), next, 1 - Math.exp(-dt / 0.8));
+        beams.sun.copy(look.sunDirection);
+        // Down there it has a few metres of water to show itself in, and then it is lost in all of it.
+        beams.power =
+          look.beam *
+          (submerged ? 0.9 * Math.exp(-0.07 * depth) * (1 - under) : 0.7 + 0.6 * look.low);
+      } else mood = null;
       if (sky.rain > 0.02 && !submerged) {
         if (!rain) {
           rain = createRain(scene);
@@ -750,6 +805,7 @@ export function createThreeRenderService(
       scanGlow.warm(renderer);
       roomWater.compile(renderer);
       sights.compile(renderer);
+      frame?.warm(renderer);
       await warmScene(renderer, scene, camera);
       // Simpler shapes for everything that is here already, while nobody is waiting on a frame.
       scene.traverse((object) => {
@@ -914,7 +970,7 @@ export function createThreeRenderService(
       // Only what is held is told apart from the world, so without it nothing is smeared.
       const mine = outside === null;
       const smear = mine && view.filled ? sweep.trail(camera) : null;
-      const apart = !!smear || (mine && view.filled && near > 0);
+      const apart = !!smear || (mine && view.filled && (near > 0 || !!mood));
       if (apart) frame?.hold(renderer);
       if (frame && outside === null && view.filled && roomWater.shows) {
         // The mask is dry on the inside. With the water laid over it as well, its soft edge would
@@ -937,12 +993,17 @@ export function createThreeRenderService(
         near: mine ? near : 0,
         marks: mine ? retina.marks : null,
       });
+      if (mood && !spared?.raw) aimRays();
+      frame.light(spared?.raw ? null : mood, rays);
       frame.show(renderer, smear, apart);
     },
     sweep(on, hull, dt) {
       // From outside, the craft stays where it is in the picture and only the land goes by.
       if (on && frame && outside === null) sweep.follow(camera, hull, dt);
       else sweep.stop();
+    },
+    enrich(on) {
+      rich = on;
     },
     pace(seconds) {
       // Whatever they dream says nothing about how long the world takes.
@@ -996,6 +1057,7 @@ export function createRenderSystem(
   bright: () => boolean = () => false,
   blur: () => boolean = () => false,
   hull: () => Quaternion | null = () => null,
+  rich: () => boolean = () => true,
 ): GameSystem {
   let lastMotion: boolean | undefined;
   let clock: GameClock | undefined;
@@ -1069,6 +1131,7 @@ export function createRenderSystem(
           reducedMotion,
         });
       }
+      service.enrich(rich());
       if (services) follow(services, clock?.paused ? 0 : dt, reducedMotion ?? false);
       service.pace(dt);
       if (!clock?.paused) service.advanceWeather(dt);

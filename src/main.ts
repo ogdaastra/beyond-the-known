@@ -1113,6 +1113,7 @@ async function boot(launch: Launch | null): Promise<void> {
       () => settings.values.brightNights,
       () => settings.values.motionBlur,
       () => cabs?.hull() ?? null,
+      () => settings.values.richLight,
     ),
     createPhysicsSystem(physics),
     settings.hands,
