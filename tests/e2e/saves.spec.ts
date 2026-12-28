@@ -40,7 +40,8 @@ test('event autosaves persist across reload, export and confirmed import', async
     mimeType: 'application/json',
     buffer: Buffer.from('{}'),
   });
-  await expect(panel).toContainText('Local save unchanged', { timeout: 60000 });
+  await expect(panel).toContainText('not a save from this game', { timeout: 60000 });
+  await expect(panel).toContainText('Local save unchanged');
   await expect(panel.getByText('Import save')).toBeEnabled();
   await panel.getByText('Save now').click();
   await expect(panel).toContainText('Saved on this device');
@@ -50,8 +51,19 @@ test('event autosaves persist across reload, export and confirmed import', async
     if (!game || !slot) throw new Error('Missing checkpoint');
     return game.persistence.exportSlot(slot);
   });
-  await picker.setInputFiles(await file.path());
+  // A file from another slot goes into the one in use, and into no other.
+  const text = await readFile(await file.path(), 'utf8');
+  await picker.setInputFiles({
+    name: 'other-slot.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(text.replace('"slot":"main_slot_1"', '"slot":"main_slot_2"')),
+  });
   await expect(panel).toContainText('Save imported and restored', { timeout: 60000 });
+  const slots = await page.evaluate(async () => {
+    const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
+    return (await game?.persistence.list())?.map(({ slot }) => slot);
+  });
+  expect(slots).toEqual(['main_slot_1']);
   await expect(panel).toContainText('Previous save available until reload.');
   const backup = page.waitForEvent('download');
   await panel.getByText('Download previous save').click();
