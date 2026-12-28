@@ -5,7 +5,7 @@
     "name": "Panesand drift",
     "model": "sand_drift",
     "yields": [{ "item": "itm_glass_sand", "count": 2 }],
-    "seconds": 0.7,
+    "seconds": 1.5,
     "toolTier": 0,
     "regrowSeconds": 900,
     "sites": [
@@ -134,7 +134,7 @@
     "name": "Cracksalt",
     "model": "salt_plates",
     "yields": [{ "item": "itm_tide_salt", "count": 2 }],
-    "seconds": 0.7,
+    "seconds": 1.55,
     "toolTier": 0,
     "regrowSeconds": 900,
     "sites": [

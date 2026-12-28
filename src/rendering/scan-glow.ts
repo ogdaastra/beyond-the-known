@@ -362,6 +362,10 @@ export function createScanGlow() {
         shadowMap.autoUpdate = shadows;
       }
     },
+    /** Draw the light alone, as it is in the picture that has just been made. */
+    again(renderer: WebGLRenderer, camera: PerspectiveCamera) {
+      renderer.render(over, camera);
+    },
     /** Compile it all before it is wanted. */
     warm(renderer: WebGLRenderer) {
       const stand = room(false, { value: new Matrix4() });

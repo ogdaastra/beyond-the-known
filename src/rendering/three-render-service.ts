@@ -16,7 +16,8 @@ import { createCurtains } from './curtain';
 import { createEye } from './eye';
 import { createFrame } from './frame';
 import { createLookingGlass } from './looking-glass';
-import { createRetina } from './retina';
+import { createRetina, wakeful } from './retina';
+import { createSigns } from './signs';
 import { createShutter } from './shutter';
 import { createResolutionGovernor } from './resolution';
 import { GROWS, createSceneDetail, type Sea } from './scene-detail';
@@ -78,6 +79,7 @@ const LAYER_INDEX: Readonly<Record<Exclude<RenderLayer, 'viewmodel'>, number>> =
   world: 0,
   effects: 1,
   debug: 2,
+  signs: 3,
 };
 // Low draws at most 1080p at its resolution scale. Constrain the area before
 // applying that scale so wide windows keep their full aspect ratio.
@@ -173,6 +175,16 @@ export function createThreeRenderService(
   const scene = new Scene();
   const camera = new PerspectiveCamera(70, 1, 0.1, 5000);
   for (const index of Object.values(LAYER_INDEX)) camera.layers.enable(index);
+  // They are drawn by themselves, over everything.
+  camera.layers.disable(LAYER_INDEX.signs);
+  const withSigns = (draw: () => void) => {
+    camera.layers.enable(LAYER_INDEX.signs);
+    try {
+      draw();
+    } finally {
+      camera.layers.disable(LAYER_INDEX.signs);
+    }
+  };
 
   let quality: QualitySettings = QUALITY_PRESETS[initialPreset];
 
@@ -235,6 +247,7 @@ export function createThreeRenderService(
   /** What the eye does to the light of the picture. */
   let gape = 1;
   const retina = createRetina();
+  const signs = createSigns();
   const looking = createLookingGlass();
   /** What their body does to their eyes: how afraid they are, and how far they look at their hand. */
   let fright = 0;
@@ -547,6 +560,16 @@ export function createThreeRenderService(
         view.add(object);
         return;
       }
+      if (layer === 'signs') {
+        object.traverse((child) => {
+          child.layers.set(LAYER_INDEX.signs);
+        });
+        signs.add(object);
+        scene.add(object);
+        // Drawn without the scene, they have none of its lights either.
+        prepare(renderer, object, camera, new Scene());
+        return;
+      }
       const index = LAYER_INDEX[layer];
       const settle = (child: Object3D) => {
         child.layers.set(index);
@@ -572,6 +595,7 @@ export function createThreeRenderService(
       scene.add(object);
     },
     remove(object: Object3D) {
+      signs.remove(object);
       arrivals.drop(object);
       delivery.drop(object);
       object.traverse((child) => {
@@ -763,8 +787,15 @@ export function createThreeRenderService(
         };
         const more = outside === null && view.filled;
         const lit = !!target && scanGlow.on;
-        if (frame && (more || lit)) frame.unfinished(world);
+        const signed = signs.shown;
+        if (frame && (more || lit || signed)) frame.unfinished(world);
         else world();
+        // Their eyes keep the picture as it is before anything is laid over it for the player.
+        const wakes = outside === null && passed > 0 && wakeful(marking);
+        if (frame && target && (lit || signed) && wakes)
+          signs.keep(target, (into) => {
+            frame.copy(renderer, into);
+          });
         if (frame && target && lit)
           scanGlow.draw(
             renderer,
@@ -774,10 +805,28 @@ export function createThreeRenderService(
               frame.copy(renderer, into, true);
             },
             (draw) => {
-              if (more) frame.unfinished(draw);
+              if (more || signed) frame.unfinished(draw);
               else draw();
             },
           );
+        if (signed) {
+          const over = () => {
+            withSigns(() => {
+              signs.draw(renderer, camera);
+            });
+          };
+          if (frame && more) frame.unfinished(over);
+          else over();
+        }
+        if (wakes && (lit || signed))
+          withSigns(() => {
+            const glows = lit
+              ? () => {
+                  scanGlow.again(renderer, camera);
+                }
+              : null;
+            signs.find(renderer, camera, glows);
+          });
         if (shutter.wanted && more) shutter.take(renderer, frame, scene, camera);
         else shutter.refuse();
       } finally {
@@ -811,7 +860,8 @@ export function createThreeRenderService(
         });
       } else if (outside === null) held();
       if (!frame) return;
-      if (mine && frame.picture) retina.take(renderer, frame.picture, passed, marking, camera);
+      if (mine && frame.picture)
+        retina.take(renderer, frame.picture, passed, marking, camera, signs.bare());
       passed = 0;
       frame.see({
         rods: mine ? eye.rods : 0,
@@ -845,6 +895,7 @@ export function createThreeRenderService(
       delivery.dispose();
       frame?.dispose();
       retina.dispose();
+      signs.dispose();
       looking.dispose();
       shutter.dispose();
       scanGlow.dispose();

@@ -18,6 +18,7 @@ import {
   type Find,
   type GameServices,
   type GameSystem,
+  type Groundwork,
   type HandledSupplies,
   type Heavy,
   type HeavyThings,
@@ -60,6 +61,8 @@ import { WIPES } from './mask-moves';
 import type { Lungs } from './respiration';
 import { SeaLegs } from './sea-legs';
 import { lensed } from './snared';
+import { SandHeap } from './sand-heap';
+import { Toil } from './toil';
 import { Rinse } from './rinse';
 import { clamp, smooth, Spring } from './springs';
 import { Stowaway } from './stowaway';
@@ -183,6 +186,14 @@ export interface KitOptions {
   readonly nerves?: () => { readonly tremble: number; readonly clench: number };
   /** Something has shut on their hand, and does not let go of it. */
   readonly snare?: () => Snare | null;
+  /** The ground that they are at with their hands or boots. */
+  readonly ground?: () => {
+    readonly work: Groundwork | null;
+    /** What is drawn there now, for the part of a hand that is in it. */
+    readonly form: { readonly geometry: BufferGeometry; readonly matrix: Matrix4 } | null;
+    /** So many grains of it run out of their hands. */
+    spill(at: Vector3, grains: number): void;
+  } | null;
   /** Both hands on something that carries them off, or null. */
   readonly clings?: () => Clinging | null;
   /** The way to the sun, and how much it would dazzle them with no hand before it, or null. */
@@ -224,6 +235,11 @@ export interface Surroundings {
 const HURRIED = 0.42;
 /** Seconds that something heavy waits for both hands. */
 const WAITS = 1.4;
+/** Grains of sand a second that run out of full hands. */
+const RUNS = 150;
+/** Metres from the middle of where they dig that a hand may be out of sight. */
+const HOLE = 0.125;
+const SAND_POUR = audioCueId('sand_pour');
 const NOWHERE: Surroundings = {
   afloat: 0,
   wave: null,
@@ -448,6 +464,8 @@ export class FirstPersonKit implements GameSystem {
     undefined,
     new MeshBasicMaterial({ colorWrite: false, side: DoubleSide }),
   );
+  /** It hides nothing further from there than this. As wide as the hole that two hands dig. */
+  private readonly hole = { middle: { value: new Vector3() }, wide: { value: 1e3 } };
   /** How far the arms have stopped trailing after them, because something holds one of them. */
   private fast = 0;
   private readonly thing = new Vector3();
@@ -669,9 +687,28 @@ export class FirstPersonKit implements GameSystem {
       left.model.palm.add(prop);
     }
     this.veil.name = 'veil';
+    this.veil.material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.hole);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vThere;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvThere = position;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nvarying vec3 vThere;\nuniform vec3 middle;\nuniform float wide;',
+        )
+        .replace(
+          '#include <clipping_planes_fragment>',
+          '#include <clipping_planes_fragment>\nif (distance(vThere, middle) > wide) discard;',
+        );
+    };
     this.veil.visible = this.veil.frustumCulled = this.veil.matrixAutoUpdate = false;
     this.veil.renderOrder = -1;
     hands.add(this.veil);
+    // It is there from the start, so that its shader is built with all the others.
+    this.heap = new SandHeap();
+    this.heap.root.visible = false;
+    hands.add(this.heap.root);
     services.render.add(hands, 'viewmodel');
     this.mask = new Mask(
       (what) => {
@@ -1125,6 +1162,7 @@ export class FirstPersonKit implements GameSystem {
       tool: null,
     };
     const snare = options.snare?.() ?? null;
+    const toil = this.toilOn(step, snare);
     const own = options.own?.() ?? null;
     const within = options.within?.() ?? null;
     const at = within ?? camera.position.toArray(this.carried);
@@ -1147,18 +1185,22 @@ export class FirstPersonKit implements GameSystem {
     // Nobody shifts from leg to leg who lies down or sits.
     const abed = !!options.abed?.();
     if (abed || away) motion.weight = 0;
-    motion.struck = stroke !== null && style === 'swing' && stroke < this.struck - 0.5;
+    motion.struck =
+      !!toil?.blow || (stroke !== null && style === 'swing' && stroke < this.struck - 0.5);
+    if (toil) motion.dip = Math.max(motion.dip, 0.5 * toil.dip);
     this.struck = stroke ?? 0;
 
     const climbing = mode === 'climbing';
-    const scans = !snare && input.isDown('scan');
-    const ready = !climbing && !snare && !!options.scanInFocus?.();
+    /** Something has their hands that lets them do nothing else. */
+    const seized = !!snare || !!toil?.busy;
+    const scans = !seized && input.isDown('scan');
+    const ready = !climbing && !seized && !!options.scanInFocus?.();
     const used = keep === 'used';
     // It gives way to the scanner for as long as that has something to do.
     const kept = used || (keep === 'carried' && !scans && !ready);
     const using = used || scans;
     const working = stroke !== null;
-    const free = !using && !working && !snare && hands.full < 0.05;
+    const free = !using && !working && !seized && hands.full < 0.05;
     if (drive?.swapping && !this.swaps && !using && !working) this.play('swap', true);
     this.swaps = !!drive?.swapping;
     if (reloading && !this.reloads) this.play('reload', true);
@@ -1180,7 +1222,7 @@ export class FirstPersonKit implements GameSystem {
     const masked = this.dress(step, swims, free && !climbing && !scans, using || working);
     this.engaged = !free || climbing || masked;
     const idle =
-      !using && !working && !snare && !climbing && !masked && !drive?.swapping && !reloading;
+      !using && !working && !seized && !climbing && !masked && !drive?.swapping && !reloading;
     // Whatever else they do with their hands comes first, and they have had the good of it.
     if (!idle && hands.job?.name === 'deed') hands.drop();
     const clings = options.clings?.() ?? null;
@@ -1208,6 +1250,7 @@ export class FirstPersonKit implements GameSystem {
       // What the right hand does with a tool is no matter for this one.
       !still &&
         !snare &&
+        !toil &&
         !within &&
         !own?.motion.edge &&
         !climbing &&
@@ -1247,8 +1290,8 @@ export class FirstPersonKit implements GameSystem {
     motion.touches += clings?.touches ?? 0;
     if (clings?.on) motion.touch = 0.75;
     const { tremble = 0, clench = 0 } = options.nerves?.() ?? {};
-    this.fast += (Number(!!snare) - this.fast) * (1 - Math.exp(-14 * step));
-    this.ensnare(snare);
+    this.fast += (Number(!!snare || !!toil) - this.fast) * (1 - Math.exp(-14 * step));
+    this.ensnare(snare, toil);
     const shell = snare && (snare.snared.armed ? snare.tool : null);
     hands.update({
       dt: step,
@@ -1279,6 +1322,7 @@ export class FirstPersonKit implements GameSystem {
       share: options.share?.() ?? 1,
       mask: this.mask?.work ?? null,
       snare: snare?.snared ?? null,
+      toil,
       rests,
       shade: this.shade,
       tremble,
@@ -1286,6 +1330,7 @@ export class FirstPersonKit implements GameSystem {
     });
     this.attach();
     this.heave?.update(step);
+    this.heapUp(step, toil);
     // The water comes from where the hands are in this very frame.
     this.bathe(step, bathes);
     // Once their mask is done with, the pull starts when their hands are back on the grips.
@@ -1312,16 +1357,80 @@ export class FirstPersonKit implements GameSystem {
     this.stand(step, own?.feet ?? null, within !== null);
   }
 
-  /** Fit what they do to what has their hand, and hide the part of them that is in there. */
-  private ensnare(snare: Snare | null): void {
-    const { services, veil } = this;
-    const form = snare?.snared.inside ? snare.clam.form() : null;
-    veil.visible = !!form;
-    if (!snare || !services) return;
+  private toil: Toil | null = null;
+  private heap: SandHeap | null = null;
+  private pours = 0;
+  /** What they do to the ground with their own hands and boots, from the first moment to the last. */
+  private toilOn(dt: number, snare: Snare | null): Toil | null {
+    const { options, services } = this;
+    const ground = options.ground?.() ?? null;
+    const work = ground?.work ?? null;
+    if (!services || this.still || snare) return (this.toil = null);
+    if (work && work !== this.toil?.work) this.toil = new Toil(work);
+    const { toil } = this;
+    if (!toil) return null;
+    toil.update(dt, toil.work === work, services.render.camera);
+    // What they have scooped goes straight into the bag.
+    if (toil.by === 'scoop' && toil.busy && this.queued?.name === 'stow') this.queued = null;
+    if (toil.blow) this.options.wears?.worked(toil.by, toil.with, toil.blow);
+    if (toil.tips) services.bus?.emit('audio:cue', { cue: SAND_POUR, position: null });
+    if (toil.over) this.toil = null;
+    return this.toil;
+  }
+
+  /** The sand in their hands, and what runs out between their fingers. */
+  private heapUp(dt: number, toil: Toil | null): void {
+    const { hands, services, options } = this;
+    if (!hands || !services) return;
+    const { heap } = this;
+    if (!heap) return;
+    heap.lay(hands.arms, toil?.heap ?? 0, !!toil?.work.wet);
+    const runs = toil?.runs ?? 0;
+    this.pours += dt * RUNS * runs;
+    if (!toil || this.pours < 1) return;
+    const grains = Math.floor(this.pours);
+    this.pours -= grains;
     const { camera } = services.render;
-    snare.snared.fit(camera, snare.clam.pose, snare.clam.open);
+    const out = toil.outward(camera, heap.under(hands.arms, this.look));
+    options.ground?.()?.spill(out, grains);
+  }
+
+  /** Where a boot is that they stamp with, for legs that stand in the frame of the body. */
+  private readonly boot = (i: 0 | 1, rests: Vector3, out: Vector3): number => {
+    const { kit, toil, aside } = this;
+    if (!kit || !toil) return 0;
+    const much = toil.boot(i, aside.copy(rests).applyMatrix4(this.legsOut), out);
+    if (much > 0) out.applyMatrix4(this.legsIn);
+    return much;
+  };
+  private readonly aside = new Vector3();
+  private readonly legsOut = new Matrix4();
+  private readonly legsIn = new Matrix4();
+
+  private readonly back = new Matrix4();
+  /** Fit what they do to what has their hand, and hide the part of them that is in there. */
+  private ensnare(snare: Snare | null, toil: Toil | null): void {
+    const { services, veil } = this;
+    if (!services) return;
+    const { camera } = services.render;
+    snare?.snared.fit(camera, snare.clam.pose, snare.clam.open);
+    const form = snare
+      ? snare.snared.inside
+        ? snare.clam.form()
+        : null
+      : toil?.inside
+        ? this.options.ground?.()?.form
+        : null;
+    veil.visible = !!form;
     if (!form) return;
     veil.geometry = form.geometry;
+    // Only their hands go into the ground. A slope beside them does not cut through an arm.
+    const { middle, wide } = this.hole;
+    wide.value = snare || !toil ? 1e3 : HOLE / form.matrix.getMaxScaleOnAxis();
+    if (toil && !snare)
+      middle.value
+        .setFromMatrixPosition(toil.work.site)
+        .applyMatrix4(this.back.copy(form.matrix).invert());
     lensed(camera, veil.matrix).multiply(form.matrix);
     veil.matrixWorldNeedsUpdate = true;
   }
@@ -1915,6 +2024,14 @@ export class FirstPersonKit implements GameSystem {
     kit.body.visible = camera.rotation.x < DOWN && this.seen && !this.options.abed?.();
     if (!kit.body.visible) return;
     legs.course.copy(body.course);
+    // In the water the body trails behind, and on their knees they bend over from the hips.
+    const { wet, stroke, way } = motion;
+    const trails = (0.08 + 0.75 * stroke * clamp(way[2] + 0.2, 0, 1)) * smooth(wet);
+    const lies = Math.max(trails, this.toil?.bends ?? 0);
+    kit.body.position.copy(camera.position);
+    kit.body.rotation.set(-lies, legs.yaw, 0, 'YXZ');
+    this.legsOut.makeRotationFromEuler(kit.body.rotation).setPosition(kit.body.position);
+    this.legsIn.copy(this.legsOut).invert();
     legs.update({
       dt,
       now: services.clock.elapsed,
@@ -1923,11 +2040,9 @@ export class FirstPersonKit implements GameSystem {
       height: feet && !within ? clamp(camera.position.y - feet[1], 0.7, 1.75) : 1.62,
       yaw: camera.rotation.y,
       fins: !!this.options.fins?.(),
+      bends: lies - trails,
+      boot: this.toil?.by === 'stomp' ? this.boot : null,
     });
-    kit.body.position.copy(camera.position);
-    // In the water the body trails behind.
-    const { wet, stroke, way } = motion;
-    const lies = (0.08 + 0.75 * stroke * clamp(way[2] + 0.2, 0, 1)) * smooth(wet);
     kit.body.rotation.set(-lies, legs.yaw, 0, 'YXZ');
   }
 
@@ -1941,6 +2056,8 @@ export class FirstPersonKit implements GameSystem {
     this.byHand?.forget();
     this.rinse?.dispose();
     this.rinse = null;
+    this.heap?.dispose();
+    this.heap = this.toil = null;
     this.heave?.dispose();
     this.heave = this.lifts = null;
     this.drips.dispose();

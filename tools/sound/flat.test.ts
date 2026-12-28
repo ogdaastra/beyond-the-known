@@ -3,6 +3,7 @@ import { animals } from './animals';
 import { body } from './body';
 import { byHand, mouthfuls, rinsing } from './by-hand';
 import { crushed, pressedFlat } from './flat';
+import { ground } from './ground';
 import { heft } from './heft';
 import { held } from './held';
 import { knocks, settles } from './knocks';
@@ -49,6 +50,7 @@ it('cuts nothing from a tape that is known to be crushed', () => {
     mask,
     plunge,
     swallow,
+    ground,
     heft,
     held,
     mouthfuls,

@@ -173,3 +173,23 @@ it('comes clean under running water, except for what went deep', () => {
   expect(sheet.share('silt')).toBe(0);
   expect(sheet.cuts.map(({ kind }) => kind)).toEqual(['bite']);
 });
+
+it('keeps on gloves and boots what they dig out with them, and nowhere else', () => {
+  const sand = diver();
+  sand.wear.worked('scoop', 0, 0.6);
+  for (const arm of ['left-arm', 'right-arm'] as const)
+    expect(sand.much('silt', arm)).toBeGreaterThan(0);
+  expect(sand.much('silt', 'left-leg') + sand.much('silt', 'right-leg')).toBe(0);
+  const salt = diver();
+  salt.wear.worked('smash', 1, 1);
+  expect(salt.much('silt', 'right-arm')).toBeGreaterThan(0);
+  expect(salt.much('silt', 'left-arm')).toBe(0);
+  const clay = diver();
+  clay.wear.worked('stomp', -1, 1);
+  expect(clay.much('silt', 'left-leg')).toBeGreaterThan(0);
+  expect(clay.much('silt', 'right-leg') + clay.much('silt', 'right-arm')).toBe(0);
+  // Time does not take it off.
+  const before = clay.much('silt', 'left-leg');
+  clay.go(30);
+  expect(clay.much('silt', 'left-leg')).toBeCloseTo(before, 2);
+});

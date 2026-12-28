@@ -11,7 +11,11 @@ it('fills whole segments, follows the view and releases owned geometry', () => {
   display.init({
     render: {
       camera,
-      add: (object) => scene.add(object),
+      add: (object, layer) => {
+        // What only the player sees leaves nothing in the eyes of the explorer.
+        expect(layer).toBe('signs');
+        scene.add(object);
+      },
       remove: (object) => scene.remove(object),
     },
   });
