@@ -1,5 +1,6 @@
 import { MathUtils, Vector3, Vector4 } from 'three';
 import type { SeaGlow, SeaPulse, Vec3 } from '../contracts';
+import { dark } from '../world/flue/plan';
 
 /**
  * Light in the rooms under the floor of the sea. No day comes down there, so nothing here knows the
@@ -11,6 +12,10 @@ import type { SeaGlow, SeaPulse, Vec3 } from '../contracts';
 export type Stop = readonly [metres: number, r: number, g: number, b: number];
 
 const { clamp, lerp, smoothstep } = MathUtils;
+/** How much of all that light is missing in a crack that none of it has ever come down. */
+const BLACK = 0.975;
+/** Light that a metre of the water in there takes. What there is to see is what a lamp falls on. */
+const CRACK_LOSS = [0.062, 0.034, 0.031] as const;
 const float = (value: number) => value.toFixed(4);
 
 /** The colour at a depth, or that of the first or last stop outside them. */
@@ -146,6 +151,8 @@ export const roomUniforms = () => ({
   seaAbove: { value: Array.from(FROM_ABOVE, () => new Vector4()) },
   /** From 0 to 1: water so bright that an eye is no longer used to the dark, and a lamp adds little. */
   seaBright: { value: 0 },
+  /** From 0 to 1: how far a place is without any light but what is brought or lives there. */
+  seaNight: { value: 0 },
   /** Light from below, at the same depths as the light from above. */
   seaBelow: { value: Array.from(FROM_BELOW, () => new Vector3()) },
 });
@@ -157,6 +164,7 @@ export const roomWater = `
   uniform vec3 seaGlowHue[${GLOWS}];
   uniform vec4 seaPulse;
   uniform float seaBright;
+  uniform float seaNight;
   uniform vec4 seaRoomHue[${NEAR}];
   // The colour of the water no more than ${REACH} m above or below the eye.
   vec3 seaHueInRoom(float depth) {
@@ -172,7 +180,7 @@ export const roomWater = `
   }
   // Whatever lives in the second room lights up as a wave goes by, green and then violet.
   vec3 seaWaves(vec3 p, float depth) {
-    float here = smoothstep(436.0, 460.0, depth) * (1.0 - smoothstep(552.0, 570.0, depth));
+    float here = smoothstep(436.0, 460.0, depth) * (1.0 - smoothstep(552.0, 570.0, depth)) * (1.0 - seaNight);
     if (!seaRooms || here <= 0.0) return vec3(0.0);
     float far = length(p - seaPulse.xyz) + 9.0 * sin(p.x * 0.043 + 1.7 * sin(p.z * 0.031)) + 5.0 * sin(p.z * 0.071 + p.y * 0.05);
     float first = fract(seaPulse.w - far * ${float(1 / RUN)});
@@ -210,7 +218,7 @@ export const roomOptics = `
       smoothstep(seaAbove[i - 1].w, seaAbove[i].w, depth));
   }
   vec3 seaRoomLight(vec3 p, vec3 up, float depth) {
-    return seaRoomSky(up, depth) + 3.4 * seaWaves(p, depth) + seaGlowOn(p, up, 0.3);
+    return (1.0 - seaNight) * seaRoomSky(up, depth) + 3.4 * seaWaves(p, depth) + seaGlowOn(p, up, 0.3);
   }
   vec3 seaHalo(vec3 ray, float path) {
     vec3 sum = vec3(0.0);
@@ -233,7 +241,7 @@ export const roomOptics = `
   // second room.
   vec3 seaRockOwn(vec3 p, vec3 up, float depth) {
     vec3 own = vec3(0.0);
-    float roof = smoothstep(0.35, -0.35, up.y) * smoothstep(446.0, 462.0, depth) * (1.0 - smoothstep(520.0, 545.0, depth));
+    float roof = smoothstep(0.35, -0.35, up.y) * smoothstep(446.0, 462.0, depth) * (1.0 - smoothstep(520.0, 545.0, depth)) * (1.0 - seaNight);
     if (roof > 0.0) {
       // Laid flat on whichever side the rock faces most.
       vec3 side = abs(up);
@@ -296,6 +304,14 @@ export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
   }
   return {
     past: () => past || 0,
+    /** From 0 to 1, how much of the light of all depths is left where the eye is. */
+    lit: () => 1 - uniforms.seaNight.value,
+    /** What the water there takes from every metre, in place of what it takes anywhere else. */
+    clear(loss: Vector3) {
+      const share = uniforms.seaNight.value / BLACK;
+      if (share > 0) loss.lerp(shade.fromArray(CRACK_LOSS), share);
+      return loss;
+    },
     /** A slow computer works out only the nearest few. */
     setDetail(full: boolean) {
       most = full ? GLOWS : GLOWS / 2;
@@ -309,7 +325,10 @@ export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
     },
     settle({ x, y, z }: Pick<Vector3, 'x' | 'y' | 'z'>, depth: number) {
       look(x, depth);
+      const night = depth > 0 ? BLACK * dark([x, y, z]) : 0;
+      uniforms.seaNight.value = night;
       uniforms.seaBright.value =
+        (1 - night) *
         roomShare(depth) * smoothstep(between(ROOM_HUES, depth, shade).y, 0.15, 0.25);
       for (const each of order) {
         each.glow = null;

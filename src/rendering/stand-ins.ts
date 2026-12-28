@@ -103,6 +103,8 @@ export const RESTS: readonly Rest[] = [
   part('stageLight', 'vec3(0.0)', ({ x, y }) => x === 0 && y === 0),
   text('keyFrom.w > 0.0', 'false', ({ keyFrom }) => !!keyFrom && (keyFrom.value as Vector).w === 0),
   uniform('seaBright', '0.0'),
+  // The eye is not in the crack in the west.
+  uniform('seaNight', '0.0'),
   uniform('seaGlarePower', '0.0'),
   uniform('seaLampNear', '0.0'),
   // So many lights hang in the water. Mostly there are none, or one or two.

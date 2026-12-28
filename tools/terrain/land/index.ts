@@ -9,6 +9,7 @@ import { bare } from './city-stone';
 import * as expanse from './expanse';
 import { beyond } from './deep';
 import { far, near } from './far';
+import * as flue from './flue';
 import * as fracture from './fracture';
 import * as hollow from './hollow';
 import { eaten, open as shows } from './ledges';
@@ -54,7 +55,7 @@ const above: readonly Piece[] = [
   ...ledges(floor),
   ...blocks(height),
 ];
-const below = [...hollow.pieces(), ...sounding.pieces()];
+const below = [...hollow.pieces(), ...sounding.pieces(), ...flue.pieces()];
 
 /** Every square of the chart, from the north-west. Where there is a gap, the sea carries people back. */
 const chart = [
@@ -114,10 +115,19 @@ chart.forEach((row, k) => {
       low = Math.max(low, -110);
       tiles.push({ x, z, low: -334, high: low + 1, under: true, loose: 0.12 });
     } else if (whole) low = Math.min(low, -334);
-    const foot = sounding.footOf(x0, z0, x1, z1);
-    if (foot !== null) tiles.push({ x, z, low: foot, high: low + 1, under: true, loose: 0.2 });
+    const crack = flue.footOf(x0, z0);
+    if (crack !== null) low = Math.min(low, flue.CUT);
+    const foot = sounding.footOf(x0, z0, x1, z1) ?? crack;
+    if (foot !== null)
+      tiles.push({
+        ...{ x, z, low: foot, high: low + 1, under: true },
+        loose: crack === null ? 0.2 : flue.LOOSE,
+      });
     // Nobody sees far down there, so its rock can be drawn a little more simply.
-    tiles.push({ x, z, low, high, ...(deep && { loose: 0.12 }) });
+    tiles.push({
+      ...{ x, z, low, high },
+      ...(deep && { loose: crack === null ? 0.12 : flue.LOOSE }),
+    });
   });
 });
 

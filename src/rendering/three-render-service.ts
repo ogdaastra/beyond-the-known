@@ -518,11 +518,16 @@ export function createThreeRenderService(
       marking.way.fromArray(sky.sun);
       if (!own) retina.clear();
       view.setLight(
-        Math.min(1.1, 0.16 + 0.84 * level * (0.2 + 0.8 * MathUtils.smoothstep(open, 0, 0.5))),
+        seaLight.rooms.lit() *
+          Math.min(1.1, 0.16 + 0.84 * level * (0.2 + 0.8 * MathUtils.smoothstep(open, 0, 0.5))),
         look.dark,
         lit,
         under,
-        roomHands(seaLight.uniforms.seaEyeDepth.value, seaLight.rooms.past(), deepHands),
+        roomHands(
+          seaLight.uniforms.seaEyeDepth.value,
+          seaLight.rooms.past(),
+          deepHands,
+        ).multiplyScalar(seaLight.rooms.lit()),
       );
       const closed = closedAt(open);
       if (rich) {
