@@ -1,9 +1,4 @@
-import {
-  SYSTEM_ORDER,
-  type GameServices,
-  type GameSystem,
-  type InputAction,
-} from '../contracts';
+import { SYSTEM_ORDER, type GameServices, type GameSystem, type InputAction } from '../contracts';
 import type { PerfMonitor, Tape } from '../core';
 import { copyReport } from './performance-report';
 import './speed-test.css';
