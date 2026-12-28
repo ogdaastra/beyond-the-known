@@ -20,7 +20,14 @@ export function createLookingGlass() {
     /** `width` and `height` are those of the picture that the pane is a part of. */
     draw(renderer: WebGLRenderer, camera: Camera, width: number, height: number) {
       if (!shown) return;
-      target ??= new WebGLRenderTarget(1, 1, { minFilter: LinearFilter, magFilter: LinearFilter });
+      target ??= new WebGLRenderTarget(1, 1, {
+        minFilter: LinearFilter,
+        magFilter: LinearFilter,
+        // Each pane of a window keeps to its own part of the picture.
+        stencilBuffer: true,
+        // A lamp is a thin line in it, which would crawl as they walk.
+        samples: 4,
+      });
       const share = Math.min(1, LINES / height);
       const [w, h] = [
         Math.max(1, Math.round(width * share)),

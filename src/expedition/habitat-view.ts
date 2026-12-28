@@ -17,6 +17,7 @@ import {
   Quaternion,
   Vector3,
   type Material,
+  type Object3D,
 } from 'three';
 import type { Vec3 } from '../contracts';
 import type { Airlock } from './airlock';
@@ -42,7 +43,7 @@ import { OVER, YARD, type Ground, type Habitats, type Home, type Piece } from '.
 import { Dressing, DressingShapes } from './home-dressing';
 import { HomeFigures, type Menagerie } from './home-figures';
 import { YOUNG } from './home-life';
-import type { Glazing } from './window-self';
+import type { Glazing, Loose } from './window-self';
 import { WHOLE } from './reef/age';
 import { coatOf, weathered, wiped } from './reef/film';
 import type { Panel } from './wall-shape';
@@ -189,6 +190,8 @@ const SHOAL = 5 + YOUNG;
 /** The first five are alike. The young ones each have a colour of their own. */
 const scales = [0x7fe0ff, 0xffe27a, 0xd89aff, 0xff8aa0] as const;
 
+const isBatch = (one: Object3D): one is InstancedMesh => one instanceof InstancedMesh;
+
 /** Everything drawn for one habitat. Modules are merged, so its size hardly changes its cost. */
 export class HomeView {
   readonly root = new Group();
@@ -248,9 +251,22 @@ export class HomeView {
       cabin: mesh('habitat-cabin'),
       lamps: mesh('habitat-glow'),
       glass: mesh('habitat-glass'),
+      loose: this.loose(),
       light: this.light,
       lamp: this.lamp,
     };
+  }
+
+  /** Whatever stands or moves in its rooms, and is painted as they are. */
+  private loose(): Loose[] {
+    const found: Loose[] = [];
+    for (const mesh of this.root.children) {
+      if (!isBatch(mesh)) continue;
+      if (mesh.material === this.cabin) found.push({ mesh, paint: 'room' });
+      else if (mesh.material === this.sliding) found.push({ mesh, paint: 'door' });
+      else if (mesh.material === this.lamps) found.push({ mesh, paint: 'lamp' });
+    }
+    return found;
   }
 
   /** What its walls are painted with: the light in there, and how far the air is clear. */

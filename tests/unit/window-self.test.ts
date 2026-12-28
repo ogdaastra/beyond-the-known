@@ -1,8 +1,10 @@
-import { BoxGeometry, Matrix4, PlaneGeometry, Quaternion, Vector3 } from 'three';
+import { BoxGeometry, Matrix4, PlaneGeometry, Quaternion, Sphere, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { expect, it } from 'vitest';
 import { pilotFigure } from '../../src/expedition/pilot-figure';
-import { facing, NEAR, panesOf, windowBefore } from '../../src/expedition/window-panes';
+import { ModelShop } from '../../src/expedition/habitat-models';
+import { Cells } from '../../src/expedition/window-cells';
+import { clarity, mirrorIn, panesOf, shows, type Pane } from '../../src/expedition/window-panes';
 import { blank, gripped, railIn } from '../../src/player/pose';
 import { narrowed } from '../../src/sight';
 
@@ -19,40 +21,77 @@ const bay = () => {
   return panesOf(all.toNonIndexed());
 };
 const eye = new Vector3(0, 1.6, 0);
-const look = (yaw: number) => new Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+/** In which panes somebody meets their own eyes. */
+const meets = (panes: readonly Pane[], at: Vector3) =>
+  panes.map((pane) => {
+    const image = at.clone().applyMatrix4(mirrorIn(pane, new Matrix4()));
+    return shows(pane, image, new Sphere(at, 0.02));
+  });
 
 it('takes the triangles of one pane together', () => {
   const panes = bay();
   expect(panes).toHaveLength(4);
   expect(panes[1]?.middle.distanceTo(new Vector3(0, 1.4, -2))).toBeLessThan(1e-6);
   expect(panes[1]?.area).toBeCloseTo(1.4);
+  expect(panes[1]?.size[0]).toBeCloseTo(0.5);
+  expect(panes[1]?.size[1]).toBeCloseTo(0.7);
   expect(panesOf(new BoxGeometry(1, 1, 1).toNonIndexed())).toHaveLength(6);
 });
 
-it('shows them in the pane before them, and in none that is behind them or far off', () => {
+it('shows somebody to themselves where a flat mirror would, and nowhere else', () => {
   const panes = bay();
-  expect(windowBefore(panes, eye, look(0), null)).toBe(panes[1]);
-  expect(windowBefore(panes, eye, look(0.7), null)).toBe(panes[0]);
-  expect(windowBefore(panes, eye, look(-0.7), null)).toBe(panes[2]);
-  expect(windowBefore(panes, eye, look(Math.PI), null)).toBeNull();
-  expect(NEAR).toBeLessThan(6);
-  expect(windowBefore(panes, eye, look(-1.9), null)).toBeNull();
-  // Between two of them it stays with the one that it is in.
-  const between = [0.2, 0.22, 0.24, 0.26, 0.28, 0.3].map((yaw) =>
-    [panes[0], panes[1]].map((last) => windowBefore(panes, eye, look(yaw), last ?? null) === last),
-  );
-  expect(between.some(([left, middle]) => left && middle)).toBe(true);
+  // Every pane of a bay faces its middle, so from there they see themselves in each.
+  expect(meets(panes, eye)).toEqual([true, true, true, true]);
+  expect(meets(panes, new Vector3(0.4, 1.6, -1))).toEqual([false, true, true, false]);
+  // What stands on the other side of the glass is not in it.
+  const [, middle] = panes;
+  if (!middle) throw new Error('No pane');
+  const image = eye.clone().applyMatrix4(mirrorIn(middle, new Matrix4()));
+  expect(image.distanceTo(new Vector3(0, 1.6, -4))).toBeLessThan(1e-6);
+  expect(shows(middle, image, new Sphere(new Vector3(0, 1.6, -4), 0.5))).toBe(false);
 });
 
-it('turns a pane to them a little, and never far', () => {
-  const [pane] = bay();
-  if (!pane) throw new Error('No pane');
-  const out = facing(pane, eye, new Vector3());
-  const to = eye.clone().sub(pane.middle).setY(0);
-  expect(out.length()).toBeCloseTo(1);
-  expect(out.dot(to)).toBeGreaterThan(0);
-  expect(out.angleTo(to)).toBeLessThan(pane.normal.angleTo(to));
-  expect(facing(pane, new Vector3(3, 1.4, -1.2), out).angleTo(pane.normal)).toBeLessThan(0.21);
+it('fades a pane with the distance, and shows nothing from outside', () => {
+  const [, middle] = bay();
+  if (!middle) throw new Error('No pane');
+  const from = (z: number) => clarity(middle, new Vector3(0, 1.5, z));
+  expect(from(0)).toBe(1);
+  expect(from(20)).toBe(0);
+  expect(from(-3)).toBe(0);
+  const steps = Array.from({ length: 60 }, (_, i) => from(i * 0.2));
+  steps.forEach((step, i) => {
+    expect(Math.abs(step - (steps[i + 1] ?? 0))).toBeLessThan(0.12);
+  });
+});
+
+it('has every window of a home face the room that it is in', () => {
+  const shop = new ModelShop();
+  for (const shape of ['window', 'dome', 'corridor', 'dock', 'pod', 'cover']) {
+    const { glass } = shop.get(shape);
+    if (!glass) throw new Error(`No glass in ${shape}`);
+    // A cover stands in the wall of a room that lies the other way from its middle.
+    const inside = new Vector3(shape === 'cover' ? -2 : 0, 1.4, 0);
+    for (const { middle, normal } of panesOf(glass))
+      expect(inside.clone().sub(middle).dot(normal)).toBeGreaterThan(0);
+  }
+  shop.dispose();
+});
+
+it('draws only the corners of a home that are asked for, and all of it when all are', () => {
+  const room = (x: number) => new BoxGeometry(1, 1, 1, 12, 12, 12).translate(x, 0.5, 0.5);
+  const rooms = mergeGeometries([room(0.5), room(20.5), room(40.5)]).toNonIndexed();
+  const cells = new Cells(rooms);
+  const part = cells.lend();
+  const drawn = () => part.groups.reduce((sum, { count }) => sum + count, 0);
+  const all = rooms.getAttribute('position').count;
+  expect(cells.choose(part, () => true)).toBe(true);
+  expect(drawn()).toBe(all);
+  expect(cells.choose(part, ({ center }) => center.x > 30)).toBe(true);
+  expect(drawn()).toBe(all / 3);
+  expect(cells.choose(part, () => false)).toBe(false);
+  // The corners stay with the home.
+  cells.dispose();
+  expect(rooms.getAttribute('position').count).toBe(all);
 });
 
 it('finds the rail again that a hand has closed on', () => {
