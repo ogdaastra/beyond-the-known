@@ -61,6 +61,7 @@ export class Lids {
 
 /** The head hangs on its bone, and the neck goes over to the body on its way down to the collar. */
 function hang(geometry: BufferGeometry): void {
+  if (geometry.hasAttribute('skinIndex')) return;
   const place = geometry.getAttribute('position');
   const bones = new Uint16Array(place.count * 4);
   const shares = new Float32Array(place.count * 4);
