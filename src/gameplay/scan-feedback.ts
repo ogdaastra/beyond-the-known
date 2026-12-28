@@ -44,7 +44,7 @@ export class ScanFeedback implements GameSystem {
 
   init({ render }: { render: Render }) {
     this.render = render;
-    render.add(this.root, 'effects');
+    render.add(this.root, 'signs');
   }
 
   update() {

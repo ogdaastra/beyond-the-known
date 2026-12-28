@@ -19,6 +19,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { LitScreen } from '../contracts';
+import type { Bare } from './signs';
 
 /** Lines of the picture that the eye keeps. A mark has no sharper edge than this. */
 const LINES = 270;
@@ -60,6 +61,9 @@ export interface Glare {
   readonly screen: LitScreen | null;
 }
 
+/** Whether anything at all could leave a mark now. */
+export const wakeful = ({ dark, sun }: Glare): boolean => tender(dark) > 0 || sun > 0;
+
 /** How easily light burns itself in. By day, and in a lit room, it does not at all. */
 export const tender = (dark: number): number => MathUtils.smoothstep(dark, 0.3, 0.8);
 
@@ -87,6 +91,10 @@ export function createRetina() {
   const uniforms = {
     image: { value: null as Texture | null },
     before: { value: null as Texture | null },
+    /** The picture without the signs in it, and where those are. */
+    bare: { value: null as Texture | null },
+    signs: { value: null as Texture | null },
+    signed: { value: false },
     dt: { value: 0 },
     /** What a flash adds, what a lamp adds, and one texel. */
     adds: { value: new Vector4() },
@@ -108,12 +116,20 @@ export function createRetina() {
       void main() { at = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
     fragmentShader: `
       varying vec2 at;
-      uniform sampler2D image, before;
+      uniform sampler2D image, before, bare, signs;
+      uniform bool signed;
       uniform float dt;
       uniform vec4 adds, sun;
       uniform float veils;
       uniform mat3 plane;
       uniform vec2 reads;
+      vec3 seen(sampler2D from) {
+        return 0.25 * (texture2D(from, at + adds.zw * vec2(0.5, 0.5)).rgb
+          + texture2D(from, at + adds.zw * vec2(-0.5, 0.5)).rgb
+          + texture2D(from, at + adds.zw * vec2(0.5, -0.5)).rgb
+          + texture2D(from, at - adds.zw * vec2(0.5, 0.5)).rgb);
+      }
+      float signAt(vec2 off) { return texture2D(signs, at + adds.zw * off).a; }
       void main() {
         // The mark, and how much of it is still covered.
         vec2 was = texture2D(before, at).rg;
@@ -123,17 +139,20 @@ export function createRetina() {
         mark = mix(mark, 0.25 * (texture2D(before, at + by).r + texture2D(before, at - by).r
           + texture2D(before, at + vec2(by.x, -by.y)).r + texture2D(before, at + vec2(-by.x, by.y)).r), 0.04);
         mark = max(0.0, mark - dt * (mark * ${(1 / FADES).toFixed(4)} + ${WANES.toFixed(4)}));
-        vec3 here = 0.25 * (texture2D(image, at + adds.zw * vec2(0.5, 0.5)).rgb
-          + texture2D(image, at + adds.zw * vec2(-0.5, 0.5)).rgb
-          + texture2D(image, at + adds.zw * vec2(0.5, -0.5)).rgb
-          + texture2D(image, at - adds.zw * vec2(0.5, 0.5)).rgb);
-        float light = dot(here, vec3(0.36, 0.54, 0.1));
         // The screen on their wrist. The page lays its sheet over this picture, so its light is
         // not in here. That is paler than the signs on the glass, which are thin and run out sooner.
         vec3 on = plane * vec3(at * 2.0 - 1.0, 1.0);
         vec2 edge = abs(on.xy / max(on.z, 0.00001) - 0.5);
         float screen = on.z > 0.0 && reads.x > 0.0
           ? smoothstep(0.5, 0.47, edge.x) * smoothstep(0.5, 0.46, edge.y) : 0.0;
+        vec3 here = seen(image);
+        if (signed) {
+          // What is only there for the player is not in their eyes, but whatever is behind it is.
+          float sign = max(signAt(vec2(0.0)), max(max(signAt(vec2(1.0)), signAt(vec2(-1.0))),
+            max(signAt(vec2(1.0, -1.0)), signAt(vec2(-1.0, 1.0)))));
+          here = mix(here, seen(bare), smoothstep(0.0, 0.1, sign) * (1.0 - screen));
+        }
+        float light = dot(here, vec3(0.36, 0.54, 0.1));
         float read = screen * (reads.y > 0.5 ? 0.3 + 0.1 * smoothstep(0.42, 0.47, max(edge.x, edge.y))
           : smoothstep(0.25, 0.6, light));
         // A flash lights whole clouds, and the brightest of them are what stays.
@@ -184,6 +203,7 @@ export function createRetina() {
       dt: number,
       { flash, dark, sun, way, screen }: Glare,
       camera: PerspectiveCamera,
+      hidden: Bare | null = null,
     ): void {
       const burns = tender(dark);
       stared = MathUtils.clamp(stared + (sun > 0.5 ? dt : -dt), 0, GLANCE[1]);
@@ -213,6 +233,9 @@ export function createRetina() {
       }
       uniforms.image.value = image;
       uniforms.before.value = last.texture;
+      uniforms.signed.value = !!hidden;
+      uniforms.bare.value = hidden?.world ?? null;
+      uniforms.signs.value = hidden?.signs ?? null;
       uniforms.dt.value = step;
       uniforms.adds.value.set(flashed * FLASH, burns / LAMP, 1 / width, 1 / LINES);
       flashed = 0;
