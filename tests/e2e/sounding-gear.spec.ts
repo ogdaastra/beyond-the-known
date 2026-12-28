@@ -82,6 +82,8 @@ test('the sea takes somebody down one hole and warm water brings them up again',
 });
 
 test('there is air under a roof, and in a bladder until it has been breathed', async ({ page }) => {
+  // A hand that goes to it takes a moment, in which a slow machine breathes some of what is full.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await outfit(page, suited);
   const gauge = page.locator('.dive-reserve');
   const [dome] = domes;
