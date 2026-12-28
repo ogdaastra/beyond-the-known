@@ -38,6 +38,7 @@ import { HabitatPaint, HomeView, type Glow } from './habitat-view';
 import type { Glazing } from './window-self';
 import type { Menagerie } from './home-figures';
 import { panesOf } from './home-panes';
+import type { OwnSongs } from './own-songs';
 import { HomeLife, restMinutes, type Spot } from './home-life';
 import type { Chair } from './seat';
 import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
@@ -142,6 +143,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
   nights: Nights | null = null;
   /** What hangs outside and rings, once there is something to move it. */
   chimes: { swing(piece: Piece): Swinging | null; brush(piece: Piece): void } | null = null;
+  /** The music that the player brought along. */
+  songs: OwnSongs | null = null;
   /** How somebody sits down. */
   seat: { take(chair: Chair): boolean } | null = null;
   /** How somebody rinses their suit with the hand shower in an airlock. */
@@ -213,6 +216,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
         this.sit(home, piece, spot);
       },
       menagerie: () => this.paint.menagerie,
+      songs: () => this.songs,
       startle: (home) => {
         this.standing.get(home)?.view.startle();
       },
