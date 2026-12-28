@@ -26,7 +26,7 @@ These were all taken in the game, close to where you land.
    - The **Manta** flies under water like a plane, dry inside, with room for a load. It has a throttle that stays
      where it is left, it loops and rolls, and it leaps out of the sea. Its wings catch the swell that comes every
      twelve seconds, which throws it forward for free.
-   - The **Strider** drives over open ground with a cabin to live in.
+   - The **Strider** drives over open ground with a cabin to live in, and drills up what is buried too deep to dig.
    - The **Navvy** walks, on land and along the sea floor, and straight up walls. It bears great depths, and
      cuts and lifts what nobody can by hand.
    - The **Horizon** is a vessel thirty-eight metres long, and a home that moves. You walk about in her

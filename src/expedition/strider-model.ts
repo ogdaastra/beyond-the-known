@@ -4,6 +4,7 @@ import type { Vec3 } from '../contracts';
 import { Forge, type Lamp } from './forge';
 import { inParts } from './in-parts';
 import { AXLES, TRACK } from './strider';
+import { releaseDrill } from './strider-drill';
 import { column, PANE, PANE_SIZE, pedal } from './strider-dash';
 import {
   arm,
@@ -216,4 +217,5 @@ export function releaseStrider(): void {
   if (made) for (const geometry of Object.values(made)) (geometry as BufferGeometry).dispose();
   shown?.dispose();
   made = shown = null;
+  releaseDrill();
 }

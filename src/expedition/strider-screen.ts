@@ -23,6 +23,13 @@ export interface RoverReadings {
   /** A word or two for the state line, and whether it is a warning. */
   readonly state: string;
   readonly alarm: boolean;
+  /** The drill, for as long as it is out: each from 0 to 1. */
+  readonly drill: {
+    readonly strain: number;
+    readonly gunk: number;
+    /** What is left under it, or null where there is nothing. */
+    readonly left: number | null;
+  } | null;
 }
 
 const WIDE = 420;
@@ -65,6 +72,9 @@ export class StriderScreen {
       now.course?.toFixed(2),
       now.lights,
       now.state,
+      now.drill?.strain.toFixed(2),
+      now.drill?.gunk.toFixed(2),
+      now.drill?.left,
       ...now.hubs.flatMap(({ lift, down, slip, kind }) => [
         lift.toFixed(2),
         down,
@@ -130,32 +140,35 @@ export class StriderScreen {
     text(`${now.range.toFixed(1)} km`, 16, 192, 24, now.range < 0.6 ? warn : ink);
     text(now.lights ? 'LAMPS ON' : 'LAMPS OFF', 16, 220, 17, now.lights ? ink : faint);
 
-    // Six wheels from above: how far each is pushed up, what it stands on and whether it holds.
-    const [mx, my] = [204, 134];
-    c.strokeStyle = faint;
-    c.lineWidth = 2;
-    c.strokeRect(mx - 22, my - 62, 44, 124);
-    c.beginPath();
-    c.moveTo(mx, my - 74);
-    c.lineTo(mx - 9, my - 62);
-    c.lineTo(mx + 9, my - 62);
-    c.closePath();
-    c.stroke();
-    for (const { x, z, lift, steer, down, slip } of now.hubs) {
-      c.save();
-      c.translate(mx + Math.sign(x) * 40, my + z * 25);
-      c.rotate(steer);
-      const spinning = slip > 0.5;
-      c.fillStyle = down ? (spinning ? warn : ink) : '#123238';
-      c.fillRect(-7, -17, 14, 34);
-      c.restore();
-      c.fillStyle = faint;
-      c.fillRect(mx + Math.sign(x) * 58 - 2, my + z * 25 - 15, 4, 30);
-      c.fillStyle = down ? ink : warn;
-      c.fillRect(mx + Math.sign(x) * 58 - 5, my + z * 25 - 2 - (lift / 0.28) * 15, 10, 4);
+    if (now.drill) this.bore(c, text, now.drill);
+    else {
+      // Six wheels from above: how far each is pushed up, what it stands on and whether it holds.
+      const [mx, my] = [204, 134];
+      c.strokeStyle = faint;
+      c.lineWidth = 2;
+      c.strokeRect(mx - 22, my - 62, 44, 124);
+      c.beginPath();
+      c.moveTo(mx, my - 74);
+      c.lineTo(mx - 9, my - 62);
+      c.lineTo(mx + 9, my - 62);
+      c.closePath();
+      c.stroke();
+      for (const { x, z, lift, steer, down, slip } of now.hubs) {
+        c.save();
+        c.translate(mx + Math.sign(x) * 40, my + z * 25);
+        c.rotate(steer);
+        const spinning = slip > 0.5;
+        c.fillStyle = down ? (spinning ? warn : ink) : '#123238';
+        c.fillRect(-7, -17, 14, 34);
+        c.restore();
+        c.fillStyle = faint;
+        c.fillRect(mx + Math.sign(x) * 58 - 2, my + z * 25 - 15, 4, 30);
+        c.fillStyle = down ? ink : warn;
+        c.fillRect(mx + Math.sign(x) * 58 - 5, my + z * 25 - 2 - (lift / 0.28) * 15, 10, 4);
+      }
+      const under = now.hubs.find(({ down }) => down)?.kind;
+      text((under ?? 'off the ground').toUpperCase(), mx, 220, 17, faint, 'center');
     }
-    const under = now.hubs.find(({ down }) => down)?.kind;
-    text((under ?? 'off the ground').toUpperCase(), mx, 220, 17, faint, 'center');
 
     // How far it leans, forward and to the side.
     for (const [i, [name, angle]] of (
@@ -197,6 +210,36 @@ export class StriderScreen {
     c.fillRect(0, 238, WIDE, HIGH - 238);
     text(now.state.toUpperCase(), WIDE / 2, 268, 24, now.alarm ? '#1b0f02' : ink, 'center');
     this.texture.needsUpdate = true;
+  }
+
+  /** Three gauges where the wheels were: how hard it turns, what sticks to it, and what is left. */
+  private bore(
+    c: CanvasRenderingContext2D,
+    text: (words: string, x: number, y: number, size: number, tint?: string) => void,
+    { strain, gunk, left }: NonNullable<RoverReadings['drill']>,
+  ): void {
+    for (const [i, [name, value, high]] of (
+      [
+        ['STRAIN', strain, 0.75],
+        ['GUNK', gunk, 0.7],
+        ['LODE', left ?? 0, 2],
+      ] as const
+    ).entries()) {
+      const x = 156 + i * 42;
+      const tint = value > high ? warn : ink;
+      c.strokeStyle = faint;
+      c.lineWidth = 2;
+      c.strokeRect(x, 66, 24, 130);
+      const tall = 124 * Math.min(1, value);
+      c.fillStyle = tint;
+      c.fillRect(x + 3, 69 + 124 - tall, 18, tall);
+      if (high < 1) {
+        // From here on it is time to let go.
+        c.fillStyle = warn;
+        c.fillRect(x - 5, 69 + 124 * (1 - high), 5, 3);
+      }
+      text(name, x - 6, 216, 11, faint);
+    }
   }
 
   dispose(): void {

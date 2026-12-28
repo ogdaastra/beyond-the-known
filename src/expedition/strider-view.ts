@@ -46,6 +46,7 @@ import {
   ROCKER,
 } from './strider-plan';
 import { PEDAL, switchOn } from './strider-dash';
+import { DrillView, type DrillFrame } from './strider-drill';
 import { HAND_COUNT, StriderDials } from './strider-dials';
 import { SPRUNG, TOP } from './strider-hull';
 import { striderParts } from './strider-model';
@@ -71,6 +72,8 @@ export class StriderPaint {
   });
   /** Whoever drives, seen from outside. */
   readonly cloth = new MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
+  /** What sticks to the drill. */
+  readonly gum = new MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0 });
   readonly lit = new MeshBasicMaterial({ vertexColors: true, fog: false });
   readonly dark = new MeshBasicMaterial({ vertexColors: true, color: 0x2b3336 });
   readonly blank = new MeshBasicMaterial({ color: 0x041217 });
@@ -82,8 +85,9 @@ export class StriderPaint {
   /** Whoever is at the wheel. */
   constructor(readonly cast: Cast | null = null) {}
   dispose(): void {
-    const { hull, glass, cloth, lit, dark, blank, brake, dash } = this;
-    for (const material of [hull, glass, cloth, lit, dark, blank, brake, dash]) material.dispose();
+    const { hull, glass, cloth, gum, lit, dark, blank, brake, dash } = this;
+    for (const material of [hull, glass, cloth, gum, lit, dark, blank, brake, dash])
+      material.dispose();
     this.screen.dispose();
   }
 }
@@ -194,6 +198,7 @@ export interface RoverFrame {
   readonly still: boolean;
   /** Only the rover that somebody is in has a screen worth drawing. */
   readonly readings: RoverReadings | null;
+  readonly drill: DrillFrame;
 }
 
 const NIGHT = new Color(0.07, 0.085, 0.12);
@@ -238,6 +243,7 @@ export class StriderView {
   private readonly body: MeshStandardMaterial;
   private readonly brakes: Mesh;
   private readonly pilot: Rider | null;
+  readonly drill: DrillView;
   private readonly toggles: readonly [lamps: Stalk, course: Stalk];
   private readonly stalk = toggle();
   private readonly drawer: Mesh;
@@ -283,6 +289,8 @@ export class StriderView {
     this.brakes = mesh(parts.brakes, paint.brake);
     this.brakes.visible = false;
     this.pilot = paint.cast?.(root, paint.cloth) ?? null;
+    this.drill = new DrillView(paint.hull, paint.gum);
+    root.add(this.drill.root);
     mesh(parts.glass, paint.glass).renderOrder = 2;
     this.doors = [
       mesh(parts.door, paint.hull, HINGE),
@@ -408,6 +416,7 @@ export class StriderView {
     this.hull.visible = !hidden;
     this.within.visible = hidden;
     if (!hidden) this.stand(hubs);
+    this.drill.update(dt, frame.drill, hidden, still);
     const lights = live && frame.lights;
     this.lamps.material = lights ? paint.lit : paint.dark;
     const bar = this.fitted.get('itm_light_bar')?.[1];
@@ -534,6 +543,7 @@ export class StriderView {
     this.craft?.model.dispose();
     this.body.dispose();
     this.pilot?.dispose();
+    this.drill.dispose();
     this.stalk.dispose();
     this.dials.dispose();
     this.ink.dispose();

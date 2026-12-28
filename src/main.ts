@@ -158,6 +158,7 @@ import { BellLines } from './expedition/bell-lines';
 import { Darkroom } from './expedition/darkroom';
 import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
+import { Lodes, lodeClearings } from './expedition/lodes';
 import { Waysides } from './expedition/wayside';
 import { Fragments } from './expedition/fragments';
 import { ItemFeed } from './expedition/item-feed';
@@ -656,6 +657,7 @@ async function boot(): Promise<void> {
           ...place,
           reason: 'The old stone will not take a footing.',
         })),
+        ...lodeClearings,
       ])
     : [];
   const kit = streamed
@@ -717,6 +719,7 @@ async function boot(): Promise<void> {
   let trap: Fingertrap | undefined;
   let stoop: Stoop | undefined;
   let suits: SuitWear | undefined;
+  let buried: Lodes | undefined;
   /** Nothing else can be done with a hand in a clam. */
   const trapped = () => (trap?.hold ?? 0) > 0.5;
   /** Something very large that they hold on to, or could. */
@@ -1699,6 +1702,7 @@ async function boot(): Promise<void> {
       },
       still,
       away,
+      gum: () => suits?.gummed(),
       refit: (vessel) => {
         const page = new RefitPage(kit, vessel, () => {
           horizons.raiseNext(vessel);
@@ -1755,14 +1759,19 @@ async function boot(): Promise<void> {
     const horizons = new Horizons(uiRoot, interaction, kit, yard);
     vessels = horizons;
     // Every kind of vehicle that somebody climbs into. All the rest is asked of the one they are in.
+    const striders = new Striders(uiRoot, interaction, kit, yard);
     const kinds = [
-      new Striders(uiRoot, interaction, kit, yard),
+      striders,
       new Atlases(uiRoot, interaction, kit, yard, [
         (eye, look, metres) => seams.prize(eye, look, metres),
         (eye, look, metres) => wrecks.prize(eye, look, metres),
       ]),
       horizons,
     ];
+    const lodes = new Lodes(kit);
+    buried = lodes;
+    striders.digs = lodes;
+    systems.push(lodes);
     const { habitats: places } = kit;
     kit.fleet.berths = () => [...places.berths(), ...horizons.berths()];
     cabs = new Cabs(kinds);
@@ -2512,6 +2521,19 @@ async function boot(): Promise<void> {
       },
     });
     systems.push(passed);
+    if (buried)
+      buried.watch = (id, find) => {
+        const offScan = scanner.register(id, find);
+        const offFocus = interaction.register(id, 'use', undefined, () => ({
+          ...{ text: 'Too deep to dig by hand', blocked: true },
+          name: discovery.isRecorded(find) ? content.discovery(find)?.title : undefined,
+          scan: discovery.isRecorded(find) ? undefined : 'Scan',
+        }));
+        return () => {
+          offFocus();
+          offScan();
+        };
+      };
     const senses: Omit<LandSenses, 'indoors'> = {
       craft: () => vehicles?.hullAt ?? cabs?.hullAt ?? null,
       bow: () => cabs?.bow ?? null,
