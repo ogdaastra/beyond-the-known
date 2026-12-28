@@ -213,11 +213,10 @@ export interface Reflection {
   readonly size: Vector2;
 }
 
-/** What shines into their face: how bright from 0 to 1, from where as they see it, and its colour. */
+/** The lamp that shines the most into their eyes: how much, from 0 to 1, and where it is. */
 export interface FaceLight {
   level: number;
-  readonly way: Vector3;
-  readonly colour: Color;
+  readonly from: Vector3;
 }
 
 /** Their own eyes, as the glass of their mask gives them back. */
@@ -227,7 +226,7 @@ export interface OwnEyes {
   readonly camera: Camera;
   /** The picture of it. */
   readonly image: { value: Texture | null };
-  /** Read off what they see, a moment later. */
+  /** What `shine` has found since somebody last set it back to 0. */
   readonly light: FaceLight;
   /** Whether anything of it shows now. Otherwise it is not drawn. */
   readonly shown: boolean;
@@ -326,6 +325,11 @@ export interface RenderService {
   setReflection?(reflection: Reflection | null): void;
   /** Their own eyes in the glass of their mask, or null while they do not wear it. */
   setOwnEyes?(eyes: OwnEyes | null): void;
+  /**
+   * A lamp at `at` that points along `way`, a unit vector, for as long as somebody says so in every
+   * frame. Whoever it points at has it in their eyes.
+   */
+  shine?(at: Vec3, way: Vec3, power: number): void;
   /** The camera is in a space with its own sea, air and light, or back under the sky with null. */
   setRealm?(realm: Realm | null): void;
   /** Light up what the scanner is on, and nothing round it. Null takes the light away. */

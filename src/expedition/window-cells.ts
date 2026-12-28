@@ -26,7 +26,10 @@ export class Cells {
     const bins = new Map<string, { readonly corners: number[]; readonly box: Box3 }>();
     const middle = new Vector3();
     const points = [new Vector3(), new Vector3(), new Vector3()];
-    for (let i = 0; i + 2 < position.count; i += 3) {
+    // Stitches and screws come last (`Batch` in habitat-models.ts), and no glass shows them.
+    const large: unknown = rooms.userData['large'];
+    const shown = typeof large === 'number' ? large : position.count;
+    for (let i = 0; i + 2 < shown; i += 3) {
       middle.setScalar(0);
       for (const [n, point] of points.entries())
         middle.add(point.fromBufferAttribute(position, i + n));
@@ -37,7 +40,7 @@ export class Cells {
       bin.corners.push(i, i + 1, i + 2);
       for (const point of points) bin.box.expandByPoint(point);
     }
-    const order = new Uint32Array(Math.floor(position.count / 3) * 3);
+    const order = new Uint32Array(Math.floor(shown / 3) * 3);
     const cells: Cell[] = [];
     let start = 0;
     for (const { corners, box } of bins.values()) {

@@ -15,19 +15,16 @@ import { ChargerDisplay, chargerShapes, type Charging } from './charger-model';
 import { thrown } from './at-hand';
 import { dockLamp, dockLever, leverAt, leverTab, leverTurn, SWITCHED } from './dock-switch';
 import { Forge } from './forge';
+import { blossom, houseplant, lampShade, weave } from './cabin-pieces';
 import {
-  blossom,
   dishAt,
   greens,
   greensAt,
   holoLight,
-  houseplant,
   lampPool,
-  lampShade,
   shaft,
   showAt,
   trialAt,
-  weave,
 } from './habitat-furniture';
 import type { Swinging } from './chime-swing';
 import { HOOP, pipes } from './chime-swing';
@@ -98,7 +95,7 @@ export interface Paints {
   /** Lit by the sky and the sea. */
   readonly outside: Material;
   /** Baked, and dimmed with the rest of the room. */
-  readonly inside: Material;
+  readonly inside: (shape: BufferGeometry) => Material;
   /** Shines by itself, and goes out with the power. */
   readonly lamp: Material;
   /** Adds light to what is behind it. */
@@ -181,11 +178,12 @@ export class Dressing {
   private many(
     name: string,
     geometry: BufferGeometry,
-    material: Material,
+    material: Material | Paints['inside'],
     count: number,
   ): InstancedMesh | null {
     if (!count) return null;
-    const mesh = new InstancedMesh(geometry, material, count);
+    const paint = typeof material === 'function' ? material(geometry) : material;
+    const mesh = new InstancedMesh(geometry, paint, count);
     mesh.name = name;
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     mesh.frustumCulled = false;
@@ -357,12 +355,13 @@ export class Dressing {
     );
     const chargers = of('charger');
     if (chargers.length) {
+      const battery = shapes.get('battery', chargerShapes.battery);
       const display = new ChargerDisplay(
         {
-          battery: shapes.get('battery', chargerShapes.battery),
+          battery,
           segment: shapes.get('charge', chargerShapes.segment),
         },
-        paints.inside,
+        paints.inside(battery),
         paints.lamp,
         chargers.map((piece) => this.stand(piece)),
       );
@@ -377,7 +376,7 @@ export class Dressing {
   private settle(
     name: string,
     geometry: BufferGeometry,
-    material: Material,
+    material: Material | Paints['inside'],
     pieces: readonly Piece[],
     look: (piece: Piece) => readonly [colour: number, size: number],
     up = 0,

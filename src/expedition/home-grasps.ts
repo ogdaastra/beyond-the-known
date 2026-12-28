@@ -39,8 +39,8 @@ const plucks = (beds: readonly Vec3[], spot: Vec3, eye: Vec3): Hold => {
 const holds: Readonly<Record<string, (spot: Vec3, eye: Vec3, busy: boolean) => Hold>> = {
   // By the handle of the door that they stand in front of.
   locker: ([, , z]) => ({
-    ...{ way: 'grip', thick: 0.013, holds: 0.55 },
-    ...{ to: [0.228, 1.24, nearest([-0.52, 0, 0.52], z) + 0.15], out: FRONT },
+    ...{ way: 'grip', thick: 0.0115, holds: 0.55 },
+    ...{ to: [0.24, 1.25, nearest([-0.52, 0, 0.52], z) + 0.15], out: FRONT },
   }),
   // The wheel that brings the microscope into focus, on the side that they come from.
   lab: (_spot, [, , z]) => {
@@ -63,7 +63,7 @@ const holds: Readonly<Record<string, (spot: Vec3, eye: Vec3, busy: boolean) => H
     ...{ way: 'lay', strokes: 0.1, holds: 0.55, out: UP },
     ...{ to: [clamp(x, -0.2, 0.2), 0.778, clamp(z, -0.4, 0.4)], up: [-eye[0], 0, -eye[2]] },
   }),
-  // The pole under the shade, where its knob would be.
+  // The knob on the pole, under the shade.
   lamp: (_spot, [x, , z]) => ({
     ...{ way: 'pinch', turns: 1.1, holds: 0.45 },
     ...{ to: [0, 1.25, 0], out: [x, 0, z] },
@@ -119,7 +119,7 @@ const holds: Readonly<Record<string, (spot: Vec3, eye: Vec3, busy: boolean) => H
     };
   },
   // The lit bar over the reels.
-  tape: () => ({ way: 'press', to: [0.231, 0.485, 0], out: [0.9, 0.4, 0] }),
+  tape: () => ({ way: 'press', to: [0.219, 0.485, 0], out: [0.9, 0.4, 0] }),
   // A battery by its cap.
   charger: ([, , z]) => ({
     ...{ way: 'pinch', holds: 0.35, pulls: 0.03, out: [0.85, 0.5, 0] },

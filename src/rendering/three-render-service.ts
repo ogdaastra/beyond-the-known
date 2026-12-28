@@ -697,6 +697,10 @@ export function createThreeRenderService(
     setOwnEyes(next) {
       faceLight.set(frame ? next : null);
     },
+    shine(at, way, power) {
+      // Nothing shines over what they hold before their eyes to read.
+      if (outside === null && near < 0.5) faceLight.shine(camera, at, way, power);
+    },
     setReflection(next) {
       looking.set(frame ? next : null);
     },
@@ -896,8 +900,6 @@ export function createThreeRenderService(
       if (!frame) return;
       if (mine && frame.picture)
         retina.take(renderer, frame.picture, passed, marking, camera, signs.bare());
-      // What they hold before their eyes to read would be nearly all that counts.
-      faceLight.take(renderer, mine && near < 0.5 ? frame.picture : null, passed, camera);
       passed = 0;
       frame.see({
         rods: mine ? eye.rods : 0,
