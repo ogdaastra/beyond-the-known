@@ -25,6 +25,7 @@ import {
   type Handles,
   type RenderService,
 } from '../contracts';
+import { HEAD, headMaterial, Lids, OwnFace, type OwnLook } from './own-face';
 import { Pilot } from './pilot';
 import { PilotShape } from './pilot-figure';
 import { Cells } from './window-cells';
@@ -129,6 +130,7 @@ class Mirror {
   readonly walls: Mesh<BufferGeometry, ShaderMaterial[]>;
   readonly lamps: Mesh<BufferGeometry, ShaderMaterial[]>;
   readonly figure: SkinnedMesh<BufferGeometry, ShaderMaterial>;
+  readonly head: SkinnedMesh<BufferGeometry, ShaderMaterial>;
   private readonly loose: InstancedMesh[] = [];
   private readonly paints = new Map<string, ShaderMaterial>();
   private readonly within: InPane;
@@ -138,17 +140,22 @@ class Mirror {
     mark: number,
     figure: Pilot,
     private readonly lights: Record<'room' | 'lamp' | 'figure', { value: Color }>,
+    own: OwnLook,
   ) {
     const within = (this.within = { mark, pane: this.pane, clear: this.clear });
     this.glass = new Mesh(undefined, paneMaterial(within));
     this.walls = new Mesh(undefined, [roomMaterial(within, lights.room)]);
     this.lamps = new Mesh(undefined, [roomMaterial(within, lights.lamp)]);
     this.figure = new SkinnedMesh(figure.mesh.geometry, figureMaterial(within, lights.figure));
+    this.head = new SkinnedMesh(undefined, headMaterial(within, lights.figure, own));
     // Its bones stand in the world, and not in the pane.
-    this.figure.bind(figure.mesh.skeleton, new Matrix4());
-    for (const mesh of [this.glass, this.walls, this.lamps, this.figure]) this.put(mesh);
+    for (const mesh of [this.figure, this.head]) mesh.bind(figure.mesh.skeleton, new Matrix4());
+    for (const mesh of this.all) this.put(mesh);
   }
 
+  private get all() {
+    return [this.glass, this.walls, this.lamps, this.figure, this.head] as const;
+  }
   private put(mesh: Mesh): void {
     mesh.frustumCulled = false;
     mesh.visible = false;
@@ -187,14 +194,13 @@ class Mirror {
   }
 
   hide(): void {
-    for (const mesh of [this.glass, this.walls, this.lamps, this.figure]) mesh.visible = false;
+    for (const mesh of this.all) mesh.visible = false;
     this.clearFrom(0);
   }
 
   /** What the copies are made of belongs to the home. */
   dispose(): void {
-    for (const { material } of [this.glass, this.walls, this.lamps, this.figure])
-      for (const one of [material].flat()) one.dispose();
+    for (const { material } of this.all) for (const one of [material].flat()) one.dispose();
     for (const material of this.paints.values()) material.dispose();
   }
 }
@@ -227,6 +233,8 @@ export class WindowSelf implements GameSystem {
   private readonly sheen = sheenMaterial(this.look);
   private readonly shapes: readonly [masked: PilotShape, bare: PilotShape];
   private readonly person: Pilot;
+  private readonly own = new OwnFace();
+  private readonly lids = new Lids();
   private readonly glass = new Mesh<BufferGeometry, ShaderMaterial>(undefined, this.sheen);
   private readonly stand = {
     seat: new Object3D(),
@@ -261,14 +269,20 @@ export class WindowSelf implements GameSystem {
     this.shapes = [new PilotShape(wears), new PilotShape(wears, true)];
     stage.add(stand.seat, ...stand.grips, ...stand.soles);
     const [masked, bare] = this.shapes;
+    const bareheaded = () => this.bareheaded;
     this.person = new Pilot(stage, this.sheen, {
       get geometry() {
-        return (who.masked() ? masked : bare).geometry;
+        return (bareheaded() ? bare : masked).geometry;
       },
     });
     this.glass.name = 'window-sheen';
     this.glass.renderOrder = 3.5;
     this.glass.visible = false;
+  }
+
+  /** Until their own face has been brought, the mask stays on. */
+  private get bareheaded(): boolean {
+    return !!this.own.geometry && !this.who.masked();
   }
 
   init({ render }: GameServices): void {
@@ -289,6 +303,8 @@ export class WindowSelf implements GameSystem {
       glass.visible = false;
       return;
     }
+    this.own.ask(render.assets);
+    this.lids.update(dt);
     render.camera.updateMatrixWorld();
     render.camera.matrixWorld.decompose(this.eye, this.gaze, this.size);
 
@@ -341,7 +357,10 @@ export class WindowSelf implements GameSystem {
       .slice(0, PANES);
     const { mesh: figure } = this.person;
     for (const [i, { pane, clear }] of near.entries()) {
-      const mirror = (this.mirrors[i] ??= new Mirror(this.root, i + 1, this.person, this.lights));
+      const mirror = (this.mirrors[i] ??= new Mirror(this.root, i + 1, this.person, this.lights, {
+        map: this.own.map,
+        shut: this.lids.shut,
+      }));
       const seen = (around: Sphere) =>
         around.center.distanceTo(spot) - around.radius < DEEP && shows(pane, image, around);
       mirror.clear.value = clear;
@@ -372,6 +391,12 @@ export class WindowSelf implements GameSystem {
       });
       mirror.figure.geometry = figure.geometry;
       mirror.figure.matrixWorld.copy(placed).multiply(back);
+      const { head } = mirror;
+      ball.radius = HEAD.radius;
+      ball.center.copy(HEAD.center).applyQuaternion(this.gaze).add(eye).applyMatrix4(back);
+      if (this.own.geometry) head.geometry = this.own.geometry;
+      head.visible = this.bareheaded && shows(pane, image, ball);
+      head.matrixWorld.copy(mirror.figure.matrixWorld);
     }
     for (const mirror of this.mirrors.slice(near.length)) mirror.hide();
   }
@@ -474,6 +499,7 @@ export class WindowSelf implements GameSystem {
     this.rooms?.dispose();
     for (const mirror of this.mirrors) mirror.dispose();
     this.person.dispose();
+    this.own.dispose();
     for (const shape of this.shapes) shape.dispose();
     this.sheen.dispose();
   }

@@ -17,6 +17,15 @@ images or textures.
 | `textures/title-arches.webp`             | Picture taken in the game itself, 2560 × 1440                | Beyond the Known                       | Self-made |
 | `film/title-beat.webm`                   | Filmed in the game itself, twelve seconds, 1920 × 1080       | Beyond the Known                       | Self-made |
 
+## The explorer's head
+
+| Asset                   | Source                                                   | Author         | Licence |
+| ----------------------- | -------------------------------------------------------- | -------------- | ------- |
+| `models/diver-head.glb` | https://static.makehumancommunity.org/about/license.html | MakeHuman team | CC0     |
+
+He is made up, from the base body of MakeHuman. His features, skin and hair are our own
+([how](../tools/diver-head/README.md)).
+
 The [coastal import](../tools/asset-pipeline/coast.py) adapts the 1k diffuse scans and
 HDR panorama under the [Poly Haven dedication](https://polyhaven.com/license).
 
