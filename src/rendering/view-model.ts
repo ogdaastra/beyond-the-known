@@ -6,8 +6,9 @@ import {
   MathUtils,
   PerspectiveCamera,
   Scene,
+  Quaternion,
+  Vector3,
   type Object3D,
-  type Vector3,
   type WebGLRenderer,
 } from 'three';
 import type { HeldLight } from '../contracts';
@@ -18,10 +19,37 @@ const GLASS = 4;
 const FIRST_GLASS = 38;
 const TOOL_FOV = 58;
 const hue = new Color();
+const way = new Vector3();
+const back = new Quaternion();
+const GROUND = new Color(0x6a7291);
 const FILL = new Color(0xfff4df);
 const KEY = new Color(0xffe1b2);
 const NIGHT = new Color(0x93a6dc);
 const ROOM = new Color(0xffd9a6);
+/** Where the strongest light on what is held comes from, unless the sun says otherwise. */
+const ABOVE = new Vector3(-2, 4, 1).normalize();
+/** What a metre of water takes from each colour of the light on the way down. */
+const TAKES = [0.125, 0.046, 0.038] as const;
+/** Further down there is no more colour to lose, only light. */
+const LOST = 26;
+/** How far what is held takes on the colours round it. All of it would hide what colour it is. */
+const TAKEN = 0.6;
+
+/** The light of the open world round whoever holds something. */
+export interface Surrounding {
+  readonly sky: Color;
+  readonly ground: Color;
+  readonly key: Color;
+  /** Which way the sun is, and how much of its light comes from there and not from everywhere. */
+  readonly sun: Vector3;
+  readonly beam: number;
+  /** Metres of water over them. */
+  readonly depth: number;
+  readonly eyes: Quaternion;
+  /** How much of the light here is that of the open world. */
+  readonly share: number;
+}
+const highest = ({ r, g, b }: Color) => Math.max(r, g, b);
 function markForeground(child: Object3D) {
   child.layers.set(child.renderOrder < FIRST_GLASS ? FOREGROUND : GLASS);
 }
@@ -35,9 +63,9 @@ export function createViewLayer() {
   const roots = new Group();
   const camera = new PerspectiveCamera(TOOL_FOV, 1, 0.01, 3);
   let cockpit = false;
-  const fill = new HemisphereLight(0xfff4df, 0x6a7291, 1.45);
+  const fill = new HemisphereLight(0xfff4df, GROUND, 1.45);
   const key = new DirectionalLight(0xffe1b2, 2.3);
-  key.position.set(-2, 4, 1);
+  key.position.copy(ABOVE);
   camera.layers.enable(FOREGROUND);
   camera.layers.enable(GLASS);
   for (const lamp of [fill, key]) {
@@ -49,7 +77,7 @@ export function createViewLayer() {
     sky: new Color(),
     ground: new Color(),
     key: new Color(),
-    toward: key.position.clone().normalize(),
+    toward: ABOVE.clone(),
   } satisfies HeldLight;
   const tell = () => {
     light.sky.copy(fill.color).multiplyScalar(fill.intensity);
@@ -99,6 +127,8 @@ export function createViewLayer() {
      */
     setLight(level: number, dark: number, room: boolean, under = 0, deep?: Vector3) {
       const power = room ? 0.92 : level;
+      fill.groundColor.copy(GROUND);
+      key.position.copy(ABOVE);
       fill.color.copy(FILL).lerp(NIGHT, room ? 0 : dark);
       key.color.copy(KEY).lerp(room ? ROOM : NIGHT, room ? 0.6 : dark);
       fill.intensity = 1.45 * power;
@@ -110,6 +140,41 @@ export function createViewLayer() {
         key.color.lerp(hue, under);
         fill.intensity = MathUtils.lerp(fill.intensity, 1.45 * most, under);
         key.intensity = MathUtils.lerp(key.intensity, 1.7 * most, under);
+      }
+      tell();
+    },
+    /**
+     * Give what is held the colours of the light round it: the gold of a low sun on one side, the
+     * blue of the sky on the other, and in the sea whatever the water has left of both. In the open
+     * the sun also lights it from where it stands, so the light goes round it as they turn. Comes
+     * after `setLight`, which says how bright all of it is.
+     */
+    surround({ sky, ground, key: ray, sun, beam, depth, eyes, share }: Surrounding) {
+      const part = TAKEN * share;
+      for (const [own, from] of [
+        [fill.color, sky],
+        [fill.groundColor, ground],
+        [key.color, ray],
+      ] as const) {
+        if (own === fill.groundColor) own.copy(GROUND);
+        const [r, g, b] = TAKES;
+        const over = Math.min(LOST, depth);
+        hue.setRGB(
+          from.r * Math.exp(-r * over),
+          from.g * Math.exp(-g * over),
+          from.b * Math.exp(-b * over),
+        );
+        // Only the colour. It stays as strong as it was.
+        const [most, strong] = [highest(hue), highest(own)];
+        if (most < 1e-4) continue;
+        own.lerp(hue.multiplyScalar(strong / most), part);
+        own.multiplyScalar(strong / Math.max(1e-4, highest(own)));
+      }
+      key.position.copy(ABOVE);
+      // In a seat the light turns with the hull and not with their eyes.
+      if (!cockpit) {
+        way.copy(sun).applyQuaternion(back.copy(eyes).invert());
+        key.position.lerp(way, 0.62 * beam * share).normalize();
       }
       tell();
     },
