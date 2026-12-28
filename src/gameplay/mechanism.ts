@@ -10,9 +10,11 @@ import {
   type ContentService,
   type GameServices,
   type GameSystem,
+  type Grasp,
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { facing, riding } from '../core/grasps';
 import { haul, type Hauled } from '../core';
 import type { InteractionSystem } from './interaction-system';
 
@@ -104,7 +106,16 @@ export class BasinMechanism implements GameSystem {
         this.cleanup.push(() => {
           s.physics.removeCollider(handle);
         });
-        this.cleanup.push(this.interactions.register(target, 'use'));
+        // A fingertip pushes the mark up to its next line.
+        const press: Grasp = {
+          ...{ way: 'press', holds: 0.4 },
+          at: riding(mark, facing([0, 0, 0.5], [0, 0, 1])),
+        };
+        this.cleanup.push(
+          this.interactions.register(target, 'use', undefined, undefined, (_spot, [, , z]) =>
+            z > anchor[2] ? press : undefined,
+          ),
+        );
         return mark;
       });
       const panel = part(0, 0.04, 1, 1.6, 0.08, 1);

@@ -28,6 +28,19 @@ export function onShelf(side: -1 | 1, x: number, out = 0, over = 0): Matrix4 {
 /** Foot of the screen, and the way that it leans. */
 export const KEYS = mount([0.627, 0.052, 0], [-0.814, 0.581, 0]);
 
+/** The hood over the screen, and the switch on each of its lids, to the right of its middle and up. */
+export const HOOD = mount([0.92, 0.337, 0], [0.2, 0.98, 0], [1, 0, 0]);
+export const TOGGLES = { lamps: [-0.265, -0.082], canopy: [0.265, -0.082] } as const;
+/** A strip before each of them, tipped up at the pilot so that it can be read. */
+export const plateOf = ([x, y]: readonly [number, number]): Matrix4 =>
+  HOOD.clone()
+    .multiply(new Matrix4().makeTranslation(x, y - 0.037, 0.012))
+    .multiply(new Matrix4().makeRotationX(1));
+/** The keys at the foot of the screen: how far the first one is to the side, and all of them down. */
+export const KEY = { first: -0.186, every: 0.062, y: -0.007, z: 0.012 } as const;
+/** The ones that go down under a finger, by the action that they are for. */
+export const PRESSED = { scan: 1, quiet: 6 } as const;
+
 export interface Dial {
   readonly face: 'depth' | 'speed' | 'swell' | 'cell';
   readonly at: Matrix4;

@@ -1,6 +1,8 @@
 import type { Object3D, Quaternion } from 'three';
+import type { Grasp } from './grasp';
 import type { Vec3 } from './math';
 import type { MovementMode } from './player';
+import type { InputAction } from './services';
 
 /** How far up or down anybody can look, in radians. */
 export const PITCH_LIMIT = Math.PI / 2 - 0.01;
@@ -49,8 +51,8 @@ export interface Handles {
   readonly rests?: 'chair' | 'folded';
   /** How hard each of them pulls at a trigger, from 0 to 1. */
   readonly triggers?: readonly [left: number, right: number];
-  /** The switches, for a hand that lets go for a moment. */
-  readonly panel?: Object3D;
+  /** What works each key that is not for steering, for a hand that lets go for a moment. */
+  readonly switches?: readonly (readonly [action: InputAction, at: Grasp])[];
 }
 
 /** What the player's legs are being asked to do. A vehicle with a room to walk in needs to know. */

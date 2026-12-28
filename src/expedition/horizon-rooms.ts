@@ -982,6 +982,15 @@ const onDesk = (z: number, up = 0.5): Matrix4 => {
 };
 /** The levers for the engines, on an arm in front of the console: a hand reaches no further. */
 const LEVERS = onDesk(0, 0.5).setPosition(DASH_X - 0.42, -0.04, 0.4);
+/** The same on the other side of the wheel, with what her helmsman throws and pushes. */
+const WING = LEVERS.clone().setPosition(DASH_X - 0.4, -0.05, -0.4);
+export const AT_WING = { lamps: -0.062, course: 0, horn: 0.062 } as const;
+export type AtWing = keyof typeof AT_WING;
+/** How that lies in her own frame: +X to the right along it, +Y up it and +Z out of it. */
+export const wing = new Matrix4().makeRotationY(Math.PI / 2).multiply(WING);
+/** From where a switch turns, or where a knob rests, to where a finger comes to it. */
+export const WING_TIP = { lamps: 0.052, course: 0.052, horn: 0.03 } as const;
+
 /** The screens: where each hangs, how wide and how tall it is, and its part of the picture. */
 const BOARD_AT = new Matrix4()
   .makeRotationY(Math.PI)
@@ -1089,17 +1098,32 @@ function bridgeWorks(f: Slipway): void {
     f.on(frame, () => {
       bezel(f, size, i === 3 ? ivory : slate);
     });
-  // The levers stand on an arm that brings them to whoever sits here.
-  f.sweep(
-    slate,
-    [
-      { at: [DASH_X + 0.12, -0.36, 0.4], up: [0, 1, 0] },
-      { at: [DASH_X - 0.12, -0.34, 0.4], up: [0, 1, 0] },
-      { at: [DASH_X - 0.3, -0.24, 0.4], up: [0.4, 1, 0] },
-      { at: [DASH_X - 0.4, -0.1, 0.4], up: [1, 0.4, 0] },
-    ],
-    round(0.035, 9),
-  );
+  // The levers stand on an arm that brings them to whoever sits here, and so do the switches.
+  for (const z of [0.4, -0.4])
+    f.sweep(
+      slate,
+      [
+        { at: [DASH_X + 0.12, -0.36, z], up: [0, 1, 0] },
+        { at: [DASH_X - 0.12, -0.34, z], up: [0, 1, 0] },
+        { at: [DASH_X - 0.3, -0.24, z], up: [0.4, 1, 0] },
+        { at: [DASH_X - 0.4, -0.1, z], up: [1, 0.4, 0] },
+      ],
+      round(0.035, 7),
+    );
+  f.on(WING, () => {
+    f.block(ivory, [0.22, 0.17, 0.07], { at: [0, 0, -0.04] }, 0.03);
+    f.box(slate, [0.196, 0.144, 0.03]);
+    for (const [name, x] of Object.entries(AT_WING)) {
+      const knob = name === 'horn';
+      f.turned(
+        [steel, knob ? brass : steel],
+        knob ? [0.026, 0, 0.024, 0.01, 0.019, 0.011] : [0.013, 0, 0, 0.007],
+        9,
+        { at: [x, 0.012, 0.015], turn: [Math.PI / 2, 0, 0] },
+      );
+      f.letters(name.toUpperCase(), pale, 0.011, { at: [x, -0.045, 0.0158] }, 0.2);
+    }
+  });
   f.on(LEVERS, () => {
     f.block(ivory, [0.2, 0.36, 0.07], { at: [0, 0, -0.04] }, 0.03);
     f.block(slate, [0.17, 0.33, 0.03], {}, 0.012);
@@ -1739,6 +1763,21 @@ function bridgeRig(rig: Rigging): void {
       });
     });
   }
+  for (const [name, x] of Object.entries(AT_WING)) {
+    const at = new Vector3(x, 0.012, 0.018).applyMatrix4(WING);
+    rig.limb(`wing-${name}`, 3, [at.x, at.y, at.z], (f) => {
+      f.on(WING.clone().setPosition(0, 0, 0), () => {
+        if (name === 'horn') {
+          f.within({ turn: [Math.PI / 2, 0, 0] }, () => {
+            f.turned([accent, accent], [0.018, 0, 0.018, 0.02, 0.013, 0.028, 0, 0.03], 10);
+          });
+          return;
+        }
+        f.rod(steel, [0, 0, 0], [0, 0, 0.046], 0.0044, 7, 0.0072);
+        f.rock(name === 'course' ? brass : accent, 0.0095, { at: [0, 0, 0.044] }, 1);
+      });
+    });
+  }
   rig.limb('card', 4, [DASH_X + 0.66, 0.265, 0], (f) => {
     f.turned(
       [seal, pale, pale, pale],
@@ -2292,6 +2331,8 @@ function galley(f: Slipway): void {
     plant(f, [0, 0.09, 0], 0.17, 13, 0.35, 0x5f8f4c);
   });
 }
+/** The middle key of that machine, in her own frame. */
+export const TAPE_KEY = place([5.72, built.galley[3] + 0.036, 3.28]);
 /** A machine that plays reels of tape, in a wooden case with a glass over its needles. */
 function tapes(f: Slipway): void {
   const top = built.galley[3];

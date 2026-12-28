@@ -26,6 +26,7 @@ import {
 } from '../contracts';
 import { keyName } from '../core';
 import { lieOn, Moored, rides, type Lying } from './afloat';
+import { AtHand } from './at-hand';
 import { Beacons } from './beacons';
 import { carried, Footing } from './bedrock';
 import { Bubbles } from './bubbles';
@@ -330,6 +331,8 @@ export class Vehicles implements GameSystem, AirPocket {
   /** Height of the surface over it, or under it. */
   private level = 0;
   private quiet = false;
+  /** What they have asked for with a hand that is still on its way. */
+  private readonly atHand = new AtHand();
   private asked: Asked = { forward: 0, right: 0, rise: 0, stick: null };
   private helpFor = 0;
   private spill = 0;
@@ -2361,13 +2364,21 @@ export class Vehicles implements GameSystem, AirPocket {
     const { craft, phase, aboard } = this;
     const { camera } = render;
     if (phase === 'piloting') {
-      if (input.wasPressed('interact')) this.act();
-      if (input.wasPressed('lamp')) {
-        vessel.lights = !vessel.lights;
-        this.cue('helm_switch');
-      }
+      const still = this.still();
+      if (input.wasPressed('interact'))
+        this.atHand.send(() => {
+          this.act();
+        }, still);
+      if (input.wasPressed('lamp'))
+        this.atHand.send(() => {
+          vessel.lights = !vessel.lights;
+          this.cue('helm_switch');
+        }, still);
+      for (const key of ['scan', 'quiet'] as const)
+        if (input.wasPressed(key)) this.atHand.send(() => this.cabin?.switches.tap(key), still);
+      this.atHand.step(dt);
       this.caution(vessel, dt);
-    }
+    } else this.atHand.drop();
 
     // Dark at the moment the view moves from one side of the canopy to the other.
     const dip =
@@ -2395,6 +2406,7 @@ export class Vehicles implements GameSystem, AirPocket {
           daylight: services.sky?.daylight ?? 1,
           powered: live,
           lights: vessel.lights,
+          leaves: phase === 'leaving' || phase === 'docking',
           flood: this.flood > -Infinity ? this.flood : null,
           filled,
           still: this.still(),

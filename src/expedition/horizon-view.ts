@@ -22,7 +22,9 @@ import {
   type Object3D,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import type { Cast, Handles, Rider } from '../contracts';
+import type { Cast, Grasp, Handles, Rider, Vec3 } from '../contracts';
+import { facing, riding, tipOf } from '../core/grasps';
+import { Tapped, thrown } from './at-hand';
 import {
   CORE,
   FITTINGS,
@@ -37,7 +39,8 @@ import { EYE, HAWSE, OPEN_EYE, THRUSTERS, built, place, type RoomName } from './
 import { HorizonScreen, type HorizonReadings } from './horizon-screen';
 import { HorizonWash, HorizonWet, noise, type Seen } from './horizon-wash';
 import { fixture, footholds, handhold } from './handholds';
-import { throttleKnobs } from './horizon-rooms';
+import { TAPE_KEY, throttleKnobs, wing, WING_TIP, type AtWing } from './horizon-rooms';
+import { LEANS } from './stalk';
 
 /** Room for a relief of the sea bed in the tray of the chart table: metres along her, and across. */
 export const CHART = [1.07, 1.05] as const;
@@ -57,6 +60,8 @@ export interface HorizonFrame {
   readonly flat: boolean;
   /** The floodlights. */
   readonly lights: boolean;
+  /** She holds a course by herself. */
+  readonly keeps?: boolean;
   /** Turns a second, port and starboard. Astern is negative. */
   readonly screws: readonly [number, number];
   /** Bow and stern thrusters, from -1 to 1. 1 pushes that end to starboard. */
@@ -568,6 +573,9 @@ const Y = new Vector3(0, 1, 0);
 const DOWN = new Vector3(0, -1, 0);
 const Z = new Vector3(0, 0, 1);
 /** The axis of the knob on the course dial, which leans towards whoever sits at it. */
+/** Along the switches beside the wheel, and out of what they stand on. */
+const [ACROSS, OUT] = [new Vector3(), new Vector3()];
+wing.extractBasis(ACROSS, new Vector3(), OUT);
 const KNOB = new Vector3(0, Math.cos(0.42), Math.sin(0.42));
 /** The ends of her that have a tunnel, and the way out of each of them to starboard. */
 const TUNNELS = (['bow', 'stern'] as const).map((end, i) => {
@@ -867,7 +875,14 @@ export class HorizonView {
       soles: footholds(at, soles, tip),
       stands: helmsman === 'deck',
       grips: [hold(-1), hold(1)],
-      panel: fixture(at, [EYE[0] - 0.3, EYE[1] - 0.5, EYE[2] - 0.7]),
+      // On deck there is nothing but the wheel.
+      ...(helmsman === 'bridge' && {
+        switches: [
+          ['lamp', this.flicked('lamps')],
+          ['use_equipment', this.flicked('course')],
+          ['horn', this.flicked('horn')],
+        ],
+      }),
     };
     const { bone: lever } = this.joint('throttle-starboard');
     // From above, with the thumb inwards.
@@ -877,6 +892,60 @@ export class HorizonView {
     };
     this.helms.set(bone, { steers, shoves });
     return steers;
+  }
+  /** The switches beside the wheel, and the knob of the horn. */
+  private flicked(name: AtWing): Grasp {
+    const [side, tip] = [new Matrix4().extractRotation(wing), new Vector3(0, 0, WING_TIP[name])];
+    tip.applyMatrix4(side);
+    if (name !== 'horn') side.multiply(new Matrix4().makeRotationX(LEANS));
+    return { way: 'press', at: tipOf(this.joint(`wing-${name}`).bone, tip, side) };
+  }
+  /** The horn is sounded. */
+  toot(): void {
+    this.tooted.tap();
+  }
+  private readonly tooted = new Tapped();
+  private readonly flips = { lamps: 0, course: 0 };
+
+  /** What a hand goes to on that part of her. */
+  grasp(part: string): Grasp | null {
+    const on = (name: string, at: Vec3, normal: Vec3): Grasp['at'] => {
+      const { bone } = this.joint(name);
+      return tipOf(bone, new Vector3(...at), facing([0, 0, 0], normal, [1, 0, 0]));
+    };
+    switch (part) {
+      case 'course':
+        return {
+          way: 'pinch',
+          turns: 1.1,
+          holds: 0.4,
+          at: on('course', KNOB.clone().multiplyScalar(0.03).toArray(), KNOB.toArray()),
+        };
+      case 'anchor':
+        return {
+          way: 'grip',
+          thick: 0.013,
+          holds: 0.5,
+          at: on('drop', KNOB.clone().multiplyScalar(0.17).toArray(), KNOB.toArray()),
+        };
+      case 'drive':
+      case 'pumps':
+      case 'house':
+      case 'bay':
+        return {
+          way: 'grip',
+          thick: 0.024,
+          holds: 0.45,
+          at: on(`breaker-${part}`, [0, 0.19, 0.035], [0, 0, 1]),
+        };
+      case 'stop':
+        return { way: 'grip', thick: 0.033, holds: 0.5, at: on('stop', [0, 0, 0.11], [0, 0, 1]) };
+      // The red one of the keys under the reels.
+      case 'music':
+        return { way: 'press', at: riding(this.root, facing(TAPE_KEY, [-1, 0, 0])) };
+      default:
+        return null;
+    }
   }
   private readonly helms = new Map<
     Object3D,
@@ -1240,8 +1309,18 @@ export class HorizonView {
     // Port and starboard are pushed together, and the hand is never quite even about it.
     this.joint('throttle-port').bone.rotation.x = -0.56 * lever;
     this.joint('throttle-starboard').bone.rotation.x = -0.56 * lever + 0.02 * Math.abs(lever);
-    const thrown = this.sprung('drop', dt, frame.anchor ? 1 : 0, 15, 0.45);
-    this.joint('drop').bone.rotation.x = 0.35 - 1.0 * thrown;
+    const { flips } = this;
+    flips.lamps = thrown(flips.lamps, Number(frame.lights), dt, still);
+    flips.course = thrown(flips.course, Number(!!frame.keeps), dt, still);
+    for (const name of ['lamps', 'course'] as const)
+      this.joint(`wing-${name}`).bone.quaternion.setFromAxisAngle(
+        ACROSS,
+        LEANS * (1 - 2 * flips[name]),
+      );
+    const horn = this.joint('wing-horn');
+    horn.bone.position.copy(horn.rest).addScaledVector(OUT, -0.012 * this.tooted.step(dt));
+    const dropped = this.sprung('drop', dt, frame.anchor ? 1 : 0, 15, 0.45);
+    this.joint('drop').bone.rotation.x = 0.35 - 1.0 * dropped;
 
     this.along.set(0, 0, -1).applyQuaternion(this.root.quaternion);
     const yaw = Math.atan2(-this.along.x, -this.along.z);

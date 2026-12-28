@@ -31,21 +31,22 @@ import {
   Rig,
   solidAtlas,
   Stance,
+  toggleAt,
 } from './atlas-model';
 import { AtlasScreen, type AtlasReadings } from './atlas-screen';
 import { BUBBLE, CLOD, Commotion, DROP, DUST, SPARK } from './commotion';
 import { fixture, footholds, handhold } from './handholds';
 import { interiorMaterial } from './habitat-view';
+import { Stalk, toggle } from './stalk';
 import type { GroundKind } from './strider';
 
 type Render = Pick<GameServices['render'], 'add' | 'remove'>;
 
 const { ball: BALL, within: WITHIN, yoke: YOKE, pedal: PEDAL } = atlasPlaces;
-/** The middle of the handle on a yoke, from its pivot, and the switches beside the screen. */
+/** The middle of the handle on a yoke, from its pivot. */
 const GRASP = [0, 0.142, 0.005] as const;
 /** How a boot lies on a treadle, with the toes up. In radians. */
 const TREAD = 1.1;
-const PANEL = [-0.2, EYE.y - 0.36, EYE.z - 0.62] as const;
 
 /**
  * Legs and arms fold a long way up, and what of them would come through the wall of the cockpit
@@ -179,6 +180,8 @@ export interface AtlasFrame {
   /** 0 is shut and 1 is wide open. */
   readonly canopy: number;
   readonly driven: boolean;
+  /** The pilot is on the way out. */
+  readonly leaves?: boolean;
   /** The camera is the pilot's eye. When it is not, whoever drives it can be seen in the seat. */
   readonly inside: boolean;
   /** The way that they look, in the world. */
@@ -387,6 +390,8 @@ export class AtlasView {
   private readonly triggers: [number, number] = [0, 0];
   /** What the pilot has hold of. */
   readonly handles: Handles;
+  private readonly toggles: readonly [lamps: Stalk, canopy: Stalk];
+  private readonly stalk = toggle();
   private readonly stuff = new Commotion('atlas-commotion');
   private readonly burners = new Burners();
   private twin = 1;
@@ -462,12 +467,18 @@ export class AtlasView {
       fixture(room, [-YOKE[0], YOKE[1], YOKE[2]]),
       fixture(room, [YOKE[0], YOKE[1], YOKE[2]]),
     ];
+    const flip = (side: -1 | 1) =>
+      new Stalk(room, toggleAt(side), new Mesh(this.stalk, this.cabin));
+    this.toggles = [flip(-1), flip(1)];
     this.handles = {
       seat: fixture(room, EYE.toArray()),
       grips: [handhold(this.yokes[0], -1, GRASP), handhold(this.yokes[1], 1, GRASP)],
       soles: footholds(room, [PEDAL[0], PEDAL[1], PEDAL[2] + 0.02], TREAD),
       triggers: this.triggers,
-      panel: fixture(room, PANEL),
+      switches: [
+        ['lamp', this.toggles[0].grasp],
+        ['interact', this.toggles[1].grasp],
+      ],
     };
     root.add(room, this.burners.mesh);
     rig.pose(this.now);
@@ -908,6 +919,8 @@ export class AtlasView {
     room.visible = frame.far < INSIDE;
     if (!room.visible || !frame.driven || frame.inside) pilot?.leave();
     if (!room.visible) return;
+    this.toggles[0].update(frame.lights, this.last, still);
+    this.toggles[1].update(!!frame.leaves, this.last, still);
     if (frame.driven && !frame.inside) {
       const [aside, ahead] = still ? [0, 0] : [this.plumb.x * 0.2, this.plumb.z * -0.2];
       pilot?.sit(this.last, this.handles, -aside, ahead + 0.02, frame.gaze);
@@ -1219,6 +1232,7 @@ export class AtlasView {
     this.cabin.dispose();
     this.plates.dispose();
     this.pane.dispose();
+    this.stalk.dispose();
     this.pilot?.dispose();
     this.rig.skeleton.dispose();
   }

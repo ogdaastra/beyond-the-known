@@ -18,21 +18,16 @@ export function dockSwitch(cabin: Forge): void {
   cabin.box(0x2b3a44, [0.27, 0.022, 0.022], { at: [x - 0.124, y + 0.32, z + 0.03], grain: 0 });
 }
 
-/** Up is on and down is off, as on every breaker. */
-export function dockLever(off: boolean): BufferGeometry {
-  const way = off ? -1 : 1;
+/** What its lever turns about, and the tab on the end of that. Out of the wall is -Z. */
+export const leverAt: Vec3 = [x, PIVOT, z - 0.013];
+export const leverTab: Vec3 = [0, 0.062, -0.041];
+/** Up is on and down is off, as on every breaker: radians about its own X. */
+export const leverTurn = (off: number): number => 2 * Math.atan2(leverTab[1], leverTab[2]) * off;
+/** The lever while it is on, from what it turns about. */
+export function dockLever(): BufferGeometry {
   const f = new Forge(0);
-  f.box(0x9aa7ad, [0.02, 0.075, 0.018], {
-    at: [x, PIVOT + way * 0.028, z - 0.034],
-    turn: [way * -0.5, 0, 0],
-    grain: 0,
-  });
-  f.panel(
-    0xe8703a,
-    [0.06, 0.03, 0.03],
-    { at: [x, PIVOT + way * 0.062, z - 0.054], grain: 0 },
-    0.008,
-  );
+  f.box(0x9aa7ad, [0.02, 0.075, 0.018], { at: [0, 0.028, -0.021], turn: [-0.5, 0, 0], grain: 0 });
+  f.panel(0xe8703a, [0.06, 0.03, 0.03], { at: [...leverTab], grain: 0 }, 0.008);
   return f.buildSmooth(0);
 }
 

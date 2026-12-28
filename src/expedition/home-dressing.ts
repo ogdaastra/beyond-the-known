@@ -9,9 +9,11 @@ import {
   type Group,
   type Material,
 } from 'three';
-import type { ExperimentDefinition, ItemDefinition } from '../contracts';
+import type { ExperimentDefinition, Grasp, ItemDefinition } from '../contracts';
+import { facing } from '../core/grasps';
 import { ChargerDisplay, chargerShapes, type Charging } from './charger-model';
-import { dockLamp, dockLever, SWITCHED } from './dock-switch';
+import { thrown } from './at-hand';
+import { dockLamp, dockLever, leverAt, leverTab, leverTurn, SWITCHED } from './dock-switch';
 import { Forge } from './forge';
 import {
   blossom,
@@ -30,7 +32,8 @@ import {
 import type { Swinging } from './chime-swing';
 import { HOOP, pipes } from './chime-swing';
 import { chimeDisc, chimePipe } from './habitat-chime';
-import { bellHub, hub, rotor } from './habitat-outposts';
+import { bellHub, hub, pumpAt, pumpLever, pumpTurn, rotor } from './habitat-outposts';
+import { solidsOf } from './habitat-solids';
 import type { Habitats, Home, Piece } from './habitats';
 import { FLOWERS, lampColours } from './home-life';
 import { onShow } from './keepsakes';
@@ -102,6 +105,23 @@ export interface Paints {
   readonly shine: Material;
 }
 
+/** The part of a light switch that is pressed, on its plate. It tips about its middle. */
+const rocker = (): BufferGeometry =>
+  new Forge(0)
+    .panel(0x7fe0d2, [0.018, 0.1, 0.07], { grain: 0 }, 0.004)
+    .box(0x2a5a58, [0.003, 0.004, 0.05], { at: [-0.0095, 0, 0], grain: 0 })
+    .buildSmooth(0);
+const TIPS = 0.17;
+const ROCKER = 0.013;
+
+interface Thrown {
+  readonly piece: Piece;
+  readonly kind: 'dock' | 'pump';
+  readonly base: Matrix4;
+  /** As it lies now, in the home. */
+  readonly now: Matrix4;
+}
+
 /** Whatever moves, grows or changes in a home, drawn apart from its merged walls. */
 export class Dressing {
   private readonly batches: InstancedMesh[] = [];
@@ -117,6 +137,17 @@ export class Dressing {
   private lenses: InstancedMesh | null = null;
   private chargers: { readonly pieces: readonly Piece[]; readonly display: ChargerDisplay } | null =
     null;
+  /** Levers on a wall, each as far over as it is now, and the switches of the lights. */
+  private throws: Thrown[] = [];
+  private readonly over = new Map<string, number>();
+  private readonly levers: Record<Thrown['kind'], InstancedMesh | null> = {
+    dock: null,
+    pump: null,
+  };
+  private plates: readonly Matrix4[] = [];
+  private rockers: InstancedMesh | null = null;
+  private tipped = 0;
+  private flipped = NaN;
   private readonly shown: { readonly mesh: InstancedMesh; readonly base: Matrix4 }[] = [];
   private readonly trials: {
     readonly piece: Piece;
@@ -141,6 +172,7 @@ export class Dressing {
     }
     this.chargers?.display.dispose();
     this.chargers = null;
+    this.rockers = this.levers.dock = this.levers.pump = null;
     this.rotors = this.salad = this.pools = this.lenses = this.discs = null;
     this.pipes = [];
     this.shown.length = this.trials.length = 0;
@@ -288,14 +320,34 @@ export class Dressing {
       this.trials.push({ piece, mesh, light, tint: new Color(item.tint), base });
     }
     const docks = of('dock');
-    for (const off of [false, true])
-      this.settle(
-        'habitat-dock-levers',
-        shapes.get(`dock-lever-${String(off)}`, () => dockLever(off)),
+    this.throws = [
+      ...docks.map((piece) => this.worked(piece, leverAt, 'dock')),
+      ...[...of('pod'), ...of('bell')].map((piece) => this.worked(piece, pumpAt, 'pump')),
+    ];
+    for (const [kind, name, make] of [
+      ['dock', 'habitat-dock-levers', dockLever],
+      ['pump', 'habitat-pump-levers', pumpLever],
+    ] as const)
+      this.levers[kind] = this.many(
+        name,
+        shapes.get(name, make),
         paints.inside,
-        docks.filter(({ uncharged = false }) => uncharged === off),
-        () => [0xffffff, 1],
+        this.throws.filter((one) => one.kind === kind).length,
       );
+    this.plates = pieces.flatMap((piece) =>
+      solidsOf(this.habitats.module(piece.module).shape)
+        .filter(({ lights }) => lights)
+        .map(({ at, turn }) =>
+          this.stand(piece).multiply(new Matrix4().makeRotationY(turn).setPosition(...at)),
+        ),
+    );
+    this.rockers = this.many(
+      'habitat-switches',
+      shapes.get('rocker', rocker),
+      paints.inside,
+      this.plates.length,
+    );
+    this.flipped = NaN;
     this.settle(
       'habitat-dock-lamps',
       shapes.get('dock-lamp', dockLamp),
@@ -345,6 +397,77 @@ export class Dressing {
   private readonly spot = new Vector3();
   private readonly size = new Vector3(1, 1, 1);
   private readonly face = new Quaternion();
+
+  private worked(piece: Piece, [x, y, z]: readonly [number, number, number], kind: Thrown['kind']) {
+    const base = this.stand(piece).multiply(new Matrix4().makeTranslation(x, y, z));
+    return { piece, kind, base, now: base.clone() };
+  }
+  /** Everything that a hand has thrown is on its way over. */
+  private throwOver(dt: number, still: boolean, wet: (piece: Piece) => boolean): void {
+    const { rockers, plates, over, levers } = this;
+    const seen = { dock: 0, pump: 0 };
+    for (const { piece, kind, base, now } of this.throws) {
+      const key = `${kind}${String(piece.id)}`;
+      const goal = Number(kind === 'dock' ? !!piece.uncharged : wet(piece));
+      const far = thrown(over.get(key) ?? goal, goal, dt * 0.5, still);
+      over.set(key, far);
+      now.makeRotationX(kind === 'dock' ? leverTurn(far) : pumpTurn(far)).premultiply(base);
+      const mesh = levers[kind];
+      mesh?.setMatrixAt(seen[kind]++, now);
+      if (mesh) mesh.instanceMatrix.needsUpdate = true;
+    }
+    this.tipped = thrown(this.tipped, Number(!this.home.dim), dt, still);
+    if (!rockers || this.flipped === this.tipped) return;
+    this.flipped = this.tipped;
+    for (const [i, plate] of plates.entries())
+      rockers.setMatrixAt(i, this.rock(this.work).premultiply(plate));
+    rockers.instanceMatrix.needsUpdate = true;
+  }
+  /** The upper half is in while the lights are up. */
+  private rock(out: Matrix4): Matrix4 {
+    return out.makeRotationZ(TIPS * (1 - 2 * this.tipped)).setPosition(-ROCKER, 0, 0);
+  }
+
+  /** The switch next to that place in the home, for a finger that turns the lights the other way. */
+  switchBy({ x, y, z }: Vector3): Grasp | null {
+    const far = (plate: Matrix4) => this.spot.setFromMatrixPosition(plate).distanceToSquared(where);
+    const where = new Vector3(x, y, z);
+    const [first] = this.plates;
+    if (!first) return null;
+    const plate = this.plates.reduce((best, one) => (far(one) < far(best) ? one : best), first);
+    const half = this.home.dim ? 0.028 : -0.028;
+    const side = facing([-0.01, half, 0], [-1, 0, 0]);
+    return {
+      way: 'press',
+      at: (out) => this.live(this.rock(out).premultiply(plate).multiply(side)),
+    };
+  }
+  /** The lever on a wall of that piece. */
+  lever(piece: Piece, kind: Thrown['kind']): Grasp {
+    const side =
+      kind === 'dock'
+        ? facing(leverTab, [0, 0.3, -1])
+        : facing([0, -0.21, 0], [0, 0, -1], [0, 1, 0]);
+    const at: Grasp['at'] = (out) => {
+      const one = this.throws.find((each) => each.piece.id === piece.id && each.kind === kind);
+      if (!one) return false;
+      if (kind === 'pump') return this.live(out.multiplyMatrices(one.now, side));
+      // Its tab is held from the front, whichever way it points.
+      out.copy(side).setPosition(this.spot.set(...leverTab).applyMatrix4(one.now));
+      this.work.extractRotation(one.base);
+      const { x, y, z } = this.spot;
+      return this.live(out.premultiply(this.work).setPosition(x, y, z));
+    };
+    return kind === 'dock'
+      ? { way: 'pinch', at, holds: 0.4 }
+      : { way: 'grip', at, thick: 0.026, holds: 0.5 };
+  }
+  /** From the home to the world. */
+  private live(out: Matrix4): boolean {
+    this.root.updateWorldMatrix(true, false);
+    out.premultiply(this.root.matrixWorld);
+    return true;
+  }
 
   private spin(dt: number): void {
     const { rotors } = this;
@@ -464,8 +587,11 @@ export class Dressing {
       growth(piece: Piece): number;
       charging(piece: Piece): Charging;
       swing(piece: Piece): Swinging | null;
+      /** The chamber with its pump on that wall is wet, or is about to be. */
+      wet(piece: Piece): boolean;
     },
   ): void {
+    this.throwOver(dt, state.still, (piece) => state.wet(piece));
     const { chargers } = this;
     chargers?.display.update(state.now, state.still, (i) => {
       const piece = chargers.pieces[i];

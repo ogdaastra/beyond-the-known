@@ -15,7 +15,7 @@ function hit(
 
 function setup(suspended: () => boolean | 'scan' | 'use' = () => false) {
   const camera = new PerspectiveCamera();
-  const clock = { paused: false, frame: 0 };
+  const clock = { paused: false, frame: 0, elapsed: 0 };
   const raycast = vi.fn<() => RaycastHit | null>(() => hit(a));
   const emit = vi.fn<(type: string, payload: unknown) => void>();
   const wasPressed = vi.fn(() => false);
@@ -503,4 +503,42 @@ it('uses what hangs on a locker before the locker, and the locker anywhere besid
   // Something that stands well in front of it hides it.
   raycast.mockReturnValue(hit(a, 1.5));
   expect(target()).toMatchObject({ target: a });
+});
+
+it('does nothing before the hand is there, and at once where no hand goes', () => {
+  const { system, clock, emit, wasPressed } = setup();
+  const done = () => emit.mock.calls.filter(([type]) => type === 'interaction:performed').length;
+  const hand = vi.fn(() => 0.25);
+  system.hand = hand;
+  const grasp = { way: 'press', at: () => true } as const;
+  const press = () => {
+    clock.frame++;
+    wasPressed.mockReturnValue(true);
+    system.update();
+    wasPressed.mockReturnValue(false);
+  };
+  let drop = system.register(a, 'use', undefined, undefined, () => grasp);
+  system.update();
+  press();
+  expect(hand).toHaveBeenLastCalledWith(grasp);
+  clock.elapsed = 0.2;
+  system.update();
+  expect(done()).toBe(0);
+  clock.elapsed = 0.26;
+  system.update();
+  system.update();
+  expect(done()).toBe(1);
+  // What is gone by the time that the hand gets there is left alone.
+  press();
+  drop();
+  clock.elapsed = 1;
+  system.update();
+  expect(done()).toBe(1);
+  hand.mockClear();
+  drop = system.register(a, 'use', undefined, undefined, () => null);
+  system.update();
+  press();
+  expect(done()).toBe(2);
+  expect(hand).not.toHaveBeenCalled();
+  drop();
 });

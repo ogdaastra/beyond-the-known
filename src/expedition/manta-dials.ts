@@ -10,7 +10,7 @@ import {
 } from 'three';
 import type { Vec3 } from '../contracts';
 import type { Readings } from './helm-screen';
-import { COMPASS, DIALS, KEYS, onShelf, type Dial } from './manta-mounts';
+import { COMPASS, DIALS, KEY, KEYS, onShelf, plateOf, TOGGLES, type Dial } from './manta-mounts';
 
 /** Pixels of the sheet that everything in the cabin is printed on. */
 const [WIDE, HIGH] = [1024, 512];
@@ -35,7 +35,7 @@ interface Label {
 }
 const LETTER = 0.0105;
 const labels: readonly Label[] = [
-  ...['Lamps', 'Pumps', 'Heat', 'Vents', 'Trim', 'Horn'].map((text, i) => ({
+  ...['Cabin', 'Pumps', 'Heat', 'Vents', 'Trim', 'Horn'].map((text, i) => ({
     ...{ text, at: onShelf(-1, 0.2), x: -0.165 + i * 0.066, y: 0.058 },
   })),
   { text: 'Wing trim', at: onShelf(-1, 0.415), x: 0, y: 0.066 },
@@ -45,8 +45,10 @@ const labels: readonly Label[] = [
   { text: 'Flood', at: onShelf(1, 0.415), x: 0, y: 0.066 },
   { text: 'Drop ballast', at: onShelf(1, 0.415), x: 0, y: 0.002 },
   ...['Map', 'Echo', 'Mark', 'Log', 'Up', 'Down', 'Hush'].map((text, i) => ({
-    ...{ text, at: KEYS, x: -0.186 + i * 0.062, y: 0.0165 },
+    ...{ text, at: KEYS, x: KEY.first + i * KEY.every, y: 0.0165 },
   })),
+  { text: 'Lamps', at: plateOf(TOGGLES.lamps), x: 0, y: 0 },
+  { text: 'Canopy', at: plateOf(TOGGLES.canopy), x: 0, y: 0 },
 ];
 const ROW = 24;
 const PER_ROW = 8;
