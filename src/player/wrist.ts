@@ -15,7 +15,7 @@ import { clamp } from './springs';
 import { degrees } from './tool-screens';
 
 export type WristServices = {
-  render: Pick<GameServices['render'], 'camera'>;
+  render: Pick<GameServices['render'], 'camera' | 'setScreen'>;
   clock: Pick<GameServices['clock'], 'paused' | 'elapsed'>;
   input: Pick<GameServices['input'], 'isDown'> &
     Partial<Pick<GameServices['input'], 'bindings' | 'device' | 'inUse' | 'once'>>;
@@ -126,6 +126,7 @@ export class Wrist {
   ) {
     this.unit = new Bracelet(housing(), material);
     cuff.add(this.unit.root);
+    services.render.setScreen?.(this.unit.screen);
     this.listen();
   }
 
@@ -248,7 +249,7 @@ export class Wrist {
       else this.level += clamp(flat - this.level, -step, step);
     }
     this.raise = clamp(this.raise + (up ? step : -step), 0, 1);
-    this.unit.update(real, picture, still, landed);
+    this.unit.update(real, picture, still, landed, this.raise);
     this.sleeve.emissive.copy(this.material.emissive).lerp(GLOW, 0.08 * this.unit.glow);
 
     // Four pictures a second.
@@ -355,6 +356,7 @@ export class Wrist {
 
   dispose(): void {
     for (const stop of this.off.splice(0)) stop();
+    this.services.render.setScreen?.(null);
     this.unit.dispose();
   }
 }

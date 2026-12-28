@@ -31,6 +31,7 @@ import {
   type GameClock,
   type GameServices,
   type GameSystem,
+  type LitScreen,
   type LocalWeather,
   type Presence,
   type Reach,
@@ -238,7 +239,13 @@ export function createThreeRenderService(
   /** What their body does to their eyes: how afraid they are, and how far they look at their hand. */
   let fright = 0;
   let near = 0;
-  const marking = { flash: 0, dark: 0, sun: 0, way: new Vector3() };
+  const marking = {
+    flash: 0,
+    dark: 0,
+    sun: 0,
+    way: new Vector3(),
+    screen: null as LitScreen | null,
+  };
   let passed = 0;
   const eyeWas = new Vector3();
   /** How much of the sun is in it, from 0 to 1. */
@@ -428,7 +435,7 @@ export function createThreeRenderService(
       const depth = submerged ? seaLight.uniforms.seaEyeDepth.value : 0;
       eye.look(
         dt,
-        { day: level, open, depth, under, lit },
+        { day: level, night: look.dark, open, depth, under, lit },
         { fear: fright, bright, still: reducedMotion },
       );
       openSky.uniforms.skySeen.value = eye.seen;
@@ -633,6 +640,9 @@ export function createThreeRenderService(
     feel(afraid, close) {
       fright = afraid;
       near = close;
+    },
+    setScreen(next) {
+      marking.screen = next;
     },
     get dazed() {
       return outside === null ? eye.dazed : 0;

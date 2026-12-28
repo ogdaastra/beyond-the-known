@@ -4,6 +4,7 @@ import {
   HalfFloatType,
   LinearFilter,
   MathUtils,
+  Matrix3,
   Mesh,
   OrthographicCamera,
   RGFormat,
@@ -17,6 +18,7 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
+import type { LitScreen } from '../contracts';
 
 /** Lines of the picture that the eye keeps. A mark has no sharper edge than this. */
 const LINES = 270;
@@ -34,6 +36,11 @@ const SUN = 3;
 const DISC = 0.075;
 /** Seconds into the sun that do nothing, and after which it burns as fast as it can. */
 const GLANCE = [0.4, 1.4] as const;
+/**
+ * The same for the screen on their wrist, which is far weaker than a lamp, and the strongest mark that
+ * it can leave. A glance at it leaves next to nothing.
+ */
+export const [SCREEN, FAINT] = [4.5, 0.42] as const;
 /** Share of the strongest mark that a flash leaves in each second of it. */
 const FLASH = 5;
 
@@ -49,6 +56,8 @@ export interface Glare {
   readonly sun: number;
   /** Which way the sun is. */
   readonly way: Vector3;
+  /** What they read off their wrist. */
+  readonly screen: LitScreen | null;
 }
 
 /** How easily light burns itself in. By day, and in a lit room, it does not at all. */
@@ -85,6 +94,9 @@ export function createRetina() {
     sun: { value: new Vector4() },
     /** How much of any other light covers a mark. By day there is too much of it. */
     veils: { value: 1 },
+    /** From a place in the picture to one on the screen, how much that adds, and whether it is a sheet. */
+    plane: { value: new Matrix3() },
+    reads: { value: new Vector2() },
   };
   const material = new ShaderMaterial({
     uniforms,
@@ -100,6 +112,8 @@ export function createRetina() {
       uniform float dt;
       uniform vec4 adds, sun;
       uniform float veils;
+      uniform mat3 plane;
+      uniform vec2 reads;
       void main() {
         // The mark, and how much of it is still covered.
         vec2 was = texture2D(before, at).rg;
@@ -114,13 +128,24 @@ export function createRetina() {
           + texture2D(image, at + adds.zw * vec2(0.5, -0.5)).rgb
           + texture2D(image, at - adds.zw * vec2(0.5, 0.5)).rgb);
         float light = dot(here, vec3(0.36, 0.54, 0.1));
+        // The screen on their wrist. The page lays its sheet over this picture, so its light is
+        // not in here. That is paler than the signs on the glass, which are thin and run out sooner.
+        vec3 on = plane * vec3(at * 2.0 - 1.0, 1.0);
+        vec2 edge = abs(on.xy / max(on.z, 0.00001) - 0.5);
+        float screen = on.z > 0.0 && reads.x > 0.0
+          ? smoothstep(0.5, 0.47, edge.x) * smoothstep(0.5, 0.46, edge.y) : 0.0;
+        float read = screen * (reads.y > 0.5 ? 0.3 + 0.1 * smoothstep(0.42, 0.47, max(edge.x, edge.y))
+          : smoothstep(0.25, 0.6, light));
         // A flash lights whole clouds, and the brightest of them are what stays.
         float flash = adds.x * smoothstep(0.68, 0.94, light);
-        float bright = smoothstep(0.78, 0.97, light);
+        float bright = smoothstep(0.78, 0.97, light) * (1.0 - screen);
         vec2 off = (at - sun.xy) * vec2(adds.w / adds.z, 1.0) * sun.w;
         float disc = sun.z > 0.0 ? bright * (1.0 - smoothstep(0.5, 1.0, length(off))) : 0.0;
         float gain = flash + max(adds.y * bright, sun.z * disc);
+        gain += reads.x * read * (1.0 - smoothstep(${(0.7 * FAINT).toFixed(3)}, ${FAINT.toFixed(3)}, mark));
         float cover = max(was.g * exp(-dt / ${EMERGES.toFixed(2)}), ${COVERS.toFixed(2)} * max(disc, veils * bright));
+        // Nothing may lie over what they are reading, nor over the glass that holds the sheet up.
+        cover = max(cover, max(screen, reads.x * reads.y > 0.0 ? smoothstep(0.5, 0.78, light) : 0.0));
         // It is too short to see anything grow, so all of its mark comes afterwards.
         cover = max(cover, min(1.0, flash * 2.0));
         gl_FragColor = vec4(min(1.0, mark + dt * gain), cover, 0.0, 1.0);
@@ -157,7 +182,7 @@ export function createRetina() {
       renderer: WebGLRenderer,
       image: Texture,
       dt: number,
-      { flash, dark, sun, way }: Glare,
+      { flash, dark, sun, way, screen }: Glare,
       camera: PerspectiveCamera,
     ): void {
       const burns = tender(dark);
@@ -196,6 +221,9 @@ export function createRetina() {
       const reach = DISC / (2 * Math.tan(MathUtils.degToRad(camera.fov) / 2));
       uniforms.sun.value.set(0.5 + 0.5 * spot.x, 0.5 + 0.5 * spot.y, sunny / SUN, 1 / reach);
       uniforms.veils.value = burns;
+      const reads = screen && screen.up > 0.5;
+      uniforms.reads.value.set(reads ? burns / SCREEN : 0, Number(!!screen?.sheet));
+      if (reads) uniforms.plane.value.copy(screen.plane).invert();
       renderer.setRenderTarget(next);
       renderer.render(scene, flat);
       renderer.setRenderTarget(target);
