@@ -117,6 +117,8 @@ export class Aloud implements GameSystem {
   private hummed = false;
   private sinceHum = Infinity;
   private sinceTape = Infinity;
+  /** The player's own songs are on. */
+  private own = false;
   private verse = 0;
   /** Seconds since there was any music, and whether it was that of this home. */
   private silent = Infinity;
@@ -154,6 +156,11 @@ export class Aloud implements GameSystem {
         this.hush();
         this.awe = this.taken = 0;
         this.catching = null;
+      }),
+      bus.on('music:own', ({ playing }) => {
+        this.own = playing;
+        this.sinceTape = 0;
+        this.hush();
       }),
       bus.on('audio:cue', ({ cue }) => {
         if (!cue.startsWith('tape_')) return;
@@ -302,7 +309,7 @@ export class Aloud implements GameSystem {
     const well = this.well(services);
     this.content = well ? this.content + dt : 0;
     this.sinceHum += dt;
-    this.sinceTape += dt;
+    this.sinceTape = this.own ? 0 : this.sinceTape + dt;
     const playing = speaker.music?.() ?? null;
     this.silent = playing ? 0 : this.silent + dt;
     if (playing) this.cosy = playing === 'rest';

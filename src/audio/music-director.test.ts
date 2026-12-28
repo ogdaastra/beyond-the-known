@@ -110,6 +110,21 @@ it('plays at home for somebody who stays, once in a visit and not over a tape', 
   expect(played).toEqual(['rest']);
 });
 
+it("leaves a home to the player's own songs for as long as they are on", () => {
+  const { played, run, tell } = journey();
+  run(120);
+  tell('shelter:changed', { inside: true, powered: true });
+  tell('music:own', { playing: true });
+  run(600);
+  expect(played).toEqual([]);
+  // They are still on when somebody comes back.
+  tell('shelter:changed', { inside: false, powered: false });
+  run(600);
+  tell('shelter:changed', { inside: true, powered: true });
+  run(200);
+  expect(played).toEqual([]);
+});
+
 it('tells of something great as it answers it, and even when there is no music', () => {
   const { state, played, marvels, run, music } = journey();
   run(60);
