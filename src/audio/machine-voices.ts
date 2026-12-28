@@ -157,6 +157,8 @@ export class MachineVoices implements GameSystem, SoundLayer {
   /** How many rooms each home had when it was last heard, and when that changed. */
   private readonly rooms = new Map<number, { count: number; since: number }>();
   private taped = 0;
+  /** The player's own songs, which go on for as long as they like. */
+  private own = false;
 
   constructor(
     private readonly machines: () => readonly Machine[],
@@ -175,6 +177,9 @@ export class MachineVoices implements GameSystem, SoundLayer {
         for (const [key] of this.running) this.stop(key, 0.1);
         this.rooms.clear();
         this.taped = 0;
+      }),
+      services.bus.on('music:own', ({ playing }) => {
+        this.own = playing;
       }),
       services.bus.on('audio:cue', ({ cue }) => {
         if (cue.startsWith('tape_')) this.taped = cue === 'tape_stop' ? 0 : TAPE;
@@ -319,7 +324,8 @@ export class MachineVoices implements GameSystem, SoundLayer {
       const edge = Math.min(1, (REACH - away) / 5);
       // A high hum carries more than a low one that is as strong.
       const behind = loop.quiet
-        ? (this.swell(machine, now) * (this.taped ? UNDER_TAPE : 1)) / Math.sqrt(voice.pace)
+        ? (this.swell(machine, now) * (this.taped || this.own ? UNDER_TAPE : 1)) /
+          Math.sqrt(voice.pace)
         : 1;
       voice.gain.gain.setTargetAtTime(
         loop.gain * Math.min(1, 0.35 + 0.65 * machine.level) * edge * behind,

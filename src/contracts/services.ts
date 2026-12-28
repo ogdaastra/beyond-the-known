@@ -759,6 +759,8 @@ export interface SurvivalService {
   readonly water: number;
   /** What it feels like where the player is, in degrees Celsius. */
   readonly temperature: number;
+  /** How well they have slept, from 0 to 1 after the best of beds. It is 0 again once that wears off. */
+  readonly fresh?: number;
   /** Metres of water that the suit is made for. */
   readonly rated: number;
   /** The worst thing happening now, or null. */

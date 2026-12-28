@@ -183,6 +183,53 @@ describe('Rapier fixed world', () => {
     if (Math.atan(rise) < desc.maxSlope) expect(body.position[1]).toBeGreaterThan(0.5);
     else expect(body.position[0]).toBeLessThan(1.2);
   });
+  it('never stops a runner on the seams of flat land, and still stops them at a bank', () => {
+    let seed = 7;
+    const off = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 2.4;
+    const [vertices, indices]: [number[], number[]] = [[], []];
+    const row = 25;
+    for (let i = 0; i < row * row; i++) {
+      const [x, z] = [((i % row) - 12) * 4, (Math.floor(i / row) - 12) * 4];
+      vertices.push(x + off(), 24, z + off());
+      if (i % row === row - 1 || i >= row * (row - 1)) continue;
+      indices.push(i, i + row, i + 1, i + 1, i + row, i + row + 1);
+    }
+    physics.addCollider({
+      group: 'terrain',
+      position: [0, 0, 0],
+      shape: {
+        kind: 'trimesh',
+        vertices: new Float32Array(vertices),
+        indices: new Uint32Array(indices),
+      },
+    });
+    let stops = 0;
+    for (let way = 0; way < 30; way++) {
+      const body = physics.createCharacter({ ...desc, position: [0, 24.05, 0] });
+      const step: Vec3 = [Math.sin(way) * 0.1, -0.005, Math.cos(way) * 0.1];
+      for (let i = 0; i < 300; i++) {
+        const { applied } = body.move(step);
+        if (Math.hypot(applied[0], applied[2]) < 0.05) stops++;
+      }
+      body.dispose();
+    }
+    expect(stops).toBe(0);
+
+    // One in one is the steepest that they walk up, and this is a little more.
+    const lean = (50 * Math.PI) / 180;
+    physics.addCollider({
+      group: 'static',
+      position: [0, 24, 5],
+      shape: { kind: 'box', halfExtents: [3, 0.1, 5] },
+      rotation: [-Math.sin(lean / 2), 0, 0, Math.cos(lean / 2)],
+    });
+    for (const pace of [0.02, 0.056, 0.1]) {
+      const body = physics.createCharacter({ ...desc, position: [0, 24.05, 0] });
+      for (let i = 0; i < 600; i++) body.move([0, -0.005, pace]);
+      expect(body.position[1]).toBeLessThan(24.4);
+      body.dispose();
+    }
+  });
   it('snaps down a short drop but goes airborne over a ledge', () => {
     box([0, -1, 0], [1, 1, 3]);
     box([2, -1.16, 0], [1, 1, 3]);

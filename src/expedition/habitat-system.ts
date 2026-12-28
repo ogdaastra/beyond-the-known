@@ -38,6 +38,8 @@ import { HabitatPaint, HomeView, type Glow } from './habitat-view';
 import type { Glazing } from './window-self';
 import type { Menagerie } from './home-figures';
 import { panesOf } from './home-panes';
+import type { OwnSongs } from './own-songs';
+import { breathSeconds } from './held-breath';
 import { HomeLife, restMinutes, type Spot } from './home-life';
 import type { Chair } from './seat';
 import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
@@ -142,6 +144,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
   nights: Nights | null = null;
   /** What hangs outside and rings, once there is something to move it. */
   chimes: { swing(piece: Piece): Swinging | null; brush(piece: Piece): void } | null = null;
+  /** The music that the player brought along. */
+  songs: OwnSongs | null = null;
   /** How somebody sits down. */
   seat: { take(chair: Chair): boolean } | null = null;
   /** How somebody rinses their suit with the hand shower in an airlock. */
@@ -213,6 +217,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
         this.sit(home, piece, spot);
       },
       menagerie: () => this.paint.menagerie,
+      songs: () => this.songs,
       startle: (home) => {
         this.standing.get(home)?.view.startle();
       },
@@ -1085,13 +1090,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
       const good = lit && !sitting ? minutes : 0;
       if (sitting) survival.sit(seconds, lit);
       else survival.rest(seconds, lit);
-      if (good) survival.rested = Math.max(survival.rested, good * 60);
+      if (good) survival.refresh(good);
       const tell = () => {
         if (sitting)
           this.notify(warm() ? 'A few minutes well spent.' : 'A few minutes, in the cold.');
         else if (good)
           this.notify(
-            `You slept well. For ${String(good)} minutes the cold bites less and you mend sooner.`,
+            `You slept well. For ${String(Math.ceil(survival.rested / 60))} minutes you can hold your breath for ${String(breathSeconds(survival.fresh))} seconds, a scare wears off sooner, the cold bites less and you mend faster.`,
           );
         else
           this.notify(

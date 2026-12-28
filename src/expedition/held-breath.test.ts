@@ -1,14 +1,14 @@
 import { beforeEach, expect, it } from 'vitest';
 import type { GameEventMap, GameServices } from '../contracts';
 import { TypedEventBus } from '../core';
-import { HeldBreath, LONGEST } from './held-breath';
+import { breathSeconds, HeldBreath, LONGEST } from './held-breath';
 
 const STEP = 1 / 30;
 let bus: TypedEventBus;
 let chest: HeldBreath;
 let played: string[] = [];
 let news: GameEventMap['player:breath-held'][] = [];
-const about = { free: true, pace: 0, fear: 0, down: false, condition: 1 };
+const about = { free: true, pace: 0, fear: 0, down: false, condition: 1, fresh: 0 };
 
 /** Seconds that pass, or fewer if they breathe again before that. */
 const wait = (seconds: number, down: boolean): number => {
@@ -25,7 +25,7 @@ const heard = (name: string) => played.filter((cue) => cue.replace(/_on$/, '') =
 
 beforeEach(() => {
   bus = new TypedEventBus<GameEventMap>();
-  Object.assign(about, { free: true, pace: 0, fear: 0, down: false, condition: 1 });
+  Object.assign(about, { free: true, pace: 0, fear: 0, down: false, condition: 1, fresh: 0 });
   played = [];
   news = [];
   chest = new HeldBreath({
@@ -59,6 +59,23 @@ it('is quiet for as long as the key is held, and lets go with it', () => {
   ]);
   // Nobody hears a breath that was let go of in time.
   expect(chest.gasp).toBe(0);
+});
+
+it('lasts longer after a good night, and takes as much longer to come back', () => {
+  const round = (fresh: number) => {
+    about.fresh = fresh;
+    const held = wait(60, true);
+    let back = 0;
+    about.down = false;
+    for (; chest.used > 0; back += STEP) chest.update(STEP);
+    return { held, back };
+  };
+  const [tired, best] = [round(0), round(1)];
+  expect(best.held).toBeCloseTo(breathSeconds(1), 0);
+  expect(best.held / tired.held).toBeCloseTo(1.5, 1);
+  // Otherwise a tank of air would last longer too.
+  expect(best.held / best.back).toBeCloseTo(tired.held / tired.back, 1);
+  expect(breathSeconds(0)).toBe(LONGEST);
 });
 
 it('gets harder, and ends in a gasp for whoever does not stop', () => {

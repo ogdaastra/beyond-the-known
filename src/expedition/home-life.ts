@@ -7,7 +7,10 @@ import { FigurePage, shownBy, type Menagerie } from './home-figures';
 import type { Lap } from './seat';
 import type { OpenBench } from './bench-menu';
 import { minutes } from './minutes';
-import { TapePlayer } from './tapes';
+import type { OwnSongs } from './own-songs';
+import { TapePage } from './tape-page';
+import { TAPE_NAMES, TapePlayer } from './tapes';
+import { BEST_NIGHT } from './survival';
 
 /** What the fish eat, and what is scraped off the glass while they do. */
 const FEED: readonly ItemAmount[] = [{ item: 'itm_ribbon_weed', count: 2 }];
@@ -20,11 +23,13 @@ export const FLOWERS = 5;
 const WATERED_SECONDS = 300;
 /** The colours a floor lamp can shine in. The last of them is off. */
 export const lampColours = [0xffc47a, 0xfff0dc, 0x8fe8dc, 0xff9a94, 0x000000] as const;
+/** Metres from the foot of a tape player to where it is heard from. */
+const TAPE_HIGH = 1.1;
 const lampNames = ['Warm light', 'Clear light', 'Sea light', 'Dusk light', 'Off'] as const;
 
 /** Whole minutes that a sleep in a home this comfortable does somebody good. */
 export const restMinutes = (comfort: number): number =>
-  comfort < 3 ? 0 : Math.min(30, 4 + comfort);
+  comfort < 3 ? 0 : Math.min(BEST_NIGHT, 4 + comfort);
 
 /** Where the eyes of somebody who sits are, from the foot of what they sit on. It faces +X. */
 export interface Spot {
@@ -66,6 +71,8 @@ export interface Household {
   wait(home: Home, piece: Piece, seconds: number): void;
   sit(home: Home, piece: Piece, spot: Spot): void;
   menagerie(): Menagerie | null;
+  /** The music that the player brought along, if there is anything to play it. */
+  songs(): OwnSongs | null;
   startle(home: Home): void;
   /** Something looks different now. Draw it again, and write it down. */
   altered(home: Home): void;
@@ -111,7 +118,7 @@ export class HomeLife {
       case 'hearth':
         return 'Warm your hands';
       case 'tape':
-        return this.tapes.label(house.now());
+        return this.heard(name);
       case 'pot':
         if ((piece.style ?? 0) >= FLOWERS) return `${name} · in flower`;
         return house.left(home, piece) > 0 ? `${name} · growing` : 'Water the plant';
@@ -192,7 +199,7 @@ export class HomeLife {
         house.notify('Warm right through the gloves. Nothing in it is burning.');
         return true;
       case 'tape':
-        house.cue(this.tapes.press(house.now()), at);
+        this.listen(home, piece, at);
         return true;
       case 'pot':
         this.water(home, piece, at);
@@ -246,6 +253,47 @@ export class HomeLife {
       fresh?.id,
     );
     house.open(this.bench(home, { name: 'Laboratory', verb: 'Study', page }), 'make');
+  }
+
+  /** What the tape player has on, after its name. */
+  private heard(name: string): string {
+    const tape = this.tapes.on(this.house.now());
+    const on = tape === null ? this.house.songs()?.playing?.name : TAPE_NAMES[tape - 1];
+    return on ? `${name} · ${on}` : name;
+  }
+
+  private listen(home: Home, piece: Piece, at: Vec3): void {
+    const { house, kit, tapes } = this;
+    const { habitats } = kit;
+    const { name, tint } = habitats.module(piece.module);
+    const songs = house.songs();
+    const lit = () => house.lit(home);
+    const page = new TapePage(
+      {
+        tape: () => tapes.on(house.now()),
+        putTape: (tape) => {
+          // Whatever song was on makes way when it hears of this.
+          house.cue(tapes.put(house.now(), tape), at);
+        },
+        putSong: (song) => {
+          if (tapes.playing(house.now())) house.cue(tapes.stop(), at);
+          void songs?.play(song, () => {
+            if (!habitats.homes.includes(home) || !home.pieces.includes(piece) || !lit())
+              return null;
+            const { x, y, z } = habitats.pose(home, piece);
+            return home.toWorld(x, y + TAPE_HIGH, z);
+          });
+        },
+        stop: () => {
+          songs?.stop();
+          house.cue(tapes.stop(), at);
+        },
+        lit,
+      },
+      songs,
+      tint,
+    );
+    house.open(this.bench(home, { name, verb: 'Play', page }), 'make');
   }
 
   private feed(home: Home, piece: Piece, at: Vec3): void {
