@@ -22,7 +22,7 @@ import {
   type Object3D,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import type { Handles } from '../contracts';
+import type { Cast, Handles, Rider } from '../contracts';
 import {
   CORE,
   FITTINGS,
@@ -38,8 +38,6 @@ import { HorizonScreen, type HorizonReadings } from './horizon-screen';
 import { HorizonWash, HorizonWet, noise, type Seen } from './horizon-wash';
 import { fixture, footholds, handhold } from './handholds';
 import { throttleKnobs } from './horizon-rooms';
-import { Pilot } from './pilot';
-import { PilotShape } from './pilot-figure';
 
 /** Room for a relief of the sea bed in the tray of the chart table: metres along her, and across. */
 export const CHART = [1.07, 1.05] as const;
@@ -443,13 +441,9 @@ export class HorizonPaint {
   readonly dash = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
   readonly link = new TorusGeometry(0.095, 0.027, 6, 12).scale(1.62, 1, 1);
   /** Whoever has the wheel. */
-  readonly pilot: PilotShape;
-  constructor(wears?: () => string | undefined) {
-    this.pilot = new PilotShape(wears);
-  }
+  constructor(readonly cast: Cast | null = null) {}
   dispose(): void {
     for (const one of [this.cloth, this.iron, this.blank, this.dash, this.link]) one.dispose();
-    this.pilot.dispose();
     this.screen.dispose();
   }
 }
@@ -644,7 +638,7 @@ export class HorizonView {
   private outer: SkinnedMesh | null = null;
   private faces: Mesh | null = null;
   private relief: Mesh | null = null;
-  private readonly pilot: Pilot;
+  private readonly pilot: Rider | null;
   private readonly chain: InstancedMesh;
   private readonly wash: HorizonWash;
   private readonly damp: HorizonWet;
@@ -697,7 +691,7 @@ export class HorizonView {
     root.name = 'horizon';
     room.name = 'horizon-rooms';
     root.add(room);
-    this.pilot = new Pilot(root, paint.cloth, paint.pilot);
+    this.pilot = paint.cast?.(root, paint.cloth) ?? null;
     this.chain = new InstancedMesh(paint.link, paint.iron, LINKS);
     this.chain.visible = false;
     this.chain.frustumCulled = false;
@@ -930,12 +924,12 @@ export class HorizonView {
   private steered(dt: number, { driven, inside, far, still, gaze }: HorizonFrame): void {
     const { handles, pilot } = this;
     if (!driven || !handles || inside || far > 260 || !this.stages) {
-      pilot.leave();
+      pilot?.leave();
       return;
     }
     const { x, z } = this.hanging.heavy;
     const [aside, ahead] = still ? [0, 0] : [x.value * -0.5, z.value * 0.5];
-    pilot.sit(dt, handles, aside, ahead, gaze);
+    pilot?.sit(dt, handles, aside, ahead, gaze);
   }
 
   /** All the light there is, inside and on her skin. */
@@ -1380,7 +1374,7 @@ export class HorizonView {
   dispose(): void {
     this.wash.dispose();
     this.damp.dispose();
-    this.pilot.dispose();
+    this.pilot?.dispose();
     this.render.remove(this.root);
     this.root.clear();
     this.room.clear();

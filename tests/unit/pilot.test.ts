@@ -1,4 +1,5 @@
 import {
+  Matrix4,
   Mesh,
   Quaternion,
   Ray,
@@ -8,10 +9,15 @@ import {
   type SkinnedMesh,
 } from 'three';
 import { afterAll, expect, it } from 'vitest';
-import { suitLook } from '../../src/contracts';
+import { HEAD } from '../../src/contracts';
+import { FACE, headgear } from '../../src/expedition/headgear';
 import { mantaParts, releaseManta, SEAT } from '../../src/expedition/manta-model';
 import { MantaPaint, MantaView, type HullFrame } from '../../src/expedition/manta-view';
-import { BONE_COUNT, boneOf, FACE, pilotFigure } from '../../src/expedition/pilot-figure';
+import { castFrom } from '../../src/player/figure/rider';
+import { armOf, legOf, SHIN, THIGH } from '../../src/player/figure/shape';
+import { Wardrobe } from '../../src/player/figure/wardrobe';
+import { railIn } from '../../src/player/pose';
+import { FORE, FOREARM, HAND, PALM, UPPER, UPPER_ARM } from '../../src/player/arm-model';
 
 afterAll(releaseManta);
 
@@ -19,7 +25,7 @@ const frame: HullFrame = {
   ...{ lit: true, load: 1, forward: 0, right: 0, rise: 0, turning: 0, lifting: 0, speed: 7 },
   ...{ beat: 0, carried: 0, pilot: true, still: false, lamps: null },
 };
-const paint = new MantaPaint();
+const paint = new MantaPaint(castFrom(new Wardrobe(headgear, () => undefined)));
 function flown() {
   const view = new MantaView({ add: () => undefined, remove: () => undefined }, paint);
   // Somewhere out at sea, on another course and with a list.
@@ -30,8 +36,7 @@ function flown() {
     for (let i = 0; i < 90; i++) view.update(1 / 60, { ...frame, ...change });
     view.root.updateMatrixWorld(true);
   };
-  const bone = (...which: Parameters<typeof boneOf>) =>
-    pilot.skeleton.bones[boneOf(...which)] as Object3D;
+  const bone = (i: number) => pilot.skeleton.bones[i] as Object3D;
   return { view, pilot, steer, bone };
 }
 const at = (object: Object3D, point: Vector3 = new Vector3()) => object.localToWorld(point.clone());
@@ -48,17 +53,22 @@ it('keeps both hands of whoever flies a Manta on its columns, wherever those are
     for (const side of [-1, 1] as const) {
       const column = columns.find(({ position }) => Math.sign(position.x) === side);
       if (!column) throw new Error('No column');
-      // The middle of the handle.
+      // The middle of the handle, and of what the hand is closed round.
       const handle = at(column, new Vector3(0, 0.142, 0.005));
-      expect(at(bone('hand', side)).distanceTo(handle)).toBeLessThan(1e-3);
-      // No arm is drawn out to get there, and the elbow is one place for both halves of it.
-      for (const part of ['upper', 'fore', 'thigh', 'shin'] as const)
-        expect(bone(part, side).scale.y).toBeLessThan(1.02);
-      expect(
-        at(bone('upper', side), new Vector3(0, 0.29, 0)).distanceTo(at(bone('fore', side))),
-      ).toBeLessThan(0.01);
+      const palm = bone(armOf(side < 0 ? 0 : 1) + HAND).matrixWorld.clone();
+      palm.multiply(new Matrix4().makeTranslation(0, 0, -PALM));
+      const held = new Vector3().setFromMatrixPosition(railIn(palm, side));
+      expect(held.distanceTo(handle)).toBeLessThan(1e-3);
+      // No limb is drawn out to get there: both halves of it are as long as they are.
+      const i = side < 0 ? 0 : 1;
+      const [arm, leg] = [armOf(i), legOf(i)];
+      const far = (a: number, b: number) => at(bone(a)).distanceTo(at(bone(b)));
+      expect(far(arm + UPPER_ARM, arm + FOREARM)).toBeLessThan(UPPER * 1.02);
+      expect(far(arm + FOREARM, arm + HAND)).toBeLessThan(FORE * 1.02);
+      expect(far(leg, leg + 1)).toBeCloseTo(THIGH, 3);
+      expect(far(leg + 1, leg + 2)).toBeCloseTo(SHIN, 3);
     }
-    places.push(bone('hand', 1).position.clone());
+    places.push(view.root.worldToLocal(at(bone(armOf(1) + HAND))));
   }
   expect(places[1]?.distanceTo(places[0] ?? new Vector3())).toBeGreaterThan(0.02);
   view.dispose();
@@ -66,7 +76,7 @@ it('keeps both hands of whoever flies a Manta on its columns, wherever those are
 
 it('turns their head to where they look, and no further than a neck goes', () => {
   const { view, steer, bone } = flown();
-  const ahead = () => new Vector3(0, 0, -1).applyQuaternion(bone('head').quaternion);
+  const ahead = () => new Vector3(0, 0, -1).applyQuaternion(bone(HEAD).quaternion);
   const gaze = (yaw: number) =>
     view.root.quaternion
       .clone()
@@ -78,7 +88,7 @@ it('turns their head to where they look, and no further than a neck goes', () =>
   steer({ gaze: gaze(3) });
   expect(Math.atan2(-ahead().x, -ahead().z)).toBeLessThan(1.2);
   // Their mask stays where the pilot's own eyes are.
-  const eyes = bone('head').localToWorld(new Vector3());
+  const eyes = bone(HEAD).localToWorld(new Vector3());
   expect(eyes.distanceTo(at(view.root, new Vector3(...SEAT)))).toBeLessThan(FACE / 2);
   view.dispose();
 });
@@ -121,15 +131,4 @@ it('leaves the line from the camera behind it to the head and shoulders free', (
     [-0.17, -0.28],
   ] as const)
     expect(blocked([x, y, 0.1]), `${String(x)}, ${String(y)}`).toBe(false);
-});
-
-it('hangs every corner of every suit on one bone', () => {
-  for (const suit of [null, 'itm_pressure_suit']) {
-    const figure = pilotFigure(suitLook(suit));
-    const bones = figure.getAttribute('skinIndex');
-    expect(bones.count).toBe(figure.getAttribute('position').count);
-    const used = new Set(Array.from({ length: bones.count }, (_, i) => bones.getX(i)));
-    expect(used.size).toBe(BONE_COUNT);
-    figure.dispose();
-  }
 });

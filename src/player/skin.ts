@@ -146,8 +146,19 @@ export class Skin {
   private readonly colour = new Color();
   private readonly point = new Vector3();
 
-  /** `side` is -1 for the left, which is how everything is written, and 1 for the right. */
-  constructor(private readonly side: -1 | 1) {}
+  /**
+   * `side` is -1 for the left, which is how everything is written, and 1 for the right. `fine` is
+   * the share of their faces that hard pieces and raised lines keep, for a suit seen from afar.
+   */
+  constructor(
+    private readonly side: -1 | 1,
+    private readonly fine = 1,
+  ) {}
+
+  /** So many faces along a piece, or what is left of them from afar. */
+  private many(faces: number): number {
+    return Math.max(Math.min(2, faces), Math.round(faces * this.fine));
+  }
 
   private vertex(
     place: Matrix4,
@@ -342,7 +353,7 @@ export class Skin {
       on.at(z, mid + y * reach, up * high(x, y) - (up ? 0 : 1), point);
       return this.vertex(on.place, point.x, point.y, point.z, colour, on.hold(z), weld);
     };
-    const [rows, columns] = faces;
+    const [rows, columns] = [this.many(faces[0]), this.many(faces[1])];
     const top: number[][] = [];
     for (let i = 0; i <= rows; i++) {
       const s = ((i / rows) * 2 - 1) * inner[0];
@@ -388,7 +399,8 @@ export class Skin {
   }
 
   /** A raised line over a limb, round on top. */
-  cord(on: Surface, { path, steps, wide, high, tint, tapered, blade }: Cord): void {
+  cord(on: Surface, { path, steps: most, wide, high, tint, tapered, blade }: Cord): void {
+    const steps = this.many(most);
     const section = blade ? sharp : rounded;
     const shade = typeof tint === 'number' ? () => tint : tint;
     const [at, before, after] = [new Vector3(), new Vector3(), new Vector3()];

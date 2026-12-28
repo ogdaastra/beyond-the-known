@@ -1,7 +1,6 @@
 import { BoxGeometry, Matrix4, PlaneGeometry, Quaternion, Sphere, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { expect, it } from 'vitest';
-import { pilotFigure } from '../../src/expedition/pilot-figure';
 import { ModelShop } from '../../src/expedition/habitat-models';
 import { Cells } from '../../src/expedition/window-cells';
 import { clarity, mirrorIn, panesOf, shows, type Pane } from '../../src/expedition/window-panes';
@@ -115,19 +114,6 @@ it('finds the rail again that a hand has closed on', () => {
       expect(back.elements[i]).toBeCloseTo(n, 5);
     });
   }
-});
-
-it('has a face where the mask was', () => {
-  const [masked, bare] = [pilotFigure(), pilotFigure(undefined, true)];
-  expect(bare.getAttribute('position').count).not.toBe(masked.getAttribute('position').count);
-  bare.computeBoundingBox();
-  expect(bare.boundingBox?.min.z).toBeGreaterThan(-0.6);
-  // It is as even as a face, and every bit of it hangs on a bone and has a side that it faces.
-  const count = bare.getAttribute('position').count;
-  for (const name of ['normal', 'color', 'skinIndex', 'skinWeight'])
-    expect(bare.getAttribute(name).count).toBe(count);
-  for (const name of ['position', 'normal', 'color'])
-    expect(bare.getAttribute(name).array.every(Number.isFinite)).toBe(true);
 });
 
 it('closes in only when somebody is really afraid', () => {

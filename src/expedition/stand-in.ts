@@ -9,12 +9,11 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
-import type { GameServices, Vec3 } from '../contracts';
+import type { Cast, GameServices, Rider, Vec3 } from '../contracts';
 import { Bubbles } from './bubbles';
-import { Pilot } from './pilot';
-import { PilotShape } from './pilot-figure';
 
 const { cos, PI, sin } = Math;
+const UP = new Vector3(0, 1, 0);
 
 /** How somebody hangs in the water. */
 export interface Posture {
@@ -72,8 +71,8 @@ export class StandIn {
   private readonly soles = [new Object3D(), new Object3D()] as const;
   private readonly cloth = new MeshStandardMaterial({ vertexColors: true, roughness: 0.62 });
   private readonly rubber = new MeshStandardMaterial({ color: 0x11151a, roughness: 0.5, side: 2 });
-  private readonly shapes: readonly [PilotShape, PilotShape];
-  private readonly pilots: readonly [Pilot, Pilot];
+  /** In somebody's suit, and in the player's own. */
+  private readonly pilots: readonly Rider[];
   private readonly fin = blade();
   private readonly air: Bubbles;
   private readonly turn = new Quaternion();
@@ -86,7 +85,7 @@ export class StandIn {
 
   constructor(
     private readonly render: GameServices['render'],
-    wears: () => string | undefined,
+    cast?: Cast,
   ) {
     this.root.name = 'stand-in';
     this.root.visible = false;
@@ -97,11 +96,7 @@ export class StandIn {
       mesh.frustumCulled = false;
       sole.add(mesh);
     }
-    this.shapes = [new PilotShape(), new PilotShape(wears)];
-    this.pilots = [
-      new Pilot(this.seat, this.cloth, this.shapes[0]),
-      new Pilot(this.seat, this.cloth, this.shapes[1]),
-    ];
+    this.pilots = cast ? [cast(this.seat, this.cloth, true), cast(this.seat, this.cloth)] : [];
     for (const { mesh } of this.pilots) mesh.frustumCulled = false;
     render.add(this.root, 'world');
     this.air = new Bubbles(render, 90, 'stand-in-air');
@@ -129,7 +124,10 @@ export class StandIn {
       const wave = sin(kick * 0.5 + i) * 0.03;
       if (light && limp < 0.5) {
         grip.position.set(0.17, -0.3, -0.06).addScaledVector(way, 0.4);
-        grip.quaternion.setFromUnitVectors(this.push.set(0, 1, 0), way);
+        grip.quaternion.setFromUnitVectors(
+          UP,
+          this.push.copy(way).addScaledVector(UP, 0.8).normalize(),
+        );
         lamp[0] = grip.position.x + way.x * 0.12;
         lamp[1] = grip.position.y + way.y * 0.12;
         lamp[2] = grip.position.z + way.z * 0.12;
@@ -145,10 +143,10 @@ export class StandIn {
       const beat = kick + (how.stiff ? 0 : i * PI);
       const swing = kicking * sin(beat);
       const late = kicking * cos(beat);
-      const back = 0.46 - 0.3 * limp;
+      const back = 0.36 - 0.2 * limp;
       sole.position.set(
         side * (0.12 + 0.03 * limp),
-        -1.76 + 0.05 * Math.abs(swing),
+        -1.56 + 0.05 * Math.abs(swing),
         back + 0.24 * swing + 0.03 * i,
       );
       // Toes down, and the blade follows a little late.
@@ -158,9 +156,12 @@ export class StandIn {
     }
     const [other, own] = pilots;
     const [now, not] = same ? [own, other] : [other, own];
-    not.leave();
+    not?.leave();
     const handles = { seat, grips, soles };
-    now.sit(dt, handles, 0.03, 0.05 + 0.12 * limp, null);
+    now?.sit(dt, handles, 0.03, 0.05 + 0.12 * limp, null, {
+      afloat: true,
+      open: [true, limp >= 0.5],
+    });
     if (how.bubbles) {
       seat.localToWorld(spot.set(0, -0.12, -0.13));
       for (let i = 0; i < how.bubbles; i++) {
@@ -183,7 +184,6 @@ export class StandIn {
   dispose(): void {
     this.render.remove(this.root);
     for (const pilot of this.pilots) pilot.dispose();
-    for (const shape of this.shapes) shape.dispose();
     this.fin.dispose();
     this.cloth.dispose();
     this.rubber.dispose();

@@ -13,8 +13,7 @@ import {
   type Texture,
 } from 'three';
 import headUrl from '../../assets/models/diver-head.glb?url';
-import type { AssetLease, RenderAssets } from '../contracts';
-import { boneOf } from './pilot-figure';
+import { neckHold, type AssetLease, type RenderAssets } from '../contracts';
 import type { InPane } from './window-glass';
 
 /** Metres that a whole number in the file stands for: of a place, and of how far a lid moves. */
@@ -22,8 +21,6 @@ const REACH = 0.25;
 const LID = 0.02;
 /** The most light that its corners tell of. */
 const LOOK = 1.6;
-/** Metres under their eyes between which the neck goes over from the head to the body. */
-const NECK = [0.12, 0.17] as const;
 /** From between their eyes, with the hair. */
 export const HEAD = new Sphere(new Vector3(0, -0.03, 0.08), 0.21);
 
@@ -66,9 +63,10 @@ function hang(geometry: BufferGeometry): void {
   const bones = new Uint16Array(place.count * 4);
   const shares = new Float32Array(place.count * 4);
   for (let i = 0; i < place.count; i++) {
-    const body = MathUtils.smoothstep(-place.getY(i) * REACH, ...NECK);
-    bones.set([boneOf('head'), boneOf('body')], i * 4);
-    shares.set([1 - body, body], i * 4);
+    for (const [k, [bone, share]] of neckHold(place.getY(i) * REACH).entries()) {
+      bones[i * 4 + k] = bone;
+      shares[i * 4 + k] = share;
+    }
   }
   geometry.setAttribute('skinIndex', new BufferAttribute(bones, 4));
   geometry.setAttribute('skinWeight', new BufferAttribute(shares, 4));

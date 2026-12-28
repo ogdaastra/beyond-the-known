@@ -317,37 +317,38 @@ const panelHalf = (z: number) => {
   return reach(z) * Math.sqrt(1 - (1 - t) ** 2);
 };
 
-/** How far apart the corners of the skin are. */
-const CELL = 3.5;
+/** How far apart the corners of the skin are, for whoever looks at their own hand. */
+const CLOSE = 3.5;
 /** Along the hand: close together in the fingers, and wider towards the wrist, which is smooth. */
-function* rows(from: number, to: number): Generator<number> {
-  for (let z = from; z < to; z += z < -45 ? CELL : z < 20 ? 4.6 : 8) yield z;
+function* rows(from: number, to: number, cell: number): Generator<number> {
+  const wide = cell / CLOSE;
+  for (let z = from; z < to; z += z < -45 ? cell : (z < 20 ? 4.6 : 8) * wide) yield z;
   yield to;
 }
 
 /** Draw the skin where the flesh ends: one corner in every cube that it goes through. */
-function draw(flesh: Flesh): Drawn {
+function draw(flesh: Flesh, cell: number): Drawn {
   const low = [-34, -58, -160] as const;
-  const along = [...rows(low[2], flesh.bones.cuff)];
+  const along = [...rows(low[2], flesh.bones.cuff, cell)];
   const size = [
-    Math.ceil((66 - low[0]) / CELL),
-    Math.ceil((98 - low[1]) / CELL),
+    Math.ceil((66 - low[0]) / cell),
+    Math.ceil((98 - low[1]) / cell),
     along.length - 1,
   ] as const;
   const [nx, ny, nz] = [size[0] + 1, size[1] + 1, size[2] + 1];
   const index = (i: number, j: number, k: number) => i + nx * (j + ny * k);
   const place = (axis: 0 | 1 | 2, n: number) =>
-    axis === 2 ? (along[n] ?? 0) : low[axis] + n * CELL;
+    axis === 2 ? (along[n] ?? 0) : low[axis] + n * cell;
   const field = new Float32Array(nx * ny * nz).fill(99);
   // First in large blocks, to leave out whatever is far from the skin.
   const block = 4;
   for (let k = 0; k < nz; k += block)
     for (let j = 0; j < ny; j += block)
       for (let i = 0; i < nx; i += block) {
-        const half = ((block - 1) / 2) * CELL;
+        const half = ((block - 1) / 2) * cell;
         const [z0, z1] = [place(2, k), place(2, Math.min(size[2], k + block - 1))];
         const far = flesh.at(place(0, i) + half, place(1, j) + half, (z0 + z1) / 2);
-        const skip = Math.abs(far) > (half + CELL + (z1 - z0) / 2) * 1.2;
+        const skip = Math.abs(far) > (half + cell + (z1 - z0) / 2) * 1.2;
         for (let c = k; c < Math.min(nz, k + block); c++)
           for (let b = j; b < Math.min(ny, j + block); b++)
             for (let a = i; a < Math.min(nx, i + block); a++)
@@ -383,8 +384,8 @@ function draw(flesh: Flesh): Drawn {
         cells[index(i, j, k)] = points.length;
         points.push(
           new Vector3(
-            place(0, i) + at.x * CELL,
-            place(1, j) + at.y * CELL,
+            place(0, i) + at.x * cell,
+            place(1, j) + at.y * cell,
             place(2, k) + at.z * (place(2, k + 1) - place(2, k)),
           ),
         );
@@ -406,17 +407,17 @@ function draw(flesh: Flesh): Drawn {
         ];
     for (const [x, y, z] of two) triangles.push(turned ? [x, z, y] : [x, y, z]);
   };
-  const cell = (i: number, j: number, k: number) => cells[index(i, j, k)] ?? -1;
+  const at = (i: number, j: number, k: number) => cells[index(i, j, k)] ?? -1;
   for (let k = 1; k < size[2]; k++)
     for (let j = 1; j < size[1]; j++)
       for (let i = 1; i < size[0]; i++) {
         const a = value(i, j, k) < 0;
         if (a !== value(i + 1, j, k) < 0)
-          quad(cell(i, j - 1, k - 1), cell(i, j, k - 1), cell(i, j, k), cell(i, j - 1, k), !a);
+          quad(at(i, j - 1, k - 1), at(i, j, k - 1), at(i, j, k), at(i, j - 1, k), !a);
         if (a !== value(i, j + 1, k) < 0)
-          quad(cell(i - 1, j, k - 1), cell(i - 1, j, k), cell(i, j, k), cell(i, j, k - 1), !a);
+          quad(at(i - 1, j, k - 1), at(i - 1, j, k), at(i, j, k), at(i, j, k - 1), !a);
         if (a !== value(i, j, k + 1) < 0)
-          quad(cell(i - 1, j - 1, k), cell(i, j - 1, k), cell(i, j, k), cell(i - 1, j, k), !a);
+          quad(at(i - 1, j - 1, k), at(i, j - 1, k), at(i, j, k), at(i - 1, j, k), !a);
       }
 
   // Even out the squares a little, and put every corner exactly on the skin.
@@ -543,15 +544,19 @@ export interface Glove {
   readonly fingers: readonly Surface[];
 }
 
-let made: { readonly flesh: Flesh; readonly mesh: Drawn } | null = null;
+const made = new Map<number, { readonly flesh: Flesh; readonly mesh: Drawn }>();
 
-/** Every hand has one shape, whatever the colours are, so it is only worked out once. */
-export function glove(skin: Skin, bones: Bones, look: SuitLook): Glove {
-  made ??= (() => {
+/**
+ * Every hand has one shape, whatever the colours are, so it is only worked out once. `cell` is how
+ * far apart its corners are, in millimetres: more for a hand that is only seen from some way off.
+ */
+export function glove(skin: Skin, bones: Bones, look: SuitLook, cell = CLOSE): Glove {
+  let one = made.get(cell);
+  if (!one) {
     const flesh = new Flesh(bones);
-    return { flesh, mesh: draw(flesh) };
-  })();
-  const { flesh, mesh } = made;
+    made.set(cell, (one = { flesh, mesh: draw(flesh, cell) }));
+  }
+  const { flesh, mesh } = one;
   skin.mesh(mesh, [look.neoprene, look.panel, look.rubber]);
 
   /** The point of the skin at that angle round a line. */
@@ -621,7 +626,7 @@ export function glove(skin: Skin, bones: Bones, look: SuitLook): Glove {
       const half = far > end ? reach(z) : reach(z) * Math.sin((far / end) * (Math.PI / 2));
       return [z, PANEL.middle + Math.sign(way) * half];
     },
-    ...{ steps: 60, wide: 1.5, high: 1.3, tint: look.pipe },
+    ...{ steps: cell > CLOSE ? 22 : 60, wide: 1.5, high: 1.3, tint: look.pipe },
   });
   return { hand, fingers };
 }
