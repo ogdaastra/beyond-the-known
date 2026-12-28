@@ -24,7 +24,7 @@ import {
   type RenderService,
   type Vec3,
 } from '../contracts';
-import { glareOf } from '../rendering/eyelids';
+import { glareOf } from '../core/glare';
 import { faceCorner, faceLight, Lids, OwnFace } from './own-face';
 
 /** Metres from their eyes to the glass, and to where their eyes seem to be behind it. */

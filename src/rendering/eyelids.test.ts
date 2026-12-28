@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { glareOf, wakes, winces } from './eyelids';
+import { glareOf } from '../core/glare';
+import { wakes, winces } from './eyelids';
 
 it('opens the eyes in two tries, and leaves them open', () => {
   expect(wakes(0)).toBe(0);
