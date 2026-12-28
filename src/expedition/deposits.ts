@@ -451,7 +451,7 @@ export class Deposits implements GameSystem {
     pings.visible = pings.frustumCulled = false;
     pings.renderOrder = 900;
     this.pings = pings;
-    render.add(pings, 'effects');
+    render.add(pings, 'signs');
     this.cleanup.push(
       bus.on('interaction:focus-changed', ({ target, verb }) => {
         const next = (target && this.nodes.get(target)) ?? null;
