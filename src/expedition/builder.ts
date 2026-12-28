@@ -46,7 +46,7 @@ import { horizonParts } from './horizon-model';
 import { KEEL, TOP } from './horizon-plan';
 import type { Inventory } from './inventory';
 import { mantaCabin, mantaParts } from './manta-model';
-import { striderParts } from './strider-model';
+import { striderParts, wholeStrider } from './strider-model';
 import './builder.css';
 
 const BUILD_SECONDS = 2.2;
@@ -152,10 +152,7 @@ const crafts: Readonly<Record<string, Craft>> = {
     plans: [mantaCabin, mantaParts],
   },
   strider: {
-    shell: () => {
-      const { whole, glass } = striderParts();
-      return { hull: whole, glass };
-    },
+    shell: () => ({ hull: wholeStrider(), glass: striderParts().glass }),
     foot: -0.6,
     top: 3.4,
     box: { up: 1.15, half: [1.5, 1.6, 2.6] },
