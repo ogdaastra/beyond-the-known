@@ -1799,6 +1799,7 @@ async function boot(): Promise<void> {
     const photoWall = (wall = new PhotoWall(uiRoot, kit, darkroom, interaction, {
       here: () => habitats?.here() ?? null,
       viewOf: (home) => habitats?.viewOf(home) ?? null,
+      locker: (target) => !!habitats?.isLocker(target),
       movement: () => player.movementMode,
       barred: () => !!vehicles?.piloted || !!cabs?.driven || trapped() || !!maker?.up,
       still,

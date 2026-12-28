@@ -1,5 +1,7 @@
 import { BoxGeometry, Matrix4, PlaneGeometry, Vector3 } from 'three';
 import { expect, it } from 'vitest';
+import { fittings } from './habitat-fittings';
+import { HANGING } from './photo-card';
 import { WallShape, type Panel } from './wall-shape';
 
 const CARD = [0.4, 0.3] as const;
@@ -62,4 +64,49 @@ it('notices when the wall behind a card is gone', () => {
   expect(shape.holds(place)).toBe(false);
   shape.gather([], place.at, 1);
   expect(shape.holds(place)).toBe(false);
+});
+
+/** The front of the lockers, from the middle of a room. */
+function lockers() {
+  const { cabin } = fittings.locker?.() ?? {};
+  if (!cabin) throw new Error('No lockers');
+  const shape = new WallShape();
+  const from = new Vector3(1.6, 1.62, 0);
+  shape.gather([{ geometry: cabin, matrix: new Matrix4() }], from, 4);
+  return (y: number, z: number, aside = 0.42) =>
+    shape.fit(
+      from,
+      new Vector3(0.215, y, z).sub(from).normalize(),
+      2.9,
+      [HANGING.wide, HANGING.high],
+      aside,
+      new Vector3(1, 0, 0),
+    );
+}
+
+it('hangs a card on the door of a locker', () => {
+  const place = lockers()(1.66, 0, 0);
+  expect(place?.out.x).toBeCloseTo(1);
+  expect(place?.at.x).toBeGreaterThan(0.215);
+  expect(place?.at.x).toBeLessThan(0.24);
+});
+
+it('goes beside the handles of a locker, and never through one', () => {
+  const fit = lockers();
+  for (const [y, z] of [
+    [1.24, 0.15],
+    [1.3, 0],
+    [0.6, 0],
+    [0.6, 0.5],
+  ] as const) {
+    const at = fit(y, z)?.at;
+    expect(at, `${String(y)}, ${String(z)}`).toBeDefined();
+    if (!at) continue;
+    for (const door of [-0.52, 0, 0.52]) {
+      const clear = (high: number, side: number) =>
+        Math.abs(at.y - high) > HANGING.high / 2 || Math.abs(at.z - side) > HANGING.wide / 2;
+      expect(clear(1.24, door + 0.15)).toBe(true);
+      expect(clear(0.6, door)).toBe(true);
+    }
+  }
 });

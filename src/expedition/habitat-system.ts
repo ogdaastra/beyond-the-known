@@ -916,6 +916,15 @@ export class HabitatSystem implements GameSystem, AirPocket {
     return null;
   }
 
+  /** Whether this is what a locker's shape is known as. */
+  isLocker(target: string): boolean {
+    for (const { at } of this.standing.values()) {
+      const piece = at.get(entityId(target))?.piece;
+      if (piece) return this.kit.habitats.module(piece.module).shape === 'locker';
+    }
+    return false;
+  }
+
   private work(
     services: GameServices,
     entry: Standing,

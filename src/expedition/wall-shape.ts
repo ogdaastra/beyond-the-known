@@ -5,6 +5,10 @@ export interface Place {
   readonly at: Vector3;
   readonly out: Vector3;
 }
+/** The same, and the point on the wall that the look met. */
+export interface Fit extends Place {
+  readonly met: Vector3;
+}
 /** Something that a room is drawn with, and where it stands in the frame of the home. */
 export interface Panel {
   readonly geometry: BufferGeometry;
@@ -13,12 +17,33 @@ export interface Panel {
 
 /** A wall may lean this much, as the sine of it, before it is a floor or a ceiling. */
 const LEANS = 0.36;
-/** Metres by which a corner may stand off the wall, or a rib stand out of it. */
+/** Metres by which a rib may stand out of the wall, or the middle of a card stand off it. */
 const UNEVEN = 0.026;
+/** Metres by which its edges may stand off, as they do over the gap beside the door of a locker. */
+const LOOSE = 0.05;
+/** An edge right over a gap is felt for this much further in, in metres. */
+const INSET = 0.03;
+/** Metres between the places that are tried round the look, where a card may go a little beside it. */
+const TRIES = 0.06;
 /** Metres in front of a wall from which its corners are felt for. */
 const FEEL = 0.14;
 /** Metres between the back of a card and the highest part of the wall under it. */
 const PROUD = 0.004;
+
+/** Steps to the side and up, the smallest first. */
+const triesOf = (aside: number): readonly (readonly [number, number])[] => {
+  const known = tries.get(aside);
+  if (known) return known;
+  const steps = Math.floor(aside / TRIES);
+  const all: [number, number][] = [];
+  for (let x = -steps; x <= steps; x++)
+    for (let y = -steps; y <= steps; y++)
+      if (Math.hypot(x, y) <= steps) all.push([x * TRIES, y * TRIES]);
+  all.sort((one, two) => Math.hypot(...one) - Math.hypot(...two));
+  tries.set(aside, all);
+  return all;
+};
+const tries = new Map<number, readonly (readonly [number, number])[]>();
 
 const Y = new Vector3(0, 1, 0);
 const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
@@ -104,37 +129,83 @@ export class WallShape {
     return found ? best : null;
   }
 
-  /** Where a card of this size goes for somebody who looks along `way`. Null where it cannot. */
+  /**
+   * Where a card of this size goes for somebody who looks along `way`. Null where it cannot. It may
+   * go up to `aside` metres beside the look, to the closest place where there is nothing in its way.
+   * `front` is the way out of the whole thing, for where the look is on a handle or in a gap.
+   */
   fit(
     from: Vector3,
     way: Vector3,
     far: number,
-    [wide, high]: readonly [number, number],
-  ): Place | null {
+    size: readonly [number, number],
+    aside = 0,
+    front: Vector3 | null = null,
+  ): Fit | null {
     const out = new Vector3();
     const t = this.hit(from, way, far, out);
+    if (front) out.copy(front);
     if (t === null || Math.abs(out.y) > LEANS) return null;
-    const at = from.clone().addScaledVector(way, t);
+    const met = from.clone().addScaledVector(way, t);
     const right = new Vector3().crossVectors(Y, out).normalize();
     const up = new Vector3().crossVectors(out, right);
-    const feel = new Vector3();
+    const { faces, count } = this;
+    const bumps: Vector3[] = [];
+    for (let i = 0; i < count; i += 3) {
+      s.fromArray(faces, i).sub(met);
+      const [x, y, z] = [s.dot(right), s.dot(up), s.dot(out)];
+      if (Math.abs(x) > size[0] / 2 + aside || Math.abs(y) > size[1] / 2 + aside) continue;
+      if (Math.abs(z) < FEEL * 2) bumps.push(new Vector3(x, y, z));
+    }
+    for (const [x, y] of triesOf(aside)) {
+      const at = met.clone().addScaledVector(right, x).addScaledVector(up, y);
+      const near = bumps.filter(
+        (bump) => Math.abs(bump.x - x) < size[0] / 2 && Math.abs(bump.y - y) < size[1] / 2,
+      );
+      const proud = this.lies(at, out, right, up, size, near);
+      if (proud !== null) return { at: at.addScaledVector(out, proud + PROUD), out, met };
+    }
+    return null;
+  }
+
+  /** How far out of its middle a card has to lie to clear all that is under it. Null if it cannot. */
+  private lies(
+    at: Vector3,
+    out: Vector3,
+    right: Vector3,
+    up: Vector3,
+    [wide, high]: readonly [number, number],
+    bumps: readonly Vector3[],
+  ): number | null {
     const back = out.clone().negate();
-    let [least, most] = [Infinity, -Infinity];
-    for (const x of [-0.5, 0, 0.5])
-      for (const y of [-0.5, 0, 0.5]) {
-        feel
-          .copy(at)
-          .addScaledVector(right, x * wide)
-          .addScaledVector(up, y * high)
-          .addScaledVector(out, FEEL);
-        const deep = this.hit(feel, back, FEEL * 2);
-        if (deep === null) return null;
-        least = Math.min(least, deep);
-        most = Math.max(most, deep);
+    const feel = new Vector3();
+    /** Metres that the wall stands out there, which is less than nothing where it lies further back. */
+    const felt = (x: number, y: number): number | null => {
+      feel.copy(at).addScaledVector(right, x).addScaledVector(up, y).addScaledVector(out, FEEL);
+      const deep = this.hit(feel, back, FEEL * 2);
+      return deep === null ? null : FEEL - deep;
+    };
+    const middle = felt(0, 0);
+    if (middle === null) return null;
+    let [most, least] = [middle, middle];
+    const all = [middle];
+    // What is narrow, such as a handle, lies between the points that are felt for.
+    for (const { z } of bumps) if (z > most && z < middle + FEEL) most = z;
+    if (most - middle > UNEVEN) return null;
+    for (const x of [-1, 0, 1])
+      for (const y of [-1, 0, 1]) {
+        if (!x && !y) continue;
+        let there = felt((x * wide) / 2, (y * high) / 2);
+        if (there === null || there < middle - LOOSE)
+          there = felt(x * (wide / 2 - INSET), y * (high / 2 - INSET));
+        if (there === null) return null;
+        most = Math.max(most, there);
+        least = Math.min(least, there);
+        all.push(there);
       }
-    if (most - least > UNEVEN) return null;
-    at.addScaledVector(out, FEEL - least + PROUD);
-    return { at, out };
+    // On a single knob it would only balance.
+    if (all.filter((there) => most - there < UNEVEN).length < 3) return null;
+    return most - middle > UNEVEN || most - least > LOOSE ? null : most;
   }
 
   /** Whether there still is a wall behind a card. */
