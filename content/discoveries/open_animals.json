@@ -273,5 +273,20 @@
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 1
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_search_parties",
+    "region": "drowned_expanse",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Search party",
+    "species": "Vocifer alienus",
+    "observation": "Not a diver. A stalk goes in at the back of the neck, and an animal sixty-five metres long is holding the other end. The suit is skin and the torch is one of its lamps. It has a couple of dozen voices and uses them one at a time. Whoever gets away from it has taught it something.",
+    "trigger": "scan",
+    "relatedDiscoveries": [],
+    "reveals": ["pat_radial_pulse_sync"],
+    "prerequisites": [],
+    "spoilerTier": 2
   }
 ]

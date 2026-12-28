@@ -868,6 +868,10 @@ export class WebAudio implements AudioService, GameSystem {
     }
   }
 
+  expect(cues: readonly AudioCueId[]): void {
+    this.library?.prepare(new Set(cues.flatMap((cue) => recorded.get(cue)?.takes ?? [])));
+  }
+
   soften(on: boolean): void {
     this.gentle = on;
   }

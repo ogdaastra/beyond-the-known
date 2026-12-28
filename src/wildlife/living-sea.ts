@@ -143,6 +143,7 @@ type SeaHabit = Exclude<
   | 'does_impressions'
   | 'rides_along'
   | 'touches_glass'
+  | 'goes_looking'
 >;
 
 export const skins: Readonly<Record<SeaHabit, Look>> = {

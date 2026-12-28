@@ -1,6 +1,9 @@
 import type { AudioCueId } from '../../contracts';
 import { cue, far, spoken, takes, type Recorded } from './recording';
 
+/** Out in deep water, and asked for a while before it is needed. */
+const stranger = { carry: 34, wet: true, late: true } as const;
+
 /**
  * Everything alive. No microphone has been near any of these, so each is put together from animals of
  * Earth, slowed down and laid over each other: `tools/sound/voices.ts` says which. What was caught
@@ -960,6 +963,68 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     carry: 1.6,
     vary: 0.1,
     wet: true,
+  }),
+  // Somebody, out there. Two things that each of them says, and the last of it as it runs down.
+  ...Array.from({ length: 24 }, (_, i) => {
+    const [name, voice] = [`stranger_${String(i + 1)}`, { ...stranger, gain: 0.62 }];
+    return [
+      ...spoken(`${name}_a`, 'A voice, a long way off.', {
+        ...voice,
+        takes: [`animals/stranger-${String(2 * i + 1)}`],
+      }),
+      ...spoken(`${name}_b`, 'A voice, a long way off.', {
+        ...voice,
+        takes: [`animals/stranger-${String(2 * i + 2)}`],
+      }),
+      ...spoken(`${name}_sag`, 'The voice stops.', {
+        ...stranger,
+        takes: [`animals/stranger-sag-${String(i + 1)}`],
+        gain: 0.85,
+      }),
+    ];
+  }).flat(),
+  ...spoken('stranger_many', 'Voices.', {
+    ...stranger,
+    takes: Array.from({ length: 16 }, (_, i) => `animals/stranger-${String(3 * i + 1)}`),
+    gain: 0.44,
+    carry: 14,
+  }),
+  ...spoken('stranger_round', 'Something goes round, slowly.', {
+    ...stranger,
+    takes: takes('animals/stranger-round', 1),
+    gain: 0.5,
+    carry: 14,
+  }),
+  ...spoken('stranger_pass', 'A great deal of water moves.', {
+    ...stranger,
+    takes: takes('animals/stranger-pass', 1),
+    gain: 0.6,
+    carry: 14,
+  }),
+  ...spoken('stranger_roar', 'A shout, that turns into a roar.', {
+    ...stranger,
+    takes: takes('animals/stranger-roar', 1),
+    gain: 1.1,
+    carry: 26,
+  }),
+  ...spoken('stranger_shut', 'It closes.', {
+    ...stranger,
+    takes: takes('animals/stranger-shut', 1),
+    gain: 0.95,
+    carry: 12,
+  }),
+  ...spoken('stranger_inside', 'Voices, from every side, all at once.', {
+    ...stranger,
+    takes: takes('animals/stranger-inside', 1),
+    gain: 0.8,
+    carry: 8,
+  }),
+  ...spoken('stranger_open', 'It opens.', {
+    ...stranger,
+    takes: takes('animals/stranger-shut', 1),
+    gain: 0.6,
+    carry: 12,
+    speed: 1.3,
   }),
   // The small life says nothing that anybody would need to know, so it has no words.
   cue('small_patter', {

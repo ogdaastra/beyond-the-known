@@ -22,7 +22,8 @@ it('makes a small moving likeness of nearly every animal, that fits over a table
     const box = new Box3().setFromObject(holder);
     const size = box.getSize(new Vector3());
     // Somebody has to get past the table. A long body is laid round by its shader, and is straight here.
-    expect(Math.max(size.x, size.z), one.id).toBeLessThan(one.habit === 'calls_round' ? 1.7 : 1.2);
+    const long = ['calls_round', 'goes_looking'].includes(one.habit ?? '');
+    expect(Math.max(size.x, size.z), one.id).toBeLessThan(long ? 1.7 : 1.2);
     expect(Math.max(size.x, size.y, size.z), one.id).toBeGreaterThan(0.2);
     expect(made.metres, one.id).toBeGreaterThan(0);
     let triangles = 0;

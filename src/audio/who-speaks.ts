@@ -13,7 +13,23 @@ export const beatCues: ReadonlySet<AudioCueId> = new Set(
 export const roarCues = both(
   ...['stoop_roar', 'cleft_roar', 'warden_roar', 'latelight_scream', 'cinder_roar'],
   ...['hoop_roar', 'over_roar', 'giant_roar', 'giant_ward', 'under_groan', 'great_sigh'],
+  'stranger_roar',
 );
+
+/** People, or so it seems. */
+const strangerCues = [
+  ...Array.from({ length: 24 }, (_, i) =>
+    ['a', 'b', 'sag'].map((what) => `stranger_${String(i + 1)}_${what}`),
+  ).flat(),
+  ...[
+    'stranger_many',
+    'stranger_round',
+    'stranger_pass',
+    'stranger_shut',
+    'stranger_inside',
+    'stranger_open',
+  ],
+];
 
 /** What the giants sing. While they do, everything else makes room. */
 export const songCues = [
@@ -38,6 +54,7 @@ export const loudCues: ReadonlySet<AudioCueId> = new Set([
     ...['lampline_warn', 'lampline_sting'],
     ...['dark_moan', 'dark_warble', 'dark_groan', 'dark_swell', 'dark_knock'],
     ...songCues,
+    ...strangerCues,
   ),
   // The chime goes mad for something large, and a home shakes under the roar that hushed all the rest.
   ...['clanger_wild', 'pane_buzz', 'pane_buzz_on', 'ceiling_sand', 'ceiling_sand_on'].map(
@@ -59,7 +76,7 @@ export const suddenCues: ReadonlySet<AudioCueId> = new Set([
   ...both(
     ...['stoop_rush', 'stoop_strike', 'cleft_rush', 'cleft_strike', 'warden_rush', 'warden_strike'],
     ...['latelight_rush', 'latelight_strike', 'cinder_rush', 'cinder_strike'],
-    ...['hunter_rush', 'shoal_rush', 'lampline_sting'],
+    ...['hunter_rush', 'shoal_rush', 'lampline_sting', 'stranger_shut'],
   ),
   ...['thunder_near', 'trap_bite', 'trap_scream', 'wave_over'].map(audioCueId),
 ]);

@@ -949,6 +949,8 @@ export interface AudioService {
   setListener(position: Vec3, forward: Vec3): void;
   setAmbience(cue: AudioCueId | null): void;
   setMasterVolume(volume: number): void;
+  /** These will be wanted before long, and are not worth keeping ready all the time. */
+  expect?(cues: readonly AudioCueId[]): void;
   /** Take the fright out of what is sudden and loud. */
   soften?(on: boolean): void;
   /** What the sound is made for. All of it that has a direction is made anew. */

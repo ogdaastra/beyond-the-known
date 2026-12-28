@@ -11,6 +11,7 @@ export { Mimics } from './mimics';
 export { WingLife } from './wing-life';
 export { LostLife, type Goods } from './lost-life';
 export { NightLife } from './night-life';
+export { SearcherLife, type Figure } from './searcher-life';
 export { OpenLife } from './open-life';
 export { drifters } from './pod';
 export type { Lure } from './neighbours';
