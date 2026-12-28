@@ -1,0 +1,76 @@
+/* Lies over everything while a save loads. The game in it runs in a frame of its own. */
+.cover {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: clip;
+  /* The top of the sky in the game, before the sun comes up. */
+  background: #0c2130;
+  color: var(--paper);
+  font: calc(1rem * var(--text-scale, 1)) / 1.45 var(--face);
+  &::backdrop {
+    background: none;
+  }
+  & iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    color-scheme: dark;
+  }
+  & iframe:not([data-drawn]) {
+    opacity: 0;
+  }
+  & progress {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  /* It is shut already, so that the game under it can be used, and is only still to be seen. */
+  &[data-leaving] {
+    display: block;
+    pointer-events: none;
+  }
+  &[data-gone] {
+    opacity: 0;
+  }
+}
+.cover-fault {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.4em;
+  padding: 2em;
+  text-align: center;
+  background: #0c2130;
+  & p {
+    margin: 0;
+    max-width: 34em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] > .cover {
+    transition: opacity 0.5s ease-out;
+    &[open] {
+      transition-duration: 0.25s;
+    }
+    @starting-style {
+      opacity: 0;
+    }
+    & iframe {
+      transition: opacity 0.2s;
+    }
+  }
+}

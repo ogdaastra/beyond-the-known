@@ -5,14 +5,14 @@ import {
   type SaveSlotId,
   type SaveReason,
 } from '../contracts';
-import { showTitle, type StartMenu } from './title';
-import { playTime, preferredSlot, savedAt, slotName } from './slots';
+import type { Launch } from './launch';
+import { playTime, savedAt, slotName } from './slots';
 import { readSaveFile, whyRefused } from './save-file';
 import { showLastPage } from './last-page';
 import { menuAction } from './menu-icons';
 import './save-controls.css';
 
-function download(json: string, slot: SaveSlotId, suffix = ''): void {
+export function download(json: string, slot: SaveSlotId, suffix = ''): void {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
   link.download = `beyond-the-known-${slot}${suffix}.json`;
@@ -23,6 +23,8 @@ function download(json: string, slot: SaveSlotId, suffix = ''): void {
 }
 
 export interface SaveSystem extends GameSystem {
+  /** Loads or begins the game that was chosen on the title. Until then nothing is written. */
+  begin(): Promise<void>;
   /** Writes what there is and goes back to the title. It stays, and says so, if that fails. */
   quit(): Promise<boolean>;
   /** What the game can go back to, the latest first. */
@@ -39,7 +41,7 @@ const MOMENT_EVERY = 15;
 
 /** Told to the title of the game that comes up after a rewind. */
 const REWOUND = 'btk.rewound';
-function rewound(): string | null {
+export function rewound(): string | null {
   try {
     const said = sessionStorage.getItem(REWOUND);
     sessionStorage.removeItem(REWOUND);
@@ -56,6 +58,12 @@ export function longAgo(seconds: number): string {
   return minutes === 1 ? '1 minute' : `${String(minutes)} minutes`;
 }
 
+/** A game that was chosen on the title, and the parts of it that only the game itself can do. */
+export interface Start extends Pick<Launch, 'slot' | 'fresh'> {
+  /** Puts a new game into the slot. */
+  restart(slot: SaveSlotId): Promise<void>;
+}
+
 /** What lies beside a save, and has to go into a file with it. */
 export interface SaveFiles {
   pack(json: string): Promise<string>;
@@ -66,13 +74,13 @@ export interface SaveFiles {
 export function createSaveSystem(
   root: HTMLElement,
   fallback: SaveSlotId,
-  title?: StartMenu,
+  start?: Start,
   files: SaveFiles = {
     pack: (json) => Promise.resolve(json),
     unpack: (data) => Promise.resolve(data),
   },
 ): SaveSystem {
-  let slot = title ? preferredSlot(title, fallback) : fallback;
+  const slot = start?.slot ?? fallback;
   const panel = document.createElement('details');
   panel.className = 'save-controls';
   const heading = document.createElement('summary');
@@ -103,11 +111,13 @@ export function createSaveSystem(
   panel.append(heading, message, details, save, exportFile, importFile, previous, picker);
   const stop = new AbortController();
   let dispose = () => {};
+  let begin = () => Promise.resolve();
   let quit = () => Promise.resolve(false);
   let moments: SaveSystem['moments'] = () => Promise.resolve([]);
   let rewind: SaveSystem['rewind'] = () => Promise.resolve(false);
 
   return {
+    begin: () => begin(),
     quit: () => quit(),
     moments: () => moments(),
     rewind: (to) => rewind(to),
@@ -134,7 +144,7 @@ export function createSaveSystem(
             details.hidden = !current;
             if (!current) return;
             details.textContent =
-              (title ? slotName(slot) + ' · ' : '') +
+              (start ? slotName(slot) + ' · ' : '') +
               `Saved ${savedAt(current)} · Play time ${playTime(current)}` +
               (current.oneLife ? ' · Permanent death' : '') +
               (backupFile ? ' · Previous save available until reload.' : '');
@@ -156,34 +166,20 @@ export function createSaveSystem(
         message.textContent = text;
         describe();
       };
-      async function play(fresh: boolean) {
-        if (fresh && title) await title.restart(slot);
-        const restored = !fresh && (await persistence.load(slot));
+      begin = async () => {
+        if (start?.fresh) await start.restart(slot);
+        const restored = !start?.fresh && (await persistence.load(slot));
         report(restored ? 'Local save restored.' : 'Autosaves every two minutes on this device.');
         enabled = true;
-      }
-      try {
-        if (title) {
-          const close = showTitle(
-            root,
-            services,
-            await title.preview(slot),
-            play,
-            () => {
-              exportFile.click();
-            },
-            title,
-            slot,
-            (id) => {
-              slot = id;
-            },
-            rewound(),
-          );
-          stop.signal.addEventListener('abort', close);
-        } else await play(false);
-      } catch {
-        save.disabled = true;
-        warn('Cannot restore. Autosave is off. Try exporting before importing a replacement.');
+      };
+      // A game from the title begins once all of it is there. Its loading screen says if it cannot.
+      if (!start) {
+        try {
+          await begin();
+        } catch {
+          save.disabled = true;
+          warn('Cannot restore. Autosave is off. Try exporting before importing a replacement.');
+        }
       }
 
       const saved = 'Saved on this device.';
@@ -304,7 +300,7 @@ export function createSaveSystem(
         if (
           !file ||
           !window.confirm(
-            `Replace ${title ? 'progress in ' + slotName(slot) : 'local progress'} with this file? Export first to keep a backup.`,
+            `Replace ${start ? 'progress in ' + slotName(slot) : 'local progress'} with this file? Export first to keep a backup.`,
           )
         )
           return;

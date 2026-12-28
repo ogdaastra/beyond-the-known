@@ -50,7 +50,7 @@ export function manageSlots(
   parent: HTMLDialogElement,
   slots: SlotMenu,
   active: SaveSlotId,
-  select: (id: SaveSlotId, checkpoint: SaveSlotSummary | undefined) => void,
+  select: (id: SaveSlotId, checkpoint: SaveSlotSummary | undefined, broken: boolean) => void,
 ) {
   const modal = document.createElement('dialog');
   modal.className = 'slot-dialog';
@@ -98,7 +98,13 @@ export function manageSlots(
   };
   function use(id: SaveSlotId) {
     run(async () => {
-      const checkpoint = await slots.preview(id);
+      let checkpoint: SaveSlotSummary | undefined;
+      let broken = false;
+      try {
+        checkpoint = await slots.preview(id);
+      } catch {
+        broken = true;
+      }
       try {
         localStorage.setItem(activeKey, id);
       } catch {
@@ -107,7 +113,7 @@ export function manageSlots(
       shut(modal, () => {
         modal.remove();
       });
-      select(id, checkpoint);
+      select(id, checkpoint, broken);
     });
   }
   const back = () => {
@@ -176,11 +182,17 @@ export function manageSlots(
   }
   async function list(message = 'Select a slot to continue or start a new game.') {
     const saves = new Map<SaveSlotId, SaveSlotSummary>();
+    /** Something is in there that is no save of this game any more. */
+    const broken = new Set<SaveSlotId>();
     const empty: SaveSlotId[] = [];
     for (const id of slots.ids) {
-      const save = await slots.preview(id, false);
-      if (save) saves.set(id, save);
-      else empty.push(id);
+      try {
+        const save = await slots.preview(id, false);
+        if (save) saves.set(id, save);
+        else empty.push(id);
+      } catch {
+        broken.add(id);
+      }
     }
     follow();
     editing = false;
@@ -196,7 +208,8 @@ export function manageSlots(
       const save = saves.get(id);
       const detail = document.createElement('p');
       detail.textContent =
-        (id === active ? 'Selected  ·  ' : '') + (save ? checkpointTime(save) : 'Empty');
+        (id === active ? 'Selected  ·  ' : '') +
+        (save ? checkpointTime(save) : broken.has(id) ? 'Cannot be read' : 'Empty');
       const description = document.createElement('div');
       description.append(heading, detail);
       row.append(description);
@@ -213,10 +226,11 @@ export function manageSlots(
         duplicate.disabled = !empty.length || save.oneLife;
         if (save.oneLife) duplicate.title = 'A save with permanent death has no copies';
         else if (!empty.length) duplicate.title = 'Copy requires an empty slot';
+      }
+      if (save || broken.has(id))
         button(row, 'Delete', () => {
           erase(id);
         }).classList.add('danger');
-      }
       body.append(row);
     }
     button(body, 'Back to title', () => {

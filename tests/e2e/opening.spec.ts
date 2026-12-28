@@ -1,3 +1,4 @@
+import { enterGame } from '../enter-game';
 import { expect, test } from './play';
 
 test('new game stages an opening without captions, replay returns to pause, continue skips it', async ({
@@ -9,7 +10,7 @@ test('new game stages an opening without captions, replay returns to pause, cont
   await page.getByRole('button', { name: 'New game' }).click();
   const opening = page.getByRole('dialog', { name: 'Opening' });
   const step = opening.getByRole('button', { name: 'Next' });
-  await expect(step).toBeFocused();
+  await expect(step).toBeFocused({ timeout: 60000 });
   await step.press('Enter');
   await expect(opening.locator('section p')).not.toBeEmpty();
   await expect(opening.locator('section > div > div')).toBeEmpty();
@@ -28,7 +29,7 @@ test('new game stages an opening without captions, replay returns to pause, cont
   await page.keyboard.press('Escape');
   await expect(replay).toBeFocused();
   await page.reload();
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await enterGame(page, true);
   await page.waitForFunction(() => !!document.pointerLockElement, null, { timeout: 60000 });
   await expect(opening).toHaveCount(0);
 });
