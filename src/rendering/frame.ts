@@ -365,8 +365,8 @@ export function createFrame() {
       target.samples = samples;
     },
     /**
-     * Lay one more picture over what is finished. `prepare` gets all of that as it was, sharp and
-     * soft, with the distances of whatever was drawn last.
+     * Lay one more picture over what has been drawn. `prepare` gets all of that as it was, sharp and
+     * soft, with the distances of whatever was drawn last. Those stay for what is drawn next.
      */
     overlay(
       renderer: WebGLRenderer,

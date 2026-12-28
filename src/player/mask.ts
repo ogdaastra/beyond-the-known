@@ -9,7 +9,7 @@ import {
   type Color,
 } from 'three';
 import type { Vec3, WorldService } from '../contracts';
-import { GLASS, maskHose, maskLens, maskShell, PORT } from './mask-model';
+import { GLASS, maskHose, maskLens, maskShell, PORT, RIM } from './mask-model';
 import { DOFF, doff, DON, don, type MaskJob } from './mask-moves';
 import { Vapour } from './mask-vapour';
 import { blank, readTrack, TURN, type Pose } from './pose';
@@ -287,7 +287,8 @@ export class Mask {
     this.lens.name = 'mask-lens';
     this.lens.visible = false;
     this.shell.renderOrder = this.hose.renderOrder = 40;
-    this.lens.renderOrder = 41;
+    // The rim lies nearer to the eyes than the glass, and its soft edge goes over what is on that.
+    this.lens.renderOrder = 39;
     this.body.add(this.shell, this.lens, this.hose);
     for (const one of this.body.children) one.frustumCulled = false;
     this.root.name = 'dive-mask';
@@ -336,8 +337,8 @@ export class Mask {
           vec3 eye = inwards[3].xyz;
           vec3 way = inMask - eye;
           vec2 off = abs(eye.xy + way.xy * (${(-GLASS.away).toFixed(4)} - eye.z) / way.z) / vec2(${half});
-          float rim = (pow(pow(off.x, 4.4) + pow(off.y, 4.4), 1.0 / 4.4) - 1.0) * 46.0;
-          float blur = smoothstep(-1.9, 5.4, rim);
+          float rim = (pow(pow(off.x, 4.4) + pow(off.y, 4.4), 1.0 / 4.4) - 1.0) * ${RIM.size.toFixed(1)};
+          float blur = smoothstep(${RIM.soft.map((n) => n.toFixed(1)).join(', ')}, rim);
           diffuseColor.a = shade * mix(1.0, blur * blur, near);
           diffuseColor.rgb *= mix(1.0, 0.5, near);`,
         );

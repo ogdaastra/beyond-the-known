@@ -903,15 +903,17 @@ export function createThreeRenderService(
       const smear = mine && view.filled ? sweep.trail(camera) : null;
       const apart = !!smear || (mine && view.filled && near > 0);
       if (apart) frame?.hold(renderer);
-      const held = () => {
-        view.draw(renderer, camera.fov);
-      };
       if (frame && outside === null && view.filled && roomWater.shows) {
-        frame.unfinished(held);
-        frame.overlay(renderer, roomWater, (drawn) => {
-          roomWater.prepare(drawn, camera, view.camera);
+        // The mask is dry on the inside. With the water laid over it as well, its soft edge would
+        // count as something that stands before the water, and leave a dry border all round the view.
+        frame.unfinished(() => {
+          view.draw(renderer, camera.fov, 'hands');
+          frame.overlay(renderer, roomWater, (drawn) => {
+            roomWater.prepare(drawn, camera, view.camera);
+          });
         });
-      } else if (outside === null) held();
+        view.draw(renderer, camera.fov, 'glass');
+      } else if (outside === null) view.draw(renderer, camera.fov);
       if (!frame) return;
       if (mine && frame.picture)
         retina.take(renderer, frame.picture, passed, marking, camera, signs.bare());
