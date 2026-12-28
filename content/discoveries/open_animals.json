@@ -288,5 +288,50 @@
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_old_singers",
+    "region": "drowned_expanse",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Last orders",
+    "species": "Cantor senescens",
+    "observation": "Thirty-six metres from lips to tail, and very old. The face has gone white, the throat hangs in folds and there are scars all the way down. Sixteen lamps run along each side, the largest next to the eye. The song that carries across half the sea at night comes from an animal like this. No other one has ever been heard to answer.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["expanse_house_clearances", "expanse_sitting_tenants"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_house_clearances",
+    "region": "drowned_expanse",
+    "type": "organism",
+    "living": "fauna",
+    "title": "House clearance",
+    "species": "Vacuator caecus",
+    "observation": "An eel longer than a person, with no eyes and a round mouth. It turns up wherever something very large has sunk, bores a hole in it and eats its way through from the inside. A dozen and a half of them can empty a carcass in about a week. Move quickly beside them and they all pull their heads in.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["expanse_old_singers", "expanse_sitting_tenants"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "expanse_sitting_tenants",
+    "region": "drowned_expanse",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Sitting tenant",
+    "species": "Ossicola lucifera",
+    "observation": "Grows on old bones and nowhere else. It has no mouth. Its roots go down into the bone and live on the fat in there, which can take years to run out. The tips of its arms give off a warm yellow light. Touch one and it draws in, then comes out again after a few seconds.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["expanse_old_singers", "expanse_house_clearances"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 2
   }
 ]

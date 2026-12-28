@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "expanse_last_orders",
+  "name": "Last orders",
+  "regions": ["drowned_expanse", "the_fracture", "submerged_ruins", "arrival_basin", "silent_city"],
+  "scanDiscovery": "expanse_old_singers",
+  "habit": "sings_last",
+  "spoilerTier": 2
+}

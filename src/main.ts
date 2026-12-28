@@ -247,6 +247,7 @@ import {
   LostLife,
   NightLife,
   SearcherLife,
+  ElderLife,
   Veils,
   drawable,
   drifters,
@@ -295,7 +296,8 @@ import { OpenAir } from './open-air';
 import { StormSea } from './storm-sea';
 import { Feeling } from './feeling';
 import { Nerves } from './nerves';
-import { oneSong, songbook } from './one-song';
+import { lastSong, oneSong, songbook } from './one-song';
+import { GiantsReef } from './giants-reef';
 import { quietSea } from './quiet-sea';
 import { CloseCalls } from './close-calls';
 import { ColdLayer } from './cold-layer';
@@ -639,6 +641,7 @@ async function boot(launch: Launch | null): Promise<void> {
   const photos = new Photos(pictures, photoSounds);
   let habitats: HabitatSystem | undefined;
   let tenants: Tenants | undefined;
+  let elder: ElderLife | undefined;
   let builder: Builder | undefined;
   let vehicles: Vehicles | undefined;
   let cabs: Cabs | undefined;
@@ -2684,9 +2687,10 @@ async function boot(launch: Launch | null): Promise<void> {
     const depths = soundingLife(senses, sea.sea);
     let all: readonly Mount[] | undefined;
     let parts: readonly LargeBody[] | undefined;
+    let eldest: readonly LargeBody[] = [];
     const mounts = () => (all ??= [...sea.mounts, ...giants.mounts, ...depths.mounts]);
     carriers = mounts;
-    bodies = () => (parts ??= [...sea.bodies, ...giants.bodies, ...depths.bodies]);
+    bodies = () => (parts ??= [...sea.bodies, ...giants.bodies, ...depths.bodies, ...eldest]);
     ridersAir = new RidersAir(mounts, senses.still);
     hitch = new Hitch({
       mounts,
@@ -2739,6 +2743,21 @@ async function boot(launch: Launch | null): Promise<void> {
       sea,
     );
     persistence.register(searcher.lessons.saveProvider());
+    elder = new ElderLife(
+      {
+        watch,
+        rated: () => kit?.survival.rated ?? Infinity,
+        parked: () => Array.from(vessels?.lying() ?? [], ({ position }) => position),
+        busy: (at) =>
+          (!!kit && !!enclosureAt(kit, at)) ||
+          inHollow([...at]) ||
+          inSounding([...at]) ||
+          giants.stoops.some(({ far, temper }) => far < 90 || temper.mood !== 'calm'),
+      },
+      sea,
+    );
+    eldest = elder.bodies;
+    persistence.register(elder.one.saveProvider());
     const mimics = new Mimics(senses, sea.sea);
     persistence.register(mimics.repertoire.saveProvider());
     const riders = new WingLife({ watch, escorted: () => vehicles?.escorted() ?? null }, sea.sea);
@@ -2778,6 +2797,7 @@ async function boot(launch: Launch | null): Promise<void> {
       slopes,
       nights,
       searcher,
+      elder,
       mimics,
       riders,
       ...(lost ? [lost] : []),
@@ -2866,7 +2886,7 @@ async function boot(launch: Launch | null): Promise<void> {
       const slopes = systems.find((system) => system instanceof SlopeLife);
       const song = systems.find((system) => system instanceof Song);
       const lone = systems.find((system) => system instanceof SearcherLife);
-      const stretches = [sea, deep, large, slopes, lone];
+      const stretches = [sea, deep, large, slopes, lone, elder];
       looming = () => stretches.flatMap((each) => each?.looming ?? []);
       const out = (at: Vec3) => !enclosureAt(kit, at) && !inHollow([...at]) && !inSounding([...at]);
       const moving = () => [
@@ -2895,7 +2915,7 @@ async function boot(launch: Launch | null): Promise<void> {
         stretches,
         walls: wallsAt,
         caller: () => deep?.great?.far ?? Infinity,
-        song: () => Math.max(song?.heard ?? 0, farCalls.open),
+        song: () => Math.max(song?.heard ?? 0, farCalls.open, elder?.heard ?? 0),
         remembered: (at) => closeCalls.fear(at),
       });
       // A breath that is held to listen with shut eyes keeps nothing small from talking.
@@ -2903,6 +2923,7 @@ async function boot(launch: Launch | null): Promise<void> {
       persistence.register(closeCalls.saveProvider());
       systems.push(closeCalls);
       if (song) systems.push(songbook(audio, song));
+      systems.push(lastSong(audio, elder));
       fear = () => (player.movementMode === 'diving' ? dread.uneasy : 0);
       nerves = () => ({ fear: Math.max(dread.fear, night?.fright ?? 0), struck: dread.since });
       systems.push(
@@ -3013,6 +3034,7 @@ async function boot(launch: Launch | null): Promise<void> {
         // A hull has to be able to reach its clamps.
         ...(kit?.habitats.berths() ?? []).map(({ at }) => ({ position: at, size: HULL.wide })),
         ...(vessels?.lying() ?? []),
+        ...(elder?.covers ?? []),
       ],
       still,
       under: () => {
@@ -3040,6 +3062,7 @@ async function boot(launch: Launch | null): Promise<void> {
     });
     plants = watched && new PlantScan(scenery, { watch: watched });
     if (kit && habitats) systems.push(new Reefs(kit.habitats, habitats.shop, scenery, tenants));
+    if (elder) systems.push(new GiantsReef(elder, scenery, tenants ?? null));
     systems.push(
       scenery,
       ...(plants ? [plants] : []),
@@ -3157,6 +3180,8 @@ async function startScene(
     const fretLife = systems.find((system) => system instanceof FretLife);
     const slopeLife = systems.find((system) => system instanceof SlopeLife);
     const nightLife = systems.find((system) => system instanceof NightLife);
+    const elder = systems.find((system) => system instanceof ElderLife);
+    const giantsReef = systems.find((system) => system instanceof GiantsReef);
     const searcherLife = systems.find((system) => system instanceof SearcherLife);
     const mimics = systems.find((system) => system instanceof Mimics);
     const riders = systems.find((system) => system instanceof WingLife);
@@ -3197,6 +3222,8 @@ async function startScene(
       ...(slopeLife && { slopeLife }),
       ...(nightLife && { nightLife }),
       ...(searcherLife && { searcherLife }),
+      ...(elder && { elder }),
+      ...(giantsReef && { giantsReef }),
       ...(mimics && { mimics }),
       ...(riders && { riders }),
       ...(lostLife && { lostLife }),

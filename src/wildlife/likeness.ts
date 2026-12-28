@@ -25,6 +25,9 @@ import type { CreatureDefinition } from '../contracts';
 import { cityLooks } from './city-bodies';
 import { SPACING as TRAIL } from './colossus';
 import { deepLooks } from './deep-bodies';
+import { elder, elderHide, elderLaid, elderSkin } from './elder-body';
+import { guestLooks } from './elder-guests';
+import { LINKS as BONES, SPACING as BONE } from './elder-pose';
 import { farLooks } from './far-bodies';
 import { giantLooks, HIP, LEGS, LINK, REACH, SPLAY, TALL } from './giant-bodies';
 import { greatLook, LINKS, SPACING } from './great-body';
@@ -89,6 +92,8 @@ const allLooks: Readonly<Record<string, Look>> = {
   touches_glass: fretLook,
   veils: veilLook,
   goes_looking: searcherLook,
+  sings_last: { name: 'elder', body: elder, material: elderSkin, hide: elderHide },
+  ...guestLooks,
 };
 
 /** The spine of a long body, laid round in part of a circle so that all of it fits over a table. */
@@ -321,6 +326,29 @@ const poses: Readonly<Record<string, Pose>> = {
     },
     room: long(SPINE, JOINT, 4.6, 4, 5),
   },
+  sings_last: {
+    laid: () => {
+      const { spine, sides } = curl(BONES, BONE, 2.2);
+      const uniforms = elderLaid();
+      uniforms.skinSpine.value = spine;
+      uniforms.fallSides.value = sides;
+      return {
+        uniforms,
+        step: (t) => {
+          const row = 0.35 * sin(t * 0.6);
+          uniforms.fallFins.value = [row, row - 0.2 * cos(t * 0.6), row, row - 0.2 * cos(t * 0.6)];
+          uniforms.fallTail.value = 0.6 * cos(t * 0.8);
+          uniforms.fallWave.value = ((t * 2) % 24) - 4;
+          uniforms.fallSong.value = 1;
+        },
+      };
+    },
+    room: long(BONES, BONE, 2.2, 6, 3.4),
+  },
+  empties_rooms: {
+    manner: (t) => ({ live: [t * 4, 1, 0], move: [0.3 * sin(t * 0.6), 0, 0.6] }),
+  },
+  sits_on_bones: { manner: (t) => ({ live: [t * 0.6, 0.7, 1 - 0.9 * now(t, 0.45)] }) },
   calls_round: {
     laid: () => {
       const { spine, sides } = curl(LINKS, SPACING, 4.4);
