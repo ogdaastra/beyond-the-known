@@ -467,7 +467,7 @@ export class LivingLand implements GameSystem {
 
   /** Slow ones on bare rock, that ring when they shut. */
   private graze(dt: number): void {
-    const { land, eye, ringers, marks, motes } = this;
+    const { land, eye, ringers, marks } = this;
     const herd = this.herds.get('rings_rock');
     let shown = 0;
     for (const [who, one] of ringers.entries()) {
@@ -476,11 +476,15 @@ export class LivingLand implements GameSystem {
       const { position: p, heading, gait } = walker;
       if (one.rings) {
         this.sing('ringer_note', p, 40, { who, size });
-        this.scuff(p, 5, 0.25);
+        // Only what lay on the rock beside it.
+        for (let i = 0; i < 6; i++) {
+          const [x, z] = [Math.sin(i * 1.05), Math.cos(i * 1.05)];
+          const edge: Vec3 = [p[0] + 0.2 * size * x, p[1] + 0.02, p[2] + 0.2 * size * z];
+          land.stir('silt', edge, [0.3 * x, 0.06, 0.3 * z], 0.13, 0.9);
+        }
       }
       herd?.put(shown++, { ...walker.stood(), push: gait }, 0.12 + 1.5 * light, down, size);
       marks?.shadow(land, p, heading, 0.27 * size, 0.18 * size, this.shade);
-      if (light) motes?.halo([p[0], p[1] + 0.06, p[2]], 0.9, 0.3 * light);
       this.sightings.get('rings_rock')?.consider(p, 0.3, 0.1);
     }
     herd?.show(shown);

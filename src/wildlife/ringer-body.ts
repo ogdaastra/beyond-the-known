@@ -230,7 +230,9 @@ function ringer(): BufferGeometry {
         const slate = dye(dye(0x49545d, 0x74828a, year), 0x8d7a69, 0.55 * band);
         const worn = 1 - soft(r, 0.12, 0.42 + 0.1 * sin(a * 5 + own));
         const salt = max(worn, 0.4 * rib * year * soft(r, 0.3, 0.7), 0.75 * soft(r, 0.94, 1));
-        return [dye(slate, 0xc9ccb9, min(1, salt)), 0];
+        // Light comes through where it is thin: at its edge, and between one year and the next.
+        const through = max(0.9 * soft(r, 0.93, 1), 0.3 * (1 - year) ** 2 * soft(r, 0.15, 0.4));
+        return [dye(slate, 0xc9ccb9, min(1, salt)), through];
       },
       { closed: true, limb: () => [0, SHELL + which] },
     );
