@@ -41,6 +41,9 @@ const [SHIFTS, DROPS] = [0.05, 0.1];
 /** How stiff the arms hang from the shoulders, and how soon they stop swinging. */
 const [HANGS, SWINGS] = [12.5, 0.5];
 
+/** Metres that the hips go down at most for a foot that comes down ahead of them. */
+const SINKS = 0.07;
+
 const UP = new Vector3(0, 1, 0);
 const AHEAD = new Vector3(0, 0, -1);
 const { PI } = Math;
@@ -158,7 +161,8 @@ export class Bearing {
     const sits = chair && !still ? smooth((TALL - 0.03 - height) / 0.27) : chair ? 1 : 0;
     const low = clamp(TALL - height, 0, 0.8) * (1 - sits);
     this.air +=
-      (Number(body.mode === 'airborne' && !still && !chair) - this.air) * (still ? 1 : ease(dt, 13));
+      (Number(body.mode === 'airborne' && !still && !chair) - this.air) *
+      (still ? 1 : ease(dt, 13));
     this.climb = body.climb;
 
     lean.step(
@@ -311,8 +315,12 @@ export class Bearing {
       inward.step(dt, 0.3 - 0.06 * go * jog - 0.12 * carries + idle * drift(slow, 11), 8);
       this.hang(i, hands[i], bow, jog * go, still ? 0 : now, carries, at);
       if (chair) this.palm(i, chair, sits, hands[i]);
-      this.blend(hands[i], at, smooth(doing));
+      if (doing > 0) {
+        this.elbow(i, at);
+        this.blend(hands[i], at, smooth(doing));
+      }
     }
+    posture.sinks = SINKS * (1 - sits);
     this.joints.pose(posture);
     for (const i of [0, 1] as const) if (feet[i].stands) this.tread.raised(i, feet[i].raise);
   }
@@ -343,10 +351,7 @@ export class Bearing {
     thumb.copy(hinge).multiplyScalar(c).addScaledVector(upper, -s);
     for (const one of [upper, hinge, fore, thumb]) one.applyQuaternion(frame);
     this.joints.shoulder(posture, i, spot);
-    hand.at
-      .copy(spot)
-      .addScaledVector(upper, UPPER)
-      .addScaledVector(fore, FORE);
+    hand.at.copy(spot).addScaledVector(upper, UPPER).addScaledVector(fore, FORE);
     // The elbow is behind the line from the shoulder to the hand.
     hand.pole.copy(upper).multiplyScalar(UPPER).add(spot);
     hand.pole.sub(spot.add(hand.at).multiplyScalar(0.5));
@@ -370,6 +375,21 @@ export class Bearing {
     hand.straight = 0;
   }
 
+  /** Which way the elbow goes behind a hand that is at something: out and down, as they see it. */
+  private elbow(i: 0 | 1, hand: HandAt): void {
+    const { spot, fore, upper, aside, posture } = this;
+    const side = i ? 1 : -1;
+    fore.set(0, 0, PALM).applyQuaternion(hand.turn).add(hand.at);
+    fore.subVectors(this.joints.shoulder(posture, i, spot), fore).normalize();
+    upper.set(0, -1, 0).addScaledVector(fore, fore.y);
+    if (upper.lengthSq() < 1e-4) upper.set(0, 0, 1).applyQuaternion(posture.chest);
+    upper.normalize();
+    aside.crossVectors(fore, upper).normalize();
+    if (spot.set(side, 0, 0).applyQuaternion(posture.chest).dot(aside) < 0) aside.negate();
+    const lift = 0.5 + hand.elbow;
+    hand.pole.copy(upper).multiplyScalar(Math.cos(lift)).addScaledVector(aside, Math.sin(lift));
+  }
+
   /** From how a hand hangs to what it does. */
   private blend(hand: HandAt, to: HandAt, share: number): void {
     if (share <= 0) return;
@@ -389,7 +409,10 @@ export class Bearing {
     const at = (((body.grip + (i ? 0 : 0.5)) % 1) + 1) % 1;
     const high = at < 0.6 ? 0.34 * (1 - at / 0.6) : 0.34 * smooth((at - 0.6) / 0.4);
     const { spot } = this;
-    spot.set(side * 0.1, 0, -0.2).applyAxisAngle(UP, this.yaw).add(this.under);
+    spot
+      .set(side * 0.1, 0, -0.2)
+      .applyAxisAngle(UP, this.yaw)
+      .add(this.under);
     spot.y = ground + 0.06 + high;
     foot.at.lerp(spot, this.climb);
     foot.raise = mix(foot.raise, 0.12, this.climb);

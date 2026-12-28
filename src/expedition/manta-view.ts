@@ -17,7 +17,7 @@ import {
   type Material,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import type { GameServices, Handles } from '../contracts';
+import type { Cast, GameServices, Handles, Rider } from '../contracts';
 import { crustOn, crustUniforms, showCrust, type CrustUniforms } from './fouling/crust';
 import type { Growth } from './fouling/growth';
 import { HelmScreen, type Readings } from './helm-screen';
@@ -27,8 +27,6 @@ import type { Stick } from './manta';
 import { MantaHelm } from './manta-helm';
 import { MantaHud } from './manta-hud';
 import { cabinHalf, DUCTS, mantaParts, type MantaParts } from './manta-model';
-import { Pilot } from './pilot';
-import { PilotShape } from './pilot-figure';
 import { CoatOfPaint, coatHull, coatPart, type CoatUniforms } from './livery/coat';
 import type { Livery } from './livery/livery';
 import { solarFilm } from './solar-film';
@@ -55,15 +53,11 @@ export class MantaPaint {
     depthWrite: false,
   });
   /** Whoever sits at the controls. */
-  readonly pilot: PilotShape;
   readonly eye = new EyeShape();
-  constructor(wears?: () => string | undefined) {
-    this.pilot = new PilotShape(wears);
-  }
+  constructor(readonly cast: Cast | null = null) {}
   dispose(): void {
     this.hull.dispose();
     this.glass.dispose();
-    this.pilot.dispose();
     this.eye.dispose();
   }
 }
@@ -380,7 +374,7 @@ export class MantaView {
   private readonly motors: { readonly root: Group; readonly rotor: Mesh; readonly wash: Mesh }[] =
     [];
   private readonly helm: MantaHelm;
-  private readonly pilot: Pilot;
+  private readonly pilot: Rider | null;
   private readonly eye: MantaEye;
   private readonly bend = bendUniforms();
   private readonly skin = skinUniforms();
@@ -461,7 +455,7 @@ export class MantaView {
       root.add(motor);
     }
     this.helm = new MantaHelm(root, () => new Mesh(parts.column, this.inside));
-    this.pilot = new Pilot(root, this.cloth, paint.pilot);
+    this.pilot = paint.cast?.(root, this.cloth) ?? null;
     this.eye = new MantaEye(root, this.stiff, paint.eye);
     render.add(root, 'world');
   }
@@ -535,14 +529,14 @@ export class MantaView {
 
     this.eye.update(dt, frame.lit, frame.eye ?? null);
     helm.steer(dt, frame, frame.still);
-    if (!frame.pilot) pilot.leave();
-    else if (frame.still) pilot.sit(dt, helm.handles, 0, 0, frame.gaze);
-    else pilot.sit(dt, helm.handles, turning * 0.09, lifting * -0.08, frame.gaze);
+    if (!frame.pilot) pilot?.leave();
+    else if (frame.still) pilot?.sit(dt, helm.handles, 0, 0, frame.gaze);
+    else pilot?.sit(dt, helm.handles, turning * 0.09, lifting * -0.08, frame.gaze);
   }
 
   dispose(): void {
     this.render.remove(this.root);
-    this.pilot.dispose();
+    this.pilot?.dispose();
     this.eye.dispose();
     this.coat.dispose();
     this.root.clear();

@@ -12,7 +12,7 @@ import {
 } from 'three';
 import { CHEST, HEAD, HIPS, NECK, NECK_AT, WAIST } from '../../contracts';
 import { ArmJoints, type ArmStance } from '../arm';
-import { FORE, UPPER } from '../arm-model';
+import { FORE, HAND, UPPER } from '../arm-model';
 import { clamp, smooth } from '../springs';
 import {
   armOf,
@@ -71,6 +71,8 @@ export interface Posture {
   readonly shrugs: readonly [Vector3, Vector3];
   readonly hands: readonly [HandAt, HandAt];
   readonly feet: readonly [FootAt, FootAt];
+  /** Metres that the hips come down at most to reach a foot ahead of them. */
+  sinks: number;
 }
 
 export const makePosture = (): Posture => {
@@ -86,6 +88,7 @@ export const makePosture = (): Posture => {
     ...{ eyes: new Vector3(), head: new Quaternion(), chest: new Quaternion() },
     ...{ middle: new Vector3(), hips: new Quaternion(), fill: 0.5 },
     ...{ shrugs: [new Vector3(), new Vector3()], hands: [hand(), hand()], feet: [foot(), foot()] },
+    sinks: 0,
   };
 };
 
@@ -114,8 +117,6 @@ const LONGEST = (THIGH + SHIN) * 0.9985;
 /** The furthest that a foot goes up on its toes. */
 const RAISED = 1.15;
 const REACH = (UPPER + FORE) * 0.985;
-/** Metres that the hips come down at most to reach a foot ahead of them. */
-const SINKS = 0.07;
 /** Metres that a shoulder comes after a hand that is out of reach. */
 const GIVES = 0.075;
 
@@ -157,6 +158,11 @@ export class Joints {
     const bone = this.bones[i];
     if (!bone) throw new Error('No such joint');
     return bone;
+  }
+
+  /** What a hand holds hangs on this. */
+  palm(i: 0 | 1): Bone {
+    return this.bone(armOf(i) + HAND);
   }
 
   private put(i: number, at: Vector3, turn: Quaternion): Bone {
@@ -254,16 +260,17 @@ export class Joints {
   }
 
   /** Metres that the hips have to come down for the feet that are ahead of them to be in reach. */
-  private sinks({ feet, hips, middle }: Posture): number {
+  private sinks({ feet, hips, middle, sinks }: Posture): number {
     const { from, to, along } = this;
     let most = 0;
+    if (!sinks) return most;
     for (const i of [0, 1] as const) {
       from.copy(hipsOut[i]).applyQuaternion(hips).add(middle);
       to.subVectors(this.ankle(feet[i], feet[i].raise, to), from);
       const flat = Math.hypot(to.x, to.z);
       const ahead = smooth(along.set(0, 0, -1).applyQuaternion(feet[i].turn).dot(to) / 0.12);
       const down = Math.sqrt(Math.max(0, LONGEST * LONGEST - flat * flat));
-      most = Math.max(most, ahead * clamp(-to.y - down, 0, SINKS));
+      most = Math.max(most, ahead * clamp(-to.y - down, 0, sinks));
     }
     return most;
   }

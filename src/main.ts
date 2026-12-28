@@ -91,6 +91,9 @@ import { Stoop } from './player/stoop';
 import { Fingertrap } from './player/fingertrap';
 import { Hitch } from './player/hitch';
 import { RidersAir } from './riders-air';
+import { SelfLikeness } from './player/figure/likeness';
+import { castFrom } from './player/figure/rider';
+import { Wardrobe } from './player/figure/wardrobe';
 import { FirstPersonKit } from './player/first-person-kit';
 import { HeadMotion } from './player/head-motion';
 import { digits } from './player/arm-model';
@@ -183,6 +186,7 @@ import { Memories, Night, TIRED } from './dream';
 import { FurnishPage, RefitPage } from './expedition/refit-page';
 import { findLook } from './expedition/find-look';
 import { LivingSamples } from './expedition/samples';
+import { headgear } from './expedition/headgear';
 import { HeavyInHand } from './expedition/heavy-in-hand';
 import { SuppliesInHand } from './expedition/supplies-in-hand';
 import { Atlases } from './expedition/atlases';
@@ -670,11 +674,13 @@ async function boot(): Promise<void> {
   const photoVoice = new PhotoVoice();
   audio.attach(photoVoice);
   const staging = bundle.story?.[0]?.revelation;
+  const wardrobe = new Wardrobe(headgear, () => kit?.wornIn('body')?.id);
   const services: GameServices = {
     bus,
     clock,
     content,
     render,
+    cast: castFrom(wardrobe),
     physics,
     world,
     input: settings.input,
@@ -1915,7 +1921,6 @@ async function boot(): Promise<void> {
     };
     menu.photos = album;
     const left = new LeftBreath({
-      wears: () => kit.wornIn('body')?.id,
       out: () => !vehicles?.piloted && !cabs?.aboard,
       hand: (side, out) => hands?.hold(side, out) ?? false,
       passing: () => {
@@ -2349,14 +2354,25 @@ async function boot(): Promise<void> {
         still,
       ),
       eyelids,
-      new WindowSelf({
-        home: () => (elsewhere() && !seat?.taken ? null : (habitats?.mirror ?? null)),
-        wears: () => kit?.wornIn('body')?.id,
-        masked: () => kitInHand.masked,
-        sits: () => !!seat?.taken,
-        walk: () => kitInHand.motion,
-        hand: (side, out) => !seat?.taken && kitInHand.hold(side, out),
-      }),
+      new WindowSelf(
+        { home: () => (elsewhere() && !seat?.taken ? null : (habitats?.mirror ?? null)) },
+        new SelfLikeness(
+          {
+            camera: () => render.camera,
+            now: () => clock.elapsed,
+            still,
+            bare: () => !kitInHand.masked,
+            body: () => kitInHand.motion,
+            ground: () => player.feet?.[1] ?? render.camera.position.y - 1.62,
+            chair: () => seat?.handles ?? null,
+            tool: () => kitInHand.tooled(),
+            given: (side, out) => {
+              kitInHand.given(side, out);
+            },
+          },
+          wardrobe,
+        ),
+      ),
       new Sight(
         () => nerves().fear,
         () => kitInHand.raised,
@@ -2641,7 +2657,7 @@ async function boot(): Promise<void> {
             ({ origin: [x, y, z] }) => Math.hypot(x - at[0], y - at[1], z - at[2]) < 90,
           ) ||
           giants.stoops.some(({ far, temper }) => far < 90 || temper.mood !== 'calm'),
-        figure: (render) => new StandIn(render, () => kit?.wornIn('body')?.id),
+        figure: (render) => new StandIn(render, services.cast),
       },
       sea,
     );

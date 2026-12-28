@@ -255,7 +255,8 @@ export class Tread {
       this.waits = 0;
       this.turns++;
     }
-    let [worst, most] = [-1, 1];
+    let worst: 0 | 1 | null = null;
+    let most = 1;
     for (const i of [0, 1] as const) {
       const foot = feet[i];
       const other = feet[i ? 0 : 1];
@@ -271,8 +272,7 @@ export class Tread {
       const much = Math.max(away, Math.abs(round) / ROUND) * first * free;
       if (much > most) [worst, most] = [i, much];
     }
-    const foot = feet[worst as 0 | 1];
-    if (worst < 0 || !foot) return;
-    foot.lift(0, SHUFFLE * (0.92 + 0.3 * chance(this.turns, 3)), 0.045);
+    if (worst === null) return;
+    feet[worst].lift(0, SHUFFLE * (0.92 + 0.3 * chance(this.turns, 3)), 0.045);
   }
 }

@@ -1,4 +1,4 @@
-import type { Material, Object3D, Quaternion, SkinnedMesh } from 'three';
+import type { Material, Matrix4, Mesh, Object3D, Quaternion, SkinnedMesh } from 'three';
 import type { Handles } from './ride';
 
 /**
@@ -25,7 +25,8 @@ export interface Rider {
   readonly mesh: SkinnedMesh;
   /**
    * Puts them in the seat of `handles`, leaning from the hips to their left and forward, in
-   * radians. They look the way of `gaze`, which is given in the world, or straight ahead.
+   * radians. They look the way of `gaze`, which is given in the world, or straight ahead. A hand
+   * that is `open` is only where its grip is, and does not close round it.
    */
   sit(
     dt: number,
@@ -33,7 +34,11 @@ export interface Rider {
     left: number,
     forward: number,
     gaze?: Quaternion | null,
-    how?: { readonly afloat?: boolean; readonly still?: boolean },
+    how?: {
+      readonly afloat?: boolean;
+      readonly still?: boolean;
+      readonly open?: readonly [left: boolean, right: boolean];
+    },
   ): void;
   /** Nobody is there, or nobody can see them. */
   leave(): void;
@@ -46,6 +51,8 @@ export type Cast = (into: Object3D, material: Material, plain?: boolean) => Ride
 /** The explorer on their own feet, as a mirror has them. */
 export interface Likeness {
   readonly mesh: SkinnedMesh;
+  /** What they have in their hand, and where that is in the world. */
+  readonly held: readonly { readonly mesh: Mesh; readonly at: Matrix4 }[];
   /** Every joint stands in the world after that, with their eyes where the camera is. */
   update(dt: number): void;
   /** They have not been looked at for a while, and stand wherever they are now. */
