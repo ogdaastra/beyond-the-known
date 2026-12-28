@@ -84,6 +84,8 @@ export interface RenderStats {
   readonly triangles: number;
   readonly geometries: number;
   readonly textures: number;
+  /** The share of its full width and height that the picture is drawn at, to keep its pace. */
+  readonly sharpness: number;
 }
 
 /**
@@ -340,6 +342,8 @@ export interface RenderService {
   /** Prepare everything now in the scene, so that seeing it for the first time costs nothing. */
   warm?(): Promise<void>;
   stats(): RenderStats;
+  /** Find out what takes the time in this view. Takes about a quarter of a minute. */
+  measure?(): Promise<string>;
 }
 
 // ---------------------------------------------------------------------------------------------
