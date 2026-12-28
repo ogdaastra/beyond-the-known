@@ -1,0 +1,152 @@
+/* Burble on the loading screen. It looks over the logo and pulls itself up as the bar fills, until
+   its chin lies on the letters.
+
+   The game keeps the page too busy to paint meanwhile. So each part that moves is a box of its own,
+   and is only ever shifted, turned or squeezed. The browser goes on with that by itself.
+
+   The drawings are small, so the build puts them inside this file. The page waits for it before it
+   shows anything, and Burble is there from the first picture on. */
+#loading strong {
+  position: relative;
+  & i {
+    position: absolute;
+    background: center/contain no-repeat;
+  }
+  /* What there is to see over the letters. The dark gap keeps a cream face off cream letters. */
+  & .burble {
+    left: 45.6%;
+    bottom: 101%;
+    width: 51.2%;
+    aspect-ratio: 860/792;
+    overflow: clip;
+  }
+  & .burble-self {
+    inset: 0 0 auto;
+    aspect-ratio: 860/840;
+    transform-origin: 50% 94%;
+  }
+  & .burble-plumes {
+    --out: -1;
+    inset: 0 50% 0 0;
+    background: url('./plumes.svg') left/200% 100%;
+    transform-origin: 65% 49%;
+  }
+  & .burble-plumes + .burble-plumes {
+    --out: 1;
+    inset: 0 0 0 50%;
+    background-position: right;
+    transform-origin: 35% 49%;
+  }
+  & .burble-head {
+    inset: 0;
+    background-image: url('./head.svg');
+  }
+  & .burble-eyes {
+    inset: 0;
+    background-image: url('./eyes.svg');
+    transform-origin: 50% 73%;
+  }
+  & .burble-flipper {
+    left: 48.3%;
+    top: -8.8%;
+    width: 9%;
+    aspect-ratio: 150/170;
+    background-image: url('./flipper.svg');
+    transform-origin: 50% 41%;
+  }
+  & .burble-flipper + .burble-flipper {
+    left: 84%;
+    scale: -1 1;
+  }
+}
+
+/* Without motion it has been up there all the time. */
+@media (prefers-reduced-motion: no-preference) {
+  .burble-flipper {
+    animation: burble-grip 0.25s 0.2s ease-out backwards;
+    & + & {
+      animation-delay: 0.32s;
+    }
+  }
+  .burble-self {
+    animation: burble-come 0.7s 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+    transition: 0.8s cubic-bezier(0.3, 1.4, 0.5, 1);
+    transition-property: translate, rotate;
+    #loading:has([value='1']) & {
+      translate: 0 16.7%;
+      rotate: 5deg;
+    }
+    #loading:has([value='2']) & {
+      translate: 0 15.3%;
+    }
+    #loading:has([value='3']) & {
+      translate: 0 13%;
+      rotate: 5deg;
+    }
+    #loading:has([value='4']) & {
+      translate: 0 5.7%;
+    }
+  }
+  /* These two go on for as long as it takes. */
+  .burble-eyes {
+    animation: burble-look 6s 1.6s infinite;
+  }
+  .burble-plumes {
+    animation: burble-flick 5s 2.4s infinite;
+    & + & {
+      animation-duration: 7s;
+      animation-delay: 3.1s;
+    }
+  }
+}
+
+@keyframes burble-grip {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes burble-come {
+  from {
+    translate: 0 95%;
+  }
+}
+/* It blinks each time it looks somewhere else. */
+@keyframes burble-look {
+  0%,
+  30%,
+  97%,
+  to {
+    transform: none;
+  }
+  31.5% {
+    transform: translate(-1.2%, 0.4%) scaleY(0.06);
+  }
+  33%,
+  62% {
+    transform: translate(-2%, 0.6%);
+  }
+  63.5% {
+    transform: translate(0, 0.4%) scaleY(0.06);
+  }
+  65%,
+  94% {
+    transform: translate(1.6%, 0.4%);
+  }
+  95.5% {
+    transform: scaleY(0.06);
+  }
+}
+@keyframes burble-flick {
+  0%,
+  8%,
+  to {
+    transform: none;
+  }
+  2%,
+  6% {
+    transform: rotate(calc(var(--out) * 10deg));
+  }
+  4% {
+    transform: rotate(calc(var(--out) * -3deg));
+  }
+}
