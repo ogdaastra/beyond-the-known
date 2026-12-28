@@ -203,6 +203,8 @@ import { HeldBreath } from './expedition/held-breath';
 import { LastAir } from './expedition/last-air';
 import { LeftBreath } from './expedition/left-breath';
 import { StandIn } from './expedition/stand-in';
+import { DivingBell } from './expedition/bell/diving-bell';
+import { bellSave } from './expedition/bell/save';
 import { Cabs } from './expedition/cabs';
 import { doorsBetween } from './expedition/doorways';
 import { enclosureAt, floorAt, homeward } from './expedition/footing';
@@ -642,6 +644,8 @@ async function boot(launch: Launch | null): Promise<void> {
   let builder: Builder | undefined;
   let vehicles: Vehicles | undefined;
   let cabs: Cabs | undefined;
+  /** The glass ball on its cable. Whoever sits in it still has their own breath. */
+  let bell: DivingBell | undefined;
   let vessels: Horizons | undefined;
   let chase: ChaseView | undefined;
   let painting: PaintMenu | undefined;
@@ -1027,7 +1031,7 @@ async function boot(launch: Launch | null): Promise<void> {
       ? new Unstuck({
           feet: () => player.feet,
           mode: () => player.movementMode,
-          vessel: () => vehicles?.piloted ?? cabs?.aboard ?? null,
+          vessel: () => vehicles?.piloted ?? (bell?.aboard ? null : cabs?.aboard) ?? null,
           survey: () => survey(streamed),
           async move(to, aboard) {
             player.setRelocating(true);
@@ -1069,7 +1073,7 @@ async function boot(launch: Launch | null): Promise<void> {
     streamed && !orbitOnly
       ? {
           playOpening,
-          ...(unstuck && { unstuck: () => void unstuck.free() }),
+          ...(unstuck && { unstuck: () => void (bell?.free() || unstuck.free()) }),
           ...(mic && { mic }),
           ...(difficulty && { difficulty }),
           ...(launch && {
@@ -1282,6 +1286,7 @@ async function boot(launch: Launch | null): Promise<void> {
   };
   /** Their chest pulls for air that it is not given. */
   let heaves: (strength: number) => void = () => undefined;
+  let jolted: (strength: number) => void = () => undefined;
   let ringing: Ringing | undefined;
   let own: OwnSounds | undefined;
   let plugged = () => 0;
@@ -1768,7 +1773,23 @@ async function boot(launch: Launch | null): Promise<void> {
         (eye, look, metres) => wrecks.prize(eye, look, metres),
       ]),
       horizons,
+      (bell = new DivingBell(uiRoot, interaction, {
+        setDown: (feet, yaw, pitch) => {
+          player.setDown(feet, yaw, pitch);
+        },
+        still,
+        breath: () => ({ holding: !!chest?.holding, gasp: chest?.gasp ?? 0 }),
+        breathes: (out, effort) => {
+          own?.breathe(out, effort);
+        },
+        voice: () => mic?.noise ?? 0,
+        scans: () => scanning() > 0,
+        shaken: (strength) => {
+          jolted(strength);
+        },
+      })),
     ];
+    persistence.register(bellSave(bell));
     const lodes = new Lodes(kit);
     buried = lodes;
     striders.digs = lodes;
@@ -1969,7 +1990,7 @@ async function boot(launch: Launch | null): Promise<void> {
       building,
       homes,
       new TripsPage(outing),
-      () => cabs?.driven,
+      () => (bell?.inside ? null : cabs?.driven),
     );
     menu.takeOut = () => builder?.takeOut() ?? null;
     menu.busy = trapped;
@@ -2023,8 +2044,12 @@ async function boot(launch: Launch | null): Promise<void> {
       (chest = new HeldBreath(
         {
           free: () =>
-            !vehicles?.piloted && !cabs?.driven && !trapped() && !uiRoot.querySelector(MENU),
-          pace: () => diver?.speeds ?? 0,
+            !vehicles?.piloted &&
+            (!cabs?.driven || !!bell?.inside) &&
+            !trapped() &&
+            !uiRoot.querySelector(MENU),
+          // Sitting still costs nothing, however fast the seat goes down.
+          pace: () => (bell?.inside ? 0 : (diver?.speeds ?? 0)),
           fear: () => nerves().fear,
         },
         () => {
@@ -2342,6 +2367,10 @@ async function boot(launch: Launch | null): Promise<void> {
       heartbeat.beats = (wait, rate, loud) => {
         feeling.beat(wait, rate, loud);
       };
+    jolted = (strength) => {
+      feeling.shock('hull', 0.75 * strength);
+      head.startle(0.4 * strength);
+    };
     heaves = (strength) => {
       feeling.heave(strength);
       head.startle(0.26 * strength);
@@ -2866,7 +2895,7 @@ async function boot(launch: Launch | null): Promise<void> {
       const slopes = systems.find((system) => system instanceof SlopeLife);
       const song = systems.find((system) => system instanceof Song);
       const lone = systems.find((system) => system instanceof SearcherLife);
-      const stretches = [sea, deep, large, slopes, lone];
+      const stretches = [sea, deep, large, slopes, lone, bell];
       looming = () => stretches.flatMap((each) => each?.looming ?? []);
       const out = (at: Vec3) => !enclosureAt(kit, at) && !inHollow([...at]) && !inSounding([...at]);
       const moving = () => [
@@ -3178,6 +3207,7 @@ async function startScene(
     const waking = systems.find((system) => system instanceof Waking);
     const memories = systems.find((system) => system instanceof Memories);
     const night = systems.find((system) => system instanceof Night);
+    const bell = systems.find((system) => system instanceof DivingBell);
     const suits = systems.find((system) => system instanceof FirstPersonKit)?.wears;
     const handPrints = systems.find((system) => system instanceof HandPrints);
     window.__BTK__ = Object.assign(services, {
@@ -3200,6 +3230,7 @@ async function startScene(
       ...(mimics && { mimics }),
       ...(riders && { riders }),
       ...(lostLife && { lostLife }),
+      ...(bell && { bell }),
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),
       ...(snapper && { snapper }),

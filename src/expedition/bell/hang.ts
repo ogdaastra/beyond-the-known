@@ -152,6 +152,7 @@ export class Hang {
     const end = hold ? Infinity : this.cable;
     let next = this.out + this.speed * dt;
     if (this.speed > 0) next = min(next, this.floor(next));
+    else if (this.speed < 0) next = max(next, this.roof(next));
     // What has been pulled off the drum past its end is out until somebody hauls it in.
     if (next > end && this.speed > 0) next = max(this.out, end);
     if (next < 0) next = 0;
@@ -179,12 +180,24 @@ export class Hang {
     return this.out + max(0, clear);
   }
 
+  /** Rock over it, for one that has been taken aside to where some of it hangs out. */
+  private roof(next: number): number {
+    const step = this.out - next;
+    if (this.out < 60) return next;
+    const clear = this.room(this.at, [0, 1, 0], BALL + step + 0.4) - BALL;
+    if (clear >= step) return next;
+    if (this.speed < -0.8) this.bump = max(this.bump, clamp(-this.speed / 5));
+    this.speed = 0;
+    return this.out - max(0, clear);
+  }
+
   private fall(dt: number): void {
     const wanted = this.light ? -RISES : SINKS;
     this.speed += (wanted - this.speed) * (1 - exp(-0.8 * dt));
     let next = this.out + this.speed * dt;
     if (this.speed > 0) next = this.floor(next);
-    else if (next <= 0) {
+    else next = this.roof(next);
+    if (next <= 0) {
       next = 0;
       if (this.stood !== 'top') this.arrived = 'top';
       this.stood = 'top';
@@ -206,7 +219,8 @@ export class Hang {
       force[1] = 1.5 * (hold.to[2] - z - off[1]);
     }
     for (const i of [0, 1] as const) {
-      const back = this.loose || hold ? 0 : rate * rate * off[i];
+      // With no cable left, only the water that rises in the middle of the crack brings it back.
+      const back = hold ? 0 : (this.loose ? 0.05 : rate * rate) * off[i];
       const slows = hold ? 1.9 : DRAG + (this.loose ? 0.4 : 0);
       const push = (force[i] - back) * free - slows * drift[i];
       drift[i] += push * dt;

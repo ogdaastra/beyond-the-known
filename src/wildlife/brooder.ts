@@ -1,5 +1,4 @@
 import type { Vec3 } from '../contracts';
-import { distance } from '../core/math';
 import { gap } from '../world/flue/plan';
 
 /**
@@ -12,7 +11,7 @@ import { gap } from '../world/flue/plan';
  * feels through her arms. Nothing that she does kills anybody.
  */
 
-const { exp, max, min } = Math;
+const { exp, hypot, max, min } = Math;
 const clamp = (x: number, low = 0, high = 1) => max(low, min(high, x));
 const ramp = (x: number, from: number, to: number) => {
   const t = clamp((x - from) / (to - from));
@@ -243,7 +242,8 @@ export class Brooder {
     this.far = 0;
     if (this.dead()) return;
     // The arms are strong, but nobody keeps this up for ever.
-    if (distance(at, gap) < 2.2 || this.clock > 130) this.turn('keeping', 'lays');
+    if (hypot(at[0] - gap[0], at[1] - gap[1], at[2] - gap[2]) < 2.2 || this.clock > 130)
+      this.turn('keeping', 'lays');
   }
   private keeping(): void {
     this.far = 0;
