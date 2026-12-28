@@ -3,7 +3,7 @@
     "id": "veh_strider",
     "schemaVersion": 1,
     "name": "Strider",
-    "description": "A rover with six sprung wheels and a cabin you can stand up in. It climbs, wades and rolls itself back over.",
+    "description": "A rover with six sprung wheels and a cabin you can stand up in. It climbs, wades and rolls itself back over. The drill on its nose gets at what lies too deep to dig by hand.",
     "craft": "strider",
     "icon": "strider",
     "tint": "#e7dec3",

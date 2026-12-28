@@ -243,7 +243,7 @@ export interface GameEventMap {
   };
   /** Motor load from 0 to 1, for engine sound and for anything that can hear it. */
   'engine:load': {
-    readonly engine: 'skimmer' | 'manta' | 'strider' | 'atlas' | 'horizon';
+    readonly engine: 'skimmer' | 'manta' | 'strider' | 'atlas' | 'horizon' | 'drill';
     readonly load: number;
     /** How far it carries, from 0 to 1. The same as the load when absent. */
     readonly noise?: number;

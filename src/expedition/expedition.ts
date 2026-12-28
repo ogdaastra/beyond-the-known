@@ -205,7 +205,7 @@ export class Expedition {
       'items' | 'recipes' | 'experiments' | 'fragments' | 'modules' | 'vehicles'
     >,
     private readonly bus: Bus,
-    private readonly now: () => number,
+    readonly now: () => number,
     keepOuts: readonly KeepOut[] = [],
   ) {
     const usable = <T extends { id: string; deprecated?: boolean | undefined }>(
