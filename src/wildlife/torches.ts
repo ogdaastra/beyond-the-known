@@ -30,7 +30,7 @@ export class Torches {
   private count = 0;
 
   constructor(
-    private readonly render: Pick<GameServices['render'], 'add' | 'remove'>,
+    private readonly render: Pick<GameServices['render'], 'add' | 'remove' | 'shine'>,
     private readonly most: number,
   ) {
     const geometry = new InstancedBufferGeometry();
@@ -168,6 +168,7 @@ export class Torches {
     const i = this.count++;
     this.at.setXYZW(i, at[0], at[1], at[2], power);
     this.way.setXYZW(i, way[0], way[1], way[2], size);
+    this.render.shine?.(at, way, power);
   }
 
   /** The glow of a lamp in the water behind whoever holds it, so that their shape stands against it. */
