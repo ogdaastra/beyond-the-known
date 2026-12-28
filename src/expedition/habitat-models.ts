@@ -10,24 +10,14 @@ import type { ModuleDefinition } from '../contracts';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
 import { armour } from './habitat-armour';
 import { fittings } from './habitat-fittings';
-import {
-  armchair,
-  holoTable,
-  chartTable,
-  floorLamp,
-  galley,
-  garden,
-  hearth,
-  lab,
-  pot,
-  rug,
-  tapePlayer,
-  vitrine,
-} from './habitat-furniture';
+import { armchair, chartTable, floorLamp, hearth, pot, rug, tapePlayer } from './cabin-pieces';
+import { holoTable, galley, garden, lab } from './habitat-furniture';
 import { chime } from './habitat-chime';
 import { dockSwitch } from './dock-switch';
 import { bell, daylight, mast, pod, turbine } from './habitat-outposts';
 import { floorAt, HATCH, shapeOf, STOREY } from './habitat-shapes';
+import { vitrine } from './cabin-fittings';
+import { coverGlow, roomCabin, roomCover, roomGlow } from './round-room';
 import { showerFitting } from './shower';
 
 type Triple = readonly [number, number, number];
@@ -1364,6 +1354,8 @@ export class Batch {
   private readonly positions: number[] = [];
   private readonly normals: number[] = [];
   private readonly colours: number[] = [];
+  /** What each point is made of (joinery.ts), once one of the shapes says so. */
+  private skins: number[] | null = null;
   constructor(private readonly channels: 3 | 4 = 3) {}
 
   add(shape: BufferGeometry | undefined, matrix: Matrix4, turn: Matrix3): this {
@@ -1371,7 +1363,11 @@ export class Batch {
     const position = shape.getAttribute('position');
     const facing = shape.getAttribute('normal');
     const colour = shape.getAttribute('color');
+    const skin = shape.hasAttribute('skin') ? shape.getAttribute('skin') : null;
+    if (skin) this.skins ??= new Array<number>((this.positions.length / 3) * 4).fill(0);
     for (let i = 0; i < position.count; i++) {
+      if (skin) this.skins?.push(skin.getX(i), skin.getY(i), skin.getZ(i), skin.getW(i));
+      else this.skins?.push(0, 0, 0, 0);
       point.fromBufferAttribute(position, i).applyMatrix4(matrix);
       normal.fromBufferAttribute(facing, i).applyMatrix3(turn);
       this.positions.push(point.x, point.y, point.z);
@@ -1389,6 +1385,7 @@ export class Batch {
     geometry.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
     geometry.setAttribute('normal', new Float32BufferAttribute(this.normals, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(this.colours, this.channels));
+    if (this.skins) geometry.setAttribute('skin', new Float32BufferAttribute(this.skins, 4));
     geometry.computeBoundingSphere();
     return geometry;
   }
@@ -1483,8 +1480,25 @@ function floodlight(): Parts {
   return { hull: f.buildSmooth(0.2), glow: glow.build(0.001) };
 }
 
+/** The round room: the casing outside is as it was, and all that is seen from inside is its own. */
+const roundRoom = (): Parts => {
+  const { hull, cabin, glow } = drum(3, false);
+  cabin?.dispose();
+  glow?.dispose();
+  return { ...(hull && { hull }), cabin: roomCabin(), glow: roomGlow() };
+};
+/** What closes an opening of it. */
+const roundCover = (): Parts => {
+  const { hull, glass, cabin, glow } = cover();
+  cabin?.dispose();
+  glow?.dispose();
+  return { ...(hull && { hull }), ...(glass && { glass }), cabin: roomCover(), glow: coverGlow() };
+};
+
 const makers: Readonly<Record<string, () => Parts>> = {
-  room: () => drum(3, false),
+  room: roundRoom,
+  cover,
+  'cover-room': roundCover,
   dome: () => drum(3, true),
   junction: () => drum(1.5, false),
   corridor,
@@ -1524,6 +1538,10 @@ const ARMOURED = 'armoured-';
 export const modelOf = ({ shape, armoured }: Pick<ModuleDefinition, 'shape' | 'armoured'>) =>
   armoured ? `${ARMOURED}${shape}` : shape;
 
+/** What closes an opening of a module that leads nowhere. */
+export const coverOf = ({ shape }: Pick<ModuleDefinition, 'shape'>) =>
+  shape === 'room' ? 'cover-room' : 'cover';
+
 /** Every shape is built once, the first time something needs it. */
 export class ModelShop {
   private readonly made = new Map<string, Parts>();
@@ -1534,7 +1552,7 @@ export class ModelShop {
       this.made.set(shape, (parts = armour(bare, this.get(bare))));
     }
     if (!parts) {
-      const maker = shape === 'cover' ? cover : makers[shape];
+      const maker = makers[shape];
       if (!maker) throw new Error(`No model for ${shape}`);
       this.made.set(shape, (parts = maker()));
     }
