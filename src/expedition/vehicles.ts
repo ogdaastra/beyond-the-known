@@ -52,7 +52,7 @@ import {
   type Stirring,
 } from './manta-view';
 import { nameplate } from './nameplate';
-import { FACE } from './pilot-figure';
+import { FACE } from './headgear';
 import { around, opens } from './resettle';
 import { ScanBeam } from './scan-beam';
 import { Sounder } from './sounder';
@@ -493,7 +493,7 @@ export class Vehicles implements GameSystem, AirPocket {
   }
 
   private raise(services: GameServices, vessel: Vessel): Parked {
-    this.paint ??= new MantaPaint(() => this.kit.wornIn('body')?.id);
+    this.paint ??= new MantaPaint(services.cast);
     const view = new MantaView(services.render, this.paint);
     const { life } = vessel;
     const stirring = life && {

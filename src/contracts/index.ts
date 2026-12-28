@@ -6,6 +6,7 @@ export * from './content';
 export * from './dream';
 export * from './escorted';
 export * from './events';
+export * from './figure';
 export * from './findings';
 export * from './grasp';
 export * from './groundwork';

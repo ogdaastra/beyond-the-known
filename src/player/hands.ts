@@ -1,6 +1,7 @@
 import { Euler, Matrix4, Object3D, Quaternion, Vector3, type Material } from 'three';
 import type { MovementMode, Sight, SuitLook, Vec3 } from '../contracts';
 import { Arm, SHOULDER } from './arm';
+import type { HandAt } from './figure/joints';
 import type { BodyMotion } from './body';
 import type { Rest } from './feeler';
 import { Limber } from './limber';
@@ -350,6 +351,8 @@ export class Hands {
   private steering = false;
   /** How much each arm is taken up with what has the left one. */
   private readonly caught: [number, number] = [0, 0];
+  /** How much each hand is at something, and does not only hang there or swing along. */
+  private readonly about: [number, number] = [0, 0];
   private readonly back = new Matrix4();
   private readonly home = new Quaternion();
   /** Where the drive is, and one of its grips. */
@@ -470,6 +473,39 @@ export class Hands {
     const right = this.stances[1];
     point.applyQuaternion(socket.quaternion).add(socket.position);
     return right ? point.applyQuaternion(right.turn).add(right.at) : point;
+  }
+
+  /** Whoever sees them from outside takes over what a hand is at, and how much it is about that. */
+  shown(i: 0 | 1, out: HandAt): number {
+    const from = this.stances[i];
+    if (!from) return 0;
+    out.at.copy(from.at);
+    out.turn.copy(from.turn);
+    out.curl.set(from.curl);
+    out.thumb = from.thumb;
+    out.spread = from.spread;
+    out.elbow = from.elbow;
+    out.straight = from.straight;
+    return this.about[i];
+  }
+  /** How much there is a tool in the right hand, from 0 to 1. */
+  get carries(): number {
+    return this.tool ? (1 - this.stowed) * (1 - this.changing) : 0;
+  }
+
+  private mind(scene: Scene, i: 0 | 1): void {
+    const { playing } = this;
+    const { body, mask, rests, shade, look, mode, still, style, dt } = scene;
+    const work = i || style === 'pull' ? this.labour : this.propped;
+    const water = mode === 'swimming' || mode === 'diving' ? body.wet : 0;
+    const most = Math.max(
+      Number(this.seated[i] || !!(playing && (i ? playing.gesture.right : playing.gesture.left))),
+      Number(!!mask?.job && !(i ? scene.using : look > 0)),
+      ...[work, water, this.towed, this.ledge, this.caught[i], body.climb],
+      rests?.[i].amount ?? 0,
+      i ? Math.max(this.ready, clamp(this.raised.value, 0, 1)) : Math.max(look, shade?.amount ?? 0),
+    );
+    this.about[i] += (most - this.about[i]) * (still ? 1 : ease(dt, 12));
   }
 
   private hang(tool: Object3D | null): void {
@@ -1098,6 +1134,7 @@ export class Hands {
     const wrist = mix(mix(22, 11.5, wet), 38, this.tight);
     const fingers = mix(mix(20, 10, wet), 34, this.tight);
     for (const i of [0, 1] as const) {
+      this.mind(scene, i);
       const one = this.followers[i];
       const sure = !i && scene.look > 0.02 ? 1 : 0;
       const lifted = playing && (i ? playing.gesture.right : playing.gesture.left);

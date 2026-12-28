@@ -15,9 +15,8 @@ import {
   type Handles,
   type Unsubscribe,
   type Vec3,
+  type Rider,
 } from '../contracts';
-import { Pilot } from './pilot';
-import { PilotShape } from './pilot-figure';
 import { RoofAir, type Feel, type Pool } from './roof-air';
 import { Silver } from './silver';
 
@@ -32,7 +31,6 @@ const [FEELS, HARD] = [2.6, 3.4];
 
 /** Whoever breathes down there. */
 export interface Diver {
-  wears(): string | undefined;
   /** They are in the water themselves, and see it with their own eyes. */
   out(): boolean;
   /** Where the middle of a rail in that hand would be, as their eyes see it. */
@@ -56,8 +54,7 @@ export class LeftBreath implements GameSystem {
   private readonly off: Unsubscribe[] = [];
   private wet = false;
   private readonly root = new Group();
-  private readonly shape: PilotShape;
-  private self: Pilot | null = null;
+  private self: Rider | null = null;
   private cloth: ShaderMaterial | null = null;
   private power = 0;
   private level = 0;
@@ -94,7 +91,6 @@ export class LeftBreath implements GameSystem {
     };
     this.air = new RoofAir(feel, (x, z) => this.services?.world.firmAt?.(x, z) !== false);
     this.silver = new Silver(feel);
-    this.shape = new PilotShape(() => diver.wears());
     this.root.name = 'left-breath-self';
     this.root.matrixAutoUpdate = false;
     this.root.add(this.stand.seat, ...this.stand.grips, ...this.stand.soles);
@@ -105,8 +101,8 @@ export class LeftBreath implements GameSystem {
     // It takes on the colours of the sea as it is added, and the figure in it has the same.
     services.render.add(this.silver.mesh, 'effects');
     this.cloth = clothIn(this.silver.mesh.material.uniforms);
-    this.self = new Pilot(this.root, this.cloth, this.shape);
-    this.self.mesh.frustumCulled = false;
+    this.self = services.cast?.(this.root, this.cloth) ?? null;
+    if (this.self) this.self.mesh.frustumCulled = false;
     this.off.push(
       services.bus.on('player:medium-changed', ({ medium, around }) => {
         this.wet = medium === 'water' && around === undefined;
@@ -180,7 +176,7 @@ export class LeftBreath implements GameSystem {
   }
 
   /** Afloat under their eyes. Whoever looks up lies back, and whoever makes way lies flat. */
-  private pose(dt: number, pace: number, self: Pilot): void {
+  private pose(dt: number, pace: number, self: Rider): void {
     const { stand, way, turn, eye, gaze, spot, back, part, size, diver } = this;
     const { seat, grips, soles } = stand;
     way.set(0, 0, -1).applyQuaternion(gaze);
@@ -227,13 +223,13 @@ export class LeftBreath implements GameSystem {
         grip.quaternion.copy(seat.quaternion).multiply(HANGS);
       }
       sole.position
-        .set(side * 0.13, -1.62 + 0.05 * Math.abs(beat), 0.2 + side * beat)
+        .set(side * 0.13, -1.57 + 0.05 * Math.abs(beat), 0.2 + side * beat)
         .applyQuaternion(seat.quaternion)
         .add(eye);
       sole.quaternion.copy(seat.quaternion).multiply(TOES);
     }
     this.root.updateMatrixWorld(true);
-    self.sit(dt, stand, 0, 0, gaze);
+    self.sit(dt, stand, 0, 0, gaze, { afloat: true, still: diver.still(), open: [true, true] });
   }
 
   dispose(): void {
@@ -244,7 +240,6 @@ export class LeftBreath implements GameSystem {
     this.silver.dispose();
     this.self?.dispose();
     this.cloth?.dispose();
-    this.shape.dispose();
     this.services = null;
   }
 }

@@ -5,6 +5,7 @@
  * the interface, never the implementation, so work proceeds in parallel against stubs.
  * Implementations are wired together only in the composition root (src/main.ts).
  */
+import type { Cast } from './figure';
 import type { FindingsService } from './findings';
 import type {
   Matrix3,
@@ -1105,6 +1106,8 @@ export interface GameServices {
   /** Absent in test scenes, where it is always the same clear morning. */
   readonly sky?: SkyService;
   readonly survival?: SurvivalService;
+  /** Draws the explorer for whatever they are seen in from outside. Absent in test scenes. */
+  readonly cast?: Cast;
 }
 
 /** One animal, as somebody holding a sample kit sees it. */

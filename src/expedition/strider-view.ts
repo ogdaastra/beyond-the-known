@@ -11,13 +11,18 @@ import {
   type Quaternion,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import { HAND_COMES, type GameServices, type Grasp, type Handles } from '../contracts';
+import {
+  HAND_COMES,
+  type Cast,
+  type GameServices,
+  type Grasp,
+  type Handles,
+  type Rider,
+} from '../contracts';
 import { facing, riding, tipOf } from '../core/grasps';
 import { interiorMaterial } from './habitat-view';
 import { fixture, footholds, handhold } from './handholds';
 import { skimmerModel } from './skimmer-model';
-import { Pilot } from './pilot';
-import { PilotShape } from './pilot-figure';
 import { Stalk, toggle } from './stalk';
 import { TRACK, type Hub } from './strider';
 import {
@@ -69,15 +74,11 @@ export class StriderPaint {
   readonly screen = new StriderScreen();
   readonly dash = new MeshBasicMaterial({ map: this.screen.texture, toneMapped: false });
   /** Whoever is at the wheel. */
-  readonly pilot: PilotShape;
-  constructor(wears?: () => string | undefined) {
-    this.pilot = new PilotShape(wears);
-  }
+  constructor(readonly cast: Cast | null = null) {}
   dispose(): void {
     const { hull, glass, cloth, lit, dark, blank, brake, dash } = this;
     for (const material of [hull, glass, cloth, lit, dark, blank, brake, dash]) material.dispose();
     this.screen.dispose();
-    this.pilot.dispose();
   }
 }
 
@@ -189,7 +190,7 @@ export class StriderView {
     null;
   private readonly body: MeshStandardMaterial;
   private readonly brakes: Mesh;
-  private readonly pilot: Pilot;
+  private readonly pilot: Rider | null;
   private readonly toggles: readonly [lamps: Stalk, course: Stalk];
   private readonly stalk = toggle();
   private readonly drawer: Mesh;
@@ -227,7 +228,7 @@ export class StriderView {
     this.lamps = mesh(parts.lamps, paint.dark);
     this.brakes = mesh(parts.brakes, paint.brake);
     this.brakes.visible = false;
-    this.pilot = new Pilot(root, paint.cloth, paint.pilot);
+    this.pilot = paint.cast?.(root, paint.cloth) ?? null;
     mesh(parts.glass, paint.glass).renderOrder = 2;
     this.doors = [
       mesh(parts.door, paint.hull, HINGE),
@@ -353,7 +354,7 @@ export class StriderView {
     this.bend(dt, frame);
 
     room.visible = frame.far < INSIDE;
-    if (!room.visible || !frame.pilot) this.pilot.leave();
+    if (!room.visible || !frame.pilot) this.pilot?.leave();
     if (!room.visible) return;
     const lit = live && frame.lit;
     this.glow.material = this.bulb.material = lit ? paint.lit : paint.dark;
@@ -400,7 +401,7 @@ export class StriderView {
     if (frame.pilot) {
       // They lean against the bend and are thrown about a little by the ground.
       const [aside, ahead] = still ? [0, 0] : [swing.x * -0.35, swing.z * -0.3];
-      this.pilot.sit(dt, this.handles, aside, ahead + 0.02, frame.gaze);
+      this.pilot?.sit(dt, this.handles, aside, ahead + 0.02, frame.gaze);
     }
 
     const { readings } = frame;
@@ -436,7 +437,7 @@ export class StriderView {
   dispose(): void {
     this.craft?.model.dispose();
     this.body.dispose();
-    this.pilot.dispose();
+    this.pilot?.dispose();
     this.stalk.dispose();
     this.render.remove(this.root);
     this.root.clear();

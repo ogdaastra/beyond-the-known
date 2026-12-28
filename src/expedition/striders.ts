@@ -29,7 +29,7 @@ import { GroundShade } from './ground-shade';
 import { Headlights } from './headlights';
 import type { Fixture } from './moving-room';
 import { nameplate } from './nameplate';
-import { FACE } from './pilot-figure';
+import { FACE } from './headgear';
 import { BODY, BUMPER, LAMPS, RADIUS, Strider, type Pose, type Wheel } from './strider';
 import { Course, type Ending } from './strider-course';
 import {
@@ -244,7 +244,7 @@ export class Striders extends Cab<Rover> implements GameSystem, AirPocket {
   }
 
   protected raise(services: GameServices, vessel: Vessel): Rover {
-    this.paint ??= new StriderPaint(() => this.kit.wornIn('body')?.id);
+    this.paint ??= new StriderPaint(services.cast);
     this.dust ??= new WheelDust(services.render);
     const motion = new Strider(this.land);
     motion.place(this.poseOf(vessel));

@@ -49,6 +49,7 @@ import { Feeler, type Found, type Looks, type Rest } from './feeler';
 import { makeFieldKit } from './field-kit';
 import { findShape } from './finds';
 import { habits, Habits, sundown, tossed, type Habit } from './habits';
+import type { Given } from './figure/bearing';
 import { Hands, type Controls, type WorkStyle } from './hands';
 import { Heave } from './heave';
 import { Heft } from './heft';
@@ -393,6 +394,7 @@ export class FirstPersonKit implements GameSystem {
 
   /** What the arms are fixed to at the controls: it stays with the hull while the eyes turn. */
   private readonly bench = new Object3D();
+  private readonly turned = new Quaternion();
   private cabin: CabinLight | null = null;
   private seat: { readonly at: Object3D; readonly world: boolean } | null = null;
   private readonly fixed: [boolean, boolean] = [false, false];
@@ -598,6 +600,25 @@ export class FirstPersonKit implements GameSystem {
     out.copy(eyes.matrixWorld).invert().multiply(palm.matrixWorld);
     railIn(out, side ? 1 : -1);
     return true;
+  }
+
+  /** The hand that has a tool in it, and that, as long as both can be seen. */
+  tooled(): { readonly palm: Object3D; readonly tool: Object3D } | null {
+    const { hands, seen } = this;
+    const tool = seen && hands?.inHand;
+    return tool ? { palm: hands.arms[1].model.palm, tool } : null;
+  }
+
+  /** What a hand is at, put where it is in the world, for whoever sees them from outside. */
+  given(side: 0 | 1, out: Given): void {
+    const { hands, seen } = this;
+    if (!hands) return;
+    const { root } = hands.arms[side];
+    out.doing = seen ? hands.shown(side, out.hand) : 0;
+    out.carries = seen && side ? hands.carries : 0;
+    root.updateWorldMatrix(true, false);
+    out.hand.at.applyMatrix4(root.matrixWorld);
+    out.hand.turn.premultiply(this.turned.setFromRotationMatrix(root.matrixWorld));
   }
 
   private get still(): boolean {

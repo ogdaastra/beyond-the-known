@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { suitLook } from '../../src/contracts';
 import { Lids } from '../../src/expedition/own-face';
-import { boneOf, pilotFigure } from '../../src/expedition/pilot-figure';
+import { armOf, figureShape } from '../../src/player/figure/shape';
 
 /** The lids over that many seconds. */
 const watch = (fear: number, seconds = 60) => {
@@ -30,11 +30,12 @@ it('stares with wide eyes when afraid, and blinks less', () => {
 });
 
 it('leaves room for a bare head above the collar', () => {
-  const figure = pilotFigure(suitLook(null), true);
-  const [place, bone] = [figure.getAttribute('position'), figure.getAttribute('skinIndex')];
-  const body = Array.from({ length: place.count }, (_, i) => i).filter(
-    (i) => bone.getX(i) === boneOf('body'),
+  const figure = figureShape(suitLook(null), null, true);
+  const [place, joint] = [figure.getAttribute('position'), figure.getAttribute('skinIndex')];
+  // The arms are drawn elsewhere, and only come to the shoulders on their joints.
+  const trunk = Array.from({ length: place.count }, (_, i) => i).filter(
+    (i) => joint.getX(i) < armOf(0),
   );
-  expect(Math.max(...body.map((i) => place.getY(i)))).toBeLessThan(-0.12);
+  expect(Math.max(...trunk.map((i) => place.getY(i)))).toBeLessThan(-0.12);
   figure.dispose();
 });
