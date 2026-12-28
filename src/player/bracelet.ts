@@ -4,6 +4,7 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
+  Matrix3,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -16,6 +17,7 @@ import {
   type Camera,
   type Material,
 } from 'three';
+import type { LitScreen } from '../contracts';
 import { STRAP } from './arm-model';
 import { Spring } from './springs';
 import { GLASS, Screen, write } from './tool-screens';
@@ -63,8 +65,9 @@ export interface Sheet {
 /** A picture that the bracelet holds in the air over itself. */
 export interface Picture {
   /**
-   * Its left, right, top and bottom edges in the view, in shares of it from -1 to 1, when it lies
-   * across that and not over the wrist. A small window has no room for one over the wrist.
+   * Its left, right and top edges in the view, and where the light comes in at its foot, in shares of
+   * it from -1 to 1, when it lies across that and not over the wrist. A small window has no room for
+   * one over the wrist.
    */
   across(): readonly [number, number, number, number] | null;
   place(sheet: Sheet): void;
@@ -89,6 +92,8 @@ export class Fall {
 
 /** Metres from the middle of the unit to its glass. */
 const PROUD = 0.0077;
+/** Width and height of the glass itself. */
+const [WIDE, HIGH] = [0.064, 0.046];
 /** Half of the part of the glass that gives the light. */
 const [HALF_WIDE, HALF_HIGH] = [0.03, 0.021];
 /**
@@ -156,7 +161,7 @@ function point(pen: CanvasRenderingContext2D, { name, metres, turn }: Way, wide:
 }
 
 function face() {
-  const screen = new Screen('wrist-display', new PlaneGeometry(0.064, 0.046), 512, 368);
+  const screen = new Screen('wrist-display', new PlaneGeometry(WIDE, HIGH), 512, 368);
   return {
     mesh: screen.mesh,
     /** All of the glass gives light while it draws in the air. */
@@ -339,6 +344,12 @@ export class Bracelet {
   private readonly clip = new Matrix4();
   private readonly sheet = new Matrix4();
   private readonly foot = new Vector3();
+  /** What their eyes get of it: the sheet, or the glass while there is none. */
+  readonly screen: LitScreen & { up: number; sheet: boolean } = {
+    plane: new Matrix3(),
+    up: 0,
+    sheet: false,
+  };
 
   constructor(housing: BufferGeometry, material: Material) {
     this.root.name = 'wrist-unit';
@@ -356,6 +367,16 @@ export class Bracelet {
     // As it is drawn, and so with the lens and the arm of this very frame.
     this.beam.mesh.onBeforeRender = (_renderer, _scene, camera) => {
       this.stand(camera);
+    };
+    this.face.mesh.onBeforeRender = (_renderer, _scene, camera) => {
+      if (this.picture) return;
+      this.clip
+        .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+        .multiply(this.face.mesh.matrixWorld)
+        .multiply(
+          this.sheet.set(WIDE, 0, 0, -WIDE / 2, 0, -HIGH, 0, HIGH / 2, 0, 0, 1, 0, 0, 0, 0, 1),
+        );
+      this.lies(1, 1);
     };
     // A lit band along either edge of the strap.
     const [wide, tall] = STRAP.round;
@@ -379,9 +400,9 @@ export class Bracelet {
 
   /**
    * `picture` is what it holds in the air, or null when there is nothing. `landed` is the speed at
-   * which its wearer has come down in this frame.
+   * which its wearer has come down in this frame, and `raise` how far it is up before their eyes.
    */
-  update(dt: number, picture: Picture | null, still: boolean, landed = 0): void {
+  update(dt: number, picture: Picture | null, still: boolean, landed = 0, raise = 0): void {
     const { bands, view, open } = this;
     const { mesh, uniforms } = this.beam;
     this.seconds += dt;
@@ -411,6 +432,8 @@ export class Bracelet {
     // A slow beat, about once a second. It has to be noticed, and never to flash.
     if (view?.low) bands.color.lerp(LOW, still ? 1 : 0.55 + 0.45 * Math.sin(t * 7));
     mesh.visible = !!this.picture;
+    this.screen.sheet = !!this.picture;
+    this.screen.up = this.leaving ? 0 : raise;
     uniforms.seconds.value = still ? 0 : t;
     // A lamp with a loose contact: steady, with a dip in it now and then.
     const loose = Math.sin(t * 31) * Math.sin(t * 5.3) * Math.sin(t * 1.7);
@@ -425,6 +448,16 @@ export class Bracelet {
     );
   }
 
+  /** Keep where something flat and this large is, that `clip` takes into the view. */
+  private lies(wide: number, high: number): void {
+    const { elements: e } = this.clip;
+    this.screen.plane.set(
+      ...([e[0] * wide, e[4] * high, e[12]] as const),
+      ...([e[1] * wide, e[5] * high, e[13]] as const),
+      ...([e[3] * wide, e[7] * high, e[15]] as const),
+    );
+  }
+
   /** Work out where the sheet is in the view, and tell whoever draws on it. */
   private stand(camera: Camera): void {
     const { picture, clip, sheet, unit, leaving, sweep } = this;
@@ -433,9 +466,10 @@ export class Bracelet {
     const across = picture.across();
     if (across) {
       if (leaving) return;
-      const [left, right, top, bottom] = across;
+      const [left, right, top, foot] = across;
       for (const [i, corner] of corners.value.entries())
-        corner.set(i % 3 ? right : left, i < 2 ? bottom : top, 0, 1).multiplyScalar(NEAR);
+        corner.set(i % 3 ? right : left, foot, 0, 1).multiplyScalar(NEAR);
+      this.screen.plane.set(right - left, 0, left, 0, foot - top, top, 0, 0, 1);
       return;
     }
     const { elements: lens } = camera.projectionMatrix;
@@ -457,6 +491,7 @@ export class Bracelet {
       );
     for (const [i, corner] of corners.value.entries())
       corner.set(i % 3 ? width : 0, i < 2 ? height : 0, 0, 1).applyMatrix4(clip);
+    this.lies(width, height);
     picture.place({
       width,
       height,

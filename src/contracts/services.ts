@@ -7,6 +7,7 @@
  */
 import type { FindingsService } from './findings';
 import type {
+  Matrix3,
   BufferGeometry,
   Color,
   Matrix4,
@@ -214,6 +215,16 @@ export interface Photograph {
   readonly pixels: Uint8Array;
 }
 
+/** A flat screen on the body of the player, where it is in the picture. */
+export interface LitScreen {
+  /** From three places on it, across and down from 0 to 1, to clip space without its depth. */
+  readonly plane: Matrix3;
+  /** How far it is up before their eyes, from 0 to 1. */
+  readonly up: number;
+  /** All of it is bright, and the page lays it over the picture. Otherwise only its signs are. */
+  readonly sheet: boolean;
+}
+
 export interface RenderService {
   /** Callers fall back to placeholders when absent. */
   readonly assets?: RenderAssets;
@@ -248,6 +259,8 @@ export interface RenderService {
    * and not at the world behind it. Both from 0 to 1.
    */
   feel?(fear: number, near: number): void;
+  /** A lit screen that they hold before their eyes. It is read anew for every picture. */
+  setScreen?(screen: LitScreen | null): void;
   /** How far they are dazzled by coming out of the dark, from 0 to 1. */
   readonly dazed?: number;
   /**
