@@ -6,7 +6,7 @@ import { DEPTHS } from './parting';
 const { cos, hypot, max, min, PI, sin } = Math;
 
 /** Seconds in water where it could happen: until the first time, and until every other one. */
-export const [FIRST, AGAIN] = [45, 55 * 60];
+export const [FIRST, AGAIN] = [30, 55 * 60];
 /** Somebody who keeps still waits only so much of that. */
 const STILL = 2.2;
 /** Whoever knows it may ask for it: seconds with shut eyes, and seconds of water since the last one. */

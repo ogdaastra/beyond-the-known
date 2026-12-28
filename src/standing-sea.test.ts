@@ -121,11 +121,11 @@ describe('PartingTime', () => {
     return Infinity;
   };
 
-  it('comes the first time after about a minute, and sooner for whoever keeps still', () => {
+  it('comes the first time after half a minute, and sooner for whoever keeps still', () => {
     expect(wait(new PartingTime(), 200)).toBeCloseTo(FIRST, 0);
     const still = wait(new PartingTime(), 200, true, 0, 0);
-    expect(still).toBeGreaterThan(15);
-    expect(still).toBeLessThan(28);
+    expect(still).toBeGreaterThan(10);
+    expect(still).toBeLessThan(20);
     expect(wait(new PartingTime(), 200, false)).toBe(Infinity);
   });
 
