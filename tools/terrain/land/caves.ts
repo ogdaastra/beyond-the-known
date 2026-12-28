@@ -24,7 +24,7 @@ type Points = readonly (readonly number[])[];
 const rooms = (id: HallsId) => hallsAt(id).rooms;
 
 /** The slope in the south-east parts along two sets of joints, so its walls are flat, with corners. */
-const joints: Grain = (x, y, z) => {
+export const joints: Grain = (x, y, z) => {
   const [u, v] = [0.86 * x + 0.5 * z, 0.86 * z - 0.5 * x];
   const step = (at: number, size: number, seed: number) => {
     const i = at / size;
@@ -41,7 +41,7 @@ const joints: Grain = (x, y, z) => {
   );
 };
 /** Rock that water ran through: long flutes, and nothing with an edge. */
-const flutes: Grain = (x, y, z) => {
+export const flutes: Grain = (x, y, z) => {
   // It stood at one level for a long time and at the next one for as long, and ate into the wall there.
   const line = (y + 2.5 * noise(x / 90, 17, z / 90)) / 13;
   const off = (line - Math.round(line)) * 13;

@@ -6,8 +6,9 @@
  *   npx tsx tools/terrain/scatter/hollows.ts --look    only says what it would do
  *   npx prettier --write content/deposits              afterwards
  *
- * It only ever writes the sites after those in `outside`, so nothing older gets a new number. To add
- * more once players have been there, raise those numbers first.
+ * It only ever writes the sites after those in `linked`, so nothing older gets a new number. To add
+ * more once players have been there, begin a new list in settled.ts and put only the new places here:
+ * what this file held before is in its history.
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,7 +21,7 @@ import { survey } from '../reach';
 import { dens, inside } from './dens';
 import { seats, type Lie } from './lie';
 import { materials } from './materials';
-import { outside } from './settled';
+import { linked } from './settled';
 import { readLand, roll, spotAt, type Spot } from './survey';
 
 type Site = [x: number, z: number, size: number, below?: number];
@@ -37,72 +38,102 @@ interface Cave {
   readonly holds: readonly (readonly [kind: string, lie: Lie, count: number])[];
 }
 
+/** What each of the caves in `src/world/ledges/plan.ts` holds, and the open ground that they lead to. */
 const caves: readonly Cave[] = [
-  // Along the old river, away from where the water runs.
+  // ---- The north.
   {
-    ...{ near: [-14, 44, 24], below: -34, depth: [38, 50] },
+    ...{ near: [-211, -242, 13], below: -55, depth: [54, 66] },
     holds: [
-      ['abyss_floss', 'stand', 5],
-      ['sponge_glass', 'stand', 3],
-      ['weightstone', 'stand', 3],
-    ],
-  },
-  {
-    ...{ near: [-2, 196, 26], below: -34, depth: [38, 50] },
-    holds: [
-      ['black_nodule', 'bed', 5],
-      ['ring_stone', 'bed', 3],
-    ],
-  },
-  {
-    ...{ near: [8, 344, 25], below: -34, depth: [38, 50] },
-    holds: [
-      ['lamp_tallow', 'bed', 6],
+      ['citron_spar', 'vein', 4],
       ['abyss_floss', 'stand', 4],
     ],
   },
-  // From one place near the shore to the next.
-  { near: [-232, -178, 10], below: -30, depth: [30, 42], holds: [['sponge_glass', 'stand', 4]] },
+  { near: [-155, -236, 9], below: -58, depth: [58, 69], holds: [['weightstone', 'stand', 3]] },
   {
-    ...{ near: [-354, -142, 18], below: -36, depth: [34, 44] },
+    ...{ near: [185, -246, 15], below: -53, depth: [55, 66] },
     holds: [
+      ['lamp_tallow', 'bed', 6],
       ['tide_pearl', 'bed', 4],
       ['ring_stone', 'bed', 2],
     ],
   },
-  { near: [530, 80, 28], below: -33, depth: [33, 44], holds: [['abyss_floss', 'stand', 4]] },
-  { near: [530, 34, 16], below: -31, depth: [31, 44], holds: [['weightstone', 'stand', 3]] },
-  // Through the edge of the shelf.
+  { near: [-346, -304, 9], below: -60, depth: [60, 69], holds: [['trench_iron', 'vein', 3]] },
+  // ---- Along the old shore.
   {
-    ...{ near: [-164, -204, 14], below: -40, depth: [40, 58] },
+    ...{ near: [-491, -149, 13], below: -41, depth: [43, 54] },
     holds: [
-      ['weightstone', 'stand', 3],
+      ['sponge_glass', 'stand', 4],
+      ['black_nodule', 'bed', 4],
+    ],
+  },
+  { near: [-487, -168, 10], below: -35, depth: [36, 48], holds: [['weightstone', 'stand', 3]] },
+  { near: [-482, -106, 11], below: -43, depth: [44, 52], holds: [['tide_pearl', 'bed', 5]] },
+  {
+    ...{ near: [-471, -48, 13], below: -38, depth: [42, 52] },
+    holds: [
+      ['abyss_floss', 'stand', 6],
       ['ring_stone', 'bed', 2],
     ],
   },
-  { near: [44, -268, 22], below: -33, depth: [32, 42], holds: [['sponge_glass', 'stand', 4]] },
+  { near: [-481, 30, 10], below: -30, depth: [32, 42], holds: [['sponge_glass', 'stand', 3]] },
+  { near: [-524, 122, 9], below: -37, depth: [36, 50], holds: [['black_nodule', 'bed', 3]] },
   {
-    ...{ near: [-340, -236, 20], below: -36, depth: [38, 50] },
+    ...{ near: [-535, 188, 11], below: -42, depth: [44, 53] },
     holds: [
-      ['abyss_floss', 'stand', 5],
-      ['black_nodule', 'bed', 3],
+      ['citron_spar', 'vein', 4],
+      ['lamp_tallow', 'bed', 4],
     ],
   },
   {
-    ...{ near: [-324, -294, 20], below: -57, depth: [58, 69.5] },
+    ...{ near: [-464, 226, 12], below: -37, depth: [39, 50] },
     holds: [
-      ['citron_spar', 'vein', 5],
-      ['trench_iron', 'vein', 4],
+      ['weightstone', 'stand', 3],
+      ['abyss_floss', 'stand', 3],
     ],
   },
-  { near: [544, -118, 19], below: -40, depth: [40, 54], holds: [['lamp_tallow', 'bed', 4]] },
-  // One or two at a mouth, where somebody who swims by can see them.
-  { near: [-74, -116, 14], depth: [28, 48], holds: [['weightstone', 'stand', 2]] },
-  { near: [-164, -204, 26], depth: [36, 50], holds: [['black_nodule', 'bed', 2]] },
-  { near: [-348, -128, 20], depth: [30, 44], holds: [['tide_pearl', 'bed', 2]] },
-  { near: [520, -14, 20], depth: [28, 44], holds: [['weightstone', 'stand', 2]] },
-  { near: [-340, -252, 16], depth: [32, 50], holds: [['abyss_floss', 'stand', 2]] },
-  { near: [-148, -216, 20], depth: [45, 69], holds: [['abyss_floss', 'stand', 3]] },
+  // ---- Between the blocks that slid.
+  { near: [250, 399, 12], below: -39, depth: [40, 54], holds: [['trench_iron', 'vein', 3]] },
+  { near: [417, 520, 11], below: -34, depth: [35, 48], holds: [['black_nodule', 'bed', 4]] },
+  // ---- Under the old river.
+  { near: [409, -606, 10], below: -48, depth: [48, 60], holds: [['sponge_glass', 'stand', 4]] },
+  {
+    ...{ near: [343, -515, 13], below: -48, depth: [50, 62] },
+    holds: [
+      ['lamp_tallow', 'bed', 5],
+      ['ring_stone', 'bed', 2],
+    ],
+  },
+  // ---- Where gas came up. What it leaves behind lies in the bottom of the holes.
+  { near: [-524, -528, 12], depth: [46, 56], holds: [['fire_ice', 'bed', 4]] },
+  { near: [-668, 520, 12], depth: [40, 48], holds: [['fire_ice', 'bed', 3]] },
+  { near: [700, 352, 11], depth: [40, 48], holds: [['fire_ice', 'bed', 3]] },
+  { near: [-670, 558, 13], below: -44, depth: [46, 54], holds: [['abyss_floss', 'stand', 4]] },
+  // ---- Under the beds that stand out of the plains.
+  {
+    ...{ near: [-685, 470, 13], below: -31.5, depth: [35, 41] },
+    holds: [
+      ['weightstone', 'stand', 3],
+      ['tide_pearl', 'bed', 3],
+    ],
+  },
+  {
+    ...{ near: [706, -92, 14], below: -32.5, depth: [36, 42] },
+    holds: [
+      ['black_nodule', 'bed', 4],
+      ['sponge_glass', 'stand', 2],
+    ],
+  },
+  // ---- Between two of the holes in the east.
+  { near: [718, 369, 9], below: -41, depth: [42, 50], holds: [['lamp_tallow', 'bed', 3]] },
+  // ---- A little in the open, where somebody who swims by can see it.
+  { near: [-497, -106, 14], depth: [45, 54], holds: [['weightstone', 'stand', 2]] },
+  { near: [-498, -40, 14], depth: [45, 54], holds: [['black_nodule', 'bed', 2]] },
+  { near: [-514, -182, 13], depth: [47, 62], holds: [['abyss_floss', 'stand', 3]] },
+  { near: [160, -262, 11], depth: [56, 69], holds: [['tide_pearl', 'bed', 2]] },
+  { near: [425, 578, 13], depth: [40, 54], holds: [['trench_iron', 'bed', 2]] },
+  { near: [244, 418, 13], depth: [40, 60], holds: [['citron_spar', 'bed', 2]] },
+  { near: [447, -545, 17], depth: [40, 50], holds: [['weightstone', 'stand', 3]] },
+  { near: [384, -446, 15], depth: [44, 56], holds: [['black_nodule', 'bed', 3]] },
 ];
 
 /** Metres from the middle of running water at which somebody can stay to take something. */
@@ -128,7 +159,7 @@ const everything = new Map(files.flatMap(({ deposits }) => deposits).map((d) => 
 const taken: (readonly [...Vec3, clear: number])[] = [];
 const floor = (x: number, z: number, below?: number) => land.heightAt(x, z, below) ?? 0;
 for (const { id, sites } of everything.values()) {
-  sites.length = outside[id] ?? sites.length;
+  sites.length = linked[id] ?? sites.length;
   for (const [x, z, , below] of sites) taken.push([x, floor(x, z, below), z, 2.2]);
 }
 for (const { at, below } of all<{ at: [number, number]; below?: number }>('salvage'))
@@ -176,7 +207,7 @@ for (const cave of caves) {
   for (const [n, [kind, lie, count]] of holds.entries()) {
     const id = `dep_${kind}`;
     const deposit = everything.get(id);
-    if (!deposit || outside[id] === undefined) throw new Error(`${id} is not in settled.ts`);
+    if (!deposit || linked[id] === undefined) throw new Error(`${id} is not in settled.ts`);
     let best: Spot | undefined;
     let most = -Infinity;
     for (let u = -r; u <= r; u += 1.3)
@@ -220,7 +251,7 @@ for (const cave of caves) {
 if (short) console.log(`SHORT of ${short}`);
 if (!process.argv.includes('--look'))
   for (const { file, deposits } of files) {
-    if (!deposits.some(({ id }) => id in outside)) continue;
+    if (!deposits.some(({ id }) => id in linked)) continue;
     // Prettier leaves an object on one line only if it finds it there.
     const text = JSON.stringify(deposits, null, 2).replace(
       /\{\s+"item": ("\w+"),\s+"count": (\d+)\s+\}/g,

@@ -28,6 +28,10 @@ export interface Land {
   readonly bare?: (x: number, z: number) => number;
   /** How far soft beds in the open cliffs are worn back here, 0 to 1. */
   readonly worn?: (x: number, z: number) => number;
+  /** How rough bare open ground is, in metres in and out, given what it would be anywhere else. */
+  readonly grain?: (x: number, y: number, z: number, usual: () => number) => number;
+  /** Metres that they are worn back at a level, given what it would be anywhere else. */
+  readonly hollow?: (x: number, y: number, z: number, usual: number) => number;
   readonly pieces: readonly Piece[];
   /** Where rock may hang in the air with nothing under it. */
   readonly adrift?: readonly Box[];

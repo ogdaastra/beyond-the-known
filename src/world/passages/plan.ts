@@ -141,12 +141,12 @@ export const plumes: readonly Plume[] = [
   { at: [-7, -54.9, -283], r: 2, lift: 0 },
   { at: [5, -43.5, -272.5], r: 1.4, lift: 0 },
   // Out of the throats of the tallest chimneys on the hot crack nearer the shore.
-  { at: [-172, -38.8, -237], r: 1.4, lift: 0 },
-  { at: [-132.5, -43.6, -238], r: 1.2, lift: 0 },
-  { at: [-205, -39.6, -236], r: 1.1, lift: 0 },
+  { at: [-172, -43.8, -237], r: 1.4, lift: 0 },
+  { at: [-132.5, -45.2, -238], r: 1.2, lift: 0 },
+  { at: [-205, -38.6, -236], r: 1.1, lift: 0 },
   // Out of the gallery in the west that lost its roof, and up to the edge of the shelf.
   { at: [-566, -189, -50], r: 5, lift: 4.4 },
-  { at: [-519, -76.8, -39], r: 2.2, lift: 0 },
+  { at: [-519, -78.7, -39], r: 2.2, lift: 0 },
   { at: [-503, -42, -14], r: 1.5, lift: 0 },
   // Out of the longest crack in the south-east, and along the line that it is still tearing.
   { at: [266, -242, 528], r: 5, lift: 4.4 },

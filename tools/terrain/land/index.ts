@@ -11,6 +11,8 @@ import { beyond } from './deep';
 import { far, near } from './far';
 import * as fracture from './fracture';
 import * as hollow from './hollow';
+import { eaten, open as shows } from './ledges';
+import { grained, slopes } from './links';
 import * as shelf from './shelf';
 import { burrows, reefs } from './shallows';
 import * as sounding from './sounding';
@@ -46,6 +48,7 @@ const above: readonly Piece[] = [
   ...reefs(height),
   ...burrows(height),
   ...caves(height),
+  ...slopes(height),
   ...expanse.pieces(height),
   ...fracture.pieces(height),
   ...ledges(floor),
@@ -124,7 +127,12 @@ export const land: Land = {
   bare: (x, z) => (x > 140 && near(x, z) > 0.5 ? bare(x, z) : 0),
   // What sank has been worn smooth.
   worn: (x, z) =>
-    0.9 * Math.max(1 - near(x, z), smooth(beyond(x, z), -4, 8)) * (1 - lieOf(x, z).share),
+    Math.max(
+      0.9 * Math.max(1 - near(x, z), smooth(beyond(x, z), -4, 8)) * (1 - lieOf(x, z).share),
+      shows(x, z),
+    ),
+  grain: grained,
+  hollow: eaten,
   pieces: [...above, ...below],
   adrift: fracture.adrift,
   cover: [...basin.cover, ...cuts],

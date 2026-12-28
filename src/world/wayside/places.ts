@@ -19,7 +19,7 @@ export const places: readonly Wayside[] = [
   {
     kind: 'timber',
     look: 0,
-    at: [-712.6, -33, 489.2],
+    at: [-712.6, -29, 489.2],
     heading: 3.24,
     size: 0.96,
   },
@@ -128,7 +128,7 @@ export const places: readonly Wayside[] = [
   {
     kind: 'eggs',
     look: 0,
-    at: [384.3, -19.9, 446.5],
+    at: [387.1, -24.5, 449.3],
     heading: 1.69,
     size: 1.03,
     red: true,
@@ -136,7 +136,7 @@ export const places: readonly Wayside[] = [
   {
     kind: 'timber',
     look: 0,
-    at: [-570.4, -29.6, 531.9],
+    at: [-568.3, -30.2, 533.3],
     heading: -2.75,
     size: 1.01,
   },

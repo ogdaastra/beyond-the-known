@@ -1,4 +1,5 @@
 import type { Reach, Vec3 } from '../../contracts';
+import { links, type Link } from '../ledges/plan';
 import { gapTo, type Shaped } from '../patches';
 
 /**
@@ -175,16 +176,8 @@ export function reachesAt([x, y, z]: Vec3): readonly Reach[] {
   return all.length ? all.map(([place, share]) => ({ place, weight: share * over })) : NONE;
 }
 
-/** Every cave from one place to the next, as `[x, floor, z, width, height]` all along it. */
-export const trails: Readonly<
-  Record<
-    string,
-    {
-      readonly rock: 'sand' | 'beds';
-      readonly points: readonly (readonly [number, number, number, number, number])[];
-    }
-  >
-> = {
+/** Every cave from one of these places to the next, as `[x, floor, z, width, height]` all along it. */
+export const burrowed: Readonly<Record<string, Link>> = {
   forest_heart: {
     rock: 'sand',
     points: [
@@ -305,6 +298,9 @@ export const trails: Readonly<
     ],
   },
 };
+
+/** Those, and the ones further down, in the slope to the deep. */
+export const trails: Readonly<Record<string, Link>> = { ...burrowed, ...links };
 
 const stretches = Object.values(trails).flatMap(({ points }) =>
   points.slice(1).map((to, i) => [points[i] ?? to, to] as const),

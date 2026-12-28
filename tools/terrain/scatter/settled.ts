@@ -76,6 +76,22 @@ export const outside: Readonly<Record<string, number>> = {
   dep_citron_spar: 133,
   dep_fire_ice: 109,
 };
+/**
+ * The same before `hollows.ts` was run again, for the caves that link the ledges and valleys in the
+ * slope. What the first run laid stays as it is, and only what comes after these is laid anew.
+ */
+export const linked: Readonly<Record<string, number>> = {
+  dep_abyss_floss: 202,
+  dep_sponge_glass: 94,
+  dep_weightstone: 137,
+  dep_black_nodule: 144,
+  dep_ring_stone: 13,
+  dep_tide_pearl: 104,
+  dep_lamp_tallow: 200,
+  dep_trench_iron: 150,
+  dep_citron_spar: 138,
+  dep_fire_ice: 109,
+};
 /** Whether the site with this number is one that no animal minds. */
 export const isFree = (id: string, site: number): boolean =>
   site < (unguarded[id] ?? Infinity) || site >= (outside[id] ?? Infinity);

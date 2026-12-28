@@ -117,6 +117,33 @@ const silted: typeof sank = [
 ];
 /** And where the cliffs of the city have worn into beds of their own. */
 const bedded: typeof sank = [[156, -70, 404, 262]];
+/**
+ * Where the bed between the shelf and the deep has got ledges, valleys, holes and caves since the
+ * eighteenth. Nothing of that comes near the surface.
+ */
+const ledged: typeof sank = [
+  // The north, from the one end to the other, and the river in the north-east.
+  [-460, -390, -300, -256],
+  [-360, -330, -70, -192],
+  [104, -330, 290, -192],
+  [224, -450, 410, -314],
+  [250, -640, 484, -446],
+  // The west, along the old shore.
+  [-556, -230, -446, 0],
+  [-536, 0, -428, 92],
+  [-584, 88, -444, 196],
+  [-560, 170, -424, 292],
+  // The blocks that slid, in the south-east.
+  [198, 386, 290, 452],
+  [338, 434, 442, 638],
+  // And out on the plains.
+  [536, -632, 622, -560],
+  [-576, -566, -476, -478],
+  [-730, 440, -622, 596],
+  [-640, 478, -516, 556],
+  [666, -126, 742, -42],
+  [670, 322, 758, 410],
+];
 /** Under this it is the halls. */
 const HALLS = -150;
 /** Metres over the sea from where that does not matter. */
@@ -134,6 +161,8 @@ export function sameLand(land: number, [x, y, z]: Vec3): boolean {
       ([x0, z0, x1, z1]) => x > x0 - ROUND && x < x1 + ROUND && z > z0 - ROUND && z < z1 + ROUND,
     );
   const atLanding = x > landing[0] && x < landing[2] && z > landing[1] && z < landing[3];
+  if (y < WET && y > HALLS && touches(ledged)) return false;
+  if (land === 18) return true;
   if ((y < DRY && touches(silted)) || (y > WET && touches(bedded))) return false;
   if (land === 17) return true;
   if (touches(y < HALLS ? strewnBelow : strewn)) return false;
