@@ -16,9 +16,9 @@ import { apart, bump, Skin, type Hold, type Panel, type Ring } from './skin';
 import { clamp, drift, ease, mix, ramp, smooth, turnTo } from './springs';
 
 /** Metres from the hip to the knee and from there to the ankle, and the height of that. */
-const THIGH = 0.39;
-const SHIN = 0.38;
-const ANKLE = 0.1;
+export const THIGH = 0.39;
+export const SHIN = 0.38;
+export const ANKLE = 0.1;
 /** The hips, from between the eyes. */
 const HIP = new Vector3(0.105, -0.785, 0.15);
 /** And of somebody in a seat. */
@@ -54,8 +54,11 @@ function flesh(z: number, a: number): number {
   return more;
 }
 
-/** Written for the left: the leg hangs along -Y from the hip at 0, and the toes point along -Z. */
-function legShape(side: -1 | 1, look: SuitLook): BufferGeometry {
+/**
+ * Written for the left: the leg hangs along -Y from the hip at 0, and the toes point along -Z.
+ * Somebody who is only seen from outside has no blades to slide out.
+ */
+export function legShape(side: -1 | 1, look: SuitLook, outside = false): BufferGeometry {
   const { rubber, neoprene, panel, print, pipe } = look;
   const skin = new Skin(side);
   const share = (z: number): Hold => {
@@ -179,32 +182,34 @@ function legShape(side: -1 | 1, look: SuitLook): BufferGeometry {
     ],
     3,
   );
-  // A blade for swimming, which slides out from under the toes.
-  const blade: Hold = [[FIN, 1]];
-  const [low, start] = [-(THIGH + SHIN + ANKLE) * 1000 + 22, -100];
-  skin.loft(
-    here,
-    (
-      [
-        [60, 40, 6, rubber],
-        [55, 54, 13, rubber],
-        [-40, 58, 13, rubber],
-        [-85, 62, 9, pipe],
-        [-96, 64, 7, rubber],
-        [-170, 79, 5, rubber],
-        [-250, 91, 4, rubber],
-        [-320, 98, 3, panel],
-        [-372, 95, 2.4, panel],
-        [-392, 72, 2, panel],
-        [-398, 40, 1, panel],
-      ] as const
-    ).map(([z, rx, ry, tint]) => ({ z: start + z, rx, ry, y: low, tint, hold: blade })),
-    {
-      sides: 16,
-      // Two stiff rails, one down each edge.
-      swell: (z, a) => (z < start - 90 ? 5 * bump(apart(Math.abs(a), 0.45), 0.3) : 0),
-    },
-  );
+  if (!outside) {
+    // A blade for swimming, which slides out from under the toes.
+    const blade: Hold = [[FIN, 1]];
+    const [low, start] = [-(THIGH + SHIN + ANKLE) * 1000 + 22, -100];
+    skin.loft(
+      here,
+      (
+        [
+          [60, 40, 6, rubber],
+          [55, 54, 13, rubber],
+          [-40, 58, 13, rubber],
+          [-85, 62, 9, pipe],
+          [-96, 64, 7, rubber],
+          [-170, 79, 5, rubber],
+          [-250, 91, 4, rubber],
+          [-320, 98, 3, panel],
+          [-372, 95, 2.4, panel],
+          [-392, 72, 2, panel],
+          [-398, 40, 1, panel],
+        ] as const
+      ).map(([z, rx, ry, tint]) => ({ z: start + z, rx, ry, y: low, tint, hold: blade })),
+      {
+        sides: 16,
+        // Two stiff rails, one down each edge.
+        swell: (z, a) => (z < start - 90 ? 5 * bump(apart(Math.abs(a), 0.45), 0.3) : 0),
+      },
+    );
+  }
   if (look.armour) {
     const over = armour(skin, look);
     const aside = FRONT + 0.62;

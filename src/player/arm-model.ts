@@ -218,8 +218,8 @@ function strap(skin: Skin, { rubber }: SuitLook): void {
 }
 
 /** The hand in its glove, and whatever hard pieces a suit has there. */
-function hand(skin: Skin, look: SuitLook): void {
-  const on = glove(skin, { behind: carried, rays, cuff: GLOVE - 5 }, look);
+function hand(skin: Skin, look: SuitLook, cell?: number): void {
+  const on = glove(skin, { behind: carried, rays, cuff: GLOVE - 5 }, look, cell);
   if (!look.armour) return;
   const over = armour(skin, look);
   over.cover({ on: on.hand, from: WRIST - 6, to: -31, at: () => [PANEL.middle, 0.8] }, true);
@@ -274,11 +274,14 @@ const rays: readonly Ray[] = [
   { ...thumb, first: THUMB, turn: openThumb, stout: 1 },
 ];
 
-/** What an arm of that suit looks like, for the joints of an `armModel` on that side. */
-export function armShape(side: -1 | 1, look: SuitLook): BufferGeometry {
+/**
+ * What an arm of that suit looks like, for the joints of an `armModel` on that side. `cell` is how
+ * finely its hand is drawn, in millimetres.
+ */
+export function armShape(side: -1 | 1, look: SuitLook, cell?: number): BufferGeometry {
   const skin = new Skin(side);
   sleeve(skin, side < 0, look);
-  hand(skin, look);
+  hand(skin, look, cell);
   return skin.build();
 }
 
@@ -288,6 +291,27 @@ export function armShape(side: -1 | 1, look: SuitLook): BufferGeometry {
  * hand.
  */
 export function armModel(side: -1 | 1, material: Material): ArmModel {
+  const bones = armBones(side);
+  const bone = (i: number) => {
+    const found = bones[i];
+    if (!found) throw new Error('No such joint');
+    return found;
+  };
+  const mesh = new SkinnedMesh(armShape(side, plainSuit), material);
+  mesh.name = side < 0 ? 'left-arm' : 'right-arm';
+  mesh.bind(new Skeleton(bones), new Matrix4());
+  mesh.frustumCulled = false;
+  const middle = new Object3D();
+  middle.position.z = -PALM;
+  bone(HAND).add(middle);
+  const cuff = new Object3D();
+  cuff.position.z = -PALM;
+  bone(CUFF).add(cuff);
+  return { mesh, bones, palm: middle, cuff };
+}
+
+/** The joints of an arm, as they are while it is drawn: straight along +Z from the middle of the palm. */
+export function armBones(side: -1 | 1): Bone[] {
   const x = -side;
   const bones = Array.from({ length: JOINTS }, () => new Bone());
   const bone = (i: number) => {
@@ -314,15 +338,5 @@ export function armModel(side: -1 | 1, material: Material): ArmModel {
   }
 
   root.updateMatrixWorld(true);
-  const mesh = new SkinnedMesh(armShape(side, plainSuit), material);
-  mesh.name = side < 0 ? 'left-arm' : 'right-arm';
-  mesh.bind(new Skeleton(bones), new Matrix4());
-  mesh.frustumCulled = false;
-  const middle = new Object3D();
-  middle.position.z = -PALM;
-  bone(HAND).add(middle);
-  const cuff = new Object3D();
-  cuff.position.z = -PALM;
-  bone(CUFF).add(cuff);
-  return { mesh, bones, palm: middle, cuff };
+  return bones;
 }
