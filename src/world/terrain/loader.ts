@@ -7,6 +7,10 @@ export interface TileRequest {
   readonly url: string;
   readonly coarse: boolean;
 }
+/** Land that has gone again, so nobody asks any more what it hides. */
+export interface TileGone {
+  readonly gone: number;
+}
 export type TileReply =
   | { readonly id: number; readonly tile: TerrainTile }
   | { readonly id: number; readonly lows: Lows }
@@ -25,6 +29,7 @@ export class TileLoader {
   private readonly pending = new Map<number, Pending>();
   /** Land that is there already. What it hides is told later. */
   private readonly untold = new Map<number, (lows: Lows) => void>();
+  private readonly ids = new WeakMap<TerrainTile, number>();
   private next = 0;
   private closed: Error | null = null;
 
@@ -40,7 +45,9 @@ export class TileLoader {
       this.pending.delete(data.id);
       if ('tile' in data) {
         const lows = new Promise<Lows>((tell) => this.untold.set(data.id, tell));
-        waiting?.resolve({ ...data.tile, lows });
+        const tile = { ...data.tile, lows };
+        this.ids.set(tile, data.id);
+        waiting?.resolve(tile);
       } else waiting?.reject(new Error(data.error));
     };
     this.worker.onerror = (event) => {
@@ -69,6 +76,13 @@ export class TileLoader {
         coarse: chunk.lod !== 'full',
       } satisfies TileRequest);
     });
+  }
+
+  /** Call this once the land has been taken away. */
+  forget(tile: TerrainTile): void {
+    const gone = this.ids.get(tile);
+    if (gone !== undefined && this.untold.delete(gone))
+      this.worker.postMessage({ gone } satisfies TileGone);
   }
 
   dispose(): void {

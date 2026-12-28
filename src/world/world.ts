@@ -296,6 +296,7 @@ export async function createWorld({
       loose.delete(piece);
       if (level) hidden[level].delete(root);
       ground.remove(chunk.x, chunk.z, tile);
+      loader.forget(tile);
       for (const collider of colliders) physics.removeCollider(collider);
       render.remove(root);
       shape.dispose();
