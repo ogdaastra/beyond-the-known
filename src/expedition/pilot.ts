@@ -70,7 +70,7 @@ export class Pilot {
   constructor(
     into: Object3D,
     material: Material,
-    private readonly shape: PilotShape,
+    private readonly shape: Pick<PilotShape, 'geometry'>,
   ) {
     const bones = Array.from({ length: BONE_COUNT }, () => new Bone());
     this.bones = bones;

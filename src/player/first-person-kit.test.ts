@@ -60,6 +60,7 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     solid: null as Vec3 | null,
     slope: [0, 0, 1] as Vec3,
     handles: null as Handles | null,
+    chair: null as Handles | null,
     door: null as number | null,
     /** Metres of water over their feet. */
     water: 0,
@@ -82,6 +83,7 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     scanInFocus: () => state.focused,
     work: () => state.work,
     handles: () => state.handles,
+    chair: () => state.chair,
     door: () => state.door,
     find: () => ({ shape: 'stone', tint: '#ff0000' }),
     heavy: {
@@ -576,6 +578,33 @@ it('keeps both hands on the controls, wherever the eyes and the hull turn', () =
   camera.rotation.set(0, 0, 0);
   run(1.5);
   expect(handles.seat.children).toHaveLength(0);
+});
+
+it('shows somebody who sits in a chair their own body in it, while their feet are elsewhere', () => {
+  for (const rests of ['chair', 'folded'] as const) {
+    const { scene, camera, state, at, run, part } = mount();
+    camera.fov = 58;
+    const chair = (state.chair = { ...cockpit(scene), rests });
+    (chair.seat.parent as Object3D).rotation.set(0, 0.8, 0);
+    camera.rotation.set(-1, 0.8, 0);
+    run(1.5);
+    scene.updateMatrixWorld(true);
+    const body = part('suit').parent as Object3D;
+    expect(body.visible).toBe(true);
+    // Under the eyes that the picture is drawn from, and not under those where they stood.
+    const from = (one: Object3D) => one.getWorldPosition(new Vector3());
+    expect(from(body).distanceTo(from(chair.seat))).toBeLessThan(1e-6);
+    for (const i of [0, 1] as const)
+      expect(at(i ? 'right-hand' : 'left-hand').distanceTo(from(chair.grips[i]))).toBeLessThan(
+        0.02,
+      );
+    camera.rotation.x = 0;
+    run(0.1);
+    expect(body.visible).toBe(false);
+    state.chair = null;
+    run(1.5);
+    expect(chair.seat.children).toHaveLength(0);
+  }
 });
 
 it('moves each hand with its handle as one thing, however that turns', () => {
