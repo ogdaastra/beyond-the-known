@@ -1,10 +1,18 @@
 import { Box3, BufferAttribute, BufferGeometry, Sphere, Vector3 } from 'three';
+import type { Part, Run } from '../contracts';
 
 /** A corner of a home, and which triangles it is made of. */
 interface Cell {
   readonly start: number;
   readonly count: number;
   readonly around: Sphere;
+}
+
+/** Stitches and screws come last in each part (room-batch.ts), and no glass shows them. */
+function runsOf({ userData, index, attributes }: BufferGeometry): readonly Run[] {
+  const parts = userData['parts'] as readonly Part[] | undefined;
+  if (parts) return parts.map(({ finest, simpler }) => simpler[1] ?? finest);
+  return [{ start: 0, count: index?.count ?? attributes['position']?.count ?? 0 }];
 }
 
 /** Metres along each side of a cell. */
@@ -26,19 +34,22 @@ export class Cells {
     const bins = new Map<string, { readonly corners: number[]; readonly box: Box3 }>();
     const middle = new Vector3();
     const points = [new Vector3(), new Vector3(), new Vector3()];
-    // Stitches and screws come last (`Batch` in habitat-models.ts), and no glass shows them.
-    const large: unknown = rooms.userData['large'];
-    const shown = typeof large === 'number' ? large : position.count;
-    for (let i = 0; i + 2 < shown; i += 3) {
-      middle.setScalar(0);
-      for (const [n, point] of points.entries())
-        middle.add(point.fromBufferAttribute(position, i + n));
-      middle.divideScalar(3 * WIDE).floor();
-      const key = `${String(middle.x)},${String(middle.z)}`;
-      let bin = bins.get(key);
-      if (!bin) bins.set(key, (bin = { corners: [], box: new Box3() }));
-      bin.corners.push(i, i + 1, i + 2);
-      for (const point of points) bin.box.expandByPoint(point);
+    const { index } = rooms;
+    let shown = 0;
+    for (const { start, count } of runsOf(rooms)) {
+      shown += count;
+      for (let i = start; i + 2 < start + count; i += 3) {
+        const corners = [i, i + 1, i + 2].map((at) => (index ? index.getX(at) : at));
+        middle.setScalar(0);
+        for (const [n, point] of points.entries())
+          middle.add(point.fromBufferAttribute(position, corners[n] ?? 0));
+        middle.divideScalar(3 * WIDE).floor();
+        const key = `${String(middle.x)},${String(middle.z)}`;
+        let bin = bins.get(key);
+        if (!bin) bins.set(key, (bin = { corners: [], box: new Box3() }));
+        bin.corners.push(...corners);
+        for (const point of points) bin.box.expandByPoint(point);
+      }
     }
     const order = new Uint32Array(Math.floor(shown / 3) * 3);
     const cells: Cell[] = [];

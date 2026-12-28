@@ -75,7 +75,8 @@ export class WallShape {
     for (const { geometry, matrix } of panels) {
       const place = geometry.getAttribute('position');
       const index = geometry.getIndex();
-      const total = index ? index.count : place.count;
+      // Past that there may be simpler copies of the same.
+      const total = Math.min(index ? index.count : place.count, geometry.drawRange.count);
       for (let i = 0; i + 2 < total; i += 3) {
         for (const [k, corner] of [a, b, c].entries())
           corner.fromBufferAttribute(place, index ? index.getX(i + k) : i + k).applyMatrix4(matrix);
