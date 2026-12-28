@@ -1,12 +1,14 @@
 import {
   BufferGeometry,
   Material,
+  Matrix3,
   Matrix4,
   Mesh,
   Object3D,
   PerspectiveCamera,
   Scene,
   Vector3,
+  Vector4,
   type WebGLRenderer,
 } from 'three';
 import { expect, it, onTestFinished, vi } from 'vitest';
@@ -17,6 +19,7 @@ import {
   type GameEventMap,
   type Handles,
   type InputAction,
+  type LitScreen,
   type MovementMode,
   type Vec3,
 } from '../contracts';
@@ -39,6 +42,7 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
   camera.rotation.order = 'YXZ';
   const held = new Set<InputAction>();
   const bus = new TypedEventBus<GameEventMap>();
+  let lit: LitScreen | null = null;
   const state = {
     mode: 'walking' as MovementMode,
     reduced: false,
@@ -128,6 +132,7 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     render: {
       camera,
       scene,
+      setScreen: (next: LitScreen | null) => void (lit = next),
       add: (object: Object3D, layer: string) =>
         (layer === 'viewmodel' ? foreground : scene).add(object),
       remove: (object: Object3D) => object.removeFromParent(),
@@ -157,7 +162,20 @@ function mount(createKit?: typeof makeFieldKit, picture?: Picture) {
     for (; one; one = one.parent) if (!one.visible) return false;
     return true;
   };
-  return { kit, bus, held, state, camera, scene, foreground, part, at, run, shown };
+  return {
+    kit,
+    bus,
+    held,
+    state,
+    camera,
+    scene,
+    foreground,
+    part,
+    at,
+    run,
+    shown,
+    screen: () => lit,
+  };
 }
 
 it('keeps every hand still with reduced motion, whatever they do', () => {
@@ -243,7 +261,7 @@ it('has the picture fixed to the bracelet, on an arm that sways a little with th
   onTestFinished(() => void vi.unstubAllGlobals());
   let sheet: Sheet | null = null;
   const picture: Picture = { across: () => null, place: (now) => void (sheet = now) };
-  const { state, camera, foreground, part, at, run } = mount(undefined, picture);
+  const { state, camera, foreground, part, at, run, screen } = mount(undefined, picture);
   const eye = new PerspectiveCamera(58, 16 / 9);
   /** Where the picture is, going by the bracelet. */
   const place = () => {
@@ -262,6 +280,14 @@ it('has the picture fixed to the bracelet, on an arm that sways a little with th
   };
   run(2);
   const fixed = place().elements;
+  // The eye is told of the same place, for the mark that it leaves there.
+  const { width, height, clip } = sheet as unknown as Sheet;
+  const lit = screen();
+  expect(lit).toMatchObject({ up: 1, sheet: true });
+  const corner = new Vector4(width, height, 0, 1).applyMatrix4(new Matrix4().fromArray(clip));
+  const mark = new Vector3(1, 1, 1).applyMatrix3(lit?.plane ?? new Matrix3());
+  expect(mark.x / mark.z).toBeCloseTo(corner.x / corner.w, 5);
+  expect(mark.y / mark.z).toBeCloseTo(corner.y / corner.w, 5);
   for (const [mode, speed] of [
     ['walking', 3.4],
     ['running', 6],

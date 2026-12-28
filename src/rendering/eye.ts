@@ -6,6 +6,8 @@ const { clamp, smoothstep } = MathUtils;
 export interface Surroundings {
   /** The daylight over it at this hour and in this weather. */
   readonly day: number;
+  /** How far the sun is down. The night is lit for the player's sake, so `day` alone cannot tell. */
+  readonly night: number;
   /** How much of the sky can be seen from here. */
   readonly open: number;
   /** Metres of water over it. */
@@ -79,7 +81,7 @@ export function createEye() {
     },
     look(
       dt: number,
-      { day, open, depth, under, lit }: Surroundings,
+      { day, night, open, depth, under, lit }: Surroundings,
       { fear, bright, still }: Feeling,
     ): void {
       const full = Math.min(1, day);
@@ -93,7 +95,7 @@ export function createEye() {
       // What there is to see by, with a floor for what the rooms down there give off.
       const light = lit ? 1 : Math.max(outside * (1 - 0.8 * closed), under);
       const dim = 1 - smoothstep(light, 0.03, 0.16);
-      const gloom = lit ? 0 : Math.max(dim, closed * (1 - under));
+      const gloom = lit ? 0 : Math.max(dim, Math.max(closed, night) * (1 - under));
       if (!known) {
         known = true;
         [used, gape, rods, tuned] = [here, wide, dim, gloom];

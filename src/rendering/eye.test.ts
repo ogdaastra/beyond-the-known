@@ -3,7 +3,7 @@ import { closedAt, createEye, type Feeling, type Surroundings } from './eye';
 import { FADES, lasts, sears, tender } from './retina';
 
 const calm: Feeling = { fear: 0, bright: false, still: false };
-const water: Surroundings = { day: 1, open: 1, depth: 6, under: 0, lit: false };
+const water: Surroundings = { day: 1, night: 0, open: 1, depth: 6, under: 0, lit: false };
 const cave: Surroundings = { ...water, open: 0.02 };
 const wait = (
   eye: ReturnType<typeof createEye>,
@@ -112,6 +112,11 @@ describe('what bright light leaves in the eye', () => {
     wait(eye, 12, { ...cave, depth: 4 });
     expect(tender(eye.tuned)).toBeGreaterThan(0.9);
     wait(eye, 4, { ...cave, depth: 4, lit: true });
+    expect(tender(eye.tuned)).toBe(0);
+    // The night on open ground is drawn far brighter than it is.
+    wait(eye, 12, { ...water, day: 0.33, night: 1, depth: 0 });
+    expect(tender(eye.tuned)).toBeGreaterThan(0.9);
+    wait(eye, 4, { ...water, day: 0.33, night: 1, depth: 0, lit: true });
     expect(tender(eye.tuned)).toBe(0);
     for (const dark of [
       { ...water, day: 0 },
