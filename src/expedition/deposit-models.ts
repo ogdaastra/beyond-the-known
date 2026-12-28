@@ -1,6 +1,6 @@
 import type { BufferGeometry } from 'three';
 import { cityModels } from './city-deposits';
-import type { Vec3 } from '../contracts';
+import type { BodyWork, Vec3 } from '../contracts';
 import type { Skin } from './ember-vent';
 import {
   bloomCrust,
@@ -47,6 +47,8 @@ export interface DepositModel {
   readonly sway?: number;
   /** Every one of them is turned so that its +Z points at this place. */
   readonly faces?: readonly [x: number, z: number];
+  /** Taken with nothing but the body, and with which part of it. */
+  readonly by?: BodyWork;
   readonly material: 'stone' | 'plant' | 'crystal' | 'grain';
   /** Colour of the fragments that come loose. */
   readonly chips: number;
@@ -55,10 +57,10 @@ export interface DepositModel {
 }
 
 const models: Readonly<Record<string, DepositModel>> = {
-  sand_drift: { geometry: sandDrift, material: 'grain', chips: 0xf4e4b4, aim: 0.18 },
+  sand_drift: { geometry: sandDrift, material: 'grain', chips: 0xf4e4b4, aim: 0.18, by: 'scoop' },
   slate_stack: { geometry: slateStack, material: 'stone', chips: 0x7e8da1, aim: 0.36 },
   bloom_crust: { geometry: bloomCrust, material: 'stone', chips: 0x4fd0b0, aim: 0.34 },
-  salt_plates: { geometry: saltPlates, material: 'grain', chips: 0xffffff, aim: 0.14 },
+  salt_plates: { geometry: saltPlates, material: 'grain', chips: 0xffffff, aim: 0.14, by: 'smash' },
   horn_plant: { geometry: hornPlant, material: 'plant', chips: 0xf0a066, aim: 0.5, sway: 0.05 },
   resin_pod: { geometry: resinPod, material: 'plant', chips: 0xffc35c, aim: 0.36 },
   clear_spar: {

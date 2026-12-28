@@ -15,6 +15,7 @@ import {
 import {
   audioCueId,
   CLAM,
+  COMES,
   entityId,
   FIXED_TIMESTEP_SECONDS,
   itemId,
@@ -26,6 +27,7 @@ import {
   type GameServices,
   type GameSystem,
   type GatherMethod,
+  type Groundwork,
   type InteractionVerb,
   type ItemDefinition,
   type ToolNeed,
@@ -44,6 +46,7 @@ import { emptyWords } from './tool-cell';
 import { FindShapes } from './find-shapes';
 import { findSkin } from './find-skin';
 import { standing } from './opening';
+import { beatCues, Plots } from './plots';
 import { lookedAt, type Prize } from './prize';
 import { crack, cracksAt, parts, rockRing, strike, type Answerer, type Blow } from './rock-rings';
 import { alike, MOST as MAX_PINGS } from './surveys';
@@ -75,6 +78,8 @@ const WATCHES = 5;
 const TURNS = 0.9;
 /** Somebody who only just began has no hand in it yet. As a part of the work. */
 const IN_IT = 0.08;
+/** Sand that runs out between two hands. */
+const TRICKLE = { colour: 0xe6d5a6, size: 0.0022, wide: 0.026, up: 0.02, out: 0.05 } as const;
 /** Everything here that keeps time keeps this time. */
 const CYCLE = 12;
 const up = new Vector3(0, 1, 0);
@@ -253,6 +258,8 @@ export class Deposits implements GameSystem {
   private readonly cleanup: Unsubscribe[] = [];
   private chips: Chips | null = null;
   private arc: CuttingArc | null = null;
+  /** What is worked with the hands and boots alone. */
+  private plots: Plots | null = null;
   private plumes: VentPlumes | null = null;
   private jets: EmberJets | null = null;
   private readonly fires: Fire[] = [];
@@ -297,8 +304,25 @@ export class Deposits implements GameSystem {
     const { model } = node.kind;
     const geometry = model.opens
       ? (node.kind.stood = standing(mesh.geometry, wideOf(node), node.kind.stood))
-      : mesh.geometry;
+      : (this.plots?.shapeOf(node.key) ?? mesh.geometry);
     return { geometry, matrix: this.stirs.get(node)?.shown ?? node.pose };
+  }
+
+  /** The ground that somebody is at with their hands or boots, or null. */
+  get groundwork(): Groundwork | null {
+    return this.plots?.now ?? null;
+  }
+
+  /** What is drawn of it, and of the last one for a while after that. */
+  get groundForm(): ReturnType<Deposits['form']> {
+    return this.dug && this.form(this.dug.target);
+  }
+  private dug: Node | null = null;
+
+  /** Some of what they have scooped up runs out of their hands. */
+  spill(at: Vector3, grains: number): void {
+    const { dug, plots } = this;
+    if (dug) plots?.spill(at, dug.y + 0.03, dug.y < 0, { ...TRICKLE, grains });
   }
 
   /** A shell that they missed before, for as long as they are at it again. */
@@ -366,7 +390,7 @@ export class Deposits implements GameSystem {
   get pose(): GatherPose {
     const node = this.focus;
     const method = node?.kind.definition.method ?? 'gather';
-    const busy = node && this.worked > 0;
+    const busy = node && this.worked > 0 && !node.kind.model.by;
     const arc = !!node && this.burns(node);
     return {
       // An arc and a pair of tongs are held steady. Everything else is a swing or a pull.
@@ -386,6 +410,7 @@ export class Deposits implements GameSystem {
 
   /** Whoever has a cutter in the hand burns through all that is hard. The soft is picked by hand. */
   private burns({ kind: { definition, model } }: Node): boolean {
+    if (model.by) return false;
     const { method = 'gather', needs } = definition;
     if (needs || !(this.kit.loadout.toolTier > 1)) return false;
     if (method !== 'cut' && (method === 'harvest' || model.material === 'plant')) return false;
@@ -398,6 +423,7 @@ export class Deposits implements GameSystem {
     const { bus, content, render } = services;
     this.chips = new Chips(render);
     this.arc = new CuttingArc(services);
+    this.plots = new Plots(render);
     this.plumes = new VentPlumes(render);
     for (const definition of content.bundle.deposits ?? [])
       if (!definition.deprecated) this.kinds.push(this.build(definition, render));
@@ -439,10 +465,13 @@ export class Deposits implements GameSystem {
         this.pingLeft = 0;
         this.refreshIn = 0;
         this.stirs.clear();
+        this.plots?.clear();
         for (const node of this.nodes.values()) {
           node.left = node.power = NaN;
           // One that is still empty is found shut, and does not shut before their eyes.
           if (isShell(node.kind)) [node.open, node.ready] = [0, false];
+          // The dents are gone, and it stands as it would have by itself.
+          if (node.kind.model.by) node.y = NaN;
           [node.lets, node.wary, node.held] = [0, false, null];
         }
         this.worked = this.struck = this.surveying = 0;
@@ -611,12 +640,16 @@ export class Deposits implements GameSystem {
       turn.setFromUnitVectors(up, slope).multiply(new Quaternion().setFromAxisAngle(up, node.yaw));
     }
     // What is left of a seam is a slot in the rock, as long as it ever was.
-    const whole = !node.spent || !!seam || !!great || !!stays;
+    const whole = !node.spent || !!seam || !!great || !!stays || !!this.plots?.has(node.key);
     const size = whole ? node.size : node.size * 0.42;
     node.pose.compose(
       new Vector3(node.x, y - (seam ? 0.02 : 0.045) * node.size, node.z),
       turn,
-      new Vector3(size, node.spent && !great && !stays ? node.size * 0.2 : node.size, size),
+      new Vector3(
+        size,
+        node.spent && !great && !stays && !whole ? node.size * 0.2 : node.size,
+        size,
+      ),
     );
   }
 
@@ -635,7 +668,8 @@ export class Deposits implements GameSystem {
       let count = 0;
       let changed = afresh;
       for (const node of kind.present) {
-        if (node.look !== look) continue;
+        // One that they have worked has a shape of its own.
+        if (node.look !== look || this.plots?.has(node.key)) continue;
         if (shown[count] !== node) changed = true;
         shown[count++] = node;
       }
@@ -718,6 +752,7 @@ export class Deposits implements GameSystem {
     const view = Math.min(VIEW[render.quality.preset], this.under ? DROWNED : Infinity);
     let busy = false;
     const fresh: (readonly [kind: Kind, distance: number])[] = [];
+    const spare = this.plots?.spare;
     for (const kind of this.kinds) {
       const { nodes, present } = kind;
       let nearest = Infinity;
@@ -725,6 +760,10 @@ export class Deposits implements GameSystem {
       let count = 0;
       for (const node of nodes) {
         const distance = Math.hypot(node.x - eye.x, node.z - eye.z);
+        if (node.key === spare) {
+          this.plots?.forget(spare);
+          node.y = NaN;
+        }
         const y = distance < view ? world.heightAt(node.x, node.z, node.below) : null;
         const until = this.kit.resting.get(node.key);
         const spent = until !== undefined && until > clock.elapsed;
@@ -732,6 +771,8 @@ export class Deposits implements GameSystem {
         if (y !== null) {
           nearest = Math.min(nearest, distance);
           const turned = node.spent !== spent;
+          // It has grown back over the marks that they left.
+          if (turned && !spent) this.plots?.forget(node.key);
           const stale = turned || node.y !== y || present[count] !== node;
           node.spent = spent;
           if (turned && this.focus === node) this.interactions.relabel();
@@ -1049,6 +1090,8 @@ export class Deposits implements GameSystem {
     const { input, bus } = services;
     if (!input.isDown('interact') || this.refused) {
       if (!input.isDown('interact')) this.refused = false;
+      // The next go at it starts afresh.
+      if (this.leave()) this.worked = 0;
       this.worked = Math.max(0, this.worked - dt * 2.5);
       if (this.worked === 0) this.struck = 0;
       return;
@@ -1062,7 +1105,12 @@ export class Deposits implements GameSystem {
       return;
     }
     // What they hold is of no use inside a shell, and stays as it is.
-    if (this.worked === 0 && !isShell(node.kind) && !this.kit.takeUpTool(toolTier, needs)) {
+    if (
+      this.worked === 0 &&
+      !isShell(node.kind) &&
+      !model.by &&
+      !this.kit.takeUpTool(toolTier, needs)
+    ) {
       this.refused = true;
       this.cue(audioCueId('held_stone'), node);
       return;
@@ -1072,6 +1120,10 @@ export class Deposits implements GameSystem {
       // Say so at once. Never let someone work a site for nothing.
       this.refused = true;
       this.kit.gather(yields);
+      return;
+    }
+    if (model.by) {
+      this.toil(services, node, yields, dt);
       return;
     }
     const before = this.worked;
@@ -1107,6 +1159,57 @@ export class Deposits implements GameSystem {
     else if (ring && (pieces || ring.cracks === 'spar')) this.hear(parts(ring), node);
     else if (pieces) this.cue(audioCueId('rock_fall'), node);
     this.spend(node);
+  }
+
+  /** With both hands, a fist or two boots, whatever tool they have. */
+  private toil(
+    services: GameServices,
+    node: Node,
+    yields: ReturnType<Deposits['haul']>,
+    dt: number,
+  ): void {
+    const { definition, model } = node.kind;
+    const { plots } = this;
+    const { camera } = services.render;
+    const wet = node.y < 0;
+    const mesh = node.kind.looks[node.look]?.mesh;
+    if (!plots || !model.by || !mesh) return;
+    if (this.worked === 0 || !plots.now) {
+      this.worked = 0;
+      this.dug = node;
+      const { key, pose } = node;
+      plots.begin(
+        {
+          ...{ key, pose, wet, by: model.by, shape: mesh.geometry },
+          ...{ material: node.kind.material, sunk: 0.045 * node.size },
+        },
+        camera.position,
+        camera.getWorldDirection(this.middle),
+      );
+    }
+    this.worked += dt / definition.seconds;
+    // Nothing is done to it before they are there.
+    if (plots.now?.waits) this.worked = Math.min(this.worked, COMES);
+    const done = this.worked >= 1;
+    plots.go(Math.min(1, this.worked), dt, ({ hard }, { x, y, z }) => {
+      if (!model.by) return;
+      this.cue(beatCues[model.by], node, 0.94 + 0.12 * Math.random());
+      if (model.by !== 'scoop')
+        this.chips?.burst([x, y, z], model.chips, Math.round(2 + 4 * hard), wet, true);
+    });
+    if (!done) return;
+    this.worked = 0;
+    plots.leave();
+    if (!this.kit.gather(yields)) return;
+    services.bus.emit('audio:cue', { cue: audioCueId('item_gained'), position: null });
+    this.spend(node);
+  }
+
+  /** They have let go of the ground, if they were at any. */
+  private leave(): boolean {
+    if (!this.plots?.now) return false;
+    this.plots.leave();
+    return true;
   }
 
   /** Where the tool is on a site with this share of its next piece cut. */
@@ -1279,6 +1382,8 @@ export class Deposits implements GameSystem {
       if (this.worked === 0) this.survey(services, node, dt);
       if (this.surveying === 0 && !this.afar) this.work(services, node, dt);
     } else this.worked = this.surveying = 0;
+    if (this.worked === 0) this.leave();
+    this.plots?.update(dt);
     const eye = services.render.camera.position;
     this.animate(services.clock.elapsed, eye);
     this.stir(dt, services.clock.elapsed);
@@ -1323,6 +1428,8 @@ export class Deposits implements GameSystem {
     this.chips = null;
     this.arc?.dispose();
     this.arc = null;
+    this.plots?.dispose();
+    this.plots = null;
     this.plumes?.dispose();
     this.plumes = null;
     this.jets?.dispose();
@@ -1333,7 +1440,7 @@ export class Deposits implements GameSystem {
     this.stirs.clear();
     this.clams.clear();
     this.pinged = [];
-    this.focus = null;
+    this.focus = this.dug = null;
     this.services = null;
   }
 }

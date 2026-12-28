@@ -85,6 +85,7 @@ import {
   unpackPictures,
 } from './persistence';
 import { IndexedDBStore } from './persistence/slot-store';
+import { Stoop } from './player/stoop';
 import { Fingertrap } from './player/fingertrap';
 import { Hitch } from './player/hitch';
 import { RidersAir } from './riders-air';
@@ -694,6 +695,7 @@ async function boot(): Promise<void> {
     },
   );
   let trap: Fingertrap | undefined;
+  let stoop: Stoop | undefined;
   let suits: SuitWear | undefined;
   /** Nothing else can be done with a hand in a clam. */
   const trapped = () => (trap?.hold ?? 0) > 0.5;
@@ -808,7 +810,8 @@ async function boot(): Promise<void> {
           still: () => Math.max(calm.amount, trap?.hold ?? 0),
           burden: () => hands?.burden ?? 1,
           laden: () => !!hands && (hands.motion.load > 0.3 || hands.atWork || hands.masking),
-          drawn: (now) => trap?.drawn(now) ?? null,
+          drawn: (now) => trap?.drawn(now) ?? stoop?.drawn(now) ?? null,
+          leans: (now, feet) => stoop?.leans(now, feet) ?? null,
           clings: (now) => hitch?.drawn(now) ?? null,
           fends,
           ride: () => vehicles?.ride() ?? cabs?.ride() ?? cityParts?.lifts.ride() ?? null,
@@ -1856,6 +1859,12 @@ async function boot(): Promise<void> {
       },
       shout: (seconds) => diver?.shout(seconds),
     });
+    stoop = new Stoop({
+      work: () => deposits?.groundwork ?? null,
+      still,
+      held: () => !!trap?.snare || !!hitch?.on,
+      share: () => settings.values.headMotion / 100,
+    });
     const rescue: Rescue = {
       aboard: () => !!vehicles?.piloted || !!cabs?.aboard,
       climb: () => player.climb,
@@ -1915,6 +1924,7 @@ async function boot(): Promise<void> {
       left,
       survival,
       trap,
+      stoop,
       deposits,
       salvage,
       samples,
@@ -2167,6 +2177,16 @@ async function boot(): Promise<void> {
       door: () => vehicles?.door() ?? cabs?.door() ?? null,
       nerves: () => shaken,
       snare: () => trap?.snare ?? null,
+      ground: () =>
+        deposits
+          ? {
+              work: deposits.groundwork,
+              form: deposits.groundForm,
+              spill: (at, grains) => {
+                deposits.spill(at, grains);
+              },
+            }
+          : null,
       clings: () => hitch ?? null,
       sun: () => (sky ? { way: sky.sun, glare: lids?.dazzled ?? 0 } : null),
       stowaway: () => vehicles?.stowaway ?? null,

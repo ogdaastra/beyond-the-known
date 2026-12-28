@@ -23,6 +23,7 @@ import { song } from './song';
 import { decode, encode, fetched, loudness, peak, RATE } from './pcm';
 import { ringRound, toneOf } from './tone';
 import type { Blend, Cut, Layer, Source } from './source';
+import { ground } from './ground';
 import { heft } from './heft';
 import { held } from './held';
 import { hums } from './hums';
@@ -53,7 +54,7 @@ const blends: Readonly<Record<string, readonly Blend[]>> = {
   animals: [...voices, ...smallVoices, ...song, ...copies, ...strangers],
   body: [
     ...[...mask, ...plunge, ...swallow, ...held, ...inEars],
-    ...[...aloud, ...mouthfuls, ...rinsing, ...whistle, ...heft],
+    ...[...aloud, ...mouthfuls, ...rinsing, ...whistle, ...heft, ...ground],
     ...trap,
     ...thuds,
   ],

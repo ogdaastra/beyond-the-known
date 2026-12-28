@@ -52,6 +52,7 @@ import {
   type Track,
 } from './pose';
 import type { Snared } from './snared';
+import type { Toil } from './toil';
 import { clamp, drift, ease, mix, ramp, smooth, Spring, SpringTurn } from './springs';
 import { arrow, brake, readCrawl, readStroke, readTread } from './strokes';
 
@@ -124,6 +125,8 @@ export interface Scene {
   readonly mask?: MaskHandling | null;
   /** Something has shut on their left hand, and they are getting it out. */
   readonly snare?: Snared | null;
+  /** Work that is done with bare hands or boots, right down on the ground. */
+  readonly toil?: Toil | null;
   /** What each hand lies on, the left one first. */
   readonly rests?: readonly [Rest, Rest];
   /** The left hand, held up against the sun. */
@@ -500,7 +503,7 @@ export class Hands {
     else this.raised.step(dt, Number(using), using ? 19 : 12);
     // Their mask comes first: the drive waits until both hands are done with it.
     const shown = !!drive?.swapping;
-    const { snare } = scene;
+    const { snare, toil } = scene;
     // Two things that take both hands go down and come up one after the other.
     const other = !!drive && !!this.led && this.led !== drive.model && this.towed > 0.02;
     const mends = playing?.name === 'deed' && !!playing.gesture.right && !!playing.gesture.left;
@@ -512,6 +515,7 @@ export class Hands {
       work === null &&
       !scene.mask?.job &&
       !snare &&
+      !toil &&
       !mends;
     this.opened = go(this.opened, Number(!!scene.reloading), 8);
     this.closer = go(this.closer, Number(shown && holding), 8);
@@ -529,7 +533,7 @@ export class Hands {
     // The right hand puts its tool away before it is needed, and leaves it there for a while. Even
     // one that they carry about would come into their face otherwise, with a hand on the mask.
     const takes = !!playing?.gesture.right && !playing.gesture.keeps;
-    const both = takes || (!!scene.mask?.job && !using) || mode === 'piloting';
+    const both = takes || !!toil || (!!scene.mask?.job && !using) || mode === 'piloting';
     const wanted =
       both ||
       (body.stroke > 0.3 && !ready) ||
@@ -576,7 +580,13 @@ export class Hands {
     }
     this.tight = go(
       this.tight,
-      Number(!!playing || !!scene.mask?.job || !!snare || (work !== null && style !== 'steady')),
+      Number(
+        !!playing ||
+          !!scene.mask?.job ||
+          !!snare ||
+          !!toil ||
+          (work !== null && style !== 'steady'),
+      ),
       20,
     );
   }
@@ -1066,8 +1076,9 @@ export class Hands {
         this.carryPicture(scene, step);
         lay(goal, step, scene.look);
       }
-      this.caught[i] = scene.snare?.read(i, goal, step) ?? 0;
-      if (scene.snare) goal.set(step);
+      const seized = scene.snare ?? scene.toil;
+      this.caught[i] = seized?.read(i, goal, step) ?? 0;
+      if (seized) goal.set(step);
       this.shiver(scene, i, goal);
       // Two hands on one tool stay as far apart as they are, however narrow the window is. So do
       // those on the drive, and one that lies on something.
@@ -1085,7 +1096,7 @@ export class Hands {
       const sure = !i && scene.look > 0.02 ? 1 : 0;
       const lifted = playing && (i ? playing.gesture.right : playing.gesture.left);
       const reads = !i && scene.look > 0;
-      const free = !lifted && !reads && !scene.snare;
+      const free = !lifted && !reads && !scene.snare && !scene.toil;
       const rest = scene.rests?.[i];
       const clings = !!rest?.firm && rest.held && rest.amount > 0.5;
       const holds = this.seated[i] || ((this.towed > IN_HAND || clings) && free);

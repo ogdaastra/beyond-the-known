@@ -2,6 +2,7 @@ import type { Vector3 } from 'three';
 import { z } from 'zod';
 import type {
   Blow,
+  BodyWork,
   GameServices,
   GroundSample,
   RaycastHit,
@@ -40,6 +41,12 @@ const grounds: Readonly<Record<GroundSample['kind'], readonly [loose: number, ti
   mud: [1, 0x5a4a3a],
   cave: [0.1, 0x7c776f],
   cut: [0.05, 0x8d8a82],
+};
+/** The same for what they dig out with their own hands and boots. */
+const works: Readonly<Record<BodyWork, { readonly tint: number; readonly sticks: number }>> = {
+  scoop: { tint: 0xc4a468, sticks: 0.7 },
+  smash: { tint: 0xd9dad4, sticks: 0.55 },
+  stomp: { tint: 0x8c4630, sticks: 0.75 },
 };
 /** Metres from between the eyes of somebody who stands to the ground, and from there to the hip. */
 const STANDS = 1.62;
@@ -389,6 +396,43 @@ export class SuitWear {
       0.8,
     );
     this.soil(ground, 'left-arm', 0.5, -0.13, 0.05, 0.12, 0.5);
+  }
+
+  /** They work the ground with nothing but themselves, and some of it stays where it got them. */
+  worked(by: BodyWork, side: -1 | 0 | 1, hard: number): void {
+    const { tint, sticks } = works[by];
+    const much = hard * sticks * this.between(0.8, 1.2);
+    this.marks.stain(tint, 0.5 * hard);
+    const on = (
+      limb: Limb,
+      turn: number,
+      along: number,
+      wide: number,
+      share: number,
+      most: number,
+    ) => {
+      this.marks.sheets[limb].smear({ turn, along }, wide, much * share, most);
+    };
+    const sides = side ? [side] : ([-1, 1] as const);
+    for (const each of sides) {
+      const [arm, leg]: [Limb, Limb] =
+        each < 0 ? ['left-arm', 'left-leg'] : ['right-arm', 'right-leg'];
+      if (by === 'scoop') {
+        // Over the fingers and the palm, and less of it up to the wrist.
+        on(arm, 0.5, -0.12, 0.1, 1, 0.8);
+        on(arm, this.between(-0.05, 0.05), -0.14, 0.085, 0.8, 0.7);
+        on(arm, this.between(0.2, 0.8), -0.01, 0.07, 0.35, 0.4);
+      } else if (by === 'smash') {
+        // White over the knuckles, and dust on the wrist.
+        on(arm, this.between(-0.04, 0.04), -0.09, 0.06, 1, 0.85);
+        on(arm, this.between(-0.2, 0.2), 0.02, 0.09, 0.3, 0.35);
+      } else {
+        // All round the sole, and splashes up the shin.
+        for (const turn of [0, 0.25, 0.5, 0.75]) on(leg, turn, -0.84, 0.1, 1, 0.9);
+        on(leg, this.between(0.1, 0.4), this.between(-0.72, -0.6), 0.07, 0.6, 0.6);
+        on(leg, this.between(0.1, 0.4), this.between(-0.6, -0.5), 0.04, 0.5, 0.45);
+      }
+    }
   }
 
   /** Something has had a go at them from there. It leaves its mark on that side of them. */

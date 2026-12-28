@@ -71,6 +71,8 @@ export interface ControllerOptions {
   readonly still?: () => number;
   /** Something in the water has hold of them, and moves them to where their eyes should be next. */
   readonly drawn?: (now: Held) => Held | null;
+  /** They bend down to something on dry ground, for eyes that are here and feet that are there. */
+  readonly leans?: (now: Held, feet: Vec3) => Lean | null;
   /** They hold on to something that goes its own way, in the water and out of it. */
   readonly clings?: (now: Held) => Held | null;
   /** Handheld propulsion fitted now, or null. */
@@ -91,6 +93,16 @@ export interface Held {
   readonly yaw: number;
   readonly pitch: number;
   readonly roll: number;
+}
+
+/** What somebody who stands does about something before their feet. */
+export interface Lean {
+  /** Metres a second on XZ, or null for somebody who goes where they like. */
+  readonly way: Vec2 | null;
+  /** Metres from their feet to their eyes, or null. */
+  readonly eye: number | null;
+  readonly yaw: number;
+  readonly pitch: number;
 }
 
 /** A sail held open in this air. */
@@ -842,6 +854,7 @@ export class FirstPersonController implements GameSystem {
     const drive = (swimming && !edge && this.options.drive?.()) || null;
     if (!drive && this.tow.speed) this.tow.stop();
     let lifted = false;
+    let lean: Lean | null = null;
     if (edge) {
       own.walk(dt, 0, 0, 0, true);
       this.pullUp(body.position, edge, dt);
@@ -951,7 +964,13 @@ export class FirstPersonController implements GameSystem {
     } else {
       // What weighs on them never makes a jump any shorter.
       const burden = body.grounded ? (this.options.burden?.() ?? 1) : 1;
-      own.walk(dt, wayX, wayZ, speed * burden, body.grounded);
+      if (body.grounded) lean = this.bend(body);
+      if (lean?.way) {
+        const [x, z] = lean.way;
+        const pace = Math.hypot(x, z);
+        this.jumpBuffer = 0;
+        own.walk(dt, x / (pace || 1), z / (pace || 1), pace, true);
+      } else own.walk(dt, wayX, wayZ, speed * burden, body.grounded);
       this.delta[0] = velocity[0] * dt;
       this.delta[2] = velocity[2] * dt;
       if (body.grounded && this.jumpBuffer > 0) {
@@ -991,7 +1010,7 @@ export class FirstPersonController implements GameSystem {
     this.previousEye = this.eye;
     this.height.step(
       dt,
-      this.low ? LOW_EYE : this.crouch ? CROUCH_EYE : STANDING_EYE,
+      this.low ? LOW_EYE : (lean?.eye ?? (this.crouch ? CROUCH_EYE : STANDING_EYE)),
       this.settling,
     );
     const { behind } = this;
@@ -1135,6 +1154,20 @@ export class FirstPersonController implements GameSystem {
     body.move(delta);
     this.become(services, submerged ? 'diving' : 'swimming');
     return true;
+  }
+
+  /** They turn to what they bend down to. */
+  private bend({ position }: CharacterBody): Lean | null {
+    const { eye, yaw, pitch, roll, swung } = this;
+    const [x, y, z] = position;
+    const lean = this.options.leans?.({ eye: [x, y + eye, z], yaw, pitch, roll }, position) ?? null;
+    if (!lean) return null;
+    const turned = lean.yaw - yaw;
+    swung.yaw = Math.atan2(Math.sin(turned), Math.cos(turned));
+    swung.pitch = lean.pitch - pitch;
+    this.yaw = lean.yaw;
+    this.pitch = lean.pitch;
+    return lean;
   }
 
   /** Whatever has hold of them takes them with it, and turns their head. */

@@ -26,6 +26,11 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   ...Object.entries(steps).map(([ground, [ways, gain]]) =>
     cue(`step_${ground}`, { takes: takes(`body/${ground}`, ways), gain, vary: 0.05 }),
   ),
+  // Ground that is taken with bare hands, a fist and two boots.
+  cue('sand_scoop', { takes: takes('body/sand-scoop', 4), gain: 0.3, vary: 0.06 }),
+  cue('sand_pour', { takes: takes('body/sand-pour', 2), gain: 0.12, vary: 0.05 }),
+  cue('salt_smash', { takes: takes('body/salt-smash', 3), gain: 0.32, vary: 0.05 }),
+  cue('clay_stomp', { takes: takes('body/clay-stomp', 4), gain: 0.36, vary: 0.05 }),
   // Coming round in a bunk.
   cue('bunk_turns', { takes: takes('body/bunk-turns', 1), gain: 0.11, vary: 0.05 }),
   cue('bunk_creaks', { takes: takes('body/bunk-creaks', 2), gain: 0.15, vary: 0.05 }),
