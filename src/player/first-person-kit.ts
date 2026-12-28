@@ -234,6 +234,8 @@ export interface Surroundings {
   readonly fear: number;
   /** The way to the sun, late in the day, while it is not behind clouds. */
   readonly dusk: Vec3 | null;
+  /** Something has all of their mind, and their hands forget to do anything. */
+  readonly rapt?: boolean;
   /** Whether that is still in their pack. */
   readonly carries: (item: ItemId) => boolean;
 }
@@ -1865,7 +1867,8 @@ export class FirstPersonKit implements GameSystem {
     const steers = motion.mode === 'piloting';
     const name = chooser.update({
       dt,
-      calm: may && !up && !this.still && !hands.job && !this.queued && !wrist?.raise,
+      calm:
+        may && !up && !around.rapt && !this.still && !hands.job && !this.queued && !wrist?.raise,
       swims: motion.wet > 0.5,
       steers,
       masked: this.masked || this.wet,

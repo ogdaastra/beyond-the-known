@@ -88,13 +88,15 @@ export function reliefMap() {
 
 /** Rain on whatever it can reach. */
 const wetting = `
-  if (wetness > 0.0 && p.y > 0.0) {
+  // Ground that the sea has only just drawn back from runs with water.
+  float soak = p.y > 0.0 ? wetness : seaWell.z > 0.0 && seaSunkTo(p.xz) < p.y ? 0.92 : 0.0;
+  if (soak > 0.0) {
     // Rain darkens what it soaks, and stands in the hollows of flat ground.
-    float soaked = wetness * smoothstep(0.1, 0.7, up.y);
+    float soaked = soak * smoothstep(0.1, 0.7, up.y);
     diffuseColor.rgb *= 1.0 - soaked * mix(0.32, 0.44, stone);
     float hollow = texture2D(coastRelief, p.xz * 0.071).b * 0.7 + grain.b * 0.3;
     // Damp ground, then a thin edge, then water deep enough to lie flat.
-    float level = hollow + 0.16 * (1.0 - wetness) + 0.10 * (grain.b - 0.5);
+    float level = hollow + 0.16 * (1.0 - soak) + 0.10 * (grain.b - 0.5);
     float film = soaked * (1.0 - stone) * smoothstep(0.90, 0.985, up.y) * smoothstep(0.53, 0.33, level);
     diffuseColor.rgb *= 1.0 - 0.45 * film;
     vec3 calm = up;

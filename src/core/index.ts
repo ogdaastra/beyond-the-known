@@ -11,3 +11,4 @@ export * from './perf-monitor';
 export * from './picture-name';
 export { lying, reach, type Box } from './reach';
 export * from './waves';
+export * from './well';
