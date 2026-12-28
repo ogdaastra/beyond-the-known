@@ -54,6 +54,7 @@ export const roomHands = (metres: number, past: number, target: Vector3) =>
 
 /** Between these depths the light of the open sea ends, and that of the rooms begins. */
 const ENDS = [326, 345] as const;
+export const ROOMS_FROM = ENDS[0];
 /** How much of what is at this depth belongs to the rooms, from 0 to 1. */
 export const roomShare = (metres: number) => smoothstep(metres, ENDS[0], ENDS[1]);
 
@@ -164,11 +165,15 @@ export const roomWater = `
       hue = mix(hue, seaRoomHue[i].rgb, smoothstep(seaRoomHue[i - 1].w, seaRoomHue[i].w, depth));
     return hue;
   }
-  float seaRoomed(float depth) { return smoothstep(${float(ENDS[0])}, ${float(ENDS[1])}, depth); }
+  // False in what is drawn while none of them is in reach. See \`stand-ins.ts\`.
+  const bool seaRooms = true;
+  float seaRoomed(float depth) {
+    return seaRooms ? smoothstep(${float(ENDS[0])}, ${float(ENDS[1])}, depth) : 0.0;
+  }
   // Whatever lives in the second room lights up as a wave goes by, green and then violet.
   vec3 seaWaves(vec3 p, float depth) {
     float here = smoothstep(436.0, 460.0, depth) * (1.0 - smoothstep(552.0, 570.0, depth));
-    if (here <= 0.0) return vec3(0.0);
+    if (!seaRooms || here <= 0.0) return vec3(0.0);
     float far = length(p - seaPulse.xyz) + 9.0 * sin(p.x * 0.043 + 1.7 * sin(p.z * 0.031)) + 5.0 * sin(p.z * 0.071 + p.y * 0.05);
     float first = fract(seaPulse.w - far * ${float(1 / RUN)});
     float second = fract(first + 0.52);

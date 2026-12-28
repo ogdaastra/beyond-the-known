@@ -183,12 +183,13 @@ export function createSceneDetail(preset: QualityPreset) {
 
   /**
    * Whether an eye under water has the mirror of the surface in front of what stands over it, which
-   * lies between two heights and no nearer than this.
+   * lies between two heights and no nearer than this. Its foot may be in the water as well, as long
+   * as that is too far off to be made out through it.
    */
   function mirrored(foot: number, head: number, near: number) {
     // An eye in a lake above it has another surface over it.
     if (!sea?.window || mirror || near <= 0 || ey >= sea.level) return false;
-    return foot > sea.level + 0.1 && head - ey < sea.window * near;
+    return (foot > sea.level + 0.1 || near > sea.sight) && head - ey < sea.window * near;
   }
 
   /** Whether the sea hides a ball of this size completely. `tall` is as in `land.hides`. */

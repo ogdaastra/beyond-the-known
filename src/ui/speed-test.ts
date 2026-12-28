@@ -21,7 +21,7 @@ export const SPOTS: readonly Spot[] = [
 /** Seconds for everything to load and grow, to stand still and to be on the way. */
 const [SETTLES, STANDS, GOES] = [8, 6, 16];
 /** How often to look, at most, whether all of it has grown. */
-const PATIENCE = 8;
+const PATIENCE = 15;
 /** How far the view goes to either side on the way, in radians, and seconds for there and back. */
 const [SWINGS, SWING] = [0.7, 8];
 /** What the player makes of a mouse that moves by one. */
@@ -202,8 +202,8 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
       await during(SETTLES);
       // On a slow computer there can still be more to come.
       for (let i = 0, before = 0; i < PATIENCE; i++) {
-        const { triangles } = render.stats();
-        if (triangles < 1.02 * before) break;
+        const { triangles, building } = render.stats();
+        if (triangles < 1.02 * before && !building) break;
         before = triangles;
         await during(2);
       }

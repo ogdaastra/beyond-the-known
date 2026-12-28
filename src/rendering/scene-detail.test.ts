@@ -237,6 +237,9 @@ it('leaves out what the water hides, and nothing that can be seen through it', (
   expect(shown(mirror, 11, -40)).toBe(true);
   expect(shown(mirror, 25, -40)).toBe(true);
   expect(shown(mirror, 14, -40, true)).toBe(true);
+  // Its foot is in the water, but too far off to be made out through it.
+  expect(shown(mirror, 10, -200)).toBe(false);
+  expect(shown(mirror, 10, -100)).toBe(true);
   // In a lake that lies higher, where that surface is under the eye.
   expect(shown({ ...mirror, level: -5 }, -2, -40)).toBe(true);
 });
