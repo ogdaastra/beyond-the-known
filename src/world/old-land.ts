@@ -149,6 +149,8 @@ const uneven: typeof sank = [[-460, 386, 180, 640]];
 /** And what lay against the foot of their cliffs under the sea, with how deep that goes. */
 const slumped: typeof sank = [[-160, 464, -56, 484]];
 const SLUMPED = -30;
+/** Where the bed of the western sea has opened since the twentieth. */
+const cleft: typeof sank = [[-640, 128, -512, 256]];
 /** Under this it is the halls. */
 const HALLS = -150;
 /** Metres over the sea from where that does not matter. */
@@ -166,6 +168,8 @@ export function sameLand(land: number, [x, y, z]: Vec3): boolean {
       ([x0, z0, x1, z1]) => x > x0 - ROUND && x < x1 + ROUND && z > z0 - ROUND && z < z1 + ROUND,
     );
   const atLanding = x > landing[0] && x < landing[2] && z > landing[1] && z < landing[3];
+  if (y < DRY && touches(cleft)) return false;
+  if (land === 20) return true;
   if ((y > WET && touches(uneven)) || (y > SLUMPED && touches(slumped))) return false;
   if (land === 19) return true;
   if (y < WET && y > HALLS && touches(ledged)) return false;

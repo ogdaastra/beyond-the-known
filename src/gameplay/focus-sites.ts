@@ -51,9 +51,15 @@ const controls = new Map([
   [puzzleId('puz_sounding_answer'), discoveryId('sounding_answer_bars')],
 ]);
 /** The largest things of all are meant to be seen from the far end of the place they are in. */
-const sights = new Map<string, number>([
+export const sights = new Map<string, number>([
   ['hollow_anchor_first_sight', 260],
   ['hollow_accreted_ceiling_roots', 140],
+  // Whoever hangs in the middle of the trench cannot go any nearer to its walls than this.
+  ['flue_first_eggs', 26],
+  ['flue_ring_scars', 20],
+  ['flue_lost_lamps', 28],
+  ['flue_ripe_eggs', 30],
+  ['flue_row', 14],
 ]);
 /** The regions that have been built. Any other holds plans, not places. */
 const open = new Set([

@@ -20,6 +20,7 @@ import { CHUNK_SIZE, chunkIndex, ringOf, type Chunk } from './chunk-grid';
 import { ChunkStream } from './chunk-stream';
 import { gapTo, regionOf } from './patches';
 import { SEA, TOP, within } from './hollow/plan';
+import { drawn as crackDrawn, field } from '../core/flue';
 import { drawn, TOP as ROOMS, within as inRooms } from './sounding/plan';
 import { createPresence } from './places';
 import { reachesAt } from './shallows/plan';
@@ -225,10 +226,10 @@ export async function createWorld({
   }
 
   /**
-   * Drawn only from inside what lies under the land, or only from outside it. There are two such
+   * Drawn only from inside what lies under the land, or only from outside it. There are three such
    * places, and each has its own squares of the map.
    */
-  const places: [Place, Place] = [
+  const places: [Place, Place, Place] = [
     {
       hidden: { over: new Set<Group>(), under: new Set<Group>() },
       seen: { over: true, under: false },
@@ -242,9 +243,15 @@ export async function createWorld({
       seen: { over: true, under: false },
       drawn,
     },
+    {
+      hidden: { over: new Set<Group>(), under: new Set<Group>() },
+      seen: { over: true, under: false },
+      drawn: crackDrawn,
+    },
   ];
   /** The rooms under the trench are in the north. Nothing of the hollow goes that far. */
-  const placeOf = ({ z }: Pick<Chunk, 'z'>) => places[z < -3 ? 1 : 0];
+  const placeOf = ({ x, z }: Pick<Chunk, 'x' | 'z'>) =>
+    places[z < -3 ? 1 : x * CHUNK_SIZE === field.minX && z * CHUNK_SIZE === field.minZ ? 2 : 0];
   function show(position: Vec3) {
     for (const place of places) {
       const next = place.drawn(position);

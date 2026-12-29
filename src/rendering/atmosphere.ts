@@ -156,7 +156,7 @@ export function createAtmosphere(scene: Scene, sea = createSeaLight()) {
   function gloaming() {
     const depth = sea.uniforms.seaEyeDepth.value;
     const least = Math.max(0.6 * Math.min(1, depth / 40), roomShare(depth));
-    return daylight.value + (1 - daylight.value) * least;
+    return (daylight.value + (1 - daylight.value) * least) * sea.rooms.lit();
   }
   function fit() {
     hasPanorama.value = panorama.value !== null && preset !== 'low';

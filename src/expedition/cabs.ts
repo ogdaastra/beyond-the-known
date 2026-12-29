@@ -8,12 +8,10 @@ import type { Pose } from './strider';
 /** What everybody else may ask of a kind of vehicle. How it moves is nobody's business. */
 type Kind = Pick<
   Cab,
-  | 'craft'
   | 'aboard'
   | 'inside'
   | 'outdoors'
   | 'driving'
-  | 'hands'
   | 'hullAt'
   | 'bow'
   | 'ride'
@@ -32,7 +30,11 @@ type Kind = Pick<
   | 'changed'
   | 'clear'
   | 'hulls'
->;
+> & {
+  readonly craft: string;
+  /** Busy, or free for what is in the room, or only for the scanner. */
+  readonly hands: boolean | 'use' | 'scan';
+};
 
 /**
  * Every kind of vehicle that somebody climbs into, asked as if there were only one. Nobody is in
@@ -65,7 +67,7 @@ export class Cabs {
     return now?.driving ? now.aboard : null;
   }
   /** Whether their hands are busy: at the controls and at the door, or `use` in its rooms. */
-  get hands(): boolean | 'use' {
+  get hands(): boolean | 'use' | 'scan' {
     return this.now?.hands ?? false;
   }
   get hullAt(): Vec3 | null {

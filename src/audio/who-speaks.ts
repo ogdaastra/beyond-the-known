@@ -48,6 +48,13 @@ export const farCues = [
   ...['far_boil', 'far_giant', 'far_hoop', 'far_over', 'far_trill'],
 ] as const;
 
+/** What her arms do on the glass of the bell, and on the rock beside it. */
+const armCues = [
+  ...['brooder_stops', 'brooder_lands', 'brooder_sucker', 'brooder_squeak', 'brooder_presses'],
+  ...['brooder_lifts', 'brooder_takes', 'brooder_lays', 'brooder_loses', 'brooder_breathes'],
+  'brooder_hearts',
+] as const;
+
 /** Whatever has to be heard, however quiet everything else is. */
 export const loudCues: ReadonlySet<AudioCueId> = new Set([
   ...roarCues,
@@ -57,6 +64,7 @@ export const loudCues: ReadonlySet<AudioCueId> = new Set([
     ...['latelight_warn', 'latelight_rush', 'latelight_strike', 'over_shade', 'great_passes'],
     ...['cinder_warn', 'cinder_rush', 'cinder_strike', 'hunter_rush', 'shoal_rush'],
     ...['lampline_warn', 'lampline_sting'],
+    ...armCues,
     ...['dark_moan', 'dark_warble', 'dark_groan', 'dark_swell', 'dark_knock'],
     ...songCues,
     ...elderCues,
@@ -85,6 +93,7 @@ export const suddenCues: ReadonlySet<AudioCueId> = new Set([
     ...['hunter_rush', 'shoal_rush', 'lampline_sting', 'stranger_shut'],
   ),
   ...['thunder_near', 'trap_bite', 'trap_scream', 'wave_over'].map(audioCueId),
+  ...['brooder_lands', 'brooder_takes', 'bell_strand'].map(audioCueId),
 ]);
 
 /** What somebody has to know every time, and not only the first time that they hear it. */
@@ -98,7 +107,7 @@ export const dangerCues: ReadonlySet<AudioCueId> = new Set([
     'cinder_warn',
     'lampline_warn',
   ),
-  audioCueId('clanger_wild'),
+  ...['clanger_wild', 'brooder_stops', 'brooder_presses', 'brooder_loses'].map(audioCueId),
 ]);
 
 /** What leaves their own chest and throat. With water in their ears it booms in their head. */
@@ -116,6 +125,8 @@ export const innerCues = both(
     'breath_recovery',
     'sounding_gasp',
     'shiver',
+    'bell_breath_in',
+    'bell_breath_out',
   ],
   ...['hold_in', 'hold_heave', 'hold_out', 'hold_gasp', 'awe', 'shaken', 'jump_hup', 'daze'],
   ...['air_empty', 'air_fight', 'air_gasp'],

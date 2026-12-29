@@ -288,7 +288,9 @@ export class InteractionSystem implements GameSystem {
       const lengthSq = x * x + y * y + z * z;
       const range = this.range(target);
       if (range > this.farthest && lengthSq <= range * range) this.farthest = range;
-      const near = target.verb !== 'scan' && this.seated ? range : site.radius;
+      // What is meant to be seen from afar needs no steady hand from a seat either.
+      const wide = this.seated && (target.verb !== 'scan' || !!site.sight);
+      const near = wide ? range : site.radius;
       if (lengthSq > (near + girth) ** 2 || this.read(target)) continue;
       const along = x * dx + y * dy + z * dz;
       const offSq = lengthSq - along * along;

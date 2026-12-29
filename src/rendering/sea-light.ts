@@ -157,6 +157,7 @@ const light = `
           * smoothstep(3.0, 14.0, depth) * (1.0 - smoothstep(46.0, 64.0, depth))
           * (1.0 - smoothstep(0.02, 0.3, skyOpen)) * skyFound;
       #endif
+      day *= 1.0 - seaNight;
       // What shines in a hall lights the rock round it.
       if (seaGlowCount > 0 && roomed < 1.0)
         day += 2.5 * (1.0 - roomed) * (0.05 + 0.95 * diffuseColor.rgb) * seaGlowOn(seaPosition, seaUp, 0.3);
@@ -402,7 +403,9 @@ export function createSeaLight() {
       // From inside the well the water is looked at as well, and it is that of its own depth.
       const well = uniforms.seaWell.value;
       const dry = well.z > 0 && depth === 0 ? Math.max(0, -y) : 0;
-      seaLoss(depth + dry, deepZone.value, uniforms.seaEyeLoss.value, rooms.past()).add(murk);
+      rooms
+        .clear(seaLoss(depth + dry, deepZone.value, uniforms.seaEyeLoss.value, rooms.past()))
+        .add(murk);
       let strength = smoothstep(depth, 0, 1.5) * Math.exp(-0.04 * depth);
       if (deepZone.value > 0 && strength > 0) {
         const light = localLight.value;

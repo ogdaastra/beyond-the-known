@@ -1,4 +1,5 @@
 import type { Ground } from '../../../src/world/terrain/ground';
+import { within } from '../../../src/core/flue';
 import { carriedBack, inPylon } from '../../fragments/open-water';
 
 type Point = readonly [x: number, y: number, z: number];
@@ -18,7 +19,8 @@ export interface Bed {
 
 /**
  * The open bed of the sea, as far as anybody can swim, and how far each piece of it is from
- * something to do. Caves are left out: whoever is in one is somewhere already.
+ * something to do. Caves are left out: whoever is in one is somewhere already. So is the crack that
+ * the bell goes down in, which is far deeper than anybody swims.
  */
 export function openBed(land: Ground, leave: (at: Point) => boolean = () => false): Bed[] {
   const out: Bed[] = [];
@@ -27,7 +29,7 @@ export function openBed(land: Ground, leave: (at: Point) => boolean = () => fals
       const y = land.heightAt(x, z);
       if (y === null || y > WET || carriedBack(x, z) || inPylon(x, y, z, 1)) continue;
       const at: Point = [x, y, z];
-      if (!leave(at)) out.push({ at, gap: Infinity });
+      if (!within([x, y, z]) && !leave(at)) out.push({ at, gap: Infinity });
     }
   return out;
 }

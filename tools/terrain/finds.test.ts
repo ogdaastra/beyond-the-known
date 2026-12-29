@@ -9,6 +9,7 @@ import { mountCity } from '../../src/world/city';
 import type { CityServices } from '../../src/world/city/mason';
 import { mountDescent } from '../../src/world/descent';
 import { mountExpanse } from '../../src/world/expanse';
+import { mountFlue } from '../../src/expedition/flue';
 import { mountFracture } from '../../src/world/fracture';
 import { mountHollow } from '../../src/world/hollow';
 import { buildShelf } from '../../src/world/shelf';
@@ -112,6 +113,7 @@ beforeAll(async () => {
     city,
     mountExpanse(services),
     mountFracture(services),
+    mountFlue(services),
     mountHollow(services),
     mountWrecks(services),
     mountDescent(services),

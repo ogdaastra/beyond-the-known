@@ -208,3 +208,18 @@ it('knows where the beds of the red country have come to differ since the ninete
   ] as const)
     expect(sameLand(19, [...at]), at.join()).toBe(true);
 });
+
+it('knows where the bed of the western sea has opened since the twentieth', () => {
+  for (const land of [2, 9, 19, 20]) {
+    expect(sameLand(land, [-576, -84, 192])).toBe(false);
+    expect(sameLand(land, [-560, -70, 230])).toBe(false);
+    expect(sameLand(land, [16, 8, 80])).toBe(true);
+  }
+  // Not on the dry land beside it, nor in the sea on the other side of that.
+  for (const at of [
+    [-480, 12, 192],
+    [-576, -40, 300],
+    [-430, -20, -60],
+  ] as const)
+    expect(sameLand(20, [...at]), at.join()).toBe(true);
+});
