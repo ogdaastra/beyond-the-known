@@ -51,6 +51,7 @@ export const test = base.extend<{
   leaps: [false, { option: true }],
   quick: [
     async ({ context, picture, hurry, realPointer, leaps }, use) => {
+      await context.addInitScript(nothingRare);
       if (!picture) await context.addInitScript(drawNothing);
       if (picture === 'sometimes') await context.addInitScript(drawOnRequest);
       if (hurry !== 1) await context.addInitScript(hurryUp, hurry);
@@ -88,6 +89,11 @@ function drawNothing() {
     if (real.test(name) || real2.test(name)) continue;
     Object.defineProperty(gl, name, { value: answers[name] ?? (() => undefined) });
   }
+}
+
+/** What happens only once in a long while would come in the middle of some other test. */
+function nothingRare() {
+  (window as Window & { __NOTHING_RARE__?: boolean }).__NOTHING_RARE__ = true;
 }
 
 function drawOnRequest() {

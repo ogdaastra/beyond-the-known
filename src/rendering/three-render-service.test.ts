@@ -53,6 +53,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** What lies flat. A hollow in the sea has its own shapes, which are there all the time. */
+const planes = (root?: Three.Object3D) =>
+  root?.children.filter(({ name }) => !name.startsWith('well-'));
+
 describe('render baseline', () => {
   it('draws every display pixel above low, follows monitor changes and emits only real transitions', () => {
     const { service, browser, disconnect } = setup();
@@ -213,7 +217,7 @@ describe('water rendering', () => {
     service.setQuality('high');
     expect(plane.material.uniforms['detail']?.value).toBe(true);
     service.setWaterSurfaces([surfaces[1]]);
-    expect(group?.children).toHaveLength(1);
+    expect(planes(group)).toHaveLength(1);
     service.setWaterSurfaces([]);
     expect(service.scene.getObjectByName('water-surfaces')).toBeUndefined();
     expect(geometry).not.toHaveBeenCalled();
@@ -313,7 +317,7 @@ it('binds stable world footprints once and clears them for worlds without water'
   system.update?.(1 / 60, 0);
   expect(read).toHaveBeenCalledOnce();
   const root = service.scene.getObjectByName('water-surfaces');
-  expect(root?.children).toHaveLength(1);
+  expect(planes(root)).toHaveLength(1);
   expect(root?.children[0]?.position.toArray()).toEqual([3, 3, 3]);
   system.dispose?.();
   expect(root?.parent).toBeNull();

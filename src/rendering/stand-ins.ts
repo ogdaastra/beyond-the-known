@@ -89,6 +89,7 @@ export const RESTS: readonly Rest[] = [
   // No storm, and everything is dry.
   uniform('seaRough', '0.0'),
   uniform('wetness', '0.0'),
+  part('seaWell', 'vec4(0.0)', ({ z }) => z === 0),
   part('seaBands', 'vec4(1.0, 0.0, 0.0, 0.0)', ({ z }) => z === 0),
   part('seaShadeSize', 'vec2(1.0, 0.0)', ({ y }) => y === 0),
   part('seaStain', 'vec4(0.0)', ({ w }) => w === 0),

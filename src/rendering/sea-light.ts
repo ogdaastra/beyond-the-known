@@ -14,7 +14,7 @@ import { causticMap } from './caustics';
 import { createDiveLight, lamp } from './dive-light';
 import { createRooms, roomUniforms } from './deep-rooms';
 import { FAINT, seaLoss, seaOptics, seaWater } from './sea-optics';
-import type { Waves } from '../core';
+import type { Waves, Well } from '../core';
 import { createWaveUniforms, seaWaves } from './sea-waves';
 
 // Bound the cost of the optional floor treatment. All rectangles still get a
@@ -28,7 +28,26 @@ const seaFind = `
   bool seaContains(vec4 rect, vec2 p) {
     return all(greaterThanEqual(p, rect.xy)) && all(lessThan(p, rect.zw));
   }
+  // Where the sea stands open: the middle of it, how wide, and how far down. See \`Well\`.
+  uniform vec4 seaWell;
+  // Where the lowered surface is over a point, from the usual level.
+  float seaSunkTo(vec2 p) {
+    p -= seaWell.xy;
+    return dot(p, p) / seaWell.z - seaWell.w;
+  }
+  // How far it is along a ray from within the well to the water round it.
+  float seaWellEnd(vec3 from, vec3 ray) {
+    vec2 q = from.xz - seaWell.xy;
+    float a = max(1e-5, dot(ray.xz, ray.xz));
+    float b = dot(q, ray.xz) - 0.5 * seaWell.z * ray.y;
+    float c = min(0.0, dot(q, q) - seaWell.z * (from.y + seaWell.w));
+    return (sqrt(max(0.0, b * b - a * c)) - b) / a;
+  }
   float seaDepthAt(vec3 p) {
+    if (seaWell.z > 0.0 && p.y < 0.0) {
+      float sunk = seaSunkTo(p.xz);
+      if (sunk < 0.0) return max(0.0, sunk - p.y);
+    }
     // Only what is close to the level of the open sea can come out of it, or go under. Further down
     // it makes less and less of a difference.
     if (seaRough > 0.0 && p.y < 2.8 && p.y > -5.0) p.y -= seaRise(p.xz) * smoothstep(-5.0, -2.0, p.y);
@@ -174,6 +193,29 @@ const light = `
       carried *= mix(1.0, 0.6 * far2 / (far2 + 36.0), seaBright);
     }
     outgoingLight = day + carried + own * (1.0 + 2.8 * used);
+  } else if (seaWell.z > 0.0 && seaPosition.y < 0.0 && seaSunkTo(seaPosition.xz) < 0.0) {
+    // On the floor of the well. What light does not come in at the top has been through its walls.
+    vec3 toSun = -seaBeam;
+    float up = seaPosition.y + toSun.y * seaWellEnd(seaPosition, toSun);
+    float wall = max(0.0, -up / max(0.2, toSun.y));
+    float inWater = 1.0 - exp(-0.6 * wall);
+    vec3 through = exp(-min(wall, 26.0) * vec3(0.085, 0.022, 0.024));
+    vec3 web = vec3(1.0);
+    if (seaDetail && inWater > 0.01) web = 0.62 + 0.42 * seaCaustic(seaPosition, 2.0 + 0.15 * wall, seaTime * 1.4);
+    #if defined(LAMBERT) || defined(STANDARD)
+      float sees = 0.5 + 0.5 * (normal * mat3(viewMatrix)).y;
+    #else
+      float sees = 1.0;
+    #endif
+    outgoingLight *= mix(vec3(1.0), through * mix(vec3(1.0), web, seaDirect), inWater);
+    // The water all round is a lamp of its own.
+    outgoingLight += diffuseColor.rgb * seaOpenHue(1.0 - 0.45 * seaPosition.y) * 0.55 * seaSun * sees
+      * smoothstep(0.0, 6.0, -seaPosition.y);
+    #if defined(LAMBERT) || defined(STANDARD)
+      // Everything on it is dripping wet, and mirrors the wall behind it.
+      float slant = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+      outgoingLight += seaOpenHue(1.0 - 0.3 * seaPosition.y) * seaSun * (0.02 + 0.34 * slant * slant * slant * slant) * smoothstep(0.0, 1.5, -seaPosition.y);
+    #endif
   }
   #include <opaque_fragment>
 `;
@@ -221,7 +263,25 @@ const seen = `
       if (over > 0.3 && over + seaEyeDepth < seaWindow * length(waterOffset.xz)) gl_FragColor = vec4(0.0);
     #endif
   } else {
-    if (seaOver > 0.0) {
+    float seaThrough = 0.0;
+    if (seaWell.z > 0.0 && seaSunkTo(cameraPosition.xz) < cameraPosition.y && cameraPosition.y < 0.0) {
+      // From inside the well, everything past its walls stands in the water.
+      vec3 waterOffset = seaPosition - cameraPosition;
+      float path = length(waterOffset);
+      vec3 seaRay = waterOffset / max(path, 0.001);
+      float dryTo = seaWellEnd(cameraPosition, seaRay);
+      float in_ = cameraPosition.y + seaRay.y * dryTo;
+      float wet = in_ > 0.0 ? 0.0
+        : max(0.0, min(path, seaRay.y > 0.001 ? -cameraPosition.y / seaRay.y : path) - dryTo);
+      seaThrough = wet;
+      if (wet > 0.0) {
+        #ifdef SEA_ADDED
+          gl_FragColor.rgb *= exp(-seaEyeLoss * wet * SEA_FOG_SCALE);
+        #else
+          gl_FragColor.rgb = seaSee(gl_FragColor.rgb, seaRay, wet * SEA_FOG_SCALE, -in_);
+        #endif
+      }
+    } else if (seaOver > 0.0) {
       // Looking down through the surface, only the part of the way that is under it.
       float over = max(0.05, cameraPosition.y - seaPosition.y - seaOver);
       float wet = distance(seaPosition, cameraPosition) * seaOver / (over + seaOver);
@@ -231,7 +291,10 @@ const seen = `
         gl_FragColor.rgb += seaOpenHue(0.7 * seaOver + 0.12 * wet) * 0.92 * seaSun * (1.0 - left);
       #endif
     }
-    #include <fog_fragment>
+    // Past that wall there is no air that could be hazy.
+    if (seaThrough <= 0.0) {
+      #include <fog_fragment>
+    }
   }
 `;
 
@@ -245,6 +308,7 @@ export function createSeaLight() {
     ...dive.uniforms,
     ...lamps,
     ...waves.uniforms,
+    seaWell: { value: new Vector4() },
     seaBounds: { value: Array.from({ length: LIMIT }, () => new Vector4()) },
     seaLevel: { value: new Float32Array(LIMIT) },
     seaTop: { value: -1e6 },
@@ -292,6 +356,11 @@ export function createSeaLight() {
     },
     murk,
     weave,
+    /** Where the sea stands open, or nowhere. */
+    part(well: Well | null) {
+      if (well?.open) uniforms.seaWell.value.set(well.x, well.z, well.wide, well.foot);
+      else uniforms.seaWell.value.set(0, 0, 0, 0);
+    },
     /** Turn the sun's rays as the surface does. A low sun still shines well down into the water. */
     aim(sun: Vector3, direct: number) {
       const across = Math.hypot(sun.x, sun.z);
@@ -331,7 +400,12 @@ export function createSeaLight() {
       // Only the direction and length of a ray need to be evaluated per fragment.
       const { deepZone, localLight, seaSun, seaLampPower, seaLampAt } = uniforms;
       const { lerp, smoothstep } = MathUtils;
-      rooms.clear(seaLoss(depth, deepZone.value, uniforms.seaEyeLoss.value, rooms.past())).add(murk);
+      // From inside the well the water is looked at as well, and it is that of its own depth.
+      const well = uniforms.seaWell.value;
+      const dry = well.z > 0 && depth === 0 ? Math.max(0, -y) : 0;
+      rooms
+        .clear(seaLoss(depth + dry, deepZone.value, uniforms.seaEyeLoss.value, rooms.past()))
+        .add(murk);
       let strength = smoothstep(depth, 0, 1.5) * Math.exp(-0.04 * depth);
       if (deepZone.value > 0 && strength > 0) {
         const light = localLight.value;

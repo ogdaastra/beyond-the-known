@@ -13,12 +13,13 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { QualityPreset, WaterSurface } from '../contracts';
-import { SEAWARD, type Waves } from '../core';
+import { SEAWARD, type Waves, type Well } from '../core';
 import { DROPS_ROUND, DROPS_SEEN, dropsBelow } from './drops-below';
 import { createSeaLight } from './sea-light';
 import { seaOptics } from './sea-optics';
 import { createSeaView } from './sea-view';
 import { seaGrid, seaWaves, SNAP } from './sea-waves';
+import { createWellWall, type WellLook } from './well-wall';
 
 type Draw = ReturnType<typeof createSeaView>['draw'];
 /** The size of the picture, then how to draw a reflection and how to copy what is there so far. */
@@ -131,6 +132,7 @@ export function createWater(
       varying vec4 wave;
       uniform vec3 horizon, zenith;
       uniform bool detail, ripples;
+      uniform vec4 seaWell;
       uniform sampler2D rippleMap, seaBehind, seaBehindDepth, seaMirror;
       uniform mat4 seaMirrorFrame, seaFrame;
       uniform float time, airFogScale, seaEyeDepth, chop, pelt, dropClock, seaPasses, disc, crown, dry, seaRough;
@@ -183,6 +185,17 @@ export function createWater(
         if (dry > 0.0 && all(lessThan(abs((dryFrame * vec4(point, 1.0)).xyz), vec3(1.0)))) {
           gl_FragColor = vec4(0.0);
           return;
+        }
+        // Where the sea stands open it has a wall, which shows all that there is to see from inside.
+        float outOfWell = 1.0;
+        if (seaWell.z > 0.0) {
+          vec2 q = point.xz - seaWell.xy;
+          outOfWell = dot(q, q) / seaWell.z - seaWell.w;
+          vec2 e = cameraPosition.xz - seaWell.xy;
+          if (outOfWell < 0.0 || (cameraPosition.y < 0.0 && dot(e, e) / seaWell.z - seaWell.w < cameraPosition.y)) {
+            gl_FragColor = vec4(0.0);
+            return;
+          }
         }
         vec3 offset = cameraPosition - point;
         float path = length(offset);
@@ -342,13 +355,31 @@ export function createWater(
         }
       }`,
   });
+  const wall = createWellWall({
+    ...material.uniforms,
+  });
   const open = (renderer: WebGLRenderer) => {
     view.reach();
     view.watch(renderer);
   };
+  wall.mesh.onBeforeRender = open;
+  wall.mesh.onAfterRender = view.unwatch;
+  let well: Well | undefined;
+  /** Whether an eye is where the sea has drawn back from. */
+  const inWell = ({ x, y, z }: Vector3) => !!well?.open && well.holds([x, y, z]);
   return {
     light,
     root,
+    inWell,
+    /** Whether the sea stands open anywhere. */
+    get standing() {
+      return !!well?.open;
+    },
+    /** Part the sea here from now on, whenever there is a well in it. */
+    part(next: Well, look: WellLook) {
+      well = next;
+      wall.look = look;
+    },
     get level() {
       return view.level;
     },
@@ -365,7 +396,7 @@ export function createWater(
         camera,
         root,
         submerged,
-        (waves?.height ?? 0) > BROKEN,
+        (waves?.height ?? 0) > BROKEN || !!well?.open,
         ...picture,
       );
     },
@@ -399,9 +430,16 @@ export function createWater(
     },
     /** Take over where the waves are, before anything is drawn. The surface keeps to the camera. */
     ride({ x, z }: Vector3) {
+      light.part(well ?? null);
+      view.enclosed = !!well?.open;
+      wall.stand(well);
       if (!waves) return;
       light.follow(waves);
-      const on = waves.height > 0 && root.children.some((part) => part.position.y === OPEN_SEA);
+      const on =
+        waves.height > 0 &&
+        root.children.some(
+          (part) => !(part === wall.mesh || part === wall.drops) && part.position.y === OPEN_SEA,
+        );
       material.depthWrite = on;
       if (on && !rough) {
         rough = new Mesh(seaGrid(), material);
@@ -413,7 +451,8 @@ export function createWater(
       if (!rough) return;
       rough.position.set(Math.round(x / SNAP) * SNAP, OPEN_SEA, Math.round(z / SNAP) * SNAP);
       for (const part of root.children)
-        part.visible = part === rough ? on : !on || part.position.y !== OPEN_SEA;
+        if (part !== wall.mesh && part !== wall.drops)
+          part.visible = part === rough ? on : !on || part.position.y !== OPEN_SEA;
     },
     /**
      * How steeply up an eye this deep has to look, as a tangent, before anything over the surface
@@ -421,7 +460,7 @@ export function createWater(
      * ripples in `slopeAt` do. 0 if anything might show.
      */
     window(depth: number): number {
-      if (depth < 1 || dry.value > 0 || (waves?.height ?? 0) > 0) return 0;
+      if (depth < 1 || dry.value > 0 || (waves?.height ?? 0) > 0 || well?.open) return 0;
       const slope = 0.21 * (1 + 1.9 * chop.value) * (0.72 + 0.92 + 0.74 + 0.55) * ripple;
       let least = WAY_OUT - Math.atan(slope);
       // The rings of raindrops are steeper, but only show from close by.
@@ -430,7 +469,7 @@ export function createWater(
     },
     /** Metres by which waves have lifted the surface here. */
     lifted({ x, z }: Vector3): number {
-      return waves?.at(x, z).rise ?? 0;
+      return (waves?.at(x, z).rise ?? 0) + (well?.level(x, z) ?? 0);
     },
     replace(surfaces: readonly WaterSurface[]) {
       light.replace(surfaces);
@@ -446,6 +485,7 @@ export function createWater(
         plane.onAfterRender = view.unwatch;
         root.add(plane);
       }
+      root.add(wall.mesh, wall.drops);
       if (surfaces.length) scene.add(root);
       else root.removeFromParent();
     },
@@ -457,6 +497,7 @@ export function createWater(
       root.clear();
       geometry.dispose();
       rough?.geometry.dispose();
+      wall.dispose();
       material.dispose();
       view.dispose();
     },
