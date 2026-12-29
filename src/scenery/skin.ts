@@ -15,6 +15,7 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import { dice, mix, smooth } from './growth';
+import { WORN_SEEN, wornAt, wornMap } from '../core/worn';
 import type { Sway } from '../contracts';
 import type { Kind } from './kind';
 
@@ -39,6 +40,8 @@ export const shared = () => ({
    * Below 0 where there are none.
    */
   growBeat: { value: new Vector3(0, 0, -1) },
+  /** How worn the ground is that they stand on. */
+  wornMap,
 });
 export type Shared = ReturnType<typeof shared>;
 
@@ -68,6 +71,7 @@ const pose = `
   uniform float growGust;
   uniform vec3 growBy;
   uniform vec4 growUnder;
+  uniform sampler2D wornMap;
   #ifdef GROW_SKIN
     uniform vec3 growTintA, growTintB, growLight;
     uniform float growAlways;
@@ -87,7 +91,8 @@ const move = `
     float lot = float((bits ^ (bits >> 16u)) & 0xffffffu) / 16777216.0;
     // Nothing appears at once. It grows as you come nearer, each at its own distance.
     float edge = growReach * (0.66 + 0.32 * lot);
-    float shown = 1.0 - smoothstep(edge * 0.84, edge, distance(foot.xz, cameraPosition.xz));
+    float off0 = distance(foot.xz, cameraPosition.xz);
+    float shown = 1.0 - smoothstep(edge * 0.84, edge, off0);
     #ifdef GROW_KEEPS
       // About eighteen metres in a second, out from the middle and on along each plant.
       float late0 = 0.0046 * distance(foot.xz, growBeat.xy) + 0.03 * lot;
@@ -147,6 +152,24 @@ const move = `
         vec2 way = vec2(sin(growUnder.w), cos(growUnder.w));
         vec2 at = abs(vec2(dot(wheel, vec2(way.y, -way.x)), dot(wheel, way))) - vec2(1.35, 2.5);
         transformed.y *= mix(0.1, 1.0, smoothstep(0.0, 0.45, max(at.x, at.y)));
+      }
+    }
+    // Where people walk again and again it leans over first, then lies flat, and in the end is gone.
+    if (off0 < ${WORN_SEEN[1].toFixed(1)} && foot.y > growSea + 0.5) {
+      float trod = ${wornAt('foot.xz', 'off0')};
+      if (trod > 0.02) {
+        float high2 = dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz);
+        float high = sqrt(high2);
+        // Nobody treads down what is as tall as they are.
+        float low = 1.0 - smoothstep(0.7, 1.4, high);
+        #ifdef GROW_GIVES
+          float lies = low * (0.35 * smoothstep(0.02, 0.2, trod) + 0.65 * smoothstep(0.16 + 0.2 * lot, 0.36 + 0.24 * lot, trod));
+          float side = 6.2831 * fract(lot * 5.3);
+          float up = max(transformed.y, 0.0) * high;
+          vec3 over = vec3(cos(side) * 0.7, -0.6 - 0.32 * lies, sin(side) * 0.7) * up * lies;
+          transformed += over * mat3(instanceMatrix) / max(high2, 1e-5);
+        #endif
+        shown *= 1.0 - low * smoothstep(0.5 + 0.28 * lot, 0.66 + 0.3 * lot, trod);
       }
     }
     transformed *= shown;

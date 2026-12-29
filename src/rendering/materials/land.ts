@@ -1,5 +1,6 @@
 import { DataTexture, MeshLambertMaterial, Vector4, type Texture } from 'three';
 import type { LandSkin } from '../../contracts';
+import { wornMap } from '../../core/worn';
 import type { createCoastFinishes } from './coast';
 import { createScree } from './scree';
 import { createStrand } from './strand';
@@ -27,7 +28,7 @@ export function createLandSkin(
   bare.needsUpdate = true;
   const coverMap = { value: cover?.texture ?? bare };
   const coverFrame = { value: new Vector4(...(cover?.frame ?? [0, 0, 1, 1])) };
-  material.userData['maps'] = { ...maps, coverMap, coverFrame };
+  material.userData['maps'] = { ...maps, coverMap, coverFrame, wornMap };
   coast?.finish(material, 'grain');
   coast?.fill(maps.cliffMap, 'cliff');
   coast?.fill(maps.gravelMap, 'gravel');

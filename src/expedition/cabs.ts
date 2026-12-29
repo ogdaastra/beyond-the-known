@@ -47,7 +47,7 @@ export class Cabs {
   private get now(): Kind | null {
     return this.kinds.find(({ aboard }) => aboard) ?? null;
   }
-  private of(craft: string): Kind | null {
+  of(craft: string): Kind | null {
     return this.kinds.find((kind) => kind.craft === craft) ?? null;
   }
 

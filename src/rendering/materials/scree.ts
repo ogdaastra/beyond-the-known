@@ -11,6 +11,7 @@ import {
   Vector3,
 } from 'three';
 import type { LandTile } from '../../contracts';
+import { WORN_SEEN, wornAt, wornMap } from '../../core/worn';
 import { GROWS, SPECK, UNREFLECTED } from '../scene-detail';
 import { inLevels } from '../strewn';
 
@@ -135,6 +136,30 @@ interface Lot {
   readonly paint: number[];
 }
 
+/** Grass is trodden flat where people walk again and again, and small stones are kicked aside. */
+function treadDown(material: MeshLambertMaterial, bends: boolean): void {
+  material.userData['grow'] = ((shader) => {
+    shader.uniforms['wornMap'] = wornMap;
+    shader.vertexShader =
+      'uniform sampler2D wornMap;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        {
+          vec3 foot = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
+          float away = distance(foot.xz, cameraPosition.xz);
+          if (away < ${WORN_SEEN[1].toFixed(1)} && foot.y > 0.5) {
+            float trod = ${wornAt('foot.xz', 'away')};
+            float lot = fract(foot.x * 7.31 + foot.z * 3.17);
+            ${bends ? 'transformed.y *= 1.0 - 0.8 * smoothstep(0.05 + 0.2 * lot, 0.3 + 0.2 * lot, trod);' : ''}
+            transformed *= 1.0 - smoothstep(0.42 + 0.3 * lot, 0.6 + 0.3 * lot, trod);
+          }
+        }`,
+      );
+  }) satisfies MeshLambertMaterial['onBeforeCompile'];
+  material.customProgramCacheKey = () => (bends ? 'scree-grass' : 'scree-stone');
+}
+
 /** Loose stone and thin grass, lying on whatever ground suits it. */
 export function createScree() {
   // There are thousands of these, and most are a few pixels across.
@@ -152,6 +177,8 @@ export function createScree() {
   ]);
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const blades = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
+  treadDown(material, false);
+  treadDown(blades, true);
   let laidAt = -Infinity;
   const matrix = new Matrix4(),
     scale = new Vector3(),

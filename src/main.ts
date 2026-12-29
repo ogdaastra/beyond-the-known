@@ -229,6 +229,7 @@ import { WhistledBack } from './expedition/whistled-back';
 import { ChaseView } from './expedition/chase-view';
 import { PaintMenu } from './expedition/livery/paint-menu';
 import { craftClass } from './expedition/crafts';
+import { TRACK } from './expedition/strider';
 import { Striders } from './expedition/striders';
 import { Vehicles } from './expedition/vehicles';
 import {
@@ -320,6 +321,7 @@ import { DECK as bellDeck, HUNG as bellHung } from './expedition/bell/places';
 import { mountPassages } from './world/passages';
 import { mountWrecks } from './world/wrecks';
 import { swellAt } from './world/glow';
+import { WornPaths } from './world/worn-paths';
 import { sameLand } from './world/old-land';
 import { heart, holdRealm, SEA, TOP, within as inHollow } from './world/hollow';
 import { mountSoundingScene, within as inSounding } from './world/sounding';
@@ -846,6 +848,7 @@ async function boot(launch: Launch | null): Promise<void> {
   const helped = () => !difficulty || !unaided(difficulty);
   let stormSea: StormSea | undefined;
   let standingSea: StandingSea | undefined;
+  let paths: WornPaths | undefined;
   const player: FirstPersonController = new FirstPersonController(
     streamed
       ? {
@@ -865,6 +868,7 @@ async function boot(launch: Launch | null): Promise<void> {
           }),
           still: () => Math.max(calm.amount, trap?.hold ?? 0),
           burden: () => hands?.burden ?? 1,
+          trodden: () => paths?.pace ?? 1,
           laden: () => !!hands && (hands.motion.load > 0.3 || hands.atWork || hands.masking),
           drawn: (now) => trap?.drawn(now) ?? stoop?.drawn(now) ?? null,
           leans: (now, feet) => stoop?.leans(now, feet) ?? null,
@@ -1359,6 +1363,7 @@ async function boot(launch: Launch | null): Promise<void> {
         moves: () => hands?.motion ?? null,
         plugged: () => plugged(),
         wading: (feet) => stones?.fresh.wading(feet) ?? 0,
+        trodden: () => paths?.under ?? 0,
         lamp: () => !!gear.shining,
         scan: () => scanning(),
         fear: () => fear(),
@@ -2653,7 +2658,12 @@ async function boot(launch: Launch | null): Promise<void> {
     );
     /** Behind a wall, or a hull that stands still. One that moves is an animal to them. */
     const indoors = () => !!habitats?.here() || (!!cabs?.sheltered && !cabs.hullAt);
-    const shore = new LivingLand({ ...senses, indoors, sea: sea.sea });
+    const shore = new LivingLand({
+      ...senses,
+      indoors,
+      sea: sea.sea,
+      trodden: (eye, near, far) => paths?.stretch(eye, near, far) ?? null,
+    });
     land = shore;
     alive = sampledHerds(sea, shore);
     townsfolk = new CityLife(senses, shore.land, {
@@ -3124,6 +3134,23 @@ async function boot(launch: Launch | null): Promise<void> {
       const { x, y, z } = render.camera.position;
       return [x, y, z];
     };
+    paths = new WornPaths({
+      feet: () => {
+        const onFoot = ['walking', 'running', 'crouching'].includes(player.movementMode);
+        const elsewhere = !!vehicles?.piloted || !!cabs?.aboard || !!habitats?.here();
+        return onFoot && !elsewhere ? player.feet : null;
+      },
+      wheels: () => {
+        const { x, y, z } = render.camera.position;
+        const rover = cabs?.of('strider')?.under();
+        return rover && Math.hypot(rover.at[0] - x, rover.at[1] - y, rover.at[2] - z) < 60
+          ? { ...rover, half: TRACK }
+          : null;
+      },
+      wading: (feet) => stones?.fresh.wading(feet) ?? 0,
+    });
+    persistence.register(paths.ground.saveProvider());
+    systems.push(paths);
     const scenery = new Scenery({
       open: [...keptOpen, ...soundingOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
       built: () => [
@@ -3303,6 +3330,7 @@ async function startScene(
     const night = systems.find((system) => system instanceof Night);
     const bell = systems.find((system) => system instanceof DivingBell);
     const parted = systems.find((system) => system instanceof StandingSea);
+    const wornPaths = systems.find((system) => system instanceof WornPaths);
     const suits = systems.find((system) => system instanceof FirstPersonKit)?.wears;
     const handPrints = systems.find((system) => system instanceof HandPrints);
     window.__BTK__ = Object.assign(services, {
@@ -3345,6 +3373,7 @@ async function startScene(
       ...(memories && { memories }),
       ...(night && { night }),
       ...(parted && { standingSea: parted }),
+      ...(wornPaths && { wornPaths }),
     });
     console.info('[debug] services exposed as window.__BTK__');
   }

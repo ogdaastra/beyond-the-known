@@ -4,6 +4,7 @@
  */
 
 import { cut } from '../core/cut';
+import { wornAt } from '../core/worn';
 
 const { cos, hypot, sin } = Math;
 const glsl = (...v: readonly number[]) => `vec3(${v.map((n) => n.toFixed(5)).join(', ')})`;
@@ -170,6 +171,20 @@ export const landColour = `
       diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.60, 0.17, 0.14), vec3(0.74, 0.42, 0.14), stand) * body,
         crop * dry * smoothstep(0.5, 0.8, outward.y) * mix(0.3, 0.7, away));
     }
+    // Where the same way was walked again and again, nothing holds on to it. In a cave under it the
+    // map says the same, but there is no sky.
+    float trod = ${wornAt('at.xz', 'rangeM')};
+    if (trod > 0.0) {
+      trod = smoothstep(0.17, 0.66, trod + 0.26 * (specks - 0.5) + 0.42 * (mottle - 0.5) + 0.14 * (bury - 0.5))
+        * smoothstep(0.15, 0.4, vColor.a) * dry;
+      // Earth is pressed smooth and pale. Rock is only rubbed clean.
+      float hard = 1.0 - 0.55 * floorKind.x * (1.0 - floorKind.y);
+      float tone = dot(vColor.rgb, vec3(0.3, 0.59, 0.11));
+      vec3 earth = mix(vColor.rgb, tone * vec3(1.16, 1.0, 0.82), 0.7) * (2.3 + 0.6 * specks);
+      // Along its edge, where what grew there was trodden in, it is dark.
+      diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.7 * trod * (1.0 - trod)), earth, trod * trod * hard);
+      lift = lift * (1.0 - 0.7 * trod) - 0.035 * trod * hard;
+    }
   }
 `;
 
@@ -196,4 +211,4 @@ export const landNormal = `
   vec4 grain = wetness > 0.0 ? texture2D(coastRelief, p.xz * 0.64) : vec4(0.5);
 `;
 export const landUniforms =
-  'uniform sampler2D cliffMap, gravelMap, coverMap;\nuniform vec4 coverFrame;\nvarying vec4 floorKind;\n';
+  'uniform sampler2D cliffMap, gravelMap, coverMap, wornMap;\nuniform vec4 coverFrame;\nvarying vec4 floorKind;\n';

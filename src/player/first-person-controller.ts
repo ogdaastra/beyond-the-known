@@ -49,6 +49,8 @@ export interface ControllerOptions {
   readonly inAirStream?: (feet: Vec3) => boolean;
   /** The part of their pace on foot that is left under something heavy. 1 is all of it. */
   readonly burden?: () => number;
+  /** How much faster they get on where the ground is trodden. 1 is no faster. */
+  readonly trodden?: () => number;
   /** Something heavy is on both of their arms. */
   readonly laden?: () => boolean;
   /** Multipliers from worn equipment. 1 is the bare suit. */
@@ -998,7 +1000,8 @@ export class FirstPersonController implements GameSystem {
         const pace = Math.hypot(x, z);
         this.jumpBuffer = 0;
         own.walk(dt, x / (pace || 1), z / (pace || 1), pace, true);
-      } else own.walk(dt, wayX, wayZ, speed * burden, body.grounded);
+      } else
+        own.walk(dt, wayX, wayZ, speed * burden * (this.options.trodden?.() ?? 1), body.grounded);
       this.delta[0] = velocity[0] * dt;
       this.delta[2] = velocity[2] * dt;
       if (body.grounded && this.jumpBuffer > 0) {

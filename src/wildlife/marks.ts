@@ -17,7 +17,7 @@ const SHADOWS = 56;
 /** Prints set hard in old mud. No weather takes those. */
 const SET = 60;
 const FIRST = SHADOWS + SET;
-const COUNT = FIRST + 120;
+const COUNT = FIRST + 240;
 
 /** A layer that lies on the ground, just over it, and darkens or brightens what is there. */
 const onGround = (name: string) => ({

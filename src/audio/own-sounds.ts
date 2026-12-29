@@ -48,6 +48,8 @@ export interface Explorer {
   lamp(): boolean;
   /** Metres of running water over the ground there. */
   wading?(feet: Vec3): number;
+  /** How well trodden the ground under them is, from 0 to 1. */
+  trodden?(): number;
   /** A scan under way, from 0 to 1. */
   scan(): number;
   /** How far everything else has gone quiet, from 0 to 1. */
@@ -329,12 +331,19 @@ export class OwnSounds implements GameSystem {
     const footing = hit?.group === 'static' ? 'static' : hit ? 'terrain' : null;
     const land = world.groundAt?.(feet[0], feet[2], feet[1] + 0.4);
     const kind = land && feet[1] - land.y < 0.5 ? land.kind : undefined;
-    return surfaceAt(feet[1], hit?.normal[1] ?? 1, water, footing, kind);
+    const surface = surfaceAt(feet[1], hit?.normal[1] ?? 1, water, footing, kind);
+    // There is no moss left on a path.
+    const bare = kind === 'moss' && surface === 'wet' && (explorer.trodden?.() ?? 0) > 0.6;
+    return bare ? 'grit' : surface;
   }
 
   private step(services: GameServices, volume: number): void {
     const [side, up, ahead] = STEP;
-    this.play(`step_${this.surface(services)}`, volume * (0.82 + 0.18 * Math.random()), [
+    // Hard earth with nothing loose on it is softer to the ear.
+    const surface = this.surface(services);
+    if (surface === 'grit' || surface === 'sand')
+      volume *= 1 - 0.35 * (this.explorer.trodden?.() ?? 0);
+    this.play(`step_${surface}`, volume * (0.82 + 0.18 * Math.random()), [
       this.way(this.heard.steps % 2 ? side : -side, up, ahead),
     ]);
   }
