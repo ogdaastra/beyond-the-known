@@ -333,6 +333,12 @@ export const creatureHabitSchema = z.enum([
   'touches_glass',
   /** One of its kind, out in deep dark water, and it calls. */
   'goes_looking',
+  /** Enormous, old and alone. Goes round over one place at night and sings, and then never again. */
+  'sings_last',
+  /** Comes for something very large that has sunk, bores into it, and stays until that is empty. */
+  'empties_rooms',
+  /** Rooted on old bones, with a light of its own. Draws in when it is touched. */
+  'sits_on_bones',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 

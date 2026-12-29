@@ -216,6 +216,8 @@ it('gives every animal of the sea real water to live in', () => {
     if (habit === 'touches_glass') continue;
     // This one goes to where somebody is, wherever that is deep and open enough (searcher.test.ts).
     if (habit === 'goes_looking') continue;
+    // They have a list of places of their own, further down.
+    if (['sings_last', 'empties_rooms', 'sits_on_bones'].includes(habit)) continue;
     const places = [...grounds.map(({ at }) => at), ...round, ...rounds.flat()];
     expect(places.length, `${id} lives somewhere`).toBeGreaterThan(0);
     for (const [x, y, z] of places) {

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "expanse_house_clearance",
+  "name": "House clearance",
+  "regions": ["drowned_expanse", "the_fracture", "submerged_ruins", "arrival_basin", "silent_city"],
+  "scanDiscovery": "expanse_house_clearances",
+  "habit": "empties_rooms",
+  "spoilerTier": 2
+}

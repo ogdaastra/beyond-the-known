@@ -1,7 +1,14 @@
 import type { WebAudio } from './audio';
-import { songCues } from './audio/who-speaks';
+import { elderCues, songCues } from './audio/who-speaks';
 import { audioCueId, SYSTEM_ORDER, type GameSystem } from './contracts';
-import { Song, type DeepLife, type GiantLife, type LivingSea, type Singing } from './wildlife';
+import {
+  Song,
+  type DeepLife,
+  type ElderLife,
+  type GiantLife,
+  type LivingSea,
+  type Singing,
+} from './wildlife';
 import { throat } from './world/descent/remains';
 import { DAY, SUNSET } from './world/sky';
 
@@ -61,12 +68,17 @@ export function oneSong(sea: LivingSea, large: GiantLife, deep: DeepLife): Song 
 }
 
 /** Has the recordings ready in time, and keeps the music out of it. */
-export function songbook(audio: Pick<WebAudio, 'ready' | 'duck'>, song: Song): GameSystem {
-  const cues = songCues.map(audioCueId);
+const songs = (
+  audio: Pick<WebAudio, 'ready' | 'duck'>,
+  names: readonly string[],
+  song: { readonly heard: number; readonly near: boolean },
+  id: string,
+): GameSystem => {
+  const cues = names.map(audioCueId);
   let here = false;
   let lookIn = 0;
   return {
-    id: 'songbook',
+    id,
     order: SYSTEM_ORDER.audio + 5,
     update(dt) {
       lookIn -= dt;
@@ -78,4 +90,11 @@ export function songbook(audio: Pick<WebAudio, 'ready' | 'duck'>, song: Song): G
       audio.ready(cues, here);
     },
   };
-}
+};
+
+export const songbook = (audio: Pick<WebAudio, 'ready' | 'duck'>, song: Song): GameSystem =>
+  songs(audio, songCues, song, 'songbook');
+
+/** The same for the one that sings alone. There is no music while it does, nor until it lies still. */
+export const lastSong = (audio: Pick<WebAudio, 'ready' | 'duck'>, elder: ElderLife): GameSystem =>
+  songs(audio, elderCues, elder, 'last-song');

@@ -35,6 +35,7 @@ import { plunge } from './plunge';
 import { records } from './records';
 import { answers, rings } from './rings';
 import { strangers } from './strangers';
+import { elder } from './elder';
 import { swallow } from './swallow';
 import { machines, tools } from './tools';
 import { trap } from './trap';
@@ -51,7 +52,7 @@ const groups: Readonly<Record<string, readonly Source[]>> = {
   records,
 };
 const blends: Readonly<Record<string, readonly Blend[]>> = {
-  animals: [...voices, ...smallVoices, ...song, ...copies, ...strangers],
+  animals: [...voices, ...smallVoices, ...song, ...copies, ...strangers, ...elder],
   body: [
     ...[...mask, ...plunge, ...swallow, ...held, ...inEars],
     ...[...aloud, ...mouthfuls, ...rinsing, ...whistle, ...heft, ...ground],

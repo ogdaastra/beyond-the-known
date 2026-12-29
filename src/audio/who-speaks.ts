@@ -37,6 +37,11 @@ export const songCues = [
   ...['song_over_1', 'song_over_2'],
 ] as const;
 
+/** What the oldest of them sings by itself, and all that is heard of it after that. */
+export const elderCues = [
+  ...['elder_song', 'elder_far', 'elder_last', 'elder_falls', 'elder_lands', 'elder_calls'],
+] as const;
+
 /** What comes from the far side of the sea, at the one depth that lets it through. */
 export const farCues = [
   ...['far_chain', 'far_bell', 'far_iron', 'far_pipes', 'far_stones', 'far_steel', 'far_breath'],
@@ -54,6 +59,7 @@ export const loudCues: ReadonlySet<AudioCueId> = new Set([
     ...['lampline_warn', 'lampline_sting'],
     ...['dark_moan', 'dark_warble', 'dark_groan', 'dark_swell', 'dark_knock'],
     ...songCues,
+    ...elderCues,
     ...strangerCues,
   ),
   // The chime goes mad for something large, and a home shakes under the roar that hushed all the rest.
@@ -124,6 +130,7 @@ export const smallCues = both(
   ...['wick_trill', 'picker_patter', 'tagalong_hello', 'thatch_crop', 'drover_call', 'rise_murmur'],
   ...['hangback_low', 'sidler_ask', 'skate_push', 'comber_dig', 'water_hum', 'cleft_snap'],
   ...['sea_grunts', 'sea_toll', 'sea_pipes', 'sea_cracks', 'sea_drops'],
+  'clearer_tug',
   ...['burble_warble', 'burble_ask', 'burble_glad', 'burble_peep'],
   ...['trudge_go', 'trudge_steps', 'hangfire_back'],
   ...['cave_drop', 'stones_run', 'leaves_stir'],
@@ -140,6 +147,8 @@ export const looseCues = both(
   ...['sea_grunts', 'sea_toll', 'sea_pipes', 'sea_cracks', 'sea_drops'],
   ...['whistle_back', 'whistle_back_low'],
   ...songCues,
+  // Whoever calls is never seen.
+  'elder_calls',
 );
 
 /** What comes out of a mouth, and sounds of whoever it belongs to. Feet and fins have no throat. */

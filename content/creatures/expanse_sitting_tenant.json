@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "expanse_sitting_tenant",
+  "name": "Sitting tenant",
+  "regions": ["drowned_expanse", "the_fracture", "submerged_ruins", "arrival_basin", "silent_city"],
+  "scanDiscovery": "expanse_sitting_tenants",
+  "habit": "sits_on_bones",
+  "spoilerTier": 2
+}
