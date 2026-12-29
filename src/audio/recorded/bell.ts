@@ -94,7 +94,7 @@ export const bellRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     caption: 'Far below, the water starts to rise again.',
   }),
   cue('brooder_hearts', {
-    ...{ takes: takes('animals/giant-heart', 3), gain: 0.05, speed: 1.9, carry: 3, vary: 0.1 },
+    ...{ takes: takes('animals/giant-heart', 3), gain: 0.11, speed: 1.9, carry: 3, vary: 0.1 },
     ...inside,
     caption: 'Hearts beat all round you, each in its own time.',
   }),

@@ -484,6 +484,8 @@ export class DivingBell implements GameSystem, AirPocket {
         this.happens(dt);
         this.meet(dt);
       }
+      // On the way out they stay on the seat until it is dark.
+      if (this.phase === 'leaving') return this.pose(1, yaw, pitch);
       if (!this.inside) {
         const door = this.eye.set(HUNG[0], HUNG[1] + EYE[1], HUNG[2]).toArray();
         const t = this.sitter.still() ? 0 : this.age / (IN / 2);
