@@ -10,6 +10,7 @@ import {
   type GameSystem,
   type Speaker,
   type Unsubscribe,
+  type Vec2,
   type Vec3,
 } from '../contracts';
 import { SCAN_REACH } from '../core/scan-reach';
@@ -26,6 +27,7 @@ import { hitbox } from '../core/hitbox';
 import type { Senses as SeaSenses } from './living-sea';
 import { Lines, Marks } from './marks';
 import { Motes } from './motes';
+import { NightWalk, Wayfarer } from './passers';
 import { rainbacks, type Rainback } from './rainback';
 import { Ringer } from './ringer';
 import { Round, walks, type Point } from './round';
@@ -43,6 +45,8 @@ export interface LandSenses
   indoors(): boolean;
   /** Something struck the explorer from there, and that is how. */
   struck: SeaSenses['struck'];
+  /** A path that the explorer has worn into the land, so far off at least and at most. */
+  trodden?(eye: Vec3, near: number, far: number): readonly Vec2[] | null;
   /** The water beside the land, whose walls stand on both sides of the tide line. */
   readonly sea?: Land['sea'];
 }
@@ -65,6 +69,8 @@ const CYCLE = 12;
 /** Seconds that a print in sand lasts, above the waves and within reach of them. */
 const LASTS = 540;
 const WASHED = 70;
+/** The same for a trail that nobody saw anybody leave. It should still be there in the morning. */
+const TRAIL = 1500;
 /** Dried mud keeps the oldest prints. The journal has a page for them. */
 const OLD_PRINTS = 'basin_night_prints';
 /** Which way they lead: out of the cave, and into the water. */
@@ -104,6 +110,9 @@ export class LivingLand implements GameSystem {
   private marks: Marks | null = null;
   private gleams: Gleams | null = null;
   private readonly shed = new ShedCase();
+  /** Those that find a path useful that somebody else has made. */
+  readonly wayfarer = new Wayfarer();
+  readonly nightWalk = new NightWalk();
   private readonly herds = new Map<keyof typeof looks, Herd>();
   private readonly sightings = new Map<LandHabit, Sighting>();
   private readonly found = new Map<LandHabit, DiscoveryId>();
@@ -196,6 +205,7 @@ export class LivingLand implements GameSystem {
       for (const one of this.bulwarks) one.reset();
       this.push.fill(0);
       this.flock?.reset();
+      this.wayfarer.reset();
     };
     this.off.push(
       ...this.around.attach(services),
@@ -206,10 +216,13 @@ export class LivingLand implements GameSystem {
         this.fresh = true;
         this.noise = 0;
         afresh();
+        this.nightWalk.reset();
       }),
       // Nobody saw them come and go.
       bus.on('sky:phase-changed', ({ slept }) => {
-        if (slept) afresh();
+        if (!slept) return;
+        afresh();
+        this.nightWalk.slept();
       }),
     );
   }
@@ -218,7 +231,9 @@ export class LivingLand implements GameSystem {
     const { habit, grounds = [], round, roosts = [] } = one;
     const total = grounds.reduce((sum, { count }) => sum + count, 0);
     if (!total) return;
-    if (habit !== 'swarms') this.herds.set(habit, new Herd(render, looks[habit], total, this.time));
+    // One of the small runners may be out on its own.
+    const most = total + Number(habit === 'burrows');
+    if (habit !== 'swarms') this.herds.set(habit, new Herd(render, looks[habit], most, this.time));
     if (habit === 'burrows') {
       this.herds.set('mouth', new Herd(render, looks.mouth, total, this.time));
       for (const ground of grounds)
@@ -405,6 +420,14 @@ export class LivingLand implements GameSystem {
     }
     this.gleams?.update(land, dt, tall);
     this.oldPrints();
+    this.nightWalk.update(
+      land,
+      dt,
+      (near, far) => this.senses.trodden?.(eye, near, far) ?? null,
+      (at, heading) => {
+        marks.print(land, at, heading, 0.2, TRAIL);
+      },
+    );
     const day = services.sky?.daylight ?? 1;
     this.shed.update(services, day);
 
@@ -563,6 +586,14 @@ export class LivingLand implements GameSystem {
         this.dust(one, dt);
       });
     });
+    const { wayfarer } = this;
+    wayfarer.update(land, dt, eye, (near, far) => this.senses.trodden?.(eye, near, far) ?? null);
+    if (wayfarer.out) {
+      const { walker } = wayfarer;
+      herd?.put(shown++, walker.stood(), walker.gait, wayfarer.rise, 1.05);
+      marks?.shadow(land, walker.position, walker.heading, 0.28, 0.14, this.shade);
+      this.sightings.get('burrows')?.consider(walker.position, 0.3, 0.1);
+    }
     herd?.show(shown);
   }
 
