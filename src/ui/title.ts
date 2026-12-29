@@ -4,6 +4,7 @@ import { difficultyField, type Difficulty } from './difficulty';
 import landscape from '../../assets/textures/title-arches.webp?url';
 import { fullScreenButton } from './full-screen';
 import { menuAction } from './menu-icons';
+import type { OfflineCopy } from './offline';
 import { beating, type Drum } from './title-beat';
 import './glass.css';
 import './menus.css';
@@ -14,6 +15,8 @@ export interface StartMenu extends SlotMenu {
   readonly difficulty?: Difficulty;
   /** The settings, over the title. `done` is called once they are shut again. */
   readonly settings?: (done: () => void) => void;
+  /** The copy for playing without a connection, where the browser can keep one. */
+  readonly offline?: OfflineCopy;
 }
 
 /** The first thing there is. Nothing of the game itself is loaded, or needed, for any of it. */
@@ -41,6 +44,7 @@ export function showTitle(
       <div class="title-actions"></div>
       <div class="title-difficulty"></div>
       <p role="status"></p>
+      <p class="title-offline"></p>
     </div>`;
   // Keep the menu independent of the current save and of terrain streaming.
   // A missing image leaves the dark sky underneath the controls.
@@ -64,7 +68,8 @@ export function showTitle(
   const actions = dialog.querySelector('.title-actions');
   const rules = dialog.querySelector<HTMLElement>('.title-difficulty');
   const status = dialog.querySelector<HTMLElement>('[role=status]');
-  if (!actions || !rules || !status) throw new Error('Missing title elements');
+  const offline = dialog.querySelector<HTMLElement>('.title-offline');
+  if (!actions || !rules || !status || !offline) throw new Error('Missing title elements');
   const button = (label: string, action: () => void) => {
     const control = document.createElement('button');
     control.textContent = label;
@@ -187,6 +192,10 @@ export function showTitle(
         });
       });
     }
+    menu.offline?.show(
+      button('', () => undefined),
+      offline,
+    );
     screen.abort();
     screen = new AbortController();
     const whole = button('', () => undefined);

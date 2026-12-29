@@ -12,6 +12,7 @@ import { createDrum } from './ui/drum';
 import { coverUp, prepareCover } from './ui/loading/cover';
 import type { Launch } from './ui/launch';
 import { fetchGame } from './ui/game-files';
+import { OfflineCopy } from './ui/offline';
 import { PadMenus } from './ui/pad-menu';
 import { download, rewound } from './ui/save-controls';
 import { Settings } from './ui/settings';
@@ -77,7 +78,9 @@ export async function openTitle(
     hear = page.hear;
     return page;
   };
+  const offline = OfflineCopy.possible ? new OfflineCopy() : undefined;
   const menu: StartMenu = {
+    ...(offline && { offline }),
     ids: SLOTS,
     preview: (id, apply) => persistence.preview(id, apply),
     copy: (from, to) => persistence.copyToEmpty(from, to),
@@ -110,6 +113,7 @@ export async function openTitle(
     saved,
     (fresh) => {
       chosen = true;
+      offline?.stop();
       const cover = coverUp(root, { volume: settings.values.volume / 100, fresh });
       fetchGame();
       const launch: Launch = {
@@ -159,6 +163,9 @@ export async function openTitle(
     if (chosen) return;
     prepareCover(root);
     if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) fetchGame();
+    offline?.resume().catch((error: unknown) => {
+      console.info('[offline] no copy', error);
+    });
   });
 }
 

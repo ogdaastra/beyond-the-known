@@ -64,6 +64,8 @@ Without a mouse, Enter goes onto it and the arrow keys go about on it. How far t
 in the settings. Rooms and vehicles are put up with the brickie, which N takes in
 hand and puts away. With it in hand, E shows what there is to build, unless you look at something else to use. Esc stops the game for its settings, keybinds and saves.
 
+Play offline on the title keeps the whole game in the browser and offers to install it as an app. It then runs without internet, with the same saves, and updates itself when there is a connection.
+
 In the Navvy, Space burns the jets, C lets go of a wall, and F cuts or lifts what you look at. Space and C
 held together drop its ballast under water, and it comes up.
 
