@@ -157,6 +157,18 @@
   font-size: calc(var(--words) * 0.88);
   overflow-wrap: anywhere;
 }
+.title-offline {
+  width: min(100%, 21em);
+  margin: 0.4em 0 0;
+  color: var(--muted);
+  font-size: calc(var(--words) * 0.88);
+  line-height: 1.4;
+  text-shadow: 0 1px 4px rgb(var(--night));
+}
+.title-offline:empty,
+.title-screen[data-confirm] .title-offline {
+  display: none;
+}
 .title-screen[data-confirm] [role='status'] {
   order: -1;
   margin: 0 0 1em;

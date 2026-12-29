@@ -4,14 +4,15 @@
     "exclude": [
       "/assets/*",
       "/streamed/*",
-      "*.{js,css,map,wasm,glb,ktx2,png,jpg,webp,ogg,mp3,m4a,json}"
+      "*.{js,css,webmanifest,map,wasm,glb,ktx2,png,jpg,webp,ogg,mp3,m4a,json}"
     ]
   },
   "mimeTypes": {
     ".wasm": "application/wasm",
     ".glb": "model/gltf-binary",
     ".ktx2": "image/ktx2",
-    ".json": "application/json"
+    ".json": "application/json",
+    ".webmanifest": "application/manifest+json"
   },
   "routes": [
     {

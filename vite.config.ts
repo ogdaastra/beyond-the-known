@@ -1,5 +1,7 @@
 import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { build, defineConfig, type Plugin } from 'vite';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
@@ -84,8 +86,40 @@ function gameFiles(): Plugin {
   };
 }
 
+/**
+ * Lists everything the game can ever ask for, for the copy that plays without a connection. See
+ * src/ui/offline.ts.
+ */
+function offlineFiles(): Plugin {
+  let out = '';
+  return {
+    name: 'offline-files',
+    apply: 'build',
+    configResolved(config) {
+      out = join(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      const files = readdirSync(out, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => join(entry.parentPath, entry.name).slice(out.length).replaceAll('\\', '/'))
+        // The worker keeps itself, and the others are never asked for in play.
+        .filter(
+          (path) =>
+            !/\.map$|^\/(sw\.js|staticwebapp\.config\.json|offline-files\.json)$/.test(path),
+        )
+        .sort()
+        .map((path) => {
+          const bytes = readFileSync(join(out, path));
+          const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+          return [path, [hash, bytes.length]] as const;
+        });
+      writeFileSync(join(out, 'offline-files.json'), JSON.stringify(Object.fromEntries(files)));
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [framed(), gameFiles()],
+  plugins: [framed(), gameFiles(), offlineFiles()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_COMMIT__: JSON.stringify(gitSha()),
