@@ -161,8 +161,8 @@ export class Hang {
       this.speed = 0;
       if (now === 'top' ? lever < 0 : lever > 0) this.lever = 0;
     }
-    if (next > 1 && next < end - 1) this.stood = null;
-    else if (now) this.stood = now;
+    if (now) this.stood = now;
+    else if (next > 1 && next < end - 1 && this.stood !== 'bed') this.stood = null;
     this.out = next;
     this.pull += (load + 0.06 * abs(this.speed - wanted) - this.pull) * (1 - exp(-5 * dt));
   }
@@ -171,17 +171,22 @@ export class Hang {
   private floor(next: number): number {
     const step = next - this.out;
     const clear = this.room(this.at, [0, -1, 0], BALL + step + 0.3) - BALL;
-    if (clear >= step) return next;
+    if (clear >= step) {
+      this.stood = null;
+      return next;
+    }
     if (this.speed > 0.8) this.bump = max(this.bump, clamp(this.speed / 5));
     this.speed = 0;
     if (this.stood !== 'bed') this.arrived = 'bed';
     this.stood = 'bed';
+    if (this.lever > 0) this.lever = 0;
     return this.out + max(0, clear);
   }
 
   /** Rock over it, for one that has been taken aside to where some of it hangs out. */
   private roof(next: number): number {
     const step = this.out - next;
+    if (this.stood === 'bed') this.stood = null;
     if (this.out < 60) return next;
     const clear = this.room(this.at, [0, 1, 0], BALL + step + 0.4) - BALL;
     if (clear >= step) return next;
@@ -208,7 +213,7 @@ export class Hang {
       if (this.stood !== 'top') this.arrived = 'top';
       this.stood = 'top';
       this.speed = 0;
-    } else this.stood = null;
+    }
     this.out = next;
     this.pull += (0 - this.pull) * (1 - exp(-6 * dt));
   }

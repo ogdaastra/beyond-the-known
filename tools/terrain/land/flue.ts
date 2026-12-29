@@ -7,7 +7,7 @@ import {
   limb,
   polished,
   wall,
-} from '../../../src/world/flue/plan';
+} from '../../../src/core/flue';
 import { clamp, mix, noise, roll, rough, smooth } from '../noise';
 import { boulder, smax, type P3, type Piece } from '../shapes';
 import { bedAt, bedding, beds, slab, tube, way, worn, type Grain } from './sounding-rock';
@@ -187,6 +187,8 @@ export function pieces(): Piece[] {
     ...sills.map(sill),
     ...blocks,
     ...hollows,
+    // A step before the cave in the cape, which comes out right over the edge.
+    boulder([-558.5, -58.6, 183.5], 3.7, 41),
     tube([...limb], { add: true, k: 4, grain: lumps, much: 0.8, paint: 'rock' }),
     ...fallen,
     ...floor,

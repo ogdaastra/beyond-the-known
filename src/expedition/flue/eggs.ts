@@ -16,9 +16,9 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import type { Vec3 } from '../../contracts';
-import { Forge } from '../../expedition/forge';
+import { Forge } from '../forge';
 import { eggs, taken, type Egg } from './brood';
-import { gap } from './plan';
+import { gap } from '../../core/flue';
 import { rings } from './rings';
 
 /** Half of an egg from its foot to where its thread begins, in half widths of it. */

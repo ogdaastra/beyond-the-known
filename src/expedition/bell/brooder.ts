@@ -1,5 +1,5 @@
-import type { Vec3 } from '../contracts';
-import { gap } from '../world/flue/plan';
+import type { Vec3 } from '../../contracts';
+import { gap } from '../../core/flue';
 
 /**
  * What lives in the crack in the west. It is a mother with eggs on the walls. All that rises through

@@ -313,7 +313,7 @@ import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
 import { stances as waysideStances, waysides } from './world/wayside/plan';
 import { mountDescent } from './world/descent';
-import { mountFlue } from './world/flue';
+import { mountFlue } from './expedition/flue';
 import { DECK as bellDeck, HUNG as bellHung } from './expedition/bell/places';
 import { mountPassages } from './world/passages';
 import { mountWrecks } from './world/wrecks';

@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../contracts';
-import { clefts, gap, inCleft, scars, type Cleft } from './plan';
+import { clefts, gap, inCleft, scars, type Cleft } from '../../core/flue';
 
 /** What hangs in the trench, and what has been left on its walls. Read from the land as it was baked. */
 

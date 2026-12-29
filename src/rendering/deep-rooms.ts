@@ -1,6 +1,6 @@
 import { MathUtils, Vector3, Vector4 } from 'three';
 import type { SeaGlow, SeaPulse, Vec3 } from '../contracts';
-import { dark } from '../world/flue/plan';
+import { dark } from '../core/flue';
 
 /**
  * Light in the rooms under the floor of the sea. No day comes down there, so nothing here knows the
@@ -328,8 +328,7 @@ export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
       const night = depth > 0 ? BLACK * dark([x, y, z]) : 0;
       uniforms.seaNight.value = night;
       uniforms.seaBright.value =
-        (1 - night) *
-        roomShare(depth) * smoothstep(between(ROOM_HUES, depth, shade).y, 0.15, 0.25);
+        (1 - night) * roomShare(depth) * smoothstep(between(ROOM_HUES, depth, shade).y, 0.15, 0.25);
       for (const each of order) {
         each.glow = null;
         each.weight = 0;

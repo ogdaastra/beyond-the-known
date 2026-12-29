@@ -104,3 +104,25 @@ it('climbs out of the sea onto a low rock, but not onto a high one', async () =>
     physics = undefined;
   }
 });
+
+it('climbs a ladder that stands in the sea, all the way up from there', async () => {
+  for (const name of ['climb_float', null]) {
+    // The rock is one that nobody gets up by themselves, out of water that nobody can stand in.
+    const { held, walk } = await stand(12.2, { sea: 10 });
+    physics?.addCollider({
+      group: 'static',
+      position: [0, 10.4, -1.9],
+      shape: { kind: 'box', halfExtents: [0.3, 1.9, 0.05] },
+      ...(name && { userData: name }),
+    });
+    held.add('move_forward');
+    held.add('jump');
+    const [, y, z] = walk(4);
+    if (name) {
+      expect(y).toBeGreaterThan(12.1);
+      expect(z).toBeLessThan(-2);
+    } else expect(y).toBeLessThan(10);
+    physics?.dispose();
+    physics = undefined;
+  }
+});

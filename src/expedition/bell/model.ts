@@ -369,7 +369,7 @@ function prints(): CanvasTexture {
   c.font = '700 24px Saira, sans-serif';
   c.fillText('If the water stops', 2.5 * FACE, FACE + 31);
   c.font = '600 20px Saira, sans-serif';
-  for (const [i, line] of ['Lamp out. Hold your', 'breath. Touch nothing.'].entries())
+  for (const [i, line] of ['Lamp out. Winch off.', 'Hold your breath.'].entries())
     c.fillText(line, 2.5 * FACE, FACE + 57 + 22 * i);
   return texture;
 }

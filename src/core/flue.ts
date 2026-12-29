@@ -1,4 +1,4 @@
-import type { Vec3 } from '../../contracts';
+import type { Vec3 } from '../contracts';
 
 /**
  * A crack in the bed of the western deep, 900 m from its lips to its floor and nowhere wide. The tool

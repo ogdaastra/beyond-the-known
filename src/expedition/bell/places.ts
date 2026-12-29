@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../contracts';
-import { PLUMB } from '../../world/flue/plan';
+import { PLUMB } from '../../core/flue';
 
 /** Where things are on the float and in the ball, in metres. The ball counts from its middle. */
 

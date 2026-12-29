@@ -20,7 +20,7 @@ import { CHUNK_SIZE, chunkIndex, ringOf, type Chunk } from './chunk-grid';
 import { ChunkStream } from './chunk-stream';
 import { gapTo, regionOf } from './patches';
 import { SEA, TOP, within } from './hollow/plan';
-import { drawn as crackDrawn, field } from './flue/plan';
+import { drawn as crackDrawn, field } from '../core/flue';
 import { drawn, TOP as ROOMS, within as inRooms } from './sounding/plan';
 import { createPresence } from './places';
 import { reachesAt } from './shallows/plan';

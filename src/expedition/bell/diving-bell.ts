@@ -21,10 +21,10 @@ import {
   type VehicleDefinition,
 } from '../../contracts';
 import { keyName } from '../../core';
-import { eggs } from '../../world/flue/brood';
-import { CABLE, dark, gap, PLUMB, rises } from '../../world/flue/plan';
-import { Brooder, type Deed } from '../../wildlife/brooder';
-import { BrooderBody } from '../../wildlife/brooder-body';
+import { eggs } from '../flue/brood';
+import { CABLE, dark, gap, PLUMB, rises } from '../../core/flue';
+import { Brooder, type Deed } from './brooder';
+import { BrooderBody } from './brooder-body';
 import type { Beam, PromptLabel, Triple } from '../cab';
 import { Vessel } from '../fleet';
 import { Headlights } from '../headlights';

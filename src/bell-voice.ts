@@ -1,7 +1,7 @@
 import { BellVoice, type InBell, type WebAudio } from './audio';
 import { SYSTEM_ORDER, type GameServices, type GameSystem, type Vec3 } from './contracts';
 import type { DivingBell } from './expedition/bell/diving-bell';
-import type { Mood } from './wildlife/brooder';
+import type { Mood } from './expedition/bell/brooder';
 
 const { abs, max, min, sin } = Math;
 

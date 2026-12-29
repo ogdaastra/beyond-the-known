@@ -51,7 +51,7 @@ const controls = new Map([
   [puzzleId('puz_sounding_answer'), discoveryId('sounding_answer_bars')],
 ]);
 /** The largest things of all are meant to be seen from the far end of the place they are in. */
-const sights = new Map<string, number>([
+export const sights = new Map<string, number>([
   ['hollow_anchor_first_sight', 260],
   ['hollow_accreted_ceiling_roots', 140],
   // Whoever hangs in the middle of the trench cannot go any nearer to its walls than this.
