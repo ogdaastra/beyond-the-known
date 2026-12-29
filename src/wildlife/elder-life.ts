@@ -31,7 +31,7 @@ import type { Point } from './round';
 import { apart, clamp, ease, type Sea } from './sea';
 import { enliven, hide } from './skin';
 
-const { cos, max, min, PI, round, sin } = Math;
+const { cos, exp, max, min, PI, round, sin } = Math;
 
 /** Further off than this nothing of it is drawn. */
 const SEEN = 125;
@@ -43,6 +43,8 @@ const HUSH = [74, 34] as const;
 const SOLID = 'last-orders';
 /** Seconds without words for a sound that comes again and again. */
 const WORDS = 90;
+/** The lamps that light up the water. There are not lights enough for all of them. */
+const GLOWS = [0, 1, 3, 5, 7, 9, 11, 13, 15] as const;
 const whole: readonly Part[] = [[0, 0, 1]];
 
 export type ElderHabit = Extract<CreatureHabit, 'sings_last' | 'empties_rooms' | 'sits_on_bones'>;
@@ -312,15 +314,16 @@ export class ElderLife implements GameSystem {
     this.living.others.push({ position: heart, reach: 11, hunts: false });
     if (!seen) return;
     this.trace(eye);
-    // Its largest lamps light the water round them.
-    for (let i = 0; i < 3; i++) {
+    // The lamps on this side of it light the water round them, and swell as the song goes by.
+    for (const i of GLOWS) {
       const burns = clamp(lit - i) * (0.3 + 0.7 * one.life);
       if (burns <= 0) continue;
-      for (const side of [1, -1]) {
-        const back = lampAt(i);
-        pose.lay([side * (girthAt(back)[0] + 0.12), 0.08, -back], 0, spot);
-        sea.halo(spot, 0.9, 0.5 * burns, 'warm');
-      }
+      const back = lampAt(i);
+      const [x, , z] = pose.sides[round(back / SPACING)] ?? [1, 0, 0];
+      const side = x * (eye[0] - heart[0]) + z * (eye[2] - heart[2]) < 0 ? -1 : 1;
+      pose.lay([side * (girthAt(back)[0] + 0.12), 0.08, -back], 0, spot);
+      const swell = one.song * exp(-(((i - one.wave) / 1.6) ** 2));
+      sea.halo(spot, (i ? 1.1 : 1.5) + 0.9 * swell, (0.42 + 0.55 * swell) * burns, 'warm');
     }
   }
 
