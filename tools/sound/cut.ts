@@ -12,6 +12,7 @@ import { repoRoot } from '../validators/fs-utils';
 import { aloud } from './aloud';
 import { animals } from './animals';
 import { blended, faded, filtersOf } from './blend';
+import { bellTapes, bellWorks } from './bell';
 import { body } from './body';
 import { byHand, mouthfuls, rinsing } from './by-hand';
 import { chime } from './chime';
@@ -46,7 +47,7 @@ import { world } from './world';
 const groups: Readonly<Record<string, readonly Source[]>> = {
   body: [...body, ...byHand, ...underPalm],
   animals,
-  tools,
+  tools: [...tools, ...bellTapes],
   world,
   music: [],
   records,
@@ -59,7 +60,7 @@ const blends: Readonly<Record<string, readonly Blend[]>> = {
     ...trap,
     ...thuds,
   ],
-  tools: [...machines, ...knocks, ...chime, ...rings, ...hums],
+  tools: [...machines, ...knocks, ...chime, ...rings, ...hums, ...bellWorks],
   world: [...settles, ...answers],
 };
 const PEAK = 0.9;

@@ -589,6 +589,12 @@
     {
       "x": -5,
       "z": 1,
+      "file": "under_w5_s1.bin",
+      "under": true
+    },
+    {
+      "x": -5,
+      "z": 1,
       "file": "land_w5_s1.bin",
       "deep": true
     },

@@ -333,6 +333,23 @@ it('sees the largest things from far away, but casts that far only near them', (
   expect(raycast.mock.calls.every((call) => Number((call as unknown[])[2]) <= 10)).toBe(true);
 });
 
+it('needs no steady hand from a seat for what is meant to be seen from afar', () => {
+  let busy: false | 'scan' = 'scan';
+  const { system, raycast, camera } = setup(() => busy);
+  system.register(a, 'scan', { position: [0.8, 0, 0], radius: 8, aim: 0, sight: 26 });
+  raycast.mockImplementation(world(null, null));
+  camera.position.set(0, 0, 20);
+  system.update();
+  expect(system.scanInFocus).toBe(true);
+  busy = false;
+  system.update();
+  expect(system.scanInFocus).toBe(false);
+  busy = 'scan';
+  camera.position.set(0, 0, 30);
+  system.update();
+  expect(system.scanInFocus).toBe(false);
+});
+
 it('takes an animal anywhere on its body, and it does not take the place of what is scanned', () => {
   const { system, raycast, emit, isDown } = setup();
   const animal: [number, number, number] = [1.4, 0, -6];

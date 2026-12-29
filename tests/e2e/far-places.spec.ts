@@ -41,14 +41,18 @@ async function set(
 }
 
 /**
- * Every find of a region but those that come with a control being worked. Or one half of them, where
- * all at once would take longer than a slow machine has for a test.
+ * Every find of a region but those that come with a control being worked, and those that are only
+ * seen from the bell, which has a test of its own. Or one half of them, where all at once would take
+ * longer than a slow machine has for a test.
  */
 async function every(page: Page, region: string, half?: 'first' | 'second') {
   const finds = await page.evaluate(
     (region) =>
       (window as Host).__BTK__?.content.bundle.discoveries
-        .filter((find) => find.region === region && find.location && find.trigger !== 'interact')
+        .filter(
+          ({ id, location, region: at, trigger }) =>
+            at === region && location && trigger !== 'interact' && !id.startsWith('flue_'),
+        )
         .map(({ id }) => id) ?? [],
     region,
   );

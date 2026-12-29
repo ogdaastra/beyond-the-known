@@ -847,8 +847,12 @@ export class FirstPersonController implements GameSystem {
     const most = Math.max(1, Math.hypot(forward, right));
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw);
-    const reach = forward > 0 && !this.crouch && input.isDown('jump');
-    const laddered = !swimming && reach && this.canClimb(services, body.position, sin, cos);
+    const grips = forward > 0 && input.isDown('jump');
+    const reach = grips && !this.crouch;
+    // One that stands in the sea can be taken hold of from there, by whoever has their head out.
+    const dry = !swimming || water.depth < (this.low ? LOW_EYE : STANDING_EYE);
+    const hands = reach || (grips && this.low && !this.cramped);
+    const laddered = dry && hands && this.canClimb(services, body.position, sin, cos);
     if (body.grounded) this.footing = body.position[1];
     const edge =
       laddered || !reach ? null : this.edgeAhead(services, body.position, water, sin, cos);
@@ -872,7 +876,7 @@ export class FirstPersonController implements GameSystem {
     if (edge) {
       own.walk(dt, 0, 0, 0, true);
       this.pullUp(body.position, edge, dt);
-    } else if (swimming) {
+    } else if (swimming && !laddered) {
       // A held descent must not start a second dive during recovery.
       const down = input.isDown('swim_down');
       this.releaseDive = down && (this.lifted || this.releaseDive);
@@ -1049,13 +1053,13 @@ export class FirstPersonController implements GameSystem {
     const stood = body.grounded && !swimming && !edge;
     const result = body.move(this.delta);
     const rise = result.applied[1];
-    const asked = swimming && !edge ? this.through[1] : 0;
+    const asked = swimming && !edge && !laddered ? this.through[1] : 0;
     const far = Math.min(Math.abs(asked), Math.abs(rise), lifted ? RISE_SPEED * dt : Infinity);
     this.climb = asked * rise > 0 ? (Math.sign(asked) * far) / dt : 0;
     if (stood && result.grounded && Math.abs(rise) > LEDGE)
       behind.now = Math.max(-0.4, Math.min(0.4, behind.now - rise + Math.sign(rise) * LEDGE));
     this.got = own.meet(this.delta, result.applied, dt);
-    if (this.low && !this.cramped && !edge && !this.welcome(services, body)) {
+    if (this.low && !this.cramped && !edge && !laddered && !this.welcome(services, body)) {
       const [px, py, pz] = this.previous;
       body.teleport([px, py, pz]);
       this.tow.stop();
@@ -1074,7 +1078,7 @@ export class FirstPersonController implements GameSystem {
     if (!swimming) this.dunked = !result.grounded && this.verticalSpeed < -DUNK;
     const mode = edge
       ? 'climbing'
-      : swimming
+      : swimming && !laddered
         ? water.surfaceY !== null && body.position[1] + this.eye < water.surfaceY
           ? 'diving'
           : 'swimming'

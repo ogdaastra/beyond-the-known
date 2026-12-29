@@ -99,7 +99,7 @@ ${HUES.slice(1)
   }
   ${roomWater}
   vec3 seaHue(float depth) {
-    return !seaRooms || depth < ${float(ROOM_HUES[0]?.[0] ?? 0)} ? seaOpenHue(depth) : seaHueInRoom(depth) * seaTint;
+    return (1.0 - seaNight) * (!seaRooms || depth < ${float(ROOM_HUES[0]?.[0] ?? 0)} ? seaOpenHue(depth) : seaHueInRoom(depth) * seaTint);
   }
   const vec3 seaClear = ${vec3(CLEAR)};
   uniform vec3 seaEyeLoss;

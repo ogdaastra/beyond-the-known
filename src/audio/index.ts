@@ -6,6 +6,7 @@ export { flick, gust, Passers, push } from './passers';
 export { RockVoice, type Close, type Four } from './rock-voice';
 export { Ringing } from './ringing';
 export { BodyVoice } from './body-voice';
+export { BellVoice, type InBell } from './bell-voice';
 export { FlowVoice } from './flow-voice';
 export { MachineVoices } from './machine-voices';
 export { LargeBodies } from './large-bodies';
