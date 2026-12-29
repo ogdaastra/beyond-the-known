@@ -29,6 +29,7 @@ export type SaveSectionKey =
   | 'bonds'
   | 'repertoire'
   | 'lessons'
+  | 'last-night'
   | 'familiars'
   | 'night_bus'
   | 'lost'
