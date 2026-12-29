@@ -1,5 +1,6 @@
 import type { AudioCueId } from '../contracts';
 import { animalRecordings } from './recorded/animals';
+import { bellRecordings } from './recorded/bell';
 import { bodyRecordings } from './recorded/body';
 import { byHandRecordings } from './recorded/by-hand';
 import { heftRecordings } from './recorded/heft';
@@ -17,6 +18,7 @@ export const recorded: ReadonlyMap<AudioCueId, Recorded> = new Map([
   ...byHandRecordings,
   ...heftRecordings,
   ...toolRecordings,
+  ...bellRecordings,
   ...recordRecordings,
   ...animalRecordings,
   ...worldRecordings,

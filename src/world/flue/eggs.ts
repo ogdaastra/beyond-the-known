@@ -358,7 +358,7 @@ export function buildBrood() {
     dispose() {
       for (const one of [mesh, hung, marks]) {
         one.geometry.dispose();
-        one.material instanceof MeshStandardMaterial && one.material.dispose();
+        one.material.dispose();
       }
       mesh.dispose();
     },

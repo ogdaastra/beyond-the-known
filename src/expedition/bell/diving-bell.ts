@@ -21,6 +21,7 @@ import {
   type VehicleDefinition,
 } from '../../contracts';
 import { keyName } from '../../core';
+import { eggs } from '../../world/flue/brood';
 import { CABLE, dark, gap, PLUMB, rises } from '../../world/flue/plan';
 import { Brooder, type Deed } from '../../wildlife/brooder';
 import { BrooderBody } from '../../wildlife/brooder-body';
@@ -29,7 +30,7 @@ import { Vessel } from '../fleet';
 import { Headlights } from '../headlights';
 import { Veil } from '../veil';
 import { stepIn } from '../step-in';
-import { Hang, STRANDS } from './hang';
+import { Hang } from './hang';
 import { BellModel } from './model';
 import { DECK, EYE, GLASS, HUNG, STEP, TOLL } from './places';
 
@@ -59,8 +60,6 @@ export interface Sitter {
   still(): boolean;
   /** They hold their breath, and how hard they had to gasp a moment ago, from 0 to 1. */
   breath(): { readonly holding: boolean; readonly gasp: number };
-  /** Each breath as it begins, and how hard it is. */
-  breathes(out: boolean, effort: number): void;
   /** How loud they are in the room that they play in, from 0 to 1. Nothing without a microphone. */
   voice(): number;
   /** The scanner is at work. */
@@ -332,8 +331,10 @@ export class DivingBell implements GameSystem, AirPocket {
     const long = 4.6 - 2.2 * effort;
     const before = this.lungs;
     this.lungs = (before + dt / long) % 1;
-    if (this.lungs < before) sitter.breathes(true, effort);
-    else if (before < 0.52 && this.lungs >= 0.52) sitter.breathes(false, effort);
+    // Out first, and then in again.
+    if (this.lungs < before) this.cue('bell_breath_out', null, 0.85 + 0.4 * effort);
+    else if (before < 0.46 && this.lungs >= 0.46)
+      this.cue('bell_breath_in', null, 0.85 + 0.45 * effort);
   }
   readonly recharge = (): string => 'There is no cell in here. The sea does the winding.';
   /** Nobody builds another one, or puts this one somewhere else. */
@@ -482,12 +483,6 @@ export class DivingBell implements GameSystem, AirPocket {
         this.now.set(...hang.at);
         this.happens(dt);
         this.meet(dt);
-      }
-      if (this.phase === 'leaving' && this.age >= OUT) {
-        this.empty();
-        this.ashore();
-        const { x, y, z } = this.now;
-        return { eye: [x, y, z], yaw: PI, pitch: 0, roll: 0, stale: false };
       }
       if (!this.inside) {
         const door = this.eye.set(HUNG[0], HUNG[1] + EYE[1], HUNG[2]).toArray();
@@ -709,6 +704,12 @@ export class DivingBell implements GameSystem, AirPocket {
       return;
     }
     if (this.phase === 'aboard' && !clock.paused) this.keys(input);
+    // Nobody can be put anywhere from inside a step of the player's own controls.
+    if (this.phase === 'leaving' && this.age >= OUT) {
+      this.empty();
+      this.ashore();
+      services.bus.emit('save:requested', { reason: 'checkpoint' });
+    }
     if (this.phase === 'none') {
       // Nobody in it. It only turns a little on its cable.
       this.was.copy(this.now);
@@ -726,7 +727,7 @@ export class DivingBell implements GameSystem, AirPocket {
     this.tip(tx ?? 0, tz ?? 0, lie);
     model.ball.position.copy(at);
     model.ball.quaternion.copy(lie);
-    model.float.visible = seen && at.y > -260;
+    model.float.visible = at.y > -260;
     model.hang(!hang.loose);
     const [x, y, z] = at.toArray();
     at.toArray(this.vessel.position);
@@ -802,9 +803,19 @@ export class DivingBell implements GameSystem, AirPocket {
     landed.copy(armAt).applyQuaternion(back);
     const home = brooder.holds ? clamp(1 - this.now.distanceTo(this.eye.fromArray(gap)) / 26) : 0;
     lit.nest.set(0.62, 0.3, 0.13).multiplyScalar(0.5 * home);
-    const tall = (services.render.camera.projectionMatrix.elements[5] ?? 1.4) * 540;
+    const tall = services.render.camera.projectionMatrix.elements[5] * 540;
+    if (brooder.mood === 'keeping') this.listens(dt);
     const steps = body.update(dt, now, brooder, landed, toward, lit, tall);
     if (steps) this.pops(body);
+  }
+  private beats = 0;
+  /** All those hearts, on both sides of the place that it was put in. */
+  private listens(dt: number): void {
+    this.beats -= dt;
+    if (this.beats > 0) return;
+    this.beats = 0.16 + 0.3 * Math.random();
+    const { at } = eggs.row[Math.floor(4 + 9 * Math.random())] ?? {};
+    if (at) this.cue('brooder_hearts', [...at], 0.8 + 0.5 * Math.random());
   }
   /** Suckers let go of the glass and take hold again, and leave their rings where they were. */
   private pops(body: BrooderBody): void {
@@ -951,14 +962,12 @@ export class DivingBell implements GameSystem, AirPocket {
   }
   /** What the sound of it goes by. */
   get heard() {
-    const { hang, brooder, draught } = this;
+    const { armAt, brooder, draught, hang, inside, now } = this;
     return {
-      inside: this.inside,
-      out: hang.out,
-      speed: hang.speed,
-      draught,
-      brooder,
-      strands: hang.strands / STRANDS,
+      ...{ inside, draught, brooder },
+      ...{ out: inside && now.y < 0 ? hang.out : 0, speed: hang.speed, pull: hang.pull },
+      /** Which way she is. */
+      from: [armAt.x, armAt.y - 0.5, armAt.z] as Vec3,
     };
   }
 }

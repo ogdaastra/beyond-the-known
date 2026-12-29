@@ -1,6 +1,6 @@
 import type { ColliderHandle, GameServices, SeaGlow, Vec3 } from '../../contracts';
 import { entityId } from '../../contracts';
-import { eggs, finds, taken } from './brood';
+import { eggs, taken, type finds } from './brood';
 import { buildBrood, eggShape } from './eggs';
 import { field } from './plan';
 import { rings } from './rings';

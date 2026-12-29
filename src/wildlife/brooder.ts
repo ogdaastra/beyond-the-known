@@ -162,12 +162,12 @@ export class Brooder {
     // An arm has only just come down, and nobody holds their breath sooner than they know.
     const settled = mood === 'feeling' ? ramp(this.clock, 0.5, 1.6) : this.holds ? 1 : 0;
     const signs =
-      0.72 * light * near +
-      (breathes ? 0.27 : 0) * settled +
-      0.9 * gasp * near +
-      0.6 * ramp(voice, 0.25, 0.8) * near +
-      0.34 * winch * near +
-      0.8 * knock * near;
+      0.24 * light * near +
+      (breathes ? 0.14 : 0) * settled +
+      0.6 * gasp * near +
+      0.5 * ramp(voice, 0.25, 0.8) * near +
+      0.25 * winch * near +
+      0.6 * knock * near;
     if (mood === 'away' || mood === 'leaving') this.sure = max(0, this.sure - 0.2 * dt);
     else this.sure = clamp(this.sure + (signs > 0.05 ? signs : -0.11) * dt);
     this.still = signs > 0.05 ? max(0, this.still - 2.5 * dt) : this.still + dt;
@@ -194,6 +194,8 @@ export class Brooder {
     this.turn('coming', 'stops');
   }
   private coming(): void {
+    // Whatever she has noticed on the way, she has to have a feel of it first.
+    this.sure = min(this.sure, this.met > 1 ? 0.45 : 0.3);
     this.far = 120 * (1 - ramp(this.clock, 0, WARNS)) + 4;
     if (this.clock >= WARNS) this.lay('arrives');
   }
@@ -206,7 +208,7 @@ export class Brooder {
   }
   private feeling(): void {
     this.far = 0;
-    if (this.sure >= 1) {
+    if (this.sure >= 1 && this.clock > 2) {
       this.taken++;
       this.still = 0;
       this.turn('taking', 'takes');

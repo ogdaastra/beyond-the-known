@@ -75,7 +75,7 @@ const sills: readonly Sill[] = [
   { y: -572, along: 22, half: 14, out: 9, side: 1, thick: 9 },
 ];
 function sill({ y: top, along, half, out, side, thick }: Sill): Piece {
-  const { x, z, turn, long, broad } = across(top);
+  const { x, z, turn, broad } = across(top);
   const [c, s] = [cos(turn), sin(turn)];
   const [mx, mz] = [x + along * c, z + along * s];
   const wide = half + broad + 12;

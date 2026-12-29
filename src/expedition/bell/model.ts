@@ -366,11 +366,11 @@ function prints(): CanvasTexture {
   c.fillStyle = c.strokeStyle = '#ffffff';
   c.lineWidth = 3;
   c.strokeRect(2 * FACE + 7, FACE + 7, FACE - 14, PLATE * FACE - 14);
-  c.font = '700 25px Saira, sans-serif';
-  c.fillText('If the water stops', 2.5 * FACE, FACE + 34);
-  c.font = '600 22px Saira, sans-serif';
+  c.font = '700 24px Saira, sans-serif';
+  c.fillText('If the water stops', 2.5 * FACE, FACE + 31);
+  c.font = '600 20px Saira, sans-serif';
   for (const [i, line] of ['Lamp out. Hold your', 'breath. Touch nothing.'].entries())
-    c.fillText(line, 2.5 * FACE, FACE + 64 + 25 * i);
+    c.fillText(line, 2.5 * FACE, FACE + 57 + 22 * i);
   return texture;
 }
 function printed(

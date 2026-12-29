@@ -305,6 +305,7 @@ import { ByEar } from './by-ear';
 import { caller, FarCalls, stillCallers } from './far-calls';
 import { buildColdFilm } from './world/cold-film';
 import { Strata } from './world/strata';
+import { bellVoice } from './bell-voice';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
 import { farPlaces } from './world/far-places';
@@ -1470,6 +1471,7 @@ async function boot(launch: Launch | null): Promise<void> {
       own,
       aloud,
       ...soundingVoice(audio, services, aboard),
+      bellVoice(audio, clock, () => bell),
     );
   }
   // Carrying and making things. Every part reads the one expedition record.
@@ -1789,9 +1791,6 @@ async function boot(launch: Launch | null): Promise<void> {
         },
         still,
         breath: () => ({ holding: !!chest?.holding, gasp: chest?.gasp ?? 0 }),
-        breathes: (out, effort) => {
-          own?.breathe(out, effort);
-        },
         voice: () => mic?.noise ?? 0,
         scans: () => scanning() > 0,
         shaken: (strength) => {

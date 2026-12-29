@@ -40,6 +40,8 @@ const along = `
   uniform float squeeze;
   uniform float bend;
   uniform float now;
+  // Where two of them cross, one lies on the other.
+  uniform float lies;
   const float R = ${GLASS.toFixed(2)};
   float tipAt() { return reach * wraps * R; }
   float thick(float u) {
@@ -116,7 +118,7 @@ const skin = {
       vec3 p = at + out_ * r;
       // Flesh does not go through glass. It gets wider.
       float in_ = length(p);
-      if (in_ < R + 0.02 && u > -0.8) p *= (R + 0.02) / in_;
+      if (in_ < R + 0.02 + lies && u > -0.8) p *= (R + 0.02 + lies) / in_;
       vAt = p;
       vOut = normalize(up * cos(a) + side * sin(a));
       vOn = vec2(u - tip, a);
@@ -166,7 +168,7 @@ const cups = {
       vec3 face = up;
       if (held > 0.5) {
         face = normalize(centre);
-        centre = face * (R + 0.012);
+        centre = face * (R + 0.012 + lies);
       }
       vec3 a = normalize(cross(face, vec3(0.31, 0.2, 0.93)));
       vec3 b = cross(face, a);
@@ -176,7 +178,7 @@ const cups = {
       // Far down the free part there is no telling one from the next.
       if (u < -4.0) p = at;
       float in_ = length(p);
-      if (in_ < R + 0.006 && u > 0.0) p *= (R + 0.006) / in_;
+      if (in_ < R + 0.006 + lies && u > 0.0) p *= (R + 0.006 + lies) / in_;
       vAt = p;
       vIn = position;
       vOut = normalize(a * normal.x + b * normal.z + face * normal.y);
@@ -196,7 +198,7 @@ const cups = {
       vec3 pale = mix(vec3(0.74, 0.5, 0.43), vec3(1.0, 0.86, 0.78), 0.4 + 0.5 * squeeze);
       vec3 col = mix(vec3(0.16, 0.05, 0.05), pale, smoothstep(0.5, 0.8, r));
       // Folds in the rim, and the teeth.
-      col *= 0.82 + 0.18 * cos(a * 26.0);
+      col *= 0.88 + 0.12 * cos(a * 26.0 + 1.4 * sin(a * 3.0));
       float teeth = smoothstep(0.72, 0.86, cos(a * 17.0)) * smoothstep(0.46, 0.54, r) * smoothstep(0.68, 0.6, r);
       col = mix(col, vec3(0.95, 0.9, 0.74), teeth);
       vec3 n = normalize(vOut);
@@ -330,6 +332,7 @@ class Arm {
     skinShape: BufferGeometry,
     cupShape: BufferGeometry,
     speckShape: BufferGeometry,
+    lies: number,
   ) {
     this.uniforms = {
       ...light,
@@ -341,6 +344,7 @@ class Arm {
       squeeze: { value: 0 },
       bend: { value: 0.3 },
       stir: { value: 0 },
+      lies: { value: lies },
     };
     const { uniforms } = this;
     const arm = new Mesh(skinShape, new ShaderMaterial({ uniforms, ...skin }));
@@ -470,6 +474,40 @@ const eyeball = {
     }`,
 };
 
+/** Metres that the side of her head is wide where the eye sits in it. Its edge is lost in the dark. */
+const HEAD = 5.4;
+/** Skin round an eye: folds that run round it, and the shape of something that nobody sees the end of. */
+const cheek = {
+  vertexShader: eyeball.vertexShader,
+  fragmentShader: `
+    uniform vec3 shine;
+    uniform vec3 glint;
+    uniform float open;
+    uniform float now;
+    ${hashes}
+    varying vec3 vAt;
+    varying vec3 vOut;
+    varying vec3 vOn;
+    void main() {
+      vec3 n = normalize(vOut);
+      vec3 look = normalize(cameraPosition - vAt);
+      vec2 q = normalize(vOn).xy * ${HEAD.toFixed(1)};
+      float r = length(q * vec2(0.86, 1.1));
+      float a = atan(q.y, q.x);
+      // Lids that are drawn together when it shuts, and heavy folds further out.
+      float rings = 0.5 + 0.5 * sin(r * 11.0 + 1.6 * soft(vec2(a * 3.0, r * 2.0)) + 0.6 * open);
+      float folds = mix(rings, soft(q * 2.6 + 3.0), smoothstep(1.1, 2.6, r));
+      float mottle = soft(q * 1.3 + vec2(0.0, now * 0.12));
+      vec3 flesh = mix(vec3(0.13, 0.024, 0.022), vec3(0.4, 0.13, 0.1), folds * (0.5 + 0.5 * mottle));
+      float facing = max(0.0, dot(n, look));
+      vec3 seen = flesh * (shine * 0.8 + glint * 0.75 / (0.6 + 0.5 * r * r)) * smoothstep(0.1, 0.75, facing);
+      gl_FragColor = vec4(seen, 1.0);
+    }`,
+};
+/** Which way the row goes that it is put into. An eye does not come through her own eggs. */
+const ROW = new Vector3(0.858, 0, 0.515);
+const AWAY = new Vector3(-0.515, 0, 0.858);
+
 /**
  * As much of her as ever comes near enough to be seen: arms on the glass, and once an eye. All the
  * rest is left to the dark, and to the ears.
@@ -487,6 +525,10 @@ export class BrooderBody {
     new SphereGeometry(1, 40, 28),
     new ShaderMaterial({ uniforms: this.eyeLight, ...eyeball }),
   );
+  private readonly face = new Mesh(
+    new SphereGeometry(HEAD, 48, 32),
+    new ShaderMaterial({ uniforms: this.eyeLight, ...cheek }),
+  );
   private readonly way = new Vector3();
   private readonly over = new Vector3();
   private had: Brooder['mood'] = 'away';
@@ -496,11 +538,15 @@ export class BrooderBody {
   private near = 0;
 
   constructor() {
-    this.arms = Array.from({ length: ARMS }, () => new Arm(this.light, ...this.shapes));
+    this.arms = Array.from(
+      { length: ARMS },
+      (_, i) => new Arm(this.light, ...this.shapes, 0.05 * i),
+    );
     this.group.name = 'brooder';
     this.eye.name = 'brooder-eye';
-    this.eye.visible = false;
-    this.group.add(...this.arms.map(({ group }) => group), this.eye);
+    this.face.name = 'brooder-face';
+    this.eye.visible = this.face.visible = false;
+    this.group.add(...this.arms.map(({ group }) => group), this.eye, this.face);
   }
 
   /**
@@ -559,21 +605,23 @@ export class BrooderBody {
 
   /** She has a look at it, from as near as she can get. Then she shuts it again. */
   private stare(dt: number, wants: boolean, looks: Vector3, lit: Lit): void {
-    const { eye, eyeLight, way } = this;
+    const { eye, eyeLight, face, over, way } = this;
     this.near += ((wants ? 1 : 0) - this.near) * (1 - exp(-(wants ? 0.5 : 1.2) * dt));
-    eye.visible = this.near > 0.03;
+    eye.visible = face.visible = this.near > 0.03;
     if (!eye.visible) {
       this.lid = 0;
       return;
     }
     // A little to the side of where they look. It has all the time in the world to get there.
     if (this.lid < 0.1)
-      this.over
+      over
         .copy(looks)
         .setY(looks.y * 0.4 + 0.08)
+        .addScaledVector(ROW, -0.8 * looks.dot(ROW))
+        .addScaledVector(AWAY, 0.06)
         .normalize();
-    way.copy(this.over);
-    const far = 2.75 + 7 * (1 - this.near) ** 1.5;
+    way.copy(over);
+    const far = 2.75 + 9 * (1 - this.near) ** 1.5;
     eye.position.copy(way).multiplyScalar(far);
     eye.scale.setScalar(1.12);
     eye.updateWorldMatrix(true, false);
@@ -583,6 +631,9 @@ export class BrooderBody {
         .multiplyScalar(2)
         .sub(eye.parent?.getWorldPosition(new Vector3()) ?? new Vector3()),
     );
+    // The eye stands out of the side of her head by a third.
+    face.position.copy(over).multiplyScalar(far + HEAD - 0.42);
+    face.quaternion.copy(eye.quaternion);
     this.blinks -= dt;
     if (this.blinks < 0) this.blinks = 5 + 5 * Math.random();
     const wide = this.near > 0.55 && this.blinks > 0.35 ? 1 : 0;
@@ -596,8 +647,10 @@ export class BrooderBody {
 
   dispose(): void {
     for (const shape of this.shapes) shape.dispose();
-    this.eye.geometry.dispose();
-    this.eye.material.dispose();
+    for (const { geometry, material } of [this.eye, this.face]) {
+      geometry.dispose();
+      material.dispose();
+    }
     for (const { group } of this.arms)
       for (const child of group.children)
         if (child instanceof Mesh || child instanceof Points)

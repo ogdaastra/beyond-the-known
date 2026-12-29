@@ -6,7 +6,7 @@ import type { Vec3 } from '../../contracts';
  * what happens to it when something takes hold of it or the cable goes.
  */
 
-const { abs, exp, hypot, max, min, PI, sin } = Math;
+const { abs, exp, hypot, max, min, PI, sign, sin } = Math;
 const clamp = (x: number, low = 0, high = 1) => max(low, min(high, x));
 
 /** Metres from the middle of the ball to the outside of its glass. */
@@ -32,7 +32,7 @@ const [SINKS, RISES] = [2.6, 8.2];
 export const STRANDS = 3;
 const HOLDS = 6.5;
 
-/** What has hold of it: where it wants it, and how hard it pulls, from 0 to 1. */
+/** What has hold of it: where it wants it, and how fast it goes there. */
 export interface Hold {
   readonly to: Vec3;
   /** Metres a second. */
@@ -128,9 +128,8 @@ export class Hang {
     let wanted = lever > 0 ? pace(DOWN) : lever < 0 ? -pace(UP) : 0;
     let load = 0.4 + 0.0011 * this.out;
     if (hold) {
-      const deeper = this.top[1] - this.out - hold.to[1];
       // The brake slips long before the cable goes, unless the winch pulls the other way.
-      wanted = deeper > 0.4 ? min(hold.pace, 0.6 + deeper) : 0;
+      wanted = max(0, this.carried(hold));
       load += lever < 0 ? 4.1 : 2.3 + 0.35 * sin(this.turn * 2.3);
       if (lever < 0) {
         wanted *= 0.35;
@@ -156,7 +155,7 @@ export class Hang {
     // What has been pulled off the drum past its end is out until somebody hauls it in.
     if (next > end && this.speed > 0) next = max(this.out, end);
     if (next < 0) next = 0;
-    const now = next <= 0 ? 'top' : !hold && next >= end - 0.01 ? 'end' : null;
+    const now = next <= 0 ? 'top' : !hold && this.speed >= 0 && next >= end - 0.01 ? 'end' : null;
     if (now) {
       if (now !== this.stood) this.arrived = now;
       this.speed = 0;
@@ -191,9 +190,16 @@ export class Hang {
     return this.out - max(0, clear);
   }
 
+  /** Metres a second, down, at which whatever has it brings it to where it wants it. */
+  private carried({ to, pace }: Hold): number {
+    const deeper = this.top[1] - this.out - to[1];
+    return abs(deeper) > 0.4 ? sign(deeper) * min(pace, 0.6 + abs(deeper)) : 0;
+  }
+
   private fall(dt: number): void {
-    const wanted = this.light ? -RISES : SINKS;
-    this.speed += (wanted - this.speed) * (1 - exp(-0.8 * dt));
+    const { hold } = this;
+    const wanted = hold ? this.carried(hold) : this.light ? -RISES : SINKS;
+    this.speed += (wanted - this.speed) * (1 - exp(-(hold ? 2.4 : 0.8) * dt));
     let next = this.out + this.speed * dt;
     if (this.speed > 0) next = this.floor(next);
     else next = this.roof(next);
