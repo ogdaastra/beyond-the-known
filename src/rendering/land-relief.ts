@@ -175,7 +175,7 @@ export const landColour = `
     // map says the same, but there is no sky.
     float trod = ${wornAt('at.xz', 'rangeM')};
     if (trod > 0.0) {
-      trod = smoothstep(0.2, 0.74, trod + 0.26 * (specks - 0.5) + 0.42 * (mottle - 0.5) + 0.14 * (bury - 0.5))
+      trod = smoothstep(0.17, 0.66, trod + 0.26 * (specks - 0.5) + 0.42 * (mottle - 0.5) + 0.14 * (bury - 0.5))
         * smoothstep(0.15, 0.4, vColor.a) * dry;
       // Earth is pressed smooth and pale. Rock is only rubbed clean.
       float hard = 1.0 - 0.55 * floorKind.x * (1.0 - floorKind.y);
