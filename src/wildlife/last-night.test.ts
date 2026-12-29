@@ -143,7 +143,7 @@ it('is where it was after a save, also in one made while it sinks', () => {
   expect(again.one.fell?.at).toEqual(PLACE.at);
   expect(again.one.age(again.who.hour)).toBeCloseTo(1, 1);
   // One from before there was any of this has it all still to come.
-  again.one.saveProvider().reset();
+  again.one.saveProvider().reset?.();
   expect([again.one.mood, again.one.fell]).toEqual(['abroad', null]);
   expect(provider.parse({})).toMatchObject({ nights: 0, fell: null });
 });
