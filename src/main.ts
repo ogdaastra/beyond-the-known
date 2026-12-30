@@ -40,6 +40,7 @@ import {
   parseContent,
   type ContentFile,
   type ContentSet,
+  giveTurn,
 } from './core';
 import { MemoryPersistence } from './persistence/memory-persistence';
 import { createNullInput } from './player/null-input';
@@ -901,6 +902,7 @@ async function boot(launch: Launch | null): Promise<void> {
     streamed && !orbitOnly
       ? basinMechanism(content, interaction, controlsAt, () => settings.values.reducedMotion)
       : null;
+  await giveTurn();
   const stones = streamed
     ? mountBasin(
         { physics, bus, render: cullTerrain(render), world },
@@ -913,9 +915,11 @@ async function boot(launch: Launch | null): Promise<void> {
           : undefined,
       )
     : undefined;
+  await giveTurn();
   const removeShelf = lowerLight
     ? buildShelf({ physics, bus, render: cullTerrain(render), world }, lowerLight)
     : undefined;
+  await giveTurn();
   const city = streamed
     ? mountCity({ physics, bus, render: cullTerrain(render), world })
     : undefined;
@@ -924,6 +928,7 @@ async function boot(launch: Launch | null): Promise<void> {
       still: () => settings.values.reducedMotion,
       wind: (feet) => cityWind(feet, clock.elapsed, sky?.wind),
     });
+  await giveTurn();
   const realm = streamed ? holdRealm({ world, render }, sky) : undefined;
   const far = streamed
     ? farControls(
@@ -936,6 +941,7 @@ async function boot(launch: Launch | null): Promise<void> {
         },
       )
     : undefined;
+  await giveTurn();
   const deepest = streamed
     ? (() => {
         const old = { physics, bus, render: cullTerrain(render), world };
@@ -945,18 +951,22 @@ async function boot(launch: Launch | null): Promise<void> {
         };
       })()
     : undefined;
+  await giveTurn();
   const wrecks = streamed
     ? mountWrecks({ physics, bus, render: cullTerrain(render), world })
     : undefined;
+  await giveTurn();
   const descent = streamed
     ? mountDescent({ physics, bus, render: cullTerrain(render), world })
     : undefined;
+  await giveTurn();
   const passages = streamed
     ? mountPassages({ physics, bus, render: cullTerrain(render), world })
     : undefined;
   const flue = streamed ? mountFlue({ render: cullTerrain(render), physics }) : undefined;
   /** The layers that the open sea lies in, for the ears, the eyes and everything that swims. */
   const strata = new Strata((x, z) => world.heightAt(x, z));
+  await giveTurn();
   const coldFilm = streamed ? buildColdFilm(render, strata) : undefined;
   let ending: { puzzle: PuzzleId; wait: number } | null = null;
   const mechanisms =
@@ -3359,6 +3369,7 @@ async function boot(launch: Launch | null): Promise<void> {
       }),
     );
   }
+  await giveTurn();
   const loop = new GameLoop({ systems, clock, perf });
   await startScene(
     services,
@@ -3438,6 +3449,7 @@ async function startScene(
   try {
     loading(4, 'Reading your saves…');
     for (const [i, system] of systems.entries()) {
+      await giveTurn();
       await system.init?.(services);
       if (system === player) persistence.register(player.saveProvider());
       beginning?.cover.progress(STEPS[4] + ((STEPS[5] - STEPS[4]) * i) / systems.length);
