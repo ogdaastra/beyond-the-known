@@ -24,7 +24,16 @@ import { createWellWall, type WellLook } from './well-wall';
 type Draw = ReturnType<typeof createSeaView>['draw'];
 /** The size of the picture, then how to draw a reflection and how to copy what is there so far. */
 type WaterPicture =
-  Parameters<Draw> extends [unknown, unknown, unknown, unknown, unknown, unknown, ...infer Rest]
+  Parameters<Draw> extends [
+    unknown,
+    unknown,
+    unknown,
+    unknown,
+    unknown,
+    unknown,
+    unknown,
+    ...infer Rest,
+  ]
     ? Rest
     : never;
 
@@ -35,6 +44,9 @@ export const BROKEN = 0.06;
 
 /** How steeply up a line of sight under still water has to go to get out of it, in radians. */
 const WAY_OUT = Math.acos(1 / 1.333);
+
+/** Of all the ripples, 1 in 1000 is steeper than this share of what they could add up to. */
+export const GLINTS = 0.6;
 
 /** The steepest that one sheet of ripples gets anywhere. */
 function steepest({ image }: Texture): number {
@@ -397,6 +409,7 @@ export function createWater(
         root,
         submerged,
         (waves?.height ?? 0) > BROKEN || !!well?.open,
+        submerged ? this.window(light.uniforms.seaEyeDepth.value, GLINTS) : 0,
         ...picture,
       );
     },
@@ -457,11 +470,12 @@ export function createWater(
     /**
      * How steeply up an eye this deep has to look, as a tangent, before anything over the surface
      * shows through it. Less steep than that the shader below makes a mirror of it, whatever the
-     * ripples in `slopeAt` do. 0 if anything might show.
+     * ripples in `slopeAt` do. 0 if anything might show. With a `share` of how steep they get at
+     * the very most, it may still show in a glint here and there.
      */
-    window(depth: number): number {
+    window(depth: number, share = 1): number {
       if (depth < 1 || dry.value > 0 || (waves?.height ?? 0) > 0 || well?.open) return 0;
-      const slope = 0.21 * (1 + 1.9 * chop.value) * (0.72 + 0.92 + 0.74 + 0.55) * ripple;
+      const slope = share * 0.21 * (1 + 1.9 * chop.value) * (0.72 + 0.92 + 0.74 + 0.55) * ripple;
       let least = WAY_OUT - Math.atan(slope);
       // The rings of raindrops are steeper, but only show from close by.
       if (pelt.value > 0) least = Math.min(least, Math.asin(Math.min(1, depth / DROPS_SEEN)));
