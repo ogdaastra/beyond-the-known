@@ -734,7 +734,7 @@ export function createPauseMenu(
           (ears) =>
             ears === 'tuned'
               ? 'You hear through the measured ears that you chose in the test.'
-              : 'Everybody’s ears are different. A test finds the ones that make sound most real to you.',
+              : "Everybody's ears are different. A test finds the ones that make sound most real to you.",
         );
         const tune = button('Tune to my ears', () => {
           layers.push(test.view, tune);

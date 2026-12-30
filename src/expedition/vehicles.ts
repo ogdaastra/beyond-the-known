@@ -993,8 +993,8 @@ export class Vehicles implements GameSystem, AirPocket {
     const vessel = known.find((one) => !one.broken && one.charge > 0.02 && !one.berth?.afloat);
     if (!vessel) {
       const [one] = known;
-      if (one?.berth?.afloat) this.notify(`The ${one.name} can’t come. It is held in a bay.`);
-      else this.notify(`The ${one?.name ?? ''} can’t come. Its cell is flat.`);
+      if (one?.berth?.afloat) this.notify(`The ${one.name} can't come. It is held in a bay.`);
+      else this.notify(`The ${one?.name ?? ''} can't come. Its cell is flat.`);
       return;
     }
     const { berth, name, position, traits } = vessel;
@@ -1007,7 +1007,7 @@ export class Vehicles implements GameSystem, AirPocket {
     const { x, y, z } = camera.position;
     const meets = this.meeting(services, [x, y, z]);
     if (!meets) {
-      this.notify(`The ${name} can’t come. You are too far from open water.`);
+      this.notify(`The ${name} can't come. You are too far from open water.`);
       return;
     }
     const goal: Vec3 = [meets.goal[0], Math.max(meets.goal[1], -deepest), meets.goal[2]];
@@ -1023,7 +1023,7 @@ export class Vehicles implements GameSystem, AirPocket {
       (!berth && far(vessel) < ABOUT && clearWay(waters, position, goal, STAND));
     const route = swims ? null : approach(waters, camera, goal, deepest);
     if (!swims && !route) {
-      this.notify(`The ${name} can’t get to you here. Try again in more open water.`);
+      this.notify(`The ${name} can't get to you here. Try again in more open water.`);
       return;
     }
     const homing = new Homing(waters, position, vessel.heading, berth && this.wayOut(berth));

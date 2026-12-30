@@ -1,7 +1,7 @@
 # What this game is
 
 Beyond the Known is a first-person exploration and survival game that runs in a desktop browser. You are
-alone on one handcrafted alien planet, and most of what matters on it lies under the sea. No story spoilers here.
+alone on one alien planet, and most of what matters on it lies under the sea. No story spoilers here.
 
 ## What it looks like
 

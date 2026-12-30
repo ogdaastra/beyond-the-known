@@ -111,10 +111,10 @@ export class Unstuck implements GameSystem {
       }
       await who.move(to, !!vessel);
       this.last = { at: to, when: now, least };
-      say('Moved you to an open place nearby. If you’re still stuck, do it again to go further.');
+      say("Moved you to an open place nearby. If you're still stuck, do it again to go further.");
       services.bus.emit('save:requested', { reason: 'auto' });
     } catch {
-      say('That didn’t work. Try again in a moment.');
+      say("That didn't work. Try again in a moment.");
     } finally {
       this.busy = false;
     }
