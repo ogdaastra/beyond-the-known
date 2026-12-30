@@ -3,7 +3,7 @@
     "schemaVersion": 1,
     "id": "exp_scrubbed_air",
     "name": "Scrubbed air",
-    "description": "Chalk drinks stale air. See whether a jelly that never dries keeps it drinking.",
+    "description": "Shell chalk takes the staleness out of air until it dries up. Some jelly ought to keep it damp.",
     "needs": [
       {
         "item": "itm_shell_chalk",
@@ -16,7 +16,7 @@
     ],
     "seconds": 240,
     "power": 6,
-    "result": "The gel keeps the chalk open. Each breath goes round once more.",
+    "result": "The jelly keeps the chalk damp, so each breath is good for a bit longer.",
     "gives": "Your suit holds a tenth more air.",
     "effects": {
       "airCapacity": 1.1
@@ -26,7 +26,7 @@
     "schemaVersion": 1,
     "id": "exp_slick_seams",
     "name": "Slick seams",
-    "description": "Pearl powder, worked into weed skin while it is wet. It ought to let water slide past.",
+    "description": "Ground pearl, rubbed into weed skin while it's still wet. Water should slide off it.",
     "needs": [
       {
         "item": "itm_tide_pearl",
@@ -39,7 +39,7 @@
     ],
     "seconds": 300,
     "power": 8,
-    "result": "Water runs straight off it. You rub the rest into the seams of your suit.",
+    "result": "Water runs straight off. What was left over went into the seams of your suit.",
     "gives": "You swim a little faster.",
     "effects": {
       "swimSpeed": 1.06
@@ -48,8 +48,8 @@
   {
     "schemaVersion": 1,
     "id": "exp_threaded_light",
-    "name": "Threaded light",
-    "description": "Run a charge through a lattice of glass threads, and see where the light comes out.",
+    "name": "A better lamp",
+    "description": "Glass threads with a charge run through them. See which end the light comes out of.",
     "needs": [
       {
         "item": "itm_sponge_glass",
@@ -62,7 +62,7 @@
     ],
     "seconds": 300,
     "power": 10,
-    "result": "Nearly all of it comes out at one end. The threads go in behind your lamp.",
+    "result": "Nearly all of it came out of one end. The threads go in behind your lamp.",
     "gives": "Your lamp reaches further.",
     "effects": {
       "lampMetres": 1.15
@@ -71,8 +71,8 @@
   {
     "schemaVersion": 1,
     "id": "exp_patient_magnets",
-    "name": "Patient magnets",
-    "description": "Leave a nodule beside a spar that never stops ticking, and see if it picks up the rhythm.",
+    "name": "Ticking magnets",
+    "description": "Leave some black nodules next to a ticking crystal and see if they pick it up.",
     "needs": [
       {
         "item": "itm_charge_spar",
@@ -85,7 +85,7 @@
     ],
     "seconds": 300,
     "power": 10,
-    "result": "The nodules keep the beat after the spar is gone. Motors wound round them waste almost nothing.",
+    "result": "The nodules go on ticking with the crystal taken away. Motors wound round them waste next to nothing.",
     "gives": "A handheld drive runs a quarter longer on one charge.",
     "effects": {
       "driveSeconds": 1.25
@@ -94,8 +94,8 @@
   {
     "schemaVersion": 1,
     "id": "exp_same_note",
-    "name": "The same note",
-    "description": "Two dense stones, and one of them rings. Find out what a tool does when it rings along.",
+    "name": "Tuned tools",
+    "description": "Two heavy stones, and one of them rings when you hit it. Try the same note on other rock.",
     "needs": [
       {
         "item": "itm_ring_stone",
@@ -108,7 +108,7 @@
     ],
     "seconds": 420,
     "power": 12,
-    "result": "Struck on that note, rock breaks early. You tune your tools to it.",
+    "result": "On that note, rock splits early. You tune your tools to it.",
     "gives": "You gather faster, with any tool.",
     "effects": {
       "gatherSpeed": 1.15
@@ -117,8 +117,8 @@
   {
     "schemaVersion": 1,
     "id": "exp_longer_day",
-    "name": "A longer day",
-    "description": "Living light, set in jelly over a tray of seedlings.",
+    "name": "Seedlings at night",
+    "description": "A bead of cold light in jelly, hung over a tray of seedlings.",
     "needs": [
       {
         "item": "itm_wick_light",
@@ -131,7 +131,7 @@
     ],
     "seconds": 420,
     "power": 8,
-    "result": "They grew straight through the night. Every lamp over every bed you own gets a bead of it.",
+    "result": "They grew all night. Every lamp over every bed you own gets a bead of it.",
     "gives": "Everything you grow at home is ready sooner.",
     "effects": {
       "growth": 1.35
@@ -141,7 +141,7 @@
     "schemaVersion": 1,
     "id": "exp_waxed_threads",
     "name": "Waxed threads",
-    "description": "Threads from the edge of the drop, drawn through a wax that never goes out.",
+    "description": "Threads from the edge of the drop, pulled through melted wax. It gets everywhere.",
     "needs": [
       {
         "item": "itm_lamp_tallow",
@@ -154,7 +154,7 @@
     ],
     "seconds": 420,
     "power": 14,
-    "result": "Ice water on one side, and your hand stays warm on the other. It goes into the lining of the suit.",
+    "result": "Ice water on one side, and your hand's still warm on the other. It goes in the lining of the suit.",
     "gives": "You stay warm a quarter longer.",
     "effects": {
       "insulation": 1.25
@@ -177,7 +177,7 @@
     ],
     "seconds": 480,
     "power": 16,
-    "result": "Nothing cracks. Chilled like that, a plain cell takes half as much charge again.",
+    "result": "Nothing cracked. Kept that cold, an ordinary cell takes half as much charge again.",
     "gives": "Every home you have stores half as much charge again.",
     "effects": {
       "cells": 1.5
@@ -186,8 +186,8 @@
   {
     "schemaVersion": 1,
     "id": "exp_second_breath",
-    "name": "Second breath",
-    "description": "A stone that cannot be pressed any smaller, opened next to a crystal that keeps time.",
+    "name": "Air from a stone",
+    "description": "There's gas in this stone, under a lot of pressure. Crack it open next to a crystal that blinks.",
     "needs": [
       {
         "item": "itm_fathom_stone",
@@ -200,7 +200,7 @@
     ],
     "seconds": 480,
     "power": 16,
-    "result": "It lets go of what it holds at every beat, a little at a time, and it is clean air.",
+    "result": "It lets out a puff every time the crystal blinks, and the puff is good air.",
     "gives": "Your suit holds more air.",
     "effects": {
       "airCapacity": 1.12
@@ -209,8 +209,8 @@
   {
     "schemaVersion": 1,
     "id": "exp_grain_of_water",
-    "name": "The grain of water",
-    "description": "A spar that only ever leaned one way, and a lace that water runs straight through.",
+    "name": "Trimmed fins",
+    "description": "A crystal that grew leaning and a piece of lace, side by side in a trough of running water.",
     "needs": [
       {
         "item": "itm_leaning_spar",
@@ -223,7 +223,7 @@
     ],
     "seconds": 540,
     "power": 18,
-    "result": "Set along the lace, the spar shows which way water wants to go. Your fins are cut to suit.",
+    "result": "Set along the lace, the crystal shows where water gets through easiest. You trim your fins to match.",
     "gives": "You swim faster.",
     "effects": {
       "swimSpeed": 1.08
@@ -232,8 +232,8 @@
   {
     "schemaVersion": 1,
     "id": "exp_held_breath",
-    "name": "A held breath",
-    "description": "Skin that held its air for years, laid up on rope that never once gave way.",
+    "name": "Spare air",
+    "description": "Wrap an airtight skin in rope so it can't burst, then pump it up.",
     "needs": [
       {
         "item": "itm_bladder_skin",
@@ -246,7 +246,7 @@
     ],
     "seconds": 540,
     "power": 18,
-    "result": "It swells to twice its size and does not leak a bubble. There is room for one beside your tank.",
+    "result": "Twice its size, and not a bubble out of it. There's room for one beside your tank.",
     "gives": "Your suit holds a good deal more air.",
     "effects": {
       "airCapacity": 1.15
@@ -255,8 +255,8 @@
   {
     "schemaVersion": 1,
     "id": "exp_hot_edge",
-    "name": "An edge that stays",
-    "description": "Both of them were made in great heat. Melt one into the other and stand back.",
+    "name": "No more sharpening",
+    "description": "Both of these were made in great heat. It will take more of it to melt them together.",
     "needs": [
       {
         "item": "itm_kiln_hair",
@@ -269,7 +269,7 @@
     ],
     "seconds": 600,
     "power": 20,
-    "result": "The threads sink into the ore and set. An edge made like that never has to be sharpened.",
+    "result": "The glass sank into the ore and set. That edge won't need sharpening again.",
     "gives": "You gather a quarter faster, with any tool.",
     "effects": {
       "gatherSpeed": 1.25
@@ -278,8 +278,8 @@
   {
     "schemaVersion": 1,
     "id": "exp_no_hurry",
-    "name": "In no hurry",
-    "description": "Two of the slowest materials there are, in one dish. Listen to them.",
+    "name": "Soundproofing",
+    "description": "A heavy salt and an old pearl in one dish. Tap the side and listen.",
     "needs": [
       {
         "item": "itm_brine_rose",
@@ -292,7 +292,7 @@
     ],
     "seconds": 600,
     "power": 20,
-    "result": "They swallow sound. Anything next to the dish goes quiet too.",
+    "result": "Barely a sound. Anything next to the dish goes dull too.",
     "gives": "Animals hear and see less of you.",
     "effects": {
       "quiet": 0.8

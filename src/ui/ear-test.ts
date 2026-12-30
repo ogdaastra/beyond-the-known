@@ -91,7 +91,7 @@ export function earTest(
   function fail(): void {
     stop();
     show(
-      'The sounds for this test didn’t load. Check your connection and try again.',
+      "The sounds for this test didn't load. Check your connection and try again.",
       [],
       [button('Try again', () => void begin(), 'ear-main')],
     );
