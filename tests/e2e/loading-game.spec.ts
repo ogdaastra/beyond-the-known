@@ -1,4 +1,4 @@
-import { loadingGame } from '../enter-game';
+import { loadingGame, skipOpening } from '../enter-game';
 import { expect, test } from './play';
 import type { Host } from './field';
 
@@ -48,7 +48,7 @@ test('there is a game to play while another loads, and quitting is back at once'
   await page.keyboard.up('Space');
   await page.keyboard.press('Enter');
   await expect(page.locator('.cover')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Skip opening' }).click();
+  await skipOpening(page);
   await page.waitForFunction(() => !!document.pointerLockElement);
   await expect.poll(clock).toBeGreaterThan(before ?? 0);
 

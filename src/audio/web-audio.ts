@@ -200,6 +200,8 @@ export class WebAudio implements AudioService, GameSystem {
   private beside: Desk | null = null;
   /** How far the world has drawn back, from 0 to 1. */
   private quiet = 0;
+  /** All that is left of the world for now. */
+  private left: ReadonlySet<AudioCueId> | null = null;
   /** The sides that have gone quiet before the rest of it. */
   private lulls: readonly Lull[] = [];
   /** A cold layer over their head. */
@@ -957,7 +959,12 @@ export class WebAudio implements AudioService, GameSystem {
     }
   }
 
+  only(cues: ReadonlySet<AudioCueId> | null): void {
+    this.left = cues;
+  }
+
   play(cue: AudioCueId, options: PlayOptions = {}): AudioHandle | null {
+    if (this.left && options.position && !this.left.has(cue)) return null;
     if (this.score && scorePhrases(cue)) return this.score.play(cue, this.caption, options.motif);
     if (smallCues.has(cue)) {
       const { position } = options;

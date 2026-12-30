@@ -9,18 +9,11 @@ const SETTLES = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
 /** How long the page is dark between two pictures, and how long the next one takes to come up. */
 const CUT_MS = 170;
 const RISES_MS = 900;
-/** How long the eyes take to fall shut on the last of them. */
-const SHUTS_MS = 480;
 
 /** What there is to see behind the words. */
 export interface Scene {
   show(page: number): void;
   leave(): void;
-}
-interface Staging {
-  readonly scene?: Scene;
-  /** Their eyes fall shut, and open once the game goes on. */
-  readonly sleep: () => void;
 }
 
 interface Reel {
@@ -32,22 +25,24 @@ interface Reel {
   readonly skip: string;
   /** One sound for each page. */
   readonly cues: readonly (string | undefined)[];
-  readonly staging?: Staging;
+  /** Null where there would be one, but it is not ready. */
+  readonly scene?: Scene | null;
   readonly score?: { readonly cue: string; readonly caption: string };
 }
 
-export function showOpening(
+/** What the flight recorder has kept of how they got here. */
+export function showRecorder(
   root: HTMLElement,
   services: GameServices,
   captions: boolean,
-  staging: Staging,
+  scene: Scene | null,
 ): void {
   show(root, services, captions, {
-    staging,
+    scene,
     lines: services.content.bundle.story?.[0]?.opening.beats ?? [],
-    title: 'Arrival',
-    end: 'Explore',
-    skip: 'Skip opening',
+    title: 'Flight recorder',
+    end: 'Done',
+    skip: 'Close',
     cues: ['range_hum', 'shelf_water', 'basin_beat_on'],
     score: { cue: 'score_opening', caption: 'Music · piano over a low swell.' },
   });
@@ -77,15 +72,14 @@ function show(
   root: HTMLElement,
   { clock, bus, audio, input }: GameServices,
   captions: boolean,
-  { lines, title, end, skip: leave, cues, score, staging }: Reel,
+  { lines, title, end, skip: leave, cues, score, scene }: Reel,
 ): void {
   if (!lines.length) return;
   const paused = clock.paused;
   const film = document.createElement('dialog');
   film.className = 'opening';
-  const scene = staging?.scene;
-  if (staging) film.dataset[scene ? 'scene' : 'bare'] = '';
-  film.setAttribute('aria-label', title === 'Arrival' ? 'Opening' : title);
+  if (scene !== undefined) film.dataset[scene ? 'scene' : 'bare'] = '';
+  film.setAttribute('aria-label', title);
   const panel = document.createElement('section');
   const heading = document.createElement('h2');
   const line = document.createElement('p');
@@ -149,7 +143,7 @@ function show(
       { duration: whole },
     );
   };
-  const finish = (early = true) => {
+  const finish = () => {
     if (left) return;
     left = true;
     window.clearTimeout(timer);
@@ -163,25 +157,16 @@ function show(
       },
       LEAVING_MS,
     );
-    if (paused) {
-      scene?.leave();
-      return;
-    }
+    scene?.leave();
+    if (paused) return;
     input.requestPointerLock();
-    staging?.sleep();
-    const begin = () => {
-      scene?.leave();
-      clock.setPaused(false);
-      bus.emit('engine:paused', { paused: false });
-    };
-    // Whoever read to the end sees the eyes fall shut. Whoever skips it is there at once.
-    if (scene && !early && mayMove(root)) window.setTimeout(begin, SHUTS_MS);
-    else begin();
+    clock.setPaused(false);
+    bus.emit('engine:paused', { paused: false });
   };
   const draw = () => {
     const text = lines[step];
     if (!text) {
-      finish(false);
+      finish();
       return;
     }
     heading.textContent = text.heading ?? '';
