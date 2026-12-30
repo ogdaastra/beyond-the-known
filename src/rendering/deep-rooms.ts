@@ -342,11 +342,15 @@ export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
     burn(glows: readonly SeaGlow[]) {
       fires = glows;
     },
-    /** `sees` tells whether any of a ball is in the picture. A light that shines on none of it is left out. */
+    /**
+     * `sees` tells whether any of a ball is in the picture. A light that shines on none of it is left
+     * out. `left` tells how much of one there is to see through so many metres of water, from 0 to 1.
+     */
     settle(
       { x, y, z }: Pick<Vector3, 'x' | 'y' | 'z'>,
       depth: number,
       sees: (at: Vec3, radius: number) => boolean = () => true,
+      left: (glow: SeaGlow, metres: number) => number = () => 1,
     ) {
       look(x, depth);
       const night = depth > 0 ? BLACK * Math.max(murk, dark([x, y, z])) : 0;
@@ -379,9 +383,14 @@ export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
       for (let i = 0; i < most; i++) {
         const { glow, weight } = order[i] ?? {};
         if (!glow || !weight) break;
-        const kept = least > 0 ? clamp((weight / least - 1) / 0.35, 0, 1) : 1;
+        let kept = least > 0 ? clamp((weight / least - 1) / 0.35, 0, 1) : 1;
         // The still water of the deepest room mirrors all of them.
         if (depth < ROOMS_FROM && !sees(glow.at, SHINES * glow.reach + MIRRORED)) continue;
+        if (depth > 0 && depth < ROOMS_FROM && !night) {
+          const [gx, gy, gz] = glow.at;
+          kept *= left(glow, Math.hypot(gx - x, gy - y, gz - z) - SHINES * glow.reach);
+          if (kept <= 0) continue;
+        }
         uniforms.seaGlowAt.value[count]?.set(...glow.at, glow.reach);
         uniforms.seaGlowHue.value[count]?.set(...glow.colour).multiplyScalar(kept);
         count++;

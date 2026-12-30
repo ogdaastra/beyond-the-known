@@ -12,7 +12,7 @@ it('makes a constant of one uniform and leaves the others', () => {
     '  const highp vec4 a = vec4(0.0); // Rain.',
   );
   expect(settled('uniform float a, b, c;', 'b', '0.0')).toBe(
-    'const float b = 0.0; uniform float a, c;',
+    'uniform float a, c; const float b = 0.0;',
   );
   expect(settled('uniform float ab;\nfloat a = ab;', 'a', '0.0')).toBeNull();
   expect(settled('uniform vec4 a[3];', 'a', '0.0')).toBeNull();
@@ -20,7 +20,7 @@ it('makes a constant of one uniform and leaves the others', () => {
 
 it('finds everything that can rest in the shaders of the game', () => {
   const files = import.meta.glob<string>(
-    './{sea-light,sea-optics,deep-rooms,sea-waves,coast-relief,open-sky}.ts',
+    './{sea-light,sea-optics,deep-rooms,sea-waves,coast-relief,open-sky,atmosphere}.ts',
     { query: '?raw', import: 'default', eager: true },
   );
   const all = Object.values(files)
@@ -42,7 +42,7 @@ ${ROOMS}
 void main() {}`;
 
 /** As much of three and of the graphics card as is needed to change programs. */
-function stage() {
+function stage(source = SOURCE) {
   interface Shader {
     type: number;
     source: string;
@@ -89,7 +89,7 @@ function stage() {
     program: {
       shaders: [
         { type: VERTEX, source: 'void main() {}' },
-        { type: FRAGMENT, source: SOURCE },
+        { type: FRAGMENT, source },
       ],
     } as Raw | undefined,
     id: 7,
@@ -156,7 +156,7 @@ it('leaves out what is at rest, once somebody has waited for that', async () => 
   expect(run()).toBe(SOURCE);
   expect(await standIns.prepare()).toBe(true);
   const short = run();
-  expect(short).toContain('const float seaRough = 0.0; uniform float seaTime;');
+  expect(short).toContain('uniform float seaTime; const float seaRough = 0.0;');
   expect(short).toContain('const float wetness = 0.0;');
   expect(short).toContain('const bool seaRooms = false;');
   expect(kept.currentProgram).not.toBe(general);
@@ -186,6 +186,40 @@ it('has one for an eye over the water, and one for an eye in it', async () => {
   uniforms.seaGlowCount.value = 0;
   uniforms.seaEyeDepth.value = 0;
   expect(run()).toContain(dry);
+});
+
+it('has a third for what fills the view in daylight water, for as long as no lamp is lit', async () => {
+  const { run, standIns, uniforms, kept } = stage(`#define LAMBERT
+uniform int seaGlowCount;
+uniform float seaEyeDepth;
+uniform float seaShaftPower, seaGlarePower, seaLampNear;
+void main() { if (seaEyeDepth > 0.0) discard; if (spotLight.color != vec3(0.0)) discard; }`);
+  const lamp = { color: { r: 0, g: 0, b: 0 } };
+  const glare = { value: 0 };
+  Object.assign(kept.uniforms, {
+    seaGlarePower: glare,
+    seaLampNear: { value: 0 },
+    spotLights: { value: [lamp] },
+  });
+  await standIns.prepare();
+  const clear = 'if (true) discard; if (false) discard;';
+  uniforms.seaEyeDepth.value = 9;
+  expect(run()).toContain(clear);
+  expect(run()).toContain('const int seaGlowCount = 0;');
+  expect(run()).toContain('uniform float seaShaftPower; const float seaLampNear = 0.0;');
+  lamp.color.g = 0.1;
+  expect(run()).not.toContain(clear);
+  expect(run()).toContain('const int seaGlowCount = 3;');
+  lamp.color.g = 0;
+  expect(run()).toContain(clear);
+  glare.value = 0.1;
+  expect(run()).not.toContain(clear);
+  glare.value = 0;
+  uniforms.seaGlowCount.value = 1;
+  expect(run()).not.toContain(clear);
+  uniforms.seaGlowCount.value = 0;
+  uniforms.seaEyeDepth.value = 0;
+  expect(run()).not.toContain(clear);
 });
 
 it('builds nothing during play, whatever begins', async () => {
@@ -252,7 +286,8 @@ it('builds those of the land and of plants first, and those of animals last', as
   renderer.info.programs = [animal, land, pilot].map(like) as never;
   await standIns.prepare();
   const order = raws.map(({ shaders }) => turnOf(shaders[1]?.source ?? ''));
-  expect(order).toEqual([0, 0, 1, 1, 2, 2]);
+  // Land has one more, for water in daylight.
+  expect(order).toEqual([0, 0, 0, 1, 1, 2, 2]);
 });
 
 it('leaves out animals when it has taken long already', async () => {
@@ -306,8 +341,9 @@ it('uses every one of them once where nobody sees it', async () => {
   uniforms.wetness.value = 1;
   const used = new Set<string>();
   standIns.rehearse(() => used.add(run()));
+  // This one has none for daylight water, so it is seen with its own then.
+  used.delete(SOURCE);
   expect(used.size).toBe(2);
-  expect(used).not.toContain(SOURCE);
   expect(run()).toBe(SOURCE);
 });
 

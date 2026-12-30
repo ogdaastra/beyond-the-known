@@ -13,7 +13,7 @@ import type { Vec3, WaterSurface } from '../contracts';
 import { causticMap } from './caustics';
 import { createDiveLight, lamp } from './dive-light';
 import { createRooms, roomUniforms } from './deep-rooms';
-import { FAINT, seaLoss, seaOptics, seaWater } from './sea-optics';
+import { FAINT, glowLeft, seaLoss, seaOptics, seaWater } from './sea-optics';
 import type { Waves, Well } from '../core';
 import { createWaveUniforms, seaWaves } from './sea-waves';
 
@@ -404,7 +404,9 @@ export function createSeaLight() {
         break;
       }
       uniforms.seaEyeDepth.value = depth;
-      rooms.settle({ x, y, z }, depth, sees);
+      rooms.settle({ x, y, z }, depth, sees, ({ colour }, metres) =>
+        glowLeft(colour, metres, depth, uniforms.seaSun.value, uniforms.seaEyeLoss.value),
+      );
       // The sky, the sea surface and every object seen through water share this eye.
       // Only the direction and length of a ray need to be evaluated per fragment.
       const { deepZone, localLight, seaSun, seaLampPower, seaLampAt } = uniforms;
