@@ -31,6 +31,7 @@ import type { Swinging } from './chime-swing';
 import { lieOf, type Bed, type Bunk, type Nights } from './waking';
 import { Airlock } from './airlock';
 import type { Expedition } from './expedition';
+import type { Litter } from './sinking/litter';
 import { feltGlass, type OnGlass } from './felt-glass';
 import { legsOf } from './habitat-legs';
 import { ModelShop } from './habitat-models';
@@ -138,6 +139,21 @@ export interface Outlook {
   dim: boolean;
 }
 
+/** A home on its way through the sea. While it is, nobody uses anything in it. */
+export interface Adrift {
+  readonly home: Home;
+  /** What its lamps do, whatever charge it has. Null leaves them as they are. */
+  glow: Glow | null;
+  /** Metres that it is drawn away from the place that it stands at. */
+  readonly off: [number, number, number];
+  /** What slides about in it. */
+  readonly litter: Litter | null;
+  /** It has come to rest, and only its lamps are not what they were. */
+  rests: boolean;
+}
+/** Said by whatever they reach for in the meantime. */
+const HOLD_ON = 'Not while your home is moving.';
+
 export function growthKey(home: Home, piece: Piece): string {
   return `hab:${String(home.id)}:${String(piece.id)}`;
 }
@@ -159,6 +175,10 @@ export class HabitatSystem implements GameSystem, AirPocket {
   seat: { take(chair: Chair): boolean } | null = null;
   /** How somebody rinses their suit with the hand shower in an airlock. */
   basin: { wash(at: Shower): boolean; readonly washing: Shower | null } | null = null;
+  /** What lets go of the bottom of the sea, and whatever is let go. */
+  plug: ((home: Home, piece: Piece) => void) | null = null;
+  adrift: Adrift | null = null;
+  private readonly dryRooms: SeaRoom[] = [];
   private bath: { readonly piece: Piece; readonly at: Shower } | null = null;
   readonly shop = new ModelShop();
   private readonly paint = new HabitatPaint();
@@ -317,8 +337,9 @@ export class HabitatSystem implements GameSystem, AirPocket {
   /** The windows round whoever is indoors, and how far the lamps outshine what is behind them. */
   get mirror(): { readonly glazing: Glazing; readonly shines: number } | null {
     const entry = this.inside && this.standing.get(this.inside);
-    if (!entry || !this.services) return null;
-    const shines = { steady: 1, low: 0.5, out: 0 }[entry.glow];
+    // They hold on to something, and the lamps go on and off.
+    if (!entry || !this.services || this.adrift) return null;
+    const shines = { steady: 1, low: 0.5, out: 0, dead: 0 }[entry.glow];
     const { sky, render } = this.services;
     const day = (sky?.daylight ?? 1) * Math.exp(0.05 * Math.min(0, render.camera.position.y));
     return { glazing: entry.view.glazing, shines: shines * Math.max(0, 1 - 2.2 * day) };
@@ -473,7 +494,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
     this.date(services);
     for (const [home, entry] of this.standing) if (!homes.includes(home)) this.lift(entry);
     this.windows.length = this.yard.length = 0;
-    const dry: SeaRoom[] = [];
+    const dry = this.dryRooms;
+    dry.length = 0;
     for (const home of homes) {
       for (const room of this.kit.habitats.rooms(home)) {
         const { foot, top } = this.kit.habitats.shape(room);
@@ -503,7 +525,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
       const entry = this.standing.get(home);
       const ready = services.world.heightAt(x, z) !== null;
       if (ready && !entry) this.raise(services, home);
-      else if (!ready && entry) this.lift(entry);
+      // The land under one that is on its way goes before it does, and it stays dry until then.
+      else if (!ready && entry && !this.moves(home)) this.lift(entry);
       const shown = this.standing.get(home);
       if (shown) {
         const far = VIEW[services.render.quality.preset];
@@ -517,10 +540,83 @@ export class HabitatSystem implements GameSystem, AirPocket {
         );
         shown.view.root.visible = near < far;
         shown.view.from(near);
+        // Nobody was there to see who picked them up.
+        if (shown.view.litter && near > LIVELY && !this.adrift) {
+          shown.view.tidy();
+          this.redraw(home);
+        }
       }
     }
-    services.render.setSeaRooms?.(dry);
+    this.keepDry(services);
     this.mark(services);
+  }
+
+  /** Nothing that drifts in the sea goes through a room, wherever that is drawn. */
+  private keepDry({ render }: GameServices): void {
+    const { adrift, dryRooms } = this;
+    const [dx, dy, dz] = adrift?.off ?? [0, 0, 0];
+    render.setSeaRooms?.(
+      adrift
+        ? dryRooms.map(({ at: [x, y, z], ...room }) => ({
+            ...room,
+            at: [x + dx, y + dy, z + dz] as const,
+          }))
+        : dryRooms,
+    );
+  }
+
+  /** Begins or ends a journey. Its rooms are drawn by themselves for as long as that takes. */
+  setAdrift(adrift: Adrift | null): void {
+    const { adrift: before, services } = this;
+    const { homes } = this.kit.habitats;
+    this.adrift = adrift;
+    if (!services) return;
+    for (const home of new Set([before?.home, adrift?.home])) {
+      const view = home && this.standing.get(home)?.view;
+      if (!view) continue;
+      if (homes.includes(home)) this.redraw(home);
+      // It has gone to another place by now, and what slides about in it went along.
+      else if (view.litter === adrift?.litter) view.litter = null;
+    }
+    this.interactions.relabel();
+  }
+  /** It is on its way just now. */
+  private moves(home: Home): boolean {
+    return this.adrift?.home === home && !this.adrift.rests;
+  }
+  /** It has come to rest: its legs are drawn again, and everything in it can be used. */
+  comeToRest(): void {
+    const { adrift } = this;
+    if (!adrift || adrift.rests) return;
+    adrift.rests = true;
+    adrift.off.fill(0);
+    this.redraw(adrift.home);
+    this.interactions.relabel();
+  }
+  private redraw(home: Home): void {
+    const { services } = this;
+    const part = this.moves(home) ? 'rooms' : 'whole';
+    const view = this.standing.get(home)?.view;
+    if (!services || !view) return;
+    if (this.adrift?.home === home) view.litter = this.adrift.litter;
+    view.rebuild(services.world, null, part);
+  }
+  /** What stays where it was when a home goes: its legs, its cables and its yard. */
+  leavings(home: Home): HomeView | null {
+    const { services } = this;
+    if (!services) return null;
+    const view = new HomeView(services.render, this.shop, this.paint, this.kit.habitats, home);
+    view.rebuild(services.world, null, 'ground');
+    return view;
+  }
+  /** Why a home cannot let go of the bottom just now, as far as its doors are concerned. */
+  ajar(home: Home): string | null {
+    const locks = [...(this.standing.get(home)?.locks.values() ?? [])];
+    return locks.some(({ moving }) => moving) ? 'Wait for the airlock first.' : null;
+  }
+  /** Shuts every airlock to the sea, and leaves no water in any of them. */
+  batten(home: Home): void {
+    for (const lock of this.standing.get(home)?.locks.values() ?? []) lock.settle();
   }
 
   private raise(services: GameServices, home: Home): Standing {
@@ -566,7 +662,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   /** The habitat builder has finished with a module. Only the picture changes. */
   finished(home: Home): void {
     const entry = this.standing.get(home);
-    if (entry && this.services) entry.view.rebuild(this.services.world);
+    if (entry && this.services) this.redraw(home);
   }
 
   private build(services: GameServices, entry: Standing, without: number | null = null): void {
@@ -661,7 +757,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
     for (const id of [...locks.keys()])
       if (!home.pieces.some((piece) => piece.id === id)) locks.delete(id);
     this.hang(services, entry);
-    entry.view.rebuild(services.world, without);
+    if (this.moves(home)) this.redraw(home);
+    else entry.view.rebuild(services.world, without);
   }
 
   /** Every switch in a home works all of its lights. */
@@ -671,13 +768,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
       'use',
       undefined,
       () =>
-        this.lit(home) && !home.rationed
+        !this.moves(home) && this.lit(home) && !home.rationed
           ? { text: `Turn the lights ${home.dim ? 'up' : 'down'}` }
           : null,
       (spot) => view.switchBy(spot),
     );
     const work = bus.on('interaction:performed', ({ target }) => {
-      if (target !== lights || !this.lit(home) || home.rationed) return;
+      if (target !== lights || !this.lit(home) || home.rationed || this.moves(home)) return;
       home.dim = !home.dim;
       this.cue('lamp_click');
       this.interactions.relabel();
@@ -692,7 +789,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   /** The switch in a dock. It works without power too, so that what is left can be saved. */
   private switchDock(
     { bus }: GameServices,
-    { view }: Standing,
+    { home, view }: Standing,
     piece: Piece,
     charging: EntityId,
   ): Unsubscribe {
@@ -700,7 +797,10 @@ export class HabitatSystem implements GameSystem, AirPocket {
       charging,
       'use',
       undefined,
-      () => ({ text: `Turn vehicle charging ${piece.uncharged ? 'on' : 'off'}` }),
+      () =>
+        this.moves(home)
+          ? null
+          : { text: `Turn vehicle charging ${piece.uncharged ? 'on' : 'off'}` },
       () => view.lever(piece, 'dock'),
     );
     const work = bus.on('interaction:performed', ({ target }) => {
@@ -726,7 +826,9 @@ export class HabitatSystem implements GameSystem, AirPocket {
   ): Unsubscribe {
     const works = () => {
       const lock = locks.get(piece.id);
-      return !!lock && !lock.water && !lock.moving && home.pieces.includes(piece);
+      return (
+        !!lock && !lock.water && !lock.moving && home.pieces.includes(piece) && !this.moves(home)
+      );
     };
     const offer = this.interactions.register(
       shower,
@@ -828,7 +930,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     let n = 0;
     for (const { home, glow } of this.standing.values()) {
       const [first] = this.kit.habitats.rooms(home);
-      if (!first || n >= HOME_LIMIT) continue;
+      if (!first || n >= HOME_LIMIT || this.moves(home)) continue;
       const [x, y, z] = home.toWorld(
         first.x,
         first.y + this.kit.habitats.shape(first).top + 0.42,
@@ -879,6 +981,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const { home } = entry;
     const module = this.kit.habitats.module(piece.module);
     const { shape, name, grows } = module;
+    if (this.moves(home)) return { text: HOLD_ON, blocked: true };
     if (this.floods(piece)) return this.doorLabel(entry, piece);
     if (grows) {
       const grown = this.growth(home, piece);
@@ -900,6 +1003,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       };
     if (shape === 'bunk') return { text: REST[this.services?.sky?.outlook().until ?? 'rested'] };
     if (shape === 'dock' && this.harbour) return this.harbour.dockLabel(berthKey(home, piece));
+    if (shape === 'plug') return { text: `${name} · sink your home` };
     if (shape === 'chime') return { text: `Run a hand along the ${name.toLowerCase()}` };
     // Its menu opens by itself, unless it stands in water.
     if (shape === 'fabricator')
@@ -918,6 +1022,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   }
 
   private doorLabel(entry: Standing, piece: Piece): Label {
+    if (this.moves(entry.home)) return { text: HOLD_ON, blocked: true };
     const lock = entry.locks.get(piece.id);
     if (!lock) return { text: 'Airlock' };
     if (lock.moving) return { text: 'Airlock working', blocked: true };
@@ -953,7 +1058,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       const piece = at.get(target)?.piece;
       if (!piece) continue;
       const { shape } = this.kit.habitats.module(piece.module);
-      if (shape !== 'fabricator' || this.soaked(entry, piece)) return null;
+      if (shape !== 'fabricator' || this.soaked(entry, piece) || this.moves(home)) return null;
       return { bench: home, site: this.makerSite(home, piece) };
     }
     return null;
@@ -979,6 +1084,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const module = kit.habitats.module(piece.module);
     const pose = kit.habitats.pose(home, piece);
     const at = home.toWorld(pose.x, pose.y + 1.1, pose.z);
+    if (this.moves(home)) {
+      this.refuse(HOLD_ON);
+      this.cue('denied');
+      return;
+    }
     if (side || this.floods(piece)) {
       if (!entry.locks.get(piece.id)?.cycle()) {
         this.cue('denied');
@@ -1021,6 +1131,9 @@ export class HabitatSystem implements GameSystem, AirPocket {
         return;
       case 'chime':
         this.chimes?.brush(piece);
+        return;
+      case 'plug':
+        this.plug?.(home, piece);
         return;
       case 'charger':
         this.tend(services, piece, at);
@@ -1263,7 +1376,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       const lively = Math.hypot(x - eye[0], z - eye[2]) < LIVELY;
       if (lively && entry.view.root.visible)
         entry.view.update(dt, services.clock.elapsed, {
-          glow: entry.glow,
+          glow: (this.adrift?.home === entry.home && this.adrift.glow) || entry.glow,
           dim: entry.home.dim,
           inside: this.inside === entry.home,
           still: this.still(),
@@ -1280,6 +1393,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
         });
       else entry.view.rest();
     }
+    if (this.adrift) this.keepDry(services);
     this.mark(services);
     this.relabelIn -= dt;
     if (this.relabelIn <= 0) {
@@ -1391,7 +1505,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       kit.habitats.ration(home, !home.rationed);
     if (!lit || home.rationed) this.hold(home, dt);
     const glow: Glow = !lit ? 'out' : home.rationed ? 'low' : 'steady';
-    if (glow === entry.glow) return;
+    if (glow === entry.glow || this.adrift?.home === home) return;
     const before = entry.glow;
     entry.glow = glow;
     const [x, y, z] = home.origin;

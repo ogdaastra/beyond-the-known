@@ -110,11 +110,23 @@ export class Shudder implements GameSystem {
         this.sound('pane_buzz', pane.at, (0.25 + 0.75 * hard) * force);
       });
     if (hard < SLIGHT) return;
+    this.sift(hard, begins + 0.35);
+  }
+
+  /** Something has hit the home that they are in. Sand comes out of its ceiling after so many seconds. */
+  hit(hard: number): void {
+    const shaken = this.house.shaken();
+    if (!shaken) return;
+    this.light = shaken.light;
+    this.sift(hard, 0.05);
+  }
+
+  private sift(hard: number, begins: number): void {
     const seams = hard > 0.75 ? 4 : hard > 0.5 ? 3 : 2;
     const turn = random() * 2 * PI;
     for (let i = 0; i < seams; i++)
       // One look up and one down for each, and not all of them in the same frame.
-      this.later(begins + 0.35 + 0.4 * i, () => {
+      this.later(begins + 0.4 * i, () => {
         this.crack(turn + (i * 2 * PI) / seams + 0.7 * (random() - 0.5), hard, i === 0);
       });
   }

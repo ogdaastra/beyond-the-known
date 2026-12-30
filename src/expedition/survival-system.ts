@@ -46,6 +46,8 @@ export interface Rescue {
   /** Set the explorer down on this floor, once the ground and the walls there are ready. */
   bring(feet: Vec3, yaw: number, call: AbortSignal): Promise<void>;
   still(): boolean;
+  /** The home that they are in is on its way somewhere else. */
+  adrift(): boolean;
 }
 
 const falls: Record<Strain, string> = {

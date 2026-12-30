@@ -144,12 +144,14 @@ import { Expedition, type Bench } from './expedition/expedition';
 import { BuildPage } from './expedition/build-page';
 import { CrawlSpray } from './expedition/crawl-spray';
 import { Builder } from './expedition/builder';
-import { habitatGround, keepOpen } from './expedition/habitat-ground';
+import { habitatGround } from './expedition/habitat-ground';
 import { resettle, type Survey } from './expedition/resettle';
 import { Unstuck } from './expedition/unstuck';
 import { Chimes } from './expedition/chimes';
 import { HabitatSystem } from './expedition/habitat-system';
 import { Shudder } from './expedition/shudder';
+import { sinkHomes } from './expedition/sinking';
+import { SinkingSystem } from './expedition/sinking/sinking-system';
 import { HomeWalls } from './expedition/home-walls';
 import { roofsOf } from './expedition/home-panes';
 import { HomePage } from './expedition/home-page';
@@ -160,7 +162,7 @@ import { BellLines } from './expedition/bell-lines';
 import { Darkroom } from './expedition/darkroom';
 import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
-import { Lodes, lodeClearings } from './expedition/lodes';
+import { Lodes } from './expedition/lodes';
 import { Waysides } from './expedition/wayside';
 import { Fragments } from './expedition/fragments';
 import { ItemFeed } from './expedition/item-feed';
@@ -269,17 +271,8 @@ import { courtCradle, mountReturn, returnCradle, ringCradle } from './world/home
 import { buildShelf } from './world/shelf';
 import { shelfLight } from './world/shelf/light';
 import { buildShutter } from './world/shelf/weir';
-import { controlsAt, mountBasin, openGround } from './world/basin';
-import {
-  BEAT,
-  builtOver,
-  cityWind,
-  cupPlaces,
-  fins,
-  mountCity,
-  roofFins,
-  updrafts,
-} from './world/city';
+import { controlsAt, mountBasin } from './world/basin';
+import { BEAT, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
 import { cityControls } from './city-controls';
 import { deepGrowth } from './deep-growth';
 import { favourAt } from './shallow-growth';
@@ -313,11 +306,10 @@ import { Strata } from './world/strata';
 import { bellVoice } from './bell-voice';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
-import { farPlaces } from './world/far-places';
 import { stances as waysideStances, waysides } from './world/wayside/plan';
 import { mountDescent } from './world/descent';
 import { mountFlue } from './expedition/flue';
-import { DECK as bellDeck, HUNG as bellHung } from './expedition/bell/places';
+import { keptOpen } from './kept-open';
 import { mountPassages } from './world/passages';
 import { mountWrecks } from './world/wrecks';
 import { swellAt } from './world/glow';
@@ -649,6 +641,8 @@ async function boot(launch: Launch | null): Promise<void> {
     : new IndexedPictures('beyond-the-known-photo-sounds');
   const photos = new Photos(pictures, photoSounds);
   let habitats: HabitatSystem | undefined;
+  /** A home on its way to the bottom of the sea, with them in it. */
+  let sinking: SinkingSystem | undefined;
   let tenants: Tenants | undefined;
   let elder: ElderLife | undefined;
   let builder: Builder | undefined;
@@ -666,32 +660,11 @@ async function boot(launch: Launch | null): Promise<void> {
   let night: Night | undefined;
   /** The picture is taken from somewhere else than their own eyes. */
   const elsewhere = () => (!!chase && chase.away > 0) || !!seat?.away || !!arrival?.on;
-  const keptOpen = streamed
-    ? keepOpen(content.bundle, [
-        {
-          at: [craftOrigin[0], craftOrigin[2]],
-          radius: 5.5,
-          reason: 'The survey craft needs space around it.',
-        },
-        {
-          at: [streamed.spawnPoint()[0], streamed.spawnPoint()[2]],
-          radius: 3,
-          reason: 'Too close to the landing place.',
-        },
-        {
-          at: [bellHung[0], bellHung[2]],
-          radius: bellDeck.half + 6,
-          reason: 'The float needs open water around it.',
-        },
-        ...[...openGround, ...builtOver(), ...farPlaces].map((place) => ({
-          ...place,
-          reason: 'The old stone will not take a footing.',
-        })),
-        ...lodeClearings,
-      ])
+  const noBuilding = streamed
+    ? keptOpen(content.bundle, [streamed.spawnPoint()[0], streamed.spawnPoint()[2]])
     : [];
   const kit = streamed
-    ? new Expedition(content.bundle, bus, () => clock.elapsed, keptOpen)
+    ? new Expedition(content.bundle, bus, () => clock.elapsed, noBuilding)
     : undefined;
   if (kit) {
     persistence.register(kit.saveProvider());
@@ -1092,7 +1065,13 @@ async function boot(launch: Launch | null): Promise<void> {
     streamed && !orbitOnly
       ? {
           playOpening,
-          ...(unstuck && { unstuck: () => void (bell?.free() || unstuck.free()) }),
+          ...(unstuck && {
+            unstuck: () => {
+              // There is nothing to be stuck in, and the way down is over in a minute.
+              if (sinking?.active) return;
+              if (!bell?.free()) void unstuck.free();
+            },
+          }),
           ...(mic && { mic }),
           ...(difficulty && { difficulty }),
           ...(launch && {
@@ -1626,6 +1605,39 @@ async function boot(launch: Launch | null): Promise<void> {
       share: () => settings.values.headMotion / 100,
       rouse: () => hands?.rouse(),
     }));
+    const shudder = new Shudder(house, roars, still);
+    const down = streamed;
+    const adrift =
+      down &&
+      (sinking = sinkHomes(uiRoot, kit, house, open, {
+        passage: {
+          feet: () => player.feet,
+          yaw: () => player.saveProvider().capture().yaw,
+          async load(at) {
+            player.setRelocating(true);
+            await down.prepareGround(at);
+            await down.settled();
+          },
+          place,
+          release: () => {
+            player.setRelocating(false);
+          },
+        },
+        ground: () => habitatGround(services),
+        survey: (at, metres) => down.peek(at, metres),
+        still,
+        share: () => settings.values.headMotion / 100,
+        sand: (hard) => {
+          shudder.hit(hard);
+        },
+        wake: (bunk) => {
+          if (lids) lids.startled = true;
+          return bed.begin(bunk, false);
+        },
+        moor: () => vehicles?.moor(),
+        finds: content.bundle,
+        found: (id) => discovery.isRecorded(discoveryId(id)),
+      }));
     const asks = content.bundle.creatures.find(({ habit }) => habit === 'asks_for_touch');
     const past = (memories = new Memories({
       free: () =>
@@ -1830,7 +1842,7 @@ async function boot(launch: Launch | null): Promise<void> {
         vehicles?.changed();
         cabs?.changed();
       },
-      aboard: () => !!cabs?.aboard || !!vehicles?.piloted,
+      aboard: () => !!cabs?.aboard || !!vehicles?.piloted || !!sinking?.active,
       focus: () => (vehicles?.active || seat?.taken ? 'use' : interaction.kind),
       called: () => snapper?.builds ?? input.wasPressed('build'),
       list: () => menu?.openBuilding(),
@@ -1998,6 +2010,7 @@ async function boot(launch: Launch | null): Promise<void> {
         }
       },
       still,
+      adrift: () => !!sinking?.active,
     };
     survival = new SurvivalSystem(uiRoot, kit, interaction, rescue);
     const wayBack = new WayBack(uiRoot, kit, rescue);
@@ -2103,7 +2116,8 @@ async function boot(launch: Launch | null): Promise<void> {
       camp,
       chimes,
       habitats,
-      new Shudder(house, roars, still),
+      ...(adrift ? [adrift, adrift.picture, adrift.home] : []),
+      shudder,
       vehicles,
       ...kinds,
       chase,
@@ -3152,7 +3166,7 @@ async function boot(launch: Launch | null): Promise<void> {
     persistence.register(paths.ground.saveProvider());
     systems.push(paths);
     const scenery = new Scenery({
-      open: [...keptOpen, ...soundingOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
+      open: [...noBuilding, ...soundingOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
       built: () => [
         ...(habitats?.windows ?? []),
         ...(habitats?.yard ?? []),
@@ -3160,6 +3174,7 @@ async function boot(launch: Launch | null): Promise<void> {
         ...(kit?.habitats.berths() ?? []).map(({ at }) => ({ position: at, size: HULL.wide })),
         ...(vessels?.lying() ?? []),
         ...(elder?.covers ?? []),
+        ...(sinking?.swept() ?? []),
       ],
       still,
       under: () => {
@@ -3186,7 +3201,10 @@ async function boot(launch: Launch | null): Promise<void> {
       ],
     });
     plants = watched && new PlantScan(scenery, { watch: watched });
-    if (kit && habitats) systems.push(new Reefs(kit.habitats, habitats.shop, scenery, tenants));
+    if (kit && habitats)
+      systems.push(
+        new Reefs(kit.habitats, habitats.shop, scenery, tenants, (home) => !!sinking?.loose(home)),
+      );
     if (elder) systems.push(new GiantsReef(elder, scenery, tenants ?? null));
     systems.push(
       scenery,
@@ -3329,6 +3347,7 @@ async function startScene(
     const memories = systems.find((system) => system instanceof Memories);
     const night = systems.find((system) => system instanceof Night);
     const bell = systems.find((system) => system instanceof DivingBell);
+    const adrift = systems.find((system) => system instanceof SinkingSystem);
     const parted = systems.find((system) => system instanceof StandingSea);
     const wornPaths = systems.find((system) => system instanceof WornPaths);
     const suits = systems.find((system) => system instanceof FirstPersonKit)?.wears;
@@ -3356,6 +3375,7 @@ async function startScene(
       ...(riders && { riders }),
       ...(lostLife && { lostLife }),
       ...(bell && { bell }),
+      ...(adrift && { sinking: adrift }),
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),
       ...(snapper && { snapper }),

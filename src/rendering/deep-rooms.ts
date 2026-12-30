@@ -302,8 +302,13 @@ export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
       inRoom(FROM_BELOW, FROM_BELOW[i]?.[0] ?? 0, now, light),
     );
   }
+  /** How much light is shut out of the water wherever the eye is, from 0 to 1. */
+  let murk = 0;
   return {
     past: () => past || 0,
+    shroud(share: number) {
+      murk = share;
+    },
     /** From 0 to 1, how much of the light of all depths is left where the eye is. */
     lit: () => 1 - uniforms.seaNight.value,
     /** What the water there takes from every metre, in place of what it takes anywhere else. */
@@ -325,7 +330,7 @@ export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
     },
     settle({ x, y, z }: Pick<Vector3, 'x' | 'y' | 'z'>, depth: number) {
       look(x, depth);
-      const night = depth > 0 ? BLACK * dark([x, y, z]) : 0;
+      const night = depth > 0 ? BLACK * Math.max(murk, dark([x, y, z])) : 0;
       uniforms.seaNight.value = night;
       uniforms.seaBright.value =
         (1 - night) * roomShare(depth) * smoothstep(between(ROOM_HUES, depth, shade).y, 0.15, 0.25);

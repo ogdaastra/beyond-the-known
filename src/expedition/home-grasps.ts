@@ -1,5 +1,6 @@
 import type { Grasp, Vec3 } from '../contracts';
 import { facing } from '../core/grasps';
+import { WHEEL, wheelAt } from './cabin-plug';
 import { HOOP } from './chime-swing';
 import { chargerAt } from './charger-model';
 import { greensAt } from './habitat-furniture';
@@ -104,6 +105,16 @@ const holds: Readonly<Record<string, (spot: Vec3, eye: Vec3, busy: boolean) => H
     const side = z < 0 ? -1 : 1;
     return { way: 'grip', holds: 0.5, to: [1.34, 0.62, side * 0.13], out: [-1, 0, 0] };
   },
+  // The wheel over the drain, by its rim.
+  plug: (_spot, [, , z]) => ({
+    ...{ way: 'grip', turns: 0.9, holds: 0.6, thick: 0.016 },
+    to: [
+      wheelAt[0] + 0.012,
+      wheelAt[1] + WHEEL * 0.8,
+      wheelAt[2] + (z < wheelAt[2] ? -1 : 1) * WHEEL * 0.6,
+    ],
+    out: [1, 0.2, 0],
+  }),
   // Along the pipes.
   chime: (_spot, [x, , z]) => {
     const [hx, hy, hz] = HOOP.at;

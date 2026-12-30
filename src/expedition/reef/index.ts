@@ -90,7 +90,13 @@ export class Reefs implements GameSystem {
     private readonly shop: ModelShop,
     private readonly garden: Garden,
     private readonly neighbours: Neighbours | null = null,
+    /** On its way somewhere else, with nothing of the reef on it. */
+    private readonly adrift: (home: Home) => boolean = () => false,
   ) {}
+
+  private stands(home: Home): boolean {
+    return this.habitats.homes.includes(home) && !this.adrift(home);
+  }
 
   init(services: GameServices): void {
     this.services = services;
@@ -102,12 +108,13 @@ export class Reefs implements GameSystem {
     const { sky, clock, render } = services;
     this.hour = sky?.seconds ?? clock.elapsed;
     for (const [home, reef] of reefs)
-      if (!habitats.homes.includes(home) || this.rebuilt(home, reef)) this.fell(home, reef);
+      if (!this.stands(home) || this.rebuilt(home, reef)) this.fell(home, reef);
     this.look -= dt;
     const due = this.look <= 0;
     if (due) this.look = LOOK;
     const { x, z } = render.camera.position;
     for (const home of habitats.homes) {
+      if (this.adrift(home)) continue;
       if (Math.hypot(home.origin[0] - x, home.origin[2] - z) > SEEN || !habitats.wet(home))
         continue;
       const reef = reefs.get(home) ?? (due ? this.start(services, home) : null);
@@ -187,7 +194,7 @@ export class Reefs implements GameSystem {
   /** The home was changed or taken down. What is still right comes back a moment later. */
   private fell(home: Home, { growths }: Reef): void {
     this.reefs.delete(home);
-    const stays = this.habitats.homes.includes(home);
+    const stays = this.stands(home);
     // Whoever lives there stays until it is known where they could live now.
     if (!stays) this.neighbours?.house(String(home.id), null);
     for (const { id, piece, at } of growths.values())

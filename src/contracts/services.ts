@@ -323,6 +323,11 @@ export interface RenderService {
    * sea, or 0 in the air. Whatever sits on their face or in their hands is left out. Null goes back.
    */
   setOutside?(depth: number | null): void;
+  /**
+   * The room round the player is on its way down through the sea, and is drawn so many metres over
+   * the place that it stands at. `murk` shuts the light out of the water, from 0 to 1.
+   */
+  setDescent?(descent: { readonly over: number; readonly murk: number } | null): void;
   /** What a window gives back of a lit room. Drawn before the world, for the pane to lay over it. */
   setReflection?(reflection: Reflection | null): void;
   /** Their own eyes in the glass of their mask, or null while they do not wear it. */

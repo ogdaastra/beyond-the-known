@@ -9,7 +9,7 @@ const swallows: Readonly<Record<string, number>> = {
   ...{ rug: 0.35, bunk: 0.35, armchair: 0.3 },
   ...{ shelf: 0.2, garden: 0.2, planter: 0.15, pot: 0.12, locker: 0.1, chart: 0.1 },
   ...{ galley: 0.1, lab: 0.1, fabricator: 0.08, vitrine: 0.08, tape: 0.08, tank: 0.08 },
-  ...{ cradle: 0.06, battery: 0.06, holo: 0.06, hearth: 0.05, lamp: 0.05 },
+  ...{ cradle: 0.06, battery: 0.06, holo: 0.06, hearth: 0.05, lamp: 0.05, plug: 0.04 },
 };
 
 /**
