@@ -951,7 +951,7 @@ export function createThreeRenderService(
       };
       show();
       known.clear();
-      if (!software) curtains.use(renderer);
+      if (!software) for (const each of [curtains, retina]) each.use(renderer);
       await shorten(undefined, show);
       standIns?.settle();
       for (const solo of solos) solo.dispose();

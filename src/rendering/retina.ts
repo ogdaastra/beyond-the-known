@@ -196,6 +196,14 @@ export function createRetina() {
     clear() {
       left = stared = 0;
     },
+    /** Draws with it once, where nobody sees it, or the first look into the sun would stop the picture. */
+    use(renderer: WebGLRenderer) {
+      targets ??= [make(), make()];
+      const target = renderer.getRenderTarget();
+      renderer.setRenderTarget(targets[0]);
+      renderer.render(scene, flat);
+      renderer.setRenderTarget(target);
+    },
     /** Take in the picture that has just been finished. */
     take(
       renderer: WebGLRenderer,

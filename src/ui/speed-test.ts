@@ -76,8 +76,11 @@ export function readingOf({ frameMs, cpuMs }: Pick<Tape, 'frameMs' | 'cpuMs'>): 
   };
 }
 
-/** A frame of the graphics card stands out from here on, next to the usual one. */
-const SLOW_CARD = 1.25;
+/**
+ * A frame of the graphics card stands out from here on, next to the usual one. One that takes longer
+ * than a picture usually stays misses its turn on the screen, and needs to stand out only a little.
+ */
+const [SLOW_CARD, SLOWER_CARD] = [1.25, 1.1];
 const CARD = 'the graphics card';
 type CardTimes = readonly (number | undefined)[];
 const timesOf = (card: CardTimes) => card.filter((ms) => ms !== undefined).sort((a, b) => a - b);
@@ -86,9 +89,14 @@ const timesOf = (card: CardTimes) => card.filter((ms) => ms !== undefined).sort(
  * How many frames came late for each cause. The game only knows which were its own fault. `card` is
  * how long the graphics card took for each of them, where it is known.
  */
-export function causesOf({ late }: Pick<Tape, 'late'>, card: CardTimes): Record<string, number> {
+export function causesOf(
+  { late, frameMs }: Pick<Tape, 'late' | 'frameMs'>,
+  card: CardTimes,
+): Record<string, number> {
   const sorted = timesOf(card);
-  const slow = SLOW_CARD * (sorted[sorted.length >> 1] ?? Infinity);
+  const usual = sorted[sorted.length >> 1] ?? Infinity;
+  const stays = [...frameMs].sort((a, b) => a - b)[frameMs.length >> 1] ?? Infinity;
+  const slow = Math.min(SLOW_CARD * usual, Math.max(SLOWER_CARD * usual, stays));
   const causes: Record<string, number> = {};
   for (const { frame, cause } of late) {
     // A picture is shown up to three frames after it was asked for.
