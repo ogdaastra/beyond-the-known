@@ -151,7 +151,7 @@ it('does not wait for ever for a driver that never says that it is done', () => 
     draws.advance();
   }
   expect(show).toHaveBeenCalledTimes(1);
-  now.mockReturnValue(10_000);
+  now.mockReturnValue(30_000);
   draws.advance();
   expect(show).toHaveBeenCalledTimes(2);
 });

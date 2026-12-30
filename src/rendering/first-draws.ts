@@ -83,7 +83,7 @@ export function createSolo(renderer: WebGLRenderer, scene: Scene, camera: Camera
 export type Solo = ReturnType<typeof createSolo>;
 
 /** Longest wait for a driver that does not say that it is done, in milliseconds. */
-const LONGEST = 3000;
+const LONGEST = 20_000;
 
 /**
  * A driver finishes a shader only when something is first drawn with it. That is most of the time
@@ -100,10 +100,11 @@ export function createFirstDraws(
   let owed: Drawn[] = [];
   const gl = renderer.getContext() as WebGL2RenderingContext;
   /** Set behind the last draws. It tells without waiting whether the driver is through with them. */
-  let mark: { readonly sync: WebGLSync; readonly since: number } | null = null;
+  let mark: { readonly sync: WebGLSync; readonly since: number; readonly count: number } | null =
+    null;
   function busy(): boolean {
     if (!mark) return false;
-    const { sync, since } = mark;
+    const { sync, since, count } = mark;
     if (
       gl.getSyncParameter(sync, gl.SYNC_STATUS) !== gl.SIGNALED &&
       performance.now() - since < LONGEST
@@ -111,6 +112,10 @@ export function createFirstDraws(
       return true;
     gl.deleteSync(sync);
     mark = null;
+    // For the speed test.
+    performance.mark(
+      `drawn: ${String(count)} in ${((performance.now() - since) / 1000).toFixed(1)}`,
+    );
     return false;
   }
   const met = new WeakSet<Program>();
@@ -146,7 +151,7 @@ export function createFirstDraws(
       if (ready.length) solo.show(ready);
       if (!count) return;
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      if (sync) mark = { sync, since: performance.now() };
+      if (sync) mark = { sync, since: performance.now(), count };
       gl.flush();
     },
   };

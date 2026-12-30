@@ -51,6 +51,16 @@ export function loadingSteps(
   });
 }
 
+/** When how many shaders had been drawn with for the first time, and how long the driver took. */
+export function firstDraws(
+  marks: readonly { readonly name: string; readonly startTime: number }[],
+): string[] {
+  return marks.flatMap(({ name, startTime }) => {
+    const [, what] = /^drawn: (.+)/.exec(name) ?? [];
+    return what ? [`${what} until ${(startTime / 1000).toFixed(1)}`] : [];
+  });
+}
+
 export function readingOf({ frameMs, cpuMs }: Pick<Tape, 'frameMs' | 'cpuMs'>): Reading {
   const sorted = [...frameMs].sort((a, b) => a - b);
   const at = (share: number) => sorted[Math.floor((sorted.length - 1) * share)] ?? 0;
@@ -246,7 +256,8 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
     const cell = (text: string) => text.padStart(9);
     const { preset } = render.quality;
     const { shorter } = render.stats();
-    const steps = loadingSteps(performance.getEntriesByType('mark'));
+    const marks = performance.getEntriesByType('mark');
+    const [steps, drawn] = [loadingSteps(marks), firstDraws(marks)];
     return [
       `Beyond the Known ${options.version}, speed test, quality ${preset}`,
       `${''.padEnd(24)}${['fps', 'p95 ms', 'worst', 'stutters', 'cpu ms', 'draws', 'tris k'].map(cell).join('')}`,
@@ -277,6 +288,7 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
           ]
         : []),
       ...(steps.length ? [`loading, in s: ${steps.join(', ')}`] : []),
+      ...(drawn.length ? [`first draws, how many in s: ${drawn.join(', ')}`] : []),
       ...parts,
     ].join('\n');
   }
