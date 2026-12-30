@@ -3,6 +3,7 @@ import { chance, settle, type Ground } from './land';
 import type { Point } from './round';
 import { apart, clamp, Rover, type Sea } from './sea';
 import type { Fright } from './shoal';
+import { uneven } from '../core/uneven';
 
 const { cos, hypot, PI, sin, sqrt } = Math;
 /** How many of those in one herd are not grown. */
@@ -129,7 +130,7 @@ export class Drove {
       const { rover } = one;
       const [x, y, z] = this.slot(i, wide);
       spot[0] = x + 0.5 * sin(time * 0.13 + i * 1.9);
-      spot[1] = y + 0.4 * sin(time * 0.17 + i * 2.7);
+      spot[1] = y + 0.4 * uneven(time * 0.17 + i * 2.7);
       spot[2] = z + 0.5 * cos(time * 0.11 + i * 1.3);
       const a = seed + i * 2.39996 + 0.4 * sin(time * 0.05 + i);
       const p = rover.position;
@@ -141,7 +142,7 @@ export class Drove {
       look[2] = eats ? p[2] + cos(a) : at[2];
       rover.swim(sea, dt, spot, close ? 2.4 : hurried ? 2.7 : 1.1, close ? 1.8 : 0.9, look);
       if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 3.4 : 1.9);
-      const bite = eats && rover.speed < 0.5 && sin(time * 0.31 + i * 1.7) > -0.45;
+      const bite = eats && rover.speed < 0.5 && uneven(time * 0.31 + i * 1.7) > -0.45;
       one.reach = settle(one.reach, bite ? 1 : 0, bite ? 1.1 : 2.4, dt);
       rover.stroke(dt, 0.9, 2);
     });

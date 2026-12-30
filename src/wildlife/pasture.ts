@@ -5,6 +5,7 @@ import { chance, settle, type Ground } from './land';
 import { within } from './neighbours';
 import type { Point } from './round';
 import { apart, clamp, Rover, type Sea } from './sea';
+import { uneven } from '../core/uneven';
 
 const { abs, cos, floor, hypot, max, min, PI, sin, sqrt } = Math;
 /** Metres over the bed at which one of them can crop it. */
@@ -306,7 +307,7 @@ export class Pasture {
       if (this.mood === 'asleep') {
         const a = seed + i * 2.39996;
         const out = 2.2 + 1.25 * sqrt(i);
-        const breath = 0.5 * sin(time * 0.21 + i * 1.7);
+        const breath = 0.5 * uneven(time * 0.21 + i * 1.7);
         spot[0] = middle[0] + sin(a) * out;
         spot[1] = max(min(-SLEEPS, bed + 9), bed + 2.4) + breath + sin(i * 2.4);
         spot[2] = middle[2] + cos(a) * out;
@@ -330,7 +331,7 @@ export class Pasture {
       } else if (i === host) {
         // Up off the bed a little, with its back open, and not a stroke more than it takes.
         for (const k of [0, 2] as const) spot[k] = p[k];
-        spot[1] = bed + CROPS * one.size + 0.55 + 0.05 * sin(time * 0.7);
+        spot[1] = bed + CROPS * one.size + 0.55 + 0.05 * uneven(time * 0.7);
         look[1] = p[1] + 0.35;
         [goal[0], goal[2]] = [p[0], p[2]];
         [pace, grip] = [0.4, 1.2];
@@ -338,10 +339,10 @@ export class Pasture {
         // Not quite straight up to them, and with its eyes on their face all the time.
         const v = visitor.position;
         const off = max(0.3, hypot(p[0] - v[0], p[2] - v[2]));
-        const round = 0.35 * sin(time * 0.3 + i);
+        const round = 0.35 * uneven(time * 0.3 + i);
         const [ox, oz] = [(p[0] - v[0]) / off, (p[2] - v[2]) / off];
         spot[0] = v[0] + (ox * cos(round) - oz * sin(round)) * STOPS;
-        spot[1] = max(bed + CROPS * one.size, v[1] - 0.3 + 0.08 * sin(time * 0.9));
+        spot[1] = max(bed + CROPS * one.size, v[1] - 0.3 + 0.08 * uneven(time * 0.9));
         spot[2] = v[2] + (oz * cos(round) + ox * sin(round)) * STOPS;
         for (const k of [0, 1, 2] as const) look[k] = v[k];
         [goal[0], goal[2]] = [p[0], p[2]];

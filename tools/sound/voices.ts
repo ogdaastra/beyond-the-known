@@ -578,6 +578,19 @@ const sounding: readonly Blend[] = [
     water: { seconds: 6, wet: 0.85, dull: 700, wall: 0.2 },
     takes: [[note(0, 0, 3.4), note(1, 0.1, 3.2, 0.6)]],
   },
+  {
+    // Come up a long way through the rock, and into a horn of metal.
+    name: 'sounding-horn',
+    water: { seconds: 1.3, wet: 0.5, dull: 2600, wall: 0.018 },
+    small: [260, 0.3],
+    takes: [four],
+  },
+  {
+    // The first note of the call, by itself and far down.
+    name: 'sounding-below',
+    water: { seconds: 5, wet: 0.7, dull: 800, wall: 0.2 },
+    takes: [[note(0, 0, 4.6)]],
+  },
 ];
 
 export const voices: readonly Blend[] = [...roars, ...dark, ...large, ...sounding];

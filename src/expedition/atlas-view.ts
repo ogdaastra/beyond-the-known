@@ -39,6 +39,7 @@ import { fixture, footholds, handhold } from './handholds';
 import { interiorMaterial } from './habitat-view';
 import { Stalk, toggle } from './stalk';
 import type { GroundKind } from './strider';
+import { uneven } from '../core/uneven';
 
 type Render = Pick<GameServices['render'], 'add' | 'remove'>;
 
@@ -635,7 +636,7 @@ export class AtlasView {
     // The hips are bolted to the body in the waist, and only turn there.
     now.pelvis.copy(suit.turn).invert().multiply(suit.pelvis);
     if (!still && suit.mode === 'stand') {
-      const shift = Math.sin(time * 0.9) * 0.012;
+      const shift = uneven(time * 0.9) * 0.012;
       now.pelvis.multiply(q.setFromAxisAngle(BACK, shift));
     }
     for (const [i, leg] of now.legs.entries()) {
@@ -688,8 +689,8 @@ export class AtlasView {
       const wrist = c.copy(end).addScaledVector(along, -FRAME.hand);
       if (task === 'hang' && !still) {
         // Oil moves in the rams even while it only stands there.
-        wrist.y += 0.014 * Math.sin(time * 1.3 + side);
-        wrist.z += 0.018 * Math.sin(time * 0.8 + side * 1.4);
+        wrist.y += 0.014 * uneven(time * 1.3 + side);
+        wrist.z += 0.018 * uneven(time * 0.8 + side * 1.4);
       }
       if (task === 'hang' && this.raised > 0.001) {
         // From the seat both hands are carried higher, so that the pilot has them in sight.
@@ -697,7 +698,7 @@ export class AtlasView {
         const swing = clamp(wrist.z + 0.45, -0.9, 0.9);
         d.set(
           side * (1.27 + 0.3 * spread),
-          3.02 + 0.12 * spread - 0.1 * Math.abs(swing) + 0.03 * Math.sin(time * 1.1 + side),
+          3.02 + 0.12 * spread - 0.1 * Math.abs(swing) + 0.03 * uneven(time * 1.1 + side),
           -1.2 + 0.42 * swing,
         );
         wrist.lerp(d, this.raised);
@@ -733,7 +734,7 @@ export class AtlasView {
       arm.elbow.copy(mark.pole.lerp(pole, ease(7, dt)));
       const shove = still ? 0 : -this.felt.y * 0.32 + this.felt.x * side * 0.3;
       const shell = this.shells[i]?.step(0, dt, shove) ?? 0;
-      arm.shell = clamp(shell, -0.05, 0.4) + (still ? 0 : 0.01 * Math.sin(time * 1.3 + side));
+      arm.shell = clamp(shell, -0.05, 0.4) + (still ? 0 : 0.01 * uneven(time * 1.3 + side));
     }
     this.fingers(dt, suit.arms[0], still, frame.holding);
 
@@ -776,7 +777,7 @@ export class AtlasView {
         const goal =
           (shape[k] ?? 0) +
           idle * (k ? 0.8 : 0.45) +
-          (still ? 0 : 0.03 * Math.sin(time * 1.7 + i * 2 + k));
+          (still ? 0 : 0.03 * uneven(time * 1.7 + i * 2 + k));
         joints[k] = bend + (goal - bend) * ease([13, 9, 6.5][i] ?? 9, dt);
       }
     }
@@ -799,8 +800,8 @@ export class AtlasView {
     if (!swims) push.set(0, 1, 0);
     b.copy(UPWARD).applyQuaternion(this.inverse);
     for (const [i, side] of [-1, 1].entries()) {
-      const trim = swims && !still ? 0.07 * Math.sin(time * 1.9 + side * 1.1) : 0;
-      const idle = still ? 0 : 0.03 * Math.sin(time * 0.6 + side);
+      const trim = swims && !still ? 0.07 * uneven(time * 1.9 + side * 1.1) : 0;
+      const idle = still ? 0 : 0.03 * uneven(time * 0.6 + side);
       const [x, z] =
         drive > 0.03 || swims
           ? [
@@ -814,7 +815,7 @@ export class AtlasView {
         ?.setFromAxisAngle(ACROSS, clamp(pitch?.step(x, dt, shove) ?? 0, -1.35, 1.1))
         .multiply(q.setFromAxisAngle(BACK, clamp(roll?.step(z, dt) ?? 0, -0.75, 0.75)));
     }
-    const breath = still ? 0 : 0.03 * Math.sin(time * 1.1);
+    const breath = still ? 0 : 0.03 * uneven(time * 1.1);
     now.petals = this.petals.step(this.jet > 0.04 ? 0.24 + 0.3 * this.jet : -0.02 + breath, dt);
 
     // After hard work it opens its vents and lets the heat out.
@@ -878,7 +879,7 @@ export class AtlasView {
       now.charm
         .setFromAxisAngle(ACROSS, clamp(swings, -1.9, 1.1))
         .multiply(q.setFromAxisAngle(BACK, clamp(sways, -1, 1)))
-        .multiply(q.setFromAxisAngle(UPWARD, 0.4 * Math.sin(time * 0.7) + sways));
+        .multiply(q.setFromAxisAngle(UPWARD, 0.4 * uneven(time * 0.7) + sways));
     }
     const ahead = this.sticks[0].step(frame.forward, dt);
     const aside = this.sticks[1].step(frame.right, dt);

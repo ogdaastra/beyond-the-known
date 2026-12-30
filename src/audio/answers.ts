@@ -1,5 +1,5 @@
 import type { Vec3 } from '../contracts';
-import { noise } from './field-sounds';
+import { noise } from './noise';
 
 const { log, max, min, round } = Math;
 

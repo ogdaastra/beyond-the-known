@@ -1,7 +1,7 @@
 import type { Vec3 } from '../contracts';
 import { EMPTIEST, answer, echoes, emptied, sized, type Echo, type Place } from './answers';
 import type { Field } from './field';
-import { noise } from './field-sounds';
+import { noise } from './noise';
 import type { Point } from './point';
 import type { Mouth, Shape } from './shape';
 import { allRound, SPEED, Walls } from './walls';

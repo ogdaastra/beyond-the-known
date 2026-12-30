@@ -511,9 +511,9 @@ async function boot(launch: Launch | null): Promise<void> {
     return startScene(services, systems, new GameLoop({ systems, clock, perf }));
   }
 
-  loading(2, 'Starting physics…');
+  loading(2, 'Loading the game…');
   const physics = await createRapierPhysics();
-  loading(3, 'Preparing terrain…');
+  loading(3, 'Building the land…');
   const padMenus = new PadMenus(uiRoot);
   const input = new BrowserInput(canvas, clock, {
     menu: padMenus,
@@ -3365,7 +3365,7 @@ async function startScene(
     if (!event.persisted) dispose();
   };
   try {
-    loading(4, 'Setting up controls and saves…');
+    loading(4, 'Reading your saves…');
     for (const [i, system] of systems.entries()) {
       await system.init?.(services);
       if (system === player) persistence.register(player.saveProvider());
@@ -3473,7 +3473,7 @@ async function startScene(
     console.info('[debug] services exposed as window.__BTK__');
   }
 
-  loading(5, 'Drawing the first view…');
+  loading(5, 'Nearly there…');
   await services.render.warm?.();
   loop.start();
   if (beginning) {

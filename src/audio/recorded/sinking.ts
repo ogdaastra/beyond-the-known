@@ -7,7 +7,7 @@ const inside: Pick<Recorded, 'wet' | 'late' | 'carry'> = { wet: true, late: true
 /** A whole home that lets go of the bottom of the sea, goes down and comes to rest. */
 export const sinkingRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCueId, Recorded>([
   cue('plug_out', {
-    ...{ takes: takes('tools/drain', 1), gain: 0.3, speed: 0.62, ...inside },
+    ...{ takes: takes('tools/drain', 1), gain: 0.3, vary: 0.03, speed: 0.62, ...inside },
     caption: 'The plug comes out. Water rushes under the floor.',
   }),
   cue('cable_parts', {
@@ -35,7 +35,7 @@ export const sinkingRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audi
     caption: 'Rock scrapes along the wall.',
   }),
   cue('home_lands', {
-    ...{ takes: takes('tools/ballast', 1), gain: 0.3, speed: 0.6, ...inside },
+    ...{ takes: takes('tools/ballast', 1), gain: 0.3, vary: 0.03, speed: 0.6, ...inside },
     caption: 'It hits the bottom.',
   }),
   cue('home_settles', {

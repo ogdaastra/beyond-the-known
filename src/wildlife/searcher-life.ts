@@ -20,6 +20,7 @@ import { LAMPS, Searcher, SPINE, type Heard, type Watched } from './searcher';
 import { searcherLaid, searcherLook } from './searcher-body';
 import { enliven } from './skin';
 import { Torches } from './torches';
+import { uneven } from '../core/uneven';
 
 const { cos, hypot, max, sin } = Math;
 
@@ -265,7 +266,7 @@ export class SearcherLife implements GameSystem {
         one.place(i, side, spot, way);
         const own = i * 2.4 + side;
         const yaw = 0.95 * sin(time * 0.9 + own * 3.1) + 0.4 * sin(time * 2.1 + own);
-        const tilt = 0.55 * sin(time * 0.7 + own * 1.7);
+        const tilt = 0.55 * uneven(time * 0.7 + own * 1.7);
         const [x, , z] = way;
         const beam: Vec3 = [
           (x * cos(yaw) - z * sin(yaw)) * cos(tilt),

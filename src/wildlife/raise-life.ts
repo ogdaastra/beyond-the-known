@@ -38,6 +38,7 @@ import { lengthAt, parts, piggybackLook, sizeAt, skinOf, thump } from './piggyba
 import { CARRIES, Raising, SHOULDER, type Berth, type Friend } from './raising';
 import type { Point } from './round';
 import { apart, ease, lit, type Sea } from './sea';
+import { uneven } from '../core/uneven';
 
 const { abs, atan2, cos, hypot, max, min, PI, sin } = Math;
 const AXES = [0, 1, 2] as const;
@@ -496,13 +497,13 @@ export class RaiseLife implements GameSystem {
     const at = this.seat(dt);
     const a = this.turned - 0.35 * this.peek;
     nose[0] = sin(a);
-    nose[1] = 0.12 + 0.05 * sin(sea.time * 1.3);
+    nose[1] = 0.12 + 0.05 * uneven(sea.time * 1.3);
     nose[2] = cos(a);
     own.set(at, nose);
     own.rests(sea, dt, carer.eye, {
-      ...{ shut: afraid ? 1 : 0, ears: afraid ? -1 : 0.4 + 0.5 * sin(sea.time * 0.7) },
-      ...{ tilt: 0.3 * sin(sea.time * 0.9) * this.peek, tuck: 0.5, glow: 0.3 + 0.5 * sea.dark },
-      watches: this.peek > 0.4 && sin(sea.time * 0.37) > -0.2,
+      ...{ shut: afraid ? 1 : 0, ears: afraid ? -1 : 0.4 + 0.5 * uneven(sea.time * 0.7) },
+      ...{ tilt: 0.3 * uneven(sea.time * 0.9) * this.peek, tuck: 0.5, glow: 0.3 + 0.5 * sea.dark },
+      watches: this.peek > 0.4 && uneven(sea.time * 0.37) > -0.2,
     });
   }
 
@@ -510,7 +511,7 @@ export class RaiseLife implements GameSystem {
     const { sea, carer, spot, nose } = this;
     const [x, y, z] = bowl.at;
     const near = apart(bowl.at, carer.eye) < 1.5;
-    const breath = sin(sea.time * 1.15);
+    const breath = uneven(sea.time * 1.15);
     [spot[0], spot[1], spot[2]] = [x, y + 0.06 + 0.004 * breath, z];
     const a = own.seed * 6;
     [nose[0], nose[1], nose[2]] = [sin(a) * 0.99, 0.1, cos(a) * 0.99];
@@ -1077,7 +1078,7 @@ export class RaiseLife implements GameSystem {
     this.put(
       {
         rover: { position: at, nose: n, roll, beat: rover.beat, push: 0 },
-        mien: [on.mien[0] * 0.6, 0.4 + 0.5 * sin(time * 0.9 + seed * 7), seed],
+        mien: [on.mien[0] * 0.6, 0.4 + 0.5 * uneven(time * 0.9 + seed * 7), seed],
         face: [0.6 * sin(time * 0.4 + seed * 5), 0.15, 0.2 * sin(time * 0.7)],
         light: on.light,
       },

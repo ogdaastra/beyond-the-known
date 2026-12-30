@@ -80,7 +80,7 @@ export const feathers: Form = folding((far, open) => {
     for (let k = 0; k < plumes; k++) {
       const b = (k / plumes) * TURN + 0.2;
       const [c, s] = [Math.cos(b), Math.sin(b)];
-      const spine = (far ? [0, 1] : [0, 0.4, 0.75, 1]).map((t): Triple => {
+      const spine = (far ? [0, 1] : [0, 0.25, 0.5, 0.72, 0.9, 1]).map((t): Triple => {
         // Folded, they are packed down inside the tube.
         const out = long * Math.sin(t * 1.5) * mix(0.03, 0.85, open);
         const up = mix(-0.12 * t, long * (0.95 * t - 0.42 * t * t), open);
@@ -89,7 +89,13 @@ export const feathers: Form = folding((far, open) => {
       g.strip(
         spine,
         [-s, 0, c],
-        (t) => mix(0.004, (far ? 0.16 : 0.075) * Math.sin(Math.PI * (0.12 + 0.8 * t)), open),
+        (t) =>
+          mix(
+            0.004,
+            (far ? 0.16 : 0.075) *
+              Math.sin(Math.PI * (far ? 0.12 + 0.8 * t : 0.1 + 0.86 * t ** 1.4)),
+            open,
+          ),
         (t) => [
           blend(
             blend(0xfff0e0, warm ? 0xe0405a : 0x7a50d8, 0.25 + 0.75 * Math.abs(Math.sin(t * 7))),

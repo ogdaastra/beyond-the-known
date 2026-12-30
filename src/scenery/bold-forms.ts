@@ -272,7 +272,7 @@ export const flag: Form = (far) => {
     const spread = (roll() - 0.5) * 1.1;
     const long = 0.3 + 0.26 * roll();
     const lift = 0.16 * roll() + 0.1 * (1 - Math.abs(spread));
-    const path = (far ? [0, 0.5, 1] : [0, 0.3, 0.65, 1]).map((s): Triple => [
+    const path = (far ? [0, 0.5, 1] : [0, 0.17, 0.35, 0.53, 0.7, 0.86, 1]).map((s): Triple => [
       foot[0] + long * s * (1 - 0.18 * Math.abs(spread)),
       foot[1] + lift * Math.sin(Math.PI * Math.min(1, s * 0.85)) - 0.05 * s * s,
       foot[2] + spread * long * 0.5 * s,
@@ -281,7 +281,7 @@ export const flag: Form = (far) => {
     g.strip(
       path,
       [0, 0.55, 0.83],
-      (s) => (far ? 0.062 : 0.032) * (1 - 0.75 * s * s),
+      (s) => (far ? 0.062 * (1 - 0.75 * s * s) : 0.034 * (1 - s ** 2.4)),
       (s) => [
         blend(
           blend(0x2f4a4c, pale > 0.6 ? 0x9fb86a : 0x5f9a86, s * 1.4),
@@ -424,15 +424,15 @@ export const puff: Form = folding((far, full) => {
         [x, high - r * 0.7, z],
       ],
       (t) => 0.026 * (1 - 0.3 * t),
-      far ? 3 : 6,
+      far ? 3 : 8,
       (t) => [blend(0x6a4a3c, 0xe2c9a4, t), 0.12 * t * t],
     );
     g.turned(
-      (far ? [1, 0, -1] : [1, 0.82, 0.45, 0, -0.45, -0.85, -1]).map((s) => {
+      (far ? [1, 0, -1] : [1, 0.94, 0.78, 0.45, 0, -0.45, -0.78, -0.94, -1]).map((s) => {
         const y = r * s * mix(0.94, 0.8, full);
         return [y, r * Math.sqrt(Math.max(0, 1 - s * s)) + (s === 1 ? 0.012 : 0)] as const;
       }),
-      far ? 6 : 14,
+      far ? 6 : 28,
       (s, around) => [
         blend(
           blend(0xfff2d6, 0xf0b9a4, s),

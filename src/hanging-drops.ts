@@ -1,6 +1,7 @@
 import type { Vec3 } from './contracts';
 import type { Well } from './core';
 import { DROPS, type WellLook } from './rendering/well-wall';
+import { uneven } from './core/uneven';
 
 const { cos, exp, hypot, max, min, PI, random, sin, sqrt } = Math;
 
@@ -91,8 +92,8 @@ export class HangingDrops {
       drop.size += (drop.full - drop.size) * (1 - exp(-1.1 * dt));
       if (this.falls) speed[1] -= 9.81 * dt;
       else {
-        speed[0] += (0.05 * sin(time * 0.31 + own) - speed[0]) * dt;
-        speed[1] += (0.07 * sin(time * 0.52 + own * 2) - speed[1]) * dt;
+        speed[0] += (0.05 * uneven(time * 0.31 + own) - speed[0]) * dt;
+        speed[1] += (0.07 * uneven(time * 0.52 + own * 2) - speed[1]) * dt;
         speed[2] += (0.05 * cos(time * 0.27 + own) - speed[2]) * dt;
       }
       for (const k of [0, 1, 2] as const) at[k] += speed[k] * dt;

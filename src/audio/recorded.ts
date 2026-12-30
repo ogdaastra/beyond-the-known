@@ -10,10 +10,7 @@ import { toolRecordings } from './recorded/tools';
 import { worldRecordings } from './recorded/world';
 import type { Recorded } from './recorded/recording';
 
-/**
- * Every cue that plays a recording. A cue in here is no longer computed, whatever else says so. The
- * explorer's own come first, because those are the first that anybody hears.
- */
+/** Every cue there is. The explorer's own come first, because those are the first that anybody hears. */
 export const recorded: ReadonlyMap<AudioCueId, Recorded> = new Map([
   ...bodyRecordings,
   ...byHandRecordings,

@@ -35,6 +35,7 @@ import { Fright, GONE } from './fright';
 import { clamp, dice, mix, smooth } from './growth';
 import { belongs, lee, reaches } from './places';
 import { pinion, scuttler, thorax, tumbler, wing } from './stir-forms';
+import { uneven } from '../core/uneven';
 
 /** Side of the cube of air round the eye that holds seeds and pollen. */
 const BOX = 34;
@@ -719,7 +720,7 @@ export class Stir implements GameSystem {
         Math.sin(this.time * 0.33 - (one.x * lee[0] + one.z * lee[1]) * 0.03),
       );
       const pace = (0.5 + 5 * wind) * gust * gust;
-      const veer = 0.5 * Math.sin(this.time * 0.21 + i * 2);
+      const veer = 0.5 * uneven(this.time * 0.21 + i * 2);
       one.x += (lee[0] - veer * lee[1]) * pace * step;
       one.z += (lee[1] + veer * lee[0]) * pace * step;
       const y = world.heightAt(one.x, one.z);

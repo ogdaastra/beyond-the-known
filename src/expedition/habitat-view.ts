@@ -30,7 +30,6 @@ import { Forge } from './forge';
 import { fish, sprouts, tankWater } from './habitat-fittings';
 import {
   Batch,
-  beamFrom,
   fill,
   type Layer,
   modelOf,
@@ -38,6 +37,7 @@ import {
   passageLamps,
   passageRoom,
 } from './habitat-models';
+import { beamFrom } from './yard-machines';
 import type { Swinging } from './chime-swing';
 import { beneath, legsOf, type Leg } from './habitat-legs';
 import { CEILING, DOOR_HALF, floorAt, indoors, spin, type Rect } from './habitat-shapes';

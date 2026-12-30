@@ -27,18 +27,22 @@ const chord = [
   [246.94, 37, 0.26],
 ] as const;
 
+/** The steady hum of a coil and a small motor, and the note that it holds. */
+const HUM = { take: 'tools/hum-low-1', hertz: 110 } as const;
+
 /**
- * The hall breathes in time with its own light: a wind, recorded in a room of stone. The notes do not agree with each other until
- * somebody makes them.
+ * The hall breathes in time with its own light: a wind, recorded in a room of stone. The notes are one
+ * recorded hum at five heights, and do not agree with each other until somebody makes them.
  */
 export class UnderVoice implements SoundLayer {
   private context: AudioContext | null = null;
   private aim: Aim | null = null;
   private breath: Strand | null = null;
+  private library: Library | null = null;
   private caption: (text: string) => void = () => undefined;
   private told = false;
   private nodes: {
-    readonly notes: readonly OscillatorNode[];
+    readonly notes: readonly AudioBufferSourceNode[];
     readonly tone: GainNode;
     readonly bright: BiquadFilterNode;
     readonly wide: ChannelMergerNode;
@@ -56,6 +60,7 @@ export class UnderVoice implements SoundLayer {
   ): void {
     this.context = context;
     this.caption = caption;
+    this.library = library;
     this.aim = field.aim();
     this.breath = new Strand(context, library, 'world/hall-breath-1', field.round, {
       lay: lays.sea,
@@ -64,13 +69,13 @@ export class UnderVoice implements SoundLayer {
       'abort',
       () => {
         this.stop();
-        this.context = this.aim = this.breath = null;
+        this.context = this.aim = this.breath = this.library = null;
       },
       { once: true },
     );
   }
 
-  private start(ctx: AudioContext, output: AudioNode) {
+  private start(ctx: AudioContext, output: AudioNode, hum: AudioBuffer) {
     const wide = ctx.createChannelMerger(2);
     wide.connect(output);
     const bright = ctx.createBiquadFilter();
@@ -82,15 +87,17 @@ export class UnderVoice implements SoundLayer {
     tone.gain.value = 0;
     tone.connect(bright);
     const notes = chord.map(([hertz, , level]) => {
-      const note = ctx.createOscillator();
-      note.type = 'triangle';
-      note.frequency.value = hertz;
+      const note = ctx.createBufferSource();
+      note.buffer = hum;
+      note.loop = true;
+      note.playbackRate.value = hertz / HUM.hertz;
       const gain = ctx.createGain();
       gain.gain.value = level;
       note.connect(gain).connect(tone);
       return note;
     });
-    for (const note of notes) note.start();
+    // Each from its own place in the recording, or all five would waver together.
+    for (const [i, note] of notes.entries()) note.start(0, (hum.duration * i) / notes.length);
     return { notes, tone, bright, wide };
   }
 
@@ -113,15 +120,17 @@ export class UnderVoice implements SoundLayer {
           : 'A great chord swells and fades, a little out of tune.',
       );
     }
-    this.nodes ??= this.start(ctx, aim.input);
-    const { notes, tone, bright } = this.nodes;
-    const now = ctx.currentTime;
     const lift = swell + (0.75 - swell) * held;
     const voice = 1 - freed;
-    tone.gain.setTargetAtTime(0.03 * level * voice * (0.16 + lift), now, 0.35);
     this.breath?.set(0.08 * level * (0.08 + 0.92 * lift * voice), 0.5);
-    bright.frequency.setTargetAtTime(240 + 900 * level * (0.3 + lift), now, 0.4);
     this.aim?.point(from, 0.45);
+    const hum = this.library?.get(HUM.take);
+    if (!hum) return;
+    this.nodes ??= this.start(ctx, aim.input, hum);
+    const { notes, tone, bright } = this.nodes;
+    const now = ctx.currentTime;
+    tone.gain.setTargetAtTime(0.066 * level * voice * (0.16 + lift), now, 0.35);
+    bright.frequency.setTargetAtTime(240 + 900 * level * (0.3 + lift), now, 0.4);
     for (const [i, note] of notes.entries())
       note.detune.setTargetAtTime((chord[i]?.[1] ?? 0) * (1 - held) - 500 * freed, now, 0.6);
   }

@@ -35,6 +35,7 @@ import { lookedAt, type Prize } from './prize';
 import { fallenCanopy, floatingCanopy } from './sled-model';
 import { wreckModel, type Fixing, type WreckModel } from './wreck-models';
 import type { Answerer } from './rock-rings';
+import { uneven } from '../core/uneven';
 
 const VIEW = { low: 160, medium: 400, high: 700 } as const;
 const HEARD = 46;
@@ -514,12 +515,12 @@ export class Salvage implements GameSystem {
         lid.rotation.set(tx * t, ty * t, tz * t);
       }
       // The lamp keeps time while there is still something inside, and then goes out.
-      const beat = still ? 0.7 : Math.max(0, Math.sin(elapsed * 1.9 + wreck.definition.at[0])) ** 8;
+      const beat = still ? 0.7 : Math.max(0, uneven(elapsed * 1.9 + wreck.definition.at[0])) ** 8;
       wreck.lamp?.material.color.copy(this.amber).multiplyScalar(left ? 0.4 + 2.2 * beat : 0.16);
       wreck.lamp?.scale.setScalar(left ? 1 + 0.35 * beat : 0.9);
       if (wreck.canopy && wreck.floating && !still) {
-        const sway = 0.09 * Math.sin(elapsed * 0.55 + wreck.definition.at[1]);
-        const pulse = 1 + 0.035 * Math.sin(elapsed * 0.9);
+        const sway = 0.09 * uneven(elapsed * 0.55 + wreck.definition.at[1]);
+        const pulse = 1 + 0.035 * uneven(elapsed * 0.9);
         this.lean.setFromEuler(this.tilt.set(sway, 0, 0.07 * Math.cos(elapsed * 0.43)));
         wreck.canopy.quaternion.copy(wreck.root.quaternion).invert().multiply(this.lean);
         wreck.canopy.scale.set(pulse, 1, pulse);

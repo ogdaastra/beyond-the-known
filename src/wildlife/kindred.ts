@@ -4,6 +4,7 @@ import { chance } from './land';
 import { lengthAt } from './piggyback-body';
 import type { Point } from './round';
 import { apart, ease, Rover, type Sea } from './sea';
+import { uneven } from '../core/uneven';
 
 const { cos, hypot, min, sin } = Math;
 const AXES = [0, 1, 2] as const;
@@ -115,7 +116,7 @@ export class Kindred {
       const off = apart(one.rover.position, spot);
       const pace = this.leaves ? 3.4 : min(4.2, 0.5 + 0.35 * off);
       one.update(sea, dt, spot, pace, young);
-      one.light = 0.5 + 0.5 * ease(sin(sea.time * 0.9 + i), 0.4, 1);
+      one.light = 0.5 + 0.5 * ease(uneven(sea.time * 0.9 + i), 0.4, 1);
       least = min(least, hypot(...AXES.map((k) => one.rover.position[k] - eye[k])));
     });
     this.over = this.leaves && least > GONE;

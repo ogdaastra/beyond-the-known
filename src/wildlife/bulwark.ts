@@ -4,6 +4,7 @@ import { diversion } from './neighbours';
 import type { Point } from './round';
 import { clamp, lit } from './sea';
 import { showing, Sightline, withdrawing, type Stage } from './vigil';
+import { uneven } from '../core/uneven';
 
 export type BulwarkMood =
   'grazing' | 'watching' | 'warning' | 'bluffing' | 'charging' | 'leaving' | 'kneeling';
@@ -134,7 +135,7 @@ export class Bulwark {
         } else if (this.wait > 0) {
           walker.halt(dt);
           // Head from side to side, one mouthful after another.
-          walker.heading += 0.12 * Math.sin(land.time * 0.9 + this.roll) * dt;
+          walker.heading += 0.12 * uneven(land.time * 0.9 + this.roll) * dt;
           if (head === -1) head = -1 + 0.1 * Math.max(0, Math.sin(land.time * 3.1));
         } else {
           head = -0.5;

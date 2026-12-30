@@ -3,6 +3,7 @@ import { Familiar } from './familiar';
 import { away, felt, within, type Hull } from './neighbours';
 import type { Point } from './round';
 import { apart, clamp, Rover, type Lamp, type Sea } from './sea';
+import { uneven } from '../core/uneven';
 
 export type SidlerMood = 'idling' | 'coming' | 'beside' | 'sheltering' | 'startled';
 
@@ -69,7 +70,7 @@ export class Sidler {
     out[2] = home[2] + Math.cos(turn * 0.9 + seed) * range * 0.7;
     // Rough water sends it down among the rocks.
     const bed = sea.floor(out[0], out[2]) ?? home[1] - 3;
-    const high = home[1] + 0.8 * Math.sin(sea.time * 0.3 + seed);
+    const high = home[1] + 0.8 * uneven(sea.time * 0.3 + seed);
     out[1] = clamp(high - 5 * sea.around.storm * felt(home[1]), bed + 1.1, -1.6);
     return out;
   }
@@ -156,12 +157,12 @@ export class Sidler {
       if (close) this.interest -= dt * (1 - 0.5 * known);
       if (this.interest <= 0) this.interest = -BORED;
       // A slow walk round it, stopping at whatever it finds. Each keeps to its own side.
-      const pause = Math.sin(sea.time * 0.23 + seed * 1.9) > 0.2 ? 0 : 1;
+      const pause = uneven(sea.time * 0.23 + seed * 1.9) > 0.2 ? 0 : 1;
       this.stroll += dt * 0.35 * pause;
       const turn = seed * 2.1 + this.stroll;
-      const wide = hull.reach + 1.1 + 0.4 * Math.sin(sea.time * 0.4 + seed);
+      const wide = hull.reach + 1.1 + 0.4 * uneven(sea.time * 0.4 + seed);
       goal[0] = hull.position[0] + Math.sin(turn) * wide + hull.velocity[0] * 0.9;
-      goal[1] = hull.position[1] + 0.35 * Math.sin(sea.time * 0.5 + seed * 2) + 0.2;
+      goal[1] = hull.position[1] + 0.35 * uneven(sea.time * 0.5 + seed * 2) + 0.2;
       goal[2] = hull.position[2] + Math.cos(turn) * wide + hull.velocity[2] * 0.9;
       rover.swim(sea, dt, goal, Math.max(3, hull.speed + 1.6), 2.2, hull.position);
       glow = 0.75;
@@ -188,7 +189,7 @@ export class Sidler {
         a.haunt(sea, goal);
         const mid = apart(a.rover.position, b.rover.position) > 6 ? 0.4 : 1;
         const turn = sea.time * 0.75 + (first ? 0 : Math.PI);
-        const wide = 1.5 + 0.35 * Math.sin(sea.time * 0.31);
+        const wide = 1.5 + 0.35 * uneven(sea.time * 0.31);
         goal[0] += Math.sin(turn) * wide * mid;
         goal[1] += 0.45 * Math.sin(turn * 0.5 + (first ? 0 : 1));
         goal[2] += Math.cos(turn) * wide * mid;

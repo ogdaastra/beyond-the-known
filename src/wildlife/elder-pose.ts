@@ -1,6 +1,7 @@
 import type { Vec3 } from '../contracts';
 import type { Point } from './round';
 import { clamp, ease } from './sea';
+import { uneven } from '../core/uneven';
 
 const { abs, cos, exp, floor: down, hypot, max, min, PI, sin } = Math;
 
@@ -200,7 +201,8 @@ export class Pose {
       const bent = 1 - limp;
       const curl = back / RADIUS;
       const [ax, az] = [RADIUS * (1 - cos(curl)) * bent, RADIUS * sin(curl) * bent + back * (1 - bent)]; // prettier-ignore
-      const sway = limp * (1 - ease(t, 0.86, 1)) * 1.6 * share * sin(seconds * 0.21 + share * 2.4);
+      const sway =
+        limp * (1 - ease(t, 0.86, 1)) * 1.6 * share * uneven(seconds * 0.21 + share * 2.4);
       const x = cx - fx * az - fz * (sway - ax);
       const z = cz - fz * az + fx * (sway - ax);
       const trail = limp * (11 * share * share + 1.2 * share) + (held?.high[i] ?? 0) * (1 - limp);
@@ -220,7 +222,7 @@ export class Pose {
     // Its fins stream up behind it, and come down over the bed last of all.
     const laid = ease(lands, 1, SETTLES * 1.1);
     const up = limp * (1 - laid);
-    const flutter = 0.1 * up * sin(seconds * 0.5);
+    const flutter = 0.1 * up * uneven(seconds * 0.5);
     const set = (k: 0 | 1 | 2 | 3, high: number, low: number) => {
       this.fins[k] = (held?.fins[k] ?? 0) * (1 - limp) + high * up + low * laid * limp;
     };

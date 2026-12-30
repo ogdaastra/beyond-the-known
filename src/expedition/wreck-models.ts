@@ -574,14 +574,23 @@ function shellBody(): BufferGeometry {
   f.box(foam, [0.84, 0.02, 0.8], { at: [-0.92, 0.24, 0], grain: 0.04 });
   f.tube(steel, 0.02, 0.026, 0.9, 6, { at: [-1.34, 1.02, 0.4], grain: 0.02 });
   plaque(f, [-1.52, 0.7, -0.12]);
-  // Soil that it pushed up in front of itself.
-  for (let i = 0; i < 9; i++) {
-    const z = (i - 4) * 0.27;
-    f.rock(0x6d6459, 0.17 + 0.07 * f.random(), {
-      at: [1.0 - 0.045 * (i - 4) ** 2 + 0.1 * f.random(), 0.03, z],
-      scale: [1.2, 0.6, 1],
-      turn: [f.random() * 3, f.random() * 3, 0],
-      grain: 0.12,
+  // Soil that it pushed up in front of itself, in clods that have crumbled since.
+  for (let i = 0; i < 13; i++) {
+    const across = (i - 6) * 0.19 + 0.07 * f.random();
+    const size = 0.13 + 0.15 * f.random() ** 1.6;
+    const clod = new SphereGeometry(size, 18, 12);
+    const at = clod.getAttribute('position');
+    for (let n = 0; n < at.count; n++) {
+      const [x, y, z] = [at.getX(n) / size, at.getY(n) / size, at.getZ(n) / size];
+      const lump = Math.sin(3.1 * x + i) * Math.sin(3.6 * y + 2 * i) + Math.sin(4.7 * z - i) * 0.6;
+      const r = size * (1 + 0.13 * lump);
+      at.setXYZ(n, x * r, y * r, z * r);
+    }
+    f.part(clod, 0x6d6459, {
+      at: [1.02 - 0.32 * across * across + 0.12 * f.random(), 0.02, across],
+      scale: [1.25, 0.62, 1.05],
+      turn: [0, f.random() * 6, 0.2 * f.random()],
+      grain: 0,
     });
   }
   return f.buildSmooth(0.5, 0.5);

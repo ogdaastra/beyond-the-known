@@ -20,6 +20,7 @@ import { Forge } from '../forge';
 import { eggs, taken, type Egg } from './brood';
 import { gap } from '../../core/flue';
 import { rings } from './rings';
+import { uneven } from '../../core/uneven';
 
 /** Half of an egg from its foot to where its thread begins, in half widths of it. */
 const PROFILE: readonly (readonly [r: number, y: number])[] = [
@@ -319,7 +320,7 @@ export function buildBrood() {
       // They hang in water that goes up past them, and sway in it like bells that make no sound.
       const sway = still ? 0 : 0.035;
       const swing = [
-        sway * Math.sin(seconds * 0.63 + i),
+        sway * uneven(seconds * 0.63 + i),
         sway * Math.cos(seconds * 0.51 + i * 1.7),
       ] as const;
       turn.setFromEuler(new Euler(swing[0], way, swing[1]));

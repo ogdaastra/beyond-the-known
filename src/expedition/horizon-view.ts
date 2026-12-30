@@ -41,6 +41,7 @@ import { HorizonWash, HorizonWet, noise, type Seen } from './horizon-wash';
 import { fixture, footholds, handhold } from './handholds';
 import { TAPE_KEY, throttleKnobs, wing, WING_TIP, type AtWing } from './horizon-rooms';
 import { LEANS } from './stalk';
+import { uneven } from '../core/uneven';
 
 /** Room for a relief of the sea bed in the tray of the chart table: metres along her, and across. */
 export const CHART = [1.07, 1.05] as const;
@@ -1133,9 +1134,9 @@ export class HorizonView {
     const peeps = depth > 0.3 && depth < 6 ? 1 : 0;
     periscope.bone.position.y =
       periscope.rest.y + 0.85 * this.sprung('periscope', dt, peeps, 2.4, 1);
-    periscope.bone.rotation.y = still ? 0 : 0.9 * peeps * Math.sin(time * 0.4);
+    periscope.bone.rotation.y = still ? 0 : 0.9 * peeps * uneven(time * 0.4);
 
-    const sweep = still ? 0 : 0.24 * Math.sin(time * 0.31) * this.burning;
+    const sweep = still ? 0 : 0.24 * uneven(time * 0.31) * this.burning;
     this.joint('searchlight').bone.rotation.y = this.sprung(
       'beam',
       dt,
