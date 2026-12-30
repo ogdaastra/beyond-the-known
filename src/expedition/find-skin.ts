@@ -5,6 +5,7 @@ import {
   type Material,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
+import { cloudsAs } from '../core/clouds';
 import { openingPaint } from './opening';
 
 /**
@@ -12,23 +13,10 @@ import { openingPaint } from './opening';
  * nothing for stone, which is mottled and full of grit, about 0.4 for what grew and lets the light
  * through, and 1 for a crystal with clouds and healed cracks inside.
  */
-const helpers = /* glsl */ `
-  float findRoll(vec3 p) {
-    p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
-    p *= 17.0;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-  }
-  float findNoise(vec3 p) {
-    vec3 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(findRoll(i), findRoll(i + vec3(1, 0, 0)), f.x),
-        mix(findRoll(i + vec3(0, 1, 0)), findRoll(i + vec3(1, 1, 0)), f.x), f.y),
-      mix(mix(findRoll(i + vec3(0, 0, 1)), findRoll(i + vec3(1, 0, 1)), f.x),
-        mix(findRoll(i + vec3(0, 1, 1)), findRoll(i + vec3(1, 1, 1)), f.x), f.y),
-      f.z);
-  }
-`;
+const helpers = `uniform int findLayers;
+${cloudsAs('findNoise')}`;
+/** How many layers of clouds there are in a crystal. */
+const layers = { value: 3 };
 
 const painted = /* glsl */ `
   #include <color_fragment>
@@ -52,7 +40,8 @@ const painted = /* glsl */ `
   if (findGlass > 0.0) {
     // What is inside is seen through the surface, so it moves against it as one walks past.
     float cloud = 0.0, crack = 0.0;
-    for (int k = 1; k <= 3; k++) {
+    // With a number that it knows, a driver writes out all of them. That takes long and needs room.
+    for (int k = 1; k <= findLayers; k++) {
       vec3 q = findAt - findEye * 0.03 * float(k);
       float n = findNoise(q * vec3(17.0, 7.0, 17.0) + float(k) * 4.7);
       cloud += n;
@@ -126,6 +115,7 @@ const dimmed = /* glsl */ `
 `;
 
 function grow(shader: WebGLProgramParametersWithUniforms): void {
+  shader.uniforms['findLayers'] = layers;
   const passed = 'varying vec3 findAt, findToEye;\n';
   shader.vertexShader =
     passed +

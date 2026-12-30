@@ -145,17 +145,21 @@ const DAYLIGHT = [
 const FEW = uniform('seaGlowCount', String(FEW_GLOWS), (now) => (now as number) <= FEW_GLOWS);
 
 const isSky = (fragment: string) => fragment.includes('bool underwater');
-/** What fills the view under water: the solid, the open water and the surface. */
-const fills = (fragment: string) =>
-  turnOf(fragment) === 0 || isSky(fragment) || fragment.includes('seaMirror');
 /** What fills it in any weather: land, stones and plants. */
 const grows = (fragment: string) => /\b(wetness|GROW_SKIN)\b/.test(fragment);
+/**
+ * What fills the view: those, the sky, the open water and its surface. Finds, animals and gear cover
+ * a hundredth of it and are most of the shaders there are. One short one each is enough for them.
+ */
+const fills = (fragment: string) =>
+  grows(fragment) || isSky(fragment) || fragment.includes('seaMirror');
 
 /**
  * What each of the short ones takes for granted, the shortest first, and for which shaders it is
  * worth having. Over the water there is no need to know how anything looks through it. In it there is
  * mostly nothing but daylight. With a lamp, or in hot places, there are up to three lights outside
- * the deep. After rain the land stays wet for minutes, so more than a third of the time it is.
+ * the deep, and that one does over the water as well. After rain the land stays wet for minutes, so
+ * more than a third of the time it is.
  */
 export const SETS: readonly {
   readonly rests: readonly Rest[];
@@ -166,7 +170,7 @@ export const SETS: readonly {
   // By day there are no stars either.
   { rests: [...RESTS, ...DRY, ...FAIR, uniform('dark', '0.0')], suits: isSky },
   { rests: [...RESTS, ...DRY, ...FAIR], suits: isSky },
-  { rests: [...RESTS, ...DRY] },
+  { rests: [...RESTS, ...DRY], suits: fills },
   { rests: [...RESTS, ...DAYLIGHT], suits: fills },
   { rests: [...RARE, ...DRY], suits: grows, later: true },
   { rests: [...RARE, ...DAYLIGHT], suits: grows, later: true },
@@ -261,10 +265,10 @@ async function slowest(count: number, over = () => true): Promise<number> {
  * the answer is the same for the whole picture. Yet the graphics card has to keep room for all of
  * those sums, and then works on far fewer points at once.
  *
- * So there are two more programs for whatever is drawn, for an eye over the water and for one in it,
- * and more for what fills the view: the same shader, but with what is at rest left out of it. Before every single draw it is made sure
- * that this is still so. The moment that it is not, three's own program is back, which can do
- * everything and is always there.
+ * So there is one more program for whatever is drawn, and several for what fills the view: the same
+ * shader, but with what is at rest left out of it. Before every single draw it is made sure that this
+ * is still so. The moment that it is not, three's own program is back, which can do everything and is
+ * always there.
  *
  * They are only built while somebody waits for the game anyway. Some drivers stop the picture for a
  * tenth of a second for each.
@@ -477,8 +481,9 @@ export function createStandIns(renderer: WebGLRenderer) {
     },
     /** Draw something that nobody sees with every short one that it has, so that all have been used. */
     rehearse(show: () => void): void {
+      const most = Math.max(0, ...[...casts.values()].map((cast) => cast?.shorts.length ?? 0));
       try {
-        for (rehearsing = 0; rehearsing < SETS.length; rehearsing++) show();
+        for (rehearsing = 0; rehearsing < most; rehearsing++) show();
       } finally {
         rehearsing = null;
       }

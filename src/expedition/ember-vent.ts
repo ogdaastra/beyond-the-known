@@ -6,6 +6,7 @@ import {
   MeshStandardMaterial,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
+import { cloudsAs } from '../core/clouds';
 
 const { cos, exp, hypot, max, min, PI, sin } = Math;
 const { clamp, lerp, smoothstep } = MathUtils;
@@ -310,24 +311,7 @@ export function emberVent(): BufferGeometry {
   return shape.build();
 }
 
-/** Soft noise in the round, from 0 to 1. */
-const noise = /* glsl */ `
-  float ventRoll(vec3 p) {
-    p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
-    p *= 17.0;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-  }
-  float ventNoise(vec3 p) {
-    vec3 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(ventRoll(i), ventRoll(i + vec3(1, 0, 0)), f.x),
-        mix(ventRoll(i + vec3(0, 1, 0)), ventRoll(i + vec3(1, 1, 0)), f.x), f.y),
-      mix(mix(ventRoll(i + vec3(0, 0, 1)), ventRoll(i + vec3(1, 0, 1)), f.x),
-        mix(ventRoll(i + vec3(0, 1, 1)), ventRoll(i + vec3(1, 1, 1)), f.x), f.y),
-      f.z);
-  }
-`;
+const noise = cloudsAs('ventNoise');
 
 /** How a site is painted when paint alone will not do. */
 export interface Skin {
