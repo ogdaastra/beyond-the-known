@@ -69,7 +69,7 @@
     "species": "Comitopus atramentarius",
     "observation": "It swims beside you, looks where you look and stops when you stop. In lamplight, bands run along its back in time with the lamp. Every so often one large eye turns to check on you. Move suddenly and all you get is a cloud of ink.",
     "trigger": "scan",
-    "relatedDiscoveries": ["fracture_foldfins", "basin_burbles"],
+    "relatedDiscoveries": ["basin_piggybacks", "fracture_foldfins", "basin_burbles"],
     "reveals": ["pat_radial_pulse_sync"],
     "prerequisites": [],
     "spoilerTier": 1
@@ -84,7 +84,7 @@
     "species": "Mollivellus solitarium",
     "observation": "Seventy centimetres of soft felt, always alone, on shallow beds where nothing hunts. Some days it hides its eyes behind its flippers until you have kept still for a while. Other days it swims straight up and warbles. Stroke it from the brow backwards and it shuts its eyes and purrs.",
     "trigger": "scan",
-    "relatedDiscoveries": ["city_tagalongs", "basin_nervous_wrecks"],
+    "relatedDiscoveries": ["basin_piggybacks", "city_tagalongs", "basin_nervous_wrecks"],
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 1
@@ -330,6 +330,21 @@
     "observation": "Grows on old bones and nowhere else. It has no mouth. Its roots go down into the bone and live on the fat in there, which can take years to run out. The tips of its arms give off a warm yellow light. Touch one and it draws in, then comes out again after a few seconds.",
     "trigger": "scan",
     "relatedDiscoveries": ["expanse_old_singers", "expanse_house_clearances"],
+    "reveals": [],
+    "prerequisites": [],
+    "spoilerTier": 2
+  },
+  {
+    "schemaVersion": 1,
+    "id": "basin_piggybacks",
+    "region": "arrival_basin",
+    "type": "organism",
+    "living": "fauna",
+    "title": "Piggyback",
+    "species": "Vectidorsum mutuum",
+    "observation": "The young ride on a parent's back for years, and once they are grown they carry whoever carried them. The mother leaves her eggs beside warm vents and moves on when a vent dies. Whatever a hatchling sees first is its family, and it will not be talked out of that. Feeds on strapweed. Likes a hand on its brow.",
+    "trigger": "scan",
+    "relatedDiscoveries": ["basin_burbles", "city_tagalongs"],
     "reveals": [],
     "prerequisites": [],
     "spoilerTier": 2

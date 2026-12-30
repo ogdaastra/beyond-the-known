@@ -578,6 +578,7 @@ export class SinkingSystem implements GameSystem {
   }
 }
 /** What belongs to a room but is drawn by itself, with its places given in the world. */
-const ALONG = /^(photos-|home-figure|ceiling-sand|first-person-kit|suit$)/;
+const ALONG =
+  /^(photos-|home-figure|ceiling-sand|first-person-kit|suit$|sea-(piggyback|brood-egg)$)/;
 const UP = new Vector3(0, 1, 0);
 const FULL = new Vector3(1, 1, 1);

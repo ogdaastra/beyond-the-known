@@ -288,6 +288,7 @@ const shapes: Readonly<Record<string, Shape>> = {
   lamp: furniture(0.2, 0.2, 1.7),
   hearth: furniture(0.42, 0.42, 1.1),
   pot: furniture(0.22, 0.22, 1.2),
+  nest: furniture(0.32, 0.32, 1.1),
   tape: furniture(0.24, 0.5, 0.7),
   rug: furniture(1, 0.62, 0.02, true),
   fabricator: fitting,

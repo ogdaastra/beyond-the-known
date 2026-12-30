@@ -37,6 +37,7 @@ const ON_THE_BED = [
   'walks_in_line',
   'keeps_behind',
   'does_impressions',
+  'carries_its_young',
 ];
 
 const read = <T>(folder: string): T[] =>

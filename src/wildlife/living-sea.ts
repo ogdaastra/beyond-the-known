@@ -149,6 +149,7 @@ type SeaHabit = Exclude<
   | 'sings_last'
   | 'empties_rooms'
   | 'sits_on_bones'
+  | 'carries_its_young'
 >;
 
 export const skins: Readonly<Record<SeaHabit, Look>> = {
@@ -521,7 +522,11 @@ export class LivingSea implements GameSystem {
     sea.rough = HOLLOWS * (services.world.waves?.height ?? 0);
     this.around.begin(services, dt);
     const carrier = hull ? null : senses.carrier?.();
-    visitor.guard = carrier && this.mounts.includes(carrier) ? this.ward : null;
+    visitor.guard = !carrier
+      ? null
+      : this.mounts.includes(carrier)
+        ? this.ward
+        : (carrier.ward ?? null);
     if (this.familiars.unwritten) this.familiars.suppose(senses.haunts?.() ?? []);
     if (this.regular.unwritten) {
       const scan = this.found.get('roams');

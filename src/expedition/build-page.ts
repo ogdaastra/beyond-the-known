@@ -23,6 +23,7 @@ const useful = new Set<ModuleDefinition['shape']>([
   'galley',
   'lab',
   'chart',
+  'nest',
   'plug',
 ]);
 const shelfKinds: readonly [ShelfSign, string, (module: ModuleDefinition) => boolean][] = [

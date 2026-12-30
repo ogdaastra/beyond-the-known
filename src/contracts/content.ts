@@ -339,6 +339,8 @@ export const creatureHabitSchema = z.enum([
   'empties_rooms',
   /** Rooted on old bones, with a light of its own. Draws in when it is touched. */
   'sits_on_bones',
+  /** Carries its young on its back for years. One that hatches in somebody's hands takes to them. */
+  'carries_its_young',
 ]);
 export type CreatureHabit = z.infer<typeof creatureHabitSchema>;
 

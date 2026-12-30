@@ -56,6 +56,15 @@ const spots: Readonly<Record<string, Spot>> = {
 /** Metres that somebody with crossed legs takes up to either side, and the least they put up with. */
 const [KNEES, SQUEEZED] = [0.45, 0.3];
 
+/** Whoever looks after what is kept warm in a bowl. */
+export interface NestKeeper {
+  /** What can be done with that bowl now, or null while nothing can. */
+  label(home: Home, piece: Piece): string | null;
+  use(home: Home, piece: Piece): void;
+  /** It is lifted out, by somebody who has hands of their own for that. */
+  lifts(home: Home, piece: Piece): boolean;
+}
+
 /** What the habitat system lends to the things inside. */
 export interface Household {
   notify(text: string): void;
@@ -73,6 +82,7 @@ export interface Household {
   menagerie(): Menagerie | null;
   /** The music that the player brought along, if there is anything to play it. */
   songs(): OwnSongs | null;
+  nests(): NestKeeper | null;
   startle(home: Home): void;
   /** Something looks different now. Draw it again, and write it down. */
   altered(home: Home): void;
@@ -124,6 +134,8 @@ export class HomeLife {
         return 'Warm your hands';
       case 'tape':
         return this.heard(name);
+      case 'nest':
+        return house.nests()?.label(home, piece) ?? null;
       case 'pot':
         if ((piece.style ?? 0) >= FLOWERS) return `${name} · in flower`;
         return house.left(home, piece) > 0 ? `${name} · growing` : 'Water the plant';
@@ -205,6 +217,9 @@ export class HomeLife {
         return true;
       case 'tape':
         this.listen(home, piece, at);
+        return true;
+      case 'nest':
+        house.nests()?.use(home, piece);
         return true;
       case 'pot':
         this.water(home, piece, at);

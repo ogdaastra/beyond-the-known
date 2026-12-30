@@ -26,8 +26,13 @@ function giant(way: (t: number) => Vec3) {
   return { mount, state };
 }
 
-function dive(way: (t: number) => Vec3 = () => [0, 0, 0], options: Partial<HitchOptions> = {}) {
+function dive(
+  way: (t: number) => Vec3 = () => [0, 0, 0],
+  options: Partial<HitchOptions> = {},
+  rein?: Mount['rein'],
+) {
   const { mount, state } = giant(way);
+  if (rein) Object.assign(mount, { rein });
   const camera = new PerspectiveCamera();
   camera.position.set(0.3, 2.4, 0);
   camera.rotation.set(-1.2, Math.PI, 0, 'YXZ');
@@ -119,6 +124,32 @@ describe('holding on to a giant', () => {
     far.step(DT);
     far.emit('interaction:performed', { verb: 'cling' });
     expect([hitch.on, far.hitch.on]).toEqual([false, false]);
+  });
+
+  it('lets them say where to, on one that listens, and only lets go when they mean it', () => {
+    const asked: { look: Vec3; ahead: number; left: number }[] = [];
+    const { hitch, look, step, grab, amounts, pressed } = dive(undefined, {}, (_e, to, a, l) => {
+      asked.push({ look: [...to], ahead: a, left: l });
+    });
+    grab();
+    expect(hitch.holds?.kind).toBe('test_giant');
+    look.pitch = 0;
+    amounts['move_forward'] = 1;
+    amounts['move_left'] = 0.5;
+    step(0.5);
+    const last = asked.at(-1);
+    expect(last?.ahead).toBeGreaterThan(0.8);
+    expect(last?.left).toBeGreaterThan(0.4);
+    expect(last?.look[2]).toBeGreaterThan(0.9);
+    // Up and down are ways to go there, and not ways off it.
+    amounts['swim_up'] = 1;
+    pressed.add('swim_up');
+    step(0.5);
+    expect(asked.at(-1)?.look[1]).toBeGreaterThan(0.2);
+    expect(hitch.carrier).not.toBeNull();
+    pressed.add('interact');
+    step(0.5);
+    expect(hitch.holds).toBeNull();
   });
 
   it('carries them along, with their hands where they took hold', () => {

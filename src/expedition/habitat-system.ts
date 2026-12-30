@@ -44,7 +44,7 @@ import { panesOf } from './home-panes';
 import { doorHold, holdOf, placeOf, type Hold } from './home-grasps';
 import type { OwnSongs } from './own-songs';
 import { breathSeconds } from './held-breath';
-import { HomeLife, restMinutes, type Spot } from './home-life';
+import { HomeLife, restMinutes, type NestKeeper, type Spot } from './home-life';
 import type { Chair } from './seat';
 import { berthKey, HOME_LIMIT, type Home, type Piece, type Pose } from './habitats';
 import type { Maker, OpenBench } from './bench-menu';
@@ -171,6 +171,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
   chimes: { swing(piece: Piece): Swinging | null; brush(piece: Piece): void } | null = null;
   /** The music that the player brought along. */
   songs: OwnSongs | null = null;
+  /** Whoever looks after what lies in the warm nests. */
+  nests: NestKeeper | null = null;
   /** How somebody sits down. */
   seat: { take(chair: Chair): boolean } | null = null;
   /** How somebody rinses their suit with the hand shower in an airlock. */
@@ -247,6 +249,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       },
       menagerie: () => this.paint.menagerie,
       songs: () => this.songs,
+      nests: () => this.nests,
       startle: (home) => {
         this.standing.get(home)?.view.startle();
       },
@@ -1170,6 +1173,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const local = (point: Vec3): Vec3 => new Vector3(...point).applyMatrix4(back).toArray();
     const [at, from] = [local(spot), local(eye)];
     const { shape } = habitats.module(piece.module);
+    if (shape === 'nest' && this.nests?.lifts(home, piece)) return null;
     const lock = locks.get(piece.id);
     const door = habitats.shape(piece).door;
     if (side && lock && door) return this.held(place, () => doorHold(door[side], lock[side], from));

@@ -19,6 +19,7 @@ import {
   type GameEventMap,
   type GameServices,
   type GameSystem,
+  type InteractionVerb,
   type Mount,
   type AudioCueId,
   type LargeBody,
@@ -91,6 +92,7 @@ import {
 import { IndexedDBStore } from './persistence/slot-store';
 import { Stoop } from './player/stoop';
 import { Fingertrap } from './player/fingertrap';
+import { Cradle } from './player/cradle';
 import { Hitch } from './player/hitch';
 import { RidersAir } from './riders-air';
 import { SelfLikeness } from './player/figure/likeness';
@@ -104,6 +106,7 @@ import { HandPrints } from './world/handprints';
 import { BrowserInput, FirstPersonController, KeepStill } from './player';
 import { LAND } from './player/player-save';
 import { InteractionSystem, ScannerSystem } from './gameplay';
+import type { PromptLabel } from './gameplay/interaction-system';
 import { beatSource } from './gameplay/beat-source';
 import { createInteractionPrompt } from './ui/interaction-prompt';
 import { createHeightFieldPhysicsStub, createPhysicsSystem, createRapierPhysics } from './physics';
@@ -187,6 +190,9 @@ import { HandTools } from './expedition/hand-tools';
 import { ToolCell } from './expedition/tool-cell';
 import { LabPage } from './expedition/home-benches';
 import type { Home } from './expedition/habitats';
+import { nursery, warmNests } from './expedition/warm-nests';
+import { BORN } from './wildlife/birth';
+import { RaiseLife } from './wildlife/raise-life';
 import { Breakers } from './expedition/breakers';
 import { Horizons, type Shipyard } from './expedition/horizons';
 import { Waking } from './expedition/waking';
@@ -357,6 +363,7 @@ declare global {
       handPrints?: HandPrints;
       openLife?: OpenLife;
       giantLife?: GiantLife;
+      raiseLife?: RaiseLife;
       dealings?: Dealings;
       windowLife?: WindowLife;
       fretLife?: FretLife;
@@ -719,6 +726,16 @@ async function boot(launch: Launch | null): Promise<void> {
       unhand();
     },
   );
+  /** One animal that they raise, and the hands that they hold it in while it is small. */
+  let raised: RaiseLife | undefined;
+  let cradle: Cradle | undefined;
+  const lap = new KeepStill(
+    () => !!raised?.held,
+    () => raised?.putBack(),
+    undefined,
+    BORN + 4,
+    'keep-still-for-it',
+  );
   let trap: Fingertrap | undefined;
   let stoop: Stoop | undefined;
   let suits: SuitWear | undefined;
@@ -738,7 +755,12 @@ async function boot(launch: Launch | null): Promise<void> {
   const interaction = new InteractionSystem(
     undefined,
     () =>
-      builder?.active || !!stroked() || calm.amount > 0.5 || trapped() || waking?.down || eyes?.dark
+      builder?.active ||
+      !!stroked() ||
+      Math.max(calm.amount, lap.amount) > 0.5 ||
+      trapped() ||
+      waking?.down ||
+      eyes?.dark
         ? true
         : // Nothing is scanned from a vehicle without a scanner of its own, and so not from a chair
           // aboard one either.
@@ -839,7 +861,7 @@ async function boot(launch: Launch | null): Promise<void> {
           ...(skimmer && {
             drive: () => (hands?.masking || hands?.atWork || hitch?.on ? null : skimmer.hand()),
           }),
-          still: () => Math.max(calm.amount, trap?.hold ?? 0),
+          still: () => Math.max(calm.amount, lap.amount, trap?.hold ?? 0),
           burden: () => hands?.burden ?? 1,
           trodden: () => paths?.pace ?? 1,
           laden: () => !!hands && (hands.motion.load > 0.3 || hands.atWork || hands.masking),
@@ -2310,7 +2332,7 @@ async function boot(launch: Launch | null): Promise<void> {
               },
             }
           : null,
-      clings: () => hitch ?? null,
+      clings: () => (cradle?.rests ? cradle : hitch) ?? null,
       sun: () => (sky ? { way: sky.sun, glare: lids?.dazzled ?? 0 } : null),
       stowaway: () => vehicles?.stowaway ?? null,
       hulls: (from, way, metres) => vehicles?.felt(from, way, metres) ?? null,
@@ -2361,7 +2383,7 @@ async function boot(launch: Launch | null): Promise<void> {
       () =>
         (settings.values.headMotion / 100) *
         (1 - (maker?.near ?? 0)) *
-        (1 - Math.max(calm.amount, trap?.hold ?? 0, hitch?.given ?? 0)),
+        (1 - Math.max(calm.amount, lap.amount, trap?.hold ?? 0, hitch?.given ?? 0)),
       regard.glance,
     );
     const hearing = new Ears(audio, housed, () =>
@@ -2411,6 +2433,7 @@ async function boot(launch: Launch | null): Promise<void> {
       feeling.shock(what, strength);
       closeCalls.shock(what);
       if (what === 'blow') calm.end();
+      if (what === 'blow') lap.end();
       if (what === 'blow') hitch?.release();
       if (what === 'blow') hearing.struck(strength);
       if (what === 'blow') chest?.lose();
@@ -2688,15 +2711,15 @@ async function boot(launch: Launch | null): Promise<void> {
     });
     /** An animal that something can be done with, and that can be scanned while they are at it. */
     const offered = (
-      verb: 'pet' | 'cling',
-      text: string,
+      verb: InteractionVerb,
+      words: string | (() => PromptLabel),
       id: EntityId,
       find: DiscoveryId | null | undefined,
       site: Parameters<typeof interaction.register>[2],
     ) => {
       const offScan = find ? scanner.register(id, find) : undefined;
       const offFocus = interaction.register(id, verb, site, () => ({
-        text,
+        ...(typeof words === 'string' ? { text: words } : words()),
         name: find && discovery.isRecorded(find) ? content.discovery(find)?.title : undefined,
         scan: find && !discovery.isRecorded(find) ? 'Scan' : undefined,
       }));
@@ -2746,13 +2769,59 @@ async function boot(launch: Launch | null): Promise<void> {
         ),
       );
     }
+    if (kit && habitats) {
+      const rooms = habitats;
+      const goods = kit;
+      cradle = new Cradle({
+        camera: () => render.camera,
+        elapsed: () => clock.elapsed,
+        turn: (yaw, pitch) => {
+          player.turn(yaw, pitch);
+        },
+        still: senses.still,
+      });
+      const lit = (home: Home) => rooms.lit(home);
+      raised = new RaiseLife(
+        {
+          ...{ watch, still: senses.still, lap: cradle, pack: nursery(goods) },
+          offer: (id, verb, find, site, words) => offered(verb, () => words(), id, find, site),
+          place: () =>
+            rooms.here()
+              ? 'home'
+              : vehicles?.piloted || cabs?.aboard
+                ? 'craft'
+                : player.movementMode === 'swimming' || player.movementMode === 'diving'
+                  ? 'sea'
+                  : 'land',
+          bowls: () => warmNests(goods, lit),
+          holding: () => hitch?.holds ?? null,
+          notify: (text) => {
+            bus.emit('ui:notification', { kind: 'system', text });
+          },
+          relabel: () => {
+            interaction.relabel();
+          },
+        },
+        sea,
+      );
+      persistence.register(raised.record.saveProvider());
+      const one = raised;
+      rooms.nests = {
+        label: (home, piece) => one.label(home.id, piece.id, lit(home) && !home.rationed),
+        use: (home, piece) => {
+          one.use(home.id, piece.id);
+        },
+        lifts: (home, piece) => one.lifts(home.id, piece.id),
+      };
+    }
     const giants = new GiantLife(senses, sea);
     const slopes = new SlopeLife(senses, sea);
     const depths = soundingLife(senses, sea.sea);
     let all: readonly Mount[] | undefined;
     let parts: readonly LargeBody[] | undefined;
     let eldest: readonly LargeBody[] = [];
-    const mounts = () => (all ??= [...sea.mounts, ...giants.mounts, ...depths.mounts]);
+    const mounts = () =>
+      (all ??= [...sea.mounts, ...giants.mounts, ...depths.mounts, ...(raised?.mounts ?? [])]);
     carriers = mounts;
     bodies = () => (parts ??= [...sea.bodies, ...giants.bodies, ...depths.bodies, ...eldest]);
     ridersAir = new RidersAir(mounts, senses.still);
@@ -2762,6 +2831,7 @@ async function boot(launch: Launch | null): Promise<void> {
       busy: () =>
         !!builder?.active ||
         !!stroked() ||
+        !!raised?.held ||
         trapped() ||
         !!hands?.atWork ||
         !!hands?.masking ||
@@ -2789,7 +2859,7 @@ async function boot(launch: Launch | null): Promise<void> {
         player.fling(velocity);
       },
     });
-    stroked = () => openLife.palm ?? standingSea?.palm ?? vehicles?.palm ?? null;
+    stroked = () => openLife.palm ?? raised?.palm ?? standingSea?.palm ?? vehicles?.palm ?? null;
     const nights = new NightLife(senses, sea);
     followed = nights.whereabouts;
     const searcher = new SearcherLife(
@@ -2830,6 +2900,7 @@ async function boot(launch: Launch | null): Promise<void> {
     const riders = new WingLife({ watch, escorted: () => vehicles?.escorted() ?? null }, sea.sea);
     unhand = () => {
       openLife.letGo();
+      raised?.letGo();
       vehicles?.letGo();
     };
     const peepers =
@@ -2845,6 +2916,7 @@ async function boot(launch: Launch | null): Promise<void> {
       );
     systems.push(
       calm,
+      lap,
       scanner,
       veils,
       ...(kit
@@ -2857,6 +2929,7 @@ async function boot(launch: Launch | null): Promise<void> {
       depths,
       openLife,
       hitch,
+      ...(raised ? [raised] : []),
       ridersAir,
       tenants,
       giants,
@@ -3317,6 +3390,7 @@ async function startScene(
     const farLife = systems.find((system) => system instanceof FarLife);
     const deepLife = systems.find((system) => system instanceof DeepLife);
     const openLife = systems.find((system) => system instanceof OpenLife);
+    const raiseLife = systems.find((system) => system instanceof RaiseLife);
     const giantLife = systems.find((system) => system instanceof GiantLife);
     const dealings = systems.find((system) => system instanceof Dealings);
     const windowLife = systems.find((system) => system instanceof WindowLife);
@@ -3360,6 +3434,7 @@ async function startScene(
       ...(deepLife && { deepLife }),
       ...(openLife && { openLife }),
       ...(giantLife && { giantLife }),
+      ...(raiseLife && { raiseLife }),
       ...(hitch && { hitch }),
       ...(suits && { suits }),
       ...(handPrints && { handPrints }),

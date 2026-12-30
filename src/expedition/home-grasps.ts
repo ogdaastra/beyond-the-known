@@ -85,6 +85,13 @@ const holds: Readonly<Record<string, (spot: Vec3, eye: Vec3, busy: boolean) => H
     const to: Vec3 = [(0.09 * x) / far, 0.31, (0.09 * z) / far];
     return { way: 'pinch', to, out: [(0.5 * x) / far, 1, (0.5 * z) / far], holds: 0.4 };
   },
+  // A palm on whatever lies in it, or two hands' work that begins there.
+  nest: (_spot, [x, , z]) => {
+    const far = Math.hypot(x, z) || 1;
+    const out: Vec3 = [(0.62 * x) / far, 0.78, (0.62 * z) / far];
+    const to: Vec3 = [(0.082 * x) / far, 0.985, (0.082 * z) / far];
+    return { way: 'lay', holds: 1.2, to, out, up: [-x, 0.5 * far, -z] };
+  },
   planter: (spot, eye) =>
     plucks(
       [-0.5, -0.2, 0.2, 0.5].map((z): Vec3 => [0.05, 0.82, z]),

@@ -27,6 +27,8 @@ const CLOSE = 24;
 /** Metres that their eyes are behind their hands, and off its skin. */
 const BEHIND = 0.52;
 const HIGH = 0.48;
+/** The same on one that goes where they look: flat over its neck, with their hands in sight. */
+const [BEHIND_IT, HIGH_ON_IT] = [0.68, 0.33] as const;
 /** Metres from the middle to each hand, and how far the right one is ahead of the left. */
 const APART = 0.2;
 const AHEAD = 0.05;
@@ -96,8 +98,15 @@ const grip = (): Grip => ({
   ...{ on: spot(), was: spot(), bends: [0, 0, 0, 0] },
 });
 
+/** What lets go of one that goes its own way, and of one that goes theirs. */
+const loose = ['interact', 'swim_up', 'jump'] as const;
+const steering = ['interact'] as const;
+
 const SIDES = [-1, 1] as const;
 const UP = new Vector3(0, 1, 0);
+const AHEAD_OF_IT = new Vector3(0, 0, 1);
+/** How much of its lean goes into the view of somebody who steers it. */
+const LEANS = 0.55;
 const LEVEL = new Quaternion();
 const NOWHERE = 1e6;
 /** Metres from the middle of a palm to each fingertip, along the hand and towards the thumb. */
@@ -186,6 +195,10 @@ export class Hitch implements GameSystem {
   get given(): number {
     if (this.phase === 'reaches') return smooth(this.lunge.value);
     return this.on ? 1 : smooth(this.loosens);
+  }
+  /** The one that they have hold of, or are on their way to. */
+  get holds(): Mount | null {
+    return this.on ? this.mount : null;
   }
   /** The one that carries them. */
   get carrier(): Mount | null {
@@ -381,9 +394,10 @@ export class Hitch implements GameSystem {
     const { mount, chest, lies, body, x, z } = this;
     if (!mount) return into;
     const at: [number, number, number] = [0, 0, 0];
-    mount.place(x, this.high, z - BEHIND, at);
+    const [behind, high] = mount.rein ? [BEHIND_IT, HIGH_ON_IT] : [BEHIND, HIGH];
+    mount.place(x, this.high, z - behind, at);
     chest.off.copy(lies).applyQuaternion(body);
-    return into.fromArray(at).addScaledVector(chest.off, HIGH);
+    return into.fromArray(at).addScaledVector(chest.off, high);
   }
 
   /** How they lie there: on the skin under their chest, but not in every hollow of it. */
@@ -444,18 +458,36 @@ export class Hitch implements GameSystem {
     }
   }
 
+  /** How far they lean ahead, and to the left. */
+  private leans(input: HitchServices['input']): readonly [ahead: number, left: number] {
+    const ahead = input.amount('move_forward') - input.amount('move_back');
+    const left = input.amount('move_left') - input.amount('move_right');
+    const long = hypot(ahead, left);
+    if (long < DEAD) return [0, 0];
+    return long > 1 ? [ahead / long, left / long] : [ahead, left];
+  }
+
+  /** One that knows them takes them where they look. */
+  private guide(dt: number, input: HitchServices['input']): void {
+    const { mount, look, eye, angles, seen, x, z } = this;
+    if (!mount?.rein) return;
+    look.set(0, 0, -1).applyEuler(angles.set(seen.pitch, seen.yaw, 0));
+    look.y += 0.7 * (input.amount('swim_up') - input.amount('swim_down'));
+    look.normalize();
+    const [ahead, left] = this.leans(input);
+    mount.rein(eye.toArray(), look.toArray(), ahead, left, dt);
+    // It has grown under them, or they came down on it too far to one side.
+    const { fore, aft, wide } = mount.back;
+    this.x = clamp(x - x * ease(dt, 1.2), -wide, wide);
+    this.z = clamp(z, aft, fore);
+    this.regrip();
+  }
+
   /** Hand over hand along its back. */
   private crawl(dt: number, input: HitchServices['input']): void {
-    const { mount, back, going, options } = this;
+    const { mount, back, going } = this;
     if (!mount || !back) return;
-    let ahead = input.amount('move_forward') - input.amount('move_back');
-    let left = input.amount('move_left') - input.amount('move_right');
-    const long = hypot(ahead, left);
-    if (long < DEAD) ahead = left = 0;
-    else if (long > 1) {
-      ahead /= long;
-      left /= long;
-    }
+    const [ahead, left] = this.leans(input);
     // The way that they look, on it.
     const to = turnTo(this.heading, this.yaw + Math.PI);
     const x = left * cos(to) + ahead * sin(to);
@@ -475,6 +507,10 @@ export class Hitch implements GameSystem {
     if (free(0, dz)) this.z += dz;
     else going.z = 0;
     // One hand after the other, and never both at once.
+    this.regrip();
+  }
+  private regrip(): void {
+    const { options } = this;
     const needed = options.needed();
     const [a, b] = this.grips;
     if (a.t < 1 || b.t < 1) return;
@@ -526,8 +562,11 @@ export class Hitch implements GameSystem {
     let leaves = false;
     const share = this.phase === 'reaches' ? this.reach(dt) : 1;
     if (this.phase === 'rides') {
-      this.crawl(dt, input);
-      leaves = (['interact', 'swim_up', 'jump'] as const).some((key) => input.wasPressed(key));
+      if (mount.rein) this.guide(dt, input);
+      else this.crawl(dt, input);
+      // On one that they steer, the key to go up is for that.
+      const keys = mount.rein ? steering : loose;
+      leaves = keys.some((key) => input.wasPressed(key));
     } else if (this.phase === 'slides') ends ||= this.slide(dt);
     this.settle(ease(dt, 7));
     this.face(dt, share);
@@ -594,15 +633,22 @@ export class Hitch implements GameSystem {
     if (look.y > 0.5) {
       look.set(0, 0, 1).applyQuaternion(body);
       const off = turnTo(this.heading, atan2(look.x, look.z));
-      const by = clamp(off, -0.6 * dt - abs(off) * ease(dt, 3), 0.6 * dt + abs(off) * ease(dt, 3));
+      const most = this.mount?.rein ? Infinity : 0.6 * dt + abs(off) * ease(dt, 3);
+      const by = clamp(off, -most, most);
       this.heading += by;
-      if (this.phase !== 'reaches') this.nod(by, 0);
+      // Whoever steers has a view of their own, and it follows that.
+      if (this.phase !== 'reaches' && !this.mount?.rein) this.nod(by, 0);
     }
     spin.setFromAxisAngle(UP, this.heading);
     turned.copy(spin).invert().multiply(body);
     const angle = 2 * Math.acos(min(1, abs(turned.w)));
     const much = options.still() ? 0 : mix(0.3 * options.share(), 1, ramp(angle, 0.5, 1.15));
-    tilt.copy(LEVEL).slerp(turned, much * smooth(share));
+    if (this.mount?.rein) {
+      // They look where they want it to go, so only its leaning over in a turn is news to them.
+      const leans = Math.asin(clamp(look.set(1, 0, 0).applyQuaternion(body).y, -1, 1));
+      const felt = options.still() ? 0 : LEANS * options.share() * smooth(share);
+      tilt.setFromAxisAngle(AHEAD_OF_IT, felt * leans);
+    } else tilt.copy(LEVEL).slerp(turned, much * smooth(share));
     // From its heading to the world and back.
     turned.copy(spin).multiply(tilt).multiply(spin.invert());
     const { camera } = services.render;

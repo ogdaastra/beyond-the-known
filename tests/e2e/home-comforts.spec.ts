@@ -20,6 +20,7 @@ test('a home has something to find out, something to look at, and somewhere to s
     pack: [
       { item: 'itm_shell_chalk', count: 9 },
       { item: 'itm_glow_gel', count: 5 },
+      { item: 'itm_brood_egg', count: 1 },
     ],
     handled: ['itm_shell_chalk', 'itm_glow_gel'],
     habitats: [
@@ -31,6 +32,7 @@ test('a home has something to find out, something to look at, and somewhere to s
           piece(3, 'hab_window', { z: -4, turn: 1 }),
           piece(4, 'hab_lab', { host: 1, bay: 0 }),
           piece(5, 'hab_holo', { host: 1, x: -0.9, z: 0.9 }),
+          piece(6, 'hab_nest', { host: 1, x: -0.9, z: -1.2 }),
         ],
       },
     ],
@@ -56,6 +58,12 @@ test('a home has something to find out, something to look at, and somewhere to s
   // With nothing scanned yet, the table says what it is waiting for.
   await face(page, at(0.6, 0.1, -0.4), at(-0.9, 0.5, 0.9));
   await expect(prompt(page)).toContainText('scan an animal first');
+
+  // A warm bowl, for something that has to be kept warm.
+  await face(page, at(0, 0.1, -0.2), at(-0.9, 0.75, -1.2));
+  await expect(prompt(page)).toContainText('Put the egg in');
+  await page.keyboard.press('e');
+  await expect(prompt(page)).toContainText('Lay a hand on the egg');
 
   // Every switch by a door turns down the lights of the whole home.
   const lights = () =>
