@@ -176,8 +176,16 @@ export class Piggyback {
   }
 
   /** It holds still for a hand, with its brow `far` metres from their eyes. */
-  offers(far: number): boolean {
-    return ASKABLE.has(this.mood) && far < IN_REACH;
+  offers(far: number, eye: Vec3): boolean {
+    if (!ASKABLE.has(this.mood) || far >= IN_REACH) return false;
+    // Nobody says goodbye to its tail.
+    return this.mood !== 'torn' || this.faces(eye) > 0.55;
+  }
+  /** From 1, for somebody straight ahead of it, to -1. */
+  private faces(at: Vec3): number {
+    const { nose: n, position: p } = this.rover;
+    const off = max(1e-3, apart(at, p));
+    return AXES.reduce<number>((sum, k) => sum + (n[k] * (at[k] - p[k])) / off, 0);
   }
 
   pet(): boolean {
@@ -617,13 +625,13 @@ export class Piggyback {
         const sky = p[1] > -17 && out > 12 + long && this.asked >= 1 && this.lies <= 0;
         if (this.flies) this.jumps = 0;
         else if (this.jumps > 0 && sky) {
-          // Once more, so that they see it.
+          // Once more, so that they see it. It has to be fast before it goes up.
           const [dx, dz] = [to[0] - p[0], to[2] - p[2]];
           const flat = max(1, hypot(dx, dz));
-          goal[0] = p[0] + (dx / flat) * 5;
-          goal[1] = 5;
-          goal[2] = p[2] + (dz / flat) * 5;
-          [pace, grip] = [9.5, 2.2];
+          const climb = rover.speed > 7.2 || p[1] < -9 ? 0.72 : p[1] > -5 ? -0.35 : 0;
+          const level = Math.sqrt(1 - climb * climb) / flat;
+          this.steer(sea, dt, eye, [dx * level, climb, dz * level], 1, 0);
+          return;
         }
         if (this.lies > 0) {
           this.lies -= dt;

@@ -753,7 +753,7 @@ export class RaiseLife implements GameSystem {
       const along = AXES.reduce<number>((sum, k) => sum + (brow[k] - eye[k]) * gaze[k], 0);
       const beside = Math.sqrt(max(0, far * far - along * along));
       const looked = along > 0 && beside < 0.24 + 0.42 * one.grown;
-      const reachable = free && looked && one.offers(far - 0.35 * one.grown);
+      const reachable = free && looked && one.offers(far - 0.35 * one.grown, eye);
       if (reachable && !this.asking) {
         this.asking = one;
         const eats = one === own && one.hungry && one.mood !== 'torn' && senses.pack.food();
@@ -992,9 +992,9 @@ export class RaiseLife implements GameSystem {
         ...{ ripe: 0.12, low: wild[1] - 0.8 * TALL, tips: 0.12 + 0.03 * wakes },
         through: max(0.3 + 0.3 * sea.dark, lit(sea.lamps, wild)),
       });
-      const glow = (0.07 + 0.12 * sea.dark) * (0.35 + beat);
-      if (far < 34) sea.halo([wild[0], wild[1] + 0.05, wild[2]], 0.95, glow, 'amber');
-      if (strikes && far < 9) this.cue('egg_beat', wild, 90);
+      const glow = (0.24 + 0.34 * sea.dark) * (0.3 + beat);
+      if (far < 40) sea.halo([wild[0], wild[1] + 0.22, wild[2]], 1 + 0.035 * far, glow, 'amber');
+      if (strikes && far < 15) this.cue('egg_beat', wild, 90);
     }
     const { shell } = this;
     if (shell) {
@@ -1062,7 +1062,7 @@ export class RaiseLife implements GameSystem {
   private passenger(on: Pick<Piggyback, 'rover' | 'mien' | 'light'>, seed: number): void {
     const { rover } = on;
     const { nose: n, position: p, roll } = rover;
-    const high = 0.62;
+    const high = 0.5;
     const back = 0.95;
     const flat = max(1e-3, hypot(n[0], n[2]));
     const [ux, uy, uz] = [(-n[0] * n[1]) / flat, flat, (-n[2] * n[1]) / flat];

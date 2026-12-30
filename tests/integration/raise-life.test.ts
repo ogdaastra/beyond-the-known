@@ -295,7 +295,12 @@ it('goes to its own kind if it is told that it may, and comes by later', async (
   expect(life.own).toBeNull();
   expect(life.record.young).toBeNull();
   expect(life.record.free).toHaveLength(1);
-  run(90);
+  let highest = -Infinity;
+  run(90, () => {
+    highest = Math.max(highest, life.leaver?.rover.position[1] ?? -Infinity);
+  });
+  // Once out of the water, for whoever looks after it.
+  expect(highest).toBeGreaterThan(0.4);
   expect(life.leaver).toBeNull();
   expect(life.kin).toBeNull();
 
