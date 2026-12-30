@@ -22,6 +22,7 @@ export type SaveSectionKey =
   | 'survival'
   | 'music'
   | 'outing'
+  | 'first_breath'
   | 'first_controls'
   | 'lines'
   | 'bellows'

@@ -3,7 +3,7 @@
     "schemaVersion": 1,
     "id": "exp_lighter_load",
     "name": "A lighter load",
-    "description": "Tie a thread that wants to rise to a rope that never lets go. Then hang something heavy from it.",
+    "description": "Tie a thread that rises to a rope that won't give, and hang something heavy off it.",
     "needs": [
       {
         "item": "itm_tether_silk",
@@ -16,7 +16,7 @@
     ],
     "seconds": 480,
     "power": 16,
-    "result": "The weight hangs level with your hand, and stays there. You could carry a good deal like that.",
+    "result": "The weight hangs level with your hand and stays there. You could carry a fair bit like that.",
     "gives": "You know how to make a kitestring frame.",
     "effects": {},
     "teaches": ["rcp_silk_frame"]
@@ -24,8 +24,8 @@
   {
     "schemaVersion": 1,
     "id": "exp_same_air_twice",
-    "name": "The same air twice",
-    "description": "Breathe into a skin that leaks nothing, and seal it with wax. See how long the breath stays good.",
+    "name": "Reusing air",
+    "description": "Breathe into an airtight skin and seal it with wax. Try the same air again later.",
     "needs": [
       {
         "item": "itm_bladder_skin",
@@ -38,7 +38,7 @@
     ],
     "seconds": 540,
     "power": 18,
-    "result": "It was still good in the evening. The wax takes up what is stale.",
+    "result": "Still good in the evening. The wax takes up whatever is stale.",
     "gives": "You know how to make a long breather.",
     "effects": {},
     "teaches": ["rcp_long_breather"]
@@ -46,8 +46,8 @@
   {
     "schemaVersion": 1,
     "id": "exp_one_way_through",
-    "name": "One way through",
-    "description": "Stretch lace over silk in running water. Turn it round, and measure the pull again.",
+    "name": "Lace in a current",
+    "description": "Stretch lace over silk in running water. Measure the pull, turn it round and measure again.",
     "needs": [
       {
         "item": "itm_sand_lace",
@@ -68,8 +68,8 @@
   {
     "schemaVersion": 1,
     "id": "exp_quiet_motor",
-    "name": "A motor that waits",
-    "description": "Set a pearl turning on a bed of the heaviest sand in the sea. Then take your hand away.",
+    "name": "Low friction",
+    "description": "Set a pearl spinning on a bed of very heavy sand and see how long it goes.",
     "needs": [
       {
         "item": "itm_slow_pearl",
@@ -82,7 +82,7 @@
     ],
     "seconds": 600,
     "power": 20,
-    "result": "It is still turning after supper.",
+    "result": "It's still turning after supper.",
     "gives": "You know how to make a pearl skimmer.",
     "effects": {},
     "teaches": ["rcp_pearl_skimmer"]
@@ -90,8 +90,8 @@
   {
     "schemaVersion": 1,
     "id": "exp_red_edge",
-    "name": "The red edge",
-    "description": "Garnet will cut most things. Find out what will hold garnet.",
+    "name": "Garnet and gum",
+    "description": "Garnet cuts most things. The trouble is finding something that will hold it.",
     "needs": [
       {
         "item": "itm_winnowed_garnet",
@@ -113,8 +113,8 @@
     "schemaVersion": 1,
     "id": "exp_sleeping_charge",
     "deprecated": true,
-    "name": "Sleeping charge",
-    "description": "Pack a pearl in petals of salt, and give it more charge than it should be able to take.",
+    "name": "Overcharging",
+    "description": "Pack a pearl in salt and give it more charge than it should be able to take.",
     "needs": [
       {
         "item": "itm_slow_pearl",
@@ -127,7 +127,7 @@
     ],
     "seconds": 660,
     "power": 22,
-    "result": "It took all of it, and went a little brighter. It gives it back just as easily.",
+    "result": "It took the lot and went a bit brighter. It gives it back just as easily.",
     "gives": "You know how to make a pearl cell for the Manta and a pearl bank for the Navvy.",
     "effects": {},
     "teaches": ["rcp_pearl_cell", "rcp_pearl_bank"]
@@ -137,7 +137,7 @@
     "id": "exp_straight_water",
     "deprecated": true,
     "name": "Straight water",
-    "description": "A row of slantspars in a trough, with garnet dust to show where the water goes.",
+    "description": "A row of leaning crystals in a trough, with garnet dust to show where the water goes.",
     "needs": [
       {
         "item": "itm_leaning_spar",
@@ -150,7 +150,7 @@
     ],
     "seconds": 600,
     "power": 20,
-    "result": "It comes in turning, and goes out straight. A screw behind that would have half the work.",
+    "result": "The water goes in turning and comes out straight. A screw behind that would have half the work.",
     "gives": "You know how to make slant vanes for the Horizon.",
     "effects": {},
     "teaches": ["rcp_leaning_vanes"]

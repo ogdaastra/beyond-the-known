@@ -42,6 +42,8 @@ export interface Chest {
   pace(): number;
   /** From 0 to 1. */
   fear(): number;
+  /** What they held it for is over, so that whatever they let go of now comes out as relief. */
+  relieved?(): boolean;
 }
 
 /** How fast the air in their chest goes, where 1 is somebody calm who does not move. */
@@ -135,15 +137,31 @@ export class HeldBreath implements GameSystem {
 
   private letGo(): void {
     this.holding = false;
+    if (this.chest.relieved?.()) {
+      this.play('hold_relief');
+      this.say(false);
+      return;
+    }
     this.play('hold_out', 0.6 + 0.4 * this.used);
     this.say(false);
     // Bubbles again, and a little more of them than before.
     this.gasp = max(this.gasp, 0.35 * this.strain);
   }
 
+  /** They gasp for air, whether or not they still held it. Nobody is left to hear that. */
+  relieve(): void {
+    this.stuck = true;
+    if (this.holding) this.letGo();
+    else this.play('hold_relief');
+  }
+
   /** It is knocked out of them, or they cannot do it any longer. */
   lose(): void {
     if (!this.holding) return;
+    if (this.chest.relieved?.()) {
+      this.relieve();
+      return;
+    }
     this.holding = false;
     this.stuck = true;
     this.used = max(this.used, 0.85);

@@ -328,7 +328,9 @@ export const trail = (spacing: number): Frame => ({
     float skinLamps = smoothstep(0.13, 0.03, skinRow) + 0.22 * exp(-14.0 * skinRow * skinRow)
       + 0.7 * smoothstep(0.08, 0.02, skinRow2) + 0.12 * exp(-40.0 * skinRow2 * skinRow2)
       + 0.5 * step(0.72, skinPick) * step(skinPoint.y, -0.3) * smoothstep(0.09, 0.03, skinSpeck);
-    skinShine = skinLamps * smoothstep(0.7, 1.0, abs(skinPoint.x)) * skinDark * (0.16 + 1.9 * skinPass);
+    skinShine = skinLamps * smoothstep(0.7, 1.0, abs(skinPoint.x)) * max(0.0, skinDark) * (0.16 + 1.9 * skinPass);
+    // Below nothing it is only a shape: the haze lies over it, and no light comes back from it.
+    gl_FragColor.rgb *= 1.0 + min(0.0, skinDark);
   `,
   tone: /* glsl */ `
     // Up close: folds round the body, old scratches, and pale growth in patches.

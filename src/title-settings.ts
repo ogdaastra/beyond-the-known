@@ -1,4 +1,5 @@
 /** The settings over the title: the same page as in the game, with the sound that some of it tries out. */
+import { PerspectiveCamera } from 'three';
 import type { GameServices } from './contracts';
 import keys from '../assets/audio/story-keys.ogg?url';
 import texture from '../assets/audio/story-air.ogg?url';
@@ -45,14 +46,13 @@ export async function titleSettings(over: {
     }),
   );
   // There is no world yet. What asks for one here only wants to know that nothing is going on in it.
-  const nowhere = { x: 0, y: 0, z: 0, toArray: (at: number[]) => at.fill(0, 0, 3) };
   const services = {
     ...{ bus, clock, audio, input: settings.input },
     content: { region: () => undefined, puzzle: () => undefined },
     render: {
       quality: { preset: settings.values.preset },
       setQuality: () => undefined,
-      camera: { position: nowhere, updateProjectionMatrix: () => undefined },
+      camera: new PerspectiveCamera(),
     },
     physics: createHeightFieldPhysicsStub(),
     world: createTestWorld(),
@@ -60,7 +60,7 @@ export async function titleSettings(over: {
     persistence: { register: () => undefined },
   } as unknown as GameServices;
   const menu = createPauseMenu(root, settings, version, {
-    playOpening: () => undefined,
+    readRecorder: () => undefined,
     difficulty,
     mic,
   });

@@ -2,7 +2,7 @@
   "name": "beyond-the-known",
   "version": "0.0.1",
   "private": true,
-  "description": "Beyond the Known: a first-person, browser-based exploration game set on one handcrafted alien planet.",
+  "description": "Beyond the Known: a first-person, browser-based exploration game set on one alien planet.",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './play';
 import type { Vec3 } from '../../src/contracts';
-import { enterGame } from '../enter-game';
+import { enterGame, skipOpening } from '../enter-game';
 import {
   enter,
   face,
@@ -77,7 +77,7 @@ test('permanent death is asked for twice, and erases the save of whoever dies', 
   await expect(choice).toBeChecked();
   await click('New game');
   await click('Start with one life');
-  await click('Skip opening');
+  await skipOpening(page);
   await title.waitFor({ state: 'detached' });
 
   // A loaded save still has it, and the title says so. There is no copy to go back to.

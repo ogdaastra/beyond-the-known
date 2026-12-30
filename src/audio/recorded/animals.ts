@@ -86,7 +86,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     wet: true,
     late: true,
   }),
-  ...spoken('dark_groan', 'Something creaks, a long way down.', {
+  ...spoken('dark_groan', 'A creak, a long way down.', {
     takes: takes('animals/dark-groan', 3),
     gain: 0.36,
     carry: 60,
@@ -100,7 +100,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     wet: true,
     late: true,
   }),
-  ...spoken('dark_knock', 'Something knocks, far away, and stops.', {
+  ...spoken('dark_knock', 'Knocking, far away. It stops.', {
     takes: takes('animals/dark-knock', 3),
     gain: 0.495,
     carry: 60,
@@ -148,13 +148,13 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     late: true,
   }),
   // One blow of the heart in a chest as wide as a house. How often it comes says how large that is.
-  ...spoken('giant_heart', 'Something beats, slowly. It is the heart of something enormous.', {
+  ...spoken('giant_heart', 'A slow heartbeat. Whatever it belongs to is enormous.', {
     takes: takes('animals/giant-heart', 3),
     gain: 0.22,
     carry: 7,
     wet: true,
   }),
-  ...spoken('hoop_step', 'Something very heavy takes one step.', {
+  ...spoken('hoop_step', 'One very heavy step.', {
     takes: takes('animals/hoop-step', 3),
     gain: 0.231,
     carry: 45,
@@ -182,7 +182,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     wet: true,
     late: true,
   }),
-  ...spoken('under_breath', 'Something enormous breathes out.', {
+  ...spoken('under_breath', 'A huge breath out.', {
     takes: takes('animals/under-breath', 1),
     gain: 0.446,
     carry: 42,
@@ -297,7 +297,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     carry: 13,
     wet: true,
   }),
-  ...spoken('cinder_rush', 'Something heavy is running.', {
+  ...spoken('cinder_rush', 'Heavy feet, running.', {
     takes: takes('animals/cinder-rush', 2),
     gain: 0.339,
     carry: 13,
@@ -346,7 +346,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     carry: 14,
     wet: true,
   }),
-  ...spoken('hunter_rush', 'Something long cuts through the water.', {
+  ...spoken('hunter_rush', 'A long body cuts through the water.', {
     takes: takes('animals/hunter-rush', 2),
     gain: 0.25,
     carry: 8,
@@ -491,7 +491,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     carry: 7,
     wet: true,
   }),
-  ...spoken('burble_warble', 'Something small warbles, and comes closer.', {
+  ...spoken('burble_warble', 'A small warble, coming closer.', {
     takes: takes('animals/burble-warble', 3),
     gain: 0.22,
     carry: 7,
@@ -580,7 +580,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     ...{ takes: takes('animals/piggy-far', 2), gain: 0.4, carry: 46, vary: 0.04, wet: true },
     late: true,
   }),
-  ...spoken('egg_beat', 'Something beats, small and quick.', {
+  ...spoken('egg_beat', 'A beat, small and quick.', {
     ...{ takes: takes('animals/egg-beat', 2), gain: 0.34, carry: 7, vary: 0.03, wet: true },
   }),
   ...spoken('egg_knock', 'Something knocks. From the inside.', {
@@ -675,7 +675,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     carry: 3,
     wet: true,
   }),
-  ...spoken('sidler_ask', 'Something chirrups at the hull.', {
+  ...spoken('sidler_ask', 'A chirrup at the hull.', {
     takes: takes('animals/sidler-ask', 2),
     gain: 0.16,
     carry: 6,
@@ -695,7 +695,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     vary: 0.08,
     wet: true,
   }),
-  ...spoken('rasp_grate', 'Something grates on metal.', {
+  ...spoken('rasp_grate', 'Grating on metal.', {
     takes: takes('animals/rasp-grate', 3),
     gain: 0.22,
     carry: 7,
@@ -721,7 +721,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     wet: true,
     late: true,
   }),
-  ...spoken('sea_grunts', 'Something small grunts, among the rocks.', {
+  ...spoken('sea_grunts', 'Small grunts among the rocks.', {
     takes: takes('animals/sea-grunts', 5),
     gain: 0.12,
     carry: 14,
@@ -767,7 +767,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     carry: 26,
     late: true,
   }),
-  ...spoken('stilt_step', 'Something heavy steps slowly through wet sand.', {
+  ...spoken('stilt_step', 'Slow, heavy steps in wet sand.', {
     takes: takes('animals/stilt-step', 3),
     gain: 0.31,
     carry: 4,
@@ -808,7 +808,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     carry: 2.4,
     late: true,
   }),
-  ...spoken('strider_start', 'Something whistles, and runs.', {
+  ...spoken('strider_start', 'A whistle, then running.', {
     takes: takes('animals/strider-start', 2),
     gain: 0.22,
     carry: 7,
@@ -819,7 +819,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     carry: 8,
     vary: 0.08,
   }),
-  ...spoken('grazer_crop', 'Something large tears at the plants.', {
+  ...spoken('grazer_crop', 'Plants being torn up, in big mouthfuls.', {
     takes: takes('animals/grazer-crop', 3),
     gain: 0.16,
     carry: 6,
@@ -828,7 +828,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
   }),
   // The beat of the deep. It is said over and over, so only the answer and the echo have words.
   // What the giants sing. All of it is mixed so that together, from the same way off, it is one song.
-  ...spoken('song_deep', 'Something calls, a very long way down.', {
+  ...spoken('song_deep', 'A call, from a very long way down.', {
     takes: takes('animals/sounding-call', 1),
     gain: 0.285,
     carry: 60,
@@ -842,7 +842,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     wet: true,
     late: true,
   }),
-  ...spoken('song_bus', 'Something very long calls, low and slow.', {
+  ...spoken('song_bus', 'A long call, low and slow.', {
     takes: takes('animals/song-bus', 2),
     gain: 0.219,
     carry: 60,
@@ -934,7 +934,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     wet: true,
     late: true,
   }),
-  ...spoken('clearer_tug', 'Something is being torn loose, a little at a time.', {
+  ...spoken('clearer_tug', 'Tearing, a little at a time.', {
     takes: takes('animals/clearer-tug', 3),
     gain: 0.09,
     carry: 6,
@@ -969,7 +969,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     late: true,
   }),
   // What they call back to somebody who whistles. It is meant for whoever is a long way off.
-  ...spoken('burble_call', 'Something small warbles back.', {
+  ...spoken('burble_call', 'A small warble back.', {
     takes: takes('animals/burble-warble', 3),
     gain: 0.25,
     carry: 16,
@@ -1006,7 +1006,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     wet: true,
     late: true,
   }),
-  ...spoken('water_answer', 'Something hums back, low and even.', {
+  ...spoken('water_answer', 'A hum back, low and even.', {
     takes: takes('animals/water-hum', 1),
     gain: 0.9,
     carry: 18,
@@ -1060,7 +1060,7 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     vary: 0.02,
     wet: true,
   }),
-  ...spoken('copy_cutter', 'Something hisses and crackles, like metal being cut.', {
+  ...spoken('copy_cutter', 'Hissing and crackling, like metal being cut.', {
     takes: takes('animals/copy-cutter', 2),
     gain: 0.95,
     carry: 32,
