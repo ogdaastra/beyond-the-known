@@ -131,8 +131,10 @@ const FLEETING: readonly Rest[] = [
       ).every(({ color: { r, g, b } }) => r === 0 && g === 0 && b === 0),
   ),
 ];
+/** What the shader of a plant asks for, see `GROW_STILL` in the scenery. */
+const STILL = 'GROW_STILL';
 /** What the speed test can draw everything solid with instead of its own shader. */
-export type Paint = 'flat' | 'shortest' | 'fresh';
+export type Paint = 'flat' | 'shortest' | 'fresh' | 'still';
 const FLAT = `#version 300 es
 precision mediump float;
 out vec4 colour;
@@ -262,11 +264,15 @@ export function createStandIns(renderer: WebGLRenderer) {
     });
   }
 
+  /** Plants that no wind bends and nobody treads on. */
+  const stilled = (vertex: string) => vertex.replace(/^(#version.*\n)?/, `$1#define ${STILL}\n`);
+
   /** Have the driver build a program with another fragment shader than it has. */
-  function link(general: Program, fragment: string): WebGLProgram | null {
+  function link(general: Program, fragment: string, still = false): WebGLProgram | null {
     const raw = gl.createProgram();
+    const vertex = sourceOf(general.program, gl.VERTEX_SHADER);
     const sources = [
-      [gl.VERTEX_SHADER, sourceOf(general.program, gl.VERTEX_SHADER)],
+      [gl.VERTEX_SHADER, still ? stilled(vertex) : vertex],
       [gl.FRAGMENT_SHADER, fragment],
     ] as const;
     for (const [type, source] of sources) {
@@ -450,6 +456,17 @@ export function createStandIns(renderer: WebGLRenderer) {
           if (rest.holds(values, camera, fog)) fragment = rest.without(fragment) ?? fragment;
         const shortest = fragment === before ? null : link(general, fragment);
         if (shortest) building.push([general, 'shortest', shortest]);
+        if (sourceOf(general.program, gl.VERTEX_SHADER).includes(STILL)) {
+          const short = casts
+            .get(general)
+            ?.shorts.find(({ rests }) => rests.every((rest) => rest.holds(values, camera, fog)));
+          const still = link(
+            general,
+            sourceOf(short?.raw ?? general.program, gl.FRAGMENT_SHADER),
+            true,
+          );
+          if (still) building.push([general, 'still', still]);
+        }
       }
       const until = performance.now() + LONGEST;
       for (const [general, kind, raw] of building) {
