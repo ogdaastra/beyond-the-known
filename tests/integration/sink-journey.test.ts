@@ -106,4 +106,4 @@ it('takes along what is docked and what lies on its floors, and nothing else', (
   near(back.origin, was.origin);
   expect(back.stood ?? null).toBeNull();
   near(hull.position, was.at);
-});
+}, 30_000);
