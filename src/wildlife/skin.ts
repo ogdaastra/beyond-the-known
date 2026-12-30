@@ -5,7 +5,7 @@ import {
   type ColorRepresentation,
   type IUniform,
 } from 'three';
-import { WAITS } from '../rendering/warm';
+import { WAITS } from '../contracts';
 import { join, share } from './kinds';
 
 /** Colour and grain that no two square metres share. Works in the animal's own frame. */

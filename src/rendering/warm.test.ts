@@ -11,7 +11,8 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createArrivals, createDelivery, createHeadStart, prepare, WAITS, warmScene } from './warm';
+import { WAITS } from '../contracts';
+import { createArrivals, createDelivery, createHeadStart, prepare, warmScene } from './warm';
 
 function place() {
   const scene = new Scene();

@@ -12,10 +12,8 @@ import {
   type Object3D,
   type WebGLRenderer,
 } from 'three';
+import { WAITS } from '../contracts';
 import { picture } from './sea-view';
-
-/** On a material that shares its shader with others that are not there yet, for `createHeadStart`. */
-export const WAITS = 'waits';
 
 /**
  * While the land and all that lives there are being made, the driver has nothing to do, and it works
