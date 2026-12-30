@@ -1,6 +1,6 @@
 import { Group, Mesh, MeshBasicMaterial, PerspectiveCamera, type WebGLRenderer } from 'three';
 import { expect, it, vi } from 'vitest';
-import { createAudit, kindOf, type Change } from './audit';
+import { createAudit, isNamed, kindOf, type Change, type Lack } from './audit';
 
 const named = (name: string, transparent = false) => {
   const mesh = new Mesh(undefined, new MeshBasicMaterial({ transparent }));
@@ -29,10 +29,18 @@ it('draws without one thing after another, and then everything as before', async
   } as unknown as WebGLRenderer;
   const camera = new PerspectiveCamera();
   const changes: (Change | null)[] = [];
-  const audit = createAudit(renderer, camera, (change) => changes.push(change));
+  const lacks: (Lack | null)[] = [];
+  const audit = createAudit(
+    renderer,
+    camera,
+    (change) => changes.push(change),
+    (lack) => lacks.push(lack),
+  );
   const land = named('land-squares');
   const report = audit.start();
   const seen: boolean[] = [];
+  /** Whether land was there, for every frame that was drawn while something else took turns. */
+  const byTurns = new Map<Lack | null, boolean>();
   while (audit.running) {
     audit.before();
     drawn.mockClear();
@@ -44,8 +52,13 @@ it('draws without one thing after another, and then everything as before', async
       land,
       null as never,
     );
-    seen[changes.length - 1] = drawn.mock.calls.length > 0;
+    const shown = drawn.mock.calls.length > 0;
+    const lack = lacks.at(-1) ?? null;
+    // The last change is none at all: from then on one frame in two goes without something.
+    if (lack || byTurns.size) byTurns.set(lack, shown);
+    else seen[changes.length - 1] = shown;
     audit.after();
+    expect(lacks.at(-1)).toBeNull();
     audit.feed(1 / 20);
   }
   const without = changes.flatMap((change, i) => (change?.without?.includes('land') ? [i] : []));
@@ -54,8 +67,13 @@ it('draws without one thing after another, and then everything as before', async
     expect(shown).toBe(!without.includes(i));
   });
   expect(changes.at(-1)).toBeNull();
+  expect(byTurns.size).toBeGreaterThan(12);
+  for (const [lack, shown] of byTurns)
+    expect(shown).toBe(!(lack?.named && isNamed(land, lack.named)));
+  expect([...byTurns.values()].filter((shown) => !shown)).toHaveLength(1);
   const lines = (await report).split('\n');
-  expect(lines).toHaveLength(changes.length);
+  // A heading for each of the two tables, and nothing for the three changes without a row of their own.
+  expect(lines).toHaveLength(changes.length - 3 + 2 + byTurns.size - 1);
   expect(lines[1]).toMatch(/^everything +50\.0 +\? +\d+\.\d +3 +4$/);
   renderer.renderBufferDirect(
     camera,

@@ -142,6 +142,20 @@ const DAYLIGHT = [
   under(true),
   ...NO_LAMPS,
 ];
+/** The eye is in the sea as it nearly always is: one level, a lake above it, and no rain. */
+const OPEN_SEA: readonly Rest[] = [
+  uniform('seaCount', '2', (now) => now === 2),
+  uniform('pelt', '0.0'),
+  // No surface is lower than the eye, so all of them show it their underside.
+  text('if (gl_FrontFacing) {', 'if (false) {', ({ seaLevel, seaCount }, camera) => {
+    const levels = seaLevel?.value as ArrayLike<number> | undefined;
+    if (!levels) return false;
+    const height = camera.matrixWorld.elements[13];
+    for (let i = 0; i < (seaCount?.value as number); i++)
+      if ((levels[i] ?? 0) <= height) return false;
+    return true;
+  }),
+];
 const FEW = uniform('seaGlowCount', String(FEW_GLOWS), (now) => (now as number) <= FEW_GLOWS);
 
 const isSky = (fragment: string) => fragment.includes('bool underwater');
@@ -171,7 +185,7 @@ export const SETS: readonly {
   { rests: [...RESTS, ...DRY, ...FAIR, uniform('dark', '0.0')], suits: isSky },
   { rests: [...RESTS, ...DRY, ...FAIR], suits: isSky },
   { rests: [...RESTS, ...DRY], suits: fills },
-  { rests: [...RESTS, ...DAYLIGHT], suits: fills },
+  { rests: [...RESTS, ...DAYLIGHT, ...OPEN_SEA], suits: fills },
   { rests: [...RARE, ...DRY], suits: grows, later: true },
   { rests: [...RARE, ...DAYLIGHT], suits: grows, later: true },
   { rests: [...RESTS, FEW] },

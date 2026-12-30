@@ -10,12 +10,13 @@ import {
   roomWater,
   type Stop,
 } from './deep-rooms';
+import { readWaterTable } from './water-table';
 
 /**
  * What a great thickness of water looks like by day, by how far down it is. These are the
  * colours on the screen. The shallows invite, and below fifty metres hardly anything is left.
  */
-const HUES: readonly Stop[] = [
+export const HUES: readonly Stop[] = [
   [0, 0.4, 0.78, 0.75],
   [5, 0.2, 0.63, 0.67],
   [12, 0.075, 0.42, 0.53],
@@ -108,20 +109,10 @@ export const seaWater = `
   uniform vec4 seaLampAt; // Where the lamp is, and its reach.
   uniform vec4 seaLampAlong; // Which way it points, and the edge of its cone.
 
+  ${readWaterTable}
   // The open sea, down to its floor.
   vec3 seaOpenHue(float depth) {
-    // Only the two stops on either side of this depth contribute. Pick them first and mix once:
-    // with a \`return\` for each pair, Direct3D takes half as long again to build every material.
-    vec3 from, to;
-    vec2 ends;
-${HUES.slice(1)
-  .map(([at, ...to], i) => {
-    const [start, ...from] = HUES[i] ?? [at, ...to];
-    const guard = i === HUES.length - 2 ? '' : `if (depth < ${float(at)}) `;
-    return `    ${i ? 'else ' : ''}${guard}{ from = ${vec3(from)}; to = ${vec3(to)}; ends = vec2(${float(start)}, ${float(at)}); }`;
-  })
-  .join('\n')}
-    vec3 hue = mix(from, to, smoothstep(ends.x, ends.y, depth)) * seaTint;
+    vec3 hue = seaRow(seaColumn(depth), SEA_ROW_HUE).rgb * seaTint;
     // As bright as it was, and another colour.
     return mix(hue, seaStain.rgb * dot(hue, vec3(0.2, 0.5, 0.3)), seaStain.a);
   }

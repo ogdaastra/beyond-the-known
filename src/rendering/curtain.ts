@@ -40,6 +40,7 @@ export function createCurtains(sea: ReturnType<typeof createSeaLight>['uniforms'
       seaEyeDepth: sea.seaEyeDepth,
       seaTime: sea.seaTime,
       seaWeb: sea.seaWeb,
+      seaTable: sea.seaTable,
       seaBeam: sea.seaBeam,
     },
     depthTest: false,

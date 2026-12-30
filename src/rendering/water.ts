@@ -182,7 +182,7 @@ export function createWater(
       }
       // How far along the eye ray the world behind the surface is, or -1 for open sky.
       float farAt(vec2 at, float path) {
-        float raw = texture2D(seaBehindDepth, at).r;
+        float raw = textureLod(seaBehindDepth, at, 0.0).r;
         if (raw >= 0.999999) return -1.0;
         float z = seaLens.x * seaLens.y / (seaLens.y - (seaLens.y - seaLens.x) * raw);
         return z / ahead * path;
@@ -358,10 +358,13 @@ export function createWater(
           vec3 seen = seaSee(lit, ray, path, seaEyeDepth);
           float alpha = 1.0;
           if (seaPasses > 0.5) {
-            vec2 at = clamp(onScreen(point + normalize(ray - 0.5 * vec3(slope.x, 0.0, slope.y)) * 5.0), 0.001, 0.999);
-            float far = farAt(at, path);
-            // Land and anything floating, seen through the window.
-            if (far > path) seen = mix(seen, texture2D(seaBehind, at).rgb, open);
+            // Past the edge of the window there is nothing of it, so nothing to look up.
+            if (open > 0.0) {
+              vec2 at = clamp(onScreen(point + normalize(ray - 0.5 * vec3(slope.x, 0.0, slope.y)) * 5.0), 0.001, 0.999);
+              float far = farAt(at, path);
+              // Land and anything floating, seen through the window.
+              if (far > path) seen = mix(seen, textureLod(seaBehind, at, 0.0).rgb, open);
+            }
           } else alpha = 1.0 - 0.42 * open;
           gl_FragColor = vec4(seen, alpha);
         }
