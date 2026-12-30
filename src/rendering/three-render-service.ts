@@ -280,7 +280,7 @@ export function createThreeRenderService(
   // Before all others, because the first draw waits for them.
   frame?.compile(renderer);
   const headStart = software ? undefined : createHeadStart(renderer, scene, camera, firstDraws);
-  const governor = createResolutionGovernor(quality.targetFps);
+  const governor = createResolutionGovernor(quality);
   let warmed = false;
   /** Shaders that something has been drawn with behind the loading screen. */
   const known = new Set<unknown>();
@@ -791,7 +791,7 @@ export function createThreeRenderService(
     setQuality(preset: QualityPreset) {
       if (preset === quality.preset) return;
       quality = QUALITY_PRESETS[preset];
-      governor.setTarget(quality.targetFps);
+      governor.setQuality(quality);
       resize();
       bus?.emit('engine:quality-changed', { preset });
     },
