@@ -24,6 +24,8 @@ export async function warmScene(
   renderer: WebGLRenderer,
   scene: Scene,
   camera: Camera,
+  /** Called when the driver has built them, before anything is drawn. */
+  built?: () => void,
 ): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<void>((resolve) => {
@@ -31,6 +33,7 @@ export async function warmScene(
   });
   await Promise.race([renderer.compileAsync(scene, camera), late]);
   clearTimeout(timer);
+  built?.();
   showAll(renderer, scene, camera);
 }
 

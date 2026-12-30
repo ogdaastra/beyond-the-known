@@ -269,6 +269,11 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
       ...(shorter
         ? [
             `short shaders: ${String(shorter.count)} of ${String(shorter.of)}, ${shorter.seconds.toFixed(1)} s of loading`,
+            ...(shorter.duringPlay
+              ? [
+                  `new shaders during play, slowest frame in ms before / while built / taken over / first drawn: ${shorter.duringPlay}`,
+                ]
+              : []),
           ]
         : []),
       ...(steps.length ? [`loading, in s: ${steps.join(', ')}`] : []),

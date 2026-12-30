@@ -130,7 +130,7 @@ const FLEETING: readonly Rest[] = [
   ),
 ];
 /** What the speed test can draw everything solid with instead of its own shader. */
-export type Paint = 'flat' | 'shortest';
+export type Paint = 'flat' | 'shortest' | 'fresh';
 const FLAT = `#version 300 es
 precision mediump float;
 out vec4 colour;
@@ -169,10 +169,24 @@ interface Cast {
 const PATIENCE = 8_000;
 /** Programs that the driver is given at once. What it has once begun it finishes, even during play. */
 const AT_ONCE = 24;
+/** Shaders that the speed test has built while the game goes on. */
+const FRESH = 3;
 /** The same for the speed test, where nobody plays meanwhile. */
 const LONGEST = 40_000;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** The longest of the next so many frames, in milliseconds, and of all until something is over. */
+async function slowest(count: number, over = () => true): Promise<number> {
+  const until = performance.now() + LONGEST;
+  let worst = 0;
+  let last = await new Promise<number>(requestAnimationFrame);
+  for (let i = 0; i < count || (!over() && last < until); i++) {
+    const now = await new Promise<number>(requestAnimationFrame);
+    worst = Math.max(worst, now - last);
+    last = now;
+  }
+  return worst;
+}
 
 /**
  * Every surface can be rained on, passed by a shadow or stand in a room far down, and its shader
@@ -199,7 +213,7 @@ export function createStandIns(renderer: WebGLRenderer) {
   /** Nobody sees what is drawn now, and all of the short ones have their turn. */
   let rehearsing: number | null = null;
   /** How many there are, of how many that were wanted, and how long that took. */
-  const made = { count: 0, of: 0, seconds: 0 };
+  const made = { count: 0, of: 0, seconds: 0, duringPlay: '' };
 
   /** The text of one of its shaders. Three has let go of them, but the program has not. */
   function sourceOf(program: WebGLProgram | undefined, type: number): string {
@@ -422,6 +436,45 @@ export function createStandIns(renderer: WebGLRenderer) {
         owners.set(trial, general);
         trials.set(general, { ...trials.get(general), [kind]: trial });
       }
+    },
+    /**
+     * What it would do to the picture if shaders were built during play, one after the other. For
+     * each of the longest in view: the slowest frame before, while the driver builds a new one, when
+     * it is handed over, and when it is first drawn with.
+     */
+    async buildDuringPlay(): Promise<string> {
+      if (!background || made.duringPlay) return made.duringPlay;
+      const longest = [...trials.keys()]
+        .filter(({ program }) => program)
+        .map((general) => ({ general, whole: sourceOf(general.program, gl.FRAGMENT_SHADER) }))
+        .sort((a, b) => b.whole.length - a.whole.length)
+        .slice(0, FRESH);
+      const results: string[] = [];
+      for (const { general, whole } of longest) {
+        const before = await slowest(30);
+        const began = performance.now();
+        // It does the same as the one there is, but no driver has seen it before.
+        const never = `if (gl_FragCoord.x < -${began.toFixed(3)}) gl_FragColor.r = 0.0; }`;
+        const raw = link(general, whole.slice(0, whole.lastIndexOf('}')) + never);
+        if (!raw) continue;
+        const building = await slowest(3, () =>
+          Boolean(gl.getProgramParameter(raw, background.COMPLETION_STATUS_KHR)),
+        );
+        const took = performance.now() - began;
+        if (!gl.getProgramParameter(raw, gl.LINK_STATUS)) continue;
+        const fresh = dress(general, raw);
+        fresh.getUniforms();
+        owners.set(fresh, general);
+        trials.set(general, { ...trials.get(general), fresh });
+        const taken = await slowest(4);
+        paint = 'fresh';
+        const drawnWith = await slowest(4);
+        paint = null;
+        results.push(
+          `${[before, building, taken, drawnWith].map((ms) => ms.toFixed(0)).join(' / ')} in ${(took / 1000).toFixed(1)} s`,
+        );
+      }
+      return (made.duringPlay = results.join(', '));
     },
     /** Draw with those, or with `null` as always. */
     wear(next: Paint | null): void {

@@ -87,7 +87,13 @@ export interface RenderStats {
   /** The share of its full width and height that the picture is drawn at, to keep its pace. */
   readonly sharpness: number;
   /** Short shaders that are there, of how many that were wanted, and the seconds of loading they took. */
-  readonly shorter?: { readonly count: number; readonly of: number; readonly seconds: number };
+  readonly shorter?: {
+    readonly count: number;
+    readonly of: number;
+    readonly seconds: number;
+    /** What building some during play did to the picture. Only the speed test tries that. */
+    readonly duringPlay: string;
+  };
 }
 
 /**

@@ -219,8 +219,12 @@ export const roomOptics = `
       mix(seaBelow[i], seaAbove[i].rgb, over),
       smoothstep(seaAbove[i - 1].w, seaAbove[i].w, depth));
   }
+  vec3 seaRoomBare(vec3 p, vec3 up, float depth) {
+    return (1.0 - seaNight) * seaRoomSky(up, depth) + 3.4 * seaWaves(p, depth);
+  }
+  // The same with the light of the lamps.
   vec3 seaRoomLight(vec3 p, vec3 up, float depth) {
-    return (1.0 - seaNight) * seaRoomSky(up, depth) + 3.4 * seaWaves(p, depth) + seaGlowOn(p, up, 0.3);
+    return seaRoomBare(p, up, depth) + seaGlowOn(p, up, 0.3);
   }
   vec3 seaHalo(vec3 ray, float path) {
     vec3 sum = vec3(0.0);
