@@ -519,6 +519,19 @@ export function createFrame() {
     light(next: Mood | null, rays: Rays = { x: 0, y: 0, power: 0 }) {
       wanted = next && next.relief + next.glow > 0.004 ? { mood: next, rays } : null;
     },
+    /** Ask for all shaders that `show` may need. The driver builds them by itself, long before `warm`. */
+    compile(renderer: WebGLRenderer) {
+      const into = picture(false);
+      const before = renderer.getRenderTarget();
+      renderer.setRenderTarget(into);
+      light.compile(renderer);
+      for (const material of [full, short]) {
+        sheet.material = material;
+        renderer.compile(scene, camera);
+      }
+      renderer.setRenderTarget(before);
+      into.dispose();
+    },
     /** Have everything that `show` may need built, while nobody is waiting for a frame. */
     warm(renderer: WebGLRenderer) {
       const blank = picture(false);

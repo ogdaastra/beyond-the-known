@@ -22,6 +22,7 @@ vi.mock('three', async (importOriginal) => {
       toneMappingExposure = 1;
       shadowMap = { enabled: false };
       info = { programs: [] };
+      debug = { checkShaderErrors: true };
       state = { setMaterial: vi.fn(), setCullFace: vi.fn() };
       renderBufferDirect = vi.fn();
       setDrawingBufferSize = resizeBuffer;

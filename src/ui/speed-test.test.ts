@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { askForSpeedTest, speedTestAsked } from './speed-flag';
-import { causesOf, loadingSteps, readingOf } from './speed-test';
+import { causesOf, firstDraws, loadingSteps, readingOf } from './speed-test';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -62,4 +62,12 @@ it('tells the steps of loading apart by the marks they leave', () => {
     { name: 'loaded: the sea', startTime: 4000 },
   ];
   expect(loadingSteps(marks)).toEqual(['the land 1.5', 'the sea 2.5']);
+});
+
+it('tells when shaders were first drawn with', () => {
+  const marks = [
+    { name: 'loaded: the land', startTime: 1500 },
+    { name: 'drawn: 12 in 0.8', startTime: 4210 },
+  ];
+  expect(firstDraws(marks)).toEqual(['12 in 0.8 until 4.2']);
 });

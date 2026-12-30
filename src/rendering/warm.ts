@@ -15,14 +15,24 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { WAITS } from '../contracts';
+import type { FirstDraws } from './first-draws';
 import { picture } from './sea-view';
+
+/** Milliseconds between two looks at what the driver has built by now. */
+const BREATH = 15;
 
 /**
  * While the land and all that lives there are being made, the driver has nothing to do, and it works
  * by itself. So it is given each shader as soon as something needs it. Most are there by the time
  * that the last thing stands in its place.
  */
-export function createHeadStart(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
+export function createHeadStart(
+  renderer: WebGLRenderer,
+  scene: Scene,
+  camera: Camera,
+  /** Whoever draws with them as soon as they are there. */
+  draws?: Pick<FirstDraws, 'owe' | 'advance'>,
+) {
   /** Shaders are built for a number of lights, and the lamp in the diver's hand comes late. */
   const lamp = new SpotLight(0, 0);
   const met = new Set<string>();
@@ -30,21 +40,23 @@ export function createHeadStart(renderer: WebGLRenderer, scene: Scene, camera: C
   const early: Object3D[] = [];
   let day = false;
   scene.add(lamp);
+  // Whenever the land takes a breath.
+  const pulse = draws && setInterval(draws.advance, BREATH);
 
-  /** Whether there may be a shader in it that nothing before it had. */
-  function news(object: Object3D): boolean {
-    let any = false;
+  /** What may need a shader in it that nothing before it did. */
+  function news(object: Object3D): Object3D[] {
+    const all: Object3D[] = [];
     object.traverse((part) => {
       if (!('material' in part)) return;
       for (const material of [(part as Mesh).material].flat()) {
         if (material.userData[WAITS]) return;
         const colours = part instanceof InstancedMesh ? String(!!part.instanceColor) : '';
         const key = `${String(material.id)} ${part.type} ${colours}`;
-        any ||= !met.has(key);
+        if (!met.has(key)) all.push(part);
         met.add(key);
       }
     });
-    return any;
+    return [...new Set(all)];
   }
 
   return {
@@ -60,14 +72,24 @@ export function createHeadStart(renderer: WebGLRenderer, scene: Scene, camera: C
             day ||= part instanceof DirectionalLight;
           });
         if (!day) return;
-        for (const each of early.splice(0))
-          if (each.parent && news(each)) renderer.compile(each, camera, scene);
+        for (const each of early.splice(0)) {
+          const fresh = each.parent ? news(each) : [];
+          if (!fresh.length) continue;
+          renderer.compile(each, camera, scene);
+          for (const part of fresh) draws?.owe(part);
+        }
+        draws?.advance();
       });
     },
     /** Everything is there. */
     end() {
+      clearInterval(pulse);
       scene.remove(lamp);
       lamp.dispose();
+    },
+    /** What was not added by itself, once its shaders have been asked for as well. */
+    rest() {
+      for (const part of news(scene)) draws?.owe(part);
     },
   };
 }
@@ -86,22 +108,30 @@ export async function warmScene(
   camera: Camera,
   {
     meanwhile,
+    waiting,
     built,
   }: {
     /** Something to do while the driver builds them. It does that by itself. */
-    readonly meanwhile?: () => void;
+    readonly meanwhile?: () => void | Promise<void>;
+    /** Called again and again until they are there. */
+    readonly waiting?: () => void;
     /** Called when they are there, before anything is drawn. */
     readonly built?: () => void;
   } = {},
 ): Promise<void> {
   const ready = renderer.compileAsync(scene, camera);
-  meanwhile?.();
+  await meanwhile?.();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const again = waiting && setInterval(waiting, BREATH);
   const late = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, PATIENCE * 1000);
   });
-  await Promise.race([ready, late]);
-  clearTimeout(timer);
+  try {
+    await Promise.race([ready, late]);
+  } finally {
+    clearTimeout(timer);
+    clearInterval(again);
+  }
   built?.();
   showAll(renderer, scene, camera);
 }

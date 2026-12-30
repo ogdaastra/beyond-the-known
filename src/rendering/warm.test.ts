@@ -89,7 +89,9 @@ it('has something else done while the driver builds, and draws only then', async
   });
   renderer.render.mockImplementation(() => order.push('drawn'));
   await warmScene(gl, scene, new PerspectiveCamera(), {
-    meanwhile: () => order.push('meanwhile'),
+    meanwhile: () => {
+      order.push('meanwhile');
+    },
     built: () => order.push('built'),
   });
   expect(order).toEqual(['asked', 'meanwhile', 'there', 'built', 'drawn']);

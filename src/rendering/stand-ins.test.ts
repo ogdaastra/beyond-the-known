@@ -373,11 +373,59 @@ it('uses every one of them once where nobody sees it', async () => {
   await standIns.prepare();
   uniforms.seaRough.value = 1;
   const used = new Set<string>();
+  run();
   standIns.rehearse(() => used.add(run()));
   used.delete(WIDE);
   expect(used.size).toBe(3);
   expect(raws).toHaveLength(3);
   expect(run()).toBe(WIDE);
+});
+
+it('builds them for what has been drawn already, and draws with each of them once', () => {
+  const { standIns, run, kept, general, renderer, camera } = stage(WIDE);
+  standIns.begin();
+  expect(standIns.made.of).toBe(0);
+  const thing = { uuid: 'thing' };
+  const scene = { uuid: 'scene' };
+  type Draw = Parameters<WebGLRenderer['renderBufferDirect']>;
+  const material = new MeshBasicMaterial();
+  const paint = () => {
+    renderer.renderBufferDirect(
+      ...([camera, scene, null, material, thing, null] as unknown as Draw),
+    );
+  };
+  paint();
+  standIns.begin();
+  standIns.begin();
+  expect(standIns.made.of).toBeGreaterThan(2);
+  const used = new Set<unknown>();
+  const show = vi.fn(() => {
+    paint();
+    used.add(kept.currentProgram);
+  });
+  expect(standIns.exercise(show)).toBe(standIns.made.of);
+  expect(show.mock.calls[0]).toEqual([[thing], scene]);
+  expect(used.size).toBe(standIns.made.of);
+  expect(used.has(general)).toBe(false);
+  expect(standIns.exercise(show)).toBe(0);
+  // So there is nothing left to do for the whole world.
+  const whole = vi.fn();
+  standIns.rehearse(whole);
+  expect(whole).not.toHaveBeenCalled();
+  run();
+});
+
+it('gives up on those that nothing can be drawn with', () => {
+  const { standIns, run } = stage();
+  run();
+  standIns.begin();
+  const show = vi.fn();
+  expect(standIns.exercise(show)).toBeGreaterThan(0);
+  expect(show.mock.calls.length).toBeLessThan(20);
+  expect(standIns.exercise(show)).toBe(0);
+  const whole = vi.fn();
+  standIns.rehearse(whole);
+  expect(whole).toHaveBeenCalled();
 });
 
 it('lets three have its own program back, and cleans up after it', async () => {
