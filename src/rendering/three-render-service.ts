@@ -843,8 +843,10 @@ export function createThreeRenderService(
       roomWater.compile(renderer);
       sights.compile(renderer);
       frame?.warm(renderer);
-      await warmScene(renderer, scene, camera);
-      done('shaders of the world');
+      await warmScene(renderer, scene, camera, () => {
+        done('shaders of the world');
+      });
+      done('first picture of everything');
       // Simpler shapes for everything that is here already, while nobody is waiting on a frame.
       scene.traverse((object) => {
         detail.prepare(object);
@@ -875,6 +877,7 @@ export function createThreeRenderService(
       await standIns?.audition(() => {
         this.render();
       });
+      await standIns?.buildDuringPlay();
       return audit.start();
     },
     keepSharp(on) {
