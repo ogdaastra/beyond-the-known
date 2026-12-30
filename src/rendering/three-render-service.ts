@@ -948,6 +948,10 @@ export function createThreeRenderService(
         faceLight.draw(renderer);
       }
       const target = frame?.open(renderer, resolution);
+      const piece = (draw: () => void) => {
+        if (frame) frame.unfinished(draw);
+        else draw();
+      };
       const auto = scene.matrixWorldAutoUpdate;
       const surface = water.root.visible;
       try {
@@ -986,8 +990,7 @@ export function createThreeRenderService(
         const more = outside === null && view.filled && !spared?.bareHands;
         const lit = !!target && scanGlow.on;
         const signed = signs.shown;
-        if (frame && (more || lit || signed)) frame.unfinished(world);
-        else world();
+        piece(world);
         // Their eyes keep the picture as it is before anything is laid over it for the player.
         const wakes = outside === null && passed > 0 && wakeful(marking);
         if (frame && target && (lit || signed) && wakes)
@@ -1002,19 +1005,14 @@ export function createThreeRenderService(
             (into) => {
               frame.copy(renderer, into, true);
             },
-            (draw) => {
-              if (more || signed) frame.unfinished(draw);
-              else draw();
-            },
+            piece,
           );
         if (signed) {
-          const over = () => {
+          piece(() => {
             withSigns(() => {
               signs.draw(renderer, camera);
             });
-          };
-          if (frame && more) frame.unfinished(over);
-          else over();
+          });
         }
         if (wakes && (lit || signed))
           withSigns(() => {
@@ -1061,9 +1059,15 @@ export function createThreeRenderService(
             roomWater.prepare(drawn, camera, view.camera);
           });
         });
-        view.draw(renderer, camera.fov, 'glass');
-      } else if (outside === null) view.draw(renderer, camera.fov);
+        piece(() => {
+          view.draw(renderer, camera.fov, 'glass');
+        });
+      } else if (outside === null)
+        piece(() => {
+          view.draw(renderer, camera.fov);
+        });
       if (!frame) return;
+      frame.finish(renderer);
       if (mine && frame.picture)
         retina.take(renderer, frame.picture, passed, marking, camera, signs.bare());
       passed = 0;
