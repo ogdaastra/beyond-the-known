@@ -19,7 +19,7 @@ describe('the way down', () => {
           const start = leg.pose(0, level());
           expect(start.y).toBeCloseTo(metres, 0);
           const end = leg.pose(leg.seconds, level());
-          for (const [key, value] of Object.entries(end))
+          for (const [key, value] of Object.entries(end) as [string, number][])
             // It has just been hit by the bottom, and shakes.
             expect(Math.abs(value), `${key} ${String(seed)}`).toBeLessThan(0.025);
         }

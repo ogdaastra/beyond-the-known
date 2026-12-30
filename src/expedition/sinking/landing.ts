@@ -1,4 +1,4 @@
-import type { ItemAmount, Vec3 } from '../../contracts';
+import type { Vec3 } from '../../contracts';
 import { FLOOR_CLEARANCE, indoors, spin } from '../habitat-shapes';
 import {
   heights,
@@ -268,7 +268,7 @@ export function salvaged(
 ): HomeSave {
   const parts = new Map<string, number>();
   for (const piece of lost)
-    for (const { item, count } of habitats.cost(piece) as readonly ItemAmount[])
+    for (const { item, count } of habitats.cost(piece))
       parts.set(item, (parts.get(item) ?? 0) + count);
   const storage = saved.storage.map((slot) => slot && { ...slot });
   for (const [item, count] of parts) {

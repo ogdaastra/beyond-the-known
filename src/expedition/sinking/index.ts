@@ -59,14 +59,17 @@ export function sinkHomes(
       heightAt: (x, z, below) => far.heightAt(x, z, below),
       depthAt: ([, y]) => Math.max(0, -y),
       blocked: () => false,
-      sites: outside.ground().sites,
+      sites: (item) => outside.ground().sites(item),
     };
   };
   house.plug = (home: Home, piece: Piece) => {
     const { metres } = limit(home);
     const page = new PlugPage({
       ...{ kit, home, limit: limit(home) },
-      docked: docked(home).map(({ name }) => name),
+      docked: docked(home).flatMap(({ name, berth }) => {
+        const at = home.pieces.find((piece) => berthKey(home, piece) === berth?.key);
+        return at ? [{ name, at: at.id }] : [];
+      }),
       refusal: () => system.refusal(home),
       begin: (aims: readonly Aim[]) => system.begin(home, aims),
       sound: async () => {

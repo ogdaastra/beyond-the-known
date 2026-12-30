@@ -23,8 +23,8 @@ interface PlugDesk {
   readonly kit: Expedition;
   readonly home: Home;
   readonly limit: Limit;
-  /** Names of whatever is docked, and comes along. */
-  readonly docked: readonly string[];
+  /** Whatever is docked, and the piece that it is docked at. */
+  readonly docked: readonly { readonly name: string; readonly at: number }[];
   sound(): Promise<Soundings>;
   refusal(): string | null;
   begin(aims: readonly Aim[]): string | null;
@@ -156,9 +156,11 @@ export class PlugPage implements KitPage {
     const { kit, home } = desk;
     const refusal = desk.refusal();
     const lines = [this.power(landing)];
-    if (desk.docked.length)
+    // One whose dock comes off is left where it is, like any other that is parked there.
+    const along = desk.docked.filter(({ at }) => !landing.lost.some(({ id }) => id === at));
+    if (along.length)
       lines.push(
-        `${desk.docked.join(' and ')} ${desk.docked.length > 1 ? 'are' : 'is'} docked, and comes along.`,
+        `${along.map(({ name }) => name).join(' and ')} ${along.length > 1 ? 'are' : 'is'} docked, and ${along.length > 1 ? 'come' : 'comes'} along.`,
       );
     lines.push('Vehicles parked outside stay where they are.');
     if (landing.lost.length)

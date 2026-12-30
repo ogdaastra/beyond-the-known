@@ -55,7 +55,11 @@ export function relocate(
   const berths = new Map(habitats.berths().map((berth) => [berth.key, berth]));
   for (const { vessel, key } of docked) {
     const berth = berths.get(key);
-    if (!berth) continue;
+    if (!berth) {
+      // Its dock has come off. It floats where it was.
+      vessel.berth = null;
+      continue;
+    }
     vessel.position.splice(0, 3, ...berth.at);
     vessel.heading = berth.heading;
     vessel.berth = berth;

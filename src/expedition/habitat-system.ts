@@ -598,7 +598,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const part = this.moves(home) ? 'rooms' : 'whole';
     const view = this.standing.get(home)?.view;
     if (!services || !view) return;
-    if (this.adrift?.home === home) view.litter = this.adrift?.litter ?? null;
+    if (this.adrift?.home === home) view.litter = this.adrift.litter;
     view.rebuild(services.world, null, part);
   }
   /** What stays where it was when a home goes: its legs, its cables and its yard. */

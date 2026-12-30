@@ -1069,7 +1069,7 @@ async function boot(launch: Launch | null): Promise<void> {
             unstuck: () => {
               // There is nothing to be stuck in, and the way down is over in a minute.
               if (sinking?.active) return;
-              if (!bell?.free()) unstuck.free();
+              if (!bell?.free()) void unstuck.free();
             },
           }),
           ...(mic && { mic }),

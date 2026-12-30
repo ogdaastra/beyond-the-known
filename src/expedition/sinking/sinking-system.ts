@@ -1,4 +1,4 @@
-import { Euler, Object3D, Quaternion, Vector3, type Matrix4 } from 'three';
+import { Euler, Quaternion, Vector3, type Matrix4, type Object3D } from 'three';
 import {
   audioCueId,
   SYSTEM_ORDER,
@@ -141,6 +141,11 @@ export class SinkingSystem implements GameSystem {
   /** From the moment that the cables go until they are on their feet at the bottom. */
   get active(): boolean {
     return !!this.journey && this.journey.stage !== 'comes round';
+  }
+
+  /** How far they have come, or null for nobody on the way. */
+  get stage(): Stage | null {
+    return this.journey?.stage ?? null;
   }
 
   /** Nothing holds this home any more, and nothing that grows on it or round it is there. */
