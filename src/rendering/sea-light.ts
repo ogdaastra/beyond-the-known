@@ -387,9 +387,14 @@ export function createSeaLight() {
     },
     /**
      * How deep the eye is. Reports come in whole metres, so prefer the surface right above it, which
-     * waves have lifted by so much.
+     * waves have lifted by so much. `sees` is for the lights in the water.
      */
-    settle({ x, y, z }: Vector3, reported: number, lifted = 0) {
+    settle(
+      { x, y, z }: Vector3,
+      reported: number,
+      lifted = 0,
+      sees?: (at: Vec3, radius: number) => boolean,
+    ) {
       let depth = reported;
       for (let i = 0; reported > 0 && i < uniforms.seaCount.value; i++) {
         const rect = uniforms.seaBounds.value[i];
@@ -399,7 +404,7 @@ export function createSeaLight() {
         break;
       }
       uniforms.seaEyeDepth.value = depth;
-      rooms.settle({ x, y, z }, depth);
+      rooms.settle({ x, y, z }, depth, sees);
       // The sky, the sea surface and every object seen through water share this eye.
       // Only the direction and length of a ray need to be evaluated per fragment.
       const { deepZone, localLight, seaSun, seaLampPower, seaLampAt } = uniforms;
