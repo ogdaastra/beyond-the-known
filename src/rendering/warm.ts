@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   DirectionalLight,
   InstancedMesh,
   LOD,
@@ -7,6 +8,7 @@ import {
   PerspectiveCamera,
   Scene,
   SpotLight,
+  Texture,
   type BufferGeometry,
   type Camera,
   type Object3D,
@@ -82,14 +84,23 @@ export async function warmScene(
   renderer: WebGLRenderer,
   scene: Scene,
   camera: Camera,
-  /** Called when the driver has built them, before anything is drawn. */
-  built?: () => void,
+  {
+    meanwhile,
+    built,
+  }: {
+    /** Something to do while the driver builds them. It does that by itself. */
+    readonly meanwhile?: () => void;
+    /** Called when they are there, before anything is drawn. */
+    readonly built?: () => void;
+  } = {},
 ): Promise<void> {
+  const ready = renderer.compileAsync(scene, camera);
+  meanwhile?.();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, PATIENCE * 1000);
   });
-  await Promise.race([renderer.compileAsync(scene, camera), late]);
+  await Promise.race([ready, late]);
   clearTimeout(timer);
   built?.();
   showAll(renderer, scene, camera);
@@ -132,6 +143,39 @@ export function showAll(renderer: WebGLRenderer, scene: Scene, camera: Camera): 
     scrap.dispose();
     for (const step of undo.reverse()) step();
   }
+}
+
+const isPicture = (value: unknown): value is Texture => value instanceof Texture;
+/**
+ * Send the pictures that everything in the scene is painted with. Call it once its shaders have been
+ * asked for: many pictures are only named there.
+ */
+export function sendPictures(renderer: WebGLRenderer, scene: Object3D): void {
+  const met = new Set<unknown>();
+  const send = (value: unknown) => {
+    if (!isPicture(value) || met.has(value)) return;
+    met.add(value);
+    // What is drawn on the graphics card is there already, and some have not been loaded.
+    if (
+      value.version &&
+      value.image &&
+      !value.isRenderTargetTexture &&
+      !('isDepthTexture' in value)
+    )
+      renderer.initTexture(value);
+  };
+  scene.traverse((object) => {
+    if (!('material' in object)) return;
+    for (const material of [(object as Mesh).material].flat()) {
+      if (met.has(material)) continue;
+      met.add(material);
+      Object.values(material).forEach(send);
+      const { uniforms } = renderer.properties.get(material) as {
+        uniforms?: Readonly<Record<string, { readonly value: unknown }>>;
+      };
+      for (const { value } of Object.values(uniforms ?? {})) [value].flat().forEach(send);
+    }
+  });
 }
 
 /**
@@ -225,6 +269,16 @@ export function createDelivery() {
   const nothing = new MeshBasicMaterial({ visible: false });
   let scrap: ReturnType<typeof picture> | undefined;
 
+  function gather(object: Object3D) {
+    object.traverse((child) => {
+      if (!(child instanceof Mesh)) return;
+      const { geometry } = child as Mesh;
+      if (!known.has(geometry)) waiting.add(geometry);
+      if (child instanceof InstancedMesh && !met.has(child as InstancedMesh))
+        crowds.add(child as InstancedMesh);
+    });
+  }
+
   function send(
     renderer: WebGLRenderer,
     shapes: readonly BufferGeometry[],
@@ -266,23 +320,22 @@ export function createDelivery() {
   }
 
   return {
-    queue(object: Object3D) {
-      object.traverse((child) => {
-        if (!(child instanceof Mesh)) return;
-        const { geometry } = child as Mesh;
-        if (!known.has(geometry)) waiting.add(geometry);
-        if (child instanceof InstancedMesh && !met.has(child as InstancedMesh))
-          crowds.add(child as InstancedMesh);
-      });
+    /** Have its own shaders built before all others, so that it never waits for theirs. */
+    compile(renderer: WebGLRenderer) {
+      // Three tells shapes with normals from those without.
+      const all = [new BoxGeometry(), new BoxGeometry().deleteAttribute('normal')];
+      for (const shape of all) scene.add(new Mesh(shape, material));
+      renderer.compile(scene, camera);
+      scene.clear();
     },
+    queue: gather,
     /** Send everything that stands here, and these as well, while nobody is waiting on a frame. */
     stock(renderer: WebGLRenderer, object: Object3D, others: readonly BufferGeometry[] = []) {
-      const shapes = new Set(others);
-      object.traverse((child) => {
-        if (child instanceof Mesh) shapes.add((child as Mesh).geometry);
-      });
-      const load = [...shapes].filter(({ attributes }) => attributes.position);
-      if (load.length) send(renderer, load);
+      gather(object);
+      for (const shape of others) if (!known.has(shape)) waiting.add(shape);
+      const load = [...waiting].filter(({ attributes }) => attributes['position']);
+      const groups = [...crowds];
+      if (load.length || groups.length) send(renderer, load, groups);
     },
     /** Send a few of those that wait. Call once a frame. */
     advance(renderer: WebGLRenderer) {

@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  DataTexture,
   DirectionalLight,
   InstancedMesh,
   LOD,
@@ -12,7 +13,14 @@ import {
 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WAITS } from '../contracts';
-import { createArrivals, createDelivery, createHeadStart, prepare, warmScene } from './warm';
+import {
+  createArrivals,
+  createDelivery,
+  createHeadStart,
+  prepare,
+  sendPictures,
+  warmScene,
+} from './warm';
 
 function place() {
   const scene = new Scene();
@@ -68,6 +76,44 @@ it('draws what is hidden, far or behind once, off the screen, and leaves the sce
   expect([hidden, near, far].every((mesh) => mesh.frustumCulled)).toBe(true);
   expect(lod.autoUpdate).toBe(true);
   expect(gl.getRenderTarget()).toBeNull();
+});
+
+it('has something else done while the driver builds, and draws only then', async () => {
+  const { scene } = place();
+  const { renderer, gl } = setup();
+  const order: string[] = [];
+  renderer.compileAsync.mockImplementation(async () => {
+    order.push('asked');
+    await Promise.resolve();
+    order.push('there');
+  });
+  renderer.render.mockImplementation(() => order.push('drawn'));
+  await warmScene(gl, scene, new PerspectiveCamera(), {
+    meanwhile: () => order.push('meanwhile'),
+    built: () => order.push('built'),
+  });
+  expect(order).toEqual(['asked', 'meanwhile', 'there', 'built', 'drawn']);
+});
+
+it('sends every picture once, also those that only a shader names', () => {
+  const map = new DataTexture(new Uint8Array(4), 1, 1);
+  const named = new DataTexture(new Uint8Array(4), 1, 1);
+  const unloaded = new DataTexture(new Uint8Array(4), 1, 1);
+  map.needsUpdate = named.needsUpdate = true;
+  const material = new MeshBasicMaterial({ map });
+  const scene = new Scene();
+  scene.add(new Mesh(new BoxGeometry(), material), new Mesh(new BoxGeometry(), material));
+  const initTexture = vi.fn();
+  sendPictures(
+    {
+      initTexture,
+      properties: {
+        get: () => ({ uniforms: { a: { value: [named, map] }, b: { value: unloaded } } }),
+      },
+    } as unknown as WebGLRenderer,
+    scene,
+  );
+  expect(initTexture.mock.calls).toEqual([[map], [named]]);
 });
 
 it('puts everything back when a draw fails, and does not wait for ever on a slow driver', async () => {

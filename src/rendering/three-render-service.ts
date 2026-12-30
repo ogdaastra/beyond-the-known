@@ -25,6 +25,7 @@ import { createShutter } from './shutter';
 import { createResolutionGovernor } from './resolution';
 import { sendOnce } from './sent-once';
 import { createStandIns } from './stand-ins';
+import { createBothSides } from './both-sides';
 import { GROWS, createSceneDetail, type Sea } from './scene-detail';
 import { createOpenSky, type AirChart } from './open-sky';
 import { bindBasinSky } from './basin-sky';
@@ -65,6 +66,7 @@ import {
   createDelivery,
   createHeadStart,
   prepare,
+  sendPictures,
   showAll,
   warmScene,
 } from './warm';
@@ -235,6 +237,7 @@ export function createThreeRenderService(
   let vision: Vision | null = null;
   /** Whether lists of settings go to the graphics card only when they have changed. */
   let thrifty = false;
+  const bothSides = createBothSides(renderer);
   const standIns = software ? undefined : createStandIns(renderer);
   /** Shorter shaders for all that is there, each of them used once. Some may be on their way. */
   async function shorten(early?: Promise<boolean>) {
@@ -267,6 +270,7 @@ export function createThreeRenderService(
     },
   );
   const delivery = createDelivery();
+  if (!software) delivery.compile(renderer);
   const arrivals = createArrivals();
   const openSky = createOpenSky();
   let still = false;
@@ -712,6 +716,7 @@ export function createThreeRenderService(
       const index = LAYER_INDEX[layer];
       const settle = (child: Object3D) => {
         child.layers.set(index);
+        bothSides.take(child);
         applyHeightFog(child, water.light, relief, openSky);
         detail.register(child);
         further.register(child);
@@ -856,26 +861,40 @@ export function createThreeRenderService(
       if (software) return;
       const done = (what: string) => performance.mark(`loaded: ${what}`);
       headStart?.end();
-      curtains.warm(renderer);
-      scanGlow.warm(renderer);
-      roomWater.compile(renderer);
-      sights.compile(renderer);
-      frame?.warm(renderer);
-      renderer.compile(view.scene, view.camera);
       let early: Promise<boolean> | undefined;
-      await warmScene(renderer, scene, camera, () => {
-        done('shaders of the world');
-        // The first picture takes seconds. The driver builds these on the side meanwhile.
-        early = standIns?.prepare(Infinity);
-      });
-      done('first picture of everything');
       // Simpler shapes for everything that is here already, while nobody is waiting on a frame.
-      scene.traverse((object) => {
-        detail.prepare(object);
+      const simplify = () => {
+        scene.traverse((object) => {
+          detail.prepare(object);
+        });
+        detail.advance(Infinity);
+      };
+      await warmScene(renderer, scene, camera, {
+        meanwhile() {
+          curtains.warm(renderer);
+          scanGlow.warm(renderer);
+          roomWater.compile(renderer);
+          sights.compile(renderer);
+          renderer.compile(view.scene, view.camera);
+          simplify();
+          done('simpler shapes');
+          delivery.stock(renderer, scene, detail.made());
+          delivery.stock(renderer, view.scene);
+          sendPictures(renderer, scene);
+          done('shapes and pictures sent');
+          // This one draws, and so it waits until the driver has built what it draws with.
+          frame?.warm(renderer);
+        },
+        built() {
+          done('shaders of the world');
+          // The first picture takes seconds. The driver builds these on the side meanwhile.
+          early = standIns?.prepare(Infinity);
+        },
       });
-      detail.advance(Infinity);
+      // Some only take their finest shape when they are first seen.
+      simplify();
       delivery.stock(renderer, scene, detail.made());
-      done('simpler shapes');
+      done('first picture of everything');
       await warmScene(renderer, view.scene, view.camera);
       delivery.stock(renderer, view.scene);
       done('hands');
