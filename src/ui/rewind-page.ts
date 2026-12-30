@@ -31,7 +31,7 @@ export function rewindPage(past: {
     status.textContent = 'Rewinding…';
     if (await past.to(moment)) return;
     busy = false;
-    status.textContent = 'That didn’t work, so nothing has changed. Try a different one.';
+    status.textContent = "That didn't work, so nothing has changed. Try a different one.";
     button.focus();
   };
   return {

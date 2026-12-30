@@ -350,7 +350,7 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
       void copyReport(result, status, manual);
     });
     open(
-      'Copy the result and paste it in the chat. It says what to make faster.',
+      'Copy the result to keep it or send it on. It shows what slows the game down.',
       copy,
       more,
       back,

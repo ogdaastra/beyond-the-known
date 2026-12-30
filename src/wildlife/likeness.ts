@@ -561,9 +561,13 @@ export function likeness(
   const object = new Group();
   object.name = 'likeness';
   const materials: MeshStandardMaterial[] = [];
+  // Folds are in metres of the living animal. On a small one they are taller than all of it, and it
+  // breaks up into specks.
+  const { relief: _, ...frame } = look.hide.frame;
+  const skin = { ...look.hide, frame };
   for (const depth of shade ? [true] : [true, false]) {
     const material = (look.material ?? hide)();
-    enliven(material, laid ? { ...look.hide, uniforms: laid.uniforms } : look.hide, time);
+    enliven(material, laid ? { ...skin, uniforms: laid.uniforms } : skin, time);
     if (shade) benight(material, shade);
     else illumine(material, light, depth);
     materials.push(material);
