@@ -27,6 +27,22 @@ const bars = [
   ['A note four times as high as the lowest.', 0.31],
 ] as const;
 
+/** Something that is set to one of its marks. Each of them has its own recording. */
+const marks = (
+  name: string,
+  file: string,
+  how: Pick<Recorded, 'gain' | 'carry'>,
+  captions: readonly string[],
+) =>
+  captions.map((caption, i) =>
+    cue(`${name}_${String(i + 1)}`, {
+      ...how,
+      takes: [`tools/${file}-${String(i + 1)}`],
+      caption,
+      wet: true,
+    }),
+  );
+
 /** Tools, materials, machines and vehicles. */
 export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCueId, Recorded>([
   // The breath meter, the journal, and what else tells the explorer something.
@@ -206,13 +222,14 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     speed: 0.7,
   }),
   cue('sample_draw', { takes: takes('tools/sip', 3), gain: 0.28, vary: 0.06 }),
-  cue('sample_done', { takes: takes('tools/cork', 1), gain: 0.08 }),
+  cue('sample_done', { takes: takes('tools/cork', 1), gain: 0.08, vary: 0.03 }),
   cue('bolt_work', { takes: takes('tools/ratchet', 3), gain: 0.24, vary: 0.05 }),
   cue('part_free', { takes: takes('tools/part-free', 1), gain: 0.28, vary: 0.04 }),
   cue('valve_turn', { takes: takes('tools/squeak', 3), gain: 0.59, vary: 0.05 }),
   cue('valve_vent', {
     takes: takes('tools/gas', 1),
     gain: 0.285,
+    vary: 0.03,
     caption: 'Gas hisses out. The lid is free.',
   }),
   ...spoken('vent_seethe', 'Hot water seethes nearby.', {
@@ -232,10 +249,10 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('vent_burst', { takes: takes('tools/vent-burst', 1), gain: 0.36, vary: 0.05, wet: true }),
   cue('vent_settle', { takes: takes('tools/vent-settle', 1), gain: 0.14, vary: 0.06, wet: true }),
   // The kit, the bench and what is held in the hand.
-  cue('kit_open', { takes: takes('tools/zip-open', 1), gain: 0.11, wet: true }),
-  cue('kit_close', { takes: takes('tools/zip-shut', 1), gain: 0.11, wet: true }),
+  cue('kit_open', { takes: takes('tools/zip-open', 1), gain: 0.11, vary: 0.03, wet: true }),
+  cue('kit_close', { takes: takes('tools/zip-shut', 1), gain: 0.11, vary: 0.03, wet: true }),
   cue('kit_move', { takes: takes('tools/click', 4), gain: 0.21, vary: 0.05, wet: true }),
-  cue('kit_fit', { takes: takes('tools/fit', 1), gain: 0.33, wet: true }),
+  cue('kit_fit', { takes: takes('tools/fit', 1), gain: 0.33, vary: 0.03, wet: true }),
   cue('fabricate_run', { takes: takes('tools/dremel', 3), gain: 0.14, vary: 0.02 }),
   cue('fabricate_done', { takes: takes('tools/bench-done', 1), gain: 0.12 }),
   cue('lab_done', {
@@ -252,9 +269,9 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   }),
   cue('plate_done', { takes: takes('tools/plate-done', 1), gain: 0.12, wet: true }),
   cue('latch_work', { takes: takes('tools/latch', 4), gain: 0.5, vary: 0.06 }),
-  cue('hatch_open', { takes: takes('tools/hatch', 1), gain: 0.2 }),
-  cue('cell_out', { takes: takes('tools/cell-out', 1), gain: 0.3 }),
-  cue('cell_fit', { takes: takes('tools/cell', 1), gain: 0.33 }),
+  cue('hatch_open', { takes: takes('tools/hatch', 1), gain: 0.2, vary: 0.03 }),
+  cue('cell_out', { takes: takes('tools/cell-out', 1), gain: 0.3, vary: 0.03 }),
+  cue('cell_fit', { takes: takes('tools/cell', 1), gain: 0.33, vary: 0.03 }),
   cue('lamp_on', { takes: takes('tools/light-switch', 3), gain: 0.15 }),
   cue('lamp_off', { takes: takes('tools/light-switch', 3), gain: 0.13, speed: 0.88 }),
   cue('lamp_click', { takes: takes('tools/light-switch', 3), gain: 0.26, speed: 1.1 }),
@@ -272,25 +289,32 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('ears_out', { takes: takes('tools/recorder-off', 1), gain: 0.05, wet: true }),
   // Homes and the rooms in them.
   cue('build_start', { takes: takes('tools/crane-start', 1), gain: 0.1, vary: 0.03 }),
-  cue('build_done', { takes: takes('tools/door-slam', 1), gain: 0.15 }),
+  cue('build_done', { takes: takes('tools/door-slam', 1), gain: 0.15, vary: 0.03 }),
   cue('build_undo', { takes: takes('tools/ratchet-spin', 1), gain: 0.21, vary: 0.04 }),
   cue('lock_door', { takes: takes('tools/metal-door', 1), gain: 0.18, vary: 0.03 }),
-  cue('lock_pump', { takes: takes('tools/pump-electric', 1), gain: 0.25 }),
+  cue('lock_pump', { takes: takes('tools/pump-electric', 1), gain: 0.25, vary: 0.03 }),
   cue('lock_crank', {
     takes: takes('tools/pump-hand', 1),
     gain: 0.34,
+    vary: 0.03,
     caption: 'A hand pump creaks.',
   }),
   cue('water_out', {
     takes: takes('tools/water-out', 1),
     gain: 0.4,
+    vary: 0.03,
     caption: 'Water runs out through the floor.',
   }),
   cue('glass_tap', { takes: takes('tools/glass-tap', 1), gain: 0.08, vary: 0.05 }),
-  cue('rest_down', { takes: takes('tools/cloth-down', 1), gain: 0.23 }),
+  cue('rest_down', { takes: takes('tools/cloth-down', 1), gain: 0.23, vary: 0.03 }),
   cue('power_low', { takes: takes('tools/buzz-low', 1), gain: 0.39, speed: 0.7 }),
-  cue('power_out', { takes: takes('tools/motor-dies', 1), gain: 0.14 }),
-  cue('power_on', { takes: takes('tools/fan-start', 1), gain: 0.16, caption: 'Fans spin up.' }),
+  cue('power_out', { takes: takes('tools/motor-dies', 1), gain: 0.14, vary: 0.03 }),
+  cue('power_on', {
+    takes: takes('tools/fan-start', 1),
+    gain: 0.16,
+    vary: 0.03,
+    caption: 'Fans spin up.',
+  }),
   cue('home_call', {
     takes: takes('tools/doorbell', 1),
     gain: 0.17,
@@ -308,22 +332,26 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('canopy_open', {
     takes: takes('tools/car-latch', 1),
     gain: 0.15,
+    vary: 0.03,
     caption: 'Canopy latches release.',
   }),
   cue('canopy_shut', {
     takes: takes('tools/car-shut-soft', 1),
     gain: 0.35,
+    vary: 0.03,
     caption: 'The canopy seals.',
     speed: 0.85,
   }),
   cue('cabin_drain', {
     takes: takes('tools/drain', 1),
     gain: 0.39,
+    vary: 0.03,
     caption: 'Water drains from the cabin.',
   }),
   ...spoken('manta_swell', 'Water rushes past. The Manta is carried along.', {
     takes: takes('world/water-swell', 1),
     gain: 0.3,
+    vary: 0.03,
     wet: true,
   }),
   // Out of the water, through the air, and down on it again.
@@ -364,6 +392,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('hull_breach', {
     takes: takes('tools/crusher', 1),
     gain: 0.16,
+    vary: 0.03,
     caption: 'The hull gives way.',
   }),
   cue('hull_leak', {
@@ -377,6 +406,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('hull_patch', {
     takes: takes('tools/brush', 1),
     gain: 0.226,
+    vary: 0.03,
     caption: 'Paste sets over the damage.',
   }),
   cue('paint_on', {
@@ -399,21 +429,25 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('dock_release', {
     takes: takes('tools/air-blast', 1),
     gain: 0.255,
+    vary: 0.03,
     caption: 'Dock clamps release.',
   }),
   cue('rover_door_open', {
     takes: takes('tools/car-open', 1),
     gain: 0.33,
+    vary: 0.03,
     caption: 'The rover door swings open.',
   }),
   cue('rover_door_shut', {
     takes: takes('tools/car-shut', 1),
     gain: 0.22,
+    vary: 0.03,
     caption: 'The rover door shuts.',
   }),
   cue('rover_arms', {
     takes: takes('tools/motor-start', 1),
     gain: 0.34,
+    vary: 0.03,
     caption: 'The rover lifts itself on its arms.',
   }),
   cue('rover_chime', {
@@ -439,6 +473,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('drill_jam', {
     takes: takes('tools/drill-jam', 1),
     gain: 0.27,
+    vary: 0.03,
     caption: 'The drill chokes and stops dead.',
   }),
   cue('drill_scrape', { takes: takes('tools/drill-scrape', 3), gain: 0.26, vary: 0.06 }),
@@ -463,11 +498,13 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   ...spoken('atlas_canopy_open', 'Locks release. The canopy lifts.', {
     takes: takes('tools/air-long', 1),
     gain: 0.128,
+    vary: 0.03,
     carry: 5,
   }),
   ...spoken('atlas_canopy_shut', 'The canopy comes down, and locks.', {
     takes: takes('tools/heavy-door', 1),
     gain: 0.28,
+    vary: 0.03,
     carry: 5,
   }),
   ...spoken('atlas_jets', 'Jets roar.', {
@@ -487,6 +524,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   ...spoken('atlas_kneel', 'Hydraulics let the weight down.', {
     takes: takes('tools/kneel', 1),
     gain: 0.26,
+    vary: 0.03,
     carry: 6,
   }),
   ...spoken('atlas_grip', 'Steel fingers bite into rock.', {
@@ -499,6 +537,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   ...spoken('atlas_cut', 'The cutter grinds into rock.', {
     takes: takes('tools/grinder', 1),
     gain: 0.15,
+    vary: 0.03,
     carry: 8,
     loops: true,
   }),
@@ -518,6 +557,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   ...spoken('atlas_ballast', 'Ballast drops away.', {
     takes: takes('tools/ballast', 1),
     gain: 0.181,
+    vary: 0.03,
     carry: 8,
     wet: true,
   }),
@@ -538,11 +578,13 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   ...spoken('ship_hatch', 'A wheel spins, and a heavy hatch swings.', {
     takes: takes('tools/ship-hatch', 1),
     gain: 0.27,
+    vary: 0.03,
     carry: 5,
   }),
   ...spoken('ship_breaker', 'A breaker snaps over.', {
     takes: takes('tools/breaker', 1),
     gain: 0.3,
+    vary: 0.03,
     carry: 4,
     speed: 0.7,
   }),
@@ -561,24 +603,28 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   ...spoken('ship_anchor_drop', 'The anchor chain runs out.', {
     takes: takes('tools/anchor', 1),
     gain: 0.17,
+    vary: 0.03,
     carry: 16,
     late: true,
   }),
   ...spoken('ship_anchor_weigh', 'The windlass brings the anchor home.', {
     takes: takes('tools/capstan', 1),
     gain: 0.16,
+    vary: 0.03,
     carry: 12,
     late: true,
   }),
   ...spoken('ship_vent', 'The tanks flood.', {
     takes: takes('tools/vent-long', 1),
     gain: 0.17,
+    vary: 0.03,
     carry: 14,
     late: true,
   }),
   ...spoken('ship_blow', 'Air blasts into the tanks.', {
     takes: takes('tools/blow', 1),
     gain: 0.27,
+    vary: 0.03,
     carry: 16,
     late: true,
   }),
@@ -605,11 +651,13 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   ...spoken('ship_clamps', 'Heavy clamps lock.', {
     takes: takes('tools/clamps', 1),
     gain: 0.25,
+    vary: 0.03,
     carry: 9,
   }),
   ...spoken('ship_bay', 'The bay doors grind on their racks.', {
     takes: takes('tools/huge-door', 1),
     gain: 0.21,
+    vary: 0.03,
     carry: 12,
     late: true,
   }),
@@ -622,6 +670,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   ...spoken('ship_build', 'A frame is swung in, and made fast.', {
     takes: takes('tools/rivets', 1),
     gain: 0.25,
+    vary: 0.03,
     carry: 14,
     late: true,
   }),
@@ -636,6 +685,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('city_lift_start', {
     takes: takes('tools/lift-start', 1),
     gain: 0.21,
+    vary: 0.03,
     caption: 'A catch lets go, and the floor starts to move.',
     carry: 9,
   }),
@@ -643,17 +693,20 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   cue('city_lift_stop', {
     takes: takes('tools/lift-stop', 1),
     gain: 0.28,
+    vary: 0.03,
     caption: 'The floor stops, and a catch drops in.',
     carry: 10,
   }),
   cue('sail_open', {
     takes: takes('tools/sail-open', 1),
     gain: 0.4,
+    vary: 0.03,
     caption: 'Cloth cracks open overhead.',
   }),
   cue('sail_fold', {
     takes: takes('tools/sail-fold', 1),
     gain: 0.17,
+    vary: 0.03,
     caption: 'Cloth folds away.',
   }),
   cue('sail_air', { takes: takes('tools/sail-air', 2), gain: 0.15, vary: 0.05 }),
@@ -694,6 +747,7 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   ...spoken('line_start', 'A reel ticks round, and the first bell lights.', {
     takes: takes('tools/ratchet-spin', 1),
     gain: 0.2,
+    vary: 0.03,
     carry: 4,
     speed: 0.9,
     wet: true,
@@ -710,10 +764,11 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
   ...spoken('line_reel', 'The line runs back onto its reel.', {
     takes: takes('tools/ratchet-spin', 1),
     gain: 0.12,
+    vary: 0.03,
     speed: 0.8,
     wet: true,
   }),
-  cue('squeezebox_down', { takes: takes('tools/clamps', 1), gain: 0.16, wet: true }),
+  cue('squeezebox_down', { takes: takes('tools/clamps', 1), gain: 0.16, vary: 0.03, wet: true }),
   ...spoken('squeezebox_blows', 'The ground thumps, and the squeezebox blows out a breath.', {
     takes: takes('body/bubbles-hard', 5),
     gain: 0.2,
@@ -771,4 +826,92 @@ export const toolRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     vary: 0.05,
     wet: true,
   }),
+  // The old machines, each stop of which has a note or a weight of its own.
+  ...marks('expanse_valve', 'bell-fills', { gain: 0.26, carry: 14 }, [
+    'Water rushes in, and the bell rings empty.',
+    'Water rushes in, and the bell rings a little lower.',
+    'Water rushes in, and the bell rings lower again.',
+    'Water rushes in, and the bell rings full and low.',
+  ]),
+  ...marks('expanse_ring', 'ring-turns', { gain: 0.24, carry: 16 }, [
+    'A great ring grinds round to its first mark, and sings.',
+    'A great ring grinds round to its second mark, and sings.',
+    'A great ring grinds round to its third mark, and sings.',
+    'A great ring grinds round to its fourth mark, and sings.',
+  ]),
+  ...marks('fracture_vane', 'vane', { gain: 0.31, carry: 13 }, [
+    'The vane swings, and hums very low.',
+    'The vane swings, and hums low.',
+    'The vane swings, and hums higher.',
+    'The vane swings, and hums high.',
+    'The vane swings, and hums very high.',
+  ]),
+  ...marks('hollow_coupler', 'post-rings', { gain: 0.24, carry: 12 }, [
+    'A clear note, the lowest of four.',
+    'A clear note, the second of four.',
+    'A clear note, the third of four.',
+    'A clear note, the highest of four.',
+  ]),
+  cue('fracture_damper_0', {
+    takes: ['tools/block-1'],
+    gain: 0.25,
+    carry: 15,
+    wet: true,
+    caption: 'Something heavy comes down, and part of the shaking stops.',
+  }),
+  cue('fracture_damper_1', {
+    takes: ['tools/block-2'],
+    gain: 0.25,
+    carry: 15,
+    wet: true,
+    caption: 'Something heavy lifts, and the shaking starts again.',
+  }),
+  ...(
+    [
+      [
+        'expanse_pylon',
+        'tower-wakes',
+        0.29,
+        60,
+        'A deep hum climbs the whole height of the pylon.',
+      ],
+      [
+        'expanse_gate',
+        'rock-parts',
+        0.2,
+        50,
+        'Three notes, one after another. Then rock slides over rock, a long way in.',
+      ],
+      [
+        'fracture_stones',
+        'stones-still',
+        0.36,
+        34,
+        'Hanging stones knock together, slower and slower, and then hold still.',
+      ],
+      [
+        'fracture_door',
+        'stone-door',
+        0.25,
+        26,
+        'It is quiet. Then a thick door rolls aside by its own weight.',
+      ],
+      [
+        'hollow_held',
+        'hill-tunes',
+        0.33,
+        140,
+        'Every note in the hill slides into place, and they become one.',
+      ],
+      [
+        'hollow_freed',
+        'hill-falls',
+        0.41,
+        140,
+        'Water pours. The great note goes down, and down, and stops.',
+      ],
+    ] as const
+  ).map(([name, file, gain, carry, caption]) =>
+    cue(name, { takes: takes(`tools/${file}`, 1), gain, carry, caption, wet: true }),
+  ),
 ]);

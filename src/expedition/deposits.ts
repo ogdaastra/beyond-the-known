@@ -51,6 +51,7 @@ import { lookedAt, type Prize } from './prize';
 import { crack, cracksAt, parts, rockRing, strike, type Answerer, type Blow } from './rock-rings';
 import { alike, MOST as MAX_PINGS } from './surveys';
 import { VentPlumes } from './vent-plume';
+import { uneven } from '../core/uneven';
 
 const REFRESH_SECONDS = 0.25;
 const REACH = 3.1;
@@ -1024,8 +1025,8 @@ export class Deposits implements GameSystem {
   /** How far the wind or the current bends it now, to either side. */
   private waveOf(node: Node, elapsed: number): readonly [number, number] {
     const { sway = 0 } = node.kind.model;
-    this.wave[0] = sway * Math.sin(elapsed * 1.15 + node.x * 0.7 + node.z * 0.4);
-    this.wave[1] = sway * 0.6 * Math.sin(elapsed * 0.83 + node.z);
+    this.wave[0] = sway * uneven(elapsed * 1.15 + node.x * 0.7 + node.z * 0.4);
+    this.wave[1] = sway * 0.6 * uneven(elapsed * 0.83 + node.z);
     return this.wave;
   }
 
@@ -1353,7 +1354,7 @@ export class Deposits implements GameSystem {
     pings.visible = live.length > 0;
     if (!pings.visible) return;
     pings.material.opacity = 0.86 * Math.min(1, this.pingLeft / 3);
-    const lift = this.still() ? 0 : 0.07 * Math.sin(elapsed * 2.4);
+    const lift = this.still() ? 0 : 0.07 * uneven(elapsed * 2.4);
     for (const [i, node] of live.entries()) {
       this.at.set(node.x, node.y + 1.5 * node.size + 0.35 + lift, node.z);
       const width = 0.0075 * Math.max(4, this.at.distanceTo(eye));

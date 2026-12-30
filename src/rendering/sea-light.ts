@@ -159,11 +159,12 @@ const light = `
       #endif
       day *= 1.0 - seaNight;
       // What shines in a hall lights the rock round it.
-      if (seaGlowCount > 0 && roomed < 1.0)
-        day += 2.5 * (1.0 - roomed) * (0.05 + 0.95 * diffuseColor.rgb) * seaGlowOn(seaPosition, seaUp, 0.3);
+      if (seaGlowCount > 0)
+        day += (2.5 * (1.0 - roomed) * (0.05 + 0.95 * diffuseColor.rgb) + roomed * (0.03 + 0.97 * diffuseColor.rgb))
+          * seaGlowOn(seaPosition, seaUp, 0.3);
       // Under that floor every depth has a light of its own.
       if (roomed > 0.0) {
-        day += roomed * (0.03 + 0.97 * diffuseColor.rgb) * seaRoomLight(seaPosition, seaUp, depth);
+        day += roomed * (0.03 + 0.97 * diffuseColor.rgb) * seaRoomBare(seaPosition, seaUp, depth);
         #ifdef BTK_LAND
           own += roomed * seaRockOwn(seaPosition, seaUp, depth);
         #endif
@@ -221,22 +222,38 @@ const light = `
 `;
 
 const seen = `
+  {
+  // The water on the way to the eye, and how deep the eye's end of it is. It is only looked through in
+  // one place: this is a long sum, and drivers take their time to build it.
+  vec3 waterOffset = seaPosition - cameraPosition;
+  float path = length(waterOffset);
+  vec3 seaRay = waterOffset / max(path, 0.001);
+  float over = seaPosition.y - cameraPosition.y - seaEyeDepth;
+  float wet = 0.0, from = seaEyeDepth;
+  bool inWell = false;
   if (seaEyeDepth > 0.0) {
-    vec3 waterOffset = seaPosition - cameraPosition;
-    float path = length(waterOffset);
-    vec3 seaRay = waterOffset / max(path, 0.001);
-    float over = seaPosition.y - cameraPosition.y - seaEyeDepth;
     // What stands above the surface is only behind the water below it.
-    float wet = path * (over > 0.0 ? seaEyeDepth / (seaEyeDepth + over) : 1.0);
+    wet = path * (over > 0.0 ? seaEyeDepth / (seaEyeDepth + over) : 1.0);
+    #ifdef SKY_KNOWN
+      // The water takes its colour on the screen, where half of the light is far more than half as bright.
+      seaFound = sqrt(skyFound);
+    #endif
+  } else if (seaWell.z > 0.0 && seaSunkTo(cameraPosition.xz) < cameraPosition.y && cameraPosition.y < 0.0) {
+    // From inside the well, everything past its walls stands in the water.
+    inWell = true;
+    float dryTo = seaWellEnd(cameraPosition, seaRay);
+    from = -cameraPosition.y - seaRay.y * dryTo;
+    wet = from < 0.0 ? 0.0
+      : max(0.0, min(path, seaRay.y > 0.001 ? -cameraPosition.y / seaRay.y : path) - dryTo);
+  }
+  if (wet > 0.0) {
     #ifdef SEA_ADDED
       gl_FragColor.rgb *= exp(-seaEyeLoss * wet * SEA_FOG_SCALE);
     #else
-      #ifdef SKY_KNOWN
-        // The water takes its colour on the screen, where half of the light is far more than half as bright.
-        seaFound = sqrt(skyFound);
-      #endif
-      gl_FragColor.rgb = seaSee(gl_FragColor.rgb, seaRay, wet * SEA_FOG_SCALE, seaEyeDepth);
+      gl_FragColor.rgb = seaSee(gl_FragColor.rgb, seaRay, wet * SEA_FOG_SCALE, from);
     #endif
+  }
+  if (seaEyeDepth > 0.0) {
     #ifdef SEA_COVERS
       vec3 unlit = gl_FragColor.rgb;
     #endif
@@ -263,25 +280,7 @@ const seen = `
       if (over > 0.3 && over + seaEyeDepth < seaWindow * length(waterOffset.xz)) gl_FragColor = vec4(0.0);
     #endif
   } else {
-    float seaThrough = 0.0;
-    if (seaWell.z > 0.0 && seaSunkTo(cameraPosition.xz) < cameraPosition.y && cameraPosition.y < 0.0) {
-      // From inside the well, everything past its walls stands in the water.
-      vec3 waterOffset = seaPosition - cameraPosition;
-      float path = length(waterOffset);
-      vec3 seaRay = waterOffset / max(path, 0.001);
-      float dryTo = seaWellEnd(cameraPosition, seaRay);
-      float in_ = cameraPosition.y + seaRay.y * dryTo;
-      float wet = in_ > 0.0 ? 0.0
-        : max(0.0, min(path, seaRay.y > 0.001 ? -cameraPosition.y / seaRay.y : path) - dryTo);
-      seaThrough = wet;
-      if (wet > 0.0) {
-        #ifdef SEA_ADDED
-          gl_FragColor.rgb *= exp(-seaEyeLoss * wet * SEA_FOG_SCALE);
-        #else
-          gl_FragColor.rgb = seaSee(gl_FragColor.rgb, seaRay, wet * SEA_FOG_SCALE, -in_);
-        #endif
-      }
-    } else if (seaOver > 0.0) {
+    if (!inWell && seaOver > 0.0) {
       // Looking down through the surface, only the part of the way that is under it.
       float over = max(0.05, cameraPosition.y - seaPosition.y - seaOver);
       float wet = distance(seaPosition, cameraPosition) * seaOver / (over + seaOver);
@@ -292,9 +291,10 @@ const seen = `
       #endif
     }
     // Past that wall there is no air that could be hazy.
-    if (seaThrough <= 0.0) {
+    if (wet <= 0.0) {
       #include <fog_fragment>
     }
+  }
   }
 `;
 
@@ -387,9 +387,14 @@ export function createSeaLight() {
     },
     /**
      * How deep the eye is. Reports come in whole metres, so prefer the surface right above it, which
-     * waves have lifted by so much.
+     * waves have lifted by so much. `sees` is for the lights in the water.
      */
-    settle({ x, y, z }: Vector3, reported: number, lifted = 0) {
+    settle(
+      { x, y, z }: Vector3,
+      reported: number,
+      lifted = 0,
+      sees?: (at: Vec3, radius: number) => boolean,
+    ) {
       let depth = reported;
       for (let i = 0; reported > 0 && i < uniforms.seaCount.value; i++) {
         const rect = uniforms.seaBounds.value[i];
@@ -399,7 +404,7 @@ export function createSeaLight() {
         break;
       }
       uniforms.seaEyeDepth.value = depth;
-      rooms.settle({ x, y, z }, depth);
+      rooms.settle({ x, y, z }, depth, sees);
       // The sky, the sea surface and every object seen through water share this eye.
       // Only the direction and length of a ray need to be evaluated per fragment.
       const { deepZone, localLight, seaSun, seaLampPower, seaLampAt } = uniforms;

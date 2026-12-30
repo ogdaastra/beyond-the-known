@@ -3,6 +3,7 @@ import type { Walls } from '../core/walls';
 import { stirring, type Deep } from './deep';
 import { chance, settle } from './land';
 import type { Point } from './round';
+import { uneven } from '../core/uneven';
 
 const { cos, exp, hypot, max, min, PI, sin, sqrt } = Math;
 /** Metres of the edge of a lake that they keep off, because it wanders. */
@@ -118,7 +119,7 @@ export class Saltskate {
         speed[1] -= 1.5 * inward * oz;
       }
     }
-    p[1] = this.level + 0.012 * sin(seconds * 1.7 + index);
+    p[1] = this.level + 0.012 * uneven(seconds * 1.7 + index);
     this.oars = settle(this.oars, this.stroke, 17, dt);
     this.stroke = settle(this.stroke, 0, 2.6, dt);
     this.beat = (this.beat + dt * (1.1 + 5 * this.stroke)) % (PI * 200);

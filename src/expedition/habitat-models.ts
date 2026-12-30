@@ -12,7 +12,8 @@ import { bathPlug } from './cabin-plug';
 import { galley, garden } from './cabin-kitchen';
 import { chime } from './habitat-chime';
 import { dockSwitch } from './dock-switch';
-import { bell, daylight, mast, pod, turbine } from './habitat-outposts';
+import { bell, daylight, mast, pod } from './habitat-outposts';
+import { floodlight, solar, thermal, turbine } from './yard-machines';
 import { floorAt, shapeOf, STOREY } from './habitat-shapes';
 import { vitrine } from './cabin-fittings';
 import { airlockInside, climbingInside, corridorInside, dockInside } from './cabin-passages';
@@ -837,95 +838,6 @@ export class Batch {
   }
 }
 
-// ----------------------------------------------------------------------- Outdoor fixtures
-
-function solar(): Parts {
-  const f = new Forge();
-  const glow = new Forge(0);
-  for (let i = 0; i < 4; i++) {
-    const turn = Math.PI / 4 + (i * Math.PI) / 2;
-    f.box(steel, [0.9, 0.07, 0.12], {
-      at: [Math.cos(turn) * 0.45, 0.06, -Math.sin(turn) * 0.45],
-      turn: [0, turn, 0],
-    });
-    f.tube(dark, 0.12, 0.15, 0.1, 8, { at: [Math.cos(turn) * 0.86, 0.04, -Math.sin(turn) * 0.86] });
-  }
-  f.tube(steel, 0.07, 0.1, 1.5, 10, { at: [0, 0.8, 0], grain: 0 });
-  f.box(orange, [0.3, 0.3, 0.24], { at: [0.02, 0.5, 0] });
-  f.tube(dark, 0.1, 0.1, 0.5, 10, { at: [0, 1.6, 0], turn: [Math.PI / 2, 0, 0], grain: 0 });
-  // Two leaves of cells on a frame that leans to the south-west, where the light comes from.
-  const lean = -0.5;
-  const place = (x: number, y: number, z: number): Triple => [
-    x * Math.cos(lean) - y * Math.sin(lean),
-    1.7 + x * Math.sin(lean) + y * Math.cos(lean),
-    z,
-  ];
-  for (const side of [-1, 1]) {
-    f.box(steel, [1.7, 0.05, 1.18], { at: place(0, 0, side * 0.62), turn: [0, 0, lean], grain: 0 });
-    for (let i = 0; i < 4; i++)
-      for (let j = 0; j < 3; j++)
-        f.box(0x1d3f60, [0.38, 0.03, 0.35], {
-          at: place(-0.6 + i * 0.4, 0.035, side * 0.62 + (j - 1) * 0.37),
-          turn: [0, 0, lean],
-          tip: 0x3f7fae,
-          grain: 0.16,
-        });
-  }
-  glow.box(0x86f3c8, [0.02, 0.05, 0.12], { at: [0.18, 0.54, 0], grain: 0 });
-  return { hull: f.buildSmooth(0.2), glow: glow.build(0.001) };
-}
-
-function thermal(): Parts {
-  const f = new Forge();
-  const glow = new Forge(0);
-  f.tube(belly, 0.62, 0.8, 0.34, 14, { at: [0, 0.17, 0] });
-  f.tube(cream, 0.5, 0.6, 0.9, 14, { at: [0, 0.76, 0], tip: pale, grain: 0.02 });
-  for (let i = 0; i < 5; i++)
-    f.hoop(i % 2 ? 0x8a5a41 : seam, 0.6 - i * 0.015, 0.05, 18, {
-      at: [0, 0.42 + i * 0.17, 0],
-      turn: [Math.PI / 2, 0, 0],
-      grain: 0,
-    });
-  f.tube(orange, 0.36, 0.5, 0.2, 14, { at: [0, 1.3, 0], grain: 0 });
-  for (let i = 0; i < 6; i++)
-    f.box(steel, [0.32, 0.6, 0.03], {
-      at: [Math.cos(i * 1.047) * 0.2, 1.68, -Math.sin(i * 1.047) * 0.2],
-      turn: [0, i * 1.047, 0],
-    });
-  f.tube(dark, 0.09, 0.09, 1.2, 8, { at: [0.72, 0.3, 0.1], turn: [0, 0, 1.1] });
-  f.tube(dark, 0.16, 0.2, 0.14, 10, { at: [0.74, 0.06, 0.1] });
-  glow.hoop(0xffa04a, 0.44, 0.03, 20, { at: [0, 1.42, 0], turn: [Math.PI / 2, 0, 0], grain: 0 });
-  glow.box(0x86f3c8, [0.02, 0.05, 0.12], { at: [-0.6, 0.9, 0], grain: 0 });
-  return { hull: f.buildSmooth(0.2), glow: glow.build(0.001) };
-}
-
-/** Lamps lean down and forward along +X. `habitat.ts` draws the light itself. */
-export const beamFrom: Triple = [0.24, 2.7, 0];
-function floodlight(): Parts {
-  const f = new Forge();
-  const glow = new Forge(0);
-  for (let i = 0; i < 3; i++) {
-    const turn = (i * Math.PI * 2) / 3;
-    f.tube(steel, 0.022, 0.03, 0.9, 6, {
-      at: [Math.cos(turn) * 0.24, 0.38, -Math.sin(turn) * 0.24],
-      turn: [Math.sin(turn) * 0.55, 0, Math.cos(turn) * 0.55],
-    });
-  }
-  f.tube(steel, 0.035, 0.05, 2.5, 8, { at: [0, 1.4, 0], grain: 0 });
-  f.box(orange, [0.18, 0.3, 0.18], { at: [0, 0.9, 0] });
-  f.box(dark, [0.1, 0.1, 0.9], { at: [0.03, 2.68, 0], grain: 0 });
-  for (const side of [-1, 1]) {
-    const at: Triple = [0.14, 2.7, side * 0.27];
-    f.tube(cream, 0.17, 0.11, 0.24, 12, { at, turn: [0, 0, -Math.PI / 2 - 0.42], grain: 0 });
-    glow.tube(0xfff0d0, 0.145, 0.145, 0.02, 14, {
-      at: [at[0] + 0.115, at[1] - 0.052, at[2]],
-      turn: [0, 0, -Math.PI / 2 - 0.42],
-      grain: 0,
-    });
-  }
-  return { hull: f.buildSmooth(0.2), glow: glow.build(0.001) };
-}
-
 const makers: Readonly<Record<string, () => Parts>> = {
   room,
   cover,
@@ -938,14 +850,14 @@ const makers: Readonly<Record<string, () => Parts>> = {
   airlock,
   dock,
   window: windowSeat,
-  solar,
-  thermal,
-  floodlight,
   // These borrow from this file, so they are only looked up when one is needed.
   pod: () => pod(),
   bell: () => bell(),
   mast: () => mast(),
   turbine: () => turbine(),
+  solar: () => solar(),
+  thermal: () => thermal(),
+  floodlight: () => floodlight(),
   daylight: () => daylight(),
   chime: () => chime(),
   garden,

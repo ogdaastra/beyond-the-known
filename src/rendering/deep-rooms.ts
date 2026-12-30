@@ -130,6 +130,8 @@ const HANDS: readonly Stop[] = [
 
 /** Lights in the water that are worked out at once. */
 const GLOWS = 8;
+/** As many of them are always as good as there: those that are not in use have no colour. */
+export const FEW_GLOWS = 3;
 /**
  * Stops of colour that a shader knows, out of the whole list. Water takes its colour from no more
  * than 17 m above or below the eye, and between those there are never more than two.
@@ -217,8 +219,12 @@ export const roomOptics = `
       mix(seaBelow[i], seaAbove[i].rgb, over),
       smoothstep(seaAbove[i - 1].w, seaAbove[i].w, depth));
   }
+  vec3 seaRoomBare(vec3 p, vec3 up, float depth) {
+    return (1.0 - seaNight) * seaRoomSky(up, depth) + 3.4 * seaWaves(p, depth);
+  }
+  // The same with the light of the lamps.
   vec3 seaRoomLight(vec3 p, vec3 up, float depth) {
-    return (1.0 - seaNight) * seaRoomSky(up, depth) + 3.4 * seaWaves(p, depth) + seaGlowOn(p, up, 0.3);
+    return seaRoomBare(p, up, depth) + seaGlowOn(p, up, 0.3);
   }
   vec3 seaHalo(vec3 ray, float path) {
     vec3 sum = vec3(0.0);
@@ -262,6 +268,14 @@ export const roomOptics = `
   }
   #endif
 `;
+
+/**
+ * How far from one of these lights anything is lit by it, in its own reach: see `ends` in the sums
+ * above. Its haze goes less far than that.
+ */
+const SHINES = Math.sqrt(30);
+/** Metres past that from which something bright still mirrors it. */
+const MIRRORED = 12;
 
 const shade = new Vector3();
 /** The first of the few stops of colour that are enough for an eye at this depth. */
@@ -328,7 +342,12 @@ export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
     burn(glows: readonly SeaGlow[]) {
       fires = glows;
     },
-    settle({ x, y, z }: Pick<Vector3, 'x' | 'y' | 'z'>, depth: number) {
+    /** `sees` tells whether any of a ball is in the picture. A light that shines on none of it is left out. */
+    settle(
+      { x, y, z }: Pick<Vector3, 'x' | 'y' | 'z'>,
+      depth: number,
+      sees: (at: Vec3, radius: number) => boolean = () => true,
+    ) {
       look(x, depth);
       const night = depth > 0 ? BLACK * Math.max(murk, dark([x, y, z])) : 0;
       uniforms.seaNight.value = night;
@@ -361,11 +380,14 @@ export function createRooms(uniforms: ReturnType<typeof roomUniforms>) {
         const { glow, weight } = order[i] ?? {};
         if (!glow || !weight) break;
         const kept = least > 0 ? clamp((weight / least - 1) / 0.35, 0, 1) : 1;
-        uniforms.seaGlowAt.value[i]?.set(...glow.at, glow.reach);
-        uniforms.seaGlowHue.value[i]?.set(...glow.colour).multiplyScalar(kept);
+        // The still water of the deepest room mirrors all of them.
+        if (depth < ROOMS_FROM && !sees(glow.at, SHINES * glow.reach + MIRRORED)) continue;
+        uniforms.seaGlowAt.value[count]?.set(...glow.at, glow.reach);
+        uniforms.seaGlowHue.value[count]?.set(...glow.colour).multiplyScalar(kept);
         count++;
       }
       uniforms.seaGlowCount.value = count;
+      for (; count < FEW_GLOWS; count++) uniforms.seaGlowHue.value[count]?.set(0, 0, 0);
     },
   };
 }

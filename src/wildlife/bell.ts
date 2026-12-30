@@ -4,6 +4,7 @@ import { Ear, IN_AIR } from './ear';
 import { within } from './neighbours';
 import type { Point } from './round';
 import { apart, clamp } from './sea';
+import { uneven } from '../core/uneven';
 
 export type BellMood = 'waiting' | 'swelling' | 'loose' | 'leaving';
 
@@ -103,7 +104,7 @@ export class Bell {
 
     if (this.mood === 'loose' && (!fit || this.age > 110)) this.mood = 'leaving';
     const calm = land.still ? 0.4 : 1;
-    const eddy = Math.sin(land.time * 0.31 + seed * 2.1);
+    const eddy = uneven(land.time * 0.31 + seed * 2.1);
     const want0 = land.wind[0] * 0.55 + 0.22 * eddy * calm;
     const want2 = land.wind[2] * 0.55 + 0.22 * Math.cos(land.time * 0.27 + seed) * calm;
     const goal = floor + this.high + 0.35 * Math.sin(this.beat * 0.8) * calm;

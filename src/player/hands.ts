@@ -57,6 +57,7 @@ import type { Toil } from './toil';
 import type { Using } from './using';
 import { clamp, drift, ease, mix, ramp, smooth, Spring, SpringTurn } from './springs';
 import { arrow, brake, readCrawl, readStroke, readTread } from './strokes';
+import { uneven } from '../core/uneven';
 
 /** How a tool is worked: swung, held steady against the work, or pulled at with a bare hand. */
 export type WorkStyle = 'swing' | 'steady' | 'pull';
@@ -973,7 +974,7 @@ export class Hands {
     if (this.sight) this.aim(led, this.sight, now, still);
     if (!drive && this.towed < 0.01) this.led = this.sight = null;
     if (this.sight || !this.led) return;
-    const sway = still ? 0 : Math.sin(now * 1.3) * 0.006 * (1 - pull);
+    const sway = still ? 0 : uneven(now * 1.3) * 0.006 * (1 - pull);
     const shake = still ? 0 : Math.sin(now * 71) * 0.0012 * pull;
     const { closer } = this;
     led.position.set(
@@ -993,7 +994,7 @@ export class Hands {
     led.position.set(
       mix(HANGS[0], -x, up) + 0.004 * loose * drift(now * 0.7, 61),
       // On its way it swings out a little, so that it does not come up through their chin.
-      mix(HANGS[1], -y, up) + 0.006 * loose * Math.sin(now * 1.3) - this.sunk(),
+      mix(HANGS[1], -y, up) + 0.006 * loose * uneven(now * 1.3) - this.sunk(),
       mix(HANGS[2], -far - z, up) - 0.05 * Math.sin(Math.PI * up),
     );
     led.rotation.set(

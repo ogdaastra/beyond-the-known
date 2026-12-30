@@ -34,6 +34,7 @@ import { Folding, Hearing, Rising } from './schools';
 import { apart, pose, type Sea } from './sea';
 import type { Shoal } from './shoal';
 import { Tagalong } from './tagalong';
+import { uneven } from '../core/uneven';
 
 /** Whose kinds these are. */
 const habits: Readonly<Record<OpenHabit, true>> = {
@@ -444,7 +445,7 @@ export class OpenLife implements GameSystem {
         cast,
         ...(['rises_at_dusk', shoal, slot] as const),
         // Each of them has a rhythm of its own, but for once in every beat.
-        (i) => 0.75 + 0.45 * sin(sea.time * 1.7 + i * 2.4) + 1.6 * pulse + 0.8 * shoal.fear,
+        (i) => 0.75 + 0.45 * uneven(sea.time * 1.7 + i * 2.4) + 1.6 * pulse + 0.8 * shoal.fear,
         undefined,
         1.5,
       );
@@ -486,7 +487,7 @@ export class OpenLife implements GameSystem {
       }
       one.each.forEach(({ rover, size, raised, crops }, i) => {
         const { position: p, nose } = rover;
-        const breath = 0.5 + 0.5 * sin(sea.time * 0.5 + i * 1.1);
+        const breath = 0.5 + 0.5 * uneven(sea.time * 0.5 + i * 1.1);
         if (this.seen(p)) {
           herd?.put(shown++, rover, 0.15 + 1.1 * raised + 1.7 * sea.dark * breath, raised, size);
           cast.trace('mows_beds', p, nose, parts.thatch, size);

@@ -21,11 +21,13 @@ import { greens } from './cabin-kitchen';
 import type { Swinging } from './chime-swing';
 import { HOOP, pipes } from './chime-swing';
 import { chimeDisc, chimePipe } from './habitat-chime';
-import { bellHub, hub, pumpAt, pumpLever, pumpTurn, rotor } from './habitat-outposts';
+import { bellHub, pumpAt, pumpLever, pumpTurn } from './habitat-outposts';
+import { hub, rotor } from './yard-machines';
 import { solidsOf } from './habitat-solids';
 import type { Habitats, Home, Piece } from './habitats';
 import { FLOWERS, lampColours } from './home-life';
 import { onShow } from './keepsakes';
+import { uneven } from '../core/uneven';
 
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
@@ -534,7 +536,7 @@ export class Dressing {
       this.local.compose(
         this.spot.set(
           trialAt[0],
-          trialAt[1] + (lit ? 0.012 * Math.sin(time * 1.3) : -0.14),
+          trialAt[1] + (lit ? 0.012 * uneven(time * 1.3) : -0.14),
           trialAt[2],
         ),
         this.face.setFromAxisAngle(Y, time * (done ? 0.5 : 1.6)),

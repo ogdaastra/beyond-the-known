@@ -17,7 +17,7 @@ export const bellRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     caption: 'The telegraph rings up to the winch.',
   }),
   cue('bell_stop', {
-    ...{ takes: takes('tools/lift-stop', 1), gain: 0.2, speed: 0.85, ...inside },
+    ...{ takes: takes('tools/lift-stop', 1), gain: 0.2, vary: 0.03, speed: 0.85, ...inside },
     caption: 'The winch stops.',
   }),
   cue('bell_knock', {
@@ -37,7 +37,7 @@ export const bellRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     caption: 'The glass cracks.',
   }),
   cue('bell_lead', {
-    ...{ takes: takes('tools/ballast', 1), gain: 0.2, ...inside },
+    ...{ takes: takes('tools/ballast', 1), gain: 0.2, vary: 0.03, ...inside },
     caption: 'The lead drops away.',
   }),
   cue('bell_under', {

@@ -167,7 +167,7 @@ export const saucers: Form = (far) => {
             [-0.03, 0.12],
           ]
       ).map(([h = 0, w = 0]) => [h, w * half] as const),
-      far ? 7 : 20,
+      far ? 7 : 34,
       (s, around) => {
         const ray = 0.5 + 0.5 * Math.cos(around * TURN * 13);
         const under = s > (far ? 0.4 : 0.62);
@@ -580,11 +580,19 @@ export const strings: Form = (far) => {
       const t = Math.min(1, 0.3 + (0.7 * (k + 1)) / beads - 0.05 * roll());
       const size = (0.0055 + 0.006 * roll()) * (far ? 1.6 : 1) * (0.7 + 0.6 * t);
       g.turned(
-        [
-          [size * 1.5, 0],
-          [0, size],
-          [-size * 1.9, 0],
-        ],
+        far
+          ? [
+              [size * 1.5, 0],
+              [0, size],
+              [-size * 1.9, 0],
+            ]
+          : [
+              [size * 1.5, 0],
+              [size * 0.8, size * 0.62],
+              [-size * 0.1, size],
+              [-size * 1.1, size * 0.72],
+              [-size * 1.9, 0],
+            ],
         far ? 3 : 6,
         (s) => [blend(0xfff0c0, 0xf0d078, s), 0.3 * t * t, 1],
         { at: hang(t) },

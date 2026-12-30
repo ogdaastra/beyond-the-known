@@ -33,20 +33,25 @@ export function createMotes(scene: Scene, tint: Color) {
   const drift = new Vector3();
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
+  const time = { value: 0 };
   const material = new ShaderMaterial({
-    uniforms: { drift: { value: drift }, tint: { value: tint } },
+    uniforms: { drift: { value: drift }, tint: { value: tint }, time },
     transparent: true,
     depthWrite: false,
     toneMapped: false,
     vertexShader: `
       uniform vec3 drift;
+      uniform float time;
       varying float strength;
       void main() {
-        vec3 offset = mod(position + drift - cameraPosition + 10.0, 20.0) - 10.0;
+        // Each is a speck of its own size and paleness, and the air turns it about in its own time.
+        vec3 own = fract(position * 7.31);
+        vec3 strays = 0.35 * sin(time * (0.2 + 0.5 * own) + 40.0 * own.yzx);
+        vec3 offset = mod(position + strays + drift - cameraPosition + 10.0, 20.0) - 10.0;
         float d = length(offset);
-        strength = smoothstep(0.6, 1.8, d) * (1.0 - smoothstep(6.5, 10.0, d));
+        strength = smoothstep(0.6, 1.8, d) * (1.0 - smoothstep(6.5, 10.0, d)) * (0.35 + 0.65 * own.x);
         gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * offset, 1.0);
-        gl_PointSize = clamp(12.0 / max(d, 1.0), 1.5, 5.0);
+        gl_PointSize = clamp((6.0 + 11.0 * own.y * own.y) / max(d, 1.0), 1.2, 6.0);
       }`,
     fragmentShader: `
       uniform vec3 tint;
@@ -70,6 +75,8 @@ export function createMotes(scene: Scene, tint: Color) {
     },
     advance(dt: number, x: number, z: number) {
       if (!points.visible) return;
+      // A long time, after which nobody will see them start again.
+      time.value = (time.value + dt) % 7200;
       drift.set((drift.x + dt * x) % SIDE, (drift.y + dt * 0.06) % SIDE, (drift.z + dt * z) % SIDE);
     },
     dispose() {

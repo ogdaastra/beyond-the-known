@@ -18,6 +18,7 @@ import {
   type Vec3,
 } from '../contracts';
 import { Forge } from './forge';
+import { uneven } from '../core/uneven';
 
 /** Somewhere on the floor of a deep room, and how long the rope is that one floats on. */
 export type BladderSite = readonly [x: number, z: number, rope: number];
@@ -217,11 +218,7 @@ export class AirBladders implements GameSystem {
       }
       const sway = still ? 0 : 0.05;
       this.lean
-        .set(
-          sway * Math.sin(elapsed * 0.52 + i * 1.7),
-          1,
-          sway * Math.cos(elapsed * 0.41 + i * 2.3),
-        )
+        .set(sway * uneven(elapsed * 0.52 + i * 1.7), 1, sway * Math.cos(elapsed * 0.41 + i * 2.3))
         .normalize();
       this.turn.setFromUnitVectors(this.up, this.lean);
       this.spot.set(px, one.y - 0.05, pz);

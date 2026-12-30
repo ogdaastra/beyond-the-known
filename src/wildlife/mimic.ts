@@ -5,6 +5,7 @@ import { ROOT, SPAN } from './mimic-body';
 import type { Turn } from './repertoire';
 import type { Point } from './round';
 import { apart, clamp, ease, lit, veer, type Sea } from './sea';
+import { uneven } from '../core/uneven';
 
 const { abs, atan2, cos, exp, hypot, max, min, PI, sin } = Math;
 
@@ -349,7 +350,7 @@ export class Mimic {
     // It keeps its fins out and its lights on, as long as it is supposed to be something that has some.
     const poses = this.shows === 'manta' && this.left > 0 && !this.rough;
     if (mood === 'resting' && !this.dazzle) {
-      Object.assign(want, { up: 0.75, sac: 0.16 + 0.06 * sin(sea.time * 1.3), open: 0.05 });
+      Object.assign(want, { up: 0.75, sac: 0.16 + 0.06 * uneven(sea.time * 1.3), open: 0.05 });
       if (poses) Object.assign(want, { up: 0.9, open: 0.9, tips: 0.75, push: 0.35 });
     } else if (mood === 'resting') Object.assign(want, { up: 0.5, sac: 0.1 });
     else if (mood === 'filling' && turn)

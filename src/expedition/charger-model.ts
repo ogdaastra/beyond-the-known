@@ -104,7 +104,7 @@ export function batteryShape(size = 1): Forge {
   f.panel(0x2b3a44, [s(0.056), s(0.128), s(0.056)], { at: [0, s(0.064), 0], grain: 0 }, s(0.01));
   f.panel(0x3fb0d8, [s(0.059), s(0.032), s(0.059)], { at: [0, s(0.086), 0], grain: 0 }, s(0.006));
   f.box(paper, [s(0.002), s(0.022), s(0.03)], { at: [s(0.0288), s(0.044), 0], grain: 0 });
-  f.tube(0xffd08a, s(0.015), s(0.015), s(0.016), 10, { at: [0, s(0.136), 0], grain: 0 });
+  f.tube(0xffd08a, s(0.015), s(0.015), s(0.016), 24, { at: [0, s(0.136), 0], grain: 0 });
   return f;
 }
 const segment = () => new Forge(0).box(0xffffff, [0.004, 0.018, 0.05], { grain: 0 }).build(0);
@@ -121,7 +121,7 @@ export interface Charging {
 }
 
 export const chargerShapes = {
-  battery: () => batteryShape().buildSmooth(0),
+  battery: () => batteryShape().buildSmooth(0, 0.6, 1000),
   segment,
 } satisfies Record<string, () => BufferGeometry>;
 

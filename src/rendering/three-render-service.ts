@@ -1,11 +1,13 @@
 import {
   Color,
   ACESFilmicToneMapping,
+  Frustum,
   MathUtils,
-  type Matrix4,
+  Matrix4,
   type Quaternion,
   PerspectiveCamera,
   Scene,
+  Sphere,
   SRGBColorSpace,
   WebGLRenderer,
   type Object3D,
@@ -284,6 +286,10 @@ export function createThreeRenderService(
   let lastSeconds = Number.NaN;
   let wellLook: WellLook | null = null;
   let submerged = false;
+  /** What is in the picture, before a beat of the story brings it closer. */
+  const pictured = new Frustum();
+  const looks = new Matrix4();
+  const [ball, centre] = [new Sphere(), new Vector3()];
   const gale: [number, number] = [0, 0];
   let unsubscribeMedium: (() => void) | undefined;
   let bus: EventBus | undefined;
@@ -837,8 +843,10 @@ export function createThreeRenderService(
       roomWater.compile(renderer);
       sights.compile(renderer);
       frame?.warm(renderer);
-      await warmScene(renderer, scene, camera);
-      done('shaders of the world');
+      await warmScene(renderer, scene, camera, () => {
+        done('shaders of the world');
+      });
+      done('first picture of everything');
       // Simpler shapes for everything that is here already, while nobody is waiting on a frame.
       scene.traverse((object) => {
         detail.prepare(object);
@@ -869,6 +877,7 @@ export function createThreeRenderService(
       await standIns?.audition(() => {
         this.render();
       });
+      await standIns?.buildDuringPlay();
       return audit.start();
     },
     keepSharp(on) {
@@ -884,7 +893,13 @@ export function createThreeRenderService(
       }
       seaLight.dive.focus(camera.position.x, camera.position.z, camera.position.y);
       water.ride(camera.position);
-      seaLight.settle(camera.position, immersion, water.lifted(camera.position));
+      camera.updateMatrixWorld();
+      pictured.setFromProjectionMatrix(
+        looks.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      );
+      seaLight.settle(camera.position, immersion, water.lifted(camera.position), (at, radius) =>
+        pictured.intersectsSphere(ball.set(centre.set(...at), radius)),
+      );
       // Tighten the world view for one beat. Never write the player's
       // orientation or leave a changed projection for aiming or the kit.
       const hold = seaLight.dive.uniforms.stageLight.value.y;

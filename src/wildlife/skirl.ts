@@ -3,6 +3,7 @@ import { Ear, IN_AIR } from './ear';
 import { chance, flat, OVERHEAD, settle, standable, Walker, type Ground, type Land } from './land';
 import { within } from './neighbours';
 import type { Point } from './round';
+import { uneven } from '../core/uneven';
 
 /**
  * `watching` stands up to look. `flat` lies still under a shadow. `asking` is the boldest of them,
@@ -194,7 +195,7 @@ export class Skirl {
         // Head and shoulders, and a good look round.
         out = 0.55;
         rise = 0.85;
-        walker.heading += Math.sin(land.time * 1.1 + this.roll) * 0.9 * dt;
+        walker.heading += uneven(land.time * 1.1 + this.roll) * 0.9 * dt;
         if (this.wait <= 0) this.wander(land, middle, radius);
         break;
       case 'feeding':
@@ -278,7 +279,7 @@ export class Skirl {
         const off = visitor.near ? flat(p, visitor.position) : Infinity;
         // There is nowhere to run to, so it makes itself small.
         const small = around.clap > 0.15 || (off < 4 && visitor.speed > 2.5);
-        const looks = Math.sin(land.time * 0.5 + this.roll) > 0.75;
+        const looks = uneven(land.time * 0.5 + this.roll) > 0.75;
         walker.halt(dt);
         if (off < 7) walker.face(visitor.position, dt, 2);
         rise = small ? 0 : looks ? 0.7 : 0.1 + 0.05 * Math.sin(land.time * 23 + this.roll);

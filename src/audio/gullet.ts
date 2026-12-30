@@ -1,5 +1,6 @@
-import { TAU } from './field-sounds';
-import type { Voice } from './wildlife-sounds';
+const TAU = Math.PI * 2;
+/** A wave, asked for one sample after another. */
+type Voice = (t: number, dt: number) => number;
 
 /** Filters, and the way that a sound comes through deep water and out of small speakers. */
 

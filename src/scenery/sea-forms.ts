@@ -354,7 +354,7 @@ export const anemone: Form = (far) => {
           [0.02, 0.29],
           [-0.12, 0.4],
         ],
-    far ? 9 : 18,
+    far ? 9 : 30,
     (t) => [blend(0xf0a8a0, 0x6a3a58, smooth(t, 0.2, 1)), 0.1 * (1 - t)],
     { lobes: 5, depth: 0.045 },
   );

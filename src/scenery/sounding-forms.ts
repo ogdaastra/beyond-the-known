@@ -808,7 +808,7 @@ export const clinker: Form = folding((far, shut) => {
       [0.24, 0.36],
       [-0.03, 0.42],
     ],
-    far ? 5 : 9,
+    far ? 5 : 20,
     (t) => [blend(0xffb060, 0xb02a10, t), 0, 1 - 0.55 * t],
   );
   const rings = far ? [3, 5] : [4, 7, 9, 11];
@@ -823,13 +823,18 @@ export const clinker: Form = folding((far, shut) => {
       // How far each leans out: closed they lie on each other, open they stand off.
       const rise = mix(1.45 + 1.1 * up, 0.12 + 0.95 * up, open);
       g.leaf(
-        line(far ? 1 : 3, (t) => [
+        line(far ? 1 : 6, (t) => [
           c * (r0 + long * t * cos(rise + 0.4 * t)),
           y0 + long * t * sin(rise + 0.4 * t) + 0.06 * open * t,
           s * (r0 + long * t * cos(rise + 0.4 * t)),
         ]),
         beside(a),
-        (t) => ((far ? 3.4 : 2.7) / many) * (0.32 + 0.34 * r0) * (t < 0.3 ? 0.8 + t : 1.1 - t) * 2,
+        (t) =>
+          ((far ? 3.4 : 2.7) / many) *
+          (0.32 + 0.34 * r0) *
+          2 *
+          // A scale with a round end, and not a tile with corners.
+          (far ? (t < 0.3 ? 0.8 + t : 1.1 - t) : 0.95 * Math.sqrt(1 - t ** 3) * (0.8 + 0.35 * t)),
         (t, edge) => [
           blend(blend(0x3a1a10, 0x17120f, smooth(t, 0, 0.35)), 0xc8502a, 0.85 * abs(edge) * t),
           0,
@@ -869,7 +874,7 @@ export const saltlip: Form = (far) => {
             [tall * 0.7, half * 0.62],
             [-0.03, half * 0.46],
           ],
-      far ? 5 : 11,
+      far ? 5 : 25,
       (t) => [
         far
           ? blend(lip, 0xa08a70, t)
@@ -960,7 +965,7 @@ export const sootbell: Form = (far) => {
       g,
       [x, y, z],
       profile.map(([up, wide]) => [up * half, wide * half] as const),
-      far ? 6 : spokes * 2,
+      far ? 6 : spokes * 4,
       (step, around) => {
         const inside = step > 0.55;
         const spoke = 0.5 + 0.5 * cos(around * TURN * spokes);
@@ -1169,11 +1174,12 @@ export const oozeball: Form = (far) => {
     const fins = far ? 4 : n ? 6 : 11;
     for (let i = 0; i < fins; i++) {
       const b = (i / fins) * (far ? PI : TURN);
-      const steps = far ? 6 : 9;
+      const steps = far ? 6 : 22;
       const middle = g.point(at[0], at[1], at[2], [0x6d7674, 0, 0.02]);
-      const ring = Array.from({ length: steps + 1 }, (_, k) => {
+      const ring = Array.from({ length: steps + 1 }, (_, n) => {
+        const k = far ? n : (n * 9) / steps;
         // From the bottom to the top, with an edge that will not lie flat.
-        const t = (k / steps) * (far ? TURN : PI) - PI / 2;
+        const t = (n / steps) * (far ? TURN : PI) - PI / 2;
         const wave = far ? 0 : 0.34 * sin(k * 2.1 + i * 1.9);
         const r = half * (far ? 1 : 1 + 0.09 * cos(k * 3.3 + i));
         return g.point(

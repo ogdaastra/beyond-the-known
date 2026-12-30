@@ -5,6 +5,7 @@ import { chance, settle, type Ground } from './land';
 import { dread, within } from './neighbours';
 import type { Point } from './round';
 import { apart, ease, lit, Rover, type Sea } from './sea';
+import { uneven } from '../core/uneven';
 
 const { cos, hypot, max, min, sin } = Math;
 /** Metres from which it comes to see who is there, and how far from home it will go with them. */
@@ -186,10 +187,10 @@ export class Tagalong {
         const [fx, fz] = [gaze[0] / level, gaze[2] / level];
         const s = this.side * BESIDE * (1 - 0.25 * known);
         goal[0] = v[0] + fx * AHEAD + fz * s;
-        goal[1] = v[1] + gaze[1] * AHEAD * 0.7 - 0.25 + 0.14 * sin(time * 0.9);
+        goal[1] = v[1] + gaze[1] * AHEAD * 0.7 - 0.25 + 0.14 * uneven(time * 0.9);
         goal[2] = v[2] + fz * AHEAD - fx * s;
         // It looks where they look, and now and then at them, to see whether that was right.
-        const asks = this.mood === 'coming' || sin(time * 0.55 + index) > 0.8;
+        const asks = this.mood === 'coming' || uneven(time * 0.55 + index) > 0.8;
         for (const k of [0, 1, 2] as const) look[k] = asks ? v[k] : v[k] + gaze[k] * 30;
         [pace, grip] = [min(3.6, 0.8 + 1.15 * visitor.speed + 0.5 * apart(p, goal)), 2.4];
         if (this.mood === 'coming' && apart(p, goal) < 1.2) {
@@ -229,7 +230,7 @@ export class Tagalong {
     rover.swim(sea, dt, goal, pace, grip, look);
     if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 2.8 : 1.1);
     const near = this.mood === 'coming' || this.mood === 'beside';
-    const asks = near && sin(time * 0.55 + index) > 0.8;
+    const asks = near && uneven(time * 0.55 + index) > 0.8;
     this.arms = settle(
       this.arms,
       this.mood === 'coming' ? 0.55 : asks || this.shows ? 1 : 0.06,

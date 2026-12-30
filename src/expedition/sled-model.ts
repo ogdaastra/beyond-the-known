@@ -1,5 +1,6 @@
-import { Color, type BufferGeometry } from 'three';
+import { Color, SphereGeometry, type BufferGeometry } from 'three';
 import { Forge, type Station } from './forge';
+import { pipe } from './yard-machines';
 
 const ivory = 0xded5bb;
 const orange = 0xe5652b;
@@ -28,9 +29,26 @@ export function sledBody(): BufferGeometry {
   // Skids with turned-up tips.
   for (const side of [-1, 1]) {
     const z = side * 0.62;
-    f.tube(steel, 0.05, 0.05, 2.9, 8, { at: [-0.12, 0.07, z], turn: [0, 0, 1.571], grain: 0.05 });
-    f.tube(steel, 0.05, 0.05, 0.5, 8, { at: [1.5, 0.17, z], turn: [0, 0, 1.12], grain: 0.05 });
-    f.rock(steel, 0.055, { at: [1.72, 0.27, z] });
+    pipe(
+      f,
+      steel,
+      [
+        [-1.57, 0.09, z],
+        [-1.4, 0.07, z],
+        [0.6, 0.07, z],
+        [1.2, 0.075, z],
+        [1.5, 0.13, z],
+        [1.74, 0.3, z],
+      ],
+      0.05,
+      26,
+      10,
+    );
+    for (const [x, y] of [
+      [-1.57, 0.09],
+      [1.74, 0.3],
+    ] as const)
+      f.part(new SphereGeometry(0.056, 12, 8), dark, { at: [x, y, z], grain: 0 });
     for (const x of [-1.2, -0.28, 0.78])
       f.tube(dark, 0.028, 0.038, 0.34, 6, { at: [x, 0.22, z * 0.95], turn: [side * 0.12, 0, 0] });
   }
@@ -68,7 +86,7 @@ export function sledBody(): BufferGeometry {
     { x: 1.58, half: 0.42, low: 0.35, high: 0.72, square: 3 },
     { x: 1.72, half: 0.2, low: 0.4, high: 0.58, square: 2.4 },
   ];
-  const angles = ring(16);
+  const angles = ring(28);
   const scorch = (x: number, y: number) => {
     const t = Math.max(0, Math.min(1, (x - 0.98) / 0.42 + 0.18 * Math.sin(y * 19)));
     return t > 0.62 ? char : t > 0.3 ? 0x5c4a3c : 0xa99679;
@@ -82,9 +100,9 @@ export function sledBody(): BufferGeometry {
     -1,
   );
   // Tail: canopy canister, instrument mast and the tilted data plate.
-  f.tube(steel, 0.2, 0.22, 0.86, 12, { at: [-1.66, 0.6, 0.22], turn: [1.571, 0, 0], grain: 0.03 });
-  f.hoop(orange, 0.215, 0.02, 14, { at: [-1.66, 0.6, 0.55], grain: 0 });
-  f.tube(dark, 0.17, 0.17, 0.03, 12, { at: [-1.66, 0.6, 0.655], turn: [1.571, 0, 0], grain: 0 });
+  f.tube(steel, 0.2, 0.22, 0.86, 24, { at: [-1.66, 0.6, 0.22], turn: [1.571, 0, 0], grain: 0.03 });
+  f.hoop(orange, 0.215, 0.02, 28, { at: [-1.66, 0.6, 0.55], grain: 0 });
+  f.tube(dark, 0.17, 0.17, 0.03, 24, { at: [-1.66, 0.6, 0.655], turn: [1.571, 0, 0], grain: 0 });
   f.panel(dark, [0.1, 0.34, 0.12], { at: [-1.52, 0.92, -0.18], grain: 0 }, 0.02);
   f.panel(ivory, [0.09, 0.42, 0.56], { at: plateAt, turn: [0, 0, 0.42], grain: 0.03 }, 0.03);
   f.panel(0x0b2b33, [0.02, 0.32, 0.46], { at: [-1.645, 1.14, -0.18], turn: [0, 0, 0.42] }, 0.01);
@@ -94,7 +112,7 @@ export function sledBody(): BufferGeometry {
       turn: [0, 0, 0.42],
       grain: 0,
     });
-  f.tube(steel, 0.018, 0.026, 1.12, 6, { at: [-1.5, 1.42, 0.42], grain: 0.02 });
+  f.tube(steel, 0.018, 0.026, 1.12, 10, { at: [-1.5, 1.42, 0.42], grain: 0.02 });
   f.tube(dark, 0.05, 0.05, 0.05, 8, { at: [-1.5, 1.95, 0.42], grain: 0 });
   return f.buildSmooth(0.5, 0.5);
 }

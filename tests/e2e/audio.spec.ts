@@ -26,6 +26,7 @@ test('a gesture unlocks sound and a positional cue uses the live camera', async 
     };
   });
   await page.goto('/?debug');
+  await page.waitForFunction(() => Boolean((window as AudioWindow).__BTK__));
   const unlocked = () => page.evaluate(() => (window as AudioWindow).__BTK__?.audio.unlocked);
   await expect.poll(unlocked).toBe(false);
   await page.keyboard.press('z');

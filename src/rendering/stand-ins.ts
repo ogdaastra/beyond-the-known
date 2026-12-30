@@ -1,5 +1,5 @@
 import type { Camera, Material, WebGLRenderer } from 'three';
-import { ROOMS_FROM } from './deep-rooms';
+import { FEW_GLOWS, ROOMS_FROM } from './deep-rooms';
 
 /** What a uniform holds, as far as anything here asks. */
 interface Vector {
@@ -80,8 +80,7 @@ function farFromRooms(values: Values, camera: Camera, fog: number): boolean {
 export const ROOMS = 'const bool seaRooms = true;';
 
 /**
- * Lamps, and lights that hang in the water, are not among them: they come and go all the time, and
- * their sums are short enough to stay.
+ * Lamps are not among them: they come and go all the time, and their sums are short enough to stay.
  */
 export const RESTS: readonly Rest[] = [
   // The rooms under the floor of the sea are out of sight.
@@ -100,14 +99,22 @@ export const RESTS: readonly Rest[] = [
   uniform('seaNight', '0.0'),
 ];
 
+const NO_GLOWS = uniform('seaGlowCount', '0');
+/**
+ * What else each of the short ones takes for granted, the shortest first. Over the water there is no
+ * need to know how anything looks through it. In it, hot places have up to three lights outside the deep.
+ */
+export const SETS: readonly (readonly Rest[])[] = [
+  [uniform('seaEyeDepth', '0.0'), NO_GLOWS],
+  [uniform('seaGlowCount', String(FEW_GLOWS), (now) => (now as number) <= FEW_GLOWS)],
+];
+
 /**
  * More that is often at rest, but comes and goes too much to have shaders of its own. The speed test
  * builds the shortest shaders there could be for one view, to find out what they would be worth.
  */
 const LAMPS = 'spotLight.color != vec3(0.0)';
 const FLEETING: readonly Rest[] = [
-  uniform('seaEyeDepth', '0.0'),
-  uniform('seaGlowCount', '0'),
   uniform('seaGlarePower', '0.0'),
   uniform('seaLampNear', '0.0'),
   uniform('deepZone', '0.0'),
@@ -123,7 +130,7 @@ const FLEETING: readonly Rest[] = [
   ),
 ];
 /** What the speed test can draw everything solid with instead of its own shader. */
-export type Paint = 'flat' | 'shortest';
+export type Paint = 'flat' | 'shortest' | 'fresh';
 const FLAT = `#version 300 es
 precision mediump float;
 out vec4 colour;
@@ -141,23 +148,45 @@ interface Kept {
   readonly uniforms: Values;
 }
 
-/** One of three's programs, and the one that can stand in for it. */
+/** A shorter program that can stand in for one of three's. */
+interface Short {
+  /** Which of the sets it belongs to. */
+  readonly place: number;
+  /** What it takes for granted. */
+  readonly rests: readonly Rest[];
+  readonly raw: WebGLProgram;
+  /** What three is given in place of its own, once the driver has built it. */
+  program: Program | null;
+}
+/** One of three's programs, and those that can stand in for it, the shortest first. */
 interface Cast {
   readonly general: Program;
   readonly fog: number;
-  /** What the other takes for granted. */
-  readonly rests: readonly Rest[];
-  /** What three is given in place of its own, once the driver has built it. */
-  short: Program | null;
-  raw: WebGLProgram | null;
+  readonly shorts: Short[];
 }
 
 /** Longest wait for the driver, in milliseconds. Whatever is not there by then is never used. */
 const PATIENCE = 8_000;
+/** Programs that the driver is given at once. What it has once begun it finishes, even during play. */
+const AT_ONCE = 24;
+/** Shaders that the speed test has built while the game goes on. */
+const FRESH = 3;
 /** The same for the speed test, where nobody plays meanwhile. */
 const LONGEST = 40_000;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** The longest of the next so many frames, in milliseconds, and of all until something is over. */
+async function slowest(count: number, over = () => true): Promise<number> {
+  const until = performance.now() + LONGEST;
+  let worst = 0;
+  let last = await new Promise<number>(requestAnimationFrame);
+  for (let i = 0; i < count || (!over() && last < until); i++) {
+    const now = await new Promise<number>(requestAnimationFrame);
+    worst = Math.max(worst, now - last);
+    last = now;
+  }
+  return worst;
+}
 
 /**
  * Every surface can be rained on, passed by a shadow or stand in a room far down, and its shader
@@ -165,9 +194,10 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * the answer is the same for the whole picture. Yet the graphics card has to keep room for all of
  * those sums, and then works on far fewer points at once.
  *
- * So there is a second program for whatever is drawn: the same shader, but with what is at rest left
- * out of it. Before every single draw it is made sure that this is still so. The moment that it is
- * not, three's own program is back, which can do everything and is always there.
+ * So there are two more programs for whatever is drawn, for an eye over the water and for one in it:
+ * the same shader, but with what is at rest left out of it. Before every single draw it is made sure
+ * that this is still so. The moment that it is not, three's own program is back, which can do
+ * everything and is always there.
  *
  * They are only built while somebody waits for the game anyway. Some drivers stop the picture for a
  * tenth of a second for each.
@@ -181,9 +211,9 @@ export function createStandIns(renderer: WebGLRenderer) {
   let frame = 0;
   let on = !!background;
   /** Nobody sees what is drawn now, and all of the short ones have their turn. */
-  let rehearsing = false;
+  let rehearsing: number | null = null;
   /** How many there are, of how many that were wanted, and how long that took. */
-  const made = { count: 0, of: 0, seconds: 0 };
+  const made = { count: 0, of: 0, seconds: 0, duringPlay: '' };
 
   /** The text of one of its shaders. Three has let go of them, but the program has not. */
   function sourceOf(program: WebGLProgram | undefined, type: number): string {
@@ -192,18 +222,26 @@ export function createStandIns(renderer: WebGLRenderer) {
     return shader ? (gl.getShaderSource(shader) ?? '') : '';
   }
 
-  /** Have the driver build the short one, if there is anything in this program to leave out. */
-  function begin(general: Program): Cast | null {
-    let fragment = sourceOf(general.program, gl.FRAGMENT_SHADER);
-    const fog = Number(/#define SEA_FOG_SCALE ([\d.]+)/.exec(fragment)?.[1] ?? 1);
-    const rests = RESTS.filter((rest) => {
-      const without = rest.without(fragment);
-      if (without !== null) fragment = without;
-      return without !== null;
+  /** The short ones that are worth building for this program, each with its shader. */
+  function wanted(general: Program) {
+    const whole = sourceOf(general.program, gl.FRAGMENT_SHADER);
+    const cast: Cast = {
+      general,
+      fog: Number(/#define SEA_FOG_SCALE ([\d.]+)/.exec(whole)?.[1] ?? 1),
+      shorts: [],
+    };
+    const known = new Set([whole]);
+    return SETS.flatMap((more, place) => {
+      let fragment = whole;
+      const rests = [...RESTS, ...more].filter((rest) => {
+        const without = rest.without(fragment);
+        if (without !== null) fragment = without;
+        return without !== null;
+      });
+      if (known.has(fragment)) return [];
+      known.add(fragment);
+      return [{ cast, place, rests, fragment }];
     });
-    if (!rests.length) return null;
-    const raw = link(general, fragment);
-    return raw && { general, fog, rests, short: null, raw };
   }
 
   /** Have the driver build a program with another fragment shader than it has. */
@@ -241,14 +279,12 @@ export function createStandIns(renderer: WebGLRenderer) {
     });
   }
 
-  function finish(cast: Cast): void {
-    const { general, raw } = cast;
-    if (!raw || !general.program) return;
-    if (!gl.getProgramParameter(raw, gl.LINK_STATUS)) {
-      console.warn('A shorter shader failed', gl.getProgramInfoLog(raw));
-      return;
-    }
-    cast.short = dress(general, raw);
+  function finish({ general }: Cast, short: Short): void {
+    if (!general.program) return;
+    if (gl.getProgramParameter(short.raw, gl.LINK_STATUS)) {
+      short.program = dress(general, short.raw);
+      made.count++;
+    } else console.warn('A shorter shader failed', gl.getProgramInfoLog(short.raw));
   }
 
   /** What is in view, for the speed test, with the values that its shader has there. */
@@ -279,17 +315,24 @@ export function createStandIns(renderer: WebGLRenderer) {
     const current = kept.currentProgram;
     if (!current) return;
     let cast = roles.get(material);
-    if (!cast || (current !== cast.general && current !== cast.short)) {
+    const mine = ({ general, shorts }: Cast) =>
+      current === general || shorts.some(({ program }) => program === current);
+    if (!cast || !mine(cast)) {
       // Three has found it another program of its own, or its first.
       cast = casts.get(current) ?? undefined;
       if (cast) roles.set(material, cast);
       else roles.delete(material);
     }
-    if (!cast?.short) return;
-    const { general, short, rests, fog } = cast;
+    if (!cast) return;
+    const { general, shorts, fog } = cast;
     let next = general;
-    if (on && (rehearsing || rests.every((rest) => rest.holds(kept.uniforms, camera, fog))))
-      next = short;
+    if (rehearsing !== null) next = shorts[rehearsing]?.program ?? general;
+    else if (on)
+      next =
+        shorts.find(
+          ({ program, rests }) =>
+            program && rests.every((rest) => rest.holds(kept.uniforms, camera, fog)),
+        )?.program ?? general;
     if (next === current) return;
     kept.currentProgram = next;
     // Three finds the uniforms of it again, and sends them all.
@@ -312,24 +355,36 @@ export function createStandIns(renderer: WebGLRenderer) {
       if (!background) return false;
       const began = performance.now();
       const until = began + PATIENCE;
-      const waiting = new Set<Cast>();
-      for (const program of renderer.info.programs ?? []) {
-        const general = program as unknown as Program & { isReady(): boolean };
+      const waiting = new Map<Short, Cast>();
+      const next = (renderer.info.programs ?? [])
+        .map((program) => program as unknown as Program & { isReady(): boolean })
         // One that is still being built would keep everybody waiting.
-        if (casts.has(general) || !general.isReady()) continue;
-        const cast = begin(general);
-        casts.set(general, cast);
-        if (cast) waiting.add(cast);
-      }
-      const any = waiting.size;
-      while (waiting.size && performance.now() < until && !gl.isContextLost()) {
-        await pause(10);
-        for (const cast of waiting) {
-          if (cast.raw && !gl.getProgramParameter(cast.raw, background.COMPLETION_STATUS_KHR))
-            continue;
-          waiting.delete(cast);
-          finish(cast);
-          if (cast.short) made.count++;
+        .filter((general) => !casts.has(general) && general.isReady())
+        .flatMap((general) => {
+          const all = wanted(general);
+          casts.set(general, all[0]?.cast ?? null);
+          return all;
+        })
+        // The dearest last, which is where they are taken from, in case there is no time for all.
+        .sort((a, b) => a.fragment.length - b.fragment.length);
+      const any = next.length;
+      while ((next.length || waiting.size) && performance.now() < until && !gl.isContextLost()) {
+        while (waiting.size < AT_ONCE) {
+          const one = next.pop();
+          if (!one) break;
+          const { cast, place, rests, fragment } = one;
+          const raw = link(cast.general, fragment);
+          if (!raw) continue;
+          const short: Short = { place, rests, raw, program: null };
+          cast.shorts.push(short);
+          cast.shorts.sort((a, b) => a.place - b.place);
+          waiting.set(short, cast);
+        }
+        await pause(5);
+        for (const [short, cast] of waiting) {
+          if (!gl.getProgramParameter(short.raw, background.COMPLETION_STATUS_KHR)) continue;
+          waiting.delete(short);
+          finish(cast, short);
         }
       }
       made.of += any;
@@ -338,11 +393,10 @@ export function createStandIns(renderer: WebGLRenderer) {
     },
     /** Draw something that nobody sees with every short one that it has, so that all have been used. */
     rehearse(show: () => void): void {
-      rehearsing = true;
       try {
-        show();
+        for (rehearsing = 0; rehearsing < SETS.length; rehearsing++) show();
       } finally {
-        rehearsing = false;
+        rehearsing = null;
       }
     },
     made,
@@ -365,7 +419,7 @@ export function createStandIns(renderer: WebGLRenderer) {
         let fragment = sourceOf(general.program, gl.FRAGMENT_SHADER);
         const fog = Number(/#define SEA_FOG_SCALE ([\d.]+)/.exec(fragment)?.[1] ?? 1);
         const before = fragment;
-        for (const rest of [...RESTS, ...FLEETING])
+        for (const rest of [...RESTS, uniform('seaEyeDepth', '0.0'), NO_GLOWS, ...FLEETING])
           if (rest.holds(values, camera, fog)) fragment = rest.without(fragment) ?? fragment;
         const shortest = fragment === before ? null : link(general, fragment);
         if (shortest) building.push([general, 'shortest', shortest]);
@@ -383,6 +437,45 @@ export function createStandIns(renderer: WebGLRenderer) {
         trials.set(general, { ...trials.get(general), [kind]: trial });
       }
     },
+    /**
+     * What it would do to the picture if shaders were built during play, one after the other. For
+     * each of the longest in view: the slowest frame before, while the driver builds a new one, when
+     * it is handed over, and when it is first drawn with.
+     */
+    async buildDuringPlay(): Promise<string> {
+      if (!background || made.duringPlay) return made.duringPlay;
+      const longest = [...trials.keys()]
+        .filter(({ program }) => program)
+        .map((general) => ({ general, whole: sourceOf(general.program, gl.FRAGMENT_SHADER) }))
+        .sort((a, b) => b.whole.length - a.whole.length)
+        .slice(0, FRESH);
+      const results: string[] = [];
+      for (const { general, whole } of longest) {
+        const before = await slowest(30);
+        const began = performance.now();
+        // It does the same as the one there is, but no driver has seen it before.
+        const never = `if (gl_FragCoord.x < -${began.toFixed(3)}) gl_FragColor.r = 0.0; }`;
+        const raw = link(general, whole.slice(0, whole.lastIndexOf('}')) + never);
+        if (!raw) continue;
+        const building = await slowest(3, () =>
+          Boolean(gl.getProgramParameter(raw, background.COMPLETION_STATUS_KHR)),
+        );
+        const took = performance.now() - began;
+        if (!gl.getProgramParameter(raw, gl.LINK_STATUS)) continue;
+        const fresh = dress(general, raw);
+        fresh.getUniforms();
+        owners.set(fresh, general);
+        trials.set(general, { ...trials.get(general), fresh });
+        const taken = await slowest(4);
+        paint = 'fresh';
+        const drawnWith = await slowest(4);
+        paint = null;
+        results.push(
+          `${[before, building, taken, drawnWith].map((ms) => ms.toFixed(0)).join(' / ')} in ${(took / 1000).toFixed(1)} s`,
+        );
+      }
+      return (made.duringPlay = results.join(', '));
+    },
     /** Draw with those, or with `null` as always. */
     wear(next: Paint | null): void {
       paint = next;
@@ -393,7 +486,7 @@ export function createStandIns(renderer: WebGLRenderer) {
       for (const [general, cast] of casts) {
         if (general.program) continue;
         casts.delete(general);
-        gl.deleteProgram(cast?.raw ?? null);
+        for (const { raw } of cast?.shorts ?? []) gl.deleteProgram(raw);
       }
     },
     /** With `false` everything is drawn with three's own programs. */
@@ -402,7 +495,8 @@ export function createStandIns(renderer: WebGLRenderer) {
     },
     dispose(): void {
       if (renderer.renderBufferDirect === drawn) renderer.renderBufferDirect = draw;
-      for (const cast of casts.values()) gl.deleteProgram(cast?.raw ?? null);
+      for (const cast of casts.values())
+        for (const { raw } of cast?.shorts ?? []) gl.deleteProgram(raw);
       for (const { program } of owners.keys()) gl.deleteProgram(program ?? null);
       owners.clear();
       trials.clear();

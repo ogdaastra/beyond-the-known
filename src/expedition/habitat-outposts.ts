@@ -1,9 +1,10 @@
-import { Matrix3, Matrix4, type BufferGeometry } from 'three';
+import { Matrix3, Matrix4, SphereGeometry, type BufferGeometry } from 'three';
 import { podInside, type Inside } from './cabin-passages';
 import { Forge } from './forge';
 import { around, Batch, casing, cover, passage, strut, type Parts } from './habitat-models';
 import { POD } from './habitat-shapes';
 import { showerFitting } from './shower';
+import { pipe, turned } from './yard-machines';
 
 /** What a small home far from anywhere is made of. */
 type Triple = readonly [number, number, number];
@@ -235,53 +236,35 @@ export function mast(): Parts {
     strut(f, dark, [-0.06, 3.6, 0], [Math.cos(turn) * 0.62, 0.04, -Math.sin(turn) * 0.62], 0.014);
   }
   // A shallow dish that looks to the horizon, and a whip above the lamp.
-  f.cone(pale, 0.46, 0.2, 14, { at: [0.2, 4.35, 0], turn: [0, 0, Math.PI / 2], grain: 0.02 });
+  turned(
+    f,
+    pale,
+    [
+      [0, 0],
+      [0.16, 0.02],
+      [0.32, 0.085],
+      [0.44, 0.17],
+      [0.46, 0.17],
+      [0.45, 0.15],
+      [0.32, 0.055],
+      [0.16, -0.012],
+      [0, -0.03],
+    ]
+      .map(([out = 0, up = 0]) => [out, -up] as const)
+      .reverse(),
+    { at: [0.12, 4.35, 0], turn: [0, 0, Math.PI / 2] },
+    36,
+  );
   f.tube(orange, 0.02, 0.02, 0.36, 6, { at: [0.42, 4.35, 0], turn: [0, 0, Math.PI / 2] });
-  f.rock(dark, 0.05, { at: [0.6, 4.35, 0] }, 1);
+  f.part(new SphereGeometry(0.045, 14, 10), dark, { at: [0.6, 4.35, 0], grain: 0 });
   f.tube(steel, 0.008, 0.014, 0.8, 5, { at: [-0.06, top + 0.6, 0] });
   f.box(dark, [0.16, 0.05, 0.16], { at: [-0.06, top + 0.12, 0], grain: 0 });
-  glow.rock(0xffb45c, 0.075, { at: [-0.06, top + 0.2, 0], grain: 0 }, 1);
-  glow.box(0x8df1ff, [0.02, 0.14, 0.2], { at: [0.28, 0.46, 0], grain: 0 });
-  return { hull: f.buildSmooth(0.2), glow: glow.build(0.001) };
-}
-
-/** Where the blades turn, in the frame of the turbine. */
-export const hub = [0.52, 2.35, 0] as const;
-
-export function turbine(): Parts {
-  const f = new Forge();
-  const glow = new Forge(0);
-  f.tube(0x36424d, 0.46, 0.6, 0.2, 12, { at: [0, 0.1, 0] });
-  f.tube(steel, 0.075, 0.13, 2.1, 10, { at: [0, 1.2, 0], grain: 0 });
-  f.box(orange, [0.24, 0.3, 0.24], { at: [0, 0.6, 0], grain: 0 });
-  f.tube(cream, 0.17, 0.2, 0.86, 12, {
-    at: [0.02, hub[1], 0],
-    turn: [0, 0, -Math.PI / 2],
-    tip: pale,
+  glow.part(new SphereGeometry(0.07, 16, 10), 0xffb45c, {
+    at: [-0.06, top + 0.2, 0],
     grain: 0,
   });
-  f.cone(orange, 0.17, 0.3, 12, { at: [-0.55, hub[1], 0], turn: [0, 0, Math.PI / 2], grain: 0 });
-  // The tail that keeps it facing the flow.
-  f.panel(pale, [0.42, 0.62, 0.03], { at: [-0.78, hub[1] + 0.12, 0], tip: orange, grain: 0 });
-  glow.box(0x86f3c8, [0.02, 0.05, 0.12], { at: [0.13, 0.64, 0], grain: 0 });
+  glow.box(0x8df1ff, [0.02, 0.14, 0.2], { at: [0.28, 0.46, 0], grain: 0 });
   return { hull: f.buildSmooth(0.2), glow: glow.build(0.001) };
-}
-
-/** Three broad blades and a nose, turning round X. */
-export function rotor(): BufferGeometry {
-  const f = new Forge(0);
-  f.cone(orange, 0.15, 0.24, 12, { at: [0.12, 0, 0], turn: [0, 0, -Math.PI / 2], grain: 0 });
-  for (let i = 0; i < 3; i++) {
-    const turn = (i * Math.PI * 2) / 3;
-    const [y, z] = [Math.cos(turn), Math.sin(turn)];
-    const blade = new Forge(0)
-      .panel(0xffffff, [0.05, 0.82, 0.24], { at: [0, 0.52, 0], turn: [0, 0.5, 0], grain: 0 })
-      .build(0.001)
-      .rotateX(turn);
-    f.part(blade, pale, { grain: 0.04 });
-    f.rock(orange, 0.06, { at: [0, y * 0.93, z * 0.93], grain: 0 }, 1);
-  }
-  return f.buildSmooth(0);
 }
 
 /** A drop that has never been dark, in a cage of leaves that turn their faces to it. */
@@ -290,10 +273,39 @@ export function daylight(): Parts {
   const glow = new Forge(0);
   const gold = 0xc8a24c;
   const [low, high] = [0.72, 2.24];
-  f.tube(0x36424d, 0.5, 0.62, 0.16, 18, { at: [0, 0.08, 0] });
-  f.tube(gold, 0.44, 0.48, 0.05, 18, { at: [0, 0.185, 0], grain: 0 });
-  f.tube(steel, 0.09, 0.2, 0.5, 12, { at: [0, 0.44, 0], grain: 0 });
-  f.box(orange, [0.24, 0.2, 0.24], { at: [0.16, 0.3, 0], grain: 0 });
+  turned(
+    f,
+    0x36424d,
+    [
+      [0.62, 0],
+      [0.62, 0.05],
+      [0.6, 0.09],
+      [0.52, 0.14],
+      [0.47, 0.16],
+    ],
+    {},
+    44,
+  );
+  turned(
+    f,
+    gold,
+    [
+      [0.48, 0.15],
+      [0.475, 0.19],
+      [0.45, 0.205],
+      [0.2, 0.215],
+    ],
+    {},
+    44,
+  );
+  turned(f, steel, [
+    [0.21, 0.2],
+    [0.17, 0.26],
+    [0.12, 0.38],
+    [0.095, 0.52],
+    [0.09, 0.69],
+  ]);
+  f.panel(orange, [0.24, 0.2, 0.24], { at: [0.16, 0.3, 0], grain: 0 }, 0.03);
   // Five leaves, bowed like cupped hands. Their cells are on the inside.
   const leaves = 5;
   for (let i = 0; i < leaves; i++) {
@@ -307,23 +319,48 @@ export function daylight(): Parts {
         -Math.sin(turn) * reach - Math.cos(turn) * wide,
       ];
     };
-    const rows = 7;
+    const rows = 14;
     for (let row = 0; row < rows; row++) {
       const [a, b] = [row / rows, (row + 1) / rows];
-      const cell = row % 2 ? 0x2f6690 : 0x25506f;
+      const cell = (row >> 1) % 2 ? 0x2f6690 : 0x25506f;
       f.quad(at(a, 1), at(a, -1), at(b, -1), at(b, 1), [cell]);
       f.quad(at(a, -1, 0.03), at(a, 1, 0.03), at(b, 1, 0.03), at(b, -1, 0.03), [cream]);
-      for (const side of [-1, 1]) strut(f, gold, at(a, side, 0.015), at(b, side, 0.015), 0.035);
-      strut(f, steel, at(a, 0, 0.05), at(b, 0, 0.05), 0.04);
     }
+    // Its rims and its spine, each bent out of one piece.
+    const line = (side: number, out: number) =>
+      Array.from({ length: 9 }, (_, n) => at(n / 8, side, out));
+    for (const side of [-1, 1]) pipe(f, gold, line(side, 0.015), 0.018, 24, 6);
+    pipe(f, steel, line(0, 0.045), 0.02, 24, 6);
   }
-  f.hoop(gold, 0.2, 0.025, 20, { at: [0, high, 0], turn: [Math.PI / 2, 0, 0], grain: 0 });
+  f.hoop(gold, 0.2, 0.025, 36, { at: [0, high, 0], turn: [Math.PI / 2, 0, 0], grain: 0 });
   // A cup that holds them all by the foot.
-  f.tube(gold, 0.27, 0.1, 0.12, 20, { at: [0, 0.69, 0], grain: 0 });
+  turned(f, gold, [
+    [0.09, 0.62],
+    [0.16, 0.64],
+    [0.23, 0.69],
+    [0.275, 0.76],
+    [0.26, 0.76],
+    [0.21, 0.7],
+    [0.1, 0.665],
+  ]);
   // The drop, on a stalk.
   strut(f, steel, [0, 0.68, 0], [0, 1.06, 0], 0.03);
-  glow.rock(0xffc24a, 0.17, { at: [0, 1.32, 0], tip: 0xfff0b8, scale: [1, 1.25, 1], grain: 0 }, 2);
-  glow.cone(0xffe7a0, 0.105, 0.28, 14, { at: [0, 1.62, 0], tip: 0xfff6d8, grain: 0 });
+  turned(
+    glow,
+    0xffc24a,
+    [
+      [0, 1.1],
+      [0.07, 1.115],
+      [0.135, 1.17],
+      [0.168, 1.26],
+      [0.165, 1.35],
+      [0.13, 1.46],
+      [0.08, 1.57],
+      [0.035, 1.68],
+      [0, 1.76],
+    ],
+    { tip: 0xfff3c8 },
+  );
   glow.box(0x86f3c8, [0.02, 0.05, 0.12], { at: [0.285, 0.32, 0], grain: 0 });
   return { hull: f.buildSmooth(0.2), glow: glow.build(0.001) };
 }

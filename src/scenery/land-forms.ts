@@ -276,7 +276,7 @@ export const coil: Form = (far) => {
     const height = (1 - 0.1 * i) * (0.72 + 0.1 * roll());
     const [ox, oz] = [Math.cos(angle), Math.sin(angle)];
     const reach = 0.12 + 0.12 * roll();
-    const steps = far ? 11 : 26;
+    const steps = far ? 11 : 42;
     const spine: Triple[] = [];
     const radius = 0.17 - 0.012 * i;
     for (let k = 0; k <= steps; k++) {
@@ -295,7 +295,7 @@ export const coil: Form = (far) => {
     g.stem(
       spine,
       (t) => 0.026 * (1 - 0.62 * t),
-      far ? 3 : 5,
+      far ? 3 : 6,
       (t, around) => [
         blend(
           blend(0x2c2f3d, 0x4f8a86, smooth(t, 0, 0.5)),
@@ -309,7 +309,7 @@ export const coil: Form = (far) => {
     if (far) continue;
     // Short leaflets up the straight part only.
     for (let k = 1; k < 9; k++) {
-      const at = spine[k + 2];
+      const at = spine[Math.round((k + 2) * 1.6)];
       if (!at) continue;
       for (const hand of [-1, 1]) {
         const [sx, , sz] = beside(angle);
@@ -337,7 +337,7 @@ export const lantern: Form = (far) => {
   for (let i = 0; i < (far ? 4 : 7); i++) {
     const angle = i * GOLD;
     const height = 0.95 - 0.1 * i * (far ? 1.5 : 1);
-    const spine = arc(angle, 0.02, 0.16 + 0.05 * i, Math.max(0.2, height), 0.42, far ? 3 : 6);
+    const spine = arc(angle, 0.02, 0.16 + 0.05 * i, Math.max(0.2, height), 0.42, far ? 3 : 9);
     g.stem(
       spine,
       (t) => 0.016 * (1 - 0.5 * t),
@@ -362,7 +362,7 @@ export const lantern: Form = (far) => {
             [-r * 1.3, r * 0.3],
             [-r * 1.75, r * 0.05],
           ],
-      far ? 5 : 9,
+      far ? 5 : 15,
       (t, around) => [
         blend(0x8a4d58, blend(0xffe3a8, 0xf2a37b, 0.5 + 0.5 * Math.sin(around * TURN * 4)), t * 2),
         0.8,
@@ -528,7 +528,7 @@ export const brackets: Form = (far) => {
     const r = i === 0 ? 0.5 : 0.18 + 0.26 * roll();
     const [cx, cz] = [i ? (roll() - 0.5) * 1.3 : 0, i ? (roll() - 0.5) * 1.5 : 0];
     const tone = roll();
-    const steps = far ? 5 : 13;
+    const steps = far ? 5 : 22;
     const thick = 0.07 + 0.05 * roll();
     const droop = 0.12 + 0.12 * roll();
     // Rings run from the foot out to the rim over the top, then back underneath.
@@ -767,8 +767,8 @@ export const weeper: Form = (far) => {
       const drop = 0.26 + 0.3 * roll();
       const [fx, fz] = [Math.cos(a), Math.sin(a)];
       const [px, py, pz] = [x * reach, top, z * reach];
-      const path = Array.from({ length: far ? 4 : 7 }, (_, n): Triple => {
-        const t = n / (far ? 3 : 6);
+      const path = Array.from({ length: far ? 4 : 9 }, (_, n): Triple => {
+        const t = n / (far ? 3 : 8);
         const away = out * Math.sin((Math.min(1, t * 1.5) * Math.PI) / 2);
         return [
           px + fx * away,
@@ -779,7 +779,10 @@ export const weeper: Form = (far) => {
       g.strip(
         path,
         beside(a),
-        (t) => (far ? 0.05 : 0.026) * (0.5 + 0.9 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9))),
+        (t) =>
+          (far ? 0.05 : 0.026) *
+          (0.5 + 0.9 * Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9))) *
+          (far ? 1 : Math.sqrt(1 - t ** 4)),
         (t) => [
           blend(blend(0x3f5a55, 0x8fae7f, smooth(t, 0, 0.5)), 0xf0e5b0, smooth(t, 0.55, 1)),
           0.06 + 0.4 * t * t,

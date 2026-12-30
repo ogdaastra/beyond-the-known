@@ -1,6 +1,6 @@
 import { MeshBasicMaterial, PerspectiveCamera, Vector3, Vector4, type WebGLRenderer } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createStandIns, RESTS, ROOMS, settled } from './stand-ins';
+import { createStandIns, RESTS, ROOMS, SETS, settled } from './stand-ins';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -28,7 +28,7 @@ it('finds everything that can rest in the shaders of the game', () => {
     // What is put into the text while the game runs, and lines that are written in one.
     .replaceAll(/\$\{[^{}]*\}/g, '1')
     .replaceAll('\\n', '\n');
-  RESTS.forEach((rest, i) => {
+  [...RESTS, ...SETS.flat()].forEach((rest, i) => {
     expect(rest.without(all), `number ${String(i)}`).not.toBeNull();
   });
 });
@@ -37,6 +37,7 @@ const [VERTEX, FRAGMENT, TYPE, LINKED, DONE] = [1, 2, 3, 4, 5];
 const SOURCE = `uniform float seaRough, seaTime;
 uniform float wetness;
 uniform float seaEyeDepth;
+uniform int seaGlowCount;
 ${ROOMS}
 void main() {}`;
 
@@ -99,6 +100,7 @@ function stage() {
     seaRough: { value: 0 },
     wetness: { value: 0 },
     seaEyeDepth: { value: 0 },
+    seaGlowCount: { value: 0 },
     seaEyeLoss: { value: new Vector3(0.112, 0.033, 0.036) },
     seaTop: { value: 0 },
     seaStain: { value: new Vector4() },
@@ -120,6 +122,7 @@ function stage() {
   const material = new MeshBasicMaterial();
   return {
     gl,
+    renderer,
     general,
     kept,
     uniforms,
@@ -156,14 +159,33 @@ it('leaves out what is at rest, once somebody has waited for that', async () => 
   expect(short).toContain('const float seaRough = 0.0; uniform float seaTime;');
   expect(short).toContain('const float wetness = 0.0;');
   expect(short).toContain('const bool seaRooms = false;');
-  expect(short).toContain('uniform float seaEyeDepth;');
   expect(kept.currentProgram).not.toBe(general);
   // Laid out alike, so what three has bound for its own fits this one.
   expect(kept.currentProgram.id).toBe(general.id);
   expect(gl.bindAttribLocation.mock.calls.map((all: unknown[]) => all.slice(1))).toEqual([
     [0, 'position'],
+    [0, 'position'],
   ]);
   expect(await standIns.prepare()).toBe(false);
+});
+
+it('has one for an eye over the water, and one for an eye in it', async () => {
+  const { run, standIns, uniforms } = stage();
+  await standIns.prepare();
+  const [dry, few] = ['const float seaEyeDepth = 0.0;', 'const int seaGlowCount = 3;'];
+  expect(run()).toContain(dry);
+  expect(run()).toContain('const int seaGlowCount = 0;');
+  // A fire next to the water.
+  uniforms.seaGlowCount.value = 1;
+  expect(run()).toContain(few);
+  uniforms.seaEyeDepth.value = 20;
+  expect(run()).toContain(few);
+  expect(run()).toContain('uniform float seaEyeDepth;');
+  uniforms.seaGlowCount.value = 4;
+  expect(run()).toBe(SOURCE);
+  uniforms.seaGlowCount.value = 0;
+  uniforms.seaEyeDepth.value = 0;
+  expect(run()).toContain(dry);
 });
 
 it('builds nothing during play, whatever begins', async () => {
@@ -175,14 +197,11 @@ it('builds nothing during play, whatever begins', async () => {
   expect(run(300)).toBe(SOURCE);
   uniforms.wetness.value = 0;
   expect(run()).toContain('const float wetness');
-  uniforms.seaEyeDepth.value = 20;
-  expect(run()).toContain('const float wetness');
-  uniforms.seaEyeDepth.value = 0;
   // Dry, and far below the sea, where the rooms are.
   camera.position.y = -400;
   camera.updateMatrixWorld();
   expect(run()).toBe(SOURCE);
-  expect(raws).toHaveLength(1);
+  expect(raws).toHaveLength(2);
 });
 
 it('does not wait for ever, and leaves alone what three has not got yet', async () => {
@@ -196,6 +215,20 @@ it('does not wait for ever, and leaves alone what three has not got yet', async 
   await vi.advanceTimersByTimeAsync(20_000);
   await waiting;
   expect(run()).toBe(SOURCE);
+  expect(standIns.made).toMatchObject({ count: 0, of: 2 });
+  vi.useRealTimers();
+});
+
+it('gives the driver no more at once than it can finish soon', async () => {
+  vi.useFakeTimers();
+  const { standIns, set, raws, renderer, general } = stage();
+  renderer.info.programs = Array.from({ length: 40 }, () => ({ ...general })) as never;
+  set({ done: false });
+  const waiting = standIns.prepare();
+  await vi.advanceTimersByTimeAsync(20_000);
+  await waiting;
+  expect(raws).toHaveLength(24);
+  expect(standIns.made.of).toBe(80);
   vi.useRealTimers();
 });
 
@@ -203,9 +236,10 @@ it('uses every one of them once where nobody sees it', async () => {
   const { run, standIns, uniforms } = stage();
   await standIns.prepare();
   uniforms.wetness.value = 1;
-  standIns.rehearse(() => {
-    expect(run()).toContain('const float wetness');
-  });
+  const used = new Set<string>();
+  standIns.rehearse(() => used.add(run()));
+  expect(used.size).toBe(2);
+  expect(used).not.toContain(SOURCE);
   expect(run()).toBe(SOURCE);
 });
 
