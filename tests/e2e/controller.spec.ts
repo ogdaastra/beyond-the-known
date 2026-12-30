@@ -134,8 +134,12 @@ test('a journey starts, moves, looks and stops with nothing but a controller', a
   await expect(focused(page)).toHaveCSS('color', 'rgb(255, 194, 122)');
   await expect(other).toHaveCSS('color', 'rgb(244, 251, 255)');
   await press(page, 'Up', 'A');
-  await expect(page.locator('.opening')).toBeVisible({ timeout: 60000 });
-  await press(page, 'B');
+  // They wake up, and the pause menu has the way past that.
+  await expect(page.locator('.first-skip')).toBeVisible({ timeout: 60000 });
+  await press(page, 'Menu');
+  await expect(page.getByRole('button', { name: 'Resume' })).toBeFocused();
+  await press(page, 'Down', 'Down', 'Down', 'Down', 'A');
+  await expect(page.locator('.first-skip')).toHaveCount(0);
   await expect(page.locator('dialog[open]')).toHaveCount(0);
 
   const start = await view(page);
