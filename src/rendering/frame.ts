@@ -290,25 +290,12 @@ export function createFrame() {
   const soft = picture(false);
   soft.texture.minFilter = LinearMipmapLinearFilter;
   soft.texture.generateMipmaps = true;
-  /**
-   * Nothing of what the picture was drawn with is needed any more, only the picture itself. Many
-   * graphics cards draw a piece of it at a time in a small store of their own, and would write all
-   * of that out.
-   */
-  function forget(renderer: WebGLRenderer) {
-    if (!target || speck) return;
-    const held = renderer.properties.get(target) as Held;
-    const { __webglMultisampledFramebuffer: finer } = held;
-    // Without smoothing it was drawn straight into the picture, and only its depth can go.
-    const drawn = finer ?? held.__webglFramebuffer;
-    if (!drawn) return;
-    const gl = renderer.getContext() as WebGL2RenderingContext;
-    renderer.state.bindFramebuffer(gl.FRAMEBUFFER, drawn);
-    gl.invalidateFramebuffer(gl.FRAMEBUFFER, [
-      ...(finer ? [gl.COLOR_ATTACHMENT0] : []),
-      gl.DEPTH_ATTACHMENT,
-      gl.STENCIL_ATTACHMENT,
-    ]);
+  /** The framebuffer that has just been drawn into, and the one with the finished picture. */
+  function stores(renderer: WebGLRenderer) {
+    if (!target) return null;
+    const { __webglMultisampledFramebuffer: finer, __webglFramebuffer: plain } =
+      renderer.properties.get(target) as Held;
+    return plain ? { finer, plain } : null;
   }
   return {
     /** Start drawing into the picture. `scale` is its share of the screen's width and height. */
@@ -345,6 +332,38 @@ export function createFrame() {
       } finally {
         target.samples = samples;
       }
+    },
+    /**
+     * Everything has been drawn, and always `unfinished`: smooth the edges, and let go of all that it
+     * was drawn with. Many graphics cards draw a piece of the picture at a time in a small store of
+     * their own, and write out whatever may still be asked for. So the distances have to go before
+     * the edges are smoothed, which is when the card gets to work.
+     */
+    finish(renderer: WebGLRenderer) {
+      const held = stores(renderer);
+      if (!target || !held) return;
+      const gl = renderer.getContext() as WebGL2RenderingContext;
+      const { state } = renderer;
+      const { finer, plain } = held;
+      const { FRAMEBUFFER, READ_FRAMEBUFFER, DRAW_FRAMEBUFFER } = gl;
+      state.bindFramebuffer(FRAMEBUFFER, finer ?? plain);
+      // Letting go works on all of a picture, also where a single point of it was drawn.
+      if (!speck)
+        gl.invalidateFramebuffer(FRAMEBUFFER, [gl.DEPTH_ATTACHMENT, gl.STENCIL_ATTACHMENT]);
+      if (!finer) return;
+      const { width, height } = target;
+      // As in `copy`: three may be wrong about what is read from.
+      state.bindFramebuffer(READ_FRAMEBUFFER, null);
+      state.bindFramebuffer(READ_FRAMEBUFFER, finer);
+      state.bindFramebuffer(DRAW_FRAMEBUFFER, plain);
+      gl.blitFramebuffer(
+        ...([0, 0, width, height, 0, 0, width, height] as const),
+        gl.COLOR_BUFFER_BIT,
+        gl.NEAREST,
+      );
+      if (!speck) gl.invalidateFramebuffer(READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
+      state.bindFramebuffer(READ_FRAMEBUFFER, null);
+      state.bindFramebuffer(DRAW_FRAMEBUFFER, null);
     },
     /** Only to find out what they cost: draw without smooth edges, or paint no more than one point. */
     spare(edges: boolean, point: boolean) {
@@ -527,7 +546,6 @@ export function createFrame() {
     /** Put the finished picture on the screen. With `smear` the world is blurred along that way. `apart` says that `hold` was called. */
     show(renderer: WebGLRenderer, smear: Matrix3 | null = null, apart = !!smear) {
       if (!target) return;
-      forget(renderer);
       trails.value = !!smear;
       if (smear) trail.value.copy(smear);
       reel.value.copy(reels);
@@ -558,6 +576,9 @@ export function createFrame() {
       const reset = renderer.info.autoReset;
       renderer.info.autoReset = false;
       renderer.render(scene, camera);
+      // The screen has distances as well, and nobody ever asks for them.
+      const gl = renderer.getContext() as WebGL2RenderingContext;
+      gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH, gl.STENCIL]);
       renderer.info.autoReset = reset;
       reel.value.x = 0;
       eye.value.set(0, 0, 0);
