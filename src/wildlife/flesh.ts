@@ -128,6 +128,76 @@ export function threaded(points: readonly Triple[], each: number): Triple[] {
 }
 
 /**
+ * Finds the four of the first so many points that are nearest to a place, and how far off they are,
+ * squared. Of two that are as far, the first comes first. This is most of the work of a body, and
+ * everybody waits for all of the bodies while the game loads. So the points are put in a row along
+ * the body, and only those are looked at that can still be near enough.
+ */
+export function nearestFour(points: readonly number[], count: number) {
+  const near = [0, 0, 0, 0];
+  const gaps = [0, 0, 0, 0];
+  const wide = [0, 1, 2].map((c) => {
+    let [least, most] = [Infinity, -Infinity];
+    for (let k = 0; k < count; k++) {
+      const at = points[3 * k + c] as number;
+      if (at < least) least = at;
+      if (at > most) most = at;
+    }
+    return most - least;
+  });
+  const axis = wide.indexOf(Math.max(...wide));
+  const row = Array.from({ length: count }, (_, k) => k);
+  row.sort((k, l) => (points[3 * k + axis] as number) - (points[3 * l + axis] as number));
+  const ids = Int32Array.from(row);
+  const places = new Float64Array(3 * count);
+  ids.forEach((k, n) => {
+    for (let c = 0; c < 3; c++) places[3 * n + c] = points[3 * k + c] as number;
+  });
+
+  function nearest(x: number, y: number, z: number): void {
+    gaps.fill(Infinity);
+    const here = axis === 0 ? x : axis === 1 ? y : z;
+    let [low, high] = [0, count];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((places[3 * middle + axis] as number) < here) low = middle + 1;
+      else high = middle;
+    }
+    let down = low - 1;
+    let up = low;
+    let limit = Infinity;
+    while (down >= 0 || up < count) {
+      const below = down < 0 ? Infinity : here - (places[3 * down + axis] as number);
+      const above = up === count ? Infinity : (places[3 * up + axis] as number) - here;
+      const closer = below <= above;
+      const least = closer ? below : above;
+      if (least * least > limit) break;
+      const n = closer ? down-- : up++;
+      const dx = (places[3 * n] as number) - x;
+      const dy = (places[3 * n + 1] as number) - y;
+      const dz = (places[3 * n + 2] as number) - z;
+      const gap = dx * dx + dy * dy + dz * dz;
+      if (gap > limit) continue;
+      const k = ids[n] as number;
+      if (gap === limit && k > (near[3] as number)) continue;
+      let rank = 3;
+      while (rank > 0) {
+        const other = gaps[rank - 1] as number;
+        const first = near[rank - 1] as number;
+        if (gap > other || (gap === other && k > first)) break;
+        gaps[rank] = other;
+        near[rank] = first;
+        rank--;
+      }
+      gaps[rank] = gap;
+      near[rank] = k;
+      limit = gaps[3] as number;
+    }
+  }
+  return { near, gaps, nearest };
+}
+
+/**
  * Builds one smooth animal in a single geometry. It faces +Z with +Y up, in metres.
  * `glow` is light of its own. `limb` holds how far a point is along a limb, and its beat.
  */
@@ -675,29 +745,12 @@ export class Flesh {
     const { points, tints, glows, knits, trunk } = this;
     const { array: normals } = geometry.getAttribute('normal');
     const [tint, glow] = [geometry.getAttribute('color'), geometry.getAttribute('glow')];
-    const near = [0, 0, 0, 0];
-    const gaps = [0, 0, 0, 0];
+    const { near, gaps, nearest } = nearestFour(points, trunk);
     for (let i = trunk; i < knits.length; i++) {
       const knit = knits[i] ?? 0;
       if (!trunk || knit <= 0) continue;
       const [x = 0, y = 0, z = 0] = points.slice(i * 3, i * 3 + 3);
-      gaps.fill(Infinity);
-      // This is most of the work of a body, so it makes no lists.
-      for (let k = 0, at = 0; k < trunk; k++) {
-        const dx = (points[at++] ?? 0) - x;
-        const dy = (points[at++] ?? 0) - y;
-        const dz = (points[at++] ?? 0) - z;
-        const gap = dx * dx + dy * dy + dz * dz;
-        if (gap >= (gaps[3] ?? 0)) continue;
-        let rank = 3;
-        while (rank > 0 && gap < (gaps[rank - 1] ?? 0)) {
-          gaps[rank] = gaps[rank - 1] ?? 0;
-          near[rank] = near[rank - 1] ?? 0;
-          rank--;
-        }
-        gaps[rank] = gap;
-        near[rank] = k;
-      }
+      nearest(x, y, z);
       // Skin of the trunk at the nearest place on it, out of the four points round that.
       const skin = [0, 0, 0, 0, 0, 0, 0, 0];
       let whole = 0;
