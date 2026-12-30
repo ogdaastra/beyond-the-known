@@ -155,7 +155,10 @@ export function createPauseMenu(
     quit?: () => Promise<boolean>;
     /** Takes somebody who cannot move on to an open place nearby. */
     unstuck?: () => void;
-    /** Saves, and loads the game again to test how fast it runs. False if nothing could be saved. */
+    /**
+     * Loads the game again to test how fast it runs, and saves before that if anybody plays. False
+     * if nothing could be saved.
+     */
     speedTest?: () => Promise<boolean>;
     /** Goes back a minute or more, for when something has gone wrong. */
     rewind?: {
@@ -530,7 +533,7 @@ export function createPauseMenu(
       fullScreenButton(whole, signal);
       home.append(whole);
       const race = story?.speedTest;
-      if (race) {
+      if (race && story.quit) {
         const test = button('Speed test', () => {
           void race().then((left) => {
             if (!left) files.click();
@@ -652,6 +655,18 @@ export function createPauseMenu(
       field('fov', 'Field of view', 50, 100, 1, '°');
       field('brightNights', 'Brighter nights and storms');
       field('richLight', 'Richer light');
+      // In the game it stands on the first page. Over the title there is none.
+      if (race && !story.quit) {
+        const test = button('Speed test', () => void race());
+        test.classList.add('settings-test');
+        const what = document.createElement('p');
+        what.className = 'graphics-detail';
+        what.id = 'speed-test-guide';
+        what.textContent =
+          'Goes to two places by itself and says how fast the game runs. Your saves are not touched.';
+        test.setAttribute('aria-describedby', what.id);
+        currentGroup.append(test, what);
+      }
       if (story?.difficulty) {
         const { current, choose } = story.difficulty;
         currentGroup = group('Survival');

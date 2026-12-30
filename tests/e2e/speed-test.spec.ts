@@ -59,3 +59,12 @@ test('a speed test by touch leaves the save exactly as it was', async ({ page })
   await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible({ timeout: 60000 });
   expect(await kept(page)).toEqual(before);
 });
+
+test('the settings over the title start a speed test as well', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings', exact: true }).tap();
+  await page.getByRole('button', { name: 'Speed test' }).tap();
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible({ timeout: 60000 });
+  await page.getByRole('button', { name: 'Back to my game' }).tap();
+  await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
+});

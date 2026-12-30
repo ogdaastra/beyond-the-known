@@ -120,6 +120,7 @@
   display: none;
 }
 /* The next setting has its line along the top. */
-.setting-groups .ear-tune {
+.setting-groups .ear-tune,
+.setting-groups .settings-test {
   margin-bottom: 0.75em;
 }
