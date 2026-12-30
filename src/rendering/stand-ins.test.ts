@@ -20,7 +20,7 @@ it('makes a constant of one uniform and leaves the others', () => {
 
 it('finds everything that can rest in the shaders of the game', () => {
   const files = import.meta.glob<string>(
-    './{sea-light,sea-optics,deep-rooms,sea-waves,coast-relief,open-sky,atmosphere,cloud-decks}.ts',
+    './{sea-light,sea-optics,deep-rooms,sea-waves,water,coast-relief,open-sky,atmosphere,cloud-decks}.ts',
     { query: '?raw', import: 'default', eager: true },
   );
   const all = Object.values(files)
@@ -40,6 +40,8 @@ uniform float seaEyeDepth;
 uniform int seaGlowCount;
 ${ROOMS}
 void main() {}`;
+/** The same for something that fills the view. */
+const WIDE = `${SOURCE}\nuniform sampler2D seaMirror;`;
 
 /** As much of three and of the graphics card as is needed to change programs. */
 function stage(source = SOURCE) {
@@ -165,13 +167,24 @@ it('leaves out what is at rest, once somebody has waited for that', async () => 
   expect(kept.currentProgram.id).toBe(general.id);
   expect(gl.bindAttribLocation.mock.calls.map((all: unknown[]) => all.slice(1))).toEqual([
     [0, 'position'],
-    [0, 'position'],
   ]);
   expect(await standIns.prepare()).toBe(false);
 });
 
+it('has one for what covers little of the view, over the water and in it', async () => {
+  const { run, standIns, uniforms, raws } = stage();
+  await standIns.prepare();
+  expect(raws).toHaveLength(1);
+  const few = 'const int seaGlowCount = 3;';
+  expect(run()).toContain(few);
+  uniforms.seaEyeDepth.value = 20;
+  expect(run()).toContain(few);
+  uniforms.seaRough.value = 0.1;
+  expect(run()).toBe(SOURCE);
+});
+
 it('has one for an eye over the water, and one for an eye in it', async () => {
-  const { run, standIns, uniforms } = stage();
+  const { run, standIns, uniforms } = stage(WIDE);
   await standIns.prepare();
   const [dry, few] = ['const float seaEyeDepth = 0.0;', 'const int seaGlowCount = 3;'];
   expect(run()).toContain(dry);
@@ -183,14 +196,14 @@ it('has one for an eye over the water, and one for an eye in it', async () => {
   expect(run()).toContain(few);
   expect(run()).toContain('uniform float seaEyeDepth;');
   uniforms.seaGlowCount.value = 4;
-  expect(run()).toBe(SOURCE);
+  expect(run()).toBe(WIDE);
   uniforms.seaGlowCount.value = 0;
   uniforms.seaEyeDepth.value = 0;
   expect(run()).toContain(dry);
 });
 
 it('has a third for what fills the view in daylight water, for as long as no lamp is lit', async () => {
-  const { run, standIns, uniforms, kept } = stage(`#define LAMBERT
+  const { run, standIns, uniforms, kept } = stage(`uniform float wetness;
 uniform int seaGlowCount;
 uniform float seaEyeDepth;
 uniform float seaShaftPower, seaGlarePower, seaLampNear;
@@ -255,7 +268,7 @@ it('builds nothing during play, whatever begins', async () => {
   camera.position.y = -400;
   camera.updateMatrixWorld();
   expect(run()).toBe(SOURCE);
-  expect(raws).toHaveLength(2);
+  expect(raws).toHaveLength(1);
 });
 
 it('does not wait for ever, and leaves alone what three has not got yet', async () => {
@@ -269,7 +282,7 @@ it('does not wait for ever, and leaves alone what three has not got yet', async 
   await vi.advanceTimersByTimeAsync(20_000);
   await waiting;
   expect(run()).toBe(SOURCE);
-  expect(standIns.made).toMatchObject({ count: 0, of: 2 });
+  expect(standIns.made).toMatchObject({ count: 0, of: 1 });
   vi.useRealTimers();
 });
 
@@ -282,7 +295,7 @@ it('gives the driver no more at once than it can finish soon', async () => {
   await vi.advanceTimersByTimeAsync(20_000);
   await waiting;
   expect(raws).toHaveLength(24);
-  expect(standIns.made.of).toBe(80);
+  expect(standIns.made.of).toBe(40);
   vi.useRealTimers();
 });
 
@@ -299,15 +312,15 @@ it('builds those of the land and of plants first, and those of animals last', as
   });
   const [animal, land, pilot] = [
     '#define STANDARD\nvarying vec3 skinPoint; // The longest one of them all.',
-    '#define LAMBERT',
+    '#define LAMBERT\nuniform float wetness;',
     '#define STANDARD',
   ];
   expect([animal, land, pilot].map(turnOf)).toEqual([2, 0, 1]);
   renderer.info.programs = [animal, land, pilot].map(like) as never;
   await standIns.prepare();
   const order = raws.map(({ shaders }) => turnOf(shaders[1]?.source ?? ''));
-  // Land has one more, for water in daylight.
-  expect(order).toEqual([0, 0, 0, 1, 1, 2, 2]);
+  // The land has more than one, and those for rain can wait a little.
+  expect(order).toEqual([0, 0, 0, 1, 0, 0, 2]);
 });
 
 it('leaves out animals when it has taken long already', async () => {
@@ -323,8 +336,8 @@ it('leaves out animals when it has taken long already', async () => {
     },
   };
   renderer.info.programs = [
-    ...Array.from({ length: 12 }, () => ({ ...general })),
-    ...Array.from({ length: 12 }, () => ({ ...skin })),
+    ...Array.from({ length: 24 }, () => ({ ...general })),
+    ...Array.from({ length: 24 }, () => ({ ...skin })),
   ] as never;
   set({ done: false });
   const waiting = standIns.prepare();
@@ -343,28 +356,28 @@ it('gives the driver all of them at once if there is something else to do meanwh
   renderer.info.programs = Array.from({ length: 40 }, () => ({ ...general })) as never;
   set({ done: false });
   const waiting = standIns.prepare(Infinity);
-  expect(raws).toHaveLength(80);
+  expect(raws).toHaveLength(40);
   // Nothing else gets a turn while the first picture is drawn. That is no reason to give up on them.
   vi.setSystemTime(Date.now() + 60_000);
   vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 60_000);
   set({ done: true });
   await vi.advanceTimersByTimeAsync(10);
   expect(await waiting).toBe(true);
-  expect(standIns.made).toMatchObject({ count: 80, of: 80 });
+  expect(standIns.made).toMatchObject({ count: 40, of: 40 });
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
 it('uses every one of them once where nobody sees it', async () => {
-  const { run, standIns, uniforms } = stage();
+  const { run, standIns, uniforms, raws } = stage(WIDE);
   await standIns.prepare();
   uniforms.seaRough.value = 1;
   const used = new Set<string>();
   standIns.rehearse(() => used.add(run()));
-  // This one has none for daylight water, so it is seen with its own then.
-  used.delete(SOURCE);
-  expect(used.size).toBe(2);
-  expect(run()).toBe(SOURCE);
+  used.delete(WIDE);
+  expect(used.size).toBe(3);
+  expect(raws).toHaveLength(3);
+  expect(run()).toBe(WIDE);
 });
 
 it('lets three have its own program back, and cleans up after it', async () => {

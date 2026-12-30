@@ -93,7 +93,9 @@ export function causticMap(): DataTexture {
   map.magFilter = LinearFilter;
   map.minFilter = LinearMipmapLinearFilter;
   map.generateMipmaps = true;
-  map.anisotropy = 8;
+  // Every step costs as much as another read, at nearly every point of the picture under water. With
+  // more than two not one point in three hundred changes by more than two steps of colour.
+  map.anisotropy = 2;
   map.needsUpdate = true;
   return map;
 }

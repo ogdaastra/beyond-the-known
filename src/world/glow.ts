@@ -4,6 +4,7 @@ import {
   Vector2,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
+import { cloudsAs } from '../core/clouds';
 import { heart } from './hollow/plan';
 import { SWELL } from './hollow/realm';
 
@@ -42,24 +43,7 @@ interface Glow {
   readonly clear?: boolean;
 }
 
-/** Soft clouds in the round, from 0 to 1. */
-const clouds = `
-  float glowGrain(vec3 p) {
-    p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419));
-    p *= 17.0;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-  }
-  float glowCloud(vec3 p) {
-    vec3 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(mix(glowGrain(i), glowGrain(i + vec3(1, 0, 0)), f.x),
-        mix(glowGrain(i + vec3(0, 1, 0)), glowGrain(i + vec3(1, 1, 0)), f.x), f.y),
-      mix(mix(glowGrain(i + vec3(0, 0, 1)), glowGrain(i + vec3(1, 0, 1)), f.x),
-        mix(glowGrain(i + vec3(0, 1, 1)), glowGrain(i + vec3(1, 1, 1)), f.x), f.y),
-      f.z);
-  }
-`;
+const clouds = cloudsAs('glowCloud');
 
 /**
  * Something that shines by itself. Once in every beat a wave of light goes out from the middle of
