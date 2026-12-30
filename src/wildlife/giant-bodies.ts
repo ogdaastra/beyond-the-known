@@ -935,7 +935,8 @@ export const burrowLook: Look = {
   hide: {
     name: 'burrow',
     frame: { head: '', normal: '', position: '' },
-    ...{ marks: 7, depth: 0.45, glow: 0xffffff },
+    // As on the smaller ones, which it has always taken its skin from.
+    ...{ marks: 40, depth: 0.12, glow: 0xffffff },
   },
   material: () => hide(0.9),
 };

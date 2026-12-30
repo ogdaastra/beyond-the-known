@@ -68,7 +68,7 @@ export class Herd {
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     render.add(this.mesh, 'world');
-    enliven(this.mesh.material, coat, time);
+    enliven(this.mesh.material, coat, time, true);
     if (!far) return;
     this.from = far.from;
     const near = { name: `${name}-near`, body, hide: coat, material };
