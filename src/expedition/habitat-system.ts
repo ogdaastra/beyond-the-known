@@ -774,8 +774,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       (spot) => view.switchBy(spot),
     );
     const work = bus.on('interaction:performed', ({ target }) => {
-      if (target !== lights || !this.lit(home) || home.rationed || this.moves(home))
-        return;
+      if (target !== lights || !this.lit(home) || home.rationed || this.moves(home)) return;
       home.dim = !home.dim;
       this.cue('lamp_click');
       this.interactions.relabel();
@@ -828,11 +827,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const works = () => {
       const lock = locks.get(piece.id);
       return (
-        !!lock &&
-        !lock.water &&
-        !lock.moving &&
-        home.pieces.includes(piece) &&
-        !this.moves(home)
+        !!lock && !lock.water && !lock.moving && home.pieces.includes(piece) && !this.moves(home)
       );
     };
     const offer = this.interactions.register(
@@ -1063,8 +1058,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       const piece = at.get(target)?.piece;
       if (!piece) continue;
       const { shape } = this.kit.habitats.module(piece.module);
-      if (shape !== 'fabricator' || this.soaked(entry, piece) || this.moves(home))
-        return null;
+      if (shape !== 'fabricator' || this.soaked(entry, piece) || this.moves(home)) return null;
       return { bench: home, site: this.makerSite(home, piece) };
     }
     return null;

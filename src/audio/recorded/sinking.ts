@@ -35,7 +35,7 @@ export const sinkingRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audi
     caption: 'Rock scrapes along the wall.',
   }),
   cue('home_lands', {
-    ...{ takes: takes('tools/ballast', 1), gain: 0.42, speed: 0.6, ...inside },
+    ...{ takes: takes('tools/ballast', 1), gain: 0.3, speed: 0.6, ...inside },
     caption: 'It hits the bottom.',
   }),
   cue('home_settles', {

@@ -31,12 +31,7 @@ const near = (a: readonly number[], b: readonly number[]) => {
 
 /** A home with a dock and a vehicle in it, another that is parked, and a bag on its floor. */
 function settled() {
-  const kit = new Expedition(
-    bundle,
-    bus,
-    () => 0,
-    keptOpen(bundle, [0, 0]),
-  );
+  const kit = new Expedition(bundle, bus, () => 0, keptOpen(bundle, [0, 0]));
   const { habitats, fleet, survival } = kit;
   const drawn = plain(habitats, true);
   const [first] = drawn.pieces;
