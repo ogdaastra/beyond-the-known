@@ -25,6 +25,7 @@ import { createShutter } from './shutter';
 import { createResolutionGovernor } from './resolution';
 import { sendOnce } from './sent-once';
 import { createStandIns } from './stand-ins';
+import { createFirstDraws, createSolo } from './first-draws';
 import { createBothSides } from './both-sides';
 import { GROWS, createSceneDetail, type Sea } from './scene-detail';
 import { createOpenSky, type AirChart } from './open-sky';
@@ -239,16 +240,45 @@ export function createThreeRenderService(
   let thrifty = false;
   const bothSides = createBothSides(renderer);
   const standIns = software ? undefined : createStandIns(renderer);
+  // An error would be asked for shader by shader, and each time the driver has to be waited for.
+  renderer.debug.checkShaderErrors = software;
+  const solos = [
+    createSolo(renderer, scene, camera),
+    createSolo(renderer, view.scene, view.camera),
+  ] as const;
+  const exercise = () =>
+    standIns?.exercise((objects, from) => {
+      solos.find((solo) => solo.has(from))?.show(objects);
+    }) ?? 0;
+  const firstDraws = createFirstDraws(
+    renderer,
+    solos[0],
+    standIns && {
+      begin: () => {
+        standIns.begin();
+      },
+      exercise,
+    },
+  );
+  /** Whether the driver is through with something is only heard of between two tasks. */
+  const breath = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    firstDraws.advance();
+  };
   /** Shorter shaders for all that is there, each of them used once. Some may be on their way. */
   async function shorten(early?: Promise<boolean>) {
-    const some = await early;
-    if (!(await standIns?.prepare()) && !some) return;
+    await early;
+    await standIns?.prepare();
+    exercise();
+    // Only for what could not be drawn by itself.
     standIns?.rehearse(() => {
       showAll(renderer, scene, camera);
       showAll(renderer, view.scene, view.camera);
     });
   }
-  const headStart = software ? undefined : createHeadStart(renderer, scene, camera);
+  // Before all others, because the first draw waits for them.
+  frame?.compile(renderer);
+  const headStart = software ? undefined : createHeadStart(renderer, scene, camera, firstDraws);
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
   /** What is left out of the picture for now, to see how long that took. */
@@ -870,20 +900,27 @@ export function createThreeRenderService(
         detail.advance(Infinity);
       };
       await warmScene(renderer, scene, camera, {
-        meanwhile() {
+        async meanwhile() {
+          headStart?.rest();
           curtains.warm(renderer);
           scanGlow.warm(renderer);
           roomWater.compile(renderer);
           sights.compile(renderer);
           renderer.compile(view.scene, view.camera);
+          await breath();
           simplify();
+          await breath();
           done('simpler shapes');
           delivery.stock(renderer, scene, detail.made());
           delivery.stock(renderer, view.scene);
+          await breath();
           sendPictures(renderer, scene);
           done('shapes and pictures sent');
           // This one draws, and so it waits until the driver has built what it draws with.
           frame?.warm(renderer);
+        },
+        waiting: () => {
+          firstDraws.advance();
         },
         built() {
           done('shaders of the world');
@@ -902,7 +939,11 @@ export function createThreeRenderService(
       done('short shaders');
       warmed = true;
     },
-    warmRest: () => shorten(),
+    async warmRest() {
+      await shorten();
+      standIns?.settle();
+      for (const solo of solos) solo.dispose();
+    },
     stats(): RenderStats {
       const { render, memory } = renderer.info;
       return {
@@ -1153,6 +1194,8 @@ export function createThreeRenderService(
       seaLight.dispose();
       water.dispose();
       drift.dispose();
+      headStart?.end();
+      for (const solo of solos) solo.dispose();
       standIns?.dispose();
       further.clear();
       atmosphere.dispose();

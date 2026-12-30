@@ -1,4 +1,4 @@
-import type { Camera, Material, WebGLRenderer } from 'three';
+import type { Camera, Material, Object3D, WebGLRenderer } from 'three';
 import { FEW_GLOWS, ROOMS_FROM } from './deep-rooms';
 
 /** What a uniform holds, as far as anything here asks. */
@@ -226,6 +226,10 @@ interface Short {
   readonly raw: WebGLProgram;
   /** What three is given in place of its own, once the driver has built it. */
   program: Program | null;
+  /** Whether anything has been drawn with it, which is when the driver finishes it. */
+  used: boolean;
+  /** How often it was tried to draw with it, without success. */
+  tries: number;
 }
 /** One of three's programs, and those that can stand in for it, the shortest first. */
 interface Cast {
@@ -242,6 +246,10 @@ const WAIT = 40;
 const LEAST = 5_000;
 /** Programs that the driver is given at once. What it has once begun it finishes, even during play. */
 const AT_ONCE = 24;
+/** How often something is drawn at most to get a short one used. */
+const TRIES = 3;
+/** Pictures after which nobody needs to know any more what was drawn with which shader. */
+const LEARNT = 600;
 /** Shaders that the speed test has built while the game goes on. */
 const FRESH = 3;
 /** Milliseconds that one of them is left alone before it is used. */
@@ -297,6 +305,11 @@ export function createStandIns(renderer: WebGLRenderer) {
   let on = !!background;
   /** Nobody sees what is drawn now, and all of the short ones have their turn. */
   let rehearsing: number | null = null;
+  /** What was drawn first with each of three's programs, and in which scene. */
+  const first = new Map<Program, { readonly object: Object3D; readonly scene: unknown }>();
+  let learning = true;
+  /** Those that the driver is building. */
+  const waiting = new Map<Short, Cast>();
   /** How many there are, of how many that were wanted, and how long that took. */
   const made = { count: 0, of: 0, seconds: 0, duringPlay: '' };
 
@@ -377,6 +390,40 @@ export function createStandIns(renderer: WebGLRenderer) {
     } else console.warn('A shorter shader failed', gl.getProgramInfoLog(short.raw));
   }
 
+  /** Have the driver build one of them. */
+  function build({ cast, place, rests, fragment }: ReturnType<typeof wanted>[number]): void {
+    const raw = link(cast.general, fragment);
+    if (!raw) return;
+    const short: Short = { place, rests, raw, program: null, used: false, tries: 0 };
+    cast.shorts.push(short);
+    cast.shorts.sort((a, b) => a.place - b.place);
+    waiting.set(short, cast);
+  }
+  /** Take those that it has finished. */
+  function collect(): void {
+    for (const [short, cast] of waiting) {
+      if (!gl.getProgramParameter(short.raw, background?.COMPLETION_STATUS_KHR ?? 0)) continue;
+      waiting.delete(short);
+      finish(cast, short);
+    }
+  }
+  /** What three has a program for by now, and nobody has thought of a shorter one yet. */
+  function enlist(general: Program) {
+    const all = wanted(general);
+    casts.set(general, all[0]?.cast ?? null);
+    return all;
+  }
+  /** What nothing has been drawn with yet, though it could be, by the number that it has there. */
+  const fresh = (i: number) =>
+    [...casts.values()].flatMap((cast) => {
+      const short = cast?.shorts[i];
+      const known = cast && first.get(cast.general);
+      return short?.program && !short.used && short.tries < TRIES && known
+        ? [{ short, ...known }]
+        : [];
+    });
+  const most = () => Math.max(0, ...[...casts.values()].map((cast) => cast?.shorts.length ?? 0));
+
   /** What is in view, for the speed test, with the values that its shader has there. */
   let noted: Map<Program, { readonly values: Values; readonly camera: Camera }> | null = null;
   const trials = new Map<Program, Partial<Record<Paint, Program>>>();
@@ -433,6 +480,13 @@ export function createStandIns(renderer: WebGLRenderer) {
   const drawn: typeof draw = (camera, scene, geometry, material, object, group) => {
     if (!(noted || trials.size) || !tried(material, camera)) choose(material, camera);
     draw(camera, scene, geometry, material, object, group);
+    if (rehearsing === null && !learning) return;
+    const { currentProgram } = renderer.properties.get(material) as Kept;
+    const cast = roles.get(material);
+    const short = cast?.shorts.find(({ program }) => program && program === currentProgram);
+    if (short) short.used = true;
+    else if (learning && currentProgram && !first.has(currentProgram))
+      first.set(currentProgram, { object, scene });
   };
   if (background) renderer.renderBufferDirect = drawn;
 
@@ -446,23 +500,19 @@ export function createStandIns(renderer: WebGLRenderer) {
       if (!background) return false;
       const began = performance.now();
       let waited = 0;
-      const waiting = new Map<Short, Cast>();
       const next = (renderer.info.programs ?? [])
         .map((program) => program as unknown as Program & { isReady(): boolean })
         // One that is still being built would keep everybody waiting.
         .filter((general) => !casts.has(general) && general.isReady())
-        .flatMap((general) => {
-          const all = wanted(general);
-          casts.set(general, all[0]?.cast ?? null);
-          return all;
-        })
+        .flatMap(enlist)
         .map((one) => ({
           ...one,
           turn: Math.max(turnOf(one.fragment), SETS[one.place]?.later ? 1 : 0),
         }))
         // The dearest of each turn first. They are taken from the end.
         .sort((a, b) => b.turn - a.turn || a.fragment.length - b.fragment.length);
-      const any = next.length;
+      const any = next.length > 0 || waiting.size > 0;
+      made.of += next.length;
       while ((next.length || waiting.size) && waited < PATIENCE && !gl.isContextLost()) {
         while (waiting.size < atOnce) {
           const one = next.at(-1);
@@ -472,32 +522,66 @@ export function createStandIns(renderer: WebGLRenderer) {
             break;
           }
           next.pop();
-          const { cast, place, rests, fragment } = one;
-          const raw = link(cast.general, fragment);
-          if (!raw) continue;
-          const short: Short = { place, rests, raw, program: null };
-          cast.shorts.push(short);
-          cast.shorts.sort((a, b) => a.place - b.place);
-          waiting.set(short, cast);
+          build(one);
         }
         const from = performance.now();
         await pause(5);
         waited += Math.min(WAIT, performance.now() - from);
-        for (const [short, cast] of waiting) {
-          if (!gl.getProgramParameter(short.raw, background.COMPLETION_STATUS_KHR)) continue;
-          waiting.delete(short);
-          finish(cast, short);
-        }
+        collect();
       }
-      made.of += any;
       made.seconds += (performance.now() - began) / 1000;
-      return any > 0;
+      return any;
     },
-    /** Draw something that nobody sees with every short one that it has, so that all have been used. */
-    rehearse(show: () => void): void {
-      const most = Math.max(0, ...[...casts.values()].map((cast) => cast?.shorts.length ?? 0));
+    /** The same for what has been drawn by now, without waiting for any of it. */
+    begin(): void {
+      if (!background) return;
+      for (const general of first.keys()) {
+        if (casts.has(general)) continue;
+        const all = enlist(general);
+        made.of += all.length;
+        all.forEach(build);
+      }
+    },
+    /**
+     * Draw one thing with each of those that are there and have not been used. `show` draws these
+     * things of one scene by themselves. Returns how many it were.
+     */
+    exercise(show: (objects: readonly Object3D[], scene: unknown) => void): number {
+      collect();
+      let count = 0;
       try {
-        for (rehearsing = 0; rehearsing < most; rehearsing++) show();
+        for (let i = 0; i < most(); i++) {
+          let left = fresh(i);
+          count += left.length;
+          // Three may first have to find out that nothing about it has changed, and then takes its own.
+          while (left.length) {
+            rehearsing = i;
+            for (const scene of new Set(left.map((one) => one.scene)))
+              show(
+                left.filter((one) => one.scene === scene).map(({ object }) => object),
+                scene,
+              );
+            left = left.filter(({ short }) => !short.used && ++short.tries < TRIES);
+          }
+        }
+      } finally {
+        rehearsing = null;
+      }
+      return count;
+    },
+    /** Draw something that nobody sees with every short one that it has, if any has never been used. */
+    rehearse(show: () => void): void {
+      // Nothing here is drawn with those that not even three's own was needed for.
+      const unused = [...casts.values()].some(
+        (cast) =>
+          cast &&
+          first.has(cast.general) &&
+          cast.shorts.some(({ program, used }) => program && !used),
+      );
+      if (!unused) return;
+      const count = most();
+      try {
+        for (rehearsing = 0; rehearsing < count; rehearsing++) show();
       } finally {
         rehearsing = null;
       }
@@ -597,9 +681,15 @@ export function createStandIns(renderer: WebGLRenderer) {
     wear(next: Paint | null): void {
       paint = next;
     },
+    /** Loading is over. From now on it does not matter what is drawn first with which shader. */
+    settle(): void {
+      learning = false;
+      first.clear();
+    },
     /** Call once a frame. */
     advance(): void {
       if (++frame % 120) return;
+      if (frame >= LEARNT) this.settle();
       for (const [general, cast] of casts) {
         if (general.program) continue;
         casts.delete(general);

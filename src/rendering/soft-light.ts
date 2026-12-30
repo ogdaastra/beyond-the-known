@@ -177,6 +177,17 @@ export function createSoftLight() {
   }
 
   return {
+    /** Have its shaders built. */
+    compile(renderer: WebGLRenderer): void {
+      const target = renderer.getRenderTarget();
+      // Its own pictures keep light as it is, so they take other shaders than the screen.
+      renderer.setRenderTarget(near);
+      for (const material of [first, next, gather]) {
+        sheet.material = material;
+        renderer.compile(scene, flat);
+      }
+      renderer.setRenderTarget(target);
+    },
     /**
      * Spread the light of `picture`. Only what is brighter than `from` on the screen gives any away,
      * and `far` is how much of that goes a long way. With `held` its alpha says what is in the hand.
