@@ -5,6 +5,7 @@ import { chance, flat, settle } from './land';
 import type { Point } from './round';
 import { apart, clamp, ease, Rover, veer, type Lamp, type Sea } from './sea';
 import { LOST, Sightline } from './vigil';
+import { uneven } from '../core/uneven';
 
 const { abs, atan2, cos, exp, floor, hypot, max, min, sin } = Math;
 const AXES = [0, 1, 2] as const;
@@ -555,7 +556,7 @@ export class Heeler {
     else out += (BACK[0] - BACK[1]) * max(ease(this.calm, 6, 18), held);
     const a = facing + turn * this.side;
     goal[0] = v[0] + sin(a) * out + velocity[0] * 0.8;
-    goal[1] = min(v[1] + 1.2 + 1.3 * sin(time * 0.23 + this.seed), -SHALLOW * 0.7);
+    goal[1] = min(v[1] + 1.2 + 1.3 * uneven(time * 0.23 + this.seed), -SHALLOW * 0.7);
     goal[2] = v[2] + cos(a) * out + velocity[2] * 0.8;
     // Never straight through them to the other side.
     const bearing = atan2(p[0] - v[0], p[2] - v[2]);

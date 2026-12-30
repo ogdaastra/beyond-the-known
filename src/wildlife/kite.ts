@@ -4,6 +4,7 @@ import { chance, flat, settle, type Ground, type Land } from './land';
 import { within } from './neighbours';
 import type { Point } from './round';
 import { clamp, lit } from './sea';
+import { uneven } from '../core/uneven';
 
 /**
  * `soaring` rides one column of rising air, or crosses to the next. `stooping` drops from there to
@@ -252,9 +253,9 @@ export class Kite {
       const turn =
         Math.atan2(wx, wz) +
         0.5 * (chance(this.index + 8.3) - 0.5) +
-        0.12 * Math.sin(flock.time * 1.1 + this.index * 2);
+        0.12 * uneven(flock.time * 1.1 + this.index * 2);
       want[0] = Math.sin(turn) * FLEES;
-      want[1] = 1.2 + 1.2 * Math.sin(flock.time * 0.9 + this.index);
+      want[1] = 1.2 + 1.2 * uneven(flock.time * 0.9 + this.index);
       want[2] = Math.cos(turn) * FLEES;
       grip = 1.3;
       flap = 1;
@@ -288,7 +289,7 @@ export class Kite {
       }
       flap = clamp((high - p[1] - 1.5) * 0.35);
       // A lazy stroke now and then.
-      if ((flock.time * 0.11 + chance(this.index)) % 1 < 0.12) flap = Math.max(flap, 0.5);
+      if (uneven(flock.time * 0.7 + 6 * chance(this.index)) > 0.8) flap = Math.max(flap, 0.5);
     } else if (this.mood === 'stooping') {
       this.stay -= dt;
       const { dive } = this;
@@ -362,7 +363,7 @@ export class Kite {
       const fz = w[2] / flatOut;
       goal[0] = c[0] + fz * side * wide + fx * (3 + speed * 0.7);
       goal[2] = c[2] - fx * side * wide + fz * (3 + speed * 0.7);
-      goal[1] = Math.max(0, c[1]) + 2.4 + 0.7 * Math.sin(flock.time * 0.7 + this.index);
+      goal[1] = Math.max(0, c[1]) + 2.4 + 0.7 * uneven(flock.time * 0.7 + this.index);
       target = goal;
       const lag = Math.hypot(goal[0] - p[0], goal[2] - p[2]);
       pace = clamp(speed + lag * 0.5, 5, 22);
@@ -488,7 +489,7 @@ export class Kite {
     this.nose[0] = (fx * Math.cos(turn) + fz * Math.sin(turn)) * level;
     this.nose[1] = tall;
     this.nose[2] = (fz * Math.cos(turn) - fx * Math.sin(turn)) * level;
-    this.roll = land.still ? 0 : 0.03 * Math.sin(land.time * 0.8 + this.index);
+    this.roll = land.still ? 0 : 0.03 * uneven(land.time * 0.8 + this.index);
   }
 }
 

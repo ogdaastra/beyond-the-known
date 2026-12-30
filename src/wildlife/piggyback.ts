@@ -7,6 +7,7 @@ import { crownAt, lengthAt, placeOn, sizeAt, type Carriage } from './piggyback-b
 import { CARRIES, SHOULDER } from './raising';
 import type { Point } from './round';
 import { apart, clamp, ease, lit, Rover, Swing, veer, type Sea } from './sea';
+import { uneven } from '../core/uneven';
 
 const { asin, atan2, cos, exp, hypot, max, min, PI, sin } = Math;
 const TURN = PI * 2;
@@ -345,7 +346,7 @@ export class Piggyback {
 
     let pace = 1;
     let grip = 1.8;
-    let ears = 0.25 + 0.2 * sin(time * 0.6 + seed * 9);
+    let ears = 0.25 + 0.2 * uneven(time * 0.6 + seed * 9);
     let shut = 0;
     let tilt = 0;
     let watches = far < 14 + long;
@@ -369,10 +370,10 @@ export class Piggyback {
 
     /** Its place beside them: behind one shoulder, and a little higher or lower all the time. */
     const beside = (out: number, round: number) => {
-      const a = atan2(who.front[0], who.front[2]) + this.side * round + 0.3 * sin(time * 0.21);
+      const a = atan2(who.front[0], who.front[2]) + this.side * round + 0.3 * uneven(time * 0.21);
       goal[0] = mark[0] + out * sin(a);
       goal[2] = mark[2] + out * cos(a);
-      goal[1] = mark[1] - 0.12 - 0.1 * long + (0.18 + 0.1 * long) * sin(time * 0.47 + seed * 5);
+      goal[1] = mark[1] - 0.12 - 0.1 * long + (0.18 + 0.1 * long) * uneven(time * 0.47 + seed * 5);
     };
 
     switch (this.mood) {
@@ -443,7 +444,7 @@ export class Piggyback {
           goal[k] = spot[k];
           look[k] = eye[k];
         }
-        ears = this.hungry ? -0.2 + 0.3 * sin(time * 2) : 0.85;
+        ears = this.hungry ? -0.2 + 0.3 * uneven(time * 2) : 0.85;
         glow = 0.6;
         if (this.mood === 'comes') {
           [pace, grip] = [min(top, 0.8 + 1.1 * off + visitor.speed), 2.6];
@@ -454,8 +455,8 @@ export class Piggyback {
           break;
         }
         [pace, grip] = [min(3.4, 0.8 + 1.1 * visitor.speed + off), 2.8];
-        goal[1] += 0.04 * sin(time * 1.7);
-        tilt = 0.34 * clamp(2.2 * sin(time * 0.75 + seed * 4), -1, 1);
+        goal[1] += 0.04 * uneven(time * 1.7);
+        tilt = 0.34 * clamp(2.2 * uneven(time * 0.75 + seed * 4), -1, 1);
         if (off > 3 + long) this.become('comes');
         else if (this.wait <= 0) {
           if (this.asked >= ASKED) this.rest(this.hungry ? 60 : 30);
@@ -556,9 +557,9 @@ export class Piggyback {
         const a = time * 0.13 + seed * TURN;
         const out = (place === 'home' ? 6.5 : 3) + long;
         goal[0] = mark[0] + out * sin(a);
-        goal[1] = mark[1] + (place === 'home' ? 0.3 : -0.5) + 0.5 * sin(time * 0.3);
+        goal[1] = mark[1] + (place === 'home' ? 0.3 : -0.5) + 0.5 * uneven(time * 0.3);
         goal[2] = mark[2] + out * cos(a);
-        const looks = sin(time * 0.24 + seed * 7) > 0.25;
+        const looks = uneven(time * 0.24 + seed * 7) > 0.25;
         if (looks && far < 30) {
           for (const k of AXES) {
             goal[k] = p[k];
@@ -603,7 +604,7 @@ export class Piggyback {
         }
         [pace, grip] = [min(top, 1 + 1.2 * apart(p, goal) + visitor.speed), 2];
         ears = back ? -0.3 : 0.9;
-        tilt = back ? 0.2 * sin(time * 0.8) : 0;
+        tilt = back ? 0.2 * uneven(time * 0.8) : 0;
         if (this.since > 0.1 && turns < dt) this.act = 'sad';
         else if (turns >= 5.2 && turns - dt < 5.2) this.act = 'call';
         break;

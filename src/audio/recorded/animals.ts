@@ -960,6 +960,28 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     carry: 60,
     wet: true,
   }),
+  cue('sounding_horn', {
+    caption: 'Four notes rise through the horn. Then nothing.',
+    takes: takes('animals/sounding-horn', 1),
+    gain: 0.45,
+    carry: 5,
+    wet: true,
+  }),
+  cue('sounding_ear', {
+    caption: 'The call, very clear. Then the quiet.',
+    takes: takes('animals/sounding-call', 1),
+    gain: 0.55,
+    carry: 5,
+    wet: true,
+  }),
+  cue('sounding_bars', {
+    caption: 'All four notes ring on together. Far below, one low note comes back.',
+    takes: takes('animals/sounding-below', 1),
+    gain: 0.4,
+    carry: 80,
+    wait: 5.2,
+    wet: true,
+  }),
   cue('water_hum', {
     caption: 'Soft steady hum in the water.',
     takes: takes('animals/water-hum', 1),

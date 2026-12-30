@@ -1,4 +1,4 @@
-import { Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three';
+import { Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, SphereGeometry } from 'three';
 import {
   audioCueId,
   entityId,
@@ -31,17 +31,76 @@ interface Registrar {
   ): Unsubscribe;
 }
 
+type Triple = readonly [number, number, number];
+
 /** A roll-top bag on its side, strapped to a whip that can be seen over a dune. */
-const bagModel = () =>
-  new Forge(0.3)
-    .rock(0xd9793a, 0.3, { at: [0, 0.2, 0], scale: [1.35, 0.72, 0.85] }, 2)
-    .rock(0xe9dcb8, 0.17, { at: [0.36, 0.25, 0], scale: [0.55, 0.9, 1.05] }, 1)
-    .hoop(0x32404a, 0.25, 0.032, 14, { at: [-0.14, 0.2, 0], turn: [0, Math.PI / 2, 0] })
-    .hoop(0x32404a, 0.24, 0.032, 14, { at: [0.14, 0.2, 0], turn: [0, Math.PI / 2, 0] })
-    .box(0x9aa7ad, [0.07, 0.05, 0.09], { at: [-0.14, 0.44, 0] })
-    .box(0x9aa7ad, [0.07, 0.05, 0.09], { at: [0.14, 0.43, 0] })
-    .tube(0x39474f, 0.009, 0.016, MAST, 5, { at: [-0.34, MAST / 2 + 0.1, 0.05] })
-    .build(0.34);
+export const bagModel = () => {
+  const f = new Forge(0.3);
+  // Round the bag at `t` of its length. It has slumped where it lies, and creases run to the straps.
+  const [rows, round] = [22, 26];
+  const skin = (t: number, i: number): Triple => {
+    const angle = (i / round) * Math.PI * 2;
+    const [c, s] = [Math.cos(angle), Math.sin(angle)];
+    const end = Math.min(1, 6 * t) ** 0.4 * Math.min(1, 9 * (1 - t) + 0.24) ** 0.6;
+    const pinch =
+      0.022 * (Math.exp(-(((t - 0.3) / 0.04) ** 2)) + Math.exp(-(((t - 0.64) / 0.04) ** 2)));
+    const crease =
+      0.008 * Math.sin(angle * 5 + t * 9) * Math.sin(t * 21) + 0.006 * Math.sin(angle * 3 - t * 14);
+    const half = Math.max(0, 0.235 * end - pinch + crease * end);
+    // Flat underneath, wider than it is tall, and pressed shut where it is rolled up.
+    const shut = 1 - 0.9 * Math.max(0, (t - 0.72) / 0.28) ** 1.6;
+    const up =
+      half * shut * (s < 0 ? 0.62 : 0.86) * Math.sign(s) * Math.abs(s) ** (s < 0 ? 0.7 : 1);
+    return [-0.42 + 0.84 * t, 0.16 + up, half * 1.12 * c];
+  };
+  for (let row = 0; row < rows; row++) {
+    const [a, b] = [row / rows, (row + 1) / rows];
+    // The end that rolls shut is a paler cloth.
+    const tint = a > 0.8 ? 0xe9dcb8 : 0xd9793a;
+    for (let i = 0; i < round; i++)
+      f.quad(skin(a, i), skin(b, i), skin(b, i + 1), skin(a, i + 1), [tint]);
+  }
+  // The roll itself, with its clip.
+  f.tube(0xdccfa8, 0.042, 0.042, 0.34, 16, {
+    at: [0.44, 0.165, 0],
+    turn: [Math.PI / 2, 0, 0],
+    grain: 0,
+  });
+  f.panel(0x32404a, [0.05, 0.045, 0.09], { at: [0.45, 0.205, 0], grain: 0 }, 0.012);
+  for (const t of [0.3, 0.64]) {
+    const strap = Array.from({ length: round + 1 }, (_, i): Triple => {
+      const [x, y, z] = skin(t, i);
+      return [x, 0.16 + (y - 0.16) * 1.1, z * 1.08];
+    });
+    for (let i = 0; i < round; i++) {
+      const [a, b] = [strap[i], strap[i + 1]];
+      if (!a || !b) continue;
+      const w = 0.02;
+      f.quad(
+        [a[0] - w, a[1], a[2]],
+        [a[0] + w, a[1], a[2]],
+        [b[0] + w, b[1], b[2]],
+        [b[0] - w, b[1], b[2]],
+        [0x32404a],
+      );
+    }
+    f.panel(0x9aa7ad, [0.06, 0.02, 0.07], { at: [-0.42 + 0.84 * t, 0.372, 0], grain: 0 }, 0.008);
+  }
+  f.tube(0x39474f, 0.006, 0.013, MAST, 10, { at: [-0.34, MAST / 2 + 0.1, 0.05], grain: 0 });
+  f.part(new SphereGeometry(0.022, 12, 8), 0xd9793a, { at: [-0.34, MAST + 0.1, 0.05], grain: 0 });
+  // A strip of the same cloth, tied on near the top.
+  const flag = (t: number, side: number): Triple => [
+    -0.34 + 0.34 * t,
+    MAST - 0.02 + side * 0.05 * (1 - 0.7 * t) - 0.05 * t * t,
+    0.05 + 0.03 * Math.sin(t * 6),
+  ];
+  for (let n = 0; n < 8; n++) {
+    const [a, b] = [n / 8, (n + 1) / 8];
+    f.quad(flag(a, -1), flag(b, -1), flag(b, 1), flag(a, 1), [0xe08a4a]);
+    f.quad(flag(a, 1), flag(b, 1), flag(b, -1), flag(a, -1), [0xd9793a]);
+  }
+  return f.buildSmooth(0.34);
+};
 
 const quarters = [
   'straight ahead',

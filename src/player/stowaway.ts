@@ -9,6 +9,7 @@ import {
 } from 'three';
 import type { Vec3 } from '../contracts';
 import { chance, ease } from './springs';
+import { uneven } from '../core/uneven';
 
 /** Spots, and the corners of each. They are never quite round. */
 const [SPOTS, CORNERS] = [19, 9];
@@ -92,7 +93,7 @@ export class Stowaway {
     }
     if (hue) this.hue.setRGB(...hue);
     paint.color.copy(this.hue);
-    const breath = still ? 0.5 : 0.5 + 0.5 * Math.sin(now * 1.15);
+    const breath = still ? 0.5 : 0.5 + 0.5 * uneven(now * 1.15);
     paint.opacity = this.shown * (0.3 + 0.14 * breath);
   }
 

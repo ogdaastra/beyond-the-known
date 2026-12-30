@@ -2,6 +2,7 @@ import type { Object3D } from 'three';
 import type { Placing } from './forge';
 import { Slipway, evenly, round, tints, type Triple } from './horizon-hull';
 import { GLOW, LAMP, type Lamp } from './horizon-rooms';
+import { uneven } from '../core/uneven';
 
 /**
  * How everything looks that can be put in her rooms. A piece is made round its own origin, in
@@ -664,7 +665,7 @@ function aquarium(w: Workbench): void {
           Math.sin(when) * (z - 0.065),
         ];
         const [[ax, az], [bx, bz]] = [at(t), at(t + (i % 2 ? -0.05 : 0.05))];
-        bone.position.set(ax, 0.02 * Math.sin(time * 0.9 + i * 2), az);
+        bone.position.set(ax, 0.02 * uneven(time * 0.9 + i * 2), az);
         bone.rotation.y = Math.atan2(-(bz - az), bx - ax) + 0.22 * Math.sin(time * 9 + i);
         return undefined;
       },
@@ -1665,7 +1666,7 @@ function flags(w: Workbench): void {
       at,
       (bone, time) => {
         bone.rotation.x = 0.05 * Math.sin(time * 1.1 + i * 1.3) + 0.02 * Math.sin(time * 2.7 + i);
-        bone.rotation.z = 0.02 * Math.sin(time * 0.9 + i * 0.7);
+        bone.rotation.z = 0.02 * uneven(time * 0.9 + i * 0.7);
         return 'hangs';
       },
       (g) => {
@@ -1718,7 +1719,7 @@ function weaving(w: Workbench): void {
   w.limb(
     [0, top, 0.034],
     (bone, time) => {
-      bone.rotation.x = 0.012 * Math.sin(time * 0.7);
+      bone.rotation.x = 0.012 * uneven(time * 0.7);
       return 'hangs';
     },
     (g) => {
@@ -1848,7 +1849,7 @@ function jars(w: Workbench): void {
     w.limb(
       [x, y + 0.085, 0.1],
       (bone, time) => {
-        bone.rotation.z = 0.03 * Math.sin(time * 0.8 + i);
+        bone.rotation.z = 0.03 * uneven(time * 0.8 + i);
         return 'hangs';
       },
       (g) => {

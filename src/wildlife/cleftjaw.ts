@@ -5,6 +5,7 @@ import { felt } from './neighbours';
 import type { Point } from './round';
 import { apart, Swing, type Sea } from './sea';
 import { Temper } from './temper';
+import { uneven } from '../core/uneven';
 
 const { atan2, cos, hypot, max, min, PI, sin } = Math;
 /** A fish this close to its hole is worth a try, and how long it waits between two. */
@@ -142,7 +143,7 @@ export class Cleftjaw {
     const eyed = this.snap > 0 ? this.aim : calm || mood === 'spent' ? null : visitor.position;
     const want = eyed
       ? atan2(eyed[0] - p[0], eyed[2] - p[2])
-      : this.index * 2.1 + 0.9 * sin(sea.time * 0.23 + this.index);
+      : this.index * 2.1 + 0.9 * uneven(sea.time * 0.23 + this.index);
     const quick = mood === 'striking' || this.snap > 0 ? 9 : 2.4;
     this.heading += this.swing.ease(veer(this.heading, want), quick, dt);
     nose[0] = sin(this.heading);
@@ -162,7 +163,7 @@ export class Cleftjaw {
               : 0.8 + 0.25 * rise
             : mood === 'wary'
               ? 0.62
-              : 0.42 + 0.06 * sin(sea.time * 0.5 + this.index * 2);
+              : 0.42 + 0.06 * uneven(sea.time * 0.5 + this.index * 2);
     this.out = settle(
       this.out,
       min(reach, 0.3 + room),

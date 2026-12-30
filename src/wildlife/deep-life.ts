@@ -39,6 +39,7 @@ import { Skein } from './skein';
 import { enliven } from './skin';
 import type { Temper } from './temper';
 import { Attention } from './vigil';
+import { uneven } from '../core/uneven';
 
 const { asin, atan2, exp, hypot, max, min, sin } = Math;
 type Grown = CreatureDefinition & { readonly habit: DeepHabit };
@@ -436,7 +437,7 @@ export class DeepLife implements GameSystem {
         const [x, y, z] = [body[o + 3] ?? 0, body[o + 4] ?? 0, body[o + 5] ?? 1];
         const size = 0.8 + 0.4 * chance(i * 1.7);
         cast.trace('threads_current', spot, [x, y, z], parts.skein, size);
-        const roll = 0.35 * sin(seconds * 0.7 + i * 0.5) * (1 - one.tie);
+        const roll = 0.35 * uneven(seconds * 0.7 + i * 0.5) * (1 - one.tie);
         pose(herd.matrices, slot, body, o, x, y, z, size, roll);
         // Each of them bends the way that the next one in front has gone.
         const f = i ? o - 6 : (ground.count - 1) * 6;

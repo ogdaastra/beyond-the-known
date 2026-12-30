@@ -3,6 +3,7 @@ import { Familiar } from './familiar';
 import { apart, clamp, Rover, type Lamp, type Sea } from './sea';
 import { away, within } from './neighbours';
 import type { Point } from './round';
+import { uneven } from '../core/uneven';
 
 export type WickMood = 'away' | 'roaming' | 'drawn' | 'startled' | 'hushed';
 
@@ -154,10 +155,10 @@ export class Wick {
           2.7 -
           0.9 * known +
           0.35 * (seed % 4) +
-          0.4 * Math.sin(sea.time * 0.4 + seed);
+          0.4 * uneven(sea.time * 0.4 + seed);
         const ahead = d ? reach * 0.9 : 0;
         goal[0] = x + (d?.[0] ?? 0) * ahead + Math.sin(angle) * reach * 0.8;
-        goal[1] = y + (d?.[1] ?? 0) * ahead + 0.6 * Math.sin(sea.time * 0.5 + seed * 2) - 0.1;
+        goal[1] = y + (d?.[1] ?? 0) * ahead + 0.6 * uneven(sea.time * 0.5 + seed * 2) - 0.1;
         goal[2] = z + (d?.[2] ?? 0) * ahead + Math.cos(angle) * reach * 0.8;
         this.still = Math.max(0, this.still - dt);
         if (this.still > 0) for (const k of [0, 1, 2] as const) goal[k] = p[k];
@@ -176,7 +177,7 @@ export class Wick {
       }
     }
     if (visitor.near) rover.keepOff(visitor.position, visitor.craft ? 2.6 : 1.2);
-    const calm = this.mood === 'drawn' ? 0.95 : 0.55 + 0.25 * Math.sin(sea.time * 0.9 + seed);
+    const calm = this.mood === 'drawn' ? 0.95 : 0.55 + 0.25 * uneven(sea.time * 0.9 + seed);
     const want =
       this.mood === 'startled'
         ? this.flash > 0.5

@@ -1,4 +1,4 @@
-import { noise } from './field-sounds';
+import { noise } from './noise';
 
 /** Reasons for music. Anything that is not one of these is left to the wind and the water. */
 export type Mood =

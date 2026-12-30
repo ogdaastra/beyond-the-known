@@ -2,6 +2,7 @@ import type { Vec2, Vec3 } from '../contracts';
 import { chance, flat, OVERHEAD, settle, standable, Walker, type Land } from './land';
 import type { Point } from './round';
 import { HIP, LEGS } from './stilt';
+import { uneven } from '../core/uneven';
 
 /** Asks for a path that somebody has worn into the land, so far off at least and at most. */
 export type Find = (near: number, far: number) => readonly Vec2[] | null;
@@ -63,7 +64,7 @@ export class Wayfarer {
       if (!this.fled) this.flee(visitor.position);
     }
     // Now and then, and whenever somebody is close, it gets up to see who else is about.
-    const looks = !this.fled && ((this.time * 0.21) % 1 < 0.22 || (near < NOTICES && this.time % 3 < 2)); // prettier-ignore
+    const looks = !this.fled && (uneven(this.time * 1.3) > 0.72 || (near < NOTICES && uneven(this.time * 2.1) > -0.5)); // prettier-ignore
     if (looks) {
       walker.halt(dt);
       if (near < NOTICES * 1.6) walker.face(visitor.position, dt);

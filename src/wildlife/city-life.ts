@@ -24,6 +24,7 @@ import { Manners } from './manners';
 import { Round, swims, type Point } from './round';
 import { clamp, ease, lit } from './sea';
 import { Sighting } from '../core/sighting';
+import { uneven } from '../core/uneven';
 
 /** What the place itself tells the animals that live in it. */
 export interface CityAir {
@@ -362,7 +363,7 @@ export class Row {
     const minds = near < 7 * manners.berth;
     if (!this.waiting && !asks) {
       // A few steps, and then a while with their heads down.
-      const goes = Math.sin(land.time * 0.19 + this.seed) > -0.35;
+      const goes = uneven(land.time * 0.19 + this.seed) > -0.35;
       const [sin, cos] = [Math.sin(this.course), Math.cos(this.course)];
       const ahead: Point = [middle[0] + sin * 3, 0, middle[2] + cos * 3];
       const here = land.floor(middle[0], middle[2]);
@@ -556,10 +557,7 @@ export class DrownedLamp {
     const z = ground.at[2] + cos * wide + led[1] + aside[2];
     const bed = land.floor(x, z);
     let y =
-      aside[1] +
-      ground.at[1] +
-      0.45 * Math.sin(land.time * 0.22 + index * 0.6) -
-      15 * (1 - this.up);
+      aside[1] + ground.at[1] + 0.45 * uneven(land.time * 0.22 + index * 0.6) - 15 * (1 - this.up);
     if (bed !== null && !always) y = Math.max(y, bed + 0.8 - 3 * (1 - this.up));
     p[0] = x;
     p[1] = Math.min(y, -1.2);

@@ -4,6 +4,7 @@ import { chance } from './land';
 import { dread, felt, within } from './neighbours';
 import type { Point } from './round';
 import { apart, clamp, ease, type Sea } from './sea';
+import { uneven } from '../core/uneven';
 
 const { abs, asin, atan2, ceil, cos, exp, floor, hypot, max, min, round, sign, sin, sqrt } = Math;
 
@@ -494,7 +495,7 @@ export class Escorts {
   static glow(elapsed: number, index: number): number {
     const t = (((elapsed - index * 0.05) % 12) + 12) % 12;
     return (
-      exp(-(((t < 6 ? t : t - 12) / 0.5) ** 2)) + 0.15 * ease(sin(elapsed * 0.6 + index), 0, 1)
+      exp(-(((t < 6 ? t : t - 12) / 0.5) ** 2)) + 0.15 * ease(uneven(elapsed * 0.6 + index), 0, 1)
     );
   }
 }

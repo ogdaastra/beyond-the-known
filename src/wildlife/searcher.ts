@@ -3,6 +3,7 @@ import type { Ball } from './bulk';
 import type { Lessons } from './lessons';
 import type { Point } from './round';
 import { apart, clamp, ease, veer, type Sea } from './sea';
+import { uneven } from '../core/uneven';
 
 const { atan2, cos, exp, floor, hypot, max, min, PI, sin, sqrt } = Math;
 const TAU = 2 * PI;
@@ -326,7 +327,7 @@ export class Searcher {
       return;
     }
     this.hang(who.eye, dt);
-    at[1] += 0.05 * dt * sin(time * 0.7);
+    at[1] += 0.05 * dt * uneven(time * 0.7);
 
     // At first it only has a voice, and thinks that nobody notices when it falls silent.
     const listens = level >= 2 || (visitor.rest ?? 0) < 1.6;
@@ -605,7 +606,7 @@ export class Searcher {
     const [fx, fz] = [nx / flat, nz / flat];
     const goal: Point = [
       head[0] + fx * 3.4 + fz * (4.6 + 0.3 * sin(time)),
-      head[1] + 3.1 + 0.25 * sin(time * 1.3),
+      head[1] + 3.1 + 0.25 * uneven(time * 1.3),
       head[2] + fz * 3.4 - fx * (4.6 + 0.3 * sin(time)),
     ];
     const share = this.veil > 0.98 ? 1 : 1 - exp(-3 * dt);

@@ -1,16 +1,21 @@
 import {
+  CatmullRomCurve3,
   Color,
   Group,
   LatheGeometry,
+  MathUtils,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
   SphereGeometry,
   Vector2,
+  Vector3,
   type BufferGeometry,
 } from 'three';
 import { batteryShape } from './charger-model';
 import { Forge, type Station } from './forge';
+
+type Triple = readonly [number, number, number];
 
 const ivory = 0xe7dec3;
 const seal = 0x17222d;
@@ -44,6 +49,19 @@ const wall: readonly (readonly [x: number, r: number])[] = [
   [0.14, 0.0775],
 ];
 
+/** The same hull, bent softly through its ribs, with a sharp bend only where the ribs end. */
+function faired(ribs: readonly Station[], steps: number): Station[] {
+  const lines = (['x', 'half', 'low', 'high', 'square'] as const).map(
+    (key) => new CatmullRomCurve3(ribs.map((rib, i) => new Vector3(i, rib[key] ?? 2, 0))),
+  );
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const [x = 0, half = 0, low = 0, high = 0, square = 2] = lines.map(
+      (line) => line.getPoint(i / steps).y,
+    );
+    return { x, half, low, high, square };
+  });
+}
+
 /**
  * Two ducted motors on a short spine, seen from behind by whoever is holding it. The grips are
  * at x = ±0.15. What its screen shows is drawn by whoever holds it, on `skimmer-pane`.
@@ -53,14 +71,20 @@ export function skimmerModel(long: boolean) {
   const f = new Forge(0);
   const angles = Array.from({ length: ROUND + 1 }, (_, i) => (i / ROUND) * Math.PI * 2);
   // Spine: a smooth keel that narrows to the front. Stations run along X, so turn it after.
-  const spine: Station[] = [
+  const ribs: Station[] = [
     { x: -0.12, half: 0.035, low: -0.03, high: 0.03, square: 2.6 },
     { x: -0.09, half: 0.062, low: -0.045, high: 0.05, square: 3 },
     { x: 0.06, half: 0.066, low: -0.05, high: 0.058, square: 3 },
     { x: 0.24, half: 0.045, low: -0.036, high: 0.04, square: 2.6 },
     { x: 0.33, half: 0.012, low: -0.012, high: 0.014, square: 2.2 },
   ];
-  f.loft(spine, angles, (x, y) => (y > 0.012 ? (x > 0.2 ? accent : ivory) : 0x39505c));
+  const spine = faired(ribs, 40);
+  // Painted along its widest line, and the coloured nose fades in.
+  const nose = new Color(accent);
+  f.loft(spine, angles, (x, _y, _z, angle) => {
+    if (Math.sin(angle) < 0.06) return 0x39505c;
+    return new Color(ivory).lerp(nose, MathUtils.smoothstep(x, 0.09, 0.23)).getHex();
+  });
   f.collar(
     spine[0] ?? { x: 0, half: 0, low: 0, high: 0 },
     { x: -0.122, half: 0, low: 0, high: 0 },
@@ -69,10 +93,10 @@ export function skimmerModel(long: boolean) {
     -1,
   );
   f.collar(
-    spine[4] ?? { x: 0, half: 0, low: 0, high: 0 },
+    spine.at(-1) ?? { x: 0, half: 0, low: 0, high: 0 },
     { x: 0.333, half: 0, low: 0.001, high: 0.001 },
     angles,
-    (_x, y) => (y > 0.012 ? accent : 0x39505c),
+    (_x, y) => (y > 0.0035 ? accent : 0x39505c),
   );
   for (const side of [-1, 1]) {
     const z = side * 0.17;
@@ -82,14 +106,26 @@ export function skimmerModel(long: boolean) {
       grain: 0,
     });
     // Motor pod on three vanes.
-    f.tube(seal, 0.016, 0.026, 0.09, ROUND / 2, {
-      at: [0.075, 0, z],
-      turn: [0, 0, -1.571],
-      grain: 0,
-    });
+    f.part(
+      new LatheGeometry(
+        [
+          [0, 0.029],
+          [0.0255, 0.03],
+          [0.026, 0.045],
+          [0.0245, 0.075],
+          [0.02, 0.102],
+          [0.013, 0.118],
+          [0.006, 0.1245],
+          [0, 0.126],
+        ].map(([r, along]) => new Vector2(r, along)),
+        ROUND / 2,
+      ),
+      seal,
+      { at: [0, 0, z], turn: [0, 0, -Math.PI / 2], grain: 0 },
+    );
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + 0.5;
-      f.box(0x4b606b, [0.03, 0.006, 0.078], {
+      f.panel(0x4b606b, [0.03, 0.006, 0.078], {
         at: [0.09, 0.05 * Math.sin(a), z + 0.05 * Math.cos(a)],
         turn: [-a, 0, 0],
         grain: 0,
@@ -133,12 +169,33 @@ export function skimmerModel(long: boolean) {
   pane.scale.set(wide, high, 1);
 
   const bladeForge = new Forge(0);
-  for (let i = 0; i < 5; i++)
-    bladeForge.box(0xb9c6cc, [0.004, 0.06, 0.024], {
-      at: [0, 0.043 * Math.cos((i / 5) * 6.2832), 0.043 * Math.sin((i / 5) * 6.2832)],
-      turn: [(i / 5) * 6.2832, 0.55, 0],
-      grain: 0.03,
-    });
+  // Round one blade at `t` of its length: broad and steep at the root, swept back at the tip.
+  const [rows, around] = [9, 12];
+  const airfoil = (t: number, i: number): Triple => {
+    const angle = (i / around) * Math.PI * 2;
+    const half = 0.0135 * Math.sin(Math.PI * (0.3 + 0.62 * t)) ** 0.6 + 0.001;
+    const thick = (0.0024 - 0.0014 * t) * Math.sin(angle) * (0.65 + 0.35 * Math.cos(angle));
+    const [flat, twist] = [Math.cos(angle) * half - 0.006 * t * t, 0.95 - 0.5 * t];
+    return [
+      thick * Math.cos(twist) + flat * Math.sin(twist),
+      0.012 + 0.061 * t,
+      flat * Math.cos(twist) - thick * Math.sin(twist),
+    ];
+  };
+  for (let n = 0; n < 5; n++) {
+    const [c, s] = [Math.cos((n / 5) * Math.PI * 2), Math.sin((n / 5) * Math.PI * 2)];
+    const at = (t: number, i: number): Triple => {
+      const [bx, by, bz] = airfoil(t, i);
+      return [bx, by * c - bz * s, by * s + bz * c];
+    };
+    for (let row = 0; row < rows; row++)
+      for (let i = 0; i < around; i++) {
+        const [a, b] = [row / rows, (row + 1) / rows];
+        bladeForge.quad(at(a, i), at(a, i + 1), at(b, i + 1), at(b, i), [0xb9c6cc]);
+      }
+    for (let i = 1; i + 1 < around; i++)
+      bladeForge.face(at(1, 0), at(1, i), at(1, i + 1), 0xb9c6cc);
+  }
   bladeForge.part(new SphereGeometry(0.018, ROUND / 2, 14), seal, { grain: 0 });
   const blade = bladeForge.buildSmooth(0, 0.7, 1000);
   const fans = [-1, 1].map((side) => {
@@ -150,7 +207,7 @@ export function skimmerModel(long: boolean) {
   // Built with its nose along +X. The view looks along -Z.
   const frame = new Group();
   frame.rotation.y = Math.PI / 2;
-  const battery = new Mesh(batteryShape(0.8).buildSmooth(0), paint);
+  const battery = new Mesh(batteryShape(0.8).buildSmooth(0, 0.6, 1000), paint);
   battery.position.set(0.138, 0.078, 0);
   battery.rotation.z = Math.PI / 2;
   frame.add(body, pane, battery, ...fans);

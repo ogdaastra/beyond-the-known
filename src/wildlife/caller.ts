@@ -6,8 +6,9 @@ import { settle } from './land';
 import { within } from './neighbours';
 import type { Point } from './round';
 import { apart, clamp, ease, Rover, type Build, type Sea } from './sea';
+import { uneven } from '../core/uneven';
 
-const { acos, hypot, max, min, sin } = Math;
+const { acos, hypot, max, min } = Math;
 const AXES = [0, 1, 2] as const;
 
 export type CallerHabit = 'keeps_step' | 'asks_for_touch' | 'turns_out';
@@ -326,7 +327,7 @@ export class Caller {
       if (this.mood === 'darting') this.inset = want;
       beyond(post, eye, this.inset, ways.off, goal);
       // A breath of water, so that it is never quite still.
-      if (this.mood === 'peeking') goal[1] += 0.025 * sin(sea.time * 1.3);
+      if (this.mood === 'peeking') goal[1] += 0.025 * uneven(sea.time * 1.3);
       // Its eyes are ahead of its middle.
       for (const k of [0, 2] as const) goal[k] -= nose[k] * ways.head * ways.size;
       // It has only a little way to go, and does not take all day over it.
@@ -360,7 +361,7 @@ export class Caller {
         // Its hands over its eyes at first, and it looks out between them.
         paws: peeks ? (bold ? 1.4 - 0.9 * glad : 1.45) : flees ? 2 : 0.2,
         shut: 0,
-        tilt: 0.3 * glad * sin(sea.time * 0.7),
+        tilt: 0.3 * glad * uneven(sea.time * 0.7),
         fond: glad > 0.5,
         watches,
       });

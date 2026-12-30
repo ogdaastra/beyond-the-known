@@ -30,34 +30,3 @@ export function decodeFine(
  */
 export const lasting = (seconds: number, pace: number): number =>
   (1.1 * seconds) / Math.min(1, pace);
-
-/** Samples a second in a computed sound, when it is played. */
-export const refined = (rate: number): number => rate * Math.max(1, Math.round(48000 / rate));
-
-/** Samples to either side that have a say in a new one. */
-const REACH = 16;
-
-/** Puts new samples between the ones there are, along the only curve that adds nothing of its own. */
-export function finer(
-  samples: Float32Array,
-  times: number,
-  /** Its end runs into its start. */
-  loops = false,
-): Float32Array<ArrayBuffer> {
-  const { length } = samples;
-  const at = (n: number) => samples[loops ? (n + length) % length : n] ?? 0;
-  const out = new Float32Array(length * times);
-  for (let step = 0; step < times; step++) {
-    const part = step / times;
-    const weights = Array.from({ length: 2 * REACH }, (_, i) => {
-      const x = Math.PI * (i + 1 - REACH - part);
-      return (x === 0 ? 1 : Math.sin(x) / x) * Math.cos(x / (2 * REACH)) ** 2;
-    });
-    for (let n = 0; n < length; n++) {
-      let sum = 0;
-      for (let i = 0; i < 2 * REACH; i++) sum += at(n + i + 1 - REACH) * (weights[i] ?? 0);
-      out[n * times + step] = sum;
-    }
-  }
-  return out;
-}

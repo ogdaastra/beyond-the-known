@@ -5,6 +5,7 @@ import { felt } from './neighbours';
 import type { Point } from './round';
 import { apart, clamp, lit, Rover, type Sea } from './sea';
 import type { Shoal } from './shoal';
+import { uneven } from '../core/uneven';
 
 const { cos, hypot, max, min, PI, sin } = Math;
 /** Metres round its ground in which the pack looks for a shoal. */
@@ -247,7 +248,7 @@ export class Pack {
         const v = visitor.position;
         const a = seed + (i / each.length) * PI * 2 + time * 0.42;
         spot[0] = v[0] + sin(a) * RING;
-        spot[1] = v[1] + 0.7 * sin(time * 0.6 + i * 1.9);
+        spot[1] = v[1] + 0.7 * uneven(time * 0.6 + i * 1.9);
         spot[2] = v[2] + cos(a) * RING;
         rover.swim(sea, dt, spot, 3.4 + visitor.speed, 2);
       } else if (i === this.scout) {
@@ -263,7 +264,7 @@ export class Pack {
       } else if (driving) {
         const a = seed + (i / each.length) * PI * 2 + this.clock * 0.85;
         spot[0] = middle[0] + sin(a) * close;
-        spot[1] = middle[1] + 1.5 * sin(this.clock * 0.9 + i * 1.6);
+        spot[1] = middle[1] + 1.5 * uneven(this.clock * 0.9 + i * 1.6);
         spot[2] = middle[2] + cos(a) * close;
         rover.swim(sea, dt, spot, 5, 2.6);
       } else {
@@ -272,7 +273,7 @@ export class Pack {
         const back = 1.4 + 1.9 * i;
         const side = 1.25 * (i % 2 ? 1 : -1);
         spot[0] = middle[0] - sin(a) * back + cos(a) * side;
-        spot[1] = middle[1] + 0.5 * sin(time * 0.4 + i * 2);
+        spot[1] = middle[1] + 0.5 * uneven(time * 0.4 + i * 2);
         spot[2] = middle[2] - cos(a) * back - sin(a) * side;
         rover.swim(sea, dt, spot, this.mood === 'travelling' ? 3.6 : 1.7, 1.4);
       }

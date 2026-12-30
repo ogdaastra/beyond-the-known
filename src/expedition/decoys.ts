@@ -27,6 +27,7 @@ import {
 import type { Expedition } from './expedition';
 import { Forge } from './forge';
 import { setDown, sink, type Spot } from './set-down';
+import { uneven } from '../core/uneven';
 
 type Kind = NonNullable<NonNullable<ItemDefinition['use']>['lure']>;
 
@@ -273,7 +274,7 @@ export class Decoys implements GameSystem {
       const { position, place } = one;
       sink(one, dt);
       const { elapsed } = services.clock;
-      const sway = one.wet && one.kind === 'light' && !still ? 0.05 * Math.sin(elapsed * 0.9) : 0;
+      const sway = one.wet && one.kind === 'light' && !still ? 0.05 * uneven(elapsed * 0.9) : 0;
       place.position.set(position[0], position[1] + sway, position[2]);
       place.rotation.z = sway * 2;
 

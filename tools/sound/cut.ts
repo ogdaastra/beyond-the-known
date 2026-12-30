@@ -42,6 +42,7 @@ import { machines, tools } from './tools';
 import { trap } from './trap';
 import { voices } from './voices';
 import { whistle } from './whistle';
+import { oldWorks } from './works';
 import { world } from './world';
 
 const groups: Readonly<Record<string, readonly Source[]>> = {
@@ -60,7 +61,7 @@ const blends: Readonly<Record<string, readonly Blend[]>> = {
     ...trap,
     ...thuds,
   ],
-  tools: [...machines, ...knocks, ...chime, ...rings, ...hums, ...bellWorks],
+  tools: [...machines, ...knocks, ...chime, ...rings, ...hums, ...bellWorks, ...oldWorks],
   world: [...settles, ...answers],
 };
 const PEAK = 0.9;

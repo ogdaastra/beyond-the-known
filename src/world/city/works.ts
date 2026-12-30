@@ -40,6 +40,7 @@ import { buildStands, ease, put, type Dial } from './stands';
 import { turned } from './turned';
 import { buildLilies, channelLight, quayPosts } from './undercroft';
 import { track } from './voussoirs';
+import { uneven } from '../../core/uneven';
 
 const [wx, wz] = well.at;
 /** Top of the platform in the well, at the foot and at the head of its travel. */
@@ -1012,7 +1013,7 @@ export function buildWorks(services: CityServices) {
       inlay.color.copy(night);
       if (ray.visible) {
         seen = still ? 1 : Math.min(1, seen + dt / 2.6);
-        light.opacity = seen * (0.1 + 0.05 * Math.sin(seconds * 0.7)) * (0.5 + 0.5 * daylight);
+        light.opacity = seen * (0.1 + 0.05 * uneven(seconds * 0.7)) * (0.5 + 0.5 * daylight);
       }
       // The needle runs a little behind the ground. Where they meet, the dish speaks.
       const phase = (seconds / (BEAT * 1.0833)) * Math.PI * 2;

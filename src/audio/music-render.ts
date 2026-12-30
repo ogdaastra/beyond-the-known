@@ -1,4 +1,4 @@
-import { noise } from './field-sounds';
+import { noise } from './noise';
 import type { Note, Piece } from './music-moods';
 import { nearest, sound, stroke, type Orchestra, type Part, type Tone } from './orchestra';
 

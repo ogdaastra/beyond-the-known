@@ -7,6 +7,7 @@ import { chance, settle, type Ground } from './land';
 import { dread, within } from './neighbours';
 import type { Point } from './round';
 import { apart, clamp, ease, lit, Rover, type Sea } from './sea';
+import { uneven } from '../core/uneven';
 
 const { atan2, cos, hypot, max, min, PI, sin } = Math;
 const TURN = PI * 2;
@@ -287,7 +288,7 @@ export class Burble {
 
     let pace = 0.4;
     let grip = 1.5;
-    let plumes = 0.15 + 0.15 * sin(time * 0.5 + index);
+    let plumes = 0.15 + 0.15 * uneven(time * 0.5 + index);
     let paws = 0;
     let shut = 0;
     /** How far its body is held upright to look at somebody, in metres above their eyes. */
@@ -312,14 +313,14 @@ export class Burble {
           (sea.floor(goal[0], goal[2], p[1] + 2) ?? ground.at[1] - 1.2) +
           0.9 -
           0.55 * wary +
-          0.35 * (1 - wary) * sin(time * 0.4 + index);
+          0.35 * (1 - wary) * uneven(time * 0.4 + index);
         // Flat on the bed, with both flippers over its eyes whenever it thunders.
         paws = wary * (0.7 + 1.3 * ease(around.clap, 0.05, 0.4));
         shut = wary * ease(around.clap, 0.05, 0.4);
         plumes -= 1.1 * wary;
         glow *= 1 - 0.8 * wary;
         for (const k of AXES) look[k] = p[k] + rover.nose[k];
-        watches = far < WARY + LOOKS_OUT * fond && sin(time * 0.7 + index) > 0;
+        watches = far < WARY + LOOKS_OUT * fond && uneven(time * 0.7 + index) > 0;
         if (far > (this.shy && !fond ? WARY : sees) || this.wait > 0 || wary > 0.2) break;
         if (!around.sees(p)) break;
         if (!this.met) this.meet(time);
@@ -354,7 +355,7 @@ export class Burble {
         const off = max(0.3, hypot(p[0] - eye[0], p[2] - eye[2]));
         const keep = max(KEEPS, min(off, KEEPS + 0.8));
         // Round them rather than away, so that they never quite lose sight of it.
-        const round = 0.25 * sin(time * 0.23 + index * 2);
+        const round = 0.25 * uneven(time * 0.23 + index * 2);
         const [ox, oz] = [(p[0] - eye[0]) / off, (p[2] - eye[2]) / off];
         goal[0] = eye[0] + (ox * cos(round) - oz * sin(round)) * keep;
         goal[2] = eye[2] + (oz * cos(round) + ox * sin(round)) * keep;
@@ -364,11 +365,11 @@ export class Burble {
         [pace, grip] = far < TOO_CLOSE + 1 ? [2, 2.6] : [0.6, 1.6];
         // Both flippers over its eyes. Then it has to see whether they are still there.
         const peeps = hides && sin(this.since * 1.15 - 1.2) > 0.72;
-        plumes = hides ? -1 : -0.45 + 0.3 * sin(time * 0.9);
-        paws = hides ? (peeps ? 1.45 : 2) : 0.8 * ease(sin(time * 0.31 + index), 0.3, 0.7);
+        plumes = hides ? -1 : -0.45 + 0.3 * uneven(time * 0.9);
+        paws = hides ? (peeps ? 1.45 : 2) : 0.8 * ease(uneven(time * 0.31 + index), 0.3, 0.7);
         shut = hides && !peeps ? 1 : 0;
         glow = hides ? 0 : 0.15;
-        tilt = hides ? 0 : 0.18 * sin(time * 0.6);
+        tilt = hides ? 0 : 0.18 * uneven(time * 0.6);
         const still = visitor.speed < 0.6 && visitor.noise < 0.1 && !visitor.craft;
         this.calm = still && far < WARY ? this.calm + dt : max(0, this.calm - 1.5 * dt);
         if (hides) {
@@ -417,17 +418,17 @@ export class Burble {
       case 'asking': {
         this.choose(eye, gaze, ASKS);
         goal[0] = spot[0];
-        goal[1] = spot[1] + 0.05 * sin(time * 1.7);
+        goal[1] = spot[1] + 0.05 * uneven(time * 1.7);
         goal[2] = spot[2];
         for (const k of AXES) look[k] = eye[k];
         [pace, grip] = [min(3, 0.8 + 1.1 * visitor.speed), 2.6];
         upright = 0.9;
         // Its hands together under its chin, and its head on one side and then on the other.
-        const lean = sin(time * 0.75 + index);
+        const lean = uneven(time * 0.75 + index);
         paws = 1;
-        plumes = 0.75 + 0.25 * sin(time * 2.1);
+        plumes = 0.75 + 0.25 * uneven(time * 2.1);
         tilt = 0.32 * clamp(lean * 2.2, -1, 1);
-        glow = 0.6 + 0.2 * sin(time * 2.1);
+        glow = 0.6 + 0.2 * uneven(time * 2.1);
         if (far > 4.5) this.become('coming');
         else if (this.wait <= 0) {
           if (this.asked >= ASKED + min(this.strokes, 3)) {
@@ -521,7 +522,7 @@ export class Burble {
       case 'dozing': {
         // Beside them, for as long as they stay where they are.
         goal[0] = spot[0];
-        goal[1] = spot[1] + 0.04 * sin(time * 0.8);
+        goal[1] = spot[1] + 0.04 * uneven(time * 0.8);
         goal[2] = spot[2];
         const deep = ease(this.since, 2, 5);
         // Across their view, with its face half turned to them.
@@ -535,7 +536,7 @@ export class Burble {
         plumes = 0.2 - 0.6 * deep;
         paws = 1;
         tilt = 0.24 * deep;
-        glow = 0.3 + 0.15 * sin(time * 0.8);
+        glow = 0.3 + 0.15 * uneven(time * 0.8);
         if (deep >= 1 && this.wait <= 0) {
           this.act = 'doze';
           this.wait = 9 + 5 * chance(time);
@@ -556,7 +557,7 @@ export class Burble {
           goal[k] = spot[k];
           look[k] = eye[k];
         }
-        goal[1] += 0.06 * sin(time * 1.3);
+        goal[1] += 0.06 * uneven(time * 1.3);
         [pace, grip] = [0.6, 2.4];
         upright = 0.5;
         plumes = 0.7 - 1.2 * gone;
@@ -572,7 +573,7 @@ export class Burble {
         for (const k of AXES) goal[k] = look[k] = ground.at[k];
         pace = 1;
         plumes = this.strokes ? 0.6 : -0.2;
-        watches = far < 8 && sin(time * 0.9) > 0.2;
+        watches = far < 8 && uneven(time * 0.9) > 0.2;
         if (home < ground.radius || this.since > 20) this.become('home');
         break;
 

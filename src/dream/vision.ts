@@ -22,6 +22,7 @@ import {
 } from 'three';
 import { GLIMPSE_NEAR, GLIMPSE_SPAN, type Vision } from '../contracts';
 import { BACK, type Relief } from './relief';
+import { uneven } from '../core/uneven';
 
 const { atan, exp, max, min, PI, sin, tan } = Math;
 const ramp = (n: number, from: number, to: number) => {
@@ -553,7 +554,7 @@ export class DreamVision implements Vision {
       (1 - ramp(time, span - closes, span)) *
       (this.left === Infinity ? 1 : ramp(this.left, 0, SNAPS));
     const view = uniforms['view']?.value as Vector4;
-    view.set(open, 1 + (this.still ? 0 : 0.05 * sin(time * 0.9)), time, 0);
+    view.set(open, 1 + (this.still ? 0 : 0.05 * uneven(time * 0.9)), time, 0);
     renderer.setRenderTarget(next);
     renderer.render(stage, flat);
     this.trace = [next, old];

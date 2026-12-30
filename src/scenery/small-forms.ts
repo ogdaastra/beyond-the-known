@@ -145,9 +145,12 @@ function flower(
       return [x + c * out, y + up, z + s * out];
     };
     const width = (t: number) =>
-      r * mix(0.42, 0.9, open) * Math.sin(Math.PI * Math.min(1, 0.1 + 0.8 * t));
+      r *
+      mix(0.42, 0.9, open) *
+      Math.sin(Math.PI * Math.min(1, 0.1 + 0.8 * t)) *
+      Math.sqrt(1 - t ** 5);
     g.strip(
-      far ? [point(0.9), point(0)] : [point(0), point(0.6), point(1)],
+      far ? [point(0.9), point(0)] : [point(0), point(0.35), point(0.65), point(0.87), point(1)],
       [-s, 0, c],
       (t) => (far ? 0.8 * r * mix(0.42, 0.9, open) * (1 - t) : width(t)),
       (t) => {
@@ -202,7 +205,7 @@ export const nightbell: Form = folding((far, open) => {
     const [x, y, z] = spine[spine.length - 1] ?? [0, 1, 0];
     const [c, s] = [Math.cos(a), Math.sin(a)];
     const r = 0.13 * mix(0.3, 1, open);
-    const sides = far ? 5 : 10;
+    const sides = far ? 5 : 25;
     g.turned(
       far
         ? [
@@ -476,7 +479,7 @@ export const roots: Form = (far) => {
     const away = 0.05 + 0.3 * Math.sqrt(i / 15);
     const [x, z] = [Math.cos(a) * away, Math.sin(a) * away];
     const long = i ? 0.25 + 0.6 * roll() ** 1.4 : 1;
-    const steps = far ? 2 : 5;
+    const steps = far ? 2 : 11;
     const bend = roll() * TURN;
     const path = Array.from({ length: steps + 1 }, (_, k): Triple => {
       const t = k / steps;
@@ -495,12 +498,19 @@ export const roots: Form = (far) => {
     const end = path[steps];
     if (end)
       g.turned(
-        [
-          [0.014, 0],
-          [-0.004, 0.0085],
-          [-0.014, 0],
-        ],
-        far ? 3 : 5,
+        far
+          ? [
+              [0.014, 0],
+              [-0.004, 0.0085],
+              [-0.014, 0],
+            ]
+          : [
+              [0.016, 0],
+              [0.004, 0.006],
+              [-0.006, 0.0085],
+              [-0.014, 0],
+            ],
+        far ? 3 : 7,
         () => [0xbff4ff, 0.1, 1],
         { at: end },
       );
@@ -617,7 +627,8 @@ export const wrack: Form = (far) => {
     const [x, z] = [(roll() - 0.5) * 1.5, (roll() - 0.5) * 0.5];
     const long = 0.4 + 0.6 * roll();
     const wind = roll() * TURN;
-    const steps = far ? 2 : 6;
+    const steps = far ? 2 : 13;
+    const tint = roll() > 0.4 ? 0x8a5a3c : 0x5f6a3c;
     g.strip(
       Array.from({ length: steps + 1 }, (_, k): Triple => {
         const t = k / steps - 0.5;
@@ -628,8 +639,11 @@ export const wrack: Form = (far) => {
         ];
       }),
       [-Math.sin(a), 0.3, Math.cos(a)],
-      (t) => (far ? 0.13 : 0.075) * (0.5 + 0.5 * Math.sin(Math.PI * t)),
-      (t) => [blend(0x3a2a2c, roll() > 0.4 ? 0x8a5a3c : 0x5f6a3c, 0.3 + 0.7 * t), 0.02],
+      (t) =>
+        (far ? 0.13 : 0.075) *
+        (0.5 + 0.5 * Math.sin(Math.PI * t)) *
+        (far ? 1 : Math.sqrt(1 - (2 * t - 1) ** 6)),
+      (t) => [blend(0x3a2a2c, tint, 0.3 + 0.7 * t), 0.02],
     );
   }
   if (!far)
@@ -643,7 +657,7 @@ export const wrack: Form = (far) => {
           [r * 0.2, r],
           [-0.01, r * 0.6],
         ],
-        7,
+        12,
         (t) => [shell ? blend(0xffe6d8, 0xd88a9a, t) : blend(0xd0a45a, 0x6a4a2c, t), 0],
         { at: [(roll() - 0.5) * 1.7, 0.04 * roll(), (roll() - 0.5) * 0.8], lobes: 3, depth: 0.1 },
       );
@@ -800,10 +814,10 @@ export const frills: Form = (far) => {
     const [x, z] = [Math.cos(a) * away, Math.sin(a) * away];
     const face = a + 1.2 + roll();
     const [c, s] = [Math.cos(face), Math.sin(face)];
-    const across = far ? 4 : 18;
+    const across = far ? 4 : 32;
     const tone = roll();
     let before = -1;
-    for (const t of far ? [0, 0.6, 1] : [0, 0.3, 0.55, 0.78, 0.93, 1]) {
+    for (const t of far ? [0, 0.6, 1] : [0, 0.36, 0.7, 0.92, 1]) {
       const first = [...Array(across + 1).keys()].map((k) => {
         const u = (k / across) * 2 - 1;
         const spread = 0.06 + 0.36 * t ** 0.7;
@@ -811,7 +825,7 @@ export const frills: Form = (far) => {
         const scallop = far ? 0 : 0.04 * Math.abs(Math.sin(u * 8 + i * 2)) * t ** 3;
         const y = high * (t * (1 - 0.42 * u * u * t) + scallop) - 0.02;
         const [lx, lz] = [u * spread, 0.075 * t * t * wave + 0.16 * t * t];
-        const rib = 0.5 + 0.5 * Math.cos(u * 36);
+        const rib = 0.5 + 0.5 * Math.cos(u * (far ? 36 : 21));
         const rim = smooth(t, 0.8, 1);
         return g.point(x + c * lx - s * lz, y, z + s * lx + c * lz, [
           blend(
