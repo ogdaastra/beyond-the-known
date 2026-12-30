@@ -17,6 +17,7 @@ import {
   drawsInSoftware,
   mirrorCamera,
   mirrorRows,
+  steepestSight,
   surfaceShows,
   transparentOrder,
 } from './sea-view';
@@ -116,7 +117,9 @@ it('copies the picture for water in view, and while the eye turns, but not for h
   view.replace([{ min: [-500, -500], max: [500, 500], surfaceY: 1 }]);
   const { camera } = setup();
   const [scene, hide] = [new Scene(), new Object3D()];
-  const take = vi.fn();
+  let above = true;
+  const take = vi.fn(() => above);
+  let [submerged, window] = [false, 0];
   /** Draw this many frames, and tell whether the last of them needed the copy. */
   const copies = (frames: number, turn = 0) => {
     for (let i = 0; i < frames; i++) {
@@ -128,8 +131,9 @@ it('copies the picture for water in view, and while the eye turns, but not for h
         scene,
         camera,
         hide,
+        submerged,
         false,
-        false,
+        window,
         { width: 8, height: 5 },
         vi.fn(),
         take,
@@ -148,6 +152,19 @@ it('copies the picture for water in view, and while the eye turns, but not for h
   expect(copies(10)).toBe(false);
   seen = true;
   expect(copies(2)).toBe(true);
+  // From below it is a mirror wherever the picture does not go up steeply enough.
+  submerged = true;
+  camera.rotation.set(0, 0, 0);
+  expect(copies(1)).toBe(true);
+  window = 0.8;
+  expect(copies(1)).toBe(false);
+  camera.rotation.set(0.6, 0, 0);
+  expect(copies(1)).toBe(true);
+  expect(view.uniforms.seaPasses.value).toBe(1);
+  // With nothing up there it does not look for it either.
+  above = false;
+  copies(1);
+  expect(view.uniforms.seaPasses.value).toBe(0);
 });
 
 it.each([
@@ -163,6 +180,22 @@ it.each([
   };
   const renderer = { getContext: () => context } as unknown as WebGLRenderer;
   expect(drawsInSoftware(renderer)).toBe(software);
+});
+
+it('knows how steeply up the picture goes, whichever way it is held', () => {
+  const camera = new PerspectiveCamera(70, 1.6, 0.1, 2000);
+  for (let up = -1.5; up <= 1.5; up += 0.15)
+    for (const lean of [-2, -0.3, 0, 0.7]) {
+      camera.rotation.set(up, 0.4, lean, 'YXZ');
+      camera.updateMatrixWorld();
+      let most = -1;
+      for (let x = -20; x <= 20; x++)
+        for (let y = -20; y <= 20; y++)
+          most = Math.max(most, new Vector3(x / 20, y / 20, 0.5).unproject(camera).normalize().y);
+      const steepest = steepestSight(camera);
+      expect(steepest).toBeGreaterThan(most - 1e-9);
+      expect(steepest).toBeLessThan(most + 0.002);
+    }
 });
 
 it('knows from which depth, and looking which way, the surface can still be made out', () => {

@@ -48,15 +48,46 @@ export function picture(depth: boolean): WebGLRenderTarget {
   return Object.assign(target, { isXRRenderTarget: true });
 }
 
+/** How steeply up the steepest line of sight in the picture goes: the sine of it, 1 straight up. */
+export function steepestSight({ matrixWorld, projectionMatrix }: PerspectiveCamera): number {
+  const e = matrixWorld.elements;
+  const wide = 1 / projectionMatrix.elements[0],
+    high = 1 / projectionMatrix.elements[5];
+  const [right, up, ahead] = [wide * e[1], high * e[5], -e[9]];
+  // Straight up is somewhere in the picture.
+  if (ahead > 0 && Math.abs(e[1]) <= wide * ahead && Math.abs(e[5]) <= high * ahead) return 1;
+  let most = -1;
+  const look = (x: number, y: number) => {
+    most = Math.max(most, (right * x + up * y + ahead) / Math.hypot(wide * x, high * y, 1));
+  };
+  // Otherwise it is on the edge, in a corner or where the edge comes nearest to straight up.
+  for (const side of [-1, 1]) {
+    look(side, side);
+    look(side, -side);
+    const [row, column] = [up * side + ahead, right * side + ahead];
+    const x = (right * (high * high + 1)) / (row * wide * wide);
+    const y = (up * (wide * wide + 1)) / (column * high * high);
+    if (row > 0 && Math.abs(x) < 1) look(x, side);
+    if (column > 0 && Math.abs(y) < 1) look(side, y);
+  }
+  return most;
+}
+
 /**
  * Whether an eye this deep can make out the surface through water that hides everything `sight`
  * metres away. The shortest way to it is along the steepest line of sight in the picture.
  */
 export function surfaceShows(camera: PerspectiveCamera, depth: number, sight: number): boolean {
-  const p = camera.projectionMatrix.elements;
-  const ahead = Math.asin(MathUtils.clamp(-camera.matrixWorld.elements[9], -1, 1));
-  const steepest = ahead + Math.atan(Math.hypot(1 / p[0], 1 / p[5]));
-  return depth <= sight * Math.sin(MathUtils.clamp(steepest, 0, Math.PI / 2));
+  return depth <= sight * steepestSight(camera);
+}
+
+/**
+ * Whether anything over the water may show through its surface, for an eye that has to look up more
+ * steeply than `window`, a tangent, to see out of it. Everywhere else the surface is a mirror.
+ */
+export function seesOut(camera: PerspectiveCamera, window: number): boolean {
+  const steep = steepestSight(camera);
+  return window <= 0 || steep >= 1 || steep > window * Math.sqrt(1 - steep * steep);
 }
 
 /** A camera on the other side of the surface, looking at what the surface shows. */
@@ -112,7 +143,7 @@ export function mirrorRows(mirror: PerspectiveCamera, height: number): number {
 export function createSeaView() {
   let behind: WebGLRenderTarget | undefined;
   let mirror: WebGLRenderTarget | undefined;
-  let copy: ((into: WebGLRenderTarget) => void) | undefined;
+  let copy: ((into: WebGLRenderTarget) => boolean) | undefined;
   const uniforms = {
     /** 0 for neither, 1 with what is behind the surface, 2 with its reflection as well. */
     seaPasses: { value: 0 },
@@ -177,7 +208,8 @@ export function createSeaView() {
     /**
      * Call straight before the world is drawn, with every matrix in it up to date, into a picture of this size. `hide` is what the
      * surface must not show, `reflect` surrounds the drawing of the reflection, and `take` copies
-     * what is in the picture so far.
+     * what is in the picture so far, or says that there is nothing in it to be seen through the
+     * surface.
      */
     draw(
       renderer: WebGLRenderer,
@@ -187,9 +219,11 @@ export function createSeaView() {
       submerged: boolean,
       /** Waves have broken it up, so there is nothing to be seen in it but the sky. */
       broken: boolean,
+      /** How steeply up an eye under water has to look to see out of it, as a tangent. 0 if unknown. */
+      window: number,
       { width, height }: { readonly width: number; readonly height: number },
       reflect: (eye: PerspectiveCamera, height: number, draw: () => void) => void,
-      take: (into: WebGLRenderTarget) => void,
+      take: (into: WebGLRenderTarget) => boolean,
     ) {
       uniforms.seaPasses.value = 0;
       copy = undefined;
@@ -206,6 +240,7 @@ export function createSeaView() {
       unseen = seen ? 0 : unseen + 1;
       // A copy of the picture so far stops the graphics card halfway, only for nobody to see it.
       if (unseen > LONG && steady) return;
+      if (submerged && !this.enclosed && !seesOut(camera, window)) return;
       behind ??= picture(true);
       fit(behind, width, height);
       uniforms.seaBehind.value = behind.texture;
@@ -253,7 +288,7 @@ export function createSeaView() {
     },
     /** Call when the first part of the surface is about to be drawn. */
     reach() {
-      if (behind) copy?.(behind);
+      if (behind && copy && !copy(behind)) uniforms.seaPasses.value = 0;
       copy = undefined;
     },
     /** Call right before and right after one part of the surface is drawn. */
