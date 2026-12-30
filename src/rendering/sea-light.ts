@@ -8,7 +8,6 @@ import {
   type Material,
   type Texture,
   type WebGLProgramParametersWithUniforms,
-  type WebGLRenderer,
 } from 'three';
 import type { Lack } from './audit';
 import type { Vec3, WaterSurface } from '../contracts';
@@ -378,17 +377,6 @@ export function createSeaLight() {
     uniforms.seaTable.value = table;
   }
   let putBack: (() => void) | null = null;
-  /** How many steps the graphics card takes to read the web, without sending it all over again. */
-  function readWith(renderer: WebGLRenderer, steps: number) {
-    const gl = renderer.getContext();
-    const finer = gl.getExtension('EXT_texture_filter_anisotropic');
-    const { __webglTexture: on } = renderer.properties.get(web) as {
-      __webglTexture?: WebGLTexture;
-    };
-    if (!finer || !on) return;
-    renderer.state.bindTexture(gl.TEXTURE_2D, on);
-    gl.texParameterf(gl.TEXTURE_2D, finer.TEXTURE_MAX_ANISOTROPY_EXT, steps);
-  }
   /** Light that the weather in the water takes from every metre, on top of the water itself. */
   const murk = new Vector3();
   return {
@@ -422,17 +410,12 @@ export function createSeaLight() {
       return uniforms.seaShaftPower.value > FAINT || stage.x + stage.y > 0;
     },
     /** Leaves something out for one frame, to see how long it takes. Null puts it back. */
-    spare(renderer: WebGLRenderer, lack: Lack | null) {
+    spare(lack: Lack | null) {
       const { seaDetail, seaShaftPower } = uniforms;
-      if (lack?.web === 'gone') {
+      if (lack?.web === false) {
         const before = seaDetail.value;
         seaDetail.value = false;
         putBack = () => (seaDetail.value = before);
-      } else if (typeof lack?.web === 'number') {
-        readWith(renderer, lack.web);
-        putBack = () => {
-          if (web) readWith(renderer, web.anisotropy);
-        };
       } else if (lack?.shafts === false) {
         // It is worked out again before the next frame.
         seaShaftPower.value = 0;

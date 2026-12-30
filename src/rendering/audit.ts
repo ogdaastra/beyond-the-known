@@ -58,21 +58,22 @@ const PARTS: readonly (readonly [string, Change])[] = [
 export interface Lack {
   /** Whatever has a name like this, or stands under one. */
   readonly named?: RegExp;
-  /**
-   * The web of sunlight on whatever lies in the water: without it, or read with this many steps along
-   * a surface that is seen at a low angle.
-   */
-  readonly web?: 'gone' | number;
+  /** The web of sunlight on whatever lies in the water. */
+  readonly web?: false;
   /** The light that stands in the water. */
   readonly shafts?: false;
+  /** What is solid and has a name like this, or everything, with another shader than its own. */
+  readonly painted?: RegExp;
+  readonly paint?: Paint;
 }
+const STONES = /^(basin|fracture|city|brook)-/;
 /**
  * How fast the graphics card runs changes from one second to the next, and with it all of the times
  * above. So these are drawn by turns, one frame with and one without, and only the difference counts.
  */
 const TURNS: readonly (readonly [string, Lack])[] = [
   ['land', { named: /^land-(squares|marks)/ }],
-  ['stones', { named: /^(basin|fracture|city|brook)-/ }],
+  ['stones', { named: STONES }],
   ['finds', { named: /^deposit-/ }],
   ['animals', { named: /^(land-(kite|stilt|skirl|burrow)|sea-|veil-|open-|stir-)/ }],
   ['gear lying about', { named: /^(slv_|survey|bell|frg_|charger)/ }],
@@ -84,10 +85,17 @@ const TURNS: readonly (readonly [string, Lack])[] = [
   ['dark and light under plants', { named: /^scenery-(hollows|halos)/ }],
   ['surface of the water', { named: /^(water-surfaces|still-water)/ }],
   ['sky', { named: /^(day-sky|far-world)/ }],
-  ['web of sunlight', { web: 'gone' }],
-  ['  read with 1 step', { web: 1 }],
-  ['  read with 8 steps', { web: 8 }],
+  ['web of sunlight', { web: false }],
   ['light in the water', { shafts: false }],
+  // What is saved by painting it in one colour is what its points take, and what corners hand on.
+  ['colours of land', { paint: 'flat', painted: /^land-squares/ }],
+  ['  but for what corners give', { paint: 'handed', painted: /^land-squares/ }],
+  ['colours of stones', { paint: 'flat', painted: STONES }],
+  ['  but for what corners give', { paint: 'handed', painted: STONES }],
+  ['colours of plants', { paint: 'flat', painted: /^scenery-/ }],
+  ['  but for what corners give', { paint: 'handed', painted: /^scenery-/ }],
+  ['colours of everything', { paint: 'flat' }],
+  ['  but for what corners give', { paint: 'handed' }],
 ];
 /** Seconds that each is watched for, after a few frames that still hold something of the last. */
 const TURN = 0.8;

@@ -5,6 +5,8 @@ test('large captions leave the active prompt and scan area clear', async ({ page
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/?debug');
   await expect(page.locator('.save-controls')).toContainText('Autosaves');
+  // The rest of the game still loads after the save has been read.
+  await page.waitForFunction(() => '__BTK__' in window);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Text size').press('End');

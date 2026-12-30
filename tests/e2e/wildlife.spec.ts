@@ -1,10 +1,11 @@
+import { enter } from './field';
 import { expect, test } from './play';
 import type { GameServices } from '../../src/contracts';
 
 test('basin wildlife stands on its rock and reacts to a nearby player', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
-  await page.goto('/?debug');
-  await expect(page.locator('.save-controls')).toContainText('Autosaves');
+  // Whoever is moved while the game still loads is put back at the start.
+  await enter(page);
   await page.evaluate(() => {
     const game = (window as Window & { __BTK__?: GameServices }).__BTK__;
     game?.bus.emit('debug:teleport-requested', { position: [106.4, 1.6, -51.4] });
