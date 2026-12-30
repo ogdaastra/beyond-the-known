@@ -110,6 +110,10 @@ const move = `
     #ifdef GROW_GIVES
       float tall2 = dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz);
       float tall = sqrt(tall2);
+    #endif
+    // The speed test leaves all of this out for a moment, to find out what it costs.
+    #ifndef GROW_STILL
+    #ifdef GROW_GIVES
       vec2 push;
       if (foot.y < growSea - 0.4) {
         // The sea leans on everything at once and lets it back.
@@ -172,6 +176,7 @@ const move = `
         shown *= 1.0 - low * smoothstep(0.5 + 0.28 * lot, 0.66 + 0.3 * lot, trod);
       }
     }
+    #endif
     transformed *= shown;
     #ifdef GROW_SKIN
       // The tint, phase and depth are constant over the whole plant. Apply them to the

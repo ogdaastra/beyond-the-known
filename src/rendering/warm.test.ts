@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  DirectionalLight,
   InstancedMesh,
   LOD,
   Mesh,
@@ -10,7 +11,8 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createArrivals, createDelivery, prepare, warmScene } from './warm';
+import { WAITS } from '../contracts';
+import { createArrivals, createDelivery, createHeadStart, prepare, warmScene } from './warm';
 
 function place() {
   const scene = new Scene();
@@ -181,4 +183,43 @@ it('leaves out what arrives until its shaders are built, and nothing that has th
   arrivals.drop(slow);
   expect(seen()).toEqual([2, 2, 2]);
   expect(compile).toHaveBeenCalledTimes(2);
+});
+
+it('gives the driver each new shader as soon as something needs it, for the lights there will be', async () => {
+  const scene = new Scene();
+  const camera = new PerspectiveCamera();
+  const seen: number[] = [];
+  const compile = vi.fn(() => {
+    let lamps = 0;
+    scene.traverse((part) => (lamps += Number(part instanceof SpotLight)));
+    seen.push(lamps);
+  });
+  const start = createHeadStart({ compile } as unknown as WebGLRenderer, scene, camera);
+  const put = async (object: Mesh | SpotLight) => {
+    start.add(object);
+    scene.add(object);
+    await Promise.resolve();
+  };
+  const material = new MeshBasicMaterial();
+  const first = new Mesh(new BoxGeometry(), material);
+  await put(first);
+  expect(compile).not.toHaveBeenCalled();
+  scene.add(new DirectionalLight());
+  await put(new Mesh(new BoxGeometry(), material));
+  expect(compile).toHaveBeenCalledWith(first, camera, scene);
+  // The same again needs nothing, but a crowd of it does.
+  await put(new Mesh(new BoxGeometry(), material));
+  expect(compile).toHaveBeenCalledTimes(1);
+  await put(new InstancedMesh(new BoxGeometry(), material, 2));
+  expect(compile).toHaveBeenCalledTimes(2);
+  // This one shares its shader with others, and they are not all there yet.
+  const shared = new MeshBasicMaterial();
+  shared.userData[WAITS] = true;
+  await put(new Mesh(new BoxGeometry(), shared));
+  expect(compile).toHaveBeenCalledTimes(2);
+  await put(new SpotLight());
+  await put(new Mesh(new BoxGeometry(), new MeshBasicMaterial()));
+  expect(seen).toEqual([1, 1, 1]);
+  start.end();
+  expect(scene.children.filter((part) => part instanceof SpotLight)).toHaveLength(1);
 });

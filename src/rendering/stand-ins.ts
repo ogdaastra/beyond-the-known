@@ -131,8 +131,10 @@ const FLEETING: readonly Rest[] = [
       ).every(({ color: { r, g, b } }) => r === 0 && g === 0 && b === 0),
   ),
 ];
+/** What the shader of a plant asks for, see `GROW_STILL` in the scenery. */
+const STILL = 'GROW_STILL';
 /** What the speed test can draw everything solid with instead of its own shader. */
-export type Paint = 'flat' | 'shortest' | 'fresh';
+export type Paint = 'flat' | 'shortest' | 'fresh' | 'still';
 const FLAT = `#version 300 es
 precision mediump float;
 out vec4 colour;
@@ -169,19 +171,23 @@ interface Cast {
 
 /** Longest wait for the driver, in milliseconds. Whatever is not there by then is never used. */
 const PATIENCE = 8_000;
-/** The same for what matters least. Animals are many kinds, and small in most pictures. */
+/** Of the time between two looks at how far it is, what counts as waiting. The rest is other work. */
+const WAIT = 40;
+/** The same for what matters least. Animals are small in most pictures. */
 const LEAST = 5_000;
 /** Programs that the driver is given at once. What it has once begun it finishes, even during play. */
 const AT_ONCE = 24;
 /** Shaders that the speed test has built while the game goes on. */
 const FRESH = 3;
+/** Milliseconds that one of them is left alone before it is used. */
+const REST = 3_000;
 /** The same for the speed test, where nobody plays meanwhile. */
 const LONGEST = 40_000;
 
 /**
  * How soon a shader gets its short ones. There may not be time for all of them. Land, plants, stones
- * and finds fill the picture, and there are few kinds of them. Every animal has a shader of its own,
- * and those are the longest of all, so length alone says nothing.
+ * and finds fill the picture, and there are few kinds of them. Those of animals are the longest of all,
+ * and fill little of it, so length alone says nothing.
  */
 export function turnOf(fragment: string): number {
   if (fragment.includes('skinPoint')) return 2;
@@ -258,11 +264,15 @@ export function createStandIns(renderer: WebGLRenderer) {
     });
   }
 
+  /** Plants that no wind bends and nobody treads on. */
+  const stilled = (vertex: string) => vertex.replace(/^(#version.*\n)?/, `$1#define ${STILL}\n`);
+
   /** Have the driver build a program with another fragment shader than it has. */
-  function link(general: Program, fragment: string): WebGLProgram | null {
+  function link(general: Program, fragment: string, still = false): WebGLProgram | null {
     const raw = gl.createProgram();
+    const vertex = sourceOf(general.program, gl.VERTEX_SHADER);
     const sources = [
-      [gl.VERTEX_SHADER, sourceOf(general.program, gl.VERTEX_SHADER)],
+      [gl.VERTEX_SHADER, still ? stilled(vertex) : vertex],
       [gl.FRAGMENT_SHADER, fragment],
     ] as const;
     for (const [type, source] of sources) {
@@ -363,12 +373,13 @@ export function createStandIns(renderer: WebGLRenderer) {
   return {
     /**
      * Build one for everything that three has a program for. Call while somebody waits anyway.
-     * Returns whether there are any new ones.
+     * Returns whether there are any new ones. The driver works on them by itself, so if there is
+     * something else to do meanwhile, it can be given all of them `atOnce`.
      */
-    async prepare(): Promise<boolean> {
+    async prepare(atOnce = AT_ONCE): Promise<boolean> {
       if (!background) return false;
       const began = performance.now();
-      const until = began + PATIENCE;
+      let waited = 0;
       const waiting = new Map<Short, Cast>();
       const next = (renderer.info.programs ?? [])
         .map((program) => program as unknown as Program & { isReady(): boolean })
@@ -383,11 +394,11 @@ export function createStandIns(renderer: WebGLRenderer) {
         // The dearest of each turn first. They are taken from the end.
         .sort((a, b) => b.turn - a.turn || a.fragment.length - b.fragment.length);
       const any = next.length;
-      while ((next.length || waiting.size) && performance.now() < until && !gl.isContextLost()) {
-        while (waiting.size < AT_ONCE) {
+      while ((next.length || waiting.size) && waited < PATIENCE && !gl.isContextLost()) {
+        while (waiting.size < atOnce) {
           const one = next.at(-1);
           if (!one) break;
-          if (one.turn === 2 && performance.now() > began + LEAST) {
+          if (one.turn === 2 && waited > LEAST) {
             next.length = 0;
             break;
           }
@@ -400,7 +411,9 @@ export function createStandIns(renderer: WebGLRenderer) {
           cast.shorts.sort((a, b) => a.place - b.place);
           waiting.set(short, cast);
         }
+        const from = performance.now();
         await pause(5);
+        waited += Math.min(WAIT, performance.now() - from);
         for (const [short, cast] of waiting) {
           if (!gl.getProgramParameter(short.raw, background.COMPLETION_STATUS_KHR)) continue;
           waiting.delete(short);
@@ -443,6 +456,17 @@ export function createStandIns(renderer: WebGLRenderer) {
           if (rest.holds(values, camera, fog)) fragment = rest.without(fragment) ?? fragment;
         const shortest = fragment === before ? null : link(general, fragment);
         if (shortest) building.push([general, 'shortest', shortest]);
+        if (sourceOf(general.program, gl.VERTEX_SHADER).includes(STILL)) {
+          const short = casts
+            .get(general)
+            ?.shorts.find(({ rests }) => rests.every((rest) => rest.holds(values, camera, fog)));
+          const still = link(
+            general,
+            sourceOf(short?.raw ?? general.program, gl.FRAGMENT_SHADER),
+            true,
+          );
+          if (still) building.push([general, 'still', still]);
+        }
       }
       const until = performance.now() + LONGEST;
       for (const [general, kind, raw] of building) {
@@ -460,7 +484,8 @@ export function createStandIns(renderer: WebGLRenderer) {
     /**
      * What it would do to the picture if shaders were built during play, one after the other. For
      * each of the longest in view: the slowest frame before, while the driver builds a new one, when
-     * it is handed over, and when it is first drawn with.
+     * it is handed over, and when it is first drawn with. One of them is left alone for a while in
+     * between, in case the driver goes on working on it by itself.
      */
     async buildDuringPlay(): Promise<string> {
       if (!background || made.duringPlay) return made.duringPlay;
@@ -470,7 +495,7 @@ export function createStandIns(renderer: WebGLRenderer) {
         .sort((a, b) => b.whole.length - a.whole.length)
         .slice(0, FRESH);
       const results: string[] = [];
-      for (const { general, whole } of longest) {
+      for (const [i, { general, whole }] of longest.entries()) {
         const before = await slowest(30);
         const began = performance.now();
         // It does the same as the one there is, but no driver has seen it before.
@@ -486,12 +511,14 @@ export function createStandIns(renderer: WebGLRenderer) {
         fresh.getUniforms();
         owners.set(fresh, general);
         trials.set(general, { ...trials.get(general), fresh });
-        const taken = await slowest(4);
+        const ready = performance.now();
+        const rest = i === 1 ? REST : 0;
+        const taken = await slowest(4, () => performance.now() >= ready + rest);
         paint = 'fresh';
         const drawnWith = await slowest(4);
         paint = null;
         results.push(
-          `${[before, building, taken, drawnWith].map((ms) => ms.toFixed(0)).join(' / ')} in ${(took / 1000).toFixed(1)} s`,
+          `${[before, building, taken, drawnWith].map((ms) => ms.toFixed(0)).join(' / ')} in ${(took / 1000).toFixed(1)} s${rest ? ', rested' : ''}`,
         );
       }
       return (made.duringPlay = results.join(', '));

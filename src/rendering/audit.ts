@@ -36,6 +36,7 @@ const PARTS: readonly (readonly [string, Change])[] = [
   ['no land', { without: ['land'] }],
   ['no plants', { without: ['plants'] }],
   ['no see-through', { without: ['seeThrough'] }],
+  ['plants without wind', { paint: 'still' }],
   ['no sky', { without: ['sky'] }],
   ['no other things', { without: ['rest'] }],
   ['nothing', { without: ['land', 'plants', 'sky', 'seeThrough', 'rest'] }],

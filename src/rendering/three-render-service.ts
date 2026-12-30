@@ -60,7 +60,14 @@ import { createSeaLight } from './sea-light';
 import { createWater, GLINTS } from './water';
 import { createScanGlow } from './scan-glow';
 import { createSeaDrift } from './sea-drift';
-import { createArrivals, createDelivery, prepare, showAll, warmScene } from './warm';
+import {
+  createArrivals,
+  createDelivery,
+  createHeadStart,
+  prepare,
+  showAll,
+  warmScene,
+} from './warm';
 import { createFurther } from './further';
 import { roomHands, roomShare } from './deep-rooms';
 import { clearSight } from './sea-optics';
@@ -229,14 +236,16 @@ export function createThreeRenderService(
   /** Whether lists of settings go to the graphics card only when they have changed. */
   let thrifty = false;
   const standIns = software ? undefined : createStandIns(renderer);
-  /** Shorter shaders for all that is there, each of them used once. */
-  async function shorten() {
-    if (!(await standIns?.prepare())) return;
+  /** Shorter shaders for all that is there, each of them used once. Some may be on their way. */
+  async function shorten(early?: Promise<boolean>) {
+    const some = await early;
+    if (!(await standIns?.prepare()) && !some) return;
     standIns?.rehearse(() => {
       showAll(renderer, scene, camera);
       showAll(renderer, view.scene, view.camera);
     });
   }
+  const headStart = software ? undefined : createHeadStart(renderer, scene, camera);
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
   /** What is left out of the picture for now, to see how long that took. */
@@ -716,6 +725,7 @@ export function createThreeRenderService(
         delivery.queue(object);
       }
       scene.add(object);
+      if (!warmed) headStart?.add(object);
     },
     remove(object: Object3D) {
       signs.remove(object);
@@ -838,13 +848,18 @@ export function createThreeRenderService(
       // the simpler shapes a few at a time, between its first frames.
       if (software) return;
       const done = (what: string) => performance.mark(`loaded: ${what}`);
+      headStart?.end();
       curtains.warm(renderer);
       scanGlow.warm(renderer);
       roomWater.compile(renderer);
       sights.compile(renderer);
       frame?.warm(renderer);
+      renderer.compile(view.scene, view.camera);
+      let early: Promise<boolean> | undefined;
       await warmScene(renderer, scene, camera, () => {
         done('shaders of the world');
+        // The first picture takes seconds. The driver builds these on the side meanwhile.
+        early = standIns?.prepare(Infinity);
       });
       done('first picture of everything');
       // Simpler shapes for everything that is here already, while nobody is waiting on a frame.
@@ -857,11 +872,11 @@ export function createThreeRenderService(
       await warmScene(renderer, view.scene, view.camera);
       delivery.stock(renderer, view.scene);
       done('hands');
-      await shorten();
+      await shorten(early);
       done('short shaders');
       warmed = true;
     },
-    warmRest: shorten,
+    warmRest: () => shorten(),
     stats(): RenderStats {
       const { render, memory } = renderer.info;
       return {

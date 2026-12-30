@@ -79,6 +79,12 @@ export interface HeldLight {
 /** `signs` are only there for the player. Nobody in the world sees them, so their eyes keep none. */
 export type RenderLayer = 'world' | 'effects' | 'debug' | 'signs' | 'viewmodel';
 
+/**
+ * Set in the `userData` of a material that shares its shader with others that may not be there yet.
+ * That shader is only built once everything has been added.
+ */
+export const WAITS = 'waits';
+
 export interface RenderStats {
   readonly drawCalls: number;
   readonly triangles: number;
