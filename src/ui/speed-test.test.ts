@@ -26,12 +26,20 @@ it('tells a late frame that the graphics card held up from one that nobody can e
     { frame: 20, cause: 'outside the game' },
     { frame: 31, cause: 'outside the game' },
   ];
-  expect(causesOf({ late }, card)).toEqual({
+  const frameMs = card.map(() => 33);
+  expect(causesOf({ late, frameMs }, card)).toEqual({
     render: 1,
     'the graphics card': 1,
     'outside the game': 2,
   });
-  expect(causesOf({ late }, [])).toEqual({ render: 1, 'outside the game': 3 });
+  expect(causesOf({ late, frameMs }, [])).toEqual({ render: 1, 'outside the game': 3 });
+  // A little too slow for a screen that shows a picture every 22 ms.
+  const tight = card.map((_, i) => (i === 9 ? 23 : 20));
+  expect(causesOf({ late, frameMs: card.map(() => 22.2) }, tight)).toEqual({
+    render: 1,
+    'the graphics card': 1,
+    'outside the game': 2,
+  });
 });
 
 it('reads the speed from all of the time and not from the usual frame', () => {
