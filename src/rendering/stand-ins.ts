@@ -208,6 +208,8 @@ void main() { colour = vec4(0.3, 0.4, 0.4, 1.0); }`;
 /** The parts of three's own program that are used here. Its types leave them out. */
 interface Program {
   program: WebGLProgram | undefined;
+  readonly vertexShader?: WebGLShader;
+  readonly fragmentShader?: WebGLShader;
   getUniforms(): object;
   getAttributes(): Readonly<Record<string, { readonly location: number }>>;
 }
@@ -326,9 +328,18 @@ export function createStandIns(renderer: WebGLRenderer) {
     return shader ? (gl.getShaderSource(shader) ?? '') : '';
   }
 
+  /**
+   * The same for one of three's programs. Which shader is which is not asked, because that waits for
+   * everything that the driver still has to do, and with a few hundred programs loading would crawl.
+   */
+  const textOf = ({ program, vertexShader, fragmentShader }: Program, type: number): string => {
+    const shader = type === gl.VERTEX_SHADER ? vertexShader : fragmentShader;
+    return program && shader ? (gl.getShaderSource(shader) ?? '') : sourceOf(program, type);
+  };
+
   /** The short ones that are worth building for this program, each with its shader. */
   function wanted(general: Program) {
-    const whole = sourceOf(general.program, gl.FRAGMENT_SHADER);
+    const whole = textOf(general, gl.FRAGMENT_SHADER);
     const cast: Cast = {
       general,
       fog: Number(/#define SEA_FOG_SCALE ([\d.]+)/.exec(whole)?.[1] ?? 1),
@@ -355,7 +366,7 @@ export function createStandIns(renderer: WebGLRenderer) {
   /** Have the driver build a program with another fragment shader than it has. */
   function link(general: Program, fragment: string, still = false): WebGLProgram | null {
     const raw = gl.createProgram();
-    const vertex = sourceOf(general.program, gl.VERTEX_SHADER);
+    const vertex = textOf(general, gl.VERTEX_SHADER);
     const sources = [
       [gl.VERTEX_SHADER, still ? stilled(vertex) : vertex],
       [gl.FRAGMENT_SHADER, fragment],
@@ -610,20 +621,20 @@ export function createStandIns(renderer: WebGLRenderer) {
         trials.set(general, {});
         const flat = link(general, FLAT);
         if (flat) building.push([general, 'flat', flat]);
-        let fragment = sourceOf(general.program, gl.FRAGMENT_SHADER);
+        let fragment = textOf(general, gl.FRAGMENT_SHADER);
         const fog = Number(/#define SEA_FOG_SCALE ([\d.]+)/.exec(fragment)?.[1] ?? 1);
         const before = fragment;
         for (const rest of [...RESTS, uniform('seaEyeDepth', '0.0'), NO_GLOWS, ...FLEETING])
           if (rest.holds(values, camera, fog)) fragment = rest.without(fragment) ?? fragment;
         const shortest = fragment === before ? null : link(general, fragment);
         if (shortest) building.push([general, 'shortest', shortest]);
-        if (sourceOf(general.program, gl.VERTEX_SHADER).includes(STILL)) {
+        if (textOf(general, gl.VERTEX_SHADER).includes(STILL)) {
           const short = casts
             .get(general)
             ?.shorts.find(({ rests }) => rests.every((rest) => rest.holds(values, camera, fog)));
           const still = link(
             general,
-            sourceOf(short?.raw ?? general.program, gl.FRAGMENT_SHADER),
+            short ? sourceOf(short.raw, gl.FRAGMENT_SHADER) : textOf(general, gl.FRAGMENT_SHADER),
             true,
           );
           if (still) building.push([general, 'still', still]);
@@ -652,7 +663,7 @@ export function createStandIns(renderer: WebGLRenderer) {
       if (!background || made.duringPlay) return made.duringPlay;
       const longest = [...trials.keys()]
         .filter(({ program }) => program)
-        .map((general) => ({ general, whole: sourceOf(general.program, gl.FRAGMENT_SHADER) }))
+        .map((general) => ({ general, whole: textOf(general, gl.FRAGMENT_SHADER) }))
         .sort((a, b) => b.whole.length - a.whole.length)
         .slice(0, FRESH);
       const results: string[] = [];
