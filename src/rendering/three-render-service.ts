@@ -724,6 +724,9 @@ export function createThreeRenderService(
     renderer,
     scene,
     camera,
+    get lines() {
+      return canvas.height;
+    },
     get quality() {
       return quality;
     },

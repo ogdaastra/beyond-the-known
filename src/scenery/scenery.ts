@@ -40,9 +40,12 @@ import {
   type Clear,
 } from './places';
 import { createRest } from '../core/rest';
+import { drawn, drawnFrom } from '../core/fewer';
+import { fewerLater } from '../core/fewer-later';
+import { triangles } from '../core/simplify';
 import { shellOf, stood } from '../core/shell';
 import { lotOf, poolSkin, seenFor, shared, skin, swayOf } from './skin';
-import { pool } from './stone-forms';
+import { pools } from './stone-forms';
 
 /** Metres across one square of ground. Growth is planted and culled a square at a time. */
 const SQUARE = 16;
@@ -103,6 +106,18 @@ const AHEAD = 130;
 const HEADROOM = 2.2;
 /** Metres over the ground that a room can reach. What grows higher than that has space over it. */
 const ROOF = 6;
+/** How far the shapes from fewer triangles stray, as shares of the height of a plant. */
+const STRAYS = [0.0035, 0.007, 0.015, 0.03, 0.065, 0.14] as const;
+/** Pixels that a shape may stray without anybody seeing it. */
+const UNSEEN = 0.7;
+/** Triangles that have to be saved for some of a kind to be drawn by themselves. */
+const SAVING = 1500;
+/** Lines of a picture whose size is not known. */
+const LINES = 1080;
+/** Out of view. */
+const UNPICKED = 255;
+/** Room in the list of a simpler shape at first. It grows. */
+const FEW = 32;
 /** The shares of its height for which it is known how far to its sides a shape reaches. */
 const BANDS = 12;
 /** A floor this far under another is a level of its own. */
@@ -143,21 +158,40 @@ interface Heights {
   readonly count: number;
   readonly low: number;
   readonly high: number;
-  readonly size: number;
+  /** The same rows, from the largest to the smallest, and how large each of them is. */
+  readonly rows: Float32Array;
+  readonly sizes: Float32Array;
+  readonly tones: Float32Array | null;
 }
 const heights = new WeakMap<Float32Array, Heights>();
-/** Between which heights the first so many of these stand, and the size of the largest. */
-function heightsOf(rows: Float32Array, count: number): Heights {
+/** Between which heights the first so many of these stand, and how large they are. */
+function heightsOf(rows: Float32Array, count: number, tones: Float32Array | null): Heights {
   const known = heights.get(rows);
   if (known?.count === count) return known;
-  let [low, high, size] = [Infinity, -Infinity, 0];
-  for (let at = 0; at < count * 16; at += 16) {
-    const y = rows[at + 13] ?? 0;
+  let [low, high] = [Infinity, -Infinity];
+  const own = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const y = rows[16 * i + 13] ?? 0;
     low = Math.min(low, y);
     high = Math.max(high, y);
-    size = Math.max(size, sizeOf(rows, at));
+    own[i] = sizeOf(rows, 16 * i);
   }
-  const found = { count, low, high, size };
+  const order = Uint32Array.from(own.keys()).sort((a, b) => (own[b] ?? 0) - (own[a] ?? 0));
+  const sorted = (list: Float32Array, each: number) => {
+    const into = new Float32Array(count * each);
+    order.forEach((i, to) => {
+      into.set(list.subarray(each * i, each * (i + 1)), each * to);
+    });
+    return into;
+  };
+  const found = {
+    count,
+    low,
+    high,
+    rows: sorted(rows, 16),
+    sizes: own.sort().reverse(),
+    tones: tones && sorted(tones, 3),
+  };
   heights.set(rows, found);
   return found;
 }
@@ -175,6 +209,56 @@ function unmirrored(mesh: InstancedMesh, eye: Camera): void {
   mesh.onAfterRender = () => {
     mesh.count = held;
   };
+}
+
+/** Some of a kind that lie the same way and can be drawn from the same shape. */
+interface Run {
+  readonly rows: Float32Array;
+  readonly tones: Float32Array | null;
+  readonly first: number;
+  readonly count: number;
+  readonly angle: number;
+  readonly wide: number;
+  readonly foot: number;
+  readonly head: number;
+  readonly near: number;
+  readonly look: number;
+}
+
+/** The size up to which one can have this shape at so many metres. `scale` as in `lookFor`. */
+const sizeFor = (looks: readonly Look<unknown>[], look: number, metres: number, scale: number) => {
+  const error = looks[look]?.error;
+  return error ? (UNSEEN * Math.max(0, metres)) / (scale * error) : 0;
+};
+
+/**
+ * The shape from the fewest triangles that strays from the real one by less than can be seen.
+ * `scale` is the height in pixels of one metre at one metre.
+ */
+function lookFor(
+  looks: readonly Look<unknown>[],
+  size: number,
+  metres: number,
+  scale: number,
+): number {
+  let look = 0;
+  while (look + 1 < looks.length && size <= sizeFor(looks, look + 1, metres, scale)) look++;
+  return look;
+}
+
+/** In which shape to draw what could have each of them: a few of one join those with a finer one. */
+function worthwhile(looks: readonly Look<unknown>[], counts: readonly number[]): number[] {
+  const into = looks.map((_, look) => look);
+  let kept = 0;
+  for (let look = 1; look < looks.length; look++) {
+    const saved = (looks[kept]?.triangles ?? 0) - (looks[look]?.triangles ?? 0);
+    if ((counts[look] ?? 0) * saved < SAVING) {
+      into[look] = kept;
+      continue;
+    }
+    kept = look;
+  }
+  return into;
 }
 
 interface Plot {
@@ -232,13 +316,26 @@ interface Solid {
   handles: ColliderHandle[];
 }
 
+/** A shape in which some of a kind are drawn. */
+interface Look<M> {
+  readonly mesh: M;
+  /** How far it strays from the finest, as a share of its size. */
+  readonly error: number;
+  readonly triangles: number;
+}
+
+type Looks<M> = [Look<M>, ...Look<M>[]];
+
 /** One kind of thing, all around the player: the near ones, and the rest. */
 interface Bed {
   readonly material: Material;
-  /** The full shape, for the near ones that are in view. */
-  readonly full: InstancedMesh<BufferGeometry, Material>;
-  /** The plain shape, for all the others, whichever way they lie. */
-  readonly plain: Around;
+  /**
+   * The full shape, for the near ones that are in view, and after it the same from fewer and fewer
+   * triangles, for those that look so small that nobody can tell.
+   */
+  readonly full: Looks<InstancedMesh<BufferGeometry, Material>>;
+  /** The plain shape, for all the others, whichever way they lie, and the same after it. */
+  readonly plain: Looks<Around>;
   /** How far its shape reaches from its foot, as a share of its size. */
   readonly span: number;
   /** The same to its sides only, which is less for whatever is long and thin. */
@@ -265,6 +362,8 @@ interface Bed {
   held: number;
   /** Something has changed since. */
   stale: boolean;
+  /** Have both shapes drawn from fewer triangles, once there is anything of this kind to be seen. */
+  simplify: (() => void) | null;
 }
 
 /** One kind in one square, as it is drawn: a matrix of 16 numbers for each. */
@@ -462,6 +561,7 @@ export class Scenery implements GameSystem {
       this.lay(
         `scenery-${kind.name}`,
         [kind.form(false), kind.form(true)],
+        [],
         material,
         kind.most,
         kind.mirrored ?? false,
@@ -476,8 +576,9 @@ export class Scenery implements GameSystem {
       );
     });
     const flat = (name: string, light: boolean, own: Pick<Bed, 'rows' | 'tones'>) => {
-      const shape = light ? pool([1, 1, 1], 0.34) : pool([0.02, 0.02, 0.04], 0.6);
-      return this.lay(name, [shape, shape], poolSkin(this.all, HOLLOW_REACH, light), 400, false, {
+      const [shape, ...simpler] = pools(light ? [1, 1, 1] : [0.02, 0.02, 0.04], light ? 0.34 : 0.6);
+      const skin = poolSkin(this.all, HOLLOW_REACH, light);
+      return this.lay(name, [shape.shape, shape.shape], simpler, skin, 400, false, {
         near: 0,
         reach: HOLLOW_REACH,
         whole: true,
@@ -535,6 +636,7 @@ export class Scenery implements GameSystem {
   private lay(
     name: string,
     [form, simple]: readonly [BufferGeometry, BufferGeometry],
+    simpler: readonly { readonly shape: BufferGeometry; readonly error: number }[],
     material: MeshLambertMaterial | MeshBasicMaterial,
     most: number,
     mirrored: boolean,
@@ -546,28 +648,39 @@ export class Scenery implements GameSystem {
       readonly widest: number;
     },
   ): Bed {
-    const full = new InstancedMesh<BufferGeometry, Material>(form, material, most);
-    full.instanceMatrix.setUsage(DynamicDrawUsage);
-    if (own.tones)
-      full.instanceColor = new InstancedBufferAttribute(new Float32Array(most * 3), 3).setUsage(
-        DynamicDrawUsage,
-      );
-    const plain = new Around(simple, material, most, !!own.tones);
+    const many = (shape: BufferGeometry) => {
+      const mesh = new InstancedMesh<BufferGeometry, Material>(shape, material, most);
+      mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+      if (own.tones)
+        mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(most * 3), 3).setUsage(
+          DynamicDrawUsage,
+        );
+      return mesh;
+    };
     const { render } = this.services ?? {};
-    for (const mesh of [full, plain]) {
-      mesh.name = name + (mesh === plain ? '-far' : '');
+    const show = <M extends InstancedMesh>(mesh: M, shape: BufferGeometry, error = 0): Look<M> => {
+      const plain = mesh instanceof Around;
+      mesh.name = name + (plain ? '-far' : '');
       mesh.frustumCulled = false;
+      // What is near hides much of the rest, and what is hidden costs next to nothing.
+      if (!plain || material.transparent) mesh.renderOrder = -1;
       // Only for its middle, which says when it is drawn.
       mesh.boundingSphere = new Sphere();
       mesh.count = 0;
       mesh.visible = false;
-      if (!render) continue;
-      if (!mirrored) unmirrored(mesh, render.camera);
-      render.add(mesh, 'world');
-    }
-    // What is near hides much of the rest, and what is hidden costs next to nothing.
-    full.renderOrder = -1;
-    if (material.transparent) plain.renderOrder = -1;
+      if (render) {
+        if (!mirrored) unmirrored(mesh, render.camera);
+        render.add(mesh, 'world');
+      }
+      return { mesh, error, triangles: triangles(shape) };
+    };
+    const full: Bed['full'] = [show(many(form), form)];
+    const plain: Bed['plain'] = [show(new Around(simple, material, most, !!own.tones), simple)];
+    const more = (shape: BufferGeometry, error: number, far: boolean) => {
+      if (far) plain.push(show(new Around(shape, material, FEW, !!own.tones), shape, error));
+      else full.push(show(many(shape), shape, error));
+    };
+    for (const { shape, error } of simpler) more(shape, error, true);
     form.computeBoundingSphere();
     const { center, radius } = form.boundingSphere ?? new Sphere();
     const points = form.getAttribute('position');
@@ -596,6 +709,21 @@ export class Scenery implements GameSystem {
       closeTones: new Float32Array(0),
       held: 0,
       stale: true,
+      simplify: material.transparent
+        ? null
+        : () => {
+            for (const shape of new Set([form, simple])) {
+              const known = drawn(shape);
+              if (!known) continue;
+              void fewerLater(known, STRAYS).then((found) => {
+                if (!found.length || !this.beds.includes(bed)) return;
+                for (const { index, error } of found)
+                  more(drawnFrom(shape, index), error, shape === simple);
+                bed.stale = true;
+                this.patience = Math.min(this.patience, PATIENCE);
+              });
+            }
+          },
     };
     this.beds.push(bed);
     return bed;
@@ -1254,7 +1382,7 @@ export class Scenery implements GameSystem {
 
   private shellFor(k: number): Float32Array[] | undefined {
     const { shells } = this;
-    const [shell, form] = [kinds[k]?.shell, this.beds[k]?.full.geometry];
+    const [shell, form] = [kinds[k]?.shell, this.beds[k]?.full[0].mesh.geometry];
     this.unshelled.delete(k);
     if (!shells.has(k) && shell && form) shells.set(k, shellOf(form, shell));
     return shells.get(k);
@@ -1346,9 +1474,9 @@ export class Scenery implements GameSystem {
     const [kind, bed] = [kinds[k], this.beds[k]];
     if (!kind || !bed) return null;
     const { stance, girth = [1, 1] } = kind;
-    const { index, attributes } = bed.full.geometry;
+    const { index, attributes } = bed.full[0].mesh.geometry;
     const weight = ((index ?? attributes['position'])?.count ?? 0) / 3;
-    return { stance, girth, form: bed.plain.geometry, weight };
+    return { stance, girth, form: bed.plain[0].mesh.geometry, weight };
   }
 
   /**
@@ -1453,6 +1581,8 @@ export class Scenery implements GameSystem {
     else if (!this.round) this.plantAtRest();
     camera.updateMatrixWorld();
     camera.getWorldDirection(this.way);
+    this.scale =
+      ((services.render.lines ?? LINES) / 2) * (camera.projectionMatrix.elements[5] || 1);
     const changed = this.gather();
     this.turn(changed);
   }
@@ -1555,7 +1685,7 @@ export class Scenery implements GameSystem {
         if (!bed || !rows || !pageOf(kind) || off > metres + bed.lean) return;
         const { material, span } = bed;
         const count = this.countOf(bed, plot, rows);
-        found.push({ kind, rows, count, span, form: bed.full.geometry, material });
+        found.push({ kind, rows, count, span, form: bed.full[0].mesh.geometry, material });
       });
     }
     return found;
@@ -1582,7 +1712,12 @@ export class Scenery implements GameSystem {
     const corner = SQUARE * 0.71;
     bed.stale = false;
     bed.held = 0;
-    plain.begin(from.x, from.z);
+    this.runs.length = 0;
+    const { runs, scale } = this;
+    const simpler = plain.length > 1;
+    const add = (own: Omit<Run, 'look'>, metres: number, size: number) => {
+      runs.push({ ...own, look: simpler ? lookFor(plain, size, metres - SLACK, scale) : 0 });
+    };
     for (const { plot, metres } of seen) {
       if (metres > ends + corner) break;
       const rows = bed.rows(plot);
@@ -1594,12 +1729,29 @@ export class Scenery implements GameSystem {
         const { x, z } = plot.middle;
         const reach = corner + lean + SLACK;
         const wide = reach < metres ? Math.asin(reach / metres) : Math.PI;
-        const { low, high, size } = heightsOf(rows, count);
-        plain.take(rows, tones, 0, count, bearing(x - from.x, z - from.z), wide, [
-          low - bed.falls * size - SWAY,
-          high + span * size + SWAY,
-          metres - corner - lean,
-        ]);
+        const { low, high, rows: sorted, sizes, tones: paints } = heightsOf(rows, count, tones);
+        const [size = 0] = sizes;
+        const whole = {
+          tones,
+          angle: bearing(x - from.x, z - from.z),
+          wide,
+          foot: low - bed.falls * size - SWAY,
+          head: high + span * size + SWAY,
+          near: metres - corner - lean,
+        };
+        if (!simpler) {
+          add({ ...whole, rows, first: 0, count }, 0, 0);
+          continue;
+        }
+        // The smaller ones of a square can be drawn from fewer triangles than the larger ones.
+        for (let first = 0; first < count;) {
+          const look = lookFor(plain, sizes[first] ?? 0, metres - corner - SLACK, scale);
+          const least = sizeFor(plain, look + 1, metres - corner - SLACK, scale);
+          let stop = first + 1;
+          while (stop < count && (sizes[stop] ?? 0) > least) stop++;
+          runs.push({ ...whole, rows: sorted, tones: paints, first, count: stop - first, look });
+          first = stop;
+        }
         continue;
       }
       // The edge between the two shapes runs through this square, or the end of all of it.
@@ -1621,17 +1773,43 @@ export class Scenery implements GameSystem {
           (hangs
             ? LEAN + across * Math.sqrt(squared(rows, at))
             : span * Math.sqrt(Math.max(squared(rows, at), squared(rows, at + 4)))) + SLACK;
-        const wide = reach < off ? Math.asin(reach / off) : Math.PI;
         const y = rows[at + 13] ?? 0;
         const size = sizeOf(rows, at);
-        plain.take(rows, tones, i, 1, bearing(dx, dz), wide, [
-          y - bed.falls * size - SWAY,
-          y + span * size + SWAY,
-          off + SLACK - reach,
-        ]);
+        add(
+          {
+            rows,
+            tones,
+            first: i,
+            count: 1,
+            angle: bearing(dx, dz),
+            wide: reach < off ? Math.asin(reach / off) : Math.PI,
+            foot: y - bed.falls * size - SWAY,
+            head: y + span * size + SWAY,
+            near: off + SLACK - reach,
+          },
+          off,
+          size,
+        );
       }
     }
-    plain.settle();
+    if (bed.simplify && (runs.length || bed.held)) {
+      bed.simplify();
+      bed.simplify = null;
+    }
+    const counts = plain.map(() => 0);
+    for (const { look, count } of runs) counts[look] = (counts[look] ?? 0) + count;
+    const into = worthwhile(plain, counts);
+    for (const { mesh } of plain) mesh.begin(from.x, from.z);
+    for (const run of runs) {
+      const { rows, tones, first, count, angle, wide, foot, head, near } = run;
+      plain[into[run.look] ?? 0]?.mesh.take(rows, tones, first, count, angle, wide, [
+        foot,
+        head,
+        near,
+      ]);
+    }
+    for (const { mesh } of plain) mesh.settle();
+    runs.length = 0;
     // See-through ones are laid over each other, and would look different in another order.
     if (!bed.material.transparent) this.nearestFirst(bed, from);
   }
@@ -1678,12 +1856,13 @@ export class Scenery implements GameSystem {
     // By day there is nothing to see of these.
     const lit = this.all.growDark.value > 0.01 || position.y < 2;
     for (const bed of this.beds) {
-      const { plain, near } = bed;
-      plain.aim(this.wedge);
-      if (bed === this.halos && !lit) plain.visible = false;
-      plain.boundingSphere?.center.copy(position).addScaledVector(way, near * 1.4);
+      for (const { mesh } of bed.plain) {
+        mesh.aim(this.wedge);
+        if (bed === this.halos && !lit) mesh.visible = false;
+        mesh.boundingSphere?.center.copy(position).addScaledVector(way, bed.near * 1.4);
+      }
     }
-    if (this.halos && !lit) this.halos.full.visible = false;
+    if (this.halos && !lit) this.halos.full[0].mesh.visible = false;
     if (
       !changed &&
       pickedAt.distanceToSquared(position) < 1.4 &&
@@ -1703,12 +1882,17 @@ export class Scenery implements GameSystem {
     const { x: ax, y: ay, z: az } = left.normal;
     const { x: bx, y: by, z: bz } = right.normal;
     const [ad, bd] = [left.constant, right.constant];
+    const { scale } = this;
+    let { picks } = this;
     for (const { full, span, close, closeTones, held } of this.beds) {
-      const into = full.instanceMatrix.array;
-      const most = full.instanceMatrix.count;
-      const paint = full.instanceColor?.array;
+      const [{ mesh: finest }] = full;
+      const most = finest.instanceMatrix.count;
+      const paint = finest.instanceColor?.array;
+      if (picks.length < held) this.picks = picks = new Uint8Array(held * 2);
+      const counts = full.map(() => 0);
       let count = 0;
-      for (let i = 0; i < held && count < most; i++) {
+      for (let i = 0; i < held; i++) {
+        picks[i] = UNPICKED;
         const at = 16 * i;
         const x = close[at + 12] ?? 0,
           y = close[at + 13] ?? 0,
@@ -1720,16 +1904,39 @@ export class Scenery implements GameSystem {
           1.8 -
           off * 0.06;
         if (ax * x + ay * y + az * z + ad < give || bx * x + by * y + bz * z + bd < give) continue;
-        const to = 16 * count;
-        for (let j = 0; j < 16; j++) into[to + j] = close[at + j] ?? 0;
-        if (paint) for (let j = 0; j < 3; j++) paint[3 * count + j] = closeTones[3 * i + j] ?? 0;
+        if (count >= most) continue;
         count++;
+        const look =
+          full.length > 1
+            ? lookFor(full, sizeOf(close, at), Math.hypot(off, y - position.y) - 1.8, scale)
+            : 0;
+        picks[i] = look;
+        counts[look] = (counts[look] ?? 0) + 1;
       }
-      Scenery.show(full, count);
+      const into = worthwhile(full, counts);
+      counts.fill(0);
+      for (let i = 0; i < held; i++) {
+        const pick = picks[i] ?? UNPICKED;
+        if (pick === UNPICKED) continue;
+        const look = into[pick] ?? 0;
+        const to = counts[look] ?? 0;
+        counts[look] = to + 1;
+        const list = full[look]?.mesh.instanceMatrix.array;
+        if (list) for (let j = 0; j < 16; j++) list[16 * to + j] = close[16 * i + j] ?? 0;
+        if (paint) for (let j = 0; j < 3; j++) paint[3 * to + j] = closeTones[3 * i + j] ?? 0;
+      }
+      full.forEach(({ mesh }, look) => {
+        Scenery.show(mesh, counts[look] ?? 0);
+      });
     }
-    if (this.halos && !lit) this.halos.full.visible = false;
+    if (this.halos && !lit) this.halos.full[0].mesh.visible = false;
   }
   private wasLit = false;
+  /** Which shape each of the near ones of a kind gets. */
+  private picks = new Uint8Array(256);
+  private readonly runs: Run[] = [];
+  /** Height in pixels of one metre at one metre. */
+  private scale = 0;
 
   private static show(mesh: InstancedMesh, count: number): void {
     mesh.count = count;
@@ -1753,7 +1960,7 @@ export class Scenery implements GameSystem {
     this.hard.clear();
     for (const plot of this.plots) for (const solid of plot.solids.splice(0)) this.soften(solid);
     for (const { full, plain, material } of this.beds.splice(0)) {
-      for (const mesh of [full, plain]) {
+      for (const { mesh } of [...full, ...plain]) {
         services.render.remove(mesh);
         mesh.geometry.dispose();
         mesh.dispose();

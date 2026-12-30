@@ -378,24 +378,24 @@ export function rubble(seed: number, tone: StoneTone): Form {
  * A flat patch that fades out towards its edge: the dark that gathers under something, or the light
  * that falls from it. Alpha is in the vertex colour.
  */
-export function pool(tint: readonly [number, number, number], strength: number): BufferGeometry {
+function pool(
+  tint: readonly [number, number, number],
+  middle: number,
+  rings: readonly (readonly [out: number, alpha: number])[],
+  round: number,
+): BufferGeometry {
   const geometry = new BufferGeometry();
   const [at, rgba, living, faces]: [number[], number[], number[], number[]] = [
     [0, 0, 0],
-    [...tint, strength],
+    [...tint, middle],
     [0, 0],
     [],
   ];
-  const round = 14;
-  for (const [ring, [r, alpha]] of [
-    [0.42, 0.8 * strength],
-    [0.72, 0.3 * strength],
-    [1, 0],
-  ].entries()) {
+  for (const [ring, [r, alpha]] of rings.entries()) {
     for (let i = 0; i < round; i++) {
       const angle = (i / round) * TURN;
-      at.push(Math.cos(angle) * (r ?? 1), 0, Math.sin(angle) * (r ?? 1));
-      rgba.push(...tint, alpha ?? 0);
+      at.push(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+      rgba.push(...tint, alpha);
       living.push(0, 0);
       const [here, next] = [1 + ring * round + i, 1 + ring * round + ((i + 1) % round)];
       if (ring === 0) faces.push(0, next, here);
@@ -414,4 +414,32 @@ export function pool(tint: readonly [number, number, number], strength: number):
   );
   geometry.setIndex(faces);
   return geometry;
+}
+
+/**
+ * The same patch from ever fewer triangles, and how far each may be from the first. All of them
+ * lay down as much dark or light in all.
+ */
+export function pools(tint: readonly [number, number, number], strength: number) {
+  const of = (middle: number, rings: readonly (readonly [number, number])[], round: number) =>
+    pool(
+      tint,
+      middle * strength,
+      rings.map(([out, alpha]) => [out, alpha * strength] as const),
+      round,
+    );
+  const whole = [
+    [0.42, 0.8],
+    [0.72, 0.3],
+    [1, 0],
+  ] as const;
+  const plain = [
+    [0.56, 0.65],
+    [0.98, 0],
+  ] as const;
+  return [
+    { shape: of(1, whole, 14), error: 0 },
+    { shape: of(1, plain, 8), error: 0.02 },
+    { shape: of(1.2, [[1.1, 0]], 6), error: 0.05 },
+  ] as const;
 }

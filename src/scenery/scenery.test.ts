@@ -9,6 +9,8 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ColliderDesc, GameServices, Vec3 } from '../contracts';
 import { kinds } from './kinds';
+import { fewer, type Drawn, type Fewer } from '../core/fewer';
+import * as later from '../core/fewer-later';
 import { frameBegan } from '../core/rest';
 import { Scenery, type Built } from './scenery';
 
@@ -313,5 +315,56 @@ it('grows on something that was built, with what lives about it, and lets go of 
   scenery.graft('1:1', null, at);
   settle();
   expect(onIt()).toBe(0);
+  scenery.dispose();
+});
+
+it('draws every plant once, from fewer triangles where nobody can tell', async () => {
+  const asked: ((found: readonly Fewer[]) => void)[] = [];
+  const shapes: (readonly [Drawn, readonly number[]])[] = [];
+  vi.spyOn(later, 'fewerLater').mockImplementation((shape, errors) => {
+    shapes.push([shape, errors]);
+    return new Promise((done) => asked.push(done));
+  });
+  const { scenery, drawn, camera } = mount('high');
+  const all = () => {
+    const at: string[] = [];
+    let triangles = 0;
+    const matrix = new Matrix4();
+    for (const mesh of drawn) {
+      if (!(mesh instanceof InstancedMesh) || !mesh.visible) continue;
+      const { geometry, name } = mesh as InstancedMesh;
+      triangles += (mesh.count * (geometry.index?.count ?? 0)) / 3;
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, matrix);
+        at.push(`${name} ${matrix.elements.map((n) => n.toFixed(3)).join(' ')}`);
+      }
+    }
+    return { at: at.sort(), triangles };
+  };
+  // Until everything within sight has grown.
+  const settle = () => {
+    for (let i = 0; i < 200; i++) scenery.update(0);
+  };
+  settle();
+  const before = all();
+  expect(asked.length).toBeGreaterThan(4);
+  asked.forEach((done, i) => {
+    const [shape, errors] = shapes[i] ?? [];
+    done(shape && errors ? fewer(shape, errors) : []);
+  });
+  await Promise.resolve();
+  settle();
+  const after = all();
+  const known = new Set(before.at);
+  for (const one of after.at) expect(known.has(one)).toBe(true);
+  const still = new Set(after.at);
+  expect(still.size).toBe(after.at.length);
+  // Fewer lie in one run, so fewer have to be drawn with it that are out of view.
+  for (const one of before.at) {
+    if (still.has(one)) continue;
+    const [x = 0, , z = 0] = one.split(' ').slice(-4).map(Number);
+    expect(Math.abs(x - camera.position.x)).toBeGreaterThan(0.7 * (camera.position.z - z));
+  }
+  expect(after.triangles).toBeLessThan(before.triangles * 0.85);
   scenery.dispose();
 });

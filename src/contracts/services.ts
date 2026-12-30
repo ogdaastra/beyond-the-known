@@ -269,6 +269,8 @@ export interface RenderService {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
   readonly quality: QualitySettings;
+  /** Lines from the top to the bottom of the picture, where there is one. */
+  readonly lines?: number;
   add(object: Object3D, layer?: RenderLayer): void;
   remove(object: Object3D): void;
   setQuality(preset: QualityPreset): void;

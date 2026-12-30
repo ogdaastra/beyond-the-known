@@ -1,6 +1,6 @@
 import { Sphere } from 'three';
 import { depositModel } from './deposit-models';
-import { simplerShapes } from '../core/simplify';
+import { simplestShapes } from '../core/simplest';
 import { shellFor } from './find-shell';
 import { buffersOf, pack, type Packed } from './packed';
 
@@ -27,7 +27,7 @@ self.onmessage = ({ data: { id, model, look } }: MessageEvent<FindRequest>) => {
   if (!made.boundingSphere) made.computeBoundingSphere();
   const { center, radius } = made.boundingSphere ?? new Sphere(undefined, 1);
   const shell = shellFor(kind, made);
-  const simpler = simplerShapes(made).map(({ geometry, error }) => ({
+  const simpler = simplestShapes(made).map(({ geometry, error }) => ({
     shape: pack(geometry),
     error,
   }));

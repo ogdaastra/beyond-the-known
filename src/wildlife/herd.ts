@@ -6,6 +6,8 @@ import {
   type MeshStandardMaterial,
 } from 'three';
 import type { GameServices, Vec3 } from '../contracts';
+import { drawn, drawnFrom } from '../core/fewer';
+import { fewerLater } from '../core/fewer-later';
 import { pose } from './sea';
 import { enliven, hide, type Hide } from './skin';
 
@@ -34,6 +36,16 @@ export interface Look {
 
 /** The most of a kind that are drawn with their full body, where they have one for further off. */
 const CLOSE = 72;
+/** How far the bodies from fewer triangles stray, as shares of half of its length. */
+const STRAYS = [0.006, 0.014, 0.03, 0.06, 0.12, 0.25] as const;
+/** Pixels that a body may stray without anybody seeing it. */
+const UNSEEN = 0.7;
+/** Metres that one of them, or the eye, moves at most until it is drawn. */
+const SLACK = 1;
+/** Bodies with fewer triangles than this in all cost less to draw than to think about. */
+const FEW = 600;
+/** Lines of a picture whose size is not known. */
+const LINES = 1080;
 
 /** A draw for every one of a kind, however many there are. */
 export class Herd {
@@ -46,9 +58,12 @@ export class Herd {
   /** Those that somebody can see the eyes of, for a kind that has another body for the rest. */
   private readonly close: Herd | null = null;
   private readonly from: number = 0;
+  /** The same body from ever fewer triangles, and how far each strays from it, in metres. */
+  private readonly bodies: { readonly body: BufferGeometry; readonly error: number }[] = [];
+  private asked = false;
 
   constructor(
-    render: Pick<GameServices['render'], 'add'>,
+    private readonly render: Pick<GameServices['render'], 'add' | 'camera' | 'lines'>,
     { name, body, hide: coat, material = hide, far }: Look,
     readonly most: number,
     time: { value: number },
@@ -61,6 +76,7 @@ export class Herd {
     this.move.setUsage(DynamicDrawUsage);
     for (let i = 0; i < most; i++) this.move.setZ(i, 1);
     geometry.setAttribute('move', this.move);
+    this.bodies.push({ body: geometry, error: 0 });
     this.mesh = new InstancedMesh(geometry, material(), most);
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     this.matrices = this.mesh.instanceMatrix.array as Float32Array;
@@ -115,6 +131,47 @@ export class Herd {
     return own;
   }
 
+  /** Have the body drawn from fewer triangles as well. */
+  private simplify(): void {
+    this.asked = true;
+    const [whole] = this.bodies;
+    const known = whole && drawn(whole.body);
+    if (!known || (this.most * known.index.length) / 3 < FEW) return;
+    whole.body.computeBoundingSphere();
+    const half = whole.body.boundingSphere?.radius ?? 0;
+    const errors = STRAYS.map((share) => share * half);
+    void fewerLater(known, errors).then((found) => {
+      if (!this.bodies.length) return;
+      for (const { index, error } of found)
+        this.bodies.push({ body: drawnFrom(whole.body, index), error });
+    });
+  }
+
+  /** The body from the fewest triangles that nobody can tell from the real one on any of them. */
+  private bodyFor(count: number): BufferGeometry {
+    const { bodies, matrices, render, mesh } = this;
+    if (bodies.length < 2) return mesh.geometry;
+    const { matrixWorld, projectionMatrix } = render.camera;
+    const [ex = 0, ey = 0, ez = 0] = matrixWorld.elements.slice(12, 15);
+    // Metres to the nearest of them, for each time that it is as large as its shape.
+    let near = Infinity;
+    for (let o = 0; o < count * 16; o += 16) {
+      const size = Math.hypot(matrices[o] ?? 0, matrices[o + 1] ?? 0, matrices[o + 2] ?? 0);
+      if (!(size > 0)) continue;
+      const far = Math.hypot(
+        (matrices[o + 12] ?? 0) - ex,
+        (matrices[o + 13] ?? 0) - ey,
+        (matrices[o + 14] ?? 0) - ez,
+      );
+      near = Math.min(near, (far - SLACK) / size - (bodies[0]?.body.boundingSphere?.radius ?? 0));
+    }
+    const pixels = ((render.lines ?? LINES) / 2) * (projectionMatrix.elements[5] || 1);
+    const allowed = (UNSEEN * near) / pixels;
+    let at = 0;
+    while (at + 1 < bodies.length && (bodies[at + 1]?.error ?? Infinity) <= allowed) at++;
+    return bodies[at]?.body ?? mesh.geometry;
+  }
+
   /**
    * `written` of them were written this frame. Those that there was no room for are not drawn. A kind
    * that has two bodies has to know where it is seen from.
@@ -126,6 +183,8 @@ export class Herd {
     mesh.count = count;
     mesh.visible = count > 0;
     if (!count) return;
+    if (!this.asked) this.simplify();
+    mesh.geometry = this.bodyFor(count);
     mesh.instanceMatrix.clearUpdateRanges();
     mesh.instanceMatrix.addUpdateRange(0, count * 16);
     mesh.instanceMatrix.needsUpdate = true;
@@ -151,7 +210,7 @@ export class Herd {
   dispose(render: Pick<GameServices['render'], 'remove'>): void {
     this.close?.dispose(render);
     render.remove(this.mesh);
-    this.mesh.geometry.dispose();
+    for (const { body } of this.bodies.splice(0)) body.dispose();
     this.mesh.material.dispose();
     this.mesh.dispose();
   }
