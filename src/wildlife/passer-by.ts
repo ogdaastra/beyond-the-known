@@ -1,6 +1,7 @@
 import type { LargeBody, Looming, Vec3 } from '../contracts';
 import { girth } from './bodies';
 import { SPACING } from './colossus';
+import { uneven } from '../core/uneven';
 import type { Point } from './round';
 import { JOINTS } from './skin';
 
@@ -300,7 +301,7 @@ export class PasserBy {
     spine.forEach((joint, i) => {
       this.track.at(i * SPACING, joint);
     });
-    const breath = 0.1 * sin(this.since * 0.7);
+    const breath = 0.1 * uneven(this.since * 0.7);
     // Away from them, for whatever is right over or under their head.
     const [ox, oz] = [-lane.side * sin(lane.way), lane.side * cos(lane.way)];
     this.far = Infinity;
