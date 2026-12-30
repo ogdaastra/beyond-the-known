@@ -12,6 +12,7 @@ import { createHeightFieldPhysicsStub } from './physics/height-field-physics-stu
 import type { Difficulty } from './ui/difficulty';
 import { createPauseMenu } from './ui/pause-menu';
 import type { Settings } from './ui/settings';
+import { askForSpeedTest } from './ui/speed-flag';
 import { createTestWorld } from './world/test-world';
 
 export interface TitleSettings {
@@ -63,6 +64,11 @@ export async function titleSettings(over: {
     readRecorder: () => undefined,
     difficulty,
     mic,
+    speedTest: () => {
+      askForSpeedTest(settings.values);
+      location.reload();
+      return Promise.resolve(true);
+    },
   });
   const systems = [audio, mic, menu];
   for (const system of systems) await system.init?.(services);
