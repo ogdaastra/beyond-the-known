@@ -393,7 +393,7 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
       };
       services.bus.on('engine:ready', () => {
         open(
-          'It goes to two places near the start by itself, one on land and one under water. That takes about a minute and a half. Leave everything alone until it is done. Your save is not touched.',
+          'It goes to two places near the start by itself, one on land and one under water. That takes about two minutes. Leave everything alone until it is done. Your save is not touched.',
           button('Start', () => void begin(services)),
           button('Back to my game', leave),
         );

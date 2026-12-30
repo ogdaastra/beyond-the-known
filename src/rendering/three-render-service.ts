@@ -254,14 +254,21 @@ export function createThreeRenderService(
   /** What is left out of the picture for now, to see how long that took. */
   let spared: Change | null = null;
   let sharp = false;
-  const audit = createAudit(renderer, camera, (change) => {
-    spared = change;
-    frame?.spare(change?.smooth === false, change?.speck === true);
-    standIns?.use(!change?.whole);
-    standIns?.wear(change?.paint ?? null);
-    document.getElementById('ui-root')?.toggleAttribute('hidden', change?.bare === true);
-    fit();
-  });
+  const audit = createAudit(
+    renderer,
+    camera,
+    (change) => {
+      spared = change;
+      frame?.spare(change?.smooth === false, change?.speck === true);
+      standIns?.use(!change?.whole);
+      standIns?.wear(change?.paint ?? null);
+      document.getElementById('ui-root')?.toggleAttribute('hidden', change?.bare === true);
+      fit();
+    },
+    (lack) => {
+      seaLight.spare(renderer, lack);
+    },
+  );
   const delivery = createDelivery();
   if (!software) delivery.compile(renderer);
   const arrivals = createArrivals();

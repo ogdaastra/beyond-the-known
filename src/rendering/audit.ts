@@ -54,6 +54,52 @@ const PARTS: readonly (readonly [string, Change])[] = [
   ['everything again', {}],
 ];
 
+/** What is left out of every other frame. */
+export interface Lack {
+  /** Whatever has a name like this, or stands under one. */
+  readonly named?: RegExp;
+  /**
+   * The web of sunlight on whatever lies in the water: without it, or read with this many steps along
+   * a surface that is seen at a low angle.
+   */
+  readonly web?: 'gone' | number;
+  /** The light that stands in the water. */
+  readonly shafts?: false;
+}
+/**
+ * How fast the graphics card runs changes from one second to the next, and with it all of the times
+ * above. So these are drawn by turns, one frame with and one without, and only the difference counts.
+ */
+const TURNS: readonly (readonly [string, Lack])[] = [
+  ['land', { named: /^land-(squares|marks)/ }],
+  ['stones', { named: /^(basin|fracture|city|brook)-/ }],
+  ['finds', { named: /^deposit-/ }],
+  ['animals', { named: /^(land-(kite|stilt|skirl|burrow)|sea-|veil-|open-|stir-)/ }],
+  ['gear lying about', { named: /^(slv_|survey|bell|frg_|charger)/ }],
+  ['hands, mask, scanner', { named: /^(held-|scanner|wrist|left-arm|right-arm|mask-|breath)/ }],
+  ['plants close by', { named: /^scenery-(?!hollows|halos)(?!.*-far)/ }],
+  ['plants far off', { named: /^scenery-(?!hollows|halos).*-far/ }],
+  ['long grass far off', { named: /^scenery-mane-far/ }],
+  ['pebbles and tufts', { named: /^scree-/ }],
+  ['dark and light under plants', { named: /^scenery-(hollows|halos)/ }],
+  ['surface of the water', { named: /^(water-surfaces|still-water)/ }],
+  ['sky', { named: /^(day-sky|far-world)/ }],
+  ['web of sunlight', { web: 'gone' }],
+  ['  read with 1 step', { web: 1 }],
+  ['  read with 8 steps', { web: 8 }],
+  ['light in the water', { shafts: false }],
+];
+/** Seconds that each is watched for, after a few frames that still hold something of the last. */
+const TURN = 0.8;
+const EASE = 4;
+
+/** Whether something, or what it is a part of, has such a name. */
+export function isNamed(object: Object3D, name: RegExp): boolean {
+  for (let one: Object3D | null = object; one; one = one.parent)
+    if (one.name) return name.test(one.name);
+  return false;
+}
+
 /** The part of the timer extension that is used here. */
 interface Timer {
   readonly TIME_ELAPSED_EXT: number;
@@ -85,6 +131,8 @@ export function createAudit(
   renderer: WebGLRenderer,
   camera: Camera,
   apply: (change: Change | null) => void,
+  /** Called right before a frame is drawn, and with null once it has been. */
+  spare: (lack: Lack | null) => void = () => undefined,
 ) {
   const gl = renderer.getContext() as WebGL2RenderingContext;
   let timer: Timer | null = null;
@@ -93,7 +141,10 @@ export function createAudit(
   let clock = 0;
   let began = 0;
   let query: WebGLQuery | null = null;
-  let waiting: { readonly query: WebGLQuery; readonly part: number }[] = [];
+  let waiting: { readonly query: WebGLQuery; readonly to: number[] }[] = [];
+  /** Which of the things that are drawn by turns it is at, and the times with and without each. */
+  let turn = -1;
+  let turns: { readonly whole: number[]; readonly less: number[] }[] = [];
   let found: { frame: number[]; card: number[]; own: number[]; calls: number; faces: number }[] =
     [];
   let finish: ((report: string) => void) | null = null;
@@ -111,6 +162,38 @@ export function createAudit(
       if (quiet) gl[name] = nothing;
       else Reflect.deleteProperty(gl, name);
     renderer.info.update = quiet ? nothing : count;
+  }
+
+  /** The lack of this frame, if it is one that goes without. */
+  const lacking = () => (turn >= 0 && frames % 2 === 1 ? (TURNS[turn]?.[1] ?? null) : null);
+
+  function nextTurn() {
+    turn++;
+    frames = clock = 0;
+    if (turn < TURNS.length) return;
+    turn = -1;
+    renderer.renderBufferDirect = draw;
+    part = -1;
+    apply(null);
+    const done = report();
+    waiting.forEach((one) => {
+      gl.deleteQuery(one.query);
+    });
+    waiting = [];
+    promise = null;
+    finish?.(done);
+  }
+
+  function takeTurns() {
+    apply({});
+    renderer.renderBufferDirect = (...all) => {
+      const [eye, , , , object] = all;
+      const name = lacking()?.named;
+      const left = !!name && eye === camera && isNamed(object, name);
+      mute(left);
+      if (!left) draw(...all);
+    };
+    nextTurn();
   }
 
   function next() {
@@ -136,7 +219,7 @@ export function createAudit(
     waiting = waiting.filter((one) => {
       if (!gl.getQueryParameter(one.query, gl.QUERY_RESULT_AVAILABLE)) return true;
       const ms = (gl.getQueryParameter(one.query, gl.QUERY_RESULT) as number) / 1e6;
-      if (!broken) found[one.part]?.card.push(ms);
+      if (!broken) one.to.push(ms);
       gl.deleteQuery(one.query);
       return false;
     });
@@ -156,6 +239,15 @@ export function createAudit(
           cell(String(Math.round(faces / 1000))),
         ].join(''),
       ),
+      `${'by turns, card in ms'.padEnd(30)}${cell('with')}${cell('without')}${cell('takes')}`,
+      ...turns.map(({ whole, less }, i) => {
+        const [a, b] = [mean(whole), mean(less)];
+        const known = whole.length > 0 && less.length > 0;
+        return [
+          (TURNS[i]?.[0] ?? '').padEnd(30),
+          ...[a, b, a - b].map((ms) => cell(known ? ms.toFixed(1) : '?')),
+        ].join('');
+      }),
     ].join('\n');
   }
 
@@ -167,6 +259,7 @@ export function createAudit(
       if (promise) return promise;
       timer = gl.getExtension('EXT_disjoint_timer_query_webgl2') as Timer | null;
       found = PARTS.map(() => ({ frame: [], card: [], own: [], calls: 0, faces: 0 }));
+      turns = TURNS.map(() => ({ whole: [], less: [] }));
       draw = renderer.renderBufferDirect.bind(renderer);
       count = renderer.info.update.bind(renderer.info);
       part = -1;
@@ -178,6 +271,11 @@ export function createAudit(
     feed(seconds: number): void {
       if (part < 0) return;
       collect();
+      if (turn >= 0) {
+        if (++frames > EASE) clock += seconds;
+        if (clock >= TURN) nextTurn();
+        return;
+      }
       const own = found[part];
       if (own && ++frames > SETTLE) {
         own.frame.push(seconds * 1000);
@@ -185,30 +283,29 @@ export function createAudit(
       }
       if (clock < WATCH) return;
       next();
-      if (part < PARTS.length) return;
-      part = -1;
-      const done = report();
-      waiting.forEach((one) => {
-        gl.deleteQuery(one.query);
-      });
-      waiting = [];
-      promise = null;
-      finish?.(done);
+      if (part === PARTS.length) takeTurns();
     },
     before(): void {
       if (part < 0) return;
       began = performance.now();
-      if (!timer || frames < SETTLE) return;
+      spare(lacking());
+      if (!timer || frames < (turn >= 0 ? EASE : SETTLE)) return;
       query = gl.createQuery();
       gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
     },
     after(): void {
+      if (part < 0) return;
       const own = found[part];
-      if (part < 0 || !own) return;
+      const to = turn >= 0 ? turns[turn]?.[lacking() ? 'less' : 'whole'] : own?.card;
       if (query && timer) {
         gl.endQuery(timer.TIME_ELAPSED_EXT);
-        waiting.push({ query, part });
+        if (to) waiting.push({ query, to });
         query = null;
+      }
+      spare(null);
+      if (!own) {
+        mute(false);
+        return;
       }
       if (frames >= SETTLE) own.own.push(performance.now() - began);
       const { calls, triangles } = renderer.info.render;

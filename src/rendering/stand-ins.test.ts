@@ -20,7 +20,7 @@ it('makes a constant of one uniform and leaves the others', () => {
 
 it('finds everything that can rest in the shaders of the game', () => {
   const files = import.meta.glob<string>(
-    './{sea-light,sea-optics,deep-rooms,sea-waves,coast-relief,open-sky,atmosphere,cloud-decks}.ts',
+    './{sea-light,sea-optics,deep-rooms,sea-waves,water,coast-relief,open-sky,atmosphere,cloud-decks}.ts',
     { query: '?raw', import: 'default', eager: true },
   );
   const all = Object.values(files)

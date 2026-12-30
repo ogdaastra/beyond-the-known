@@ -8,18 +8,47 @@ import {
   type Material,
   type Texture,
   type WebGLProgramParametersWithUniforms,
+  type WebGLRenderer,
 } from 'three';
+import type { Lack } from './audit';
 import type { Vec3, WaterSurface } from '../contracts';
 import { causticMap } from './caustics';
 import { createDiveLight, lamp } from './dive-light';
 import { createRooms, roomUniforms } from './deep-rooms';
-import { FAINT, glowLeft, seaLoss, seaOptics, seaWater } from './sea-optics';
+import { FAINT, glowLeft, HUES, seaLoss, seaOptics, seaWater } from './sea-optics';
 import type { Waves, Well } from '../core';
 import { createWaveUniforms, seaWaves } from './sea-waves';
+import { waterTable } from './water-table';
 
 // Bound the cost of the optional floor treatment. All rectangles still get a
 // surface, fog and immersion, even in a world with more than eight footprints.
 const LIMIT = 8;
+
+/**
+ * The same water with fewer rectangles: one that carries on where the one before it ends, at the same
+ * level, is the same piece. Every point in the sea is looked up among them.
+ */
+export function joined(surfaces: readonly WaterSurface[]): readonly WaterSurface[] {
+  return surfaces.reduce<WaterSurface[]>((all, next) => {
+    const last = all.at(-1);
+    const goesOn =
+      last?.surfaceY === next.surfaceY &&
+      ([0, 1] as const).some((side) => {
+        const other = side ? 0 : 1;
+        return (
+          last.min[side] === next.min[side] &&
+          last.max[side] === next.max[side] &&
+          (last.max[other] === next.min[other] || last.min[other] === next.max[other])
+        );
+      });
+    if (!goesOn) return [...all, next];
+    const [min, max] = [
+      [Math.min(last.min[0], next.min[0]), Math.min(last.min[1], next.min[1])],
+      [Math.max(last.max[0], next.max[0]), Math.max(last.max[1], next.max[1])],
+    ] as const;
+    return [...all.slice(0, -1), { ...last, min, max }];
+  }, []);
+}
 
 const seaFind = `
   ${seaWaves}
@@ -131,30 +160,29 @@ const light = `
       own = totalEmissiveRadiance;
       day -= own;
     #endif
-    day *= exp(-depth * vec3(0.125, 0.046, 0.038));
+    float column = seaColumn(depth);
+    vec4 left = seaRow(column, SEA_ROW_LEFT), spread = seaRow(column, SEA_ROW_SPREAD);
+    day *= left.rgb;
     // Under rock there is less of all of it.
     float roofed = 1.0, shaded = 1.0;
     #ifdef SKY_KNOWN
       roofed = (0.1 + 0.9 * skyOpen) * skyFound;
       shaded = skyKey;
     #endif
-    day += diffuseColor.rgb * vec3(0.06, 0.28, 0.34) * seaTint * upward * seaSun * roofed
-      * (1.0 - exp(-0.5 * depth)) * exp(-0.052 * depth);
+    day += diffuseColor.rgb * vec3(0.06, 0.28, 0.34) * seaTint * upward * seaSun * roofed * spread.x;
     #if defined(LAMBERT) || defined(STANDARD)
       // An eye that has come this far down makes out shapes. At the very bottom a little warm
       // light comes up out of the floor.
       float roomed = seaRoomed(depth);
-      day += (0.12 + 0.88 * diffuseColor.rgb) * vec3(0.045, 0.13, 0.17) * (0.62 + 0.38 * seaUp.y)
-        * smoothstep(26.0, 74.0, depth) * (1.0 - roomed);
-      day += diffuseColor.rgb * vec3(1.25, 1.08, 0.58) * smoothstep(170.0, 315.0, depth)
+      day += (0.12 + 0.88 * diffuseColor.rgb) * vec3(0.045, 0.13, 0.17) * (0.62 + 0.38 * seaUp.y) * spread.y * (1.0 - roomed);
+      day += diffuseColor.rgb * vec3(1.25, 1.08, 0.58) * spread.z
         * (0.62 - 0.38 * seaUp.y) * (1.0 - roomed);
       #ifdef SKY_KNOWN
         // In a cave the eye opens wider still. It is enough for shapes and for the way out, but not
         // for colours, and each side of a rock is a little different. The land does not know its
         // sky below 70 m; there the light of the halls takes over.
-        day += (0.06 + 0.94 * diffuseColor.rgb) * vec3(0.064, 0.19, 0.215) * (1.0 - roomed)
-          * (0.6 + 0.3 * seaUp.y + 0.35 * dot(seaUp, vec3(0.6, 0.0, 0.8)))
-          * smoothstep(3.0, 14.0, depth) * (1.0 - smoothstep(46.0, 64.0, depth))
+        if (skyOpen < 0.3) day += (0.06 + 0.94 * diffuseColor.rgb) * vec3(0.064, 0.19, 0.215) * (1.0 - roomed)
+          * (0.6 + 0.3 * seaUp.y + 0.35 * dot(seaUp, vec3(0.6, 0.0, 0.8))) * spread.w
           * (1.0 - smoothstep(0.02, 0.3, skyOpen)) * skyFound;
       #endif
       day *= 1.0 - seaNight;
@@ -170,9 +198,9 @@ const light = `
         #endif
       }
     #endif
-    float drop = smoothstep(14.0, 30.0, depth);
-    day *= mix(vec3(1.0), mix(vec3(1.0), vec3(0.62, 0.74, 0.96), drop), deepZone);
-    float direct = seaDirect * smoothstep(0.0, 0.5, depth) * exp(-0.05 * depth) * facing * shaded;
+    if (deepZone > 0.0)
+      day *= mix(vec3(1.0), vec3(0.62, 0.74, 0.96), deepZone * smoothstep(14.0, 30.0, depth));
+    float direct = seaDirect * left.a * facing * shaded;
     if (seaDetail && direct > 0.01 && distance(seaPosition, cameraPosition) < 80.0)
       day *= mix(vec3(1.0), seaCaustic(seaPosition, depth, seaTime), min(0.85, 0.9 * direct));
     float under = seaShade[1].y - 2.6 - seaPosition.y;
@@ -301,6 +329,7 @@ const seen = `
 export function createSeaLight() {
   const dive = createDiveLight();
   let web: Texture | undefined;
+  let table: Texture | undefined;
   const lamps = roomUniforms();
   const rooms = createRooms(lamps);
   const waves = createWaveUniforms();
@@ -329,6 +358,8 @@ export function createSeaLight() {
     seaShadeSize: { value: new Vector2() },
     seaBands: { value: new Vector4(1, 0, 0, 0) },
     seaWeb: { value: null as Texture | null },
+    /** What the water does to light at each depth. */
+    seaTable: { value: null as Texture | null },
     seaBeam: { value: new Vector3(-0.3, -0.9, 0.3).normalize() },
     /** Sunlight that arrives as a beam, after cloud and the hour. The rest is a glow. */
     seaDirect: { value: 1 },
@@ -343,6 +374,20 @@ export function createSeaLight() {
   function weave() {
     web ??= causticMap();
     uniforms.seaWeb.value = web;
+    table ??= waterTable(HUES);
+    uniforms.seaTable.value = table;
+  }
+  let putBack: (() => void) | null = null;
+  /** How many steps the graphics card takes to read the web, without sending it all over again. */
+  function readWith(renderer: WebGLRenderer, steps: number) {
+    const gl = renderer.getContext();
+    const finer = gl.getExtension('EXT_texture_filter_anisotropic');
+    const { __webglTexture: on } = renderer.properties.get(web) as {
+      __webglTexture?: WebGLTexture;
+    };
+    if (!finer || !on) return;
+    renderer.state.bindTexture(gl.TEXTURE_2D, on);
+    gl.texParameterf(gl.TEXTURE_2D, finer.TEXTURE_MAX_ANISOTROPY_EXT, steps);
   }
   /** Light that the weather in the water takes from every metre, on top of the water itself. */
   const murk = new Vector3();
@@ -375,6 +420,26 @@ export function createSeaLight() {
     shafts() {
       const stage = uniforms.stageLight.value;
       return uniforms.seaShaftPower.value > FAINT || stage.x + stage.y > 0;
+    },
+    /** Leaves something out for one frame, to see how long it takes. Null puts it back. */
+    spare(renderer: WebGLRenderer, lack: Lack | null) {
+      const { seaDetail, seaShaftPower } = uniforms;
+      if (lack?.web === 'gone') {
+        const before = seaDetail.value;
+        seaDetail.value = false;
+        putBack = () => (seaDetail.value = before);
+      } else if (typeof lack?.web === 'number') {
+        readWith(renderer, lack.web);
+        putBack = () => {
+          if (web) readWith(renderer, web.anisotropy);
+        };
+      } else if (lack?.shafts === false) {
+        // It is worked out again before the next frame.
+        seaShaftPower.value = 0;
+      } else {
+        putBack?.();
+        putBack = null;
+      }
     },
     /** Shuts the light out of all the water there is, from 0 to 1. */
     shroud(share: number) {
@@ -442,9 +507,10 @@ export function createSeaLight() {
       );
     },
     replace(surfaces: readonly WaterSurface[]) {
-      uniforms.seaCount.value = Math.min(surfaces.length, LIMIT);
+      const whole = joined(surfaces).slice(0, LIMIT);
+      uniforms.seaCount.value = whole.length;
       uniforms.seaTop.value = uniforms.seaRestTop.value = -1e6;
-      surfaces.slice(0, LIMIT).forEach(({ min, max, surfaceY }, i) => {
+      whole.forEach(({ min, max, surfaceY }, i) => {
         uniforms.seaBounds.value[i]?.set(min[0], min[1], max[0], max[1]);
         uniforms.seaLevel.value[i] = surfaceY;
         uniforms.seaTop.value = Math.max(uniforms.seaTop.value, surfaceY);
@@ -474,6 +540,7 @@ export function createSeaLight() {
     },
     dispose() {
       web?.dispose();
+      table?.dispose();
       waves.dispose();
       dive.dispose();
     },
