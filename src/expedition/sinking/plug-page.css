@@ -1,0 +1,101 @@
+/*
+ * How far down a home could go: the depths hang on one line under where it is now, as far apart as
+ * they are from each other, and the water behind them gets darker.
+ */
+.sounding-main {
+  display: grid;
+  min-height: 0;
+}
+.sounding {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5em;
+  min-height: min(100%, 21em);
+  padding: 1em 1em 1em 3.4em;
+  border-radius: 0.8em;
+  background: linear-gradient(rgb(58 150 184 / 34%), rgb(10 48 84 / 48%) 38%, rgb(1 7 16 / 78%));
+}
+/* The line itself. */
+.sounding::before {
+  content: '';
+  position: absolute;
+  top: 2.2em;
+  bottom: 2.2em;
+  left: 1.85em;
+  width: 2px;
+  background: linear-gradient(var(--paper), rgb(255 255 255 / 26%));
+}
+.kit-menu .sounding > :is(p, button) {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0 0.8em;
+  margin: 0;
+  padding: 0.55em 0.9em;
+  text-align: left;
+}
+.kit-menu .sounding b {
+  font-size: 1.35em;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+.kit-menu .sounding span {
+  color: var(--muted);
+}
+.sounding-here > svg {
+  position: absolute;
+  left: -2.55em;
+  align-self: center;
+  width: 2em;
+  height: 2em;
+}
+/* A lead weight for each depth. */
+.sounding > button::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -1.95em;
+  width: 0.85em;
+  height: 0.85em;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: #0a2238;
+  translate: 0 -50%;
+}
+.sounding > button[aria-pressed='true']::before {
+  background: var(--paper);
+}
+.sounding[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  top: 5em;
+  left: 1.45em;
+  width: 0.85em;
+  height: 0.85em;
+  border-radius: 50%;
+  background: var(--paper);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion='full'] .sounding[aria-busy='true']::after {
+    animation: sounding 1.7s cubic-bezier(0.4, 0, 0.7, 1) infinite;
+  }
+}
+@keyframes sounding {
+  to {
+    opacity: 0;
+    transform: translateY(12em);
+  }
+}
+@media (max-width: 860px), (max-height: 560px) {
+  .sounding {
+    gap: 0.25em;
+    min-height: 0;
+    padding-block: 0.5em;
+  }
+  .kit-menu .sounding > :is(p, button) {
+    padding-block: 0.3em;
+  }
+}

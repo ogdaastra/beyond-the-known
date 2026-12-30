@@ -6,6 +6,7 @@ import { armour } from './habitat-armour';
 import { fittings } from './habitat-fittings';
 import { armchair, chartTable, floorLamp, hearth, pot, rug, tapePlayer } from './cabin-pieces';
 import { holoTable, lab } from './cabin-benches';
+import { withoutMugs, type Mug } from './cabin-bits';
 import { bathPlug } from './cabin-plug';
 import { galley, garden } from './cabin-kitchen';
 import { chime } from './habitat-chime';
@@ -962,6 +963,9 @@ const makers: Readonly<Record<string, () => Parts>> = {
   ...fittings,
 };
 
+/** Whatever somebody left a mug on. */
+export const mugged: ReadonlySet<string> = new Set(['bunk', 'chart', 'plug', 'shelf']);
+
 const ARMOURED = 'armoured-';
 /** What the shop calls the model of a module. Those for the deep are cased versions of the rest. */
 export const modelOf = ({ shape, armoured }: Pick<ModuleDefinition, 'shape' | 'armoured'>) =>
@@ -970,6 +974,18 @@ export const modelOf = ({ shape, armoured }: Pick<ModuleDefinition, 'shape' | 'a
 /** Every shape is built once, the first time something needs it. */
 export class ModelShop {
   private readonly made = new Map<string, Parts>();
+  /** A home that rocks has every mug on the loose. The rest of its furniture is drawn without them. */
+  private readonly bare = new Map<
+    string,
+    { readonly made: Parts; readonly mugs: readonly Mug[] }
+  >();
+  without(shape: string): { readonly made: Parts; readonly mugs: readonly Mug[] } {
+    const maker = mugged.has(shape) && makers[shape];
+    if (!maker) return { made: this.get(shape), mugs: [] };
+    let found = this.bare.get(shape);
+    if (!found) this.bare.set(shape, (found = withoutMugs(maker)));
+    return found;
+  }
   get(shape: string): Parts {
     let parts = this.made.get(shape);
     if (!parts && shape.startsWith(ARMOURED)) {
@@ -984,6 +1000,8 @@ export class ModelShop {
     return parts;
   }
   dispose(): void {
+    for (const { made } of this.bare.values()) for (const layer of layers) made[layer]?.dispose();
+    this.bare.clear();
     for (const parts of this.made.values()) for (const layer of layers) parts[layer]?.dispose();
     this.made.clear();
   }

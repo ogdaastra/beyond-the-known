@@ -94,6 +94,7 @@ export const suddenCues: ReadonlySet<AudioCueId> = new Set([
   ),
   ...['thunder_near', 'trap_bite', 'trap_scream', 'wave_over'].map(audioCueId),
   ...['brooder_lands', 'brooder_takes', 'bell_strand'].map(audioCueId),
+  ...['cable_parts', 'home_struck', 'home_lands'].map(audioCueId),
 ]);
 
 /** What somebody has to know every time, and not only the first time that they hear it. */

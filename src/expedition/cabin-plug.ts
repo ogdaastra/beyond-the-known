@@ -1,5 +1,5 @@
 import type { BufferGeometry } from 'three';
-import { halo, inCorner, paints, type Triple } from './cabin-bits';
+import { halo, inCorner, mug, paints, type Triple } from './cabin-bits';
 import { Forge } from './forge';
 import { Joiner, made, rounded, TAU, type Look } from './joinery';
 
@@ -231,6 +231,11 @@ export function bathPlug(): { cabin: BufferGeometry; glow: BufferGeometry } {
       { turn: out, sides: 20 },
     );
   });
+  // Somebody always leaves a mug on the ledge between them.
+  j.block({ ...cream, dim: 0.95 }, [0.13, 0.02, 0.24], {
+    ...{ at: [-0.275, 0.8, 0.02], edge: 0.008, steps: 2, cells: [1, 1, 3], bare: '-x' },
+  });
+  mug(j, { ...orange, tint: 0x3f6d7c, gloss: 0.7 }, { at: [-0.27, 0.81, 0.03], turn: [0, 0.9, 0] });
   // How deep it is out there, behind glass.
   j.turned(
     brass,

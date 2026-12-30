@@ -143,8 +143,28 @@ export function pull(j: Joiner, look: Look, wide: number, placing: Placing): voi
   );
 }
 
+/** A mug that stands on something, in the frame of the piece that it belongs to. */
+export interface Mug {
+  readonly look: Look;
+  readonly at: Triple;
+}
+let aside: Mug[] | null = null;
+/** Makes something without its mugs, and says where they would have stood. */
+export function withoutMugs<T>(make: () => T): { readonly made: T; readonly mugs: readonly Mug[] } {
+  const mugs: Mug[] = (aside = []);
+  try {
+    return { made: make(), mugs };
+  } finally {
+    aside = null;
+  }
+}
+
 /** A mug with something hot in it. */
 export function mug(j: Joiner, look: Look, placing: Placing): void {
+  if (aside) {
+    aside.push({ look, at: placing.at ?? [0, 0, 0] });
+    return;
+  }
   j.group(placing, () => {
     j.turned(
       look,

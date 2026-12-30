@@ -150,6 +150,8 @@ import { Unstuck } from './expedition/unstuck';
 import { Chimes } from './expedition/chimes';
 import { HabitatSystem } from './expedition/habitat-system';
 import { Shudder } from './expedition/shudder';
+import { sinkHomes } from './expedition/sinking';
+import type { SinkingSystem } from './expedition/sinking/sinking-system';
 import { HomeWalls } from './expedition/home-walls';
 import { roofsOf } from './expedition/home-panes';
 import { HomePage } from './expedition/home-page';
@@ -270,15 +272,7 @@ import { buildShelf } from './world/shelf';
 import { shelfLight } from './world/shelf/light';
 import { buildShutter } from './world/shelf/weir';
 import { controlsAt, mountBasin } from './world/basin';
-import {
-  BEAT,
-  cityWind,
-  cupPlaces,
-  fins,
-  mountCity,
-  roofFins,
-  updrafts,
-} from './world/city';
+import { BEAT, cityWind, cupPlaces, fins, mountCity, roofFins, updrafts } from './world/city';
 import { cityControls } from './city-controls';
 import { deepGrowth } from './deep-growth';
 import { favourAt } from './shallow-growth';
@@ -647,6 +641,8 @@ async function boot(launch: Launch | null): Promise<void> {
     : new IndexedPictures('beyond-the-known-photo-sounds');
   const photos = new Photos(pictures, photoSounds);
   let habitats: HabitatSystem | undefined;
+  /** A home on its way to the bottom of the sea, with them in it. */
+  let sinking: SinkingSystem | undefined;
   let tenants: Tenants | undefined;
   let elder: ElderLife | undefined;
   let builder: Builder | undefined;
@@ -1069,7 +1065,12 @@ async function boot(launch: Launch | null): Promise<void> {
     streamed && !orbitOnly
       ? {
           playOpening,
-          ...(unstuck && { unstuck: () => void (bell?.free() || unstuck.free()) }),
+          ...(unstuck && {
+            unstuck: () => {
+              // There is nothing to be stuck in, and the way down is over in a minute.
+              if (!sinking?.active && !bell?.free()) unstuck.free();
+            },
+          }),
           ...(mic && { mic }),
           ...(difficulty && { difficulty }),
           ...(launch && {
@@ -1603,6 +1604,39 @@ async function boot(launch: Launch | null): Promise<void> {
       share: () => settings.values.headMotion / 100,
       rouse: () => hands?.rouse(),
     }));
+    const shudder = new Shudder(house, roars, still);
+    const down = streamed;
+    const adrift =
+      down &&
+      (sinking = sinkHomes(uiRoot, kit, house, open, {
+        passage: {
+          feet: () => player.feet,
+          yaw: () => player.saveProvider().capture().yaw,
+          async load(at) {
+            player.setRelocating(true);
+            await down.prepareGround(at);
+            await down.settled();
+          },
+          place,
+          release: () => {
+            player.setRelocating(false);
+          },
+        },
+        ground: () => habitatGround(services),
+        survey: (at, metres) => down.peek(at, metres),
+        still,
+        share: () => settings.values.headMotion / 100,
+        sand: (hard) => {
+          shudder.hit(hard);
+        },
+        wake: (bunk) => {
+          if (lids) lids.startled = true;
+          return bed.begin(bunk, false);
+        },
+        moor: () => vehicles?.moor(),
+        finds: content.bundle,
+        found: (id) => discovery.isRecorded(discoveryId(id)),
+      }));
     const asks = content.bundle.creatures.find(({ habit }) => habit === 'asks_for_touch');
     const past = (memories = new Memories({
       free: () =>
@@ -2080,7 +2114,8 @@ async function boot(launch: Launch | null): Promise<void> {
       camp,
       chimes,
       habitats,
-      new Shudder(house, roars, still),
+      ...(adrift ? [adrift, adrift.picture, adrift.home] : []),
+      shudder,
       vehicles,
       ...kinds,
       chase,

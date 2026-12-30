@@ -31,6 +31,7 @@ import type { Swinging } from './chime-swing';
 import { lieOf, type Bed, type Bunk, type Nights } from './waking';
 import { Airlock } from './airlock';
 import type { Expedition } from './expedition';
+import type { Litter } from './sinking/litter';
 import { feltGlass, type OnGlass } from './felt-glass';
 import { legsOf } from './habitat-legs';
 import { ModelShop } from './habitat-models';
@@ -145,6 +146,10 @@ export interface Adrift {
   glow: Glow | null;
   /** Metres that it is drawn away from the place that it stands at. */
   readonly off: [number, number, number];
+  /** What slides about in it. */
+  readonly litter: Litter | null;
+  /** It has come to rest, and only its lamps are not what they were. */
+  rests: boolean;
 }
 /** Said by whatever they reach for in the meantime. */
 const HOLD_ON = 'Not while your home is moving.';
@@ -534,6 +539,11 @@ export class HabitatSystem implements GameSystem, AirPocket {
         );
         shown.view.root.visible = near < far;
         shown.view.from(near);
+        // Nobody was there to see who picked them up.
+        if (shown.view.litter && near > LIVELY && !this.adrift) {
+          shown.view.tidy();
+          this.redraw(home);
+        }
       }
     }
     this.keepDry(services);
@@ -556,17 +566,39 @@ export class HabitatSystem implements GameSystem, AirPocket {
 
   /** Begins or ends a journey. Its rooms are drawn by themselves for as long as that takes. */
   setAdrift(adrift: Adrift | null): void {
-    const { services } = this;
-    const homes = [this.adrift?.home, adrift?.home];
+    const { adrift: before, services } = this;
+    const { homes } = this.kit.habitats;
     this.adrift = adrift;
     if (!services) return;
-    for (const home of new Set(homes)) if (home && this.standing.has(home)) this.redraw(home);
+    for (const home of new Set([before?.home, adrift?.home])) {
+      const view = home && this.standing.get(home)?.view;
+      if (!view) continue;
+      if (homes.includes(home)) this.redraw(home);
+      // It has gone to another place by now, and what slides about in it went along.
+      else if (view.litter === adrift?.litter) view.litter = null;
+    }
+    this.interactions.relabel();
+  }
+  /** It is on its way just now. */
+  private moves(home: Home): boolean {
+    return this.adrift?.home === home && !this.adrift.rests;
+  }
+  /** It has come to rest: its legs are drawn again, and everything in it can be used. */
+  comeToRest(): void {
+    const { adrift } = this;
+    if (!adrift || adrift.rests) return;
+    adrift.rests = true;
+    adrift.off.fill(0);
+    this.redraw(adrift.home);
     this.interactions.relabel();
   }
   private redraw(home: Home): void {
     const { services } = this;
-    const part = this.adrift?.home === home ? 'rooms' : 'whole';
-    if (services) this.standing.get(home)?.view.rebuild(services.world, null, part);
+    const part = this.moves(home) ? 'rooms' : 'whole';
+    const view = this.standing.get(home)?.view;
+    if (!services || !view) return;
+    if (this.adrift?.home === home) view.litter = this.adrift?.litter ?? null;
+    view.rebuild(services.world, null, part);
   }
   /** What stays where it was when a home goes: its legs, its cables and its yard. */
   leavings(home: Home): HomeView | null {
@@ -724,7 +756,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     for (const id of [...locks.keys()])
       if (!home.pieces.some((piece) => piece.id === id)) locks.delete(id);
     this.hang(services, entry);
-    if (this.adrift?.home === home) this.redraw(home);
+    if (this.moves(home)) this.redraw(home);
     else entry.view.rebuild(services.world, without);
   }
 
@@ -735,13 +767,13 @@ export class HabitatSystem implements GameSystem, AirPocket {
       'use',
       undefined,
       () =>
-        this.adrift?.home !== home && this.lit(home) && !home.rationed
+        !this.moves(home) && this.lit(home) && !home.rationed
           ? { text: `Turn the lights ${home.dim ? 'up' : 'down'}` }
           : null,
       (spot) => view.switchBy(spot),
     );
     const work = bus.on('interaction:performed', ({ target }) => {
-      if (target !== lights || !this.lit(home) || home.rationed || this.adrift?.home === home)
+      if (target !== lights || !this.lit(home) || home.rationed || this.moves(home))
         return;
       home.dim = !home.dim;
       this.cue('lamp_click');
@@ -766,7 +798,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       'use',
       undefined,
       () =>
-        this.adrift?.home === home
+        this.moves(home)
           ? null
           : { text: `Turn vehicle charging ${piece.uncharged ? 'on' : 'off'}` },
       () => view.lever(piece, 'dock'),
@@ -799,7 +831,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
         !lock.water &&
         !lock.moving &&
         home.pieces.includes(piece) &&
-        this.adrift?.home !== home
+        !this.moves(home)
       );
     };
     const offer = this.interactions.register(
@@ -902,7 +934,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     let n = 0;
     for (const { home, glow } of this.standing.values()) {
       const [first] = this.kit.habitats.rooms(home);
-      if (!first || n >= HOME_LIMIT || this.adrift?.home === home) continue;
+      if (!first || n >= HOME_LIMIT || this.moves(home)) continue;
       const [x, y, z] = home.toWorld(
         first.x,
         first.y + this.kit.habitats.shape(first).top + 0.42,
@@ -953,7 +985,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const { home } = entry;
     const module = this.kit.habitats.module(piece.module);
     const { shape, name, grows } = module;
-    if (this.adrift?.home === home) return { text: HOLD_ON, blocked: true };
+    if (this.moves(home)) return { text: HOLD_ON, blocked: true };
     if (this.floods(piece)) return this.doorLabel(entry, piece);
     if (grows) {
       const grown = this.growth(home, piece);
@@ -994,7 +1026,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
   }
 
   private doorLabel(entry: Standing, piece: Piece): Label {
-    if (this.adrift?.home === entry.home) return { text: HOLD_ON, blocked: true };
+    if (this.moves(entry.home)) return { text: HOLD_ON, blocked: true };
     const lock = entry.locks.get(piece.id);
     if (!lock) return { text: 'Airlock' };
     if (lock.moving) return { text: 'Airlock working', blocked: true };
@@ -1030,7 +1062,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
       const piece = at.get(target)?.piece;
       if (!piece) continue;
       const { shape } = this.kit.habitats.module(piece.module);
-      if (shape !== 'fabricator' || this.soaked(entry, piece) || this.adrift?.home === home)
+      if (shape !== 'fabricator' || this.soaked(entry, piece) || this.moves(home))
         return null;
       return { bench: home, site: this.makerSite(home, piece) };
     }
@@ -1057,7 +1089,7 @@ export class HabitatSystem implements GameSystem, AirPocket {
     const module = kit.habitats.module(piece.module);
     const pose = kit.habitats.pose(home, piece);
     const at = home.toWorld(pose.x, pose.y + 1.1, pose.z);
-    if (this.adrift?.home === home) {
+    if (this.moves(home)) {
       this.refuse(HOLD_ON);
       this.cue('denied');
       return;

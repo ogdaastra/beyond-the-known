@@ -1300,7 +1300,8 @@ export class Habitats {
     return this.homes.map((home) => this.save(home));
   }
   save(home: Home): HomeSave {
-    const { id, origin, heading, power, storage, pieces, title, sleeps, dim, settled, stood } = home;
+    const { id, origin, heading, power, storage, pieces, title, sleeps, dim, settled, stood } =
+      home;
     return {
       id,
       origin: [...origin],

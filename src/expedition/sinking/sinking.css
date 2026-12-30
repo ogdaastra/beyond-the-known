@@ -1,0 +1,13 @@
+/* Nothing at all can be seen while a home is between two places, or lands. */
+.sinking-veil {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 2.2s ease-in-out;
+}
+.sinking-veil[data-shut] {
+  opacity: 1;
+  transition-duration: 0.12s;
+}

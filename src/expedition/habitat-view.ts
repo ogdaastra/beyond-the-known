@@ -25,6 +25,7 @@ import type { Airlock } from './airlock';
 import type { Charging } from './charger-model';
 import { sprout } from './cabin-fittings';
 import { finish } from './cabin-skin';
+import type { Litter } from './sinking/litter';
 import { Forge } from './forge';
 import { fish, sprouts, tankWater } from './habitat-fittings';
 import {
@@ -240,6 +241,8 @@ export class HomeView {
   private plants: InstancedMesh | null = null;
   private shoal: InstancedMesh | null = null;
   private beams: Mesh | null = null;
+  /** Every mug in it, once they no longer stand where they were put. */
+  litter: Litter | null = null;
   private readonly pools = new Map<number, Mesh>();
   private locks: readonly Piece[] = [];
   private baths: readonly Piece[] = [];
@@ -383,7 +386,7 @@ export class HomeView {
   /** `without` is still being put together, and is drawn by the builder until it is done. */
   rebuild(ground: LitGround, without: number | null = null, part: Share = 'whole'): void {
     this.clear();
-    const { home, habitats, shop, paint } = this;
+    const { home, habitats, shop, paint, litter } = this;
     const all = home.pieces.filter(({ id }) => id !== without);
     const outside = (piece: Piece) => habitats.shape(piece).socket === 'yard';
     const pieces =
@@ -413,7 +416,7 @@ export class HomeView {
         else coats.push(0, 0, 0, 0);
     };
     const add = (shape: string, matrix: Matrix4, piece: Piece) => {
-      const parts = shop.get(shape);
+      const parts = litter ? shop.without(shape).made : shop.get(shape);
       // A plate over an opening is the last to go.
       coat(parts.hull, piece, shape.startsWith('cover') ? WHOLE / 2 : 0);
       turn.getNormalMatrix(matrix);
@@ -511,6 +514,10 @@ export class HomeView {
     this.pieces = pieces;
     this.figures.rebuild(pieces);
     this.dressing.rebuild(pieces);
+    if (litter) {
+      litter.paint(this.fine);
+      this.root.add(litter.root);
+    }
     this.render.add(this.root, 'world');
   }
 
@@ -1018,7 +1025,14 @@ export class HomeView {
     }
   }
 
+  /** Somebody has put them all back. */
+  tidy(): void {
+    this.litter?.dispose();
+    this.litter = null;
+  }
+
   dispose(): void {
+    this.tidy();
     this.rest();
     this.clear();
     this.cabin.dispose();
