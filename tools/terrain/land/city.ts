@@ -176,8 +176,6 @@ const scraped: readonly (readonly [x: number, level: number, z: number, r: numbe
   [315.2, ROOF, 198, 1.5],
   [226.8, ROOF, 178, 1.5],
   [345.6, 92.1, 63.2, 1.8],
-  [331.2, 84, 70, 1.9],
-  [330.2, 84, 72.4, 1.6],
 ];
 
 /** The corners of a stair, with a few more where it turns. */
