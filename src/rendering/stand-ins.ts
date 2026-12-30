@@ -167,12 +167,24 @@ interface Cast {
 
 /** Longest wait for the driver, in milliseconds. Whatever is not there by then is never used. */
 const PATIENCE = 8_000;
+/** The same for what matters least. Animals are many kinds, and small in most pictures. */
+const LEAST = 5_000;
 /** Programs that the driver is given at once. What it has once begun it finishes, even during play. */
 const AT_ONCE = 24;
 /** Shaders that the speed test has built while the game goes on. */
 const FRESH = 3;
 /** The same for the speed test, where nobody plays meanwhile. */
 const LONGEST = 40_000;
+
+/**
+ * How soon a shader gets its short ones. There may not be time for all of them. Land, plants, stones
+ * and finds fill the picture, and there are few kinds of them. Every animal has a shader of its own,
+ * and those are the longest of all, so length alone says nothing.
+ */
+export function turnOf(fragment: string): number {
+  if (fragment.includes('skinPoint')) return 2;
+  return fragment.includes('#define LAMBERT') ? 0 : 1;
+}
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** The longest of the next so many frames, in milliseconds, and of all until something is over. */
@@ -365,13 +377,19 @@ export function createStandIns(renderer: WebGLRenderer) {
           casts.set(general, all[0]?.cast ?? null);
           return all;
         })
-        // The dearest last, which is where they are taken from, in case there is no time for all.
-        .sort((a, b) => a.fragment.length - b.fragment.length);
+        .map((one) => ({ ...one, turn: turnOf(one.fragment) }))
+        // The dearest of each turn first. They are taken from the end.
+        .sort((a, b) => b.turn - a.turn || a.fragment.length - b.fragment.length);
       const any = next.length;
       while ((next.length || waiting.size) && performance.now() < until && !gl.isContextLost()) {
         while (waiting.size < AT_ONCE) {
-          const one = next.pop();
+          const one = next.at(-1);
           if (!one) break;
+          if (one.turn === 2 && performance.now() > began + LEAST) {
+            next.length = 0;
+            break;
+          }
+          next.pop();
           const { cast, place, rests, fragment } = one;
           const raw = link(cast.general, fragment);
           if (!raw) continue;
