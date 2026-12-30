@@ -15,7 +15,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { WAITS } from '../contracts';
-import type { FirstDraws } from './first-draws';
+import { joined, type FirstDraws } from './first-draws';
 import { picture } from './sea-view';
 
 /** Milliseconds between two looks at what the driver has built by now. */
@@ -153,6 +153,8 @@ export function showAll(renderer: WebGLRenderer, scene: Scene, camera: Camera): 
         object.autoUpdate = autoUpdate;
       });
     }
+    const leave = joined(object);
+    if (leave) undo.push(leave);
     // A light that is off has to stay off, or everything would be built for one more of them.
     if (visible && !frustumCulled) return;
     if (!('isLight' in object)) object.visible = true;

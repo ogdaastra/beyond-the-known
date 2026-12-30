@@ -47,6 +47,10 @@ it('trims whole invisible rows per camera, preserving edges, transforms and orig
   expect(draw()).toEqual({ start: 27 * 384, count: 10 * 384 });
   mesh.position.x = 100;
   expect(draw().count).toBe(0);
+  // Whoever has it drawn out of view wants its shader used, and a little of it does that.
+  mesh.frustumCulled = false;
+  expect(draw()).toEqual({ start: 0, count: 384 });
+  mesh.frustumCulled = true;
   expect(geometry.index?.array).toEqual(original);
   terrain.remove(mesh);
   expect(base.remove).toHaveBeenCalledWith(mesh);

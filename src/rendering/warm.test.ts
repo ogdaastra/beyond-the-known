@@ -2,6 +2,7 @@ import {
   BoxGeometry,
   DataTexture,
   DirectionalLight,
+  InstancedBufferGeometry,
   InstancedMesh,
   LOD,
   Mesh,
@@ -76,6 +77,25 @@ it('draws what is hidden, far or behind once, off the screen, and leaves the sce
   expect([hidden, near, far].every((mesh) => mesh.frustumCulled)).toBe(true);
   expect(lod.autoUpdate).toBe(true);
   expect(gl.getRenderTarget()).toBeNull();
+});
+
+it('has one of a crowd drawn where nobody is yet', async () => {
+  const { renderer, gl } = setup();
+  const scene = new Scene();
+  const herd = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 5);
+  herd.count = 0;
+  const sparks = new Mesh(new InstancedBufferGeometry(), new MeshBasicMaterial());
+  sparks.geometry.instanceCount = 0;
+  const some = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 3);
+  scene.add(herd, sparks, some);
+  const counts = () => [herd.count, sparks.geometry.instanceCount, some.count];
+  let seen: number[] = [];
+  renderer.render.mockImplementation(() => {
+    seen = counts();
+  });
+  await warmScene(gl, scene, new PerspectiveCamera());
+  expect(seen).toEqual([1, 1, 3]);
+  expect(counts()).toEqual([0, 0, 3]);
 });
 
 it('has something else done while the driver builds, and draws only then', async () => {

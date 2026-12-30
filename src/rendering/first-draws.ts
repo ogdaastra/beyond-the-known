@@ -1,5 +1,7 @@
 import {
+  InstancedBufferGeometry,
   InstancedMesh,
+  type Mesh,
   Scene,
   type BufferGeometry,
   type Camera,
@@ -23,6 +25,47 @@ const programsOf = ({ properties }: WebGLRenderer, { material }: Drawn) =>
   [material]
     .flat()
     .map((each) => (properties.get(each) as { currentProgram?: Program }).currentProgram);
+
+/**
+ * Nobody of a crowd may be there yet, but its shader is needed all the same. This has one of them
+ * join, and returns what sends it away again.
+ */
+export function joined(part: Object3D): (() => void) | undefined {
+  if (part instanceof InstancedMesh) {
+    if (part.count || !part.instanceMatrix.count) return undefined;
+    part.count = 1;
+    return () => {
+      part.count = 0;
+    };
+  }
+  const { geometry } = part as Partial<Mesh>;
+  if (!(geometry instanceof InstancedBufferGeometry) || geometry.instanceCount) return undefined;
+  geometry.instanceCount = 1;
+  return () => {
+    geometry.instanceCount = 0;
+  };
+}
+
+/** One of each kind of thing in a scene whose shader is none of those, or that has none yet. */
+export function strangers(
+  renderer: WebGLRenderer,
+  scene: Object3D,
+  known: ReadonlySet<unknown>,
+): Object3D[] {
+  const met = new Set<unknown>();
+  const found: Object3D[] = [];
+  scene.traverse((part) => {
+    if (!isDrawn(part)) return;
+    const fresh = [part.material].flat().filter((material, i) => {
+      const program = programsOf(renderer, part)[i];
+      if (program ? known.has(program) || met.has(program) : met.has(material)) return false;
+      met.add(program ?? material);
+      return true;
+    });
+    if (fresh.length) found.push(part);
+  });
+  return found;
+}
 
 /**
  * Draws a few things of a scene by themselves where nobody sees it, with the lights and the air of
@@ -52,13 +95,8 @@ export function createSolo(renderer: WebGLRenderer, scene: Scene, camera: Camera
           Object.assign(part, { visible, frustumCulled, children });
           part.layers.mask = mask;
         });
-        // Nobody of a crowd is there yet, but its shader is needed all the same.
-        if (part instanceof InstancedMesh && !part.count && part.instanceMatrix.count) {
-          part.count = 1;
-          undo.push(() => {
-            part.count = 0;
-          });
-        }
+        const leave = joined(part);
+        if (leave) undo.push(leave);
       }
       alone.fog = scene.fog;
       alone.environment = scene.environment;
