@@ -525,7 +525,8 @@ export class HabitatSystem implements GameSystem, AirPocket {
       const entry = this.standing.get(home);
       const ready = services.world.heightAt(x, z) !== null;
       if (ready && !entry) this.raise(services, home);
-      else if (!ready && entry) this.lift(entry);
+      // The land under one that is on its way goes before it does, and it stays dry until then.
+      else if (!ready && entry && !this.moves(home)) this.lift(entry);
       const shown = this.standing.get(home);
       if (shown) {
         const far = VIEW[services.render.quality.preset];

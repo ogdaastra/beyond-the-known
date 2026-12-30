@@ -3174,6 +3174,7 @@ async function boot(launch: Launch | null): Promise<void> {
         ...(kit?.habitats.berths() ?? []).map(({ at }) => ({ position: at, size: HULL.wide })),
         ...(vessels?.lying() ?? []),
         ...(elder?.covers ?? []),
+        ...(sinking?.swept() ?? []),
       ],
       still,
       under: () => {
@@ -3200,7 +3201,10 @@ async function boot(launch: Launch | null): Promise<void> {
       ],
     });
     plants = watched && new PlantScan(scenery, { watch: watched });
-    if (kit && habitats) systems.push(new Reefs(kit.habitats, habitats.shop, scenery, tenants));
+    if (kit && habitats)
+      systems.push(
+        new Reefs(kit.habitats, habitats.shop, scenery, tenants, (home) => !!sinking?.loose(home)),
+      );
     if (elder) systems.push(new GiantsReef(elder, scenery, tenants ?? null));
     systems.push(
       scenery,

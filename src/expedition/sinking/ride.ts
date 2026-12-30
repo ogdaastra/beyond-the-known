@@ -69,6 +69,8 @@ const FREE = 7.1;
 /** How long it takes to come loose, and from when on the sea is black. */
 export const CAST = 17;
 const [DARKENS, BLACK] = [10.8, 15.2];
+/** From when on nothing holds it, and from when on it is far from the plants round its feet. */
+export const [LOOSE, CLEAR] = [CABLES[2] + 0.08, BLACK] as const;
 
 /** The cables part one by one, the home comes off the bottom and goes over the edge into the dark. */
 export function casting(seed: number, rises: boolean): Leg {
@@ -112,7 +114,8 @@ export function casting(seed: number, rises: boolean): Leg {
       into.y = rises
         ? 0.16 * free ** 2.2
         : 1.7 * ramp(time, FREE, FREE + 3.2) - 0.07 * max(0, free - 3.4) ** 2;
-      const drift = 0.11 * free ** 2;
+      // The weed outside must not come through the walls while there is light to see it by.
+      const drift = 0.7 * ramp(time, FREE + 1, 14) + 0.9 * max(0, time - BLACK) ** 2;
       into.x = cos(way) * drift;
       into.z = sin(way) * drift;
       into.roll =
@@ -125,7 +128,7 @@ export function casting(seed: number, rises: boolean): Leg {
         (0.55 * tugs * (1 - loose) +
           loose * 5.4 * sin(free * 0.41 + 0.2) +
           0.6 * shake * sin(time * 29 + 1));
-      into.yaw = lean * 0.5 * DEGREE * free ** 1.6;
+      into.yaw = lean * DEGREE * (5 * ramp(time, FREE, 15) + 7 * max(0, time - BLACK) ** 2);
       into.y += 0.018 * shake * sin(time * 41);
       return into;
     },

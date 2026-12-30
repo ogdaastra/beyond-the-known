@@ -17,11 +17,13 @@ import type { Landing } from './landing';
 import { Litter } from './litter';
 import {
   casting,
+  CLEAR,
   CLEARS,
   falling,
   HIGHEST,
   LAMPS,
   level,
+  LOOSE,
   OUT_COLD,
   ramp,
   type Leg,
@@ -41,6 +43,8 @@ const COMES_HOME = 11;
 const LETS_DOWN = 4;
 /** Room between the roof of a home and the waves, or the rock over it. */
 const HEADROOM = 4;
+/** Metres from the middle of a room to where no plant comes through its walls as it sways. */
+const ROOMY = 8;
 /** Seconds between two looks at what has to go along. */
 const LOOKS = 0.5;
 /** From the feet to the eyes of somebody on their back, and of somebody who sits, in metres. */
@@ -137,6 +141,25 @@ export class SinkingSystem implements GameSystem {
   /** From the moment that the cables go until they are on their feet at the bottom. */
   get active(): boolean {
     return !!this.journey && this.journey.stage !== 'comes round';
+  }
+
+  /** Nothing holds this home any more, and nothing that grows on it or round it is there. */
+  loose(home: Home): boolean {
+    const { journey } = this;
+    if (!journey || journey.adrift.home !== home || journey.adrift.rests) return false;
+    return journey.stage !== 'casts' || journey.time > LOOSE;
+  }
+  /** Where nothing may grow, because all of a home comes through there. */
+  swept(): { readonly position: Vec3; readonly size: number }[] {
+    const { journey } = this;
+    if (!journey || journey.adrift.rests) return [];
+    if (journey.stage === 'casts' && journey.time < CLEAR) return [];
+    const { origin, pieces } = journey.adrift.home;
+    const { habitats } = this.kit;
+    const far = pieces.map((piece) =>
+      habitats.shape(piece).inside ? hypot(piece.x, piece.z) + ROOMY : 0,
+    );
+    return [{ position: origin, size: max(ROOMY, ...far) }];
   }
 
   /** Why nothing can happen just now, or null. */
@@ -305,8 +328,12 @@ export class SinkingSystem implements GameSystem {
     journey.settles = found.aim.to === 'back';
     journey.adrift = { ...adrift, home: done.home, off: [0, 0, 0] };
     house.setAdrift(journey.adrift);
-    company.passage.place(done.rider.feet, done.rider.yaw);
+    // Their eyes go along at once, and the rooms are there before they are. A single frame of them in
+    // the open sea would have put their mask on.
+    const [x, y, z] = done.rider.feet;
+    services.render.camera.position.add(this.shift.set(x - feet[0], y - feet[1], z - feet[2]));
     house.arrive(done.rider.feet);
+    company.passage.place(done.rider.feet, done.rider.yaw);
     company.moor();
     const { saved } = found.landing;
     const top = max(
