@@ -540,6 +540,57 @@ export const animalRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<Audio
     vary: 0.06,
     wet: true,
   }),
+  // One that hatched from an egg, and what it says as it grows.
+  ...spoken('piggy_chirp', 'A tiny trumpet, right by your ear.', {
+    ...{ takes: takes('animals/piggy-chirp', 3), gain: 0.16, carry: 5, vary: 0.05, wet: true },
+  }),
+  ...spoken('piggy_ask', 'It wants something. You are supposed to know what.', {
+    ...{ takes: takes('animals/piggy-ask', 3), gain: 0.18, carry: 6, vary: 0.05, wet: true },
+  }),
+  ...spoken('piggy_glad', 'Two short toots, one higher than the other.', {
+    ...{ takes: takes('animals/piggy-glad', 2), gain: 0.2, carry: 8, vary: 0.05, wet: true },
+  }),
+  ...spoken('piggy_call', 'A bright call through the water. That one is for you.', {
+    ...{ takes: takes('animals/piggy-call', 2), gain: 0.28, carry: 22, vary: 0.04, wet: true },
+  }),
+  ...spoken('piggy_sad', 'A small falling note.', {
+    ...{ takes: takes('animals/piggy-sad', 2), gain: 0.17, carry: 8, vary: 0.04, wet: true },
+  }),
+  ...spoken('piggy_start', 'A squeak, and it is behind you.', {
+    ...{ takes: takes('animals/piggy-start', 2), gain: 0.2, carry: 7, vary: 0.05, wet: true },
+  }),
+  ...spoken('piggy_purr', 'It hums under your glove.', {
+    ...{ takes: takes('animals/piggy-purr', 2), gain: 0.5, carry: 3, vary: 0.03, wet: true },
+  }),
+  ...spoken('piggy_sleep', 'It hums in its sleep.', {
+    ...{ takes: takes('animals/piggy-purr', 2), gain: 0.22, carry: 2.4, vary: 0.03, wet: true },
+  }),
+  ...spoken('piggy_munch', 'It eats with its mouth open.', {
+    ...{ takes: takes('animals/thatch-crop', 2), gain: 0.2, carry: 4, vary: 0.08, wet: true },
+  }),
+  cue('piggy_leaps', {
+    ...{ takes: takes('world/sea-burst', 1), gain: 0.36, carry: 16, vary: 0.05, speed: 1.1 },
+    caption: 'You burst out of the water.',
+  }),
+  cue('piggy_lands', {
+    ...{ takes: takes('world/sea-slap', 2), gain: 0.32, carry: 16, vary: 0.06, wet: true },
+    caption: 'A great deal of belly hits the water.',
+  }),
+  ...spoken('piggy_far', 'Horns, a long way out. Something here looks up.', {
+    ...{ takes: takes('animals/piggy-far', 2), gain: 0.4, carry: 46, vary: 0.04, wet: true },
+    late: true,
+  }),
+  ...spoken('egg_beat', 'Something beats, small and quick.', {
+    ...{ takes: takes('animals/egg-beat', 2), gain: 0.34, carry: 7, vary: 0.03, wet: true },
+  }),
+  ...spoken('egg_knock', 'Something knocks. From the inside.', {
+    ...{ takes: takes('animals/egg-knock', 3), gain: 0.22, carry: 8, vary: 0.07, wet: true },
+  }),
+  cue('egg_crack', {
+    ...{ takes: takes('animals/egg-crack', 4), gain: 0.16, carry: 4, vary: 0.08, wet: true },
+    caption: 'The shell cracks.',
+  }),
+  cue('egg_shards', { takes: takes('animals/egg-shards', 3), gain: 0.12, vary: 0.1, wet: true }),
   ...spoken('manta_low', 'A long, low note in the hull.', {
     takes: takes('animals/manta-low', 3),
     gain: 0.16,

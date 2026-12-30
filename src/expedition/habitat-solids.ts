@@ -288,6 +288,11 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
   lamp: () => [{ ...box([0, 0.84, 0], [0.13, 0.84, 0.13]), target: true }],
   hearth: () => [{ ...box([0, 0.48, 0], [0.38, 0.48, 0.38]), target: true }],
   pot: () => [{ ...box([0, 0.4, 0], [0.2, 0.4, 0.2]), target: true }],
+  // Whatever stands in it can be aimed at as well.
+  nest: () => [
+    { ...box([0, 0.4, 0], [0.26, 0.4, 0.26]), target: true },
+    { ...box([0, 0.9, 0], [0.14, 0.12, 0.14]), target: true },
+  ],
   tape: () => [{ ...box([0, 0.32, 0], [0.24, 0.32, 0.5]), target: true }],
   // Thin enough to walk over, and enough to aim at when it has to go.
   rug: () => [box([0, 0.004, 0], [0.93, 0.006, 0.6])],

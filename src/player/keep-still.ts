@@ -45,7 +45,6 @@ interface Services {
  * matters more sets them free at once, and nothing holds them once the animal has gone.
  */
 export class KeepStill implements GameSystem {
-  readonly id = 'keep-still';
   /** Before the player moves. */
   readonly order = SYSTEM_ORDER.player - 1;
   private held = 0;
@@ -64,6 +63,9 @@ export class KeepStill implements GameSystem {
     /** Take the hand away. */
     private readonly letGo: () => void,
     private readonly menu: () => boolean = () => !!document.querySelector(MENU),
+    /** Seconds after which nobody is kept still any longer, whatever they have their hands on. */
+    private readonly most = PETTING.over + 1,
+    readonly id = 'keep-still',
   ) {}
 
   /** How still they are held, from 0 to 1. */
@@ -116,7 +118,7 @@ export class KeepStill implements GameSystem {
     return (
       this.pushed > (this.rested ? MEANT : HELD_ON) ||
       (this.since > TWICE && input.wasPressed('interact')) ||
-      this.since > PETTING.over + 1 ||
+      this.since > this.most ||
       this.menu()
     );
   }

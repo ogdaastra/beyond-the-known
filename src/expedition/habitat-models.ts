@@ -4,6 +4,7 @@ import type { ModuleDefinition } from '../contracts';
 import { Forge, type Lamp, type Paint, type Station } from './forge';
 import { armour } from './habitat-armour';
 import { fittings } from './habitat-fittings';
+import { warmNest } from './cabin-nest';
 import { armchair, chartTable, floorLamp, hearth, pot, rug, tapePlayer } from './cabin-pieces';
 import { holoTable, lab } from './cabin-benches';
 import { galley, garden } from './cabin-kitchen';
@@ -955,6 +956,7 @@ const makers: Readonly<Record<string, () => Parts>> = {
   lamp: floorLamp,
   hearth,
   pot,
+  nest: warmNest,
   tape: tapePlayer,
   rug,
   ...fittings,

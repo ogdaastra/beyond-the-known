@@ -37,6 +37,7 @@ import { searcherLaid, searcherLook } from './searcher-body';
 import { escortLook } from './escort-body';
 import { fretLook } from './fret-body';
 import { mimicLook } from './mimic-body';
+import { piggybackLook } from './piggyback-body';
 import type { Look } from './herd';
 import { looks } from './land-bodies';
 import { skins } from './living-sea';
@@ -87,6 +88,7 @@ const allLooks: Readonly<Record<string, Look>> = {
   ...skins,
   calls_round: greatLook,
   keeps_behind: heelerLook,
+  carries_its_young: piggybackLook,
   does_impressions: mimicLook,
   rides_along: escortLook,
   touches_glass: fretLook,
@@ -177,6 +179,15 @@ const poses: Readonly<Record<string, Pose>> = {
       extra: {
         mien: [now(t, 1.3) ** 4, 0.5 + 0.4 * sin(t * 0.7), 0],
         face: [0.35 * sin(t * 0.5), 0, 0.2 * sin(t * 0.8)],
+      },
+    }),
+  },
+  carries_its_young: {
+    manner: (t) => ({
+      live: [t * 1.7, 0.6, 1],
+      extra: {
+        mien: [now(t, 1.3) ** 4, 0.4 + 0.5 * sin(t * 0.7), 0.4],
+        face: [0.3 * sin(t * 0.5), 0.05, 0.15 * sin(t * 0.8)],
       },
     }),
   },

@@ -255,6 +255,30 @@ export const loose: Models = {
         );
     },
   ],
+  itm_brood_egg: [
+    0.37,
+    (s) => {
+      const half = (y: number) => 3.9 * sqrt(1 - (y / 5) ** 2) * (1 - 0.05 * y * 0.2);
+      const outline = Array.from({ length: 33 }, (_, i): Pair => {
+        const y = -5 * cos((i / 32) * PI);
+        return [Math.max(0, half(y)), y + 5];
+      });
+      s.lathe(paint(0xe6d6c4, 0.5), outline, undefined, undefined, 40);
+      // Freckles, most of them round the blunt end.
+      for (let i = 0; i < 90; i++) {
+        const a = s.chance(0, TAU);
+        const y = -4.4 + 8.6 * s.chance() ** 0.6;
+        const [r, wide] = [half(y) - 0.02, s.chance(0.08, 0.32)];
+        const slope = (half(y - 0.05) - half(y + 0.05)) / 0.1;
+        s.ball(
+          paint(i % 4 ? 0x7f6b8e : 0xa98fa4, 0.55),
+          [wide, 0.05, wide * s.chance(0.6, 1)],
+          [cos(a) * r, y + 5, -sin(a) * r],
+          [0, a, Math.atan(slope) - HALF],
+        );
+      }
+    },
+  ],
   itm_wick_light: [
     0.13,
     (s) => {

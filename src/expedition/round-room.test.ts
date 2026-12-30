@@ -4,6 +4,7 @@ import { holoTable, lab } from './cabin-benches';
 import * as fittings from './cabin-fittings';
 import { galley, garden, greens } from './cabin-kitchen';
 import { charger, fabricator } from './cabin-machines';
+import { warmNest } from './cabin-nest';
 import * as pieces from './cabin-pieces';
 import { doorLeaf } from './cabin-door';
 import { ModelShop } from './habitat-models';
@@ -30,7 +31,16 @@ const { armchair, chartTable, floorLamp, hearth, pot, rug, tapePlayer } = pieces
 const furniture = {
   ...{ bunk, locker, shelf, planter, battery, cradle, tank, vitrine },
   ...{ galley, garden, lab, holo: holoTable, fabricator, charger },
-  ...{ armchair, chart: chartTable, lamp: floorLamp, hearth, pot, rug, tape: tapePlayer },
+  ...{
+    armchair,
+    chart: chartTable,
+    lamp: floorLamp,
+    hearth,
+    pot,
+    rug,
+    tape: tapePlayer,
+    nest: warmNest,
+  },
 };
 const { lampShade, houseplant, blossom, weave } = pieces;
 const loose = { lampShade, houseplant, blossom, weave, greens, sprout: fittings.sprout };

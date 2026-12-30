@@ -41,7 +41,8 @@ export type SaveSectionKey =
   | 'close_calls'
   | 'bell'
   | 'standing_sea'
-  | 'worn_ground';
+  | 'worn_ground'
+  | 'raising';
 
 export interface SaveSection {
   readonly version: number;

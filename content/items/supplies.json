@@ -172,5 +172,15 @@
     "use": {
       "lure": "hum"
     }
+  },
+  {
+    "schemaVersion": 1,
+    "id": "itm_brood_egg",
+    "name": "Freckled egg",
+    "category": "supply",
+    "description": "As big as a loaf, and something in it knocks. Nothing hatches in a cold pack. It needs a warm nest in a home with power.",
+    "stack": 1,
+    "icon": "brood_egg",
+    "tint": "#e6d6c4"
   }
 ]

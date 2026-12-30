@@ -1095,6 +1095,24 @@
   },
   {
     "schemaVersion": 1,
+    "id": "hab_nest",
+    "name": "Warm nest",
+    "description": "A padded bowl over a small coil. As warm as a pair of hands, for as long as there is power.",
+    "group": "fittings",
+    "shape": "nest",
+    "icon": "nest",
+    "tint": "#e9b98a",
+    "ingredients": [
+      { "item": "itm_ribbon_weed", "count": 3 },
+      { "item": "itm_shell_chalk", "count": 2 },
+      { "item": "itm_copper_wire", "count": 1 }
+    ],
+    "unlock": "materials",
+    "power": -0.003,
+    "comfort": 2
+  },
+  {
+    "schemaVersion": 1,
     "id": "hab_tape",
     "name": "Tape player",
     "description": "Five tapes from the crew room, and the only machine for a long way that still plays them. Somebody made them from records that were very old even then. It plays your own music too.",

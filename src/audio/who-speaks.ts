@@ -143,6 +143,7 @@ export const smallCues = both(
   ...['sea_grunts', 'sea_toll', 'sea_pipes', 'sea_cracks', 'sea_drops'],
   'clearer_tug',
   ...['burble_warble', 'burble_ask', 'burble_glad', 'burble_peep'],
+  ...['piggy_chirp', 'piggy_ask', 'piggy_glad', 'piggy_call', 'piggy_sad', 'egg_beat', 'egg_knock'],
   ...['trudge_go', 'trudge_steps', 'hangfire_back'],
   ...['cave_drop', 'stones_run', 'leaves_stir'],
   ...['burble_call', 'burble_shy', 'tagalong_call', 'drover_answer', 'wick_answer'],
@@ -159,7 +160,7 @@ export const looseCues = both(
   ...['whistle_back', 'whistle_back_low'],
   ...songCues,
   // Whoever calls is never seen.
-  'elder_calls',
+  ...['elder_calls', 'piggy_far'],
 );
 
 /** What comes out of a mouth, and sounds of whoever it belongs to. Feet and fins have no throat. */
@@ -168,6 +169,8 @@ export const throatCues: ReadonlySet<AudioCueId> = new Set([
   ...both(
     ...['burble_warble', 'burble_ask', 'burble_purr', 'burble_glad', 'burble_doze', 'burble_start'],
     ...['burble_peep', 'burble_call', 'burble_shy', 'tagalong_hello', 'tagalong_call'],
+    ...['piggy_chirp', 'piggy_ask', 'piggy_glad', 'piggy_call', 'piggy_sad', 'piggy_start'],
+    ...['piggy_purr', 'piggy_sleep', 'piggy_far'],
     ...['wick_trill', 'wick_answer', 'wick_flash', 'drover_call', 'drover_answer', 'sidler_ask'],
     ...['hangback_low', 'hangback_huff', 'thatch_close', 'thatch_answer', 'trudge_go'],
     ...['stoop_far', 'stoop_warn', 'cleft_warn', 'giant_far', 'giant_near', 'hoop_call'],
@@ -179,7 +182,7 @@ export const throatCues: ReadonlySet<AudioCueId> = new Set([
 /** What a small one says to somebody it would like to know. It has a way of its own to say it. */
 export const greetingCues = both(
   ...['burble_warble', 'burble_call', 'burble_glad', 'tagalong_hello', 'tagalong_call'],
-  ...['sidler_ask', 'wick_trill', 'wick_answer'],
+  ...['sidler_ask', 'wick_trill', 'wick_answer', 'piggy_chirp', 'piggy_call', 'piggy_glad'],
 );
 /** The same, for a question. Whatever is said last goes up. */
-export const askingCues = both('burble_ask');
+export const askingCues = both('burble_ask', 'piggy_ask');

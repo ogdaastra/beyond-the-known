@@ -1096,4 +1096,154 @@ const settled: readonly Blend[] = [
   },
 ];
 
-export const smallVoices: readonly Blend[] = [...swimmers, ...walkers, ...slopes, ...settled];
+/**
+ * One that hatches from an egg and grows up. A small elephant's trumpet, hurried, and a young dog that
+ * wants something, so that it is a voice nobody has heard, and yet knows what is meant.
+ */
+const raised: readonly Blend[] = [
+  {
+    name: 'piggy-chirp',
+    water: close,
+    takes: [
+      [
+        zoo.trumpet([0.48, 0.74], { speed: [1.5, 1.9], below: 5200, fade: [0.02, 0.1] }),
+        zoo.whimper([2.11, 2.29], { after: 0.02, speed: 1.2, below: 4000, level: 0.4 }),
+      ],
+      [
+        zoo.trumpet([9.7, 9.98], { speed: [1.35, 1.7], below: 5200, fade: [0.03, 0.12] }),
+        zoo.whimper([1.27, 1.39], { after: 0.03, speed: 1.1, below: 4000, level: 0.4 }),
+      ],
+      [zoo.whimper([7.85, 8.03], { speed: [1.2, 1.7], below: 4200, fade: [0.02, 0.08] })],
+    ],
+  },
+  {
+    name: 'piggy-ask',
+    water: close,
+    takes: [
+      [
+        zoo.whimper([6.92, 7.31], { speed: [0.9, 1.6], below: 4200, fade: [0.05, 0.08] }),
+        zoo.trumpet([1.9, 2.3], {
+          ...{ after: 0.1, speed: [1.2, 1.9], below: 4200, level: 0.35, fade: [0.08, 0.1] },
+        }),
+      ],
+      [zoo.whimper([4.05, 4.42], { speed: [0.85, 1.55], below: 4200, fade: [0.05, 0.08] })],
+      [zoo.whimper([3.61, 3.92], { speed: [0.85, 1.6], below: 4200, fade: [0.05, 0.08] })],
+    ],
+  },
+  {
+    // Twice, the second time because the first was so good.
+    name: 'piggy-glad',
+    water: close,
+    takes: [
+      [
+        zoo.trumpet([0.48, 0.75], { speed: [1.35, 1.6], below: 5600, fade: [0.02, 0.08] }),
+        zoo.trumpet([1.0, 1.5], {
+          ...{ after: 0.27, speed: [1.55, 2.05], below: 5600, fade: [0.03, 0.12] },
+        }),
+      ],
+      [
+        zoo.trumpet([12.68, 12.98], { speed: [1.4, 1.6], below: 5600, fade: [0.02, 0.08] }),
+        zoo.trumpet([9.7, 10.2], {
+          ...{ after: 0.26, speed: [1.5, 2.0], below: 5600, fade: [0.03, 0.12] },
+        }),
+      ],
+    ],
+  },
+  {
+    name: 'piggy-call',
+    water: open,
+    takes: [
+      [zoo.trumpet([0.76, 2.1], { speed: [0.95, 1.25], below: 4800, fade: [0.06, 0.4] })],
+      [zoo.trumpet([16.9, 18.0], { speed: [0.95, 1.2], below: 4800, fade: [0.06, 0.35] })],
+    ],
+  },
+  {
+    // It goes down, and gets no answer.
+    name: 'piggy-sad',
+    water: close,
+    takes: [
+      [zoo.whimper([11.45, 11.94], { speed: [1.0, 0.72], below: 3600, fade: [0.08, 0.2] })],
+      [zoo.whimper([2.41, 2.91], { speed: [0.98, 0.7], below: 3600, fade: [0.08, 0.2] })],
+    ],
+  },
+  {
+    name: 'piggy-start',
+    water: close,
+    takes: [
+      [zoo.trumpet([3.63, 3.95], { speed: [1.9, 1.5], below: 6000, fade: [0.004, 0.08] })],
+      [zoo.trumpet([7.45, 7.78], { speed: [1.9, 1.5], below: 6000, fade: [0.004, 0.08] })],
+    ],
+  },
+  {
+    // Lower than any cat, and slower.
+    name: 'piggy-purr',
+    takes: [
+      [zoo.purr([2.2, 5.0], { speed: 0.72, below: 1800, fade: [0.35, 0.9] })],
+      [zoo.purr([4.6, 7.4], { speed: 0.7, below: 1800, fade: [0.35, 0.9] })],
+    ],
+  },
+  {
+    // The grown ones, a long way out.
+    name: 'piggy-far',
+    water: { ...open, seconds: 3.4, wet: 0.4 },
+    takes: [
+      [
+        zoo.trumpet([18.55, 20.4], { speed: [0.42, 0.5], below: 2400, fade: [0.3, 1.2] }),
+        zoo.humpback([4, 7.5], { after: 0.3, level: 0.35, below: 1400, fade: [0.8, 1.4] }),
+      ],
+      [
+        zoo.trumpet([0.78, 2.35], { speed: [0.38, 0.47], below: 2400, fade: [0.3, 1.2] }),
+        zoo.humpback([9, 12.5], { after: 0.4, level: 0.35, below: 1400, fade: [0.8, 1.4] }),
+      ],
+    ],
+  },
+  {
+    // Somebody very small, through a shell.
+    name: 'egg-beat',
+    takes: [
+      [zoo.heartbeat([0.8, 1.27], { speed: 1.25, below: 420, fade: [0.02, 0.1] })],
+      [zoo.heartbeat([2.79, 3.18], { speed: 1.25, below: 420, fade: [0.02, 0.1] })],
+    ],
+  },
+  {
+    name: 'egg-knock',
+    takes: [
+      [
+        ...zoo.stone(1, 0.12, { speed: 1.1, above: 220, below: 2600, fade: [0.001, 0.05] }),
+        ...zoo.stone(1, 0.12, { after: 0.17, speed: 1.2, above: 220, below: 2600, level: 0.7 }),
+      ],
+      [
+        ...zoo.stone(2, 0.12, { speed: 1.2, above: 220, below: 2600, fade: [0.001, 0.05] }),
+        ...zoo.stone(2, 0.12, { after: 0.14, speed: 1.1, above: 220, below: 2600, level: 0.6 }),
+        ...zoo.stone(2, 0.12, { after: 0.3, speed: 1.3, above: 220, below: 2600, level: 0.8 }),
+      ],
+      [...zoo.stone(3, 0.12, { speed: 1.1, above: 220, below: 2600, fade: [0.001, 0.05] })],
+    ],
+  },
+  {
+    // Dry wood gives way at twice its pace, which is thin shell.
+    name: 'egg-crack',
+    takes: [
+      [zoo.splinters([0.45, 0.72], { speed: 1.9, above: 1600, fade: [0.001, 0.06] })],
+      [zoo.splinters([4.33, 4.57], { speed: 1.8, above: 1600, fade: [0.001, 0.06] })],
+      [zoo.splinters([2.84, 3.1], { speed: 1.9, above: 1600, fade: [0.001, 0.06] })],
+      [zoo.splinters([8.24, 8.5], { speed: 2, above: 1600, fade: [0.001, 0.06] })],
+    ],
+  },
+  {
+    name: 'egg-shards',
+    takes: [
+      [zoo.rubble([5.99, 6.7], { speed: 1.5, above: 1700, fade: [0.003, 0.3] })],
+      [zoo.rubble([10.79, 11.5], { speed: 1.5, above: 1700, fade: [0.003, 0.3] })],
+      [zoo.rubble([4.0, 4.3], { speed: 1.4, above: 1700, fade: [0.003, 0.15] })],
+    ],
+  },
+];
+
+export const smallVoices: readonly Blend[] = [
+  ...swimmers,
+  ...raised,
+  ...walkers,
+  ...slopes,
+  ...settled,
+];

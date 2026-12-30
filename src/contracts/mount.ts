@@ -25,6 +25,13 @@ export interface Mount {
   readonly voices: readonly string[];
   /** Where air comes out of its body, at rest. Whoever holds on to it can breathe that. */
   readonly air?: readonly Vec3[];
+  /**
+   * It goes where they want it to, and has moved by the time that this returns. `look` is where their
+   * eyes point, and the others are how far they lean, from -1 to 1.
+   */
+  rein?(eye: Vec3, look: Vec3, ahead: number, left: number, dt: number): void;
+  /** Something out there goes for whoever it has on its back, and gets nowhere. */
+  readonly ward?: (from: Vec3) => void;
   /** Radians through its stroke. */
   readonly beat: number;
   /** Where a point of the body at rest is now, in the world. */

@@ -7,7 +7,7 @@ const { floor, log2, max, min, sign } = Math;
 const WIDE = 1.3;
 /** The small ones that talk to somebody, who may want to know them again by ear. */
 const TALKERS: ReadonlySet<string> = new Set([
-  ...['burble', 'tagalong', 'wick', 'sidler', 'skirl', 'drover', 'kite'],
+  ...['burble', 'tagalong', 'wick', 'sidler', 'skirl', 'drover', 'kite', 'piggy'],
 ]);
 const TALKS = 3.5;
 /** An animal twice the size is this many semitones lower. A whole octave would be another animal. */
