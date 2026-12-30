@@ -1,16 +1,76 @@
 import {
+  DirectionalLight,
   InstancedMesh,
   LOD,
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
   Scene,
+  SpotLight,
   type BufferGeometry,
   type Camera,
   type Object3D,
   type WebGLRenderer,
 } from 'three';
 import { picture } from './sea-view';
+
+/** On a material that shares its shader with others that are not there yet, for `createHeadStart`. */
+export const WAITS = 'waits';
+
+/**
+ * While the land and all that lives there are being made, the driver has nothing to do, and it works
+ * by itself. So it is given each shader as soon as something needs it. Most are there by the time
+ * that the last thing stands in its place.
+ */
+export function createHeadStart(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
+  /** Shaders are built for a number of lights, and the lamp in the diver's hand comes late. */
+  const lamp = new SpotLight(0, 0);
+  const met = new Set<string>();
+  /** What came before there was any daylight. */
+  const early: Object3D[] = [];
+  let day = false;
+  scene.add(lamp);
+
+  /** Whether there may be a shader in it that nothing before it had. */
+  function news(object: Object3D): boolean {
+    let any = false;
+    object.traverse((part) => {
+      if (!('material' in part)) return;
+      for (const material of [(part as Mesh).material].flat()) {
+        if (material.userData[WAITS]) return;
+        const colours = part instanceof InstancedMesh ? String(!!part.instanceColor) : '';
+        const key = `${String(material.id)} ${part.type} ${colours}`;
+        any ||= !met.has(key);
+        met.add(key);
+      }
+    });
+    return any;
+  }
+
+  return {
+    add(object: Object3D) {
+      object.traverse((part) => {
+        if (part instanceof SpotLight) scene.remove(lamp);
+      });
+      // Whoever adds it may still be dressing its material, so wait until they are done.
+      queueMicrotask(() => {
+        early.push(object);
+        if (!day)
+          scene.traverse((part) => {
+            day ||= part instanceof DirectionalLight;
+          });
+        if (!day) return;
+        for (const each of early.splice(0))
+          if (each.parent && news(each)) renderer.compile(each, camera, scene);
+      });
+    },
+    /** Everything is there. */
+    end() {
+      scene.remove(lamp);
+      lamp.dispose();
+    },
+  };
+}
 
 /** Longest wait for the driver, in seconds. Whatever is left compiles when it is first drawn. */
 const PATIENCE = 12;

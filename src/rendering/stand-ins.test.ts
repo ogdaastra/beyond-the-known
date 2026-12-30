@@ -282,6 +282,24 @@ it('leaves out animals when it has taken long already', async () => {
   vi.useRealTimers();
 });
 
+it('gives the driver all of them at once if there is something else to do meanwhile', async () => {
+  vi.useFakeTimers();
+  const { standIns, set, raws, renderer, general } = stage();
+  renderer.info.programs = Array.from({ length: 40 }, () => ({ ...general })) as never;
+  set({ done: false });
+  const waiting = standIns.prepare(Infinity);
+  expect(raws).toHaveLength(80);
+  // Nothing else gets a turn while the first picture is drawn. That is no reason to give up on them.
+  vi.setSystemTime(Date.now() + 60_000);
+  vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 60_000);
+  set({ done: true });
+  await vi.advanceTimersByTimeAsync(10);
+  expect(await waiting).toBe(true);
+  expect(standIns.made).toMatchObject({ count: 80, of: 80 });
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
 it('uses every one of them once where nobody sees it', async () => {
   const { run, standIns, uniforms } = stage();
   await standIns.prepare();
