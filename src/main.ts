@@ -144,7 +144,7 @@ import { Expedition, type Bench } from './expedition/expedition';
 import { BuildPage } from './expedition/build-page';
 import { CrawlSpray } from './expedition/crawl-spray';
 import { Builder } from './expedition/builder';
-import { habitatGround, keepOpen } from './expedition/habitat-ground';
+import { habitatGround } from './expedition/habitat-ground';
 import { resettle, type Survey } from './expedition/resettle';
 import { Unstuck } from './expedition/unstuck';
 import { Chimes } from './expedition/chimes';
@@ -160,7 +160,7 @@ import { BellLines } from './expedition/bell-lines';
 import { Darkroom } from './expedition/darkroom';
 import { Decoys } from './expedition/decoys';
 import { Deposits } from './expedition/deposits';
-import { Lodes, lodeClearings } from './expedition/lodes';
+import { Lodes } from './expedition/lodes';
 import { Waysides } from './expedition/wayside';
 import { Fragments } from './expedition/fragments';
 import { ItemFeed } from './expedition/item-feed';
@@ -269,10 +269,9 @@ import { courtCradle, mountReturn, returnCradle, ringCradle } from './world/home
 import { buildShelf } from './world/shelf';
 import { shelfLight } from './world/shelf/light';
 import { buildShutter } from './world/shelf/weir';
-import { controlsAt, mountBasin, openGround } from './world/basin';
+import { controlsAt, mountBasin } from './world/basin';
 import {
   BEAT,
-  builtOver,
   cityWind,
   cupPlaces,
   fins,
@@ -313,11 +312,10 @@ import { Strata } from './world/strata';
 import { bellVoice } from './bell-voice';
 import { soundingVoice } from './sounding-voice';
 import { soundingWorks } from './sounding-works';
-import { farPlaces } from './world/far-places';
 import { stances as waysideStances, waysides } from './world/wayside/plan';
 import { mountDescent } from './world/descent';
 import { mountFlue } from './expedition/flue';
-import { DECK as bellDeck, HUNG as bellHung } from './expedition/bell/places';
+import { keptOpen } from './kept-open';
 import { mountPassages } from './world/passages';
 import { mountWrecks } from './world/wrecks';
 import { swellAt } from './world/glow';
@@ -666,32 +664,11 @@ async function boot(launch: Launch | null): Promise<void> {
   let night: Night | undefined;
   /** The picture is taken from somewhere else than their own eyes. */
   const elsewhere = () => (!!chase && chase.away > 0) || !!seat?.away || !!arrival?.on;
-  const keptOpen = streamed
-    ? keepOpen(content.bundle, [
-        {
-          at: [craftOrigin[0], craftOrigin[2]],
-          radius: 5.5,
-          reason: 'The survey craft needs space around it.',
-        },
-        {
-          at: [streamed.spawnPoint()[0], streamed.spawnPoint()[2]],
-          radius: 3,
-          reason: 'Too close to the landing place.',
-        },
-        {
-          at: [bellHung[0], bellHung[2]],
-          radius: bellDeck.half + 6,
-          reason: 'The float needs open water around it.',
-        },
-        ...[...openGround, ...builtOver(), ...farPlaces].map((place) => ({
-          ...place,
-          reason: 'The old stone will not take a footing.',
-        })),
-        ...lodeClearings,
-      ])
+  const noBuilding = streamed
+    ? keptOpen(content.bundle, [streamed.spawnPoint()[0], streamed.spawnPoint()[2]])
     : [];
   const kit = streamed
-    ? new Expedition(content.bundle, bus, () => clock.elapsed, keptOpen)
+    ? new Expedition(content.bundle, bus, () => clock.elapsed, noBuilding)
     : undefined;
   if (kit) {
     persistence.register(kit.saveProvider());
@@ -3152,7 +3129,7 @@ async function boot(launch: Launch | null): Promise<void> {
     persistence.register(paths.ground.saveProvider());
     systems.push(paths);
     const scenery = new Scenery({
-      open: [...keptOpen, ...soundingOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
+      open: [...noBuilding, ...soundingOpen, ...cupPlaces.map((at) => ({ at, radius: 1.6 }))],
       built: () => [
         ...(habitats?.windows ?? []),
         ...(habitats?.yard ?? []),

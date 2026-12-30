@@ -82,6 +82,8 @@ export interface StreamedWorld extends WorldService {
   prepareGround(position: Vec3): Promise<number>;
   /** Resolves when all the land around the last place asked for is standing. */
   settled(): Promise<void>;
+  /** The land round a far place, to be measured and not seen or stood on. Nothing that is there moves. */
+  peek(position: Vec3, metres: number): Promise<Pick<Ground, 'heightAt'>>;
   dispose(): void;
 }
 
@@ -390,6 +392,22 @@ export async function createWorld({
     if (height === null) throw new Error('Ground released');
     return height;
   }
+  async function peek([x, , z]: Vec3, metres: number) {
+    const far = new Ground();
+    const wanted: Chunk[] = [];
+    for (let cz = chunkIndex(z - metres); cz <= chunkIndex(z + metres); cz++)
+      for (let cx = chunkIndex(x - metres); cx <= chunkIndex(x + metres); cx++)
+        wanted.push({ key: `${String(cx)},${String(cz)}`, x: cx, z: cz, lod: 'full' });
+    await Promise.all(
+      wanted.map(async (chunk) => {
+        for (const tile of (await loader.prepare(chunk)) ?? []) {
+          far.add(chunk.x, chunk.z, tile);
+          loader.forget(tile);
+        }
+      }),
+    );
+    return far;
+  }
   function dispose() {
     if (disposed) return;
     disposed = true;
@@ -417,6 +435,7 @@ export async function createWorld({
     reachesAt,
     prepareGround,
     settled: () => stream.settled(),
+    peek,
     dispose,
     // Keep distant surfaces available independently of full terrain residency.
     waterSurfaces: Object.freeze(

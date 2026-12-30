@@ -333,6 +333,8 @@ export function createThreeRenderService(
   /** What the player's eyes are in meanwhile, and how deep. */
   let eyesWet = false;
   let eyesDepth = 0;
+  /** Metres over where they stand that the player is drawn, while their home is going down. */
+  let over = 0;
   function applyImmersion(value: number) {
     immersion = value;
     atmosphere.setImmersion(value);
@@ -630,9 +632,10 @@ export function createThreeRenderService(
     advanceWeather(dt) {
       passed += dt;
       // The water depth arrives in metre bands. Ease between them without polling the world.
-      if (airExposure !== undefined && immersion !== target) {
-        const delta = target - immersion;
-        applyImmersion(Math.abs(delta) < 0.0001 ? target : target - delta * Math.exp(-8 * dt));
+      const goal = target > 0 && over ? Math.max(0.5, target - over) : target;
+      if (airExposure !== undefined && immersion !== goal) {
+        const delta = goal - immersion;
+        applyImmersion(Math.abs(delta) < 0.0001 ? goal : goal - delta * Math.exp(-8 * dt));
       }
       atmosphere.advance(dt);
       seaLight.dive.advance(dt);
@@ -760,6 +763,10 @@ export function createThreeRenderService(
         if (before !== null) plunge(eyesWet, eyesDepth);
       } else if (before === null || depth > 0 !== submerged) plunge(depth > 0, depth);
       else if (depth > 0) readDepth(depth, true);
+    },
+    setDescent(descent) {
+      over = descent?.over ?? 0;
+      seaLight.shroud(descent?.murk ?? 0);
     },
     reel(split, swim, seconds) {
       frame?.reel(split, swim, seconds);

@@ -138,7 +138,26 @@ export const homeSchema = z.object({
   settled: z.record(z.string(), z.number()).optional(),
   /** Its lights are turned down. */
   dim: z.boolean().optional(),
+  /** Where it stood before it was sunk for the first time, and what was in its yard there. */
+  stood: z
+    .object({
+      origin: z.tuple([z.number(), z.number(), z.number()]),
+      heading: z.number(),
+      yard: z
+        .array(
+          z.object({
+            id: z.number().int(),
+            x: z.number(),
+            y: z.number(),
+            z: z.number(),
+            turn: z.number(),
+          }),
+        )
+        .max(400),
+    })
+    .optional(),
 });
+export type Stood = NonNullable<HomeSave['stood']>;
 export type HomeSave = z.infer<typeof homeSchema>;
 
 /** One connected build: its own frame, power and storage. */
@@ -150,6 +169,8 @@ export class Home {
   settled: Settled | null = null;
   /** Its lights are turned down, at a switch by a door. */
   dim = false;
+  /** Where it was built, once it has been sunk. */
+  stood: Stood | null = null;
   /** Turned down for now. Only ever while nobody is near. */
   asleep = false;
   readonly storage: Inventory;
@@ -904,6 +925,7 @@ export class Habitats {
     shape: Shape,
     { feet }: Pick<Aim, 'feet'>,
     ground: Ground,
+    among: readonly Home[] = this.homes,
   ): string | null {
     const frame = home ?? new Home(0, origin, heading, this.stackSize, this.now);
     const [fx, , fz] = frame.toLocal(feet);
@@ -923,7 +945,7 @@ export class Habitats {
 
     const step = apron && this.porch(frame, pose, apron, piece.depth, ground);
     const slip = berth && boxOf(frame, pose, berth, HULL.low, HULL.high);
-    for (const other of this.homes) {
+    for (const other of among) {
       for (const built of other.pieces) {
         const its = this.shape(built);
         if (indoors(its.socket)) continue;
@@ -1001,22 +1023,46 @@ export class Habitats {
   }
 
   /** Why a whole habitat could not stand where a save puts it, or null when it can. */
-  misfit({ origin, heading, pieces }: HomeSave, ground: Ground): string | null {
-    const home = new Home(0, origin, heading, this.stackSize, this.now);
-    home.pieces = pieces;
-    for (const piece of pieces) {
-      const shape = this.shape(piece);
-      if (indoors(shape.socket)) continue;
-      const pose = this.pose(home, piece);
-      const problem = this.obstacle(
-        { home, origin, heading, piece, pose },
-        shape,
-        { feet: [origin[0], origin[1] + 1000, origin[2]] },
-        ground,
-      );
+  misfit(saved: HomeSave, ground: Ground, among?: readonly Home[]): string | null {
+    for (const piece of saved.pieces) {
+      const problem = this.unfitted(saved, piece, ground, among);
       if (problem) return problem;
     }
     return null;
+  }
+  /** The same for one piece of it. With `beside` it also has to keep clear of the rest of its home. */
+  unfitted(
+    { origin, heading, pieces }: Pick<HomeSave, 'origin' | 'heading' | 'pieces'>,
+    piece: Piece,
+    ground: Ground,
+    among: readonly Home[] = this.homes,
+    beside = false,
+  ): string | null {
+    const shape = this.shape(piece);
+    if (indoors(shape.socket)) return null;
+    const home = new Home(0, origin, heading, this.stackSize, this.now);
+    home.pieces = pieces;
+    const rest = new Home(0, origin, heading, this.stackSize, this.now);
+    if (beside) rest.pieces = pieces.filter(({ id }) => id !== piece.id);
+    return this.obstacle(
+      { home, origin, heading, piece, pose: this.pose(home, piece) },
+      shape,
+      { feet: [origin[0], origin[1] + 1000, origin[2]] },
+      ground,
+      [...among, rest],
+    );
+  }
+
+  /**
+   * One home goes to another place, with everything in it and by the same number, in one step. What
+   * is kept by that number or by a piece of it stays its own.
+   */
+  move(saved: HomeSave): Home | null {
+    const at = this.homes.findIndex(({ id }) => id === saved.id);
+    const home = this.raise(saved);
+    if (at < 0 || !home) return null;
+    this.homes[at] = home;
+    return home;
   }
 
   /** The middle of a hull held by the dock that stands here. */
@@ -1251,45 +1297,52 @@ export class Habitats {
   // -------------------------------------------------------------------------------- Saves
 
   capture(): HomeSave[] {
-    return this.homes.map((home) => {
-      const { id, origin, heading, power, storage, pieces, title, sleeps, dim, settled } = home;
-      return {
-        id,
-        origin: [...origin],
-        heading,
-        charge: power.charge,
-        storage: storage.capture(),
-        pieces: pieces.map((piece) => ({ ...piece })),
-        ...(title && { title }),
-        ...(sleeps && { sleeps }),
-        ...(dim && { dim }),
-        ...(settled && { settled }),
-      };
-    });
+    return this.homes.map((home) => this.save(home));
+  }
+  save(home: Home): HomeSave {
+    const { id, origin, heading, power, storage, pieces, title, sleeps, dim, settled, stood } = home;
+    return {
+      id,
+      origin: [...origin],
+      heading,
+      charge: power.charge,
+      storage: storage.capture(),
+      pieces: pieces.map((piece) => ({ ...piece })),
+      ...(title && { title }),
+      ...(sleeps && { sleeps }),
+      ...(dim && { dim }),
+      ...(settled && { settled }),
+      ...(stood && { stood }),
+    };
   }
 
   restore(saved: readonly HomeSave[]): void {
     this.homes.length = 0;
     this.undated = saved.some(({ pieces }) => pieces.some(({ since }) => since === undefined));
     for (const data of saved) {
-      const home = new Home(data.id, data.origin, data.heading, this.stackSize, this.now);
-      // A module that no longer exists is left out rather than stopping the whole save.
-      const known = data.pieces.filter(({ module }) => this.modules.has(module));
-      // So is whatever is fitted to a corner that its room does not have.
-      home.pieces = known.filter((piece) => {
-        const host = known.find(({ id }) => id === piece.host);
-        return !host || this.free(piece) || !!this.corner(host, piece);
-      });
-      if (!home.pieces.length) continue;
-      home.title = data.title ?? '';
-      home.sleeps = data.sleeps ?? false;
-      home.settled = data.settled ?? null;
-      home.dim = data.dim ?? false;
-      this.measure(home);
-      home.storage.restore(data.storage);
-      home.power.charge = data.charge;
-      this.homes.push(home);
+      const home = this.raise(data);
+      if (home) this.homes.push(home);
     }
+  }
+  private raise(data: HomeSave): Home | null {
+    const home = new Home(data.id, data.origin, data.heading, this.stackSize, this.now);
+    // A module that no longer exists is left out rather than stopping the whole save.
+    const known = data.pieces.filter(({ module }) => this.modules.has(module));
+    // So is whatever is fitted to a corner that its room does not have.
+    home.pieces = known.filter((piece) => {
+      const host = known.find(({ id }) => id === piece.host);
+      return !host || this.free(piece) || !!this.corner(host, piece);
+    });
+    if (!home.pieces.length) return null;
+    home.title = data.title ?? '';
+    home.sleeps = data.sleeps ?? false;
+    home.settled = data.settled ?? null;
+    home.dim = data.dim ?? false;
+    home.stood = data.stood ?? null;
+    this.measure(home);
+    home.storage.restore(data.storage);
+    home.power.charge = data.charge;
+    return home;
   }
 
   settle(): void {
