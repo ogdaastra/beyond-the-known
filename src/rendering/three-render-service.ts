@@ -55,7 +55,7 @@ import type { WellLook } from './well-wall';
 
 import { createRelief } from './coast-relief';
 import { createSeaLight } from './sea-light';
-import { createWater } from './water';
+import { createWater, GLINTS } from './water';
 import { createScanGlow } from './scan-glow';
 import { createSeaDrift } from './sea-drift';
 import { createArrivals, createDelivery, prepare, showAll, warmScene } from './warm';
@@ -63,7 +63,7 @@ import { createFurther } from './further';
 import { roomHands, roomShare } from './deep-rooms';
 import { clearSight } from './sea-optics';
 import { settle } from './settle';
-import { drawsInSoftware, surfaceShows, transparentOrder } from './sea-view';
+import { drawsInSoftware, seesOut, surfaceShows, transparentOrder } from './sea-view';
 import { createAudit, type Change } from './audit';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 import { createDaylight, SkyLook } from './daylight';
@@ -260,6 +260,7 @@ export function createThreeRenderService(
     sight: 0,
     haze: 0,
     window: 0,
+    out: 0,
   };
   let resolution = 1;
   /** The height in pixels of what the world is drawn into. */
@@ -902,6 +903,9 @@ export function createThreeRenderService(
       sea.depth = immersion > 0 ? seaLight.uniforms.seaEyeDepth.value : 0;
       sea.sight = clearSight(sea.depth);
       sea.window = camera.position.y < sea.level ? water.window(sea.depth) : 0;
+      // Only worth finding out for a picture in which anything could show through.
+      const out = sea.window > 0 ? water.window(sea.depth, GLINTS) : 0;
+      sea.out = seesOut(camera, out) ? out : 0;
       seaLight.uniforms.seaWindow.value = sea.window;
       sea.haze = 255 / atmosphere.airFogScale.value;
       // From inside a well there is water on every side, and no surface to leave things out behind.
@@ -939,7 +943,9 @@ export function createThreeRenderService(
               }
             },
             (into) => {
-              frame.copy(renderer, into);
+              const needed = !submerged || detail.breaks();
+              if (needed) frame.copy(renderer, into);
+              return needed;
             },
           );
         }

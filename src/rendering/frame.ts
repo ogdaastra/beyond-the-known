@@ -290,6 +290,22 @@ export function createFrame() {
   const soft = picture(false);
   soft.texture.minFilter = LinearMipmapLinearFilter;
   soft.texture.generateMipmaps = true;
+  /**
+   * Nothing of what the edges were smoothed with is needed any more. Many graphics cards draw a
+   * piece of the picture at a time in a small store of their own, and would write all of it out.
+   */
+  function forget(renderer: WebGLRenderer) {
+    if (!target || speck) return;
+    const { __webglMultisampledFramebuffer: drawn } = renderer.properties.get(target) as Held;
+    if (!drawn) return;
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    renderer.state.bindFramebuffer(gl.FRAMEBUFFER, drawn);
+    gl.invalidateFramebuffer(gl.FRAMEBUFFER, [
+      gl.COLOR_ATTACHMENT0,
+      gl.DEPTH_ATTACHMENT,
+      gl.STENCIL_ATTACHMENT,
+    ]);
+  }
   return {
     /** Start drawing into the picture. `scale` is its share of the screen's width and height. */
     open(renderer: WebGLRenderer, scale: number): WebGLRenderTarget {
@@ -507,6 +523,7 @@ export function createFrame() {
     /** Put the finished picture on the screen. With `smear` the world is blurred along that way. `apart` says that `hold` was called. */
     show(renderer: WebGLRenderer, smear: Matrix3 | null = null, apart = !!smear) {
       if (!target) return;
+      forget(renderer);
       trails.value = !!smear;
       if (smear) trail.value.copy(smear);
       reel.value.copy(reels);
