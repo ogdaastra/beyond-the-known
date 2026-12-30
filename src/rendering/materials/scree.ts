@@ -73,11 +73,12 @@ function cobble(sides = 8, rings: readonly number[] = [0, 1, 2, 3, 4, 5]) {
 
 // Fine growth in the shelter of the larger fragments. Each blade twists
 // away from the root and rolls back around a pale central rib.
-function tuft(joints = 4, ribs: readonly number[] = [-1, 0, 1]) {
+/** `every` leaves out all but every so many blades, and makes up for it with the width of the rest. */
+function tuft(joints = 4, ribs: readonly number[] = [-1, 0, 1], every = 1) {
   const xyz: number[] = [],
     rgb: number[] = [],
     faces: number[] = [];
-  for (let i = 0; i < 17; i++) {
+  for (let i = 0; i < 17; i += every) {
     const a = i * 2.39996,
       h = 1 - 0.032 * i,
       r = 0.16 + 0.045 * i;
@@ -86,7 +87,7 @@ function tuft(joints = 4, ribs: readonly number[] = [-1, 0, 1]) {
     for (let j = 0; j <= joints; j++) {
       const t = j / joints,
         lean = r * (0.11 + t * t),
-        width = (0.031 + 0.052 * Math.sin(2.98 * t)) * (1 - 0.6 * t);
+        width = every * (0.031 + 0.052 * Math.sin(2.98 * t)) * (1 - 0.6 * t);
       const y = h * (t - 0.11 * t ** 3) - 0.057;
       const row = xyz.length / 3;
       const light = 0.18 + t * 0.65;
@@ -101,7 +102,9 @@ function tuft(joints = 4, ribs: readonly number[] = [-1, 0, 1]) {
         for (let k = 1; k < ribs.length; k++) {
           const p = row + k - 1,
             q = p - ribs.length;
-          faces.push(q, q + 1, p, p, q + 1, p + 1);
+          faces.push(q, q + 1, p);
+          // From root to tip in one go, the tip is as good as a point.
+          if (joints > 1) faces.push(p, q + 1, p + 1);
         }
     }
   }
@@ -175,6 +178,7 @@ export function createScree() {
     { geometry: tuft(3, [-1, 1]), error: 0.03 },
     { geometry: tuft(2, [-1, 1]), error: 0.07 },
     { geometry: tuft(1, [-1, 1]), error: 0.16 },
+    { geometry: tuft(1, [-1, 1], 2), error: 0.28 },
   ]);
   const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const blades = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });

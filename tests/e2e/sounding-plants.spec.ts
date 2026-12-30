@@ -3,11 +3,14 @@ import { expect, test, type Page } from './play';
 import type { GameServices, Vec3 } from '../../src/contracts';
 import { levels, ways, type LevelId } from '../../src/world/sounding/plan';
 
+interface Drawn {
+  readonly mesh: { readonly name: string; readonly visible: boolean };
+}
 /** As much of the planting as this looks at. */
 interface Planted {
   readonly beds: readonly {
-    readonly full: { readonly name: string; readonly visible: boolean };
-    readonly plain: { readonly visible: boolean };
+    readonly full: readonly Drawn[];
+    readonly plain: readonly Drawn[];
   }[];
   readonly plots: readonly {
     readonly place: { readonly id: string } | null;
@@ -33,8 +36,8 @@ async function grown(page: Page, stand: Vec3, own: readonly string[]) {
   const look = () =>
     page.evaluate(() =>
       (window as Host).__BTK__?.scenery.beds
-        .filter(({ full, plain }) => full.visible || plain.visible)
-        .map(({ full }) => full.name.replace('scenery-', '')),
+        .filter(({ full, plain }) => [...full, ...plain].some(({ mesh }) => mesh.visible))
+        .map(({ full }) => full[0]?.mesh.name.replace('scenery-', '') ?? ''),
     );
   await expect
     .poll(async () => (await look())?.filter((name) => own.includes(name)).length, {
