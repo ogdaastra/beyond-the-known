@@ -420,6 +420,7 @@ let launched: Launch | null = null;
 
 function loading(step: 1 | 2 | 3 | 4 | 5, label: string): void {
   launched?.cover.progress(STEPS[step]);
+  performance.mark(`loaded: until ${label.replace('…', '').toLowerCase()}`);
   const progress = document.querySelector<HTMLProgressElement>('#loading progress');
   const message = document.querySelector('#loading span');
   if (progress && message) {
@@ -3574,6 +3575,7 @@ async function startScene(
     );
   });
   status.ready = true;
+  performance.mark('loaded: the rest');
   bus.emit('engine:ready', { startedAt: performance.now() });
 }
 

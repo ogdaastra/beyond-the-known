@@ -207,6 +207,37 @@ it('draws every strewn member as simply as its own size and distance allow', () 
   expect(draw(0)).toEqual(near);
 });
 
+it('knows whether anything that it draws stands over the water high enough to show through it', () => {
+  const { camera, frustum, detail } = setup();
+  const ball = new Mesh(new SphereGeometry(2), new MeshBasicMaterial());
+  // One like it that is drawn whatever happens.
+  const free = new Mesh(new SphereGeometry(2), new MeshBasicMaterial());
+  free.frustumCulled = false;
+  const sea: Sea = { level: 10, depth: 10, sight: 150, haze: 255, window: 0.4, out: 0.6 };
+  const breaks = (mesh: Mesh, y: number, z: number, water = sea) => {
+    detail.register(mesh);
+    mesh.position.set(0, y, z);
+    mesh.updateMatrixWorld();
+    detail.begin(camera, 1080, water);
+    mesh.intersectsFrustum(frustum);
+    const result = detail.breaks();
+    detail.end();
+    detail.remove(mesh);
+    return result;
+  };
+  for (const mesh of [ball, free]) {
+    expect(breaks(mesh, 5, -20)).toBe(false);
+    expect(breaks(mesh, 11, -20)).toBe(true);
+    // Too far off, and so not steeply enough over the eye.
+    expect(breaks(mesh, 11, -60)).toBe(false);
+    expect(breaks(mesh, 11, -60, { ...sea, out: 0 })).toBe(true);
+  }
+  // Nobody sees what is behind them, unless it may be larger than it seems.
+  expect(breaks(ball, 11, 20)).toBe(false);
+  free.visible = false;
+  expect(breaks(free, 11, -20)).toBe(false);
+});
+
 it('leaves out what the water hides, and nothing that can be seen through it', () => {
   const { camera, frustum, detail } = setup();
   const mesh = new Mesh(new SphereGeometry(2), new MeshBasicMaterial());
@@ -219,14 +250,14 @@ it('leaves out what the water hides, and nothing that can be seen through it', (
     detail.end();
     return result;
   };
-  const diving = { level: 10, depth: 10, sight: 150, haze: 255, window: 0 };
+  const diving = { level: 10, depth: 10, sight: 150, haze: 255, window: 0, out: 0 };
   expect(shown(diving, 0, -100)).toBe(true);
   expect(shown(diving, 0, -200)).toBe(false);
   expect(shown(diving, 40, -200)).toBe(true);
   // Up on land, with nearly all of the way there under water.
-  const deep = { level: 300, depth: 300, sight: 90, haze: 255, window: 0 };
+  const deep = { level: 300, depth: 300, sight: 90, haze: 255, window: 0, out: 0 };
   expect(shown(deep, 330, -320)).toBe(false);
-  const walking = { level: -5, depth: 0, sight: 150, haze: 255, window: 0 };
+  const walking = { level: -5, depth: 0, sight: 150, haze: 255, window: 0, out: 0 };
   expect(shown(walking, -12, -30)).toBe(true);
   expect(shown(walking, -60, -240)).toBe(false);
   expect(shown(walking, 0, -240)).toBe(true);

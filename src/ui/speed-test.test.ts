@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { askForSpeedTest, speedTestAsked } from './speed-flag';
-import { readingOf } from './speed-test';
+import { loadingSteps, readingOf } from './speed-test';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -37,4 +37,13 @@ it('is asked for once, and the next time the game is back', () => {
   askForSpeedTest({ preset: 'low' });
   expect(speedTestAsked()).toEqual({ preset: 'low' });
   expect(speedTestAsked()).toBeNull();
+});
+
+it('tells the steps of loading apart by the marks they leave', () => {
+  const marks = [
+    { name: 'loaded: the land', startTime: 1500 },
+    { name: 'something else', startTime: 1700 },
+    { name: 'loaded: the sea', startTime: 4000 },
+  ];
+  expect(loadingSteps(marks)).toEqual(['the land 1.5', 'the sea 2.5']);
 });

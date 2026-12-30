@@ -1,3 +1,4 @@
+import type { Paint } from './stand-ins';
 import { Mesh, type Camera, type Material, type Object3D, type WebGLRenderer } from 'three';
 
 /** Seconds that each part is watched for, after the frames that still hold something of the last. */
@@ -17,6 +18,10 @@ export interface Change {
   readonly without?: readonly Kind[];
   /** Everything with its whole shader, also the sums that come to nothing here. */
   readonly whole?: boolean;
+  /** Everything solid with another shader than its own. */
+  readonly paint?: Paint;
+  /** Nothing in the hands or before the face. */
+  readonly bareHands?: boolean;
   /** The picture as it was drawn, without the light that is spread over it at the end. */
   readonly raw?: boolean;
   /** No words, panes and menus over the picture. The browser lays those on by itself. */
@@ -34,8 +39,16 @@ const PARTS: readonly (readonly [string, Change])[] = [
   ['no sky', { without: ['sky'] }],
   ['no other things', { without: ['rest'] }],
   ['nothing', { without: ['land', 'plants', 'sky', 'seeThrough', 'rest'] }],
+  [
+    'nor hands and mask',
+    { without: ['land', 'plants', 'sky', 'seeThrough', 'rest'], bareHands: true },
+  ],
   ['no panes over it', { bare: true }],
   ['whole shaders', { whole: true }],
+  ['shortest shaders', { paint: 'shortest' }],
+  ['  and no smooth edges', { paint: 'shortest', smooth: false }],
+  ['one flat colour', { paint: 'flat' }],
+  ['  and no smooth edges', { paint: 'flat', smooth: false }],
   ['no soft light', { raw: true }],
   ['everything again', {}],
 ];

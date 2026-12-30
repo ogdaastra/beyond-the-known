@@ -55,7 +55,7 @@ import type { WellLook } from './well-wall';
 
 import { createRelief } from './coast-relief';
 import { createSeaLight } from './sea-light';
-import { createWater } from './water';
+import { createWater, GLINTS } from './water';
 import { createScanGlow } from './scan-glow';
 import { createSeaDrift } from './sea-drift';
 import { createArrivals, createDelivery, prepare, showAll, warmScene } from './warm';
@@ -63,7 +63,7 @@ import { createFurther } from './further';
 import { roomHands, roomShare } from './deep-rooms';
 import { clearSight } from './sea-optics';
 import { settle } from './settle';
-import { drawsInSoftware, surfaceShows, transparentOrder } from './sea-view';
+import { drawsInSoftware, seesOut, surfaceShows, transparentOrder } from './sea-view';
 import { createAudit, type Change } from './audit';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 import { createDaylight, SkyLook } from './daylight';
@@ -244,6 +244,7 @@ export function createThreeRenderService(
     spared = change;
     frame?.spare(change?.smooth === false, change?.speck === true);
     standIns?.use(!change?.whole);
+    standIns?.wear(change?.paint ?? null);
     document.getElementById('ui-root')?.toggleAttribute('hidden', change?.bare === true);
     fit();
   });
@@ -259,6 +260,7 @@ export function createThreeRenderService(
     sight: 0,
     haze: 0,
     window: 0,
+    out: 0,
   };
   let resolution = 1;
   /** The height in pixels of what the world is drawn into. */
@@ -829,21 +831,26 @@ export function createThreeRenderService(
       // A software renderer draws the first view no slower for having waited, only later. It makes
       // the simpler shapes a few at a time, between its first frames.
       if (software) return;
+      const done = (what: string) => performance.mark(`loaded: ${what}`);
       curtains.warm(renderer);
       scanGlow.warm(renderer);
       roomWater.compile(renderer);
       sights.compile(renderer);
       frame?.warm(renderer);
       await warmScene(renderer, scene, camera);
+      done('shaders of the world');
       // Simpler shapes for everything that is here already, while nobody is waiting on a frame.
       scene.traverse((object) => {
         detail.prepare(object);
       });
       detail.advance(Infinity);
       delivery.stock(renderer, scene, detail.made());
+      done('simpler shapes');
       await warmScene(renderer, view.scene, view.camera);
       delivery.stock(renderer, view.scene);
+      done('hands');
       await shorten();
+      done('short shaders');
       warmed = true;
     },
     warmRest: shorten,
@@ -858,7 +865,12 @@ export function createThreeRenderService(
         sharpness: resolution,
       };
     },
-    measure: () => audit.start(),
+    async measure() {
+      await standIns?.audition(() => {
+        this.render();
+      });
+      return audit.start();
+    },
     keepSharp(on) {
       sharp = on;
       fit();
@@ -891,6 +903,9 @@ export function createThreeRenderService(
       sea.depth = immersion > 0 ? seaLight.uniforms.seaEyeDepth.value : 0;
       sea.sight = clearSight(sea.depth);
       sea.window = camera.position.y < sea.level ? water.window(sea.depth) : 0;
+      // Only worth finding out for a picture in which anything could show through.
+      const out = sea.window > 0 ? water.window(sea.depth, GLINTS) : 0;
+      sea.out = seesOut(camera, out) ? out : 0;
       seaLight.uniforms.seaWindow.value = sea.window;
       sea.haze = 255 / atmosphere.airFogScale.value;
       // From inside a well there is water on every side, and no surface to leave things out behind.
@@ -928,7 +943,9 @@ export function createThreeRenderService(
               }
             },
             (into) => {
-              frame.copy(renderer, into);
+              const needed = !submerged || detail.breaks();
+              if (needed) frame.copy(renderer, into);
+              return needed;
             },
           );
         }
@@ -936,7 +953,7 @@ export function createThreeRenderService(
         const world = () => {
           renderer.render(scene, camera);
         };
-        const more = outside === null && view.filled;
+        const more = outside === null && view.filled && !spared?.bareHands;
         const lit = !!target && scanGlow.on;
         const signed = signs.shown;
         if (frame && (more || lit || signed)) frame.unfinished(world);
@@ -1003,7 +1020,9 @@ export function createThreeRenderService(
       const smear = mine && view.filled ? sweep.trail(camera) : null;
       const apart = !!smear || (mine && view.filled && (near > 0 || !!mood));
       if (apart) frame?.hold(renderer);
-      if (frame && outside === null && view.filled && roomWater.shows) {
+      if (spared?.bareHands) {
+        // Only to find out what those cost.
+      } else if (frame && outside === null && view.filled && roomWater.shows) {
         // The mask is dry on the inside. With the water laid over it as well, its soft edge would
         // count as something that stands before the water, and leave a dry border all round the view.
         frame.unfinished(() => {
