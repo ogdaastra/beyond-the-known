@@ -291,17 +291,21 @@ export function createFrame() {
   soft.texture.minFilter = LinearMipmapLinearFilter;
   soft.texture.generateMipmaps = true;
   /**
-   * Nothing of what the edges were smoothed with is needed any more. Many graphics cards draw a
-   * piece of the picture at a time in a small store of their own, and would write all of it out.
+   * Nothing of what the picture was drawn with is needed any more, only the picture itself. Many
+   * graphics cards draw a piece of it at a time in a small store of their own, and would write all
+   * of that out.
    */
   function forget(renderer: WebGLRenderer) {
     if (!target || speck) return;
-    const { __webglMultisampledFramebuffer: drawn } = renderer.properties.get(target) as Held;
+    const held = renderer.properties.get(target) as Held;
+    const { __webglMultisampledFramebuffer: finer } = held;
+    // Without smoothing it was drawn straight into the picture, and only its depth can go.
+    const drawn = finer ?? held.__webglFramebuffer;
     if (!drawn) return;
     const gl = renderer.getContext() as WebGL2RenderingContext;
     renderer.state.bindFramebuffer(gl.FRAMEBUFFER, drawn);
     gl.invalidateFramebuffer(gl.FRAMEBUFFER, [
-      gl.COLOR_ATTACHMENT0,
+      ...(finer ? [gl.COLOR_ATTACHMENT0] : []),
       gl.DEPTH_ATTACHMENT,
       gl.STENCIL_ATTACHMENT,
     ]);
