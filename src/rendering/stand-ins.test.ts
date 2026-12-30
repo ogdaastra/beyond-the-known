@@ -1,6 +1,6 @@
 import { MeshBasicMaterial, PerspectiveCamera, Vector3, Vector4, type WebGLRenderer } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createStandIns, RESTS, ROOMS, SETS, settled } from './stand-ins';
+import { createStandIns, RESTS, ROOMS, SETS, settled, turnOf } from './stand-ins';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -229,6 +229,56 @@ it('gives the driver no more at once than it can finish soon', async () => {
   await waiting;
   expect(raws).toHaveLength(24);
   expect(standIns.made.of).toBe(80);
+  vi.useRealTimers();
+});
+
+it('builds those of the land and of plants first, and those of animals last', async () => {
+  const { standIns, raws, renderer, general } = stage();
+  const like = (more: string) => ({
+    ...general,
+    program: {
+      shaders: [
+        { type: VERTEX, source: '' },
+        { type: FRAGMENT, source: `${SOURCE}\n${more}` },
+      ],
+    },
+  });
+  const [animal, land, pilot] = [
+    '#define STANDARD\nvarying vec3 skinPoint; // The longest one of them all.',
+    '#define LAMBERT',
+    '#define STANDARD',
+  ];
+  expect([animal, land, pilot].map(turnOf)).toEqual([2, 0, 1]);
+  renderer.info.programs = [animal, land, pilot].map(like) as never;
+  await standIns.prepare();
+  const order = raws.map(({ shaders }) => turnOf(shaders[1]?.source ?? ''));
+  expect(order).toEqual([0, 0, 1, 1, 2, 2]);
+});
+
+it('leaves out animals when it has taken long already', async () => {
+  vi.useFakeTimers();
+  const { standIns, set, raws, renderer, general } = stage();
+  const skin = {
+    ...general,
+    program: {
+      shaders: [
+        { type: VERTEX, source: '' },
+        { type: FRAGMENT, source: `${SOURCE}\nvarying vec3 skinPoint;` },
+      ],
+    },
+  };
+  renderer.info.programs = [
+    ...Array.from({ length: 12 }, () => ({ ...general })),
+    ...Array.from({ length: 12 }, () => ({ ...skin })),
+  ] as never;
+  set({ done: false });
+  const waiting = standIns.prepare();
+  await vi.advanceTimersByTimeAsync(6_000);
+  set({ done: true });
+  await vi.advanceTimersByTimeAsync(20_000);
+  await waiting;
+  expect(raws).toHaveLength(24);
+  expect(standIns.made).toMatchObject({ count: 24, of: 48 });
   vi.useRealTimers();
 });
 
