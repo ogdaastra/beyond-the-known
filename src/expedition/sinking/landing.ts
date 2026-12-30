@@ -46,10 +46,7 @@ const yardOf = (habitats: Habitats, pieces: readonly Piece[]): Piece[] =>
 
 /** Metres of sea over the deepest floor of a home. 0 for one that stands on land. */
 export const depthOf = (habitats: Habitats, pieces: readonly Piece[]): number =>
-  Math.max(
-    0,
-    ...pieces.filter((piece) => habitats.shape(piece).inside).map(({ depth }) => depth),
-  );
+  Math.max(0, ...pieces.filter((piece) => habitats.shape(piece).inside).map(({ depth }) => depth));
 
 /** The deepest that a home may stand, and the name of the room that says so. */
 export function rating(
@@ -161,14 +158,7 @@ function planted(
       if (out > YARD || out < 2) continue;
       const [dx, dz] = spin(x, z, home.heading);
       const [wx, wz] = [ox + dx, oz + dz];
-      const land = heights(
-        wx,
-        wz,
-        home.heading + piece.turn,
-        shape.foot,
-        ground,
-        bed + ROOF,
-      );
+      const land = heights(wx, wz, home.heading + piece.turn, shape.foot, ground, bed + ROOF);
       const middle = ground.heightAt(wx, wz, bed + ROOF);
       if (!land || middle === null || land.high - land.low > YARD_FALLS) continue;
       const y = Math.max(middle, land.high - YARD_SUNK);
@@ -204,8 +194,7 @@ export function land(
       if (stood) standing = { ...standing, pieces: [...standing.pieces, stood] };
       else lost.push(piece);
     }
-    if (!best || lost.length < best.lost.length)
-      best = { saved: inOrder(saved, standing), lost };
+    if (!best || lost.length < best.lost.length) best = { saved: inOrder(saved, standing), lost };
     if (!best.lost.length) break;
   }
   return best;

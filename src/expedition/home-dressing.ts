@@ -573,7 +573,7 @@ export class Dressing {
     dt: number,
     state: {
       readonly still: boolean;
-      readonly glow: 'steady' | 'low' | 'out';
+      readonly glow: 'steady' | 'low' | 'out' | 'dead';
       readonly now: number;
       growth(piece: Piece): number;
       charging(piece: Piece): Charging;
@@ -589,7 +589,7 @@ export class Dressing {
       return piece ? state.charging(piece) : { cells: [], fed: false };
     });
     this.sprout((piece) => state.growth(piece));
-    if (this.pools) this.pools.visible = state.glow !== 'out';
+    if (this.pools) this.pools.visible = state.glow !== 'out' && state.glow !== 'dead';
     if (this.lenses) this.lenses.visible = state.glow === 'steady';
     this.brew(state.still ? 0 : dt, state.glow === 'steady', (piece) => state.growth(piece));
     if (state.still) return;

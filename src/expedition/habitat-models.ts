@@ -6,6 +6,7 @@ import { armour } from './habitat-armour';
 import { fittings } from './habitat-fittings';
 import { armchair, chartTable, floorLamp, hearth, pot, rug, tapePlayer } from './cabin-pieces';
 import { holoTable, lab } from './cabin-benches';
+import { bathPlug } from './cabin-plug';
 import { galley, garden } from './cabin-kitchen';
 import { chime } from './habitat-chime';
 import { dockSwitch } from './dock-switch';
@@ -957,6 +958,7 @@ const makers: Readonly<Record<string, () => Parts>> = {
   pot,
   tape: tapePlayer,
   rug,
+  plug: bathPlug,
   ...fittings,
 };
 

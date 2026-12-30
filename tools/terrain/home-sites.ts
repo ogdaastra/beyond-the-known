@@ -22,6 +22,8 @@ const STANDS = 7;
 /** Metres between two of them, and how many there are at one depth. */
 const APART = 46;
 const EACH = 9;
+/** How many of those are flat enough for a home with a room on every side, and how flat that is. */
+const [WIDE, FLAT, ACROSS] = [4, 3.6, 21];
 /** Metres from one depth to the next, in which as many are picked. */
 const LAYER = 14;
 const SHALLOWEST = -16;
@@ -89,6 +91,23 @@ export function plain(habitats: Habitats, deep: boolean): HomeSave {
   };
 }
 
+/** One with six rooms in two rows, for somebody who has built for days. */
+export function large(habitats: Habitats, deep: boolean): HomeSave {
+  const home = plain(habitats, deep);
+  const [room, , passage] = home.pieces;
+  if (!room || !passage) return home;
+  const step = passage.x * 2;
+  let id = 100;
+  const grid = [0, 1, 2].flatMap((i) => [0, 1].map((j) => [i, j] as const));
+  const rooms = grid.map(([i, j]) => ({ ...room, id: ++id, x: i * step, z: j * step }));
+  const ways = [
+    ...grid.filter(([i]) => i < 2).map(([i, j]) => [i + 0.5, j, 0] as const),
+    ...grid.filter(([, j]) => j < 1).map(([i, j]) => [i, j + 0.5, 1] as const),
+  ].map(([i, j, turn]) => ({ ...passage, id: ++id, x: i * step, z: j * step, turn }));
+  const [lock] = home.pieces.filter(({ module }) => module.includes('airlock'));
+  return { ...home, pieces: [...rooms, ...ways, ...(lock ? [{ ...lock, id: ++id }] : [])] };
+}
+
 async function main() {
   const bundle = everything();
   const bed = await readLand();
@@ -108,7 +127,17 @@ async function main() {
   const finds = bundle.discoveries.flatMap(({ location, deprecated }) =>
     location && !deprecated ? [location.position] : [],
   );
-  const found: { site: Site; worth: number }[] = [];
+  const found: { site: Site; worth: number; flat: boolean }[] = [];
+  const relief = ({ at: [x, y, z] }: Site) => {
+    let [low, high] = [y, y];
+    for (const r of [7, 14, ACROSS])
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        const here = bed.heightAt(x + r * Math.cos(a), z + r * Math.sin(a), y + 9) ?? Infinity;
+        [low, high] = [Math.min(low, here), Math.max(high, here)];
+      }
+    return high - low;
+  };
   for (let x = -716; x <= 716; x += 9)
     for (let z = -716; z <= 716; z += 9)
       for (const site of levelsAt(bed, x + 4 * roll(x, z, 1), z + 4 * roll(x, z, 2))) {
@@ -116,25 +145,32 @@ async function main() {
           const far = Math.hypot(fx - site.at[0], fz - site.at[2]);
           return far > 14 && far < 95 && Math.abs(fy - site.at[1]) < 45;
         }).length;
-        found.push({ site, worth: Math.min(4, near) + roll(x, z, 3) * 1.4 });
+        found.push({
+          site,
+          worth: Math.min(4, near) + roll(x, z, 3) * 1.4,
+          flat: relief(site) < FLAT,
+        });
       }
   found.sort((a, b) => b.worth - a.worth);
   const picked: Site[] = [];
   const layers = new Map<number, number>();
-  for (const { site } of found) {
+  const pick = (site: Site, most: number, home: typeof plain) => {
     const layer = Math.floor(-site.at[1] / LAYER);
-    if ((layers.get(layer) ?? 0) >= EACH) continue;
+    if ((layers.get(layer) ?? 0) >= most) return;
     const close = picked.some(
       ({ at }) =>
         Math.hypot(at[0] - site.at[0], at[2] - site.at[2]) < APART &&
         Math.abs(at[1] - site.at[1]) < 20,
     );
-    if (close) continue;
-    const landing = land(habitats, plain(habitats, site.at[1] < -85), site, ground);
-    if (!landing || landing.lost.length) continue;
+    if (close) return;
+    const landing = land(habitats, home(habitats, site.at[1] < -85), site, ground);
+    if (!landing || landing.lost.length) return;
     layers.set(layer, (layers.get(layer) ?? 0) + 1);
     picked.push(site);
-  }
+  };
+  for (const { site, flat } of found) if (flat) pick(site, WIDE, large);
+  const wide = picked.length;
+  for (const { site } of found) pick(site, EACH, plain);
   picked.sort((a, b) => b.at[1] - a.at[1]);
   const rows = picked.map(
     ({ at: [x, y, z], over }) =>
@@ -149,6 +185,17 @@ ${rows.map((row) => row.replaceAll('.0,', ',').replace('.0]', ']')).join('\n')}
 ];
 `,
   );
-  console.log(found.length, 'places,', picked.length, 'picked', [...layers].sort((a, b) => a[0] - b[0]).map(([n, count]) => `${String(n * LAYER)} m: ${String(count)}`).join(', '));
+  console.log(
+    found.length,
+    'places,',
+    picked.length,
+    'picked,',
+    wide,
+    'wide',
+    [...layers]
+      .sort((a, b) => a[0] - b[0])
+      .map(([n, count]) => `${String(n * LAYER)} m: ${String(count)}`)
+      .join(', '),
+  );
 }
 if (process.argv[1]?.endsWith('home-sites.ts')) await main();

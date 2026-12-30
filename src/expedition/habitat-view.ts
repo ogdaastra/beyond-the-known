@@ -60,17 +60,25 @@ const leafSide = Math.PI;
 const INDOORS = 16;
 const OUTDOORS = 9;
 
-export type Glow = 'steady' | 'low' | 'out';
+export type Glow = 'steady' | 'low' | 'out' | 'dead';
+/**
+ * What is drawn of a home. One that is on its way down has left its legs, its cables and its yard
+ * behind, and those are drawn by themselves.
+ */
+type Share = 'whole' | 'rooms' | 'ground';
 const cabinLight: Record<Glow, Color> = {
   steady: new Color(1, 1, 1),
   low: new Color(0.68, 0.62, 0.58),
   // One emergency strip on its own cell.
   out: new Color(0.42, 0.13, 0.1),
+  // Not even that.
+  dead: new Color(0.004, 0.005, 0.008),
 };
 const lampLight: Record<Glow, Color> = {
   steady: new Color(1.3, 1.3, 1.3),
   low: new Color(0.72, 0.62, 0.5),
   out: new Color(0.5, 0.06, 0.04),
+  dead: new Color(0.002, 0.002, 0.003),
 };
 
 /** The same rooms with the lights turned down, for looking out. */
@@ -373,10 +381,13 @@ export class HomeView {
   }
 
   /** `without` is still being put together, and is drawn by the builder until it is done. */
-  rebuild(ground: LitGround, without: number | null = null): void {
+  rebuild(ground: LitGround, without: number | null = null, part: Share = 'whole'): void {
     this.clear();
     const { home, habitats, shop, paint } = this;
-    const pieces = home.pieces.filter(({ id }) => id !== without);
+    const all = home.pieces.filter(({ id }) => id !== without);
+    const outside = (piece: Piece) => habitats.shape(piece).socket === 'yard';
+    const pieces =
+      part === 'whole' ? all : all.filter((piece) => outside(piece) === (part === 'ground'));
     const spaces = new HomeSpaces(
       habitats,
       home,
@@ -421,12 +432,13 @@ export class HomeView {
             piece,
           );
     }
-    const { footing, ends } = this.footing(pieces, ground);
+    const held = part === 'rooms' ? [] : all;
+    const { footing, ends } = this.footing(held, ground);
     turn.identity();
     batches.hull.add(footing, new Matrix4(), turn);
     // Whatever holds something up is as old as that is.
     const before = coats.length / 4;
-    for (const [i, piece] of pieces.entries()) {
+    for (const [i, piece] of held.entries()) {
       const mark = coatOf(home, piece);
       while (coats.length / 4 < before + (ends[i] ?? 0)) coats.push(...mark);
     }
@@ -444,7 +456,7 @@ export class HomeView {
       const mesh = this.place(`habitat-${layer}`, geometry, material);
       if (layer === 'glass') mesh.renderOrder = 3;
     }
-    this.place('habitat-shade', this.shadow(pieces, ground), paint.shade);
+    if (part !== 'rooms') this.place('habitat-shade', this.shadow(pieces, ground), paint.shade);
     const contact = this.contact(pieces);
     if (contact) this.place('habitat-contact', contact, paint.contact).renderOrder = 1;
 
@@ -492,7 +504,7 @@ export class HomeView {
     }
     const lights = pieces.filter((piece) => habitats.module(piece.module).shape === 'floodlight');
     this.sunk = pieces.some(({ depth }) => depth > 0);
-    if (lights.length || this.sunk) {
+    if (part === 'whole' && (lights.length || this.sunk)) {
       this.beams = this.place('habitat-beams', this.throwLight(lights, pieces, ground), paint.beam);
       this.beams.renderOrder = 4;
     }
@@ -901,7 +913,7 @@ export class HomeView {
     },
   ): void {
     this.clearance.value = state.inside ? INDOORS : OUTDOORS;
-    const blend = 1 - Math.exp(-dt * 5);
+    const blend = 1 - Math.exp(-dt * (state.glow === 'dead' ? 24 : 5));
     const dim = state.dim && state.glow === 'steady';
     this.light.lerp(dim ? dimmed.cabin : cabinLight[state.glow], blend);
     this.lamp.lerp(dim ? dimmed.lamp : lampLight[state.glow], blend);

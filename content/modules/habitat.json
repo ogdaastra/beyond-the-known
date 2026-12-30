@@ -1047,6 +1047,31 @@
   },
   {
     "schemaVersion": 1,
+    "id": "hab_plug",
+    "name": "Bath plug",
+    "description": "Pull it and your whole home sinks to a deeper place, with you and everything in it. It can float back up later.",
+    "group": "fittings",
+    "shape": "plug",
+    "icon": "bath_plug",
+    "tint": "#c79a4e",
+    "ingredients": [
+      {
+        "item": "itm_alloy_plate",
+        "count": 2
+      },
+      {
+        "item": "itm_horn_cord",
+        "count": 2
+      },
+      {
+        "item": "itm_copper_wire",
+        "count": 1
+      }
+    ],
+    "unlock": "start"
+  },
+  {
+    "schemaVersion": 1,
     "id": "hab_hearth",
     "name": "Ember hearth",
     "description": "A bowl of ember ochre behind a grate. It never goes out.",

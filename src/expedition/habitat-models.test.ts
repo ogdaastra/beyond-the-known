@@ -10,7 +10,7 @@ const rooms = [
 ];
 const things = [
   ...['solar', 'thermal', 'floodlight', 'fabricator', 'locker', 'bunk'],
-  ...['planter', 'battery', 'cradle', 'tank', 'shelf', 'chime'],
+  ...['planter', 'battery', 'cradle', 'tank', 'shelf', 'chime', 'plug'],
 ];
 /** Rooms that are also made for the deep, and what lights and warms them there. */
 const deep = ['room', 'airlock', 'corridor'].map((shape) => ({ shape, armoured: true }));
