@@ -59,6 +59,8 @@ function prepare(mesh: Ground) {
       end = boxes.length;
     while (begin < end && !visible(begin)) begin++;
     while (end > begin && !visible(end - 1)) end--;
+    // Drawn out of view on purpose, to have its shader ready before somebody turns round to it.
+    if (begin === end && !mesh.frustumCulled) [begin, end] = [0, 1];
     geometry.setDrawRange(begin * BLOCK, (end - begin) * BLOCK);
   };
   const after = () => {

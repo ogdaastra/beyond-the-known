@@ -246,6 +246,8 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
 
     const rows: Row[] = [];
     const parts: string[] = [];
+    // As a game does it before anybody plays. Else some of its stutters would be the test's own.
+    await render.warmRest?.();
     render.keepSharp?.(true);
     for (const [i, spot] of SPOTS.entries()) {
       const { name, going, feet, yaw, pitch } = spot;

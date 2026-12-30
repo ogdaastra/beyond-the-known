@@ -25,7 +25,7 @@ import { createShutter } from './shutter';
 import { createResolutionGovernor } from './resolution';
 import { sendOnce } from './sent-once';
 import { createStandIns } from './stand-ins';
-import { createFirstDraws, createSolo } from './first-draws';
+import { createFirstDraws, createSolo, strangers } from './first-draws';
 import { createBothSides } from './both-sides';
 import { GROWS, createSceneDetail, type Sea } from './scene-detail';
 import { createOpenSky, type AirChart } from './open-sky';
@@ -265,22 +265,25 @@ export function createThreeRenderService(
     await new Promise((resolve) => setTimeout(resolve, 0));
     firstDraws.advance();
   };
+  const whole = () => {
+    showAll(renderer, scene, camera);
+    showAll(renderer, view.scene, view.camera);
+  };
   /** Shorter shaders for all that is there, each of them used once. Some may be on their way. */
-  async function shorten(early?: Promise<boolean>) {
+  async function shorten(early?: Promise<boolean>, show = whole) {
     await early;
     await standIns?.prepare();
     exercise();
     // Only for what could not be drawn by itself.
-    standIns?.rehearse(() => {
-      showAll(renderer, scene, camera);
-      showAll(renderer, view.scene, view.camera);
-    });
+    standIns?.rehearse(show);
   }
   // Before all others, because the first draw waits for them.
   frame?.compile(renderer);
   const headStart = software ? undefined : createHeadStart(renderer, scene, camera, firstDraws);
   const governor = createResolutionGovernor(quality.targetFps);
   let warmed = false;
+  /** Shaders that something has been drawn with behind the loading screen. */
+  const known = new Set<unknown>();
   /** What is left out of the picture for now, to see how long that took. */
   let spared: Change | null = null;
   let sharp = false;
@@ -937,10 +940,19 @@ export function createThreeRenderService(
       done('hands');
       await shorten(early);
       done('short shaders');
+      for (const program of renderer.info.programs ?? []) known.add(program);
       warmed = true;
     },
     async warmRest() {
-      await shorten();
+      // Some only came once time went by, and may not have been in view since.
+      const late = software ? [] : strangers(renderer, scene, known);
+      const show = () => {
+        if (late.length) solos[0].show(late);
+      };
+      show();
+      known.clear();
+      if (!software) curtains.use(renderer);
+      await shorten(undefined, show);
       standIns?.settle();
       for (const solo of solos) solo.dispose();
     },

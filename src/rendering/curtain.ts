@@ -107,6 +107,13 @@ export function createCurtains(sea: ReturnType<typeof createSeaLight>['uniforms'
       renderer.compile(scene, flat);
       renderer.setRenderTarget(before);
     },
+    /** Draws with it once, where nobody sees it. A driver only finishes a shader then. */
+    use(renderer: WebGLRenderer) {
+      const before = renderer.getRenderTarget();
+      renderer.setRenderTarget(into());
+      renderer.render(scene, flat);
+      renderer.setRenderTarget(before);
+    },
     /** `width` and `height` are those of the picture that the world is about to be drawn into. */
     draw(renderer: WebGLRenderer, camera: PerspectiveCamera, width: number, height: number) {
       size.set(Math.ceil(width / COARSE), Math.ceil(height / COARSE));

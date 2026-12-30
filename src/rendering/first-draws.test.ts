@@ -12,7 +12,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createFirstDraws, createSolo } from './first-draws';
+import { createFirstDraws, createSolo, strangers } from './first-draws';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -67,6 +67,26 @@ it('draws a few things by themselves, with the lights and the air of their scene
   expect(part.layers.test(camera.layers)).toBe(false);
   expect(crowd.count).toBe(0);
   expect(sun.parent).toBe(scene);
+});
+
+it('finds one of each kind that has a new shader or none yet', () => {
+  const [old, late] = [{}, {}];
+  const [familiar, fresh, twin, bare] = [0, 1, 2, 3].map(() => new MeshBasicMaterial());
+  const programs = new Map<unknown, unknown>([
+    [familiar, old],
+    [fresh, late],
+    [twin, late],
+  ]);
+  const scene = new Scene();
+  const [, first, , , none] = [familiar, fresh, fresh, twin, bare, bare].map((material) => {
+    const mesh = new Mesh(new BoxGeometry(), material);
+    scene.add(mesh);
+    return mesh;
+  });
+  const renderer = {
+    properties: { get: (material: unknown) => ({ currentProgram: programs.get(material) }) },
+  } as unknown as WebGLRenderer;
+  expect(strangers(renderer, scene, new Set([old]))).toEqual([first, none]);
 });
 
 it('draws with each shader once it is there, and leaves a busy driver alone', () => {

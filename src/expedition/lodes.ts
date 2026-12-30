@@ -1,4 +1,4 @@
-import { BufferGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
 import {
   SYSTEM_ORDER,
   discoveryId,
@@ -39,6 +39,19 @@ interface Place {
   /** The plates lie as they did when this was so. */
   broken: string;
   covered: boolean;
+}
+
+/** One corner of a shape three times over, which has all that its shader asks of it and shows nothing. */
+function speckOf(shape: BufferGeometry): BufferGeometry {
+  const speck = new BufferGeometry();
+  for (const [name, all] of Object.entries(shape.attributes)) {
+    const { itemSize, normalized } = all;
+    const array = (all.array as Float32Array).slice(0, 3 * itemSize);
+    for (let i = itemSize; i < array.length; i++) array[i] = array[i - itemSize] ?? 0;
+    speck.setAttribute(name, new BufferAttribute(array, itemSize, normalized));
+  }
+  shape.dispose();
+  return speck;
 }
 
 /** What a rover finds under its drill. */
@@ -94,6 +107,7 @@ export class Lodes implements GameSystem, Digs {
     ...{ drawn: -1, broken: '', covered: false },
   }));
   private readonly off: Unsubscribe[] = [];
+  private readonly specks: Mesh[] = [];
   private wait = 0;
 
   /** What somebody on foot is told, and what the scanner makes of it. */
@@ -105,6 +119,19 @@ export class Lodes implements GameSystem, Digs {
     if (this.services) throw new Error('Lodes already active');
     this.services = services;
     this.root.name = 'lodes';
+    // Nobody starts near one. Without these, the first one in sight would hold up the picture until
+    // its shaders are built.
+    const [lode] = lodes;
+    if (lode)
+      this.specks.push(
+        new Mesh(speckOf(dirt(lode, () => 0, null).geometry), this.paint),
+        new Mesh(speckOf(plates(lode, () => 0, null)), this.stone),
+      );
+    for (const speck of this.specks) {
+      speck.name = 'lode-speck';
+      speck.visible = false;
+      this.root.add(speck);
+    }
     services.render.add(this.root, 'world');
     for (const { id } of this.places) {
       const off = this.watch?.(id, discoveryId('buried_lode'));
@@ -265,6 +292,7 @@ export class Lodes implements GameSystem, Digs {
     if (!services) return;
     for (const place of this.places) this.drop(services, place);
     services.render.remove(this.root);
+    for (const speck of this.specks.splice(0)) speck.geometry.dispose();
     this.paint.dispose();
     this.stone.dispose();
     this.services = null;
