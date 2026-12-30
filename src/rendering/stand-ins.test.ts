@@ -1,6 +1,6 @@
 import { MeshBasicMaterial, PerspectiveCamera, Vector3, Vector4, type WebGLRenderer } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createStandIns, RESTS, ROOMS, SETS, settled, turnOf } from './stand-ins';
+import { createStandIns, ROOMS, SETS, settled, turnOf } from './stand-ins';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -20,7 +20,7 @@ it('makes a constant of one uniform and leaves the others', () => {
 
 it('finds everything that can rest in the shaders of the game', () => {
   const files = import.meta.glob<string>(
-    './{sea-light,sea-optics,deep-rooms,sea-waves,coast-relief,open-sky,atmosphere}.ts',
+    './{sea-light,sea-optics,deep-rooms,sea-waves,coast-relief,open-sky,atmosphere,cloud-decks}.ts',
     { query: '?raw', import: 'default', eager: true },
   );
   const all = Object.values(files)
@@ -28,14 +28,14 @@ it('finds everything that can rest in the shaders of the game', () => {
     // What is put into the text while the game runs, and lines that are written in one.
     .replaceAll(/\$\{[^{}]*\}/g, '1')
     .replaceAll('\\n', '\n');
-  [...RESTS, ...SETS.flat()].forEach((rest, i) => {
+  [...new Set(SETS.flatMap(({ rests }) => rests))].forEach((rest, i) => {
     expect(rest.without(all), `number ${String(i)}`).not.toBeNull();
   });
 });
 
 const [VERTEX, FRAGMENT, TYPE, LINKED, DONE] = [1, 2, 3, 4, 5];
 const SOURCE = `uniform float seaRough, seaTime;
-uniform float wetness;
+uniform vec2 seaShadeSize;
 uniform float seaEyeDepth;
 uniform int seaGlowCount;
 ${ROOMS}
@@ -99,6 +99,7 @@ function stage(source = SOURCE) {
   const uniforms = {
     seaRough: { value: 0 },
     wetness: { value: 0 },
+    seaShadeSize: { value: { y: 0 } },
     seaEyeDepth: { value: 0 },
     seaGlowCount: { value: 0 },
     seaEyeLoss: { value: new Vector3(0.112, 0.033, 0.036) },
@@ -157,7 +158,7 @@ it('leaves out what is at rest, once somebody has waited for that', async () => 
   expect(await standIns.prepare()).toBe(true);
   const short = run();
   expect(short).toContain('uniform float seaTime; const float seaRough = 0.0;');
-  expect(short).toContain('const float wetness = 0.0;');
+  expect(short).toContain('const vec2 seaShadeSize = vec2(1.0, 0.0);');
   expect(short).toContain('const bool seaRooms = false;');
   expect(kept.currentProgram).not.toBe(general);
   // Laid out alike, so what three has bound for its own fits this one.
@@ -222,15 +223,34 @@ void main() { if (seaEyeDepth > 0.0) discard; if (spotLight.color != vec3(0.0)) 
   expect(run()).not.toContain(clear);
 });
 
+it('has more for land that is wet, in the air and in the water', async () => {
+  const { run, standIns, uniforms } = stage(`${SOURCE}\nuniform float wetness;`);
+  await standIns.prepare();
+  const [calm, dry] = ['const float seaRough = 0.0;', 'const float wetness = 0.0;'];
+  expect(run()).toContain(calm);
+  expect(run()).toContain(dry);
+  uniforms.wetness.value = 0.4;
+  expect(run()).toContain('const float seaEyeDepth = 0.0;');
+  expect(run()).toContain('const bool seaRooms = false;');
+  expect(run()).not.toContain(dry);
+  uniforms.seaRough.value = 0.4;
+  expect(run()).toContain('const float seaEyeDepth = 0.0;');
+  expect(run()).not.toContain(calm);
+  uniforms.seaEyeDepth.value = 9;
+  expect(run()).toContain('const int seaGlowCount = 0;');
+  expect(run()).not.toContain('const float seaEyeDepth = 0.0;');
+  expect(run()).not.toContain(calm);
+});
+
 it('builds nothing during play, whatever begins', async () => {
   const { run, uniforms, camera, raws, standIns } = stage();
   run(300);
   expect(raws).toHaveLength(0);
   await standIns.prepare();
-  uniforms.wetness.value = 0.01;
+  uniforms.seaRough.value = 0.01;
   expect(run(300)).toBe(SOURCE);
-  uniforms.wetness.value = 0;
-  expect(run()).toContain('const float wetness');
+  uniforms.seaRough.value = 0;
+  expect(run()).toContain('const float seaRough');
   // Dry, and far below the sea, where the rooms are.
   camera.position.y = -400;
   camera.updateMatrixWorld();
@@ -338,7 +358,7 @@ it('gives the driver all of them at once if there is something else to do meanwh
 it('uses every one of them once where nobody sees it', async () => {
   const { run, standIns, uniforms } = stage();
   await standIns.prepare();
-  uniforms.wetness.value = 1;
+  uniforms.seaRough.value = 1;
   const used = new Set<string>();
   standIns.rehearse(() => used.add(run()));
   // This one has none for daylight water, so it is seen with its own then.

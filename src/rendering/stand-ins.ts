@@ -85,22 +85,25 @@ export const ROOMS = 'const bool seaRooms = true;';
 /**
  * Lamps are not among them: they come and go all the time, and their sums are short enough to stay.
  */
-export const RESTS: readonly Rest[] = [
+const RARE: readonly Rest[] = [
   // The rooms under the floor of the sea are out of sight.
   text(ROOMS, 'const bool seaRooms = false;', farFromRooms),
-  // No storm, and everything is dry.
-  uniform('seaRough', '0.0'),
-  uniform('wetness', '0.0'),
   part('seaWell', 'vec4(0.0)', ({ z }) => z === 0),
   part('seaBands', 'vec4(1.0, 0.0, 0.0, 0.0)', ({ z }) => z === 0),
-  part('seaShadeSize', 'vec2(1.0, 0.0)', ({ y }) => y === 0),
-  part('seaStain', 'vec4(0.0)', ({ w }) => w === 0),
   part('stageLight', 'vec3(0.0)', ({ x, y }) => x === 0 && y === 0),
   text('keyFrom.w > 0.0', 'false', ({ keyFrom }) => !!keyFrom && (keyFrom.value as Vector).w === 0),
   uniform('seaBright', '0.0'),
   // The eye is not in the crack in the west.
   uniform('seaNight', '0.0'),
 ];
+/** No storm, nothing is wet from rain, no big shadow passes, and the water is clean. */
+const CALM: readonly Rest[] = [
+  uniform('seaRough', '0.0'),
+  uniform('wetness', '0.0'),
+  part('seaShadeSize', 'vec2(1.0, 0.0)', ({ y }) => y === 0),
+  part('seaStain', 'vec4(0.0)', ({ w }) => w === 0),
+];
+const RESTS: readonly Rest[] = [...RARE, ...CALM];
 
 const NO_GLOWS = uniform('seaGlowCount', '0');
 /** No lamp is lit, neither in the hand nor on a craft. */
@@ -118,29 +121,57 @@ const NO_LAMPS: readonly Rest[] = [
       ).every(({ color: { r, g, b } }) => r === 0 && g === 0 && b === 0),
   ),
 ];
+/** No weather on the horizon, neither coming nor leaving, and no other world before the sun. */
+const FAIR: readonly Rest[] = [
+  // Mist lies on the side that it says, also while nothing stands there.
+  text('front.z > 0.0', 'false', ({ front }) => !!front && (front.value as Vector).z <= 0),
+  part('wake', 'vec3(1.0, 0.0, 0.0)', ({ z }) => z <= 0.01),
+  part('umbra', 'vec4(1.0, 0.0, 0.0, 0.0)', ({ w }) => w === 0),
+  part('bite', 'vec4(0.0, 1.0, 0.0, 1.0)', ({ w }) => w >= 1),
+];
 /** The sky asks for itself on which side of the surface it is seen from. */
 const under = (now: boolean) => uniform('underwater', String(now), (value) => value === now);
-/**
- * What else each of the short ones takes for granted, the shortest first. Over the water there is no
- * need to know how anything looks through it. In it there is mostly nothing but daylight. With a lamp,
- * or in hot places, there are up to three lights outside the deep.
- */
-export const SETS: readonly (readonly Rest[])[] = [
-  [uniform('seaEyeDepth', '0.0'), NO_GLOWS, under(false)],
-  [
-    text(
-      'seaEyeDepth > 0.0',
-      'true',
-      ({ seaEyeDepth }) => !!seaEyeDepth && (seaEyeDepth.value as number) > 0,
-    ),
-    NO_GLOWS,
-    under(true),
-    ...NO_LAMPS,
-  ],
-  [uniform('seaGlowCount', String(FEW_GLOWS), (now) => (now as number) <= FEW_GLOWS)],
+const DRY = [uniform('seaEyeDepth', '0.0'), NO_GLOWS, under(false)];
+const DAYLIGHT = [
+  text(
+    'seaEyeDepth > 0.0',
+    'true',
+    ({ seaEyeDepth }) => !!seaEyeDepth && (seaEyeDepth.value as number) > 0,
+  ),
+  NO_GLOWS,
+  under(true),
+  ...NO_LAMPS,
 ];
-/** The one for daylight alone. */
-const CLEAR = 1;
+const FEW = uniform('seaGlowCount', String(FEW_GLOWS), (now) => (now as number) <= FEW_GLOWS);
+
+const isSky = (fragment: string) => fragment.includes('bool underwater');
+/** What fills the view under water: the solid, the open water and the surface. */
+const fills = (fragment: string) =>
+  turnOf(fragment) === 0 || isSky(fragment) || fragment.includes('seaMirror');
+/** What fills it in any weather: land, stones and plants. */
+const grows = (fragment: string) => /\b(wetness|GROW_SKIN)\b/.test(fragment);
+
+/**
+ * What each of the short ones takes for granted, the shortest first, and for which shaders it is
+ * worth having. Over the water there is no need to know how anything looks through it. In it there is
+ * mostly nothing but daylight. With a lamp, or in hot places, there are up to three lights outside
+ * the deep. After rain the land stays wet for minutes, so more than a third of the time it is.
+ */
+export const SETS: readonly {
+  readonly rests: readonly Rest[];
+  readonly suits?: (fragment: string) => boolean;
+  /** Whether it can wait until what is needed on a fair day has been built. */
+  readonly later?: boolean;
+}[] = [
+  // By day there are no stars either.
+  { rests: [...RESTS, ...DRY, ...FAIR, uniform('dark', '0.0')], suits: isSky },
+  { rests: [...RESTS, ...DRY, ...FAIR], suits: isSky },
+  { rests: [...RESTS, ...DRY] },
+  { rests: [...RESTS, ...DAYLIGHT], suits: fills },
+  { rests: [...RARE, ...DRY], suits: grows, later: true },
+  { rests: [...RARE, ...DAYLIGHT], suits: grows, later: true },
+  { rests: [...RESTS, FEW] },
+];
 
 /**
  * More that is often at rest, but comes and goes too much to have shaders of its own. The speed test
@@ -210,10 +241,6 @@ export function turnOf(fragment: string): number {
   return fragment.includes('#define LAMBERT') ? 0 : 1;
 }
 
-/** Whether it fills enough of the view under water to be worth a third: the solid, the open water, the surface. */
-const fills = (fragment: string) =>
-  turnOf(fragment) === 0 || /\b(bool underwater|seaMirror)\b/.test(fragment);
-
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** The longest of the next so many frames, in milliseconds, and of all until something is over. */
 async function slowest(count: number, over = () => true): Promise<number> {
@@ -235,7 +262,7 @@ async function slowest(count: number, over = () => true): Promise<number> {
  * those sums, and then works on far fewer points at once.
  *
  * So there are two more programs for whatever is drawn, for an eye over the water and for one in it,
- * and a third for what fills the view: the same shader, but with what is at rest left out of it. Before every single draw it is made sure
+ * and more for what fills the view: the same shader, but with what is at rest left out of it. Before every single draw it is made sure
  * that this is still so. The moment that it is not, three's own program is back, which can do
  * everything and is always there.
  *
@@ -271,10 +298,10 @@ export function createStandIns(renderer: WebGLRenderer) {
       shorts: [],
     };
     const known = new Set([whole]);
-    return SETS.flatMap((more, place) => {
-      if (place === CLEAR && !fills(whole)) return [];
+    return SETS.flatMap(({ rests: all, suits }, place) => {
+      if (suits?.(whole) === false) return [];
       let fragment = whole;
-      const rests = [...RESTS, ...more].filter((rest) => {
+      const rests = all.filter((rest) => {
         const without = rest.without(fragment);
         if (without !== null) fragment = without;
         return without !== null;
@@ -411,7 +438,10 @@ export function createStandIns(renderer: WebGLRenderer) {
           casts.set(general, all[0]?.cast ?? null);
           return all;
         })
-        .map((one) => ({ ...one, turn: turnOf(one.fragment) }))
+        .map((one) => ({
+          ...one,
+          turn: Math.max(turnOf(one.fragment), SETS[one.place]?.later ? 1 : 0),
+        }))
         // The dearest of each turn first. They are taken from the end.
         .sort((a, b) => b.turn - a.turn || a.fragment.length - b.fragment.length);
       const any = next.length;
