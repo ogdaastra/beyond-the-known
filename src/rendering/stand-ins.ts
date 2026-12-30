@@ -100,6 +100,35 @@ export const RESTS: readonly Rest[] = [
   uniform('seaNight', '0.0'),
 ];
 
+/**
+ * More that is often at rest, but comes and goes too much to have shaders of its own. The speed test
+ * builds the shortest shaders there could be for one view, to find out what they would be worth.
+ */
+const LAMPS = 'spotLight.color != vec3(0.0)';
+const FLEETING: readonly Rest[] = [
+  uniform('seaEyeDepth', '0.0'),
+  uniform('seaGlowCount', '0'),
+  uniform('seaGlarePower', '0.0'),
+  uniform('seaLampNear', '0.0'),
+  uniform('deepZone', '0.0'),
+  uniform('seaLampPower', '0.0'),
+  text(
+    LAMPS,
+    'false',
+    ({ spotLights }) =>
+      !!spotLights &&
+      (
+        spotLights.value as readonly { readonly color: Vector & Record<'r' | 'g' | 'b', number> }[]
+      ).every(({ color: { r, g, b } }) => r === 0 && g === 0 && b === 0),
+  ),
+];
+/** What the speed test can draw everything solid with instead of its own shader. */
+export type Paint = 'flat' | 'shortest';
+const FLAT = `#version 300 es
+precision mediump float;
+out vec4 colour;
+void main() { colour = vec4(0.3, 0.4, 0.4, 1.0); }`;
+
 /** The parts of three's own program that are used here. Its types leave them out. */
 interface Program {
   program: WebGLProgram | undefined;
@@ -125,6 +154,8 @@ interface Cast {
 
 /** Longest wait for the driver, in milliseconds. Whatever is not there by then is never used. */
 const PATIENCE = 8_000;
+/** The same for the speed test, where nobody plays meanwhile. */
+const LONGEST = 40_000;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -171,6 +202,12 @@ export function createStandIns(renderer: WebGLRenderer) {
       return without !== null;
     });
     if (!rests.length) return null;
+    const raw = link(general, fragment);
+    return raw && { general, fog, rests, short: null, raw };
+  }
+
+  /** Have the driver build a program with another fragment shader than it has. */
+  function link(general: Program, fragment: string): WebGLProgram | null {
     const raw = gl.createProgram();
     const sources = [
       [gl.VERTEX_SHADER, sourceOf(general.program, gl.VERTEX_SHADER)],
@@ -188,7 +225,20 @@ export function createStandIns(renderer: WebGLRenderer) {
     for (const [name, { location }] of Object.entries(general.getAttributes()))
       if (location >= 0) gl.bindAttribLocation(raw, location, name);
     gl.linkProgram(raw);
-    return { general, fog, rests, short: null, raw };
+    return raw;
+  }
+
+  /** What three is given in place of its own program. */
+  function dress(general: Program, raw: WebGLProgram): Program {
+    const Uniforms = general.getUniforms().constructor as new (
+      gl: WebGL2RenderingContext,
+      program: WebGLProgram,
+    ) => object;
+    const uniforms = new Uniforms(gl, raw);
+    return Object.assign(Object.create(general) as Program, {
+      program: raw,
+      getUniforms: () => uniforms,
+    });
   }
 
   function finish(cast: Cast): void {
@@ -198,15 +248,30 @@ export function createStandIns(renderer: WebGLRenderer) {
       console.warn('A shorter shader failed', gl.getProgramInfoLog(raw));
       return;
     }
-    const Uniforms = general.getUniforms().constructor as new (
-      gl: WebGL2RenderingContext,
-      program: WebGLProgram,
-    ) => object;
-    const uniforms = new Uniforms(gl, raw);
-    cast.short = Object.assign(Object.create(general) as Program, {
-      program: raw,
-      getUniforms: () => uniforms,
-    });
+    cast.short = dress(general, raw);
+  }
+
+  /** What is in view, for the speed test, with the values that its shader has there. */
+  let noted: Map<Program, { readonly values: Values; readonly camera: Camera }> | null = null;
+  const trials = new Map<Program, Partial<Record<Paint, Program>>>();
+  /** Three's own program, by one that the speed test has put in its place. */
+  const owners = new Map<Program, Program>();
+  let paint: Paint | null = null;
+
+  /** Whether the speed test has something of its own to draw this with. */
+  function tried(material: Material, camera: Camera): boolean {
+    const kept = renderer.properties.get(material) as Kept;
+    const now = kept.currentProgram;
+    if (!now) return false;
+    const general = owners.get(now) ?? roles.get(material)?.general ?? now;
+    if (!material.transparent) noted?.set(general, { values: kept.uniforms, camera });
+    const next = (paint && !material.transparent && trials.get(general)?.[paint]) || null;
+    const back = owners.has(now) ? general : now;
+    if ((next ?? back) !== now) {
+      kept.currentProgram = next ?? back;
+      kept.uniformsList = null;
+    }
+    return !!next;
   }
 
   function choose(material: Material, camera: Camera): void {
@@ -233,7 +298,7 @@ export function createStandIns(renderer: WebGLRenderer) {
 
   const draw = renderer.renderBufferDirect.bind(renderer);
   const drawn: typeof draw = (camera, scene, geometry, material, object, group) => {
-    choose(material, camera);
+    if (!(noted || trials.size) || !tried(material, camera)) choose(material, camera);
     draw(camera, scene, geometry, material, object, group);
   };
   if (background) renderer.renderBufferDirect = drawn;
@@ -281,6 +346,47 @@ export function createStandIns(renderer: WebGLRenderer) {
       }
     },
     made,
+    /**
+     * Only for the speed test: build, for all that is solid in this view, a shader that paints it in
+     * one colour and the shortest one that would still do. `show` draws the view.
+     */
+    async audition(show: () => void): Promise<void> {
+      if (!background) return;
+      noted = new Map();
+      show();
+      const seen = noted;
+      noted = null;
+      const building: [Program, Paint, WebGLProgram][] = [];
+      for (const [general, { values, camera }] of seen) {
+        if (trials.has(general)) continue;
+        trials.set(general, {});
+        const flat = link(general, FLAT);
+        if (flat) building.push([general, 'flat', flat]);
+        let fragment = sourceOf(general.program, gl.FRAGMENT_SHADER);
+        const fog = Number(/#define SEA_FOG_SCALE ([\d.]+)/.exec(fragment)?.[1] ?? 1);
+        const before = fragment;
+        for (const rest of [...RESTS, ...FLEETING])
+          if (rest.holds(values, camera, fog)) fragment = rest.without(fragment) ?? fragment;
+        const shortest = fragment === before ? null : link(general, fragment);
+        if (shortest) building.push([general, 'shortest', shortest]);
+      }
+      const until = performance.now() + LONGEST;
+      for (const [general, kind, raw] of building) {
+        while (
+          !gl.getProgramParameter(raw, background.COMPLETION_STATUS_KHR) &&
+          performance.now() < until
+        )
+          await pause(20);
+        if (!gl.getProgramParameter(raw, gl.LINK_STATUS)) continue;
+        const trial = dress(general, raw);
+        owners.set(trial, general);
+        trials.set(general, { ...trials.get(general), [kind]: trial });
+      }
+    },
+    /** Draw with those, or with `null` as always. */
+    wear(next: Paint | null): void {
+      paint = next;
+    },
     /** Call once a frame. */
     advance(): void {
       if (++frame % 120) return;
@@ -297,6 +403,9 @@ export function createStandIns(renderer: WebGLRenderer) {
     dispose(): void {
       if (renderer.renderBufferDirect === drawn) renderer.renderBufferDirect = draw;
       for (const cast of casts.values()) gl.deleteProgram(cast?.raw ?? null);
+      for (const { program } of owners.keys()) gl.deleteProgram(program ?? null);
+      owners.clear();
+      trials.clear();
       casts.clear();
     },
   };

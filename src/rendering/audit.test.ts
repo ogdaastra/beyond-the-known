@@ -49,7 +49,7 @@ it('draws without one thing after another, and then everything as before', async
     audit.feed(1 / 20);
   }
   const without = changes.flatMap((change, i) => (change?.without?.includes('land') ? [i] : []));
-  expect(without.length).toBe(2);
+  expect(without.length).toBe(3);
   seen.forEach((shown, i) => {
     expect(shown).toBe(!without.includes(i));
   });

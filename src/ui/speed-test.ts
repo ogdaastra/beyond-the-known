@@ -37,6 +37,20 @@ export interface Reading {
   readonly cpu: number;
 }
 
+/** How long each step of loading took, from the marks that were left at the end of each. */
+export function loadingSteps(
+  marks: readonly { readonly name: string; readonly startTime: number }[],
+): string[] {
+  let before = 0;
+  return marks.flatMap(({ name, startTime }) => {
+    const [, step] = /^loaded: (.+)/.exec(name) ?? [];
+    if (!step) return [];
+    const took = (startTime - before) / 1000;
+    before = startTime;
+    return [`${step} ${took.toFixed(1)}`];
+  });
+}
+
 export function readingOf({ frameMs, cpuMs }: Pick<Tape, 'frameMs' | 'cpuMs'>): Reading {
   const sorted = [...frameMs].sort((a, b) => a - b);
   const at = (share: number) => sorted[Math.floor((sorted.length - 1) * share)] ?? 0;
@@ -232,6 +246,7 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
     const cell = (text: string) => text.padStart(9);
     const { preset } = render.quality;
     const { shorter } = render.stats();
+    const steps = loadingSteps(performance.getEntriesByType('mark'));
     return [
       `Beyond the Known ${options.version}, speed test, quality ${preset}`,
       `${''.padEnd(24)}${['fps', 'p95 ms', 'worst', 'stutters', 'cpu ms', 'draws', 'tris k'].map(cell).join('')}`,
@@ -256,6 +271,7 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
             `short shaders: ${String(shorter.count)} of ${String(shorter.of)}, ${shorter.seconds.toFixed(1)} s of loading`,
           ]
         : []),
+      ...(steps.length ? [`loading, in s: ${steps.join(', ')}`] : []),
       ...parts,
     ].join('\n');
   }
