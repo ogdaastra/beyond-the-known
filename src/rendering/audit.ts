@@ -93,7 +93,9 @@ export function createAudit(
   let clock = 0;
   let began = 0;
   let query: WebGLQuery | null = null;
-  let waiting: { readonly query: WebGLQuery; readonly part: number }[] = [];
+  let waiting: { readonly query: WebGLQuery; readonly tell: (ms: number) => void }[] = [];
+  /** How long the card took for each frame of a stretch of play, while somebody asks for it. */
+  let times: (number | undefined)[] | null = null;
   let found: { frame: number[]; card: number[]; own: number[]; calls: number; faces: number }[] =
     [];
   let finish: ((report: string) => void) | null = null;
@@ -136,7 +138,7 @@ export function createAudit(
     waiting = waiting.filter((one) => {
       if (!gl.getQueryParameter(one.query, gl.QUERY_RESULT_AVAILABLE)) return true;
       const ms = (gl.getQueryParameter(one.query, gl.QUERY_RESULT) as number) / 1e6;
-      if (!broken) found[one.part]?.card.push(ms);
+      if (!broken) one.tell(ms);
       gl.deleteQuery(one.query);
       return false;
     });
@@ -174,6 +176,19 @@ export function createAudit(
       promise = new Promise((resolve) => (finish = resolve));
       return promise;
     },
+    /** Time every frame from now on, as it is drawn in play. */
+    time() {
+      timer = gl.getExtension('EXT_disjoint_timer_query_webgl2') as Timer | null;
+      if (!timer) return undefined;
+      const ms: (number | undefined)[] = [];
+      times = ms;
+      return {
+        ms,
+        stop() {
+          if (times === ms) times = null;
+        },
+      };
+    },
     /** Tell it how long the last frame took, before the next one is drawn. */
     feed(seconds: number): void {
       if (part < 0) return;
@@ -196,6 +211,11 @@ export function createAudit(
       finish?.(done);
     },
     before(): void {
+      if (times && part < 0) {
+        collect();
+        query = gl.createQuery();
+        if (timer) gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
+      }
       if (part < 0) return;
       began = performance.now();
       if (!timer || frames < SETTLE) return;
@@ -204,12 +224,20 @@ export function createAudit(
     },
     after(): void {
       const own = found[part];
-      if (part < 0 || !own) return;
       if (query && timer) {
         gl.endQuery(timer.TIME_ELAPSED_EXT);
-        waiting.push({ query, part });
+        const list = times;
+        const at = own || !list ? 0 : list.push(undefined) - 1;
+        waiting.push({
+          query,
+          tell(ms) {
+            if (own) own.card.push(ms);
+            else if (list) list[at] = ms;
+          },
+        });
         query = null;
       }
+      if (part < 0 || !own) return;
       if (frames >= SETTLE) own.own.push(performance.now() - began);
       const { calls, triangles } = renderer.info.render;
       own.calls = calls;

@@ -1,5 +1,5 @@
 import { SYSTEM_ORDER, type GameServices, type GameSystem, type InputAction } from '../contracts';
-import type { PerfMonitor, Tape } from '../core';
+import { ELSEWHERE, type PerfMonitor, type Tape } from '../core';
 import { copyReport } from './performance-report';
 import { askForSpeedTest } from './speed-flag';
 import './speed-test.css';
@@ -66,12 +66,36 @@ export function readingOf({ frameMs, cpuMs }: Pick<Tape, 'frameMs' | 'cpuMs'>): 
   };
 }
 
+/** A frame of the graphics card stands out from here on, next to the usual one. */
+const SLOW_CARD = 1.25;
+const CARD = 'the graphics card';
+type CardTimes = readonly (number | undefined)[];
+const timesOf = (card: CardTimes) => card.filter((ms) => ms !== undefined).sort((a, b) => a - b);
+
+/**
+ * How many frames came late for each cause. The game only knows which were its own fault. `card` is
+ * how long the graphics card took for each of them, where it is known.
+ */
+export function causesOf({ late }: Pick<Tape, 'late'>, card: CardTimes): Record<string, number> {
+  const sorted = timesOf(card);
+  const slow = SLOW_CARD * (sorted[sorted.length >> 1] ?? Infinity);
+  const causes: Record<string, number> = {};
+  for (const { frame, cause } of late) {
+    // A picture is shown up to three frames after it was asked for.
+    const held = [1, 2, 3].some((back) => (card[frame - back] ?? 0) > slow);
+    const why = cause === ELSEWHERE && held ? CARD : cause;
+    causes[why] = (causes[why] ?? 0) + 1;
+  }
+  return causes;
+}
+
 interface Row {
   readonly name: string;
   readonly reading: Reading;
   readonly draws: number;
   readonly triangles: number;
   readonly causes: readonly string[];
+  readonly card: string | null;
   readonly systems: readonly string[];
 }
 
@@ -177,6 +201,7 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
     stopped.catch(() => undefined);
     const watch = async (name: string, seconds: number, each?: (at: number) => void) => {
       const tape = perf.record();
+      const card = render.timeCard?.();
       let [draws, triangles, frames] = [0, 0, 0];
       await during(seconds, (at) => {
         const stats = render.stats();
@@ -186,8 +211,13 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
         each?.(at);
       });
       perf.stop();
+      // The last of them are still on their way.
+      await during(0.2);
+      card?.stop();
       const reading = readingOf(tape);
-      const { causes } = perf.snapshot().late;
+      const causes = causesOf(tape, card?.ms ?? []);
+      const times = timesOf(card?.ms ?? []);
+      const at = (share: number) => (times[Math.floor((times.length - 1) * share)] ?? 0).toFixed(1);
       const count = Math.max(1, tape.frameMs.length);
       return {
         name,
@@ -195,6 +225,7 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
         draws: Math.round(draws / Math.max(1, frames)),
         triangles: triangles / Math.max(1, frames),
         causes: reading.stutters ? listed(Object.entries(causes), 6, 0) : [],
+        card: times.length ? `usually ${at(0.5)}, p95 ${at(0.95)}, worst ${at(1)}` : null,
         systems: listed(
           [...tape.systems].map(([id, ms]) => [id, ms / count] as const),
           6,
@@ -262,8 +293,9 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
           cell(String(Math.round(triangles / 1000))),
         ].join(''),
       ),
-      ...rows.flatMap(({ name, causes, systems }) => [
+      ...rows.flatMap(({ name, causes, card, systems }) => [
         `${name}: ${systems.join(', ')}`,
+        ...(card ? [`  graphics card, in ms: ${card}`] : []),
         ...(causes.length ? [`  stutters by cause: ${causes.join(', ')}`] : []),
       ]),
       ...(shorter

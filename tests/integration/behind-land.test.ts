@@ -46,6 +46,10 @@ it('hides much of what stands behind land, and never anything that can be seen',
   ] as const) {
     // It learns a few tiles at a time.
     for (let i = 0; i < 12; i++) land.look(x, y, z, 0, Math.PI, 0.001);
+    // What was found from a little to the side still holds here.
+    land.look(x + 0.02, y, z, 0, Math.PI, 0.001);
+    land.look(x + 0.002, y + 0.002, z - 0.002, 0, Math.PI, 0.001);
+    land.look(x, y, z, 0, Math.PI, 0.001);
     for (let i = 0; i < 1500; i++) {
       const [turn, far, radius] = [roll() * 2 * Math.PI, 6 + 120 * roll(), 0.3 + 4 * roll()];
       const at = [

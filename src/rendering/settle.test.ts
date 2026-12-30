@@ -31,3 +31,26 @@ it('agrees with three after moves, new parents and matrices made by hand', () =>
     expect(mine).toEqual([arm, hand, other].map(({ matrixWorld }) => matrixWorld.toArray()));
   }
 });
+
+it('lets what is hidden wait for a few frames, and not once it is shown', () => {
+  const [root, arm, hand] = [new Group(), new Group(), new Object3D()];
+  root.add(arm);
+  arm.add(hand);
+  settle(root);
+  hand.visible = false;
+  // Its turn comes round however long this goes on.
+  for (let i = 1; i <= 8; i++) {
+    arm.position.x = i;
+    settle(root);
+  }
+  for (let i = 0; i < 4; i++) settle(root);
+  expect(hand.matrixWorld.elements[12]).toBe(8);
+  for (let i = 0; i < 4; i++) {
+    hand.visible = false;
+    arm.position.x = 20 + i;
+    settle(root);
+    hand.visible = true;
+    settle(root);
+    expect(hand.matrixWorld.elements[12]).toBe(20 + i);
+  }
+});

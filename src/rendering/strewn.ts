@@ -7,6 +7,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Run } from '../contracts';
+import { lengthOf } from '../core/length';
 
 /** One shape at one level of detail, as a run of the indices of all of them. */
 export interface Level extends Run {
@@ -136,7 +137,7 @@ export function drawStrewn(mesh: InstancedMesh) {
     for (let i = 0; i < total; i++) {
       const size = places[4 * i + 3] ?? 0;
       const away =
-        Math.hypot(
+        lengthOf(
           (places[4 * i] ?? 0) - from.x,
           (places[4 * i + 1] ?? 0) - from.y,
           (places[4 * i + 2] ?? 0) - from.z,

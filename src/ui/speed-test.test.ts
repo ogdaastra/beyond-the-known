@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { askForSpeedTest, speedTestAsked } from './speed-flag';
-import { loadingSteps, readingOf } from './speed-test';
+import { causesOf, loadingSteps, readingOf } from './speed-test';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -16,6 +16,22 @@ it('counts a frame as a stutter only where somebody would see it', () => {
   expect(read([33, 60])).toBe(2);
   // On a slow computer all of them are long, and none stands out.
   expect(readingOf({ frameMs: frames.map(() => 40), cpuMs: [] }).stutters).toBe(0);
+});
+
+it('tells a late frame that the graphics card held up from one that nobody can explain', () => {
+  const card = Array.from({ length: 40 }, (_, i) => (i === 18 ? 35 : i === 30 ? undefined : 20));
+  const late = [
+    { frame: 5, cause: 'render' },
+    { frame: 10, cause: 'outside the game' },
+    { frame: 20, cause: 'outside the game' },
+    { frame: 31, cause: 'outside the game' },
+  ];
+  expect(causesOf({ late }, card)).toEqual({
+    render: 1,
+    'the graphics card': 1,
+    'outside the game': 2,
+  });
+  expect(causesOf({ late }, [])).toEqual({ render: 1, 'outside the game': 3 });
 });
 
 it('reads the speed from all of the time and not from the usual frame', () => {

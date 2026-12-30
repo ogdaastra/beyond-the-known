@@ -11,6 +11,7 @@ import {
   Vector3,
 } from 'three';
 import type { LandTile } from '../../contracts';
+import { flatLength } from '../../core/length';
 import { WORN_SEEN, wornAt, wornMap } from '../../core/worn';
 import { GROWS, SPECK, UNREFLECTED } from '../scene-detail';
 import { inLevels } from '../strewn';
@@ -357,7 +358,7 @@ export function createScree() {
         let spare = AT_ONCE;
         for (const patch of patches) {
           const within = reach * (patch.near ? 1 : 0.87) + (blockSize - patchSize) / 2;
-          const flat = Math.hypot(eye.x - patch.cx, eye.z - patch.cz);
+          const flat = flatLength(eye.x - patch.cx, eye.z - patch.cz);
           let near = flat < within;
           if (near && !patch.members) {
             const now = performance.now();
@@ -366,7 +367,7 @@ export function createScree() {
             spare--;
             patch.members = lay(patch, ox, oz, groundAt);
           }
-          near &&= Math.hypot(flat, eye.y - patch.y) < within;
+          near &&= flatLength(flat, eye.y - patch.y) < within;
           if (near === patch.near || !patch.members) continue;
           patch.near = near;
           if (!patch.members.length) continue;
